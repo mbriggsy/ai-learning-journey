@@ -25,7 +25,7 @@ import { isPricedState } from '@engine/constants/stateTax'
 import type { EngineRunRequest } from '@store/runLanes'
 import type { ModelAnswer } from '@store/memoryModel'
 import { kindLabel } from '@intake/accountKinds'
-import { isRothLinePlan, planAsEntered, type AccountKind, type ConversionLine, type EnteredAccount, type NamedFuture, type OneTimeInflowKind, type WorkingYearLeftOverKind, type WorkingYearStateTaxReading } from '@shared/model'
+import { isRothLinePlan, planAsEntered, type AccountKind, type ConversionLine, type EnteredAccount, type NamedFuture, type OneTimeInflowKind, type SpendingRule, type WorkingYearLeftOverKind, type WorkingYearStateTaxReading } from '@shared/model'
 import { lineYearAbsences, type LineAbsence } from '@intake/conversionLines'
 import type { ScenarioDraft } from '@store/memoryModel'
 import type { LongevityPerson } from '@engine/longevity'
@@ -208,6 +208,18 @@ export const oneTimeItemName = (item: OneTimeItemMeta): string => ONE_TIME_ITEM_
 /** One view's request, or the rough market's refusal by name (a market whose correlation is not 0). */
 export type ViewRequest = { readonly kind: 'run'; readonly request: EngineRunRequest } | { readonly kind: 'refused'; readonly reason: string }
 
+/**
+ * A carried side's RULE LANE (map gap 9's U8; KTD8, KTD10): the same two named futures as the table's own views, on the
+ * `'rule'` ledger track, on params that KEEP the spending rule, read only by Retirement Details' two rule charts (R20,
+ * R21), so no surface pairs rule-track rows with the plan as entered (insight 056). `settings` is the rule the lane runs,
+ * as its params carry it: the chart menu offers the rule's chart from it before the rows land, and the chart's words read
+ * its ages, starting rate and shares. ABSENT wherever the side's params carry no rule (R26).
+ */
+export interface RuleLane {
+  readonly settings: SpendingRule
+  readonly views: Readonly<Record<TableView, ViewRequest>>
+}
+
 export type TableRun =
   /** The table's two requests for this committed answer. `key` names the answer they belong to. */
   | {
@@ -215,6 +227,8 @@ export type TableRun =
       readonly key: string
       readonly meta: TableMeta
       readonly views: Readonly<Record<TableView, ViewRequest>>
+      /** The rule lane ({@link RuleLane}): present only where the plan's params carry a spending rule. */
+      readonly rule?: RuleLane
     }
   /** The answer is not one the table can be built on: the reason the table says. */
   | { readonly kind: 'withheld'; readonly reason: 'no-run' | 'no-date-answer' | 'band-missing' | 'no-ledger' }
@@ -317,10 +331,10 @@ export function tableRequestsOn(
   draft: ScenarioDraft,
   base: Extract<TableBase, { kind: 'run' }>,
   leftOverDraft: ScenarioDraft,
-): { readonly meta: TableMeta; readonly views: Readonly<Record<TableView, ViewRequest>> } {
+): { readonly meta: TableMeta; readonly views: Readonly<Record<TableView, ViewRequest>>; readonly rule?: RuleLane } {
   // Map gap 9 (the reacting-spending plan's KTD10): every lane here is the plan as entered, the plan's own table and a
   // copy's alike, so no row pairs a spending rule's spending with the plan's balances (insight 056). The rule's own lane
-  // is U8's. With no rule the params are the base's, as before.
+  // (U8, `rule` below) keeps it, on the same two futures. With no rule the params are the base's, as before.
   const params = { ...planAsEntered(base.params), paths: 1 }
   const steady = steadyFuture(params)
   const rough = roughFuture(params)
@@ -329,6 +343,11 @@ export function tableRequestsOn(
     ledgerRows: true,
     ...(base.track === 'floor' ? { ledgerTrack: 'floor' as const } : {}),
   })
+  // The rule lane (U8): the base's own params, rule kept, one path, on the SAME two named futures (built once above, so
+  // the lane can never read a future the table's views do not). Absent with no rule (R26: an unstyled plan's result is
+  // deep-equal to what it was before U8).
+  const ruleParams = base.params.spendingRule !== undefined ? { ...base.params, paths: 1 } : undefined
+  const ruleOptions = (namedFuture: NamedFuture) => ({ namedFuture, ledgerRows: true, ledgerTrack: 'rule' as const })
   const ages = lastAges(steady, params.people)
   const accumulation = params.overlay?.accumulation
   const state = params.overlay?.retirementState
@@ -374,5 +393,18 @@ export function tableRequestsOn(
         ? { kind: 'run', request: { params, seed: TABLE_SEED, options: options(rough.future) } }
         : { kind: 'refused', reason: rough.reason },
     },
+    ...(ruleParams !== undefined && ruleParams.spendingRule !== undefined
+      ? {
+          rule: {
+            settings: ruleParams.spendingRule,
+            views: {
+              steady: { kind: 'run', request: { params: ruleParams, seed: TABLE_SEED, options: ruleOptions(steady) } },
+              rough: rough.ok
+                ? { kind: 'run', request: { params: ruleParams, seed: TABLE_SEED, options: ruleOptions(rough.future) } }
+                : { kind: 'refused', reason: rough.reason },
+            },
+          },
+        }
+      : {}),
   }
 }

@@ -7506,6 +7506,300 @@ test.describe(`RC17 · Comparisons, Savings and Retirement Details on the phone 
   })
 })
 
+// ── Gap 9's U8 · Retirement Details' spending-rule charts (the reacting-spending plan's U8, "Step 3 as ruled") ─────────
+// On the four rule seeds, in both futures, at his window and on the phone: the seed's rule chart drawn from its rule
+// lane (Guardrails' pair, the check on the left; Floor and Ceiling's one chart), every required word present, visible,
+// unclipped and apart, every mark inside the frame, the legend never paged; and three checks of the picture itself
+// (insight 169: a chart's options are not its picture): each check bar's DRAWN height stands in the ratio of its own
+// spoken reading on the printed top, each line at its printed percent and ending at the edge of the last year its words
+// say it is open, and the lines and the axis held still across a change of future. THE FIT (the ruling's item 10,
+// measured first; the lead writes the frame law's amendment): a rule's chart scrolls; at his window the pair's lead
+// paragraph (the explainer and the warning, across the panel above both charts since round 2) and both plots sit inside
+// the first frame, and what sits below it is logged as `[u8-fit]`. Each visible sentence is logged as `[u8-words]` (the
+// report's text dump).
+const U8_SEEDS = [
+  { seed: 'budgetguardrails', date: false },
+  { seed: 'floorceiling', date: false },
+  { seed: 'dateguardrails', date: true },
+  { seed: 'datencguardrails', date: true },
+] as const
+type U8Seed = (typeof U8_SEEDS)[number]
+
+/** The seed's own settings (the dev seed's style), so every required word is the composer's for this seed. */
+function u8Words(seed: string): { readonly style: 'guardrails' | 'floor-and-ceiling'; readonly charts: readonly { readonly id: string; readonly texts: readonly string[] }[] } {
+  const s = (DEV_SEEDS as unknown as Record<string, { spendingStyle?: import('../src/shared/model').SpendingStyleV15 }>)[seed]!.spendingStyle!
+  if (s.style === 'guardrails') {
+    return {
+      style: 'guardrails',
+      charts: [
+        { id: 'rd-rule-check', texts: [slots.rdRuleCutLine(String(Math.round((1 + s.cutTriggerShare) * 100))), slots.rdRuleRaiseLine(String(Math.round((1 - s.raiseTriggerShare) * 100))), copy.rdRuleCut, copy.rdRuleRaise] },
+        { id: 'rd-rule-spend', texts: [copy.rdRuleTakenGuardrails, copy.rdRuleEntered, copy.rdRuleCut, copy.rdRuleRaise, copy.rdRuleSkip] },
+      ],
+    }
+  }
+  const plan = copy.probabilityRuleSelfPlan
+  return {
+    style: 'floor-and-ceiling',
+    charts: [{ id: 'rd-rule-limits', texts: [copy.rdRuleTakenFloorCeiling, copy.rdRuleEntered, slots.rdRuleLowerLimit(String(Math.round((1 - s.lowerShare) * 100)), plan), slots.rdRuleUpperLimit(String(Math.round((1 + s.upperShare) * 100)), plan)] }],
+  }
+}
+
+/** The seed's final answer, Retirement Details, its rule's menu item, the rule rows landed and drawn. */
+async function openRuleChart(page: Page, s: U8Seed): Promise<void> {
+  if (s.date) await enterStyledDateProbability(page, s.seed)
+  else await enterStyledProbability(page, s.seed)
+  await page.getByRole('tab', { name: copy.retirementDetailsTab, exact: true }).click()
+  await expect(page.locator('main.result[data-shell-screen="retirement-details"]')).toBeAttached()
+  await rc17Settled(page, `${s.seed} retirement-details`)
+  const { style, charts } = u8Words(s.seed)
+  const mid = copy.probabilityPlanTitle.toLowerCase()
+  await pickRc17Chart(page, style === 'guardrails' ? slots.rdGuardrailsOf(mid) : slots.rdFloorCeilingOf(mid))
+  for (const c of charts) await expect(page.locator(`[data-chart="${c.id}"] .highcharts-series-group`), `${s.seed}: ${c.id} never drew`).toBeAttached({ timeout: 90_000 })
+  await page.waitForTimeout(300)
+  await settleLayout(page)
+}
+
+/** Where each block of the rule's panel ends, in the window, with the page at its top. */
+const ruleFrame = (page: Page) =>
+  page.evaluate(() => {
+    window.scrollTo(0, 0)
+    const b = (el: Element | null) => (el === null ? null : Math.round(el.getBoundingClientRect().bottom * 10) / 10)
+    const q = (s: string) => document.querySelector(s)
+    const ps = (s: string) => [...document.querySelectorAll(s)].map((p) => ({ bottom: b(p)!, text: p.textContent ?? '' }))
+    const lead = q('[data-rd-rule-lead]')
+    const plotH = (s: string) => {
+      const p = q(`${s} .highcharts-plot-background`)
+      return p === null ? null : Math.round(p.getBoundingClientRect().height * 10) / 10
+    }
+    return {
+      scrollY: window.scrollY,
+      scrollHeight: document.documentElement.scrollHeight,
+      lead: lead === null ? null : { top: Math.round(lead.getBoundingClientRect().top * 10) / 10, bottom: b(lead)!, text: lead.textContent ?? '', id: lead.id },
+      check: b(q('[data-chart="rd-rule-check"]')),
+      spend: b(q('[data-chart="rd-rule-spend"]')),
+      checkPlot: plotH('[data-chart="rd-rule-check"]'),
+      spendPlot: plotH('[data-chart="rd-rule-spend"]'),
+      checkDescribedBy: q('[data-rd-rule-group="check"]')?.getAttribute('aria-describedby') ?? null,
+      limits: b(q('[data-chart="rd-rule-limits"]')),
+      checkNotes: ps('[data-rd-rule-notes="check"] [data-rd-rule-note]'),
+      spendNotes: ps('[data-rd-rule-notes="spend"] [data-rd-rule-note]'),
+      metrics: ps('[data-analysis-metric]'),
+      notes: ps('[data-analysis-note]'),
+      caveat: b(q('main.result [data-caveat]'))!,
+      handle: b(q('main.result [aria-controls="b9-action-items"]'))!,
+    }
+  })
+
+/** Each chart's words and marks: every required word present, visible, unclipped, at the floor size and apart; every mark
+ *  inside the frame; no word cut short; the legend never paged. A legend item that wraps (Floor and Ceiling's limits on
+ *  the phone) prints its words in one text over two lines, the break a zero-width space where the space was, so presence
+ *  is read with the spaces squashed out on both sides; every other oracle reads the label as drawn. The shared marks audit
+ *  reads a series' points (the check's bars) and never a scatter's markers, which Highcharts draws in a group of their
+ *  own: the cut, raise and skip marks are read here, each inside its plot. `marked`: the charts that must draw a mark
+ *  here (the check's bars always; the spending's marks in a future that fired), so "read none" fails there. */
+async function auditRuleCharts(page: Page, seed: string, who: string, marked: readonly string[]): Promise<void> {
+  const floor = await hcFloorPx(page)
+  const squash = (t: string) => t.replace(/[\s\u200b]+/g, '')
+  for (const c of u8Words(seed).charts) {
+    const chart = `[data-chart="${c.id}"]`
+    const audit = await hcAudit(page, chart, '[data-analysis-body]')
+    const squashed = { ...audit, labels: audit.labels.map((l) => ({ ...l, text: squash(l.text) })) }
+    expect(hcTextFailures(squashed, floor, { texts: c.texts.map(squash), counts: { 'axis-label': 4, 'legend-item': c.texts.length } }), `${who} ${c.id}: the chart’s text`).toEqual([])
+    const marks = await hcMarks(page, chart, '[data-analysis-body]')
+    expect(hcMarkFailures(marks), `${who} ${c.id}: every mark inside the frame, no label over one`).toEqual([])
+    const rule = await page.evaluate((sel) => {
+      const c = document.querySelector(sel)!
+      const plot = c.querySelector('.highcharts-plot-background')!.getBoundingClientRect()
+      const box = (el: Element) => { const r = el.getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, w: r.width, h: r.height, who: el.getAttribute('aria-label') ?? '' } }
+      return {
+        plot: { left: plot.left, right: plot.right, top: plot.top, bottom: plot.bottom },
+        marks: [...c.querySelectorAll('.highcharts-markers.b9-rule-mark .highcharts-point')].map(box).filter((b) => b.w > 0.5 && b.h > 0.5),
+      }
+    }, chart)
+    const drawn = c.id === 'rd-rule-check' ? marks.marks.length + rule.marks.length : rule.marks.length
+    if (marked.includes(c.id)) expect(drawn, `${who} ${c.id}: the audits read the drawn marks`).toBeGreaterThan(0)
+    for (const m of rule.marks)
+      expect(m.left >= rule.plot.left - 0.5 && m.right <= rule.plot.right + 0.5 && m.top >= rule.plot.top - 0.5 && m.bottom <= rule.plot.bottom + 0.5, `${who} ${c.id}: the mark “${m.who.slice(0, 50)}” inside its plot`).toBe(true)
+    const cut = (await page.locator(`${chart} svg text`).allTextContents()).filter((t) => t.includes('…'))
+    expect(cut, `${who} ${c.id}: no chart word cut short`).toEqual([])
+    await assertChartTextApart(page, chart, `${who} ${c.id}`)
+    await expect(page.locator(`${chart} .highcharts-legend-navigation`), `${who} ${c.id}: the legend never pages`).toBeHidden()
+  }
+}
+
+/** The check's DRAWN picture (insight 169): each bar's height against its own spoken reading on the printed top; each
+ *  line at its printed percent; and where a line's words say it ends, its right end on that year's slot edge. */
+async function ruleCheckPicture(page: Page) {
+  return page.evaluate(() => {
+    const c = document.querySelector('[data-chart="rd-rule-check"]')!
+    const plot = c.querySelector('.highcharts-plot-background')!.getBoundingClientRect()
+    const ticks = [...c.querySelectorAll('.highcharts-yaxis-labels text')].map((t) => Number((t.textContent ?? '').replace('%', '')))
+    const bars = [...c.querySelectorAll('.b9-year-part .highcharts-point')]
+      .map((el) => ({ label: el.getAttribute('aria-label') ?? '', r: el.getBoundingClientRect() }))
+      .filter((x) => x.r.width > 0.5 && x.r.height > 0.5)
+      .map((x) => ({ label: x.label, top: x.r.top, height: x.r.height, cx: x.r.left + x.r.width / 2 }))
+    const line = (id: string) => {
+      const p = c.querySelector(`.b9-rule-line--${id} .highcharts-graph`)
+      if (p === null) return null
+      const r = p.getBoundingClientRect()
+      return { left: r.left, right: r.right, cy: r.top + r.height / 2, height: r.height, d: p.getAttribute('d') ?? '' }
+    }
+    const legend = [...c.querySelectorAll('.highcharts-legend-item text')].map((t) => t.textContent ?? '')
+    const notes = [...document.querySelectorAll('[data-rd-rule-notes="check"] [data-rd-rule-note]')].map((p) => p.textContent ?? '')
+    return { plot: { top: plot.top, bottom: plot.bottom, height: plot.height }, ticks, bars, cut: line('cut'), raise: line('raise'), legend, notes }
+  })
+}
+
+function assertRuleCheckPicture(p: Awaited<ReturnType<typeof ruleCheckPicture>>, who: string): void {
+  const top = Math.max(...p.ticks)
+  expect(top, `${who}: the axis printed its top`).toBeGreaterThan(100)
+  expect(p.ticks, `${who}: the 100% tick`).toContain(100)
+  expect(p.bars.length, `${who}: the bars drew`).toBeGreaterThan(5)
+  // A bar's reading prints to a whole percent: half a percent of the plot, plus the pixel Highcharts snaps a column to.
+  const allowance = (p.plot.height * 0.005 * 100) / top + 1.5
+  for (const bar of p.bars) {
+    const m = /the check reads (\d+)%/.exec(bar.label)
+    expect(m, `${who}: a bar speaks its reading (“${bar.label.slice(0, 60)}”)`).not.toBeNull()
+    const want = (p.plot.height * Number(m![1])) / top
+    expect(Math.abs(bar.height - want), `${who}: “${bar.label.slice(0, 40)}” drawn ${bar.height.toFixed(1)} px, its reading ${want.toFixed(1)} px`).toBeLessThanOrEqual(allowance)
+  }
+  const slot = p.bars.length > 1 ? Math.min(...p.bars.slice(1).map((b, i) => b.cx - p.bars[i]!.cx)) : 0
+  for (const id of ['cut', 'raise'] as const) {
+    const line = p[id]
+    const name = p.legend.find((t) => t.startsWith(id === 'cut' ? 'Cut line:' : 'Raise line:'))
+    if (line === null || name === undefined) continue
+    const pct = Number(/(\d+)%/.exec(name)![1])
+    const want = p.plot.bottom - (p.plot.height * pct) / top
+    expect(line.height, `${who}: the ${id} line is level (one value in every open year)`).toBeLessThanOrEqual(4)
+    expect(Math.abs(line.cy - want), `${who}: the ${id} line at ${line.cy.toFixed(1)}, its ${pct}% at ${want.toFixed(1)}`).toBeLessThanOrEqual(1.5)
+    const ends = p.notes.map((n) => new RegExp(`^The ${id} line ends after (\\d{4})`).exec(n)).find((m) => m !== null)
+    if (ends === undefined) continue
+    const year = ends![1]!
+    const last = p.bars.find((b) => b.label.includes(`(${year})`) || b.label.startsWith(`Year ${year}:`))
+    expect(last, `${who}: the bar of ${year}, the ${id} line's last open year`).toBeDefined()
+    expect(Math.abs(line.right - (last!.cx + slot / 2)), `${who}: the ${id} line ends at ${line.right.toFixed(1)}, the edge of ${year}'s slot at ${(last!.cx + slot / 2).toFixed(1)}`).toBeLessThanOrEqual(1.5)
+  }
+}
+
+/** The pair's reading order: the lead paragraph, the check, then spending, then the key metrics, then the caveat, in the
+ *  DOM and on the page (the lead above both; side by side at his window: left before right; stacked on the phone: top
+ *  before bottom). */
+async function assertRuleOrder(page: Page, who: string, phone: boolean): Promise<void> {
+  const o = await page.evaluate(() => {
+    const els = ['[data-rd-rule-lead]', '[data-rd-rule-group="check"]', '[data-rd-rule-group="spend"]', '[data-analysis-panel] [data-metrics]', 'main.result [data-caveat]'].map((s) => document.querySelector(s)!)
+    const dom = els.every((el, i) => i === 0 || (els[i - 1]!.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0)
+    return { dom, boxes: els.map((el) => { const r = el.getBoundingClientRect(); return { top: r.top, left: r.left, bottom: r.bottom, right: r.right } }) }
+  })
+  expect(o.dom, `${who}: the DOM reads the lead, check, spending, metrics, caveat`).toBe(true)
+  const [lead, check, spend, metrics, caveat] = o.boxes as [typeof o.boxes[0], typeof o.boxes[0], typeof o.boxes[0], typeof o.boxes[0], typeof o.boxes[0]]
+  expect(check.top, `${who}: the lead above the check`).toBeGreaterThanOrEqual(lead.bottom - 0.5)
+  expect(spend.top, `${who}: the lead above spending`).toBeGreaterThanOrEqual(lead.bottom - 0.5)
+  expect(lead.left <= check.left + 1 && lead.right >= Math.max(check.right, spend.right) - 1, `${who}: the lead across the full width of the pair`).toBe(true)
+  if (phone) expect(spend.top, `${who}: the phone stacks spending under the check`).toBeGreaterThanOrEqual(check.bottom - 0.5)
+  else {
+    expect(Math.abs(spend.top - check.top), `${who}: the pair side by side`).toBeLessThanOrEqual(1)
+    expect(spend.left, `${who}: the check on the left`).toBeGreaterThan(check.left)
+  }
+  expect(metrics.top, `${who}: the key metrics under the pair`).toBeGreaterThanOrEqual(Math.max(check.bottom, spend.bottom) - 0.5)
+  expect(caveat.top, `${who}: the caveat last`).toBeGreaterThanOrEqual(metrics.bottom - 0.5)
+}
+
+for (const size of [
+  { title: `at his window (${REAL.width}×${REAL.height} @ ${REAL_DPR}dpr, compact mode)`, use: { viewport: REAL, deviceScaleFactor: REAL_DPR, reducedMotion: 'reduce' as const }, phone: false },
+  { title: `on the phone (${PHONE.width}×${PHONE.height} @ ${PHONE_DPR}dpr)`, use: { viewport: PHONE, deviceScaleFactor: PHONE_DPR, isMobile: true, hasTouch: true, reducedMotion: 'reduce' as const }, phone: true },
+]) {
+  test.describe(`Gap 9's U8 · Retirement Details' rule charts ${size.title}`, () => {
+    test.use(size.use)
+    for (const s of U8_SEEDS) {
+      test(`?seed=${s.seed}: the rule's chart in both futures, its words and marks audited, the check drawn to its readings and its lines held still across the futures, in reading order${size.phone ? ', the caveat reached' : '; the plots and the explainer inside the first frame'}`, async ({ page }) => {
+        test.setTimeout((s.date ? STYLED_DATE_FINAL_MS : FINAL_TIER_MS) + 300_000)
+        await openRuleChart(page, s)
+        const style = u8Words(s.seed).style
+        const sizeName = size.phone ? 'phone' : 'window'
+        let steadyLines: { readonly cut: string | undefined; readonly raise: string | undefined; readonly ticks: readonly number[] } | null = null
+        for (const future of ['steady', 'rough'] as const) {
+          if (future === 'rough') await pickRc17Future(page, copy.workbenchViewRough)
+          for (const c of u8Words(s.seed).charts) await expect(page.locator(`[data-chart="${c.id}"] .highcharts-series-group`)).toBeAttached({ timeout: 60_000 })
+          await settleLayout(page)
+          const who = `${s.seed} ${future} ${sizeName}`
+          const f = await ruleFrame(page)
+          console.log(`[u8-fit] ${who}: ${JSON.stringify({ lead: f.lead?.bottom, check: f.check, spend: f.spend, checkPlot: f.checkPlot, spendPlot: f.spendPlot, limits: f.limits, checkNotes: f.checkNotes.map((n) => n.bottom), spendNotes: f.spendNotes.map((n) => n.bottom), metrics: f.metrics.map((n) => n.bottom), notes: f.notes.map((n) => n.bottom), caveat: f.caveat, handle: f.handle, scrollHeight: f.scrollHeight })}`)
+          console.log(`[u8-words] ${who}: ${JSON.stringify({ lead: f.lead?.text, check: f.checkNotes.map((n) => n.text), spend: f.spendNotes.map((n) => n.text), metrics: f.metrics.map((n) => n.text), notes: f.notes.map((n) => n.text) })}`)
+          // Every Guardrails seed here fires in its rough future (`ruleChartView.test.ts`' seeds): its spending marks are there.
+          await auditRuleCharts(page, s.seed, who, future === 'rough' ? ['rd-rule-check', 'rd-rule-spend'] : ['rd-rule-check'])
+          await noSidewaysScroll(page, who)
+          await assertOneVisibleCaveat(page, null)
+          if (style === 'guardrails') {
+            await assertRuleOrder(page, who, size.phone)
+            const pic = await ruleCheckPicture(page)
+            assertRuleCheckPicture(pic, who)
+            // The lines and the axis hold still across a change of future (each side's top is one figure across both).
+            const now = { cut: pic.cut?.d, raise: pic.raise?.d, ticks: pic.ticks }
+            if (steadyLines === null) steadyLines = now
+            else expect(now, `${who}: the lines and the axis moved with the future`).toEqual(steadyLines)
+            // The pair's one lead paragraph: the explainer naming the check, then the warning; the check's group takes it as
+            // its description; neither sentence is left among the check's notes.
+            expect(f.lead?.text, `${who}: the lead opens on the check it explains`).toMatch(/^In the rule’s yearly check, each bar compares your spending/)
+            expect(f.lead?.text.endsWith(copy.rdRuleNotOnPlan), `${who}: the warning ends the lead`).toBe(true)
+            expect(f.checkDescribedBy?.split(' '), `${who}: the check's group described by the lead`).toContain(f.lead!.id)
+            expect(f.checkNotes.filter((n) => /each bar compares|^100% is not on plan/i.test(n.text)), `${who}: the lead's sentences left the check's notes`).toEqual([])
+            if (!size.phone) {
+              expect(f.scrollY).toBe(0)
+              expect(f.lead!.bottom, `${who}: the lead paragraph inside the first frame`).toBeLessThanOrEqual(REAL.height)
+              expect(Math.max(f.check!, f.spend!), `${who}: both plots inside the first frame`).toBeLessThanOrEqual(REAL.height)
+            }
+          } else if (!size.phone) {
+            // Floor and Ceiling's one chart holds the frame the other charts do: the caveat and the handle inside it.
+            await assertRc17Frame(page, `${who} limits`)
+          }
+          if (size.phone) await assertCaveatReachable(page, who)
+          await page.evaluate(() => window.scrollTo(0, 0))
+        }
+      })
+    }
+  })
+}
+
+test.describe(`Gap 9's U8 · a rule's chart beside an unstyled plan at his window (${REAL.width}×${REAL.height} @ ${REAL_DPR}dpr)`, () => {
+  test.use({ viewport: REAL, deviceScaleFactor: REAL_DPR, reducedMotion: 'reduce' })
+
+  test('?seed=budget with a Guardrails what-if: the menu offers the rule’s chart on the what-if’s side alone, drawn from its own rule lane', async ({ page }) => {
+    test.setTimeout(FINAL_TIER_MS + 300_000)
+    await openTrayOn(page, 'budget')
+    const row = tray(page).locator('[data-tray-row="spending-style"]')
+    await row.scrollIntoViewIfNeeded()
+    await row.getByRole('combobox', { name: copy.trayStyleTitle }).click()
+    await page.getByRole('option', { name: copy.spendStyleGuardrails, exact: true }).click()
+    await tray(page).getByRole('button', { name: copy.trayRefresh }).first().click()
+    await expect(page.locator('[data-half="alternative"] [aria-busy="true"]'), 'the what-if never landed').toHaveCount(0, { timeout: 120_000 })
+    if ((await tray(page).count()) > 0) await trayHandle(page).click()
+    await expect(tray(page)).toHaveCount(0)
+    await page.getByRole('tab', { name: copy.retirementDetailsTab, exact: true }).click()
+    await rc17Settled(page, 'budget two sides')
+    await page.locator('[data-analysis-panel] h2 button').click()
+    await expect(page.getByRole('menuitemradio').first()).toBeVisible()
+    const items = (await page.getByRole('menuitemradio').allInnerTexts()).map((t) => t.trim())
+    await page.keyboard.press('Escape')
+    const rules = items.filter((t) => /^(Guardrails|Floor and Ceiling) on /.test(t))
+    expect(rules, `one rule item, the what-if’s (${items.join(' | ')})`).toHaveLength(1)
+    expect(rules[0]).not.toContain(copy.probabilityPlanTitle.toLowerCase())
+    // Right after the what-if's own Spending item.
+    expect(items[items.indexOf(rules[0]!) - 1]).toMatch(/^Retirement spending of /)
+    await pickRc17Chart(page, rules[0]!)
+    await expect(page.locator('[data-chart="rd-rule-check"] .highcharts-series-group')).toBeAttached({ timeout: 90_000 })
+    await settleLayout(page)
+    await auditRuleCharts(page, 'budgetguardrails', 'budget two sides', ['rd-rule-check'])
+    assertRuleCheckPicture(await ruleCheckPicture(page), 'budget two sides')
+    // The what-if's own words: its rows, never your plan's (its sentences read "this what-if").
+    await expect(page.locator('[data-rd-rule-lead]')).toHaveText(/^In the rule’s yearly check, each bar compares your spending/)
+    const f = await ruleFrame(page)
+    console.log(`[u8-fit] budget two sides window: ${JSON.stringify({ lead: f.lead?.bottom, check: f.check, spend: f.spend, checkPlot: f.checkPlot, spendPlot: f.spendPlot, caveat: f.caveat })}`)
+    console.log(`[u8-words] budget two sides steady window: ${JSON.stringify({ lead: f.lead?.text, check: f.checkNotes.map((n) => n.text), spend: f.spendNotes.map((n) => n.text), metrics: f.metrics.map((n) => n.text) })}`)
+    expect(f.lead!.bottom, 'budget two sides: the lead paragraph inside the first frame').toBeLessThanOrEqual(REAL.height)
+    expect(Math.max(f.check!, f.spend!), 'budget two sides: both plots inside the first frame').toBeLessThanOrEqual(REAL.height)
+  })
+})
+
 // ── RC20 · Cash Flows → Maps (plan 6, RC20's Verification) ──────────────────────────────────────────────────────────
 // On `retired` (the spine) and `dip` (a working household, its stop year marked). THE FIT (the builder's call, RC20): the
 // map's own frame at his window holds the title, the selects, the year scrubber, the year's one-path sentence and the

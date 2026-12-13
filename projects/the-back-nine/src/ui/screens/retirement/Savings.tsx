@@ -36,11 +36,11 @@ export function SavingsPanel({
   const height = wide ? RUNS_CHART_HEIGHT : RUNS_PHONE_HEIGHT
   const body =
     view.kind === 'bars' ? (
-      <ChartSeat title={view.title}>
+      <ChartSeat title={view.title} height={height}>
         <KindBars chartId="sav-bars" bars={view.bars} ticks={view.ticks} words={{ ...chartWords(view.title), description: view.metrics[0] ?? view.title }} height={height} />
       </ChartSeat>
     ) : view.kind === 'years' ? (
-      <ChartSeat title={view.title}>
+      <ChartSeat title={view.title} height={height}>
         <YearBars
           chartId="sav-years"
           sources={view.sources}

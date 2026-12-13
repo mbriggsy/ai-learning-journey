@@ -33,6 +33,13 @@
  * year's spending that the tool does not keep, `incomeNotKept`, over that plus the withdrawals), and the short years
  * (the year the money runs out, if any). Every one names its market (one path, plan 4.0) and its years.
  *
+ * THE RULE'S CHART (map gap 9's U8, R20 to R22): a side whose run carries a spending rule gets one more item after its
+ * Spending item ("Guardrails on your plan", "Floor and Ceiling on your plan"), drawn from that side's RULE LANE (its rows
+ * on the `'rule'` ledger track, `tableRun.ts`' `RuleLane`), never from the table lanes the other charts read (KTD8:
+ * no rule-track row sits beside a plan-as-entered figure). Guardrails is two charts that always ship together, the
+ * rule's yearly check and the living spending; Floor and Ceiling is one. `ruleChartView.ts` composes both; a lane whose
+ * rule pass failed shows R16's unread words.
+ *
  * READ-ONLY: no door here writes; the view carries no write action.
  */
 import { ledgerRowInheritedSpent, watchedRate } from '@engine/sequencing'
@@ -46,6 +53,7 @@ import type { LedgerYearRow } from '@shared/model'
 import { copy, slots } from '../../copy'
 import { formatDeltaDollar, formatMmDollar, mmAxisFormatterFor } from '../../money'
 import { comparisonAxis, type ComparisonAxis } from '../tax/taxRunsView'
+import { floorCeilingChart, guardrailsChart, type FloorCeilingChartView, type GuardrailsChartView, type SideRule } from './ruleChartView'
 import {
   agesIn,
   direction,
@@ -70,7 +78,7 @@ import {
 } from './analysisRuns'
 
 export type DetailsKind = 'income' | 'rate' | 'spending'
-export type RetirementDetailsChart = `${DetailsKind}:${SideId}` | 'income-comparison' | 'spending-comparison'
+export type RetirementDetailsChart = `${DetailsKind}:${SideId}` | `rule:${SideId}` | 'income-comparison' | 'spending-comparison'
 
 /** One part's look: its colour slot and pattern (`palette.ts`'s RC_PAIRS rows for every pair that can touch). */
 interface Look {
@@ -154,6 +162,9 @@ export type RetirementDetailsView =
       readonly notes: readonly string[]
       readonly updating: boolean
     })
+  /** A side's rule chart (U8): Guardrails' pair, or Floor and Ceiling's one chart, under the menu's title. */
+  | (Menu & GuardrailsChartView & { readonly title: string })
+  | (Menu & FloorCeilingChartView & { readonly title: string })
   | (Menu & {
       readonly kind: 'grouped'
       readonly title: string
@@ -172,13 +183,18 @@ const KIND_LABEL: Readonly<Record<DetailsKind, (title: string) => string>> = {
   spending: slots.rdSpendingOf,
 }
 
-/** The menu over the sides shown: each side's three charts ("Income sources of your plan": the side's in-sentence name)
- *  and, with two sides, the two comparisons. */
-export function detailsMenu(sides: readonly { readonly id: SideId; readonly mid: string }[]): MenuItem[] {
+/** The menu over the sides shown: each side's three charts ("Income sources of your plan": the side's in-sentence name),
+ *  each side's rule chart right after its Spending item where that side holds a style (U8; a side with no style gets
+ *  none, each side by its own), and, with two sides, the two comparisons. */
+export function detailsMenu(sides: readonly { readonly id: SideId; readonly mid: string; readonly rule?: Pick<SideRule, 'settings'> }[]): MenuItem[] {
   const per = (kind: DetailsKind) => sides.map((s) => ({ id: `${kind}:${s.id}` as const, label: KIND_LABEL[kind](s.mid) }))
+  const spending = sides.flatMap((s): MenuItem[] => [
+    { id: `spending:${s.id}`, label: KIND_LABEL.spending(s.mid) },
+    ...(s.rule === undefined ? [] : [{ id: `rule:${s.id}` as const, label: s.rule.settings.style === 'guardrails' ? slots.rdGuardrailsOf(s.mid) : slots.rdFloorCeilingOf(s.mid) }]),
+  ])
   return sides.length > 1
-    ? [...per('income'), { id: 'income-comparison', label: copy.rdChartIncomeComparison }, ...per('rate'), ...per('spending'), { id: 'spending-comparison', label: copy.rdChartSpendingComparison }]
-    : [...per('income'), ...per('rate'), ...per('spending')]
+    ? [...per('income'), { id: 'income-comparison', label: copy.rdChartIncomeComparison }, ...per('rate'), ...spending, { id: 'spending-comparison', label: copy.rdChartSpendingComparison }]
+    : [...per('income'), ...per('rate'), ...spending]
 }
 
 /** The chart shown: the one asked for where the menu offers it, else that kind on your plan's side, else the first. */
@@ -221,6 +237,39 @@ function spendNote(rows: readonly LedgerYearRow[]): string {
   return rows.some((r) => (r.loanPayments ?? 0) > 0) ? copy.rdSpendNoteLoans : copy.rdSpendNote
 }
 
+/** A side's rule chart (U8), from its rule lane's rows. */
+function ruleView(
+  input: AnalysisInput,
+  menu: Menu,
+  sides: readonly ReadySide[],
+  chart: `rule:${SideId}`,
+  title: string,
+  updating: boolean,
+): RetirementDetailsView {
+  const side = sides.find((s) => s.id === chart.slice('rule:'.length))
+  const rule = side?.rule
+  if (side === undefined || rule === undefined) return { ...menu, kind: 'words', words: copy.analysisRunsWaiting }
+  const rows = rule.rows
+  if (rows.kind === 'loading') return { ...menu, kind: 'words', words: copy.analysisRunsWaiting }
+  if (rows.kind === 'error') return { ...menu, kind: 'words', words: copy.analysisRunsError }
+  // R16 (KTD6): the rule's pass failed in this lane's run, so it returned no rows: the unread words, never "nothing fired".
+  const name = rule.settings.style === 'guardrails' ? copy.spendStyleGuardrails : copy.spendStyleFloorCeiling
+  if (rows.kind === 'unread') return { ...menu, kind: 'words', words: slots.probabilityRuleUnreadFailed(name) }
+  const ruleInput = {
+    settings: rule.settings,
+    rows,
+    future: input.future,
+    axis: comparisonAxis(rows.meta, input.timeAxis),
+    self: side.plan === true ? copy.probabilityRuleSelfPlan : copy.probabilityRuleSelfWhatIf,
+    // The future's notes, never the essentials-only level's: the rule lane runs the rule's own pass, not the floor track.
+    tail: futureNotes(input, [{ ...side, meta: { ...side.meta, track: 'full' } }]),
+    updating: updating || rows.updating,
+  }
+  const view = rule.settings.style === 'guardrails' ? guardrailsChart(ruleInput) : floorCeilingChart(ruleInput)
+  if (view === null) return { ...menu, kind: 'words', words: slots.rdShareNone(input.future === 'steady') }
+  return { ...menu, ...view, title }
+}
+
 export function retirementDetailsView(input: AnalysisInput & { readonly chart: RetirementDetailsChart }): RetirementDetailsView {
   const declared = input.alternative === null ? [input.compared] : [input.alternative, input.compared]
   const charts = detailsMenu(declared)
@@ -232,6 +281,8 @@ export function retirementDetailsView(input: AnalysisInput & { readonly chart: R
   const steady = input.future === 'steady'
   const title = charts.find((c) => c.id === chart)!.label
   const tail = futureNotes(input, sides)
+
+  if (chart === 'rule:alternative' || chart === 'rule:compared') return ruleView(input, menu, sides, chart, title, gate.updating)
 
   if (chart === 'income-comparison' || chart === 'spending-comparison') {
     const alt = sides[0]!
@@ -330,6 +381,7 @@ export function retirementDetailsView(input: AnalysisInput & { readonly chart: R
   }
 
   const [kind, sideId] = chart.split(':') as [DetailsKind, SideId]
+  if (kind !== 'income' && kind !== 'rate' && kind !== 'spending') return { ...menu, kind: 'words', words: copy.analysisRunsWaiting }
   const side = sides.find((s) => s.id === sideId) ?? sides.at(-1)!
   const rows = retiredPaidRows(side)
   const short = shortYears(side, steady)

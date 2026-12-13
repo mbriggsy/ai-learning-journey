@@ -636,6 +636,68 @@
   .b9-years .b9-zero-line {
     stroke: var(--color-stone-900);
   }
+
+  /* ── Retirement Details' spending-rule charts (map gap 9's U8, `ruleChartsOptions.ts`). The check's bars solid sky (one
+     hue, never the withdrawal rate's orange); its two lines stone-600 over a page-coloured halo, each with its own dash
+     on the line AND its legend item (styled mode drops a dash set in options): the cut line long dashes, the raise line
+     short ones. The spending a pale blue area under its blue edge; the spending as entered dashed sand-ink; Floor and
+     Ceiling's two limits stone-600, the lower dash-dot, the upper short dashes. The marks three shapes (`RULE_MARKS`:
+     a cut a triangle pointing down in orange, a raise one pointing up in green, a skipped raise a diamond in deep indigo),
+     each ringed in the page's colour. Every pairing is an RC_PAIRS row (`palette.ts`). Butt caps: a round cap would close
+     a short dash's gap and the dash would read as a solid line. ── */
+  .b9-rule-check .b9-year-part .highcharts-point {
+    stroke: var(--color-bg);
+    stroke-width: 1;
+  }
+  .b9-rule-line .highcharts-graph,
+  .highcharts-legend-item.b9-rule-line .highcharts-graph {
+    stroke: var(--color-stone-600);
+    stroke-width: 2;
+    stroke-linecap: butt;
+    fill: none;
+  }
+  .b9-rule-halo .highcharts-graph {
+    stroke: var(--color-bg);
+    stroke-width: 6;
+    stroke-linecap: butt;
+    fill: none;
+  }
+  .b9-rule-line--cut .highcharts-graph,
+  .highcharts-legend-item.b9-rule-line--cut .highcharts-graph {
+    stroke-dasharray: 8 4;
+  }
+  .b9-rule-line--raise .highcharts-graph,
+  .highcharts-legend-item.b9-rule-line--raise .highcharts-graph {
+    stroke-dasharray: 3 3;
+  }
+  .b9-rule-line--entered .highcharts-graph,
+  .highcharts-legend-item.b9-rule-line--entered .highcharts-graph {
+    stroke: var(--color-sand-ink);
+    stroke-dasharray: 6 4;
+  }
+  .b9-rule-line--lower .highcharts-graph,
+  .highcharts-legend-item.b9-rule-line--lower .highcharts-graph {
+    stroke-dasharray: 10 4 2 4;
+  }
+  .b9-rule-line--upper .highcharts-graph,
+  .highcharts-legend-item.b9-rule-line--upper .highcharts-graph {
+    stroke-dasharray: 3 3;
+  }
+  .b9-rule-taken .highcharts-area,
+  .highcharts-legend-item.b9-rule-taken .highcharts-area {
+    fill: var(--highcharts-color-0);
+    fill-opacity: 0.3;
+  }
+  .b9-rule-taken .highcharts-graph,
+  .highcharts-legend-item.b9-rule-taken .highcharts-graph {
+    stroke: var(--highcharts-color-0);
+    stroke-width: 2;
+  }
+  .b9-rule-mark .highcharts-point,
+  .highcharts-legend-item.b9-rule-mark .highcharts-point {
+    stroke: var(--color-bg);
+    stroke-width: 1.5;
+  }
   .b9-income .highcharts-point {
     stroke: var(--color-bg);
     stroke-width: 2;

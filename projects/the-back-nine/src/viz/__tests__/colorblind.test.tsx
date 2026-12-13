@@ -336,6 +336,53 @@ describe('CVD self-test — Calibration’s strokes over the plan’s pale fill 
   })
 })
 
+/**
+ * Gap 9's U8, the rule's spending charts: the dashed spending as entered, Floor and Ceiling's two limits and the three
+ * marks can sit on the living spending's pale area (insight 038: probe the composite). Every value is read from
+ * `chartTheme.css` and the palette, never re-typed. Measured 2026-12-13: the weakest is the raise's green at 0.208.
+ */
+describe('CVD self-test — the rule charts’ lines and marks over the spending’s pale area (the composite, insight 038)', () => {
+  const here = dirname(fileURLToPath(import.meta.url))
+  const css = readFileSync(join(here, '..', 'charts', 'chartTheme.css'), 'utf8')
+  const varHex = (name: string): string => {
+    const slot = name.match(/^--highcharts-color-(\d+)$/)
+    if (slot !== null) return RC_SERIES[Number(slot[1])]!
+    return readThemeToken(name)
+  }
+  const area = css.match(/\.b9-rule-taken \.highcharts-area,\s*\.highcharts-legend-item\.b9-rule-taken \.highcharts-area \{\s*fill: var\((--[a-z0-9-]+)\);\s*fill-opacity: ([\d.]+);/)
+  if (area === null) throw new Error('the rule area’s fill rule is not in chartTheme.css — the composite probe cannot run')
+  const toRgb = converter('rgb')
+  const blend = (color: string, alpha: number): string => {
+    const f = toRgb(mustParse(color))
+    const b = toRgb(mustParse(readThemeToken('--color-bg')))
+    return hexOf(formatHex({ mode: 'rgb', r: f.r * alpha + b.r * (1 - alpha), g: f.g * alpha + b.g * (1 - alpha), b: f.b * alpha + b.b * (1 - alpha) })!)
+  }
+  const pale = blend(varHex(area[1]!), Number(area[2]))
+  const entered = css.match(/\.b9-rule-line--entered \.highcharts-graph,[^{]*\{\s*stroke: var\((--[a-z0-9-]+)\);/)
+  const limits = css.match(/\.b9-rule-line \.highcharts-graph,[^{]*\{\s*stroke: var\((--[a-z0-9-]+)\);/)
+  if (entered === null || limits === null) throw new Error('the rule lines’ strokes are not in chartTheme.css')
+  const inks: readonly (readonly [string, string])[] = [
+    ['the spending as entered', varHex(entered[1]!)],
+    ['the limits', varHex(limits[1]!)],
+    ['a cut', RC_SERIES[2]!],
+    ['a raise', RC_SERIES[1]!],
+    ['a skipped raise', RC_SERIES[9]!],
+  ]
+
+  it('reads the area as the series blue and the lines from the stylesheet (none silently missing)', () => {
+    expect(varHex(area[1]!)).toBe(RC_HUES.blue)
+    expect(inks.map(([, ink]) => ink)).toEqual([RC_HUES.sandInk, RC_HUES.stoneLine, RC_HUES.orange, RC_HUES.green, RC_HUES.deepIndigo])
+  })
+
+  it.each(inks)('%s clears the 0.10 floor over the area’s pale fill, with normal vision and under all three simulations', (_name, ink) => {
+    expect(weakest(ink, pale).d).toBeGreaterThanOrEqual(CVD_MIN_OKLAB)
+  })
+
+  it('PLANTED: the series blue as a line over its own pale area drops under the floor somewhere (the arm is not vacuous)', () => {
+    expect(weakest(RC_HUES.blue, blend(RC_HUES.blue, 0.9)).d).toBeLessThan(CVD_MIN_OKLAB)
+  })
+})
+
 describe('CVD self-test — the clone’s band (RC_BAND: B9’s lightness law at hue about 272)', () => {
   const P = Array.from({ length: 21 }, (_, i) => i / 20)
   const css = P.map((p) => rcBandStopCss(p))

@@ -4,24 +4,46 @@
  * over its retired years (income sources, the withdrawal rate, spending), the two sides' income donuts with each part's
  * share named in a key beside them (the slices carry no words of their own, so the key names every colour), or the
  * spending comparison's grouped bars. The charts ride Highcharts' lazy chunk.
+ *
+ * A SIDE'S RULE CHART (map gap 9's U8, `ruleChartView.ts`): Guardrails is two charts that always ship together, side by
+ * side at the laptop seam and up and stacked below it in the same order, the rule's yearly check first: each chart its own
+ * group with a visible heading, its plot a fixed height, its own sentences under it; the key metrics and the notes follow
+ * under the pair (the frame's `below` layout). Floor and Ceiling is one chart in the frame's usual seat.
  */
 import { lazy, type ReactNode } from 'react'
 import { useWide } from '../../kit'
 import { copy, slots } from '../../copy'
+import { verdictDescribedBy } from '../../disclaimerId'
 import { chartWords } from '../dashboard/snapshotView'
 import { PATTERN_IDS, type PatternKind } from '@viz/charts/patterns'
+import { RULE_CHECK_COLOR_INDEX } from '@viz/charts/ruleChartsOptions'
 import type { AnalysisFuture } from './analysisRuns'
 import { AnalysisRunsFrame, RUNS_CHART_HEIGHT, RUNS_PHONE_HEIGHT } from './AnalysisRunsFrame'
-import { ChartSeat } from './Comparisons'
+import { ChartLoad, ChartSeat, type SeatHeight } from './Comparisons'
 import { cmpFigure } from './comparisonsView'
 import type { RetirementDetailsChart, RetirementDetailsView } from './retirementDetailsView'
 
 const YearBars = lazy(() => import('@viz/charts/YearBars').then((m) => ({ default: m.YearBars })))
+const RuleCheckChart = lazy(() => import('@viz/charts/RuleCharts').then((m) => ({ default: m.RuleCheckChart })))
+const RuleSpendChart = lazy(() => import('@viz/charts/RuleCharts').then((m) => ({ default: m.RuleSpendChart })))
 const Donut = lazy(() => import('@viz/charts/InvestmentCharts').then((m) => ({ default: m.Donut })))
 const GroupedBars = lazy(() => import('@viz/charts/GroupedBars').then((m) => ({ default: m.GroupedBars })))
 
 export const INCOME_DONUT_SIZE = 156
 export const INCOME_DONUT_PHONE = 140
+/** Floor and Ceiling's chart (U8): its legend names four lines, two of them long ("Lower limit: 85% of what your plan
+ *  spends that year"). At the other charts' heights its plot kept about 70 px at his window, and on the phone its legend
+ *  paged ("1/2", the upper limit cut in half: Highcharts gives a legend at most half the chart). Measured on `floorceiling`:
+ *  at his window the handle sat at 672 of 731 at 236 px, so 280 fits; the phone takes 360. */
+export const LIMITS_CHART_HEIGHT = 280
+export const LIMITS_PHONE_HEIGHT = 360
+/** The Guardrails pair's two charts (round 2). Their lead paragraph sits above them, across the panel, so at his window
+ *  the plots take the room the explainer took under them; the height is the largest at which the lead and both chart
+ *  boxes end inside 731 on all three Guardrails seeds in both futures, with a few px to spare (measured: the report). */
+export const RULE_PAIR_HEIGHT = 280
+export const RULE_PAIR_PHONE_HEIGHT = 280
+/** The pair's lead paragraph: the check's group takes it as its description. */
+const RULE_LEAD_ID = 'rd-rule-lead'
 
 /** A percent point's printed words (`4.2%`). */
 export const percentText = (points: number): string => slots.analysisPercent(String(Math.round(points * 10) / 10))
@@ -35,6 +57,44 @@ export function Swatch({ colorIndex, pattern }: { readonly colorIndex: number; r
         <rect className="highcharts-point b9-swatch" x="0.75" y="0.75" width="12.5" height="12.5" rx="2" />
       </g>
     </svg>
+  )
+}
+
+/** One of a rule's charts: its own group, named by its visible heading, its plot holding its height while its code
+ *  loads, its sentences under it (each built once by the composer, the chart's spoken description reading the same). */
+function RuleGroup({
+  id,
+  title,
+  height,
+  notes,
+  describedBy,
+  children,
+}: {
+  readonly id: string
+  readonly title: string
+  readonly height: SeatHeight
+  readonly notes: readonly string[]
+  /** A paragraph outside the group that describes it (the check's lead, above the pair). */
+  readonly describedBy?: string
+  readonly children: ReactNode
+}) {
+  const headingId = `rd-rule-${id}-heading`
+  return (
+    <div role="group" aria-labelledby={headingId} aria-describedby={verdictDescribedBy(describedBy)} className="flex min-w-0 flex-col gap-2 compact:gap-1.5" data-rd-rule-group={id}>
+      <h3 id={headingId} className="text-center text-body font-semibold text-stone-900">
+        {title}
+      </h3>
+      <ChartLoad height={height}>{children}</ChartLoad>
+      {notes.length > 0 ? (
+        <div className="flex flex-col gap-1.5 compact:gap-1" data-rd-rule-notes={id}>
+          {notes.map((n) => (
+            <p key={n} className="text-label text-stone-600" data-rd-rule-note="">
+              {n}
+            </p>
+          ))}
+        </div>
+      ) : null}
+    </div>
   )
 }
 
@@ -64,7 +124,7 @@ export function RetirementDetailsPanel({
     updating = view.updating
     const value = view.percent ? percentText : cmpFigure
     body = (
-      <ChartSeat title={view.title}>
+      <ChartSeat title={view.title} height={height}>
         <YearBars
           chartId="rd-years"
           sources={view.sources}
@@ -98,7 +158,7 @@ export function RetirementDetailsPanel({
           {view.donuts.map((d) => (
             <div key={d.side} className="flex min-w-0 flex-col items-center gap-2" data-rd-donut={d.side}>
               <h3 className="text-center text-body font-semibold text-stone-900">{d.title}</h3>
-              <ChartSeat title={`${view.title}: ${d.title}`}>
+              <ChartSeat title={`${view.title}: ${d.title}`} height={size}>
                 <Donut
                   chartId={`rd-donut-${d.side}`}
                   className="b9-income"
@@ -151,7 +211,7 @@ export function RetirementDetailsPanel({
     notes = view.notes
     updating = view.updating
     body = (
-      <ChartSeat title={view.title}>
+      <ChartSeat title={view.title} height={height}>
         <GroupedBars
           chartId="rd-grouped"
           groups={view.groups}
@@ -162,6 +222,75 @@ export function RetirementDetailsPanel({
           height={height}
           padding={{ group: 0.03, point: 0.24 }}
           sideways
+        />
+      </ChartSeat>
+    )
+  } else if (view.kind === 'guardrails') {
+    metrics = view.metrics
+    notes = view.notes
+    updating = view.updating
+    const pairHeight: SeatHeight = wide ? RULE_PAIR_HEIGHT : RULE_PAIR_PHONE_HEIGHT
+    body = (
+      <div className="flex min-w-0 flex-col gap-3 compact:gap-2">
+        {/* The pair's one lead paragraph, across the panel above both charts (above the check on the phone, the same
+            order at both sizes): it names the check it explains, and the check's group takes it as its description. */}
+        <p id={RULE_LEAD_ID} className="text-label text-stone-600" data-rd-rule-lead="">
+          {view.lead}
+        </p>
+        <div className="grid grid-cols-1 gap-6 laptop:grid-cols-2 laptop:gap-8" data-rd-rule-pair="">
+          <RuleGroup id="check" title={view.check.title} height={pairHeight} notes={view.checkNotes} describedBy={RULE_LEAD_ID}>
+            <RuleCheckChart
+              chartId="rd-rule-check"
+              sources={[{ id: 'check', name: view.check.title, colorIndex: RULE_CHECK_COLOR_INDEX, pattern: 'solid', points: view.check.bars }]}
+              ticks={view.check.ticks}
+              valueText={percentText}
+              pointWords={(n) => String(n)}
+              words={{ ...chartWords(view.check.title), description: view.check.description }}
+              height={pairHeight}
+              axisTitle={view.axisTitle}
+              axisOffset={view.axisOffset}
+              {...(view.ranOut !== undefined ? { ranOut: view.ranOut } : {})}
+              legend
+              rule={{ blanks: view.check.blanks, lines: view.check.lines, marks: view.check.marks, years: view.years }}
+            />
+          </RuleGroup>
+          <RuleGroup id="spend" title={view.spend.title} height={pairHeight} notes={view.spendNotes}>
+            <RuleSpendChart
+              chartId="rd-rule-spend"
+              taken={{ name: view.spend.takenName, points: view.spend.taken }}
+              lines={view.spend.lines}
+              marks={view.spend.marks}
+              ticks={view.spend.ticks}
+              years={view.years}
+              {...(view.ranOut !== undefined ? { ranOut: view.ranOut } : {})}
+              axisTitle={view.axisTitle}
+              axisOffset={view.axisOffset}
+              words={{ ...chartWords(view.spend.title), description: view.spend.description }}
+              height={pairHeight}
+            />
+          </RuleGroup>
+        </div>
+      </div>
+    )
+  } else if (view.kind === 'floor-ceiling') {
+    metrics = view.metrics
+    notes = view.notes
+    updating = view.updating
+    const limitsHeight: SeatHeight = wide ? LIMITS_CHART_HEIGHT : LIMITS_PHONE_HEIGHT
+    body = (
+      <ChartSeat title={view.title} height={limitsHeight}>
+        <RuleSpendChart
+          chartId="rd-rule-limits"
+          taken={{ name: view.spend.takenName, points: view.spend.taken }}
+          lines={view.spend.lines}
+          marks={view.spend.marks}
+          ticks={view.spend.ticks}
+          years={view.years}
+          {...(view.ranOut !== undefined ? { ranOut: view.ranOut } : {})}
+          axisTitle={view.axisTitle}
+          axisOffset={view.axisOffset}
+          words={{ ...chartWords(view.title), description: view.spend.description }}
+          height={limitsHeight}
         />
       </ChartSeat>
     )
@@ -181,6 +310,7 @@ export function RetirementDetailsPanel({
       notes={notes}
       updating={updating}
       {...(view.kind === 'grouped' ? { split: 'notes' as const } : {})}
+      {...(view.kind === 'guardrails' ? { layout: 'below' as const } : {})}
     />
   )
 }

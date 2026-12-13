@@ -8,7 +8,9 @@
  * plan's without the style, so choosing a style never marks a saved recommendation out of date), Stress Test's copies,
  * the Social Security comparison, Tax Strategies' slots, Cash Flows' own slot, the rows-only reader (the copay gate,
  * calibration's run without conversions), the copay count, the conversion counter, the health line's plan run, every
- * table lane (the plan's own and a kept copy's alike) and the Recommended pick on either side.
+ * table lane (the plan's own and a kept copy's alike) and the Recommended pick on either side. And since U8 the RULE
+ * LANE (KTD8): present, keeping the side's own rule, on a carried side (the plan, the tray's what-if, a kept what-if),
+ * and absent on every other run.
  *
  * Each run is read THROUGH ITS OWN CALLER where a test can reach it (insight 093: a test of the shared strip proves
  * nothing about a caller that forgot to call it): the store's two runs through `createMemoryModel` over the app's own
@@ -168,8 +170,10 @@ function slotLanes() {
   const many = heldLane()
   const steady = heldLane()
   const rough = heldLane()
-  const lanes: WhatIfSlotLanes = { many: many.lane, steady: steady.lane, rough: rough.lane }
-  return { lanes, many, steady, rough }
+  const ruleSteady = heldLane()
+  const ruleRough = heldLane()
+  const lanes: WhatIfSlotLanes = { many: many.lane, steady: steady.lane, rough: rough.lane, ruleSteady: ruleSteady.lane, ruleRough: ruleRough.lane }
+  return { lanes, many, steady, rough, ruleSteady, ruleRough }
 }
 
 const KEPT: KeptWhatIfV6 = { id: 'kept-less', name: 'Spend less', levers: [{ kind: 'spending', op: 'total', annualSpendingReal: RETIRED_HOLD.annualSpendingReal! - 6_000 }] }
@@ -207,11 +211,15 @@ async function pick(label: string, option: string): Promise<void> {
   await user.click(screen.getByRole('combobox', { name: label }))
   await user.click(await screen.findByRole('option', { name: option }))
 }
-/** Every request a side's slot sent: its many-futures run and its two table lanes. */
+/** Every request a side's slot sent: its many-futures run, its two table lanes and its rule lane's two futures (U8). */
 const sideRequests = (side: ReturnType<typeof slotLanes>) => ({
   many: side.many.request.mock.calls.map((c) => c[0].params),
   lanes: [...side.steady.request.mock.calls, ...side.rough.request.mock.calls].map((c) => c[0].params),
+  rule: [...side.ruleSteady.request.mock.calls, ...side.ruleRough.request.mock.calls].map((c) => c[0]),
 })
+/** A run's rule lane's requests (its two futures), or none. */
+const ruleLaneOf = (run: { readonly kind: string; readonly rule?: { readonly views: Readonly<Record<'steady' | 'rough', { readonly kind: string; readonly request?: EngineRunRequest }>> } }): EngineRunRequest[] =>
+  run.rule === undefined ? [] : (['steady', 'rough'] as const).flatMap((v) => (run.rule!.views[v].request !== undefined ? [run.rule!.views[v].request!] : []))
 
 /** The tray's what-if: a spending total typed under the hold figure (the U5 scenario: such a copy still builds a rule)
  *  and refreshed. */
@@ -291,6 +299,35 @@ const ROWS: readonly Row[] = [
     },
   },
   { run: 'the tray’s what-if (the left side, the household’s own; spending typed under the hold figure)', carries: true, rule: RULE_OF(RETIRED_HOLD), requests: async () => sideRequests(await trayWhatIf()).many },
+  // ── U8's rule lane, on a carried side: the same two named futures, on the rule track, keeping the side's own rule ──
+  {
+    run: 'the plan’s own rule lane (U8), both futures on the rule track',
+    carries: true,
+    rule: RULE_OF(RETIRED_BUDGET),
+    requests: async () => {
+      const lane = ruleLaneOf(tableRunFor(spine(RETIRED_BUDGET)))
+      expect(lane.map((r) => r.options?.ledgerTrack), 'on the rule track').toEqual(['rule', 'rule'])
+      return lane.map((r) => r.params)
+    },
+  },
+  {
+    run: 'the tray’s what-if’s rule lane (U8), through the slot’s own lanes',
+    carries: true,
+    rule: RULE_OF(RETIRED_HOLD),
+    requests: async () => {
+      const tray = await trayWhatIf()
+      await waitFor(() => expect(tray.ruleSteady.request, '[test setup] the tray asked its rule lane').toHaveBeenCalled())
+      const rule = sideRequests(tray).rule
+      expect(rule.map((r) => r.options?.ledgerTrack), 'on the rule track').toEqual(['rule', 'rule'])
+      return rule.map((r) => r.params)
+    },
+  },
+  {
+    run: 'a kept what-if’s rule lane (U8), its own copy’s rule',
+    carries: true,
+    rule: RULE_OF(RETIRED_HOLD),
+    requests: async () => ruleLaneOf(runOf(whatIfRunFor(spine(RETIRED_HOLD), SEED, KEPT.levers, BALANCES_YEAR, true))).map((r) => r.params),
+  },
   {
     run: 'a kept what-if on the compare side',
     carries: true,
@@ -423,6 +460,27 @@ describe('for a plan that holds a style, each draft-built run, and whether it ca
       expect(hasRule(p), `${row.run}, request ${i + 1} of ${requests.length}: ${row.carries ? 'carries the rule' : 'is the plan as entered'}`).toBe(row.carries)
       if (row.carries) expect(p.spendingRule, `${row.run}, request ${i + 1}: the plan’s own rule`).toEqual(row.rule)
     }
+  })
+})
+
+describe('the rule lane is absent on every run that does not carry the rule (U8, KTD10)', () => {
+  it('a stripped copy (the claims’, Tax Strategies’, Cash Flows’ own, the rows-only builds), a stress copy, and a what-if on the date route build none', () => {
+    const stripped = [
+      ...[spine(RETIRED_HOLD), dated(WORKING_BUDGET, 5)].map((a) => whatIfRunFor(a, SEED, [{ kind: 'withdrawal-order', policy: 'taxable-first' }], BALANCES_YEAR, false)),
+      whatIfRunFor(dated(WORKING_BUDGET, 5), SEED, [{ kind: 'withdrawal-order', policy: 'pre-tax-first' }], BALANCES_YEAR, true),
+      ...[spine(RETIRED_BUDGET), dated(WORKING_BUDGET, 5)].map((a) => stressRunFor(a, SEED, { kind: 'one', choice: STRESS_LOWER })),
+    ]
+    for (const [i, run] of stripped.entries()) {
+      expect(run.kind, `[test setup] run ${i + 1} builds`).toBe('run')
+      expect('rule' in run, `run ${i + 1}: no rule lane`).toBe(false)
+    }
+  })
+
+  it('the Recommended pick’s slot asks no rule lane (the solver’s own pick shows no rule)', async () => {
+    const { left } = mountShell({ record: RECORD, current: true })
+    await waitFor(() => expect(left.many.request, '[test setup] the record ran on landing').toHaveBeenCalled())
+    expect(left.ruleSteady.request).not.toHaveBeenCalled()
+    expect(left.ruleRough.request).not.toHaveBeenCalled()
   })
 })
 

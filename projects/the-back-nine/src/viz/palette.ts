@@ -375,6 +375,53 @@ export const RC_PAIRS: readonly RcPair[] = [
     where: 'Calibration: the 32% and 35% tops',
     verdict: { kind: 'cue', cue: 'the 35% top dashed; each line named at its right end' },
   },
+  // Retirement Details' spending-rule charts (map gap 9's U8, `ruleChartsOptions.ts`, `chartTheme.css`). The rule's yearly
+  // check: its bars sky, its cut and raise lines stone-600 (each its own dash, named in the legend, over a page-coloured
+  // halo), a cut a triangle pointing down in orange, a raise one pointing up in green; the spending chart: the living
+  // spending a pale blue area under its blue edge, the spending as entered dashed sand-ink, the same two triangles and a
+  // skipped raise a diamond in deep indigo; Floor and Ceiling: the same area and dashed line with its two limits in
+  // stone-600 (each its own dash, named). The year the money ran out is the menu's red cross-hatched band on both
+  // charts. Measured with culori 4.0.2 on 2026-12-13; the lines and marks over the area's pale fill are measured as the
+  // composite in `colorblind.test.tsx`.
+  { a: 'sky', b: 'stoneLine', where: 'the rule’s yearly check: the bars beside the cut and raise lines', verdict: { kind: 'floor' } },
+  { a: 'sky', b: 'orange', where: 'the rule’s yearly check: a bar beside a cut', verdict: { kind: 'floor' } },
+  { a: 'sky', b: 'green', where: 'the rule’s yearly check: a bar beside a raise', verdict: { kind: 'floor' } },
+  { a: 'orange', b: 'green', where: 'the rule charts: a cut beside a raise (the two triangles, in one legend)', verdict: { kind: 'floor' } },
+  { a: 'stoneLine', b: 'orange', where: 'the rule’s yearly check: a line through a cut', verdict: { kind: 'floor' } },
+  { a: 'stoneLine', b: 'green', where: 'the rule’s yearly check: a line through a raise', verdict: { kind: 'floor' } },
+  { a: 'red', b: 'sky', where: 'the rule’s yearly check: the money-ran-out band beside the bars', verdict: { kind: 'floor' } },
+  { a: 'red', b: 'orange', where: 'the rule charts: the money-ran-out band beside a cut', verdict: { kind: 'floor' } },
+  {
+    a: 'red',
+    b: 'green',
+    where: 'the rule charts: the money-ran-out band beside a raise',
+    verdict: { kind: 'cue', cue: 'the band cross-hatched with "Money ran out this year" printed over it; the raise a triangle pointing up, named in the legend' },
+  },
+  {
+    a: 'red',
+    b: 'stoneLine',
+    where: 'the rule charts: the money-ran-out band beside a cut, raise or limit line',
+    verdict: { kind: 'cue', cue: 'the band cross-hatched with "Money ran out this year" printed over it; each line dashed and named in the legend' },
+  },
+  { a: 'blue', b: 'sandInk', where: 'the rule’s spending chart: the living spending beside the spending as entered', verdict: { kind: 'floor' } },
+  { a: 'blue', b: 'orange', where: 'the rule’s spending chart: the living spending beside a cut', verdict: { kind: 'floor' } },
+  { a: 'blue', b: 'green', where: 'the rule’s spending chart: the living spending beside a raise', verdict: { kind: 'floor' } },
+  { a: 'blue', b: 'deepIndigo', where: 'the rule’s spending chart: the living spending beside a skipped raise', verdict: { kind: 'floor' } },
+  { a: 'sandInk', b: 'orange', where: 'the rule’s spending chart: the spending as entered beside a cut', verdict: { kind: 'floor' } },
+  { a: 'sandInk', b: 'green', where: 'the rule’s spending chart: the spending as entered beside a raise', verdict: { kind: 'floor' } },
+  { a: 'sandInk', b: 'deepIndigo', where: 'the rule’s spending chart: the spending as entered beside a skipped raise', verdict: { kind: 'floor' } },
+  { a: 'orange', b: 'deepIndigo', where: 'the rule’s spending chart: a cut beside a skipped raise (one year can carry both)', verdict: { kind: 'floor' } },
+  { a: 'green', b: 'deepIndigo', where: 'the rule’s spending chart: a raise beside a skipped raise', verdict: { kind: 'floor' } },
+  { a: 'red', b: 'blue', where: 'the rule’s spending charts: the money-ran-out band beside the living spending', verdict: { kind: 'floor' } },
+  { a: 'red', b: 'deepIndigo', where: 'the rule’s spending chart: the money-ran-out band beside a skipped raise', verdict: { kind: 'floor' } },
+  {
+    a: 'red',
+    b: 'sandInk',
+    where: 'the rule’s spending charts: the money-ran-out band beside the spending as entered',
+    verdict: { kind: 'cue', cue: 'the band cross-hatched with "Money ran out this year" printed over it; the spending as entered dashed and named in the legend' },
+  },
+  { a: 'blue', b: 'stoneLine', where: 'Floor and Ceiling’s chart: the living spending beside its two limits', verdict: { kind: 'floor' } },
+  { a: 'sandInk', b: 'stoneLine', where: 'Floor and Ceiling’s chart: the spending as entered beside its two limits', verdict: { kind: 'floor' } },
   { a: 'green', b: 'teal', where: 'series slots 1 and 11 (Calibration’s 12% top moved off teal for it)', verdict: { kind: 'apart' } },
 ]
 

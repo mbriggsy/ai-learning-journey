@@ -50,11 +50,15 @@ export interface AnalysisRunsFrameProps<Id extends string> {
    *  (`notes`), for a chart whose notes outrun its height and would push the caveat past his window (Retirement Details'
    *  spending comparison: its notes set the row's height beside a 236 px chart; milestone 4's review, round 2, R2R1). */
   readonly split?: 'chart' | 'notes'
+  /** `below` (map gap 9's U8, the Guardrails pair): the body takes the panel's whole width (two charts side by side, each
+   *  with its own notes under its plot), and the key metrics and notes follow under it, then the caveat. `beside` (the
+   *  default) is every other chart's layout, untouched. */
+  readonly layout?: 'beside' | 'below'
   /** The R13 caveat (`Analysis.tsx`'s one `Caveat`): under the chart, last in the DOM. */
   readonly caveat: ReactNode
 }
 
-export function AnalysisRunsFrame<Id extends string>({ tab, charts, chart, onChart, future, onFuture, body, words, metrics, notes, updating, split = 'chart', caveat }: AnalysisRunsFrameProps<Id>) {
+export function AnalysisRunsFrame<Id extends string>({ tab, charts, chart, onChart, future, onFuture, body, words, metrics, notes, updating, split = 'chart', layout = 'beside', caveat }: AnalysisRunsFrameProps<Id>) {
   return (
     <div className="flex flex-col gap-4 compact:gap-3" data-analysis-panel={tab} data-analysis-chart={chart}>
       <div className="flex flex-col items-center gap-3 laptop:grid laptop:grid-cols-[1fr_auto_1fr]">
@@ -78,6 +82,29 @@ export function AnalysisRunsFrame<Id extends string>({ tab, charts, chart, onCha
             </p>
           ))}
         </div>
+      ) : layout === 'below' ? (
+        <LoadingVeil loading={updating} label={copy.analysisRunsWaiting}>
+          {/* The body across the panel (its two charts side by side at the seam and up), then the key metrics and the notes,
+              then the caveat, in reading order at every width. */}
+          <div className="flex flex-col gap-6 compact:gap-4">
+            <div className="min-w-0" data-analysis-body="">
+              {body}
+            </div>
+            <div className="flex flex-col gap-2 text-left compact:gap-1.5" data-metrics="">
+              {metrics.map((m) => (
+                <p key={m} className="text-body text-stone-900" data-analysis-metric="">
+                  {m}
+                </p>
+              ))}
+              {notes.map((n) => (
+                <p key={n} className="text-label text-stone-600" data-analysis-note="">
+                  {n}
+                </p>
+              ))}
+            </div>
+            <div className="min-w-0">{caveat}</div>
+          </div>
+        </LoadingVeil>
       ) : (
         <LoadingVeil loading={updating} label={copy.analysisRunsWaiting}>
           {/* Two rows at the seam and up: the chart's own, then one that grows to the notes' height (the notes column

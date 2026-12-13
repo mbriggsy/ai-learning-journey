@@ -73,7 +73,28 @@ import {
   type WhatIfLeverKind,
   type WhatIfLeverV6,
 } from '@shared/model'
-import { answerKey, tableRequestsOn, type TableMeta, type TableRun, type TableView, type ViewRequest } from './tableRun'
+import { answerKey, tableRequestsOn, type RuleLane, type TableMeta, type TableRun, type TableView, type ViewRequest } from './tableRun'
+
+/**
+ * What one future's RULE LANE run yields (map gap 9's U8; KTD6, KTD8): the rule-track rows with the meta of the compile
+ * that produced them; or `unread`, the rule's pass failed in that run (it returns no rule-track rows, and the rule's own
+ * reading says why), so the chart shows R16's unread words and never "the rule did not fire"; or `refused`, the rough
+ * market refused by name (a correlated market), so the chart's tops read the steady future alone.
+ */
+export type RuleYield =
+  | { readonly kind: 'rows'; readonly rows: readonly LedgerYearRow[]; readonly meta: TableMeta }
+  | { readonly kind: 'unread' }
+  | { readonly kind: 'refused' }
+
+/** One rule-lane result read: its rows, the unread reading (a run that landed with no rows and the rule unread), or null
+ *  (a calm error: the engine refused the run, or it landed with neither). */
+export function ruleYieldOf(res: Exclude<LaneResult<SimulationResult>, { kind: 'superseded' }>, meta: TableMeta): RuleYield | null {
+  if (res.kind !== 'ok') return null
+  const rows = res.value.distribution.ledgerRows
+  if (rows !== undefined && rows.length > 0) return { kind: 'rows', rows, meta }
+  const rule = res.value.distribution.rule
+  return rule !== undefined && 'unread' in rule ? { kind: 'unread' } : null
+}
 
 /** A many-futures reading, in the statistic the plan's pinned answer reads. */
 export type WhatIfReading =
@@ -221,6 +242,8 @@ export type CopyRun<R> =
       readonly views: Readonly<Record<TableView, ViewRequest>>
       /** The plan's side of the health line (present only where the bundle tries the subsidy rules, {@link triesSubsidyRules}). */
       readonly health?: PlanHealth
+      /** The copy's rule lane (U8, `tableRun.ts`' {@link RuleLane}): present only where this run carries the rule. */
+      readonly rule?: RuleLane
     }
   | { readonly kind: 'refused'; readonly key: string; readonly bundleKey: string; readonly refusal: R | RunnerRefusal }
   | { readonly kind: 'withheld'; readonly key: string; readonly bundleKey: string; readonly reason: TableWithheldReason }
@@ -426,7 +449,8 @@ export function copyRunFor<R extends { readonly kind: string }>(
   if (plan === null) return { kind: 'withheld', key: `${aKey}|withheld:no-date-answer|${bundleKey}`, bundleKey, reason: 'no-date-answer' }
   const differ = futuresDiffer(planBase.params, plan.seed, base.params, liveSeed)
   if (differ !== null) return refused({ kind: 'futures-differ', field: differ })
-  const { meta, views } = tableRequestsOn(applied.draft, base, answer.draft)
+  // The rule lane rides only where this run carries the rule (`base` kept it): a stripped copy has none (KTD10).
+  const { meta, views, rule } = tableRequestsOn(applied.draft, base, answer.draft)
   // The spine's committed run kept its futures (a test's hand-built answer may carry none: no figure, never a guess).
   const planHealth: PlanHealth | undefined = !health
     ? undefined
@@ -447,6 +471,7 @@ export function copyRunFor<R extends { readonly kind: string }>(
     meta,
     views,
     ...(planHealth !== undefined ? { health: planHealth } : {}),
+    ...(rule !== undefined ? { rule } : {}),
   }
 }
 
@@ -493,6 +518,9 @@ export interface CopySlotSnapshot<R> {
   /** The plan's lifetime health cost for the health line ({@link PlanHealth}); asked only where the bundle tries the
    *  subsidy rules. */
   readonly planHealth?: Part<number>
+  /** The rule lane's two futures (U8): asked only where the run carries a rule lane and the slot has its lanes. */
+  readonly ruleSteady?: Part<RuleYield>
+  readonly ruleRough?: Part<RuleYield>
 }
 
 export type WhatIfSlotSnapshot = CopySlotSnapshot<WhatIfRefusal>
@@ -504,6 +532,9 @@ export interface WhatIfSlotLanes {
   readonly steady: Lane<EngineRunRequest, SimulationResult>
   readonly rough: Lane<EngineRunRequest, SimulationResult>
   readonly plan?: Lane<EngineRunRequest, SimulationResult>
+  /** The rule lane's two futures (U8): a caller that passes none (a test's three) asks for no rule rows. */
+  readonly ruleSteady?: Lane<EngineRunRequest, SimulationResult>
+  readonly ruleRough?: Lane<EngineRunRequest, SimulationResult>
 }
 
 /** A copy slot's lanes: the many-futures run's always; the two named futures' only where the slot's reader shows rows
@@ -513,6 +544,8 @@ export interface CopySlotLanes {
   readonly steady?: Lane<EngineRunRequest, SimulationResult>
   readonly rough?: Lane<EngineRunRequest, SimulationResult>
   readonly plan?: Lane<EngineRunRequest, SimulationResult>
+  readonly ruleSteady?: Lane<EngineRunRequest, SimulationResult>
+  readonly ruleRough?: Lane<EngineRunRequest, SimulationResult>
 }
 
 export interface CopySlot<A, R> {
@@ -536,7 +569,7 @@ export type WhatIfSlot = CopySlot<WhatIfAsk, WhatIfRefusal>
 
 /** One what-if slot: its lanes (made here, once), its newest state and its newest delivered parts. */
 export function createWhatIfSlot(
-  lanes: WhatIfSlotLanes = { many: engineRunLane(), steady: engineRunLane(), rough: engineRunLane(), plan: engineRunLane() },
+  lanes: WhatIfSlotLanes = { many: engineRunLane(), steady: engineRunLane(), rough: engineRunLane(), plan: engineRunLane(), ruleSteady: engineRunLane(), ruleRough: engineRunLane() },
 ): WhatIfSlot {
   return createCopySlot(lanes, (answer, liveSeed, a: WhatIfAsk) => whatIfRunFor(answer, liveSeed, a.bundle, a.balancesYear, a.keepRule))
 }
@@ -560,12 +593,16 @@ export function createCopySlot<A, R>(lanes: CopySlotLanes, build: (answer: Model
       const steady = keep(snapshot.steady)
       const rough = keep(snapshot.rough)
       const planHealth = keep(snapshot.planHealth)
+      const ruleSteady = keep(snapshot.ruleSteady)
+      const ruleRough = keep(snapshot.ruleRough)
       snapshot = {
         run,
         ...(many !== undefined ? { many } : {}),
         ...(steady !== undefined ? { steady } : {}),
         ...(rough !== undefined ? { rough } : {}),
         ...(planHealth !== undefined ? { planHealth } : {}),
+        ...(ruleSteady !== undefined ? { ruleSteady } : {}),
+        ...(ruleRough !== undefined ? { ruleRough } : {}),
       }
       for (const l of listeners) l()
       if (run.kind !== 'run') return
@@ -614,6 +651,26 @@ export function createCopySlot<A, R>(lanes: CopySlotLanes, build: (answer: Model
           deliver(rows !== undefined && rows.length > 0 ? { ...tag, kind: 'ok', value: { rows, meta: run.meta } } : { ...tag, kind: 'error' })
         })
       }
+      // The rule lane's two futures (U8), only where this run carries one: a refused rough market is delivered as such
+      // (the chart's tops then read the steady future alone), a failed rule pass as unread (KTD6).
+      const rule = run.rule
+      if (rule !== undefined) {
+        for (const v of ['steady', 'rough'] as const) {
+          const deliver = (part: Part<RuleYield>) => set(v === 'steady' ? { ruleSteady: part } : { ruleRough: part })
+          const view = rule.views[v]
+          const lane = v === 'steady' ? lanes.ruleSteady : lanes.ruleRough
+          if (lane === undefined) continue
+          if (view.kind === 'refused') {
+            deliver({ ...tag, kind: 'ok', value: { kind: 'refused' } })
+            continue
+          }
+          void lane.request(view.request).then((res) => {
+            if (res.kind === 'superseded') return
+            const y = ruleYieldOf(res, run.meta)
+            deliver(y === null ? { ...tag, kind: 'error' } : { ...tag, kind: 'ok', value: y })
+          })
+        }
+      }
     },
     getSnapshot: () => snapshot,
     subscribe(listener) {
@@ -641,6 +698,9 @@ export type CopySlotView<R> =
       readonly rough: PartView<WhatIfRows>
       /** The plan's side of the health line (loading where the bundle tries no subsidy rules: nothing asks for it). */
       readonly planHealth: PartView<number>
+      /** The copy's rule lane (U8): its settings (on the run the slot asked, so the chart menu has them before any row lands)
+       *  and its two futures. Absent where the run carries no rule. */
+      readonly rule?: { readonly settings: RuleLane['settings']; readonly steady: PartView<RuleYield>; readonly rough: PartView<RuleYield> }
     }
 
 export type WhatIfSlotView = CopySlotView<WhatIfRefusal>
@@ -662,5 +722,13 @@ export function whatIfSlotView<R>(s: CopySlotSnapshot<R>): CopySlotView<R> {
     if (part.kind === 'error') return current ? { kind: 'error' } : { kind: 'loading' }
     return { kind: 'ready', value: part.value, answerKey: part.answerKey, updating: !current }
   }
-  return { kind: 'shown', many: view(s.many), steady: view(s.steady), rough: view(s.rough), planHealth: view(s.planHealth) }
+  const rule = run.kind === 'run' ? run.rule : undefined
+  return {
+    kind: 'shown',
+    many: view(s.many),
+    steady: view(s.steady),
+    rough: view(s.rough),
+    planHealth: view(s.planHealth),
+    ...(rule !== undefined ? { rule: { settings: rule.settings, steady: view(s.ruleSteady), rough: view(s.ruleRough) } } : {}),
+  }
 }

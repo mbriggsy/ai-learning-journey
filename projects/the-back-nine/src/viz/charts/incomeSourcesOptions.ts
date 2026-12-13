@@ -18,14 +18,24 @@
  * The y axis is linear on the composer's lattice (from $0, or below it for a short year); the x axis is the first
  * person's age or the calendar year (`axisOffset`, as `stackedAreasOptions.ts`). No value is printed on a column (one per
  * year would crowd the plot): the hover prints each part and the key-metric column carries the figures in words.
+ *
+ * THE RULE'S YEARLY CHECK (map gap 9's U8, `rule` below): the same columns, one series of the row's raw `test.x` on a
+ * percent axis, with what only that chart draws: a blank slot (a null point carrying its own sentence, never a column at
+ * 0) for each year with no test, the cut and raise lines stepped over each open year with a page-coloured halo under
+ * them, the cut and raise triangles over their years, and one year range fixed by the composer. Absent on every other
+ * chart, whose options it leaves exactly as they were. The lines and marks are `ruleChartsOptions.ts`' (one seam with
+ * the rule's spending chart).
  */
-import type { Options, PointOptionsObject, SeriesColumnOptions } from 'highcharts/highcharts.src'
+import type { Options, PointOptionsObject, SeriesColumnOptions, XAxisPlotBandsOptions } from 'highcharts/highcharts.src'
 import { chartWordsOptions, hcPlain, type ChartWords } from './chartA11y'
 import { PATTERN_IDS, type PatternKind } from './patterns'
+import { RULE_X_PAD, ruleLineSeries, ruleMarkSeries, type RuleLineInput, type RuleMarkInput } from './ruleChartsOptions'
 
 export interface YearValue {
   readonly year: number
   readonly value: number
+  /** The point's own sentence, spoken and hovered (the rule's check, U8); every other chart composes it from `pointWords`. */
+  readonly point?: string
 }
 
 export interface YearSource {
@@ -53,6 +63,18 @@ export interface YearBarsInput {
   readonly ranOut?: { readonly year: number; readonly label: string }
   /** The legend: on for two parts or more. */
   readonly legend: boolean
+  /** The rule's yearly check's extras (U8): absent on every other chart. */
+  readonly rule?: YearBarsRule
+}
+
+/** What only the rule's yearly check draws (U8). */
+export interface YearBarsRule {
+  /** Years with no test: a blank slot, each with its own sentence (never the library's "No value"). */
+  readonly blanks: readonly { readonly year: number; readonly point: string }[]
+  readonly lines: readonly RuleLineInput[]
+  readonly marks: readonly RuleMarkInput[]
+  /** The drawn years, the first and the last (the spending chart beside it shares them). */
+  readonly years: { readonly from: number; readonly through: number }
 }
 
 export const RANOUT_BAND_CLASS = 'b9-ranout-band'
@@ -60,7 +82,31 @@ export const RANOUT_BAND_CLASS = 'b9-ranout-band'
  *  to the band's own width, Highcharts' `inside` default for a band). */
 export const RANOUT_LABEL_WIDTH = 240
 
+/** The ran-out year's band: one whole column slot, its words on one line over the plot's top edge (the rule's two charts
+ *  take it too). */
+export function ranOutPlotBand(ranOutX: number, label: string): XAxisPlotBandsOptions {
+  return {
+    from: ranOutX - 0.5,
+    to: ranOutX + 0.5,
+    className: RANOUT_BAND_CLASS,
+    zIndex: 3,
+    // A NUMBER width (Highcharts appends 'px' itself): without one the label wraps to the band's own width, one
+    // word per line; with it the words print on one line over the plot's top edge, right-aligned to the band.
+    label: {
+      text: hcPlain(label),
+      align: 'right',
+      verticalAlign: 'top',
+      textAlign: 'right',
+      x: 0,
+      y: -8,
+      useHTML: false,
+      style: { width: RANOUT_LABEL_WIDTH },
+    },
+  }
+}
+
 export function yearBarsOptions(input: YearBarsInput): Options {
+  if (input.rule !== undefined) return ruleCheckOptions(input, input.rule)
   const { sources, ticks, valueText, axisOffset } = input
   const spoken = chartWordsOptions(input.words)
   const tickLabel = new Map(ticks.map((t) => [t.value, t.label]))
@@ -103,26 +149,7 @@ export function yearBarsOptions(input: YearBarsInput): Options {
             // The axis runs through the ran-out year, so its band is a whole column slot inside the plot (the composer's
             // rows stop before it; left to the data, the band sat past the last column as a sliver).
             max: ranOutX,
-            plotBands: [
-              {
-                from: ranOutX - 0.5,
-                to: ranOutX + 0.5,
-                className: RANOUT_BAND_CLASS,
-                zIndex: 3,
-                // A NUMBER width (Highcharts appends 'px' itself): without one the label wraps to the band's own width, one
-                // word per line; with it the words print on one line over the plot's top edge, right-aligned to the band.
-                label: {
-                  text: hcPlain(input.ranOut!.label),
-                  align: 'right',
-                  verticalAlign: 'top',
-                  textAlign: 'right',
-                  x: 0,
-                  y: -8,
-                  useHTML: false,
-                  style: { width: RANOUT_LABEL_WIDTH },
-                },
-              },
-            ],
+            plotBands: [ranOutPlotBand(ranOutX, input.ranOut!.label)],
           }
         : {}),
     },
@@ -154,5 +181,85 @@ export function yearBarsOptions(input: YearBarsInput): Options {
         ),
       }),
     ),
+  }
+}
+
+/** The custom fields a rule chart's points carry: their sentence, or a pad's flag (a stepped line's end, never spoken). */
+type RulePointCustom = { readonly point?: string; readonly pad?: true }
+const customOf = (p: { options: { custom?: unknown } }): RulePointCustom => (p.options.custom as RulePointCustom | undefined) ?? {}
+
+/** The rule's yearly check (U8): one column series of raw `x` (blank years as null points with their sentences), the two
+ *  lines over a halo, the cut and raise marks, on the composer's percent ticks and one fixed year range. */
+function ruleCheckOptions(input: YearBarsInput, rule: YearBarsRule): Options {
+  const { ticks, axisOffset } = input
+  const spoken = chartWordsOptions(input.words)
+  const tickLabel = new Map(ticks.map((t) => [t.value, t.label]))
+  const top = ticks[ticks.length - 1]?.value ?? 0
+  const ranOutX = input.ranOut === undefined ? undefined : input.ranOut.year + axisOffset
+  const from = rule.years.from + axisOffset
+  const through = (ranOutX ?? rule.years.through + axisOffset)
+  const span = through - from
+  const tickInterval = span <= 8 ? 1 : span <= 16 ? 2 : axisOffset === 0 ? 10 : 5
+  const bars = input.sources[0]
+  const data: PointOptionsObject[] = [
+    ...(bars?.points ?? []).map((p): PointOptionsObject => ({ x: p.year + axisOffset, y: p.value, ...(p.point !== undefined ? { custom: { point: p.point } } : {}) })),
+    ...rule.blanks.map((b): PointOptionsObject => ({ x: b.year + axisOffset, y: null, custom: { point: b.point } })),
+  ].sort((a, b) => Number(a.x) - Number(b.x))
+  return {
+    // The ran-out words print over the plot's top edge, in the band the spacing holds for them.
+    chart: { type: 'column', height: input.height, spacingTop: input.ranOut !== undefined ? 28 : 16, spacingRight: 16 },
+    title: { text: undefined },
+    lang: spoken.lang,
+    // A blank slot is a null point: described (`describeNull`), and by its own sentence, so the library's "No value"
+    // never stands for a year (the formatter replaces the whole label, `SeriesDescriber.setPointScreenReaderAttribs`).
+    accessibility: { ...spoken.accessibility, point: { describeNull: true, descriptionFormatter: (p) => customOf(p).point ?? '' } },
+    // The legend names the lines and the marks; the bars are named by the chart's own heading over it. Its items flow by
+    // their own widths at every size (aligned columns take the widest item's width, and the lines' worded names are long:
+    // a row more of legend is a row less of plot).
+    legend: { enabled: true, align: 'center', verticalAlign: 'bottom', alignColumns: false },
+    credits: { enabled: true, position: { align: 'right', verticalAlign: 'bottom', x: -4, y: -2 } },
+    tooltip: {
+      formatter: function () {
+        const c = customOf((this as unknown as { point: { options: { custom?: unknown } } }).point)
+        return c.point === undefined || c.pad === true ? false : hcPlain(c.point)
+      },
+    },
+    xAxis: {
+      type: 'linear',
+      allowDecimals: false,
+      tickInterval,
+      lineWidth: 1,
+      title: { text: hcPlain(input.axisTitle) },
+      min: from - RULE_X_PAD,
+      max: through + RULE_X_PAD,
+      ...(ranOutX !== undefined ? { plotBands: [ranOutPlotBand(ranOutX, input.ranOut!.label)] } : {}),
+    },
+    yAxis: {
+      type: 'linear',
+      min: 0,
+      max: top,
+      startOnTick: false,
+      endOnTick: false,
+      tickPositions: ticks.map((t) => t.value),
+      title: { text: undefined },
+      labels: { formatter: (ctx) => tickLabel.get(Number(ctx.value)) ?? '' },
+    },
+    plotOptions: {
+      column: { borderRadius: 2, pointPadding: 0.08, groupPadding: 0.06, maxPointWidth: 28, states: { hover: { brightness: 0 } } },
+    },
+    series: [
+      {
+        type: 'column',
+        id: `year-${bars?.id ?? 'check'}`,
+        name: bars?.name ?? '',
+        colorIndex: bars?.colorIndex ?? 0,
+        className: `b9-year-part b9-year-part--${bars?.id ?? 'check'}`,
+        showInLegend: false,
+        animation: false,
+        data,
+      },
+      ...rule.lines.flatMap((l) => ruleLineSeries(l, axisOffset, true)),
+      ...rule.marks.map((m) => ruleMarkSeries(m, axisOffset)),
+    ],
   }
 }

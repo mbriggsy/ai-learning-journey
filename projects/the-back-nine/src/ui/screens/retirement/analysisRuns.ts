@@ -28,6 +28,7 @@ import { copy, slots } from '../../copy'
 import type { TimeAxis } from '../../displaySettings'
 import type { RunRows } from './cashFlowsView'
 import type { StyleOnlyPair } from './probabilityView'
+import type { SideRule } from './ruleChartView'
 
 export type AnalysisFuture = 'steady' | 'rough'
 export type SideId = 'alternative' | 'compared'
@@ -43,6 +44,9 @@ export interface RunSide {
   /** These rows are your plan's own lane (`analysisSides`). Retirement Details points at Cash Flows' "Your plan beside
    *  the what-if" only where the compared side is your plan and the alternative is not (round 2, R2F2). */
   readonly plan?: boolean
+  /** The side's spending rule (map gap 9's U8): the settings its rule lane runs and that lane's rows, present only where
+   *  the side's run carries a rule. Retirement Details offers the rule's chart from it; no other tab reads it. */
+  readonly rule?: SideRule
 }
 
 export interface ReadySide {
@@ -56,6 +60,7 @@ export interface ReadySide {
    *  an answer (your plan's fan) is read only where it is this answer's. */
   readonly answerKey: string
   readonly plan?: boolean
+  readonly rule?: SideRule
 }
 
 /** Your plan's many-futures fan, keyed to the answer it rode (the spine's `bandFan`, or the date route's crowned band,
@@ -129,6 +134,7 @@ export function gateSides(input: Pick<AnalysisInput, 'compared' | 'alternative'>
       updating: s.rows.updating,
       answerKey: s.rows.answerKey,
       ...(s.plan === true ? { plan: true } : {}),
+      ...(s.rule !== undefined ? { rule: s.rule } : {}),
     })
   }
   const keys = new Set(all.map((s) => (s.rows.kind === 'ready' ? s.rows.answerKey : '')))
@@ -301,6 +307,11 @@ export interface SidePicks {
   readonly planRows: RunRows
   /** Your plan's name as its picker shows it. */
   readonly planTitle: string
+  /** Each candidate side's spending rule (U8), present only where that side's run carries one: the right side's slot,
+   *  the left what-if's slot, your plan's own rule lane. */
+  readonly rightRule?: SideRule
+  readonly leftRule?: SideRule
+  readonly planRule?: SideRule
 }
 
 /** The two sides as Probability shows them: the right side is the compared plan (your plan's own lane, or its slot's
@@ -310,22 +321,26 @@ export interface SidePicks {
 export function analysisSides(p: SidePicks): Pick<AnalysisInput, 'compared' | 'alternative'> {
   const lower = (s: string) => s.toLowerCase()
   const rightPlan = p.rightPick === 'plan'
+  // Each side's rule rides with its rows (U8): your plan's lane wherever your plan's rows are the side's.
+  const rightRule = rightPlan ? p.planRule : p.rightRule
   const compared: RunSide = {
     id: 'compared',
     title: p.rightTitle,
     mid: rightPlan || p.rightPick === 'recommended' ? lower(p.rightTitle) : p.rightTitle,
     rows: rightPlan ? p.planRows : p.rightRows,
     ...(rightPlan ? { plan: true } : {}),
+    ...(rightRule !== undefined ? { rule: rightRule } : {}),
   }
   const alternative: RunSide | null = p.leftEmpty
     ? rightPlan
       ? null
-      : { id: 'alternative', title: p.planTitle, mid: lower(p.planTitle), rows: p.planRows, plan: true }
+      : { id: 'alternative', title: p.planTitle, mid: lower(p.planTitle), rows: p.planRows, plan: true, ...(p.planRule !== undefined ? { rule: p.planRule } : {}) }
     : {
         id: 'alternative',
         title: p.leftTitle,
         mid: p.leftPick === 'new' || p.leftPick === 'recommended' ? lower(p.leftTitle) : p.leftTitle,
         rows: p.leftRows,
+        ...(p.leftRule !== undefined ? { rule: p.leftRule } : {}),
       }
   return { compared, alternative }
 }

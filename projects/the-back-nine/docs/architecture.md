@@ -559,7 +559,12 @@ CSS gives it (the viewBox scaling that once forced every word into HTML does not
   scroll and the handle may sit below, never at the cost of a line** (gap 9's U7, councils `wf_5caeedc6-ba0` and
   `wf_22a9236a-e6a`; written once CI held the caveat on both routes, 2026-12-12). On the date route the rule's row is
   the rule's date block under "Stopping then", and on a plan whose answer carries the Medicare-priced notes those notes
-  sit under the halves, inside the frame. Each screen's own decision is in its plan unit and
+  sit under the halves, inside the frame. **Retirement Details' Guardrails pair scrolls too: its frame binds to the
+  lead paragraph (what a bar compares, and that 100% is not on plan) and both chart boxes; the year-by-year sentences,
+  the key metrics, the caveat and the handle follow by scroll, never at the cost of a line** (gap 9's U8, council
+  `wf_8e256fff-7bb`, which ruled the overflow a scroll before it was measured; written 2026-12-13 with the pair
+  measured: on the tightest seed, `dateguardrails`, the chart boxes end at 723.9 of 731). Floor and Ceiling's one
+  chart holds the whole frame. Each screen's own decision is in its plan unit and
   its arms in `rc-screens.spec.ts` (the roadmap's Vertical-fit row lists them unit by unit). While the StaleBanner holds
   lines a page may scroll, its order and reach asserted.
 - **Every other tier promises ORDER and REACH**: the phone (390×844 at DPR 3), the 68rem floor (`FLOOR`, where

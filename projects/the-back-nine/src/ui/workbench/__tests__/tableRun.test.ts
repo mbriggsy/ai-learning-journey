@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { tableRunFor } from '../tableRun'
 import { steadyFuture } from '@engine/simulate'
 import { roughFuture } from '@engine/reference/roughSequence'
-import { buildDateInput, buildSpineParams } from '@intake/intakeMap'
+import { buildDateInput, buildSpineParams, isDateRoute } from '@intake/intakeMap'
 import { DEV_SEEDS } from '../../devSeeds'
 import { copy } from '../../copy'
 import type { ModelAnswer, ScenarioDraft } from '@store/memoryModel'
@@ -96,5 +96,60 @@ describe('tableRunFor — the meta is the run’s own', () => {
     // household living on Social Security is never told it has no income.
     expect(copy.workbenchWithheldNoLedger).toMatch(/no pension or other income/)
     expect(copy.workbenchWithheldNoLedger).not.toMatch(/no savings, income/)
+  })
+})
+
+describe('the rule lane (map gap 9’s U8; KTD8, KTD10, R26)', () => {
+  const seeds = DEV_SEEDS as unknown as Record<string, ScenarioDraft>
+  const answerFor = (draft: ScenarioDraft): ModelAnswer => (isDateRoute(draft) ? dated(draft, 3) : headline(draft))
+
+  it('an unstyled plan’s table requests carry nothing new: its keys are the meta and the two views, no rule track anywhere (every unstyled dev seed)', () => {
+    let seen = 0
+    for (const [key, draft] of Object.entries(seeds)) {
+      if (draft.spendingStyle !== undefined) continue
+      const run = tableRunFor(answerFor(draft))
+      if (run.kind !== 'run') continue
+      seen++
+      expect(Object.keys(run).sort(), key).toEqual(['key', 'kind', 'meta', 'views'])
+      expect(JSON.stringify(run), key).not.toMatch(/"ledgerTrack":"rule"|spendingRule/)
+    }
+    expect(seen, '[test setup] the unstyled seeds built their tables').toBeGreaterThan(20)
+  })
+
+  it('a styled plan’s table requests are its unstyled twin’s, deep-equal, beside the one rule lane', () => {
+    for (const key of ['budgetguardrails', 'floorceiling'] as const) {
+      const styled = seeds[key]!
+      const { spendingStyle: _s, ...twin } = styled
+      const a = tableRunFor(headline(styled))
+      const b = tableRunFor(headline(twin as ScenarioDraft))
+      if (a.kind !== 'run' || b.kind !== 'run') throw new Error(`[test setup] ${key}: no table run`)
+      const { rule, key: _ka, ...rest } = a
+      const { key: _kb, ...twinRest } = b
+      expect(rest, `${key}: the table lanes do not move with a style`).toEqual(twinRest)
+      expect(rule, `${key}: the rule lane`).toBeDefined()
+    }
+  })
+
+  it('the rule lane runs the same two named futures on the rule track, on params that keep the plan’s own rule', () => {
+    const run = tableRunFor(headline(DEV_SEEDS.budgetguardrails))
+    if (run.kind !== 'run' || run.rule === undefined) throw new Error('[test setup] no rule lane')
+    const built = buildSpineParams(DEV_SEEDS.budgetguardrails)!
+    expect(run.rule.settings).toEqual(built.spendingRule)
+    for (const v of ['steady', 'rough'] as const) {
+      const lane = run.rule.views[v]
+      const view = run.views[v]
+      if (lane.kind !== 'run' || view.kind !== 'run') throw new Error(`[test setup] ${v} refused`)
+      expect(lane.request.params.spendingRule, v).toEqual(built.spendingRule)
+      expect(lane.request.params.paths, v).toBe(1)
+      expect(lane.request.options).toEqual({ namedFuture: view.request.options?.namedFuture, ledgerRows: true, ledgerTrack: 'rule' })
+      // The table's own view stays the plan as entered.
+      expect('spendingRule' in view.request.params, v).toBe(false)
+    }
+  })
+
+  it('on the date route the plan’s rule lane rides the candidate the table is built at', () => {
+    const run = tableRunFor(dated(DEV_SEEDS.dateguardrails, 5))
+    if (run.kind !== 'run' || run.rule === undefined) throw new Error('[test setup] no rule lane on the date route')
+    expect(run.rule.settings).toEqual(buildDateInput(DEV_SEEDS.dateguardrails)!.params.spendingRule)
   })
 })

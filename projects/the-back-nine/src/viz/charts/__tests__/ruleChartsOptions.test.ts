@@ -1,0 +1,176 @@
+import { describe, expect, it } from 'vitest'
+import { readFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import type { PointOptionsObject } from 'highcharts/highcharts.src'
+import { yearBarsOptions, RANOUT_BAND_CLASS, type YearBarsInput } from '../incomeSourcesOptions'
+import { RULE_MARKS, RULE_X_PAD, ruleLineSeries, ruleMarkSeries, ruleSpendOptions, steppedData } from '../ruleChartsOptions'
+
+/**
+ * The rule charts' options (map gap 9's U8, `ruleChartsOptions.ts` and `yearBarsOptions`' `rule` extras): stepped lines
+ * that stop where their records do, a halo under the check's lines, three mark shapes always present, blank years as
+ * null points that speak their own sentence, every series still, one fixed year range; each dash in the chart CSS on the
+ * line AND its legend item (styled mode drops a dash set in options).
+ */
+
+const WORDS = { title: 't', description: 'd', credits: 'c', end: 'e', legend: 'l', legendItem: 'i' }
+const data = (s: unknown): PointOptionsObject[] => ((s as { data?: PointOptionsObject[] } | undefined)?.data ?? [])
+const typeOf = (s: unknown): string | undefined => (s as { type?: string }).type
+
+describe('a stepped line: each year over its whole slot, a gap where its record stops', () => {
+  it('pads each run half a year at both ends (never spoken), and breaks between runs with a null', () => {
+    const out = steppedData(
+      [
+        { year: 2026, value: 1.2 },
+        { year: 2027, value: 1.2 },
+        { year: 2030, value: 1.25, point: 'p' },
+      ],
+      0,
+    )
+    expect(out.map((p) => [p.x, p.y])).toEqual([
+      [2025.5, 1.2],
+      [2026, 1.2],
+      [2027, 1.2],
+      [2027.5, 1.2],
+      [2029, null],
+      [2029.5, 1.25],
+      [2030, 1.25],
+      [2030.5, 1.25],
+    ])
+    const pads = out.filter((p) => (p.custom as { pad?: true } | undefined)?.pad === true)
+    expect(pads).toHaveLength(4)
+    for (const p of pads) expect(p.accessibility).toEqual({ enabled: false })
+    expect(out.find((p) => p.x === 2030)!.custom).toEqual({ point: 'p' })
+  })
+
+  it('a line over bars stands on a halo drawn under it, the halo out of the legend and unspoken; the line speaks its own description once', () => {
+    const [halo, line] = ruleLineSeries({ id: 'cut', name: 'Cut line', points: [{ year: 2026, value: 1.2 }], description: 'Cut line.' }, 0, true)
+    expect(halo!.className).toBe('b9-rule-halo')
+    expect(halo!.zIndex).toBeLessThan(line!.zIndex!)
+    expect(halo!.showInLegend).toBe(false)
+    expect(halo!.accessibility).toEqual({ enabled: false })
+    expect(line!.className).toBe('b9-rule-line b9-rule-line--cut')
+    expect(line!.accessibility).toEqual({ exposeAsGroupOnly: true, description: 'Cut line.' })
+    for (const s of [halo!, line!]) {
+      expect(s.step).toBe('center')
+      expect(s.animation).toBe(false)
+    }
+    expect(ruleLineSeries({ id: 'entered', name: 'e', points: [], description: 'e.' }, 0, false)).toHaveLength(1)
+  })
+
+  it('three mark shapes, each its own colour slot, present even when empty, never animated', () => {
+    for (const id of ['cut', 'raise', 'skip'] as const) {
+      const s = ruleMarkSeries({ id, name: id, points: [] }, 0)
+      expect(s.marker?.symbol).toBe(RULE_MARKS[id].symbol)
+      expect(s.colorIndex).toBe(RULE_MARKS[id].colorIndex)
+      expect(s.animation).toBe(false)
+      expect(s.data).toEqual([])
+    }
+    expect(new Set(Object.values(RULE_MARKS).map((m) => m.symbol)).size).toBe(3)
+  })
+})
+
+describe('the rule’s yearly check through yearBarsOptions’ rule extras', () => {
+  const input: YearBarsInput = {
+    sources: [{ id: 'check', name: 'The check', colorIndex: 4, pattern: 'solid', points: [{ year: 2026, value: 1, point: 'bar 2026' }, { year: 2028, value: 1.3, point: 'bar 2028' }] }],
+    ticks: [0, 0.5, 1, 1.5, 2, 2.5].map((value) => ({ value, label: `${Math.round(value * 100)}%` })),
+    valueText: String,
+    pointWords: () => 'never',
+    words: WORDS,
+    height: 236,
+    axisTitle: 'Year',
+    axisOffset: 0,
+    legend: true,
+    ranOut: { year: 2029, label: 'Money ran out this year' },
+    rule: {
+      blanks: [{ year: 2027, point: 'blank 2027' }],
+      lines: [{ id: 'cut', name: 'Cut line', points: [{ year: 2026, value: 1.2 }, { year: 2027, value: 1.2 }], description: 'Cut line.' }],
+      marks: [{ id: 'cut', name: 'Cut', points: [{ year: 2028, value: 1.475, point: 'cut 2028' }] }, { id: 'raise', name: 'Raise', points: [] }],
+      years: { from: 2026, through: 2028 },
+    },
+  }
+  const o = yearBarsOptions(input)
+  const series = o.series ?? []
+
+  it('one column series: the bars and the blank year as a null point with its own sentence; out of the legend', () => {
+    const bars = series[0]!
+    expect(typeOf(bars)).toBe('column')
+    expect(bars.showInLegend).toBe(false)
+    expect(data(bars).map((p) => [p.x, p.y, (p.custom as { point?: string }).point])).toEqual([
+      [2026, 1, 'bar 2026'],
+      [2027, null, 'blank 2027'],
+      [2028, 1.3, 'bar 2028'],
+    ])
+    // A blank year is described by its own sentence (never the library's "No value").
+    const a11y = o.accessibility as { point: { describeNull: boolean; descriptionFormatter: (p: { options: { custom?: unknown } }) => string } }
+    expect(a11y.point.describeNull).toBe(true)
+    expect(a11y.point.descriptionFormatter({ options: { custom: { point: 'blank 2027' } } })).toBe('blank 2027')
+  })
+
+  it('the lines over their halos and the marks, every series still, on the composer’s ticks and one year range with the ran-out band', () => {
+    expect(series.map((s) => s.id)).toEqual(['year-check', 'rule-halo-cut', 'rule-line-cut', 'rule-mark-cut', 'rule-mark-raise'])
+    expect(series.every((s) => (s as { animation?: unknown }).animation === false)).toBe(true)
+    const x = o.xAxis as { min: number; max: number; plotBands: { className: string; from: number; to: number }[] }
+    expect([x.min, x.max]).toEqual([2026 - RULE_X_PAD, 2029 + RULE_X_PAD])
+    expect(x.plotBands[0]).toMatchObject({ className: RANOUT_BAND_CLASS, from: 2028.5, to: 2029.5 })
+    const y = o.yAxis as { min: number; max: number; tickPositions: number[] }
+    expect([y.min, y.max]).toEqual([0, 2.5])
+    expect(y.tickPositions).toEqual([0, 0.5, 1, 1.5, 2, 2.5])
+  })
+
+  it('the hover is each point’s own sentence; a pad is never hovered', () => {
+    const f = (o.tooltip as { formatter: (this: unknown) => string | false }).formatter
+    expect(f.call({ point: { options: { custom: { point: 'cut 2028' } } } })).toBe('cut 2028')
+    expect(f.call({ point: { options: { custom: { pad: true } } } })).toBe(false)
+  })
+
+  it('without the extras every other chart’s options are as they were (no line, no mark, the legend reversed)', () => {
+    const { rule: _r, ...plain } = input
+    const p = yearBarsOptions(plain)
+    expect((p.series ?? []).map(typeOf)).toEqual(['column'])
+    expect((p.legend as { reversed?: boolean }).reversed).toBe(true)
+    expect((p.xAxis as { min?: number }).min).toBeUndefined()
+  })
+})
+
+describe('the rule’s spending chart', () => {
+  it('the area under the lines and the marks, stepped, still, on the composer’s ticks', () => {
+    const o = ruleSpendOptions({
+      taken: { name: 'Living spending with Guardrails', points: [{ year: 2026, value: 59_600, point: 'a' }, { year: 2027, value: 57_752, point: 'b' }] },
+      lines: [{ id: 'entered', name: 'Living spending as entered', points: [{ year: 2026, value: 59_600 }, { year: 2027, value: 59_600 }], description: 'e.' }],
+      marks: [{ id: 'skip', name: 'Skipped raise', points: [{ year: 2026, value: 65_000, point: 's' }] }],
+      ticks: [0, 20_000, 40_000, 60_000, 80_000].map((value) => ({ value, label: String(value) })),
+      years: { from: 2026, through: 2027 },
+      axisTitle: 'Year',
+      axisOffset: 0,
+      words: WORDS,
+      height: 280,
+    })
+    const s = o.series ?? []
+    expect(s.map((x) => x.id)).toEqual(['rule-taken', 'rule-line-entered', 'rule-mark-skip'])
+    expect(typeOf(s[0])).toBe('area')
+    expect((s[0] as { step?: string }).step).toBe('center')
+    expect(s.every((x) => (x as { animation?: unknown }).animation === false)).toBe(true)
+    expect((o.yAxis as { max: number }).max).toBe(80_000)
+  })
+})
+
+describe('each line’s dash is set in the chart CSS, on the line AND its legend item', () => {
+  const css = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', 'chartTheme.css'), 'utf8')
+  const dashOf = (id: string): string => {
+    const m = css.match(new RegExp(`\\.b9-rule-line--${id} \\.highcharts-graph,\\s*\\.highcharts-legend-item\\.b9-rule-line--${id} \\.highcharts-graph \\{[^}]*stroke-dasharray: ([\\d ]+);`))
+    if (m === null) throw new Error(`no dash rule for the ${id} line on both its line and its legend item`)
+    return m[1]!
+  }
+
+  it('the check’s two lines differ by their dash; so do Floor and Ceiling’s three', () => {
+    expect(dashOf('cut')).not.toBe(dashOf('raise'))
+    const fc = ['entered', 'lower', 'upper'].map(dashOf)
+    expect(new Set(fc).size).toBe(3)
+  })
+
+  it('the halo is the page’s colour, wider than the line it carries', () => {
+    expect(css).toMatch(/\.b9-rule-halo \.highcharts-graph \{\s*stroke: var\(--color-bg\);\s*stroke-width: 6;/)
+    expect(css).toMatch(/\.b9-rule-line \.highcharts-graph,\s*\.highcharts-legend-item\.b9-rule-line \.highcharts-graph \{\s*stroke: var\(--color-stone-600\);\s*stroke-width: 2;/)
+  })
+})

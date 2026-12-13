@@ -103,7 +103,7 @@ import { pinnedLines, pinnedPageWords, reserveForms } from '../workbench/pinnedL
 import { answerKey, tableRunFor, type TableMeta, type TableRun, type TableView } from '../workbench/tableRun'
 import { conversionCounterRequest, type ConversionCounter } from '../healthSheetChrome'
 import { sourceKept, useSlotRun, useWhatIf, type RailRecommendation } from '../workbench/useWhatIf'
-import { planReadingFor, planRunOffset, whatIfBundleKey, whatIfRunFor, type WhatIfSlotLanes, type WhatIfSlotView } from '../workbench/whatIfRun'
+import { planReadingFor, planRunOffset, ruleYieldOf, whatIfBundleKey, whatIfRunFor, type PartView, type RuleYield, type WhatIfSlotLanes, type WhatIfSlotView } from '../workbench/whatIfRun'
 import { pairedColumnsFor, policyWords, railOffers, recommendationBundle, refusalWords, rothWords, workingWhatIfName } from '../workbench/railChrome'
 import { committedPlanRows, type CommittedPlanRows } from '../rothLinePlan'
 import { composeVerdictStateNote, type CopayHelp, type CopayHelpReach } from '../stateTaxDisclosure'
@@ -156,6 +156,7 @@ import { expensesView, goalsView, type DrawerTarget } from '../screens/profile/p
 import { snapshotView, steadyStats, type SteadyRows } from '../screens/dashboard/snapshotView'
 import { Analysis } from '../screens/retirement/Analysis'
 import { analysisSides, type AnalysisFuture, type AnalysisInput, type PlanFan } from '../screens/retirement/analysisRuns'
+import { ruleRowsOf, type SideRule } from '../screens/retirement/ruleChartView'
 import { ComparisonsPanel } from '../screens/retirement/Comparisons'
 import { comparisonsView, type ComparisonsChart } from '../screens/retirement/comparisonsView'
 import { RetirementDetailsPanel } from '../screens/retirement/RetirementDetails'
@@ -228,6 +229,9 @@ export interface ShellProps {
   /** The unlock's read-only arm: no control that writes the plan or the vault. */
   readonly readOnly?: boolean
   readonly lanes?: TableLanes
+  /** Your plan's RULE LANE (map gap 9's U8): the two named futures on the rule track, asked only on Retirement Details
+   *  for a plan whose params carry a spending rule. A test's mount injects it, as `lanes`. */
+  readonly ruleLanes?: TableLanes
   /** Health Care's conversion tile's second run (`conversionCounterRequest`): a test's mount injects it, as `lanes`. */
   readonly healthCounterLane?: Lane<EngineRunRequest, SimulationResult>
   readonly wallCalendarYear?: number
@@ -252,6 +256,30 @@ export interface ShellProps {
   readonly onResumed?: () => void
   /** The right side's lanes (tests only; made once with its slot otherwise). */
   readonly compareLanes?: WhatIfSlotLanes
+}
+
+/** One rule-lane future's newest delivered result (U8): what it yielded (`ruleYieldOf`; null for a calm error), and the
+ *  answer it belongs to. */
+type RuleViewResult = { readonly key: string; readonly yield: RuleYield | null }
+
+/** A rule-lane future's result as the slot's one-key rule renders a part (`whatIfSlotView`): loading until it lands, an
+ *  error only on the current answer, an older answer's rows marked as updating. */
+function rulePart(result: RuleViewResult | undefined, current: string | null): PartView<RuleYield> {
+  if (result === undefined) return { kind: 'loading' }
+  if (result.yield === null) return result.key === current ? { kind: 'error' } : { kind: 'loading' }
+  return { kind: 'ready', value: result.yield, answerKey: result.key, updating: result.key !== current }
+}
+
+/** Your plan's rule (U8): the settings its lane runs and both futures' rows; undefined where the plan carries none. */
+function planRule(run: TableRun, results: Partial<Record<TableView, RuleViewResult>>, refiguring: boolean): SideRule | undefined {
+  if (run.kind !== 'run' || run.rule === undefined) return undefined
+  return { settings: run.rule.settings, rows: ruleRowsOf(rulePart(results.steady, run.key), rulePart(results.rough, run.key), refiguring) }
+}
+
+/** A slot's side's rule (U8), from its view: undefined where its run carries none (or nothing is shown). */
+function slotRule(v: WhatIfSlotView | null, refiguring: boolean): SideRule | undefined {
+  if (v === null || v.kind !== 'shown' || v.rule === undefined) return undefined
+  return { settings: v.rule.settings, rows: ruleRowsOf(v.rule.steady, v.rule.rough, refiguring) }
 }
 
 /** One view's newest delivered result, and the answer it belongs to. */
@@ -497,6 +525,7 @@ export default function Shell({
   model = appModel,
   readOnly = false,
   lanes: lanesProp,
+  ruleLanes: ruleLanesProp,
   healthCounterLane: counterLaneProp,
   wallCalendarYear = epochDayToCalendarYear(currentEpochDay()),
   recommendation,
@@ -577,6 +606,32 @@ export default function Shell({
     }
     // One request pair per committed answer: `runKey` names it, and `run` is that answer's.
   }, [runKey, lanes])
+
+  // ── Your plan's rule lane (map gap 9's U8): both futures on the rule track, asked once per committed answer, and only
+  // while Retirement Details shows (the only reader: its rule chart), for a plan whose params carry a spending rule. ──
+  const ruleLanes = useMemo<TableLanes>(() => ruleLanesProp ?? { steady: engineRunLane(), rough: engineRunLane() }, [ruleLanesProp])
+  const [ruleResults, setRuleResults] = useState<Partial<Record<TableView, RuleViewResult>>>({})
+  const ruleAsked = useRef<string | null>(null)
+  const wantsRule = screen === 'retirement-details' && run.kind === 'run' && run.rule !== undefined
+  useEffect(() => {
+    if (!wantsRule || run.kind !== 'run' || run.rule === undefined || ruleAsked.current === run.key) return
+    ruleAsked.current = run.key
+    const key = run.key
+    const meta = run.meta
+    for (const v of ['steady', 'rough'] as const) {
+      const ask = run.rule.views[v]
+      const deliver = (r: RuleViewResult) => setRuleResults((prev) => ({ ...prev, [v]: r }))
+      if (ask.kind === 'refused') {
+        deliver({ key, yield: { kind: 'refused' } })
+        continue
+      }
+      void ruleLanes[v].request(ask.request).then((res) => {
+        if (res.kind === 'superseded') return
+        deliver({ key, yield: ruleYieldOf(res, meta) })
+      })
+    }
+    // Asked once per committed answer (`ruleAsked` holds its key), so a page move back here does not ask again.
+  }, [wantsRule, runKey, ruleLanes])
 
   // The new answer's words, spoken when they change and the answer is not being worked out again (the date route's
   // final lands with no refiguring edge, so the lead's text is the key; the U8 review's C12).
@@ -1225,6 +1280,13 @@ export default function Shell({
       leftRows: slotRows(whatIf.view, analysisFuture, start, snapshot.refiguring),
       planRows: planLane,
       planTitle: copy.probabilityPlanTitle,
+      // Each side's rule lane (U8): your plan's own, the left what-if's slot's, the right side's slot's.
+      ...(() => {
+        const plan = planRule(run, ruleResults, snapshot.refiguring)
+        const left = whatIf.shown.length === 0 ? undefined : slotRule(whatIf.view, snapshot.refiguring)
+        const rightSide = slotRule(right.view, snapshot.refiguring)
+        return { ...(plan !== undefined ? { planRule: plan } : {}), ...(left !== undefined ? { leftRule: left } : {}), ...(rightSide !== undefined ? { rightRule: rightSide } : {}) }
+      })(),
     })
     const years = roughWindowYears()
     return {
@@ -1239,7 +1301,7 @@ export default function Shell({
       // KTD16: Probability's own pair test, for the tabs whose table lanes carry no spending rule.
       styleOnly: prob.styleOnly ?? null,
     }
-  }, [trayTab, analysisTab, prob, committedAnswer, snapshot.draft.startCalendarYear, snapshot.refiguring, run, results, analysisFuture, right.view, whatIf.shown, whatIf.view, display.timeAxis, notes.statePricedNote, readOnly, planFans])
+  }, [trayTab, analysisTab, prob, committedAnswer, snapshot.draft.startCalendarYear, snapshot.refiguring, run, results, ruleResults, analysisFuture, right.view, whatIf.shown, whatIf.view, display.timeAxis, notes.statePricedNote, readOnly, planFans])
   // The panel takes the page's one R13 caveat from Analysis, which owns it (`Analysis.tsx`'s `runs`).
   const runsPanel = ((): ((caveat: ReactNode) => ReactNode) | undefined => {
     if (runsInput === null) return undefined

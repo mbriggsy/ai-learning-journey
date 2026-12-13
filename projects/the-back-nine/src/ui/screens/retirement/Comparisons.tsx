@@ -17,14 +17,29 @@ import { cmpFigure, type ComparisonsChart, type ComparisonsView } from './compar
 const PairAreas = lazy(() => import('@viz/charts/YearAreas').then((m) => ({ default: m.PairAreas })))
 const KindBars = lazy(() => import('@viz/charts/KindBars').then((m) => ({ default: m.KindBars })))
 
-/** A chart's seat: named, tied to the R13 caveat (the page's figures name it, plan 4.0), a fallback if it fails to load. */
-export function ChartSeat({ title, children }: { readonly title: string; readonly children: ReactNode }) {
+/** The heights a seat can reserve, each its chart's real size in px (the Analysis charts at his window and on the phone,
+ *  `AnalysisRunsFrame`'s `RUNS_*_HEIGHT`; Floor and Ceiling's chart on the phone, `RetirementDetails`' `LIMITS_PHONE_HEIGHT`;
+ *  the income donuts', `INCOME_DONUT_*`). */
+export type SeatHeight = 236 | 280 | 360 | 156 | 140
+const SEAT_RESERVE: Readonly<Record<SeatHeight, string>> = { 236: 'h-[236px]', 280: 'h-[280px]', 360: 'h-[360px]', 156: 'h-[156px]', 140: 'h-[140px]' }
+
+/** A chart's seat: named, tied to the R13 caveat (the page's figures name it, plan 4.0), a fallback if it fails to load.
+ *  `height`: the chart's real height, held while its code loads (map gap 9's U8, the plan's step 7), so a cold load moves
+ *  nothing under it; a seat that names none keeps the old fixed box. */
+export function ChartSeat({ title, height, children }: { readonly title: string; readonly height?: SeatHeight; readonly children: ReactNode }) {
   return (
     <div role="group" aria-label={title} aria-describedby={verdictDescribedBy()} className="min-w-0" data-analysis-seat="">
-      <ChartBoundary fallback={<p className="py-8 text-body text-stone-600">{copy.chartLoadFailed}</p>}>
-        <Suspense fallback={<div aria-hidden="true" className="min-h-60" />}>{children}</Suspense>
-      </ChartBoundary>
+      <ChartLoad {...(height !== undefined ? { height } : {})}>{children}</ChartLoad>
     </div>
+  )
+}
+
+/** A chart's loading and its fallback, inside whatever seat names it: the chart's own height while its code loads. */
+export function ChartLoad({ height, children }: { readonly height?: SeatHeight; readonly children: ReactNode }) {
+  return (
+    <ChartBoundary fallback={<p className="py-8 text-body text-stone-600">{copy.chartLoadFailed}</p>}>
+      <Suspense fallback={<div aria-hidden="true" className={height !== undefined ? SEAT_RESERVE[height] : 'min-h-60'} data-seat-reserve="" />}>{children}</Suspense>
+    </ChartBoundary>
   )
 }
 
@@ -46,7 +61,7 @@ export function ComparisonsPanel({
   const height = wide ? RUNS_CHART_HEIGHT : RUNS_PHONE_HEIGHT
   const body =
     view.kind === 'pair' ? (
-      <ChartSeat title={view.title}>
+      <ChartSeat title={view.title} height={height}>
         <PairAreas
           chartId="cmp-pair"
           series={view.series}
@@ -61,7 +76,7 @@ export function ComparisonsPanel({
         />
       </ChartSeat>
     ) : view.kind === 'bars' ? (
-      <ChartSeat title={view.title}>
+      <ChartSeat title={view.title} height={height}>
         <KindBars
           chartId="cmp-bars"
           className="b9-kinds b9-sides"

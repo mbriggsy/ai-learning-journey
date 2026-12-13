@@ -233,7 +233,7 @@ test.describe('CSP — real browser enforcement', () => {
     expect(v.some((x) => /worker-src|script-src/.test(x.violatedDirective))).toBe(false)
   })
 
-  test('the shell loads under the enforced CSP: the home, Probability and its Action Items tray, Confidence, Comparisons, Retirement Details and Savings, Cash Flows and its Maps (the Sankey, the year scrubber, the tiles), Stress Test, Social Security, Health Care, Asset Allocation and Tax Allocation (the chart cascade), Tax Strategies, Net Worth and one Profile drawer, Expenses and its Living expenses drawer, Settings and the Display drawer, both its menus, then the save drawer, a reload, a refused and a right unlock and the re-entry gate back to the home, no violation, and no request outside the build’s own files', async ({ page }) => {
+  test('the shell loads under the enforced CSP: the home, Probability and its Action Items tray, Confidence, Comparisons, Retirement Details and Savings, Cash Flows and its Maps (the Sankey, the year scrubber, the tiles), Stress Test, Social Security, Health Care, Asset Allocation and Tax Allocation (the chart cascade), Tax Strategies, Net Worth and one Profile drawer, Expenses and its Living expenses drawer, a Guardrails style saved through it and its two charts on Retirement Details, Settings and the Display drawer, both its menus, then the save drawer, a reload, a refused and a right unlock and the re-entry gate back to the home, no violation, and no request outside the build’s own files', async ({ page }) => {
     // Act 6 · RC2 (plan 6, section 3.1's Verification; the workbench room's arm before it, U6 to U15), re-pointed at RC4:
     // the real intake lands on the home (Dashboard → Snapshot), the shell's lazy chunk and its styles load with it on the
     // served build, Probability draws its rings and its two balance bars (Highcharts again), and every page is
@@ -287,6 +287,51 @@ test.describe('CSP — real browser enforcement', () => {
     await expect(fan.locator('.highcharts-tooltip'), 'the fan’s tooltip never showed').toBeVisible()
     expect(await page.evaluate(() => document.querySelectorAll('style').length), 'the fan injected a <style> element').toBe(0)
     await page.mouse.move(0, 0)
+    // Gap 9's U8: a spending rule's charts on the served build, first thing on the home (before any solve is asked). Profile
+    // → Expenses' Living expenses drawer, Guardrails chosen with a hold figure of half the spending (this household gives
+    // one figure, no budget) and saved; the answer worked out again on the build's own engine worker; then Retirement →
+    // Analysis → Retirement Details' "Guardrails on your plan": the rule lane's two futures run on the worker and the pair
+    // draws (its stepped lines, its halo, its three mark shapes, its blank slots). The plan keeps the style for the rest of
+    // this arm.
+    await page.getByRole('navigation', { name: copy.shellModulesLabel }).getByRole('link', { name: copy.shellModuleProfile, exact: true }).click()
+    await page.getByRole('navigation', { name: copy.shellPagesLabel }).getByRole('link', { name: copy.shellPageExpenses, exact: true }).click()
+    await expect(page.locator('main.result[data-shell-screen="profile-expenses"]'), 'Expenses never showed').toBeAttached()
+    await page.locator('[data-profile-card="living"]').click()
+    const living = page.getByRole('dialog', { name: copy.profileKindLiving })
+    await expect(living, 'the Living expenses drawer never opened').toBeVisible()
+    const spendBox = living.getByRole('textbox', { name: copy.spendLabel })
+    const spendFigure = Number((await spendBox.inputValue()).replace(/[^0-9.]/g, ''))
+    expect(spendFigure, '[test setup] the spending figure reads').toBeGreaterThan(100)
+    await living.locator('[data-choice-group="living-style"] label[data-choice="guardrails"]').click()
+    const holdBox = living.locator('[data-spend-style-hold] input[type="text"]')
+    await holdBox.click()
+    await holdBox.fill(String(Math.round(spendFigure / 2)))
+    await holdBox.press('Tab')
+    await living.getByRole('button', { name: copy.profileDrawerSave, exact: true }).click()
+    await expect(living, 'the drawer kept the style unsaved').toHaveCount(0)
+    await expect(page.locator('[data-profile-card="living"]'), 'the plan holds the style').toContainText(copy.spendStyleGuardrails)
+    await page.getByRole('navigation', { name: copy.shellModulesLabel }).getByRole('link', { name: copy.shellModuleRetirement, exact: true }).click()
+    await expect(page.locator('main.result[data-shell-screen="probability"]')).toBeAttached()
+    // The styled answer landed: Probability's rule row for your plan (gap 9's U7) stands, its reading in.
+    await expect(page.locator('#probability-rule-compared'), `the styled answer never landed (${await page.locator('main.result').evaluate((m) => `tier ${m.getAttribute('data-answer-tier')}, refiguring ${m.getAttribute('data-answer-refiguring')}`)})`).toBeAttached({ timeout: 120_000 })
+    await expect(page.locator(SETTLED_RESULT), 'the styled answer never settled').toBeAttached({ timeout: 120_000 })
+    await page.getByRole('tab', { name: copy.retirementDetailsTab, exact: true }).click()
+    await expect(page.locator('[data-analysis-panel="retirement-details"]')).toBeAttached({ timeout: 60_000 })
+    await page.locator('[data-analysis-panel] h2 button').click()
+    await page.getByRole('menuitemradio', { name: slots.rdGuardrailsOf(copy.probabilityPlanTitle.toLowerCase()), exact: true }).click()
+    for (const chart of ['rd-rule-check', 'rd-rule-spend']) {
+      await expect(page.locator(`[data-chart="${chart}"] .highcharts-series-group`), `${chart} never drew under the CSP`).toBeAttached({ timeout: 90_000 })
+    }
+    await expect(page.locator('[data-chart="rd-rule-check"] .b9-rule-line .highcharts-graph').first(), 'the check’s lines never drew').toBeAttached()
+    expect(await page.evaluate(() => document.querySelectorAll('style').length), 'the rule charts injected a <style> element').toBe(0)
+    // Back to the income columns (the panel keeps its last chart, and the walk below reads them there) and to Probability,
+    // so the walk starts where it always has (the module word keeps the tab last shown).
+    await page.locator('[data-analysis-panel] h2 button').click()
+    await page.getByRole('menuitemradio', { name: slots.rdIncomeSourcesOf(copy.probabilityPlanTitle.toLowerCase()), exact: true }).click()
+    await expect(page.locator('[data-chart="rd-years"] .highcharts-series-group'), 'the income columns never came back').toBeAttached({ timeout: 30_000 })
+    await page.getByRole('tab', { name: copy.probabilityTab }).click()
+    await expect(page.locator('main.result[data-shell-screen="probability"]')).toBeAttached()
+
     // Retirement → Analysis → Probability (RC4): the two rings and the two balance bars (each its own Highcharts chart)
     // once the settled answer's what-if side reads the plan itself; the left picker (a portaled Base UI select) opened
     // and closed.
@@ -573,16 +618,17 @@ test.describe('CSP — real browser enforcement', () => {
     await page.getByRole('navigation', { name: copy.shellPagesLabel }).getByRole('link', { name: copy.shellPageExpenses, exact: true }).click()
     await expect(page.locator('main.result[data-shell-screen="profile-expenses"]'), 'Expenses never showed').toBeAttached()
     await page.locator('[data-profile-card="living"]').click()
-    const living = page.getByRole('dialog', { name: copy.profileKindLiving })
-    await expect(living, 'the Living expenses drawer never opened').toBeVisible()
-    await living.locator('[data-choice-group="living-style"] label[data-choice="guardrails"]').click()
-    await expect(living.locator('[data-spend-style-settings="guardrails"]'), 'the Guardrails settings never drew').toBeVisible()
-    await living.locator('[data-choice-group="living-approach"] label[data-choice="budget"]').click()
-    await expect(living.locator('[data-budget-worksheet]'), 'the worksheet never drew').toBeVisible()
-    await living.getByRole('button', { name: copy.profileDrawerCancel, exact: true }).click()
-    await living.getByRole('button', { name: copy.profileUnsavedDrop, exact: true }).click()
-    await expect(living, 'the Living expenses drawer never closed').toHaveCount(0)
+    const livingAgain = page.getByRole('dialog', { name: copy.profileKindLiving })
+    await expect(livingAgain, 'the Living expenses drawer never opened').toBeVisible()
+    await livingAgain.locator('[data-choice-group="living-style"] label[data-choice="guardrails"]').click()
+    await expect(livingAgain.locator('[data-spend-style-settings="guardrails"]'), 'the Guardrails settings never drew').toBeVisible()
+    await livingAgain.locator('[data-choice-group="living-approach"] label[data-choice="budget"]').click()
+    await expect(livingAgain.locator('[data-budget-worksheet]'), 'the worksheet never drew').toBeVisible()
+    await livingAgain.getByRole('button', { name: copy.profileDrawerCancel, exact: true }).click()
+    await livingAgain.getByRole('button', { name: copy.profileUnsavedDrop, exact: true }).click()
+    await expect(livingAgain, 'the Living expenses drawer never closed').toHaveCount(0)
     expect(await page.evaluate(() => document.querySelectorAll('style').length), 'an Expenses drawer injected a <style> element').toBe(0)
+
 
     // Probability's Action Items tray (Retirement → Analysis, RC4b): one what-if, run on the build's own engine worker (its
     // many-futures run and both named futures) by the tray's Refresh. Spending is offered to every household: its first

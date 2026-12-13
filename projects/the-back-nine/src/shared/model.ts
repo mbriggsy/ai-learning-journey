@@ -1838,12 +1838,12 @@ export interface SimulationParams {
 
 /**
  * THE PLAN AS ENTERED (map gap 9; the reacting-spending plan's KTD10): `params` with no {@link SimulationParams.spendingRule}
- * key, every other key untouched; params that carry no such key come back as they came (the same object, so a run that
- * never held a rule is byte for byte what it was). The one owner of "the plan as entered": every run that must stay on the
- * plan as entered goes through it (the solve's base, the spend solve's probes, the date sweep's band re-run, a copy's
- * runs by default, the conversion counter), so `solverRunFingerprint`, `SOLVER_CODE_VERSION`, the headline's key and the
- * solver's ranking never see a rule. It lives here, beside the params, because the engine's `solveSpend` calls it and the
- * engine imports only this layer. A key set to `undefined` is removed too: the weekly identity tool digests keys (KTD1).
+ * key, every other key untouched; params that carry no such key come back as they came, the same object, so a run that never
+ * held a rule is unchanged. The one owner of "the plan as entered": every run that must stay on it goes through it (the
+ * solve's base, the spend solve's probes, the date sweep's band re-run, a copy's runs by default, the conversion counter), so
+ * `solverRunFingerprint`, `SOLVER_CODE_VERSION` and the solver's ranking never see a rule (the headline run and the date
+ * candidates carry it; their count and date read the entered pass). It lives here because the engine's `solveSpend` calls it
+ * and the engine imports only this layer. A key set to `undefined` is removed too: the identity tool digests keys (KTD1).
  */
 export function planAsEntered(params: SimulationParams): SimulationParams {
   if (!('spendingRule' in params)) return params

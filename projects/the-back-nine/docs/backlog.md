@@ -1,6 +1,6 @@
 # The Back Nine — Open Backlog
 
-> The complete open register *(this header is GATED — `pnpm verify:doc-stats` reds when its numbers disagree with the body below or when any other doc re-types the count)*: **339 open items** (467 entries, 128 closed and kept as records; two entries are half-closed and counted open — the runner-up, and the unwitnessable household whose mechanism shipped while its sentence stays open) consolidated
+> The complete open register *(this header is GATED — `pnpm verify:doc-stats` reds when its numbers disagree with the body below or when any other doc re-types the count)*: **347 open items** (475 entries, 128 closed and kept as records; two entries are half-closed and counted open — the runner-up, and the unwitnessable household whose mechanism shipped while its sentence stays open) consolidated
 > from **136 raw obligations** (a source audit of the shipped code + a salvage sweep of the 246 KB
 > `TODO.md` archive it replaced). Every raw obligation is accounted for — the `ids` on each entry are its
 > provenance.
@@ -91,6 +91,29 @@
 > transcript; an entry with several ids was filed several times under different wording.
 
 ## Tier 0 — calm-but-wrong (shipped code can answer WRONG)
+
+### A household that chose a spending rule reads Stress Test, the Social Security comparison and the Winner card with spending as entered — the rule's own reading is on none of them, and one line stands in for the build
+
+`L` · **pilot** (`/council` on how a count under a rule shows without its four facts, before any build) · filed 2026-12-13 (b9-99) by gap 9's U10 (the reacting-spending plan's Deferred to Follow-Up Work) · **Tier 0** (the ladder's step 3: rosy for some household, below)
+
+- **The gap (read).** A plan that holds Guardrails or Floor and Ceiling gets the rule's reading on Retirement → Analysis → Probability and on Retirement Details' rule chart, and nowhere else (the plan's R10, R23). Every Stress Test bar, each Social Security claim strategy and the Winner card are runs with spending as entered. Since gap 9's U9 each of those pages says so in one line (`src/ui/ruleScope.ts`): "Every figure on this page uses spending as entered, without <the rule>…". Under D7 that line is a stopgap while this build is open.
+- **Direction.** Either way, one household at a time. With a rule most plans last in more futures than as entered, so a bar as entered reads gloomier on the count. It reads rosier on spending in every future the rule would cut (the bar's run spends the plan in full). And on the count it reads rosier where the rule lasts in fewer futures than the plan: measured on the rule as built, on `dip` (87.71% with Guardrails against 88.65% as entered) and `daterepeat` (86.97% against 88.08%), both still 9 of 10 (`docs/decisions/spending-rule-measure.md`, the final form's line H4).
+- **D7.** Use it: the household chose the rule, and the engine can run it under every stress.
+- **Prescription.**
+  - (1) `/council` first: R23's reason for leaving these pages as entered is that a count under a rule may not show without its four facts (the plan's R13), which do not fit under a bar. The council rules what a bar, a claim strategy's row and the Winner card show under a rule, and whether ranking stays as entered (the Honesty Hawk's veto on ranking under a rule stands until a council lifts it: a strategy that forces more cuts would win by them).
+  - (2) Build the rule's reading under each Stress Test bar. With it: the out-of-pocket stress raises the hold figure by the dollars it raises the spending, and the plan's R5h (a stress year's market drop counts as that year's return for the skip) is reached from a screen for the first time; today it is pinned at the engine only.
+  - (3) Then the Social Security comparison and the Winner card, as the council rules.
+- ⚑ NEGATIVE: never rank claim ages or strategies under a rule without a council (the plan's Key Decisions, the Honesty Hawk's veto); never print a count under a rule with none of its four facts beside it; never drop R23's line from a page before that page's own build lands.
+
+### Cash Flows' year table and the Analysis tabs' charts draw a plan that holds a spending rule with spending as entered — the year-by-year views on the rule's own track are not built
+
+`L` · **pilot** · filed 2026-12-13 (b9-99) by gap 9's U10 (the reacting-spending plan's Deferred to Follow-Up Work) · **Tier 0** (the ladder's step 3: rosy for some household, below)
+
+- **The gap (read).** A side that holds a rule shows its year-by-year spending only on Retirement Details' rule chart, in the two named futures. Cash Flows' year table, its CSV and Maps, and the Analysis tabs' other charts (Confidence, Comparisons, Savings, Retirement Details' income and spending charts) are the plan as entered, each under R23's line since gap 9's U9. The rule-track rows carry the rule pass's own balances (the plan's KTD8), so today nothing may pair the rule's spending with the plan's balances (insight 056).
+- **Direction.** Rosy on spending for a household that chose the rule: in a rough future the table prints the plan's full spending in years the rule would have cut, and the rule's cuts are the price of its count. Gloomy on the balances in those same years.
+- **D7.** Use it: the rule's track already holds every year's spending, draw and balance for the chosen future.
+- **Prescription.** Give a styled side's year table, its CSV, Maps and the Analysis charts a view on the rule's own track, every figure in a row from the same pass (spending, draw, tax, premiums and balances together, never the rule's spending beside the plan's balances), with the as-entered view one switch away and each view named. R23's line leaves a page only when that page's rule view lands.
+- ⚑ NEGATIVE: never mix the two passes in one row or one chart series (insight 056); never re-key the headline, the date or the solver's ranking as part of this (that is the Tier 3 entry *Whether the headline, the date and the solver's ranking move to the rule…*).
 
 ### ✅ CLOSED 2026-12-10 — A budget household that leaves the out-of-pocket card blank runs with no out-of-pocket medical in any year — every answer and every stress bar reads high, and the only words call it a stress that isn't run
 
@@ -3232,6 +3255,38 @@ the real engine), the slot's `copyGuard` samples. Re-walked in Chromium at REAL 
 - ⚑ NEGATIVE: no surface states a direction or a size before the measurement.
 
 ## Tier 1 — the differentiator does not land
+
+### No count of the futures a spending rule rescues and the futures it loses against the plan as entered
+
+`M` · **pilot** · filed 2026-12-13 (b9-99) by gap 9's U10 (the reacting-spending plan's Deferred to Follow-Up Work)
+
+- **The gap (read).** Probability's rule row prints the rule's count beside the plan's, and where the rule's is lower it says so (the plan's R14). It never says how many futures run out as entered and last with the rule, nor how many last as entered and run out with it. Both passes run the same futures (R25), so the pairing is one comparison of run-out years, which R14's "lost futures" test already makes for its own sentence.
+- **Direction.** None recorded: no figure on screen is wrong. Two counts that net to a small difference can hide a large trade in both directions.
+- **Prescription.** Print the two counts in the rule's facts, each naming the futures it counts, from the pairing R14 already reads. Measure them on the rule seeds first and write the words after.
+
+### A what-if on a plan that is still working shows no rule reading for its own side
+
+`M`–`L` · **pilot** · filed 2026-12-13 (b9-99) by gap 9's U10 (the reacting-spending plan's Deferred to Follow-Up Work; its R12)
+
+- **The gap (read).** On the date route the plan's own rule reading is the rule's date, found by sweeping stop years. A what-if runs at one stop and not a sweep, so its side carries no rule count and no rule chart (R12; "U8 as built"), and since gap 9's U9 its half says a rule is read only on your plan.
+- **Direction.** None recorded: the what-if's side prints no rule figure at all. A household comparing a what-if with its plan sees the rule on one side only.
+- **Prescription.** Either sweep the what-if's stop years under the rule (the cost of a second date search, measured first) or read the rule at the what-if's one stop and say that it is that stop's reading and not a date. `/council` if the two readings would print different kinds of figure side by side.
+
+### The guardrail if/then card is not built — "if savings drop to $X, spending becomes $Y" in the household's own dollars
+
+`M` · **pilot** · filed 2026-12-13 (b9-99) by gap 9's U10 (the reacting-spending plan's Deferred to Follow-Up Work; `docs/research/rightcapital-ui-reference.md` section 4, item 3)
+
+- **The gap (read).** A pattern the UI reference borrows from Income Lab, not from RightCapital: a card that states the rule as if/then sentences in the household's own dollars ("If balance drops to $X → spending becomes $Y"), with an arrow and the word beside any colour. Its home was named as Retirement Details once gap 9 landed. B9 states the rule's settings in the Living expenses drawer and on Settings → Methodology, and draws its yearly check; it has no card that turns the triggers into dollar levels.
+- **Direction.** None: a missing read-out, no wrong figure.
+- **Prescription.** A card on Retirement Details beside the rule chart, in the household's own figures, from the rule track's own rows. Guardrails tests a comparison of two shares and no dollar level (the plan's KTD4, R5p), so the card's dollar levels are each year's own and move with the plan: the words say so, or the card is not built in that form. Read the plan's "Step 3 as ruled" bans first (never "on plan", never a rate).
+
+### Settings → Methodology says how a spending rule is read but not what it does to this household's own count
+
+`S`–`M` · **pilot** · filed 2026-12-13 (b9-99) by gap 9's U10, from U9's build (the plan's "U9 as built, part B", *Not built*)
+
+- **The gap (read).** The methodology seat's measured paragraphs are the record's test plans. The household's own figures with and without the rule are on Probability, and the seat points there twice: Settings reads no run.
+- **Direction.** None: every figure on the seat is labelled as measured on test plans.
+- **Prescription.** Hand the seat the committed answer's rule reading where one is in hand (the plan's count, the rule's count, the rule's four facts' heads), printed as the household's own under row 1, absent while no answer is in hand. Never a second run from Settings.
 
 ### ✅ CLOSED 2026-12-09 — Snapshot's fan calls its median "The most likely path", though for these futures the likeliest balance sits below the median, so the label reads rosier than its figure; Comparisons' middle line calls the same figure "the middle"
 
@@ -7144,6 +7199,15 @@ re-clear it from this list.
 
 ## Tier 3 — Briggsy’s call (taste, scope, one-way doors)
 
+### Whether the headline, the date and the solver's ranking move to the rule once a household chooses a spending rule
+
+`L` · **briggsy** (his D1 frame: the plan as entered is the answer) → **council** → **pilot** · filed 2026-12-13 (b9-99) by gap 9's U10 (the reacting-spending plan's Deferred to Follow-Up Work) · **Tier 3** (the ladder's step 1: the fix waits on his framing)
+
+- **The question.** A household that chooses Guardrails or Floor and Ceiling has said how it will spend. The headline count, the still-working date and the solver's ranking stay on the plan as entered (the plan's R10; council `wf_1ab54062-e39`, the Honesty Hawk's veto), and the rule's reading sits beside them as its own row.
+- **Why it is his.** Moving any of the three re-opens D1. The council row's dissent says what would flip it (`docs/council-log.md`, the 2026-12-10 construct row).
+- **What is known.** Ranked under a rule, a strategy with heavier required withdrawals trips more cuts and wins by them; that is the veto's ground, and it stands for the solver whatever is ruled for the headline.
+- ⚑ NEGATIVE: never re-key any of the three without his ruling; never let a solver run carry the rule (R10).
+
 ### Tax Strategies' Winner card ranks on the estimated yield and never says so — whether it gets the estimate line is Briggsy's call
 
 `S` · **briggsy** (the call) → **pilot** (the line is built) · filed 2026-12-03 (b9-8) by the yearly yield build's U7 (its Key Decisions and KTD11; the CLOSED yield entry's Prescription (2))
@@ -7543,6 +7607,7 @@ re-clear it from this list.
   - Never fit a trim trigger, margin or threshold to the measured counts; never generalize past the five measured households.
   - Never change the D1 thesis words or the relief line's words without him; the count is a relief-line reading, never a Tier 1 key without his D1 re-ruling.
 - **2026-12-13 (b9-96), the note's seat on Probability.** On a budget plan the trim note sits in the shared notes block under both halves, after the two survivor notes, so "That’s" follows the single-filer tax sentence, four paragraphs under the "Essentials only" row it speaks for (`shareRowNotes`, `src/ui/screens/retirement/probabilityView.ts`); on a plan with a spending rule the rule's caption sits between them too. The Caddie's spouse read "Essentials only: better than 9 in 10" as "our essentials are safe even in bad markets" and missed the note (panel `wf_8de016d8-6ff`, 2 of 2 refuters; the engine refuter: the count holds only with its condition, and as entered 3 in 10 of that household's futures run out). The sentence is his and stays; what no ruling bars is its seat: the note under its own row, or its row named in the block.
+- **2026-12-13 (b9-99), gap 9 is built: prescription (1) is discharged, by a construct the household must choose.** Guardrails, and Floor and Ceiling (`docs/plans/features/reacting-spending-build-spec.md`), are a presence-keyed, plan-following construct on the shared futures, with fixtures derived by an independent path and its councils (`docs/council-log.md`, the gap 9 rows). A household that chooses one gets a count for spending that gives when the markets fall, on Probability's rule row, with what the cuts cost beside it. That is not what the relief line counts: the relief line still counts living on essentials from today on every plan, a styled one included (the plan's R15: its words and its count are untouched, and the essentials pass never runs under a rule), and a household that chooses no style gets no cut-when-short count at all. Prescription (2) stays his: whether the relief line's count or its words move now that the construct exists.
 
 ### ⚑ The yearly return (a saved record AND aged figures) has never been measured, and its record card's standing line is predicted about 24 px below his window's fold
 
@@ -7680,6 +7745,15 @@ re-clear it from this list.
 - ⚑ NEGATIVE: stress choices stay session-only (RC11's ruling, kept by this plan): never save the tray's sizes with the plan, so a reopened plan never shows bars sized by a past session.
 
 ## Tier 4 — hygiene (no user-visible wrong answer)
+
+### Gap 9's seeds and records: no one-person rule seed, and the small leftovers of U9
+
+`S`–`M` · **pilot** · filed 2026-12-13 (b9-99) by gap 9's U10 (the reacting-spending plan's Deferred to Follow-Up Work, and its "U9 as built" blocks)
+
+- **(a) No one-person rule seed.** Every dev seed is a couple, so no walk and no browser arm shows a spending rule on a single household: the drawer's and the seat's one-person words, the facts with no survivor row, the rule chart with no restart year. Unit tests read them. Add one all-retired single seed with Guardrails when a unit next needs it (a new seed adds a key to the weekly identity run and to the seed tests' lists).
+- **(b) The tray keeps its own table of the rule names.** `STYLE_NAME` in `src/ui/screens/retirement/trayView.ts` maps each choice, "keeps pace with inflation" included, to a copy key; the shared home is `src/ui/spendingStyleName.ts`, which holds the two rules only. Both read the same copy keys, so the words cannot part today. Fold the tray's onto the shared module when either is next touched.
+- **(c) Bare line numbers inside quoted seat text.** About 22 line numbers quoted inside the U7 ruling files under `docs/decisions/` were stale before U9, and the citation gate does not read them (they sit inside quoted blocks). Dated records: leave the quotes, and strip the numbers only if a ruling file is next edited for another reason.
+- **(d) "The check holds no dollar of that year" has two exceptions, and the sources name one.** The year an inherited balance leaves the run moves the steady path (`openRuleYear`'s `enteredExit`, `src/engine/spendingRule.ts`), and with a typed starting rate the rule's first year sets the test's scale from that year's own rate (`settleRuleYear`'s anchoring branch), so a plan event in that year can make a cut or a raise come due; a first death in the start year anchors the rule and its test is read. The plan's R5p and the engine file's header say "the one exception" and name the first only. `docs/architecture.md` §7.8 and the glossary name both since this entry was filed (a fact-check of U10's docs found it). Correct R5p's sentence and the header when either is next edited; U11 reads the methodology seat's "The check compares shares and holds no dollar of that year" against both.
 
 ### On the Guardrails pair, the cut, raise and skipped-raise marks jump to place on a change of future while the bars and the area glide
 

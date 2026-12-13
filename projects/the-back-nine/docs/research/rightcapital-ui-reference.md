@@ -497,8 +497,12 @@ Screens: `rc-analysis/retirement-details-tab-retirement-analysis__cleanshot-2024
   - Guardrails and floor-and-ceiling charts, only when those spending rules are chosen.
 - **B9:** from ledger rows: `socialSecurity`, `otherIncomeByPerson`, `draw` by bucket, `hsaSpend`, `spending`,
   `taxPaid`, `premiums`, `ranOut` (the shortage year). Cues: each stack segment tall enough carries its word; shortage
-  gets a cross-hatch and sits on top; the legend lists the stack in stack order. Guardrail and floor-and-ceiling charts
-  wait for map gap 9.
+  gets a cross-hatch and sits on top; the legend lists the stack in stack order. The rule charts landed with map gap 9
+  (its plan's U8): a side whose run carries a spending rule gets "Guardrails on <side>" or "Floor and Ceiling on <side>" in the
+  chart menu (on the date route, your plan's side only), read from that side's own rule run in the chosen future. Guardrails is two charts that always ship
+  together, "The rule’s yearly check" (one bar per tested year for the rule's own test, with a cut line and a raise line,
+  where RightCapital draws the withdrawal rate; B9's yearly check reads no rate (but in a typed starting rate's first year, whose scale is that year's rate), and only a raise's second test reads one, against RightCapital's level line) paired with the living spending (side by side at his window, stacked on the phone) with the
+  spending as entered dashed over it; Floor and Ceiling is one chart, the living spending between its two limits.
 
 ### 2.13 Retirement → Stress Test (map gap 8)
 
@@ -907,7 +911,9 @@ Each one fills a gap RightCapital leaves, and each has a home in a RightCapital 
    line kills a class of misreadings. *Home:* under the folder tabs of every value screen.
 3. **The guardrail if/then card** (Income Lab, same screenshot): "If balance drops to $X → spending becomes $Y", with an
    arrow icon and the word, not just red and green. *Why:* the plainest honest risk display found; colour-blind safe.
-   *Home:* Retirement Details, when map gap 9 (spending that reacts) lands.
+   *Home:* Retirement Details, when map gap 9 (spending that reacts) lands. Map gap 9 landed without it: the gap's plan
+   defers the card (`docs/plans/features/reacting-spending-build-spec.md`, *Deferred to Follow-Up Work*), and Guardrails'
+   charts on Retirement Details name the years the rule cut, raised or skipped a raise, in sentences under the charts.
 4. **The question-then-answer intro** (Income Lab Social Security: the page states its question, then a one-sentence
    answer with the number bold). *Why:* RightCapital's intro line is generic; B9 fills that slot with its answer. *Home:*
    every page head.
@@ -936,7 +942,11 @@ Each one fills a gap RightCapital leaves, and each has a home in a RightCapital 
 12. **A measure picker plus Chart | Table** (MaxiFi Compare Annual; ProjectionLab "Table · N years"). *Why:* every chart
     is one click from its numbers. *Home:* a table toggle beside the download button on Comparisons and Tax Strategies.
 13. **"How often and how big are the cuts"** (Income Lab Test Plan, `advisor/ilhelp-testplan-02.png`). *Why:* more useful
-    to a retiree than one percent. *Home:* with map gap 9.
+    to a retiree than one percent. *Home:* with map gap 9. Discharged by its plan's R13: the rule's row on Probability
+    carries one price figure where its count is not lower than the plan's (on the date route, where its date is sooner, the same, or found only with the rule), and its four facts from the same run sit open below it, each naming the futures it counts (the typical future's spending at a late
+    age against the plan, how many futures take a cut (under Floor and Ceiling, a year at its limit) and how deep the 1-in-10 lowest year goes
+    with both dollar figures (or, where that year sits on a limit, how many futures reach it),
+    how many still run out, and what happens once one of you is on your own).
 14. **Empty states that point** (TPAW's "Start here" and "Waiting for your inputs…", `diy/tpaw-guest-empty-state.png`;
     Boldin's segmented completion bar). *Home:* the stepper and any screen whose inputs are missing.
 15. **A different marker shape per percentile line** (MaxiFi, `diy/maxifi-home-14.webp`). *Why:* a ready colour-blind
@@ -1042,7 +1052,7 @@ is new UI-side work. **Missing** = an engine or schema gap, named by the map's r
 | 11 | Dashboard → Snapshot | ring, stat rings, balance sheet, fan, recommendation | rows 2, 4, 8; withdrawal rate from a ledger row | Have / Compose | effective federal tax rate per year (gap 10) |
 | 12 | Dashboard → Balance Sheet | assets, debts, net worth bars | entered accounts | Have | debts and property (row 5) |
 | 13 | Analysis → Comparisons | plan vs what-if over time, Steady / Rough picker | ledger rows of plan and what-if (`tableRun.ts`, `whatIfRun.ts`) | Compose | more named scenarios (flat 0%, a crash in year 1): new named futures, S |
-| 14 | Analysis → Retirement Details | income sources, withdrawal rate, spending, comparisons | ledger: `socialSecurity`, `otherIncomeByPerson`, `draw`, `hsaSpend`, `spending`, `taxPaid`, `premiums`, `ranOut` | Compose | guardrail and floor-and-ceiling charts (map gap 9) |
+| 14 | Analysis → Retirement Details | income sources, withdrawal rate, spending, comparisons | ledger: `socialSecurity`, `otherIncomeByPerson`, `draw`, `hsaSpend`, `spending`, `taxPaid`, `premiums`, `ranOut` | Compose | none for map gap 9: its rule charts landed (the rule lane's rows, `LedgerRuleYear`), the Income Lab if/then card deferred by its plan |
 | 15 | Analysis → Savings | deposits, savings rate | `contribution`, `LedgerWorkingYear` | Compose | portfolio-return dollars (row 7) |
 | 16 | Retirement → Health Care: Cost Analysis | yearly cost stack, totals | `HealthReadout.byYear`, lifetime premium and Medicare totals | Have (ahead: ACA years and the cliff) | per-person split (readout is household medians) |
 | 17 | Investment → Asset Allocation, Tax Allocation | current vs target mix, bucket donut | entered mixes and balances; `mix` lever | Have | Allocation Path (a mix over time, M); Holdings (U20) |

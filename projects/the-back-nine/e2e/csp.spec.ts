@@ -611,8 +611,8 @@ test.describe('CSP — real browser enforcement', () => {
     await expect(row, 'focus back on the account row').toBeFocused()
     expect(await page.evaluate(() => document.querySelectorAll('style').length), 'a Profile page injected a <style> element').toBe(0)
 
-    // Profile → Expenses (RC13b, in place of the facts page and its step sheets): the Living expenses drawer, its spending
-    // style moved to Guardrails (gap 9's U6: the rule's fieldset and its revealed fields draw), then its "How you give your
+    // Profile → Expenses (RC13b, in place of the facts page and its step sheets): the Living expenses drawer, open on the
+    // plan's saved Guardrails (gap 9: the rule's fieldset draws; the click below changes nothing), then its "How you give your
     // spending" choice (the kit's native ChoiceGroup) moved to the budget, so the worksheet draws, then closed with its
     // changes dropped through the drawer's own ask.
     await page.getByRole('navigation', { name: copy.shellPagesLabel }).getByRole('link', { name: copy.shellPageExpenses, exact: true }).click()

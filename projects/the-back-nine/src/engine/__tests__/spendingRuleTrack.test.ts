@@ -335,6 +335,48 @@ describe('a rule-track row’s spending and income not kept are the rule pass’
     }
     expect(rows.filter((r) => 'test' in r.ruleYear!).length).toBeGreaterThan(5)
   })
+
+  it('a Guardrails row’s test carries the three records, and a row carries its no-rails cause exactly in a no-rails year (the U8 chart council)', () => {
+    // The hand plan's first person is under both ages in every year, so every row reads open. The blocked record is the
+    // row's own fields read back: the raise open, x under its line, and the row's watched rate (the rate the settle
+    // read, R29) not under the level line. Year 5 is the raise (not blocked); a later year sits under the raise line
+    // with its rate over the level line, and carries the record and no raise flag.
+    const g = tracks(handPlan(40_000)).rule
+    for (const r of g) {
+      const ry = r.ruleYear!
+      const test = ry.test!
+      expect([test.cutOpen, test.raiseOpen], `t=${r.t}`).toEqual([true, true])
+      expect(test.raiseBlockedByLevel, `t=${r.t}`).toBe(test.x < test.raiseLine && !(ry.watchedRate < test.levelLine))
+      if (test.raiseBlockedByLevel) expect(ry.events & (2 | 1024), `t=${r.t}: a blocked raise is neither made nor held back`).toBe(0)
+      expect('noRailsCause' in ry, `t=${r.t}`).toBe(false)
+    }
+    expect(g[5]!.ruleYear!.events & 2, '[test setup] year 5 is the raise').toBe(2)
+    expect(g[5]!.ruleYear!.test!.raiseBlockedByLevel).toBe(false)
+    // After the raise the two strong years leave savings far ahead of the steady path in every later year, with the
+    // year's rate over the level line: each of those years is blocked, and no earlier one.
+    const blocked = g.filter((r) => r.ruleYear!.test!.raiseBlockedByLevel).map((r) => r.t)
+    expect(blocked, 'the years the level line alone stopped a raise').toEqual(g.filter((r) => r.t > 5).map((r) => r.t))
+    expect(blocked.length).toBeGreaterThan(0)
+    // With the cut stopped at an age the first person has passed, the same cut year reads x over its line, the record
+    // closed, and no cut flag.
+    const age0 = handPlan(40_000).people[0]!.currentAge
+    const closed = tracks({ ...handPlan(40_000), spendingRule: { ...handPlan(40_000).spendingRule!, cutBeforeAge: age0 } as never }).rule
+    expect(closed[2]!.ruleYear!.test!.x).toBeGreaterThan(1.2)
+    expect(closed[2]!.ruleYear!.test!.cutOpen).toBe(false)
+    expect(closed[2]!.ruleYear!.events & 1, 'no cut past its age').toBe(0)
+    // The cause rides the no-rails flag and nothing else. With $90,000 of income against $80,000 of spending the plan as
+    // entered takes nothing from savings, so every year has no rails, each for that cause, and reads no test.
+    const covered = tracks(handPlan(40_000, 90_000)).rule
+    expect(covered.length).toBeGreaterThan(5)
+    for (const r of covered) {
+      expect(r.ruleYear!.events & 16, `t=${r.t}: no rails`).toBe(16)
+      expect(r.ruleYear!.noRailsCause, `t=${r.t}`).toBe('no-entered-dollars')
+      expect('test' in r.ruleYear!, `t=${r.t}`).toBe(false)
+    }
+    // A Floor and Ceiling row never carries a cause.
+    const fc = tracks({ ...handPlan(40_000), spendingRule: { ...FLOOR_AND_CEILING, holdFigureReal: 40_000 } }).rule
+    expect(fc.every((r) => !('noRailsCause' in r.ruleYear!))).toBe(true)
+  })
 })
 
 /** Every year earns the steady return: both legs' scores 0, so each leg grows by its own middle return, the figure the

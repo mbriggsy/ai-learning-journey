@@ -2211,3 +2211,78 @@ describe('the reading, reduced to the four facts (R13, R14; KTD7)', () => {
     expect(() => reduceRuleFacts(read(), 60, [NEVER_DEPLETED])).toThrow(/different numbers/)
   })
 })
+
+describe('the year’s three records beside the test: each move’s age test, and a raise the level line alone stopped (the U8 chart council)', () => {
+  // The start year anchors at 80,000 ÷ 2,000,000 = 4%, so the level line is 0.8 × 4% = 3.2%. The plan draws 80,000 a
+  // year as entered and credits it back, so the steady path stays at 2,000,000 and x = m × 2,000,000 ÷ the opening.
+  const play = (s: RuleState, facts: RuleFutureFacts, t: number, opening: number, ruleDollars: number) =>
+    year(s, GUARDRAILS, facts, { t, opening, ruleDollars, enteredDollars: 80_000, enteredCredits: 80_000 })
+  const started = (facts: RuleFutureFacts): RuleState => {
+    const s = newRuleState()
+    play(s, facts, 0, 2_000_000, 80_000)
+    return s
+  }
+
+  it('under both ages each record reads open, and nothing is blocked between the lines', () => {
+    const s = started(FACTS)
+    expect([s.testCutOpen, s.testRaiseOpen, s.testRaiseBlocked]).toEqual([true, true, false])
+  })
+
+  it('past the cut’s age x over the cut line moves nothing and the record says the cut is closed; one year earlier the same reading is a cut', () => {
+    // The first person is 65 in year 0 and the ages are 80, so year 14 (age 79) is the last open year and year 15 (age
+    // 80) the first closed one. Savings of 1,500,000 read x = 2,000,000 ÷ 1,500,000 = 1.333, over 1.2.
+    const open = started(FACTS)
+    expect(play(open, FACTS, 14, 1_500_000, 80_000).events).toBe(RULE_EVENT.cut)
+    expect([open.testCutOpen, open.testRaiseOpen]).toEqual([true, true])
+    const closed = started(FACTS)
+    expect(play(closed, FACTS, 15, 1_500_000, 80_000).events).toBe(0)
+    expect(closed.testX).toBeCloseTo(1.3333, 4)
+    expect([closed.testCutOpen, closed.testRaiseOpen, closed.testRaiseBlocked]).toEqual([false, false, false])
+  })
+
+  it('each record follows its own age', () => {
+    // The cut stops at 70 and the raise at 90: year 10 (age 75) is past the cut's age and under the raise's.
+    const rule = { ...GUARDRAILS, cutBeforeAge: 70, raiseBeforeAge: 90 }
+    const s = newRuleState()
+    year(s, rule, FACTS, { t: 0, opening: 2_000_000, ruleDollars: 80_000, enteredDollars: 80_000, enteredCredits: 80_000 })
+    expect(year(s, rule, FACTS, { t: 10, opening: 1_500_000, ruleDollars: 80_000, enteredDollars: 80_000, enteredCredits: 80_000 }).events).toBe(0)
+    expect([s.testCutOpen, s.testRaiseOpen, s.testRaiseBlocked]).toEqual([false, true, false])
+  })
+
+  it('a raise the level line alone stopped is recorded, and only that: a due raise, a reading between the lines and a year past the raise’s age each read false', () => {
+    // Savings of 4,000,000 read x = 2,000,000 ÷ 4,000,000 = 0.5, under 0.8. A draw of 140,000 is 3.5% of them, not
+    // under the 3.2% level line: no raise, and the level line is the one thing that stopped it.
+    const blocked = started(FACTS)
+    expect(play(blocked, FACTS, 1, 4_000_000, 140_000).events).toBe(0)
+    expect([blocked.testRaiseOpen, blocked.testRaiseBlocked]).toEqual([true, true])
+    // A rate exactly on the level line is not under it (the test is strict): 128,000 ÷ 4,000,000 = 3.2%.
+    const onLine = started(FACTS)
+    expect(play(onLine, FACTS, 1, 4_000_000, 128_000).events).toBe(0)
+    expect(onLine.testRaiseBlocked).toBe(true)
+    // 120,000 is 3.0%, under it: the raise is due and nothing was blocked.
+    const due = started(FACTS)
+    expect(play(due, FACTS, 1, 4_000_000, 120_000).events).toBe(RULE_EVENT.raise)
+    expect(due.testRaiseBlocked).toBe(false)
+    // x between the lines with a rate over the level line: nothing was due, so nothing was blocked.
+    const between = started(FACTS)
+    expect(play(between, FACTS, 1, 2_000_000, 140_000).events).toBe(0)
+    expect(between.testRaiseBlocked).toBe(false)
+    // Past the raise's age (year 15, age 80) the same far-ahead reading is not blocked by the level line: the age stopped it.
+    const past = started(FACTS)
+    expect(play(past, FACTS, 15, 4_000_000, 140_000).events).toBe(0)
+    expect([past.testRaiseOpen, past.testRaiseBlocked]).toEqual([false, false])
+  })
+
+  it('from a first death in which the first person died, the records read the survivor’s age (R5g)', () => {
+    // The first person is 78 in year 0 and dies in year 3; the survivor is 70 in year 0. Year 2 (the first person 80) is
+    // past both ages. Year 3 is the restart and reads no test. Year 4 reads the survivor's age, 74: both open again.
+    const facts: RuleFutureFacts = { startYear: 0, firstDeathYear: 3, firstPersonAge: 78, survivorAge: 70, ranOutAsEnteredYear: undefined }
+    const s = started(facts)
+    play(s, facts, 2, 2_000_000, 80_000)
+    expect([s.testYear, s.testCutOpen, s.testRaiseOpen]).toEqual([2, false, false])
+    expect(has(play(s, facts, 3, 2_000_000, 80_000).events, RULE_EVENT.reset)).toBe(true)
+    expect(s.testYear, 'the restart reads no test').toBe(2)
+    play(s, facts, 4, 2_000_000, 80_000)
+    expect([s.testYear, s.testCutOpen, s.testRaiseOpen]).toEqual([4, true, true])
+  })
+})

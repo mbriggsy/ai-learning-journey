@@ -55,7 +55,7 @@ import {
   NEVER_DEPLETED,
   RULE_LIMIT, RULE_NO_VALUE, RULE_RATIO_TOLERANCE,
   type DepletionYear,
-  type LedgerRuleYear, type RuleLimitBase,
+  type LedgerRuleYear, type RuleLimitBase, type RuleNoRailsCause,
   type SpendingRule,
   type SpendingRuleFacts,
   type SpendingRuleRead,
@@ -115,8 +115,9 @@ export const RULE_EVENT = {
 export const RULE_FIRED = RULE_EVENT.cut | RULE_EVENT.raise | RULE_EVENT.skip
 
 /** Why a Guardrails year had no rails (KTD4). Each is a named, counted case, never a silent fallback. `no-reading`:
- *  the test's figure `x` is not a finite number above 0. */
-export type NoRailsCause = 'none' | 'ran-out-as-entered' | 'no-entered-dollars' | 'no-steady-savings' | 'no-reading'
+ *  the test's figure `x` is not a finite number above 0. The four causes are the row's own type
+ *  (`RuleNoRailsCause` in the model, which the ledger's rule track carries). */
+export type NoRailsCause = 'none' | RuleNoRailsCause
 
 /** What a future tells the rule before its first year (KTD4's opening facts). */
 export interface RuleFutureFacts {
@@ -164,6 +165,12 @@ export interface RuleState {
   testYear: number
   testX: number
   testLevelLine: number
+  /** Guardrails, the same year's reading (observations for the ledger's rule track; no rule figure reads them back):
+   *  whether the year's age ({@link ruleRailAge}) is under the cut's age and under the raise's, and whether a raise
+   *  that was otherwise due (open, `x` under its line) was stopped by the level line alone. */
+  testCutOpen: boolean
+  testRaiseOpen: boolean
+  testRaiseBlocked: boolean
 }
 
 export const newRuleState = (): RuleState => ({
@@ -179,6 +186,9 @@ export const newRuleState = (): RuleState => ({
   testYear: -1,
   testX: 0,
   testLevelLine: 0,
+  testCutOpen: false,
+  testRaiseOpen: false,
+  testRaiseBlocked: false,
 })
 
 /**
@@ -515,7 +525,8 @@ export function settleRuleYear(state: RuleState, rule: SpendingRule, facts: Rule
  * Guardrails' test for one year: reads `x = m × steadySavings ÷ savings ÷ scale` (in that order of operations) and
  * returns the no-rails flag, or which move is DUE as its flag's bit (`cut` or `raise`), or 0 when `x` sits between its
  * two lines, a raise fails the level line, or the year is past the move's age. It moves nothing: the settle takes a
- * due move, bounds it and labels it. The year's reading is kept on the state for the ledger's rule track.
+ * due move, bounds it and labels it. The year's reading is kept on the state for the ledger's rule track: `x`, the
+ * level line, whether each move's age test passed, and whether the level line alone stopped a raise.
  */
 function guardrailsDue(
   state: RuleState,
@@ -544,8 +555,17 @@ function guardrailsDue(
   state.testX = x
   state.testLevelLine = levelLine
   const age = ruleRailAge(facts, y.t)
-  if (age < rule.cutBeforeAge && x > 1 + rule.cutTriggerShare) return RULE_EVENT.cut
-  if (age < rule.raiseBeforeAge && x < 1 - rule.raiseTriggerShare && rate < levelLine) return RULE_EVENT.raise
+  const cutOpen = age < rule.cutBeforeAge
+  const raiseOpen = age < rule.raiseBeforeAge
+  const underRaiseLine = x < 1 - rule.raiseTriggerShare
+  const underLevelLine = rate < levelLine
+  // The same year's three records for the rule track (observations, as above): each move's age test, and a raise the
+  // level line alone stopped. The two decisions below are the tests they were, read from the same locals.
+  state.testCutOpen = cutOpen
+  state.testRaiseOpen = raiseOpen
+  state.testRaiseBlocked = raiseOpen && underRaiseLine && !underLevelLine
+  if (cutOpen && x > 1 + rule.cutTriggerShare) return RULE_EVENT.cut
+  if (raiseOpen && underRaiseLine && underLevelLine) return RULE_EVENT.raise
   return 0
 }
 
@@ -1001,8 +1021,9 @@ export function rulePassSettle(pass: RulePass, t: number, ruleDollars: number, r
  * `ruleDollars` is the loop's own watched dollars for the year (KTD9), and the opening savings are the figure the loop
  * handed {@link rulePassNet}, so `watchedRate` here is the very rate the settle read, and equals the row readers'
  * function over the row's own fields exactly (R29). The living spending pair, the events and Guardrails' test (`x`, its
- * two lines and the level line, in a year the test was read) come from the pass's own record of the year; Floor and
- * Ceiling's two bounds are its shares of the year's living spending as entered.
+ * two lines, the level line and the three records beside them, in a year the test was read) come from the pass's own
+ * record of the year, and a no-rails year carries its cause; Floor and Ceiling's two bounds are its shares of the
+ * year's living spending as entered.
  */
 export function ruleLedgerYear(pass: RulePass, t: number, ruleDollars: number): LedgerRuleYear {
   const { rule, facts, state, tally } = pass
@@ -1016,14 +1037,29 @@ export function ruleLedgerYear(pass: RulePass, t: number, ruleDollars: number): 
     rule.style === 'floor-and-ceiling' && t >= facts.startYear && terms !== undefined && terms.living > 0
       ? { lower: (1 - rule.lowerShare) * terms.living, upper: (1 + rule.upperShare) * terms.living }
       : undefined
+  const events = tally.events[t] ?? 0
+  // A no-rails year's cause is the one the year's own test named (the flag and the cause are written together).
+  const noRails = (events & RULE_EVENT.noRails) !== 0
+  if (noRails && state.lastNoRails === 'none') throw new Error(`[spendingRule] ruleLedgerYear: year ${t} is flagged no-rails with no cause — a defect`)
   return {
     watchedRate: watchedRate(ruleDollars, opening),
     ...(living ? { livingTaken: taken, livingEntered: entered } : {}),
     ...(rule.style === 'guardrails' && state.testYear === t
-      ? { test: { x: state.testX, cutLine: 1 + rule.cutTriggerShare, raiseLine: 1 - rule.raiseTriggerShare, levelLine: state.testLevelLine } }
+      ? {
+          test: {
+            x: state.testX,
+            cutLine: 1 + rule.cutTriggerShare,
+            raiseLine: 1 - rule.raiseTriggerShare,
+            levelLine: state.testLevelLine,
+            cutOpen: state.testCutOpen,
+            raiseOpen: state.testRaiseOpen,
+            raiseBlockedByLevel: state.testRaiseBlocked,
+          },
+        }
       : {}),
+    ...(noRails && state.lastNoRails !== 'none' ? { noRailsCause: state.lastNoRails } : {}),
     ...(bounds !== undefined ? { bounds } : {}),
-    events: tally.events[t] ?? 0,
+    events,
   }
 }
 

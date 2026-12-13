@@ -1229,6 +1229,13 @@ export interface LedgerLoopRow {
  * spending. Every dollar figure here is LIVING spending (loans, the entered out-of-pocket medical, premiums and tax are in
  * neither side, R6).
  */
+/** Why a Guardrails year had no rails, so no test was read (the reacting-spending plan's KTD4; the engine's
+ *  `guardrailsDue`). `ran-out-as-entered`: this future has run out of money on the spending as entered, so the
+ *  steady-market reference is gone. `no-entered-dollars`: the spending as entered takes nothing from savings that
+ *  year. `no-steady-savings`: the steady-market savings are 0 or less. `no-reading`: the test's figure is not a
+ *  finite number above 0 (no savings to read it against). */
+export type RuleNoRailsCause = 'ran-out-as-entered' | 'no-entered-dollars' | 'no-steady-savings' | 'no-reading'
+
 export interface LedgerRuleYear {
   /** The year's watched rate on the rule's pass (KTD9): the rate the rule's settle read, worked out by the loop from its
    *  own figures in the order the row readers use, so it equals `watchedRate(ledgerRowWatchedDollars(row),
@@ -1256,8 +1263,28 @@ export interface LedgerRuleYear {
    *  with a typed starting rate it can fire. The ages are not applied here: past the cut's or the raise's age `x` can
    *  cross a line and nothing is due, which {@link events} shows. Nor is a crossing under the age always a move: a due
    *  cut, skip or raise that moved no recorded spending in the year it lands in carries its held-back flag, so `x` past
-   *  a line with no cut or raise flag is not an error and must never be read as "cut" or "raised". */
-  readonly test?: { readonly x: number; readonly cutLine: number; readonly raiseLine: number; readonly levelLine: number }
+   *  a line with no cut or raise flag is not an error and must never be read as "cut" or "raised".
+   *
+   *  Three records beside them say why `x` past a line moved nothing, written by the rule's own test and never worked
+   *  out by a reader (the council of 2026-12-13, `docs/decisions/spending-rule-council-u8-chart.md`). `cutOpen` and
+   *  `raiseOpen`: the year's age is under the cut's age, and under the raise's, by the rule's own age reading (the
+   *  first person's, then the survivor's from a first death in which the first person died: R5g), so a chart draws
+   *  each line only where its record is true. `raiseBlockedByLevel`: the raise was open and `x` was under `raiseLine`,
+   *  and the watched rate was not under `levelLine`, so the level line alone stopped a raise. It is false wherever a
+   *  raise was due, wherever `x` is not under `raiseLine`, and past the raise's age. */
+  readonly test?: {
+    readonly x: number
+    readonly cutLine: number
+    readonly raiseLine: number
+    readonly levelLine: number
+    readonly cutOpen: boolean
+    readonly raiseOpen: boolean
+    readonly raiseBlockedByLevel: boolean
+  }
+  /** Guardrails: why the year had no rails. PRESENT exactly on a year whose {@link events} carry the no-rails flag,
+   *  absent on every other row (a year with a test, a year before the start, a first-death restart, the year the money
+   *  runs out, and every Floor and Ceiling row). */
+  readonly noRailsCause?: RuleNoRailsCause
   /** Floor and Ceiling: the year's two bounds, in dollars of living spending: (1 − the lower share) and (1 + the upper
    *  share) times the year's living spending as entered (R2, R5e). PRESENT from the rule's start year on, in every year
    *  with living spending; the essentials can stop a cut above the lower bound (R7), which {@link events} shows. */

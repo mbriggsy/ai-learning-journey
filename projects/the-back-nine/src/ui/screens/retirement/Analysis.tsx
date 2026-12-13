@@ -96,7 +96,7 @@ export function Analysis({ view, headingRef, tab, onTab, confidence, onReconfirm
   const inProbabilityMetrics = view.kind === 'reading' && !onConfidence && !onRuns && view.caveatSeat === 'metrics'
   // R23's "where the rule's own reading is" clause (gap 9's U7): on the folder tabs' row, beside "Today's dollars", on
   // all five tabs, since the lead it would have closed wrapped to two lines. On Probability itself it points at the row
-  // (on the date route, at the rule's date under "Stopping then", and it says when that date is later or not found).
+  // (on the date route, at the rule's date under "Stopping in <year>", and it says when that date is later or not found).
   // It shares ONE seat with the re-figuring line past the phone tier (the pilot's S9 ruling): while that line shows on
   // this row, the clause yields (`wide:hidden`) and returns when the re-figure ends, so the row's height, and with it the
   // panel, the answer and the caveat, is the same with and without a re-figure (measured: both on the row wrapped the tabs,

@@ -3009,22 +3009,25 @@ export const copy = {
   probabilityRuleFactRunOutsLabel: 'Futures that still run out',
   probabilityRuleFactSurvivorCutsLabel: 'Cuts just after one of you is on your own',
   probabilityRuleFactSurvivorLabel: 'Once one of you is on your own',
+  /** Floor and Ceiling's fact 2, after its count of futures on a limit (pass 4, the Caddie's re-read): the rule also trims
+   *  a year by less, anywhere between the plan and the limit, and the count leaves those years out. Printed only where
+   *  the rule's lower share is above 0 and the count is not a count of none; never in the caption. */
+  probabilityRuleFactLimitCutLess: 'A year cut by less than that is not counted here.',
   /** KTD16: a style-only what-if whose two rings print one count (they always do: both read their runs as entered), each
    *  side's rule read. "Reading", never "count": a row can read "not worked out". */
   probabilityRuleStyleOnlyBoth: 'These differ only in how spending reacts to the markets. Each side’s reading with its rule is the first row under its ring.',
   // --- Gap 9's U7, the DATE route (R12, R16, R23, KTD16; the seat ruled by council wf_22a9236a-e6a,
   // docs/decisions/spending-rule-council-u7-date-seat.md): the rule's date beside the entered date, in one block under
-  // "Stopping then". Each date is named the way the date lead names one (`datePhrase`, `dateHero.ts`); every line names
+  // the entered date's odds line. Each date is named the way the date lead names one (`datePhrase`, `dateHero.ts`); every line names
   // the rule and your plan; the templated forms are `slots.probabilityRuleDate*`. ---
   /** A date at the plan's own start, inside a sentence (the date lead's "today"). */
   probabilityRuleDateToday: 'today',
   /** The provisional tier's tag on the rule's date line (the answer is the fast first pass; its final follows). */
   probabilityRuleDateProvisional: 'Not final yet.',
-  /** Where the rule's date sits, for the "where" clause and KTD16's line: under the entered date's odds line, under the
-   *  no-date line, on this tab (a no-date plan with no year left to read; and the short place for the unread and neither
-   *  forms), on the Probability tab (the other four tabs), or under the chart (Odds by stop year, which draws no
-   *  "Stopping then"). */
-  probabilityRuleDateAtStopping: 'under “Stopping then”',
+  /** Where the rule's date sits, for the "where" clause and KTD16's line: under the entered date's odds line (its words,
+   *  "Stopping in 2035", quoted: `slots.probabilityRuleDateAtStopping`), under the no-date line, on this tab (a no-date
+   *  plan with no year left to read; and the short place for the unread and neither forms), on the Probability tab (the
+   *  other four tabs), or under the chart (Odds by stop year, which draws no odds line). */
   probabilityRuleDateAtNearest: 'under “The nearest any year came”',
   probabilityRuleDateAtTop: 'on this tab',
   probabilityRuleDateAtTab: 'on the Probability tab',
@@ -8110,8 +8113,10 @@ export const slots = {
   /** The middle line: its figure alone. */
   snapshotFanPointMedian: (ages: string, median: string): string => `${ages}: the middle of your futures at ~${median}.`,
   // --- Act 6 · RC4, Probability (`probabilityView.ts`) and the Odds by stop year chart ---
-  /** The survivor row under a ring: the count through the X-of-10 slots. */
-  probabilitySurvivorRow: (count: string): string => `As the survivor: ${count}`,
+  /** The survivor row under a ring: the count through the X-of-10 slots. `rule`: the side's run holds a spending style,
+   *  and the engine reads the survivor count on spending as entered (`buildSurvivorReading`), so the row says it is
+   *  without the rule (pass 4, the Caddie's re-read: it sat under "With Guardrails: 9 of 10" and read as the rule's). */
+  probabilitySurvivorRow: (count: string, rule?: string): string => (rule === undefined ? `As the survivor: ${count}` : `As the survivor, without ${rule}: ${count}`),
   /** The essentials row under a ring. */
   probabilityEssentialsRow: (count: string): string => `Essentials only: ${count}`,
   /** The difference line: the two printed counts and nothing else. */
@@ -8162,11 +8167,14 @@ export const slots = {
   probabilityRuleDrift: (rule: string, share: string, self: string, when: string): string => `With ${rule}, the typical future spends ${share} of what ${self} spends ${when}.`,
   /** The ONE price figure, the 1-in-10 low year, where that year sits on NO limit (the caption council, 2026-12-12: there
    *  "1 in 10 … or less" is a true percentile). Both dollar figures on a $100 grain; the pair is that future's own lowest
-   *  year. `alone`: that year had one person living (the engine's flag), said inside the first sentence. `medical`: the
-   *  plan holds out-of-pocket medical above $0, which the rule's base leaves out of both figures, so the base is named.
-   *  Also fact 2's tail. */
-  probabilityRuleDeepest: (rule: string, share: string, self: string, ruleDollars: string, planDollars: string, alone = false, medical = false): string =>
-    `With ${rule}, 1 in 10 futures have a year’s spending${medical ? ', not counting medical,' : ''} at ${share} of what ${self} spends${alone ? ' for one of you' : ''}, or less: about $${ruleDollars} a year instead of about $${planDollars}.`,
+   *  year. `base`: on a couple, whose the DOLLARS are, the two of you's or one of you's (that year had one person living,
+   *  the engine's flag), said beside the dollars, never beside the share (pass 4, the Caddie's re-read: "67% of what this
+   *  what-if spends for one of you" read as a cut only the survivor takes; the share is true of the year whatever its
+   *  base, the dollars are one base's: the tie form's own shape); null for a household of one. `medical`: the plan holds
+   *  out-of-pocket medical above $0, which the rule's base leaves out of both figures, so the base is named. Also fact 2's
+   *  tail. */
+  probabilityRuleDeepest: (rule: string, share: string, self: string, ruleDollars: string, planDollars: string, base: 'couple' | 'alone' | null = null, medical = false): string =>
+    `With ${rule}, 1 in 10 futures have a year’s spending${medical ? ', not counting medical,' : ''} at ${share} of what ${self} spends, or less: about $${ruleDollars} a year instead of about $${planDollars}${base === 'couple' ? ' for the two of you' : base === 'alone' ? ' for one of you' : ''}.`,
   /** The 1-in-10 low year OFF a limit where its level is a tie (pass 3, the review's blocker 4): the futures at or below
    *  that level (`futures`, Confidence's share words) are not about 1 in 10, so the measured count stands in place of
    *  "1 in 10". The share is true of every tied future, whatever its base; the dollar pair is one representative's (the
@@ -8178,13 +8186,15 @@ export const slots = {
   /** The price figure where the 1-in-10 low year sits ON a limit (the caption council's item 2, which AMENDS the seat
    *  council's item 2, "never a count of futures"; pass 3): never "1 in 10", never "or less" and never "or further" (no
    *  year is cut below a limit). `futures` is the engine's count of futures with ANY year on a limit (Confidence's share
-   *  words), the population "have a year cut to" names, in either base. `form` ({@link RulePinnedForm}) says which limit
-   *  and each base's dollars, never withheld because something moves (pass 3b). `rule` null: the pair law's second
-   *  sentence, after the count of its cuts (never "With <rule>," again). `medical`: the plan holds out-of-pocket medical
-   *  above $0, which every figure here leaves out, so the base is named where a figure prints. */
+   *  words), the population "have at least one year cut to" names, in either base ("at least one", pass 4: "have a year"
+   *  read as one lean year, where a limit met near the age its cuts and raises stop can last for life). `form`
+   *  ({@link RulePinnedForm}) says which limit and each base's dollars, never withheld because something moves (pass 3b).
+   *  `rule` null: the pair law's second sentence, after the count of its cuts (never "With <rule>," again). `medical`: the
+   *  plan holds out-of-pocket medical above $0, which every figure here leaves out, so the base is named where a figure
+   *  prints. */
   probabilityRulePinned: (rule: string | null, futures: string, plural: boolean, form: RulePinnedForm, medical: boolean): string => {
     const has = plural ? 'have' : 'has'
-    const subject = rule === null ? `${futures.charAt(0).toUpperCase()}${futures.slice(1)} ${has} a year` : `With ${rule}, ${futures} ${has} a year`
+    const subject = rule === null ? `${futures.charAt(0).toUpperCase()}${futures.slice(1)} ${has} at least one year` : `With ${rule}, ${futures} ${has} at least one year`
     const med = medical ? ', not counting medical' : ''
     // Each base present, labelled for a couple; two bases with the same figures print once.
     const same = (a: RuleLimitFigures, b: RuleLimitFigures) => a.limitLow === b.limitLow && a.limitHigh === b.limitHigh && a.planLow === b.planLow && a.planHigh === b.planHigh
@@ -8236,14 +8246,17 @@ export const slots = {
           : `In dollars ${essentials} ${plural ? 'change' : 'changes'} from year to year, so ${plural ? 'they show' : 'it shows'} as a range.`,
   /** The pair law (the caption council's item 7): where the two halves hold two DIFFERENT rules, each caption leads with a
    *  MEASURED count of its own rule's cuts (Guardrails: futures with one of its cuts, every cut counted, the after-death
-   *  window included, pass 3; Floor and Ceiling off a limit: futures with a year at its lowest), never a rank written as a
-   *  count. */
-  probabilityRulePairCuts: (rule: string, futures: string, plural: boolean, style: 'guardrails' | 'floor-and-ceiling'): string =>
-    `With ${rule}, ${futures} ${plural ? 'have' : 'has'} ${style === 'guardrails' ? 'at least one of its cuts' : 'a year at its lowest spending'}.`,
+   *  window included, pass 3; Floor and Ceiling off a limit: futures with at least one year at its lowest), never a rank
+   *  written as a count. `skip` (Guardrails, pass 4): the household's Guardrails skips the raise for inflation, which the
+   *  count leaves out, said here, since beside Floor and Ceiling's count the caption read as "Guardrails cuts fewer
+   *  futures". */
+  probabilityRulePairCuts: (rule: string, futures: string, plural: boolean, style: 'guardrails' | 'floor-and-ceiling', skip = false): string =>
+    `With ${rule}, ${futures} ${plural ? 'have' : 'has'} ${style === 'guardrails' ? `at least one of its cuts${skip ? ', not counting the years it skips the raise for inflation' : ''}` : 'at least one year at its lowest spending'}.`,
   /** The pair's depth, after its count: the worst 1 in 10 futures' low year in percentile words (off a limit only; on a
-   *  limit the pinned form is the count and the depth at once). */
-  probabilityRulePairWorst: (share: string, self: string, ruleDollars: string, planDollars: string, alone = false, medical = false): string =>
-    `In the worst 1 in 10 futures, a year’s spending${medical ? ', not counting medical,' : ''} is ${share} of what ${self} spends${alone ? ' for one of you' : ''}, or less: about $${ruleDollars} a year instead of about $${planDollars}.`,
+   *  limit the pinned form is the count and the depth at once). `base`: whose the dollars are, beside them
+   *  ({@link probabilityRuleDeepest}'s law). */
+  probabilityRulePairWorst: (share: string, self: string, ruleDollars: string, planDollars: string, base: 'couple' | 'alone' | null = null, medical = false): string =>
+    `In the worst 1 in 10 futures, a year’s spending${medical ? ', not counting medical,' : ''} is ${share} of what ${self} spends, or less: about $${ruleDollars} a year instead of about $${planDollars}${base === 'couple' ? ' for the two of you' : base === 'alone' ? ' for one of you' : ''}.`,
   /** The pair law's difference-cell sentence (item 7): both rules' typical spending at fact 1's age, in one sentence where
    *  subtracting the two is correct (each a share of its own side's spending), then its direction (pass 3, the review's
    *  M3): a run-out future counts at what it last spent (fact 1's own caveat), so each share can only sit above the true
@@ -8261,9 +8274,15 @@ export const slots = {
       second === null ? `, by ${firstAge}` : `, by ${firstAge} (by ${second === '' ? 'the other’s' : `${second}’s`}, once ${second === '' ? 'the other is' : `${second} is`} the one left on their own)`
     return `${ages}${whose}.${skip ? ' It keeps skipping the raise for inflation after a losing year, at any age.' : ''}`
   },
-  /** Fact 3 for Guardrails (the second rails council): the run-outs before its cuts stop and after, on separate lines. */
-  probabilityRuleFactRunOutsSplit: (before: string, beforePlural: boolean, after: string, afterPlural: boolean, rule: string): string =>
-    `${before.charAt(0).toUpperCase()}${before.slice(1)} still ${beforePlural ? 'run' : 'runs'} out of money with ${rule} before its cuts stop. ${after.charAt(0).toUpperCase()}${after.slice(1)} ${afterPlural ? 'run' : 'runs'} out after.`,
+  /** Fact 3 for Guardrails (the second rails council): the run-outs, led by their total (pass 4, the Caddie's re-read:
+   *  eight seats stopped at the first part's "fewer than 1 in 100" and had to add the two), then the parts before its cuts
+   *  stop and after, each in its own share words without "futures" again ({@link probabilityRuleRunOutsPart}). `total`:
+   *  Confidence's share words for every run-out; `plural`: its verb. A total of none keeps fact 3's own words. */
+  probabilityRuleFactRunOutsSplit: (total: string, plural: boolean, before: string, after: string, rule: string): string =>
+    `${total.charAt(0).toUpperCase()}${total.slice(1)} still ${plural ? 'run' : 'runs'} out of money with ${rule}: ${before} before its cuts stop, ${after} after.`,
+  /** One part of fact 3's split, in Confidence's share kinds, "futures" left to the total before it. */
+  probabilityRuleRunOutsPart: (kind: 'fewer' | 'about' | 'more' | 'every', n: number | undefined): string =>
+    kind === 'fewer' ? 'fewer than 1 in 100' : kind === 'more' ? 'more than 99 in 100' : kind === 'every' ? 'all of them' : `about ${n ?? 0} in 100`,
   /** Fact 2's medical, where R9's line in the same group did not already name it (its figure form names it): the figures
    *  leave the out-of-pocket medical out, and the rule never cuts it. Said once per group. */
   probabilityRuleMedicalApart: (rule: string, dollars: string): string => `These figures leave out your out-of-pocket medical ($${dollars} a year), which ${rule} never cuts.`,
@@ -8315,10 +8334,12 @@ export const slots = {
    *  medical above $0, its yearly figure, said apart as on top of the floor and never cut (the rule holds it whole), so a
    *  low year two lines later never reads as a broken promise. `alone`: a couple whose floor steps down once one of them is
    *  on their own (the engine steps the hold by the survivor share, the medical held whole; a budget's essential lines that
-   *  are not held whole step down the same way), said in words: no one-person figure is quoted, since none exists outside
-   *  the engine's own year loop. */
-  probabilityRuleNeverAsksFigure: (rule: string, essentials: string, dollars: string, alone: boolean, medical: string | null): string =>
-    `${rule} never asks you to spend less than ${essentials}: $${dollars} a year in today’s dollars${alone ? ' while you are both living, and less once one of you is on your own, as the rest of your spending is' : ''}.${medical !== null ? ` Your out-of-pocket medical ($${medical} a year) is on top of that, and ${rule} never cuts it.` : ''} A future can still run out of money.`,
+   *  are not held whole step down the same way). `aloneDollars` (pass 4, the Caddie's re-read: readers met "$39,200 … for
+   *  one of you" under a $46,800 "never" and could not check it): the one-person floor in today's dollars, the engine's own
+   *  (`SpendingRuleFacts.survivorEssentials`, the year loop's essentials for one person), where it holds one figure over
+   *  the rule's years; null where it moves, and the step-down is said in words. */
+  probabilityRuleNeverAsksFigure: (rule: string, essentials: string, dollars: string, alone: boolean, medical: string | null, aloneDollars: string | null = null): string =>
+    `${rule} never asks you to spend less than ${essentials}: $${dollars} a year in today’s dollars${alone ? (aloneDollars !== null ? ` while you are both living, and $${aloneDollars} once one of you is on your own` : ' while you are both living, and less once one of you is on your own, as the rest of your spending is') : ''}.${medical !== null ? ` Your out-of-pocket medical ($${medical} a year) is on top of that, and ${rule} never cuts it.` : ''} A future can still run out of money.`,
   /** Fact 1 (R13): the median over the futures with someone living at the named age; a run-out future counts at what it
    *  last spent (the reduction's own rule), which is more than it spends once its money is gone, so the share it prints
    *  can only sit above the true one (said, so no reader takes it for a floor). */
@@ -8334,9 +8355,9 @@ export const slots = {
    *  at one of its limits, read at the cent (`yearOnLimitFutures`), never its bound events, which fire where nothing is
    *  cuttable and the year spends at the plan. `met` (pass 3c, the 3b verification's sentences N4): the limits those years
    *  met (`SpendingRuleFacts.limitsMet`), so the row says which it was; both named together, as the pinned form does, where
-   *  both were met or none was (a count of none). */
+   *  both were met or none was (a count of none). "At least one year" (pass 4), as the pinned form says it. */
   probabilityRuleFactLimitAny: (futures: string, plural: boolean, essentials: string, met: 'lower' | 'essentials' | 'both' | undefined): string => {
-    const subject = `${futures.charAt(0).toUpperCase()}${futures.slice(1)} ${plural ? 'have' : 'has'} a year cut`
+    const subject = `${futures.charAt(0).toUpperCase()}${futures.slice(1)} ${plural ? 'have' : 'has'} at least one year cut`
     return met === 'lower'
       ? `${subject} to its lower limit.`
       : met === 'essentials'
@@ -8347,9 +8368,11 @@ export const slots = {
   probabilityRuleFactRunOuts: (futures: string, plural: boolean, rule: string): string =>
     `${futures.charAt(0).toUpperCase()}${futures.slice(1)} still ${plural ? 'run' : 'runs'} out of money with ${rule}.`,
   /** Fact 4, Guardrails: cuts landing in the year one of you is left on your own or the three after (the council,
-   *  2026-12-11), counted apart. The survivor lexicon: never a word for the death itself. */
+   *  2026-12-11), counted apart. The survivor lexicon: never a word for the death itself. Its last clause (pass 4, the
+   *  Caddie's re-read): readers added fact 2's count to this one and read the caption's every-cut count as a bug, so it
+   *  says a future can sit in both. */
   probabilityRuleFactSurvivorCuts: (futures: string, plural: boolean): string =>
-    `${futures.charAt(0).toUpperCase()}${futures.slice(1)} ${plural ? 'have' : 'has'} a cut in the year one of you is left on your own or in the three years after. These are counted here, not in the cuts above.`,
+    `${futures.charAt(0).toUpperCase()}${futures.slice(1)} ${plural ? 'have' : 'has'} a cut in the year one of you is left on your own or in the three years after. Those cuts are counted here, not in the cuts above; a future can have both kinds.`,
   /** Fact 4, Guardrails, a couple (the plan's U7 step 8): after a first death with spending above the plan, the rule can
    *  cut on a steady market, so "it reacts to the markets" never reads as every cut being the markets'. */
   probabilityRuleFactSurvivorSteady: (self: string): string =>
@@ -8413,9 +8436,15 @@ export const slots = {
   probabilityRuleDateNoFacts: (rule: string): string => `The four facts for ${rule} need a stop year, and with it your plan has none.`,
   /** The block's name for assistive tech (a group, described by the R13 caveat). */
   probabilityRuleDateGroup: (rule: string): string => `Your plan’s date with ${rule}`,
-  /** The facts block's heading: the rule and its date. */
-  probabilityRuleDateFactsHeading: (rule: string, year: number): string => `Stopping at your plan’s date with ${rule}: ${year}`,
+  /** The facts block's heading: the rule and its date, and (pass 4, the Caddie's re-read: every seat asked whether the
+   *  rule's date had odds of its own, and several guessed lower than the app's grade) the rule track's own odds at that
+   *  date, through the entered line's own words (`dateOddsText`); `odds` absent where the rule's track grades no date. */
+  probabilityRuleDateFactsHeading: (rule: string, year: number, odds?: string): string =>
+    odds === undefined ? `Stopping at your plan’s date with ${rule}: ${year}` : `Stopping at your plan’s date with ${rule}, ${year}: ${odds}`,
   probabilityRuleDateFactsHeadingNone: (rule: string, windowYears: number): string => `Your plan, with ${rule}: no date within the next ${windowYears} years`,
+  /** Where the rule's date sits under the entered date's odds line: its opening words quoted, the entered date's calendar
+   *  year ({@link probabilityDateOddsWithout}). Four digits keep the longest "where" form at 83 characters. */
+  probabilityRuleDateAtStopping: (year: number): string => `under “Stopping in ${year}”`,
   /** R23's "where" clause on the values-note row (no longer than the retired route's own, 83 characters at the longer rule
    *  name: a longer clause wraps the folder tabs). `later` and `none` disclose the direction: the date as entered is the
    *  sooner one. `at`: one of the `probabilityRuleDateAt*` places. */
@@ -8438,8 +8467,10 @@ export const slots = {
     `Both rings read spending as entered.${whatIfRule ? ' While you’re still working, no what-if is read with a spending rule.' : ''} ${where}`,
   /** The date route's key-metric odds line where your plan holds a style (gap 9's U7): the entered date's odds, read
    *  without the rule, said so, since the rule's date block sits under it and a reader binds the line to the block's date.
-   *  It keeps its opening words, "Stopping then" (the "where" clause quotes them: `probabilityRuleDateAtStopping`). */
-  probabilityDateOddsWithout: (odds: string, rule: string): string => `Stopping then, without ${rule}: ${odds}.`,
+   *  It names its year (pass 4, the Caddie's re-read: on the phone "Stopping then" follows the block headed with the
+   *  rule's date and read as that year): the entered date's calendar year, the ring's own "if you stop in". The "where"
+   *  clause quotes its opening words (`probabilityRuleDateAtStopping`). */
+  probabilityDateOddsWithout: (odds: string, rule: string, year: number): string => `Stopping in ${year}, without ${rule}: ${odds}.`,
   /** The tradeoff line beside it (R28) on a styled plan: the date it counts from named the way the block names it
    *  (`datePhrase`'s short form), and that it is without the rule. */
   dateTradeoffWithout: (rule: string, yearsSooner: number, entered: string, oddsText: string): string =>

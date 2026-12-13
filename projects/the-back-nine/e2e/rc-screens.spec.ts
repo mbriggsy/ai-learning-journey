@@ -11,6 +11,7 @@ import { taxStressUnreached, type StressBases, type StressPlanFacts } from '../s
 import { barDetail, barName, sizeBase, stressTrayView } from '../src/ui/screens/retirement/stressView'
 import { IN_FRAME_DISCLAIMER_ID } from '../src/ui/disclaimerId'
 import { conversionLineChoice } from '../src/ui/rothLinePlan'
+import { dateOddsText } from '../src/ui/dateOdds'
 import { FAN, assertHcText, enterSnapshot, hcAudit, hcFloorPx, hcMarkFailures, hcMarks, hcTextFailures, hoverMedian } from './hcTextAudit'
 
 /**
@@ -797,7 +798,7 @@ test.describe(`Gap 9's U7 · the spending rule on Probability at his window (${R
         // The caption council's item 2: a pick ON its lower limit prints the engine's count at that limit and both bases'
         // dollars, never "1 in 10" and never "or less".
         const caption = (await page.locator('[data-rule-caption] > span').first().textContent()) ?? ''
-        expect(caption, 'floorceiling: the pinned form').toMatch(/^With Floor and Ceiling, about \d+ in 100 futures have a year cut to its lower limit, 85% of what your plan spends: \$[\d,]+ instead of \$[\d,]+ for the two of you, \$[\d,]+ instead of \$[\d,]+ for one of you\./)
+        expect(caption, 'floorceiling: the pinned form').toMatch(/^With Floor and Ceiling, about \d+ in 100 futures have at least one year cut to its lower limit, 85% of what your plan spends: \$[\d,]+ instead of \$[\d,]+ for the two of you, \$[\d,]+ instead of \$[\d,]+ for one of you\./)
         expect(caption).not.toMatch(/1 in 10|or less/)
       }
       await noSidewaysScroll(page, `${seed} REAL Probability, styled`)
@@ -841,8 +842,10 @@ test.describe(`Gap 9's U7 · the spending rule on Probability at his window (${R
     )
     const leftCaption = (await page.locator('#probability-rule-alternative [data-rule-caption] > span').first().textContent()) ?? ''
     const rightCaption = (await page.locator('#probability-rule-compared [data-rule-caption] > span').first().textContent()) ?? ''
-    expect(leftCaption, 'Guardrails: its measured cut count, then its worst 1 in 10').toMatch(/^With Guardrails, about \d+ in 100 futures have at least one of its cuts\. In the worst 1 in 10 futures, /)
-    expect(rightCaption, 'Floor and Ceiling: its pinned form').toMatch(/^With Floor and Ceiling, about \d+ in 100 futures have a year cut to its lower limit, /)
+    expect(leftCaption, 'Guardrails: its measured cut count, the skipped raises it leaves out (pass 4), then its worst 1 in 10').toMatch(
+      /^With Guardrails, about \d+ in 100 futures have at least one of its cuts, not counting the years it skips the raise for inflation\. In the worst 1 in 10 futures, /,
+    )
+    expect(rightCaption, 'Floor and Ceiling: its pinned form').toMatch(/^With Floor and Ceiling, about \d+ in 100 futures have at least one year cut to its lower limit, /)
     for (const c of [leftCaption, rightCaption]) expect(c, 'never a rank written as a count').not.toMatch(/about 10 in 100|typical future/)
     await expect(page.locator('[data-rule-facts-group="alternative"] h2')).toHaveText(slots.probabilityRuleFactsHeading(copy.probabilityPickNew, copy.spendStyleGuardrails, slots.xOfTenAtCeiling()))
     await expect(page.locator('[data-rule-facts-group="compared"] h2')).toHaveText(slots.probabilityRuleFactsHeading(copy.probabilityPlanTitle, copy.spendStyleFloorCeiling, slots.xOfTenAtCeiling()))
@@ -964,7 +967,7 @@ test.describe(`Gap 9's U7 · the spending rule on Probability on the phone (${PH
 // ── Gap 9's U7, the DATE route (the date-seat council, wf_22a9236a-e6a, its item 6; the build spec's U7, "The date route
 // where the key-metric column binds") ──────────────────────────────────────────────────────────────────────────────────
 // On a styled date plan the rule's date line and its caption (the one price figure) are ONE block straight under
-// "Stopping then"; the R13 caveat closes the key-metric column; on a styled plan whose answer carries the Medicare-priced
+// the entered date's odds line ("Stopping in <year>", pass 4); the R13 caveat closes the key-metric column; on a styled plan whose answer carries the Medicare-priced
 // notes (`datencguardrails`, the household whose column binds) those notes move to the shared-notes row under the halves.
 // At his window: no scroll at load; the halves, the block with its figure, the moved notes and the caveat at or inside
 // 731, asserted outright; exactly one caveat, the column's last child; the facts reachable after it, headed with the
@@ -1034,6 +1037,19 @@ const dateRuleFrame = (page: Page) =>
     }
   })
 
+/** The entered date's calendar year as your plan's own ring names it ("if you stop in 2035"): the key-metric odds line and
+ *  the "where" clause's pointer quote it (pass 4). */
+async function enteredStopYear(page: Page): Promise<number> {
+  const ring = await page.locator('[data-ring-half="compared"]').innerText()
+  const m = /if you stop in (\d{4})/.exec(ring)
+  expect(m, `your plan’s ring names its stop year, got “${ring}”`).not.toBeNull()
+  return Number(m![1])
+}
+
+/** Every heading the date route's facts can wear at a year (pass 4): the rule's date and its own odds, in the entered line's
+ *  words (`dateOddsText`, each rung it can print). */
+const ruleDateHeadings = (year: number): string[] => Array.from({ length: 11 }, (_, n) => slots.probabilityRuleDateFactsHeading(copy.spendStyleGuardrails, year, dateOddsText(n / 10)))
+
 /** The block's and the caveat's place in the DOCUMENT (so a scroll between reads moves nothing). */
 const dateRuleSeat = (page: Page) =>
   page.evaluate(() => {
@@ -1057,7 +1073,9 @@ test.describe(`Gap 9's U7 · the spending rule's date on Probability at his wind
     expect(FIGURED_STATES, `the block’s state (${f.state}) carries the price figure on this seed`).toContain(f.state)
     expect(f.caption, 'the caption carries the one price figure').toMatch(/\d+%|\$[\d,]+/)
     expect(f.caption.endsWith(copy.probabilityRuleDateFactsUnderCouple), 'the caption says the four facts are under the rings').toBe(true)
-    expect(f.blockAfterFirstLine, 'the block sits straight under “Stopping then”').toBe(true)
+    expect(f.blockAfterFirstLine, 'the block sits straight under the entered date’s odds line').toBe(true)
+    const stopYear = await enteredStopYear(page)
+    expect(f.metricsText, 'the odds line names the ring’s own year (pass 4)').toContain(`Stopping in ${stopYear}, without ${copy.spendStyleGuardrails}: `)
     expect(f.halves, 'the halves inside the first frame').toBeLessThanOrEqual(REAL.height)
     expect(f.block, 'the rule’s block, its figure with it, inside the first frame').toBeLessThanOrEqual(REAL.height)
     expect(f.caption_, 'the caption (the figure) inside the first frame').toBeLessThanOrEqual(REAL.height)
@@ -1068,12 +1086,13 @@ test.describe(`Gap 9's U7 · the spending rule's date on Probability at his wind
     expect(f.caveatLast, 'the caveat closes the key-metric column').toBe(true)
     expect(f.factsTop, 'the facts start at or below the moved notes’ end').toBeGreaterThanOrEqual(f.notes - 0.5)
     expect(f.leadBox, `the lead’s box is one line (${f.leadLine} px) tall`).toBeLessThanOrEqual(f.leadLine * 1.5)
-    expect(f.where, 'the where clause rides the values-note row').toBe(slots.probabilityRuleDateWhere(copy.spendStyleGuardrails, 'date', copy.probabilityRuleDateAtStopping))
+    expect(f.where, 'the where clause rides the values-note row').toBe(slots.probabilityRuleDateWhere(copy.spendStyleGuardrails, 'date', slots.probabilityRuleDateAtStopping(stopYear)))
     expect(f.tabRow - f.tabList, 'the folder tabs’ row keeps the tabs’ own height (the clause does not wrap them)').toBeLessThanOrEqual(0.5)
     await noSidewaysScroll(page, 'datencguardrails REAL Probability, styled')
     // The facts, after the caveat in the frame, reached by scroll and headed with the rule's date.
     const heading = page.locator('[data-rule-facts-group] h2').first()
-    await expect(heading).toHaveText(slots.probabilityRuleDateFactsHeading(copy.spendStyleGuardrails, SEED_BUILD_YEAR))
+    // Headed with the rule's date and that date's own odds (pass 4), in the entered line's words.
+    expect(ruleDateHeadings(SEED_BUILD_YEAR), 'the facts heading').toContain(await heading.innerText())
     await heading.evaluate((el) => window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 100))
     await expect(heading).toBeInViewport()
     await trayHandle(page).evaluate((el) => window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 200))
@@ -1115,6 +1134,8 @@ test.describe(`Gap 9's U7 · the spending rule's date on Probability at his wind
     const f = await dateRuleFrame(page)
     console.log(`[u7-date-frame] dateguardrails: ${JSON.stringify({ ...f, metricsText: undefined })}`)
     expect(f.scrollY, 'no scroll at load').toBe(0)
+    const stopYear = await enteredStopYear(page)
+    expect(f.metricsText, 'the odds line names the ring’s own year (pass 4)').toContain(`Stopping in ${stopYear}, without ${copy.spendStyleGuardrails}: `)
     if (FIGURED_STATES.includes(f.state ?? '')) expect(f.caption, `the caption carries the one price figure (${f.state})`).toMatch(/\d+%|\$[\d,]+/)
     else expect(f.caption, `no figure beside a ${f.state} date`).not.toMatch(/\d+%|\$[\d,]+/)
     expect(f.blockAfterFirstLine, 'the block sits straight under the first line').toBe(true)
@@ -1137,12 +1158,12 @@ test.describe(`Gap 9's U7 · the spending rule's date on Probability at his wind
     await page.getByRole('option', { name: copy.spendStyleNone, exact: true }).click()
     await tray(page).getByRole('button', { name: copy.trayRefresh }).first().click()
     await expect(page.locator('[data-difference] > span').first(), 'the style-only what-if never landed').toHaveText(
-      slots.probabilityRuleDateStyleOnlyPlan(false, slots.probabilityRuleDateWhere(copy.spendStyleGuardrails, 'date', copy.probabilityRuleDateAtStopping)),
+      slots.probabilityRuleDateStyleOnlyPlan(false, slots.probabilityRuleDateWhere(copy.spendStyleGuardrails, 'date', slots.probabilityRuleDateAtStopping(stopYear))),
       { timeout: 180_000 },
     )
     await expect(page.locator('main.result [aria-busy="true"]'), 'something is still busy').toHaveCount(0, { timeout: 180_000 })
     const where = await page.locator('[data-intro-where]').innerText()
-    expect(where, 'R23’s clause on this seed, as the other tabs print it').toBe(slots.probabilityRuleDateWhere(copy.spendStyleGuardrails, 'date', copy.probabilityRuleDateAtStopping))
+    expect(where, 'R23’s clause on this seed, as the other tabs print it').toBe(slots.probabilityRuleDateWhere(copy.spendStyleGuardrails, 'date', slots.probabilityRuleDateAtStopping(stopYear)))
     await assertStyleOnlyTabs(page, 'dateguardrails', { kind: 'date-plan', where: slots.probabilityRuleDateWhere(copy.spendStyleGuardrails, 'date', copy.probabilityRuleDateAtTab), whatIfRule: false }, 'date')
   })
 })

@@ -11,7 +11,7 @@
  * - `indeterminate` draws no number and no arc; `already-failing` draws its count (0) and an empty arc;
  * - on the date route the caption names the stop year the reading is taken at ("if you stop in 2031"), from the
  *   reading's own offset, never a re-derived one; on an aged plan whose stop year has passed (`offsetHasPassed`, the odds
- *   chart's own test) it keeps the count (the plan's own reading, the one "Stopping then" prints) and speaks of the year
+ *   chart's own test) it keeps the count (the plan's own reading, the one the key-metric odds line prints) and speaks of the year
  *   in the past ("if you’d stopped in 2025");
  * - on the essentials-only pass (the reading's `track`, a floor-keyed band) the line under the ring says so, on every
  *   ring alike, plan and what-if, so a floor count never reads as the full budget's (under the ring, since its caption

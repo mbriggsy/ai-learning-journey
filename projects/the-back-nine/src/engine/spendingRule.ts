@@ -689,6 +689,17 @@ export function reduceRuleFacts(
     }
   }
 
+  // R9's one-person floor (pass 4): the plan's own essentials for one person, over every year that hands the rule one
+  // person's terms (the by-year figure is a plan figure, the same in every future). None for a household of one, whose
+  // survivor array holds no value in any year.
+  let aloneLow = Number.POSITIVE_INFINITY
+  let aloneHigh = Number.NEGATIVE_INFINITY
+  for (const v of read.survivorEssentialsByYear) {
+    if (v === RULE_NO_VALUE || !Number.isFinite(v)) continue
+    if (v < aloneLow) aloneLow = v
+    if (v > aloneHigh) aloneHigh = v
+  }
+
   return {
     style: read.style,
     futures,
@@ -704,6 +715,7 @@ export function reduceRuleFacts(
     survivorDrift,
     lostFutures: lost,
     lostFuturesAbovePlan: lostAbove,
+    ...(aloneLow <= aloneHigh ? { survivorEssentials: { low: aloneLow, high: aloneHigh } } : {}),
   }
 }
 

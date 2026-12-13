@@ -824,7 +824,7 @@ said squeaky clears `temp/` UNCONDITIONALLY; its step 4 now deletes only the clo
 - **(b9-53, 12-09) A missed-token hunt (each doc line's citation numbers at HEAD against the tree) flags two kinds of false positive:** a cited file whose hunk replaces lines one for one (nothing past it shifts, so an unmoved number is right), and a moved token that lands on an older token's number on the same line. Judge each hit by content (HEAD's cited line against the tree's); this session's real misses were bare tokens already stale at HEAD, and the rest were frozen records ("(then)", insight 136, a quoted docblock).
 
 - **(b9-52, 12-09) A line number typed by hand BEFORE `pnpm doc:reanchor HEAD --apply` is moved again by the apply**: the
-  tool maps every token as if it were HEAD's number, so the early-withdrawal plan's freshly typed `model.ts:3097` (the
+  tool maps every token as if it were HEAD's number, so the early-withdrawal plan's freshly typed `model.ts:3103` (the
   new constant's line) came out `:3001`. Type a new citation after the apply, or re-read each one you typed by content.
 - **(b9-52, 12-09) An apply run before the content check can still be checked**: in a throwaway worktree holding only the
   commit's source (`git worktree add --detach <scratchpad>/wt HEAD`, then `git diff HEAD -- src` applied there), run

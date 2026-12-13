@@ -1616,6 +1616,12 @@ export interface SpendingRuleFacts {
    *  some year (a Guardrails raise, or a Floor and Ceiling year above the plan). */
   readonly lostFutures: number
   readonly lostFuturesAbovePlan: number
+  /** R9's one-person floor (gap 9's U7, pass 4: the promise quotes it in dollars): the year's essentials with one person
+   *  living (`SpendingRuleRead.survivorEssentialsByYear`, living spending less the cuttable dollars), its lowest and
+   *  highest over every year that hands the rule one person's terms. ABSENT (never a key holding `undefined`, never
+   *  `Infinity` or `NaN`) for a household of one and where no year hands a value. The screen quotes a figure only where the
+   *  two ends print alike. */
+  readonly survivorEssentials?: { readonly low: number; readonly high: number }
 }
 
 /** A spending rule's reading as a screen shows it (map gap 9; R11, R13, R14, R16): the rule pass's own count in the

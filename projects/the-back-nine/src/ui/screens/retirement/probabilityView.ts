@@ -265,7 +265,7 @@ export interface IntroView {
   readonly leadReserve?: string
   /** R23's "where the rule's own reading is" clause, on the values-note row beside the folder tabs (the ruling's first
    *  fallback: the merged lead wrapped to two lines). Present exactly when the plan holds a style: `here` on the
-   *  Probability tab (it points at the row, or on the date route at the rule's date under "Stopping then"), `elsewhere`
+   *  Probability tab (it points at the row, or on the date route at the rule's date under "Stopping in <year>"), `elsewhere`
    *  on the other four. On the date route it also says when the rule's date is later or not found. */
   readonly where?: { readonly here: string; readonly elsewhere: string }
   /** The rest of the answer's words: the essentials date line (working), its notes. */
@@ -357,7 +357,8 @@ export type ProbabilityView =
        *  one group, your plan's, read at the rule date's own candidate. */
       readonly facts?: readonly RuleFactsGroup[]
       /** The spending rule's date beside the entered date (gap 9's U7, the date route, R12): one block, straight under
-       *  "Stopping then" in the key-metric column (on Odds by stop year, under the chart). Present exactly where the
+       *  the entered date's odds line ("Stopping in <year>") in the key-metric column (on Odds by stop year, under the
+       *  chart). Present exactly where the
        *  shown date answer's plan holds a style. */
       readonly ruleDate?: RuleDateView
       /** The Medicare-priced affirmation, then the residual and its extras appendix, moved out of the key-metric column to
@@ -541,7 +542,13 @@ interface RuleSide {
   /** The reading shown is your plan's own (its sentences name "your plan"), else a what-if's own run. */
   readonly isPlan: boolean
   readonly loading: boolean
+  /** The side's own copy holds Guardrails with the skipped raise for inflation on (pass 4: the pair caption says its count
+   *  leaves those years out); false where it holds it off, another rule, or no copy applied. */
+  readonly skip: boolean
 }
+
+/** A draft's Guardrails skips the raise for inflation (false for no draft, another rule, or the skip off). */
+const skipOf = (d: ScenarioDraft | null): boolean => d?.spendingStyle?.style === 'guardrails' && d.spendingStyle.skipInflationAfterLoss
 
 const styleOfSource = (src: RuleSource): SpendingStyleKind => (src.kind === 'read' ? src.summary.style : src.style)
 const selfOf = (isPlan: boolean): string => (isPlan ? copy.probabilityRuleSelfPlan : copy.probabilityRuleSelfWhatIf)
@@ -568,24 +575,23 @@ const exactDollars = (v: number): string => formatEnteredDollar(Math.round(v))
 const onLimit = (d: NonNullable<SpendingRuleFacts['deepest']>): boolean => d.atLimit !== 'none'
 
 /** The 1-in-10 low year OFF a limit: its pair on a $100 grain, and a pair that would print alike prints exact (insight
- *  174's pair rule); the base named where the plan holds medical. A true percentile ("1 in 10 … or less", "for one of
- *  you" inside the level where the engine flagged the year as one person's) wherever the futures at or below its level
- *  read as the nearest rank does; where a tie makes them read otherwise (pass 3, the review's blocker 4), their measured
- *  count in its place, with whose the representative's dollars are beside them (for a couple, the two of you's as well as
- *  one of you's: pass 3b, the six-lens review's sentences S4). `pair`: the pair law's depth sentence, after its count
- *  (never "With <rule>," again). */
+ *  174's pair rule); the base named where the plan holds medical. A true percentile ("1 in 10 … or less") wherever the
+ *  futures at or below its level read as the nearest rank does; where a tie makes them read otherwise (pass 3, the
+ *  review's blocker 4), their measured count in its place. Either way, for a couple, whose the representative's dollars
+ *  are is said beside the DOLLARS, the two of you's or one of you's (pass 3b, the six-lens review's sentences S4, for the
+ *  tie; pass 4, the Caddie's re-read, for the percentile: beside the share it read as a cut only the survivor takes).
+ *  `pair`: the pair law's depth sentence, after its count (never "With <rule>," again). */
 function offLimitWords(rule: string, self: string, d: NonNullable<SpendingRuleFacts['deepest']>, futures: number, ctx: RuleWordsContext, pair: boolean): string {
   const grained = [hundredDollars(d.ruleLiving), hundredDollars(d.planLiving)] as const
   const dollars = grained[0] === grained[1] ? [formatEnteredDollar(Math.round(d.ruleLiving)), formatEnteredDollar(Math.round(d.planLiving))] : grained
-  const alone = d.alone === true
+  const base = !ctx.couple ? null : d.alone === true ? 'alone' : 'couple'
   const atOrBelow = futuresOf(d.futuresAtOrBelow, futures)
   if (atOrBelow.words !== futuresOf(Math.ceil(futures / 10), futures).words) {
-    const base = !ctx.couple ? null : alone ? 'alone' : 'couple'
     return slots.probabilityRuleDeepestTie(pair ? null : rule, atOrBelow.words, atOrBelow.plural, shareOfPlan(d.ratio), self, dollars[0], dollars[1], base, ctx.medical)
   }
   return pair
-    ? slots.probabilityRulePairWorst(shareOfPlan(d.ratio), self, dollars[0], dollars[1], alone, ctx.medical)
-    : slots.probabilityRuleDeepest(rule, shareOfPlan(d.ratio), self, dollars[0], dollars[1], alone, ctx.medical)
+    ? slots.probabilityRulePairWorst(shareOfPlan(d.ratio), self, dollars[0], dollars[1], base, ctx.medical)
+    : slots.probabilityRuleDeepest(rule, shareOfPlan(d.ratio), self, dollars[0], dollars[1], base, ctx.medical)
 }
 
 /** A base's figures as the pinned sentence prints them, each exact to the dollar. */
@@ -660,16 +666,17 @@ function lowWords(rule: string, self: string, d: NonNullable<SpendingRuleFacts['
  *  spending there. Two DIFFERENT rules on the halves (the pair law, item 7): each leads with a measured count of its own
  *  rule's cuts (Guardrails: every future with a cut, the after-death window included, pass 3), then its worst-1-in-10
  *  depth (Floor and Ceiling's pinned form is both at once), so a measured count sits beside a measured count; the drift
- *  moves to the difference cell. */
-function priceFigure(facts: SpendingRuleFacts, ctx: RuleWordsContext, self: string): string {
+ *  moves to the difference cell. `skip`: the side's Guardrails skips the raise for inflation, which its pair count leaves
+ *  out, said in the count's sentence (pass 4). */
+function priceFigure(facts: SpendingRuleFacts, ctx: RuleWordsContext, self: string, skip: boolean): string {
   const name = RULE_NAME[facts.style]
   const d = facts.deepest
   if (ctx.pair) {
     if (facts.style === 'floor-and-ceiling' && d !== undefined && onLimit(d)) return pinnedWords(name, self, d, facts, ctx)
-    // Floor and Ceiling's "a year at its lowest spending": the futures that SPENT at one of its limits (pass 3b), never
-    // its bound events.
+    // Floor and Ceiling's "at least one year at its lowest spending": the futures that SPENT at one of its limits (pass
+    // 3b), never its bound events.
     const cut = futuresOf(facts.style === 'guardrails' ? (facts.anyCutFutures ?? facts.cutFutures) : facts.yearOnLimitFutures, facts.futures)
-    const lead = slots.probabilityRulePairCuts(name, cut.words, cut.plural, facts.style)
+    const lead = slots.probabilityRulePairCuts(name, cut.words, cut.plural, facts.style, facts.style === 'guardrails' && skip)
     if (d === undefined) return `${lead} ${slots.probabilityRuleNeverBelow(name, self)}`
     return `${lead} ${onLimit(d) ? pinnedWords(null, self, d, facts, ctx) : offLimitWords(name, self, d, facts.futures, ctx, true)}`
   }
@@ -718,13 +725,18 @@ function ruleFloorOf(d: ScenarioDraft): { readonly words: string; readonly dolla
 }
 
 /** R9's line for a side: the floor's figure from the side's own draft where it has one, else today's words (`null`: a
- *  what-if whose copy did not apply, or a floor with no one figure). */
-function neverAsksOf(style: SpendingStyleKind, d: ScenarioDraft | null, ctx: RuleWordsContext): string {
+ *  what-if whose copy did not apply, or a floor with no one figure). Where the floor steps down once one of a couple is
+ *  on their own, the one-person floor is quoted in dollars from the reading's own facts (pass 4,
+ *  `SpendingRuleFacts.survivorEssentials`), only where its lowest and highest over the rule's years print alike; else
+ *  the step-down stays in words. */
+function neverAsksOf(style: SpendingStyleKind, d: ScenarioDraft | null, ctx: RuleWordsContext, facts: SpendingRuleFacts): string {
   const name = RULE_NAME[style]
   const floor = d === null ? null : ruleFloorOf(d)
   if (floor === null) return slots.probabilityRuleNeverAsks(name, ctx.essentials)
   const exact = (v: number) => formatEnteredDollar(Math.round(v))
-  return slots.probabilityRuleNeverAsksFigure(name, floor.words, exact(floor.dollars), floor.alone, floor.medical === null ? null : exact(floor.medical))
+  const se = facts.survivorEssentials
+  const alone = floor.alone && se !== undefined && exact(se.low) === exact(se.high) ? exact(se.low) : null
+  return slots.probabilityRuleNeverAsksFigure(name, floor.words, exact(floor.dollars), floor.alone, floor.medical === null ? null : exact(floor.medical), alone)
 }
 
 /** A headline reading's count (a ceiling reads as 10), or null for a reading with no count. */
@@ -747,7 +759,7 @@ function unreadSentences(cause: UnreadCause, rule: string, self: string): string
 }
 
 /** The row's text and caption for a source, and the caption's first sentence (what the announcement speaks). */
-function ruleRowWords(src: RuleSource, ctx: RuleWordsContext, self: string): { text: string; caption: string; first: string; state: RuleRowMeta['state'] } {
+function ruleRowWords(src: RuleSource, ctx: RuleWordsContext, self: string, skip: boolean): { text: string; caption: string; first: string; state: RuleRowMeta['state'] } {
   const name = RULE_NAME[styleOfSource(src)]
   const unread = (cause: UnreadCause) => {
     const s = unreadSentences(cause, name, self)
@@ -760,7 +772,7 @@ function ruleRowWords(src: RuleSource, ctx: RuleWordsContext, self: string): { t
   const facts = src.summary.facts
   const lead = ruleLower(src.summary, src.own)
     ? (facts.lostFuturesAbovePlan > 0 ? slots.probabilityRuleLowerRaises : slots.probabilityRuleLowerNoCause)(name, self)
-    : priceFigure(facts, ctx, self)
+    : priceFigure(facts, ctx, self, skip)
   return { text: slots.probabilityRuleRow(name, count), caption: `${lead} ${copy.probabilityRuleReacts} ${pointerOf(ctx)}`, first: lead, state: 'read' }
 }
 
@@ -788,7 +800,8 @@ const unreadCauses = (ctx: RuleWordsContext): UnreadCause[] => ['failed', ...(ct
  * Floor and Ceiling's "whichever is higher" forms are held wherever it can show (pass 3c, reserve-lever R1, in place of
  * 3b's `either`): at the cent its two bases can meet different limits even with no budget. Counts keep their widest words
  * ("more than 99 in 100 futures" can print: every future can reach a limit). The essentials print no percent since pass 3,
- * so no width reads their share.
+ * so no width reads their share. `skip` (pass 4): a draft of the side holds Guardrails with the skipped raise for
+ * inflation on, so the pair count's clause that it leaves those years out can print.
  */
 export interface ReserveWidths {
   readonly styles: readonly SpendingStyleKind[]
@@ -796,10 +809,11 @@ export interface ReserveWidths {
   readonly grain: string
   readonly lowerShare: string
   readonly moves: boolean
+  readonly skip: boolean
 }
 
 /** The widths nothing in the drafts narrows (a side with no draft to read). */
-const WIDE_WIDTHS: ReserveWidths = { styles: ALL_STYLES, exact: WIDE_EXACT, grain: WIDE_DOLLARS, lowerShare: copy.probabilityRuleJustUnder, moves: true }
+const WIDE_WIDTHS: ReserveWidths = { styles: ALL_STYLES, exact: WIDE_EXACT, grain: WIDE_DOLLARS, lowerShare: copy.probabilityRuleJustUnder, moves: true, skip: true }
 
 /** `WIDE_EXACT`'s digit count: what a draft with no ceiling to read holds at least. */
 const WIDE_DIGITS = WIDE_EXACT.replace(/\D/g, '').length
@@ -853,6 +867,7 @@ function widthsOf(drafts: readonly ScenarioDraft[], styles: readonly SpendingSty
     grain: ninesOf(Math.max(floor, digitsOf(Math.round(dollars / 100) * 100)), 100),
     lowerShare: lowerKnown ? WIDE_DRIFT : copy.probabilityRuleJustUnder,
     moves: drafts.some((d) => budgetGoverns(d.budget) && isRampedBudget(d.budget)) || bases.some(moved),
+    skip: drafts.some(skipOf),
   }
 }
 
@@ -898,18 +913,19 @@ function pinnedForms(style: SpendingStyleKind, self: string, ctx: RuleWordsConte
  *  (`fact`: a range is followed by the sentence that its dollars move with the year): off a limit (the representative's
  *  base named where the plan holds medical) as a percentile and as a tie's count, and every pinned form. */
 const lowReserve = (name: string, style: SpendingStyleKind, self: string, ctx: RuleWordsContext, w: ReserveWidths, fact = false): string[] => [
-  slots.probabilityRuleDeepest(name, copy.probabilityRuleJustUnder, self, w.grain, w.grain, true, ctx.medical),
+  slots.probabilityRuleDeepest(name, copy.probabilityRuleJustUnder, self, w.grain, w.grain, ctx.couple ? 'couple' : null, ctx.medical),
   slots.probabilityRuleDeepestTie(name, WIDE_FUTURES, true, copy.probabilityRuleJustUnder, self, w.grain, w.grain, ctx.couple ? 'couple' : null, ctx.medical),
   ...pinnedForms(style, self, ctx, w).map((f) => `${slots.probabilityRulePinned(name, WIDE_FUTURES, true, f, ctx.medical)}${fact && formRanged(f) ? ` ${movesReserve(f.lead, ctx)}` : ''}`),
 ]
 
 /** Every pair-law form a rule can show at the side's widest (held from the first frame of the pair, the bundles deciding
  *  it): its cut count, then its worst 1 in 10 as a percentile or a tie's count, Guardrails' pinned forms as the second
- *  sentence, or the never-below sentence; Floor and Ceiling's pinned forms alone (each is its count and its depth). */
+ *  sentence, or the never-below sentence; Floor and Ceiling's pinned forms alone (each is its count and its depth).
+ *  Guardrails' count with its skip clause wherever a draft of the side skips the raise (`w.skip`). */
 const pairReserve = (name: string, style: SpendingStyleKind, self: string, ctx: RuleWordsContext, w: ReserveWidths): string[] => {
-  const lead = slots.probabilityRulePairCuts(name, WIDE_FUTURES, true, style)
+  const lead = slots.probabilityRulePairCuts(name, WIDE_FUTURES, true, style, style === 'guardrails' && w.skip)
   return [
-    `${lead} ${slots.probabilityRulePairWorst(copy.probabilityRuleJustUnder, self, w.grain, w.grain, true, ctx.medical)}`,
+    `${lead} ${slots.probabilityRulePairWorst(copy.probabilityRuleJustUnder, self, w.grain, w.grain, ctx.couple ? 'couple' : null, ctx.medical)}`,
     `${lead} ${slots.probabilityRuleDeepestTie(null, WIDE_FUTURES, true, copy.probabilityRuleJustUnder, self, w.grain, w.grain, ctx.couple ? 'couple' : null, ctx.medical)}`,
     `${lead} ${slots.probabilityRuleNeverBelow(name, self)}`,
     ...pinnedForms(style, self, ctx, w).map((f) =>
@@ -946,7 +962,7 @@ function ruleRowReserve(selves: readonly string[], ctx: RuleWordsContext, w: Res
 /** The rule's row for one half (R11). `selves`: every side its sentences may name while this seat stands; `widths`: what
  *  its reserve may hold. */
 function ruleRowOf(side: HalfView['side'], r: RuleSide, ctx: RuleWordsContext, selves: readonly string[], widths: ReserveWidths): ReadingRow {
-  const w = ruleRowWords(r.src, ctx, selfOf(r.isPlan))
+  const w = ruleRowWords(r.src, ctx, selfOf(r.isPlan), r.skip)
   const reserve = ruleRowReserve(selves, ctx, widths)
   return { kind: 'rule', text: w.text, notes: w.caption === '' ? [] : [w.caption], rule: { id: RULE_ROW_ID[side], state: w.state, textReserve: reserve.text, captionReserve: reserve.caption } }
 }
@@ -956,6 +972,9 @@ function ruleRowOf(side: HalfView['side'], r: RuleSide, ctx: RuleWordsContext, s
 interface FactsExtra {
   readonly stops: { readonly cutBeforeAge: number; readonly raiseBeforeAge: number; readonly skip: boolean } | undefined
   readonly namesMedical: boolean
+  /** Floor and Ceiling's lower share from the side's own copy (`undefined` for another rule or no copy): fact 2 says a
+   *  year cut by less than its limit is not counted only where the rule can cut at all (a share above 0). */
+  readonly lowerShare: number | undefined
 }
 
 /** A side's facts' extras from its own copy (null: a what-if whose copy did not apply: no stop sentence, and the medical
@@ -966,7 +985,14 @@ function factsExtraOf(d: ScenarioDraft | null): FactsExtra {
   return {
     stops: style?.style === 'guardrails' ? { cutBeforeAge: style.cutBeforeAge, raiseBeforeAge: style.raiseBeforeAge, skip: style.skipInflationAfterLoss } : undefined,
     namesMedical: floor !== null && floor.medical !== null,
+    lowerShare: style?.style === 'floor-and-ceiling' ? style.lowerShare : undefined,
   }
+}
+
+/** Fact 3's split part in its own share words, "futures" left to the total before it. */
+const runOutsPart = (count: number, n: number): string => {
+  const s = futuresOf(count, n)
+  return slots.probabilityRuleRunOutsPart(s.kind, s.n)
 }
 
 /** R13's four facts for a read reading, each label naming the futures it counts (insight 141: each figure from the
@@ -1002,18 +1028,25 @@ function factsOf(facts: SpendingRuleFacts, ctx: RuleWordsContext, self: string, 
     out.push({ label: copy.probabilityRuleFactCutsLabel, text: `${slots.probabilityRuleFactCuts(cut.words, cut.plural, ctx.couple)}${stops} ${low}${moves}${medApart}` })
   } else {
     // On a limit the low year IS the count of futures with a year on either limit: nothing else is counted beside it. Off
-    // one, that same count (what the years SPENT, never bound events: pass 3b), then the low year off a limit.
+    // one, that same count (what the years SPENT, never bound events: pass 3b), then the low year off a limit. After the
+    // count (pass 4): a year the rule trimmed by less than its limit is not in it, said where the rule can cut at all and
+    // the count is not a count of none.
     const atLimit = futuresOf(facts.yearOnLimitFutures, n)
-    const text = form !== undefined ? `${low}${moves}` : `${slots.probabilityRuleFactLimitAny(atLimit.words, atLimit.plural, ctx.essentials, facts.limitsMet)} ${low}`
+    const cutLess = facts.yearOnLimitFutures > 0 && (extra.lowerShare === undefined || extra.lowerShare > 0) ? ` ${copy.probabilityRuleFactLimitCutLess}` : ''
+    const text =
+      form !== undefined ? `${low}${moves}${cutLess}` : `${slots.probabilityRuleFactLimitAny(atLimit.words, atLimit.plural, ctx.essentials, facts.limitsMet)}${cutLess} ${low}`
     out.push({ label: copy.probabilityRuleFactLimitLabel, text: `${text}${medApart}` })
   }
   const runOuts = futuresOf(facts.runOuts, n)
   const past = facts.runOutsPastCutAge
-  if (facts.style === 'guardrails' && past !== undefined) {
-    // The second rails council: Guardrails' run-outs before its cuts stop and after, on separate lines.
-    const before = futuresOf(facts.runOuts - past, n)
-    const after = futuresOf(past, n)
-    out.push({ label: copy.probabilityRuleFactRunOutsLabel, text: slots.probabilityRuleFactRunOutsSplit(before.words, before.plural, after.words, after.plural, name) })
+  if (facts.style === 'guardrails' && past !== undefined && runOuts.kind !== 'fewer') {
+    // The second rails council: Guardrails' run-outs before its cuts stop and after; led by their total (pass 4), each part
+    // in its own share words. A total of none in words ("fewer than 1 in 100", a count of none or a handful) keeps fact 3's
+    // own words, below: both parts would read "fewer than 1 in 100" too, and say nothing more.
+    out.push({
+      label: copy.probabilityRuleFactRunOutsLabel,
+      text: slots.probabilityRuleFactRunOutsSplit(runOuts.words, runOuts.plural, runOutsPart(facts.runOuts - past, n), runOutsPart(past, n), name),
+    })
   } else {
     out.push({ label: copy.probabilityRuleFactRunOutsLabel, text: slots.probabilityRuleFactRunOuts(runOuts.words, runOuts.plural, name) })
   }
@@ -1055,7 +1088,11 @@ function neverAsksReserve(style: SpendingStyleKind, plan: ScenarioDraft, ctx: Ru
   const entered = plan.health.oopMedicalAnnual
   const medical = entered !== undefined && entered > 0
   const words = budget ? copy.probabilityRuleEssentialsBudget : medical ? copy.probabilityRuleEssentialsHoldPastMedical : copy.probabilityRuleEssentialsHold
-  return longest([plain, slots.probabilityRuleNeverAsksFigure(name, words, WIDE_EXACT, ctx.couple, medical ? WIDE_EXACT : null)])
+  return longest([
+    plain,
+    slots.probabilityRuleNeverAsksFigure(name, words, WIDE_EXACT, ctx.couple, medical ? WIDE_EXACT : null),
+    slots.probabilityRuleNeverAsksFigure(name, words, WIDE_EXACT, ctx.couple, medical ? WIDE_EXACT : null, ctx.couple ? WIDE_EXACT : null),
+  ])
 }
 
 /** The facts group's widest form for a rule (each fact at its longest branch, widest figures and widest side words). */
@@ -1079,13 +1116,19 @@ function factsReserve(sideName: string, style: SpendingStyleKind, ctx: RuleWords
       : {
           label: copy.probabilityRuleFactLimitLabel,
           text: `${longest([
-            `${longest((['lower', 'essentials', 'both'] as const).map((met) => slots.probabilityRuleFactLimitAny(WIDE_FUTURES, true, ctx.essentials, met)))} ${longest([offLow, ...selves.map((self) => slots.probabilityRuleNeverBelow(name, self))])}`,
-            low,
+            `${longest((['lower', 'essentials', 'both'] as const).map((met) => slots.probabilityRuleFactLimitAny(WIDE_FUTURES, true, ctx.essentials, met)))} ${copy.probabilityRuleFactLimitCutLess} ${longest([offLow, ...selves.map((self) => slots.probabilityRuleNeverBelow(name, self))])}`,
+            `${low} ${copy.probabilityRuleFactLimitCutLess}`,
           ])}${medApart}`,
         },
     {
       label: copy.probabilityRuleFactRunOutsLabel,
-      text: style === 'guardrails' ? slots.probabilityRuleFactRunOutsSplit(WIDE_FUTURES, true, WIDE_FUTURES, true, name) : slots.probabilityRuleFactRunOuts(WIDE_FUTURES, true, name),
+      text:
+        style === 'guardrails'
+          ? (() => {
+              const part = slots.probabilityRuleRunOutsPart('more', undefined)
+              return slots.probabilityRuleFactRunOutsSplit(WIDE_FUTURES, true, part, part, name)
+            })()
+          : slots.probabilityRuleFactRunOuts(WIDE_FUTURES, true, name),
     },
   ]
   if (ctx.couple) {
@@ -1132,7 +1175,12 @@ function factsGroupOf(
   if (r.src.kind === 'unread') return unread(r.src.cause)
   const count = ruleCountText(r.src.summary)
   if (count === null) return unread('failed')
-  return { ...base, heading: slots.probabilityRuleFactsHeading(sideName, name, count), intro: neverAsksOf(style, draft, ctx), facts: factsOf(r.src.summary.facts, ctx, self, factsExtraOf(draft)) }
+  return {
+    ...base,
+    heading: slots.probabilityRuleFactsHeading(sideName, name, count),
+    intro: neverAsksOf(style, draft, ctx, r.src.summary.facts),
+    facts: factsOf(r.src.summary.facts, ctx, self, factsExtraOf(draft)),
+  }
 }
 
 /** A rule side's row is read (its count printed). */
@@ -1142,13 +1190,14 @@ const ruleRead = (r: RuleSide | null): r is RuleSide & { src: { kind: 'read' } }
 //
 // THE SEAT (council wf_22a9236a-e6a; docs/decisions/spending-rule-council-u7-date-seat.md): for every date household
 // whose plan holds a style, the rule's date line and its caption are ONE block in the key-metric column, straight under
-// "Stopping then" (on Odds by stop year, under the chart, before its notes). The line names both dates in each of R12's
-// states, each named the way the date lead names one (`datePhrase`); the caption carries the ONE price figure from the
+// the entered date's odds line, "Stopping in <year>" (on Odds by stop year, under the chart, before its notes). The line
+// names both dates in each of R12's states, each named the way the date lead names one (`datePhrase`); the caption carries the ONE price figure from the
 // rule date's OWN candidate (`facts[offset]`, `priceFigure`) when the rule's date is earlier, the same, or found only
 // under the rule; where it is later or not found, R14's manner and no figure, its cause read at the candidate that fell
 // short. A rule date at the window's edge says the math cannot confirm it holds. Only your plan carries it: a what-if
 // side runs at one stop year, so it has no rule reading here (R12). Nothing is recomputed: the date, its track and its
-// facts are the engine's (`DateRuleOutcome`, `runDateSearch`).
+// facts are the engine's (`DateRuleOutcome`, `runDateSearch`). The facts block's heading carries the rule track's own
+// odds at its date (pass 4), through the entered line's function (`dateOddsText`).
 
 /** R12's states (and R16's unread). */
 export type RuleDateState = 'sooner' | 'same' | 'later' | 'none-with' | 'only-with' | 'neither' | 'unread'
@@ -1179,13 +1228,11 @@ export interface RuleDateView {
 const RULE_DATE_ID = 'probability-rule-date'
 
 /** Where the rule's block sits in the key-metric column, for the "where" clause and KTD16's line: under the entered
- *  date's odds line, under the no-date line, or on this tab (a no-date plan with no year left to read). */
-type RuleDateAnchor = 'stopping' | 'nearest' | 'top'
-const ANCHOR_WORDS: Readonly<Record<RuleDateAnchor, string>> = {
-  stopping: copy.probabilityRuleDateAtStopping,
-  nearest: copy.probabilityRuleDateAtNearest,
-  top: copy.probabilityRuleDateAtTop,
-}
+ *  date's odds line (its opening words quoted with the entered date's calendar year, pass 4), under the no-date line, or
+ *  on this tab (a no-date plan with no year left to read). */
+type RuleDateAnchor = { readonly kind: 'stopping'; readonly year: number } | { readonly kind: 'nearest' } | { readonly kind: 'top' }
+const anchorWords = (a: RuleDateAnchor): string =>
+  a.kind === 'stopping' ? slots.probabilityRuleDateAtStopping(a.year) : a.kind === 'nearest' ? copy.probabilityRuleDateAtNearest : copy.probabilityRuleDateAtTop
 
 const datedTrack = (t: DateTrackOutcome): t is Exclude<DateTrackOutcome, { kind: 'no-date-in-window' }> => t.kind !== 'no-date-in-window'
 
@@ -1203,7 +1250,9 @@ interface RuleDateWords {
   readonly caption: string
   readonly first: string
   readonly edge?: string
-  readonly factsAt: { readonly offset: number; readonly facts: SpendingRuleFacts } | null
+  /** `odds` (pass 4): the rule track's own grade at its own date, in the entered line's words (`dateOddsText`), for the
+   *  facts heading; absent where the rule's track grades no date. */
+  readonly factsAt: { readonly offset: number; readonly facts: SpendingRuleFacts; readonly odds?: string } | null
   readonly cause?: UnreadCause
 }
 
@@ -1234,12 +1283,16 @@ function ruleDateWords(
   // R14's manner (the rule's date later, or not found): the raises named only where the lost futures of the candidate that
   // fell short (the year before the rule's date; the window's last year where none is found) spent above the plan.
   const raised = (f: SpendingRuleFacts | undefined) => (f?.lostFuturesAbovePlan ?? 0) > 0
+  // The rule track's own grade at its own date (pass 4), through the entered line's own function: every state that reads
+  // facts reads them at a graded date of the rule's track.
+  const odds = datedTrack(r) ? { odds: dateOddsText(r.grade.quantizedLowerBound) } : {}
   const figured = (state: RuleDateState, line: string, offset: number): RuleDateWords => {
     const facts = rule.facts[offset]
     // The engine publishes one candidate's facts per offset; a reading without the date's own facts is not read.
     if (facts === undefined) return unread('failed')
-    const first = priceFigure(facts, ctx, self)
-    return { state, line, caption: withEdge(first, tail), first, ...(edge !== undefined ? { edge } : {}), factsAt: { offset, facts } }
+    // Never the pair law here (it is the retired route's), so the skip clause never prints.
+    const first = priceFigure(facts, ctx, self, false)
+    return { state, line, caption: withEdge(first, tail), first, ...(edge !== undefined ? { edge } : {}), factsAt: { offset, facts, ...odds } }
   }
   if (datedTrack(r) && datedTrack(hero)) {
     const R = datePhrase(r.offsetYears, anchor).full
@@ -1257,7 +1310,7 @@ function ruleDateWords(
       caption: withEdge(first, tail),
       first,
       ...(edge !== undefined ? { edge } : {}),
-      factsAt: { offset: r.offsetYears, facts },
+      factsAt: { offset: r.offsetYears, facts, ...odds },
     }
   }
   if (datedTrack(r)) return figured('only-with', slots.probabilityRuleDateOnlyWith(name, datePhrase(r.offsetYears, anchor).full, windowYears), r.offsetYears)
@@ -1281,20 +1334,21 @@ function ruleDateFactsGroup(style: SpendingStyleKind, w: RuleDateWords, startCal
   if (w.factsAt === null) return { ...base, heading: slots.probabilityRuleDateFactsHeadingNone(name, windowYears), facts: [], words: slots.probabilityRuleDateNoFacts(name) }
   return {
     ...base,
-    heading: slots.probabilityRuleDateFactsHeading(name, startCalendarYear + w.factsAt.offset),
-    intro: neverAsksOf(style, plan, ctx),
+    heading: slots.probabilityRuleDateFactsHeading(name, startCalendarYear + w.factsAt.offset, w.factsAt.odds),
+    intro: neverAsksOf(style, plan, ctx, w.factsAt.facts),
     facts: factsOf(w.factsAt.facts, ctx, self, factsExtraOf(plan)),
   }
 }
 
 /** R23's "where" clause on the date route, its two seats' forms: `later` and `none` say the direction (the date as
  *  entered is the sooner one) on all five tabs. Here: where the block sits (under the chart on Odds by stop year, which
- *  draws no "Stopping then"); the neither and unread forms take only the short places, so every form stays inside the
- *  83-character budget (a longer clause wraps the folder tabs). */
+ *  draws no odds line); the neither and unread forms take only the short places, so every form stays inside the
+ *  83-character budget (a longer clause wraps the folder tabs; "Stopping in <year>" reaches exactly 83 in the "none"
+ *  form at the longer rule name). */
 function ruleDateWhere(name: string, w: RuleDateWords, anchor: RuleDateAnchor, chart: ProbabilityChart): { here: string; elsewhere: string } {
   const kind = w.state === 'later' ? 'later' : w.state === 'none-with' ? 'none' : w.state === 'neither' ? 'neither' : w.state === 'unread' ? 'unread' : 'date'
   const short = kind === 'neither' || kind === 'unread'
-  const here = chart === 'odds' ? copy.probabilityRuleDateAtChart : short ? copy.probabilityRuleDateAtTop : ANCHOR_WORDS[anchor]
+  const here = chart === 'odds' ? copy.probabilityRuleDateAtChart : short ? copy.probabilityRuleDateAtTop : anchorWords(anchor)
   return { here: slots.probabilityRuleDateWhere(name, kind, here), elsewhere: slots.probabilityRuleDateWhere(name, kind, copy.probabilityRuleDateAtTab) }
 }
 
@@ -1306,6 +1360,9 @@ function headlineRows(headline: Headline, extras: HeadlineExtras, planClockYears
   // The rule's row is the first of the block (R11), so it fades with the headline's rows.
   const rows: ReadingRow[] = ruleRow !== undefined ? [ruleRow] : []
   const s = extras.survivorReading
+  // The survivor count is read on spending as entered (`buildSurvivorReading`): on a side that shows a rule row, whose
+  // run (these extras' own) holds a style, the row says it is without the rule (pass 4).
+  const ruleStyle = ruleRow !== undefined ? extras.rule?.style : undefined
   if (s !== undefined && OUTCOME_PRESENTATION[s.outcomeState].verdictWordKey !== null) {
     const basis = spendingBasisLine(s.spendingBasis)
     // The old survivor card's context, in its order (`SurvivorReadout.tsx`, deleted at RC4): what the survivor spends,
@@ -1314,7 +1371,7 @@ function headlineRows(headline: Headline, extras: HeadlineExtras, planClockYears
     const stepDown = formatPerMonth(s.incomeStepDownMonthlyReal)
     rows.push({
       kind: 'survivor',
-      text: slots.probabilitySurvivorRow(verdictReadingText(s.outcomeState, s.xOfTen.value)),
+      text: slots.probabilitySurvivorRow(verdictReadingText(s.outcomeState, s.xOfTen.value), ruleStyle === undefined ? undefined : RULE_NAME[ruleStyle]),
       notes: [...(basis === null ? [] : [basis]), ...(stepDown === '0' ? [] : [slots.verdictSurvivorStepDown(stepDown)])],
     })
   }
@@ -1532,10 +1589,10 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
   const planRule = ((): RuleSide | null => {
     if (!retired || plan?.kind !== 'headline') return null
     const summary = planExtras?.rule
-    if (summary !== undefined) return { src: fromSummary(summary, plan.headline), isPlan: true, loading: false }
+    if (summary !== undefined) return { src: fromSummary(summary, plan.headline), isPlan: true, loading: false, skip: skipOf(answer.draft) }
     if (planStyle === undefined) return null
     const cause = unbuiltCause([])
-    return cause === null ? null : { src: { kind: 'unread', style: planStyle, cause }, isPlan: true, loading: false }
+    return cause === null ? null : { src: { kind: 'unread', style: planStyle, cause }, isPlan: true, loading: false, skip: skipOf(answer.draft) }
   })()
 
   // ── Your plan's rule date (gap 9's U7, the date route): from the shown answer's own outcome, never recomputed ──
@@ -1547,10 +1604,14 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
   })()
   // Which chart the panel draws: Odds by stop year exists on the date route only.
   const chart: ProbabilityChart = input.chart === 'odds' && dateView !== null ? 'odds' : 'rings'
-  // Where the block sits in the key-metric column: under the entered date's odds line ("Stopping then"), under the
-  // no-date line where any year is left to read, else first.
+  // Where the block sits in the key-metric column: under the entered date's odds line ("Stopping in <year>", the entered
+  // date's calendar year, the ring's own), under the no-date line where any year is left to read, else first.
   const ruleAnchor: RuleDateAnchor =
-    heroTrack !== null && datedTrack(heroTrack) ? 'stopping' : heroTrack !== null && agedLadderMarks(curveMarks(heroTrack), planClockYears).length > 0 ? 'nearest' : 'top'
+    heroTrack !== null && datedTrack(heroTrack)
+      ? { kind: 'stopping', year: startCalendarYear + heroTrack.offsetYears }
+      : heroTrack !== null && agedLadderMarks(curveMarks(heroTrack), planClockYears).length > 0
+        ? { kind: 'nearest' }
+        : { kind: 'top' }
   const ruleDate = ((): { readonly style: SpendingStyleKind; readonly words: RuleDateWords } | null => {
     if (dateView === null || heroTrack === null || planStyle === undefined || answer.kind !== 'date' || answer.outcome.kind !== 'dates') return null
     const outcomeRule = answer.outcome.rule ?? null
@@ -1587,7 +1648,7 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
   const sideRule = (state: AltState, bundle: readonly WhatIfLeverV6[], landed: LandedFigure | null | undefined, carries: boolean): RuleSide | null => {
     if (!retired || !carries) return null
     const style = styleOfBundle(bundle)
-    const own = (src: RuleSource, loading: boolean): RuleSide => ({ src, isPlan: false, loading })
+    const own = (src: RuleSource, loading: boolean): RuleSide => ({ src, isPlan: false, loading, skip: skipOf(copyOf(bundle)) })
     const pendingSeat = (): RuleSide | null => (style === undefined ? null : own({ kind: 'pending', style }, true))
     switch (state.kind) {
       case 'empty':
@@ -1751,7 +1812,7 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
   const spokenOf = (name: string, r: RuleSide | null): string | null | undefined => {
     if (r === null) return undefined
     if (r.loading || r.src.kind === 'pending') return null
-    const w = ruleRowWords(r.src, ruleCtx, selfOf(r.isPlan))
+    const w = ruleRowWords(r.src, ruleCtx, selfOf(r.isPlan), r.skip)
     return slots.probabilityRuleSpoken(name, w.text, w.first)
   }
   const altSpoken = bothPlan ? undefined : spokenOf(altRuleName, altRule)
@@ -2075,9 +2136,11 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
       // Both lines read the ENTERED date, without the rule. On a styled plan the rule's date block sits straight under the
       // first (and on the phone the facts headed with the rule's date come just before it), so each says it is without the
       // rule, and the tradeoff names the date it counts from the way the block names it (`datePhrase`'s short form). The
-      // first keeps its opening words, "Stopping then", which the "where" clause quotes. An unstyled plan reads as before.
+      // first names its year (pass 4: "Stopping then" read as the block's date on the phone): "Stopping in <year>", the
+      // entered date's calendar year, the ring's own, whose opening words the "where" clause quotes. An unstyled plan
+      // reads as before ("Stopping then").
       const odds = dateOddsText(hero.grade.quantizedLowerBound)
-      metricLines.push(ruleName === undefined ? slots.probabilityDateOdds(odds) : slots.probabilityDateOddsWithout(odds, ruleName))
+      metricLines.push(ruleName === undefined ? slots.probabilityDateOdds(odds) : slots.probabilityDateOddsWithout(odds, ruleName, startCalendarYear + hero.offsetYears))
       const tradeoff = dateTradeoffPoint(hero, planClockYears)
       if (tradeoff !== null) {
         metricLines.push(

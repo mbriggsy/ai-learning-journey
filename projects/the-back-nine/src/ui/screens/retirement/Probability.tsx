@@ -396,7 +396,7 @@ function Metrics({
           </p>
         )
       ) : null}
-      {/* Your plan's rule date (gap 9's U7, the date route): straight under "Stopping then", one element. */}
+      {/* Your plan's rule date (gap 9's U7, the date route): straight under the entered date's odds line ("Stopping in <year>"), one element. */}
       {view.ruleDate !== undefined ? <RuleDateBlock rule={view.ruleDate} /> : null}
       {/* The difference line's cell holds its longest form hidden, so a reading landing moves nothing below it. */}
       <p className="grid text-body font-semibold text-stone-900" data-difference="">

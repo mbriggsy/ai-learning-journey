@@ -1860,6 +1860,17 @@ describe('the reading, reduced to the four facts (R13, R14; KTD7)', () => {
     expect(facts.survivorDrift).toBeUndefined()
   })
 
+  it('pass 4, R9’s one-person floor: the essentials for one person, lowest and highest over every year that hands one person’s terms; absent where no year does (a household of one), never Infinity', () => {
+    expect(reduceRuleFacts(read(), 60, ENTERED).survivorEssentials).toEqual({ low: 37_200, high: 37_200 })
+    // Years with no one-person terms are skipped; a floor that moves reads its two ends.
+    const moving = read({ survivorEssentialsByYear: byYear(37_200, { 0: RULE_NO_VALUE, 1: RULE_NO_VALUE, 20: 31_000 }) })
+    expect(reduceRuleFacts(moving, 60, ENTERED).survivorEssentials).toEqual({ low: 31_000, high: 37_200 })
+    // A household of one (every year no value): the key is absent, so nothing on the wire holds Infinity or NaN.
+    const single = reduceRuleFacts(read({ survivorEssentialsByYear: byYear(RULE_NO_VALUE) }), 60, ENTERED)
+    expect('survivorEssentials' in single).toBe(false)
+    expect(JSON.stringify(single)).not.toMatch(/Infinity|NaN|null/)
+  })
+
   it('pass 3, the pair caption’s Guardrails count (the review’s blocker 3): every future with a cut, once, the after-death window included', () => {
     // cuts [0, 4, 1, 2, 0]: futures 1, 2 and 3 have a cut. Future 2's only cut lands after the death, so `cutFutures`
     // (fact 2's words, outside that window) leaves it out and this count keeps it: 3 against 2.

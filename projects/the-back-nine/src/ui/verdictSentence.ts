@@ -21,7 +21,7 @@ import { copy, slots, type VerdictRules } from './copy'
 import { formatPerMonth, formatSolvedSpend } from './money'
 import type { SpendAnswer } from '@store/memoryModel'
 import type { SpendSolveUnsizedReason } from '@engine/spendSolve'
-import type { FirstYearRepeat } from '@intake/budgetForm'
+import type { FirstYearEnding, FirstYearRepeat } from '@intake/budgetForm'
 import type { LoansBesideSpending } from '@intake/loanSchedule'
 import { OUTCOME_PRESENTATION } from './outcomeStates'
 
@@ -97,30 +97,39 @@ export function spendClauseFor(
  *  plan's rules at the head where a side on screen runs others, the same argument the shown clause takes (council
  *  wf_22c66859-ea9): a reserve without it is shorter than the landed scoped clause, and the difference line, the health
  *  line and the R13 caveat move when the figure lands. */
-export function reserveClauseFor(shown: VerdictDisplay, firstYear?: FirstYearRepeat | null, rules?: VerdictRules, loans?: LoansBesideSpending | null, rule?: string): string | null {
+export function reserveClauseFor(
+  shown: VerdictDisplay,
+  firstYear?: FirstYearRepeat | null,
+  rules?: VerdictRules,
+  loans?: LoansBesideSpending | null,
+  rule?: string,
+  ending?: FirstYearEnding | null,
+): string | null {
   const entered = formatPerMonth(shown.spendPerMonthReal)
   const grid = (m: number) => formatPerMonth(Math.floor(m / 100) * 100)
   // The first-year words and the loans ride the reserve too, so the landed clause still fits the box (gap 4's U15, U13);
-  // so does the plan's rule, where it holds one (U10's walk, B-W2).
-  const q = qualifierWords(firstYear, loans)
+  // so does the plan's rule, where it holds one (U10's walk, B-W2), and a line that ends (U10's small read, P-H2).
+  const q = qualifierWords(firstYear, loans, ending)
   if (shown.direction === 'room') return slots.verdictRoomSized(entered, grid(shown.spendPerMonthReal * 3), q, rules, rule)
   if (shown.direction === 'trim') return slots.verdictTrimSized(entered, grid(shown.spendPerMonthReal), q, rules, rule)
   return null
 }
 
 /** The words right after "$X a month" when that spend is the first year's with a repeat in it (gap 4's U15): "in your
- *  first year, with … in it". Empty otherwise, which leaves every clause as it was. */
-function firstYearWords(firstYear: FirstYearRepeat | null | undefined): string {
-  if (firstYear === null || firstYear === undefined) return ''
-  return slots.verdictFirstYear(firstYear.name, firstYear.amount, firstYear.everyYears, firstYear.more)
+ *  first year, with … in it"; or with a line in it that ends before the plan's last year (U10's small read, P-H2: "…which
+ *  ends after 2034"), after the repeat's words where both are. Empty with neither, which leaves every clause as it was. */
+function firstYearWords(firstYear: FirstYearRepeat | null | undefined, ending: FirstYearEnding | null | undefined): string {
+  const repeat = firstYear === null || firstYear === undefined ? '' : slots.verdictFirstYear(firstYear.name, firstYear.amount, firstYear.everyYears, firstYear.more)
+  const ends = ending === null || ending === undefined ? '' : slots.verdictFirstYearEnds(ending.name, ending.amount, ending.lastYear, ending.more, repeat !== '')
+  return repeat + ends
 }
 
 /** Everything said right after "$X a month": the first-year words, then the loan payments that come on top of the figure
  *  (gap 4's U13, R12: the spend never holds a loan, so a sentence quoting it names them, with their last year). Empty
  *  with neither, which leaves every clause as it was. */
-function qualifierWords(firstYear: FirstYearRepeat | null | undefined, loans: LoansBesideSpending | null | undefined): string {
+function qualifierWords(firstYear: FirstYearRepeat | null | undefined, loans: LoansBesideSpending | null | undefined, ending: FirstYearEnding | null | undefined): string {
   const l = loans === null || loans === undefined ? '' : slots.verdictLoans(loans.lastYear)
-  return firstYearWords(firstYear) + l
+  return firstYearWords(firstYear, ending) + l
 }
 
 /** The verdict's second line — the dollar grammar. Every $/month enters through a slot
@@ -146,11 +155,13 @@ function magnitudeClause(
   rules: VerdictRules | undefined,
   loans: LoansBesideSpending | null | undefined,
   rule: string | undefined,
+  ending: FirstYearEnding | null | undefined,
 ): string {
   const entered = formatPerMonth(spendPerMonthReal)
   // Room and trim quote the entered spend, so each says, right after it, when it is the first year's with a repeat inside
-  // (gap 4's U15) and the loans that come on top of it (U13); the hold and rethink clauses quote no figure.
-  const q = qualifierWords(firstYear, loans)
+  // (gap 4's U15) or a line that ends (U10's small read, P-H2) and the loans that come on top of it (U13); the hold and
+  // rethink clauses quote no figure.
+  const q = qualifierWords(firstYear, loans, ending)
   const solved = spend?.kind === 'sized' ? formatSolvedSpend(spend.monthlyReal, spend.failedAtMonthlyReal - spend.monthlyReal) : null
   switch (direction) {
     case 'room':
@@ -186,7 +197,9 @@ export function verdictReadingText(outcomeState: OutcomeState, xOfTen: number): 
  *  for `indeterminate` (not a verdict — the surface shows its own incompleteness copy; the
  *  sixth-state asymmetry, outcomeStates.ts). `rules`: the plan's subsidy rules, passed only where a side on screen runs
  *  others ({@link magnitudeClause}). `rule`: the plan's spending rule's name where it holds a style (U10's walk, B-W2 and
- *  C-W7): the clause, the plan's reading with spending as entered, says so at its head; absent, every form as it was. */
+ *  C-W7): the clause, the plan's reading with spending as entered, says so at its head; absent, every form as it was.
+ *  `ending`: a line in the quoted first-year spend that ends before the plan's last year (U10's small read, P-H2,
+ *  `firstYearEndingOf`); absent or null, every form as it was. */
 export function composeVerdictReading(
   shown: VerdictDisplay,
   spend?: SpendClause,
@@ -194,12 +207,13 @@ export function composeVerdictReading(
   rules?: VerdictRules,
   loans?: LoansBesideSpending | null,
   rule?: string,
+  ending?: FirstYearEnding | null,
 ): VerdictReading | null {
   const wordKey = OUTCOME_PRESENTATION[shown.outcomeState].verdictWordKey
   if (wordKey === null) return null
   return {
     word: copy[wordKey],
     reading: verdictReadingText(shown.outcomeState, shown.xOfTen),
-    clause: magnitudeClause(shown.direction, shown.spendPerMonthReal, spend, firstYear, rules, loans, rule),
+    clause: magnitudeClause(shown.direction, shown.spendPerMonthReal, spend, firstYear, rules, loans, rule, ending),
   }
 }

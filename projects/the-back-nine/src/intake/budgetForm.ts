@@ -14,7 +14,7 @@ import { anchorTarget, budgetOopOwed } from '@budget/budgetToSpending'
 import { formatMoney } from './moneyFormat'
 import { medicalExceedsTotal } from './budgetChecks'
 import { lineDisplayName } from './budgetLines'
-import { anyPre65OrUnknown, spendHelpKeyFor } from './intakeMap'
+import { anyPre65OrUnknown, isDateRoute, oneTimeYearRange, spendHelpKeyFor } from './intakeMap'
 import { ratedLineFactor } from './priceFrame'
 
 /** A fresh line: `other` + essentials (the neutral unclassified pick — errs STICKY, insight 055's
@@ -171,6 +171,68 @@ export function firstYearRepeatOf(items: readonly BudgetLine[] | undefined, at?:
   const g = first.growthRate
   const factor = at !== undefined && g !== undefined && Number.isFinite(g) && growthRateInRange(g) ? ratedLineFactor(g, at.startCalendarYear, at.t, 0) : 1
   return { name: lineDisplayName(first), amount: formatMoney(first.annualAmountReal * factor), everyYears: first.everyYears, more: repeats.length - 1 }
+}
+
+/** A line charged in the first year that ends inside the plan, as the verdict's clause names it (U10's small read, P-H2,
+ *  the second read's B-H3): the first such line's name, its cost, its last calendar year, and how many more there are. */
+export interface FirstYearEnding {
+  readonly name: string
+  readonly amount: string
+  readonly lastYear: number
+  readonly more: number
+}
+
+/** The lines the quoted first-year spend holds that stop being charged before the plan's last year (U10's small read,
+ *  P-H2): there the monthly figure is the first year's, never one that holds, so the clause says so. Read through
+ *  {@link isActiveAt}, the one home of a line's years, which `compileBudget` charges each year by: a line every year
+ *  (a repeat has its own words, {@link firstYearRepeatOf}), on in year 0 at a cost above $0, whose last year comes before
+ *  the plan's last (`oneTimeYearRange`, the horizon `buildParams` runs). All-retired plans only: there `simulate.ts`
+ *  counts a line's years from the plan's first year (its budget anchor is 0), so the last year is the first year plus
+ *  `endYear`; the verdict's clause prints nowhere on the date route. Null with no budget or no such line. */
+export function firstYearEndingOf(draft: ScenarioDraft): FirstYearEnding | null {
+  if (!budgetGoverns(draft.budget) || isDateRoute(draft)) return null
+  const last = oneTimeYearRange(draft).last
+  if (last === undefined) return null
+  const ends = draft.budget.filter(
+    (line) =>
+      line.everyYears === undefined &&
+      line.endYear !== undefined &&
+      isActiveAt(line, 0) &&
+      Number.isFinite(line.annualAmountReal) &&
+      line.annualAmountReal > 0 &&
+      draft.startCalendarYear + line.endYear < last,
+  )
+  const first = ends[0]
+  if (first === undefined || first.endYear === undefined) return null
+  return { name: lineDisplayName(first), amount: formatMoney(first.annualAmountReal), lastYear: draft.startCalendarYear + first.endYear, more: ends.length - 1 }
+}
+
+/** A budget line that ends before the plan's last year, named as the drawer shows it, with its last calendar year. */
+export interface BudgetLineEnd {
+  readonly name: string
+  readonly lastYear: number
+}
+
+/** The budget's lines that end, where they are ALL that moves its living spending from one year to the next (U10's small
+ *  read, P-W2): every line on from the budget's first year (`startYear` 0), charged every year (no repeat) at its typed
+ *  price (no rate of its own); a line whose last year comes before the plan's last and costs above $0 is one that ends.
+ *  The rule's living spending is the budget's sum less the held medical (`simulate.ts`' `cashTermsForYear`), so in each
+ *  base, with everyone living or one of you on your own, the only steps in it, and in Floor and Ceiling's lower limit
+ *  (that spending times a share, `limitSpentAt`), come the year after one of these lines ends. `stopYear`: the calendar
+ *  year the budget's years count from (the plan's first year on the all-retired route, the work stop on the date route,
+ *  `simulate.ts`' anchor), so a line's last year is it plus `endYear`. Null with no budget, no such line, or any other
+ *  line that moves the spending. */
+export function budgetLineEndsAlone(draft: ScenarioDraft, stopYear: number): readonly BudgetLineEnd[] | null {
+  if (!budgetGoverns(draft.budget)) return null
+  const last = oneTimeYearRange(draft).last
+  if (last === undefined) return null
+  const ends: BudgetLineEnd[] = []
+  for (const line of draft.budget) {
+    if (line.startYear !== 0 || line.everyYears !== undefined || line.growthRate !== undefined) return null
+    if (line.endYear === undefined || stopYear + line.endYear >= last || !(line.annualAmountReal > 0)) continue
+    ends.push({ name: lineDisplayName(line), lastYear: stopYear + line.endYear })
+  }
+  return ends.length > 0 ? ends : null
 }
 
 /** The year-0 figures' words with a repeat charged in the first year: "in your first year", and the repeat named. */

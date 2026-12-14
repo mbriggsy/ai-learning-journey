@@ -1080,6 +1080,51 @@ describe('The loans in the spending clause (gap 4’s U13)', () => {
   }
 })
 
+// U10's small read (b9-103), on state 06's own draft and its own engine run: `budgetguardrails` moved to Floor and Ceiling
+// with its "Mortgage & taxes" ($18,000) ended after its 8th year (the Caddie walk's B4). P-H2: the room clause quotes the
+// first year's $5,470 (65,600 / 12), so it names the line that ends; the same answer on a draft whose lines all run to
+// the end prints the clause exactly as before. P-W2: the lines that end are all that moves its spending, so fact 2's range
+// sentence says when its lower limit's dollars step down. The words typed by hand.
+describe('A budget line that ends, on Probability (U10’s small read, P-H2 and P-W2)', () => {
+  const B_FC = { ...DEV_SEEDS.budgetguardrails, spendingStyle: floorCeilingAtDefaults() } as ScenarioDraft
+  const ENDED = { ...B_FC, budget: B_FC.budget!.map((l, i) => (i === 0 ? { ...l, endYear: 8 } : l)) } as ScenarioDraft
+  const run = realRun(ENDED)
+  const answer = headlineAnswer(ENDED, run)
+
+  it('P-H2: the clause names the line and its last year right after the figure; a draft with no such line prints exactly what it printed', () => {
+    const raw = rawDisplayed(answer)!
+    expect(raw.direction, '[non-vacuity] state 06 reads room').toBe('room')
+    const v = reads(probabilityView(input(snap(ENDED, answer, { spend: { kind: 'idle' } }))))
+    expect(v.metrics.lines[0]).toBe(
+      'With spending as entered, without Floor and Ceiling, there looks to be room to spend more than $5,470 a month in your first year, with “Mortgage & taxes” at $18,000 in it, which ends after 2034. This answer doesn’t work out how much more.',
+    )
+    const pending = reads(probabilityView(input(snap(ENDED, answer, { spend: { kind: 'pending' } }))))
+    expect(pending.metrics.clauseReserve).toContain('$5,470 a month in your first year, with “Mortgage & taxes” at $18,000 in it, which ends after 2034.')
+    expect(pending.metrics.clauseReserve!.length).toBeGreaterThanOrEqual(pending.metrics.lines[0]!.length)
+    // The same answer on the draft whose lines all run to the end: today's words, byte for byte.
+    const plain = reads(probabilityView(input(snap(B_FC, headlineAnswer(B_FC, run), { spend: { kind: 'idle' } })))).metrics.lines[0]
+    expect(plain).toBe('With spending as entered, without Floor and Ceiling, there looks to be room to spend more than $5,470 a month. This answer doesn’t work out how much more.')
+    // And on the plan with no style at all.
+    const { spendingStyle: _s, ...noStyle } = ENDED
+    expect(reads(probabilityView(input(snap(noStyle as ScenarioDraft, headlineAnswer(noStyle as ScenarioDraft, run), { spend: { kind: 'idle' } })))).metrics.lines[0]).toBe(
+      'There looks to be room to spend more than $5,470 a month in your first year, with “Mortgage & taxes” at $18,000 in it, which ends after 2034. This answer doesn’t work out how much more.',
+    )
+  })
+
+  it('P-W2: fact 2’s range sentence names the line that ends and when; with any other mover (a repeat), today’s sentence', () => {
+    const fact2 = reads(probabilityView(input(snap(ENDED, answer)))).facts![0]!.facts[1]!.text
+    expect(fact2).toContain(
+      'not counting medical: $35,360 to $50,660 a year for the two of you, $28,475 to $43,775 for one of you, depending on the year. Typically 7 years at its lower limit, not just one. Its dollars step down after 2034, when your “Mortgage & taxes” line ends, so they show as a range.',
+    )
+    expect(fact2).not.toContain('from year to year')
+    // The same reading beside a draft whose travel line also repeats: the line that ends no longer explains every step.
+    const repeats = { ...ENDED, budget: ENDED.budget!.map((l) => (l.label === 'See the kids' ? { ...l, everyYears: 2 } : l)) } as ScenarioDraft
+    expect(reads(probabilityView(input(snap(repeats, headlineAnswer(repeats, run))))).facts![0]!.facts[1]!.text).toContain(
+      'In dollars its lower limit changes from year to year, so it shows as a range.',
+    )
+  })
+})
+
 // ── Gap 9's U7: the spending rule's row, its four facts, the lead and the caveat's seat (the retired route) ────────────
 // docs/plans/features/reacting-spending-build-spec.md, U7's test scenarios; the seat as ruled (council wf_5caeedc6-ba0);
 // the review's H1 to H11 and S1 to S8. Every new sentence's expected words are TYPED BY HAND here (a copy plant is only
@@ -1251,7 +1296,8 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
       },
       {
         label: 'Futures with one of its cuts',
-        text: `About 25 in 100 futures have at least one of its cuts, not counting cuts in the year one of you is left on your own or the three years after (below). Years it skips the raise for inflation are not counted here; they show in the typical spending above. ${STOPS} ${G_LOW_PLAN}`,
+        // Its scope before its count (U10's small read, clerk probability §7, the chair's overrule).
+        text: `Outside the year one of you is left on your own and the three years after (below), about 25 in 100 futures have at least one of its cuts. Years it skips the raise for inflation are not counted here; they show in the typical spending above. ${STOPS} ${G_LOW_PLAN}`,
       },
       { label: 'Futures that run out', text: G_RUN_OUTS },
       {
@@ -2073,8 +2119,8 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
       // The rank forms in their run-out words (any future can run out), the longer of each pair (the run-out council).
       slots.probabilityRuleDeepest('Guardrails', 'just under 100%', 'your plan', '99,900', '99,900', 'couple', true, true),
       slots.probabilityRuleDeepestTie('Guardrails', 'more than 99 in 100 futures', true, 'just under 100%', 'your plan', '99,900', '99,900', 'couple', true, true),
-      // The pinned form with its widest years tail (measured ruling 4).
-      `${slots.probabilityRulePinned('Guardrails', 'more than 99 in 100 futures', true, { lead: { kind: 'essentials', cut: false, essentials: 'your essentials' }, couple: level('99,999'), alone: level('89,999'), twoPeople: true }, true)} ${slots.probabilityRuleYearsOnLimit(99)}`,
+      // The pinned form with its widest years tail (measured ruling 4), naming its limit (U10's small read, P-W1).
+      `${slots.probabilityRulePinned('Guardrails', 'more than 99 in 100 futures', true, { lead: { kind: 'essentials', cut: false, essentials: 'your essentials' }, couple: level('99,999'), alone: level('89,999'), twoPeople: true }, true)} ${slots.probabilityRuleYearsOnLimit(99, 'essentials', 'your essentials')}`,
       slots.probabilityRuleNeverBelow('Guardrails', 'your plan', true),
     ]) expect(g, form).toContain(`${form}${tail}`)
     // A pick that ran out: the run-out lead and the short tail (the ran-out caption council).
@@ -2087,10 +2133,14 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
     const rangedOne = { limitLow: '89,999', limitHigh: '89,998', planLow: '89,999', planHigh: '89,998' }
     // Its count of futures with any year cut leads it (U10's second read, B-H5).
     const widestEither = slots.probabilityRulePinned('Floor and Ceiling', 'more than 99 in 100 futures', true, { lead: { kind: 'either', share: '99%', self: 'your plan', essentials: 'your essentials', thatYear: true }, couple: ranged, alone: rangedOne, twoPeople: true }, true, { futures: 'more than 99 in 100 futures', plural: true })
-    // With its widest years tail (measured ruling 4).
-    expect(r.sharedRule!.reserve).toContain(`${widestEither} ${slots.probabilityRuleYearsOnLimit(99)}${tail}`)
+    // With its widest years tail (measured ruling 4): an "either" lead's, its lowest spending (U10's small read, P-W1).
+    expect(r.sharedRule!.reserve).toContain(`${widestEither} ${slots.probabilityRuleYearsOnLimit(99, 'lowest', 'your essentials')}${tail}`)
     const fact2 = Math.max(...r.facts![0]!.reserve.map((x) => x.facts[1]!.text.length))
-    const widestMoves = Math.max(...(['lower', 'essentials', 'both', 'switch'] as const).map((w) => slots.probabilityRuleLimitMoves(w, 'your essentials', true).length))
+    // The plan's line that ends ("Mortgage & taxes", the first) can print the line-ends form (P-W2), held too.
+    const widestMoves = Math.max(
+      ...(['lower', 'essentials', 'both', 'switch'] as const).map((w) => slots.probabilityRuleLimitMoves(w, 'your essentials', true).length),
+      slots.probabilityRuleLimitMovesEnds(['Mortgage & taxes'], [2090]).length,
+    )
     expect(fact2, 'fact 2’s reserve holds the range and its widest sentence').toBeGreaterThanOrEqual(`${widestEither} `.length + widestMoves)
     // Exactly 0.5% prints "just under 100%" (99.5 rounds to 100), so its reserve holds those words, never "99%"; 0.51%
     // prints "99%".
@@ -2390,7 +2440,7 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
     expect(gView.facts![0]!.facts[1]!.text).toContain(SKIPS)
     const off = view({ ...G_PLAN, spendingStyle: { ...guardrailsAtDefaults(), skipInflationAfterLoss: false } } as ScenarioDraft, runWith(headline(7, 'borderline'), read(G_FACTS, headline(9))))
     expect(off.facts![0]!.facts[1]!.text).not.toContain('skips the raise')
-    expect(off.facts![0]!.facts[1]!.text.startsWith('About 25 in 100 futures have at least one of its cuts, not counting cuts in the year one of you is left on your own or the three years after (below). Its cuts and raises stop at 80')).toBe(true)
+    expect(off.facts![0]!.facts[1]!.text.startsWith('Outside the year one of you is left on your own and the three years after (below), about 25 in 100 futures have at least one of its cuts. Its cuts and raises stop at 80')).toBe(true)
   })
 
   it('pass 5, the survivor row is labelled wherever a rule row shows (a style that built no rule too), and holds its widest labelled forms so a landing never grows it', () => {
@@ -2435,27 +2485,38 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
   // ── U10's fix round, section C (b9-100) ──
 
   it('measured ruling 4: right after each “at least one year” count, the typical number of years on the limit (the engine’s median, rounded; one year said as such); none where the engine holds no median', () => {
-    const YEARS = (n: number) => slots.probabilityRuleYearsOnLimit(n)
+    // U10's small read, P-W1: the words name the limit its count names (never "it", never "in a row"), typed by hand.
     // Floor and Ceiling ON its lower limit, a median of 6.5 (two middle counts): it rounds to 7, the caption and fact 2 alike.
     const fc = view(FC_PLAN, runWith(headline(9), read({ ...FC_FACTS, yearsOnLimitMedian: 6.5 }, headline(9, 'over-funded'))))
-    expect(fc.sharedRule?.caption).toBe(`${FC_LOW('your plan')} In those futures it is typically 7 years, not just one. ${REACTS} ${POINTER}`)
-    expect(fc.facts![0]!.facts[1]!.text.startsWith(`${FC_LOW('your plan')} ${YEARS(7)}`)).toBe(true)
+    expect(fc.sharedRule?.caption).toBe(`${FC_LOW('your plan')} Typically 7 years at its lower limit, not just one. ${REACTS} ${POINTER}`)
+    expect(fc.facts![0]!.facts[1]!.text.startsWith(`${FC_LOW('your plan')} Typically 7 years at its lower limit, not just one.`)).toBe(true)
     // A median of exactly one year.
     const one = view(FC_PLAN, runWith(headline(9), read({ ...FC_FACTS, yearsOnLimitMedian: 1 }, headline(9, 'over-funded'))))
-    expect(one.sharedRule?.caption).toContain('In those futures it is typically one year. ')
-    expect(one.sharedRule?.caption).not.toContain('not one')
+    expect(one.sharedRule?.caption).toContain('Typically one year at its lower limit. ')
+    expect(one.sharedRule?.caption).not.toContain('not just one')
     // Off a limit, Floor and Ceiling's own "at least one year" count carries it too, before what it leaves out.
     const off = view(FC_PLAN, runWith(headline(9), read({ ...FC_FACTS, yearsOnLimitMedian: 3, deepest: { ...(FC_FACTS.deepest as RuleDeepestLevel), ratio: 0.95, ruleLiving: 74_100, atLimit: 'none', alone: false, limit: undefined, futuresAtOrBelow: 200 } }, headline(9))))
-    expect(off.facts![0]!.facts[1]!.text.startsWith(`About 85 in 100 futures have at least one year cut, and about 56 in 100 have at least one year cut to its lower limit. ${YEARS(3)} With Floor and Ceiling, 1 in 10 futures run out of money or have`)).toBe(true)
+    expect(off.facts![0]!.facts[1]!.text.startsWith('About 85 in 100 futures have at least one year cut, and about 56 in 100 have at least one year cut to its lower limit. Typically 3 years at its lower limit, not just one. With Floor and Ceiling, 1 in 10 futures run out of money or have')).toBe(true)
+    // Its years at either limit: its lowest spending; at its essentials alone, the plan's word for them.
+    const offBoth = view(FC_PLAN, runWith(headline(9), read({ ...FC_FACTS, limitsMet: 'both', yearsOnLimitMedian: 3, deepest: { ...(FC_FACTS.deepest as RuleDeepestLevel), ratio: 0.95, ruleLiving: 74_100, atLimit: 'none', alone: false, limit: undefined, futuresAtOrBelow: 200 } }, headline(9))))
+    expect(offBoth.facts![0]!.facts[1]!.text).toContain('whichever is higher. Typically 3 years at its lowest spending, not just one.')
+    const offEss = view(FC_PLAN, runWith(headline(9), read({ ...FC_FACTS, limitsMet: 'essentials', yearsOnLimitMedian: 3, deepest: { ...(FC_FACTS.deepest as RuleDeepestLevel), ratio: 0.95, ruleLiving: 74_100, atLimit: 'none', alone: false, limit: undefined, futuresAtOrBelow: 200 } }, headline(9))))
+    expect(offEss.facts![0]!.facts[1]!.text).toContain('cut to the part of your spending that has to hold. Typically 3 years at the part of your spending that has to hold, not just one.')
     // Guardrails at its essentials: fact 2's count of that, then its years, then the skip sentence where it skips.
     const g = view(DEV_SEEDS.budgetguardrails, runWith(headline(7, 'borderline'), read({ ...ESS_FACTS, yearsOnLimitMedian: 11 }, headline(9))))
-    expect(g.facts![0]!.facts[1]!.text).toContain(`$42,000 instead of $57,000 for one of you. ${YEARS(11)} A skipped raise for inflation can bring a year to your essentials with no cut`)
-    // The pair law: Floor and Ceiling's count of futures with at least one year at its lowest carries its years.
+    expect(g.facts![0]!.facts[1]!.text).toContain('$42,000 instead of $57,000 for one of you. Typically 11 years at your essentials, not just one. A skipped raise for inflation can bring a year to your essentials with no cut')
+    // The pair law: Floor and Ceiling's count of futures with at least one year at its lowest carries its years, in its
+    // count's own words.
     const fcExtras = { ...headlineExtras(G_RUN), rule: read({ ...FC_FACTS, yearsOnLimitMedian: 5, deepest: undefined }, headline(9)) }
     const pair = view(G_PLAN, G_RUN, { whatIf: { pick: 'new', bundle: [styleLever('floor-and-ceiling')], view: readyView(G_READING, G_READING, fcExtras) } })
-    expect(ruleRow(pair.halves.alternative)!.notes[0]!.startsWith(`${FC_ANY()} about 56 in 100 have at least one year at its lowest spending. ${YEARS(5)} With Floor and Ceiling, at least 9 in 10 futures last and never spend below`)).toBe(true)
+    expect(
+      ruleRow(pair.halves.alternative)!.notes[0]!.startsWith(
+        `${FC_ANY()} about 56 in 100 have at least one year at its lowest spending. Typically 5 years at its lowest spending, not just one. With Floor and Ceiling, at least 9 in 10 futures last and never spend below`,
+      ),
+    ).toBe(true)
     // No median (the engine holds none where no future is on a limit): no tail.
-    expect(fcView.sharedRule?.caption).not.toContain('In those futures')
+    expect(fcView.sharedRule?.caption).not.toContain('Typically ')
+    expect(JSON.stringify([fc.sharedRule, fc.facts, pair.halves])).not.toContain('In those futures')
   })
 
   it('measured ruling 4 on the real engine: `budgetguardrails`’ fact 2 pins its essentials count with its typical years; `floorceiling`’s caption with its own', () => {
@@ -2465,11 +2526,12 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
     expect(bgFacts?.yearOnLimitFutures, 'the engine’s count (builder E: 368 of 2,000)').toBe(368)
     expect(bgFacts?.yearsOnLimitMedian, 'and its median (9 years)').toBe(9)
     const bgv = view(bg, bgRun)
-    expect(bgv.facts![0]!.facts[1]!.text).toContain('With Guardrails, about 18 in 100 futures have at least one year at your essentials, not counting medical: $41,600 instead of $59,600 for the two of you, $38,000 instead of $51,500 for one of you. In those futures it is typically 9 years, not just one.')
+    expect(bgv.facts![0]!.facts[1]!.text).toContain('With Guardrails, about 18 in 100 futures have at least one year at your essentials, not counting medical: $41,600 instead of $59,600 for the two of you, $38,000 instead of $51,500 for one of you. Typically 9 years at your essentials, not just one.')
     const fc = DEV_SEEDS.floorceiling
     const fcRun = realRun(fc)
     expect(fcRun.ruleSummary?.kind === 'read' ? fcRun.ruleSummary.facts.yearsOnLimitMedian : undefined).toBe(7)
-    expect(view(fc, fcRun).sharedRule?.caption).toContain('In those futures it is typically 7 years, not just one.')
+    expect(fcRun.ruleSummary?.kind === 'read' ? fcRun.ruleSummary.facts.limitsMet : undefined, 'every counted year at its lower limit').toBe('lower')
+    expect(view(fc, fcRun).sharedRule?.caption).toContain('Typically 7 years at its lower limit, not just one.')
   })
 
   it('the run-out population council: the never-below caption names run-outs only where the side has any; a ran-out pick with no funded year on a limit prints fact 3’s count in the caption and ends fact 2 at its count', () => {
@@ -2581,7 +2643,7 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
   const RAN_FACT3 =
     'About 29 in 100 futures run out of money with Guardrails: fewer than 1 in 100 before its cuts stop, about 29 in 100 after, so about 71 in 100 last: the heading’s 7 of 10. Once a future’s money is gone, it spends only what your other income pays. About 5 in 100 futures that last on your plan without Guardrails run out with it, after it raised spending above what your plan spends. About 6 in 100 futures that run out on your plan without Guardrails last with it, after it cut spending below what your plan spends. Guardrails can’t repair a plan that runs out on a steady market.'
   const PINNED_05 =
-    'With Guardrails, about 7 in 100 futures have at least one year at your essentials, not counting medical: $41,600 instead of $59,600 for the two of you, $38,000 instead of $51,500 for one of you. In those futures it is typically 10 years, not just one.'
+    'With Guardrails, about 7 in 100 futures have at least one year at your essentials, not counting medical: $41,600 instead of $59,600 for the two of you, $38,000 instead of $51,500 for one of you. Typically 10 years at your essentials, not just one.'
   const ranView = (draft: ScenarioDraft, facts: SpendingRuleFacts, over: Partial<ProbabilityInput> = {}) => view(draft, runWith(headline(7, 'borderline'), read(facts, headline(7, 'borderline'))), over)
 
   it('the ran-out caption council: where the 1-in-10 pick ran out (state 05, a funded year at the essentials), the caption leads with fact 3’s run-out count and its after-run-out line, no dollar colon, no timing split, then the short tail; spoken the same; fact 2 keeps the pinned sentence word for word; fact 3 closes on the steady half; the reserves hold it all', () => {

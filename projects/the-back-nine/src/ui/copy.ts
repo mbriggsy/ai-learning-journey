@@ -7129,6 +7129,15 @@ export const slots = {
   verdictFirstYear: (name: string, amountFormatted: string, everyYears: number, more: number): string =>
     ` in your first year, with “${name}” at $${amountFormatted} in it, which comes back every ${everyYears}\u00a0years` +
     (more === 0 ? '' : `, and ${more} more ${more === 1 ? 'line that repeats' : 'lines that repeat'}`),
+  /** U10's small read, P-H2 (the second read's B-H3, as it worded it; the medical left to the Living card, fork b): the
+   *  quoted monthly spend is the first year's wherever a line inside it ends before the plan's last year (a "Mortgage &
+   *  taxes" that ends after 2034 leaves about $3,970 of the $5,470 from 2035; held flat the same household reads 7 of 10,
+   *  on the line), so the clause says so right after "$X a month", with the line and its last year (`firstYearEndingOf`).
+   *  After a repeat's words (`afterRepeat`) it joins them ("…every 5 years, and “Mortgage & taxes” at $18,000, which ends
+   *  after 2034"). With no such line each clause is as it was. */
+  verdictFirstYearEnds: (name: string, amountFormatted: string, lastYear: number, more: number, afterRepeat = false): string =>
+    `${afterRepeat ? ', and' : ' in your first year, with'} “${name}” at $${amountFormatted}${afterRepeat ? '' : ' in it'}, which ends after ${lastYear}` +
+    (more === 0 ? '' : `, and ${more} more ${more === 1 ? 'line that ends' : 'lines that end'}`),
   /** Gap 4's U13 (R12's loan half): the quoted spend never holds a loan (the spend solve moves the spending alone, and
    *  every loan is charged on its own, KTD8), so the clause says the loan payments come on top of it, through the last
    *  year any of them runs (`loansBesideSpending`). It rides right after the figure and any first-year words, inside the
@@ -8774,6 +8783,11 @@ export const slots = {
         : which === 'switch'
           ? 'Which of the two is higher changes from year to year, so it shows as a range.'
           : `In dollars ${essentials} ${plural ? 'change' : 'changes'} from year to year, so ${plural ? 'they show' : 'it shows'} as a range.`,
+  /** The lower limit's form of {@link probabilityRuleLimitMoves} where the side's own budget lines that end explain every
+   *  step of its dollars (U10's small read, P-W2: "year to year" read as a drift where it is one step, and the range's low
+   *  end as the essentials one lives on later): each such line's name, with the years they end, in the budget's order. */
+  probabilityRuleLimitMovesEnds: (names: readonly string[], lastYears: readonly number[]): string =>
+    `Its dollars step down after ${andList([...new Set(lastYears)].sort((a, b) => a - b).map(String))}, when your ${andList(names.map((n) => `“${n}”`))} ${names.length === 1 ? 'line ends' : 'lines end'}, so they show as a range.`,
   /** The pair law (the caption council's item 7): where the two halves hold two DIFFERENT rules, each caption leads with a
    *  MEASURED count of its own rule's cuts (Guardrails: futures with one of its cuts, every cut counted, the after-death
    *  window included, pass 3; Floor and Ceiling off a limit: futures with at least one year at its lowest), never a rank
@@ -8843,8 +8857,19 @@ export const slots = {
   /** Measured ruling 4 (b9-100, U10's C-H1): right after each "at least one year" count of futures on a limit, the
    *  typical number of years such a future spends there (the engine's median over exactly the futures that count names,
    *  `SpendingRuleFacts.yearsOnLimitMedian`, rounded to whole years), so "at least one year" never reads as one lean
-   *  year (measured: 12 years on `dateguardrails`, 9 on `budgetguardrails`, 7 on `floorceiling`). */
-  probabilityRuleYearsOnLimit: (years: number): string => (years === 1 ? 'In those futures it is typically one year.' : `In those futures it is typically ${years} years, not just one.`),
+   *  year (measured: 12 years on `dateguardrails`, 9 on `budgetguardrails`, 7 on `floorceiling`). U10's small read, P-W1:
+   *  it names what it counts ("it" had two referents once the count of futures with any year cut led the sentence), the
+   *  funded years AT the limit the count names (`limitSpentAt`), never "in a row": `lower`, Floor and Ceiling's lower limit
+   *  where every counted year met it; `essentials`, the plan's own word for them (`essentials`), Guardrails' one limit or
+   *  Floor and Ceiling's where every counted year met them; `lowest`, Floor and Ceiling's where its years met both, or
+   *  beside a count of futures "at its lowest spending" (a year at either limit is a year at the higher of the two).
+   *  Its subject is the count just before it, left unsaid: the ruled "Those futures spend typically 6 years at its lower
+   *  limit, not just one." put the two-change pair's what-if caption (the walk's state 08) at 742.5 px of 731, one line
+   *  past his window, where these words hold it at 722.2, as before (measured by swapping each into the live page). */
+  probabilityRuleYearsOnLimit: (years: number, limit: 'lower' | 'essentials' | 'lowest', essentials: string): string => {
+    const at = limit === 'lower' ? 'its lower limit' : limit === 'lowest' ? 'its lowest spending' : essentials
+    return years === 1 ? `Typically one year at ${at}.` : `Typically ${years} years at ${at}, not just one.`
+  },
   /** U10's walk, C-W3: after Guardrails' count of futures at the essentials, where its skipped raise for inflation is on
    *  (a skip lowers the multiplier with no cut, R5j, and a year it brings to the essentials counts here), so a count
    *  above fact 2's count of cuts never reads as a data bug. `essentials`: the plan's own words for them. */
@@ -8952,9 +8977,12 @@ export const slots = {
     `Not read: this run has no year at ${whose} 80, 85 or 90 in which at least half the futures still have ${couple ? 'one of you' : 'you'} living.`,
   /** Fact 2, Guardrails: futures with one of the rule's own cuts, outside fact 4's window (a couple only has that window);
    *  a skipped inflation raise is not one of its cuts (it shows in fact 1's drift), said only where the side's Guardrails
-   *  skips the raise (`skip`, pass 5: with the skip off the sentence described something that never happens). */
+   *  skips the raise (`skip`, pass 5: with the skip off the sentence described something that never happens). A couple's
+   *  form puts that window BEFORE its count (U10's small read, clerk probability §7, the chair's overrule): read after the
+   *  caption's count of every cut ("27 in 100 … at least one of its cuts"), "About 25 in 100 … at least one of its cuts"
+   *  was raised eight times over two reads as a contradiction, each kill resting on fact 4 below it. */
   probabilityRuleFactCuts: (futures: string, plural: boolean, couple: boolean, skip: boolean): string =>
-    `${futures.charAt(0).toUpperCase()}${futures.slice(1)} ${plural ? 'have' : 'has'} at least one of its cuts${couple ? ', not counting cuts in the year one of you is left on your own or the three years after (below)' : ''}.${skip ? ' Years it skips the raise for inflation are not counted here; they show in the typical spending above.' : ''}`,
+    `${couple ? `Outside the year one of you is left on your own and the three years after (below), ${futures}` : `${futures.charAt(0).toUpperCase()}${futures.slice(1)}`} ${plural ? 'have' : 'has'} at least one of its cuts.${skip ? ' Years it skips the raise for inflation are not counted here; they show in the typical spending above.' : ''}`,
   /** Fact 2, Floor and Ceiling off a limit (pass 3b, the six-lens review's engine-facts S2): futures with a year that SPENT
    *  at one of its limits, read at the cent (`yearOnLimitFutures`), never its bound events, which fire where nothing is
    *  cuttable and the year spends at the plan. `met` (pass 3c, the 3b verification's sentences N4): the limits those years

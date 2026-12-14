@@ -63,7 +63,8 @@ import { holdFigureAnswered } from '@intake/spendingStyle'
 import { floorCeilingAtDefaults, guardrailsAtDefaults } from '@intake/spendingRuleDefaults'
 import { oneTimeSaveYear } from '../../resultSave'
 import { budgetGoverns, isRampedBudget, isSurvivorSticky } from '@budget/budgetModel'
-import { essentialLinesAtYearZero, firstYearRepeatOf } from '@intake/budgetForm'
+import { budgetLineEndsAlone, essentialLinesAtYearZero, firstYearEndingOf, firstYearRepeatOf, type BudgetLineEnd } from '@intake/budgetForm'
+import { lineDisplayName } from '@intake/budgetLines'
 import { loansBesideSpending } from '@intake/loanSchedule'
 import { BAR_RUNG, agedLadderMarks, curveMarks, offsetHasPassed, type CurveMark } from '@viz/curveMarks'
 import { niceLattice, type DollarLattice } from '@viz/bandData'
@@ -574,6 +575,9 @@ interface RuleWordsContext {
   /** The pair law (the caption council's item 7): the two halves hold two DIFFERENT rules, decided once from the two
    *  bundles, never from the other half's landing. Each caption then leads with its own rule's measured cut count. */
   readonly pair: boolean
+  /** The plan's budget lines with a last year (no repeat), as the drawer names them: the widest names fact 2's range
+   *  sentence can print where those lines end (U10's small read, P-W2), for its reserve. Empty with none. */
+  readonly endingNames: readonly string[]
 }
 
 type UnreadCause = 'failed' | 'hold' | 'no-savings'
@@ -599,6 +603,7 @@ function ruleWordsContextOf(draft: ScenarioDraft, ruleShown: boolean, pair: bool
     medicalDollars: draft.health.oopMedicalAnnual ?? 0,
     secondName: people.length > 1 ? (people[1]?.name ?? '').trim() : null,
     pair,
+    endingNames: (draft.budget ?? []).filter((line) => line.endYear !== undefined && line.everyYears === undefined).map(lineDisplayName),
   }
 }
 
@@ -685,14 +690,25 @@ function offLimitWords(rule: string, self: string, d: RuleDeepestLevel, facts: S
  *  number of years such a future spends there, with its leading space: the engine's median over exactly the futures that
  *  count names (`SpendingRuleFacts.yearsOnLimitMedian`, `reduceRuleFacts`), rounded to whole years (a median of two
  *  middle counts can end in .5, which rounds up: `Math.round`). '' where no future is on a limit (the engine leaves the
- *  median out exactly then). */
-function yearsOnLimitOf(facts: SpendingRuleFacts): string {
+ *  median out exactly then). It names the limit its count names (U10's small read, P-W1, {@link yearsLimitOf}); `limit`
+ *  overrides that where the count before it names its lowest spending (the pair's lead). */
+function yearsOnLimitOf(facts: SpendingRuleFacts, ctx: RuleWordsContext, limit: YearsLimit = yearsLimitOf(facts)): string {
   const m = facts.yearsOnLimitMedian
-  return facts.yearOnLimitFutures > 0 && m !== undefined ? ` ${slots.probabilityRuleYearsOnLimit(Math.max(1, Math.round(m)))}` : ''
+  return facts.yearOnLimitFutures > 0 && m !== undefined ? ` ${slots.probabilityRuleYearsOnLimit(Math.max(1, Math.round(m)), limit, ctx.essentials)}` : ''
 }
 
-/** The years tail at its widest, for a reserve: two digits. */
-const WIDE_YEARS = ` ${slots.probabilityRuleYearsOnLimit(99)}`
+/** The limit a count of futures on a limit names, for its typical years (U10's small read, P-W1): the engine counts every
+ *  funded year at either limit (`foldRuleFuture`, `limitSpentAt`), so Guardrails' essentials, its one limit; Floor and
+ *  Ceiling's lower limit or its essentials where every counted year met that one (`SpendingRuleFacts.limitsMet`); else
+ *  its lowest spending, which a year at either limit is (the rule never takes a year below the higher of the two). */
+type YearsLimit = 'lower' | 'essentials' | 'lowest'
+const yearsLimitOf = (facts: SpendingRuleFacts): YearsLimit =>
+  facts.style === 'guardrails' ? 'essentials' : facts.limitsMet === 'lower' || facts.limitsMet === 'essentials' ? facts.limitsMet : 'lowest'
+
+/** The years tail at its widest, for a reserve: two digits, the limit's words a pinned lead can be followed by (an
+ *  "either" lead by its lowest spending or, where no share is read, its lower limit: the longer of the two). */
+const wideYears = (limit: YearsLimit, ctx: RuleWordsContext): string => ` ${slots.probabilityRuleYearsOnLimit(99, limit, ctx.essentials)}`
+const leadYears = (lead: RulePinnedForm['lead'], ctx: RuleWordsContext): string => wideYears(lead.kind === 'either' ? 'lowest' : lead.kind, ctx)
 
 /** U10's walk, C-W3: Guardrails' count of futures at the essentials, in fact 2 beside its count of cuts, where its skipped
  *  raise for inflation is on, says a skip alone can bring a year there (with its leading space). '' for Floor and Ceiling
@@ -739,29 +755,34 @@ function pinnedWords(rule: string | null, self: string, d: Pick<RuleDeepest, 'li
   const share = futuresOf(facts.yearOnLimitFutures, facts.futures)
   // Its count is of futures with at least one year on a limit: the typical number of years follows it (measured ruling 4).
   // Floor and Ceiling's count of futures with any year cut leads it, where `any` holds it (U10's second read, B-H5).
-  return `${slots.probabilityRulePinned(rule, share.words, share.plural, pinnedFormOf(facts.style, d, self, ctx), ctx.medical, any)}${yearsOnLimitOf(facts)}`
+  return `${slots.probabilityRulePinned(rule, share.words, share.plural, pinnedFormOf(facts.style, d, self, ctx), ctx.medical, any)}${yearsOnLimitOf(facts, ctx)}`
 }
 
 /** Fact 2's sentence after a pinned form whose limit's dollars move with the year (pass 3b): named for each limit whose own
  *  dollars moved among the counted years, as printed (pass 3c, the 3b verification's sentences N3: the essentials are
  *  never said to change where they held one figure); neither moved, and the range is which of the two was higher. Never
- *  where only the plan moves (the caller prints it after a ranged form only). */
-function limitMovesOf(lim: RuleLimitsMet | undefined, ctx: RuleWordsContext): string {
+ *  where only the plan moves (the caller prints it after a ranged form only). Where only the lower limit moved and the
+ *  side's own budget lines that end are all that moves its spending (`ends`, U10's small read, P-W2), it says when its
+ *  dollars step down and which lines end then, in place of "from year to year". */
+function limitMovesOf(lim: RuleLimitsMet | undefined, ctx: RuleWordsContext, ends: readonly BudgetLineEnd[] | null): string {
   const bases = [lim?.couple, lim?.alone].filter((b): b is RuleLimitBase => b !== undefined)
   const moved = (s: RuleLimitSpan | undefined) => s !== undefined && exactDollars(s.low) !== exactDollars(s.high)
   const lower = bases.some((b) => moved(b.lower))
   const essentials = bases.some((b) => moved(b.essentials))
+  if (lower && !essentials && ends !== null) return slots.probabilityRuleLimitMovesEnds(ends.map((e) => e.name), ends.map((e) => e.lastYear))
   return slots.probabilityRuleLimitMoves(lower && essentials ? 'both' : lower ? 'lower' : essentials ? 'essentials' : 'switch', ctx.essentials, ctx.essentialsPlural)
 }
 
 /** Every moves sentence a ranged pinned form's lead can be followed by, for the reserve: the lead's own limit, or (the
- *  "whichever is higher" lead) any of the four. */
+ *  "whichever is higher" lead) any of the four; and where the lower limit's can be the line-ends form (P-W2), that form
+ *  with the plan's own lines that end, each at its own four-digit year (a what-if's copy keeps the plan's lines' names). */
 const movesReserve = (lead: RulePinnedForm['lead'], ctx: RuleWordsContext): string =>
-  longest(
-    (lead.kind === 'lower' ? (['lower'] as const) : lead.kind === 'essentials' ? (['essentials'] as const) : (['lower', 'essentials', 'both', 'switch'] as const)).map((w) =>
+  longest([
+    ...(lead.kind === 'lower' ? (['lower'] as const) : lead.kind === 'essentials' ? (['essentials'] as const) : (['lower', 'essentials', 'both', 'switch'] as const)).map((w) =>
       slots.probabilityRuleLimitMoves(w, ctx.essentials, ctx.essentialsPlural),
     ),
-  )
+    ...(lead.kind !== 'essentials' && ctx.endingNames.length > 0 ? [slots.probabilityRuleLimitMovesEnds(ctx.endingNames, ctx.endingNames.map((_, i) => 2090 + i))] : []),
+  ])
 
 /** The low year's sentence: pinned on a limit, else off one. Fact 2's tail and the caption's figure. A pick that ran out
  *  with no funded year on a limit has no low year: null (the run-out population council routes fact 2 to end after its cut
@@ -821,7 +842,8 @@ function priceFigure(facts: SpendingRuleFacts, ctx: RuleWordsContext, self: stri
       facts.style === 'floor-and-ceiling' && any !== null
         ? slots.probabilityRulePairCuts(name, cut.words, cut.plural, facts.style, false, any)
         : slots.probabilityRulePairCuts(name, cut.words, cut.plural, facts.style, facts.style === 'guardrails' && side.skip)
-    const lead = `${pairCut}${facts.style === 'floor-and-ceiling' ? yearsOnLimitOf(facts) : ''}`
+    // Its typical years name what its count names, its lowest spending (U10's small read, P-W1).
+    const lead = `${pairCut}${facts.style === 'floor-and-ceiling' ? yearsOnLimitOf(facts, ctx, 'lowest') : ''}`
     // The run-out rule first: the cut count, then the run-out lead (the council's "On the pair").
     if (ranOutPick(facts)) return `${lead} ${runOutLead(facts, name)}`
     if (facts.style === 'floor-and-ceiling' && d !== undefined && onLimit(d)) return pinnedWords(name, self, d, facts, ctx, any)
@@ -1231,7 +1253,7 @@ const lowReserve = (name: string, style: SpendingStyleKind, self: string, ctx: R
   slots.probabilityRuleDeepestTie(name, WIDE_FUTURES, true, copy.probabilityRuleJustUnder, self, w.grain, w.grain, ctx.couple ? 'couple' : null, ctx.medical, true),
   // A pick that ran out leads the caption with the run-out lead and the short tail: held apart, in `ruleRowReserve`.
   ...pinnedForms(style, self, ctx, w).flatMap((f) => {
-    const tail = `${WIDE_YEARS}${fact && formRanged(f) ? ` ${movesReserve(f.lead, ctx)}` : ''}${fact ? skipToEssentialsOf(style, w.skip, ctx) : ''}`
+    const tail = `${leadYears(f.lead, ctx)}${fact && formRanged(f) ? ` ${movesReserve(f.lead, ctx)}` : ''}${fact ? skipToEssentialsOf(style, w.skip, ctx) : ''}`
     // Floor and Ceiling: its count of futures with any year cut can lead (U10's second read, B-H5).
     return [`${slots.probabilityRulePinned(name, WIDE_FUTURES, true, f, ctx.medical, style === 'floor-and-ceiling' ? WIDE_ANY : null)}${tail}`]
   }),
@@ -1244,14 +1266,14 @@ const lowReserve = (name: string, style: SpendingStyleKind, self: string, ctx: R
 /** The pair law's cut-count lead at its widest (Floor and Ceiling's count is of futures with at least one year at its
  *  lowest, its typical years following it, and its count of futures with any year cut leading it: U10's second read,
  *  B-H5). */
-const pairLeadReserve = (name: string, style: SpendingStyleKind, w: ReserveWidths): string =>
-  style === 'floor-and-ceiling' ? `${slots.probabilityRulePairCuts(name, WIDE_FUTURES, true, style, false, WIDE_ANY)}${WIDE_YEARS}` : slots.probabilityRulePairCuts(name, WIDE_FUTURES, true, style, w.skip)
+const pairLeadReserve = (name: string, style: SpendingStyleKind, ctx: RuleWordsContext, w: ReserveWidths): string =>
+  style === 'floor-and-ceiling' ? `${slots.probabilityRulePairCuts(name, WIDE_FUTURES, true, style, false, WIDE_ANY)}${wideYears('lowest', ctx)}` : slots.probabilityRulePairCuts(name, WIDE_FUTURES, true, style, w.skip)
 
 /** The run-out lead at its widest (the run-out count in its widest words, then the after-run-out line). */
 const runOutLeadReserve = (name: string): string => `${slots.probabilityRuleFactRunOuts(WIDE_FUTURES, true, name)} ${copy.probabilityRuleFactRunOutsAfter}`
 
 const pairReserve = (name: string, style: SpendingStyleKind, self: string, ctx: RuleWordsContext, w: ReserveWidths): string[] => {
-  const lead = pairLeadReserve(name, style, w)
+  const lead = pairLeadReserve(name, style, ctx, w)
   // A pick that ran out leads with the run-out lead and the short tail: held apart, in `ruleRowReserve`.
   return [
     `${lead} ${slots.probabilityRulePairWorst(copy.probabilityRuleJustUnder, self, w.grain, w.grain, ctx.couple ? 'couple' : null, ctx.medical, true)}`,
@@ -1259,8 +1281,8 @@ const pairReserve = (name: string, style: SpendingStyleKind, self: string, ctx: 
     `${lead} ${slots.probabilityRuleNeverBelow(name, self, true)}`,
     ...pinnedForms(style, self, ctx, w).map((f) =>
       style === 'guardrails'
-        ? `${lead} ${slots.probabilityRulePinned(null, WIDE_FUTURES, true, f, ctx.medical)}${WIDE_YEARS}`
-        : `${slots.probabilityRulePinned(name, WIDE_FUTURES, true, f, ctx.medical, WIDE_ANY)}${WIDE_YEARS}`,
+        ? `${lead} ${slots.probabilityRulePinned(null, WIDE_FUTURES, true, f, ctx.medical)}${leadYears(f.lead, ctx)}`
+        : `${slots.probabilityRulePinned(name, WIDE_FUTURES, true, f, ctx.medical, WIDE_ANY)}${leadYears(f.lead, ctx)}`,
     ),
   ]
 }
@@ -1276,7 +1298,7 @@ function ruleRowReserve(selves: readonly string[], ctx: RuleWordsContext, w: Res
     const name = styleName(style)
     text.push(slots.probabilityRuleRow(name, slots.xOfTenAtCeiling()), slots.probabilityRuleRowPending(name), slots.probabilityRuleRowUnread(name))
     // A pick that ran out: the run-out lead (after the pair's cut count on the pair) and the short tail.
-    caption.push(`${ctx.pair ? `${pairLeadReserve(name, style, w)} ` : ''}${runOutLeadReserve(name)}${shortTail}`)
+    caption.push(`${ctx.pair ? `${pairLeadReserve(name, style, ctx, w)} ` : ''}${runOutLeadReserve(name)}${shortTail}`)
     for (const self of selves) {
       const lows = lowReserve(name, style, self, ctx, w)
       const figures = [
@@ -1321,11 +1343,16 @@ interface FactsExtra {
   /** The facts heading's count as it prints there and its tenths (10 at the ceiling's words), U10's walk, C-W10 fork b:
    *  fact 3's run-outs tie to it; undefined where the heading prints none. */
   readonly headingCount: { readonly words: string; readonly tenths: number } | undefined
+  /** The side's own budget lines that end, where they are all that moves its spending from year to year (U10's small
+   *  read, P-W2, `budgetLineEndsAlone`), each with its last calendar year; null otherwise, and for a copy that did not
+   *  apply. Fact 2's range sentence then names them. */
+  readonly lineEnds: readonly BudgetLineEnd[] | null
 }
 
 /** A side's facts' extras from its own copy (null: a what-if whose copy did not apply: no stop sentence, and the medical
  *  said in fact 2 wherever the plan holds it). `namesMedical` reads the promise R9's line in the same group prints, from
- *  the same reading (`facts`), so the medical is said exactly once. */
+ *  the same reading (`facts`), so the medical is said exactly once. A line's years count from the rule's stop: the
+ *  pairing's date on the date route (the rule's own), else the plan's first year (all retired). */
 function factsExtraOf(
   d: ScenarioDraft | null,
   facts: SpendingRuleFacts,
@@ -1338,7 +1365,9 @@ function factsExtraOf(
   const promise = promiseOf(d, facts)
   // Its range form (U10's second read, B-W11) names the medical too, as its last argument.
   const range = promise === null ? promiseRangeOf(d, facts) : null
+  const stop = pairing.date ?? (d !== null && !isDateRoute(d) ? d.startCalendarYear : null)
   return {
+    lineEnds: d === null || stop === null ? null : budgetLineEndsAlone(d, stop),
     stops:
       style?.style === 'guardrails' ? { cutBeforeAge: style.cutBeforeAge, raiseBeforeAge: style.raiseBeforeAge, skip: style.skipInflationAfterLoss, door: isPlan } : undefined,
     pairing,
@@ -1449,7 +1478,7 @@ function factsOf(facts: SpendingRuleFacts, ctx: RuleWordsContext, self: string, 
   const low = lowOrNone === null ? '' : ` ${lowOrNone}`
   // A range says once more, in fact 2, that its dollars move with the year (never where only the plan moves).
   const form = d !== undefined && onLimit(d) ? pinnedFormOf(facts.style, d, self, ctx) : undefined
-  const moves = form !== undefined && formRanged(form) ? ` ${limitMovesOf(d?.limit, ctx)}` : ''
+  const moves = form !== undefined && formRanged(form) ? ` ${limitMovesOf(d?.limit, ctx, extra.lineEnds)}` : ''
   const medApart = ctx.medical && !extra.namesMedical ? ` ${slots.probabilityRuleMedicalApart(name, exactDollars(ctx.medicalDollars))}` : ''
   if (facts.style === 'guardrails') {
     const cut = futuresOf(facts.cutFutures, n)
@@ -1476,7 +1505,7 @@ function factsOf(facts: SpendingRuleFacts, ctx: RuleWordsContext, self: string, 
         ? d !== undefined
           ? `${pinnedWords(name, self, d, facts, ctx, any)}${moves}`
           : `${low.trimStart()}${moves}`
-        : `${slots.probabilityRuleFactLimitAny(atLimit.words, atLimit.plural, ctx.essentials, facts.limitsMet, any)}${yearsOnLimitOf(facts)}${low}`
+        : `${slots.probabilityRuleFactLimitAny(atLimit.words, atLimit.plural, ctx.essentials, facts.limitsMet, any)}${yearsOnLimitOf(facts, ctx)}${low}`
     out.push({ label: copy.probabilityRuleFactLimitLabel, text: `${text}${medApart}${extra.ceiling}` })
   }
   const runOuts = futuresOf(facts.runOuts, n)
@@ -1579,7 +1608,8 @@ function factsReserve(sideName: string, style: SpendingStyleKind, ctx: RuleWords
           label: copy.probabilityRuleFactLimitLabel,
           text: `${longest([
             // Its count of futures with any year cut leads its count on a limit (U10's second read, B-H5).
-            `${longest((['lower', 'essentials', 'both'] as const).map((met) => slots.probabilityRuleFactLimitAny(WIDE_FUTURES, true, ctx.essentials, met, WIDE_ANY)))}${WIDE_YEARS} ${longest([offLow, ...selves.map((self) => slots.probabilityRuleNeverBelow(name, self, true))])}`,
+            // Each limit's count with its own typical years (U10's small read, P-W1).
+            `${longest((['lower', 'essentials', 'both'] as const).map((met) => `${slots.probabilityRuleFactLimitAny(WIDE_FUTURES, true, ctx.essentials, met, WIDE_ANY)}${wideYears(met === 'both' ? 'lowest' : met, ctx)}`))} ${longest([offLow, ...selves.map((self) => slots.probabilityRuleNeverBelow(name, self, true))])}`,
             low,
           ])}${medApart}${ceilingReserve(selves)}`,
         },
@@ -2701,12 +2731,15 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
     const spend = raw === null ? undefined : spendClauseFor(snapshot.spend, raw, answer.result.headline.outcomeState)
     // The run's own budget: a repeat charged in its first year makes the quoted spend that year's (gap 4's U15).
     const firstYear = firstYearRepeatOf(answer.draft.budget)
+    // …or a line inside it that ends before the plan's last year (U10's small read, P-H2): the quoted spend is then the
+    // first year's too, never one that holds. A budget with neither prints the clause as it was.
+    const ending = firstYearEndingOf(answer.draft)
     // …and the run's own loans, which come on top of that spend (gap 4's U13: the spend never holds a loan).
     const loans = loansBesideSpending(answer.draft.loans)
     const planRuleName = planStyle !== undefined ? styleName(planStyle) : undefined
     // The plan's own room, trim or hold clause reads it with spending as entered, said at its head where the plan holds a
     // style (U10's walk, B-W2 and C-W7); a plan with no style reads as before.
-    const verdict = raw === null ? null : composeVerdictReading(raw, spend, firstYear, clauseRules, loans, planRuleName)
+    const verdict = raw === null ? null : composeVerdictReading(raw, spend, firstYear, clauseRules, loans, planRuleName, ending)
     // R11, R23 (gap 9's U7): where the plan holds a style, the lead heading all five tabs names its count as your plan with
     // spending as entered, without the rule, and says the rule's reading is lower where the headline's own run reads it so. The
     // "where" clause rides the values-note row (measured: the merged lead wrapped). The lead's widest form is held
@@ -2736,7 +2769,7 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
     // Held while pending AND once sized: the reserve is the sized sentence at its widest figure, so the landed clause
     // sits inside the box the pending one held (measured: dropping the reserve at the landing moved the R13 caveat
     // 40 px up on `surplus`). The reserve carries the plan's rules and the loans too, or the landed clause outgrows it.
-    if (raw !== null && (spend?.kind === 'pending' || spend?.kind === 'sized')) clauseReserve = reserveClauseFor(raw, firstYear, clauseRules, loans, planRuleName) ?? undefined
+    if (raw !== null && (spend?.kind === 'pending' || spend?.kind === 'sized')) clauseReserve = reserveClauseFor(raw, firstYear, clauseRules, loans, planRuleName, ending) ?? undefined
     if (spend !== undefined) spendState = spend.kind
   } else if (elevated.kind === 'date' && elevated.view.kind === 'dates') {
     const v = elevated.view

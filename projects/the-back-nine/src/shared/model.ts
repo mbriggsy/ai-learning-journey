@@ -1660,7 +1660,8 @@ export interface SpendingRuleFacts {
   readonly cutFutures: number
   /** Guardrails only (pass 3, the review's blocker 3): futures with at least one of its cuts, counted once, the
    *  after-death window included (`cuts > 0`). The pair caption's count, where "at least one of its cuts" names every
-   *  cut; {@link cutFutures} keeps fact 2's own words ("not counting cuts in the year one of you is left on your own…").
+   *  cut; {@link cutFutures} keeps fact 2's own words ("Outside the year one of you is left on your own and the three
+   *  years after…").
    *  `undefined` for Floor and Ceiling. */
   readonly anyCutFutures: number | undefined
   /** Both rules (pass 3, the review's blocker 1): futures with ANY year on a limit, read at the cent on what the year

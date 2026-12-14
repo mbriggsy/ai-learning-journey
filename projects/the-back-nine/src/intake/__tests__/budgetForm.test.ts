@@ -14,10 +14,13 @@ import type { ScenarioDraft } from '@store/memoryModel'
 import { copy, slots } from '@ui/copy'
 import { DEV_SEEDS } from '@ui/devSeeds'
 import { medicareCostTrend } from '@engine/constants'
+import { buildSpineParams, oneTimeYearRange } from '../intakeMap'
 import {
   BUDGET_ERROR_COPY,
   budgetApplyFor,
+  budgetLineEndsAlone,
   budgetReadout,
+  firstYearEndingOf,
   freshLine,
   lineChangeOf,
   lineErrorSlot,
@@ -270,5 +273,56 @@ describe('the readout with a repeat charged in the first year (gap 4’s U8)', (
     expect(mid, 'the staged lines hold no repeat: their own total is "a year"').toContain(slots.budgetRunningTotal('78,000'))
     const car: BudgetLineItem = { id: 'line-car', category: 'transportation', label: 'A new car', annualAmountReal: 40_000, tier: 'essentials', startYear: 0, everyYears: 5 }
     expect(texts(DEV_SEEDS.dip, [...DEV_SEEDS.dip.budget!, car])).toContain(slots.budgetAnchorLead('78,000'))
+  })
+})
+
+// U10's small read (b9-103): P-H2's line in the verdict's first-year spend that ends, and P-W2's lines that end as all
+// that moves the spending. State 06's draft: `budgetguardrails` with its "Mortgage & taxes" ($18,000) ended after its 8th
+// year, as the Caddie walk's B4 does it in the Living drawer.
+describe('the budget lines that end (U10’s small read, P-H2 and P-W2)', () => {
+  const bg = DEV_SEEDS.budgetguardrails
+  const endFirst = (d: ScenarioDraft, endYear: number): ScenarioDraft => ({ ...d, budget: d.budget!.map((l, i) => (i === 0 ? { ...l, endYear } : l)) })
+  const ended = endFirst(bg, 8)
+  const sum = (b: NonNullable<ReturnType<typeof buildSpineParams>>['budget'], k: number) => (b!.sticky[k] ?? 0) + (b!.scalableEssentials[k] ?? 0) + (b!.discretionary[k] ?? 0)
+
+  it('the line, its first-year cost and its last year; the run the engine is handed charges it through 2034 and not in 2035', () => {
+    expect(firstYearEndingOf(ended)).toEqual({ name: 'Mortgage & taxes', amount: '18,000', lastYear: 2034, more: 0 })
+    // The engine check: the spine params' compiled budget (what `simulate.ts` reads at k = t on an all-retired plan) holds
+    // the line in the plan's 9th year (k = 8, 2034) and drops it by exactly its $18,000 the year after.
+    const params = buildSpineParams(ended)!
+    expect(bg.startCalendarYear + 8).toBe(2034)
+    expect(sum(params.budget, 8) - sum(params.budget, 9)).toBe(18_000)
+    expect(sum(params.budget, 0)).toBe(sum(params.budget, 8))
+    // A second line that ends is counted, the first in the budget's order named.
+    const two = { ...ended, budget: ended.budget!.map((l) => (l.label === 'See the kids' ? { ...l, endYear: 3 } : l)) }
+    expect(firstYearEndingOf(two)).toEqual({ name: 'Mortgage & taxes', amount: '18,000', lastYear: 2034, more: 1 })
+  })
+
+  it('none where no line in the first year ends inside the plan: every line lifelong, a repeat, a later start, $0, an end at the plan’s last year, a still-working plan', () => {
+    expect(firstYearEndingOf(bg)).toBeNull()
+    expect(firstYearEndingOf(DEV_SEEDS.floorceiling), 'no budget').toBeNull()
+    const set = (patch: Partial<BudgetLineItem>) => ({ ...bg, budget: bg.budget!.map((l, i) => (i === 0 ? { ...l, ...patch } : l)) }) as ScenarioDraft
+    expect(firstYearEndingOf(set({ endYear: 8, everyYears: 2 })), 'a repeat has its own words').toBeNull()
+    expect(firstYearEndingOf(set({ startYear: 2, endYear: 8 })), 'not in the first year').toBeNull()
+    expect(firstYearEndingOf(set({ endYear: 8, annualAmountReal: 0 })), '$0').toBeNull()
+    const last = oneTimeYearRange(bg).last!
+    expect(firstYearEndingOf(set({ endYear: last - bg.startCalendarYear })), 'charged through the plan’s last year').toBeNull()
+    expect(firstYearEndingOf(set({ endYear: last - bg.startCalendarYear - 1 }))?.lastYear, 'its year before the last').toBe(last - 1)
+    expect(firstYearEndingOf(endFirst(DEV_SEEDS.dateguardrails, 8)), 'the date route').toBeNull()
+  })
+
+  it('P-W2: the lines that end, where they alone move the spending; null where a repeat, a later start or a rate of its own moves it too', () => {
+    expect(budgetLineEndsAlone(ended, 2026)).toEqual([{ name: 'Mortgage & taxes', lastYear: 2034 }])
+    // The date route counts a line's years from the work stop.
+    expect(budgetLineEndsAlone(endFirst(DEV_SEEDS.dateguardrails, 8), 2033)).toEqual([{ name: 'Mortgage & taxes', lastYear: 2041 }])
+    expect(budgetLineEndsAlone(bg, 2026), 'nothing ends').toBeNull()
+    const plus = (patch: Partial<BudgetLineItem>) => ({ ...ended, budget: ended.budget!.map((l) => (l.label === 'See the kids' ? { ...l, ...patch } : l)) }) as ScenarioDraft
+    expect(budgetLineEndsAlone(plus({ everyYears: 3 }), 2026), 'a repeat').toBeNull()
+    expect(budgetLineEndsAlone(plus({ startYear: 4 }), 2026), 'a later start').toBeNull()
+    expect(budgetLineEndsAlone(plus({ growthRate: 0 }), 2026), 'a rate of its own').toBeNull()
+    expect(budgetLineEndsAlone(plus({ endYear: 3 }), 2026), 'two lines that end').toEqual([
+      { name: 'Mortgage & taxes', lastYear: 2034 },
+      { name: 'See the kids', lastYear: 2029 },
+    ])
   })
 })

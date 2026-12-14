@@ -2940,3 +2940,103 @@ for (const size of SIZES) {
     })
   })
 }
+
+// ── Gap 9's U10 fix round 3, section C3 (b9-103): Probability after the small read. A line that ends in the first year's
+//    spend named in the room clause (P-H2: the walk's state 06, `budgetguardrails` on Floor and Ceiling with its mortgage
+//    ended after year 8, and the same ending on `budget`, no style), the typical years naming their limit (P-W1: every
+//    rule seed's caption and fact 2), Guardrails' fact 2 with its scope first (the overrule: the two-change what-if, state
+//    08), fact 2's range sentence naming the line that ends (P-W2: state 06); and the still-working route, where no room
+//    clause prints (`dateguardrails`, and `dip` with a line ended). Filter `-g "C3's Probability words"`; run with
+//    `RC_UNIT=u10-fix3/C3`. ──────────────────────────────────────────────────────────────────────────────────────────────
+/** In the Living drawer: the first line's "Through year" set to `year`, and (optionally) Floor and Ceiling picked, saved. */
+async function endFirstLine(page: Page, phone: boolean, year: number, fc: boolean, finalMs: number): Promise<void> {
+  await openLivingDrawer(page, phone)
+  const dialog = page.getByRole('dialog', { name: copy.profileKindLiving })
+  if (fc) {
+    await dialog.locator('[data-choice-group="living-style"] label[data-choice="floor-and-ceiling"]').click()
+    await expect(dialog.locator('[data-spend-style-settings="floor-and-ceiling"]')).toBeVisible()
+  }
+  const through = dialog.getByRole('textbox', { name: copy.budgetWindowThroughLabel }).first()
+  await through.scrollIntoViewIfNeeded()
+  await through.click()
+  await through.fill(String(year))
+  await through.press('Tab')
+  await dialog.getByRole('button', { name: copy.profileDrawerSave, exact: true }).click()
+  await expect(page.getByRole('dialog')).toHaveCount(0, { timeout: 10_000 })
+  await expect(page.locator(SETTLED_RESULT)).toBeAttached({ timeout: finalMs })
+}
+
+/** Probability's shots, then the key-metric column alone (the room clause's slot). */
+async function c3Shots(page: Page, findings: Record<string, Audit>, id: string, seed: string, tag: string): Promise<void> {
+  await probShots(page, findings, id, seed, tag)
+  const metrics = page.locator('[data-metrics]')
+  if ((await metrics.count()) > 0) {
+    await metrics.scrollIntoViewIfNeeded()
+    await metrics.screenshot({ path: `${OUT}/${id}-${seed}-${tag}-metrics.png` })
+  }
+  await page.evaluate(() => window.scrollTo(0, 0))
+}
+
+for (const size of SIZES) {
+  test.describe(`${UNIT} look, C3's Probability words at ${size.tag}`, () => {
+    test.use({ ...size.use, reducedMotion: 'reduce' })
+
+    test('retired: ?seed=budgetguardrails as it loads, then on Floor and Ceiling with its mortgage ended (state 06); ?seed=floorceiling; ?seed=budget with its mortgage ended, no style', async ({ page }) => {
+      test.setTimeout(FINAL_TIER_MS * 6 + 360_000)
+      const findings: Record<string, Audit> = {}
+      let seed = 'budgetguardrails'
+      await enterShell(page, seed)
+      await showScreen(page, PROBABILITY, size.phone)
+      await c3Shots(page, findings, 'c3-prob', seed, size.tag)
+      await endFirstLine(page, size.phone, 8, true, FINAL_TIER_MS)
+      await showScreen(page, PROBABILITY, size.phone)
+      await expect(page.locator('main.result [aria-busy="true"]')).toHaveCount(0, { timeout: 120_000 })
+      await c3Shots(page, findings, 'c3-range', seed, size.tag)
+      seed = 'floorceiling'
+      await enterShell(page, seed)
+      await showScreen(page, PROBABILITY, size.phone)
+      await c3Shots(page, findings, 'c3-prob', seed, size.tag)
+      seed = 'budget'
+      await enterShell(page, seed)
+      await endFirstLine(page, size.phone, 8, false, FINAL_TIER_MS)
+      await showScreen(page, PROBABILITY, size.phone)
+      await expect(page.locator('main.result [aria-busy="true"]')).toHaveCount(0, { timeout: 120_000 })
+      await c3Shots(page, findings, 'c3-ends-nostyle', seed, size.tag)
+      console.log(`[rc-look ${UNIT} C3 retired ${size.tag}] ${JSON.stringify(findings)}`)
+      auditAll(findings)
+    })
+
+    test('retired: ?seed=budgetguardrails, one line lowered and the what-if on Floor and Ceiling (state 08)', async ({ page }) => {
+      test.setTimeout(FINAL_TIER_MS + 600_000)
+      const seed = 'budgetguardrails'
+      await enterShell(page, seed)
+      const findings: Record<string, Audit> = {}
+      await showScreen(page, PROBABILITY, size.phone)
+      const line = (DEV_SEEDS.budgetguardrails.budget ?? []).find((l) => l.tier === 'discretionary' && l.label !== '')!.label
+      const tray = await openTrayC(page)
+      await lowerLineC(tray, line, 4_000)
+      await pickStyleC(page, tray, copy.spendStyleFloorCeiling)
+      await refreshTrayC(page, tray, size.phone)
+      if (size.phone && (await page.locator('#b9-action-items').count()) > 0) await page.keyboard.press('Escape')
+      await c3Shots(page, findings, 'c3-twochange', seed, size.tag)
+      console.log(`[rc-look ${UNIT} C3 twochange ${size.tag}] ${JSON.stringify(findings)}`)
+      auditAll(findings)
+    })
+
+    test('still working: ?seed=dateguardrails as it loads; ?seed=dip with its first line ended (no room clause on this route)', async ({ page }) => {
+      test.setTimeout(FINAL_TIER_MS * 8 + 360_000)
+      const findings: Record<string, Audit> = {}
+      let seed = 'dateguardrails'
+      await enterStyledShell(page, seed)
+      await showScreen(page, PROBABILITY, size.phone)
+      await c3Shots(page, findings, 'c3-prob', seed, size.tag)
+      seed = 'dip'
+      await enterStyledShell(page, seed)
+      await endFirstLine(page, size.phone, 8, false, 2 * FINAL_TIER_MS)
+      await showScreen(page, PROBABILITY, size.phone)
+      await c3Shots(page, findings, 'c3-ends-working', seed, size.tag)
+      console.log(`[rc-look ${UNIT} C3 working ${size.tag}] ${JSON.stringify(findings)}`)
+      auditAll(findings)
+    })
+  })
+}

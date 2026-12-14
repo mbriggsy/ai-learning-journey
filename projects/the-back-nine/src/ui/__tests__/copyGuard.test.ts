@@ -882,6 +882,23 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
         slots.verdictTrimSized('9,833', '6,400', q),
       ].join(' ')
     })(),
+    // U10's small read, P-H2: every clause form that quotes the entered spend, with a line in it that ends, alone, with
+    // more, and after a repeat's words.
+    verdictFirstYearEnds: (() => {
+      const q = slots.verdictFirstYearEnds('Mortgage & taxes', '18,000', 2034, 0)
+      const q2 = slots.verdictFirstYearEnds('Mortgage & taxes', '18,000', 2034, 2)
+      const both = slots.verdictFirstYear('A new car', '40,000', 5, 0) + slots.verdictFirstYearEnds('Mortgage & taxes', '18,000', 2034, 1, true)
+      return [
+        slots.verdictRoomClause('5,470', q),
+        slots.verdictRoomLead('5,470', q2),
+        slots.verdictRoomWithinStep('5,470', q),
+        slots.verdictRoomSurvivorShort('5,470', q),
+        slots.verdictRoomSized('5,470', '6,400', both),
+        slots.verdictTrimClause('5,470', q),
+        slots.verdictTrimLead('5,470', both),
+        slots.verdictTrimSized('5,470', '4,400', q),
+      ].join(' ')
+    })(),
     // Gap 4's U13: every clause form that quotes the entered spend, with the loan payments after it (with an end year,
     // with none), and with the first-year words before them.
     verdictLoans: (() => {
@@ -1595,7 +1612,12 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
       slots.probabilityRuleDeepest('Guardrails', '60%', 'your plan', '35,300', '58,500', 'alone', false, true),
     ].join(' '),
     probabilityRuleNeverBelow: [slots.probabilityRuleNeverBelow('Guardrails', 'your plan'), slots.probabilityRuleNeverBelow('Floor and Ceiling', 'this what-if', true)].join(' '),
-    probabilityRuleYearsOnLimit: [slots.probabilityRuleYearsOnLimit(12), slots.probabilityRuleYearsOnLimit(1)].join(' '),
+    probabilityRuleYearsOnLimit: [
+      slots.probabilityRuleYearsOnLimit(12, 'lower', 'your essentials'),
+      slots.probabilityRuleYearsOnLimit(9, 'essentials', 'your essentials'),
+      slots.probabilityRuleYearsOnLimit(7, 'lowest', 'the part of your spending that has to hold'),
+      slots.probabilityRuleYearsOnLimit(1, 'essentials', 'the part of your spending that has to hold'),
+    ].join(' '),
     probabilityRuleSkipToEssentials: [slots.probabilityRuleSkipToEssentials('your essentials'), slots.probabilityRuleSkipToEssentials('the part of your spending that has to hold')].join(' '),
     probabilityRuleOwnSettings: slots.probabilityRuleOwnSettings('Guardrails'),
     probabilityRuleRowsWhere: [
@@ -1626,7 +1648,8 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
         slots.probabilityRulePinned('Floor and Ceiling', 'fewer than 1 in 100 futures', false, { lead: { kind: 'either', share: null, self: 'your plan', essentials: 'your essentials', thatYear: false }, couple: null, alone: null, twoPeople: true }, false),
       ].join(' ')
     })(),
-    probabilityRuleLimitMoves: [slots.probabilityRuleLimitMoves('essentials', 'your essentials', true), slots.probabilityRuleLimitMoves('essentials', 'the part of your spending that has to hold', false), slots.probabilityRuleLimitMoves('lower', 'your essentials', true), slots.probabilityRuleLimitMoves('both', 'your essentials', true), slots.probabilityRuleLimitMoves('switch', 'your essentials', true)].join(' '),
+    probabilityRuleLimitMovesEnds: [slots.probabilityRuleLimitMovesEnds(['Mortgage & taxes'], [2034]), slots.probabilityRuleLimitMovesEnds(['Travel', 'Mortgage & taxes'], [2034, 2030])].join(' '),
+    probabilityRuleLimitMoves: [slots.probabilityRuleLimitMoves('essentials', 'your essentials', true),slots.probabilityRuleLimitMoves('essentials', 'the part of your spending that has to hold', false), slots.probabilityRuleLimitMoves('lower', 'your essentials', true), slots.probabilityRuleLimitMoves('both', 'your essentials', true), slots.probabilityRuleLimitMoves('switch', 'your essentials', true)].join(' '),
     probabilityRulePairCuts: [
       slots.probabilityRulePairCuts('Guardrails', 'about 25 in 100 futures', true, 'guardrails'),
       slots.probabilityRulePairCuts('Guardrails', 'about 36 in 100 futures', true, 'guardrails', true),

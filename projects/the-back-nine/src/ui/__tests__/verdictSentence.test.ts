@@ -139,6 +139,68 @@ describe('the first-year repeat inside the quoted spend (gap 4’s U15)', () => 
   })
 })
 
+// U10's small read, P-H2 (the second read's B-H3): the quoted spend is the first year's wherever a line inside it ends
+// before the plan's last year, so every room and trim form says so right after the figure, with the line and its last
+// year; a plan with no such line prints each clause exactly as before. The words typed by hand.
+describe('a line that ends inside the quoted first-year spend (U10’s small read, P-H2)', () => {
+  const mortgage = { name: 'Mortgage & taxes', amount: '18,000', lastYear: 2034, more: 0 }
+  const car = { name: 'A new car', amount: '40,000', everyYears: 5, more: 0 }
+  const SHOWN: VerdictDisplay = { ...ROOM_SHOWN, spendPerMonthReal: 5_470 }
+  const TRIM_SHOWN: VerdictDisplay = { ...SHOWN, outcomeState: 'off-track', direction: 'trim' }
+  const WORDS = ' in your first year, with “Mortgage & taxes” at $18,000 in it, which ends after 2034'
+
+  it('B-H3’s sentence on state 06 (Floor and Ceiling held, spending as entered), word for word', () => {
+    expect(composeVerdictReading(SHOWN, undefined, null, undefined, null, 'Floor and Ceiling', mortgage)!.clause).toBe(
+      'With spending as entered, without Floor and Ceiling, there looks to be room to spend more than $5,470 a month in your first year, with “Mortgage & taxes” at $18,000 in it, which ends after 2034. This answer doesn’t work out how much more.',
+    )
+  })
+
+  it('every room and trim form carries the words right after the figure; with no such line every form is as it was, byte for byte', () => {
+    for (const [shown, spend] of [
+      [SHOWN, undefined],
+      [SHOWN, { kind: 'pending' }],
+      [SHOWN, { kind: 'unsized', reason: 'budget-governed' }],
+      [SHOWN, { kind: 'unsized', reason: 'within-a-step' }],
+      [SHOWN, { kind: 'unsized', reason: 'survivor-short' }],
+      [SHOWN, { kind: 'sized', monthlyReal: 6_400, failedAtMonthlyReal: 6_500 }],
+      [TRIM_SHOWN, undefined],
+      [TRIM_SHOWN, { kind: 'pending' }],
+      [TRIM_SHOWN, { kind: 'sized', monthlyReal: 4_400, failedAtMonthlyReal: 4_500 }],
+    ] as const) {
+      const who = `${shown.direction} ${spend?.kind ?? 'idle'}`
+      const plain = composeVerdictReading(shown, spend)!.clause
+      const named = composeVerdictReading(shown, spend, null, undefined, null, undefined, mortgage)!.clause
+      expect(named, who).toContain(`$5,470 a month${WORDS}`)
+      expect([named.replace(WORDS, ''), named.replace(`${WORDS},`, '')], who).toContain(plain)
+      for (const none of [undefined, null] as const) expect(composeVerdictReading(shown, spend, null, undefined, null, undefined, none)!.clause, who).toBe(plain)
+    }
+    expect(composeVerdictReading(TRIM_SHOWN, undefined, null, undefined, null, undefined, mortgage)!.clause).toBe(
+      'Spending less than $5,470 a month in your first year, with “Mortgage & taxes” at $18,000 in it, which ends after 2034, would let your plan cover more futures. This answer doesn’t work out how much less.',
+    )
+  })
+
+  it('more lines that end are counted; after a repeat it joins the repeat’s words; the loans follow both', () => {
+    expect(composeVerdictReading(SHOWN, { kind: 'pending' }, null, undefined, null, undefined, { ...mortgage, more: 1 })!.clause).toBe(
+      'There looks to be room to spend more than $5,470 a month in your first year, with “Mortgage & taxes” at $18,000 in it, which ends after 2034, and 1 more line that ends.',
+    )
+    expect(composeVerdictReading(SHOWN, { kind: 'pending' }, car, undefined, { lastYear: 2030 }, undefined, { ...mortgage, more: 2 })!.clause).toBe(
+      'There looks to be room to spend more than $5,470 a month in your first year, with “A new car” at $40,000 in it, which comes back every 5 years, and “Mortgage & taxes” at $18,000, which ends after 2034, and 2 more lines that end, on top of your loan payments through 2030.',
+    )
+  })
+
+  it('the hold and rethink clauses quote no figure, so they carry none of it; the reserve carries it and holds the landed clause', () => {
+    for (const direction of ['on-the-line', 'rethink'] as const) {
+      const shown: VerdictDisplay = { ...SHOWN, outcomeState: direction === 'rethink' ? 'already-failing' : 'borderline', direction }
+      expect(composeVerdictReading(shown, undefined, null, undefined, null, 'Guardrails', mortgage)!.clause).toBe(composeVerdictReading(shown, undefined, null, undefined, null, 'Guardrails')!.clause)
+    }
+    const reserve = reserveClauseFor(SHOWN, null, undefined, null, 'Floor and Ceiling', mortgage)!
+    expect(reserve).toContain(`$5,470 a month${WORDS}.`)
+    const landed = composeVerdictReading(SHOWN, { kind: 'sized', monthlyReal: 16_400, failedAtMonthlyReal: 16_500 }, null, undefined, null, 'Floor and Ceiling', mortgage)!.clause
+    expect(reserve.length).toBeGreaterThanOrEqual(landed.length)
+    expect(reserveClauseFor(SHOWN, null, undefined, null, 'Floor and Ceiling', null)).toBe(reserveClauseFor(SHOWN, null, undefined, null, 'Floor and Ceiling'))
+  })
+})
+
 // Gap 4's U13 (R12's loan half): the quoted spend never holds a loan, so every room and trim form names the loan payments
 // right after the figure and any first-year words, inside the sentence, with their last year; with no loan, unchanged.
 describe('the loans that come on top of the quoted spend (gap 4’s U13)', () => {

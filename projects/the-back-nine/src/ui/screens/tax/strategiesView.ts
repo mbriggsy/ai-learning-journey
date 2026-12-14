@@ -55,7 +55,7 @@ import {
   type RecommendedView,
 } from '../../recommendationView'
 import { savedRecordCardView, type RecommendationSaveRefusal, type RecommendationSaveView } from '../../recommendationSaveView'
-import { SAVED_RECORD_COPY } from '../../savedRecordCopy'
+import { rankedLine, SAVED_RECORD_COPY } from '../../savedRecordCopy'
 import { composeVerdictStateNote } from '../../stateTaxDisclosure'
 import { pinnedPageWords } from '../../workbench/pinnedLines'
 import type { MissingFactsView } from '../../missingFactDoors'
@@ -73,6 +73,8 @@ export interface RecordFace {
   readonly causes: readonly string[]
   /** The mint year, suppressed for a record minted this calendar year. */
   readonly savedIn?: string
+  /** On a plan that holds a spending style, the line saying the record was ranked without it (U10's second read, D-W4). */
+  readonly ranked?: string
 }
 
 export interface StrategiesNotice {
@@ -354,6 +356,7 @@ function recordFace(input: StrategiesInput): RecordFace | undefined {
     lead: holds ? (card.standing.clauses[0] ?? copy.recommendRecordHolds) : copy.recommendRecordSuperseded,
     causes: holds ? [] : card.standing.clauses,
     ...(card.savedIn !== undefined ? { savedIn: card.savedIn } : {}),
+    ...rankedLine(input.snapshot.draft),
   }
 }
 

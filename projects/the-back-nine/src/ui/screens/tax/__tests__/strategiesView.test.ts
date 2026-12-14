@@ -434,6 +434,15 @@ describe('Strategies: the record card and the working route', () => {
     expect(old.savedIn).toMatch(/^Saved in \d{4}\.$/)
   })
 
+  it('U10’s second read, D-W4: on a plan that holds a style the card says the record was ranked without it; never on a plan with none', () => {
+    expect(solveView(strategiesView(base({ record: record(true) }))).record!.ranked, 'no style').toBeUndefined()
+    const g = DEV_SEEDS.budgetguardrails
+    const styled = solveView(strategiesView(base({ snapshot: snap(g, headlineAnswer(g)), record: record(true) }))).record!
+    expect(styled.ranked).toBe('Ranked with spending as entered, without Guardrails.')
+    const fc = DEV_SEEDS.floorceiling
+    expect(solveView(strategiesView(base({ snapshot: snap(fc, headlineAnswer(fc)), record: record(false) }))).record!.ranked).toBe('Ranked with spending as entered, without Floor and Ceiling.')
+  })
+
   it('the record card stays beside a Winner card too (it is gated on its own data, never on the solve)', () => {
     expect(solveView(strategiesView(solved(leaveMoreRec(), { record: record(false) }))).record?.standing).toBe('superseded')
   })

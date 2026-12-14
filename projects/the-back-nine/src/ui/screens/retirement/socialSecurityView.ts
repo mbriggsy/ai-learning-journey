@@ -311,7 +311,7 @@ export interface ClaimsNotesInput {
 const asOfLine = (startCalendarYear: number, planClockYears: number): string[] => (planClockYears > 0 ? [slots.claimsAsOfBuild(startCalendarYear)] : [])
 
 function runNotes(meta: TableMeta, planClockYears: number): string[] {
-  const out = [lifespansLine(meta.people)]
+  const out = [lifespansLine(meta.people, false)]
   if (meta.route !== 'spine' && meta.stopYear !== undefined) out.push(meta.route === 'no-date' ? slots.claimsWorkStopsNoDate(meta.stopYear) : slots.claimsWorkStops(meta.stopYear))
   // A floor-keyed band: the steady rows (and every ran-out line and "No lifetime total" read from them) are the
   // essentials-only pass once work stops, said as Health Care and Cash Flows say it.

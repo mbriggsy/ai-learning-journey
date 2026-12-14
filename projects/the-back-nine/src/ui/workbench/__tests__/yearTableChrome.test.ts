@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { composeYearTable, formatTableDollars, lifespansLine, type ComposedTable } from '../yearTableChrome'
+import { composeYearTable, formatTableDollars, lifespansLine, rowNotesAt, type ComposedTable } from '../yearTableChrome'
 import { tableRunFor, type TableMeta, type TablePerson } from '../tableRun'
 import { simulate } from '@engine/simulate'
 import { DATE_OFFSET_WINDOW_TOP } from '@engine/dateSearch'
@@ -334,7 +334,26 @@ describe('composeYearTable — a flagged year says why (R13)', () => {
       }).rows[0]!.notes
     expect(said('spent', 'spent')).toEqual([slots.workbenchRowNotKeptNoCredit('3,000')])
     expect(said('not-sure', 'not-sure')).toEqual([slots.workbenchRowNotKeptNoCredit('3,000')])
-    expect(said('absent', undefined)).toEqual([slots.workbenchRowNotKeptUnsaid('3,000')])
+    // The question is on the drawer's face, unanswered: the line names it and where (U10's second read, D-W11), typed by hand.
+    expect(said('absent', undefined)).toEqual([slots.workbenchRowNotKeptUnanswered('3,000')])
+    expect(slots.workbenchRowNotKeptUnanswered('3,000')).toBe(
+      '~$3,000 was left over from pay. The tool keeps a left over only when your first working year has one and you say it’s saved, so it doesn’t keep this. Pre-retirement living expenses, under Profile → Expenses, asks “What happens to the money left over in a working year?”',
+    )
+    // …said once per table, after the first such note and its run's "The same each year", never on every run.
+    const runs = composeYearTable({
+      rows: [3_000, 3_000, 4_000].map((n, t) => distinctRow(t, { incomeNotKept: n, leftOverCredit: 0 })),
+      meta: { ...UNANSWERED, leftOverState: 'absent' },
+      view: 'steady',
+    }).rows.map((r) => r.notes)
+    expect(runs).toEqual([
+      [`${slots.workbenchNoteThrough(slots.workbenchRowNotKeptUnsaid('3,000'), 2027)} ${slots.workbenchRowNotKeptAskedWhere()}`],
+      [],
+      [slots.workbenchRowNotKeptUnsaid('4,000')],
+    ])
+    // Maps shows one year: each year names it.
+    const mapsRows = [3_000, 4_000].map((n, t) => distinctRow(t, { incomeNotKept: n, leftOverCredit: 0 }))
+    expect(rowNotesAt({ ...UNANSWERED, leftOverState: 'absent' }, mapsRows, 1)).toEqual([slots.workbenchRowNotKeptUnanswered('4,000')])
+    expect(rowNotesAt({ ...UNANSWERED, leftOverState: 'not-asked' }, mapsRows, 1)).toEqual([slots.workbenchRowNotKeptUnsaid('4,000')])
     expect(said('not-asked', undefined)).toEqual([slots.workbenchRowNotKeptUnsaid('3,000')])
     expect(said('not-asked', 'saved'), 'no picture to ask under, whatever is stored').toEqual([slots.workbenchRowNotKeptUnsaid('3,000')])
     expect(said('saved', 'saved')).toEqual([slots.workbenchRowNotKeptAboveFirstYear('3,000')])
@@ -445,6 +464,17 @@ describe('the lifespans line (KTD4)', () => {
   it('names the first to die at their own age and the survivor at the couple’s last year; one person alone', () => {
     expect(lifespansLine(META.people)).toBe(slots.workbenchLivesTwo('Sam', false, 'Sam’s', 84, 'Alex', 92))
     expect(lifespansLine([person('You', 61, 88, true)])).toBe(slots.workbenchLivesOne('you', true, 'your', 88))
+  })
+
+  it('U10’s second read, D-W13: names both markets where the page offers both, and none on a page of the steady future alone; typed by hand', () => {
+    expect(lifespansLine(META.people)).toBe(
+      'In the steady market and the rough one, Sam lives to 84, the age about half of people of Sam’s age and sex reach, and Alex to 92, the age by which the chance that either of you is still alive falls to about a half.',
+    )
+    expect(lifespansLine(META.people, false)).toBe(
+      'Sam lives to 84, the age about half of people of Sam’s age and sex reach, and Alex to 92, the age by which the chance that either of you is still alive falls to about a half.',
+    )
+    expect(lifespansLine([person('You', 61, 88, true)], false)).toBe('You live to 88, the age about half of people of your age and sex reach.')
+    expect(lifespansLine(META.people)).not.toContain('both markets')
   })
 })
 

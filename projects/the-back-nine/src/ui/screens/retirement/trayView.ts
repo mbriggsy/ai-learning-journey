@@ -721,15 +721,25 @@ export function trayView(input: TrayInput): TrayView {
     // A rule is offered where it builds (KTD14), and the plan's own and the held lever's always are, so the row shows what
     // each column holds with its way back (the withdrawal-order row's `offered` rule; the kit has no disabled option).
     const offered = STYLE_CHOICES.filter((c) => c === 'none' || rulesOffered || c === planChoice || c === value)
+    const needsHold = offered.length < STYLE_CHOICES.length
+    // Still working, a what-if's spending style is never read with its rule (R12; `whatIfRun.ts`' `keep` is false on the
+    // date route): the row says so, as the stop-year and mix rows carry their own notes (U10's walk, C-O5), in ONE note
+    // (U10's second read, D-H1): the hold note's "both can then be tried here" is false there, and "read only on your plan"
+    // is false on a plan with no style, which has no rule read at all.
+    const notes = !isDateRoute(draft)
+      ? needsHold
+        ? [copy.trayStyleNeedsHold]
+        : []
+      : needsHold
+        ? [copy.trayStyleNeedsHoldWorking]
+        : [plan === undefined ? copy.trayStyleWorkingNoStyle : copy.ruleScopeWorkingWhatIf]
     strategies.push({
       id: 'spending-style',
       lever: 'spending-style',
       label: copy.trayStyleTitle,
       compared: copy[STYLE_NAME[planChoice]],
       changed: held !== undefined,
-      // Still working, a what-if's spending style is never read with its rule (R12): the row says so, as the stop-year and
-      // mix rows carry their own notes (U10's walk, C-O5).
-      notes: [...(offered.length < STYLE_CHOICES.length ? [copy.trayStyleNeedsHold] : []), ...(isDateRoute(draft) ? [copy.ruleScopeWorkingWhatIf] : [])],
+      notes,
       control: {
         kind: 'style',
         plan,

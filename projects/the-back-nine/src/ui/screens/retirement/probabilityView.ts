@@ -2651,13 +2651,18 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
     const scope = barStyles.size === 0 ? undefined : slots.probabilityBarAsEntered(barStyles.size === 1 ? styleName([...barStyles][0]!) : null)
     // The bars' one visible title (measured ruling 5), where any side shown holds a style (Recommended's copy included).
     const title = eitherStyled ? copy.probabilityBarTitle : undefined
+    // U10's second read (D-H4 fork (a)): a Recommended side on a leave-more goal. Each bar counts pre-tax money at its
+    // full balance (`terminalMedianReal`, the buckets summed), while the goal ranks on what heirs keep after their tax
+    // (`objectiveHeadline.ts`' `afterTaxBequestPerPath`: pre-tax and HSA times one less the heirs' bracket), so a
+    // Recommended bar can stand lower than your plan's and still leave the heirs more.
+    const heirs = (pick === 'recommended' || rightPick === 'recommended') && record?.record.goal === 'leave-more' ? ` ${copy.recommendedBeforeHeirsTax}` : ''
     return {
       label: copy.probabilityBarLabel,
       ...(title !== undefined ? { title } : {}),
       note: copy.probabilityBarNote,
       ...(scope !== undefined ? { scope } : {}),
-      caption: `${copy.probabilityBarLabel}. ${copy.probabilityBarNote}${scope !== undefined ? ` ${scope}` : ''}`,
-      description: `${copy.probabilityBarDescription}${scope !== undefined ? ` ${scope}` : ''}`,
+      caption: `${copy.probabilityBarLabel}. ${copy.probabilityBarNote}${scope !== undefined ? ` ${scope}` : ''}${heirs}`,
+      description: `${copy.probabilityBarDescription}${scope !== undefined ? ` ${scope}` : ''}${heirs}`,
       scales,
       ...(differ ? { ownScales: copy.probabilityBarOwnScales } : {}),
       figures: { ...(alt !== undefined ? { alternative: alt } : {}), ...(cmp !== undefined ? { compared: cmp } : {}) },

@@ -43,6 +43,7 @@ import {
   stockDropDollars,
   STRESS_IDS,
   STRESS_RANGES,
+  taxFactor,
   taxStressUnreached,
   type SizedStressId,
   type StressBases,
@@ -462,12 +463,17 @@ const risePct = (fraction: number): string => formatPercent(Math.round(fraction 
  * (`deltaDollarBlock`). On the block's grain alone a $458 tax at 20% printed "about $500 … makes that about $500", and
  * a $12,600 tax at 5% "$13,000 … $13,000" (the adversary's finding, 2026-12-10: a rise that reads as none). The rise is
  * at least two steps, so the printed pair differs by at least one. Bare of "$", like its siblings.
+ * `factor`, where the after-figure is the before-figure times it (higher taxes' 1 + share): the grain also goes finer
+ * until the printed before times it lands on the printed after (U10's second read, D-W10: "about $17,000 … 20% higher
+ * makes that about $21,000" failed the reader's own check, $20,400; on $100 it reads "about $17,500 … about $21,000").
  */
-export function risePair(before: number, after: number): (v: number) => string {
+export function risePair(before: number, after: number, factor?: number): (v: number) => string {
   const rise = Math.abs(after - before)
   const block = Math.min(1_000, ...[before, after].map((v) => (Math.abs(v) < 10_000 ? 100 : 1_000)))
-  const step = Math.min(block, [1_000, 100, 10].find((s) => s <= rise / 2) ?? 1)
-  return (v) => formatMoney(Math.round(Math.abs(v) / step) * step)
+  const on = (v: number, s: number) => Math.round(Math.abs(v) / s) * s
+  let step = Math.min(block, [1_000, 100, 10].find((s) => s <= rise / 2) ?? 1)
+  if (factor !== undefined) while (step > 1 && on(on(before, step) * factor, step) !== on(after, step)) step /= 10
+  return (v) => formatMoney(on(v, step))
 }
 
 /**
@@ -510,7 +516,7 @@ export function sizeBase(id: SizedStressId, size: number, bases: StressBases): s
       const own = bases.firstYearTax
       if (own === undefined) return slots.stressBaseTaxes(size, usd(raisedTax(1000, size)))
       const after = raisedTax(own.tax, size)
-      const about = risePair(own.tax, after)
+      const about = risePair(own.tax, after, taxFactor(size))
       return slots.stressBaseTaxesOwn(own.year, about(own.tax), size, about(after), own.payroll, own.leavesOut)
     }
     case 'social-security': {
@@ -571,6 +577,9 @@ export function stressTrayView(pending: StressSettings, committed: StressSetting
       })
     } else rows.push({ id, label: STRESS_WORDS[id].tray, value: STRESS_WORDS[id].value })
   }
-  const limits = facts !== undefined && offers['higher-taxes'] === null && pending.on['higher-taxes'] ? taxLimitWords(facts) : []
+  // Higher taxes' lines under its row: what part of a state's income tax it can't reach, then the taxes inside the
+  // household's spending, which it never raises (U10's second read, D-H6).
+  const taxesShown = offers['higher-taxes'] === null && pending.on['higher-taxes']
+  const limits = taxesShown ? [...(facts !== undefined ? taxLimitWords(facts) : []), copy.stressTaxesInsideSpending] : []
   return { rows, refusals, limits, note: copy.stressTrayNote, pendingDiffers: !sameSettings(pending, committed), edit }
 }

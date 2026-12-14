@@ -26,7 +26,7 @@
  *
  * READ-ONLY: a read-only view carries no write action (the Keep is the page's one write).
  */
-import type { MemoryModelSnapshot, SolveAnswer } from '@store/memoryModel'
+import { rawDisplayed, type MemoryModelSnapshot, type SolveAnswer } from '@store/memoryModel'
 import type { SavedRecommendationStatus } from '@store/savedRecommendation'
 import type { BandFan, LedgerYearRow, SavedRecommendationV3 } from '@shared/model'
 import type { XAnnotation } from '@viz/bandData'
@@ -52,7 +52,7 @@ import { formatEnteredDollar, formatMmDollar, mmAxisFormatterFor } from '../../m
 import { recommendationView } from '../../recommendationView'
 import { savedRecordCardView, type RecommendationSaveView, type SavedRecordStanding } from '../../recommendationSaveView'
 import { ringReading, type RingView } from '../../ringReading'
-import { SAVED_RECORD_COPY } from '../../savedRecordCopy'
+import { rankedLine, SAVED_RECORD_COPY } from '../../savedRecordCopy'
 import { axisNumberAt, type TimeAxis } from '../../displaySettings'
 import { composeVerdictStateNote } from '../../stateTaxDisclosure'
 import { recommendationBundle } from '../../workbench/railChrome'
@@ -159,6 +159,8 @@ export type RecCardView =
       readonly supersededMark?: string
       readonly savedIn?: string
       readonly tryIt?: { readonly label: string }
+      /** Ranked without the plan's spending style (U10's second read, D-W4): `rankedLine`. */
+      readonly ranked?: string
     }
 
 export interface SnapshotView {
@@ -172,6 +174,10 @@ export interface SnapshotView {
     /** R23's line (gap 9's U9): every figure on the page is your plan with spending as entered, without its rule, and
      *  where the rule's own reading is. In the ring card, under the state clause; null with no style or no answer. */
     readonly ruleClause: string | null
+    /** Where the engine reads the plan close to the line (its dollar reading's direction `on-the-line`), Probability's own
+     *  hold clause under the ring (U10's second read, D-H5: a Floor and Ceiling home read a flat "9 of 10 / On track"
+     *  where Probability says the plan sits close to the line). Null elsewhere. */
+    readonly closeToLine: string | null
   }
   readonly stats: StatsView
   readonly invested: InvestedView
@@ -454,6 +460,7 @@ function recView(snapshot: MemoryModelSnapshot, rec: SnapshotRecommendationInput
       ...(card.standing.kind === 'superseded' ? { supersededMark: copy.snapshotRecSuperseded } : {}),
       ...(card.savedIn !== undefined ? { savedIn: card.savedIn } : {}),
       ...(tryIt !== undefined ? { tryIt } : {}),
+      ...rankedLine(snapshot.draft),
     }
   }
   return { kind: 'none', words: copy.snapshotRecNone, findOne: copy.snapshotRecFindOne }
@@ -470,10 +477,14 @@ export function snapshotView(input: SnapshotInput): SnapshotView {
   const shown = answer.kind === 'headline' || answer.kind === 'date' ? answer : undefined
   const stateClause = shown === undefined ? null : composeVerdictStateNote(pricedStateForRun(shown.draft), false)
   const ruleClause = shown === undefined ? null : (input.ruleClause ?? null)
+  // The verdict's own direction (`rawDisplayed`, the triple Probability's verdict reads): its hold clause, said with
+  // spending as entered where the plan holds a style, as Probability says it (`composeVerdictReading`'s `rule`).
+  const raw = view.kind === 'reading' && answer.kind === 'headline' ? rawDisplayed(answer) : null
+  const closeToLine = raw !== null && raw.direction === 'on-the-line' && answer.kind === 'headline' ? slots.verdictHoldClause(answer.draft.spendingStyle !== undefined) : null
   let missing: SnapshotView['ring']['missing']
   if (view.kind === 'fallback') missing = missingFactsView(missingRequiredFacts(snapshot.draft), snapshot.draft, readOnly)
   return {
-    ring: { title: copy.snapshotRingTitle, view, ...(missing !== undefined ? { missing } : {}), stateClause, ruleClause },
+    ring: { title: copy.snapshotRingTitle, view, ...(missing !== undefined ? { missing } : {}), stateClause, ruleClause, closeToLine },
     stats: statsView(steady, isDateRoute(shown?.draft ?? snapshot.draft)),
     invested: investedView(snapshot.draft, agedBalancesYear),
     fan: { title: copy.snapshotFanTitle, valuesLine: copy.bandYAxis, view: fanView(snapshot, elevated, anchor, agedBalancesYear, readOnly, timeAxis) },

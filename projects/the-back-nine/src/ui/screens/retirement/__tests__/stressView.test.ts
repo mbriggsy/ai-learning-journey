@@ -12,7 +12,7 @@ import type { ScenarioDraft } from '@store/memoryModel'
 import { tableRequestsOn } from '../../../workbench/tableRun'
 import type { WhatIfReading } from '../../../workbench/whatIfRun'
 import { RC_HUES, RC_PAIRS, RC_SERIES } from '@viz/palette'
-import { barDetail, offerWords, sizeBase, STRESS_COLOR, STRESS_WORDS, stressTrayView, stressView, type StressPageView } from '../stressView'
+import { barDetail, offerWords, risePair, sizeBase, STRESS_COLOR, STRESS_WORDS, stressTrayView, stressView, type StressPageView } from '../stressView'
 
 /**
  * Act 6 · RC11's page and tray views (plan RC11, "Test scenarios"): Baseline equals the plan's own reading as Probability
@@ -448,19 +448,22 @@ describe('stressView — the bars', () => {
     const tray = (f?: ReturnType<typeof facts>, pending = START_SETTINGS) => stressTrayView(pending, START_SETTINGS, offers, f)
     expect(tray().rows.find((r) => r.id === 'higher-taxes')).toMatchObject({
       // RightCapital's example in dollars rides the line under the sentence, at the slider's size (`sizeBase`).
-      label: 'Every tax you pay rises by this share, every year',
+      // U10's second read, D-H6: the taxes the tool works out, never every tax paid.
+      label: 'Every tax the tool works out for your plan rises by this share, every year',
       value: '20% higher',
       slider: { min: 5, max: 20, step: 5, value: 20 },
     })
     // A state the run prices none of (absent, 'elsewhere', an unbuilt roster state): the tax sits in the spending.
-    expect(tray(facts(undefined)).limits).toEqual(['Higher taxes doesn’t raise state income tax, which isn’t priced yet.'])
+    // Every line ends on the taxes inside the household's spending (U10's second read, D-H6), typed by hand.
+    const INSIDE = 'Taxes inside your spending, such as property tax, don’t rise.'
+    expect(tray(facts(undefined)).limits).toEqual(['Higher taxes doesn’t raise state income tax, which isn’t priced yet.', INSIDE])
     // Pennsylvania with working years left: its tax on pay is the household's own figure's.
-    expect(tray(facts('PA', 5)).limits).toEqual(['Higher taxes doesn’t raise Pennsylvania’s tax on your pay in your working years.'])
+    expect(tray(facts('PA', 5)).limits).toEqual(['Higher taxes doesn’t raise Pennsylvania’s tax on your pay in your working years.', INSIDE])
     // Raised whole: North Carolina, Florida, a retired Pennsylvania plan, one stopping in its first year.
-    for (const f of [facts('NC'), facts('FL'), facts('PA'), facts('PA', 0), facts('NC', 5)]) expect(tray(f).limits).toEqual([])
-    // The line rides the row: off in the tray, no line; no facts, no line.
+    for (const f of [facts('NC'), facts('FL'), facts('PA'), facts('PA', 0), facts('NC', 5)]) expect(tray(f).limits).toEqual([INSIDE])
+    // The lines ride the row: off in the tray, none; no facts, the spending line alone.
     expect(tray(facts(undefined), { ...START_SETTINGS, on: { ...START_SETTINGS.on, 'higher-taxes': false } }).limits).toEqual([])
-    expect(tray().limits).toEqual([])
+    expect(tray().limits).toEqual([INSIDE])
   })
 
   it('the drops’ refusals say why by name, each true of every plan that reaches it', () => {
@@ -799,6 +802,25 @@ describe('sizeBase — what each size is a share of, in the plan’s own figures
     }
   })
 
+  it('U10’s second read, D-W10: higher taxes’ dollar pair passes the reader’s own check, the printed tax times the share’s factor landing on the printed after', () => {
+    // The walked budget household's 2026 tax, $17,495 (m8's probe c): on $1,000 it read "about $17,000 … about $21,000",
+    // and 17,000 × 1.2 is 20,400. Typed by hand.
+    const at = (tax: number, size: number) => sizeBase('higher-taxes', size, { ...health, firstYearTax: { year: 2026, tax, payroll: false, leavesOut: null } })
+    expect(at(17_495, 20)).toBe('Your plan’s tax for 2026 comes to about $17,500. 20% higher makes that about $21,000, usually a little more once the extra is paid from savings.')
+    // Every size on the slider and a spread of taxes: the printed pair always checks.
+    const fig = (line: string) => [...line.matchAll(/\$([\d,]+)/g)].map((m) => Number(m[1]!.replace(/,/g, '')))
+    for (const tax of [458, 3_210, 12_600, 17_495, 33_333, 64_987, 120_450]) {
+      for (const size of [5, 10, 15, 20]) {
+        const [before, after] = fig(at(tax, size)!)
+        const step = [1_000, 100, 10, 1].find((s) => before! % s === 0 && after! % s === 0)!
+        expect(Math.round((before! * (1 + size / 100)) / step) * step, `${tax} at ${size}%`).toBe(after)
+        expect(after, `${tax} at ${size}%: a rise that reads as one`).toBeGreaterThan(before!)
+      }
+    }
+    // No factor: the grain as it was.
+    expect(risePair(17_495, 20_994)(17_495)).toBe('17,000')
+  })
+
   it('a return below zero is a loss in words, never a minus sign and never "-0"', () => {
     expect(sizeBase('lower-returns', 3, health)).toBe('Your plan has stocks averaging about 5% a year after inflation, and bonds about 1%. Here stocks average about 2% and bonds a loss of about 2%.')
     expect(sizeBase('higher-inflation', 3, health)).toContain('bonds a loss of about 1.9%, down from about 1%. Anything fixed in dollars')
@@ -831,8 +853,9 @@ describe('sizeBase — what each size is a share of, in the plan’s own figures
     expect(sizeBase('higher-taxes', 20, bases)).toBe(
       'Your plan’s federal tax for 2026 comes to about $5,400. 20% higher makes that about $6,500, usually a little more once the extra is paid from savings.',
     )
+    // At 5% the $100 grain read "$5,400 … $5,600" (5,400 × 1.05 is 5,670): on $10 the pair checks (U10's second read, D-W10).
     expect(sizeBase('higher-taxes', 5, bases)).toBe(
-      'Your plan’s federal tax for 2026 comes to about $5,400. 5% higher makes that about $5,600, usually a little more once the extra is paid from savings.',
+      'Your plan’s federal tax for 2026 comes to about $5,380. 5% higher makes that about $5,650, usually a little more once the extra is paid from savings.',
     )
     // A priced state's tax is in the figure, so the line is "your plan's tax".
     expect(ownTax(DEV_SEEDS.nc)).toMatchObject({ leavesOut: null })

@@ -186,6 +186,9 @@ export interface CashFlowsInput {
    *  spending style: the host's. Null or absent with no style. Rides the folder tabs' row (`CashFlowsView.ruleScope`)
    *  and closes the CSV. */
   readonly ruleClause?: string | null
+  /** Recommended is drawn (picked, or beside your plan) and its saved record ranked on "Leave more behind" (U10's second
+   *  read, D-H4): a table that shows balances says they count pre-tax money before the heirs' tax. */
+  readonly recommendedHeirs?: boolean
 }
 
 // ---------------------------------------------------------------------------
@@ -711,18 +714,66 @@ function stopgapLines(input: CashFlowsInput, maps = false): string[] {
   ]
 }
 
+/** The lines a page prints around its table, which a file closes on too (`csvClosing`). */
+interface PageLines {
+  /** The words over the table after its first line (whose lifespans, when work stops, the aged plan, whose age is which). */
+  readonly about: readonly string[]
+  readonly tableNotes: readonly string[]
+  readonly yearNotes: readonly string[]
+  readonly sourceKey: readonly SourceKeyEntry[]
+  readonly footnotes: readonly string[]
+}
+
 /**
- * The lines that close a CSV (U10's walk, D-H3): which future the file is, the page's stopgap lines (the state clause, so
- * a file's "Income tax" never reads as the whole bill where state tax isn't priced, and the kinds line), then R23's line
- * where the run holds a spending style. The steady sentence is the page's without its pointer at the answer pinned over
- * the page, which a file has no place for.
+ * The lines that close a CSV (U10's walk, D-H3): which future the file is, then every line the page prints around its
+ * table (U10's second read, D-W2: the file once kept only the stopgaps, so it lost the lifespans, whose age is which, the
+ * year notes, the "~" key and the dollars basis), in the page's order: the words over the table, the dollars basis (on the
+ * page a button whose drawer says it, `displayTodaysDollarsLine`), the notes under the table, each year's notes, the
+ * sources key as the page prints it, the footnotes and the stopgap lines (the state clause, so a file's "Income tax" never
+ * reads as the whole bill where state tax isn't priced, and the kinds line), then R23's line where the run holds a
+ * spending style. The steady sentence is the page's without its pointer at the answer pinned over the page, which a file
+ * has no place for.
  */
-function csvClosing(input: CashFlowsInput, runs: readonly RoughRun[]): string[] {
+function csvClosing(input: CashFlowsInput, runs: readonly RoughRun[], page: PageLines): string[] {
   return [
     input.future === 'steady' ? copy.workbenchSteadyWhatFile : roughCaption(runs, input.roughYears, 'page'),
+    ...page.about,
+    copy.displayTodaysDollarsLine,
+    ...page.tableNotes,
+    ...page.yearNotes,
+    ...page.sourceKey.map((e) => `${e.label}: ${e.accounts}`),
+    ...page.footnotes,
     ...stopgapLines(input),
     ...(input.ruleClause != null ? [input.ruleClause] : []),
   ]
+}
+
+/** A year's health premiums as the Expenses drill's columns hold them: the Marketplace premium after its credit, the
+ *  Medicare bill (its income surcharge is part of it, `cashFlowsColIrmaa`) and the Medicare extras. */
+const premiumsOf = (r: LedgerYearRow): number => r.premiums.acaNet + r.premiums.medicare + r.premiums.medicareExtras
+/** A premium on a $100 grain, as its sentences quote it ("about"). */
+const aboutHundred = (v: number): string => grouped.format(Math.round(v / 100) * 100)
+const paysPremiums = (r: LedgerYearRow): boolean => Math.round(premiumsOf(r) / 100) > 0
+
+/** The Summary's line under the table where the run pays a health premium (U10's second read, D-H2): the first year it
+ *  does, with that year's figure. Null where no year pays one. */
+function premiumsNote(meta: TableMeta, rows: readonly LedgerYearRow[]): string | null {
+  const first = rows.find(paysPremiums)
+  return first === undefined ? null : slots.cashFlowsPremiumsNote(aboutHundred(premiumsOf(first)), meta.startCalendarYear + first.t)
+}
+
+/** The first working year that pays a premium, with its note (U10's second read, D-W8): one of a couple still works, the
+ *  other has stopped and is charged Medicare (a member working past 65 is charged none), and savings pay it. Null where
+ *  no such year is, or where its year doesn't read that way (a Marketplace premium, more than one worker or none stopped,
+ *  a year the money runs out). */
+function medicareWhileWorking(meta: TableMeta, rows: readonly LedgerYearRow[]): { readonly t: number; readonly note: string } | null {
+  const r = rows.find((row) => row.workingYear !== undefined && paysPremiums(row))
+  if (r === undefined || r.ranOut || r.premiums.acaNet !== 0) return null
+  const works = (i: number) => (r.payByPerson[i] ?? 0) > 0
+  const workers = meta.people.filter((_, i) => works(i))
+  const stopped = meta.people.filter((_, i) => r.alive[i] === true && !works(i))
+  if (workers.length !== 1 || stopped.length !== 1) return null
+  return { t: r.t, note: slots.cashFlowsRowMedicareWhileWorking(stopped[0]!.possessive, workers[0]!.mid, workers[0]!.you, aboutHundred(premiumsOf(r))) }
 }
 
 export function cashFlowsView(input: CashFlowsInput): CashFlowsView {
@@ -849,6 +900,7 @@ export function cashFlowsView(input: CashFlowsInput): CashFlowsView {
       // as the column's header is.
       ...(kept.has('other-inflows') ? [oneTimeWords(planMeta).pairedNote] : []),
       copy.cashFlowsPairedNote,
+      ...(input.recommendedHeirs === true && kept.has('end-total') ? [copy.recommendedBeforeHeirsTax] : []),
     ]
     // The rough caption names both runs where they stop in different years (`roughCaption`).
     const runs: RoughRun[] = [
@@ -856,6 +908,7 @@ export function cashFlowsView(input: CashFlowsInput): CashFlowsView {
       { name: whatIfName, meta: other.meta },
     ]
     const lines = aboutLines(planMeta, future, input, stops, false, runs, false)
+    const yearNotes = table.rows.flatMap((r) => r.notes.map((n) => slots.cashFlowsYearNote(r.year, n)))
     return {
       ...base,
       breadcrumb: crumbs(false),
@@ -864,11 +917,11 @@ export function cashFlowsView(input: CashFlowsInput): CashFlowsView {
       lines,
       caption: lines[0] ?? null,
       stopgaps: stopgapLines(input),
-      yearNotes: table.rows.flatMap((r) => r.notes.map((n) => slots.cashFlowsYearNote(r.year, n))),
+      yearNotes,
       tableNotes: [],
       footnotes,
       sourceKey: [],
-      csv: busy ? null : cashFlowsCsv(columns, rows, csvClosing(input, runs)),
+      csv: busy ? null : cashFlowsCsv(columns, rows, csvClosing(input, runs, { about: lines.slice(1), tableNotes: [], yearNotes, sourceKey: [], footnotes })),
       csvName: nameFor(false),
     }
   }
@@ -936,13 +989,19 @@ export function cashFlowsView(input: CashFlowsInput): CashFlowsView {
   }
   const tableRows = singleRows(meta, rows, fields)
   const inheritedNotes = inheritedYearNotes(meta, rows)
+  const whileWorking = medicareWhileWorking(meta, rows)
   const yearNotes = composed.rows.flatMap((r) => [
     ...(r.steadyFrom !== undefined ? [slots.cashFlowsYearNote(r.year, r.steadyFrom)] : []),
     ...r.notes.map((n) => slots.cashFlowsYearNote(r.year, n)),
     ...(inheritedNotes.get(r.t) ?? []).map((n) => slots.cashFlowsYearNote(r.year, n)),
+    ...(whileWorking?.t === r.t ? [slots.cashFlowsYearNote(r.year, whileWorking.note)] : []),
   ])
   const showsTotal = tab === 'accounts' && input.accounts === 'end'
   const lines = aboutLines(meta, future, input, [stopLine(meta, runName, false)], pick === 'plan', runs)
+  // The Summary's own table (no drill): its premiums sit in the Expenses drill alone, so a line says so (D-H2).
+  const premiums = tab === 'summary' && !validDrill ? premiumsNote(meta, rows) : null
+  const tableNotes = [...(premiums !== null ? [premiums] : []), ...(leavesOf(columns).some((l) => l.id === 'yield-taxed') ? [copy.cashFlowsYieldTaxedNote] : [])]
+  const footnotes = [...singleFootnotes(columns, meta, tab === 'accounts' && input.accounts === 'deposits', showsTotal), ...(input.recommendedHeirs === true && showsTotal ? [copy.recommendedBeforeHeirsTax] : [])]
   return {
     ...base,
     breadcrumb: crumbs(validDrill),
@@ -952,10 +1011,10 @@ export function cashFlowsView(input: CashFlowsInput): CashFlowsView {
     caption: lines[0] ?? null,
     stopgaps,
     yearNotes,
-    tableNotes: leavesOf(columns).some((l) => l.id === 'yield-taxed') ? [copy.cashFlowsYieldTaxedNote] : [],
-    footnotes: singleFootnotes(columns, meta, tab === 'accounts' && input.accounts === 'deposits', showsTotal),
+    tableNotes,
+    footnotes,
     sourceKey: composed.sourceKey,
-    csv: run.updating ? null : cashFlowsCsv(columns, tableRows, csvClosing(input, runs)),
+    csv: run.updating ? null : cashFlowsCsv(columns, tableRows, csvClosing(input, runs, { about: lines.slice(1), tableNotes, yearNotes, sourceKey: composed.sourceKey, footnotes })),
     csvName: nameFor(validDrill),
   }
 }

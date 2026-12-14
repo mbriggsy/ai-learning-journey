@@ -508,7 +508,7 @@ function workingView(rows: readonly LedgerYearRow[], meta: TableMeta, updating: 
     heroLine: floor ? copy.healthHeroLineSteadyEssentials : copy.healthHeroLineSteady,
     metricLines: [slots.healthLifetimeAca(lifeFig(aca)), slots.healthLifetimeMedicare(lifeFig(medicare))],
     notes,
-    footnotes: [copy.healthWorkingStopgap, ...ranOut, lifespansLine(meta.people), ...stop, ...(floor ? [copy.healthFloorTrack] : []), ...pageFootnotes(draft), ...(ruleClause !== null ? [ruleClause] : [])],
+    footnotes: [copy.healthWorkingStopgap, ...ranOut, lifespansLine(meta.people, false), ...stop, ...(floor ? [copy.healthFloorTrack] : []), ...pageFootnotes(draft), ...(ruleClause !== null ? [ruleClause] : [])],
     updating,
     updatingLabel: copy.healthRowsWaiting,
   }

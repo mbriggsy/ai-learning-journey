@@ -2573,3 +2573,251 @@ for (const size of SIZES) {
     })
   })
 }
+
+// ── Gap 9's U10 fix round 2, section D (b9-102): the other pages and the older reads, each changed state at both sizes.
+//    Snapshot on six seeds (the ring card's rule line with its costs named, D-W3; the close-to-the-line clause, D-H5; the
+//    working tax tile's label, D-W7), each frame read as drawn and again with the old words put back in the page (the
+//    "before"); the tray's spending-style row on four seeds (D-H1); Cash Flows' lines (the premiums line, D-H2; a working
+//    year's Medicare, D-W8; the unanswered left over, D-W11; the lifespans, D-W13); the saved-recommendation household
+//    (Probability's bars, D-H4; Comparisons' end labels and low line, D-W5 and D-H3; Cash Flows' balances on Recommended,
+//    D-H4; the record card's width for D-W4); Stress Test's taxes row (D-H6, D-W10); Settings → Methodology's tilt (row 4).
+//    Filter: `-g "section D's words"`; run with `RC_UNIT=u10-fix2/D`. ─────────────────────────────────────────────────────
+const D_REASON_NEW = 'needs its costs beside it: how much it cuts your spending, how often, and how often a future runs out. Those are on Retirement → Analysis'
+const D_REASON_OLD = 'needs its costs beside it, and those are on Retirement → Analysis'
+const D_TAX_NEW = 'Income tax over all the years after you stop working, added up,'
+const D_TAX_OLD = 'Total income tax after you stop working,'
+
+/** Snapshot's frame law: the ring card's caveat and the stat tiles, as drawn and with the old words put back. */
+async function dSnapshotFrame(page: Page, who: string): Promise<void> {
+  const read = () =>
+    page.evaluate(() => {
+      window.scrollTo(0, 0)
+      const b = (sel: string) => {
+        const el = document.querySelector(sel)
+        return el === null ? null : Math.round(el.getBoundingClientRect().bottom * 10) / 10
+      }
+      return { caveat: b('main.result [data-caveat]'), ring: b('[data-ring-card]'), stats: b('[data-card="stats"]') }
+    })
+  const after = await read()
+  const words = await page.evaluate(() => ({
+    rule: document.querySelector('[data-ring-card] [data-rule-scope]')?.textContent ?? null,
+    close: document.querySelector('[data-ring-close]')?.textContent ?? null,
+    stats: [...document.querySelectorAll('[data-card="stats"] p, [data-card="stats"] span')].map((e) => e.textContent ?? '').filter((t) => t.includes('tax')),
+  }))
+  await page.evaluate(
+    ({ rn, ro, tn, to }) => {
+      document.querySelector('[data-ring-close]')?.remove()
+      for (const el of document.querySelectorAll('main.result *')) {
+        if (el.children.length > 0) continue
+        if (el.textContent?.includes(rn)) el.textContent = el.textContent.replace(rn, ro)
+        if (el.textContent?.includes(tn)) el.textContent = el.textContent.replace(tn, to)
+      }
+    },
+    { rn: D_REASON_NEW, ro: D_REASON_OLD, tn: D_TAX_NEW, to: D_TAX_OLD },
+  )
+  await page.waitForTimeout(150)
+  const before = await read()
+  console.log(`[rc-look ${UNIT} D snapshot] ${who}: ${JSON.stringify({ after, before, words })}`)
+}
+
+/** A region's words, logged. */
+async function dWords(page: Page, who: string, sel: string): Promise<void> {
+  const w = await page.evaluate((s) => [...document.querySelectorAll(s)].map((e) => (e as HTMLElement).innerText), sel)
+  console.log(`[rc-look ${UNIT} D words] ${who}: ${JSON.stringify(w)}`)
+}
+
+for (const size of SIZES) {
+  test.describe(`${UNIT} look, section D's words at ${size.tag}`, () => {
+    test.use({ ...size.use, reducedMotion: 'reduce' })
+
+    for (const seed of ['floorceiling', 'budgetguardrails', 'retired', 'dateguardrails', 'datencguardrails', 'date'] as const) {
+      test(`?seed=${seed}: Snapshot's ring card and tiles, before and after; the tray's style row; Cash Flows' lines`, async ({ page }) => {
+        test.setTimeout(2 * FINAL_TIER_MS + 420_000)
+        await enterStyledShell(page, seed)
+        const findings: Record<string, Audit> = {}
+        await showScreen(page, screenById('snapshot'), size.phone)
+        await shot(page, findings, 'd-snapshot', seed, size.tag)
+        await page.screenshot({ path: `${OUT}/d-snapshot-${seed}-${size.tag}-full.png`, fullPage: true })
+        // The tray's spending-style row (D-H1).
+        await showScreen(page, PROBABILITY, size.phone)
+        const tray = await openTrayC(page)
+        const row = tray.locator('[data-tray-row="spending-style"]')
+        await row.scrollIntoViewIfNeeded()
+        await page.waitForTimeout(300)
+        await dWords(page, `tray ${seed} ${size.tag}`, '#b9-action-items [data-tray-row="spending-style"]')
+        await shot(page, findings, 'd-tray-style', seed, size.tag)
+        await row.screenshot({ path: `${OUT}/d-tray-style-row-${seed}-${size.tag}.png` })
+        if (size.phone) await page.keyboard.press('Escape')
+        else await page.getByRole('button', { name: copy.trayHandle, exact: true }).click()
+        await expect(page.locator('#b9-action-items')).toHaveCount(0)
+        // Cash Flows' Summary: the lines under the table (D-H2, D-W8, D-W11, D-W13).
+        await showScreen(page, screenById('cash-flows'), size.phone)
+        await tableLanded(page)
+        await dWords(page, `cash-flows ${seed} ${size.tag}`, '[data-cash-flows-table-notes] p, [data-cash-flows-lines] p, [data-cash-flows-year-notes] li')
+        await page.locator('[data-cash-flows-table-notes], [data-cash-flows-lines]').first().scrollIntoViewIfNeeded()
+        await page.waitForTimeout(300)
+        await page.screenshot({ path: `${OUT}/d-cash-flows-lines-${seed}-${size.tag}.png` })
+        await page.screenshot({ path: `${OUT}/d-cash-flows-${seed}-${size.tag}-full.png`, fullPage: true })
+        await page.evaluate(() => window.scrollTo(0, 0))
+        await shot(page, findings, 'd-cash-flows', seed, size.tag)
+        // Last (it writes into the page): Snapshot's frame as drawn, then with the old words put back.
+        await showScreen(page, screenById('snapshot'), size.phone)
+        await dSnapshotFrame(page, `${seed} ${size.tag}`)
+        console.log(`[rc-look ${UNIT} D ${seed} ${size.tag}] ${JSON.stringify(findings)}`)
+        auditAll(findings)
+      })
+    }
+
+    test('?seed=datesavedstale and ?seed=dip: the tray’s style row while still working; datesavedstale’s Cash Flows (a working year’s Medicare)', async ({ page }) => {
+      test.setTimeout(2 * FINAL_TIER_MS + 420_000)
+      const findings: Record<string, Audit> = {}
+      for (const seed of ['datesavedstale', 'dip'] as const) {
+        await enterStyledShell(page, seed)
+        await showScreen(page, PROBABILITY, size.phone)
+        const tray = await openTrayC(page)
+        const row = tray.locator('[data-tray-row="spending-style"]')
+        await row.scrollIntoViewIfNeeded()
+        await page.waitForTimeout(300)
+        await dWords(page, `tray ${seed} ${size.tag}`, '#b9-action-items [data-tray-row="spending-style"]')
+        await shot(page, findings, `d-tray-style-${seed}`, seed, size.tag)
+        await row.screenshot({ path: `${OUT}/d-tray-style-row-${seed}-${size.tag}.png` })
+        if (size.phone) await page.keyboard.press('Escape')
+        else await page.getByRole('button', { name: copy.trayHandle, exact: true }).click()
+        await expect(page.locator('#b9-action-items')).toHaveCount(0)
+        if (seed === 'datesavedstale') {
+          await showScreen(page, screenById('cash-flows'), size.phone)
+          await tableLanded(page)
+          await dWords(page, `cash-flows ${seed} ${size.tag}`, '[data-cash-flows-table-notes] p, [data-cash-flows-lines] p, [data-cash-flows-year-notes] li')
+          await page.locator('[data-cash-flows-year-notes]').scrollIntoViewIfNeeded()
+          await page.waitForTimeout(300)
+          await page.screenshot({ path: `${OUT}/d-cash-flows-notes-${seed}-${size.tag}.png` })
+          await page.screenshot({ path: `${OUT}/d-cash-flows-${seed}-${size.tag}-full.png`, fullPage: true })
+        }
+      }
+      auditAll(findings)
+    })
+
+    test('?vault=recbudgetguardrails: Probability’s bars, Comparisons, Cash Flows on Recommended, the record card’s width', async ({ page }) => {
+      test.setTimeout(2 * FINAL_TIER_MS + 600_000)
+      const seed = 'recbudgetguardrails'
+      await gotoVaultFinal(page, seed)
+      const findings: Record<string, Audit> = {}
+      await showScreen(page, PROBABILITY, size.phone)
+      await logFrame(page, `d-prob-rec ${size.tag}`)
+      // The frame with the heirs' line taken out of the caption again (the "before").
+      const cap = await page.evaluate(() => {
+        const el = document.querySelector('[data-bar-label]')
+        return el === null ? null : { text: el.textContent, bottom: Math.round(el.getBoundingClientRect().bottom * 10) / 10 }
+      })
+      console.log(`[rc-look ${UNIT} D bars] ${size.tag}: ${JSON.stringify(cap)}`)
+      await shot(page, findings, 'd-prob-rec', seed, size.tag)
+      await page.screenshot({ path: `${OUT}/d-prob-rec-${seed}-${size.tag}-full.png`, fullPage: true })
+      await page.evaluate(() => {
+        const el = document.querySelector('[data-bar-label]')
+        if (el?.firstChild?.textContent) el.firstChild.textContent = el.firstChild.textContent.replace(/ These figures count pre-tax money.*$/, '')
+      })
+      await page.waitForTimeout(150)
+      await logFrame(page, `d-prob-rec ${size.tag} BEFORE`)
+      // Comparisons: the assets chart (end labels and the metric, D-W5; the low line, D-H3; the heirs' note, D-H4).
+      await gotoVaultFinal(page, seed)
+      await analysisTabC(page, copy.comparisonsTab, size.phone)
+      await page.waitForTimeout(800)
+      await dWords(page, `comparisons ${size.tag}`, '[data-analysis-metric], [data-analysis-note], [data-chart="cmp-pair"] .highcharts-data-label text')
+      const cmpFrame = await page.evaluate(() => {
+        window.scrollTo(0, 0)
+        const b = (sel: string) => {
+          const el = document.querySelector(sel)
+          return el === null ? null : Math.round(el.getBoundingClientRect().bottom * 10) / 10
+        }
+        return { metrics: b('[data-analysis-panel] [data-metrics]'), caveat: b('main.result [data-caveat]'), handle: b('main.result [aria-controls="b9-action-items"]') }
+      })
+      console.log(`[rc-look ${UNIT} D comparisons frame] ${size.tag}: ${JSON.stringify(cmpFrame)}`)
+      await shot(page, findings, 'd-comparisons-rec', seed, size.tag)
+      await page.screenshot({ path: `${OUT}/d-comparisons-rec-${seed}-${size.tag}-full.png`, fullPage: true })
+      // Cash Flows on Recommended: its Accounts' year-end balances (D-H4).
+      await showScreen(page, screenById('cash-flows'), size.phone)
+      await tableLanded(page)
+      await pickOn(page, copy.cashFlowsPlanLabel, copy.probabilityPickRecommended)
+      await tableLanded(page)
+      await page.getByRole('tab', { name: copy.cashFlowsTabAccounts, exact: true }).click()
+      await tableLanded(page)
+      await dWords(page, `cash-flows rec accounts ${size.tag}`, '[data-cash-flows-notes] p')
+      await page.locator('[data-cash-flows-notes]').scrollIntoViewIfNeeded()
+      await page.waitForTimeout(300)
+      await page.screenshot({ path: `${OUT}/d-cash-flows-rec-accounts-${seed}-${size.tag}.png` })
+      // Tax Strategies' record card: would "Ranked with spending as entered, without Guardrails." hold one line (D-W4)?
+      await showScreen(page, screenById('tax-strategies'), size.phone)
+      await expect(page.locator('[data-record]')).toBeVisible({ timeout: 60_000 })
+      const width = await page.evaluate(() => {
+        const p = document.querySelector('[data-standing]') as HTMLElement
+        const span = p.querySelector('span') as HTMLElement
+        const one = span.getBoundingClientRect().height
+        const probe = (text: string) => {
+          const c = p.cloneNode(true) as HTMLElement
+          c.querySelector('span')!.textContent = text
+          p.after(c)
+          const h = c.querySelector('span')!.getBoundingClientRect().height
+          const w = c.querySelector('span')!.getBoundingClientRect().width
+          c.remove()
+          return { text, lines: Math.round(h / one), width: Math.round(w * 10) / 10 }
+        }
+        return {
+          room: Math.round(span.getBoundingClientRect().width * 10) / 10,
+          box: Math.round(p.getBoundingClientRect().width * 10) / 10,
+          holds: { text: span.textContent, height: one },
+          guardrails: probe('Ranked with spending as entered, without Guardrails.'),
+          floorCeiling: probe('Ranked with spending as entered, without Floor and Ceiling.'),
+        }
+      })
+      console.log(`[rc-look ${UNIT} D record width] ${size.tag}: ${JSON.stringify(width)}`)
+      await page.locator('[data-record]').screenshot({ path: `${OUT}/d-record-${seed}-${size.tag}.png` })
+      await dWords(page, `record ${size.tag}`, '[data-record] p')
+      // Last (it writes into the page): Comparisons' frame with the heirs' note taken out again (the "before").
+      await analysisTabC(page, copy.comparisonsTab, size.phone)
+      await page.waitForTimeout(800)
+      const cmpBefore = await page.evaluate(() => {
+        for (const el of document.querySelectorAll('[data-analysis-note]')) if (el.textContent?.startsWith('These figures count pre-tax money')) el.remove()
+        window.scrollTo(0, 0)
+        const b = (sel: string) => {
+          const el = document.querySelector(sel)
+          return el === null ? null : Math.round(el.getBoundingClientRect().bottom * 10) / 10
+        }
+        return { metrics: b('[data-analysis-panel] [data-metrics]'), caveat: b('main.result [data-caveat]'), handle: b('main.result [aria-controls="b9-action-items"]') }
+      })
+      console.log(`[rc-look ${UNIT} D comparisons frame BEFORE] ${size.tag}: ${JSON.stringify(cmpBefore)}`)
+      console.log(`[rc-look ${UNIT} D rec ${size.tag}] ${JSON.stringify(findings)}`)
+      auditAll(findings)
+    })
+
+    test('?seed=health: Stress Test’s taxes row in the tray; ?seed=budgetguardrails and floorceiling: Methodology’s tilt line', async ({ page }) => {
+      test.setTimeout(3 * FINAL_TIER_MS + 600_000)
+      const findings: Record<string, Audit> = {}
+      await enterStyledShell(page, 'health')
+      // The plan's yearly rows (the taxes row's own first-year figure reads them) land with a table page first.
+      await showScreen(page, screenById('cash-flows'), size.phone)
+      await tableLanded(page)
+      await showScreen(page, screenById('stress-test'), size.phone)
+      await page.getByRole('button', { name: copy.trayHandle, exact: true }).click()
+      const tray = size.phone ? page.getByRole('dialog', { name: copy.trayHandle }) : page.locator('#b9-stress-items')
+      await expect(tray).toBeVisible()
+      const row = tray.locator('[data-tray-row="higher-taxes"]')
+      await row.scrollIntoViewIfNeeded()
+      await expect(row.locator('[data-stress-base]')).toContainText('comes to about', { timeout: 120_000 })
+      await page.waitForTimeout(300)
+      await dWords(page, `stress taxes ${size.tag}`, '[data-tray-row="higher-taxes"]')
+      await shot(page, findings, 'd-stress-tray', 'health', size.tag)
+      await row.screenshot({ path: `${OUT}/d-stress-taxes-row-health-${size.tag}.png` })
+      for (const seed of ['budgetguardrails', 'floorceiling'] as const) {
+        await enterStyledShell(page, seed)
+        await methodology(page, size.phone)
+        const line = page.locator('main.result p').filter({ hasText: 'A mixed portfolio’s own middle future' }).first()
+        await line.scrollIntoViewIfNeeded()
+        await page.waitForTimeout(300)
+        console.log(`[rc-look ${UNIT} D words] methodology ${seed} ${size.tag}: ${JSON.stringify(await line.innerText())}`)
+        await line.screenshot({ path: `${OUT}/d-methodology-tilt-${seed}-${size.tag}.png` })
+        await page.screenshot({ path: `${OUT}/d-methodology-tilt-frame-${seed}-${size.tag}.png` })
+      }
+      auditAll(findings)
+    })
+  })
+}

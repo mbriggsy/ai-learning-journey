@@ -126,6 +126,12 @@ export function Snapshot({ view, headingRef, doors, strategies, onKeep, onTry, o
                       {r.face.note}
                     </p>
                   ) : null}
+                  {/* Probability's hold clause, where the engine reads the plan close to the line (U10's second read, D-H5). */}
+                  {ring.closeToLine !== null ? (
+                    <p className="text-label text-stone-900" data-ring-close="">
+                      {ring.closeToLine}
+                    </p>
+                  ) : null}
                 </div>
               </>
             ) : null}
@@ -293,6 +299,11 @@ function RecBody({
               {clause}
             </p>
           ))}
+          {view.ranked !== undefined ? (
+            <p className="text-label text-stone-600" data-record-ranked="">
+              {view.ranked}
+            </p>
+          ) : null}
           {view.savedIn !== undefined ? <p className="text-label text-stone-600">{view.savedIn}</p> : null}
           {view.tryIt !== undefined && onTry !== undefined ? (
             <Button variant="secondary" size="sm" onClick={onTry}>

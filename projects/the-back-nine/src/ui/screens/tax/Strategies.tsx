@@ -78,6 +78,11 @@ function Record({ face }: { readonly face: RecordFace }) {
           ))}
         </ul>
       ) : null}
+      {face.ranked !== undefined ? (
+        <p className="text-label text-stone-600" data-record-ranked="">
+          {face.ranked}
+        </p>
+      ) : null}
       {face.savedIn !== undefined ? (
         <p className="text-label text-stone-600" data-record-saved-in="">
           {face.savedIn}

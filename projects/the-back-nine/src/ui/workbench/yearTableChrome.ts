@@ -308,6 +308,8 @@ const carriedNoCredit = (r: LedgerYearRow): NoCreditReason => (r.ranOut ? slots.
 const NO_CREDIT: Readonly<Record<LeftOverShownState, (stored: StoredReply, r: LedgerYearRow) => NoCreditReason>> = {
   'not-asked': () => slots.workbenchRowNotKeptUnsaid,
   'waiting-on-w': (stored) => WAITING_NO_CREDIT[stored],
+  // The question is on the drawer's face and unanswered: the table names it and its place once (`composeYearTable`),
+  // Maps on its one year (`rowNotesAt`; U10's second read, D-W11).
   absent: () => slots.workbenchRowNotKeptUnsaid,
   spent: () => slots.workbenchRowNotKeptNoCredit,
   'not-sure': () => slots.workbenchRowNotKeptNoCredit,
@@ -478,6 +480,19 @@ export function composeYearTable(input: {
     rows.map((r, k) => rowNotes(meta, r, rows[k - 1])),
     rows.map((r) => meta.startCalendarYear + r.t),
   )
+  // The unanswered left over (U10's second read, D-W11): where the question is asked, said once, after the first note
+  // that keeps none for want of an answer (and its run's "The same each year"), never on every run of years.
+  if (asksWhere(meta)) {
+    for (let k = 0; k < rows.length; k++) {
+      const r = rows[k]!
+      if (!nonZero(r.incomeNotKept)) continue
+      const unsaid = slots.workbenchRowNotKeptUnsaid(formatTableDollars(r.incomeNotKept))
+      const i = notes[k]!.findIndex((n) => n.startsWith(unsaid))
+      if (i < 0) continue
+      notes[k]![i] = `${notes[k]![i]} ${slots.workbenchRowNotKeptAskedWhere()}`
+      break
+    }
+  }
   const tableRows: TableRowView[] = rows.map((r, k) => ({
     t: r.t,
     year: meta.startCalendarYear + r.t,
@@ -501,20 +516,31 @@ export function composeYearTable(input: {
 }
 
 /** The heading's lifespans sentence (KTD4: the first death at that person's own middle year, the survivor to the
- *  couple's middle last year). Both views share the lifespans. */
-export function lifespansLine(people: readonly TablePerson[]): string {
+ *  couple's middle last year). Both views share the lifespans. `bothMarkets`: the page offers both markets (Cash Flows,
+ *  Maps), so the line names them (U10's second read, D-W13: "In both markets" read wrong over one market's table); a page
+ *  of the steady future alone (Social Security, Health Care) names none. */
+export function lifespansLine(people: readonly TablePerson[], bothMarkets = true): string {
   const [a, b] = people
   if (a === undefined) return ''
-  if (b === undefined) return slots.workbenchLivesOne(a.mid, a.you, a.possessive, a.lastAge)
+  if (b === undefined) return slots.workbenchLivesOne(a.mid, a.you, a.possessive, a.lastAge, bothMarkets)
   // The survivor is the one alive longer (a tie goes to the first person, as the engine rules it).
   const firstDies = b.lastAge - b.currentAge < a.lastAge - a.currentAge ? b : a.lastAge - a.currentAge < b.lastAge - b.currentAge ? a : b
   const survivor = firstDies === a ? b : a
-  return slots.workbenchLivesTwo(firstDies.mid, firstDies.you, firstDies.possessive, firstDies.lastAge, survivor.mid, survivor.lastAge)
+  return slots.workbenchLivesTwo(firstDies.mid, firstDies.you, firstDies.possessive, firstDies.lastAge, survivor.mid, survivor.lastAge, bothMarkets)
 }
 
 /** One row's own sentences, never collapsed into a run (Act 6 · RC20: Maps shows one year, so a sentence said once on
  *  its run's first year in the table must still show on every year of the run). */
 export function rowNotesAt(meta: TableMeta, rows: readonly LedgerYearRow[], k: number): string[] {
   const r = rows[k]
-  return r === undefined ? [] : rowNotes(meta, r, rows[k - 1])
+  if (r === undefined) return []
+  const notes = rowNotes(meta, r, rows[k - 1])
+  // One year shown: its unanswered left over names where the question is (D-W11).
+  if (!asksWhere(meta) || !nonZero(r.incomeNotKept)) return notes
+  const unsaid = slots.workbenchRowNotKeptUnsaid(formatTableDollars(r.incomeNotKept))
+  return notes.map((n) => (n === unsaid ? slots.workbenchRowNotKeptUnanswered(formatTableDollars(r.incomeNotKept)) : n))
 }
+
+/** The plan's left-over question is on its drawer's face and unanswered (the shown state `absent`), and the table is the
+ *  plan's own reason's (a what-if whose plan keeps none says so instead, `noCreditReason`). */
+const asksWhere = (meta: TableMeta): boolean => meta.leftOverState === 'absent' && meta.leftOverPlanKeepsNone !== true

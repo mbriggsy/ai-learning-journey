@@ -7,8 +7,10 @@
  * The cause map is typed `Record<SavedRecommendationSupersededCause, string>`, EXHAUSTIVE: the day the store adds a
  * fifth supersession cause THIS literal fails to compile (TS2741) instead of a card silently missing a clause.
  */
+import type { ScenarioDraft } from '@store/memoryModel'
 import { copy, slots } from './copy'
 import type { SavedRecordCopy } from './recommendationSaveView'
+import { planRuleName } from './spendingStyleName'
 
 export const SAVED_RECORD_COPY: SavedRecordCopy = {
   heading: copy.recommendRecordHeading,
@@ -22,4 +24,12 @@ export const SAVED_RECORD_COPY: SavedRecordCopy = {
   savedIn: slots.recommendRecordSavedIn,
   reopenLabel: copy.recommendRecordReopenCta,
   reopenCostLine: copy.recommendRecordReopenCost,
+}
+
+/** The record's ranking leaves the plan's spending rule out (KTD10: the solver ranks on `planAsEntered`, which strips
+ *  `spendingRule`), and its tick checks the entered numbers alone, so on a plan that holds a style the card says it
+ *  (U10's second read, D-W4 fork (a); one line at his window, measured on `recbudgetguardrails`). */
+export function rankedLine(draft: Pick<ScenarioDraft, 'spendingStyle'>): { readonly ranked?: string } {
+  const rule = planRuleName(draft)
+  return rule === null ? {} : { ranked: slots.savedRecordRankedAsEntered(rule) }
 }

@@ -55,7 +55,7 @@ import type { KindBar } from '@viz/charts/kindBarsOptions'
 import type { PairSeries, YearPoint } from '@viz/charts/stackedAreasOptions'
 import { isDepleted, type LedgerYearRow, type WorkingYearStateTaxReading } from '@shared/model'
 import { copy, slots } from '../../copy'
-import { formatDeltaDollar, formatEnteredDollar, mmAxisFormatterFor } from '../../money'
+import { formatDeltaDollar, formatEnteredDollar, mmAxisFormatterFor, subtractableDollarBlock } from '../../money'
 import { tableFigure } from '../../workbench/yearTableChrome'
 import { comparisonAxis, type ComparisonAxis } from '../tax/taxRunsView'
 import {
@@ -97,6 +97,10 @@ const SPINE_CHARTS: typeof COMPARISONS_CHARTS = COMPARISONS_CHARTS.map((c) => (c
 interface Menu {
   readonly charts: typeof COMPARISONS_CHARTS
   readonly chart: ComparisonsChart
+  /** The notes column takes the wider share (`AnalysisRunsFrame`'s own escape for notes that outrun the chart): where
+   *  the heirs' note prints (U10's second read, D-H4), measured at his window on `recbudgetguardrails`, the ACTION ITEMS
+   *  handle went from 706.6 to 753.2 with the narrow column. */
+  readonly split?: 'notes'
   /** Which future the chart is drawn in, as its notes say it (`futureCaption`): the Market picker is described by it
    *  wherever the notes print it. Absent before the sides are ready. */
   readonly caption?: string
@@ -111,6 +115,9 @@ export type ComparisonsView =
         readonly series: readonly [PairSeries, PairSeries] | readonly [PairSeries]
         readonly lattice: DollarLattice
         readonly axisDollar: (dollars: number) => string
+        /** A value as the end labels and the tooltip print it: `cmpFigure`, or, where the metric quotes the two sides'
+         *  difference, the block's one grain (U10's second read, D-W5). */
+        readonly figure: (dollars: number) => string
         readonly metric: string
         readonly notes: readonly string[]
         /** The pair's style line, said before the metric (`ruleScopeLead`, measured ruling 3's C part). */
@@ -129,6 +136,10 @@ export type ComparisonsView =
 
 /** A printed dollar figure (`~$1,230,000`). */
 export const cmpFigure = (dollars: number): string => slots.taxStratValue(formatDeltaDollar(dollars))
+
+/** The savings charts' line where a Recommended side ranked on Leave more behind shows (U10's second read, D-H4). */
+const heirsNote = (input: Pick<AnalysisInput, 'recommendedHeirs'>): string[] => (input.recommendedHeirs === true ? [copy.recommendedBeforeHeirsTax] : [])
+const heirsSplit = (input: Pick<AnalysisInput, 'recommendedHeirs'>): { readonly split?: 'notes' } => (input.recommendedHeirs === true ? { split: 'notes' } : {})
 
 const PAIR_ID: Readonly<Record<ReadySide['id'], string>> = { alternative: 'cmp-alternative', compared: 'cmp-compared' }
 
@@ -230,7 +241,8 @@ export function comparisonsView(input: AnalysisInput & { readonly chart: Compari
       ticks: buildYTicks(lattice, axisDollar),
       metric,
       // Each bar already names its side's stop year, so no stop-year lever line repeats it (`stopNotes`).
-      notes: [...lead, spine ? copy.cmpTodayNote : copy.cmpAtRetirementNote, ...(out !== undefined ? [out] : []), ...futureNotes(input, sides, true, undefined, false)],
+      notes: [...lead, spine ? copy.cmpTodayNote : copy.cmpAtRetirementNote, ...heirsNote(input), ...(out !== undefined ? [out] : []), ...futureNotes(input, sides, true, undefined, false)],
+      ...heirsSplit(input),
       updating: gate.updating,
     }
   }
@@ -274,6 +286,10 @@ export function comparisonsView(input: AnalysisInput & { readonly chart: Compari
     // sides keep the note: it names which run ran out and the years the figures count.
     const aloneRanOut = single && endOf(cmp).ranOut
     const when = slots.cmpWhen(year, aloneRanOut ? { kind: 'end' } : onChart)
+    // Two sides: the difference the metric quotes and the end labels it is read against print on ONE grain, fine enough
+    // that the printed difference is the printed figures' own (U10's second read, D-W5: "~$24,000 less" beside end labels
+    // of ~$160,000 and ~$140,000 failed the reader's own subtraction; Health Care's block, M19).
+    const block = single ? null : subtractableDollarBlock(at(alt!), at(cmp))
     // Your plan alone, run out at its last year: its close there is no balance, so the sentence says the money ran out,
     // never "holds ~$0" (as its line's end says).
     const metric = single
@@ -283,7 +299,7 @@ export function comparisonsView(input: AnalysisInput & { readonly chart: Compari
       : (() => {
           // Both run out by that year: neither holds anything, so never "about the same invested".
           const bothOut = endOf(alt!).ranOut && endOf(cmp).ranOut && endOf(alt!).year === year && endOf(cmp).year === year
-          const d = direction(at(alt!), at(cmp), formatDeltaDollar)
+          const d = direction(at(alt!), at(cmp), block!)
           // A style-only pair (KTD16): the lines are one run drawn twice, so never "about the same" (nor "both run out":
           // the ran-out note below names both), but why nothing differs here and where the rule is read.
           const styled = styleOnlyLine(input, alt, cmp, bothOut || d.dir === 'same')
@@ -306,8 +322,10 @@ export function comparisonsView(input: AnalysisInput & { readonly chart: Compari
       series: series as unknown as readonly [PairSeries, PairSeries] | readonly [PairSeries],
       lattice,
       axisDollar: mmAxisFormatterFor(lattice.ceiling),
+      figure: block === null ? cmpFigure : (v: number) => slots.taxStratValue(block(v)),
       metric: middle?.dir === 'less' ? `${metric} ${middle.line}` : middle?.low !== undefined ? `${metric} ${middle.low}` : metric,
-      notes: [...lead, copy.cmpAssetsNote, ...(out !== undefined ? [out] : []), ...(middle?.dir === 'more' ? futureNotes(input, sides, false, beside) : tail)],
+      notes: [...lead, copy.cmpAssetsNote, ...heirsNote(input), ...(out !== undefined ? [out] : []), ...(middle?.dir === 'more' ? futureNotes(input, sides, false, beside) : tail)],
+      ...heirsSplit(input),
       ...(beside !== undefined ? { caption: beside } : {}),
       ...scopeLeadOf(input, sides),
       updating: gate.updating,
@@ -349,6 +367,7 @@ export function comparisonsView(input: AnalysisInput & { readonly chart: Compari
       series: series as unknown as readonly [PairSeries],
       lattice,
       axisDollar: mmAxisFormatterFor(lattice.ceiling),
+      figure: cmpFigure,
       metric: slots.cmpTaxOne(cmp.mid, formatDeltaDollar(sum(rows)), from, through, steady),
       notes: [...lead, ...(out !== undefined ? [out] : []), ...workingNotes, ...tail],
       updating: gate.updating,
@@ -416,6 +435,7 @@ export function comparisonsView(input: AnalysisInput & { readonly chart: Compari
     series: series as unknown as readonly [PairSeries, PairSeries],
     lattice,
     axisDollar: mmAxisFormatterFor(lattice.ceiling),
+    figure: cmpFigure,
     metric: styleOnlyLine(input, alt, cmp, d.dir === 'same') ?? slots.cmpTaxMore(alt!.mid, d.fig, d.dir, from, through, cmp.mid, steady),
     notes: [
       ...(out !== undefined ? [out] : []),
@@ -478,7 +498,10 @@ export function steadyBesideMiddle(
   // that one read as the household's odds and ran rosy (`slots.cmpSteadyLow`'s history).
   const wholeCount = fan.depletionYears === undefined ? 0 : fan.depletionYears.filter(isDepleted).length
   const ranOut = fan.depletionYears === undefined || wholeCount === 0 ? null : runOutShare(wholeCount, fan.depletionYears.length)
-  const low = dir === 'more' && notFloor ? slots.cmpSteadyLow(year, at.p10 <= 0 ? null : formatDeltaDollar(Math.max(at.p10, 10_000)), ranOut) : undefined
+  // Where the tenth is $0, the highest of the fan's percentiles at $0 that year (U10's second read, D-H3): "at least 1 in
+  // 10" understated a year whose 25th was $0 too.
+  const atZero = at.p50 <= 0 ? 'half' : at.p25 <= 0 ? '1 in 4' : '1 in 10'
+  const low = dir === 'more' && notFloor ? slots.cmpSteadyLow(year, at.p10 <= 0 ? null : formatDeltaDollar(Math.max(at.p10, 10_000)), ranOut, atZero) : undefined
   return { line: slots.cmpSteadyMiddle(year, fig, dir), dir, notFloor, ...(low !== undefined ? { low } : {}) }
 }
 

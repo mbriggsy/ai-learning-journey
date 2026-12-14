@@ -12,7 +12,7 @@ import { ChartBoundary } from '../ChartBoundary'
 import { chartWords } from '../dashboard/snapshotView'
 import type { AnalysisFuture } from './analysisRuns'
 import { AnalysisRunsFrame, RUNS_CHART_HEIGHT, RUNS_PHONE_HEIGHT } from './AnalysisRunsFrame'
-import { cmpFigure, type ComparisonsChart, type ComparisonsView } from './comparisonsView'
+import type { ComparisonsChart, ComparisonsView } from './comparisonsView'
 
 const PairAreas = lazy(() => import('@viz/charts/YearAreas').then((m) => ({ default: m.PairAreas })))
 const KindBars = lazy(() => import('@viz/charts/KindBars').then((m) => ({ default: m.KindBars })))
@@ -67,7 +67,7 @@ export function ComparisonsPanel({
           series={view.series}
           lattice={view.lattice}
           axisDollar={view.axisDollar}
-          figure={cmpFigure}
+          figure={view.figure}
           pointWords={view.pointWords}
           axisTitle={view.axisTitle}
           axisOffset={view.axisOffset}
@@ -99,6 +99,7 @@ export function ComparisonsPanel({
       body={body}
       {...(view.kind === 'words' ? { words: view.words } : {})}
       {...(view.kind === 'pair' && view.lead !== undefined ? { lead: view.lead } : {})}
+      {...(view.split !== undefined ? { split: view.split } : {})}
       metrics={view.kind === 'words' ? [] : [view.metric]}
       notes={view.kind === 'words' ? [] : view.notes}
       {...(view.caption !== undefined ? { caption: view.caption } : {})}

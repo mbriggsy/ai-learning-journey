@@ -16,6 +16,7 @@ import {
   buildTableBase,
   draftPretaxTotal,
   healthcarePriced,
+  isDateRoute,
   medicareOnlyPriced,
   pricedStateForRun,
 } from '@intake/intakeMap'
@@ -1462,8 +1463,30 @@ describe('the spending style row (map gap 9, the reacting-spending plan’s U6; 
 
   it('U10’s walk, C-O5: still working, the row says a what-if’s spending style is never read with its rule (R12); all retired it says nothing of it', () => {
     expect(styleRow(trayView(input(DEV_SEEDS.dateguardrails))).notes).toEqual([copy.ruleScopeWorkingWhatIf])
-    expect(styleRow(trayView(input(dip))).notes, 'still working on a plan with no style too: a rule picked here is not read').toEqual([copy.ruleScopeWorkingWhatIf])
+    expect(dip.spendingStyle, 'the premise: dip holds no style').toBeUndefined()
+    // U10's second read (D-H1): on a plan with no style no rule is read at all, so never "read only on your plan".
+    expect(styleRow(trayView(input(dip))).notes, 'still working on a plan with no style too: a rule picked here is not read').toEqual([copy.trayStyleWorkingNoStyle])
     expect(styleRow(trayView(input(styled))).notes).toEqual([])
+  })
+
+  it('U10’s second read, D-H1: the hold note never says “both can then be tried here” while you still work, where no what-if is read with a rule; all retired it does', () => {
+    const working = { ...DEV_SEEDS.date, budget: undefined, holdFigureReal: undefined, spendingStyle: undefined }
+    expect(isDateRoute(working), 'the premise: still working').toBe(true)
+    const row = styleRow(trayView(input(working)))
+    expect(choicesOf(row).map((c) => c.value), 'no budget, no hold figure: no rule offered').toEqual(['none'])
+    expect(row.notes, 'one note, not the hold note plus the scope note').toEqual([copy.trayStyleNeedsHoldWorking])
+    const said = row.notes.join(' ')
+    expect(said).not.toContain('both can then be tried here')
+    expect(said).not.toContain('read only on your plan')
+    expect(said).toContain('While you’re still working, no what-if is read with a spending rule.')
+    // A kept what-if holding a rule on that plan: the same one note.
+    const kept = styleCommit(undefined, 'guardrails')!
+    expect(styleRow(trayView(input(working, { pending: [kept] }))).notes).toEqual([copy.trayStyleNeedsHoldWorking])
+    // All retired, the pair's other half: unchanged, and true there (a switch back offers both rules, read as each what-if's).
+    expect(styleRow(trayView(input(retired))).notes).toEqual([copy.trayStyleNeedsHold])
+    expect(copy.trayStyleNeedsHold).toContain('both can then be tried here')
+    // The two forms share their head word for word.
+    expect(copy.trayStyleNeedsHoldWorking.slice(0, copy.trayStyleNeedsHoldWorking.indexOf(' While'))).toBe(copy.trayStyleNeedsHold.slice(0, copy.trayStyleNeedsHold.indexOf(' Switch back')))
   })
 
   it('hiding the row drops its lever (the Edit drawer’s Save)', () => {

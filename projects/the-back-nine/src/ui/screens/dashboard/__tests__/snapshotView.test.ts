@@ -91,6 +91,28 @@ const input = (snapshot: MemoryModelSnapshot, over: Partial<SnapshotInput> = {})
   ...over,
 })
 
+describe('Snapshot: the ring says when the plan sits close to the line (U10’s second read, D-H5)', () => {
+  const withDollar = (draft: ScenarioDraft, direction: 'room' | 'trim' | 'on-the-line'): ModelAnswer => {
+    const a = headlineAnswer(draft, 9) as unknown as { result: object }
+    return { ...a, result: { ...a.result, dollar: { spendPerMonthReal: 6_500, direction } } } as unknown as ModelAnswer
+  }
+
+  it('Probability’s own hold clause under the ring where the engine’s dollar reading is on the line, with spending as entered where the plan holds a style; nothing elsewhere', () => {
+    const fc = DEV_SEEDS.floorceiling
+    expect(fc.spendingStyle, '[test setup] the seed holds a style').toBeDefined()
+    // Typed by hand: the Floor and Ceiling home read a flat "9 of 10 / On track" here (m8's probe d: 0.8805, on the line).
+    expect(snapshotView(input(snap(fc, withDollar(fc, 'on-the-line')))).ring.closeToLine).toBe(
+      'With spending as entered, your plan sits close to the line — small changes tip it either way.',
+    )
+    expect(snapshotView(input(snap(RETIRED, withDollar(RETIRED, 'on-the-line')))).ring.closeToLine, 'no style: no head').toBe(
+      'Your plan sits close to the line — small changes tip it either way.',
+    )
+    for (const d of ['room', 'trim'] as const) expect(snapshotView(input(snap(fc, withDollar(fc, d)))).ring.closeToLine, d).toBeNull()
+    expect(snapshotView(input(snap(RETIRED, headlineAnswer(RETIRED)))).ring.closeToLine, 'no dollar reading').toBeNull()
+    expect(snapshotView(input(snap(DEV_SEEDS.dip, dateAnswer(DEV_SEEDS.dip, 6)))).ring.closeToLine, 'the date route').toBeNull()
+  })
+})
+
 describe('Snapshot: Invested accounts, never net worth', () => {
   it('the total equals the sum of the entered balances by kind, and the stopgap line is present', () => {
     const view = snapshotView(input(snap(RETIRED, headlineAnswer(RETIRED))))
@@ -174,11 +196,18 @@ describe('Snapshot: the stat rings read the steady future, each on the populatio
     const view = snapshotView(input(snap(draft, answer), { steady: { kind: 'rows', rows, meta } }))
     expect(steadyStats(rows, meta).taxPaid).toBe(after.reduce((s, r) => s + r.taxPaid, 0))
     expect(view.stats.tax.label).toBe(copy.snapshotStatTaxWorkingLabel)
-    // The figure is the sum over every year after work stops, so the label says "Total" (U10's walk, D-W10: "~$146k Income
-    // tax" read as a yearly bill). Typed by hand, its no-date and ran-out twins too.
-    expect(view.stats.tax.label).toBe('Total income tax after you stop working, in the steady future')
-    expect(slots.snapshotStatTaxNoDateLabel(2036)).toBe('Total income tax after you stop working, if you stop in 2036, in the steady future')
-    expect(slots.snapshotStatTaxThroughLabel('working', 2049)).toBe('Total income tax after you stop working through 2048, when the money runs out in 2049, in the steady future')
+    // The figure is the sum over every year after work stops, so the label says which years and that they are added up
+    // (U10's walk, D-W10, then U10's second read, D-W7: "~$146k Income tax" read as a yearly bill, and "Total" still left
+    // "per year or over all of retirement?"). Typed by hand, its no-date and ran-out twins too.
+    expect(view.stats.tax.label).toBe('Income tax over all the years after you stop working, added up, in the steady future')
+    expect(slots.snapshotStatTaxNoDateLabel(2036)).toBe('Income tax over all the years after you stop working, if you stop in 2036, added up, in the steady future')
+    expect(slots.snapshotStatTaxThroughLabel('working', 2049)).toBe(
+      'Income tax over all the years after you stop working, added up, through 2048, when the money runs out in 2049, in the steady future',
+    )
+    expect(slots.snapshotStatTaxThroughLabel(2036, 2049)).toBe(
+      'Income tax over all the years after you stop working, if you stop in 2036, added up, through 2048, when the money runs out in 2049, in the steady future',
+    )
+    expect(slots.snapshotStatTaxThroughLabel('retired', 2049)).toBe('Total income tax through 2048, when the money runs out in 2049, in the steady future')
     // The rate is read in the first year after work stops, never a working year.
     const first = after[0]!
     const rate = ((first.draw.taxable + first.draw.pretax + first.draw.roth + first.hsaSpend) / (first.start.taxable + first.start.pretax + first.start.roth + first.start.hsa)) * 100
@@ -427,6 +456,15 @@ describe('Snapshot: the Recommendations card', () => {
     expect(v.supersededMark).toBe(copy.snapshotRecSuperseded)
     expect(v.standing.clauses).toContain(copy.recommendRecordSupersededInputs)
     expect(v.tryIt).toBeUndefined()
+  })
+
+  it('U10’s second read, D-W4: the record card on a plan that holds a style says it was ranked without it; none on a plan with no style', () => {
+    const rec = { solve: { kind: 'idle' as const }, save: { kind: 'none' as const }, record: { record: record({ amount: 1 }), status: status(true) }, todayEpochDay: 20_000 }
+    const plain = snapshotView(input(snap(RETIRED, headlineAnswer(RETIRED)), { recommendation: rec })).rec.view
+    expect(plain.kind === 'record' && plain.ranked).toBeUndefined()
+    const g = DEV_SEEDS.budgetguardrails
+    const styled = snapshotView(input(snap(g, headlineAnswer(g)), { recommendation: rec })).rec.view
+    expect(styled.kind === 'record' && styled.ranked).toBe('Ranked with spending as entered, without Guardrails.')
   })
 
   it('a current record whose action builds no bundle (saved before version 6) offers no try action', () => {

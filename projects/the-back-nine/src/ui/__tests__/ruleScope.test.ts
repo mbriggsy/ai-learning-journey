@@ -39,7 +39,7 @@ const styleLever = (rule: 'none' | typeof G | typeof FC): WhatIfLeverV6 =>
 
 const WHERE_G = 'Your plan’s reading with Guardrails is on Retirement → Analysis, under Probability and Retirement Details.'
 /** R23's reason (U10's walk, D-W3, fork (a)), typed by hand. */
-const WHY_G = 'because a reading with Guardrails needs its costs beside it, and those are on Retirement → Analysis.'
+const WHY_G = 'because a reading with Guardrails needs its costs beside it: how much it cuts your spending, how often, and how often a future runs out. Those are on Retirement → Analysis.'
 
 describe('Gap 9’s U9: the one name and the one test (spendingStyleName)', () => {
   it('names each rule as the Living drawer does, and reads the plan’s style and a bundle’s', () => {

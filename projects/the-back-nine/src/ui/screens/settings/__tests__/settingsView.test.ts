@@ -534,12 +534,32 @@ describe('the spending style’s methodology seat (gap 9’s U9, part B, R24)', 
   const MEASURED = ['58.91', '81.85', '6.64', '1,989', '1,104', '310', '67.03', '75.06', '97.85', '99.10', '88.05', '2.70', '2.90', '0.26', '2.05', '11.60', '6.85', '10.15', '2,074', '4,118', '7.10', '7.20', '8.10', '0.82', '225,755', '54,858', '15,218', '27,774', '6,491', '5,375', '750', '663', '585', '211', '95.94', '18.17', '0.05 to 0.08', '2.5 to 4.4', 'at least 16']
   it('row 1 carries none of the record’s measured figures outside the steady market’s line (1.9); every measured figure prints exactly as the record gives it', () => {
     for (const d of [G_SEED, FC_SEED, WORKING_G]) {
-      const own = seat(d, 'spending-rule').lines.map(lineText).filter((l) => l !== copy.settingsSpendRuleSteady).join(' ')
+      const own = seat(d, 'spending-rule').lines.map(lineText).filter((l) => !l.startsWith('A mixed portfolio’s own middle future')).join(' ')
       for (const m of MEASURED) expect(own, m).not.toContain(m)
     }
     const all = text(G_SEED)
     for (const m of MEASURED) expect(all, m).toContain(m)
-    expect(copy.settingsSpendRuleSteady).toContain('about 0.4% a year at 60% stocks, under 0.1% near all stocks')
+    for (const style of ['guardrails', 'floor-and-ceiling'] as const) expect(slots.settingsSpendRuleSteady(style)).toContain('about 0.4% a year at 60% stocks, under 0.1% near all stocks')
+  })
+
+  // U10's second read, row 4 (`m4-tilt`, the rule as built at 0c44ab27c): the yardstick's tilt, with no claim the table
+  // refutes on any test plan. Typed by hand, each rule's own figures.
+  it('the yardstick’s tilt (row 4): no “raise side of the check”, the mechanism, then what the lower yardstick does, by the plan’s own rule’s measured figures', () => {
+    const head =
+      'A mixed portfolio’s own middle future grows a little faster than the steady market’s yardstick: about 0.4% a year at 60% stocks, under 0.1% near all stocks. On B9’s test plans, ten years in, a little over half of futures sat ahead of it at about 60% stocks, and about half near all stocks.'
+    expect(slots.settingsSpendRuleSteady('guardrails')).toBe(
+      `${head} Savings ahead of the yardstick lean the check toward a raise. Next to a yardstick set at that middle future, this lower one means cuts in the same number of futures or fewer (up to about 6 in 100 fewer on those test plans), as much or more to spend at 90, and the same number of futures that last or fewer (up to about 8 in 100 fewer).`,
+    )
+    expect(slots.settingsSpendRuleSteady('floor-and-ceiling')).toBe(
+      `${head} Savings ahead of the yardstick lean Floor and Ceiling toward a raise. Next to a yardstick set at that middle future, this lower one means a year cut in the same number of futures or fewer (up to about 4 in 100 fewer on those test plans), as much or more to spend at 90, and the same number of futures that last or fewer (up to about 4 in 100 fewer).`,
+    )
+    for (const d of [G_SEED, FC_SEED, WORKING_G]) {
+      const said = seat(d, 'spending-rule').lines.map(lineText).join(' ')
+      expect(said).toContain(slots.settingsSpendRuleSteady(d.spendingStyle!.style))
+      expect(said).not.toContain('raise side of the check')
+      // "More raises" is not universal (fewer on `borderline` and `budget`), so no line claims it.
+      expect(said).not.toMatch(/more raises/i)
+    }
   })
 
   // The brief's table: each R5 row's line, so a row dropped later reds (on a couple with a budget, the skip on).
@@ -775,7 +795,7 @@ describe('the spending style’s methodology seat (gap 9’s U9, part B, R24)', 
         at((l) => l.endsWith('A future can still run out of money.'), 'a future can still run out'),
         at((l) => l.startsWith('Two things end its cuts and raises'), 'the as-entered stop'),
         at((l) => l.includes('your living spending only'), 'living spending only'),
-        at((l) => l === copy.settingsSpendRuleSteady, 'the steady market'),
+        at((l) => l === slots.settingsSpendRuleSteady(d.spendingStyle!.style), 'the steady market'),
         at((l) => l === copy.settingsSpendRuleLegend, 'the legend'),
       ]
       expect(order, 'the order a reader meets').toEqual([...order].sort((a, b) => a - b))

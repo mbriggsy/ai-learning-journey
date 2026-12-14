@@ -3465,6 +3465,16 @@ test.describe(`RC6 · Cash Flows: the plan select, the paired form and the CSV (
   test('?seed=retiredkept: a kept what-if’s own rows; your plan beside the what-if open on Analysis, every year your plan’s row over the what-if’s, each named; the CSV holds exactly the shown cells', async ({ page }) => {
     test.setTimeout(FINAL_TIER_MS + 120_000)
     await toCashFlows(page, 'retiredkept', false)
+    // Your plan's own Summary file first (U10's second read, D-H2 and D-W2): it closes on every line the page prints around
+    // its table, the premiums line under the Summary among them, and on the dollars basis the page's button opens.
+    {
+      const closing = await cfClosing(page)
+      expect(closing[0], 'the file says which future it is').toEqual([copy.workbenchSteadyWhatFile])
+      const premiums = page.locator('[data-cash-flows-table-notes]').getByText(/^Health premiums are paid on top of Spending/)
+      await expect(premiums, 'the Summary says where its premiums are').toHaveCount(1)
+      expect(closing.map((l) => l[0]), 'the file closes on the premiums line').toContain(await premiums.innerText())
+      await expectClosingOnPage(page, closing)
+    }
     const planRow = await cfFrame(page).locator('tbody tr').nth(5).textContent()
     await pickCf(page, copy.cashFlowsPlanLabel, 'Spend a little less')
     await cfLanded(page)
@@ -3506,38 +3516,57 @@ test.describe(`RC6 · Cash Flows: the plan select, the paired form and the CSV (
       })
       return [...head, ...body]
     })
-    const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: copy.cashFlowsDownloadLabel }).click()])
-    const bytes = readFileSync((await download.path())!)
-    expect([...bytes.subarray(0, 3)], 'a byte-order mark first').toEqual([0xef, 0xbb, 0xbf])
-    const parse = (line: string): string[] => {
-      const out = ['']
-      let q = false
-      for (let i = 0; i < line.length; i++) {
-        const ch = line[i]!
-        if (ch === '"' && q && line[i + 1] === '"') {
-          out[out.length - 1] += '"'
-          i++
-        } else if (ch === '"') q = !q
-        else if (ch === ',' && !q) out.push('')
-        else out[out.length - 1] += ch
-      }
-      return out
-    }
-    // The page's own lines close the file (U10's fix round, D-H3; `csvClosing`): after the shown cells one empty row, then
-    // each line in the first cell of its own row: which future the file is, then each line the page prints under its table.
-    const file = bytes.subarray(3).toString('utf8').split('\r\n').map(parse)
+    const file = await cfFile(page)
     const gap = file.findIndex((r) => r.length === 1 && r[0] === '')
     expect(gap, 'one empty row parts the shown cells from the closing lines').toBe(shown.length)
     expect(file.slice(0, gap), 'the CSV is the shown cells').toEqual(shown)
     const closing = file.slice(gap + 1)
     expect(closing[0], 'the file says which future it is').toEqual([copy.workbenchSteadyWhatFile])
-    const pageWords = (await page.locator('main.result').innerText()).replace(/\u00a0/g, ' ')
-    for (const line of closing.slice(1)) {
-      expect(line, 'a closing line is one cell').toHaveLength(1)
-      expect(pageWords, `the file closes on a line the page does not print: “${line[0]}”`).toContain(line[0]!)
-    }
+    await expectClosingOnPage(page, closing)
   })
 })
+
+/** Cash Flows' download, read off the real file: a byte-order mark first, then each line's fields, quotes undone. */
+async function cfFile(page: Page): Promise<string[][]> {
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: copy.cashFlowsDownloadLabel }).click()])
+  const bytes = readFileSync((await download.path())!)
+  expect([...bytes.subarray(0, 3)], 'a byte-order mark first').toEqual([0xef, 0xbb, 0xbf])
+  const parse = (line: string): string[] => {
+    const out = ['']
+    let q = false
+    for (let i = 0; i < line.length; i++) {
+      const ch = line[i]!
+      if (ch === '"' && q && line[i + 1] === '"') {
+        out[out.length - 1] += '"'
+        i++
+      } else if (ch === '"') q = !q
+      else if (ch === ',' && !q) out.push('')
+      else out[out.length - 1] += ch
+    }
+    return out
+  }
+  return bytes.subarray(3).toString('utf8').split('\r\n').map(parse)
+}
+
+/** The lines after the file's one empty row (`csvClosing`). */
+async function cfClosing(page: Page): Promise<string[][]> {
+  const file = await cfFile(page)
+  return file.slice(file.findIndex((r) => r.length === 1 && r[0] === '') + 1)
+}
+
+/** The page's own lines close the file (U10's fix round, D-H3; U10's second read, D-W2; `csvClosing`): after which future
+ *  the file is, each line in the first cell of its own row is a line the page prints, but for the dollars basis, which the
+ *  page says through its "Today's dollars" button (its drawer's line), and which the file must carry. */
+async function expectClosingOnPage(page: Page, closing: readonly string[][]): Promise<void> {
+  const pageWords = (await page.locator('main.result').innerText()).replace(/\u00a0/g, ' ')
+  expect(closing.map((l) => l[0]), 'the file says its dollars basis').toContain(copy.displayTodaysDollarsLine)
+  await expect(page.getByRole('button', { name: copy.displayDoorLabel }), 'the page says it through its button').toBeVisible()
+  for (const line of closing.slice(1)) {
+    expect(line, 'a closing line is one cell').toHaveLength(1)
+    if (line[0] === copy.displayTodaysDollarsLine) continue
+    expect(pageWords, `the file closes on a line the page does not print: “${line[0]}”`).toContain(line[0]!)
+  }
+}
 
 // ── RC7 · Retirement → Analysis → Confidence (plan 6, RC7's Verification, its test scenarios and its "Owed from RC4";
 // section 5.2's ports: the old band's chart-text arms (the spine, the dense date household, the aged spine and aged date
@@ -9641,7 +9670,7 @@ test.describe(`Gap 9's U9 · R23's line at his window (${REAL.width}×${REAL.hei
     await gotoSeedFinal(page, 'dateguardrails')
     const snap = page.locator('[data-ring-card] [data-rule-scope]')
     await assertRuleLineShown(page, snap, 'dateguardrails Snapshot')
-    await expect(snap).toContainText('Every figure on this page uses spending as entered, without Guardrails, because a reading with Guardrails needs its costs beside it, and those are on Retirement → Analysis.')
+    await expect(snap).toContainText('Every figure on this page uses spending as entered, without Guardrails, because a reading with Guardrails needs its costs beside it: how much it cuts your spending, how often, and how often a future runs out. Those are on Retirement → Analysis.')
     await expect(snap).toContainText(copy.ruleScopeAtProbability)
     await page.evaluate(() => window.scrollTo(0, 0))
     await settleLayout(page)
@@ -9653,7 +9682,7 @@ test.describe(`Gap 9's U9 · R23's line at his window (${REAL.width}×${REAL.hei
     await page.evaluate(() => (window.location.hash = '#/profile/blueprint'))
     await page.getByRole('tab', { name: copy.shellPageGoals }).click()
     await expect(page.locator('[data-bp-headline]'), 'Blueprint → Goals drew').toHaveText(copy.shellPageGoals, { timeout: 30_000 })
-    await assertRuleLineShown(page, page.locator('[data-bp-note]').filter({ hasText: 'Every figure on this page uses spending as entered, without Guardrails, because a reading with Guardrails needs its costs beside it, and those are on Retirement → Analysis.' }), 'dateguardrails Blueprint → Goals')
+    await assertRuleLineShown(page, page.locator('[data-bp-note]').filter({ hasText: 'Every figure on this page uses spending as entered, without Guardrails, because a reading with Guardrails needs its costs beside it: how much it cuts your spending, how often, and how often a future runs out. Those are on Retirement → Analysis.' }), 'dateguardrails Blueprint → Goals')
   })
 })
 

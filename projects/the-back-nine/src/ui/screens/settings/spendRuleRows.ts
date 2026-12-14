@@ -150,7 +150,7 @@ export function spendRuleRows(
       slots.settingsSpendRuleLivingOnly(oneFigure),
       ...(oneFigure ? [slots.settingsSpendRuleFolded(style.style)] : []),
       slots.settingsSpendRuleStarts(working),
-      copy.settingsSpendRuleSteady,
+      slots.settingsSpendRuleSteady(style.style),
       copy.settingsSpendRuleLegend,
     ],
     // The door under the box (U10's second read, A-L3): the page's intro promises a button under each setting, and after

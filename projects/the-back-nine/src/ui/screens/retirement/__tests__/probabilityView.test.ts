@@ -690,6 +690,22 @@ describe('The Recommended pick: the record’s own action, only while current', 
   it('on the working route neither picker offers Recommended, whatever the disk holds', () => {
     expect(recommendedOffer(DIP, { record: v6, status: current })).toEqual({ kind: 'none' })
   })
+
+  it('U10’s second read, D-H4: with Recommended shown on a record ranked on Leave more behind, the bars say they count pre-tax money before the heirs’ tax; never on Pay less tax or without Recommended', () => {
+    const s = snap(RETIRED, headlineAnswer(RETIRED, RETIRED_RUN))
+    const of = (goal: 'leave-more' | 'pay-less-tax', pick: 'recommended' | 'new') => {
+      const record = { ...v6, goal } as unknown as SavedRecommendationV3
+      return reads(probabilityView(input(s, { record: { record, status: current }, whatIf: { pick, bundle: pick === 'recommended' ? recommendationBundle(v6)! : [], view: null } })))
+    }
+    const words = 'These figures count pre-tax money at its full balance, before your heirs’ tax. Leave more behind ranks strategies on what your heirs keep after it.'
+    expect(copy.recommendedBeforeHeirsTax).toBe(words)
+    const leave = of('leave-more', 'recommended')
+    expect(leave.bars, '[test setup] the bars draw').toBeDefined()
+    expect(leave.bars!.caption.endsWith(` ${words}`)).toBe(true)
+    expect(leave.bars!.description.endsWith(` ${words}`)).toBe(true)
+    expect(of('pay-less-tax', 'recommended').bars!.caption).not.toContain(words)
+    expect(of('leave-more', 'new').bars!.caption, 'no Recommended side').not.toContain(words)
+  })
 })
 
 describe('The answer states', () => {

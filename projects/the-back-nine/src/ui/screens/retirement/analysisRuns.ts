@@ -113,6 +113,9 @@ export interface AnalysisInput {
   readonly styleAndOther?: boolean
   /** Still working (the date route): no what-if is read with a rule (R12). Optional: false where absent. */
   readonly working?: boolean
+  /** A side shown is Recommended and its saved record ranked on "Leave more behind" (U10's second read, D-H4): the
+   *  savings charts say their figures count pre-tax money before the heirs' tax. Optional: false where absent. */
+  readonly recommendedHeirs?: boolean
 }
 
 /** KTD16's line for a comparison that came out even on a style-only pair, else null (the comparison's own sentence

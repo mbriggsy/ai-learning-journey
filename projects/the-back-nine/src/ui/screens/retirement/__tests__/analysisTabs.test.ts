@@ -140,6 +140,41 @@ describe('Comparisons', () => {
     expect(years.metric.endsWith(`(${START + last.t}) than your plan, in the steady market.`)).toBe(true)
   })
 
+  it('U10’s second read, D-H4: with a Recommended side ranked on Leave more behind, the savings charts say their figures count pre-tax money before the heirs’ tax; never elsewhere', () => {
+    const two = { alternative: side('alternative', ready(RETIRED.rows), 'Recommended') }
+    const assets = cmp('assets', { ...two, recommendedHeirs: true })
+    if (assets.kind !== 'pair') throw new Error(assets.kind)
+    expect(assets.notes[assets.notes.indexOf(copy.cmpAssetsNote) + 1]).toBe(copy.recommendedBeforeHeirsTax)
+    const today = cmp('at-retirement', { ...two, recommendedHeirs: true })
+    if (today.kind !== 'bars') throw new Error(today.kind)
+    expect(today.notes).toContain(copy.recommendedBeforeHeirsTax)
+    const tax = cmp('tax', { ...two, recommendedHeirs: true })
+    expect(tax.kind === 'words' ? [] : tax.notes, 'the tax chart holds no savings figure').not.toContain(copy.recommendedBeforeHeirsTax)
+    const plain = cmp('assets', two)
+    expect(plain.kind === 'words' ? [] : plain.notes).not.toContain(copy.recommendedBeforeHeirsTax)
+  })
+
+  it('U10’s second read, D-W5: two sides’ end labels and the difference the metric quotes print on one grain, so the reader’s own subtraction holds', () => {
+    const last = RETIRED.rows.at(-1)!
+    const endAt = (rows: readonly LedgerYearRow[], total: number) => rows.map((r) => (r.t === last.t ? { ...r, end: { taxable: total, pretax: 0, roth: 0, hsa: 0 } } : r))
+    const v = cmp('assets', { alternative: side('alternative', ready(endAt(RETIRED.rows, 139_200))), compared: side('compared', ready(endAt(RETIRED.rows, 163_400))) })
+    if (v.kind !== 'pair') throw new Error(v.kind)
+    // Typed by hand: on cmpFigure alone the ends read ~$140,000 and ~$160,000 beside "~$24,000 less".
+    expect(v.figure(163_400)).toBe('~$163,000')
+    expect(v.figure(139_200)).toBe('~$139,000')
+    expect(v.metric.startsWith('New what-if has ~$24,000 less invested')).toBe(true)
+    // Where the $1,000 grain still fails the subtraction (162,400 and 138,600: 162,000 less 139,000 is 23,000, not the
+    // 24,000 the difference rounds to; the walked plan's own pair), the block goes finer until it holds.
+    const w = cmp('assets', { alternative: side('alternative', ready(endAt(RETIRED.rows, 138_600))), compared: side('compared', ready(endAt(RETIRED.rows, 162_400))) })
+    if (w.kind !== 'pair') throw new Error(w.kind)
+    expect([w.figure(162_400), w.figure(138_600)]).toEqual(['~$162,400', '~$138,600'])
+    expect(w.metric.startsWith('New what-if has ~$23,800 less invested')).toBe(true)
+    // Your plan alone keeps the chart's own grain.
+    const one = cmp('assets')
+    if (one.kind !== 'pair') throw new Error(one.kind)
+    expect(one.figure(163_400)).toBe('~$160,000')
+  })
+
   it('a survivor’s year short of the chart’s end is placed by the first person’s age on the axis; a year with both living is not placed', () => {
     const k = RETIRED.rows.findIndex((r) => r.alive[0] === false)
     expect(k, '[test setup] Alex dies before the last row').toBeGreaterThan(0)
@@ -822,6 +857,20 @@ describe('the steady path beside the many futures (steadyBesideMiddle)', () => {
     expect(slots.cmpSteadyLow(2049, null, { words: 'about 30 in 100 futures', plural: true })).toBe(
       'At least 1 in 10 of your plan’s many futures have nothing left invested in 2049. Over the whole plan, about 30 in 100 futures run out of money.',
     )
+    // U10's second read, D-H3 fork (a): the "at least" names the highest of the fan's percentiles at $0 that year. On the
+    // walked plan the 25th was $0 too in 2049 (29 in 100 of the living futures held nothing), and "1 in 10" read as most
+    // run-outs coming after it. Typed by hand.
+    const zeroTo = (p25: number) => ({ ...fanOf(BY_YEAR.map((y) => (y.yearsFromNow === LAST.t + 1 ? { ...y, p10: 0, p25 } : y))), depletionYears: [0] })
+    expect(metricOf(at({ planFan: zeroTo(0) }))).toBe(
+      `${bareMetric} At least 1 in 4 of your plan’s many futures have nothing left invested in ${START + LAST.t}. Over the whole plan, every future runs out of money.`,
+    )
+    expect(metricOf(at({ planFan: zeroTo(40_000) })), 'only the tenth at $0').toBe(
+      `${bareMetric} At least 1 in 10 of your plan’s many futures have nothing left invested in ${START + LAST.t}. Over the whole plan, every future runs out of money.`,
+    )
+    expect(slots.cmpSteadyLow(2049, null, { words: 'about 30 in 100 futures', plural: true }, '1 in 4')).toBe(
+      'At least 1 in 4 of your plan’s many futures have nothing left invested in 2049. Over the whole plan, about 30 in 100 futures run out of money.',
+    )
+    expect(slots.cmpSteadyLow(2049, null, null, 'half')).toBe('At least half of your plan’s many futures have nothing left invested in 2049.')
   })
 
   it('no line: another answer’s fan, no fan, a side that is not your plan, the rough market, the other two charts, and the other two tabs', () => {

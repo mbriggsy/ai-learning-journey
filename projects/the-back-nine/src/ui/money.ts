@@ -70,6 +70,17 @@ export function deltaDollarBlock(...figures: readonly number[]): (v: number) => 
   return (v) => grouped.format(Math.round(Math.abs(v) / step) * step)
 }
 
+/** Two figures printed beside the difference between them (Comparisons' two end labels and its metric, U10's second read,
+ *  D-W5): the block's grain ({@link deltaDollarBlock}), then finer until the printed difference IS the difference of the
+ *  two printed figures, so the reader's own subtraction holds ("~$162,000" and "~$139,000" beside "~$24,000 less" did
+ *  not: 162,400 less 138,600 is 23,800). Sign-agnostic and bare of "$", like its siblings. */
+export function subtractableDollarBlock(a: number, b: number): (v: number) => string {
+  let step = Math.min(1_000, ...[a, b, a - b].map((f) => deltaStep(Math.abs(f))))
+  const on = (v: number) => Math.round(Math.abs(v) / step) * step
+  while (step > 1 && Math.abs(on(a) - on(b)) !== on(a - b)) step /= 10
+  return (v) => grouped.format(on(v))
+}
+
 /** The recommendation lockup's ABSOLUTE-magnitude prose dialect — the portfolio-scale figures quoted in
  *  a sentence (the §S2 leave-more median quote + the §S3b viz-aria endpoint magnitudes). The DELTA hero is
  *  a difference ({@link formatDeltaDollar}); these are the portfolio LEVELS the sentence compares, and a

@@ -83,6 +83,13 @@ const OOP_HELP_WORKING_PREMIUMS =
 const OOP_HELP_ON_BUDGET = 'top of your budget’s lines, so give these costs no line there.'
 const OOP_HELP_TWO_JOBS =
   'If you have an HSA, the tool uses this to size its tax-free draw. And if one of you is on your own later, the tool keeps this amount whole rather than scaling it down — a deliberately cautious choice.'
+/** The tray's spending-style row, a plan that offers no rule: where the hold figure is asked, and what picking there does. */
+const TRAY_NEEDS_HOLD_HEAD =
+  'Guardrails and Floor and Ceiling need to know how much of your spending has to hold. Living expenses asks it, under Profile → Expenses, once you pick one of them there, which puts that style on your plan.'
+/** Snapshot's tax dial on a still-working plan: the years its total adds up (U10's second read, D-W7). */
+const TAX_AFTER_STOP = 'Income tax over all the years after you stop working'
+/** Still working, no what-if is read with a spending rule (`whatIfRun.ts`' `keep`: never on the date route). */
+const NO_WHAT_IF_RULE_WORKING = 'While you’re still working, no what-if is read with a spending rule.'
 /** The empty out-of-pocket field's reference figure, shared by `slots.oopHint` and its budget twin. */
 const oopHintLead = (amountFormatted: string, averageFormatted: string): string =>
   `Around $${amountFormatted} a year is a reasonable figure for a couple — a bit under the federal average of about $${averageFormatted} (Bureau of Labor Statistics, 2023).`
@@ -2781,9 +2788,11 @@ export const copy = {
   snapshotStatRateLabel: 'Withdrawal rate in your first retired year, in the steady future',
   snapshotStatTaxShort: 'Income tax',
   snapshotStatTaxRetiredLabel: 'Lifetime income tax, in the steady future',
-  // "Total" (U10's walk, D-W10): the figure is the sum over every year after work stops, and "~$146k Income tax" read as a
-  // yearly bill. Its no-date twin is `slots.snapshotStatTaxNoDateLabel`.
-  snapshotStatTaxWorkingLabel: 'Total income tax after you stop working, in the steady future',
+  // The figure is the sum over every year after work stops (`snapshotView.ts`' `taxPaid`), and "~$146k Income tax" read
+  // as a yearly bill: "Total" (U10's walk, D-W10) still left a first look asking "per year or over all of retirement?",
+  // so it says the years and that they are added up (U10's second read, D-W7). Its no-date twin is
+  // `slots.snapshotStatTaxNoDateLabel`, its run-out twin `slots.snapshotStatTaxThroughLabel`.
+  snapshotStatTaxWorkingLabel: `${TAX_AFTER_STOP}, added up, in the steady future`,
   snapshotStatWaiting: 'Being worked out from the steady future…',
   snapshotStatError: 'The steady future couldn’t be worked out, so these figures wait.',
   snapshotStatNoRate: 'No invested money at the start of that year, so there’s no rate to show.',
@@ -2918,14 +2927,9 @@ export const copy = {
     'Your plan’s Guardrails never skips a raise for inflation. That keeps spending higher in later years; on 17 of B9’s 20 test plans fewer futures lasted with it off, and on none more.',
   settingsSpendRuleStartWorking: 'The rule starts from the share of your savings you draw in its first year, worked out in each future.',
   /** 1.9's first two sentences (U10's second read, A-W2 (1)): what "a steady market" means, right after the line that first
-   *  uses it, as the drawer does; 1.9's figures stay where they were ({@link settingsSpendRuleSteady}). */
+   *  uses it, as the drawer does; 1.9's figures stay where they were (`slots.settingsSpendRuleSteady`). */
   settingsSpendRuleSteadyDefines:
     'A steady market, here and on the rule’s charts, means stocks and bonds each earning their own middle return every year (the return that half of years beat and half fall short of), on the dollars your plan draws as entered. It is a yardstick, never a forecast.',
-  /** 1.9. Measured: `m` 1549 to 1568 (U4.5): the gap 0.39% to 0.41% at 56% to 61% stocks, 0.03% to 0.05% at 97% to 98%;
-   *  year 10 above the steady savings 52.7% to 56.1% at 56% to 61% stocks, 49.7% to 50.7% at 97% to 98%. Its definition
-   *  moved up (A-W2 (1)), so its first sentence names the steady market again where it said "that yardstick". */
-  settingsSpendRuleSteady:
-    'A mixed portfolio’s own middle future grows a little faster than the steady market’s yardstick: about 0.4% a year at 60% stocks, under 0.1% near all stocks. On B9’s test plans, ten years in, a little over half of futures sat ahead of it (the raise side of the check) at about 60% stocks, and about half near all stocks.',
   /** 1.10, row 1's last line: the legend for the two rows that say how B9 reads each rule (no direction: at his window
    *  they sit beside this row, U10's walk, A-W9). */
   settingsSpendRuleLegend:
@@ -3091,6 +3095,13 @@ export const copy = {
    *  the rule's own pass leaves more in the middle future than every bar shows, on all five walked cases. */
   probabilityBarTitle: 'Savings left when the second of you dies, in the middle future, with spending as entered',
   probabilityBarNote: 'Or at the plan’s last year, if that comes first. In today’s dollars.',
+  /** Where a Recommended side shows and the saved record ranked on "Leave more behind" (U10's second read, D-H4 fork (a)):
+   *  every savings figure on these pages counts pre-tax money at its full balance (the buckets summed), while the goal
+   *  ranks on what heirs keep after their tax (`objectiveHeadline.ts`' `afterTaxBequestPerPath`), so Recommended can show
+   *  less and still leave the heirs more. True by construction; no remembered figure is quoted (R3). On Probability's bars,
+   *  Comparisons' savings charts and Cash Flows' balance tables. */
+  recommendedBeforeHeirsTax:
+    'These figures count pre-tax money at its full balance, before your heirs’ tax. Leave more behind ranks strategies on what your heirs keep after it.',
   // Both medians are $0: half or more of the futures have used up their savings by then, so there is no bar to draw.
   probabilityBarNone:
     'In the middle future, the savings are used up before the second of you dies, so there is no balance to show.',
@@ -3365,8 +3376,12 @@ export const copy = {
   // U10's walk (D-W7): it also says what picking there does to the plan, and that the figure outlives a switch back
   // (`expensesFields.ts`' `withStyle`: Keeps pace with inflation removes the style and keeps the hold figure; the tray then
   // offers both rules, `railOffers`' `rulesOffered`).
-  trayStyleNeedsHold:
-    'Guardrails and Floor and Ceiling need to know how much of your spending has to hold. Living expenses asks it, under Profile → Expenses, once you pick one of them there, which puts that style on your plan. Switch back to Keeps pace with inflation and the figure stays, so both can then be tried here.',
+  trayStyleNeedsHold: `${TRAY_NEEDS_HOLD_HEAD} Switch back to Keeps pace with inflation and the figure stays, so both can then be tried here.`,
+  // U10's second read (D-H1): still working, a rule picked here is never read (`whatIfRun.ts`' `keep` is false on the date
+  // route, so the what-if runs as entered), so "both can then be tried here" was false there: the row's one note ends on
+  // what is true instead, and a plan with no style never hears "read only on your plan" (no rule is read at all).
+  trayStyleNeedsHoldWorking: `${TRAY_NEEDS_HOLD_HEAD} ${NO_WHAT_IF_RULE_WORKING}`,
+  trayStyleWorkingNoStyle: NO_WHAT_IF_RULE_WORKING,
   // One-time money (the one-time what-if plan's U4, KTD7; RightCapital's "Existing asset sales"). The pilot's drafts,
   // shipped flagged for Briggsy's read. No word says leaving an item out or moving it helps or costs (R4).
   traySectionOneTime: 'One-time money',
@@ -4165,7 +4180,12 @@ export const copy = {
   // Higher taxes (the engine-stresses plan's U5): RightCapital's own example in dollars rides the line under this sentence
   // (`stressBaseTaxes`, at the size the slider holds), so "20% higher" reads as a share of the tax, never 20 points on
   // every bracket beside the points-sized rows.
-  stressTrayTaxes: 'Every tax you pay rises by this share, every year',
+  // U10's second read (D-H6): the stress multiplies only the taxes the run works out (`taxOverlay.ts`' HIGHER TAXES block:
+  // the federal bands, the gain rates, the surtax, a priced state's rate, payroll); "every tax you pay" read broader.
+  stressTrayTaxes: 'Every tax the tool works out for your plan rises by this share, every year',
+  // …and a tax the household's spending holds (property tax in the budget or the one figure) is spending to the run,
+  // which the stress never touches: under the row, with the state lines.
+  stressTaxesInsideSpending: 'Taxes inside your spending, such as property tax, don’t rise.',
   // Higher inflation (the engine-stresses plan's U6, R4): RightCapital's definition, prices up and the returns not following.
   stressTrayInflation: 'Prices rise faster every year than your plan assumes, and your investments’ returns don’t keep up',
   // Where higher taxes can't reach part of a state's income tax (U5 step 5), under its tray row: a state the tool doesn't
@@ -4901,7 +4921,11 @@ const NEVER_RANKS_UNDER_A_RULE ='B9 never ranks strategies with a spending rule:
 /** Why a page that draws your plan's own run leaves its spending rule out (U10's walk, D-W3, fork (a)): R23's reason for
  *  counts and readings, "a count under a rule may not show without its four facts" (R13's facts, said as the rule's costs),
  *  and those facts sit with the rule's own reading. Single-sourced for {@link slots.ruleScopePlan} and its "lower" twin. */
-const ruleScopeReason = (rule: string): string => `a reading with ${rule} needs its costs beside it, and those are on Retirement → Analysis`
+//  U10's second read (D-W3 fork (a)): the reason names the costs (R13's facts: how much it cuts, how often, how often a
+//  future runs out), since "its costs" alone read like fees. "Runs out", never "still runs out": the second council on
+//  the run-out caption (`council-still.md`) took "still" out of every run-out slot.
+const ruleScopeReason = (rule: string): string =>
+  `a reading with ${rule} needs its costs beside it: how much it cuts your spending, how often, and how often a future runs out. Those are on Retirement → Analysis`
 
 /** Why Cash Flows' year table leaves a spending rule out (U10's second read, C-W7 fork (b)): the plan's own reason for a
  *  table, the register's Tier 0 entry *Cash Flows' year table and the Analysis tabs' charts draw a plan that holds a
@@ -8037,8 +8061,10 @@ export const slots = {
         : []),
       `Markets can do worse. After those ${w.years} years it is steady.`,
     ].join(' '),
-  workbenchLivesOne: (mid: string, you: boolean, possessive: string, age: number): string =>
-    `In both markets, ${mid} ${you ? 'live' : 'lives'} to ${age}, the age about half of people of ${possessive} age and sex reach.`,
+  // U10's second read (D-W13): "In both markets" read wrong on a page that shows one market at a time; the two are named.
+  //  On a page that shows the steady future alone (Social Security, Health Care: `bothMarkets` false) no market is named.
+  workbenchLivesOne: (mid: string, you: boolean, possessive: string, age: number, bothMarkets = true): string =>
+    upperFirst(`${bothMarkets ? 'In the steady market and the rough one, ' : ''}${mid} ${you ? 'live' : 'lives'} to ${age}, the age about half of people of ${possessive} age and sex reach.`),
   workbenchLivesTwo: (
     firstMid: string,
     firstYou: boolean,
@@ -8046,8 +8072,11 @@ export const slots = {
     firstAge: number,
     survivorMid: string,
     survivorAge: number,
+    bothMarkets = true,
   ): string =>
-    `In both markets, ${firstMid} ${firstYou ? 'live' : 'lives'} to ${firstAge}, the age about half of people of ${firstPossessive} age and sex reach, and ${survivorMid} to ${survivorAge}, the age by which the chance that either of you is still alive falls to about a half.`,
+    upperFirst(
+      `${bothMarkets ? 'In the steady market and the rough one, ' : ''}${firstMid} ${firstYou ? 'live' : 'lives'} to ${firstAge}, the age about half of people of ${firstPossessive} age and sex reach, and ${survivorMid} to ${survivorAge}, the age by which the chance that either of you is still alive falls to about a half.`,
+    ),
   workbenchStopsIn: (year: number): string => `In this table, work stops in ${year}, the year your answer’s date gives.`,
   // Only once work stops: a working year's Spending is the household's figure for a working year, on either track
   // (the U7 review's W5).
@@ -8180,6 +8209,16 @@ export const slots = {
     `~$${amount} was left over from pay. Your answer on the left over doesn’t count it as saved, so the tool doesn’t keep it.`,
   workbenchRowNotKeptUnsaid: (amount: string): string =>
     `~$${amount} was left over from pay. The tool keeps a left over only when your first working year has one and you say it’s saved, so it doesn’t keep this.`,
+  /** Where the question is asked and not yet answered (the shown state `absent`, whose face is the question,
+   *  `LEFT_OVER_FACE`), the line names the question and where it is (U10's second read, D-W11: it named no place): once
+   *  per table, after the first such note (`composeYearTable`), and on Maps' one year. Never in the states that draw no
+   *  question ("not asked", waiting on the working-year figure). */
+  /** The saved record's card on a plan that holds a spending style (U10's second read, D-W4 fork (a)): its tick checks the
+   *  entered numbers alone, and the ranking leaves the rule out (KTD10: `planAsEntered` strips `spendingRule`). One line
+   *  at his window on `recbudgetguardrails` (measured 380 px for Guardrails and 427.8 for Floor and Ceiling in a 1,244 px card). */
+  savedRecordRankedAsEntered: (rule: string): string => `Ranked with spending as entered, without ${rule}.`,
+  workbenchRowNotKeptAskedWhere: (): string => `${copy.profileWorkingCostName}, under Profile → Expenses, asks “${copy.workingLedgerLeftOverLegend}”`,
+  workbenchRowNotKeptUnanswered: (amount: string): string => `${slots.workbenchRowNotKeptUnsaid(amount)} ${slots.workbenchRowNotKeptAskedWhere()}`,
   workbenchRowNotKeptWaiting: (amount: string): string =>
     `~$${amount} was left over from pay. The tool doesn’t keep any left over while your figure for a working year is out of date.`,
   workbenchRowNotKeptAboveCap: (amount: string): string =>
@@ -8220,6 +8259,18 @@ export const slots = {
   cashFlowsOtherTaxed: (label: string): string => `Other income counted for tax, ${label}`,
   cashFlowsAgesKey: (labels: readonly string[]): string => `Age shows ${labels.join(' / ')}.`,
   cashFlowsYearNote: (year: number, note: string): string => `${year}: ${note}`,
+  /** Under the Summary, in a run that pays a health premium (U10's second read, D-H2 with C-H6 fork (a)): the premiums are
+   *  money out on top of Spending (`taxOverlay.ts`' `fundingNet` adds the Medicare bill and the extras to the year's need,
+   *  `premiums` holds the Marketplace premium after its credit), and their columns sit only in the Expenses drill, so each
+   *  row's money in ran about that much above what it listed going out. The first year the run pays one, on a $100 grain,
+   *  "about" (the drill's own cells are to the dollar). */
+  cashFlowsPremiumsNote: (amount: string, year: number): string =>
+    `Health premiums are paid on top of Spending, and their columns are under Expenses: about ~$${amount} in ${year}.`,
+  /** The year note on the first working year whose premiums are paid (U10's second read, D-W8, riding D-H2): a member
+   *  working past 65 is charged no Medicare (`taxOverlay.ts`, `medicareChargeForYear`'s gate), so the one charged is the
+   *  one who has stopped, and the bill is drawn from savings (`fundingNet`), never from the pay's left over. */
+  cashFlowsRowMedicareWhileWorking: (possessive: string, workerMid: string, workerYou: boolean, amount: string): string =>
+    `From this year, ${upperFirst(possessive)} Medicare premiums are paid from savings while ${workerMid} still ${workerYou ? 'work' : 'works'}: about ~$${amount} this year.`,
   /** Whose stop year a table's rows run at, by run, where it isn't the one line over the whole table: a what-if's
    *  stop-year lever (its own year, never the answer's date), and, in the paired view, each run's when they differ. */
   cashFlowsRunStopsDated: (run: string, year: number): string => `${run}: work stops in ${year}, the year your answer’s date gives.`,
@@ -8492,12 +8543,12 @@ export const slots = {
   /** The two dials' labels with no date in the window: their rows stop work at the window's top year, the one the ring
    *  names (round 3 of the milestone-1 review, the no-date dials). */
   snapshotStatRateNoDateLabel: (year: number): string => `Withdrawal rate in your first retired year if you stop in ${year}, in the steady future`,
-  snapshotStatTaxNoDateLabel: (year: number): string => `Total income tax after you stop working, if you stop in ${year}, in the steady future`,
+  snapshotStatTaxNoDateLabel: (year: number): string => `${TAX_AFTER_STOP}, if you stop in ${year}, added up, in the steady future`,
   /** Snapshot's tax dial where the steady run's money runs out: the total stops the year before, and the label says so
    *  (round 3 of milestone 4's review; insight 175). `stop` is the route's lead: an already-retired couple's, a working
    *  household's, or the no-date window's top year. */
   snapshotStatTaxThroughLabel: (stop: 'retired' | 'working' | number, ranOutYear: number): string =>
-    `${stop === 'retired' ? 'Total income tax' : stop === 'working' ? 'Total income tax after you stop working' : `Total income tax after you stop working, if you stop in ${stop}`} through ${ranOutYear - 1}, when the money runs out in ${ranOutYear}, in the steady future`,
+    `${stop === 'retired' ? 'Total income tax' : stop === 'working' ? `${TAX_AFTER_STOP}, added up,` : `${TAX_AFTER_STOP}, if you stop in ${stop}, added up,`} through ${ranOutYear - 1}, when the money runs out in ${ranOutYear}, in the steady future`,
   /** An aged plan whose stop year has passed (`offsetHasPassed`, the odds chart's own test): the count is the plan's own
    *  reading for that year, kept, and the caption speaks of it in the past rather than offering it as a choice. */
   snapshotRingStoppedIn: (year: number): string => `if you’d stopped in ${year}`,
@@ -9331,6 +9382,28 @@ export const slots = {
   /** 1.6 with one figure, the hold not answered. */
   settingsSpendRuleNeverAsksUnanswered: (rule: string): string =>
     `${rule} will never ask you to spend less than the amount you say has to hold. That isn’t answered yet, so the rule isn’t worked out; Living expenses asks it. A future can still run out of money.`,
+  /** 1.9, the yardstick's tilt, keyed by the plan's style. Its first two sentences, measured: `m` 1549 to 1568 (U4.5): the
+   *  gap 0.39% to 0.41% at 56% to 61% stocks, 0.03% to 0.05% at 97% to 98%; year 10 above the steady savings 52.7% to
+   *  56.1% at 56% to 61% stocks, 49.7% to 50.7% at 97% to 98% (re-measured equal at `0c44ab27c`). Its definition sits
+   *  higher in the row (A-W2 (1): `settingsSpendRuleSteadyDefines`), so this line is met after it.
+   *  U10's second read, row 4 (`b9-102-u10-fix2\m4-tilt\report.txt` and its `tables.md`, the rule as built at `0c44ab27c`,
+   *  20 test plans, the shipped yardstick against one grown at the blend's middle): the parenthetical "(the raise side of
+   *  the check)" left, since with the rule running the check's own figure sits on the raise side in 46.6% to 75.9% of
+   *  futures ten years in, not "a little over half"; the mechanism says itself without a share. Then what the lower
+   *  yardstick does, each claim true on every plan in the table and quoted at its largest, by the style the row reads:
+   *  - Guardrails, the skip on and off: futures with a cut the same or fewer on every plan (at most 5.65 in 100 fewer,
+   *    `healthline`), spending at 90 the same or higher (never lower), futures that last the same or fewer (at most 7.50
+   *    in 100, `mortgage`). "More raises" is NOT said: fewer on `borderline` and `budget`, the walked plan's own.
+   *  - Floor and Ceiling (the chair's sentence is Guardrails' figures, so the table's own for this rule): futures with a
+   *    year cut, a year under the plan (`yearBelowPlanFutures`, its "cut", `RuleAnyCut`), the same or fewer (at most 4.15
+   *    in 100, `borderline`), spending at 90 the same or higher, futures that last the same or fewer (at most 3.90,
+   *    `healthgap`). Each "about N" is the page's whole-number rounding. */
+  settingsSpendRuleSteady: (style: 'guardrails' | 'floor-and-ceiling'): string =>
+    `A mixed portfolio’s own middle future grows a little faster than the steady market’s yardstick: about 0.4% a year at 60% stocks, under 0.1% near all stocks. On B9’s test plans, ten years in, a little over half of futures sat ahead of it at about 60% stocks, and about half near all stocks. ${
+      style === 'guardrails'
+        ? 'Savings ahead of the yardstick lean the check toward a raise. Next to a yardstick set at that middle future, this lower one means cuts in the same number of futures or fewer (up to about 6 in 100 fewer on those test plans), as much or more to spend at 90, and the same number of futures that last or fewer (up to about 8 in 100 fewer).'
+        : 'Savings ahead of the yardstick lean Floor and Ceiling toward a raise. Next to a yardstick set at that middle future, this lower one means a year cut in the same number of futures or fewer (up to about 4 in 100 fewer on those test plans), as much or more to spend at 90, and the same number of futures that last or fewer (up to about 4 in 100 fewer).'
+    }`,
   /** 1.7 (R5a): when the rule starts. */
   settingsSpendRuleStarts: (working: boolean): string =>
     working
@@ -10520,8 +10593,17 @@ export const slots = {
   //  The whole plan's sentence closes BOTH arms (b9-100's measured ruling 8): the "at least" arm dropped it, though it is
   //  a true floor that understates (on the walked plan 29 in 100 of the futures still living in 2049 hold nothing, and
   //  30 in 100 run out over the whole plan), so that arm read rosier than the other.
-  cmpSteadyLow: (year: number, fig: string | null, whole: { readonly words: string; readonly plural: boolean } | null): string =>
-    `${fig === null ? `At least 1 in 10 of your plan’s many futures have nothing left invested in ${year}.` : `1 in 10 of your plan’s many futures hold less than ~$${fig} in ${year}.`}${whole === null ? '' : ` Over the whole plan, ${whole.words} ${whole.plural ? 'run' : 'runs'} out of money.`}`,
+  //  `atZero` (U10's second read, D-H3 fork (a)): the highest of the fan's percentiles that year at $0, so the "at least"
+  //  names the largest share the fan itself shows holding nothing ("At least 1 in 4" where the 25th is $0 too; on the
+  //  walked plan "1 in 10" beside 29 in 100 read as most run-outs coming after 91). Never a by-year count over every
+  //  future (b9-63's history above).
+  cmpSteadyLow: (
+    year: number,
+    fig: string | null,
+    whole: { readonly words: string; readonly plural: boolean } | null,
+    atZero: '1 in 10' | '1 in 4' | 'half' = '1 in 10',
+  ): string =>
+    `${fig === null ? `At least ${atZero} of your plan’s many futures have nothing left invested in ${year}.` : `1 in 10 of your plan’s many futures hold less than ~$${fig} in ${year}.`}${whole === null ? '' : ` Over the whole plan, ${whole.words} ${whole.plural ? 'run' : 'runs'} out of money.`}`,
   /** The steady caption with the `more` middle line inside it: the forecast disclaimer closes both, since after "Never a
    *  forecast." the many futures' figure read as the forecast (b9-37's re-readers). The `less` line rides the metric, so
    *  the caption there stays `copy.analysisSteadyWhat`. `notFloor`, computed (the fan's low end that year sits under the

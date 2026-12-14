@@ -705,6 +705,41 @@ describe('years with no rails, and the zero cases (KTD4, R5n, R5o)', () => {
     expect(s.lastNoRails).toBe('ran-out-as-entered')
   })
 
+  it('a first death in the very year the plan as entered runs out (fix round 2, section E): the restart is taken as before AND the year records that cause, so the rule lane names that year, never the year after; a death before or after the run-out year records none', () => {
+    // The first death and the run-out as entered both in year 2 (m1-rough-start's dateguardrails stopped in 2033: 2053).
+    const facts: RuleFutureFacts = { ...FACTS, firstDeathYear: 2, ranOutAsEnteredYear: 2 }
+    const s = start(facts)
+    year(s, GUARDRAILS, facts, { t: 1, opening: 1_920_000, ruleDollars: 80_000, enteredDollars: 80_000 })
+    const before = { ...s }
+    const y2 = year(s, GUARDRAILS, facts, { t: 2, opening: 900_000, ruleDollars: 80_000, enteredDollars: 30_000 })
+    expect(y2.events).toBe(RULE_EVENT.reset | RULE_EVENT.noRails)
+    expect(s.lastNoRails).toBe('ran-out-as-entered')
+    // The restart itself is the one it was: the steady path from the year's opening savings, the scale from `m` as it
+    // stood, and `m` carried; then the steady path steps on the entered dollars, as every year's does.
+    expect([s.m, s.centreScale, s.steadySavings]).toEqual([before.m, before.m, 900_000 - 30_000])
+    // The same restart with the death a year BEFORE the run-out: the reset alone, as before this change.
+    const early: RuleFutureFacts = { ...FACTS, firstDeathYear: 2, ranOutAsEnteredYear: 3 }
+    const e = start(early)
+    year(e, GUARDRAILS, early, { t: 1, opening: 1_920_000, ruleDollars: 80_000, enteredDollars: 80_000 })
+    expect(year(e, GUARDRAILS, early, { t: 2, opening: 900_000, ruleDollars: 80_000, enteredDollars: 30_000 }).events).toBe(RULE_EVENT.reset)
+    expect(e.lastNoRails).toBe('none')
+    // And a year AFTER it: the run-out year (1) already carries the cause, so the restart keeps its reset flag alone.
+    const late: RuleFutureFacts = { ...FACTS, firstDeathYear: 2, ranOutAsEnteredYear: 1 }
+    const l = start(late)
+    expect(year(l, GUARDRAILS, late, { t: 1, opening: 1_920_000, ruleDollars: 80_000, enteredDollars: 80_000 }).events).toBe(RULE_EVENT.noRails)
+    expect(year(l, GUARDRAILS, late, { t: 2, opening: 900_000, ruleDollars: 80_000, enteredDollars: 30_000 }).events).toBe(RULE_EVENT.reset)
+    // On the rule lane's row: the year carries both flags and the cause, and no test (the restart reads none).
+    const tally = newRuleFutureTally()
+    tally.opening[2] = 900_000
+    tally.ruleLiving[2] = 80_000
+    tally.planLiving[2] = 80_000
+    tally.events[2] = y2.events
+    const row = ruleLedgerYear({ rule: GUARDRAILS, facts, terms: [T80, T80, T80], entered: { dollars: [80_000, 80_000, 30_000], credits: [0, 0, 0], exits: [0, 0, 0] }, steadyGrowth: 1, skip: undefined, state: s, tally }, 2, 80_000)
+    expect(row.noRailsCause).toBe('ran-out-as-entered')
+    expect(row.events).toBe(RULE_EVENT.reset | RULE_EVENT.noRails)
+    expect('test' in row).toBe(false)
+  })
+
   it('an x that is not a finite number above 0 is no rails, named `no-reading`, never a cut on every dollar', () => {
     // A scale of 0 reads x = 1,920,000 ÷ 1,920,000 ÷ 0 = infinity; a scale that is not a number reads not a number; a
     // multiplier of 0 reads x = 0. (A year whose 80,000 is all cuttable has an essentials share of 0, so a multiplier of 0
@@ -1952,6 +1987,9 @@ describe('the reading, reduced to the four facts (R13, R14; KTD7)', () => {
     yearOnLimit: [0, 1, 0, 1, 0],
     // Measured ruling 4: how many funded years each stood on a limit (above 0 exactly where the flag is 1).
     yearsOnLimit: [0, 3, 0, 2, 0],
+    // B-H5 (fix round 2): a funded year under the plan at the cent: futures 1, 2 and 3 (future 0 never went under its
+    // plan; the rule never started in future 4).
+    yearBelowPlan: [0, 1, 1, 1, 0],
     // Futures 1 and 3 run out in years 28 and 33, at 88 and 93: past the cut's age, 80.
     ranOutPastCutAge: [0, 1, 0, 1, 0],
     cuts: [0, 4, 1, 2, 0],
@@ -2089,6 +2127,7 @@ describe('the reading, reduced to the four facts (R13, R14; KTD7)', () => {
       lowestAlone: many([0, 1, 0]),
       yearOnLimit: many([0]),
       yearsOnLimit: many([0]),
+      yearBelowPlan: many([1, 1, 0]),
       ranOutPastCutAge: many([0]),
     })
     // Off a limit: futures at or below 0.7 are the two cut ones; the picked year had one person living.
@@ -2113,6 +2152,7 @@ describe('the reading, reduced to the four facts (R13, R14; KTD7)', () => {
       lowestAlone: many([0, RULE_NO_VALUE]),
       yearOnLimit: many([0]),
       yearsOnLimit: many([0]),
+      yearBelowPlan: many([1, 0]),
       ranOutPastCutAge: many([0]),
     })
     expect(reduceRuleFacts(one, 60, many([NEVER_DEPLETED])).deepest).toBeUndefined()
@@ -2132,6 +2172,7 @@ describe('the reading, reduced to the four facts (R13, R14; KTD7)', () => {
         lowestAlone: ratios.map(() => 0),
         yearOnLimit: ratios.map(() => 0),
         yearsOnLimit: ratios.map(() => 0),
+        yearBelowPlan: ratios.map((x) => (x < 1 ? 1 : 0)),
         ranOutPastCutAge: ratios.map(() => 0),
         cuts: ratios.map(() => 1),
         cutsStoppedWhole: ratios.map(() => 0),
@@ -2190,6 +2231,22 @@ describe('the reading, reduced to the four facts (R13, R14; KTD7)', () => {
       // A future flagged on a limit with no count of years on one is a defect, never a silent median.
       expect(() => reduceRuleFacts(twenty(RATIOS, N20, { yearOnLimit: [1, ...z(19)], yearsOnLimit: z(20) }), 60, N20)).toThrow(/no count of years/)
     })
+
+    it('B-H5 (fix round 2): the futures with a funded year under the plan are counted from the fold’s own flag, never from the lowest ratio, never fewer than the futures on a limit, both rules', () => {
+      const z = (n: number) => Array.from({ length: n }, () => 0)
+      // RATIOS reads eight futures under 1 (0 to 7). Future 0 ran out in year 20 and its only year under the plan was its
+      // run-out year (its lowest ratio, 0.95, is the rule's ask in a year that never settled), so the fold left its flag 0:
+      // it is not counted, though its lowest ratio is under 1. Future 1 has a year on a limit.
+      const r = twenty(RATIOS, [20, ...N20.slice(1)], { yearBelowPlan: [0, 1, 1, 1, 1, 1, 1, 1, ...z(12)], yearOnLimit: [0, 1, ...z(18)], yearsOnLimit: [0, 2, ...z(18)] })
+      const f = reduceRuleFacts(r, 60, N20)
+      expect([f.yearBelowPlanFutures, f.yearOnLimitFutures, f.runOuts]).toEqual([7, 1, 1])
+      expect(reduceRuleFacts({ ...r, style: 'floor-and-ceiling' }, 60, N20).yearBelowPlanFutures).toBe(7)
+      // None under the plan: 0, never absent.
+      expect(reduceRuleFacts(twenty(RATIOS.map(() => 1), N20, { yearBelowPlan: z(20) }), 60, N20).yearBelowPlanFutures).toBe(0)
+      // A future on a limit with no year under its plan is a defect: every year on a limit is a year under its plan, and the
+      // words print this count as the larger of the two.
+      expect(() => reduceRuleFacts(twenty(RATIOS, N20, { yearOnLimit: [1, ...z(19)], yearsOnLimit: [3, ...z(19)], yearBelowPlan: z(20) }), 60, N20)).toThrow(/no year under its plan/)
+    })
   })
 
   describe('the caption council’s facts (2026-12-12, item 3): the count at or below the pick, the limit it sits on, its dollars on one basis, the one-person flag', () => {
@@ -2206,6 +2263,7 @@ describe('the reading, reduced to the four facts (R13, R14; KTD7)', () => {
         lowestAlone: ratios.map(() => 0),
         yearOnLimit: limits.map((c) => (c === RULE_LIMIT.none ? 0 : 1)),
         yearsOnLimit: limits.map((c) => (c === RULE_LIMIT.none ? 0 : 1)),
+        yearBelowPlan: ratios.map((r) => (r < 1 ? 1 : 0)),
         ranOutPastCutAge: ratios.map(() => 0),
         cuts: ratios.map(() => 0),
         cutsAfterDeath: ratios.map(() => 0),
@@ -2302,7 +2360,7 @@ describe('the reading, reduced to the four facts (R13, R14; KTD7)', () => {
         expect(factsOf({ limitsMet: { couple: both, alone: undefined, lowerRatio: 0.85 } }).limitsMet).toBe('both')
         expect(factsOf({ limitsMet: { couple: ess, alone: ess, lowerRatio: undefined } }).limitsMet).toBe('essentials')
         // Off a limit (the pick at 0.9, on none), the same: the count's limits are read for every reading.
-        const off = reduceRuleFacts(ten([0.9, 0.9, 0.95, 1, 1, 1, 1, 1, 1, 1], [N, N, N, N, N, N, N, N, N, N], { yearOnLimit: [0, 0, 0, 1, 0, 0, 0, 0, 0, 0], yearsOnLimit: [0, 0, 0, 1, 0, 0, 0, 0, 0, 0], limitsMet: { couple: undefined, alone: ess, lowerRatio: undefined } }), 60, NEVER10)
+        const off = reduceRuleFacts(ten([0.9, 0.9, 0.95, 1, 1, 1, 1, 1, 1, 1], [N, N, N, N, N, N, N, N, N, N], { yearOnLimit: [0, 0, 0, 1, 0, 0, 0, 0, 0, 0], yearsOnLimit: [0, 0, 0, 1, 0, 0, 0, 0, 0, 0], yearBelowPlan: [1, 1, 1, 1, 0, 0, 0, 0, 0, 0], limitsMet: { couple: undefined, alone: ess, lowerRatio: undefined } }), 60, NEVER10)
         expect(lvl(off).atLimit).toBe('none')
         expect(lvl(off).limit).toBeUndefined()
         expect(off.limitsMet).toBe('essentials')
@@ -2334,6 +2392,7 @@ describe('the reading, reduced to the four facts (R13, R14; KTD7)', () => {
           lowestAlone: alone,
           yearOnLimit: limits.map((c) => (c === N ? 0 : 1)),
           yearsOnLimit: limits.map((c) => (c === N ? 0 : 1)),
+          yearBelowPlan: ratios.map((r) => (r < 1 ? 1 : 0)),
           ranOutPastCutAge: NEVER10.map(() => 0),
           cuts: NEVER10.map(() => 1),
           cutsAfterDeath: NEVER10.map(() => 0),

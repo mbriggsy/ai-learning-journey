@@ -1087,6 +1087,9 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
     // window included; 370 with a year at the essentials.
     anyCutFutures: 534,
     yearOnLimitFutures: 370,
+    // B-H5 (fix round 2), as `budgetguardrails` reads it: 1,906 futures with a funded year under the plan (a cut or a
+    // skipped raise for inflation still in force).
+    yearBelowPlanFutures: 1906,
     limitsMet: 'essentials',
     // Off a limit, as `budgetguardrails` reads it: 201 futures at or below 72.9%, in a year both of them are living.
     deepest: { ratio: 0.7293, year: 27, ruleLiving: 43_464, planLiving: 59_600, futuresAtOrBelow: 201, atLimit: 'none', alone: false, limit: undefined },
@@ -1112,6 +1115,8 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
     anyCutFutures: undefined,
     // Every future with a year on a limit (pass 3): the same 1,125 here, where no year can stand at the essentials.
     yearOnLimitFutures: 1125,
+    // B-H5 (fix round 2), as `floorceiling` reads it: 1,702 futures with a funded year under the plan, by any share.
+    yearBelowPlanFutures: 1702,
     limitsMet: 'lower',
     // ON its lower limit, as `floorceiling` reads it: 1,125 futures at 85% (none lower); every counted year in both bases met
     // its lower limit ($66,300 of $78,000 together, $49,725 of $58,500 for one: 85% of each, hand arithmetic).
@@ -2483,6 +2488,7 @@ describe('Gap 9’s U7: the spending rule’s date on Probability (the date rout
     anyCutFutures: style === 'guardrails' ? 420 + y : undefined,
     // Floor and Ceiling: every future with a year on a limit (pass 3), its pinned count.
     yearOnLimitFutures: style === 'guardrails' ? 300 + y : 900 + y,
+    yearBelowPlanFutures: style === 'guardrails' ? 1700 + y : 1500 + y,
     // Guardrails: off a limit at 70%. Floor and Ceiling: ON its lower limit, 85% (no Floor and Ceiling year goes under its
     // limit, so the 70% this fixture once gave it could never happen), $51,000 of $60,000 together, $38,250 of $45,000 for
     // one.

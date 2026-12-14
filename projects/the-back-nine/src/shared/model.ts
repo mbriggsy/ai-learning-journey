@@ -1320,8 +1320,12 @@ export interface LedgerRuleYear {
     readonly raiseBlockedByLevel: boolean
   }
   /** Guardrails: why the year had no rails. PRESENT exactly on a year whose {@link events} carry the no-rails flag,
-   *  absent on every other row (a year with a test, a year before the start, a first-death restart, the year the money
-   *  runs out, and every Floor and Ceiling row). */
+   *  absent on every other row (a year with a test, a year before the start, the year the money runs out, and every Floor
+   *  and Ceiling row). A first-death restart carries none, EXCEPT one in the very year the plan as entered runs out (U10
+   *  fix round 2, section E, 2026-12-14): it carries the reset flag AND the no-rails flag with `'ran-out-as-entered'`,
+   *  so the first row carrying that cause is the run-out year, never the year after. (A restart in a later year follows
+   *  rows that already carry it, and keeps the reset flag alone.) The restart reads no test either way, and every later
+   *  year has no rails, so the flag moves nothing. */
   readonly noRailsCause?: RuleNoRailsCause
   /** Guardrails: why a cut that was due moved no spending ({@link RuleHeldRecord}; council wf_d239fe29-a5a, 2026-12-13).
    *  PRESENT exactly on a year whose {@link events} carry the cut-held-back flag (`RULE_EVENT.cutWithheld`), absent on
@@ -1506,6 +1510,21 @@ export interface SpendingRuleRead {
    *  events: a year on a limit is counted once whichever limit it met. Never the bound-event counts
    *  ({@link yearsAtEssentials}, {@link yearsAtLowerBound}), which disagree with it future by future (m4). */
   readonly yearsOnLimit: readonly number[]
+  /** Per future (B-H5 of the U10 fix round 2, 2026-12-14): 1 where ANY FUNDED year from the rule's start year on SPENT a
+   *  cent or more under its plan (the year's recorded living spending under the rule against its living spending as
+   *  entered, the difference read at the cent: the first test {@link yearOnLimit} reads), whatever moved it; 0 otherwise,
+   *  for a future the rule never started in, and for an unrun future. Set in `foldRuleFuture`'s loop over the funded years,
+   *  the loop that sets {@link yearOnLimit}, so it is 1 wherever that flag is (every year on a limit is a year under its
+   *  plan). FUNDED as that flag reads it (the run-out population council, 2026-12-13): a future that runs out is read up to
+   *  the year BEFORE its run-out year, which is recorded at the rule's ask and never settles; a year after a run-out is in
+   *  no reading. So a future that runs out is 1 only where a year before its run-out year spent under its plan. Never read
+   *  from {@link lowestRatio}, which runs through the run-out year and is not read at the cent.
+   *
+   *  What puts a year under its plan: Floor and Ceiling, only its multiplier under 1 (savings behind the steady path, or
+   *  held there once the plan as entered has run out) with a cent or more cuttable; Guardrails, a cut or a skipped raise
+   *  for inflation still in force. A skip ALONE puts a year under its plan in today's dollars, so for Guardrails this is
+   *  not a count of cuts. */
+  readonly yearBelowPlan: readonly number[]
   /** Per future (the second rails council's "what the row must carry", fact 3): Guardrails, 1 where the future ran out in
    *  a year whose rail age (`ruleRailAge`: the first person's, then the living person's once the first person is the one
    *  gone) is at or past the cut's age (`cutBeforeAge`), when cuts no longer fire; 0 otherwise (a future that lasts, one
@@ -1654,6 +1673,18 @@ export interface SpendingRuleFacts {
    *  in .5). A whole number of years at least 1, or a half. ABSENT (never a key holding `undefined`) exactly where
    *  {@link yearOnLimitFutures} is 0. The words print it beside each "at least one year" count; nothing here is rounded. */
   readonly yearsOnLimitMedian?: number
+  /** B-H5 of the U10 fix round 2 (2026-12-14), both rules: futures with ANY funded year that spent a cent or more under its
+   *  plan (`SpendingRuleRead.yearBelowPlan`), however far under. Never under {@link yearOnLimitFutures}: every year on a
+   *  limit is a year under its plan, and a reading where a future has one without the other throws.
+   *  - An event count over FUNDED years, as {@link yearOnLimitFutures} is (the run-out population council, 2026-12-13): a
+   *    future that runs out counts only where a year BEFORE its run-out year spent under its plan; its run-out year (the
+   *    rule's ask, never settled) and the years after it never count. So the futures it leaves out can still run out
+   *    ({@link runOuts}): it never says the rest spend as planned in every year.
+   *  - Floor and Ceiling: a year under its plan is the rule lowering spending (its multiplier under 1 with a cent or more
+   *    cuttable), so this is its count of futures with any year cut, by any share.
+   *  - Guardrails: a year under its plan follows a cut OR a skipped raise for inflation still in force (a skip alone does
+   *    it, in today's dollars), so this is NOT a count of cuts: {@link cutFutures} and {@link anyCutFutures} are. */
+  readonly yearBelowPlanFutures: number
   /** Pass 3c (the 3b verification's sentences N4): which limits the years {@link yearOnLimitFutures} counts met, over both
    *  bases (`SpendingRuleRead.limitsMet`'s kinds); `undefined` where no year met one. Read on and off a limit, so Floor and
    *  Ceiling's fact 2 off a limit names only the limits met. */

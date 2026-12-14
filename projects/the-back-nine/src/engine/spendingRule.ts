@@ -388,7 +388,8 @@ const finiteTerms = (terms: SpendingRuleYearTerms): boolean =>
  *     when the window closes.
  *  2. The start year sets the starting rate and the scale (R5r). The first death, when it comes after the start year,
  *     starts the rule again from that year (R5f): the steady savings from its opening savings, the starting rate from
- *     its rate, the scale from `m` as it stands; it fires no cut and no raise, and `m` carries.
+ *     its rate, the scale from `m` as it stands; it fires no cut and no raise, and `m` carries. In the very year the
+ *     plan as entered runs out it also flags no rails with that cause (an observation for the rule lane's row).
  *  3. Any other year with rails reads `x = m × steadySavings ÷ savings ÷ scale` ({@link guardrailsDue}). A cut is DUE
  *     at `x` over 1 plus the cut trigger, under the cut's age. A raise is DUE at `x` under 1 less the raise trigger with
  *     the watched rate under that share of the starting rate, under the raise's age. Both strict, and each is due again
@@ -472,6 +473,16 @@ export function settleRuleYear(state: RuleState, rule: SpendingRule, facts: Rule
       state.startingRate = rate
       state.centreScale = state.m
       events |= RULE_EVENT.reset
+      // A restart in the very year the plan as entered runs out (U10 fix round 2, section E): that year has no rails
+      // either (`guardrailsDue`'s first cause), so it records that cause too. The restart is the only branch that skips
+      // `guardrailsDue`, so without this the run-out year's cause went unrecorded and the rule lane's first row naming
+      // the run-out was the year after. Only that year: a restart after it follows rows that already carry the cause. An
+      // observation only: `due` stays 0, every later year has no rails by the same cause, and no tally counts the flag,
+      // so no multiplier and no dollar moves.
+      if (y.t === facts.ranOutAsEnteredYear) {
+        state.lastNoRails = 'ran-out-as-entered'
+        events |= RULE_EVENT.noRails
+      }
     } else {
       due = guardrailsDue(state, rule, facts, y, rate)
     }
@@ -677,7 +688,8 @@ export type { SpendingRuleFacts } from '@shared/model'
  * The 1-in-10 pick ranks a future that ran out below every funded level (the run-out population council, 2026-12-13;
  * `SpendingRuleFacts.deepest`), and the typical count of years on a limit is the median over the futures with one
  * (measured ruling 4, `SpendingRuleFacts.yearsOnLimitMedian`). A future flagged on a limit with no count of years on one
- * throws: the fold writes the two together.
+ * throws: the fold writes the two together. So does a future flagged on a limit and not under its plan in any year
+ * (`SpendingRuleFacts.yearBelowPlanFutures`, B-H5 of fix round 2): the words print that count as the larger one.
  */
 export function reduceRuleFacts(
   read: SpendingRuleRead,
@@ -706,6 +718,7 @@ export function reduceRuleFacts(
   let anyCut = 0
   let afterDeath = 0
   let onLimit = 0
+  let belowPlan = 0
   let runOuts = 0
   let lost = 0
   let lostAbove = 0
@@ -714,10 +727,13 @@ export function reduceRuleFacts(
   // counts, exactly: the fold keeps `yearOnLimit` 1 where, and only where, this count is above 0).
   const yearsOnLimit: number[] = []
   for (let i = 0; i < futures; i++) {
+    // B-H5 (fix round 2): any funded year under its plan at the cent, over the same funded years.
+    if (read.yearBelowPlan[i] === 1) belowPlan++
     if (read.yearOnLimit[i] === 1) {
       onLimit++
       const years = read.yearsOnLimit[i] ?? 0
       if (!(years > 0)) throw new Error(`[spendingRule] reduceRuleFacts: future ${i} has a year on a limit and no count of years on one — a defect`)
+      if (read.yearBelowPlan[i] !== 1) throw new Error(`[spendingRule] reduceRuleFacts: future ${i} has a year on a limit and no year under its plan — a defect`)
       yearsOnLimit.push(years)
     }
     if (guardrails) {
@@ -821,6 +837,7 @@ export function reduceRuleFacts(
     anyCutFutures: guardrails ? anyCut : undefined,
     yearOnLimitFutures: onLimit,
     ...(yearsOnLimit.length > 0 ? { yearsOnLimitMedian: median(yearsOnLimit.sort((a, b) => a - b)) } : {}),
+    yearBelowPlanFutures: belowPlan,
     limitsMet,
     deepest,
     runOuts,
@@ -1198,6 +1215,8 @@ export interface RuleReadingBins {
   readonly yearOnLimit: number[]
   /** Measured ruling 4: each future's count of funded years on a limit (`SpendingRuleRead.yearsOnLimit`). */
   readonly yearsOnLimit: number[]
+  /** B-H5 (U10 fix round 2): 1 where a funded year spent a cent or more under its plan (`SpendingRuleRead.yearBelowPlan`). */
+  readonly yearBelowPlan: number[]
   readonly ranOutPastCutAge: number[]
   readonly cuts: number[]
   readonly cutsStoppedWhole: number[]
@@ -1245,6 +1264,7 @@ export function newRuleReadingBins(paths: number, maxHorizonYears: number): Rule
     lowestAlone: perFuture(),
     yearOnLimit: perFuture(),
     yearsOnLimit: perFuture(),
+    yearBelowPlan: perFuture(),
     ranOutPastCutAge: perFuture(),
     cuts: perFuture(),
     cutsStoppedWhole: perFuture(),
@@ -1297,6 +1317,7 @@ export function foldRuleFutureUnrun(bins: RuleReadingBins, p: number): void {
   bins.lowestAlone[p] = RULE_NO_VALUE
   bins.yearOnLimit[p] = 0
   bins.yearsOnLimit[p] = 0
+  bins.yearBelowPlan[p] = 0
   bins.ranOutPastCutAge[p] = 0
   setCounts(bins, p, NO_EVENTS, 0)
 }
@@ -1319,6 +1340,8 @@ export function foldRuleFutureUnrun(bins: RuleReadingBins, p: number): void {
  *    ruling 4, the U10 fix round) how many such years, counted at the same branch. A future that ran out is read up to
  *    the year before its run-out year: the run-out year is recorded at the rule's ask, not at what was paid (the run-out
  *    population council, 2026-12-13), so it feeds neither, nor the limits below.
+ *  - B-H5 (the U10 fix round 2): whether ANY funded year spent a cent or more under its plan, in the same loop, by the
+ *    same first test, so it is 1 wherever a year stands on a limit; the run-out year feeds it no more than the flag.
  *  - Pass 3c: each such year's limit dollars (by the limit it met) and plan into its base's run-level figures
  *    (`SpendingRuleRead.limitsMet`), and Floor and Ceiling's lower share once a year meets its lower limit.
  */
@@ -1358,14 +1381,17 @@ export function foldRuleFuture(bins: RuleReadingBins, p: number, pass: Pick<Rule
     // over the years its count includes, never every plan year. FUNDED years only (the run-out population council,
     // 2026-12-13): a run-out year is recorded at what the rule asked for, not at what the money paid (it never settles),
     // so it never feeds the flag, the count or the limits met. Measured ruling 4: the years are counted where the flag
-    // is set, so the count is above 0 exactly where the flag is 1.
+    // is set, so the count is above 0 exactly where the flag is 1. B-H5 (fix round 2): any funded year that spent a cent
+    // or more under its plan, by the same first test `limitSpentAt` reads, so it holds wherever a year stands on a limit.
     const funded = depletionYear === NEVER_DEPLETED ? ran : depletionYear
     let onLimit = 0
     let yearsOnLimit = 0
+    let belowPlan = 0
     for (let t = facts.startYear; t < funded; t++) {
       const spent = tally.ruleLiving[t]
       if (spent === undefined || !Number.isFinite(spent)) throw new Error(`[spendingRule] foldRuleFuture: year ${t}'s living spending is not a finite number`)
       const terms = pass.terms[t]
+      if (terms !== undefined && toCents(terms.living - spent) > 0) belowPlan = 1
       const code = limitSpentAt(rule, terms, spent)
       if (code === RULE_LIMIT.none || terms === undefined) continue
       onLimit = 1
@@ -1386,6 +1412,7 @@ export function foldRuleFuture(bins: RuleReadingBins, p: number, pass: Pick<Rule
     }
     bins.yearOnLimit[p] = onLimit
     bins.yearsOnLimit[p] = yearsOnLimit
+    bins.yearBelowPlan[p] = belowPlan
   } else {
     bins.lowestRatio[p] = RULE_NO_VALUE
     bins.lowestRatioYear[p] = RULE_NO_VALUE
@@ -1395,6 +1422,7 @@ export function foldRuleFuture(bins: RuleReadingBins, p: number, pass: Pick<Rule
     bins.lowestAlone[p] = RULE_NO_VALUE
     bins.yearOnLimit[p] = 0
     bins.yearsOnLimit[p] = 0
+    bins.yearBelowPlan[p] = 0
   }
   bins.ranOutPastCutAge[p] =
     rule.style === 'guardrails' && depletionYear !== NEVER_DEPLETED && ruleRailAge(facts, depletionYear) >= rule.cutBeforeAge ? 1 : 0
@@ -1492,6 +1520,7 @@ export function finishRuleReading(
     lowestAlone: bins.lowestAlone,
     yearOnLimit: bins.yearOnLimit,
     yearsOnLimit: bins.yearsOnLimit,
+    yearBelowPlan: bins.yearBelowPlan,
     ranOutPastCutAge: bins.ranOutPastCutAge,
     cuts: bins.cuts,
     cutsStoppedWhole: bins.cutsStoppedWhole,

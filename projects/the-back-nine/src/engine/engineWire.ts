@@ -66,6 +66,7 @@ export interface SpendingRuleReadWire {
   readonly lowestAlone: Int32Array
   readonly yearOnLimit: Int32Array
   readonly yearsOnLimit: Int32Array
+  readonly yearBelowPlan: Int32Array
   readonly ranOutPastCutAge: Int32Array
   readonly cuts: Int32Array
   readonly cutsStoppedWhole: Int32Array
@@ -126,6 +127,7 @@ export function ruleFromWire(wire: SpendingRuleWire): SpendingRuleReading {
     lowestAlone: Array.from(wire.lowestAlone),
     yearOnLimit: Array.from(wire.yearOnLimit),
     yearsOnLimit: Array.from(wire.yearsOnLimit),
+    yearBelowPlan: Array.from(wire.yearBelowPlan),
     ranOutPastCutAge: Array.from(wire.ranOutPastCutAge),
     cuts: Array.from(wire.cuts),
     cutsStoppedWhole: Array.from(wire.cutsStoppedWhole),

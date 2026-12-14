@@ -56,6 +56,7 @@ const RULE: SpendingRuleSummary = {
     // Every future with a cut, the after-death window included (pass 3): the pair caption's count.
     anyCutFutures: 540,
     yearOnLimitFutures: 0,
+    yearBelowPlanFutures: 1800,
     limitsMet: undefined,
     deepest: { ratio: 0.73, year: 27, ruleLiving: 43_000, planLiving: 60_000, futuresAtOrBelow: 200, atLimit: 'none', alone: false, limit: undefined },
     runOuts: 170,
@@ -98,6 +99,7 @@ const PLAN_RULE: SpendingRuleSummary = {
     cutFutures: 1100,
     anyCutFutures: undefined,
     yearOnLimitFutures: 1125,
+    yearBelowPlanFutures: 1702,
     limitsMet: 'lower',
     deepest: {
       ratio: 0.85,

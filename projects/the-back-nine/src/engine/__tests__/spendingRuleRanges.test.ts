@@ -111,12 +111,17 @@ describe('pass 3c, on real runs: every printed end is a figure some counted year
       const bases: Record<'couple' | 'alone', CountedYear[]> = { couple: [], alone: [] }
       let counted = 0
       // Funded years only (the run-out population council, 2026-12-13): a future that ran out is read up to the year
-      // before its run-out year. Each future's years on a limit are counted too (measured ruling 4).
+      // before its run-out year. Each future's years on a limit are counted too (measured ruling 4), and (B-H5, fix round
+      // 2) whether any of those years spent a cent or more under its plan, on a limit or not.
       const years: number[] = []
+      let underCount = 0
       for (const f of record.futures) {
         let onLimit = 0
+        let under = 0
         const funded = f.depletionYear === NEVER_DEPLETED ? f.ruleLiving.length : f.depletionYear
         for (let t = f.facts.startYear; t < funded; t++) {
+          const yt = f.terms[t]
+          if (yt !== undefined && Math.round((yt.living - f.ruleLiving[t]!) * 100) > 0) under = 1
           const kind = limitSpent(f.rule, f.terms[t], f.ruleLiving[t]!)
           if (kind === null) continue
           onLimit++
@@ -127,15 +132,19 @@ describe('pass 3c, on real runs: every printed end is a figure some counted year
           years.push(onLimit)
         }
         expect(read.yearsOnLimit[f.p], `${label}: future ${f.p}'s years on a limit`).toBe(onLimit)
+        expect(read.yearBelowPlan[f.p], `${label}: future ${f.p}'s funded year under its plan`).toBe(under)
+        underCount += under
       }
       expect(facts.yearOnLimitFutures, `${label}: the count`).toBe(counted)
+      expect(facts.yearBelowPlanFutures, `${label}: the futures with a year under the plan`).toBe(underCount)
+      expect(underCount, `${label}: never fewer than the futures on a limit`).toBeGreaterThanOrEqual(counted)
       // The typical count: the middle of the counted futures' years (the mean of the two middles for an even count).
       const sorted = [...years].sort((a, b) => a - b)
       const mid = sorted.length >> 1
       const typical = sorted.length === 0 ? undefined : sorted.length % 2 === 1 ? sorted[mid] : (sorted[mid - 1]! + sorted[mid]!) / 2
       expect(facts.yearsOnLimitMedian, `${label}: the typical years on a limit`).toBe(typical)
       // A lower share of 0: no year was cut, so nothing counts and no limit prints.
-      if (label.endsWith('fc0')) expect(counted, `${label}: no year under its plan`).toBe(0)
+      if (label.endsWith('fc0')) expect([counted, underCount], `${label}: no year under its plan`).toEqual([0, 0])
       const whole = (v: number) => Math.round(v)
       for (const name of ['couple', 'alone'] as const) {
         const ys = bases[name]

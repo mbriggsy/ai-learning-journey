@@ -1,0 +1,8 @@
+# Everything Family Feud's scripts and tests import that Python does not ship with.
+# Install: python -m pip install -r requirements.txt
+# Found 2026-12-13 on a fresh laptop: with none of these, 36 of the suite's tests failed or errored.
+tzdata       # Windows has no time-zone database: every lineup, waiver and trade script dies at import without it
+jinja2       # the newsletter builder
+reportlab    # the season edition's PDF
+pypdf        # the checks that read a built PDF back
+defusedxml   # safe XML parsing in the cargo and board checks

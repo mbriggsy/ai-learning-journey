@@ -30,12 +30,22 @@
   mission").** The mule, the draft watcher, the newsletter and game day are installed on no machine and never go
   back in: no restore step installs them (RESTORE.md's step 10b was removed the same day) and no session lists
   them as owed. This retires the jobs, not the project: `python scripts/gameday_check.py --stdout` still runs live
-  by hand, and on a fresh machine it needs `python -m pip install tzdata` first (Windows has no time-zone database,
-  so it dies at import on `ZoneInfo("America/New_York")`). **Cleanup owed by the next Feud session:** delete the
+  by hand, and on a fresh machine it needs `python -m pip install -r requirements.txt` first (five packages; without
+  `tzdata` it dies at import on `ZoneInfo("America/New_York")`, since Windows has no time-zone database). **Cleanup owed by the next Feud session:** delete the
   three scheduled-task landmines under "Tooling on this machine" (the UTC `StartBoundary`, the mule missing runs
   while the laptop sleeps, a dead battery skipping game day) and CLAUDE.md's two scheduled-task notes (lines
   90-94), after checking each lesson is already in `docs/insights/`; then decide with the code open whether
   `scripts/install-*.ps1` and the job scripts are deleted too.
+
+- **Three board tests fail on any fresh clone (found 2026-12-13 on the replacement Lenovo; the other 1,516 pass).**
+  `test_build_board.TestVerifyOnly.test_verify_only_passes_against_the_shipped_surfaces` and
+  `test_validate_board.TestTheRealBoardToday`'s `test_the_live_board_passes_every_check` and
+  `test_the_gate_exits_zero_on_the_clean_board` all report "meta.updated claims 2026-09-06, but the frozen id ledger
+  is dated 2026-12-13" (same for the pinned dump and the VORP curve). Cause: `scripts/validate_board.py:521` and
+  `scripts/build_board.py:438` date each input by the file's modified time on disk, and a clone stamps every file
+  with the day it was cloned. The board is not drifted. Fix: in both places date a tracked, unmodified input by
+  `git log -1 --format=%cs -- <path>`, and keep the disk time only for a file git reports as modified or untracked.
+  Nothing reads the draft board until the 2027 draft, so this waits for the next Feud session.
 
 - 🚨 **IR lock:** if Maye's tag ever changes from Out, Sleeper silently blocks EVERY lineup swap until he leaves IR
   (skill: *An ineligible man in an IR slot*), and the roster is full (16 + 1 IR), so leaving IR needs a drop first.

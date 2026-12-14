@@ -60,6 +60,7 @@ import { draftIdentityKey, type ModelAnswer, type ScenarioDraft } from '@store/m
 import {
   canonicalIdentityToken,
   isDepleted,
+  NEVER_DEPLETED,
   planAsEntered,
   type DateOffsetReading,
   type DateSearchOutcome,
@@ -82,7 +83,16 @@ import { answerKey, tableRequestsOn, type RuleLane, type TableMeta, type TableRu
  * market refused by name (a correlated market), so the chart's tops read the steady future alone.
  */
 export type RuleYield =
-  | { readonly kind: 'rows'; readonly rows: readonly LedgerYearRow[]; readonly meta: TableMeta }
+  | {
+      readonly kind: 'rows'
+      readonly rows: readonly LedgerYearRow[]
+      readonly meta: TableMeta
+      /** The plan as entered's run-out year in this same run, a calendar year, or null where it lasts (U10's second read,
+       *  B-H2): the run's one path's `distribution.depletionYears[0]`, the ENTERED pass's (a rule-track run records the
+       *  rule's pass in its rows and the entered pass in its depletion years; `simulate.ts` hands that same year to the
+       *  rule as `ruleFutureFacts`' `ranOutAsEnteredYear`). Absent where the run carries no such entry. */
+      readonly enteredRanOut?: number | null
+    }
   | { readonly kind: 'unread' }
   | { readonly kind: 'refused' }
 
@@ -91,7 +101,10 @@ export type RuleYield =
 export function ruleYieldOf(res: Exclude<LaneResult<SimulationResult>, { kind: 'superseded' }>, meta: TableMeta): RuleYield | null {
   if (res.kind !== 'ok') return null
   const rows = res.value.distribution.ledgerRows
-  if (rows !== undefined && rows.length > 0) return { kind: 'rows', rows, meta }
+  if (rows !== undefined && rows.length > 0) {
+    const d = res.value.distribution.depletionYears[0]
+    return { kind: 'rows', rows, meta, ...(d === undefined ? {} : { enteredRanOut: d === NEVER_DEPLETED ? null : meta.startCalendarYear + d }) }
+  }
   const rule = res.value.distribution.rule
   return rule !== undefined && 'unread' in rule ? { kind: 'unread' } : null
 }
@@ -700,7 +713,14 @@ export type CopySlotView<R> =
       readonly planHealth: PartView<number>
       /** The copy's rule lane (U8): its settings (on the run the slot asked, so the chart menu has them before any row lands)
        *  and its two futures. Absent where the run carries no rule. */
-      readonly rule?: { readonly settings: RuleLane['settings']; readonly medicalApart: boolean; readonly steady: PartView<RuleYield>; readonly rough: PartView<RuleYield> }
+      readonly rule?: {
+        readonly settings: RuleLane['settings']
+        readonly medicalApart: boolean
+        readonly lineEnds: RuleLane['lineEnds']
+        readonly holdsStocks: boolean
+        readonly steady: PartView<RuleYield>
+        readonly rough: PartView<RuleYield>
+      }
     }
 
 export type WhatIfSlotView = CopySlotView<WhatIfRefusal>
@@ -729,6 +749,8 @@ export function whatIfSlotView<R>(s: CopySlotSnapshot<R>): CopySlotView<R> {
     steady: view(s.steady),
     rough: view(s.rough),
     planHealth: view(s.planHealth),
-    ...(rule !== undefined ? { rule: { settings: rule.settings, medicalApart: rule.medicalApart, steady: view(s.ruleSteady), rough: view(s.ruleRough) } } : {}),
+    ...(rule !== undefined
+      ? { rule: { settings: rule.settings, medicalApart: rule.medicalApart, lineEnds: rule.lineEnds, holdsStocks: rule.holdsStocks, steady: view(s.ruleSteady), rough: view(s.ruleRough) } }
+      : {}),
   }
 }

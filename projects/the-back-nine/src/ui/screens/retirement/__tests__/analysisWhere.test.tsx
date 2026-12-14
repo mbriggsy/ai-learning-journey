@@ -53,12 +53,13 @@ function viewOf(refiguring: boolean): ProbabilityView {
 }
 
 const noop = () => {}
-function renderAnalysis(view: ProbabilityView) {
+function renderAnalysis(view: ProbabilityView, tab: 'probability' | 'retirement-details' = 'probability', planRuleChartOpen = false) {
   return render(
     <Analysis
       view={view}
       headingRef={createRef<HTMLHeadingElement>()}
-      tab="probability"
+      tab={tab}
+      planRuleChartOpen={planRuleChartOpen}
       onTab={noop}
       onOpenFact={noop}
       onPick={noop}
@@ -108,5 +109,16 @@ describe('Gap 9’s U7, S9: the where clause and the re-figuring line share one 
     expect(classesOf(where)).not.toContain('wide:hidden')
     expect(classesOf(where)).not.toContain('hidden')
     expect(container.querySelectorAll('[data-intro-eyebrow]')).toHaveLength(0)
+  })
+})
+
+describe('U10’s second read, B-W4: on Retirement Details the clause points at the tab’s menu only while another chart is shown', () => {
+  it('another chart shown: both clauses; your plan’s rule chart shown: the first clause alone', () => {
+    const v = viewOf(false)
+    const other = renderAnalysis(v, 'retirement-details', false)
+    expect(other.container.querySelector('[data-intro-where]')).toHaveTextContent('Your plan’s reading with Floor and Ceiling is on Probability; its chart is in this tab’s menu.')
+    cleanup()
+    const open = renderAnalysis(v, 'retirement-details', true)
+    expect(open.container.querySelector('[data-intro-where]')?.textContent).toBe('Your plan’s reading with Floor and Ceiling is on Probability.')
   })
 })

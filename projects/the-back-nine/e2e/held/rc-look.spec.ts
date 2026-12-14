@@ -2116,6 +2116,60 @@ for (const size of SIZES) {
   })
 }
 
+// ── Gap 9's U10 fix round 2, section B (b9-102): the rule charts' second read, the states the four seeds' pictures above
+//    do not reach. The walk's Floor and Ceiling household (`budgetguardrails`' budget moved to Floor and Ceiling in the
+//    Living drawer, its "Mortgage & taxes" line ended after its 8th year, as the Caddie walk's B4 does): its chart in both
+//    futures (the line that ends, the lower limit's dollars, the end balance), Probability's facts (the floor's range, the
+//    count of futures with any year cut), the shared notes' first line (the Essentials qualifier), and Retirement Details'
+//    "where" clause with the rule's chart open. Filter: `-g "the rule charts' second read"`; run with
+//    `RC_UNIT=u10-fix2/B`. ─────────────────────────────────────────────────────────────────────────────────────────────
+for (const size of SIZES) {
+  test.describe(`${UNIT} look, the rule charts' second read at ${size.tag}`, () => {
+    test.use({ ...size.use, reducedMotion: 'reduce' })
+    test('?seed=budgetguardrails on Floor and Ceiling, its mortgage ending after year 8: the chart in both futures, Probability’s facts and its shared notes', async ({ page }) => {
+      test.setTimeout(2 * FINAL_TIER_MS + 300_000)
+      const seed = 'budgetguardrails'
+      await enterShell(page, seed)
+      await openLivingDrawer(page, size.phone)
+      const dialog = page.getByRole('dialog', { name: copy.profileKindLiving })
+      await dialog.locator('[data-choice-group="living-style"] label[data-choice="floor-and-ceiling"]').click()
+      await expect(dialog.locator('[data-spend-style-settings="floor-and-ceiling"]')).toBeVisible()
+      const through = dialog.getByRole('textbox', { name: copy.budgetWindowThroughLabel }).first()
+      await through.scrollIntoViewIfNeeded()
+      await through.click()
+      await through.fill('8')
+      await through.press('Tab')
+      await dialog.getByRole('button', { name: copy.profileDrawerSave, exact: true }).click()
+      await expect(page.getByRole('dialog')).toHaveCount(0, { timeout: 10_000 })
+      await expect(page.locator(SETTLED_RESULT)).toBeAttached({ timeout: FINAL_TIER_MS })
+      const findings: Record<string, Audit> = {}
+      const fc = slots.rdFloorCeilingOf(copy.probabilityPlanTitle.toLowerCase())
+      for (const future of ['steady', 'rough'] as const) {
+        await ruleChartIn(page, size.phone, fc, future)
+        await ruleShots(page, findings, `b2-walkfc-${future}`, seed, size.tag)
+        console.log(`[rc-look ${UNIT} where ${future} ${size.tag}] ${await page.locator('[data-intro-where]').first().textContent()}`)
+      }
+      await page.evaluate(() => window.scrollTo(0, 0))
+      await page.getByRole('tab', { name: copy.probabilityTab, exact: true }).click()
+      await settleProbability(page)
+      await shot(page, findings, 'b2-walkfc-probability', seed, size.tag)
+      await page.screenshot({ path: `${OUT}/b2-walkfc-probability-${seed}-${size.tag}-full.png`, fullPage: true })
+      await page.locator('[data-shared-notes]').scrollIntoViewIfNeeded()
+      await page.locator('[data-shared-notes]').screenshot({ path: `${OUT}/b2-walkfc-shared-notes-${seed}-${size.tag}.png` })
+      await page.locator('[data-rule-facts]').scrollIntoViewIfNeeded()
+      await page.locator('[data-rule-facts]').screenshot({ path: `${OUT}/b2-walkfc-facts-${seed}-${size.tag}.png` })
+      const words = await page.evaluate(() => ({
+        caption: document.querySelector('[data-rule-caption]')?.textContent ?? null,
+        shared: [...document.querySelectorAll('[data-shared-notes] p')].map((p) => p.textContent),
+        facts: document.querySelector('[data-rule-facts]')?.textContent ?? null,
+      }))
+      console.log(`[rc-look ${UNIT} walkfc probability ${size.tag}] ${JSON.stringify(words)}`)
+      console.log(`[rc-look ${UNIT} rule charts second read ${seed} ${size.tag}] ${JSON.stringify(findings)}`)
+      auditAll(findings)
+    })
+  })
+}
+
 // ── Gap 9's U10 fix round, section C (b9-100): Probability's rule block, the what-ifs and the comparing tabs, each changed
 //    state at both sizes: each rule seed's Probability (the bars' titles, the captions' years, the run-out words, fact 3's
 //    tie and stopgap, the sooner date's prefix), the what-ifs the walk drove (a style-only pair, one line lowered, the same

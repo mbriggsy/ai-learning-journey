@@ -43,6 +43,9 @@ export interface AnalysisProps extends Omit<ProbabilityPanelProps, 'view' | 'cav
   /** RC17's tabs: the panel the shell composes (Comparisons, Savings or Retirement Details), drawn over a reading. It
    *  takes the page's one R13 caveat and carries it beside its chart (`AnalysisRunsFrame`), as Confidence's panel does. */
   readonly runs?: (caveat: ReactNode) => ReactNode
+  /** Retirement Details shows your plan's own rule chart (U10's second read, B-W4): the "where" clause then drops its
+   *  pointer at the tab's menu, whose chart is open. Absent reads false. */
+  readonly planRuleChartOpen?: boolean
   /** A still-needed fact's door (the page with no answer names each fact it waits for): its drawer, opened over this page. */
   readonly onOpenFact: (door: DrawerTarget) => void
 }
@@ -55,7 +58,7 @@ const TABS = [
   { id: 'retirement-details', label: copy.retirementDetailsTab },
 ] as const
 
-export function Analysis({ view, headingRef, tab, onTab, confidence, onReconfirm, handle, tray, onDisplay, runs, onOpenFact, ...panel }: AnalysisProps) {
+export function Analysis({ view, headingRef, tab, onTab, confidence, onReconfirm, handle, tray, onDisplay, runs, planRuleChartOpen, onOpenFact, ...panel }: AnalysisProps) {
   const intro =
     view.kind === 'reading' ? (
       <div className="flex flex-col gap-1" data-analysis-intro="">
@@ -104,7 +107,13 @@ export function Analysis({ view, headingRef, tab, onTab, confidence, onReconfirm
   const where =
     view.kind === 'reading' && view.intro.where !== undefined ? (
       <span className={view.intro.eyebrow !== undefined ? 'text-stone-600 wide:hidden' : 'text-stone-600'} data-intro-where="">
-        {tab === 'probability' ? view.intro.where.here : tab === 'retirement-details' && view.intro.where.details !== undefined ? view.intro.where.details : view.intro.where.elsewhere}
+        {tab === 'probability'
+          ? view.intro.where.here
+          : tab === 'retirement-details' && view.intro.where.details !== undefined
+            ? planRuleChartOpen === true && view.intro.where.detailsOpen !== undefined
+              ? view.intro.where.detailsOpen
+              : view.intro.where.details
+            : view.intro.where.elsewhere}
       </span>
     ) : null
   return (

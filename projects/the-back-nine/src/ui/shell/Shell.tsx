@@ -275,13 +275,19 @@ function rulePart(result: RuleViewResult | undefined, current: string | null): P
 /** Your plan's rule (U8): the settings its lane runs and both futures' rows; undefined where the plan carries none. */
 function planRule(run: TableRun, results: Partial<Record<TableView, RuleViewResult>>, refiguring: boolean): SideRule | undefined {
   if (run.kind !== 'run' || run.rule === undefined) return undefined
-  return { settings: run.rule.settings, medicalApart: run.rule.medicalApart, rows: ruleRowsOf(rulePart(results.steady, run.key), rulePart(results.rough, run.key), refiguring) }
+  return {
+    settings: run.rule.settings,
+    medicalApart: run.rule.medicalApart,
+    lineEnds: run.rule.lineEnds,
+    holdsStocks: run.rule.holdsStocks,
+    rows: ruleRowsOf(rulePart(results.steady, run.key), rulePart(results.rough, run.key), refiguring),
+  }
 }
 
 /** A slot's side's rule (U8), from its view: undefined where its run carries none (or nothing is shown). */
 function slotRule(v: WhatIfSlotView | null, refiguring: boolean): SideRule | undefined {
   if (v === null || v.kind !== 'shown' || v.rule === undefined) return undefined
-  return { settings: v.rule.settings, medicalApart: v.rule.medicalApart, rows: ruleRowsOf(v.rule.steady, v.rule.rough, refiguring) }
+  return { settings: v.rule.settings, medicalApart: v.rule.medicalApart, lineEnds: v.rule.lineEnds, holdsStocks: v.rule.holdsStocks, rows: ruleRowsOf(v.rule.steady, v.rule.rough, refiguring) }
 }
 
 /** One view's newest delivered result, and the answer it belongs to. */
@@ -1341,6 +1347,10 @@ export default function Shell({
       working: committedAnswer?.kind === 'date',
     }
   }, [trayTab, analysisTab, prob, committedAnswer, snapshot.draft, rightBundle, snapshot.draft.startCalendarYear, snapshot.refiguring, run, results, ruleResults, analysisFuture, right.view, whatIf.shown, whatIf.view, display.timeAxis, notes.statePricedNote, readOnly, planFans])
+  // Retirement Details' view, composed once: its panel draws it, and the page's "where" clause reads whether it shows your
+  // plan's own rule chart (U10's second read, B-W4: that clause then drops its pointer at the menu whose chart is open).
+  const rdView = runsInput !== null && screen === 'retirement-details' ? retirementDetailsView({ ...runsInput, chart: rdChart }) : null
+  const planRuleChartOpen = rdView !== null && rdView.chart.startsWith('rule:') && (rdView.chart === 'rule:compared' ? runsInput?.compared.plan : runsInput?.alternative?.plan) === true
   // The panel takes the page's one R13 caveat from Analysis, which owns it (`Analysis.tsx`'s `runs`).
   const runsPanel = ((): ((caveat: ReactNode) => ReactNode) | undefined => {
     if (runsInput === null) return undefined
@@ -1349,10 +1359,7 @@ export default function Shell({
       const view = comparisonsView({ ...runsInput, chart: cmpChart })
       return (caveat) => <ComparisonsPanel view={view} onChart={setCmpChart} caveat={caveat} {...future} />
     }
-    if (screen === 'retirement-details') {
-      const view = retirementDetailsView({ ...runsInput, chart: rdChart })
-      return (caveat) => <RetirementDetailsPanel view={view} onChart={setRdChart} caveat={caveat} {...future} />
-    }
+    if (screen === 'retirement-details' && rdView !== null) return (caveat) => <RetirementDetailsPanel view={rdView} onChart={setRdChart} caveat={caveat} {...future} />
     const view = savingsView({ ...runsInput, chart: savChart, working: committedAnswer?.kind === 'date' })
     return (caveat) => <SavingsPanel view={view} onChart={setSavChart} caveat={caveat} {...future} />
   })()
@@ -2083,6 +2090,7 @@ export default function Shell({
               handle={{ label: copy.trayHandle, open: trayOpen, onOpenChange: setTrayOpen, controls: trayId }}
               {...(tray !== undefined ? { tray } : {})}
               {...(runsPanel !== undefined ? { runs: runsPanel } : {})}
+              planRuleChartOpen={planRuleChartOpen}
             />
             {planListDrawer}
           </>

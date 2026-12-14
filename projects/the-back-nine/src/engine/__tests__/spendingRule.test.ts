@@ -2588,3 +2588,34 @@ describe('the year’s three records beside the test: each move’s age test, an
     expect([s.testYear, s.testCutOpen, s.testRaiseOpen]).toEqual([4, true, true])
   })
 })
+
+describe('the stop year’s savings and Guardrails’ check (section B of U10’s fix round 2; the council of 2026-12-14, item 2)', () => {
+  // One plan, one first retired year that draws $80,000. In a steady market it retires with $2,000,000 (a 4% draw); in a
+  // rough one the working years left $1,000,000 (an 8% draw). The rule starts that year: the steady path from that
+  // year's own opening (`openRuleYear`), the starting share from that year's own draw (`settleRuleYear`'s anchor).
+  const startYear = (rule: SpendingRule, opening: number) => {
+    const s = newRuleState()
+    const y = year(s, rule, FACTS, { t: 0, opening, ruleDollars: 80_000, enteredDollars: 80_000, enteredCredits: 80_000 })
+    return { events: y.events, x: s.testX }
+  }
+
+  it('a starting share worked out for you: the start year reads 100% on either pot, so neither cuts there (the chart’s “starts its check from those savings”)', () => {
+    for (const opening of [2_000_000, 1_000_000]) {
+      const r = startYear(GUARDRAILS, opening)
+      expect(r.x, `${opening}`).toBe(1)
+      expect(r.events, `${opening}`).toBe(0)
+    }
+  })
+
+  it('a typed share of 4%: the steady pot reads 100%, and the smaller pot, drawing 8%, reads 200% and CUTS in its start year', () => {
+    const typed = { ...GUARDRAILS, startingRate: 0.04 }
+    const steady = startYear(typed, 2_000_000)
+    expect(steady.x).toBe(1)
+    expect(steady.events).toBe(0)
+    // x = 1 × 1,000,000 ÷ 1,000,000 ÷ (4% ÷ 8%) = 2, past the cut line at 1.2; the year draws (nothing covers it) and
+    // the landing year's recorded spending falls: a cut, in the year the rule starts.
+    const rough = startYear(typed, 1_000_000)
+    expect(rough.x).toBeCloseTo(2, 12)
+    expect(rough.events).toBe(RULE_EVENT.cut)
+  })
+})

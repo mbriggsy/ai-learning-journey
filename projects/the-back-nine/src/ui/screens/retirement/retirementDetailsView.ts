@@ -276,6 +276,9 @@ function ruleView(
     updating: updating || rows.updating,
     medicalApart: rule.medicalApart === true,
     working: input.working === true,
+    lineEnds: rule.lineEnds ?? [],
+    holdsStocks: rule.holdsStocks === true,
+    roughYears: input.roughYears,
   }
   const view = rule.settings.style === 'guardrails' ? guardrailsChart(ruleInput) : floorCeilingChart(ruleInput)
   if (view === null) return { ...menu, kind: 'words', words: slots.rdShareNone(input.future === 'steady') }

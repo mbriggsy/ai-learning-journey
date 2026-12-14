@@ -568,8 +568,14 @@ export function ProbabilityPanel({ view, onPick, onPickCompared, onOpenPlanList,
                   {...(view.ruleDate?.describesCompared === true ? { ruleDateId: view.ruleDate.id } : {})}
                 />
               </div>
-              {view.sharedNotes !== undefined || view.sharedRule !== undefined || view.movedNotes !== undefined ? (
+              {view.sharedNotes !== undefined || view.sharedTrim !== undefined || view.sharedRule !== undefined || view.movedNotes !== undefined ? (
                 <div className="flex flex-col gap-0.5 text-center" data-shared-notes="">
+                  {/* The Essentials row's qualifier, first, right under the row it qualifies (U10's second read, B-L2). */}
+                  {view.sharedTrim !== undefined ? (
+                    <p className="text-label text-stone-600" data-shared-trim="">
+                      {view.sharedTrim}
+                    </p>
+                  ) : null}
                   {/* The rule rows' caption, said once where both halves print the same one, first under them. */}
                   {view.sharedRule !== undefined ? (
                     <Reserved id={view.sharedRule.id} text={view.sharedRule.caption} reserve={view.sharedRule.reserve} className="text-label text-stone-600" data-rule-caption="" />

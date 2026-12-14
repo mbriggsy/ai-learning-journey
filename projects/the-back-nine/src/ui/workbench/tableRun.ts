@@ -25,6 +25,7 @@ import { isPricedState } from '@engine/constants/stateTax'
 import type { EngineRunRequest } from '@store/runLanes'
 import type { ModelAnswer } from '@store/memoryModel'
 import { kindLabel } from '@intake/accountKinds'
+import { lineDisplayName } from '@intake/budgetLines'
 import { isRothLinePlan, planAsEntered, type AccountKind, type ConversionLine, type EnteredAccount, type NamedFuture, type OneTimeInflowKind, type SpendingRule, type WorkingYearLeftOverKind, type WorkingYearStateTaxReading } from '@shared/model'
 import { lineYearAbsences, type LineAbsence } from '@intake/conversionLines'
 import type { ScenarioDraft } from '@store/memoryModel'
@@ -222,7 +223,23 @@ export interface RuleLane {
    *  essentials records the hold figure LESS that medical: the chart's essentials words say so beside its dollars
    *  (U10's fix round, the essentials' dollar figure). */
   readonly medicalApart: boolean
+  /** The side's own budget lines that END inside the run (U10's second read, B-W1): each line's name as the drawer shows
+   *  it and its last calendar year (its window's `endYear`, an offset from the work-stop anchor the params were compiled
+   *  at, so the stop year plus that offset), from the draft the lane was built from. Only lines charged every year (a
+   *  repeating line's last year need not be charged), and only where the budget governs the run. The rule chart names a
+   *  line where the spending as entered steps down the year after it ends; never inferred from the step. */
+  readonly lineEnds: readonly RuleLineEnd[]
+  /** The lane's params hold some stocks (`stockWeight > 0`): Stress Test offers its drop at retirement only then
+   *  (`src/intake/stress.ts`' `stressOffer`), so the rule chart's stopgap points at it only then. */
+  readonly holdsStocks: boolean
   readonly views: Readonly<Record<TableView, ViewRequest>>
+}
+
+/** One budget line that ends inside the run ({@link RuleLane.lineEnds}). */
+export interface RuleLineEnd {
+  readonly name: string
+  /** The last calendar year the line is charged. */
+  readonly lastYear: number
 }
 
 export type TableRun =
@@ -403,6 +420,15 @@ export function tableRequestsOn(
           rule: {
             settings: ruleParams.spendingRule,
             medicalApart: ((ruleParams.budget !== undefined ? ruleParams.spendingRule.heldMedicalReal : ruleParams.survivorOopMedicalReal) ?? 0) > 0,
+            lineEnds:
+              ruleParams.budget === undefined
+                ? []
+                : (draft.budget ?? []).flatMap((line) =>
+                    line.endYear === undefined || line.everyYears !== undefined
+                      ? []
+                      : [{ name: lineDisplayName(line), lastYear: draft.startCalendarYear + (base.stopOffsetYears ?? 0) + line.endYear }],
+                  ),
+            holdsStocks: ruleParams.stockWeight > 0,
             views: {
               steady: { kind: 'run', request: { params: ruleParams, seed: TABLE_SEED, options: ruleOptions(steady) } },
               rough: rough.ok

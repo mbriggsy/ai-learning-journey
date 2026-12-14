@@ -830,7 +830,8 @@ test.describe(`Gap 9's U7 · the spending rule on Probability at his window (${R
         // The caption council's item 2: a pick ON its lower limit prints the engine's count at that limit and both bases'
         // dollars, never "1 in 10" and never "or less".
         const caption = (await page.locator('[data-rule-caption] > span').first().textContent()) ?? ''
-        expect(caption, 'floorceiling: the pinned form').toMatch(/^With Floor and Ceiling, about \d+ in 100 futures have at least one year cut to its lower limit, 85% of what your plan spends: \$[\d,]+ instead of \$[\d,]+ for the two of you, \$[\d,]+ instead of \$[\d,]+ for one of you\./)
+        // Led by its count of futures with any year cut (U10's second read, B-H5).
+        expect(caption, 'floorceiling: the pinned form').toMatch(/^With Floor and Ceiling, about \d+ in 100 futures have at least one year cut, and about \d+ in 100 have at least one year cut to its lower limit, 85% of what your plan spends: \$[\d,]+ instead of \$[\d,]+ for the two of you, \$[\d,]+ instead of \$[\d,]+ for one of you\./)
         expect(caption).not.toMatch(/1 in 10|or less/)
       }
       await noSidewaysScroll(page, `${seed} REAL Probability, styled`)
@@ -877,7 +878,8 @@ test.describe(`Gap 9's U7 · the spending rule on Probability at his window (${R
     expect(leftCaption, 'Guardrails: its measured cut count, the skipped raises it leaves out (pass 4), then its worst 1 in 10').toMatch(
       /^With Guardrails, about \d+ in 100 futures have at least one of its cuts, not counting the years it skips the raise for inflation\. In the worst 1 in 10 futures, /,
     )
-    expect(rightCaption, 'Floor and Ceiling: its pinned form').toMatch(/^With Floor and Ceiling, about \d+ in 100 futures have at least one year cut to its lower limit, /)
+    // Its count of futures with any year cut leads its count on a limit (U10's second read, B-H5).
+    expect(rightCaption, 'Floor and Ceiling: its pinned form').toMatch(/^With Floor and Ceiling, about \d+ in 100 futures have at least one year cut, and about \d+ in 100 have at least one year cut to its lower limit, /)
     for (const c of [leftCaption, rightCaption]) expect(c, 'never a rank written as a count').not.toMatch(/about 10 in 100|typical future/)
     await expect(page.locator('[data-rule-facts-group="alternative"] h2')).toHaveText(slots.probabilityRuleFactsHeading(copy.probabilityPickNew, copy.spendStyleGuardrails, slots.xOfTenAtCeiling()))
     await expect(page.locator('[data-rule-facts-group="compared"] h2')).toHaveText(slots.probabilityRuleFactsHeading(copy.probabilityPlanTitle, copy.spendStyleFloorCeiling, slots.xOfTenAtCeiling()))
@@ -7794,8 +7796,16 @@ function assertRuleCheckPicture(p: Awaited<ReturnType<typeof ruleCheckPicture>>,
   }
 }
 
-/** A still-working plan's lead sentence (U10's B-H5), any year: the slot's own words with the year a pattern. */
-const STILL_WORKING_PAIR = new RegExp(`${slots.rdRuleStillWorking(9999, copy.spendStyleGuardrails, true).replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace('9999', '\\d{4}')}$`)
+/** A still-working plan's lead sentence (U10's B-H5), any year: the slot's own words with the year a pattern; in the rough
+ *  future its sentence on where history's drop falls against the charts' start sits after the first (section B of U10's
+ *  fix round 2), so the pattern lets one "In this rough market, …" sentence stand there. */
+const STILL_WORKING_PAIR = new RegExp(
+  `${slots
+    .rdRuleStillWorking(9999, copy.spendStyleGuardrails, true)
+    .replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    .replace('9999', '\\d{4}')
+    .replace('as entered\\. ', 'as entered\\.(?: In this rough market, [^.]*\\.)? ')}$`,
+)
 
 /** The check's PAINTED bar tops (U10's B-H2), read off the picture, never the shapes: a screenshot of the check, each bar's
  *  topmost pixel of its own fill down the middle of its column, against the bar's spoken reading on the printed top. The
@@ -7954,6 +7964,10 @@ for (const size of [
             const warning = slots.rdRuleBarDoesntShow('100', null)
             expect(f.lead?.text.endsWith(warning) || (s.date && STILL_WORKING_PAIR.test(f.lead?.text ?? '') && f.lead!.text.includes(`${warning} `)), `${who}: the warning ends the lead (a still-working plan's date after it)`).toBe(true)
             if (s.date) expect(f.lead?.text, `${who}: a still-working plan's lead names the date the pair is drawn at`).toMatch(STILL_WORKING_PAIR)
+            // On a plan still working when history's first year lands (`dateguardrails`, stopping in 2035), the rough lead
+            // says where its drop falls against the charts' start (section B of U10's fix round 2); a stop this year
+            // (`datencguardrails`) and the steady future say nothing of it.
+            if (s.date) expect(/In this rough market, /.test(f.lead?.text ?? ''), `${who}: the rough lead's history sentence`).toBe(s.seed === 'dateguardrails' && future === 'rough')
             expect(f.checkDescribedBy?.split(' '), `${who}: the check's group described by the lead`).toContain(f.lead!.id)
             expect(f.checkNotes.filter((n) => /each bar compares|doesn’t show whether both fell/i.test(n.text)), `${who}: the lead's sentences left the check's notes`).toEqual([])
             if (!size.phone) {

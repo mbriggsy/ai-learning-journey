@@ -1965,7 +1965,9 @@ describe('the reading, gathered future by future and reduced (KTD7)', () => {
     expect(counted.length).toBe(r.yearOnLimit.filter((x) => x === 1).length)
     expect([f.futures, f.yearOnLimitFutures, f.yearsOnLimitMedian]).toEqual([16_000, 4_140, 11])
     expect(counted[(counted.length - 1) >> 1]! + counted[counted.length >> 1]!).toBe(22)
-  })
+    // Slow for a real reason, so it says so (`vite.config.ts`, `testTimeout`): one 16,000-future run with the rule's pass. It
+    // took 21 s on CI's shared runner beside the suite and timed out at the 20 s hang guard (run 49252930386).
+  }, 120_000)
 
   it('pass 3 on real runs: each new fact recounts from the reading’s own per-future arrays; a future whose lowest year is on a limit always has a year on one, and on `budgetguardrails` some futures have one with their lowest year off it; the pick’s representative sits in the tie', () => {
     const b = seed('budgetguardrails', 2000)

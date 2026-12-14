@@ -1941,6 +1941,59 @@ async function walkRangeForm(page: Page, outDir: string): Promise<void> {
 const RANGE_END_OFFSET = 8
 
 /**
+ * The read of U10's fix round (b9-101), LAST on `floorceiling` because it changes the plan: a fresh load, the Living
+ * drawer's lower limit typed as 0 (`94`, not yet saved), saved, then Probability (`95`). With a lower limit of 0 the
+ * rule never asks for less than the plan, so fact 2 has no low year to print: it prints the never-below sentence, or,
+ * where 1 in 10 futures or more run out, it ends at its count. Which one printed is recorded, never asserted: no
+ * shipped seed reaches either form.
+ */
+async function walkLowerZero(page: Page, outDir: string): Promise<void> {
+  const FC = copy.spendStyleFloorCeiling
+  await gotoSeedFinal(page, 'floorceiling')
+  await showPage(page, hashOf('profile-expenses'), 'profile-expenses')
+  await page.locator('main.result [data-profile-card="living"]').click()
+  const dialog = page.getByRole('dialog', { name: copy.profileKindLiving })
+  await expect(dialog, 'the Living card opened no drawer').toBeVisible({ timeout: 30_000 })
+  const lower = dialog.getByRole('textbox', { name: copy.spendStyleLowerLabel })
+  await lower.scrollIntoViewIfNeeded()
+  await lower.click()
+  await lower.fill('0')
+  await lower.press('Tab')
+  await page.waitForTimeout(400)
+  await captureProved(page, path.join(outDir, '94-lower-zero-drawer'), `The Living drawer with ${FC}’s lower limit typed as 0, not yet saved`, [copy.spendStyleLowerLabel], dialog)
+  await saveLivingDrawer(page, dialog)
+  await showPage(page, hashOf('probability'), 'probability')
+  await ruleRowsRead(page, 'the lower-limit-0 plan')
+  const words = await page.locator('main.result').innerText()
+  const self = copy.probabilityPlanTitle.toLowerCase()
+  await captureProved(page, path.join(outDir, '95-lower-zero-probability'), `Probability with ${FC} saved at a lower limit of 0`, [slots.probabilityRuleRow(FC, '')], page.locator('main.result'), {
+    neverBelow: words.includes(slots.probabilityRuleNeverBelow(FC, self, false)),
+    neverBelowWithRunOuts: words.includes(slots.probabilityRuleNeverBelow(FC, self, true)),
+  })
+  // The same plan with its one spending figure lowered (`96`): fewer futures run out, so the worst 1 in 10 is a funded
+  // future that never went below the plan, and fact 2 prints the never-below sentence (recorded, never asserted).
+  await showPage(page, hashOf('profile-expenses'), 'profile-expenses')
+  await page.locator('main.result [data-profile-card="living"]').click()
+  await expect(dialog, 'the Living card opened no drawer').toBeVisible({ timeout: 30_000 })
+  const spendBox = dialog.getByRole('textbox', { name: copy.spendLabel })
+  const was = await spendBox.inputValue()
+  await spendBox.click()
+  await spendBox.fill(LOWER_ZERO_SPEND)
+  await spendBox.press('Tab')
+  await saveLivingDrawer(page, dialog)
+  await showPage(page, hashOf('probability'), 'probability')
+  await ruleRowsRead(page, 'the lower-limit-0 plan with lower spending')
+  const lowered = await page.locator('main.result').innerText()
+  await captureProved(page, path.join(outDir, '96-lower-zero-less-spending-probability'), `Probability with ${FC} at a lower limit of 0 and the spending figure lowered from ${was} to ${LOWER_ZERO_SPEND}`, [slots.probabilityRuleRow(FC, '')], page.locator('main.result'), {
+    neverBelow: lowered.includes(slots.probabilityRuleNeverBelow(FC, self, false)),
+    neverBelowWithRunOuts: lowered.includes(slots.probabilityRuleNeverBelow(FC, self, true)),
+  })
+}
+
+/** The spending figure `walkLowerZero`'s last state saves, in the drawer's own period (the seed's is $6,500 a month). */
+const LOWER_ZERO_SPEND = '6,000'
+
+/**
  * `?vault=recbudgetguardrails` (F): the same household as `budgetguardrails` with a saved recommendation. Probability lands
  * on the Recommended half, whose row stands in a rule row's seat; each Tax Strategies tab; Cash Flows on the
  * recommendation; Comparisons' assets chart and Retirement Details' income comparison with the Recommended side.
@@ -2016,6 +2069,7 @@ const SEED_EXTRAS: Readonly<Record<string, (page: Page, outDir: string) => Promi
   floorceiling: async (page, outDir) => {
     await walkSpendingRule(page, outDir, 'floorceiling', { route: 'retired', styled: true, pick: copy.spendStyleGuardrails, tabs: 'all' })
     await walkFloorCeilingExtras(page, outDir)
+    await walkLowerZero(page, outDir)
   },
   budgetguardrails: async (page, outDir) => {
     await walkSpendingRule(page, outDir, 'budgetguardrails', { route: 'retired', styled: true })

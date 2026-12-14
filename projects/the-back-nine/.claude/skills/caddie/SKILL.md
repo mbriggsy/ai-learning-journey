@@ -124,7 +124,7 @@ Walk shapes:
   (`59`–`60`), a what-if that keeps the rule and lowers one budget line in five places (`61`–`66`) and the
   same what-if moved to the other rule (`71`–`76`), Blueprint → Goals on the date route (`50`); LAST, on a
   fresh load, `budgetguardrails` saved with a typed starting rate and the skip off (`80`–`85`) and saved on
-  Floor and Ceiling with its first essential line ending (`90`–`92`, the range form). `datesavedstale` walks
+  Floor and Ceiling with its first essential line ending (`90`–`92`, the range form). And LAST on `floorceiling` (b9-101's read of the fix round): saved at a lower limit of 0, where 1 in 10 futures or more run out and fact 2 ends at its count (`94` the drawer, `95`), then also with its spending figure lowered, where fact 2 prints the never-below sentence (`96`). `datesavedstale` walks
   Apply's left-over note and Cash Flows' "your plan keeps none" reason (`20`–`21`). Each walker proves the
   state's own catalog words before it captures and writes them to the state's `proof.json` (the page walk
   of a styled seed writes the words each page is owed, unasserted); a `missing` list there is owed words the

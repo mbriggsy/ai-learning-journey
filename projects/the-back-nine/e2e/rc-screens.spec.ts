@@ -133,6 +133,38 @@ test.describe(`RC2 · the shell on the phone (${PHONE.width}×${PHONE.height} @ 
     }
   })
 
+  // The open tab always shows inside its folder-tab strip. A strip drawn fresh on a later tab is brought there by Base UI's
+  // own list; a tab changed with no press on it (Back, Forward, an address) on a strip already drawn is not, so the kit
+  // does it (`useOpenTabInView`; b9-101's walk: the strip stood at its start with "Retirement Details" off its right
+  // edge, so no tab read as open). Read both ways: forward to the last tab, then back to the first by its address.
+  test(`?seed=${SEED}: the open tab shows inside the tab strip when a tab is reached by its address, forward and back`, async ({ page }) => {
+    test.setTimeout(FINAL_TIER_MS + 60_000)
+    await enterShell(page)
+    const stripAt = async (hash: string, screen: string, tabName: string) => {
+      await page.evaluate((h) => (window.location.hash = h), hash)
+      await expect(page.locator(`main.result[data-shell-screen="${screen}"]`)).toBeAttached()
+      await settleLayout(page)
+      return page.getByRole('tab', { name: tabName, exact: true }).evaluate((tab) => {
+        const list = tab.closest('[role="tablist"]')!
+        const t = tab.getBoundingClientRect()
+        const l = list.getBoundingClientRect()
+        return { tab: { left: t.left, right: t.right }, list: { left: l.left, right: l.right }, less: list.hasAttribute('data-folder-tabs-less'), more: list.hasAttribute('data-folder-tabs-more'), selected: tab.getAttribute('aria-selected') }
+      })
+    }
+    const inside = (s: Awaited<ReturnType<typeof stripAt>>, who: string) => {
+      expect(s.selected, `[test setup] ${who} is the open tab`).toBe('true')
+      expect(s.tab.left, `${who}: the open tab starts inside the strip`).toBeGreaterThanOrEqual(s.list.left - 0.5)
+      expect(s.tab.right, `${who}: the open tab ends inside the strip`).toBeLessThanOrEqual(s.list.right + 0.5)
+    }
+    const last = await stripAt('#/retirement/analysis/retirement-details', 'retirement-details', copy.retirementDetailsTab)
+    inside(last, 'Retirement Details')
+    expect(last.less, 'the start cue says tabs lie before the open one').toBe(true)
+    // Back to the first tab by its address: the same strip, still scrolled to its end, with no press on any tab.
+    const first = await stripAt(ANALYSIS.hash, ANALYSIS.screen, copy.probabilityTab)
+    inside(first, 'Probability')
+    expect(first.more, 'the end cue says tabs lie past the open one').toBe(true)
+  })
+
   // The design ceiling's names (two 20-character names, `tablewidest`): beside the mark the lock, the gear and the menu left
   // them ~31 px, so each broke inside every word, a syllable a line, and the bar stood 487 px tall (found 2026-11-27 by
   // U13's look). On their own row under the bar each prints whole on one line, and the controls stay in the window.
@@ -3489,7 +3521,19 @@ test.describe(`RC6 · Cash Flows: the plan select, the paired form and the CSV (
       }
       return out
     }
-    expect(bytes.subarray(3).toString('utf8').split('\r\n').map(parse), 'the CSV is the shown cells').toEqual(shown)
+    // The page's own lines close the file (U10's fix round, D-H3; `csvClosing`): after the shown cells one empty row, then
+    // each line in the first cell of its own row: which future the file is, then each line the page prints under its table.
+    const file = bytes.subarray(3).toString('utf8').split('\r\n').map(parse)
+    const gap = file.findIndex((r) => r.length === 1 && r[0] === '')
+    expect(gap, 'one empty row parts the shown cells from the closing lines').toBe(shown.length)
+    expect(file.slice(0, gap), 'the CSV is the shown cells').toEqual(shown)
+    const closing = file.slice(gap + 1)
+    expect(closing[0], 'the file says which future it is').toEqual([copy.workbenchSteadyWhatFile])
+    const pageWords = (await page.locator('main.result').innerText()).replace(/\u00a0/g, ' ')
+    for (const line of closing.slice(1)) {
+      expect(line, 'a closing line is one cell').toHaveLength(1)
+      expect(pageWords, `the file closes on a line the page does not print: “${line[0]}”`).toContain(line[0]!)
+    }
   })
 })
 

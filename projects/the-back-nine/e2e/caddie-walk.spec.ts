@@ -1660,7 +1660,15 @@ async function walkLivingDrawer(page: Page, outDir: string, key: string, rule: R
   // A level budget's essential lines in dollars and whether any steps down (U10's second read, A-W1 and A-W6), as the
   // drawer composes them from its staged lines (the seed's own, unedited here).
   const level = budget ? levelBudgetOf(seed?.budget) : null
-  const essentials = slots.spendStyleEssentials(budget, couple, level === null ? null : formatMoney(Math.round(level.essentials)), essentialsStepDown(seed?.budget, seed?.survivorSpendingRatio))
+  // A one-figure couple whose medical card is blank says that medical folded into the figure steps down too (U10's small
+  // read, L-H1), as the drawer composes it from the seed's own card.
+  const essentials = slots.spendStyleEssentials(
+    budget,
+    couple,
+    level === null ? null : formatMoney(Math.round(level.essentials)),
+    essentialsStepDown(seed?.budget, seed?.survivorSpendingRatio),
+    seed?.health.oopMedicalAnnual === undefined,
+  )
   const legend = (s: RuleStyle) => (s === 'guardrails' ? copy.spendStyleGuardrailsLegend : copy.spendStyleFloorCeilingLegend)
   const section = dialog.locator('[data-spend-style]')
   const toTop = async (el: Locator) => {
@@ -2028,7 +2036,7 @@ async function walkLowerZero(page: Page, outDir: string): Promise<void> {
   // Settings → Methodology on the same plan (`95a`): the limits line at 0, then the same zero line.
   await showPage(page, hashOf('settings'), 'settings')
   await pickTab(page, copy.settingsTabMethodology)
-  await captureProved(page, path.join(outDir, '95a-lower-zero-methodology'), `Settings → Methodology with ${FC} saved at a lower limit of 0`, [copy.settingsSpendRuleName, copy.spendStyleLowerZero], page.locator('main.result'))
+  await captureProved(page, path.join(outDir, '95a-lower-zero-methodology'), `Settings → Methodology with ${FC} saved at a lower limit of 0`, [copy.settingsSpendRuleName, slots.settingsSpendRuleLowerZero(FC)], page.locator('main.result'))
   // The same plan with its one spending figure lowered (`96`): fewer futures run out, so the worst 1 in 10 is a funded
   // future that never went below the plan, and fact 2 prints the never-below sentence (recorded, never asserted).
   await showPage(page, hashOf('profile-expenses'), 'profile-expenses')

@@ -7,12 +7,14 @@
  *    essential lines and its extras. In `cashTermsForYear` (`src/engine/simulate.ts`) the rule's living spending `L` is
  *    the year's spending less the held medical, which under such a budget is the lines' total in every year while
  *    everyone is living, and the cuttable dollars `X` are its extras, so the floor `L − X` is its essential lines;
- *  - Guardrails' trigger as a distance from the steady market while the spending share stands at 100%;
+ *  - Guardrails' trigger as a distance from the steady market while the spending share stands at 100%, and since U10's
+ *    small read (L-H4) how each trigger box reads by where the rule starts (`triggerReadingOf`: a typed start scales both
+ *    share lines by typed ÷ own, so the box's own multiple never prints there);
  *  - what the first year's check does at a typed starting share.
  */
 import type { BudgetLineItem } from '@shared/model'
 import { isRampedBudget, isSurvivorSticky } from '@budget/budgetModel'
-import { formatMoney } from '@intake/moneyFormat'
+import { formatMoney, formatPercent } from '@intake/moneyFormat'
 
 /** A budget's yearly figures where its lines do not vary by year: the lines' total, the essential lines and the extras. */
 export interface LevelBudget {
@@ -45,16 +47,93 @@ export function wholeDollars(v: number): { readonly text: string; readonly exact
   return { text: formatMoney(r), exact: Math.abs(v - r) < 0.005 }
 }
 
+/** How far from the steady market's savings a move needs them while the spending share stands at 100%: `more` than the
+ *  percent `behind` it, or `less` than the percent `ahead` of it (a typed start can put the line on the other side). */
+export interface TriggerGap {
+  readonly percent: string
+  readonly about: boolean
+  readonly more: boolean
+  readonly side: 'behind' | 'ahead'
+}
+
+/** A distance in percent as the words print it: whole, `about` where rounding moved it; under half a percent, to the
+ *  tenth (never "0"). */
+function gapPercent(v: number): { readonly percent: string; readonly about: boolean } {
+  const whole = Math.round(v)
+  if (whole >= 1) return { percent: String(whole), about: Math.abs(v - whole) > 1e-9 }
+  const tenth = Math.max(0.1, Math.round(v * 10) / 10)
+  return { percent: String(tenth), about: Math.abs(v - tenth) > 1e-9 }
+}
+
+/** The savings, over the steady market's, at which a share line of `line` times the savings share is crossed while the
+ *  spending share stands at 100% (`x = 1 ÷ (savings ÷ steady)` against the line), as a gap: a cut is due UNDER it, a
+ *  raise OVER it (`guardrailsDue`, both strict). */
+function gapAt(kind: 'cut' | 'raise', line: number): TriggerGap {
+  const r = 1 / line
+  const ahead = kind === 'cut' ? r > 1 : r >= 1
+  const p = gapPercent(Math.abs(r - 1) * 100)
+  return { ...p, more: kind === 'cut' ? !ahead : ahead, side: ahead ? 'ahead' : 'behind' }
+}
+
 /** Guardrails' trigger in the household's terms while the spending share stands at 100% and the start is worked out
  *  (`guardrailsDue`: `x = m × steady ÷ savings ÷ scale`, the scale 1, `m` 1). A cut is due at `x` over `1 + trigger`, so
  *  at savings under `1 ÷ (1 + trigger)` of the steady market's, more than `1 − 1 ÷ (1 + trigger)` behind it; a raise at
  *  `x` under `1 − trigger`, so at savings over `1 ÷ (1 − trigger)` of it, more than `1 ÷ (1 − trigger) − 1` ahead. A whole
  *  percent, `about` where rounding moved it. Null for a blank or impossible trigger. */
-export function triggerGap(kind: 'cut' | 'raise', trigger: number): { readonly percent: string; readonly about: boolean } | null {
+export function triggerGap(kind: 'cut' | 'raise', trigger: number): TriggerGap | null {
   if (!Number.isFinite(trigger) || trigger <= 0 || (kind === 'raise' && trigger >= 1)) return null
-  const v = (kind === 'cut' ? 1 - 1 / (1 + trigger) : 1 / (1 - trigger) - 1) * 100
-  const r = Math.round(v)
-  return { percent: String(r), about: Math.abs(v - r) > 1e-9 }
+  return gapAt(kind, kind === 'cut' ? 1 + trigger : 1 - trigger)
+}
+
+/**
+ * How a trigger box's line reads (U10's small read, L-H4), by where the rule starts:
+ *  - `calculated`: the start worked out, so the scale is 1 and the box's own multiple holds (`triggerGap`). Also a typed
+ *    start on a plan whose first year draws nothing: there the settle keeps the scale at 1 and the typed share is the
+ *    raise's level line only.
+ *  - `typed`: a typed share on a plan already retired, its own share known. The settle's anchor sets the scale to
+ *    typed ÷ own (`settleRuleYear`), the same figure in every future there (each opens this year on the same savings and
+ *    draws the same first year; measured on `budgetguardrails`, the builder's report), so the test reads the spending
+ *    share against `(1 ± trigger) × typed ÷ own` times the savings share. `times` that multiple to two decimals, `same`
+ *    where it prints as the box's own.
+ *  - `moves`: a typed share whose scale no figure here can give: on a plan still working (each future's own first-year
+ *    share sets its own), before the plan's own share is known, or with the box blank. Words only, no figure.
+ * Null for a blank or impossible trigger (the box then prints no line).
+ */
+export type TriggerReading =
+  | { readonly kind: 'calculated'; readonly gap: TriggerGap }
+  | { readonly kind: 'typed'; readonly start: string; readonly now: string; readonly times: string; readonly about: boolean; readonly same: boolean; readonly gap: TriggerGap }
+  | { readonly kind: 'moves'; readonly start: string | null; readonly working: boolean }
+
+/** A multiple to two decimals, trailing zeros dropped (1.43, 0.95, 1.2). */
+const times2 = (n: number): string => String(Math.round(n * 100) / 100)
+
+export function triggerReadingOf(
+  kind: 'cut' | 'raise',
+  trigger: number,
+  start: 'calculated' | number,
+  own: number | undefined,
+  working: boolean,
+): TriggerReading | null {
+  if (!Number.isFinite(trigger) || trigger < 0 || (kind === 'raise' && trigger >= 1)) return null
+  // The box's own reading (none at a trigger of 0, where the line sits on the steady market itself).
+  const calc = triggerGap(kind, trigger)
+  const calculated = calc === null ? null : ({ kind: 'calculated', gap: calc } as const)
+  if (start === 'calculated') return calculated
+  if (!(Number.isFinite(start) && start > 0)) return { kind: 'moves', start: null, working }
+  if (working || own === undefined || !Number.isFinite(own)) return { kind: 'moves', start: formatPercent(start), working }
+  if (!(own > 0)) return calculated
+  const base = kind === 'cut' ? 1 + trigger : 1 - trigger
+  const line = (base * start) / own
+  const t = times2(line)
+  return {
+    kind: 'typed',
+    start: formatPercent(start),
+    now: (own * 100).toFixed(1),
+    times: t,
+    about: Math.abs(line - Number(t)) > 1e-9,
+    same: t === times2(base),
+    gap: gapAt(kind, line),
+  }
 }
 
 /** A share in percent with at most two decimals, trailing zeros dropped ("3.5", "5.25"). */

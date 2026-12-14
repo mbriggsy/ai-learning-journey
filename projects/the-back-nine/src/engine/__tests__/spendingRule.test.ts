@@ -459,6 +459,41 @@ describe('no dollar of the year is in the test (R5p, R5r; the fourth rails’ co
     expect(year(same, { ...GUARDRAILS, startingRate: 0.04 }, FACTS, { t: 0, opening: 2_000_000, ruleDollars: 80_000, enteredDollars: 80_000, enteredCredits: 80_000 }).events).toBe(0)
   })
 
+  it('a typed 5% on a plan whose own start-year share is 4.2% moves both share lines by 5 ÷ 4.2 (U10’s small read, L-H4): a cut waits for savings 30% behind, a raise comes 5% ahead', () => {
+    // The start year draws 84,000 of 2,000,000 = 4.2%; typed 5%, so the scale is 0.05 ÷ 0.042 = 1.190 and the start year
+    // reads x = 1 ÷ 1.190 = 0.84: between the lines, and its 4.2% is not under the level line 0.8 × 5% = 4%, so nothing.
+    // Each year draws and credits 84,000 at a growth factor of 1, so the steady path stays at 2,000,000 and the spending
+    // share at 100% (no move): x = 2,000,000 ÷ S ÷ 1.190.
+    //  - The cut: x > 1.2 at S under 2,000,000 ÷ (1.2 × 1.190) = 2,000,000 × 4.2 ÷ 6 = 1,400,000, savings 30% behind (a
+    //    spending share 1.2 × 1.190 = 1.43 times the savings share), never 1,666,667 (1.2 times it, about 17% behind).
+    //  - The raise's share test: x < 0.8 at S over 2,000,000 ÷ (0.8 × 1.190) = 2,000,000 × 4.2 ÷ 4 = 2,100,000, savings 5%
+    //    ahead (0.8 × 1.190 = 0.95 times it), never 2,500,000 (0.8 times it, 25% ahead). Its year draws 80,000, so its rate
+    //    sits under the level line (80,000 ÷ 2,100,000 = 3.81%, under 4%) and the share test alone decides.
+    const typed = { ...GUARDRAILS, startingRate: 0.05 }
+    const at = (opening: number, ruleDollars = 84_000) => {
+      const s = newRuleState()
+      const y0 = year(s, typed, FACTS, { t: 0, opening: 2_000_000, ruleDollars: 84_000, enteredDollars: 84_000, enteredCredits: 84_000 })
+      expect(y0.events, 'the start year moves nothing').toBe(0)
+      expect(s.centreScale).toBeCloseTo(0.05 / 0.042, 12)
+      const y1 = year(s, typed, FACTS, { t: 1, opening, ruleDollars, enteredDollars: 84_000, enteredCredits: 84_000 })
+      expect(y1.m, 'the spending share stands at 100% in the year read').toBe(1)
+      expect(s.steadySavings).toBe(2_000_000)
+      return y1.events
+    }
+    // Just past the scaled cut line, and just short of it: 30.01% and 29.99% behind.
+    expect(at(1_399_800)).toBe(RULE_EVENT.cut)
+    expect(at(1_400_200)).toBe(0)
+    // 25% behind: a cut at the box's 1.2 times (2,000,000 ÷ 1,500,000 = 1.33 > 1.2), none at the typed start's line.
+    expect(2_000_000 / 1_500_000).toBeGreaterThan(1.2)
+    expect(at(1_500_000)).toBe(0)
+    // Just past the scaled raise line, and just short of it: 5.01% and 4.99% ahead.
+    expect(at(2_100_200, 80_000)).toBe(RULE_EVENT.raise)
+    expect(at(2_099_800, 80_000)).toBe(0)
+    // 10% ahead: no raise at the box's 0.8 times (2,000,000 ÷ 2,200,000 = 0.91 > 0.8), a raise at the typed start's line.
+    expect(2_000_000 / 2_200_000).toBeGreaterThan(0.8)
+    expect(at(2_200_000, 80_000)).toBe(RULE_EVENT.raise)
+  })
+
   it('the typed-rate pin (witness 9): where the own start-year rate is 0 the scale stays 1 and the typed rate is the level line only', () => {
     // The start year draws nothing as entered (income covers it): no rails and an own rate of 0, so the scale stays 1 and
     // the typed 4% sets only the level line, 0.8 × 4% = 3.2%. From year 1 the plan draws 100,000 and credits it back, so

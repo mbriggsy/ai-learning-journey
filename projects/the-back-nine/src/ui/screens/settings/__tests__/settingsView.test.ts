@@ -511,12 +511,13 @@ describe('the spending style’s methodology seat (gap 9’s U9, part B, R24)', 
     // U10's second read (A-W1 fork (a)): the start worked out, so each trigger in the household's terms while the spending
     // share is at 100% (1 − 1 ÷ 1.25 = 20% behind, exact; 1 ÷ 0.85 − 1 = 17.6%, about 18% ahead); the seed's budget is
     // level ($59,600 of lines, $41,600 essential, $18,000 extra), so the cut in dollars: 12% of $59,600 is $7,152 (hand
-    // arithmetic). No share of this year handed down, so the raise's level test keeps its multiple.
+    // arithmetic), and the raise on the same basis (U10's small read, L-W2): 5% of $59,600 is $2,980. No share of this year
+    // handed down, so the raise's level test keeps its multiple.
     expect(own).toContain(
       'Your cut: before Alex turns 78, a cut of 12% each year the spending share is 25% higher than the savings share (more than 1.25 times it: while the spending share is at 100%, as it starts, savings more than 20% behind where a steady market would have left them). From your full $59,600 a year of lines while you are both living, a cut is $7,152 a year.',
     )
     expect(own).toContain(
-      'Your raise: before Alex turns 83, a raise of 5% each year the spending share is 15% lower than the savings share (less than 0.85 times it: while the spending share is at 100%, as it starts, savings more than about 18% ahead of where a steady market would have left them), and the share of your savings you draw that year is also 15% below where it started (less than 0.85 times it).',
+      'Your raise: before Alex turns 83, a raise of 5% each year the spending share is 15% lower than the savings share (less than 0.85 times it: while the spending share is at 100%, as it starts, savings more than about 18% ahead of where a steady market would have left them), and the share of your savings you draw that year is also 15% below where it started (less than 0.85 times it). From your full $59,600 a year of lines while you are both living, a raise is $2,980 a year.',
     )
     // A cut bigger than the extras stops at them: 40% of $59,600 is $23,840, over the $18,000 of extras.
     expect(seat(gWith({ cutSize: 0.4 }), 'spending-rule').lines.map(lineText).join(' ')).toContain(
@@ -636,7 +637,14 @@ describe('the spending style’s methodology seat (gap 9’s U9, part B, R24)', 
     expect(one).toContain(slots.settingsSpendRuleFolded('guardrails'))
     expect(budget).not.toContain(slots.settingsSpendRuleFolded('guardrails'))
     expect(text(FC_SEED)).toContain(slots.settingsSpendRuleFolded('floor-and-ceiling'))
-    expect(one).toContain('Guardrails never asks you to spend less than the amount you said has to hold. Once one of you is on your own, that amount steps down the way the rest of your spending does: to 75% of it, with any out-of-pocket medical you entered kept whole. A future can still run out of money.')
+    // U10's small read, L-H1: the seed's medical card is blank, so the survivor years step the whole figure, any medical
+    // folded into it included (`budgetlessSurvivorSpending` with no card figure); with a figure on the card it is kept whole.
+    expect(one).toContain(
+      'Guardrails never asks you to spend less than the amount you said has to hold. Once one of you is on your own, that amount steps down the way the rest of your spending does: to 75% of it. Your out-of-pocket medical card is blank, so any medical inside your spending figure steps down too; give that cost on the card as well and the tool keeps it whole. A future can still run out of money.',
+    )
+    expect(text({ ...WORKING_G, health: { ...WORKING_G.health, oopMedicalAnnual: 4_000 } } as ScenarioDraft)).toContain(
+      'Guardrails never asks you to spend less than the amount you said has to hold. Once one of you is on your own, that amount steps down the way the rest of your spending does: to 75% of it, with any out-of-pocket medical you entered kept whole. A future can still run out of money.',
+    )
     // A level budget names its essential lines in dollars (A-W1 fork (a)) and which lines step down (A-W6); one whose
     // lines vary by year keeps "as your plan sets them for each year".
     expect(budget).toContain(
@@ -675,7 +683,8 @@ describe('the spending style’s methodology seat (gap 9’s U9, part B, R24)', 
       'Floor and Ceiling will never ask you to spend less than the amount you say has to hold. That isn’t answered yet, so the rule isn’t worked out; Living expenses asks it. A future can still run out of money.',
     )
     const ratio = { ...FC_SEED, survivorSpendingRatio: 0.8 } as ScenarioDraft
-    expect(text(ratio)).toContain('to 80% of it, with any out-of-pocket medical you entered kept whole.')
+    expect(text(ratio)).toContain('to 80% of it. Your out-of-pocket medical card is blank, so any medical inside your spending figure steps down too;')
+    expect(text({ ...ratio, health: { ...ratio.health, oopMedicalAnnual: 0 } } as ScenarioDraft), 'a card at $0 is not blank').toContain('to 80% of it, with any out-of-pocket medical you entered kept whole.')
     expect(text(ratio)).toContain('At 80%, your plan’s figure for what one of you spends on the costs that step down (you can change it in Living expenses), that is about 68% of your living spending together')
   })
 
@@ -810,8 +819,25 @@ describe('the spending style’s methodology seat (gap 9’s U9, part B, R24)', 
     const typed = gWith({ startingRate: 0.05 })
     const withNow = settingsRows(typed, false, anchorOf(typed), typed, null, 0.0419674).methodology.find((r) => r.seat === 'spending-rule')!
     expect(withNow.lines.map(lineText)).toContain(
-      'The rule starts from a share of your savings you chose: 5%. This year your plan draws about 4.2%. A share above what your plan draws means fewer cuts and earlier raises, and fewer futures that last; a share below it means cuts sooner, in any market. At 5%, the first year’s check makes no cut or raise; on your plan that takes a share under about 3.5% or over about 5.25%. The row “Guardrails: how B9 reads it” says how.',
+      'The rule starts from a share of your savings you chose: 5%. This year your plan draws about 4.2%. A share above what your plan draws means fewer cuts and earlier raises, and fewer futures that last; a share below it means cuts sooner, in any market. At 5%, the first year’s check makes no cut or raise; on your plan a cut can come in the first year only at a share under about 3.5%, and a raise only at one over about 5.25%. The row “Guardrails: how B9 reads it” says how.',
     )
+    // U10's small read, L-H4: a typed start scales both share lines by 5 ÷ 4.19674 (the settle's anchor), so the box's 1.2
+    // and 0.8 never print: 1.2 × 1.1914 = 1.43 times, savings at 1 ÷ 1.43 = 69.9% of the steady path's, about 30% behind;
+    // 0.8 × 1.1914 = 0.95 times, savings at 104.9%, about 5% ahead (hand arithmetic).
+    const typedLines = withNow.lines.map(lineText).join(' ')
+    expect(typedLines).toContain(
+      'Your cut: before Alex turns 80, a cut of 10% each year the spending share is 20% higher than the savings share (because the rule starts from 5% and your plan draws about 4.2% this year, more than about 1.43 times it, not 1.2: while the spending share is at 100%, as it starts, savings more than about 30% behind where a steady market would have left them).',
+    )
+    expect(typedLines).toContain(
+      'Your raise: before Alex turns 80, a raise of 10% each year the spending share is 20% lower than the savings share (because the rule starts from 5% and your plan draws about 4.2% this year, less than about 0.95 times it, not 0.8: while the spending share is at 100%, as it starts, savings more than about 5% ahead of where a steady market would have left them), and the share of your savings you draw that year is also 20% below where it started: under 4%, when it starts at 5%.',
+    )
+    expect(typedLines).not.toMatch(/(more|less) than (1\.2|0\.8) times it/)
+    // Before the shell's run hands this year's share down, the line's move in words, no figure.
+    const noNow = seat(typed, 'spending-rule').lines.map(lineText).join(' ')
+    expect(noNow).toContain(
+      'a cut of 10% each year the spending share is 20% higher than the savings share (the 5% you chose moves that line: where it is above what your plan draws this year, a cut comes later; where it is below, sooner).',
+    )
+    expect(noNow).not.toMatch(/(more|less) than (1\.2|0\.8) times it/)
     // A-H6: the first check reads own ÷ typed. 4.19674% ÷ 1.2 = 3.497% and ÷ 0.8 = 5.246% (hand arithmetic); at 3% a cut
     // comes due (4.19674 ÷ 3 = 1.399, over 1.2), at 6% a raise (0.699, under 0.8, and 4.2% under 0.8 × 6% = 4.8%).
     const at = (rate: number) =>
@@ -834,6 +860,10 @@ describe('the spending style’s methodology seat (gap 9’s U9, part B, R24)', 
     const working = { ...WORKING_G, spendingStyle: { ...WORKING_G.spendingStyle!, startingRate: 0.05 } } as ScenarioDraft
     const w = settingsRows(working, false, anchorOf(working), working, null, 0.0419674).methodology.find((r) => r.seat === 'spending-rule')!
     expect(w.lines.map(lineText).join(' ')).not.toContain('This year your plan draws')
+    // Still working, each future's own first-year share sets its own scale: the move in words (L-H4).
+    expect(w.lines.map(lineText).join(' ')).toContain(
+      'a raise of 10% each year the spending share is 20% lower than the savings share (the 5% you chose moves that line in each future: where it is above what that future draws in its first year with no one working, a raise comes sooner there; where it is below, later), and the share',
+    )
     // A hold of $70,000 a year ($5,833 a month) over the lower limit's $66,300 ($5,525 a month): the hold stops a cut first.
     const high = { ...FC_SEED, holdFigureReal: 70_000 } as ScenarioDraft
     expect(seat(high, 'spending-rule').lines.map(lineText)).toContain(
@@ -851,12 +881,18 @@ describe('the spending style’s methodology seat (gap 9’s U9, part B, R24)', 
     // A budget whose lines vary by year: no dollars.
     const fcRamped = { ...fcBudget, budget: G_SEED.budget!.map((l, i) => (i === 0 ? { ...l, startYear: 2 } : l)) } as ScenarioDraft
     expect(seat(fcRamped, 'spending-rule').lines.map(lineText)).toContain('Your limits: spending can go 15% below and 20% above what your plan sets for that year.')
-    // A lower limit of 0 (chair row 2): no hold named, the limit is the plan's own spending, and the zero line follows.
+    // A lower limit of 0 (chair row 2): no hold named, the limit is the plan's own spending. The zero line sits right after
+    // the scope line, above "not free" (U10's small read, L-H3 fork (a)), naming its own 0%.
     const zero = seat({ ...FC_SEED, spendingStyle: { style: 'floor-and-ceiling', lowerShare: 0, upperShare: 0.2 } } as ScenarioDraft, 'spending-rule').lines.map(lineText)
     const limits = zero.findIndex((l) => l.startsWith('Your limits'))
     expect(zero[limits]).toBe('Your limits: spending can go 0% below and 20% above what your plan sets for that year: $6,500 to $7,800 a month while you are both living.')
-    expect(zero[limits + 1]).toBe(copy.spendStyleLowerZero)
-    expect(seat(FC_SEED, 'spending-rule').lines.map(lineText)).not.toContain(copy.spendStyleLowerZero)
+    expect(zero.slice(0, 3)).toEqual([
+      slots.settingsSpendRuleShown('Floor and Ceiling'),
+      'Your lower limit is 0%, so spending never goes below the plan’s and Floor and Ceiling can only raise it: no future lasts longer than it would keeping pace with inflation. A future can run out sooner.',
+      slots.settingsSpendRuleNotFree('Floor and Ceiling', false),
+    ])
+    expect(zero.filter((l) => l.includes('can only raise it'))).toHaveLength(1)
+    expect(seat(FC_SEED, 'spending-rule').lines.map(lineText).join(' ')).not.toContain('can only raise it')
   })
 
   it('U10’s words rows on the seat (A-H1, A-W6 to A-W9): the folded line names what a cut is kept off, the restart’s 3 of the 750, the skipped raise named, Stress Test’s figures, no pointer says “below” across rows', () => {

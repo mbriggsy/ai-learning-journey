@@ -6,7 +6,8 @@
  *    walk (b9-100, the chair's A-L1 and §5: every seat found the section too long) the reader meets, in order, the scope
  *    line, "not free", what the rule does and the plan's own cut, raise or limits (Floor and Ceiling's in dollars on a
  *    one-figure plan), then that a future can still run out and the year the plan as entered would have run out; the
- *    rest of the row follows, nothing cut;
+ *    rest of the row follows, nothing cut. At a lower limit of 0 the zero line sits right after the scope line (U10's
+ *    small read, L-H3 fork (a));
  *  - `spending-rule-guardrails` and `spending-rule-floor-ceiling`: how B9 reads each rule, and what B9 measured where it
  *    tried another reading. Both show (a what-if can try the other one, and R24 asks for both), the plan's own rule's
  *    row first, the other's name saying it is the other spending style; the other rule's settings are its defaults'.
@@ -26,7 +27,7 @@ import { holdFigureAnswered } from '@intake/spendingStyle'
 import { floorCeilingAtDefaults, guardrailsAtDefaults } from '@intake/spendingRuleDefaults'
 import { copy, slots } from '../../copy'
 import { floorCeilingBudgetDollars, floorCeilingDollars } from '../../floorCeilingDollars'
-import { essentialsStepDown, firstCheckOf, levelBudgetOf, triggerGap, wholeDollars, type LevelBudget } from '../../spendStyleFigures'
+import { essentialsStepDown, firstCheckOf, levelBudgetOf, triggerReadingOf, wholeDollars, type LevelBudget } from '../../spendStyleFigures'
 import { styleName } from '../../spendingStyleName'
 import { tablePerson } from '../../workbench/tableRun'
 import type { SettingsDoor, SettingsLine, SettingsRow } from './settingsView'
@@ -75,7 +76,10 @@ export function spendRuleRows(
   const level = oneFigure ? null : levelBudgetOf(d.budget)
   const now = !working && startRateNow !== undefined ? startRateNow : undefined
   const nowText = now === undefined ? null : (now * 100).toFixed(1)
-  const calculated = typeof g.startingRate !== 'number'
+  // Each share test's reading by start (U10's small read, L-H4): the box's multiple and its gap with the start worked out;
+  // a typed start scales both lines by typed ÷ own, so on the all-retired route the scaled multiple and its gap, and on a
+  // plan still working (each future's own scale) the line's move in words. The box's multiple never prints on a typed start.
+  const start = typeof g.startingRate === 'number' ? g.startingRate : ('calculated' as const)
   const settingsLines: string[] = gPlan
     ? [
         g.cutSize > 0
@@ -86,7 +90,7 @@ export function spendRuleRows(
               pctOf(g.cutSize),
               pctOf(g.cutTriggerShare),
               times(1 + g.cutTriggerShare),
-              calculated ? triggerGap('cut', g.cutTriggerShare) : null,
+              triggerReadingOf('cut', g.cutTriggerShare, start, now, working),
               level === null ? null : cutDollarsOf(level, g.cutSize, couple),
             )
           : copy.settingsSpendRuleNoCut,
@@ -98,7 +102,7 @@ export function spendRuleRows(
               pctOf(g.raiseSize),
               pctOf(g.raiseTriggerShare),
               times(1 - g.raiseTriggerShare),
-              calculated ? triggerGap('raise', g.raiseTriggerShare) : null,
+              triggerReadingOf('raise', g.raiseTriggerShare, start, now, working),
               // The level line with its start (A-W5): a typed start's own figure, else this year's own share; a plan still
               // working starts in each future's own year, so no figure (today's multiple stands).
               typeof g.startingRate === 'number'
@@ -106,6 +110,8 @@ export function spendRuleRows(
                 : now !== undefined && nowText !== null
                   ? { line: ((1 - g.raiseTriggerShare) * now * 100).toFixed(1), start: nowText, about: true }
                   : null,
+              // A raise's dollars from the full lines (U10's small read, L-W2), the cut's own basis.
+              level === null ? null : { lines: dollars(level.lines), raise: dollars(g.raiseSize * level.lines), couple },
             )
           : copy.settingsSpendRuleNoRaise,
         ...(couple ? [slots.settingsSpendRuleAgesPass(first.pronoun, second.mid, second.possessive)] : []),
@@ -120,15 +126,16 @@ export function spendRuleRows(
             ? copy.settingsSpendRuleStartWorking
             : slots.settingsSpendRuleStartRetired(nowText),
       ]
-    : [
-        slots.settingsSpendRuleLimits(pctOf(fc.lowerShare), pctOf(fc.upperShare), limitDollars(d, fc, oneFigure, holdAnswered, period, couple, level)),
-        // A lower limit of 0 (U10's second read, chair row 2): the rule can only raise spending.
-        ...(fc.lowerShare === 0 ? [copy.spendStyleLowerZero] : []),
-      ]
+    : [slots.settingsSpendRuleLimits(pctOf(fc.lowerShare), pctOf(fc.upperShare), limitDollars(d, fc, oneFigure, holdAnswered, period, couple, level))]
+  // A lower limit of 0 (U10's second read, chair row 2): the rule can only raise spending. Since U10's small read (L-H3 fork
+  // (a)) it sits right after the scope line, above "not free", whose case (a higher count from spending less) never occurs
+  // at 0, naming its own 0% there (`settingsSpendRuleLowerZero`).
+  const lowerZero = !gPlan && fc.lowerShare === 0 ? [slots.settingsSpendRuleLowerZero(rule)] : []
   const neverAsks = !oneFigure
     ? slots.settingsSpendRuleNeverAsksBudget(rule, couple, level === null ? null : formatMoney(Math.round(level.essentials)), essentialsStepDown(d.budget, d.survivorSpendingRatio))
     : holdAnswered
-      ? slots.settingsSpendRuleNeverAsksHold(rule, couple ? pctOf(d.survivorSpendingRatio) : null)
+      ? // A blank medical card steps the medical folded into the figure down too (U10's small read, L-H1).
+        slots.settingsSpendRuleNeverAsksHold(rule, couple ? pctOf(d.survivorSpendingRatio) : null, d.health.oopMedicalAnnual === undefined)
       : slots.settingsSpendRuleNeverAsksUnanswered(rule)
   const own: SettingsRow = {
     seat: 'spending-rule',
@@ -141,6 +148,7 @@ export function spendRuleRows(
     // as-entered run-out year); then the rest, nothing cut.
     lines: [
       slots.settingsSpendRuleShown(rule),
+      ...lowerZero,
       slots.settingsSpendRuleNotFree(rule, working),
       gPlan ? slots.settingsSpendRuleGuardrailsDoes(oneFigure, couple, 'row', g.skipInflationAfterLoss) : copy.settingsSpendRuleFloorCeilingDoes,
       copy.settingsSpendRuleSteadyDefines,

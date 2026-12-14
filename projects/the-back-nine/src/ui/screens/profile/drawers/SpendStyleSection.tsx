@@ -24,6 +24,11 @@
  * distance from the steady market with the start worked out; the hold or the essentials named on whichever side of the
  * lower limit they sit; what a lower limit of 0 does; this year's share beside a typed start's level line; what the skip
  * off costs; and, under the three choices, that keeping pace can run out too.
+ *
+ * U10's small read (b9-103) added: under the three choices while a rule is picked, where it shows once saved (Settings'
+ * own words); a typed start's trigger lines from its scale, never the box's multiple; the raise's dollars and Floor and
+ * Ceiling's upper limit in dollars; a one-figure couple's blank medical card named; what the rule never moves in its own
+ * paragraph.
  */
 import { useEffect, useId, useState } from 'react'
 import { isDateRoute } from '@intake/intakeMap'
@@ -32,7 +37,8 @@ import type { ScenarioDraft } from '@store/memoryModel'
 import { Checkbox, ChoiceGroup, DrawerFields, MoneyInput, PercentInput, WholeInput } from '../../../kit'
 import { copy, slots } from '../../../copy'
 import { floorCeilingBudgetDollars, floorCeilingDollars } from '../../../floorCeilingDollars'
-import { essentialsStepDown, levelBudgetOf, triggerGap, wholeDollars, type LevelBudget } from '../../../spendStyleFigures'
+import { essentialsStepDown, levelBudgetOf, triggerReadingOf, wholeDollars, type LevelBudget } from '../../../spendStyleFigures'
+import { styleName } from '../../../spendingStyleName'
 import { tablePerson } from '../../../workbench/tableRun'
 import { Fact } from './Fact'
 import { holdAsked, stagedAge, stagedShare, type GuardrailsEdit, type LivingField, type LivingForm, type StyleChoice } from './expensesFields'
@@ -58,14 +64,16 @@ export interface SpendStyleSectionProps {
 
 /** The style's help as paragraphs (U10's walk, A-W2 and A-W3): the rule's own help with what "a steady market" means
  *  after it; then what a cut never asks for, which ends on R9's sentence, and on the budget path what the rule never
- *  moves (Settings' 1.4, "The rule" for "It"); then `tail` (Guardrails: whose ages the boxes read). */
+ *  moves (Settings' 1.4, "The rule" for "It"), its own paragraph (U10's small read, L-W3); then `tail` (Guardrails: whose
+ *  ages the boxes read). */
 function StyleHelp({ help, essentials, budget, tail }: { readonly help: string; readonly essentials: string; readonly budget: boolean; readonly tail?: string }) {
   return (
     <div className="flex flex-col gap-2" data-spend-style-help="">
       <p className="text-label text-stone-600">
         {help} {copy.spendStyleSteady}
       </p>
-      <p className="text-label text-stone-600">{budget ? `${essentials} ${slots.settingsSpendRuleLivingOnly(false, 'The rule')}` : essentials}</p>
+      <p className="text-label text-stone-600">{essentials}</p>
+      {budget ? <p className="text-label text-stone-600">{slots.settingsSpendRuleLivingOnly(false, 'The rule')}</p> : null}
       {tail !== undefined ? <p className="text-label text-stone-600">{tail}</p> : null}
     </div>
   )
@@ -82,14 +90,16 @@ export function SpendStyleSection({ draft, form, fields, readOnly, set, startRat
   // A budget whose staged lines do not vary by year (U10's second read, A-W1 fork (a)): its lines, essential lines and
   // extras are every year's while everyone is living (`spendStyleFigures.ts`), so the rule's dollars can be given.
   const level = budget ? levelBudgetOf(form.lines) : null
+  const medical = draft.health.oopMedicalAnnual
   const essentials = slots.spendStyleEssentials(
     budget,
     couple,
     level === null ? null : formatMoney(Math.round(level.essentials)),
     essentialsStepDown(form.lines, form.survivor ?? draft.survivorSpendingRatio),
+    // U10's small read, L-H1: the medical card blank, so a one-figure survivor year steps any medical inside the figure too.
+    medical === undefined,
   )
   const period = form.period === 'month' ? 'month' : 'year'
-  const medical = draft.health.oopMedicalAnnual
   // Floor and Ceiling's lower limit in dollars under its box (U10's walk, A-W4): on a one-figure plan from the staged
   // figures (`floorCeilingDollars`), in the spending's own period, with the hold on whichever side of it it sits (U10's
   // second read, A-H3 (1)); on a level budget on its lines, with the essential lines where they sit (A-W1 fork (a)); none
@@ -121,6 +131,31 @@ export function SpendStyleSection({ draft, form, fields, readOnly, set, startRat
     })
   })()
   const lowerHelp = [lowerReadBack, lowerShare === 0 ? copy.spendStyleLowerZero : null].filter((s): s is string => s !== null).join(' ')
+  // The upper limit in dollars under its box (U10's small read, L-W2), the lower read-back's twin from the same figures:
+  // `high` reads only the spending (or the lines), the medical and the upper share, so the lower share passed is any
+  // finite one and the hold none.
+  const upperShare = form.floorCeiling.upperShare
+  const upperReadBack = ((): string | null => {
+    if (!Number.isFinite(upperShare)) return null
+    if (form.approach === 'one') {
+      if (form.entered === undefined) return null
+      const f = floorCeilingDollars(form.entered * perYear, medical, 0, upperShare, undefined)
+      if (f === null) return null
+      const high = inPeriod(f.high)
+      return slots.spendStyleUpperReadBack({ high: high.text, about: !high.exact, period, couple, lines: null })
+    }
+    if (level === null) return null
+    const b = floorCeilingBudgetDollars(level, 0, upperShare)
+    if (b === null) return null
+    const high = wholeDollars(b.high)
+    return slots.spendStyleUpperReadBack({
+      high: high.text,
+      about: !high.exact,
+      period: 'year',
+      couple,
+      lines: { total: formatMoney(Math.round(level.lines)), medical: medical !== undefined && medical > 0 ? formatMoney(Math.round(medical)) : null },
+    })
+  })()
   return (
     <Fact stamp="spendingStyle">
       <section className="flex flex-col gap-6 border-t border-stone-300 pt-6" data-spend-style="">
@@ -135,12 +170,17 @@ export function SpendStyleSection({ draft, form, fields, readOnly, set, startRat
             disabled={readOnly}
             onValueChange={(style) => set('style', { style })}
           />
-          {/* Keeps pace runs out too (U10's second read, A-H4 fork (b)), said where the two rules say theirs. */}
+          {/* Keeps pace runs out too (U10's second read, A-H4 fork (b)), said where the two rules say theirs; while a rule is
+              picked, where that style shows once saved, in Settings' row 1's own words (U10's small read, L-H2 fork (a)). */}
           {form.style === 'none' ? (
             <p className="text-label text-stone-600" data-spend-style-none-runout="">
               {copy.spendStyleNoneRunOut}
             </p>
-          ) : null}
+          ) : (
+            <p className="text-label text-stone-600" data-spend-style-shown="">
+              {slots.spendStyleShown(styleName(form.style))}
+            </p>
+          )}
         </div>
         {form.style === 'guardrails' ? (
           <GuardrailsFields
@@ -172,6 +212,7 @@ export function SpendStyleSection({ draft, form, fields, readOnly, set, startRat
               <PercentInput
                 rowAligned
                 label={copy.spendStyleUpperLabel}
+                {...(upperReadBack !== null ? { description: upperReadBack } : {})}
                 value={shown(form.floorCeiling.upperShare)}
                 invalidMessage={copy.profileInvalidPercent}
                 readOnly={readOnly}
@@ -259,17 +300,26 @@ function GuardrailsFields({
       ? { percent: nowPercent, above: startRateNow > typedLine }
       : null
   const levelLine = slots.spendStyleRaiseTriggerHelp(raiseTrigger, levelStart, levelNow)
-  // Each trigger's distance from the steady market while the spending share stands at 100%, with the start worked out
-  // (U10's second read, A-W1 fork (a)); a typed start moves it by its scale, so none there.
-  const calculated = g.start === 'calculated'
+  // Each trigger's distance from the steady market while the spending share stands at 100% (U10's second read, A-W1 fork
+  // (a)). A typed start scales both share lines by typed ÷ own (U10's small read, L-H4): on a plan already retired, this
+  // year's own share known, the scaled multiple and its gap; else (still working, the share not yet known, the box blank)
+  // the line's move in words. The box's own multiple never prints on a typed start.
+  const start = g.start === 'calculated' ? ('calculated' as const) : g.typedRate
+  const own = !isDateRoute(draft) ? startRateNow : undefined
+  const readingOf = (kind: 'cut' | 'raise', trigger: number) => triggerReadingOf(kind, trigger, start, own, isDateRoute(draft))
   const cutTimes = Number.isFinite(g.cutTriggerShare)
-    ? { description: slots.spendStyleTriggerTimes('cut', timesOf(1 + g.cutTriggerShare), calculated ? triggerGap('cut', g.cutTriggerShare) : null) }
+    ? { description: slots.spendStyleTriggerTimes('cut', timesOf(1 + g.cutTriggerShare), readingOf('cut', g.cutTriggerShare)) }
     : {}
   const raiseTimes = Number.isFinite(g.raiseTriggerShare)
-    ? { description: slots.spendStyleTriggerTimes('raise', timesOf(1 - g.raiseTriggerShare), calculated ? triggerGap('raise', g.raiseTriggerShare) : null) }
+    ? { description: slots.spendStyleTriggerTimes('raise', timesOf(1 - g.raiseTriggerShare), readingOf('raise', g.raiseTriggerShare)) }
     : {}
-  // A cut's dollars from the full lines on a level budget (A-W1 fork (a)), and the extras where it would take more.
+  // A cut's dollars from the full lines on a level budget (A-W1 fork (a)), and the extras where it would take more; a
+  // raise's on the same basis (U10's small read, L-W2).
   const couple = draft.people.length > 1
+  const raiseDollars =
+    level !== null && Number.isFinite(g.raiseSize) && g.raiseSize > 0
+      ? { description: slots.spendStyleRaiseDollars(formatMoney(Math.round(level.lines)), formatMoney(Math.round(g.raiseSize * level.lines)), couple) }
+      : {}
   const cutDollars =
     level !== null && Number.isFinite(g.cutSize) && g.cutSize > 0
       ? {
@@ -339,6 +389,7 @@ function GuardrailsFields({
           />
           <PercentInput
             label={copy.spendStyleRaiseSizeLabel}
+            {...raiseDollars}
             value={shown(g.raiseSize)}
             invalidMessage={copy.profileInvalidPercent}
             readOnly={readOnly}

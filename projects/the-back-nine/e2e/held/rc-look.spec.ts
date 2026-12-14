@@ -2007,6 +2007,125 @@ for (const size of SIZES) {
   })
 }
 
+// ── Gap 9's U10 fix round 3, section A3 (b9-103): the Living drawer and Settings → Methodology after the small read. The
+//    shown line under the three choices (L-H2), the help's two paragraphs (L-W3), the raise in dollars (L-W2), a typed
+//    start's trigger lines with this year's share known (L-H4) and saved, Settings' typed seat (L-H4, L-W5), Floor and
+//    Ceiling's upper box in dollars (L-W2), the blank medical card's sentence (L-H1), Settings at a lower limit of 0
+//    (L-H3); on a still-working seed, a typed start in words, the drawer and saved. Filter `-g "A3's drawer and seat"`;
+//    run with `RC_UNIT=u10-fix3/A3`. ──────────────────────────────────────────────────────────────────────────────────────
+/** Leave the open drawer, its changes dropped. */
+async function dropDrawer(page: Page): Promise<void> {
+  await page.keyboard.press('Escape')
+  const drop = page.getByRole('button', { name: copy.profileUnsavedDrop, exact: true })
+  await page.waitForTimeout(400)
+  if (await drop.isVisible()) await drop.click()
+  await expect(page.getByRole('dialog')).toHaveCount(0, { timeout: 10_000 })
+}
+
+/** In the open drawer: "A share you choose", then `typed` in its box. */
+async function typeStart(page: Page, typed: string): Promise<void> {
+  const dialog = page.getByRole('dialog')
+  const choice = dialog.locator('[data-choice-group="guardrails-start"] label[data-choice="typed"]')
+  await choice.scrollIntoViewIfNeeded()
+  await choice.click()
+  const own = dialog.getByRole('textbox', { name: copy.spendStyleStartOwnLabel })
+  await own.fill(typed)
+  await own.press('Tab')
+}
+
+for (const size of SIZES) {
+  test.describe(`${UNIT} look, A3's drawer and seat words at ${size.tag}`, () => {
+    test.use({ ...size.use, reducedMotion: 'reduce' })
+
+    test('retired: ?seed=budgetguardrails the drawer and a typed 5% saved; ?seed=floorceiling the drawer, Settings, and a lower limit of 0 saved', async ({ page }) => {
+      test.setTimeout(FINAL_TIER_MS * 4 + 360_000)
+      const findings: Record<string, Audit> = {}
+      let seed = 'budgetguardrails'
+      await enterShell(page, seed)
+      await openLivingDrawer(page, size.phone)
+      await drawerTo(page, '[data-spend-style]')
+      await shot(page, findings, 'a3-drawer-choices', seed, size.tag)
+      await drawerTo(page, '[data-spend-style-help]')
+      await shot(page, findings, 'a3-drawer-help', seed, size.tag)
+      await drawerTo(page, '[data-spend-style-group="cut"]')
+      await shot(page, findings, 'a3-drawer-cut-raise', seed, size.tag)
+      await drawerTo(page, '[data-spend-style-group="raise"]')
+      await shot(page, findings, 'a3-drawer-raise', seed, size.tag)
+      await typeStart(page, '5')
+      await drawerTo(page, '[data-spend-style-group="cut"]')
+      await shot(page, findings, 'a3-drawer-typed-cut-raise', seed, size.tag)
+      await drawerTo(page, '[data-spend-style-group="raise"]')
+      await shot(page, findings, 'a3-drawer-typed-raise', seed, size.tag)
+      await page.getByRole('dialog').getByRole('button', { name: copy.profileDrawerSave, exact: true }).click()
+      await expect(page.getByRole('dialog')).toHaveCount(0, { timeout: 10_000 })
+      await expect(page.locator(SETTLED_RESULT)).toBeAttached({ timeout: FINAL_TIER_MS })
+      await methodology(page, size.phone)
+      await expect(page.getByText(/This year your plan draws about \d+\.\d%\./)).toBeVisible({ timeout: 60_000 })
+      await seatShots(page, findings, 'a3-seat-typed', seed, size.tag)
+      // Floor and Ceiling chosen on the level budget, never saved: its upper box on the lines.
+      await openLivingDrawer(page, size.phone)
+      await page.getByRole('dialog').locator('[data-choice-group="living-style"] label[data-choice="floor-and-ceiling"]').click()
+      await drawerTo(page, '[data-spend-style-settings="floor-and-ceiling"] input')
+      await shot(page, findings, 'a3-drawer-fc-budget', seed, size.tag)
+      await dropDrawer(page)
+
+      seed = 'floorceiling'
+      await enterShell(page, seed)
+      await openLivingDrawer(page, size.phone)
+      await drawerTo(page, '[data-spend-style-help]')
+      await shot(page, findings, 'a3-drawer-fc-help', seed, size.tag)
+      await drawerTo(page, '[data-spend-style-settings="floor-and-ceiling"] input')
+      await shot(page, findings, 'a3-drawer-fc-limits', seed, size.tag)
+      await dropDrawer(page)
+      await methodology(page, size.phone)
+      await seatShots(page, findings, 'a3-seat-fc', seed, size.tag)
+      await openLivingDrawer(page, size.phone)
+      const lower = page.getByRole('dialog').getByRole('textbox', { name: copy.spendStyleLowerLabel })
+      await lower.scrollIntoViewIfNeeded()
+      await lower.fill('0')
+      await lower.press('Tab')
+      await page.getByRole('dialog').getByRole('button', { name: copy.profileDrawerSave, exact: true }).click()
+      await expect(page.getByRole('dialog')).toHaveCount(0, { timeout: 10_000 })
+      await expect(page.locator(SETTLED_RESULT)).toBeAttached({ timeout: FINAL_TIER_MS })
+      await methodology(page, size.phone)
+      await seatShots(page, findings, 'a3-seat-fc-zero', seed, size.tag)
+      console.log(`[rc-look ${UNIT} A3 retired ${size.tag}] ${JSON.stringify(findings)}`)
+      auditAll(findings)
+    })
+
+    test('still working: ?seed=datencguardrails the drawer, a typed 5% in words, saved and its seat; ?seed=dateguardrails the raise in dollars', async ({ page }) => {
+      test.setTimeout(FINAL_TIER_MS * 6 + 360_000)
+      const findings: Record<string, Audit> = {}
+      let seed = 'datencguardrails'
+      await enterStyledShell(page, seed)
+      await openLivingDrawer(page, size.phone)
+      await drawerTo(page, '[data-spend-style-help]')
+      await shot(page, findings, 'a3-drawer-working-help', seed, size.tag)
+      await typeStart(page, '5')
+      await drawerTo(page, '[data-spend-style-group="cut"]')
+      await shot(page, findings, 'a3-drawer-working-typed', seed, size.tag)
+      await drawerTo(page, '[data-spend-style-group="raise"]')
+      await shot(page, findings, 'a3-drawer-working-typed-raise', seed, size.tag)
+      await page.getByRole('dialog').getByRole('button', { name: copy.profileDrawerSave, exact: true }).click()
+      await expect(page.getByRole('dialog')).toHaveCount(0, { timeout: 10_000 })
+      await expect(page.locator(SETTLED_RESULT)).toBeAttached({ timeout: 2 * FINAL_TIER_MS })
+      await methodology(page, size.phone)
+      await seatShots(page, findings, 'a3-seat-working-typed', seed, size.tag)
+
+      seed = 'dateguardrails'
+      await enterStyledShell(page, seed)
+      await openLivingDrawer(page, size.phone)
+      await drawerTo(page, '[data-spend-style-group="cut"]')
+      await shot(page, findings, 'a3-drawer-working-budget-cut-raise', seed, size.tag)
+      await dropDrawer(page)
+      await methodology(page, size.phone)
+      await seatShots(page, findings, 'a3-seat-working-budget', seed, size.tag)
+      console.log(`[rc-look ${UNIT} A3 working ${size.tag}] ${JSON.stringify(findings)}`)
+      auditAll(findings)
+    })
+  })
+}
+
 // ── Gap 9's U10 fix round, section B (b9-100): Retirement Details' rule charts, each changed state at both sizes: the
 //    Guardrails pair on `budgetguardrails` (retired), `dateguardrails` and `datencguardrails` (still working: the lead's
 //    date, the held cuts' causes), Floor and Ceiling's chart (its lead, the steady sentence, the as-entered run-out), a

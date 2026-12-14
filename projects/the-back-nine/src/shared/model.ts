@@ -1544,7 +1544,12 @@ export interface SpendingRuleRead {
   /** Per future: Floor and Ceiling's years at its lower and at its upper bound. */
   readonly yearsAtLowerBound: readonly number[]
   readonly yearsAtUpperBound: readonly number[]
-  /** Per future: years the rule's living spending ran above the plan's. */
+  /** Per future: how many FUNDED years from the rule's start year on SPENT a cent or more above their plan (the year's
+   *  recorded living spending under the rule against its living spending as entered, the difference read at the cent: the
+   *  mirror of {@link yearBelowPlan}'s read), counted in `foldRuleFuture`'s funded loop. Never the run-out year (the rule's
+   *  ask, never paid), never a year less than a cent above (section E part 2 of the U10 fix round 2, 2026-12-14, council
+   *  wf_bb695dec-cde item 1c: it once counted every year whose ratio was over 1, the run-out year included). A year above
+   *  the plan is a Guardrails raise in force, or a Floor and Ceiling year with its multiplier over 1. */
   readonly yearsAbovePlan: readonly number[]
   /** Per future: of `cuts`, those landing in the first-death year or the three years after it (R13's fact 4). */
   readonly cutsAfterDeath: readonly number[]
@@ -1702,7 +1707,8 @@ export interface SpendingRuleFacts {
    *    least 1 in 10 futures run out). Only where a funded year met a limit does it carry that limit's figures.
    *  - {@link RuleDeepestLevel} (no `ranOut` key): a funded future's lowest year, as below. */
   readonly deepest: RuleDeepestLevel | RuleDeepestRanOut | undefined
-  /** FACT 3: futures that still run out under the rule. */
+  /** FACT 3: futures that run out under the rule. Not all of them run out as entered: {@link lostFutures} last as entered
+   *  (the council of 2026-12-14, wf_bb695dec-cde: "still" is measured false on two rule plans). */
   readonly runOuts: number
   /** FACT 3, Guardrails (the second rails council): of {@link runOuts}, those that ran out at or past the cut's age by the
    *  rail's own age (`SpendingRuleRead.ranOutPastCutAge`); the rest ran out before it. `undefined` for Floor and Ceiling. */
@@ -1722,10 +1728,18 @@ export interface SpendingRuleFacts {
         readonly limit: { readonly lowerLimit: number; readonly survivorPlan: number; readonly couplePlan: number } | undefined
       }
     | undefined
-  /** R14: futures that run out under the rule and last as entered, and how many of those spent above the plan in
-   *  some year (a Guardrails raise, or a Floor and Ceiling year above the plan). */
+  /** R14: futures that run out under the rule and last as entered, and how many of those spent a cent or more above the
+   *  plan in some FUNDED year before their run-out year (`SpendingRuleRead.yearsAbovePlan`: a Guardrails raise, or a
+   *  Floor and Ceiling year above the plan). Never the run-out year itself, which is the rule's ask and never paid. */
   readonly lostFutures: number
   readonly lostFuturesAbovePlan: number
+  /** R14's mirror (section E part 2 of the U10 fix round 2, 2026-12-14; council wf_bb695dec-cde item 1c): futures that run
+   *  out AS ENTERED and last under the rule, on the same futures (the entered pass's run-out years against the rule's), and
+   *  how many of those spent a cent or more under the plan in some year (`SpendingRuleRead.yearBelowPlan`; such a future
+   *  lasts, so every year it ran is funded). Under the plan is a cut OR a skipped raise for inflation in force on
+   *  Guardrails, so {@link savedBelowPlan} is not a count of cuts there. Both always present (0 where none). */
+  readonly savedFutures: number
+  readonly savedBelowPlan: number
   /** R9's one-person floor (gap 9's U7, pass 4: the promise quotes it in dollars): the year's essentials with one person
    *  living (`SpendingRuleRead.survivorEssentialsByYear`, living spending less the cuttable dollars), its lowest and
    *  highest over every year that hands the rule one person's terms. ABSENT (never a key holding `undefined`, never

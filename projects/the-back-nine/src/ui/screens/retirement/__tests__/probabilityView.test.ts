@@ -1100,6 +1100,10 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
     survivorDrift: undefined,
     lostFutures: 0,
     lostFuturesAbovePlan: 0,
+    // R14's mirror (section E part 2), as `budgetguardrails` reads it: 424 futures run out as entered and last with
+    // Guardrails, every one with a year under the plan.
+    savedFutures: 424,
+    savedBelowPlan: 424,
     // R9's couple floor as the engine reads it on `retired`'s 60% hold (pass 5: the promise's figure is the reading's own).
     coupleEssentials: { low: 46_800, high: 46_800 },
   }
@@ -1136,6 +1140,9 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
     survivorDrift: { ratio: 1, futures: 986, limit: { lowerLimit: 49_725, survivorPlan: 58_500, couplePlan: 78_000 } },
     lostFutures: 1,
     lostFuturesAbovePlan: 1,
+    // R14's mirror (section E part 2), as `floorceiling` reads it: 196, every one with a year under the plan.
+    savedFutures: 196,
+    savedBelowPlan: 196,
     coupleEssentials: { low: 46_800, high: 46_800 },
   }
   const read = (facts: SpendingRuleFacts, h: Headline): SpendingRuleSummary => ({ kind: 'read', style: facts.style, headline: h, facts })
@@ -2516,6 +2523,8 @@ describe('Gap 9’s U7: the spending rule’s date on Probability (the date rout
     survivorDrift: undefined,
     lostFutures: y === 6 || y === 10 ? 20 : 0,
     lostFuturesAbovePlan: y === 6 || y === 10 ? 3 : 0,
+    savedFutures: 100 + y,
+    savedBelowPlan: 100 + y,
   })
   const FACTS = Array.from({ length: DATE_OFFSET_WINDOW_TOP + 1 }, (_, y) => factsAt(y))
   const noDate = (q = 0.6): DateTrackOutcome => ({ kind: 'no-date-in-window', nonMonotoneOffsets: [], curve: curveOf(Array.from({ length: 11 }, () => q)) })

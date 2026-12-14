@@ -2457,6 +2457,19 @@ describe('the reading, reduced to the four facts (R13, R14; KTD7)', () => {
     expect(reduceRuleFacts(noRaise, 60, ENTERED).lostFuturesAbovePlan).toBe(0)
   })
 
+  it('section E part 2 (council wf_bb695dec-cde, 1c): a saved future runs out as entered and lasts with the rule, counted with its funded year under the plan; one never under it is saved and not counted below', () => {
+    // Future 4 runs out as entered (year 20) and lasts with the rule: saved. The rule never started in it, so it has no year
+    // under the plan (its flag is 0): saved, never under the plan, so savedBelowPlan is under savedFutures.
+    const f = reduceRuleFacts(read(), 60, ENTERED)
+    expect([f.savedFutures, f.savedBelowPlan]).toEqual([1, 0])
+    // With a funded year under the plan it is counted under both.
+    expect((({ savedFutures, savedBelowPlan }) => [savedFutures, savedBelowPlan])(reduceRuleFacts(read({ yearBelowPlan: [0, 1, 1, 1, 1] }), 60, ENTERED))).toEqual([1, 1])
+    // Future 1 runs out both ways: neither lost nor saved. A future that lasts both ways (0, 2): neither. Nothing saved
+    // where every future that runs out as entered also runs out with the rule.
+    const none = reduceRuleFacts(read({ depletionYears: [NEVER_DEPLETED, 28, NEVER_DEPLETED, 33, 19] }), 60, ENTERED)
+    expect([none.savedFutures, none.savedBelowPlan, none.lostFutures]).toEqual([0, 0, 1])
+  })
+
   it('Floor and Ceiling: futures with a bound event (the measure record’s count, which no sentence prints), and the survivor years’ ratio at the drift’s year', () => {
     const fc = read({
       style: 'floor-and-ceiling',

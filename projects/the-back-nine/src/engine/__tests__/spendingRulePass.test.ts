@@ -40,7 +40,7 @@ import { isSurvivorSticky } from '@budget/budgetModel'
 import { buildDateInput, buildSpineParams } from '@intake/intakeMap'
 import { buildCandidateParams, DATE_SEARCH_PATHS } from '@engine/dateSearch'
 import { DEV_SEEDS } from '@ui/devSeeds'
-import { buildLiving, livingFormFrom } from '@ui/screens/profile/drawers/expensesFields'
+import { buildLiving, livingFormFrom, stagedShare } from '@ui/screens/profile/drawers/expensesFields'
 import {
   NEVER_DEPLETED,
   RULE_LIMIT,
@@ -1891,6 +1891,38 @@ describe('the reading, gathered future by future and reduced (KTD7)', () => {
     expect(bins.lowestRatio[4]).toBeLessThan(1)
   })
 
+  it('section E part 2 (council wf_bb695dec-cde, 1c): the years above the plan are FUNDED years a cent or more above it; a lost future whose only year above is its run-out year names no cause, and a year a fraction of a cent above is no year above', () => {
+    const bins = newRuleReadingBins(5, 6)
+    const plan = (n: number) => fill(n, 80_000)
+    const RAISED = 80_000 + 8_000
+    // Future 0: runs out in year 3; its only year above the plan is the run-out year (a raise landing there, the rule's
+    // ask, never paid). Counted once, as the ratio over 1 read it; now no year.
+    foldRuleFuture(bins, 0, { rule: GUARDRAILS, terms: TERMS(4), facts: FACTS, tally: tallyOf([1, 1, 1, 1.1], [80_000, 80_000, 80_000, RAISED], plan(4), { raises: 1 }) }, 6, 3)
+    // Future 1: runs out in year 3 after two funded years above the plan (1 and 2) and an ask above it in the run-out year:
+    // two years, never three.
+    foldRuleFuture(bins, 1, { rule: GUARDRAILS, terms: TERMS(4), facts: FACTS, tally: tallyOf([1, 1.1, 1.1, 1.1], [80_000, RAISED, RAISED, RAISED], plan(4), { raises: 1 }) }, 6, 3)
+    // Future 2: lasts, every year $0.004 above its plan (a ratio a hair over 1): a fraction of a cent, never a year above.
+    foldRuleFuture(bins, 2, { rule: FLOOR_AND_CEILING, terms: TERMS(3), facts: FACTS, tally: tallyOf([1, 1 + 0.004 / 80_000, 1 + 0.004 / 80_000], [80_000, 80_000.004, 80_000.004], plan(3)) }, 3, NEVER_DEPLETED)
+    // Future 3: lasts, Floor and Ceiling a cent above in year 1 and 20% above in year 2: two years.
+    foldRuleFuture(bins, 3, { rule: FLOOR_AND_CEILING, terms: TERMS(3), facts: FACTS, tally: tallyOf([1, 1 + 0.01 / 80_000, 1.2], [80_000, 80_000.01, 96_000], plan(3)) }, 3, NEVER_DEPLETED)
+    // Future 4: a year before the rule's start, above the plan in the tally (written so to prove the count starts at the
+    // start year): no year.
+    foldRuleFuture(bins, 4, { rule: GUARDRAILS, terms: TERMS(3), facts: { ...FACTS, startYear: 1 }, tally: tallyOf([1.1, 1, 1], [RAISED, 80_000, 80_000], plan(3)) }, 3, NEVER_DEPLETED)
+    expect(bins.yearsAbovePlan).toEqual([0, 2, 0, 2, 0])
+    const r = finishRuleReading(bins, 'guardrails', 5, (sorted) => bandPercentile(sorted, 0.5), {
+      survivorPlanLivingByYear: fill(6, RULE_NO_VALUE),
+      survivorLowerLimitByYear: fill(6, RULE_NO_VALUE),
+      couplePlanLivingByYear: fill(6, 80_000),
+      coupleLowerLimitByYear: fill(6, RULE_NO_VALUE),
+      coupleEssentialsByYear: fill(6, 48_000),
+      survivorEssentialsByYear: fill(6, RULE_NO_VALUE),
+    })
+    // Futures 0 and 1 run out with the rule and last as entered: two lost, and only future 1 spent above the plan before it
+    // ran out.
+    const f = reduceRuleFacts(r, 65, fill(5, NEVER_DEPLETED))
+    expect([f.lostFutures, f.lostFuturesAbovePlan]).toEqual([2, 1])
+  })
+
   it('pass 3: a year on a limit is ANY year from the start, not the lowest one (the review’s blocker 1); the boundaries the review named', () => {
     const bins = newRuleReadingBins(5, 6)
     // Guardrails, a couple then one of them on their own. Years 0 to 2: $80,000 with $24,000 cuttable (essentials $56,000,
@@ -1979,7 +2011,7 @@ describe('the reading, gathered future by future and reduced (KTD7)', () => {
     expect(gr.limitsMet).toEqual({ couple: { kind: 'essentials', limitLow: 48_000, limitHigh: 48_000, planLow: 80_000, planHigh: 80_000, lower: undefined, essentials: { low: 48_000, high: 48_000 } }, alone: undefined, lowerRatio: undefined })
   })
 
-  it('measured ruling 4 on a real run: dateguardrails at its rule date (offset 7, the date route’s own call at 16,000 futures) counts 4,140 futures with a funded year on a limit, typically 11 years each', () => {
+  it('measured ruling 4 on a real run: dateguardrails at its rule date (offset 7, the date route’s own call at 16,000 futures) counts 4,140 futures with a funded year on a limit, typically 11 years each; and (section E part 2) R14’s pair there: 478 lost, all 478 above the plan in a funded year, 1,723 saved, all 1,723 under it', () => {
     // Pinned AFTER the run-out population council's change (built first, as the brief orders): the measured ruling's 4,155
     // futures and 12 years counted each run-out year at the rule's ask. 15 futures whose only year on the essentials was
     // their run-out year leave the count, and the typical count of the rest falls to 11. Every figure is recounted here
@@ -1995,8 +2027,36 @@ describe('the reading, gathered future by future and reduced (KTD7)', () => {
     expect(counted.length).toBe(r.yearOnLimit.filter((x) => x === 1).length)
     expect([f.futures, f.yearOnLimitFutures, f.yearsOnLimitMedian]).toEqual([16_000, 4_140, 11])
     expect(counted[(counted.length - 1) >> 1]! + counted[counted.length >> 1]!).toBe(22)
+    // Section E part 2 (council wf_bb695dec-cde, 1c), on this same run: the goldens of m3's per-future ledger replay, which
+    // read none of these fields (b9-102 m3-ranout saved-report.txt): 478 lost, every one a cent or more above the plan in a
+    // year BEFORE its run-out year; 1,723 saved, every one a cent or more under it in some year.
+    expect([f.lostFutures, f.lostFuturesAbovePlan, f.savedFutures, f.savedBelowPlan]).toEqual([478, 478, 1_723, 1_723])
     // Slow for a real reason, so it says so (`vite.config.ts`, `testTimeout`): one 16,000-future run with the rule's pass. It
     // took 21 s on CI's shared runner beside the suite and timed out at the 20 s hang guard (run 49252930386).
+  }, 120_000)
+
+  it('section E part 2 on real runs: R14’s pair and its mirror on `budgetguardrails` as shipped (0 lost, 424 saved, all under the plan) and saved through the drawer with a typed 5% start and the skip off (101 lost, all above the plan before running out; 126 saved, all under it)', () => {
+    // The goldens of m3's per-future ledger replay, which read none of these fields (b9-102 m3-ranout saved-report.txt and
+    // report.txt). The typed household is the walk's: the Living drawer's Save with the typed box at 5% and the skip off.
+    const d = DEV_SEEDS.budgetguardrails
+    const form0 = livingFormFrom(d)
+    if (form0.style !== 'guardrails') throw new Error('[test] budgetguardrails is not on Guardrails')
+    const typed = buildLiving(d, form0, { ...form0, guardrails: { ...form0.guardrails, skipInflationAfterLoss: false, start: 'typed', typedRate: stagedShare(0.05) } })
+    if (!typed.ok) throw new Error('[test] the drawer refused the save')
+    const pair = (draft: typeof d) => {
+      const p = buildSpineParams(draft)
+      if (p === null || p === undefined) throw new Error('[test] no params')
+      const out = dist(simulate(p, draft.seed!))
+      const r = read(out.rule)
+      const f = reduceRuleFacts(r, p.people[0]!.currentAge, out.depletionYears)
+      // Recounted by hand from the run's two run-out arrays: saved is the entered pass out and the rule's pass lasting.
+      const saved = out.depletionYears.filter((y, i) => y !== NEVER_DEPLETED && r.depletionYears[i] === NEVER_DEPLETED).length
+      expect(f.savedFutures).toBe(saved)
+      return [f.futures, f.lostFutures, f.lostFuturesAbovePlan, f.savedFutures, f.savedBelowPlan]
+    }
+    expect(pair(d)).toEqual([2000, 0, 0, 424, 424])
+    expect(pair(typed.draft)).toEqual([2000, 101, 101, 126, 126])
+    // Two 2,000-future runs with the rule's pass, given their own budget (the CI red on 6a59bf48f).
   }, 120_000)
 
   it('B-H5 (fix round 2) on real runs: `floorceiling` at its own 2,000 futures counts 1,702 with a funded year under its plan, against 1,125 on its lower limit; the walk’s Floor and Ceiling household 1,674, against 1,079 (the engine refuter’s 1,674)', () => {

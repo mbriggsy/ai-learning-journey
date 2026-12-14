@@ -65,6 +65,8 @@ const RULE: SpendingRuleSummary = {
     survivorDrift: undefined,
     lostFutures: 0,
     lostFuturesAbovePlan: 0,
+    savedFutures: 0,
+    savedBelowPlan: 0,
   },
 }
 /** The side's run: the plan as entered reads 7 of 10, and its rule reading 9 of 10. */
@@ -121,6 +123,8 @@ const PLAN_RULE: SpendingRuleSummary = {
     survivorDrift: undefined,
     lostFutures: 0,
     lostFuturesAbovePlan: 0,
+    savedFutures: 0,
+    savedBelowPlan: 0,
   },
 }
 const spine = (draft: ScenarioDraft): ModelAnswer =>

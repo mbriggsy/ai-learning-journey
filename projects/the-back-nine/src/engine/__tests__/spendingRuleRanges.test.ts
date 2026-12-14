@@ -118,10 +118,13 @@ describe('pass 3c, on real runs: every printed end is a figure some counted year
       for (const f of record.futures) {
         let onLimit = 0
         let under = 0
+        // Section E part 2: the funded years a cent or more ABOVE the plan, the run-out year never among them.
+        let above = 0
         const funded = f.depletionYear === NEVER_DEPLETED ? f.ruleLiving.length : f.depletionYear
         for (let t = f.facts.startYear; t < funded; t++) {
           const yt = f.terms[t]
           if (yt !== undefined && Math.round((yt.living - f.ruleLiving[t]!) * 100) > 0) under = 1
+          if (yt !== undefined && Math.round((f.ruleLiving[t]! - yt.living) * 100) > 0) above++
           const kind = limitSpent(f.rule, f.terms[t], f.ruleLiving[t]!)
           if (kind === null) continue
           onLimit++
@@ -133,8 +136,18 @@ describe('pass 3c, on real runs: every printed end is a figure some counted year
         }
         expect(read.yearsOnLimit[f.p], `${label}: future ${f.p}'s years on a limit`).toBe(onLimit)
         expect(read.yearBelowPlan[f.p], `${label}: future ${f.p}'s funded year under its plan`).toBe(under)
+        expect(read.yearsAbovePlan[f.p], `${label}: future ${f.p}'s funded years above its plan`).toBe(above)
         underCount += under
       }
+      // R14's pair and its mirror, from the two passes' run-out years and the counts above (section E part 2).
+      const entered = out.distribution.depletionYears
+      const ruleOut = (i: number) => read.depletionYears[i] !== NEVER_DEPLETED
+      const enteredOut = (i: number) => entered[i] !== NEVER_DEPLETED
+      const futuresIdx = read.depletionYears.map((_, i) => i)
+      const lost = futuresIdx.filter((i) => ruleOut(i) && !enteredOut(i))
+      const saved = futuresIdx.filter((i) => !ruleOut(i) && enteredOut(i))
+      expect([facts.lostFutures, facts.lostFuturesAbovePlan], `${label}: R14's pair`).toEqual([lost.length, lost.filter((i) => read.yearsAbovePlan[i]! > 0).length])
+      expect([facts.savedFutures, facts.savedBelowPlan], `${label}: its mirror`).toEqual([saved.length, saved.filter((i) => read.yearBelowPlan[i] === 1).length])
       expect(facts.yearOnLimitFutures, `${label}: the count`).toBe(counted)
       expect(facts.yearBelowPlanFutures, `${label}: the futures with a year under the plan`).toBe(underCount)
       expect(underCount, `${label}: never fewer than the futures on a limit`).toBeGreaterThanOrEqual(counted)

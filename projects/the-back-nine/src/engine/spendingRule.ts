@@ -722,6 +722,8 @@ export function reduceRuleFacts(
   let runOuts = 0
   let lost = 0
   let lostAbove = 0
+  let saved = 0
+  let savedBelow = 0
   let pastCutAge = 0
   // Measured ruling 4: each counted future's number of funded years on a limit, for its median (the futures `onLimit`
   // counts, exactly: the fold keeps `yearOnLimit` 1 where, and only where, this count is above 0).
@@ -744,6 +746,10 @@ export function reduceRuleFacts(
       // Bound events, the measure record's count; no sentence prints it (`SpendingRuleFacts.cutFutures`).
       cutFutures++
     }
+    // R14's pair on the same futures: lost (runs out with the rule, lasts as entered) and its mirror, saved (runs out as
+    // entered, lasts with the rule; section E part 2, council wf_bb695dec-cde item 1c). Each with its cause on FUNDED years
+    // at the cent: a year above the plan before the run-out (`yearsAbovePlan`), a year under it (`yearBelowPlan`; a saved
+    // future lasts, so every year it ran is funded).
     const ranOut = read.depletionYears[i] !== NEVER_DEPLETED
     if (ranOut) {
       runOuts++
@@ -752,6 +758,9 @@ export function reduceRuleFacts(
         lost++
         if ((read.yearsAbovePlan[i] ?? 0) > 0) lostAbove++
       }
+    } else if (enteredDepletionYears[i] !== NEVER_DEPLETED) {
+      saved++
+      if (read.yearBelowPlan[i] === 1) savedBelow++
     }
   }
 
@@ -846,6 +855,8 @@ export function reduceRuleFacts(
     survivorDrift,
     lostFutures: lost,
     lostFuturesAbovePlan: lostAbove,
+    savedFutures: saved,
+    savedBelowPlan: savedBelow,
     ...(together !== undefined ? { coupleEssentials: together } : {}),
     ...(alone !== undefined ? { survivorEssentials: alone } : {}),
   }
@@ -1342,6 +1353,8 @@ export function foldRuleFutureUnrun(bins: RuleReadingBins, p: number): void {
  *    population council, 2026-12-13), so it feeds neither, nor the limits below.
  *  - B-H5 (the U10 fix round 2): whether ANY funded year spent a cent or more under its plan, in the same loop, by the
  *    same first test, so it is 1 wherever a year stands on a limit; the run-out year feeds it no more than the flag.
+ *  - R14's cause (part 2 of that round): how many funded years spent a cent or more ABOVE their plan, in the same loop;
+ *    never the run-out year, never a year less than a cent over.
  *  - Pass 3c: each such year's limit dollars (by the limit it met) and plan into its base's run-level figures
  *    (`SpendingRuleRead.limitsMet`), and Floor and Ceiling's lower share once a year meets its lower limit.
  */
@@ -1355,13 +1368,15 @@ export function foldRuleFuture(bins: RuleReadingBins, p: number, pass: Pick<Rule
   bins.depletionYears[p] = depletionYear
   if (depletionYear === NEVER_DEPLETED) bins.survivors++
 
-  let above = 0
   for (let t = 0; t < ran; t++) {
     const r = tally.ratio[t]
     if (r === undefined || !Number.isFinite(r)) throw new Error(`[spendingRule] foldRuleFuture: year ${t}'s ratio is not a finite number`)
-    if (r > 1) above++
   }
 
+  // The years above the plan (`SpendingRuleRead.yearsAbovePlan`, R14's cause): FUNDED years only, read at the cent, in the
+  // loop below (section E part 2, council wf_bb695dec-cde item 1c). It once counted every year whose ratio was over 1, the
+  // run-out year included: that year is the rule's ask, never paid, and a ratio a float step over 1 moved no cent.
+  let above = 0
   if (facts.startYear < ran) {
     let low = facts.startYear
     for (let t = facts.startYear + 1; t < ran; t++) if (tally.ratio[t]! < tally.ratio[low]!) low = t
@@ -1383,6 +1398,7 @@ export function foldRuleFuture(bins: RuleReadingBins, p: number, pass: Pick<Rule
     // so it never feeds the flag, the count or the limits met. Measured ruling 4: the years are counted where the flag
     // is set, so the count is above 0 exactly where the flag is 1. B-H5 (fix round 2): any funded year that spent a cent
     // or more under its plan, by the same first test `limitSpentAt` reads, so it holds wherever a year stands on a limit.
+    // Its mirror (part 2): each funded year that spent a cent or more ABOVE its plan, counted.
     const funded = depletionYear === NEVER_DEPLETED ? ran : depletionYear
     let onLimit = 0
     let yearsOnLimit = 0
@@ -1392,6 +1408,7 @@ export function foldRuleFuture(bins: RuleReadingBins, p: number, pass: Pick<Rule
       if (spent === undefined || !Number.isFinite(spent)) throw new Error(`[spendingRule] foldRuleFuture: year ${t}'s living spending is not a finite number`)
       const terms = pass.terms[t]
       if (terms !== undefined && toCents(terms.living - spent) > 0) belowPlan = 1
+      if (terms !== undefined && toCents(spent - terms.living) > 0) above++
       const code = limitSpentAt(rule, terms, spent)
       if (code === RULE_LIMIT.none || terms === undefined) continue
       onLimit = 1

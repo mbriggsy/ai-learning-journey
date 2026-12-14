@@ -773,6 +773,14 @@ said squeaky clears `temp/` UNCONDITIONALLY; its step 4 now deletes only the clo
 - **(b9-69, 12-10) A tray's Refresh moves the page, and on the phone it shuts the sheet.** Since the kit's `TrayRefresh` (`src/ui/kit/Tray.tsx`) a Refresh that ran scrolls the document to its top and puts focus on the page's `h1`; below the `wide` tier it shuts the sheet first. So a phone arm or walker that reads the tray after a Refresh opens it again by the handle (`e2e/caddie-walk.spec.ts`' `refresh`, the held look spec), and never presses Escape to shut it (the sheet is already gone). A wide arm that reads where Refresh or Apply stand in the WINDOW after the press scrolls back to the tray first (the RC4b three-cues arm keeps the handle press's `scrollY` and returns to it): at the page's top the open tray starts under the fold, and a reading that lands and grows the panel above it (21 px on `retired`) moves everything in it. A press stopped at a refused box (`onRefresh` returning `false`) moves nothing. The tray's footer is `sticky` on a wide window, so its buttons sit at the window's bottom edge whenever the tray runs past it, and the document carries a `scroll-padding-bottom` of the footer's height while a tray with a footer is open: a `scrollIntoView` or a focus move lands that much higher than it did.
 - **(b9-65, 12-10) Stress Test's page stands 41 px taller than his 1440×731 window** (its scroll height is 772 on `health`): the first frame holds down to the handle, and the panel's foot runs past it. Anything that grows the page and shrinks it again leaves the window up to 41 px down unless it puts it back.
 - **(b9-89, 12-12) Probability's first frame at 1440×731 has less than one line of ACTION ITEMS handle room on many seeds, so one new line breaks them.** A line under the Analysis lead costs 24.3 px on every state, and 8 of 21 retired seeds and 2 of 9 date seeds have less (the budget family 13.6 px, `patypical` and `homesale` 15.3, `datemixed` 4.7, `datenc` 6.9; `surpluswidest` and `surpluswidestrelief` are already past it). Before adding any line, row or note to Probability, plant it in the live page on every seed of the route and read the handle before and after: the kept scripts are in `b9-89-u7-seat\`, outside the repo (`node measure.mjs plantsweep headline <seeds>`, `plantsweep date <seeds>`), and the readings are the last section of `docs/decisions/spending-rule-measure.md`. A plant made by a DOM edit does not re-run `useCaptionSeat`, so the scripts re-seat the bars' caption by the hook's own arithmetic after each plant.
+- **(b9-103, 12-14) A new clause on a line many seeds print moves frames on seeds the builder never opened.** Fix round 3's
+  "…the plan runs to Alex’s age 91, in 2059" on run-out lines was measured on the four walked seeds and shipped one frame
+  0.4 px inside 731. A probe that ran every dev seed through the real views found twelve seeds with the ACTION ITEMS
+  handle past the window (774.9 at worst on `pabudgetone`), none of them named in the brief. Before measuring a changed
+  line, list the seeds that print it (a probe over `DEV_SEEDS` through the view, working seeds at every stop offset),
+  then measure those. The rung that fixed them is the frame's `split: 'notes'` (`planStyleSplit`, `planAloneSplit` in
+  `src/ui/screens/retirement/analysisRuns.ts`). `datencguardrails`' plan-alone charts were not measured after it.
+
 
 ## The mutation harness
 
@@ -1217,6 +1225,17 @@ the raw file
 `crop-ladder` / `crop-twofutures` / `crop-recviz` crops select the HOST and include it)
 - **(2026-09-11)** a 182-agent panel costs ~19 M subagent tokens and ~250 KB of digest to
 chair; chair from a digest script, never the raw result, and expect the window to jump ~25 % — start the walk EARLY in a session.
+- **(b9-103, 12-14) A clerk row the chair never rules is lost without a trace.** The second U10 read's table B held a
+  HIGH, HOLDS row with its prescription written (B-H3); the chair's merged list had no row for it, so no builder, docs
+  pass or fact-check ever saw it. Two more rows went the same way. After merging, list every row id in every clerk table
+  and check each has a call (BUILD, MEASURE, COUNCIL, FILE or LEAVE) in the merged list before a builder starts.
+- **(b9-103, 12-14) After a fix round, the chair can read the words from a diff of two walks, with no panel.**
+  `chair-diff.mjs` (the records folder `b9-103-u10-small-read\walk\`) compares `copy.txt`, `dialog.txt` and the CSV of
+  every state in the new run against the last run and prints old then new, whole lines, with an owed-state table first
+  (found, or NOT FOUND with what was grepped). It printed 365 KB for 152 changed states: read the table, then the states
+  one per section, never the whole file. Playwright's ARIA snapshot leaves out `aria-expanded="false"` and
+  `aria-describedby` text, so neither can be proved from a bundle.
+
 
 ## Council
 

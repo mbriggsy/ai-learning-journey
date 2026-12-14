@@ -125,13 +125,13 @@ Then back up the secrets, which no repo may hold (Briggsy's call 2026-11-24: One
 bash ~/.claude/skills/squeaky-clean/backup-secrets.sh
 ```
 
-Then back up the session record folders (the working papers under `~/.claude/projects/<project>/`: reader notes, refutes, council records, measurements), which no repo holds either:
+Then send the session record folders to their vault (the working papers under `~/.claude/projects/<project>/`: reader notes, refutes, council records, measurements, walk screenshots). No repo holds them: one week of them is bigger than the whole project repo, and they are private.
 
 ```bash
-bash ~/.claude/skills/squeaky-clean/backup-records.sh
+python ~/.claude/skills/squeaky-clean/records.py backup
 ```
 
-This one is a STOPGAP (Briggsy, 2026-12-13: "copy them to onedrive now - as long as we remember to clean them up when we get to sound solution"). It copies every record folder into `~/OneDrive/claude-records/` and never deletes from the backup. His OneDrive is the free 5 GB plan, so the script exits 3 once the backup passes 2,000 MB: put that in the close report and tell him the standing answer is due. Exit 1 (a copy failed) and exit 2 (OneDrive isn't running) go in the close report too. When the standing answer is built, this paragraph, the script and `OneDrive\claude-records` all go in the same piece of work. Skip it in a cloud session, like the secrets backup.
+It packs each record folder that is new or changed into one file and uploads it to the PRIVATE repo `mbriggsy/claude-records`, as a release file in that month's release, checked against GitHub's own SHA-256 (Briggsy, 2026-12-13: close only, nothing during a session, and a new laptop downloads nothing until a session asks). A normal close sends one or two folders in seconds; after a walk-heavy session it can take a few minutes, so start it with `run_in_background` and read its result before step 9. Its last line goes in the close report. Exit 1 means a folder is not in the vault: every failure is a line starting `RECORDS FAILED`, and each one goes in the close report word for word. A `CONFLICT` line means the vault holds a copy of that folder this laptop never sent and the folder here has changed; it leaves both alone, and `records.py backup --keep-mine <folder>` adds this laptop's copy beside the other once you have checked the one here is the one to keep. A folder that is missing on this laptop comes back with `python ~/.claude/skills/squeaky-clean/records.py fetch <folder>` (`list` shows what the vault holds). Skip it in a cloud session, like the secrets backup.
 
 **In a cloud session** (`CLAUDE_CODE_REMOTE=true`), `~/.claude` is the cloud's own folder, not this repo. `ai-learning-journey/tools/cloud/restore-claude-home.sh` linked our layers into it from the session's claude-config checkout (normally `/home/user/claude-config`), so a memory edit lands in that checkout. Run the four commands above with `git -C <that checkout>` in place of `git -C ~/.claude`. If there is no checkout, or the push is refused (a session that attached it read-only), name every memory file this session changed in the close report and in step 10's handoff: the container is reclaimed, and an unpushed memory edit goes with it. Skip the secrets backup there: no cloud session holds a secret, and OneDrive isn't on it.
 

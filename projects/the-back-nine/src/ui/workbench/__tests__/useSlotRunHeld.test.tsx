@@ -52,7 +52,9 @@ describe('useSlotRun keeps every rule reading its pick has landed, and only thos
       initialProps: { shown: [spend(150_000)], tag: 'new' },
       wrapper: ({ children }: { children: ReactNode }) => createElement(StrictMode, null, children),
     })
-    const plans = () => result.current.heldRules.map((f) => f.deepest?.planLiving)
+    // Each held reading named by the plan's living spending it read: its pick's, or where the pick ran out (the run-out
+    // population council, 2026-12-13: no level), the plan in the funded years its count met a limit in.
+    const plans = () => result.current.heldRules.map((f) => (f.deepest === undefined ? undefined : f.deepest.ranOut === true ? f.deepest.limit?.couple?.planHigh : f.deepest.planLiving))
     expect(result.current.heldRules, 'nothing landed yet').toEqual([])
     await land()
     expect(result.current.heldRules).toHaveLength(1)

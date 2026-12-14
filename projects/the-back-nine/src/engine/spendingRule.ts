@@ -49,13 +49,16 @@
  * PURE: no clock, no entropy, no draw. A non-finite input throws; the rule's pass catches it and marks the whole
  * reading unread (KTD6), since a not-a-number would otherwise pass every rail test in silence (insight 010).
  */
+// `confidence.ts` imports `reduceRuleFacts` from here as well: a cycle ES modules resolve (both are used only inside
+// function bodies, never while either module loads). `median` is the engine's one middle-value convention home.
+import { median } from '@engine/confidence'
 import { toCents } from '@engine/moneyGrain'
 import { watchedRate } from '@engine/sequencing'
 import {
   NEVER_DEPLETED,
   RULE_LIMIT, RULE_NO_VALUE, RULE_RATIO_TOLERANCE,
   type DepletionYear,
-  type LedgerRuleYear, type RuleLimitBase, type RuleNoRailsCause,
+  type LedgerRuleYear, type RuleHeldCause, type RuleHeldRecord, type RuleLimitBase, type RuleNoRailsCause,
   type SpendingRule,
   type SpendingRuleFacts,
   type SpendingRuleRead,
@@ -93,13 +96,16 @@ export const RULE_EVENT = {
   /** Floor and Ceiling: the year's `m` stood at its upper bound. */
   atUpperBound: 128,
   /** Guardrails: a cut was due and lowered no recorded spending in the landing year. R5n's gate held it back (income
-   *  covers the watched year, or the landing year without the cut: {@link ruleYearCovered}), or the landing year's
-   *  essentials share stopped it whole, or the landing year has no living spending, or the cut's size is 0; in each of
-   *  these `m` did not move (past a float step).
-   *  Or the year is the future's last, where the cut moves `m` and nothing reads it. */
+   *  covers the watched year, or the landing year without the cut: {@link ruleYearCovered}), or both were due and the
+   *  gate took the skip alone, or the landing year's essentials share stopped it whole, or the landing year has no living
+   *  spending, or the cut's size is 0; in each of these `m` did not move (past a float step). Or the year is the future's
+   *  last, where the cut moves `m` and nothing reads it. Or it was taken and lowered the landing year's recorded spending
+   *  by less than a cent. Which of these held it is the rule lane's `LedgerRuleYear.heldCut` (the council of 2026-12-13,
+   *  wf_d239fe29-a5a), read by the settle after it decides ({@link heldRecordOf}), never by a screen. */
   cutWithheld: 256,
   /** Guardrails: the year's return called for the skip, and it lowered no recorded spending in the landing year, for
-   *  the same reasons (or its factor is 1: a year with no inflation). */
+   *  the same reasons (the gate taking the cut alone in place of the skip's), or its factor is 1 or more: a year with no
+   *  price rise, where there is no raise to skip (`LedgerRuleYear.heldSkip`). */
   skipWithheld: 512,
   /** Guardrails: a raise was due and raised no recorded spending in the landing year. `m` moved where the landing
    *  year's essentials share sits above it (the plan holds spending above the multiplier, so the raise shows only when
@@ -171,6 +177,12 @@ export interface RuleState {
   testCutOpen: boolean
   testRaiseOpen: boolean
   testRaiseBlocked: boolean
+  /** Guardrails, the year's held moves (the council of 2026-12-13, wf_d239fe29-a5a): the last year the settle decided a
+   *  cut or a skip (−1 before any) and, where it flagged one held back, why ({@link heldRecordOf}). Observations for the
+   *  ledger's rule track ({@link ruleLedgerYear}); no rule figure and no tally reads them. */
+  heldYear: number
+  heldCut: RuleHeldRecord | undefined
+  heldSkip: RuleHeldRecord | undefined
 }
 
 export const newRuleState = (): RuleState => ({
@@ -189,6 +201,9 @@ export const newRuleState = (): RuleState => ({
   testCutOpen: false,
   testRaiseOpen: false,
   testRaiseBlocked: false,
+  heldYear: -1,
+  heldCut: undefined,
+  heldSkip: undefined,
 })
 
 /**
@@ -509,11 +524,23 @@ export function settleRuleYear(state: RuleState, rule: SpendingRule, facts: Rule
         if (takeCut) state.m = lowered(before, cutFactor)
         events |= landingFell(before, state.m) ? RULE_EVENT.cut : RULE_EVENT.cutWithheld
       }
+      // The skip's own starting multiplier, after the cut step (an observation for the held record below).
+      const skipBefore = state.m
       if (skipFactor !== undefined) {
         const before = state.m
         if (takeSkip) state.m = lowered(before, skipFactor)
         events |= landingFell(before, state.m) ? RULE_EVENT.skip : RULE_EVENT.skipWithheld
       }
+      // The held records (the council of 2026-12-13, wf_d239fe29-a5a): why each move flagged held back moved nothing,
+      // read after the decision above from the same locals, never fed back into it (the gate, the bound and the labels
+      // are what they were).
+      state.heldYear = y.t
+      const cutHeld = (events & RULE_EVENT.cutWithheld) !== 0
+      const skipHeld = (events & RULE_EVENT.skipWithheld) !== 0 && skipFactor !== undefined
+      const held: HeldReads | undefined =
+        cutHeld || skipHeld ? { ruleDollars: y.ruleDollars, watchedCovered, landingAtBase: landingCovered(base), nextTerms } : undefined
+      state.heldCut = cutHeld && held !== undefined ? heldRecordOf(held, 'cut', base, cutFactor, takeCut) : undefined
+      state.heldSkip = skipHeld && held !== undefined && skipFactor !== undefined ? heldRecordOf(held, 'skip', skipBefore, skipFactor, takeSkip) : undefined
     }
   }
 
@@ -569,6 +596,47 @@ function guardrailsDue(
   return 0
 }
 
+/** What {@link heldRecordOf} reads of the settled year, all of it taken after the year's decision. */
+interface HeldReads {
+  /** The rule pass's own watched dollars this year (R5d). */
+  readonly ruleDollars: number
+  /** R5n's gate, the watched year's half, as the settle read it (at the multiplier the year ran on). */
+  readonly watchedCovered: boolean
+  /** R5n's gate, the landing year's half at the multiplier before the cut or skip, read on its own. */
+  readonly landingAtBase: boolean
+  /** The landing year's terms; `undefined` in the future's last year. */
+  readonly nextTerms: SpendingRuleYearTerms | undefined
+}
+
+/**
+ * Why a Guardrails cut or skip the settle flagged held back moved no spending (`LedgerRuleYear.heldCut` and `heldSkip`;
+ * the council of 2026-12-13, wf_d239fe29-a5a, the spec). PURE: it reads the settled year and changes nothing. `before` is
+ * the multiplier the move was tested from (the cut's is the year's multiplier after any raise; the skip's is that after
+ * the cut step), `factor` the move's own (`1 − cutSize`, or the skip factor), `taken` whether R5n's gate let it through.
+ *
+ * The SET of causes, each a read that alone holds the move back, in the record's fixed order ({@link RuleHeldCause}): the
+ * size (a factor of 1 or more moves nothing down), the watched year covered, the landing year covered at the multiplier
+ * before the move (read beside the gate's `||`, never inside it), the last year, no living spending next year, and the
+ * essentials (living spending next year, the move's own starting multiplier at or under the landing year's essentials
+ * share, and the give-back not lifting that year's record above its essentials, `toCents(min(0, −net)) ≤
+ * toCents(−cuttable)`; never through `guardrailsAtEssentials`, which needs a cut asked and misses a year with nothing to
+ * cut). Only where none holds, one residual: the gate took the other move alone (not taken), or the move was taken and
+ * lowered the landing year's record by less than a cent (taken). `drew`: the watched year drew from savings, at the cent.
+ */
+function heldRecordOf(h: HeldReads, move: 'cut' | 'skip', before: number, factor: number, taken: boolean): RuleHeldRecord {
+  const causes: RuleHeldCause[] = []
+  if (factor >= 1) causes.push(move === 'cut' ? 'cut-size-zero' : 'no-price-rise')
+  if (h.watchedCovered) causes.push('watched-covered')
+  if (h.landingAtBase) causes.push('landing-covered')
+  const next = h.nextTerms
+  if (next === undefined) causes.push('last-year')
+  else if (!(next.living > 0)) causes.push('no-living-next-year')
+  else if (before <= essentialsShare(next) && toCents(Math.min(0, 0 - next.netUnclamped)) <= toCents(0 - next.cuttable)) causes.push('essentials')
+  const drew = toCents(h.ruleDollars) > 0
+  if (causes.length > 0) return { causes, drew }
+  return { causes, residual: taken ? 'under-a-cent' : move === 'cut' ? 'skip-instead' : 'cut-instead', drew }
+}
+
 /**
  * Guardrails' skipped inflation raise (R1, KTD5): after a year whose return, before inflation, was zero or less,
  * next year's spending is held flat in dollars, which in this real-dollar engine multiplies `m` by
@@ -605,6 +673,11 @@ export type { SpendingRuleFacts } from '@shared/model'
  * Reduce a rule's reading to R13's facts. `firstPersonAge` is the first person's age in sim year 0 (R5g), and
  * `enteredDepletionYears` the entered pass's own run-out years, future for future, which R14's lost futures are
  * paired against. Probability's row and the date sweep both call this, so a date candidate's facts are its own.
+ *
+ * The 1-in-10 pick ranks a future that ran out below every funded level (the run-out population council, 2026-12-13;
+ * `SpendingRuleFacts.deepest`), and the typical count of years on a limit is the median over the futures with one
+ * (measured ruling 4, `SpendingRuleFacts.yearsOnLimitMedian`). A future flagged on a limit with no count of years on one
+ * throws: the fold writes the two together.
  */
 export function reduceRuleFacts(
   read: SpendingRuleRead,
@@ -637,8 +710,16 @@ export function reduceRuleFacts(
   let lost = 0
   let lostAbove = 0
   let pastCutAge = 0
+  // Measured ruling 4: each counted future's number of funded years on a limit, for its median (the futures `onLimit`
+  // counts, exactly: the fold keeps `yearOnLimit` 1 where, and only where, this count is above 0).
+  const yearsOnLimit: number[] = []
   for (let i = 0; i < futures; i++) {
-    if (read.yearOnLimit[i] === 1) onLimit++
+    if (read.yearOnLimit[i] === 1) {
+      onLimit++
+      const years = read.yearsOnLimit[i] ?? 0
+      if (!(years > 0)) throw new Error(`[spendingRule] reduceRuleFacts: future ${i} has a year on a limit and no count of years on one — a defect`)
+      yearsOnLimit.push(years)
+    }
     if (guardrails) {
       if ((read.cuts[i] ?? 0) - (read.cutsAfterDeath[i] ?? 0) > 0) cutFutures++
       if ((read.cuts[i] ?? 0) > 0) anyCut++
@@ -658,26 +739,43 @@ export function reduceRuleFacts(
     }
   }
 
-  // The 1-in-10 deepest year, over all futures: rank each future by its lowest ratio (a future the rule never
-  // started in counts as 1, never left out) and take the future at the tenth percentile, nearest rank.
+  // The 1-in-10 deepest year, over all futures (the run-out population council, wf_a4311f41-1e3, 2026-12-13): every
+  // future that ran out under the rule ranks below every funded level, by a branch on its run-out year (never a made-up
+  // ratio), run-outs among themselves earliest first; then the funded futures by their lowest ratio (a future the rule
+  // never started in counts as 1, never left out). The future at the tenth percentile, nearest rank, is the pick.
   let deepest: SpendingRuleFacts['deepest']
   if (futures > 0) {
     const order = Array.from({ length: futures }, (_, i) => i)
+    const ranOutAt = (i: number): DepletionYear => read.depletionYears[i] ?? NEVER_DEPLETED
     const ratioOf = (i: number): number => {
       const r = read.lowestRatio[i] ?? RULE_NO_VALUE
       return r === RULE_NO_VALUE ? 1 : r
     }
-    order.sort((a, b) => ratioOf(a) - ratioOf(b) || a - b)
+    order.sort((a, b) => {
+      const ya = ranOutAt(a)
+      const yb = ranOutAt(b)
+      const outA = ya !== NEVER_DEPLETED
+      const outB = yb !== NEVER_DEPLETED
+      if (outA !== outB) return outA ? -1 : 1
+      if (outA) return ya - yb || a - b
+      return ratioOf(a) - ratioOf(b) || a - b
+    })
     const pick = order[Math.max(0, Math.ceil(futures / 10) - 1)]
+    const anyMet = read.limitsMet.couple !== undefined || read.limitsMet.alone !== undefined
     // Below the plan at the cent (pass 3c, the 3b verification's ranges R4), the grain every limit is read on: a year a
     // fraction of a cent under its plan was cut by nothing a sentence can print.
     const belowPlan = (i: number): boolean => toCents((read.lowestPlanLiving[i] ?? RULE_NO_VALUE) - (read.lowestRuleLiving[i] ?? RULE_NO_VALUE)) > 0
-    if (pick !== undefined && ratioOf(pick) < 1 && belowPlan(pick) && (read.lowestRatioYear[pick] ?? RULE_NO_VALUE) !== RULE_NO_VALUE) {
+    if (pick !== undefined && ranOutAt(pick) !== NEVER_DEPLETED) {
+      // The pick ran out: there is no level (at least 1 in 10 futures run out). The funded years' limit figures ride
+      // along where some funded year met a limit, for the pinned form the council routes this case to.
+      deepest = { ranOut: true, limit: anyMet ? read.limitsMet : undefined }
+    } else if (pick !== undefined && ratioOf(pick) < 1 && belowPlan(pick) && (read.lowestRatioYear[pick] ?? RULE_NO_VALUE) !== RULE_NO_VALUE) {
       const level = ratioOf(pick)
       // The council's item 3a: every future at or below the picked level, within the tolerance (a tie at a limit splits
-      // by a float step), over all futures (the population the count's words name, insight 141).
+      // by a float step), over all futures (the population the count's words name, insight 141): every future that ran
+      // out (each ranks below every funded level), and every funded future at or below the level.
       let futuresAtOrBelow = 0
-      for (let i = 0; i < futures; i++) if (ratioOf(i) <= level + RULE_RATIO_TOLERANCE) futuresAtOrBelow++
+      for (let i = 0; i < futures; i++) if (ranOutAt(i) !== NEVER_DEPLETED || ratioOf(i) <= level + RULE_RATIO_TOLERANCE) futuresAtOrBelow++
       const rep = tieRepresentative(read, level, pick)
       const code = read.lowestAtLimit[rep]
       const atLimit = code === RULE_LIMIT.lower ? 'lower' : code === RULE_LIMIT.essentials ? 'essentials' : 'none'
@@ -689,7 +787,7 @@ export function reduceRuleFacts(
         futuresAtOrBelow,
         atLimit,
         alone: atLimit === 'none' ? read.lowestAlone[rep] === 1 : undefined,
-        limit: atLimit === 'none' || (read.limitsMet.couple === undefined && read.limitsMet.alone === undefined) ? undefined : read.limitsMet,
+        limit: atLimit === 'none' || !anyMet ? undefined : read.limitsMet,
       }
     }
   }
@@ -722,6 +820,7 @@ export function reduceRuleFacts(
     cutFutures,
     anyCutFutures: guardrails ? anyCut : undefined,
     yearOnLimitFutures: onLimit,
+    ...(yearsOnLimit.length > 0 ? { yearsOnLimitMedian: median(yearsOnLimit.sort((a, b) => a - b)) } : {}),
     limitsMet,
     deepest,
     runOuts,
@@ -749,12 +848,14 @@ function essentialsSpan(byYear: readonly number[]): { readonly low: number; read
 }
 
 /** Pass 3 (the review's blocker 4, attack 3 off a limit): the future whose lowest year stands for the pick's level, taken
- *  by content, never by the sort's index. Among the futures whose lowest ratio is within the tolerance of `level` (the
- *  pick among them): the base most of their low years fall in (one person's only where those outnumber the couple's),
- *  then the earliest low year in that base, then the lowest future index. */
+ *  by content, never by the sort's index. Among the FUNDED futures whose lowest ratio is within the tolerance of `level`
+ *  (the pick among them; a future that ran out is never in the tie, the run-out population council): the base most of
+ *  their low years fall in (one person's only where those outnumber the couple's), then the earliest low year in that
+ *  base, then the lowest future index. */
 function tieRepresentative(read: SpendingRuleRead, level: number, pick: number): number {
   const tied: number[] = []
   for (let i = 0; i < read.lowestRatio.length; i++) {
+    if ((read.depletionYears[i] ?? NEVER_DEPLETED) !== NEVER_DEPLETED) continue
     const r = read.lowestRatio[i] ?? RULE_NO_VALUE
     if (r !== RULE_NO_VALUE && (read.lowestRatioYear[i] ?? RULE_NO_VALUE) !== RULE_NO_VALUE && Math.abs(r - level) <= RULE_RATIO_TOLERANCE) tied.push(i)
   }
@@ -1022,8 +1123,9 @@ export function rulePassSettle(pass: RulePass, t: number, ruleDollars: number, r
  * handed {@link rulePassNet}, so `watchedRate` here is the very rate the settle read, and equals the row readers'
  * function over the row's own fields exactly (R29). The living spending pair, the events and Guardrails' test (`x`, its
  * two lines, the level line and the three records beside them, in a year the test was read) come from the pass's own
- * record of the year, and a no-rails year carries its cause; Floor and Ceiling's two bounds are its shares of the
- * year's living spending as entered.
+ * record of the year, and a no-rails year carries its cause; a year whose cut or skip was held back carries why (the
+ * settle's own record, the council of 2026-12-13); Floor and Ceiling's two bounds are its shares of the year's living
+ * spending as entered, and its rows from the year the plan as entered ran out carry that fact (section E's step 4).
  */
 export function ruleLedgerYear(pass: RulePass, t: number, ruleDollars: number): LedgerRuleYear {
   const { rule, facts, state, tally } = pass
@@ -1041,6 +1143,18 @@ export function ruleLedgerYear(pass: RulePass, t: number, ruleDollars: number): 
   // A no-rails year's cause is the one the year's own test named (the flag and the cause are written together).
   const noRails = (events & RULE_EVENT.noRails) !== 0
   if (noRails && state.lastNoRails === 'none') throw new Error(`[spendingRule] ruleLedgerYear: year ${t} is flagged no-rails with no cause — a defect`)
+  // A held cut or skip carries why (the council of 2026-12-13), written by the year's own settle; a held flag with no
+  // record, or a residual naming the other move where that move did not fire, is a defect.
+  const settledHere = rule.style === 'guardrails' && state.heldYear === t
+  const heldCut = (events & RULE_EVENT.cutWithheld) !== 0 ? (settledHere ? state.heldCut : undefined) : undefined
+  const heldSkip = (events & RULE_EVENT.skipWithheld) !== 0 ? (settledHere ? state.heldSkip : undefined) : undefined
+  if ((events & RULE_EVENT.cutWithheld) !== 0 && heldCut === undefined) throw new Error(`[spendingRule] ruleLedgerYear: year ${t} holds a cut back with no cause — a defect`)
+  if ((events & RULE_EVENT.skipWithheld) !== 0 && heldSkip === undefined) throw new Error(`[spendingRule] ruleLedgerYear: year ${t} holds a skip back with no cause — a defect`)
+  if (heldCut?.residual === 'skip-instead' && (events & RULE_EVENT.skip) === 0) throw new Error(`[spendingRule] ruleLedgerYear: year ${t} held its cut for a skip that did not fire — a defect`)
+  if (heldSkip?.residual === 'cut-instead' && (events & RULE_EVENT.cut) === 0) throw new Error(`[spendingRule] ruleLedgerYear: year ${t} held its skip for a cut that did not fire — a defect`)
+  // Floor and Ceiling (section E's step 4): the plan as entered has run out by this year, from the rule's start year on.
+  const ranOutAsEntered =
+    rule.style === 'floor-and-ceiling' && t >= facts.startYear && facts.ranOutAsEnteredYear !== undefined && t >= facts.ranOutAsEnteredYear
   return {
     watchedRate: watchedRate(ruleDollars, opening),
     ...(living ? { livingTaken: taken, livingEntered: entered } : {}),
@@ -1058,6 +1172,9 @@ export function ruleLedgerYear(pass: RulePass, t: number, ruleDollars: number): 
         }
       : {}),
     ...(noRails && state.lastNoRails !== 'none' ? { noRailsCause: state.lastNoRails } : {}),
+    ...(heldCut !== undefined ? { heldCut } : {}),
+    ...(heldSkip !== undefined ? { heldSkip } : {}),
+    ...(ranOutAsEntered ? { ranOutAsEntered: true as const } : {}),
     ...(bounds !== undefined ? { bounds } : {}),
     events,
   }
@@ -1079,6 +1196,8 @@ export interface RuleReadingBins {
   readonly lowestAtLimit: number[]
   readonly lowestAlone: number[]
   readonly yearOnLimit: number[]
+  /** Measured ruling 4: each future's count of funded years on a limit (`SpendingRuleRead.yearsOnLimit`). */
+  readonly yearsOnLimit: number[]
   readonly ranOutPastCutAge: number[]
   readonly cuts: number[]
   readonly cutsStoppedWhole: number[]
@@ -1125,6 +1244,7 @@ export function newRuleReadingBins(paths: number, maxHorizonYears: number): Rule
     lowestAtLimit: perFuture(),
     lowestAlone: perFuture(),
     yearOnLimit: perFuture(),
+    yearsOnLimit: perFuture(),
     ranOutPastCutAge: perFuture(),
     cuts: perFuture(),
     cutsStoppedWhole: perFuture(),
@@ -1176,6 +1296,7 @@ export function foldRuleFutureUnrun(bins: RuleReadingBins, p: number): void {
   bins.lowestAtLimit[p] = RULE_NO_VALUE
   bins.lowestAlone[p] = RULE_NO_VALUE
   bins.yearOnLimit[p] = 0
+  bins.yearsOnLimit[p] = 0
   bins.ranOutPastCutAge[p] = 0
   setCounts(bins, p, NO_EVENTS, 0)
 }
@@ -1194,7 +1315,10 @@ export function foldRuleFutureUnrun(bins: RuleReadingBins, p: number): void {
  *    recorded living spending against the year's terms at the cent (Floor and Ceiling's lower limit first, then the
  *    essentials, else neither), never from a bound event; whether that year had one person living (in or after the
  *    first-death year); and, for Guardrails, whether the future ran out at or past the cut's age by the rail's own age.
- *  - Pass 3: whether ANY year from the start year up to the run-out stood on a limit, by the same cent-read.
+ *  - Pass 3: whether ANY funded year from the start year on stood on a limit, by the same cent-read; and (measured
+ *    ruling 4, the U10 fix round) how many such years, counted at the same branch. A future that ran out is read up to
+ *    the year before its run-out year: the run-out year is recorded at the rule's ask, not at what was paid (the run-out
+ *    population council, 2026-12-13), so it feeds neither, nor the limits below.
  *  - Pass 3c: each such year's limit dollars (by the limit it met) and plan into its base's run-level figures
  *    (`SpendingRuleRead.limitsMet`), and Floor and Ceiling's lower share once a year meets its lower limit.
  */
@@ -1231,15 +1355,21 @@ export function foldRuleFuture(bins: RuleReadingBins, p: number, pass: Pick<Rule
     bins.lowestAlone[p] = facts.firstDeathYear !== undefined && low >= facts.firstDeathYear ? 1 : 0
     // Pass 3: any year on a limit, by the same cent-read on what the year spent, not the lowest year alone. Pass 3c: every
     // such year's limit and plan into its base (one of you's from the first death on), so the sentence's figures are read
-    // over the years its count includes, never every plan year.
+    // over the years its count includes, never every plan year. FUNDED years only (the run-out population council,
+    // 2026-12-13): a run-out year is recorded at what the rule asked for, not at what the money paid (it never settles),
+    // so it never feeds the flag, the count or the limits met. Measured ruling 4: the years are counted where the flag
+    // is set, so the count is above 0 exactly where the flag is 1.
+    const funded = depletionYear === NEVER_DEPLETED ? ran : depletionYear
     let onLimit = 0
-    for (let t = facts.startYear; t < ran; t++) {
+    let yearsOnLimit = 0
+    for (let t = facts.startYear; t < funded; t++) {
       const spent = tally.ruleLiving[t]
       if (spent === undefined || !Number.isFinite(spent)) throw new Error(`[spendingRule] foldRuleFuture: year ${t}'s living spending is not a finite number`)
       const terms = pass.terms[t]
       const code = limitSpentAt(rule, terms, spent)
       if (code === RULE_LIMIT.none || terms === undefined) continue
       onLimit = 1
+      yearsOnLimit++
       const base = facts.firstDeathYear !== undefined && t >= facts.firstDeathYear ? bins.limitsMet.alone : bins.limitsMet.couple
       base.planLow = Math.min(base.planLow, terms.living)
       base.planHigh = Math.max(base.planHigh, terms.living)
@@ -1255,6 +1385,7 @@ export function foldRuleFuture(bins: RuleReadingBins, p: number, pass: Pick<Rule
       }
     }
     bins.yearOnLimit[p] = onLimit
+    bins.yearsOnLimit[p] = yearsOnLimit
   } else {
     bins.lowestRatio[p] = RULE_NO_VALUE
     bins.lowestRatioYear[p] = RULE_NO_VALUE
@@ -1263,6 +1394,7 @@ export function foldRuleFuture(bins: RuleReadingBins, p: number, pass: Pick<Rule
     bins.lowestAtLimit[p] = RULE_NO_VALUE
     bins.lowestAlone[p] = RULE_NO_VALUE
     bins.yearOnLimit[p] = 0
+    bins.yearsOnLimit[p] = 0
   }
   bins.ranOutPastCutAge[p] =
     rule.style === 'guardrails' && depletionYear !== NEVER_DEPLETED && ruleRailAge(facts, depletionYear) >= rule.cutBeforeAge ? 1 : 0
@@ -1359,6 +1491,7 @@ export function finishRuleReading(
     lowestAtLimit: bins.lowestAtLimit,
     lowestAlone: bins.lowestAlone,
     yearOnLimit: bins.yearOnLimit,
+    yearsOnLimit: bins.yearsOnLimit,
     ranOutPastCutAge: bins.ranOutPastCutAge,
     cuts: bins.cuts,
     cutsStoppedWhole: bins.cutsStoppedWhole,

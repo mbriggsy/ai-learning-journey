@@ -17,9 +17,11 @@ import { describe, it, expect } from 'vitest'
 import {
   RULE_EVENT,
   RULE_FIRED,
+  newRuleFutureTally,
   newRuleState,
   openRuleYear,
   reduceRuleFacts,
+  ruleLedgerYear,
   ruleDelta,
   ruleLivingRatio,
   ruleRailAge,
@@ -31,7 +33,7 @@ import {
   type RuleSettleYear,
   type RuleState,
 } from '@engine/spendingRule'
-import { NEVER_DEPLETED, RULE_LIMIT, RULE_NO_VALUE, type RuleLimitBase, type SpendingRule, type SpendingRuleRead, type SpendingRuleYearTerms } from '@shared/model'
+import { NEVER_DEPLETED, RULE_LIMIT, RULE_NO_VALUE, type RuleDeepestLevel, type RuleLimitBase, type SpendingRule, type SpendingRuleFacts, type SpendingRuleRead, type SpendingRuleYearTerms } from '@shared/model'
 
 /** $80,000 after one 10% cut. Written as the difference: the bare figure is the 2026 §415(c) ceiling, which the
  *  constants gate lets no file outside the constants module type (`constants.shape.test.ts`, single-source). */
@@ -940,6 +942,142 @@ describe('a cut or a skip fires only where it can lower a draw (R5n; the council
     expect(taken.m).toBe(0.9 * 0.5)
   })
 
+  describe('why a held cut or skip moved nothing: the settle’s own record, each cause enough alone (council wf_d239fe29-a5a, 2026-12-13)', () => {
+    // Each fixture holds one move back for one reason and reads the record the settle left for the rule lane's row. The
+    // watched dollars (the second argument to `play`) are the year's draws; 0 is a year that drew nothing at the cent.
+    const cutRecord = (s: RuleState) => ({ cut: s.heldCut, skip: s.heldSkip })
+
+    it('watched-covered: income paid the watched year (case C); drew, or not, by the year’s own watched dollars at the cent', () => {
+      const s = started()
+      expect(play(s, 1, 100_000, { ...BEHIND, terms: COVERED, nextTerms: DRAWS }).events).toBe(RULE_EVENT.cutWithheld)
+      expect(cutRecord(s)).toEqual({ cut: { causes: ['watched-covered'], drew: true }, skip: undefined })
+      const none = started()
+      play(none, 1, 0.004, { ...BEHIND, terms: COVERED, nextTerms: DRAWS })
+      expect(none.heldCut).toEqual({ causes: ['watched-covered'], drew: false })
+    })
+
+    it('landing-covered: income pays the landing year without the cut (case A); read beside the gate’s `||`, so both halves show where both hold', () => {
+      const s = started()
+      play(s, 1, 100_000, { ...BEHIND, terms: DRAWS, nextTerms: CLAIM })
+      expect(s.heldCut).toEqual({ causes: ['landing-covered'], drew: true })
+      const both = started()
+      play(both, 1, 100_000, { ...BEHIND, terms: COVERED, nextTerms: CLAIM })
+      expect(both.heldCut).toEqual({ causes: ['watched-covered', 'landing-covered'], drew: true })
+    })
+
+    it('last-year: the future’s last year has no landing year (the cut moves the multiplier, nothing reads it)', () => {
+      const s = started()
+      play(s, 1, 100_000, { ...BEHIND, terms: DRAWS, nextTerms: undefined })
+      expect(s.heldCut).toEqual({ causes: ['last-year'], drew: true })
+    })
+
+    it('no-living-next-year: the landing year has no living spending to lower', () => {
+      const s = started()
+      expect(play(s, 1, 100_000, { ...BEHIND, terms: DRAWS, nextTerms: { netUnclamped: 30_000, living: 0, cuttable: 0 } }).events).toBe(RULE_EVENT.cutWithheld)
+      expect(s.heldCut).toEqual({ causes: ['no-living-next-year'], drew: true })
+    })
+
+    it('cut-size-zero: settings that make each cut 0% hold every due cut back, first in the set', () => {
+      const rule = { ...GUARDRAILS, cutSize: 0 }
+      const s = started(rule)
+      expect(play(s, 1, 100_000, { ...BEHIND, terms: DRAWS, nextTerms: DRAWS }, rule).events).toBe(RULE_EVENT.cutWithheld)
+      expect(s.heldCut).toEqual({ causes: ['cut-size-zero'], drew: true })
+      const covered = started(rule)
+      play(covered, 1, 100_000, { ...BEHIND, terms: COVERED, nextTerms: DRAWS }, rule)
+      expect(covered.heldCut?.causes, 'the size first, then the engine’s order').toEqual(['cut-size-zero', 'watched-covered'])
+    })
+
+    it('essentials: the landing year has nothing above its essentials for the cut to take, on the dollars (a year with nothing cuttable included, which the at-essentials flag misses); a give-back that lifts the record drops it for the covered cause', () => {
+      // The multiplier at 0.9 and a landing year of 480,000 with 24,000 cuttable (its share 0.95): the bound leaves 0.9
+      // as it is. The landing year still draws at 0.9 (30,000 − 24,000), the watched year too (100,000 − 48,000).
+      const thin: SpendingRuleYearTerms = { netUnclamped: 30_000, living: 480_000, cuttable: 24_000 }
+      const s = started()
+      s.m = 0.9
+      expect(play(s, 1, 100_000, { ...BEHIND, terms: at(100_000), nextTerms: thin }).events).toBe(RULE_EVENT.cutWithheld)
+      expect(s.m).toBe(0.9)
+      expect(s.heldCut).toEqual({ causes: ['essentials'], drew: true })
+      // `dip`'s years: nothing cuttable (share 1) at a multiplier of 1. No cut is asked, so the at-essentials flag reads
+      // false; the bound and the give-back clause name the essentials.
+      const dip = started()
+      expect(play(dip, 1, 100_000, { ...BEHIND, terms: at(100_000), nextTerms: { netUnclamped: 30_000, living: 480_000, cuttable: 0 } }).events).toBe(RULE_EVENT.cutWithheld)
+      expect(dip.heldCut).toEqual({ causes: ['essentials'], drew: true })
+      // A landing year whose income pays more than its essentials leave (a net of 10,000 under 24,000 cuttable): the
+      // give-back lifts its record above them, so the essentials are not named; the covered landing year is.
+      const lifted = started()
+      lifted.m = 0.9
+      play(lifted, 1, 100_000, { ...BEHIND, terms: at(100_000), nextTerms: { ...thin, netUnclamped: 10_000 } })
+      expect(lifted.heldCut).toEqual({ causes: ['landing-covered'], drew: true })
+    })
+
+    it('under-a-cent: taken, and it lowered the landing year’s record by less than a cent (no cause holds)', () => {
+      // A multiplier a billionth over the landing year's share (0.95): the bound takes it to 0.95, which moves the
+      // landing year's dollars by 0.00048, under the cent.
+      const thin: SpendingRuleYearTerms = { netUnclamped: 30_000, living: 480_000, cuttable: 24_000 }
+      const s = started()
+      s.m = 0.95 + 1e-9
+      expect(play(s, 1, 100_000, { ...BEHIND, terms: at(100_000), nextTerms: thin }).events).toBe(RULE_EVENT.cutWithheld)
+      expect(s.heldCut).toEqual({ causes: [], residual: 'under-a-cent', drew: true })
+    })
+
+    it('the skip’s twin: watched-covered, landing-covered, last-year and essentials as the cut’s; no-price-rise where its factor is 1', () => {
+      const rule = { ...GUARDRAILS, skipInflationAfterLoss: true }
+      const covered = started(rule)
+      expect(play(covered, 1, 80_000, { terms: COVERED, nextTerms: DRAWS, skipFactor: 0.5 }, rule).events).toBe(RULE_EVENT.skipWithheld)
+      expect(cutRecord(covered)).toEqual({ cut: undefined, skip: { causes: ['watched-covered'], drew: true } })
+      const landing = started(rule)
+      play(landing, 1, 80_000, { terms: DRAWS, nextTerms: CLAIM, skipFactor: 0.5 }, rule)
+      expect(landing.heldSkip).toEqual({ causes: ['landing-covered'], drew: true })
+      const last = started(rule)
+      play(last, 1, 80_000, { terms: DRAWS, nextTerms: undefined, skipFactor: 0.5 }, rule)
+      expect(last.heldSkip).toEqual({ causes: ['last-year'], drew: true })
+      const flat = started(rule)
+      expect(play(flat, 1, 80_000, { terms: DRAWS, nextTerms: DRAWS, skipFactor: 1 }, rule).events).toBe(RULE_EVENT.skipWithheld)
+      expect(flat.heldSkip).toEqual({ causes: ['no-price-rise'], drew: true })
+      // The skip's own starting multiplier reads the essentials: a cut taken first to the landing year's share leaves the
+      // skip nothing above them (the cut's record, read from the multiplier before the cut, names no cause of its own).
+      const thin: SpendingRuleYearTerms = { netUnclamped: 300_000, living: 480_000, cuttable: 24_000 }
+      const after = started(rule)
+      expect(play(after, 1, 100_000, { ...BEHIND, terms: at(300_000), nextTerms: thin, skipFactor: 0.5 }, rule).events).toBe(RULE_EVENT.cut | RULE_EVENT.skipWithheld)
+      expect(after.m).toBe(0.95)
+      expect(after.heldSkip).toEqual({ causes: ['essentials'], drew: true })
+      expect(after.heldCut).toBeUndefined()
+    })
+
+    it('the other move instead: both due, the gate took the one that alone lets income pay the landing year; that move fired', () => {
+      // The nested describe's figures: a 12.5% cut takes 60,000, a skip of 31/32 takes 15,000, of 480,000.
+      const rule = { ...GUARDRAILS, cutSize: 0.125, raiseSize: 0.125, skipInflationAfterLoss: true }
+      const s = started(rule)
+      // The skip alone pays a landing year that draws 15,000: the cut is held, the skip fires.
+      expect(play(s, 1, 100_000, { ...BEHIND, terms: DRAWS, nextTerms: at(15_000), skipFactor: 31 / 32 }, rule).events).toBe(RULE_EVENT.cutWithheld | RULE_EVENT.skip)
+      expect(cutRecord(s)).toEqual({ cut: { causes: [], residual: 'skip-instead', drew: true }, skip: undefined })
+      // A skip of 0.5 (240,000) against the cut's 60,000: the cut alone pays a landing year that draws 60,000.
+      const t = started(rule)
+      expect(play(t, 1, 100_000, { ...BEHIND, terms: DRAWS, nextTerms: at(60_000), skipFactor: 0.5 }, rule).events).toBe(RULE_EVENT.cut | RULE_EVENT.skipWithheld)
+      expect(cutRecord(t)).toEqual({ cut: undefined, skip: { causes: [], residual: 'cut-instead', drew: true } })
+    })
+
+    it('the rule lane’s row carries a record exactly on a held flag, and a held flag with no record (or a residual whose move did not fire) throws', () => {
+      const pass = (events: number, state: Partial<RuleState>) => {
+        const tally = newRuleFutureTally()
+        tally.opening[0] = 2_000_000
+        tally.ruleLiving[0] = 480_000
+        tally.planLiving[0] = 480_000
+        tally.events[0] = events
+        return { rule: GUARDRAILS, facts: FACTS, terms: [DRAWS], entered: { dollars: [80_000], credits: [80_000], exits: [0] }, steadyGrowth: 1, skip: undefined, state: { ...newRuleState(), ...state }, tally }
+      }
+      const rec = { causes: ['watched-covered' as const], drew: true }
+      const row = ruleLedgerYear(pass(RULE_EVENT.cutWithheld, { heldYear: 0, heldCut: rec }), 0, 80_000)
+      expect(row.heldCut).toEqual(rec)
+      expect('heldSkip' in row).toBe(false)
+      // A record left from the year's settle rides only on its flag.
+      expect('heldCut' in ruleLedgerYear(pass(RULE_EVENT.cut, { heldYear: 0, heldCut: rec }), 0, 80_000)).toBe(false)
+      expect(() => ruleLedgerYear(pass(RULE_EVENT.cutWithheld, { heldYear: -1, heldCut: rec }), 0, 80_000)).toThrow(/holds a cut back with no cause/)
+      expect(() => ruleLedgerYear(pass(RULE_EVENT.skipWithheld, { heldYear: 0 }), 0, 80_000)).toThrow(/holds a skip back with no cause/)
+      expect(() => ruleLedgerYear(pass(RULE_EVENT.cutWithheld, { heldYear: 0, heldCut: { causes: [], residual: 'skip-instead', drew: true } }), 0, 80_000)).toThrow(/did not fire/)
+      expect(ruleLedgerYear(pass(RULE_EVENT.cutWithheld | RULE_EVENT.skip, { heldYear: 0, heldCut: { causes: [], residual: 'skip-instead', drew: true } }), 0, 80_000).heldCut?.residual).toBe('skip-instead')
+    })
+  })
+
   describe('a cut and a skip due in one year: each is taken only if it still lowers next year’s draw with the other in place', () => {
     // Figures exact in binary. A cut of 12.5% takes 480,000 × 0.125 = 60,000; a skip factor of 31/32 takes
     // 480,000 ÷ 32 = 15,000. The watched year draws (+30,000) and its savings are far behind (x = 2); the landing year's
@@ -1812,6 +1950,8 @@ describe('the reading, reduced to the four facts (R13, R14; KTD7)', () => {
     // Pass 3: future 1's lowest year stood at its essentials, and so did one of future 3's years though its lowest (0.81)
     // stood on no limit (a couple's year cut deeper, then a one-person year at the one-person essentials).
     yearOnLimit: [0, 1, 0, 1, 0],
+    // Measured ruling 4: how many funded years each stood on a limit (above 0 exactly where the flag is 1).
+    yearsOnLimit: [0, 3, 0, 2, 0],
     // Futures 1 and 3 run out in years 28 and 33, at 88 and 93: past the cut's age, 80.
     ranOutPastCutAge: [0, 1, 0, 1, 0],
     cuts: [0, 4, 1, 2, 0],
@@ -1841,6 +1981,13 @@ describe('the reading, reduced to the four facts (R13, R14; KTD7)', () => {
   })
   /** As entered, futures 1 and 4 run out; future 3 lasts (it is lost under the rule). */
   const ENTERED = [NEVER_DEPLETED, 31, NEVER_DEPLETED, NEVER_DEPLETED, 20]
+  /** The pick as a funded level (the run-out population council's other branches throw here: a test that reads a level
+   *  names a reading whose pick has one). */
+  const lvl = (f: SpendingRuleFacts): RuleDeepestLevel => {
+    const d = f.deepest
+    if (d === undefined || d.ranOut === true) throw new Error('[test] the 1-in-10 pick is not a funded level')
+    return d
+  }
 
   it('the drift is read at the latest of 80, 85 and 90 with at least half the futures living', () => {
     // At 90 (year 30) 3 of 5 have someone living: more than half, so 90 it is, at the year's median.
@@ -1901,17 +2048,22 @@ describe('the reading, reduced to the four facts (R13, R14; KTD7)', () => {
     expect(reduceRuleFacts(r, 60, ENTERED).yearOnLimitFutures).toBe(2)
     // Both rules, and it never reads the bound events (`yearsAtEssentials`, `yearsAtLowerBound`): future 3 alone has a year
     // on a limit (its lowest, 0.81, on none; a future with no year below the plan can have none, the review's T10).
-    const fc = read({ style: 'floor-and-ceiling', yearOnLimit: [0, 0, 0, 1, 0], yearsAtLowerBound: [0, 3, 3, 0, 0], yearsAtEssentials: [0, 0, 2, 0, 0] })
+    const fc = read({ style: 'floor-and-ceiling', yearOnLimit: [0, 0, 0, 1, 0], yearsOnLimit: [0, 0, 0, 2, 0], yearsAtLowerBound: [0, 3, 3, 0, 0], yearsAtEssentials: [0, 0, 2, 0, 0] })
     expect(reduceRuleFacts(fc, 60, ENTERED).yearOnLimitFutures).toBe(1)
   })
 
   it('the 1-in-10 deepest year ranks every future, the ones the rule never moved included, and gives both dollar figures', () => {
-    // Five futures: the tenth percentile, nearest rank, is the lowest one: future 1 at 0.62, $49,600 against $80,000.
-    // That year stood at its essentials (the reading's flag), so the caption council's facts ride with it: one future at or
-    // below 0.62 (itself), no one-person flag on a limit, and what the counted years met in each base (pass 3c, the
-    // reading's run-level figures): Guardrails' essentials, $49,600 of $80,000 together and $37,200 of $60,000 for one;
-    // no lower limit.
-    expect(reduceRuleFacts(read(), 60, ENTERED).deepest).toEqual({
+    // The run-out population council (2026-12-13): futures 1 and 3 run out (years 28 and 33), so they rank below every
+    // funded level, and the nearest rank of five is the first of them: the pick ran out, so there is no level, only the
+    // funded years' limit figures for the pinned form (a funded year met a limit here).
+    expect(reduceRuleFacts(read(), 60, ENTERED).deepest).toEqual({ ranOut: true, limit: G_MET })
+    // The same five with every future funded: the tenth percentile, nearest rank, is the lowest one: future 1 at 0.62,
+    // $49,600 against $80,000. That year stood at its essentials (the reading's flag), so the caption council's facts ride
+    // with it: one future at or below 0.62 (itself), no one-person flag on a limit, and what the counted years met in each
+    // base (pass 3c, the reading's run-level figures): Guardrails' essentials, $49,600 of $80,000 together and $37,200 of
+    // $60,000 for one; no lower limit.
+    const funded = read({ depletionYears: [NEVER_DEPLETED, NEVER_DEPLETED, NEVER_DEPLETED, NEVER_DEPLETED, NEVER_DEPLETED] })
+    expect(reduceRuleFacts(funded, 60, ENTERED).deepest).toEqual({
       ratio: 0.62,
       year: 27,
       ruleLiving: 49_600,
@@ -1936,6 +2088,7 @@ describe('the reading, reduced to the four facts (R13, R14; KTD7)', () => {
       lowestAtLimit: many([RULE_LIMIT.none]),
       lowestAlone: many([0, 1, 0]),
       yearOnLimit: many([0]),
+      yearsOnLimit: many([0]),
       ranOutPastCutAge: many([0]),
     })
     // Off a limit: futures at or below 0.7 are the two cut ones; the picked year had one person living.
@@ -1959,9 +2112,84 @@ describe('the reading, reduced to the four facts (R13, R14; KTD7)', () => {
       lowestAtLimit: many([RULE_LIMIT.none, RULE_NO_VALUE]),
       lowestAlone: many([0, RULE_NO_VALUE]),
       yearOnLimit: many([0]),
+      yearsOnLimit: many([0]),
       ranOutPastCutAge: many([0]),
     })
     expect(reduceRuleFacts(one, 60, many([NEVER_DEPLETED])).deepest).toBeUndefined()
+  })
+
+  describe('the run-out population council (wf_a4311f41-1e3, 2026-12-13): a future that runs out ranks below every funded level', () => {
+    /** Twenty Guardrails futures: `out` of them run out (in the years given), the rest funded at the lowest ratios given
+     *  (each funded future cut once, in year 5). */
+    const twenty = (ratios: number[], depletion: number[], over: Partial<SpendingRuleRead> = {}): SpendingRuleRead =>
+      read({
+        depletionYears: depletion,
+        lowestRatio: ratios,
+        lowestRatioYear: ratios.map(() => 5),
+        lowestRuleLiving: ratios.map((x) => x * 80_000),
+        lowestPlanLiving: ratios.map(() => 80_000),
+        lowestAtLimit: ratios.map(() => RULE_LIMIT.none),
+        lowestAlone: ratios.map(() => 0),
+        yearOnLimit: ratios.map(() => 0),
+        yearsOnLimit: ratios.map(() => 0),
+        ranOutPastCutAge: ratios.map(() => 0),
+        cuts: ratios.map(() => 1),
+        cutsStoppedWhole: ratios.map(() => 0),
+        raises: ratios.map(() => 0),
+        skips: ratios.map(() => 0),
+        cutsAfterDeath: ratios.map(() => 0),
+        yearsAbovePlan: ratios.map(() => 0),
+        yearsAtEssentials: ratios.map(() => 0),
+        yearsAtLowerBound: ratios.map(() => 0),
+        yearsAtUpperBound: ratios.map(() => 0),
+        limitsMet: { couple: undefined, alone: undefined, lowerRatio: undefined },
+        ...over,
+      })
+    const N20 = Array.from({ length: 20 }, () => NEVER_DEPLETED)
+    const RATIOS = [0.95, 0.7, 0.75, 0.8, 0.85, 0.9, 0.9, 0.9, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+
+    it('one run-out of twenty: the pick is the lowest FUNDED future (rank 2), whatever the run-out’s own lowest ratio; it counts in the futures at or below', () => {
+      // Future 0 ran out in year 20 with a lowest ratio of 0.95 (a mild cut before its money ran out): it ranks first, so
+      // the second rank is future 1 at 0.7. At or below: the run-out and future 1.
+      const d = lvl(reduceRuleFacts(twenty(RATIOS, [20, ...N20.slice(1)]), 60, N20))
+      expect([d.ratio, d.futuresAtOrBelow, d.ruleLiving]).toEqual([0.7, 2, 56_000])
+      // Without the run-out the rank-2 future is 0.75: the run-out moved the pick down a rank, never up.
+      expect(lvl(reduceRuleFacts(twenty(RATIOS, N20), 60, N20)).ratio).toBe(0.75)
+    })
+
+    it('two run-outs of twenty: the pick ran out, so there is no level; the funded years’ limits ride along only where some funded year met one', () => {
+      const out2 = [31, 20, ...N20.slice(2)]
+      expect(reduceRuleFacts(twenty(RATIOS, out2), 60, N20).deepest).toEqual({ ranOut: true, limit: undefined })
+      const met = { couple: metAt('essentials', 49_600, 80_000), alone: undefined, lowerRatio: undefined }
+      const withMet = twenty(RATIOS, out2, { yearOnLimit: [0, 0, 1, ...N20.slice(3).map(() => 0)], yearsOnLimit: [0, 0, 4, ...N20.slice(3).map(() => 0)], limitsMet: met })
+      expect(reduceRuleFacts(withMet, 60, N20).deepest).toEqual({ ranOut: true, limit: met })
+    })
+
+    it('a run-out is never the tie’s representative: a run-out tied with the pick’s level, at an earlier year and a lower index, is passed over', () => {
+      // Future 0 ran out, its lowest ratio 0.7 in year 2 (one person's); futures 1 and 2 are funded at 0.7 in year 5.
+      const r = twenty([0.7, 0.7, 0.7, 0.8, 0.9, ...RATIOS.slice(5)], [25, ...N20.slice(1)], {
+        lowestRatioYear: [2, 5, 5, ...RATIOS.slice(3).map(() => 5)],
+        lowestAlone: [1, 0, 0, ...RATIOS.slice(3).map(() => 0)],
+        lowestPlanLiving: [60_000, 80_000, 80_100, ...RATIOS.slice(3).map(() => 80_000)],
+        lowestRuleLiving: [42_000, 56_000, 56_070, ...RATIOS.slice(3).map((x) => x * 80_000)],
+      })
+      const d = lvl(reduceRuleFacts(r, 60, N20))
+      expect([d.ratio, d.year, d.planLiving, d.alone]).toEqual([0.7, 5, 80_000, false])
+      // At or below: the run-out and the two funded futures at 0.7.
+      expect(d.futuresAtOrBelow).toBe(3)
+    })
+
+    it('measured ruling 4: the typical years on a limit is the median over the futures with one (an even count averages the two middles), absent where none has one', () => {
+      const on = (years: number[]) => twenty(RATIOS, N20, { yearOnLimit: years.map((n) => (n > 0 ? 1 : 0)), yearsOnLimit: years })
+      const z = (n: number) => Array.from({ length: n }, () => 0)
+      expect(reduceRuleFacts(on([12, 3, 7, ...z(17)]), 60, N20).yearsOnLimitMedian).toBe(7)
+      expect(reduceRuleFacts(on([12, 3, 7, 1, ...z(16)]), 60, N20).yearsOnLimitMedian).toBe(5)
+      expect(reduceRuleFacts(on([2, 3, ...z(18)]), 60, N20).yearsOnLimitMedian).toBe(2.5)
+      const none = reduceRuleFacts(on(z(20)), 60, N20)
+      expect('yearsOnLimitMedian' in none).toBe(false)
+      // A future flagged on a limit with no count of years on one is a defect, never a silent median.
+      expect(() => reduceRuleFacts(twenty(RATIOS, N20, { yearOnLimit: [1, ...z(19)], yearsOnLimit: z(20) }), 60, N20)).toThrow(/no count of years/)
+    })
   })
 
   describe('the caption council’s facts (2026-12-12, item 3): the count at or below the pick, the limit it sits on, its dollars on one basis, the one-person flag', () => {
@@ -1977,6 +2205,7 @@ describe('the reading, reduced to the four facts (R13, R14; KTD7)', () => {
         lowestAtLimit: limits,
         lowestAlone: ratios.map(() => 0),
         yearOnLimit: limits.map((c) => (c === RULE_LIMIT.none ? 0 : 1)),
+        yearsOnLimit: limits.map((c) => (c === RULE_LIMIT.none ? 0 : 1)),
         ranOutPastCutAge: ratios.map(() => 0),
         cuts: ratios.map(() => 0),
         cutsAfterDeath: ratios.map(() => 0),
@@ -2008,7 +2237,7 @@ describe('the reading, reduced to the four facts (R13, R14; KTD7)', () => {
       // nearest rank of ten is the first; a raw `<=` against it would count only the 0.85s.
       const up = 0.8500000000000001
       expect(up).toBeGreaterThan(0.85)
-      const f = reduceRuleFacts(ten([0.85, up, 0.85, up, up, 0.85, 0.9, 0.95, 1, 1], [L, L, L, L, L, L, N, N, N, N]), 60, NEVER10).deepest!
+      const f = lvl(reduceRuleFacts(ten([0.85, up, 0.85, up, up, 0.85, 0.9, 0.95, 1, 1], [L, L, L, L, L, L, N, N, N, N]), 60, NEVER10))
       expect(f.ratio).toBe(0.85)
       expect(f.futuresAtOrBelow).toBe(6)
       expect(f.atLimit).toBe('lower')
@@ -2020,11 +2249,11 @@ describe('the reading, reduced to the four facts (R13, R14; KTD7)', () => {
     it('a tie at the limit, lower share 0.18: 0.82 and 0.8200000000000001 are one level', () => {
       const up = 0.8200000000000001
       // The pick lands on 0.82 (it sorts first); the three at the next double up are the same limit.
-      const f = reduceRuleFacts(ten([up, 0.82, up, up, 0.9, 0.9, 0.9, 1, 1, 1], [L, L, L, L, N, N, N, N, N, N]), 60, NEVER10).deepest!
+      const f = lvl(reduceRuleFacts(ten([up, 0.82, up, up, 0.9, 0.9, 0.9, 1, 1, 1], [L, L, L, L, N, N, N, N, N, N]), 60, NEVER10))
       expect(f.ratio).toBe(0.82)
       expect(f.futuresAtOrBelow).toBe(4)
       // A different level a cent of a dollar up is never folded in: 0.82001 is its own year.
-      expect(reduceRuleFacts(ten([0.82, 0.82001, 0.9, 0.9, 0.9, 1, 1, 1, 1, 1], [L, N, N, N, N, N, N, N, N, N]), 60, NEVER10).deepest!.futuresAtOrBelow).toBe(1)
+      expect(lvl(reduceRuleFacts(ten([0.82, 0.82001, 0.9, 0.9, 0.9, 1, 1, 1, 1, 1], [L, N, N, N, N, N, N, N, N, N]), 60, NEVER10)).futuresAtOrBelow).toBe(1)
     })
 
     it('the counts read what the futures spent, never the bound events (Floor and Ceiling’s `cutFutures`)', () => {
@@ -2032,14 +2261,14 @@ describe('the reading, reduced to the four facts (R13, R14; KTD7)', () => {
       // only those two have a year on a limit.
       const f = reduceRuleFacts(ten([0.85, 0.85, 0.9, 0.9, 0.9, 0.95, 0.95, 1, 1, 1], [L, L, N, N, N, N, N, N, N, N]), 60, NEVER10)
       expect(f.cutFutures, 'the events, which no sentence prints').toBe(10)
-      expect(f.deepest!.futuresAtOrBelow).toBe(2)
+      expect(lvl(f).futuresAtOrBelow).toBe(2)
       expect(f.yearOnLimitFutures).toBe(2)
     })
 
     it('a pick just off the limit: neither limit, the count at or below its own level, its one-person flag', () => {
       // Both tied futures' low years are one person's (an even split would take the couple's: the representative's rule).
       const r = ten([0.86, 0.86, 0.9, 0.9, 0.9, 1, 1, 1, 1, 1], [N, N, N, N, N, N, N, N, N, N], { lowestAlone: [1, 1, 0, 0, 0, 0, 0, 0, 0, 0] })
-      const f = reduceRuleFacts(r, 60, NEVER10).deepest!
+      const f = lvl(reduceRuleFacts(r, 60, NEVER10))
       expect(f.atLimit).toBe('none')
       expect(f.futuresAtOrBelow).toBe(2)
       expect(f.alone).toBe(true)
@@ -2055,14 +2284,14 @@ describe('the reading, reduced to the four facts (R13, R14; KTD7)', () => {
         // The plan's year 0 lifted by a one-time car (its 85% $71,910 of $84,600), and the essentials binding late (from year
         // 35, where no future is): 3b printed those ends. The counted years met $68,000 and $51,000, so those are the dollars.
         const f = factsOf({ couplePlanLivingByYear: byYear(80_000, { 0: 84_600 }), coupleLowerLimitByYear: byYear(68_000, { 0: 71_910 }), coupleEssentialsByYear: byYear(48_000, { 35: 79_000 }) })
-        expect(f.deepest!.limit).toEqual(LOWER_BOTH)
+        expect(lvl(f).limit).toEqual(LOWER_BOTH)
         expect(f.limitsMet).toBe('lower')
       })
 
       it('a household of one: its one base; no base met: no limit dollars, and nothing met', () => {
-        expect(factsOf({ limitsMet: { couple: LOWER_COUPLE, alone: undefined, lowerRatio: 0.85 } }).deepest!.limit).toEqual({ couple: LOWER_COUPLE, alone: undefined, lowerRatio: 0.85 })
+        expect(lvl(factsOf({ limitsMet: { couple: LOWER_COUPLE, alone: undefined, lowerRatio: 0.85 } })).limit).toEqual({ couple: LOWER_COUPLE, alone: undefined, lowerRatio: 0.85 })
         const none = factsOf({ limitsMet: { couple: undefined, alone: undefined, lowerRatio: undefined } })
-        expect(none.deepest!.limit).toBeUndefined()
+        expect(lvl(none).limit).toBeUndefined()
         expect(none.limitsMet).toBeUndefined()
       })
 
@@ -2073,9 +2302,9 @@ describe('the reading, reduced to the four facts (R13, R14; KTD7)', () => {
         expect(factsOf({ limitsMet: { couple: both, alone: undefined, lowerRatio: 0.85 } }).limitsMet).toBe('both')
         expect(factsOf({ limitsMet: { couple: ess, alone: ess, lowerRatio: undefined } }).limitsMet).toBe('essentials')
         // Off a limit (the pick at 0.9, on none), the same: the count's limits are read for every reading.
-        const off = reduceRuleFacts(ten([0.9, 0.9, 0.95, 1, 1, 1, 1, 1, 1, 1], [N, N, N, N, N, N, N, N, N, N], { yearOnLimit: [0, 0, 0, 1, 0, 0, 0, 0, 0, 0], limitsMet: { couple: undefined, alone: ess, lowerRatio: undefined } }), 60, NEVER10)
-        expect(off.deepest!.atLimit).toBe('none')
-        expect(off.deepest!.limit).toBeUndefined()
+        const off = reduceRuleFacts(ten([0.9, 0.9, 0.95, 1, 1, 1, 1, 1, 1, 1], [N, N, N, N, N, N, N, N, N, N], { yearOnLimit: [0, 0, 0, 1, 0, 0, 0, 0, 0, 0], yearsOnLimit: [0, 0, 0, 1, 0, 0, 0, 0, 0, 0], limitsMet: { couple: undefined, alone: ess, lowerRatio: undefined } }), 60, NEVER10)
+        expect(lvl(off).atLimit).toBe('none')
+        expect(lvl(off).limit).toBeUndefined()
         expect(off.limitsMet).toBe('essentials')
       })
 
@@ -2104,6 +2333,7 @@ describe('the reading, reduced to the four facts (R13, R14; KTD7)', () => {
           lowestAtLimit: limits,
           lowestAlone: alone,
           yearOnLimit: limits.map((c) => (c === N ? 0 : 1)),
+          yearsOnLimit: limits.map((c) => (c === N ? 0 : 1)),
           ranOutPastCutAge: NEVER10.map(() => 0),
           cuts: NEVER10.map(() => 1),
           cutsAfterDeath: NEVER10.map(() => 0),
@@ -2118,7 +2348,7 @@ describe('the reading, reduced to the four facts (R13, R14; KTD7)', () => {
       const YEARS = [5, 12, 9, 3, 7, 7, 7, 7, 7, 7]
 
       it('an even split takes the couple’s base, then its earliest low year: future 2 (year 9), never the index’s future 0', () => {
-        const d = reduceRuleFacts(tie([1, 0, 0, 1, 0, 0, 0, 0, 0, 0], YEARS), 60, NEVER10).deepest!
+        const d = lvl(reduceRuleFacts(tie([1, 0, 0, 1, 0, 0, 0, 0, 0, 0], YEARS), 60, NEVER10))
         expect(d.ratio).toBe(0.729)
         expect(d.futuresAtOrBelow).toBe(4)
         expect([d.year, d.planLiving, d.alone]).toEqual([9, planOf(2), false])
@@ -2126,9 +2356,9 @@ describe('the reading, reduced to the four facts (R13, R14; KTD7)', () => {
       })
 
       it('most of the tie in one person’s years takes that base: its earliest, future 3 (year 3); a year’s tie goes to the lower index', () => {
-        const d = reduceRuleFacts(tie([1, 1, 0, 1, 0, 0, 0, 0, 0, 0], YEARS), 60, NEVER10).deepest!
+        const d = lvl(reduceRuleFacts(tie([1, 1, 0, 1, 0, 0, 0, 0, 0, 0], YEARS), 60, NEVER10))
         expect([d.year, d.planLiving, d.alone]).toEqual([3, planOf(3), true])
-        const same = reduceRuleFacts(tie([0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [6, 4, 4, 9, 7, 7, 7, 7, 7, 7]), 60, NEVER10).deepest!
+        const same = lvl(reduceRuleFacts(tie([0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [6, 4, 4, 9, 7, 7, 7, 7, 7, 7]), 60, NEVER10))
         expect(same.planLiving, 'year 4 twice, futures 1 and 2: the lower index, future 1').toBe(planOf(1))
       })
 
@@ -2136,12 +2366,12 @@ describe('the reading, reduced to the four facts (R13, R14; KTD7)', () => {
         // 0.729 once and 0.7290000000000001 twice (the lattice's two float landings), the two at the step up one person's:
         // gathered within the tolerance, two of three tied years are one person's, so the representative is future 1.
         const up = 0.7290000000000001
-        const d = reduceRuleFacts(tie([0, 1, 1, 0, 0, 0, 0, 0, 0, 0], [5, 6, 8, 7, 7, 7, 7, 7, 7, 7], undefined, [0.729, up, up, 0.79, 0.8, 0.9, 0.9, 1, 1, 1]), 60, NEVER10).deepest!
+        const d = lvl(reduceRuleFacts(tie([0, 1, 1, 0, 0, 0, 0, 0, 0, 0], [5, 6, 8, 7, 7, 7, 7, 7, 7, 7], undefined, [0.729, up, up, 0.79, 0.8, 0.9, 0.9, 1, 1, 1]), 60, NEVER10))
         expect([d.alone, d.planLiving]).toEqual([true, planOf(1)])
       })
 
       it('the limit flag rides with the representative, not the index’s future', () => {
-        const d = reduceRuleFacts(tie([1, 0, 0, 1, 0, 0, 0, 0, 0, 0], YEARS, [E, N, N, E, N, N, N, N, N, N]), 60, NEVER10).deepest!
+        const d = lvl(reduceRuleFacts(tie([1, 0, 0, 1, 0, 0, 0, 0, 0, 0], YEARS, [E, N, N, E, N, N, N, N, N, N]), 60, NEVER10))
         expect(d.atLimit, 'future 2 spent at no limit (future 0, the index’s pick, at the essentials)').toBe('none')
         expect(d.limit).toBeUndefined()
       })

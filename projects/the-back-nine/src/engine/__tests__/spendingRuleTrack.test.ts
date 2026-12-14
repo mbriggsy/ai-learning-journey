@@ -25,9 +25,13 @@ import { reduceRuleFacts } from '@engine/spendingRule'
 import { solveSpend, SPEND_SOLVE_PRESCAN } from '@engine/spendSolve'
 import { SPEND_SOLVE_STEP } from '@engine/confidence'
 import { validationMarket } from '@engine/reference/methodology'
+import { roughFuture as appRoughFuture } from '@engine/reference/roughSequence'
+import { RULE_EVENT } from '@engine/spendingRule'
+import { steadyFuture } from '@engine/simulate'
+import { buildLiving, livingFormFrom } from '@ui/screens/profile/drawers/expensesFields'
 import { buildSpineParams } from '@intake/intakeMap'
 import { DEV_SEEDS } from '@ui/devSeeds'
-import { NEVER_DEPLETED, type DateSearchOutcome, type Distribution, type OverlayParams, type PersonInputs, type SimulationParams, type SpendingRule } from '@shared/model'
+import { NEVER_DEPLETED, type DateSearchOutcome, type Distribution, type NamedFuture, type OverlayParams, type PersonInputs, type SimulationParams, type SpendingRule } from '@shared/model'
 
 const spy = vi.mocked(simulate)
 beforeEach(() => {
@@ -376,6 +380,68 @@ describe('a rule-track row’s spending and income not kept are the rule pass’
     // A Floor and Ceiling row never carries a cause.
     const fc = tracks({ ...handPlan(40_000), spendingRule: { ...FLOOR_AND_CEILING, holdFigureReal: 40_000 } }).rule
     expect(fc.every((r) => !('noRailsCause' in r.ruleYear!))).toBe(true)
+  })
+})
+
+describe('the rule lane’s two new records on the shipped rule seeds’ own two futures (section E of the U10 fix round, 2026-12-13)', () => {
+  /** A seed's rule lane in the app's two named futures, the table's seed (1), as `tableRun.ts` asks them. */
+  const lane = (p: SimulationParams) => {
+    const one = { ...p, paths: 1 }
+    const rough = appRoughFuture(one)
+    if (!rough.ok) throw new Error('[test] the rough future is refused')
+    const rows = (future: NamedFuture) => {
+      const r = dist(simulate(one, 1, { namedFuture: future, ledgerRows: true, ledgerTrack: 'rule' })).ledgerRows
+      if (r === undefined) throw new Error('[test] no rule-track rows')
+      return r
+    }
+    return { steady: rows(steadyFuture(one)), rough: rows(rough.future) }
+  }
+  const yearOf = (p: SimulationParams, t: number) => p.overlay!.startCalendarYear + t
+
+  it('a held cut or skip carries its record exactly where its flag is, on every Guardrails seed; Floor and Ceiling rows never carry one', () => {
+    for (const key of ['budgetguardrails', 'floorceiling'] as const) {
+      const p = seed(key, 2000)
+      for (const rows of Object.values(lane(p))) {
+        for (const r of rows) {
+          const y = r.ruleYear!
+          expect(y.heldCut !== undefined, `${key} t=${r.t}`).toBe((y.events & RULE_EVENT.cutWithheld) !== 0)
+          expect(y.heldSkip !== undefined, `${key} t=${r.t}`).toBe((y.events & RULE_EVENT.skipWithheld) !== 0)
+          for (const rec of [y.heldCut, y.heldSkip]) if (rec !== undefined) expect(rec.causes.length > 0 !== (rec.residual !== undefined), `${key} t=${r.t}: a set, or one residual`).toBe(true)
+        }
+      }
+    }
+    const g = lane(seed('budgetguardrails', 2000))
+    expect([...g.steady, ...g.rough].some((r) => r.ruleYear!.heldSkip !== undefined || r.ruleYear!.heldCut !== undefined), '[test setup] budgetguardrails holds a move back').toBe(true)
+  })
+
+  it('step 4: a Floor and Ceiling row says the plan as entered has run out from that year on: 2051 in floorceiling’s rough future, never on budgetguardrails saved on Floor and Ceiling with its first line ending, never on a Guardrails row', () => {
+    const fc = seed('floorceiling', 2000)
+    const f = lane(fc)
+    const first = (rows: typeof f.rough) => rows.find((r) => r.ruleYear!.ranOutAsEntered === true)
+    expect(first(f.rough) === undefined ? undefined : yearOf(fc, first(f.rough)!.t)).toBe(2051)
+    // From that year on, every row carries it; before it, none.
+    const from = first(f.rough)!.t
+    for (const r of f.rough) expect(r.ruleYear!.ranOutAsEntered === true, `t=${r.t}`).toBe(r.t >= from)
+    expect(first(f.steady), 'the steady future lasts as entered').toBeUndefined()
+    // The year is the plan as entered's own run-out: its full track in the same future runs out that year.
+    const one = { ...fc, paths: 1 }
+    const rough = appRoughFuture(one)
+    if (!rough.ok) throw new Error('[test] the rough future is refused')
+    const entered = dist(simulate(one, 1, { namedFuture: rough.future, ledgerRows: true })).ledgerRows!
+    expect(entered.at(-1)!.ranOut).toBe(true)
+    expect(entered.at(-1)!.t).toBe(from)
+    // `budgetguardrails` saved on Floor and Ceiling through the Living drawer, its first line ending after year 8.
+    const d = DEV_SEEDS.budgetguardrails
+    const form0 = livingFormFrom(d)
+    const saved = buildLiving(d, form0, { ...form0, style: 'floor-and-ceiling', lines: form0.lines.map((l, i) => (i === 0 ? { ...l, endYear: 8 } : l)) })
+    if (!saved.ok) throw new Error('[test] the drawer refused the save')
+    const bgfc = buildSpineParams(saved.draft)!
+    const b = lane(bgfc)
+    expect([...b.steady, ...b.rough].some((r) => r.ruleYear!.ranOutAsEntered === true)).toBe(false)
+    // Guardrails says the same through its no-rails cause, never this key.
+    const g = lane(seed('budgetguardrails', 2000))
+    expect([...g.steady, ...g.rough].some((r) => 'ranOutAsEntered' in r.ruleYear!)).toBe(false)
+    expect(g.rough.some((r) => r.ruleYear!.noRailsCause === 'ran-out-as-entered'), '[test setup] budgetguardrails’ rough future runs out as entered').toBe(true)
   })
 })
 

@@ -1236,6 +1236,44 @@ export interface LedgerLoopRow {
  *  finite number above 0 (no savings to read it against). */
 export type RuleNoRailsCause = 'ran-out-as-entered' | 'no-entered-dollars' | 'no-steady-savings' | 'no-reading'
 
+/** One cause a Guardrails cut (or skipped raise for inflation) that was due moved no spending, each a pure read the rule's
+ *  settle takes AFTER it decided the year, and each ENOUGH ON ITS OWN to hold the move back (council wf_d239fe29-a5a,
+ *  2026-12-13, the ruling's ENGINE paragraph). "The landing year" is the year after (where a move would show):
+ *  - `'cut-size-zero'` (a cut only): the settings make each cut 0%, so a cut moves nothing.
+ *  - `'no-price-rise'` (a skip only): the year's skip factor is 1 or more (`1 ÷ (1 + the price rate)`), so there was no
+ *    raise for inflation to skip. Reached only where the price rate is 0 or less: the sim years before the price frame's
+ *    base year (a plan built before 2026); the engine's sourced price path has no falling year.
+ *  - `'watched-covered'`: income paid the watched year's spending with Guardrails (R5n's gate, the watched year's half,
+ *    at the multiplier the year ran on, at the cent).
+ *  - `'landing-covered'`: income pays the landing year's spending with Guardrails at the multiplier it would open with
+ *    without the move (R5n's gate, the landing year's half, read on its own, never short-circuited by the watched half).
+ *  - `'last-year'`: the year is the future's last, so there is no landing year for a move to show in.
+ *  - `'no-living-next-year'`: the landing year has no living spending to lower.
+ *  - `'essentials'`: the landing year had nothing left above its essentials for the move to take: it has living
+ *    spending, the multiplier before this move sits at or under the landing year's essentials share
+ *    (`1 − cuttable ÷ living`), and the give-back did not lift the landing year's recorded spending above its essentials
+ *    (`toCents(min(0, −net)) ≤ toCents(−cuttable)`). Read on the dollars, never through the at-essentials flag. */
+export type RuleHeldCause = 'cut-size-zero' | 'no-price-rise' | 'watched-covered' | 'landing-covered' | 'last-year' | 'no-living-next-year' | 'essentials'
+
+/** Why a Guardrails cut or skip that was due moved no spending, on the rule lane's row only ({@link LedgerRuleYear}'s
+ *  `heldCut` and `heldSkip`; council wf_d239fe29-a5a, 2026-12-13). Never in the tally, the reading or the facts.
+ *  - `causes`: the SET of {@link RuleHeldCause}s that hold, each enough on its own, in one fixed order: the size cause
+ *    first (`'cut-size-zero'` or `'no-price-rise'`), then `'watched-covered'`, `'landing-covered'`, `'last-year'`,
+ *    `'no-living-next-year'`, `'essentials'`. Empty only where `residual` is present.
+ *  - `residual`: PRESENT exactly where `causes` is empty: `'skip-instead'` (on `heldCut` only) or `'cut-instead'` (on
+ *    `heldSkip` only), where both were due and the gate took the other move alone because it was enough by itself for
+ *    income to pay the landing year's spending (the row's own flags then carry that other move FIRED: the row throws
+ *    otherwise); or `'under-a-cent'`, where the move was taken and lowered the landing year's recorded spending by less
+ *    than a cent.
+ *  - `drew`: the watched year drew from savings, at the cent (the rule pass's own watched dollars, R5d: the year's draws,
+ *    HSA spending and inherited spending, snapped to the cent, above 0). Where income paid the year's spending
+ *    (`'watched-covered'`) what it drew is exactly what sits outside that test: the year's taxes and health premiums. */
+export interface RuleHeldRecord {
+  readonly causes: readonly RuleHeldCause[]
+  readonly residual?: 'skip-instead' | 'cut-instead' | 'under-a-cent'
+  readonly drew: boolean
+}
+
 export interface LedgerRuleYear {
   /** The year's watched rate on the rule's pass (KTD9): the rate the rule's settle read, worked out by the loop from its
    *  own figures in the order the row readers use, so it equals `watchedRate(ledgerRowWatchedDollars(row),
@@ -1285,6 +1323,23 @@ export interface LedgerRuleYear {
    *  absent on every other row (a year with a test, a year before the start, a first-death restart, the year the money
    *  runs out, and every Floor and Ceiling row). */
   readonly noRailsCause?: RuleNoRailsCause
+  /** Guardrails: why a cut that was due moved no spending ({@link RuleHeldRecord}; council wf_d239fe29-a5a, 2026-12-13).
+   *  PRESENT exactly on a year whose {@link events} carry the cut-held-back flag (`RULE_EVENT.cutWithheld`), absent on
+   *  every other row (and on every Floor and Ceiling row, which has no cut). Written by the rule's own settle after it
+   *  decided the year, never worked out by a reader; a held flag with no record throws when the row is built. */
+  readonly heldCut?: RuleHeldRecord
+  /** Guardrails: the same for a skipped raise for inflation that the year's return called for and that moved no spending.
+   *  PRESENT exactly on a year whose {@link events} carry `RULE_EVENT.skipWithheld`, absent on every other row. */
+  readonly heldSkip?: RuleHeldRecord
+  /** Floor and Ceiling (step 4 of the U10 fix round's section E, 2026-12-13): this future has run out of money on the
+   *  spending as ENTERED by this year (the year is at or past the year the entered pass ran out; the engine's
+   *  `RuleFutureFacts.ranOutAsEnteredYear`), so the rule's steady-market reference has no entered dollars to follow and
+   *  its multiplier holds from the year after (`openRuleYear`). PRESENT (`true`) on every Floor and Ceiling row from the
+   *  rule's start year on whose year is at or past that run-out year, absent on every other row: before it, in a future
+   *  that lasts as entered, and on every Guardrails row (whose {@link noRailsCause} `'ran-out-as-entered'` says the same
+   *  thing for a year with no rails). So the first row that carries it is the year the plan as entered runs out (or the
+   *  rule's start year, where that came first). */
+  readonly ranOutAsEntered?: true
   /** Floor and Ceiling: the year's two bounds, in dollars of living spending: (1 − the lower share) and (1 + the upper
    *  share) times the year's living spending as entered (R2, R5e). PRESENT from the rule's start year on, in every year
    *  with living spending; the essentials can stop a cut above the lower bound (R7), which {@link events} shows. */
@@ -1433,14 +1488,24 @@ export interface SpendingRuleRead {
   /** Per future (item 3d): 1 where that lowest year falls in or after the first-death year (one person living), 0 where it
    *  falls before it or no death falls in the run; {@link RULE_NO_VALUE} with no lowest year. Set at fold time. */
   readonly lowestAlone: readonly number[]
-  /** Per future (pass 3 of the caption, the review's blocker 1): 1 where ANY year from the rule's start year up to the year
-   *  the future ran out stood on a limit, read as {@link lowestAtLimit} is (the cent-read on that year's RECORDED living
-   *  spending against its terms: Floor and Ceiling's lower limit, or the essentials where something is cuttable, only in a
-   *  year that spent a cent or more under its plan, pass 3c); 0
-   *  otherwise, for a future the rule never started in, and for an unrun future. Never a bound event (attack 4). The
-   *  pinned caption's count of futures that "have a year cut to" a limit reads this, never the lowest year alone: a future
-   *  cut deeper in a couple's year off any limit can still stand on one person's essentials later. */
+  /** Per future (pass 3 of the caption, the review's blocker 1): 1 where ANY FUNDED year from the rule's start year on
+   *  stood on a limit, read as {@link lowestAtLimit} is (the cent-read on that year's RECORDED living spending against its
+   *  terms: Floor and Ceiling's lower limit, or the essentials where something is cuttable, only in a year that spent a
+   *  cent or more under its plan, pass 3c); 0 otherwise, for a future the rule never started in, and for an unrun future.
+   *  Never a bound event (attack 4). The pinned caption's count of futures that "have a year cut to" a limit reads this,
+   *  never the lowest year alone: a future cut deeper in a couple's year off any limit can still stand on one person's
+   *  essentials later. Exactly `yearsOnLimit > 0`.
+   *
+   *  FUNDED (council wf_a4311f41-1e3, 2026-12-13, the run-out population): a future that runs out is read up to the year
+   *  BEFORE its run-out year. The run-out year is recorded at what the rule asked for, not at what the money paid (the
+   *  year never settles), so it never counts here, in {@link yearsOnLimit} or in {@link limitsMet}. */
   readonly yearOnLimit: readonly number[]
+  /** Per future (measured ruling 4 of the U10 fix round, 2026-12-13): HOW MANY funded years stood on a limit, each read
+   *  exactly as {@link yearOnLimit} reads its years (counted at the very branch that sets that flag in `foldRuleFuture`), so
+   *  it is above 0 exactly where {@link yearOnLimit} is 1, and 0 everywhere that flag is 0. A count of years, not of
+   *  events: a year on a limit is counted once whichever limit it met. Never the bound-event counts
+   *  ({@link yearsAtEssentials}, {@link yearsAtLowerBound}), which disagree with it future by future (m4). */
+  readonly yearsOnLimit: readonly number[]
   /** Per future (the second rails council's "what the row must carry", fact 3): Guardrails, 1 where the future ran out in
    *  a year whose rail age (`ruleRailAge`: the first person's, then the living person's once the first person is the one
    *  gone) is at or past the cut's age (`cutBeforeAge`), when cuts no longer fire; 0 otherwise (a future that lasts, one
@@ -1491,7 +1556,8 @@ export interface SpendingRuleRead {
   readonly coupleEssentialsByYear: readonly number[]
   readonly survivorEssentialsByYear: readonly number[]
   /** RUN-LEVEL, not per future (pass 3c, the 3b verification's ranges R2 and sentences N2 to N4): what the years that
-   *  stood on a limit met ({@link yearOnLimit}'s years, every future's), gathered at fold time per base (the two of you:
+   *  stood on a limit met ({@link yearOnLimit}'s years, every future's, so funded years only: a run-out year never feeds
+   *  it), gathered at fold time per base (the two of you:
    *  before the future's first death; one of you: from it; a household of one's in `couple`). Each base's figures are
    *  read over those years alone, so every end a sentence prints is a figure some counted year met, and a limit no
    *  counted year met is never named. A base is `undefined` where no counted year fell in it. `lowerRatio`: Floor and
@@ -1578,47 +1644,33 @@ export interface SpendingRuleFacts {
    *  essentials, only in a year that spent a cent or more under its plan (pass 3c: at a lower share of 0 the limit is the
    *  plan, and a year at the plan was cut by nothing). The pinned caption's count ("have a year cut to" a limit), and since
    *  pass 3b Floor and Ceiling's count of futures at its lowest everywhere (fact 2 off a limit, the pair's lead). Never
-   *  `cutFutures` or `yearsAtEssentials`, which count bound EVENTS (attack 4). */
+   *  `cutFutures` or `yearsAtEssentials`, which count bound EVENTS (attack 4). Funded years only (the run-out population
+   *  council, 2026-12-13): a future that runs out counts here only if a year BEFORE its run-out year stood on a limit. */
   readonly yearOnLimitFutures: number
+  /** Measured ruling 4 (the U10 fix round, 2026-12-13): the typical number of years on a limit among the futures
+   *  {@link yearOnLimitFutures} counts: the MEDIAN, over exactly those futures (each with at least one such year), of each
+   *  one's count of funded years on a limit (`SpendingRuleRead.yearsOnLimit`), by the engine's one median convention
+   *  (`confidence.ts`' `median`: the middle value, or the mean of the two middle values for an even count, so it can end
+   *  in .5). A whole number of years at least 1, or a half. ABSENT (never a key holding `undefined`) exactly where
+   *  {@link yearOnLimitFutures} is 0. The words print it beside each "at least one year" count; nothing here is rounded. */
+  readonly yearsOnLimitMedian?: number
   /** Pass 3c (the 3b verification's sentences N4): which limits the years {@link yearOnLimitFutures} counts met, over both
    *  bases (`SpendingRuleRead.limitsMet`'s kinds); `undefined` where no year met one. Read on and off a limit, so Floor and
    *  Ceiling's fact 2 off a limit names only the limits met. */
   readonly limitsMet: 'lower' | 'essentials' | 'both' | undefined
-  /** FACT 2's depth: the 1-in-10 deepest year over ALL futures (nearest rank on each future's lowest ratio), as the
-   *  rule's living spending against that same year's plan, both dollar figures, living spending with the out-of-pocket
-   *  medical in neither (the rule's base). `undefined` when that future's rule never asked for less than the plan.
-   *  The U7 caption council (2026-12-12, `docs/decisions/spending-rule-council-u7-caption.md`, item 3) and pass 3 add:
-   *  - `ratio`: the nearest rank's own lowest ratio (the level).
-   *  - `year`, `ruleLiving`, `planLiving`, `atLimit`, `alone`: the REPRESENTATIVE of the futures tied with the pick (their
-   *    lowest ratios within {@link RULE_RATIO_TOLERANCE} of it), taken by content, never by the sort's index (attack 3,
-   *    the review's blocker 4): the base most of the tied futures' low years fall in (the couple's on an even split), then
-   *    the earliest low year in that base, then the lowest future index.
-   *  - `futuresAtOrBelow`: how many futures, over ALL futures, have a lowest ratio at or below the pick's, compared within
-   *    {@link RULE_RATIO_TOLERANCE} (a tie at a limit splits by a float step: 0.82 and 0.8200000000000001 at a lower share
-   *    of 0.18). Never `cutFutures`, which counts bound EVENTS. Off a limit it is at least the nearest rank (ties above
-   *    it join): the tie's count form reads it.
-   *  - `atLimit`: what the representative's lowest year actually spent (`SpendingRuleRead.lowestAtLimit`): Floor and
-   *    Ceiling's lower limit, the essentials, or neither.
-   *  - `alone`: off a limit only, whether the representative's lowest year had one person living (set at fold time);
-   *    `undefined` on a limit, where the caption prints each base's own figures and never the year's base.
-   *  - `limit`: on a limit only, what the years the count includes met in each of the household's bases
-   *    (`SpendingRuleRead.limitsMet`, pass 3c: read over those years alone, never every plan year; never withheld because
-   *    something moves, pass 3b): the two of you (everyone living), and one of you (`undefined` for a household of one,
-   *    and where no counted year fell in that base). `lowerRatio`: Floor and Ceiling's lower limit as a share of the plan's
-   *    living spending (1 less the rule's own lower share), where some counted year met it; `undefined` where none did
-   *    (and for Guardrails). Never the picked future's own year. */
-  readonly deepest:
-    | {
-        readonly ratio: number
-        readonly year: number
-        readonly ruleLiving: number
-        readonly planLiving: number
-        readonly futuresAtOrBelow: number
-        readonly atLimit: 'lower' | 'essentials' | 'none'
-        readonly alone: boolean | undefined
-        readonly limit: RuleLimitsMet | undefined
-      }
-    | undefined
+  /** FACT 2's depth: the 1-in-10 deepest year over ALL futures (nearest rank), as the rule's living spending against that
+   *  same year's plan, both dollar figures, living spending with the out-of-pocket medical in neither (the rule's base).
+   *
+   *  THE RANKING (council wf_a4311f41-1e3, 2026-12-13, the run-out population; it amends R13 item 2 and the caption
+   *  council's item 5): every future is ranked, and a future that RUNS OUT under the rule ranks below every funded level,
+   *  by a branch on its run-out year (`SpendingRuleRead.depletionYears`), never by a made-up ratio; run-outs among
+   *  themselves by run-out year, earliest first, then by index. The funded futures follow by their lowest ratio (a future
+   *  the rule never started in counts as 1, never left out). So the pick is one of three things:
+   *  - `undefined`: a funded future whose rule never asked for less than the plan (nor a cent less).
+   *  - {@link RuleDeepestRanOut} (`ranOut: true`): the pick is a future that ran out, so there is NO level to print (at
+   *    least 1 in 10 futures run out). Only where a funded year met a limit does it carry that limit's figures.
+   *  - {@link RuleDeepestLevel} (no `ranOut` key): a funded future's lowest year, as below. */
+  readonly deepest: RuleDeepestLevel | RuleDeepestRanOut | undefined
   /** FACT 3: futures that still run out under the rule. */
   readonly runOuts: number
   /** FACT 3, Guardrails (the second rails council): of {@link runOuts}, those that ran out at or past the cut's age by the
@@ -1655,6 +1707,55 @@ export interface SpendingRuleFacts {
    *  {@link survivorEssentials}. The engine holds the hold figure at the year's spending, so a spending below the hold
    *  reads here as the spending, never as the hold. */
   readonly coupleEssentials?: { readonly low: number; readonly high: number }
+}
+
+/** FACT 2's depth when the 1-in-10 pick is a future that RAN OUT under the rule ({@link SpendingRuleFacts.deepest}; the run-out
+ *  population council, 2026-12-13): no level, no year, no dollars, so no sentence can print a level, a percentile or "never
+ *  below" there. `limit`: what the funded years {@link SpendingRuleFacts.yearOnLimitFutures} counts met in each base
+ *  (`SpendingRuleRead.limitsMet`, the same figures {@link RuleDeepestLevel}'s `limit` carries on a limit), present exactly
+ *  where some funded year met a limit (the pinned form's figures: the council routes a run-out pick to the pinned form when
+ *  a funded year met a limit), `undefined` where none did. */
+export interface RuleDeepestRanOut {
+  readonly ranOut: true
+  readonly limit: RuleLimitsMet | undefined
+}
+
+/** FACT 2's depth at a funded future's lowest year ({@link SpendingRuleFacts.deepest}): the pick is a future that never ran
+ *  out, so every count and figure here is over the funded ranking's level. The U7 caption council (2026-12-12,
+ *  `docs/decisions/spending-rule-council-u7-caption.md`, item 3), pass 3 and the run-out population council (2026-12-13):
+ *  - `ratio`: the nearest rank's own lowest ratio (the level).
+ *  - `year`, `ruleLiving`, `planLiving`, `atLimit`, `alone`: the REPRESENTATIVE of the futures tied with the pick (their
+ *    lowest ratios within {@link RULE_RATIO_TOLERANCE} of it), taken by content, never by the sort's index (attack 3,
+ *    the review's blocker 4): the base most of the tied futures' low years fall in (the couple's on an even split), then
+ *    the earliest low year in that base, then the lowest future index. A future that ran out is never in the tie, so
+ *    never the representative.
+ *  - `futuresAtOrBelow`: how many futures, over ALL futures, rank at or below the pick: EVERY future that ran out (each
+ *    ranks below every funded level), plus every funded future whose lowest ratio is at or below the pick's, compared
+ *    within {@link RULE_RATIO_TOLERANCE} (a tie at a limit splits by a float step: 0.82 and 0.8200000000000001 at a lower
+ *    share of 0.18). So where {@link SpendingRuleFacts.runOuts} is above 0, this count holds them, and the words that
+ *    print it name the run-outs. Never `cutFutures`, which counts bound EVENTS. Off a limit it is at least the nearest
+ *    rank (ties above it join): the tie's count form reads it.
+ *  - `atLimit`: what the representative's lowest year actually spent (`SpendingRuleRead.lowestAtLimit`): Floor and
+ *    Ceiling's lower limit, the essentials, or neither.
+ *  - `alone`: off a limit only, whether the representative's lowest year had one person living (set at fold time);
+ *    `undefined` on a limit, where the caption prints each base's own figures and never the year's base.
+ *  - `limit`: on a limit only, what the years the count includes met in each of the household's bases
+ *    (`SpendingRuleRead.limitsMet`, pass 3c: read over those years alone, never every plan year; never withheld because
+ *    something moves, pass 3b; funded years only): the two of you (everyone living), and one of you (`undefined` for a
+ *    household of one, and where no counted year fell in that base). `lowerRatio`: Floor and Ceiling's lower limit as a
+ *    share of the plan's living spending (1 less the rule's own lower share), where some counted year met it; `undefined`
+ *    where none did (and for Guardrails). Never the picked future's own year.
+ *  `ranOut` is never present here (the {@link RuleDeepestRanOut} branch's tag): read `d.ranOut === true` to tell them apart. */
+export interface RuleDeepestLevel {
+  readonly ranOut?: undefined
+  readonly ratio: number
+  readonly year: number
+  readonly ruleLiving: number
+  readonly planLiving: number
+  readonly futuresAtOrBelow: number
+  readonly atLimit: 'lower' | 'essentials' | 'none'
+  readonly alone: boolean | undefined
+  readonly limit: RuleLimitsMet | undefined
 }
 
 /** A spending rule's reading as a screen shows it (map gap 9; R11, R13, R14, R16): the rule pass's own count in the

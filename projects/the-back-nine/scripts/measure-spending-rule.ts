@@ -103,6 +103,7 @@ import {
   type LedgerRuleYear,
   type LedgerYearRow,
   type NamedFuture,
+  type RuleDeepestRanOut,
   type SimulationParams,
   type SpendingRule,
   type SpendingRuleFacts,
@@ -1700,6 +1701,12 @@ interface Deepest {
   readonly ruleLiving: number
   readonly planLiving: number
 }
+/** A 1-in-10 pick as printed: none, a future that ran out (the run-out population council, 2026-12-13: no level, so no
+ *  figure), or its level through `level`. */
+const pickWords = (d: Deepest | RuleDeepestRanOut | undefined, level: (x: Deepest) => string): string =>
+  d === undefined ? 'none' : 'ranOut' in d ? 'ran out (1 in 10 futures or more run out)' : level(d)
+/** The engine's pick as a level, or undefined where it is none or ran out (a check that compares one level). */
+const levelOf = (d: SpendingRuleFacts['deepest']): Deepest | undefined => (d === undefined || d.ranOut === true ? undefined : d)
 
 /** What a seed's futures, each read alone on the rule's track, add up to for one rule. Every count names its unit. */
 /** A due move's outcomes on the final form (a cut or a skip), each a count of future-years. */
@@ -3259,13 +3266,18 @@ function manyReading(kind: RuleKind, run: SeedRun, dist: Distribution, read: Spe
       const r = read.lowestRatio[i] ?? RULE_NO_VALUE
       return r === RULE_NO_VALUE ? 1 : r
     }
-    const order = [...idx].sort((a, b) => ratioOf(a) - ratioOf(b) || a - b)
+    // The engine's ranking (the run-out population council, 2026-12-13): a future that ran out ranks below every funded
+    // level, earliest run-out first; a pick that ran out has no level (undefined here, `ranOut` in the engine's facts).
+    const out = (i: number): boolean => read.depletionYears[i] !== NEVER_DEPLETED
+    const order = [...idx].sort((a, b) =>
+      out(a) !== out(b) ? (out(a) ? -1 : 1) : out(a) ? read.depletionYears[a]! - read.depletionYears[b]! || a - b : ratioOf(a) - ratioOf(b) || a - b,
+    )
     const pick = order[Math.max(0, Math.ceil(idx.length / 10) - 1)]!
-    if (!(ratioOf(pick) < 1) || (read.lowestRatioYear[pick] ?? RULE_NO_VALUE) === RULE_NO_VALUE) return undefined
+    if (out(pick) || !(ratioOf(pick) < 1) || (read.lowestRatioYear[pick] ?? RULE_NO_VALUE) === RULE_NO_VALUE) return undefined
     return { ratio: ratioOf(pick), year: read.lowestRatioYear[pick]!, ruleLiving: read.lowestRuleLiving[pick]!, planLiving: read.lowestPlanLiving[pick]! }
   }
   const mine = deepestOf(all)
-  const theirs = facts.deepest
+  const theirs = levelOf(facts.deepest)
   const deepestAgrees = mine === undefined ? theirs === undefined : theirs !== undefined && mine.ratio === theirs.ratio && mine.year === theirs.year && mine.ruleLiving === theirs.ruleLiving && mine.planLiving === theirs.planLiving
   const lasting = all.filter((i) => read.depletionYears[i] === NEVER_DEPLETED)
   const sum = (xs: readonly number[]) => xs.reduce((s, x) => s + x, 0)
@@ -3902,7 +3914,7 @@ function printU4(readings: readonly U4SeedReading[]): void {
   console.log(
     'Each future’s lowest year of living spending under the rule against that year’s plan, up to the year it runs out; the futures ranked by it and the tenth taken (nearest rank; a future the rule never took below the plan counts at 100%). Over all futures (`reduceRuleFacts`’ fact 2 depth) and over the futures that last under the rule. "none" means that future’s rule never asked for less than the plan.\n',
   )
-  const deep = (d: Deepest | undefined, age0: number) => (d === undefined ? 'none' : `${pct(d.ratio)} at age ${age0 + d.year}: $${n0(d.ruleLiving)} against $${n0(d.planLiving)}`)
+  const deep = (d: Deepest | RuleDeepestRanOut | undefined, age0: number) => pickWords(d, (x) => `${pct(x.ratio)} at age ${age0 + x.year}: $${n0(x.ruleLiving)} against $${n0(x.planLiving)}`)
   table(
     ['Seed', 'Rule', 'All futures', 'Futures that last under the rule (how many)'],
     readings.flatMap((r) => kindsOf(r).map((k) => {
@@ -3989,7 +4001,7 @@ function printCounts(runs: readonly SeedRun[], kinds: readonly RuleKind[], typed
         `${r4(dist.survivalFraction)} (${ofTen(dist.survivalFraction)})`, `${r4(read.survivalFraction)} (${ofTen(read.survivalFraction)})`,
         `${n0(count(read.cuts))} / ${n0(sum(read.cuts))}`, `${n0(count(read.raises))} / ${n0(sum(read.raises))}`, n0(sum(read.skips)),
         `${n0(count(read.yearsAtLowerBound))} / ${n0(sum(read.yearsAtLowerBound))}`, n0(count(read.yearsAbovePlan)),
-        facts.drift === undefined ? dash : `${facts.drift.age}: ${pct(facts.drift.ratio, 2)}`, facts.deepest === undefined ? dash : pct(facts.deepest.ratio, 2),
+        facts.drift === undefined ? dash : `${facts.drift.age}: ${pct(facts.drift.ratio, 2)}`, facts.deepest === undefined ? dash : pickWords(facts.deepest, (x) => pct(x.ratio, 2)),
         `${n0(facts.lostFutures)} / ${n0(facts.lostFuturesAbovePlan)}`, fingerprint(JSON.stringify(read)), ((Date.now() - t0) / 1000).toFixed(1),
       ])
       console.error(`  counts: ${run.key} ${kind} (${((Date.now() - t0) / 1000).toFixed(1)} s)`)
@@ -4350,7 +4362,7 @@ function printRerun(readings: readonly U4SeedReading[]): void {
   console.log('## R.3 Q1’s reports (no line on them)\n')
   console.log('### Each seed’s 1-in-10 deepest year, and its middle at the first person’s 90\n')
   console.log('The deepest year is `reduceRuleFacts`’ own (each future’s lowest year of living spending under the rule against that year’s plan, the futures ranked, the tenth taken). The middle at 90 is `Distribution.rule`’s median of that ratio over the futures with someone living when the first person would be 90.\n')
-  const deepCell = (d: Deepest | undefined, age0: number) => (d === undefined ? 'none' : `${pct(d.ratio)} at age ${age0 + d.year}: $${n0(d.ruleLiving)} against $${n0(d.planLiving)}`)
+  const deepCell = (d: Deepest | RuleDeepestRanOut | undefined, age0: number) => pickWords(d, (x) => `${pct(x.ratio)} at age ${age0 + x.year}: $${n0(x.ruleLiving)} against $${n0(x.planLiving)}`)
   table(
     ['Seed', 'Rule', 'The 1-in-10 deepest year (all futures)', 'Middle at 90 (futures)'],
     readings.flatMap((r) =>
@@ -4569,7 +4581,7 @@ function printRerun(readings: readonly U4SeedReading[]): void {
     console.log(
       'Remedy 4 fires in a watched year covered at the multiplier after the hold, with that multiplier under 1 and the opening savings at or above the steady-market savings the year opened with; it sets m to 1 as the year’s result, a raise fired the same year undone or trimmed to 1. "Line 4’s years it did not set back" counts line 4’s own years (the trigger, as the line is worded) where m was not set to 1 that year: 0 by construction under remedy 4, and line 4’s whole count where remedy 4 is not planted. Remedy 5 holds back whole a raise whose landing year is covered at the full raised multiplier when m was at or over 1 before it, and trims to 1 such a raise from under 1 whose full size would cross 1; a raise that moved m keeps its raise flag and counts in the tallies, one held back whole does not. The lasting count, the futures with a year above the plan and the deepest year are the costs the remedies are read by.\n',
     )
-    const deep1 = (d: Deepest | undefined, age0: number) => (d === undefined ? 'none' : `${pct(d.ratio)} at age ${age0 + d.year}`)
+    const deep1 = (d: Deepest | RuleDeepestRanOut | undefined, age0: number) => pickWords(d, (x) => `${pct(x.ratio)} at age ${age0 + x.year}`)
     table(
       ['Seed', 'Rule', 'Lasting (of 10)', 'Remedy 4: years it fired; futures; the worst year', 'Of those years, a raise fired the same year (undone or trimmed)', 'Line 4’s years it did not set back', 'Remedy 5: raises held back whole; futures; the worst year', 'Raises trimmed to 1', 'Raise events (the rows)', 'Futures with a year above the plan', 'The 1-in-10 deepest year'],
       readings.flatMap((r) =>
@@ -4687,7 +4699,7 @@ function printVs(arm1: readonly U4SeedReading[], other: readonly U4SeedReading[]
           return `${dir}s ${SPLIT_LABEL[s]}: ${ratio.toFixed(2)}× (${n0(ev(x))})${ratio > 2 && (s === 'eq' || s === 'eqA' || s === 'eqP' || ev(x) >= 50) ? ' **over 2×**' : ''}`
         }).join(', ')).join('; ')
       }
-      const deep = (x: U4SeedReading, u: U4RuleReading) => (u.facts.deepest === undefined ? 'none' : `${pct(u.facts.deepest.ratio)} at ${x.age0 + u.facts.deepest.year}`)
+      const deep = (x: U4SeedReading, u: U4RuleReading) => pickWords(u.facts.deepest, (d) => `${pct(d.ratio)} at ${x.age0 + d.year}`)
       const cnt = (u: U4RuleReading) => `${pct(u.ruleSurvival, 2)} (${ofTen(u.ruleSurvival)}); cuts ${n0(u.many.futuresWithCut)} futures, raises ${n0(u.many.futuresWithRaise)}, a year above the plan ${n0(u.many.futuresAbovePlan)}`
       rows.push([sn(r1), KIND_LABEL[k], `${cnt(a)} / ${cnt(b)}`, `${l2(r1, a)} / ${l2(r2, b)}`, `arm 1: ${surv(a)}. This arm: ${surv(b)}`, `${share(a.facts.afterDeathCutFutures ?? 0, a.futures)} / ${share(b.facts.afterDeathCutFutures ?? 0, b.futures)}`, `${deep(r1, a)} / ${deep(r2, b)}`])
     }
@@ -4760,7 +4772,7 @@ function printCosts(arm1: readonly U4SeedReading[], letter: readonly U4SeedReadi
   )
   console.log('#### The deepest year at the 1-in-10 future\n')
   console.log('Each future’s lowest year of living spending under the rule against that year’s plan, up to the year it runs out; the futures ranked and the tenth taken (`reduceRuleFacts`’ own over all futures; the script’s over the futures that last). "none" means that future’s rule never asked for less than the plan.\n')
-  const deep = (d: Deepest | undefined, age0: number) => (d === undefined ? 'none' : `${pct(d.ratio)} at age ${age0 + d.year}: $${n0(d.ruleLiving)} against $${n0(d.planLiving)}`)
+  const deep = (d: Deepest | RuleDeepestRanOut | undefined, age0: number) => pickWords(d, (x) => `${pct(x.ratio)} at age ${age0 + x.year}: $${n0(x.ruleLiving)} against $${n0(x.planLiving)}`)
   table(
     ['Seed', 'Rule', 'All futures: rebuilt', 'All futures: letter', 'Futures that last: rebuilt (how many)', 'Futures that last: letter (how many)'],
     pairs.map(({ r1, r3, k, a, b }) => [sn(r1), KIND_LABEL[k], deep(a.facts.deepest, r1.age0), deep(b.facts.deepest, r3.age0), `${deep(a.deepestLasting, r1.age0)} (${n0(a.lastingFutures)})`, `${deep(b.deepestLasting, r3.age0)} (${n0(b.lastingFutures)})`]),
@@ -5504,7 +5516,7 @@ function printFinal(readings: readonly U4SeedReading[], base: readonly U4SeedRea
         ub === undefined ? `${n0(u.many.futuresWithCut)}; ${n0(u.many.cutsTotal)}` : `${n0(ub.many.futuresWithCut)}; ${n0(ub.many.cutsTotal)} / ${n0(u.many.futuresWithCut)}; ${n0(u.many.cutsTotal)}`,
         ub === undefined ? `${n0(u.many.futuresWithRaise)}; ${n0(u.many.raisesTotal)}` : `${n0(ub.many.futuresWithRaise)}; ${n0(ub.many.raisesTotal)} / ${n0(u.many.futuresWithRaise)}; ${n0(u.many.raisesTotal)}`,
         k === 'G' ? (ub === undefined ? n0(u.many.skipsTotal) : `${n0(ub.many.skipsTotal)} / ${n0(u.many.skipsTotal)}`) : dash,
-        `${ub === undefined ? '' : `${ub.facts.deepest === undefined ? dash : pct(ub.facts.deepest.ratio, 2)} / `}${u.facts.deepest === undefined ? dash : pct(u.facts.deepest.ratio, 2)}`,
+        `${ub === undefined ? '' : `${ub.facts.deepest === undefined ? dash : pickWords(ub.facts.deepest, (x) => pct(x.ratio, 2))} / `}${u.facts.deepest === undefined ? dash : pickWords(u.facts.deepest, (x) => pct(x.ratio, 2))}`,
         `${ub === undefined ? '' : `${n0(ub.many.futuresAtEssentials)} / `}${n0(u.many.futuresAtEssentials)}`,
         `${n0(sum(w.stuckByYear))}; ${worstCell(r, b4)}`,
         `${n0(fin.underPlanYears)}; ${n0(fin.underPlanNotKeptYears)}; $${n0(fin.underPlanNotKeptDollars)}`,

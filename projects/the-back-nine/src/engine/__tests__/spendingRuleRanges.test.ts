@@ -17,13 +17,16 @@ import { buildSpineParams } from '@intake/intakeMap'
 import { floorCeilingAtDefaults, guardrailsAtDefaults } from '@intake/spendingRuleDefaults'
 import { DEV_SEEDS } from '@ui/devSeeds'
 import type { ScenarioDraft } from '@store/memoryModel'
-import type { BudgetLineItem, RuleLimitBase, SpendingRule, SpendingRuleRead } from '@shared/model'
+import { NEVER_DEPLETED, type BudgetLineItem, type RuleLimitBase, type SpendingRule, type SpendingRuleRead } from '@shared/model'
 
 interface Folded {
+  readonly p: number
   readonly rule: SpendingRule
   readonly facts: RulePass['facts']
   readonly terms: RulePass['terms']
   readonly ruleLiving: readonly number[]
+  /** The year the rule's pass ran out, or NEVER_DEPLETED: its run-out year is recorded at the rule's ask, never counted. */
+  readonly depletionYear: number
 }
 const record: { on: boolean; futures: Folded[] } = { on: false, futures: [] }
 vi.mock('@engine/spendingRule', async (importOriginal) => {
@@ -31,8 +34,8 @@ vi.mock('@engine/spendingRule', async (importOriginal) => {
   return {
     ...real,
     foldRuleFuture: (...args: Parameters<typeof real.foldRuleFuture>) => {
-      const [, , pass] = args
-      if (record.on) record.futures.push({ rule: pass.rule, facts: pass.facts, terms: [...pass.terms], ruleLiving: [...pass.tally.ruleLiving] })
+      const [, p, pass, , depletionYear] = args
+      if (record.on) record.futures.push({ p, rule: pass.rule, facts: pass.facts, terms: [...pass.terms], ruleLiving: [...pass.tally.ruleLiving], depletionYear })
       return real.foldRuleFuture(...args)
     },
   }
@@ -107,17 +110,30 @@ describe('pass 3c, on real runs: every printed end is a figure some counted year
       expect(record.futures.length, '[test setup] one fold per future that ran').toBeGreaterThan(300)
       const bases: Record<'couple' | 'alone', CountedYear[]> = { couple: [], alone: [] }
       let counted = 0
+      // Funded years only (the run-out population council, 2026-12-13): a future that ran out is read up to the year
+      // before its run-out year. Each future's years on a limit are counted too (measured ruling 4).
+      const years: number[] = []
       for (const f of record.futures) {
-        let onLimit = false
-        for (let t = f.facts.startYear; t < f.ruleLiving.length; t++) {
+        let onLimit = 0
+        const funded = f.depletionYear === NEVER_DEPLETED ? f.ruleLiving.length : f.depletionYear
+        for (let t = f.facts.startYear; t < funded; t++) {
           const kind = limitSpent(f.rule, f.terms[t], f.ruleLiving[t]!)
           if (kind === null) continue
-          onLimit = true
+          onLimit++
           bases[f.facts.firstDeathYear !== undefined && t >= f.facts.firstDeathYear ? 'alone' : 'couple'].push({ kind, spent: f.ruleLiving[t]!, plan: f.terms[t]!.living })
         }
-        if (onLimit) counted++
+        if (onLimit > 0) {
+          counted++
+          years.push(onLimit)
+        }
+        expect(read.yearsOnLimit[f.p], `${label}: future ${f.p}'s years on a limit`).toBe(onLimit)
       }
       expect(facts.yearOnLimitFutures, `${label}: the count`).toBe(counted)
+      // The typical count: the middle of the counted futures' years (the mean of the two middles for an even count).
+      const sorted = [...years].sort((a, b) => a - b)
+      const mid = sorted.length >> 1
+      const typical = sorted.length === 0 ? undefined : sorted.length % 2 === 1 ? sorted[mid] : (sorted[mid - 1]! + sorted[mid]!) / 2
+      expect(facts.yearsOnLimitMedian, `${label}: the typical years on a limit`).toBe(typical)
       // A lower share of 0: no year was cut, so nothing counts and no limit prints.
       if (label.endsWith('fc0')) expect(counted, `${label}: no year under its plan`).toBe(0)
       const whole = (v: number) => Math.round(v)
@@ -148,8 +164,8 @@ describe('pass 3c, on real runs: every printed end is a figure some counted year
       }
       // On a limit, the caption's figures are these; off one, none print.
       const d = facts.deepest
-      if (d !== undefined && d.atLimit !== 'none') expect(d.limit, `${label}: the caption reads the counted years' figures`).toBe(read.limitsMet)
-      if (label === 'car0_fc' || label === 'rated_fc' || label === 'mortgagefc' || label === 'rampfc') expect(d?.atLimit, `[test setup] ${label}'s pick sits on a limit`).not.toBe('none')
+      if (d !== undefined && (d.ranOut === true ? d.limit !== undefined : d.atLimit !== 'none')) expect(d.limit, `${label}: the caption reads the counted years' figures`).toBe(read.limitsMet)
+      if (label === 'car0_fc' || label === 'rated_fc' || label === 'mortgagefc' || label === 'rampfc') expect(d !== undefined && d.ranOut !== true ? d.atLimit : undefined, `[test setup] ${label}'s pick sits on a limit`).not.toBe('none')
     })
   }
 })

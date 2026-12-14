@@ -49,7 +49,7 @@ import {
   isDepleted,
   type DateRuleOutcome,
   type DateTrackOutcome,
-  type Headline, type RuleLimitBase, type RuleLimitSpan, type RuleLimitsMet,
+  type Headline, type RuleDeepestLevel, type RuleDeepestRanOut, type RuleLimitBase, type RuleLimitSpan, type RuleLimitsMet,
   type SavedRecommendationV3,
   type SpendingRuleFacts,
   type SpendingRuleSummary,
@@ -614,8 +614,13 @@ const hundredDollars = (v: number): string => formatEnteredDollar(Math.round(v /
 /** A plan figure printed exact to the dollar (the limit and the plan it is read against). */
 const exactDollars = (v: number): string => formatEnteredDollar(Math.round(v))
 
-/** The low year sits on a limit the engine flagged from what that year SPENT (the caption council's item 3b). */
-const onLimit = (d: NonNullable<SpendingRuleFacts['deepest']>): boolean => d.atLimit !== 'none'
+/** The 1-in-10 pick as the engine reads it: a funded future's level, or a future that ran out (no level). */
+type RuleDeepest = RuleDeepestLevel | RuleDeepestRanOut
+
+/** The low year sits on a limit the engine flagged from what that year SPENT (the caption council's item 3b). A pick that
+ *  ran out (the run-out population council, 2026-12-13) takes the pinned form wherever a funded year met a limit: the
+ *  engine hands that limit's figures exactly then. */
+const onLimit = (d: RuleDeepest): boolean => (d.ranOut === true ? d.limit !== undefined : d.atLimit !== 'none')
 
 /** The 1-in-10 low year OFF a limit: its pair on a $100 grain, and a pair that would print alike prints exact (insight
  *  174's pair rule); the base named where the plan holds medical. A true percentile ("1 in 10 … or less") wherever the
@@ -624,7 +629,7 @@ const onLimit = (d: NonNullable<SpendingRuleFacts['deepest']>): boolean => d.atL
  *  are is said beside the DOLLARS, the two of you's or one of you's (pass 3b, the six-lens review's sentences S4, for the
  *  tie; pass 4, the Caddie's re-read, for the percentile: beside the share it read as a cut only the survivor takes).
  *  `pair`: the pair law's depth sentence, after its count (never "With <rule>," again). */
-function offLimitWords(rule: string, self: string, d: NonNullable<SpendingRuleFacts['deepest']>, futures: number, ctx: RuleWordsContext, pair: boolean): string {
+function offLimitWords(rule: string, self: string, d: RuleDeepestLevel, futures: number, ctx: RuleWordsContext, pair: boolean): string {
   const grained = [hundredDollars(d.ruleLiving), hundredDollars(d.planLiving)] as const
   const dollars = grained[0] === grained[1] ? [formatEnteredDollar(Math.round(d.ruleLiving)), formatEnteredDollar(Math.round(d.planLiving))] : grained
   const base = !ctx.couple ? null : d.alone === true ? 'alone' : 'couple'
@@ -646,7 +651,7 @@ const figuresOf = (b: RuleLimitBase | undefined): RuleLimitFigures | null =>
  *  them, else both, "whichever is higher"), its percent from the engine's `lowerRatio` wherever a counted year met the
  *  lower limit, and each base's figures, never withheld because something moves (the six-lens review's S1, F1, F2, F5).
  *  The screen divides nothing. */
-function pinnedFormOf(style: SpendingStyleKind, d: NonNullable<SpendingRuleFacts['deepest']>, self: string, ctx: RuleWordsContext): RulePinnedForm {
+function pinnedFormOf(style: SpendingStyleKind, d: Pick<RuleDeepest, 'limit'>, self: string, ctx: RuleWordsContext): RulePinnedForm {
   const lim = d.limit
   const couple = figuresOf(lim?.couple)
   const alone = figuresOf(lim?.alone)
@@ -672,7 +677,7 @@ const formRanged = (f: RulePinnedForm): boolean => [f.couple, f.alone].some((b) 
  *  engine's count of futures with ANY year on a limit (the population "have a year cut to" names, in either base), the
  *  limit it names, and each base's dollars. Never "1 in 10", "or less" or "or further". `rule` null: the pair law's second
  *  sentence. */
-function pinnedWords(rule: string | null, self: string, d: NonNullable<SpendingRuleFacts['deepest']>, facts: SpendingRuleFacts, ctx: RuleWordsContext): string {
+function pinnedWords(rule: string | null, self: string, d: Pick<RuleDeepest, 'limit'>, facts: SpendingRuleFacts, ctx: RuleWordsContext): string {
   const share = futuresOf(facts.yearOnLimitFutures, facts.futures)
   return slots.probabilityRulePinned(rule, share.words, share.plural, pinnedFormOf(facts.style, d, self, ctx), ctx.medical)
 }
@@ -698,9 +703,19 @@ const movesReserve = (lead: RulePinnedForm['lead'], ctx: RuleWordsContext): stri
     ),
   )
 
-/** The low year's sentence: pinned on a limit, else off one. Fact 2's tail and the caption's figure. */
-function lowWords(rule: string, self: string, d: NonNullable<SpendingRuleFacts['deepest']>, facts: SpendingRuleFacts, ctx: RuleWordsContext): string {
-  return onLimit(d) ? pinnedWords(rule, self, d, facts, ctx) : offLimitWords(rule, self, d, facts.futures, ctx, false)
+/** The low year's sentence: pinned on a limit, else off one. Fact 2's tail and the caption's figure. A pick that ran out
+ *  with no funded year on a limit has no low year: null (the run-out population council routes fact 2 to end after its cut
+ *  count there, and the caption to fact 3's run-out count, {@link ranOutFigure}). */
+function lowWords(rule: string, self: string, d: RuleDeepest, facts: SpendingRuleFacts, ctx: RuleWordsContext): string | null {
+  if (onLimit(d)) return pinnedWords(rule, self, d, facts, ctx)
+  return d.ranOut === true ? null : offLimitWords(rule, self, d, facts.futures, ctx, false)
+}
+
+/** The caption's figure where the 1-in-10 pick ran out with no funded year on a limit (the run-out population council,
+ *  2026-12-13: "a low-year caption prints probabilityRuleFactRunOuts"): fact 3's own count of futures that run out. */
+function ranOutFigure(facts: SpendingRuleFacts, rule: string): string {
+  const runOuts = futuresOf(facts.runOuts, facts.futures)
+  return slots.probabilityRuleFactRunOuts(runOuts.words, runOuts.plural, rule)
 }
 
 /** THE PRICE FIGURE. One rule on the page (the seat council's item 2, as amended): fact 1's drift where it prints below
@@ -724,12 +739,13 @@ function priceFigure(facts: SpendingRuleFacts, ctx: RuleWordsContext, self: stri
     const cut = futuresOf(facts.style === 'guardrails' ? (facts.anyCutFutures ?? facts.cutFutures) : facts.yearOnLimitFutures, facts.futures)
     const lead = slots.probabilityRulePairCuts(name, cut.words, cut.plural, facts.style, facts.style === 'guardrails' && side.skip)
     if (d === undefined) return `${lead} ${slots.probabilityRuleNeverBelow(name, self)}`
-    return `${lead} ${onLimit(d) ? pinnedWords(null, self, d, facts, ctx) : offLimitWords(name, self, d, facts.futures, ctx, true)}`
+    if (onLimit(d)) return `${lead} ${pinnedWords(null, self, d, facts, ctx)}`
+    return `${lead} ${d.ranOut === true ? ranOutFigure(facts, name) : offLimitWords(name, self, d, facts.futures, ctx, true)}`
   }
   if (facts.style === 'guardrails' && facts.drift !== undefined && Math.round(facts.drift.ratio * 100) <= 99) {
     return slots.probabilityRuleDrift(name, shareOfPlan(facts.drift.ratio), self, slots.probabilityRuleWhen(ctx.name, facts.drift.age))
   }
-  if (d !== undefined) return `${lowWords(name, self, d, facts, ctx)}${cutLess}`
+  if (d !== undefined) return `${lowWords(name, self, d, facts, ctx) ?? ranOutFigure(facts, name)}${cutLess}`
   return slots.probabilityRuleNeverBelow(name, self)
 }
 
@@ -951,7 +967,7 @@ function widthsOf(drafts: readonly ScenarioDraft[], styles: readonly SpendingSty
   const ceilings = drafts.map(plannedLivingCeiling)
   const bases = shown.flatMap((f) => [f.deepest?.limit?.couple, f.deepest?.limit?.alone].filter((b): b is RuleLimitBase => b !== undefined))
   const shownDollars = [
-    ...shown.flatMap((f) => (f.deepest === undefined ? [] : [f.deepest.planLiving, f.deepest.ruleLiving])),
+    ...shown.flatMap((f) => (f.deepest === undefined || f.deepest.ranOut === true ? [] : [f.deepest.planLiving, f.deepest.ruleLiving])),
     ...bases.flatMap((b) => [b.planHigh, b.limitHigh]),
   ]
   const unbounded = ceilings.some((c) => c === null)
@@ -1154,7 +1170,10 @@ function factsOf(facts: SpendingRuleFacts, ctx: RuleWordsContext, self: string, 
         : slots.probabilityRuleFactDrift(when, shareOfPlan(drift.ratio), self, futuresOf(drift.living, n).words, ctx.couple),
   })
   const d = facts.deepest
-  const low = d !== undefined ? lowWords(name, self, d, facts, ctx) : slots.probabilityRuleNeverBelow(name, self)
+  // A pick that ran out with no funded year on a limit has no low year: fact 2 ends after its count (the run-out
+  // population council, 2026-12-13); fact 3 below gives the run-outs.
+  const lowOrNone = d !== undefined ? lowWords(name, self, d, facts, ctx) : slots.probabilityRuleNeverBelow(name, self)
+  const low = lowOrNone === null ? '' : ` ${lowOrNone}`
   // A range says once more, in fact 2, that its dollars move with the year (never where only the plan moves).
   const form = d !== undefined && onLimit(d) ? pinnedFormOf(facts.style, d, self, ctx) : undefined
   const moves = form !== undefined && formRanged(form) ? ` ${limitMovesOf(d?.limit, ctx)}` : ''
@@ -1163,7 +1182,7 @@ function factsOf(facts: SpendingRuleFacts, ctx: RuleWordsContext, self: string, 
     const cut = futuresOf(facts.cutFutures, n)
     const s = extra.stops
     const stops = s === undefined ? '' : ` ${slots.probabilityRuleStops(s.cutBeforeAge, s.raiseBeforeAge, ctx.name, ctx.secondName, s.skip)}`
-    out.push({ label: copy.probabilityRuleFactCutsLabel, text: `${slots.probabilityRuleFactCuts(cut.words, cut.plural, ctx.couple, s?.skip === true)}${stops} ${low}${moves}${medApart}` })
+    out.push({ label: copy.probabilityRuleFactCutsLabel, text: `${slots.probabilityRuleFactCuts(cut.words, cut.plural, ctx.couple, s?.skip === true)}${stops}${low}${moves}${medApart}` })
   } else {
     // On a limit the low year IS the count of futures with a year on either limit: nothing else is counted beside it. Off
     // one, that same count (what the years SPENT, never bound events: pass 3b), then the low year off a limit. After the
@@ -1172,7 +1191,7 @@ function factsOf(facts: SpendingRuleFacts, ctx: RuleWordsContext, self: string, 
     const atLimit = futuresOf(facts.yearOnLimitFutures, n)
     const cutLess = cutLessShown(facts, extra.lowerShare) ? ` ${copy.probabilityRuleFactLimitCutLess}` : ''
     const text =
-      form !== undefined ? `${low}${moves}${cutLess}` : `${slots.probabilityRuleFactLimitAny(atLimit.words, atLimit.plural, ctx.essentials, facts.limitsMet)}${cutLess} ${low}`
+      form !== undefined ? `${low.trimStart()}${moves}${cutLess}` : `${slots.probabilityRuleFactLimitAny(atLimit.words, atLimit.plural, ctx.essentials, facts.limitsMet)}${cutLess}${low}`
     out.push({ label: copy.probabilityRuleFactLimitLabel, text: `${text}${medApart}${extra.ceiling}` })
   }
   const runOuts = futuresOf(facts.runOuts, n)

@@ -37,7 +37,8 @@ import { medicareCostTrend } from '@engine/constants'
 import { decisionSurfaceIdentical } from '@engine/validation/rankingStability'
 import { compileBudget } from '@budget/budgetToSpending'
 import { isSurvivorSticky } from '@budget/budgetModel'
-import { buildSpineParams } from '@intake/intakeMap'
+import { buildDateInput, buildSpineParams } from '@intake/intakeMap'
+import { buildCandidateParams, DATE_SEARCH_PATHS } from '@engine/dateSearch'
 import { DEV_SEEDS } from '@ui/devSeeds'
 import {
   NEVER_DEPLETED,
@@ -1398,7 +1399,7 @@ describe('the wire carries Distribution.rule field by field, its unread shape in
     // Packed as typed arrays, each buffer distinct (each joins the transfer list).
     expect(wire.rule.depletionYears).toBeInstanceOf(Int32Array)
     expect(wire.rule.lowestRatio).toBeInstanceOf(Float64Array)
-    expect(new Set(ruleWireBuffers(wire.rule)).size).toBe(28)
+    expect(new Set(ruleWireBuffers(wire.rule)).size).toBe(29)
     const back = fromWire(wire)
     if (!back.ok) throw new Error('[test] the wire did not resolve')
     expect(back.result.distribution.rule).toEqual(direct.rule)
@@ -1409,7 +1410,7 @@ describe('the wire carries Distribution.rule field by field, its unread shape in
     expect(fcDirect.limitsMet.couple ?? fcDirect.limitsMet.alone, 'a base met, so the round trip compares figures').toBeDefined()
     const fcWire = runEngine(pf, 21)
     if (fcWire.kind !== 'resolved' || fcWire.rule === undefined || 'unread' in fcWire.rule) throw new Error('[test] expected a read Floor and Ceiling rule')
-    expect(new Set(ruleWireBuffers(fcWire.rule)).size).toBe(28)
+    expect(new Set(ruleWireBuffers(fcWire.rule)).size).toBe(29)
     const cloned = fromWire(structuredClone(fcWire))
     if (!cloned.ok) throw new Error('[test] the cloned wire did not resolve')
     expect(cloned.result.distribution.rule).toEqual(fcDirect)
@@ -1824,7 +1825,40 @@ describe('the reading, gathered future by future and reduced (KTD7)', () => {
     expect(bins.lowestAtLimit).toEqual([RULE_LIMIT.lower, RULE_LIMIT.essentials, RULE_LIMIT.none, RULE_LIMIT.essentials, RULE_LIMIT.essentials, RULE_LIMIT.none])
     expect(bins.lowestAlone).toEqual([0, 0, 1, 0, 0, 1])
     expect(bins.ranOutPastCutAge).toEqual([0, 0, 0, 1, 0, 0])
-    expect(bins.yearOnLimit).toEqual([1, 1, 0, 1, 1, 0])
+    // Future 4's only year at its essentials is the year it ran out, recorded at the rule's ask: it never counts (the run-out
+    // population council, 2026-12-13), whatever its lowest year read. Future 3's two funded years at them count; its
+    // run-out year does not (measured ruling 4's count of years, beside the flag).
+    expect(bins.yearOnLimit).toEqual([1, 1, 0, 1, 0, 0])
+    expect(bins.yearsOnLimit).toEqual([1, 1, 0, 2, 0, 0])
+  })
+
+  it('the run-out population council (2026-12-13): a run-out year never feeds the flag, the count of years or the limits met; the funded years before it do', () => {
+    const bins = newRuleReadingBins(3, 6)
+    const couple = { netUnclamped: 50_000, living: 80_000, cuttable: 32_000 }
+    // A year whose essentials are lower ($40,000), only ever met in a run-out year: its figure must reach no base.
+    const lower = { netUnclamped: 50_000, living: 80_000, cuttable: 40_000 }
+    // Future 0: at its essentials ($48,000) in years 1 and 2, then runs out in year 3 at the $40,000 essentials.
+    foldRuleFuture(bins, 0, { rule: GUARDRAILS, terms: [couple, couple, couple, lower], facts: FACTS, tally: tallyOf([1, 0.6, 0.6, 0.5], [80_000, 48_000, 48_000, 40_000], fill(4, 80_000)) }, 6, 3)
+    // Future 1: runs out in year 2, its only year at the essentials.
+    foldRuleFuture(bins, 1, { rule: GUARDRAILS, terms: [couple, couple, lower], facts: FACTS, tally: tallyOf([1, 1, 0.5], [80_000, 80_000, 40_000], fill(3, 80_000)) }, 6, 2)
+    // Future 2: lasts, at its essentials in three of its years.
+    foldRuleFuture(bins, 2, { rule: GUARDRAILS, terms: Array.from({ length: 6 }, () => couple), facts: FACTS, tally: tallyOf([1, 0.6, 0.6, 0.6, 1, 1], [80_000, 48_000, 48_000, 48_000, 80_000, 80_000], fill(6, 80_000)) }, 6, NEVER_DEPLETED)
+    expect(bins.yearOnLimit).toEqual([1, 0, 1])
+    expect(bins.yearsOnLimit).toEqual([2, 0, 3])
+    // The lowest ratio is still read up to the run-out year (fact 1's population and the per-future lows are unchanged).
+    expect(bins.lowestRatio).toEqual([0.5, 0.5, 0.6])
+    const plan = {
+      survivorPlanLivingByYear: fill(6, 60_000),
+      survivorLowerLimitByYear: fill(6, RULE_NO_VALUE),
+      couplePlanLivingByYear: fill(6, 80_000),
+      coupleLowerLimitByYear: fill(6, RULE_NO_VALUE),
+      coupleEssentialsByYear: fill(6, 48_000),
+      survivorEssentialsByYear: fill(6, 36_000),
+    }
+    const r = finishRuleReading(bins, 'guardrails', 3, (sorted) => bandPercentile(sorted, 0.5), plan)
+    // Only the funded years' $48,000 reached the base; the run-out years' $40,000 never did.
+    expect(r.limitsMet.couple).toEqual({ kind: 'essentials', limitLow: 48_000, limitHigh: 48_000, planLow: 80_000, planHigh: 80_000, lower: undefined, essentials: { low: 48_000, high: 48_000 } })
+    expect(r.yearsOnLimit).toEqual([2, 0, 3])
   })
 
   it('pass 3: a year on a limit is ANY year from the start, not the lowest one (the review’s blocker 1); the boundaries the review named', () => {
@@ -1915,6 +1949,24 @@ describe('the reading, gathered future by future and reduced (KTD7)', () => {
     expect(gr.limitsMet).toEqual({ couple: { kind: 'essentials', limitLow: 48_000, limitHigh: 48_000, planLow: 80_000, planHigh: 80_000, lower: undefined, essentials: { low: 48_000, high: 48_000 } }, alone: undefined, lowerRatio: undefined })
   })
 
+  it('measured ruling 4 on a real run: dateguardrails at its rule date (offset 7, the date route’s own call at 16,000 futures) counts 4,140 futures with a funded year on a limit, typically 11 years each', () => {
+    // Pinned AFTER the run-out population council's change (built first, as the brief orders): the measured ruling's 4,155
+    // futures and 12 years counted each run-out year at the rule's ask. 15 futures whose only year on the essentials was
+    // their run-out year leave the count, and the typical count of the rest falls to 11. Every figure is recounted here
+    // from the reading's own per-future arrays (the fold writes the flag and the count together).
+    const d = DEV_SEEDS.dateguardrails
+    const input = buildDateInput(d)
+    if (input === null) throw new Error('[test] dateguardrails builds no date input')
+    const params = buildCandidateParams(input, 7, DATE_SEARCH_PATHS.final)
+    const out = dist(simulate(params, d.seed!))
+    const r = read(out.rule)
+    const f = reduceRuleFacts(r, params.people[0]!.currentAge, out.depletionYears)
+    const counted = r.yearsOnLimit.filter((n) => n > 0).sort((x, y) => x - y)
+    expect(counted.length).toBe(r.yearOnLimit.filter((x) => x === 1).length)
+    expect([f.futures, f.yearOnLimitFutures, f.yearsOnLimitMedian]).toEqual([16_000, 4_140, 11])
+    expect(counted[(counted.length - 1) >> 1]! + counted[counted.length >> 1]!).toBe(22)
+  })
+
   it('pass 3 on real runs: each new fact recounts from the reading’s own per-future arrays; a future whose lowest year is on a limit always has a year on one, and on `budgetguardrails` some futures have one with their lowest year off it; the pick’s representative sits in the tie', () => {
     const b = seed('budgetguardrails', 2000)
     const runs = [
@@ -1927,15 +1979,19 @@ describe('the reading, gathered future by future and reduced (KTD7)', () => {
       const r = read(d.rule)
       const f = reduceRuleFacts(r, p.people[0]!.currentAge, d.depletionYears)
       expect(f.yearOnLimitFutures, label).toBe(r.yearOnLimit.filter((x) => x === 1).length)
+      // A FUNDED lowest year on a limit is a year on a limit (the run-out population council, 2026-12-13: a run-out year is
+      // recorded at the rule's ask and never counts, so a future whose lowest year is its run-out year may count none).
       r.lowestAtLimit.forEach((c, i) => {
-        if (c === RULE_LIMIT.lower || c === RULE_LIMIT.essentials) expect(r.yearOnLimit[i], `${label}: future ${i}`).toBe(1)
+        const funded = r.depletionYears[i] === NEVER_DEPLETED || r.lowestRatioYear[i]! < r.depletionYears[i]!
+        if ((c === RULE_LIMIT.lower || c === RULE_LIMIT.essentials) && funded) expect(r.yearOnLimit[i], `${label}: future ${i}`).toBe(1)
       })
+      r.yearOnLimit.forEach((x, i) => expect(x === 1, `${label}: future ${i}, the flag and the count of years agree`).toBe(r.yearsOnLimit[i]! > 0))
       if (r.style === 'guardrails') {
         expect(f.anyCutFutures, label).toBe(r.cuts.filter((c) => c > 0).length)
         expect(f.anyCutFutures!, label).toBeGreaterThanOrEqual(f.cutFutures)
       }
       const deep = f.deepest
-      if (deep !== undefined) expect(Math.abs(deep.ruleLiving / deep.planLiving - deep.ratio), `${label}: the representative is tied with the pick`).toBeLessThan(1e-9)
+      if (deep !== undefined && deep.ranOut !== true) expect(Math.abs(deep.ruleLiving / deep.planLiving - deep.ratio), `${label}: the representative is tied with the pick`).toBeLessThan(1e-9)
     }
     // The blocker's own case on a real run: futures with a year on a limit whose lowest year is on none.
     const g = read(dist(simulate(b, DEV_SEEDS.budgetguardrails.seed!)).rule)

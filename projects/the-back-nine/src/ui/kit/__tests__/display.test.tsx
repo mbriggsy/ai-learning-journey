@@ -78,8 +78,29 @@ describe('DataTable', () => {
     renderTable()
     const button = screen.getByRole('button', { name: 'Income' })
     expect(button).toHaveClass('underline')
+    // It says it is closed (U10's small read): a drill swaps the table, so a drill button is only ever drawn closed.
+    expect(button).toHaveAttribute('aria-expanded', 'false')
     await user.click(button)
     expect(drill).toHaveBeenCalledTimes(1)
+  })
+
+  it('a group’s drill header says it is closed too (Cash Flows’ Expenses, Income and the rest are group drills)', () => {
+    const groupDrill = vi.fn()
+    render(
+      <>
+        <h2 id="g">Summary</h2>
+        <DataTable
+          labelledBy="g"
+          columns={[
+            { id: 'year', header: 'Year', value: (r: Row) => String(r.year), lead: true },
+            { id: 'out', header: 'Expenses', onDrill: groupDrill, columns: [{ id: 'a', header: 'Spending', value: (r: Row) => r.a, numeric: true }] },
+          ]}
+          rows={rows}
+          rowKey={(r) => String(r.year)}
+        />
+      </>,
+    )
+    expect(screen.getByRole('button', { name: 'Expenses' })).toHaveAttribute('aria-expanded', 'false')
   })
 
   it('row groups: every row carries its group’s fill, so the sticky year (bg-inherit) is never see-through over scrolled cells', () => {

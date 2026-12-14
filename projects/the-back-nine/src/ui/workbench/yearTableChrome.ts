@@ -447,9 +447,16 @@ const PAY_CHECK_NOTES: Readonly<Record<WorkingYearStateTaxReading, readonly Copy
 
 /** The pay check's notes for a run's state reading: every table that shows the pay check's income tax carries them
  *  (the year table's, and Cash Flows' one-run and paired forms); Maps (`'map'`) names the Income tax figure, not a
- *  column. */
-export function payCheckNotes(reading: WorkingYearStateTaxReading, where: 'table' | 'map' = 'table'): string[] {
-  return PAY_CHECK_NOTES[reading].map((k) => copy[where === 'map' ? (MAP_PAY_CHECK_NOTE[k] ?? k) : k])
+ *  column; Cash Flows' paired form with no Spending column (`'pair'`, U10's small read, R-W3) says Spending shows when
+ *  one plan is. */
+export function payCheckNotes(reading: WorkingYearStateTaxReading, where: 'table' | 'map' | 'pair' = 'table'): string[] {
+  return PAY_CHECK_NOTES[reading].map((k) => copy[where === 'map' ? (MAP_PAY_CHECK_NOTE[k] ?? k) : where === 'pair' ? (PAIR_PAY_CHECK_NOTE[k] ?? k) : k])
+}
+
+/** The pair's wording of the two notes that send a state's tax on pay to Spending. */
+const PAIR_PAY_CHECK_NOTE: Partial<Record<CopyKey, CopyKey>> = {
+  workbenchPayCheckStateInW: 'workbenchPayCheckStateInWPaired',
+  workbenchPayCheckStatePayInW: 'workbenchPayCheckStatePayInWPaired',
 }
 
 /** Maps' wording of the two notes that name "the income tax column". */

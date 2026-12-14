@@ -829,7 +829,7 @@ export default function Shell({
             onRetry: retryAnswer,
             steady,
             timeAxis: display.timeAxis,
-            ruleClause: snapshotRuleScope(snapshot.answer, anchor),
+            ruleClause: snapshotRuleScope(snapshot.answer),
             ...(agedBalancesYear !== undefined ? { agedBalancesYear } : {}),
             recommendation: {
               solve: snapshot.solve,
@@ -839,7 +839,7 @@ export default function Shell({
             },
           })
         : null,
-    [screen, snapshot, wallCalendarYear, readOnly, retryAnswer, steady, display.timeAxis, agedBalancesYear, recSave?.view, recordCard, todayEpochDay, anchor],
+    [screen, snapshot, wallCalendarYear, readOnly, retryAnswer, steady, display.timeAxis, agedBalancesYear, recSave?.view, recordCard, todayEpochDay],
   )
   const doorTo = (screenId: ScreenId) => {
     const to = routeOfScreen(screenId)

@@ -264,7 +264,8 @@ async function proveWords(scope: Locator, words: readonly string[], who: string,
 }
 
 /**
- * Prove a state's own words, move the pointer off every chart, write the proof, then capture. `soft`: a word the product
+ * Prove a state's own words, write the proof, then capture (whose first step moves the pointer off every chart and waits
+ * out any tooltip, `pointerOffCharts`). `soft`: a word the product
  * owes but may not draw (a state whose words are themselves under read) is waited on briefly and, where it never shows,
  * recorded as `missing` in the proof and the state captured as it stands, never routed around: the walk's report reads
  * every `missing` as a finding.
@@ -283,8 +284,6 @@ async function captureProved(page: Page, dir: string, what: string, words: reado
       }
     }
   }
-  await page.mouse.move(1, 1)
-  await page.waitForTimeout(300)
   const present = words.filter((w) => !missing.includes(w))
   writeProof(dir, { what, words: present, asserted: true, ...(observed !== undefined ? { observed } : {}), ...(missing.length > 0 ? { missing } : {}) })
   await captureState(page, dir)
@@ -339,8 +338,46 @@ async function coveredByDialog(target: Locator): Promise<boolean> {
   })
 }
 
+/**
+ * The pointer off every chart, and no hover tooltip left in the picture, before a capture (U10's small read, R-X1: "Alex’s
+ * age 87 Spending: ~$65,000" over "Money ran out this year" on Retirement Details' spending chart, b9-102's walk,
+ * small-rough-market real/06). A walker's last press can leave the pointer over a chart (a chart menu's item sits over the
+ * plot), so a tooltip draws. Moving the pointer off is not enough under the harness's pinned clock: Highcharts hides a
+ * tooltip 500 ms after the pointer leaves (its default `tooltip.hideDelay`, a real timer) and then fades it for 150 ms, and
+ * the fade reads `Date`, which the pin holds still, so the label stays drawn at full opacity for good (measured b9-103 on
+ * `retired`'s fan: still drawn 2 s after the pointer left; `docs/landmines.md`, the pinned page clock freezes Highcharts'
+ * animations). So, where one is still drawn once its hide delay and fade are past, this sets what the fade's own end sets
+ * (the label's `visibility`, `Tooltip.hide`'s `label.hide()`), and says so in the log. No page global reaches the charts.
+ */
+async function pointerOffCharts(page: Page): Promise<void> {
+  await page.mouse.move(1, 1)
+  const drawn = () =>
+    page.evaluate(
+      () =>
+        [...document.querySelectorAll('.highcharts-tooltip')].filter((el) => {
+          const cs = getComputedStyle(el)
+          return cs.display !== 'none' && cs.visibility !== 'hidden' && Number(cs.opacity) > 0
+        }).length,
+    )
+  if ((await drawn()) === 0) return
+  await page.waitForTimeout(800)
+  const ended = await page.evaluate(() => {
+    let n = 0
+    for (const el of document.querySelectorAll('.highcharts-tooltip')) {
+      const cs = getComputedStyle(el)
+      if (cs.display === 'none' || cs.visibility === 'hidden' || Number(cs.opacity) === 0) continue
+      el.setAttribute('visibility', 'hidden')
+      n++
+    }
+    return n
+  })
+  if (ended > 0) console.log(`[caddie] ${ended} chart tooltip(s) still drawn after the pointer left (the pinned clock froze the fade): hidden as the fade ends`)
+  expect(await drawn(), 'a chart’s hover tooltip is still drawn after the pointer left').toBe(0)
+}
+
 async function captureStateOnce(page: Page, dir: string, cdp: CDPSession): Promise<void> {
   fs.mkdirSync(dir, { recursive: true })
+  await pointerOffCharts(page)
   await settleLayout(page)
 
   // 1) The non-visual channels first (no scroll side effects).
@@ -1239,8 +1276,11 @@ function asEntered(rule: string): string {
 }
 /** R23's line's opening on a page that draws your plan's own run, Snapshot's "lower" form included. */
 const scopeLead = (rule: string): string => slots.ruleScopePlan(rule, '', false).trim().replace(/\.$/, '')
-/** R23's whole line on a page that draws your plan's own run, where your plan's style builds a rule, with R23's reason. */
-const scopePlanLine = (rule: string): string => slots.ruleScopePlan(rule, slots.ruleScopePlanWhere(rule, true), true)
+/** R23's whole line on a page that draws your plan's own run, where your plan's style builds a rule, with R23's reason and
+ *  its one pointer carrying the rule's costs (U10's small read, O-W5). Every styled dev seed reads those costs on
+ *  Retirement → Analysis: the two retired ones build a rule, and `dateguardrails` and `datencguardrails` find a rule date
+ *  (measured b9-103: both print "Those costs, and your plan’s date with Guardrails" on Snapshot). */
+const scopePlanLine = (rule: string): string => slots.ruleScopePlan(rule, slots.ruleScopeCostsWhere(rule, { kind: 'reading', details: true, costs: true }), true)
 /** The same on Cash Flows' year table and Maps, which give the plan's own reason for a table (U10's walk, D-W3: R23's
  *  reason for counts is not the plan's reason for a table; U10's second read, C-W7 fork (b)). */
 const scopeTableLine = (rule: string): string => slots.ruleScopePlan(rule, slots.ruleScopePlanWhere(rule, true), 'table')

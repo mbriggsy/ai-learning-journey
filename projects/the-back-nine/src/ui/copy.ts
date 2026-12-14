@@ -3499,6 +3499,12 @@ export const copy = {
     'If your state taxes pay, that tax isn’t in the pay check’s income tax: it belongs in your figure for a working year, which shows under Spending.',
   workbenchPayCheckStatePayInW:
     'Your state’s tax on pay isn’t in the pay check’s income tax: it belongs in your figure for a working year, which shows under Spending.',
+  // The same two under Cash Flows' "Your plan beside the what-if" where the pair draws no Spending column (U10's small
+  // read, R-W3): Spending is a column of one run's table, so the sentence says where it shows.
+  workbenchPayCheckStateInWPaired:
+    'If your state taxes pay, that tax isn’t in the pay check’s income tax: it belongs in your figure for a working year, which shows under Spending when one plan is shown.',
+  workbenchPayCheckStatePayInWPaired:
+    'Your state’s tax on pay isn’t in the pay check’s income tax: it belongs in your figure for a working year, which shows under Spending when one plan is shown.',
   // "Required" sits in Pre-tax moves beside Put in and To Roth, but it is not a move of its own (the U7 review's W7).
   workbenchRequiredNote:
     'Required is the least that must come out of pre-tax savings in a year. It’s paid through what’s taken out, not on top of it; any part the year doesn’t need moves to taxable, and the row says so.',
@@ -3653,6 +3659,12 @@ export const copy = {
   cashFlowsYieldTaxedNote:
     'Interest and dividends kept in the account are what the money in Taxable pays in the year: any brokerage account you entered, and money the plan moves there, such as required withdrawals you don’t spend. They count as that year’s income, so their tax is inside Income tax, but the tool doesn’t count them as money coming in: it keeps them in the account, as if reinvested, so they’re already part of its growth. Tax-exempt interest isn’t in this figure.',
   cashFlowsPairedNote: 'Each year shows your plan’s row over the what-if’s, each named. The what-if is the one open on Analysis.',
+  /** Where the premiums line sends the reader, by channel (U10's small read, O-W1 with R-H2, fork (a)): on the page, the
+   *  Expenses header over Spending is the drill that opens their columns; the downloaded file has no column for them (its
+   *  Expenses band is Spending alone), so its form says so and where the page shows them. One fact in two forms
+   *  (`slots.cashFlowsPremiumsNote`). */
+  cashFlowsPremiumsWherePage: 'Press Expenses, above Spending, to see their columns.',
+  cashFlowsPremiumsWhereFile: 'This file has no column for them; on the Cash Flows page they open under Expenses.',
   /** The steady sentence over a table that isn't your plan alone (a what-if's, or the paired form): the answer pinned
    *  above is your plan's, never this table's run. */
   cashFlowsSteadyWhatOther:
@@ -4963,8 +4975,22 @@ const NEVER_RANKS_UNDER_A_RULE ='B9 never ranks strategies with a spending rule:
 //  U10's second read (D-W3 fork (a)): the reason names the costs (R13's facts: how much it cuts, how often, how often a
 //  future runs out), since "its costs" alone read like fees. "Runs out", never "still runs out": the second council on
 //  the run-out caption (`council-still.md`) took "still" out of every run-out slot.
+//  U10's small read (O-W5): the reason ends at the costs, and the one pointer after it carries both the costs and your
+//  plan's reading ({@link slots.ruleScopeCostsWhere}), so the line no longer sends the reader to Retirement → Analysis
+//  twice in a row.
 const ruleScopeReason = (rule: string): string =>
-  `a reading with ${rule} needs its costs beside it: how much it cuts your spending, how often, and how often a future runs out. Those are on Retirement → Analysis`
+  `a reading with ${rule} needs its costs beside it: how much it cuts your spending, how often, and how often a future runs out`
+
+/** The "where" clause's kinds for your plan's date with its rule on the date route ({@link slots.probabilityRuleDateWhere}):
+ *  found (sooner, the same or only with the rule), later, missing, missing with the date as entered too, or not worked out. */
+export type RuleDateWhereKind = 'date' | 'later' | 'none' | 'neither' | 'unread'
+
+/** Where R23's line after its reason points (U10's small read, O-W5; {@link slots.ruleScopeCostsWhere}): your plan's
+ *  reading on Retirement → Analysis (under Probability, and Retirement Details where the plan's style builds a rule), with
+ *  `costs` where the rule's costs are read there; or, Snapshot still working, the date said as the Analysis tabs say it. */
+export type RuleScopePlace =
+  | { readonly kind: 'reading'; readonly details: boolean; readonly costs: boolean }
+  | { readonly kind: 'date'; readonly date: RuleDateWhereKind }
 
 /** Why Cash Flows' year table leaves a spending rule out (U10's second read, C-W7 fork (b)): the plan's own reason for a
  *  table, the register's Tier 0 entry *Cash Flows' year table and the Analysis tabs' charts draw a plan that holds a
@@ -8334,9 +8360,13 @@ export const slots = {
    *  money out on top of Spending (`taxOverlay.ts`' `fundingNet` adds the Medicare bill and the extras to the year's need,
    *  `premiums` holds the Marketplace premium after its credit), and their columns sit only in the Expenses drill, so each
    *  row's money in ran about that much above what it listed going out. The first year the run pays one, on a $100 grain,
-   *  "about" (the drill's own cells are to the dollar). */
-  cashFlowsPremiumsNote: (amount: string, year: number): string =>
-    `Health premiums are paid on top of Spending, and their columns are under Expenses: about ~$${amount} in ${year}.`,
+   *  "about" (the drill's own cells are to the dollar).
+   *  U10's small read (O-W1 with R-H2, fork (a)): `top`, where a later year's premiums print higher than the first's, the
+   *  first year they are at their highest and that figure, read off the same drill fields the same way (no cause named:
+   *  no field says why). `where`: the channel's own pointer, {@link copy.cashFlowsPremiumsWherePage} under the page's
+   *  table or {@link copy.cashFlowsPremiumsWhereFile} closing the download, which has no column for them. */
+  cashFlowsPremiumsNote: (amount: string, year: number, top: { readonly amount: string; readonly year: number } | null, where: string): string =>
+    `Health premiums are paid on top of Spending: about ~$${amount} in ${year}${top === null ? '' : ` and ~$${top.amount} in ${top.year}, their highest`}. ${where}`,
   /** The year note on the first working year whose premiums are paid (U10's second read, D-W8, riding D-H2): a member
    *  working past 65 is charged no Medicare (`taxOverlay.ts`, `medicareChargeForYear`'s gate), so the one charged is the
    *  one who has stopped, and the bill is drawn from savings (`fundingNet`), never from the pay's left over. */
@@ -9148,7 +9178,7 @@ export const slots = {
   /** R23's "where" clause on the values-note row (no longer than the retired route's own, 83 characters at the longer rule
    *  name: a longer clause wraps the folder tabs). `later` and `none` disclose the direction: the date as entered is the
    *  sooner one. `at`: one of the `probabilityRuleDateAt*` places. */
-  probabilityRuleDateWhere: (rule: string, kind: 'date' | 'later' | 'none' | 'neither' | 'unread', at: string): string =>
+  probabilityRuleDateWhere: (rule: string, kind: RuleDateWhereKind, at: string): string =>
     kind === 'date'
       ? `Your plan’s date with ${rule} is ${at}.`
       : kind === 'later'
@@ -9198,6 +9228,27 @@ export const slots = {
    *  "Reading", one word for read and unread. */
   ruleScopePlanWhere: (rule: string, details: boolean): string =>
     details ? `Your plan’s reading with ${rule} is on Retirement → Analysis, under Probability and Retirement Details.` : `Your plan’s reading with ${rule} is on Retirement → Analysis, under Probability.`,
+  /** R23's pointer after its reason (U10's small read, O-W5): ONE pointer carries the costs the reason names and your
+   *  plan's reading, so the line names Retirement → Analysis once. Only where those costs are read there (`costs`; on the
+   *  date route a found or later date, whose facts block Probability reads at the rule's own date); where they are not (a
+   *  style that builds no rule, R16's unread words; a rule date missing or not worked out, whose block says the four facts
+   *  need a stop year), the plain pointer alone, as {@link ruleScopePlanWhere} and {@link probabilityRuleDateWhere} say it.
+   *  `later` keeps the direction the Analysis tabs disclose (the date as entered is the sooner one). */
+  ruleScopeCostsWhere: (rule: string, place: RuleScopePlace): string => {
+    if (place.kind === 'reading') {
+      return place.costs
+        ? `Those costs, and your plan’s reading with ${rule}, are on Retirement → Analysis, under ${place.details ? 'Probability and Retirement Details' : 'Probability'}.`
+        : slots.ruleScopePlanWhere(rule, place.details)
+    }
+    switch (place.date) {
+      case 'date':
+        return `Those costs, and your plan’s date with ${rule}, are on Retirement → Analysis → Probability.`
+      case 'later':
+        return `With ${rule}, your plan’s date is later. Those costs, and that date, are on Retirement → Analysis → Probability.`
+      default:
+        return slots.probabilityRuleDateWhere(rule, place.date, copy.ruleScopeAtProbability)
+    }
+  },
   /** R23's line on a page that draws your plan's own run (Snapshot, Cash Flows on your plan, Social Security, Stress Test,
    *  Health Care, Tax → Calibration, Blueprint → Goals): every figure on the page uses spending as entered, without the
    *  rule, then where your plan's reading is (`where`: {@link ruleScopePlanWhere}, or on the date route the Analysis tabs'
@@ -9209,12 +9260,15 @@ export const slots = {
    *  `why` (U10's walk, D-W3, fork (a)): the line says why the page leaves the rule out, R23's own reason for a page whose
    *  figures are counts and readings (the plan's "a count under a rule may not show without its four facts", R13's facts
    *  said as its costs). `'table'` on Cash Flows (U10's second read, C-W7 fork (b)): the plan's reason for a table is
-   *  another (it may not pair the rule's spending with the plan's balances, a later build), said in few words. */
+   *  another (it may not pair the rule's spending with the plan's balances, a later build), said in few words.
+   *  U10's small read (O-W5): after R23's reason (`why` true) `where` is {@link ruleScopeCostsWhere}'s, the one pointer
+   *  that carries the costs too (the reason no longer points anywhere of its own). */
   ruleScopePlan: (rule: string, where: string, why: boolean | 'table'): string =>
     `Every figure on this page uses spending as entered, without ${rule}${why === 'table' ? `, because ${tableReason(rule)}` : why ? `, because ${ruleScopeReason(rule)}` : ''}. ${where}`,
   /** R23's one exception off the Analysis tabs, Snapshot's ring card alone: where the headline's own run reads the rule's
    *  count lower than your plan's, the shared lead's own clause, the ring named (the page has three other figures). Then
-   *  why the page leaves the rule out, as {@link ruleScopePlan} says it. */
+   *  why the page leaves the rule out, as {@link ruleScopePlan} says it, and the one pointer after it (`where`:
+   *  {@link ruleScopeCostsWhere}'s, U10's small read, O-W5). */
   ruleScopePlanLower: (rule: string, where: string): string =>
     `Every figure on this page uses spending as entered, without ${rule}; with it, the ring’s count is lower. ${rule} is left out here because ${ruleScopeReason(rule)}. ${where}`,
   /** The solver's pages (Tax Strategies' Strategies and Summary, its Comparison and Details on the winner and baseline

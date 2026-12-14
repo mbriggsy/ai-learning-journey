@@ -10,37 +10,59 @@
 import { spendingRuleBuildForRun } from '@intake/intakeMap'
 import type { ModelAnswer } from '@store/memoryModel'
 import type { SpendingStyleKind, WhatIfLeverV6 } from '@shared/model'
-import type { BandPlanClockAnchor } from './bandAnnotations'
-import { copy, slots } from './copy'
-import { planRuleDateWhere, planRuleLower } from './screens/retirement/probabilityView'
+import { copy, slots, type RuleScopePlace } from './copy'
+import { planRuleDateKind, planRuleLower } from './screens/retirement/probabilityView'
 import { planRuleName, styleName, styleOfBundle } from './spendingStyleName'
 
 type Resolved = Extract<ModelAnswer, { kind: 'headline' | 'date' }>
 const resolved = (answer: ModelAnswer): Resolved | null => (answer.kind === 'headline' || answer.kind === 'date' ? answer : null)
 
+/** Whether your plan's style builds a rule (the same build the run spreads the rule from), so Retirement Details draws
+ *  its rule chart and Probability reads the rule. */
+const buildsRule = (answer: Resolved): boolean => spendingRuleBuildForRun(answer.draft)?.kind === 'rule'
+
 /** Where your plan's rule reading is: Probability, and Retirement Details' rule chart where the plan's style builds a rule
- *  (the same build the run spreads the rule from, so the pointer never names a chart the menu does not offer). */
+ *  (so the pointer never names a chart the menu does not offer). */
 function planWhere(answer: Resolved, rule: string): string {
-  return slots.ruleScopePlanWhere(rule, spendingRuleBuildForRun(answer.draft)?.kind === 'rule')
+  return slots.ruleScopePlanWhere(rule, buildsRule(answer))
+}
+
+/** The pointer after R23's reason (U10's small read, O-W5): your plan's reading on Retirement → Analysis, carrying the
+ *  rule's costs only where they are read there. All retired: wherever the style builds a rule (Probability's rule row and
+ *  Retirement Details' rule charts). Still working: where Probability's facts block reads them too, a found or later rule
+ *  date (a date missing or not worked out reads no facts: `ruleDateFactsGroup`). */
+function planPlace(answer: Resolved): RuleScopePlace {
+  const details = buildsRule(answer)
+  const kind = answer.kind === 'date' ? planRuleDateKind(answer) : null
+  return { kind: 'reading', details, costs: details && (answer.kind !== 'date' || kind === 'date' || kind === 'later') }
 }
 
 /** A page that draws your plan's own run (Cash Flows on your plan, Social Security, Stress Test, Health Care, Tax →
  *  Calibration, Blueprint → Goals). `why` `'table'` on Cash Flows' year table and Maps (`slots.ruleScopePlan`: R23's
- *  reason for counts and readings is not the plan's reason for a table; U10's second read, C-W7 fork (b)). */
+ *  reason for counts and readings is not the plan's reason for a table; U10's second read, C-W7 fork (b)). After R23's
+ *  reason, its one pointer carries the costs (`slots.ruleScopeCostsWhere`). */
 export function planRuleScope(answer: ModelAnswer, why: boolean | 'table' = true): string | null {
   const a = resolved(answer)
   const rule = a === null ? null : planRuleName(a.draft)
-  return a === null || rule === null ? null : slots.ruleScopePlan(rule, planWhere(a, rule), why)
+  if (a === null || rule === null) return null
+  return slots.ruleScopePlan(rule, why === true ? slots.ruleScopeCostsWhere(rule, planPlace(a)) : planWhere(a, rule), why)
 }
 
 /** Snapshot's ring card, for the whole page: all retired, the "lower" form where the headline's own run reads the rule's
- *  count lower; still working, the date said exactly as the Analysis tabs' "where" clause says it, at Probability. */
-export function snapshotRuleScope(answer: ModelAnswer, planClock: BandPlanClockAnchor): string | null {
+ *  count lower; still working, the date said exactly as the Analysis tabs' "where" clause says it, at Probability (its
+ *  kind reads no clock, so the line takes none). */
+export function snapshotRuleScope(answer: ModelAnswer): string | null {
   const a = resolved(answer)
   const rule = a === null ? null : planRuleName(a.draft)
   if (a === null || rule === null) return null
-  if (a.kind === 'date') return slots.ruleScopePlan(rule, planRuleDateWhere(a, planClock, copy.ruleScopeAtProbability) ?? planWhere(a, rule), true)
-  return planRuleLower(a) ? slots.ruleScopePlanLower(rule, planWhere(a, rule)) : slots.ruleScopePlan(rule, planWhere(a, rule), true)
+  if (a.kind === 'date') {
+    // The date answer found no dates (an input failure, a cancel): Probability reads no rule date, so no costs either.
+    const kind = planRuleDateKind(a)
+    const place: RuleScopePlace = kind !== null ? { kind: 'date', date: kind } : { kind: 'reading', details: buildsRule(a), costs: false }
+    return slots.ruleScopePlan(rule, slots.ruleScopeCostsWhere(rule, place), true)
+  }
+  const where = slots.ruleScopeCostsWhere(rule, planPlace(a))
+  return planRuleLower(a) ? slots.ruleScopePlanLower(rule, where) : slots.ruleScopePlan(rule, where, true)
 }
 
 /** The solver's pages (Tax Strategies' tabs): every strategy ranked and drawn on your plan with spending as entered. */

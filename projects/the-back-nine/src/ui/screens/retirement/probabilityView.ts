@@ -71,7 +71,7 @@ import { niceLattice, type DollarLattice } from '@viz/bandData'
 import type { OddsSeries } from '@viz/charts/oddsByStopYearOptions'
 import type { AnswerNotes } from '../../answerNotes'
 import { selectElevatedAnswer } from '../../answerView'
-import { copy, slots, type RuleAnyCut, type RuleLimitFigures, type RulePinnedForm, type VerdictRules } from '../../copy'
+import { copy, slots, type RuleAnyCut, type RuleDateWhereKind, type RuleLimitFigures, type RulePinnedForm, type VerdictRules } from '../../copy'
 import { missingFactsView, type MissingFactsView } from '../../missingFactDoors'
 import { dateOddsText } from '../../dateOdds'
 import { datePhrase, floorLineText, heroLead } from '../../dateHero'
@@ -1896,7 +1896,7 @@ function ruleDateWhere(name: string, w: RuleDateWords, anchor: RuleDateAnchor, c
 }
 
 /** The "where" clause's kind for a state: `later` and `none` say the direction (the date as entered is the sooner one). */
-const ruleDateKind = (w: RuleDateWords): 'date' | 'later' | 'none' | 'neither' | 'unread' =>
+const ruleDateKind = (w: RuleDateWords): RuleDateWhereKind =>
   w.state === 'later' ? 'later' : w.state === 'none-with' ? 'none' : w.state === 'neither' ? 'neither' : w.state === 'unread' ? 'unread' : 'date'
 
 /** R16's second cause for a copy that holds a style and built no rule (read through the same call `buildParams` spreads
@@ -1914,7 +1914,7 @@ function ruleDateOf(
   answer: MemoryModelSnapshot['answer'],
   hero: DateTrackOutcome,
   windowYears: number,
-  planClock: ProbabilityInput['notes']['planClock'],
+  planClock: ProbabilityInput['notes']['planClock'] | undefined,
   ctx: RuleWordsContext,
   chart: ProbabilityChart,
 ): { readonly style: SpendingStyleKind; readonly words: RuleDateWords } | null {
@@ -1928,24 +1928,25 @@ function ruleDateOf(
 }
 
 /**
- * Gap 9's U9 (R23): your plan's date with its rule, said exactly as the Analysis tabs' "where" clause says it (found,
- * later, missing, neither, not worked out), at a place off those tabs (`at`: Snapshot's names Retirement → Analysis →
- * Probability). One reading of the date answer's own `outcome.rule` with Probability's, so the two can never part. Null
- * where the plan holds no style or the answer found no dates.
+ * Gap 9's U9 (R23): your plan's date with its rule, by the Analysis tabs' "where" clause's kind (found, later, missing,
+ * neither, not worked out), for a place off those tabs (Snapshot's line, and the plan pages' pointer, which carries the
+ * rule's costs only where Probability reads them: `ruleScope.ts`, U10's small read, O-W5). One reading of the date
+ * answer's own `outcome.rule` with Probability's, so the two can never part. The kind reads no clock (the state is the
+ * offsets'; only the words' date phrase reads one). Null where the plan holds no style or the answer found no dates.
  */
-export function planRuleDateWhere(answer: MemoryModelSnapshot['answer'], planClock: ProbabilityInput['notes']['planClock'], at: string): string | null {
+export function planRuleDateKind(answer: MemoryModelSnapshot['answer']): RuleDateWhereKind | null {
   if (answer.kind !== 'date' || answer.outcome.kind !== 'dates') return null
   const { floor, lifestyle, windowTopYears } = answer.outcome
   const split = composeDateSplit(floor, lifestyle)
   const hero = split.kind === 'single' ? split.track : split.lifestyle
-  const r = ruleDateOf(answer, hero, windowTopYears, planClock, ruleWordsContextOf(answer.draft, true, false), 'rings')
-  return r === null ? null : slots.probabilityRuleDateWhere(styleName(r.style), ruleDateKind(r.words), at)
+  const r = ruleDateOf(answer, hero, windowTopYears, undefined, ruleWordsContextOf(answer.draft, true, false), 'rings')
+  return r === null ? null : ruleDateKind(r.words)
 }
 
 /**
  * U10's small read (CH-H3): your plan's date with its rule where Probability prints one apart from the date as entered
  * (its sooner and later states), named in short as Probability names it ("around 2033", `datePhrase`'s short form, the
- * same anchor), from the same reading of the date answer's own `outcome.rule` ({@link planRuleDateWhere}'s), so the two
+ * same anchor), from the same reading of the date answer's own `outcome.rule` ({@link planRuleDateKind}'s), so the two
  * can never part. Retirement Details' still-working rule charts are drawn at the date as entered and name this one beside
  * it. Null in every other state (the same date, none found, unread) and where the plan holds no style.
  */

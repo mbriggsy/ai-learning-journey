@@ -3413,3 +3413,151 @@ test.describe(`${UNIT} look, R3b's frames at 1440x731`, () => {
     })
   }
 })
+
+// ── Gap 9's U10 fix round 3, section D3 (b9-103): Cash Flows and the home after the small read. R23's line with its one
+//    pointer (O-W5) on the frame-law pages that print it (Snapshot, Stress Test, Social Security), each frame read as drawn
+//    and again with round 2's words put back in the page (the "before"); Cash Flows' premiums line by channel, the page's
+//    and the downloaded file's, with the year they are highest (O-W1 with R-H2), and the Expenses drill's state; the pair's
+//    state-tax note beside a stop-year what-if (R-W3, `dipkept`). Filter: `-g "section D3's words"`; run with
+//    `RC_UNIT=u10-fix3/D3`. ──────────────────────────────────────────────────────────────────────────────────────────
+import { readFileSync } from 'node:fs'
+
+/** R23's line as round 2 printed it, put back in each leaf that holds the new pointer: "Those are on Retirement →
+ *  Analysis." after the reason, then the pointer as it stood. Returns how many leaves it changed. */
+async function d3OldRuleWords(page: Page): Promise<number> {
+  return page.evaluate(() => {
+    let n = 0
+    for (const el of document.querySelectorAll('main.result *')) {
+      if (el.children.length > 0) continue
+      const t = el.textContent ?? ''
+      if (!t.includes('how often a future runs out.')) continue
+      let old = t
+        .replace(/runs out\. Those costs, and your plan’s (reading|date) with (.+?), are on /, 'runs out. Those are on Retirement → Analysis. Your plan’s $1 with $2 is on ')
+        .replace(/runs out\. With (.+?), your plan’s date is later\. Those costs, and that date, are on Retirement → Analysis → Probability\./, 'runs out. Those are on Retirement → Analysis. With $1, your plan’s date is later (on Retirement → Analysis → Probability).')
+      if (old === t) old = t.replace('how often a future runs out. ', 'how often a future runs out. Those are on Retirement → Analysis. ')
+      if (old !== t) {
+        el.textContent = old
+        n++
+      }
+    }
+    return n
+  })
+}
+
+/** A frame-law page's bottoms at the page's top, and R23's line as drawn. */
+async function d3Frame(page: Page, who: string): Promise<void> {
+  const f = await page.evaluate(() => {
+    window.scrollTo(0, 0)
+    const b = (sel: string) => {
+      const el = document.querySelector(sel)
+      return el === null ? null : Math.round(el.getBoundingClientRect().bottom * 10) / 10
+    }
+    const leaf = [...document.querySelectorAll('main.result *')].find((el) => el.children.length === 0 && (el.textContent ?? '').includes('uses spending as entered, without'))
+    return {
+      caveat: b('main.result [data-caveat]'),
+      handle: b('main.result [aria-controls="b9-action-items"]'),
+      ring: b('[data-card="ring"]'),
+      stats: Math.max(0, ...[...document.querySelectorAll('[data-stat]')].map((el) => Math.round(el.getBoundingClientRect().bottom * 10) / 10)),
+      chart: b('main.result [data-chart]'),
+      rule: leaf === undefined ? null : Math.round(leaf.getBoundingClientRect().bottom * 10) / 10,
+      words: leaf?.textContent ?? null,
+    }
+  })
+  console.log(`[rc-look ${UNIT} D3 frame] ${who}: ${JSON.stringify(f)}`)
+}
+
+/** One page's frame as drawn, a picture, then round 2's words put back and the frame again. Last on its page. */
+async function d3BeforeAfter(page: Page, findings: Record<string, Audit>, id: string, seed: string, tag: string): Promise<void> {
+  await d3Frame(page, `${id} ${seed} ${tag} AFTER`)
+  await page.evaluate(() => window.scrollTo(0, 0))
+  await shot(page, findings, id, seed, tag)
+  await page.screenshot({ path: `${OUT}/${id}-${seed}-${tag}-full.png`, fullPage: true })
+  const n = await d3OldRuleWords(page)
+  await page.waitForTimeout(200)
+  await d3Frame(page, `${id} ${seed} ${tag} BEFORE (${n} leaves)`)
+}
+
+/** Cash Flows' Summary: the premiums line as printed, the Expenses drill's state, and the downloaded file's line. */
+async function d3CashFlows(page: Page, findings: Record<string, Audit>, seed: string, tag: string, phone: boolean): Promise<void> {
+  await showScreen(page, CASH_FLOWS, phone)
+  await tableLanded(page)
+  const line = page.locator('[data-cash-flows-table-notes]').getByText(/^Health premiums are paid on top of Spending/)
+  const pageLine = (await line.count()) > 0 ? await line.innerText() : null
+  const expenses = page.locator('[data-table-frame] th[data-group="expenses"] button')
+  const expanded = (await expenses.count()) > 0 ? await expenses.getAttribute('aria-expanded') : 'no button'
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: copy.cashFlowsDownloadLabel }).click()])
+  const csv = readFileSync((await download.path())!, 'utf8')
+  const fileLine = csv.split('\r\n').find((l) => l.includes('Health premiums')) ?? null
+  console.log(`[rc-look ${UNIT} D3 premiums] ${seed} ${tag}: ${JSON.stringify({ pageLine, fileLine, expanded })}`)
+  if (pageLine !== null) {
+    // The line in the middle of the window, the table's last rows above it (a picture, never a settle, which the audit's
+    // own read leaves where it is).
+    await line.evaluate((el) => el.scrollIntoView({ block: 'center' }))
+    await page.waitForTimeout(400)
+    await page.screenshot({ path: `${OUT}/d3-cash-flows-notes-${seed}-${tag}.png` })
+    findings['d3-cash-flows-notes'] = await audit(page)
+  }
+  await page.evaluate(() => window.scrollTo(0, 0))
+  await shot(page, findings, 'd3-cash-flows', seed, tag)
+}
+
+for (const size of SIZES) {
+  test.describe(`${UNIT} look, section D3's words at ${size.tag}`, () => {
+    test.use({ ...size.use, reducedMotion: 'reduce', acceptDownloads: true })
+
+    for (const seed of ['budgetguardrails', 'floorceiling', 'dateguardrails', 'datencguardrails'] as const) {
+      test(`?seed=${seed}: R23's line on Snapshot, Stress Test and Social Security, before and after; Cash Flows' premiums line and its file`, async ({ page }) => {
+        test.setTimeout(2 * FINAL_TIER_MS + 900_000)
+        page.setDefaultTimeout(60_000)
+        await enterStyledShell(page, seed)
+        const findings: Record<string, Audit> = {}
+        await d3CashFlows(page, findings, seed, size.tag, size.phone)
+        for (const id of ['snapshot', 'stress-test', 'social-security'] as const) {
+          await showScreen(page, screenById(id), size.phone)
+          await d3BeforeAfter(page, findings, `d3-${id}`, seed, size.tag)
+        }
+        console.log(`[rc-look ${UNIT} D3 ${seed} ${size.tag}] ${JSON.stringify(findings)}`)
+        auditAll(findings)
+      })
+    }
+
+    test('?seed=retired and ?seed=date: Cash Flows’ premiums line and its file (no style)', async ({ page }) => {
+      test.setTimeout(2 * FINAL_TIER_MS + 300_000)
+      page.setDefaultTimeout(60_000)
+      const findings: Record<string, Audit> = {}
+      for (const seed of ['retired', 'date'] as const) {
+        await enterStyledShell(page, seed)
+        await d3CashFlows(page, findings, seed, size.tag, size.phone)
+      }
+      auditAll(findings)
+    })
+
+    test('?seed=dipkept: your plan beside the stop-year what-if, the pair’s state-tax note and its file', async ({ page }) => {
+      test.setTimeout(2 * FINAL_TIER_MS + 300_000)
+      page.setDefaultTimeout(60_000)
+      const findings: Record<string, Audit> = {}
+      await enterStyledShell(page, 'dipkept')
+      await showScreen(page, PROBABILITY, size.phone)
+      await page.getByRole('combobox', { name: copy.probabilityPickerLabel }).click()
+      await page.getByRole('option', { name: 'Stop a year later', exact: true }).click()
+      await expect(page.getByRole('listbox')).toHaveCount(0)
+      await showScreen(page, CASH_FLOWS, size.phone)
+      await tableLanded(page)
+      await pickOn(page, copy.cashFlowsPlanLabel, copy.cashFlowsPickPaired)
+      await tableLanded(page)
+      const notes = await page.evaluate(() => [...document.querySelectorAll('[data-cash-flows-notes] p')].map((e) => (e as HTMLElement).innerText))
+      const heads = await page.evaluate(() => [...document.querySelectorAll('[data-table-frame] thead th[data-col]')].map((e) => e.getAttribute('data-col')))
+      const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: copy.cashFlowsDownloadLabel }).click()])
+      const csv = readFileSync((await download.path())!, 'utf8')
+      console.log(`[rc-look ${UNIT} D3 pair] ${size.tag}: ${JSON.stringify({ heads, notes, file: csv.split('\r\n').filter((l) => l.includes('state taxes pay')) })}`)
+      const note = page.locator('[data-cash-flows-notes] p', { hasText: 'If your state taxes pay' })
+      await note.evaluate((el) => el.scrollIntoView({ block: 'center' }))
+      await page.waitForTimeout(400)
+      await page.screenshot({ path: `${OUT}/d3-cash-flows-pair-notes-dipkept-${size.tag}.png` })
+      findings['d3-cash-flows-pair-notes'] = await audit(page)
+      await page.evaluate(() => window.scrollTo(0, 0))
+      await shot(page, findings, 'd3-cash-flows-pair', 'dipkept', size.tag)
+      auditAll(findings)
+    })
+  })
+}

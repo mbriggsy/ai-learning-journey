@@ -3466,13 +3466,17 @@ test.describe(`RC6 · Cash Flows: the plan select, the paired form and the CSV (
     test.setTimeout(FINAL_TIER_MS + 120_000)
     await toCashFlows(page, 'retiredkept', false)
     // Your plan's own Summary file first (U10's second read, D-H2 and D-W2): it closes on every line the page prints around
-    // its table, the premiums line under the Summary among them, and on the dollars basis the page's button opens.
+    // its table, the premiums line under the Summary among them, and on the dollars basis the page's button opens. The
+    // premiums line comes in two forms of one fact (U10's small read, O-W1 with R-H2): the page's sends the reader to the
+    // Expenses drill, the file's says the file has no column for them; the figures are the same.
     {
       const closing = await cfClosing(page)
       expect(closing[0], 'the file says which future it is').toEqual([copy.workbenchSteadyWhatFile])
       const premiums = page.locator('[data-cash-flows-table-notes]').getByText(/^Health premiums are paid on top of Spending/)
       await expect(premiums, 'the Summary says where its premiums are').toHaveCount(1)
-      expect(closing.map((l) => l[0]), 'the file closes on the premiums line').toContain(await premiums.innerText())
+      const pageLine = (await premiums.innerText()).replace(/\u00a0/g, ' ')
+      expect(pageLine, 'the page’s premiums line sends the reader to the Expenses drill').toContain(copy.cashFlowsPremiumsWherePage)
+      expect(closing.map((l) => l[0]), 'the file closes on the premiums line in its own form').toContain(pageLine.replace(copy.cashFlowsPremiumsWherePage, copy.cashFlowsPremiumsWhereFile))
       await expectClosingOnPage(page, closing)
     }
     const planRow = await cfFrame(page).locator('tbody tr').nth(5).textContent()
@@ -3556,7 +3560,9 @@ async function cfClosing(page: Page): Promise<string[][]> {
 
 /** The page's own lines close the file (U10's fix round, D-H3; U10's second read, D-W2; `csvClosing`): after which future
  *  the file is, each line in the first cell of its own row is a line the page prints, but for the dollars basis, which the
- *  page says through its "Today's dollars" button (its drawer's line), and which the file must carry. */
+ *  page says through its "Today's dollars" button (its drawer's line), and which the file must carry, and the premiums
+ *  line, whose file form says the file has no column for them where the page's sends the reader to the Expenses drill
+ *  (U10's small read, O-W1 with R-H2): the page prints that line in its own form, the same figures. */
 async function expectClosingOnPage(page: Page, closing: readonly string[][]): Promise<void> {
   const pageWords = (await page.locator('main.result').innerText()).replace(/\u00a0/g, ' ')
   expect(closing.map((l) => l[0]), 'the file says its dollars basis').toContain(copy.displayTodaysDollarsLine)
@@ -3564,7 +3570,8 @@ async function expectClosingOnPage(page: Page, closing: readonly string[][]): Pr
   for (const line of closing.slice(1)) {
     expect(line, 'a closing line is one cell').toHaveLength(1)
     if (line[0] === copy.displayTodaysDollarsLine) continue
-    expect(pageWords, `the file closes on a line the page does not print: “${line[0]}”`).toContain(line[0]!)
+    const onPage = line[0]!.replace(copy.cashFlowsPremiumsWhereFile, copy.cashFlowsPremiumsWherePage)
+    expect(pageWords, `the file closes on a line the page does not print: “${line[0]}”`).toContain(onPage)
   }
 }
 
@@ -5535,7 +5542,10 @@ for (const size of RC12_SIZES) {
       test.setTimeout(FINAL_TIER_MS + 60_000)
       const who = `mortgage ${size.phone ? 'phone' : 'laptop'}`
       await toCashFlows(page, 'mortgage', size.phone)
-      await cfFrame(page).locator('th[data-group="expenses"]').getByRole('button', { name: copy.cashFlowsGroupExpenses, exact: true }).click()
+      const expenses = cfFrame(page).locator('th[data-group="expenses"]').getByRole('button', { name: copy.cashFlowsGroupExpenses, exact: true })
+      // The drill button says it is closed (U10's small read: the accessibility tree read no state on it).
+      await expect(expenses, `${who}: the Expenses drill says it is closed`).toHaveAttribute('aria-expanded', 'false')
+      await expenses.click()
       await expect(page.locator('[data-cash-flows-title]')).toHaveText(`${copy.cashFlowsTabSummary}/${copy.cashFlowsGroupExpenses}`)
       await expect(cfFrame(page).locator('thead th[data-col="loan-payments"]')).toHaveText(copy.cashFlowsColLoanPayments)
       expect(await cfFrame(page).evaluate((f) => f.scrollLeft), `${who}: the drill opens at its frame's left edge`).toBe(0)
@@ -9636,10 +9646,13 @@ test.describe(`Gap 9's U9 · R23's line at his window (${REAL.width}×${REAL.hei
       test.setTimeout(FINAL_TIER_MS + 240_000)
       await gotoSeedFinal(page, seed)
       const where = slots.ruleScopePlanWhere(rule, true)
+      // After R23's reason, one pointer carries the rule's costs and your plan's reading (U10's small read, O-W5); Cash
+      // Flows' table reason keeps the plain pointer.
+      const costsWhere = slots.ruleScopeCostsWhere(rule, { kind: 'reading', details: true, costs: true })
       const snap = page.locator('[data-ring-card] [data-rule-scope]')
       await assertRuleLineShown(page, snap, `${seed} Snapshot`)
       await expect(snap).toContainText(`Every figure on this page uses spending as entered, without ${rule}`)
-      await expect(snap).toContainText(where)
+      await expect(snap).toContainText(costsWhere)
       await page.evaluate(() => window.scrollTo(0, 0))
       await settleLayout(page)
       await assertOneVisibleCaveat(page, REAL.height)
@@ -9652,7 +9665,7 @@ test.describe(`Gap 9's U9 · R23's line at his window (${REAL.width}×${REAL.hei
           await expect(page.locator('main.result').getByText(/spending as entered, without/), `${seed} ${stop.name}: no line on the settled view`).toHaveCount(0)
           continue
         }
-        await assertRuleLineShown(page, page.locator('main.result').getByText(slots.ruleScopePlan(rule, where, stop.why), { exact: true }), `${seed} ${stop.name}`)
+        await assertRuleLineShown(page, page.locator('main.result').getByText(slots.ruleScopePlan(rule, stop.why === true ? costsWhere : where, stop.why), { exact: true }), `${seed} ${stop.name}`)
       }
     })
   }
@@ -9684,7 +9697,7 @@ test.describe(`Gap 9's U9 · R23's line at his window (${REAL.width}×${REAL.hei
     await gotoSeedFinal(page, 'dateguardrails')
     const snap = page.locator('[data-ring-card] [data-rule-scope]')
     await assertRuleLineShown(page, snap, 'dateguardrails Snapshot')
-    await expect(snap).toContainText('Every figure on this page uses spending as entered, without Guardrails, because a reading with Guardrails needs its costs beside it: how much it cuts your spending, how often, and how often a future runs out. Those are on Retirement → Analysis.')
+    await expect(snap).toContainText('Every figure on this page uses spending as entered, without Guardrails, because a reading with Guardrails needs its costs beside it: how much it cuts your spending, how often, and how often a future runs out.')
     await expect(snap).toContainText(copy.ruleScopeAtProbability)
     await page.evaluate(() => window.scrollTo(0, 0))
     await settleLayout(page)
@@ -9696,7 +9709,7 @@ test.describe(`Gap 9's U9 · R23's line at his window (${REAL.width}×${REAL.hei
     await page.evaluate(() => (window.location.hash = '#/profile/blueprint'))
     await page.getByRole('tab', { name: copy.shellPageGoals }).click()
     await expect(page.locator('[data-bp-headline]'), 'Blueprint → Goals drew').toHaveText(copy.shellPageGoals, { timeout: 30_000 })
-    await assertRuleLineShown(page, page.locator('[data-bp-note]').filter({ hasText: 'Every figure on this page uses spending as entered, without Guardrails, because a reading with Guardrails needs its costs beside it: how much it cuts your spending, how often, and how often a future runs out. Those are on Retirement → Analysis.' }), 'dateguardrails Blueprint → Goals')
+    await assertRuleLineShown(page, page.locator('[data-bp-note]').filter({ hasText: 'Every figure on this page uses spending as entered, without Guardrails, because a reading with Guardrails needs its costs beside it: how much it cuts your spending, how often, and how often a future runs out.' }), 'dateguardrails Blueprint → Goals')
   })
 })
 

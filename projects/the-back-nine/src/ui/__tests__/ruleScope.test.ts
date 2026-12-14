@@ -38,8 +38,10 @@ const styleLever = (rule: 'none' | typeof G | typeof FC): WhatIfLeverV6 =>
   ({ kind: 'spending-style', choice: rule === 'none' ? { kind: 'none' } : { kind: 'rule', rule } }) as unknown as WhatIfLeverV6
 
 const WHERE_G = 'Your plan’s reading with Guardrails is on Retirement → Analysis, under Probability and Retirement Details.'
-/** R23's reason (U10's walk, D-W3, fork (a)), typed by hand. */
-const WHY_G = 'because a reading with Guardrails needs its costs beside it: how much it cuts your spending, how often, and how often a future runs out. Those are on Retirement → Analysis.'
+/** R23's reason (U10's walk, D-W3, fork (a)), typed by hand; since U10's small read (O-W5) it points nowhere of its own. */
+const WHY_G = 'because a reading with Guardrails needs its costs beside it: how much it cuts your spending, how often, and how often a future runs out.'
+/** The one pointer after the reason (O-W5): the costs and your plan's reading, Retirement → Analysis named once. */
+const COSTS_WHERE_G = 'Those costs, and your plan’s reading with Guardrails, are on Retirement → Analysis, under Probability and Retirement Details.'
 
 describe('Gap 9’s U9: the one name and the one test (spendingStyleName)', () => {
   it('names each rule as the Living drawer does, and reads the plan’s style and a bundle’s', () => {
@@ -57,7 +59,7 @@ describe('Gap 9’s U9: R23’s line for each host (ruleScope)', () => {
   it('a plan with no style: no line anywhere', () => {
     const a = headlineAnswer(RETIRED)
     expect(planRuleScope(a)).toBeNull()
-    expect(snapshotRuleScope(a, { startCalendarYear: 2026, yearsSincePlanBuilt: 0 })).toBeNull()
+    expect(snapshotRuleScope(a)).toBeNull()
     expect(strategiesRuleScope(a)).toBeNull()
     expect(cashFlowsRuleScope(a, { kind: 'plan' })).toBeNull()
     expect(cashFlowsRuleScope(a, { kind: 'what-if', bundle: [] })).toBeNull()
@@ -65,7 +67,7 @@ describe('Gap 9’s U9: R23’s line for each host (ruleScope)', () => {
   })
 
   it('a plan page names the rule, says spending as entered and why, and points at Probability and Retirement Details; Cash Flows’ table gives the plan’s own reason for a table', () => {
-    expect(planRuleScope(headlineAnswer(G_PLAN))).toBe(`Every figure on this page uses spending as entered, without Guardrails, ${WHY_G} ${WHERE_G}`)
+    expect(planRuleScope(headlineAnswer(G_PLAN))).toBe(`Every figure on this page uses spending as entered, without Guardrails, ${WHY_G} ${COSTS_WHERE_G}`)
     // The plan’s reason for a table is another (it may not pair the rule’s spending with the plan’s balances), said in few
     // words (U10’s second read, C-W7 fork (b)).
     expect(cashFlowsRuleScope(headlineAnswer(G_PLAN), { kind: 'plan' })).toBe(
@@ -73,28 +75,28 @@ describe('Gap 9’s U9: R23’s line for each host (ruleScope)', () => {
     )
   })
 
-  it('an unbuilt style (no hold figure) still gets the line, pointing at Probability alone (no rule chart to point at)', () => {
+  it('an unbuilt style (no hold figure) still gets the line, pointing at Probability alone (no rule chart to point at), and claims no costs there (no rule is read)', () => {
     expect(planRuleScope(headlineAnswer(G_NO_HOLD))).toBe(
       `Every figure on this page uses spending as entered, without Guardrails, ${WHY_G} Your plan’s reading with Guardrails is on Retirement → Analysis, under Probability.`,
     )
   })
 
   it('Snapshot: the ring card’s "lower" form only where the headline’s own run reads the rule’s count lower', () => {
-    const clock = { startCalendarYear: 2026, yearsSincePlanBuilt: 0 }
-    expect(snapshotRuleScope(headlineAnswer(G_PLAN, 9, 8), clock)).toBe(
-      `Every figure on this page uses spending as entered, without Guardrails; with it, the ring’s count is lower. Guardrails is left out here ${WHY_G} ${WHERE_G}`,
+    expect(snapshotRuleScope(headlineAnswer(G_PLAN, 9, 8))).toBe(
+      `Every figure on this page uses spending as entered, without Guardrails; with it, the ring’s count is lower. Guardrails is left out here ${WHY_G} ${COSTS_WHERE_G}`,
     )
-    expect(snapshotRuleScope(headlineAnswer(G_PLAN, 8, 9), clock), 'higher: no direction').toBe(planRuleScope(headlineAnswer(G_PLAN)))
-    expect(snapshotRuleScope(headlineAnswer(G_PLAN, 9, 9), clock), 'the same: no direction').toBe(planRuleScope(headlineAnswer(G_PLAN)))
+    expect(snapshotRuleScope(headlineAnswer(G_PLAN, 8, 9)), 'higher: no direction').toBe(planRuleScope(headlineAnswer(G_PLAN)))
+    expect(snapshotRuleScope(headlineAnswer(G_PLAN, 9, 9)), 'the same: no direction').toBe(planRuleScope(headlineAnswer(G_PLAN)))
   })
 
-  it('Snapshot, still working: the "where" is the Analysis tabs’ own date sentence, at Probability (later said as they say it)', () => {
+  it('Snapshot, still working: the "where" is the Analysis tabs’ own date sentence, at Probability (later said as they say it), and carries the costs only where Probability reads them', () => {
     const curve = Array.from({ length: 11 }, (_, i) => ({ offsetYears: i, survivalFraction: 0.5 + i * 0.05, quantizedLowerBound: 0.5 + i * 0.05, clears: 0.5 + i * 0.05 >= 0.85 }))
     const dated = (offsetYears: number): DateTrackOutcome =>
       ({ kind: 'confirmed-date', offsetYears, grade: { quantizedLowerBound: 0.9, survivalFraction: 0.9, marginAboveBar: 0.01 }, nonMonotoneOffsets: [], curve }) as DateTrackOutcome
+    const noDate = { kind: 'no-date-in-window', curve, nearest: { offsetYears: 10, quantizedLowerBound: 0.8 } } as unknown as DateTrackOutcome
     const draft = { ...DEV_SEEDS.dateguardrails } as ScenarioDraft
     const facts = Object.fromEntries(Array.from({ length: 11 }, (_, i) => [i, { lostFuturesAbovePlan: 0 }]))
-    const answer = (rule: { kind: 'read'; offset: number } | { kind: 'unread' }) =>
+    const answer = (rule: { kind: 'read'; offset: number } | { kind: 'none' } | { kind: 'unread' }) =>
       ({
         kind: 'date',
         tier: 'final',
@@ -107,16 +109,48 @@ describe('Gap 9’s U9: R23’s line for each host (ruleScope)', () => {
           lifestyle: dated(5),
           windowTopYears: DATE_OFFSET_WINDOW_TOP,
           seed: 1,
-          rule: rule.kind === 'read' ? { kind: 'read', style: 'guardrails', track: dated(rule.offset), facts } : { kind: 'unread', style: 'guardrails' },
+          rule:
+            rule.kind === 'unread'
+              ? { kind: 'unread', style: 'guardrails' }
+              : { kind: 'read', style: 'guardrails', track: rule.kind === 'none' ? noDate : dated(rule.offset), facts },
         } as unknown as DateSearchOutcome,
       }) as unknown as ModelAnswer
-    const clock = { startCalendarYear: draft.startCalendarYear, yearsSincePlanBuilt: 0 }
-    expect(snapshotRuleScope(answer({ kind: 'read', offset: 7 }), clock)).toBe(
-      `Every figure on this page uses spending as entered, without Guardrails, ${WHY_G} With Guardrails, your plan’s date is later (on Retirement → Analysis → Probability).`,
+    const lead = `Every figure on this page uses spending as entered, without Guardrails, ${WHY_G}`
+    // Later: Probability's facts block reads the rule at its own (later) date, so the one pointer carries the costs.
+    expect(snapshotRuleScope(answer({ kind: 'read', offset: 7 }))).toBe(
+      `${lead} With Guardrails, your plan’s date is later. Those costs, and that date, are on Retirement → Analysis → Probability.`,
     )
-    expect(snapshotRuleScope(answer({ kind: 'unread' }), clock)).toBe(
-      `Every figure on this page uses spending as entered, without Guardrails, ${WHY_G} Your plan’s date with Guardrails isn’t worked out (on Retirement → Analysis → Probability).`,
+    // Not worked out, or no date this soon: the block reads no facts, so the pointer names the date alone.
+    expect(snapshotRuleScope(answer({ kind: 'unread' }))).toBe(`${lead} Your plan’s date with Guardrails isn’t worked out (on Retirement → Analysis → Probability).`)
+    expect(snapshotRuleScope(answer({ kind: 'none' }))).toBe(`${lead} With Guardrails, your plan has no date this soon (on Retirement → Analysis → Probability).`)
+    // The other pages' pointer on the same route: the costs only where the date is found or later.
+    expect(planRuleScope(answer({ kind: 'read', offset: 7 }))).toBe(`${lead} ${COSTS_WHERE_G}`)
+    expect(planRuleScope(answer({ kind: 'unread' }))).toBe(`${lead} ${WHERE_G}`)
+    expect(planRuleScope(answer({ kind: 'none' }))).toBe(`${lead} ${WHERE_G}`)
+    // A date answer that found no dates (an input failure): no rule date and no costs.
+    const failed = { kind: 'date', tier: 'final', draft, inputKey: 'k', outcome: { kind: 'input-failure', reason: 'x' } } as unknown as ModelAnswer
+    expect(snapshotRuleScope(failed)).toBe(`${lead} ${WHERE_G}`)
+  })
+
+  it('U10’s small read, O-W5: after the reason, every form names Retirement → Analysis once, and a found date carries the costs', () => {
+    expect(slots.ruleScopeCostsWhere('Guardrails', { kind: 'date', date: 'date' })).toBe('Those costs, and your plan’s date with Guardrails, are on Retirement → Analysis → Probability.')
+    expect(slots.ruleScopeCostsWhere('Floor and Ceiling', { kind: 'reading', details: false, costs: true })).toBe(
+      'Those costs, and your plan’s reading with Floor and Ceiling, are on Retirement → Analysis, under Probability.',
     )
+    const places = [
+      ...([true, false] as const).flatMap((details) => ([true, false] as const).map((costs) => ({ kind: 'reading' as const, details, costs }))),
+      ...(['date', 'later', 'none', 'neither', 'unread'] as const).map((date) => ({ kind: 'date' as const, date })),
+    ]
+    for (const r of ['Guardrails', 'Floor and Ceiling']) {
+      for (const place of places) {
+        const where = slots.ruleScopeCostsWhere(r, place)
+        for (const line of [slots.ruleScopePlan(r, where, true), slots.ruleScopePlanLower(r, where)]) {
+          expect(line.split('Retirement → Analysis').length - 1, line).toBe(1)
+        }
+      }
+      // The "lower" twin keeps its pointer.
+      expect(slots.ruleScopePlanLower(r, slots.ruleScopeCostsWhere(r, { kind: 'reading', details: true, costs: true }))).toMatch(/runs out\. Those costs, and your plan’s reading with .+, are on Retirement → Analysis, under Probability and Retirement Details\.$/)
+    }
   })
 
   it('the solver’s pages say every strategy is ranked with spending as entered, and why', () => {
@@ -153,6 +187,7 @@ describe('Gap 9’s U9: no R23 line claims a direction, bar Snapshot’s ring ca
     slots.ruleScopePlanWhere(r, false),
     slots.ruleScopePlan(r, slots.ruleScopePlanWhere(r, true), true),
     slots.ruleScopePlan(r, slots.ruleScopePlanWhere(r, true), false),
+    ...([true, false] as const).map((details) => slots.ruleScopePlan(r, slots.ruleScopeCostsWhere(r, { kind: 'reading', details, costs: details }), true)),
     slots.ruleScopeStrategies(r, slots.ruleScopePlanWhere(r, true)),
     slots.ruleScopeWhatIf(r, true),
     slots.ruleScopeWhatIf(r, false),
@@ -180,8 +215,8 @@ describe('Gap 9’s U9: no R23 line claims a direction, bar Snapshot’s ring ca
 
   it('only the ring card’s forms say a direction: the shared lead’s "lower" clause, and the Analysis tabs’ own date sentence', () => {
     const ring = rules.flatMap((r) => [
-      slots.ruleScopePlanLower(r, slots.ruleScopePlanWhere(r, true)),
-      ...(['date', 'later', 'none', 'neither', 'unread'] as const).map((k) => slots.ruleScopePlan(r, slots.probabilityRuleDateWhere(r, k, copy.ruleScopeAtProbability), true)),
+      slots.ruleScopePlanLower(r, slots.ruleScopeCostsWhere(r, { kind: 'reading', details: true, costs: true })),
+      ...(['date', 'later', 'none', 'neither', 'unread'] as const).map((date) => slots.ruleScopePlan(r, slots.ruleScopeCostsWhere(r, { kind: 'date', date }), true)),
     ])
     for (const line of ring) {
       const words = line.match(new RegExp(DIRECTION, 'gi')) ?? []

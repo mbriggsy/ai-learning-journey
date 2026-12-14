@@ -718,6 +718,7 @@ function stopgapLines(input: CashFlowsInput, maps = false): string[] {
 interface PageLines {
   /** The words over the table after its first line (whose lifespans, when work stops, the aged plan, whose age is which). */
   readonly about: readonly string[]
+  /** The notes under the table, each in its file form where it has one (the premiums line: the file has no drill). */
   readonly tableNotes: readonly string[]
   readonly yearNotes: readonly string[]
   readonly sourceKey: readonly SourceKeyEntry[]
@@ -756,10 +757,25 @@ const aboutHundred = (v: number): string => grouped.format(Math.round(v / 100) *
 const paysPremiums = (r: LedgerYearRow): boolean => Math.round(premiumsOf(r) / 100) > 0
 
 /** The Summary's line under the table where the run pays a health premium (U10's second read, D-H2): the first year it
- *  does, with that year's figure. Null where no year pays one. */
-function premiumsNote(meta: TableMeta, rows: readonly LedgerYearRow[]): string | null {
+ *  does, with that year's figure. U10's small read (O-W1 with R-H2, fork (a)): where a later year's premiums print higher
+ *  (on the line's own $100 grain), also the first year they are at their highest and that figure, each year read the same
+ *  way off the same drill fields (`premiumsOf`); never the year the money runs out, whose figures hold what the year asked
+ *  for, not what was paid. Two forms of the one line: the page's, which sends the reader to the Expenses drill, and the
+ *  file's, which says the file has no column for them. Null where no year pays one. */
+function premiumsNote(meta: TableMeta, rows: readonly LedgerYearRow[]): { readonly page: string; readonly file: string } | null {
   const first = rows.find(paysPremiums)
-  return first === undefined ? null : slots.cashFlowsPremiumsNote(aboutHundred(premiumsOf(first)), meta.startCalendarYear + first.t)
+  if (first === undefined) return null
+  const hundreds = (r: LedgerYearRow): number => Math.round(premiumsOf(r) / 100)
+  const most = Math.max(...rows.filter((r) => !r.ranOut).map(hundreds))
+  const top = most > hundreds(first) ? rows.find((r) => !r.ranOut && hundreds(r) === most) : undefined
+  const at = (where: string) =>
+    slots.cashFlowsPremiumsNote(
+      aboutHundred(premiumsOf(first)),
+      meta.startCalendarYear + first.t,
+      top === undefined ? null : { amount: aboutHundred(premiumsOf(top)), year: meta.startCalendarYear + top.t },
+      where,
+    )
+  return { page: at(copy.cashFlowsPremiumsWherePage), file: at(copy.cashFlowsPremiumsWhereFile) }
 }
 
 /** The first working year that pays a premium, with its note (U10's second read, D-W8): one of a couple still works, the
@@ -885,10 +901,12 @@ export function cashFlowsView(input: CashFlowsInput): CashFlowsView {
     // The notes ride beside the columns they explain, as under one run's table (`singleFootnotes`).
     const kept = new Set<string>(table.columns.map((c) => c.id))
     // Either of the pay check's two taxes brings its notes (a pair can owe payroll tax and no income tax on pay, and
-    // `composePaired` drops a column empty on both runs).
+    // `composePaired` drops a column empty on both runs). A pair with no Spending column says where Spending shows (U10's
+    // small read, R-W3: the notes that send a state's tax on pay to Spending pointed at a column the pair lacked).
+    const payWhere = kept.has('spending') ? 'table' : 'pair'
     const payCheck =
       kept.has('tax-on-pay') || kept.has('payroll')
-        ? [...new Set([...payCheckNotes(planMeta.stateTaxReading), ...payCheckNotes(other.meta.stateTaxReading)])]
+        ? [...new Set([...payCheckNotes(planMeta.stateTaxReading, payWhere), ...payCheckNotes(other.meta.stateTaxReading, payWhere)])]
         : []
     const footnotes = [
       copy.workbenchApproxNote,
@@ -998,9 +1016,12 @@ export function cashFlowsView(input: CashFlowsInput): CashFlowsView {
   ])
   const showsTotal = tab === 'accounts' && input.accounts === 'end'
   const lines = aboutLines(meta, future, input, [stopLine(meta, runName, false)], pick === 'plan', runs)
-  // The Summary's own table (no drill): its premiums sit in the Expenses drill alone, so a line says so (D-H2).
+  // The Summary's own table (no drill): its premiums sit in the Expenses drill alone, so a line says so (D-H2), in the
+  // page's form under the table and the file's in the download (O-W1 with R-H2: the file has no drill).
   const premiums = tab === 'summary' && !validDrill ? premiumsNote(meta, rows) : null
-  const tableNotes = [...(premiums !== null ? [premiums] : []), ...(leavesOf(columns).some((l) => l.id === 'yield-taxed') ? [copy.cashFlowsYieldTaxedNote] : [])]
+  const yieldNote = leavesOf(columns).some((l) => l.id === 'yield-taxed') ? [copy.cashFlowsYieldTaxedNote] : []
+  const tableNotes = [...(premiums !== null ? [premiums.page] : []), ...yieldNote]
+  const fileTableNotes = [...(premiums !== null ? [premiums.file] : []), ...yieldNote]
   const footnotes = [...singleFootnotes(columns, meta, tab === 'accounts' && input.accounts === 'deposits', showsTotal), ...(input.recommendedHeirs === true && showsTotal ? [copy.recommendedBeforeHeirsTax] : [])]
   return {
     ...base,
@@ -1014,7 +1035,7 @@ export function cashFlowsView(input: CashFlowsInput): CashFlowsView {
     tableNotes,
     footnotes,
     sourceKey: composed.sourceKey,
-    csv: run.updating ? null : cashFlowsCsv(columns, tableRows, csvClosing(input, runs, { about: lines.slice(1), tableNotes, yearNotes, sourceKey: composed.sourceKey, footnotes })),
+    csv: run.updating ? null : cashFlowsCsv(columns, tableRows, csvClosing(input, runs, { about: lines.slice(1), tableNotes: fileTableNotes, yearNotes, sourceKey: composed.sourceKey, footnotes })),
     csvName: nameFor(validDrill),
   }
 }

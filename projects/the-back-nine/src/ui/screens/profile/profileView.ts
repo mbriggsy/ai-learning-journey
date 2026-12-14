@@ -556,14 +556,18 @@ export function savingsView(d: ScenarioDraft, readOnly: boolean): CardsPageView 
 
 // ── Expenses (RC13b) ─────────────────────────────────────────────────────────────────────────────────────────────
 
-/** The spending figure as entered: by the month with its year, by the year, or the budget's year-0 total. */
+/** The spending figure as entered: by the month with its year, by the year, or the budget's year-0 total. Under a budget
+ *  that total holds the out-of-pocket medical on top of the lines, so a medical figure above $0 is named beside it (U10's
+ *  walk, A-W2: "$41,600 + $18,000 ≠ $65,600" read as a sum that failed). */
 export function spendingValue(d: ScenarioDraft): string {
   const annual = d.annualSpendingReal
   if (annual === undefined) return copy.profileNotAnswered
   // A repeat charged in the first year makes the year-0 total that year's figure, never "a year" (gap 4's U8).
   if (budgetGoverns(d.budget)) {
     const firstYear = repeatsOnAtYearZero(d.budget).length > 0
-    return (firstYear ? slots.workbenchFactSpendBudgetFirstYear : slots.workbenchFactSpendBudget)(formatMoney(Math.round(annual)))
+    const value = (firstYear ? slots.workbenchFactSpendBudgetFirstYear : slots.workbenchFactSpendBudget)(formatMoney(Math.round(annual)))
+    const medical = d.health.oopMedicalAnnual
+    return medical !== undefined && medical > 0 ? slots.workbenchFactSpendWithMedical(value, formatMoney(Math.round(medical))) : value
   }
   return d.spendEntryPeriod === 'month'
     ? slots.workbenchFactPerMonthAndYear(formatMoney(Math.round(annual / 12)), formatMoney(Math.round(annual)))

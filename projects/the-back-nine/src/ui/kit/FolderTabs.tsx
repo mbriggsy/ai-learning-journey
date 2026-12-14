@@ -7,12 +7,14 @@
  * to a line of their own under the note, never squeezing them: the tabs start at the list's left and an auto margin, not
  * `justify-end`, puts them at the right, because end-justified tabs wider than their box overflow the START edge, which a
  * scroll box cannot reach (Analysis's first tab sat clipped under the provisional note at 900 to 1088 px; 2026-11-27).
+ * While tabs lie past the strip's right edge, a fade and a chevron pinned there say it scrolls (U10's walk, A-L3).
  *
  * The panel is the white box with the 1 px `--stone-300` edge, square corners, no shadow; its padding is 48 px (32 in
  * compact mode, 16 on the phone). Only the active tab's content is passed in, so one panel is drawn.
  */
-import type { ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { Tabs } from '@base-ui/react/tabs'
+import { ChevronRight } from 'lucide-react'
 import { cn } from './cn'
 
 export interface FolderTab<Id extends string> {
@@ -37,14 +39,39 @@ export interface FolderTabsProps<Id extends string> {
 export const PANEL_CLASSES =
   'relative border border-stone-300 bg-bg p-4 wide:p-8 laptop:p-panel compact:p-8'
 
+/**
+ * Whether the strip holds tabs past its right edge (U10's walk, A-L3: on the phone Settings' strip ended in a bare "T",
+ * a tab cut with nothing saying the strip scrolls). Measured on the list itself, again on its scroll and on any resize.
+ */
+function useMoreToRight(): { readonly ref: (el: HTMLDivElement | null) => void; readonly more: boolean } {
+  const [el, setEl] = useState<HTMLDivElement | null>(null)
+  const [more, setMore] = useState(false)
+  useEffect(() => {
+    if (el === null) return
+    const measure = () => setMore(el.scrollWidth - el.clientWidth - el.scrollLeft > 1)
+    measure()
+    el.addEventListener('scroll', measure, { passive: true })
+    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure)
+    ro?.observe(el)
+    return () => {
+      el.removeEventListener('scroll', measure)
+      ro?.disconnect()
+    }
+  }, [el])
+  return { ref: setEl, more }
+}
+
 export function FolderTabs<Id extends string>({ label, items, value, onValueChange, children, note, panelClassName }: FolderTabsProps<Id>) {
+  const strip = useMoreToRight()
   return (
     <Tabs.Root value={value} onValueChange={(next) => onValueChange(next as Id)} className="flex flex-col">
       <div className="flex flex-col items-stretch gap-2 wide:flex-row wide:flex-wrap wide:items-end wide:justify-between">
         {note !== undefined ? <p className="pb-2 text-label text-stone-600">{note}</p> : <span aria-hidden="true" />}
         <Tabs.List
+          ref={strip.ref}
           aria-label={label}
           className="relative z-10 -mb-px flex max-w-full gap-1 overflow-x-auto overflow-y-hidden wide:ml-auto"
+          data-folder-tabs-more={strip.more ? '' : undefined}
         >
           {items.map((tab) => (
             <Tabs.Tab
@@ -62,6 +89,18 @@ export function FolderTabs<Id extends string>({ label, items, value, onValueChan
               {tab.label}
             </Tabs.Tab>
           ))}
+          {/* The scroll cue (A-L3): while tabs lie past the strip's right edge, a fade and a chevron pinned to that edge say
+              the strip goes on. It takes no room (its margin cancels its width and the gap) and no pointer, and leaves
+              the tabs' bottom line showing; a screen reader reaches every tab by the list, so it is hidden from it. */}
+          {strip.more ? (
+            <span
+              aria-hidden="true"
+              data-folder-tabs-cue=""
+              className="pointer-events-none sticky right-0 -ml-13 mb-px flex w-12 shrink-0 items-center justify-end self-stretch bg-linear-to-r from-transparent via-bg/90 to-bg text-stone-600"
+            >
+              <ChevronRight size={18} strokeWidth={1.5} />
+            </span>
+          ) : null}
         </Tabs.List>
       </div>
       <Tabs.Panel value={value} className={cn(PANEL_CLASSES, panelClassName)}>

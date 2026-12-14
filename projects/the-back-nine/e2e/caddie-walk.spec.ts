@@ -284,6 +284,41 @@ async function captureProved(page: Page, dir: string, what: string, words: reado
   await captureState(page, dir)
 }
 
+/**
+ * How a crop is shot. On the page, the element whole (Playwright scrolls the page to it). Inside a drawer (U10's walk,
+ * A-HARNESS: `crop-spend-style.png` came out with ~700 px of blank page, the page's header mid-crop and its left edge cut),
+ * only what the drawer SHOWS of it at the walk's scroll: its box cut by every ancestor that hides or scrolls its overflow
+ * and by the window, shot as a clip, because the drawer is fixed and its body scrolls itself, so the parts of a section
+ * taller than that body are never drawn where a full capture looks for them. Null: nothing of it shows.
+ */
+async function cropShooter(page: Page, target: Locator): Promise<((file: string) => Promise<unknown>) | null> {
+  const clip = await target.evaluate((el) => {
+    if (el.closest('[role="dialog"]') === null) return 'whole' as const
+    const r = el.getBoundingClientRect()
+    let left = r.left
+    let top = r.top
+    let right = r.right
+    let bottom = r.bottom
+    for (let up = el.parentElement; up !== null; up = up.parentElement) {
+      const cs = getComputedStyle(up)
+      if (cs.overflowX === 'visible' && cs.overflowY === 'visible') continue
+      const c = up.getBoundingClientRect()
+      left = Math.max(left, c.left)
+      top = Math.max(top, c.top)
+      right = Math.min(right, c.right)
+      bottom = Math.min(bottom, c.bottom)
+    }
+    left = Math.max(left, 0)
+    top = Math.max(top, 0)
+    right = Math.min(right, window.innerWidth)
+    bottom = Math.min(bottom, window.innerHeight)
+    return right - left > 1 && bottom - top > 1 ? { x: left, y: top, width: right - left, height: bottom - top } : null
+  })
+  if (clip === null) return null
+  if (clip === 'whole') return (file) => target.screenshot({ path: file, scale: 'device' })
+  return (file) => page.screenshot({ path: file, clip, scale: 'device' })
+}
+
 async function captureStateOnce(page: Page, dir: string, cdp: CDPSession): Promise<void> {
   fs.mkdirSync(dir, { recursive: true })
   await settleLayout(page)
@@ -350,11 +385,13 @@ async function captureStateOnce(page: Page, dir: string, cdp: CDPSession): Promi
     const target = page.locator(crop.selector).first()
     // A crop needs a real BOX, not just presence (a display:contents group passes isVisible but cannot be shot).
     if ((await target.count()) === 0 || !(await target.isVisible()) || (await target.boundingBox()) === null) continue
-    await target.screenshot({ path: path.join(dir, `crop-${crop.name}.png`), scale: 'device' })
+    const shoot = await cropShooter(page, target)
+    if (shoot === null) continue
+    await shoot(path.join(dir, `crop-${crop.name}.png`))
     if ('cvd' in crop && crop.cvd) {
       for (const [armName, type] of CVD_ARMS) {
         await cdp.send('Emulation.setEmulatedVisionDeficiency', { type })
-        await target.screenshot({ path: path.join(dir, `cvd-${armName}-${crop.name}.png`), scale: 'device' })
+        await shoot(path.join(dir, `cvd-${armName}-${crop.name}.png`))
       }
       await cdp.send('Emulation.setEmulatedVisionDeficiency', { type: 'none' })
     }
@@ -1566,7 +1603,7 @@ async function walkLivingDrawer(page: Page, outDir: string, key: string, rule: R
   await captureProved(page, path.join(outDir, '55-drawer-living-style'), 'The drawer scrolled to its spending style section', [copy.spendStyleLegend, legend(rule), essentials], dialog)
   if (rule === 'guardrails') {
     await toTop(dialog.locator('[data-spend-style-group="cut"]'))
-    await captureProved(page, path.join(outDir, '56-drawer-living-settings'), 'The drawer at Guardrails’ cut and raise settings (U8’s trigger labels)', [copy.spendStyleCutTriggerLabel, copy.spendStyleRaiseTriggerLabel, copy.spendStyleRaiseTriggerHelp, copy.spendStyleSkipLabel], dialog)
+    await captureProved(page, path.join(outDir, '56-drawer-living-settings'), 'The drawer at Guardrails’ cut and raise settings (U8’s trigger labels)', [copy.spendStyleCutTriggerLabel, copy.spendStyleRaiseTriggerLabel, slotHead((m) => slots.spendStyleRaiseTriggerHelp(m, null)), copy.spendStyleSkipLabel], dialog)
   } else {
     await toTop(dialog.locator('[data-spend-style-settings="floor-and-ceiling"]'))
     await captureProved(page, path.join(outDir, '56-drawer-living-settings'), 'The drawer at Floor and Ceiling’s limits and its hold question', [copy.spendStyleLowerLabel, copy.spendStyleUpperLabel, essentials], dialog)
@@ -1589,8 +1626,9 @@ async function walkLivingDrawer(page: Page, outDir: string, key: string, rule: R
 }
 
 /**
- * Settings → Methodology's three spending-style seats (U9 part B, `59`–`60`): as it opens (the plan's own rule's row open,
- * the other closed under its name with its one sentence), then the closed row opened by its summary.
+ * Settings → Methodology's three spending-style seats (U9 part B, `59`–`60`): as it opens (since U10's walk, b9-100, both
+ * reading rows closed under their names, the other rule's with its one sentence), then the plan's own rule's reading row
+ * opened by its summary (the other's sentence still beside it, its own row carrying none).
  */
 async function walkMethodology(page: Page, outDir: string, rule: RuleStyle, first = 59, slug = 'methodology', extra: readonly string[] = []): Promise<void> {
   await showPage(page, hashOf('settings'), 'settings')
@@ -1598,19 +1636,19 @@ async function walkMethodology(page: Page, outDir: string, rule: RuleStyle, firs
   const seat = (s: RuleStyle) => `[data-assumption-seat="${s === 'guardrails' ? 'spending-rule-guardrails' : 'spending-rule-floor-ceiling'}"]`
   const other = OTHER_RULE[rule]
   const inside = (s: RuleStyle) => (s === 'guardrails' ? copy.settingsSpendRuleGuardrailsIntro : copy.settingsSpendRuleBetweenLimits)
-  await expect(page.locator(`${seat(rule)} details`), 'the plan’s own rule’s row is not open').toHaveAttribute('open', '', { timeout: 30_000 })
+  await expect(page.locator(`${seat(rule)} details`), 'the plan’s own rule’s row is not closed').not.toHaveAttribute('open', '', { timeout: 30_000 })
   await expect(page.locator(`${seat(other)} details`), 'the other rule’s row is not closed').not.toHaveAttribute('open')
   await captureProved(
     page,
     path.join(outDir, `${first}-${slug}-open`),
-    `Settings → Methodology as it opens: ${RULE_NAME[rule]}’s row open, ${RULE_NAME[other]}’s closed`,
-    [copy.settingsSpendRuleName, copy.settingsSpendRuleDoor, inside(rule), slots.settingsSpendRuleOtherNote(RULE_NAME[other]), ...extra],
+    `Settings → Methodology as it opens: both reading rows closed`,
+    [copy.settingsSpendRuleName, copy.settingsSpendRuleDoor, slots.settingsSpendRuleOtherNote(RULE_NAME[other]), ...extra],
     page.locator('main.result'),
   )
-  await page.locator(`${seat(other)} summary`).click()
-  await expect(page.locator(`${seat(other)} details`), 'the closed row never opened').toHaveAttribute('open', '')
+  await page.locator(`${seat(rule)} summary`).click()
+  await expect(page.locator(`${seat(rule)} details`), 'the plan’s own reading row never opened').toHaveAttribute('open', '')
   await settleLayout(page)
-  await captureProved(page, path.join(outDir, `${first + 1}-${slug}-other-opened`), `Settings → Methodology with ${RULE_NAME[other]}’s row opened`, [inside(rule), inside(other)], page.locator('main.result'))
+  await captureProved(page, path.join(outDir, `${first + 1}-${slug}-own-opened`), `Settings → Methodology with ${RULE_NAME[rule]}’s reading row opened`, [inside(rule)], page.locator('main.result'))
 }
 
 /** The five places a what-if is read (`<first>`–`<first + 5>`): the tray after Refresh, Probability with the tray shut,
@@ -1753,7 +1791,7 @@ async function walkBudgetGuardrails(page: Page, outDir: string): Promise<void> {
   await captureProved(page, path.join(outDir, '81-saved-probability'), 'Probability on the saved plan (typed rate, skip off)', [slots.probabilityRuleRow(G, '')], page.locator('main.result'))
   const typedLead = slotHead((m) => slots.rdRuleTypedStart(m, 0, '', '', ''))
   await captureRuleCharts(page, outDir, 82, 'guardrails-saved', slots.rdGuardrailsOf(plan), 'guardrails', [typedLead])
-  await walkMethodology(page, outDir, 'guardrails', 84, 'saved-methodology', [copy.settingsSpendRuleSkipOff, slotHead(slots.settingsSpendRuleStartTyped)])
+  await walkMethodology(page, outDir, 'guardrails', 84, 'saved-methodology', [copy.settingsSpendRuleSkipOff, slotHead((m) => slots.settingsSpendRuleStartTyped(m, null))])
 }
 
 /** The starting share A10 types (a percent): far enough from the seed's own worked-out share to show the typed lead. */

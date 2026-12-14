@@ -60,6 +60,7 @@ import { appDefaultEraFor, CURRENT_APP_DEFAULT_VERSION } from '@shared/appDefaul
 import { isDateRoute, missingRequiredFacts, overlayBuiltForRun, spendingRuleBuildForRun } from '@intake/intakeMap'
 import { applyBundle } from '@intake/whatIf'
 import { holdFigureAnswered } from '@intake/spendingStyle'
+import { floorCeilingAtDefaults } from '@intake/spendingRuleDefaults'
 import { oneTimeSaveYear } from '../../resultSave'
 import { budgetGoverns, isRampedBudget, isSurvivorSticky } from '@budget/budgetModel'
 import { essentialLinesAtYearZero, firstYearRepeatOf } from '@intake/budgetForm'
@@ -779,12 +780,41 @@ function promiseOf(d: ScenarioDraft | null, facts: SpendingRuleFacts): { readonl
   return { words: floor.words, couple: floorDollars(ce.low), alone, steps: floor.alone, medical: floor.medical }
 }
 
-/** R9's line for a side: its figures where {@link promiseOf} has them, else today's words. */
-function neverAsksOf(style: SpendingStyleKind, d: ScenarioDraft | null, ctx: RuleWordsContext, facts: SpendingRuleFacts): string {
+/** R9's line for a side: its figures where {@link promiseOf} has them, else today's words; on Floor and Ceiling, its lower
+ *  limit placed above the floor where {@link lowerAboveOf} can say so. */
+function neverAsksOf(style: SpendingStyleKind, d: ScenarioDraft | null, ctx: RuleWordsContext, facts: SpendingRuleFacts, self: string): string {
   const name = styleName(style)
   const p = promiseOf(d, facts)
   if (p === null) return slots.probabilityRuleNeverAsks(name, ctx.essentials)
-  return slots.probabilityRuleNeverAsksFigure(name, p.words, p.couple, p.steps, p.medical === null ? null : formatEnteredDollar(Math.round(p.medical)), p.alone)
+  return slots.probabilityRuleNeverAsksFigure(name, p.words, p.couple, p.steps, p.medical === null ? null : formatEnteredDollar(Math.round(p.medical)), p.alone, lowerAboveOf(facts, ctx, self))
+}
+
+/** Floor and Ceiling's lower limit above R9's floor (U10's walk, C-W2): only where every counted year met the lower limit
+ *  (the pinned form's `lower` lead), each base's limit is one figure, and each sits above that base's floor as the
+ *  reading holds it (`coupleEssentials`, `survivorEssentials`, each its highest over the rule's years); its figures are the
+ *  pinned form's own, exact. Null anywhere else (Guardrails, a limit that moves, a floor it does not clear). */
+function lowerAboveOf(facts: SpendingRuleFacts, ctx: RuleWordsContext, self: string): string | null {
+  const d = facts.deepest
+  if (facts.style !== 'floor-and-ceiling' || d === undefined || !onLimit(d)) return null
+  const form = pinnedFormOf(facts.style, d, self, ctx)
+  if (form.lead.kind !== 'lower' || form.couple === null || formRanged(form)) return null
+  const lim = d.limit
+  const ce = facts.coupleEssentials
+  const se = facts.survivorEssentials
+  if (lim?.couple === undefined || ce === undefined || !(lim.couple.limitLow > ce.high)) return null
+  if (lim.alone !== undefined && !(se !== undefined && lim.alone.limitLow > se.high)) return null
+  return slots.probabilityRuleLowerAbove(form.lead.share, self, form.couple.limitLow, form.alone?.limitLow ?? null, ctx.couple)
+}
+
+/** Floor and Ceiling's ceiling at the end of fact 2 (U10's walk, C-W2), from the side's own copy (none where its copy did
+ *  not apply). Your plan's says where its shares are changed. */
+function ceilingOf(d: ScenarioDraft | null, self: string, isPlan: boolean): string {
+  const s = d?.spendingStyle
+  if (s?.style !== 'floor-and-ceiling') return ''
+  const at = floorCeilingAtDefaults()
+  const low = String(Math.round(100 - s.lowerShare * 100))
+  const high = String(Math.round(100 + s.upperShare * 100))
+  return ` ${slots.probabilityRuleCeiling(high, self, low, s.lowerShare === at.lowerShare && s.upperShare === at.upperShare, isPlan)}`
 }
 
 /** A headline reading's count (a ceiling reads as 10), or null for a reading with no count. */
@@ -1054,18 +1084,21 @@ interface FactsExtra {
   /** Floor and Ceiling's lower share from the side's own copy (`undefined` for another rule or no copy): fact 2 says a
    *  year cut by less than its limit is not counted only where the rule can cut at all (a share above 0). */
   readonly lowerShare: number | undefined
+  /** Floor and Ceiling's ceiling sentence for fact 2's end (U10's walk, C-W2), with its leading space; '' elsewhere. */
+  readonly ceiling: string
 }
 
 /** A side's facts' extras from its own copy (null: a what-if whose copy did not apply: no stop sentence, and the medical
  *  said in fact 2 wherever the plan holds it). `namesMedical` reads the promise R9's line in the same group prints, from
  *  the same reading (`facts`), so the medical is said exactly once. */
-function factsExtraOf(d: ScenarioDraft | null, facts: SpendingRuleFacts): FactsExtra {
+function factsExtraOf(d: ScenarioDraft | null, facts: SpendingRuleFacts, self: string, isPlan: boolean): FactsExtra {
   const style = d?.spendingStyle
   const promise = promiseOf(d, facts)
   return {
     stops: style?.style === 'guardrails' ? { cutBeforeAge: style.cutBeforeAge, raiseBeforeAge: style.raiseBeforeAge, skip: style.skipInflationAfterLoss } : undefined,
     namesMedical: promise !== null && promise.medical !== null,
     lowerShare: lowerShareOf(d),
+    ceiling: facts.style === 'floor-and-ceiling' ? ceilingOf(d, self, isPlan) : '',
   }
 }
 
@@ -1140,7 +1173,7 @@ function factsOf(facts: SpendingRuleFacts, ctx: RuleWordsContext, self: string, 
     const cutLess = cutLessShown(facts, extra.lowerShare) ? ` ${copy.probabilityRuleFactLimitCutLess}` : ''
     const text =
       form !== undefined ? `${low}${moves}${cutLess}` : `${slots.probabilityRuleFactLimitAny(atLimit.words, atLimit.plural, ctx.essentials, facts.limitsMet)}${cutLess} ${low}`
-    out.push({ label: copy.probabilityRuleFactLimitLabel, text: `${text}${medApart}` })
+    out.push({ label: copy.probabilityRuleFactLimitLabel, text: `${text}${medApart}${extra.ceiling}` })
   }
   const runOuts = futuresOf(facts.runOuts, n)
   const past = facts.runOutsPastCutAge
@@ -1185,7 +1218,7 @@ const longest = (forms: readonly string[]): string => forms.reduce((a, b) => (b.
  *  A what-if cannot add or take away a budget, touch the hold figure or the medical, so the plan's frame is every side's;
  *  but a what-if's lines can make a ramped budget level, so any budget reserves the figure form. A plan with no budget and
  *  no hold figure never quotes one. */
-function neverAsksReserve(style: SpendingStyleKind, plan: ScenarioDraft, ctx: RuleWordsContext): string {
+function neverAsksReserve(style: SpendingStyleKind, plan: ScenarioDraft, ctx: RuleWordsContext, selves: readonly string[]): string {
   const name = styleName(style)
   const plain = slots.probabilityRuleNeverAsks(name, ctx.essentials)
   const budget = budgetGoverns(plan.budget)
@@ -1193,12 +1226,20 @@ function neverAsksReserve(style: SpendingStyleKind, plan: ScenarioDraft, ctx: Ru
   const entered = plan.health.oopMedicalAnnual
   const medical = entered !== undefined && entered > 0
   const words = budget ? copy.probabilityRuleEssentialsBudget : medical ? copy.probabilityRuleEssentialsHoldPastMedical : copy.probabilityRuleEssentialsHold
+  // Floor and Ceiling's lower limit placed above the floor (U10's walk, C-W2), at its widest over the sides' words.
+  const above =
+    style === 'floor-and-ceiling' ? longest(selves.map((self) => slots.probabilityRuleLowerAbove(copy.probabilityRuleJustUnder, self, WIDE_EXACT, ctx.couple ? WIDE_EXACT : null, ctx.couple))) : null
   return longest([
     plain,
-    slots.probabilityRuleNeverAsksFigure(name, words, WIDE_EXACT, ctx.couple, medical ? WIDE_EXACT : null),
-    slots.probabilityRuleNeverAsksFigure(name, words, WIDE_EXACT, ctx.couple, medical ? WIDE_EXACT : null, ctx.couple ? WIDE_EXACT : null),
+    slots.probabilityRuleNeverAsksFigure(name, words, WIDE_EXACT, ctx.couple, medical ? WIDE_EXACT : null, null, above),
+    slots.probabilityRuleNeverAsksFigure(name, words, WIDE_EXACT, ctx.couple, medical ? WIDE_EXACT : null, ctx.couple ? WIDE_EXACT : null, above),
   ])
 }
+
+/** Floor and Ceiling's ceiling sentence at its widest (U10's walk, C-W2): three-digit shares, every side's words, the
+ *  side's own figures and the door. */
+const ceilingReserve = (selves: readonly string[]): string =>
+  ` ${longest(selves.flatMap((self) => [true, false].flatMap((isDefault) => [true, false].map((door) => slots.probabilityRuleCeiling('200', self, '100', isDefault, door)))))}`
 
 /** The facts group's widest form for a rule (each fact at its longest branch, widest figures and widest side words). */
 function factsReserve(sideName: string, style: SpendingStyleKind, ctx: RuleWordsContext, selves: readonly string[], plan: ScenarioDraft, w: ReserveWidths): RuleFactsGroup['reserve'][number] {
@@ -1223,7 +1264,7 @@ function factsReserve(sideName: string, style: SpendingStyleKind, ctx: RuleWords
           text: `${longest([
             `${longest((['lower', 'essentials', 'both'] as const).map((met) => slots.probabilityRuleFactLimitAny(WIDE_FUTURES, true, ctx.essentials, met)))} ${copy.probabilityRuleFactLimitCutLess} ${longest([offLow, ...selves.map((self) => slots.probabilityRuleNeverBelow(name, self))])}`,
             low,
-          ])}${medApart}`,
+          ])}${medApart}${ceilingReserve(selves)}`,
         },
     {
       label: copy.probabilityRuleFactRunOutsLabel,
@@ -1251,7 +1292,7 @@ function factsReserve(sideName: string, style: SpendingStyleKind, ctx: RuleWords
   }
   return {
     heading: longest([slots.probabilityRuleFactsHeading(sideName, name, slots.xOfTenAtCeiling()), slots.probabilityRuleFactsHeadingUnread(sideName, name), slots.probabilityRuleFactsHeading(sideName, name, copy.probabilityLoading)]),
-    intro: neverAsksReserve(style, plan, ctx),
+    intro: neverAsksReserve(style, plan, ctx, selves),
     facts,
   }
 }
@@ -1283,8 +1324,8 @@ function factsGroupOf(
   return {
     ...base,
     heading: slots.probabilityRuleFactsHeading(sideName, name, count),
-    intro: neverAsksOf(style, draft, ctx, r.src.summary.facts),
-    facts: factsOf(r.src.summary.facts, ctx, self, factsExtraOf(draft, r.src.summary.facts)),
+    intro: neverAsksOf(style, draft, ctx, r.src.summary.facts, self),
+    facts: factsOf(r.src.summary.facts, ctx, self, factsExtraOf(draft, r.src.summary.facts, self, r.isPlan)),
   }
 }
 
@@ -1441,8 +1482,8 @@ function ruleDateFactsGroup(style: SpendingStyleKind, w: RuleDateWords, startCal
   return {
     ...base,
     heading: slots.probabilityRuleDateFactsHeading(name, startCalendarYear + w.factsAt.offset, w.factsAt.odds),
-    intro: neverAsksOf(style, plan, ctx, w.factsAt.facts),
-    facts: factsOf(w.factsAt.facts, ctx, self, factsExtraOf(plan, w.factsAt.facts)),
+    intro: neverAsksOf(style, plan, ctx, w.factsAt.facts, self),
+    facts: factsOf(w.factsAt.facts, ctx, self, factsExtraOf(plan, w.factsAt.facts, self, true)),
   }
 }
 

@@ -297,3 +297,71 @@ describe('the Living card names the style (R17)', () => {
     expect(value(DEV_SEEDS.budgetguardrails)).toBe(copy.spendStyleGuardrails)
   })
 })
+
+/** The words a box is read with: its help and its outside line, by `aria-describedby`, in order. */
+const describedBy = (field: HTMLElement): string =>
+  (field.getAttribute('aria-describedby') ?? '')
+    .split(' ')
+    .map((id) => document.getElementById(id)?.textContent ?? '')
+    .join(' ')
+
+// U10's walk (b9-100): the drawer's words, typed by hand (each figure hand arithmetic from the seed).
+describe('U10’s walk: what the drawer says beside each rule', () => {
+  it('a budget on Guardrails: a steady market defined after the help; the essentials line ends on “A future can still run out of money.”, then what the rule never moves; each trigger’s multiple; the raise’s level line with both its ends', () => {
+    const { model } = profileStore(DEV_SEEDS.budgetguardrails)
+    const dialog = openLiving(model, { startRateNow: 0.0419674 })
+    const help = dialog.querySelector('[data-spend-style-help]')!.textContent!
+    expect(help).toContain(`${copy.spendStyleGuardrailsHelp} A steady market here means stocks and bonds each earning their own middle return every year`)
+    expect(help).toContain(
+      'Once one of you is on your own, the essential lines that step down are lower, and so is that limit. A future can still run out of money. The rule cuts and raises your living spending only. Loan payments, out-of-pocket medical, health premiums and tax are never what it cuts or raises.',
+    )
+    expect(help, 'the drawer names the tool, never B9').not.toContain('B9')
+    const rule = within(dialog).getByRole('group', { name: copy.spendStyleGuardrailsLegend })
+    expect(describedBy(box(rule, copy.spendStyleCutTriggerLabel))).toBe('That’s more than 1.2 times it.')
+    // This year's 4.2% (4.19674%), and 80% of it: 3.357… prints 3.4.
+    expect(describedBy(box(rule, copy.spendStyleRaiseTriggerLabel))).toBe(
+      'A raise also waits until the share of your savings you draw in a year is 20% below where it started: under about 3.4%, when it starts at about 4.2%. That’s less than 0.8 times it.',
+    )
+    // A typed start is exact: 80% of 5% is 4%.
+    pick(dialog, copy.spendStyleStartOwn)
+    type(box(dialog, copy.spendStyleStartOwnLabel), '5')
+    expect(dialog.querySelector('[data-spend-style-level-line]')!.textContent).toBe(
+      'A raise also waits until the share of your savings you draw in a year is 20% below where it started: under 4%, when it starts at 5%.',
+    )
+    expect(within(dialog).getByText(copy.spendStyleStartOwnHelp).textContent).toBe(
+      'A share above what your plan really draws means fewer cuts and earlier raises, and fewer futures that last. A share below it means cuts sooner, in any market. If one of you is later on your own, the rule starts again from that year’s own share.',
+    )
+    // A blank trigger box: the line keeps its own words, and the box no multiple.
+    type(box(rule, copy.spendStyleRaiseTriggerLabel), '')
+    expect(dialog.querySelector('[data-spend-style-level-line]')!.textContent).toBe(
+      'A raise also waits until the share of your savings you draw in a year is that same percent below where it started.',
+    )
+  })
+
+  it('a plan still working: the level line ends at “started.” (no one first year to quote)', () => {
+    const { model } = profileStore(DEV_SEEDS.datencguardrails)
+    const dialog = openLiving(model)
+    expect(dialog.querySelector('[data-spend-style-level-line]')!.textContent).toBe(
+      'A raise also waits until the share of your savings you draw in a year is 20% below where it started.',
+    )
+  })
+
+  it('one figure on Floor and Ceiling: the hold’s help names what a household cannot go without; the lower limit in dollars while both are living, and the hold named where it sits above it; no budget sentence', () => {
+    const { model } = profileStore(DEV_SEEDS.floorceiling)
+    const dialog = openLiving(model)
+    const help = dialog.querySelector('[data-spend-style-help]')!.textContent!
+    expect(help).toContain(`${copy.spendStyleFloorCeilingHelp} ${copy.spendStyleSteady}`)
+    expect(help).toContain('Once one of you is on your own, that amount steps down the way the rest of your spending does. A future can still run out of money.')
+    expect(help).not.toContain('The rule cuts and raises your living spending only.')
+    const hold = box(dialog, slots.spendStyleHoldLabel('month'))
+    expect(describedBy(hold)).toContain('This is the part of your spending that isn’t yours to cut: what you could not go without (housing, food and other bills you can’t skip), any out-of-pocket medical, and any health premium or tax')
+    // $6,500 a month, no medical: 85% is $5,525 a month.
+    const lower = box(dialog, copy.spendStyleLowerLabel)
+    expect(describedBy(lower)).toBe('That’s about $5,525 a month while you are both living.')
+    type(hold, '6,000')
+    expect(describedBy(lower)).toBe('That’s about $5,525 a month while you are both living. The amount that has to hold, $6,000 a month, is more, so the rule never asks you to spend less than that.')
+    type(lower, '10')
+    // 90% of $6,500 is $5,850, still under the $6,000 hold.
+    expect(describedBy(lower)).toContain('That’s about $5,850 a month')
+  })
+})

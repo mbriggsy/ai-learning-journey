@@ -117,6 +117,10 @@ export interface SettingsInput {
   /** The committed answer's rows (gap 6's KTD11): a line plan's echo names the years they fill to its line. Absent or
    *  null while none are in hand, when the echo names the line alone. */
   readonly committedRows?: CommittedPlanRows | null
+  /** The plan's own first-year share of savings drawn, a fraction, as the Living drawer gets it (the shell's
+   *  `steadyStats`; all-retired route only): the spending style's typed-start line sets it beside the typed share
+   *  (measured ruling 2, b9-100). Absent before that run lands and on a plan still working. */
+  readonly startRateNow?: number
 }
 
 const POLICY_HELP: Readonly<Record<ScenarioDraft['drawdownPolicy'], CopyKey>> = {
@@ -175,6 +179,7 @@ export function settingsRows(
   anchor: BandPlanClockAnchor,
   trayDraft: ScenarioDraft | null,
   committedRows: CommittedPlanRows | null = null,
+  startRateNow?: number,
 ): Readonly<Record<SettingsTab, readonly SettingsRow[]>> {
   const door = <T extends SettingsDoor>(can: boolean, value: T): { readonly door?: T } => (!readOnly && can ? { door: value } : {})
   /** A tray door: the tray draws (a committed reading) and its own rule, on its own draft, offers the row. */
@@ -275,7 +280,7 @@ export function settingsRows(
   // The spending style (gap 9's U9, part B; R24): three rows, shown exactly when the plan holds a style (`spendRuleRows`):
   // what the plan's rule does to this household, then how B9 reads each rule, the plan's own first. Its door is the Living
   // expenses drawer, the style's one home; the two reading rows have none.
-  methodology.push(...spendRuleRows(d, door))
+  methodology.push(...spendRuleRows(d, door, startRateNow))
   methodology.push(survivor)
   if (dateRoute) {
     // W: the value line is the sentence (it names the figure and where it came from, or that it is unanswered or stale).
@@ -396,8 +401,8 @@ export function settingsRows(
   return { methodology, returns, tax, health, other }
 }
 
-export function settingsView({ draft, tab, readOnly, anchor, trayDraft, committedRows }: SettingsInput): SettingsView {
-  const rows = settingsRows(draft, readOnly, anchor, trayDraft, committedRows ?? null)[tab]
+export function settingsView({ draft, tab, readOnly, anchor, trayDraft, committedRows, startRateNow }: SettingsInput): SettingsView {
+  const rows = settingsRows(draft, readOnly, anchor, trayDraft, committedRows ?? null, startRateNow)[tab]
   return {
     title: copy.settingsTitle,
     intro: readOnly ? copy.settingsIntroReadOnly : copy.settingsIntro,

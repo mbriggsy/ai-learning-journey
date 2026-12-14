@@ -1840,3 +1840,109 @@ for (const size of SIZES) {
     })
   })
 }
+
+// ── Gap 9's U10 fix round, section A (b9-100): the Living card, the Living drawer's spending style and Settings →
+//    Methodology's seat, each changed state, and Floor and Ceiling's facts on Probability. Filter by this block's own
+//    words: `-g "the spending style's words"`; run with `RC_UNIT=u10-fix/A`. ─────────────────────────────────────────────
+/** Scroll an element inside the open drawer to the drawer's top (its body scrolls itself), then let it settle. */
+async function drawerTo(page: Page, selector: string): Promise<void> {
+  await page.getByRole('dialog').locator(selector).first().evaluate((n) => n.scrollIntoView({ block: 'start' }))
+  await page.waitForTimeout(300)
+}
+
+async function openLivingDrawer(page: Page, phone: boolean): Promise<void> {
+  await showScreen(page, screenById('expenses'), phone)
+  await page.locator('main.result [data-profile-card="living"]').click()
+  await expect(page.getByRole('dialog', { name: copy.profileKindLiving })).toBeVisible()
+  await page.waitForTimeout(450)
+}
+
+async function methodology(page: Page, phone: boolean): Promise<void> {
+  await showScreen(page, screenById('settings'), phone)
+  await page.getByRole('tab', { name: copy.settingsTabMethodology, exact: true }).click()
+  await settleLayout(page)
+}
+
+/** Settings' spending style seats: the frame (audited; `shot` pins the page to its top), the whole page, and row 1 alone. */
+async function seatShots(page: Page, findings: Record<string, Audit>, id: string, seed: string, tag: string): Promise<void> {
+  await shot(page, findings, id, seed, tag)
+  await page.screenshot({ path: `${OUT}/${id}-${seed}-${tag}-full.png`, fullPage: true })
+  await page.locator('[data-assumption-seat="spending-rule"]').screenshot({ path: `${OUT}/${id}-${seed}-${tag}-row1.png` })
+}
+
+for (const size of SIZES) {
+  test.describe(`${UNIT} look, the spending style's words at ${size.tag}`, () => {
+    test.use({ ...size.use, reducedMotion: 'reduce' })
+
+    test('?seed=budgetguardrails: the Living card, the drawer at its style help and its cut and raise, a typed start; Settings → Methodology closed and each row opened; then a typed 5% saved and its line', async ({ page }) => {
+      test.setTimeout(FINAL_TIER_MS * 2 + 240_000)
+      const seed = 'budgetguardrails'
+      await enterShell(page, seed)
+      const findings: Record<string, Audit> = {}
+      await showScreen(page, screenById('expenses'), size.phone)
+      await page.locator('main.result [data-profile-card="living"]').scrollIntoViewIfNeeded()
+      await shot(page, findings, 'a-living-card', seed, size.tag)
+      await openLivingDrawer(page, size.phone)
+      await drawerTo(page, '[data-spend-style-help]')
+      await shot(page, findings, 'a-drawer-help', seed, size.tag)
+      await drawerTo(page, '[data-spend-style-group="cut"]')
+      await shot(page, findings, 'a-drawer-triggers', seed, size.tag)
+      await drawerTo(page, '[data-spend-style-level-line]')
+      await shot(page, findings, 'a-drawer-level-line', seed, size.tag)
+      const dialog = page.getByRole('dialog')
+      await dialog.locator('[data-choice-group="guardrails-start"] label[data-choice="typed"]').click()
+      const own = dialog.getByRole('textbox', { name: copy.spendStyleStartOwnLabel })
+      await own.fill('5')
+      await own.press('Tab')
+      await drawerTo(page, '[data-choice-group="guardrails-start"]')
+      await shot(page, findings, 'a-drawer-typed-start', seed, size.tag)
+      // Save it, the skip off as the walk drove it (states 80 to 85), then read the seat.
+      const skip = dialog.getByRole('checkbox', { name: copy.spendStyleSkipLabel })
+      await skip.scrollIntoViewIfNeeded()
+      await skip.click()
+      await dialog.getByRole('button', { name: copy.profileDrawerSave, exact: true }).click()
+      await expect(page.getByRole('dialog')).toHaveCount(0, { timeout: 10_000 })
+      await expect(page.locator(SETTLED_RESULT)).toBeAttached({ timeout: FINAL_TIER_MS })
+      await methodology(page, size.phone)
+      await expect(page.getByText(/This year your plan draws about \d+\.\d%\./)).toBeVisible({ timeout: 60_000 })
+      await seatShots(page, findings, 'a-seat-typed', seed, size.tag)
+      // A fresh load: the seat as it opens (both reading rows closed), then each opened.
+      await enterShell(page, seed)
+      await methodology(page, size.phone)
+      await page.evaluate(() => window.scrollTo(0, 0))
+      await shot(page, findings, 'a-settings-top', seed, size.tag)
+      await seatShots(page, findings, 'a-seat-closed', seed, size.tag)
+      await page.locator('[data-assumption-seat="spending-rule-guardrails"] summary').click()
+      await shot(page, findings, 'a-seat-own-opened', seed, size.tag)
+      await page.locator('[data-assumption-seat="spending-rule-guardrails"]').screenshot({ path: `${OUT}/a-seat-own-opened-${seed}-${size.tag}-row.png` })
+      await page.locator('[data-assumption-seat="spending-rule-floor-ceiling"] summary').click()
+      await shot(page, findings, 'a-seat-other-opened', seed, size.tag)
+      await page.locator('[data-assumption-seat="spending-rule-floor-ceiling"]').screenshot({ path: `${OUT}/a-seat-other-opened-${seed}-${size.tag}-row.png` })
+      console.log(`[rc-look ${UNIT} spending style ${seed} ${size.tag}] ${JSON.stringify(findings)}`)
+      auditAll(findings)
+    })
+
+    test('?seed=floorceiling: the drawer at Floor and Ceiling’s limits and its hold; Settings → Methodology with the limits in dollars; Probability’s facts with the lower limit placed and the ceiling', async ({ page }) => {
+      test.setTimeout(FINAL_TIER_MS + 240_000)
+      const seed = 'floorceiling'
+      await enterShell(page, seed)
+      const findings: Record<string, Audit> = {}
+      await openLivingDrawer(page, size.phone)
+      await drawerTo(page, '[data-spend-style-help]')
+      await shot(page, findings, 'a-drawer-fc-help', seed, size.tag)
+      await drawerTo(page, '[data-spend-style-settings="floor-and-ceiling"] input')
+      await shot(page, findings, 'a-drawer-fc-limits', seed, size.tag)
+      await drawerTo(page, '[data-spend-style-hold]')
+      await shot(page, findings, 'a-drawer-fc-hold', seed, size.tag)
+      await page.keyboard.press('Escape')
+      await expect(page.getByRole('dialog')).toHaveCount(0)
+      await methodology(page, size.phone)
+      await seatShots(page, findings, 'a-seat-fc', seed, size.tag)
+      await showScreen(page, PROBABILITY, size.phone)
+      await shot(page, findings, 'a-probability-fc-facts', seed, size.tag)
+      await page.locator('[data-rule-facts]').screenshot({ path: `${OUT}/a-probability-fc-facts-${seed}-${size.tag}-facts.png` })
+      console.log(`[rc-look ${UNIT} spending style ${seed} ${size.tag}] ${JSON.stringify(findings)}`)
+      auditAll(findings)
+    })
+  })
+}

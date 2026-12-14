@@ -9420,8 +9420,10 @@ test.describe(`Gap 9's U9 · R23's line at his window (${REAL.width}×${REAL.hei
 // Gap 9's U9, part B (R24): Settings → Methodology on the two all-retired rule seeds shows the three spending-style seats,
 // the plan's own rule's row first, every line visible and unclipped, at his window and on the phone; `retired` shows
 // none. Settings scrolls, so no frame assert. Rows 2 and 3 fold under their names (round 2, the app's native <details>
-// pattern): the plan's own rule's row is read open with no press, the other's is opened (by keyboard on one seed, by a
-// click on the other) before its lines are read; the closed row's always-shown sentence is visible beside it.
+// pattern), both CLOSED on load since U10's walk (b9-100, A-L1): each is opened (the plan's own by keyboard on one seed and
+// a click on the other, the other's the other way) before its lines are read; the closed row's always-shown sentence is
+// visible beside it while it is closed and gone while it is open (A-L2), and each summary says expanded or collapsed to a
+// screen reader (A-O3).
 const U9_SEATS = ['spending-rule', 'spending-rule-guardrails', 'spending-rule-floor-ceiling'] as const
 
 /** Every line of the three seats: drawn, inside the page's width, its box not clipping its own text. */
@@ -9469,26 +9471,36 @@ for (const size of [
         const order = await page.evaluate(() => [...document.querySelectorAll('[data-assumption-seat^="spending-rule"]')].map((el) => el.getAttribute('data-assumption-seat')))
         expect(order, `${seed}: the three seats, the plan’s own rule first`).toEqual(['spending-rule', first, U9_SEATS.find((s) => s !== 'spending-rule' && s !== first)])
         const other = U9_SEATS.find((s) => s !== 'spending-rule' && s !== first)!
-        await expect(page.locator(`[data-assumption-seat="${first}"] details`), `${seed}: the plan’s own rule’s row is open`).toHaveAttribute('open', '')
+        await expect(page.locator(`[data-assumption-seat="${first}"] details`), `${seed}: the plan’s own rule’s row is closed`).not.toHaveAttribute('open')
         await expect(page.locator(`[data-assumption-seat="${other}"] details`), `${seed}: the other rule’s row is closed`).not.toHaveAttribute('open')
         await expect(page.locator(`[data-assumption-seat="${other}"] [data-settings-fold-note]`), `${seed}: the closed row’s sentence`).toBeVisible()
-        await expect(page.locator(`[data-assumption-seat="${first}"] [data-settings-fold-note]`), `${seed}: the open row carries no such sentence`).toHaveCount(0)
-        // The open rows' lines, with no press.
-        const n = await assertSeatLines(page, `${seed} ${size.name}`, ['spending-rule', first])
-        expect(n, `${seed}: the open seats drew their lines`).toBeGreaterThan(20)
-        // The measured paragraphs are drawn in the quieter style, and only they.
-        const measured = await page.locator(`[data-assumption-seat="${first}"] [data-settings-measured]`).count()
-        expect(measured, `${seed}: the measured paragraphs carry their tone`).toBeGreaterThan(1)
-        // Open the closed row: by keyboard on the first seed, by a click on the second; the summary is a 44 px target.
-        const summary = page.locator(`[data-assumption-seat="${other}"] summary`)
-        expect((await summary.boundingBox())!.height, `${seed}: the summary’s hit area`).toBeGreaterThanOrEqual(43.5)
-        if (seed === 'budgetguardrails') {
-          await summary.focus()
-          await page.keyboard.press('Enter')
-        } else await summary.click()
-        await expect(page.locator(`[data-assumption-seat="${other}"] details`), `${seed}: the other rule’s row opened`).toHaveAttribute('open', '')
-        await settleLayout(page)
-        await assertSeatLines(page, `${seed} ${size.name}, the other row opened`, [other])
+        await expect(page.locator(`[data-assumption-seat="${first}"] [data-settings-fold-note]`), `${seed}: the plan’s own row carries no such sentence`).toHaveCount(0)
+        for (const s of [first, other]) {
+          await expect(page.locator(`[data-assumption-seat="${s}"] summary`), `${seed}: ${s} says collapsed`).toHaveAttribute('aria-expanded', 'false')
+        }
+        // Row 1's lines, with no press.
+        const n = await assertSeatLines(page, `${seed} ${size.name}`, ['spending-rule'])
+        expect(n, `${seed}: row 1 drew its lines`).toBeGreaterThan(10)
+        // Open each reading row, the plan's own first: by keyboard or a click (each seed does both); the summary is a 44 px
+        // target. Its lines, its measured paragraphs in the quieter style, its expanded state; the other's sentence gone.
+        for (const [s, keys] of [
+          [first, seed === 'budgetguardrails'],
+          [other, seed !== 'budgetguardrails'],
+        ] as const) {
+          const summary = page.locator(`[data-assumption-seat="${s}"] summary`)
+          expect((await summary.boundingBox())!.height, `${seed}: ${s}’s summary’s hit area`).toBeGreaterThanOrEqual(43.5)
+          if (keys) {
+            await summary.focus()
+            await page.keyboard.press('Enter')
+          } else await summary.click()
+          await expect(page.locator(`[data-assumption-seat="${s}"] details`), `${seed}: ${s} opened`).toHaveAttribute('open', '')
+          await expect(summary, `${seed}: ${s} says expanded`).toHaveAttribute('aria-expanded', 'true')
+          await settleLayout(page)
+          await assertSeatLines(page, `${seed} ${size.name}, ${s} opened`, [s])
+          const measured = await page.locator(`[data-assumption-seat="${s}"] [data-settings-measured]`).count()
+          expect(measured, `${seed}: ${s}’s measured paragraphs carry their tone`).toBeGreaterThan(1)
+        }
+        await expect(page.locator(`[data-assumption-seat="${other}"] [data-settings-fold-note]`), `${seed}: the opened row’s sentence is gone`).toHaveCount(0)
         await expect(page.locator('[data-assumption-seat="spending-rule"] [data-settings-door]'), `${seed}: row 1’s door`).toHaveText(copy.settingsSpendRuleDoor)
         await noSidewaysScroll(page, `${seed} ${size.name} Settings`)
       }

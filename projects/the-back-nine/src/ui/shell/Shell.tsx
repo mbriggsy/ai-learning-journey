@@ -1806,8 +1806,12 @@ export default function Shell({
   const [settingsTab, setSettingsTab] = useState<SettingsTab>('methodology')
   const settingsPage = useMemo(
     // The tray's doors read the tray's own draft, the committed reading's (`offers` above), or none before one.
-    () => (screen === 'settings' ? settingsView({ draft, tab: settingsTab, readOnly, anchor, trayDraft: committedAnswer?.draft ?? null, committedRows }) : null),
-    [screen, draft, settingsTab, readOnly, anchor, committedAnswer, committedRows],
+    // The plan's own first-year share, the Living drawer's figure, for the spending style's typed-start line (b9-100).
+    () =>
+      screen === 'settings'
+        ? settingsView({ draft, tab: settingsTab, readOnly, anchor, trayDraft: committedAnswer?.draft ?? null, committedRows, ...(startRateNow !== undefined ? { startRateNow } : {}) })
+        : null,
+    [screen, draft, settingsTab, readOnly, anchor, committedAnswer, committedRows, startRateNow],
   )
   /** A row's door: its drawer over Settings, the tray at the lever's row on Probability, or Tax Strategies. */
   const onSettingsDoor = (door: SettingsDoor) => {

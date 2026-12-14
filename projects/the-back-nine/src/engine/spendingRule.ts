@@ -49,9 +49,9 @@
  * PURE: no clock, no entropy, no draw. A non-finite input throws; the rule's pass catches it and marks the whole
  * reading unread (KTD6), since a not-a-number would otherwise pass every rail test in silence (insight 010).
  */
-// `confidence.ts` imports `reduceRuleFacts` from here as well: a cycle ES modules resolve (both are used only inside
-// function bodies, never while either module loads). `median` is the engine's one middle-value convention home.
-import { median } from '@engine/confidence'
+// `median` is the engine's one middle-value convention, in its own leaf: `confidence.ts` imports this module's
+// `reduceRuleFacts`, so reading it from there would close a cycle (KTD13's pin, `__tests__/importCycles.test.ts`).
+import { median } from '@engine/median'
 import { toCents } from '@engine/moneyGrain'
 import { watchedRate } from '@engine/sequencing'
 import {

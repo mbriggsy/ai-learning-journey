@@ -32,6 +32,7 @@ import {
   type SurvivorReading,
 } from '@shared/model'
 import type { SimOutput } from '@engine/simulate'
+import { median } from '@engine/median'
 import { reduceRuleFacts } from '@engine/spendingRule'
 
 /** Coarse quantization grid for the survival statistic — 1% is ~13 orders of
@@ -92,17 +93,9 @@ function marginToXOfTenEdge(survival: number): number {
   return Math.abs(scaled - nearestFlip) / 10
 }
 
-/** Median on an ASCENDING-sorted sample (even n averages the two middles); empty ⇒ 0. EXPORTED as
- *  the ONE nearest-rank convention home (U16 §Q6 source-bind): the solver's skew disclosure
- *  (`objective.ts`) reads THIS rather than a re-typed mirror, so the "typical" figure U16 shows lines
- *  up with the band's own p50 byte-for-byte (the displayTenth/xOfTenClamp single-source precedent). */
-export function median(sorted: readonly number[]): number {
-  const n = sorted.length
-  if (n === 0) return 0
-  const mid = Math.floor(n / 2)
-  if (n % 2 === 1) return sorted[mid] ?? 0
-  return ((sorted[mid - 1] ?? 0) + (sorted[mid] ?? 0)) / 2
-}
+// `median`, the engine's ONE middle-value convention, lives in the leaf `median.ts` (the rule's fold reads it too, and
+// this module imports that fold: KTD13's no-cycle pin). Re-exported here, its home before 2026-12-14, for its readers.
+export { median }
 
 /** Nearest-rank percentile on an ASCENDING-sorted sample (the band's p10/p90 convention); empty ⇒ 0.
  *  EXPORTED alongside {@link median} as the single convention home (U16 §Q6 source-bind) — the skew

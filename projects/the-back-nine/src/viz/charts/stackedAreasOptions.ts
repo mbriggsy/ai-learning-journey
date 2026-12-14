@@ -54,6 +54,9 @@ export interface PairSeries {
   /** Printed at the line's end in place of its figure, one entry per line (RC17: a run whose money ran out ends at a zero
    *  close that is no balance, so its end says so, never "~$0"). */
   readonly endWord?: readonly string[]
+  /** The side's name, printed as its end label's first line (U10's walk, C-L3: two lines that end in different years left
+   *  "~$130,000" and "Money ran out in 2058" with no word of whose each was). Absent: the label as it was. */
+  readonly endName?: string
 }
 
 export interface PairAreasInput extends YearAreasShared {
@@ -125,8 +128,12 @@ export function yearAreasFrame(shared: YearAreasShared): Options {
   }
 }
 
-/** An end label's lines: the run's own words where its money ran out, else its last figure. */
-const endLines = (s: PairSeries, figure: (dollars: number) => string): readonly string[] => s.endWord ?? [figure(s.points.at(-1)?.value ?? 0)]
+/** An end label's lines: the side's name where the composer names it, then the run's own words where its money ran out,
+ *  else its last figure. */
+const endLines = (s: PairSeries, figure: (dollars: number) => string): readonly string[] => [
+  ...(s.endName !== undefined ? [s.endName] : []),
+  ...(s.endWord ?? [figure(s.points.at(-1)?.value ?? 0)]),
+]
 
 /** The gap between an end point and its label, and between two labels nudged apart, in CSS px. */
 export const END_GAP = 8

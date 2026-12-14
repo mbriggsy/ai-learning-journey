@@ -97,13 +97,14 @@ export function spendClauseFor(
  *  plan's rules at the head where a side on screen runs others, the same argument the shown clause takes (council
  *  wf_22c66859-ea9): a reserve without it is shorter than the landed scoped clause, and the difference line, the health
  *  line and the R13 caveat move when the figure lands. */
-export function reserveClauseFor(shown: VerdictDisplay, firstYear?: FirstYearRepeat | null, rules?: VerdictRules, loans?: LoansBesideSpending | null): string | null {
+export function reserveClauseFor(shown: VerdictDisplay, firstYear?: FirstYearRepeat | null, rules?: VerdictRules, loans?: LoansBesideSpending | null, rule?: string): string | null {
   const entered = formatPerMonth(shown.spendPerMonthReal)
   const grid = (m: number) => formatPerMonth(Math.floor(m / 100) * 100)
-  // The first-year words and the loans ride the reserve too, so the landed clause still fits the box (gap 4's U15, U13).
+  // The first-year words and the loans ride the reserve too, so the landed clause still fits the box (gap 4's U15, U13);
+  // so does the plan's rule, where it holds one (U10's walk, B-W2).
   const q = qualifierWords(firstYear, loans)
-  if (shown.direction === 'room') return slots.verdictRoomSized(entered, grid(shown.spendPerMonthReal * 3), q, rules)
-  if (shown.direction === 'trim') return slots.verdictTrimSized(entered, grid(shown.spendPerMonthReal), q, rules)
+  if (shown.direction === 'room') return slots.verdictRoomSized(entered, grid(shown.spendPerMonthReal * 3), q, rules, rule)
+  if (shown.direction === 'trim') return slots.verdictTrimSized(entered, grid(shown.spendPerMonthReal), q, rules, rule)
   return null
 }
 
@@ -144,6 +145,7 @@ function magnitudeClause(
   firstYear: FirstYearRepeat | null | undefined,
   rules: VerdictRules | undefined,
   loans: LoansBesideSpending | null | undefined,
+  rule: string | undefined,
 ): string {
   const entered = formatPerMonth(spendPerMonthReal)
   // Room and trim quote the entered spend, so each says, right after it, when it is the first year's with a repeat inside
@@ -152,17 +154,17 @@ function magnitudeClause(
   const solved = spend?.kind === 'sized' ? formatSolvedSpend(spend.monthlyReal, spend.failedAtMonthlyReal - spend.monthlyReal) : null
   switch (direction) {
     case 'room':
-      if (solved !== null) return slots.verdictRoomSized(entered, solved, q, rules)
-      if (spend?.kind === 'pending') return slots.verdictRoomLead(entered, q, rules)
+      if (solved !== null) return slots.verdictRoomSized(entered, solved, q, rules, rule)
+      if (spend?.kind === 'pending') return slots.verdictRoomLead(entered, q, rules, rule)
       // The lane ran both sides and found no room to quote: never "room to spend more" (the Tier 0).
-      if (spend?.kind === 'unsized' && spend.reason === 'within-a-step') return slots.verdictRoomWithinStep(entered, q, rules)
-      if (spend?.kind === 'unsized' && spend.reason === 'survivor-short') return slots.verdictRoomSurvivorShort(entered, q)
-      return slots.verdictRoomClause(entered, q, rules)
+      if (spend?.kind === 'unsized' && spend.reason === 'within-a-step') return slots.verdictRoomWithinStep(entered, q, rules, rule)
+      if (spend?.kind === 'unsized' && spend.reason === 'survivor-short') return slots.verdictRoomSurvivorShort(entered, q, rule)
+      return slots.verdictRoomClause(entered, q, rules, rule)
     case 'trim':
-      if (solved !== null) return slots.verdictTrimSized(entered, solved, q, rules)
-      return spend?.kind === 'pending' ? slots.verdictTrimLead(entered, q, rules) : slots.verdictTrimClause(entered, q, rules)
+      if (solved !== null) return slots.verdictTrimSized(entered, solved, q, rules, rule)
+      return spend?.kind === 'pending' ? slots.verdictTrimLead(entered, q, rules, rule) : slots.verdictTrimClause(entered, q, rules, rule)
     case 'on-the-line':
-      return slots.verdictHoldClause()
+      return slots.verdictHoldClause(rule !== undefined)
     case 'rethink':
       // already-failing (0 of 10, unfundable from the start): the engine drops the figure — no single
       // trim is a solve — so the clause is figure-less + lever-agnostic. (Council 2026-06-29.)
@@ -183,19 +185,21 @@ export function verdictReadingText(outcomeState: OutcomeState, xOfTen: number): 
 /** Compose the rendered verdict sentence pieces for a displayed triple. Returns `null` only
  *  for `indeterminate` (not a verdict — the surface shows its own incompleteness copy; the
  *  sixth-state asymmetry, outcomeStates.ts). `rules`: the plan's subsidy rules, passed only where a side on screen runs
- *  others ({@link magnitudeClause}). */
+ *  others ({@link magnitudeClause}). `rule`: the plan's spending rule's name where it holds a style (U10's walk, B-W2 and
+ *  C-W7): the clause, the plan's reading with spending as entered, says so at its head; absent, every form as it was. */
 export function composeVerdictReading(
   shown: VerdictDisplay,
   spend?: SpendClause,
   firstYear?: FirstYearRepeat | null,
   rules?: VerdictRules,
   loans?: LoansBesideSpending | null,
+  rule?: string,
 ): VerdictReading | null {
   const wordKey = OUTCOME_PRESENTATION[shown.outcomeState].verdictWordKey
   if (wordKey === null) return null
   return {
     word: copy[wordKey],
     reading: verdictReadingText(shown.outcomeState, shown.xOfTen),
-    clause: magnitudeClause(shown.direction, shown.spendPerMonthReal, spend, firstYear, rules, loans),
+    clause: magnitudeClause(shown.direction, shown.spendPerMonthReal, spend, firstYear, rules, loans, rule),
   }
 }

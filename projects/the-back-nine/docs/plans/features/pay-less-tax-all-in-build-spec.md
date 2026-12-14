@@ -130,12 +130,12 @@ Result: the all-in vector equals the tax vector element by element, and its mean
 - `solve.ts:251-261, :479-484` (deltaSkew wording).
 - `stateTaxDisclosure.ts:210-214`: the priced-state layer reaches the hero through the tax addend; the logic is unchanged.
 - `recommendationView.ts line 102 at b1c27fe43` (the NIIT builder, removed by the surtax build's U5) and `line 719 at b69c28483`.
-- `copy.ts:2380` comment and `:6505`.
+- `copy.ts:2380` comment and `:6520`.
 - the `recommendationView.test.ts line 596 at b69c28483` comment.
 
 The viz suppression off leave-more stays correct, because all-in is still lower-is-better.
 
-**Copy (HIS, §6):** `recDeltaPayLessTax` (`copy.ts:6815-6816`, read), `goalPayLessTaxGloss` (`:2442`), `recDiscNiit` (`:2602-2603`), `recDiscStateTax` (`:2709-2710`), the optional new `recDisc*`, and `recDeltaTypical*` (`src/ui/copy.ts:4405-4424`) only under a "$X less" hero.
+**Copy (HIS, §6):** `recDeltaPayLessTax` (`copy.ts:6830-6831`, read), `goalPayLessTaxGloss` (`:2442`), `recDiscNiit` (`:2602-2603`), `recDiscStateTax` (`:2709-2710`), the optional new `recDisc*`, and `recDeltaTypical*` (`src/ui/copy.ts:4415-4434`) only under a "$X less" hero.
 
 **Calibration:**
 - Add "an objective-statistic change" to the RE-MEASURE triggers at `fallback.ts:44, :58, :72` (map).
@@ -205,7 +205,7 @@ The viz suppression off leave-more stays correct, because all-in is still lower-
       - Otherwise append the decomposition to the register's as-built note.
       - *Why over Spec 1's record-only:* Spec 1 records the bias but never checks whether it decides a crown. On this point calm-but-wrong is a live risk.
 15. Land Briggsy's chosen strings (§6). Then:
-    - add a `SLOT_RENDER` sample for any new slot, cohort arm or `recDisc*` key (`copyGuard.test.ts:1215-1219`, the burned/070 completeness test);
+    - add a `SLOT_RENDER` sample for any new slot, cohort arm or `recDisc*` key (`copyGuard.test.ts:1216-1220`, the burned/070 completeness test);
     - update the pinned DISCLOSURE_ORDER test (`recommendationView.ts:132-133`, map) if a scope disclosure is added;
     - add the `recommendationView.test` arms (§5.5).
 16. Docs (§7). Then `pnpm doc:reanchor`, grepping the dry run for "(bare, after", the tool's 5th blind class. Then doc-stats.
@@ -334,7 +334,7 @@ Today's objective crowns $100k. All-in crowns $84k, by about $28k.
 - A hedge ("about" / "could"); `recDelta*` and `recDisc*` are require-hedge swept (`copyGuard.ts:122-126`).
 - No superlative, no clause-leading directive verb (`:262`), no "pays off" or "better off" (`:251-252`), no em-dash apposition on the figure.
 - The hero stays one line (`recommendationView.ts:175-177`) and keeps "than today’s plan" (the userBaseline seam, `copy.ts:2443-2450`).
-- The slot keeps its one-arg signature, so `recommendationView.ts:711` and `copyGuard.test.ts:1059` need no wiring change.
+- The slot keeps its one-arg signature, so `recommendationView.ts:711` and `copyGuard.test.ts:1060` need no wiring change.
 - Rejected: "health costs" and "in your pocket". Out-of-pocket and cost-sharing are not counted, and funded-year accrual makes any wealth claim an overclaim. Also do not reuse the health sheet's "Lifetime health costs" lexeme: one lexeme with two referents is the O14 class.
 
 **Hero `recDeltaPayLessTax`.** Today: "Keeps about $X more out of your lifetime tax than today’s plan."
@@ -390,7 +390,7 @@ Today's objective crowns $100k. All-in crowns $84k, by about $28k.
 - **`docs/architecture.md` §7.5 `:340`:** the three addends, the one composing function, and the invariants: shared footing (with the funded-years bias named), reduce-to-spine, no double count, HSA not an addend.
 - **`docs/plans/1-engine.md:121`:** a one-clause annotation.
 - **`act4-u16-recommendation-surface-build-spec.md:373, :380-400`:** "all-in lifetime cost, lower is better", plus the re-scoped disclosure list.
-- **`docs/glossary.md`:** a new entry "All-in cost (pay-less-tax objective)". ⚑ Disambiguate it from "all-in" as the Medicare base + Part D/Medigap figure (`council-log.md:31`, the `taxOverlay.ts:4291` comment), from the premiums-only median sum the U11 regime-toggle preview reads (`roth.ts:144`, documented at `model.ts:2106-2109`), and from "Household spending, all in" (`council-log.md:50`): three referents (⚑ SKEPTIC). Re-check `glossary.md:163` against the final verb.
+- **`docs/glossary.md`:** a new entry "All-in cost (pay-less-tax objective)". ⚑ Disambiguate it from "all-in" as the Medicare base + Part D/Medigap figure (`council-log.md:34`, the `taxOverlay.ts:4291` comment), from the premiums-only median sum the U11 regime-toggle preview reads (`roth.ts:144`, documented at `model.ts:2106-2109`), and from "Household spending, all in" (`council-log.md:53`): three referents (⚑ SKEPTIC). Re-check `glossary.md:163` against the final verb.
 - **`docs/roadmap.md:95`:** the fixture count.
 - **`backlog.md`:** Phase C step 19.
 

@@ -886,6 +886,67 @@ test.describe(`Gap 9's U7 · the spending rule on Probability at his window (${R
     await assertRuleFrameAfterLanding(page, 'budgetguardrails non-style')
   })
 
+  // U10's fix round (b9-100, round 2): the walk's two-change what-if (states 71 to 76: one extra line lowered AND the
+  // what-if moved to Floor and Ceiling beside the plan's Guardrails), a pair that differs in its style and another lever.
+  // Its first frame broke with no arm to see it (the caveat at 788.6, the captions at 774.7, round 1): the difference
+  // cell carries the counts' basis with the pointer to the rule rows folded in (measured ruling 6, amended), the bars'
+  // title prints once over both halves. Every rule row, caption and the caveat inside the first frame once it lands.
+  test('?seed=budgetguardrails: the two-change what-if (a line lowered and Floor and Ceiling) lands with each rule row, its caption and the caveat inside the first frame; the difference cell says its basis', async ({ page }) => {
+    test.setTimeout(FINAL_TIER_MS + 300_000)
+    await enterStyledProbability(page, 'budgetguardrails')
+    await trayHandle(page).click()
+    await expect(tray(page), 'the tray never opened').toBeVisible()
+    const box = tray(page).getByLabel('See the kids, dollars a year', { exact: true })
+    await box.scrollIntoViewIfNeeded()
+    const was = Number((await box.inputValue()).replace(/[^0-9]/g, ''))
+    expect(was, '[test setup] the extra line reads').toBeGreaterThan(4_000)
+    await box.fill(String(was - 4_000))
+    await box.press('Enter')
+    const row = tray(page).locator('[data-tray-row="spending-style"]')
+    await row.scrollIntoViewIfNeeded()
+    await row.getByRole('combobox', { name: copy.trayStyleTitle }).click()
+    await page.getByRole('option', { name: copy.spendStyleFloorCeiling, exact: true }).click()
+    await tray(page).getByRole('button', { name: copy.trayRefresh }).first().click()
+    await awaitLeftRuleLanded(page, slots.probabilityRuleRow(copy.spendStyleFloorCeiling, ''))
+    await trayHandle(page).click()
+    await expect(tray(page)).toHaveCount(0)
+    const difference = (await page.locator('[data-difference] > span').first().textContent()) ?? ''
+    expect(difference.startsWith('With spending as entered, your plan reads '), `the cell opens with its basis, got “${difference}”`).toBe(true)
+    expect(difference, 'the pointer folded into the counts’ sentence').toContain(`; ${slots.probabilityRuleRowsWhere({ kind: 'both' }).charAt(0).toLowerCase()}`)
+    await assertRuleFrameAfterLanding(page, 'budgetguardrails two-change')
+    await assertOneVisibleCaveat(page, REAL.height)
+  })
+
+  // U10's fix round (b9-100, round 3): a what-if that takes the style off the styled plan (`floorceiling`, "Keeps pace with
+  // inflation" picked: a style-only pair whose left side holds none). Round 2 printed a title over each bar here (the two
+  // sides' words differed) and put the plan's caption 39.7 px past his window, with no arm to see it; the bars now take ONE
+  // title line over both halves wherever a side holds a style. The plan's rule row, its caption and the caveat inside the
+  // first frame once the what-if lands; the one title, over both halves.
+  test('?seed=floorceiling: a what-if that takes the style off lands with your plan’s rule row, its caption and the caveat inside the first frame, under one title line over both bars', async ({ page }) => {
+    test.setTimeout(FINAL_TIER_MS + 300_000)
+    await enterStyledProbability(page, 'floorceiling')
+    await trayHandle(page).click()
+    await expect(tray(page), 'the tray never opened').toBeVisible()
+    const row = tray(page).locator('[data-tray-row="spending-style"]')
+    await row.scrollIntoViewIfNeeded()
+    await row.getByRole('combobox', { name: copy.trayStyleTitle }).click()
+    await page.getByRole('option', { name: copy.spendStyleNone, exact: true }).click()
+    await tray(page).getByRole('button', { name: copy.trayRefresh }).first().click()
+    // The pair's line in the difference cell is the landing's mark (the left half holds no rule row to wait on).
+    await expect(page.locator('[data-difference] > span').first(), 'the style-off what-if never landed').toHaveText(
+      slots.probabilityRuleStyleOnlyOne(copy.spendStyleFloorCeiling, copy.probabilityPlanTitle),
+      { timeout: 180_000 },
+    )
+    await expect(page.locator('main.result [aria-busy="true"]')).toHaveCount(0, { timeout: 180_000 })
+    await trayHandle(page).click()
+    await expect(tray(page)).toHaveCount(0)
+    await expect(page.locator('[data-bar-title]'), 'one title over both bars').toHaveCount(1)
+    await expect(page.locator('[data-bar-title]')).toHaveText(copy.probabilityBarTitle)
+    await expect(page.locator('[data-half="alternative"] [data-row-kind="rule"]'), 'the left side holds no rule').toHaveCount(0)
+    await assertRuleFrameAfterLanding(page, 'floorceiling style-off')
+    await assertOneVisibleCaveat(page, REAL.height)
+  })
+
   // The pilot's S9 ruling: past the phone tier the "where" clause and the re-figuring line share ONE seat on the values-note
   // row, so a re-figure starting changes neither the row's height nor the panel's top (measured before the ruling: both
   // on the row wrapped the tabs under it, +36.3 px at his window). A REAL re-figure, not a plant: `?preview=refiguring`
@@ -1123,7 +1184,7 @@ test.describe(`Gap 9's U7 · the spending rule's date on Probability at his wind
     // showed only while the half was loading). The row moves the notes under the halves down by its own height, on this
     // seed past the frame: on a landed what-if the frame binds to the caveat, never at the cost of a line.
     await expect(page.locator('[data-half="alternative"] [data-row-kind="rule-scope"]'), 'the landed what-if half says it is read as entered').toHaveText(
-      slots.probabilityRuleDateWhatIfRow(copy.spendStyleGuardrails),
+      slots.probabilityRuleDateWhatIfRow(copy.spendStyleGuardrails, true),
     )
     expect(Math.abs(landed.notes - landed.halves - (f.notes - f.halves)), 'the moved notes still follow the halves, the same distance below').toBeLessThanOrEqual(1)
     for (const k of ['block', 'caveat'] as const) {

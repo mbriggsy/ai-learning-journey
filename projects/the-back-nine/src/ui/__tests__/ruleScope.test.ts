@@ -121,7 +121,7 @@ describe('Gap 9’s U9: R23’s line for each host (ruleScope)', () => {
   it('Cash Flows speaks for the run it draws and the rule ITS copy holds, never your plan’s by default', () => {
     const a = headlineAnswer(G_PLAN)
     expect(cashFlowsRuleScope(a, { kind: 'what-if', bundle: [styleLever(FC)] })).toBe(
-      'Every figure on this page is this what-if with spending as entered, without Floor and Ceiling. Its reading with Floor and Ceiling is under its ring on Retirement → Analysis → Probability, once it is open there.',
+      'Apart from the answer pinned at the top, which reads your plan, every figure on this page is this what-if with spending as entered, without Floor and Ceiling. Its reading with Floor and Ceiling is under its ring on Retirement → Analysis → Probability, once it is open there.',
     )
     expect(cashFlowsRuleScope(a, { kind: 'what-if', bundle: [styleLever('none')] }), 'a what-if that keeps pace holds no rule').toBeNull()
     expect(cashFlowsRuleScope(headlineAnswer(RETIRED), { kind: 'what-if', bundle: [styleLever(G)] }), 'a what-if’s own rule on an unstyled plan').toContain('without Guardrails')
@@ -129,10 +129,10 @@ describe('Gap 9’s U9: R23’s line for each host (ruleScope)', () => {
       `Every figure on this page is the Recommended strategy with spending as entered, without Guardrails: B9 never ranks strategies with a spending rule. ${WHERE_G}`,
     )
     expect(cashFlowsRuleScope(a, { kind: 'paired', bundle: [styleLever('none')], whatIfName: 'new what-if', styleOnly: true, recommended: false })).toBe(
-      'Your plan and new what-if differ only in how spending reacts to the markets. Both tables are drawn with spending as entered, so no difference shows here. The reading with Guardrails is under its ring on Retirement → Analysis → Probability.',
+      'Your plan and new what-if differ only in how spending reacts to the markets. Both sides of this table are drawn with spending as entered, so no difference shows here. The reading with Guardrails is under its ring on Retirement → Analysis → Probability.',
     )
     expect(cashFlowsRuleScope(a, { kind: 'paired', bundle: [styleLever(FC)], whatIfName: 'Retire at 62', styleOnly: false, recommended: false })).toBe(
-      'Both tables are drawn with spending as entered, without either side’s spending rule. Each side’s reading with its rule is under its ring on Retirement → Analysis → Probability.',
+      'Both sides of this table are drawn with spending as entered, without either side’s spending rule. Each side’s reading with its rule is under its ring on Retirement → Analysis → Probability.',
     )
   })
 })
@@ -153,7 +153,8 @@ describe('Gap 9’s U9: no R23 line claims a direction, bar Snapshot’s ring ca
     slots.ruleScopePaired('new what-if', null, false, slots.ruleScopePairedWhere(null)),
     slots.ruleScopePaired('new what-if', r, false, copy.ruleScopeWorkingWhatIf),
     slots.probabilityRuleRecommendedRow(r),
-    slots.probabilityRuleDateWhatIfRow(r),
+    slots.probabilityRuleDateWhatIfRow(r, true),
+    slots.probabilityRuleDateWhatIfRow(r, false),
     slots.probabilityRuleOddsNote(r),
     ...(['ring', 'working', 'recommended'] as const).map((w) => slots.analysisStyleSide('New what-if', r, w)),
     ...([{ kind: 'each' }, { kind: 'one', rule: r, side: 'Retire at 62' }, { kind: 'working' }, { kind: 'none' }] as const).map((w) =>

@@ -727,7 +727,9 @@ export function trayView(input: TrayInput): TrayView {
       label: copy.trayStyleTitle,
       compared: copy[STYLE_NAME[planChoice]],
       changed: held !== undefined,
-      notes: offered.length < STYLE_CHOICES.length ? [copy.trayStyleNeedsHold] : [],
+      // Still working, a what-if's spending style is never read with its rule (R12): the row says so, as the stop-year and
+      // mix rows carry their own notes (U10's walk, C-O5).
+      notes: [...(offered.length < STYLE_CHOICES.length ? [copy.trayStyleNeedsHold] : []), ...(isDateRoute(draft) ? [copy.ruleScopeWorkingWhatIf] : [])],
       control: {
         kind: 'style',
         plan,

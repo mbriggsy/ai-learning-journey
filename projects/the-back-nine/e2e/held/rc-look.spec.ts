@@ -1,6 +1,7 @@
-import { expect, type Page } from '@playwright/test'
+import { expect, type Locator, type Page } from '@playwright/test'
 import { FINAL_TIER_MS, PHONE, PHONE_DPR, REAL, REAL_DPR, SETTLED_RESULT, gotoSeedFinal, gotoVaultFinal, settleLayout, test } from '../reviewSurface'
 import { copy, slots } from '../../src/ui/copy'
+import { DEV_SEEDS } from '../../src/ui/devSeeds'
 
 /**
  * e2e/held/rc-look.spec.ts: an INSTRUMENT, never a gate (Act 6's "Local look", plan docs/plans/6-rightcapital-ui-plan.md
@@ -2051,6 +2052,233 @@ for (const size of SIZES) {
         await ruleShots(page, findings, `b-typed-${future}`, seed, size.tag)
       }
       console.log(`[rc-look ${UNIT} rule charts typed ${seed} ${size.tag}] ${JSON.stringify(findings)}`)
+      auditAll(findings)
+    })
+  })
+}
+
+// ── Gap 9's U10 fix round, section C (b9-100): Probability's rule block, the what-ifs and the comparing tabs, each changed
+//    state at both sizes: each rule seed's Probability (the bars' titles, the captions' years, the run-out words, fact 3's
+//    tie and stopgap, the sooner date's prefix), the what-ifs the walk drove (a style-only pair, one line lowered, the same
+//    what-if on Floor and Ceiling: the difference line's basis, and the comparing tabs with the pair's line first), Cash
+//    Flows' line beside "Today's dollars", the still-working what-if's row and the tray's style row, and a typed 5% saved
+//    (the own-settings line). Filter: `-g "section C's words"`; run with `RC_UNIT=u10-fix/C`. ─────────────────────────────
+/** What the frame law reads, logged: each rule row and caption, the bars' titles, the caveat, the difference cell. */
+async function logFrame(page: Page, who: string): Promise<void> {
+  await page.evaluate(() => window.scrollTo(0, 0))
+  await page.waitForTimeout(200)
+  const f = await page.evaluate(() => {
+    const b = (el: Element | null) => (el === null ? null : Math.round(el.getBoundingClientRect().bottom * 10) / 10)
+    return {
+      rows: [...document.querySelectorAll('[data-rule-row]')].map(b),
+      captions: [...document.querySelectorAll('[data-rule-caption]')].map(b),
+      barTitles: [...document.querySelectorAll('[data-bar-title]')].map((e) => Math.round(e.getBoundingClientRect().height * 10) / 10),
+      difference: b(document.querySelector('[data-difference]')),
+      caveat: b(document.querySelector('main.result [data-caveat]')),
+      ruleDate: b(document.querySelector('[data-rule-date]')),
+      sharedNotes: b(document.querySelector('[data-shared-notes]')),
+      halves: Math.max(0, ...[...document.querySelectorAll('[data-half]')].map((h) => h.getBoundingClientRect().bottom)),
+    }
+  })
+  console.log(`[rc-look ${UNIT} C frame] ${who}: ${JSON.stringify(f)}`)
+}
+
+/** The page's words, logged (the facts, the captions, the difference cell, the comparing tabs' column). */
+async function logWords(page: Page, who: string): Promise<void> {
+  const w = await page.evaluate(() =>
+    [...document.querySelectorAll('[data-rule-caption] > span:first-child, [data-rule-fact] dd, [data-rule-facts-settings], [data-difference] > span:first-child, [data-rule-date-caption], [data-bar-title] > span:first-child, [data-analysis-scope-lead], [data-analysis-metric], [data-cash-flows-rule-scope], [data-row-kind="rule-scope"], [data-metrics] > p')].map((e) => e.textContent ?? ''),
+  )
+  console.log(`[rc-look ${UNIT} C words] ${who}: ${JSON.stringify(w)}`)
+}
+
+async function openTrayC(page: Page): Promise<Locator> {
+  const tray = page.locator('#b9-action-items')
+  if ((await tray.count()) === 0) await page.getByRole('button', { name: copy.trayHandle, exact: true }).click()
+  await expect(tray).toBeVisible()
+  await page.waitForTimeout(300)
+  return tray
+}
+
+async function refreshTrayC(page: Page, tray: Locator, phone: boolean): Promise<void> {
+  await tray.getByRole('button', { name: copy.trayRefresh, exact: true }).first().click()
+  await expect(page.locator('[data-half="alternative"] [aria-busy="true"], [data-half="alternative"] .opacity-40')).toHaveCount(0, { timeout: 240_000 })
+  await expect(page.locator('main.result [aria-busy="true"]')).toHaveCount(0, { timeout: 240_000 })
+  if (!phone && (await tray.count()) > 0) {
+    await page.getByRole('button', { name: copy.trayHandle, exact: true }).click()
+    await expect(tray).toHaveCount(0)
+  }
+  await page.waitForTimeout(800)
+}
+
+async function pickStyleC(page: Page, tray: Locator, style: string): Promise<void> {
+  const row = tray.locator('[data-tray-row="spending-style"]')
+  await row.scrollIntoViewIfNeeded()
+  await row.getByRole('combobox', { name: copy.trayStyleTitle }).click()
+  await page.getByRole('option', { name: style, exact: true }).click()
+}
+
+async function lowerLineC(tray: Locator, name: string, by: number): Promise<void> {
+  const box = tray.getByLabel(slots.workbenchRailLineAmount(name), { exact: true })
+  await box.scrollIntoViewIfNeeded()
+  const was = Number((await box.inputValue()).replace(/[^0-9]/g, ''))
+  await box.fill(String(was - by))
+  await box.press('Enter')
+}
+
+async function analysisTabC(page: Page, tab: string, phone: boolean): Promise<void> {
+  await showScreen(page, PROBABILITY, phone)
+  await page.evaluate(() => window.scrollTo(0, 0))
+  await page.getByRole('tab', { name: tab, exact: true }).click()
+  if (tab !== copy.probabilityTab) await settleRuns(page)
+  else await settleProbability(page)
+}
+
+async function probShots(page: Page, findings: Record<string, Audit>, id: string, seed: string, tag: string): Promise<void> {
+  await logFrame(page, `${id} ${seed} ${tag}`)
+  await logWords(page, `${id} ${seed} ${tag}`)
+  await shot(page, findings, id, seed, tag)
+  await page.screenshot({ path: `${OUT}/${id}-${seed}-${tag}-full.png`, fullPage: true })
+  if ((await page.locator('[data-rule-facts]').count()) > 0) await page.locator('[data-rule-facts]').screenshot({ path: `${OUT}/${id}-${seed}-${tag}-facts.png` })
+  await page.evaluate(() => window.scrollTo(0, 0))
+}
+
+for (const size of SIZES) {
+  test.describe(`${UNIT} look, section C's words at ${size.tag}`, () => {
+    test.use({ ...size.use, reducedMotion: 'reduce' })
+
+    for (const seed of ['floorceiling', 'budgetguardrails', 'dateguardrails', 'datencguardrails'] as const) {
+      test(`?seed=${seed}: Probability as it loads`, async ({ page }) => {
+        test.setTimeout(2 * FINAL_TIER_MS + 300_000)
+        await enterStyledShell(page, seed)
+        const findings: Record<string, Audit> = {}
+        await showScreen(page, PROBABILITY, size.phone)
+        await probShots(page, findings, 'c-prob', seed, size.tag)
+        if (seed === 'dateguardrails') {
+          // The still-working what-if's row (C-W6) and the tray's style row (C-O5).
+          const tray = await openTrayC(page)
+          await tray.locator('[data-tray-row="spending-style"]').scrollIntoViewIfNeeded()
+          await shot(page, findings, 'c-tray-style', seed, size.tag)
+          // The walk's state 61: a what-if that keeps Guardrails and lowers one line by $4,000.
+          const line = (DEV_SEEDS.dateguardrails.budget ?? []).find((l) => l.tier === 'discretionary' && l.label !== '')!.label
+          await lowerLineC(tray, line, 4_000)
+          await tray.locator('[data-tray-refresh]').click()
+          await expect(page.locator('[data-half="alternative"] [data-row-kind="rule-scope"]'), 'the what-if half names its basis').toBeVisible({ timeout: 240_000 })
+          await expect(page.locator('main.result [aria-busy="true"]')).toHaveCount(0, { timeout: 240_000 })
+          if (!size.phone && (await tray.count()) > 0) await page.getByRole('button', { name: copy.trayHandle, exact: true }).click()
+          await page.waitForTimeout(800)
+          if (size.phone && (await page.locator('#b9-action-items').count()) > 0) await page.keyboard.press('Escape')
+          await probShots(page, findings, 'c-prob-whatif', seed, size.tag)
+        }
+        console.log(`[rc-look ${UNIT} C ${seed} ${size.tag}] ${JSON.stringify(findings)}`)
+        auditAll(findings)
+      })
+    }
+
+    test('?seed=floorceiling: a style-only what-if (Guardrails picked): Probability, Comparisons, Retirement Details', async ({ page }) => {
+      test.setTimeout(FINAL_TIER_MS + 420_000)
+      const seed = 'floorceiling'
+      await enterShell(page, seed)
+      const findings: Record<string, Audit> = {}
+      await showScreen(page, PROBABILITY, size.phone)
+      const tray = await openTrayC(page)
+      await pickStyleC(page, tray, copy.spendStyleGuardrails)
+      await refreshTrayC(page, tray, size.phone)
+      if (size.phone && (await page.locator('#b9-action-items').count()) > 0) await page.keyboard.press('Escape')
+      await probShots(page, findings, 'c-styleonly', seed, size.tag)
+      console.log(`[rc-look ${UNIT} C styleonly ${size.tag}] ${JSON.stringify(findings)}`)
+      auditAll(findings)
+    })
+
+    test('?seed=floorceiling: a what-if that takes the style off (keeps pace with inflation): a title over each bar, the two sides’ words differ', async ({ page }) => {
+      test.setTimeout(FINAL_TIER_MS + 420_000)
+      const seed = 'floorceiling'
+      await enterShell(page, seed)
+      const findings: Record<string, Audit> = {}
+      await showScreen(page, PROBABILITY, size.phone)
+      const tray = await openTrayC(page)
+      await pickStyleC(page, tray, copy.spendStyleNone)
+      await refreshTrayC(page, tray, size.phone)
+      if (size.phone && (await page.locator('#b9-action-items').count()) > 0) await page.keyboard.press('Escape')
+      await probShots(page, findings, 'c-styleoff', seed, size.tag)
+      console.log(`[rc-look ${UNIT} C styleoff ${size.tag}] ${JSON.stringify(findings)}`)
+      auditAll(findings)
+    })
+
+    test('?seed=budgetguardrails: one line lowered, then the same what-if on Floor and Ceiling (the walk’s 61 to 76): Probability, Comparisons in the rough market, Cash Flows', async ({ page }) => {
+      test.setTimeout(FINAL_TIER_MS + 600_000)
+      const seed = 'budgetguardrails'
+      await enterShell(page, seed)
+      const findings: Record<string, Audit> = {}
+      await showScreen(page, PROBABILITY, size.phone)
+      const line = (DEV_SEEDS.budgetguardrails.budget ?? []).find((l) => l.tier === 'discretionary' && l.label !== '')!.label
+      let tray = await openTrayC(page)
+      await lowerLineC(tray, line, 4_000)
+      await refreshTrayC(page, tray, size.phone)
+      if (size.phone && (await page.locator('#b9-action-items').count()) > 0) await page.keyboard.press('Escape')
+      await probShots(page, findings, 'c-oneline', seed, size.tag)
+      tray = await openTrayC(page)
+      await pickStyleC(page, tray, copy.spendStyleFloorCeiling)
+      await refreshTrayC(page, tray, size.phone)
+      if (size.phone && (await page.locator('#b9-action-items').count()) > 0) await page.keyboard.press('Escape')
+      await probShots(page, findings, 'c-twochange', seed, size.tag)
+      // Comparisons in the rough market: the pair's line first, then the comparison; the end labels name each side.
+      await analysisTabC(page, copy.comparisonsTab, size.phone)
+      const market = page.locator('[data-analysis-panel]').getByRole('combobox', { name: copy.taxStratMarketLabel })
+      await market.click()
+      await page.getByRole('option', { name: copy.workbenchViewRough, exact: true }).click()
+      await settleRuns(page)
+      await page.waitForTimeout(800)
+      await logWords(page, `c-twochange-comparisons ${seed} ${size.tag}`)
+      await shot(page, findings, 'c-twochange-comparisons', seed, size.tag)
+      await page.screenshot({ path: `${OUT}/c-twochange-comparisons-${seed}-${size.tag}-full.png`, fullPage: true })
+      // Retirement Details' spending comparison: its lead first.
+      await page.getByRole('tab', { name: copy.retirementDetailsTab, exact: true }).click()
+      await settleRuns(page)
+      await pickRunsChart(page, copy.rdChartSpendingComparison)
+      await logWords(page, `c-twochange-rd ${seed} ${size.tag}`)
+      await shot(page, findings, 'c-twochange-rd', seed, size.tag)
+      // Cash Flows on the what-if alone, then your plan beside it (C-W1, C-L2: the line beside "Today's dollars").
+      await showScreen(page, screenById('cash-flows'), size.phone)
+      await tableLanded(page)
+      for (const label of [copy.probabilityPickNew, copy.cashFlowsPickPaired]) {
+        await pickOn(page, copy.cashFlowsPlanLabel, label)
+        await tableLanded(page)
+        await page.evaluate(() => window.scrollTo(0, 0))
+        await logWords(page, `c-cashflows ${label} ${seed} ${size.tag}`)
+        await shot(page, findings, `c-cashflows-${label === copy.probabilityPickNew ? 'whatif' : 'paired'}`, seed, size.tag)
+      }
+      console.log(`[rc-look ${UNIT} C twochange ${size.tag}] ${JSON.stringify(findings)}`)
+      auditAll(findings)
+    })
+
+    test('?vault=recbudgetguardrails: Probability with Recommended on the left', async ({ page }) => {
+      test.setTimeout(FINAL_TIER_MS + 240_000)
+      await gotoVaultFinal(page, 'recbudgetguardrails')
+      const findings: Record<string, Audit> = {}
+      await showScreen(page, PROBABILITY, size.phone)
+      await probShots(page, findings, 'c-prob-rec', 'recbudgetguardrails', size.tag)
+      auditAll(findings)
+    })
+
+    test('?seed=budgetguardrails, a typed 5% start saved with the skip off (the walk’s 80 to 85): Probability’s own-settings line', async ({ page }) => {
+      test.setTimeout(2 * FINAL_TIER_MS + 300_000)
+      const seed = 'budgetguardrails'
+      await enterShell(page, seed)
+      await openLivingDrawer(page, size.phone)
+      const dialog = page.getByRole('dialog')
+      await dialog.locator('[data-choice-group="guardrails-start"] label[data-choice="typed"]').click()
+      const own = dialog.getByRole('textbox', { name: copy.spendStyleStartOwnLabel })
+      await own.fill('5')
+      await own.press('Tab')
+      const skip = dialog.getByRole('checkbox', { name: copy.spendStyleSkipLabel })
+      await skip.scrollIntoViewIfNeeded()
+      await skip.click()
+      await dialog.getByRole('button', { name: copy.profileDrawerSave, exact: true }).click()
+      await expect(page.getByRole('dialog')).toHaveCount(0, { timeout: 10_000 })
+      await expect(page.locator(SETTLED_RESULT)).toBeAttached({ timeout: FINAL_TIER_MS })
+      const findings: Record<string, Audit> = {}
+      await showScreen(page, PROBABILITY, size.phone)
+      await probShots(page, findings, 'c-prob-typed', seed, size.tag)
       auditAll(findings)
     })
   })

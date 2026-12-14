@@ -68,6 +68,7 @@ import {
   premiumsOf,
   ranOutNote,
   retiredPaidRows,
+  scopeLeadOf,
   sharedRetiredWindow,
   startTotal,
   styleOnlyLine,
@@ -151,6 +152,8 @@ export type RetirementDetailsView =
         readonly ranOut?: { readonly year: number; readonly label: string }
         readonly metrics: readonly string[]
         readonly notes: readonly string[]
+        /** The pair's style line, said before the metrics (`ruleScopeLead`, measured ruling 3's C part). */
+        readonly lead?: string
         readonly updating: boolean
       })
   | (Menu & {
@@ -161,6 +164,7 @@ export type RetirementDetailsView =
       readonly key: readonly { readonly id: string; readonly name: string; readonly colorIndex: number; readonly pattern: PatternKind | 'solid'; readonly shares: readonly string[] }[]
       readonly metric: string
       readonly notes: readonly string[]
+      readonly lead?: string
       readonly updating: boolean
     })
   /** A side's rule chart (U8): Guardrails' pair, or Floor and Ceiling's one chart, under the menu's title. */
@@ -175,6 +179,7 @@ export type RetirementDetailsView =
       readonly axisDollar: (dollars: number) => string
       readonly metric: string
       readonly notes: readonly string[]
+      readonly lead?: string
       readonly updating: boolean
     })
 
@@ -345,6 +350,7 @@ export function retirementDetailsView(input: AnalysisInput & { readonly chart: R
           styleOnlyLine(input, alt, cmp, pctWords(sums[0]!.share ?? 0) === pctWords(sums[1]!.share ?? 0)) ??
           slots.rdIncomeComparison(alt.mid, pctWords(sums[0]!.share ?? 0), cmp.mid, pctWords(sums[1]!.share ?? 0), window.from, window.through, steady),
         notes: [windowNote, ...outNotes, ...(sides.some((s) => inWindow(s).some((r) => r.incomeNotKept > 0)) ? [copy.rdNotKeptShares] : []), ...tail],
+        ...scopeLeadOf(input, sides),
         updating: gate.updating,
       }
     }
@@ -379,6 +385,7 @@ export function retirementDetailsView(input: AnalysisInput & { readonly chart: R
       axisDollar: mmAxisFormatterFor(lattice.ceiling),
       metric: styleOnlyLine(input, alt, cmp, d.dir === 'same') ?? slots.rdSpendingComparison(alt.mid, d.fig, d.dir, cmp.mid, window.from, window.through, steady),
       notes: [windowNote, ...outNotes, spendNote(sides.flatMap(inWindow)), ...beforeNotes, ...tail],
+      ...scopeLeadOf(input, sides),
       updating: gate.updating,
     }
   }
@@ -395,7 +402,7 @@ export function retirementDetailsView(input: AnalysisInput & { readonly chart: R
   if (first === undefined || last === undefined) return { ...menu, kind: 'words', words: endOf(side).ranOut ? short.line : slots.rdShareNone(steady) }
   const from = yearOf(side.meta, first)
   const through = yearOf(side.meta, last)
-  const base = { ...menu, ...axis, kind: 'years' as const, title, ...(short.band !== undefined ? { ranOut: short.band } : {}), updating: gate.updating }
+  const base = { ...menu, ...axis, kind: 'years' as const, title, ...(short.band !== undefined ? { ranOut: short.band } : {}), ...scopeLeadOf(input, sides), updating: gate.updating }
 
   if (kind === 'rate') {
     const pts = rows.flatMap((r) => {

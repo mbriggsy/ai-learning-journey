@@ -158,6 +158,29 @@ describe('stackedAreasOptions', () => {
     expect(opts.chart?.spacingRight).toBeGreaterThan(13 * 8)
   })
 
+  it('U10’s walk, C-L3: a series the composer names prints its side’s name as its end label’s first line, the name counted in the reserve', () => {
+    const opts = pairAreasOptions({
+      series: [
+        { id: 'r', name: 'New what-if', role: 'alternative', points: [{ year: 2058, value: 0 }], endWord: ['Money ran out', 'in 2058'], endName: 'New what-if' },
+        { id: 'p', name: 'Your plan', role: 'compared', points: [{ year: 2059, value: 130_000 }], endName: 'Your plan' },
+      ],
+      lattice,
+      axisDollar: axis,
+      figure: (d) => '~$' + d,
+      pointWords: (y, n, d) => `${y} ${n} ${d}`,
+      words,
+      height: 320,
+      axisTitle: 'Year',
+      axisOffset: 0,
+    })
+    const labels = (opts.series as SeriesAreaOptions[]).map((s) => (s.data as { dataLabels?: { formatter: () => string } }[]).at(-1)!.dataLabels!)
+    expect(labels[0]!.formatter()).toBe('New what-if<br>Money ran out<br>in 2058')
+    expect(labels[1]!.formatter()).toBe('Your plan<br>~$130000')
+    // A typed name is escaped like every other end line (`hcPlain`).
+    const named = pairAreasOptions({ ...{ lattice, axisDollar: axis, figure: String, pointWords: (y: number) => String(y), words, height: 320, axisTitle: 'Year', axisOffset: 0 }, series: [{ id: 'k', name: 'A<b>', role: 'alternative', points: [{ year: 2030, value: 1 }], endName: 'A<b>' }] })
+    expect(((named.series as SeriesAreaOptions[])[0]!.data as { dataLabels: { formatter: () => string } }[])[0]!.dataLabels.formatter()).not.toContain('<b>')
+  })
+
   it('after each draw the end labels keep off the floor (a $0 end word above the baseline) and apart where their boxes would overlap', () => {
     const label = (y: number) => {
       const l = { translateX: 300, translateY: y, width: 90, height: 18, attr: (a: { x?: number; y?: number }) => {

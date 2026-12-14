@@ -45,6 +45,20 @@ export interface ProbabilityPanelProps {
   readonly caveat?: ReactNode
 }
 
+/** The bars' one visible title (measured ruling 5, b9-100; the chair's rounds 2 and 3): one line over both halves, where
+ *  a side shown holds a spending style, in the scoped words (true of a side that keeps pace too). Hidden from assistive
+ *  tech: each chart's own accessible title and description already speak these words. */
+function BarsTitle({ bars }: { readonly bars: BarsView | undefined }) {
+  if (bars?.title === undefined) return null
+  return (
+    // The bars' own size (12 px, the axis's), and in compact mode half the column's gap under it: the frame's whitespace
+    // rung (the style-only landing's captions sat 3.3 px past his window without it).
+    <p aria-hidden="true" className="text-center text-axis text-stone-600 compact:-mb-1" data-bar-title="">
+      {bars.title}
+    </p>
+  )
+}
+
 function Bar({ bars, half }: { readonly bars: BarsView | undefined; readonly half: HalfView }) {
   if (bars === undefined) return null
   const figure = bars.figures[half.side]
@@ -140,6 +154,12 @@ function FactsGroup({ group }: { readonly group: RuleFactsGroup }) {
         <h2 id={id} className="text-body font-semibold text-stone-900">
           {group.heading}
         </h2>
+        {/* The side's own Guardrails settings, which move the heading's count (U10's walk, C-W9). */}
+        {group.settings !== undefined ? (
+          <p className="text-label text-stone-600" data-rule-facts-settings="">
+            {group.settings}
+          </p>
+        ) : null}
         {group.intro !== undefined ? <p className="text-label text-stone-600">{group.intro}</p> : null}
         {group.words !== undefined ? <p className="text-label text-stone-600">{group.words}</p> : null}
         {group.facts.length > 0 ? (
@@ -159,6 +179,7 @@ function FactsGroup({ group }: { readonly group: RuleFactsGroup }) {
       {group.reserve.map((r) => (
         <div key={r.heading} aria-hidden="true" className="invisible col-start-1 row-start-1 hidden flex-col gap-2 wide:flex" data-rule-facts-reserve="">
           <p className="text-body font-semibold">{r.heading}</p>
+          {r.settings !== undefined ? <p className="text-label">{r.settings}</p> : null}
           <p className="text-label">{r.intro}</p>
           {r.facts.map((f) => (
             <div key={f.label} className="flex flex-col gap-0.5">
@@ -249,7 +270,9 @@ function Half({
   const ruleIds = ruleId === undefined ? undefined : captionShared ? `${ruleId} ${sharedCaptionId}` : ruleId
   const describedBy = half.side === 'compared' ? verdictDescribedBy(ruleIds) : ruleIds
   return (
-    <section className="flex min-w-0 flex-col items-center gap-3 text-center compact:gap-2" data-half={half.side} aria-label={half.title}>
+    // Compact mode's gaps a step tighter (the frame's whitespace rung, U10's fix round 2: 2 px a gap, so a styled pair's
+    // rule captions close inside his window with the bars' title over the halves).
+    <section className="flex min-w-0 flex-col items-center gap-3 text-center compact:gap-1.5" data-half={half.side} aria-label={half.title}>
       <div className="flex min-h-12 w-full items-end justify-center compact:min-h-10">{header}</div>
       <LoadingVeil loading={half.loading} label={copy.probabilityLoading}>
         <div className="flex flex-wrap items-center justify-center gap-6">
@@ -534,6 +557,7 @@ export function ProbabilityPanel({ view, onPick, onPickCompared, onOpenPlanList,
         <div ref={gridRef} className="flex flex-col gap-8 laptop:grid laptop:grid-cols-[3fr_2fr] laptop:items-start">
           <div className="flex flex-col gap-6 compact:gap-4">
             <div ref={leftRef} className="flex flex-col gap-3 compact:gap-2">
+              <BarsTitle bars={view.bars} />
               <div className="grid grid-cols-1 gap-8 wide:grid-cols-2">
                 <Half half={alternative} bars={view.bars} header={picker} sharedCaptionId={view.sharedRule?.id} />
                 <Half

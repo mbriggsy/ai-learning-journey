@@ -504,17 +504,23 @@ describe('cashFlowsView — the plan select and the paired form', () => {
     for (const v of [paired, one, maps]) expect(v.stopgaps.join(' '), 'no line says the yield is left out').not.toMatch(/interest and dividends/i)
   })
 
-  it('gap 9’s U9 (R23): the host’s line joins the stopgaps last on every form (one run, Maps, the pair) and closes the CSV after one empty row; nothing with none', () => {
+  it('gap 9’s U9 (R23): the host’s line rides the folder tabs’ row on every form (one run, Maps, the pair; U10’s walk, C-L2), never the stopgaps, and closes the CSV after one empty row; nothing with none', () => {
     const line = 'Every figure on this page uses spending as entered, without Guardrails. Your plan’s reading with Guardrails is on Retirement → Analysis, under Probability and Retirement Details.'
     const noPay = (r: LedgerYearRow) => ({ ...r, payByPerson: [0, 0] })
     const holds = ROWS.map(noPay)
     const kinds = (maps: boolean) => [copy.verdictStateUnpricedNote, maps ? copy.mapsKindsMissing : copy.workbenchKindsMissing]
     const one = cashFlowsView(input({ offers, plan: ready(holds), ruleClause: line }))
-    expect(one.stopgaps).toEqual([...kinds(false), line])
+    expect(one.stopgaps).toEqual(kinds(false))
+    expect(one.ruleScope).toBe(line)
     const maps = cashFlowsView(input({ offers, plan: ready(holds), tab: 'maps', ruleClause: line }))
-    expect(maps.stopgaps).toEqual([...kinds(true), line])
+    expect(maps.stopgaps).toEqual(kinds(true))
+    expect(maps.ruleScope).toBe(line)
     const paired = cashFlowsView(input({ offers, pick: 'paired', plan: ready(holds), other: ready(holds), otherName: 'Work to 63', pairedColumns: ['income-tax', 'end-total'], ruleClause: line }))
-    expect(paired.stopgaps).toEqual([...kinds(false), line])
+    expect(paired.stopgaps).toEqual(kinds(false))
+    expect(paired.ruleScope).toBe(line)
+    // While the rows are worked out the line already holds its seat (the folder tabs' row never moves at the landing).
+    expect(cashFlowsView(input({ offers, plan: { kind: 'loading' }, ruleClause: line })).ruleScope).toBe(line)
+    expect(cashFlowsView(input({ offers, plan: ready(holds) })).ruleScope, 'no style: no line').toBeNull()
     for (const v of [one, paired]) {
       const lines = v.csv!.split('\r\n')
       expect(lines.at(-2), 'one empty row').toBe('')

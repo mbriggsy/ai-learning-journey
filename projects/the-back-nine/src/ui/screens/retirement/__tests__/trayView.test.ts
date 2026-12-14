@@ -1460,6 +1460,12 @@ describe('the spending style row (map gap 9, the reacting-spending plan’s U6; 
     expect(trayApply({ draft: { ...retired, holdFigureReal: 0 }, balancesYear: BALANCES_YEAR, committed: [kept], pendingDiffers: false, current: true, readOnly: false })).toEqual({ kind: 'open' })
   })
 
+  it('U10’s walk, C-O5: still working, the row says a what-if’s spending style is never read with its rule (R12); all retired it says nothing of it', () => {
+    expect(styleRow(trayView(input(DEV_SEEDS.dateguardrails))).notes).toEqual([copy.ruleScopeWorkingWhatIf])
+    expect(styleRow(trayView(input(dip))).notes, 'still working on a plan with no style too: a rule picked here is not read').toEqual([copy.ruleScopeWorkingWhatIf])
+    expect(styleRow(trayView(input(styled))).notes).toEqual([])
+  })
+
   it('hiding the row drops its lever (the Edit drawer’s Save)', () => {
     const rule = styleCommit(plain.spendingStyle, 'guardrails')!
     expect(withoutHidden([rule], new Set(['spending-style']))).toEqual([])

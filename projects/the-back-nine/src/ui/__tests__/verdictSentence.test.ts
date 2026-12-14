@@ -270,3 +270,24 @@ describe('the plan’s rules at the head of the room and trim sentence (council 
     expect(reserveClauseFor(ROOM_SHOWN, null, undefined)).toBe(reserveClauseFor(ROOM_SHOWN))
   })
 })
+
+// U10's walk (B-W2, C-W7): on a plan that holds a spending style, the plan's own clause reads it with spending as
+// entered, said at its head; with no rule, every form byte for byte as it was. The sentences are the clerk rows' own.
+describe('the plan’s spending rule at the clause’s head (U10’s walk, B-W2 and C-W7)', () => {
+  it('room names the rule after "with spending as entered"; the hold clause says the basis; the reserve carries it; no rule, no change', () => {
+    expect(composeVerdictReading({ ...ROOM_SHOWN, spendPerMonthReal: 5_470 }, undefined, null, undefined, null, 'Floor and Ceiling')!.clause).toBe(
+      'With spending as entered, without Floor and Ceiling, there looks to be room to spend more than $5,470 a month. This answer doesn’t work out how much more.',
+    )
+    const hold: VerdictDisplay = { ...ROOM_SHOWN, outcomeState: 'borderline', direction: 'on-the-line' }
+    expect(composeVerdictReading(hold, undefined, null, undefined, null, 'Guardrails')!.clause).toBe('With spending as entered, your plan sits close to the line — small changes tip it either way.')
+    expect(composeVerdictReading(hold)!.clause).toBe('Your plan sits close to the line — small changes tip it either way.')
+    // The plan's subsidy rules, where named, lead it.
+    expect(composeVerdictReading(ROOM_SHOWN, { kind: 'pending' }, null, 'current', null, 'Guardrails')!.clause).toBe(
+      'Under current law, with spending as entered, without Guardrails, there looks to be room to spend more than $6,500 a month.',
+    )
+    // The reserve holds the landed scoped clause.
+    const landed = composeVerdictReading(ROOM_SHOWN, { kind: 'sized', monthlyReal: 19_400, failedAtMonthlyReal: 19_500 }, null, undefined, null, 'Floor and Ceiling')!.clause
+    expect(reserveClauseFor(ROOM_SHOWN, null, undefined, null, 'Floor and Ceiling')!.length).toBeGreaterThanOrEqual(landed.length)
+    expect(composeVerdictReading(ROOM_SHOWN, undefined, null, undefined, null, undefined)!.clause).toBe(slots.verdictRoomClause('6,500'))
+  })
+})

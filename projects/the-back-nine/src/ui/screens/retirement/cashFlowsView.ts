@@ -127,6 +127,10 @@ export interface CashFlowsView {
   readonly lines: readonly string[]
   /** Under the table: the stopgaps (the state clause, the missing kinds). */
   readonly stopgaps: readonly string[]
+  /** R23's line for the run drawn (gap 9's U9), on the folder tabs' row beside "Today's dollars" as Analysis seats its
+   *  own (U10's walk, C-L2: under the table it sat 1,700 to 3,200 px down the page, far past the figures it scopes); null
+   *  with no style. */
+  readonly ruleScope: string | null
   /** Each year's sentences (R13's flags, the survivor, the steady-from line), "2031: …". */
   readonly yearNotes: readonly string[]
   /** Notes drawn directly under the table, ahead of every other line (the yearly yield build's U6 fix round, M35): a
@@ -174,7 +178,8 @@ export interface CashFlowsInput {
   /** The page's one state clause (`composeVerdictStateNote`), or null before an answer. */
   readonly stateClause: string | null
   /** R23's line (gap 9's U9), for the run the page draws (your plan, the picked run, or the pair), where it holds a
-   *  spending style: the host's. Null or absent with no style. Joins the stopgap lines and closes the CSV. */
+   *  spending style: the host's. Null or absent with no style. Rides the folder tabs' row (`CashFlowsView.ruleScope`)
+   *  and closes the CSV. */
   readonly ruleClause?: string | null
 }
 
@@ -683,9 +688,7 @@ function stopgapLines(input: CashFlowsInput, maps = false): string[] {
   return [
     ...(input.stateClause !== null ? [input.stateClause] : []),
     maps ? copy.mapsKindsMissing : copy.workbenchKindsMissing,
-    // R23 (gap 9's U9): the run drawn is read with spending as entered, said last (the deferred rule-track year table's
-    // stopgap, the build spec's Deferred list).
-    ...(input.ruleClause != null ? [input.ruleClause] : []),
+    // R23's line left these lines for the folder tabs' row (U10's walk, C-L2): `CashFlowsView.ruleScope`.
   ]
 }
 
@@ -716,6 +719,7 @@ export function cashFlowsView(input: CashFlowsInput): CashFlowsView {
       value: future,
     },
     planSelect: plan,
+    ruleScope: input.ruleClause ?? null,
   }
   // The file's name: the table shown, then its run (a one-run CSV has no run column): the plan select's own label, or, in
   // the paired form, the what-if it sets beside your plan.

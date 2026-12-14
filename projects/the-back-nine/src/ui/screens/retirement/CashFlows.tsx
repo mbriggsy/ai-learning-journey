@@ -227,7 +227,20 @@ export function CashFlows({ view, headingRef, intro, caveat, onTab, onDrill, onA
         headingRef={headingRef}
         intro={<PinnedIntro words={intro} onOpenFact={onOpenFact} />}
         tabs={{ label: view.tabs.label, items: view.tabs.items, value: view.tabs.value, onValueChange: onTab }}
-        valuesNote={<DisplayDoor onOpen={onDisplay} />}
+        // R23's line for the run drawn rides beside "Today's dollars", as Analysis seats its own (U10's walk, C-L2). It flows
+        // on from the door in the same line box (a flex row put the whole sentence on a line of its own under the door).
+        valuesNote={
+          view.ruleScope !== null ? (
+            <>
+              <DisplayDoor onOpen={onDisplay} />
+              <span className="ml-4 text-stone-600" data-cash-flows-rule-scope="">
+                {view.ruleScope}
+              </span>
+            </>
+          ) : (
+            <DisplayDoor onOpen={onDisplay} />
+          )
+        }
         caveat={<Caveat lines={caveat} />}
       >
         <div className="flex min-w-0 flex-col gap-4">

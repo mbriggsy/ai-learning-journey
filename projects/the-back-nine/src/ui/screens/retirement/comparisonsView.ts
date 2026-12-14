@@ -71,6 +71,7 @@ import {
   ranOutNote,
   retiredPaidRows,
   startTotal,
+  scopeLeadOf,
   styleOnlyLine,
   survivorIn,
   workingPaidRows,
@@ -108,6 +109,8 @@ export type ComparisonsView =
         readonly axisDollar: (dollars: number) => string
         readonly metric: string
         readonly notes: readonly string[]
+        /** The pair's style line, said before the metric (`ruleScopeLead`, measured ruling 3's C part). */
+        readonly lead?: string
         readonly updating: boolean
       })
   | (Menu & {
@@ -128,12 +131,14 @@ const PAIR_ID: Readonly<Record<ReadySide['id'], string>> = { alternative: 'cmp-a
 const points = (side: ReadySide, rows: readonly LedgerYearRow[], read: (r: LedgerYearRow) => number): YearPoint[] =>
   rows.map((r) => ({ year: yearOf(side.meta, r), value: Math.max(0, read(r)) }))
 
-const pairOf = (side: ReadySide, pts: readonly YearPoint[], endWord?: readonly string[]): PairSeries => ({
+/** A side's line. `named`: two sides are drawn, so each end label names its side (U10's walk, C-L3). */
+const pairOf = (side: ReadySide, pts: readonly YearPoint[], endWord?: readonly string[], named = false): PairSeries => ({
   id: PAIR_ID[side.id],
   name: side.title,
   role: side.id,
   points: pts,
   ...(endWord !== undefined ? { endWord } : {}),
+  ...(named ? { endName: side.title } : {}),
 })
 
 export function comparisonsView(input: AnalysisInput & { readonly chart: ComparisonsChart }): ComparisonsView {
@@ -228,7 +233,7 @@ export function comparisonsView(input: AnalysisInput & { readonly chart: Compari
   if (input.chart === 'assets') {
     const series = sides.map((s) => {
       const e = endOf(s)
-      return pairOf(s, points(s, s.rows, endTotal), e.ranOut ? slots.analysisEndWordLines(e.year) : undefined)
+      return pairOf(s, points(s, s.rows, endTotal), e.ranOut ? slots.analysisEndWordLines(e.year) : undefined, !single)
     })
     const top = Math.max(0, ...series.flatMap((p) => p.points.map((x) => x.value)))
     // Nothing invested in any year shown (a run whose money runs out in its first year): the words, never a $0 picture.
@@ -291,6 +296,7 @@ export function comparisonsView(input: AnalysisInput & { readonly chart: Compari
       axisDollar: mmAxisFormatterFor(lattice.ceiling),
       metric: middle?.dir === 'less' ? `${metric} ${middle.line}` : middle?.low !== undefined ? `${metric} ${middle.low}` : metric,
       notes: [...lead, copy.cmpAssetsNote, ...(out !== undefined ? [out] : []), ...(middle?.dir === 'more' ? futureNotes(input, sides, false, slots.analysisSteadyBesideMiddle(middle.line, middle.notFloor)) : tail)],
+      ...scopeLeadOf(input, sides),
       updating: gate.updating,
     }
   }
@@ -376,7 +382,7 @@ export function comparisonsView(input: AnalysisInput & { readonly chart: Compari
     return { ...menu, kind: 'words', words: slots.cmpTaxConversionBefore(from, leftOut, steady) }
   }
   // The lines draw exactly the per-year figure the total counts.
-  const series = [pairOf(alt!, counted.map((y) => ({ year: y.year, value: y.fa }))), pairOf(cmp, counted.map((y) => ({ year: y.year, value: y.fb })))]
+  const series = [pairOf(alt!, counted.map((y) => ({ year: y.year, value: y.fa })), undefined, true), pairOf(cmp, counted.map((y) => ({ year: y.year, value: y.fb })), undefined, true)]
   const lattice = niceLattice(Math.max(1_000, ...series.flatMap((p) => p.points.map((x) => x.value))))
   const d = direction(
     counted.reduce((s, y) => s + y.fa, 0),
@@ -404,6 +410,7 @@ export function comparisonsView(input: AnalysisInput & { readonly chart: Compari
       ...(countedWorking.length > 0 ? [slots.cmpTaxWorkingCounted(slots.analysisYears(countedWorking.map((y) => y.year)), stateOnPay), pointer] : []),
       ...tail,
     ],
+    ...scopeLeadOf(input, sides),
     updating: gate.updating,
   }
 }

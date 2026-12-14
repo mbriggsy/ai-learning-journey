@@ -204,7 +204,7 @@ describe('Gap 9’s U7: the rule reading’s one announcement', () => {
     // cut, 540 of 2,000: about 27 in 100, pass 3), the skipped raises it leaves out (its Guardrails skips them, pass 4) and its
     // worst 1 in 10 (the caption council's item 7), whose dollars name their base beside them (pass 4).
     const words =
-      'With rails: With Guardrails: 9 of 10. With Guardrails, about 27 in 100 futures have at least one of its cuts, not counting the years it skips the raise for inflation. In the worst 1 in 10 futures, a year’s spending is 73% of what this what-if spends, or less: about $43,000 a year instead of about $60,000 for the two of you.'
+      'With rails: With Guardrails: 9 of 10. With Guardrails, about 27 in 100 futures have at least one of its cuts, not counting the years it skips the raise for inflation. In the worst 1 in 10 futures, the money runs out or a year’s spending is 73% of what this what-if spends, or less: about $43,000 a year instead of about $60,000 for the two of you.'
     await waitFor(() => expect(rec.spoken, `spoken: ${JSON.stringify(rec.spoken)}`).toContain(words))
     expect(document.querySelector('#probability-rule-compared > p > span')).toHaveTextContent('With Guardrails: 9 of 10')
     // A re-render over the same reading speaks nothing more.

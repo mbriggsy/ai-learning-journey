@@ -582,12 +582,17 @@ CSS gives it (the viewBox scaling that once forced every word into HTML does not
   the rule's date block under "Stopping then", and on a plan whose answer carries the Medicare-priced notes those notes
   sit under the halves, inside the frame (once a what-if that keeps a spending style
   lands, its half says it is read with spending as entered, and that row moves the notes down by its own height, so
-  they may follow by scroll: b9-99, U10's walk). **Retirement Details' Guardrails pair scrolls too: its frame binds to the
-  lead paragraph (what a bar compares, and that 100% is not on plan) and both chart boxes; the year-by-year sentences,
-  the key metrics, the caveat and the handle follow by scroll, never at the cost of a line** (gap 9's U8, council
-  `wf_8e256fff-7bb`, which ruled the overflow a scroll before it was measured; written 2026-12-13 with the pair
-  measured: on the tightest seed, `dateguardrails`, the chart boxes end at 723.9 of 731). Floor and Ceiling's one
-  chart holds the whole frame. Each screen's own decision is in its plan unit and
+  they may follow by scroll: b9-99, U10's walk). On a retired page where a side holds a spending style the Medicare notes sit under the halves too, so the caveat closes the key-metric column inside the frame (U10's fix round, 2026-12-14: once the what-if difference line said its basis, a two-change what-if's caveat reached 788.6 of 731; with the notes moved it reads 537.6), and one title line over both halves says what the savings bars draw (its rule captions end at 722.2). **Retirement Details' Guardrails pair scrolls too: its frame binds to the
+  lead paragraph (what a bar compares, and that a bar near its resting level doesn't show whether both fell) and both
+  PLOTS; the charts' legends, the year-by-year sentences, the key metrics, the caveat and the handle follow by scroll,
+  never at the cost of a line** (gap 9's U8, council `wf_8e256fff-7bb`, which ruled the overflow a scroll before it was
+  measured; first written 2026-12-13 binding both chart boxes, which ended at 723.9 of 731 on the tightest seed,
+  `dateguardrails`; amended 2026-12-14 by U10's fix round, the pilot's call: a still-working plan's lead gained the
+  sentence that says which date the charts start from, the boxes end at 744.2 there, and no fact could be cut, so the
+  frame holds the lead and both plots, which end at 616.2). **Floor and Ceiling's one chart binds its lead and its
+  chart; its sentences, the caveat and the handle follow by scroll** (the same round: the chart gained a lead that says
+  what moves spending, the first death's step and the year the plan as entered would have run out; the chart ends at
+  689.9 and the caveat at 742.5 where it was 673.6, and the arm proves the caveat reachable). Each screen's own decision is in its plan unit and
   its arms in `rc-screens.spec.ts` (the roadmap's Vertical-fit row lists them unit by unit). While the StaleBanner holds
   lines a page may scroll, its order and reach asserted.
 - **Every other tier promises ORDER and REACH**: the phone (390×844 at DPR 3), the 68rem floor (`FLOOR`, where

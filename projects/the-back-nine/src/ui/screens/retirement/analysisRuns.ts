@@ -233,14 +233,16 @@ export const workingPaidRows = (side: ReadySide): readonly LedgerYearRow[] => {
 
 /** The ran-out note over the sides shown: every run whose money ran out, named with its year, and, where a figure counts
  *  only the years every side reaches, `through` (that last year, said in the note). Absent where no side ran out.
- *  `years` false is for a chart that draws no years (Comparisons' bars): the note then never says "the years shown". */
+ *  `years` false is for a chart that draws no years (Comparisons' bars): the note then never says "the years shown". It
+ *  says so only where EVERY side shown ran out (U10's walk, C-L3): a side that did not goes on drawing past the other's
+ *  run-out, so "the years shown stop there" was false beside it. */
 export function ranOutNote(sides: readonly ReadySide[], steady: boolean, through: number | null, years = true): string | undefined {
   const out = sides.flatMap((s) => {
     const e = endOf(s)
     return e.ranOut ? [{ name: s.mid, year: e.year }] : []
   })
   if (out.length === 0) return undefined
-  return slots.analysisRanOut(out, steady, sides.length > 1 ? through : null, years)
+  return slots.analysisRanOut(out, steady, sides.length > 1 ? through : null, years && out.length === sides.length)
 }
 
 /** The last year every side's rows reach (a run's money-ran-out row included: its close is zero, the money gone). */
@@ -320,26 +322,45 @@ export function futureNotes(input: AnalysisInput, sides: readonly ReadySide[], y
 export function ruleScopeNotes(input: Pick<AnalysisInput, 'styleOnly' | 'styleAndOther' | 'working'>, sides: readonly ReadySide[]): string[] {
   const working = input.working === true
   if (sides.length === 2 && input.styleOnly !== null) return []
-  if (sides.length === 2 && input.styleAndOther === true && sides.some((s) => s.holds !== undefined)) {
-    const [a, b] = sides as readonly [ReadySide, ReadySide]
-    // Where each side's reading is: the sides whose own run reads a rule (never Recommended's), each under its ring; the
-    // left side on your plan's reading is named as the ring that reads your plan (its picker names the new what-if).
-    const read = sides.filter((s) => s.holds !== undefined && !s.holds.recommended)
-    const place = (s: ReadySide): string => (s.id === 'alternative' && s.plan === true ? copy.probabilityRuleSideAsPlan : s.title)
-    const where: Parameters<typeof slots.analysisStylePair>[2] = working
-      ? read.some((s) => s.plan !== true)
-        ? { kind: 'working' }
-        : { kind: 'none' }
-      : read.length === 2
-        ? { kind: 'each' }
-        : read.length === 1
-          ? { kind: 'one', rule: read[0]!.holds!.rule, side: place(read[0]!) }
-          : { kind: 'none' }
-    return [slots.analysisStylePair(a.title, b.mid, where)]
-  }
+  // A pair that differs in a style AND another lever says it FIRST, before the chart's comparison (`ruleScopeLead`).
+  if (ruleScopeLead(input, sides) !== undefined) return []
   return sides.flatMap((s) =>
     s.holds === undefined || s.plan === true ? [] : [slots.analysisStyleSide(s.title, s.holds.rule, s.holds.recommended ? 'recommended' : working ? 'working' : 'ring')],
   )
+}
+
+/**
+ * Measured ruling 3's C part (b9-100, U10's C-H4): where the two sides shown differ in their spending style AND another
+ * lever, the line that says both are drawn with spending as entered (`slots.analysisStylePair`) comes FIRST in the
+ * key-metric column, before any dollar comparison (measured: as entered the plan runs out in 2044 on `budgetguardrails`'
+ * rough future, and with its Guardrails never, so a comparison read before its basis read rosier or gloomier than either
+ * side's rule). Undefined on every other pair, with one side, and where neither side's bundle holds a style. Every
+ * composer that carries the comparing tabs' notes for two sides hands it to the frame as its `lead`.
+ */
+export function ruleScopeLead(input: Pick<AnalysisInput, 'styleOnly' | 'styleAndOther' | 'working'>, sides: readonly ReadySide[]): string | undefined {
+  if (sides.length !== 2 || input.styleOnly !== null || input.styleAndOther !== true || !sides.some((s) => s.holds !== undefined)) return undefined
+  const working = input.working === true
+  const [a, b] = sides as readonly [ReadySide, ReadySide]
+  // Where each side's reading is: the sides whose own run reads a rule (never Recommended's), each under its ring; the
+  // left side on your plan's reading is named as the ring that reads your plan (its picker names the new what-if).
+  const read = sides.filter((s) => s.holds !== undefined && !s.holds.recommended)
+  const place = (s: ReadySide): string => (s.id === 'alternative' && s.plan === true ? copy.probabilityRuleSideAsPlan : s.title)
+  const where: Parameters<typeof slots.analysisStylePair>[2] = working
+    ? read.some((s) => s.plan !== true)
+      ? { kind: 'working' }
+      : { kind: 'none' }
+    : read.length === 2
+      ? { kind: 'each' }
+      : read.length === 1
+        ? { kind: 'one', rule: read[0]!.holds!.rule, side: place(read[0]!) }
+        : { kind: 'none' }
+  return slots.analysisStylePair(a.title, b.mid, where)
+}
+
+/** {@link ruleScopeLead} as a view's optional `lead` field. */
+export const scopeLeadOf = (input: Pick<AnalysisInput, 'styleOnly' | 'styleAndOther' | 'working'>, sides: readonly ReadySide[]): { readonly lead?: string } => {
+  const lead = ruleScopeLead(input, sides)
+  return lead === undefined ? {} : { lead }
 }
 
 /** The pickers' values and titles, and the rows each candidate side would read, as the shell holds them. */

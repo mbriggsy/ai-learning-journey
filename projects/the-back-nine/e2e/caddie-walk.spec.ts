@@ -1869,7 +1869,7 @@ async function walkDateGuardrailsExtras(page: Page, outDir: string): Promise<voi
     `A what-if that keeps ${G} and lowers “${line}” by $4,000 (still working)`,
     {
       tray: [line, copy.workbenchRailApply],
-      probability: [copy.probabilityPickNew, slots.probabilityRuleDateWhatIfRow(G)],
+      probability: [copy.probabilityPickNew, slots.probabilityRuleDateWhatIfRow(G, true)],
       tabs: [slots.analysisStyleSide(copy.probabilityPickNew, G, 'working')],
       paired: [pairedOpens(G), copy.ruleScopeWorkingWhatIf],
     },

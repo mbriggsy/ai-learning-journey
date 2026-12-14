@@ -45,6 +45,9 @@ export interface AnalysisRunsFrameProps<Id extends string> {
   readonly words?: string
   readonly metrics: readonly string[]
   readonly notes: readonly string[]
+  /** A pair that differs in its spending style and another lever (measured ruling 3's C part, b9-100): the line that says
+   *  both sides are drawn with spending as entered, FIRST in the key-metric column, before any dollar comparison. */
+  readonly lead?: string
   readonly updating: boolean
   /** The laptop split: the chart at about 60% beside the key-metric column (`chart`, the default), or the column wider
    *  (`notes`), for a chart whose notes outrun its height and would push the caveat past his window (Retirement Details'
@@ -58,7 +61,14 @@ export interface AnalysisRunsFrameProps<Id extends string> {
   readonly caveat: ReactNode
 }
 
-export function AnalysisRunsFrame<Id extends string>({ tab, charts, chart, onChart, future, onFuture, body, words, metrics, notes, updating, split = 'chart', layout = 'beside', caveat }: AnalysisRunsFrameProps<Id>) {
+export function AnalysisRunsFrame<Id extends string>({ tab, charts, chart, onChart, future, onFuture, body, words, metrics, notes, lead, updating, split = 'chart', layout = 'beside', caveat }: AnalysisRunsFrameProps<Id>) {
+  // The pair's style line, first in the column: a note's look, before the metric it qualifies.
+  const leadLine =
+    lead === undefined ? null : (
+      <p className="text-label text-stone-600" data-analysis-note="" data-analysis-scope-lead="">
+        {lead}
+      </p>
+    )
   return (
     <div className="flex flex-col gap-4 compact:gap-3" data-analysis-panel={tab} data-analysis-chart={chart}>
       <div className="flex flex-col items-center gap-3 laptop:grid laptop:grid-cols-[1fr_auto_1fr]">
@@ -91,6 +101,7 @@ export function AnalysisRunsFrame<Id extends string>({ tab, charts, chart, onCha
               {body}
             </div>
             <div className="flex flex-col gap-2 text-left compact:gap-1.5" data-metrics="">
+              {leadLine}
               {metrics.map((m) => (
                 <p key={m} className="text-body text-stone-900" data-analysis-metric="">
                   {m}
@@ -118,6 +129,7 @@ export function AnalysisRunsFrame<Id extends string>({ tab, charts, chart, onCha
             {/* The paragraphs' gap is 6 px at his window, 8 px elsewhere: the 8 px that buys Comparisons' bold metric its
                 fourth line, the whole plan's run-out share (`slots.cmpSteadyLow`; 726.9 of 731 on the ten tightest seeds, b9-63). */}
             <div className="flex flex-col gap-2 text-left laptop:col-start-2 laptop:row-span-2 laptop:row-start-1 laptop:self-center compact:gap-1.5" data-metrics="">
+              {leadLine}
               {metrics.map((m) => (
                 <p key={m} className="text-body text-stone-900" data-analysis-metric="">
                   {m}

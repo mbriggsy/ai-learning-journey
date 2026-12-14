@@ -118,6 +118,8 @@ export function RetirementDetailsPanel({
   let body: React.ReactNode = null
   let metrics: readonly string[] = []
   let notes: readonly string[] = []
+  // A pair that differs in its style and another lever: its style line, before the metrics (measured ruling 3's C part).
+  const lead = view.kind === 'years' || view.kind === 'donuts' || view.kind === 'grouped' ? view.lead : undefined
   let updating = false
   if (view.kind === 'years') {
     metrics = view.metrics
@@ -313,6 +315,7 @@ export function RetirementDetailsPanel({
       caveat={caveat}
       body={body}
       {...(view.kind === 'words' ? { words: view.words } : {})}
+      {...(lead !== undefined ? { lead } : {})}
       metrics={metrics}
       notes={notes}
       updating={updating}

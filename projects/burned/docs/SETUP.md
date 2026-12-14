@@ -11,9 +11,12 @@
 ### Install pnpm (if needed)
 
 ```bash
-corepack enable
-corepack prepare pnpm@latest --activate
+npm i -g pnpm@10.30.3
 ```
+
+Use the version on `package.json`'s `packageManager` line (10.30.3 on 2026-12-13). Not
+`corepack`: current Node ships without it. Not a bare `npm i -g pnpm`: that installs a
+newer major than the lockfile was written with.
 
 ## Quick Start
 

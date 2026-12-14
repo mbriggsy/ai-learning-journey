@@ -13,7 +13,7 @@
     "dev:stack": "tsx scripts/dev-stack-top.ts",
     "dev:give": "tsx scripts/dev-give-card.ts",
     "dev:take": "tsx scripts/dev-take-card.ts",
-    "dev:cleanup": "pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/kill-stale-dev.ps1",
+    "dev:cleanup": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/kill-stale-dev.ps1",
     "build": "tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",

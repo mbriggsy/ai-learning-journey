@@ -136,13 +136,14 @@ const points = (side: ReadySide, rows: readonly LedgerYearRow[], read: (r: Ledge
   rows.map((r) => ({ year: yearOf(side.meta, r), value: Math.max(0, read(r)) }))
 
 /** A side's line. `named`: two sides are drawn, so each end label names its side (U10's walk, C-L3). */
-const pairOf = (side: ReadySide, pts: readonly YearPoint[], endWord?: readonly string[], named = false): PairSeries => ({
+const pairOf = (side: ReadySide, pts: readonly YearPoint[], endWord?: readonly string[], named = false, endAt?: string): PairSeries => ({
   id: PAIR_ID[side.id],
   name: side.title,
   role: side.id,
   points: pts,
   ...(endWord !== undefined ? { endWord } : {}),
   ...(named ? { endName: side.title } : {}),
+  ...(endAt !== undefined ? { endAt } : {}),
 })
 
 export function comparisonsView(input: AnalysisInput & { readonly chart: ComparisonsChart }): ComparisonsView {
@@ -236,9 +237,13 @@ export function comparisonsView(input: AnalysisInput & { readonly chart: Compari
 
   const axis = comparisonAxis(cmp.meta, input.timeAxis)
   if (input.chart === 'assets') {
+    // A side whose line runs past the last year both reach carries its end's year (U10's second read, C-W3): the metric
+    // below names the shared year, and an end figure a year later read as the same year's. A run that ran out already
+    // says its year.
+    const shared = lastSharedYear(sides)
     const series = sides.map((s) => {
       const e = endOf(s)
-      return pairOf(s, points(s, s.rows, endTotal), e.ranOut ? slots.analysisEndWordLines(e.year) : undefined, !single)
+      return pairOf(s, points(s, s.rows, endTotal), e.ranOut ? slots.analysisEndWordLines(e.year) : undefined, !single, !single && !e.ranOut && e.year > shared ? slots.analysisEndAt(e.year) : undefined)
     })
     const top = Math.max(0, ...series.flatMap((p) => p.points.map((x) => x.value)))
     // Nothing invested in any year shown (a run whose money runs out in its first year): the words, never a $0 picture.

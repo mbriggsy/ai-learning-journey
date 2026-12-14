@@ -323,6 +323,20 @@ async function cropShooter(page: Page, target: Locator): Promise<((file: string)
   return (file) => page.screenshot({ path: file, clip, scale: 'device' })
 }
 
+/** A page target an open dialog covers (U10's second read, C-X1: on the phone the tray's sheet covers the rings and the
+ *  bars, and their crops came out blank, 1.5 to 4.4 KB against 17 to 21 KB at his window). Scrolled to the window's
+ *  middle, its centre hits something outside it. A target inside the dialog, or with no dialog open, is never covered. */
+async function coveredByDialog(target: Locator): Promise<boolean> {
+  return target.evaluate((el) => {
+    const dialog = document.querySelector('[role="dialog"]')
+    if (dialog === null || dialog.contains(el)) return false
+    el.scrollIntoView({ block: 'center', inline: 'center' })
+    const r = el.getBoundingClientRect()
+    const hit = document.elementFromPoint(Math.min(Math.max(r.left + r.width / 2, 0), window.innerWidth - 1), Math.min(Math.max(r.top + r.height / 2, 0), window.innerHeight - 1))
+    return hit !== null && !el.contains(hit)
+  })
+}
+
 async function captureStateOnce(page: Page, dir: string, cdp: CDPSession): Promise<void> {
   fs.mkdirSync(dir, { recursive: true })
   await settleLayout(page)
@@ -406,10 +420,16 @@ async function captureStateOnce(page: Page, dir: string, cdp: CDPSession): Promi
       }
     })
   }
+  // Crops an open dialog covers are left out and named here, never shot blank (C-X1).
+  const covered: string[] = []
   for (const crop of CROP_TARGETS) {
     const target = page.locator(crop.selector).first()
     // A crop needs a real BOX, not just presence (a display:contents group passes isVisible but cannot be shot).
     if ((await target.count()) === 0 || !(await target.isVisible()) || (await target.boundingBox()) === null) continue
+    if (await coveredByDialog(target)) {
+      covered.push(`crop-${crop.name}`)
+      continue
+    }
     const shoot = await cropShooter(page, target)
     if (shoot === null) continue
     await shoot(path.join(dir, `crop-${crop.name}.png`))
@@ -426,11 +446,22 @@ async function captureStateOnce(page: Page, dir: string, cdp: CDPSession): Promi
   const charts = page.locator(CHART_SELECTOR)
   const ids: string[] = []
   for (let i = 0; i < (await charts.count()); i++) ids.push((await charts.nth(i).getAttribute('data-chart')) ?? `chart-${i + 1}`)
+  const chartCovered = new Set<number>()
+  for (let i = 0; i < ids.length; i++) {
+    const chart = charts.nth(i)
+    if ((await chart.isVisible()) && (await chart.boundingBox()) !== null && (await coveredByDialog(chart))) {
+      chartCovered.add(i)
+      covered.push(`chart ${ids[i]}`)
+    }
+  }
+  if (covered.length > 0) {
+    fs.writeFileSync(path.join(dir, 'crops-covered.txt'), ['# Left out: an open dialog covers these on this state (their crops would be blank).', ...covered].join('\n'))
+  }
   for (const [armName, type] of CVD_ARMS) {
     let emulating = false
     for (let i = 0; i < ids.length; i++) {
       const chart = charts.nth(i)
-      if (!(await chart.isVisible()) || (await chart.boundingBox()) === null) continue
+      if (chartCovered.has(i) || !(await chart.isVisible()) || (await chart.boundingBox()) === null) continue
       if (!emulating) {
         await cdp.send('Emulation.setEmulatedVisionDeficiency', { type })
         emulating = true
@@ -1208,9 +1239,9 @@ function asEntered(rule: string): string {
 const scopeLead = (rule: string): string => slots.ruleScopePlan(rule, '', false).trim().replace(/\.$/, '')
 /** R23's whole line on a page that draws your plan's own run, where your plan's style builds a rule, with R23's reason. */
 const scopePlanLine = (rule: string): string => slots.ruleScopePlan(rule, slots.ruleScopePlanWhere(rule, true), true)
-/** The same on Cash Flows' year table and Maps, which give no reason (U10's walk, D-W3: R23's reason for counts is not
- *  the plan's reason for a table). */
-const scopeTableLine = (rule: string): string => slots.ruleScopePlan(rule, slots.ruleScopePlanWhere(rule, true), false)
+/** The same on Cash Flows' year table and Maps, which give the plan's own reason for a table (U10's walk, D-W3: R23's
+ *  reason for counts is not the plan's reason for a table; U10's second read, C-W7 fork (b)). */
+const scopeTableLine = (rule: string): string => slots.ruleScopePlan(rule, slots.ruleScopePlanWhere(rule, true), 'table')
 /** A slot's words up to the first argument (the part no figure changes). */
 const slotHead = (render: (marker: string) => string): string => render('\u0000').split('\u0000')[0]!
 
@@ -1772,7 +1803,8 @@ async function walkBudgetGuardrails(page: Page, outDir: string): Promise<void> {
   await openTray(page)
   await lowerTrayLine(page, line, 4_000)
   await refreshTray(page, 'a line lowered', () => leftRuleLanded(page, G))
-  const ringSide = slots.analysisStyleSide(copy.probabilityPickNew, G, 'ring')
+  // Your plan and the what-if hold the same rule: the tabs name both sides' basis (U10's second read, C-W4).
+  const ringSide = slots.analysisStyleBoth(G, 'ring')
   await captureWhatIfPlaces(page, outDir, 61, 'whatif', `A what-if that keeps ${G} and lowers “${line}” by $4,000`, {
     tray: [line, copy.workbenchRailApply],
     probability: [slots.probabilityRuleRow(G, ''), copy.probabilityPickNew],
@@ -1902,7 +1934,8 @@ async function walkDateGuardrailsExtras(page: Page, outDir: string): Promise<voi
     {
       tray: [line, copy.workbenchRailApply],
       probability: [copy.probabilityPickNew, slots.probabilityRuleDateWhatIfRow(G, true)],
-      tabs: [slots.analysisStyleSide(copy.probabilityPickNew, G, 'working')],
+      // Your plan and the what-if hold the same rule: both sides' basis, and where your plan's reading is (C-W4).
+      tabs: [slots.analysisStyleBoth(G, 'working')],
       paired: [pairedOpens(G), copy.ruleScopeWorkingWhatIf],
     },
     false,

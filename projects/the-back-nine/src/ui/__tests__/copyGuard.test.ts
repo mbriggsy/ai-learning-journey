@@ -1636,10 +1636,13 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
       slots.probabilityRulePairWorst('65%', 'this what-if', '38,000', '58,500', 'alone', false, true),
     ].join(' '),
     probabilityRuleDriftPair: slots.probabilityRuleDriftPair('when Alex is 90', 'Guardrails', '90%', 'Floor and Ceiling', '100%'),
+    probabilityRuleRunOutsPair: [slots.probabilityRuleRunOutsPair('new what-if', 'about 10 in 100', 'your plan', 'about 9 in 100'), slots.probabilityRuleRunOutsPair('Retire at 62', 'fewer than 1 in 100', 'your plan', 'all')].join(' '),
     probabilityRuleStops: [
       slots.probabilityRuleStops(80, 80, 'Alex', 'Sam', true),
       slots.probabilityRuleStops(80, 85, 'Alex', null, false),
       slots.probabilityRuleStops(80, 80, '', '', true),
+      slots.probabilityRuleStops(80, 80, 'Alex', 'Sam', false, true),
+      slots.probabilityRuleStops(80, 85, 'Alex', null, true, true),
     ].join(' '),
     probabilityRuleFactRunOutsSplit: [
       slots.probabilityRuleFactRunOutsSplit('about 14 in 100 futures', true, 'fewer than 1 in 100', 'about 14 in 100', 'Guardrails'),
@@ -1670,7 +1673,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     probabilityRuleFactsHeadingUnread: slots.probabilityRuleFactsHeadingUnread('New what-if', 'Floor and Ceiling'),
     probabilityRuleNeverAsks: slots.probabilityRuleNeverAsks('Guardrails', 'your essentials'),
     probabilityRuleLowerAbove: [slots.probabilityRuleLowerAbove('85%', 'your plan', '66,300', '49,725', true), slots.probabilityRuleLowerAbove('85%', 'this what-if', '66,300', null, false)].join(' '),
-    probabilityRuleCeiling: [slots.probabilityRuleCeiling('120', 'your plan', '85', true, true), slots.probabilityRuleCeiling('130', 'this what-if', '90', false, false)].join(' '),
+    probabilityRuleCeiling: [slots.probabilityRuleCeiling('120', 'your plan', '85', true, true, '15', '20'), slots.probabilityRuleCeiling('130', 'this what-if', '90', false, false, '10', '30'), slots.probabilityRuleCeiling('120', 'your plan', '100', false, true, '0', '20')].join(' '),
     probabilityRuleNeverAsksRange: [
       slots.probabilityRuleNeverAsksRange('Floor and Ceiling', 'your essentials', '23,600', '41,600', true, { low: '20,000', high: '38,000' }, '6,000'),
       slots.probabilityRuleNeverAsksRange('Guardrails', 'your essentials', '23,600', '41,600', true, { low: '38,000', high: '38,000' }, null),
@@ -1695,7 +1698,20 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
       slots.probabilityRuleFactLimitAny('about 8 in 100 futures', true, 'your essentials', 'lower', { futures: 'about 85 in 100 futures', plural: true }),
       slots.probabilityRuleFactLimitAny('about 65 in 100 futures', true, 'your essentials', 'both'),
     ].join(' '),
-    probabilityRuleFactRunOuts: slots.probabilityRuleFactRunOuts('about 9 in 100 futures', true, 'Guardrails'),
+    probabilityRuleFactRunOuts: [slots.probabilityRuleFactRunOuts('about 9 in 100 futures', true, 'Guardrails'), slots.probabilityRuleFactRunOuts('about 2 in 100 futures', true, 'Floor and Ceiling', { share: 'about 98 in 100', heading: 'better than 9 in 10' })].join(' '),
+    probabilityRuleLost: [
+      slots.probabilityRuleLost('about 5 in 100 futures', true, 'Guardrails', 'your plan', true, null),
+      slots.probabilityRuleLost('fewer than 1 in 100 futures', true, 'Floor and Ceiling', 'this what-if', false, null),
+      slots.probabilityRuleLost('about 3 in 100 futures', true, 'Guardrails', 'your plan', true, 2033),
+      slots.probabilityRuleLost('every future', false, 'Guardrails', 'your plan', false, null),
+    ].join(' '),
+    probabilityRuleSaved: [
+      slots.probabilityRuleSaved('about 6 in 100 futures', true, 'Guardrails', 'your plan', 'cut', null),
+      slots.probabilityRuleSaved('about 21 in 100 futures', true, 'Guardrails', 'this what-if', 'cut-or-skip', null),
+      slots.probabilityRuleSaved('about 11 in 100 futures', true, 'Guardrails', 'your plan', 'cut-or-skip', 2033),
+      slots.probabilityRuleSaved('fewer than 1 in 100 futures', true, 'Floor and Ceiling', 'your plan', null, null),
+    ].join(' '),
+    probabilityRuleSteady: [slots.probabilityRuleSteady('Guardrails'), slots.probabilityRuleSteady('Floor and Ceiling')].join(' '),
     probabilityRuleFactSurvivorCuts: slots.probabilityRuleFactSurvivorCuts('about 2 in 100 futures', true),
     probabilityRuleFactSurvivorSteady: slots.probabilityRuleFactSurvivorSteady('your plan'),
     probabilityRuleFactSurvivorDrift: slots.probabilityRuleFactSurvivorDrift('when Alex is 90', '100%', 'your plan', 'about 49 in 100 futures'),
@@ -1739,6 +1755,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     ruleScopePlan: [
       slots.ruleScopePlan('Floor and Ceiling', slots.ruleScopePlanWhere('Floor and Ceiling', true), true),
       slots.ruleScopePlan('Floor and Ceiling', slots.ruleScopePlanWhere('Floor and Ceiling', true), false),
+      slots.ruleScopePlan('Guardrails', slots.ruleScopePlanWhere('Guardrails', true), 'table'),
       slots.ruleScopePlan('Guardrails', slots.probabilityRuleDateWhere('Guardrails', 'later', copy.ruleScopeAtProbability), true),
     ].join(' '),
     ruleScopePlanLower: slots.ruleScopePlanLower('Guardrails', slots.ruleScopePlanWhere('Guardrails', true)),
@@ -1759,6 +1776,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
       slots.analysisStyleSide('Retire at 62', 'Floor and Ceiling', 'working'),
       slots.analysisStyleSide('Recommended', 'Guardrails', 'recommended'),
     ].join(' '),
+    analysisStyleBoth: [slots.analysisStyleBoth('Guardrails', 'ring'), slots.analysisStyleBoth('Floor and Ceiling', 'working')].join(' '),
     settingsSpendRuleHoldValue: [slots.settingsSpendRuleHoldValue('4,000', 'month'), slots.settingsSpendRuleHoldValue('48,000', 'year')].join(' '),
     settingsSpendRuleShown: slots.settingsSpendRuleShown('Guardrails'),
     settingsSpendRuleNotFree: [slots.settingsSpendRuleNotFree('Guardrails', false), slots.settingsSpendRuleNotFree('Floor and Ceiling', true)].join(' '),
@@ -2002,6 +2020,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
       slots.analysisRanOut([{ name: 'new what-if', year: 2049 }], true, 2049),
       slots.analysisRanOut([{ name: 'new what-if', year: 2049 }, { name: 'your plan', year: 2052 }], false, 2049),
       slots.analysisRanOut([{ name: 'your plan', year: 2049 }], true, null),
+      slots.analysisRanOut([{ name: 'your plan', year: 2044 }], false, 2043, true, true),
     ].join(' '),
     cmpWhen: [slots.cmpWhen(2056, null), slots.cmpWhen(2058, { kind: 'end' }), slots.cmpWhen(2050, { kind: 'axis', age: 'Alex’s age 85' })].join(' '),
     cmpMoreAt: [
@@ -2011,6 +2030,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     ].join(' '),
     cmpOneAt: slots.cmpOneAt('Your plan', '1,200,000', 'ages 90 and 88', '2056', true),
     analysisEndWordLines: slots.analysisEndWordLines(2049).join(' '),
+    analysisEndAt: slots.analysisEndAt(2059),
     analysisYears: [slots.analysisYears([2028]), slots.analysisYears([2028, 2029]), slots.analysisYears([2026, 2027, 2028, 2029]), slots.analysisYears([2026, 2028, 2029])].join(' '),
     cmpTaxLeftOut: [
       slots.cmpTaxLeftOut([{ years: '2028 and 2029', stopped: 'new what-if', working: 'your plan' }]),

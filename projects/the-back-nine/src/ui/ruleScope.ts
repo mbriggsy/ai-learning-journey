@@ -25,9 +25,9 @@ function planWhere(answer: Resolved, rule: string): string {
 }
 
 /** A page that draws your plan's own run (Cash Flows on your plan, Social Security, Stress Test, Health Care, Tax →
- *  Calibration, Blueprint → Goals). `why` false on Cash Flows' year table and Maps (`slots.ruleScopePlan`: R23's
- *  reason for counts and readings is not the plan's reason for a table). */
-export function planRuleScope(answer: ModelAnswer, why = true): string | null {
+ *  Calibration, Blueprint → Goals). `why` `'table'` on Cash Flows' year table and Maps (`slots.ruleScopePlan`: R23's
+ *  reason for counts and readings is not the plan's reason for a table; U10's second read, C-W7 fork (b)). */
+export function planRuleScope(answer: ModelAnswer, why: boolean | 'table' = true): string | null {
   const a = resolved(answer)
   const rule = a === null ? null : planRuleName(a.draft)
   return a === null || rule === null ? null : slots.ruleScopePlan(rule, planWhere(a, rule), why)
@@ -73,7 +73,7 @@ export function cashFlowsRuleScope(answer: ModelAnswer, run: CashFlowsRuleRun): 
   if (a === null) return null
   const planStyle: SpendingStyleKind | undefined = a.draft.spendingStyle?.style
   const retired = a.kind === 'headline'
-  if (run.kind === 'plan') return planRuleScope(a, false)
+  if (run.kind === 'plan') return planRuleScope(a, 'table')
   const own = styleOfBundle(run.bundle, planStyle)
   if (run.kind === 'what-if') return own === undefined ? null : slots.ruleScopeWhatIf(styleName(own), retired)
   if (run.kind === 'recommended') return own === undefined ? null : slots.ruleScopeRecommended(styleName(own), planWhere(a, styleName(own)))

@@ -34,6 +34,7 @@ import { deltaDollarBlock, formatPerMonth, mmAxisFormatterFor } from '../../../m
 import { recommendationBundle, workingWhatIfName } from '../../../workbench/railChrome'
 import { createWhatIfSlot, headlineExtras, whatIfSlotView, type WhatIfReading, type WhatIfSlotLanes, type WhatIfSlotView } from '../../../workbench/whatIfRun'
 import { runOutShare } from '../confidenceView'
+import { buildLiving, livingFormFrom, stagedShare } from '../../profile/drawers/expensesFields'
 import { landingPick, probabilityView, recommendedOffer, ruleFloorOf, shareRowNotes, type HalfView, type ProbabilityInput, type ProbabilityView } from '../probabilityView'
 
 /** The year the balances are as of, the clock every `applyBundle` host takes (the dev seeds' first year). */
@@ -1180,12 +1181,23 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
   /** C-W3's sentence after fact 2's essentials count, where the household's Guardrails skips the raise for inflation. */
   const SKIP_TAIL = ' A skipped raise for inflation can bring a year to your essentials with no cut, so this count can be above the count of its cuts.'
   /** Floor and Ceiling's fact 2 ends on its ceiling (U10's walk, C-W2): your plan at B9's starting figures. */
-  const CEILING = 'It never raises living spending above 120% of what your plan spends. 85% and 120% are B9’s starting figures; you can change them in Living expenses, under Profile → Expenses.'
+  // U10's second read, C-W2 and C-W10: the shares as the drawer sets them, and "the tool" for B9.
+  const CEILING = 'It never raises living spending above 120% of what your plan spends. 85% and 120% are the tool’s starting figures, set in Living expenses as 15% below and 20% above; you can change them there, under Profile → Expenses.'
   /** Guardrails' stop (the second rails council), on `retired`'s couple at the defaults. */
-  const STOPS = 'Its cuts and raises stop at 80, by Alex’s age (by Sam’s, once Sam is the one left on their own). It keeps skipping the raise for inflation after a losing year, at any age.'
+  // Your plan's own reading: where the age is changed (U10's second read, C-W5).
+  const STOPS = 'Its cuts and raises stop at 80, by Alex’s age (by Sam’s, once Sam is the one left on their own); you can change that age in Living expenses, under Profile → Expenses. It keeps skipping the raise for inflation after a losing year, at any age.'
   /** Fact 3 split at the cut's age, every run-out past it (as `budgetguardrails` reads it): led by the total (pass 4). */
   // Tied to the heading's 9 of 10 by the share that lasts (U10's walk, C-W10), then the run-out council's stopgap.
-  const G_RUN_OUTS = 'About 9 in 100 futures still run out of money with Guardrails: fewer than 1 in 100 before its cuts stop, about 9 in 100 after, so about 91 in 100 last: the heading’s 9 of 10. Once a future’s money is gone, it spends only what your other income pays.'
+  // Then its two counts (the second sitting, wf_bb695dec-cde): `budgetguardrails`' 0 lost (no clause on a count of none) and
+  // 424 saved (21.2 → about 21), every one with a year under the plan, in the skip-on words. Never "still".
+  const G_LOST_SAVED =
+    'Fewer than 1 in 100 futures that last on your plan without Guardrails run out with it. About 21 in 100 futures that run out on your plan without Guardrails last with it, after a cut or a skipped raise took spending below what your plan spends.'
+  const G_RUN_OUTS = `About 9 in 100 futures run out of money with Guardrails: fewer than 1 in 100 before its cuts stop, about 9 in 100 after, so about 91 in 100 last: the heading’s 9 of 10. Once a future’s money is gone, it spends only what your other income pays. ${G_LOST_SAVED}`
+  // `floorceiling`'s: 1 lost (fewer than 1 in 100; 1 of 1 above the plan, so the raise clause) and 196 saved (9.8 → about 10),
+  // in Floor and Ceiling's "cut" words; tied to its heading's better than 9 in 10 (U10's second read, C-O4).
+  const FC_LOST_SAVED =
+    'Fewer than 1 in 100 futures that last on your plan without Floor and Ceiling run out with it, after it raised spending above what your plan spends. About 10 in 100 futures that run out on your plan without Floor and Ceiling last with it, after it cut spending below what your plan spends.'
+  const FC_RUN_OUTS = `About 2 in 100 futures run out of money with Floor and Ceiling, so about 98 in 100 last: the heading’s better than 9 in 10. Once a future’s money is gone, it spends only what your other income pays. ${FC_LOST_SAVED}`
 
   const G_PLAN = styled('guardrails')
   const FC_PLAN = styled('floor-and-ceiling')
@@ -1225,7 +1237,7 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
         label: 'Futures with one of its cuts',
         text: `About 25 in 100 futures have at least one of its cuts, not counting cuts in the year one of you is left on your own or the three years after (below). Years it skips the raise for inflation are not counted here; they show in the typical spending above. ${STOPS} ${G_LOW_PLAN}`,
       },
-      { label: 'Futures that still run out', text: G_RUN_OUTS },
+      { label: 'Futures that run out', text: G_RUN_OUTS },
       {
         label: 'Cuts just after one of you is on your own',
         text: 'About 2 in 100 futures have a cut in the year one of you is left on your own or in the three years after. Those cuts are counted here, not in the cuts above; a future can have both kinds. After one of you is left on your own, it can also cut in a year the markets did not fall, where spending had risen above what your plan spends.',
@@ -1239,7 +1251,7 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
     expect(fcView.sharedRule?.caption).toBe(`${FC_LOW('your plan')} ${REACTS} ${POINTER}`)
     const g = fcView.facts![0]!
     expect(g.heading).toBe('Your plan, with Floor and Ceiling: better than 9 in 10')
-    expect(g.facts.map((f) => f.label)).toEqual(['Typical spending, later in life', 'Futures at its lowest spending', 'Futures that still run out', 'Once one of you is on your own'])
+    expect(g.facts.map((f) => f.label)).toEqual(['Typical spending, later in life', 'Futures at its lowest spending', 'Futures that run out', 'Once one of you is on your own'])
     expect(g.facts[0]!.text).toBe(
       'When Alex is 90, the typical future spends 100% of what your plan spends that year. That reads the futures with at least one of you still living then (about 66 in 100 futures), and a future that has run out counts at what it last spent. Once its money is gone it spends less than that, so the true share can only be lower.',
     )
@@ -1248,9 +1260,9 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
     expect(g.facts[1]!.text).toBe(`${FC_LOW('your plan')} ${CEILING}`)
     expect(fcView.sharedRule?.caption).not.toMatch(/1 in 10|or less/)
     expect(JSON.stringify(fcView), 'pass 4’s sentence left with B-H5: the counts say it').not.toContain(CUT_LESS)
-    expect(g.facts[2]!.text).toBe('About 2 in 100 futures still run out of money with Floor and Ceiling. Once a future’s money is gone, it spends only what your other income pays.')
+    expect(g.facts[2]!.text).toBe(FC_RUN_OUTS)
     expect(g.facts[3]!.text).toBe(
-      'When Alex is 90, the typical future with one of you on your own spends 100% of what your plan has for one person that year. That reads the futures with one of you on your own then (about 49 in 100 futures). The lowest it can take living spending then, for one of you on your own, is $49,725 a year, where your plan has $58,500 for one of you and $78,000 for the two of you. When one of you is on your own, your plan has the costs that step down fall to 75% of what the two of you spend on them. 75% is B9’s starting figure; you can change it in Living expenses, under Profile → Expenses.',
+      'When Alex is 90, the typical future with one of you on your own spends 100% of what your plan has for one person that year. That reads the futures with one of you on your own then (about 49 in 100 futures). The lowest it can take living spending then, for one of you on your own, is $49,725 a year, where your plan has $58,500 for one of you and $78,000 for the two of you. When one of you is on your own, the costs that step down in your plan fall to 75% of what the two of you spend on them. 75% is the tool’s starting figure; you can change it in Living expenses, under Profile → Expenses.',
     )
     expect(JSON.stringify(fcView)).not.toContain('64%')
   })
@@ -1318,7 +1330,8 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
     const none = view(G_PLAN, runWith(headline(7, 'borderline'), read({ ...G_FACTS, runOuts: 0, runOutsPastCutAge: 0, afterDeathCutFutures: 0, cutFutures: 0 }, headline(9))))
     const g = none.facts![0]!
     // A total of none keeps fact 3's own words and prints no split (pass 4).
-    expect(g.facts[2]!.text).toBe('Fewer than 1 in 100 futures still run out of money with Guardrails.')
+    // No tie (the share that lasts reads 10 tenths beside the heading's 9) and no after-run-out line; both counts still.
+    expect(g.facts[2]!.text).toBe(`Fewer than 1 in 100 futures run out of money with Guardrails. ${G_LOST_SAVED}`)
     expect(g.facts[3]!.text.startsWith('Fewer than 1 in 100 futures have a cut in the year one of you is left on your own')).toBe(true)
     for (const v of [gView, fcView, none]) {
       const all = JSON.stringify(v)
@@ -1792,7 +1805,7 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
     const mortgage = { ...FC_FACTS.deepest!, limit: { couple: lowerMoves(35_360, 50_660, [41_600, 59_600]), alone: lowerMoves(28_475, 43_775, [33_500, 51_500]), lowerRatio: 0.85 } }
     const m = view(B_FC, runWith(headline(9), read({ ...FC_FACTS, deepest: mortgage }, headline(9))))
     expect(m.facts![0]!.facts[1]!.text).toBe(
-      'With Floor and Ceiling, about 85 in 100 futures have at least one year cut, and about 56 in 100 have at least one year cut to its lower limit, 85% of what your plan spends that year, not counting medical: $35,360 to $50,660 a year for the two of you, $28,475 to $43,775 for one of you, depending on the year. In dollars its lower limit changes from year to year, so it shows as a range. It never raises living spending above 120% of what your plan spends. 85% and 120% are B9’s starting figures; you can change them in Living expenses, under Profile → Expenses.',
+      'With Floor and Ceiling, about 85 in 100 futures have at least one year cut, and about 56 in 100 have at least one year cut to its lower limit, 85% of what your plan spends that year, not counting medical: $35,360 to $50,660 a year for the two of you, $28,475 to $43,775 for one of you, depending on the year. In dollars its lower limit changes from year to year, so it shows as a range. It never raises living spending above 120% of what your plan spends. 85% and 120% are the tool’s starting figures, set in Living expenses as 15% below and 20% above; you can change them there, under Profile → Expenses.',
     )
     heldInReserve(m)
 
@@ -1833,7 +1846,10 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
   it('pass 3b, the medical clause in the lower form and the tie (the review’s T1, T4): every dollar leaves the medical out, so it says so', () => {
     // `budgetguardrails` on Floor and Ceiling, its own engine run: $6,000 of out-of-pocket medical.
     const real = view(B_FC, realRun(B_FC))
-    expect(real.sharedRule?.caption).toMatch(/^With Floor and Ceiling, about \d+ in 100 futures have at least one year cut, and about \d+ in 100 have at least one year cut to its lower limit, 85% of what your plan spends, not counting medical: \$50,660 instead of \$59,600 for the two of you, \$43,775 instead of \$51,500 for one of you\./)
+    // Its 1-in-10 pick ran out (about 20 in 100 run out): the caption leads with the run-out lead (the ran-out caption
+    // council), and the pinned form with its medical clause is fact 2's.
+    expect(real.sharedRule?.caption).toMatch(/^About 20 in 100 futures run out of money with Floor and Ceiling\. Once a future’s money is gone, it spends only what your other income pays\. It reacts to the markets\. Four facts below/)
+    expect(real.facts![0]!.facts[1]!.text).toMatch(/^With Floor and Ceiling, about \d+ in 100 futures have at least one year cut, and about \d+ in 100 have at least one year cut to its lower limit, 85% of what your plan spends, not counting medical: \$50,660 instead of \$59,600 for the two of you, \$43,775 instead of \$51,500 for one of you\./)
     // The tie on a plan with medical (hand-built: 73% of the couple's $78,000 less its $6,000 of medical, written as that
     // sum: the constants gate reads the figure typed out as the 415(c) limit).
     const med = { ...G_PLAN, health: { ...G_PLAN.health, oopMedicalAnnual: 6_000 } }
@@ -1907,7 +1923,7 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
       // these futures run out, so the 1-in-10 pick ran out and fact 2 ends after its count.
       expect(run.ruleSummary?.kind === 'read' ? run.ruleSummary.facts.deepest : null, label).toEqual({ ranOut: true, limit: undefined })
       expect(view(d, run).facts![0]!.facts[1]!.text, label).toBe(
-        `Fewer than 1 in 100 futures have at least one year cut as far as it can cut: to its lower limit or to ${words}, whichever is higher. It never raises living spending above 120% of what your plan spends. 100% and 120% are the figures your plan holds; you can change them in Living expenses, under Profile → Expenses.`,
+        `Fewer than 1 in 100 futures have at least one year cut as far as it can cut: to its lower limit or to ${words}, whichever is higher. It never raises living spending above 120% of what your plan spends. 100% and 120% are the figures your plan holds, set in Living expenses as 0% below and 20% above; you can change them there, under Profile → Expenses.`,
       )
     }
     // Its pair lead beside a Guardrails what-if: none at its lowest (3b: "every future").
@@ -1920,13 +1936,17 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
     // figure each; 3b printed the car year's $71,910 and a "changes from year to year" sentence.
     const car0 = { ...B_FC, budget: [...bg.budget!, { id: 'line-car', category: 'transportation', label: 'New car', annualAmountReal: 25_000, tier: 'discretionary', startYear: 0, endYear: 0 }], annualSpendingReal: 65_600 + 25_000 } as ScenarioDraft
     const c = view(car0, realRun(car0))
-    expect(c.sharedRule?.caption).toMatch(/^With Floor and Ceiling, about \d+ in 100 futures have at least one year cut, and about \d+ in 100 have at least one year cut to its lower limit, 85% of what your plan spends, not counting medical: \$50,660 instead of \$59,600 for the two of you, \$43,775 instead of \$51,500 for one of you\./)
+    // Its 1-in-10 pick ran out (about 24 in 100 run out): the caption leads with the run-out lead, the pinned form is fact 2's.
+    expect(c.sharedRule?.caption.startsWith('About 24 in 100 futures run out of money with Floor and Ceiling. Once a future’s money is gone')).toBe(true)
+    expect(c.facts![0]!.facts[1]!.text).toMatch(/^With Floor and Ceiling, about \d+ in 100 futures have at least one year cut, and about \d+ in 100 have at least one year cut to its lower limit, 85% of what your plan spends, not counting medical: \$50,660 instead of \$59,600 for the two of you, \$43,775 instead of \$51,500 for one of you\./)
     expect(c.facts![0]!.facts[1]!.text).not.toContain('from year to year')
     // `rated_fc`: food rising at 6% a year. Its essentials bind only in late years no counted couple year reaches, so the
     // caption names the lower limit alone (3b: "or to your essentials, whichever is higher"), its range the counted years'.
     const rated = { ...B_FC, budget: bg.budget!.map((l) => (l.category === 'food' ? { ...l, growthRate: 0.06 } : l.category === 'travel' ? { ...l, growthRate: 0 } : l)) } as ScenarioDraft
     const r = view(rated, realRun(rated))
-    expect(r.sharedRule?.caption).toMatch(/^With Floor and Ceiling, about \d+ in 100 futures have at least one year cut, and about \d+ in 100 have at least one year cut to its lower limit, 85% of what your plan spends that year, not counting medical: \$50,323 to \$[\d,]+ a year for the two of you, \$43,523 to \$[\d,]+ for one of you, depending on the year\./)
+    // The same: its pick ran out, so the caption is the run-out lead and the pinned form fact 2's.
+    expect(r.sharedRule?.caption.startsWith('About 24 in 100 futures run out of money with Floor and Ceiling. Once a future’s money is gone')).toBe(true)
+    expect(r.facts![0]!.facts[1]!.text).toMatch(/^With Floor and Ceiling, about \d+ in 100 futures have at least one year cut, and about \d+ in 100 have at least one year cut to its lower limit, 85% of what your plan spends that year, not counting medical: \$50,323 to \$[\d,]+ a year for the two of you, \$43,523 to \$[\d,]+ for one of you, depending on the year\./)
     expect(r.facts![0]!.facts[1]!.text).toContain('In dollars its lower limit changes from year to year, so it shows as a range.')
     heldInReserve(c)
     heldInReserve(r)
@@ -2040,8 +2060,9 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
       // The pinned form with its widest years tail (measured ruling 4).
       `${slots.probabilityRulePinned('Guardrails', 'more than 99 in 100 futures', true, { lead: { kind: 'essentials', cut: false, essentials: 'your essentials' }, couple: level('99,999'), alone: level('89,999'), twoPeople: true }, true)} ${slots.probabilityRuleYearsOnLimit(99)}`,
       slots.probabilityRuleNeverBelow('Guardrails', 'your plan', true),
-      slots.probabilityRuleFactRunOuts('more than 99 in 100 futures', true, 'Guardrails'),
     ]) expect(g, form).toContain(`${form}${tail}`)
+    // A pick that ran out: the run-out lead and the short tail (the ran-out caption council).
+    expect(g).toContain('More than 99 in 100 futures run out of money with Guardrails. Once a future’s money is gone, it spends only what your other income pays. It reacts to the markets. Four facts below, one for when one of you is on your own.')
     // A level budget holds no range form; a budget whose lines change does, with "that year" and its fact-2 sentence.
     expect(g.join(' ')).not.toContain('depending on the year')
     const ramped = { ...B_FC, budget: B_FC.budget!.map((l, i) => (i === 0 ? { ...l, endYear: 10 } : l)) }
@@ -2127,24 +2148,26 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
     // Different ages, the skip off: both ages said, no skip sentence.
     const own = { ...guardrailsAtDefaults(), cutBeforeAge: 80, raiseBeforeAge: 85, skipInflationAfterLoss: false }
     const v = view({ ...G_PLAN, spendingStyle: own }, runWith(headline(7, 'borderline'), read(G_FACTS, headline(9))))
-    expect(stopsOf(v)).toContain('Its cuts stop at 80 and its raises at 85, by Alex’s age (by Sam’s, once Sam is the one left on their own).')
+    expect(stopsOf(v)).toContain('Its cuts stop at 80 and its raises at 85, by Alex’s age (by Sam’s, once Sam is the one left on their own); you can change those ages in Living expenses, under Profile → Expenses.')
     expect(stopsOf(v)).not.toContain('skipping')
     // Run-outs on both sides of the cut's age, led by their total (pass 4): 174 of 2,000 (about 9 in 100), 54 before
     // (about 3) and 120 after (about 6).
     const split = view(G_PLAN, runWith(headline(7, 'borderline'), read({ ...G_FACTS, runOuts: 174, runOutsPastCutAge: 120 }, headline(9))))
     // Tied to the heading's 9 of 10 by the share that lasts (C-W10), then the run-out council's stopgap.
-    expect(split.facts![0]!.facts[2]!.text).toBe('About 9 in 100 futures still run out of money with Guardrails: about 3 in 100 before its cuts stop, about 6 in 100 after, so about 91 in 100 last: the heading’s 9 of 10. Once a future’s money is gone, it spends only what your other income pays.')
+    expect(split.facts![0]!.facts[2]!.text).toBe(`About 9 in 100 futures run out of money with Guardrails: about 3 in 100 before its cuts stop, about 6 in 100 after, so about 91 in 100 last: the heading’s 9 of 10. Once a future’s money is gone, it spends only what your other income pays. ${G_LOST_SAVED}`)
     // A singular total: every future, all of them before its cuts stop.
-    const every = view(G_PLAN, runWith(headline(7, 'borderline'), read({ ...G_FACTS, runOuts: 2000, runOutsPastCutAge: 0 }, headline(9))))
-    // Nothing lasts, so nothing ties to the heading.
-    expect(every.facts![0]!.facts[2]!.text).toBe('Every future still runs out of money with Guardrails: all of them before its cuts stop, fewer than 1 in 100 after. Once a future’s money is gone, it spends only what your other income pays.')
+    const every = view(G_PLAN, runWith(headline(7, 'borderline'), read({ ...G_FACTS, runOuts: 2000, runOutsPastCutAge: 0, savedFutures: 0, savedBelowPlan: 0 }, headline(9))))
+    // Nothing lasts, so nothing ties to the heading; none saved and none lost, both counts said, no clause on either.
+    expect(every.facts![0]!.facts[2]!.text).toBe(
+      'Every future runs out of money with Guardrails: all of them before its cuts stop, fewer than 1 in 100 after. Once a future’s money is gone, it spends only what your other income pays. Fewer than 1 in 100 futures that last on your plan without Guardrails run out with it. Fewer than 1 in 100 futures that run out on your plan without Guardrails last with it.',
+    )
     // A handful (5 of 2,000) reads "fewer than 1 in 100", as both its parts would: fact 3's own words, no split.
     const few = view(G_PLAN, runWith(headline(7, 'borderline'), read({ ...G_FACTS, runOuts: 5, runOutsPastCutAge: 3 }, headline(9))))
-    expect(few.facts![0]!.facts[2]!.text).toBe('Fewer than 1 in 100 futures still run out of money with Guardrails. Once a future’s money is gone, it spends only what your other income pays.')
+    expect(few.facts![0]!.facts[2]!.text).toBe(`Fewer than 1 in 100 futures run out of money with Guardrails. Once a future’s money is gone, it spends only what your other income pays. ${G_LOST_SAVED}`)
     // None runs out: no stopgap.
-    expect(view(G_PLAN, runWith(headline(7, 'borderline'), read({ ...G_FACTS, runOuts: 0, runOutsPastCutAge: 0 }, headline(9)))).facts![0]!.facts[2]!.text).toBe('Fewer than 1 in 100 futures still run out of money with Guardrails.')
+    expect(view(G_PLAN, runWith(headline(7, 'borderline'), read({ ...G_FACTS, runOuts: 0, runOutsPastCutAge: 0 }, headline(9)))).facts![0]!.facts[2]!.text).toBe(`Fewer than 1 in 100 futures run out of money with Guardrails. ${G_LOST_SAVED}`)
     // Floor and Ceiling has no stop and no split.
-    expect(fcView.facts![0]!.facts[2]!.text).toBe('About 2 in 100 futures still run out of money with Floor and Ceiling. Once a future’s money is gone, it spends only what your other income pays.')
+    expect(fcView.facts![0]!.facts[2]!.text).toBe(FC_RUN_OUTS)
     expect(JSON.stringify(fcView.facts![0]!.facts), 'its shown facts (its reserve holds both rules’ forms)').not.toContain('stop at')
   })
 
@@ -2182,7 +2205,7 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
     // Its own shares, not B9's: your plan's figures, with the door.
     const own = { ...DEV_SEEDS.floorceiling, spendingStyle: { style: 'floor-and-ceiling', lowerShare: 0.1, upperShare: 0.3 } } as ScenarioDraft
     expect(view(own, runWith(headline(9), read(shaped, headline(9)))).facts![0]!.facts[1]!.text.endsWith(
-      'It never raises living spending above 130% of what your plan spends. 90% and 130% are the figures your plan holds; you can change them in Living expenses, under Profile → Expenses.',
+      'It never raises living spending above 130% of what your plan spends. 90% and 130% are the figures your plan holds, set in Living expenses as 10% below and 30% above; you can change them there, under Profile → Expenses.',
     )).toBe(true)
     // Guardrails' fact 2 has no ceiling.
     expect(gView.facts![0]!.facts[1]!.text).not.toContain('never raises living spending above')
@@ -2329,7 +2352,7 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
     const fact3 = (before: number, after: number) => view(G_PLAN, runWith(headline(7, 'borderline'), read({ ...G_FACTS, runOuts: before + after, runOutsPastCutAge: after }, headline(9)))).facts![0]!.facts[2]!.text
     // Tied to the heading (its 9 of 10) only where the share that lasts reads the same tenths (C-W10): 9 in 100 run out.
     const split = (total: number, b: number, a: number) =>
-      `About ${total} in 100 futures still run out of money with Guardrails: about ${b} in 100 before its cuts stop, about ${a} in 100 after${total === 9 ? ', so about 91 in 100 last: the heading’s 9 of 10' : ''}. Once a future’s money is gone, it spends only what your other income pays.`
+      `About ${total} in 100 futures run out of money with Guardrails: about ${b} in 100 before its cuts stop, about ${a} in 100 after${total === 9 ? ', so about 91 in 100 last: the heading’s 9 of 10' : ''}. Once a future’s money is gone, it spends only what your other income pays. ${G_LOST_SAVED}`
     // The reviewers' four cases, each on 2,000 futures: 848 + 1,048 (42.4% + 52.4%, 94.8% in all) read 42 + 52 under 95.
     expect(fact3(848, 1_048)).toBe(split(95, 42, 53))
     // 1,882 + 68 (94.1% + 3.4%, 97.5%): 94 + 3 under 98; the larger part, before, takes it.
@@ -2341,7 +2364,7 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
     // Parts that already add stand: 54 + 120 (2.7% + 6%, 8.7%) read 3 + 6 under 9.
     expect(fact3(54, 120)).toBe(split(9, 3, 6))
     // A part of another kind is left alone: 4 + 176 (0.2% + 8.8%, 9%) reads "fewer than 1" and 9 under 9.
-    expect(fact3(4, 176)).toBe('About 9 in 100 futures still run out of money with Guardrails: fewer than 1 in 100 before its cuts stop, about 9 in 100 after, so about 91 in 100 last: the heading’s 9 of 10. Once a future’s money is gone, it spends only what your other income pays.')
+    expect(fact3(4, 176)).toBe(`About 9 in 100 futures run out of money with Guardrails: fewer than 1 in 100 before its cuts stop, about 9 in 100 after, so about 91 in 100 last: the heading’s 9 of 10. Once a future’s money is gone, it spends only what your other income pays. ${G_LOST_SAVED}`)
     // Never "about 0": two parts of about 1 under a total of about 1 (12 + 12 of 2,000: 0.6% each, 1.2% in all) stand.
     expect(fact3(12, 12)).toBe(split(1, 1, 1))
   })
@@ -2399,7 +2422,7 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
     const YEARS = (n: number) => slots.probabilityRuleYearsOnLimit(n)
     // Floor and Ceiling ON its lower limit, a median of 6.5 (two middle counts): it rounds to 7, the caption and fact 2 alike.
     const fc = view(FC_PLAN, runWith(headline(9), read({ ...FC_FACTS, yearsOnLimitMedian: 6.5 }, headline(9, 'over-funded'))))
-    expect(fc.sharedRule?.caption).toBe(`${FC_LOW('your plan')} In those futures it is typically 7 years, not one. ${REACTS} ${POINTER}`)
+    expect(fc.sharedRule?.caption).toBe(`${FC_LOW('your plan')} In those futures it is typically 7 years, not just one. ${REACTS} ${POINTER}`)
     expect(fc.facts![0]!.facts[1]!.text.startsWith(`${FC_LOW('your plan')} ${YEARS(7)}`)).toBe(true)
     // A median of exactly one year.
     const one = view(FC_PLAN, runWith(headline(9), read({ ...FC_FACTS, yearsOnLimitMedian: 1 }, headline(9, 'over-funded'))))
@@ -2426,11 +2449,11 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
     expect(bgFacts?.yearOnLimitFutures, 'the engine’s count (builder E: 368 of 2,000)').toBe(368)
     expect(bgFacts?.yearsOnLimitMedian, 'and its median (9 years)').toBe(9)
     const bgv = view(bg, bgRun)
-    expect(bgv.facts![0]!.facts[1]!.text).toContain('With Guardrails, about 18 in 100 futures have at least one year at your essentials, not counting medical: $41,600 instead of $59,600 for the two of you, $38,000 instead of $51,500 for one of you. In those futures it is typically 9 years, not one.')
+    expect(bgv.facts![0]!.facts[1]!.text).toContain('With Guardrails, about 18 in 100 futures have at least one year at your essentials, not counting medical: $41,600 instead of $59,600 for the two of you, $38,000 instead of $51,500 for one of you. In those futures it is typically 9 years, not just one.')
     const fc = DEV_SEEDS.floorceiling
     const fcRun = realRun(fc)
     expect(fcRun.ruleSummary?.kind === 'read' ? fcRun.ruleSummary.facts.yearsOnLimitMedian : undefined).toBe(7)
-    expect(view(fc, fcRun).sharedRule?.caption).toContain('In those futures it is typically 7 years, not one.')
+    expect(view(fc, fcRun).sharedRule?.caption).toContain('In those futures it is typically 7 years, not just one.')
   })
 
   it('the run-out population council: the never-below caption names run-outs only where the side has any; a ran-out pick with no funded year on a limit prints fact 3’s count in the caption and ends fact 2 at its count', () => {
@@ -2439,9 +2462,13 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
     expect(never(174).startsWith('With Guardrails, at least 9 in 10 futures last and never spend below what your plan spends.')).toBe(true)
     expect(never(0)).not.toContain('while their money lasts')
     const ranOut = view(G_PLAN, runWith(headline(5, 'borderline'), read({ ...G_FACTS, runOuts: 400, runOutsPastCutAge: 400, drift: { ...G_FACTS.drift!, ratio: 1 }, deepest: { ranOut: true, limit: undefined } }, headline(5, 'borderline'))))
-    expect(ranOut.sharedRule!.caption.startsWith('About 20 in 100 futures still run out of money with Guardrails.')).toBe(true)
+    // The ran-out caption council (wf_8992970e-325): the run-out lead, no dollar colon, the short tail.
+    expect(ranOut.sharedRule!.caption).toBe(
+      'About 20 in 100 futures run out of money with Guardrails. Once a future’s money is gone, it spends only what your other income pays. It reacts to the markets. Four facts below, one for when one of you is on your own.',
+    )
     expect(ranOut.facts![0]!.facts[1]!.text.endsWith('It keeps skipping the raise for inflation after a losing year, at any age.'), 'fact 2 ends after its count and stops').toBe(true)
-    expect(ranOut.facts![0]!.facts[2]!.text.endsWith('Once a future’s money is gone, it spends only what your other income pays.')).toBe(true)
+    // Fact 3 closes on the steady half the caption dropped.
+    expect(ranOut.facts![0]!.facts[2]!.text.endsWith(`Once a future’s money is gone, it spends only what your other income pays. ${G_LOST_SAVED} Guardrails can’t repair a plan that runs out on a steady market.`)).toBe(true)
   })
 
   it('U10’s walk, C-W9: a side whose Guardrails settings are not the usual ones says its reading uses them, under its facts heading; the usual settings say nothing; the reserve holds the line', () => {
@@ -2462,14 +2489,16 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
     expect(v.styleAndOther).toBe(true)
     const d = v.metrics.difference!
     expect(d).toBe(
-      'With spending as entered, your plan reads 7 of 10 and new what-if reads 8 of 10; each side’s reading with its rule is the first row under its ring. When Alex is 90, the typical future spends 100% of what its side spends with Floor and Ceiling, and 85% with Guardrails. A future that has run out counts at what it last spent, so each true share can only be lower.',
+      'With spending as entered, your plan reads 7 of 10 and new what-if reads 8 of 10; each side’s reading with its rule is the first row under its ring. With its own spending style, about 2 in 100 of new what-if’s futures run out, and about 9 in 100 of your plan’s. When Alex is 90, the typical future spends 100% of what its side spends with Floor and Ceiling, and 85% with Guardrails. A future that has run out counts at what it last spent, so each true share can only be lower.',
     )
-    expect(d).not.toContain('With its own spending style')
+    // U10's second read, C-H4 fork (b): each side's fact 3 count with its own rule (44 and 174 of 2,000), never its count again.
+    expect(d).not.toMatch(/With its own spending style, [^.]* reads/)
     expect(d).not.toMatch(/\b(better|worse|safer)\b/)
     expect(v.metrics.differenceReserve.length).toBeGreaterThanOrEqual(d.length)
     // A pair that differs only in another lever keeps its plain line.
     const line = view(G_PLAN, G_RUN, { whatIf: { pick: 'new', bundle: [TOTAL], view: readyView(own, G_READING, headlineExtras(G_RUN)) } })
-    expect(line.metrics.difference).toBe('Your plan reads 7 of 10; new what-if reads 8 of 10.')
+    // U10's second read, C§8: on a styled plan the pair alike in its style names its basis too.
+    expect(line.metrics.difference).toBe('With spending as entered, your plan reads 7 of 10 and new what-if reads 8 of 10.')
     // Equal counts on a styled plan: "with spending as entered" (D-W4).
     const even = view(G_PLAN, G_RUN, { whatIf: { pick: 'new', bundle: [TOTAL], view: readyView(G_READING, G_READING, headlineExtras(G_RUN)) } })
     expect(even.metrics.difference).toBe('Both read 7 of 10 with spending as entered.')
@@ -2509,6 +2538,147 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
     const plain = reads(probabilityView(input(snap(RETIRED, headlineAnswer(RETIRED, RETIRED_RUN)), { balancesYear: BALANCES_YEAR })))
     expect(plain.bars!.title).toBeUndefined()
   })
+  // ── U10's fix round 2, section C: the ran-out caption (council wf_8992970e-325) and "still" (council wf_bb695dec-cde) ──
+
+  /** State 05's reading, as the walk's typed 5% start with the skip off reads it on 2,000 futures (m3-ranout's report): 573
+   *  run out (28.65 → about 29), every one at or past the cut's age; the 1-in-10 pick ran out, with a funded year at the
+   *  essentials ($41,600 of $59,600 together, $38,000 of $51,500 for one); 133 futures with a year there, typically 10;
+   *  101 lost, every one above the plan (5.05 → about 5); 126 saved, every one under it (6.3 → about 6). */
+  const RAN: SpendingRuleFacts = {
+    ...G_FACTS,
+    drift: { ...G_FACTS.drift!, ratio: 1 },
+    cutFutures: 481,
+    anyCutFutures: 528,
+    yearOnLimitFutures: 133,
+    yearsOnLimitMedian: 10,
+    deepest: { ranOut: true, limit: { couple: lvl('essentials', 41_600, 59_600), alone: lvl('essentials', 38_000, 51_500), lowerRatio: undefined } },
+    runOuts: 573,
+    runOutsPastCutAge: 573,
+    lostFutures: 101,
+    lostFuturesAbovePlan: 101,
+    savedFutures: 126,
+    savedBelowPlan: 126,
+  }
+  const TYPED = { ...DEV_SEEDS.budgetguardrails, spendingStyle: { ...guardrailsAtDefaults(), startingRate: 0.05, skipInflationAfterLoss: false } } as ScenarioDraft
+  const RAN_LEAD = 'About 29 in 100 futures run out of money with Guardrails. Once a future’s money is gone, it spends only what your other income pays.'
+  const SHORT_TAIL = `It reacts to the markets. ${POINTER}`
+  const RAN_FACT3 =
+    'About 29 in 100 futures run out of money with Guardrails: fewer than 1 in 100 before its cuts stop, about 29 in 100 after, so about 71 in 100 last: the heading’s 7 of 10. Once a future’s money is gone, it spends only what your other income pays. About 5 in 100 futures that last on your plan without Guardrails run out with it, after it raised spending above what your plan spends. About 6 in 100 futures that run out on your plan without Guardrails last with it, after it cut spending below what your plan spends. Guardrails can’t repair a plan that runs out on a steady market.'
+  const PINNED_05 =
+    'With Guardrails, about 7 in 100 futures have at least one year at your essentials, not counting medical: $41,600 instead of $59,600 for the two of you, $38,000 instead of $51,500 for one of you. In those futures it is typically 10 years, not just one.'
+  const ranView = (draft: ScenarioDraft, facts: SpendingRuleFacts, over: Partial<ProbabilityInput> = {}) => view(draft, runWith(headline(7, 'borderline'), read(facts, headline(7, 'borderline'))), over)
+
+  it('the ran-out caption council: where the 1-in-10 pick ran out (state 05, a funded year at the essentials), the caption leads with fact 3’s run-out count and its after-run-out line, no dollar colon, no timing split, then the short tail; spoken the same; fact 2 keeps the pinned sentence word for word; fact 3 closes on the steady half; the reserves hold it all', () => {
+    const v = ranView(TYPED, RAN)
+    const caption = v.sharedRule!.caption
+    expect(caption).toBe(`${RAN_LEAD} ${SHORT_TAIL}`)
+    expect(caption, 'no dollar colon').not.toMatch(/[:$]/)
+    expect(caption, 'no timing split').not.toContain('cuts stop')
+    expect(caption, 'the steady half moved to fact 3').not.toContain('steady market')
+    // The spoken string: the side, its row, then the caption's first words (the run-out lead), never the essentials' dollars.
+    expect(v.ruleSpoken.compared).toBe(`Your plan: With Guardrails: 7 of 10. ${RAN_LEAD}`)
+    const g = v.facts![0]!
+    expect(g.facts[2]!.label).toBe('Futures that run out')
+    // The caption's run-out words are fact 3's own: its count and its after-run-out line.
+    expect(g.facts[2]!.text.startsWith('About 29 in 100 futures run out of money with Guardrails')).toBe(true)
+    expect(g.facts[2]!.text).toBe(RAN_FACT3)
+    expect(g.facts[1]!.text, 'fact 2 keeps the pinned essentials sentence word for word').toContain(PINNED_05)
+    // "Still" is gone from every run-out count; the concessive "A future can still run out of money." stays (R9).
+    expect(JSON.stringify(v)).not.toMatch(/still runs? out of money with|that still run out/)
+    expect(g.intro).toContain('A future can still run out of money.')
+    // The reserves hold the composite (the caption's widest run-out lead, and fact 3 with both counts and the steady half).
+    expect(v.sharedRule!.reserve).toContain(`More than 99 in 100 futures run out of money with Guardrails. Once a future’s money is gone, it spends only what your other income pays. ${SHORT_TAIL}`)
+    expect(Math.max(...v.sharedRule!.reserve.map((r) => r.length))).toBeGreaterThanOrEqual(caption.length)
+    expect(Math.max(...g.reserve.map((r) => r.facts[2]!.text.length)), 'fact 3 inside its reserve').toBeGreaterThanOrEqual(g.facts[2]!.text.length)
+    // A drift below 100% does not take the caption (the run-out rule is tested first); it stays fact 1's.
+    const drift = ranView(TYPED, { ...RAN, drift: { ...RAN.drift!, ratio: 0.85 } })
+    expect(drift.sharedRule!.caption).toBe(`${RAN_LEAD} ${SHORT_TAIL}`)
+    expect(drift.facts![0]!.facts[0]!.text.startsWith('When Alex is 90, the typical future spends 85% of what your plan spends that year.')).toBe(true)
+    // A pick that ran out with no funded year on a limit: the same lead, and fact 2 ends after its count.
+    expect(ranView(TYPED, { ...RAN, deepest: { ranOut: true, limit: undefined } }).sharedRule!.caption).toBe(`${RAN_LEAD} ${SHORT_TAIL}`)
+    // R14's lower words take the caption where the rule's count is lower: the rails' clauses stay whole, and fact 3 gains no
+    // steady half (the caption kept it).
+    const lower = view(TYPED, runWith(headline(8), read(RAN, headline(7, 'borderline'))))
+    expect(lower.sharedRule!.caption).toBe(
+      `With Guardrails, the count is lower than your plan reads without it: some futures that last without it run out after it raised spending above what your plan spends. ${REACTS} ${POINTER}`,
+    )
+    expect(lower.facts![0]!.facts[2]!.text).not.toContain('steady market')
+  })
+
+  it('the ran-out caption council on the pair: each half leads with its own rule’s cut count, then the run-out lead, then the short tail; spoken the same', () => {
+    // Your plan's typed Guardrails (the skip off: no skip clause) beside a Floor and Ceiling what-if whose pick also ran out.
+    const fcRan: SpendingRuleFacts = { ...FC_FACTS, deepest: { ranOut: true, limit: undefined }, runOuts: 400 }
+    const fcExtras = { ...headlineExtras(G_RUN), rule: read(fcRan, headline(8)) }
+    const own = planPair(runWith(headline(8), read(RAN, headline(7, 'borderline'))))
+    const v = view(TYPED, runWith(headline(7, 'borderline'), read(RAN, headline(7, 'borderline'))), { whatIf: { pick: 'new', bundle: [styleLever('floor-and-ceiling')], view: readyView(own, own, fcExtras) } })
+    const G_CUTS = 'With Guardrails, about 26 in 100 futures have at least one of its cuts.'
+    expect(ruleRow(v.halves.compared)!.notes).toEqual([`${G_CUTS} ${RAN_LEAD} ${SHORT_TAIL}`])
+    expect(v.ruleSpoken.compared).toBe(`Your plan: With Guardrails: 7 of 10. ${G_CUTS} ${RAN_LEAD}`)
+    const FC_LEAD = 'About 20 in 100 futures run out of money with Floor and Ceiling. Once a future’s money is gone, it spends only what your other income pays.'
+    expect(ruleRow(v.halves.alternative)!.notes).toEqual([`${FC_ANY()} about 56 in 100 have at least one year at its lowest spending. ${FC_LEAD} ${SHORT_TAIL}`])
+    for (const side of ['alternative', 'compared'] as const) {
+      const row = ruleRow(v.halves[side])!
+      expect(row.notes[0], `${side}: no dollar colon`).not.toMatch(/\$/)
+      expect(Math.max(...row.rule!.captionReserve.map((r) => r.length)), `${side}: its reserve holds it`).toBeGreaterThanOrEqual(row.notes[0]!.length)
+    }
+  })
+
+  it('the second sitting: fact 3 carries both counts on every styled page, each cause clause only where every count above none equals its gate (else neither), the saved clause’s verb by the side’s own style and skip, a count of none in the house’s words with no clause; a what-if side says “this what-if” and has no door on its stop ages', () => {
+    const f3 = (draft: ScenarioDraft, facts: SpendingRuleFacts) => ranView(draft, facts).facts![0]!.facts[2]!.text
+    const BARE = 'About 5 in 100 futures that last on your plan without Guardrails run out with it. About 6 in 100 futures that run out on your plan without Guardrails last with it.'
+    // A lost count short of its gate: neither clause, both counts bare.
+    expect(f3(TYPED, { ...RAN, lostFuturesAbovePlan: 100 })).toContain(BARE)
+    // A saved count short of its gate: the same.
+    expect(f3(TYPED, { ...RAN, savedBelowPlan: 125 })).toContain(BARE)
+    // Guardrails with the skip on (B9's own settings): a cut or a skipped raise.
+    expect(f3(G_PLAN, RAN)).toContain(
+      'About 5 in 100 futures that last on your plan without Guardrails run out with it, after it raised spending above what your plan spends. About 6 in 100 futures that run out on your plan without Guardrails last with it, after a cut or a skipped raise took spending below what your plan spends.',
+    )
+    // Floor and Ceiling: a cut, whatever the count.
+    expect(f3(FC_PLAN, { ...FC_FACTS, lostFutures: 0, lostFuturesAbovePlan: 0 })).toContain(
+      'Fewer than 1 in 100 futures that last on your plan without Floor and Ceiling run out with it. About 10 in 100 futures that run out on your plan without Floor and Ceiling last with it, after it cut spending below what your plan spends.',
+    )
+    // None lost, none saved: both said, no clause.
+    expect(f3(TYPED, { ...RAN, lostFutures: 0, lostFuturesAbovePlan: 0, savedFutures: 0, savedBelowPlan: 0 })).toContain(
+      'Fewer than 1 in 100 futures that last on your plan without Guardrails run out with it. Fewer than 1 in 100 futures that run out on your plan without Guardrails last with it.',
+    )
+    // A what-if side (a spending total over `retired` on the same typed Guardrails, its own reading): "this what-if", the
+    // skip off in its copy ("cut"), and no door on its ages.
+    const typedRetired = { ...G_PLAN, spendingStyle: TYPED.spendingStyle } as ScenarioDraft
+    const extras = { ...headlineExtras(G_RUN), rule: read(RAN, headline(7, 'borderline')) }
+    const own: WhatIfReading = { kind: 'headline', headline: headline(7, 'borderline') }
+    const w = view(typedRetired, runWith(headline(7, 'borderline'), read(RAN, headline(7, 'borderline'))), { whatIf: { pick: 'new', bundle: [TOTAL], view: readyView(own, G_READING, extras) } })
+    const alt = w.facts!.find((x) => x.side === 'alternative')!
+    expect(alt.facts[2]!.text).toContain(
+      'About 5 in 100 futures that last on this what-if without Guardrails run out with it, after it raised spending above what this what-if spends. About 6 in 100 futures that run out on this what-if without Guardrails last with it, after it cut spending below what this what-if spends. Guardrails can’t repair a plan that runs out on a steady market.',
+    )
+    expect(alt.facts[1]!.text).toContain('Its cuts and raises stop at 80, by Alex’s age (by Sam’s, once Sam is the one left on their own).')
+    expect(alt.facts[1]!.text, 'the drawer sets your plan’s ages, not a what-if’s').not.toContain('you can change')
+    expect(w.facts!.find((x) => x.side === 'compared')!.facts[1]!.text).toContain('; you can change that age in Living expenses, under Profile → Expenses.')
+  })
+
+  it('U10’s fix round 2 on the real engine at state 05’s settings (the walk’s Living drawer Save: a typed 5% start, the skip off) and as shipped: the counts the replay measured, in the page’s words', () => {
+    const d = DEV_SEEDS.budgetguardrails
+    const form0 = livingFormFrom(d)
+    if (form0.style !== 'guardrails') throw new Error('[test setup] budgetguardrails is not on Guardrails')
+    const saved = buildLiving(d, form0, { ...form0, guardrails: { ...form0.guardrails, skipInflationAfterLoss: false, start: 'typed', typedRate: stagedShare(0.05) } })
+    if (!saved.ok) throw new Error('[test setup] the drawer refused the save')
+    const run = realRun(saved.draft)
+    const f = run.ruleSummary?.kind === 'read' ? run.ruleSummary.facts : undefined
+    // m3-ranout's report.txt and saved-report.txt: 573 run out, 101 lost (all above the plan), 126 saved (all under it).
+    expect([f?.futures, f?.runOuts, f?.lostFutures, f?.lostFuturesAbovePlan, f?.savedFutures, f?.savedBelowPlan, f?.deepest?.ranOut]).toEqual([2000, 573, 101, 101, 126, 126, true])
+    const v = view(saved.draft, run)
+    expect(v.sharedRule!.caption).toBe(`${RAN_LEAD} ${SHORT_TAIL}`)
+    expect(v.ruleSpoken.compared).toBe(`Your plan: With Guardrails: 7 of 10. ${RAN_LEAD}`)
+    expect(v.facts![0]!.facts[1]!.text).toContain(PINNED_05)
+    expect(v.facts![0]!.facts[2]!.text).toBe(RAN_FACT3)
+    // As shipped (a worked-out start, the skip on): none lost, 424 saved (21.2 → about 21), the skip-on words.
+    const shipped = realRun(d)
+    const sf = shipped.ruleSummary?.kind === 'read' ? shipped.ruleSummary.facts : undefined
+    expect([sf?.lostFutures, sf?.lostFuturesAbovePlan, sf?.savedFutures, sf?.savedBelowPlan]).toEqual([0, 0, 424, 424])
+    expect(view(d, shipped).facts![0]!.facts[2]!.text).toBe(G_RUN_OUTS)
+    // Two 2,000-future runs with the rule's pass: their own budget.
+  }, 120_000)
 })
 
 describe('Gap 9’s U7: the spending rule’s date on Probability (the date route)', () => {
@@ -3026,6 +3196,50 @@ describe('Gap 9’s U7: the spending rule’s date on Probability (the date rout
     expect(voiceOf([...texts, copy.probabilityRuleDateWhatIfStyleOnly, STYLED_LINE, STYLED_LINE_NO_RULE])).toEqual([])
     expect(texts.join(' ')).not.toMatch(/\b(death|dies|died|widow)\b/i)
     expect(texts.join(' ')).not.toMatch(/about 0\b/)
+  })
+  // U10's fix round 2, section C (the ran-out caption council, wf_8992970e-325, and the second sitting, wf_bb695dec-cde).
+  it('the date route: where the rule date’s 1-in-10 pick ran out, a SOONER date’s caption is the run-out lead, then its spending price tied to the date as its own sentence (item 1d), never wrapping a run-out count; fact 3’s two counts open with the rule’s own date', () => {
+    // `dateguardrails` at its rule date as m3 read it on 16,000 futures: 2,305 run out (14.41 → about 14), 478 lost (2.99 →
+    // about 3, every one above the plan), 1,723 saved (10.77 → about 11, every one under it); B9's own skip (on).
+    const dg = (y: number): SpendingRuleFacts => ({
+      ...factsAt(y),
+      futures: 16_000,
+      runOuts: 2305,
+      runOutsPastCutAge: 2230,
+      deepest: { ranOut: true, limit: undefined },
+      lostFutures: 478,
+      lostFuturesAbovePlan: 478,
+      savedFutures: 1723,
+      savedBelowPlan: 1723,
+    })
+    const facts = FACTS.map((_, y) => dg(y))
+    const LEAD = 'About 14 in 100 futures run out of money with Guardrails. Once a future’s money is gone, it spends only what your other income pays.'
+    const v = dateView(G_DIP, HERO, ruleRead(confirmed(DIP_CURVE, 3), facts))
+    expect(v.ruleDate?.state).toBe('sooner')
+    // Fact 1's drift names less spending at offset 3 (83%), so the date's price follows the lead, as its own sentence.
+    expect(v.ruleDate?.caption).toBe(`${LEAD} ${sooner(drift(83))} It reacts to the markets. ${UNDER_RINGS}`)
+    expect(v.ruleSpoken.compared?.endsWith(`${LEAD} ${sooner(drift(83))}`)).toBe(true)
+    const f3 = v.facts![0]!.facts[2]!.text
+    expect(f3).toContain(
+      `Stopping in ${Y0 + 3}, about 3 in 100 futures that last on your plan without Guardrails run out with it, after it raised spending above what your plan spends. Stopping in ${Y0 + 3}, about 11 in 100 futures that run out on your plan without Guardrails last with it, after a cut or a skipped raise took spending below what your plan spends. Guardrails can’t repair a plan that runs out on a steady market.`,
+    )
+    // No level below the plan to name (the drift at 100%, no funded year on a limit): the lead alone, no price.
+    const flat = dateView(G_DIP, HERO, ruleRead(confirmed(DIP_CURVE, 3), facts.map((f) => ({ ...f, drift: { ...f.drift!, ratio: 1 } }))))
+    expect(flat.ruleDate?.caption).toBe(`${LEAD} It reacts to the markets. ${UNDER_RINGS}`)
+    // The same date, its pick on the essentials in a funded year: the pinned form is the date's price.
+    const pinned = dateView(
+      G_DIP,
+      HERO,
+      ruleRead(
+        confirmed(DIP_CURVE, 3),
+        facts.map((f) => ({ ...f, drift: { ...f.drift!, ratio: 1 }, yearOnLimitFutures: 2400, deepest: { ranOut: true as const, limit: { couple: { kind: 'essentials' as const, limitLow: 46_000, limitHigh: 46_000, planLow: 66_000, planHigh: 66_000, lower: undefined, essentials: { low: 46_000, high: 46_000 } }, alone: undefined, lowerRatio: undefined } } })),
+      ),
+    )
+    expect(pinned.ruleDate?.caption.startsWith(`${LEAD} That earlier date comes with less spending: with Guardrails, about 15 in 100 futures have at least one year at your essentials`)).toBe(true)
+    // A date the same as without the rule: the lead, no price sentence.
+    expect(dateView(G_DIP, HERO, ruleRead(confirmed(DIP_CURVE, 5), facts)).ruleDate?.caption).toBe(`${LEAD} It reacts to the markets. ${UNDER_RINGS}`)
+    // Never "less spending" in front of a run-out count, on any of these.
+    for (const x of [v, flat, pinned]) expect(x.ruleDate?.caption).not.toContain('less spending: about')
   })
 })
 

@@ -1708,7 +1708,9 @@ export interface SpendingRuleFacts {
    *  - {@link RuleDeepestLevel} (no `ranOut` key): a funded future's lowest year, as below. */
   readonly deepest: RuleDeepestLevel | RuleDeepestRanOut | undefined
   /** FACT 3: futures that run out under the rule. Not all of them run out as entered: {@link lostFutures} last as entered
-   *  (the council of 2026-12-14, wf_bb695dec-cde: "still" is measured false on two rule plans). */
+   *  (the council of 2026-12-14, wf_bb695dec-cde: "still" is measured false on two rule plans, so no word says these are
+   *  the futures that run out as entered too). Where at least 1 in 10 run out (the 1-in-10 pick ran out), Probability's
+   *  caption leads with this count (the ran-out caption council, wf_8992970e-325). */
   readonly runOuts: number
   /** FACT 3, Guardrails (the second rails council): of {@link runOuts}, those that ran out at or past the cut's age by the
    *  rail's own age (`SpendingRuleRead.ranOutPastCutAge`); the rest ran out before it. `undefined` for Floor and Ceiling. */
@@ -1737,7 +1739,12 @@ export interface SpendingRuleFacts {
    *  out AS ENTERED and last under the rule, on the same futures (the entered pass's run-out years against the rule's), and
    *  how many of those spent a cent or more under the plan in some year (`SpendingRuleRead.yearBelowPlan`; such a future
    *  lasts, so every year it ran is funded). Under the plan is a cut OR a skipped raise for inflation in force on
-   *  Guardrails, so {@link savedBelowPlan} is not a count of cuts there. Both always present (0 where none). */
+   *  Guardrails, so {@link savedBelowPlan} is not a count of cuts there. Both always present (0 where none).
+   *  PRINTED (U10's fix round 2, section C): fact 3 on every styled page carries {@link lostFutures} and
+   *  {@link savedFutures} both, after its after-run-out line; each cause clause prints only where every count above none
+   *  equals its gate field ({@link lostFuturesAbovePlan}, {@link savedBelowPlan}), and the saved clause's verb is read
+   *  from the side's own style and skip setting ("cut" where only a cut can put a year under the plan, "a cut or a
+   *  skipped raise" where Guardrails' skip is on), never from a count. */
   readonly savedFutures: number
   readonly savedBelowPlan: number
   /** R9's one-person floor (gap 9's U7, pass 4: the promise quotes it in dollars): the year's essentials with one person

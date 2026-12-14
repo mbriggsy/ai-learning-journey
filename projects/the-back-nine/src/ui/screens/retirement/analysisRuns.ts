@@ -335,13 +335,17 @@ export const workingPaidRows = (side: ReadySide): readonly LedgerYearRow[] => {
  *  `years` false is for a chart that draws no years (Comparisons' bars): the note then never says "the years shown". It
  *  says so only where EVERY side shown ran out (U10's walk, C-L3): a side that did not goes on drawing past the other's
  *  run-out, so "the years shown stop there" was false beside it. */
-export function ranOutNote(sides: readonly ReadySide[], steady: boolean, through: number | null, years = true): string | undefined {
+export function ranOutNote(sides: readonly ReadySide[], steady: boolean, through: number | null, years = true, paid = false): string | undefined {
   const out = sides.flatMap((s) => {
     const e = endOf(s)
     return e.ranOut ? [{ name: s.mid, year: e.year }] : []
   })
   if (out.length === 0) return undefined
-  return slots.analysisRanOut(out, steady, sides.length > 1 ? through : null, years && out.length === sides.length)
+  // `paid`: the figures count paid years only (Retirement Details' comparisons, `sharedRetiredWindow`), said so only where
+  // the window does stop the year before the first run-out (a side whose rows end sooner for another reason keeps the
+  // plain words).
+  const before = through !== null && through === Math.min(...out.map((r) => r.year)) - 1
+  return slots.analysisRanOut(out, steady, sides.length > 1 ? through : null, years && out.length === sides.length, paid && before)
 }
 
 /** The last year every side's rows reach (a run's money-ran-out row included: its close is zero, the money gone). */
@@ -434,9 +438,14 @@ export function ruleScopeNotes(input: Pick<AnalysisInput, 'styleOnly' | 'styleAn
   if (sides.length === 2 && input.styleOnly !== null) return []
   // A pair that differs in a style AND another lever says it FIRST, before the chart's comparison (`ruleScopeLead`).
   if (ruleScopeLead(input, sides) !== undefined) return []
-  return sides.flatMap((s) =>
-    s.holds === undefined || s.plan === true ? [] : [slots.analysisStyleSide(s.title, s.holds.rule, s.holds.recommended ? 'recommended' : working ? 'working' : 'ring')],
-  )
+  // Your plan's side holds the same rule as the other (U10's second read, C-W4): the line names both sides' basis, never
+  // the what-if's alone (the plan's lines read as drawn with the rule). Recommended keeps its own line (KTD10).
+  const planHolds = sides.find((s) => s.plan === true)?.holds
+  return sides.flatMap((s) => {
+    if (s.holds === undefined || s.plan === true) return []
+    if (planHolds !== undefined && !planHolds.recommended && !s.holds.recommended && planHolds.rule === s.holds.rule) return [slots.analysisStyleBoth(s.holds.rule, working ? 'working' : 'ring')]
+    return [slots.analysisStyleSide(s.title, s.holds.rule, s.holds.recommended ? 'recommended' : working ? 'working' : 'ring')]
+  })
 }
 
 /**

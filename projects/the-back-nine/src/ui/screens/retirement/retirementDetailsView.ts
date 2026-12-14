@@ -312,7 +312,7 @@ export function retirementDetailsView(input: AnalysisInput & { readonly chart: R
     const inWindow = (s: ReadySide) => retiredPaidRows(s).filter((r) => yearOf(s.meta, r) >= window.from && yearOf(s.meta, r) <= window.through)
     const windowNote = slots.rdWindowNote(window.from, window.through)
     // A side's money runs out: said, so "spends less" never reads as a saving (A1).
-    const out = ranOutNote(sides, steady, window.through)
+    const out = ranOutNote(sides, steady, window.through, true, true)
     const outNotes = out !== undefined ? [out] : []
     if (chart === 'income-comparison') {
       // Each side's kept income split over Social Security and other income in proportion (the part past spending that

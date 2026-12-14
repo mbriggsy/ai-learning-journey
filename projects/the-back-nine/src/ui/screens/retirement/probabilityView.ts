@@ -653,7 +653,8 @@ type RuleDeepest = RuleDeepestLevel | RuleDeepestRanOut
 
 /** The low year sits on a limit the engine flagged from what that year SPENT (the caption council's item 3b). A pick that
  *  ran out (the run-out population council, 2026-12-13) takes the pinned form wherever a funded year met a limit: the
- *  engine hands that limit's figures exactly then. */
+ *  engine hands that limit's figures exactly then. Fact 2 and the sooner date's spending price read it; the caption of a
+ *  pick that ran out leads with the run-out lead instead (the ran-out caption council, {@link priceFigure}). */
 const onLimit = (d: RuleDeepest): boolean => (d.ranOut === true ? d.limit !== undefined : d.atLimit !== 'none')
 
 /** The 1-in-10 low year OFF a limit: its pair on a $100 grain, and a pair that would print alike prints exact (insight
@@ -770,11 +771,23 @@ function lowWords(rule: string, self: string, d: RuleDeepest, facts: SpendingRul
   return d.ranOut === true ? null : offLimitWords(rule, self, d, facts, ctx, false)
 }
 
-/** The caption's figure where the 1-in-10 pick ran out with no funded year on a limit (the run-out population council,
- *  2026-12-13: "a low-year caption prints probabilityRuleFactRunOuts"): fact 3's own count of futures that run out. */
+/** Fact 3's own count of futures that run out, in its own slot (the caption's run-out words come from fact 3's). */
 function ranOutFigure(facts: SpendingRuleFacts, rule: string): string {
   const runOuts = futuresOf(facts.runOuts, facts.futures)
   return slots.probabilityRuleFactRunOuts(runOuts.words, runOuts.plural, rule)
+}
+
+/** The 1-in-10 pick ran out (at least 1 in 10 futures run out under the rule; `reduceRuleFacts` ranks every run-out below
+ *  every funded level): the caption then leads with the run-out lead, in every branch (the single, the pair, the drift). */
+const ranOutPick = (facts: SpendingRuleFacts): boolean => facts.deepest?.ranOut === true
+
+/** THE RUN-OUT LEAD (the ran-out caption council, wf_8992970e-325, 2026-12-14): fact 3's count of futures that run out,
+ *  then fact 3's after-run-out line, with no dollar colon and no timing split. The essentials sentence stays in fact 2
+ *  (the 1-in-10 pick ran out, so the caption's price is a run-out, and the decade at the essentials is the milder
+ *  outcome by the engine's own ranking); the caption closes on {@link copy.probabilityRuleReactsShort}, and the steady
+ *  half moves into fact 3. */
+function runOutLead(facts: SpendingRuleFacts, rule: string): string {
+  return `${ranOutFigure(facts, rule)} ${copy.probabilityRuleFactRunOutsAfter}`
 }
 
 /** THE PRICE FIGURE. One rule on the page (the seat council's item 2, as amended): fact 1's drift where it prints below
@@ -786,7 +799,10 @@ function ranOutFigure(facts: SpendingRuleFacts, rule: string): string {
  *  moves to the difference cell. `side.skip`: the side's Guardrails skips the raise for inflation, which its pair count
  *  leaves out, said in the count's sentence (pass 4). Floor and Ceiling's pinned count is followed by what it leaves out
  *  (pass 5, the second panel: under the fold, beside Guardrails' every-cut count, it read as "the rest are never cut"), on
- *  fact 2's gate (`cutLessShown`). */
+ *  fact 2's gate (`cutLessShown`).
+ *  THE RUN-OUT RULE, tested first in every branch (the ran-out caption council, wf_8992970e-325): where the 1-in-10 pick
+ *  ran out, the figure is the run-out lead ({@link runOutLead}), after the pair's cut count on the pair; the caption then
+ *  closes on the short tail ({@link captionTail}). */
 function priceFigure(facts: SpendingRuleFacts, ctx: RuleWordsContext, self: string, side: SideCopy): string {
   const name = styleName(facts.style)
   const d = facts.deepest
@@ -797,7 +813,6 @@ function priceFigure(facts: SpendingRuleFacts, ctx: RuleWordsContext, self: stri
   // gate: the counts' own words now say it (the first count holds such a year), within the frame the caption has.
   const any = anyCutOf(facts, side.lowerShare)
   if (ctx.pair) {
-    if (facts.style === 'floor-and-ceiling' && d !== undefined && onLimit(d)) return pinnedWords(name, self, d, facts, ctx, any)
     // Floor and Ceiling's "at least one year at its lowest spending": the futures that SPENT at one of its limits (pass
     // 3b), never its bound events; its typical number of years there follows the count (measured ruling 4), and its
     // count of futures with any year cut leads it (B-H5).
@@ -807,17 +822,36 @@ function priceFigure(facts: SpendingRuleFacts, ctx: RuleWordsContext, self: stri
         ? slots.probabilityRulePairCuts(name, cut.words, cut.plural, facts.style, false, any)
         : slots.probabilityRulePairCuts(name, cut.words, cut.plural, facts.style, facts.style === 'guardrails' && side.skip)
     const lead = `${pairCut}${facts.style === 'floor-and-ceiling' ? yearsOnLimitOf(facts) : ''}`
+    // The run-out rule first: the cut count, then the run-out lead (the council's "On the pair").
+    if (ranOutPick(facts)) return `${lead} ${runOutLead(facts, name)}`
+    if (facts.style === 'floor-and-ceiling' && d !== undefined && onLimit(d)) return pinnedWords(name, self, d, facts, ctx, any)
     if (d === undefined) return `${lead} ${slots.probabilityRuleNeverBelow(name, self, runOuts)}`
     if (onLimit(d)) return `${lead} ${pinnedWords(null, self, d, facts, ctx)}`
     return `${lead} ${d.ranOut === true ? ranOutFigure(facts, name) : offLimitWords(name, self, d, facts, ctx, true)}`
   }
+  if (ranOutPick(facts)) return runOutLead(facts, name)
+  return spendingPrice(facts, ctx, self, side)
+}
+
+/** THE SPENDING PRICE, off the pair law and before the run-out rule: fact 1's drift where it prints below 100%
+ *  (Guardrails), else the 1-in-10 low year pinned on a limit or off one, else the never-below sentence. The caption's
+ *  figure wherever the 1-in-10 pick did not run out; on a SOONER date it also follows a run-out lead, tied to the date
+ *  (the second sitting, wf_bb695dec-cde, item 1d), wherever it names less spending ({@link priceShowsLess}), so it never
+ *  wraps a run-out count. */
+function spendingPrice(facts: SpendingRuleFacts, ctx: RuleWordsContext, self: string, side: SideCopy): string {
+  const name = styleName(facts.style)
+  const d = facts.deepest
   if (facts.style === 'guardrails' && facts.drift !== undefined && Math.round(facts.drift.ratio * 100) <= 99) {
     return slots.probabilityRuleDrift(name, shareOfPlan(facts.drift.ratio), self, slots.probabilityRuleWhen(ctx.name, facts.drift.age))
   }
-  if (d !== undefined && onLimit(d)) return pinnedWords(name, self, d, facts, ctx, any)
+  if (d !== undefined && onLimit(d)) return pinnedWords(name, self, d, facts, ctx, anyCutOf(facts, side.lowerShare))
   if (d !== undefined) return lowWords(name, self, d, facts, ctx) ?? ranOutFigure(facts, name)
-  return slots.probabilityRuleNeverBelow(name, self, runOuts)
+  return slots.probabilityRuleNeverBelow(name, self, facts.runOuts > 0)
 }
+
+/** A caption's tail after its figure: the rails' two clauses whole, or, where the figure is a run-out lead, the short
+ *  tail (the steady half moves into fact 3, {@link factsOf}); then the pointer to the facts. */
+const captionTail = (ranOutLed: boolean, pointer: string): string => ` ${ranOutLed ? copy.probabilityRuleReactsShort : copy.probabilityRuleReacts} ${pointer}`
 
 /** Floor and Ceiling's count of futures with ANY funded year cut, by any amount (U10's second read, B-H5): section E's
  *  `yearBelowPlanFutures`, which on Floor and Ceiling counts exactly that (its multiplier under 1 with a cent or more
@@ -833,9 +867,9 @@ function anyCutOf(facts: SpendingRuleFacts, lowerShare: number | undefined): Rul
 /** {@link anyCutOf} at its widest words, for the reserves. */
 const WIDE_ANY: RuleAnyCut = { futures: WIDE_FUTURES, plural: true }
 
-/** The price figure names a level below the side's own spending (fact 1's drift under 100%, or a low year, pinned or off
- *  a limit): only beside such a figure does an earlier date "come with less spending" in the caption's own words (the
- *  never-below sentence and the run-outs count name none). The same branches `priceFigure` takes off the pair law. */
+/** The spending price names a level below the side's own spending (fact 1's drift under 100%, or a low year, pinned or
+ *  off a limit): only beside such a figure does an earlier date "come with less spending" in the caption's own words (the
+ *  never-below sentence and the run-outs count name none). The same branches {@link spendingPrice} takes. */
 const priceShowsLess = (facts: SpendingRuleFacts): boolean => {
   const d = facts.deepest
   if (facts.style === 'guardrails' && facts.drift !== undefined && Math.round(facts.drift.ratio * 100) <= 99) return true
@@ -972,7 +1006,10 @@ function ceilingOf(d: ScenarioDraft | null, self: string, isPlan: boolean): stri
   const at = floorCeilingAtDefaults()
   const low = String(Math.round(100 - s.lowerShare * 100))
   const high = String(Math.round(100 + s.upperShare * 100))
-  return ` ${slots.probabilityRuleCeiling(high, self, low, s.lowerShare === at.lowerShare && s.upperShare === at.upperShare, isPlan)}`
+  // As the drawer sets them (U10's second read, C-W2): the share below and the share above, whole percents.
+  const below = String(Math.round(s.lowerShare * 100))
+  const above = String(Math.round(s.upperShare * 100))
+  return ` ${slots.probabilityRuleCeiling(high, self, low, s.lowerShare === at.lowerShare && s.upperShare === at.upperShare, isPlan, below, above)}`
 }
 
 /** A headline reading's count (a ceiling reads as 10), or null for a reading with no count. */
@@ -1031,11 +1068,14 @@ function ruleRowWords(src: RuleSource, ctx: RuleWordsContext, self: string, side
   const count = ruleCountText(src.summary)
   if (count === null) return unread('failed')
   const facts = src.summary.facts
-  const lead = ruleLower(src.summary, src.own)
-    ? (facts.lostFuturesAbovePlan > 0 ? slots.probabilityRuleLowerRaises : slots.probabilityRuleLowerNoCause)(name, self)
-    : priceFigure(facts, ctx, self, side)
-  return { text: slots.probabilityRuleRow(name, count), caption: `${lead} ${copy.probabilityRuleReacts} ${pointerOf(ctx)}`, first: lead, state: 'read' }
+  const lower = ruleLower(src.summary, src.own)
+  const lead = lower ? (facts.lostFuturesAbovePlan > 0 ? slots.probabilityRuleLowerRaises : slots.probabilityRuleLowerNoCause)(name, self) : priceFigure(facts, ctx, self, side)
+  return { text: slots.probabilityRuleRow(name, count), caption: `${lead}${captionTail(captionRanOutLed(src.summary, src.own), pointerOf(ctx))}`, first: lead, state: 'read' }
 }
+
+/** A read side's caption leads with the run-out lead: its 1-in-10 pick ran out, and R14's lower words do not take the
+ *  caption (they keep the rails' two clauses whole). Fact 3 then closes on the steady half. */
+const captionRanOutLed = (summary: Extract<SpendingRuleSummary, { kind: 'read' }>, own: Headline): boolean => ranOutPick(summary.facts) && !ruleLower(summary, own)
 
 /** Every unread cause this plan can reach. */
 const unreadCauses = (ctx: RuleWordsContext): UnreadCause[] => ['failed', ...(ctx.holdCanBeMissing ? (['hold'] as const) : []), ...(ctx.noSavings ? (['no-savings'] as const) : [])]
@@ -1189,8 +1229,7 @@ const lowReserve = (name: string, style: SpendingStyleKind, self: string, ctx: R
   // out, and nothing before the landing says whether one will.
   slots.probabilityRuleDeepest(name, copy.probabilityRuleJustUnder, self, w.grain, w.grain, ctx.couple ? 'couple' : null, ctx.medical, true),
   slots.probabilityRuleDeepestTie(name, WIDE_FUTURES, true, copy.probabilityRuleJustUnder, self, w.grain, w.grain, ctx.couple ? 'couple' : null, ctx.medical, true),
-  // A pick that ran out with no funded year on a limit: the caption prints fact 3's count (the council's routing).
-  slots.probabilityRuleFactRunOuts(WIDE_FUTURES, true, name),
+  // A pick that ran out leads the caption with the run-out lead and the short tail: held apart, in `ruleRowReserve`.
   ...pinnedForms(style, self, ctx, w).flatMap((f) => {
     const tail = `${WIDE_YEARS}${fact && formRanged(f) ? ` ${movesReserve(f.lead, ctx)}` : ''}${fact ? skipToEssentialsOf(style, w.skip, ctx) : ''}`
     // Floor and Ceiling: its count of futures with any year cut can lead (U10's second read, B-H5).
@@ -1202,18 +1241,22 @@ const lowReserve = (name: string, style: SpendingStyleKind, self: string, ctx: R
  *  it): its cut count, then its worst 1 in 10 as a percentile or a tie's count, Guardrails' pinned forms as the second
  *  sentence, or the never-below sentence; Floor and Ceiling's pinned forms alone (each is its count and its depth).
  *  Guardrails' count with its skip clause wherever a draft of the side skips the raise (`w.skip`). */
+/** The pair law's cut-count lead at its widest (Floor and Ceiling's count is of futures with at least one year at its
+ *  lowest, its typical years following it, and its count of futures with any year cut leading it: U10's second read,
+ *  B-H5). */
+const pairLeadReserve = (name: string, style: SpendingStyleKind, w: ReserveWidths): string =>
+  style === 'floor-and-ceiling' ? `${slots.probabilityRulePairCuts(name, WIDE_FUTURES, true, style, false, WIDE_ANY)}${WIDE_YEARS}` : slots.probabilityRulePairCuts(name, WIDE_FUTURES, true, style, w.skip)
+
+/** The run-out lead at its widest (the run-out count in its widest words, then the after-run-out line). */
+const runOutLeadReserve = (name: string): string => `${slots.probabilityRuleFactRunOuts(WIDE_FUTURES, true, name)} ${copy.probabilityRuleFactRunOutsAfter}`
+
 const pairReserve = (name: string, style: SpendingStyleKind, self: string, ctx: RuleWordsContext, w: ReserveWidths): string[] => {
-  // Floor and Ceiling's count is of futures with at least one year at its lowest: its typical years follow it.
-  // Floor and Ceiling's count of futures with any year cut leads it (U10's second read, B-H5).
-  const lead =
-    style === 'floor-and-ceiling'
-      ? `${slots.probabilityRulePairCuts(name, WIDE_FUTURES, true, style, false, WIDE_ANY)}${WIDE_YEARS}`
-      : slots.probabilityRulePairCuts(name, WIDE_FUTURES, true, style, w.skip)
+  const lead = pairLeadReserve(name, style, w)
+  // A pick that ran out leads with the run-out lead and the short tail: held apart, in `ruleRowReserve`.
   return [
     `${lead} ${slots.probabilityRulePairWorst(copy.probabilityRuleJustUnder, self, w.grain, w.grain, ctx.couple ? 'couple' : null, ctx.medical, true)}`,
     `${lead} ${slots.probabilityRuleDeepestTie(null, WIDE_FUTURES, true, copy.probabilityRuleJustUnder, self, w.grain, w.grain, ctx.couple ? 'couple' : null, ctx.medical, true)}`,
     `${lead} ${slots.probabilityRuleNeverBelow(name, self, true)}`,
-    `${lead} ${slots.probabilityRuleFactRunOuts(WIDE_FUTURES, true, name)}`,
     ...pinnedForms(style, self, ctx, w).map((f) =>
       style === 'guardrails'
         ? `${lead} ${slots.probabilityRulePinned(null, WIDE_FUTURES, true, f, ctx.medical)}${WIDE_YEARS}`
@@ -1227,10 +1270,13 @@ const pairReserve = (name: string, style: SpendingStyleKind, self: string, ctx: 
 function ruleRowReserve(selves: readonly string[], ctx: RuleWordsContext, w: ReserveWidths): { text: string[]; caption: string[] } {
   const text: string[] = []
   const caption: string[] = []
-  const tail = ` ${copy.probabilityRuleReacts} ${pointerOf(ctx)}`
+  const tail = captionTail(false, pointerOf(ctx))
+  const shortTail = captionTail(true, pointerOf(ctx))
   for (const style of w.styles) {
     const name = styleName(style)
     text.push(slots.probabilityRuleRow(name, slots.xOfTenAtCeiling()), slots.probabilityRuleRowPending(name), slots.probabilityRuleRowUnread(name))
+    // A pick that ran out: the run-out lead (after the pair's cut count on the pair) and the short tail.
+    caption.push(`${ctx.pair ? `${pairLeadReserve(name, style, w)} ` : ''}${runOutLeadReserve(name)}${shortTail}`)
     for (const self of selves) {
       const lows = lowReserve(name, style, self, ctx, w)
       const figures = [
@@ -1259,7 +1305,13 @@ function ruleRowOf(side: HalfView['side'], r: RuleSide, ctx: RuleWordsContext, s
 /** What a side's facts read beside its reading: Guardrails' stop ages and skip from the side's own style (its bundle's
  *  copy), and whether R9's line in the same group already named the medical (then fact 2 does not say it twice). */
 interface FactsExtra {
-  readonly stops: { readonly cutBeforeAge: number; readonly raiseBeforeAge: number; readonly skip: boolean } | undefined
+  /** Guardrails' stop ages and skip from the side's own copy; `door` where the reading is your plan's own (its ages are
+   *  changed in the Living expenses drawer, U10's second read, C-W5). */
+  readonly stops: { readonly cutBeforeAge: number; readonly raiseBeforeAge: number; readonly skip: boolean; readonly door: boolean } | undefined
+  /** Fact 3's lost and saved counts (the second sitting, wf_bb695dec-cde): `date`, the date route's pairing year (the
+   *  rule's own date), null on the retired route; `steady`, the side's caption led with a run-out count and closed on the
+   *  short tail, so fact 3 closes on the steady half (the ran-out caption council's clause). */
+  readonly pairing: { readonly date: number | null; readonly steady: boolean }
   readonly namesMedical: boolean
   /** Floor and Ceiling's lower share from the side's own copy (`undefined` for another rule or no copy): fact 2 says a
    *  year cut by less than its limit is not counted only where the rule can cut at all (a share above 0). */
@@ -1274,13 +1326,22 @@ interface FactsExtra {
 /** A side's facts' extras from its own copy (null: a what-if whose copy did not apply: no stop sentence, and the medical
  *  said in fact 2 wherever the plan holds it). `namesMedical` reads the promise R9's line in the same group prints, from
  *  the same reading (`facts`), so the medical is said exactly once. */
-function factsExtraOf(d: ScenarioDraft | null, facts: SpendingRuleFacts, self: string, isPlan: boolean, headingCount: FactsExtra['headingCount']): FactsExtra {
+function factsExtraOf(
+  d: ScenarioDraft | null,
+  facts: SpendingRuleFacts,
+  self: string,
+  isPlan: boolean,
+  headingCount: FactsExtra['headingCount'],
+  pairing: FactsExtra['pairing'],
+): FactsExtra {
   const style = d?.spendingStyle
   const promise = promiseOf(d, facts)
   // Its range form (U10's second read, B-W11) names the medical too, as its last argument.
   const range = promise === null ? promiseRangeOf(d, facts) : null
   return {
-    stops: style?.style === 'guardrails' ? { cutBeforeAge: style.cutBeforeAge, raiseBeforeAge: style.raiseBeforeAge, skip: style.skipInflationAfterLoss } : undefined,
+    stops:
+      style?.style === 'guardrails' ? { cutBeforeAge: style.cutBeforeAge, raiseBeforeAge: style.raiseBeforeAge, skip: style.skipInflationAfterLoss, door: isPlan } : undefined,
+    pairing,
     namesMedical: (promise !== null && promise.medical !== null) || (range !== null && range[6] !== null),
     lowerShare: lowerShareOf(d),
     ceiling: facts.style === 'floor-and-ceiling' ? ceilingOf(d, self, isPlan) : '',
@@ -1334,6 +1395,33 @@ function runOutsParts(before: number, after: number, n: number): readonly [strin
   return [slots.probabilityRuleRunOutsPart(b.kind, bn), slots.probabilityRuleRunOutsPart(a.kind, an)]
 }
 
+/**
+ * FACT 3'S TWO COUNTS (the second sitting, wf_bb695dec-cde, items 1b and 1c), after its after-run-out line, both always
+ * (a lost count alone reads as net harm, a saved count alone as rosy), from the engine's own pairing over the same
+ * futures (`reduceRuleFacts`): `lostFutures` (last as entered, run out with the rule) and `savedFutures` (run out as
+ * entered, last with it), never derived here. Each in the page's share words over every future the reading holds, so a
+ * count of none reads "fewer than 1 in 100" (R14). On the date route each opens with the pairing's year, the rule's own
+ * date (`pairing.date`).
+ * THE CAUSE CLAUSES print only where every count above none equals its gate field (`lostFuturesAbovePlan`,
+ * `savedBelowPlan`); otherwise neither prints. A count of none takes no clause (it would say a raise or a cut happened
+ * where no future is counted). The saved clause's verb is decided by the side's own style and skip setting, never a
+ * count (the chair's call, 2026-12-14): Floor and Ceiling, or Guardrails with its skip off, "cut"; Guardrails with the
+ * skip on, or a copy this page cannot read (no stop settings), "a cut or a skipped raise", the form that claims least.
+ */
+function lostSavedOf(facts: SpendingRuleFacts, rule: string, self: string, extra: FactsExtra): string {
+  const n = facts.futures
+  const gate = (count: number, field: number): boolean => count === 0 || field === count
+  const clauses = gate(facts.lostFutures, facts.lostFuturesAbovePlan) && gate(facts.savedFutures, facts.savedBelowPlan)
+  const verb: 'cut' | 'cut-or-skip' = facts.style === 'floor-and-ceiling' || extra.stops?.skip === false ? 'cut' : 'cut-or-skip'
+  const lost = futuresOf(facts.lostFutures, n)
+  const saved = futuresOf(facts.savedFutures, n)
+  const date = extra.pairing.date
+  return [
+    slots.probabilityRuleLost(lost.words, lost.plural, rule, self, clauses && facts.lostFutures > 0, date),
+    slots.probabilityRuleSaved(saved.words, saved.plural, rule, self, clauses && facts.savedFutures > 0 ? verb : null, date),
+  ].join(' ')
+}
+
 /** R13's four facts for a read reading, each label naming the futures it counts (insight 141: each figure from the
  *  futures its label names; insight 176: an emptied group prints "Not read", never a value). Fact 2 prints the one count
  *  once (the caption council's item 6): on a limit its low year IS the count of futures with a year on a limit (pass 3:
@@ -1366,7 +1454,7 @@ function factsOf(facts: SpendingRuleFacts, ctx: RuleWordsContext, self: string, 
   if (facts.style === 'guardrails') {
     const cut = futuresOf(facts.cutFutures, n)
     const s = extra.stops
-    const stops = s === undefined ? '' : ` ${slots.probabilityRuleStops(s.cutBeforeAge, s.raiseBeforeAge, ctx.name, ctx.secondName, s.skip)}`
+    const stops = s === undefined ? '' : ` ${slots.probabilityRuleStops(s.cutBeforeAge, s.raiseBeforeAge, ctx.name, ctx.secondName, s.skip, s.door)}`
     // U10's walk, C-W3: fact 2 sets its count of cuts beside its count of futures at the essentials, so where its skipped
     // raise is on it says a skip alone can bring a year there (the walk read 30 at the essentials over 25 with a cut as a
     // bug); after the range sentence, which stays beside its range. Fact 2 alone: the caption sets no cut count beside its
@@ -1396,18 +1484,17 @@ function factsOf(facts: SpendingRuleFacts, ctx: RuleWordsContext, self: string, 
   // The run-out population council's stopgap (D7): where any future runs out, what such a future spends once its money
   // is gone, which no figure on this page counts.
   const after = facts.runOuts > 0 ? ` ${copy.probabilityRuleFactRunOutsAfter}` : ''
-  if (facts.style === 'guardrails' && past !== undefined && runOuts.kind !== 'fewer') {
-    // The second rails council: Guardrails' run-outs before its cuts stop and after; led by their total (pass 4), each part
-    // in its own share words. A total of none in words ("fewer than 1 in 100", a count of none or a handful) keeps fact 3's
-    // own words, below: both parts would read "fewer than 1 in 100" too, and say nothing more. Tied to the heading's count
-    // by the share that lasts (C-W10).
-    out.push({
-      label: copy.probabilityRuleFactRunOutsLabel,
-      text: `${slots.probabilityRuleFactRunOutsSplit(runOuts.words, runOuts.plural, ...runOutsParts(facts.runOuts - past, past, n), name, lastOf(runOuts, facts, extra.headingCount))}${after}`,
-    })
-  } else {
-    out.push({ label: copy.probabilityRuleFactRunOutsLabel, text: `${slots.probabilityRuleFactRunOuts(runOuts.words, runOuts.plural, name)}${after}` })
-  }
+  // Tied to the heading's count by the share that lasts (C-W10; for the plain form too since U10's second read, C-O4).
+  const last = lastOf(runOuts, facts, extra.headingCount)
+  // The second rails council: Guardrails' run-outs before its cuts stop and after; led by their total (pass 4), each part
+  // in its own share words. A total of none in words ("fewer than 1 in 100", a count of none or a handful) keeps fact 3's
+  // own words: both parts would read "fewer than 1 in 100" too, and say nothing more.
+  const count =
+    facts.style === 'guardrails' && past !== undefined && runOuts.kind !== 'fewer'
+      ? slots.probabilityRuleFactRunOutsSplit(runOuts.words, runOuts.plural, ...runOutsParts(facts.runOuts - past, past, n), name, last)
+      : slots.probabilityRuleFactRunOuts(runOuts.words, runOuts.plural, name, last)
+  const steady = extra.pairing.steady ? ` ${slots.probabilityRuleSteady(name)}` : ''
+  out.push({ label: copy.probabilityRuleFactRunOutsLabel, text: `${count}${after} ${lostSavedOf(facts, name, self, extra)}${steady}` })
   if (ctx.couple) {
     if (facts.style === 'guardrails') {
       const after = futuresOf(facts.afterDeathCutFutures ?? 0, n)
@@ -1468,7 +1555,7 @@ function neverAsksReserve(style: SpendingStyleKind, plan: ScenarioDraft, ctx: Ru
 /** Floor and Ceiling's ceiling sentence at its widest (U10's walk, C-W2): three-digit shares, every side's words, the
  *  side's own figures and the door. */
 const ceilingReserve = (selves: readonly string[]): string =>
-  ` ${longest(selves.flatMap((self) => [true, false].flatMap((isDefault) => [true, false].map((door) => slots.probabilityRuleCeiling('200', self, '100', isDefault, door)))))}`
+  ` ${longest(selves.flatMap((self) => [true, false].flatMap((isDefault) => [true, false].map((door) => slots.probabilityRuleCeiling('200', self, '100', isDefault, door, '100', '100')))))}`
 
 /** The facts group's widest form for a rule (each fact at its longest branch, widest figures and widest side words). */
 function factsReserve(sideName: string, style: SpendingStyleKind, ctx: RuleWordsContext, selves: readonly string[], plan: ScenarioDraft, w: ReserveWidths): RuleFactsGroup['reserve'][number] {
@@ -1478,7 +1565,7 @@ function factsReserve(sideName: string, style: SpendingStyleKind, ctx: RuleWords
   const each = (f: (self: string) => string): string => longest(selves.map(f))
   const low = each((self) => longest([...lowReserve(name, style, self, ctx, w, true), slots.probabilityRuleNeverBelow(name, self, true)]))
   const medApart = ctx.medical ? ` ${slots.probabilityRuleMedicalApart(name, w.exact)}` : ''
-  const stops = ` ${slots.probabilityRuleStops(99, 98, ctx.name, ctx.secondName, true)}`
+  const stops = ` ${slots.probabilityRuleStops(99, 98, ctx.name, ctx.secondName, true, true)}`
   // Floor and Ceiling off a limit: its counts, then the low year off a limit (a percentile or a tie's count).
   const offLow = each((self) => longest(lowReserve(name, style, self, ctx, w, true).slice(0, 2)))
   const facts: RuleFact[] = [
@@ -1498,15 +1585,18 @@ function factsReserve(sideName: string, style: SpendingStyleKind, ctx: RuleWords
         },
     {
       label: copy.probabilityRuleFactRunOutsLabel,
-      text: `${
-        style === 'guardrails'
-          ? (() => {
-              const part = slots.probabilityRuleRunOutsPart('more', undefined)
-              // The tie to the heading at its widest: the longest share words and the ceiling's count.
-              return slots.probabilityRuleFactRunOutsSplit(WIDE_FUTURES, true, part, part, name, { share: slots.probabilityRuleRunOutsPart('fewer', undefined), heading: slots.xOfTenAtCeiling() })
-            })()
-          : slots.probabilityRuleFactRunOuts(WIDE_FUTURES, true, name)
-      } ${copy.probabilityRuleFactRunOutsAfter}`,
+      text: (() => {
+        // The tie to the heading at its widest: the longest share words and the ceiling's count (both forms, C-O4).
+        const last = { share: slots.probabilityRuleRunOutsPart('fewer', undefined), heading: slots.xOfTenAtCeiling() }
+        const part = slots.probabilityRuleRunOutsPart('more', undefined)
+        const count = style === 'guardrails' ? slots.probabilityRuleFactRunOutsSplit(WIDE_FUTURES, true, part, part, name, last) : slots.probabilityRuleFactRunOuts(WIDE_FUTURES, true, name, last)
+        // The lost and saved counts at their widest words and clauses (the saved one's longer verb), every side's words;
+        // the steady half wherever a caption can lead with a run-out count (any reading can).
+        const pair = each(
+          (self) => `${slots.probabilityRuleLost(WIDE_FUTURES, true, name, self, true, null)} ${slots.probabilityRuleSaved(WIDE_FUTURES, true, name, self, 'cut-or-skip', null)}`,
+        )
+        return `${count} ${copy.probabilityRuleFactRunOutsAfter} ${pair} ${slots.probabilityRuleSteady(name)}`
+      })(),
     },
   ]
   if (ctx.couple) {
@@ -1559,7 +1649,15 @@ function factsGroupOf(
     heading: slots.probabilityRuleFactsHeading(sideName, name, count),
     ...ownSettingsOf(style, draft),
     intro: neverAsksOf(style, draft, ctx, r.src.summary.facts, self),
-    facts: factsOf(r.src.summary.facts, ctx, self, factsExtraOf(draft, r.src.summary.facts, self, r.isPlan, headingCountOf(count, readingCount({ kind: 'headline', headline: r.src.summary.headline })?.n))),
+    facts: factsOf(
+      r.src.summary.facts,
+      ctx,
+      self,
+      factsExtraOf(draft, r.src.summary.facts, self, r.isPlan, headingCountOf(count, readingCount({ kind: 'headline', headline: r.src.summary.headline })?.n), {
+        date: null,
+        steady: captionRanOutLed(r.src.summary, r.src.own),
+      }),
+    ),
   }
 }
 
@@ -1643,6 +1741,9 @@ interface RuleDateWords {
    *  facts heading; absent where the rule's track grades no date. */
   readonly factsAt: { readonly offset: number; readonly facts: SpendingRuleFacts; readonly odds?: string; readonly oddsTenths?: number } | null
   readonly cause?: UnreadCause
+  /** The caption leads with the run-out lead and closes on the short tail (the ran-out caption council): fact 3 then
+   *  closes on the steady half. */
+  readonly ranOutLed?: boolean
 }
 
 function ruleDateWords(
@@ -1664,7 +1765,7 @@ function ruleDateWords(
   }
   if (rule === null || rule.kind === 'unread') return unread(rule === null ? cause : 'failed')
   const r = rule.track
-  const tail = ` ${copy.probabilityRuleReacts} ${pointer}`
+  const tail = captionTail(false, pointer)
   const noFactsTail = ` ${copy.probabilityRuleReacts} ${slots.probabilityRuleDateNoFacts(name)}`
   // The rule's date at the window's edge: no later year was looked at, so nothing confirms it holds. The rule curve's dips
   // (its `nonMonotoneOffsets`) are not named: that curve is drawn nowhere, and the date shown is already the one after them.
@@ -1682,10 +1783,22 @@ function ruleDateWords(
     if (facts === undefined) return unread('failed')
     // Never the pair law here (it is the retired route's), so the skip clause never prints. A SOONER date ties its price
     // to the date (U10's walk, C-L1 fork a with D-W11: the plan's as-built left the prefix to the Caddie pre-walk), so the
-    // earlier date never reads as free.
-    const price = priceFigure(facts, ctx, self, { skip: false, lowerShare })
-    const first = state === 'sooner' && priceShowsLess(facts) ? slots.probabilityRuleDateSoonerPrice(price) : price
-    return { state, line, caption: withEdge(first, tail), first, ...(edge !== undefined ? { edge } : {}), factsAt: { offset, facts, ...odds } }
+    // earlier date never reads as free. Where the 1-in-10 pick ran out, the run-out lead leads (the ran-out caption
+    // council), and on a sooner date the spending price follows it as its own sentence, tied to the date, wherever that
+    // price names less spending (the second sitting, item 1d), so it never wraps a run-out count.
+    const side = { skip: false, lowerShare }
+    const ranOut = ranOutPick(facts)
+    const sooner = state === 'sooner' && priceShowsLess(facts) ? slots.probabilityRuleDateSoonerPrice(spendingPrice(facts, ctx, self, side)) : null
+    const first = ranOut ? `${runOutLead(facts, name)}${sooner !== null ? ` ${sooner}` : ''}` : (sooner ?? priceFigure(facts, ctx, self, side))
+    return {
+      state,
+      line,
+      caption: withEdge(first, ranOut ? captionTail(true, pointer) : tail),
+      first,
+      ...(edge !== undefined ? { edge } : {}),
+      factsAt: { offset, facts, ...odds },
+      ranOutLed: ranOut,
+    }
   }
   if (datedTrack(r) && datedTrack(hero)) {
     const R = datePhrase(r.offsetYears, anchor).full
@@ -1730,7 +1843,13 @@ function ruleDateFactsGroup(style: SpendingStyleKind, w: RuleDateWords, startCal
     heading: slots.probabilityRuleDateFactsHeading(name, startCalendarYear + w.factsAt.offset, w.factsAt.odds),
     ...ownSettingsOf(style, plan),
     intro: neverAsksOf(style, plan, ctx, w.factsAt.facts, self),
-    facts: factsOf(w.factsAt.facts, ctx, self, factsExtraOf(plan, w.factsAt.facts, self, true, headingCountOf(w.factsAt.odds, w.factsAt.oddsTenths))),
+    facts: factsOf(
+      w.factsAt.facts,
+      ctx,
+      self,
+      // The pairing is at the rule date's own candidate, so each lost and saved sentence opens with that year.
+      factsExtraOf(plan, w.factsAt.facts, self, true, headingCountOf(w.factsAt.odds, w.factsAt.oddsTenths), { date: startCalendarYear + w.factsAt.offset, steady: w.ranOutLed === true }),
+    ),
   }
 }
 
@@ -2400,9 +2519,11 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
     // spending style AND in another lever says its counts' basis first (both rings read spending as entered) with, all
     // retired, where each side's reading with its rule is (the rows under the rings), and only then (after this line) the
     // spending shares. No word says which side is better.
+    // A pair alike in its style says its basis too (U10's second read, C§8: "Your plan reads 7 of 10; new what-if reads 8
+    // of 10" sat over two rule rows reading 9 of 10, where the two-change pair's cell said "With spending as entered").
     const basis = even
       ? slots.workbenchRailEven(rightText, eitherStyled)
-      : styleAndOther
+      : styleAndOther || eitherStyled
         ? slots.probabilityDifferenceAsEntered(rightMid, rightText, leftMid, leftText)
         : rightPick === 'plan'
           ? slots.probabilityDifference(rightText, leftText, altInSentence)
@@ -2410,7 +2531,21 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
             slots.probabilityDifferenceBetween(rightName, rightText, leftMid, leftText)
     return rowsPointer === null ? basis : slots.probabilityDifferencePointed(basis, rowsPointer)
   })()
-  const difference = differenceLine !== null && driftPair !== null ? `${differenceLine} ${driftPair}` : differenceLine
+  // U10's second read, C-H4 fork (b): on a pair that differs in its style AND another lever, once both sides' rule
+  // readings land, the cell's second sentence is each side's fact 3 count with its own rule (no winner named): as entered
+  // the two-change what-if reads ahead, and with each side's rule it lasts in slightly fewer futures.
+  const readFactsOf = (r: RuleSide | null): SpendingRuleFacts | undefined => (r !== null && !r.loading && ruleRead(r) ? r.src.summary.facts : undefined)
+  const runOutsPartOf = (f: SpendingRuleFacts): string => {
+    const s = runOutShare(f.runOuts, f.futures)
+    return s.kind === 'every' ? copy.probabilityRuleRunOutsAll : slots.probabilityRuleRunOutsPart(s.kind, s.n)
+  }
+  const altReadFacts = readFactsOf(altRule)
+  const cmpReadFacts = readFactsOf(cmpRule)
+  const runOutsPair =
+    styleAndOther && retired && altReadFacts !== undefined && cmpReadFacts !== undefined
+      ? slots.probabilityRuleRunOutsPair(leftMid, runOutsPartOf(altReadFacts), rightMid, runOutsPartOf(cmpReadFacts))
+      : null
+  const difference = differenceLine === null ? null : [differenceLine, ...(runOutsPair !== null ? [runOutsPair] : []), ...(driftPair !== null ? [driftPair] : [])].join(' ')
   const ceiling = slots.xOfTenAtCeiling()
   const widest =
     rightPick === 'plan'
@@ -2443,12 +2578,17 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
     slots.probabilityRuleRowsWhere({ kind: 'both' }),
     ...ALL_STYLES.flatMap((st) => [altPlace, rightName].flatMap((side) => (['one', 'unread'] as const).map((kind) => slots.probabilityRuleRowsWhere({ kind, rule: styleName(st), side })))),
   ]
+  // All retired, the counts with each side's own rule follow it (C-H4), at their widest share words.
+  const widestPart = slots.probabilityRuleRunOutsPart('more', undefined)
   const pairBasisReserve = !styleAndOther
     ? ''
     : retired
-      ? slots.probabilityDifferencePointed(slots.probabilityDifferenceAsEntered(rightMid, ceiling, leftMid, ceiling), longest(pointerForms))
+      ? `${slots.probabilityDifferencePointed(slots.probabilityDifferenceAsEntered(rightMid, ceiling, leftMid, ceiling), longest(pointerForms))} ${slots.probabilityRuleRunOutsPair(leftMid, widestPart, rightMid, widestPart)}`
       : slots.probabilityDifferenceAsEntered(rightMid, ceiling, leftMid, ceiling)
-  const differenceReserve = `${longest([widest, pairBasisReserve, ...(floorNote ? [copy.workbenchRailFloorUnread] : []), ...styleOnlyForms])}${driftPairReserve}`
+  // A pair alike in its style names its basis too (C§8), wherever a side shown holds a style; never on a style-only pair,
+  // whose two rings read one run as entered and always print one count (KTD16's line takes the cell).
+  const asEnteredReserve = eitherStyled && !styleOnly ? [slots.probabilityDifferenceAsEntered(rightMid, ceiling, leftMid, ceiling)] : []
+  const differenceReserve = `${longest([widest, pairBasisReserve, ...asEnteredReserve, ...(floorNote ? [copy.workbenchRailFloorUnread] : []), ...styleOnlyForms])}${driftPairReserve}`
   // The health line: its cell exists from the first frame of a subsidy-rules what-if (its bundle is known before its runs
   // land), so the landing moves nothing below it.
   // The other orientation: your plan on the left (its empty bundle) and a kept what-if that tries the rules on the right,

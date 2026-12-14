@@ -57,6 +57,10 @@ export interface PairSeries {
   /** The side's name, printed as its end label's first line (U10's walk, C-L3: two lines that end in different years left
    *  "~$130,000" and "Money ran out in 2058" with no word of whose each was). Absent: the label as it was. */
   readonly endName?: string
+  /** A line after its figure saying which year that figure is (U10's second read, C-W3): a side whose line runs past the
+   *  last year both reach ends in a year the comparison's sentence never names ("~$180,000 more … (2058)" beside an end
+   *  label of ~$130,000 a year later, at an age axis). Absent: the label as it was. */
+  readonly endAt?: string
 }
 
 export interface PairAreasInput extends YearAreasShared {
@@ -133,6 +137,7 @@ export function yearAreasFrame(shared: YearAreasShared): Options {
 const endLines = (s: PairSeries, figure: (dollars: number) => string): readonly string[] => [
   ...(s.endName !== undefined ? [s.endName] : []),
   ...(s.endWord ?? [figure(s.points.at(-1)?.value ?? 0)]),
+  ...(s.endAt !== undefined ? [s.endAt] : []),
 ]
 
 /** The gap between an end point and its label, and between two labels nudged apart, in CSS px. */

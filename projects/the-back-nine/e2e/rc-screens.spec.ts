@@ -9551,8 +9551,9 @@ test.describe(`The what-if rules line at his window (${REAL.width}×${REAL.heigh
 // (`dateguardrails`): Snapshot's line names the date's place, and Odds by stop year's notes say each bar is as entered.
 // Snapshot's frame held before the line (the caveat at 518.8 and 561.8 of 731, b9-98's readings), so it is asserted.
 const U9_PAGES = [
-  // Cash Flows' line gives no reason (U10's walk, D-W3: R23's reason for counts is not the plan's reason for a table).
-  { name: 'Cash Flows', hash: '#/retirement/cash-flows', why: false },
+  // Cash Flows' line gives the plan's own reason for a table (U10's walk, D-W3: R23's reason for counts is not the plan's
+  // reason for a table; U10's second read, C-W7 fork (b)).
+  { name: 'Cash Flows', hash: '#/retirement/cash-flows', why: 'table' as const },
   { name: 'Social Security', hash: '#/retirement/social-security', why: true },
   { name: 'Stress Test', hash: '#/retirement/stress-test', why: true },
   { name: 'Health Care', hash: '#/retirement/health-care', why: true },

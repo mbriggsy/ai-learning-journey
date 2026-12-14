@@ -170,6 +170,16 @@ describe('Comparisons', () => {
     // line goes on past it. Each line's end label names its side.
     expect(assets.notes.join(' ')).not.toContain('the years shown stop there')
     expect(assets.series.map((x) => x.endName)).toEqual(['New what-if', 'Your plan'])
+    // The line that runs past the last year both reach names its end's year (U10's second read, C-W3): the metric names
+    // the shared year, and its figure is a later year's. The ran-out line already says its year.
+    const lastYear = START + RETIRED.rows.at(-1)!.t
+    expect(lastYear, '[test setup] the plan runs past the ran-out year').toBeGreaterThan(outYear)
+    expect(assets.series[1]!.endAt).toBe(`in ${lastYear}`)
+    expect(assets.series[0]!.endAt, 'the ran-out line').toBeUndefined()
+    // Two lines ending in one year: no year line.
+    const even = cmp('assets', { alternative: side('alternative', ready(RETIRED.rows)) })
+    if (even.kind !== 'pair') throw new Error(even.kind)
+    expect(even.series.map((x) => x.endAt)).toEqual([undefined, undefined])
     const tax = cmp('tax', o)
     if (tax.kind !== 'pair') throw new Error(tax.kind)
     // The ran-out row's tax is what the year asked for: no point, and the totals run through the last year both PAID.
@@ -899,7 +909,9 @@ describe('the real witnesses (milestone 4’s review)', () => {
     for (const chart of ['spending-comparison', 'income-comparison'] as const) {
       const rd = retirementDetailsView({ ...realInput('steady', plan, whatIf), chart })
       if (rd.kind === 'words') throw new Error(rd.words)
-      expect(rd.notes, chart).toContain(slots.analysisRanOut([{ name: 'new what-if', year: start + whatIfEnd.t }], true, start + whatIfEnd.t - 1, false))
+      // Paid years only, so the window stops the year before the run-out, said so (U10's second read, C-W11).
+      expect(rd.notes, chart).toContain(slots.analysisRanOut([{ name: 'new what-if', year: start + whatIfEnd.t }], true, start + whatIfEnd.t - 1, false, true))
+      expect(rd.notes.join(' '), chart).toContain(`so the figures here count the years through ${start + whatIfEnd.t - 1}, the last year before either runs out.`)
     }
     // The same stop with a Roth conversion from this year: the conversion falls before the window, so no total.
     const both = realRuns(DEV_SEEDS.date, 4, [stopIn(start + 2), roth(40_000, 5)])
@@ -1207,7 +1219,15 @@ describe('R23 on the comparing tabs (gap 9’s U9)', () => {
     expect(notesOf({ alternative: holding('alternative', { rule: 'Guardrails', recommended: true }, 'Recommended'), compared: holding('compared', G, 'Your plan', true) })).toContain(
       'Recommended’s charts are drawn with spending as entered, without Guardrails. B9 never ranks strategies with a spending rule: under one, a strategy could win just by forcing more cuts.',
     )
+    // Your plan's side holds the same rule (U10's second read, C-W4): both sides' basis, and where your plan's reading is.
     expect(notesOf({ working: true, alternative: holding('alternative', G), compared: holding('compared', G, 'Your plan', true) })).toContain(
+      'Both sides’ charts are drawn with spending as entered, without Guardrails. While you’re still working, no what-if is read with a spending rule; your plan’s reading with Guardrails is on the Probability tab.',
+    )
+    expect(notesOf({ alternative: holding('alternative', G), compared: holding('compared', G, 'Your plan', true) })).toContain(
+      'Both sides’ charts are drawn with spending as entered, without Guardrails. Each side’s reading with Guardrails is the first row under its ring on the Probability tab.',
+    )
+    // Your plan with no style beside a what-if that holds one: the what-if's line alone.
+    expect(notesOf({ working: true, alternative: holding('alternative', G), compared: holding('compared', undefined, 'Your plan', true) })).toContain(
       'New what-if’s charts are drawn with spending as entered, without Guardrails. While you’re still working, no what-if is read with a spending rule.',
     )
   })
@@ -1225,7 +1245,7 @@ describe('R23 on the comparing tabs (gap 9’s U9)', () => {
       const v = comparisonsView({ ...input(o(x)), chart })
       return v.kind === 'pair' ? v.lead : undefined
     }
-    const HEAD = 'New what-if and your plan also differ in how spending reacts to the markets. These charts draw both with spending as entered, so that change shows no difference here.'
+    const HEAD = 'New what-if and your plan also differ in how spending reacts to the markets. These charts draw both with spending as entered, so they leave that change out.'
     expect(leadOf({})).toBe(`${HEAD} Each side’s reading with its rule is the first row under its ring on the Probability tab.`)
     expect(leadOf({}, 'tax'), 'the tax chart too').toBe(`${HEAD} Each side’s reading with its rule is the first row under its ring on the Probability tab.`)
     expect(notesOf(o({})).join(' '), 'never among the notes as well').not.toContain(HEAD)

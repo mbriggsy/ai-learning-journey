@@ -128,8 +128,9 @@ describe('Gap 9’s U8: your plan’s rule lane and its chart, through the real 
     // takes it as its description.
     const lead = screen.getByText((_, el) => el?.hasAttribute('data-rd-rule-lead') === true)
     expect(lead.textContent?.startsWith(copy.rdRuleExplainerLead)).toBe(true)
-    expect(lead.textContent?.endsWith(copy.rdRuleNotOnPlan)).toBe(true)
-    expect(screen.getByRole('group', { name: copy.rdRuleCheckTitle })).toHaveAccessibleDescription(expect.stringContaining(copy.rdRuleNotOnPlan))
+    // A calculated start: the bars rest at 100% (the council of 2026-12-13, wf_94381d87-c55).
+    expect(lead.textContent?.endsWith(slots.rdRuleBarDoesntShow('100', null))).toBe(true)
+    expect(screen.getByRole('group', { name: copy.rdRuleCheckTitle })).toHaveAccessibleDescription(expect.stringContaining(slots.rdRuleBarDoesntShow('100', null)))
     // The steady future: the rule never acts on a steady market (a calculated starting rate).
     expect(screen.getByText(slots.rdRuleSteadyNeverActs(copy.probabilityRuleSelfPlan))).toBeInTheDocument()
     expect(screen.queryByText(copy.rdRuleNothingFired)).toBeNull()

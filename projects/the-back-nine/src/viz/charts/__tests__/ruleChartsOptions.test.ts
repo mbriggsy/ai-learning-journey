@@ -4,11 +4,11 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { PointOptionsObject } from 'highcharts/highcharts.src'
 import { yearBarsOptions, RANOUT_BAND_CLASS, type YearBarsInput } from '../incomeSourcesOptions'
-import { RULE_MARKS, RULE_X_PAD, ruleLineSeries, ruleMarkSeries, ruleSpendOptions, steppedData } from '../ruleChartsOptions'
+import { RULE_MARKS, RULE_X_PAD, RULE_Z, ruleLineSeries, ruleMarkSeries, ruleSpendOptions, steppedData } from '../ruleChartsOptions'
 
 /**
  * The rule charts' options (map gap 9's U8, `ruleChartsOptions.ts` and `yearBarsOptions`' `rule` extras): stepped lines
- * that stop where their records do, a halo under the check's lines, three mark shapes always present, blank years as
+ * that stop where their records do, a halo under the check's lines AND under its columns (U10's B-H2), three mark shapes always present, blank years as
  * null points that speak their own sentence, every series still, one fixed year range; each dash in the chart CSS on the
  * line AND its legend item (styled mode drops a dash set in options).
  */
@@ -43,19 +43,24 @@ describe('a stepped line: each year over its whole slot, a gap where its record 
     expect(out.find((p) => p.x === 2030)!.custom).toEqual({ point: 'p' })
   })
 
-  it('a line over bars stands on a halo drawn under it, the halo out of the legend and unspoken; the line speaks its own description once', () => {
-    const [halo, line] = ruleLineSeries({ id: 'cut', name: 'Cut line', points: [{ year: 2026, value: 1.2 }], description: 'Cut line.' }, 0, true)
+  it('a line beside bars has a halo drawn under the columns and the line over them, the halo out of the legend and unspoken; the line speaks its name once and its further words after it', () => {
+    const [halo, line] = ruleLineSeries({ id: 'cut', name: 'Cut line', points: [{ year: 2026, value: 1.2 }], more: 'The cut line ends after 2039.' }, 0, true)
     expect(halo!.className).toBe('b9-rule-halo')
-    expect(halo!.zIndex).toBeLessThan(line!.zIndex!)
+    expect(halo!.zIndex).toBe(RULE_Z.halo)
+    expect(line!.zIndex).toBe(RULE_Z.line)
+    expect(RULE_Z.halo).toBeLessThan(RULE_Z.columns)
+    expect(RULE_Z.columns).toBeLessThan(RULE_Z.line)
     expect(halo!.showInLegend).toBe(false)
     expect(halo!.accessibility).toEqual({ enabled: false })
     expect(line!.className).toBe('b9-rule-line b9-rule-line--cut')
-    expect(line!.accessibility).toEqual({ exposeAsGroupOnly: true, description: 'Cut line.' })
+    // The series speaks its name itself: the description holds only what the name does not say (U10's B-O2).
+    expect(line!.accessibility).toEqual({ exposeAsGroupOnly: true, description: 'The cut line ends after 2039.' })
+    expect(ruleLineSeries({ id: 'cut', name: 'Cut line', points: [], more: '' }, 0, true)[1]!.accessibility).toEqual({ exposeAsGroupOnly: true })
     for (const s of [halo!, line!]) {
       expect(s.step).toBe('center')
       expect(s.animation).toBe(false)
     }
-    expect(ruleLineSeries({ id: 'entered', name: 'e', points: [], description: 'e.' }, 0, false)).toHaveLength(1)
+    expect(ruleLineSeries({ id: 'entered', name: 'e', points: [], more: '' }, 0, false)).toHaveLength(1)
   })
 
   it('three mark shapes, each its own colour slot, present even when empty, never animated', () => {
@@ -84,7 +89,7 @@ describe('the rule’s yearly check through yearBarsOptions’ rule extras', () 
     ranOut: { year: 2029, label: 'Money ran out this year' },
     rule: {
       blanks: [{ year: 2027, point: 'blank 2027' }],
-      lines: [{ id: 'cut', name: 'Cut line', points: [{ year: 2026, value: 1.2 }, { year: 2027, value: 1.2 }], description: 'Cut line.' }],
+      lines: [{ id: 'cut', name: 'Cut line', points: [{ year: 2026, value: 1.2 }, { year: 2027, value: 1.2 }], more: '' }],
       marks: [{ id: 'cut', name: 'Cut', points: [{ year: 2028, value: 1.475, point: 'cut 2028' }] }, { id: 'raise', name: 'Raise', points: [] }],
       years: { from: 2026, through: 2028 },
     },
@@ -109,6 +114,8 @@ describe('the rule’s yearly check through yearBarsOptions’ rule extras', () 
 
   it('the lines over their halos and the marks, every series still, on the composer’s ticks and one year range with the ran-out band', () => {
     expect(series.map((s) => s.id)).toEqual(['year-check', 'rule-halo-cut', 'rule-line-cut', 'rule-mark-cut', 'rule-mark-raise'])
+    // The columns over the halo, under the line (U10's B-H2: a halo over the columns erased each tip near a line).
+    expect(series.map((s) => (s as { zIndex?: number }).zIndex)).toEqual([RULE_Z.columns, RULE_Z.halo, RULE_Z.line, RULE_Z.marks, RULE_Z.marks])
     expect(series.every((s) => (s as { animation?: unknown }).animation === false)).toBe(true)
     const x = o.xAxis as { min: number; max: number; plotBands: { className: string; from: number; to: number }[] }
     expect([x.min, x.max]).toEqual([2026 - RULE_X_PAD, 2029 + RULE_X_PAD])
@@ -137,7 +144,7 @@ describe('the rule’s spending chart', () => {
   it('the area under the lines and the marks, stepped, still, on the composer’s ticks', () => {
     const o = ruleSpendOptions({
       taken: { name: 'Living spending with Guardrails', points: [{ year: 2026, value: 59_600, point: 'a' }, { year: 2027, value: 57_752, point: 'b' }] },
-      lines: [{ id: 'entered', name: 'Living spending as entered', points: [{ year: 2026, value: 59_600 }, { year: 2027, value: 59_600 }], description: 'e.' }],
+      lines: [{ id: 'entered', name: 'Living spending as entered', points: [{ year: 2026, value: 59_600 }, { year: 2027, value: 59_600 }], more: '' }],
       marks: [{ id: 'skip', name: 'Skipped raise', points: [{ year: 2026, value: 65_000, point: 's' }] }],
       ticks: [0, 20_000, 40_000, 60_000, 80_000].map((value) => ({ value, label: String(value) })),
       years: { from: 2026, through: 2027 },
@@ -150,6 +157,8 @@ describe('the rule’s spending chart', () => {
     expect(s.map((x) => x.id)).toEqual(['rule-taken', 'rule-line-entered', 'rule-mark-skip'])
     expect(typeOf(s[0])).toBe('area')
     expect((s[0] as { step?: string }).step).toBe('center')
+    // A year's width, as the check's columns hold, so the pair's two axes pad alike and tick the same ages (U10's B-L1).
+    expect((s[0] as { pointRange?: number }).pointRange).toBe(1)
     expect(s.every((x) => (x as { animation?: unknown }).animation === false)).toBe(true)
     expect((o.yAxis as { max: number }).max).toBe(80_000)
   })

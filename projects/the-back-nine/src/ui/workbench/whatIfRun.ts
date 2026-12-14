@@ -700,7 +700,7 @@ export type CopySlotView<R> =
       readonly planHealth: PartView<number>
       /** The copy's rule lane (U8): its settings (on the run the slot asked, so the chart menu has them before any row lands)
        *  and its two futures. Absent where the run carries no rule. */
-      readonly rule?: { readonly settings: RuleLane['settings']; readonly steady: PartView<RuleYield>; readonly rough: PartView<RuleYield> }
+      readonly rule?: { readonly settings: RuleLane['settings']; readonly medicalApart: boolean; readonly steady: PartView<RuleYield>; readonly rough: PartView<RuleYield> }
     }
 
 export type WhatIfSlotView = CopySlotView<WhatIfRefusal>
@@ -729,6 +729,6 @@ export function whatIfSlotView<R>(s: CopySlotSnapshot<R>): CopySlotView<R> {
     steady: view(s.steady),
     rough: view(s.rough),
     planHealth: view(s.planHealth),
-    ...(rule !== undefined ? { rule: { settings: rule.settings, steady: view(s.ruleSteady), rough: view(s.ruleRough) } } : {}),
+    ...(rule !== undefined ? { rule: { settings: rule.settings, medicalApart: rule.medicalApart, steady: view(s.ruleSteady), rough: view(s.ruleRough) } } : {}),
   }
 }

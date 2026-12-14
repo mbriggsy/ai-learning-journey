@@ -217,6 +217,11 @@ export type ViewRequest = { readonly kind: 'run'; readonly request: EngineRunReq
  */
 export interface RuleLane {
   readonly settings: SpendingRule
+  /** The run leaves an out-of-pocket medical figure out of the rule's living spending (the engine's own pick in
+   *  `cashTermsForYear`: the budget's `heldMedicalReal`, else `survivorOopMedicalReal`, above 0), so a year at the
+   *  essentials records the hold figure LESS that medical: the chart's essentials words say so beside its dollars
+   *  (U10's fix round, the essentials' dollar figure). */
+  readonly medicalApart: boolean
   readonly views: Readonly<Record<TableView, ViewRequest>>
 }
 
@@ -397,6 +402,7 @@ export function tableRequestsOn(
       ? {
           rule: {
             settings: ruleParams.spendingRule,
+            medicalApart: ((ruleParams.budget !== undefined ? ruleParams.spendingRule.heldMedicalReal : ruleParams.survivorOopMedicalReal) ?? 0) > 0,
             views: {
               steady: { kind: 'run', request: { params: ruleParams, seed: TABLE_SEED, options: ruleOptions(steady) } },
               rough: rough.ok

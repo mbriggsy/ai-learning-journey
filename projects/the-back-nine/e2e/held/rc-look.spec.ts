@@ -1946,3 +1946,112 @@ for (const size of SIZES) {
     })
   })
 }
+
+// ── Gap 9's U10 fix round, section B (b9-100): Retirement Details' rule charts, each changed state at both sizes: the
+//    Guardrails pair on `budgetguardrails` (retired), `dateguardrails` and `datencguardrails` (still working: the lead's
+//    date, the held cuts' causes), Floor and Ceiling's chart (its lead, the steady sentence, the as-entered run-out), a
+//    typed 5% start saved with the skip off (the lead's scoped resting level), and Probability's facts (fact 1's "at least
+//    one of you"). Filter by this block's words: `-g "the rule charts' words"`; run with `RC_UNIT=u10-fix/B`. ──────────
+/** A seed's final answer, its styled date search included (twice the unstyled wait, as the fit harness gives it). */
+async function enterStyledShell(page: Page, seed: string): Promise<void> {
+  await page.goto(`/?seed=${seed}`)
+  await expect(page.locator('main.result[data-shell-screen]')).toBeAttached({ timeout: 30_000 })
+  await expect(page.locator(SETTLED_RESULT)).toBeAttached({ timeout: 2 * FINAL_TIER_MS })
+}
+
+/** Retirement Details' rule chart for the plan (its menu item), in one future, settled, the page at its top. */
+async function ruleChartIn(page: Page, phone: boolean, label: string, future: 'steady' | 'rough'): Promise<void> {
+  if ((await page.locator('main.result[data-shell-screen="retirement-details"]').count()) === 0) {
+    await showScreen(page, PROBABILITY, phone)
+    await page.evaluate(() => window.scrollTo(0, 0))
+    await page.getByRole('tab', { name: copy.retirementDetailsTab, exact: true }).click()
+    await settleRuns(page)
+  }
+  if ((await page.locator('[data-analysis-panel] h2.text-chart-title').innerText()) !== label) await pickRunsChart(page, label)
+  const market = page.locator('[data-analysis-panel]').getByRole('combobox', { name: copy.taxStratMarketLabel })
+  if (!(await market.innerText()).includes(future === 'rough' ? copy.workbenchViewRough : copy.workbenchViewSteady)) {
+    await market.click()
+    await page.getByRole('option', { name: future === 'rough' ? copy.workbenchViewRough : copy.workbenchViewSteady, exact: true }).click()
+    await settleRuns(page)
+  }
+  await expect(page.locator('[data-analysis-body] [data-chart] .highcharts-series-group').first()).toBeAttached({ timeout: 90_000 })
+  await page.waitForTimeout(600)
+  await page.evaluate(() => window.scrollTo(0, 0))
+  if (!phone) await page.mouse.move(2, 2)
+}
+
+/** The chart's frame (audited), the whole page, the check (or the limits chart) alone, and the words and ticks logged. */
+async function ruleShots(page: Page, findings: Record<string, Audit>, id: string, seed: string, tag: string): Promise<void> {
+  await shot(page, findings, id, seed, tag)
+  await page.screenshot({ path: `${OUT}/${id}-${seed}-${tag}-full.png`, fullPage: true })
+  const chart = page.locator('[data-chart="rd-rule-check"], [data-chart="rd-rule-limits"]').first()
+  await chart.screenshot({ path: `${OUT}/${id}-${seed}-${tag}-chart.png` })
+  const read = await page.evaluate(() => ({
+    lead: document.querySelector('[data-rd-rule-lead]')?.textContent ?? null,
+    leadBottom: document.querySelector('[data-rd-rule-lead]')?.getBoundingClientRect().bottom ?? null,
+    boxes: [...document.querySelectorAll('[data-chart^="rd-rule"]')].map((c) => ({ id: c.getAttribute('data-chart'), bottom: Math.round(c.getBoundingClientRect().bottom * 10) / 10, plotBottom: Math.round((c.querySelector('.highcharts-plot-background')?.getBoundingClientRect().bottom ?? 0) * 10) / 10, xTicks: [...c.querySelectorAll('.highcharts-xaxis-labels text')].map((t) => t.textContent) })),
+    notes: [...document.querySelectorAll('[data-rd-rule-note], [data-analysis-metric], [data-analysis-note]')].map((p) => p.textContent),
+  }))
+  console.log(`[rc-look ${UNIT} rule ${id} ${seed} ${tag}] ${JSON.stringify(read)}`)
+  await page.evaluate(() => window.scrollTo(0, 0))
+}
+
+for (const size of SIZES) {
+  test.describe(`${UNIT} look, the rule charts' words at ${size.tag}`, () => {
+    test.use({ ...size.use, reducedMotion: 'reduce' })
+    const guardrails = slots.rdGuardrailsOf(copy.probabilityPlanTitle.toLowerCase())
+    const floorCeiling = slots.rdFloorCeilingOf(copy.probabilityPlanTitle.toLowerCase())
+
+    for (const w of [
+      { seed: 'budgetguardrails', label: guardrails, date: false },
+      { seed: 'floorceiling', label: floorCeiling, date: false },
+      { seed: 'dateguardrails', label: guardrails, date: true },
+      { seed: 'datencguardrails', label: guardrails, date: true },
+    ] as const) {
+      test(`?seed=${w.seed}: the rule's chart in the steady future and the rough one`, async ({ page }) => {
+        test.setTimeout(2 * FINAL_TIER_MS + 300_000)
+        await enterStyledShell(page, w.seed)
+        const findings: Record<string, Audit> = {}
+        for (const future of ['steady', 'rough'] as const) {
+          await ruleChartIn(page, size.phone, w.label, future)
+          await ruleShots(page, findings, `b-rule-${future}`, w.seed, size.tag)
+        }
+        if (w.seed === 'budgetguardrails') {
+          // Fact 1 on Probability (B-W7: "at least one of you still living"), by its tab.
+          await page.evaluate(() => window.scrollTo(0, 0))
+          await page.getByRole('tab', { name: copy.probabilityTab, exact: true }).click()
+          await settleProbability(page)
+          await page.locator('[data-rule-facts]').scrollIntoViewIfNeeded()
+          await page.locator('[data-rule-facts]').screenshot({ path: `${OUT}/b-probability-facts-${w.seed}-${size.tag}.png` })
+        }
+        console.log(`[rc-look ${UNIT} rule charts ${w.seed} ${size.tag}] ${JSON.stringify(findings)}`)
+        auditAll(findings)
+      })
+    }
+
+    test('?seed=budgetguardrails, a typed 5% start saved with the skip off (the walk’s states 80 to 85): the pair in both futures', async ({ page }) => {
+      test.setTimeout(2 * FINAL_TIER_MS + 300_000)
+      const seed = 'budgetguardrails'
+      await enterShell(page, seed)
+      await openLivingDrawer(page, size.phone)
+      const dialog = page.getByRole('dialog')
+      await dialog.locator('[data-choice-group="guardrails-start"] label[data-choice="typed"]').click()
+      const own = dialog.getByRole('textbox', { name: copy.spendStyleStartOwnLabel })
+      await own.fill('5')
+      await own.press('Tab')
+      const skip = dialog.getByRole('checkbox', { name: copy.spendStyleSkipLabel })
+      await skip.scrollIntoViewIfNeeded()
+      await skip.click()
+      await dialog.getByRole('button', { name: copy.profileDrawerSave, exact: true }).click()
+      await expect(page.getByRole('dialog')).toHaveCount(0, { timeout: 10_000 })
+      await expect(page.locator(SETTLED_RESULT)).toBeAttached({ timeout: FINAL_TIER_MS })
+      const findings: Record<string, Audit> = {}
+      for (const future of ['steady', 'rough'] as const) {
+        await ruleChartIn(page, size.phone, guardrails, future)
+        await ruleShots(page, findings, `b-typed-${future}`, seed, size.tag)
+      }
+      console.log(`[rc-look ${UNIT} rule charts typed ${seed} ${size.tag}] ${JSON.stringify(findings)}`)
+      auditAll(findings)
+    })
+  })
+}

@@ -1187,7 +1187,7 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
     expect(g.facts).toEqual([
       {
         label: 'Typical spending, later in life',
-        text: 'When Alex is 90, the typical future spends 85% of what your plan spends that year. That reads the futures with one of you still living then (about 58 in 100 futures), and a future that has run out counts at what it last spent. Once its money is gone it spends less than that, so the true share can only be lower.',
+        text: 'When Alex is 90, the typical future spends 85% of what your plan spends that year. That reads the futures with at least one of you still living then (about 58 in 100 futures), and a future that has run out counts at what it last spent. Once its money is gone it spends less than that, so the true share can only be lower.',
       },
       {
         label: 'Futures with one of its cuts',
@@ -1209,7 +1209,7 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
     expect(g.heading).toBe('Your plan, with Floor and Ceiling: better than 9 in 10')
     expect(g.facts.map((f) => f.label)).toEqual(['Typical spending, later in life', 'Futures at its lowest spending', 'Futures that still run out', 'Once one of you is on your own'])
     expect(g.facts[0]!.text).toBe(
-      'When Alex is 90, the typical future spends 100% of what your plan spends that year. That reads the futures with one of you still living then (about 66 in 100 futures), and a future that has run out counts at what it last spent. Once its money is gone it spends less than that, so the true share can only be lower.',
+      'When Alex is 90, the typical future spends 100% of what your plan spends that year. That reads the futures with at least one of you still living then (about 66 in 100 futures), and a future that has run out counts at what it last spent. Once its money is gone it spends less than that, so the true share can only be lower.',
     )
     // The one count once (item 6): the low year IS the count at the limit, so "About 56 in 100 futures have a year at its
     // lower limit" no longer sits beside it; then what the count leaves out (pass 4), never in the caption.
@@ -1371,7 +1371,7 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
     expect(ruleRow(v.halves.compared)!.notes).toEqual([`${G_DRIFT_PLAN} ${REACTS} ${POINTER}`])
     const alt = v.facts!.find((g) => g.side === 'alternative')!
     expect(alt.facts[0]!.text).toBe(
-      'When Alex is 90, the typical future spends 85% of what this what-if spends that year. That reads the futures with one of you still living then (about 58 in 100 futures), and a future that has run out counts at what it last spent. Once its money is gone it spends less than that, so the true share can only be lower.',
+      'When Alex is 90, the typical future spends 85% of what this what-if spends that year. That reads the futures with at least one of you still living then (about 58 in 100 futures), and a future that has run out counts at what it last spent. Once its money is gone it spends less than that, so the true share can only be lower.',
     )
     expect(alt.facts[1]!.text.endsWith('With Guardrails, 1 in 10 futures have a year’s spending at 73% of what this what-if spends, or less: about $43,500 a year instead of about $59,600 for the two of you.')).toBe(true)
     expect(alt.facts[3]!.text.endsWith('where spending had risen above what this what-if spends.')).toBe(true)

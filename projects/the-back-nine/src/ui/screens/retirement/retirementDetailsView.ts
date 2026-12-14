@@ -265,6 +265,8 @@ function ruleView(
     // The future's notes, never the essentials-only level's: the rule lane runs the rule's own pass, not the floor track.
     tail: futureNotes(input, [{ ...side, meta: { ...side.meta, track: 'full' } }], false, undefined, false),
     updating: updating || rows.updating,
+    medicalApart: rule.medicalApart === true,
+    working: input.working === true,
   }
   const view = rule.settings.style === 'guardrails' ? guardrailsChart(ruleInput) : floorCeilingChart(ruleInput)
   if (view === null) return { ...menu, kind: 'words', words: slots.rdShareNone(input.future === 'steady') }

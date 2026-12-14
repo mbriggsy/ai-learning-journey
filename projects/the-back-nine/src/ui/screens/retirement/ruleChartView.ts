@@ -24,10 +24,10 @@
  */
 import { RULE_EVENT, RULE_FIRED } from '@engine/spendingRule'
 import { buildYTicks, niceLattice } from '@viz/bandData'
-import type { GuardrailsSettings, LedgerRuleYear, LedgerYearRow, RuleNoRailsCause, SpendingRule } from '@shared/model'
+import type { GuardrailsSettings, LedgerRuleYear, LedgerYearRow, RuleHeldRecord, RuleNoRailsCause, SpendingRule } from '@shared/model'
 import { copy, slots } from '../../copy'
 import { styleName } from '../../spendingStyleName'
-import { formatDeltaDollar, mmAxisFormatterFor } from '../../money'
+import { formatDeltaDollar, formatEnteredDollar, mmAxisFormatterFor } from '../../money'
 import type { PartView, RuleYield } from '../../workbench/whatIfRun'
 import type { TableMeta } from '../../workbench/tableRun'
 import type { ComparisonAxis } from '../tax/taxRunsView'
@@ -53,6 +53,9 @@ export type RuleRows =
  *  lands) and its rows. */
 export interface SideRule {
   readonly settings: SpendingRule
+  /** The lane leaves an out-of-pocket medical figure out of living spending (`tableRun.ts`' `RuleLane.medicalApart`):
+   *  the essentials' words say so beside their dollars. Absent reads false. */
+  readonly medicalApart?: boolean
   readonly rows: RuleRows
 }
 
@@ -93,9 +96,14 @@ export interface RuleLineView {
   readonly id: 'cut' | 'raise' | 'lower' | 'upper' | 'entered'
   readonly name: string
   readonly points: readonly { readonly year: number; readonly value: number }[]
-  /** The line's spoken description (its name and, where it ends early, the sentence that says so). */
-  readonly description: string
+  /** The words the line says beyond its name ('' for none): where it ends early, the sentence that says so. The series
+   *  speaks its name once and these after it (U10's B-O2: a description that repeated the name read it twice); the
+   *  chart's description reads the name and these together ({@link lineWords}). */
+  readonly more: string
 }
+
+/** A line as the chart's description reads it: its name, then its own further words. */
+const lineWords = (l: RuleLineView): string => [`${l.name}.`, ...(l.more !== '' ? [l.more] : [])].join(' ')
 
 /** One kind of mark (always present, empty where nothing of its kind happened in this future). */
 export interface RuleMarkView {
@@ -143,8 +151,9 @@ export interface GuardrailsChartView extends ComparisonAxis {
   /** The drawn years, the first and the last (both charts share them). */
   readonly years: { readonly from: number; readonly through: number }
   readonly ranOut?: RuleRanOut
-  /** The pair's one lead paragraph, across the panel above both charts: the explainer (it names the check it explains) and
-   *  the warning that 100% is not on plan. The check's group takes it as its description. */
+  /** The pair's one lead paragraph, across the panel above both charts: the explainer (it names the check it explains),
+   *  the warning that a bar near its resting level doesn't show whether both fell, and on a still-working plan the date
+   *  the pair is drawn at. The check's group takes it as its description. */
   readonly lead: string
   /** Each chart's other visible sentences, under its own plot. */
   readonly checkNotes: readonly string[]
@@ -156,6 +165,9 @@ export interface GuardrailsChartView extends ComparisonAxis {
 
 export interface FloorCeilingChartView extends ComparisonAxis {
   readonly kind: 'floor-ceiling'
+  /** The chart's lead line, above it (U10's B-W6): what moves spending between the limits, and on a still-working plan
+   *  the date the chart is drawn at. */
+  readonly lead: string
   readonly spend: RuleSpendChart
   readonly years: { readonly from: number; readonly through: number }
   readonly ranOut?: RuleRanOut
@@ -201,6 +213,11 @@ export interface RuleChartInput {
   /** The future's notes (its caption, the stop notes, the state clause). */
   readonly tail: readonly string[]
   readonly updating: boolean
+  /** The lane leaves an out-of-pocket medical figure out of living spending ({@link SideRule.medicalApart}). */
+  readonly medicalApart: boolean
+  /** Still working (the date route, `AnalysisInput.working`): the chart is drawn at the plan's own date with spending as
+   *  entered, and its lead says so (U10's B-H5). */
+  readonly working: boolean
 }
 
 // ── Reading the rows ───────────────────────────────────────────────────────────────────────────────────────────────
@@ -210,6 +227,10 @@ const ry = (r: LedgerYearRow): LedgerRuleYear => {
   return r.ruleYear
 }
 const has = (r: LedgerYearRow, bit: number): boolean => (ry(r).events & bit) !== 0
+
+/** A cent: the tolerance whether Floor and Ceiling moved a year (`LedgerRuleYear.events`' own doc), and whether the
+ *  spending as entered stepped down at a first death. */
+const CENT = 0.01
 
 /** The rows a rule chart draws: from the run's first retired year, never the money-ran-out row (its band marks it). */
 export function ruleDrawnRows(meta: TableMeta, rows: readonly LedgerYearRow[]): readonly LedgerYearRow[] {
@@ -233,8 +254,61 @@ export function openLineYears(meta: TableMeta, futures: readonly (readonly Ledge
 /** A whole percent of a raw `x` or line ("120"): the label multiplies, the series never does. */
 const pctOfX = (x: number): string => String(Math.round(x * 100))
 
-/** The essentials' words by the plan's frame: a budget's essential lines, or the hold figure (`probabilityView.ts`' own). */
-const essentialsWords = (s: SpendingRule): string => ('holdFigureReal' in s && s.holdFigureReal !== undefined ? copy.probabilityRuleEssentialsHold : copy.probabilityRuleEssentialsBudget)
+/** A share of savings drawn to the hundredth of a percent, its trailing zeros dropped ("5.44", "5"): the share the raise's
+ *  second test is four fifths of. At one decimal it read apart from the test's own one-decimal figure (4.4% beside 5.4%,
+ *  whose four fifths is 4.32: `dateguardrails`' rough future); at the hundredth, four fifths of it rounds to the test's
+ *  printed figure (5.44 to 4.35, printed 4.4), so a reader's sum checks. */
+const pctFine = (fraction: number): string => String(Math.round(fraction * 10_000) / 100)
+
+/** The essentials' words by the plan's frame: a budget's essential lines, or the hold figure, less the out-of-pocket
+ *  medical where the run leaves one out of living spending (`probabilityView.ts`' `ruleFloorOf`, the same three words):
+ *  a year at the essentials records the hold LESS that medical (`cashTermsForYear`), so beside its dollars the words say
+ *  "not counting your out-of-pocket medical". A budget's essential lines never hold the medical. */
+const essentialsWords = (s: SpendingRule, medicalApart: boolean): string =>
+  'holdFigureReal' in s && s.holdFigureReal !== undefined
+    ? medicalApart
+      ? copy.probabilityRuleEssentialsHoldPastMedical
+      : copy.probabilityRuleEssentialsHold
+    : copy.probabilityRuleEssentialsBudget
+
+/** The dollars a set of rows at the essentials record: each year's living spending taken, which in such a year IS its
+ *  essentials to the cent (Guardrails: `guardrailsAtEssentials` holds only where the recorded cut is the cuttable
+ *  dollars; Floor and Ceiling: `heldAtEssentials` records `ruleDelta = −X`), printed whole; the lowest and the highest. */
+function essentialsDollars(rows: readonly LedgerYearRow[]): { readonly low: string; readonly high: string } {
+  const each = rows.map((r) => Math.round(ry(r).livingTaken ?? 0))
+  return { low: formatEnteredDollar(Math.min(...each)), high: formatEnteredDollar(Math.max(...each)) }
+}
+
+/** The plan as entered ran out in this future: the first drawn row carrying the rule's own record of it (Guardrails' no-
+ *  rails cause 'ran-out-as-entered', Floor and Ceiling's `ranOutAsEntered`), as its sentence; null where none does. */
+function asEnteredRanOut(meta: TableMeta, drawn: readonly LedgerYearRow[]): string | null {
+  const first = drawn.find((r) => ry(r).ranOutAsEntered === true || ry(r).noRailsCause === 'ran-out-as-entered')
+  return first === undefined ? null : slots.rdRuleAsEnteredRanOut(yearOf(meta, first))
+}
+
+/** The first death's step in the spending as entered (U10's B-W1): the first drawn row of a couple's in which one of the
+ *  two is living, after a row in which both were, where the row's own living spending as entered steps down by a cent
+ *  or more from the year before; null where no drawn year shows such a step. */
+function survivorStep(meta: TableMeta, shown: readonly LedgerYearRow[], drawn: readonly LedgerYearRow[], self: string): string | null {
+  if (meta.people.length !== 2) return null
+  const at = (t: number) => shown.find((r) => r.t === t)
+  for (const r of drawn) {
+    const prev = at(r.t - 1)
+    if (prev === undefined || prev.alive.filter(Boolean).length !== 2 || r.alive.filter(Boolean).length !== 1) continue
+    const before = ry(prev).livingEntered
+    const after = ry(r).livingEntered
+    return before !== undefined && after !== undefined && before - after >= CENT ? slots.rdRuleSurvivorStep(yearOf(meta, r), self) : null
+  }
+  return null
+}
+
+/** A still-working plan's lead sentence (U10's B-H5): the chart's first year, where it is the plan's own date on the date
+ *  route (the table's `stopYear`, its answer's own stop, never a what-if lever's); null on every other route. */
+function stillWorkingLead(input: RuleChartInput, from: number, rule: string, pair: boolean): string | null {
+  const { meta } = input.rows
+  if (!input.working || meta.route !== 'dated' || meta.stopYear === undefined || meta.stopFrom === 'lever' || meta.stopYear !== from) return null
+  return slots.rdRuleStillWorking(from, rule, pair)
+}
 
 /** The years whose drawn rows carry a bit. */
 const yearsWith = (meta: TableMeta, rows: readonly LedgerYearRow[], bit: number): number[] => rows.filter((r) => has(r, bit)).map((r) => yearOf(meta, r))
@@ -256,11 +330,12 @@ function dollarTicks(top: number): RuleTick[] {
   return buildYTicks(lattice, mmAxisFormatterFor(lattice.ceiling)).map((t) => ({ value: t.dollars, label: t.label }))
 }
 
-/** The ran-out band and its metric for the shown future (the band only where the year falls in the drawn range). */
-function ranOutOf(input: RuleChartInput, shown: readonly LedgerYearRow[], drawn: readonly LedgerYearRow[], pair: boolean): { readonly band?: RuleRanOut; readonly line: string } {
+/** The ran-out band and its metric for the shown future (the band only where the year falls in the drawn range). A run
+ *  that lasts says so of the RULE's run by name (U10's B-H1: the plan as entered can run out in the same future). */
+function ranOutOf(input: RuleChartInput, shown: readonly LedgerYearRow[], drawn: readonly LedgerYearRow[], pair: boolean, rule: string): { readonly band?: RuleRanOut; readonly line: string } {
   const steady = input.future === 'steady'
   const last = shown.at(-1)
-  if (last === undefined || !last.ranOut) return { line: slots.rdShortNone(steady) }
+  if (last === undefined || !last.ranOut) return { line: slots.rdRuleShortNone(rule, steady) }
   const year = yearOf(input.rows.meta, last)
   if (drawn.length === 0 || last.t < firstRetiredT(input.rows.meta)) return { line: slots.analysisRanOut([{ name: input.self, year }], steady, null) }
   const ages = agesIn(input.rows.meta, last)
@@ -389,7 +464,7 @@ export function guardrailsChart(input: RuleChartInput): GuardrailsChartView | nu
     const pct = pctOfX(pts[0]!.value)
     const name = line === 'cut' ? slots.rdRuleCutLine(pct) : slots.rdRuleRaiseLine(pct)
     const ends = pts.at(-1)!.year < lastYear ? slots.rdRuleLineEnds(line, pts.at(-1)!.year, age) : null
-    return { view: { id: line, name, points: pts, description: [`${name}.`, ...(ends !== null ? [ends] : [])].join(' ') }, note: ends }
+    return { view: { id: line, name, points: pts, more: ends ?? '' }, note: ends }
   }
   const cutLine = lineOf('cut')
   const raiseLine = lineOf('raise')
@@ -397,54 +472,118 @@ export function guardrailsChart(input: RuleChartInput): GuardrailsChartView | nu
   // ── The sentences, each built once ──
   const fired = firedSentences(meta, drawn)
   const tested = drawn.filter((r) => ry(r).test !== undefined)
-  const firstTested = tested[0]
   const calculated = g.startingRate === 'calculated'
   const steadyQuiet = input.future === 'steady' && calculated && fired.length === 0 && tested.length > 0 && tested.every((r) => pctOfX(ry(r).test!.x) === '100')
+  // The rule's START-year row: the future's first row the rule's own settle wrote (a test, or any flag). Its watched rate
+  // is the very rate `settleRuleYear` anchored on, so the level the bars rest at while spending and savings move together
+  // is own ÷ typed (`centreScale = typed ÷ own`, kept at 1 where the own rate is 0), worked out ONCE from it, never from
+  // the first tested bar (the council of 2026-12-13, wf_94381d87-c55: a start year with no test is not the first bar).
+  const startRow = shown.find((r) => ry(r).test !== undefined || ry(r).events !== 0)
+  const ownStart = startRow === undefined ? 0 : ry(startRow).watchedRate
+  const typedShare = calculated ? null : (g.startingRate as number)
+  const level = typedShare === null || !(ownStart > 0) ? '100' : pctOfX(ownStart / typedShare)
   const typed =
-    !calculated && firstTested !== undefined
-      ? slots.rdRuleTypedStart(pctWords(g.startingRate as number), yearOf(meta, firstTested), input.self, pctWords(ry(firstTested).watchedRate), pctOfX(ry(firstTested).test!.x))
+    typedShare !== null && startRow !== undefined
+      ? slots.rdRuleTypedStart(pctWords(typedShare), yearOf(meta, startRow), input.self, ownStart > 0 ? pctWords(ownStart) : null, level)
       : null
   const explainer = [copy.rdRuleExplainerLead, typed ?? copy.rdRuleExplainerMatch, copy.rdRuleExplainerHigher].join(' ')
+  // The first death's restart (the reset flag): from it the bars rest at 100% whatever the start (`centreScale = m`).
+  const resetRow = shown.find((r) => has(r, RULE_EVENT.reset))
+  const restartScope =
+    typedShare !== null && level !== '100' && resetRow !== undefined && drawn.some((x) => x.t > resetRow.t && ry(x).test !== undefined) ? yearOf(meta, resetRow) : null
   const blanks = blankWords(meta, drawn)
-  const held = (kind: 'cut' | 'raise' | 'skip', bit: number): string[] => {
-    const years = yearsWith(meta, drawn, bit)
-    return years.length > 0 ? [slots.rdRuleHeld(kind, years)] : []
+  const essentials = essentialsWords(settings, input.medicalApart)
+
+  // A held cut or skip, with why (the council of 2026-12-13, wf_d239fe29-a5a): one sentence per recorded cause set, each
+  // built once and read by the notes, the chart's description and the held year's own point. A row whose flag carries no
+  // record (the engine throws on one, so none should reach here) keeps the flag's own fact, never a cause guessed.
+  const heldWhy = (kind: 'cut' | 'skip', bit: number): { readonly sentences: readonly string[]; readonly byYear: ReadonlyMap<number, string> } => {
+    const groups = new Map<string, { readonly record: RuleHeldRecord | undefined; readonly years: number[] }>()
+    for (const r of drawn.filter((x) => has(x, bit))) {
+      const record = kind === 'cut' ? ry(r).heldCut : ry(r).heldSkip
+      const covered = record !== undefined && (record.causes.includes('watched-covered') || record.causes.includes('landing-covered'))
+      const key = record === undefined ? 'none' : JSON.stringify([record.causes, record.residual ?? null, covered && record.drew])
+      const group = groups.get(key) ?? { record, years: [] }
+      group.years.push(yearOf(meta, r))
+      groups.set(key, group)
+    }
+    const byYear = new Map<number, string>()
+    const sentences = [...groups.values()]
+      .sort((a, b) => a.years[0]! - b.years[0]!)
+      .map(({ record, years }) => {
+        const s = record === undefined ? slots.rdRuleHeld(kind, years) : slots.rdRuleHeldWhy(kind, years, record.causes, record.residual, record.drew, essentials)
+        for (const y of years) byYear.set(y, s)
+        return s
+      })
+    return { sentences, byYear }
   }
-  // A raise the level line alone stopped, grouped by the level line's printed percent (it moves at a first death).
-  const blocked = tested.filter((r) => ry(r).test!.raiseBlockedByLevel)
+  const heldCut = heldWhy('cut', RULE_EVENT.cutWithheld)
+  const heldSkip = heldWhy('skip', RULE_EVENT.skipWithheld)
+  // A raise held back keeps its flag's own fact (a raise's held causes are filed, not recorded).
+  const raiseHeldYears = yearsWith(meta, drawn, RULE_EVENT.raiseWithheld)
+  const heldRaise = raiseHeldYears.length > 0 ? [slots.rdRuleHeld('raise', raiseHeldYears)] : []
+
+  // A raise the level line alone stopped, grouped by where its level comes from (the start, or the restart after a first
+  // death) and its printed percent. The level is the raise trigger's share of the starting share (`guardrailsDue`), the
+  // starting share read from its own row: the start year's drawn share, the typed share, or the restart year's.
+  const part = slots.rdRuleTriggerPart(pctOfX(1 - g.raiseTriggerShare))
   const blockedGroups = new Map<string, LedgerYearRow[]>()
-  for (const r of blocked) {
-    const level = pctWords(ry(r).test!.levelLine)
-    blockedGroups.set(level, [...(blockedGroups.get(level) ?? []), r])
+  for (const r of tested.filter((x) => ry(x).test!.raiseBlockedByLevel)) {
+    const segment = resetRow !== undefined && r.t > resetRow.t ? 'restart' : 'start'
+    const key = `${segment}|${pctWords(ry(r).test!.levelLine)}`
+    blockedGroups.set(key, [...(blockedGroups.get(key) ?? []), r])
   }
-  const blockedSentences = [...blockedGroups.entries()].map(([level, rows]) =>
-    slots.rdRuleBlocked(
+  const blockedSentences = [...blockedGroups.entries()].map(([key, rows]) => {
+    const [segment, level] = key.split('|') as ['start' | 'restart', string]
+    const anchor =
+      segment === 'restart'
+        ? { kind: 'restart' as const, pct: pctFine(ry(resetRow!).watchedRate), year: yearOf(meta, resetRow!), self: input.self }
+        : typedShare !== null
+          ? { kind: 'typed' as const, pct: pctWords(typedShare) }
+          : { kind: 'start' as const, pct: pctFine(ownStart), year: startRow === undefined ? yearOf(meta, first) : yearOf(meta, startRow), self: input.self }
+    return slots.rdRuleBlocked(
       rows.map((r) => ({ year: yearOf(meta, r), pct: pctWords(ry(r).watchedRate), value: ry(r).watchedRate })),
       level,
-    ),
-  )
-  const essentials = yearsWith(meta, drawn, RULE_EVENT.heldAtEssentials)
-  const essentialsSentence = essentials.length > 0 ? [slots.rdRuleAtEssentials(essentials, essentialsWords(settings))] : []
+      part,
+      anchor,
+    )
+  })
+  const essentialsRows = drawn.filter((r) => has(r, RULE_EVENT.heldAtEssentials))
+  const essentialsSentence = (() => {
+    if (essentialsRows.length === 0) return []
+    const d = essentialsDollars(essentialsRows)
+    return [slots.rdRuleAtEssentials(essentialsRows.map((r) => yearOf(meta, r)), essentials, d.low, d.high)]
+  })()
+  const stepDown = survivorStep(meta, shown, drawn, input.self)
 
-  const lead = `${explainer} ${copy.rdRuleNotOnPlan}`
+  const working = stillWorkingLead(input, yearOf(meta, first), rule, true)
+  const lead = [explainer, slots.rdRuleBarDoesntShow(level, restartScope), ...(working !== null ? [working] : [])].join(' ')
+  // The held sentences sit before the line-ends notes (the council's same-commit list).
   const checkNotes = [
     ...(steadyQuiet ? [slots.rdRuleSteadyNeverActs(input.self)] : []),
     ...blanks.sentences,
+    ...heldCut.sentences,
+    ...heldRaise,
     ...(cutLine.note !== null ? [cutLine.note] : []),
     ...(raiseLine.note !== null ? [raiseLine.note] : []),
-    ...held('cut', RULE_EVENT.cutWithheld),
-    ...held('raise', RULE_EVENT.raiseWithheld),
     ...blockedSentences,
   ]
-  const spendNotes = [...(fired.length > 0 ? fired : steadyQuiet ? [] : [copy.rdRuleNothingFired]), ...essentialsSentence, ...held('skip', RULE_EVENT.skipWithheld)]
+  const spendNotes = [
+    ...(fired.length > 0 ? fired : steadyQuiet ? [] : [copy.rdRuleNothingFired]),
+    ...essentialsSentence,
+    ...heldSkip.sentences,
+    ...(stepDown !== null ? [stepDown] : []),
+  ]
 
   // ── The check chart ──
   const taken = (r: LedgerYearRow) => formatDeltaDollar(ry(r).livingTaken ?? 0)
   const entered = (r: LedgerYearRow) => formatDeltaDollar(ry(r).livingEntered ?? 0)
+  // A held bar's point carries its year's held sentences after its reading.
+  const heldOn = (y: number): string[] => [...(heldCut.byYear.has(y) ? [heldCut.byYear.get(y)!] : []), ...(raiseHeldYears.includes(y) ? heldRaise : [])]
   const bars: RuleYearPoint[] = tested.map((r) => ({
     year: yearOf(meta, r),
     value: ry(r).test!.x,
-    point: slots.rdRuleBarPoint(n(r), pctOfX(ry(r).test!.x), rule, taken(r), entered(r)),
+    point: [slots.rdRuleBarPoint(n(r), pctOfX(ry(r).test!.x), rule, taken(r), entered(r)), ...heldOn(yearOf(meta, r))].join(' '),
   }))
   const blankPoints: RuleYearPoint[] = drawn
     .filter((r) => ry(r).test === undefined)
@@ -455,7 +594,6 @@ export function guardrailsChart(input: RuleChartInput): GuardrailsChartView | nu
     points: tested.filter((r) => has(r, bit)).map((r) => ({ year: yearOf(meta, r), value: ry(r).test!.x + top * RULE_MARK_LIFT, point: slots.rdRuleMarkPoint(n(r), kind) })),
   })
   const lines = [cutLine.view, raiseLine.view].filter((l): l is RuleLineView => l !== null)
-  const lineWords = lines.map((l) => l.description)
   const check: RuleCheckChart = {
     title: copy.rdRuleCheckTitle,
     bars,
@@ -464,7 +602,15 @@ export function guardrailsChart(input: RuleChartInput): GuardrailsChartView | nu
     marks: [checkMark('cut', RULE_EVENT.cut, copy.rdRuleCut), checkMark('raise', RULE_EVENT.raise, copy.rdRuleRaise)],
     ticks,
     top,
-    description: [...lineWords, ...fired, ...blanks.sentences, ...held('cut', RULE_EVENT.cutWithheld), ...held('raise', RULE_EVENT.raiseWithheld), ...blockedSentences, ...(steadyQuiet ? [slots.rdRuleSteadyNeverActs(input.self)] : fired.length === 0 ? [copy.rdRuleNothingFired] : [])].join(' '),
+    description: [
+      ...lines.map(lineWords),
+      ...fired,
+      ...blanks.sentences,
+      ...heldCut.sentences,
+      ...heldRaise,
+      ...blockedSentences,
+      ...(steadyQuiet ? [slots.rdRuleSteadyNeverActs(input.self)] : fired.length === 0 ? [copy.rdRuleNothingFired] : []),
+    ].join(' '),
   }
 
   // ── The spending chart: the marks sit over the year's higher figure, a second mark in one year over the first ──
@@ -485,26 +631,31 @@ export function guardrailsChart(input: RuleChartInput): GuardrailsChartView | nu
     id: 'entered',
     name: copy.rdRuleEntered,
     points: living.map((r) => ({ year: yearOf(meta, r), value: ry(r).livingEntered! })),
-    description: `${copy.rdRuleEntered}.`,
+    more: '',
   }
   const spend: RuleSpendChart = {
     title: copy.rdRuleTakenGuardrails,
     takenName: copy.rdRuleTakenGuardrails,
-    taken: living.map((r) => ({ year: yearOf(meta, r), value: ry(r).livingTaken!, point: slots.rdRuleSpendPoint(n(r), rule, taken(r), entered(r)) })),
+    // A year whose skipped raise was held back carries why after its spending (the skip shows on this chart).
+    taken: living.map((r) => {
+      const y = yearOf(meta, r)
+      return { year: y, value: ry(r).livingTaken!, point: [slots.rdRuleSpendPoint(n(r), rule, taken(r), entered(r)), ...(heldSkip.byYear.has(y) ? [heldSkip.byYear.get(y)!] : [])].join(' ') }
+    }),
     lines: [enteredLine],
     marks: [spendMark('cut', RULE_EVENT.cut, copy.rdRuleCut), spendMark('raise', RULE_EVENT.raise, copy.rdRuleRaise), spendMark('skip', RULE_EVENT.skip, copy.rdRuleSkip)],
     ticks: spendTicks,
     top: spendTop,
-    description: [...(fired.length > 0 ? fired : [copy.rdRuleNothingFired]), ...essentialsSentence, ...held('skip', RULE_EVENT.skipWithheld)].join(' '),
+    description: [...(fired.length > 0 ? fired : [copy.rdRuleNothingFired]), ...essentialsSentence, ...heldSkip.sentences, ...(stepDown !== null ? [stepDown] : [])].join(' '),
   }
 
-  const short = ranOutOf(input, shown, drawn, true)
+  const short = ranOutOf(input, shown, drawn, true, rule)
   const total = totalLine(input, drawn, rule)
   const counts = slots.rdRuleCounts(
     yearsWith(meta, drawn, RULE_EVENT.cut).length,
     yearsWith(meta, drawn, RULE_EVENT.raise).length,
     yearsWith(meta, drawn, RULE_EVENT.skip).length,
   )
+  const asEntered = asEnteredRanOut(meta, drawn)
   return {
     kind: 'guardrails',
     ...input.axis,
@@ -515,7 +666,8 @@ export function guardrailsChart(input: RuleChartInput): GuardrailsChartView | nu
     lead,
     checkNotes,
     spendNotes,
-    metrics: [...(total !== null ? [total] : []), counts, short.line],
+    // The pointer to the side's odds where no line above already gives it (the steady sentence does).
+    metrics: [...(total !== null ? [total] : []), counts, short.line, ...(asEntered !== null ? [asEntered] : []), ...(steadyQuiet ? [] : [slots.rdRuleOddsPointer(input.self)])],
     notes: input.tail,
     updating: input.updating,
   }
@@ -527,9 +679,6 @@ export function ruleFired(meta: TableMeta, rows: readonly LedgerYearRow[]): bool
 }
 
 // ── Floor and Ceiling ──────────────────────────────────────────────────────────────────────────────────────────────
-
-/** A cent, the tolerance whether Floor and Ceiling moved a year (`LedgerRuleYear.events`' own doc). */
-const CENT = 0.01
 
 /** Did Floor and Ceiling move this year's spending (its taken against its entered, at a cent)? */
 export const floorCeilingMoved = (r: LedgerYearRow): boolean =>
@@ -553,23 +702,33 @@ export function floorCeilingChart(input: RuleChartInput): FloorCeilingChartView 
   const ticks = dollarTicks(maxSpend * 1.05)
   const living = drawn.filter((r) => ry(r).livingTaken !== undefined && ry(r).livingEntered !== undefined)
   const bounded = drawn.filter((r) => ry(r).bounds !== undefined)
-  const lowerName = slots.rdRuleLowerLimit(String(Math.round((1 - settings.lowerShare) * 100)), input.self)
-  const upperName = slots.rdRuleUpperLimit(String(Math.round((1 + settings.upperShare) * 100)), input.self)
+  const lowerName = slots.rdRuleLowerLimit(String(Math.round((1 - settings.lowerShare) * 100)))
+  const upperName = slots.rdRuleUpperLimit(String(Math.round((1 + settings.upperShare) * 100)))
   const fmt = formatDeltaDollar
   const lines: RuleLineView[] = [
-    { id: 'entered', name: copy.rdRuleEntered, points: living.map((r) => ({ year: yearOf(meta, r), value: ry(r).livingEntered! })), description: `${copy.rdRuleEntered}.` },
-    { id: 'lower', name: lowerName, points: bounded.map((r) => ({ year: yearOf(meta, r), value: ry(r).bounds!.lower })), description: `${lowerName}.` },
-    { id: 'upper', name: upperName, points: bounded.map((r) => ({ year: yearOf(meta, r), value: ry(r).bounds!.upper })), description: `${upperName}.` },
+    { id: 'entered', name: copy.rdRuleEntered, points: living.map((r) => ({ year: yearOf(meta, r), value: ry(r).livingEntered! })), more: '' },
+    { id: 'lower', name: lowerName, points: bounded.map((r) => ({ year: yearOf(meta, r), value: ry(r).bounds!.lower })), more: '' },
+    { id: 'upper', name: upperName, points: bounded.map((r) => ({ year: yearOf(meta, r), value: ry(r).bounds!.upper })), more: '' },
   ]
   const atLower = yearsWith(meta, drawn, RULE_EVENT.atLowerBound)
   const atUpper = yearsWith(meta, drawn, RULE_EVENT.atUpperBound)
-  const kept = yearsWith(meta, drawn, RULE_EVENT.heldAtEssentials)
+  const keptRows = drawn.filter((r) => has(r, RULE_EVENT.heldAtEssentials))
   const moved = living.some(floorCeilingMoved)
+  // On a steady market the rule reads savings against the steady path itself (`openRuleYear`), so it moves no year for
+  // any plan: said as that fact, never as relief (U10's B-H4); a rough future that moved nothing keeps its own words.
+  const steadyNever = !moved && input.future === 'steady'
+  const kept = (() => {
+    if (keptRows.length === 0) return []
+    const d = essentialsDollars(keptRows)
+    return [slots.rdRuleEssentialsKept(keptRows.map((r) => yearOf(meta, r)), essentialsWords(settings, input.medicalApart), d.low, d.high)]
+  })()
+  const stepDown = survivorStep(meta, shown, drawn, input.self)
   const sentences = [
     ...(atLower.length > 0 ? [slots.rdRuleAtLimit('lower', atLower)] : []),
     ...(atUpper.length > 0 ? [slots.rdRuleAtLimit('upper', atUpper)] : []),
-    ...(kept.length > 0 ? [slots.rdRuleEssentialsKept(kept, essentialsWords(settings))] : []),
-    ...(moved ? [] : [copy.rdFloorCeilingNothingMoved]),
+    ...kept,
+    ...(moved ? [] : [steadyNever ? slots.rdRuleFloorCeilingSteady(input.self) : copy.rdFloorCeilingNothingMoved]),
+    ...(stepDown !== null ? [stepDown] : []),
   ]
   const spend: RuleSpendChart = {
     title: copy.rdRuleTakenFloorCeiling,
@@ -589,17 +748,23 @@ export function floorCeilingChart(input: RuleChartInput): FloorCeilingChartView 
     marks: [],
     ticks,
     top: ticks.at(-1)!.value,
-    description: [...lines.map((l) => l.description), ...sentences].join(' '),
+    // The main series first (U10's B-O2: the description opened on the dashed line and never named the area), then the
+    // three lines, then the year sentences.
+    description: [`${copy.rdRuleTakenFloorCeiling}.`, ...lines.map(lineWords), ...sentences].join(' '),
   }
-  const short = ranOutOf(input, shown, drawn, false)
+  const short = ranOutOf(input, shown, drawn, false, rule)
   const total = totalLine(input, drawn, rule)
+  const asEntered = asEnteredRanOut(meta, drawn)
+  const working = stillWorkingLead(input, yearOf(meta, first), rule, false)
   return {
     kind: 'floor-ceiling',
     ...input.axis,
+    lead: [copy.rdFloorCeilingLead, ...(working !== null ? [working] : [])].join(' '),
     spend,
     years: { from: yearOf(meta, first), through: yearOf(meta, last) },
     ...(short.band !== undefined ? { ranOut: short.band } : {}),
-    metrics: [...(total !== null ? [total] : []), short.line],
+    // The pointer to the side's odds where no line already gives it (the steady sentence does).
+    metrics: [...(total !== null ? [total] : []), short.line, ...(asEntered !== null ? [asEntered] : []), ...(steadyNever ? [] : [slots.rdRuleOddsPointer(input.self)])],
     notes: [...sentences, ...input.tail],
     updating: input.updating,
   }

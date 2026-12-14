@@ -1186,6 +1186,10 @@ const scopePlanLine = (rule: string): string => slots.ruleScopePlan(rule, slots.
 /** A slot's words up to the first argument (the part no figure changes). */
 const slotHead = (render: (marker: string) => string): string => render('\u0000').split('\u0000')[0]!
 
+/** The Guardrails lead's warning (the council of 2026-12-13, wf_94381d87-c55): its words after the level, the same in every
+ *  form (a calculated start's 100%, a typed start's resting level, a restart's scoped form). */
+const BAR_DOESNT_SHOW = slots.rdRuleBarDoesntShow('\u0000', null).split('\u0000')[1]!.replace(/^%\s*/, '')
+
 /**
  * Gap 9's U7: a styled plan's Probability on either route, and KTD16's style-only line on Probability, Comparisons and
  * Retirement Details. States are numbered in user order, so a panel bundle copies them as they stand. The style-only
@@ -1517,7 +1521,7 @@ async function captureRuleCharts(page: Page, outDir: string, first: number, slug
       page,
       path.join(outDir, `${first + i}-details-${slug}-${f.name}`),
       `Retirement Details, “${label}”, the ${f.name} future (${ids.join(' and ')})`,
-      [label, f.label, ...(style === 'guardrails' ? [copy.rdRuleNotOnPlan] : []), ...extra],
+      [label, f.label, ...(style === 'guardrails' ? [BAR_DOESNT_SHOW] : []), ...extra],
       page.locator('main.result'),
     )
   }

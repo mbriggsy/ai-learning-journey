@@ -4,9 +4,10 @@ import { copy, slots } from '../copy'
 /**
  * Gap 9's U8, the rule charts' words (the council's ruling, `docs/decisions/spending-rule-council-u8-chart.md`, item 5;
  * the plan's "Step 3 as ruled", item 4): none of the ruling's banned words in any new key, every slot rendered through
- * each branch it has. The banned list is the ruling's. One key NEGATES "on plan" and is the ruling's own warning
- * (`rdRuleNotOnPlan`, "100% is not on plan"): it is the only exemption, and only for that phrase. "Floor and Ceiling" is the
- * rule's own name; the bare word for the essentials is banned (R21).
+ * each branch it has. The banned list is the ruling's, with no exemption: the one key that negated "on plan" ("100% is not
+ * on plan.") left at U10's fix round for `rdRuleBarDoesntShow` (the council of 2026-12-13, wf_94381d87-c55), whose
+ * forms are rendered below at every resting level the council named. "Floor and Ceiling" is the rule's own name; the
+ * bare word for the essentials is banned (R21).
  */
 
 const BANNED: readonly RegExp[] = [
@@ -38,15 +39,45 @@ const SLOT_WORDS: Readonly<Record<string, string>> = {
   rdRuleRaiseLine: slots.rdRuleRaiseLine('80'),
   rdRuleLineEnds: [slots.rdRuleLineEnds('cut', 2037, 80), slots.rdRuleLineEnds('raise', 2037, 80)].join(' '),
   rdRuleLineNone: [slots.rdRuleLineNone('cut', 80), slots.rdRuleLineNone('raise', 80)].join(' '),
-  rdRuleTypedStart: [slots.rdRuleTypedStart('4.0', 2033, 'your plan', '5.1', '127'), slots.rdRuleTypedStart('4.0', 2033, 'this what-if', '4.0', '100')].join(' '),
+  rdRuleTypedStart: [
+    slots.rdRuleTypedStart('4.0', 2033, 'your plan', '5.1', '127'),
+    slots.rdRuleTypedStart('4.0', 2033, 'this what-if', '4.0', '100'),
+    slots.rdRuleTypedStart('5.0', 2026, 'your plan', '4.2', '84'),
+    slots.rdRuleTypedStart('5.0', 2026, 'your plan', null, '100'),
+  ].join(' '),
+  rdRuleBarDoesntShow: [
+    slots.rdRuleBarDoesntShow('100', null),
+    slots.rdRuleBarDoesntShow('84', null),
+    slots.rdRuleBarDoesntShow('84', 2043),
+    slots.rdRuleBarDoesntShow('115', 2043),
+    slots.rdRuleBarDoesntShow('127', null),
+  ].join(' '),
+  rdRuleStillWorking: [slots.rdRuleStillWorking(2035, 'Guardrails', true), slots.rdRuleStillWorking(2035, 'Floor and Ceiling', false)].join(' '),
+  rdRuleFloorCeilingSteady: slots.rdRuleFloorCeilingSteady('your plan'),
+  rdRuleOddsPointer: slots.rdRuleOddsPointer('this what-if'),
+  rdRuleTriggerPart: [slots.rdRuleTriggerPart('80'), slots.rdRuleTriggerPart('75')].join(' '),
+  rdRuleHeldWhy: (['cut', 'skip'] as const)
+    .flatMap((k) => [
+      slots.rdRuleHeldWhy(k, [2036, 2037, 2038], ['watched-covered', 'landing-covered'], undefined, true, 'your essentials'),
+      slots.rdRuleHeldWhy(k, [2036], [k === 'cut' ? 'cut-size-zero' : 'no-price-rise', 'watched-covered', 'last-year'], undefined, false, 'your essentials'),
+      slots.rdRuleHeldWhy(k, [2036], ['no-living-next-year'], undefined, true, 'your essentials'),
+      slots.rdRuleHeldWhy(k, [2036], ['landing-covered', 'essentials'], undefined, true, 'your essentials'),
+      slots.rdRuleHeldWhy(k, [2036], [], k === 'cut' ? 'skip-instead' : 'cut-instead', true, 'your essentials'),
+      slots.rdRuleHeldWhy(k, [2036], [], 'under-a-cent', true, 'your essentials'),
+    ])
+    .join(' '),
+  rdRuleShortNone: [slots.rdRuleShortNone('Guardrails', true), slots.rdRuleShortNone('Floor and Ceiling', false)].join(' '),
+  rdRuleAsEnteredRanOut: slots.rdRuleAsEnteredRanOut(2044),
+  rdRuleSurvivorStep: slots.rdRuleSurvivorStep(2043, 'your plan'),
   rdRuleRestart: [slots.rdRuleRestart(2043, true), slots.rdRuleRestart(2043, false)].join(' '),
   rdRuleSteadyNeverActs: slots.rdRuleSteadyNeverActs('your plan'),
   rdRuleFired: (['cut', 'raise', 'skip'] as const).flatMap((k) => [slots.rdRuleFired(k, true, [2034]), slots.rdRuleFired(k, false, [2030, 2031, 2032, 2034])]).join(' '),
-  rdRuleAtEssentials: slots.rdRuleAtEssentials([2038, 2039, 2040], 'your essentials'),
+  rdRuleAtEssentials: [slots.rdRuleAtEssentials([2038, 2039, 2040], 'your essentials', '41,600', '41,600'), slots.rdRuleAtEssentials([2038, 2050], 'your essentials', '38,000', '41,600')].join(' '),
   rdRuleHeld: (['cut', 'raise', 'skip'] as const).map((k) => slots.rdRuleHeld(k, [2036])).join(' '),
   rdRuleBlocked: [
-    slots.rdRuleBlocked([{ year: 2047, pct: '5.1', value: 0.051 }], '4.6'),
-    slots.rdRuleBlocked([2047, 2048, 2049, 2050].map((year, i) => ({ year, pct: `5.${i}`, value: 0.05 + i / 1000 })), '4.6'),
+    slots.rdRuleBlocked([{ year: 2047, pct: '5.1', value: 0.051 }], '4.6', 'four fifths', { kind: 'start', pct: '5.8', year: 2035, self: 'your plan' }),
+    slots.rdRuleBlocked([2047, 2048, 2049, 2050].map((year, i) => ({ year, pct: `5.${i}`, value: 0.05 + i / 1000 })), '4.6', 'four fifths', { kind: 'restart', pct: '5.8', year: 2046, self: 'this what-if' }),
+    slots.rdRuleBlocked([{ year: 2030, pct: '4.1', value: 0.041 }], '4.0', '75%', { kind: 'typed', pct: '5.0' }),
   ].join(' '),
   rdRuleStarts: slots.rdRuleStarts(2033),
   rdRuleNoRails: (['ran-out-as-entered', 'no-entered-dollars', 'no-steady-savings', 'no-reading'] as const).map((c) => slots.rdRuleNoRails(c, [2044])).join(' '),
@@ -59,10 +90,10 @@ const SLOT_WORDS: Readonly<Record<string, string>> = {
   rdRuleMarkPoint: (['cut', 'raise', 'skip'] as const).map((k) => slots.rdRuleMarkPoint(slots.rdRuleAt('Year', 2034, 2034), k)).join(' '),
   rdRuleSpendPoint: slots.rdRuleSpendPoint(slots.rdRuleAt('Year', 2035, 2035), 'Guardrails', '47,000', '60,000'),
   rdRuleLimitPoint: slots.rdRuleLimitPoint(slots.rdRuleAt('Year', 2031, 2031), '66,000', '78,000', '66,000', '94,000'),
-  rdRuleLowerLimit: slots.rdRuleLowerLimit('85', 'your plan'),
-  rdRuleUpperLimit: slots.rdRuleUpperLimit('120', 'your plan'),
+  rdRuleLowerLimit: slots.rdRuleLowerLimit('85'),
+  rdRuleUpperLimit: slots.rdRuleUpperLimit('120'),
   rdRuleAtLimit: [slots.rdRuleAtLimit('lower', [2031]), slots.rdRuleAtLimit('upper', [2031])].join(' '),
-  rdRuleEssentialsKept: slots.rdRuleEssentialsKept([2040], 'your essentials'),
+  rdRuleEssentialsKept: slots.rdRuleEssentialsKept([2040], 'your essentials', '41,600', '41,600'),
 }
 /** The Living drawer's trigger words, rewritten in the same build (item 11). */
 const DRAWER_KEYS = ['spendStyleGuardrailsHelp', 'spendStyleCutTriggerLabel', 'spendStyleRaiseTriggerLabel', 'spendStyleGuardrailsLegend'] as const
@@ -80,14 +111,7 @@ describe('the rule charts’ words carry none of the ruling’s banned words', (
     ...DRAWER_KEYS.map((k): [string, string] => [k, copy[k]]),
   ]
   it.each(all)('%s', (key, words) => {
-    for (const ban of BANNED) {
-      if (key === 'rdRuleNotOnPlan' && ban.source === 'on plan') continue
-      expect(words, `${key}: ${ban}`).not.toMatch(ban)
-    }
-  })
-
-  it('the one exemption is the warning itself, and it negates', () => {
-    expect(copy.rdRuleNotOnPlan.startsWith('100% is not on plan.')).toBe(true)
+    for (const ban of BANNED) expect(words, `${key}: ${ban}`).not.toMatch(ban)
   })
 
   it('PLANTED: a banned word in a key fails the same check (the grep is not vacuous)', () => {
@@ -95,6 +119,34 @@ describe('the rule charts’ words carry none of the ruling’s banned words', (
     expect(BANNED.some((b) => b.test(planted))).toBe(true)
     expect(BANNED.some((b) => b.test('a floor of $40,000'))).toBe(true)
     expect(BANNED.some((b) => b.test('Floor and Ceiling'))).toBe(false)
+  })
+})
+
+describe('a held cut or skip names why, in the held-cause council’s words (wf_d239fe29-a5a)', () => {
+  it('never "only", "saved nothing" or "could not lower" (the Honesty Hawk’s veto), in any form', () => {
+    for (const w of SLOT_WORDS.rdRuleHeldWhy!.split('. ')) expect(w).not.toMatch(/\bonly\b|saved nothing|could not lower/i)
+  })
+  it('one cause: its clause after the colon; the covered cause names whose spending and, where the year drew, the taxes and premiums', () => {
+    expect(slots.rdRuleHeldWhy('cut', [2036, 2037, 2038, 2039], ['watched-covered', 'landing-covered'], undefined, true, 'your essentials')).toBe(
+      'Each year from 2036 to 2039 a cut was due and moved no spending: your income already paid that year’s and the next year’s spending with Guardrails, so B9’s rule held the cut back. Your savings still paid that year’s taxes and health premiums.',
+    )
+    expect(slots.rdRuleHeldWhy('skip', [2041], ['landing-covered'], undefined, false, 'your essentials')).toBe(
+      'In 2041 a skipped raise was due and moved no spending: your income already paid the next year’s spending with Guardrails, so B9’s rule kept the raise for inflation.',
+    )
+    expect(slots.rdRuleHeldWhy('cut', [2042], ['essentials'], undefined, true, 'your essentials')).toBe(
+      'In 2042 a cut was due and moved no spending: the next year had nothing left above your essentials for a cut to take.',
+    )
+  })
+  it('two or more causes: "each of these alone held it back", the size first, then the record’s order', () => {
+    expect(slots.rdRuleHeldWhy('cut', [2036], ['cut-size-zero', 'watched-covered', 'last-year'], undefined, true, 'your essentials')).toBe(
+      'In 2036 a cut was due and moved no spending, and each of these alone held it back: your settings make each cut 0%, which turns cuts off; your income already paid that year’s spending with Guardrails, so B9’s rule held the cut back; and it came in this future’s last year, so there is no next year for a cut to show in. Your savings still paid that year’s taxes and health premiums.',
+    )
+  })
+  it('the residuals, and the skip’s twin of a size of 0', () => {
+    expect(slots.rdRuleHeldWhy('cut', [2044], [], 'skip-instead', true, 'x')).toMatch(/: skipping the raise for inflation was enough on its own for your income to pay the next year’s spending with Guardrails\.$/)
+    expect(slots.rdRuleHeldWhy('skip', [2044], [], 'cut-instead', true, 'x')).toMatch(/: a cut was enough on its own for your income to pay the next year’s spending with Guardrails\.$/)
+    expect(slots.rdRuleHeldWhy('cut', [2044], [], 'under-a-cent', true, 'x')).toMatch(/: it would have lowered the next year’s spending by less than a cent\.$/)
+    expect(slots.rdRuleHeldWhy('skip', [2044], ['no-price-rise'], undefined, true, 'x')).toMatch(/: prices did not rise that year, so there was no raise to skip\.$/)
   })
 })
 

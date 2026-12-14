@@ -31,8 +31,9 @@ export interface RuleLineInput {
   /** Its legend item's words. */
   readonly name: string
   readonly points: readonly { readonly year: number; readonly value: number }[]
-  /** Its spoken description. */
-  readonly description: string
+  /** What it says beyond its name ('' for none). The series speaks its name once, then these words (U10's B-O2: a
+   *  description that opened on the name read the name twice). */
+  readonly more: string
 }
 
 /** One kind of mark: its shape, its colour slot, its points (each with its sentence). Always present, empty where none. */
@@ -92,7 +93,13 @@ export function steppedData(points: readonly { readonly year: number; readonly v
   return out
 }
 
-/** A line's series (and, over bars, its halo under it: the page's colour, wider, so the dashes read over a column). */
+/** The check's z order (U10's B-H2): the page-coloured halo UNDER the columns, the columns, then the line over them. Over
+ *  the columns the halo erased each bar's tip within its 3 px of a line (an 84% bar painted at 76%, under the raise
+ *  line it stood above), so it now shows only between the bars, where it parts the dashes from the grid; the line stays
+ *  above the bars, and no bar is ever cut by anything drawn over it (the ruling's step 3.2). */
+export const RULE_Z = { halo: 1, columns: 2, line: 4, marks: 5 } as const
+
+/** A line's series (and, beside bars, its halo: the page's colour, wider, drawn under the columns: {@link RULE_Z}). */
 export function ruleLineSeries(line: RuleLineInput, axisOffset: number, halo: boolean): SeriesLineOptions[] {
   const data = steppedData(line.points, axisOffset)
   const base = {
@@ -105,15 +112,15 @@ export function ruleLineSeries(line: RuleLineInput, axisOffset: number, halo: bo
   }
   return [
     ...(halo
-      ? [{ ...base, id: `rule-halo-${line.id}`, name: line.name, className: RULE_CLASSES.halo, zIndex: 3, showInLegend: false, accessibility: { enabled: false }, data }]
+      ? [{ ...base, id: `rule-halo-${line.id}`, name: line.name, className: RULE_CLASSES.halo, zIndex: RULE_Z.halo, showInLegend: false, accessibility: { enabled: false }, data }]
       : []),
     {
       ...base,
       id: `rule-line-${line.id}`,
       name: line.name,
       className: `${RULE_CLASSES.line} ${RULE_CLASSES.line}--${line.id}`,
-      zIndex: 4,
-      accessibility: { exposeAsGroupOnly: true, description: line.description },
+      zIndex: RULE_Z.line,
+      accessibility: { exposeAsGroupOnly: true, ...(line.more !== '' ? { description: line.more } : {}) },
       data,
     },
   ]
@@ -128,7 +135,7 @@ export function ruleMarkSeries(mark: RuleMarkInput, axisOffset: number): SeriesS
     name: mark.name,
     colorIndex: look.colorIndex,
     className: `${RULE_CLASSES.mark} ${RULE_CLASSES.mark}--${mark.id}`,
-    zIndex: 5,
+    zIndex: RULE_Z.marks,
     animation: false,
     marker: { symbol: look.symbol, radius: RULE_MARK_RADIUS },
     data: mark.points.map((p): PointOptionsObject => ({ x: p.year + axisOffset, y: p.value, custom: { point: p.point } })),
@@ -171,6 +178,11 @@ export function ruleSpendOptions(input: RuleSpendInput): Options {
     marker: { enabled: false },
     connectNulls: false,
     zIndex: 1,
+    // A year's width on the axis, as the check's columns hold (U10's B-L1): Highcharts pads an x axis by half the widest
+    // series' point range at each end (`Axis.setAxisTranslation`), a column's year but an area's 0, so the pair's two
+    // axes ran on two scales over one year range and the check's ticked an age the spending's did not (65 against 70 on
+    // `datencguardrails`). With it the two read the same years on the same scale.
+    pointRange: 1,
     data: steppedData(input.taken.points, axisOffset),
   }
   return {

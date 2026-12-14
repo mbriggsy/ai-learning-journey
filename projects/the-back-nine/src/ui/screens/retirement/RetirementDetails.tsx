@@ -8,7 +8,8 @@
  * A SIDE'S RULE CHART (map gap 9's U8, `ruleChartView.ts`): Guardrails is two charts that always ship together, side by
  * side at the laptop seam and up and stacked below it in the same order, the rule's yearly check first: each chart its own
  * group with a visible heading, its plot a fixed height, its own sentences under it; the key metrics and the notes follow
- * under the pair (the frame's `below` layout). Floor and Ceiling is one chart in the frame's usual seat.
+ * under the pair (the frame's `below` layout). Floor and Ceiling is one chart in the frame's usual seat, its lead line
+ * (what moves spending between the limits, U10's fix round) above it.
  */
 import { lazy, type ReactNode } from 'react'
 import { useWide } from '../../kit'
@@ -31,8 +32,8 @@ const GroupedBars = lazy(() => import('@viz/charts/GroupedBars').then((m) => ({ 
 
 export const INCOME_DONUT_SIZE = 156
 export const INCOME_DONUT_PHONE = 140
-/** Floor and Ceiling's chart (U8): its legend names four lines, two of them long ("Lower limit: 85% of what your plan
- *  spends that year"). At the other charts' heights its plot kept about 70 px at his window, and on the phone its legend
+/** Floor and Ceiling's chart (U8): its legend names four lines, two of them long ("Lower limit: 85% of the spending as
+ *  entered that year", since U10's fix round). At the other charts' heights its plot kept about 70 px at his window, and on the phone its legend
  *  paged ("1/2", the upper limit cut in half: Highcharts gives a legend at most half the chart). Measured on `floorceiling`:
  *  at his window the handle sat at 672 of 731 at 236 px, so 280 fits; the phone takes 360. */
 export const LIMITS_CHART_HEIGHT = 280
@@ -278,21 +279,27 @@ export function RetirementDetailsPanel({
     updating = view.updating
     const limitsHeight: SeatHeight = wide ? LIMITS_CHART_HEIGHT : LIMITS_PHONE_HEIGHT
     body = (
-      <ChartSeat title={view.title} height={limitsHeight}>
-        <RuleSpendChart
-          chartId="rd-rule-limits"
-          taken={{ name: view.spend.takenName, points: view.spend.taken }}
-          lines={view.spend.lines}
-          marks={view.spend.marks}
-          ticks={view.spend.ticks}
-          years={view.years}
-          {...(view.ranOut !== undefined ? { ranOut: view.ranOut } : {})}
-          axisTitle={view.axisTitle}
-          axisOffset={view.axisOffset}
-          words={{ ...chartWords(view.title), description: view.spend.description }}
-          height={limitsHeight}
-        />
-      </ChartSeat>
+      <div className="flex min-w-0 flex-col gap-3 compact:gap-2">
+        {/* The chart's lead line above it (U10's B-W6), as the Guardrails pair's lead sits above the pair. */}
+        <p className="text-label text-stone-600" data-rd-rule-lead="">
+          {view.lead}
+        </p>
+        <ChartSeat title={view.title} height={limitsHeight}>
+          <RuleSpendChart
+            chartId="rd-rule-limits"
+            taken={{ name: view.spend.takenName, points: view.spend.taken }}
+            lines={view.spend.lines}
+            marks={view.spend.marks}
+            ticks={view.spend.ticks}
+            years={view.years}
+            {...(view.ranOut !== undefined ? { ranOut: view.ranOut } : {})}
+            axisTitle={view.axisTitle}
+            axisOffset={view.axisOffset}
+            words={{ ...chartWords(view.title), description: view.spend.description }}
+            height={limitsHeight}
+          />
+        </ChartSeat>
+      </div>
     )
   }
   return (

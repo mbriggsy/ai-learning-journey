@@ -78,7 +78,7 @@ const readyOf = (rows: RuleRows): Extract<RuleRows, { kind: 'ready' }> => {
   if (rows.kind !== 'ready') throw new Error(`[test setup] the rule rows are ${rows.kind}`)
   return rows
 }
-const inputOf = (settings: SpendingRule, rows: Extract<RuleRows, { kind: 'ready' }>, future: 'steady' | 'rough'): RuleChartInput => ({
+const inputOf = (settings: SpendingRule, rows: Extract<RuleRows, { kind: 'ready' }>, future: 'steady' | 'rough', working = false): RuleChartInput => ({
   settings,
   rows,
   future,
@@ -86,6 +86,8 @@ const inputOf = (settings: SpendingRule, rows: Extract<RuleRows, { kind: 'ready'
   self: copy.probabilityRuleSelfPlan,
   tail: ['TAIL'],
   updating: false,
+  medicalApart: false,
+  working,
 })
 const guard = (i: RuleChartInput): GuardrailsChartView => {
   const v = guardrailsChart(i)
@@ -101,7 +103,7 @@ const TEST = (x: number, o: Partial<NonNullable<LedgerRuleYear['test']>> = {}): 
   x,
   cutLine: 1.2,
   raiseLine: 0.8,
-  levelLine: 0.046,
+  levelLine: 0.04,
   cutOpen: true,
   raiseOpen: true,
   raiseBlockedByLevel: false,
@@ -114,10 +116,10 @@ const FIXTURE: readonly LedgerYearRow[] = [
   ROW(1, { test: TEST(1.25), events: RULE_EVENT.cut }),
   ROW(2, { test: TEST(0.75), events: RULE_EVENT.raise }),
   ROW(3, { test: TEST(0.7, { raiseBlockedByLevel: true }), watchedRate: 0.0512 }),
-  ROW(4, { test: TEST(1.3), events: RULE_EVENT.cutWithheld }),
+  ROW(4, { test: TEST(1.3), events: RULE_EVENT.cutWithheld, heldCut: { causes: ['watched-covered', 'landing-covered'], drew: true } }),
   ROW(5, { test: TEST(0.7), events: RULE_EVENT.raiseWithheld }),
   ROW(6, { test: TEST(1), events: RULE_EVENT.skip }),
-  ROW(7, { test: TEST(1.3, { cutOpen: false, raiseOpen: false }) }),
+  ROW(7, { test: TEST(1.3, { cutOpen: false, raiseOpen: false }), events: RULE_EVENT.skipWithheld, heldSkip: { causes: ['essentials'], drew: true } }),
   ROW(8, { events: RULE_EVENT.noRails, noRailsCause: 'no-entered-dollars' }),
 ]
 const GUARDRAILS: GuardrailsSettings = { style: 'guardrails', cutBeforeAge: 80, raiseBeforeAge: 80, cutTriggerShare: 0.2, raiseTriggerShare: 0.2, cutSize: 0.1, raiseSize: 0.1, skipInflationAfterLoss: true, startingRate: 'calculated' }
@@ -168,12 +170,23 @@ describe('the Guardrails view: every drawn figure is a row field', () => {
     expect(v.spend.lines.find((l) => l.id === 'entered')!.points.map((p) => p.value)).toEqual(FIXTURE.map((r) => r.ruleYear!.livingEntered))
   })
 
-  it('a move held back, a raise the level line stopped and a year with no rails each have a sentence of their own fact, no cause', () => {
-    expect(v.checkNotes).toContain(slots.rdRuleHeld('cut', [year(4)]))
+  it('a held cut and skip name their recorded causes; a held raise, a raise the level line stopped and a year with no rails their own fact', () => {
+    const heldCut = slots.rdRuleHeldWhy('cut', [year(4)], ['watched-covered', 'landing-covered'], undefined, true, copy.probabilityRuleEssentialsBudget)
+    expect(v.checkNotes).toContain(heldCut)
     expect(v.checkNotes).toContain(slots.rdRuleHeld('raise', [year(5)]))
-    expect(v.checkNotes).toContain(slots.rdRuleBlocked([{ year: year(3), pct: '5.1', value: 0.0512 }], '4.6'))
+    // The raise's level is four fifths of the start year's drawn share (row 0: 5%; `guardrailsDue`'s level line), that share
+    // to the hundredth of a percent, trailing zeros dropped.
+    expect(v.checkNotes).toContain(slots.rdRuleBlocked([{ year: year(3), pct: '5.1', value: 0.0512 }], '4.0', 'four fifths', { kind: 'start', pct: '5', year: year(0), self: copy.probabilityRuleSelfPlan }))
     expect(v.checkNotes).toContain(slots.rdRuleNoRails('no-entered-dollars', [year(8)]))
-    expect(v.spendNotes).toEqual([slots.rdRuleFired('cut', true, [year(1)]), slots.rdRuleFired('raise', false, [year(2)]), slots.rdRuleFired('skip', false, [year(6)])])
+    const heldSkip = slots.rdRuleHeldWhy('skip', [year(7)], ['essentials'], undefined, true, copy.probabilityRuleEssentialsBudget)
+    expect(v.spendNotes).toEqual([slots.rdRuleFired('cut', true, [year(1)]), slots.rdRuleFired('raise', false, [year(2)]), slots.rdRuleFired('skip', false, [year(6)]), heldSkip])
+    // The held sentences come before the line-ends notes (the council's same-commit list).
+    expect(v.checkNotes.indexOf(heldCut)).toBeLessThan(v.checkNotes.indexOf(slots.rdRuleLineEnds('cut', year(6), 80)))
+    // Each is built once and read by the description and the held year's own point.
+    expect(v.check.description).toContain(heldCut)
+    expect(v.check.bars.find((b) => b.year === year(4))!.point).toBe(`${slots.rdRuleBarPoint(slots.rdRuleAt('Year', year(4), year(4)), '130', copy.spendStyleGuardrails, formatDeltaDollar(59_600), formatDeltaDollar(60_000))} ${heldCut}`)
+    expect(v.spend.description).toContain(heldSkip)
+    expect(v.spend.taken.find((p) => p.year === year(7))!.point.endsWith(` ${heldSkip}`)).toBe(true)
   })
 
   it('the descriptions name each cut, raise and skip year, the lines’ values and where they end, and the blank year', () => {
@@ -192,10 +205,25 @@ describe('the Guardrails view: every drawn figure is a row field', () => {
   })
 
   it('the pair’s one lead paragraph: the explainer naming the check, then the warning; neither among the check’s notes', () => {
-    expect(v.lead).toBe(`${[copy.rdRuleExplainerLead, copy.rdRuleExplainerMatch, copy.rdRuleExplainerHigher].join(' ')} ${copy.rdRuleNotOnPlan}`)
+    expect(v.lead).toBe(`${[copy.rdRuleExplainerLead, copy.rdRuleExplainerMatch, copy.rdRuleExplainerHigher].join(' ')} ${slots.rdRuleBarDoesntShow('100', null)}`)
     expect(v.lead.startsWith('In the rule’s yearly check, each bar compares')).toBe(true)
     expect(v.lead).not.toContain('beside it')
-    expect(v.checkNotes.some((n) => n.includes('Each bar compares') || n.includes('each bar compares') || n.startsWith('100% is not on plan'))).toBe(false)
+    expect(v.lead).not.toContain('on plan')
+    expect(v.checkNotes.some((n) => n.includes('Each bar compares') || n.includes('each bar compares') || n.includes('doesn’t show whether both fell'))).toBe(false)
+  })
+
+  it('every line speaks its name once: the series says only its further words; the chart’s description reads both', () => {
+    const cut = v.check.lines.find((l) => l.id === 'cut')!
+    expect(cut.more).toBe(slots.rdRuleLineEnds('cut', year(6), 80))
+    expect(cut.more).not.toContain(cut.name)
+    expect(v.check.description).toContain(`${cut.name}. ${cut.more}`)
+    expect(v.spend.lines.find((l) => l.id === 'entered')!.more).toBe('')
+  })
+
+  it('the odds pointer closes the metrics where no line gives it (a fired future); the rule’s own run is named where it lasts', () => {
+    expect(v.metrics.at(-1)).toBe(slots.rdRuleOddsPointer(copy.probabilityRuleSelfPlan))
+    expect(v.metrics).toContain(slots.rdRuleShortNone(copy.spendStyleGuardrails, true))
+    expect(v.metrics.join(' ')).not.toContain(slots.rdShortNone(true))
   })
 
   it('the check’s ticks are whole percents from 0 and the 100 tick reads "100%" and nothing else', () => {
@@ -249,13 +277,70 @@ describe('fired is a RULE_FIRED bit on a present row, never events === 0', () =>
 })
 
 describe('a typed starting rate and a first death take their own words', () => {
-  it('typed: the share typed, the share the side drew in the first tested year, and the first bar', () => {
+  const typedLead = (typed: string, own: string | null, level: string, restart: number | null, startT = 0): string =>
+    `${[copy.rdRuleExplainerLead, slots.rdRuleTypedStart(typed, year(startT), copy.probabilityRuleSelfPlan, own, level), copy.rdRuleExplainerHigher].join(' ')} ${slots.rdRuleBarDoesntShow(level, restart)}`
+
+  it('typed: the share typed, the share the side drew in the start year, and the level own ÷ typed (5.08 ÷ 4.0: 127%)', () => {
     const rows = [ROW(0, { test: TEST(1.27), watchedRate: 0.0508 }), ROW(1, { test: TEST(1.1) })]
     const v = guard(inputOf({ ...GUARDRAILS, startingRate: 0.04 }, fixtureRows(rows), 'steady'))
-    expect(v.lead).toBe(`${[copy.rdRuleExplainerLead, slots.rdRuleTypedStart('4.0', year(0), copy.probabilityRuleSelfPlan, '5.1', '127'), copy.rdRuleExplainerHigher].join(' ')} ${copy.rdRuleNotOnPlan}`)
+    expect(v.lead).toBe(typedLead('4.0', '5.1', '127', null))
     expect(v.lead).not.toContain(copy.rdRuleExplainerMatch)
+    // Above 100 a cut comes sooner, not later: never the cut-line clause.
+    expect(v.lead).not.toContain('further behind')
     // Never the steady sentence under a typed rate.
     expect(v.checkNotes).not.toContain(slots.rdRuleSteadyNeverActs(copy.probabilityRuleSelfPlan))
+  })
+
+  it('typed above the plan’s own share (4.2 ÷ 5.0: 84%): the cut-line clause, and the bar-doesn’t-show line at 84%', () => {
+    const rows = [ROW(0, { test: TEST(0.84), watchedRate: 0.042 }), ROW(1, { test: TEST(0.86) })]
+    const v = guard(inputOf({ ...GUARDRAILS, startingRate: 0.05 }, fixtureRows(rows), 'steady'))
+    expect(v.lead).toBe(typedLead('5.0', '4.2', '84', null))
+    expect(slots.rdRuleTypedStart('5.0', 2026, 'your plan', '4.2', '84')).toBe(
+      'You typed the rule’s starting share, 5.0%. In 2026 your plan drew 4.2% of savings, so the bars start at 84%, not at 100%, and savings must fall further behind before a bar reaches the cut line.',
+    )
+  })
+
+  it('typed, with a tested year after the first death’s restart: the level scoped before it, 100% from the year after', () => {
+    const rows = [ROW(0, { test: TEST(0.84), watchedRate: 0.042 }), ROW(1, { test: TEST(0.86) }), ROW(2, { events: RULE_EVENT.reset }), ROW(3, { test: TEST(1) })]
+    const v = guard(inputOf({ ...GUARDRAILS, startingRate: 0.05 }, fixtureRows(rows), 'steady'))
+    expect(v.lead).toBe(typedLead('5.0', '4.2', '84', year(2)))
+    expect(slots.rdRuleBarDoesntShow('84', 2043)).toBe(
+      'A bar near 84% before 2043, or near 100% from 2044, doesn’t show whether both fell: when they fall together the bar barely moves. The living spending chart shows your spending.',
+    )
+    // No tested year after the restart: the unscoped form.
+    const ends = [...rows.slice(0, 3), ROW(3, { events: RULE_EVENT.noRails, noRailsCause: 'ran-out-as-entered' })]
+    expect(guard(inputOf({ ...GUARDRAILS, startingRate: 0.05 }, fixtureRows(ends), 'steady')).lead).toBe(typedLead('5.0', '4.2', '84', null))
+    // A calculated start rests at 100% on both sides of a restart: never scoped.
+    expect(guard(inputOf(GUARDRAILS, fixtureRows(rows), 'steady')).lead.endsWith(slots.rdRuleBarDoesntShow('100', null))).toBe(true)
+  })
+
+  it('the level comes from the start year’s row, never the first tested bar: a start year that drew nothing reads 100%', () => {
+    // The start year has no rails (it drew nothing); the first tested bar reads 110%.
+    const rows = [ROW(0, { events: RULE_EVENT.noRails, noRailsCause: 'no-entered-dollars', watchedRate: 0 }), ROW(1, { test: TEST(1.1), watchedRate: 0.05 })]
+    const v = guard(inputOf({ ...GUARDRAILS, startingRate: 0.04 }, fixtureRows(rows), 'steady'))
+    expect(v.lead).toBe(typedLead('4.0', null, '100', null))
+    expect(v.lead).not.toContain('110%')
+  })
+
+  it('a raise the level line stopped names where its level comes from: the typed share, and after a restart that year’s drawn share', () => {
+    const rows = [
+      ROW(0, { test: TEST(0.84), watchedRate: 0.042 }),
+      ROW(1, { test: TEST(0.7, { raiseBlockedByLevel: true, levelLine: 0.04 }), watchedRate: 0.045 }),
+      ROW(2, { events: RULE_EVENT.reset, watchedRate: 0.06 }),
+      ROW(3, { test: TEST(0.7, { raiseBlockedByLevel: true, levelLine: 0.048 }), watchedRate: 0.051 }),
+    ]
+    const v = guard(inputOf({ ...GUARDRAILS, startingRate: 0.05 }, fixtureRows(rows), 'steady'))
+    expect(v.checkNotes).toContain(slots.rdRuleBlocked([{ year: year(1), pct: '4.5', value: 0.045 }], '4.0', 'four fifths', { kind: 'typed', pct: '5.0' }))
+    expect(v.checkNotes).toContain(slots.rdRuleBlocked([{ year: year(3), pct: '5.1', value: 0.051 }], '4.8', 'four fifths', { kind: 'restart', pct: '6', year: year(2), self: copy.probabilityRuleSelfPlan }))
+    // A start year's share whose one-decimal form would not multiply to the level's (5.4%: four fifths is 4.32, printed 4.4):
+    // to the hundredth, 5.44, whose four fifths rounds to it.
+    const odd = [ROW(0, { test: TEST(1), watchedRate: 0.0544 }), ROW(1, { test: TEST(0.7, { raiseBlockedByLevel: true, levelLine: 0.8 * 0.0544 }), watchedRate: 0.062 })]
+    expect(guard(inputOf(GUARDRAILS, fixtureRows(odd), 'rough')).checkNotes).toContain(
+      slots.rdRuleBlocked([{ year: year(1), pct: '6.2', value: 0.062 }], '4.4', 'four fifths', { kind: 'start', pct: '5.44', year: year(0), self: copy.probabilityRuleSelfPlan }),
+    )
+    expect(slots.rdRuleBlocked([{ year: 2047, pct: '6.2', value: 0.062 }], '4.4', 'four fifths', { kind: 'start', pct: '5.5', year: 2035, self: 'your plan' })).toBe(
+      'In 2047 the bar was under the raise line and no raise came: a raise also waits until the share of your savings you draw in a year is under 4.4%, four fifths of the 5.5% your plan drew in 2035, its first year under the rule. It was 6.2% in 2047.',
+    )
   })
 
   it('a first bar that prints 100% ends at "so the bars start at 100%."', () => {
@@ -452,17 +537,26 @@ describe('Floor and Ceiling’s one chart', () => {
     const drawn = rows.rough!.filter((r) => !r.ranOut)
     expect(v.spend.lines.find((x) => x.id === 'lower')!.points.map((p) => p.value)).toEqual(drawn.map((r) => r.ruleYear!.bounds!.lower))
     expect(v.spend.lines.find((x) => x.id === 'upper')!.points.map((p) => p.value)).toEqual(drawn.map((r) => r.ruleYear!.bounds!.upper))
-    expect(v.spend.lines.map((x) => x.name)).toEqual([copy.rdRuleEntered, slots.rdRuleLowerLimit('85', 'your plan'), slots.rdRuleUpperLimit('120', 'your plan')])
+    expect(v.spend.lines.map((x) => x.name)).toEqual([copy.rdRuleEntered, slots.rdRuleLowerLimit('85'), slots.rdRuleUpperLimit('120')])
+    // Its description names its main series first (U10's B-O2), each line once.
+    expect(v.spend.description.startsWith(`${copy.rdRuleTakenFloorCeiling}. ${copy.rdRuleEntered}. ${slots.rdRuleLowerLimit('85')}.`)).toBe(true)
     // Never the bare word for the essentials (R21): every word the chart and its column print.
     const words = [...v.spend.lines.map((x) => x.name), v.spend.takenName, v.spend.description, ...v.metrics, ...v.notes, ...v.spend.taken.map((p) => p.point)]
     for (const w of words) expect(w).not.toMatch(/\bfloor\b(?! and Ceiling)/i)
   })
 
-  it('the steady future moved nothing (each year at a cent): its sentence says so; the rough one names its years at the lower limit', () => {
+  it('the steady future moved nothing (each year at a cent): its sentence says the rule never moves a steady market, for any plan; the rough one names its years at the lower limit', () => {
     const steady = floorCeilingChart(inputOf(l.settings, rows, 'steady'))!
-    expect(steady.notes).toContain(copy.rdFloorCeilingNothingMoved)
+    expect(steady.notes).toContain(slots.rdRuleFloorCeilingSteady(copy.probabilityRuleSelfPlan))
+    expect(steady.notes).not.toContain(copy.rdFloorCeilingNothingMoved)
+    // That sentence carries the pointer to the odds, so the metrics do not repeat it.
+    expect(steady.metrics).not.toContain(slots.rdRuleOddsPointer(copy.probabilityRuleSelfPlan))
     const rough = floorCeilingChart(inputOf(l.settings, rows, 'rough'))!
     expect(rough.notes).not.toContain(copy.rdFloorCeilingNothingMoved)
+    expect(rough.notes).not.toContain(slots.rdRuleFloorCeilingSteady(copy.probabilityRuleSelfPlan))
+    // A rough future that moved nothing keeps the plain words (a fixture whose taken equals entered every year).
+    const flat = rows.rough!.map((r) => ({ ...r, ruleYear: { ...r.ruleYear!, livingTaken: r.ruleYear!.livingEntered, events: 0 } }))
+    expect(floorCeilingChart(inputOf(l.settings, { ...rows, rough: flat }, 'rough'))!.notes).toContain(copy.rdFloorCeilingNothingMoved)
     const lower = rows.rough!.filter((r) => (r.ruleYear!.events & RULE_EVENT.atLowerBound) !== 0).map((r) => START + r.t)
     expect(lower.length, '[test setup] the rough future sits at its lower limit').toBeGreaterThan(0)
     expect(rough.notes).toContain(slots.rdRuleAtLimit('lower', lower))
@@ -503,5 +597,81 @@ describe('the spending chart’s options draw the rows', () => {
     // The area's real points are the rows' taken (the pads at each run's ends carry no sentence and are never spoken).
     const area = (o.series![0] as { data: { y: number | null; custom?: { point?: string; pad?: true } }[] }).data
     expect(area.filter((p) => p.custom?.pad !== true && p.y !== null).map((p) => p.y)).toEqual(v.spend.taken.map((p) => p.value))
+  })
+})
+
+describe('U10’s fix round, section B, on the seeds’ own rule rows', () => {
+  const g = (key: string, future: 'steady' | 'rough', working = false) => {
+    const l = lane(key)
+    return guard(inputOf(l.settings, readyOf(l.rows), future, working))
+  }
+
+  it('budgetguardrails’ rough future: the rule’s own run lasts, and as entered the plan ran out by 2044 (measured ruling 3)', () => {
+    const v = g('budgetguardrails', 'rough')
+    expect(v.metrics).toEqual([
+      expect.stringMatching(/^In this future, with Guardrails, living spending adds up to about \$[\d,]+ from 2026 to 2049\. The spending you entered adds up to about \$[\d,]+ over the same years\.$/),
+      expect.stringMatching(/^It cut spending in /),
+      'With Guardrails, no year runs out of money in the rough market.',
+      'With the spending you entered, this future would have used up your savings by 2044.',
+      'Probability shows whether your plan lasts.',
+    ])
+    // The steady future has no as-entered run-out, and its quiet sentence already points at Probability.
+    const steady = g('budgetguardrails', 'steady')
+    expect(steady.metrics.some((m) => m.startsWith('With the spending you entered'))).toBe(false)
+    expect(steady.metrics).not.toContain(slots.rdRuleOddsPointer(copy.probabilityRuleSelfPlan))
+  })
+
+  it('budgetguardrails: the years at the essentials print their dollars (Probability’s $41,600 for the two of you, $38,000 for one), and the first death’s step in the spending as entered is said', () => {
+    const rough = g('budgetguardrails', 'rough')
+    expect(rough.spendNotes).toContain('Each year from 2038 to 2049 spending stood at your essentials: $38,000 to $41,600 a year, depending on the year.')
+    for (const v of [rough, g('budgetguardrails', 'steady')]) expect(v.spendNotes.at(-1)).toBe('In 2043 one of you is on your own, so the spending as entered steps down to your plan’s figure for one person.')
+  })
+
+  it('datencguardrails’ rough future: each held cut names the cause its row records (income paid both years), with the taxes-and-premiums line', () => {
+    const v = g('datencguardrails', 'rough')
+    expect(v.checkNotes).toContain(
+      'Each year from 2036 to 2039 a cut was due and moved no spending: your income already paid that year’s and the next year’s spending with Guardrails, so B9’s rule held the cut back. Your savings still paid that year’s taxes and health premiums.',
+    )
+    expect(v.checkNotes.some((n) => /^(In|Each year).* a cut was due and moved no spending\.$/.test(n)), 'no held cut left without its cause').toBe(false)
+  })
+
+  it('a still-working plan’s lead says the pair is drawn at its date with spending as entered (datencguardrails: 2026)', () => {
+    const v = g('datencguardrails', 'steady', true)
+    expect(v.lead.endsWith(slots.rdRuleStillWorking(2026, copy.spendStyleGuardrails, true))).toBe(true)
+    // An already-retired plan's lead carries none.
+    expect(g('budgetguardrails', 'steady', true).lead).not.toContain('your date with spending as entered')
+  })
+
+  it('floorceiling: the lead line says what moves spending; the rough future’s as-entered run-out (2051, section E’s record) is said', () => {
+    const l = lane('floorceiling')
+    const rough = floorCeilingChart(inputOf(l.settings, readyOf(l.rows), 'rough'))!
+    expect(rough.lead).toBe(copy.rdFloorCeilingLead)
+    expect(rough.metrics).toContain('With Floor and Ceiling, no year runs out of money in the rough market.')
+    expect(rough.metrics).toContain('With the spending you entered, this future would have used up your savings by 2051.')
+    expect(rough.metrics.at(-1)).toBe(slots.rdRuleOddsPointer(copy.probabilityRuleSelfPlan))
+  })
+
+  it('the check draws the lines’ halo UNDER the columns and the lines over them (U10’s B-H2)', () => {
+    const v = g('budgetguardrails', 'rough')
+    const o = yearBarsOptions({
+      sources: [{ id: 'check', name: v.check.title, colorIndex: 4, pattern: 'solid', points: v.check.bars }],
+      ticks: v.check.ticks,
+      valueText: String,
+      pointWords: String,
+      words: { title: 't', description: v.check.description, credits: 'c', end: 'e', legend: 'l', legendItem: 'i' },
+      height: 280,
+      axisTitle: v.axisTitle,
+      axisOffset: v.axisOffset,
+      legend: true,
+      rule: { blanks: v.check.blanks, lines: v.check.lines, marks: v.check.marks, years: v.years },
+    })
+    const z = (pred: (id: string) => boolean) => (o.series ?? []).filter((x) => pred(String(x.id))).map((x) => (x as { zIndex?: number }).zIndex)
+    const [columns] = z((id) => id.startsWith('year-'))
+    expect(columns, 'the columns carry their own z (unset, a series group sits at 0.1, under any halo)').toBeTypeOf('number')
+    for (const h of z((id) => id.startsWith('rule-halo-'))) expect(h!).toBeLessThan(columns!)
+    for (const line of z((id) => id.startsWith('rule-line-'))) expect(line!).toBeGreaterThan(columns!)
+    // No line's spoken description repeats its name.
+    for (const s of (o.series ?? []).filter((x) => String(x.id).startsWith('rule-line-')))
+      expect((s as { accessibility?: { description?: string } }).accessibility?.description ?? '').not.toContain(String(s.name))
   })
 })

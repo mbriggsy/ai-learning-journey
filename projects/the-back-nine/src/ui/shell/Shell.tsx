@@ -275,13 +275,13 @@ function rulePart(result: RuleViewResult | undefined, current: string | null): P
 /** Your plan's rule (U8): the settings its lane runs and both futures' rows; undefined where the plan carries none. */
 function planRule(run: TableRun, results: Partial<Record<TableView, RuleViewResult>>, refiguring: boolean): SideRule | undefined {
   if (run.kind !== 'run' || run.rule === undefined) return undefined
-  return { settings: run.rule.settings, rows: ruleRowsOf(rulePart(results.steady, run.key), rulePart(results.rough, run.key), refiguring) }
+  return { settings: run.rule.settings, medicalApart: run.rule.medicalApart, rows: ruleRowsOf(rulePart(results.steady, run.key), rulePart(results.rough, run.key), refiguring) }
 }
 
 /** A slot's side's rule (U8), from its view: undefined where its run carries none (or nothing is shown). */
 function slotRule(v: WhatIfSlotView | null, refiguring: boolean): SideRule | undefined {
   if (v === null || v.kind !== 'shown' || v.rule === undefined) return undefined
-  return { settings: v.rule.settings, rows: ruleRowsOf(v.rule.steady, v.rule.rough, refiguring) }
+  return { settings: v.rule.settings, medicalApart: v.rule.medicalApart, rows: ruleRowsOf(v.rule.steady, v.rule.rough, refiguring) }
 }
 
 /** One view's newest delivered result, and the answer it belongs to. */

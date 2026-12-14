@@ -638,7 +638,9 @@
   }
 
   /* ── Retirement Details' spending-rule charts (map gap 9's U8, `ruleChartsOptions.ts`). The check's bars solid sky (one
-     hue, never the withdrawal rate's orange); its two lines stone-600 over a page-coloured halo, each with its own dash
+     hue, never the withdrawal rate's orange); its two lines stone-600 over the bars, their page-coloured halo UNDER the
+     bars (`RULE_Z`, U10's B-H2: over them it erased each tip near a line), so it parts a dash from the grid between the
+     bars only; each line with its own dash
      on the line AND its legend item (styled mode drops a dash set in options): the cut line long dashes, the raise line
      short ones. The spending a pale blue area under its blue edge; the spending as entered dashed sand-ink; Floor and
      Ceiling's two limits stone-600, the lower dash-dot, the upper short dashes. The marks three shapes (`RULE_MARKS`:

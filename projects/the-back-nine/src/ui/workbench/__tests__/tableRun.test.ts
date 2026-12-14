@@ -147,6 +147,22 @@ describe('the rule lane (map gap 9’s U8; KTD8, KTD10, R26)', () => {
     }
   })
 
+  it('the rule lane says whether its run leaves an out-of-pocket medical figure out of living spending (the engine’s own pick: a budget’s heldMedicalReal, else survivorOopMedicalReal)', () => {
+    const lane = (key: 'budgetguardrails' | 'floorceiling') => {
+      const run = tableRunFor(headline(DEV_SEEDS[key]))
+      if (run.kind !== 'run' || run.rule === undefined) throw new Error(`[test setup] ${key}: no rule lane`)
+      return run.rule
+    }
+    const budget = lane('budgetguardrails')
+    expect(budget.settings.heldMedicalReal, '[test setup] the budget seed enters medical').toBeGreaterThan(0)
+    expect(budget.medicalApart).toBe(true)
+    const hold = lane('floorceiling')
+    const v = hold.views.steady
+    if (v.kind !== 'run') throw new Error('[test setup] refused')
+    expect(v.request.params.survivorOopMedicalReal ?? 0, '[test setup] the hold seed enters no medical').toBe(0)
+    expect(hold.medicalApart).toBe(false)
+  })
+
   it('on the date route the plan’s rule lane rides the candidate the table is built at', () => {
     const run = tableRunFor(dated(DEV_SEEDS.dateguardrails, 5))
     if (run.kind !== 'run' || run.rule === undefined) throw new Error('[test setup] no rule lane on the date route')

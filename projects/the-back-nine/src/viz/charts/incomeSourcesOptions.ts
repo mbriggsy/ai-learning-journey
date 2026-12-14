@@ -29,7 +29,7 @@
 import type { Options, PointOptionsObject, SeriesColumnOptions, XAxisPlotBandsOptions } from 'highcharts/highcharts.src'
 import { chartWordsOptions, hcPlain, type ChartWords } from './chartA11y'
 import { PATTERN_IDS, type PatternKind } from './patterns'
-import { RULE_X_PAD, ruleLineSeries, ruleMarkSeries, type RuleLineInput, type RuleMarkInput } from './ruleChartsOptions'
+import { RULE_X_PAD, RULE_Z, ruleLineSeries, ruleMarkSeries, type RuleLineInput, type RuleMarkInput } from './ruleChartsOptions'
 
 export interface YearValue {
   readonly year: number
@@ -189,7 +189,8 @@ type RulePointCustom = { readonly point?: string; readonly pad?: true }
 const customOf = (p: { options: { custom?: unknown } }): RulePointCustom => (p.options.custom as RulePointCustom | undefined) ?? {}
 
 /** The rule's yearly check (U8): one column series of raw `x` (blank years as null points with their sentences), the two
- *  lines over a halo, the cut and raise marks, on the composer's percent ticks and one fixed year range. */
+ *  lines over the columns with their halo under them (`RULE_Z`), the cut and raise marks, on the composer's percent ticks
+ *  and one fixed year range. */
 function ruleCheckOptions(input: YearBarsInput, rule: YearBarsRule): Options {
   const { ticks, axisOffset } = input
   const spoken = chartWordsOptions(input.words)
@@ -255,6 +256,8 @@ function ruleCheckOptions(input: YearBarsInput, rule: YearBarsRule): Options {
         colorIndex: bars?.colorIndex ?? 0,
         className: `b9-year-part b9-year-part--${bars?.id ?? 'check'}`,
         showInLegend: false,
+        // Over the lines' halo, under the lines (`RULE_Z`): left unset, a series group sits at 0.1, under the halo.
+        zIndex: RULE_Z.columns,
         animation: false,
         data,
       },

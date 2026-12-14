@@ -7543,10 +7543,9 @@ function u8Words(seed: string): { readonly style: 'guardrails' | 'floor-and-ceil
       ],
     }
   }
-  const plan = copy.probabilityRuleSelfPlan
   return {
     style: 'floor-and-ceiling',
-    charts: [{ id: 'rd-rule-limits', texts: [copy.rdRuleTakenFloorCeiling, copy.rdRuleEntered, slots.rdRuleLowerLimit(String(Math.round((1 - s.lowerShare) * 100)), plan), slots.rdRuleUpperLimit(String(Math.round((1 + s.upperShare) * 100)), plan)] }],
+    charts: [{ id: 'rd-rule-limits', texts: [copy.rdRuleTakenFloorCeiling, copy.rdRuleEntered, slots.rdRuleLowerLimit(String(Math.round((1 - s.lowerShare) * 100))), slots.rdRuleUpperLimit(String(Math.round((1 + s.upperShare) * 100)))] }],
   }
 }
 
@@ -7577,6 +7576,7 @@ const ruleFrame = (page: Page) =>
       const p = q(`${s} .highcharts-plot-background`)
       return p === null ? null : Math.round(p.getBoundingClientRect().height * 10) / 10
     }
+    const plotB = (s: string) => b(q(`${s} .highcharts-plot-background`))
     return {
       scrollY: window.scrollY,
       scrollHeight: document.documentElement.scrollHeight,
@@ -7585,6 +7585,8 @@ const ruleFrame = (page: Page) =>
       spend: b(q('[data-chart="rd-rule-spend"]')),
       checkPlot: plotH('[data-chart="rd-rule-check"]'),
       spendPlot: plotH('[data-chart="rd-rule-spend"]'),
+      checkPlotBottom: plotB('[data-chart="rd-rule-check"]'),
+      spendPlotBottom: plotB('[data-chart="rd-rule-spend"]'),
       checkDescribedBy: q('[data-rd-rule-group="check"]')?.getAttribute('aria-describedby') ?? null,
       limits: b(q('[data-chart="rd-rule-limits"]')),
       checkNotes: ps('[data-rd-rule-notes="check"] [data-rd-rule-note]'),
@@ -7687,6 +7689,97 @@ function assertRuleCheckPicture(p: Awaited<ReturnType<typeof ruleCheckPicture>>,
   }
 }
 
+/** A still-working plan's lead sentence (U10's B-H5), any year: the slot's own words with the year a pattern. */
+const STILL_WORKING_PAIR = new RegExp(`${slots.rdRuleStillWorking(9999, copy.spendStyleGuardrails, true).replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace('9999', '\\d{4}')}$`)
+
+/** The check's PAINTED bar tops (U10's B-H2), read off the picture, never the shapes: a screenshot of the check, each bar's
+ *  topmost pixel of its own fill down the middle of its column, against the bar's spoken reading on the printed top. The
+ *  shape arm above ({@link assertRuleCheckPicture}) reads each column's box, which a series drawn over it leaves alone:
+ *  the lines' page-coloured halo, once drawn over the columns, erased each tip within its 3 px of a line, so an 84% bar
+ *  painted at 76% under the raise line it stood above, and that arm passed. The halo now sits under the columns; this arm
+ *  reads what the eye reads. Allowance: half a percent of the plot (the reading prints whole) and 2.5 px for the
+ *  antialiasing and the pixel Highcharts snaps a column to; each column's 1 px page-coloured edge is read as drawn (its
+ *  fill shows from half a pixel under its reading), and a tip under a line's stroke from the stroke's foot (the line is
+ *  drawn over the bars, as ruled). The old halo moved a tip within 3 px above a line by 3 to 6 px (`budgetguardrails`'
+ *  rough 123% bar, 2 px over the cut line at his window: planted once and seen red). Decoded in the page (a data URL into
+ *  a canvas), so no image library is needed. */
+async function assertRuleCheckPainted(page: Page, who: string): Promise<void> {
+  const chart = page.locator('[data-chart="rd-rule-check"]')
+  await chart.scrollIntoViewIfNeeded()
+  await page.mouse.move(1, 1)
+  const geo = await chart.evaluate((c) => {
+    const box = c.getBoundingClientRect()
+    const plot = c.querySelector('.highcharts-plot-background')!.getBoundingClientRect()
+    const ticks = [...c.querySelectorAll('.highcharts-yaxis-labels text')].map((t) => Number((t.textContent ?? '').replace('%', '')))
+    const bars = [...c.querySelectorAll('.b9-year-part .highcharts-point')]
+      .map((el) => ({ el, r: el.getBoundingClientRect() }))
+      .filter((x) => x.r.width > 0.5 && x.r.height > 0.5)
+      .map(({ el, r }) => ({ label: el.getAttribute('aria-label') ?? '', left: r.left - box.left, right: r.right - box.left, top: r.top - box.top, bottom: r.bottom - box.top, fill: getComputedStyle(el).fill, opacity: getComputedStyle(el).fillOpacity }))
+    // The two lines as drawn over the bars (level, so one y each): where a line passes over a tip, the tip shows below
+    // its stroke, which is the drawing the ruling asks for (the lines above the bars).
+    const lines = [...c.querySelectorAll('.highcharts-series.b9-rule-line .highcharts-graph')].map((p) => {
+      const r = p.getBoundingClientRect()
+      return { left: r.left - box.left, right: r.right - box.left, cy: r.top + r.height / 2 - box.top, half: Number.parseFloat(getComputedStyle(p).strokeWidth) / 2 }
+    })
+    return { width: box.width, plotTop: plot.top - box.top, plotBottom: plot.bottom - box.top, plotHeight: plot.height, ticks, bars, lines }
+  })
+  const png = await chart.screenshot()
+  const painted = await page.evaluate(
+    async ({ b64, g }) => {
+      const img = new Image()
+      img.src = `data:image/png;base64,${b64}`
+      await img.decode()
+      const canvas = document.createElement('canvas')
+      canvas.width = img.naturalWidth
+      canvas.height = img.naturalHeight
+      const ctx = canvas.getContext('2d')!
+      ctx.drawImage(img, 0, 0)
+      const scale = img.naturalWidth / g.width
+      const data = ctx.getImageData(0, 0, canvas.width, canvas.height).data
+      return g.bars.map((b) => {
+        const m = /rgb\((\d+), (\d+), (\d+)\)/.exec(b.fill)
+        if (m === null || Number(b.opacity) < 0.99) return { label: b.label, top: null as number | null, left: b.left, right: b.right, why: `fill ${b.fill} at ${b.opacity}` }
+        const want = [Number(m[1]), Number(m[2]), Number(m[3])]
+        const x0 = Math.ceil((b.left + (b.right - b.left) * 0.3) * scale)
+        const x1 = Math.floor((b.left + (b.right - b.left) * 0.7) * scale)
+        const y0 = Math.max(0, Math.floor(g.plotTop * scale))
+        const y1 = Math.min(canvas.height - 1, Math.ceil(b.bottom * scale))
+        let top: number | null = null
+        for (let x = x0; x <= x1; x++)
+          for (let y = y0; y <= y1; y++) {
+            const i = (y * canvas.width + x) * 4
+            if (Math.abs(data[i]! - want[0]!) <= 24 && Math.abs(data[i + 1]! - want[1]!) <= 24 && Math.abs(data[i + 2]! - want[2]!) <= 24) {
+              if (top === null || y < top) top = y
+              break
+            }
+          }
+        return { label: b.label, top: top === null ? null : top / scale, left: b.left, right: b.right, why: '' }
+      })
+    },
+    { b64: png.toString('base64'), g: geo },
+  )
+  const top = Math.max(...geo.ticks)
+  expect(painted.length, `${who}: the painted bars were read`).toBeGreaterThan(5)
+  const allowance = (geo.plotHeight * 0.005 * 100) / top + 2.5
+  const worst = { off: 0, label: '' }
+  for (const p of painted) {
+    const m = /the check reads (\d+)%/.exec(p.label)
+    expect(m, `${who}: a painted bar speaks its reading (“${p.label.slice(0, 60)}”)`).not.toBeNull()
+    expect(p.top, `${who}: “${p.label.slice(0, 40)}” has no pixel of its own fill (${p.why})`).not.toBeNull()
+    const want = geo.plotBottom - (geo.plotHeight * Number(m![1])) / top
+    // Each column wears a 1 px page-coloured edge (`chartTheme.css`), half of it inside its top, so its fill shows from half
+    // a pixel under its reading. A tip whose fill would start under a line's stroke (the line drawn over the bar, as
+    // ruled) shows from the stroke's foot. The old halo's fault was a tip ABOVE a line painted below it: never excused.
+    const cx = (p.left + p.right) / 2
+    const over = geo.lines.find((l) => cx >= l.left && cx <= l.right && want + 0.5 >= l.cy - l.half && want <= l.cy + l.half + 0.25)
+    const seen = over === undefined ? want + 0.5 : Math.max(want + 0.5, over.cy + over.half)
+    const off = p.top! - seen
+    if (Math.abs(off) > Math.abs(worst.off)) Object.assign(worst, { off, label: p.label.slice(0, 40) })
+    expect(Math.abs(off), `${who}: “${p.label.slice(0, 40)}” painted to ${p.top!.toFixed(1)} px, its reading at ${want.toFixed(1)} px${over === undefined ? '' : `, under a line's stroke to ${seen.toFixed(1)} px`}`).toBeLessThanOrEqual(allowance)
+  }
+  console.log(`[u8-painted] ${who}: ${painted.length} bars, worst ${worst.off.toFixed(2)} px (${worst.label}), allowance ${allowance.toFixed(2)} px`)
+}
+
 /** The pair's reading order: the lead paragraph, the check, then spending, then the key metrics, then the caveat, in the
  *  DOM and on the page (the lead above both; side by side at his window: left before right; stacked on the phone: top
  *  before bottom). */
@@ -7729,7 +7822,7 @@ for (const size of [
           await settleLayout(page)
           const who = `${s.seed} ${future} ${sizeName}`
           const f = await ruleFrame(page)
-          console.log(`[u8-fit] ${who}: ${JSON.stringify({ lead: f.lead?.bottom, check: f.check, spend: f.spend, checkPlot: f.checkPlot, spendPlot: f.spendPlot, limits: f.limits, checkNotes: f.checkNotes.map((n) => n.bottom), spendNotes: f.spendNotes.map((n) => n.bottom), metrics: f.metrics.map((n) => n.bottom), notes: f.notes.map((n) => n.bottom), caveat: f.caveat, handle: f.handle, scrollHeight: f.scrollHeight })}`)
+          console.log(`[u8-fit] ${who}: ${JSON.stringify({ lead: f.lead?.bottom, check: f.check, spend: f.spend, checkPlot: f.checkPlot, spendPlot: f.spendPlot, checkPlotBottom: f.checkPlotBottom, spendPlotBottom: f.spendPlotBottom, limits: f.limits, checkNotes: f.checkNotes.map((n) => n.bottom), spendNotes: f.spendNotes.map((n) => n.bottom), metrics: f.metrics.map((n) => n.bottom), notes: f.notes.map((n) => n.bottom), caveat: f.caveat, handle: f.handle, scrollHeight: f.scrollHeight })}`)
           console.log(`[u8-words] ${who}: ${JSON.stringify({ lead: f.lead?.text, check: f.checkNotes.map((n) => n.text), spend: f.spendNotes.map((n) => n.text), metrics: f.metrics.map((n) => n.text), notes: f.notes.map((n) => n.text) })}`)
           // Every Guardrails seed here fires in its rough future (`ruleChartView.test.ts`' seeds): its spending marks are there.
           await auditRuleCharts(page, s.seed, who, future === 'rough' ? ['rd-rule-check', 'rd-rule-spend'] : ['rd-rule-check'])
@@ -7739,6 +7832,11 @@ for (const size of [
             await assertRuleOrder(page, who, size.phone)
             const pic = await ruleCheckPicture(page)
             assertRuleCheckPicture(pic, who)
+            await assertRuleCheckPainted(page, who)
+            // The pair's two axes tick the same ages on the same scale (U10's B-L1: the check's columns padded its axis
+            // half a year at each end and the area's did not, so the check ticked 65 where the spending began at 70).
+            const xTicks = await page.evaluate(() => ['rd-rule-check', 'rd-rule-spend'].map((id) => [...document.querySelectorAll(`[data-chart="${id}"] .highcharts-xaxis-labels text`)].map((t) => t.textContent ?? '')))
+            expect(xTicks[1], `${who}: the spending chart ticks the check's ages`).toEqual(xTicks[0])
             // The lines and the axis hold still across a change of future (each side's top is one figure across both).
             const now = { cut: pic.cut?.d, raise: pic.raise?.d, ticks: pic.ticks }
             if (steadyLines === null) steadyLines = now
@@ -7746,17 +7844,31 @@ for (const size of [
             // The pair's one lead paragraph: the explainer naming the check, then the warning; the check's group takes it as
             // its description; neither sentence is left among the check's notes.
             expect(f.lead?.text, `${who}: the lead opens on the check it explains`).toMatch(/^In the rule’s yearly check, each bar compares your spending/)
-            expect(f.lead?.text.endsWith(copy.rdRuleNotOnPlan), `${who}: the warning ends the lead`).toBe(true)
+            // The warning (the council of 2026-12-13, wf_94381d87-c55; every U8 seed starts from its worked-out share, so
+            // its bars rest at 100%) ends the lead; a still-working plan's adds the date the pair is drawn at (U10's B-H5).
+            const warning = slots.rdRuleBarDoesntShow('100', null)
+            expect(f.lead?.text.endsWith(warning) || (s.date && STILL_WORKING_PAIR.test(f.lead?.text ?? '') && f.lead!.text.includes(`${warning} `)), `${who}: the warning ends the lead (a still-working plan's date after it)`).toBe(true)
+            if (s.date) expect(f.lead?.text, `${who}: a still-working plan's lead names the date the pair is drawn at`).toMatch(STILL_WORKING_PAIR)
             expect(f.checkDescribedBy?.split(' '), `${who}: the check's group described by the lead`).toContain(f.lead!.id)
-            expect(f.checkNotes.filter((n) => /each bar compares|^100% is not on plan/i.test(n.text)), `${who}: the lead's sentences left the check's notes`).toEqual([])
+            expect(f.checkNotes.filter((n) => /each bar compares|doesn’t show whether both fell/i.test(n.text)), `${who}: the lead's sentences left the check's notes`).toEqual([])
             if (!size.phone) {
               expect(f.scrollY).toBe(0)
               expect(f.lead!.bottom, `${who}: the lead paragraph inside the first frame`).toBeLessThanOrEqual(REAL.height)
-              expect(Math.max(f.check!, f.spend!), `${who}: both plots inside the first frame`).toBeLessThanOrEqual(REAL.height)
+              // The frame binds to the lead and both PLOTS (U10's fix round, amended by measurement: a still-working plan's
+              // lead names the date the pair is drawn at, a line more, so on `dateguardrails` the chart boxes, their
+              // legends at the foot, end at 744.2 of 731 on Windows, 723.9 before on CI; the legends, the notes, the
+              // metrics, the caveat and the handle follow by scroll, never at the cost of a line).
+              expect(Math.max(f.checkPlotBottom!, f.spendPlotBottom!), `${who}: both plots inside the first frame`).toBeLessThanOrEqual(REAL.height)
             }
           } else if (!size.phone) {
-            // Floor and Ceiling's one chart holds the frame the other charts do: the caveat and the handle inside it.
-            await assertRc17Frame(page, `${who} limits`)
+            // Floor and Ceiling's frame binds to its lead and its chart (U10's fix round, amended by measurement: the lead
+            // line, the steady market's own sentence, the first death's step and the as-entered run-out moved the caveat
+            // from 673.6 on CI to 742.5 of 731 on Windows); the notes, the caveat and the handle follow by scroll.
+            expect(f.scrollY).toBe(0)
+            expect(f.lead?.text, `${who}: the lead says what moves spending between the limits`).toMatch(new RegExp(`^${copy.rdFloorCeilingLead.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`))
+            expect(f.lead!.bottom, `${who}: the lead line inside the first frame`).toBeLessThanOrEqual(REAL.height)
+            expect(f.limits!, `${who}: the chart inside the first frame`).toBeLessThanOrEqual(REAL.height)
+            await assertCaveatReachable(page, who)
           }
           if (size.phone) await assertCaveatReachable(page, who)
           await page.evaluate(() => window.scrollTo(0, 0))

@@ -101,6 +101,7 @@ export function ComparisonsPanel({
       {...(view.kind === 'pair' && view.lead !== undefined ? { lead: view.lead } : {})}
       metrics={view.kind === 'words' ? [] : [view.metric]}
       notes={view.kind === 'words' ? [] : view.notes}
+      {...(view.caption !== undefined ? { caption: view.caption } : {})}
       updating={view.kind === 'words' ? false : view.updating}
     />
   )

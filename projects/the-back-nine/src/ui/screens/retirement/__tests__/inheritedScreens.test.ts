@@ -48,7 +48,7 @@ const view = (tab: CashFlowsTab, accounts: AccountsTable = 'end', drill: Summary
     pick: 'plan',
     offers: { working: null, kept: [], recommended: false, paired: null },
     plan: { kind: 'ready', rows, meta: tableMeta, updating: false, answerKey: 'k' },
-    roughYears: { start: 1966, end: 1995, years: 30 },
+    roughYears: { start: 1966, end: 1995, years: 30, dropStart: 1973 },
     wallCalendarYear: draft.startCalendarYear,
     stateClause: null,
   } satisfies CashFlowsInput)
@@ -231,7 +231,7 @@ describe('U17: an inherited IRA’s pace, tried beside the plan', () => {
       other: { kind: 'ready', rows: whatIf.rows, meta: whatIf.meta, updating: false, answerKey: 'k' },
       otherName: copy.probabilityPickNew,
       pairedColumns: columns,
-      roughYears: { start: 1966, end: 1995, years: 30 },
+      roughYears: { start: 1966, end: 1995, years: 30, dropStart: 1973 },
       wallCalendarYear: draft.startCalendarYear,
       stateClause: null,
     } satisfies CashFlowsInput)

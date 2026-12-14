@@ -1337,6 +1337,25 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     assumptionWorkingCostStale: slots.assumptionWorkingCostStale('84,000'),
     // The year-by-year table (Act 5, U7).
     workbenchRoughWhat: slots.workbenchRoughWhat(1966, 1995, 30),
+    // Section R of U10's fix round 2: one run still working, two that stop apart (one past the window, the guard), and
+    // the page's pointer.
+    workbenchRoughWhatWorking: [
+      slots.workbenchRoughWhatWorking({ startYear: 1966, endYear: 1995, years: 30, landsOn: 2026, working: true, dropYear: 1973, dropLandsOn: 2033, stops: [{ name: null, stop: { kind: 'meets', stopYear: 2035, history: 1975, drop: 'after' } }], where: 'tab' }),
+      slots.workbenchRoughWhatWorking({
+        startYear: 1966,
+        endYear: 1995,
+        years: 30,
+        landsOn: 2026,
+        working: false,
+        dropYear: 1973,
+        dropLandsOn: 2033,
+        stops: [
+          { name: 'New what-if', stop: { kind: 'meets', stopYear: 2026, history: 1966, drop: 'before' } },
+          { name: 'Your plan', stop: { kind: 'past', stopYear: 2058, windowEndsIn: 2055 } },
+        ],
+        where: 'page',
+      }),
+    ].join(' '),
     workbenchLivesOne: slots.workbenchLivesOne('you', true, 'your', 88),
     workbenchLivesTwo: slots.workbenchLivesTwo('Sam', false, 'Sam’s', 84, 'Alex', 92),
     workbenchStopsIn: slots.workbenchStopsIn(2031),

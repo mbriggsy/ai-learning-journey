@@ -86,7 +86,7 @@ import { answerOwed } from '@intake/missingFacts'
 import { firstYearTaxOf, type StressBases } from '@intake/stress'
 import { unsavedBuffersHeld } from '@intake/unsavedBuffer'
 import { engineRunLane, type EngineRunRequest, type Lane } from '@store/runLanes'
-import { roughWindow, ROUGH_WINDOW_YEARS } from '@engine/reference/roughSequence'
+import { roughMarketScores, roughWindow, ROUGH_WINDOW_YEARS } from '@engine/reference/roughSequence'
 import type { MemoryModel, MemoryModelSnapshot, ModelAnswer } from '@store/memoryModel'
 import type { KeptWhatIfV6, LedgerYearRow, RecommendationGoal, SavedRecommendationV3, SimulationResult, WhatIfLeverKind, WhatIfLeverV6 } from '@shared/model'
 import { freshStableId, idsInUse } from '@shared/stableIds'
@@ -155,7 +155,7 @@ import { liveDoor, useDrawerHost } from '../screens/profile/drawerHost'
 import { expensesView, goalsView, type DrawerTarget } from '../screens/profile/profileView'
 import { snapshotView, steadyStats, type SteadyRows } from '../screens/dashboard/snapshotView'
 import { Analysis } from '../screens/retirement/Analysis'
-import { analysisSides, type AnalysisFuture, type AnalysisInput, type PlanFan } from '../screens/retirement/analysisRuns'
+import { analysisSides, roughDropStart, type AnalysisFuture, type AnalysisInput, type PlanFan, type RoughYears } from '../screens/retirement/analysisRuns'
 import { ruleRowsOf, type SideRule } from '../screens/retirement/ruleChartView'
 import { ComparisonsPanel } from '../screens/retirement/Comparisons'
 import { comparisonsView, type ComparisonsChart } from '../screens/retirement/comparisonsView'
@@ -289,12 +289,13 @@ type ViewResult =
   | { readonly kind: 'rows'; readonly key: string; readonly rows: readonly LedgerYearRow[]; readonly meta: TableMeta }
   | { readonly kind: 'error'; readonly key: string }
 
-/** The rough window, computed once from the committed series (never typed): its first and last years. */
-let roughYears: { readonly start: number; readonly end: number } | undefined
-function roughWindowYears(): { readonly start: number; readonly end: number } {
+/** The rough window, computed once from the committed series (never typed): its first and last years, its length, and
+ *  the first year of its stock market drop (`roughDropStart`, over the window's own scores). */
+let roughYears: RoughYears | undefined
+function roughWindowYears(): RoughYears {
   if (roughYears === undefined) {
     const start = roughWindow().startYear
-    roughYears = { start, end: start + ROUGH_WINDOW_YEARS - 1 }
+    roughYears = { start, end: start + ROUGH_WINDOW_YEARS - 1, years: ROUGH_WINDOW_YEARS, dropStart: roughDropStart(start, roughMarketScores(ROUGH_WINDOW_YEARS).stockZ) }
   }
   return roughYears
 }
@@ -1040,7 +1041,7 @@ export default function Shell({
       plan: planRows(run, results[view], snapshot.refiguring),
       ...(cfPick !== 'plan' ? { other: slotRows(otherView, view, startCalendarYear, snapshot.refiguring), otherName } : {}),
       ...(cfPick === 'paired' && cfAnswer !== null ? { pairedColumns: pairedColumnsFor(whatIf.shown, cfAnswer.draft) } : {}),
-      roughYears: { ...years, years: ROUGH_WINDOW_YEARS },
+      roughYears: years,
       wallCalendarYear,
       stateClause: cfAnswer !== null ? composeVerdictStateNote(notes.statePricedNote, false) : null,
       // R23 (gap 9's U9): the run drawn and the rule ITS copy holds (your plan's, a what-if's, Recommended's, or the pair).
@@ -1330,7 +1331,7 @@ export default function Shell({
       alternative,
       timeAxis: display.timeAxis,
       stateClause: committedAnswer !== null ? composeVerdictStateNote(notes.statePricedNote, false) : null,
-      roughWhat: slots.workbenchRoughWhat(years.start, years.end, ROUGH_WINDOW_YEARS),
+      roughYears: years,
       readOnly,
       planFan: planLane.kind === 'ready' ? (planFans.find((f) => f.answerKey === planLane.answerKey) ?? null) : null,
       // KTD16: Probability's own pair test, for the tabs whose table lanes carry no spending rule.
@@ -1525,7 +1526,7 @@ export default function Shell({
     const comparison =
       taxTab === 'comparison' ? (
         <ComparisonPanel
-          view={comparisonView({ chart: taxChart, future: taxFuture, winner: winnerRows, baseline: baselineRows, stateClause: taxStateClause, timeAxis: display.timeAxis, ruleClause: strategiesRuleScope(snapshot.answer) })}
+          view={comparisonView({ chart: taxChart, future: taxFuture, winner: winnerRows, baseline: baselineRows, stateClause: taxStateClause, timeAxis: display.timeAxis, ruleClause: strategiesRuleScope(snapshot.answer), roughYears: roughWindowYears() })}
           chart={taxChart}
           onChart={setTaxChart}
           future={taxFuture}

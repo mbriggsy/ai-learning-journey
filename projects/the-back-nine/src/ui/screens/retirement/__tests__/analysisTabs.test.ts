@@ -48,7 +48,7 @@ const input = (o: Partial<AnalysisInput> = {}): AnalysisInput => ({
   alternative: null,
   timeAxis: 'ages',
   stateClause: 'STATE CLAUSE',
-  roughWhat: 'ROUGH WHAT',
+  roughYears: { start: 1966, end: 1995, years: 30, dropStart: 1973 },
   readOnly: false,
   planFan: null,
   styleOnly: null,
@@ -384,14 +384,24 @@ describe('Comparisons', () => {
     }
   })
 
-  it('the rough market is named in every metric and its words replace the steady line', () => {
-    // A working household (the all-retired route's third chart is the entered balance, the same in every market).
+  it('the rough market is named in every metric and its words replace the steady line, as the Market picker’s caption', () => {
+    // A working household (the all-retired route's third chart is the entered balance, the same in every market): it
+    // stops in START + 3, so history's 1966 lands on a working year and the caption says where history's years fall.
+    const rough = `One future, in a rough market, with middle lifespans: the market runs as history did from 1966 to 1995, scaled to your plan’s own market. History’s 1966 lands on ${START}, while you’re still working, and its 1973–74 stock market drop on ${START + 7} and ${START + 8}. Work stops in ${START + 3}, which meets history’s 1969, before the drop. Markets can do worse. After those 30 years it is steady.`
     for (const chart of ['assets', 'tax', 'at-retirement'] as const) {
       const v = cmp(chart, { future: 'rough', compared: side('compared', ready(withPay(), WORKING_META)) })
       if (v.kind === 'words') throw new Error('words')
       expect(v.metric, chart).toContain('in the rough market')
-      expect(v.notes, chart).toContain('ROUGH WHAT')
+      expect(v.notes, chart).toContain(rough)
+      expect(v.caption, chart).toBe(rough)
     }
+    // All retired: today's sentence word for word.
+    const retired = cmp('assets', { future: 'rough' })
+    expect(retired.kind !== 'words' && retired.notes).toContain(slots.workbenchRoughWhat(1966, 1995, 30))
+    // The steady chart's caption is its steady line, or the line with the middle inside it, whichever its notes print.
+    const steady = cmp('tax')
+    expect(steady.caption).toBe(copy.analysisSteadyWhat)
+    expect(steady.kind !== 'words' && steady.notes).toContain(copy.analysisSteadyWhat)
   })
 
   it('the sides gate: a withheld side says why; one still running, or two on different answers, waits', () => {

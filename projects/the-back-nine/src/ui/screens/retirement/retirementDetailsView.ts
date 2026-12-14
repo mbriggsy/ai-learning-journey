@@ -60,6 +60,7 @@ import {
   direction,
   endOf,
   firstRetiredT,
+  futureCaption,
   futureNotes,
   gateSides,
   keptIncome,
@@ -130,6 +131,9 @@ export interface MenuItem {
 interface Menu {
   readonly charts: readonly MenuItem[]
   readonly chart: RetirementDetailsChart
+  /** Which future the chart is drawn in, as its notes say it (`futureCaption`): the Market picker is described by it
+   *  wherever the notes print it. Absent before the sides are ready. */
+  readonly caption?: string
 }
 
 export interface DonutView {
@@ -275,7 +279,7 @@ function ruleView(
   }
   const view = rule.settings.style === 'guardrails' ? guardrailsChart(ruleInput) : floorCeilingChart(ruleInput)
   if (view === null) return { ...menu, kind: 'words', words: slots.rdShareNone(input.future === 'steady') }
-  return { ...menu, ...view, title }
+  return { ...menu, ...view, title, caption: futureCaption(input, [side]) }
 }
 
 export function retirementDetailsView(input: AnalysisInput & { readonly chart: RetirementDetailsChart }): RetirementDetailsView {
@@ -289,6 +293,7 @@ export function retirementDetailsView(input: AnalysisInput & { readonly chart: R
   const steady = input.future === 'steady'
   const title = charts.find((c) => c.id === chart)!.label
   const tail = futureNotes(input, sides)
+  const captioned: Menu = { ...menu, caption: futureCaption(input, sides) }
 
   if (chart === 'rule:alternative' || chart === 'rule:compared') return ruleView(input, menu, sides, chart, title, gate.updating)
 
@@ -299,7 +304,7 @@ export function retirementDetailsView(input: AnalysisInput & { readonly chart: R
     if (window === null) {
       // Each side may have retired years, but none in common (O3): said so, with the ran-out note where one ran out.
       const out = ranOutNote(sides, steady, null)
-      return { ...menu, kind: 'words', words: [slots.rdShareNoneShared(steady), ...(out !== undefined ? [out] : [])].join(' ') }
+      return { ...captioned, kind: 'words', words: [slots.rdShareNoneShared(steady), ...(out !== undefined ? [out] : [])].join(' ') }
     }
     const inWindow = (s: ReadySide) => retiredPaidRows(s).filter((r) => yearOf(s.meta, r) >= window.from && yearOf(s.meta, r) <= window.through)
     const windowNote = slots.rdWindowNote(window.from, window.through)
@@ -334,7 +339,7 @@ export function retirementDetailsView(input: AnalysisInput & { readonly chart: R
         centre: slots.analysisPercent(pctWords(share ?? 0)),
       }))
       return {
-        ...menu,
+        ...captioned,
         kind: 'donuts',
         title,
         donuts,
@@ -365,7 +370,7 @@ export function retirementDetailsView(input: AnalysisInput & { readonly chart: R
     const paired = cmp.plan === true && alt.plan !== true
     const beforeNotes = earlier ? [slots.rdBeforeWindow(window.from, paired)] : []
     return {
-      ...menu,
+      ...captioned,
       kind: 'grouped',
       title,
       groups: SPENDING_PARTS.map((p) => p.name),
@@ -391,7 +396,7 @@ export function retirementDetailsView(input: AnalysisInput & { readonly chart: R
   }
 
   const [kind, sideId] = chart.split(':') as [DetailsKind, SideId]
-  if (kind !== 'income' && kind !== 'rate' && kind !== 'spending') return { ...menu, kind: 'words', words: copy.analysisRunsWaiting }
+  if (kind !== 'income' && kind !== 'rate' && kind !== 'spending') return { ...captioned, kind: 'words', words: copy.analysisRunsWaiting }
   const side = sides.find((s) => s.id === sideId) ?? sides.at(-1)!
   const rows = retiredPaidRows(side)
   const short = shortYears(side, steady)
@@ -399,10 +404,10 @@ export function retirementDetailsView(input: AnalysisInput & { readonly chart: R
   const first = rows[0]
   const last = rows.at(-1)
   // No retired year to draw: where the money ran out first, its note alone says why; else the plain words.
-  if (first === undefined || last === undefined) return { ...menu, kind: 'words', words: endOf(side).ranOut ? short.line : slots.rdShareNone(steady) }
+  if (first === undefined || last === undefined) return { ...captioned, kind: 'words', words: endOf(side).ranOut ? short.line : slots.rdShareNone(steady) }
   const from = yearOf(side.meta, first)
   const through = yearOf(side.meta, last)
-  const base = { ...menu, ...axis, kind: 'years' as const, title, ...(short.band !== undefined ? { ranOut: short.band } : {}), ...scopeLeadOf(input, sides), updating: gate.updating }
+  const base = { ...captioned, ...axis, kind: 'years' as const, title, ...(short.band !== undefined ? { ranOut: short.band } : {}), ...scopeLeadOf(input, sides), updating: gate.updating }
 
   if (kind === 'rate') {
     const pts = rows.flatMap((r) => {

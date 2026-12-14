@@ -387,7 +387,7 @@ const analysisInput = (compared: RunSide, alternative: RunSide | null): Analysis
   alternative,
   timeAxis: 'years',
   stateClause: null,
-  roughWhat: 'ROUGH',
+  roughYears: { start: 1966, end: 1995, years: 30, dropStart: 1973 },
   readOnly: false,
   planFan: null,
   styleOnly: null,

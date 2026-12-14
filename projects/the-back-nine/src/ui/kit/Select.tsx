@@ -44,6 +44,9 @@ export interface SelectProps<Value extends string> {
   readonly required?: boolean
   /** The tray's changed value (ref 2.8): blue-ink words on the pale blue box, medium weight, a 2 px left bar. */
   readonly changed?: boolean
+  /** Ids of words elsewhere on the page that describe the box (the Market picker's caption, which says what the picked
+   *  future is): read after its name and value, with the refusal's id where there is one. */
+  readonly describedByIds?: readonly string[]
   readonly className?: string
 }
 
@@ -58,10 +61,12 @@ export function Select<Value extends string>({
   disabled = false,
   required = false,
   changed = false,
+  describedByIds = [],
   className,
 }: SelectProps<Value>) {
   const baseId = useId()
   const errorId = `${baseId}-error`
+  const describedBy = [...describedByIds, ...(error !== undefined ? [errorId] : [])]
   return (
     <SelectPrimitive.Root
       items={items.map((i) => ({ value: i.value, label: i.label }))}
@@ -79,7 +84,7 @@ export function Select<Value extends string>({
           data-changed={changed || undefined}
           aria-invalid={error !== undefined || undefined}
           aria-required={required || undefined}
-          {...(error !== undefined ? { 'aria-describedby': errorId } : {})}
+          {...(describedBy.length > 0 ? { 'aria-describedby': describedBy.join(' ') } : {})}
           className={cn(
             'flex min-h-10 min-w-40 cursor-pointer items-center justify-between gap-3 rounded-control border border-stone-300 bg-bg px-3 py-1.5',
             'text-left text-body text-stone-900 data-disabled:cursor-not-allowed data-disabled:bg-stone-200',

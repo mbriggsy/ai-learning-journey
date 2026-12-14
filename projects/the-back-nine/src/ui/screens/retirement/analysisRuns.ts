@@ -24,7 +24,7 @@
 import { ledgerRowEndTotal, ledgerRowOpeningSavings, ledgerRowWatchedDollars } from '@engine/sequencing'
 import type { BandFanYear, LedgerYearRow } from '@shared/model'
 import type { TableMeta } from '../../workbench/tableRun'
-import { copy, slots } from '../../copy'
+import { copy, slots, type RoughStopWords } from '../../copy'
 import type { TimeAxis } from '../../displaySettings'
 import type { RunRows } from './cashFlowsView'
 import type { StyleOnlyPair } from './probabilityView'
@@ -95,8 +95,9 @@ export interface AnalysisInput {
   readonly timeAxis: TimeAxis
   /** The page's one state clause (`composeVerdictStateNote`), on every chart's notes (plan 4.0's disclosure map). */
   readonly stateClause: string | null
-  /** The rough market's words (`workbenchRoughWhat` over the committed window). */
-  readonly roughWhat: string
+  /** The rough window's years (`RoughYears`): each chart's rough caption is composed from them over the sides shown
+   *  (`roughCaption`), since where history's years land depends on each side's own stop year. */
+  readonly roughYears: RoughYears
   /** A read-only tab: no door that writes (plan 4.0). */
   readonly readOnly: boolean
   /** Your plan's fan (`PlanFan`), or null where its answer carried none (the no-date route, a run with no positive
@@ -184,6 +185,104 @@ export function survivorIn(meta: TableMeta, r: LedgerYearRow): TableMeta['people
 export function firstRetiredT(meta: TableMeta): number {
   if (meta.route === 'spine' || meta.stopYear === undefined) return 0
   return Math.max(0, meta.stopYear - meta.startCalendarYear)
+}
+
+/**
+ * THE ROUGH MARKET'S YEARS (section R of U10's fix round 2; the council of 2026-12-14, `wf_fda96909-e52`, option (b):
+ * the words change, the engine does not). The rough future is history's window read from the run's FIRST year:
+ * `roughMarketScores` (`src/engine/reference/roughSequence.ts`) fills index t with the window's year t (then 0, steady),
+ * and `simulate` reads index t in sim year t, working years included (`simulate.ts`, the named future's `sRow[t]`). So on
+ * a plan still working, history's first year lands on row one, not on the first retired year, and the decision record's
+ * "the worst 30-year start for a retiree" is not this household's retirement start (m1's measurement: on `date` and
+ * `dateguardrails`, stopping in 2035, history's 1966 to 1974 fall on working years and 2035 meets history's 1975).
+ */
+export interface RoughYears {
+  /** History's first year in the window (1966). */
+  readonly start: number
+  /** History's last year in the window (1995). */
+  readonly end: number
+  /** The window's length (`ROUGH_WINDOW_YEARS`, 30): every year after it reads steady. */
+  readonly years: number
+  /** The first of the window's two years in a row with the lowest summed stock score (`roughDropStart`: 1973, of the
+   *  decision record's "1973–74 fall"). */
+  readonly dropStart: number
+}
+
+/** The first history year of the window's worst two stock years in a row: the pair with the lowest summed stock score,
+ *  ties to the earlier (as the pick ties). `stockZ` is the window's own scores from its first year (`roughMarketScores`).
+ *  Computed from the committed series, never typed, so the words follow the series. */
+export function roughDropStart(startYear: number, stockZ: readonly number[]): number {
+  let at = 0
+  for (let i = 1; i + 1 < stockZ.length; i++) if (stockZ[i]! + stockZ[i + 1]! < stockZ[at]! + stockZ[at + 1]!) at = i
+  return startYear + at
+}
+
+/** Where one run's years meet the rough market's history: the data behind its caption, for any view that says where
+ *  history falls (section B's rule charts read it). Every year is a calendar year of this run unless named `history`. */
+export interface RoughPlacement {
+  /** The run's first retired row (`firstRetiredT`): 0 where retirement opens on history's first year. */
+  readonly k: number
+  /** The calendar year history's first year lands on: the run's row one (`meta.startCalendarYear`). */
+  readonly startLandsOn: number
+  /** History's two drop years ([1973, 1974]) and the calendar years they land on. */
+  readonly dropHistory: readonly [number, number]
+  readonly dropLandsOn: readonly [number, number]
+  /** The calendar year the window's last history year lands on: from the next year on the market is steady. */
+  readonly windowEndsIn: number
+  /** The calendar year work stops in (the first retired year; row one on the all-retired route). */
+  readonly stopYear: number
+  /** The history year the stop year meets, or null where it falls after the window (the market there is steady). */
+  readonly stopMeets: number | null
+  /** The stop year against the drop: before it, its first or second year, or after it (`past` once the window ends). */
+  readonly stopVsDrop: 'before' | 'first' | 'second' | 'after' | 'past'
+}
+
+export function roughPlacement(meta: TableMeta, years: RoughYears): RoughPlacement {
+  const k = firstRetiredT(meta)
+  const start = meta.startCalendarYear
+  const drop = years.dropStart - years.start
+  const meets = k < years.years ? years.start + k : null
+  return {
+    k,
+    startLandsOn: start,
+    dropHistory: [years.dropStart, years.dropStart + 1],
+    dropLandsOn: [start + drop, start + drop + 1],
+    windowEndsIn: start + years.years - 1,
+    stopYear: start + k,
+    stopMeets: meets,
+    stopVsDrop: meets === null ? 'past' : k < drop ? 'before' : k === drop ? 'first' : k === drop + 1 ? 'second' : 'after',
+  }
+}
+
+/** One run's stop in the caption's words. */
+const roughStopOf = (p: RoughPlacement): RoughStopWords =>
+  p.stopMeets === null || p.stopVsDrop === 'past'
+    ? { kind: 'past', stopYear: p.stopYear, windowEndsIn: p.windowEndsIn }
+    : { kind: 'meets', stopYear: p.stopYear, history: p.stopMeets, drop: p.stopVsDrop }
+
+/**
+ * The rough market's caption over the runs shown, keyed per run on k = `firstRetiredT(meta)`. Every run retired from
+ * row one (k = 0, the all-retired route or a stop this year): `workbenchRoughWhat` word for word, since history's first
+ * year IS its retirement's first. Otherwise `workbenchRoughWhatWorking`: where history's first year and its drop land,
+ * and each run's stop year against them; one stop where every run stops in one year, each run's named where they differ
+ * (with the line on the gap between them). `where`: `tab` on Analysis's own tabs, `page` elsewhere (Cash Flows, its file).
+ */
+export function roughCaption(runs: readonly { readonly name: string; readonly meta: TableMeta }[], years: RoughYears, where: 'tab' | 'page'): string {
+  const placed = runs.map((r) => ({ name: r.name, p: roughPlacement(r.meta, years) }))
+  if (placed.every((x) => x.p.k === 0)) return slots.workbenchRoughWhat(years.start, years.end, years.years)
+  const first = placed[0]!.p
+  const apart = new Set(placed.map((x) => x.p.k)).size > 1
+  return slots.workbenchRoughWhatWorking({
+    startYear: years.start,
+    endYear: years.end,
+    years: years.years,
+    landsOn: first.startLandsOn,
+    working: placed.every((x) => x.p.k > 0),
+    dropYear: first.dropHistory[0],
+    dropLandsOn: first.dropLandsOn[0],
+    stops: apart ? placed.map((x) => ({ name: x.name, stop: roughStopOf(x.p) })) : [{ name: null, stop: roughStopOf(first) }],
+    where,
+  })
 }
 
 /** A row's year-end invested total: the engine's own (`ledgerRowEndTotal`, the four buckets plus each inherited IRA). */
@@ -294,6 +393,17 @@ export function stopNotes(sides: readonly ReadySide[], yearsShown: boolean): str
   })
 }
 
+/** Which future the chart is drawn in, as {@link futureNotes} opens: the steady caption (or `steadyCaption`), or the
+ *  rough caption over the sides shown (`roughCaption`). The Market picker is described by it (the council's item 3). */
+export const futureCaption = (input: Pick<AnalysisInput, 'future' | 'roughYears'>, sides: readonly ReadySide[], steadyCaption?: string): string =>
+  input.future === 'steady'
+    ? (steadyCaption ?? copy.analysisSteadyWhat)
+    : roughCaption(
+        sides.map((s) => ({ name: s.title, meta: s.meta })),
+        input.roughYears,
+        'tab',
+      )
+
 /** The notes every tab's chart carries: which future, the essentials-only level where a run reads it, whose stop year
  *  the rows run at on the no-date route (`stopNotes`), the state clause. `steadyCaption` stands in for the steady
  *  caption where Comparisons' assets chart puts the middle line inside it (`steadyBesideMiddle`,
@@ -302,7 +412,7 @@ export function stopNotes(sides: readonly ReadySide[], yearsShown: boolean): str
  *  b9-36's room). */
 export function futureNotes(input: AnalysisInput, sides: readonly ReadySide[], yearsShown = false, steadyCaption?: string, ruleScope = true): string[] {
   return [
-    input.future === 'steady' ? (steadyCaption ?? copy.analysisSteadyWhat) : input.roughWhat,
+    futureCaption(input, sides, steadyCaption),
     ...(sides.some((s) => s.meta.track === 'floor') ? [copy.analysisFloorTrack] : []),
     ...stopNotes(sides, yearsShown),
     ...(input.stateClause !== null ? [input.stateClause] : []),

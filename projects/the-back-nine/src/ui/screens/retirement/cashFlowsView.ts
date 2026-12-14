@@ -30,6 +30,7 @@ import { oneTimeItemName, oneTimeWords, type TableMeta, type TableView } from '.
 import { composeYearTable, inheritedYearNotes, lifespansLine, payCheckNotes, tableFigure, type SourceKeyEntry, type TableLine } from '../../workbench/yearTableChrome'
 import { composePaired, orderPairedColumns, type PairedColumnId, type PairedFigure } from '../../workbench/railChrome'
 import { mapsView, mapsViewSelect, type MapsChoice, type MapsView } from './mapsView'
+import { roughCaption, type RoughYears } from './analysisRuns'
 
 /** Maps first, as RightCapital orders them (RC20); the Summary stays the page's first view (the builder's call, RC20). */
 export type CashFlowsTab = 'maps' | 'summary' | 'accounts'
@@ -125,6 +126,9 @@ export interface CashFlowsView {
   readonly updating: string | null
   /** Above the table: which future, whose lifespans, when work stops, whose age is which. */
   readonly lines: readonly string[]
+  /** The first of `lines`, which says which future the table is (`aboutLines`); null with no lines. The market select
+   *  is described by it (the council of 2026-12-14's item 3). */
+  readonly caption: string | null
   /** Under the table: the stopgaps (the state clause, the missing kinds). */
   readonly stopgaps: readonly string[]
   /** R23's line for the run drawn (gap 9's U9), on the folder tabs' row beside "Today's dollars" as Analysis seats its
@@ -172,8 +176,9 @@ export interface CashFlowsInput {
   readonly otherName?: string
   /** The paired form's columns (`pairedColumnsFor` over the what-if's bundle and the answer's draft). */
   readonly pairedColumns?: readonly PairedColumnId[]
-  /** The rough window's years (computed once from the committed series). */
-  readonly roughYears: { readonly start: number; readonly end: number; readonly years: number }
+  /** The rough window's years (computed once from the committed series): the rough caption is composed from them over
+   *  each run shown (`roughCaption`), since where history's years land depends on each run's own stop year. */
+  readonly roughYears: RoughYears
   readonly wallCalendarYear: number
   /** The page's one state clause (`composeVerdictStateNote`), or null before an answer. */
   readonly stateClause: string | null
@@ -634,13 +639,27 @@ function stopLine(meta: TableMeta, run: string, named: boolean, maps = false): s
   return named ? slots.cashFlowsRunStopsNoDate(run, meta.stopYear) : maps ? slots.mapsNoDate(meta.stopYear) : slots.workbenchNoDate(meta.stopYear)
 }
 
+/** A run the rough caption names (`roughCaption`): its name as the page names it, and its own rows' meta. */
+interface RoughRun {
+  readonly name: string
+  readonly meta: TableMeta
+}
+
 /** Which future, whose lifespans, when work stops (`stops`), whose age is which: the words over a table (or, `maps`,
  *  over one year's map, worded for its figures). Over a run that is not your plan, the steady sentence says the pinned
  *  answer reads your plan, not this table's run. */
-function aboutLines(meta: TableMeta, future: TableView, input: CashFlowsInput, stops: readonly string[], plansOwn: boolean, withAges = true, maps = false): string[] {
-  const { start, end, years } = input.roughYears
+function aboutLines(
+  meta: TableMeta,
+  future: TableView,
+  input: CashFlowsInput,
+  stops: readonly string[],
+  plansOwn: boolean,
+  runs: readonly RoughRun[],
+  withAges = true,
+  maps = false,
+): string[] {
   return [
-    future === 'steady' ? (plansOwn ? copy.workbenchSteadyWhat : copy.cashFlowsSteadyWhatOther) : slots.workbenchRoughWhat(start, end, years),
+    future === 'steady' ? (plansOwn ? copy.workbenchSteadyWhat : copy.cashFlowsSteadyWhatOther) : roughCaption(runs, input.roughYears, 'page'),
     lifespansLine(meta.people),
     ...stops,
     meta.track === 'floor' ? (maps ? slots.mapsFloorTrack() : slots.workbenchFloorTrack()) : '',
@@ -698,10 +717,9 @@ function stopgapLines(input: CashFlowsInput, maps = false): string[] {
  * where the run holds a spending style. The steady sentence is the page's without its pointer at the answer pinned over
  * the page, which a file has no place for.
  */
-function csvClosing(input: CashFlowsInput): string[] {
-  const { start, end, years } = input.roughYears
+function csvClosing(input: CashFlowsInput, runs: readonly RoughRun[]): string[] {
   return [
-    input.future === 'steady' ? copy.workbenchSteadyWhatFile : slots.workbenchRoughWhat(start, end, years),
+    input.future === 'steady' ? copy.workbenchSteadyWhatFile : roughCaption(runs, input.roughYears, 'page'),
     ...stopgapLines(input),
     ...(input.ruleClause != null ? [input.ruleClause] : []),
   ]
@@ -761,6 +779,7 @@ export function cashFlowsView(input: CashFlowsInput): CashFlowsView {
     body,
     updating: null,
     lines: [],
+    caption: null,
     stopgaps: [],
     yearNotes: [],
     tableNotes: [],
@@ -831,18 +850,25 @@ export function cashFlowsView(input: CashFlowsInput): CashFlowsView {
       ...(kept.has('other-inflows') ? [oneTimeWords(planMeta).pairedNote] : []),
       copy.cashFlowsPairedNote,
     ]
+    // The rough caption names both runs where they stop in different years (`roughCaption`).
+    const runs: RoughRun[] = [
+      { name: copy.workbenchRailPlanLabel, meta: planMeta },
+      { name: whatIfName, meta: other.meta },
+    ]
+    const lines = aboutLines(planMeta, future, input, stops, false, runs, false)
     return {
       ...base,
       breadcrumb: crumbs(false),
       body: { kind: 'table', columns, rows, busy, paired: true },
       updating: busy ? copy.workbenchTableUpdating : null,
-      lines: aboutLines(planMeta, future, input, stops, false, false),
+      lines,
+      caption: lines[0] ?? null,
       stopgaps: stopgapLines(input),
       yearNotes: table.rows.flatMap((r) => r.notes.map((n) => slots.cashFlowsYearNote(r.year, n))),
       tableNotes: [],
       footnotes,
       sourceKey: [],
-      csv: busy ? null : cashFlowsCsv(columns, rows, csvClosing(input)),
+      csv: busy ? null : cashFlowsCsv(columns, rows, csvClosing(input, runs)),
       csvName: nameFor(false),
     }
   }
@@ -853,18 +879,21 @@ export function cashFlowsView(input: CashFlowsInput): CashFlowsView {
   const { rows, meta } = run
   const runName = pick === 'plan' ? copy.workbenchRailPlanLabel : (input.otherName ?? copy.workbenchRailWhatIfLabel)
   const stopgaps = stopgapLines(input)
+  const runs: RoughRun[] = [{ name: runName, meta }]
 
   // ── Maps (RC20): one year of this run. The page's own lines (which future, whose lifespans, when work stops, the
   // aged plan, whose age is which; the stopgaps; what each savings source holds) ride as over the Summary, worded for
   // a map where the Summary's name a table, with the map's notes and the year's own.
   if (tab === 'maps') {
     const maps = mapsView({ rows, meta, future, t: input.maps.t, choice: input.maps.choice, runName, roughEndYear: input.roughYears.end, readOnly: input.readOnly })
+    const lines = [...aboutLines(meta, future, input, [stopLine(meta, runName, false, true)], pick === 'plan', runs, true, true), ...(maps.runsOut !== null ? [maps.runsOut] : [])]
     return {
       ...base,
       breadcrumb: null,
       body: { kind: 'maps', maps, busy: run.updating },
       updating: run.updating ? copy.mapsUpdating : null,
-      lines: [...aboutLines(meta, future, input, [stopLine(meta, runName, false, true)], pick === 'plan', true, true), ...(maps.runsOut !== null ? [maps.runsOut] : [])],
+      lines,
+      caption: lines[0] ?? null,
       stopgaps: stopgapLines(input, true),
       yearNotes: maps.yearNotes,
       tableNotes: [],
@@ -913,18 +942,20 @@ export function cashFlowsView(input: CashFlowsInput): CashFlowsView {
     ...(inheritedNotes.get(r.t) ?? []).map((n) => slots.cashFlowsYearNote(r.year, n)),
   ])
   const showsTotal = tab === 'accounts' && input.accounts === 'end'
+  const lines = aboutLines(meta, future, input, [stopLine(meta, runName, false)], pick === 'plan', runs)
   return {
     ...base,
     breadcrumb: crumbs(validDrill),
     body: { kind: 'table', columns, rows: tableRows, busy: run.updating, paired: false },
     updating: run.updating ? copy.workbenchTableUpdating : null,
-    lines: aboutLines(meta, future, input, [stopLine(meta, runName, false)], pick === 'plan'),
+    lines,
+    caption: lines[0] ?? null,
     stopgaps,
     yearNotes,
     tableNotes: leavesOf(columns).some((l) => l.id === 'yield-taxed') ? [copy.cashFlowsYieldTaxedNote] : [],
     footnotes: singleFootnotes(columns, meta, tab === 'accounts' && input.accounts === 'deposits', showsTotal),
     sourceKey: composed.sourceKey,
-    csv: run.updating ? null : cashFlowsCsv(columns, tableRows, csvClosing(input)),
+    csv: run.updating ? null : cashFlowsCsv(columns, tableRows, csvClosing(input, runs)),
     csvName: nameFor(validDrill),
   }
 }

@@ -5,7 +5,7 @@
  * chart with the key-metric column beside it; the withdrawals are two stacks side by side on one scale. A scrolling
  * page. The charts ride Highcharts' lazy chunk.
  */
-import { lazy, Suspense, type ReactNode } from 'react'
+import { lazy, Suspense, useId, type ReactNode } from 'react'
 import { ChartTitle, LoadingVeil, Select } from '../../kit'
 import { copy } from '../../copy'
 import { verdictDescribedBy } from '../../disclaimerId'
@@ -24,8 +24,10 @@ export const FUTURE_ITEMS: readonly { readonly value: TaxFuture; readonly label:
   { value: 'rough', label: copy.workbenchViewRough },
 ]
 
-export function FutureSelect({ value, onValueChange }: { readonly value: TaxFuture; readonly onValueChange: (f: TaxFuture) => void }) {
-  return <Select label={copy.taxStratMarketLabel} items={FUTURE_ITEMS} value={value} onValueChange={onValueChange} />
+/** The market picker. `describedBy`: the id of the caption that says which future is drawn, where the page prints one
+ *  (the council of 2026-12-14's item 3); the words swap with the pick, with no live region. */
+export function FutureSelect({ value, onValueChange, describedBy }: { readonly value: TaxFuture; readonly onValueChange: (f: TaxFuture) => void; readonly describedBy?: string }) {
+  return <Select label={copy.taxStratMarketLabel} items={FUTURE_ITEMS} value={value} onValueChange={onValueChange} {...(describedBy !== undefined ? { describedByIds: [describedBy] } : {})} />
 }
 
 export function ComparisonPanel({
@@ -44,6 +46,10 @@ export function ComparisonPanel({
   readonly caveat: ReactNode
 }) {
   const title = view.kind === 'pair' || view.kind === 'stacks' ? view.title : undefined
+  // The rough market's caption among the notes: the Market picker is described by it (the council of 2026-12-14's item 3).
+  const captionId = `${useId()}-future`
+  const caption = view.kind === 'pair' || view.kind === 'stacks' ? view.caption : undefined
+  const idOf = (n: string) => (caption !== undefined && n === caption ? { id: captionId } : {})
   return (
     <div className="flex flex-col gap-4" data-comparison={view.kind} data-comparison-chart={chart}>
       <div className="flex flex-col items-center gap-4 laptop:grid laptop:grid-cols-[1fr_auto_1fr]">
@@ -52,7 +58,7 @@ export function ComparisonPanel({
           <ChartTitle items={COMPARISON_CHARTS} value={chart} onValueChange={onChart} />
         </div>
         <div className="flex justify-center laptop:justify-end">
-          <FutureSelect value={future} onValueChange={onFuture} />
+          <FutureSelect value={future} onValueChange={onFuture} {...(caption !== undefined ? { describedBy: captionId } : {})} />
         </div>
       </div>
       {title !== undefined ? (
@@ -90,7 +96,7 @@ export function ComparisonPanel({
                 {view.metric}
               </p>
               {view.notes.map((n) => (
-                <p key={n} className="text-label text-stone-600" data-comparison-note="">
+                <p key={n} {...idOf(n)} className="text-label text-stone-600" data-comparison-note="">
                   {n}
                 </p>
               ))}
@@ -124,7 +130,7 @@ export function ComparisonPanel({
               ))}
             </div>
             {view.notes.map((n) => (
-              <p key={n} className="text-center text-label text-stone-600" data-comparison-note="">
+              <p key={n} {...idOf(n)} className="text-center text-label text-stone-600" data-comparison-note="">
                 {n}
               </p>
             ))}

@@ -34,7 +34,7 @@ import { copy, slots } from '../../copy'
 import { formatDeltaDollar, mmAxisFormatterFor } from '../../money'
 import { formatTableDollars, tableFigure } from '../../workbench/yearTableChrome'
 import { comparisonAxis, type ComparisonAxis } from '../tax/taxRunsView'
-import { firstRetiredT, futureNotes, gateSides, pctWords, ranOutNote, workingPaidRows, yearOf, type AnalysisInput, type ReadySide, type SideId } from './analysisRuns'
+import { firstRetiredT, futureCaption, futureNotes, gateSides, pctWords, ranOutNote, workingPaidRows, yearOf, type AnalysisInput, type ReadySide, type SideId } from './analysisRuns'
 import { cmpFigure } from './comparisonsView'
 
 export type SavingsKind = 'this-year' | 'per-year' | 'share' | 'left-over'
@@ -57,6 +57,9 @@ export interface SavingsMenuItem {
 interface Menu {
   readonly charts: readonly SavingsMenuItem[]
   readonly chart: SavingsChart
+  /** Which future the chart is drawn in, as its notes say it (`futureCaption`): the Market picker is described by it
+   *  wherever the notes print it. Absent before the sides are ready. */
+  readonly caption?: string
 }
 
 export type SavingsView =
@@ -123,15 +126,16 @@ export function savingsView(input: AnalysisInput & { readonly chart: SavingsChar
   const side = gate.sides.find((s) => s.id === sideId) ?? gate.sides.at(-1)!
   const title = charts.find((c) => c.id === chart)!.label
   const tail = futureNotes(input, [side], false, undefined, false)
+  const captioned: Menu = { ...menu, caption: futureCaption(input, [side]) }
   // A run whose money runs out in its first year deposits nothing (that row forfeits its deposits) and has no working
   // year to show: every chart says why, never a calm "nothing goes in".
-  if (side.rows[0]?.ranOut === true) return { ...menu, kind: 'words', words: ranOutNote([side], steady, null)!, metrics: [], notes: tail }
+  if (side.rows[0]?.ranOut === true) return { ...captioned, kind: 'words', words: ranOutNote([side], steady, null)!, metrics: [], notes: tail }
 
   if (kind === 'this-year') {
     const row = side.rows[0]
     const retiredNote = input.working ? [] : [copy.savRetiredNote]
     const total = row === undefined ? 0 : depositsOf(row)
-    if (row === undefined || total <= 0) return { ...menu, kind: 'words', words: copy.savNoDeposits, metrics: [], notes: [...retiredNote, ...tail] }
+    if (row === undefined || total <= 0) return { ...captioned, kind: 'words', words: copy.savNoDeposits, metrics: [], notes: [...retiredNote, ...tail] }
     const lattice = niceLattice(total > 0 ? Math.max(...DEPOSIT_KINDS.map((k) => row.contribution[k.id])) : 1)
     const year = yearOf(side.meta, row)
     const w = row.workingYear
@@ -142,7 +146,7 @@ export function savingsView(input: AnalysisInput & { readonly chart: SavingsChar
         ? [slots.savOwnShare(formatDeltaDollar(w.ownDeposits), pctWords(w.ownDeposits / w.pay), `${pay.approx ? '~' : ''}$${formatTableDollars(w.pay)}`)]
         : []
     return {
-      ...menu,
+      ...captioned,
       kind: 'bars',
       title,
       bars: DEPOSIT_KINDS.map((k) => ({
@@ -164,13 +168,13 @@ export function savingsView(input: AnalysisInput & { readonly chart: SavingsChar
   const rows = workingPaidRows(side)
   const first = rows[0]
   const last = rows.at(-1)
-  if (first === undefined || last === undefined) return { ...menu, kind: 'words', words: slots.savNoWorkingYears(steady), metrics: [], notes: tail }
+  if (first === undefined || last === undefined) return { ...captioned, kind: 'words', words: slots.savNoWorkingYears(steady), metrics: [], notes: tail }
   const from = yearOf(side.meta, first)
   const through = yearOf(side.meta, last)
   const axis = comparisonAxis(side.meta, input.timeAxis)
   const out = ranOutNote([side], steady, null)
   const outNotes = out !== undefined && endBeforeRetiring(side) ? [out] : []
-  const base = { ...menu, ...axis, kind: 'years' as const, title, updating: gate.updating }
+  const base = { ...captioned, ...axis, kind: 'years' as const, title, updating: gate.updating }
 
   if (kind === 'per-year') {
     const sources: YearSource[] = DEPOSIT_KINDS.map((k) => ({
@@ -183,7 +187,7 @@ export function savingsView(input: AnalysisInput & { readonly chart: SavingsChar
     const tops = rows.map(depositsOf)
     const all = tops.reduce((a, b) => a + b, 0)
     // Nothing goes in, in any working year: the words, never an all-$0 chart (X5).
-    if (formatDeltaDollar(all) === '0') return { ...menu, kind: 'words', words: slots.savNoDepositsYears(from, through, steady), metrics: [], notes: [...outNotes, ...tail] }
+    if (formatDeltaDollar(all) === '0') return { ...captioned, kind: 'words', words: slots.savNoDepositsYears(from, through, steady), metrics: [], notes: [...outNotes, ...tail] }
     const lattice = niceLattice(Math.max(1_000, ...tops))
     return {
       ...base,
@@ -199,7 +203,7 @@ export function savingsView(input: AnalysisInput & { readonly chart: SavingsChar
   const paid = rows.filter((r): r is PaidRow => r.workingYear !== undefined)
   const paidFirst = paid[0]
   const paidLast = paid.at(-1)
-  if (paidFirst === undefined || paidLast === undefined) return { ...menu, kind: 'words', words: slots.savNoWorkingYears(steady), metrics: [], notes: tail }
+  if (paidFirst === undefined || paidLast === undefined) return { ...captioned, kind: 'words', words: slots.savNoWorkingYears(steady), metrics: [], notes: tail }
   const paidFrom = yearOf(side.meta, paidFirst)
   const paidThrough = yearOf(side.meta, paidLast)
 
@@ -210,7 +214,7 @@ export function savingsView(input: AnalysisInput & { readonly chart: SavingsChar
     const own = paid.reduce((s, r) => s + r.workingYear.ownDeposits, 0)
     const pay = paid.reduce((s, r) => s + r.workingYear.pay, 0)
     // None of the pay goes in as the household's own deposits: the words, never "about 0.0% of your pay" (X5).
-    if (formatDeltaDollar(own) === '0') return { ...menu, kind: 'words', words: slots.savNoOwnDeposits(paidFrom, paidThrough, steady), metrics: [], notes: [...outNotes, ...tail] }
+    if (formatDeltaDollar(own) === '0') return { ...captioned, kind: 'words', words: slots.savNoOwnDeposits(paidFrom, paidThrough, steady), metrics: [], notes: [...outNotes, ...tail] }
     return {
       ...base,
       sources: [{ id: 'share', name: copy.savShareName, colorIndex: 0, pattern: 'solid', points: pts }],

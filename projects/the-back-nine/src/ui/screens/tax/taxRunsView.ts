@@ -32,6 +32,7 @@ import { copy, slots } from '../../copy'
 import { offsetFromYear, type TimeAxis } from '../../displaySettings'
 import { formatDeltaDollar, formatEnteredDollar, mmAxisFormatterFor } from '../../money'
 import type { RunRows } from '../retirement/cashFlowsView'
+import { roughCaption, type RoughYears } from '../retirement/analysisRuns'
 import type { StrategiesView } from './strategiesView'
 import type { YieldEstimateFlag } from '../../yieldEstimateFlag'
 
@@ -118,6 +119,9 @@ export interface ComparisonInput {
   /** R23's line (gap 9's U9), where the plan holds a spending style: both runs are drawn on your plan with spending as
    *  entered (KTD10). The notes' last line; null or absent with none. */
   readonly ruleClause?: string | null
+  /** The rough window's years: in the rough future the notes say which market the charts are drawn in, as Analysis's
+   *  and Cash Flows' rough views do (`roughCaption`; the council of 2026-12-14 found this picker had none). */
+  readonly roughYears: RoughYears
 }
 
 /** The charts' x axis, as both kinds of chart read it. */
@@ -146,6 +150,9 @@ export type ComparisonView =
       readonly axisDollar: (dollars: number) => string
       readonly metric: string
       readonly notes: readonly string[]
+      /** The rough market's caption among the notes (the Market picker is described by it); absent in the steady future,
+       *  whose chart title names it. */
+      readonly caption?: string
       readonly updating: boolean
     })
   | (ComparisonAxis & {
@@ -155,6 +162,7 @@ export type ComparisonView =
       readonly lattice: DollarLattice
       readonly axisDollar: (dollars: number) => string
       readonly notes: readonly string[]
+      readonly caption?: string
       readonly updating: boolean
     })
 
@@ -238,6 +246,20 @@ export function comparisonView(input: ComparisonInput): ComparisonView {
 
   const out = ranOutWindow(winner, baseline, steady)
   const scope = input.ruleClause != null ? [input.ruleClause] : []
+  // The rough market's words over both runs (each its own stop year; Tax Strategies runs on the all-retired route, so
+  // today's sentence word for word), before R23's line.
+  const caption = steady
+    ? undefined
+    : roughCaption(
+        [
+          { name: copy.recVizWithLabel, meta: winner.meta },
+          { name: copy.recVizWithoutLabel, meta: baseline.meta },
+        ],
+        input.roughYears,
+        'page',
+      )
+  const rough = caption !== undefined ? [caption] : []
+  const captionField = caption !== undefined ? { caption } : {}
   const inheritedPaid = ledgerRowInheritedSpent
 
   if (chart === 'withdrawals') {
@@ -263,7 +285,8 @@ export function comparisonView(input: ComparisonInput): ComparisonView {
       stacks: [stack(copy.recVizWithLabel, winner), stack(copy.recVizWithoutLabel, baseline)],
       lattice,
       axisDollar: mmAxisFormatterFor(lattice.ceiling),
-      notes: [inheritedDrawn ? copy.taxStratStackOrderInherited : copy.taxStratStackOrder, ...(out !== undefined ? [out.note(false)] : []), ...scope],
+      notes: [inheritedDrawn ? copy.taxStratStackOrderInherited : copy.taxStratStackOrder, ...(out !== undefined ? [out.note(false)] : []), ...rough, ...scope],
+      ...captionField,
       updating,
     }
   }
@@ -308,7 +331,8 @@ export function comparisonView(input: ComparisonInput): ComparisonView {
     lattice,
     axisDollar: mmAxisFormatterFor(lattice.ceiling),
     metric,
-    notes: [...(out !== undefined ? [out.note(true)] : []), ...chartNotes, ...scope],
+    notes: [...(out !== undefined ? [out.note(true)] : []), ...chartNotes, ...rough, ...scope],
+    ...captionField,
     updating,
   }
 }

@@ -318,6 +318,7 @@ export function RetirementDetailsPanel({
       {...(lead !== undefined ? { lead } : {})}
       metrics={metrics}
       notes={notes}
+      {...(view.caption !== undefined ? { caption: view.caption } : {})}
       updating={updating}
       {...(view.kind === 'grouped' ? { split: 'notes' as const } : {})}
       {...(view.kind === 'guardrails' ? { layout: 'below' as const } : {})}

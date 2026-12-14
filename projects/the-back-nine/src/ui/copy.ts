@@ -5425,6 +5425,43 @@ export interface ConversionSurchargeWords {
 const blockCostAllTold = (subject: string, costFormatted: string, span: string, inYear: string, s: ConversionSurchargeWords): string =>
   `So ${subject} could cost about ~$${costFormatted} all told: ${inYear === '' ? '' : `${span}, ${inYear}; and `}about ~$${s.amountFormatted} more in Medicare’s income surcharge, billed ${s.billedSpan}.`
 
+/** One run's stop year against the rough market's history (`roughPlacement`, `analysisRuns.ts`): the history year it
+ *  meets and where that sits against the stock market drop, or, past the window's years, the year the window ends in. */
+export type RoughStopWords =
+  | { readonly kind: 'meets'; readonly stopYear: number; readonly history: number; readonly drop: 'before' | 'first' | 'second' | 'after' }
+  | { readonly kind: 'past'; readonly stopYear: number; readonly windowEndsIn: number }
+
+/** The rough market's words where some run shown still works when history's first year lands (section R of U10's fix
+ *  round 2, `roughCaption`): the window (history's first and last years and its length), the calendar year history's
+ *  first year lands on, whether every run still works then, the drop's first history year and the calendar year it lands
+ *  on, and each run's stop (`name` null for one run, or for several that stop in one year). `where` names the Probability
+ *  tab on Analysis's own tabs and the whole path anywhere else. */
+export interface RoughWorkingWords {
+  readonly startYear: number
+  readonly endYear: number
+  readonly years: number
+  readonly landsOn: number
+  readonly working: boolean
+  readonly dropYear: number
+  readonly dropLandsOn: number
+  readonly stops: readonly { readonly name: string | null; readonly stop: RoughStopWords }[]
+  readonly where: 'tab' | 'page'
+}
+
+/** Two history years in a row as one span ("1973–74"; the whole later year where the century turns). */
+const historySpan = (first: number): string => {
+  const next = first + 1
+  return Math.floor(next / 100) === Math.floor(first / 100) ? `${first}–${String(next).slice(-2)}` : `${first}–${next}`
+}
+
+/** A run's stop against the rough market's history (`RoughStopWords`), as a sentence. */
+const roughStopSentence = (name: string | null, s: RoughStopWords, years: number): string => {
+  const head = name === null ? 'Work stops' : `${name}: work stops`
+  if (s.kind === 'past') return `${head} in ${s.stopYear}, after those ${years} years end in ${s.windowEndsIn}.`
+  const where = s.drop === 'before' ? 'before the drop' : s.drop === 'first' ? 'the drop’s first year' : s.drop === 'second' ? 'the drop’s second year' : 'after the drop'
+  return `${head} in ${s.stopYear}, which meets history’s ${s.history}, ${where}.`
+}
+
 /**
  * Typed quantitative slots — the ONLY way a number enters user-facing copy
  * (the certainty-hygiene slot discipline). Question counts are an allowlisted
@@ -7898,6 +7935,27 @@ export const slots = {
    *  lifespans"), said so a step at a first death reads as one (U10's B-W1). */
   workbenchRoughWhat: (startYear: number, endYear: number, years: number): string =>
     `One future, in a rough market, with middle lifespans: the market runs as history did from ${startYear} to ${endYear}, the worst ${years}-year start for a retiree with half in stocks, scaled to your plan’s own market. Markets can do worse. After those ${years} years it is steady.`,
+  /** The rough view's market where history's first year lands while a run shown still works (section R of U10's fix
+   *  round 2; the council of 2026-12-14, `wf_fda96909-e52`, its option (b): the words change, never the engine). The run
+   *  reads history from its own first year (`roughMarketScores` fills index t from the window's year t, and `simulate`
+   *  reads index t in sim year t, working years included), so the window is not this household's retirement start:
+   *  "the worst start for a retiree" is left out, and the sentence says where history's first year, its 1973–74 stock
+   *  market drop and each run's stop year fall instead, never that the market is kinder or harsher for it. Two runs that
+   *  stop in different years are each named, with the line that part of any gap between them is where this one
+   *  history's drop lands, and that the odds compare the two stop years across many futures. "Markets can do worse" and
+   *  the steady clause stay (§5.2's floor law and §5.4). */
+  workbenchRoughWhatWorking: (w: RoughWorkingWords): string =>
+    [
+      `One future, in a rough market, with middle lifespans: the market runs as history did from ${w.startYear} to ${w.endYear}, scaled to your plan’s own market.`,
+      `History’s ${w.startYear} lands on ${w.landsOn}${w.working ? ', while you’re still working,' : ''} and its ${historySpan(w.dropYear)} stock market drop on ${w.dropLandsOn} and ${w.dropLandsOn + 1}.`,
+      ...w.stops.map((s) => roughStopSentence(s.name, s.stop, w.years)),
+      ...(w.stops.length > 1
+        ? [
+            `Part of any gap between the two here comes from where this one history’s drop lands against each stop; ${w.where === 'tab' ? 'the Probability tab’s odds' : 'the odds on Retirement → Analysis → Probability'} compare the two stop years across many futures.`,
+          ]
+        : []),
+      `Markets can do worse. After those ${w.years} years it is steady.`,
+    ].join(' '),
   workbenchLivesOne: (mid: string, you: boolean, possessive: string, age: number): string =>
     `In both markets, ${mid} ${you ? 'live' : 'lives'} to ${age}, the age about half of people of ${possessive} age and sex reach.`,
   workbenchLivesTwo: (

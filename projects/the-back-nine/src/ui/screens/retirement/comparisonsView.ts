@@ -64,6 +64,7 @@ import {
   endOf,
   endTotal,
   firstRetiredT,
+  futureCaption,
   futureNotes,
   gateSides,
   lastSharedYear,
@@ -96,6 +97,9 @@ const SPINE_CHARTS: typeof COMPARISONS_CHARTS = COMPARISONS_CHARTS.map((c) => (c
 interface Menu {
   readonly charts: typeof COMPARISONS_CHARTS
   readonly chart: ComparisonsChart
+  /** Which future the chart is drawn in, as its notes say it (`futureCaption`): the Market picker is described by it
+   *  wherever the notes print it. Absent before the sides are ready. */
+  readonly caption?: string
 }
 
 export type ComparisonsView =
@@ -148,6 +152,7 @@ export function comparisonsView(input: AnalysisInput & { readonly chart: Compari
   const gate = gateSides(input)
   if (gate.kind === 'words') return { ...menu, kind: 'words', words: gate.words }
   const sides = gate.sides
+  const captioned: Menu = { ...menu, caption: futureCaption(input, sides) }
   const steady = input.future === 'steady'
   const [first, second] = sides
   const alt = second === undefined ? undefined : first
@@ -217,7 +222,7 @@ export function comparisonsView(input: AnalysisInput & { readonly chart: Compari
     // bars draw one day, not years, so the note stops at the run-out (never "the years shown stop there").
     const out = ranOutNote(sides, steady, null, false)
     return {
-      ...menu,
+      ...captioned,
       kind: 'bars',
       title,
       bars,
@@ -237,7 +242,7 @@ export function comparisonsView(input: AnalysisInput & { readonly chart: Compari
     })
     const top = Math.max(0, ...series.flatMap((p) => p.points.map((x) => x.value)))
     // Nothing invested in any year shown (a run whose money runs out in its first year): the words, never a $0 picture.
-    if (top <= 0) return { ...menu, kind: 'words', words: ranOutNote(sides, steady, null) ?? copy.analysisRunsError }
+    if (top <= 0) return { ...captioned, kind: 'words', words: ranOutNote(sides, steady, null) ?? copy.analysisRunsError }
     const lattice = niceLattice(Math.max(1_000, top))
     // The last year both rows reach; a ran-out run's close there is zero, its money gone (said in the note).
     const year = lastSharedYear(sides)
@@ -286,8 +291,10 @@ export function comparisonsView(input: AnalysisInput & { readonly chart: Compari
     // cautious arm (the one path runs low) closes the steady caption; its rosy arm (the one path runs high) joins the metric
     // that leads with that figure, so the correction is read at the figure's own level (b9-37's Caddie card).
     const middle = steady ? steadyBesideMiddle(input.planFan, sides) : undefined
+    // The steady caption with the middle line inside it: the caption the notes print, so the picker's description too.
+    const beside = middle?.dir === 'more' ? slots.analysisSteadyBesideMiddle(middle.line, middle.notFloor) : undefined
     return {
-      ...menu,
+      ...captioned,
       ...axis,
       kind: 'pair',
       title,
@@ -295,7 +302,8 @@ export function comparisonsView(input: AnalysisInput & { readonly chart: Compari
       lattice,
       axisDollar: mmAxisFormatterFor(lattice.ceiling),
       metric: middle?.dir === 'less' ? `${metric} ${middle.line}` : middle?.low !== undefined ? `${metric} ${middle.low}` : metric,
-      notes: [...lead, copy.cmpAssetsNote, ...(out !== undefined ? [out] : []), ...(middle?.dir === 'more' ? futureNotes(input, sides, false, slots.analysisSteadyBesideMiddle(middle.line, middle.notFloor)) : tail)],
+      notes: [...lead, copy.cmpAssetsNote, ...(out !== undefined ? [out] : []), ...(middle?.dir === 'more' ? futureNotes(input, sides, false, beside) : tail)],
+      ...(beside !== undefined ? { caption: beside } : {}),
       ...scopeLeadOf(input, sides),
       updating: gate.updating,
     }
@@ -309,7 +317,7 @@ export function comparisonsView(input: AnalysisInput & { readonly chart: Compari
     // Your plan alone: its years after work stops (a working year's `taxPaid` is only what its savings add on top of pay).
     const rows = retiredPaidRows(cmp)
     // No retired year paid (its money ran out before or in its first retired year): the words, never an empty picture.
-    if (rows.length === 0) return { ...menu, kind: 'words', words: ranOutNote(sides, steady, null) ?? slots.rdShareNone(steady) }
+    if (rows.length === 0) return { ...captioned, kind: 'words', words: ranOutNote(sides, steady, null) ?? slots.rdShareNone(steady) }
     const series = [pairOf(cmp, points(cmp, rows, (r) => r.taxPaid))]
     const lattice = niceLattice(Math.max(1_000, ...series[0]!.points.map((x) => x.value)))
     const from = yearOf(cmp.meta, rows[0]!)
@@ -329,7 +337,7 @@ export function comparisonsView(input: AnalysisInput & { readonly chart: Compari
         : []
     const out = ranOutNote(sides, steady, null)
     return {
-      ...menu,
+      ...captioned,
       ...axis,
       kind: 'pair',
       title,
@@ -369,7 +377,7 @@ export function comparisonsView(input: AnalysisInput & { readonly chart: Compari
     const after = years.slice(lastComparable + 1)
     const words =
       years.length === 0 ? slots.cmpTaxNoShared(steady) : lastComparable < 0 ? slots.cmpTaxNoShared(steady, leftOut) : slots.cmpTaxNoShared(steady, leftOutOf(after), after[0]!.year)
-    return { ...menu, kind: 'words', words: [words, ...(out !== undefined ? [out] : [])].join(' ') }
+    return { ...captioned, kind: 'words', words: [words, ...(out !== undefined ? [out] : [])].join(' ') }
   }
   const from = counted[0]!.year
   const through = counted.at(-1)!.year
@@ -379,7 +387,7 @@ export function comparisonsView(input: AnalysisInput & { readonly chart: Compari
   // conversion on the same pay check pays the same tax on both, so leaving it out hides no difference).
   const converts = (y: TaxYear) => y.a.conversion > 0.5 || y.b.conversion > 0.5
   if (before.some((y) => converts(y) && (y.left !== undefined || Math.abs(y.fa - y.fb) > 0.5))) {
-    return { ...menu, kind: 'words', words: slots.cmpTaxConversionBefore(from, leftOut, steady) }
+    return { ...captioned, kind: 'words', words: slots.cmpTaxConversionBefore(from, leftOut, steady) }
   }
   // The lines draw exactly the per-year figure the total counts.
   const series = [pairOf(alt!, counted.map((y) => ({ year: y.year, value: y.fa })), undefined, true), pairOf(cmp, counted.map((y) => ({ year: y.year, value: y.fb })), undefined, true)]
@@ -396,7 +404,7 @@ export function comparisonsView(input: AnalysisInput & { readonly chart: Compari
   // The ran-out note names the window's last year.
   const out = ranOutNote(sides, steady, through)
   return {
-    ...menu,
+    ...captioned,
     ...axis,
     kind: 'pair',
     title,

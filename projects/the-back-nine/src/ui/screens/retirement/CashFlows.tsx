@@ -154,6 +154,10 @@ function downloadCsv(csv: string, name: string): void {
 
 export function CashFlows({ view, headingRef, intro, caveat, onTab, onDrill, onAccounts, onFuture, onPick, onMapYear, onMapView, onDisplay, onOpenFact }: CashFlowsProps) {
   const titleId = useId()
+  // The line that says which future the table is: the market select is described by it (the council of 2026-12-14's
+  // item 3); the words swap with the pick, with no live region.
+  const captionId = `${titleId}-future`
+  const described = view.caption !== null && view.lines.includes(view.caption)
   const titleRef = useRef<HTMLHeadingElement>(null)
   // A drill, a crumb or a table switch: focus on the panel's title, which names where the reader now is.
   const where = `${view.tabs.value}|${view.breadcrumb?.at(-1)?.drill ?? ''}|${view.accountsSelect?.value ?? ''}`
@@ -253,6 +257,7 @@ export function CashFlows({ view, headingRef, intro, caveat, onTab, onDrill, onA
                 items={view.futureSelect.items}
                 value={view.futureSelect.value}
                 onValueChange={onFuture}
+                {...(described ? { describedByIds: [captionId] } : {})}
                 className="w-44"
               />
               <Select
@@ -330,7 +335,9 @@ export function CashFlows({ view, headingRef, intro, caveat, onTab, onDrill, onA
           {view.lines.length > 0 ? (
             <div className="flex flex-col gap-1 text-label text-stone-600" data-cash-flows-lines="">
               {view.lines.map((line) => (
-                <p key={line}>{line}</p>
+                <p key={line} {...(described && line === view.caption ? { id: captionId } : {})}>
+                  {line}
+                </p>
               ))}
             </div>
           ) : null}

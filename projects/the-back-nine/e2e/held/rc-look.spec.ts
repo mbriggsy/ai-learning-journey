@@ -2342,3 +2342,180 @@ for (const size of SIZES) {
     })
   })
 }
+
+// Section R of U10's fix round 2 (the council of 2026-12-14, `wf_fda96909-e52`): the rough market's caption where
+// history's first year lands on a working year (`roughCaption`, `analysisRuns.ts`). In the rough market: every Analysis
+// tab, chart by chart, on `retired` (k = 0, the control: today's words), `date` and `dateguardrails` (k = 9; the latter's
+// rule chart too) and `dip` with a stop-year what-if two years later (two stop years, each named); Cash Flows' Summary and
+// Maps over the same runs, and `dip`'s pair; Tax Strategies' Comparison on `surplus` after a solve. Each Analysis frame
+// is read twice and logged as `[rc-look <unit> rough-frame]`: as drawn, and with the caption put back to today's words in
+// the page (the "before" of the change), with the Market picker's description read off its `aria-describedby`. Filter
+// with `-g "the rough market's caption"`.
+const ROUGH_TODAY = slots.workbenchRoughWhat(1966, 1995, 30)
+const STYLED_DATE_LOOK_MS = 2 * FINAL_TIER_MS
+
+/** The Analysis panel's frame at the page's top, and the caption the Market picker is described by. */
+const roughFrame = (page: Page) =>
+  page.evaluate(() => {
+    window.scrollTo(0, 0)
+    const b = (el: Element | null) => (el === null ? null : Math.round(el.getBoundingClientRect().bottom * 10) / 10)
+    // The panel's one combobox is the Market picker (the chart menu is a button).
+    const picker = document.querySelector('[data-analysis-panel] [role="combobox"]')
+    const ids = picker?.getAttribute('aria-describedby') ?? null
+    const caption = ids === null ? null : document.getElementById(ids.split(' ')[0]!)
+    return {
+      scrollY: window.scrollY,
+      panel: b(document.querySelector('[data-analysis-panel]')),
+      metrics: b(document.querySelector('[data-analysis-panel] [data-metrics]')),
+      caveat: b(document.querySelector('main.result [data-caveat]')),
+      handle: b(document.querySelector('main.result [aria-controls="b9-action-items"]')),
+      described: ids,
+      caption: caption?.textContent ?? null,
+      captionHeight: caption === null ? null : Math.round(caption.getBoundingClientRect().height * 10) / 10,
+    }
+  })
+
+/** The frame as drawn, then with the caption's words put back to today's (React's own text node is restored after). */
+async function roughFrames(page: Page, who: string): Promise<void> {
+  const after = await roughFrame(page)
+  let before: typeof after | null = null
+  if (after.described !== null && after.caption !== null) {
+    const id = after.described.split(' ')[0]!
+    await page.evaluate(({ id, text }) => (document.getElementById(id)!.textContent = text), { id, text: ROUGH_TODAY })
+    await settleLayout(page)
+    before = await roughFrame(page)
+    await page.evaluate(({ id, text }) => (document.getElementById(id)!.textContent = text), { id, text: after.caption })
+    await settleLayout(page)
+  }
+  console.log(`[rc-look ${UNIT} rough-frame ${who}] ${JSON.stringify({ after, before })}`)
+}
+
+async function enterRoughSeed(page: Page, seed: string): Promise<void> {
+  await page.goto(`/?seed=${seed}`)
+  await expect(page.locator(SETTLED_RESULT)).toBeAttached({ timeout: seed.endsWith('guardrails') ? STYLED_DATE_LOOK_MS : FINAL_TIER_MS })
+  await expect(page.locator('main.result [aria-busy="true"]')).toHaveCount(0, { timeout: 120_000 })
+  await settleLayout(page)
+}
+
+for (const size of SIZES) {
+  test.describe(`${UNIT} look, the rough market's caption at ${size.tag}`, () => {
+    test.use({ ...size.use, reducedMotion: 'reduce' })
+    for (const seed of ['retired', 'date', 'dateguardrails', 'dip'] as const) {
+      test(`?seed=${seed}${seed === 'dip' ? ' with a stop-year what-if two years later' : ''}: the rough market's caption on every Analysis chart, Cash Flows and Maps`, async ({ page }) => {
+        test.setTimeout(STYLED_DATE_LOOK_MS + 900_000)
+        await enterRoughSeed(page, seed)
+        const findings: Record<string, Audit> = {}
+        await showScreen(page, PROBABILITY, size.phone)
+        if (seed === 'dip') {
+          await page.getByRole('button', { name: copy.trayHandle, exact: true }).click()
+          const tray = page.locator('#b9-action-items')
+          await expect(tray).toBeVisible()
+          const stop = tray.locator('[data-tray-row="stop-year"] input[inputmode="numeric"]')
+          await stop.fill(String(Number(await stop.inputValue()) + 2))
+          await stop.press('Enter')
+          await tray.locator('[data-tray-refresh]').click()
+          await expect(page.locator('[data-half="alternative"] [aria-busy="true"]')).toHaveCount(0, { timeout: 180_000 })
+          if (!size.phone) await page.getByRole('button', { name: copy.trayHandle, exact: true }).click()
+          await expect(tray).toHaveCount(0)
+        }
+        let rough = false
+        for (const t of RC17_LOOK_TABS) {
+          await page.evaluate(() => window.scrollTo(0, 0))
+          await page.getByRole('tab', { name: t.tab, exact: true }).click()
+          await settleRuns(page)
+          if (!rough) {
+            await page.locator('[data-analysis-panel]').getByRole('combobox', { name: copy.taxStratMarketLabel }).click()
+            await page.getByRole('option', { name: copy.workbenchViewRough, exact: true }).click()
+            await settleRuns(page)
+            rough = true
+          }
+          const menu = (await page.locator('[data-analysis-panel] h2 button').count()) > 0
+          let labels = [await page.locator('[data-analysis-panel] h2.text-chart-title').innerText()]
+          if (menu) {
+            await page.locator('[data-analysis-panel] h2 button').click()
+            await expect(page.getByRole('menuitemradio').first()).toBeVisible()
+            labels = await page.getByRole('menuitemradio').allTextContents()
+            await page.keyboard.press('Escape')
+          }
+          for (const [i, label] of labels.entries()) {
+            if (i > 0 || label !== labels[0]) await pickRunsChart(page, label)
+            await page.evaluate(() => window.scrollTo(0, 0))
+            if (!size.phone) await page.mouse.move(2, 2)
+            await shot(page, findings, `rough-${t.id}-${i + 1}`, seed, size.tag)
+            if (size.phone) await page.screenshot({ path: `${OUT}/rough-${t.id}-${i + 1}-${seed}-${size.tag}-full.png`, fullPage: true })
+            await roughFrames(page, `${seed} ${size.tag} ${t.id} ${i + 1} "${label}"`)
+          }
+        }
+        // Cash Flows in the rough market (its own picker), the Summary and Maps; on `dip`, your plan beside the what-if.
+        await showScreen(page, CASH_FLOWS, size.phone)
+        await tableLanded(page)
+        await pickOn(page, copy.workbenchViewLegend, copy.workbenchViewRough)
+        await tableLanded(page)
+        const cfWords = async (who: string) => {
+          const read = await page.evaluate(() => {
+            // The controls' first combobox is the market select (then the plan select).
+            const box = document.querySelector('[data-cash-flows-controls] [role="combobox"]')
+            const ids = box?.getAttribute('aria-describedby') ?? null
+            return { described: ids, caption: ids === null ? null : (document.getElementById(ids.split(' ')[0]!)?.textContent ?? null), lines: [...document.querySelectorAll('[data-cash-flows-lines] p')].map((p) => p.textContent) }
+          })
+          console.log(`[rc-look ${UNIT} rough-cash-flows ${who}] ${JSON.stringify(read)}`)
+        }
+        await shot(page, findings, 'rough-cash-flows-summary', seed, size.tag)
+        await page.screenshot({ path: `${OUT}/rough-cash-flows-summary-${seed}-${size.tag}-full.png`, fullPage: true })
+        await cfWords(`${seed} ${size.tag} summary`)
+        await page.getByRole('tab', { name: copy.cashFlowsTabMaps }).click()
+        await expect(page.locator('[data-chart="maps-flow"] .highcharts-node, [data-maps-tiles], [data-maps-words]').first()).toBeAttached({ timeout: 90_000 })
+        await page.waitForTimeout(400)
+        await shot(page, findings, 'rough-cash-flows-maps', seed, size.tag)
+        await page.screenshot({ path: `${OUT}/rough-cash-flows-maps-${seed}-${size.tag}-full.png`, fullPage: true })
+        await cfWords(`${seed} ${size.tag} maps`)
+        if (seed === 'dip') {
+          await page.getByRole('tab', { name: copy.cashFlowsTabSummary }).click()
+          await tableLanded(page)
+          await pickOn(page, copy.cashFlowsPlanLabel, copy.cashFlowsPickPaired)
+          await tableLanded(page)
+          await shot(page, findings, 'rough-cash-flows-paired', seed, size.tag)
+          await page.screenshot({ path: `${OUT}/rough-cash-flows-paired-${seed}-${size.tag}-full.png`, fullPage: true })
+          await cfWords(`${seed} ${size.tag} paired`)
+        }
+        console.log(`[rc-look ${UNIT} rough ${seed} ${size.tag}] ${JSON.stringify(findings)}`)
+        auditAll(findings)
+      })
+    }
+
+    test('?seed=surplus: Tax Strategies’ Comparison in the rough market, its caption among the notes', async ({ page }) => {
+      test.setTimeout(FINAL_TIER_MS + SOLVE_MS + 240_000)
+      await enterShell(page, 'surplus')
+      const findings: Record<string, Audit> = {}
+      await showScreen(page, TAX, size.phone)
+      await page.getByRole('radio', { name: new RegExp(copy.goalLeaveMoreLabel) }).check()
+      await page.getByRole('button', { name: copy.taxStratFind, exact: true }).click()
+      await expect(page.locator('[data-winner]')).toBeVisible({ timeout: SOLVE_MS })
+      await page.getByRole('tab', { name: copy.taxStratTabComparison }).click()
+      await expect(page.locator('[data-chart="tax-pair"] .highcharts-series-group')).toBeAttached({ timeout: 120_000 })
+      await page.locator('[data-comparison]').getByRole('combobox', { name: copy.taxStratMarketLabel }).click()
+      await page.getByRole('option', { name: copy.workbenchViewRough, exact: true }).click()
+      await expect(page.locator('[data-comparison-title]')).toContainText('rough')
+      await expect(page.locator('[data-chart="tax-pair"] .highcharts-series-group')).toBeAttached({ timeout: 120_000 })
+      await page.waitForTimeout(600)
+      if (!size.phone) await page.mouse.move(2, 2)
+      await shot(page, findings, 'rough-tax-comparison', 'surplus', size.tag)
+      await page.screenshot({ path: `${OUT}/rough-tax-comparison-surplus-${size.tag}-full.png`, fullPage: true })
+      await page.getByRole('button', { name: copy.taxStratChartAssets }).click()
+      await page.getByRole('menuitemradio', { name: copy.taxStratChartWithdrawals, exact: true }).click()
+      await expect(page.locator('[data-chart="tax-stack-plan"] .highcharts-series-group')).toBeAttached({ timeout: 60_000 })
+      await page.waitForTimeout(600)
+      await shot(page, findings, 'rough-tax-comparison-withdrawals', 'surplus', size.tag)
+      await page.screenshot({ path: `${OUT}/rough-tax-comparison-withdrawals-surplus-${size.tag}-full.png`, fullPage: true })
+      const read = await page.evaluate(() => {
+        // Comparison's one combobox is the Market picker (the chart menu is a button).
+        const box = document.querySelector('[data-comparison] [role="combobox"]')
+        const ids = box?.getAttribute('aria-describedby') ?? null
+        return { described: ids, caption: ids === null ? null : (document.getElementById(ids.split(' ')[0]!)?.textContent ?? null), notes: [...document.querySelectorAll('[data-comparison-note]')].map((p) => p.textContent) }
+      })
+      console.log(`[rc-look ${UNIT} rough-tax ${size.tag}] ${JSON.stringify(read)}`)
+      console.log(`[rc-look ${UNIT} rough-tax ${size.tag} audit] ${JSON.stringify(findings)}`)
+      auditAll(findings)
+    })
+  })
+}

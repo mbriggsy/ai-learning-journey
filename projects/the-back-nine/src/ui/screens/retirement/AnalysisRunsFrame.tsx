@@ -19,7 +19,7 @@
  * columns stack in that order below the seam), and in the words branch it closes the words column. Inside the veil it
  * dims while a run refigures, with the rest of the panel.
  */
-import type { ReactNode } from 'react'
+import { useId, type ReactNode } from 'react'
 import { ChartTitle, LoadingVeil } from '../../kit'
 import { copy } from '../../copy'
 import { verdictDescribedBy } from '../../disclaimerId'
@@ -45,6 +45,10 @@ export interface AnalysisRunsFrameProps<Id extends string> {
   readonly words?: string
   readonly metrics: readonly string[]
   readonly notes: readonly string[]
+  /** Which future the chart is drawn in, as the notes print it (the view's `caption`, `futureCaption`): the note that
+   *  prints it carries an id and the Market picker is described by it (the council of 2026-12-14's item 3; the words
+   *  swap with the picker, with no live region). Unmarked where the notes do not print it. */
+  readonly caption?: string
   /** A pair that differs in its spending style and another lever (measured ruling 3's C part, b9-100): the line that says
    *  both sides are drawn with spending as entered, FIRST in the key-metric column, before any dollar comparison. */
   readonly lead?: string
@@ -61,7 +65,15 @@ export interface AnalysisRunsFrameProps<Id extends string> {
   readonly caveat: ReactNode
 }
 
-export function AnalysisRunsFrame<Id extends string>({ tab, charts, chart, onChart, future, onFuture, body, words, metrics, notes, lead, updating, split = 'chart', layout = 'beside', caveat }: AnalysisRunsFrameProps<Id>) {
+export function AnalysisRunsFrame<Id extends string>({ tab, charts, chart, onChart, future, onFuture, body, words, metrics, notes, caption, lead, updating, split = 'chart', layout = 'beside', caveat }: AnalysisRunsFrameProps<Id>) {
+  const captionId = `${useId()}-future`
+  const described = caption !== undefined && notes.includes(caption)
+  // A note as the frame prints it: the future's caption carries the id the Market picker points at.
+  const note = (n: string) => (
+    <p key={n} {...(described && n === caption ? { id: captionId } : {})} className="text-label text-stone-600" data-analysis-note="">
+      {n}
+    </p>
+  )
   // The pair's style line, first in the column: a note's look, before the metric it qualifies.
   const leadLine =
     lead === undefined ? null : (
@@ -77,7 +89,7 @@ export function AnalysisRunsFrame<Id extends string>({ tab, charts, chart, onCha
           <ChartTitle items={charts} value={chart} onValueChange={onChart} />
         </div>
         <div className="flex justify-center laptop:justify-end">
-          <FutureSelect value={future} onValueChange={onFuture} />
+          <FutureSelect value={future} onValueChange={onFuture} {...(described ? { describedBy: captionId } : {})} />
         </div>
       </div>
       {body === null ? (
@@ -86,11 +98,7 @@ export function AnalysisRunsFrame<Id extends string>({ tab, charts, chart, onCha
           <p className="text-body text-stone-900" aria-describedby={verdictDescribedBy()}>
             {words}
           </p>
-          {notes.map((n) => (
-            <p key={n} className="text-label text-stone-600" data-analysis-note="">
-              {n}
-            </p>
-          ))}
+          {notes.map(note)}
         </div>
       ) : layout === 'below' ? (
         <LoadingVeil loading={updating} label={copy.analysisRunsWaiting}>
@@ -107,11 +115,7 @@ export function AnalysisRunsFrame<Id extends string>({ tab, charts, chart, onCha
                   {m}
                 </p>
               ))}
-              {notes.map((n) => (
-                <p key={n} className="text-label text-stone-600" data-analysis-note="">
-                  {n}
-                </p>
-              ))}
+              {notes.map(note)}
             </div>
             <div className="min-w-0">{caveat}</div>
           </div>
@@ -135,11 +139,7 @@ export function AnalysisRunsFrame<Id extends string>({ tab, charts, chart, onCha
                   {m}
                 </p>
               ))}
-              {notes.map((n) => (
-                <p key={n} className="text-label text-stone-600" data-analysis-note="">
-                  {n}
-                </p>
-              ))}
+              {notes.map(note)}
             </div>
             <div className="min-w-0 laptop:col-start-1 laptop:row-start-2 laptop:mt-6 laptop:self-start compact:mt-3">{caveat}</div>
           </div>

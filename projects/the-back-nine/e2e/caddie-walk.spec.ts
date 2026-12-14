@@ -49,7 +49,9 @@ import { claimStrategies } from '../src/ui/screens/retirement/socialSecurityView
  *    `retired`: Health Care's Medicare step card, and on `healthnc` the card again once the tray's bigger marketplace
  *    discount is applied, then on `healthnc` and `healthss` the tray's Roth row with its notes and the discount line;
  *    `floorceiling`, `budgetguardrails`, `budget`, `dateguardrails` and `datencguardrails`: a spending style on
- *    Probability on both routes and the style-only pair on Comparisons and Retirement Details, `walkSpendingRule`);
+ *    Probability on both routes and the style-only pair on Comparisons and Retirement Details, `walkSpendingRule`;
+ *    `date`, `dateguardrails` and `dip`, the last with its stop year moved two years later: the rough market's caption
+ *    on every Analysis chart, Cash Flows and Maps, `walkRoughMarket`);
  *    then, where the home's StaleBanner carries a standing line with a door, that door's drawer
  *    (`door-<slug>`), the shell's one home for a "this answer may be out of date" fix. `CADDIE_EXTRAS_ONLY=1` walks a
  *    seed's extras alone (a pre-walk of one new surface); `CADDIE_PAGES=<screen>,…` walks only those pages, each shut
@@ -1569,7 +1571,7 @@ const FUTURES = [
  * Retirement Details' rule chart (U8) picked by its menu words, in the steady future and then the rough one: two states,
  * each proved by its title, its future and (the Guardrails pair) the lead's warning, with every chart's series drawn.
  */
-async function captureRuleCharts(page: Page, outDir: string, first: number, slug: string, label: string, style: RuleStyle, extra: readonly string[] = []): Promise<void> {
+async function captureRuleCharts(page: Page, outDir: string, first: number, slug: string, label: string, style: RuleStyle, extra: readonly string[] = [], roughExtra: readonly string[] = []): Promise<void> {
   await showAnalysisChart(page, 'retirement-details', label)
   const ids = style === 'guardrails' ? ['rd-rule-check', 'rd-rule-spend'] : ['rd-rule-limits']
   for (const [i, f] of FUTURES.entries()) {
@@ -1580,7 +1582,7 @@ async function captureRuleCharts(page: Page, outDir: string, first: number, slug
       page,
       path.join(outDir, `${first + i}-details-${slug}-${f.name}`),
       `Retirement Details, “${label}”, the ${f.name} future (${ids.join(' and ')})`,
-      [label, f.label, ...(style === 'guardrails' ? [BAR_DOESNT_SHOW] : []), ...extra],
+      [label, f.label, ...(style === 'guardrails' ? [BAR_DOESNT_SHOW] : []), ...extra, ...(f.name === 'rough' ? roughExtra : [])],
       page.locator('main.result'),
     )
   }
@@ -1793,8 +1795,12 @@ async function walkBudgetGuardrails(page: Page, outDir: string): Promise<void> {
   const csv = await saveCashFlowsCsv(page, cf)
   writeProof(cf, { what: 'Cash Flows on your plan, R23’s line (its CSV saved beside it)', words: [scopeTableLine(G)], asserted: true, csv: 'cash-flows.csv', csvWords: [scopeTableLine(G)] })
   expect(csv, 'the CSV never closes on R23’s line').toContain(scopeTableLine(G))
+  // U10's fix round 2 (C-W7): Maps gives the same line on your plan.
+  await showMaps(page)
+  await captureProved(page, path.join(outDir, '51a-cash-flows-maps'), 'Cash Flows → Maps on your plan, R23’s line (U10’s fix round 2, C-W7)', [scopeTableLine(G)], page.locator('main.result'))
   await captureRuleCharts(page, outDir, 52, 'guardrails', slots.rdGuardrailsOf(plan), 'guardrails')
   await walkLivingDrawer(page, outDir, 'budgetguardrails', 'guardrails', true)
+  await walkLivingDrawerUnsaved(page, outDir)
   await walkMethodology(page, outDir, 'guardrails')
 
   // A8: a what-if that keeps Guardrails and lowers one discretionary line.
@@ -1895,6 +1901,10 @@ async function walkBudgetExtras(page: Page, outDir: string): Promise<void> {
   await captureRuleCharts(page, outDir, 44, 'guardrails-whatif', items[0]!, 'guardrails')
   await showCashFlows(page, copy.probabilityPickNew)
   await captureProved(page, path.join(outDir, '47-cash-flows-whatif'), 'Cash Flows on the Guardrails what-if alone', [slots.ruleScopeWhatIf(G, true)], page.locator('main.result'))
+  // U10's fix round 2 (C-W7): your plan beside it, a style-only pair, its line's words after the colon.
+  await showCashFlows(page, copy.cashFlowsPickPaired)
+  const drawnAsEntered = slots.ruleScopePaired(copy.probabilityPickNew, null, true, '').split('. ')[1]!.split(':')[0]!
+  await captureProved(page, path.join(outDir, '48-cash-flows-paired'), 'Cash Flows, your plan beside the style-only Guardrails what-if', [drawnAsEntered], page.locator('main.result'))
 }
 
 /**
@@ -1909,7 +1919,9 @@ async function walkDateGuardrailsExtras(page: Page, outDir: string): Promise<voi
   await showPage(page, hashOf('profile-blueprint'), 'profile-blueprint')
   await pickTab(page, copy.shellPageGoals)
   await captureProved(page, path.join(outDir, '50-blueprint-goals'), 'Profile → Blueprint → Goals, R23’s line in its notes', [scopeLead(G)], page.locator('main.result'))
-  await captureRuleCharts(page, outDir, 52, 'guardrails', slots.rdGuardrailsOf(plan), 'guardrails')
+  // U10's fix round 2, section B: in the rough market the lead says where history's drop falls, then the stop year's
+  // savings pair, Guardrails' check clause and the stopgap under the tally (this seed stops after its first year, k = 9).
+  await captureRuleCharts(page, outDir, 52, 'guardrails', slots.rdGuardrailsOf(plan), 'guardrails', [], ruleRoughWorking(G))
   const line = trayLineOf(key)
   await showPage(page, hashOf('probability'), 'probability')
   await openTray(page)
@@ -2062,6 +2074,22 @@ async function walkRecommendedRule(page: Page, outDir: string): Promise<void> {
   await captureProved(page, path.join(outDir, '64-details-income'), `Retirement Details, ${copy.rdChartIncomeComparison}, the Recommended side`, [side], page.locator('main.result'))
 }
 
+/** U10's fix round 2 (D-H4) on `?vault=recbudgetguardrails`, after `walkRecommendedRule`: the record ranked on "Leave more
+ *  behind", so every balance beside Recommended says it is counted before the heirs' tax. Comparisons' chart of what each
+ *  side holds today (`63a`), and Cash Flows on the recommendation's Accounts, its ending balances (`51a`). */
+async function walkRecommendedHeirs(page: Page, outDir: string): Promise<void> {
+  const main = page.locator('main.result')
+  await showAnalysisChart(page, 'comparisons', copy.cmpChartToday)
+  await captureProved(page, path.join(outDir, '63a-comparisons-today'), `Comparisons, ${copy.cmpChartToday}, the Recommended side: the heirs’ note`, [copy.recommendedBeforeHeirsTax], main)
+  await showCashFlows(page, copy.probabilityPickRecommended)
+  await pickTab(page, copy.cashFlowsTabAccounts)
+  await expect(page.locator('[data-table-frame]'), 'Accounts: the table never landed').toBeVisible({ timeout: FINAL_TIER_MS })
+  await expect(page.locator('[data-table-frame][data-busy]')).toHaveCount(0, { timeout: FINAL_TIER_MS })
+  await page.evaluate(() => window.scrollTo(0, 0))
+  await page.waitForTimeout(600)
+  await captureProved(page, path.join(outDir, '51a-cash-flows-recommended-accounts'), 'Cash Flows on the recommendation, Accounts’ ending balances: the heirs’ note', [copy.cashFlowsAccountsEnd, copy.recommendedBeforeHeirsTax], main)
+}
+
 /**
  * `?seed=datesavedstale` (G2: build 2's review rounds 2 and 3, `26d4ae7c4`, `197f9bbfa`): the plan's figure for a working
  * year is out of date, so it keeps no left over; a what-if puts spending back to the $84,000 the figure was confirmed at.
@@ -2106,6 +2134,315 @@ async function walkLeftOverNotes(page: Page, outDir: string): Promise<void> {
 const LEFT_OVER_SPEND = 84_000
 const LEFT_OVER_FIGURE = '16,985'
 
+// ── Gap 9's U10 fix round 2 (b9-102's walk): the states round 2 changed that no walker pressed, each proved by words cut
+// from its own catalog slot (a slot rendered twice, with and without one part, or with marker years), never retyped ──────
+
+/** What `longer` adds to `shorter`: a slot rendered with and without one of its parts, their common start and end cut. */
+function addedPart(shorter: string, longer: string): string {
+  let head = 0
+  while (head < shorter.length && shorter[head] === longer[head]) head++
+  let tail = 0
+  while (tail < shorter.length - head && shorter[shorter.length - 1 - tail] === longer[longer.length - 1 - tail]) tail++
+  return longer.slice(head, longer.length - tail)
+}
+
+/** A run's name in a marker render (a control character no catalog word holds). */
+const NAME_MARK = String.fromCharCode(1)
+
+/** Section R: the rough market's caption where history's first year lands on a working year (`workbenchRoughWhatWorking`),
+ *  rendered with marker years (NaN) and `stops` runs, each stopping after the drop. */
+const roughWorking = (working: boolean, stops: number, where: 'tab' | 'page'): string =>
+  slots.workbenchRoughWhatWorking({
+    startYear: NaN,
+    endYear: NaN,
+    years: NaN,
+    landsOn: NaN,
+    working,
+    dropYear: NaN,
+    dropLandsOn: NaN,
+    where,
+    stops: Array.from({ length: stops }, () => ({ name: stops > 1 ? NAME_MARK : null, stop: { kind: 'meets' as const, stopYear: NaN, history: NaN, drop: 'after' as const } })),
+  })
+/** Its clause where every run shown still works when history's first year lands. */
+const ROUGH_STILL_WORKING = addedPart(roughWorking(false, 1, 'tab'), roughWorking(true, 1, 'tab')).replace(/^[\s,]+|[\s,]+$/g, '')
+/** One run's stop sentence up to its year (the single form: every run shown stops in one year). */
+const ROUGH_STOP_ONE = addedPart(roughWorking(true, 0, 'tab'), roughWorking(true, 1, 'tab')).split('NaN')[0]!.trim()
+/** Two stop years' gap line, pointing at the Probability tab (`tab`, Analysis) or along the whole path (`page`). */
+const roughGap = (where: 'tab' | 'page'): string => {
+  const one = roughWorking(true, 1, where)
+  const gap = roughWorking(true, 2, where)
+    .split(/(?<=\.) /)
+    .find((s) => !s.includes('NaN') && !s.includes(NAME_MARK) && !one.includes(s))
+  if (gap === undefined) throw new Error('[walk setup] the rough caption’s two-stop form carries no gap line')
+  return gap
+}
+/** The retiree's caption (every run retired when history's first year lands, today's words): its longest run of words the
+ *  working form does not hold. */
+const ROUGH_RETIREE = slots
+  .workbenchRoughWhat(NaN, NaN, NaN)
+  .split('NaN')
+  .filter((s) => !roughWorking(true, 1, 'tab').includes(s))
+  .map((s) => s.replace(/^[-\s,]+|\s+$/g, ''))
+  .sort((a, b) => b.length - a.length)[0]!
+
+/** Section B: a still-working plan's rule charts in the rough market (where history's first year is a working year): the
+ *  lead's placement sentence up to its years, the stop year's savings pair, Guardrails' check clause (a starting share
+ *  worked out, as every rule seed holds) and the stopgap. */
+const ruleRoughWorking = (rule: string): string[] => [
+  addedPart(slots.rdRuleStillWorking(NaN, rule, true), slots.rdRuleStillWorking(NaN, rule, true, { kind: 'past', years: NaN, windowEndsIn: NaN })).split('NaN')[0]!.trim(),
+  slots.rdRuleStopSavings(NaN, 'NaN', 'NaN').split('NaN')[1]!.replace(/^[\s,]+/, ''),
+  slots.rdRuleStopSavingsCheck(rule, 'NaN', NaN).split('NaN')[0]!.trim(),
+  slots.rdRuleStressStopgap(rule),
+]
+
+/** Section A (A-W4): beside a typed start, this year's own share against the raise's level line, up to its figure. */
+const RAISE_NOW = addedPart(
+  slots.spendStyleRaiseTriggerHelp('NaN', { percent: 'NaN', line: 'NaN', about: false }),
+  slots.spendStyleRaiseTriggerHelp('NaN', { percent: 'NaN', line: 'NaN', about: false }, { percent: 'NaN', above: true }),
+)
+  .split('NaN')[0]!
+  .trim()
+
+/**
+ * Section A's drawer states no walker pressed, on `budgetguardrails`' level budget, never saved (`58a`–`58c`): a typed
+ * starting share (the raise's level line with this year's own share beside it; the trigger gaps gone), the skip turned off
+ * (its off help), then Floor and Ceiling chosen with its lower limit typed as 0 (the zero line). Closed by Cancel, the
+ * changes dropped.
+ */
+async function walkLivingDrawerUnsaved(page: Page, outDir: string): Promise<void> {
+  await showPage(page, hashOf('profile-expenses'), 'profile-expenses')
+  await page.locator('main.result [data-profile-card="living"]').click()
+  const dialog = page.getByRole('dialog', { name: copy.profileKindLiving })
+  await expect(dialog, 'the Living card opened no drawer').toBeVisible({ timeout: 30_000 })
+  await page.waitForTimeout(600)
+  const own = dialog.locator('[data-choice-group="guardrails-start"] label[data-choice="typed"]')
+  await own.scrollIntoViewIfNeeded()
+  await own.click()
+  const typed = dialog.getByRole('textbox', { name: copy.spendStyleStartOwnLabel })
+  await expect(typed, 'the own share never took focus').toBeFocused()
+  await typed.fill(TYPED_START)
+  await typed.press('Tab')
+  await dialog.locator('[data-choice-group="guardrails-start"]').evaluate((n) => n.scrollIntoView({ block: 'start' }))
+  await page.waitForTimeout(400)
+  await captureProved(page, path.join(outDir, '58a-drawer-living-typed-start-unsaved'), `A starting share of ${TYPED_START}% typed in the drawer, not saved`, [copy.spendStyleStartOwnLabel, RAISE_NOW], dialog)
+  const skip = dialog.getByRole('checkbox', { name: copy.spendStyleSkipLabel })
+  await skip.scrollIntoViewIfNeeded()
+  await skip.click()
+  await expect(skip, 'the skip never turned off').not.toBeChecked()
+  await skip.evaluate((n) => n.scrollIntoView({ block: 'center' }))
+  await page.waitForTimeout(400)
+  await captureProved(page, path.join(outDir, '58b-drawer-living-skip-off-unsaved'), 'The skip for inflation turned off in the drawer, not saved', [copy.spendStyleSkipLabel, copy.spendStyleSkipOffHelp], dialog)
+  await dialog.locator('[data-choice-group="living-style"] label[data-choice="floor-and-ceiling"]').click()
+  await expect(dialog.locator('[data-spend-style-settings="floor-and-ceiling"]'), 'Floor and Ceiling chosen drew no settings').toBeVisible()
+  const lower = dialog.getByRole('textbox', { name: copy.spendStyleLowerLabel })
+  await lower.scrollIntoViewIfNeeded()
+  await lower.click()
+  await lower.fill('0')
+  await lower.press('Tab')
+  await dialog.locator('[data-spend-style-settings="floor-and-ceiling"]').evaluate((n) => n.scrollIntoView({ block: 'start' }))
+  await page.waitForTimeout(400)
+  await captureProved(page, path.join(outDir, '58c-drawer-living-floor-and-ceiling-zero-unsaved'), `${copy.spendStyleFloorCeiling} chosen on the level budget, its lower limit typed as 0, not saved`, [copy.spendStyleLowerLabel, copy.spendStyleLowerZero], dialog)
+  await dialog.getByRole('button', { name: copy.profileDrawerCancel, exact: true }).click()
+  const drop = page.getByRole('button', { name: copy.profileUnsavedDrop, exact: true })
+  await page.waitForTimeout(400)
+  if (await drop.isVisible()) await drop.click()
+  await expect(page.getByRole('dialog'), 'the drawer never closed').toHaveCount(0, { timeout: 10_000 })
+}
+
+/** Cash Flows' Maps tab, its year drawn (the flow, its tiles or its words). */
+async function showMaps(page: Page): Promise<void> {
+  await pickTab(page, copy.cashFlowsTabMaps)
+  await expect(page.locator('[data-chart="maps-flow"] .highcharts-node, [data-maps-tiles], [data-maps-words]').first(), 'Maps never drew its year').toBeAttached({ timeout: 90_000 })
+  await page.evaluate(() => window.scrollTo(0, 0))
+  await page.waitForTimeout(600)
+  await settleLayout(page)
+}
+
+/** Cash Flows' own market select set to `label` where it is not already, its table landed again. */
+async function pickCashFlowsMarket(page: Page, label: string): Promise<void> {
+  const select = page.locator('[data-cash-flows-controls]').getByRole('combobox', { name: copy.workbenchViewLegend })
+  if ((await select.innerText()).trim() !== label) {
+    await select.click()
+    await page.getByRole('option', { name: label, exact: true }).click({ timeout: 15_000 })
+    await expect(page.getByRole('listbox')).toHaveCount(0)
+  }
+  await expect(page.locator('[data-table-frame]'), `Cash Flows (${label}): the table never landed`).toBeVisible({ timeout: FINAL_TIER_MS })
+  await expect(page.locator('[data-table-frame][data-busy]')).toHaveCount(0, { timeout: FINAL_TIER_MS })
+  await page.evaluate(() => window.scrollTo(0, 0))
+  await page.waitForTimeout(600)
+}
+
+/** A comparing tab's charts in its title menu's order, each by its place there (a pair's two sides can share a chart's
+ *  words), the rule charts left out (`captureRuleCharts` reads them); the title alone where the tab offers no menu. */
+async function analysisCharts(page: Page): Promise<Array<{ readonly at: number; readonly label: string }>> {
+  const menu = page.locator('[data-analysis-panel] h2 button')
+  if ((await menu.count()) === 0) return [{ at: -1, label: (await page.locator('[data-analysis-panel] h2').first().innerText()).trim() }]
+  await menu.click()
+  await expect(page.getByRole('menuitemradio').first(), 'the chart menu never opened').toBeVisible({ timeout: 10_000 })
+  const items = (await page.getByRole('menuitemradio').allInnerTexts()).map((t) => t.trim())
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('menuitemradio')).toHaveCount(0)
+  const rules = [slots.rdGuardrailsOf(''), slots.rdFloorCeilingOf('')]
+  return items.map((label, at) => ({ at, label })).filter((c) => !rules.some((h) => c.label.startsWith(h)))
+}
+
+/** That chart picked by its place in the menu (where it is not the one shown), its runs settled. */
+async function pickChartAt(page: Page, chart: { readonly at: number; readonly label: string }): Promise<void> {
+  if (chart.at >= 0) {
+    await page.locator('[data-analysis-panel] h2 button').click()
+    const item = page.getByRole('menuitemradio').nth(chart.at)
+    await expect(item, 'the chart menu never opened').toBeVisible({ timeout: 10_000 })
+    if ((await item.getAttribute('aria-checked')) === 'true') await page.keyboard.press('Escape')
+    else await item.click()
+    await expect(page.getByRole('menuitemradio')).toHaveCount(0)
+  }
+  await analysisSettled(page, chart.label)
+}
+
+/** The rough market's caption owed on each page of a rough walk: the Analysis tabs, Cash Flows' Summary and Maps on your
+ *  plan, and, on a pair, Cash Flows' "Your plan beside the what-if". */
+interface RoughWalk {
+  readonly comparisons: readonly string[]
+  readonly savings: readonly string[]
+  readonly details: readonly string[]
+  readonly plan: readonly string[]
+  readonly paired?: readonly string[]
+}
+
+/** The tabs a rough walk reads, in the tab strip's order (`70`–`72`). */
+const ROUGH_TABS = [
+  { screen: 'comparisons', slug: 'comparisons' },
+  { screen: 'analysis-savings', slug: 'savings' },
+  { screen: 'retirement-details', slug: 'details' },
+] as const
+
+/**
+ * Section R (b9-102's walk): the rough market on a still-working plan, where history's first year lands on a working
+ * year. Each chart of Comparisons, Savings and Retirement Details in the rough market (`70`–`72`, numbered by the chart's
+ * place in its menu), then Cash Flows' Summary on your plan with its CSV (`73`), Maps (`74`) and, on a pair, "Your plan
+ * beside the what-if" (`75`) and the what-if alone (`76`), each with its CSV. A chart whose body draws words alone (no
+ * chart) proves only its market and records which caption words it shows (`observed`). The market pick lives in the shell, not the plan, so a walker that
+ * runs after this one reloads the seed first (`walkSpendingRule`'s provisional load does).
+ */
+async function walkRoughMarket(page: Page, outDir: string, w: RoughWalk): Promise<void> {
+  const main = page.locator('main.result')
+  const flat = (s: string) => s.replace(/\s+/g, ' ')
+  for (const [n, tab] of ROUGH_TABS.entries()) {
+    await showPage(page, hashOf(tab.screen), tab.screen)
+    await pickFuture(page, copy.workbenchViewRough)
+    const owed = w[tab.slug]
+    for (const [i, chart] of (await analysisCharts(page)).entries()) {
+      await pickChartAt(page, chart)
+      await page.evaluate(() => window.scrollTo(0, 0))
+      await settleLayout(page)
+      const wordsOnly = (await page.locator('[data-analysis-body] [data-chart]').count()) === 0
+      const text = flat(await main.innerText())
+      const observed = { chart: chart.label, wordsOnly, captionWordsShown: owed.filter((x) => text.includes(flat(x))) }
+      if (wordsOnly && observed.captionWordsShown.length < owed.length) console.log(`[caddie] ${tab.slug} “${chart.label}” draws words alone and shows ${observed.captionWordsShown.length} of ${owed.length} caption words`)
+      await captureProved(
+        page,
+        path.join(outDir, `${70 + n}-rough-${tab.slug}-${i + 1}-${slugify(chart.label)}`),
+        `Retirement → Analysis, “${chart.label}”, in the rough market (section R’s caption)`,
+        [copy.workbenchViewRough, ...(wordsOnly ? [] : owed)],
+        main,
+        observed,
+      )
+    }
+  }
+  const withCsv = async (state: string, what: string, words: readonly string[]) => {
+    const dir = path.join(outDir, state)
+    await captureProved(page, dir, what, [copy.workbenchViewRough, ...words], main)
+    const csv = await saveCashFlowsCsv(page, dir)
+    writeProof(dir, { what, words: [copy.workbenchViewRough, ...words], asserted: true, csv: 'cash-flows.csv', csvWords: words })
+    for (const x of words) expect(flat(csv), `${state}: the CSV never carries “${x}”`).toContain(flat(x))
+  }
+  await showCashFlows(page, copy.workbenchRailPlanLabel)
+  await pickCashFlowsMarket(page, copy.workbenchViewRough)
+  await withCsv('73-rough-cash-flows', 'Cash Flows’ Summary on your plan in the rough market, its CSV saved beside it', w.plan)
+  await showMaps(page)
+  await captureProved(page, path.join(outDir, '74-rough-maps'), 'Cash Flows → Maps on your plan in the rough market', [copy.workbenchViewRough, ...w.plan], main)
+  if (w.paired === undefined) return
+  await showCashFlows(page, copy.cashFlowsPickPaired)
+  await pickCashFlowsMarket(page, copy.workbenchViewRough)
+  await withCsv('75-rough-cash-flows-paired', 'Cash Flows, your plan beside the what-if, in the rough market, its CSV saved beside it', w.paired)
+  // The what-if picked alone: the single form at its own stop year (section R's item 5).
+  await showCashFlows(page, copy.probabilityPickNew)
+  await pickCashFlowsMarket(page, copy.workbenchViewRough)
+  await withCsv('76-rough-cash-flows-whatif', 'Cash Flows on the what-if alone, in the rough market, its CSV saved beside it', w.plan)
+}
+
+/** A still-working plan with one stop year (no what-if, or one at the same stop): the single form everywhere. */
+const ROUGH_SINGLE: RoughWalk = {
+  comparisons: [ROUGH_STILL_WORKING, ROUGH_STOP_ONE],
+  savings: [ROUGH_STILL_WORKING, ROUGH_STOP_ONE],
+  details: [ROUGH_STILL_WORKING, ROUGH_STOP_ONE],
+  plan: [ROUGH_STILL_WORKING, ROUGH_STOP_ONE],
+}
+
+/** `?seed=date` (D-W11, then section R): Maps in the steady market, where the unanswered left over names its question's
+ *  place on the year shown (`69`), then the rough walk. */
+async function walkDateMarkets(page: Page, outDir: string): Promise<void> {
+  await showCashFlows(page, copy.workbenchRailPlanLabel)
+  await showMaps(page)
+  await captureProved(page, path.join(outDir, '69-maps-steady'), 'Cash Flows → Maps in the steady market: the left over’s note names where its question is (D-W11)', [slots.workbenchRowNotKeptAskedWhere()], page.locator('main.result'))
+  await walkRoughMarket(page, outDir, ROUGH_SINGLE)
+}
+
+/**
+ * `?seed=dip` (section R's two stop years): the tray's stop year moved two years later and Refresh (`68`, the tray after
+ * it), so your plan and the what-if stop in different years, then the rough walk: the pair form on Comparisons and
+ * Retirement Details, each side's own single form on Savings, the single form on Cash Flows on your plan, and the pair
+ * form, your plan first, on "Your plan beside the what-if".
+ */
+async function walkStopYearPair(page: Page, outDir: string): Promise<void> {
+  await showPage(page, hashOf('probability'), 'probability')
+  await openTray(page)
+  const stop = trayOf(page).locator('[data-tray-row="stop-year"] input[inputmode="numeric"]')
+  await stop.scrollIntoViewIfNeeded()
+  const was = Number(await stop.inputValue())
+  expect(was, '[walk setup] the stop year reads').toBeGreaterThan(SEED_BUILD_YEAR)
+  await stop.fill(String(was + 2))
+  await stop.press('Enter')
+  await refreshTray(page, 'the stop year two years later', async () => {
+    await expect(page.locator('[data-half="alternative"] [aria-busy="true"]'), 'the what-if never landed').toHaveCount(0, { timeout: 180_000 })
+  })
+  await trayOf(page).locator('[data-tray-row="stop-year"]').scrollIntoViewIfNeeded()
+  await page.waitForTimeout(400)
+  await captureProved(page, path.join(outDir, '68-tray-stop-year-later'), `The tray after Refresh, the stop year moved from ${was} to ${was + 2}`, [copy.workbenchRailApply], trayOf(page), { stopYear: { plan: was, whatIf: Number(await stop.inputValue()) } })
+  await shutTray(page)
+  const pair = [ROUGH_STILL_WORKING, roughGap('tab')]
+  await walkRoughMarket(page, outDir, {
+    comparisons: pair,
+    savings: [ROUGH_STILL_WORKING, ROUGH_STOP_ONE],
+    details: pair,
+    plan: [ROUGH_STILL_WORKING, ROUGH_STOP_ONE],
+    paired: [ROUGH_STILL_WORKING, roughGap('page')],
+  })
+}
+
+/** `solve:surplus` past its Winner card (section R, R-7): Tax Strategies → Comparison in the rough market, its pair chart
+ *  (`comparison-rough`) and its withdrawal stacks (`comparison-rough-withdrawals`), each with the caption among its notes:
+ *  Tax Strategies runs on the all-retired route alone, so its words are today's. */
+async function walkTaxComparisonRough(page: Page, outDir: string): Promise<void> {
+  const main = page.locator('main.result')
+  await pickTab(page, copy.taxStratTabComparison)
+  await expect(page.locator('[data-chart="tax-pair"] .highcharts-series-group'), 'the Comparison chart never drew').toBeAttached({ timeout: 120_000 })
+  const market = page.locator('[data-comparison]').getByRole('combobox', { name: copy.taxStratMarketLabel })
+  await market.click()
+  await page.getByRole('option', { name: copy.workbenchViewRough, exact: true }).click({ timeout: 15_000 })
+  await expect(page.getByRole('listbox')).toHaveCount(0)
+  await expect(page.locator('[data-chart="tax-pair"] .highcharts-series-group'), 'the rough Comparison chart never drew').toBeAttached({ timeout: 120_000 })
+  await page.evaluate(() => window.scrollTo(0, 0))
+  await page.waitForTimeout(600)
+  await captureProved(page, path.join(outDir, 'comparison-rough'), 'Tax Strategies → Comparison in the rough market, the caption among its notes', [copy.workbenchViewRough, ROUGH_RETIREE], main)
+  await page.getByRole('button', { name: copy.taxStratChartAssets }).click()
+  await page.getByRole('menuitemradio', { name: copy.taxStratChartWithdrawals, exact: true }).click({ timeout: 15_000 })
+  await expect(page.locator('[data-chart="tax-stack-plan"] .highcharts-series-group'), 'the withdrawal stacks never drew').toBeAttached({ timeout: 60_000 })
+  await page.evaluate(() => window.scrollTo(0, 0))
+  await page.waitForTimeout(600)
+  await captureProved(page, path.join(outDir, 'comparison-rough-withdrawals'), 'Tax Strategies → Comparison’s withdrawal stacks in the rough market', [copy.workbenchViewRough, ROUGH_RETIREE], main)
+}
+
 /** A seed's own extra states, walked after its pages (drawers, drills and tabs a page walk never opens). */
 const SEED_EXTRAS: Readonly<Record<string, (page: Page, outDir: string) => Promise<void>>> = {
   // Gap 9's U7: the styled plans' Probability on both routes, and the style-only pair on the comparing tabs. The retired
@@ -2127,14 +2464,25 @@ const SEED_EXTRAS: Readonly<Record<string, (page: Page, outDir: string) => Promi
     await walkSpendingRule(page, outDir, 'budget', { route: 'retired', styled: false, pick: copy.spendStyleGuardrails, tabs: 'brief' })
     await walkBudgetExtras(page, outDir)
   },
+  // U10's fix round 2 (b9-102) FIRST, on the walk's own load: the rough market's caption (`70`–`74`), then the Living drawer
+  // (`54`–`58`) and Settings → Methodology (`59`–`60`) on a still-working budget plan. `walkSpendingRule`'s provisional
+  // load then starts U7's states afresh, the market back on steady.
   dateguardrails: async (page, outDir) => {
+    await walkRoughMarket(page, outDir, ROUGH_SINGLE)
+    await walkLivingDrawer(page, outDir, 'dateguardrails', 'guardrails', true)
+    await walkMethodology(page, outDir, 'guardrails')
     await walkSpendingRule(page, outDir, 'dateguardrails', { route: 'date', styled: true, provisional: true, odds: true, pick: copy.spendStyleNone, tabs: 'all' })
     await walkDateGuardrailsExtras(page, outDir)
   },
   datencguardrails: async (page, outDir) => {
     await walkSpendingRule(page, outDir, 'datencguardrails', { route: 'date', styled: true, odds: true, seam: true })
     await walkDateNcExtras(page, outDir)
+    // U10's fix round 2 (b9-102): the drawer and Settings on a still-working plan with one spending figure.
+    await walkLivingDrawer(page, outDir, 'datencguardrails', 'guardrails', false)
+    await walkMethodology(page, outDir, 'guardrails')
   },
+  // U10's fix round 2 (b9-102), section R: the rough market's caption with two stop years.
+  dip: walkStopYearPair,
   // Build 2's review rounds 2 and 3 (`26d4ae7c4`, `197f9bbfa`): Apply's left-over note and the "your plan keeps none" reason.
   datesavedstale: walkLeftOverNotes,
   homesale: async (page, outDir) => {
@@ -2152,8 +2500,12 @@ const SEED_EXTRAS: Readonly<Record<string, (page: Page, outDir: string) => Promi
     await walkYieldHealth(page, outDir)
     await walkRothNote(page, outDir)
   },
-  // The yearly yield build's U6: the narrowed working-year question, and Cash Flows' yield line.
-  date: walkWorkInvest,
+  // The yearly yield build's U6: the narrowed working-year question, and Cash Flows' yield line. Then U10's fix round 2
+  // (b9-102): Maps' left-over note (D-W11) and the rough market's caption (section R).
+  date: async (page, outDir) => {
+    await walkWorkInvest(page, outDir)
+    await walkDateMarkets(page, outDir)
+  },
   surplus: walkYieldCashFlows,
   // The fill-to-a-line plan's U9: the line plan's tile, echo and tray states.
   healthline: walkLinePlan,
@@ -2264,11 +2616,17 @@ async function walkSeed(page: Page, key: string, outDir: string): Promise<void> 
   await expect(page.locator(SETTLED_RESULT), `?seed=${key}: the final answer never landed`).toBeAttached({ timeout: SEED_FINAL_MS })
   await settleLayout(page)
   await expect(page.locator('main.result[data-shell-screen="snapshot"]'), `?seed=${key}: the answer never landed on the home`).toBeAttached()
+  // Cash Flows' page saves its Download file beside it (U10's fix round 2, D-W2: every seed's file closes on the page's
+  // own lines).
+  const csvBeside = async (screen: string, dir: string) => {
+    if (screen === 'cash-flows') await saveCashFlowsCsv(page, dir)
+  }
   if (PAGES_ONLY !== undefined) {
     for (const row of ROUTE_ROWS) {
       if (!PAGES_ONLY.includes(row.screen)) continue
       await showPage(page, routeHash(routeOf(row)), row.screen)
       await captureState(page, path.join(outDir, `page-${row.screen}`))
+      await csvBeside(row.screen, path.join(outDir, `page-${row.screen}`))
       await captureTrayOpen(page, path.join(outDir, `page-${row.screen}-tray`))
     }
     return
@@ -2283,6 +2641,7 @@ async function walkSeed(page: Page, key: string, outDir: string): Promise<void> 
       await showPage(page, routeHash(routeOf(row)), row.screen)
       owed?.(row.screen, path.join(outDir, `page-${row.screen}`))
       await captureState(page, path.join(outDir, `page-${row.screen}`))
+      await csvBeside(row.screen, path.join(outDir, `page-${row.screen}`))
     }
   }
   if (!NO_EXTRAS) await SEED_EXTRAS[key]?.(page, outDir)
@@ -2293,8 +2652,12 @@ async function walkSeed(page: Page, key: string, outDir: string): Promise<void> 
 
 /** A vault plant's own extra states, walked after its home and door (keyed like `SEED_EXTRAS`). */
 const VAULT_EXTRAS: Readonly<Record<string, (page: Page, outDir: string) => Promise<void>>> = {
-  // Gap 9's U9 (U10's pre-walk): `budgetguardrails` with a saved recommendation, the Recommended side on every reader.
-  recbudgetguardrails: walkRecommendedRule,
+  // Gap 9's U9 (U10's pre-walk): `budgetguardrails` with a saved recommendation, the Recommended side on every reader; then
+  // U10's fix round 2 (D-H4): the heirs' note beside its balances.
+  recbudgetguardrails: async (page, outDir) => {
+    await walkRecommendedRule(page, outDir)
+    await walkRecommendedHeirs(page, outDir)
+  },
 }
 
 /** How much longer than its default a target's test may run for its extras: about three times each one's measured time
@@ -2368,7 +2731,16 @@ async function walkSolve(page: Page, key: string, outDir: string): Promise<void>
     await expect(winner, `solve:${key}: the Winner card never committed`).toBeVisible({ timeout: SOLVE_LOCKUP_MS })
   }
   await page.waitForTimeout(600)
-  await captureState(page, path.join(outDir, (await winner.isVisible()) ? 'committed' : 'after-find'))
+  const committed = await winner.isVisible()
+  await captureState(page, path.join(outDir, committed ? 'committed' : 'after-find'))
+  if (committed) await SOLVE_EXTRAS[key]?.(page, outDir)
+}
+
+/** A solve household's own states past its Winner card (keyed like `SEED_EXTRAS`): the tabs that fill in only once a Find
+ *  has run. */
+const SOLVE_EXTRAS: Readonly<Record<string, (page: Page, outDir: string) => Promise<void>>> = {
+  // U10's fix round 2 (b9-102), section R: Comparison in the rough market, its caption among the notes.
+  surplus: walkTaxComparisonRough,
 }
 
 /** The first-run stepper's steps, in order. */
@@ -2392,6 +2764,19 @@ async function walkIntakeNew(page: Page, outDir: string): Promise<void> {
     await expect(page.locator(`main[data-setup-step="${step}"]`), `the stepper never reached ${step}`).toBeAttached({ timeout: 30_000 })
     await page.evaluate(() => window.scrollTo(0, 0))
     await captureState(page, path.join(outDir, `setup-${step}`))
+    // U10's fix round 2 (A-H4): the Expenses step's Living card opens the same drawer, keeps pace with inflation chosen,
+    // with the run-out line under the three choices; shut unchanged.
+    if (step === 'expenses') {
+      await page.locator('[data-profile-card="living"]').click()
+      const dialog = page.getByRole('dialog', { name: copy.profileKindLiving })
+      await expect(dialog, 'the Living card opened no drawer').toBeVisible({ timeout: 30_000 })
+      await page.waitForTimeout(600)
+      await dialog.locator('[data-spend-style]').evaluate((n) => n.scrollIntoView({ block: 'start' }))
+      await page.waitForTimeout(300)
+      await captureProved(page, path.join(outDir, 'setup-expenses-drawer-living'), 'The Expenses step’s Living expenses drawer at its spending style, keeps pace chosen', [copy.spendStyleLegend, copy.spendStyleNone, copy.spendStyleNoneRunOut], dialog)
+      await page.keyboard.press('Escape')
+      await expect(page.getByRole('dialog'), 'the drawer never closed').toHaveCount(0, { timeout: 10_000 })
+    }
     // The stepper's Next (or Complete), its nav's last button.
     if (step !== 'goals') await page.locator('[data-setup-nav] button').last().click()
   }

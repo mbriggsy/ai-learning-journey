@@ -48,6 +48,14 @@ correlation step; every shipped market has 0.
   series on every call; nothing is baked.
 - **1966 is the series' last 30-year start** (the series ends in 1995), so the rough view always reads steady from
   year 30 on.
+- **Where 1966 lands (added 2026-12-14).** The window's first year sits on the run's first row, whether or not anyone
+  still works then: `roughMarketScores` fills the scores from year 0, and `simulate` reads them from the plan's first
+  year, working years included. On an all-retired plan that row is the first retired year. On a still-working plan the
+  window's opening years fall on working years: `date` and `dateguardrails`, which stop work in 2035, meet history's
+  1966 to 1974 (the 1973–74 stock market drop on 2033 and 2034) while still working, and retire into history's 1975.
+  The council of 2026-12-14 (`wf_fda96909-e52`, 8 of 10; its row in `docs/council-log.md`) kept the engine as it is and
+  changed the words (§5, item 2). Moving the window to the first retired year was vetoed: it would read rosier (§4's
+  added note).
 
 ## §2 — The pick in two frames
 
@@ -192,6 +200,29 @@ ends at $0 means it is out of money along with at least a tenth of the futures.
   above the plan's middle future: U4's stop lines print none. Through its worst stretch it is a bottom-tenth future
   among the plan's own, and a real one, history's order of years, not a built worst case.
 
+**Added 2026-12-14: a still-working plan meets 1966 while it works.** Every dated seed in the table above ran with
+history's 1966 on the run's first year, a working year: `date` and `datesplit` (offset 9), `dateborder` (10),
+`datemixed` (7), `dip` (5), `datecoststale`, `datesaved`, `datesavedmoved`, `datesavedstale` and
+`datesavedtypedcrowned` (7), `datesavedtyped` (9), and the window-top rows. Only the offset-0 seeds (`date65`, `datenc`,
+`atceiling`, `datelateleftover`) had 1966 at their first retired year. "By year 10 (the 1973–74 fall behind it)" counts
+from the run's first year. Measured by two seats (the second re-ran the first to the byte and added an arm; the reports
+are outside the repo, `b9-101-u10-read\m1-rough-start\`), on the rows the app's own table run draws, at 2035:
+
+- **As entered, today's placement reads gloomier than a 1966 start at retirement**, and all of it comes from the
+  working years. On `dateguardrails` today's rough future runs out in 2058; with the working years steady and 1966 at
+  retirement it lasts, with $69,283 left. Savings at retirement are $753,223 against the steady future's $1,366,225 (45%
+  less). On `date` it runs out in 2056 against lasting with $141,009 ($778,014 against $1,749,622 at retirement, 56%
+  less). With the working years steady and the retirement meeting history's 1975 to 1995 as today, `dateguardrails`
+  lasts with $1,439,656 against the steady future's $963,965, and `date` with $2,651,140 against $1,940,209: the years
+  a working household retires into are kinder than steady.
+- **With Guardrails, the rule's bars never see the working-year fall.** Today: 1 cut, 3 skipped raises, no year at the
+  essentials, $1,417,020 of $1,587,000 spent, $244,028 left. With 1966 at retirement: 3 cuts, 4 skipped raises, 14
+  years at the essentials, $1,272,507 spent, $581,039 left. Today's future equals the working-years-steady one event
+  for event and dollar for dollar spent: Guardrails starts its check from the first retired year's own savings, so the
+  working-year fall never shows in its bars. No year runs out with the rule in either.
+- **One row of the table moved since it was measured** (not a re-run of the table): `date`'s steady future ends at
+  $1,940,209, where the row reads $1,958,504; its rough one runs out in 2056; the direction is the same.
+
 ## §5 — What the table's words may say (binding on U7)
 
 1. **Steady is never called typical, average, expected or median** (R7, U7's copy-guard rule), and never placed "in
@@ -201,6 +232,16 @@ ends at $0 means it is out of money along with at least a tenth of the futures.
    at the plan's market level.** Never "the worst" in the plan's market (§2: at 40% and 50% stocks it is second, behind
    1937), and never a floor on how bad a market can be: it is one US history, the luckiest major market's
    ([market-model.md §4](market-model.md)).
+   **Amended 2026-12-14 (council `wf_fda96909-e52`): this name holds only where the run's first row is a retired
+   year.** The pick ranks withdrawals from the window's first year, and a still-working plan meets that year while it
+   works (§1). There the words say where history's years land instead, never "this year", and never that the
+   placement is kinder or harsher: "History’s 1966 lands on 2026, while you’re still working, and its 1973–74 stock
+   market drop on 2033 and 2034. Work stops in 2035, which meets history’s 1975, after the drop." They keep "Markets can
+   do worse." and item 4's steady clause, and drop "the worst 30-year start for a retiree". One composer
+   (`roughCaption`, beside `firstRetiredT` in `src/ui/screens/retirement/analysisRuns.ts`; the slot
+   `workbenchRoughWhatWorking`) feeds every page that prints the rough caption; an all-retired run keeps today's words
+   word for word. The engine did not change. The rule charts on a still-working plan in this future say where the drop
+   fell and quote the stop year's savings in this future and the steady one.
 3. **"Most of the plan's futures do better than this" is measured true on every shipped seed** (§4), not on every
    household. A sentence saying it about a household needs that household's measurement (R20).
 4. **The rough view reads steady after year 30**, because the window ends in 1995. The table must not let the years after

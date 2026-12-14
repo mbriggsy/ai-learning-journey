@@ -27,6 +27,19 @@
 9. **Rejected: the seat under the halves** (the four openers' consensus). On this page the left half is the what-if or the Recommended pick and the plan is the right half, so that seat puts the rule's date under the what-if's ring, where R12 bars any rule reading; and its one plant had no what-if landed. A seat picked by measured room can also flip at a landing, since the date route's key-metric lines hold no reserve.
 10. **The dissent, and what would flip it,** are the chair's words below, every conjunct.
 
+## For this seat's next sitting (added 2026-12-14, after U10's two cold reads)
+
+Over U10's two cold reads, readers raised 13 times that at 1440 by 731 the only in-frame price of a sooner rule date on
+`dateguardrails` is the drift ("at most 89%" at 90), while the essentials count (about 26 in 100 futures, typically 11
+years) sits with the facts below the frame. Every engine vote on those rows killed them as placement, not truth: the
+figures are true, and where they sit is this ruling's. The second read's fork was a pointer naming the four facts, built
+only if the date arm held its frame. Measured with a true wording ("Four facts under the rings: typical spending later
+in life, how often it cuts and how often a year falls to your essentials and for how long, how often a future runs
+out, and one for when one of you is on your own."), it put `dateguardrails`' caveat at 735.5 px, 4.5 px past 731, so it
+was not built. Since U10's fix round 2 that caption leads with its run-out count where the rule's worst 1 in 10 ran out
+(`spending-rule-council-run-outs.md`, ruling 2), and the sooner date's price follows as its own sentence. A sitting
+that reopens this seat reads this count first.
+
 ## The chair's verdict (whole)
 
 ### Recommendation

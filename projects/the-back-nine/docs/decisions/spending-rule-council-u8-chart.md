@@ -29,6 +29,24 @@
 14. **⚑ Yours to close, reviewed after it ships:** the title "The rule’s yearly check", the check chart on the left, and keeping the 250 ms morph.
 15. **The dissent (the minimalist's opening, moved to the lead form in rebuttal):** one spending chart with the test in words only. It wins if the measurement shows the pair and its sentences cannot fit even with a scroll amendment, or a Caddie cold read finds readers still take a bar near 100% as "on plan" despite the warning line.
 
+## Amended 2026-12-13 and 2026-12-14, after U10's two cold reads
+
+- **Item 4's warning line is replaced** (council `wf_94381d87-c55`, 2026-12-13, 7 of 10; its row in
+  `docs/council-log.md`). Eight seat-readings could not parse "100% is not on plan." and two heard "we are off plan".
+  The line is now "A bar near 100% doesn’t show whether both fell: when they fall together the bar barely moves. The
+  living spending chart shows your spending." (`slots.rdRuleBarDoesntShow` in `src/ui/copy.ts`). Under a typed
+  starting share the level is the plan's own, worked out from the rule's start year (84% on the walked plan), and a
+  typed side with a first-death restart scopes it ("A bar near 84% before 2043, or near 100% from 2044, …").
+- **Item 6 is retired in letter, not in reason** (council `wf_d239fe29-a5a`, 2026-12-13, 8 of 10). A year whose cut or
+  skipped raise was held now names its cause: the engine records the set of causes on the rule lane's row (`heldCut`
+  and `heldSkip` on `LedgerRuleYear`, `src/shared/model.ts`), and the chart states them in words. The reason behind
+  item 6 stands: the screen never works a cause out; it reads the one the engine recorded.
+- **Item 4's first sentence gains "with the spending you entered"** (U10's second read, row B-W2; a true qualifier,
+  the pilot's call, his to overrule). It now ends "…with your savings, as a share of where a steady market would have
+  left them with the spending you entered." The rule's steady path steps on the plan as entered's own draws in the same
+  future (`settleRuleYear` in `src/engine/spendingRule.ts`), so the yardstick is the steady market under the spending
+  as entered. Floor and Ceiling's lead says the same.
+
 ## The chair's verdict (whole)
 
 ### Recommendation

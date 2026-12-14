@@ -946,7 +946,7 @@ Each one fills a gap RightCapital leaves, and each has a home in a RightCapital 
     carries one price figure where its count is not lower than the plan's (on the date route, where its date is sooner, the same, or found only with the rule), and its four facts from the same run sit open below it, each naming the futures it counts (the typical future's spending at a late
     age against the plan, how many futures take a cut (under Floor and Ceiling, a year at its limit) and how deep the 1-in-10 lowest year goes
     with both dollar figures (or, where that year sits on a limit, how many futures reach it),
-    how many still run out, and what happens once one of you is on your own).
+    how many run out (with the futures the rule loses and saves), and what happens once one of you is on your own).
 14. **Empty states that point** (TPAW's "Start here" and "Waiting for your inputs…", `diy/tpaw-guest-empty-state.png`;
     Boldin's segmented completion bar). *Home:* the stepper and any screen whose inputs are missing.
 15. **A different marker shape per percentile line** (MaxiFi, `diy/maxifi-home-14.webp`). *Why:* a ready colour-blind

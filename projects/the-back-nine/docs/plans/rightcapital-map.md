@@ -168,7 +168,7 @@ business planning; stock plans; insurance-needs analysis; estate flowcharts and 
    `588443c1`). A plan can hold a spending style (schema version 15), chosen in the Living expenses drawer or tried in
    the Action Items tray's Retirement spending row; the rule runs as its own pass on the plan's own futures, and the plan
    as entered stays the headline, the date and the solver's ranking. Its reading is its own row on Probability, with four
-   facts below it (how far spending drifts by a late age, how deep the cuts go, how many futures still run out, and what happens
+   facts below it (how far spending drifts by a late age, how deep the cuts go, how many futures run out (with the futures the rule loses and saves), and what happens
    once one of you is on your own), its own date on the date route, and each rule's chart on Retirement Details; every
    other page that shows a run says its figures use spending as entered, without the rule, and Settings → Methodology
    says how B9 reads each rule. Still owed: U10 (the Caddie pre-walk of every changed screen, these docs and the

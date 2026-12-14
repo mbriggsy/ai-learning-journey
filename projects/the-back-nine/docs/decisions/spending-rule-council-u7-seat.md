@@ -27,6 +27,12 @@
 11. **Measure first.** The caveat's move, the figure's caption words and the merged lead are all unmeasured, and the seeds `surpluswidestrelief` and `datenc` (whose key-metric column already ends at 685.2 px) are the likely failures. U7 measures them by plant on Windows and by a committed arm on CI before its layout is called done.
 12. **The dissent** (the craftsman and the advocate; the accessibility, motion and architect seats wanted the facts inside each half): a closed native disclosure under each count, with the figure kept in the frame. It wins if Briggsy reads the always-scrolling styled page as "unnecessary scrolling", or if CI shows the open block's reserve cannot keep the handle and Apply still through a landing.
 
+**For this seat's next sitting (2026-12-14).** Item 2's one price figure in the row has now been raised on three cold
+reads of gap 9's U10: seven raises on the first, five on the second and three on the small third read (row P-L1: on
+`budgetguardrails`' retired pages the only in-frame price is the typical future's spending at 90, with the depth and
+its length in the facts below the frame). Every engine vote found nothing in the frame false, and no words were built.
+A sitting that reopens this seat reads this count first.
+
 ## The chair's verdict (whole)
 
 ### Recommendation

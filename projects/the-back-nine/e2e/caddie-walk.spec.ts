@@ -2251,13 +2251,36 @@ const RAISE_NOW = addedPart(
   .split('NaN')[0]!
   .trim()
 
-/**
- * Section A's drawer states no walker pressed, on `budgetguardrails`' level budget, never saved (`58a`–`58c`): a typed
- * starting share (the raise's level line with this year's own share beside it; the trigger gaps gone), the skip turned off
- * (its off help), then Floor and Ceiling chosen with its lower limit typed as 0 (the zero line). Closed by Cancel, the
- * changes dropped.
- */
-async function walkLivingDrawerUnsaved(page: Page, outDir: string): Promise<void> {
+/** A slot's fixed runs between its marker figures (NaN) and its marker name (`NAME_MARK`), trimmed, each 12 characters or
+ *  more (a run that short names nothing on its own). */
+const fixedRuns = (s: string): string[] =>
+  s
+    .split('NaN')
+    .flatMap((p) => p.split(NAME_MARK))
+    .map((p) => p.trim())
+    .filter((p) => p.length >= 12)
+
+/** U10's small read, L-H4: under a trigger box beside a typed start on a plan already retired, its own share known, the
+ *  scaled multiple "not" the box's. Its first three fixed runs (the lead, the multiple's clause, "not"), the gap's side
+ *  left out. */
+const typedTrigger = (kind: 'cut' | 'raise'): string[] =>
+  fixedRuns(
+    slots.spendStyleTriggerTimes(kind, 'NaN', {
+      kind: 'typed',
+      start: TYPED_START,
+      now: 'NaN',
+      times: 'NaN',
+      about: true,
+      same: false,
+      gap: { percent: 'NaN', about: true, more: true, side: kind === 'cut' ? 'behind' : 'ahead' },
+    }),
+  ).slice(0, 3)
+
+/** The same on a still-working plan: the typed share's move in words, in each future (no figure). */
+const typedMovesWorking = (kind: 'cut' | 'raise'): string => slots.spendStyleTriggerTimes(kind, 'NaN', { kind: 'moves', start: TYPED_START, working: true })
+
+/** Profile → Expenses → the Living drawer opened, "A share you choose" picked and `TYPED_START` typed, never saved. */
+async function openDrawerTypedStart(page: Page): Promise<Locator> {
   await showPage(page, hashOf('profile-expenses'), 'profile-expenses')
   await page.locator('main.result [data-profile-card="living"]').click()
   const dialog = page.getByRole('dialog', { name: copy.profileKindLiving })
@@ -2270,9 +2293,71 @@ async function walkLivingDrawerUnsaved(page: Page, outDir: string): Promise<void
   await expect(typed, 'the own share never took focus').toBeFocused()
   await typed.fill(TYPED_START)
   await typed.press('Tab')
+  return dialog
+}
+
+/** The open drawer shut by Cancel, its changes dropped. */
+async function cancelDrawer(page: Page, dialog: Locator): Promise<void> {
+  await dialog.getByRole('button', { name: copy.profileDrawerCancel, exact: true }).click()
+  const drop = page.getByRole('button', { name: copy.profileUnsavedDrop, exact: true })
+  await page.waitForTimeout(400)
+  if (await drop.isVisible()) await drop.click()
+  await expect(page.getByRole('dialog'), 'the drawer never closed').toHaveCount(0, { timeout: 10_000 })
+}
+
+/**
+ * U10's small read (L-H4) on a still-working plan (`datencguardrails`), never saved (`58a`): a typed starting share, its
+ * cut and raise lines in words ("The 5% you chose moves this line in each future: …"), the cut group at the drawer's top.
+ */
+async function walkWorkingTypedStart(page: Page, outDir: string): Promise<void> {
+  const dialog = await openDrawerTypedStart(page)
+  await dialog.locator('[data-spend-style-group="cut"]').evaluate((n) => n.scrollIntoView({ block: 'start' }))
+  await page.waitForTimeout(400)
+  await captureProved(page, path.join(outDir, '58a-drawer-living-typed-start-unsaved'), `A starting share of ${TYPED_START}% typed in the drawer on a still-working plan, not saved: the cut and raise lines in words`, [copy.spendStyleStartOwnLabel, typedMovesWorking('cut'), typedMovesWorking('raise')], dialog)
+  await cancelDrawer(page, dialog)
+}
+
+/**
+ * U10's small read (P-H2) on a plan with no style (`budget`), LAST because it changes the plan: a fresh load, the Living
+ * drawer's first line ("Through year") ended after year `RANGE_END_OFFSET`, saved; then Probability (`90`), whose room line
+ * names the line that ends inside the first year's spend. The line it names is recorded (`observed`).
+ */
+async function walkLineEndsNoStyle(page: Page, outDir: string): Promise<void> {
+  await gotoSeedFinal(page, 'budget')
+  await showPage(page, hashOf('profile-expenses'), 'profile-expenses')
+  await page.locator('main.result [data-profile-card="living"]').click()
+  const dialog = page.getByRole('dialog', { name: copy.profileKindLiving })
+  await expect(dialog, 'the Living card opened no drawer').toBeVisible({ timeout: 30_000 })
+  const through = dialog.getByRole('textbox', { name: copy.budgetWindowThroughLabel }).first()
+  await through.scrollIntoViewIfNeeded()
+  await through.click()
+  await through.fill(String(RANGE_END_OFFSET))
+  await through.press('Tab')
+  await saveLivingDrawer(page, dialog)
+  await showPage(page, hashOf('probability'), 'probability')
+  const main = page.locator('main.result')
+  const ends = fixedRuns(slots.verdictFirstYearEnds(NAME_MARK, 'NaN', NaN, 0))
+  await proveWords(main, ends, '90-line-ends-probability')
+  const roomLine = (await main.innerText()).split('\n').find((l) => l.includes(ends[ends.length - 1]!)) ?? null
+  await captureProved(page, path.join(outDir, '90-line-ends-probability'), `Probability with no style on a budget whose first line ends after year ${RANGE_END_OFFSET}: the room line names it`, ends, main, { roomLine })
+}
+
+/**
+ * Section A's drawer states no walker pressed, on `budgetguardrails`' level budget, never saved (`58a`–`58c`): a typed
+ * starting share (the raise's level line with this year's own share beside it; the trigger gaps gone), the skip turned off
+ * (its off help), then Floor and Ceiling chosen with its lower limit typed as 0 (the zero line). Closed by Cancel, the
+ * changes dropped.
+ */
+async function walkLivingDrawerUnsaved(page: Page, outDir: string): Promise<void> {
+  const dialog = await openDrawerTypedStart(page)
   await dialog.locator('[data-choice-group="guardrails-start"]').evaluate((n) => n.scrollIntoView({ block: 'start' }))
   await page.waitForTimeout(400)
   await captureProved(page, path.join(outDir, '58a-drawer-living-typed-start-unsaved'), `A starting share of ${TYPED_START}% typed in the drawer, not saved`, [copy.spendStyleStartOwnLabel, RAISE_NOW], dialog)
+  // U10's small read (L-H4): the typed start's own cut and raise lines under the trigger boxes, which sit above the start
+  // group, so `58a`'s frame never shows them: the same sitting, the cut group at the drawer's top.
+  await dialog.locator('[data-spend-style-group="cut"]').evaluate((n) => n.scrollIntoView({ block: 'start' }))
+  await page.waitForTimeout(400)
+  await captureProved(page, path.join(outDir, '58a1-drawer-living-typed-start-triggers-unsaved'), `A starting share of ${TYPED_START}% typed in the drawer, not saved: the cut and raise lines it moves`, [...typedTrigger('cut'), ...typedTrigger('raise')], dialog)
   const skip = dialog.getByRole('checkbox', { name: copy.spendStyleSkipLabel })
   await skip.scrollIntoViewIfNeeded()
   await skip.click()
@@ -2511,6 +2596,8 @@ const SEED_EXTRAS: Readonly<Record<string, (page: Page, outDir: string) => Promi
   budget: async (page, outDir) => {
     await walkSpendingRule(page, outDir, 'budget', { route: 'retired', styled: false, pick: copy.spendStyleGuardrails, tabs: 'brief' })
     await walkBudgetExtras(page, outDir)
+    // U10's small read (b9-103, P-H2), LAST: the room line naming a line that ends, on a plan with no style.
+    await walkLineEndsNoStyle(page, outDir)
   },
   // U10's fix round 2 (b9-102) FIRST, on the walk's own load: the rough market's caption (`70`–`74`), then the Living drawer
   // (`54`–`58`) and Settings → Methodology (`59`–`60`) on a still-working budget plan. `walkSpendingRule`'s provisional
@@ -2527,6 +2614,8 @@ const SEED_EXTRAS: Readonly<Record<string, (page: Page, outDir: string) => Promi
     await walkDateNcExtras(page, outDir)
     // U10's fix round 2 (b9-102): the drawer and Settings on a still-working plan with one spending figure.
     await walkLivingDrawer(page, outDir, 'datencguardrails', 'guardrails', false)
+    // U10's small read (b9-103, L-H4): a typed start on a still-working plan, in words.
+    await walkWorkingTypedStart(page, outDir)
     await walkMethodology(page, outDir, 'guardrails')
   },
   // U10's fix round 2 (b9-102), section R: the rough market's caption with two stop years.

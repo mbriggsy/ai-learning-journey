@@ -29,7 +29,7 @@
 14. **⚑ Yours to close, reviewed after it ships:** the title "The rule’s yearly check", the check chart on the left, and keeping the 250 ms morph.
 15. **The dissent (the minimalist's opening, moved to the lead form in rebuttal):** one spending chart with the test in words only. It wins if the measurement shows the pair and its sentences cannot fit even with a scroll amendment, or a Caddie cold read finds readers still take a bar near 100% as "on plan" despite the warning line.
 
-## Amended 2026-12-13 and 2026-12-14, after U10's two cold reads
+## Amended 2026-12-13 and 2026-12-14, after U10's cold reads
 
 - **Item 4's warning line is replaced** (council `wf_94381d87-c55`, 2026-12-13, 7 of 10; its row in
   `docs/council-log.md`). Eight seat-readings could not parse "100% is not on plan." and two heard "we are off plan".
@@ -46,6 +46,15 @@
   left them with the spending you entered." The rule's steady path steps on the plan as entered's own draws in the same
   future (`settleRuleYear` in `src/engine/spendingRule.ts`), so the yardstick is the steady market under the spending
   as entered. Floor and Ceiling's lead says the same.
+- **Item 4's first sentence gains "since the rule started"** (2026-12-14, U10's small read, row CH-H2; a second true
+  qualifier, the pilot's call, his to overrule). Guardrails' lead now ends "…with your savings, as a share of where a
+  steady market would have left them since the rule started, with the spending you entered."
+  (`copy.rdRuleExplainerLead`). The engine's steady path starts at the rule's start: `openRuleYear` takes the start
+  year's opening savings as its steady savings, and a first death restarts it from that year's opening
+  (`settleRuleYear`), which the chart's restart note already calls the rule starting over. Without the start, on a
+  still-working plan in the rough future, the lead's yardstick and the stop year's savings "in the steady future"
+  printed below it read as one ("one word, two yardsticks", the small read's clerk). Floor and Ceiling's lead keeps
+  round 2's words.
 
 ## The chair's verdict (whole)
 

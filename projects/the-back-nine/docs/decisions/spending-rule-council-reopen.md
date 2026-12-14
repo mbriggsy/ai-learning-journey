@@ -27,7 +27,7 @@ household can reach). Hard stop: none. Action: build, then re-run `scripts/measu
 
 Code read for this ruling: `src/engine/spendingRule.ts` (ruleDelta 133-137, settleRuleYear 230-283, guardrailsRails
 287-323, rulePassNet 574-613, rulePassSettle 640-665). Spec rows R5f, R5g, R5n and R5p read at
-`docs/plans/features/reacting-spending-build-spec.md:66-76`, and the 12-10 row at `docs/council-log.md:22`.
+`docs/plans/features/reacting-spending-build-spec.md:66-76`, and the 12-10 row at `docs/council-log.md:23`.
 
 ## Dependencies
 

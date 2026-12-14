@@ -38,7 +38,10 @@ in life, how often it cuts and how often a year falls to your essentials and for
 out, and one for when one of you is on your own."), it put `dateguardrails`' caveat at 735.5 px, 4.5 px past 731, so it
 was not built. Since U10's fix round 2 that caption leads with its run-out count where the rule's worst 1 in 10 ran out
 (`spending-rule-council-run-outs.md`, ruling 2), and the sooner date's price follows as its own sentence. A sitting
-that reopens this seat reads this count first.
+that reopens this seat reads this count first. U10's small read (2026-12-14) added three raises of the same kind,
+on `budgetguardrails`' retired pages, `datencguardrails` and `dateguardrails` (row P-L1: where no sooner date prints,
+the only in-frame price is the typical future's spending at 90; the retired pages' raises bear on
+`spending-rule-council-u7-seat.md`, item 2, and are counted there too); every engine vote again found nothing in the frame false, and no words were built.
 
 ## The chair's verdict (whole)
 

@@ -241,7 +241,10 @@ are outside the repo, `b9-101-u10-read\m1-rough-start\`), on the rows the app's 
    (`roughCaption`, beside `firstRetiredT` in `src/ui/screens/retirement/analysisRuns.ts`; the slot
    `workbenchRoughWhatWorking`) feeds every page that prints the rough caption; an all-retired run keeps today's words
    word for word. The engine did not change. The rule charts on a still-working plan in this future say where the drop
-   fell and quote the stop year's savings in this future and the steady one.
+   fell and quote the stop year's savings in this future and the steady one. Since U10's fix round 3 (2026-12-14, row
+   R-W2) a stop before the drop says where the drop then lands, in the rule charts' own ruled words: "Work stops in
+   2031, which meets history’s 1971, so the drop lands on 2033 and 2034, after work stops." Placement only, never
+   kinder or harsher.
 3. **"Most of the plan's futures do better than this" is measured true on every shipped seed** (§4), not on every
    household. A sentence saying it about a household needs that household's measurement (R20).
 4. **The rough view reads steady after year 30**, because the window ends in 1995. The table must not let the years after

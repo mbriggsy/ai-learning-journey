@@ -592,7 +592,12 @@ export interface ClaimsSettledView {
 }
 
 /** Everyone already claims: each one's benefit and the lifetime total, and that no claim choice is left (plan RC9). While
- *  the plan's rows are from before the latest change (`updating`), the re-figuring line says so beside the old figures. */
+ *  the plan's rows are from before the latest change (`updating`), the re-figuring line says so beside the old figures.
+ *  R23's line (`ruleClause`) rides only where the plan runs out in the steady market (U10's walk, D-W5): every other
+ *  figure here is a benefit (each one's from the draft's claims, the total the rows' own `socialSecurity` over the
+ *  steady lifespans), which no spending rule moves, and the plan's "rule-invariant readers take no line" holds. The
+ *  run-out year is a spending outcome: Guardrails with a typed starting share acts on a steady market
+ *  (`spendingRule.ts`, the scale set from the typed rate and the test `x = m × steadySavings ÷ savings ÷ scale`). */
 export function claimsSettledView(people: readonly ClaimPerson[], plan: RunRows, stateClause: string | null, planClockYears: number, ruleClause: string | null = null): ClaimsSettledView {
   const each = people.map((p) =>
     p.benefit > 0 ? slots.claimsReceives(capitalize(p.words.mid), p.words.you, formatDeltaDollar(p.benefit)) : slots.claimsNoBenefit(capitalize(p.words.mid), p.words.you),
@@ -604,7 +609,7 @@ export function claimsSettledView(people: readonly ClaimPerson[], plan: RunRows,
   const total = slots.claimsLifetimeTotal(formatDeltaDollar(snapToGrain(lifetimeTotal(yearly(plan.rows, last)))))
   return {
     lines: [...lines, out === null ? total : slots.claimsRanOut(copy.claimsStrategyPlan, plan.meta.startCalendarYear + out), ...(plan.updating ? [copy.answerRefiguringCaption] : [])],
-    notes: [...runNotes(plan.meta, planClockYears), ...(stateClause !== null ? [stateClause] : []), ...(ruleClause !== null ? [ruleClause] : [])],
+    notes: [...runNotes(plan.meta, planClockYears), ...(stateClause !== null ? [stateClause] : []), ...(ruleClause !== null && out !== null ? [ruleClause] : [])],
   }
 }
 

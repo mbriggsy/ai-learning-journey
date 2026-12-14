@@ -8,6 +8,7 @@ import { copy, slots } from '../src/ui/copy'
 import { DEV_SEEDS, SEED_BUILD_YEAR } from '../src/ui/devSeeds'
 import { ROUTE_ROWS, routeHash, routeOf } from '../src/ui/shell/routes'
 import { conversionLineChoice } from '../src/ui/rothLinePlan'
+import { claimStrategies } from '../src/ui/screens/retirement/socialSecurityView'
 
 /**
  * The Caddie's WALK (own harness: playwright.caddie.config.ts, `pnpm caddie:walk`) — captures the cold-read bundle the
@@ -373,6 +374,19 @@ async function captureStateOnce(page: Page, dir: string, cdp: CDPSession): Promi
 
   // 3) Full page (and the full scroll under each arm, a page only: on a drawer state the full scroll is the page behind
   //    the fixed drawer), then element crops LAST — locator screenshots may scroll to their target.
+  //    A sticky bar is drawn where the window's foot sat, so a full-page capture stitched the open tray's footer over the
+  //    rows above its own place (U10's walk, D-X1: it covered the stress rows' titles). For these shots alone it is laid
+  //    in its own place, at the tray's end (a CSSOM write, then put back); the window's frames above show it as it sits.
+  const unstuck = await page.evaluate(() => {
+    let n = 0
+    for (const el of document.querySelectorAll<HTMLElement>('[data-tray-foot]')) {
+      if (getComputedStyle(el).position !== 'sticky') continue
+      el.style.position = 'static'
+      el.setAttribute('data-caddie-unstuck', '')
+      n++
+    }
+    return n
+  })
   await page.screenshot({ path: path.join(dir, 'fullpage.png'), fullPage: true, scale: 'css' })
   if ((await dialog.count()) === 0) {
     for (const [name, type] of CVD_ARMS) {
@@ -380,6 +394,14 @@ async function captureStateOnce(page: Page, dir: string, cdp: CDPSession): Promi
       await page.screenshot({ path: path.join(dir, `cvd-${name}-fullpage.png`), fullPage: true, scale: 'css' })
     }
     await cdp.send('Emulation.setEmulatedVisionDeficiency', { type: 'none' })
+  }
+  if (unstuck > 0) {
+    await page.evaluate(() => {
+      for (const el of document.querySelectorAll<HTMLElement>('[data-caddie-unstuck]')) {
+        el.style.position = ''
+        el.removeAttribute('data-caddie-unstuck')
+      }
+    })
   }
   for (const crop of CROP_TARGETS) {
     const target = page.locator(crop.selector).first()
@@ -1180,9 +1202,12 @@ function asEntered(rule: string): string {
   return s.slice(at, s.indexOf(rule, at) + rule.length)
 }
 /** R23's line's opening on a page that draws your plan's own run, Snapshot's "lower" form included. */
-const scopeLead = (rule: string): string => slots.ruleScopePlan(rule, '').trim().replace(/\.$/, '')
-/** R23's whole line on a page that draws your plan's own run, where your plan's style builds a rule. */
-const scopePlanLine = (rule: string): string => slots.ruleScopePlan(rule, slots.ruleScopePlanWhere(rule, true))
+const scopeLead = (rule: string): string => slots.ruleScopePlan(rule, '', false).trim().replace(/\.$/, '')
+/** R23's whole line on a page that draws your plan's own run, where your plan's style builds a rule, with R23's reason. */
+const scopePlanLine = (rule: string): string => slots.ruleScopePlan(rule, slots.ruleScopePlanWhere(rule, true), true)
+/** The same on Cash Flows' year table and Maps, which give no reason (U10's walk, D-W3: R23's reason for counts is not
+ *  the plan's reason for a table). */
+const scopeTableLine = (rule: string): string => slots.ruleScopePlan(rule, slots.ruleScopePlanWhere(rule, true), false)
 /** A slot's words up to the first argument (the part no figure changes). */
 const slotHead = (render: (marker: string) => string): string => render('\u0000').split('\u0000')[0]!
 
@@ -1726,10 +1751,10 @@ async function walkBudgetGuardrails(page: Page, outDir: string): Promise<void> {
   await walkTaxTabs(page, outDir, 50, G, false)
   await showCashFlows(page, copy.workbenchRailPlanLabel)
   const cf = path.join(outDir, '51-cash-flows')
-  await captureProved(page, cf, 'Cash Flows on your plan, R23’s line (its CSV saved beside it)', [scopePlanLine(G)], page.locator('main.result'))
+  await captureProved(page, cf, 'Cash Flows on your plan, R23’s line (its CSV saved beside it)', [scopeTableLine(G)], page.locator('main.result'))
   const csv = await saveCashFlowsCsv(page, cf)
-  writeProof(cf, { what: 'Cash Flows on your plan, R23’s line (its CSV saved beside it)', words: [scopePlanLine(G)], asserted: true, csv: 'cash-flows.csv', csvWords: [scopePlanLine(G)] })
-  expect(csv, 'the CSV never closes on R23’s line').toContain(scopePlanLine(G))
+  writeProof(cf, { what: 'Cash Flows on your plan, R23’s line (its CSV saved beside it)', words: [scopeTableLine(G)], asserted: true, csv: 'cash-flows.csv', csvWords: [scopeTableLine(G)] })
+  expect(csv, 'the CSV never closes on R23’s line').toContain(scopeTableLine(G))
   await captureRuleCharts(page, outDir, 52, 'guardrails', slots.rdGuardrailsOf(plan), 'guardrails')
   await walkLivingDrawer(page, outDir, 'budgetguardrails', 'guardrails', true)
   await walkMethodology(page, outDir, 'guardrails')
@@ -1940,7 +1965,7 @@ async function walkRecommendedRule(page: Page, outDir: string): Promise<void> {
 /**
  * `?seed=datesavedstale` (G2: build 2's review rounds 2 and 3, `26d4ae7c4`, `197f9bbfa`): the plan's figure for a working
  * year is out of date, so it keeps no left over; a what-if puts spending back to the $84,000 the figure was confirmed at.
- * The tray after Refresh with Apply's note ("Once this is applied, your answer does count it…", `20`), then Cash Flows on
+ * The tray after Refresh with Apply's note ("Applying this puts your spending figures back at the $84,000…", `20`), then Cash Flows on
  * the what-if, whose year notes give the row's reason: a what-if keeps a left over only where your plan keeps one (`21`).
  */
 async function walkLeftOverNotes(page: Page, outDir: string): Promise<void> {
@@ -1954,7 +1979,23 @@ async function walkLeftOverNotes(page: Page, outDir: string): Promise<void> {
     await expect(page.locator('[data-half="alternative"] [aria-busy="true"]'), 'the what-if never landed').toHaveCount(0, { timeout: 180_000 })
   })
   await expect(trayOf(page).getByRole('button', { name: copy.workbenchRailApply, exact: true }), 'Apply never opened on a landed reading').toHaveAttribute('aria-disabled', 'false', { timeout: 180_000 })
-  await captureProved(page, path.join(outDir, '20-tray-apply-note'), 'The tray after Refresh, spending at $84,000: Apply’s left-over note', [copy.workbenchRailApplyLeftOverStarts], trayOf(page))
+  // At his window the state's own frames pin the page at its top, above the tray (U10's walk, D§8): Refresh's landing is
+  // shot where the press left the page (`landed.png`), then the tray's footer brought into view as a reader reaches Apply
+  // (`footer.png`, Apply's note in it).
+  if (!isPhone(page)) {
+    const dir = path.join(outDir, '20-tray-apply-note')
+    await captureLanded(page, dir)
+    await trayOf(page).locator('[data-tray-foot]').scrollIntoViewIfNeeded()
+    await page.waitForTimeout(300)
+    await page.screenshot({ path: path.join(dir, 'footer.png'), scale: 'css' })
+  }
+  await captureProved(
+    page,
+    path.join(outDir, '20-tray-apply-note'),
+    'The tray after Refresh, spending at $84,000: Apply’s left-over note, naming the figure said yes to (U10’s walk, D-W1)',
+    [slots.workbenchRailApplyLeftOverStartsCurrent(LEFT_OVER_SPEND.toLocaleString('en-US'), false, LEFT_OVER_FIGURE)],
+    trayOf(page),
+  )
   await shutTray(page)
   await showCashFlows(page, copy.probabilityPickNew)
   await captureProved(page, path.join(outDir, '21-cash-flows-whatif-reason'), 'Cash Flows on the what-if: the year notes’ “your plan keeps none” reason', [slots.workbenchRowNotKeptPlanKeepsNone(LEFT_OVER_FIGURE)], page.locator('main.result'))
@@ -2051,7 +2092,14 @@ const NO_EXTRAS = process.env.CADDIE_NO_EXTRAS === '1'
  *  every other page, the extras and the standing line's drawer (a pre-walk of one page; the engine-stresses plan's U7). */
 const PAGES_ONLY = process.env.CADDIE_PAGES?.split(',').map((s) => s.trim()).filter((s) => s !== '')
 
-/** The page's Action Items tray opened and captured (the sheet on the phone), then shut; a page with no tray is skipped. */
+/**
+ * The page's Action Items tray opened and captured (the sheet on the phone), then shut; a page with no tray is skipped.
+ * At his window (U10's walk, D§8: the bundle read neither the tray's footer nor Refresh's landing, since `captureState`
+ * pins the page at its top and the opened tray sits below the fold there): the window where the handle's press left the
+ * page is shot first (`landed.png`, the tray brought into view with its footer at the window's foot), and then Refresh is
+ * pressed and its landing captured as a state of its own (`<dir>-refresh`: its `landed.png` where the press left the
+ * page, then the state), the run left to land before the tray shuts.
+ */
 async function captureTrayOpen(page: Page, dir: string): Promise<void> {
   const handle = page.getByRole('button', { name: copy.trayHandle, exact: true })
   if ((await handle.count()) === 0) return
@@ -2061,9 +2109,19 @@ async function captureTrayOpen(page: Page, dir: string): Promise<void> {
   const tray = phone ? page.getByRole('dialog', { name: copy.trayHandle }) : page.locator(`#${id}`)
   await expect(tray, 'the tray never opened').toBeVisible({ timeout: 30_000 })
   await page.waitForTimeout(600)
+  if (!phone) await captureLanded(page, dir)
   await captureState(page, dir)
+  const refresh = tray.locator('[data-tray-refresh]')
+  if (!phone && (await refresh.count()) > 0) {
+    await refresh.scrollIntoViewIfNeeded()
+    await refresh.click()
+    await page.waitForTimeout(600)
+    await captureLanded(page, `${dir}-refresh`)
+    await captureState(page, `${dir}-refresh`)
+    await expect(page.locator('main.result [aria-busy="true"]'), 'the Refresh’s run never landed').toHaveCount(0, { timeout: 600_000 })
+  }
   if (phone) await page.keyboard.press('Escape')
-  else await handle.click()
+  else if ((await tray.count()) > 0) await handle.click()
   await expect(tray, 'the tray never shut').toHaveCount(0, { timeout: 10_000 })
   await page.evaluate(() => window.scrollTo(0, 0))
   await page.waitForTimeout(600)
@@ -2086,9 +2144,11 @@ function pageWords(key: string): ((screen: string, dir: string) => void) | null 
     'analysis-savings': [asEntered(rule)],
     'retirement-details': [asEntered(rule)],
     'stress-test': [scopePlanLine(rule)],
-    'social-security': [scopePlanLine(rule)],
+    // A household that already claims sees the settled view, whose figures are benefits no rule moves: no line there
+    // (U10's walk, D-W5), its first line instead.
+    'social-security': claimStrategies(DEV_SEEDS[key as keyof typeof DEV_SEEDS]).kind === 'all-claimed' ? [copy.claimsNoChoiceLeft] : [scopePlanLine(rule)],
     'health-care': [scopePlanLine(rule)],
-    'cash-flows': [scopePlanLine(rule)],
+    'cash-flows': [scopeTableLine(rule)],
   }
   return (screen, dir) => writeProof(dir, { what: `The page walk: ${screen}`, words: owed[screen] ?? [], asserted: false })
 }

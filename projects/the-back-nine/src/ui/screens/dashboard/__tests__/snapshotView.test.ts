@@ -174,7 +174,11 @@ describe('Snapshot: the stat rings read the steady future, each on the populatio
     const view = snapshotView(input(snap(draft, answer), { steady: { kind: 'rows', rows, meta } }))
     expect(steadyStats(rows, meta).taxPaid).toBe(after.reduce((s, r) => s + r.taxPaid, 0))
     expect(view.stats.tax.label).toBe(copy.snapshotStatTaxWorkingLabel)
-    expect(view.stats.tax.label).toMatch(/after you stop working/)
+    // The figure is the sum over every year after work stops, so the label says "Total" (U10's walk, D-W10: "~$146k Income
+    // tax" read as a yearly bill). Typed by hand, its no-date and ran-out twins too.
+    expect(view.stats.tax.label).toBe('Total income tax after you stop working, in the steady future')
+    expect(slots.snapshotStatTaxNoDateLabel(2036)).toBe('Total income tax after you stop working, if you stop in 2036, in the steady future')
+    expect(slots.snapshotStatTaxThroughLabel('working', 2049)).toBe('Total income tax after you stop working through 2048, when the money runs out in 2049, in the steady future')
     // The rate is read in the first year after work stops, never a working year.
     const first = after[0]!
     const rate = ((first.draw.taxable + first.draw.pretax + first.draw.roth + first.hsaSpend) / (first.start.taxable + first.start.pretax + first.start.roth + first.start.hsa)) * 100

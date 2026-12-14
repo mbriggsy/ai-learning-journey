@@ -1309,7 +1309,12 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
     expect(gView.intro.where).toEqual({
       here: 'Your plan’s reading with Guardrails is the first row under your plan’s ring.',
       elsewhere: 'Your plan’s reading with Guardrails is on the Probability tab.',
+      // U10's walk, D-W6: on Retirement Details, where your plan's rule chart is in the tab's own menu.
+      details: 'Your plan’s reading with Guardrails is on Probability; its chart is in this tab’s menu.',
     })
+    // No chart to point at: a style that builds no rule (no hold figure answered, no budget) draws none.
+    const { holdFigureReal: _h, ...unbuilt } = G_PLAN
+    expect(view(unbuilt as ScenarioDraft, runWith(headline(7, 'borderline'))).intro.where?.details).toBeUndefined()
     expect(fcView.intro.lead).toBe('On track: 9 of 10 futures your plan covers with spending as entered, without Floor and Ceiling.')
     const plain = view(RETIRED, runWith(headline(7, 'borderline')))
     expect(plain.intro.lead).toBe('On the line: 7 of 10 futures your plan covers.')
@@ -2975,7 +2980,7 @@ describe('Gap 9’s U9: R23’s lines on Probability', () => {
   const TOTAL = SPEND_LEVER[0]!
   const current: SavedRecommendationStatus = { current: true } as unknown as SavedRecommendationStatus
   const v6 = { action: { policy: 'proportional', rothConversion: { kind: 'none' } } } as unknown as SavedRecommendationV3
-  const REC_ROW = 'Read with spending as entered, without Guardrails: B9 never ranks strategies with a spending rule.'
+  const REC_ROW = 'Read with spending as entered, without Guardrails. B9 never ranks strategies with a spending rule: under one, a strategy could win just by forcing more cuts.'
   const scopeRows = (h: HalfView) => h.rows.filter((r) => r.kind === 'rule-scope').map((r) => r.text)
 
   it('the Recommended half takes a rule row’s seat with the as-entered row, on either side, from the first frame; none on a plan with no style', () => {

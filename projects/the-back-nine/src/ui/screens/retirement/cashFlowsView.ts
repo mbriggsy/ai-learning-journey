@@ -576,12 +576,12 @@ export function headerRows(columns: readonly CfNode[]): string[][] {
   return out
 }
 
-export function cashFlowsCsv(columns: readonly CfNode[], rows: readonly CfRow[], closing: string | null = null): string {
+export function cashFlowsCsv(columns: readonly CfNode[], rows: readonly CfRow[], closing: readonly string[] = []): string {
   const leaves = leavesOf(columns)
   // A header's no-break spaces hold its words together on the page (`cashFlowsColPayIncomeTax`); a file carries plain ones.
   const heads = headerRows(columns).map((cells) => cells.map((c) => c.replace(/\u00a0/g, ' ')))
-  // R23's line (gap 9's U9) closes a file whose run holds a spending style: one empty row, then the line in the first cell.
-  const lines = [...heads, ...rows.map((r) => leaves.map((l) => r.cells[l.id]?.text ?? '')), ...(closing !== null ? [[], [closing]] : [])]
+  // The page's own lines close the file (`csvClosing`): one empty row, then each line in the first cell of its own row.
+  const lines = [...heads, ...rows.map((r) => leaves.map((l) => r.cells[l.id]?.text ?? '')), ...(closing.length > 0 ? [[], ...closing.map((l) => [l])] : [])]
   return lines.map((cells) => cells.map(csvField).join(',')).join('\r\n')
 }
 
@@ -689,6 +689,21 @@ function stopgapLines(input: CashFlowsInput, maps = false): string[] {
     ...(input.stateClause !== null ? [input.stateClause] : []),
     maps ? copy.mapsKindsMissing : copy.workbenchKindsMissing,
     // R23's line left these lines for the folder tabs' row (U10's walk, C-L2): `CashFlowsView.ruleScope`.
+  ]
+}
+
+/**
+ * The lines that close a CSV (U10's walk, D-H3): which future the file is, the page's stopgap lines (the state clause, so
+ * a file's "Income tax" never reads as the whole bill where state tax isn't priced, and the kinds line), then R23's line
+ * where the run holds a spending style. The steady sentence is the page's without its pointer at the answer pinned over
+ * the page, which a file has no place for.
+ */
+function csvClosing(input: CashFlowsInput): string[] {
+  const { start, end, years } = input.roughYears
+  return [
+    input.future === 'steady' ? copy.workbenchSteadyWhatFile : slots.workbenchRoughWhat(start, end, years),
+    ...stopgapLines(input),
+    ...(input.ruleClause != null ? [input.ruleClause] : []),
   ]
 }
 
@@ -827,7 +842,7 @@ export function cashFlowsView(input: CashFlowsInput): CashFlowsView {
       tableNotes: [],
       footnotes,
       sourceKey: [],
-      csv: busy ? null : cashFlowsCsv(columns, rows, input.ruleClause ?? null),
+      csv: busy ? null : cashFlowsCsv(columns, rows, csvClosing(input)),
       csvName: nameFor(false),
     }
   }
@@ -909,7 +924,7 @@ export function cashFlowsView(input: CashFlowsInput): CashFlowsView {
     tableNotes: leavesOf(columns).some((l) => l.id === 'yield-taxed') ? [copy.cashFlowsYieldTaxedNote] : [],
     footnotes: singleFootnotes(columns, meta, tab === 'accounts' && input.accounts === 'deposits', showsTotal),
     sourceKey: composed.sourceKey,
-    csv: run.updating ? null : cashFlowsCsv(columns, tableRows, input.ruleClause ?? null),
+    csv: run.updating ? null : cashFlowsCsv(columns, tableRows, csvClosing(input)),
     csvName: nameFor(validDrill),
   }
 }

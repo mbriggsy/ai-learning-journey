@@ -21,8 +21,9 @@
  *
  * WHAT THE COUNTS CAN'T SAY (the plan's R9; insight 174: a 10-step count often has nothing to show), once every bar has
  * landed: one line names every bar that prints Baseline's count (never a bar with no number), or, where Baseline already
- * prints "0 of 10", says no stress can read lower. Where the bars it names differ under their shared count, it names them
- * from the one whose own run lowers the odds most, and says so with "roughly" (`oddsOf`, `countNotes`: the reader picks
+ * prints "0 of 10", says no stress can read lower. Where the bars it names differ under their shared count and no single
+ * stress reads below Baseline, it names them from the one whose own run lowers the odds most, and says so with "roughly"
+ * (`oddsOf`, `countNotes`: the reader picks
  * a few to run together from this line, and seven bars at "9 of 10" gave nothing to pick by). Each stress whose bar
  * lands above Baseline gets its own fixed sentence
  * (`STRESS_WORDS`' `above`, never a per-plan reason); and where Combined holds such a stress, one line says so. Where
@@ -222,6 +223,10 @@ export type StressPageView =
        *  alone, eight "9 of 10" on `health`, with Combined's "3 of 10" and these lines under the fold (the register's
        *  *Stress Test's 2026-12-09 Caddie leftovers…* (a)). None while a run is in flight. */
       readonly lead: number
+      /** The phone's split of the same notes: above the chart, R9's lines and then R23's line (U10's walk, D-W2, fork (a):
+       *  as the last note it sat about 1,300 px under the bars, after the disclaimer, so the bars read as the household's
+       *  own odds under its rule); under the chart, the rest. At his window every note sits under the caveat, as `notes`. */
+      readonly phone: { readonly lead: readonly string[]; readonly under: readonly string[] }
     }
 
 export function stressView(input: StressViewInput): StressPageView {
@@ -314,6 +319,8 @@ export function stressView(input: StressViewInput): StressPageView {
   /** The stresses this plan offers that the bars ran without (turned off in Edit). */
   const turnedOff = STRESS_IDS.filter((id) => input.offers[id] === null && !committed.on[id]).length
   const counts = loading ? [] : countNotes(baseline, counted, input.bars.has('combined'), [...input.bars.keys()].filter((id) => id !== 'combined').length, turnedOff)
+  const rest = [...why, ...(input.stateClause !== null ? [input.stateClause] : [])]
+  const rule = input.ruleClause != null ? [input.ruleClause] : []
   return {
     kind: 'bars',
     title: copy.stressTitle,
@@ -323,8 +330,9 @@ export function stressView(input: StressViewInput): StressPageView {
     axisTitle: copy.stressAxisTitle,
     description: copy.stressDescription,
     loading,
-    notes: [...counts, ...why, ...(input.stateClause !== null ? [input.stateClause] : []), ...(input.ruleClause != null ? [input.ruleClause] : [])],
+    notes: [...counts, ...rest, ...rule],
     lead: counts.length,
+    phone: { lead: [...counts, ...rule], under: rest },
   }
 }
 
@@ -344,9 +352,14 @@ function countNotes(
   // are not all alike (so there are two or more), and the first one reads below the plan's own odds (so "worst" holds).
   // Never at the floor, whose line makes no claim about lowering. Combined is ordered by its own run with the rest: it
   // is usually the lowest, and named last under "worst first" it would read as the mildest.
+  // Never where a single stress prints a count below Baseline's (U10's walk, D-H2, fork (a)): on `dip` five bars read
+  // "8 of 10" beside Baseline's 9, and "Roughly worst first:" then led with the two that kept it at 9, the mildest on
+  // the page. Combined is set aside here (its own line reads it).
+  const singleBelow = counted.some((b) => b.id !== 'combined' && rankOf(b) < rankOf(baseline))
   const odds = sameBars.map((b) => b.odds)
   const known = odds.every((o): o is number => o !== null) ? (odds as readonly number[]) : null
-  const ordered = known !== null && baseline.height > 0 && baseline.odds !== null && Math.min(...known) < baseline.odds && Math.min(...known) < Math.max(...known)
+  const ordered =
+    !singleBelow && known !== null && baseline.height > 0 && baseline.odds !== null && Math.min(...known) < baseline.odds && Math.min(...known) < Math.max(...known)
   // `sort` is stable, so bars alike on the grid keep the page's order.
   const same = (ordered ? [...sameBars].sort((a, b) => a.odds! - b.odds!) : sameBars).map((b) => barName(b.id))
   const sameLine = same.length === 0 ? null : baseline.height === 0 ? slots.stressSameCountAtFloor(same) : slots.stressSameCount(same, baseline.count, ordered)

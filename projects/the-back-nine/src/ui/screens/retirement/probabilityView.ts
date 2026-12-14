@@ -287,8 +287,10 @@ export interface IntroView {
   /** R23's "where the rule's own reading is" clause, on the values-note row beside the folder tabs (the ruling's first
    *  fallback: the merged lead wrapped to two lines). Present exactly when the plan holds a style: `here` on the
    *  Probability tab (it points at the row, or on the date route at the rule's date under "Stopping in <year>"), `elsewhere`
-   *  on the other four. On the date route it also says when the rule's date is later or not found. */
-  readonly where?: { readonly here: string; readonly elsewhere: string }
+   *  on the other four. On the date route it also says when the rule's date is later or not found. `details` on Retirement
+   *  Details in place of `elsewhere`, where your plan is a side shown and its style builds a rule, so its rule chart is in
+   *  that tab's own menu (U10's walk, D-W6: the pointer sent readers to another tab past a chart beside them). */
+  readonly where?: { readonly here: string; readonly elsewhere: string; readonly details?: string }
   /** The rest of the answer's words: the essentials date line (working), its notes. */
   readonly lines: readonly string[]
 }
@@ -1885,6 +1887,9 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
   const pairForm = retired && leftRuleStyle !== undefined && rightRuleStyle !== undefined && leftRuleStyle !== rightRuleStyle
   /** A rule's words can show on this page: a styled side on the retired route, or a styled plan on the date route. */
   const ruleShown = anyStyle || (!retired && planStyle !== undefined)
+  /** Your plan's rule chart is in Retirement Details' menu: your plan is the right half (the comparing tabs read the two
+   *  halves this page shows), and its style builds a rule (the build its rule lane spreads the rule from, `tableRun.ts`). */
+  const planRuleChartShown = rightPick === 'plan' && spendingRuleBuildForRun(answer.draft)?.kind === 'rule'
   const ruleCtx = ruleWordsContextOf(answer.draft, ruleShown, pairForm)
   const balancesYear = input.balancesYear ?? oneTimeSaveYear(snapshot.draft, undefined)
   /** R16's second cause: why a copy (the plan's own draft for an empty bundle) that holds a style built no rule, read
@@ -2457,7 +2462,11 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
       ...(verdict !== null && planRuleName !== undefined
         ? {
             leadReserve: leadAsEntered(verdict.word, verdict.reading, planRuleName, true),
-            where: { here: slots.probabilityRuleWhereHere(planRuleName), elsewhere: slots.probabilityRuleWhere(planRuleName) },
+            where: {
+              here: slots.probabilityRuleWhereHere(planRuleName),
+              elsewhere: slots.probabilityRuleWhere(planRuleName),
+              ...(planRuleChartShown ? { details: slots.probabilityRuleWhereDetails(planRuleName) } : {}),
+            },
           }
         : {}),
       lines: [],

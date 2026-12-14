@@ -25,11 +25,12 @@ function planWhere(answer: Resolved, rule: string): string {
 }
 
 /** A page that draws your plan's own run (Cash Flows on your plan, Social Security, Stress Test, Health Care, Tax →
- *  Calibration, Blueprint → Goals). */
-export function planRuleScope(answer: ModelAnswer): string | null {
+ *  Calibration, Blueprint → Goals). `why` false on Cash Flows' year table and Maps (`slots.ruleScopePlan`: R23's
+ *  reason for counts and readings is not the plan's reason for a table). */
+export function planRuleScope(answer: ModelAnswer, why = true): string | null {
   const a = resolved(answer)
   const rule = a === null ? null : planRuleName(a.draft)
-  return a === null || rule === null ? null : slots.ruleScopePlan(rule, planWhere(a, rule))
+  return a === null || rule === null ? null : slots.ruleScopePlan(rule, planWhere(a, rule), why)
 }
 
 /** Snapshot's ring card, for the whole page: all retired, the "lower" form where the headline's own run reads the rule's
@@ -38,8 +39,8 @@ export function snapshotRuleScope(answer: ModelAnswer, planClock: BandPlanClockA
   const a = resolved(answer)
   const rule = a === null ? null : planRuleName(a.draft)
   if (a === null || rule === null) return null
-  if (a.kind === 'date') return slots.ruleScopePlan(rule, planRuleDateWhere(a, planClock, copy.ruleScopeAtProbability) ?? planWhere(a, rule))
-  return (planRuleLower(a) ? slots.ruleScopePlanLower : slots.ruleScopePlan)(rule, planWhere(a, rule))
+  if (a.kind === 'date') return slots.ruleScopePlan(rule, planRuleDateWhere(a, planClock, copy.ruleScopeAtProbability) ?? planWhere(a, rule), true)
+  return planRuleLower(a) ? slots.ruleScopePlanLower(rule, planWhere(a, rule)) : slots.ruleScopePlan(rule, planWhere(a, rule), true)
 }
 
 /** The solver's pages (Tax Strategies' tabs): every strategy ranked and drawn on your plan with spending as entered. */
@@ -72,7 +73,7 @@ export function cashFlowsRuleScope(answer: ModelAnswer, run: CashFlowsRuleRun): 
   if (a === null) return null
   const planStyle: SpendingStyleKind | undefined = a.draft.spendingStyle?.style
   const retired = a.kind === 'headline'
-  if (run.kind === 'plan') return planRuleScope(a)
+  if (run.kind === 'plan') return planRuleScope(a, false)
   const own = styleOfBundle(run.bundle, planStyle)
   if (run.kind === 'what-if') return own === undefined ? null : slots.ruleScopeWhatIf(styleName(own), retired)
   if (run.kind === 'recommended') return own === undefined ? null : slots.ruleScopeRecommended(styleName(own), planWhere(a, styleName(own)))

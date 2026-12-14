@@ -7,14 +7,16 @@
  * to a line of their own under the note, never squeezing them: the tabs start at the list's left and an auto margin, not
  * `justify-end`, puts them at the right, because end-justified tabs wider than their box overflow the START edge, which a
  * scroll box cannot reach (Analysis's first tab sat clipped under the provisional note at 900 to 1088 px; 2026-11-27).
- * While tabs lie past the strip's right edge, a fade and a chevron pinned there say it scrolls (U10's walk, A-L3).
+ * While tabs lie past the strip's right edge, a fade and a chevron pinned there say it scrolls (U10's walk, A-L3), and while
+ * tabs lie before its left edge, their twin pinned there says so (U10's fix round, section D: a strip scrolled to its last
+ * tab cut "Comparisons" to "parisons" at the left with no cue).
  *
  * The panel is the white box with the 1 px `--stone-300` edge, square corners, no shadow; its padding is 48 px (32 in
  * compact mode, 16 on the phone). Only the active tab's content is passed in, so one panel is drawn.
  */
 import { useEffect, useState, type ReactNode } from 'react'
 import { Tabs } from '@base-ui/react/tabs'
-import { ChevronRight } from 'lucide-react'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { cn } from './cn'
 
 export interface FolderTab<Id extends string> {
@@ -41,14 +43,19 @@ export const PANEL_CLASSES =
 
 /**
  * Whether the strip holds tabs past its right edge (U10's walk, A-L3: on the phone Settings' strip ended in a bare "T",
- * a tab cut with nothing saying the strip scrolls). Measured on the list itself, again on its scroll and on any resize.
+ * a tab cut with nothing saying the strip scrolls), and before its left edge (`less`: scrolled to its end, the first tab
+ * still showing cut it at the left). Measured on the list itself, again on its scroll and on any resize.
  */
-function useMoreToRight(): { readonly ref: (el: HTMLDivElement | null) => void; readonly more: boolean } {
+function useStripEdges(): { readonly ref: (el: HTMLDivElement | null) => void; readonly more: boolean; readonly less: boolean } {
   const [el, setEl] = useState<HTMLDivElement | null>(null)
   const [more, setMore] = useState(false)
+  const [less, setLess] = useState(false)
   useEffect(() => {
     if (el === null) return
-    const measure = () => setMore(el.scrollWidth - el.clientWidth - el.scrollLeft > 1)
+    const measure = () => {
+      setMore(el.scrollWidth - el.clientWidth - el.scrollLeft > 1)
+      setLess(el.scrollLeft > 1)
+    }
     measure()
     el.addEventListener('scroll', measure, { passive: true })
     const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure)
@@ -58,11 +65,11 @@ function useMoreToRight(): { readonly ref: (el: HTMLDivElement | null) => void; 
       ro?.disconnect()
     }
   }, [el])
-  return { ref: setEl, more }
+  return { ref: setEl, more, less }
 }
 
 export function FolderTabs<Id extends string>({ label, items, value, onValueChange, children, note, panelClassName }: FolderTabsProps<Id>) {
-  const strip = useMoreToRight()
+  const strip = useStripEdges()
   return (
     <Tabs.Root value={value} onValueChange={(next) => onValueChange(next as Id)} className="flex flex-col">
       <div className="flex flex-col items-stretch gap-2 wide:flex-row wide:flex-wrap wide:items-end wide:justify-between">
@@ -72,7 +79,19 @@ export function FolderTabs<Id extends string>({ label, items, value, onValueChan
           aria-label={label}
           className="relative z-10 -mb-px flex max-w-full gap-1 overflow-x-auto overflow-y-hidden wide:ml-auto"
           data-folder-tabs-more={strip.more ? '' : undefined}
+          data-folder-tabs-less={strip.less ? '' : undefined}
         >
+          {/* The start edge's twin of the cue below: first in the list, pinned to the strip's left edge while tabs lie
+              before it, taking no room (its margin cancels its width and the gap). */}
+          {strip.less ? (
+            <span
+              aria-hidden="true"
+              data-folder-tabs-cue="start"
+              className="pointer-events-none sticky left-0 -mr-13 mb-px flex w-12 shrink-0 items-center justify-start self-stretch bg-linear-to-l from-transparent via-bg/90 to-bg text-stone-600"
+            >
+              <ChevronLeft size={18} strokeWidth={1.5} />
+            </span>
+          ) : null}
           {items.map((tab) => (
             <Tabs.Tab
               key={tab.id}
@@ -95,7 +114,7 @@ export function FolderTabs<Id extends string>({ label, items, value, onValueChan
           {strip.more ? (
             <span
               aria-hidden="true"
-              data-folder-tabs-cue=""
+              data-folder-tabs-cue="end"
               className="pointer-events-none sticky right-0 -ml-13 mb-px flex w-12 shrink-0 items-center justify-end self-stretch bg-linear-to-r from-transparent via-bg/90 to-bg text-stone-600"
             >
               <ChevronRight size={18} strokeWidth={1.5} />

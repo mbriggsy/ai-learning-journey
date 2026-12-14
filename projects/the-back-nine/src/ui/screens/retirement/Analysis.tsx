@@ -104,7 +104,7 @@ export function Analysis({ view, headingRef, tab, onTab, confidence, onReconfirm
   const where =
     view.kind === 'reading' && view.intro.where !== undefined ? (
       <span className={view.intro.eyebrow !== undefined ? 'text-stone-600 wide:hidden' : 'text-stone-600'} data-intro-where="">
-        {tab === 'probability' ? view.intro.where.here : view.intro.where.elsewhere}
+        {tab === 'probability' ? view.intro.where.here : tab === 'retirement-details' && view.intro.where.details !== undefined ? view.intro.where.details : view.intro.where.elsewhere}
       </span>
     ) : null
   return (

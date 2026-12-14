@@ -2781,7 +2781,9 @@ export const copy = {
   snapshotStatRateLabel: 'Withdrawal rate in your first retired year, in the steady future',
   snapshotStatTaxShort: 'Income tax',
   snapshotStatTaxRetiredLabel: 'Lifetime income tax, in the steady future',
-  snapshotStatTaxWorkingLabel: 'Income tax after you stop working, in the steady future',
+  // "Total" (U10's walk, D-W10): the figure is the sum over every year after work stops, and "~$146k Income tax" read as a
+  // yearly bill. Its no-date twin is `slots.snapshotStatTaxNoDateLabel`.
+  snapshotStatTaxWorkingLabel: 'Total income tax after you stop working, in the steady future',
   snapshotStatWaiting: 'Being worked out from the steady future…',
   snapshotStatError: 'The steady future couldn’t be worked out, so these figures wait.',
   snapshotStatNoRate: 'No invested money at the start of that year, so there’s no rate to show.',
@@ -3337,8 +3339,11 @@ export const copy = {
   trayStylePlanSettings: 'With your plan’s settings',
   trayStyleUsualSettings: 'With the usual settings',
   trayStyleOwnSettings: 'With this what-if’s own settings',
+  // U10's walk (D-W7): it also says what picking there does to the plan, and that the figure outlives a switch back
+  // (`expensesFields.ts`' `withStyle`: Keeps pace with inflation removes the style and keeps the hold figure; the tray then
+  // offers both rules, `railOffers`' `rulesOffered`).
   trayStyleNeedsHold:
-    'Guardrails and Floor and Ceiling need to know how much of your spending has to hold. Living expenses asks it, under Profile → Expenses, once you pick one of them there.',
+    'Guardrails and Floor and Ceiling need to know how much of your spending has to hold. Living expenses asks it, under Profile → Expenses, once you pick one of them there, which puts that style on your plan. Switch back to Keeps pace with inflation and the figure stays, so both can then be tried here.',
   // One-time money (the one-time what-if plan's U4, KTD7; RightCapital's "Existing asset sales"). The pilot's drafts,
   // shipped flagged for Briggsy's read. No word says leaving an item out or moving it helps or costs (R4).
   traySectionOneTime: 'One-time money',
@@ -3433,6 +3438,9 @@ export const copy = {
   workbenchViewRough: 'Rough market',
   workbenchSteadyWhat:
     'One future, in a steady market: stocks and bonds each earn the same return every year. It is one future among many, never a forecast; the answer pinned here reads all of them.',
+  /** The same sentence closing Cash Flows' CSV (U10's walk, D-H3), without the pointer at the answer pinned over the page,
+   *  which a file has no place for. */
+  workbenchSteadyWhatFile: 'One future, in a steady market: stocks and bonds each earn the same return every year. It is one future among many, never a forecast.',
   workbenchApproxNote: 'A figure marked ~ is worked out by the tool. This year’s pay and spending show as you entered them.',
   workbenchMatchNote: 'What’s put into each account includes any employer match.',
   // The pay check's income tax line holds the tax on everything that comes in outside savings, not only pay (the U7
@@ -3755,9 +3763,10 @@ export const copy = {
   workbenchRailApplyLeftOverUpdateNone:
     'Applying this moves your spending, so your figure for a working year stays as you gave it and needs an update. Your answer then counts none of the left over from pay as saved. Updating your figure to what your spending figures come to, or more, won’t change that, because at that cost your first working year has nothing left over. So your answer can differ from this comparison.',
   // The other direction (build 2's whole-file review, round 2): the plan counts none today though "All of it" is stored
-  // (its question was hidden, or its working-year figure was out of date), a what-if carries only the PLAN's credit
-  // (U14), and this bundle leaves an applied plan that does count it. "Differ", never which way (R16). True beside
-  // Apply and after the press, where it rides Apply's own words.
+  // (its question was hidden), a what-if carries only the PLAN's credit (U14), and this bundle leaves an applied plan that
+  // does count it. "Differ", never which way (R16). True beside Apply and after the press, where it rides Apply's own
+  // words. Where the cause is a working-year figure the what-if makes current again, the note names that figure instead
+  // (`slots.workbenchRailApplyLeftOverStartsCurrent`, U10's walk, D-W1).
   workbenchRailApplyLeftOverStarts:
     'This comparison counts none of the left over from pay as saved. Once this is applied, your answer does count it, because you said all of it is saved, so your answer can differ from this comparison.',
   workbenchRailApplyReadOnly: 'This tab can try changes but not apply them.',
@@ -4837,6 +4846,17 @@ const noDateClaim = (windowYears: number): string => `No fuck-off date within th
 const floorNotWithinClaim = (windowYears: number): string =>
   `Covering just the essentials doesn’t clear within the next ${windowYears} years`
 const ENTERED_SO_FAR_TAIL = ' — with what you’ve entered so far.'
+
+/** Why no strategy is ranked under a spending rule, single-sourced across the four lines that say it (the solver's pages,
+ *  Cash Flows on Recommended, Probability's Recommended half, the comparing tabs' Recommended side). The reason is KTD10's
+ *  (the Honesty Hawk's veto: ranked under a rule, a strategy that trips more cuts would win by them), added at U10's
+ *  walk (D-W3), since the bare rule left a reader asking why the page leaves out the style the household chose. */
+const NEVER_RANKS_UNDER_A_RULE = 'B9 never ranks strategies with a spending rule: under one, a strategy could win just by forcing more cuts.'
+
+/** Why a page that draws your plan's own run leaves its spending rule out (U10's walk, D-W3, fork (a)): R23's reason for
+ *  counts and readings, "a count under a rule may not show without its four facts" (R13's facts, said as the rule's costs),
+ *  and those facts sit with the rule's own reading. Single-sourced for {@link slots.ruleScopePlan} and its "lower" twin. */
+const ruleScopeReason = (rule: string): string => `a reading with ${rule} needs its costs beside it, and those are on Retirement → Analysis`
 
 /** The adverse-frequency phrase: the hedged count below the ceiling, the valence-neutral
  *  proportion AT it. Branches on the unclamped count — never on sniffing a rendered string
@@ -8014,6 +8034,14 @@ export const slots = {
   // sit beside rows that show the opposite (build 2's whole-file review, round 2).
   workbenchRowNotKeptPlanKeepsNone: (amount: string): string =>
     `~$${amount} was left over from pay. A what-if keeps a left over only where your plan keeps one, and your plan keeps none right now, so the tool doesn’t keep this.`,
+  /** Apply's left-over note where the plan's figure for a working year is out of date and the what-if makes it current
+   *  again (U10's walk, D-W1: the one "starts" line named the household's answer as the cause, when the cause is the
+   *  spending going back to the figure it said yes to). `figure`: that figure (a yes, or a figure kept from one); `kept`:
+   *  it was kept, so the spending need only come to no more than it (`workingYearCostStaleness`' one-sided test).
+   *  `stored`: the left over the household answered at. "At most", never the figure alone: R8 caps each working year's
+   *  credit at the stored figure and at the year 0 left over of the same run. "Differ", never which way (R16). */
+  workbenchRailApplyLeftOverStartsCurrent: (figure: string, kept: boolean, stored: string): string =>
+    `This comparison counts none of the left over from pay as saved. Applying this ${kept ? `brings your spending figures down to no more than the $${figure} a year you kept` : `puts your spending figures back at the $${figure} a year you said yes to`} for a working year, so that figure is current again. Your answer then counts the left over from pay as saved, at most the $${stored} a year that was left over when you answered. So your answer can differ from this comparison.`,
   workbenchRowSurvivor: (mid: string, you: boolean): string =>
     you ? 'From this year, you are on your own.' : `From this year, ${mid} is on their own.`,
   workbenchRowRolledOver: (fromPossessive: string, toPronoun: string): string =>
@@ -8297,12 +8325,12 @@ export const slots = {
   /** The two dials' labels with no date in the window: their rows stop work at the window's top year, the one the ring
    *  names (round 3 of the milestone-1 review, the no-date dials). */
   snapshotStatRateNoDateLabel: (year: number): string => `Withdrawal rate in your first retired year if you stop in ${year}, in the steady future`,
-  snapshotStatTaxNoDateLabel: (year: number): string => `Income tax after you stop working, if you stop in ${year}, in the steady future`,
+  snapshotStatTaxNoDateLabel: (year: number): string => `Total income tax after you stop working, if you stop in ${year}, in the steady future`,
   /** Snapshot's tax dial where the steady run's money runs out: the total stops the year before, and the label says so
    *  (round 3 of milestone 4's review; insight 175). `stop` is the route's lead: an already-retired couple's, a working
    *  household's, or the no-date window's top year. */
   snapshotStatTaxThroughLabel: (stop: 'retired' | 'working' | number, ranOutYear: number): string =>
-    `${stop === 'retired' ? 'Income tax' : stop === 'working' ? 'Income tax after you stop working' : `Income tax after you stop working, if you stop in ${stop}`} through ${ranOutYear - 1}, when the money runs out in ${ranOutYear}, in the steady future`,
+    `${stop === 'retired' ? 'Total income tax' : stop === 'working' ? 'Total income tax after you stop working' : `Total income tax after you stop working, if you stop in ${stop}`} through ${ranOutYear - 1}, when the money runs out in ${ranOutYear}, in the steady future`,
   /** An aged plan whose stop year has passed (`offsetHasPassed`, the odds chart's own test): the count is the plan's own
    *  reading for that year, kept, and the caption speaks of it in the past rather than offering it as a choice. */
   snapshotRingStoppedIn: (year: number): string => `if you’d stopped in ${year}`,
@@ -8589,6 +8617,11 @@ export const slots = {
    *  lead wrapped to two lines, the ruling's first fallback). "Reading", one form for read and unread. On Probability
    *  itself it points at the row ({@link probabilityRuleWhereHere}). */
   probabilityRuleWhere: (rule: string): string => `Your plan’s reading with ${rule} is on the Probability tab.`,
+  /** The same on Retirement Details, where your plan's rule chart is in the tab's own menu (U10's walk, D-W6). "On
+   *  Probability", the tab's own name beside it on the row, where the other tabs say "on the Probability tab": measured
+   *  at his window, the longer form with Floor and Ceiling ended at 761.4 px, past the 723.5 px the folder tabs leave
+   *  the row, and wrapped the tabs under it (the row 45 to 81.3 px, the panel 36.3 px lower); this one ends at 713.1. */
+  probabilityRuleWhereDetails: (rule: string): string => `Your plan’s reading with ${rule} is on Probability; its chart is in this tab’s menu.`,
   probabilityRuleWhereHere: (rule: string): string => `Your plan’s reading with ${rule} is the first row under your plan’s ring.`,
   /** One side's facts group's heading: the side, the rule, the count. */
   probabilityRuleFactsHeading: (side: string, rule: string, count: string): string => `${side}, with ${rule}: ${count}`,
@@ -8806,17 +8839,23 @@ export const slots = {
    *  direction. Measured (b9-98, the builder's step 2): "uses" in place of the brief's "is your plan with" keeps a line on
    *  Snapshot and Stress Test at the longer rule name at his window (3 lines to 2, 4 to 3), and is truer on the pages
    *  whose figures are other runs of your plan (Social Security's claim strategies, Stress Test's stresses, Calibration's
-   *  run without conversions). */
-  ruleScopePlan: (rule: string, where: string): string => `Every figure on this page uses spending as entered, without ${rule}. ${where}`,
+   *  run without conversions).
+   *  `why` (U10's walk, D-W3, fork (a)): the line says why the page leaves the rule out, R23's own reason for a page whose
+   *  figures are counts and readings (the plan's "a count under a rule may not show without its four facts", R13's facts
+   *  said as its costs). False on Cash Flows: the plan's reason for a table is another (it may not pair the rule's
+   *  spending with the plan's balances, a later build), so the line there says no reason rather than a wrong one. */
+  ruleScopePlan: (rule: string, where: string, why: boolean): string =>
+    `Every figure on this page uses spending as entered, without ${rule}${why ? `, because ${ruleScopeReason(rule)}` : ''}. ${where}`,
   /** R23's one exception off the Analysis tabs, Snapshot's ring card alone: where the headline's own run reads the rule's
-   *  count lower than your plan's, the shared lead's own clause, the ring named (the page has three other figures). */
+   *  count lower than your plan's, the shared lead's own clause, the ring named (the page has three other figures). Then
+   *  why the page leaves the rule out, as {@link ruleScopePlan} says it. */
   ruleScopePlanLower: (rule: string, where: string): string =>
-    `Every figure on this page uses spending as entered, without ${rule}; with it, the ring’s count is lower. ${where}`,
+    `Every figure on this page uses spending as entered, without ${rule}; with it, the ring’s count is lower. ${rule} is left out here because ${ruleScopeReason(rule)}. ${where}`,
   /** The solver's pages (Tax Strategies' Strategies and Summary, its Comparison and Details on the winner and baseline
    *  runs, Snapshot's Recommendations card): every strategy is ranked and drawn on your plan with spending as entered,
    *  never under a rule (KTD10: ranked under a rule, the strategy that forces more cuts would win by them). */
   ruleScopeStrategies: (rule: string, where: string): string =>
-    `Every figure on this page is read on your plan with spending as entered, without ${rule}: B9 never ranks strategies with a spending rule. ${where}`,
+    `Every figure on this page is read on your plan with spending as entered, without ${rule}. ${NEVER_RANKS_UNDER_A_RULE} ${where}`,
   /** Cash Flows with a what-if picked (the working one or a kept one): the run drawn is the what-if, the rule its copy
    *  holds; its own reading is under its ring on Probability, once it is open there (all retired), or, still working, no
    *  what-if is read with a rule (R12; `probabilityRuleDateWhatIfStyleOnly`'s lexicon). The answer pinned over Cash Flows
@@ -8828,7 +8867,7 @@ export const slots = {
   /** Cash Flows with Recommended picked: the solver's own pick, run with the rule stripped (KTD10). `where`: your plan's
    *  ({@link ruleScopePlanWhere}). */
   ruleScopeRecommended: (rule: string, where: string): string =>
-    `Every figure on this page is the Recommended strategy with spending as entered, without ${rule}: B9 never ranks strategies with a spending rule. ${where}`,
+    `Every figure on this page is the Recommended strategy with spending as entered, without ${rule}. ${NEVER_RANKS_UNDER_A_RULE} ${where}`,
   /** Cash Flows' "Your plan beside the what-if" where either side holds a style: both tables are drawn with spending as
    *  entered. `styleOnly`: the two differ only in their spending style, so the two tables are identical by construction,
    *  said so (KTD16's family, {@link analysisStyleOnly}). `rule` null where the two hold different rules. `where`: where
@@ -8843,7 +8882,7 @@ export const slots = {
       : `The reading with ${rule} is under its ring on Retirement → Analysis → Probability.`,
   /** Probability's Recommended half (KTD10's seat, in place of a rule row): its ring is read with spending as entered,
    *  and why there is no rule reading beside it. */
-  probabilityRuleRecommendedRow: (rule: string): string => `Read with spending as entered, without ${rule}: B9 never ranks strategies with a spending rule.`,
+  probabilityRuleRecommendedRow: (rule: string): string => `Read with spending as entered, without ${rule}. ${NEVER_RANKS_UNDER_A_RULE}`,
   /** Probability, still working: a what-if half whose copy holds a style, in a pair that is not style-only (its ring and
    *  figures are read as entered: `copyRunFor` strips the rule on this route, R12). It names the plan's ring's basis too
    *  (U10's walk, C-W6: "read only on your plan" read as the plan's ring being read with the rule). `planStyled`: your
@@ -8865,7 +8904,7 @@ export const slots = {
    *  its charts are drawn with spending as entered. `where`: the what-if's reading under its ring (all retired), that no
    *  what-if is read with a rule (still working), or, for Recommended, that B9 never ranks strategies with one. */
   analysisStyleSide: (side: string, rule: string, where: 'ring' | 'working' | 'recommended'): string =>
-    `${side}’s charts are drawn with spending as entered, without ${rule}.${where === 'ring' ? ` Its reading with ${rule} is the first row under its ring on the Probability tab.` : where === 'working' ? ' While you’re still working, no what-if is read with a spending rule.' : ' B9 never ranks strategies with a spending rule.'}`,
+    `${side}’s charts are drawn with spending as entered, without ${rule}.${where === 'ring' ? ` Its reading with ${rule} is the first row under its ring on the Probability tab.` : where === 'working' ? ' While you’re still working, no what-if is read with a spending rule.' : ` ${NEVER_RANKS_UNDER_A_RULE}`}`,
   /** The comparing tabs: a pair that differs in its spending style AND another lever. The change of style shows no
    *  difference on these charts (both drawn with spending as entered); `where` as {@link analysisStyleSide}'s, for the
    *  pair: each side's reading under its ring, the one rule's, or that no what-if is read with a rule. */
@@ -10085,10 +10124,11 @@ export const slots = {
    *  ITS ROOM: a fourth metric line (24 px) put the handle at 734.9 of his 731 on `healthnc`; the key-metric column's
    *  paragraph gaps went 8 px to 6 px at his window (`AnalysisRunsFrame`), measured in the live page first: 726.9 on the
    *  tightest seeds. */
+  //  The whole plan's sentence closes BOTH arms (b9-100's measured ruling 8): the "at least" arm dropped it, though it is
+  //  a true floor that understates (on the walked plan 29 in 100 of the futures still living in 2049 hold nothing, and
+  //  30 in 100 run out over the whole plan), so that arm read rosier than the other.
   cmpSteadyLow: (year: number, fig: string | null, whole: { readonly words: string; readonly plural: boolean } | null): string =>
-    fig === null
-      ? `At least 1 in 10 of your plan’s many futures have nothing left invested in ${year}.`
-      : `1 in 10 of your plan’s many futures hold less than ~$${fig} in ${year}.${whole === null ? '' : ` Over the whole plan, ${whole.words} ${whole.plural ? 'run' : 'runs'} out of money.`}`,
+    `${fig === null ? `At least 1 in 10 of your plan’s many futures have nothing left invested in ${year}.` : `1 in 10 of your plan’s many futures hold less than ~$${fig} in ${year}.`}${whole === null ? '' : ` Over the whole plan, ${whole.words} ${whole.plural ? 'run' : 'runs'} out of money.`}`,
   /** The steady caption with the `more` middle line inside it: the forecast disclaimer closes both, since after "Never a
    *  forecast." the many futures' figure read as the forecast (b9-37's re-readers). The `less` line rides the metric, so
    *  the caption there stays `copy.analysisSteadyWhat`. `notFloor`, computed (the fan's low end that year sits under the

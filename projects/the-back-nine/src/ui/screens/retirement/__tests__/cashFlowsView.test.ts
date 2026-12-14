@@ -521,14 +521,28 @@ describe('cashFlowsView — the plan select and the paired form', () => {
     // While the rows are worked out the line already holds its seat (the folder tabs' row never moves at the landing).
     expect(cashFlowsView(input({ offers, plan: { kind: 'loading' }, ruleClause: line })).ruleScope).toBe(line)
     expect(cashFlowsView(input({ offers, plan: ready(holds) })).ruleScope, 'no style: no line').toBeNull()
-    for (const v of [one, paired]) {
-      const lines = v.csv!.split('\r\n')
-      expect(lines.at(-2), 'one empty row').toBe('')
-      expect(lines.at(-1), 'the line, its commas quoted').toBe(`"${line}"`)
-    }
+    // The file closes with the page's own lines after one empty row (U10's walk, D-H3: it once closed with R23's line
+    // alone, so its "Income tax" read as the whole bill): which future, the state clause, the kinds line, then R23's
+    // line. Typed by hand, each with its commas quoted.
+    const STEADY = '"One future, in a steady market: stocks and bonds each earn the same return every year. It is one future among many, never a forecast."'
+    const STATE = '"State income tax isn’t priced yet. In a taxing state, that’s a real yearly bill."'
+    const KINDS = 'Bank accounts aren’t in this table yet: the tool doesn’t take them so far.'
+    for (const v of [one, paired]) expect(v.csv!.split('\r\n').slice(-5)).toEqual(['', STEADY, STATE, KINDS, `"${line}"`])
     const plain = cashFlowsView(input({ offers, plan: ready(holds) }))
-    expect(plain.csv!.split('\r\n').at(-1), 'no style: the file ends on its last year').not.toBe('')
+    expect(plain.csv!.split('\r\n').slice(-4), 'no style: the page’s lines alone').toEqual(['', STEADY, STATE, KINDS])
     expect(cashFlowsView(input({ offers, plan: ready(holds), ruleClause: null })).csv, 'null is byte for byte the plain file').toBe(plain.csv)
+    // The rough future names its own market and years, as the page's first line does.
+    const rough = cashFlowsView(input({ offers, plan: ready(holds), future: 'rough', ruleClause: line }))
+    expect(rough.csv!.split('\r\n').slice(-5)).toEqual([
+      '',
+      `"${slots.workbenchRoughWhat(1966, 1995, ROUGH_WINDOW_YEARS)}"`,
+      STATE,
+      KINDS,
+      `"${line}"`,
+    ])
+    expect(slots.workbenchRoughWhat(1966, 1995, 30)).toBe(
+      'One future, in a rough market, with middle lifespans: the market runs as history did from 1966 to 1995, the worst 30-year start for a retiree with half in stocks, scaled to your plan’s own market. Markets can do worse. After those 30 years it is steady.',
+    )
   })
 })
 
@@ -556,7 +570,7 @@ describe('cashFlowsView — the CSV holds exactly the shown cells', () => {
     return out
   }
 
-  it('header rows as drawn (no-break spaces made plain), then every row’s cell words in column order, nothing else', () => {
+  it('header rows as drawn (no-break spaces made plain), then every row’s cell words in column order, then the page’s lines after one empty row', () => {
     for (const over of [{}, { drill: 'income' as const }, { tab: 'accounts' as const, accounts: 'withdrawals' as const }]) {
       const v = cashFlowsView(input(over))
       const t = tableOf(v)
@@ -565,8 +579,11 @@ describe('cashFlowsView — the CSV holds exactly the shown cells', () => {
       const heads = headerRows(t.columns)
       expect(lines.slice(0, heads.length)).toEqual(heads.map((cells) => cells.map((c) => c.replace(/\u00a0/g, ' '))))
       expect(heads.at(-1)).toEqual(leaves.map((l) => l.header))
-      expect(lines.slice(heads.length)).toEqual(t.rows.map((r) => leaves.map((l) => r.cells[l.id]!.text)))
-      for (const line of lines) expect(line).toHaveLength(leaves.length)
+      const body = lines.slice(heads.length, heads.length + t.rows.length)
+      expect(body).toEqual(t.rows.map((r) => leaves.map((l) => r.cells[l.id]!.text)))
+      for (const line of [...lines.slice(0, heads.length), ...body]) expect(line).toHaveLength(leaves.length)
+      // The closing (U10's walk, D-H3): one empty row, then one line per row in the first cell: which future, the stopgaps.
+      expect(lines.slice(heads.length + t.rows.length)).toEqual([[''], [copy.workbenchSteadyWhatFile], ...v.stopgaps.map((l) => [l])])
     }
   })
 

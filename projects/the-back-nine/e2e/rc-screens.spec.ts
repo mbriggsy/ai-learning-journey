@@ -9493,11 +9493,12 @@ test.describe(`The what-if rules line at his window (${REAL.width}×${REAL.heigh
 // (`dateguardrails`): Snapshot's line names the date's place, and Odds by stop year's notes say each bar is as entered.
 // Snapshot's frame held before the line (the caveat at 518.8 and 561.8 of 731, b9-98's readings), so it is asserted.
 const U9_PAGES = [
-  { name: 'Cash Flows', hash: '#/retirement/cash-flows' },
-  { name: 'Social Security', hash: '#/retirement/social-security' },
-  { name: 'Stress Test', hash: '#/retirement/stress-test' },
-  { name: 'Health Care', hash: '#/retirement/health-care' },
-  { name: 'Tax → Calibration', hash: '#/tax/strategies', tab: copy.taxStratTabCalibration },
+  // Cash Flows' line gives no reason (U10's walk, D-W3: R23's reason for counts is not the plan's reason for a table).
+  { name: 'Cash Flows', hash: '#/retirement/cash-flows', why: false },
+  { name: 'Social Security', hash: '#/retirement/social-security', why: true },
+  { name: 'Stress Test', hash: '#/retirement/stress-test', why: true },
+  { name: 'Health Care', hash: '#/retirement/health-care', why: true },
+  { name: 'Tax → Calibration', hash: '#/tax/strategies', tab: copy.taxStratTabCalibration, why: true },
 ] as const
 
 /** The line is drawn once, wholly visible, its box not scrolling inside itself and inside the page's width. */
@@ -9542,7 +9543,14 @@ test.describe(`Gap 9's U9 · R23's line at his window (${REAL.width}×${REAL.hei
       await assertOneVisibleCaveat(page, REAL.height)
       for (const stop of U9_PAGES) {
         await toU9Page(page, stop)
-        await assertRuleLineShown(page, page.locator('main.result').getByText(slots.ruleScopePlan(rule, where), { exact: true }), `${seed} ${stop.name}`)
+        // U10's walk, D-W5: both of `budgetguardrails`' people already claim, so its Social Security page is the settled
+        // view, whose figures are benefits no spending rule moves (the plan's "rule-invariant readers take no line").
+        if (stop.name === 'Social Security' && seed === 'budgetguardrails') {
+          await expect(page.locator('main.result').getByText(copy.claimsNoChoiceLeft, { exact: true }), `${seed}: the settled view`).toBeVisible({ timeout: 60_000 })
+          await expect(page.locator('main.result').getByText(/spending as entered, without/), `${seed} ${stop.name}: no line on the settled view`).toHaveCount(0)
+          continue
+        }
+        await assertRuleLineShown(page, page.locator('main.result').getByText(slots.ruleScopePlan(rule, where, stop.why), { exact: true }), `${seed} ${stop.name}`)
       }
     })
   }
@@ -9574,7 +9582,7 @@ test.describe(`Gap 9's U9 · R23's line at his window (${REAL.width}×${REAL.hei
     await gotoSeedFinal(page, 'dateguardrails')
     const snap = page.locator('[data-ring-card] [data-rule-scope]')
     await assertRuleLineShown(page, snap, 'dateguardrails Snapshot')
-    await expect(snap).toContainText('Every figure on this page uses spending as entered, without Guardrails.')
+    await expect(snap).toContainText('Every figure on this page uses spending as entered, without Guardrails, because a reading with Guardrails needs its costs beside it, and those are on Retirement → Analysis.')
     await expect(snap).toContainText(copy.ruleScopeAtProbability)
     await page.evaluate(() => window.scrollTo(0, 0))
     await settleLayout(page)
@@ -9586,7 +9594,7 @@ test.describe(`Gap 9's U9 · R23's line at his window (${REAL.width}×${REAL.hei
     await page.evaluate(() => (window.location.hash = '#/profile/blueprint'))
     await page.getByRole('tab', { name: copy.shellPageGoals }).click()
     await expect(page.locator('[data-bp-headline]'), 'Blueprint → Goals drew').toHaveText(copy.shellPageGoals, { timeout: 30_000 })
-    await assertRuleLineShown(page, page.locator('[data-bp-note]').filter({ hasText: 'Every figure on this page uses spending as entered, without Guardrails.' }), 'dateguardrails Blueprint → Goals')
+    await assertRuleLineShown(page, page.locator('[data-bp-note]').filter({ hasText: 'Every figure on this page uses spending as entered, without Guardrails, because a reading with Guardrails needs its costs beside it, and those are on Retirement → Analysis.' }), 'dateguardrails Blueprint → Goals')
   })
 })
 

@@ -38,6 +38,8 @@ const styleLever = (rule: 'none' | typeof G | typeof FC): WhatIfLeverV6 =>
   ({ kind: 'spending-style', choice: rule === 'none' ? { kind: 'none' } : { kind: 'rule', rule } }) as unknown as WhatIfLeverV6
 
 const WHERE_G = 'Your plan’s reading with Guardrails is on Retirement → Analysis, under Probability and Retirement Details.'
+/** R23's reason (U10's walk, D-W3, fork (a)), typed by hand. */
+const WHY_G = 'because a reading with Guardrails needs its costs beside it, and those are on Retirement → Analysis.'
 
 describe('Gap 9’s U9: the one name and the one test (spendingStyleName)', () => {
   it('names each rule as the Living drawer does, and reads the plan’s style and a bundle’s', () => {
@@ -62,20 +64,23 @@ describe('Gap 9’s U9: R23’s line for each host (ruleScope)', () => {
     expect(cashFlowsRuleScope(a, { kind: 'paired', bundle: [], whatIfName: 'new what-if', styleOnly: false, recommended: false })).toBeNull()
   })
 
-  it('a plan page names the rule, says spending as entered, and points at Probability and Retirement Details', () => {
-    expect(planRuleScope(headlineAnswer(G_PLAN))).toBe(`Every figure on this page uses spending as entered, without Guardrails. ${WHERE_G}`)
+  it('a plan page names the rule, says spending as entered and why, and points at Probability and Retirement Details; Cash Flows’ table gives no reason', () => {
+    expect(planRuleScope(headlineAnswer(G_PLAN))).toBe(`Every figure on this page uses spending as entered, without Guardrails, ${WHY_G} ${WHERE_G}`)
+    // The plan’s reason for a table is another (it may not pair the rule’s spending with the plan’s balances), so Cash
+    // Flows on your plan says none rather than a wrong one.
+    expect(cashFlowsRuleScope(headlineAnswer(G_PLAN), { kind: 'plan' })).toBe(`Every figure on this page uses spending as entered, without Guardrails. ${WHERE_G}`)
   })
 
   it('an unbuilt style (no hold figure) still gets the line, pointing at Probability alone (no rule chart to point at)', () => {
     expect(planRuleScope(headlineAnswer(G_NO_HOLD))).toBe(
-      'Every figure on this page uses spending as entered, without Guardrails. Your plan’s reading with Guardrails is on Retirement → Analysis, under Probability.',
+      `Every figure on this page uses spending as entered, without Guardrails, ${WHY_G} Your plan’s reading with Guardrails is on Retirement → Analysis, under Probability.`,
     )
   })
 
   it('Snapshot: the ring card’s "lower" form only where the headline’s own run reads the rule’s count lower', () => {
     const clock = { startCalendarYear: 2026, yearsSincePlanBuilt: 0 }
     expect(snapshotRuleScope(headlineAnswer(G_PLAN, 9, 8), clock)).toBe(
-      `Every figure on this page uses spending as entered, without Guardrails; with it, the ring’s count is lower. ${WHERE_G}`,
+      `Every figure on this page uses spending as entered, without Guardrails; with it, the ring’s count is lower. Guardrails is left out here ${WHY_G} ${WHERE_G}`,
     )
     expect(snapshotRuleScope(headlineAnswer(G_PLAN, 8, 9), clock), 'higher: no direction').toBe(planRuleScope(headlineAnswer(G_PLAN)))
     expect(snapshotRuleScope(headlineAnswer(G_PLAN, 9, 9), clock), 'the same: no direction').toBe(planRuleScope(headlineAnswer(G_PLAN)))
@@ -105,16 +110,16 @@ describe('Gap 9’s U9: R23’s line for each host (ruleScope)', () => {
       }) as unknown as ModelAnswer
     const clock = { startCalendarYear: draft.startCalendarYear, yearsSincePlanBuilt: 0 }
     expect(snapshotRuleScope(answer({ kind: 'read', offset: 7 }), clock)).toBe(
-      'Every figure on this page uses spending as entered, without Guardrails. With Guardrails, your plan’s date is later (on Retirement → Analysis → Probability).',
+      `Every figure on this page uses spending as entered, without Guardrails, ${WHY_G} With Guardrails, your plan’s date is later (on Retirement → Analysis → Probability).`,
     )
     expect(snapshotRuleScope(answer({ kind: 'unread' }), clock)).toBe(
-      'Every figure on this page uses spending as entered, without Guardrails. Your plan’s date with Guardrails isn’t worked out (on Retirement → Analysis → Probability).',
+      `Every figure on this page uses spending as entered, without Guardrails, ${WHY_G} Your plan’s date with Guardrails isn’t worked out (on Retirement → Analysis → Probability).`,
     )
   })
 
   it('the solver’s pages say every strategy is ranked with spending as entered, and why', () => {
     expect(strategiesRuleScope(headlineAnswer(G_PLAN))).toBe(
-      `Every figure on this page is read on your plan with spending as entered, without Guardrails: B9 never ranks strategies with a spending rule. ${WHERE_G}`,
+      `Every figure on this page is read on your plan with spending as entered, without Guardrails. B9 never ranks strategies with a spending rule: under one, a strategy could win just by forcing more cuts. ${WHERE_G}`,
     )
   })
 
@@ -126,7 +131,7 @@ describe('Gap 9’s U9: R23’s line for each host (ruleScope)', () => {
     expect(cashFlowsRuleScope(a, { kind: 'what-if', bundle: [styleLever('none')] }), 'a what-if that keeps pace holds no rule').toBeNull()
     expect(cashFlowsRuleScope(headlineAnswer(RETIRED), { kind: 'what-if', bundle: [styleLever(G)] }), 'a what-if’s own rule on an unstyled plan').toContain('without Guardrails')
     expect(cashFlowsRuleScope(a, { kind: 'recommended', bundle: [] })).toBe(
-      `Every figure on this page is the Recommended strategy with spending as entered, without Guardrails: B9 never ranks strategies with a spending rule. ${WHERE_G}`,
+      `Every figure on this page is the Recommended strategy with spending as entered, without Guardrails. B9 never ranks strategies with a spending rule: under one, a strategy could win just by forcing more cuts. ${WHERE_G}`,
     )
     expect(cashFlowsRuleScope(a, { kind: 'paired', bundle: [styleLever('none')], whatIfName: 'new what-if', styleOnly: true, recommended: false })).toBe(
       'Your plan and new what-if differ only in how spending reacts to the markets. Both sides of this table are drawn with spending as entered, so no difference shows here. The reading with Guardrails is under its ring on Retirement → Analysis → Probability.',
@@ -144,7 +149,8 @@ describe('Gap 9’s U9: no R23 line claims a direction, bar Snapshot’s ring ca
   const neutral: string[] = rules.flatMap((r) => [
     slots.ruleScopePlanWhere(r, true),
     slots.ruleScopePlanWhere(r, false),
-    slots.ruleScopePlan(r, slots.ruleScopePlanWhere(r, true)),
+    slots.ruleScopePlan(r, slots.ruleScopePlanWhere(r, true), true),
+    slots.ruleScopePlan(r, slots.ruleScopePlanWhere(r, true), false),
     slots.ruleScopeStrategies(r, slots.ruleScopePlanWhere(r, true)),
     slots.ruleScopeWhatIf(r, true),
     slots.ruleScopeWhatIf(r, false),
@@ -172,7 +178,7 @@ describe('Gap 9’s U9: no R23 line claims a direction, bar Snapshot’s ring ca
   it('only the ring card’s forms say a direction: the shared lead’s "lower" clause, and the Analysis tabs’ own date sentence', () => {
     const ring = rules.flatMap((r) => [
       slots.ruleScopePlanLower(r, slots.ruleScopePlanWhere(r, true)),
-      ...(['date', 'later', 'none', 'neither', 'unread'] as const).map((k) => slots.ruleScopePlan(r, slots.probabilityRuleDateWhere(r, k, copy.ruleScopeAtProbability))),
+      ...(['date', 'later', 'none', 'neither', 'unread'] as const).map((k) => slots.ruleScopePlan(r, slots.probabilityRuleDateWhere(r, k, copy.ruleScopeAtProbability), true)),
     ])
     for (const line of ring) {
       const words = line.match(new RegExp(DIRECTION, 'gi')) ?? []

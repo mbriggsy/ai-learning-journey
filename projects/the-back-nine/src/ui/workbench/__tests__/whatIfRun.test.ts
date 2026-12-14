@@ -45,6 +45,7 @@ import { homeSaleFormFrom, oneTimeInflowFormFrom } from '@intake/oneTimeInflow'
 import { buildOneTime, buildSale, oneTimeContext } from '../../screens/profile/drawers/oneTimeFields'
 import { simulate } from '@engine/simulate'
 import { writeWorkingYearLeftOver } from '@intake/workingYearLeftOver'
+import { writeKeptWorkingYearCost } from '@intake/workingYearQuote'
 import { canonicalIdentityToken } from '@shared/model'
 import type {
   BudgetLineItem,
@@ -472,14 +473,29 @@ describe('whatIfRunFor — the left-over rule: the plan’s own credit, never on
       expect(applyNote(withBrokerage, bundle)).toBe(STARTS)
     })
 
-    it('the plan’s W is out of date and the what-if puts spending back to the figure it was confirmed at: the same row reason, the same note', () => {
+    it('the plan’s W is out of date and the what-if puts spending back to the figure it was confirmed at: the same row reason; Apply names that figure (U10’s walk, D-W1)', () => {
       const stale = DEV_SEEDS.datesavedstale
       expect(workingYearLeftOverShownState(stale), '[test setup]').toBe('waiting-on-w')
       const bundle = [spendTotal(84_000)]
       const { meta, notes } = firstRowNotes(stale, bundle)
       expect(meta).toMatchObject({ leftOverState: 'waiting-on-w', leftOverAnswer: 'saved', leftOverPlanKeepsNone: true })
       expect(notes[0]).toBe(`~$16,985${PLAN_KEEPS_NONE}`)
-      expect(applyNote(stale, bundle)).toBe(STARTS)
+      // The cause is the spending going back to the $84,000 the household said yes to, never "because you said all of it
+      // is saved" (the answer did not change). "At most": R8 caps each working year's credit at the stored $16,985.
+      const applied = applyBundle(stale, bundle, BALANCES_YEAR)
+      if (!applied.ok) throw new Error('[test setup] refused')
+      expect(workingYearLeftOverShownState(applied.draft), '[test setup] applied, the plan carries').toBe('saved')
+      expect(applyNote(stale, bundle)).toBe(
+        'This comparison counts none of the left over from pay as saved. Applying this puts your spending figures back at the $84,000 a year you said yes to for a working year, so that figure is current again. Your answer then counts the left over from pay as saved, at most the $16,985 a year that was left over when you answered. So your answer can differ from this comparison.',
+      )
+      // A figure KEPT from a yes goes stale only once the spending rises past it, so a what-if brings it current by taking
+      // the spending to no more than it.
+      const kept: ScenarioDraft = { ...writeKeptWorkingYearCost(stale), annualSpendingReal: 90_000 }
+      expect(kept.workingYearCost, '[test setup] a kept figure').toMatchObject({ kind: 'entered', amountReal: 84_000 })
+      expect(workingYearLeftOverShownState(kept), '[test setup] the kept figure is out of date').toBe('waiting-on-w')
+      expect(applyNote(kept, [spendTotal(80_000)])).toBe(
+        'This comparison counts none of the left over from pay as saved. Applying this brings your spending figures down to no more than the $84,000 a year you kept for a working year, so that figure is current again. Your answer then counts the left over from pay as saved, at most the $16,985 a year that was left over when you answered. So your answer can differ from this comparison.',
+      )
     })
 
     it('two levers that leave the what-if waiting on W over a plan whose question is hidden: the row names the plan, and Apply (which then keeps none either) says nothing', () => {

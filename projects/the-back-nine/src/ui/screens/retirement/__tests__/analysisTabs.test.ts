@@ -793,8 +793,15 @@ describe('the steady path beside the many futures (steadyBesideMiddle)', () => {
     expect(slots.cmpSteadyLow(2058, '190,000', { words: copy.confidenceShareEvery, plural: false })).toBe('1 in 10 of your plan’s many futures hold less than ~$190,000 in 2058. Over the whole plan, every future runs out of money.')
     expect(metricOf(at({ planFan: lowFan([NEVER_DEPLETED, NEVER_DEPLETED]) })), 'none run out').toBe(plain)
     expect(metricOf(at({ planFan: lowFan() })), 'no run-out years (the date route’s band)').toBe(plain)
-    // The `$0` tenth already says none is left: the clause never doubles it.
-    expect(metricOf(at({ planFan: { ...fanOf(BY_YEAR), depletionYears: [0] } }))).toBe(`${bareMetric} ${slots.cmpSteadyLow(START + LAST.t, null, null)}`)
+    // The `$0` tenth's "at least 1 in 10" is a floor that understates (b9-100's measured ruling 8: 29 in 100 of the futures
+    // still living in 2049 hold nothing on the walked plan, 30 in 100 run out over the whole plan), so it carries the whole
+    // plan's sentence too, as the other arm does (it once dropped it as a double). Typed by hand.
+    expect(metricOf(at({ planFan: { ...fanOf(BY_YEAR), depletionYears: [0] } }))).toBe(
+      `${bareMetric} At least 1 in 10 of your plan’s many futures have nothing left invested in ${START + LAST.t}. Over the whole plan, every future runs out of money.`,
+    )
+    expect(slots.cmpSteadyLow(2049, null, { words: 'about 30 in 100 futures', plural: true })).toBe(
+      'At least 1 in 10 of your plan’s many futures have nothing left invested in 2049. Over the whole plan, about 30 in 100 futures run out of money.',
+    )
   })
 
   it('no line: another answer’s fan, no fan, a side that is not your plan, the rough market, the other two charts, and the other two tabs', () => {
@@ -1188,7 +1195,7 @@ describe('R23 on the comparing tabs (gap 9’s U9)', () => {
   it('a what-if side that holds a style says so with where its reading is; Recommended says why it has none; still working, no what-if reads one', () => {
     expect(notesOf({ alternative: holding('alternative', FC), compared: holding('compared', G, 'Your plan', true) })).toContain(RING)
     expect(notesOf({ alternative: holding('alternative', { rule: 'Guardrails', recommended: true }, 'Recommended'), compared: holding('compared', G, 'Your plan', true) })).toContain(
-      'Recommended’s charts are drawn with spending as entered, without Guardrails. B9 never ranks strategies with a spending rule.',
+      'Recommended’s charts are drawn with spending as entered, without Guardrails. B9 never ranks strategies with a spending rule: under one, a strategy could win just by forcing more cuts.',
     )
     expect(notesOf({ working: true, alternative: holding('alternative', G), compared: holding('compared', G, 'Your plan', true) })).toContain(
       'New what-if’s charts are drawn with spending as entered, without Guardrails. While you’re still working, no what-if is read with a spending rule.',

@@ -60,9 +60,10 @@ function Bars({ view, caveat }: { readonly view: Extract<StressPageView, { kind:
   const wide = useWide()
   // On the phone the lines that read the counts together lead the chart (`StressPageView.lead`): the bars lie a row each
   // there, so the first screen held only the single bars, and the line that qualifies them sat two screens down. At his
-  // window the chart, the caveat and every note share one frame, so the notes stay together under the caveat.
-  const lead = wide ? [] : view.notes.slice(0, view.lead)
-  const under = wide ? view.notes : view.notes.slice(view.lead)
+  // window the chart, the caveat and every note share one frame, so the notes stay together under the caveat. R23's line
+  // rides with them above the chart on the phone (`StressPageView.phone`, U10's walk D-W2).
+  const lead = wide ? [] : view.phone.lead
+  const under = wide ? view.notes : view.phone.under
   return (
     <div className="flex flex-col gap-3 compact:gap-2" data-stress="">
       <div className="flex flex-col items-center gap-0.5">

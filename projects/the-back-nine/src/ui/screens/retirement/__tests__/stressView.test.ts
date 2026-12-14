@@ -228,6 +228,64 @@ describe('stressView — the bars', () => {
     expect(slots.stressSameCount([copy.stressSocialSecurity, copy.stressLowerReturns], slots.xOfTen(9), false)).not.toMatch(/worst|roughly|first/i)
   })
 
+  it('U10’s walk, D-H2 (fork a): no order where a single stress prints a count below Baseline’s; Combined aside', () => {
+    const rated = (n: number, survivalFraction: number): WhatIfReading => ({ ...headline(n), survivalFraction }) as WhatIfReading
+    // `dip`'s shape (the walk's older real/01): Baseline 9; both market drops, Social Security, higher inflation and lower
+    // returns at 8; higher taxes and a longer life at 9; Combined 2. "Roughly worst first:" led with the two mildest.
+    const dip = barsOf(
+      view(rated(9, 0.93), [
+        ['drop-now', ready(rated(8, 0.84))],
+        ['drop-at-retirement', ready(rated(8, 0.82))],
+        ['higher-taxes', ready(rated(9, 0.92))],
+        ['social-security', ready(rated(8, 0.85))],
+        ['longer-life', ready(rated(9, 0.9))],
+        ['higher-inflation', ready(rated(8, 0.83))],
+        ['lower-returns', ready(rated(8, 0.81))],
+        ['combined', ready(rated(2, 0.2))],
+      ]),
+    )
+    expect(dip.notes[0]).toMatch(/^Higher taxes and Longer life keep your plan at 9 of 10, though each can still lower your odds\./)
+    expect(dip.notes.join(' ')).not.toMatch(/worst|roughly/i)
+    // `health`'s shape keeps its order: every single at Baseline's count, Combined alone below it.
+    const health = barsOf(view(rated(9, 0.945), [['social-security', ready(rated(9, 0.886))], ['lower-returns', ready(rated(9, 0.8785))], ['combined', ready(rated(3, 0.2895))]]))
+    expect(health.notes[0]).toMatch(/^Roughly worst first: Lower returns and Social Security keep your plan at 9 of 10/)
+    // A single bar ABOVE Baseline says nothing about "worst": the order stands.
+    const above = barsOf(view(rated(8, 0.84), [['social-security', ready(rated(8, 0.8))], ['lower-returns', ready(rated(8, 0.83))], ['higher-taxes', ready(rated(9, 0.9))]]))
+    expect(above.notes[0]).toMatch(/^Roughly worst first: Social Security and Lower returns keep your plan at 8 of 10/)
+  })
+
+  it('U10’s walk, D-W2 (fork a): on the phone R23’s line rides with the count lines above the chart; at his window it closes the notes', () => {
+    const offers = stressOffers(DEV_SEEDS.retired)
+    const line = 'RULE LINE'
+    const v = barsOf(
+      stressView({
+        startCalendarYear: START,
+        plan: headline(9),
+        planClockYears: 0,
+        offers,
+        committed: START_SETTINGS,
+        bars: new Map([['social-security', ready(headline(9))], ['combined', ready(headline(3))]]),
+        stateClause: 'STATE',
+        refiguring: false,
+        noDate: false,
+        ruleClause: line,
+      }),
+    )
+    expect(v.notes.at(-1), 'his window: the line closes the notes').toBe(line)
+    expect(v.phone.lead).toEqual([...v.notes.slice(0, v.lead), line])
+    expect(v.phone.under).toEqual(v.notes.slice(v.lead, -1))
+    expect(v.phone.under).toEqual([...notRunLine(offers), 'STATE'])
+    // Every note once, on one side or the other.
+    expect([...v.phone.lead, ...v.phone.under].sort()).toEqual([...v.notes].sort())
+    // While a run is in flight the count lines leave; the line stays above the chart.
+    const loading = barsOf(stressView({ startCalendarYear: START, plan: headline(9), planClockYears: 0, offers, committed: START_SETTINGS, bars: new Map([['social-security', { kind: 'loading' }]]), stateClause: null, refiguring: false, noDate: false, ruleClause: line }))
+    expect(loading.phone.lead).toEqual([line])
+    // No style: the phone's lead is the count lines alone, as before.
+    const plain = barsOf(view(headline(9), [['social-security', ready(headline(9))], ['combined', ready(headline(3))]], offers))
+    expect(plain.phone.lead).toEqual(plain.notes.slice(0, plain.lead))
+    expect(plain.phone.under).toEqual(plain.notes.slice(plain.lead))
+  })
+
   it('R9 (U7): Combined below every stress on its own says the stresses compound, in the same note as the same-count line', () => {
     // `health`'s shape (U7's Caddie walk): each stress at Baseline's count, Combined three steps lower.
     const v = barsOf(view(headline(9), [['social-security', ready(headline(9))], ['out-of-pocket', ready(headline(9))], ['combined', ready(headline(3))]]))

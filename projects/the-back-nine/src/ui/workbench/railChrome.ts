@@ -37,6 +37,7 @@ import { applyBundle, oneTimeLeverChanges, oneTimeMoveFirstYear, oneTimeShut, ty
 import { inheritedOwnerOf, isInheritedAccount } from '@intake/inheritedIra'
 import { inheritedLastYear } from '@engine/inheritedRmd'
 import { LEFT_OVER_CARRIES } from '@intake/workingYearLeftOverState'
+import { isWorkingYearCostStale, workingYearCostFigure } from '@intake/workingYearQuote'
 import { workingYearLeftOverWaitingWords } from '@intake/workingYearLeftOver'
 import { lineDisplayName } from '@intake/budgetLines'
 import { budgetGoverns } from '@budget/budgetModel'
@@ -397,7 +398,7 @@ export function applyState(draft: ScenarioDraft, bundle: readonly WhatIfLeverV6[
   const leftOver = leftOverApplyRead(draft, bundle, balancesYear)
   return {
     kind: 'open',
-    ...(leftOver !== null ? { leftOverNote: copy[LEFT_OVER_APPLY_NOTE[leftOver.note](leftOver.applied)] } : {}),
+    ...(leftOver !== null ? { leftOverNote: LEFT_OVER_APPLY_NOTE[leftOver.note](draft, leftOver.applied) } : {}),
     ...(deleted.length > 0 ? { deleteNote: slots.trayOneTimeApplyDeletes(deleted) } : {}),
     ...(moved.length > 0 ? { moveNote: slots.trayOneTimeApplyMoves(moved) } : {}),
     ...(rulesMove === undefined ? {} : { rulesNote: rulesMove ? copy.trayApplyRulesBigger : copy.trayApplyRulesCurrent }),
@@ -469,11 +470,28 @@ const LEFT_OVER_STOPS_NOTE: Readonly<Record<LeftOverWaitingWords, CopyKey>> = {
   updateShort: 'workbenchRailApplyLeftOverUpdateShort',
   updateNone: 'workbenchRailApplyLeftOverUpdateNone',
 }
+/**
+ * The `starts` note by its cause (U10's walk, D-W1: one line served both, and it named the household's answer as the
+ * cause on a plan whose figure for a working year was out of date). Where the plan's figure is stale and the applied
+ * copy's is not, the what-if put the spending back where that figure matches (`workingYearCostStaleness`: a yes, the
+ * spending at exactly its figure; a figure kept from one, the spending at or under it), and the note names the figure.
+ * No what-if moves the state answer, so a typed figure, stale only on the state answer, never gets here; it reads the
+ * plain line, as a question that was hidden does (a first working year with nothing left over, or no picture).
+ */
+function startsNote(draft: ScenarioDraft, applied: ScenarioDraft): string {
+  const w = draft.workingYearCost
+  const answer = draft.workingYearLeftOver
+  if (w === undefined || answer?.kind !== 'saved' || !isWorkingYearCostStale(draft) || isWorkingYearCostStale(applied)) return copy.workbenchRailApplyLeftOverStarts
+  const kept = w.kind === 'entered' && w.keptOverQuoteReal !== undefined
+  if (w.kind === 'entered' && !kept) return copy.workbenchRailApplyLeftOverStarts
+  return slots.workbenchRailApplyLeftOverStartsCurrent(formatMoney(Math.round(workingYearCostFigure(w))), kept, formatMoney(answer.quotedReal))
+}
+
 /** Each direction's sentence (exhaustive, insight 147). Every one holds before the press and after it: the note rides
  *  Apply's own words once the write lands (`useWhatIf.apply`). */
-const LEFT_OVER_APPLY_NOTE: Readonly<Record<LeftOverApplyNote, (applied: ScenarioDraft) => CopyKey>> = {
-  stops: (applied) => LEFT_OVER_STOPS_NOTE[workingYearLeftOverWaitingWords(applied)],
-  starts: () => 'workbenchRailApplyLeftOverStarts',
+const LEFT_OVER_APPLY_NOTE: Readonly<Record<LeftOverApplyNote, (draft: ScenarioDraft, applied: ScenarioDraft) => string>> = {
+  stops: (_draft, applied) => copy[LEFT_OVER_STOPS_NOTE[workingYearLeftOverWaitingWords(applied)]],
+  starts: startsNote,
 }
 
 // ---------------------------------------------------------------------------

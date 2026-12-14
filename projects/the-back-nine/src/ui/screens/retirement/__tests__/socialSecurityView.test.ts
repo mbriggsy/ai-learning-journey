@@ -192,8 +192,16 @@ describe('the strategies', () => {
     // Rows from before the latest change: the old figures stay, said as not yet carrying the change.
     const stale = claimsSettledView(c.people, { ...(ready(r) as Extract<RunRows, { kind: 'ready' }>), updating: true }, null, 0)
     expect(stale.lines.at(-1)).toBe(copy.answerRefiguringCaption)
-    // Gap 9's U9 (R23): the host's line closes the settled view's notes.
-    expect(claimsSettledView(c.people, ready(r), null, 0, 'LINE').notes).toEqual([...v.notes, 'LINE'])
+    // U10's walk, D-W5: every figure here is a benefit (each one's, and the rows' own sum over the steady lifespans), which
+    // no spending rule moves, so R23's line stays off ("rule-invariant readers take no line")…
+    expect(claimsSettledView(c.people, ready(r), null, 0, 'LINE').notes).toEqual(v.notes)
+    // …except where the plan runs out in the steady market: that year is a spending outcome (Guardrails with a typed
+    // starting share acts on a steady market), so the line closes the notes there.
+    const short = { ...r, rows: r.rows.slice(0, 6).map((row, i) => (i === 5 ? { ...row, ranOut: true } : row)) }
+    const ranOut = claimsSettledView(c.people, ready(short), null, 0, 'LINE')
+    expect(ranOut.lines.at(-1)).toBe(slots.claimsRanOut(copy.claimsStrategyPlan, short.meta.startCalendarYear + 5))
+    expect(ranOut.notes).toEqual([...v.notes, 'LINE'])
+    expect(claimsSettledView(c.people, ready(short), null, 0).notes, 'no style: no line').toEqual(v.notes)
   })
 
   it('no one with a benefit: the page says there is nothing to compare', () => {

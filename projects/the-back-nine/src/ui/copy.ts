@@ -5514,6 +5514,18 @@ export interface ConversionSurchargeWords {
 const blockCostAllTold = (subject: string, costFormatted: string, span: string, inYear: string, s: ConversionSurchargeWords): string =>
   `So ${subject} could cost about ~$${costFormatted} all told: ${inYear === '' ? '' : `${span}, ${inYear}; and `}about ~$${s.amountFormatted} more in Medicare’s income surcharge, billed ${s.billedSpan}.`
 
+/** The plan's last year and the ages of those living in it (`planRunsTo`, `analysisRuns.ts`, from the run's own last
+ *  ages), where a run's money runs out before it (U10's small read, R-H1): a run-out line on the Analysis tabs names it, so
+ *  the chart's last year never reads as the plan's end. */
+export interface PlanRunsTo {
+  readonly ages: string
+  readonly year: number
+}
+
+/** {@link PlanRunsTo} as its clause ("the plan runs to Alex’s age 91, in 2059"). Nothing is said of what those years
+ *  spend: no figure exists past a run-out (the register's Tier 0 *After a future's money runs out…*). */
+const planRunsToClause = (r: PlanRunsTo): string => `the plan runs to ${r.ages}, in ${r.year}`
+
 /** One run's stop year against the rough market's history (`roughPlacement`, `analysisRuns.ts`): the history year it
  *  meets and where that sits against the stock market drop, or, past the window's years, the year the window ends in. */
 export type RoughStopWords =
@@ -5598,11 +5610,22 @@ const ruleRoughLeadSentence = (r: RuleRoughLead, pair: boolean): string => {
   }
 }
 
-/** A run's stop against the rough market's history (`RoughStopWords`), as a sentence. */
-const roughStopSentence = (name: string | null, s: RoughStopWords, years: number): string => {
+/** A run's stop against the rough market's history (`RoughStopWords`), as a sentence. `dropLandsOn`: the calendar year
+ *  the drop's first year lands on. A stop before the drop says where the drop lands against it in the rule chart lead's
+ *  own ruled words (`ruleRoughLeadSentence`'s `before`; U10's small read, R-W2 fork (b)): "before the drop" alone read as
+ *  "we got out in time" on a plan retired through it. Placement only, never a direction (the rough-start council's item
+ *  1, `wf_fda96909-e52`). */
+const roughStopSentence = (name: string | null, s: RoughStopWords, years: number, dropLandsOn: number): string => {
   const head = name === null ? 'Work stops' : `${name}: work stops`
   if (s.kind === 'past') return `${head} in ${s.stopYear}, after those ${years} years end in ${s.windowEndsIn}.`
-  const where = s.drop === 'before' ? 'before the drop' : s.drop === 'first' ? 'the drop’s first year' : s.drop === 'second' ? 'the drop’s second year' : 'after the drop'
+  const where =
+    s.drop === 'before'
+      ? `so the drop lands on ${dropLandsOn} and ${dropLandsOn + 1}, after work stops`
+      : s.drop === 'first'
+        ? 'the drop’s first year'
+        : s.drop === 'second'
+          ? 'the drop’s second year'
+          : 'after the drop'
   return `${head} in ${s.stopYear}, which meets history’s ${s.history}, ${where}.`
 }
 
@@ -8101,7 +8124,7 @@ export const slots = {
     [
       `One future, in a rough market, with middle lifespans: the market runs as history did from ${w.startYear} to ${w.endYear}, scaled to your plan’s own market.`,
       `History’s ${w.startYear} lands on ${w.landsOn}${w.working ? ', while you’re still working,' : ''} and its ${historySpan(w.dropYear)} stock market drop on ${w.dropLandsOn} and ${w.dropLandsOn + 1}.`,
-      ...w.stops.map((s) => roughStopSentence(s.name, s.stop, w.years)),
+      ...w.stops.map((s) => roughStopSentence(s.name, s.stop, w.years, w.dropLandsOn)),
       ...(w.stops.length > 1
         ? [
             `Part of any gap between the two here comes from where this one history’s drop lands against each stop; ${w.where === 'tab' ? 'the Probability tab’s odds' : 'the odds on Retirement → Analysis → Probability'} compare the two stop years across many futures.`,
@@ -9254,6 +9277,10 @@ export const slots = {
    *  Probability tab ("reading", R23's word for a date found, later, missing or not worked out). */
   analysisStyleBoth: (rule: string, where: 'ring' | 'working'): string =>
     `Both sides’ charts are drawn with spending as entered, without ${rule}.${where === 'ring' ? ` Each side’s reading with ${rule} is the first row under its ring on the Probability tab.` : ` While you’re still working, no what-if is read with a spending rule; your plan’s reading with ${rule} is on the Probability tab.`}`,
+  /** The same for your plan shown alone (U10's small read, R-H3): the shared lead over the tabs speaks of the count or the
+   *  date only, so a chart of your plan's own years read flat spending and "runs out in 2058" as the rule's own fate (with
+   *  Guardrails, on `dateguardrails`' rough future, no year runs out). Where its reading is, the lead's second line says. */
+  analysisStylePlan: (rule: string): string => `Your plan’s charts here are drawn with spending as entered, without ${rule}.`,
   /** The comparing tabs: a pair that differs in its spending style AND another lever. The change of style shows no
    *  difference on these charts (both drawn with spending as entered); `where` as {@link analysisStyleSide}'s, for the
    *  pair: each side's reading under its ring, the one rule's, or that no what-if is read with a rule. */
@@ -10571,19 +10598,34 @@ export const slots = {
   analysisEndAt: (year: number): string => `in ${year}`,
   /** Every run whose money ran out, each with its own year (the earlier first), and, where a figure counts only the
    *  years both runs reach, the clause saying so. `years` is whether the chart it sits under draws years: the bars of
-   *  what each side holds on one day draw none, so there the note stops at the run-out and never says "the years shown". */
-  analysisRanOut: (runs: readonly { readonly name: string; readonly year: number }[], steady: boolean, through: number | null, years = true, paid = false): string => {
+   *  what each side holds on one day draw none, so there the note stops at the run-out and never says "the years shown".
+   *  `runsTo` (U10's small read, R-H1): one run, on a chart of years, whose money runs out before the plan's last year:
+   *  the plan's last year said after "the years shown stop there", so the stop never reads as the plan's end. `runsOn`
+   *  (U10's small read, O-W4): each side whose line runs on past the year the figures count to, its end label printing a
+   *  later year (`analysisEndAt`), named with that year. */
+  analysisRanOut: (
+    runs: readonly { readonly name: string; readonly year: number }[],
+    steady: boolean,
+    through: number | null,
+    years = true,
+    paid = false,
+    runsTo: PlanRunsTo | null = null,
+    runsOn: readonly { readonly title: string; readonly year: number }[] = [],
+  ): string => {
     const sorted = [...runs].sort((a, b) => a.year - b.year)
-    const stop = years ? ', and the years shown stop there' : ''
+    const stop = years ? `, and the years shown stop there${runsTo !== null && sorted.length === 1 && through === null ? `; ${planRunsToClause(runsTo)}` : ''}` : ''
     const head =
       sorted.length === 2 && sorted[0]!.year === sorted[1]!.year
         ? `In the ${steady ? 'steady' : 'rough'} market the money runs out in ${sorted[0]!.year} on both ${sorted[0]!.name} and ${sorted[1]!.name}${stop}`
         : `In the ${steady ? 'steady' : 'rough'} market the money runs out ${sorted.map((r) => `in ${r.year} on ${r.name}`).join(' and ')}${stop}`
+    const on = runsOn.map((r) => ` ${r.title}’s line runs on to ${r.year}.`).join('')
     // `paid` (U10's second read, C-W11): a figure that counts only paid years (Retirement Details' comparisons) stops the
     // year before the first run-out, where a balance (Comparisons' assets) counts the run-out year's $0: "which both
     // reach" said two different years for one sentence across the tabs.
-    if (through === null) return `${head}.`
-    return paid ? `${head}, so the figures here count the years through ${through}, the last year before either runs out.` : `${head}, so the figures here count the years through ${through}, which both reach.`
+    if (through === null) return `${head}.${on}`
+    return paid
+      ? `${head}, so the figures here count the years through ${through}, the last year before either runs out.${on}`
+      : `${head}, so the figures here count the years through ${through}, which both reach.${on}`
   },
   /** The brackets after the assets sentence's ages: the year, and where the ages are a survivor's on an age axis that
    *  counts the first person's, where that year sits on the chart (`onChart`), so the reader never works out one age from
@@ -10598,8 +10640,12 @@ export const slots = {
     `${a} holds ~$${fig} invested at ${ages} (${when}), in the ${steady ? 'steady' : 'rough'} market.`,
   cmpBothRanOut: (a: string, b: string, ages: string, when: string, steady: boolean): string =>
     `${a} and ${b} both run out of money at ${ages} (${when}), in the ${steady ? 'steady' : 'rough'} market.`,
-  cmpOneRanOut: (a: string, ages: string, when: string, steady: boolean): string =>
-    `${a} runs out of money at ${ages} (${when}), in the ${steady ? 'steady' : 'rough'} market.`,
+  /** `runsTo` (U10's small read, R-H1): the run's money runs out before the plan's last year, so the sentence says the
+   *  chart stops there and names the plan's last year (`when` then carries the bare year; else "the chart’s last year"). */
+  cmpOneRanOut: (a: string, ages: string, when: string, steady: boolean, runsTo: PlanRunsTo | null = null): string =>
+    runsTo === null
+      ? `${a} runs out of money at ${ages} (${when}), in the ${steady ? 'steady' : 'rough'} market.`
+      : `${a} runs out of money at ${ages} (${when}), in the ${steady ? 'steady' : 'rough'} market, so the chart stops there; ${planRunsToClause(runsTo)}.`,
   /** KTD16 on the tabs that compare the two sides from table lanes (Comparisons, Retirement Details; gap 9's U7): the two
    *  differ only in their spending style (`StyleOnlyPair`, Probability's own pair test). No table lane carries a spending
    *  rule, so the two sides are one run drawn twice, and "hold about the same", "pay about the same", "spend about the
@@ -10833,8 +10879,10 @@ export const slots = {
   rdBeforeWindow: (from: number, paired: boolean): string =>
     `Each side’s years before ${from} are left out here: spending, premiums and income tax, any Roth conversion included.${paired ? ' Cash Flows, with your plan beside the what-if, shows both sides’ income tax year by year.' : ''}`,
   rdShortNone: (steady: boolean): string => `No year runs out of money in the ${steady ? 'steady' : 'rough'} market.`,
-  rdShortRanOut: (year: number, ages: string, steady: boolean): string =>
-    `In the ${steady ? 'steady' : 'rough'} market the money runs out in ${year}, at ${ages}: that year is drawn hatched, with no figure, and the chart ends there.`,
+  /** `runsTo` (U10's small read, R-H1): where the money runs out before the plan's last year, that year named, so the
+   *  chart's end never reads as the plan's. */
+  rdShortRanOut: (year: number, ages: string, steady: boolean, runsTo: PlanRunsTo | null = null): string =>
+    `In the ${steady ? 'steady' : 'rough'} market the money runs out in ${year}, at ${ages}: that year is drawn hatched, with no figure, and the chart ends there${runsTo === null ? '' : `, though ${planRunsToClause(runsTo)}`}.`,
   rdRate: (first: string, from: number, high: string, highYear: number, steady: boolean): string =>
     highYear === from
       ? `In ${from}, its highest year, the withdrawal rate is about ${first}%, in the ${steady ? 'steady' : 'rough'} market.`

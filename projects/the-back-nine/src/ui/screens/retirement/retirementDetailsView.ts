@@ -66,6 +66,8 @@ import {
   keptIncome,
   paidRows,
   pctWords,
+  planRunsTo,
+  planStyleSplit,
   premiumsOf,
   ranOutNote,
   retiredPaidRows,
@@ -158,6 +160,9 @@ export type RetirementDetailsView =
         readonly notes: readonly string[]
         /** The pair's style line, said before the metrics (`ruleScopeLead`, measured ruling 3's C part). */
         readonly lead?: string
+        /** The key-metric column at the wider share, where your plan shown alone says its charts are drawn without its
+         *  spending rule (`planStyleSplit`, U10's small read, R-H3). */
+        readonly split?: 'notes'
         readonly updating: boolean
       })
   | (Menu & {
@@ -237,8 +242,10 @@ function shortYears(side: ReadySide, steady: boolean): { readonly band?: { reado
   if (!e.ranOut || e.row === undefined) return { line: slots.rdShortNone(steady) }
   // The band (and the words saying it is drawn) only where the year falls in the retired rows a chart draws; a run whose
   // money runs out before then says so plainly.
-  if (e.row.t < firstRetiredT(side.meta) || retiredPaidRows(side).length === 0) return { line: slots.analysisRanOut([{ name: side.mid, year: e.year }], steady, null) }
-  return { band: { year: e.year, label: copy.rdRanOutBand }, line: slots.rdShortRanOut(e.year, agesIn(side.meta, e.row), steady) }
+  // Either line names the plan's last year where the money runs out before it (U10's small read, R-H1).
+  const runsTo = planRunsTo(side.meta, e.year)
+  if (e.row.t < firstRetiredT(side.meta) || retiredPaidRows(side).length === 0) return { line: slots.analysisRanOut([{ name: side.mid, year: e.year }], steady, null, true, false, runsTo) }
+  return { band: { year: e.year, label: copy.rdRanOutBand }, line: slots.rdShortRanOut(e.year, agesIn(side.meta, e.row), steady, runsTo) }
 }
 
 /** The Spending part's note: with a loan charged in a shown year, it says the Spending bars hold the loan payments (the
@@ -412,7 +419,7 @@ export function retirementDetailsView(input: AnalysisInput & { readonly chart: R
   if (first === undefined || last === undefined) return { ...captioned, kind: 'words', words: endOf(side).ranOut ? short.line : slots.rdShareNone(steady) }
   const from = yearOf(side.meta, first)
   const through = yearOf(side.meta, last)
-  const base = { ...captioned, ...axis, kind: 'years' as const, title, ...(short.band !== undefined ? { ranOut: short.band } : {}), ...scopeLeadOf(input, sides), updating: gate.updating }
+  const base = { ...captioned, ...axis, kind: 'years' as const, title, ...(short.band !== undefined ? { ranOut: short.band } : {}), ...scopeLeadOf(input, sides), ...planStyleSplit(sides), updating: gate.updating }
 
   if (kind === 'rate') {
     const pts = rows.flatMap((r) => {

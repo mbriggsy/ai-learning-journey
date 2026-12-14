@@ -1,5 +1,6 @@
 import { expect, type Locator, type Page } from '@playwright/test'
 import { FINAL_TIER_MS, PHONE, PHONE_DPR, REAL, REAL_DPR, SETTLED_RESULT, gotoSeedFinal, gotoVaultFinal, settleLayout, test } from '../reviewSurface'
+import { hcAudit, hcFloorPx, hcTextFailures } from '../hcTextAudit'
 import { copy, slots } from '../../src/ui/copy'
 import { DEV_SEEDS } from '../../src/ui/devSeeds'
 
@@ -3036,6 +3037,253 @@ for (const size of SIZES) {
       await showScreen(page, PROBABILITY, size.phone)
       await c3Shots(page, findings, 'c3-ends-working', seed, size.tag)
       console.log(`[rc-look ${UNIT} C3 working ${size.tag}] ${JSON.stringify(findings)}`)
+      auditAll(findings)
+    })
+  })
+}
+
+// ── Gap 9's U10 fix round 3, section R3 (b9-103): the Analysis tabs' new words, each changed state at both sizes, each
+//    frame read as drawn and again with round 2's words put back in the page (the "before", the swap method of the b9-63
+//    landmine), logged as `[rc-look <unit> R3 frame]`: your plan shown alone with a style says its charts are drawn
+//    without it (R-H3: `budgetguardrails`, `floorceiling`, `dateguardrails`, both futures); a run-out line names the plan's
+//    last year (R-H1: `date`, `dateguardrails`, `retired` rough; `paofftrackone`, `healthgap` steady); the stop before the
+//    drop says where the drop lands (R-W2: `dip` with a stop-year what-if two years later, rough); a line that runs on past
+//    the year counted to says so (O-W4: `dateguardrails` with a what-if lowering one line, rough). Filter
+//    `-g "R3's words"`; run with `RC_UNIT=u10-fix3/R3`. ───────────────────────────────────────────────────────────────────
+const R3_STYLE_LINES = [slots.analysisStylePlan('Guardrails'), slots.analysisStylePlan('Floor and Ceiling')]
+const R3_RULE_CHARTS = [slots.rdGuardrailsOf(''), slots.rdFloorCeilingOf('')]
+
+/** The frame at the page's top as drawn, then with round 2's words put back (each changed line set to its old text, the
+ *  R-H3 line hidden), then restored. */
+async function r3Frame(page: Page, who: string): Promise<void> {
+  const read = () =>
+    page.evaluate(() => {
+      window.scrollTo(0, 0)
+      const b = (sel: string) => {
+        const el = document.querySelector(sel)
+        return el === null ? null : Math.round(el.getBoundingClientRect().bottom * 10) / 10
+      }
+      return { scrollY: window.scrollY, panel: b('[data-analysis-panel]'), metrics: b('[data-analysis-panel] [data-metrics]'), caveat: b('main.result [data-caveat]'), handle: b('main.result [aria-controls="b9-action-items"]') }
+    })
+  const after = await read()
+  const changed = await page.evaluate((styleLines) => {
+    const out: string[] = []
+    for (const el of document.querySelectorAll<HTMLElement>('main.result p')) {
+      if (el.children.length > 0) continue
+      const t = el.textContent ?? ''
+      if (styleLines.includes(t)) {
+        el.setAttribute('data-r3-hid', '')
+        el.style.display = 'none'
+        out.push(`hid: ${t}`)
+        continue
+      }
+      const old = t
+        .replace(/\), in the (steady|rough) market, so the chart stops there; the plan runs to [^.]*\.$/, ', the chart’s last year), in the $1 market.')
+        .replace(/, though the plan runs to [^.]*\.$/, '.')
+        .replace(/; the plan runs to [^.]*\./, '.')
+        .replace(/ [^.]*’s line runs on to \d{4}\./g, '')
+        .replace(/, so the drop lands on \d{4} and \d{4}, after work stops\./g, ', before the drop.')
+      if (old !== t) {
+        el.setAttribute('data-r3-new', t)
+        el.textContent = old
+        out.push(`was: ${old}`)
+      }
+    }
+    return out
+  }, R3_STYLE_LINES)
+  let before: Awaited<ReturnType<typeof read>> | null = null
+  if (changed.length > 0) {
+    await settleLayout(page)
+    before = await read()
+    await page.evaluate(() => {
+      for (const el of document.querySelectorAll<HTMLElement>('[data-r3-new]')) {
+        el.textContent = el.getAttribute('data-r3-new')
+        el.removeAttribute('data-r3-new')
+      }
+      for (const el of document.querySelectorAll<HTMLElement>('[data-r3-hid]')) {
+        el.style.display = ''
+        el.removeAttribute('data-r3-hid')
+      }
+    })
+    await settleLayout(page)
+  }
+  const words = await page.evaluate(() => [...document.querySelectorAll('[data-analysis-panel] [data-analysis-metric], [data-analysis-panel] [data-analysis-note], [data-analysis-panel] [data-analysis-words] p')].map((p) => p.textContent))
+  // The frame's own escape, read in place: the key-metric column at the wider share (`AnalysisRunsFrame`'s `split`
+  // 'notes'), the chart reflowed to its narrower cell, then put back.
+  let split: Awaited<ReturnType<typeof read>> | null = null
+  const swapped = await page.evaluate(() => {
+    const grid = [...document.querySelectorAll('[data-analysis-panel] div')].find((d) => d.classList.contains('laptop:grid-cols-[3fr_2fr]'))
+    if (grid === undefined) return false
+    grid.classList.replace('laptop:grid-cols-[3fr_2fr]', 'laptop:grid-cols-[2fr_3fr]')
+    grid.setAttribute('data-r3-split', '')
+    window.dispatchEvent(new Event('resize'))
+    return true
+  })
+  if (swapped) {
+    await page.waitForTimeout(600)
+    await settleLayout(page)
+    split = await read()
+    await page.evaluate(() => {
+      const grid = document.querySelector('[data-r3-split]')!
+      grid.classList.replace('laptop:grid-cols-[2fr_3fr]', 'laptop:grid-cols-[3fr_2fr]')
+      grid.removeAttribute('data-r3-split')
+      window.dispatchEvent(new Event('resize'))
+    })
+    await page.waitForTimeout(600)
+    await settleLayout(page)
+  }
+  console.log(`[rc-look ${UNIT} R3 frame ${who}] ${JSON.stringify({ after, before, split, changed, words })}`)
+}
+
+/** The shown chart's words as the fit gate reads them (`e2e/hcTextAudit.ts`: present, unfaded, at the floor, inside the
+ *  chart and its card, clear of the credit), and no two chart words over each other (`rc-screens.spec.ts`'
+ *  `assertChartTextApart`, read here): the key-metric column's wider share narrows the chart (`planStyleSplit`). */
+async function r3ChartText(page: Page, who: string): Promise<void> {
+  const charts = await page.locator('[data-analysis-body] [data-chart]').evaluateAll((els) => els.map((el) => el.getAttribute('data-chart')!))
+  const floor = await hcFloorPx(page)
+  for (const c of charts) {
+    const text = hcTextFailures(await hcAudit(page, `[data-chart="${c}"]`, '[data-analysis-body]'), floor, { texts: [], counts: {} })
+    const apart = await page.evaluate((sel) => {
+      const words = [...document.querySelector(sel)!.querySelectorAll('.highcharts-axis-labels text, .highcharts-axis-title, .highcharts-data-label text, .highcharts-legend-item text')]
+        .map((e) => ({ t: (e.textContent ?? '').trim(), b: e.getBoundingClientRect() }))
+        .filter((w) => w.t !== '' && w.b.width > 0.5)
+      const meet = (a: DOMRect, b: DOMRect) => a.left < b.right - 0.5 && b.left < a.right - 0.5 && a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5
+      const out: string[] = []
+      words.forEach((a, i) => words.slice(i + 1).forEach((b) => meet(a.b, b.b) && out.push(`"${a.t}" and "${b.t}" overlap`)))
+      return out
+    }, `[data-chart="${c}"]`)
+    console.log(`[rc-look ${UNIT} R3 chart-text ${who} ${c}] ${JSON.stringify({ text, apart })}`)
+    expect.soft([...text, ...apart], `${who} ${c}: the chart's words`).toEqual([])
+  }
+}
+
+/** Each chart of the Analysis tab named (the rule's own chart left out: no R3 word is on it), in one future: a shot and
+ *  its frame read twice. */
+async function r3Tab(page: Page, findings: Record<string, Audit>, phone: boolean, tab: (typeof RC17_LOOK_TABS)[number], future: 'steady' | 'rough', seed: string, tag: string): Promise<void> {
+  // Already on Analysis (any of its tabs): its tab strip; else through the page links.
+  if ((await page.getByRole('tab', { name: tab.tab, exact: true }).count()) === 0) await showScreen(page, PROBABILITY, phone)
+  await page.evaluate(() => window.scrollTo(0, 0))
+  await page.getByRole('tab', { name: tab.tab, exact: true }).click()
+  await settleRuns(page)
+  const market = page.locator('[data-analysis-panel]').getByRole('combobox', { name: copy.taxStratMarketLabel })
+  const want = future === 'steady' ? copy.workbenchViewSteady : copy.workbenchViewRough
+  if (!(await market.innerText()).includes(want)) {
+    await market.click()
+    await page.getByRole('option', { name: want, exact: true }).click()
+    await settleRuns(page)
+  }
+  const menu = (await page.locator('[data-analysis-panel] h2 button').count()) > 0
+  let labels = [await page.locator('[data-analysis-panel] h2.text-chart-title').innerText()]
+  if (menu) {
+    await page.locator('[data-analysis-panel] h2 button').click()
+    await expect(page.getByRole('menuitemradio').first()).toBeVisible()
+    labels = await page.getByRole('menuitemradio').allTextContents()
+    await page.keyboard.press('Escape')
+  }
+  for (const [i, label] of labels.entries()) {
+    if (R3_RULE_CHARTS.some((h) => label.startsWith(h))) continue
+    if (menu) await pickRunsChart(page, label)
+    await page.evaluate(() => window.scrollTo(0, 0))
+    if (!phone) await page.mouse.move(2, 2)
+    const id = `r3-${tab.id}-${i + 1}-${future}`
+    await shot(page, findings, id, seed, tag)
+    if (phone) await page.screenshot({ path: `${OUT}/${id}-${seed}-${tag}-full.png`, fullPage: true })
+    await r3Frame(page, `${seed} ${tag} ${tab.id} ${i + 1} ${future} "${label}"`)
+    await r3ChartText(page, `${seed} ${tag} ${tab.id} ${i + 1} ${future} "${label}"`)
+  }
+}
+
+for (const size of SIZES) {
+  test.describe(`${UNIT} look, R3's words at ${size.tag}`, () => {
+    test.use({ ...size.use, reducedMotion: 'reduce' })
+    const [CMP, SAV, RD] = RC17_LOOK_TABS
+
+    test('retired, styled: ?seed=budgetguardrails and ?seed=floorceiling, your plan alone on Comparisons, Savings and Retirement Details in both futures (R-H3)', async ({ page }) => {
+      test.setTimeout(FINAL_TIER_MS * 2 + 900_000)
+      page.setDefaultTimeout(60_000)
+      const findings: Record<string, Audit> = {}
+      for (const seed of ['budgetguardrails', 'floorceiling'] as const) {
+        await enterShell(page, seed)
+        for (const future of ['steady', 'rough'] as const) {
+          for (const tab of [CMP, RD]) await r3Tab(page, findings, size.phone, tab, future, seed, size.tag)
+        }
+        await r3Tab(page, findings, size.phone, SAV, 'steady', seed, size.tag)
+      }
+      console.log(`[rc-look ${UNIT} R3 retired-styled ${size.tag}] ${JSON.stringify(findings)}`)
+      auditAll(findings)
+    })
+
+    test('still working, styled: ?seed=dateguardrails alone in both futures (R-H3, R-H1), then beside a what-if lowering one line, rough (O-W4)', async ({ page }) => {
+      test.setTimeout(STYLED_DATE_LOOK_MS + 1_200_000)
+      page.setDefaultTimeout(60_000)
+      const findings: Record<string, Audit> = {}
+      const seed = 'dateguardrails'
+      await enterStyledShell(page, seed)
+      for (const future of ['rough', 'steady'] as const) {
+        for (const tab of [CMP, RD]) await r3Tab(page, findings, size.phone, tab, future, seed, size.tag)
+      }
+      await r3Tab(page, findings, size.phone, SAV, 'rough', seed, size.tag)
+      await page.getByRole('tab', { name: copy.probabilityTab, exact: true }).click()
+      await settleProbability(page)
+      const line = (DEV_SEEDS.dateguardrails.budget ?? []).find((l) => l.tier === 'discretionary' && l.label !== '')!.label
+      const tray = await openTrayC(page)
+      await lowerLineC(tray, line, 4_000)
+      await refreshTrayC(page, tray, size.phone)
+      if (size.phone && (await page.locator('#b9-action-items').count()) > 0) await page.keyboard.press('Escape')
+      await r3Tab(page, findings, size.phone, CMP, 'rough', `${seed}-whatif`, size.tag)
+      console.log(`[rc-look ${UNIT} R3 working-styled ${size.tag}] ${JSON.stringify(findings)}`)
+      auditAll(findings)
+    })
+
+    test('no style: ?seed=date and ?seed=retired in the rough market, ?seed=paofftrackone and ?seed=healthgap in the steady one (R-H1)', async ({ page }) => {
+      test.setTimeout(FINAL_TIER_MS * 4 + 1_200_000)
+      page.setDefaultTimeout(60_000)
+      const findings: Record<string, Audit> = {}
+      for (const [seed, future] of [
+        ['date', 'rough'],
+        ['retired', 'rough'],
+        ['paofftrackone', 'steady'],
+        ['healthgap', 'steady'],
+      ] as const) {
+        await enterShell(page, seed)
+        for (const tab of [CMP, RD]) await r3Tab(page, findings, size.phone, tab, future, seed, size.tag)
+      }
+      console.log(`[rc-look ${UNIT} R3 no-style ${size.tag}] ${JSON.stringify(findings)}`)
+      auditAll(findings)
+    })
+
+    test('?seed=dip with a stop-year what-if two years later, rough: the stop before the drop (R-W2) on the tabs, Cash Flows and its pair', async ({ page }) => {
+      test.setTimeout(STYLED_DATE_LOOK_MS + 900_000)
+      page.setDefaultTimeout(60_000)
+      const findings: Record<string, Audit> = {}
+      const seed = 'dip'
+      await enterRoughSeed(page, seed)
+      await showScreen(page, PROBABILITY, size.phone)
+      const tray = await openTrayC(page)
+      const stop = tray.locator('[data-tray-row="stop-year"] input[inputmode="numeric"]')
+      await stop.fill(String(Number(await stop.inputValue()) + 2))
+      await stop.press('Enter')
+      await refreshTrayC(page, tray, size.phone)
+      if (size.phone && (await page.locator('#b9-action-items').count()) > 0) await page.keyboard.press('Escape')
+      for (const tab of [CMP, SAV, RD]) await r3Tab(page, findings, size.phone, tab, 'rough', seed, size.tag)
+      await showScreen(page, CASH_FLOWS, size.phone)
+      await tableLanded(page)
+      await pickOn(page, copy.workbenchViewLegend, copy.workbenchViewRough)
+      await tableLanded(page)
+      for (const [id, pick] of [
+        ['r3-cash-flows-plan', null],
+        ['r3-cash-flows-paired', copy.cashFlowsPickPaired],
+      ] as const) {
+        if (pick !== null) {
+          await pickOn(page, copy.cashFlowsPlanLabel, pick)
+          await tableLanded(page)
+        }
+        await shot(page, findings, id, seed, size.tag)
+        await page.screenshot({ path: `${OUT}/${id}-${seed}-${size.tag}-full.png`, fullPage: true })
+        const lines = await page.evaluate(() => [...document.querySelectorAll('[data-cash-flows-lines] p')].map((p) => p.textContent))
+        console.log(`[rc-look ${UNIT} R3 cash-flows ${id} ${size.tag}] ${JSON.stringify(lines)}`)
+      }
+      console.log(`[rc-look ${UNIT} R3 dip ${size.tag}] ${JSON.stringify(findings)}`)
       auditAll(findings)
     })
   })

@@ -24,7 +24,7 @@
 import { ledgerRowEndTotal, ledgerRowOpeningSavings, ledgerRowWatchedDollars } from '@engine/sequencing'
 import type { BandFanYear, LedgerYearRow } from '@shared/model'
 import type { TableMeta } from '../../workbench/tableRun'
-import { copy, slots, type RoughStopWords } from '../../copy'
+import { copy, slots, type PlanRunsTo, type RoughStopWords } from '../../copy'
 import type { TimeAxis } from '../../displaySettings'
 import type { RunRows } from './cashFlowsView'
 import type { StyleOnlyPair } from './probabilityView'
@@ -323,6 +323,23 @@ export function endOf(side: ReadySide): { readonly year: number; readonly ranOut
   return { year: side.meta.startCalendarYear + (last?.t ?? 0), ranOut: last?.ranOut === true, row: last }
 }
 
+/**
+ * The plan's last year where a run's money runs out before it (U10's small read, R-H1), else null: the last year anyone
+ * in the run is alive in its named future, from the run's own last ages (`TableMeta.people[].lastAge`, `tableRun.ts`'
+ * `lastAges`: alive while t < `sampleDeathYearOffset`, the engine's own rule, so a run that lasts ends on that row,
+ * `simulate`'s per-path horizon), with the ages of those living then, as {@link agesIn} names a row's. Both named
+ * futures carry the same middle lifespans (`roughFuture` spreads `steadyFuture`), so one last year serves either market.
+ */
+export function planRunsTo(meta: TableMeta, ranOutYear: number): PlanRunsTo | null {
+  if (meta.people.length === 0) return null
+  const span = Math.max(...meta.people.map((p) => p.lastAge - p.currentAge))
+  const year = meta.startCalendarYear + span
+  if (year <= ranOutYear) return null
+  const living = meta.people.filter((p) => p.lastAge - p.currentAge === span)
+  const ages = living.length === 1 && meta.people.length > 1 ? slots.analysisAgeOf(living[0]!.possessive, living[0]!.lastAge) : slots.analysisAges(living.map((p) => p.lastAge))
+  return { ages, year }
+}
+
 /** The rows a figure may count as paid: every row but the money-ran-out one. */
 export const paidRows = (side: ReadySide): readonly LedgerYearRow[] => side.rows.filter((r) => !r.ranOut)
 
@@ -342,8 +359,17 @@ export const workingPaidRows = (side: ReadySide): readonly LedgerYearRow[] => {
  *  only the years every side reaches, `through` (that last year, said in the note). Absent where no side ran out.
  *  `years` false is for a chart that draws no years (Comparisons' bars): the note then never says "the years shown". It
  *  says so only where EVERY side shown ran out (U10's walk, C-L3): a side that did not goes on drawing past the other's
- *  run-out, so "the years shown stop there" was false beside it. */
-export function ranOutNote(sides: readonly ReadySide[], steady: boolean, through: number | null, years = true, paid = false): string | undefined {
+ *  run-out, so "the years shown stop there" was false beside it. One side whose years stop there short of the plan's
+ *  last year names that year ({@link planRunsTo}; U10's small read, R-H1). `runsOn`: the sides whose line runs on past
+ *  `through`, each end label printing its own later year (Comparisons' assets, `analysisEndAt`; U10's small read, O-W4). */
+export function ranOutNote(
+  sides: readonly ReadySide[],
+  steady: boolean,
+  through: number | null,
+  years = true,
+  paid = false,
+  runsOn: readonly { readonly title: string; readonly year: number }[] = [],
+): string | undefined {
   const out = sides.flatMap((s) => {
     const e = endOf(s)
     return e.ranOut ? [{ name: s.mid, year: e.year }] : []
@@ -353,7 +379,8 @@ export function ranOutNote(sides: readonly ReadySide[], steady: boolean, through
   // the window does stop the year before the first run-out (a side whose rows end sooner for another reason keeps the
   // plain words).
   const before = through !== null && through === Math.min(...out.map((r) => r.year)) - 1
-  return slots.analysisRanOut(out, steady, sides.length > 1 ? through : null, years && out.length === sides.length, paid && before)
+  const runsTo = sides.length === 1 ? planRunsTo(sides[0]!.meta, out[0]!.year) : null
+  return slots.analysisRanOut(out, steady, sides.length > 1 ? through : null, years && out.length === sides.length, paid && before, runsTo, runsOn)
 }
 
 /** The last year every side's rows reach (a run's money-ran-out row included: its close is zero, the money gone). */
@@ -434,8 +461,10 @@ export function futureNotes(input: AnalysisInput, sides: readonly ReadySide[], y
 
 /**
  * R23 on the comparing tabs (gap 9's U9, D5): every chart is drawn from table lanes, which carry no spending rule, so a
- * side whose bundle holds a style is drawn with spending as entered. Your plan's own style is said by the shared lead
- * over all five tabs (A1); a what-if or Recommended side that holds a style says it here, with where its reading is. A
+ * side whose bundle holds a style is drawn with spending as entered. The shared lead over all five tabs (A1) says your
+ * plan's count or date is read without the rule and where its reading is, but nothing of the charts, so your plan shown
+ * ALONE says its charts are drawn without it (U10's small read, R-H3, on both routes); a what-if or Recommended side that
+ * holds a style says it here, with where its reading is. A
  * pair that differs in a style AND another lever says the change of style shows no difference on these charts, once for
  * the pair. A two-sided chart on a style-only pair says nothing here: KTD16's line takes the comparison's metric
  * (`styleOnlyLine`). The caller turns this off (`futureNotes`' `ruleScope`) on a chart a rule cannot move: what each
@@ -443,6 +472,9 @@ export function futureNotes(input: AnalysisInput, sides: readonly ReadySide[], y
  */
 export function ruleScopeNotes(input: Pick<AnalysisInput, 'styleOnly' | 'styleAndOther' | 'working'>, sides: readonly ReadySide[]): string[] {
   const working = input.working === true
+  // Your plan alone (no what-if open beside it: `analysisSides` gives one side only then, your plan's lane).
+  const only = sides.length === 1 ? sides[0]! : undefined
+  if (only?.plan === true) return only.holds !== undefined ? [slots.analysisStylePlan(only.holds.rule)] : []
   if (sides.length === 2 && input.styleOnly !== null) return []
   // A pair that differs in a style AND another lever says it FIRST, before the chart's comparison (`ruleScopeLead`).
   if (ruleScopeLead(input, sides) !== undefined) return []
@@ -454,6 +486,20 @@ export function ruleScopeNotes(input: Pick<AnalysisInput, 'styleOnly' | 'styleAn
     if (planHolds !== undefined && !planHolds.recommended && !s.holds.recommended && planHolds.rule === s.holds.rule) return [slots.analysisStyleBoth(s.holds.rule, working ? 'working' : 'ring')]
     return [slots.analysisStyleSide(s.title, s.holds.rule, s.holds.recommended ? 'recommended' : working ? 'working' : 'ring')]
   })
+}
+
+/**
+ * The layout's give for {@link ruleScopeNotes}' line on your plan shown alone (U10's small read, R-H3; the rough-start
+ * council's item 6, `wf_fda96909-e52`: the layout gives way, never the words): the key-metric column takes the wider
+ * share (`AnalysisRunsFrame`'s `split`, its own escape for notes that outrun the chart). Measured at his window, rough
+ * market: Retirement Details' spending chart on `dateguardrails` put the ACTION ITEMS handle at 781.2 of 731 with the
+ * narrow column (730.9 before the line), at 716.6 with the wide one; on `budgetguardrails` 736.6 against 686.3. Every
+ * chart that prints the line takes it, so a household with a style reads one layout across them. `ruleScope` false (a
+ * chart a rule cannot move) prints no line and takes no give.
+ */
+export const planStyleSplit = (sides: readonly ReadySide[], ruleScope = true): { readonly split?: 'notes' } => {
+  const only = sides.length === 1 ? sides[0]! : undefined
+  return ruleScope && only?.plan === true && only.holds !== undefined ? { split: 'notes' } : {}
 }
 
 /**

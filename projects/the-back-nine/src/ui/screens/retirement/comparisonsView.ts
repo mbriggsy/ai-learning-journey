@@ -69,6 +69,8 @@ import {
   gateSides,
   lastSharedYear,
   paidRows,
+  planRunsTo,
+  planStyleSplit,
   ranOutNote,
   retiredPaidRows,
   startTotal,
@@ -99,7 +101,8 @@ interface Menu {
   readonly chart: ComparisonsChart
   /** The notes column takes the wider share (`AnalysisRunsFrame`'s own escape for notes that outrun the chart): where
    *  the heirs' note prints (U10's second read, D-H4), measured at his window on `recbudgetguardrails`, the ACTION ITEMS
-   *  handle went from 706.6 to 753.2 with the narrow column. */
+   *  handle went from 706.6 to 753.2 with the narrow column; and where your plan shown alone says its charts are drawn
+   *  without its spending rule (`planStyleSplit`, U10's small read, R-H3). */
   readonly split?: 'notes'
   /** Which future the chart is drawn in, as its notes say it (`futureCaption`): the Market picker is described by it
    *  wherever the notes print it. Absent before the sides are ready. */
@@ -285,7 +288,10 @@ export function comparisonsView(input: AnalysisInput & { readonly chart: Compari
     // out (the register's *Comparisons' ACTION ITEMS handle sits below his 1440×731 window on nine spine seeds…*). Two
     // sides keep the note: it names which run ran out and the years the figures count.
     const aloneRanOut = single && endOf(cmp).ranOut
-    const when = slots.cmpWhen(year, aloneRanOut ? { kind: 'end' } : onChart)
+    // Your plan alone, run out before the plan's last year (U10's small read, R-H1): the sentence says the chart stops
+    // there and names that last year, so the chart's last year never reads as the plan's end; the bracket keeps the year.
+    const runsTo = aloneRanOut ? planRunsTo(cmp.meta, year) : null
+    const when = slots.cmpWhen(year, runsTo !== null ? null : aloneRanOut ? { kind: 'end' } : onChart)
     // Two sides: the difference the metric quotes and the end labels it is read against print on ONE grain, fine enough
     // that the printed difference is the printed figures' own (U10's second read, D-W5: "~$24,000 less" beside end labels
     // of ~$160,000 and ~$140,000 failed the reader's own subtraction; Health Care's block, M19).
@@ -294,7 +300,7 @@ export function comparisonsView(input: AnalysisInput & { readonly chart: Compari
     // never "holds ~$0" (as its line's end says).
     const metric = single
       ? aloneRanOut
-        ? slots.cmpOneRanOut(cmp.title, ages, when, steady)
+        ? slots.cmpOneRanOut(cmp.title, ages, when, steady, runsTo)
         : slots.cmpOneAt(cmp.title, formatDeltaDollar(at(cmp)), ages, when, steady)
       : (() => {
           // Both run out by that year: neither holds anything, so never "about the same invested".
@@ -307,7 +313,10 @@ export function comparisonsView(input: AnalysisInput & { readonly chart: Compari
           if (bothOut) return slots.cmpBothRanOut(alt!.title, cmp.mid, ages, when, steady)
           return slots.cmpMoreAt(alt!.title, d.fig, d.dir, ages, when, cmp.mid, steady)
         })()
-    const out = aloneRanOut ? undefined : ranOutNote(sides, steady, year)
+    // A line whose end label prints a later year than the one the comparing sentence counts to (C-W3's `endAt`) is said to
+    // run on, with that year (U10's small read, O-W4), in the run-out note that names the year counted to.
+    const runsOn = series.flatMap((p, i) => (p.endAt === undefined ? [] : [{ title: sides[i]!.title, year: endOf(sides[i]!).year }]))
+    const out = aloneRanOut ? undefined : ranOutNote(sides, steady, year, true, false, runsOn)
     // The steady path beside the many futures, here alone: the one chart that prints the steady path's end figure. Its
     // cautious arm (the one path runs low) closes the steady caption; its rosy arm (the one path runs high) joins the metric
     // that leads with that figure, so the correction is read at the figure's own level (b9-37's Caddie card).
@@ -326,6 +335,7 @@ export function comparisonsView(input: AnalysisInput & { readonly chart: Compari
       metric: middle?.dir === 'less' ? `${metric} ${middle.line}` : middle?.low !== undefined ? `${metric} ${middle.low}` : metric,
       notes: [...lead, copy.cmpAssetsNote, ...heirsNote(input), ...(out !== undefined ? [out] : []), ...(middle?.dir === 'more' ? futureNotes(input, sides, false, beside) : tail)],
       ...heirsSplit(input),
+      ...planStyleSplit(sides),
       ...(beside !== undefined ? { caption: beside } : {}),
       ...scopeLeadOf(input, sides),
       updating: gate.updating,
@@ -370,6 +380,7 @@ export function comparisonsView(input: AnalysisInput & { readonly chart: Compari
       figure: cmpFigure,
       metric: slots.cmpTaxOne(cmp.mid, formatDeltaDollar(sum(rows)), from, through, steady),
       notes: [...lead, ...(out !== undefined ? [out] : []), ...workingNotes, ...tail],
+      ...planStyleSplit(sides),
       updating: gate.updating,
     }
   }

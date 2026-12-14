@@ -165,6 +165,7 @@ describe('Gap 9’s U9: no R23 line claims a direction, bar Snapshot’s ring ca
     slots.probabilityRuleDateWhatIfRow(r, false),
     slots.probabilityRuleOddsNote(r),
     ...(['ring', 'working', 'recommended'] as const).map((w) => slots.analysisStyleSide('New what-if', r, w)),
+    slots.analysisStylePlan(r),
     ...([{ kind: 'each' }, { kind: 'one', rule: r, side: 'Retire at 62' }, { kind: 'working' }, { kind: 'none' }] as const).map((w) =>
       slots.analysisStylePair('New what-if', 'your plan', w),
     ),

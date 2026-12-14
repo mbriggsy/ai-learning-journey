@@ -7591,9 +7591,20 @@ test.describe(`RC17 · Comparisons, Savings and Retirement Details at his window
       // The words first, then the frame they sit in: a line too many names its cause before the handle's bound reds.
       const notes = await page.locator('[data-analysis-note]').allInnerTexts()
       if (ranOut) {
-        expect((await rc17Metrics(page))[0], `${seed}: the metric says the money runs out, and that its year is the chart’s last`).toMatch(
-          /^Your plan runs out of money at .+ \(\d{4}, the chart’s last year\), in the steady market\.$/,
+        // Its two forms, from the catalog: the run-out year is the chart's last and the plan's; or the chart stops there,
+        // short of the plan's last year, which the metric names (U10's small read, R-H1: `paofftrackone` runs out in
+        // 2045, its plan runs to 2052).
+        const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+        const form = (s: string) => esc(s).replaceAll('\u0001', '.+').replace(/9999|8888/g, '\\d{4}')
+        const ranOutForms = new RegExp(
+          `^(${[
+            slots.cmpOneRanOut(copy.probabilityPlanTitle, '\u0001', slots.cmpWhen(9999, { kind: 'end' }), true),
+            slots.cmpOneRanOut(copy.probabilityPlanTitle, '\u0001', slots.cmpWhen(9999, null), true, { ages: '\u0001', year: 8888 }),
+          ]
+            .map(form)
+            .join('|')})$`,
         )
+        expect((await rc17Metrics(page))[0], `${seed}: the metric says the money runs out, and where the chart stops against the plan’s last year`).toMatch(ranOutForms)
         expect(notes.filter((n) => n.includes('the years shown stop there')), `${seed}: no note repeats the metric`).toEqual([])
       } else {
         const clause = `${copy.verdictResidualStatePA}${copy.verdictStatePricedDoorTail}`

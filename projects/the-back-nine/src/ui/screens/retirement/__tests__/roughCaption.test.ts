@@ -66,7 +66,12 @@ describe('roughCaption, a plan still working (k > 0)', () => {
 
   it('the stop year against the drop: before it, its first year, its second year, after it', () => {
     const stop = (year: number) => roughCaption([{ name: 'Your plan', meta: dated(year) }], YEARS, 'page').split(' Work stops')[1]
-    expect(stop(2030)).toBe(' in 2030, which meets history’s 1970, before the drop. Markets can do worse. After those 30 years it is steady.')
+    // Before the drop: where the drop lands against the stop, in the rule chart lead's ruled words (U10's small read, R-W2
+    // fork (b)), placement only.
+    expect(stop(2030)).toBe(' in 2030, which meets history’s 1970, so the drop lands on 2033 and 2034, after work stops. Markets can do worse. After those 30 years it is steady.')
+    expect(stop(2032)).toBe(' in 2032, which meets history’s 1972, so the drop lands on 2033 and 2034, after work stops. Markets can do worse. After those 30 years it is steady.')
+    // An aged plan: the drop's landing years move with row one.
+    expect(roughCaption([{ name: 'Your plan', meta: dated(2028, 2024) }], YEARS, 'page')).toContain('Work stops in 2028, which meets history’s 1970, so the drop lands on 2031 and 2032, after work stops.')
     expect(stop(2033)).toBe(' in 2033, which meets history’s 1973, the drop’s first year. Markets can do worse. After those 30 years it is steady.')
     expect(stop(2034)).toBe(' in 2034, which meets history’s 1974, the drop’s second year. Markets can do worse. After those 30 years it is steady.')
     expect(stop(2036)).toBe(' in 2036, which meets history’s 1976, after the drop. Markets can do worse. After those 30 years it is steady.')
@@ -113,7 +118,7 @@ describe('roughCaption, a plan still working (k > 0)', () => {
         'page',
       ),
     ).toBe(
-      `${HEAD} History’s 1966 lands on 2026 and its 1973–74 stock market drop on 2033 and 2034. Your plan: work stops in 2035, which meets history’s 1975, after the drop. Stop now: work stops in 2026, which meets history’s 1966, before the drop. Part of any gap between the two here comes from where this one history’s drop lands against each stop; the odds on Retirement → Analysis → Probability compare the two stop years across many futures. ${TAIL}`,
+      `${HEAD} History’s 1966 lands on 2026 and its 1973–74 stock market drop on 2033 and 2034. Your plan: work stops in 2035, which meets history’s 1975, after the drop. Stop now: work stops in 2026, which meets history’s 1966, so the drop lands on 2033 and 2034, after work stops. Part of any gap between the two here comes from where this one history’s drop lands against each stop; the odds on Retirement → Analysis → Probability compare the two stop years across many futures. ${TAIL}`,
     )
   })
 

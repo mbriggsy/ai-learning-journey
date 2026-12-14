@@ -1945,6 +1945,65 @@ for (const size of SIZES) {
       console.log(`[rc-look ${UNIT} spending style ${seed} ${size.tag}] ${JSON.stringify(findings)}`)
       auditAll(findings)
     })
+
+    // U10's second read, section A (b9-101): the states the two tests above do not reach. On `budgetguardrails`, never
+    // saved: the cut's dollars under its size box, the skip turned off, Floor and Ceiling chosen on the level budget (its
+    // lower limit on the lines) and at 0, and keeps pace chosen. On `floorceiling`: a lower limit of 0 typed, then saved,
+    // and Settings → Methodology and Probability's facts on that plan.
+    test('?seed=budgetguardrails and ?seed=floorceiling: the cut in dollars, the skip off, Floor and Ceiling on a level budget, keeps pace; a lower limit of 0 in the drawer, on Settings and on Probability', async ({ page }) => {
+      test.setTimeout(FINAL_TIER_MS * 3 + 300_000)
+      const findings: Record<string, Audit> = {}
+      await enterShell(page, 'budgetguardrails')
+      await openLivingDrawer(page, size.phone)
+      const dialog = page.getByRole('dialog')
+      await drawerTo(page, '[data-spend-style-group="cut"]')
+      await shot(page, findings, 'a2-drawer-cut-dollars', 'budgetguardrails', size.tag)
+      const skip = dialog.getByRole('checkbox', { name: copy.spendStyleSkipLabel })
+      await skip.scrollIntoViewIfNeeded()
+      await skip.click()
+      await drawerTo(page, '[data-spend-style-level-line]')
+      await shot(page, findings, 'a2-drawer-skip-off', 'budgetguardrails', size.tag)
+      await dialog.locator('[data-choice-group="living-style"] label[data-choice="floor-and-ceiling"]').click()
+      await drawerTo(page, '[data-spend-style-settings="floor-and-ceiling"]')
+      await shot(page, findings, 'a2-drawer-fc-budget', 'budgetguardrails', size.tag)
+      const lowerB = dialog.getByRole('textbox', { name: copy.spendStyleLowerLabel })
+      await lowerB.fill('0')
+      await lowerB.press('Tab')
+      await drawerTo(page, '[data-spend-style-settings="floor-and-ceiling"] input')
+      await shot(page, findings, 'a2-drawer-fc-budget-zero', 'budgetguardrails', size.tag)
+      await dialog.locator('[data-choice-group="living-style"] label[data-choice="none"]').click()
+      await drawerTo(page, '[data-spend-style]')
+      await shot(page, findings, 'a2-drawer-keeps-pace', 'budgetguardrails', size.tag)
+      await page.keyboard.press('Escape')
+      const drop = page.getByRole('button', { name: copy.profileUnsavedDrop, exact: true })
+      await page.waitForTimeout(400)
+      if (await drop.isVisible()) await drop.click()
+      await expect(page.getByRole('dialog')).toHaveCount(0, { timeout: 10_000 })
+      // The card's long value, its lines balanced (A-L2).
+      await showScreen(page, screenById('expenses'), size.phone)
+      await page.locator('main.result [data-profile-card="living"]').screenshot({ path: `${OUT}/a2-living-card-budgetguardrails-${size.tag}-card.png` })
+
+      const seed = 'floorceiling'
+      await enterShell(page, seed)
+      await openLivingDrawer(page, size.phone)
+      const lower = page.getByRole('dialog').getByRole('textbox', { name: copy.spendStyleLowerLabel })
+      await lower.scrollIntoViewIfNeeded()
+      await lower.fill('0')
+      await lower.press('Tab')
+      await drawerTo(page, '[data-spend-style-settings="floor-and-ceiling"] input')
+      await shot(page, findings, 'a2-drawer-fc-zero', seed, size.tag)
+      await page.getByRole('dialog').getByRole('button', { name: copy.profileDrawerSave, exact: true }).click()
+      await expect(page.getByRole('dialog')).toHaveCount(0, { timeout: 10_000 })
+      await expect(page.locator(SETTLED_RESULT)).toBeAttached({ timeout: FINAL_TIER_MS })
+      await methodology(page, size.phone)
+      await seatShots(page, findings, 'a2-seat-fc-zero', seed, size.tag)
+      await showScreen(page, PROBABILITY, size.phone)
+      await expect(page.locator('[data-rule-row="read"]').first()).toBeAttached({ timeout: FINAL_TIER_MS })
+      await shot(page, findings, 'a2-probability-fc-zero', seed, size.tag)
+      await page.locator('[data-rule-facts]').screenshot({ path: `${OUT}/a2-probability-fc-zero-${seed}-${size.tag}-facts.png` })
+      console.log(`[rc-look ${UNIT} spending style, section A ${size.tag}] ${JSON.stringify(findings)}`)
+      auditAll(findings)
+    })
   })
 }
 

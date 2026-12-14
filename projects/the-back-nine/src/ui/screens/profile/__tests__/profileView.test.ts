@@ -256,7 +256,7 @@ describe('Expenses and Goals (RC13b)', () => {
     expect(living.note).toContain(slots.budgetRepeatInFirstYear('A new car', '40,000', 5, 0))
     expect(living.note).toContain(' in your first year.')
     expect(living.note).not.toContain('a year.')
-    expect(expensesView(DEV_SEEDS.budget).cards[0]!.rows[0]!.value, 'no repeat: "a year" as before').toBe('$65,600 a year, with $6,000 of medical')
+    expect(expensesView(DEV_SEEDS.budget).cards[0]!.rows[0]!.value, 'no repeat: "a year" as before').toBe('$65,600 a year, including $6,000 of medical')
   })
 
   // U10's walk (b9-100, A-W2 and A-W10): under a budget the card's figure holds the out-of-pocket medical on top of the
@@ -266,7 +266,7 @@ describe('Expenses and Goals (RC13b)', () => {
     const d = DEV_SEEDS.budget
     expect(d.health.oopMedicalAnnual, '[test setup] the budget seed’s medical').toBe(6_000)
     const rows = expensesView(d).cards[0]!.rows
-    expect(`${rows[0]!.label} ${rows[0]!.value}`).toBe('Set by your budget $65,600 a year, with $6,000 of medical')
+    expect(`${rows[0]!.label} ${rows[0]!.value}`).toBe('Set by your budget $65,600 a year, including $6,000 of medical')
     const noMedical = { ...d, health: { ...d.health, oopMedicalAnnual: 0 } }
     expect(expensesView(noMedical).cards[0]!.rows[0]!.value).toBe('$65,600 a year')
     expect(expensesView(DEV_SEEDS.floorceiling).cards[0]!.rows[0]!.value).not.toContain('medical')

@@ -16,12 +16,15 @@
  * never reads: the words say "while you are both living".
  */
 
-/** The yearly dollars, unrounded. `holdAbove` is the hold figure where it stops a cut before the lower limit, else null.
- *  `high` is NaN while the upper share is blank (the drawer's box); the lower limit needs only its own share. */
+/** The yearly dollars, unrounded. `holdAbove` is the hold figure where it stops a cut before the lower limit, else null;
+ *  `holdBelow` the hold figure where it sits under the lower limit, so the limit stops a cut first (U10's second read,
+ *  A-H3 (1)), else null (no hold, a hold above, or one equal to the limit to the cent). `high` is NaN while the upper share
+ *  is blank (the drawer's box); the lower limit needs only its own share. */
 export interface FloorCeilingDollars {
   readonly low: number
   readonly high: number
   readonly holdAbove: number | null
+  readonly holdBelow: number | null
 }
 
 /** Whole cents, so a hold a float hair over the limit never reads as above it. */
@@ -40,5 +43,27 @@ export function floorCeilingDollars(
   const low = (1 - lowerShare) * living + medical
   const high = (1 + upperShare) * living + medical
   const hold = holdYear === undefined || !Number.isFinite(holdYear) ? null : Math.min(holdYear, spendingYear)
-  return { low, high, holdAbove: hold !== null && cents(hold) > cents(low) ? hold : null }
+  return {
+    low,
+    high,
+    holdAbove: hold !== null && cents(hold) > cents(low) ? hold : null,
+    holdBelow: hold !== null && cents(hold) < cents(low) ? hold : null,
+  }
+}
+
+/** The same two limits on a budget whose lines do not vary by year (U10's second read, A-W1 fork (a), A§8.1), on the
+ *  LINES: under a budget the rule's living spending `L` is the lines' total (the out-of-pocket medical comes on top and is
+ *  held whole, `cashTermsForYear`), and the cuttable dollars are the extras, so a cut stops at the higher of the lower
+ *  limit, `(1 − lower) × L`, and the essential lines, `L − X`. `essentials` says where they sit against the limit (above:
+ *  they stop a cut first; below: the limit does; null where the two are equal to the cent). */
+export function floorCeilingBudgetDollars(
+  level: { readonly lines: number; readonly essentials: number },
+  lowerShare: number,
+  upperShare: number,
+): { readonly low: number; readonly high: number; readonly essentials: 'above' | 'below' | null } | null {
+  if (!(level.lines > 0) || !Number.isFinite(lowerShare)) return null
+  const low = (1 - lowerShare) * level.lines
+  const high = (1 + upperShare) * level.lines
+  const e = cents(level.essentials)
+  return { low, high, essentials: e > cents(low) ? 'above' : e < cents(low) ? 'below' : null }
 }

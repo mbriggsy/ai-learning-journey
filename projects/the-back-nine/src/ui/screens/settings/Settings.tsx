@@ -2,7 +2,9 @@
  * src/ui/screens/settings/Settings.tsx: the gear's page (Act 6 · RC18; ref 2.20, `rc-shell/plansettings-02.png`), drawn
  * from `settingsView.ts` and deciding nothing. Folder tabs across the panel's top; under the tab's heading, a two-column
  * grid (one column on the phone) of rows: the setting's name, its value in a bordered box (RightCapital's dropdown, read
- * as a value here: a change is made where the setting lives), the plain lines under it, and the door to that place. The
+ * as a value here: a change is made where the setting lives), the plain lines under it, and the door to that place (under
+ * the box where the view asks, `doorFirst`); rows the view groups (the spending style's three) share one cell, so they
+ * read down one column at every width (U10's second read, A-L1). The
  * box takes the kit's read-only fill (`--stone-200`, ref 2.0's locked field), so it never reads as a field to type in.
  * A read-only tab draws the same rows with no door (the view carries none). Under the Methodology grid, beside the line
  * naming where the household's facts live, the guided re-walk ("Walk through everything again"), the old panel's door
@@ -64,6 +66,15 @@ function Row({ row, onDoor }: { readonly row: SettingsRow; readonly onDoor: (doo
   const nameId = `settings-${row.seat}`
   const lines = row.lines.map((l) => <Line key={lineText(l)} line={l} />)
   if (row.fold !== undefined) return <FoldRow row={row} fold={row.fold} lines={lines} nameId={nameId} />
+  const door =
+    row.door !== undefined ? (
+      <div>
+        <Button variant="secondary" size="sm" onClick={() => onDoor(row.door!)} data-settings-door={row.door.kind}>
+          {row.door.label}
+          <ArrowRight size={16} strokeWidth={1.5} aria-hidden="true" />
+        </Button>
+      </div>
+    ) : null
 
   return (
     <section className="flex min-w-0 flex-col gap-2" data-assumption-seat={row.seat} aria-labelledby={nameId}>
@@ -80,17 +91,23 @@ function Row({ row, onDoor }: { readonly row: SettingsRow; readonly onDoor: (doo
           ))}
         </div>
       ) : null}
+      {row.doorFirst === true ? door : null}
       {lines}
-      {row.door !== undefined ? (
-        <div>
-          <Button variant="secondary" size="sm" onClick={() => onDoor(row.door!)} data-settings-door={row.door.kind}>
-            {row.door.label}
-            <ArrowRight size={16} strokeWidth={1.5} aria-hidden="true" />
-          </Button>
-        </div>
-      ) : null}
+      {row.doorFirst === true ? null : door}
     </section>
   )
+}
+
+/** The grid's cells: a row of its own, or a block of consecutive rows sharing a `group`, kept in one cell so the block
+ *  reads down ONE column at every width (U10's second read, A-L1). */
+function cellsOf(rows: readonly SettingsRow[]): readonly (readonly SettingsRow[])[] {
+  const cells: SettingsRow[][] = []
+  for (const row of rows) {
+    const last = cells[cells.length - 1]
+    if (row.group !== undefined && last !== undefined && last[0]!.group === row.group) last.push(row)
+    else cells.push([row])
+  }
+  return cells
 }
 
 export function Settings({ view, headingRef, onTab, onDoor, onReview }: SettingsProps) {
@@ -105,9 +122,17 @@ export function Settings({ view, headingRef, onTab, onDoor, onReview }: Settings
         <div className="flex flex-col gap-8">
           <h2 className="text-chart-title font-regular text-stone-900 wide:text-step-title">{view.heading}</h2>
           <div className="grid grid-cols-1 gap-x-16 gap-y-8 wide:grid-cols-2">
-            {view.rows.map((row) => (
-              <Row key={row.seat} row={row} onDoor={onDoor} />
-            ))}
+            {cellsOf(view.rows).map((cell) =>
+              cell.length === 1 ? (
+                <Row key={cell[0]!.seat} row={cell[0]!} onDoor={onDoor} />
+              ) : (
+                <div key={cell[0]!.seat} className="flex min-w-0 flex-col gap-y-8" data-settings-block={cell[0]!.group}>
+                  {cell.map((row) => (
+                    <Row key={row.seat} row={row} onDoor={onDoor} />
+                  ))}
+                </div>
+              ),
+            )}
           </div>
           {view.footnote !== undefined ? <p className="text-label text-stone-600">{view.footnote}</p> : null}
           {view.footnote !== undefined && onReview !== undefined ? (

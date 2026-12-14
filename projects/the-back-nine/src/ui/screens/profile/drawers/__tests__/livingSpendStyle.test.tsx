@@ -312,22 +312,35 @@ describe('U10’s walk: what the drawer says beside each rule', () => {
     const dialog = openLiving(model, { startRateNow: 0.0419674 })
     const help = dialog.querySelector('[data-spend-style-help]')!.textContent!
     expect(help).toContain(`${copy.spendStyleGuardrailsHelp} A steady market here means stocks and bonds each earning their own middle return every year`)
+    // U10's second read: the level budget's essential lines in dollars (A-W1 fork (a): the seed's Mortgage & taxes $18,000 +
+    // utilities $4,800 + Groceries $9,600 + getting around $4,800 + Everything else $4,400 = $41,600), which ones step down
+    // (A-W6), and a bill the household gave a budget line is living spending to the rule (A-H2).
     expect(help).toContain(
-      'Once one of you is on your own, the essential lines that step down are lower, and so is that limit. A future can still run out of money. The rule cuts and raises your living spending only. Loan payments, out-of-pocket medical, health premiums and tax are never what it cuts or raises.',
+      'A cut never asks you to spend less than the lines you marked essential: $41,600 a year. Once one of you is on your own, every essential line but Housing, Utilities and Other steps down, and so does that limit. A future can still run out of money. The rule cuts and raises your living spending only. Loan payments, out-of-pocket medical, health premiums and tax that you entered on their own are never what it cuts or raises. One you gave a budget line is living spending to the rule: a raise lifts it too, and a cut can take it if you marked it extra.',
     )
     expect(help, 'the drawer names the tool, never B9').not.toContain('B9')
     const rule = within(dialog).getByRole('group', { name: copy.spendStyleGuardrailsLegend })
-    expect(describedBy(box(rule, copy.spendStyleCutTriggerLabel))).toBe('That’s more than 1.2 times it.')
+    // With the start worked out, each trigger in the household's terms while the spending share is at 100% (A-W1 fork (a)):
+    // 1 − 1 ÷ 1.2 = 16.7%, about 17% behind; 1 ÷ 0.8 − 1 = 25% ahead, exact.
+    expect(describedBy(box(rule, copy.spendStyleCutTriggerLabel))).toBe(
+      'That’s more than 1.2 times it. While the spending share is at 100%, as it starts, that is savings more than about 17% behind where a steady market would have left them.',
+    )
     // This year's 4.2% (4.19674%), and 80% of it: 3.357… prints 3.4.
     expect(describedBy(box(rule, copy.spendStyleRaiseTriggerLabel))).toBe(
-      'A raise also waits until the share of your savings you draw in a year is 20% below where it started: under about 3.4%, when it starts at about 4.2%. That’s less than 0.8 times it.',
+      'A raise also waits until the share of your savings you draw in a year is 20% below where it started: under about 3.4%, when it starts at about 4.2%. That’s less than 0.8 times it. While the spending share is at 100%, as it starts, that is savings more than 25% ahead of where a steady market would have left them.',
     )
-    // A typed start is exact: 80% of 5% is 4%.
+    // The cut in dollars from the level budget's full lines: 10% of $59,600 is $5,960, under the $18,000 of extras.
+    expect(describedBy(box(rule, copy.spendStyleCutSizeLabel))).toBe('From your full $59,600 a year of lines while you are both living, that is $5,960 a year.')
+    // A typed start is exact: 80% of 5% is 4%; this year's 4.2% sits above that line (A-W4). The triggers then lose their
+    // steady-market reading (a typed share's scale moves it).
     pick(dialog, copy.spendStyleStartOwn)
     type(box(dialog, copy.spendStyleStartOwnLabel), '5')
     expect(dialog.querySelector('[data-spend-style-level-line]')!.textContent).toBe(
-      'A raise also waits until the share of your savings you draw in a year is 20% below where it started: under 4%, when it starts at 5%.',
+      'A raise also waits until the share of your savings you draw in a year is 20% below where it started: under 4%, when it starts at 5%. This year your plan draws about 4.2%, above that line.',
     )
+    expect(describedBy(box(rule, copy.spendStyleCutTriggerLabel))).toBe('That’s more than 1.2 times it.')
+    type(box(dialog, copy.spendStyleStartOwnLabel), '6')
+    expect(dialog.querySelector('[data-spend-style-level-line]')!.textContent).toContain('under 4.8%, when it starts at 6%. This year your plan draws about 4.2%, under that line.')
     expect(within(dialog).getByText(copy.spendStyleStartOwnHelp).textContent).toBe(
       'A share above what your plan really draws means fewer cuts and earlier raises, and fewer futures that last. A share below it means cuts sooner, in any market. If one of you is later on your own, the rule starts again from that year’s own share.',
     )
@@ -355,13 +368,48 @@ describe('U10’s walk: what the drawer says beside each rule', () => {
     expect(help).not.toContain('The rule cuts and raises your living spending only.')
     const hold = box(dialog, slots.spendStyleHoldLabel('month'))
     expect(describedBy(hold)).toContain('This is the part of your spending that isn’t yours to cut: what you could not go without (housing, food and other bills you can’t skip), any out-of-pocket medical, and any health premium or tax')
-    // $6,500 a month, no medical: 85% is $5,525 a month.
+    // $6,500 a month, no medical: 85% is $5,525 a month, exact (A-W7 fork (a)), above the seed's $3,900 hold (A-H3 (1)).
     const lower = box(dialog, copy.spendStyleLowerLabel)
-    expect(describedBy(lower)).toBe('That’s about $5,525 a month while you are both living.')
+    expect(describedBy(lower)).toBe('That’s $5,525 a month while you are both living, above the $3,900 that has to hold, so this limit is what stops a cut.')
     type(hold, '6,000')
-    expect(describedBy(lower)).toBe('That’s about $5,525 a month while you are both living. The amount that has to hold, $6,000 a month, is more, so the rule never asks you to spend less than that.')
+    expect(describedBy(lower)).toBe('That’s $5,525 a month while you are both living. The amount that has to hold, $6,000 a month, is more, so the rule never asks you to spend less than that.')
     type(lower, '10')
     // 90% of $6,500 is $5,850, still under the $6,000 hold.
-    expect(describedBy(lower)).toContain('That’s about $5,850 a month')
+    expect(describedBy(lower)).toContain('That’s $5,850 a month')
+    // 87.5% of $6,500 is $5,687.50: rounding moved it, so "about".
+    type(lower, '12.5')
+    expect(describedBy(lower)).toContain('That’s about $5,688 a month')
+    // A lower limit of 0 (chair row 2): the limit is the plan's own spending, no hold named, and what the style does then.
+    type(hold, '3,900')
+    type(lower, '0')
+    expect(describedBy(lower)).toBe(`That’s $6,500 a month while you are both living. ${copy.spendStyleLowerZero}`)
+  })
+
+  it('U10’s second read: keeps pace says a future can still run out; the skip off says what it costs; a level budget’s Floor and Ceiling gives its lower limit on the lines; a lower limit of 0 on a budget', () => {
+    const { model } = profileStore(DEV_SEEDS.budgetguardrails)
+    const dialog = openLiving(model)
+    expect(dialog.querySelector('[data-spend-style-none-runout]'), 'no keeps-pace line under a rule').toBeNull()
+    // The skip on: the cost of having it on; off: the cost of having it off (A-H5).
+    expect(within(dialog).getByText(copy.spendStyleSkipHelp)).toBeInTheDocument()
+    act(() => fireEvent.click(within(dialog).getByRole('checkbox', { name: copy.spendStyleSkipLabel })))
+    expect(within(dialog).getByText(copy.spendStyleSkipOffHelp)).toBeInTheDocument()
+    expect(within(dialog).queryByText(copy.spendStyleSkipHelp)).toBeNull()
+    // Floor and Ceiling on the level budget (A-W1 fork (a), A§8.1): 85% of $59,600 is $50,660, above the $41,600 of
+    // essential lines, the $6,000 of medical on top.
+    pick(dialog, copy.spendStyleFloorCeiling)
+    const lower = box(dialog, copy.spendStyleLowerLabel)
+    expect(describedBy(lower)).toBe(
+      'That’s $50,660 a year on your $59,600 of lines while you are both living, above the $41,600 of lines you marked essential, so this limit is what stops a cut. Your $6,000 of out-of-pocket medical comes on top.',
+    )
+    // 40% below: $35,760, under the essentials, which stop a cut first.
+    type(lower, '40')
+    expect(describedBy(lower)).toBe(
+      'That’s $35,760 a year on your $59,600 of lines while you are both living. The lines you marked essential, $41,600 a year, are more, so the rule never asks you to spend less than that. Your $6,000 of out-of-pocket medical comes on top.',
+    )
+    type(lower, '0')
+    expect(describedBy(lower)).toBe(`That’s $59,600 a year on your $59,600 of lines while you are both living. Your $6,000 of out-of-pocket medical comes on top. ${copy.spendStyleLowerZero}`)
+    // Keeps pace (A-H4 fork (b)): the run-out line under the three choices, and only then.
+    pick(dialog, copy.spendStyleNone)
+    expect(dialog.querySelector('[data-spend-style-none-runout]')!.textContent).toBe('A future can still run out of money.')
   })
 })

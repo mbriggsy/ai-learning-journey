@@ -850,16 +850,19 @@ function neverAsksOf(style: SpendingStyleKind, d: ScenarioDraft | null, ctx: Rul
   const name = styleName(style)
   const p = promiseOf(d, facts)
   if (p === null) return slots.probabilityRuleNeverAsks(name, ctx.essentials)
-  return slots.probabilityRuleNeverAsksFigure(name, p.words, p.couple, p.steps, p.medical === null ? null : formatEnteredDollar(Math.round(p.medical)), p.alone, lowerAboveOf(facts, ctx, self))
+  return slots.probabilityRuleNeverAsksFigure(name, p.words, p.couple, p.steps, p.medical === null ? null : formatEnteredDollar(Math.round(p.medical)), p.alone, lowerAboveOf(facts, ctx, self, d))
 }
 
 /** Floor and Ceiling's lower limit above R9's floor (U10's walk, C-W2): only where every counted year met the lower limit
  *  (the pinned form's `lower` lead), each base's limit is one figure, and each sits above that base's floor as the
  *  reading holds it (`coupleEssentials`, `survivorEssentials`, each its highest over the rule's years); its figures are the
- *  pinned form's own, exact. Null anywhere else (Guardrails, a limit that moves, a floor it does not clear). */
-function lowerAboveOf(facts: SpendingRuleFacts, ctx: RuleWordsContext, self: string): string | null {
+ *  pinned form's own, exact. Where the reading has no pinned form (no counted year met a limit: at a lower share of 0 no
+ *  year is ever cut, U10's second read, chair row 2), the same sentence composed from the side's own draft
+ *  ({@link draftLowerAboveOf}). Null anywhere else (Guardrails, a limit that moves, a floor it does not clear). */
+function lowerAboveOf(facts: SpendingRuleFacts, ctx: RuleWordsContext, self: string, draft: ScenarioDraft | null): string | null {
   const d = facts.deepest
-  if (facts.style !== 'floor-and-ceiling' || d === undefined || !onLimit(d)) return null
+  if (facts.style !== 'floor-and-ceiling') return null
+  if (d === undefined || !onLimit(d)) return draftLowerAboveOf(facts, ctx, self, draft)
   const form = pinnedFormOf(facts.style, d, self, ctx)
   if (form.lead.kind !== 'lower' || form.couple === null || formRanged(form)) return null
   const lim = d.limit
@@ -868,6 +871,34 @@ function lowerAboveOf(facts: SpendingRuleFacts, ctx: RuleWordsContext, self: str
   if (lim?.couple === undefined || ce === undefined || !(lim.couple.limitLow > ce.high)) return null
   if (lim.alone !== undefined && !(se !== undefined && lim.alone.limitLow > se.high)) return null
   return slots.probabilityRuleLowerAbove(form.lead.share, self, form.couple.limitLow, form.alone?.limitLow ?? null, ctx.couple)
+}
+
+/** The lower-limit sentence from the side's own draft where the reading has no pinned form (U10's second read, chair row
+ *  2, measured on `floorceiling` at a lower share of 0: 0 of 51,960 funded years below the plan, so no year met a limit
+ *  and R9's floor, the hold, named a level the rule never reaches). A one-figure plan only, where the engine's terms are
+ *  the draft's (`cashTermsForYear`): the living spending with everyone living is the spending less the medical held
+ *  (`S − m`, `m` = min(M, S)), and with one of a couple alone `r × (S − m)` (`budgetlessSurvivorSpending` less the same
+ *  medical); the lower limit is `1 − lower` of each (`openRuleYear`'s clamp, `ruleDelta`). It shows only where each base's
+ *  limit sits above that base's floor as the reading holds it (`coupleEssentials`, `survivorEssentials`, their highest);
+ *  null on a budget (its lines can move by year), a style not Floor and Ceiling, or a floor the limit does not clear. */
+function draftLowerAboveOf(facts: SpendingRuleFacts, ctx: RuleWordsContext, self: string, draft: ScenarioDraft | null): string | null {
+  const s = draft?.spendingStyle
+  if (draft === null || s?.style !== 'floor-and-ceiling' || budgetGoverns(draft.budget)) return null
+  const spend = draft.annualSpendingReal
+  if (spend === undefined || !(spend > 0) || !Number.isFinite(s.lowerShare)) return null
+  const entered = draft.health.oopMedicalAnnual
+  const held = entered === undefined || !(entered > 0) ? 0 : Math.min(entered, spend)
+  const share = 1 - s.lowerShare
+  const couple = share * (spend - held)
+  const ce = facts.coupleEssentials
+  if (ce === undefined || !(couple > ce.high)) return null
+  let alone: number | null = null
+  if (ctx.couple) {
+    const se = facts.survivorEssentials
+    alone = share * draft.survivorSpendingRatio * (spend - held)
+    if (se === undefined || !(alone > se.high)) return null
+  }
+  return slots.probabilityRuleLowerAbove(shareOfPlan(share), self, exactDollars(couple), alone === null ? null : exactDollars(alone), ctx.couple)
 }
 
 /** Floor and Ceiling's ceiling at the end of fact 2 (U10's walk, C-W2), from the side's own copy (none where its copy did

@@ -25,7 +25,8 @@ import { formatMoney, formatPercent } from '@intake/moneyFormat'
 import { holdFigureAnswered } from '@intake/spendingStyle'
 import { floorCeilingAtDefaults, guardrailsAtDefaults } from '@intake/spendingRuleDefaults'
 import { copy, slots } from '../../copy'
-import { floorCeilingDollars } from '../../floorCeilingDollars'
+import { floorCeilingBudgetDollars, floorCeilingDollars } from '../../floorCeilingDollars'
+import { essentialsStepDown, firstCheckOf, levelBudgetOf, triggerGap, wholeDollars, type LevelBudget } from '../../spendStyleFigures'
 import { styleName } from '../../spendingStyleName'
 import { tablePerson } from '../../workbench/tableRun'
 import type { SettingsDoor, SettingsLine, SettingsRow } from './settingsView'
@@ -67,28 +68,65 @@ export function spendRuleRows(
   const holdValue = oneFigure
     ? [holdAnswered ? slots.settingsSpendRuleHoldValue(dollars(period === 'month' ? d.holdFigureReal! / 12 : d.holdFigureReal!), period) : copy.settingsSpendRuleHoldUnanswered]
     : []
+  // U10's second read (A-W1 fork (a)): a budget whose lines do not vary by year has one figure for its lines, its essential
+  // lines and its extras in every year while everyone is living (`spendStyleFigures.ts`), so the rule's dollars can be
+  // given; this year's own share where the shell's run has it (the all-retired route); the trigger's distance from the
+  // steady market where the start is worked out.
+  const level = oneFigure ? null : levelBudgetOf(d.budget)
+  const now = !working && startRateNow !== undefined ? startRateNow : undefined
+  const nowText = now === undefined ? null : (now * 100).toFixed(1)
+  const calculated = typeof g.startingRate !== 'number'
   const settingsLines: string[] = gPlan
     ? [
         g.cutSize > 0
-          ? slots.settingsSpendRuleCut(first.label, first.you, g.cutBeforeAge, pctOf(g.cutSize), pctOf(g.cutTriggerShare), times(1 + g.cutTriggerShare))
+          ? slots.settingsSpendRuleCut(
+              first.label,
+              first.you,
+              g.cutBeforeAge,
+              pctOf(g.cutSize),
+              pctOf(g.cutTriggerShare),
+              times(1 + g.cutTriggerShare),
+              calculated ? triggerGap('cut', g.cutTriggerShare) : null,
+              level === null ? null : cutDollarsOf(level, g.cutSize, couple),
+            )
           : copy.settingsSpendRuleNoCut,
         g.raiseSize > 0
-          ? slots.settingsSpendRuleRaise(first.label, first.you, g.raiseBeforeAge, pctOf(g.raiseSize), pctOf(g.raiseTriggerShare), times(1 - g.raiseTriggerShare))
+          ? slots.settingsSpendRuleRaise(
+              first.label,
+              first.you,
+              g.raiseBeforeAge,
+              pctOf(g.raiseSize),
+              pctOf(g.raiseTriggerShare),
+              times(1 - g.raiseTriggerShare),
+              calculated ? triggerGap('raise', g.raiseTriggerShare) : null,
+              // The level line with its start (A-W5): a typed start's own figure, else this year's own share; a plan still
+              // working starts in each future's own year, so no figure (today's multiple stands).
+              typeof g.startingRate === 'number'
+                ? { line: pctOf((1 - g.raiseTriggerShare) * g.startingRate), start: pctOf(g.startingRate), about: false }
+                : now !== undefined && nowText !== null
+                  ? { line: ((1 - g.raiseTriggerShare) * now * 100).toFixed(1), start: nowText, about: true }
+                  : null,
+            )
           : copy.settingsSpendRuleNoRaise,
         ...(couple ? [slots.settingsSpendRuleAgesPass(first.pronoun, second.mid, second.possessive)] : []),
         slots.settingsSpendRuleRepeat(couple),
         g.skipInflationAfterLoss ? slots.settingsSpendRuleSkipOn(oneFigure) : copy.settingsSpendRuleSkipOff,
         typeof g.startingRate === 'number'
           ? // Beside the typed share, the plan's own first-year share where one exists (measured ruling 2, b9-100): on the
-            // all-retired route only, where every future starts in this year at the same share.
-            slots.settingsSpendRuleStartTyped(pctOf(g.startingRate), !working && startRateNow !== undefined ? (startRateNow * 100).toFixed(1) : null)
+            // all-retired route only, where every future starts in this year at the same share; then what the first year's
+            // check does at the typed share (A-H6), where both moves can come in that year.
+            slots.settingsSpendRuleStartTyped(pctOf(g.startingRate), nowText, bothMovesOpen(d, g) ? firstCheckOf(now, g.startingRate, g.cutTriggerShare, g.raiseTriggerShare) : null)
           : working
             ? copy.settingsSpendRuleStartWorking
-            : copy.settingsSpendRuleStartRetired,
+            : slots.settingsSpendRuleStartRetired(nowText),
       ]
-    : [slots.settingsSpendRuleLimits(pctOf(fc.lowerShare), pctOf(fc.upperShare), limitDollars(d, fc, oneFigure, holdAnswered, period, couple))]
+    : [
+        slots.settingsSpendRuleLimits(pctOf(fc.lowerShare), pctOf(fc.upperShare), limitDollars(d, fc, oneFigure, holdAnswered, period, couple, level)),
+        // A lower limit of 0 (U10's second read, chair row 2): the rule can only raise spending.
+        ...(fc.lowerShare === 0 ? [copy.spendStyleLowerZero] : []),
+      ]
   const neverAsks = !oneFigure
-    ? slots.settingsSpendRuleNeverAsksBudget(rule, couple)
+    ? slots.settingsSpendRuleNeverAsksBudget(rule, couple, level === null ? null : formatMoney(Math.round(level.essentials)), essentialsStepDown(d.budget, d.survivorSpendingRatio))
     : holdAnswered
       ? slots.settingsSpendRuleNeverAsksHold(rule, couple ? pctOf(d.survivorSpendingRatio) : null)
       : slots.settingsSpendRuleNeverAsksUnanswered(rule)
@@ -96,22 +134,28 @@ export function spendRuleRows(
     seat: 'spending-rule',
     name: copy.settingsSpendRuleName,
     values: [rule, ...holdValue],
-    // The order a reader meets (U10's walk, A-L1 and §5): where the rule shows and that it is not free; what it does and
-    // the plan's own settings; that a future can still run out (the essentials' line ends on it) and what ends its moves
-    // (the as-entered run-out year); then the rest, nothing cut.
+    group: 'spending-style',
+    // The order a reader meets (U10's walk, A-L1 and §5): where the rule shows and that it is not free; what it does, what
+    // its "steady market" means (U10's second read, A-W2 (1): right after its first use, as the drawer has it) and the
+    // plan's own settings; that a future can still run out (the essentials' line ends on it) and what ends its moves (the
+    // as-entered run-out year); then the rest, nothing cut.
     lines: [
       slots.settingsSpendRuleShown(rule),
       slots.settingsSpendRuleNotFree(rule, working),
-      gPlan ? slots.settingsSpendRuleGuardrailsDoes(oneFigure, couple, 'row') : copy.settingsSpendRuleFloorCeilingDoes,
+      gPlan ? slots.settingsSpendRuleGuardrailsDoes(oneFigure, couple, 'row', g.skipInflationAfterLoss) : copy.settingsSpendRuleFloorCeilingDoes,
+      copy.settingsSpendRuleSteadyDefines,
       ...settingsLines,
       neverAsks,
       slots.settingsSpendRuleEnds(style.style, gPlan && g.skipInflationAfterLoss, oneFigure),
       slots.settingsSpendRuleLivingOnly(oneFigure),
-      ...(oneFigure ? [copy.settingsSpendRuleFolded] : []),
+      ...(oneFigure ? [slots.settingsSpendRuleFolded(style.style)] : []),
       slots.settingsSpendRuleStarts(working),
       copy.settingsSpendRuleSteady,
       copy.settingsSpendRuleLegend,
     ],
+    // The door under the box (U10's second read, A-L3): the page's intro promises a button under each setting, and after
+    // this row's lines it sat some fourteen paragraphs down.
+    doorFirst: true,
     ...door(true, { kind: 'drawer', target: { kind: 'living' }, label: copy.settingsSpendRuleDoor }),
   }
 
@@ -120,13 +164,14 @@ export function spendRuleRows(
     seat: 'spending-rule-guardrails',
     name: slots.settingsSpendRuleGuardrailsName(!gPlan),
     values: [],
+    group: 'spending-style',
     // Both reading rows closed (U10's walk, A-L1: five of five seats); the other rule's with its always-shown sentence.
     fold: gPlan ? { open: false } : { open: false, note: slots.settingsSpendRuleOtherNote(styleName('guardrails')) },
     lines: [
       ...(gPlan
         ? []
         : [
-            `${slots.settingsSpendRuleGuardrailsDoes(oneFigure, couple, 'below')} ${slots.settingsSpendRuleGuardrailsDefaults(
+            `${slots.settingsSpendRuleGuardrailsDoes(oneFigure, couple, 'below', g.skipInflationAfterLoss)} ${slots.settingsSpendRuleGuardrailsDefaults(
               g.cutBeforeAge,
               pctOf(g.cutSize),
               pctOf(g.cutTriggerShare),
@@ -181,6 +226,7 @@ export function spendRuleRows(
     seat: 'spending-rule-floor-ceiling',
     name: slots.settingsSpendRuleFloorCeilingName(gPlan),
     values: [],
+    group: 'spending-style',
     fold: gPlan ? { open: false, note: slots.settingsSpendRuleOtherNote(styleName('floor-and-ceiling')) } : { open: false },
     lines: [
       ...(gPlan ? [copy.settingsSpendRuleFloorCeilingDoes] : []),
@@ -203,9 +249,12 @@ export function spendRuleRows(
   return [own, ...(gPlan ? [guardrails, floorCeiling] : [floorCeiling, guardrails])]
 }
 
-/** Floor and Ceiling's limits in dollars for row 1 (U10's walk, A-W5): on a one-figure plan only (a budget's spending
- *  moves by year, so one pair of dollars would be wrong), from the draft, in the period the spending is typed in; the
- *  hold figure named where it stops a cut before the lower limit. Null where the plan has no spending figure. */
+/** Floor and Ceiling's limits in dollars for row 1 (U10's walk, A-W5): on a one-figure plan from the draft, in the period
+ *  the spending is typed in, with the hold figure named on whichever side of the lower limit it sits (U10's second read,
+ *  A-H3 (1); none at a lower share of 0, where no cut comes); on a budget whose lines do not vary by year (`level`, A-W1
+ *  fork (a)), on its lines by the year, with its essential lines where they sit; "about" only where rounding moved a
+ *  figure (A-W7 fork (a)). Null on a budget whose lines vary by year (one pair of dollars would be wrong) and where the
+ *  plan has no spending figure. */
 function limitDollars(
   d: ScenarioDraft,
   fc: FloorCeilingStyleV15,
@@ -213,10 +262,50 @@ function limitDollars(
   holdAnswered: boolean,
   period: 'month' | 'year',
   couple: boolean,
-): { readonly low: string; readonly high: string; readonly period: 'month' | 'year'; readonly couple: boolean; readonly hold: string | null } | null {
-  if (!oneFigure || d.annualSpendingReal === undefined) return null
+  level: LevelBudget | null,
+): Parameters<typeof slots.settingsSpendRuleLimits>[2] {
+  const canCut = fc.lowerShare > 0
+  if (!oneFigure) {
+    if (level === null) return null
+    const b = floorCeilingBudgetDollars(level, fc.lowerShare, fc.upperShare)
+    if (b === null) return null
+    const [low, high] = [wholeDollars(b.low), wholeDollars(b.high)]
+    const medical = d.health.oopMedicalAnnual
+    return {
+      low: low.text,
+      high: high.text,
+      about: !(low.exact && high.exact),
+      period: 'year',
+      couple,
+      hold: null,
+      lines: {
+        total: dollars(level.lines),
+        medical: medical !== undefined && medical > 0 ? dollars(medical) : null,
+        essentials: canCut && b.essentials !== null ? { dollars: dollars(level.essentials), above: b.essentials === 'above' } : null,
+      },
+    }
+  }
+  if (d.annualSpendingReal === undefined) return null
   const f = floorCeilingDollars(d.annualSpendingReal, d.health.oopMedicalAnnual, fc.lowerShare, fc.upperShare, holdAnswered ? d.holdFigureReal : undefined)
   if (f === null) return null
-  const per = (v: number) => dollars(period === 'month' ? v / 12 : v)
-  return { low: per(f.low), high: per(f.high), period, couple, hold: f.holdAbove === null ? null : per(f.holdAbove) }
+  const inPeriod = (v: number) => wholeDollars(period === 'month' ? v / 12 : v)
+  const [low, high] = [inPeriod(f.low), inPeriod(f.high)]
+  const hold = f.holdAbove !== null ? { dollars: inPeriod(f.holdAbove).text, above: true } : canCut && f.holdBelow !== null ? { dollars: inPeriod(f.holdBelow).text, above: false } : null
+  return { low: low.text, high: high.text, about: !(low.exact && high.exact), period, couple, hold, lines: null }
+}
+
+/** Guardrails' cut in dollars on a budget whose lines do not vary by year (A-W1 fork (a)): a cut of `size` from the full
+ *  lines (`ruleDelta`, `(m − 1) × L` from `m` = 1), and the extras where that is more than they hold (the settle bounds a
+ *  cut at the landing year's essentials share, so the first cut then takes the extras alone). */
+function cutDollarsOf(level: LevelBudget, size: number, couple: boolean): { readonly lines: string; readonly cut: string; readonly couple: boolean; readonly extras: string | null } {
+  const cut = size * level.lines
+  return { lines: dollars(level.lines), cut: dollars(cut), couple, extras: Math.round(cut * 100) > Math.round(level.extras * 100) ? dollars(level.extras) : null }
+}
+
+/** Both of Guardrails' moves can come at the first year's check on a plan already retired (A-H6): each has a size, and
+ *  the first person is under each move's age then (`guardrailsDue` reads `ruleRailAge`, the first person's age in the
+ *  start year, which on the all-retired route is this year). */
+function bothMovesOpen(d: ScenarioDraft, g: GuardrailsStyleV15): boolean {
+  const age = d.people[0]?.currentAge
+  return age !== undefined && g.cutSize > 0 && g.raiseSize > 0 && age < g.cutBeforeAge && age < g.raiseBeforeAge
 }

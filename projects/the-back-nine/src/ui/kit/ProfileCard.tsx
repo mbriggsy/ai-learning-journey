@@ -77,10 +77,11 @@ export function ProfileCard({ kind, icon, name, rows = [], note, selected = fals
           <span className="flex flex-col gap-1.5">
             {rows.map((row) => (
               // A value too long to sit beside its label (a sentence, never a figure) wraps under it, the full width, so a
-              // card never grows past its column (RC13b: W's and the left-over answer's words).
+              // card never grows past its column (RC13b: W's and the left-over answer's words). Its lines are balanced, so a
+              // wrapped value never leaves one word on a line of its own (U10's second read, A-L2: "medical" alone).
               <span key={row.label} className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 text-label text-stone-900">
                 <span className="min-w-0 break-words text-stone-600">{row.label}</span>
-                <span className="ml-auto min-w-0 max-w-full break-words text-right tabular-nums">{row.value}</span>
+                <span className="ml-auto min-w-0 max-w-full break-words text-right text-balance tabular-nums">{row.value}</span>
               </span>
             ))}
           </span>

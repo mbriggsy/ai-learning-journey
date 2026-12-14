@@ -18,6 +18,12 @@
  * run-out sentence after the essentials line, and on the budget path what the rule never moves; each trigger's multiple
  * under its box and the raise's level line with both its ends; Floor and Ceiling's lower limit in dollars on a one-figure
  * plan (`floorCeilingDollars`); and which way a typed starting share pushes.
+ *
+ * U10's second read (b9-101) added, each from the staged form too: on a budget whose lines do not vary by year, the rule's
+ * dollars (the cut from the full lines, the essential lines, Floor and Ceiling's lower limit on the lines); each trigger's
+ * distance from the steady market with the start worked out; the hold or the essentials named on whichever side of the
+ * lower limit they sit; what a lower limit of 0 does; this year's share beside a typed start's level line; what the skip
+ * off costs; and, under the three choices, that keeping pace can run out too.
  */
 import { useEffect, useId, useState } from 'react'
 import { isDateRoute } from '@intake/intakeMap'
@@ -25,7 +31,8 @@ import { formatMoney, formatPercent } from '@intake/moneyFormat'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { Checkbox, ChoiceGroup, DrawerFields, MoneyInput, PercentInput, WholeInput } from '../../../kit'
 import { copy, slots } from '../../../copy'
-import { floorCeilingDollars } from '../../../floorCeilingDollars'
+import { floorCeilingBudgetDollars, floorCeilingDollars } from '../../../floorCeilingDollars'
+import { essentialsStepDown, levelBudgetOf, triggerGap, wholeDollars, type LevelBudget } from '../../../spendStyleFigures'
 import { tablePerson } from '../../../workbench/tableRun'
 import { Fact } from './Fact'
 import { holdAsked, stagedAge, stagedShare, type GuardrailsEdit, type LivingField, type LivingForm, type StyleChoice } from './expensesFields'
@@ -72,33 +79,81 @@ const timesOf = (n: number): string => String(Math.round(n * 10_000) / 10_000)
 export function SpendStyleSection({ draft, form, fields, readOnly, set, startRateNow }: SpendStyleSectionProps) {
   const budget = form.approach === 'budget'
   const couple = draft.people.length > 1
-  const essentials = slots.spendStyleEssentials(budget, couple)
+  // A budget whose staged lines do not vary by year (U10's second read, A-W1 fork (a)): its lines, essential lines and
+  // extras are every year's while everyone is living (`spendStyleFigures.ts`), so the rule's dollars can be given.
+  const level = budget ? levelBudgetOf(form.lines) : null
+  const essentials = slots.spendStyleEssentials(
+    budget,
+    couple,
+    level === null ? null : formatMoney(Math.round(level.essentials)),
+    essentialsStepDown(form.lines, form.survivor ?? draft.survivorSpendingRatio),
+  )
   const period = form.period === 'month' ? 'month' : 'year'
   const medical = draft.health.oopMedicalAnnual
-  // Floor and Ceiling's lower limit in dollars under its box (U10's walk, A-W4): a one-figure plan only, from the staged
-  // figures (`floorCeilingDollars`), in the spending's own period.
+  // Floor and Ceiling's lower limit in dollars under its box (U10's walk, A-W4): on a one-figure plan from the staged
+  // figures (`floorCeilingDollars`), in the spending's own period, with the hold on whichever side of it it sits (U10's
+  // second read, A-H3 (1)); on a level budget on its lines, with the essential lines where they sit (A-W1 fork (a)); none
+  // of that at a lower share of 0, where no cut comes and the zero line says what the style does instead (chair row 2).
   const perYear = period === 'month' ? 12 : 1
-  const fcDollars =
-    form.approach === 'one' && form.entered !== undefined
-      ? floorCeilingDollars(form.entered * perYear, medical, form.floorCeiling.lowerShare, form.floorCeiling.upperShare, form.hold === undefined ? undefined : form.hold * perYear)
-      : null
-  const inPeriod = (v: number): string => formatMoney(Math.round(v / perYear))
-  const lowerReadBack = fcDollars === null ? null : slots.spendStyleLowerReadBack(inPeriod(fcDollars.low), period, couple, fcDollars.holdAbove === null ? null : inPeriod(fcDollars.holdAbove))
+  const lowerShare = form.floorCeiling.lowerShare
+  const canCut = !(lowerShare === 0)
+  const inPeriod = (v: number) => wholeDollars(v / perYear)
+  const lowerReadBack = ((): string | null => {
+    if (form.approach === 'one') {
+      if (form.entered === undefined) return null
+      const f = floorCeilingDollars(form.entered * perYear, medical, lowerShare, form.floorCeiling.upperShare, form.hold === undefined ? undefined : form.hold * perYear)
+      if (f === null) return null
+      const low = inPeriod(f.low)
+      const stop = f.holdAbove !== null ? { dollars: inPeriod(f.holdAbove).text, above: true } : canCut && f.holdBelow !== null ? { dollars: inPeriod(f.holdBelow).text, above: false } : null
+      return slots.spendStyleLowerReadBack({ low: low.text, about: !low.exact, period, couple, stop, lines: null })
+    }
+    if (level === null) return null
+    const b = floorCeilingBudgetDollars(level, lowerShare, form.floorCeiling.upperShare)
+    if (b === null) return null
+    const low = wholeDollars(b.low)
+    return slots.spendStyleLowerReadBack({
+      low: low.text,
+      about: !low.exact,
+      period: 'year',
+      couple,
+      stop: canCut && b.essentials !== null ? { dollars: formatMoney(Math.round(level.essentials)), above: b.essentials === 'above' } : null,
+      lines: { total: formatMoney(Math.round(level.lines)), medical: medical !== undefined && medical > 0 ? formatMoney(Math.round(medical)) : null },
+    })
+  })()
+  const lowerHelp = [lowerReadBack, lowerShare === 0 ? copy.spendStyleLowerZero : null].filter((s): s is string => s !== null).join(' ')
   return (
     <Fact stamp="spendingStyle">
       <section className="flex flex-col gap-6 border-t border-stone-300 pt-6" data-spend-style="">
-        <ChoiceGroup<StyleChoice>
-          legend={copy.spendStyleLegend}
-          description={copy.spendStyleHelp}
-          name="living-style"
-          items={STYLE_ITEMS}
-          value={form.style}
-          vertical
-          disabled={readOnly}
-          onValueChange={(style) => set('style', { style })}
-        />
+        <div className="flex flex-col gap-3">
+          <ChoiceGroup<StyleChoice>
+            legend={copy.spendStyleLegend}
+            description={copy.spendStyleHelp}
+            name="living-style"
+            items={STYLE_ITEMS}
+            value={form.style}
+            vertical
+            disabled={readOnly}
+            onValueChange={(style) => set('style', { style })}
+          />
+          {/* Keeps pace runs out too (U10's second read, A-H4 fork (b)), said where the two rules say theirs. */}
+          {form.style === 'none' ? (
+            <p className="text-label text-stone-600" data-spend-style-none-runout="">
+              {copy.spendStyleNoneRunOut}
+            </p>
+          ) : null}
+        </div>
         {form.style === 'guardrails' ? (
-          <GuardrailsFields draft={draft} form={form} fields={fields} readOnly={readOnly} set={set} essentials={essentials} budget={budget} {...(startRateNow !== undefined ? { startRateNow } : {})} />
+          <GuardrailsFields
+            draft={draft}
+            form={form}
+            fields={fields}
+            readOnly={readOnly}
+            set={set}
+            essentials={essentials}
+            budget={budget}
+            level={level}
+            {...(startRateNow !== undefined ? { startRateNow } : {})}
+          />
         ) : form.style === 'floor-and-ceiling' ? (
           <fieldset className="flex min-w-0 flex-col gap-4" data-spend-style-settings="floor-and-ceiling">
             <legend className="mb-2 text-body font-medium text-stone-900">{copy.spendStyleFloorCeilingLegend}</legend>
@@ -107,7 +162,7 @@ export function SpendStyleSection({ draft, form, fields, readOnly, set, startRat
               <PercentInput
                 rowAligned
                 label={copy.spendStyleLowerLabel}
-                {...(lowerReadBack !== null ? { description: lowerReadBack } : {})}
+                {...(lowerHelp !== '' ? { description: lowerHelp } : {})}
                 value={shown(form.floorCeiling.lowerShare)}
                 invalidMessage={copy.profileInvalidPercent}
                 readOnly={readOnly}
@@ -157,8 +212,9 @@ function GuardrailsFields({
   set,
   essentials,
   budget,
+  level,
   startRateNow,
-}: Omit<SpendStyleSectionProps, 'startRateNow'> & { readonly essentials: string; readonly budget: boolean; readonly startRateNow?: number }) {
+}: Omit<SpendStyleSectionProps, 'startRateNow'> & { readonly essentials: string; readonly budget: boolean; readonly level: LevelBudget | null; readonly startRateNow?: number }) {
   const g = form.guardrails
   const put = (field: LivingField, p: Partial<GuardrailsEdit>) => set(field, { guardrails: { ...g, ...p } })
   const first = tablePerson(draft, 0, 0, 0)
@@ -195,9 +251,36 @@ function GuardrailsFields({
         : nowPercent !== null && startRateNow !== undefined
           ? { percent: nowPercent, line: (under * startRateNow * 100).toFixed(1), about: true }
           : null
-  const levelLine = slots.spendStyleRaiseTriggerHelp(raiseTrigger, levelStart)
-  const cutTimes = Number.isFinite(g.cutTriggerShare) ? { description: slots.spendStyleTriggerTimes('cut', timesOf(1 + g.cutTriggerShare)) } : {}
-  const raiseTimes = Number.isFinite(g.raiseTriggerShare) ? { description: slots.spendStyleTriggerTimes('raise', timesOf(1 - g.raiseTriggerShare)) } : {}
+  // Beside a typed start, this year's own share and which side of the level line it sits (U10's second read, A-W4): the
+  // first year's level test reads that share against the line (`guardrailsDue`).
+  const typedLine = g.start === 'typed' && Number.isFinite(g.typedRate) && Number.isFinite(g.raiseTriggerShare) ? under * g.typedRate : undefined
+  const levelNow =
+    typedLine !== undefined && nowPercent !== null && startRateNow !== undefined && Math.abs(startRateNow - typedLine) > 1e-12
+      ? { percent: nowPercent, above: startRateNow > typedLine }
+      : null
+  const levelLine = slots.spendStyleRaiseTriggerHelp(raiseTrigger, levelStart, levelNow)
+  // Each trigger's distance from the steady market while the spending share stands at 100%, with the start worked out
+  // (U10's second read, A-W1 fork (a)); a typed start moves it by its scale, so none there.
+  const calculated = g.start === 'calculated'
+  const cutTimes = Number.isFinite(g.cutTriggerShare)
+    ? { description: slots.spendStyleTriggerTimes('cut', timesOf(1 + g.cutTriggerShare), calculated ? triggerGap('cut', g.cutTriggerShare) : null) }
+    : {}
+  const raiseTimes = Number.isFinite(g.raiseTriggerShare)
+    ? { description: slots.spendStyleTriggerTimes('raise', timesOf(1 - g.raiseTriggerShare), calculated ? triggerGap('raise', g.raiseTriggerShare) : null) }
+    : {}
+  // A cut's dollars from the full lines on a level budget (A-W1 fork (a)), and the extras where it would take more.
+  const couple = draft.people.length > 1
+  const cutDollars =
+    level !== null && Number.isFinite(g.cutSize) && g.cutSize > 0
+      ? {
+          description: slots.spendStyleCutDollars(
+            formatMoney(Math.round(level.lines)),
+            formatMoney(Math.round(g.cutSize * level.lines)),
+            couple,
+            Math.round(g.cutSize * level.lines * 100) > Math.round(level.extras * 100) ? formatMoney(Math.round(level.extras)) : null,
+          ),
+        }
+      : {}
   return (
     <fieldset className="flex min-w-0 flex-col gap-6" data-spend-style-settings="guardrails">
       <legend className="mb-2 text-body font-medium text-stone-900">{copy.spendStyleGuardrailsLegend}</legend>
@@ -225,6 +308,7 @@ function GuardrailsFields({
           />
           <PercentInput
             label={copy.spendStyleCutSizeLabel}
+            {...cutDollars}
             value={shown(g.cutSize)}
             invalidMessage={copy.profileInvalidPercent}
             readOnly={readOnly}
@@ -277,7 +361,8 @@ function GuardrailsFields({
           onCheckedChange={(skipInflationAfterLoss) => put('style', { skipInflationAfterLoss })}
           className="items-start"
         />
-        <p className="pl-7.5 text-label text-stone-600">{copy.spendStyleSkipHelp}</p>
+        {/* With the box off, what having it off costs (U10's second read, A-H5), never the cost of having it on. */}
+        <p className="pl-7.5 text-label text-stone-600">{g.skipInflationAfterLoss ? copy.spendStyleSkipHelp : copy.spendStyleSkipOffHelp}</p>
       </div>
       <div className="flex flex-col gap-3">
         <ChoiceGroup<GuardrailsEdit['start']>

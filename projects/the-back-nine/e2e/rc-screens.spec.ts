@@ -9706,6 +9706,24 @@ for (const size of [
         // Row 1's lines, with no press.
         const n = await assertSeatLines(page, `${seed} ${size.name}`, ['spending-rule'])
         expect(n, `${seed}: row 1 drew its lines`).toBeGreaterThan(10)
+        // U10's second read: the three rows read down ONE column at every width, each under the one before (A-L1), and
+        // row 1's door sits right under its box, before its first line (A-L3).
+        const boxes = await page.evaluate(() =>
+          [...document.querySelectorAll('[data-assumption-seat^="spending-rule"]')].map((el) => {
+            const r = el.getBoundingClientRect()
+            return { left: Math.round(r.left), top: r.top, bottom: r.bottom }
+          }),
+        )
+        expect(new Set(boxes.map((b) => b.left)).size, `${seed}: the three rows share one left edge`).toBe(1)
+        for (let i = 1; i < boxes.length; i++) expect(boxes[i]!.top, `${seed}: row ${i + 1} sits under row ${i}`).toBeGreaterThanOrEqual(boxes[i - 1]!.bottom - 0.5)
+        const doorBelowBox = await page.evaluate(() => {
+          const row = document.querySelector('[data-assumption-seat="spending-rule"]')!
+          const box = row.querySelector('[data-settings-value]')!.getBoundingClientRect()
+          const door = row.querySelector('[data-settings-door]')!.getBoundingClientRect()
+          const line = row.querySelector('[data-settings-line]')!.getBoundingClientRect()
+          return door.top >= box.bottom - 0.5 && door.bottom <= line.top + 0.5
+        })
+        expect(doorBelowBox, `${seed}: row 1’s door between its box and its first line`).toBe(true)
         // Open each reading row, the plan's own first: by keyboard or a click (each seed does both); the summary is a 44 px
         // target. Its lines, its measured paragraphs in the quieter style, its expanded state; the other's sentence gone.
         for (const [s, keys] of [

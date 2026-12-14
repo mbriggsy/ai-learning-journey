@@ -2122,6 +2122,18 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
     // A limit held at the essentials in some year ("whichever is higher"): no sentence.
     const eitherDeepest = { ...FC_FACTS.deepest!, limit: { couple: lvl('lower', 66_300, 78_000), alone: lvl('essentials', 35_100, 58_500), lowerRatio: 0.85 } }
     expect(intro(view(DEV_SEEDS.floorceiling, runWith(headline(9), read({ ...shaped, deepest: eitherDeepest }, headline(9)))))).not.toContain('Its lower limit sits above that')
+    // U10's second read, chair row 2: a lower limit of 0, where no year is ever cut, so the reading has no pinned form; the
+    // sentence is composed from the draft: 100% of $78,000 together and 75% of it, $58,500, for one (hand arithmetic), each
+    // over the reading's floor ($46,800, $35,100). The hold's figures stay before it.
+    const zeroDraft = { ...DEV_SEEDS.floorceiling, spendingStyle: { style: 'floor-and-ceiling', lowerShare: 0, upperShare: 0.2 } } as ScenarioDraft
+    const zero = view(zeroDraft, runWith(headline(9), read({ ...shaped, deepest: undefined }, headline(9))))
+    expect(intro(zero)).toBe(
+      'Floor and Ceiling never asks you to spend less than the part of your spending that has to hold: $46,800 a year in today’s dollars while you are both living, and $35,100 once one of you is on your own. Its lower limit sits above that: 100% of what your plan spends, $78,000 a year for the two of you and $58,500 for one of you. A future can still run out of money.',
+    )
+    // The same where the pick ran out with no funded year on a limit (the measured state: 244 of 2,000 run out).
+    expect(intro(view(zeroDraft, runWith(headline(9), read({ ...shaped, deepest: { ranOut: true, limit: undefined } }, headline(9)))))).toContain('Its lower limit sits above that: 100% of what your plan spends, $78,000 a year')
+    // A floor the draft's limit does not clear: no sentence.
+    expect(intro(view(zeroDraft, runWith(headline(9), read({ ...shaped, deepest: undefined, coupleEssentials: { low: 78_000, high: 78_000 } }, headline(9)))))).not.toContain('Its lower limit')
     // Guardrails never carries it.
     expect(intro(gView)).not.toContain('Its lower limit')
     // Its own shares, not B9's: your plan's figures, with the door.

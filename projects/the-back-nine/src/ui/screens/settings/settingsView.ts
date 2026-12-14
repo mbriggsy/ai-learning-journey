@@ -92,6 +92,13 @@ export interface SettingsRow {
    *  `open` on first draw; `note`, on a row drawn closed, the one sentence always shown beside it that says what is
    *  inside (outside the disclosure, so it is true open or closed). Absent: the lines are always shown. */
   readonly fold?: { readonly open: boolean; readonly note?: string }
+  /** Rows of one block that the page keeps together in ONE column at every width (U10's second read, A-L1: the spending
+   *  style's three rows; split over the grid's two columns, a reading row sat under Roth and read as part of it). Absent:
+   *  a row of its own. */
+  readonly group?: 'spending-style'
+  /** The door sits right under the value box, before the lines (U10's second read, A-L3: the spending style's own row,
+   *  whose many lines pushed it far below the setting it changes). Absent: after the lines. */
+  readonly doorFirst?: true
 }
 
 export interface SettingsView {

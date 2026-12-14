@@ -6,6 +6,9 @@ import { test, pinPlantDay, REAL, REAL_DPR, PHONE, PHONE_DPR, FINAL_TIER_MS, SET
 // product's words, and a re-word would silently break the walk that reads it.
 import { copy, slots } from '../src/ui/copy'
 import { DEV_SEEDS, SEED_BUILD_YEAR } from '../src/ui/devSeeds'
+import type { ScenarioDraft } from '../src/store/memoryModel'
+import { formatMoney } from '../src/intake/moneyFormat'
+import { essentialsStepDown, levelBudgetOf } from '../src/ui/spendStyleFigures'
 import { ROUTE_ROWS, routeHash, routeOf } from '../src/ui/shell/routes'
 import { conversionLineChoice } from '../src/ui/rothLinePlan'
 import { claimStrategies } from '../src/ui/screens/retirement/socialSecurityView'
@@ -1619,8 +1622,12 @@ async function walkLivingDrawer(page: Page, outDir: string, key: string, rule: R
   await page.waitForTimeout(600)
   await expect(dialog.getByRole('radio', { name: RULE_NAME[rule] }), `the drawer opens on the plan’s ${RULE_NAME[rule]}`).toBeChecked()
   // What a cut never goes below, as the drawer composes it: a couple's form adds the year one of them is on their own.
-  const couple = ((DEV_SEEDS as unknown as Record<string, { people?: readonly unknown[] }>)[key]?.people?.length ?? 0) > 1
-  const essentials = slots.spendStyleEssentials(budget, couple)
+  const seed = (DEV_SEEDS as unknown as Record<string, ScenarioDraft | undefined>)[key]
+  const couple = (seed?.people.length ?? 0) > 1
+  // A level budget's essential lines in dollars and whether any steps down (U10's second read, A-W1 and A-W6), as the
+  // drawer composes them from its staged lines (the seed's own, unedited here).
+  const level = budget ? levelBudgetOf(seed?.budget) : null
+  const essentials = slots.spendStyleEssentials(budget, couple, level === null ? null : formatMoney(Math.round(level.essentials)), essentialsStepDown(seed?.budget, seed?.survivorSpendingRatio))
   const legend = (s: RuleStyle) => (s === 'guardrails' ? copy.spendStyleGuardrailsLegend : copy.spendStyleFloorCeilingLegend)
   const section = dialog.locator('[data-spend-style]')
   const toTop = async (el: Locator) => {
@@ -1960,16 +1967,23 @@ async function walkLowerZero(page: Page, outDir: string): Promise<void> {
   await lower.fill('0')
   await lower.press('Tab')
   await page.waitForTimeout(400)
-  await captureProved(page, path.join(outDir, '94-lower-zero-drawer'), `The Living drawer with ${FC}’s lower limit typed as 0, not yet saved`, [copy.spendStyleLowerLabel], dialog)
+  // U10's second read (chair row 2): what a lower limit of 0 does, under the box (proved since b9-101's section A).
+  await captureProved(page, path.join(outDir, '94-lower-zero-drawer'), `The Living drawer with ${FC}’s lower limit typed as 0, not yet saved`, [copy.spendStyleLowerLabel, copy.spendStyleLowerZero], dialog)
   await saveLivingDrawer(page, dialog)
   await showPage(page, hashOf('probability'), 'probability')
   await ruleRowsRead(page, 'the lower-limit-0 plan')
   const words = await page.locator('main.result').innerText()
   const self = copy.probabilityPlanTitle.toLowerCase()
-  await captureProved(page, path.join(outDir, '95-lower-zero-probability'), `Probability with ${FC} saved at a lower limit of 0`, [slots.probabilityRuleRow(FC, '')], page.locator('main.result'), {
+  // The lower limit composed from the draft where the reading has no pinned form (U10's second read, chair row 2).
+  const lowerAbove = slotHead((m) => slots.probabilityRuleLowerAbove(m, self, '', null, false))
+  await captureProved(page, path.join(outDir, '95-lower-zero-probability'), `Probability with ${FC} saved at a lower limit of 0`, [slots.probabilityRuleRow(FC, ''), lowerAbove], page.locator('main.result'), {
     neverBelow: words.includes(slots.probabilityRuleNeverBelow(FC, self, false)),
     neverBelowWithRunOuts: words.includes(slots.probabilityRuleNeverBelow(FC, self, true)),
   })
+  // Settings → Methodology on the same plan (`95a`): the limits line at 0, then the same zero line.
+  await showPage(page, hashOf('settings'), 'settings')
+  await pickTab(page, copy.settingsTabMethodology)
+  await captureProved(page, path.join(outDir, '95a-lower-zero-methodology'), `Settings → Methodology with ${FC} saved at a lower limit of 0`, [copy.settingsSpendRuleName, copy.spendStyleLowerZero], page.locator('main.result'))
   // The same plan with its one spending figure lowered (`96`): fewer futures run out, so the worst 1 in 10 is a funded
   // future that never went below the plan, and fact 2 prints the never-below sentence (recorded, never asserted).
   await showPage(page, hashOf('profile-expenses'), 'profile-expenses')

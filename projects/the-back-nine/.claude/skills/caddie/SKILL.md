@@ -115,10 +115,23 @@ Walk shapes:
   each other chart its switcher offers (`calibration-<chart>`), then the Medicare chart three years on
   (`calibration-medicare-later`); `charts.json` lists what was offered.
 - The spending-rule seeds' extras (`floorceiling`, `budgetguardrails`, `budget`, `dateguardrails`,
-  `datencguardrails`, each with `CADDIE_EXTRAS_ONLY=1`): a styled plan's Probability on both routes, and the
-  style-only pair driven through the tray onto Comparisons and Retirement Details, in states numbered in
-  user order. Walk the two date seeds alone with `--workers=1` and `CADDIE_FINAL_MS=480000`: this harness
-  reads no answer cache, and a styled date seed's final answer can run past the default 150 s.
+  `datencguardrails`, and `vault:recbudgetguardrails` through `VAULT_EXTRAS`), in states numbered in user
+  order: U7's (`05` to `41`: a styled plan's Probability on both routes, the style-only pair driven through
+  the tray onto Comparisons and Retirement Details), then U10's pre-walk of U8 and U9 (b9-99): every Tax
+  Strategies tab (`50-tax-<n>-<tab>`), Cash Flows with its CSV saved as `cash-flows.csv` (`51`), Retirement
+  Details' rule charts in the steady and rough futures (`42`–`45`, `52`–`53`), the Living drawer's spending
+  style section (`54`–`58`, never saved), Settings → Methodology's three seats, the closed row then opened
+  (`59`–`60`), a what-if that keeps the rule and lowers one budget line in five places (`61`–`66`) and the
+  same what-if moved to the other rule (`71`–`76`), Blueprint → Goals on the date route (`50`); LAST, on a
+  fresh load, `budgetguardrails` saved with a typed starting rate and the skip off (`80`–`85`) and saved on
+  Floor and Ceiling with its first essential line ending (`90`–`92`, the range form). `datesavedstale` walks
+  Apply's left-over note and Cash Flows' "your plan keeps none" reason (`20`–`21`). Each walker proves the
+  state's own catalog words before it captures and writes them to the state's `proof.json` (the page walk
+  of a styled seed writes the words each page is owed, unasserted); a `missing` list there is owed words the
+  page never drew, a finding. Walk the date seeds alone with `--workers=1` and `CADDIE_FINAL_MS=480000`: this
+  harness reads no answer cache, and a styled date seed's final answer can run past the default 150 s. A
+  full `dateguardrails` walk runs past one 10-minute tool call: split it, `CADDIE_NO_EXTRAS=1` (home, pages,
+  door) then `CADDIE_EXTRAS_ONLY=1`, into the same `CADDIE_RUN`.
 - `CADDIE_SOLVE_MS` widens a `solve:` walk's lockup on a slow box (a 4-core cloud box runs a
   full-precision solve past the default 300 s; CI budgets the same solve 1,500 s).
 - Retired at RC21 with the surfaces they drove: `intake:fork`, `paycheck`, `leftover`, `kept`,

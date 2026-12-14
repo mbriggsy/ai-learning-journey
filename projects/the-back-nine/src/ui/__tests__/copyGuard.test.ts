@@ -1819,6 +1819,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     // The Living drawer's spending style (the reacting-spending plan's U6).
     spendStyleCutAgeLabel: slots.spendStyleCutAgeLabel('Alex', false),
     spendStyleRaiseAgeLabel: slots.spendStyleRaiseAgeLabel('Alex', false),
+    spendStyleEssentials: `${slots.spendStyleEssentials(true, true)} ${slots.spendStyleEssentials(false, true)}`,
     spendStyleAgesWhose: slots.spendStyleAgesWhose('Alex’s', 'Sam', 'Sam’s'),
     spendStyleAgePast: slots.spendStyleAgePast('Alex', false, 82, 'Sam', 'Sam’s'),
     spendStyleStartThisYear: slots.spendStyleStartThisYear('4.1'),

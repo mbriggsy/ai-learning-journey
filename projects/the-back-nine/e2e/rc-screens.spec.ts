@@ -1119,12 +1119,18 @@ test.describe(`Gap 9's U7 · the spending rule's date on Probability at his wind
     const landed = await dateRuleFrame(page)
     console.log(`[u7-date-landed-frame] datencguardrails: ${JSON.stringify({ ...landed, metricsText: undefined })}`)
     expect(landed.halves, 'the halves inside the first frame after the landing').toBeLessThanOrEqual(REAL.height)
-    expect(landed.notes, 'the moved notes inside the first frame after the landing').toBeLessThanOrEqual(REAL.height)
+    // The what-if keeps the plan's Guardrails, so its half says it is read as entered (R23's row; U10's walk found it
+    // showed only while the half was loading). The row moves the notes under the halves down by its own height, on this
+    // seed past the frame: on a landed what-if the frame binds to the caveat, never at the cost of a line.
+    await expect(page.locator('[data-half="alternative"] [data-row-kind="rule-scope"]'), 'the landed what-if half says it is read as entered').toHaveText(
+      slots.probabilityRuleDateWhatIfRow(copy.spendStyleGuardrails),
+    )
+    expect(Math.abs(landed.notes - landed.halves - (f.notes - f.halves)), 'the moved notes still follow the halves, the same distance below').toBeLessThanOrEqual(1)
     for (const k of ['block', 'caveat'] as const) {
       expect(Math.abs(after[k].top - before[k].top), `the ${k}’s top moved at the landing`).toBeLessThanOrEqual(0.5)
       expect(Math.abs(after[k].bottom - before[k].bottom), `the ${k}’s bottom moved at the landing`).toBeLessThanOrEqual(0.5)
     }
-    await expect(page.locator('[data-half="alternative"] [data-reading-row]'), 'a what-if side shows no rule reading on this route').toHaveCount(0)
+    await expect(page.locator('[data-half="alternative"] [data-row-kind="rule"]'), 'a what-if side shows no rule reading on this route').toHaveCount(0)
   })
 
   test('?seed=dateguardrails: the block (with its figure where its state carries one) and the caveat closing the key-metric column inside the first frame; one caveat; the Medicare notes stay where they were (none to move); a style-only what-if (keeps pace with inflation) reads KTD16’s date-route line on Probability, Comparisons and Retirement Details', async ({ page }) => {

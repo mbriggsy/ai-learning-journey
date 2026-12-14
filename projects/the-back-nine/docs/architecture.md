@@ -580,7 +580,9 @@ CSS gives it (the viewBox scaling that once forced every word into HTML does not
   scroll and the handle may sit below, never at the cost of a line** (gap 9's U7, councils `wf_5caeedc6-ba0` and
   `wf_22a9236a-e6a`; written once CI held the caveat on both routes, 2026-12-12). On the date route the rule's row is
   the rule's date block under "Stopping then", and on a plan whose answer carries the Medicare-priced notes those notes
-  sit under the halves, inside the frame. **Retirement Details' Guardrails pair scrolls too: its frame binds to the
+  sit under the halves, inside the frame (once a what-if that keeps a spending style
+  lands, its half says it is read with spending as entered, and that row moves the notes down by its own height, so
+  they may follow by scroll: b9-99, U10's walk). **Retirement Details' Guardrails pair scrolls too: its frame binds to the
   lead paragraph (what a bar compares, and that 100% is not on plan) and both chart boxes; the year-by-year sentences,
   the key metrics, the caveat and the handle follow by scroll, never at the cost of a line** (gap 9's U8, council
   `wf_8e256fff-7bb`, which ruled the overflow a scroll before it was measured; written 2026-12-13 with the pair

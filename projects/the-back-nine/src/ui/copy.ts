@@ -9665,6 +9665,18 @@ export const slots = {
    *  name entered, so the clause speaks to "you". */
   spendStyleCutAgeLabel: (name: string, you: boolean): string => (you ? 'A cut can come only before you turn' : `A cut can come only before ${name} turns`),
   spendStyleRaiseAgeLabel: (name: string, you: boolean): string => (you ? 'A raise can come only before you turn' : `A raise can come only before ${name} turns`),
+  /** What a cut never goes below (R5l), in the drawer. A household of one reads the catalog's sentence as it stands. For a
+   *  couple the bare sentence promised more than the rule keeps: in a year one of them is on their own the engine steps
+   *  the essential lines that are not held whole, or the hold figure, down the way it steps the spending
+   *  (`cashTermsForYear` in `src/engine/simulate.ts`), and a cut is bounded by that lower figure (b9-98's fact-check of
+   *  the methodology seat found it). The second sentence is the seat's own, which that fact-check cleared
+   *  (`settingsSpendRuleNeverAsksBudget`'s and `settingsSpendRuleNeverAsksHold`'s), less the share: the drawer reads no run. */
+  spendStyleEssentials: (budget: boolean, couple: boolean): string => {
+    if (!couple) return budget ? copy.spendStyleEssentialsBudget : copy.spendStyleEssentialsHold
+    return budget
+      ? `${copy.spendStyleEssentialsBudget} Once one of you is on your own, the essential lines that step down are lower, and so is that limit.`
+      : `${copy.spendStyleEssentialsHold} Once one of you is on your own, that amount steps down the way the rest of your spending does.`
+  },
   /** Whose ages the two boxes read (R5g): the first person's, or the second's once the second is on their own. */
   spendStyleAgesWhose: (pronoun: string, otherMid: string, otherPossessive: string): string =>
     `The ages are ${pronoun}, or ${otherPossessive} if ${otherMid} is later on their own.`,

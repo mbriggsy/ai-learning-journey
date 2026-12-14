@@ -1866,6 +1866,10 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
     const base = { side, title, ...(answer.kind === 'date' ? { stopgap: copy.probabilitySurvivorStopgap } : {}) }
     // R23's row (gap 9's U9) takes the rule row's seat where the half carries no rule.
     const ruleRow = ruleRowFor(side, rule) ?? scope
+    // A landed reading that carries no headline rows (still working: a stop year's odds) keeps the seat's row, as the
+    // loading states below do. Without it R23's row showed while the what-if ran and left once its reading landed
+    // (U10's walk, `dateguardrails`: a what-if that keeps Guardrails stood with no word that its ring is as entered).
+    const seatRows = (reading: WhatIfReading): ReadingRow[] => (reading.kind !== 'headline' && ruleRow !== undefined ? [ruleRow] : [])
     const asPlan = { ring: planHalf.ring, rows: planRowsFor(side), ...(planHalf.barMedian !== undefined ? { barMedian: planHalf.barMedian } : {}) }
     switch (state.kind) {
       case 'empty':
@@ -1882,7 +1886,7 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
         }
         if (landed?.kind === 'reading') {
           const extras = landed.pair.extras
-          const rows = landed.pair.whatIf.kind === 'headline' && extras !== undefined ? headlineRows(landed.pair.whatIf.headline, extras, planClockYears, ruleRow) : []
+          const rows = landed.pair.whatIf.kind === 'headline' && extras !== undefined ? headlineRows(landed.pair.whatIf.headline, extras, planClockYears, ruleRow) : seatRows(landed.pair.whatIf)
           return {
             ...base,
             ring: ringOf(landed.pair.whatIf, startCalendarYear, planClockYears),
@@ -1899,7 +1903,7 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
       case 'words':
         return { ...base, ring: { kind: 'empty', caption: copy.snapshotRingNoReading }, loading: false, status: state.words, rows: [] }
       case 'ready': {
-        const rows = state.reading.kind === 'headline' && state.extras !== undefined ? headlineRows(state.reading.headline, state.extras, planClockYears, ruleRow) : []
+        const rows = state.reading.kind === 'headline' && state.extras !== undefined ? headlineRows(state.reading.headline, state.extras, planClockYears, ruleRow) : seatRows(state.reading)
         return {
           ...base,
           ring: ringOf(state.reading, startCalendarYear, planClockYears),

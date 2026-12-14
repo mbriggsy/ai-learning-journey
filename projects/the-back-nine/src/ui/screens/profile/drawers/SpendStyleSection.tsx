@@ -45,7 +45,7 @@ export interface SpendStyleSectionProps {
 
 export function SpendStyleSection({ draft, form, fields, readOnly, set, startRateNow }: SpendStyleSectionProps) {
   const budget = form.approach === 'budget'
-  const essentials = budget ? copy.spendStyleEssentialsBudget : copy.spendStyleEssentialsHold
+  const essentials = slots.spendStyleEssentials(budget, draft.people.length > 1)
   const period = form.period === 'month' ? 'month' : 'year'
   const medical = draft.health.oopMedicalAnnual
   return (

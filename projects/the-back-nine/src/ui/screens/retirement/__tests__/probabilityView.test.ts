@@ -2807,6 +2807,15 @@ describe('Gap 9’s U9: R23’s lines on Probability', () => {
     const other = reads(probabilityView(input(s, { whatIf: { pick: 'new', bundle: [TOTAL], view: null } })))
     expect(scopeRows(other.halves.alternative)).toEqual([ROW])
     expect(scopeRows(other.halves.compared), 'your plan’s half: none').toEqual([])
+    // The row stays once the what-if's reading lands, and while a newer run fades over it (U10's walk: it showed only
+    // while the half was loading, so the landed half printed its ring with no word that it is read as entered).
+    const planAt: WhatIfReading = { kind: 'offset', reading: DIP_CURVE[5]!, track: 'full' }
+    const landedView = readyView({ kind: 'offset', reading: DIP_CURVE[6]!, track: 'full' }, planAt)
+    const landed = reads(probabilityView(input(s, { whatIf: { pick: 'new', bundle: [TOTAL], view: landedView } })))
+    expect(landed.halves.alternative.ring.kind, 'the reading landed').toBe('face')
+    expect(scopeRows(landed.halves.alternative), 'landed: the row stays').toEqual([ROW])
+    const landedStyleOnly = reads(probabilityView(input(s, { whatIf: { pick: 'new', bundle: [lever('floor-and-ceiling')], view: landedView } })))
+    expect(scopeRows(landedStyleOnly.halves.alternative), 'landed, a style-only pair: still no row').toEqual([])
     const styleOnly = reads(probabilityView(input(s, { whatIf: { pick: 'new', bundle: [lever('floor-and-ceiling')], view: null } })))
     expect(scopeRows(styleOnly.halves.alternative), 'a style-only pair: KTD16’s line, no row').toEqual([])
     const keepsPace = reads(probabilityView(input(s, { whatIf: { pick: 'new', bundle: [lever('none'), TOTAL], view: null } })))

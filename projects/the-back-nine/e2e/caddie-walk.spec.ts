@@ -1,11 +1,11 @@
-import { expect, type CDPSession, type Page } from '@playwright/test'
+import { expect, type CDPSession, type Locator, type Page } from '@playwright/test'
 import * as fs from 'node:fs'
 import * as path from 'node:path'
 import { test, pinPlantDay, REAL, REAL_DPR, PHONE, PHONE_DPR, FINAL_TIER_MS, SETTLED_RESULT, gotoSeedFinal, settleLayout } from './reviewSurface'
 // Every word the walk presses or waits on is the CATALOG's, never re-typed here: a literal is a second copy of the
 // product's words, and a re-word would silently break the walk that reads it.
 import { copy, slots } from '../src/ui/copy'
-import { SEED_BUILD_YEAR } from '../src/ui/devSeeds'
+import { DEV_SEEDS, SEED_BUILD_YEAR } from '../src/ui/devSeeds'
 import { ROUTE_ROWS, routeHash, routeOf } from '../src/ui/shell/routes'
 import { conversionLineChoice } from '../src/ui/rothLinePlan'
 
@@ -141,6 +141,18 @@ const CROP_TARGETS = [
   { name: 'difference', selector: 'main.result [data-difference]' },
   { name: 'rule-facts', selector: 'main.result [data-rule-facts]' },
   { name: 'analysis-metric', selector: 'main.result [data-analysis-metric]' },
+  // Gap 9's U8 and U9 (U10's walk): R23's line on Snapshot's ring card, Retirement Details' rule charts (the Guardrails
+  // pair's lead and its two charts, Floor and Ceiling's one), the Living drawer's spending style section, and Settings →
+  // Methodology's three spending-style seats (each its own crop: they are three rows with no shared box).
+  { name: 'rule-scope', selector: 'main.result [data-rule-scope]' },
+  { name: 'rd-rule-lead', selector: 'main.result [data-rd-rule-lead]' },
+  { name: 'rd-rule-check', selector: 'main.result [data-chart="rd-rule-check"]' },
+  { name: 'rd-rule-spend', selector: 'main.result [data-chart="rd-rule-spend"]' },
+  { name: 'rd-rule-limits', selector: 'main.result [data-chart="rd-rule-limits"]' },
+  { name: 'spend-style', selector: '[role="dialog"] [data-spend-style]' },
+  { name: 'seat-spending-rule', selector: 'main.result [data-assumption-seat="spending-rule"]' },
+  { name: 'seat-spending-rule-guardrails', selector: 'main.result [data-assumption-seat="spending-rule-guardrails"]' },
+  { name: 'seat-spending-rule-floor-ceiling', selector: 'main.result [data-assumption-seat="spending-rule-floor-ceiling"]' },
 ] as const
 
 /** The Chrome-native colour-vision arms (CDP emulation — the same transform DevTools applies). */
@@ -216,6 +228,60 @@ async function captureState(page: Page, dir: string): Promise<void> {
 async function captureLanded(page: Page, dir: string): Promise<void> {
   fs.mkdirSync(dir, { recursive: true })
   await page.screenshot({ path: path.join(dir, 'landed.png'), scale: 'css' })
+}
+
+/**
+ * A state's proof (insight 196): the words a walker proved on the page before its capture, written as `proof.json` beside
+ * the capture, so a presence check reads the bundle against them (each word must sit in the state's `copy.txt` or
+ * `dialog.txt`). `asserted: false` marks words a page walk is owed but never waited on (the page walk captures each page
+ * as it settles; only the presence check reads those). `csv`: a file saved beside the capture that must hold `csvWords`.
+ */
+interface Proof {
+  readonly what: string
+  readonly words: readonly string[]
+  readonly asserted: boolean
+  readonly csv?: string
+  readonly csvWords?: readonly string[]
+  readonly observed?: Readonly<Record<string, unknown>>
+  /** Words the product owes this state that never showed (a soft proof's finding: the state is captured as it stands). */
+  readonly missing?: readonly string[]
+}
+
+function writeProof(dir: string, proof: Proof): void {
+  fs.mkdirSync(dir, { recursive: true })
+  fs.writeFileSync(path.join(dir, 'proof.json'), JSON.stringify(proof, null, 2))
+}
+
+/** Each word on the page as rendered text (innerText, the channel `copy.txt` captures), waited on. */
+async function proveWords(scope: Locator, words: readonly string[], who: string, timeout = 60_000): Promise<void> {
+  for (const w of words) await expect(scope, `${who}: “${w.slice(0, 90)}” never showed`).toContainText(w, { timeout, useInnerText: true })
+}
+
+/**
+ * Prove a state's own words, move the pointer off every chart, write the proof, then capture. `soft`: a word the product
+ * owes but may not draw (a state whose words are themselves under read) is waited on briefly and, where it never shows,
+ * recorded as `missing` in the proof and the state captured as it stands, never routed around: the walk's report reads
+ * every `missing` as a finding.
+ */
+async function captureProved(page: Page, dir: string, what: string, words: readonly string[], scope?: Locator, observed?: Proof['observed'], soft = false): Promise<void> {
+  const at = scope ?? page.locator('body')
+  const missing: string[] = []
+  if (!soft) await proveWords(at, words, path.basename(dir))
+  else {
+    for (const w of words) {
+      try {
+        await proveWords(at, [w], path.basename(dir), 20_000)
+      } catch {
+        missing.push(w)
+        console.log(`[caddie] FINDING ${dir}: the owed words never showed: “${w}”`)
+      }
+    }
+  }
+  await page.mouse.move(1, 1)
+  await page.waitForTimeout(300)
+  const present = words.filter((w) => !missing.includes(w))
+  writeProof(dir, { what, words: present, asserted: true, ...(observed !== undefined ? { observed } : {}), ...(missing.length > 0 ? { missing } : {}) })
+  await captureState(page, dir)
 }
 
 async function captureStateOnce(page: Page, dir: string, cdp: CDPSession): Promise<void> {
@@ -348,6 +414,11 @@ async function showPage(page: Page, hash: string, screen: string): Promise<void>
       { message: `${screen}: a chart never drew its series`, timeout: PAGE_RUNS_MS },
     )
     .toBe(true)
+  // Social Security's strategy runs show their waiting words with no busy flag (b9-99: on a still-working styled plan the
+  // page walk shot "Working out each strategy year by year…" before its notes, R23's line among them, had drawn).
+  if (screen === 'social-security') {
+    await expect(page.locator('main.result').getByText(copy.claimsRunsWaiting, { exact: true }), `${screen}: never got past its waiting words`).toHaveCount(0, { timeout: PAGE_RUNS_MS })
+  }
   await page.waitForTimeout(600) // the charts' ~250 ms morph and the drawers' settle
 }
 
@@ -1054,6 +1125,30 @@ interface SpendingRuleWalk {
 /** The laptop seam where the tray's column groups and Probability's two columns first sit side by side (insight 180). */
 const SEAM_1088 = { width: 1088, height: REAL.height } as const
 
+/** A rule's name by its style, the catalog's words. */
+const RULE_NAME = { guardrails: copy.spendStyleGuardrails, 'floor-and-ceiling': copy.spendStyleFloorCeiling } as const
+type RuleStyle = keyof typeof RULE_NAME
+const OTHER_RULE: Readonly<Record<RuleStyle, RuleStyle>> = { guardrails: 'floor-and-ceiling', 'floor-and-ceiling': 'guardrails' }
+
+/** The rule a dev seed's plan holds, from the seed itself (a `?vault=` plant names its base seed). */
+function seedRule(key: string): RuleStyle | undefined {
+  const s = (DEV_SEEDS as unknown as Record<string, { spendingStyle?: { style: string } } | undefined>)[key]?.spendingStyle?.style
+  return s === 'guardrails' || s === 'floor-and-ceiling' ? s : undefined
+}
+
+/** "spending as entered, without <rule>", cut from a catalog line that carries it (the Analysis lead's clause). */
+function asEntered(rule: string): string {
+  const s = slots.probabilityRuleRecommendedRow(rule)
+  const at = s.indexOf('spending as entered')
+  return s.slice(at, s.indexOf(rule, at) + rule.length)
+}
+/** R23's line's opening on a page that draws your plan's own run, Snapshot's "lower" form included. */
+const scopeLead = (rule: string): string => slots.ruleScopePlan(rule, '').trim().replace(/\.$/, '')
+/** R23's whole line on a page that draws your plan's own run, where your plan's style builds a rule. */
+const scopePlanLine = (rule: string): string => slots.ruleScopePlan(rule, slots.ruleScopePlanWhere(rule, true))
+/** A slot's words up to the first argument (the part no figure changes). */
+const slotHead = (render: (marker: string) => string): string => render('\u0000').split('\u0000')[0]!
+
 /**
  * Gap 9's U7: a styled plan's Probability on either route, and KTD16's style-only line on Probability, Comparisons and
  * Retirement Details. States are numbered in user order, so a panel bundle copies them as they stand. The style-only
@@ -1063,6 +1158,9 @@ const SEAM_1088 = { width: 1088, height: REAL.height } as const
  */
 async function walkSpendingRule(page: Page, outDir: string, key: string, w: SpendingRuleWalk): Promise<void> {
   const phone = (page.viewportSize()?.width ?? 0) < 768
+  // The plan's own rule (a styled seed), whose words each state proves; an unstyled seed proves the what-if's alone.
+  const planRule = seedRule(key)
+  const ruleName = planRule === undefined ? '' : RULE_NAME[planRule]
   const handle = page.getByRole('button', { name: copy.trayHandle, exact: true })
   const tray = page.locator('#b9-action-items')
   const busy = page.locator('main.result [aria-busy="true"]')
@@ -1097,6 +1195,7 @@ async function walkSpendingRule(page: Page, outDir: string, key: string, w: Spen
     await expect(block, `${key}: the rule’s date block never drew`).toHaveCount(1, { timeout: 60_000 })
     if ((await provisional.count()) > 0) {
       const before = await seat()
+      writeProof(path.join(outDir, '05-probability-provisional'), { what: 'Probability before the final answer: the rule’s date block, not final yet', words: [copy.probabilityRuleDateProvisional], asserted: true })
       await captureState(page, path.join(outDir, '05-probability-provisional'))
       const heldThroughCapture = (await provisional.count()) > 0
       await expect(page.locator(SETTLED_RESULT), `${key}: the final answer never landed`).toBeAttached({ timeout: SEED_FINAL_MS })
@@ -1126,7 +1225,12 @@ async function walkSpendingRule(page: Page, outDir: string, key: string, w: Spen
         .toBe(true)
     }
     await page.waitForTimeout(400)
-    await captureState(page, path.join(outDir, '10-probability'))
+    await captureProved(
+      page,
+      path.join(outDir, '10-probability'),
+      w.route === 'retired' ? 'Probability as the plan opens: your plan’s rule row read' : 'Probability as the plan opens: the rule’s date block, final',
+      [w.route === 'retired' ? slots.probabilityRuleRow(ruleName, '') : asEntered(ruleName)],
+    )
   }
 
   if (w.odds === true) {
@@ -1141,13 +1245,13 @@ async function walkSpendingRule(page: Page, outDir: string, key: string, w: Spen
       await page.waitForTimeout(800)
     }
     await pickChart(copy.probabilityChartRings, copy.probabilityChartOdds)
-    await captureState(page, path.join(outDir, '11-probability-odds'))
+    await captureProved(page, path.join(outDir, '11-probability-odds'), 'Odds by stop year, its notes saying each bar is as entered (U9)', [slots.probabilityRuleOddsNote(ruleName)])
     if (w.seam === true && !phone) {
       await page.setViewportSize(SEAM_1088)
       await page.waitForTimeout(800)
-      await captureState(page, path.join(outDir, '13-probability-odds-1088'))
+      await captureProved(page, path.join(outDir, '13-probability-odds-1088'), 'Odds by stop year at the 1088 px seam', [slots.probabilityRuleOddsNote(ruleName)])
       await pickChart(copy.probabilityChartOdds, copy.probabilityChartRings)
-      await captureState(page, path.join(outDir, '12-probability-1088'))
+      await captureProved(page, path.join(outDir, '12-probability-1088'), 'Probability’s rings at the 1088 px seam', [asEntered(ruleName)])
       await page.setViewportSize(REAL)
       await page.waitForTimeout(800)
     } else await pickChart(copy.probabilityChartOdds, copy.probabilityChartRings)
@@ -1193,13 +1297,18 @@ async function walkSpendingRule(page: Page, outDir: string, key: string, w: Spen
   }
   await row.scrollIntoViewIfNeeded()
   await page.waitForTimeout(400)
-  await captureState(page, path.join(outDir, '20-tray-style-only'))
+  await captureProved(page, path.join(outDir, '20-tray-style-only'), `The tray after Refresh, the Retirement spending row on ${pick}`, [pick], tray)
   if (phone) await page.keyboard.press('Escape')
   else await handle.click()
   await expect(tray, 'the tray never shut').toHaveCount(0, { timeout: 10_000 })
   await page.evaluate(() => window.scrollTo(0, 0))
   await page.waitForTimeout(600)
-  await captureState(page, path.join(outDir, '21-probability-style-only'))
+  await captureProved(
+    page,
+    path.join(outDir, '21-probability-style-only'),
+    'Probability with the tray shut, a style-only what-if beside your plan',
+    [w.route === 'retired' ? slots.probabilityRuleRow(pick, '') : slots.probabilityRuleDateStyleOnlyPlan(false, '\u0000').split('\u0000')[0]!.trim()],
+  )
 
   // The comparing tabs. The line's first sentence opens the metric on each chart, or the walk is not on a style-only pair.
   const lineOpens = slots.analysisStyleOnly(copy.probabilityPickNew, copy.probabilityPlanTitle.toLowerCase(), { kind: 'unshown' }).split('. ')[0]!
@@ -1216,6 +1325,7 @@ async function walkSpendingRule(page: Page, outDir: string, key: string, w: Spen
     // Off the chart before the capture (a hovered series draws its tooltip over the rows).
     await page.mouse.move(1, 1)
     await page.waitForTimeout(500)
+    writeProof(path.join(outDir, state), { what: `${label}: the style-only pair’s line opening the metric`, words: [lineOpens], asserted: true })
     await captureState(page, path.join(outDir, state))
   }
   await showPage(page, hashOf('comparisons'), 'comparisons')
@@ -1228,18 +1338,621 @@ async function walkSpendingRule(page: Page, outDir: string, key: string, w: Spen
   await chart(copy.rdChartSpendingComparison, '41-details-spending')
 }
 
+// ── Gap 9's U10 pre-walk (b9-99): the states U8 and U9 put behind a click, in user order, each proved before capture ──
+// U8's rule charts in both futures, U9's R23 lines on the pages a page walk never reaches in that state (each Tax
+// Strategies tab, Cash Flows with its CSV, a what-if or the recommendation drawn), the Living drawer's spending style
+// section, Settings → Methodology's three seats, and the branches no shipped seed carries (a typed starting rate, the skip
+// off). Numbered so a seed's states sort in user order after U7's (`05` to `41`, `walkSpendingRule`).
+
+const isPhone = (page: Page): boolean => (page.viewportSize()?.width ?? 0) < 768
+const trayOf = (page: Page): Locator => page.locator('#b9-action-items')
+const handleOf = (page: Page): Locator => page.getByRole('button', { name: copy.trayHandle, exact: true })
+
+async function openTray(page: Page): Promise<void> {
+  if (await trayOf(page).isVisible()) return
+  await handleOf(page).click()
+  await expect(trayOf(page), 'the tray never opened').toBeVisible({ timeout: 30_000 })
+  await page.waitForTimeout(400)
+}
+
+async function shutTray(page: Page): Promise<void> {
+  if ((await trayOf(page).count()) === 0) return
+  if (isPhone(page)) await page.keyboard.press('Escape')
+  else await handleOf(page).click()
+  await expect(trayOf(page), 'the tray never shut').toHaveCount(0, { timeout: 10_000 })
+  await page.evaluate(() => window.scrollTo(0, 0))
+  await page.waitForTimeout(600)
+}
+
+/** Refresh, the what-if's own landing (`landed`), nothing busy, then the tray open again on its landed words (on the
+ *  phone a Refresh that ran shuts the sheet onto the page) with Apply's state read from a landed reading. */
+async function refreshTray(page: Page, who: string, landed: () => Promise<void>): Promise<void> {
+  const tray = trayOf(page)
+  await tray.locator('[data-tray-refresh]').click()
+  if (isPhone(page)) await expect(tray, `${who}: Refresh never shut the sheet`).toHaveCount(0, { timeout: 10_000 })
+  await landed()
+  await expect(page.locator('main.result [aria-busy="true"]'), `${who}: the what-if left a part of the page busy`).toHaveCount(0, { timeout: 180_000 })
+  await page.waitForTimeout(600)
+  await openTray(page)
+  await expect(tray.locator('[data-tray-words]'), `${who}: the edit still waits for Refresh`).not.toHaveText(copy.trayPending, { timeout: 10_000 })
+}
+
+/** The first named discretionary line of a seed's budget: the cheapest other lever a budget plan's tray offers (one box,
+ *  no new run kind; the U7 fit arm's "an extra line lowered"). */
+function trayLineOf(key: string): string {
+  const budget = (DEV_SEEDS as unknown as Record<string, { budget?: readonly { label: string; tier: string }[] }>)[key]?.budget ?? []
+  const line = budget.find((l) => l.tier === 'discretionary' && l.label !== '')
+  if (line === undefined) throw new Error(`[walk setup] seed:${key} has no named discretionary budget line`)
+  return line.label
+}
+
+/** That line lowered by `by` dollars a year, through its own box. */
+async function lowerTrayLine(page: Page, name: string, by: number): Promise<void> {
+  const box = trayOf(page).getByLabel(slots.workbenchRailLineAmount(name), { exact: true })
+  await box.scrollIntoViewIfNeeded()
+  const was = Number((await box.inputValue()).replace(/[^0-9]/g, ''))
+  expect(was, `[walk setup] the "${name}" line reads`).toBeGreaterThan(by)
+  await box.fill(String(was - by))
+  await box.press('Enter')
+}
+
+/** The tray's Retirement spending row set to a style, by its name. */
+async function pickTrayStyle(page: Page, name: string): Promise<void> {
+  const row = trayOf(page).locator('[data-tray-row="spending-style"]')
+  await row.scrollIntoViewIfNeeded()
+  await row.getByRole('combobox', { name: copy.trayStyleTitle }).click()
+  await page.getByRole('option', { name, exact: true }).click({ timeout: 15_000 })
+  await expect(page.getByRole('listbox')).toHaveCount(0)
+}
+
+/** All retired: the what-if's own rule row read, naming `rule`, the half no longer fading (never the pending form, which
+ *  opens with the same words). */
+async function leftRuleLanded(page: Page, rule: string): Promise<void> {
+  await page.waitForFunction(
+    (start) => {
+      const r = document.getElementById('probability-rule-alternative')
+      const shown = r?.querySelector(':scope > p > span:first-child')?.textContent ?? ''
+      return r?.getAttribute('data-rule-row') === 'read' && shown.startsWith(start) && document.querySelector('[data-half="alternative"] .opacity-40') === null
+    },
+    slots.probabilityRuleRow(rule, ''),
+    { timeout: 180_000 },
+  )
+}
+
+/** The comparing tabs' runs settled: a chart or its words, nothing busy, past "still working out the plans". */
+async function analysisSettled(page: Page, who: string): Promise<void> {
+  await expect(page.locator('[data-analysis-body] .highcharts-series-group, [data-analysis-words]').first(), `${who}: neither a chart nor its words`).toBeAttached({ timeout: 90_000 })
+  await expect(page.locator('[data-analysis-panel] [aria-busy="true"]'), `${who}: the runs never settled`).toHaveCount(0, { timeout: 90_000 })
+  await expect(page.locator('[data-analysis-words]', { hasText: copy.analysisRunsWaiting }), `${who}: still working out the plans`).toHaveCount(0, { timeout: 90_000 })
+  await page.waitForTimeout(500)
+}
+
+/** A comparing tab's chart, picked from the panel's title menu by its words where it is not the one shown. */
+async function showAnalysisChart(page: Page, screen: 'comparisons' | 'retirement-details', label: string): Promise<void> {
+  await showPage(page, hashOf(screen), screen)
+  const menu = page.locator('[data-analysis-panel] h2 button')
+  if ((await menu.innerText()).trim() !== label) {
+    await menu.click()
+    await page.getByRole('menuitemradio', { name: label, exact: true }).click({ timeout: 15_000 })
+  }
+  await analysisSettled(page, label)
+}
+
+/** The rule chart menu items Retirement Details offers (every "Guardrails on …" and "Floor and Ceiling on …"). */
+async function ruleChartItems(page: Page): Promise<string[]> {
+  await showPage(page, hashOf('retirement-details'), 'retirement-details')
+  await page.locator('[data-analysis-panel] h2 button').click()
+  await expect(page.getByRole('menuitemradio').first(), 'the chart menu never opened').toBeVisible({ timeout: 10_000 })
+  const items = (await page.getByRole('menuitemradio').allInnerTexts()).map((t) => t.trim())
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('menuitemradio')).toHaveCount(0)
+  const heads = [slots.rdGuardrailsOf(''), slots.rdFloorCeilingOf('')]
+  return items.filter((t) => heads.some((h) => t.startsWith(h)))
+}
+
+/** The future select at the panel's top right, set to `label` where it is not already. */
+async function pickFuture(page: Page, label: string): Promise<void> {
+  const select = page.locator('[data-analysis-panel]').getByRole('combobox', { name: copy.taxStratMarketLabel })
+  if ((await select.innerText()).trim() === label) return
+  await select.click()
+  await page.getByRole('option', { name: label, exact: true }).click()
+  await expect(page.getByRole('listbox')).toHaveCount(0)
+  await analysisSettled(page, label)
+}
+
+const FUTURES = [
+  { name: 'steady', label: copy.workbenchViewSteady },
+  { name: 'rough', label: copy.workbenchViewRough },
+] as const
+
+/**
+ * Retirement Details' rule chart (U8) picked by its menu words, in the steady future and then the rough one: two states,
+ * each proved by its title, its future and (the Guardrails pair) the lead's warning, with every chart's series drawn.
+ */
+async function captureRuleCharts(page: Page, outDir: string, first: number, slug: string, label: string, style: RuleStyle, extra: readonly string[] = []): Promise<void> {
+  await showAnalysisChart(page, 'retirement-details', label)
+  const ids = style === 'guardrails' ? ['rd-rule-check', 'rd-rule-spend'] : ['rd-rule-limits']
+  for (const [i, f] of FUTURES.entries()) {
+    await pickFuture(page, f.label)
+    for (const id of ids) await expect(page.locator(`[data-chart="${id}"] .highcharts-series-group`), `${label} ${f.name}: ${id} never drew`).toBeAttached({ timeout: 90_000 })
+    await settleLayout(page)
+    await captureProved(
+      page,
+      path.join(outDir, `${first + i}-details-${slug}-${f.name}`),
+      `Retirement Details, “${label}”, the ${f.name} future (${ids.join(' and ')})`,
+      [label, f.label, ...(style === 'guardrails' ? [copy.rdRuleNotOnPlan] : []), ...extra],
+      page.locator('main.result'),
+    )
+  }
+}
+
+/** Cash Flows' Summary showing one run, by the plan select's words, its table landed. */
+async function showCashFlows(page: Page, pick: string): Promise<void> {
+  await showPage(page, hashOf('cash-flows'), 'cash-flows')
+  await pickTab(page, copy.cashFlowsTabSummary)
+  const select = page.locator('[data-cash-flows-controls]').getByRole('combobox', { name: copy.cashFlowsPlanLabel })
+  if ((await select.innerText()).trim() !== pick) {
+    await select.click()
+    await page.getByRole('option', { name: pick, exact: true }).click({ timeout: 15_000 })
+    await expect(page.getByRole('listbox')).toHaveCount(0)
+  }
+  await expect(page.locator('[data-table-frame]'), `Cash Flows (${pick}): the table never landed`).toBeVisible({ timeout: FINAL_TIER_MS })
+  await expect(page.locator('[data-table-frame][data-busy]')).toHaveCount(0, { timeout: FINAL_TIER_MS })
+  await page.evaluate(() => window.scrollTo(0, 0))
+  await page.waitForTimeout(600)
+}
+
+/** The Download button's file, saved beside the state as `cash-flows.csv` (the byte-order mark dropped). */
+async function saveCashFlowsCsv(page: Page, dir: string): Promise<string> {
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: copy.cashFlowsDownloadLabel }).click()])
+  const text = fs.readFileSync((await download.path())!, 'utf8').replace(/^\uFEFF/, '')
+  fs.writeFileSync(path.join(dir, 'cash-flows.csv'), text)
+  await page.evaluate(() => window.scrollTo(0, 0))
+  return text
+}
+
+/**
+ * Tax → Tax Strategies, each tab the page offers, one state a tab (`<first>-tax-<n>-<tab>`). Calibration proves R23's
+ * line; on the other tabs the strategies form of the line is proved where `strategiesLine` says it is owed (a plan with a
+ * saved strategy) and the tab draws more than its waiting words (`copy.taxStratWaiting`: Summary, Comparison and Details
+ * fill in only once a Find has run in this session), and otherwise only recorded (`observed.r23`).
+ */
+async function walkTaxTabs(page: Page, outDir: string, first: number, rule: string, strategiesLine: boolean): Promise<void> {
+  await showPage(page, hashOf('tax-strategies'), 'tax-strategies')
+  const tabs = (await page.locator('main.result').getByRole('tab').allInnerTexts()).map((t) => t.trim()).filter((t) => t !== '')
+  const strategies = slots.ruleScopeStrategies(rule, slots.ruleScopePlanWhere(rule, true))
+  for (const [i, tab] of tabs.entries()) {
+    await pickTab(page, tab)
+    if (tab === copy.taxStratTabCalibration) await calibrationSettled(page)
+    else {
+      await expect(page.locator('main.result [aria-busy="true"]'), `${tab}: stayed busy`).toHaveCount(0, { timeout: PAGE_RUNS_MS })
+      await page.evaluate(() => window.scrollTo(0, 0))
+      await page.waitForTimeout(600)
+    }
+    const dir = path.join(outDir, `${first}-tax-${i + 1}-${slugify(tab)}`)
+    const calibration = tab === copy.taxStratTabCalibration
+    const waiting = (await page.locator('main.result').getByText(copy.taxStratWaiting, { exact: true }).count()) > 0
+    const owed = calibration ? [scopePlanLine(rule)] : waiting ? [copy.taxStratWaiting] : strategiesLine ? [strategies] : []
+    const r23 = (await page.locator('main.result').innerText()).replace(/[\s\u200b]+/g, ' ').includes(strategies.replace(/[\s\u200b]+/g, ' '))
+    await captureProved(page, dir, `Tax Strategies → ${tab}${calibration ? ', R23’s line' : ''}`, [tab, ...owed], page.locator('main.result'), calibration ? undefined : { r23, waiting })
+  }
+}
+
+/**
+ * Profile → Expenses → the Living expenses drawer on a styled plan (`54`–`58`): as it opens; scrolled to its spending style
+ * section; scrolled to the rule's own settings (Guardrails' cut and raise groups with U8's trigger labels, or Floor and
+ * Ceiling's two limits and its hold question); then, never saved, the other rule chosen and "keeps pace with inflation"
+ * chosen. The section draws no disclosure of its own (its help is plain paragraphs), so there is none to open. Closed by
+ * Cancel, the changes dropped.
+ */
+async function walkLivingDrawer(page: Page, outDir: string, key: string, rule: RuleStyle, budget: boolean): Promise<void> {
+  await showPage(page, hashOf('profile-expenses'), 'profile-expenses')
+  await page.locator('main.result [data-profile-card="living"]').click()
+  const dialog = page.getByRole('dialog', { name: copy.profileKindLiving })
+  await expect(dialog, 'the Living card opened no drawer').toBeVisible({ timeout: 30_000 })
+  await page.waitForTimeout(600)
+  await expect(dialog.getByRole('radio', { name: RULE_NAME[rule] }), `the drawer opens on the plan’s ${RULE_NAME[rule]}`).toBeChecked()
+  // What a cut never goes below, as the drawer composes it: a couple's form adds the year one of them is on their own.
+  const couple = ((DEV_SEEDS as unknown as Record<string, { people?: readonly unknown[] }>)[key]?.people?.length ?? 0) > 1
+  const essentials = slots.spendStyleEssentials(budget, couple)
+  const legend = (s: RuleStyle) => (s === 'guardrails' ? copy.spendStyleGuardrailsLegend : copy.spendStyleFloorCeilingLegend)
+  const section = dialog.locator('[data-spend-style]')
+  const toTop = async (el: Locator) => {
+    await el.evaluate((n) => n.scrollIntoView({ block: 'start' }))
+    await page.waitForTimeout(300)
+  }
+  await captureProved(page, path.join(outDir, '54-drawer-living-open'), 'The Living expenses drawer as it opens', [copy.spendStyleLegend, legend(rule), essentials], dialog)
+  await toTop(section)
+  await captureProved(page, path.join(outDir, '55-drawer-living-style'), 'The drawer scrolled to its spending style section', [copy.spendStyleLegend, legend(rule), essentials], dialog)
+  if (rule === 'guardrails') {
+    await toTop(dialog.locator('[data-spend-style-group="cut"]'))
+    await captureProved(page, path.join(outDir, '56-drawer-living-settings'), 'The drawer at Guardrails’ cut and raise settings (U8’s trigger labels)', [copy.spendStyleCutTriggerLabel, copy.spendStyleRaiseTriggerLabel, copy.spendStyleRaiseTriggerHelp, copy.spendStyleSkipLabel], dialog)
+  } else {
+    await toTop(dialog.locator('[data-spend-style-settings="floor-and-ceiling"]'))
+    await captureProved(page, path.join(outDir, '56-drawer-living-settings'), 'The drawer at Floor and Ceiling’s limits and its hold question', [copy.spendStyleLowerLabel, copy.spendStyleUpperLabel, essentials], dialog)
+  }
+  const other = OTHER_RULE[rule]
+  await dialog.locator(`[data-choice-group="living-style"] label[data-choice="${other}"]`).click()
+  await expect(dialog.locator(`[data-spend-style-settings="${other}"]`), `${RULE_NAME[other]} chosen drew no settings`).toBeVisible()
+  await toTop(section)
+  await captureProved(page, path.join(outDir, `57-drawer-living-${slugify(RULE_NAME[other])}-chosen`), `${RULE_NAME[other]} chosen in the drawer, not saved`, [legend(other), essentials], dialog)
+  await dialog.locator('[data-choice-group="living-style"] label[data-choice="none"]').click()
+  await expect(dialog.getByRole('radio', { name: copy.spendStyleNone })).toBeChecked()
+  await expect(dialog.locator('[data-spend-style-settings]'), 'keeps pace chosen still draws a rule’s settings').toHaveCount(0)
+  await toTop(section)
+  await captureProved(page, path.join(outDir, '58-drawer-living-keeps-pace-chosen'), '“Keeps pace with inflation” chosen in the drawer, not saved', [copy.spendStyleLegend, copy.spendStyleNone], dialog)
+  await dialog.getByRole('button', { name: copy.profileDrawerCancel, exact: true }).click()
+  const drop = page.getByRole('button', { name: copy.profileUnsavedDrop, exact: true })
+  await page.waitForTimeout(400)
+  if (await drop.isVisible()) await drop.click()
+  await expect(page.getByRole('dialog'), 'the drawer never closed').toHaveCount(0, { timeout: 10_000 })
+}
+
+/**
+ * Settings → Methodology's three spending-style seats (U9 part B, `59`–`60`): as it opens (the plan's own rule's row open,
+ * the other closed under its name with its one sentence), then the closed row opened by its summary.
+ */
+async function walkMethodology(page: Page, outDir: string, rule: RuleStyle, first = 59, slug = 'methodology', extra: readonly string[] = []): Promise<void> {
+  await showPage(page, hashOf('settings'), 'settings')
+  await pickTab(page, copy.settingsTabMethodology)
+  const seat = (s: RuleStyle) => `[data-assumption-seat="${s === 'guardrails' ? 'spending-rule-guardrails' : 'spending-rule-floor-ceiling'}"]`
+  const other = OTHER_RULE[rule]
+  const inside = (s: RuleStyle) => (s === 'guardrails' ? copy.settingsSpendRuleGuardrailsIntro : copy.settingsSpendRuleBetweenLimits)
+  await expect(page.locator(`${seat(rule)} details`), 'the plan’s own rule’s row is not open').toHaveAttribute('open', '', { timeout: 30_000 })
+  await expect(page.locator(`${seat(other)} details`), 'the other rule’s row is not closed').not.toHaveAttribute('open')
+  await captureProved(
+    page,
+    path.join(outDir, `${first}-${slug}-open`),
+    `Settings → Methodology as it opens: ${RULE_NAME[rule]}’s row open, ${RULE_NAME[other]}’s closed`,
+    [copy.settingsSpendRuleName, copy.settingsSpendRuleDoor, inside(rule), slots.settingsSpendRuleOtherNote(RULE_NAME[other]), ...extra],
+    page.locator('main.result'),
+  )
+  await page.locator(`${seat(other)} summary`).click()
+  await expect(page.locator(`${seat(other)} details`), 'the closed row never opened').toHaveAttribute('open', '')
+  await settleLayout(page)
+  await captureProved(page, path.join(outDir, `${first + 1}-${slug}-other-opened`), `Settings → Methodology with ${RULE_NAME[other]}’s row opened`, [inside(rule), inside(other)], page.locator('main.result'))
+}
+
+/** The five places a what-if is read (`<first>`–`<first + 5>`): the tray after Refresh, Probability with the tray shut,
+ *  Comparisons' assets chart, Retirement Details' income comparison, and Cash Flows beside your plan and alone. */
+interface WhatIfPlaces {
+  readonly tray: readonly string[]
+  readonly probability: readonly string[]
+  readonly tabs: readonly string[]
+  readonly paired: readonly string[]
+  readonly alone?: readonly string[]
+}
+
+async function captureWhatIfPlaces(page: Page, outDir: string, first: number, slug: string, what: string, words: WhatIfPlaces, details = true, soft = false): Promise<void> {
+  const main = page.locator('main.result')
+  await captureProved(page, path.join(outDir, `${first}-${slug}-tray`), `${what}: the tray after Refresh`, words.tray, trayOf(page))
+  await shutTray(page)
+  await captureProved(page, path.join(outDir, `${first + 1}-${slug}-probability`), `${what}: Probability with the tray shut`, words.probability, main, undefined, soft)
+  await showAnalysisChart(page, 'comparisons', copy.cmpChartAssets)
+  await captureProved(page, path.join(outDir, `${first + 2}-${slug}-comparisons-assets`), `${what}: Comparisons, ${copy.cmpChartAssets}`, words.tabs, main, undefined, soft)
+  if (details) {
+    await showAnalysisChart(page, 'retirement-details', copy.rdChartIncomeComparison)
+    await captureProved(page, path.join(outDir, `${first + 3}-${slug}-details-income`), `${what}: Retirement Details, ${copy.rdChartIncomeComparison}`, words.tabs, main, undefined, soft)
+  }
+  await showCashFlows(page, copy.cashFlowsPickPaired)
+  await captureProved(page, path.join(outDir, `${first + 4}-${slug}-cash-flows-paired`), `${what}: Cash Flows, ${copy.cashFlowsPickPaired}`, words.paired, main, undefined, soft)
+  if (words.alone !== undefined) {
+    await showCashFlows(page, copy.probabilityPickNew)
+    await captureProved(page, path.join(outDir, `${first + 5}-${slug}-cash-flows-alone`), `${what}: Cash Flows on the what-if alone`, words.alone, main, undefined, soft)
+  }
+}
+
+/** The pair line's opening on Cash Flows' "Your plan beside the what-if" (the sentence before its "where"). */
+const pairedOpens = (rule: string | null): string => slots.ruleScopePaired(copy.probabilityPickNew, rule, false, '').trim()
+/** The comparing tabs' line for a pair that differs in a style and another lever: what follows its two names. */
+const stylePairHead = (): string => slots.analysisStylePair('\u0000', '\u0001', { kind: 'none' }).split('\u0001')[1]!.trim()
+
+/** A saved change through the Living drawer, its run landed: the drawer's Save, then the re-figured answer settled. */
+async function saveLivingDrawer(page: Page, dialog: Locator): Promise<void> {
+  await dialog.getByRole('button', { name: copy.profileDrawerSave, exact: true }).click()
+  await expect(page.getByRole('dialog'), 'the Living drawer refused its Save').toHaveCount(0, { timeout: 10_000 })
+  await page.locator('main.result[data-answer-refiguring]').waitFor({ state: 'attached', timeout: 10_000 }).catch(() => {})
+  await expect(page.locator(SETTLED_RESULT), 'the saved plan’s answer never settled').toBeAttached({ timeout: SEED_FINAL_MS })
+}
+
+/** Probability's rule rows all read (retired), the page settled. */
+async function ruleRowsRead(page: Page, who: string): Promise<void> {
+  await expect
+    .poll(
+      () =>
+        page.evaluate(() => {
+          const rows = [...document.querySelectorAll('[data-rule-row]')]
+          return rows.length > 0 && rows.every((r) => r.getAttribute('data-rule-row') === 'read')
+        }),
+      { message: `${who}: a rule row never read`, timeout: PAGE_RUNS_MS },
+    )
+    .toBe(true)
+  await page.waitForTimeout(400)
+}
+
+/**
+ * `?seed=budgetguardrails` past U7's `10-probability` (A3 to A10 of the U10 brief): every Tax Strategies tab, Cash Flows with
+ * its CSV, the Guardrails pair in both futures, the Living drawer, the methodology seat; a what-if that keeps Guardrails
+ * and lowers one line (`61`–`66`), then the same what-if moved to Floor and Ceiling (`71`–`76`); LAST, on a fresh load, a
+ * typed starting rate and the skip off saved through the drawer (`80`–`84`, branches no shipped seed carries).
+ */
+async function walkBudgetGuardrails(page: Page, outDir: string): Promise<void> {
+  const key = 'budgetguardrails'
+  const G = copy.spendStyleGuardrails
+  const FC = copy.spendStyleFloorCeiling
+  const plan = copy.probabilityPlanTitle.toLowerCase()
+  await walkTaxTabs(page, outDir, 50, G, false)
+  await showCashFlows(page, copy.workbenchRailPlanLabel)
+  const cf = path.join(outDir, '51-cash-flows')
+  await captureProved(page, cf, 'Cash Flows on your plan, R23’s line (its CSV saved beside it)', [scopePlanLine(G)], page.locator('main.result'))
+  const csv = await saveCashFlowsCsv(page, cf)
+  writeProof(cf, { what: 'Cash Flows on your plan, R23’s line (its CSV saved beside it)', words: [scopePlanLine(G)], asserted: true, csv: 'cash-flows.csv', csvWords: [scopePlanLine(G)] })
+  expect(csv, 'the CSV never closes on R23’s line').toContain(scopePlanLine(G))
+  await captureRuleCharts(page, outDir, 52, 'guardrails', slots.rdGuardrailsOf(plan), 'guardrails')
+  await walkLivingDrawer(page, outDir, 'budgetguardrails', 'guardrails', true)
+  await walkMethodology(page, outDir, 'guardrails')
+
+  // A8: a what-if that keeps Guardrails and lowers one discretionary line.
+  const line = trayLineOf(key)
+  await showPage(page, hashOf('probability'), 'probability')
+  await openTray(page)
+  await lowerTrayLine(page, line, 4_000)
+  await refreshTray(page, 'a line lowered', () => leftRuleLanded(page, G))
+  const ringSide = slots.analysisStyleSide(copy.probabilityPickNew, G, 'ring')
+  await captureWhatIfPlaces(page, outDir, 61, 'whatif', `A what-if that keeps ${G} and lowers “${line}” by $4,000`, {
+    tray: [line, copy.workbenchRailApply],
+    probability: [slots.probabilityRuleRow(G, ''), copy.probabilityPickNew],
+    tabs: [ringSide],
+    paired: [pairedOpens(G), slots.ruleScopePairedWhere(null)],
+    alone: [slots.ruleScopeWhatIf(G, true)],
+  })
+
+  // A9: the same what-if, its Retirement spending row moved to Floor and Ceiling (a style AND another lever).
+  await showPage(page, hashOf('probability'), 'probability')
+  await openTray(page)
+  await pickTrayStyle(page, FC)
+  await refreshTray(page, 'Floor and Ceiling on the what-if', () => leftRuleLanded(page, FC))
+  await captureWhatIfPlaces(page, outDir, 71, 'mixed', `The same what-if moved to ${FC}, the line still lowered`, {
+    tray: [line, FC],
+    probability: [slots.probabilityRuleRow(FC, ''), slots.probabilityRuleRow(G, '')],
+    tabs: [stylePairHead()],
+    paired: [pairedOpens(null), slots.ruleScopePairedWhere(null)],
+    alone: [slots.ruleScopeWhatIf(FC, true)],
+  })
+
+  // A10, LAST (it changes the plan): a fresh load, a typed starting rate and the skip off, saved through the drawer.
+  await gotoSeedFinal(page, key)
+  await showPage(page, hashOf('profile-expenses'), 'profile-expenses')
+  await page.locator('main.result [data-profile-card="living"]').click()
+  const dialog = page.getByRole('dialog', { name: copy.profileKindLiving })
+  await expect(dialog, 'the Living card opened no drawer').toBeVisible({ timeout: 30_000 })
+  const own = dialog.locator('[data-choice-group="guardrails-start"] label[data-choice="typed"]')
+  await own.scrollIntoViewIfNeeded()
+  await own.click()
+  const typed = dialog.getByRole('textbox', { name: copy.spendStyleStartOwnLabel })
+  await expect(typed, 'the own rate never took focus').toBeFocused()
+  await typed.fill(TYPED_START)
+  await typed.press('Tab')
+  const skip = dialog.getByRole('checkbox', { name: copy.spendStyleSkipLabel })
+  await skip.scrollIntoViewIfNeeded()
+  await skip.click()
+  await expect(skip, 'the skip never turned off').not.toBeChecked()
+  await saveLivingDrawer(page, dialog)
+  await showPage(page, hashOf('profile-expenses'), 'profile-expenses')
+  await page.locator('main.result [data-profile-card="living"]').click()
+  await expect(dialog, 'the Living card opened no drawer').toBeVisible({ timeout: 30_000 })
+  await expect(dialog.getByRole('textbox', { name: copy.spendStyleStartOwnLabel }), 'the typed rate was not kept').toHaveValue(new RegExp(`^${TYPED_START}`))
+  await expect(dialog.getByRole('checkbox', { name: copy.spendStyleSkipLabel }), 'the skip came back on').not.toBeChecked()
+  await dialog.locator('[data-choice-group="guardrails-start"]').evaluate((n) => n.scrollIntoView({ block: 'start' }))
+  await page.waitForTimeout(400)
+  await captureProved(page, path.join(outDir, '80-saved-drawer'), `The drawer reopened after Save: a typed starting share of ${TYPED_START}% and the skip off`, [copy.spendStyleStartOwnLabel, copy.spendStyleSkipLabel], dialog)
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog')).toHaveCount(0, { timeout: 10_000 })
+  await showPage(page, hashOf('probability'), 'probability')
+  await ruleRowsRead(page, 'the saved plan')
+  await captureProved(page, path.join(outDir, '81-saved-probability'), 'Probability on the saved plan (typed rate, skip off)', [slots.probabilityRuleRow(G, '')], page.locator('main.result'))
+  const typedLead = slotHead((m) => slots.rdRuleTypedStart(m, 0, '', '', ''))
+  await captureRuleCharts(page, outDir, 82, 'guardrails-saved', slots.rdGuardrailsOf(plan), 'guardrails', [typedLead])
+  await walkMethodology(page, outDir, 'guardrails', 84, 'saved-methodology', [copy.settingsSpendRuleSkipOff, slotHead(slots.settingsSpendRuleStartTyped)])
+}
+
+/** The starting share A10 types (a percent): far enough from the seed's own worked-out share to show the typed lead. */
+const TYPED_START = '5'
+
+/**
+ * `?seed=floorceiling` past U7's states (B2 and B3): while U7's Guardrails what-if stands, Retirement Details' Floor and
+ * Ceiling chart on your plan and Guardrails on the what-if, each in both futures (`42`–`45`), and Cash Flows beside the
+ * what-if (`46`, a style-only pair's two identical tables said so); then, on a fresh load, the Living drawer and the
+ * methodology seat, Floor and Ceiling's row the open one.
+ */
+async function walkFloorCeilingExtras(page: Page, outDir: string): Promise<void> {
+  const plan = copy.probabilityPlanTitle.toLowerCase()
+  await captureRuleCharts(page, outDir, 42, 'floorceiling', slots.rdFloorCeilingOf(plan), 'floor-and-ceiling')
+  const whatIfRule = (await ruleChartItems(page)).find((t) => t.startsWith(slots.rdGuardrailsOf('')) && !t.endsWith(plan))
+  expect(whatIfRule, 'Retirement Details offers no Guardrails chart on the what-if').toBeDefined()
+  await captureRuleCharts(page, outDir, 44, 'guardrails-whatif', whatIfRule!, 'guardrails')
+  await showCashFlows(page, copy.cashFlowsPickPaired)
+  // The style-only form's second sentence (its first names the what-if as the page words it).
+  const identical = `${slots.ruleScopePaired(copy.probabilityPickNew, null, true, '').split('. ')[1]!}.`
+  await captureProved(page, path.join(outDir, '46-cash-flows-paired'), 'Cash Flows, your plan beside the style-only what-if', [identical], page.locator('main.result'))
+  await gotoSeedFinal(page, 'floorceiling')
+  await walkLivingDrawer(page, outDir, 'floorceiling', 'floor-and-ceiling', false)
+  await walkMethodology(page, outDir, 'floor-and-ceiling')
+}
+
+/** `?seed=budget` past U7's states (C2): while its Guardrails what-if stands, Guardrails on the what-if beside an unstyled
+ *  plan in both futures (`44`–`45`), and Cash Flows on the what-if alone (`47`). */
+async function walkBudgetExtras(page: Page, outDir: string): Promise<void> {
+  const G = copy.spendStyleGuardrails
+  const items = await ruleChartItems(page)
+  expect(items, 'an unstyled plan beside a Guardrails what-if: one rule item, the what-if’s').toHaveLength(1)
+  await captureRuleCharts(page, outDir, 44, 'guardrails-whatif', items[0]!, 'guardrails')
+  await showCashFlows(page, copy.probabilityPickNew)
+  await captureProved(page, path.join(outDir, '47-cash-flows-whatif'), 'Cash Flows on the Guardrails what-if alone', [slots.ruleScopeWhatIf(G, true)], page.locator('main.result'))
+}
+
+/**
+ * `?seed=dateguardrails` past U7's states (D2 to D4): Blueprint → Goals (R23's line in its notes), the Guardrails pair on
+ * your plan in both futures, then U7's style-only what-if replaced by one that keeps Guardrails and lowers one line
+ * (`61`–`65`): the still-working what-if half says a rule is read only on your plan.
+ */
+async function walkDateGuardrailsExtras(page: Page, outDir: string): Promise<void> {
+  const key = 'dateguardrails'
+  const G = copy.spendStyleGuardrails
+  const plan = copy.probabilityPlanTitle.toLowerCase()
+  await showPage(page, hashOf('profile-blueprint'), 'profile-blueprint')
+  await pickTab(page, copy.shellPageGoals)
+  await captureProved(page, path.join(outDir, '50-blueprint-goals'), 'Profile → Blueprint → Goals, R23’s line in its notes', [scopeLead(G)], page.locator('main.result'))
+  await captureRuleCharts(page, outDir, 52, 'guardrails', slots.rdGuardrailsOf(plan), 'guardrails')
+  const line = trayLineOf(key)
+  await showPage(page, hashOf('probability'), 'probability')
+  await openTray(page)
+  await pickTrayStyle(page, G)
+  await lowerTrayLine(page, line, 4_000)
+  // The landing: the left half went busy (or faded) for the new run and came back. Its R23 row is waited on in the capture
+  // below, softly: on b9-99's first walk a landed still-working what-if half drew no row (a date reading builds no rows),
+  // a finding the capture records rather than a harness wait to route around.
+  await refreshTray(page, 'a line lowered', async () => {
+    const half = page.locator('[data-half="alternative"]')
+    await half.locator('[aria-busy="true"], .opacity-40').first().waitFor({ state: 'attached', timeout: 15_000 }).catch(() => {})
+    await expect(half.locator('[aria-busy="true"]'), 'the what-if never landed').toHaveCount(0, { timeout: 180_000 })
+    await expect(half.locator('.opacity-40'), 'the what-if half still fades').toHaveCount(0, { timeout: 180_000 })
+    await expect(half, 'the what-if half drew no reading').not.toContainText(copy.probabilityLoading, { timeout: 180_000 })
+  })
+  await captureWhatIfPlaces(
+    page,
+    outDir,
+    61,
+    'whatif',
+    `A what-if that keeps ${G} and lowers “${line}” by $4,000 (still working)`,
+    {
+      tray: [line, copy.workbenchRailApply],
+      probability: [copy.probabilityPickNew, slots.probabilityRuleDateWhatIfRow(G)],
+      tabs: [slots.analysisStyleSide(copy.probabilityPickNew, G, 'working')],
+      paired: [pairedOpens(G), copy.ruleScopeWorkingWhatIf],
+    },
+    false,
+    true,
+  )
+}
+
+/** `?seed=datencguardrails` past U7's states (E): the Guardrails pair on your plan in both futures. */
+async function walkDateNcExtras(page: Page, outDir: string): Promise<void> {
+  await captureRuleCharts(page, outDir, 52, 'guardrails', slots.rdGuardrailsOf(copy.probabilityPlanTitle.toLowerCase()), 'guardrails')
+}
+
+/**
+ * B4 of the brief, reached on `budgetguardrails`' budget (the one rule seed whose essentials are lines that can end;
+ * `floorceiling` holds one hold figure, which never moves): a fresh load, the Living drawer moved to Floor and Ceiling and
+ * its first essential line ("Mortgage & taxes") ended after its 8th year, saved; then Probability and Retirement Details'
+ * Floor and Ceiling chart in both futures (`90`–`92`). Whether the range form ("… to … a year …, depending on the year")
+ * printed is recorded, never asserted: no shipped seed is known to reach it, so its absence is a finding, not a red.
+ */
+async function walkRangeForm(page: Page, outDir: string): Promise<void> {
+  const FC = copy.spendStyleFloorCeiling
+  await gotoSeedFinal(page, 'budgetguardrails')
+  await showPage(page, hashOf('profile-expenses'), 'profile-expenses')
+  await page.locator('main.result [data-profile-card="living"]').click()
+  const dialog = page.getByRole('dialog', { name: copy.profileKindLiving })
+  await expect(dialog, 'the Living card opened no drawer').toBeVisible({ timeout: 30_000 })
+  await dialog.locator('[data-choice-group="living-style"] label[data-choice="floor-and-ceiling"]').click()
+  await expect(dialog.locator('[data-spend-style-settings="floor-and-ceiling"]')).toBeVisible()
+  const through = dialog.getByRole('textbox', { name: copy.budgetWindowThroughLabel }).first()
+  await through.scrollIntoViewIfNeeded()
+  await through.click()
+  await through.fill(String(RANGE_END_OFFSET))
+  await through.press('Tab')
+  await saveLivingDrawer(page, dialog)
+  const ranged = async () => (await page.locator('main.result').innerText()).includes(', depending on the year')
+  await showPage(page, hashOf('probability'), 'probability')
+  await ruleRowsRead(page, 'the range plan')
+  await captureProved(page, path.join(outDir, '90-range-probability'), `Probability with ${FC} on a budget whose first essential line ends after year ${RANGE_END_OFFSET}`, [slots.probabilityRuleRow(FC, '')], page.locator('main.result'), { rangeForm: await ranged() })
+  await captureRuleCharts(page, outDir, 91, 'floorceiling-range', slots.rdFloorCeilingOf(copy.probabilityPlanTitle.toLowerCase()), 'floor-and-ceiling')
+}
+
+/** B4's essential line ends after this year of the plan (the drawer's "Through year" counts years from the first). */
+const RANGE_END_OFFSET = 8
+
+/**
+ * `?vault=recbudgetguardrails` (F): the same household as `budgetguardrails` with a saved recommendation. Probability lands
+ * on the Recommended half, whose row stands in a rule row's seat; each Tax Strategies tab; Cash Flows on the
+ * recommendation; Comparisons' assets chart and Retirement Details' income comparison with the Recommended side.
+ */
+async function walkRecommendedRule(page: Page, outDir: string): Promise<void> {
+  const G = copy.spendStyleGuardrails
+  await showPage(page, hashOf('probability'), 'probability')
+  const row = page.locator('[data-half="alternative"] [data-row-kind="rule-scope"]')
+  await expect(row, 'the Recommended half carries no rule-scope row').toHaveCount(1, { timeout: 60_000 })
+  await ruleRowsRead(page, 'the Recommended half')
+  await captureProved(page, path.join(outDir, '10-probability-recommended'), 'Probability on the Recommended half beside your plan', [slots.probabilityRuleRecommendedRow(G), slots.probabilityRuleRow(G, '')], page.locator('main.result'))
+  await walkTaxTabs(page, outDir, 50, G, true)
+  await showCashFlows(page, copy.probabilityPickRecommended)
+  await captureProved(page, path.join(outDir, '51-cash-flows-recommended'), 'Cash Flows on the recommendation', [slots.ruleScopeRecommended(G, slots.ruleScopePlanWhere(G, true))], page.locator('main.result'))
+  const side = slots.analysisStyleSide(copy.probabilityPickRecommended, G, 'recommended')
+  await showAnalysisChart(page, 'comparisons', copy.cmpChartAssets)
+  await captureProved(page, path.join(outDir, '63-comparisons-assets'), `Comparisons, ${copy.cmpChartAssets}, the Recommended side`, [side], page.locator('main.result'))
+  await showAnalysisChart(page, 'retirement-details', copy.rdChartIncomeComparison)
+  await captureProved(page, path.join(outDir, '64-details-income'), `Retirement Details, ${copy.rdChartIncomeComparison}, the Recommended side`, [side], page.locator('main.result'))
+}
+
+/**
+ * `?seed=datesavedstale` (G2: build 2's review rounds 2 and 3, `26d4ae7c4`, `197f9bbfa`): the plan's figure for a working
+ * year is out of date, so it keeps no left over; a what-if puts spending back to the $84,000 the figure was confirmed at.
+ * The tray after Refresh with Apply's note ("Once this is applied, your answer does count it…", `20`), then Cash Flows on
+ * the what-if, whose year notes give the row's reason: a what-if keeps a left over only where your plan keeps one (`21`).
+ */
+async function walkLeftOverNotes(page: Page, outDir: string): Promise<void> {
+  await showPage(page, hashOf('probability'), 'probability')
+  await openTray(page)
+  const box = trayOf(page).getByLabel(copy.workbenchRailSpendTotalLabel, { exact: true })
+  await box.scrollIntoViewIfNeeded()
+  await box.fill(String(LEFT_OVER_SPEND))
+  await box.press('Enter')
+  await refreshTray(page, 'spending back to $84,000', async () => {
+    await expect(page.locator('[data-half="alternative"] [aria-busy="true"]'), 'the what-if never landed').toHaveCount(0, { timeout: 180_000 })
+  })
+  await expect(trayOf(page).getByRole('button', { name: copy.workbenchRailApply, exact: true }), 'Apply never opened on a landed reading').toHaveAttribute('aria-disabled', 'false', { timeout: 180_000 })
+  await captureProved(page, path.join(outDir, '20-tray-apply-note'), 'The tray after Refresh, spending at $84,000: Apply’s left-over note', [copy.workbenchRailApplyLeftOverStarts], trayOf(page))
+  await shutTray(page)
+  await showCashFlows(page, copy.probabilityPickNew)
+  await captureProved(page, path.join(outDir, '21-cash-flows-whatif-reason'), 'Cash Flows on the what-if: the year notes’ “your plan keeps none” reason', [slots.workbenchRowNotKeptPlanKeepsNone(LEFT_OVER_FIGURE)], page.locator('main.result'))
+}
+
+/** G2's what-if: spending back to the figure the working-year cost was confirmed at, and the left over that figure quotes
+ *  (the seed's own, `datesavedstale` in `src/ui/devSeeds.ts`). */
+const LEFT_OVER_SPEND = 84_000
+const LEFT_OVER_FIGURE = '16,985'
+
 /** A seed's own extra states, walked after its pages (drawers, drills and tabs a page walk never opens). */
 const SEED_EXTRAS: Readonly<Record<string, (page: Page, outDir: string) => Promise<void>>> = {
   // Gap 9's U7: the styled plans' Probability on both routes, and the style-only pair on the comparing tabs. The retired
   // route: Floor and Ceiling beside a Guardrails what-if (both sides hold a rule), a budget on Guardrails as it opens,
   // and a plan with no style beside a Guardrails what-if (the one-row form). The date route: a Guardrails plan beside a
-  // what-if that keeps pace with inflation, and the household whose Medicare notes move under the halves.
-  floorceiling: (page, outDir) => walkSpendingRule(page, outDir, 'floorceiling', { route: 'retired', styled: true, pick: copy.spendStyleGuardrails, tabs: 'all' }),
-  budgetguardrails: (page, outDir) => walkSpendingRule(page, outDir, 'budgetguardrails', { route: 'retired', styled: true }),
-  budget: (page, outDir) => walkSpendingRule(page, outDir, 'budget', { route: 'retired', styled: false, pick: copy.spendStyleGuardrails, tabs: 'brief' }),
-  dateguardrails: (page, outDir) =>
-    walkSpendingRule(page, outDir, 'dateguardrails', { route: 'date', styled: true, provisional: true, odds: true, pick: copy.spendStyleNone, tabs: 'all' }),
-  datencguardrails: (page, outDir) => walkSpendingRule(page, outDir, 'datencguardrails', { route: 'date', styled: true, odds: true, seam: true }),
+  // what-if that keeps pace with inflation, and the household whose Medicare notes move under the halves. Then U10's
+  // pre-walk of U8 and U9 on each (`walkBudgetGuardrails` and the four `…Extras` walkers above).
+  floorceiling: async (page, outDir) => {
+    await walkSpendingRule(page, outDir, 'floorceiling', { route: 'retired', styled: true, pick: copy.spendStyleGuardrails, tabs: 'all' })
+    await walkFloorCeilingExtras(page, outDir)
+  },
+  budgetguardrails: async (page, outDir) => {
+    await walkSpendingRule(page, outDir, 'budgetguardrails', { route: 'retired', styled: true })
+    await walkBudgetGuardrails(page, outDir)
+    await walkRangeForm(page, outDir)
+  },
+  budget: async (page, outDir) => {
+    await walkSpendingRule(page, outDir, 'budget', { route: 'retired', styled: false, pick: copy.spendStyleGuardrails, tabs: 'brief' })
+    await walkBudgetExtras(page, outDir)
+  },
+  dateguardrails: async (page, outDir) => {
+    await walkSpendingRule(page, outDir, 'dateguardrails', { route: 'date', styled: true, provisional: true, odds: true, pick: copy.spendStyleNone, tabs: 'all' })
+    await walkDateGuardrailsExtras(page, outDir)
+  },
+  datencguardrails: async (page, outDir) => {
+    await walkSpendingRule(page, outDir, 'datencguardrails', { route: 'date', styled: true, odds: true, seam: true })
+    await walkDateNcExtras(page, outDir)
+  },
+  // Build 2's review rounds 2 and 3 (`26d4ae7c4`, `197f9bbfa`): Apply's left-over note and the "your plan keeps none" reason.
+  datesavedstale: walkLeftOverNotes,
   homesale: async (page, outDir) => {
     await walkHomeSale(page, outDir)
     // The one-time what-if plan's U5: the tray's "One-time money" row on the sale.
@@ -1286,6 +1999,11 @@ const SEED_EXTRAS: Readonly<Record<string, (page: Page, outDir: string) => Promi
  *  panel reads those states alone), skipping the home, the page walk and the standing line's drawer. */
 const EXTRAS_ONLY = process.env.CADDIE_EXTRAS_ONLY === '1'
 
+/** `CADDIE_NO_EXTRAS=1`: a seed walk captures its home, pages and standing line's drawer and skips its `SEED_EXTRAS` (the
+ *  other half of a full walk split in two, for a styled date seed whose whole walk runs past one sitting: run this, then
+ *  `CADDIE_EXTRAS_ONLY=1`, into the same `CADDIE_RUN`). */
+const NO_EXTRAS = process.env.CADDIE_NO_EXTRAS === '1'
+
 /** `CADDIE_PAGES=stress-test,…` (a comma list of shell screens): a seed walk captures only those pages, each settled
  *  (`page-<screen>`) and then with its Action Items tray open where it has one (`page-<screen>-tray`), skipping the home,
  *  every other page, the extras and the standing line's drawer (a pre-walk of one page; the engine-stresses plan's U7). */
@@ -1309,9 +2027,34 @@ async function captureTrayOpen(page: Page, dir: string): Promise<void> {
   await page.waitForTimeout(600)
 }
 
+/**
+ * On a styled seed, the words each page of the page walk is owed by U9 (R23's line where the page draws your plan's own
+ * run, the Analysis lead's as-entered clause on its five tabs), written as an unasserted proof: the page walk captures each
+ * page as it settles, and the presence check reads the bundle against these words. Null on a seed with no style.
+ */
+function pageWords(key: string): ((screen: string, dir: string) => void) | null {
+  const style = seedRule(key)
+  if (style === undefined) return null
+  const rule = RULE_NAME[style]
+  const owed: Readonly<Record<string, readonly string[]>> = {
+    snapshot: [scopeLead(rule)],
+    probability: [asEntered(rule)],
+    confidence: [asEntered(rule)],
+    comparisons: [asEntered(rule)],
+    'analysis-savings': [asEntered(rule)],
+    'retirement-details': [asEntered(rule)],
+    'stress-test': [scopePlanLine(rule)],
+    'social-security': [scopePlanLine(rule)],
+    'health-care': [scopePlanLine(rule)],
+    'cash-flows': [scopePlanLine(rule)],
+  }
+  return (screen, dir) => writeProof(dir, { what: `The page walk: ${screen}`, words: owed[screen] ?? [], asserted: false })
+}
+
 /** `seed:<key>`: the home, every shell page in the route table's order, the seed's own extras, then the standing line's drawer. */
 async function walkSeed(page: Page, key: string, outDir: string): Promise<void> {
   if (EXTRAS_ONLY && SEED_EXTRAS[key] === undefined) throw new Error(`CADDIE_EXTRAS_ONLY=1, but seed:${key} has no SEED_EXTRAS row`)
+  if (EXTRAS_ONLY && NO_EXTRAS) throw new Error('CADDIE_EXTRAS_ONLY=1 and CADDIE_NO_EXTRAS=1 walk nothing between them')
   const unknown = (PAGES_ONLY ?? []).filter((s) => !ROUTE_ROWS.some((r) => r.screen === s))
   if (unknown.length > 0) throw new Error(`CADDIE_PAGES names no shell screen: ${unknown.join(', ')}`)
   await page.goto(`/?seed=${key}`)
@@ -1328,18 +2071,40 @@ async function walkSeed(page: Page, key: string, outDir: string): Promise<void> 
     return
   }
   if (!EXTRAS_ONLY) {
+    const owed = pageWords(key)
     await showPage(page, '#/dashboard/snapshot', 'snapshot')
+    owed?.('snapshot', path.join(outDir, 'landing'))
     await captureState(page, path.join(outDir, 'landing'))
     for (const row of ROUTE_ROWS) {
       if (row.screen === 'snapshot') continue
       await showPage(page, routeHash(routeOf(row)), row.screen)
+      owed?.(row.screen, path.join(outDir, `page-${row.screen}`))
       await captureState(page, path.join(outDir, `page-${row.screen}`))
     }
   }
-  await SEED_EXTRAS[key]?.(page, outDir)
+  if (!NO_EXTRAS) await SEED_EXTRAS[key]?.(page, outDir)
   if (EXTRAS_ONLY) return
   await showPage(page, '#/dashboard/snapshot', 'snapshot')
   await walkStandingDoor(page, outDir)
+}
+
+/** A vault plant's own extra states, walked after its home and door (keyed like `SEED_EXTRAS`). */
+const VAULT_EXTRAS: Readonly<Record<string, (page: Page, outDir: string) => Promise<void>>> = {
+  // Gap 9's U9 (U10's pre-walk): `budgetguardrails` with a saved recommendation, the Recommended side on every reader.
+  recbudgetguardrails: walkRecommendedRule,
+}
+
+/** How much longer than its default a target's test may run for its extras: about three times each one's measured time
+ *  on the b9-99 walk (Dell XPS; extras alone, the slower size): `budgetguardrails` 2.0 min, `floorceiling` 1.0,
+ *  `budget` 0.6, `dateguardrails` 6.8, `datencguardrails` 1.5, `datesavedstale` 0.9, the vault's arc and extras 0.7. */
+const EXTRAS_MS: Readonly<Record<string, number>> = {
+  'seed:budgetguardrails': 6 * 60_000,
+  'seed:floorceiling': 3 * 60_000,
+  'seed:budget': 2 * 60_000,
+  'seed:dateguardrails': 20 * 60_000,
+  'seed:datencguardrails': 5 * 60_000,
+  'seed:datesavedstale': 3 * 60_000,
+  'vault:recbudgetguardrails': 3 * 60_000,
 }
 
 /** `vault:<key>`: the unlock card, the re-entry gate where the return raises one, the affirmed home and its door. */
@@ -1361,6 +2126,7 @@ async function walkVaultReturn(page: Page, key: string, outDir: string): Promise
   await showPage(page, '#/dashboard/snapshot', 'snapshot')
   await captureState(page, path.join(outDir, 'landing'))
   await walkStandingDoor(page, outDir)
+  await VAULT_EXTRAS[key]?.(page, outDir)
 }
 
 // Short of a single-thread solve on purpose, so a `solve:` red on the laptop reads as a pool regression
@@ -1485,7 +2251,9 @@ for (const target of TARGETS) {
       test.use({ viewport: v.viewport, deviceScaleFactor: v.dpr, hasTouch: v.touch, isMobile: v.touch })
       test('walk', async ({ page }) => {
         // A seed walk visits every page (each waits out its own runs); a solve adds the full-precision pooled solve.
-        test.setTimeout(target.kind === 'solve' ? SOLVE_TEST_MS : target.kind === 'seed' ? FINAL_TIER_MS + 20 * 60_000 : FINAL_TIER_MS + 180_000)
+        // A seed or vault with heavy extras (gap 9's U10 walk) adds its measured room (`EXTRAS_MS`); `CADDIE_TEST_MS` overrides.
+        const base = target.kind === 'solve' ? SOLVE_TEST_MS : target.kind === 'seed' ? SEED_FINAL_MS + 20 * 60_000 : FINAL_TIER_MS + 180_000
+        test.setTimeout(Number(process.env.CADDIE_TEST_MS ?? base + (EXTRAS_MS[`${target.kind}:${target.key}`] ?? 0)))
         const consoleLog = hookConsole(page)
         // The harness's pinned clock freezes every Highcharts redraw at its first frame, so a chart redrawn after new data
         // keeps its old shape under its new labels (the tray walk's what-if bar drew ~$635k as tall as ~$1.2mm, while a
@@ -1498,7 +2266,9 @@ for (const target of TARGETS) {
         else if (target.kind === 'solve') await walkSolve(page, target.key, outDir)
         else if (target.kind === 'calibration') await walkCalibration(page, target.key, outDir)
         else await walkSeed(page, target.key, outDir)
-        fs.writeFileSync(path.join(outDir, 'console.json'), JSON.stringify(consoleLog, null, 2))
+        // A walk split in two (`CADDIE_NO_EXTRAS`, then `CADDIE_EXTRAS_ONLY`) keeps each half's console apart.
+        const consoleFile = target.kind !== 'seed' ? 'console.json' : EXTRAS_ONLY ? 'console-extras.json' : NO_EXTRAS ? 'console-pages.json' : 'console.json'
+        fs.writeFileSync(path.join(outDir, consoleFile), JSON.stringify(consoleLog, null, 2))
         console.log(`caddie bundle → ${outDir}`)
       })
     })

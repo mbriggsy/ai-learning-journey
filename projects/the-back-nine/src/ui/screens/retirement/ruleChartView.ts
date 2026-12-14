@@ -27,7 +27,7 @@ import { buildYTicks, niceLattice } from '@viz/bandData'
 import type { GuardrailsSettings, LedgerRuleYear, LedgerYearRow, RuleHeldRecord, RuleNoRailsCause, SpendingRule } from '@shared/model'
 import { copy, slots, type RuleRoughLead } from '../../copy'
 import { styleName } from '../../spendingStyleName'
-import { formatDeltaDollar, formatEnteredDollar, mmAxisFormatterFor } from '../../money'
+import { formatDeltaDollar, formatEnteredDollar, mmAxisFormatterFor, subtractableDollarBlock } from '../../money'
 import type { PartView, RuleYield } from '../../workbench/whatIfRun'
 import type { RuleLineEnd, TableMeta } from '../../workbench/tableRun'
 import type { ComparisonAxis } from '../tax/taxRunsView'
@@ -237,6 +237,11 @@ export interface RuleChartInput {
   /** The rough window's years (`AnalysisInput.roughYears`): on a still-working plan in the rough future the charts say
    *  where history falls against their start (section B of U10's fix round 2, `roughPlacement`). */
   readonly roughYears: RoughYears
+  /** Your plan's date with its rule as Probability names it in short ("around 2033"), where that date is found and
+   *  differs from the date as entered and these rows are the answer's it rode (`AnalysisInput.planRuleDate`, handed only
+   *  to your plan's own side); null otherwise. A still-working lead names it beside the charts' own start (U10's small
+   *  read, CH-H3). */
+  readonly ruleDate: string | null
 }
 
 // ── Reading the rows ───────────────────────────────────────────────────────────────────────────────────────────────
@@ -298,16 +303,45 @@ function essentialsDollars(rows: readonly LedgerYearRow[]): { readonly low: stri
   return { low: formatEnteredDollar(Math.min(...each)), high: formatEnteredDollar(Math.max(...each)) }
 }
 
-/** The plan as entered in this future, right after the rule's own run-out line: where it ran out, the first drawn row
- *  carrying the rule's own record of it (Guardrails' no-rails cause 'ran-out-as-entered', Floor and Ceiling's
- *  `ranOutAsEntered`), as its sentence; where the rule's own run lasts and the plan as entered lasts too, its twin (U10's
- *  second read, B-H2), read from the engine's own fact on the lane (`RuleRows.enteredRanOut`, null: it lasts), never from
- *  a missing row marker; null otherwise. */
-function asEnteredLine(input: RuleChartInput, shown: readonly LedgerYearRow[], drawn: readonly LedgerYearRow[]): string | null {
-  const first = drawn.find((r) => ry(r).ranOutAsEntered === true || ry(r).noRailsCause === 'ran-out-as-entered')
-  if (first !== undefined) return slots.rdRuleAsEnteredRanOut(yearOf(input.rows.meta, first))
-  const ruleLasted = shown.at(-1)?.ranOut !== true
-  return ruleLasted && input.rows.enteredRanOut?.[input.future] === null ? copy.rdRuleAsEnteredLasts : null
+/** The rule rows' own two sums over the drawn years that carry both, unrounded, with those years' first and last rows;
+ *  null where no drawn year carries both. The key figure prints them, and the twin's price is their difference. */
+function livingSums(drawn: readonly LedgerYearRow[]): { readonly taken: number; readonly entered: number; readonly first: LedgerYearRow; readonly last: LedgerYearRow } | null {
+  const living = drawn.filter((r) => ry(r).livingTaken !== undefined && ry(r).livingEntered !== undefined)
+  if (living.length === 0) return null
+  return {
+    taken: living.reduce((s, r) => s + ry(r).livingTaken!, 0),
+    entered: living.reduce((s, r) => s + ry(r).livingEntered!, 0),
+    first: living[0]!,
+    last: living.at(-1)!,
+  }
+}
+
+/**
+ * The key figure (both rules: the rule rows' own two sums over the drawn years that carry both), and the plan as entered
+ * in this future, right after the rule's own run-out line: where it ran out, the first drawn row carrying the rule's own
+ * record of it (Guardrails' no-rails cause 'ran-out-as-entered', Floor and Ceiling's `ranOutAsEntered`), as its sentence;
+ * where the rule's own run lasts and the plan as entered lasts too, its twin (U10's second read, B-H2), read from the
+ * engine's own fact on the lane (`RuleRows.enteredRanOut`, null: it lasts), never from a missing row marker.
+ *
+ * THE TWIN'S PRICE (U10's small read, CH-W2 (1)): the spending as entered less the spending taken, the key figure's two
+ * UNROUNDED sums, never two printed figures. Both passes share this future's years and lifespans and, as entered, no
+ * year ran out, so the entered sum is the living spending that run had. Where it prints, the two sums and the price are
+ * printed on one grain on which the reader's own subtraction of the printed sums gives the printed price
+ * (`subtractableDollarBlock`, U10's second read, D-W5): at the key figure's own grain the walk's Floor and Ceiling
+ * household printed $1,100,000 and $970,000 beside a price of $140,000. No price where it rounds to $0 at the key
+ * figure's grain (a future the rule moved nothing in), and every other line keeps that grain.
+ */
+function keyFigures(input: RuleChartInput, shown: readonly LedgerYearRow[], drawn: readonly LedgerYearRow[], rule: string): { readonly total: string | null; readonly asEntered: string | null } {
+  const { meta } = input.rows
+  const sums = livingSums(drawn)
+  const ranOutRow = drawn.find((r) => ry(r).ranOutAsEntered === true || ry(r).noRailsCause === 'ran-out-as-entered')
+  const lasts = ranOutRow === undefined && shown.at(-1)?.ranOut !== true && input.rows.enteredRanOut?.[input.future] === null
+  const priced = lasts && sums !== null && formatDeltaDollar(sums.entered - sums.taken) !== '0'
+  const fig = priced ? subtractableDollarBlock(sums.entered, sums.taken) : formatDeltaDollar
+  const total = sums === null ? null : slots.rdRuleTotal(rule, fig(sums.taken), yearOf(meta, sums.first), yearOf(meta, sums.last), fig(sums.entered))
+  const price = priced ? { fig: fig(sums.entered - sums.taken), dir: sums.entered > sums.taken ? ('more' as const) : ('less' as const) } : null
+  const asEntered = ranOutRow !== undefined ? slots.rdRuleAsEnteredRanOut(yearOf(meta, ranOutRow)) : lasts ? slots.rdRuleAsEnteredLasts(price) : null
+  return { total, asEntered }
 }
 
 /** A whole dollar figure as the essentials' and the steps' sentences print it. */
@@ -371,9 +405,10 @@ const atOwnDate = (input: RuleChartInput, from: number): boolean => {
 
 /** A still-working plan's lead sentence (U10's B-H5): the chart's first year, where it is the plan's own date; in the
  *  rough future it also says where history's stock market drop falls against that start (section B of U10's fix round 2,
- *  the council's item 2); null on every other route. */
+ *  the council's item 2), and, where your plan's date with the rule is found apart from it, that date (U10's small read,
+ *  CH-H3); null on every other route. */
 function stillWorkingLead(input: RuleChartInput, from: number, rule: string, pair: boolean): string | null {
-  return atOwnDate(input, from) ? slots.rdRuleStillWorking(from, rule, pair, roughLeadOf(input)) : null
+  return atOwnDate(input, from) ? slots.rdRuleStillWorking(from, rule, pair, roughLeadOf(input), input.ruleDate) : null
 }
 
 /** A still-working plan's lines under the tally in the rough future (section B of U10's fix round 2, the council of
@@ -424,23 +459,20 @@ function ranOutOf(input: RuleChartInput, shown: readonly LedgerYearRow[], drawn:
   const last = shown.at(-1)
   if (last === undefined || !last.ranOut) {
     // The rough relief line carries the rule's own end balance (U10's second read, B-O1 fork (a)): its last drawn row's
-    // year-end savings (the rule lane's own rows carry their own balances, KTD8).
+    // year-end savings (the rule lane's own rows carry their own balances, KTD8). Where that balance is under the same
+    // row's living spending under the rule, the line says so with that spending (U10's small read, CH-H1): both figures
+    // from the one row, compared unrounded.
     const end = steady ? undefined : drawn.at(-1)
-    return { line: slots.rdRuleShortNone(rule, steady, end === undefined ? null : { fig: formatDeltaDollar(endTotal(end)), year: yearOf(input.rows.meta, end) }) }
+    if (end === undefined) return { line: slots.rdRuleShortNone(rule, steady, null) }
+    const balance = endTotal(end)
+    const spent = ry(end).livingTaken
+    const thin = spent !== undefined && balance < spent ? { thin: wholeDollars(spent) } : {}
+    return { line: slots.rdRuleShortNone(rule, steady, { fig: formatDeltaDollar(balance), year: yearOf(input.rows.meta, end), ...thin }) }
   }
   const year = yearOf(input.rows.meta, last)
   if (drawn.length === 0 || last.t < firstRetiredT(input.rows.meta)) return { line: slots.analysisRanOut([{ name: input.self, year }], steady, null) }
   const ages = agesIn(input.rows.meta, last)
   return { band: { year, label: copy.rdRanOutBand }, line: pair ? slots.rdRuleRanOut(year, ages, steady) : slots.rdShortRanOut(year, ages, steady) }
-}
-
-/** The key figure (both rules): the rule rows' own two sums over the drawn years that carry both. */
-function totalLine(input: RuleChartInput, drawn: readonly LedgerYearRow[], rule: string): string | null {
-  const living = drawn.filter((r) => ry(r).livingTaken !== undefined && ry(r).livingEntered !== undefined)
-  if (living.length === 0) return null
-  const taken = living.reduce((s, r) => s + ry(r).livingTaken!, 0)
-  const entered = living.reduce((s, r) => s + ry(r).livingEntered!, 0)
-  return slots.rdRuleTotal(rule, formatDeltaDollar(taken), yearOf(input.rows.meta, living[0]!), yearOf(input.rows.meta, living.at(-1)!), formatDeltaDollar(entered))
 }
 
 // ── Guardrails ─────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -742,13 +774,12 @@ export function guardrailsChart(input: RuleChartInput): GuardrailsChartView | nu
   }
 
   const short = ranOutOf(input, shown, drawn, true, rule)
-  const total = totalLine(input, drawn, rule)
+  const { total, asEntered } = keyFigures(input, shown, drawn, rule)
   const counts = slots.rdRuleCounts(
     yearsWith(meta, drawn, RULE_EVENT.cut).length,
     yearsWith(meta, drawn, RULE_EVENT.raise).length,
     g.skipInflationAfterLoss ? yearsWith(meta, drawn, RULE_EVENT.skip).length : null,
   )
-  const asEntered = asEnteredLine(input, shown, drawn)
   const stopLines = stopYearLines(input, yearOf(meta, first), rule)
   return {
     kind: 'guardrails',
@@ -859,8 +890,7 @@ export function floorCeilingChart(input: RuleChartInput): FloorCeilingChartView 
     description: [`${copy.rdRuleTakenFloorCeiling}.`, ...lines.map(lineWords), ...sentences].join(' '),
   }
   const short = ranOutOf(input, shown, drawn, false, rule)
-  const total = totalLine(input, drawn, rule)
-  const asEntered = asEnteredLine(input, shown, drawn)
+  const { total, asEntered } = keyFigures(input, shown, drawn, rule)
   const working = stillWorkingLead(input, yearOf(meta, first), rule, false)
   const stopLines = stopYearLines(input, yearOf(meta, first), rule)
   return {

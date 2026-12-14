@@ -113,6 +113,11 @@ export interface AnalysisInput {
   readonly styleAndOther?: boolean
   /** Still working (the date route): no what-if is read with a rule (R12). Optional: false where absent. */
   readonly working?: boolean
+  /** Your plan's date with its spending rule, where the date answer found it apart from the date as entered, named in
+   *  short as Probability names it ("around 2033", `planRuleDateApart`), keyed to the answer it rode. Retirement Details
+   *  reads it on your plan's own rule chart, only where that chart's rows are the same answer's: a still-working lead
+   *  names both years (U10's small read, CH-H3). Optional: absent where there is none. */
+  readonly planRuleDate?: { readonly answerKey: string; readonly when: string }
   /** A side shown is Recommended and its saved record ranked on "Leave more behind" (U10's second read, D-H4): the
    *  savings charts say their figures count pre-tax money before the heirs' tax. Optional: false where absent. */
   readonly recommendedHeirs?: boolean

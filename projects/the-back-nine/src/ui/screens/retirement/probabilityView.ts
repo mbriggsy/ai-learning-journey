@@ -1942,6 +1942,23 @@ export function planRuleDateWhere(answer: MemoryModelSnapshot['answer'], planClo
   return r === null ? null : slots.probabilityRuleDateWhere(styleName(r.style), ruleDateKind(r.words), at)
 }
 
+/**
+ * U10's small read (CH-H3): your plan's date with its rule where Probability prints one apart from the date as entered
+ * (its sooner and later states), named in short as Probability names it ("around 2033", `datePhrase`'s short form, the
+ * same anchor), from the same reading of the date answer's own `outcome.rule` ({@link planRuleDateWhere}'s), so the two
+ * can never part. Retirement Details' still-working rule charts are drawn at the date as entered and name this one beside
+ * it. Null in every other state (the same date, none found, unread) and where the plan holds no style.
+ */
+export function planRuleDateApart(answer: MemoryModelSnapshot['answer'], planClock: ProbabilityInput['notes']['planClock']): string | null {
+  if (answer.kind !== 'date' || answer.outcome.kind !== 'dates') return null
+  const { floor, lifestyle, windowTopYears } = answer.outcome
+  const split = composeDateSplit(floor, lifestyle)
+  const hero = split.kind === 'single' ? split.track : split.lifestyle
+  const r = ruleDateOf(answer, hero, windowTopYears, planClock, ruleWordsContextOf(answer.draft, true, false), 'rings')
+  if (r === null || (r.words.state !== 'sooner' && r.words.state !== 'later') || r.words.factsAt === null) return null
+  return datePhrase(r.words.factsAt.offset, planClock).short
+}
+
 /** KTD16's two pair tokens, one home (gap 9's U9: Cash Flows' paired form reads the same test). The spending style a
  *  bundle's copy holds, as an identity token: its style lever's choice, else the plan's own. */
 export function effectiveStyleToken(bundle: readonly WhatIfLeverV6[], draft: Pick<ScenarioDraft, 'spendingStyle'>): string {

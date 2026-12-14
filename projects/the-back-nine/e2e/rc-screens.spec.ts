@@ -7827,12 +7827,15 @@ function assertRuleCheckPicture(p: Awaited<ReturnType<typeof ruleCheckPicture>>,
 
 /** A still-working plan's lead sentence (U10's B-H5), any year: the slot's own words with the year a pattern; in the rough
  *  future its sentence on where history's drop falls against the charts' start sits after the first (section B of U10's
- *  fix round 2), so the pattern lets one "In this rough market, …" sentence stand there. */
+ *  fix round 2), so the pattern lets one "In this rough market, …" sentence stand there; and where your plan's date with
+ *  the rule is apart from the date as entered, the last sentence names it (U10's fix round 3, CH-H3), so the pattern
+ *  lets that date phrase stand after the rule's name. */
 const STILL_WORKING_PAIR = new RegExp(
   `${slots
-    .rdRuleStillWorking(9999, copy.spendStyleGuardrails, true)
+    .rdRuleStillWorking(9999, copy.spendStyleGuardrails, true, null, 'WHEN')
     .replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
     .replace('9999', '\\d{4}')
+    .replace(', WHEN;', '(?:, [^;.]+)?;')
     .replace('as entered\\. ', 'as entered\\.(?: In this rough market, [^.]*\\.)? ')}$`,
 )
 

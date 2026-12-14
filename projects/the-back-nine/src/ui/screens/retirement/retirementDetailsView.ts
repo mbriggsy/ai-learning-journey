@@ -279,6 +279,8 @@ function ruleView(
     lineEnds: rule.lineEnds ?? [],
     holdsStocks: rule.holdsStocks === true,
     roughYears: input.roughYears,
+    // Your plan's own side only, and only where its rows are the answer the date rode (U10's small read, CH-H3).
+    ruleDate: side.plan === true && input.planRuleDate !== undefined && input.planRuleDate.answerKey === rows.answerKey ? input.planRuleDate.when : null,
   }
   const view = rule.settings.style === 'guardrails' ? guardrailsChart(ruleInput) : floorCeilingChart(ruleInput)
   if (view === null) return { ...menu, kind: 'words', words: slots.rdShareNone(input.future === 'steady') }

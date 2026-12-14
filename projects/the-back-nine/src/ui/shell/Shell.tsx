@@ -166,7 +166,7 @@ import { savingsView, type SavingsChart } from '../screens/retirement/savingsVie
 import { confidenceView, runOutShare } from '../screens/retirement/confidenceView'
 import { ActionItemsTray, type TrayFocus } from '../screens/retirement/ActionItemsTray'
 import { acaCommit, copayHelpReach, discountEndsReach } from '../screens/retirement/trayView'
-import { effectiveStyleToken, keptIdOf, landingPick, nonStyleToken, probabilityView, type LeftPick, type ProbabilityChart, type RightPick } from '../screens/retirement/probabilityView'
+import { effectiveStyleToken, keptIdOf, landingPick, nonStyleToken, planRuleDateApart, probabilityView, type LeftPick, type ProbabilityChart, type RightPick } from '../screens/retirement/probabilityView'
 import { cashFlowsRuleScope, planRuleScope, snapshotRuleScope, strategiesRuleScope, type CashFlowsRuleRun } from '../ruleScope'
 import { bundleRuleName, planRuleName } from '../spendingStyleName'
 import { PlanListDrawer, type NameBox } from '../screens/retirement/PlanListDrawer'
@@ -1347,10 +1347,16 @@ export default function Shell({
       // Gap 9's U9 (D5): a pair that differs in its style and another lever; still working, no what-if reads a rule.
       styleAndOther: prob.styleAndOther === true,
       working: committedAnswer?.kind === 'date',
+      // U10's small read (CH-H3): your plan's date with its rule, where Probability prints one apart from the date as
+      // entered, keyed to the answer it rode (the rule chart reads it only beside that answer's rows).
+      ...(() => {
+        const when = committedAnswer === null ? null : planRuleDateApart(committedAnswer, notes.planClock)
+        return when === null || committedAnswer === null ? {} : { planRuleDate: { answerKey: answerKey(committedAnswer), when } }
+      })(),
       // U10's second read (D-H4): a Recommended side whose record ranked on Leave more behind.
       recommendedHeirs: (prob.picker.value === 'recommended' || prob.comparedPicker.value === 'recommended') && recommendation?.record.goal === 'leave-more',
     }
-  }, [trayTab, analysisTab, prob, committedAnswer, snapshot.draft, rightBundle, snapshot.draft.startCalendarYear, snapshot.refiguring, run, results, ruleResults, analysisFuture, right.view, whatIf.shown, whatIf.view, display.timeAxis, notes.statePricedNote, readOnly, planFans, recommendation])
+  }, [trayTab, analysisTab, prob, committedAnswer, snapshot.draft, rightBundle, snapshot.draft.startCalendarYear, snapshot.refiguring, run, results, ruleResults, analysisFuture, right.view, whatIf.shown, whatIf.view, display.timeAxis, notes.statePricedNote, notes.planClock, readOnly, planFans, recommendation])
   // Retirement Details' view, composed once: its panel draws it, and the page's "where" clause reads whether it shows your
   // plan's own rule chart (U10's second read, B-W4: that clause then drops its pointer at the menu whose chart is open).
   const rdView = runsInput !== null && screen === 'retirement-details' ? retirementDetailsView({ ...runsInput, chart: rdChart }) : null

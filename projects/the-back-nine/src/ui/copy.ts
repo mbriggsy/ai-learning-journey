@@ -3284,19 +3284,22 @@ export const copy = {
   // sentence): the steady path is stepped by the plan as entered's own draws in this same future (`spendingRule.ts`,
   // `settleRuleYear`'s last line, `steadySavings ← (steadySavings − enteredDollars) × steadyGrowth + enteredCredits`), so
   // the stop note's "nothing left to compare with" reads against that yardstick, never against the rule's own savings.
+  // "Since the rule started" (U10's small read, CH-H2, the pilot's second amendment of the same item): the engine's own
+  // definition of that path (`spendingRule.ts`' header, "had every return since the rule's start been the steady one";
+  // `openRuleYear` takes the start year's opening savings as the steady savings), so a still-working plan's bar is never
+  // read against the steady future's savings at the year work stops (the rough lead's savings pair prints both).
   rdRuleExplainerLead:
-    'In the rule’s yearly check, each bar compares your spending, as a share of what you entered, with your savings, as a share of where a steady market would have left them with the spending you entered.',
+    'In the rule’s yearly check, each bar compares your spending, as a share of what you entered, with your savings, as a share of where a steady market would have left them since the rule started, with the spending you entered.',
   rdRuleExplainerMatch: '100% means the two match.',
   rdRuleExplainerHigher: 'Higher means savings fell further than spending.',
   rdRuleNothingFired: 'In this future the rule made no cut and no raise, and skipped no raise for inflation.',
   /** The same with the skip off (U10's second read, B-O5): with `skipInflationAfterLoss` false the rule never skips
    *  (`ruleSkipFactor` returns undefined), so "skipped no raise" named a move this rule cannot make. */
   rdRuleNothingFiredNoSkip: 'In this future the rule made no cut and no raise.',
-  /** The twin of `slots.rdRuleAsEnteredRanOut` where the plan as entered lasts this future too (U10's second read, B-H2),
-   *  right after the rule's own no-run-out line: the engine's own fact, the entered pass's depletion year in the rule
-   *  lane's run (`distribution.depletionYears`, the year `ruleFutureFacts` hands the rule as `ranOutAsEnteredYear`) at
-   *  `NEVER_DEPLETED`, never a missing row marker. */
-  rdRuleAsEnteredLasts: 'With the spending you entered, no year would have run out of money in this future either.',
+  /** After the dollars of a year at the essentials or at the lower limit (U10's small read, CH-W4): those dollars are the
+   *  rule's living spending, which holds neither (`simulate.ts`' `ruleLiving`, the year's spending less any held
+   *  medical, read before the tax overlay prices premiums and income tax on top; `rdSpendNote`'s three parts). */
+  rdRuleOnTop: 'Health premiums and income tax are paid on top of that.',
   /** A rough future in which Floor and Ceiling moved no year (the steady future takes `slots.rdRuleFloorCeilingSteady`:
    *  on a steady market it never moves spending, for any plan, so this line there read as relief; U10's B-H4). */
   rdFloorCeilingNothingMoved: 'In this future Floor and Ceiling left spending as entered in every year.',
@@ -10885,11 +10888,13 @@ export const slots = {
   /** A still-working plan's rule chart (U10's B-H5): it is drawn at the plan's date with spending as entered, never the
    *  rule's own date (the build spec's U8 as built). `pair`: Guardrails' two charts, else Floor and Ceiling's one. Its
    *  second sentence points at the tab without saying a date exists there (with the rule the plan can have none this
-   *  soon, `probabilityRuleDateWhere`'s other kinds). */
-  rdRuleStillWorking: (year: number, rule: string, pair: boolean, rough: RuleRoughLead | null = null): string => {
+   *  soon, `probabilityRuleDateWhere`'s other kinds). `ruleDate` (U10's small read, CH-H3): your plan's date with the rule
+   *  as Probability names it in short ("around 2033", `datePhrase`), only where that date is found and differs from the
+   *  date as entered (`planRuleDateApart`), so the lead names both years; null keeps the words without it. */
+  rdRuleStillWorking: (year: number, rule: string, pair: boolean, rough: RuleRoughLead | null = null, ruleDate: string | null = null): string => {
     const these = pair ? 'these charts' : 'this chart'
     const start = pair ? `Both charts start in ${year}` : `This chart starts in ${year}`
-    return `${start}, your date with spending as entered.${rough === null ? '' : ` ${ruleRoughLeadSentence(rough, pair)}`} The Probability tab reads your date with ${rule}; ${these} ${pair ? 'do' : 'does'} not move to it.`
+    return `${start}, your date with spending as entered.${rough === null ? '' : ` ${ruleRoughLeadSentence(rough, pair)}`} The Probability tab reads your date with ${rule}${ruleDate === null ? '' : `, ${ruleDate}`}; ${these} ${pair ? 'do' : 'does'} not move to it.`
   },
   /** The rule's charts on a plan still working, in the rough future (section B of U10's fix round 2; the council of
    *  2026-12-14, `wf_fda96909-e52`, item 2): under the tally, the stop year's savings in this future and in the steady
@@ -10949,7 +10954,7 @@ export const slots = {
    *  record (the year's living spending taken, which in such a year is its essentials to the cent; U10's overruled kill):
    *  one figure, or the lowest and the highest where the years differ. Printed whole, as Probability prints them. */
   rdRuleAtEssentials: (years: readonly number[], essentials: string, low: string, high: string): string =>
-    `${yearsLead(years)} spending stood at ${essentials}: ${low === high ? `$${low} a year` : `$${low} to $${high} a year, depending on the year`}.`,
+    `${yearsLead(years)} spending stood at ${essentials}: ${low === high ? `$${low} a year` : `$${low} to $${high} a year, depending on the year`}. ${copy.rdRuleOnTop}`,
   /** A raise that was due and moved no spending: the flag's own fact (a raise's held causes are filed, not recorded). */
   rdRuleHeld: (kind: 'cut' | 'raise' | 'skip', years: readonly number[]): string =>
     `${yearsLead(years)} ${kind === 'cut' ? 'a cut' : kind === 'raise' ? 'a raise' : 'a skipped raise'} was due and moved no spending.`,
@@ -11021,8 +11026,12 @@ export const slots = {
   rdRuleNoRails: (cause: 'ran-out-as-entered' | 'no-entered-dollars' | 'no-steady-savings' | 'no-reading', years: readonly number[]): string => {
     const from = Math.min(...years)
     switch (cause) {
+      // Why the check has nothing to follow (U10's small read, CH-W1 fork (a)): its steady-market path is stepped by the
+      // entered pass's own withdrawals and credits (`settleRuleYear`'s last line), and from the year the plan as entered
+      // runs out `guardrailsDue` records no rails by this cause (`openRuleYear`: "the steady path has no entered dollars
+      // to follow").
       case 'ran-out-as-entered':
-        return `From ${from} the rule makes no check: in this future the spending you entered would already have used up your savings, so there is nothing left to compare with. It makes no more cuts or raises.`
+        return `From ${from} the rule makes no check: in this future the spending you entered would already have used up your savings, and the check’s steady-market path follows the withdrawals that spending makes, so it has none left to follow. It makes no more cuts or raises.`
       case 'no-entered-dollars':
         return `${yearsLead(years)} the rule makes no check: the spending you entered takes nothing from savings then.`
       case 'no-steady-savings':
@@ -11037,11 +11046,14 @@ export const slots = {
   rdRuleTotal: (rule: string, taken: string, from: number, through: number, entered: string): string =>
     `In this future, with ${rule}, living spending adds up to about $${taken} from ${from} to ${through}. The spending you entered adds up to about $${entered} over the same years.`,
   /** The rule's own run reached its last drawn year (U10's B-H1): scoped to the rule, never `rdShortNone`'s unscoped words
-   *  (which Retirement Details' other charts share), since the plan as entered can run out in this same future. */
-  rdRuleShortNone: (rule: string, steady: boolean, end: { readonly fig: string; readonly year: number } | null = null): string =>
+   *  (which Retirement Details' other charts share), since the plan as entered can run out in this same future.
+   *  `end.thin` (U10's small read, CH-H1): where that end balance is under one year of the same row's living spending
+   *  under the rule (its `livingTaken`), that spending, whole: a second sentence says the balance is less than one more
+   *  year of it, named by its year, and claims nothing about any year after the chart's last. */
+  rdRuleShortNone: (rule: string, steady: boolean, end: { readonly fig: string; readonly year: number; readonly thin?: string } | null = null): string =>
     end === null || steady
       ? `With ${rule}, no year runs out of money in the ${steady ? 'steady' : 'rough'} market.`
-      : `With ${rule}, no year runs out of money in the rough market: about $${end.fig} of savings is left at the end of ${end.year}, in today’s dollars.`,
+      : `With ${rule}, no year runs out of money in the rough market: about $${end.fig} of savings is left at the end of ${end.year}, in today’s dollars.${end.thin === undefined ? '' : ` That is less than one more year of living spending, $${end.thin} in ${end.year}.`}`,
   /** The plan as entered ran out in this future (U10's B-H1): the first drawn row carrying the rule's own record of the
    *  entered pass's run-out (Guardrails' no-rails cause 'ran-out-as-entered', Floor and Ceiling's `ranOutAsEntered`). Both
    *  are set on every settled year from the run-out year on (`guardrailsDue`'s first cause; since U10's fix round 2,
@@ -11049,6 +11061,14 @@ export const slots = {
    *  row is the run-out year itself, or the rule's first year where the plan as entered ran out while you were still
    *  working: "by" is exact in the first case and true in the second. */
   rdRuleAsEnteredRanOut: (year: number): string => `With the spending you entered, this future would have used up your savings by ${year}.`,
+  /** The twin of {@link rdRuleAsEnteredRanOut} where the plan as entered lasts this future too (U10's second read, B-H2),
+   *  right after the rule's own no-run-out line: the engine's own fact, the entered pass's depletion year in the rule
+   *  lane's run (`distribution.depletionYears`, the year `ruleFutureFacts` hands the rule as `ranOutAsEnteredYear`) at
+   *  `NEVER_DEPLETED`, never a missing row marker. `price` (U10's small read, CH-W2 (1)): the difference of the two sums
+   *  `rdRuleTotal` prints (the spending as entered less the spending taken, each unrounded, then printed at the key
+   *  figure's grain), its direction from the side the spending as entered is on; null where it prints as $0. */
+  rdRuleAsEnteredLasts: (price: { readonly fig: string; readonly dir: 'more' | 'less' } | null): string =>
+    `With the spending you entered, no year would have run out of money in this future either${price === null ? '' : `, and living spending would have been about $${price.fig} ${price.dir}`}.`,
   /** The first death's step in the spending as entered (U10's B-W1), under the spending chart: the rows' own `alive` and
    *  living spending as entered, printed only where that figure steps down in that year. `dollars` (U10's second read,
    *  B-W5): that row's living spending as entered, whole. */
@@ -11098,9 +11118,10 @@ export const slots = {
   /** Years at a limit (the row's own bound flag). The lower limit's years with their dollars (U10's second read, B-W10):
    *  those rows' living spending taken, which in a year at the lower bound and not held at the essentials is the limit to
    *  the cent (`openRuleYear` clamps the multiplier at `1 − lower`, `ruleDelta` takes `(m − 1) × L`), printed whole: one
-   *  figure, or the lowest and the highest where the years differ, as `rdRuleAtEssentials` prints them. */
+   *  figure, or the lowest and the highest where the years differ, as `rdRuleAtEssentials` prints them, then (U10's small
+   *  read, CH-W4) that premiums and tax come on top of those dollars. */
   rdRuleAtLimit: (which: 'lower' | 'upper', years: readonly number[], dollars: { readonly low: string; readonly high: string } | null = null): string =>
-    `${yearsLead(years)} spending stood at the ${which} limit${dollars === null ? '' : `: ${dollars.low === dollars.high ? `$${dollars.low} a year` : `$${dollars.low} to $${dollars.high} a year, depending on the year`}`}.`,
+    `${yearsLead(years)} spending stood at the ${which} limit${dollars === null ? '.' : `: ${dollars.low === dollars.high ? `$${dollars.low} a year` : `$${dollars.low} to $${dollars.high} a year, depending on the year`}. ${copy.rdRuleOnTop}`}`,
   /** Years Floor and Ceiling asked for less than the essentials allow (its held flag), with the dollars those rows record
    *  (the living spending taken, its essentials to the cent in such a year), as `rdRuleAtEssentials` prints them. */
   rdRuleEssentialsKept: (years: readonly number[], essentials: string, low: string, high: string): string =>

@@ -9279,8 +9279,10 @@ export const slots = {
     `Both sides’ charts are drawn with spending as entered, without ${rule}.${where === 'ring' ? ` Each side’s reading with ${rule} is the first row under its ring on the Probability tab.` : ` While you’re still working, no what-if is read with a spending rule; your plan’s reading with ${rule} is on the Probability tab.`}`,
   /** The same for your plan shown alone (U10's small read, R-H3): the shared lead over the tabs speaks of the count or the
    *  date only, so a chart of your plan's own years read flat spending and "runs out in 2058" as the rule's own fate (with
-   *  Guardrails, on `dateguardrails`' rough future, no year runs out). Where its reading is, the lead's second line says. */
-  analysisStylePlan: (rule: string): string => `Your plan’s charts here are drawn with spending as entered, without ${rule}.`,
+   *  Guardrails, on `dateguardrails`' rough future, no year runs out). Where its reading is, the lead's second line says.
+   *  It speaks of the one chart it sits under (the chair's R3b ruling): "your plan's charts here" read as the whole tab
+   *  beside Retirement Details' lead ("its chart is in this tab's menu"), the rule's own chart included. */
+  analysisStylePlan: (rule: string): string => `This chart draws your plan with spending as entered, without ${rule}.`,
   /** The comparing tabs: a pair that differs in its spending style AND another lever. The change of style shows no
    *  difference on these charts (both drawn with spending as entered); `where` as {@link analysisStyleSide}'s, for the
    *  pair: each side's reading under its ring, the one rule's, or that no what-if is read with a rule. */

@@ -603,6 +603,29 @@ describe('Retirement Details', () => {
     expect(atEnd.metrics[1]!.endsWith(': that year is drawn hatched, with no figure, and the chart ends there.')).toBe(true)
   })
 
+  it('your plan alone whose run-out line names the plan’s last year takes the wider notes column; at the last year, beside a what-if or with no run-out, the layout as it was (the chair’s R3b ruling)', () => {
+    const plan = (rows: readonly LedgerYearRow[]): RunSide => ({ ...side('compared', ready(rows)), plan: true })
+    const splitOf = (v: object): unknown => ('split' in v ? v.split : undefined)
+    for (const chart of ['income:compared', 'rate:compared', 'spending:compared'] as const) {
+      const short = rd(chart, { compared: plan(ranOutAt(RETIRED.rows, 10)) })
+      expect(short.kind !== 'words' && 'metrics' in short ? short.metrics.join(' ') : '', `${chart}: the runs-to clause`).toContain(PLAN_RUNS_TO)
+      expect(splitOf(short), `${chart}: short of the last year`).toBe('notes')
+      expect(splitOf(rd(chart, { compared: plan(ranOutAt(RETIRED.rows, RETIRED.rows.length - 1)) })), `${chart}: run out in the last year`).toBeUndefined()
+      expect(splitOf(rd(chart, { compared: plan(RETIRED.rows) })), `${chart}: no run-out`).toBeUndefined()
+      expect(splitOf(rd(chart, { compared: plan(ranOutAt(RETIRED.rows, 10)), alternative: side('alternative', ready(RETIRED.rows)) })), `${chart}: beside a what-if`).toBeUndefined()
+    }
+    // Comparisons' income tax: wherever its notes carry the run-out note, your plan alone.
+    const tax = (o: Partial<AnalysisInput>) => comparisonsView({ ...input(o), chart: 'tax' })
+    const alone = tax({ compared: plan(ranOutAt(RETIRED.rows, 12)) })
+    expect(alone.kind !== 'words' && alone.notes.some((n) => n.startsWith('In the steady market the money runs out'))).toBe(true)
+    expect(splitOf(alone), 'tax, the run-out note').toBe('notes')
+    expect(splitOf(tax({ compared: plan(ranOutAt(RETIRED.rows, RETIRED.rows.length - 1)) })), 'tax, the note without the runs-to clause: still the note').toBe('notes')
+    expect(splitOf(tax({ compared: plan(RETIRED.rows) })), 'tax, no run-out').toBeUndefined()
+    expect(splitOf(tax({ compared: plan(ranOutAt(RETIRED.rows, 12)), alternative: side('alternative', ready(RETIRED.rows)) })), 'tax, beside a what-if').toBeUndefined()
+    // The other Comparisons charts keep their layout.
+    expect(splitOf(comparisonsView({ ...input({ compared: plan(ranOutAt(RETIRED.rows, 12)) }), chart: 'assets' })), 'assets').toBeUndefined()
+  })
+
   it('a run that runs out before its first retired year says so plainly, never that a band is drawn', () => {
     const v = rd('income:compared', { compared: side('compared', ready(ranOutAt(RETIRED.rows, 1), WORKING_META)) })
     expect(v.kind).toBe('words')
@@ -1330,8 +1353,9 @@ describe('R23 on the comparing tabs (gap 9’s U9)', () => {
   })
 
   it('your plan shown ALONE, holding a style: each chart a rule can move says it is drawn without it, on both routes (U10’s small read, R-H3); a plan with no style prints what it printed', () => {
-    const LINE = 'Your plan’s charts here are drawn with spending as entered, without Guardrails.'
-    const FC_LINE = 'Your plan’s charts here are drawn with spending as entered, without Floor and Ceiling.'
+    // The one chart it sits under (the chair's R3b ruling), never "your plan's charts here".
+    const LINE = 'This chart draws your plan with spending as entered, without Guardrails.'
+    const FC_LINE = 'This chart draws your plan with spending as entered, without Floor and Ceiling.'
     const routes = [
       { name: 'all retired', meta: RETIRED.meta, rows: RETIRED.rows, working: false },
       { name: 'still working', meta: WORKING_META, rows: withPay(), working: true },

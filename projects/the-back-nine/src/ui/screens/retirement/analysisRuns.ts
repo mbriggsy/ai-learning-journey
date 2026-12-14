@@ -503,6 +503,17 @@ export const planStyleSplit = (sides: readonly ReadySide[], ruleScope = true): {
 }
 
 /**
+ * The same give for your plan shown alone (one side, `plan`), styled or not, where the caller's chart carries a long
+ * run-out note (the chair's R3b ruling), keyed by the caller on what it prints: Retirement Details' three plain charts
+ * where their run-out line names the plan's last year (`rdShortRanOut` with {@link planRunsTo}; on `date`'s rough future
+ * the spending chart's handle sat at 730.6 of 731 with the narrow column), and Comparisons' income tax chart wherever its
+ * notes carry the run-out note (`ranOutNote`; on `date`'s rough future its handle sat at 798.4, past his window since
+ * round 2). Two sides keep their layout (a landed what-if's frame binds the caveat, plan 6 §4.0).
+ */
+export const planAloneSplit = (sides: readonly ReadySide[], carries: boolean): { readonly split?: 'notes' } =>
+  carries && sides.length === 1 && sides[0]!.plan === true ? { split: 'notes' } : {}
+
+/**
  * Measured ruling 3's C part (b9-100, U10's C-H4): where the two sides shown differ in their spending style AND another
  * lever, the line that says both are drawn with spending as entered (`slots.analysisStylePair`) comes FIRST in the
  * key-metric column, before any dollar comparison (measured: as entered the plan runs out in 2044 on `budgetguardrails`'

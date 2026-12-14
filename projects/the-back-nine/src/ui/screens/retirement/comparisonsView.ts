@@ -69,6 +69,7 @@ import {
   gateSides,
   lastSharedYear,
   paidRows,
+  planAloneSplit,
   planRunsTo,
   planStyleSplit,
   ranOutNote,
@@ -102,7 +103,8 @@ interface Menu {
   /** The notes column takes the wider share (`AnalysisRunsFrame`'s own escape for notes that outrun the chart): where
    *  the heirs' note prints (U10's second read, D-H4), measured at his window on `recbudgetguardrails`, the ACTION ITEMS
    *  handle went from 706.6 to 753.2 with the narrow column; and where your plan shown alone says its charts are drawn
-   *  without its spending rule (`planStyleSplit`, U10's small read, R-H3). */
+   *  without its spending rule (`planStyleSplit`, U10's small read, R-H3), or its income tax chart carries the run-out
+   *  note (`planAloneSplit`, the chair's R3b ruling). */
   readonly split?: 'notes'
   /** Which future the chart is drawn in, as its notes say it (`futureCaption`): the Market picker is described by it
    *  wherever the notes print it. Absent before the sides are ready. */
@@ -381,6 +383,8 @@ export function comparisonsView(input: AnalysisInput & { readonly chart: Compari
       metric: slots.cmpTaxOne(cmp.mid, formatDeltaDollar(sum(rows)), from, through, steady),
       notes: [...lead, ...(out !== undefined ? [out] : []), ...workingNotes, ...tail],
       ...planStyleSplit(sides),
+      // The run-out note in its notes: the same wider column (the chair's R3b ruling).
+      ...planAloneSplit(sides, out !== undefined),
       updating: gate.updating,
     }
   }

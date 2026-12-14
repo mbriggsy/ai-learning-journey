@@ -3288,3 +3288,128 @@ for (const size of SIZES) {
     })
   })
 }
+
+// ── R3b (b9-103, the chair's three rulings on R3): Retirement Details' three plain charts take the wider key-metric column
+//    on your plan alone where its run-out line names the plan's last year, and Comparisons' income tax chart where its
+//    notes carry the run-out note (`planAloneSplit`). For each plan-alone seed and market that meets it (the all-retired
+//    seeds found by the R3b probe; the working seeds that can meet it at some band offset), at his window: the frame as
+//    shipped, the same page with the narrow column put back in place (the "before"), and the chart's words on the
+//    narrower chart. Logged as `[rc-look <unit> R3b frame]`. Filter `-g "R3b's frames"`; run with `RC_UNIT=u10-fix3/R3b`. ──
+async function r3bFrame(page: Page, who: string): Promise<void> {
+  const read = () =>
+    page.evaluate(() => {
+      window.scrollTo(0, 0)
+      const b = (sel: string) => {
+        const el = document.querySelector(sel)
+        return el === null ? null : Math.round(el.getBoundingClientRect().bottom * 10) / 10
+      }
+      const wide = [...document.querySelectorAll('[data-analysis-panel] div')].some((d) => d.classList.contains('laptop:grid-cols-[2fr_3fr]'))
+      return { wide, caveat: b('main.result [data-caveat]'), handle: b('main.result [aria-controls="b9-action-items"]') }
+    })
+  const shipped = await read()
+  let narrow: Awaited<ReturnType<typeof read>> | null = null
+  if (shipped.wide) {
+    await page.evaluate(() => {
+      const grid = [...document.querySelectorAll('[data-analysis-panel] div')].find((d) => d.classList.contains('laptop:grid-cols-[2fr_3fr]'))!
+      grid.classList.replace('laptop:grid-cols-[2fr_3fr]', 'laptop:grid-cols-[3fr_2fr]')
+      grid.setAttribute('data-r3b-narrow', '')
+      window.dispatchEvent(new Event('resize'))
+    })
+    await page.waitForTimeout(600)
+    await settleLayout(page)
+    narrow = await read()
+    await page.evaluate(() => {
+      const grid = document.querySelector('[data-r3b-narrow]')!
+      grid.classList.replace('laptop:grid-cols-[3fr_2fr]', 'laptop:grid-cols-[2fr_3fr]')
+      grid.removeAttribute('data-r3b-narrow')
+      window.dispatchEvent(new Event('resize'))
+    })
+    await page.waitForTimeout(600)
+    await settleLayout(page)
+  }
+  const out = await page.evaluate(() => [...document.querySelectorAll('[data-analysis-panel] [data-analysis-metric], [data-analysis-panel] [data-analysis-note]')].map((p) => p.textContent ?? '').filter((t) => t.includes('runs out')))
+  console.log(`[rc-look ${UNIT} R3b frame ${who}] ${JSON.stringify({ shipped, narrow, out })}`)
+}
+
+/** Comparisons' income tax chart, then Retirement Details' three plain charts, in one market: a shot, the frame twice, the
+ *  chart's words. */
+async function r3bCharts(page: Page, findings: Record<string, Audit>, seed: string, future: 'steady' | 'rough', tag: string): Promise<void> {
+  const market = async () => {
+    const box = page.locator('[data-analysis-panel]').getByRole('combobox', { name: copy.taxStratMarketLabel })
+    const want = future === 'steady' ? copy.workbenchViewSteady : copy.workbenchViewRough
+    if (!(await box.innerText()).includes(want)) {
+      await box.click()
+      await page.getByRole('option', { name: want, exact: true }).click()
+      await settleRuns(page)
+    }
+  }
+  const one = async (tab: string, label: string, id: string) => {
+    if ((await page.getByRole('tab', { name: tab, exact: true }).count()) === 0) await showScreen(page, PROBABILITY, false)
+    await page.evaluate(() => window.scrollTo(0, 0))
+    await page.getByRole('tab', { name: tab, exact: true }).click()
+    await settleRuns(page)
+    await market()
+    await pickRunsChart(page, label)
+    await page.evaluate(() => window.scrollTo(0, 0))
+    await page.mouse.move(2, 2)
+    await shot(page, findings, `r3b-${id}-${future}`, seed, tag)
+    await r3bFrame(page, `${seed} ${future} ${id}`)
+    if ((await page.locator('[data-analysis-body] [data-chart]').count()) > 0) await r3ChartText(page, `${seed} ${future} ${id}`)
+  }
+  const mid = copy.probabilityPlanTitle.toLowerCase()
+  await one(copy.comparisonsTab, copy.cmpChartTax, 'cmp-tax')
+  await one(copy.retirementDetailsTab, slots.rdIncomeSourcesOf(mid), 'rd-income')
+  await one(copy.retirementDetailsTab, slots.rdRateOf(mid), 'rd-rate')
+  await one(copy.retirementDetailsTab, slots.rdSpendingOf(mid), 'rd-spending')
+}
+
+const R3B_SPINE: readonly (readonly [string, readonly ('steady' | 'rough')[]])[] = [
+  ['retired', ['rough']],
+  ['borderline', ['rough']],
+  ['offtracktypical', ['steady', 'rough']],
+  ['budget', ['rough']],
+  ['order', ['rough']],
+  ['paofftrackone', ['steady', 'rough']],
+  ['pabudgetone', ['rough']],
+  ['paone', ['rough']],
+  ['steer', ['rough']],
+  ['nc', ['rough']],
+  ['pa', ['rough']],
+  ['patypical', ['rough']],
+  ['fl', ['rough']],
+  ['elsewhere', ['rough']],
+  ['healthgap', ['steady', 'rough']],
+  ['retiredkept', ['rough']],
+  ['mortgage', ['steady', 'rough']],
+]
+const R3B_WORKING = ['date', 'dateborder', 'datesplit', 'datemixed', 'dateshort', 'datesaved', 'tablewidest', 'daterepeat', 'daterising', 'dateloan'] as const
+
+test.describe(`${UNIT} look, R3b's frames at 1440x731`, () => {
+  test.use({ viewport: REAL, deviceScaleFactor: REAL_DPR, reducedMotion: 'reduce' })
+  for (const part of [0, 1, 2] as const) {
+    const seeds = R3B_SPINE.filter((_, i) => i % 3 === part)
+    test(`all retired, part ${part + 1}: ${seeds.map(([s]) => s).join(', ')}`, async ({ page }) => {
+      test.setTimeout(seeds.length * (FINAL_TIER_MS + 180_000))
+      page.setDefaultTimeout(60_000)
+      const findings: Record<string, Audit> = {}
+      for (const [seed, futures] of seeds) {
+        await enterShell(page, seed)
+        for (const future of futures) await r3bCharts(page, findings, seed, future, '1440x731')
+      }
+      auditAll(findings)
+    })
+  }
+  for (const part of [0, 1, 2, 3] as const) {
+    const seeds = R3B_WORKING.filter((_, i) => i % 4 === part)
+    test(`still working, part ${part + 1}: ${seeds.join(', ')}`, async ({ page }) => {
+      test.setTimeout(seeds.length * (2 * FINAL_TIER_MS + 240_000))
+      page.setDefaultTimeout(60_000)
+      const findings: Record<string, Audit> = {}
+      for (const seed of seeds) {
+        await enterStyledShell(page, seed)
+        for (const future of ['steady', 'rough'] as const) await r3bCharts(page, findings, seed, future, '1440x731')
+      }
+      auditAll(findings)
+    })
+  }
+})

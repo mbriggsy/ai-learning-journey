@@ -125,6 +125,14 @@ Then back up the secrets, which no repo may hold (Briggsy's call 2026-11-24: One
 bash ~/.claude/skills/squeaky-clean/backup-secrets.sh
 ```
 
+Then back up the session record folders (the working papers under `~/.claude/projects/<project>/`: reader notes, refutes, council records, measurements), which no repo holds either:
+
+```bash
+bash ~/.claude/skills/squeaky-clean/backup-records.sh
+```
+
+This one is a STOPGAP (Briggsy, 2026-12-13: "copy them to onedrive now - as long as we remember to clean them up when we get to sound solution"). It copies every record folder into `~/OneDrive/claude-records/` and never deletes from the backup. His OneDrive is the free 5 GB plan, so the script exits 3 once the backup passes 2,000 MB: put that in the close report and tell him the standing answer is due. Exit 1 (a copy failed) and exit 2 (OneDrive isn't running) go in the close report too. When the standing answer is built, this paragraph, the script and `OneDrive\claude-records` all go in the same piece of work. Skip it in a cloud session, like the secrets backup.
+
 **In a cloud session** (`CLAUDE_CODE_REMOTE=true`), `~/.claude` is the cloud's own folder, not this repo. `ai-learning-journey/tools/cloud/restore-claude-home.sh` linked our layers into it from the session's claude-config checkout (normally `/home/user/claude-config`), so a memory edit lands in that checkout. Run the four commands above with `git -C <that checkout>` in place of `git -C ~/.claude`. If there is no checkout, or the push is refused (a session that attached it read-only), name every memory file this session changed in the close report and in step 10's handoff: the container is reclaimed, and an unpushed memory edit goes with it. Skip the secrets backup there: no cloud session holds a secret, and OneDrive isn't on it.
 
 It copies every git-ignored `.env*` file, plus everything under `.secrets/` and `utils/`, from both repos, and `~/.claude.json`, into `~/OneDrive/keys-for-claude/` at the same paths; OneDrive syncs it to the cloud. A new project's `.env` is picked up on its own. It never deletes from the backup. Exit 1 (a copy failed or a repo is missing) or exit 2 (OneDrive isn't running, so nothing reaches the cloud) goes in the close report: never skip it silently. Google Drive for desktop is gone (uninstalled 11-23: it fought OneDrive), and the Chrome extension refuses to upload secret files, so neither is a fallback. Same push rules as step 7: behind > 0 means don't push, report it; never force. Before committing, `git -C ~/.claude diff --cached --name-only` must show no `.credentials.json`, `.jsonl`, `.env` or cache path; if one shows, the allowlist broke: unstage it, fix `.gitignore`, report it.

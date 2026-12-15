@@ -3,7 +3,7 @@ title: A capture harness that visits addresses misses every state behind a click
 date: 2026-11-29
 phase: gap 5 (one-time money in), U11's Caddie pre-walk (b9-3, 2026-11-28)
 modules: [e2e/caddie-walk.spec.ts, .claude/skills/caddie/SKILL.md]
-tags: [caddie, pre-walk, capture-harness, walk-harness, bundle, states, drawer, drill, tab, route-walk, address-walk, SEED_EXTRAS, coverage, cold-read, act-6, interaction-state, presence-check, gift-half, home-sale, instrument-shape, SOLVE_GOAL, goal, leave-more, pay-less-tax, harness-setting, default-setting, solve-walk, wrong-branch, hinge, solver-18, crown-goal, KTD16, face, waiting-words, aria-busy, no-busy-flag, figure-free-card, calibrationSettled, settle-wait, U9]
+tags: [caddie, pre-walk, capture-harness, walk-harness, bundle, states, drawer, drill, tab, route-walk, address-walk, SEED_EXTRAS, coverage, cold-read, act-6, interaction-state, presence-check, gift-half, home-sale, instrument-shape, SOLVE_GOAL, goal, leave-more, pay-less-tax, harness-setting, default-setting, solve-walk, wrong-branch, hinge, solver-18, crown-goal, KTD16, face, waiting-words, aria-busy, no-busy-flag, figure-free-card, calibrationSettled, settle-wait, U9, route-pair, retired-and-working, two-builders, tray-note, date-route]
 ---
 
 ## Problem
@@ -80,3 +80,14 @@ waiting words. The walk now waits on each face's own words: Calibration past `co
 and its chart's series drawn (`calibrationSettled` in `e2e/caddie-walk.spec.ts`), and Health Care past its figure-free
 card to the priced one. **What it adds:** a state can live inside one card, so wait on the face's own words; `aria-busy`
 is one signal, never the only one.
+
+## Extended (2026-12-15, b9-101, clerk D's H1): a line checked on one route is false on the other, beside a line another builder added
+
+Round 1 rewrote the tray's needs-a-hold note ("…so both can then be tried here") and checked it at both sizes on a
+retired seed; another builder added the line under it for a still-working plan ("a spending rule is read only on your
+plan, not on a what-if"). On the date route the two print together and the first is false: `whatIfRun.ts` keeps a
+what-if's rule only while the answer is not a date. Four cold seats caught it (`b9-101-u10-read\chair-table-d.txt`);
+no test covered the pair. `077ea9158` made the note true on a still-working plan.
+
+What it adds: the route is a state behind a choice too. Read each changed line on a retired seed and a still-working
+one, with a spending style and without, and beside every line another builder in the same round added to that state.

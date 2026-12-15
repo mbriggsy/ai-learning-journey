@@ -3,7 +3,7 @@ title: A doc cleanup re-authored "from the ledger" proves coherence, not currenc
 date: 2026-06-19
 phase: P2 (Act 2 — Where You Stand)
 modules: [README.md, docs/roadmap.md, scripts/verify-doc-stats.ts]
-tags: [docs, drift, test-count, single-source, verify-gate, coherence-vs-currency, cold-read, summary-surface, spec-drift, reachability-claim, filing-list, verify-against-code, comment-paraphrase, record-folder, inherited-conclusion, direction-bullet, rosy-twin, two-producers, plan-case-list, tier-ladder, gloomy-in-every-case, never-understates, step-down, basis-reset, fixed-nominal, real-dollar, survivor, home-sale, independent-verifier, income-overcount, aca-floor, fpl-floor, eligibility-floor, marketplace-credit, ptc, both-edges, cliff, non-monotone, yearly-yield, high-leans, conservative-choice, plan-word-list, verbatim-list, quoted-copy, copy-ts-at-commit, caddie-round-reword, go-live-date, amendment-note, ship-date, commit-date, copied-date, build-2]
+tags: [docs, drift, test-count, single-source, verify-gate, coherence-vs-currency, cold-read, summary-surface, spec-drift, reachability-claim, filing-list, verify-against-code, comment-paraphrase, record-folder, inherited-conclusion, direction-bullet, rosy-twin, two-producers, plan-case-list, tier-ladder, gloomy-in-every-case, never-understates, step-down, basis-reset, fixed-nominal, real-dollar, survivor, home-sale, independent-verifier, income-overcount, aca-floor, fpl-floor, eligibility-floor, marketplace-credit, ptc, both-edges, cliff, non-monotone, yearly-yield, high-leans, conservative-choice, plan-word-list, verbatim-list, quoted-copy, copy-ts-at-commit, caddie-round-reword, go-live-date, amendment-note, ship-date, commit-date, copied-date, build-2, builder-docs, cited-source, behaviour-not-symbol, fact-check-rounds, docs-refute, survivor-year]
 ---
 
 ## Problem
@@ -177,3 +177,18 @@ What it adds: a plan's word list is a fourth channel beside the spec, the KTD an
 key, or the words you mean to quote), never from a plan's word list or an earlier commit message. Knowing the words
 moved is not enough, since the draft that named the rewriting round still quoted the old words. One word can be all
 that changed ("don’t" to "won’t"), so read the string; never write it from memory.
+
+## Extended (2026-12-15, gap 9's U10 docs, `cdfc6001b`): a builder's docs about the engine, every sentence with a cited source, were 19 of about 170 claims wrong on the first fact-check
+
+U10's docs pass described gap 9 across six docs, and the writer cited a source for every sentence. The adversarial
+fact-check (`b9-99-u10\docs-refute.md`, outside the repo) read every added sentence against the code and found 19
+numbered faults in about 170 claims: 13 false, 4 rosy, 2 unsupported. Among them: "a cut never asks for less than the
+essentials" (false in a survivor year, where the essential lines step down), "loans, medical, premiums and tax never
+move" (the year's tax and premiums follow the draw), and "a plan event fires no cut and no raise in its own year".
+Several repeated the plan's own loose words. The second round found 17 of the 19 fixed and 2 partly, and three new
+faults in the corrections themselves; it also found "the one exception" in the plan's R5p and in `spendingRule.ts`'s
+own header, where there are two.
+
+What it adds: a source cited beside a sentence proves the writer looked at that symbol, not that the sentence describes
+what it does. Check a sentence about the engine against the code's behaviour on every branch, and run the fact-check in
+rounds, each on the changed lines, until a round finds nothing.

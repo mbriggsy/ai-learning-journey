@@ -3,7 +3,7 @@ title: "A direction read off a household TOTAL hides offsetting per-person moves
 date: 2026-10-31
 phase: the pay check's whole-file review (Phase C, b9-9) — finding c2; corrects the A7 review's "no per-person arrays needed"
 modules: [src/engine/earningsTest.ts, src/engine/workingYearLedger.ts]
-tags: [aggregate, direction, monotone, earnings-test, apportionment, per-earner, per-payee, money-picture, event-producer, boundary]
+tags: [aggregate, direction, monotone, earnings-test, apportionment, per-earner, per-payee, money-picture, event-producer, boundary, net-count, opposite-mechanisms, first-differing-decision, both-directions, undo-vs-repeat]
 ---
 
 ## Problem
@@ -50,3 +50,16 @@ the summed vector.
   direction instead of an identity.
 - [[024]] — keep the per-entity shape through the wire and sum at the last consumer; the pre-summed income leaf is
   that law broken at the event producer.
+
+## Extended (2026-12-15, gap 9's living-ratio arm, `6d7bd9ae0`, the verifier's finding 3): a net difference between two rules hides opposite mechanisms
+
+The arm made about 27% more cuts than the rule as built, and the pilot's one-line cause was that the same fall in
+savings takes more cuts. The verifier classed each future's first differing decision by what came just before it, in
+both directions. With the skip off, the arm alone made 3,953 cuts, 3,895 of them right after a cut; but the rule as built
+alone made 1,103 cuts, 956 right after a raise, and 1,457 raises, 1,416 right after a cut. The arm repeats its last move
+and the rule as built undoes it, so the 27% was the net of two effects pulling against each other
+(`docs/decisions/spending-rule-measure.md`).
+
+What it adds: a net count between two rules is a total in this insight's sense. Split it at each future's first
+difference (insight 045's 2026-12-15 extension), in both directions, by what preceded the decision, before writing a
+cause.

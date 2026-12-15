@@ -3,7 +3,7 @@ title: The tests a change reaches are the ones a search finds, not the ones you 
 date: 2026-11-23
 phase: The RightCapital mandate, gap 1 (the workbench's year-by-year table, U7)
 modules: [src/ui/workbench/, src/ui/devSeeds.ts, src/ui/__tests__/, scripts/__tests__/breakpoint-mirrors.test.ts]
-tags: [test-cadence, reached-tests, partial-run, ci-red, grep-the-tests, sweep-tests, hand-pinned-list, guard-tests, breakpoint-mirrors, dev-seeds, source-bind, readFileSync, moved-code, regex-pin, slot-change, e2e-outside-tsconfig, coordinate-tap-arm, parallel-lanes, grep-by-field, import-search, path-reading-test, moved-surface, deleted-surface, e2e-selectors, live-copy-key, derive-from-registry, navModules, route-table, phone-menu, rc-screens, stale-expected-list, vacuous-guard, touched-files, changed-export, return-value-change, vitest-related, import-graph, startTotal, inheritedRowTotals, transitive-consumer, by-name-pin, component-host, tab-label, copy-key, grep-src, screen-read, YieldEstimateLines, U8, changed-files, hand-built-answer, partial-shape, whole-tree-scan, constants-gate, distinctive-value, new-literal, new-file, 415c, tree-as-text]
+tags: [test-cadence, reached-tests, partial-run, ci-red, grep-the-tests, sweep-tests, hand-pinned-list, guard-tests, breakpoint-mirrors, dev-seeds, source-bind, readFileSync, moved-code, regex-pin, slot-change, e2e-outside-tsconfig, coordinate-tap-arm, parallel-lanes, grep-by-field, import-search, path-reading-test, moved-surface, deleted-surface, e2e-selectors, live-copy-key, derive-from-registry, navModules, route-table, phone-menu, rc-screens, stale-expected-list, vacuous-guard, touched-files, changed-export, return-value-change, vitest-related, import-graph, startTotal, inheritedRowTotals, transitive-consumer, by-name-pin, component-host, tab-label, copy-key, grep-src, screen-read, YieldEstimateLines, U8, changed-files, hand-built-answer, partial-shape, whole-tree-scan, constants-gate, distinctive-value, new-literal, new-file, 415c, tree-as-text, csv-shape, e2e-reader, outside-typecheck, real-run-timeout, hang-guard, own-budget]
 ---
 
 ## Problem
@@ -189,3 +189,15 @@ import, so CI's unit job went red an hour later. The fix (`7de7d0a1b`) kept the 
 What it adds: the tests a change reaches include every test that reads the tree as text: the constants gate,
 `copyGuard`, the import-cycle and partition tests. When a commit adds a file or a new number, run those as well as the
 files its imports reach.
+
+## Extended (2026-12-15, b9-101, CI reds on `0aa5329a7` and `6a59bf48f`): a change to what a file holds reds the browser arm that reads the file, and a real-run test needs its own time budget
+
+Part D closed the Cash Flows download with the page's own caveat lines, re-pinned the unit test, and left
+`e2e/rc-screens.spec.ts`'s "the CSV holds exactly the shown cells" arm comparing the whole file with the table. `e2e/`
+is outside `tsconfig.json`'s include and the unit suite, so nothing local saw it, and CI's fit job went red one push
+later (`6a59bf48f` fixed the arm). The next push went red on a 16,000-future unit test with no timeout of its own: 21 s
+against the suite's 20 s hang guard (`565107643` gave it 120 s, as its real-run neighbours carry).
+
+What it adds: when a change alters the shape of a thing (a file, a payload, a row), grep `e2e/` for every reader of it
+as well as `src/`. And a test that does a real run names its own time budget, since the shared guard is sized for
+ordinary tests.

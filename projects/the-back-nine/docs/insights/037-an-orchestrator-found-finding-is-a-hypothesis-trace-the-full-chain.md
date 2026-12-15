@@ -3,7 +3,7 @@ title: The orchestrator's own "pre-verified" finding is still a hypothesis — a
 date: 2026-06-14
 phase: P2 (D1 — the account-level intake; ultramode review)
 modules: [intake, store, engine]
-tags: [review, adversarial-verify, over-confidence, source-trace, false-confidence, data-contract, magi, withheld-hypothesis, coverage-measure, council, land-now, chaired-verdict, trace-before-build]
+tags: [review, adversarial-verify, over-confidence, source-trace, false-confidence, data-contract, magi, withheld-hypothesis, coverage-measure, council, land-now, chaired-verdict, trace-before-build, builder-brief, brief-premise, brief-constraint, lead-claim, typed-start, first-frame-constraint]
 ---
 
 ## Problem
@@ -78,3 +78,22 @@ the card above the caveat (a CSS-only reorder) and repeats July's 702 → 858 px
 for the survivor fold. Two researchers found it independently, and the plan carries it as C1. A chaired verdict feels
 verified the way a self-found finding does. Trace each item it says to execute now against the code it would change,
 and check it against the verdict's own open items, before building it.
+
+## Extended (2026-12-15, gap 9's U8 and U11): a premise or a constraint the lead writes into a builder's brief is built exactly, as if it were checked
+
+Two cases where the builder did precisely what the brief said and every check passed:
+
+- **A premise (U11 round 1's part B; round 2's C1).** The lead's brief said that on a typed starting share the cut and
+  raise lines are scaled figures, and asked for "about" where rounding moved them. The engine never scales a row's
+  line; a typed start scales only the bars. The builder built the rule, wrote a test with line values the engine
+  cannot produce, and the chart printed "about 113%" for a line drawn at 112.5%. Round 2's rule-charts seat caught it by
+  reading where the row's line is written (`b9-105-u11\chair-merged-r2.md`, C1: "the lead's own brief was wrong").
+- **A constraint (U8, `e9e17f759`).** The council ruled the Guardrails page may scroll. The lead's brief added "keep
+  both plots and the explainer inside the first frame". The builder met it with plots 92 px tall. The lead's own look
+  at the screenshots found the squeeze, and round 2 moved the explainer above the pair and gave the plots 136 px
+  (`b9-97-u8\u8-brief.md`, `builder-u8-round2.md`, outside the repo).
+
+What it adds: a brief is the orchestrator's claim in its most trusted form, because the builder has no reason to doubt
+it and every check it writes inherits it. Give a premise in a brief the same one-line source a figure gets, or put it
+as a question the builder settles in the code first. And mark which limits in a brief are a ruling's and which are the
+lead's own, so the builder and the look know which one may give.

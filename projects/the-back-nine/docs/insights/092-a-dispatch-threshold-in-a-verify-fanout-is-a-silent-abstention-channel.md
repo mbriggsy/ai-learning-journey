@@ -3,7 +3,7 @@ title: A dispatch threshold in a verify fan-out is a SILENT abstention channel �
 date: 2026-07-18
 phase: Act 4 · the U14 ultramode-review fold
 modules: [process — multi-agent review workflows]
-tags: [workflow, verify, abstain, threshold, insight-019, insight-084, review-fold, ultramode-review, advisory, overflow, residuals, merge, fix-list, findings-cap, lens-cap, every-lens-capped, bounded-review, overflow-titles, verify-first-then-fix]
+tags: [workflow, verify, abstain, threshold, insight-019, insight-084, review-fold, ultramode-review, advisory, overflow, residuals, merge, fix-list, findings-cap, lens-cap, every-lens-capped, bounded-review, overflow-titles, verify-first-then-fix, clerk-table, chair-merge, row-id-diff, dropped-in-routing, B-H3]
 ---
 
 ## Problem
@@ -82,3 +82,16 @@ its pointer capture, and the lost survivor step-down's sibling paths; each round
 A lens that stops at its cap tells you its cap, not how many defects it saw. When every lens hits the cap, read the
 review as cut short: hand the overflow to the fix builders with "verify first, then fix", or size the cap and the
 number of lenses to the scope before the run.
+
+## Extended (2026-12-15, gap 9's U10 reads, b9-101 to b9-103): the set-diff runs between the clerks' tables and the chair's merged list too
+
+U10's second read was chaired through clerk tables (insight 157's 2026-12-15 extension). Table B held a HIGH, HOLDS
+row, B-H3 ("room to spend more than $5,470 a month" quoting the first year's total on a budget whose line ends), with
+its prescription written. The chair's merged list had no row for it, the register no entry, and fix round 2 was built,
+documented and fact-checked without it. The third read's clerk found it only because a refuter re-filed the defect and
+the clerk grepped both reads; checking tables B and C row by row then found two more rows with no call
+(`b9-103-u10-small-read\chair-table-probability.txt`). Round 3 built it as P-H2.
+
+What it adds: a clerk table is a stage, and the chair's merged list is its exit. Before any builder starts, diff the
+tables' row ids against the merged list mechanically, and fail on any row with no call (built, filed, killed or left,
+each by name).

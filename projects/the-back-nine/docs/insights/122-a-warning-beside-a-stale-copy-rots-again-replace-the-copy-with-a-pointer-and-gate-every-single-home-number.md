@@ -3,7 +3,7 @@ title: A warning written beside a stale copy guarantees the copy rots again — 
 date: 2026-09-06
 phase: Post-Act-4 (the gap to a friend betting real money) — the 2026-09-06 doc audit
 modules: [docs/roadmap.md, docs/backlog.md, TODO.md, docs/plans/2-first-answer.md, scripts/verify-doc-stats.ts]
-tags: [doc-rot, single-home, pointer-not-copy, verify-doc-stats, gate, audit, precedence, todo-hygiene]
+tags: [doc-rot, single-home, pointer-not-copy, verify-doc-stats, gate, audit, precedence, todo-hygiene, measured-figure-in-copy, fold-change, rank-change, record-pin, rerun-pin, methodology]
 ---
 
 ## Problem
@@ -79,3 +79,16 @@ Two mechanisms, both structural:
 Any doc set with a precedence rule ("X wins on conflict") — the losing surfaces must POINT at the
 winner, not restate it; any stat re-typed across surfaces (bundle size, item counts, roster sizes);
 any "archive" that lives inside the live file it was supposed to leave.
+
+## Extended (2026-12-15, gap 9's U11 round 1, `50a91adf3`): a measured figure in app copy stays wrong after the code that ranks it changes, and a test pinned to the record cannot see it
+
+Settings > Methodology printed "67.03% … 75.06%" for the worst 1 in 10 futures' leanest year. `73f5bce12` then ranked a
+future that runs out below every funded level, and from that commit the engine read 65.48% and 74.65%. The sentence's
+test compared it with figures typed from the measurement record, so every gate stayed green through U10's next two fix
+rounds, until a review seat reran the count at HEAD (`b9-104-u11\chair-merged.md`, H4). `50a91adf3` retyped the pair,
+re-pinned the test and added a dated re-read section to `docs/decisions/spending-rule-measure.md`.
+
+What it adds: a measured figure in copy has a second home whether one is declared or not, the engine that produces it.
+A pin against the record proves the copy matches the record, never the engine. A commit that changes how a reading is
+folded or ranked greps the app's words for every figure read under the old fold; a measured figure in copy is pinned to
+a rerun that such a change reds, or carries the commit it was read on.

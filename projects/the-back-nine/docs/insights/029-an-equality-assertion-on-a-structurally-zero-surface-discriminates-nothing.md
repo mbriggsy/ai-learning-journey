@@ -3,7 +3,7 @@ title: An equality assertion on a structurally-zero surface discriminates nothin
 date: 2026-06-10
 phase: P1·U3·M6 (the per-path taxAware collection + boundary review)
 modules: [src/engine/simulate.ts, src/engine/__tests__/simulate.test.ts]
-tags: [mutation-survival, vacuous-assertion, presence-companion, test-design, taxAware, collection-wiring, identity-assertion, probe-argument, re-pin-vacuity, rounding-order-witness, exactly-one-side, equality-arm-term, parent-assertion, zero-band, tax-charged, bracket, home-sale, R6, run-out-year, presence-twin, resolved-frame, fixture-title, case-name, right-pick, probabilityView, rules-gate, kept-what-if, wrong-argument, candidates-own, date-route, floor, clamp, ruleDelta, cuttable, design-the-mutant, mutant-first]
+tags: [mutation-survival, vacuous-assertion, presence-companion, test-design, taxAware, collection-wiring, identity-assertion, probe-argument, re-pin-vacuity, rounding-order-witness, exactly-one-side, equality-arm-term, parent-assertion, zero-band, tax-charged, bracket, home-sale, R6, run-out-year, presence-twin, resolved-frame, fixture-title, case-name, right-pick, probabilityView, rules-gate, kept-what-if, wrong-argument, candidates-own, date-route, floor, clamp, ruleDelta, cuttable, design-the-mutant, mutant-first, zero-by-construction, probe-reach, branch-count, presence-check, give-back, held-at-essentials]
 ---
 
 ## Problem
@@ -137,3 +137,18 @@ test says was the right one. Name each wrong argument the code could have used a
 different answer; a floor, a clamp, a cap or an empty window (no drift age, no lost future) can make them equal.
 Writing the planted fault while writing the test is itself the check: if no edit you can name turns it red, it tests
 nothing.
+
+## Extended (2026-12-15, gap 9's rails, b9-81 and b9-82): a check that reads 0 says nothing past its probe's reach, and a presence check says a change fired, not that each branch did
+
+- **A 0 by construction (`6d7bd9ae0`).** H1 on the living-ratio arm passed: in 2,187,136 switched-off runs no cut
+  stopped firing. But H1's three switches move a year's benefit, bill and required withdrawal, and none moves its living
+  or cuttable dollars, so the runs said nothing about a year held at the essentials, where the arm's test does read the
+  tested year. The verifier found it by asking for any path from the plan's figures to the test, not by re-running the
+  switch.
+- **One branch never ran (`ea9833ad9`).** The give-back's with-and-without compare held to the bit on 248,000 futures,
+  and the presence check showed it biting in 53,153 years, so the compare looked well exercised. The formula has two
+  branches (a year that draws, cut past its draw; a year income covers whole). A counter added for the second read 0:
+  in 679,168 rule years income covered the plan whole, and in none was the multiplier under the plan.
+
+What it adds: write a check's reach beside its 0, what its probe moves and what it cannot. A presence check proves a
+change fired somewhere; count each branch of the changed formula, and name the branches only unit fixtures reach.

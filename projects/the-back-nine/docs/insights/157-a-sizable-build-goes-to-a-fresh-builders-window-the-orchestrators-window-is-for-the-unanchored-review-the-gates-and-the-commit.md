@@ -3,7 +3,7 @@ title: A sizable build goes to a fresh builder's window; the orchestrator's wind
 date: 2026-11-23
 phase: Build 2's walk-9 spec (b9-2, 2026-11-20) and the workbench's U7 review fixes (b9-1, 2026-11-23)
 modules: [docs/plans/, src/ui/workbench/]
-tags: [context-window, builder-agent, orchestrator, delegation, review-fixes, verify-dont-trust, window-budget, handoff, parallel-forks, file-ownership, fork-brief, caddie, panel, chair, split-by-kind, triage, fix-round, holds-rule, hard-flag, own-unit, register, pre-existing, session-budget, probe-files, git-status, refuter, engine-unit, line-by-line, identity-run, truncated-report, idle-notice, plan-step, two-sessions, draft-handoff, unanchored-probe, real-engine-probe, zero-volatility, kind-of-year]
+tags: [context-window, builder-agent, orchestrator, delegation, review-fixes, verify-dont-trust, window-budget, handoff, parallel-forks, file-ownership, fork-brief, caddie, panel, chair, split-by-kind, triage, fix-round, holds-rule, hard-flag, own-unit, register, pre-existing, session-budget, probe-files, git-status, refuter, engine-unit, line-by-line, identity-run, truncated-report, idle-notice, plan-step, two-sessions, draft-handoff, unanchored-probe, real-engine-probe, zero-volatility, kind-of-year, clerk, chair-clerk, split-by-target, verified-table, panel-digest]
 ---
 
 ## Problem
@@ -135,3 +135,15 @@ every hand fixture and planted fault had passed, and each time by running the en
 What it adds: give the unanchored seat the engine and a job, not only the diff. Its question is "which household or
 which kind of year has this code never been run on?", and its answer is a probe run, kept as a test when it finds
 something.
+
+## Extended (2026-12-15, gap 9's U10 read, b9-99, `wf_e1406a79-cb5`): a panel bigger than the chair's window is chaired through clerks, each writing a verified table for its targets
+
+U10's panel read 171 captured states over ten targets with 380 agents; its digest alone was about 440 KB. Four read-only
+clerks each took two or three targets and one brief (`b9-99-u10\chair-clerk-brief.md`, outside the
+repo): verify every surviving finding against the bundle, merge repeats, match the register and the rulings, classify
+HOLDS, prescribe, and list every kill with the thin ones flagged. The four tables came to about 100 KB, which the chair
+read whole.
+
+What it did not buy: the tables were written apart, so repeats across tables are the chair's to merge, and that merge is
+a stage that can drop a row (insight 092's 2026-12-15 extension: a HIGH row lost between a clerk table and the merged
+list).

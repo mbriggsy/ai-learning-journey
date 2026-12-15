@@ -3,7 +3,7 @@ title: A copy string that promises an affordance is a UI contract — pair every
 date: 2026-07-22
 phase: U16 recommendation surface (ultramode fold)
 modules: [src/ui/Result.tsx, src/ui/RecommendationSurface.tsx, src/ui/copy.ts]
-tags: [copy-contract, affordance, stranded-state, stale, compute-error, blocked, dead-end, calm-but-wrong, hint-rewording, control-routing, door-render-condition, act-name, gate-message, read-only-host, both-or-neither, structural-conjunction, route-gate, working-route, date-route, spine-unready, buildSolveRequest, both-routes, tax-strategies, plan-attack]
+tags: [copy-contract, affordance, stranded-state, stale, compute-error, blocked, dead-end, calm-but-wrong, hint-rewording, control-routing, door-render-condition, act-name, gate-message, read-only-host, both-or-neither, structural-conjunction, route-gate, working-route, date-route, spine-unready, buildSolveRequest, both-routes, tax-strategies, plan-attack, loading-state, landed-state, settled-state-first, seat-row, still-working-what-if]
 ---
 
 ## Problem
@@ -95,3 +95,13 @@ Recommendations card says the same, and Probability's pickers never offer Recomm
 A screen copied from a product or planned from one route's data inherits that route's engine path. Before speccing a
 control, trace the engine call it makes on every route the screen appears on, and read each refusal's words as that
 route's household would.
+
+## Extended (2026-12-15, gap 9's U10 walk, `caaa8b472`): a view test that reads only the loading state passes while the landed state drops the line
+
+U9's test of the still-working what-if's "Read with spending as entered…" row built its view in the loading state, where
+the seat prints the row. `probabilityView` built a landed half's rows only for a headline reading, so the row left the
+screen the moment the result arrived. The capture walk's proof step found it on `dateguardrails` at both sizes; no unit
+test or fit arm could. The fix keeps the seat's row on a landed reading, and the unit test now reads the landed half.
+
+What it adds: a line is tested in every state that renders its seat, the settled state first, since that is the one
+the household reads.

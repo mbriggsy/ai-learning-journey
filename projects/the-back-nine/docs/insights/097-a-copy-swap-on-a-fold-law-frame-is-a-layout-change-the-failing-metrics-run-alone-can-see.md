@@ -3,7 +3,7 @@ title: "A copy swap on a fold-law frame is a LAYOUT change only the failing-metr
 date: 2026-07-19
 phase: Act 4 (solver & recommendation)
 modules: []
-tags: [copy-edit, fold-law, frame-law, vertical-fit, layout-change, ci-only-red, ubuntu-metrics, wrap-class, r13-caveat, shortest-referent, whitespace-surgery, qualifier, re-quote, second-sentence, in-clause, form-not-cut, first-year, repeat, verdict-clause, plan-drift, surpluswidestrelief, column, seam-1088, narrowest-column, live-dom-swap, measure-candidates, way-back, nowrap, selector-coverage, tray, prescribed-words, shortest-wording-first, full-last-line, general-referent, instruction-keeps-names, loan-words, character-count, last-line-slack, break-point, pennsylvania-aside, verdictResidualStatePA, comparisons, notes-column, ship-for-slack]
+tags: [copy-edit, fold-law, frame-law, vertical-fit, layout-change, ci-only-red, ubuntu-metrics, wrap-class, r13-caveat, shortest-referent, whitespace-surgery, qualifier, re-quote, second-sentence, in-clause, form-not-cut, first-year, repeat, verdict-clause, plan-drift, surpluswidestrelief, column, seam-1088, narrowest-column, live-dom-swap, measure-candidates, way-back, nowrap, selector-coverage, tray, prescribed-words, shortest-wording-first, full-last-line, general-referent, instruction-keeps-names, loan-words, character-count, last-line-slack, break-point, pennsylvania-aside, verdictResidualStatePA, comparisons, notes-column, ship-for-slack, clause-reach, every-seed-probe, households-that-print, walked-seeds, action-items-handle]
 ---
 
 # 097 — A copy swap on a fold-law frame is a LAYOUT change only the failing-metrics environment can see — and the shortest true referent is the cure, not whitespace surgery
@@ -130,3 +130,15 @@ line's room by 64 px, and eight between 68 and 60 moved it not at all, because o
 So read each candidate's last line in the live page, and when several fit, ship the one with the most room on it, since
 ubuntu breaks lines differently from the laptop (Rule 3). The first wording to fit is not the answer. A register's
 prescribed words are one candidate among the rest ([[105]]).
+
+## Extended (2026-12-15, gap 9's U10 fix round 3, `845cf5fdb` then `0110640db`): a clause on a sentence many households print is measured on every household that prints it
+
+Round 3 added "…though the plan runs to Alex's age 91, in 2059" to the run-out line and measured it on the seeds the
+round walked; one frame landed 0.4 px inside the window (`date` rough, Retirement Details' spending chart, 730.6 px).
+The follow-up first had a probe list every seed and band offset whose views print the clause, then measured those at
+1440×731: seven all-retired seeds had the ACTION ITEMS handle past 731 px (774.9 at worst, on `pabudgetone`), and so
+did several still-working ones (`b9-103-u10-small-read\builder-R3b.txt`). `0110640db` gave those charts the wider
+notes column.
+
+What it adds: a copy change's layout reach is the set of households that print it, not the set that was walked.
+Enumerate that set first, with a probe over every seed through the real view, then measure it.

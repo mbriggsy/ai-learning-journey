@@ -3,7 +3,7 @@ title: A rule written to kill an over-alarm must be checked in the silencing dir
 date: 2026-07-25
 phase: Act-4 · U17 S4 (the exposure-gated action-warning register)
 modules: [src/store/staleness.ts, src/ui/stalenessExposure.ts, src/intake/intakeMap.ts]
-tags: [alarm-when-fine, silent-stale, exposure-gate, vintage-stamp, producers-output, calm-but-wrong, pilot-ruling, new-control, both-directions, keep-door, harmless-misread, refuter, literal-act, retype, scope-clause, rosy-over-confusing, park-the-words]
+tags: [alarm-when-fine, silent-stale, exposure-gate, vintage-stamp, producers-output, calm-but-wrong, pilot-ruling, new-control, both-directions, keep-door, harmless-misread, refuter, literal-act, retype, scope-clause, rosy-over-confusing, park-the-words, borrowed-threshold, sibling-gate, median-turns-at-half, run-out-futures, silencing-a-true-sentence, hedge-alone]
 ---
 
 ## Problem
@@ -105,3 +105,20 @@ Two copy cases where the cure for one problem was judged only in its own directi
   revert to the confusing-but-not-rosy wording rather than ship the rosier cure.
 
 Both are this insight's move: when a fix quiets one reading, construct the worst reading it newly allows.
+
+## Extended (2026-12-15, gap 9's U11 round 2, `378f44483`): a drop threshold copied from a sibling fix is a guess; find where this sentence turns false
+
+Round 1's part C dropped the side-by-side drift sentence where 1 in 10 of the futures it read had run out. Round 2
+found the same run-out futures inside Floor and Ceiling's "one of you on your own" fact, a median printed with no count
+and no hedge, and both seats' first fix was the same 1-in-10 drop. Two adversaries refuted it from two sides
+(`b9-105-u11\r2\engine\adversary\verdicts.txt` and `r2\probability\adversary\verdicts.txt`, outside the repo). With every
+run-out ranked below every funded future, the median stays a funded future's 100% until half have run out: on
+`floorceiling` with every account at 70%, 130 of 986 had run out and the share was still true; at about 64% the
+run-outs cross half (495 of 986). So the drop would have silenced a sound sentence, a shipped seed's provisional reading
+among them (`datefloorceiling`, 102 of 977). The other proposal, a hedge alone, needed no count but still printed
+"100%" where 888 of 986 had run out (every account at 50%). The commit prints the count beside the share under half,
+and no share from half on.
+
+What it adds: the point where a gated sentence turns false is a property of its own statistic (a median turns at half,
+a tenth percentile at one in ten), never of the sibling sentence the gate was copied from. Work out where this sentence
+turns, then check the gate both ways: what it silences that was true, and what it still prints that is false.

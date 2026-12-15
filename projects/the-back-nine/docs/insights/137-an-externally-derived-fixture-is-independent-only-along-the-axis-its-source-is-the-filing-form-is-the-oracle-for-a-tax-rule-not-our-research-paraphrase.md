@@ -3,7 +3,7 @@ title: "An 'externally derived' fixture is independent only along the axis its S
 date: 2026-09-25
 phase: Act 4 hardening (the frozen-nominal Tier 0 — the senior bonus's per-person phase-out, found by that build's statute check)
 modules: [src/engine/taxCore.ts, src/engine/constants/tax.ts, src/engine/__tests__/taxOverlay.test.ts, src/engine/__tests__/magiLandscape.test.ts, src/engine/constants/__tests__/constants.shape.test.ts, docs/research/engine-validation-and-tax.md]
-tags: [dnd-012, externally-derived, fixtures, oracle-independence, primary-source, irs-forms, senior-bonus, obbba, phase-out, calm-but-wrong, rosy-direction, landmine-comments, no-oracle-claim, poms-underline, self-referential-oracle, ties, publisher, one-witness, library-of-congress, aca, presentment, corroboration, ui-clone, rightcapital, screenshots, shipped-css, stack-choice, tailwind, highcharts-styled-mode, clone-research, search-summary, grounded-search, cited-not-read, pennsylvania, home-sale, tax-base-list, agi, settings-row, cold-reader-limit, surtax, by-hand-oracle, page-writer, spread, stop-condition, equality-oracle, what-if, interpolation, missing-month, mechanism-claim, publisher-arithmetic, cpi-u]
+tags: [dnd-012, externally-derived, fixtures, oracle-independence, primary-source, irs-forms, senior-bonus, obbba, phase-out, calm-but-wrong, rosy-direction, landmine-comments, no-oracle-claim, poms-underline, self-referential-oracle, ties, publisher, one-witness, library-of-congress, aca, presentment, corroboration, ui-clone, rightcapital, screenshots, shipped-css, stack-choice, tailwind, highcharts-styled-mode, clone-research, search-summary, grounded-search, cited-not-read, pennsylvania, home-sale, tax-base-list, agi, settings-row, cold-reader-limit, surtax, by-hand-oracle, page-writer, spread, stop-condition, equality-oracle, what-if, interpolation, missing-month, mechanism-claim, publisher-arithmetic, cpi-u, recount, shared-inputs, clean-bill, covered-list, adversary-brief]
 ---
 
 ## Problem
@@ -135,3 +135,16 @@ November, their mean, their geometric mean) misprints two of 2027's lines by $1,
 four-place factor reprints all 32 (insight 098's 2026-12-07 extension has the figures). What it adds: a summary's
 account of HOW a publisher computed something is a paraphrase with no arithmetic behind it. Test it against the
 publisher's own outputs before building on it.
+
+## Extended (2026-12-15, gap 9's U11 round 1): a recount that takes its inputs from the code it checks shares the code's blind spot, and a seat's clean bill is a claim
+
+The engine seat that recounted three unreviewed engine commits (`73f5bce12`, `8d59995d5`, `0c44ab27c`) on 47 households
+reported one low finding. Its adversary was told to treat "everything else held" as a claim. It found that the recount
+took each future's run-out year and the plan's terms from the engine, so a misaligned array or a wrong cuttable figure
+would pass on both sides. It then replayed 2,000 futures one at a time from the ledger, with the plan's figures worked
+by hand from the budget lines, on three more households (`b9-104-u11\engine-rule\adversary\verdicts.txt`). Every count
+agreed, and the clean bill then rested on two independent paths.
+
+What it adds: this insight's axis question applies to a recount as much as to a fixture. Ask which inputs an
+independent check read from the thing under test; along those inputs it is one witness. Brief the adversary on the
+reviewer's covered list as well as its findings, and have it state what the reviewer's recount read.

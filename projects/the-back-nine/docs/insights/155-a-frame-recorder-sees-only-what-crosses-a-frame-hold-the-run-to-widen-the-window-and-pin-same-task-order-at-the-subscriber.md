@@ -3,7 +3,7 @@ title: A frame recorder sees only what crosses a frame — two changes in one ta
 date: 2026-11-23
 phase: The RightCapital mandate, gap 1 (the workbench's U7) and W9-R7's U5
 modules: [e2e/vertical-fit.spec.ts, src/ui/preview/RefiguringPreview.tsx, src/store/memoryModel.ts, src/ui/workbench/WorkbenchRoom.tsx]
-tags: [frame-recorder, requestAnimationFrame, same-task, react-batching, held-run, preview, vacuous-walk, worker-postmessage, coordinate-walk, store-order]
+tags: [frame-recorder, requestAnimationFrame, same-task, react-batching, held-run, preview, vacuous-walk, worker-postmessage, coordinate-walk, store-order, fixed-delay, race, worker-hold, held-messages, assert-the-hold, ci-runner-speed]
 ---
 
 ## Problem
@@ -44,3 +44,16 @@ happen, never on the page.
 - U8's pinned-answer-landing walk: an edit in the room must hold its run, or the pinned box's reserve is never tested.
 - Any "nothing moves when X lands" arm whose X is a fast worker or cached result.
 - Store tests that drive one route only: a commit branch they never take keeps its ordering unpinned.
+
+## Extended (2026-12-15, `bda46f91a`): a fixed delay only moves a race; hold the thing raced by a condition the page shows, and assert the hold caught something
+
+The Cash Flows tap-target walk delayed every worker message 400 ms and then had to reach Cash Flows before the table's
+runs came back, because the shell asks for them as soon as the final answer lands, whichever page shows. On a slow CI
+runner the rows were already in the first frame sampled, on both tries (run 48796960582, first seen on `42a47ad26`).
+The fix holds every worker message posted once the final answer is on the page, waits for the select on five frames
+with no rows, then lets the held messages go and reads the frames through the rows landing; it fails if nothing was
+held.
+
+What it adds: a delay sized on one machine is a bet on another. Hold the work by a condition, start the hold at a state
+the page itself shows, and assert the hold caught a message, so a hold that misses the work fails instead of passing a
+walk that compared nothing.

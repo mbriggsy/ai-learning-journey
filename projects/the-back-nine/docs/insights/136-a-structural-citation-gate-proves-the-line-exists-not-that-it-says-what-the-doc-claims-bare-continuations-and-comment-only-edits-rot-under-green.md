@@ -3,7 +3,7 @@ title: A structural citation gate proves the cited LINE exists, not that it says
 date: 2026-09-25
 phase: post-Act-4 hardening (the 2026-09-24/25 doc audit)
 modules: [scripts/verify-doc-stats.ts, scripts/reanchor-citations.mjs, docs/**]
-tags: [doc-stats, citations, re-anchor, semantic-vs-structural, gates-that-dont-bite, doc-audit, pure-shift, wrong-before-the-edit, frozen-dated-number, then-marker, history-rewrite, range-diff-at-anchor-commit, bare-token-attribution, quoted-number, tier-reference, register-move, tierrefs, first-file-not-nearest, 60-character-reach, extraction, cross-file, edit-after-run, throwaway-base, temporary-index, skipped-reanchor, re-anchor-every-commit, check-reanchor-moves, attribution-unchecked, dry-run-before-apply, digits-only-diff, stale-lines-after-reanchor, en-dash-range, check-citation-pairs, diff-line-map, git-diff-U0, unmoved-continuations, pair-check-in-step, wrong-at-base, repeated-hand-pass, fix-the-tool, LAST_FILE, nearest-file, apply-first, edit-output, restore-from-head, as-written, record-drift, verbatim-restore, dated-log, council-log, cold-read-log, CITATION_LOG_SURFACES, carried-shift, missed-base, review-list-not-a-sample, portfolioOrdinaryIncome, federalGain, skipping-commit-line-map, quoted-lesson-moved]
+tags: [doc-stats, citations, re-anchor, semantic-vs-structural, gates-that-dont-bite, doc-audit, pure-shift, wrong-before-the-edit, frozen-dated-number, then-marker, history-rewrite, range-diff-at-anchor-commit, bare-token-attribution, quoted-number, tier-reference, register-move, tierrefs, first-file-not-nearest, 60-character-reach, extraction, cross-file, edit-after-run, throwaway-base, temporary-index, skipped-reanchor, re-anchor-every-commit, check-reanchor-moves, attribution-unchecked, dry-run-before-apply, digits-only-diff, stale-lines-after-reanchor, en-dash-range, check-citation-pairs, diff-line-map, git-diff-U0, unmoved-continuations, pair-check-in-step, wrong-at-base, repeated-hand-pass, fix-the-tool, LAST_FILE, nearest-file, apply-first, edit-output, restore-from-head, as-written, record-drift, verbatim-restore, dated-log, council-log, cold-read-log, CITATION_LOG_SURFACES, carried-shift, missed-base, review-list-not-a-sample, portfolioOrdinaryIncome, federalGain, skipping-commit-line-map, quoted-lesson-moved, handoff-compression, first-command, procedure-home, FROZEN_FILE, bare-apply, tool-does-the-hand-step]
 ---
 
 ## Problem
@@ -253,3 +253,19 @@ stale from an EARLIER move, take it as a sign that the file's other citations ca
 skipped the re-anchor and move the others through that commit's own line map
 (`git diff -U0 <its parent> <it> -- <file>`), never through a fresh run from an old base, which would move a second time
 the citations later runs already moved.
+
+## Extended (2026-12-15, gap 9's U11 fix round, `76f20a3fd`): a handoff that names a procedure by its first command drops the steps after it, and the fix that lasts is in the tool
+
+b9-104's status block told the next session "the lead runs `pnpm doc:reanchor HEAD --apply` once per commit". The
+procedure in `docs/landmines.md` wraps that command in more steps: a dry run, a move check by content, the apply, the
+restores of the records whose line numbers are history, then the pair check. The seven commits of the fix round
+(`50a91adf3` to `08789a6a5`) ran the bare apply and moved 13 quoted numbers in the council log, the landmines file's
+quoted examples and the held 24 px measurements file. The same slip was already recorded once on that landmine. Round
+2's docs fact-check caught it by reading the procedure against the commits. `76f20a3fd` put the three files back byte
+for byte from the commit before the round, and the round's other moves were audited by content (three flagged, each
+still on its statement). `2c33fa647` then made `scripts/reanchor-citations.mjs` skip the council log, the held
+measurements file and this insight (`FROZEN_FILE`), proved on the same pending moves in a clone: two council-log moves
+before, none after.
+
+What it adds: a hand step the user must remember after a tool runs is a step the tool should do, because every handoff
+and brief compresses a procedure to its first command. A handoff cites where a procedure lives, never its first line.

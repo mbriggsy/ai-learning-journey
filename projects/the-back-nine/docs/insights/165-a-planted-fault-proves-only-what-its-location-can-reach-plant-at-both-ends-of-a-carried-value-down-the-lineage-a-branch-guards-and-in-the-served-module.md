@@ -3,7 +3,7 @@ title: "A planted fault proves only what its location can reach: mutants planted
 date: 2026-11-23
 phase: build 2 (the surplus question) — the Phase A engine review, U4's mutant pass, the go-live's fit verifiers; the frames-outside plan's rung 3; the seat plan's U2
 modules: [src/engine/moneyGrain.ts, src/engine/taxOverlay.ts, src/engine/__tests__/workingYearCredit.test.ts, src/intake/gestureHold.ts, src/ui/styles/survivor.css, e2e/vertical-fit.spec.ts]
-tags: [mutation-testing, planted-fault, plant-location, producer-consumer, carried-value, both-ends, float-lineage, knife-edge, unreachable-branch, served-module, page-route, equivalent-mutant, domain-equivalent, browser-equivalent, react-19, useEffect, layout-effect, jsdom-probe, allAlive, seam-name, no-op-plant, output-digest, margin-in-the-aim, overCliff, lineTrial, identical-output, marketplace-margin, hop, hand-off, leaf-by-hand, pin-each-hop, threaded-parameter, stockShocks, taxRateFactor, inflationShift, copyRunFor, prepareWorkingYearFloor, one-line-deletion, stress-test, one-token-revert, planted-revert, hand-built-object, TableMeta, real-run-test, count-floor, selector, difference-set, named-members, copy-guard, unbuildable-fixture, reach, home-sale-tax, run-out-reason]
+tags: [mutation-testing, planted-fault, plant-location, producer-consumer, carried-value, both-ends, float-lineage, knife-edge, unreachable-branch, served-module, page-route, equivalent-mutant, domain-equivalent, browser-equivalent, react-19, useEffect, layout-effect, jsdom-probe, allAlive, seam-name, no-op-plant, output-digest, margin-in-the-aim, overCliff, lineTrial, identical-output, marketplace-margin, hop, hand-off, leaf-by-hand, pin-each-hop, threaded-parameter, stockShocks, taxRateFactor, inflationShift, copyRunFor, prepareWorkingYearFloor, one-line-deletion, stress-test, one-token-revert, planted-revert, hand-built-object, TableMeta, real-run-test, count-floor, selector, difference-set, named-members, copy-guard, unbuildable-fixture, reach, home-sale-tax, run-out-reason, green-plant, check-case, library-covers, tab-strip, scroll-into-view, by-address]
 ---
 
 ## Problem
@@ -144,3 +144,16 @@ this many": pin a selector fix with named members from the difference between th
 insight's root cause says to check whether a survivor's state can exist; this case runs the other way. Before calling a
 state unreachable, ask what moves money outside the lines the seats were reading, and when one seat builds what others
 could not, have it say what made it possible.
+
+## Extended (2026-12-15, b9-101, `6a59bf48f`): a plant that stays green is a finding about the check, and the trace decides which case the fix and the check belong to
+
+The walk's phone captures showed a tab strip at its start with the open tab off its edge. The pilot fixed the kit, wrote
+a phone arm, planted the fix off, and the arm stayed green. Base UI's list already scrolls the open item into view when
+a strip is first drawn (`scrollIntoViewIfNeeded`; the comment in `src/ui/kit/FolderTabs.tsx`), and the arm drew the
+strip fresh. The walk had changed the tab by address on a strip already drawn, a case the library does not cover. The
+arm was rewritten to that case (forward to the last tab and back to the first, by address) and went red with the fix
+off, the open tab at -295 px.
+
+What it adds: without the plant, a fix aimed at a case the library already handled and a check that could not fail
+would both have shipped. Read a green plant as "which case is this check really in", trace it back to the state the
+defect was seen in, and aim both the fix and the arm at that state.

@@ -3,7 +3,7 @@ title: A subagent that backgrounds its own long probe and ends its turn may neve
 date: 2026-11-25
 phase: Act 6 milestone 2's whole-file review, round 3 (the harm-class gate, b9-1)
 modules: [process]
-tags: [agents, subagent, teammate, refuter, seat, orchestrator, background, run_in_background, monitor, task-notification, idle, idle-notification, wake, nudge, foreground, probe, vitest, console-log, writeFileSync, silence, deadline, abstention, insight-019, ultramode-review, workflow, fixer, fix-round, verifier-seat, empty-report, report-is-the-wait, builder-seat, rerun, exited-process, process-list, relayed-status, every-seat-brief, check-before-relaying]
+tags: [agents, subagent, teammate, refuter, seat, orchestrator, background, run_in_background, monitor, task-notification, idle, idle-notification, wake, nudge, foreground, probe, vitest, console-log, writeFileSync, silence, deadline, abstention, insight-019, ultramode-review, workflow, fixer, fix-round, verifier-seat, empty-report, report-is-the-wait, builder-seat, rerun, exited-process, process-list, relayed-status, every-seat-brief, check-before-relaying, queued-message, wakes-after-report, helper-lifecycle, sendmessage]
 ---
 
 ## Problem
@@ -86,3 +86,14 @@ What it adds: this insight's fix was written into briefs for seats that probe, a
 seat's brief says to run its commands in the foreground and never to end its turn while one runs. And before telling
 anyone that a seat is waiting on something, check the process list and the seat's report file: a relayed "still
 running" is a claim about the machine, and the machine answers it in one command.
+
+## Extended (2026-12-15, b9-99, U10's walk): a helper that has reported wakes on a message still queued for it, and acts
+
+Two notes went to the walker helper while it worked; the harness delivered both after its report. It woke, re-walked
+three households on its own reading of them, and ran beside the lead's fit arms and re-walk. Three browsers crashed,
+one of the lead's walks failed twice, and file times that matched across both sizes took a quarter hour to explain
+(`docs/landmines.md`, the b9-99 entry on a helper that has already written its report).
+
+What it adds: the mirror of this insight. A seat whose turn has ended is not finished while a message to it is still
+queued, and the queued message is an instruction it will act on alone. Put everything in the brief before the run, and
+after any note to a busy helper run nothing heavy until it reports again.

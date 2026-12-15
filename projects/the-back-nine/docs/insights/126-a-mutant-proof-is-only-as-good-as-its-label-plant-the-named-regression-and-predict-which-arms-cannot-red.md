@@ -3,7 +3,7 @@ title: A mutant proof is only as good as its LABEL — the recorded "tier-keyed 
 date: 2026-09-10
 phase: Post-Act-4 (the gap to a friend betting real money) — the council build's adversarial review
 modules: [e2e/vertical-fit.spec.ts, src/ui/styles/app.css, docs/council-log.md, TODO.md]
-tags: [mutant-proof, mutation-testing, planted-fail, arm-topology, oracle-lens, record-truth, adversarial-review, gate-by-exit-code, equivalent-mutant, aimed-fuzz, kill-line, spy-leak, restoreAllMocks, afterEach, input-device, hit-testing, prediction-correction, shared-constant, derived-constant, kill-set-larger-than-predicted, landed-check, prefix-anchor, crlf-anchor, vitest-json-timeout, STACK_TRACE_ERROR, discriminates-by-claim, predictor-gaps, spelling-variants, range-syntax, borrowed-size-reading, witness-placement, delta-band, consistency-check, which-mutants-stay-green, geometric-check, partial-reversal, whole-base-file-plant, line-boxes, getClientRects, flex-item, Range, red-margin, hair-red, sub-pixel, frame-bound, line-count, expected-from-constant, tautological-text-check, pa-arm]
+tags: [mutant-proof, mutation-testing, planted-fail, arm-topology, oracle-lens, record-truth, adversarial-review, gate-by-exit-code, equivalent-mutant, aimed-fuzz, kill-line, spy-leak, restoreAllMocks, afterEach, input-device, hit-testing, prediction-correction, shared-constant, derived-constant, kill-set-larger-than-predicted, landed-check, prefix-anchor, crlf-anchor, vitest-json-timeout, STACK_TRACE_ERROR, discriminates-by-claim, predictor-gaps, spelling-variants, range-syntax, borrowed-size-reading, witness-placement, delta-band, consistency-check, which-mutants-stay-green, geometric-check, partial-reversal, whole-base-file-plant, line-boxes, getClientRects, flex-item, Range, red-margin, hair-red, sub-pixel, frame-bound, line-count, expected-from-constant, tautological-text-check, pa-arm, plant-loop, finally-restore, UnicodeEncodeError, PYTHONUTF8, saved-copy]
 ---
 
 ## Problem
@@ -164,3 +164,13 @@ What it adds: read the margin of every planted red, not only its colour. A red b
 float step proves the check can fail on this machine today; on CI's metrics, or after the next unrelated edit, it may
 not. Assert the cause in its own unit (lines, not pixels). And check that a text assertion's expected value is not
 built from what the plant changes: an expected string read from the copy constant passes every wording.
+
+## Extended (2026-12-15, b9-79): a planted-fault loop that prints before it restores leaves the plant live when the print fails
+
+A Python loop planted each fault in `src/engine/spendingRule.ts`, ran vitest and printed the red tests' names. The first
+print raised `UnicodeEncodeError` (the Windows console's cp1252 against vitest's box characters), and the script died
+with fault 1 still in the engine file. The traceback showed it at once; it was restored by hand and checked against a
+saved copy (`docs/landmines.md`, the b9-79 planted-fault entry).
+
+What it adds to the runner rules above: restore in a `finally`, save the built file aside before the first plant and
+compare against it after the last, and on Windows run the loop with `PYTHONUTF8=1`.

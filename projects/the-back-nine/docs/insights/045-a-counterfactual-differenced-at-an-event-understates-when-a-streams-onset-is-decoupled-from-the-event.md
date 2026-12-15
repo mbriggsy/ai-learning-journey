@@ -3,7 +3,7 @@ title: A counterfactual differenced AT a transition event understates (or invert
 date: 2026-06-27
 phase: Act 2 · U7 (e1b — the survivor income step-down)
 modules: [src/engine/simulate.ts, src/shared/model.ts, src/engine/__tests__/survivorConditioned.test.ts]
-tags: [counterfactual, survivor, social-security, claim-timing, understatement, cardinal-sin, steady-state, vacuous-test, adversarial-verify, break-even, breakEvenIndex, crossing, lead-change, parity, even-count, cumulative-totals, tie-at-printed-grain, test-name-vs-fixture]
+tags: [counterfactual, survivor, social-security, claim-timing, understatement, cardinal-sin, steady-state, vacuous-test, adversarial-verify, break-even, breakEvenIndex, crossing, lead-change, parity, even-count, cumulative-totals, tie-at-printed-grain, test-name-vs-fixture, one-year-switch, opening-proof, anchor-year, already-in-force, first-differing-event, arms-part, upper-reading]
 ---
 
 ## Problem
@@ -95,3 +95,25 @@ What this adds to the lesson above:
   name that states a count is a claim about the data, and here it was wrong in exactly the way that hid the bug.
 - With a printed grain, a tie is a third state, neither side leading. Handle it on every branch that reads a lead, not
   only the branch where it first came up.
+
+## Extended (2026-12-15, gap 9's rails, b9-80, `45f7c5b47` and `148b2bdb0`): a one-year "without this event" run must open its year exactly as the real one did, and two runs compared by future and year are a pair only until they part
+
+H1 switched one plan event off and read the rails again; H2 compared survivor-year events under two restarts. Each
+fault below was found by a check, not by reading the method (`docs/decisions/spending-rule-measure.md`, "One correction
+to the method" and the verifier's findings 2, 3, 4 and 8):
+
+1. Switched off "from year t on", the event also changed the year before, which reads year t as its landing year, so
+   year t opened with another multiplier. Only a proof comparing savings and living spending to the bit showed it, on
+   the sixth seed; `45f7c5b47` switched the tested year alone.
+2. The level line and a first-death restart's scale were set in an earlier year with the event's dollars in them. On
+   seven seeds, 53,301 of 54,050 level-line raises fire again once the benefit is out of the anchor year too.
+3. Years where the event was already in force when the rule started have no step in the run at all; setting them apart
+   took Medicare's cut pairs from 29 to 8.
+4. H2 counted events that fire under one restart and not the other in the same future and year, and called it an upper
+   reading. It bounds nothing: the other arm can fire that year for its own reason and hide a built-only event. Until a
+   future's first differing cut or raise the two arms are on the same dollar path, so the sound reading counts the
+   events of that first differing year: 13,280 cuts against the 25,203 first printed (the verdict stood).
+
+What it adds: a counterfactual run is valid from the year it is proven to open as the real run did until the year the
+two paths part. Prove the opening to the bit, take the cause out of every state that was set with it, set apart years
+where the cause makes no step, and read a pair of arms at each future's first difference, never year by year after it.

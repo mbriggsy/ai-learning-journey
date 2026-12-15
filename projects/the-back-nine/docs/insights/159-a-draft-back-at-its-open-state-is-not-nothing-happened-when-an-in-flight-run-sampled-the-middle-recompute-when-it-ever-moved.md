@@ -3,7 +3,7 @@ title: A draft back at its open state is not "nothing happened" when an in-fligh
 date: 2026-11-23
 phase: The RightCapital mandate, gap 1 (the workbench's U8, the facts page)
 modules: [src/ui/workbench/StepSheet.tsx, src/ui/editorSheets.tsx, src/store/memoryModel.ts]
-tags: [endpoint-compare, in-flight, sampled-middle, recompute-skip, stale-final, newest-key, same-input-settle, date-route, provisional-final, epoch, calm-but-wrong, buffered-edit, drawer]
+tags: [endpoint-compare, in-flight, sampled-middle, recompute-skip, stale-final, newest-key, same-input-settle, date-route, provisional-final, epoch, calm-but-wrong, buffered-edit, drawer, buffered-drawer, staged-vs-saved, committed-answer, read-back, living-drawer, two-states]
 ---
 
 ## Problem
@@ -54,3 +54,17 @@ Act 6's Profile drawers (RC13a, `1c08f228`) edit a copy and write the store only
 a half-edit and the endpoint compare above has no middle to miss. The duties that buffering adds (a dismiss over unsaved
 work asks; the leave guard holds while the buffer differs) are [[158]]'s 2026-11-26 extension. Any editor that still
 writes through on each change keeps this insight's rule.
+
+## Extended (2026-12-15, gap 9's U11 round 1, `50a91adf3`): a buffered drawer that prints a figure from the saved answer beside its staged fields describes a plan that is neither
+
+The Living drawer printed "your plan draws about 8.0% this year … savings more than about 16% behind" from the committed
+answer's first-year share while its spending box held a staged figure. On the retired seed with 8% typed and $8,000 a
+month staged, the plan Save would write draws 9.874% and cuts at the first steady check (H1, found by two seats
+independently; `b9-104-u11\adv-state-time\adversary\verdicts.txt`). Labelling the figure "the saved plan's" could not
+fix it: the printed multiple was the staged typed share over the saved share. The view cannot recompute an engine
+figure (two homes), so `50a91adf3` prints the share only while the staged spending equals the saved plan's, keyed on
+the buffer's own "has this moved" tests, and Settings drops it while the answer refigures.
+
+What it adds: the buffering in the extension above closed the in-flight half of this class, not the display half. Any
+figure in an edit surface that comes from the committed answer is gated on its inputs being unchanged, or left out. A
+label cannot repair a figure built from two states.

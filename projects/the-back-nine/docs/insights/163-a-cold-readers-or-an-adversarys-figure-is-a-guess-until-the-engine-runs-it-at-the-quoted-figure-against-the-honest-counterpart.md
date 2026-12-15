@@ -3,7 +3,7 @@ title: "A cold reader's or an adversary's figure, argued from the page, is a gue
 date: 2026-11-23
 phase: build 2's U11 walks (walks 5 and 6, b9-6's Caddie card) and the composites fit plan (b9-3)
 modules: [src/ui/devSeeds.ts, src/intake/intakeMap.ts, e2e/reviewSurface.ts]
-tags: [measurement, caddie, walk, hold, refuter, adversary, counterpart, honest-counterpart, seed-fields, engine-oracle, controls, reproduce-committed, fit, composites, probe, coupled-levers, twin, split, decomposition, order-dependent, hero-split, candidate-rows, spending-order, conversion]
+tags: [measurement, caddie, walk, hold, refuter, adversary, counterpart, honest-counterpart, seed-fields, engine-oracle, controls, reproduce-committed, fit, composites, probe, coupled-levers, twin, split, decomposition, order-dependent, hero-split, candidate-rows, spending-order, conversion, measure-before-council, plain-remedy, arm-nr, registered-method]
 ---
 
 ## Problem
@@ -90,3 +90,14 @@ twin you subtract: the winner with one lever turned off while the other stays at
 give each twin a different share. Before a seat's or a council's split reaches a card, list every twin, read or run
 each one, and if their shares disagree, the split itself is the false claim: say the pair was picked together and
 print no share. Look in the solve's own candidate records first, since a diagnosis run often already holds every twin.
+
+## Extended (2026-12-15, gap 9's rails, b9-81, `555a9cff4` before `255cf4ea0`): run the plain remedy for an open council question before the council sits
+
+The third rails question had no measured remedy, and three earlier rulings had each registered a remedy nobody had run.
+This time the plainest one, the living-ratio arm with no restart at a first death, was written down as a method
+(`555a9cff4`, labelled as registered by no council), planted and measured before the council. It failed its own
+condition (`healthgap` 9 to 8 of 10), and the fourth council ruled on its figures (`255cf4ea0`): it became arm NR, with
+lines that decide it.
+
+What it adds: a council argues best over a measured option. When a question goes to a council with no measured remedy,
+run the plainest remedy first and hand the seats its figures, its failure included.

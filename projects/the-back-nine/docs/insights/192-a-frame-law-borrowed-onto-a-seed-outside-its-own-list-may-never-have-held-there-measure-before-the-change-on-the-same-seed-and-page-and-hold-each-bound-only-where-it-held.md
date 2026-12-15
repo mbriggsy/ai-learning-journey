@@ -3,7 +3,7 @@ title: A frame law borrowed onto a seed outside the law's own list may never hav
 date: 2026-11-27
 phase: The RightCapital mandate, gap 4 (a line's repeat and rate): U15's fit arm (b9-16, `a7b97513`)
 modules: [e2e/rc-screens.spec.ts]
-tags: [whole-route-sweep, headless-reader, all-seeds, paofftrackone, fit-arm, frame-law, one-frame-law, borrowed-law, seed-list, RC4_FRAME_SEEDS, before-and-after, before-measure, baseline, pre-existing, action-items-handle, surpluswidestrelief, widest-names, print-both-readings, wrong-contract, register-filing, conditional-bound, layout-budget, stale-plant, re-plant, notes-budget, data-stress-notes, above-baseline, stress-test, closing-unit, longer-words]
+tags: [whole-route-sweep, headless-reader, all-seeds, paofftrackone, fit-arm, frame-law, one-frame-law, borrowed-law, seed-list, RC4_FRAME_SEEDS, before-and-after, before-measure, baseline, pre-existing, action-items-handle, surpluswidestrelief, widest-names, print-both-readings, wrong-contract, register-filing, conditional-bound, layout-budget, stale-plant, re-plant, notes-budget, data-stress-notes, above-baseline, stress-test, closing-unit, longer-words, dropped-line, hidden-cost, restored-row, frame-remeasure]
 ---
 
 ## Problem
@@ -78,3 +78,13 @@ What it adds: a budget set on a plant is a reading of the words on the day it wa
 those words, the budget is stale, and the real seeds cannot show it if none of them reaches the planted case. The unit
 that closes a build re-plants the worst case with the final words before calling the layout done, and a plant worth
 keeping is kept as a script.
+
+## Extended (2026-12-15, gap 9's U10 walk, `caaa8b472`): restoring a dropped line costs the frame the drop had been hiding
+
+The row restored in insight 100's 2026-12-15 extension is about 69 px in a half-width column. The date route's frame on
+`datencguardrails` had been measured with the row missing, and it held. With the row back, the Medicare notes under the
+halves ended at 781 px of 731 once such a what-if lands. The pilot kept the line and bound that frame to the caveat
+(`docs/architecture.md` §12).
+
+What it adds: a frame measured on a screen with a missing line is not that screen's frame. When a fix brings a line
+back, re-measure the frames on that page; the fit work is owed by the fix, never paid by cutting the line.

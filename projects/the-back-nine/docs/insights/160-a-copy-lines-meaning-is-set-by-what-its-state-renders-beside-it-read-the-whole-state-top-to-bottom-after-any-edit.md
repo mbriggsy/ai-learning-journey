@@ -3,7 +3,7 @@ title: A copy line's meaning is set by what its state renders beside it — a fi
 date: 2026-11-23
 phase: Build 2 (the surplus question) — U11's Caddie walks 4 to 9, and b9-10's 2026-09-27 price re-pin
 modules: [src/ui/copy.ts, src/ui/FuckOffDate.tsx, src/intake/workingYearLeftOver.ts, src/intake/WorkingYearLeftOverQuestion.tsx]
-tags: [copy-contract, co-rendered, same-state, sibling-line, label, contrast, joiner, rider, read-top-to-bottom, caddie, cold-read, calm-but-wrong, part-d, working-years, full-budget, fix-sentence, least-true-state, runner-up-note, tie-break, break-even, lifetime-total, refuter-wording, survival-claims, copyguard, lint-gap, whole-file-review, act-6, catastrophe-lexicon, mortality, death-year, survivor-line, engine-terms, household-terms, year-shift, home-sale, borrowed-phrase, direction, late-landing, additive-not-replace, gated-sentence, leave-out, reason-sentence, cross-surface, quoted-figure, paid-directly, own-plan, working-year-fork, same-commit, cold-read-bundle, one-household-per-bundle, cross-household, screenshots, spouse-seat, oopHelp, oopHelpKeyFor, workingCostEnteredPremiumLater, held-count, held-aggregate, loading-veil, landing-order, shared-worker, combined, stress-test, heldFor, heldCombinedFits, every-frame, first-frame]
+tags: [copy-contract, co-rendered, same-state, sibling-line, label, contrast, joiner, rider, read-top-to-bottom, caddie, cold-read, calm-but-wrong, part-d, working-years, full-budget, fix-sentence, least-true-state, runner-up-note, tie-break, break-even, lifetime-total, refuter-wording, survival-claims, copyguard, lint-gap, whole-file-review, act-6, catastrophe-lexicon, mortality, death-year, survivor-line, engine-terms, household-terms, year-shift, home-sale, borrowed-phrase, direction, late-landing, additive-not-replace, gated-sentence, leave-out, reason-sentence, cross-surface, quoted-figure, paid-directly, own-plan, working-year-fork, same-commit, cold-read-bundle, one-household-per-bundle, cross-household, screenshots, spouse-seat, oopHelp, oopHelpKeyFor, workingCostEnteredPremiumLater, held-count, held-aggregate, loading-veil, landing-order, shared-worker, combined, stress-test, heldFor, heldCombinedFits, every-frame, first-frame, same-fact-other-unit, withdrawn-form, rule-constants, typed-start, trigger-multiple]
 ---
 
 ## Problem
@@ -227,3 +227,16 @@ against whatever has landed beside it, and that changes at every landing. Write 
 parts really arrive (here one shared worker, the singles first, the aggregate last), and check the claim at each step of
 that sequence, never only at its first frame. [[159]] is the store-side form: a state that matches at both ends says
 nothing about the frames between.
+
+## Extended (2026-12-15, gap 9's U10 fix round 2, row L-H4): when one form of a figure is withdrawn as false, its other forms on the page are false too
+
+Round 2 dropped the Living drawer's "savings about 17% behind" gloss on a typed starting share, because the builder
+knew it no longer held there, and left "That's more than 1.2 times it." beside it: the same fact in another unit
+(1 ÷ 1.2 is about 17% behind). On a typed start the check is divided by the typed share over the plan's own, so with
+5% typed on a plan that draws about 4.2% a cut waits for about 1.43 times, savings about 30% behind. One calm reader who
+followed the drawer onto that state asked what replaced the 17%, and the chair confirmed it in `spendingRule.ts`
+(`b9-103-u10-small-read\chair-merged.md`, L-H4).
+
+What it adds: one figure can sit on a page in several units (a multiple, a percent behind, a dollar gap). When a new
+parameter changes a rule, re-read every sentence that quotes the rule's constants; when one form is withdrawn as false,
+find its other forms before the commit.

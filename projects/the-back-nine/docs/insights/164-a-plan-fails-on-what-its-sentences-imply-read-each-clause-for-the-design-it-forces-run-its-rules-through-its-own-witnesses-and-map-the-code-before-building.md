@@ -3,7 +3,7 @@ title: A checked plan still fails on what its sentences imply, not what they lis
 date: 2026-11-23
 phase: Build 2, the surplus question (the working-year credit and its typed-below and survivor follow-ups, 2026-10-31 to 2026-11-16)
 modules: [docs/plans/features/, src/intake/intakeMap.ts]
-tags: [plan-check, plan-reading, verification-clause, witness-table, referent, grain, ruling-letter, precedence, measurement-by-construction, mappers, plan-vs-code, recursion, figure-free-twin, writer-fates, blind-readers, cross-section, number-contradiction, cost-gate, whole-plan-read, full-depth-review, adversary, KTD14, trial-cap, stop-condition, tripwire, closed-form-first, flagship-seed, by-construction, ruling-formula, missing-term, zero-volatility, steady-market, ruling-reason, feedback, no-purchase, reopen-line, stand-line, acceptance-line, mechanism-vs-acceptance, event-combination, cut-and-skip, guardrails, floor-and-ceiling, inherited-ira]
+tags: [plan-check, plan-reading, verification-clause, witness-table, referent, grain, ruling-letter, precedence, measurement-by-construction, mappers, plan-vs-code, recursion, figure-free-twin, writer-fates, blind-readers, cross-section, number-contradiction, cost-gate, whole-plan-read, full-depth-review, adversary, KTD14, trial-cap, stop-condition, tripwire, closed-form-first, flagship-seed, by-construction, ruling-formula, missing-term, zero-volatility, steady-market, ruling-reason, feedback, no-purchase, reopen-line, stand-line, acceptance-line, mechanism-vs-acceptance, event-combination, cut-and-skip, guardrails, floor-and-ceiling, inherited-ira, ruling-witnesses, hand-run, readings, before-build, raiseWithheld]
 ---
 
 ## Problem
@@ -145,3 +145,15 @@ measurable reopen lines in every ruling: here they, not the reviewers, caught th
 section-by-section check can see. At a plan check, list every number that bounds one quantity (a cap, an estimate, an
 algorithm's worst case) and read them together. Blind readers who read the whole plan find this; lenses that each read
 one part do not.
+
+## Extended (2026-12-15, gap 9's final form, `ffdb84825`): running a ruling's own witnesses by hand before the build finds what its text does not decide
+
+The fourth rails ruling named nine witnesses to run before planting. Worked by hand through the chair's seven steps,
+they forced seven readings before a line of the final form existed (`docs/decisions/spending-rule-council-fourth.md`,
+the builder's witnesses section): a raise that moves no dollar needed a flag of its own (`raiseWithheld`), a rule-track
+row cannot keep two rails once the test is not a rate, a future's last year has no landing year to read, and the level
+centre is read by nothing and goes. Each would otherwise have been decided mid-build, inside a diff; every reading was
+marked for the ruling's verifier.
+
+What it adds: a ruling's witnesses are the plan check made runnable. Work each through the ruling's steps by hand
+before building, write down every place the text gives no single answer, and hand those readings to the verifier.

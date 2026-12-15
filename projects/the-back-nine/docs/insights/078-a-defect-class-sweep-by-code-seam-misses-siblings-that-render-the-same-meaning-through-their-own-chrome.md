@@ -3,7 +3,7 @@ title: A defect-class sweep by code seam misses siblings that render the same ME
 date: 2026-07-10
 phase: P3 (Act 3 · U13 follow-ups — the aged-vault time-base family)
 modules: [ui/bandAnnotations, ui/twoFuturesChrome, ui/bandPanelChrome, ui/oddsLadderChrome]
-tags: [defect-class, sweep, sibling, time-base, aged-vault, review, rendered-meaning, insight-054, false-promise, until-you, waiting-on-w, fix-scope, sweep-of-one, promise-word, state-readers, split-state, left-over, review-rounds, harm-round, leftOverLineKey, workingYearLeftOverWaitingWords, LEFT_OVER_CARRIES]
+tags: [defect-class, sweep, sibling, time-base, aged-vault, review, rendered-meaning, insight-054, false-promise, until-you, waiting-on-w, fix-scope, sweep-of-one, promise-word, state-readers, split-state, left-over, review-rounds, harm-round, leftOverLineKey, workingYearLeftOverWaitingWords, LEFT_OVER_CARRIES, builder-brief, composer-list, changed-or-left, sibling-screens, recommended-landing]
 ---
 
 ## Problem
@@ -85,3 +85,16 @@ What it adds: a fix scoped to the surface its finding names is a sweep of one. T
 by what it means, not by one code seam) applies to the fix's own scope. When a fix splits a state into cases that need
 different words, sweep both ways before calling it done: by the words (every string that makes the same promise,
 whatever reads it) and by the state (every reader of the value being split, whatever it prints).
+
+## Extended (2026-12-15, gap 9's U11 round 1): the sweep has to be in the builder's brief, or each fix lands only on the screen its brief names
+
+The 2026-12-10 extension above recurred four times in one review (`b9-104-u11\chair-merged.md`): round 3's "though the
+plan runs to …" clause reached the plain charts and not the rule's own chart (H2, a high); the both-sides "as entered"
+line reached a what-if beside your plan and not Recommended beside it, the default landing (D1); "no what-if is read
+with a spending rule" was fixed on the tray and Probability and not on Cash Flows (D3); the "as entered" line reached
+Comparisons and Retirement Details and not Confidence's fan (D2). Each fix was right where it landed, and each
+builder's brief named one screen.
+
+What it adds: the lesson was on file and still missed, because it lived here and not in the brief. When a read sends
+back a clause, the brief lists every composer of that family (grep the slot's siblings and every caller of the helper
+that feeds it), and the builder reports each as changed or left, with the reason.

@@ -3043,18 +3043,16 @@ for (const size of SIZES) {
 }
 
 // ── Gap 9's U10 fix round 3, section R3 (b9-103): the Analysis tabs' new words, each changed state at both sizes, each
-//    frame read as drawn and again with round 2's words put back in the page (the "before", the swap method of the b9-63
-//    landmine), logged as `[rc-look <unit> R3 frame]`: your plan shown alone with a style says its charts are drawn
+//    frame read as drawn (round 2's "before" left in U11 round 1, D9), logged as `[rc-look <unit> R3 frame]`: your plan shown alone with a style says its charts are drawn
 //    without it (R-H3: `budgetguardrails`, `floorceiling`, `dateguardrails`, both futures); a run-out line names the plan's
 //    last year (R-H1: `date`, `dateguardrails`, `retired` rough; `paofftrackone`, `healthgap` steady); the stop before the
 //    drop says where the drop lands (R-W2: `dip` with a stop-year what-if two years later, rough); a line that runs on past
 //    the year counted to says so (O-W4: `dateguardrails` with a what-if lowering one line, rough). Filter
 //    `-g "R3's words"`; run with `RC_UNIT=u10-fix3/R3`. ───────────────────────────────────────────────────────────────────
-const R3_STYLE_LINES = [slots.analysisStylePlan('Guardrails'), slots.analysisStylePlan('Floor and Ceiling')]
 const R3_RULE_CHARTS = [slots.rdGuardrailsOf(''), slots.rdFloorCeilingOf('')]
 
-/** The frame at the page's top as drawn, then with round 2's words put back (each changed line set to its old text, the
- *  R-H3 line hidden), then restored. */
+/** The frame at the page's top as drawn, then with the key-metric column at its other share. (Round 2's words put back,
+ *  the "before", left in U11 round 1, D9: a one-time read now spent, which went quiet once the words moved.) */
 async function r3Frame(page: Page, who: string): Promise<void> {
   const read = () =>
     page.evaluate(() => {
@@ -3066,47 +3064,6 @@ async function r3Frame(page: Page, who: string): Promise<void> {
       return { scrollY: window.scrollY, panel: b('[data-analysis-panel]'), metrics: b('[data-analysis-panel] [data-metrics]'), caveat: b('main.result [data-caveat]'), handle: b('main.result [aria-controls="b9-action-items"]') }
     })
   const after = await read()
-  const changed = await page.evaluate((styleLines) => {
-    const out: string[] = []
-    for (const el of document.querySelectorAll<HTMLElement>('main.result p')) {
-      if (el.children.length > 0) continue
-      const t = el.textContent ?? ''
-      if (styleLines.includes(t)) {
-        el.setAttribute('data-r3-hid', '')
-        el.style.display = 'none'
-        out.push(`hid: ${t}`)
-        continue
-      }
-      const old = t
-        .replace(/\), in the (steady|rough) market, so the chart stops there; the plan runs to [^.]*\.$/, ', the chart’s last year), in the $1 market.')
-        .replace(/, though the plan runs to [^.]*\.$/, '.')
-        .replace(/; the plan runs to [^.]*\./, '.')
-        .replace(/ [^.]*’s line runs on to \d{4}\./g, '')
-        .replace(/, so the drop lands on \d{4} and \d{4}, after work stops\./g, ', before the drop.')
-      if (old !== t) {
-        el.setAttribute('data-r3-new', t)
-        el.textContent = old
-        out.push(`was: ${old}`)
-      }
-    }
-    return out
-  }, R3_STYLE_LINES)
-  let before: Awaited<ReturnType<typeof read>> | null = null
-  if (changed.length > 0) {
-    await settleLayout(page)
-    before = await read()
-    await page.evaluate(() => {
-      for (const el of document.querySelectorAll<HTMLElement>('[data-r3-new]')) {
-        el.textContent = el.getAttribute('data-r3-new')
-        el.removeAttribute('data-r3-new')
-      }
-      for (const el of document.querySelectorAll<HTMLElement>('[data-r3-hid]')) {
-        el.style.display = ''
-        el.removeAttribute('data-r3-hid')
-      }
-    })
-    await settleLayout(page)
-  }
   const words = await page.evaluate(() => [...document.querySelectorAll('[data-analysis-panel] [data-analysis-metric], [data-analysis-panel] [data-analysis-note], [data-analysis-panel] [data-analysis-words] p')].map((p) => p.textContent))
   // The frame's own escape, read in place: the key-metric column at the wider share (`AnalysisRunsFrame`'s `split`
   // 'notes'), the chart reflowed to its narrower cell, then put back.
@@ -3132,7 +3089,7 @@ async function r3Frame(page: Page, who: string): Promise<void> {
     await page.waitForTimeout(600)
     await settleLayout(page)
   }
-  console.log(`[rc-look ${UNIT} R3 frame ${who}] ${JSON.stringify({ after, before, split, changed, words })}`)
+  console.log(`[rc-look ${UNIT} R3 frame ${who}] ${JSON.stringify({ after, split, words })}`)
 }
 
 /** The shown chart's words as the fit gate reads them (`e2e/hcTextAudit.ts`: present, unfaded, at the floor, inside the
@@ -3416,33 +3373,11 @@ test.describe(`${UNIT} look, R3b's frames at 1440x731`, () => {
 
 // ── Gap 9's U10 fix round 3, section D3 (b9-103): Cash Flows and the home after the small read. R23's line with its one
 //    pointer (O-W5) on the frame-law pages that print it (Snapshot, Stress Test, Social Security), each frame read as drawn
-//    and again with round 2's words put back in the page (the "before"); Cash Flows' premiums line by channel, the page's
-//    and the downloaded file's, with the year they are highest (O-W1 with R-H2), and the Expenses drill's state; the pair's
+//    (round 2's "before" left in U11 round 1, D9); Cash Flows' premiums line by channel, the page's
+//    and the downloaded file's, with the year they are highest (O-W1 with R-H2); the pair's
 //    state-tax note beside a stop-year what-if (R-W3, `dipkept`). Filter: `-g "section D3's words"`; run with
 //    `RC_UNIT=u10-fix3/D3`. ──────────────────────────────────────────────────────────────────────────────────────────
 import { readFileSync } from 'node:fs'
-
-/** R23's line as round 2 printed it, put back in each leaf that holds the new pointer: "Those are on Retirement →
- *  Analysis." after the reason, then the pointer as it stood. Returns how many leaves it changed. */
-async function d3OldRuleWords(page: Page): Promise<number> {
-  return page.evaluate(() => {
-    let n = 0
-    for (const el of document.querySelectorAll('main.result *')) {
-      if (el.children.length > 0) continue
-      const t = el.textContent ?? ''
-      if (!t.includes('how often a future runs out.')) continue
-      let old = t
-        .replace(/runs out\. Those costs, and your plan’s (reading|date) with (.+?), are on /, 'runs out. Those are on Retirement → Analysis. Your plan’s $1 with $2 is on ')
-        .replace(/runs out\. With (.+?), your plan’s date is later\. Those costs, and that date, are on Retirement → Analysis → Probability\./, 'runs out. Those are on Retirement → Analysis. With $1, your plan’s date is later (on Retirement → Analysis → Probability).')
-      if (old === t) old = t.replace('how often a future runs out. ', 'how often a future runs out. Those are on Retirement → Analysis. ')
-      if (old !== t) {
-        el.textContent = old
-        n++
-      }
-    }
-    return n
-  })
-}
 
 /** A frame-law page's bottoms at the page's top, and R23's line as drawn. */
 async function d3Frame(page: Page, who: string): Promise<void> {
@@ -3466,29 +3401,26 @@ async function d3Frame(page: Page, who: string): Promise<void> {
   console.log(`[rc-look ${UNIT} D3 frame] ${who}: ${JSON.stringify(f)}`)
 }
 
-/** One page's frame as drawn, a picture, then round 2's words put back and the frame again. Last on its page. */
-async function d3BeforeAfter(page: Page, findings: Record<string, Audit>, id: string, seed: string, tag: string): Promise<void> {
-  await d3Frame(page, `${id} ${seed} ${tag} AFTER`)
+/** One page's frame as drawn and a picture. (Round 2's words put back, the "before", left in U11 round 1, D9: its
+ *  fallback kept inserting a pointer round 2 never printed once the words moved.) */
+async function d3Shot(page: Page, findings: Record<string, Audit>, id: string, seed: string, tag: string): Promise<void> {
+  await d3Frame(page, `${id} ${seed} ${tag}`)
   await page.evaluate(() => window.scrollTo(0, 0))
   await shot(page, findings, id, seed, tag)
   await page.screenshot({ path: `${OUT}/${id}-${seed}-${tag}-full.png`, fullPage: true })
-  const n = await d3OldRuleWords(page)
-  await page.waitForTimeout(200)
-  await d3Frame(page, `${id} ${seed} ${tag} BEFORE (${n} leaves)`)
 }
 
-/** Cash Flows' Summary: the premiums line as printed, the Expenses drill's state, and the downloaded file's line. */
+/** Cash Flows' Summary: the premiums line as printed and the downloaded file's line (the Expenses drill claims no state
+ *  since U11 round 1, D7). */
 async function d3CashFlows(page: Page, findings: Record<string, Audit>, seed: string, tag: string, phone: boolean): Promise<void> {
   await showScreen(page, CASH_FLOWS, phone)
   await tableLanded(page)
   const line = page.locator('[data-cash-flows-table-notes]').getByText(/^Health premiums are paid on top of Spending/)
   const pageLine = (await line.count()) > 0 ? await line.innerText() : null
-  const expenses = page.locator('[data-table-frame] th[data-group="expenses"] button')
-  const expanded = (await expenses.count()) > 0 ? await expenses.getAttribute('aria-expanded') : 'no button'
   const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: copy.cashFlowsDownloadLabel }).click()])
   const csv = readFileSync((await download.path())!, 'utf8')
   const fileLine = csv.split('\r\n').find((l) => l.includes('Health premiums')) ?? null
-  console.log(`[rc-look ${UNIT} D3 premiums] ${seed} ${tag}: ${JSON.stringify({ pageLine, fileLine, expanded })}`)
+  console.log(`[rc-look ${UNIT} D3 premiums] ${seed} ${tag}: ${JSON.stringify({ pageLine, fileLine })}`)
   if (pageLine !== null) {
     // The line in the middle of the window, the table's last rows above it (a picture, never a settle, which the audit's
     // own read leaves where it is).
@@ -3506,7 +3438,7 @@ for (const size of SIZES) {
     test.use({ ...size.use, reducedMotion: 'reduce', acceptDownloads: true })
 
     for (const seed of ['budgetguardrails', 'floorceiling', 'dateguardrails', 'datencguardrails'] as const) {
-      test(`?seed=${seed}: R23's line on Snapshot, Stress Test and Social Security, before and after; Cash Flows' premiums line and its file`, async ({ page }) => {
+      test(`?seed=${seed}: R23's line on Snapshot, Stress Test and Social Security; Cash Flows' premiums line and its file`, async ({ page }) => {
         test.setTimeout(2 * FINAL_TIER_MS + 900_000)
         page.setDefaultTimeout(60_000)
         await enterStyledShell(page, seed)
@@ -3514,7 +3446,7 @@ for (const size of SIZES) {
         await d3CashFlows(page, findings, seed, size.tag, size.phone)
         for (const id of ['snapshot', 'stress-test', 'social-security'] as const) {
           await showScreen(page, screenById(id), size.phone)
-          await d3BeforeAfter(page, findings, `d3-${id}`, seed, size.tag)
+          await d3Shot(page, findings, `d3-${id}`, seed, size.tag)
         }
         console.log(`[rc-look ${UNIT} D3 ${seed} ${size.tag}] ${JSON.stringify(findings)}`)
         auditAll(findings)

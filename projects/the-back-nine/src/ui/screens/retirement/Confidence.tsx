@@ -61,7 +61,9 @@ export function ConfidencePanel({ view, caveat, onReconfirm }: { readonly view: 
       <div className="flex justify-center">
         <ChartTitle items={TITLE} value="fan" onValueChange={() => undefined} />
       </div>
-      <div className="flex flex-col gap-8 laptop:grid laptop:grid-cols-[7fr_3fr] laptop:items-start laptop:gap-10">
+      {/* The key-metric column takes the wider share where it carries the charts' basis line (`split`, a plan with a
+          spending style; the comparing tabs' same give). */}
+      <div className={`flex flex-col gap-8 laptop:grid laptop:items-start laptop:gap-10 ${view.kind === 'chart' && view.split === 'notes' ? 'laptop:grid-cols-[3fr_2fr]' : 'laptop:grid-cols-[7fr_3fr]'}`}>
         <div className="flex min-w-0 flex-col gap-2 compact:gap-1">
           {view.kind === 'chart' ? (
             <>

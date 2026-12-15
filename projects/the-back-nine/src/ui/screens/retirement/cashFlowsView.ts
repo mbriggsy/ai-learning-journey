@@ -30,7 +30,7 @@ import { oneTimeItemName, oneTimeWords, type TableMeta, type TableView } from '.
 import { composeYearTable, inheritedYearNotes, lifespansLine, payCheckNotes, tableFigure, type SourceKeyEntry, type TableLine } from '../../workbench/yearTableChrome'
 import { composePaired, orderPairedColumns, type PairedColumnId, type PairedFigure } from '../../workbench/railChrome'
 import { mapsView, mapsViewSelect, type MapsChoice, type MapsView } from './mapsView'
-import { roughCaption, type RoughYears } from './analysisRuns'
+import { premiumsOf, roughCaption, type RoughYears } from './analysisRuns'
 
 /** Maps first, as RightCapital orders them (RC20); the Summary stays the page's first view (the builder's call, RC20). */
 export type CashFlowsTab = 'maps' | 'summary' | 'accounts'
@@ -184,8 +184,11 @@ export interface CashFlowsInput {
   readonly stateClause: string | null
   /** R23's line (gap 9's U9), for the run the page draws (your plan, the picked run, or the pair), where it holds a
    *  spending style: the host's. Null or absent with no style. Rides the folder tabs' row (`CashFlowsView.ruleScope`)
-   *  and closes the CSV. */
+   *  and closes the CSV unless `ruleClauseFile` is given. */
   readonly ruleClause?: string | null
+  /** R23's line in the form that closes the CSV (the what-if's names no answer pinned over the page, which a file has no
+   *  place for: U11 round 1, D6); absent, the file closes on `ruleClause`. */
+  readonly ruleClauseFile?: string | null
   /** Recommended is drawn (picked, or beside your plan) and its saved record ranked on "Leave more behind" (U10's second
    *  read, D-H4): a table that shows balances says they count pre-tax money before the heirs' tax. */
   readonly recommendedHeirs?: boolean
@@ -732,8 +735,8 @@ interface PageLines {
  * page a button whose drawer says it, `displayTodaysDollarsLine`), the notes under the table, each year's notes, the
  * sources key as the page prints it, the footnotes and the stopgap lines (the state clause, so a file's "Income tax" never
  * reads as the whole bill where state tax isn't priced, and the kinds line), then R23's line where the run holds a
- * spending style. The steady sentence is the page's without its pointer at the answer pinned over the page, which a file
- * has no place for.
+ * spending style. The steady sentence and a what-if's R23 line are the page's without their pointer at the answer pinned
+ * over the page, which a file has no place for.
  */
 function csvClosing(input: CashFlowsInput, runs: readonly RoughRun[], page: PageLines): string[] {
   return [
@@ -745,13 +748,16 @@ function csvClosing(input: CashFlowsInput, runs: readonly RoughRun[], page: Page
     ...page.sourceKey.map((e) => `${e.label}: ${e.accounts}`),
     ...page.footnotes,
     ...stopgapLines(input),
-    ...(input.ruleClause != null ? [input.ruleClause] : []),
+    ...fileRuleClause(input),
   ]
 }
 
-/** A year's health premiums as the Expenses drill's columns hold them: the Marketplace premium after its credit, the
- *  Medicare bill (its income surcharge is part of it, `cashFlowsColIrmaa`) and the Medicare extras. */
-const premiumsOf = (r: LedgerYearRow): number => r.premiums.acaNet + r.premiums.medicare + r.premiums.medicareExtras
+/** R23's line as the file closes on it: its file form where the host gave one, else the page's. */
+function fileRuleClause(input: CashFlowsInput): string[] {
+  const line = input.ruleClauseFile !== undefined ? input.ruleClauseFile : input.ruleClause
+  return line != null ? [line] : []
+}
+
 /** A premium on a $100 grain, as its sentences quote it ("about"). */
 const aboutHundred = (v: number): string => grouped.format(Math.round(v / 100) * 100)
 const paysPremiums = (r: LedgerYearRow): boolean => Math.round(premiumsOf(r) / 100) > 0
@@ -759,11 +765,13 @@ const paysPremiums = (r: LedgerYearRow): boolean => Math.round(premiumsOf(r) / 1
 /** The Summary's line under the table where the run pays a health premium (U10's second read, D-H2): the first year it
  *  does, with that year's figure. U10's small read (O-W1 with R-H2, fork (a)): where a later year's premiums print higher
  *  (on the line's own $100 grain), also the first year they are at their highest and that figure, each year read the same
- *  way off the same drill fields (`premiumsOf`); never the year the money runs out, whose figures hold what the year asked
- *  for, not what was paid. Two forms of the one line: the page's, which sends the reader to the Expenses drill, and the
+ *  way off the same drill fields (`premiumsOf`); never the year the money runs out, for either year, whose figures hold
+ *  what the year asked for, not what was paid. Two forms of the one line: the page's, which sends the reader to the Expenses drill, and the
  *  file's, which says the file has no column for them. Null where no year pays one. */
 function premiumsNote(meta: TableMeta, rows: readonly LedgerYearRow[]): { readonly page: string; readonly file: string } | null {
-  const first = rows.find(paysPremiums)
+  // The first year read the same way as the highest: never the run-out year (U11 round 1, D4: on a plan whose first year
+  // runs out, "are paid" named what that year only asked for), so no line where only that year carries one.
+  const first = rows.find((r) => !r.ranOut && paysPremiums(r))
   if (first === undefined) return null
   const hundreds = (r: LedgerYearRow): number => Math.round(premiumsOf(r) / 100)
   const most = Math.max(...rows.filter((r) => !r.ranOut).map(hundreds))

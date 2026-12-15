@@ -13,6 +13,7 @@ import type { SpendingStyleKind, WhatIfLeverV6 } from '@shared/model'
 import { copy, slots, type RuleScopePlace } from './copy'
 import { planRuleDateKind, planRuleLower } from './screens/retirement/probabilityView'
 import { planRuleName, styleName, styleOfBundle } from './spendingStyleName'
+import { headlineExtras } from './workbench/whatIfRun'
 
 type Resolved = Extract<ModelAnswer, { kind: 'headline' | 'date' }>
 const resolved = (answer: ModelAnswer): Resolved | null => (answer.kind === 'headline' || answer.kind === 'date' ? answer : null)
@@ -28,13 +29,16 @@ function planWhere(answer: Resolved, rule: string): string {
 }
 
 /** The pointer after R23's reason (U10's small read, O-W5): your plan's reading on Retirement → Analysis, carrying the
- *  rule's costs only where they are read there. All retired: wherever the style builds a rule (Probability's rule row and
- *  Retirement Details' rule charts). Still working: where Probability's facts block reads them too, a found or later rule
- *  date (a date missing or not worked out reads no facts: `ruleDateFactsGroup`). */
+ *  rule's costs only where they are read there. All retired: where the style builds a rule AND the headline run read it
+ *  (`ruleSummary` 'read'; a pass that failed, KTD6, reads none, and Probability and Retirement Details say it isn't worked
+ *  out: U11 round 1, D5). Still working: where Probability's facts block reads them too, a found or later rule date (a
+ *  date missing or not worked out reads no facts: `ruleDateFactsGroup`). Elsewhere the plain pointer, the words the date
+ *  route already prints for a rule date not worked out. */
 function planPlace(answer: Resolved): RuleScopePlace {
   const details = buildsRule(answer)
   const kind = answer.kind === 'date' ? planRuleDateKind(answer) : null
-  return { kind: 'reading', details, costs: details && (answer.kind !== 'date' || kind === 'date' || kind === 'later') }
+  const read = answer.kind === 'date' ? kind === 'date' || kind === 'later' : headlineExtras(answer.result).rule?.kind === 'read'
+  return { kind: 'reading', details, costs: details && read }
 }
 
 /** A page that draws your plan's own run (Cash Flows on your plan, Social Security, Stress Test, Health Care, Tax →
@@ -89,29 +93,30 @@ export type CashFlowsRuleRun =
       readonly recommended: boolean
     }
 
-/** Cash Flows' line for the run it draws: the rule ITS copy holds, never your plan's by default. */
-export function cashFlowsRuleScope(answer: ModelAnswer, run: CashFlowsRuleRun): string | null {
+/** Cash Flows' line for the run it draws: the rule ITS copy holds, never your plan's by default. `file`: the form that
+ *  closes the downloaded file, where a form has one (the what-if's: no answer is pinned over a file; U11 round 1, D6). */
+export function cashFlowsRuleScope(answer: ModelAnswer, run: CashFlowsRuleRun, file = false): string | null {
   const a = resolved(answer)
   if (a === null) return null
   const planStyle: SpendingStyleKind | undefined = a.draft.spendingStyle?.style
   const retired = a.kind === 'headline'
   if (run.kind === 'plan') return planRuleScope(a, 'table')
   const own = styleOfBundle(run.bundle, planStyle)
-  if (run.kind === 'what-if') return own === undefined ? null : slots.ruleScopeWhatIf(styleName(own), retired)
+  if (run.kind === 'what-if') return own === undefined ? null : slots.ruleScopeWhatIf(styleName(own), retired, planStyle !== undefined, file)
   if (run.kind === 'recommended') return own === undefined ? null : slots.ruleScopeRecommended(styleName(own), planWhere(a, styleName(own)))
   // The pair: both tables drawn with spending as entered, where either side holds a style.
   if (planStyle === undefined && own === undefined) return null
   const rule = planStyle === undefined ? styleName(own!) : own === undefined || own === planStyle ? styleName(planStyle) : null
   // Where the readings are. All retired: each side that holds a rule shows it under its ring on Probability (your plan's on
   // the right, the what-if's on the left once open there). Still working: only your plan's is read (R12), so a what-if's
-  // rule is said to have no reading.
-  // Recommended beside your plan: only your plan's reading exists.
+  // rule is said to have no reading, and on a plan with no style, that no what-if is read with one (U11 round 1, D3).
+  // Recommended beside your plan: only your plan's reading exists, and the line gives Recommended's own reason (KTD10).
   const where = run.recommended
     ? planStyle !== undefined
       ? planWhere(a, styleName(planStyle))
       : ''
     : retired
     ? slots.ruleScopePairedWhere(planStyle !== undefined && own !== undefined ? null : rule)
-    : [...(planStyle !== undefined ? [planWhere(a, styleName(planStyle))] : []), ...(own !== undefined ? [copy.ruleScopeWorkingWhatIf] : [])].join(' ')
-  return slots.ruleScopePaired(run.whatIfName, rule, run.styleOnly, where).trimEnd()
+    : [...(planStyle !== undefined ? [planWhere(a, styleName(planStyle))] : []), ...(own !== undefined ? [planStyle !== undefined ? copy.ruleScopeWorkingWhatIf : copy.ruleScopeWorkingNoStyle] : [])].join(' ')
+  return slots.ruleScopePaired(run.whatIfName, rule, run.styleOnly, where, run.recommended).trimEnd()
 }

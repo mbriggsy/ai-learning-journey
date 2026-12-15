@@ -34,6 +34,12 @@ const headlineAnswer = (draft: ScenarioDraft, plan = 9, rule?: number): ModelAns
     } as unknown as SimulationResult,
   }) as unknown as ModelAnswer
 
+/** The same answer whose rule pass did not read (KTD6: a pass that threw or went non-finite), its summary 'unread'. */
+const unreadAnswer = (draft: ScenarioDraft): ModelAnswer => {
+  const a = headlineAnswer(draft) as unknown as { result: object }
+  return { ...a, result: { ...a.result, ruleSummary: { kind: 'unread', style: 'guardrails', reason: 'a defect' } } } as unknown as ModelAnswer
+}
+
 const styleLever = (rule: 'none' | typeof G | typeof FC): WhatIfLeverV6 =>
   ({ kind: 'spending-style', choice: rule === 'none' ? { kind: 'none' } : { kind: 'rule', rule } }) as unknown as WhatIfLeverV6
 
@@ -67,12 +73,20 @@ describe('Gap 9’s U9: R23’s line for each host (ruleScope)', () => {
   })
 
   it('a plan page names the rule, says spending as entered and why, and points at Probability and Retirement Details; Cash Flows’ table gives the plan’s own reason for a table', () => {
-    expect(planRuleScope(headlineAnswer(G_PLAN))).toBe(`Every figure on this page uses spending as entered, without Guardrails, ${WHY_G} ${COSTS_WHERE_G}`)
+    expect(planRuleScope(headlineAnswer(G_PLAN, 9, 9))).toBe(`Every figure on this page uses spending as entered, without Guardrails, ${WHY_G} ${COSTS_WHERE_G}`)
     // The plan’s reason for a table is another (it may not pair the rule’s spending with the plan’s balances), said in few
     // words (U10’s second read, C-W7 fork (b)).
     expect(cashFlowsRuleScope(headlineAnswer(G_PLAN), { kind: 'plan' })).toBe(
       `Every figure on this page uses spending as entered, without Guardrails, because each year’s spending with Guardrails and that year’s savings have to come from one run, and that table isn’t built yet. ${WHERE_G}`,
     )
+  })
+
+  it('U11 round 1, D5: all retired, the costs ride the pointer only where the headline run READ the rule; a pass that did not read (or no summary) takes the plain pointer, as the date route’s unread date does', () => {
+    const lead = `Every figure on this page uses spending as entered, without Guardrails, ${WHY_G}`
+    expect(planRuleScope(unreadAnswer(G_PLAN))).toBe(`${lead} ${WHERE_G}`)
+    expect(snapshotRuleScope(unreadAnswer(G_PLAN))).toBe(`${lead} ${WHERE_G}`)
+    expect(planRuleScope(headlineAnswer(G_PLAN)), 'no summary on the answer').toBe(`${lead} ${WHERE_G}`)
+    expect(planRuleScope(headlineAnswer(G_PLAN, 9, 9)), 'read').toBe(`${lead} ${COSTS_WHERE_G}`)
   })
 
   it('an unbuilt style (no hold figure) still gets the line, pointing at Probability alone (no rule chart to point at), and claims no costs there (no rule is read)', () => {
@@ -85,8 +99,8 @@ describe('Gap 9’s U9: R23’s line for each host (ruleScope)', () => {
     expect(snapshotRuleScope(headlineAnswer(G_PLAN, 9, 8))).toBe(
       `Every figure on this page uses spending as entered, without Guardrails; with it, the ring’s count is lower. Guardrails is left out here ${WHY_G} ${COSTS_WHERE_G}`,
     )
-    expect(snapshotRuleScope(headlineAnswer(G_PLAN, 8, 9)), 'higher: no direction').toBe(planRuleScope(headlineAnswer(G_PLAN)))
-    expect(snapshotRuleScope(headlineAnswer(G_PLAN, 9, 9)), 'the same: no direction').toBe(planRuleScope(headlineAnswer(G_PLAN)))
+    expect(snapshotRuleScope(headlineAnswer(G_PLAN, 8, 9)), 'higher: no direction').toBe(planRuleScope(headlineAnswer(G_PLAN, 8, 9)))
+    expect(snapshotRuleScope(headlineAnswer(G_PLAN, 9, 9)), 'the same: no direction').toBe(planRuleScope(headlineAnswer(G_PLAN, 9, 9)))
   })
 
   it('Snapshot, still working: the "where" is the Analysis tabs’ own date sentence, at Probability (later said as they say it), and carries the costs only where Probability reads them', () => {
@@ -125,6 +139,10 @@ describe('Gap 9’s U9: R23’s line for each host (ruleScope)', () => {
     expect(snapshotRuleScope(answer({ kind: 'none' }))).toBe(`${lead} With Guardrails, your plan has no date this soon (on Retirement → Analysis → Probability).`)
     // The other pages' pointer on the same route: the costs only where the date is found or later.
     expect(planRuleScope(answer({ kind: 'read', offset: 7 }))).toBe(`${lead} ${COSTS_WHERE_G}`)
+    // The dates the seeds print (U11 round 1, D9; view-tests [3]): sooner (offset 3, `dateguardrails`' own state) and the
+    // same date (offset 5, `datencguardrails`') read the facts at the rule's date too, so the pointer carries the costs.
+    expect(planRuleScope(answer({ kind: 'read', offset: 3 })), 'sooner').toBe(`${lead} ${COSTS_WHERE_G}`)
+    expect(planRuleScope(answer({ kind: 'read', offset: 5 })), 'the same date').toBe(`${lead} ${COSTS_WHERE_G}`)
     expect(planRuleScope(answer({ kind: 'unread' }))).toBe(`${lead} ${WHERE_G}`)
     expect(planRuleScope(answer({ kind: 'none' }))).toBe(`${lead} ${WHERE_G}`)
     // A date answer that found no dates (an input failure): no rule date and no costs.
@@ -166,6 +184,11 @@ describe('Gap 9’s U9: R23’s line for each host (ruleScope)', () => {
     )
     expect(cashFlowsRuleScope(a, { kind: 'what-if', bundle: [styleLever('none')] }), 'a what-if that keeps pace holds no rule').toBeNull()
     expect(cashFlowsRuleScope(headlineAnswer(RETIRED), { kind: 'what-if', bundle: [styleLever(G)] }), 'a what-if’s own rule on an unstyled plan').toContain('without Guardrails')
+    // The file's form (U11 round 1, D6): no answer pinned over a file, and no page.
+    expect(cashFlowsRuleScope(a, { kind: 'what-if', bundle: [styleLever(FC)] }, true)).toBe(
+      'Every figure in this file is this what-if with spending as entered, without Floor and Ceiling, because each year’s spending with Floor and Ceiling and that year’s savings have to come from one run, and that table isn’t built yet. Its reading with Floor and Ceiling is under its ring on Retirement → Analysis → Probability, once it is open there.',
+    )
+    expect(cashFlowsRuleScope(a, { kind: 'plan' }, true), 'a form with no file form of its own: the page’s').toBe(cashFlowsRuleScope(a, { kind: 'plan' }))
     expect(cashFlowsRuleScope(a, { kind: 'recommended', bundle: [] })).toBe(
       `Every figure on this page is the Recommended strategy with spending as entered, without Guardrails. B9 never ranks strategies with a spending rule: under one, a strategy could win just by forcing more cuts. ${WHERE_G}`,
     )
@@ -175,6 +198,27 @@ describe('Gap 9’s U9: R23’s line for each host (ruleScope)', () => {
     expect(cashFlowsRuleScope(a, { kind: 'paired', bundle: [styleLever(FC)], whatIfName: 'Retire at 62', styleOnly: false, recommended: false })).toBe(
       'Both sides of this table are drawn with spending as entered, without either side’s spending rule, because each year’s spending with a spending rule and that year’s savings have to come from one run, and that table isn’t built yet. Each side’s reading with its rule is under its ring on Retirement → Analysis → Probability.',
     )
+    // Recommended beside your plan (U11 round 1, D6): the table's reason is half of it; Recommended's own reason too.
+    expect(cashFlowsRuleScope(a, { kind: 'paired', bundle: [], whatIfName: 'recommended', styleOnly: false, recommended: true })).toBe(
+      `Both sides of this table are drawn with spending as entered, without Guardrails, because each year’s spending with Guardrails and that year’s savings have to come from one run, and that table isn’t built yet. B9 never ranks strategies with a spending rule: under one, a strategy could win just by forcing more cuts. ${WHERE_G}`,
+    )
+  })
+
+  it('U11 round 1, D3: still working, a what-if’s line says a rule is read only on your plan where your plan holds one, and that no what-if is read with one where it holds none (both on Cash Flows’ what-if and its pair)', () => {
+    const working = (draft: ScenarioDraft) => ({ kind: 'date', tier: 'final', draft, inputKey: 'k', outcome: { kind: 'input-failure', reason: 'x' } }) as unknown as ModelAnswer
+    const ONLY_PLAN = 'While you’re still working, a spending rule is read only on your plan, not on a what-if.'
+    const NO_WHAT_IF = 'While you’re still working, no what-if is read with a spending rule.'
+    const bare = { ...DEV_SEEDS.dip } as ScenarioDraft
+    expect(bare.spendingStyle, '[test setup] dip holds no style').toBeUndefined()
+    const styled = { ...DEV_SEEDS.dateguardrails } as ScenarioDraft
+    const whatIf = (d: ScenarioDraft) => cashFlowsRuleScope(working(d), { kind: 'what-if', bundle: [styleLever(G)] })!
+    const paired = (d: ScenarioDraft) => cashFlowsRuleScope(working(d), { kind: 'paired', bundle: [styleLever(FC)], whatIfName: 'new what-if', styleOnly: false, recommended: false })!
+    for (const line of [whatIf(bare), paired(bare)]) {
+      expect(line.endsWith(NO_WHAT_IF), line).toBe(true)
+      expect(line, line).not.toContain('read only on your plan')
+    }
+    expect(whatIf(styled).endsWith(ONLY_PLAN), whatIf(styled)).toBe(true)
+    expect(paired(styled).endsWith(ONLY_PLAN), paired(styled)).toBe(true)
   })
 })
 
@@ -189,8 +233,8 @@ describe('Gap 9’s U9: no R23 line claims a direction, bar Snapshot’s ring ca
     slots.ruleScopePlan(r, slots.ruleScopePlanWhere(r, true), false),
     ...([true, false] as const).map((details) => slots.ruleScopePlan(r, slots.ruleScopeCostsWhere(r, { kind: 'reading', details, costs: details }), true)),
     slots.ruleScopeStrategies(r, slots.ruleScopePlanWhere(r, true)),
-    slots.ruleScopeWhatIf(r, true),
-    slots.ruleScopeWhatIf(r, false),
+    ...([true, false] as const).flatMap((retired) => ([true, false] as const).flatMap((styled) => [slots.ruleScopeWhatIf(r, retired, styled), slots.ruleScopeWhatIf(r, retired, styled, true)])),
+    slots.ruleScopePaired('new what-if', r, false, slots.ruleScopePlanWhere(r, true), true),
     slots.ruleScopeRecommended(r, slots.ruleScopePlanWhere(r, true)),
     slots.ruleScopePaired('new what-if', r, true, slots.ruleScopePairedWhere(r)),
     slots.ruleScopePaired('new what-if', null, false, slots.ruleScopePairedWhere(null)),
@@ -201,6 +245,8 @@ describe('Gap 9’s U9: no R23 line claims a direction, bar Snapshot’s ring ca
     slots.probabilityRuleOddsNote(r),
     ...(['ring', 'working', 'recommended'] as const).map((w) => slots.analysisStyleSide('New what-if', r, w)),
     slots.analysisStylePlan(r),
+    slots.confidenceStylePlan(r),
+    ...(['ring', 'working', 'recommended'] as const).map((w) => slots.analysisStyleBoth(r, w)),
     ...([{ kind: 'each' }, { kind: 'one', rule: r, side: 'Retire at 62' }, { kind: 'working' }, { kind: 'none' }] as const).map((w) =>
       slots.analysisStylePair('New what-if', 'your plan', w),
     ),

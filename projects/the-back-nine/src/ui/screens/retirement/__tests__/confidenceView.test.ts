@@ -11,6 +11,7 @@ import { DEV_SEEDS } from '../../../devSeeds'
 import type { TimeAxis } from '../../../displaySettings'
 import { axisTicks } from '@viz/charts/fanOptions'
 import { confidenceView, runOutCounts, runOutShare, type ConfidenceView } from '../confidenceView'
+import { floorCeilingAtDefaults, guardrailsAtDefaults } from '@intake/spendingRuleDefaults'
 
 /**
  * Confidence's composer (Act 6 · RC7, the plan's RC7 test scenarios that belong to the tab): the run-out share's count
@@ -332,5 +333,47 @@ describe('Confidence on the working route (`dip`)', () => {
     expect(v.moments.find((m) => m.yearsFromNow === 29)?.label).toBe(copy.bandClockHorizonLabel)
     expect(v.metrics.some((l) => l.startsWith('The charts stop'))).toBe(false)
     expect(v.metrics.join(' ')).not.toMatch(/in 100 futures/)
+  })
+})
+
+/**
+ * U11 round 1, D2 (R23): on a plan that holds a spending style, the column says the charts are drawn with spending as
+ * entered, after the charts' own lines and before the page's notes, and takes the wider share. Words typed by hand.
+ */
+describe('Confidence on a plan that holds a spending style (U11 round 1, D2)', () => {
+  const styled = { ...RETIRED, spendingStyle: guardrailsAtDefaults(), holdFigureReal: 0.6 * RETIRED.annualSpendingReal! } as ScenarioDraft
+  const plain = chart(view(snap(RETIRED, headlineAnswer(RETIRED, RETIRED_RUN))))
+
+  it('all retired: "These charts…" (the fan and the run-out share) right after the two run-out lines; the column at the wider share', () => {
+    const v = chart(view(snap(styled, headlineAnswer(styled, RETIRED_RUN))))
+    const line = 'These charts draw your plan with spending as entered, without Guardrails.'
+    expect(v.metrics.slice(0, 2), 'the run-out lines lead, as on a plan with none').toEqual(plain.metrics.slice(0, 2))
+    expect(v.metrics[2]).toBe(line)
+    expect(v.metrics.filter((m) => m !== line)).toEqual(plain.metrics)
+    expect(v.split).toBe('notes')
+    expect(plain.split, 'no style: the narrow column').toBeUndefined()
+    expect(plain.metrics.join(' ')).not.toMatch(/spending as entered/)
+  })
+
+  it('still working: "This chart…" over the fan alone, after the cut line; the column at the wider share', () => {
+    const dip = { ...DIP, spendingStyle: floorCeilingAtDefaults() } as ScenarioDraft
+    const year = (t: number): BandFanYear => ({ yearsFromNow: t, p10: 500_000, p25: 800_000, p50: 1_000_000 + t, p75: 1_300_000, p90: 1_800_000, cohortFraction: t <= 20 ? 0.9 : 0.3 })
+    const track: DateTrackOutcome = { kind: 'confirmed-date', offsetYears: 3, grade: { quantizedLowerBound: 0.86, survivalFraction: 0.86, marginAboveBar: 0.01 }, nonMonotoneOffsets: [], curve: [] }
+    const answer = (draft: ScenarioDraft) =>
+      ({
+        kind: 'date',
+        tier: 'final',
+        draft,
+        inputKey: 'k1',
+        outcome: { kind: 'dates', tier: 'final', floor: track, lifestyle: track, windowTopYears: DATE_OFFSET_WINDOW_TOP, seed: 1, band: { offsetYears: 3, track: 'lifestyle', fan: { byYear: Array.from({ length: 30 }, (_, t) => year(t)) }, outcomeState: 'on-track' } },
+      }) as unknown as ModelAnswer
+    const v = chart(view(snap(dip, answer(dip))))
+    const w = chart(view(snap(DIP, answer(DIP))))
+    const cut = slots.confidenceCutNote(DIP.people[0]!.currentAge! + 20, DIP.people[1]!.currentAge! + 20)
+    expect(w.metrics[0], '[test setup] the cut line leads').toBe(cut)
+    expect(v.metrics.slice(0, 2)).toEqual([cut, 'This chart draws your plan with spending as entered, without Floor and Ceiling.'])
+    expect(v.metrics.slice(2)).toEqual(w.metrics.slice(1))
+    expect(v.split).toBe('notes')
+    expect(w.split).toBeUndefined()
   })
 })

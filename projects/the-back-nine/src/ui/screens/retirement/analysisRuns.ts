@@ -479,11 +479,12 @@ export function ruleScopeNotes(input: Pick<AnalysisInput, 'styleOnly' | 'styleAn
   // A pair that differs in a style AND another lever says it FIRST, before the chart's comparison (`ruleScopeLead`).
   if (ruleScopeLead(input, sides) !== undefined) return []
   // Your plan's side holds the same rule as the other (U10's second read, C-W4): the line names both sides' basis, never
-  // the what-if's alone (the plan's lines read as drawn with the rule). Recommended keeps its own line (KTD10).
+  // the what-if's alone (the plan's lines read as drawn with the rule). Beside Recommended, which takes your plan's rule,
+  // the same: both sides named, with Recommended's reason (KTD10; U11 round 1, D1).
   const planHolds = sides.find((s) => s.plan === true)?.holds
   return sides.flatMap((s) => {
     if (s.holds === undefined || s.plan === true) return []
-    if (planHolds !== undefined && !planHolds.recommended && !s.holds.recommended && planHolds.rule === s.holds.rule) return [slots.analysisStyleBoth(s.holds.rule, working ? 'working' : 'ring')]
+    if (planHolds !== undefined && !planHolds.recommended && planHolds.rule === s.holds.rule) return [slots.analysisStyleBoth(s.holds.rule, s.holds.recommended ? 'recommended' : working ? 'working' : 'ring')]
     return [slots.analysisStyleSide(s.title, s.holds.rule, s.holds.recommended ? 'recommended' : working ? 'working' : 'ring')]
   })
 }
@@ -494,12 +495,12 @@ export function ruleScopeNotes(input: Pick<AnalysisInput, 'styleOnly' | 'styleAn
  * share (`AnalysisRunsFrame`'s `split`, its own escape for notes that outrun the chart). Measured at his window, rough
  * market: Retirement Details' spending chart on `dateguardrails` put the ACTION ITEMS handle at 781.2 of 731 with the
  * narrow column (730.9 before the line), at 716.6 with the wide one; on `budgetguardrails` 736.6 against 686.3. Every
- * chart that prints the line takes it, so a household with a style reads one layout across them. `ruleScope` false (a
- * chart a rule cannot move) prints no line and takes no give.
+ * chart that prints the line takes it, so a household with a style reads one layout across them. A chart a rule cannot
+ * move prints no line and its composer asks no give.
  */
-export const planStyleSplit = (sides: readonly ReadySide[], ruleScope = true): { readonly split?: 'notes' } => {
+export const planStyleSplit = (sides: readonly ReadySide[]): { readonly split?: 'notes' } => {
   const only = sides.length === 1 ? sides[0]! : undefined
-  return ruleScope && only?.plan === true && only.holds !== undefined ? { split: 'notes' } : {}
+  return only?.plan === true && only.holds !== undefined ? { split: 'notes' } : {}
 }
 
 /**

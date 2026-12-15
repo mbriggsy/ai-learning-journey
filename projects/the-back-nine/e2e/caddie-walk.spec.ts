@@ -1864,7 +1864,7 @@ async function walkBudgetGuardrails(page: Page, outDir: string): Promise<void> {
     probability: [slots.probabilityRuleRow(G, ''), copy.probabilityPickNew],
     tabs: [ringSide],
     paired: [pairedOpens(G), slots.ruleScopePairedWhere(null)],
-    alone: [slots.ruleScopeWhatIf(G, true)],
+    alone: [slots.ruleScopeWhatIf(G, true, true)],
   })
 
   // A9: the same what-if, its Retirement spending row moved to Floor and Ceiling (a style AND another lever).
@@ -1877,7 +1877,7 @@ async function walkBudgetGuardrails(page: Page, outDir: string): Promise<void> {
     probability: [slots.probabilityRuleRow(FC, ''), slots.probabilityRuleRow(G, '')],
     tabs: [stylePairHead()],
     paired: [pairedOpens(null), slots.ruleScopePairedWhere(null)],
-    alone: [slots.ruleScopeWhatIf(FC, true)],
+    alone: [slots.ruleScopeWhatIf(FC, true, true)],
   })
 
   // A10, LAST (it changes the plan): a fresh load, a typed starting rate and the skip off, saved through the drawer.
@@ -1948,7 +1948,7 @@ async function walkBudgetExtras(page: Page, outDir: string): Promise<void> {
   expect(items, 'an unstyled plan beside a Guardrails what-if: one rule item, the what-if’s').toHaveLength(1)
   await captureRuleCharts(page, outDir, 44, 'guardrails-whatif', items[0]!, 'guardrails')
   await showCashFlows(page, copy.probabilityPickNew)
-  await captureProved(page, path.join(outDir, '47-cash-flows-whatif'), 'Cash Flows on the Guardrails what-if alone', [slots.ruleScopeWhatIf(G, true)], page.locator('main.result'))
+  await captureProved(page, path.join(outDir, '47-cash-flows-whatif'), 'Cash Flows on the Guardrails what-if alone', [slots.ruleScopeWhatIf(G, true, true)], page.locator('main.result'))
   // U10's fix round 2 (C-W7): your plan beside it, a style-only pair, its line's words after the colon.
   await showCashFlows(page, copy.cashFlowsPickPaired)
   const drawnAsEntered = slots.ruleScopePaired(copy.probabilityPickNew, null, true, '').split('. ')[1]!.split(':')[0]!

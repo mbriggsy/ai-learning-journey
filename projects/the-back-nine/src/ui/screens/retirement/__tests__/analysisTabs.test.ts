@@ -1330,9 +1330,22 @@ describe('R23 on the comparing tabs (gap 9’s U9)', () => {
 
   it('a what-if side that holds a style says so with where its reading is; Recommended says why it has none; still working, no what-if reads one', () => {
     expect(notesOf({ alternative: holding('alternative', FC), compared: holding('compared', G, 'Your plan', true) })).toContain(RING)
-    expect(notesOf({ alternative: holding('alternative', { rule: 'Guardrails', recommended: true }, 'Recommended'), compared: holding('compared', G, 'Your plan', true) })).toContain(
-      'Recommended’s charts are drawn with spending as entered, without Guardrails. B9 never ranks strategies with a spending rule: under one, a strategy could win just by forcing more cuts.',
-    )
+    // Recommended beside your plan, which holds the rule Recommended takes (U11 round 1, D1): both sides' basis, with
+    // Recommended's reason, never Recommended's line alone (it read your plan's lines as drawn with the rule). Either side.
+    const BOTH_REC = 'Both sides’ charts are drawn with spending as entered, without Guardrails. B9 never ranks strategies with a spending rule: under one, a strategy could win just by forcing more cuts.'
+    const REC_ALONE = 'Recommended’s charts are drawn with spending as entered, without Guardrails. B9 never ranks strategies with a spending rule: under one, a strategy could win just by forcing more cuts.'
+    for (const pair of [
+      { alternative: holding('alternative', { rule: 'Guardrails', recommended: true }, 'Recommended'), compared: holding('compared', G, 'Your plan', true) },
+      { alternative: holding('alternative', G, 'Your plan', true), compared: holding('compared', { rule: 'Guardrails', recommended: true }, 'Recommended') },
+    ]) {
+      for (const working of [false, true]) {
+        const notes = notesOf({ ...pair, working })
+        expect(notes, `working ${working}`).toContain(BOTH_REC)
+        expect(notes, `working ${working}`).not.toContain(REC_ALONE)
+      }
+    }
+    // Recommended's own line stays where your plan holds another rule (the line can name only one).
+    expect(notesOf({ alternative: holding('alternative', { rule: 'Guardrails', recommended: true }, 'Recommended'), compared: holding('compared', FC, 'Your plan', true) })).toContain(REC_ALONE)
     // Your plan's side holds the same rule (U10's second read, C-W4): both sides' basis, and where your plan's reading is.
     expect(notesOf({ working: true, alternative: holding('alternative', G), compared: holding('compared', G, 'Your plan', true) })).toContain(
       'Both sides’ charts are drawn with spending as entered, without Guardrails. While you’re still working, no what-if is read with a spending rule; your plan’s reading with Guardrails is on the Probability tab.',

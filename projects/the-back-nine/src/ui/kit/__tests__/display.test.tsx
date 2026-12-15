@@ -78,13 +78,14 @@ describe('DataTable', () => {
     renderTable()
     const button = screen.getByRole('button', { name: 'Income' })
     expect(button).toHaveClass('underline')
-    // It says it is closed (U10's small read): a drill swaps the table, so a drill button is only ever drawn closed.
-    expect(button).toHaveAttribute('aria-expanded', 'false')
+    // A plain button (U11 round 1, D7): a press swaps the table and the button leaves, so it toggles no region it stays
+    // beside and claims no state (no aria-expanded, aria-pressed or aria-haspopup).
+    for (const attr of ['aria-expanded', 'aria-pressed', 'aria-haspopup']) expect(button).not.toHaveAttribute(attr)
     await user.click(button)
     expect(drill).toHaveBeenCalledTimes(1)
   })
 
-  it('a group’s drill header says it is closed too (Cash Flows’ Expenses, Income and the rest are group drills)', () => {
+  it('a group’s drill header is a plain button too (Cash Flows’ Expenses, Income and the rest are group drills)', () => {
     const groupDrill = vi.fn()
     render(
       <>
@@ -100,7 +101,8 @@ describe('DataTable', () => {
         />
       </>,
     )
-    expect(screen.getByRole('button', { name: 'Expenses' })).toHaveAttribute('aria-expanded', 'false')
+    const group = screen.getByRole('button', { name: 'Expenses' })
+    for (const attr of ['aria-expanded', 'aria-pressed', 'aria-haspopup']) expect(group).not.toHaveAttribute(attr)
   })
 
   it('row groups: every row carries its group’s fill, so the sticky year (bg-inherit) is never see-through over scrolled cells', () => {
@@ -215,6 +217,9 @@ describe('SubNav and FolderTabs: the active item is marked by more than colour',
     expect(other).toHaveAttribute('aria-selected', 'false')
     expect(other).not.toHaveClass('border-b-bg')
     expect(screen.getByRole('tabpanel')).toHaveTextContent('Panel body')
+    // The strip's scroll padding is the cues' width on both sides (U11 round 1, D8): a tab the arrow keys move focus to is
+    // scrolled clear of the 48 px edge cue (Base UI and the browser's focus scroll both read scroll-padding).
+    expect(screen.getByRole('tablist')).toHaveClass('scroll-px-12')
     await user.click(other)
     expect(onValueChange).toHaveBeenCalledWith('c')
   })

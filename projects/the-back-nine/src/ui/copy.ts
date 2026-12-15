@@ -3192,9 +3192,13 @@ export const copy = {
   /** Gap 9's U9: the place {@link slots.probabilityRuleDateWhere} names on a page off the Analysis tabs (Snapshot, still
    *  working): the full path, so the date sentence is said exactly as the Analysis tabs say it. */
   ruleScopeAtProbability: 'on Retirement → Analysis → Probability',
-  /** Gap 9's U9, Cash Flows' paired form still working, where the what-if holds a style: R12's scope
-   *  (`probabilityRuleDateWhatIfStyleOnly`'s lexicon). */
+  /** Gap 9's U9, Cash Flows' paired form still working, where the what-if holds a style and your plan holds one too: R12's
+   *  scope (`probabilityRuleDateWhatIfRow`'s styled form says it in its own words). On a plan with none, no rule is read
+   *  at all: {@link ruleScopeWorkingNoStyle}. */
   ruleScopeWorkingWhatIf: 'While you’re still working, a spending rule is read only on your plan, not on a what-if.',
+  /** The same where your plan holds no style (U11 round 1, D3; C-W6 and D-H1 judged "read only on your plan" false on a
+   *  plan holding none): the no-what-if words the tray and Probability's cell print there. */
+  ruleScopeWorkingNoStyle: NO_WHAT_IF_RULE_WORKING,
   probabilityRuleDateAtChart: 'under the chart',
   /** The rule's date at the window's edge (its track `window-edge-unconfirmed`): no later year was looked at, so nothing
    *  confirms the date holds (the entered date's own tell, `dateWindowEdgeNote`, in the block's words). */
@@ -9323,13 +9327,14 @@ export const slots = {
   ruleScopeStrategies: (rule: string, where: string): string =>
     `Every figure on this page is read on your plan with spending as entered, without ${rule}. ${NEVER_RANKS_UNDER_A_RULE} ${where}`,
   /** Cash Flows with a what-if picked (the working one or a kept one): the run drawn is the what-if, the rule its copy
-   *  holds; its own reading is under its ring on Probability, once it is open there (all retired), or, still working, no
-   *  what-if is read with a rule (R12; `probabilityRuleDateWhatIfStyleOnly`'s lexicon). The answer pinned over Cash Flows
-   *  reads your plan, so "every figure" excepts it (U10's walk, C-W1). */
-  ruleScopeWhatIf: (rule: string, retired: boolean): string =>
-    retired
-      ? `Apart from the answer pinned at the top, which reads your plan, every figure on this page is this what-if with spending as entered, without ${rule}, because ${tableReason(rule)}. Its reading with ${rule} is under its ring on Retirement → Analysis → Probability, once it is open there.`
-      : `Apart from the answer pinned at the top, which reads your plan, every figure on this page is this what-if with spending as entered, without ${rule}, because ${tableReason(rule)}. While you’re still working, a spending rule is read only on your plan, not on a what-if.`,
+   *  holds; its own reading is under its ring on Probability, once it is open there (all retired), or, still working, a
+   *  rule is read only on your plan ({@link ruleScopeWorkingWhatIf}), or on a plan with no style at all, no what-if is
+   *  read with one ({@link ruleScopeWorkingNoStyle}; U11 round 1, D3). The answer pinned over Cash Flows reads your plan,
+   *  so "every figure" excepts it (U10's walk, C-W1). `file`: the form that closes the downloaded file, which has no
+   *  answer pinned over it and is no page (U11 round 1, D6; the steady sentence's file form, `workbenchSteadyWhatFile`,
+   *  is the same move). */
+  ruleScopeWhatIf: (rule: string, retired: boolean, planStyled: boolean, file = false): string =>
+    `${file ? 'Every figure in this file is this what-if' : 'Apart from the answer pinned at the top, which reads your plan, every figure on this page is this what-if'} with spending as entered, without ${rule}, because ${tableReason(rule)}. ${retired ? `Its reading with ${rule} is under its ring on Retirement → Analysis → Probability, once it is open there.` : planStyled ? copy.ruleScopeWorkingWhatIf : copy.ruleScopeWorkingNoStyle}`,
   /** Cash Flows with Recommended picked: the solver's own pick, run with the rule stripped (KTD10). `where`: your plan's
    *  ({@link ruleScopePlanWhere}). */
   ruleScopeRecommended: (rule: string, where: string): string =>
@@ -9338,9 +9343,11 @@ export const slots = {
    *  entered. `styleOnly`: the two differ only in their spending style, so the two tables are identical by construction,
    *  said so (KTD16's family, {@link analysisStyleOnly}). `rule` null where the two hold different rules. `where`: where
    *  the readings are (the Probability tab under each ring, all retired; still working, only your plan's). The page draws
-   *  ONE table, its rows paired by side, so "both sides of this table" (U10's walk, C-W1: "both tables" named a second). */
-  ruleScopePaired: (whatIf: string, rule: string | null, styleOnly: boolean, where: string): string =>
-    `${styleOnly ? `Your plan and ${whatIf} differ only in how spending reacts to the markets. Both sides of this table are drawn with spending as entered, so no difference shows here: ${tableReason(rule)}.` : `Both sides of this table are drawn with spending as entered, ${rule === null ? 'without either side’s spending rule' : `without ${rule}`}, because ${tableReason(rule)}.`} ${where}`,
+   *  ONE table, its rows paired by side, so "both sides of this table" (U10's walk, C-W1: "both tables" named a second).
+   *  `recommended`: the other side is Recommended, drawn as entered for a second reason the table's alone does not give
+   *  (KTD10: it would stay so with that table built), so the line says it too (U11 round 1, D6). */
+  ruleScopePaired: (whatIf: string, rule: string | null, styleOnly: boolean, where: string, recommended = false): string =>
+    `${styleOnly ? `Your plan and ${whatIf} differ only in how spending reacts to the markets. Both sides of this table are drawn with spending as entered, so no difference shows here: ${tableReason(rule)}.` : `Both sides of this table are drawn with spending as entered, ${rule === null ? 'without either side’s spending rule' : `without ${rule}`}, because ${tableReason(rule)}.`} ${recommended ? `${NEVER_RANKS_UNDER_A_RULE} ` : ''}${where}`,
   /** The paired form's "where", all retired: each side that holds a rule shows it under its ring on Probability. */
   ruleScopePairedWhere: (rule: string | null): string =>
     rule === null
@@ -9374,15 +9381,22 @@ export const slots = {
   /** The same where your plan's side holds that rule too (U10's second read, C-W4: naming only the what-if's basis read
    *  your plan's line as drawn with the rule, its "Money ran out in 2058" as the rule's, where with it no year runs out).
    *  Both sides named; all retired each reading is under its ring; still working, your plan's reading is on the
-   *  Probability tab ("reading", R23's word for a date found, later, missing or not worked out). */
-  analysisStyleBoth: (rule: string, where: 'ring' | 'working'): string =>
-    `Both sides’ charts are drawn with spending as entered, without ${rule}.${where === 'ring' ? ` Each side’s reading with ${rule} is the first row under its ring on the Probability tab.` : ` While you’re still working, no what-if is read with a spending rule; your plan’s reading with ${rule} is on the Probability tab.`}`,
+   *  Probability tab ("reading", R23's word for a date found, later, missing or not worked out). `recommended`: the other
+   *  side is Recommended, which takes your plan's rule and is never read with it (KTD10), so the line gives its reason; where
+   *  your plan's reading is, the values-note row over the tabs already says (U11 round 1, D1: Recommended's line alone read
+   *  your plan's lines as drawn with the rule, on `recbudgetguardrails`' landing). */
+  analysisStyleBoth: (rule: string, where: 'ring' | 'working' | 'recommended'): string =>
+    `Both sides’ charts are drawn with spending as entered, without ${rule}.${where === 'ring' ? ` Each side’s reading with ${rule} is the first row under its ring on the Probability tab.` : where === 'working' ? ` While you’re still working, no what-if is read with a spending rule; your plan’s reading with ${rule} is on the Probability tab.` : ` ${NEVER_RANKS_UNDER_A_RULE}`}`,
   /** The same for your plan shown alone (U10's small read, R-H3): the shared lead over the tabs speaks of the count or the
    *  date only, so a chart of your plan's own years read flat spending and "runs out in 2058" as the rule's own fate (with
    *  Guardrails, on `dateguardrails`' rough future, no year runs out). Where its reading is, the lead's second line says.
    *  It speaks of the one chart it sits under (the chair's R3b ruling): "your plan's charts here" read as the whole tab
    *  beside Retirement Details' lead ("its chart is in this tab's menu"), the rule's own chart included. */
   analysisStylePlan: (rule: string): string => `This chart draws your plan with spending as entered, without ${rule}.`,
+  /** The same over Confidence's two charts of your plan, the fan and the run-out share under it (U11 round 1, D2: the
+   *  shared lead covers the run-out count, never the fan's balances). The working route draws the fan alone and takes
+   *  {@link analysisStylePlan}. */
+  confidenceStylePlan: (rule: string): string => `These charts draw your plan with spending as entered, without ${rule}.`,
   /** The comparing tabs: a pair that differs in its spending style AND another lever. The change of style shows no
    *  difference on these charts (both drawn with spending as entered); `where` as {@link analysisStyleSide}'s, for the
    *  pair: each side's reading under its ring, the one rule's, or that no what-if is read with a rule. */

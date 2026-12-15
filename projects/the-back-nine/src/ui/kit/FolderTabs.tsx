@@ -12,7 +12,9 @@
  * tab cut "Comparisons" to "parisons" at the left with no cue). The open tab is always inside the strip: Base UI's list
  * brings it there when the strip is first drawn, and `useOpenTabInView` does when the open tab changes with no press on
  * it (Back, Forward or an address, on a strip already drawn: b9-101's walk showed the strip at its start with the open tab
- * off its right edge, so no tab read as open).
+ * off its right edge, so no tab read as open). A tab the arrow keys move focus to clears the cues too: the strip's scroll
+ * padding is their width (`scroll-px-12`), which Base UI's own scroll on a key and the browser's focus scroll both read
+ * (U11 round 1, D8: the tab landed flush under the end cue, its last 48 px and its focus ring's edge covered).
  *
  * The panel is the white box with the 1 px `--stone-300` edge, square corners, no shadow; its padding is 48 px (32 in
  * compact mode, 16 on the phone). Only the active tab's content is passed in, so one panel is drawn.
@@ -116,7 +118,7 @@ export function FolderTabs<Id extends string>({ label, items, value, onValueChan
         <Tabs.List
           ref={strip.ref}
           aria-label={label}
-          className="relative z-10 -mb-px flex max-w-full gap-1 overflow-x-auto overflow-y-hidden wide:ml-auto"
+          className="relative z-10 -mb-px flex max-w-full scroll-px-12 gap-1 overflow-x-auto overflow-y-hidden wide:ml-auto"
           data-folder-tabs-more={strip.more ? '' : undefined}
           data-folder-tabs-less={strip.less ? '' : undefined}
         >

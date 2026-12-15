@@ -89,10 +89,6 @@ const GROUP_NAME_HELD = [
 
 const DRILL_CLASSES = 'cursor-pointer underline underline-offset-4 hover:text-stone-900'
 
-// A drill button says it is closed (`aria-expanded`, U10's small read: the accessibility tree read "Expenses, button" and
-// nothing of its state). It is only ever drawn closed: a drill swaps the table for the group's own columns, whose band is
-// plain words, never a drill of its own (Cash Flows' breadcrumb then names where the reader is).
-
 /** The white gutters between header groups, drawn inside each cell (inset shadows), never as side borders: a collapsed
  *  table's side border runs up through the 2 px plum top rule and cut a white gap in it where each band began. */
 const BAND_GUTTERS = 'shadow-[inset_2px_0_0_var(--color-bg),inset_-2px_0_0_var(--color-bg)]'
@@ -247,7 +243,7 @@ export function DataTable<Row extends RowData>({
                       >
                         <span className={cn('sticky right-3 inline-block', GROUP_NAME_HELD[leadCount])} data-group-name="">
                           {g?.onDrill !== undefined ? (
-                            <button type="button" aria-expanded={false} onClick={g.onDrill} className={DRILL_CLASSES}>
+                            <button type="button" onClick={g.onDrill} className={DRILL_CLASSES}>
                               {g.header}
                             </button>
                           ) : (
@@ -269,7 +265,7 @@ export function DataTable<Row extends RowData>({
                       )}
                     >
                       {spec.onDrill !== undefined ? (
-                        <button type="button" aria-expanded={false} onClick={spec.onDrill} className={cn(DRILL_CLASSES, spec.numeric && 'text-right')}>
+                        <button type="button" onClick={spec.onDrill} className={cn(DRILL_CLASSES, spec.numeric && 'text-right')}>
                           {spec.header}
                         </button>
                       ) : (

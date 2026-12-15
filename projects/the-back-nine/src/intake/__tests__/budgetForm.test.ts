@@ -324,5 +324,11 @@ describe('the budget lines that end (U10’s small read, P-H2 and P-W2)', () => 
       { name: 'Mortgage & taxes', lastYear: 2034 },
       { name: 'See the kids', lastYear: 2029 },
     ])
+
+    // The boundary (U11 round 1, D9; view-tests [6]): a line charged through the plan's last year is no line that ends,
+    // one ending the year before is.
+    const last = oneTimeYearRange(bg).last!
+    expect(budgetLineEndsAlone(endFirst(bg, last - bg.startCalendarYear), 2026), 'charged through the plan’s last year').toBeNull()
+    expect(budgetLineEndsAlone(endFirst(bg, last - bg.startCalendarYear - 1), 2026), 'its year before the last').toEqual([{ name: 'Mortgage & taxes', lastYear: last - 1 }])
   })
 })

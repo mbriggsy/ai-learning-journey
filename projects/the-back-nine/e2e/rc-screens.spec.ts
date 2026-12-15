@@ -137,8 +137,11 @@ test.describe(`RC2 · the shell on the phone (${PHONE.width}×${PHONE.height} @ 
   // The open tab always shows inside its folder-tab strip. A strip drawn fresh on a later tab is brought there by Base UI's
   // own list; a tab changed with no press on it (Back, Forward, an address) on a strip already drawn is not, so the kit
   // does it (`useOpenTabInView`; b9-101's walk: the strip stood at its start with "Retirement Details" off its right
-  // edge, so no tab read as open). Read both ways: forward to the last tab, then back to the first by its address.
-  test(`?seed=${SEED}: the open tab shows inside the tab strip when a tab is reached by its address, forward and back`, async ({ page }) => {
+  // edge, so no tab read as open). The strip is drawn first on Probability, so both of the hook's branches are read on a
+  // strip already drawn: forward to the last tab by its address, then back to the first (U11 round 1, D8; view-tests [4]:
+  // the arm once drew the strip fresh on the last tab, where Base UI's own scroll passed it). The open tab clears the 48 px
+  // edge cue on each side it has a neighbour; and a tab the arrow keys move focus to clears it too (`scroll-px-12`).
+  test(`?seed=${SEED}: the open tab shows inside the tab strip, clear of its cues, when a tab is reached by its address, forward and back, and a focused tab clears them too`, async ({ page }) => {
     test.setTimeout(FINAL_TIER_MS + 60_000)
     await enterShell(page)
     const stripAt = async (hash: string, screen: string, tabName: string) => {
@@ -152,18 +155,45 @@ test.describe(`RC2 · the shell on the phone (${PHONE.width}×${PHONE.height} @ 
         return { tab: { left: t.left, right: t.right }, list: { left: l.left, right: l.right }, less: list.hasAttribute('data-folder-tabs-less'), more: list.hasAttribute('data-folder-tabs-more'), selected: tab.getAttribute('aria-selected') }
       })
     }
-    const inside = (s: Awaited<ReturnType<typeof stripAt>>, who: string) => {
+    /** The 48 px cue (`w-12`) a tab with a neighbour on that side must clear (the verdict's test: unless first, unless last). */
+    const CUE = 48
+    const inside = (s: Awaited<ReturnType<typeof stripAt>>, who: string, first: boolean, last: boolean) => {
       expect(s.selected, `[test setup] ${who} is the open tab`).toBe('true')
-      expect(s.tab.left, `${who}: the open tab starts inside the strip`).toBeGreaterThanOrEqual(s.list.left - 0.5)
-      expect(s.tab.right, `${who}: the open tab ends inside the strip`).toBeLessThanOrEqual(s.list.right + 0.5)
+      expect(s.tab.left, `${who}: the open tab starts inside the strip${first ? '' : ', clear of the start cue'}`).toBeGreaterThanOrEqual(s.list.left + (first ? 0 : CUE) - 0.5)
+      expect(s.tab.right, `${who}: the open tab ends inside the strip${last ? '' : ', clear of the end cue'}`).toBeLessThanOrEqual(s.list.right - (last ? 0 : CUE) + 0.5)
     }
+    // The strip drawn fresh on the first tab.
+    const fresh = await stripAt(ANALYSIS.hash, ANALYSIS.screen, copy.probabilityTab)
+    inside(fresh, 'Probability, drawn fresh', true, false)
+    expect(fresh.more, '[test setup] the strip overflows on the phone: the end cue shows').toBe(true)
+    // Forward to the last tab by its address, on the strip already drawn (the hook's forward branch).
     const last = await stripAt('#/retirement/analysis/retirement-details', 'retirement-details', copy.retirementDetailsTab)
-    inside(last, 'Retirement Details')
+    inside(last, 'Retirement Details', false, true)
     expect(last.less, 'the start cue says tabs lie before the open one').toBe(true)
     // Back to the first tab by its address: the same strip, still scrolled to its end, with no press on any tab.
     const first = await stripAt(ANALYSIS.hash, ANALYSIS.screen, copy.probabilityTab)
-    inside(first, 'Probability')
+    inside(first, 'Probability', true, false)
     expect(first.more, 'the end cue says tabs lie past the open one').toBe(true)
+    // The arrow keys move focus only (Base UI's default): each tab focused in turn clears the cue on each side where one
+    // shows, never flush under it (design-law [5]: a 48 px cue covered the focused tab's last 48 px and its ring's edge).
+    const strip = page.getByRole('tablist').filter({ has: page.getByRole('tab', { name: copy.probabilityTab, exact: true }) })
+    const names = await strip.getByRole('tab').allTextContents()
+    await strip.getByRole('tab', { name: copy.probabilityTab, exact: true }).focus()
+    for (let i = 1; i < names.length; i++) {
+      await page.keyboard.press('ArrowRight')
+      await page.waitForTimeout(250)
+      const f = await page.evaluate(() => {
+        const tab = document.activeElement as HTMLElement
+        const list = tab.closest('[role="tablist"]')!
+        const t = tab.getBoundingClientRect()
+        const l = list.getBoundingClientRect()
+        return { name: tab.textContent, role: tab.getAttribute('role'), left: t.left, right: t.right, listLeft: l.left, listRight: l.right, less: list.hasAttribute('data-folder-tabs-less'), more: list.hasAttribute('data-folder-tabs-more') }
+      })
+      expect(f.role, `[test setup] ArrowRight ${i}: focus stays on a tab`).toBe('tab')
+      expect(f.name, `[test setup] ArrowRight ${i}: the next tab`).toBe(names[i])
+      if (f.less) expect(f.left, `${f.name}, focused: clear of the start cue`).toBeGreaterThanOrEqual(f.listLeft + CUE - 0.5)
+      if (f.more) expect(f.right, `${f.name}, focused: clear of the end cue`).toBeLessThanOrEqual(f.listRight - CUE + 0.5)
+    }
   })
 
   // The design ceiling's names (two 20-character names, `tablewidest`): beside the mark the lock, the gear and the menu left
@@ -722,6 +752,11 @@ async function assertRuleFrameAfterLanding(page: Page, who: string): Promise<voi
     caveat: document.querySelector('main.result [data-caveat]')!.getBoundingClientRect().bottom,
   }))
   console.log(`[u7-after-landing] ${who}: ${JSON.stringify(f)}`)
+  // What the title names is there (U11 round 1, D9; view-tests [5](a): the loops below pass over rows and captions that
+  // are absent): your plan's rule row on the right, and at least one rule caption.
+  expect(f.rows.filter((x) => x.startsWith('rule ')).length, `${who}: a rule row drawn`).toBeGreaterThan(0)
+  await expect(page.locator('[data-half="compared"] [data-reading-row][data-row-kind="rule"]'), `${who}: your plan’s rule row on the right`).toHaveCount(1)
+  expect(f.captions.length, `${who}: a rule caption drawn`).toBeGreaterThan(0)
   for (const c of f.captions) expect(c, `${who}: a rule caption inside the first frame after the landing`).toBeLessThanOrEqual(REAL.height)
   for (const r of f.rows.filter((x) => x.startsWith('rule '))) expect(Number(r.split(' ')[1]), `${who}: the rule row inside the first frame after the landing`).toBeLessThanOrEqual(REAL.height)
   expect(f.caveat, `${who}: the caveat inside the first frame after the landing`).toBeLessThanOrEqual(REAL.height)
@@ -3571,7 +3606,9 @@ async function expectClosingOnPage(page: Page, closing: readonly string[][]): Pr
   for (const line of closing.slice(1)) {
     expect(line, 'a closing line is one cell').toHaveLength(1)
     if (line[0] === copy.displayTodaysDollarsLine) continue
-    const onPage = line[0]!.replace(copy.cashFlowsPremiumsWhereFile, copy.cashFlowsPremiumsWherePage)
+    // A what-if's R23 line closes the file in its file form (U11 round 1, D6), the page's sentence past its pointer at the
+    // answer pinned over the page.
+    const onPage = line[0]!.replace(copy.cashFlowsPremiumsWhereFile, copy.cashFlowsPremiumsWherePage).replace(/^Every figure in this file is this what-if /, 'every figure on this page is this what-if ')
     expect(pageWords, `the file closes on a line the page does not print: “${line[0]}”`).toContain(onPage)
   }
 }
@@ -3707,6 +3744,32 @@ test.describe(`RC7 · Confidence at his window (${REAL.width}×${REAL.height} @ 
     await page.mouse.move(median!.x + median!.width / 2, median!.y + median!.height / 2, { steps: 6 })
     assertHcText(await hcAudit(page, ...CONF), await hcFloorPx(page), CONF_REQUIRED, 'retired REAL fan, hovered')
   })
+
+  // U11 round 1, D2: a plan that holds a style says under the charts that they draw it with spending as entered; the
+  // column takes the wider share for it (`split` 'notes'), and the frame holds (measured: `budgetguardrails`' caveat at
+  // 706.3 of 731, past the window at 803.5 with the narrow column before the line; `floorceiling` 657.8).
+  for (const [seed, rule] of [['budgetguardrails', copy.spendStyleGuardrails], ['floorceiling', copy.spendStyleFloorCeiling]] as const) {
+    test(`?seed=${seed}: the charts' basis line in the key-metric column, at the wider share; one frame to the run-out chart and the caveat`, async ({ page }) => {
+      test.setTimeout(FINAL_TIER_MS + 90_000)
+      await enterConfidence(page, seed)
+      await expect(page.locator('[data-metric]', { hasText: slots.confidenceStylePlan(rule) }), `${seed}: the basis line`).toHaveCount(1)
+      const frame = await page.evaluate(() => ({
+        scrollY: window.scrollY,
+        fan: document.querySelector('[data-fan]')!.getBoundingClientRect().bottom,
+        runOut: document.querySelector('[data-runout-card]')!.getBoundingClientRect().bottom,
+        metrics: document.querySelector('[data-metrics]')!.getBoundingClientRect().bottom,
+        grid: getComputedStyle(document.querySelector('[data-metrics]')!.parentElement!).gridTemplateColumns,
+      }))
+      console.log(`[u11-d2-confidence] ${seed}: ${JSON.stringify(frame)}`)
+      expect(frame.scrollY).toBe(0)
+      const [chartCol, notesCol] = frame.grid.split(' ').map((c) => parseFloat(c))
+      expect(notesCol! / chartCol!, `${seed}: the key-metric column at the wider share (3 to 2)`).toBeCloseTo(2 / 3, 2)
+      for (const what of ['fan', 'runOut', 'metrics'] as const) expect(frame[what], `${seed}: the ${what} inside his window`).toBeLessThanOrEqual(REAL.height)
+      await assertOneVisibleCaveat(page, REAL.height)
+      await noSidewaysScroll(page, `${seed} REAL Confidence`)
+      await auditConfidence(page, `${seed} REAL`)
+    })
+  }
 
   test('?seed=dip: one frame; the stop-year marker and word; the stopgap line in the run-out chart’s place; the text audit', async ({ page }) => {
     test.setTimeout(FINAL_TIER_MS + 90_000)
@@ -4539,7 +4602,7 @@ test.describe(`RC11 · Stress Test at his window (${REAL.width}×${REAL.height} 
         const box = document.querySelector('[data-stress-notes]')!
         const first = box.querySelector('[data-stress-note]')!
         const bottom = (sel: string) => document.querySelector(sel)!.getBoundingClientRect().bottom
-        const added = Array.from({ length: 8 }, () => box.appendChild(first.cloneNode(true)))
+        const added = Array.from({ length: 8 }, () => box.appendChild(first.cloneNode(true) as Element))
         const read = { caveat: bottom('main.result [data-caveat]'), handle: bottom('main.result [aria-controls="b9-stress-items"]') }
         for (const n of added) n.remove()
         return read
@@ -5544,8 +5607,6 @@ for (const size of RC12_SIZES) {
       const who = `mortgage ${size.phone ? 'phone' : 'laptop'}`
       await toCashFlows(page, 'mortgage', size.phone)
       const expenses = cfFrame(page).locator('th[data-group="expenses"]').getByRole('button', { name: copy.cashFlowsGroupExpenses, exact: true })
-      // The drill button says it is closed (U10's small read: the accessibility tree read no state on it).
-      await expect(expenses, `${who}: the Expenses drill says it is closed`).toHaveAttribute('aria-expanded', 'false')
       await expenses.click()
       await expect(page.locator('[data-cash-flows-title]')).toHaveText(`${copy.cashFlowsTabSummary}/${copy.cashFlowsGroupExpenses}`)
       await expect(cfFrame(page).locator('thead th[data-col="loan-payments"]')).toHaveText(copy.cashFlowsColLoanPayments)
@@ -7841,7 +7902,10 @@ function assertRuleCheckPicture(p: Awaited<ReturnType<typeof ruleCheckPicture>>,
   for (const id of ['cut', 'raise'] as const) {
     const line = p[id]
     const name = p.legend.find((t) => t.startsWith(id === 'cut' ? 'Cut line:' : 'Raise line:'))
-    if (line === null || name === undefined) continue
+    if (name === undefined) continue
+    // The legend names the line, so the chart draws it (U11 round 1, D9; view-tests [5](b): a missing graph was skipped).
+    expect(line, `${who}: the legend names the ${id} line, and the chart draws it`).not.toBeNull()
+    if (line === null) continue
     const pct = Number(/([\d.]+)%/.exec(name)![1])
     const want = p.plot.bottom - (p.plot.height * pct) / top
     expect(line.height, `${who}: the ${id} line is level (one value in every open year)`).toBeLessThanOrEqual(4)

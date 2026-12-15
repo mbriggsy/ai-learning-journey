@@ -1055,6 +1055,8 @@ export default function Shell({
       stateClause: cfAnswer !== null ? composeVerdictStateNote(notes.statePricedNote, false) : null,
       // R23 (gap 9's U9): the run drawn and the rule ITS copy holds (your plan's, a what-if's, Recommended's, or the pair).
       ruleClause: cashFlowsRuleScope(snapshot.answer, cfRuleRun),
+      // The same line closing the downloaded file, in its file form where it has one (U11 round 1, D6).
+      ruleClauseFile: cashFlowsRuleScope(snapshot.answer, cfRuleRun, true),
       // U10's second read (D-H4): Recommended drawn (alone, or beside your plan) on a record ranked on Leave more behind.
       recommendedHeirs: (cfPick === 'recommended' || (cfPick === 'paired' && whatIf.mode === 'recommendation')) && recommendation?.record.goal === 'leave-more',
     })

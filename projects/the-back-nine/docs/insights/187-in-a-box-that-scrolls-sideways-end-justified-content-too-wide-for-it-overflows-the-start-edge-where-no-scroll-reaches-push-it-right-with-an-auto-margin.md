@@ -26,7 +26,7 @@ Probability's centre sat outside the list, over the note.
 
 ## Fix
 
-`src/ui/kit/FolderTabs.tsx:80`: the list goes to the right with an auto margin (`wide:ml-auto`) instead of
+`src/ui/kit/FolderTabs.tsx:82`: the list goes to the right with an auto margin (`wide:ml-auto`) instead of
 `justify-end`, and the row wraps (`wide:flex-wrap`), so tabs too wide to sit beside the note take a line of their own
 under it instead of being squeezed. An auto margin only takes free space: when there is none it is 0, the tabs start at
 the list's left edge, and any overflow goes to the end side, where a scroll reaches it. The check is a fit arm at 768 and

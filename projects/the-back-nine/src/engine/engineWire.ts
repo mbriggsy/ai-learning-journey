@@ -15,6 +15,8 @@ import type {
   Headline,
   HealthReadout,
   LedgerYearRow,
+  RuleAfterRunOut,
+  RuleAfterRunOutBase,
   RuleLimitBase,
   SimulationResult,
   SpendingRule,
@@ -90,6 +92,9 @@ export interface SpendingRuleReadWire {
   readonly survivorEssentialsByYear: Float64Array
   /** Run-level figures, not a per-future array (pass 3c): a few numbers, crossing by structured clone. */
   readonly limitsMet: SpendingRuleRead['limitsMet']
+  /** The year after a run-out (KTD7): fact 3's run-level block, a few numbers by structured clone, ABSENT where the
+   *  reading's is ({@link copyAfterRunOut}). */
+  readonly afterRunOut?: RuleAfterRunOut
 }
 
 /** The rule's reading on the wire: read (buffers), or unread (three plain fields, by clone). */
@@ -111,6 +116,20 @@ export function copyLimitsMet(m: SpendingRuleRead['limitsMet']): SpendingRuleRea
           essentials: b.essentials === undefined ? undefined : { low: b.essentials.low, high: b.essentials.high },
         }
   return { couple: base(m.couple), alone: base(m.alone), lowerRatio: m.lowerRatio }
+}
+
+/** Fact 3's block (the year after a run-out, KTD7) copied field by field, both ways across the wire, the `copyLimitsMet`
+ *  way (a field added to {@link RuleAfterRunOutBase} must be added here, or the round-trip test reds). A base absent in the
+ *  reading stays absent, never a key holding `undefined`. */
+export function copyAfterRunOut(b: RuleAfterRunOut): RuleAfterRunOut {
+  const base = (x: RuleAfterRunOutBase): RuleAfterRunOutBase => ({
+    livingPaid: x.livingPaid,
+    livingEntered: x.livingEntered,
+    years: x.years,
+    futures: x.futures,
+    yearsWithNothing: x.yearsWithNothing,
+  })
+  return { ...(b.couple !== undefined ? { couple: base(b.couple) } : {}), ...(b.alone !== undefined ? { alone: base(b.alone) } : {}) }
 }
 
 /** UNPACK a rule reading (typed arrays → plain number[], field by field); the unread shape crosses verbatim. */
@@ -151,6 +170,7 @@ export function ruleFromWire(wire: SpendingRuleWire): SpendingRuleReading {
     coupleEssentialsByYear: Array.from(wire.coupleEssentialsByYear),
     survivorEssentialsByYear: Array.from(wire.survivorEssentialsByYear),
     limitsMet: copyLimitsMet(wire.limitsMet),
+    ...(wire.afterRunOut !== undefined ? { afterRunOut: copyAfterRunOut(wire.afterRunOut) } : {}),
   }
   return read
 }

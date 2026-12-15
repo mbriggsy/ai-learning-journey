@@ -77,16 +77,20 @@ vi.mock('@engine/longevity', async (importOriginal) => {
 /** The year after a run-out (U3): a pass-through around the fold that copies what each future's rule pass handed it (its
  *  run-out tail, its openings and recorded deltas), so a test can read the tail `simulate` built on a loop that writes
  *  none of its own (the spine, a tax-off overlay). Off, it records nothing; it never changes the fold's inputs. */
-const foldSeen: { on: boolean; passes: { tail: unknown; opening: number[]; delta: number[]; depletionYear: number }[] } = { on: false, passes: [] }
+const foldSeen: { on: boolean; drop: boolean; passes: { tail: unknown; opening: number[]; delta: number[]; depletionYear: number }[] } = { on: false, drop: false, passes: [] }
 vi.mock('@engine/spendingRule', async (importOriginal) => {
   const real = await importOriginal<typeof import('@engine/spendingRule')>()
   return {
     ...real,
     foldRuleFuture: (...args: Parameters<typeof real.foldRuleFuture>) => {
-      const [, , pass, , depletionYear] = args
+      const [bins, p, pass, horizon, depletionYear] = args
       if (foldSeen.on) {
         foldSeen.passes.push({ tail: structuredClone((pass as RulePass).runOutTail), opening: [...pass.tally.opening], delta: [...pass.tally.delta], depletionYear })
       }
+      // The year after a run-out (U4): `drop` hands the fold the pass's tail less its last year, AFTER simulate's own check
+      // of the whole tail, so a test reaches the fold's own refusal through simulate.
+      const tail = (pass as RulePass).runOutTail
+      if (foldSeen.drop && tail !== undefined && tail.length > 0) return real.foldRuleFuture(bins, p, { ...pass, runOutTail: tail.slice(0, -1) }, horizon, depletionYear)
       return real.foldRuleFuture(...args)
     },
   }
@@ -94,6 +98,7 @@ vi.mock('@engine/spendingRule', async (importOriginal) => {
 afterEach(() => {
   zeroHorizon.on = false
   foldSeen.on = false
+  foldSeen.drop = false
   foldSeen.passes = []
 })
 
@@ -300,6 +305,51 @@ describe('the year after a run-out (U3, KTD6): the spine and a tax-off overlay c
     expect(read(a.d.rule).depletionYears).toEqual([3])
     expect(a.pass.tail).toHaveLength(2)
   })
+
+  for (const [label, p] of [
+    ['the spine', spine],
+    ['a tax-off overlay', taxOff],
+  ] as const) {
+    it(`U4 (KTD5, KTD7), ${label}: the reading counts the run-out year at what it paid and year 4 at the $0 its income leaves, and fact 3's block holds year 4 in the everyone-living base, a household of one's`, () => {
+      const d = dist(simulate(p, 1))
+      const r = read(d.rule)
+      // D first: the rule runs out in year 3.
+      expect(r.depletionYears).toEqual([3])
+      // Years 0 to 2 keep their recorded ratios: the plan, then 1.1 and 1.21 after the two raises (above).
+      expect(r.medianRatioByYear[0]).toBe(1)
+      expect(r.medianRatioByYear[1]).toBeCloseTo(1.1, 12)
+      expect(r.medianRatioByYear[2]).toBeCloseTo(1.21, 12)
+      // Year 3, the run-out year (KTD4): the ask is $50,000 + $10,500 = $60,500. Its need before the hold ($50,000, no
+      // income) plus the $10,500 is above 0, so there is no surplus; $60,500 less the $26,000 unpaid is $34,500, a ratio of
+      // 34,500 ÷ 50,000 = 0.69, under the 1.21 the rule asked (carried at the ask, it read 1.21).
+      expect(r.medianRatioByYear[3]).toBeCloseTo(0.69, 9)
+      // Year 4 (KTD3): no income, no medical, no loan, so living less the need is $50,000 − $50,000 = $0 left, tax and
+      // premiums 0 (the spine's convention): $0 paid, a ratio of 0 (carried at the ask, it read 1.21).
+      expect(r.medianRatioByYear[4]).toBe(0)
+      // Fact 3's block: one pair, year 4 (the year after D; the run-out year is left out). One person, so no first death
+      // and the everyone-living base (the parent plan's R9 convention); the one-of-you base is absent, never $0.
+      const block = { couple: { livingPaid: 0, livingEntered: 50_000, years: 1, futures: 1, yearsWithNothing: 1 } }
+      expect(r.afterRunOut).toEqual(block)
+      expect('alone' in r.afterRunOut!).toBe(false)
+      // The facts carry the reading's block as it is.
+      expect(reduceRuleFacts(r, 70, d.depletionYears).afterRunOut).toEqual(block)
+    })
+  }
+
+  it('U4 (KTD5, R6): a tail missing a year the fold reads throws inside the rule pass’s catch: the rule reads unread with the fold’s reason, and every entered field is the run’s own', () => {
+    const whole = dist(simulate(spine, 1))
+    foldSeen.drop = true
+    const short = dist(simulate(spine, 1))
+    foldSeen.drop = false
+    // D first: the whole run's rule runs out in year 3, so the dropped entry is year 4's.
+    expect(read(whole.rule).depletionYears).toEqual([3])
+    const { rule: a, ...restWhole } = whole
+    const { rule: b, ...restShort } = short
+    expect(a).toBeDefined()
+    expect(b).toMatchObject({ unread: true, style: 'guardrails' })
+    expect(b !== undefined && 'unread' in b ? b.reason : '').toMatch(/^the rule’s pass failed in future 0: \[spendingRule\] foldRuleFuture: .*year 4/)
+    expect(restShort).toEqual(restWhole)
+  })
 })
 
 // ===========================================================================
@@ -327,8 +377,21 @@ describe('the degenerate golden: a rule that can move nothing reads the entered 
         // The rule's pass IS the entered pass: the same run-out year in every future, the same survival, bit for bit.
         expect(r.survivalFraction).toBe(d.survivalFraction)
         expect(r.depletionYears).toEqual(d.depletionYears)
-        // Every living year asks exactly the plan: each ratio is (L + 0) ÷ L = 1, so each year's median is exactly 1.
-        r.medianRatioByYear.forEach((m, t) => expect(m).toBe((r.livingCountByYear[t] ?? 0) > 0 ? 1 : RULE_NO_VALUE))
+        // Every FUNDED year asks exactly the plan: each ratio is (L + 0) ÷ L = 1. From a future's run-out year on it reads
+        // what the year paid (the year after a run-out, U4, KTD5), never above its last ask, 1: under 1 only in a future
+        // that had run out by then. So a year's median is never above 1, and exactly 1 where at most ⌊(n − 1) ÷ 2⌋ of its n
+        // futures had run out (the middle value, or both middle values, is then a 1).
+        let exact = 0
+        r.medianRatioByYear.forEach((m, t) => {
+          const n = r.livingCountByYear[t] ?? 0
+          if (n === 0) return expect(m).toBe(RULE_NO_VALUE)
+          expect(m, `year ${t}`).toBeLessThanOrEqual(1)
+          if ((r.ranOutByYear[t] ?? 0) <= Math.floor((n - 1) / 2)) {
+            expect(m, `year ${t}`).toBe(1)
+            exact++
+          }
+        })
+        expect(exact, '[test setup] some year reads exactly the plan').toBeGreaterThan(0)
         for (let i = 0; i < base.paths; i++) {
           if (r.lowestRatioYear[i] !== RULE_NO_VALUE) expect(r.lowestRatio[i]).toBe(1)
         }
@@ -1523,6 +1586,19 @@ describe('the wire carries Distribution.rule field by field, its unread shape in
     const cloned = fromWire(structuredClone(fcWire))
     if (!cloned.ok) throw new Error('[test] the cloned wire did not resolve')
     expect(cloned.result.distribution.rule).toEqual(fcDirect)
+    // The year after a run-out (U4, KTD7): fact 3's block rides beside the buffers by clone, never a buffer (still 31), on
+    // the stressed spine couple, where futures run out with years after them in both bases (so both are compared).
+    const ps = withRule(spineCouple({ paths: 200 }), { ...GUARDRAILS, skipInflationAfterLoss: false })
+    const psDirect = read(dist(simulate(ps, 21)).rule)
+    expect(psDirect.afterRunOut?.couple, 'a year after a run-out with everyone living').toBeDefined()
+    expect(psDirect.afterRunOut?.alone, 'and one on their own').toBeDefined()
+    const psWire = runEngine(ps, 21)
+    if (psWire.kind !== 'resolved' || psWire.rule === undefined || 'unread' in psWire.rule) throw new Error('[test] expected a read rule on the spine couple')
+    expect(new Set(ruleWireBuffers(psWire.rule)).size).toBe(31)
+    const psBack = fromWire(structuredClone(psWire))
+    if (!psBack.ok) throw new Error('[test] the cloned wire did not resolve')
+    expect(psBack.result.distribution.rule).toEqual(psDirect)
+    expect((psBack.result.distribution.rule as SpendingRuleRead).afterRunOut).toEqual(psDirect.afterRunOut)
 
     const planted = { ...p, _spendingRulePlant: { pathIndex: 0, fault: 'throw' as const } }
     const unread = fromWire(runEngine(planted, 21))
@@ -1839,13 +1915,16 @@ describe('a Guardrails cut is counted in the year it lands (KTD7)', () => {
 })
 
 describe('the reading, gathered future by future and reduced (KTD7)', () => {
-  /** A tally with the given per-year ratios and dollars (and every count 0 but those given). */
+  /** A tally with the given per-year ratios and dollars (and every count 0 but those given). Each year's recorded delta is
+   *  its rule living less its plan living (R5t: the recorded spending is the plan plus the recorded delta), which the year
+   *  after a run-out's run-out year reads (`runOutYearPaid`'s ask, KTD4). */
   const tallyOf = (ratio: number[], ruleLiving: number[], planLiving: number[], counts: Partial<RuleFutureTally> = {}): RuleFutureTally => ({
     ...newRuleFutureTally(),
     opening: ratio.map(() => 1),
     ratio,
     ruleLiving,
     planLiving,
+    delta: ruleLiving.map((x, i) => x - planLiving[i]!),
     events: ratio.map(() => 0),
     ...counts,
   })
@@ -1853,7 +1932,26 @@ describe('the reading, gathered future by future and reduced (KTD7)', () => {
   /** Each year's terms: $80,000 of living spending, $32,000 of it cuttable (essentials $48,000), drawing $50,000. */
   const TERMS = (n: number): SpendingRuleYearTerms[] => Array.from({ length: n }, () => ({ netUnclamped: 50_000, living: 80_000, cuttable: 32_000 }))
 
-  it('the lowest year from the start, the ratio carried after the money runs out, the survivor years, and the medians', () => {
+  // The year after a run-out (U4, KTD5): a run-out future carries its tail, the years from its run-out year to its last.
+  type TailEntry = NonNullable<RulePass['runOutTail']>[number]
+  /** The run-out year's entry: what the depletion test found unpaid (KTD4). */
+  const outYear = (t: number, shortfall: number): TailEntry => ({ t, kind: 'run-out', shortfall })
+  /** A retired year after the run-out: its federal income tax and its Medicare bill (every other tax and premium 0). */
+  const paidYear = (t: number, federal: number, medicare: number): TailEntry => ({
+    t,
+    kind: 'retired',
+    tax: { federal, state: 0 },
+    premiums: { acaNet: 0, medicare, irmaaSurcharge: 0, medicareExtras: 0 },
+  })
+  /** A tail with `shortfall` unpaid in the run-out year D and every later year to the horizon untaxed and unbilled. On
+   *  TERMS-shaped years (a need of $50,000 against $80,000 of living) each later year pays $80,000 − $50,000 = $30,000,
+   *  a ratio of 0.375 wherever the last ask's cap is above it. */
+  const tailAfter = (d: number, horizon: number, shortfall: number): TailEntry[] => [
+    outYear(d, shortfall),
+    ...Array.from({ length: horizon - d - 1 }, (_, i) => paidYear(d + 1 + i, 0, 0)),
+  ]
+
+  it('the lowest year from the start, what a year paid after the money runs out, the survivor years, and the medians', () => {
     const bins = newRuleReadingBins(4, 6)
     // Future 0: retired, lasts its 5 years, first death in year 4. Lowest 0.9, first reached in year 1 (72,000 of 80,000).
     foldRuleFuture(
@@ -1864,8 +1962,23 @@ describe('the reading, gathered future by future and reduced (KTD7)', () => {
       NEVER_DEPLETED,
     )
     // Future 1: starts in year 2, runs out in year 3 (four years run), lives to year 4, first death in year 3.
-    // Lowest from the start: 0.8 in year 3 (64,000 of 80,000). Year 4 keeps the 0.8 it was asking when it ran out.
-    foldRuleFuture(bins, 1, { rule: GUARDRAILS, terms: TERMS(4), facts: { ...FACTS, startYear: 2, firstDeathYear: 3 }, tally: tallyOf([1, 1, 0.95, 0.8], [0, 0, 76_000, 64_000], [0, 0, 80_000, 80_000], { skips: 2 }) }, 5, 3)
+    // Lowest from the start: 0.8 in year 3 (64,000 of 80,000), the rule's ask. What the years from the run-out paid (U4,
+    // KTD5): year 3 asks $64,000 (a delta of −$16,000; the need $50,000 − $16,000 is above 0, so no surplus) with $8,000
+    // unpaid, $56,000, a ratio of 0.7; year 4 pays $80,000 − $50,000 = $30,000 less $6,000 of Medicare, $24,000, under the
+    // cap 0.8 × $80,000: 0.3.
+    foldRuleFuture(
+      bins,
+      1,
+      {
+        rule: GUARDRAILS,
+        terms: TERMS(5),
+        facts: { ...FACTS, startYear: 2, firstDeathYear: 3 },
+        tally: tallyOf([1, 1, 0.95, 0.8], [0, 0, 76_000, 64_000], [0, 0, 80_000, 80_000], { skips: 2 }),
+        runOutTail: [outYear(3, 8_000), paidYear(4, 0, 6_000)],
+      },
+      5,
+      3,
+    )
     // Future 2: someone works through its whole run (the start year is its horizon): the rule never started.
     foldRuleFuture(bins, 2, { rule: GUARDRAILS, terms: TERMS(5), facts: { ...FACTS, startYear: 5 }, tally: tallyOf(fill(5, 1), fill(5, RULE_NO_VALUE), fill(5, RULE_NO_VALUE)) }, 5, NEVER_DEPLETED)
     // Future 3: a horizon of 0.
@@ -1900,14 +2013,17 @@ describe('the reading, gathered future by future and reduced (KTD7)', () => {
     expect(r.raises).toEqual([1, 0, 0, 0])
     expect(r.skips).toEqual([0, 2, 0, 0])
     // Each year's population is the futures with someone living (future 3 has none):
-    //   year 0 [1, 1, 1] → 1; year 1 [0.9, 1, 1] → 1; year 2 [0.9, 0.95, 1] → 0.95; year 3 [1.1, 0.8, 1] → 1;
-    //   year 4 [1, 0.8 (carried), 1] → 1; year 5: nobody.
+    //   year 0 [1, 1, 1] → 1; year 1 [0.9, 1, 1] → 1; year 2 [0.9, 0.95, 1] → 0.95; year 3 [1.1, 0.7 (paid), 1] → 1;
+    //   year 4 [1, 0.3 (paid), 1] → 1; year 5: nobody.
     expect(r.medianRatioByYear).toEqual([1, 1, 0.95, 1, 1, RULE_NO_VALUE])
     expect(r.livingCountByYear).toEqual([3, 3, 3, 3, 3, 0])
-    // Survivor years: future 1 from year 3, future 0 from year 4. Year 4's two, 0.8 and 1, have the median halfway: 0.9.
+    // Survivor years: future 1 from year 3, future 0 from year 4. Year 3 holds future 1's paid 0.7 alone; year 4's two,
+    // 0.3 and 1, have the median halfway: 0.65 (carried at the ask they read 0.8 and 0.9).
     expect(r.survivorCountByYear).toEqual([0, 0, 0, 1, 2, 0])
-    expect(r.survivorMedianRatioByYear[3]).toBe(0.8)
-    expect(r.survivorMedianRatioByYear[4]).toBeCloseTo(0.9, 15)
+    expect(r.survivorMedianRatioByYear[3]).toBeCloseTo(0.7, 15)
+    expect(r.survivorMedianRatioByYear[4]).toBeCloseTo(0.65, 12)
+    // Fact 3's block: future 1's one year after its run-out, year 4, on their own: $24,000 paid of $80,000.
+    expect(r.afterRunOut).toEqual({ alone: { livingPaid: 24_000, livingEntered: 80_000, years: 1, futures: 1, yearsWithNothing: 0 } })
     expect([r.survivorMedianRatioByYear[0], r.survivorMedianRatioByYear[5]]).toEqual([RULE_NO_VALUE, RULE_NO_VALUE])
   })
 
@@ -1916,11 +2032,13 @@ describe('the reading, gathered future by future and reduced (KTD7)', () => {
     // Future 0: lasts its 5 years, one of them on their own from year 2. In the survivor years 2 to 4, never run out.
     foldRuleFuture(bins, 0, { rule: FLOOR_AND_CEILING, terms: TERMS(5), facts: { ...FACTS, firstDeathYear: 2 }, tally: tallyOf(fill(5, 1), fill(5, 80_000), fill(5, 80_000)) }, 5, NEVER_DEPLETED)
     // Future 1: runs out in year 1 (two years run), lives to year 4, one of them on their own from year 3. Run out in years
-    // 1 to 4, but in a survivor year only from 3: years 1 and 2 count in fact 1's count, not fact 4's.
-    foldRuleFuture(bins, 1, { rule: FLOOR_AND_CEILING, terms: TERMS(2), facts: { ...FACTS, firstDeathYear: 3 }, tally: tallyOf([1, 0.9], [80_000, 80_000 - 8_000], [80_000, 80_000]) }, 5, 1)
+    // 1 to 4, but in a survivor year only from 3: years 1 and 2 count in fact 1's count, not fact 4's. Its tail (U4): year
+    // 1 asks $72,000 (a delta of −$8,000) with $8,000 unpaid, $64,000, 0.8; years 2 to 4 pay $30,000 each, 0.375.
+    foldRuleFuture(bins, 1, { rule: FLOOR_AND_CEILING, terms: TERMS(5), facts: { ...FACTS, firstDeathYear: 3 }, tally: tallyOf([1, 0.9], [80_000, 80_000 - 8_000], [80_000, 80_000]), runOutTail: tailAfter(1, 5, 8_000) }, 5, 1)
     // Future 2: runs out in year 3, the year one of them is first on their own, lives to year 4: counted from year 3 on,
-    // its run-out year itself included (the fold carries its ask from that year).
-    foldRuleFuture(bins, 2, { rule: FLOOR_AND_CEILING, terms: TERMS(4), facts: { ...FACTS, firstDeathYear: 3 }, tally: tallyOf([1, 1, 0.95, 0.9], [80_000, 80_000, 76_000, 80_000 - 8_000], fill(4, 80_000)) }, 5, 3)
+    // its run-out year itself included (the fold reads what that year paid). Its tail: year 3 asks $72,000 with $8,000
+    // unpaid, 0.8; year 4 pays $30,000, 0.375.
+    foldRuleFuture(bins, 2, { rule: FLOOR_AND_CEILING, terms: TERMS(5), facts: { ...FACTS, firstDeathYear: 3 }, tally: tallyOf([1, 1, 0.95, 0.9], [80_000, 80_000, 76_000, 80_000 - 8_000], fill(4, 80_000)), runOutTail: tailAfter(3, 5, 8_000) }, 5, 3)
     const plan = {
       survivorPlanLivingByYear: fill(6, 60_000),
       survivorLowerLimitByYear: fill(6, 51_000),
@@ -1935,6 +2053,8 @@ describe('the reading, gathered future by future and reduced (KTD7)', () => {
     expect(r.survivorRanOutByYear).toEqual([0, 0, 0, 2, 2, 0])
     // Fact 1's count over everyone living: future 1 from year 1, future 2 from year 3.
     expect(r.ranOutByYear).toEqual([0, 1, 1, 2, 2, 0])
+    // Fact 4's medians at what was paid: year 2 [1] → 1; year 3 [1, 0.375, 0.8] → 0.8; year 4 [1, 0.375, 0.375] → 0.375.
+    expect(r.survivorMedianRatioByYear.slice(2, 5)).toEqual([1, 0.8, 0.375])
   })
 
   it('the caption council’s per-future flags: what the lowest year SPENT against the limits (the essentials held above a bound read as the essentials), one person living, and Guardrails’ run-out past the cut’s age', () => {
@@ -1951,11 +2071,12 @@ describe('the reading, gathered future by future and reduced (KTD7)', () => {
     // A cut to $76,000 (95%): neither limit; the low year (3) falls after the first death (year 2): one person living.
     foldRuleFuture(bins, 2, { rule: FLOOR_AND_CEILING, terms: terms(80_000, 32_000), facts: { ...FACTS, firstDeathYear: 2 }, tally: tallyOf([1, 1, 1, 0.95, 1], [80_000, 80_000, 80_000, 76_000, 80_000], fill(5, 80_000)) }, 5, NEVER_DEPLETED)
     // Guardrails at its essentials ($48,000 of $80,000), first person 78: it runs out in year 3, at 81, past the cut's age.
-    foldRuleFuture(bins, 3, { rule: GUARDRAILS, terms: terms(80_000, 32_000, 4), facts: { ...FACTS, firstPersonAge: 78 }, tally: tallyOf([1, 0.6, 0.6, 0.6], [80_000, 48_000, 48_000, 48_000], fill(4, 80_000)) }, 5, 3)
+    // (U4: each run-out future carries its tail, $8,000 unpaid in its run-out year; the flags below read none of it, A3.)
+    foldRuleFuture(bins, 3, { rule: GUARDRAILS, terms: terms(80_000, 32_000), facts: { ...FACTS, firstPersonAge: 78 }, tally: tallyOf([1, 0.6, 0.6, 0.6], [80_000, 48_000, 48_000, 48_000], fill(4, 80_000)), runOutTail: tailAfter(3, 5, 8_000) }, 5, 3)
     // The same, running out in year 1, at 79: before it.
-    foldRuleFuture(bins, 4, { rule: GUARDRAILS, terms: terms(80_000, 32_000, 2), facts: { ...FACTS, firstPersonAge: 78 }, tally: tallyOf([1, 0.6], [80_000, 48_000], fill(2, 80_000)) }, 5, 1)
+    foldRuleFuture(bins, 4, { rule: GUARDRAILS, terms: terms(80_000, 32_000), facts: { ...FACTS, firstPersonAge: 78 }, tally: tallyOf([1, 0.6], [80_000, 48_000], fill(2, 80_000)), runOutTail: tailAfter(1, 5, 8_000) }, 5, 1)
     // The first person (78) is gone in year 1; the survivor is 70, so in year 3 the rail reads 73: before the cut's age.
-    foldRuleFuture(bins, 5, { rule: GUARDRAILS, terms: terms(80_000, 32_000, 4), facts: { ...FACTS, firstPersonAge: 78, firstDeathYear: 1, survivorAge: 70 }, tally: tallyOf([1, 0.9, 0.9, 0.9], [80_000, NINETY_PERCENT, NINETY_PERCENT, NINETY_PERCENT], fill(4, 80_000)) }, 5, 3)
+    foldRuleFuture(bins, 5, { rule: GUARDRAILS, terms: terms(80_000, 32_000), facts: { ...FACTS, firstPersonAge: 78, firstDeathYear: 1, survivorAge: 70 }, tally: tallyOf([1, 0.9, 0.9, 0.9], [80_000, NINETY_PERCENT, NINETY_PERCENT, NINETY_PERCENT], fill(4, 80_000)), runOutTail: tailAfter(3, 5, 8_000) }, 5, 3)
     expect(bins.lowestAtLimit).toEqual([RULE_LIMIT.lower, RULE_LIMIT.essentials, RULE_LIMIT.none, RULE_LIMIT.essentials, RULE_LIMIT.essentials, RULE_LIMIT.none])
     expect(bins.lowestAlone).toEqual([0, 0, 1, 0, 0, 1])
     expect(bins.ranOutPastCutAge).toEqual([0, 0, 0, 1, 0, 0])
@@ -1971,10 +2092,11 @@ describe('the reading, gathered future by future and reduced (KTD7)', () => {
     const couple = { netUnclamped: 50_000, living: 80_000, cuttable: 32_000 }
     // A year whose essentials are lower ($40,000), only ever met in a run-out year: its figure must reach no base.
     const lower = { netUnclamped: 50_000, living: 80_000, cuttable: 40_000 }
-    // Future 0: at its essentials ($48,000) in years 1 and 2, then runs out in year 3 at the $40,000 essentials.
-    foldRuleFuture(bins, 0, { rule: GUARDRAILS, terms: [couple, couple, couple, lower], facts: FACTS, tally: tallyOf([1, 0.6, 0.6, 0.5], [80_000, 48_000, 48_000, 40_000], fill(4, 80_000)) }, 6, 3)
+    // Future 0: at its essentials ($48,000) in years 1 and 2, then runs out in year 3 at the $40,000 essentials. (U4: each
+    // run-out future carries its tail to year 5, $8,000 unpaid in its run-out year; nothing below reads it, A3.)
+    foldRuleFuture(bins, 0, { rule: GUARDRAILS, terms: [couple, couple, couple, lower, lower, lower], facts: FACTS, tally: tallyOf([1, 0.6, 0.6, 0.5], [80_000, 48_000, 48_000, 40_000], fill(4, 80_000)), runOutTail: tailAfter(3, 6, 8_000) }, 6, 3)
     // Future 1: runs out in year 2, its only year at the essentials.
-    foldRuleFuture(bins, 1, { rule: GUARDRAILS, terms: [couple, couple, lower], facts: FACTS, tally: tallyOf([1, 1, 0.5], [80_000, 80_000, 40_000], fill(3, 80_000)) }, 6, 2)
+    foldRuleFuture(bins, 1, { rule: GUARDRAILS, terms: [couple, couple, lower, lower, lower, lower], facts: FACTS, tally: tallyOf([1, 1, 0.5], [80_000, 80_000, 40_000], fill(3, 80_000)), runOutTail: tailAfter(2, 6, 8_000) }, 6, 2)
     // Future 2: lasts, at its essentials in three of its years.
     foldRuleFuture(bins, 2, { rule: GUARDRAILS, terms: Array.from({ length: 6 }, () => couple), facts: FACTS, tally: tallyOf([1, 0.6, 0.6, 0.6, 1, 1], [80_000, 48_000, 48_000, 48_000, 80_000, 80_000], fill(6, 80_000)) }, 6, NEVER_DEPLETED)
     expect(bins.yearOnLimit).toEqual([1, 0, 1])
@@ -2005,15 +2127,16 @@ describe('the reading, gathered future by future and reduced (KTD7)', () => {
     foldRuleFuture(bins, 0, { rule: GUARDRAILS, terms: TERMS(4), facts: FACTS, tally: tallyOf([1, skipped / 80_000, 1, 1], [80_000, skipped, 80_000, 80_000], plan(4), { skips: 1 }) }, 4, NEVER_DEPLETED)
     // Future 1, Floor and Ceiling: a 2% cut, by a share far above its lower limit. Flagged, on no limit.
     foldRuleFuture(bins, 1, { rule: FLOOR_AND_CEILING, terms: TERMS(3), facts: FACTS, tally: tallyOf([1, 0.98, 1], [80_000, 78_400, 80_000], plan(3)) }, 3, NEVER_DEPLETED)
-    // Future 2: under its plan only in its run-out year (the rule's ask, never settled). Not flagged.
-    foldRuleFuture(bins, 2, { rule: GUARDRAILS, terms: TERMS(3), facts: FACTS, tally: tallyOf([1, 1, 0.6], [80_000, 80_000, 48_000], plan(3)) }, 6, 2)
+    // Future 2: under its plan only in its run-out year (the rule's ask, never settled). Not flagged. (U4: its tail, and
+    // future 5's, carry $8,000 unpaid in the run-out year; no flag reads them, A3.)
+    foldRuleFuture(bins, 2, { rule: GUARDRAILS, terms: TERMS(6), facts: FACTS, tally: tallyOf([1, 1, 0.6], [80_000, 80_000, 48_000], plan(3)), runOutTail: tailAfter(2, 6, 8_000) }, 6, 2)
     // Future 3: under its plan only in a year before the rule's start (a working year the run holds, at the plan by
     // construction; written under it here to prove the loop starts at the start year). Not flagged.
     foldRuleFuture(bins, 3, { rule: GUARDRAILS, terms: TERMS(3), facts: { ...FACTS, startYear: 1 }, tally: tallyOf([0.9, 1, 1], [CUT_ONCE, 80_000, 80_000], plan(3)) }, 3, NEVER_DEPLETED)
     // Future 4: $0.004 under its plan, a fraction of a cent: never a cut a sentence can print. Not flagged.
     foldRuleFuture(bins, 4, { rule: FLOOR_AND_CEILING, terms: TERMS(2), facts: FACTS, tally: tallyOf([1, 1 - 0.004 / 80_000], [80_000, 80_000 - 0.004], plan(2)) }, 2, NEVER_DEPLETED)
     // Future 5: runs out in year 3 after a funded year at its essentials (year 1). Flagged, and on a limit.
-    foldRuleFuture(bins, 5, { rule: GUARDRAILS, terms: TERMS(4), facts: FACTS, tally: tallyOf([1, 0.6, 1, 0.6], [80_000, 48_000, 80_000, 48_000], plan(4)) }, 6, 3)
+    foldRuleFuture(bins, 5, { rule: GUARDRAILS, terms: TERMS(6), facts: FACTS, tally: tallyOf([1, 0.6, 1, 0.6], [80_000, 48_000, 80_000, 48_000], plan(4)), runOutTail: tailAfter(3, 6, 8_000) }, 6, 3)
     // Future 6: never ran a year.
     foldRuleFutureUnrun(bins, 6)
     expect(bins.yearBelowPlan).toEqual([1, 1, 0, 0, 0, 1, 0])
@@ -2028,11 +2151,12 @@ describe('the reading, gathered future by future and reduced (KTD7)', () => {
     const plan = (n: number) => fill(n, 80_000)
     const RAISED = 80_000 + 8_000
     // Future 0: runs out in year 3; its only year above the plan is the run-out year (a raise landing there, the rule's
-    // ask, never paid). Counted once, as the ratio over 1 read it; now no year.
-    foldRuleFuture(bins, 0, { rule: GUARDRAILS, terms: TERMS(4), facts: FACTS, tally: tallyOf([1, 1, 1, 1.1], [80_000, 80_000, 80_000, RAISED], plan(4), { raises: 1 }) }, 6, 3)
+    // ask, never paid). Counted once, as the ratio over 1 read it; now no year. (U4: its tail and future 1's carry $8,000
+    // unpaid in the run-out year; the count reads neither, A3.)
+    foldRuleFuture(bins, 0, { rule: GUARDRAILS, terms: TERMS(6), facts: FACTS, tally: tallyOf([1, 1, 1, 1.1], [80_000, 80_000, 80_000, RAISED], plan(4), { raises: 1 }), runOutTail: tailAfter(3, 6, 8_000) }, 6, 3)
     // Future 1: runs out in year 3 after two funded years above the plan (1 and 2) and an ask above it in the run-out year:
     // two years, never three.
-    foldRuleFuture(bins, 1, { rule: GUARDRAILS, terms: TERMS(4), facts: FACTS, tally: tallyOf([1, 1.1, 1.1, 1.1], [80_000, RAISED, RAISED, RAISED], plan(4), { raises: 1 }) }, 6, 3)
+    foldRuleFuture(bins, 1, { rule: GUARDRAILS, terms: TERMS(6), facts: FACTS, tally: tallyOf([1, 1.1, 1.1, 1.1], [80_000, RAISED, RAISED, RAISED], plan(4), { raises: 1 }), runOutTail: tailAfter(3, 6, 8_000) }, 6, 3)
     // Future 2: lasts, every year $0.004 above its plan (a ratio a hair over 1): a fraction of a cent, never a year above.
     foldRuleFuture(bins, 2, { rule: FLOOR_AND_CEILING, terms: TERMS(3), facts: FACTS, tally: tallyOf([1, 1 + 0.004 / 80_000, 1 + 0.004 / 80_000], [80_000, 80_000.004, 80_000.004], plan(3)) }, 3, NEVER_DEPLETED)
     // Future 3: lasts, Floor and Ceiling a cent above in year 1 and 20% above in year 2: two years.
@@ -2082,7 +2206,8 @@ describe('the reading, gathered future by future and reduced (KTD7)', () => {
     const even = { netUnclamped: 50_000, living: 80_000, cuttable: 12_000 }
     foldRuleFuture(bins, 2, { rule: FLOOR_AND_CEILING, terms: [even, even, even], facts: FACTS, tally: tallyOf([1, 0.85, 1], [80_000, 68_000, 80_000], fill(3, 80_000)) }, 3, NEVER_DEPLETED)
     // `ranOutPastCutAge`'s `>=`: the first person 78 in year 0 runs out in year 2, at exactly 80, the cut's age: past it.
-    foldRuleFuture(bins, 3, { rule: GUARDRAILS, terms: [couple, couple, couple], facts: { ...FACTS, firstPersonAge: 78 }, tally: tallyOf([1, 0.9, 0.9], [80_000, 80_000 - 8_000, 80_000 - 8_000], fill(3, 80_000)) }, 5, 2)
+    // (U4: it carries its tail to year 4, $8,000 unpaid in its run-out year; the flags read none of it, A3.)
+    foldRuleFuture(bins, 3, { rule: GUARDRAILS, terms: [couple, couple, couple, couple, couple], facts: { ...FACTS, firstPersonAge: 78 }, tally: tallyOf([1, 0.9, 0.9], [80_000, 80_000 - 8_000, 80_000 - 8_000], fill(3, 80_000)), runOutTail: tailAfter(2, 5, 8_000) }, 5, 2)
     // Pass 3b (the six-lens review's S4): less than a cent cuttable is nothing cuttable, the grain the limit's dollars are
     // read on. $0.004 cuttable and a year at its "essentials" ($79,999.996) reads as on no limit (since pass 3c also as a
     // year less than a cent under its plan).
@@ -2292,6 +2417,255 @@ describe('the reading, gathered future by future and reduced (KTD7)', () => {
     const bins = newRuleReadingBins(1, 5)
     expect(() => foldRuleFuture(bins, 0, { rule: GUARDRAILS, terms: TERMS(5), facts: FACTS, tally: tallyOf([1, 1], [1, 1], [1, 1]) }, 5, NEVER_DEPLETED)).toThrow(/a defect/)
     expect(() => foldRuleFuture(bins, 0, { rule: GUARDRAILS, terms: TERMS(2), facts: FACTS, tally: tallyOf([1, Number.NaN], [1, 1], [1, 1]) }, 2, NEVER_DEPLETED)).toThrow(/not a finite number/)
+  })
+
+  // -------------------------------------------------------------------------------------------------------------------
+  // The year after a run-out, U4 (KTD5, KTD7): the fold reads what each year from a run-out on PAID for living, through the
+  // one helper (`runOutYearPaid`), and gathers fact 3's pairs. Every paid figure below is worked by hand from the tail
+  // entry and the year's terms: what a year after the run-out pays is its income less the held medical and the loans
+  // (living − the need before the hold, `cashTermsForYear`'s identity, KTD3), less its tax and premiums, floored at $0 and
+  // capped at the rule's last ask × its living as entered (A2); the run-out year pays its ask less what the depletion test
+  // found unpaid (KTD4).
+  // -------------------------------------------------------------------------------------------------------------------
+  const planOf = (n: number) => ({
+    survivorPlanLivingByYear: fill(n, 60_000),
+    survivorLowerLimitByYear: fill(n, 51_000),
+    couplePlanLivingByYear: fill(n, 80_000),
+    coupleEssentialsByYear: fill(n, 48_000),
+    survivorEssentialsByYear: fill(n, 36_000),
+  })
+  const finish = (bins: ReturnType<typeof newRuleReadingBins>, style: SpendingRule['style'], paths: number) =>
+    finishRuleReading(bins, style, paths, (sorted) => bandPercentile(sorted, 0.5), planOf(bins.ratiosByYear.length))
+  /** The first person 77 in year 0, so age 80 is year 3 (85 and 90 fall past a five-year window). */
+  const F77: RuleFutureFacts = { ...FACTS, firstPersonAge: 77 }
+
+  it('U4 (KTD5): a run-out future’s years from its run-out year on enter fact 1’s median at what each PAID over its plan (the run-out year at its paid figure, a year above the cap at the last ask); the drift reads them', () => {
+    const bins = newRuleReadingBins(2, 5)
+    // Future 0 lasts its five years at the plan.
+    foldRuleFuture(bins, 0, { rule: GUARDRAILS, terms: TERMS(5), facts: F77, tally: tallyOf(fill(5, 1), fill(5, 80_000), fill(5, 80_000)) }, 5, NEVER_DEPLETED)
+    // Future 1 is cut to 90% in year 1 and runs out in year 2 asking 90% (recorded $72,000, a delta of −$8,000). Year 4
+    // carries $10,000 more income than its spending (a need of −$10,000 before the hold).
+    const rich: SpendingRuleYearTerms = { netUnclamped: -10_000, living: 80_000, cuttable: 32_000 }
+    foldRuleFuture(
+      bins,
+      1,
+      {
+        rule: GUARDRAILS,
+        terms: [...TERMS(4), rich],
+        facts: F77,
+        tally: tallyOf([1, 0.9, 0.9], [80_000, CUT_ONCE, CUT_ONCE], fill(3, 80_000)),
+        runOutTail: [outYear(2, 24_000), paidYear(3, 0, 6_000), paidYear(4, 2_000, 6_000)],
+      },
+      5,
+      2,
+    )
+    const r = finish(bins, 'guardrails', 2)
+    // D first.
+    expect(r.depletionYears).toEqual([NEVER_DEPLETED, 2])
+    // Future 1's ratios by hand:
+    //   year 2 (D, KTD4): the ask $80,000 − $8,000 = $72,000; the need $50,000 − $8,000 = $42,000 is above 0, so no
+    //     surplus; $72,000 − $24,000 unpaid = $48,000, a ratio of 48,000 ÷ 80,000 = 0.6.
+    //   year 3: $80,000 − $50,000 = $30,000 of income after the medical and loans, less $6,000 of Medicare: $24,000, under
+    //     the cap 0.9 × $80,000 = $72,000: a ratio of 0.3.
+    //   year 4: $80,000 + $10,000 = $90,000, less $2,000 of tax and $6,000 of Medicare: $82,000, above the cap: $72,000,
+    //     a ratio of exactly 0.9, the last ask, never above it.
+    // Each year's median over the two futures is their mean: year 2 (1 + 0.6) ÷ 2 = 0.8, year 3 (1 + 0.3) ÷ 2 = 0.65,
+    // year 4 (1 + 0.9) ÷ 2 = 0.95. Carried at the ask, years 2 to 4 each read (1 + 0.9) ÷ 2 = 0.95.
+    expect(r.medianRatioByYear[0]).toBe(1)
+    expect(r.medianRatioByYear[1]).toBeCloseTo(0.95, 12)
+    expect(r.medianRatioByYear[2]).toBeCloseTo(0.8, 12)
+    expect(r.medianRatioByYear[3]).toBeCloseTo(0.65, 12)
+    expect(r.medianRatioByYear[4]).toBeCloseTo(0.95, 12)
+    // The counts do not move: both futures in every year, future 1 run out from year 2.
+    expect(r.livingCountByYear).toEqual([2, 2, 2, 2, 2])
+    expect(r.ranOutByYear).toEqual([0, 0, 1, 1, 1])
+    // Fact 1 at age 80 (year 3): the paid median, over two futures, one of them run out.
+    const f = reduceRuleFacts(r, 77, [NEVER_DEPLETED, NEVER_DEPLETED])
+    expect(f.drift).toEqual({ age: 80, year: 3, ratio: expect.closeTo(0.65, 12) as number, living: 2, ranOutBy: 1 })
+    // Fact 3's block: future 1's years after D, 3 and 4, both with everyone living (no death): paid $24,000 and $72,000
+    // (median their mean, $48,000), as entered $80,000 twice; neither paid nothing. The one-of-you base is absent.
+    expect(r.afterRunOut).toEqual({ couple: { livingPaid: expect.closeTo(48_000, 6) as number, livingEntered: 80_000, years: 2, futures: 1, yearsWithNothing: 0 } })
+    expect(f.afterRunOut).toEqual(r.afterRunOut)
+  })
+
+  it('U4 (KTD5, KTD7): in survivor years fact 4’s median reads what was paid, a year where the plan and what is paid both step down at the first death, and a year that pays $0', () => {
+    const bins = newRuleReadingBins(3, 5)
+    // One of them on their own from year 2: a $60,000 plan with a need of $36,000 (so $24,000 of income after the medical).
+    const couple: SpendingRuleYearTerms = { netUnclamped: 50_000, living: 80_000, cuttable: 32_000 }
+    const alone: SpendingRuleYearTerms = { netUnclamped: 36_000, living: 60_000, cuttable: 24_000 }
+    const terms = [couple, couple, alone, alone, alone]
+    const death2 = { ...F77, firstDeathYear: 2 }
+    // Future 0: one on their own from year 2, lasts at the plan.
+    foldRuleFuture(bins, 0, { rule: FLOOR_AND_CEILING, terms, facts: death2, tally: tallyOf(fill(5, 1), [80_000, 80_000, 60_000, 60_000, 60_000], [80_000, 80_000, 60_000, 60_000, 60_000]) }, 5, NEVER_DEPLETED)
+    // Future 1: the same death; runs out in year 1 asking 95% (recorded $76,000, a delta of −$4,000).
+    foldRuleFuture(
+      bins,
+      1,
+      {
+        rule: FLOOR_AND_CEILING,
+        terms,
+        facts: death2,
+        tally: tallyOf([1, 0.95], [80_000, 76_000], [80_000, 80_000]),
+        runOutTail: [outYear(1, 6_000), paidYear(2, 0, 4_000), paidYear(3, 1_000, 4_000), paidYear(4, 0, 30_000)],
+      },
+      5,
+      1,
+    )
+    // Future 2: no death in the window, lasts at the plan: in fact 1's median, never in fact 4's.
+    foldRuleFuture(bins, 2, { rule: FLOOR_AND_CEILING, terms: TERMS(5), facts: F77, tally: tallyOf(fill(5, 1), fill(5, 80_000), fill(5, 80_000)) }, 5, NEVER_DEPLETED)
+    const r = finish(bins, 'floor-and-ceiling', 3)
+    expect(r.depletionYears).toEqual([NEVER_DEPLETED, 1, NEVER_DEPLETED])
+    // Future 1 by hand:
+    //   year 1 (D): the ask $76,000; the need $50,000 − $4,000 = $46,000 is above 0, no surplus; $76,000 − $6,000 =
+    //     $70,000, a ratio of 0.875.
+    //   year 2, the first year on their own: the plan steps from $80,000 to $60,000 and what is paid steps with it (insight
+    //     217): $60,000 − $36,000 = $24,000, less $4,000 of Medicare, $20,000, under the cap 0.95 × $60,000 = $57,000: a
+    //     ratio of 20,000 ÷ 60,000 = 1/3.
+    //   year 3: $24,000 − $1,000 − $4,000 = $19,000: 19,000 ÷ 60,000 = 19/60.
+    //   year 4: $24,000 − $30,000 of Medicare is under $0: $0 paid, a ratio of 0 (the zero branch, insight 197).
+    // Fact 4's median over futures 0 and 1 from year 2: year 2 (1/3 + 1) ÷ 2 = 2/3, year 3 (19/60 + 1) ÷ 2 = 79/120, year 4
+    // (0 + 1) ÷ 2 = 0.5. Carried at the ask, each read (0.95 + 1) ÷ 2 = 0.975.
+    expect(r.survivorCountByYear).toEqual([0, 0, 2, 2, 2])
+    expect(r.survivorRanOutByYear).toEqual([0, 0, 1, 1, 1])
+    expect(r.survivorMedianRatioByYear[2]).toBeCloseTo(2 / 3, 12)
+    expect(r.survivorMedianRatioByYear[3]).toBeCloseTo(79 / 120, 12)
+    expect(r.survivorMedianRatioByYear[4]).toBeCloseTo(0.5, 12)
+    // Fact 1's median over all three: year 1 [0.875, 1, 1] → 1; years 2 to 4 hold two futures at 1, so 1.
+    expect(r.medianRatioByYear).toEqual([1, 1, 1, 1, 1])
+    // Fact 4 at fact 1's year (age 80, year 3): the paid median, with its plan figures and its run-out count.
+    const f = reduceRuleFacts(r, 77, fill(3, NEVER_DEPLETED))
+    expect(f.drift).toEqual({ age: 80, year: 3, ratio: 1, living: 3, ranOutBy: 1 })
+    expect(f.survivorDrift).toEqual({ ratio: expect.closeTo(79 / 120, 12) as number, futures: 2, ranOutBy: 1, limit: { lowerLimit: 51_000, survivorPlan: 60_000, couplePlan: 80_000 } })
+    // Fact 3's block: future 1's years after D (2, 3, 4) are all on their own: paid $20,000, $19,000 and $0 (median
+    // $19,000), as entered $60,000 each; one year paid nothing. No year after a run-out has everyone living: that base is
+    // absent (never $0), beside the present one.
+    expect(r.afterRunOut).toEqual({ alone: { livingPaid: 19_000, livingEntered: 60_000, years: 3, futures: 1, yearsWithNothing: 1 } })
+    expect('couple' in r.afterRunOut!).toBe(false)
+  })
+
+  it('U4 (A3): fact 2 does not move: with run-outs on both sides of the pick, two tails that pay different figures give the same per-future figures and the same fact 2', () => {
+    // Twenty futures, so the 1-in-10 pick is the second in rank (⌈20 ÷ 10⌉ = 2). Run-outs rank first (the council's
+    // branch): with one run-out the pick is the lowest FUNDED future; with three it is a run-out.
+    const run = (runOuts: number, paid: 'all' | 'none') => {
+      const bins = newRuleReadingBins(20, 4)
+      for (let i = 0; i < 20; i++) {
+        if (i < runOuts) {
+          // Runs out in year 1 asking 80% ($64,000). 'all': nothing unpaid in year 1 ($64,000, the ask) and years 2 and 3
+          // pay $30,000 each (no tax, no premium). 'none': all $64,000 unpaid, and a $40,000 Medicare bill above the
+          // $30,000 of income in years 2 and 3: $0 each.
+          const tail = paid === 'all' ? [outYear(1, 0), paidYear(2, 0, 0), paidYear(3, 0, 0)] : [outYear(1, 64_000), paidYear(2, 0, 40_000), paidYear(3, 0, 40_000)]
+          foldRuleFuture(bins, i, { rule: GUARDRAILS, terms: TERMS(4), facts: FACTS, tally: tallyOf([1, 0.8], [80_000, 64_000], fill(2, 80_000)), runOutTail: tail }, 4, 1)
+        } else if (i === runOuts) {
+          // The lowest funded future: cut to 70% ($56,000) in year 1.
+          foldRuleFuture(bins, i, { rule: GUARDRAILS, terms: TERMS(4), facts: FACTS, tally: tallyOf([1, 0.7, 1, 1], [80_000, 56_000, 80_000, 80_000], fill(4, 80_000)) }, 4, NEVER_DEPLETED)
+        } else {
+          foldRuleFuture(bins, i, { rule: GUARDRAILS, terms: TERMS(4), facts: FACTS, tally: tallyOf([1, 0.95, 1, 1], [80_000, 76_000, 80_000, 80_000], fill(4, 80_000)) }, 4, NEVER_DEPLETED)
+        }
+      }
+      const r = finish(bins, 'guardrails', 20)
+      return { r, f: reduceRuleFacts(r, 65, fill(20, NEVER_DEPLETED)) }
+    }
+    for (const runOuts of [1, 3]) {
+      const a = run(runOuts, 'all')
+      const b = run(runOuts, 'none')
+      expect(a.r.depletionYears.filter((y) => y === 1)).toHaveLength(runOuts)
+      // The witness (insight 029): the two tails were read, and read differently. Fact 3's block over years 2 and 3 of each
+      // run-out: $30,000 paid in each, against $0 in each.
+      expect(a.r.afterRunOut).toEqual({ couple: { livingPaid: 30_000, livingEntered: 80_000, years: 2 * runOuts, futures: runOuts, yearsWithNothing: 0 } })
+      expect(b.r.afterRunOut).toEqual({ couple: { livingPaid: 0, livingEntered: 80_000, years: 2 * runOuts, futures: runOuts, yearsWithNothing: 2 * runOuts } })
+      // Every per-future figure and every count is the same; only the paid medians and the block may differ.
+      const fixed = (r: SpendingRuleRead) => {
+        const { medianRatioByYear: _m, survivorMedianRatioByYear: _s, afterRunOut: _b, ...rest } = r
+        return rest
+      }
+      expect(fixed(b.r), `${runOuts} run-outs: the reading's per-future figures`).toEqual(fixed(a.r))
+      const fact2 = (f: ReturnType<typeof reduceRuleFacts>) => {
+        const { drift: _d, survivorDrift: _s, afterRunOut: _b, ...rest } = f
+        return rest
+      }
+      expect(fact2(b.f), `${runOuts} run-outs: every fact but fact 1, fact 4's share and fact 3's block`).toEqual(fact2(a.f))
+    }
+    // Fact 2 by hand. One run-out: the pick is the lowest funded future, at 70% in year 1 ($56,000 of $80,000), on no limit
+    // ($56,000 is above the $48,000 essentials), with everyone living; at or below it, the run-out and itself, 2.
+    expect(run(1, 'none').f.deepest).toEqual({ ratio: 0.7, year: 1, ruleLiving: 56_000, planLiving: 80_000, futuresAtOrBelow: 2, atLimit: 'none', alone: false, limit: undefined })
+    // Three run-outs: the pick is a run-out, so there is no level, and no year met a limit.
+    expect(run(3, 'none').f.deepest).toEqual({ ranOut: true, limit: undefined })
+  })
+
+  it('U4 (R3, A4): after a run-out before the rule’s start year, the years before the start push 1 (a working marker there is read by no one); the retired years after are paid', () => {
+    const bins = newRuleReadingBins(2, 5)
+    const couple: SpendingRuleYearTerms = { netUnclamped: 50_000, living: 80_000, cuttable: 32_000 }
+    foldRuleFuture(bins, 0, { rule: GUARDRAILS, terms: TERMS(5), facts: FACTS, tally: tallyOf(fill(5, 1), fill(5, 80_000), fill(5, 80_000)) }, 5, NEVER_DEPLETED)
+    // Future 1: someone works through year 2 (the rule starts in year 3; a clamped working year carries no terms), and the
+    // money runs out in year 1. Before the start the pass records the plan (a ratio of 1) and no living spending.
+    const early = (tail: TailEntry[]) => ({
+      rule: GUARDRAILS,
+      terms: [undefined, undefined, undefined, couple, couple],
+      facts: { ...FACTS, startYear: 3 },
+      tally: tallyOf([1, 1], [RULE_NO_VALUE, RULE_NO_VALUE], [RULE_NO_VALUE, RULE_NO_VALUE]),
+      runOutTail: tail,
+    })
+    const tail: TailEntry[] = [outYear(1, 5_000), { t: 2, kind: 'working' }, paidYear(3, 0, 0), paidYear(4, 0, 10_000)]
+    foldRuleFuture(bins, 1, early(tail), 5, 1)
+    const r = finish(bins, 'guardrails', 2)
+    expect(r.depletionYears).toEqual([NEVER_DEPLETED, 1])
+    // Years 1 and 2 push 1 (the run-out year and the working year before the start). The last ratio is the run-out year's,
+    // 1, so the cap is the year's whole $80,000. Year 3: $80,000 − $50,000 = $30,000, nothing taxed or billed: 0.375.
+    // Year 4: $30,000 − $10,000 of Medicare = $20,000: 0.25. The medians, the mean of the two futures: 1, 1, 1,
+    // (0.375 + 1) ÷ 2 = 0.6875 and (0.25 + 1) ÷ 2 = 0.625. Carried at the ask, every year read 1.
+    expect(r.medianRatioByYear).toEqual([1, 1, 1, 0.6875, 0.625])
+    expect(r.ranOutByYear).toEqual([0, 1, 1, 1, 1])
+    // Fact 3's pairs start at max(D + 1, the start year) = year 3: $30,000 and $20,000 paid (median $25,000), $80,000 as
+    // entered each.
+    expect(r.afterRunOut).toEqual({ couple: { livingPaid: 25_000, livingEntered: 80_000, years: 2, futures: 1, yearsWithNothing: 0 } })
+    // A working marker at or after the start year is a defect (R6): the fold refuses it.
+    const marked: TailEntry[] = [outYear(1, 5_000), { t: 2, kind: 'working' }, { t: 3, kind: 'working' }, paidYear(4, 0, 10_000)]
+    expect(() => foldRuleFuture(newRuleReadingBins(1, 5), 0, early(marked), 5, 1)).toThrow(/clamped working year/)
+  })
+
+  it('U4 (KTD7, insight 176): fact 3’s block is ABSENT where no future has a year after its run-out (a run that lasts; run-outs in their own last year), each beside a sibling where it is present; never a $0 or a NaN', () => {
+    // A run that lasts.
+    const lasting = newRuleReadingBins(1, 3)
+    foldRuleFuture(lasting, 0, { rule: GUARDRAILS, terms: TERMS(3), facts: FACTS, tally: tallyOf(fill(3, 1), fill(3, 80_000), fill(3, 80_000)) }, 3, NEVER_DEPLETED)
+    const r0 = finish(lasting, 'guardrails', 1)
+    expect(r0.depletionYears).toEqual([NEVER_DEPLETED])
+    expect('afterRunOut' in r0).toBe(false)
+    expect('afterRunOut' in reduceRuleFacts(r0, 65, [NEVER_DEPLETED])).toBe(false)
+    // A future that runs out in its own last year (D = 2 of a three-year life), asking 90% ($72,000): the run-out year is
+    // read (its paid figure $72,000 − $10,000 = $62,000, 0.775, enters fact 1's median), but there is no year after it.
+    const lastYear = (horizon: number, tail: TailEntry[]) => {
+      const bins = newRuleReadingBins(1, 4)
+      foldRuleFuture(bins, 0, { rule: GUARDRAILS, terms: TERMS(horizon), facts: FACTS, tally: tallyOf([1, 0.9, 0.9], [80_000, CUT_ONCE, CUT_ONCE], fill(3, 80_000)), runOutTail: tail }, horizon, 2)
+      return finish(bins, 'guardrails', 1)
+    }
+    const r1 = lastYear(3, [outYear(2, 10_000)])
+    expect(r1.depletionYears).toEqual([2])
+    expect(r1.medianRatioByYear[2]).toBeCloseTo(0.775, 12)
+    expect('afterRunOut' in r1).toBe(false)
+    expect('afterRunOut' in reduceRuleFacts(r1, 65, [NEVER_DEPLETED])).toBe(false)
+    // Its sibling lives one more year: year 3 pays $30,000 (nothing taxed or billed), so the block is present, in the
+    // everyone-living base alone (no death: a household of one's years land there too).
+    const r2 = lastYear(4, [outYear(2, 10_000), paidYear(3, 0, 0)])
+    expect(r2.depletionYears).toEqual([2])
+    expect(r2.afterRunOut).toEqual({ couple: { livingPaid: 30_000, livingEntered: 80_000, years: 1, futures: 1, yearsWithNothing: 0 } })
+    expect('alone' in r2.afterRunOut!).toBe(false)
+    expect(reduceRuleFacts(r2, 65, [NEVER_DEPLETED]).afterRunOut).toEqual(r2.afterRunOut)
+  })
+
+  it('U4 (KTD5, R6): a run-out future whose tail is missing, short, or out of order throws; so does a block median that is not a finite number', () => {
+    const fold = (tail: TailEntry[] | undefined) =>
+      foldRuleFuture(newRuleReadingBins(1, 5), 0, { rule: GUARDRAILS, terms: TERMS(5), facts: FACTS, tally: tallyOf([1, 0.9, 0.9], [80_000, CUT_ONCE, CUT_ONCE], fill(3, 80_000)), ...(tail ? { runOutTail: tail } : {}) }, 5, 2)
+    // The whole tail folds (D = 2: the run-out year, then 3 and 4).
+    expect(() => fold([outYear(2, 0), paidYear(3, 0, 0), paidYear(4, 0, 0)])).not.toThrow()
+    expect(() => fold(undefined)).toThrow(/run-out tail/)
+    expect(() => fold([outYear(2, 0), paidYear(3, 0, 0)])).toThrow(/year 4/)
+    expect(() => fold([outYear(2, 0), paidYear(4, 0, 0), paidYear(3, 0, 0)])).toThrow(/year 3/)
+    expect(() => fold([paidYear(2, 0, 0), paidYear(3, 0, 0), paidYear(4, 0, 0)])).toThrow(/year 2/)
+    expect(() => fold([outYear(2, 0), outYear(3, 0), paidYear(4, 0, 0)])).toThrow(/year 3/)
+    // A median the caller injects that gives no finite figure on a base with pairs is a defect, never a NaN on the wire.
+    const bins = newRuleReadingBins(1, 5)
+    foldRuleFuture(bins, 0, { rule: GUARDRAILS, terms: TERMS(5), facts: FACTS, tally: tallyOf([1, 0.9, 0.9], [80_000, CUT_ONCE, CUT_ONCE], fill(3, 80_000)), runOutTail: [outYear(2, 0), paidYear(3, 0, 0), paidYear(4, 0, 0)] }, 5, 2)
+    expect(() => finishRuleReading(bins, 'guardrails', 1, (sorted) => (sorted.length === 2 ? Number.NaN : bandPercentile(sorted, 0.5)), planOf(5))).toThrow(/fact 3/)
   })
 })
 

@@ -12,7 +12,7 @@
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { simulate } from '@engine/simulate'
-import { reduceRuleFacts, type RulePass } from '@engine/spendingRule'
+import { reduceRuleFacts, runOutYearPaid, type RulePass } from '@engine/spendingRule'
 import { buildSpineParams } from '@intake/intakeMap'
 import { floorCeilingAtDefaults, guardrailsAtDefaults } from '@intake/spendingRuleDefaults'
 import { DEV_SEEDS } from '@ui/devSeeds'
@@ -30,6 +30,10 @@ interface Folded {
   readonly horizon: number
   /** The year the rule's pass ran out, or NEVER_DEPLETED: its run-out year is recorded at the rule's ask, never counted. */
   readonly depletionYear: number
+  /** The year after a run-out (U4): the pass's recorded ratios and deltas, and its run-out tail, as the fold was handed them. */
+  readonly ratio: readonly number[]
+  readonly delta: readonly number[]
+  readonly tail: RulePass['runOutTail']
 }
 const record: { on: boolean; futures: Folded[] } = { on: false, futures: [] }
 vi.mock('@engine/spendingRule', async (importOriginal) => {
@@ -38,7 +42,20 @@ vi.mock('@engine/spendingRule', async (importOriginal) => {
     ...real,
     foldRuleFuture: (...args: Parameters<typeof real.foldRuleFuture>) => {
       const [, p, pass, horizon, depletionYear] = args
-      if (record.on) record.futures.push({ p, rule: pass.rule, facts: pass.facts, terms: [...pass.terms], ruleLiving: [...pass.tally.ruleLiving], horizon, depletionYear })
+      if (record.on) {
+        record.futures.push({
+          p,
+          rule: pass.rule,
+          facts: pass.facts,
+          terms: [...pass.terms],
+          ruleLiving: [...pass.tally.ruleLiving],
+          horizon,
+          depletionYear,
+          ratio: [...pass.tally.ratio],
+          delta: [...pass.tally.delta],
+          tail: structuredClone((pass as RulePass).runOutTail),
+        })
+      }
       return real.foldRuleFuture(...args)
     },
   }
@@ -104,6 +121,87 @@ function limitSpent(rule: SpendingRule, terms: Folded['terms'][number], spent: n
   if (rule.style === 'floor-and-ceiling' && Math.round((spent - (1 - rule.lowerShare) * terms.living) * 100) <= 0) return 'lower'
   if (Math.round(terms.cuttable * 100) > 0 && Math.round((spent - (terms.living - terms.cuttable)) * 100) <= 0) return 'essentials'
   return null
+}
+
+/** The middle value of a list, or the mean of the two middle values for an even count. */
+const middle = (xs: readonly number[]): number => {
+  const s = [...xs].sort((a, b) => a - b)
+  const m = s.length >> 1
+  return s.length % 2 === 1 ? s[m]! : (s[m - 1]! + s[m]!) / 2
+}
+
+/**
+ * The year after a run-out (U4, KTD5, KTD7), recounted on the real futures the fold was handed. Each future's ratio in
+ * each year with someone living is placed here from its own tally and tail: a funded year at its recorded ratio; from its
+ * run-out year on, 1 before the rule's start year, else what the year paid over its plan, through the one helper every
+ * reader calls (`runOutYearPaid`, proven against hand figures in `runOutTail.test.ts`). Then each year's median over the
+ * futures with someone living, and over those in a survivor year, against the reading; each against the median the old
+ * fold made, with each year from the run-out at the rule's last ask (`tally.ratio[D]`): never above it. Fact 3's block
+ * is recounted the same way, from max(D + 1, start year), by base (one of you from the future's first-death year).
+ */
+function afterRunOutRecount(label: string, read: SpendingRuleRead): { readonly lower: { readonly living: number; readonly survivor: number }; readonly pairs: number } {
+  const years = read.medianRatioByYear.length
+  const now = Array.from({ length: years }, (): number[] => [])
+  const old = Array.from({ length: years }, (): number[] => [])
+  const nowS = Array.from({ length: years }, (): number[] => [])
+  const oldS = Array.from({ length: years }, (): number[] => [])
+  const bases = { couple: { paid: [] as number[], entered: [] as number[], futures: new Set<number>(), nothing: 0 }, alone: { paid: [] as number[], entered: [] as number[], futures: new Set<number>(), nothing: 0 } }
+  for (const f of record.futures) {
+    const D = f.depletionYear
+    for (let t = 0; t < f.horizon && t < years; t++) {
+      let r: number
+      if (D === NEVER_DEPLETED || t < D) r = f.ratio[t]!
+      else if (t < f.facts.startYear) r = 1
+      else {
+        const entry = f.tail?.[t - D]
+        expect(entry?.t, `${label}: future ${f.p}'s tail holds year ${t}`).toBe(t)
+        const terms = f.terms[t]!
+        const paid = runOutYearPaid({ entry: entry!, terms, last: f.ratio[D]!, runOutDelta: f.delta[D]! })
+        r = paid.ratio
+        if (t > D) {
+          const b = bases[f.facts.firstDeathYear !== undefined && t >= f.facts.firstDeathYear ? 'alone' : 'couple']
+          b.paid.push(paid.living)
+          b.entered.push(terms.living)
+          b.futures.add(f.p)
+          if (Math.round(paid.living * 100) <= 0) b.nothing++
+        }
+      }
+      const was = D === NEVER_DEPLETED || t < D ? f.ratio[t]! : f.ratio[D]!
+      now[t]!.push(r)
+      old[t]!.push(was)
+      if (f.facts.firstDeathYear !== undefined && t >= f.facts.firstDeathYear) {
+        nowS[t]!.push(r)
+        oldS[t]!.push(was)
+      }
+    }
+  }
+  let lowerLiving = 0
+  let lowerSurvivor = 0
+  for (let t = 0; t < years; t++) {
+    for (const [name, got, xs, was] of [
+      ['fact 1', read.medianRatioByYear[t]!, now[t]!, old[t]!],
+      ['fact 4', read.survivorMedianRatioByYear[t]!, nowS[t]!, oldS[t]!],
+    ] as const) {
+      if (xs.length === 0) continue
+      expect(got, `${label}: year ${t}'s ${name} median, recounted`).toBeCloseTo(middle(xs), 12)
+      expect(got, `${label}: year ${t}'s ${name} median never above the old fold's`).toBeLessThanOrEqual(middle(was) + 1e-12)
+      if (got < middle(was) - 1e-9) {
+        if (name === 'fact 1') lowerLiving++
+        else lowerSurvivor++
+      }
+    }
+  }
+  for (const name of ['couple', 'alone'] as const) {
+    const b = bases[name]
+    const got = read.afterRunOut?.[name]
+    expect(got === undefined, `${label}: fact 3's ${name} base is present exactly where it has a pair`).toBe(b.paid.length === 0)
+    if (got === undefined) continue
+    expect([got.years, got.futures, got.yearsWithNothing], `${label}: fact 3's ${name} counts`).toEqual([b.paid.length, b.futures.size, b.nothing])
+    expect(got.livingPaid, `${label}: fact 3's ${name} paid median`).toBeCloseTo(middle(b.paid), 6)
+    expect(got.livingEntered, `${label}: fact 3's ${name} entered median`).toBeCloseTo(middle(b.entered), 6)
+  }
+  expect(read.afterRunOut === undefined, `${label}: the block is absent exactly where no base has a pair`).toBe(bases.couple.paid.length + bases.alone.paid.length === 0)
+  return { lower: { living: lowerLiving, survivor: lowerSurvivor }, pairs: bases.couple.paid.length + bases.alone.paid.length }
 }
 
 interface CountedYear {
@@ -196,6 +294,14 @@ describe('pass 3c, on real runs: every printed end is a figure some counted year
         expect([sd.futures, sd.ranOutBy], `${label}: fact 4's futures and those already run out`).toEqual([ys.length, ys.filter((f) => ranOutBy(f, drift.year)).length])
       }
       if (label === 'fc_x06') expect((sd?.ranOutBy ?? 0) * 2, `[test setup] ${label}: half or more of fact 4's futures ran out, so the recount binds`).toBeGreaterThanOrEqual(sd?.futures ?? 1)
+      const moved = afterRunOutRecount(label, read)
+      // The witness (insight 029): on the two households where futures run out most, both medians read lower than the old
+      // fold's somewhere, and fact 3's block is gathered from real pairs.
+      if (label === 'bgtyped5_noskip' || label === 'fc_x06') {
+        expect(moved.pairs, `[test setup] ${label} has years after a run-out`).toBeGreaterThan(0)
+        expect(moved.lower.living, `${label}: some year of fact 1's median strictly lower`).toBeGreaterThan(0)
+        expect(moved.lower.survivor, `${label}: some year of fact 4's median strictly lower`).toBeGreaterThan(0)
+      }
       // A lower share of 0: no year was cut, so nothing counts and no limit prints.
       if (label.endsWith('fc0')) expect([counted, underCount], `${label}: no year under its plan`).toEqual([0, 0])
       const whole = (v: number) => Math.round(v)

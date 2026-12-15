@@ -18,7 +18,7 @@ import { runTwoArm } from '@engine/roth'
 import { solveSpend } from '@engine/spendSolve'
 import type { DateSearchTier, NamedFuture, SimulationParams, SpendingRuleReading, TwoArmControl } from '@shared/model'
 import type { DateSearchWire, EngineWire, SolveArmWire, SolveWire, SpendingRuleWire, SpendSolveWire, TwoArmWire } from '@engine/engineWire'
-import { copyLimitsMet } from '@engine/engineWire'
+import { copyAfterRunOut, copyLimitsMet } from '@engine/engineWire'
 import { solveWithMint, solveWithMintSteps, type SolvePayload, type SolveRequest } from '@engine/solver/solveEntry'
 import type { SolveArm } from '@engine/solver/solve'
 import { evaluateCall, runEvalAsync, type EvalCall } from '@engine/validation/evalSteps'
@@ -80,6 +80,8 @@ export function ruleToWire(reading: SpendingRuleReading): SpendingRuleWire {
     survivorEssentialsByYear: Float64Array.from(reading.survivorEssentialsByYear),
     // Run-level figures (pass 3c), by clone: never a buffer, so never in `ruleWireBuffers`.
     limitsMet: copyLimitsMet(reading.limitsMet),
+    // Fact 3's block (the year after a run-out, KTD7), by clone the same way, absent where the reading's is.
+    ...(reading.afterRunOut !== undefined ? { afterRunOut: copyAfterRunOut(reading.afterRunOut) } : {}),
   }
 }
 

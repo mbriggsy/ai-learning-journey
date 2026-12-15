@@ -61,7 +61,7 @@ import {
   NEVER_DEPLETED,
   RULE_LIMIT, RULE_NO_VALUE, RULE_RATIO_TOLERANCE,
   type DepletionYear,
-  type LedgerRuleYear, type RuleHeldCause, type RuleHeldRecord, type RuleLimitBase, type RuleNoRailsCause,
+  type LedgerRuleYear, type RuleAfterRunOut, type RuleAfterRunOutBase, type RuleHeldCause, type RuleHeldRecord, type RuleLimitBase, type RuleNoRailsCause,
   type RunOutTailEntry,
   type SpendingRule,
   type SpendingRuleFacts,
@@ -857,6 +857,10 @@ export function reduceRuleFacts(
   const together = essentialsSpan(read.coupleEssentialsByYear)
   const alone = essentialsSpan(read.survivorEssentialsByYear)
 
+  // Fact 3's figure (the year after a run-out, KTD7), copied as the reading holds it, each base checked: a base's counts
+  // must fit the run (its futures ran out, so never more than the run-outs) and its medians be finite. A defect throws.
+  const afterRunOut = read.afterRunOut === undefined ? undefined : checkedAfterRunOut(read.afterRunOut, runOuts)
+
   return {
     style: read.style,
     futures,
@@ -878,7 +882,29 @@ export function reduceRuleFacts(
     savedBelowPlan: savedBelow,
     ...(together !== undefined ? { coupleEssentials: together } : {}),
     ...(alone !== undefined ? { survivorEssentials: alone } : {}),
+    ...(afterRunOut !== undefined ? { afterRunOut } : {}),
   }
+}
+
+/** Fact 3's block as {@link reduceRuleFacts} copies it from the reading (never the reading's own object), each base's figures
+ *  checked against the run's `runOuts`; a block with neither base, or a base that does not fit, throws. */
+function checkedAfterRunOut(b: RuleAfterRunOut, runOuts: number): RuleAfterRunOut {
+  const base = (x: RuleAfterRunOutBase | undefined, name: string): RuleAfterRunOutBase | undefined => {
+    if (x === undefined) return undefined
+    const whole = (n: number) => Number.isInteger(n) && n >= 0
+    if (
+      !whole(x.years) || !whole(x.futures) || !whole(x.yearsWithNothing) || x.futures < 1 || x.futures > x.years ||
+      x.futures > runOuts || x.yearsWithNothing > x.years || !Number.isFinite(x.livingPaid) || !Number.isFinite(x.livingEntered) ||
+      x.livingPaid < 0 || x.livingEntered < 0
+    ) {
+      throw new Error(`[spendingRule] reduceRuleFacts: fact 3's ${name} base of the years after a run-out does not fit the run's ${runOuts} run-outs — a defect`)
+    }
+    return { livingPaid: x.livingPaid, livingEntered: x.livingEntered, years: x.years, futures: x.futures, yearsWithNothing: x.yearsWithNothing }
+  }
+  const couple = base(b.couple, 'everyone-living')
+  const alone = base(b.alone, 'one-of-you')
+  if (couple === undefined && alone === undefined) throw new Error('[spendingRule] reduceRuleFacts: fact 3’s block holds neither base — a defect (an empty block is absent)')
+  return { ...(couple !== undefined ? { couple } : {}), ...(alone !== undefined ? { alone } : {}) }
 }
 
 /** A by-year essentials array's lowest and highest over the years that hold a value; `undefined` where none does (never
@@ -1023,8 +1049,8 @@ export interface RulePass {
    *  (`runOutTailOut`); on the spine and a tax-off overlay `simulate` fills it from the rule terms alone, tax and
    *  premiums 0. Empty for a future that lasts. Optional in the type (the tests' hand-built passes carry none); every
    *  pass `simulate` builds carries it, and on a run-out future `simulate` checks it holds the run-out year and every
-   *  year after it, with no working marker from the start year on, inside the rule pass's catch (R6). Nothing in the
-   *  fold reads it yet (the plan's U4). */
+   *  year after it, with no working marker from the start year on, inside the rule pass's catch (R6). The fold reads it
+   *  in its two per-year pushes and fact 3's pairs ({@link foldRuleFuture}, KTD5, KTD7). */
   readonly runOutTail?: RunOutTailEntry[]
 }
 
@@ -1279,7 +1305,21 @@ export interface RuleReadingBins {
   readonly limitsMet: { readonly couple: LimitsMetBin; readonly alone: LimitsMetBin }
   /** Floor and Ceiling's lower limit as a share of the plan, set once a counted year meets it. */
   lowerRatio: number | undefined
+  /** The year after a run-out (KTD7): each base's (future, year) pairs from max(D + 1, start year) on, every future's,
+   *  reduced once by {@link finishRuleReading} into `SpendingRuleRead.afterRunOut`. Never crosses a wire. */
+  readonly afterRunOut: { readonly couple: AfterRunOutBin; readonly alone: AfterRunOutBin }
 }
+
+/** One base's years after a run-out while the futures come in ({@link RuleReadingBins.afterRunOut}): what each paid for
+ *  living and its living as entered, pair by pair; how many futures gave a pair; how many pairs paid nothing at the cent. */
+interface AfterRunOutBin {
+  readonly paid: number[]
+  readonly entered: number[]
+  futures: number
+  nothing: number
+}
+
+const newAfterRunOutBin = (): AfterRunOutBin => ({ paid: [], entered: [], futures: 0, nothing: 0 })
 
 /** One base's met figures while the futures come in: each limit's lowest and highest dollars over the years that stood on
  *  it, and the plan's over every such year. ±Infinity until a year meets it; read once, by {@link finishRuleReading}. */
@@ -1324,6 +1364,7 @@ export function newRuleReadingBins(paths: number, maxHorizonYears: number): Rule
     survivorRanOutByYear: new Array<number>(maxHorizonYears).fill(0),
     limitsMet: { couple: newLimitsMetBin(), alone: newLimitsMetBin() },
     lowerRatio: undefined,
+    afterRunOut: { couple: newAfterRunOutBin(), alone: newAfterRunOutBin() },
   }
 }
 
@@ -1375,10 +1416,17 @@ export function foldRuleFutureUnrun(bins: RuleReadingBins, p: number): void {
  *
  *  - The lowest ratio is read from the start year up to the year the future ran out (the first year it is reached,
  *    with its two dollar figures); a future the rule never started in reads {@link RULE_NO_VALUE} in all four.
- *  - A year after the money ran out keeps the ratio the rule was asking in the year it ran out, so the futures cut
- *    deepest are never dropped from a year's median (R13's fact 1); from its run-out year on, each such year counts it
- *    in `ranOutByYear` (U11 round 1, item E1), so fact 1 can say how many of its futures sit at an ask, and, in a year
- *    in or after its first-death year, in `survivorRanOutByYear` (U11 round 2, item P1), fact 4's count of the same.
+ *  - The year after a run-out (`docs/plans/features/after-run-out-build-spec.md`, KTD5, R7): from its run-out year D on,
+ *    D included, a future stays in each year's median (fact 1's, and from its first-death year fact 4's) at what the year
+ *    PAID for living over its living as entered, from the pass's run-out tail through the one helper
+ *    ({@link runOutYearPaid}: at most the rule's last ask, `tally.ratio[D]`), so the futures cut deepest are never dropped;
+ *    a year before the rule's start year pushes 1, the plan's own year (R3). These two pushes are the tail's only readers
+ *    here: the lowest ratio, every flag and count below and the tie's figures read the tally as before, so fact 2 does
+ *    not move (A3). From D on each such year counts the future in `ranOutByYear` (U11 round 1, item E1) and, in a year in
+ *    or after its first-death year, in `survivorRanOutByYear` (U11 round 2, item P1): each figure's population note.
+ *    Each year from max(D + 1, start year) on is also a pair of fact 3's block, in its base (KTD7). A run-out future whose
+ *    tail lacks a year the fold reads, holds one out of order, or marks one a working year from the start year on throws
+ *    (R6: the rule pass's catch reads the rule unread).
  *  - The U7 caption council's per-future flags: what the lowest year SPENT against the rule's limits, read on its
  *    recorded living spending against the year's terms at the cent (Floor and Ceiling's lower limit first, then the
  *    essentials, else neither), never from a bound event; whether that year had one person living (in or after the
@@ -1394,7 +1442,7 @@ export function foldRuleFutureUnrun(bins: RuleReadingBins, p: number): void {
  *  - Pass 3c: each such year's limit dollars (by the limit it met) and plan into its base's run-level figures
  *    (`SpendingRuleRead.limitsMet`), and Floor and Ceiling's lower share once a year meets its lower limit.
  */
-export function foldRuleFuture(bins: RuleReadingBins, p: number, pass: Pick<RulePass, 'rule' | 'facts' | 'terms' | 'tally'>, horizon: number, depletionYear: DepletionYear): void {
+export function foldRuleFuture(bins: RuleReadingBins, p: number, pass: Pick<RulePass, 'rule' | 'facts' | 'terms' | 'tally' | 'runOutTail'>, horizon: number, depletionYear: DepletionYear): void {
   const { rule, facts, tally } = pass
   const ran = tally.ratio.length
   const expected = depletionYear === NEVER_DEPLETED ? horizon : depletionYear + 1
@@ -1481,19 +1529,64 @@ export function foldRuleFuture(bins: RuleReadingBins, p: number, pass: Pick<Rule
     rule.style === 'guardrails' && depletionYear !== NEVER_DEPLETED && ruleRailAge(facts, depletionYear) >= rule.cutBeforeAge ? 1 : 0
   setCounts(bins, p, tally, above)
 
-  const last = tally.ratio[ran - 1]!
   const survivorFrom = facts.firstDeathYear
-  for (let t = 0; t < horizon && t < bins.ratiosByYear.length; t++) {
-    const r = t < ran ? tally.ratio[t]! : last
+  const end = Math.min(horizon, bins.ratiosByYear.length)
+  // The year after a run-out (KTD5): the years read through the tail run from max(D, start year) to the window's end.
+  const ranOut = depletionYear !== NEVER_DEPLETED
+  const readFrom = ranOut ? Math.max(depletionYear, facts.startYear) : end
+  const tail = pass.runOutTail
+  let last = 0
+  let runOutDelta = 0
+  if (readFrom < end) {
+    if (tail === undefined) {
+      throw new Error(`[spendingRule] foldRuleFuture: the future ran out in year ${depletionYear} and carries no run-out tail — a defect (every pass simulate builds carries one)`)
+    }
+    last = tally.ratio[depletionYear]!
+    const delta = tally.delta[depletionYear]
+    if (delta === undefined || !Number.isFinite(delta)) {
+      throw new Error(`[spendingRule] foldRuleFuture: the run-out year ${depletionYear} has no finite recorded spending change — a defect`)
+    }
+    runOutDelta = delta
+  }
+  let inCouple = false
+  let inAlone = false
+  for (let t = 0; t < end; t++) {
+    let r: number
+    if (!ranOut || t < depletionYear) r = tally.ratio[t]!
+    else if (t < readFrom) r = 1
+    else {
+      const entry = tail![t - depletionYear]
+      if (entry === undefined || entry.t !== t || (entry.kind === 'run-out') !== (t === depletionYear)) {
+        throw new Error(
+          `[spendingRule] foldRuleFuture: the run-out tail's entry for year ${t} (the run-out year ${depletionYear}) is ${entry === undefined ? 'missing' : `year ${entry.t} (${entry.kind})`} — a defect`,
+        )
+      }
+      const terms = pass.terms[t]
+      if (terms === undefined) throw new Error(`[spendingRule] foldRuleFuture: year ${t} after the run-out has no terms — a defect (from the start year every year carries them)`)
+      const paid = runOutYearPaid({ entry, terms, last, runOutDelta })
+      r = paid.ratio
+      // KTD7: fact 3's pairs, the run-out year left out.
+      if (t > depletionYear) {
+        const alone = survivorFrom !== undefined && t >= survivorFrom
+        const b = alone ? bins.afterRunOut.alone : bins.afterRunOut.couple
+        b.paid.push(paid.living)
+        b.entered.push(terms.living)
+        if (toCents(paid.living) <= 0) b.nothing++
+        if (alone) inAlone = true
+        else inCouple = true
+      }
+    }
     bins.ratiosByYear[t]!.push(r)
-    // U11 round 1, item E1: a future in year `t`'s median at or after its run-out year sits there at the rule's last ask.
-    if (depletionYear !== NEVER_DEPLETED && t >= depletionYear) bins.ranOutByYear[t]!++
+    // U11 round 1, item E1: a future in year `t`'s median at or after its run-out year, counted beside the ratio it pushes.
+    if (ranOut && t >= depletionYear) bins.ranOutByYear[t]!++
     if (survivorFrom !== undefined && t >= survivorFrom) {
       bins.survivorRatiosByYear[t]!.push(r)
       // U11 round 2, item P1: the same count over fact 4's survivor-year futures.
-      if (depletionYear !== NEVER_DEPLETED && t >= depletionYear) bins.survivorRanOutByYear[t]!++
+      if (ranOut && t >= depletionYear) bins.survivorRanOutByYear[t]!++
     }
   }
+  if (inCouple) bins.afterRunOut.couple.futures++
+  if (inAlone) bins.afterRunOut.alone.futures++
 }
 
 /** What {@link runOutYearPaid} reads (the year after a run-out's KTD3). */
@@ -1649,6 +1742,23 @@ export function finishRuleReading(
   }
   const living = reduce(bins.ratiosByYear)
   const survivor = reduce(bins.survivorRatiosByYear)
+  // The year after a run-out (KTD7): each base with a pair, reduced by the same injected median; a base with none is
+  // absent, never a median over nothing (insight 176: `bandPercentile` gives NaN there, `median.ts` 0).
+  const afterBase = (b: AfterRunOutBin): RuleAfterRunOutBase | undefined => {
+    if (b.paid.length === 0) return undefined
+    const livingPaid = median(b.paid.sort((x, y) => x - y))
+    const livingEntered = median(b.entered.sort((x, y) => x - y))
+    if (!Number.isFinite(livingPaid) || !Number.isFinite(livingEntered)) {
+      throw new Error('[spendingRule] finishRuleReading: fact 3’s median of a year after a run-out is not a finite number — a defect')
+    }
+    return { livingPaid, livingEntered, years: b.paid.length, futures: b.futures, yearsWithNothing: b.nothing }
+  }
+  const afterCouple = afterBase(bins.afterRunOut.couple)
+  const afterAlone = afterBase(bins.afterRunOut.alone)
+  const afterRunOut: RuleAfterRunOut | undefined =
+    afterCouple === undefined && afterAlone === undefined
+      ? undefined
+      : { ...(afterCouple !== undefined ? { couple: afterCouple } : {}), ...(afterAlone !== undefined ? { alone: afterAlone } : {}) }
   return {
     style,
     survivalFraction: paths > 0 ? bins.survivors / paths : 0,
@@ -1684,6 +1794,7 @@ export function finishRuleReading(
     coupleEssentialsByYear: survivorPlan.coupleEssentialsByYear,
     survivorEssentialsByYear: survivorPlan.survivorEssentialsByYear,
     limitsMet: { couple: metBase(bins.limitsMet.couple), alone: metBase(bins.limitsMet.alone), lowerRatio: bins.lowerRatio },
+    ...(afterRunOut !== undefined ? { afterRunOut } : {}),
   }
 }
 

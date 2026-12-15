@@ -1111,11 +1111,17 @@ describe('a date candidate’s facts are reduced with the first person’s age a
     // The fixture's shape (no figure here is the test's point): the raises cost a stop, the rule's date after the entered.
     expect(out.lifestyle.kind === 'confirmed-date' && out.lifestyle.offsetYears).toBe(1)
     expect(out.rule.track.kind === 'confirmed-date' && out.rule.track.offsetYears).toBe(2)
+    const blocks: string[] = []
     for (const y of [0, 1, 4]) {
       const d = dist(simulate(buildCandidateParams(input, y, paths), DATE_SEED))
       const r = read(d)
       const own = reduceRuleFacts(r, A62.currentAge, d.depletionYears)
       expect(out.rule.facts[y], `Y=${y}`).toEqual(own)
+      // The year after a run-out (U4, KTD7): fact 3's block is in the facts compared whole above, the candidate's own
+      // reading's; present (insight 029), since this candidate's run-outs have years after them.
+      expect(own.afterRunOut, `Y=${y}: a year after a run-out`).toBeDefined()
+      expect(out.rule.facts[y]!.afterRunOut, `Y=${y}`).toEqual(own.afterRunOut)
+      blocks.push(JSON.stringify(own.afterRunOut))
       expect(own.drift?.age, `Y=${y}`).toBe(80)
       expect(own.drift?.year, `Y=${y}`).toBe(18)
       // The lost futures, paired by hand: run out under the rule, never as entered.
@@ -1131,5 +1137,7 @@ describe('a date candidate’s facts are reduced with the first person’s age a
       expect(out.rule.facts[y], `Y=${y}`).not.toEqual(youngerAge)
       expect(out.rule.facts[y], `Y=${y}`).not.toEqual(ownRunOuts)
     }
+    // Each candidate's block is its own: they differ from candidate to candidate.
+    expect(new Set(blocks).size).toBeGreaterThan(1)
   }, 300_000)
 })

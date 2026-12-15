@@ -1602,14 +1602,16 @@ export interface SpendingRuleRead {
   /** Per future: of `cuts`, those landing in the first-death year or the three years after it (R13's fact 4). */
   readonly cutsAfterDeath: readonly number[]
   /** Per year: the median ratio over the futures with someone living that year, and how many those are. A future
-   *  that has run out stays in it at the ratio the rule was asking when the money ran out. {@link RULE_NO_VALUE}
-   *  where no future has anyone living. */
+   *  that has run out stays in it at what the year PAID for living over its living as entered (the year after a run-out,
+   *  `docs/plans/features/after-run-out-build-spec.md` KTD5: from the run-out year on, the run-out year included, through
+   *  `runOutYearPaid`, never above the ratio the rule was asking when the money ran out), and at 1 in a year before the
+   *  rule's start year. {@link RULE_NO_VALUE} where no future has anyone living. */
   readonly medianRatioByYear: readonly number[]
   readonly livingCountByYear: readonly number[]
   /** Per year: of the futures {@link livingCountByYear} counts, how many had already run out by that year (a run-out
-   *  year at or before it), so each sits in the year's median at what the rule last asked for, never at what it spent
-   *  (U11 round 1, item E1: fact 1's drift reads it, {@link SpendingRuleFacts.drift}'s `ranOutBy`). Counted in
-   *  `foldRuleFuture`'s per-year loop, beside the ratio it pushes. 0 where no future has anyone living. */
+   *  year at or before it), so each sits in the year's median at what its year paid, not at what the rule asked for
+   *  (U11 round 1, item E1: fact 1's drift reads it, {@link SpendingRuleFacts.drift}'s `ranOutBy`, the figure's population
+   *  note). Counted in `foldRuleFuture`'s per-year loop, beside the ratio it pushes. 0 where no future has anyone living. */
   readonly ranOutByYear: readonly number[]
   /** Per year: the same pair over the futures in a survivor year (Floor and Ceiling's fact 4). */
   readonly survivorMedianRatioByYear: readonly number[]
@@ -1644,6 +1646,35 @@ export interface SpendingRuleRead {
    *  Ceiling's lower limit as a share of the plan (1 less the rule's lower share) where some counted year met it, else
    *  `undefined`. The by-year plan arrays above stay: fact 4 reads the first three, R9's floors the two essentials. */
   readonly limitsMet: RuleLimitsMet
+  /** RUN-LEVEL, fact 3's figure (the year after a run-out, KTD7): what a year after a future's money ran out paid for
+   *  living, per base, reduced from every (future, year) pair from the year after the run-out (or the rule's start year,
+   *  if later) to the future's last year, the run-out year itself left out. ABSENT (never a key holding `undefined`)
+   *  where no future has such a year; a base with no pair is absent inside it ({@link RuleAfterRunOut}). */
+  readonly afterRunOut?: RuleAfterRunOut
+}
+
+/** Fact 3's figure ({@link SpendingRuleRead.afterRunOut}, {@link SpendingRuleFacts.afterRunOut}), by base: `couple` over the
+ *  years with everyone living (a household of one's years land here, the parent plan's R9 convention), `alone` over the
+ *  years one of you is on your own (in or after the future's first-death year). A base with no pair is ABSENT, never a
+ *  reduced figure: a median over an empty population is no figure (insight 176), and the block itself is absent where
+ *  neither base has a pair. */
+export interface RuleAfterRunOut {
+  readonly couple?: RuleAfterRunOutBase
+  readonly alone?: RuleAfterRunOutBase
+}
+
+/** One base's years after a run-out ({@link RuleAfterRunOut}): real dollars, each median by the reading's own median (the
+ *  fan's `bandPercentile` at 0.5) over the same pairs. `livingPaid` is what each year paid for living (`runOutYearPaid`:
+ *  the year's income less its tax, premiums, held medical and loans, floored at 0 and capped at the rule's last ask);
+ *  `livingEntered` the year's living spending as entered. The two medians are taken apart, so their ratio is no year's
+ *  share. `years` is how many pairs, `futures` how many futures they come from, and `yearsWithNothing` how many of those
+ *  years paid nothing for living, read at the cent (both medians tie there, insight 216). */
+export interface RuleAfterRunOutBase {
+  readonly livingPaid: number
+  readonly livingEntered: number
+  readonly years: number
+  readonly futures: number
+  readonly yearsWithNothing: number
 }
 
 /** The limits the counted years met ({@link SpendingRuleRead.limitsMet}, {@link SpendingRuleFacts.deepest}'s `limit`). */
@@ -1708,9 +1739,9 @@ export interface SpendingRuleFacts {
   /** FACT 1, the drift: the typical future's living spending under the rule against the plan, at the latest of the
    *  first person's 90, 85 and 80 at which at least half the futures still have someone living. `living` is how
    *  many futures the median is over. `ranOutBy` is how many of those `living` futures had already run out by that
-   *  year (a run-out year at or before it, `SpendingRuleRead.ranOutByYear`): each sits in the median at what the rule
-   *  last asked for, never at what it spent, so where it is large the median says little of what a future spends
-   *  (U11 round 1, items E1 and C1). `undefined` when no such age falls inside the run. */
+   *  year (a run-out year at or before it, `SpendingRuleRead.ranOutByYear`): each sits in the median at what its year
+   *  paid for living (the year after a run-out, KTD5), the figure's population note (insight 141; U11 round 1, items E1
+   *  and C1). `undefined` when no such age falls inside the run. */
   readonly drift: { readonly age: number; readonly year: number; readonly ratio: number; readonly living: number; readonly ranOutBy: number } | undefined
   /** FACT 2, the cuts. Guardrails: futures whose spending was cut at least once outside fact 4's window.
    *  Floor and Ceiling: futures with a bound EVENT in some year (its multiplier at the lower bound, or asking below the
@@ -1783,9 +1814,9 @@ export interface SpendingRuleFacts {
    *  plan figures in dollars (the council on R5e's bounds, 2026-12-12): the lowest the rule can take a survivor's
    *  living spending, against what the plan has the survivor spending and what it has the couple spending.
    *  `undefined` where the reading holds any of the three as no value. `ranOutBy` is how many of those `futures` had
-   *  already run out by that year (`SpendingRuleRead.survivorRanOutByYear`): each sits in the median at what the rule last
-   *  asked for, never at what it spent, so from half of `futures` on the median falls on such a future and says nothing
-   *  of what one spends (U11 round 2, item P1: the page then prints no share). */
+   *  already run out by that year (`SpendingRuleRead.survivorRanOutByYear`): each sits in the median at what its year
+   *  paid for living (the year after a run-out, KTD5), so from half of `futures` on the median falls on such a future
+   *  (U11 round 2, item P1: the page then prints no share). */
   readonly survivorDrift:
     | {
         readonly ratio: number
@@ -1823,6 +1854,9 @@ export interface SpendingRuleFacts {
    *  {@link survivorEssentials}. The engine holds the hold figure at the year's spending, so a spending below the hold
    *  reads here as the spending, never as the hold. */
   readonly coupleEssentials?: { readonly low: number; readonly high: number }
+  /** FACT 3's figure (the year after a run-out, KTD7): `SpendingRuleRead.afterRunOut`, copied as the reading holds it.
+   *  ABSENT where the reading's is ({@link RuleAfterRunOut}). */
+  readonly afterRunOut?: RuleAfterRunOut
 }
 
 /** FACT 2's depth when the 1-in-10 pick is a future that RAN OUT under the rule ({@link SpendingRuleFacts.deepest}; the run-out

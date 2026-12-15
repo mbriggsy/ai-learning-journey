@@ -176,6 +176,8 @@ export function runEngine(params: SimulationParams, seed: number, options?: RunO
       // The year-by-year table's rows (workbench plan U3) — present iff a named-future run asked. One
       // row per year of one future: STRUCTURED CLONE, never the transfer list (the bandFan discipline).
       ...(result.distribution.ledgerRows ? { ledgerRows: result.distribution.ledgerRows } : {}),
+      // A lost future's later years as entered (b9-106), beside the rows: structured clone, never the transfer list.
+      ...(result.distribution.enteredLivingFromRuleRunOut ? { enteredLivingFromRuleRunOut: result.distribution.enteredLivingFromRuleRunOut } : {}),
       // P3·U9 — the floor track (param-driven presence): the paths-length depletion array
       // packs as a transferable Int32Array (its buffer joins the enumerated transfer list
       // in `run` below); the verdict rides by clone beside the survivor reading.

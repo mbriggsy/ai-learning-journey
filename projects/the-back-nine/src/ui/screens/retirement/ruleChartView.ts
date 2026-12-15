@@ -53,7 +53,16 @@ export type RuleRows =
        *  `distribution.depletionYears`, the year it hands the rule as `ranOutAsEnteredYear`), a calendar year, or null
        *  where the plan as entered lasts that future (U10's second read, B-H2). Absent: not known, and nothing is said. */
       readonly enteredRanOut?: { readonly steady: number | null | undefined; readonly rough: number | null | undefined }
+      /** Each future's later years as entered where it is lost (`RuleYield`'s `enteredLivingFromRuleRunOut`, b9-106): the
+       *  plan as entered's living spending from the rule's run-out year on. Absent: none, and nothing is said. */
+      readonly enteredLivingFromRuleRunOut?: { readonly steady: EnteredLater | undefined; readonly rough: EnteredLater | undefined }
     }
+
+/** A lost future's later years as entered: `living[i]` is the plan as entered's living spending in `fromYear + i`. */
+export interface EnteredLater {
+  readonly fromYear: number
+  readonly living: readonly number[]
+}
 
 /** A side's rule as the Shell hands it over: the settings its lane runs (so the menu can offer the chart before any row
  *  lands) and its rows. */
@@ -90,6 +99,7 @@ export function ruleRowsOf(steady: PartView<RuleYield>, rough: PartView<RuleYiel
     updating: steady.updating || rough.updating || refiguring,
     answerKey: steady.answerKey,
     enteredRanOut: { steady: s.enteredRanOut, rough: r.kind === 'rows' ? r.enteredRanOut : undefined },
+    enteredLivingFromRuleRunOut: { steady: s.enteredLivingFromRuleRunOut, rough: r.kind === 'rows' ? r.enteredLivingFromRuleRunOut : undefined },
   }
 }
 
@@ -360,8 +370,6 @@ function keyFigures(input: RuleChartInput, shown: readonly LedgerYearRow[], draw
   const lasts = ranOutRow === undefined && shown.at(-1)?.ranOut !== true && input.rows.enteredRanOut?.[input.future] === null
   const priced = lasts && sums !== null && formatDeltaDollar(sums.entered - sums.taken) !== '0'
   const fig = priced ? subtractableDollarBlock(sums.entered, sums.taken) : formatDeltaDollar
-  const total = sums === null ? null : slots.rdRuleTotal(rule, fig(sums.taken), yearOf(meta, sums.first), yearOf(meta, sums.last), fig(sums.entered))
-  const price = priced ? { fig: fig(sums.entered - sums.taken), dir: sums.entered > sums.taken ? ('more' as const) : ('less' as const) } : null
   // The rule's own run ran out and no drawn row carries the record (U11's B1): the lane's year, where it is one. The rule's
   // run ended in or before it (an earlier entered run-out year leaves the record on a drawn row), so it is said as that year,
   // and how many years after the rule's. Where the lane says the plan as entered lasts (null, never an absent fact), the
@@ -372,6 +380,16 @@ function keyFigures(input: RuleChartInput, shown: readonly LedgerYearRow[], draw
   const enteredOut = input.rows.enteredRanOut?.[input.future]
   const after = ranOutRow === undefined && ruleOut !== null && typeof enteredOut === 'number' ? enteredOut : null
   const lost = ranOutRow === undefined && ruleOut !== null && enteredOut === null
+  // On a lost future the key figure's two sums stop where the rule's drawn years do, while the plan as entered goes on
+  // paying (b9-106's follow-up): the lane's own later years as entered, summed on the key figure's grain, only where
+  // they start on the rule's run-out year (never aligned or inferred here).
+  const later = lost ? input.rows.enteredLivingFromRuleRunOut?.[input.future] : undefined
+  const goesOn =
+    later !== undefined && later.fromYear === ruleOut && later.living.length > 0
+      ? { from: later.fromYear, through: later.fromYear + later.living.length - 1, fig: fig(later.living.reduce((a, v) => a + v, 0)) }
+      : null
+  const total = sums === null ? null : slots.rdRuleTotal(rule, fig(sums.taken), yearOf(meta, sums.first), yearOf(meta, sums.last), fig(sums.entered), goesOn)
+  const price = priced ? { fig: fig(sums.entered - sums.taken), dir: sums.entered > sums.taken ? ('more' as const) : ('less' as const) } : null
   const raised = drawn.some((r) => ry(r).livingTaken !== undefined && ry(r).livingEntered !== undefined && toCents(ry(r).livingTaken! - ry(r).livingEntered!) > 0)
   const asEntered =
     ranOutRow !== undefined
@@ -518,7 +536,8 @@ function ranOutOf(input: RuleChartInput, shown: readonly LedgerYearRow[], drawn:
   const runsTo = planRunsTo(input.rows.meta, year)
   if (drawn.length === 0 || last.t < firstRetiredT(input.rows.meta)) return { line: slots.analysisRanOut([{ name: input.self, year }], steady, null, true, false, runsTo) }
   const ages = agesIn(input.rows.meta, last)
-  return { band: { year, label: copy.rdRanOutBand }, line: pair ? slots.rdRuleRanOut(year, ages, steady, runsTo) : slots.rdShortRanOut(year, ages, steady, runsTo) }
+  // Each rule chart's own run-out slot names the rule (b9-106's follow-up): the plain charts keep `rdShortRanOut`.
+  return { band: { year, label: copy.rdRanOutBand }, line: pair ? slots.rdRuleRanOut(year, ages, steady, rule, runsTo) : slots.rdRuleLimitsRanOut(year, ages, steady, rule, runsTo) }
 }
 
 /** A rule whose money ran out before any year its charts draw (U11's B3, adv-charts [4]: a styled plan that cannot pay for

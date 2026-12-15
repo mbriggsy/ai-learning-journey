@@ -2627,6 +2627,11 @@ export function simulate(
       }
     : undefined
 
+  // Map gap 9 (b9-106): on a rule-track ledger run whose future is LOST (the rule's pass ran out, the entered pass lasts),
+  // the plan as entered's living spending from the rule's run-out year to the end ({@link Distribution}'s
+  // `enteredLivingFromRuleRunOut`). Observe-only: written after the rule's pass, read by nothing in the run.
+  let enteredLivingFromRuleRunOut: { readonly fromT: number; readonly living: readonly number[] } | undefined
+
   for (let p = 0; p < paths; p++) {
     // Death years per person on this path (sampled), then the per-path horizon.
     let deathOffsets: number[]
@@ -3162,6 +3167,20 @@ export function simulate(
               }
               ledgerRows.push(ledgerYearRow(row, yearCash, yearCash.spendFull + delta))
             }
+            // A lost future (b9-106): the rule's track ends on its run-out row, so the plan as entered's later years
+            // reach no row. Their living spending is the year's own rule terms (`cashTermsForYear`, the figure each
+            // row's `livingEntered` carries), from the run-out year through the future's last year. Observe-only.
+            if (out.depletionYear !== NEVER_DEPLETED && res.depletionYear === NEVER_DEPLETED) {
+              const living: number[] = []
+              for (let t = out.depletionYear; t < ruleTerms.length; t++) {
+                const terms = ruleTerms[t]
+                if (terms === undefined || !Number.isFinite(terms.living)) {
+                  throw new Error(`[simulate] the plan as entered's year ${t} after the rule's run-out has no finite living spending — a defect (from the rule's start every year carries its terms)`)
+                }
+                living.push(terms.living)
+              }
+              enteredLivingFromRuleRunOut = { fromT: out.depletionYear, living }
+            }
           }
         }
       } catch (e) {
@@ -3307,6 +3326,8 @@ export function simulate(
       // The year-by-year table's ledger rows ride iff a named-future run asked (U3; observed). The rule's track carries
       // none when the rule's pass could not be read (KTD6: its chart shows the unread words, never a partial table).
       ...(ledgerRows && !(ledgerRule && ruleReading !== undefined && 'unread' in ruleReading) ? { ledgerRows } : {}),
+      // A lost future's later years as entered ride beside the rule track's rows, under the same condition (b9-106).
+      ...(enteredLivingFromRuleRunOut !== undefined && ledgerRows && !(ruleReading !== undefined && 'unread' in ruleReading) ? { enteredLivingFromRuleRunOut } : {}),
       // P3·U9 — the essentials-floor track rides iff the budget construct did (param-driven,
       // a genuine second pass; see the FloorTrack contract in model.ts).
       ...(floorDepletionYears

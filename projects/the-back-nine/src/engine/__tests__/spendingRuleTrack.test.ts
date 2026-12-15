@@ -603,6 +603,70 @@ describe('the rule track’s rows cross the wire unchanged', () => {
   })
 })
 
+describe('a lost future’s later years as entered ride beside the rule track’s rows (b9-106): only where the rule runs out and the plan as entered lasts', () => {
+  /**
+   * One retired person, 70, all in Roth (no tax, no required withdrawal, no premium), spending $80,000 with no budget and no
+   * loan, 100% stocks, a steady market (each year grows e^μ = 1.038018, the cut test's figure), a 12-year window with no
+   * death, the rule's ages past every year and the skip off. As entered: $80,000 a year from $800,000 opens year 11 at
+   * about $97,500 and draws its $80,000, so the plan lasts all 12 years. Guardrails at a typed 20% start (own 10%) reads
+   * every bar at 50%, under the raise line, so it raises.
+   */
+  const H = 12
+  const person: PersonInputs = { sex: 'male', currentAge: 70, birthYear: 1956, retirementAge: 65, earnedIncomeReal: 0, pia: 0, socialSecurityClaimAge: 70 }
+  const plan = (portfolio: number, startingRate: 'calculated' | number): SimulationParams => ({
+    initialPortfolio: portfolio,
+    annualSpendingReal: 80_000,
+    stockWeight: 1,
+    people: [person],
+    survivorSpendingRatio: 0.75,
+    drawdownPolicy: 'proportional',
+    market: { stock: { mean: 0.05, stdDev: 0.16 }, bond: { mean: 0.02, stdDev: 0.06 }, inflation: { mean: 0.03, stdDev: 0 }, stockBondCorrelation: 0, space: 'simple', returnsAreReal: true },
+    paths: 1,
+    maxHorizonYears: H,
+    longevityMode: 'fixed-horizon',
+    overlay: { taxEnabled: true, rmdEnabled: false, startCalendarYear: 2026, buckets: { taxable: 0, pretax: 0, roth: portfolio }, filing: 'single' },
+    spendingRule: { ...GUARDRAILS, cutBeforeAge: 90, raiseBeforeAge: 90, skipInflationAfterLoss: false, startingRate, holdFigureReal: 40_000 },
+  })
+  const steady = { stockZ: new Array<number>(H).fill(0), bondZ: new Array<number>(H).fill(0), longevityU: [0.5] }
+  const run = (p: SimulationParams, ledgerTrack: 'full' | 'rule' = 'rule') => dist(simulate(p, 1, { namedFuture: steady, ledgerRows: true, ledgerTrack }))
+
+  it('a lost future: the plan as entered’s living spending, $80,000 a year, from the rule’s run-out year (9) through year 11', () => {
+    // The rule raises to $88,000, $96,800 and $106,480 (the rows' own figures), so its savings open year 9 at about
+    // $33,550 ((((((((800,000 − 80,000) × 1.038018 − 88,000) × 1.038018 − 96,800) × 1.038018 − 106,480 …): under the year's
+    // ask, the run-out row. As entered the run lasts. Each later year's living spending as entered is the fixture's own
+    // $80,000 (one person, no budget, no loan, no out-of-pocket medical held apart), for years 9, 10 and 11: three.
+    const d = run(plan(800_000, 0.2))
+    const rows = d.ledgerRows!
+    expect([rows.at(-1)!.t, rows.at(-1)!.ranOut, d.depletionYears[0]], '[test setup] the rule runs out in year 9; as entered the plan lasts').toEqual([9, true, NEVER_DEPLETED])
+    expect(d.enteredLivingFromRuleRunOut).toEqual({ fromT: 9, living: [80_000, 80_000, 80_000] })
+    // The run-out year's figure is the one that row already carries as entered (the same terms, one source).
+    expect(d.enteredLivingFromRuleRunOut!.living[0]).toBe(rows.at(-1)!.ruleYear!.livingEntered)
+  })
+
+  it('every other future carries no key: a rule that lasts, a plan as entered that runs out too, the full track, a many-futures run, an unread rule', () => {
+    // The worked-out start: on a steady market the rule never acts, so it lasts as the plan does.
+    expect('enteredLivingFromRuleRunOut' in run(plan(800_000, 'calculated'))).toBe(false)
+    // $700,000: as entered the plan runs out too (year 10), so the future is not lost.
+    const both = run(plan(700_000, 0.2))
+    expect([both.ledgerRows!.at(-1)!.ranOut, both.depletionYears[0]], '[test setup] both run out').toEqual([true, 10])
+    expect('enteredLivingFromRuleRunOut' in both).toBe(false)
+    // The lost plan on the plan-as-entered track, and over many futures with no ledger.
+    expect('enteredLivingFromRuleRunOut' in run(plan(800_000, 0.2), 'full')).toBe(false)
+    expect('enteredLivingFromRuleRunOut' in dist(simulate({ ...plan(800_000, 0.2), paths: 20 }, 1))).toBe(false)
+    // A rule pass that cannot be read takes its rows and this with it (KTD6).
+    const unread = dist(simulate({ ...plan(800_000, 0.2), _spendingRulePlant: { pathIndex: 0, fault: 'throw' } }, 1, { namedFuture: steady, ledgerRows: true, ledgerTrack: 'rule' }))
+    expect(['ledgerRows' in unread, 'enteredLivingFromRuleRunOut' in unread]).toEqual([false, false])
+  })
+
+  it('crosses the wire unchanged, beside the rows', async () => {
+    const { runEngine, fromWire } = await import('@engine/engineProtocol')
+    const p = plan(800_000, 0.2)
+    const back = fromWire(structuredClone(runEngine(p, 1, { namedFuture: steady, ledgerRows: true, ledgerTrack: 'rule' })))
+    if (!back.ok) throw new Error(back.reason)
+    expect(back.result.distribution.enteredLivingFromRuleRunOut).toEqual({ fromT: 9, living: [80_000, 80_000, 80_000] })
+  })
+})
+
 // ===========================================================================
 // THE PASS COUNT (KTD10): one pass for the plan, one for the essentials, one for the rule
 // ===========================================================================

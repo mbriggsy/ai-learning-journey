@@ -2458,6 +2458,15 @@ export interface Distribution {
    *  spending by default, the essentials floor, or a spending rule's own pass, map gap 9's KTD8). A rule-track run
    *  whose rule pass could not be read carries no rows (its `rule` is unread, KTD6). */
   readonly ledgerRows?: readonly LedgerYearRow[]
+  /** A rule-track ledger run's LOST future (map gap 9, b9-106; R14's lost futures): the rule's pass ran out of money and
+   *  the plan as entered lasts. The rule track's rows end on the rule's run-out row, so the plan as entered's later years
+   *  reach no row; this carries their living spending as entered, `living[i]` for year `fromT + i`, from the rule's
+   *  run-out year (`fromT`, that row's own `t`) through the future's last year: each the year's own rule terms
+   *  (`SpendingRuleYearTerms.living`, the figure every rule-track row's `ruleYear.livingEntered` carries; loans and the
+   *  held out-of-pocket medical in neither), real dollars. PRESENT only beside the rule track's `ledgerRows` on such a
+   *  future; absent on every other run (no rule, another track, a rule that lasts, a plan as entered that runs out, an
+   *  unread rule). Observe-only: nothing in the run reads it; Retirement Details' key figure sums it. */
+  readonly enteredLivingFromRuleRunOut?: { readonly fromT: number; readonly living: readonly number[] }
 }
 
 /** The resolved engine output. */

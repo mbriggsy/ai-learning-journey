@@ -92,6 +92,10 @@ export type RuleYield =
        *  rule's pass in its rows and the entered pass in its depletion years; `simulate.ts` hands that same year to the
        *  rule as `ruleFutureFacts`' `ranOutAsEnteredYear`). Absent where the run carries no such entry. */
       readonly enteredRanOut?: number | null
+      /** A lost future's later years as entered (b9-106): the run's `distribution.enteredLivingFromRuleRunOut`, its
+       *  first year (the rule's run-out row's) a calendar year, `living[i]` the plan as entered's living spending in
+       *  `fromYear + i`. Absent where the run carries none (every future that is not lost). */
+      readonly enteredLivingFromRuleRunOut?: { readonly fromYear: number; readonly living: readonly number[] }
     }
   | { readonly kind: 'unread' }
   | { readonly kind: 'refused' }
@@ -103,7 +107,14 @@ export function ruleYieldOf(res: Exclude<LaneResult<SimulationResult>, { kind: '
   const rows = res.value.distribution.ledgerRows
   if (rows !== undefined && rows.length > 0) {
     const d = res.value.distribution.depletionYears[0]
-    return { kind: 'rows', rows, meta, ...(d === undefined ? {} : { enteredRanOut: d === NEVER_DEPLETED ? null : meta.startCalendarYear + d }) }
+    const later = res.value.distribution.enteredLivingFromRuleRunOut
+    return {
+      kind: 'rows',
+      rows,
+      meta,
+      ...(d === undefined ? {} : { enteredRanOut: d === NEVER_DEPLETED ? null : meta.startCalendarYear + d }),
+      ...(later === undefined ? {} : { enteredLivingFromRuleRunOut: { fromYear: meta.startCalendarYear + later.fromT, living: later.living } }),
+    }
   }
   const rule = res.value.distribution.rule
   return rule !== undefined && 'unread' in rule ? { kind: 'unread' } : null

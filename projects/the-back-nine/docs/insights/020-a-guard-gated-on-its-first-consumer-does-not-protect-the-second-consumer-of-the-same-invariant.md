@@ -3,7 +3,7 @@ title: A fail-loud guard gated on its FIRST consumer silently fails to protect t
 date: 2026-06-10
 phase: P1·U3·M5 (the HSA spend-side)
 modules: [src/engine/taxOverlay.ts]
-tags: [fail-loud, guard, reference-identity, householdYears, hsa-owner, R19, both-layers, transposition, named-object, positional-parameters, assignable-types, seam]
+tags: [fail-loud, guard, reference-identity, householdYears, hsa-owner, R19, both-layers, transposition, named-object, positional-parameters, assignable-types, seam, window-edge, DateTrackOutcome, second-reader, disclosure, type-reuse, rule-date]
 ---
 
 ## Problem
@@ -62,3 +62,16 @@ the W sentence for its fallback. The review's adversary found it. The cure appli
 `composeReentry` takes one required named object (`ReentryAnswerSentences` in `src/ui/reentryChrome.ts`, every field
 required, never optional with a default). A no-transposition rule protects a pair of values, not a function: apply it
 at every seam the same pair crosses.
+
+## Extended (2026-12-15, gap 9's U7 date route, `1f17e3cf2`): a second reading of an engine outcome reuses the type and drops its disclosure
+
+The rule's own date on the date route reused `DateTrackOutcome`. Its `window-edge-unconfirmed` kind (the date is the
+search window's last year, so no later year confirms it) is "reported WITH the unconfirmed-tail disclosure, never
+silently crowned" (`src/shared/model.ts`, the kind's comment), and the entered date's consumer prints that disclosure.
+The new block's first build read the kind as a date and printed it firm with a price figure, in the rosiest states
+(sooner, the same, found only with the rule). A blind review found it before the commit; no test did. The fix adds
+"That date is the last year this math looks at, so the math can't confirm it holds." to the caption, the spoken words
+and the reserve (`1f17e3cf2`; the builder's fix pass, item 1, `b9-92-u7-date-build\builder-fix-report.md`).
+
+What it adds: a type's kinds carry obligations that live in their first consumer. When a second surface reads the
+same outcome, list each kind's disclosure in the first consumer and give the second surface its own.

@@ -3,7 +3,7 @@ title: A copy line's meaning is set by what its state renders beside it — a fi
 date: 2026-11-23
 phase: Build 2 (the surplus question) — U11's Caddie walks 4 to 9, and b9-10's 2026-09-27 price re-pin
 modules: [src/ui/copy.ts, src/ui/FuckOffDate.tsx, src/intake/workingYearLeftOver.ts, src/intake/WorkingYearLeftOverQuestion.tsx]
-tags: [copy-contract, co-rendered, same-state, sibling-line, label, contrast, joiner, rider, read-top-to-bottom, caddie, cold-read, calm-but-wrong, part-d, working-years, full-budget, fix-sentence, least-true-state, runner-up-note, tie-break, break-even, lifetime-total, refuter-wording, survival-claims, copyguard, lint-gap, whole-file-review, act-6, catastrophe-lexicon, mortality, death-year, survivor-line, engine-terms, household-terms, year-shift, home-sale, borrowed-phrase, direction, late-landing, additive-not-replace, gated-sentence, leave-out, reason-sentence, cross-surface, quoted-figure, paid-directly, own-plan, working-year-fork, same-commit, cold-read-bundle, one-household-per-bundle, cross-household, screenshots, spouse-seat, oopHelp, oopHelpKeyFor, workingCostEnteredPremiumLater, held-count, held-aggregate, loading-veil, landing-order, shared-worker, combined, stress-test, heldFor, heldCombinedFits, every-frame, first-frame, same-fact-other-unit, withdrawn-form, rule-constants, typed-start, trigger-multiple, help-line, default-choice, each-choice-chosen, holdCrossingWords, said-at-open]
+tags: [copy-contract, co-rendered, same-state, sibling-line, label, contrast, joiner, rider, read-top-to-bottom, caddie, cold-read, calm-but-wrong, part-d, working-years, full-budget, fix-sentence, least-true-state, runner-up-note, tie-break, break-even, lifetime-total, refuter-wording, survival-claims, copyguard, lint-gap, whole-file-review, act-6, catastrophe-lexicon, mortality, death-year, survivor-line, engine-terms, household-terms, year-shift, home-sale, borrowed-phrase, direction, late-landing, additive-not-replace, gated-sentence, leave-out, reason-sentence, cross-surface, quoted-figure, paid-directly, own-plan, working-year-fork, same-commit, cold-read-bundle, one-household-per-bundle, cross-household, screenshots, spouse-seat, oopHelp, oopHelpKeyFor, workingCostEnteredPremiumLater, held-count, held-aggregate, loading-veil, landing-order, shared-worker, combined, stress-test, heldFor, heldCombinedFits, every-frame, first-frame, same-fact-other-unit, withdrawn-form, rule-constants, typed-start, trigger-multiple, help-line, default-choice, each-choice-chosen, holdCrossingWords, said-at-open, handed-fact, print-gate, in-flight-form, styleOnly, failed-run, reuse-across-pages]
 ---
 
 ## Problem
@@ -250,3 +250,16 @@ now says it at open too (`holdCrossingWords`, `src/ui/screens/profile/drawers/ex
 
 What it adds: read a choice's help with each choice chosen. A state the household would meet only at Save is said
 where they first meet it.
+
+## Extended (2026-12-15, gap 9's U7 style-only line, `c8bc3b312`): a fact handed from one page to another leaves its print gate behind
+
+Probability words the style-only pair in its difference cell only once both sides' readings have landed, so its
+"not worked out" form never meets a reading in flight. Handed as a fact (`ProbabilityView.styleOnly`) to Comparisons and
+Retirement Details, which draw as soon as their own table rows land, the same fact can print before the rule's reading
+does; the build gave the tabs an in-flight form ("still being worked out"). The review then found the mirror: where a
+styled side's run failed, the tabs fell back to "about the same", a finding no chart ran. Both are fixed in
+`c8bc3b312`.
+
+What it adds: when a second surface reuses a fact, list the states in which the first surface prints nothing (in
+flight, failed, unread) and give the second surface its own words for each (insight 088: the predicate reads the
+producer of the run its surface describes).

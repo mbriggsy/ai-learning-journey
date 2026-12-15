@@ -3,7 +3,7 @@ title: Playwright's default worker count (50% of cores) saturates CPU-bound brow
 date: 2026-09-05
 phase: Act 4 hardening (the chart-text gate)
 modules: [playwright.fit.config.ts, e2e/reviewSurface.ts, e2e/chart-text.spec.ts]
-tags: [playwright, workers, parallelism, cpu-bound, flake, timeout, engine-solve, ci, serialized-gate, workers-1, solve-budget, lockup, per-seed-budget, runner-speed, laptop-vs-ci, rv-gate, first-ci-reading, 4-vcpu]
+tags: [playwright, workers, parallelism, cpu-bound, flake, timeout, engine-solve, ci, serialized-gate, workers-1, solve-budget, lockup, per-seed-budget, runner-speed, laptop-vs-ci, rv-gate, first-ci-reading, 4-vcpu, ci-runner-speed, wait-budget, styled-date, report-artifact, trace, logged-measure, STYLED_DATE_FINAL_MS]
 ---
 
 ## Problem
@@ -57,3 +57,17 @@ seen for that seed, and budget about 2× the result; then replace the estimate w
 laptop run proves the arm works, never that it fits CI's clock. A per-seed budget is right here because this gate's
 budget was borrowed from another seed; [[106]]'s 2026-12-03 extension sets this commit beside the unit job's F2 cap
 raise, which that gate's own register entry barred, and only each gate's entry tells the two apart.
+
+## Extended (2026-12-15, b9-95, `5fe7c0ec1`): a wait sized on one green CI run reds on a slower runner, and the red reads as a hang
+
+`?seed=dateguardrails`'s final answer took 119 s on one CI runner and about 167 s on one about 1.4 times slower, past
+the fit arm's 150 s `FINAL_TIER_MS`: two suites red in a row (49022028861, 49030297226) on commits that changed no
+engine code. The second run's report artifact settled it in minutes: each test's start, duration and worker, and the
+retry's trace (the provisional answer drawn, no error, no failed request). A styled date seed runs the rule's own pass
+at every stop year, and the wait had been sized for a plan with no style. `5fe7c0ec1` gives the styled-date helper its
+own `STYLED_DATE_FINAL_MS` (300 s) and logs every landing time (`[u7-date-final] <seed>: ... N s`; `docs/landmines.md`,
+the b9-95 entry).
+
+What it adds: size a wait from a measure logged on the slowest runner seen, for the workload that arm runs, and log the
+measure in the test so each CI run reports it. Read a timeout from the run's own report and trace before calling it a
+hang or a regression.

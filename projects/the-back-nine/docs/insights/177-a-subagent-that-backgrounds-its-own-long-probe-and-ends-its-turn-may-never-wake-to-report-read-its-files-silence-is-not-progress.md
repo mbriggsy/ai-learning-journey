@@ -3,7 +3,7 @@ title: A subagent that backgrounds its own long probe and ends its turn may neve
 date: 2026-11-25
 phase: Act 6 milestone 2's whole-file review, round 3 (the harm-class gate, b9-1)
 modules: [process]
-tags: [agents, subagent, teammate, refuter, seat, orchestrator, background, run_in_background, monitor, task-notification, idle, idle-notification, wake, nudge, foreground, probe, vitest, console-log, writeFileSync, silence, deadline, abstention, insight-019, ultramode-review, workflow, fixer, fix-round, verifier-seat, empty-report, report-is-the-wait, builder-seat, rerun, exited-process, process-list, relayed-status, every-seat-brief, check-before-relaying, queued-message, wakes-after-report, helper-lifecycle, sendmessage]
+tags: [agents, subagent, teammate, refuter, seat, orchestrator, background, run_in_background, monitor, task-notification, idle, idle-notification, wake, nudge, foreground, probe, vitest, console-log, writeFileSync, silence, deadline, abstention, insight-019, ultramode-review, workflow, fixer, fix-round, verifier-seat, empty-report, report-is-the-wait, builder-seat, rerun, exited-process, process-list, relayed-status, every-seat-brief, check-before-relaying, queued-message, wakes-after-report, helper-lifecycle, sendmessage, two-sleepers, deadline-watch, report-file, round-2-section, watch-target, foreground-checks]
 ---
 
 ## Problem
@@ -97,3 +97,17 @@ one of the lead's walks failed twice, and file times that matched across both si
 What it adds: the mirror of this insight. A seat whose turn has ended is not finished while a message to it is still
 queued, and the queued message is an instruction it will act on alone. Put everything in the brief before the run, and
 after any note to a busy helper run nothing heavy until it reports again.
+
+## Extended (2026-12-15, b9-96 and b9-98): a lead that ends its turn waiting on a parked helper makes two sleepers, and a watch on a report file fires on the first round
+
+- **Two sleepers.** Pass 4's builder ended its turn "waiting on a monitor" for a 12-minute test run; the run finished,
+  nothing woke it, and the lead had ended its own turn waiting on the builder: seven hours with nothing running, found
+  by Briggsy (`docs/landmines.md`, the b9-96 entry). What the later passes did: every check in the foreground, "never
+  end your turn before the report file is written" in the brief, and the lead's own fail-loud
+  `until [ -f report ] || deadline` loop in the background before it ends a turn.
+- **The watch's target.** The watch waited for `builder-u9b.md` to exist. The builder's second round appended a "Round
+  2" section to the same file, so the watch was already satisfied and nothing watched the second round until a new
+  watch grepped for that heading (b9-98).
+
+What it adds: the lead never ends its turn on a helper without a fail-loud deadline watch, and once a helper is sent
+back in, the watch waits for the new section, never for the file.

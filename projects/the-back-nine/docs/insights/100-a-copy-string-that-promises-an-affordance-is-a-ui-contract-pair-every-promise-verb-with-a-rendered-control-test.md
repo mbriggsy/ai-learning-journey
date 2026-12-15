@@ -3,7 +3,7 @@ title: A copy string that promises an affordance is a UI contract — pair every
 date: 2026-07-22
 phase: U16 recommendation surface (ultramode fold)
 modules: [src/ui/Result.tsx, src/ui/RecommendationSurface.tsx, src/ui/copy.ts]
-tags: [copy-contract, affordance, stranded-state, stale, compute-error, blocked, dead-end, calm-but-wrong, hint-rewording, control-routing, door-render-condition, act-name, gate-message, read-only-host, both-or-neither, structural-conjunction, route-gate, working-route, date-route, spine-unready, buildSolveRequest, both-routes, tax-strategies, plan-attack, loading-state, landed-state, settled-state-first, seat-row, still-working-what-if]
+tags: [copy-contract, affordance, stranded-state, stale, compute-error, blocked, dead-end, calm-but-wrong, hint-rewording, control-routing, door-render-condition, act-name, gate-message, read-only-host, both-or-neither, structural-conjunction, route-gate, working-route, date-route, spine-unready, buildSolveRequest, both-routes, tax-strategies, plan-attack, loading-state, landed-state, settled-state-first, seat-row, still-working-what-if, pointer-words, below, layout-claim, reading-order, ruleDatePointer, per-view-copy]
 ---
 
 ## Problem
@@ -105,3 +105,15 @@ test or fit arm could. The fix keeps the seat's row on a landed reading, and the
 
 What it adds: a line is tested in every state that renders its seat, the settled state first, since that is the one
 the household reads.
+
+## Extended (2026-12-15, gap 9's U7 date route, `1f17e3cf2`): a word that points somewhere is a claim about layout, checked per view
+
+The date route's first build passed its own tests with pointers that its review found false on some view: "The four
+facts below" on the rings view, "under "Stopping then"" on Odds by stop year (which draws no such line), and "the first
+line by the rings". The fix pass keyed each pointer to the view through `ruleDatePointer(ctx, chart)`: "under the rings"
+on the rings view with the "below" forms kept on Odds by stop year, "under the chart" there, "on this tab" for the top,
+each pinned with `toBe` per view (`b9-92-u7-date-build\builder-fix-report.md`, items 4 and 5).
+
+What it adds: "below", "under X", "first" and "on this tab" each promise a layout. Read every pointer against each
+view and reading order that prints it (laptop, phone, screen reader), key it to the view, and pin the exact string per
+view.

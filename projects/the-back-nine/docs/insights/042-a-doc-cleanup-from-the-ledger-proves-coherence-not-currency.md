@@ -3,7 +3,7 @@ title: A doc cleanup re-authored "from the ledger" proves coherence, not currenc
 date: 2026-06-19
 phase: P2 (Act 2 — Where You Stand)
 modules: [README.md, docs/roadmap.md, scripts/verify-doc-stats.ts]
-tags: [docs, drift, test-count, single-source, verify-gate, coherence-vs-currency, cold-read, summary-surface, spec-drift, reachability-claim, filing-list, verify-against-code, comment-paraphrase, record-folder, inherited-conclusion, direction-bullet, rosy-twin, two-producers, plan-case-list, tier-ladder, gloomy-in-every-case, never-understates, step-down, basis-reset, fixed-nominal, real-dollar, survivor, home-sale, independent-verifier, income-overcount, aca-floor, fpl-floor, eligibility-floor, marketplace-credit, ptc, both-edges, cliff, non-monotone, yearly-yield, high-leans, conservative-choice, plan-word-list, verbatim-list, quoted-copy, copy-ts-at-commit, caddie-round-reword, go-live-date, amendment-note, ship-date, commit-date, copied-date, build-2, builder-docs, cited-source, behaviour-not-symbol, fact-check-rounds, docs-refute, survivor-year]
+tags: [docs, drift, test-count, single-source, verify-gate, coherence-vs-currency, cold-read, summary-surface, spec-drift, reachability-claim, filing-list, verify-against-code, comment-paraphrase, record-folder, inherited-conclusion, direction-bullet, rosy-twin, two-producers, plan-case-list, tier-ladder, gloomy-in-every-case, never-understates, step-down, basis-reset, fixed-nominal, real-dollar, survivor, home-sale, independent-verifier, income-overcount, aca-floor, fpl-floor, eligibility-floor, marketplace-credit, ptc, both-edges, cliff, non-monotone, yearly-yield, high-leans, conservative-choice, plan-word-list, verbatim-list, quoted-copy, copy-ts-at-commit, caddie-round-reword, go-live-date, amendment-note, ship-date, commit-date, copied-date, build-2, builder-docs, cited-source, behaviour-not-symbol, fact-check-rounds, docs-refute, survivor-year, methodology-seat, paper-rounds, cold-reader, fact-check-before-build, checker-rewrite, changed-lines, docs-pass, example-without-setting, no-break-space]
 ---
 
 ## Problem
@@ -192,3 +192,27 @@ own header, where there are two.
 What it adds: a source cited beside a sentence proves the writer looked at that symbol, not that the sentence describes
 what it does. Check a sentence about the engine against the code's behaviour on every branch, and run the fact-check in
 rounds, each on the changed lines, until a round finds nothing.
+
+## Extended (2026-12-15, gap 9's U9 methodology seat, b9-98, and U11's docs passes, b9-105 and b9-106): words about the engine go to a fact-checker before the build, the checker's own rewrite is a draft, and each docs pass still earns its check
+
+- **Before the build.** The pilot's first draft of Settings, Methodology (`588443c19`), each figure "checked against
+  the record" by its own author, failed 27 of its 46 lines under an adversarial fact-check against the engine and the
+  record: two raise directions wrong, a "never less than what has to hold" that is false once one of you is on your
+  own, and an earlier B9 rule's cut count set beside RightCapital's name. A cold reader beside it found what no
+  fact-check sees: "95.94% to 14.09%" read as "what we would have without the rule". Three paper rounds (27 of 46, 11
+  of 57, 6 of the 40 changed lines) cost no code, and the builder then changed no word (the plan's "U9 as built, part
+  B"; `b9-98-u9\seat-refute.md`, `-v2`, `-v3`, `seat-read-cold.md`, `-v2`, outside the repo).
+- **The checker's rewrite.** Most of the second form's 11 failures were sentences new to the rewrite, and one, the 750
+  futures' population, came from the refuter's own first-pass fix. The third pass found the rewrite's tie of the 750 to
+  "B9 cuts more often" backwards: in 663 of the 750 the rule spent more at the first difference
+  (`seat-refute-v2.md`, `-v3`). Re-check only the changed lines each round, with the changes file as the list, until a
+  round finds nothing rosier (insight 105, applied to a verifier's own words).
+- **Each docs pass.** U11's docs fact-checks filed 12 findings on round 1's docs (`08789a6a5`), ten of them false
+  sentences or omissions, and 4 false sentences of 99 on round 2's (`17e38044c`; `b9-105-u11\r2\docs\`,
+  `r3\docs\`). Round 2's four were one kind each: an example figure quoted without the triggers that make it, a "says
+  X" true on one branch of the row (an age past, but not a size of 0), a grade cited from a report that grades only one
+  of the two items, and a plain space where the app prints a no-break one.
+
+What it adds: words about the engine get an adversarial fact-check, with the engine and the record as its sources, and
+a cold reader beside it, before the build. Each round checks only what changed, the checker's own rewrites included,
+and every docs pass gets its own check.

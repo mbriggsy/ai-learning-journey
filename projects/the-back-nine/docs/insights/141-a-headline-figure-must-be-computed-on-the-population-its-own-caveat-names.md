@@ -3,7 +3,7 @@ title: "A headline figure must be computed on the SAME population its own caveat
 date: 2026-10-21
 phase: D7 queue 1(a) — the working-year pay check, measurement → council
 modules: [src/engine/longevity.ts, src/engine/simulate.ts, docs/backlog.md]
-tags: [measurement, population, reachability, caveat, headline, calm-but-wrong, red-team, council, survivor, dev-seeds, directional-caveat, unit, claim-years, path-years, re-derive, intake-gates, carried, window, time-axis, same-moment, one-path-vs-many, fan-k-plus-one, statistic-mismatch, denominator, definition, range-members, fingerprint-count, quoted-out-of-table]
+tags: [measurement, population, reachability, caveat, headline, calm-but-wrong, red-team, council, survivor, dev-seeds, directional-caveat, unit, claim-years, path-years, re-derive, intake-gates, carried, window, time-axis, same-moment, one-path-vs-many, fan-k-plus-one, statistic-mismatch, denominator, definition, range-members, fingerprint-count, quoted-out-of-table, fold-time, gathered-not-predicted, by-year-arrays, fix-round-findings, event-name, yearBelowPlan, skipped-raise, saved-clause]
 ---
 
 ## Problem
@@ -99,3 +99,23 @@ people living, the same statistic, or the claim holds on one household and rever
 What it adds: give every printed figure its definition, even one no cell reads; name the members behind a range; and
 a count carries its unit wherever it is quoted. "Rows whose reading moved at all" is never "plans that last less
 often".
+
+## Extended (2026-12-15, gap 9's U7 passes 3 to 3c, b9-95, and U10's fix round 2, `8d59995d5` and `be6e22cff`): a printed figure is gathered from the years its count includes, and a count is named by the event that makes it on every style
+
+- **Gathered, not predicted.** Pass 3 of the rule row's price figure (`36883370f`) was read by six blind lenses with
+  an adversary each (`wf_028c58b3-02f`): 40 findings, 5 high after verification. Pass 3b's focused check
+  (`wf_f2772c70-32e`): 16, 2 high. Pass 3c's (`wf_543d7c47-cd5`): 9, each low or refuted after verification. Each fix
+  round's findings sat in the code that round added, and one defect came back three times: a figure predicted from the
+  plan's inputs where the sentence is about what futures did (a count by lowest year where the sentence says "a year",
+  changed in `36883370f`; a limit's dollars read off the plan's by-year arrays, `53246934e`; a year at the plan read as
+  on a limit, `db2d99438`). Pass 3c's subject is the cure: each base's limit figures come from the years the count
+  includes.
+- **Named by its event.** The engine's "any funded year under the plan" (`8d59995d5`) is a cut count on Floor and
+  Ceiling and not on Guardrails, where a skipped raise alone puts a year under the plan (1,372 of `budgetguardrails`'
+  1,906 counted futures have no cut). The same trap sat in the saved clause's "after it cut spending" (183 of 424 saved
+  futures have no cut), caught by the replay and not by the council; with the skip on it now reads "after a cut or a
+  skipped raise took spending below" (`be6e22cff`).
+
+What it adds: gather every printed figure at fold time from the same futures and years its count includes, never
+predict it from the plan. Before a count gets a verb, list every event that puts a future in it, on each style that
+prints it.

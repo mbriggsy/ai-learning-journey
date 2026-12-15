@@ -3,7 +3,7 @@ title: A frame law borrowed onto a seed outside the law's own list may never hav
 date: 2026-11-27
 phase: The RightCapital mandate, gap 4 (a line's repeat and rate): U15's fit arm (b9-16, `a7b97513`)
 modules: [e2e/rc-screens.spec.ts]
-tags: [whole-route-sweep, headless-reader, all-seeds, paofftrackone, fit-arm, frame-law, one-frame-law, borrowed-law, seed-list, RC4_FRAME_SEEDS, before-and-after, before-measure, baseline, pre-existing, action-items-handle, surpluswidestrelief, widest-names, print-both-readings, wrong-contract, register-filing, conditional-bound, layout-budget, stale-plant, re-plant, notes-budget, data-stress-notes, above-baseline, stress-test, closing-unit, longer-words, dropped-line, hidden-cost, restored-row, frame-remeasure, fixed-costs, candidate-seats, council-premise, plant-before-build, key-metric-column]
+tags: [whole-route-sweep, headless-reader, all-seeds, paofftrackone, fit-arm, frame-law, one-frame-law, borrowed-law, seed-list, RC4_FRAME_SEEDS, before-and-after, before-measure, baseline, pre-existing, action-items-handle, surpluswidestrelief, widest-names, print-both-readings, wrong-contract, register-filing, conditional-bound, layout-budget, stale-plant, re-plant, notes-budget, data-stress-notes, above-baseline, stress-test, closing-unit, longer-words, dropped-line, hidden-cost, restored-row, frame-remeasure, fixed-costs, candidate-seats, council-premise, plant-before-build, key-metric-column, arm-asserts-law, logged-rows, scroll-reachable, essentials-row, ladder-rungs, chair-arithmetic]
 ---
 
 ## Problem
@@ -103,3 +103,19 @@ back, re-measure the frames on that page; the fit work is owed by the fix, never
 
 What it adds: measure the fixed costs every candidate pays, on every seed of the route, before ranking candidates; and
 plant a ruled layout move on the route's states before anything is built on it.
+
+## Extended (2026-12-15, gap 9's U7, `e987eba1f` and `1f6c39e8c`): an arm states which law each assertion holds, and a plant carries its fallback rungs
+
+- **Assert the law, not the fit.** The U7 arm asserted every reading row inside 731 after a landing, because they
+  happened to fit; the frame law as amended binds the lead, each rule row with its figure, the key-metric column and the
+  caveat. When the ruled caption grew, the builder stopped for a council on rows the law never bound (the essentials row
+  at 764.0 px, 33 px past; `b9-94-u7-walk\builder-pass2.md`, outside the repo). `e987eba1f` made the arm hold what the
+  law binds, log the other rows with their overshoot, and assert each logged row reachable by scroll; the essentials
+  row shipped 12.7 px past.
+- **Plant the ladder too.** The date route's notes move rested on the chair's own arithmetic (the column ending "near
+  695" px). Planted, the moved notes ended 5.6 px past the frame on `datenc` and `date65` (`1f6c39e8c`). The same run
+  planted the ruling's ladder rung by rung (the whitespace rung alone left 1.6 px past; R23's words off the intro, 18.7
+  px inside), which turned a failed plant into a build form with no second council.
+
+What it adds: each assertion in a fit arm names the law it holds, so a red reads as the law's or as a measurement's.
+And a plant of a council's form carries its fallback rungs in the same run.

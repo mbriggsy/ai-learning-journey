@@ -3,7 +3,7 @@ title: "A direction read off a household TOTAL hides offsetting per-person moves
 date: 2026-10-31
 phase: the pay check's whole-file review (Phase C, b9-9) — finding c2; corrects the A7 review's "no per-person arrays needed"
 modules: [src/engine/earningsTest.ts, src/engine/workingYearLedger.ts]
-tags: [aggregate, direction, monotone, earnings-test, apportionment, per-earner, per-payee, money-picture, event-producer, boundary, net-count, opposite-mechanisms, first-differing-decision, both-directions, undo-vs-repeat]
+tags: [aggregate, direction, monotone, earnings-test, apportionment, per-earner, per-payee, money-picture, event-producer, boundary, net-count, opposite-mechanisms, first-differing-decision, both-directions, undo-vs-repeat, added-arm, one-change-arm, decomposition, rough-future, working-years, sequence-placement, verifier-arm]
 ---
 
 ## Problem
@@ -63,3 +63,15 @@ and the rule as built undoes it, so the 27% was the net of two effects pulling a
 What it adds: a net count between two rules is a total in this insight's sense. Split it at each future's first
 difference (insight 045's 2026-12-15 extension), in both directions, by what preceded the decision, before writing a
 cause.
+
+## Extended (2026-12-15, gap 9's U10 read, `b9-101-u10-read\m1-rough-start\`): a second seat that adds one arm can split a measured effect in two
+
+The first seat compared the rough future as shipped (history's 1966 on the plan's first year) with 1966 moved to
+retirement, and found the shipped one gloomier on money (`dateguardrails` as entered runs out in 2058, against lasting
+to 2059) and calmer on the rule's chart. Its verifier re-ran the probe byte for byte and added arm C, the working years
+set to steady and the retirement years as shipped: all the gloom came from the working years' losses, and the
+retirement years history gives a working household (1975 on) were kinder than steady (`verify\report.txt`, outside the
+repo). The single comparison had changed two things at once and mixed their effects.
+
+What it adds: when a comparison changes two things (here, what a sequence covers and where it lands), give the verifier
+an arm that changes one, so the result splits by cause before any words rest on it.

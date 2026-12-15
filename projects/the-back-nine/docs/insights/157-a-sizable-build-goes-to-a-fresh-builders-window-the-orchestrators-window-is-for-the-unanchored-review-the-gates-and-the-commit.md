@@ -3,7 +3,7 @@ title: A sizable build goes to a fresh builder's window; the orchestrator's wind
 date: 2026-11-23
 phase: Build 2's walk-9 spec (b9-2, 2026-11-20) and the workbench's U7 review fixes (b9-1, 2026-11-23)
 modules: [docs/plans/, src/ui/workbench/]
-tags: [context-window, builder-agent, orchestrator, delegation, review-fixes, verify-dont-trust, window-budget, handoff, parallel-forks, file-ownership, fork-brief, caddie, panel, chair, split-by-kind, triage, fix-round, holds-rule, hard-flag, own-unit, register, pre-existing, session-budget, probe-files, git-status, refuter, engine-unit, line-by-line, identity-run, truncated-report, idle-notice, plan-step, two-sessions, draft-handoff, unanchored-probe, real-engine-probe, zero-volatility, kind-of-year, clerk, chair-clerk, split-by-target, verified-table, panel-digest, hand-fixtures, real-engine-seat, random-settles, fix-back-to-reviewer, stay-out-of-the-tree, commit-before-builder, doc-reanchor, readings]
+tags: [context-window, builder-agent, orchestrator, delegation, review-fixes, verify-dont-trust, window-budget, handoff, parallel-forks, file-ownership, fork-brief, caddie, panel, chair, split-by-kind, triage, fix-round, holds-rule, hard-flag, own-unit, register, pre-existing, session-budget, probe-files, git-status, refuter, engine-unit, line-by-line, identity-run, truncated-report, idle-notice, plan-step, two-sessions, draft-handoff, unanchored-probe, real-engine-probe, zero-volatility, kind-of-year, clerk, chair-clerk, split-by-target, verified-table, panel-digest, hand-fixtures, real-engine-seat, random-settles, fix-back-to-reviewer, stay-out-of-the-tree, commit-before-builder, doc-reanchor, readings, run-once, tool-owner, double-apply, builder-brief]
 ---
 
 ## Problem
@@ -170,3 +170,14 @@ list).
 What it adds: on an engine change, put the unanchored seat on the real engine, never only on a model of the ruling,
 and send the fix back to it. Commit the session's own edits before a builder starts and stay out of the tree until it
 reports. Ask the builder for its readings of the plan against the code.
+
+## Extended (2026-12-15, b9-96, `650f65928`): a tool whose law is "runs once, last" needs one owner per commit, named in the brief
+
+Pass 5's builder ran `pnpm doc:reanchor HEAD --apply` on its tree; the lead changed one more line and ran it again
+from the same base, which moved all 188 citations a second time and turned `verify:doc-stats` red on seven blank-line
+citations (`docs/landmines.md`, the b9-96 entry). The tool's head says it runs once (`scripts/reanchor-citations.mjs`);
+the brief had not said who runs it, and the same double run was already on that landmines file three times (b9-5,
+b9-14, b9-15).
+
+What it adds: when a builder and the lead share a tree, a tool that is not idempotent gets one owner per commit: the
+lead, once, after the last edit, and the builder's brief says not to run it.

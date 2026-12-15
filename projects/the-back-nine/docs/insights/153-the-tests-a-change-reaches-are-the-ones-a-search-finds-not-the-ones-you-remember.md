@@ -3,7 +3,7 @@ title: The tests a change reaches are the ones a search finds, not the ones you 
 date: 2026-11-23
 phase: The RightCapital mandate, gap 1 (the workbench's year-by-year table, U7)
 modules: [src/ui/workbench/, src/ui/devSeeds.ts, src/ui/__tests__/, scripts/__tests__/breakpoint-mirrors.test.ts]
-tags: [test-cadence, reached-tests, partial-run, ci-red, grep-the-tests, sweep-tests, hand-pinned-list, guard-tests, breakpoint-mirrors, dev-seeds, source-bind, readFileSync, moved-code, regex-pin, slot-change, e2e-outside-tsconfig, coordinate-tap-arm, parallel-lanes, grep-by-field, import-search, path-reading-test, moved-surface, deleted-surface, e2e-selectors, live-copy-key, derive-from-registry, navModules, route-table, phone-menu, rc-screens, stale-expected-list, vacuous-guard, touched-files, changed-export, return-value-change, vitest-related, import-graph, startTotal, inheritedRowTotals, transitive-consumer, by-name-pin, component-host, tab-label, copy-key, grep-src, screen-read, YieldEstimateLines, U8, changed-files, hand-built-answer, partial-shape, whole-tree-scan, constants-gate, distinctive-value, new-literal, new-file, 415c, tree-as-text, csv-shape, e2e-reader, outside-typecheck, real-run-timeout, hang-guard, own-budget, import-cycle, tree-wide-pin, importCycles, KTD13, builder-brief]
+tags: [test-cadence, reached-tests, partial-run, ci-red, grep-the-tests, sweep-tests, hand-pinned-list, guard-tests, breakpoint-mirrors, dev-seeds, source-bind, readFileSync, moved-code, regex-pin, slot-change, e2e-outside-tsconfig, coordinate-tap-arm, parallel-lanes, grep-by-field, import-search, path-reading-test, moved-surface, deleted-surface, e2e-selectors, live-copy-key, derive-from-registry, navModules, route-table, phone-menu, rc-screens, stale-expected-list, vacuous-guard, touched-files, changed-export, return-value-change, vitest-related, import-graph, startTotal, inheritedRowTotals, transitive-consumer, by-name-pin, component-host, tab-label, copy-key, grep-src, screen-read, YieldEstimateLines, U8, changed-files, hand-built-answer, partial-shape, whole-tree-scan, constants-gate, distinctive-value, new-literal, new-file, 415c, tree-as-text, csv-shape, e2e-reader, outside-typecheck, real-run-timeout, hang-guard, own-budget, import-cycle, tree-wide-pin, importCycles, KTD13, builder-brief, landmine-reach, brief-template, builder-check-list]
 ---
 
 ## Problem
@@ -212,3 +212,17 @@ cycle, so no file-level pick names it, and CI's suite went red on its three test
 
 What it adds: a builder's brief for `src/engine` names the tree-wide pins by file: the import cycles test, the
 constants shape test, the purity lint.
+
+## Extended (2026-12-15, b9-94 to b9-106, `514ea6cdc` and `6b5c826e7`): a landmine in a doc does not reach a builder, and a brief written without its line drops it again
+
+The constants gate's trap (a fixture that types one of its figures; a bare `72_000` is the 2026 §415(c) ceiling) has
+been in `docs/landmines.md` since b9-76. It red CI's unit job through `e987eba1f`'s fold fixtures (fixed in
+`514ea6cdc`), was caught on the laptop in pass 3b, and red the unit job again after part 2P typed a bare `72_000`
+twice: on `378f44483` itself (run 49466641324), on `2c33fa647` (run 49467356814) and on `d662931be` (run
+49470464522), each green but for that one test, until `6b5c826e7`. The landmine says to name the gate in every
+builder's check list; that round's builder brief did not carry the line until after the red, and the lead's own
+pre-commit list ran "the unit files the change reaches", which never includes a gate that reads every file. The brief
+(`b9-105-u11\BUILD.md`, outside the repo) now names `src/engine/constants/__tests__/constants.shape.test.ts`.
+
+What it adds: a landmine reaches a builder only through the brief it reads. Put the tree-wide gates in the brief
+template every round copies, not in each brief from memory.

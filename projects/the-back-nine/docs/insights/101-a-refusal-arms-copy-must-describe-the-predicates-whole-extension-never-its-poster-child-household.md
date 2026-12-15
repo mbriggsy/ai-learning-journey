@@ -3,7 +3,7 @@ title: A refusal arm's copy must describe the predicate's whole extension — ne
 date: 2026-07-23
 phase: The median-advantage + typed-refusal steer increment (review wf_6f89fe6f-35a)
 modules: [src/ui/copy.ts, src/intake/solveDispatch.ts, src/engine/solver/candidates.ts]
-tags: [copy-contract, refusal-arm, predicate-extension, calm-but-wrong, no-pretax, superset, stopgap-help, household-shapes, ruled-words, render-sites, conditional-sentence, judging-side, time-axis, dated-figure, when-you-answered, decider-input, narrowest-witness, remedy, inherited-words, new-kind, closed-vocabulary, delete-advice, home-sale, gift, cross-page-instruction, asksArrivedBySave, counts-twice, per-person, each-member, whose-end, lifespans, line-plan-window, reason, lineAbsences, plan-copy-rule, undefined-referent, never-met, leave-out-words, loan-drawer, all-retired, review-fix, fix-gate, fallback, medicare-extras, w-withhold, own-figure, what-the-tool-did, hasnt-added, docblock-rule, same-commit, asked-twice, entered-premium]
+tags: [copy-contract, refusal-arm, predicate-extension, calm-but-wrong, no-pretax, superset, stopgap-help, household-shapes, ruled-words, render-sites, conditional-sentence, judging-side, time-axis, dated-figure, when-you-answered, decider-input, narrowest-witness, remedy, inherited-words, new-kind, closed-vocabulary, delete-advice, home-sale, gift, cross-page-instruction, asksArrivedBySave, counts-twice, per-person, each-member, whose-end, lifespans, line-plan-window, reason, lineAbsences, plan-copy-rule, undefined-referent, never-met, leave-out-words, loan-drawer, all-retired, review-fix, fix-gate, fallback, medicare-extras, w-withhold, own-figure, what-the-tool-did, hasnt-added, docblock-rule, same-commit, asked-twice, entered-premium, worked-example, ruling-example, construct-the-household, blind-lens, cold-panel-limit, hold-over-spending, two-bases]
 ---
 
 ## Problem
@@ -176,3 +176,25 @@ What it adds: the line's extension includes every household whose own figure alr
 about a figure the household owns can state only what the tool did ("hasn't added"), never what the figure contains.
 And when a commit writes such a rule in one docblock, grep the commit's other new strings for the claim it bans: here
 the author broke the rule one slot below where they wrote it.
+
+## Extended (2026-12-15, gap 9's U7, b9-94 and b9-96): a ruling's worked sentence is one household, and only a review that builds the household on which each sentence is false finds what no reader can see
+
+- **The ruling's example.** The caption council ruled "the engine's count at that level, and the limit's dollars in
+  both bases", with one worked sentence from `floorceiling`, where both bases share 85%. Built to it (`e987eba1f`), the
+  sentence printed a count taken at one level beside dollars at another (`dateguardrails`: "about 12 in 100 futures have
+  a year cut to 70% ..." where about 22 in 100 have their lowest year at one of the two printed floors), and on a budget
+  whose lines change, the basis year's essentials under "its lower limit, 85%" (a draft with an extras line and a
+  travel line printed $41,600 instead of $45,600, 91%, where the counted futures are cut to $64,260 of $75,600). One
+  blind seat found both, and two more, by a charge the builder never had: for each sentence the page can print,
+  construct the household on which it is false and run it through the real engine (`b9-94-u7-walk\review.md`, four
+  blockers, each reproduced). The council's red team had named the first risk (attack 5) and the brief repeated it;
+  naming a risk in a brief did not build its test.
+- **The cold panel's blind spot.** Two Caddie panels re-reading U7 (172 seats, `wf_8de016d8-6ff` and `wf_b23e0b99-7ea`)
+  found wording faults and missed the one high defect: "never asks you to spend less than ... $46,800" over an engine
+  floor of $40,000 where a what-if drops spending under the hold (`floorceiling` with "spend $40,000": 690 of 2,000
+  futures cut a couple's year below $46,800). Two of five blind review lenses found it, each by building that household,
+  and each adversary reproduced it (`wf_dcf70d48-110`; fixed in `650f65928`, item A).
+
+What it adds: a sentence-bearing change gets both a cold read and a blind review through the engine, and the review's
+lenses are told to build households no seed has. A ruling's worked sentence is its poster child: check the rule on the
+households where its parts come apart.

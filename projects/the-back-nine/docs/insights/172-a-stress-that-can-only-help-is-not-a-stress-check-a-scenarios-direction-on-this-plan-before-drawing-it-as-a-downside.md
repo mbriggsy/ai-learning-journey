@@ -3,7 +3,7 @@ title: A stress that can only help is not a stress — the RC11 plan offered "th
 date: 2026-11-25
 phase: Act 6 (RC11 Stress Test, b9-11)
 modules: [src/intake/stress.ts, src/intake/whatIf.ts, src/ui/copy.ts, src/intake/__tests__/stress.test.ts]
-tags: [stress-test, scenario-direction, sign, downside, false-comfort, rosy, aca, subsidy, enhanced-subsidies, current-law, combined, refusal-by-name, stressOffer, already-current-law, lever, toggle, calm-but-wrong, above-baseline, cliff, one-way, marketplace-limit, irmaa-step, smooth-effect, stress-rises, refusal-kinds, missing-input, not-run, silence-as-coverage, corpus-rule-13, stressNotRunNoOop]
+tags: [stress-test, scenario-direction, sign, downside, false-comfort, rosy, aca, subsidy, enhanced-subsidies, current-law, combined, refusal-by-name, stressOffer, already-current-law, lever, toggle, calm-but-wrong, above-baseline, cliff, one-way, marketplace-limit, irmaa-step, smooth-effect, stress-rises, refusal-kinds, missing-input, not-run, silence-as-coverage, corpus-rule-13, stressNotRunNoOop, historical-sequence, anchor-year, rough-future, still-working, sequence-placement, caption-claim]
 ---
 
 ## Problem
@@ -103,3 +103,18 @@ never read as coverage. The fix took the missing figure out of the list into its
 ("not run on your plan") lends every name its most common reason. A refusal for a missing input is a question owed to
 the household (D7: ask for it), so it gets its own sentence that says the number is missing, never a seat in a list of
 things that don't apply.
+
+## Extended (2026-12-15, gap 9's U10 fix round 2, `27ea0a651`): a named historical sequence has an anchor year, and on a still-working plan it lands where the name is false
+
+The rough future replays history from 1966 on the plan's first year. A household that stops work in 2035 meets 1966
+to 1974 while still working and retires into 1975, under a caption that read "the worst 30-year start for a retiree".
+Measured both ways (`b9-101-u10-read\m1-rough-start\`, outside the repo), the placement was gloomier on money
+(`dateguardrails` as entered runs out in 2058; with 1966 at retirement it lasts to 2059) and calmer on the rule's chart
+(1 cut and no year at the essentials, against 3 cuts and 14 years). Moving the window to retirement was vetoed as
+rosier, so the words changed and the engine did not: a still-working caption says where history's years land
+("History's 1966 lands on 2026, while you're still working, ... Work stops in 2035, which meets history's 1975, after
+the drop."; council `wf_fda96909-e52`).
+
+What it adds: a scenario named after a history ("the worst start for a retiree", "the 2008 crash") is anchored to a
+year. Check where that year lands on every route, retired and still working, before the words name it, and measure which
+way a move would read before making it.

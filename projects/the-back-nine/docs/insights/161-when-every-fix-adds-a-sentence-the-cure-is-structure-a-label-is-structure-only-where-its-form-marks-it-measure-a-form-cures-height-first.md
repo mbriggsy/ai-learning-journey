@@ -3,7 +3,7 @@ title: When every refuter's fix adds a sentence, the paragraph gets longer, not 
 date: 2026-11-23
 phase: Build 2 (the surplus question) — U11's Caddie walks 2 to 6 on W's stale paragraph
 modules: [src/intake/workingYearLeftOver.ts, src/ui/NotePartsBlock.tsx, src/ui/noteParts.ts, src/ui/copy.ts]
-tags: [copy-form, structure, labels, run-in-label, wall-of-text, paragraph-growth, fold-json, caddie, council, measure-first, note-parts, refuter-fixes, suppression-patch, repeated-patch, claim-less, balance-date, aged-line, stale-banner, cash-flows, re-saver]
+tags: [copy-form, structure, labels, run-in-label, wall-of-text, paragraph-growth, fold-json, caddie, council, measure-first, note-parts, refuter-fixes, suppression-patch, repeated-patch, claim-less, balance-date, aged-line, stale-banner, cash-flows, re-saver, frame-cost, shared-title, pointer-not-restate, moved-notes, what-if-shapes, arm-per-shape, u10-fix-round]
 ---
 
 ## Problem
@@ -70,3 +70,21 @@ keeps its aged line and its re-confirm door on Cash Flows too, and the suppressi
 When two rounds of patches each hide a true line to protect another, the protected line is claiming too much. Shrink
 its claim to what the code can back; the hiding rules, and the honest warnings they silenced ([[103]]: check a rule
 written to quiet a line in the silencing direction), go with it.
+
+## Extended (2026-12-15, gap 9's U10 fix round, `200da33fa` and `68f98e550`): honesty added to a frame-law page costs the frame, and the fixes that held every arm were structural
+
+Three of the five builders in U10's fix round broke a first frame at 1440x731: the rule charts' new lead (Guardrails'
+chart boxes at 744.2 px, Floor and Ceiling's caveat at 742.5; part B amended those charts' frame law to the lead and the
+plots), Probability's bar titles (+68.75 px: the style-only landing's captions at 774.7, a two-change what-if's caveat
+at 788.6), and a ruled pointer that wrapped the Analysis tab strip (part D shipped a shorter true sentence). Probability
+came back inside with no arm loosened, by structure and not by shorter words (`b9-100-u10-chair\builder-C.txt`, rounds
+2 and 3, outside the repo): one title line over both halves in place of a title over each bar, with 2 px tighter half
+gaps (the rule rows 569.75 to 517.2 px); the difference cell's pointer to a reading already in the frame ("each side's
+reading with its rule is the first row under its ring") folded into its counts' sentence in place of a restatement; and
+the Medicare notes moved under the halves, the seat the date route already used (the two-change caveat 764.6 to 537.6).
+The two-change what-if (a style and one other lever) had no arm and broke unseen; it and the what-if that takes the
+style off each have one now.
+
+What it adds: when honest additions overflow a frame, look first for what can be said once, pointed at, or seated where
+a sibling route already seats it. Give every landed what-if shape an arm, since the shape with no arm is where an
+overflow hides.

@@ -3,7 +3,7 @@ title: "A cold reader's or an adversary's figure, argued from the page, is a gue
 date: 2026-11-23
 phase: build 2's U11 walks (walks 5 and 6, b9-6's Caddie card) and the composites fit plan (b9-3)
 modules: [src/ui/devSeeds.ts, src/intake/intakeMap.ts, e2e/reviewSurface.ts]
-tags: [measurement, caddie, walk, hold, refuter, adversary, counterpart, honest-counterpart, seed-fields, engine-oracle, controls, reproduce-committed, fit, composites, probe, coupled-levers, twin, split, decomposition, order-dependent, hero-split, candidate-rows, spending-order, conversion, measure-before-council, plain-remedy, arm-nr, registered-method]
+tags: [measurement, caddie, walk, hold, refuter, adversary, counterpart, honest-counterpart, seed-fields, engine-oracle, controls, reproduce-committed, fit, composites, probe, coupled-levers, twin, split, decomposition, order-dependent, hero-split, candidate-rows, spending-order, conversion, measure-before-council, plain-remedy, arm-nr, registered-method, measure-before-words, calibration, rendered-figure, thin-hold, true-percentile, event-count, page-definition]
 ---
 
 ## Problem
@@ -101,3 +101,17 @@ lines that decide it.
 
 What it adds: a council argues best over a measured option. When a question goes to a council with no measured remedy,
 run the plainest remedy first and hand the seats its figures, its failure included.
+
+## Extended (2026-12-15, gap 9's U10, `wf_dab66a27-6fd`): measure before the council and before the words, and calibrate each probe on a figure the page rendered
+
+Before U10's fix round wrote a sentence, eight engine measurements (m1 to m8), each checked by a second seat, took the
+chair's open rows (`b9-100-u10-chair\measure-digest.md`, outside the repo). A rosy reading the panel's refuters had kept
+did not hold: on `floorceiling` saved on Guardrails, a thin hold lifts the rule's count by nothing (0.9785 at $3,900,
+$1,950 and $0 a month). A premise fell: fact 2's "1 in 10 ... or less" was not a true percentile of all futures, since
+the fold read each run-out future only up to its run-out year (the true 1 in 10 is $41,600 against the printed $59,600;
+insight 216). And a clerk's median of 11 years on a limit was the engine's event count; on the page's own definition of
+the count it is 12. Every probe first reproduced, word for word, a figure the walked page rendered before it measured
+the unknown.
+
+What it adds: measure each open row through the engine before the council and before the words, and make each probe
+reproduce a rendered figure first, so it measures the page's own population and definition.

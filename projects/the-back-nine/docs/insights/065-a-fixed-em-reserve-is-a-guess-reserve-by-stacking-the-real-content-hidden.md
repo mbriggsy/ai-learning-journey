@@ -3,7 +3,7 @@ title: "A fixed em-reserve is a guess that drifts — reserve layout by stacking
 date: 2026-07-03
 phase: Act 3 (the levers)
 modules: []
-tags: [reserve, layout-shift, hidden-stack, known-alternatives, next-state-forms, pinned-answer, transient-line, overlay-padding, fold-law, absolute-position, provisional-tag, data-spend, pending-to-sized, first-frame, scoped-form, reserveClauseFor, door-arm, real-transition, rules-head, share-by-construction, landing, reserve-all-forms, caption-seat]
+tags: [reserve, layout-shift, hidden-stack, known-alternatives, next-state-forms, pinned-answer, transient-line, overlay-padding, fold-law, absolute-position, provisional-tag, data-spend, pending-to-sized, first-frame, scoped-form, reserveClauseFor, door-arm, real-transition, rules-head, share-by-construction, landing, reserve-all-forms, caption-seat, reserve-cost, routine-change, side-drafts, widest-figure, phone-reserve, survivor-row, widest-form-first]
 ---
 
 # A fixed em-reserve is a guess that drifts — reserve layout by stacking the REAL content hidden
@@ -75,3 +75,24 @@ the forms in play.
 
 What it adds: share a line by construction, never by comparing its texts, and build a reserve from every form the
 seat can show. Neither fault moves a row's top, so a fit check reads bottoms and what sits below them.
+
+## Extended (2026-12-15, gap 9's U7, `1f17e3cf2`, `e987eba1f`, `f507d7e20` and `650f65928`): hold room only for what routinely changes, at widths read from the side's own drafts, and measure a slot's widest form before choosing its words
+
+- **Hold for the event, not for every state.** The date block first held every R12 state's widest words, as the
+  plan's reserve line asked: 65 to 90 px of blank under the price sentence on every styled date page, and
+  `dateguardrails`' caveat 12.1 px inside 731. On that route only the plan's own answer changes the words, and the rest
+  of its column moves then anyway, so the reserve was cut to the "Not final yet." tag (the caveat at 654.3;
+  `1f17e3cf2`).
+- **Read the widths from the side.** The caption's reserve held its widest form with `$999,999` four times. Read from
+  the side's own drafts instead (its own rule on a plan half, dollars as wide as its own planned spending), each landed
+  caption lost a line with no word cut (685.7 to 665.4 px, 665.4 to 645.1), and at the phone tier the facts groups'
+  reserve, about 100 px of white after each group, was dropped (`e987eba1f`; `b9-94-u7-walk\builder-pass2.md`).
+- **Measure the widest form first.** "As the survivor, without Floor and Ceiling: 9 of 10" fit its 363 px half with 8 px
+  to spare, but the ceiling form ("...: better than 9 in 10") measured 436 px, two lines, so holding its room put a blank
+  line under the count on every styled plan. "As the survivor, without it: ..." (the rule's row sits above it) keeps a
+  ceiling count on one line (`f507d7e20`, then `650f65928`, item D; pass 4's brief had asked for the seeds' widths
+  only).
+
+What it adds: before holding room, ask which event changes the words and whether the page already moves at that event;
+hold only what changes without such a move, at widths read from what this side can print; and measure every form a
+slot can print, its widest first, before choosing its words.

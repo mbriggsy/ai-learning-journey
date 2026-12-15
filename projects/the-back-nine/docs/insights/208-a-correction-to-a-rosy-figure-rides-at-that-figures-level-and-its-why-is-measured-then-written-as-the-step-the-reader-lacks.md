@@ -3,7 +3,7 @@ title: A correction to a rosy figure rides at that figure's level, and its why i
 date: 2026-12-08
 phase: The middle line (b9-37, `ab5aa34`; Caddie panel `wf_e9aad64f-0cb`)
 modules: [src/ui/copy.ts, src/ui/screens/retirement/comparisonsView.ts]
-tags: [two-shares, rounded-header, run-out-count, runOutCounts, healthnc, correction, placement, rosy, cautious, metric, bold-figure, grey-note, fold, phone, middle-line, steady-path, many-futures, fan-median, why, mechanism, cause-split, measure-first, volatility-drag, lognormal-median, mix-variance, rebound, cmpSteadyMiddle, steadyBesideMiddle, comparisons, caddie, cold-read, dip, healthnc, date, skimmer, careful-reader, guard-placement, low-end, p10, at-least, zero-percentile, nothing-left-invested, sibling-notes, orphan-line, cmpSteadyLow, asked-quantity, nearest-quantity, whole-plan-share, by-year-count, runOutShare, odds-question, understated-odds]
+tags: [two-shares, rounded-header, run-out-count, runOutCounts, healthnc, correction, placement, rosy, cautious, metric, bold-figure, grey-note, fold, phone, middle-line, steady-path, many-futures, fan-median, why, mechanism, cause-split, measure-first, volatility-drag, lognormal-median, mix-variance, rebound, cmpSteadyMiddle, steadyBesideMiddle, comparisons, caddie, cold-read, dip, healthnc, date, skimmer, careful-reader, guard-placement, low-end, p10, at-least, zero-percentile, nothing-left-invested, sibling-notes, orphan-line, cmpSteadyLow, asked-quantity, nearest-quantity, whole-plan-share, by-year-count, runOutShare, odds-question, understated-odds, still, counterfactual-word, pair-count, lost-and-saved, savedFutures, replay-gate]
 ---
 
 ## Problem
@@ -120,3 +120,17 @@ A count by one year is a different quantity from the plan's odds, and beside the
 understated. Answer with the quantity the question names, even when a nearer count is already computed, and put any
 number that sits at the bold figure's level through a fresh read before it ships: the misreading happens in the reader,
 where no test looks.
+
+## Extended (2026-12-15, gap 9's U10 fix round 2, `0c44ab27c` and `be6e22cff`): a word that claims what the other run would have done is a count, measured as a pair before it ships
+
+Fact 3 said "about 29 in 100 futures still run out of money with Guardrails"; "still" claims each of those futures
+runs out without the rule too. A council gated its caption on a replay, and the gate failed: on `budgetguardrails` saved
+with a typed 5% starting share and the skip off, 101 of 2,000 futures run out only with the rule, each after raises,
+while 126 are saved by it; on `dateguardrails` at its rule date 478 of 16,000 run out only with it
+(`docs/decisions/spending-rule-council-run-outs.md`; councils `wf_8992970e-325`, `wf_bb695dec-cde`). "Still" was
+deleted from every run-out count with no key, and fact 3 prints both counts from the engine's lost and saved fields, or
+neither (`0c44ab27c`, `be6e22cff`).
+
+What it adds: "still", "even with", "without it too" and "saved" are claims about the other run, future by future.
+Count the pair (lost only with it, saved only with it) through a replay before the word ships, and print the counts
+where the word cannot hold everywhere.

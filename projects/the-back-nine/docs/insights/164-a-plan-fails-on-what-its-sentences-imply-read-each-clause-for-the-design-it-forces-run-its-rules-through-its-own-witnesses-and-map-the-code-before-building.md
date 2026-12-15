@@ -3,7 +3,7 @@ title: A checked plan still fails on what its sentences imply, not what they lis
 date: 2026-11-23
 phase: Build 2, the surplus question (the working-year credit and its typed-below and survivor follow-ups, 2026-10-31 to 2026-11-16)
 modules: [docs/plans/features/, src/intake/intakeMap.ts]
-tags: [plan-check, plan-reading, verification-clause, witness-table, referent, grain, ruling-letter, precedence, measurement-by-construction, mappers, plan-vs-code, recursion, figure-free-twin, writer-fates, blind-readers, cross-section, number-contradiction, cost-gate, whole-plan-read, full-depth-review, adversary, KTD14, trial-cap, stop-condition, tripwire, closed-form-first, flagship-seed, by-construction, ruling-formula, missing-term, zero-volatility, steady-market, ruling-reason, feedback, no-purchase, reopen-line, stand-line, acceptance-line, mechanism-vs-acceptance, event-combination, cut-and-skip, guardrails, floor-and-ceiling, inherited-ira, ruling-witnesses, hand-run, readings, before-build, raiseWithheld, done-gate, named-item, two-texts, letter-of-the-ruling, honesty-hawk, min-m-1]
+tags: [plan-check, plan-reading, verification-clause, witness-table, referent, grain, ruling-letter, precedence, measurement-by-construction, mappers, plan-vs-code, recursion, figure-free-twin, writer-fates, blind-readers, cross-section, number-contradiction, cost-gate, whole-plan-read, full-depth-review, adversary, KTD14, trial-cap, stop-condition, tripwire, closed-form-first, flagship-seed, by-construction, ruling-formula, missing-term, zero-volatility, steady-market, ruling-reason, feedback, no-purchase, reopen-line, stand-line, acceptance-line, mechanism-vs-acceptance, event-combination, cut-and-skip, guardrails, floor-and-ceiling, inherited-ira, ruling-witnesses, hand-run, readings, before-build, raiseWithheld, done-gate, named-item, two-texts, letter-of-the-ruling, honesty-hawk, min-m-1, replaced-sentences, one-line-many-charts, KTD16, reader-map, R23, ruleScope, from-code-list]
 ---
 
 ## Problem
@@ -171,3 +171,21 @@ the register carries it), never "passed"; the Honesty Hawk's veto fired twice an
 
 What it adds: where two texts of a ruling part, the line that names the thing wins and the departure is written down.
 A done-gate item that names something is read as naming it.
+
+## Extended (2026-12-15, gap 9's U7 and U9, `c8bc3b312` and `386cde6b6`): a sentence that replaces several is checked against each one it replaces, and "every reader of a run" comes from the code
+
+- **One line, several charts.** KTD16 put one line in place of every "same" sentence on the comparing tabs,
+  `cmpAtRetirementSame` by name ("These charts draw both with spending as entered, so no difference shows here."). On the
+  chart of what each side holds as retirement begins that reason is false: a spending rule does nothing before the first
+  year no one works, so the bars match with the rule too, and the sentence the plan retired ("nothing that differs
+  between them moves money before then", `src/ui/copy.ts`) was true. One blind review found it; that chart now gets the
+  rule's own reason with its figure (`c8bc3b312`).
+- **The reader list.** R23 named 12 surfaces that must say they stay on spending as entered. A read-only map of the code
+  by one helper, written before the brief (`b9-98-u9\readers.md`, outside the repo), found 25: 13 the plan's list
+  missed (Snapshot's other run readers, more Tax Strategies tabs, Blueprint's Goals, the CSV, and the pinned lead that
+  the announcer, Cash Flows' intro and the failure page read). The cure for the count was structure: every host's line
+  from one module (`src/ui/ruleScope.ts`) and the lead's clause at its one composer (`386cde6b6`).
+
+What it adds: for a sentence that replaces several, ask of each replaced sentence whether it was false, and whether the
+new reason holds on its chart. For a requirement over "every reader", take the list from a map of the code made before
+the brief, never from the plan.

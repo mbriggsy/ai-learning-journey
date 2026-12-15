@@ -3,7 +3,7 @@ title: A plan's enumerated test scenario is a HYPOTHESIS — derive that the mec
 date: 2026-06-10
 phase: P1 (C3 — the date-search boundary review)
 modules: [engine/dateSearch, engine/taxOverlay, docs/plans]
-tags: [planning, test-fixtures, premise-false, mechanism-derivation, DND-012, reactivation-trigger, CRN-probes]
+tags: [planning, test-fixtures, premise-false, mechanism-derivation, DND-012, reactivation-trigger, CRN-probes, record-definition, guessed-expectation, raiseBlockedByLevel, noRailsCause, fixture-story, definition-assert]
 ---
 
 ## Problem
@@ -55,3 +55,17 @@ shared MC noise, so even 2k-path runs answer *direction* questions reliably.
 - Review findings that cite a plan scenario as a coverage gap: the gap may be in the
   plan's premise, not the suite (this session's testing-lens P2 was exactly that).
 - U9/U14 battery items written today for machinery that lands later.
+
+## Extended (2026-12-15, gap 9's U8, `89830e9b7`): a test expectation guessed from a fixture's story is wrong where the engine knows more
+
+Two of the lead's new assertions for the rule track's records were guesses, and both were wrong: the hand plan's
+raise is stopped by the level line in six later years, not in none, and the no-rails case first picked from a shipped
+seed had no no-rails year to carry a cause. The fix took the same shape both times
+(`src/engine/__tests__/spendingRuleTrack.test.ts`): assert on every row that `raiseBlockedByLevel` equals its
+definition over the row's own fields (the raise open, `x` under its line, the watched rate not under the level line),
+then pin the years it fires; and build the no-rails case from a plan whose income ($90,000) covers its spending
+($80,000), where every year has no rails and carries the cause.
+
+What it adds: write a new record's assertion as its definition over the row's own fields first, on every row, and pin
+where it fires second, from a run, never from what the fixture's name suggests. Build the fixture so the mechanism
+must fire.

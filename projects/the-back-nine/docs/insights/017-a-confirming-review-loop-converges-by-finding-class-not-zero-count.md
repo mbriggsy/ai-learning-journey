@@ -3,7 +3,7 @@ title: A confirming review-fold loop never reaches zero findings — closure is 
 date: 2026-06-10
 phase: P1 (the fuck-off-date re-plan, rounds 3–11)
 modules: [docs/plans, workflow-orchestration]
-tags: [doc-review, adversarial-verify, convergence, closure-criterion, prescription-verification, review-fold-loop, fix-regression, fixed-sentence, second-round, caddie-rewalk, pilot-fix, fresh-reread, hold, threshold, unquoted-quantity, corpus-rule-1, era-naked-twins, irmaa, home-sale]
+tags: [doc-review, adversarial-verify, convergence, closure-criterion, prescription-verification, review-fold-loop, fix-regression, fixed-sentence, second-round, caddie-rewalk, pilot-fix, fresh-reread, hold, threshold, unquoted-quantity, corpus-rule-1, era-naked-twins, irmaa, home-sale, re-read, panel-yield, surviving-vote, engine-refuter, stop-rule, harm-round, fix-code-scope, review-series]
 ---
 
 ## Problem
@@ -82,3 +82,23 @@ to it, so the bills in 2032 carry a surcharge of about ~$16,900 that year." (`do
 What it adds: the rule above holds for the pilot's own words as much as for a seat's. A fix to a hold is new words, so
 a fresh seat re-reads it before the card clears. And a sentence that names a threshold ("above that step") quotes the
 figure on the other side of it, here the household's income, not only the price of the step.
+
+## Extended (2026-12-15, gap 9's U7 re-read, b9-96, and U11's three rounds, b9-104 to b9-106): a re-read never comes back empty, so the stop rule is the engine's, and a series converges when each round reads the last fix round's code and the last round asks one question
+
+The Caddie re-read the same U7 pages twice (panels `wf_8de016d8-6ff`, 96 seats, and `wf_b23e0b99-7ea`, 76): 49 and
+then 46 lens findings, of which 18 and then 11 kept a surviving refuter vote, and on the second read the engine refuter
+found the printed figures to hold on all but five of those (`b9-96-u7-reread\panel-digest.txt`, `panel2-digest.txt`,
+outside the repo). What was built was what a refuter reproduced through the engine as rosier; the rest was filed by
+title; no third panel ran on a two-word pass, and U10's walk read it cold (the card of 2026-12-13).
+
+U11's review narrowed instead. Round 1, thirteen blind seats with an adversary each, kept 2 high and 8 medium (round
+2's docs fact-check corrected the close's "10 medium" from the verdict files). Round 2, six blind seats over round 1's
+fix commits only, kept 1 high and 1 medium, and its high (Floor and Ceiling's fact 4 counting run-out futures in its
+median, `378f44483`) was older code round 1 had read past. Round 3, two harm seats over the whole build asked only "can
+a page print a figure or a sentence rosier than the engine's?", and found one low (`17cb13ed8`; the forward seat found
+nothing on about 60 page states).
+
+What it adds: a re-read of the same pages always finds something, because each fix and each reader is new. Converge by
+scoping each round to the code the last fix round wrote, and stop on a round that asks the one harm question (rosier
+than the engine?) and finds nothing above low. The briefs to copy are `b9-105-u11\COMMON3.md` and `VERIFY3.md`,
+outside the repo.

@@ -3,7 +3,7 @@ title: A tool a gate or a start step names must live where the backups reach —
 date: 2026-11-19
 phase: The laptop change (the Dell's death, 2026-11-19)
 modules: [TODO.md, scripts/, docs/]
-tags: [backups, session-folder, tools, gate-tools, records, laptop-death, durability, repo-is-the-archive, session-journal, council-words, git-archive, walk-record, card-shorthand, measurement-record, durable-folder, record-folder, b9-build2-surplus, u11, u12, register-entry, queue-pointer, laptop-change]
+tags: [backups, session-folder, tools, gate-tools, records, laptop-death, durability, repo-is-the-archive, session-journal, council-words, git-archive, walk-record, card-shorthand, measurement-record, durable-folder, record-folder, b9-build2-surplus, u11, u12, register-entry, queue-pointer, laptop-change, records-vault, records-fetch, new-laptop, start-check, onedrive-restore]
 ---
 
 ## Problem
@@ -70,3 +70,14 @@ register entry is where the later unit reads, and the one copy that lasted here 
 seeds. A plan that calls a folder "durable" is making a claim about the backup's scope; check the claim against the
 allowlist before a queue item points at the folder, and when the queue points at a path outside the repo, move what it
 names before ranking the item.
+
+## Extended (2026-12-15, the records vault, `bf3f7164c`): the vault fetches nothing until asked, so a close that points into a record folder reads as "in hand" on a new laptop
+
+Record folders now go to a private vault at every close (`records.py`), in place of a one-night OneDrive copy that
+had restored 19 of 28 folders to the new laptop without saying so (`bf3f7164c`). By Briggsy's ruling of 2026-12-13 a
+new laptop downloads nothing until a session asks (`records.py fetch <folder>`). So a TODO line or close block that
+cites a record folder (a clerk table, a measurement, a builder's report) points at papers that may not be on this
+laptop.
+
+What it adds: a citation of a record folder is a pointer, not the papers. The start check for an item that cites one
+is: does the folder exist here; if not, fetch it before reading the item as in hand.

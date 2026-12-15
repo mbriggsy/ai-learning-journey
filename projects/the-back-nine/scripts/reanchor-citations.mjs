@@ -64,7 +64,12 @@ const BARE = /(^|[^\w/.:-])(`?)(:)(\d+)(?:([-–]:?)(\d+))?(`?)(?![\d-])/g
 const LAST_FILE = new RegExp(`([\\w.-]+\\.${EXT})(?::\\d+(?:-\\d+)?)?\`?[^\\n]{0,60}$`)
 
 // A tracked file the tree has deleted (a unit's deletions, not yet committed) has nothing to rewrite.
-const scan = tracked.filter((t) => /\.(md|ts|tsx|css|mjs|js|json|yml|yaml)$/.test(t) && !t.includes('node_modules') && fs.existsSync(t))
+// Records whose line numbers are history (`docs/landmines.md`, the re-anchor procedure): never scanned, so no run
+// rewrites them. The procedure used to restore them by hand after the apply, and the seven commits of gap 9's U11 fix
+// round skipped that step (put back by `76f20a3fd`). `docs/landmines.md` is not listed: it holds live citations beside
+// its quoted examples, whose moves are still refused by hand.
+const FROZEN_FILE = /^(docs\/council-log\.md|e2e\/held\/fit-24px-measurements\.md|docs\/insights\/136-[^/]+\.md)$/
+const scan = tracked.filter((t) => /\.(md|ts|tsx|css|mjs|js|json|yml|yaml)$/.test(t) && !t.includes('node_modules') && !FROZEN_FILE.test(t) && fs.existsSync(t))
 let edits = 0
 const review = []
 for (const file of scan) {

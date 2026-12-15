@@ -2283,6 +2283,9 @@ const dipKept: ScenarioDraft = {
  *   hold figure of 60% of its spending, as `floorceiling` does (KTD13: above its medical, which it does not enter, and
  *   under its spending, so neither of the hold figure's notes fires). `datenc` crowns at today, so the rule's date can
  *   only be the same or later.
+ * - `datefloorceiling` (U11's B12, adv-charts [6]): `dateguardrails`' household on Floor and Ceiling, the one seed that
+ *   draws Floor and Ceiling on a still-working plan, whose lead carries the date sentence (and, in the rough market, where
+ *   history's drop falls): Retirement Details' frame there is read by the U8 arm. A budget, so no hold figure (KTD13).
  */
 const budgetGuardrails: ScenarioDraft = { ...retiredBudget, spendingStyle: guardrailsAtDefaults() }
 const floorCeilingRetired: ScenarioDraft = {
@@ -2291,6 +2294,7 @@ const floorCeilingRetired: ScenarioDraft = {
   holdFigureReal: 0.6 * (retiredOnTrack.annualSpendingReal ?? 0),
 }
 const dateGuardrails: ScenarioDraft = { ...dateSplitSeed, spendingStyle: guardrailsAtDefaults() }
+const dateFloorCeiling: ScenarioDraft = { ...dateSplitSeed, spendingStyle: floorCeilingAtDefaults() }
 const dateNcGuardrails: ScenarioDraft = {
   ...dateNcSeed,
   spendingStyle: guardrailsAtDefaults(),
@@ -2395,6 +2399,8 @@ export const DEV_SEEDS = {
   dateguardrails: withConfirmedW(dateGuardrails),
   // Gap 9's U7, the date route: `datenc` on Guardrails, the styled household whose key-metric column binds.
   datencguardrails: withConfirmedW(dateNcGuardrails),
+  // U11's B12: `dateguardrails`' household on Floor and Ceiling, the still-working Floor and Ceiling chart's frame.
+  datefloorceiling: withConfirmedW(dateFloorCeiling),
 } satisfies Record<string, ScenarioDraft>
 
 export type DevSeedKey = keyof typeof DEV_SEEDS

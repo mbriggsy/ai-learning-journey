@@ -700,6 +700,12 @@
     stroke: var(--color-bg);
     stroke-width: 1.5;
   }
+  /* A scatter's legend symbol is Highcharts' line-and-marker, so each mark's key drew a 2 px line through it that the plot
+     never draws (U11's B7, design-law [4]). `display: none`, never `stroke: none`: `highcharts.css` paints a hidden item's
+     strokes with !important, which would bring a grey stub back once the item is toggled off. */
+  .highcharts-legend-item.b9-rule-mark .highcharts-graph {
+    display: none;
+  }
   .b9-income .highcharts-point {
     stroke: var(--color-bg);
     stroke-width: 2;

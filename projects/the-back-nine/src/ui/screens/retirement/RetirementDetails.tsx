@@ -38,6 +38,12 @@ export const INCOME_DONUT_PHONE = 140
  *  at his window the handle sat at 672 of 731 at 236 px, so 280 fits; the phone takes 360. */
 export const LIMITS_CHART_HEIGHT = 280
 export const LIMITS_PHONE_HEIGHT = 360
+/** The same chart at his window on a still-working plan (U11's B12, adv-charts [6]): its lead adds the date sentence (and in
+ *  the rough market where history's drop falls), about 616 characters against the retired seed's 352. Measured b9-105 on
+ *  `dateguardrails`' household on Floor and Ceiling (the `datefloorceiling` seed): with the lead in the chart's column the
+ *  chart ended at 754.8 (steady) and 775.1 (rough) of 731; with the lead across the panel at 714.2 and 734.5; 12 px less
+ *  height ends the rough one inside. The phone scrolls, at its own height. */
+export const LIMITS_WORKING_HEIGHT = 268
 /** The Guardrails pair's two charts (round 2). Their lead paragraph sits above them, across the panel, so at his window
  *  the plots take the room the explainer took under them; the height is the largest at which the lead and both chart
  *  boxes end inside 731 on all three Guardrails seeds in both futures, with a few px to spare (measured: the report). */
@@ -121,6 +127,7 @@ export function RetirementDetailsPanel({
   // A pair that differs in its style and another lever: its style line, before the metrics (measured ruling 3's C part).
   const lead = view.kind === 'years' || view.kind === 'donuts' || view.kind === 'grouped' ? view.lead : undefined
   let updating = false
+  let above: ReactNode = undefined
   if (view.kind === 'years') {
     metrics = view.metrics
     notes = view.notes
@@ -279,13 +286,16 @@ export function RetirementDetailsPanel({
     metrics = view.metrics
     notes = view.notes
     updating = view.updating
-    const limitsHeight: SeatHeight = wide ? LIMITS_CHART_HEIGHT : LIMITS_PHONE_HEIGHT
+    const limitsHeight: SeatHeight = wide ? (view.working ? LIMITS_WORKING_HEIGHT : LIMITS_CHART_HEIGHT) : LIMITS_PHONE_HEIGHT
+    // The chart's lead line (U10's B-W6), across the panel over the chart and its key metrics, as the Guardrails pair's
+    // lead sits across the panel over the pair (U11's B12: in the chart's column a still-working plan's ran past 731).
+    above = (
+      <p className="text-label text-stone-600" data-rd-rule-lead="">
+        {view.lead}
+      </p>
+    )
     body = (
       <div className="flex min-w-0 flex-col gap-3 compact:gap-2">
-        {/* The chart's lead line above it (U10's B-W6), as the Guardrails pair's lead sits above the pair. */}
-        <p className="text-label text-stone-600" data-rd-rule-lead="">
-          {view.lead}
-        </p>
         <ChartSeat title={view.title} height={limitsHeight}>
           <RuleSpendChart
             chartId="rd-rule-limits"
@@ -322,6 +332,7 @@ export function RetirementDetailsPanel({
       updating={updating}
       {...(view.kind === 'grouped' || (view.kind === 'years' && view.split === 'notes') ? { split: 'notes' as const } : {})}
       {...(view.kind === 'guardrails' ? { layout: 'below' as const } : {})}
+      {...(above !== undefined ? { above } : {})}
     />
   )
 }

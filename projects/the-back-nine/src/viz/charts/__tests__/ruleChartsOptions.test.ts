@@ -52,6 +52,8 @@ describe('a stepped line: each year over its whole slot, a gap where its record 
     expect(RULE_Z.columns).toBeLessThan(RULE_Z.line)
     expect(halo!.showInLegend).toBe(false)
     expect(halo!.accessibility).toEqual({ enabled: false })
+    // Linked to its line, so hiding the line from the legend hides its halo too (U11's B7, design-law [4]).
+    expect(halo!.linkedTo).toBe(line!.id)
     expect(line!.className).toBe('b9-rule-line b9-rule-line--cut')
     // The series speaks its name itself: the description holds only what the name does not say (U10's B-O2).
     expect(line!.accessibility).toEqual({ exposeAsGroupOnly: true, description: 'The cut line ends after 2039.' })
@@ -176,6 +178,11 @@ describe('each line’s dash is set in the chart CSS, on the line AND its legend
     expect(dashOf('cut')).not.toBe(dashOf('raise'))
     const fc = ['entered', 'lower', 'upper'].map(dashOf)
     expect(new Set(fc).size).toBe(3)
+  })
+
+  it('a mark’s legend item draws its shape alone, never the line the plot never draws, shown or hidden (U11’s B7)', () => {
+    // `display: none`, never `stroke: none`: highcharts.css paints a hidden item's strokes with !important.
+    expect(css).toMatch(/\.highcharts-legend-item\.b9-rule-mark \.highcharts-graph \{\s*display: none;\s*\}/)
   })
 
   it('the halo is the page’s colour, wider than the line it carries', () => {

@@ -61,11 +61,16 @@ export interface AnalysisRunsFrameProps<Id extends string> {
    *  with its own notes under its plot), and the key metrics and notes follow under it, then the caveat. `beside` (the
    *  default) is every other chart's layout, untouched. */
   readonly layout?: 'beside' | 'below'
+  /** A paragraph across the panel over the chart AND its key-metric column (`beside` only; Floor and Ceiling's lead, U11's
+   *  B12): in the chart's column a still-working plan's lead took about seven lines and ended the chart at 754.8 and 775.1
+   *  of his 731 px (`dateguardrails` on Floor and Ceiling, b9-105); across the panel it takes about four. First in the DOM,
+   *  so the reading order is the one it had inside the body. */
+  readonly above?: ReactNode
   /** The R13 caveat (`Analysis.tsx`'s one `Caveat`): under the chart, last in the DOM. */
   readonly caveat: ReactNode
 }
 
-export function AnalysisRunsFrame<Id extends string>({ tab, charts, chart, onChart, future, onFuture, body, words, metrics, notes, caption, lead, updating, split = 'chart', layout = 'beside', caveat }: AnalysisRunsFrameProps<Id>) {
+export function AnalysisRunsFrame<Id extends string>({ tab, charts, chart, onChart, future, onFuture, body, words, metrics, notes, caption, lead, updating, split = 'chart', layout = 'beside', above, caveat }: AnalysisRunsFrameProps<Id>) {
   const captionId = `${useId()}-future`
   const described = caption !== undefined && notes.includes(caption)
   // A note as the frame prints it: the future's caption carries the id the Market picker points at.
@@ -122,6 +127,7 @@ export function AnalysisRunsFrame<Id extends string>({ tab, charts, chart, onCha
         </LoadingVeil>
       ) : (
         <LoadingVeil loading={updating} label={copy.analysisRunsWaiting}>
+          {above !== undefined ? <div className="mb-3 compact:mb-2">{above}</div> : null}
           {/* Two rows at the seam and up: the chart's own, then one that grows to the notes' height (the notes column
               spans both), its top holding the caveat under the chart. Explicit cells, so the DOM keeps reading order. */}
           <div

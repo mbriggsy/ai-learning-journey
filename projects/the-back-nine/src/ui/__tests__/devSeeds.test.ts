@@ -2412,7 +2412,7 @@ describe('the pay check’s W on the seeds (U8, U10, U13)', () => {
     expect(carrying).toEqual(keys.filter((k) => isDateRoute(DEV_SEEDS[k])).sort())
     // Named, so a seed that falls off the date route cannot take its W with it unseen.
     expect(carrying).toEqual([
-      'atceiling', 'date', 'date65', 'dateborder', 'datecoststale', 'datefixed', 'dateguardrails', 'dateinherit', 'datelateleftover', 'dateloan', 'datemixed', 'datenc', 'datencguardrails', 'daterepeat', 'daterising', 'datesaved',
+      'atceiling', 'date', 'date65', 'dateborder', 'datecoststale', 'datefixed', 'datefloorceiling', 'dateguardrails', 'dateinherit', 'datelateleftover', 'dateloan', 'datemixed', 'datenc', 'datencguardrails', 'daterepeat', 'daterising', 'datesaved',
       'datesavedfourbuckets', 'datesavedmoved', 'datesavedrisen', 'datesavedrisenlater', 'datesavedrisenshort', 'datesavedstale', 'datesavedtyped',
       'datesavedtypedcrowned', 'datesavedtypedmoved', 'datesavedtypednearline', 'datesavedtypedpension', 'datesavedtypedsticky', 'dateshort',
       'datesolo',
@@ -2542,8 +2542,9 @@ describe('the pay check’s W on the seeds (U8, U10, U13)', () => {
     // household and the all-sticky one), the year-by-year table's widest household (the workbench's U7), gap 4's
     // repeat witness (`daterepeat`, U3), its two rated-line witnesses (`datefixed`, `daterising`, U4), gap 5's
     // one-time money witness (`dateinherit`, U3), gap 4's working-year loan witness (`dateloan`, U12: its year-0 loan
-    // line is in the sum above) and gap 9's still-working rule seeds (`dateguardrails`, U5; `datencguardrails`, U7) included.
-    expect(swept, 'the sweep reached every buildable W-carrying seed').toBe(33)
+    // line is in the sum above) and gap 9's still-working rule seeds (`dateguardrails`, U5; `datencguardrails`, U7;
+    // `datefloorceiling`, U11's B12) included.
+    expect(swept, 'the sweep reached every buildable W-carrying seed').toBe(34)
   })
 
   // The whole-window rebuild's every-year field (KTD1) on two witnesses the typed-below line reads. A (`datesavedtyped`):
@@ -2606,7 +2607,7 @@ describe('the pay check’s W on the seeds (U8, U10, U13)', () => {
       swept++
     }
     // `dateloan` (gap 4's U12) among them: its year-0 cash is after the loan line, so the credit never counts the lender's money.
-    expect(swept, 'the sweep reached every buildable W-carrying seed (the thirty-three above)').toBe(33)
+    expect(swept, 'the sweep reached every buildable W-carrying seed (the thirty-four above)').toBe(34)
   })
 
   // Build 2's U9 (KTD14): the three saved witnesses, each minted through the shipped write. Every figure typed by
@@ -3108,13 +3109,14 @@ describe('the seeds carry literal stable ids (schema version 6)', () => {
  * plan as entered, so it must equal the base's (R10): the mechanism, checked beside the literal pinned as found.
  */
 describe('map gap 9’s rule seeds (U5 step 5): each its base household with a style, engine-accepted, carrying its rule', () => {
-  const BASE = { budgetguardrails: 'budget', floorceiling: 'retired', dateguardrails: 'datesplit', datencguardrails: 'datenc' } as const
+  const BASE = { budgetguardrails: 'budget', floorceiling: 'retired', dateguardrails: 'datesplit', datencguardrails: 'datenc', datefloorceiling: 'datesplit' } as const
   type RuleSeed = keyof typeof BASE
   const STYLE: Record<RuleSeed, ScenarioDraft['spendingStyle']> = {
     budgetguardrails: guardrailsAtDefaults(),
     floorceiling: floorCeilingAtDefaults(),
     dateguardrails: guardrailsAtDefaults(),
     datencguardrails: guardrailsAtDefaults(),
+    datefloorceiling: floorCeilingAtDefaults(),
   }
   /** Saved and opened as the vault does, so the style and the hold figure are proven to ride the codec. */
   const reopen = (d: ScenarioDraft): ScenarioDraft => {

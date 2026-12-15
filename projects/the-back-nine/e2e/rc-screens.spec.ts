@@ -7,6 +7,7 @@ import { ENGINE_PRICING_LEDGER } from '../src/engine/pricingVersion'
 import { DEV_SEEDS, DEV_VAULT_PASSPHRASE as DEV_PASSPHRASE, SEED_BUILD_YEAR } from '../src/ui/devSeeds'
 import { START_SETTINGS, chosenStresses, stressAsks, stressOffers, type StressBarId } from '../src/ui/workbench/useStress'
 import { householdStockWeight, isDateRoute, pricedStateForRun } from '../src/intake/intakeMap'
+import { formatPercent } from '../src/intake/moneyFormat'
 import { taxStressUnreached, type StressBases, type StressPlanFacts } from '../src/intake/stress'
 import { barDetail, barName, sizeBase, stressTrayView } from '../src/ui/screens/retirement/stressView'
 import { IN_FRAME_DISCLAIMER_ID } from '../src/ui/disclaimerId'
@@ -7675,7 +7676,7 @@ test.describe(`RC17 · Comparisons, Savings and Retirement Details on the phone 
 })
 
 // ── Gap 9's U8 · Retirement Details' spending-rule charts (the reacting-spending plan's U8, "Step 3 as ruled") ─────────
-// On the four rule seeds, in both futures, at his window and on the phone: the seed's rule chart drawn from its rule
+// On the five rule seeds, in both futures, at his window and on the phone: the seed's rule chart drawn from its rule
 // lane (Guardrails' pair, the check on the left; Floor and Ceiling's one chart), every required word present, visible,
 // unclipped and apart, every mark inside the frame, the legend never paged; and three checks of the picture itself
 // (insight 169: a chart's options are not its picture): each check bar's DRAWN height stands in the ratio of its own
@@ -7690,24 +7691,27 @@ const U8_SEEDS = [
   { seed: 'floorceiling', date: false },
   { seed: 'dateguardrails', date: true },
   { seed: 'datencguardrails', date: true },
+  // U11's B12: Floor and Ceiling on a still-working plan, its lead carrying the date sentence.
+  { seed: 'datefloorceiling', date: true },
 ] as const
 type U8Seed = (typeof U8_SEEDS)[number]
 
-/** The seed's own settings (the dev seed's style), so every required word is the composer's for this seed. */
+/** The seed's own settings (the dev seed's style), so every required word is the composer's for this seed: each setting at
+ *  its entry box's grain, as the composer prints it (U11's B6; every U8 seed starts from its worked-out share). */
 function u8Words(seed: string): { readonly style: 'guardrails' | 'floor-and-ceiling'; readonly charts: readonly { readonly id: string; readonly texts: readonly string[] }[] } {
   const s = (DEV_SEEDS as unknown as Record<string, { spendingStyle?: import('../src/shared/model').SpendingStyleV15 }>)[seed]!.spendingStyle!
   if (s.style === 'guardrails') {
     return {
       style: 'guardrails',
       charts: [
-        { id: 'rd-rule-check', texts: [slots.rdRuleCutLine(String(Math.round((1 + s.cutTriggerShare) * 100))), slots.rdRuleRaiseLine(String(Math.round((1 - s.raiseTriggerShare) * 100))), copy.rdRuleCut, copy.rdRuleRaise] },
+        { id: 'rd-rule-check', texts: [slots.rdRuleCutLine(formatPercent(1 + s.cutTriggerShare)), slots.rdRuleRaiseLine(formatPercent(1 - s.raiseTriggerShare)), copy.rdRuleCut, copy.rdRuleRaise] },
         { id: 'rd-rule-spend', texts: [copy.rdRuleTakenGuardrails, copy.rdRuleEntered, copy.rdRuleCut, copy.rdRuleRaise, copy.rdRuleSkip] },
       ],
     }
   }
   return {
     style: 'floor-and-ceiling',
-    charts: [{ id: 'rd-rule-limits', texts: [copy.rdRuleTakenFloorCeiling, copy.rdRuleEntered, slots.rdRuleLowerLimit(String(Math.round((1 - s.lowerShare) * 100))), slots.rdRuleUpperLimit(String(Math.round((1 + s.upperShare) * 100)))] }],
+    charts: [{ id: 'rd-rule-limits', texts: [copy.rdRuleTakenFloorCeiling, copy.rdRuleEntered, slots.rdRuleLowerLimit(formatPercent(1 - s.lowerShare)), slots.rdRuleUpperLimit(formatPercent(1 + s.upperShare))] }],
   }
 }
 
@@ -7838,7 +7842,7 @@ function assertRuleCheckPicture(p: Awaited<ReturnType<typeof ruleCheckPicture>>,
     const line = p[id]
     const name = p.legend.find((t) => t.startsWith(id === 'cut' ? 'Cut line:' : 'Raise line:'))
     if (line === null || name === undefined) continue
-    const pct = Number(/(\d+)%/.exec(name)![1])
+    const pct = Number(/([\d.]+)%/.exec(name)![1])
     const want = p.plot.bottom - (p.plot.height * pct) / top
     expect(line.height, `${who}: the ${id} line is level (one value in every open year)`).toBeLessThanOrEqual(4)
     expect(Math.abs(line.cy - want), `${who}: the ${id} line at ${line.cy.toFixed(1)}, its ${pct}% at ${want.toFixed(1)}`).toBeLessThanOrEqual(1.5)
@@ -8090,6 +8094,9 @@ test.describe(`Gap 9's U8 · a rule's chart beside an unstyled plan at his windo
     const f = await ruleFrame(page)
     console.log(`[u8-fit] budget two sides window: ${JSON.stringify({ lead: f.lead?.bottom, check: f.check, spend: f.spend, checkPlot: f.checkPlot, spendPlot: f.spendPlot, caveat: f.caveat })}`)
     console.log(`[u8-words] budget two sides steady window: ${JSON.stringify({ lead: f.lead?.text, check: f.checkNotes.map((n) => n.text), spend: f.spendNotes.map((n) => n.text), metrics: f.metrics.map((n) => n.text) })}`)
+    // The sentence that names the side is the what-if's (U11's B11): its steady quiet line or its odds pointer.
+    const named = [...f.checkNotes, ...f.metrics].map((n) => n.text)
+    expect(named.some((t) => t === slots.rdRuleSteadyNeverActs(copy.probabilityRuleSelfWhatIf) || t === slots.rdRuleOddsPointer(copy.probabilityRuleSelfWhatIf)), 'budget two sides: a sentence names “this what-if”').toBe(true)
     expect(f.lead!.bottom, 'budget two sides: the lead paragraph inside the first frame').toBeLessThanOrEqual(REAL.height)
     expect(Math.max(f.check!, f.spend!), 'budget two sides: both plots inside the first frame').toBeLessThanOrEqual(REAL.height)
   })

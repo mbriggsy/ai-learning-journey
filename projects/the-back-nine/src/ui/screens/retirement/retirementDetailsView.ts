@@ -54,7 +54,7 @@ import { copy, slots } from '../../copy'
 import { styleName } from '../../spendingStyleName'
 import { formatDeltaDollar, formatMmDollar, mmAxisFormatterFor } from '../../money'
 import { comparisonAxis, type ComparisonAxis } from '../tax/taxRunsView'
-import { floorCeilingChart, guardrailsChart, type FloorCeilingChartView, type GuardrailsChartView, type SideRule } from './ruleChartView'
+import { floorCeilingChart, guardrailsChart, ruleRanOutBeforeDrawn, type FloorCeilingChartView, type GuardrailsChartView, type SideRule } from './ruleChartView'
 import {
   agesIn,
   direction,
@@ -293,7 +293,8 @@ function ruleView(
     ruleDate: side.plan === true && input.planRuleDate !== undefined && input.planRuleDate.answerKey === rows.answerKey ? input.planRuleDate.when : null,
   }
   const view = rule.settings.style === 'guardrails' ? guardrailsChart(ruleInput) : floorCeilingChart(ruleInput)
-  if (view === null) return { ...menu, kind: 'words', words: slots.rdShareNone(input.future === 'steady') }
+  // No chart: a rule whose money ran out before its first retired year says so (U11's B3), else the plain words.
+  if (view === null) return { ...menu, kind: 'words', words: ruleRanOutBeforeDrawn(ruleInput) ?? slots.rdShareNone(input.future === 'steady') }
   return { ...menu, ...view, title, caption: futureCaption(input, [side]) }
 }
 

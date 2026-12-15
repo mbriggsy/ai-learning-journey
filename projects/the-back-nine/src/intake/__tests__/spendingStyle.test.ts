@@ -40,7 +40,7 @@ const NO_BUDGET = DEV_SEEDS.retired
 const BUDGET = DEV_SEEDS.budget
 
 /** U5 step 5's rule seeds, the only seeds that hold a style (their own pins are `devSeeds.test.ts`' rule-seed block). */
-const RULE_SEEDS: readonly string[] = ['budgetguardrails', 'floorceiling', 'dateguardrails', 'datencguardrails']
+const RULE_SEEDS: readonly string[] = ['budgetguardrails', 'floorceiling', 'dateguardrails', 'datencguardrails', 'datefloorceiling']
 
 describe('every existing dev seed builds exactly what it built before (R3, R26; the plan’s first test scenario)', () => {
   const keys = (Object.keys(DEV_SEEDS) as (keyof typeof DEV_SEEDS)[]).filter((k) => !RULE_SEEDS.includes(k))

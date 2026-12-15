@@ -381,6 +381,8 @@ describe('exposureForDraft — the working-year tax floor’s reach (ledger v12)
     'dateguardrails',
     // Gap 9's U7: `datenc`'s household on Guardrails, read through the W branch.
     'datencguardrails',
+    // U11's B12: `datesplit`'s household on Floor and Ceiling, read through the W branch.
+    'datefloorceiling',
   ] as const
   const withoutW = (d: ScenarioDraft): ScenarioDraft => {
     const { workingYearCost: _w, ...rest } = d

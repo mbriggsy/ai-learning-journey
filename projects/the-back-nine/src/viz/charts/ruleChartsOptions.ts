@@ -112,7 +112,20 @@ export function ruleLineSeries(line: RuleLineInput, axisOffset: number, halo: bo
   }
   return [
     ...(halo
-      ? [{ ...base, id: `rule-halo-${line.id}`, name: line.name, className: RULE_CLASSES.halo, zIndex: RULE_Z.halo, showInLegend: false, accessibility: { enabled: false }, data }]
+      ? [
+          {
+            ...base,
+            id: `rule-halo-${line.id}`,
+            name: line.name,
+            className: RULE_CLASSES.halo,
+            zIndex: RULE_Z.halo,
+            showInLegend: false,
+            // Hidden with its line when the legend hides it (U11's B7: left drawn, its ghost showed where a gridline ran close).
+            linkedTo: `rule-line-${line.id}`,
+            accessibility: { enabled: false },
+            data,
+          },
+        ]
       : []),
     {
       ...base,

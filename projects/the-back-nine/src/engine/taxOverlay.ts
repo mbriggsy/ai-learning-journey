@@ -173,6 +173,8 @@ import {
   type LedgerWorkingYear,
   type OneTimeInflowParams,
   type RetirementState,
+  type RunOutRetiredEntry,
+  type RunOutTailEntry,
   type StockShock,
   type TaxableYieldProfile,
   type TaxableYieldRates,
@@ -569,6 +571,16 @@ export interface TaxYearInputs {
    *  for the year the money runs out (`ranOut`). Needs tax on (it throws otherwise). A PURE
    *  OBSERVATION: byte-identical with or without it. */
   ledgerOut?: LedgerLoopRow[]
+  /** The year after a run-out's sink (`docs/plans/features/after-run-out-build-spec.md`, KTD1 to KTD4;
+   *  {@link RunOutTailEntry}). On a run that runs out in year D it receives the run-out year's entry, its shortfall from
+   *  the depletion test's own figures (copied at the break, KTD4), then one entry per retired year from D + 1 to the
+   *  run's last year: the tax and premiums that year's own income still pays with nothing left to draw, priced after the
+   *  loop by {@link priceRunOutTail} through the year's own context, the gross-up at net 0 on an empty pool and Medicare's
+   *  two-year income lookback continued on a copy of the history (KTD2). A run that lasts adds nothing. Needs tax on (it
+   *  throws otherwise, `ledgerOut`'s twin). Until the plan's U10 the tail throws on a year priced on the marketplace and
+   *  on a clamped working year after the run-out. ABSENT ⇒ no capture and no tail run: byte-identical by construction.
+   *  A PURE OBSERVATION: the tail writes nothing but its own entries. */
+  runOutTailOut?: RunOutTailEntry[]
 }
 
 /** The per-year healthcare observation arrays (P3·U11 — parallel, index-aligned, one entry per
@@ -2475,6 +2487,167 @@ function solveGrossWithdrawal(net: number, ctx: GrossUpContext): GrossUpSolution
   )
 }
 
+/** The year after a run-out (KTD4): what the run-out year's depletion test compared — the year's outflow and what it had
+ *  against it. The HSA branch: the gross withdrawal against the general accounts (each inherited ledger's paced cash and
+ *  tail room with them). The whole-total branch: the gross withdrawal, the HSA spend and any inherited balance leaving the
+ *  run, against the total at the year's top after any market drop. */
+interface RunOutCapture {
+  readonly outflow: number
+  readonly available: number
+}
+
+/** What {@link priceRunOutTail} reads (the year after a run-out's KTD1): the year loop's own function-scope streams and
+ *  run constants, Medicare's income history as the loop left it (copied, never written) and the run-out year's capture. */
+interface RunOutTailInputs {
+  readonly depletionYear: number
+  readonly capture: RunOutCapture
+  readonly horizon: number
+  readonly household: Household
+  readonly householdYears: readonly HouseholdYear[]
+  readonly medicareOnsetSimYear: readonly number[] | undefined
+  readonly priceShift: PriceShift
+  readonly taxRateFactor: number | undefined
+  readonly policy: DrawdownPolicy
+  readonly customOrder: readonly GeneralBucketKey[] | undefined
+  readonly ssBenefits: readonly number[]
+  readonly ongoingTaxableGrossUp: readonly number[]
+  readonly ongoingTaxableIrmaaOnly: readonly number[]
+  readonly ongoingInvestmentGrossUp: readonly number[]
+  readonly irmaaMagiOverride: readonly number[]
+  readonly irmaaMagiSeed: readonly number[]
+  readonly bridgeYearMask: readonly boolean[]
+  readonly medicareExtrasMonthly: readonly number[] | undefined
+  readonly enrolledPremium: readonly number[]
+  readonly workingYearOutsideIncome: readonly (WorkingYearOutsideIncome | undefined)[]
+  readonly partBPricingByT: readonly PartBYearPricing[] | undefined
+  /** The loop's healthcare gate: present exactly when healthcare is on. */
+  readonly acaTableFor: ((coverageYear: number) => AcaApplicablePercentageTable) | undefined
+  readonly irmaaMagiHistory: readonly number[]
+}
+
+/**
+ * The year after a run-out (`docs/plans/features/after-run-out-build-spec.md`, KTD1 and KTD2): the run-out year's entry
+ * and one entry per retired year from D + 1 to the run's last year, each priced exactly as the loop prices a funded year,
+ * with nothing left to draw:
+ *  - the tax is {@link solveGrossWithdrawal} at net 0 on an empty pool (no required withdrawal, conversion, basis, yield,
+ *    inherited ledger or home sale: the ledgers were emptied at the run-out and one-time money after it is forfeited),
+ *    in the year's own context ({@link overlayYearContext}: its filing, 65+ count, calendar year, price shift and living
+ *    ages, the first death included), with the run's tax factor; the gross is then that year's income tax alone;
+ *  - where healthcare is on, Medicare is {@link medicareChargeForYear} on the history, two years back, at that year's
+ *    filing status, and each year's own IRMAA income ({@link recordedIrmaaIncome}) is written to a COPY of the history
+ *    before any later year bills on it (D + 1 and D + 2 bill on the loop's own entries).
+ * Until the plan's U10 it throws on a clamped working year after the run-out and on a year priced on the marketplace.
+ * Pure: it writes nothing but the entries it returns.
+ */
+function priceRunOutTail(inputs: RunOutTailInputs): RunOutTailEntry[] {
+  const { depletionYear, capture, horizon, household, householdYears, medicareOnsetSimYear, priceShift, taxRateFactor, acaTableFor } = inputs
+  // ≥ 0 by each branch's test (the outflow exceeded what the year had); a non-finite one is a defect upstream.
+  const shortfall = capture.outflow - capture.available
+  if (!(Number.isFinite(shortfall) && shortfall >= 0)) {
+    throw new Error(`[taxOverlay] the run-out year's shortfall is not a finite figure at least 0 (${shortfall}) — a defect (the depletion test found the outflow over what the year had)`)
+  }
+  const entries: RunOutTailEntry[] = [{ t: depletionYear, kind: 'run-out', shortfall }]
+  const history = [...inputs.irmaaMagiHistory]
+  for (let t = depletionYear + 1; t < horizon; t++) {
+    if (inputs.workingYearOutsideIncome[t] !== undefined) {
+      throw new Error(
+        `[taxOverlay] the run-out tail reached sim year ${t}, a clamped working year — it does not walk working years yet (the year after a run-out's U10)`,
+      )
+    }
+    const regime = overlayYearContext(household, householdYears, t, priceShift, medicareOnsetSimYear)
+    const enrolled = inputs.enrolledPremium[t]
+    if (acaTableFor !== undefined && enrolled !== undefined && Number.isFinite(enrolled) && enrolled > 0 && regime.livingCount - regime.count65 > 0) {
+      throw new Error(
+        `[taxOverlay] the run-out tail reached sim year ${t}, a year priced on the marketplace — it does not price the marketplace yet (the year after a run-out's U10)`,
+      )
+    }
+    const ctx: GrossUpContext = {
+      drawPool: EMPTY_BUCKETS,
+      policy: inputs.policy,
+      ...(inputs.customOrder !== undefined ? { customOrder: inputs.customOrder } : {}),
+      rmd: 0,
+      conversion: 0,
+      taxableBasis: 0,
+      filing: regime.filing,
+      count65: regime.count65,
+      calendarYear: regime.calendarYear,
+      priceShift: regime.priceShift,
+      ssBenefit: inputs.ssBenefits[t] ?? 0,
+      bracketFillCeiling: Number.POSITIVE_INFINITY,
+      ongoingTaxable: inputs.ongoingTaxableGrossUp[t] ?? 0,
+      ongoingInvestment: inputs.ongoingInvestmentGrossUp[t] ?? 0,
+      ...(household.retirementState !== undefined ? { retirementState: household.retirementState } : {}),
+      minLivingAge: regime.minLivingAge,
+      ...(taxRateFactor !== undefined ? { taxRateFactor } : {}),
+    }
+    const solved = solveGrossWithdrawal(0, ctx)
+    let premiums: RunOutRetiredEntry['premiums'] = { acaNet: 0, medicare: 0, irmaaSurcharge: 0, medicareExtras: 0 }
+    if (acaTableFor !== undefined) {
+      if (inputs.partBPricingByT === undefined) {
+        throw new Error('[taxOverlay] the run-out tail has healthcare on with no Part B schedule — a defect (the loop binds it whenever healthcare is on)')
+      }
+      const charge = medicareChargeForYear({
+        household,
+        householdYears,
+        medicareOnsetSimYear,
+        t,
+        priceShift,
+        year: regime,
+        irmaaMagiHistory: history,
+        irmaaMagiSeed: inputs.irmaaMagiSeed,
+        irmaaMagiOverride: inputs.irmaaMagiOverride,
+        bridgeYearMask: inputs.bridgeYearMask,
+        partBPricing: inputs.partBPricingByT,
+        medicareExtrasMonthly: inputs.medicareExtrasMonthly,
+      })
+      premiums = { acaNet: 0, medicare: charge.cost, irmaaSurcharge: charge.surcharge, medicareExtras: charge.extras }
+      history[t] = recordedIrmaaIncome(inputs.irmaaMagiOverride[t], solved.components, inputs.ongoingTaxableIrmaaOnly[t])
+    }
+    entries.push({ t, kind: 'retired', tax: runOutYearTax(solved, ctx), premiums })
+  }
+  return entries
+}
+
+/**
+ * A tail year's tax as federal and state (KTD2's entry): the two producers {@link solveGrossWithdrawal} summed, read again
+ * on its converged components with the same arguments. With nothing drawn the year's pre-tax distribution, conversion
+ * and realized gain are 0, so the gross IS federal + state, bit for bit; a split that disagrees with the solve is a
+ * defect and throws.
+ */
+function runOutYearTax(solved: GrossUpSolution, ctx: GrossUpContext): RunOutRetiredEntry['tax'] {
+  const c = solved.components
+  const federal = ordinaryPlusCapitalGainsTax(
+    c.nonSSordinary + c.ssBenefitTaxable,
+    c.realizedGain,
+    c.realizedGain + ctx.ongoingInvestment,
+    ctx.filing,
+    ctx.count65,
+    ctx.calendarYear,
+    ctx.priceShift,
+    ctx.taxRateFactor,
+  )
+  const state =
+    ctx.retirementState !== undefined && isPricedState(ctx.retirementState)
+      ? stateIncomeTax({
+          state: ctx.retirementState,
+          filing: ctx.filing,
+          calendarYear: ctx.calendarYear,
+          priceShift: ctx.priceShift,
+          pretaxDistribution: 0,
+          conversion: 0,
+          ongoingTaxable: ctx.ongoingTaxable,
+          realizedGain: 0,
+          ssBenefitTaxable: c.ssBenefitTaxable,
+          minLivingAge: ctx.minLivingAge,
+          ...(ctx.taxRateFactor !== undefined ? { rateFactor: ctx.taxRateFactor } : {}),
+        })
+      : 0
+  if (federal + state !== solved.gross) {
+    throw new Error(`[taxOverlay] a run-out tail year's federal (${federal}) and state (${state}) tax do not sum to its gross-up (${solved.gross}) — a defect`)
+  }
+  return { federal, state }
+}
+
 /**
  * HOW THIS ENGINE PRICES THE PART-B PREMIUM ACROSS YEARS — the U14 trend-consumption witness.
  *
@@ -2667,6 +2840,7 @@ export function runTaxAwareDecumulation(
     balancesOut,
     healthOut,
     ledgerOut,
+    runOutTailOut,
     spendingRule: ruleLoop,
   } = taxInputs
   // Map gap 9 (KTD2, KTD6): the entered pass's record to write, or the rule's pass to run; each absent without a rule.
@@ -2686,6 +2860,11 @@ export function runTaxAwareDecumulation(
   // The year-by-year sink reads the year's filing status and tax, which exist only with tax on.
   if (ledgerOut && !config.taxEnabled) {
     throw new Error('[taxOverlay] the ledger sink (ledgerOut) requires taxEnabled — its rows read the year’s filing status and tax')
+  }
+  // The year after a run-out's sink prices each later year's tax, which exists only with tax on (KTD6: the spine and a
+  // tax-off run fill their tail by their own convention, never through this sink).
+  if (runOutTailOut && !config.taxEnabled) {
+    throw new Error('[taxOverlay] the run-out tail sink (runOutTailOut) requires taxEnabled — it prices each year after the run-out’s tax')
   }
 
   // The state-tax unit's overlay fail-loud backstop (the "BOTH validateParams AND the overlay
@@ -3142,6 +3321,9 @@ export function runTaxAwareDecumulation(
   // the reduction unconditional rather than dependent on a float identity.
   let state: PortfolioState = { stock: stockWeight * total0, bond: (1 - stockWeight) * total0 }
   let depletionYear: DepletionYear = NEVER_DEPLETED
+  // The year after a run-out (KTD4): the run-out year's depletion-test figures, copied at the break only when the tail's
+  // sink rides, for the tail to read after the loop. Undefined otherwise.
+  let runOutCapture: RunOutCapture | undefined
   // Build 2 (R8, KTD4): year 0's printed Left over on THIS path, fixed when year 0's check composes — the cap
   // every later year reads. Computed only when the saved left over is carried; undefined while year 0 is not a
   // checked year, so such a path credits nothing.
@@ -4219,6 +4401,17 @@ export function runTaxAwareDecumulation(
         ? grossWithdrawal > generalDrawableTotal(drawPool) + inheritedThisYear.draw.paced + inheritedThisYear.draw.tailRoom
         : grossWithdrawal > generalDrawableTotal(drawPool))
     ) {
+      // The year after a run-out (KTD4, the HSA branch): what the general accounts had against the gross. The HSA's
+      // qualified spend sits outside the gross and counts as paid (the HSA held it).
+      if (runOutTailOut !== undefined) {
+        runOutCapture = {
+          outflow: grossWithdrawal,
+          available:
+            inheritedThisYear !== undefined
+              ? generalDrawableTotal(drawPool) + inheritedThisYear.draw.paced + inheritedThisYear.draw.tailRoom
+              : generalDrawableTotal(drawPool),
+        }
+      }
       state = { stock: 0, bond: 0 }
       buckets = EMPTY_BUCKETS
       basis = 0
@@ -4246,14 +4439,18 @@ export function runTaxAwareDecumulation(
     const inheritedExit = inheritedThisYear?.exit ?? 0
     const yearEndTaxableCash =
       oneTimeThisYear !== undefined && oneTimeThisYear.total > 0 ? creditThisYear + oneTimeThisYear.total : creditThisYear
+    const yearOutflow = inheritedExit > 0 ? grossWithdrawal + hsaSpendThisYear + inheritedExit : grossWithdrawal + hsaSpendThisYear
     const step = stepYear(
       state,
       rs,
       rb,
-      inheritedExit > 0 ? grossWithdrawal + hsaSpendThisYear + inheritedExit : grossWithdrawal + hsaSpendThisYear,
+      yearOutflow,
       stockWeight,
       yearEndTaxableCash > 0 ? contributionTotal + yearEndTaxableCash : contributionTotal,
     )
+    // The year after a run-out (KTD4, the whole-total branch): the year's outflow against the total at its top after any
+    // market drop, read before the line below overwrites it.
+    if (step.depleted && runOutTailOut !== undefined) runOutCapture = { outflow: yearOutflow, available: totalValue(state) }
     state = step.state
     // Band fan (U6/U7): observe the post-step total — $0 exactly on the depletion year. Pure
     // observation; never perturbs the result (the reduce-to-spine fan byte-identity guard).
@@ -4480,6 +4677,41 @@ export function runTaxAwareDecumulation(
 
     // The year-by-year sink (U3): the funded year's row, once the ledgers are re-derived.
     recordLedgerRow?.(false)
+  }
+
+  // The year after a run-out (KTD1, KTD2): the run-out year's entry and each later year's tax and premiums, priced by a
+  // function that reads the loop's streams and returns entries, so nothing of the run above moves. Only with the sink.
+  if (runOutTailOut !== undefined && depletionYear !== NEVER_DEPLETED) {
+    if (runOutCapture === undefined || household === undefined) {
+      throw new Error('[taxOverlay] the run-out tail has no capture of its run-out year, or no household — a defect (the sink rides only with tax on, and each break copies its figures)')
+    }
+    runOutTailOut.push(
+      ...priceRunOutTail({
+        depletionYear,
+        capture: runOutCapture,
+        horizon,
+        household,
+        householdYears,
+        medicareOnsetSimYear,
+        priceShift,
+        taxRateFactor,
+        policy,
+        customOrder,
+        ssBenefits,
+        ongoingTaxableGrossUp,
+        ongoingTaxableIrmaaOnly,
+        ongoingInvestmentGrossUp,
+        irmaaMagiOverride,
+        irmaaMagiSeed,
+        bridgeYearMask,
+        medicareExtrasMonthly,
+        enrolledPremium,
+        workingYearOutsideIncome,
+        partBPricingByT,
+        acaTableFor,
+        irmaaMagiHistory,
+      }),
+    )
   }
 
   return {

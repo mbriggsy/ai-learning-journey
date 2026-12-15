@@ -1222,6 +1222,44 @@ export interface LedgerLoopRow {
   readonly ruleYear?: LedgerRuleYear
 }
 
+/**
+ * The year after a run-out (`docs/plans/features/after-run-out-build-spec.md`, KTD1 to KTD4): one year of the tax
+ * overlay's run-out tail, pushed into the optional sink `runTaxAwareDecumulation` takes (`TaxYearInputs.runOutTailOut`).
+ * On a future whose money runs out in year D the sink receives, in year order, the run-out year's entry
+ * ({@link RunOutYearEntry}, `t` = D), then one entry per retired year from D + 1 through the future's last year
+ * ({@link RunOutRetiredEntry}); a future that lasts adds nothing. Real dollars. Living spending is never here: the one
+ * helper `runOutYearPaid` (`@engine/spendingRule`) forms what a year paid for living from its entry and that year's rule
+ * terms (KTD3). It lives in this leaf, never in the overlay: the overlay imports `@engine/spendingRule`, so a type
+ * declared there and read by the helper would close an import cycle (`importCycles.test.ts` counts type-only imports).
+ * Observe-only: no figure of the run reads it, and a run without the sink never prices a year after its run-out.
+ */
+export type RunOutTailEntry = RunOutYearEntry | RunOutRetiredEntry
+
+/** The run-out year's entry (KTD4): what the year's depletion test found it could not pay. */
+export interface RunOutYearEntry {
+  readonly t: number
+  readonly kind: 'run-out'
+  /** What the year had to pay out less what it had (at least 0), from the depletion test's own figures: on the HSA
+   *  branch the gross withdrawal over the general accounts (the HSA paid its qualified spend); on the branch where the
+   *  whole total runs out, the gross withdrawal, the HSA spend and any inherited balance leaving the run over the total
+   *  at the year's top after any market drop. A floor on what living went unpaid: it counts the tax and premiums on draws
+   *  that never happened. The entry carries no tax or premiums of its own: that year paid tax on the whole pool drawn. */
+  readonly shortfall: number
+}
+
+/** A retired year after the run-out (KTD2 steps 1, 2 and 4): the tax and premiums the year's own income still pays, with
+ *  nothing left to draw. */
+export interface RunOutRetiredEntry {
+  readonly t: number
+  readonly kind: 'retired'
+  /** The income tax on the year's other income alone (the gross-up at net 0 on an empty pool), federal and state. */
+  readonly tax: { readonly federal: number; readonly state: number }
+  /** The year's premiums in the ledger row's four fields: the marketplace premium after its credit, the Medicare bill
+   *  (base Part B plus the income surcharge; `irmaaSurcharge` is part of `medicare`, never added beside it) and the
+   *  entered Part D / Medigap / Medicare Advantage premiums. */
+  readonly premiums: LedgerLoopRow['premiums']
+}
+
 /** Why a Guardrails year had no rails, so no test was read (the reacting-spending plan's KTD4; the engine's
  *  `guardrailsDue`). `ran-out-as-entered`: this future has run out of money on the spending as entered, so the
  *  steady-market reference is gone. `no-entered-dollars`: the spending as entered takes nothing from savings that
@@ -2182,7 +2220,7 @@ export interface TaxAwareDistribution {
    *  concentrates in the pre-65 ACA years and may barely move the portfolio median. */
   readonly lifetimeNetPremiumReal: readonly number[]
   /** Σ Medicare cost actually paid across the path's funded years (real $; base Part B + IRMAA +
-   *  the Part D / Medigap / MA extras, per enrolled person — `taxOverlay.ts:4237`; P3·U11), an
+   *  the Part D / Medigap / MA extras, per enrolled person — `taxOverlay.ts:4430`; P3·U11), an
    *  addend of the pay-less-tax all-in cost. Same accrual rule as its siblings. */
   readonly lifetimeMedicareCostReal: readonly number[]
   /** The inherited IRAs' summed balance at the path's horizon end (real $; the Act 5 plan's U12) — counted

@@ -62,6 +62,7 @@ import {
   RULE_LIMIT, RULE_NO_VALUE, RULE_RATIO_TOLERANCE,
   type DepletionYear,
   type LedgerRuleYear, type RuleHeldCause, type RuleHeldRecord, type RuleLimitBase, type RuleNoRailsCause,
+  type RunOutTailEntry,
   type SpendingRule,
   type SpendingRuleFacts,
   type SpendingRuleRead,
@@ -1485,6 +1486,85 @@ export function foldRuleFuture(bins: RuleReadingBins, p: number, pass: Pick<Rule
       if (depletionYear !== NEVER_DEPLETED && t >= depletionYear) bins.survivorRanOutByYear[t]!++
     }
   }
+}
+
+/** What {@link runOutYearPaid} reads (the year after a run-out's KTD3). */
+export interface RunOutYearRead {
+  /** The year's entry from the tax overlay's run-out tail. */
+  readonly entry: RunOutTailEntry
+  /** The year's rule terms (`cashTermsForYear`'s `spendingRuleTerms`). */
+  readonly terms: SpendingRuleYearTerms
+  /** The rule's last recorded ratio, its ask in the run-out year (`RuleFutureTally.ratio[D]`). */
+  readonly last: number
+  /** The run-out year's recorded delta (`RuleFutureTally.delta[D]`), read on the run-out year's entry only. */
+  readonly runOutDelta: number
+}
+
+/** What a year after the money runs out paid for living ({@link runOutYearPaid}). */
+export interface RunOutYearPaid {
+  /** The year's living spending paid, real dollars: at least 0, never above the year's ask (the run-out year) or the
+   *  cap (a later year). */
+  readonly living: number
+  /** That over the year's living spending as entered, never above `last`; `last` itself in a year with no living
+   *  spending as entered. */
+  readonly ratio: number
+}
+
+/**
+ * What a year from a future's run-out year on paid for living (the year after a run-out's KTD3), from the tax overlay's
+ * run-out tail entry for the year and the year's rule terms. Every reader calls this one helper. Two branches, by the
+ * entry's kind:
+ *
+ *  1. THE RUN-OUT YEAR (KTD4): the rule's ask that year, `L + runOutDelta` (its recorded living), less what the depletion
+ *     test found unpaid. Where income exceeded the year's spending at the recorded level the net was held at 0, and that
+ *     income pays toward the shortfall first:
+ *
+ *         surplus = max(0, −(netUnclamped + runOutDelta))
+ *         living  = clamp(ask − max(0, shortfall − surplus), 0, ask)
+ *
+ *     a floor (the shortfall counts the tax and premiums on draws that never happened) that can never sit above the ask
+ *     and never disagrees with the verdict that the year ran out.
+ *  2. A YEAR AFTER IT (KTD2, A1, A2): what the year's income leaves once its tax, premiums, held medical and loans are
+ *     paid, capped at the rule's last ask:
+ *
+ *         left   = (living − netUnclamped) − tax − premiums
+ *         living = clamp(left, 0, last × L)
+ *
+ *     `living − netUnclamped` is exactly the year's income less the held medical and the loans (`cashTermsForYear` forms
+ *     `living` as spending less the medical before the loans join, and `netUnclamped` as spending with the loans less every
+ *     income), so no year-terms field is new. The premiums are the marketplace premium after its credit, the Medicare bill
+ *     (its surcharge already inside it) and the extras.
+ *
+ * A year with no living spending as entered (`L` = 0) reads `last` as its ratio, its old value, never 0 ÷ 0 and never the
+ * 1 a funded year with no living reads. THROWS on a figure that is not finite, a negative `last` or a negative shortfall,
+ * tax or premium: the rule's pass catches it and the reading reads unread (KTD6 of the parent plan).
+ */
+export function runOutYearPaid(read: RunOutYearRead): RunOutYearPaid {
+  const { entry, terms, last, runOutDelta } = read
+  if (!finiteTerms(terms) || !Number.isFinite(last) || last < 0 || !Number.isFinite(runOutDelta)) {
+    throw new Error('[spendingRule] runOutYearPaid: the year’s terms, the last ratio or the run-out year’s delta are not finite numbers (or the ratio is under 0)')
+  }
+  const L = terms.living
+  const ratioOf = (living: number): number => (L > 0 ? Math.min(last, living / L) : last)
+  if (entry.kind === 'run-out') {
+    if (!(Number.isFinite(entry.shortfall) && entry.shortfall >= 0)) {
+      throw new Error(`[spendingRule] runOutYearPaid: year ${entry.t}'s shortfall is not a finite figure at least 0`)
+    }
+    const ask = L + runOutDelta
+    const surplus = Math.max(0, 0 - (terms.netUnclamped + runOutDelta))
+    const living = Math.min(ask, Math.max(0, ask - Math.max(0, entry.shortfall - surplus)))
+    return { living, ratio: ratioOf(living) }
+  }
+  const { federal, state } = entry.tax
+  const { acaNet, medicare, medicareExtras } = entry.premiums
+  if (![federal, state, acaNet, medicare, medicareExtras].every((x) => Number.isFinite(x) && x >= 0)) {
+    throw new Error(`[spendingRule] runOutYearPaid: year ${entry.t}'s tax or premiums are not finite figures at least 0`)
+  }
+  const left = L - terms.netUnclamped - (federal + state) - (acaNet + medicare + medicareExtras)
+  const cap = last * L
+  if (left >= cap) return { living: cap, ratio: last }
+  const living = Math.max(0, left)
+  return { living, ratio: ratioOf(living) }
 }
 
 /** What a year's recorded living spending stood at ({@link RULE_LIMIT}): Floor and Ceiling's lower limit

@@ -2,6 +2,7 @@
 title: The year after a run-out - Plan
 type: feat
 date: 2026-12-15
+deepened: 2026-12-15
 artifact_contract: ce-unified-plan/v1
 product_contract_source: ce-plan-bootstrap
 execution: code
@@ -26,7 +27,7 @@ execution: code
   1. A hand fixture disagrees with the engine. Fix the engine or the derivation; never re-pin to the engine's number.
   2. Any figure of a run as entered moves: a byte-identity test fails, or the weekly identity run moves a key or arm no commit predicted.
   3. A moved rule figure rises (U4's field-by-field compare finds a per-year ratio above its old value). The cap (A2) has failed; fix it before U5.
-  4. The tail slows `dateguardrails`' final date search by more than 10% in node (U1's timing against U3's). Re-plan the reach before U4.
+  4. The tail slows `dateguardrails`' final date search by more than 10% in node (the median of three timings, U1's against U3's and U4's). Re-plan the reach before the next unit.
   5. U5 finds a form a council ruled (the run-out-led caption, fact 2's pinned form, the never-below sentence) losing its premise or its reach on a shipped reading. Take that form to `/council` with the measurement before U6.
   6. A words unit's widest form does not fit Probability's first frame at 1440×731 or the phone's on either route. Take the seat to `/council`; never trim content to fit.
 
@@ -53,7 +54,7 @@ D7 says use it: every figure such a year needs is entered (the other income, the
 - R3. Years after a run-out that fall before the rule's start year (a run-out while someone still works) stay the plan's own year, as today; the pricing carries Medicare's income history through them (A4).
 - R4. No figure of any run as entered moves, and no market draw is added. The run's depletion years, survival, balance fan, health readout, lifetime totals and ledgers are unchanged, proven key for key.
 - R5. The priced years use the run's own price shift, tax factor, filing status by year (the first death included) and Medicare's two-year income lookback, exactly as the loop prices a funded year.
-- R6. A defect in the pricing reads the rule unread (the parent plan's KTD6), never the entered answer, and never a silent fallback to the old figure.
+- R6. A defect in the pricing reads the rule unread (the parent plan's KTD6), never the entered answer, and never a silent fallback to the old figure. The pricing never throws on inputs the loop accepted: on the date route an unread rule voids the rule's date.
 
 **The rule's reading counts them**
 
@@ -97,15 +98,20 @@ D7 says use it: every figure such a year needs is entered (the other income, the
 
 ### Key Technical Decisions
 
-- KTD1. **The tail is priced inside `runTaxAwareDecumulation`, in a fenced block after the year loop ends on a run-out, and writes only to its own sink.** The block runs only when the caller passes the new optional sink (`runOutTailOut`), so a run without it is byte-identical by construction. It is the only place where the private gross-up (`solveGrossWithdrawal`), Medicare's income history (`irmaaMagiHistory`, a local of the loop), the Part B schedule, the marketplace streams and the stresses' `priceShift` and `taxRateFactor` are all in scope. It never pushes into `healthOut`, `balancesOut` or `ledgerOut`, never accrues a lifetime total, and never calls `rulePassNet` or `rulePassSettle`.
-- KTD2. **The sink records each year's money parts; the engine's caller forms living.** For each year from the run-out year to the future's last year the overlay records: the federal plus state income tax on that year's income alone (`solveGrossWithdrawal` with net 0 and `EMPTY_BUCKETS`, passing `provisionalOnly` and `rateFactor` exactly as the loop does), Medicare's cost and extras (`medicareChargeForYear`, the filing status lagged as the loop lags it), the marketplace premium after its credit for anyone under 65 (`solveAcaFundedGross`), a working-year marker, and for the run-out year itself its shortfall (KTD4). It extends its own copy of the income history with each priced year's recorded income (`recordedIrmaaIncome`), so year D+3 on bills on priced years and D+1, D+2 on the loop's entries. `simulate.ts` adds the year's income, held medical and loans from the same `cashTermsForYear` call that set the year's terms.
-- KTD3. **One pure helper turns a tail year into living paid, and every reader calls it.** Given the sink's year, that year's cash terms, the rule's last recorded ratio and the year's living as entered, it returns `{ living, unpaid }`: left = income − tax − premiums − held medical − loans; living = left clamped to [0, last × living as entered] (A2); unpaid = max(0, −left). The held medical is the one figure the rule's living already excludes (`cashTermsForYear`'s `m`); the builder exposes it on `SpendingRuleYearTerms` if it is not there, never re-derives it. The helper lives in `src/engine/spendingRule.ts` beside `foldRuleFuture`.
-- KTD4. **The run-out year's living paid comes from the depletion test's own figures.** The shortfall is that branch's gross (plus the HSA spend and any inherited exit in the `stepYear` branch) less that branch's available figure; living paid = max(0, the rule's recorded living − shortfall); unpaid = max(0, shortfall − recorded living). It cannot disagree with the engine's verdict that the year ran out, and it is never above the ask.
-- KTD5. **The fold reads living paid for every retired year from the run-out on.** `foldRuleFuture`'s per-year loop replaces `last` (the run-out year's ask) with the helper's ratio for `t ≥ max(D, startYear)`; years before `startYear` push 1 as today (R3). The lowest-ratio family, every on-a-limit count, `yearBelowPlan`, `yearsAbovePlan` and `limitsMet` are untouched (A3). `ranOutByYear` and `survivorRanOutByYear` stay. A run-out future on the overlay with no tail entry for a year it needs throws inside the rule pass's `try` (R6).
-- KTD6. **The spine's rule pass gets a tail too, by its own convention.** On the spine (`runDecumulation`, no tax engine; a degenerate household in the app, and the spine twin in tests) `simulate.ts` fills the tail from cash terms alone, tax and premiums 0. A test pins that convention; the overlay never falls back to it.
-- KTD7. **Fact 3's figure is reduced in the engine onto `SpendingRuleFacts`** as a new optional field, present only where some future has a year after its run-out: for each base (both living; one on their own), the median over every (future, year) pair after a run-out (the run-out year left out) of living paid, the median of the plan's living over the same pairs, the count of those years and of their futures, and the count of years with nothing left for living. It rides `DateRuleOutcome.facts` on both routes and the wire field by field (A5).
-- KTD8. **The rule chart's figure is a sibling of `enteredLivingFromRuleRunOut`.** `Distribution.ruleLivingFromRunOut?: { fromT; living[] }`, written in the same `try` under the same lost-future gate, from the rule-track ledger run's tail and the helper; the wire carries it the same way. Its proof is unit tests: the identity tool never records a rule-track run (`scripts/engine-sweep/record.ts`, `recordTable`).
-- KTD9. **Three engine commits, each with its own proof.** U2: the pricer, the sink and the helper, called by nothing (`engine identity: predicts none`). U3: the rule pass and the rule-track ledger run pass the sink, nothing on the many-futures path reads it, and `ruleLivingFromRunOut` is added (`predicts none`; the Monday run is IDENTICAL on every key with no strip). U4: the fold and the reducer read it (`predicts` `spine.rule` and `spine.ruleSummary` on `budgetguardrails`, `floorceiling` and `recbudgetguardrails`; `provisional.rule`, `final.rule`, `deep.rule` and `deep.ruleSummary` on `dateguardrails`, `datencguardrails` and `datefloorceiling`; every other arm and every unstyled key IDENTICAL), with the builder's field-by-field compare outside the repo showing only `medianRatioByYear`, `survivorMedianRatioByYear`, `drift.ratio`, `survivorDrift.ratio` and the new fact-3 field moved, each moved ratio at or below its old value.
+- KTD1. **The tail is priced inside `runTaxAwareDecumulation`, after the year loop ends on a run-out, in a module-private function that writes only to its own sink.** Two facts decide the home: Medicare's income history (`irmaaMagiHistory`) is a loop local the result never returns, and `solveGrossWithdrawal` is module-private; pricing outside would replay the loop's context assembly in a second place, where it can drift. The function sits beside `solveGrossWithdrawal`, takes one read-only input record (the function-scope streams: `ssBenefits`, `ongoingTaxableGrossUp`, `ongoingTaxableIrmaaOnly`, `ongoingInvestmentGrossUp`, `irmaaMagiOverride`, `irmaaMagiSeed`, `bridgeYearMask`, `medicareOnsetSimYear`, `medicareExtrasMonthly`, `slcsp`, `enrolledPremium`, `householdYears`, `workingYearOutsideIncome`; `partBPricingByT`, `acaTableFor`, `priceShift`, `taxRateFactor`, `horizon`, `policy`, `customOrder`, the household; a copy of the history; the run-out year's capture, KTD4) and returns the year entries, so "writes only its sink" is a function boundary. It never writes `state`, `buckets`, `basis`, `depletionYear`, a lifetime total, `healthOut`, `balancesOut`, `ledgerOut`, the probe, the result or the rule's tally, and never calls `rulePassNet` or `rulePassSettle`. It runs only when the caller passes the new optional sink (`runOutTailOut`), so a run without it is byte-identical by construction. The sink's type lives in `src/shared/model.ts`: `taxOverlay.ts` imports `@engine/spendingRule`, so a type declared in the overlay and read by the helper would be an import cycle (`importCycles.test.ts` counts type-only imports).
+- KTD2. **The sink records each year's tax and premiums; it never forms living.** For each year from D + 1 to the future's last year:
+  1. *A retired year* prices tax with `solveGrossWithdrawal` at net 0 on this context: `drawPool` = `EMPTY_BUCKETS`; `rmd`, `conversion` and `taxableBasis` 0; `bracketFillCeiling` +Infinity; `policy` and `customOrder` as given; `ssBenefit`, `ongoingTaxable` and `ongoingInvestment` from the year's streams; `filing`, `count65`, `calendarYear`, `priceShift` and `minLivingAge` from `overlayYearContext`; `retirementState` and `taxRateFactor` spread as the loop spreads them. `workingYear`, `inherited`, `homeSale` and `taxableYield` are absent (no clamp after the start year; the ledgers are emptied at the run-out; one-time money is forfeited; no taxable balance). The year's tax is that gross at net 0, never the marketplace solve's gross by itself, which holds the premium.
+  2. Where healthcare is on (the loop's gate, `acaTableFor !== undefined`), Medicare's cost and extras come from `medicareChargeForYear` with the filing status lagged as the loop lags it, and anyone under 65 on the marketplace pays the premium after its credit from `solveAcaFundedGross` (below 100% of the poverty line, the full premium).
+  3. *A clamped working year* after the run-out prices nothing; it prepares the working-year floor from `workingYearOutsideIncome[t]` exactly as the loop does, so its history entry carries the taxable Social Security a provisional income with the pay in it implies, and records a working marker (U10). A floor-less entry would bill Medicare too low two years on: the rosy direction.
+  4. A history entry (`recordedIrmaaIncome`) is written for every year from D + 1 on, before any later year bills on it; D + 1 and D + 2 bill on the loop's own entries (D's being the whole pool drawn).
+  5. The run-out year's entry carries its shortfall (KTD4) and no income-only tax: that year paid tax on the whole pool drawn.
+- KTD3. **One pure helper turns a tail year into living paid, and every reader calls it.** It lives in `src/engine/spendingRule.ts` beside `foldRuleFuture`. Given the sink's year, that year's rule terms, the rule's last recorded ratio and the year's living as entered, it returns `{ living, unpaid }`: left = (`living` − `netUnclamped`) − tax − premiums, since `living − netUnclamped` is exactly the year's income less the held medical and the loans (`cashTermsForYear` forms `living` = spending − medical before the loans join and `netUnclamped` = spending with the loans less every income); living = left clamped to [0, last × living as entered] (A2); unpaid = max(0, −left). A year with no living spending as entered counts as ratio 1, the fold's existing convention (`livingRatioAt`), never 0 ÷ 0. No new year-terms field: a U2 test pins the identity against `cashTermsForYear`'s own `nonPortfolioIncomeReal`, `loanReal` and medical on a household with a loan and held medical.
+- KTD4. **The run-out year's living paid comes from the depletion test's own figures, captured before the break.** At each of the two `depletionYear = t` sites the loop copies, only when the sink is present, the year's gross, HSA spend, inherited exit and the branch's available figure into a function-scope holder. On the `stepYear` branch the available figure is the total at the year's top after any market drop, read before `state = step.state` overwrites it; on the HSA branch it is the general pool plus each inherited ledger's paced cash and tail room, and the HSA's qualified spend counts as paid (the HSA held it). The shortfall = gross (plus the HSA spend and the inherited exit on the `stepYear` branch) − available. Where income exceeded the year's spending at the recorded level the net was held at 0, so the surplus = max(0, −(`netUnclamped` + the recorded delta)) is added back: living paid = clamp(recorded living − max(0, shortfall − surplus), 0, recorded living); unpaid = max(0, shortfall − surplus − recorded living). Both are in the rule's own dollars (R5t makes the recorded living and the money delta give the same net). It can never disagree with the verdict that the year ran out, and never sits above the ask.
+- KTD5. **The fold reads living paid for every retired year from the run-out on, in the two per-year pushes only.** For each year from max(D, startYear) on, D included, the helper's ratio enters `ratiosByYear` and (from the first death) `survivorRatiosByYear`, in place of `tally.ratio[D]` for D and `last` after it. `tally.ratio`, the lowest-ratio scan (which reads D's ask), `limitsMet`, `yearOnLimit`, `yearBelowPlan`, `yearsAbovePlan`, the tie representative and both run-out counts read the tally as today, so fact 2 does not move (A3). Years before `startYear` push 1 (R3). The priced tail rides on `RulePass` as a new field, so the fold's `Pick<RulePass, …>` grows and its call site in `simulate.ts` is untouched. For a run-out future the field is required: a missing year, or a year at or after the start year marked working, throws inside the rule pass's `try` (R6).
+- KTD6. **The spine and a tax-off overlay take the tail by their own convention.** The sink requires tax on (an entry throw, `ledgerOut`'s twin); `simulate.ts` passes it only to a tax-on overlay. On the spine (`runDecumulation`; a degenerate household in the app, the spine twin in tests) and on a tax-off overlay (a test and direct-caller shape; the app always sets `taxEnabled: true`), `simulate.ts` fills the tail from the rule terms alone, tax and premiums 0, which is also the overlay's tax-off arithmetic, so the reading's reduce-to-spine identity holds. The spine's run-out-year shortfall is that year's net less `tally.opening[D]`, with no sink and no change to `runDecumulation`.
+- KTD7. **Fact 3's figure is gathered while futures come in and reduced in `finishRuleReading`.** `reduceRuleFacts` takes only a `SpendingRuleRead`, which by contract holds no per-future-per-year array, so per-base bins live in `RuleReadingBins` and never cross a wire. `finishRuleReading` reduces them with its injected median into an optional run-level block on `SpendingRuleRead` (present only where some future has a year after its run-out): for each base, the median over every (future, year) pair from max(D + 1, startYear) on of living paid, the median of living as entered over the same pairs, the count of those years and of their futures, and the count of years with nothing left for living (read at the cent, `toCents`). The bases are "everyone living" and "one of you on your own"; a household of one lands in the first, R9's convention. `reduceRuleFacts` copies the block onto `SpendingRuleFacts`. `Distribution.rule` carries it by a copy function the `limitsMet` way (`copyLimitsMet`), never a transfer buffer, so the round-trip test's buffer count stays 31; `ruleSummary` and `DateRuleOutcome.facts` carry the facts by structured clone with no wire code.
+- KTD8. **The rule chart's figure is a sibling of `enteredLivingFromRuleRunOut`.** `Distribution.ruleLivingFromRunOut?: { fromT; living[] }`, written in the same `try` under the same lost-future gate, from the rule-track ledger run's tail and the helper; it rides where `enteredLivingFromRuleRunOut` rides (`simulate.ts`' result gate, `engineProtocol.ts`, `engineWire.ts`). A lost future never runs out before the start year: before it the rule's pass returns the literal net (`rulePassNet`), so both passes would run out together. Its proof is unit tests: the identity tool records only the table's two views, never the rule lane (`scripts/engine-sweep/record.ts`, `recordTable`).
+- KTD9. **Four engine commits, each with its own proof.** U2: the retired-year pricer, the sink, the run-out-year capture and the helper, called by nothing (`engine identity: predicts none`). U10: the marketplace years and the working-year walk (`predicts none`). U3: the rule pass and the rule-track ledger run pass the sink, the spine and tax-off convention, and `ruleLivingFromRunOut`; nothing on the many-futures path reads the tail (`predicts none`; proof: U2's presence test plus the builder's frozen-copy compare at 2,000 futures on the six styled keys against U10's commit, recorded in the commit). U4: the fold and `finishRuleReading` read it (`predicts` `spine.rule` and `spine.ruleSummary` on `budgetguardrails`, `floorceiling` and `recbudgetguardrails`; `provisional.rule`, `final.rule`, `deep.rule` and `deep.ruleSummary` on `dateguardrails`, `datencguardrails` and `datefloorceiling`; every other arm and every unstyled key IDENTICAL; no `ENGINE_PRICING_LEDGER` row, since no pricing family names a rule-reading figure, and no `SOLVER_CODE_VERSION` bump, since the solver strips the rule). U4's field-by-field compare freezes U10's commit as its base, so a U3 move inside a predicted arm shows as an unexpected field; only `medianRatioByYear`, `survivorMedianRatioByYear`, `drift.ratio`, `survivorDrift.ratio` and the new block may move, each ratio at or below its old value. A predicted arm on a key with no rule run-outs may read IDENTICAL, which is no fault.
 - KTD10. **The Methodology row names the basis.** What goes in (Social Security, pensions, other income; federal and state income tax; Medicare with its surcharge and extras; the marketplace premium after its credit; the held medical; loans) and what is left out (Medicaid and low-income Medicare help; one-time money and deposits after a run-out; an HSA left at an HSA run-out; claiming Social Security earlier than planned), beside `slots.settingsSpendRuleEnds` in `src/ui/screens/settings/spendRuleRows.ts`.
 
 ### High-Level Technical Design
@@ -135,6 +141,16 @@ What one future's years read after this build:
 | The run-out year D (retired) | living paid from the depletion test's figures | KTD4 |
 | D+1 to the last year (retired) | living paid, capped at the last ask | KTD2, KTD3 |
 
+### System-Wide Impact
+
+- **Passes.** Only the rule's pass carries the sink, and only on a tax-on overlay. The entered pass, the essentials (floor) pass, the band re-run and every rule-stripped run (`planAsEntered`: the solver, the spend solve, the date band, the table's two views, the health sheet, the tax-winner, tax-baseline and claims copies) are byte-identical, so no headline, date, band, fan, health readout, lifetime total, ledger row or ranking moves.
+- **The rule's reading.** Only `medianRatioByYear`, `survivorMedianRatioByYear`, `drift.ratio`, `survivorDrift.ratio` and the new fact-3 block move, each at or below its old value (KTD5, KTD9). Fact 2 and `copy.settingsSpendRuleIncome`'s quoted figure do not move.
+- **The date sweep.** Each candidate's facts move as above; the entered date, the floor and lifestyle tracks, the band and the rule's curve and date keep their values, since the rule pass's run-out years and survival are unchanged. A throw in the tail or in a new reducer guard reads the rule unread, and on the date route that voids the rule's date and curve (`dateSearch.ts`), so the tail must never throw on inputs the loop accepted (R6). U3's IDENTICAL compare is that proof across every styled seed.
+- **Copies.** On the retired route the what-if tray and a kept what-if in the compare slot keep the rule, stress copies included (`whatIfRun.ts` `copyRunFor`), so they run the tail and their facts move like the plan's. Date-route copies drop the rule, as today.
+- **Saved plans.** No persisted field and no new input on `SimulationParams`; a saved plan recomputes under current code. No `ENGINE_PRICING_LEDGER` row, no `SOLVER_CODE_VERSION` bump, and the pricing witness is unchanged (it reads `cashTermsForYear(...).net` only).
+- **Stresses.** The tail reads the run's own `taxRateFactor` and price shift; the lifespan stress lengthens the horizon it walks; market shocks never reach it (it reads no return).
+- **Cost.** The tail runs in every date candidate's rule pass, the deep run, the rule lane and every kept retired copy (stop condition 4).
+
 ### Assumptions
 
 These are the pilot's bets, made without a confirming read; each says what would change it.
@@ -149,7 +165,7 @@ These are the pilot's bets, made without a confirming read; each says what would
 ### Alternatives Considered
 
 - **Continue the year loop past the run-out.** Rejected: every existing sink (the health readout's medians, the balance fan, the ledgers, the lifetime totals) would see the new years unless each were fenced, and `foldRuleFuture`'s length check would throw.
-- **A separate pass in `simulate.ts` after the run.** Rejected: it needs the private gross-up exported and Medicare's income history returned from the loop, and an exported pricer with a changed body reds `pricingWitness.test.ts`.
+- **A separate pass in `simulate.ts` after the run.** Rejected: it needs the private gross-up exported and Medicare's income history returned from the loop, and it replays the loop's context assembly in a second place, where the two can drift.
 - **Re-rank fact 2 by each future's lowest paid year.** Rejected for this plan (A3).
 
 ### Risks
@@ -164,7 +180,7 @@ These are the pilot's bets, made without a confirming read; each says what would
 
 ### Sequencing
 
-U1 → U2 → U3 → U4 → U5 → U6 and U7 (either order) → U8 → U9. The weekly identity run lands between commits as its Monday falls; U4 should land after a Monday run that reads U3 IDENTICAL where the calendar allows, and otherwise U4's prediction line names U3's none beside its own moves.
+U1 → U2 → U10 → U3 → U4 → U5 → U6, U7 and U11 (any order; U11 needs only U4) → U8 → U9. Each engine commit carries its own proof (KTD9); U4's compare is based on U10's commit, so U4 need not wait for a Monday run.
 
 ---
 
@@ -175,150 +191,179 @@ U1 → U2 → U3 → U4 → U5 → U6 and U7 (either order) → U8 → U9. The w
 - **Goal:** the counts and timings every later unit is judged against, taken before any engine change.
 - **Requirements:** R13; A4, A6.
 - **Dependencies:** none.
-- **Files:** `docs/decisions/after-run-out-measure.md` (new: the method, the tables, the commit measured); the probe outside the repo, in the session's record folder.
+- **Files:** `docs/decisions/after-run-out-measure.md` (new: the method, the tables, the commit measured); the probe in the session's record folder, outside the repo.
 - **Approach:**
   1. Freeze HEAD by `git archive` (insight 148) and probe through the app's own calls, at the app's path counts.
-  2. For each rule seed and `recbudgetguardrails`, and at every stop year `dateguardrails`, `datencguardrails` and `datefloorceiling` read: futures that run out, the sum of years from each run-out to its future's end, run-outs before the start year, run-outs before a living person's claim year among the futures fact 1 and fact 4 read at their ages, HSA-branch run-outs, years under 65 below the poverty line after a run-out, and forfeited one-time money.
-  3. Time `dateguardrails`' final date search in node, alone, three times.
+  2. For each styled key (the five rule seeds and `recbudgetguardrails`), and at every stop year the date rule seeds read: futures that run out, the sum of years from each run-out to its future's end, run-outs before the start year, run-outs before a living person's claim year among the futures fact 1 and fact 4 read at their ages, HSA-branch run-outs, years under 65 below the poverty line after a run-out, and forfeited one-time money.
+  3. Time `dateguardrails`' final date search in node, alone, three times (the median is the base), and one retired styled what-if copy.
 - **Test expectation:** none -- a measurement that changes no code.
 - **Verification:** the record holds every table with the commit it was taken at.
 
-### U2. The tail pricer, its sink and the helper
+### U2. The retired-year pricer, the run-out-year capture and the helper
 
-- **Goal:** the engine can price every year after a run-out, proven against independent derivations, with no caller yet.
-- **Requirements:** R1, R2, R3, R5, R6; KTD1, KTD2, KTD3, KTD4, KTD6.
+- **Goal:** the engine can price every retired year after a run-out and the run-out year itself, proven against independent derivations, with no caller yet.
+- **Requirements:** R1, R2, R5; KTD1, KTD2 (steps 1, 2 for Medicare, 4, 5), KTD3, KTD4.
 - **Dependencies:** U1.
-- **Files:** `src/engine/taxOverlay.ts` (the fenced block, the sink option), `src/shared/model.ts` (the sink's type, documented as `enteredLivingFromRuleRunOut`'s doc is), `src/engine/spendingRule.ts` (the helper), `src/engine/simulate.ts` (only if `SpendingRuleYearTerms` must expose the held medical), `src/engine/__tests__/runOutTail.test.ts` (new).
+- **Files:** `src/engine/taxOverlay.ts` (the module-private tail function, the sink option, the two break-site captures), `src/shared/model.ts` (the sink's type, documented as `enteredLivingFromRuleRunOut`'s doc is), `src/engine/spendingRule.ts` (the helper), `src/engine/__tests__/runOutTail.test.ts` (new).
 - **Approach:**
-  1. Add the optional sink to the overlay's options; with it absent the block never runs.
-  2. After the loop, when `depletionYear` is set and the sink is present, walk D to the horizon: a working year (clamped) writes the income history from `irmaaMagiOverride` and the income-only components and records the marker; a retired year prices tax, Medicare and the marketplace premium as KTD2 says and records them.
-  3. Record D's shortfall from whichever depletion branch fired (KTD4).
-  4. Write the helper (KTD3) and the spine's convention (KTD6).
-- **Execution note:** write each fixture's expected figure by hand from the outside source before running the engine on it.
-- **Patterns to follow:** the gross-up's own calls in the loop; `spendingRuleTrack.test.ts`' "a lost future's later years as entered…" block for a hand-worked household; `taxOverlay.test.ts`' Pub 915 block; `medicarePricing.test.ts`' lookback crossing; `taxOverlay.test.ts`' M3 Slice 5 for the marketplace credit; `stateTax.test.ts` for NC, PA and FL. Read every dated figure from `@engine/constants` (the copy gate scans test comments too).
-- **Test scenarios:**
-  - A retired couple on Social Security and a taxable pension runs out in year D: each later year's tax matches IRS Pub 915 Worksheet 1 plus the brackets worked by hand, and its Medicare matches the surcharge tier read from constants.
-  - The same couple's D+1 and D+2 bill Medicare on the loop's recorded income (D's is the whole pool drawn), and D+3 bills on D+1's priced income.
+  1. Add the optional sink to the overlay's options; absent, nothing new runs.
+  2. At both `depletionYear = t` sites, capture the run-out year's figures (KTD4) when the sink is present.
+  3. After the loop, call the tail function for the retired years (KTD2) and write its entries to the sink.
+  4. Write the helper (KTD3).
+- **Execution note:** write each fixture's expected figure by hand from the outside source before running the engine on it; each scenario asserts its run-out year D before any figure.
+- **Patterns to follow:** the gross-up's own context in the loop; `spendingRuleTrack.test.ts`' "a lost future's later years as entered…" for a hand-worked household; `taxOverlay.test.ts`' Pub 915 block; `medicarePricing.test.ts`' "post-65 Medicare pricing — the seed→history handoff crossing"; `stateTax.test.ts` for NC, PA and FL; `healthReadout.test.ts`' "the overlay healthOut sink" for a presence test. Every dated figure is read from `@engine/constants`; the constants gate (`constants.shape.test.ts`) scans test comments too, so rates are written "≈0.04".
+- **Test scenarios** (each a direct call to `runTaxAwareDecumulation` with fixed returns):
+  - A retired couple on Social Security and a taxable pension runs out in year D: each later year's tax matches IRS Pub 915 Worksheet 1 plus the brackets worked by hand.
+  - The same couple's D+1 and D+2 bill Medicare above the first surcharge tier on the loop's entries (D's is the whole pool drawn), and D+3 bills under it on D+1's priced income.
   - A first death after the run-out: survivor benefit from the death year, single filing the year after, the single surcharge thresholds from d+2.
-  - A couple under 65 on the marketplace after a run-out: the premium after the credit matches §36B worked by hand; below 100% of the poverty line the full premium is charged.
-  - NC and PA households: the state tax matches the state's base rule worked by hand (rates written as "≈0.04" in comments).
-  - The higher-taxes and higher-inflation stresses: a tail year's tax moves exactly as the loop's own year would under the same `rateFactor` and price shift.
-  - A run-out inside a working year: the working years record the marker and carry the income history; the first retired year is priced.
-  - The run-out year: the helper's living paid equals the recorded living less the branch's shortfall, never above the ask, on both the `stepYear` branch and the HSA branch.
+  - A PA household with an ongoing taxable pension (Social Security is exempt in NC, PA and FL): the state tax matches PA's flat base rule worked by hand; an NC household the same on NC's.
+  - The higher-taxes and higher-inflation stresses: a tail year's tax moves exactly as the loop's own year would under the same `taxRateFactor` and price shift.
+  - The run-out year on the `stepYear` branch and on the HSA branch: living paid equals the recorded living less the uncovered shortfall, never above the ask; with income above the year's spending (net held at 0) the surplus is added back.
   - A year whose tax, premiums, medical and loans exceed its income: living 0, unpaid the excess.
   - A future that runs out in its own last year: one entry, the run-out year.
   - The cap: income well above the last ask gives living at the cap.
+  - The helper's identity: `living − netUnclamped` equals `cashTermsForYear`'s `nonPortfolioIncomeReal` less its medical and `loanReal`, on a household with a loan and held medical.
+  - One-time money dated after the run-out adds nothing to a tail year; after an HSA-branch run-out the later years pay the held medical from income, never the forfeited HSA; a claim set after the run-out pays no Social Security until its year.
   - Presence: the same run with and without the sink is byte-identical on every recorded figure (the result, the ledger, the health and balance sinks, the lifetime totals).
-  - The spine convention: tax and premiums 0, living = income − held medical − loans.
-- **Verification:** the new tests pass and were seen red first; `pricingWitness.test.ts` and the spending-rule suites pass unchanged; the commit says `engine identity: predicts none`.
+- **Verification:** the new tests pass and were seen red first; `pricingWitness.test.ts`, `importCycles.test.ts`, the constants gate and the spending-rule suites pass unchanged; the commit says `engine identity: predicts none`.
+
+### U10. The marketplace years and the working-year walk
+
+- **Goal:** the tail prices a year under 65 on the marketplace, and walks working years after a run-out without pricing them, each against its own outside oracle.
+- **Requirements:** R1, R3, R5; KTD2 (steps 2 for the marketplace, 3); A4.
+- **Dependencies:** U2.
+- **Files:** `src/engine/taxOverlay.ts`, `src/engine/__tests__/runOutTail.test.ts`.
+- **Approach:**
+  1. Under 65 on the marketplace: `solveAcaFundedGross` on the year's base with the coverage year's table; below 100% of the poverty line the full premium.
+  2. A clamped working year after the run-out: prepare the working-year floor from `workingYearOutsideIncome[t]` as the loop does, write the history entry from it (wages through `irmaaMagiOverride`), record the marker, price nothing; respect the `bridgeYearMask` lag read, which throws in `medicareChargeForYear` on a non-finite override.
+- **Patterns to follow:** `taxOverlay.test.ts`' "M3 Slice 5: the integrated PTC value-correctness battery" (the zero-return read-off, `fplForHousehold` read, the cliff derived); `healthOverlay.test.ts`' Rev. Proc. tables; the working-year floor's own tests.
+- **Test scenarios:**
+  - A couple of 60 after a run-out, named coverage year: the premium after the credit matches §36B worked by hand, the applicable percentage read from constants.
+  - The same couple below 100% of the poverty line: the full premium.
+  - A run-out in a working year with Social Security claimed while working: the working years carry the marker and a history entry equal to what the loop would have written (taxable Social Security on a provisional income with the pay in it), and the first retired year is priced.
+  - A bridge-year lag read with a finite override passes; the tail never throws on inputs the loop accepted.
+- **Verification:** the tests pass and were seen red first; the commit says `engine identity: predicts none`.
 
 ### U3. The rule pass carries the tail; the rule lane gets its later years
 
-- **Goal:** the tail is computed on every rule run that needs it, with nothing on the many-futures path reading it yet, and the rule chart's lost future has its figure on the wire.
-- **Requirements:** R4, R6, R11; KTD8, KTD9.
-- **Dependencies:** U2.
-- **Files:** `src/engine/simulate.ts` (`runRulePass` passes the sink; the lost-future block writes `ruleLivingFromRunOut`), `src/shared/model.ts`, `src/engine/engineWire.ts`, `src/engine/engineProtocol.ts`, `src/ui/workbench/whatIfRun.ts` (the yield's pass-through), `src/engine/__tests__/spendingRuleTrack.test.ts`, `src/engine/__tests__/spendingRulePass.test.ts`.
+- **Goal:** the tail is computed on every rule run that needs it, nothing on the many-futures path reads it, and the rule chart's lost future has its figure on the wire.
+- **Requirements:** R4, R6, R11; KTD5 (the `RulePass` field), KTD6, KTD8, KTD9.
+- **Dependencies:** U10.
+- **Files:** `src/engine/simulate.ts` (`runRulePass` passes the sink; the spine and tax-off convention; the lost-future block writes `ruleLivingFromRunOut`), `src/engine/spendingRule.ts` (`RulePass` gains the tail field), `src/shared/model.ts`, `src/engine/engineWire.ts`, `src/engine/engineProtocol.ts`, `src/engine/__tests__/spendingRuleTrack.test.ts`, `src/engine/__tests__/spendingRulePass.test.ts`, `src/engine/__tests__/spendingRuleUnreadSeams.test.ts`.
 - **Approach:**
-  1. `runRulePass` passes the sink on the overlay and fills it by KTD6 on the spine; the entered and essentials passes never get one.
+  1. `runRulePass` passes the sink on a tax-on overlay and fills the tail by KTD6 otherwise; the entered and essentials passes never get one.
   2. Inside the rule pass's `try`, on a rule-track ledger run's lost future, write `ruleLivingFromRunOut` beside `enteredLivingFromRuleRunOut` through the helper.
-  3. Time `dateguardrails`' final search as U1 did (stop condition 4).
-- **Patterns to follow:** `enteredLivingFromRuleRunOut` end to end (write site, result spread, wire, `whatIfRun.ts`).
+  3. The builder's frozen-copy compare against U10's commit (KTD9), and the timing against U1's (stop condition 4).
+- **Patterns to follow:** `enteredLivingFromRuleRunOut` end to end (write site, result spread, wire); part E's per-site seam tests in `spendingRuleUnreadSeams.test.ts`.
 - **Test scenarios:**
   - With a rule present, the entered and essentials passes are the run without one, vector by vector (the existing arm, still green).
-  - The many-futures reading is byte-identical with the sink wired (every reading field, on a seed with run-outs).
-  - A lost future on a hand-worked household that pays tax and Medicare: `ruleLivingFromRunOut` equals the helper's figures worked by hand, and its first entry is the run-out year's living paid.
+  - The b9-106 lost-future household (`plan(800_000, 0.2)`, `fromT` 9) given Social Security and a taxable pension: `ruleLivingFromRunOut` equals the helper's figures worked by hand, its first entry is the run-out year's living paid, and its tax and Medicare are above $0.
   - Absent on the five shapes `enteredLivingFromRuleRunOut` is absent on (the rule lasts, both run out, the full track, many futures, a planted throw).
-  - The wire round trip carries it.
-- **Verification:** the tests pass; the commit says `engine identity: predicts none` with its reason (no reading key added; the lane is a rule-track run the recorder never records); the timing is in the record.
+  - The spine twin and a tax-off overlay: tax and premiums 0, and the reading's reduce-to-spine identity still holds.
+  - A short tail handed to the lane's write: the rule reads unread with its reason, every entered field unchanged.
+  - The wire round trip carries `ruleLivingFromRunOut`.
+- **Verification:** the tests pass; the frozen-copy compare and the timing are in the commit message; the commit says `engine identity: predicts none` with its reason (no reading key added; the lane is never recorded).
 
 ### U4. The fold and the reducer count the paid years
 
 - **Goal:** fact 1's drift, fact 4's survivor share and the drift pair read living paid, and fact 3's figure exists.
 - **Requirements:** R7, R8, R9 (engine half), R10 (engine half); KTD5, KTD7, KTD9.
 - **Dependencies:** U3.
-- **Files:** `src/engine/spendingRule.ts` (`foldRuleFuture`, `reduceRuleFacts`), `src/shared/model.ts` (`SpendingRuleFacts`), `src/engine/engineWire.ts`, `src/engine/engineProtocol.ts`, `src/engine/__tests__/spendingRule.test.ts`, `src/engine/__tests__/spendingRuleRanges.test.ts`, `src/engine/__tests__/spendingRulePass.test.ts`.
+- **Files:** `src/engine/spendingRule.ts` (`foldRuleFuture`, `RuleReadingBins`, `newRuleReadingBins`, `finishRuleReading`, `reduceRuleFacts`), `src/shared/model.ts` (`SpendingRuleRead`, `SpendingRuleFacts`), `src/engine/engineWire.ts` (`SpendingRuleReadWire`, `ruleFromWire`), `src/engine/engineProtocol.ts` (`ruleToWire`), `src/engine/__tests__/spendingRule.test.ts`, `src/engine/__tests__/spendingRuleRanges.test.ts`, `src/engine/__tests__/spendingRulePass.test.ts`, `src/engine/__tests__/spendingRuleTrack.test.ts`, `src/engine/__tests__/spendingRuleUnreadSeams.test.ts`, and any figure-only re-pin in `src/ui/screens/retirement/__tests__/probabilityView.test.ts` and `ruleChartView.test.ts` (both run the real engine on styled seeds).
 - **Approach:**
-  1. The fold takes the future's tail and replaces `last` per KTD5.
-  2. The reducer reduces KTD7's field from new per-base bins.
-  3. Leave fact 2's fields and the lowest-ratio family alone.
-- **Patterns to follow:** part E (`cdb685665`) and part 2P (`378f44483`) for a new reading field through the wire and their prediction lines; `spendingRuleRanges.test.ts`' pass-through of `foldRuleFuture` that recounts real futures independently.
+  1. The fold reads the `RulePass` tail field in the two per-year pushes (KTD5).
+  2. The bins gather KTD7's pairs; `finishRuleReading` reduces the run-level block; `reduceRuleFacts` copies it onto the facts.
+  3. The block crosses `Distribution.rule`'s wire by a copier the `copyLimitsMet` way.
+  4. The builder's field-by-field compare against U10's commit (KTD9), and the date search timed again.
+- **Patterns to follow:** pass 3c's `limitsMet` / `copyLimitsMet` (a run-level figure across the reading's wire); part E (`cdb685665`) and part 2P (`378f44483`) for the prediction line's form; `spendingRuleRanges.test.ts`' pass-through that recounts real futures independently.
 - **Test scenarios:**
-  - A hand-built result with one run-out future: its years after D enter `medianRatioByYear` at living paid over living as entered, and the drift reads them.
+  - A hand-built result with one run-out future: its years from D on enter `medianRatioByYear` at living paid over living as entered (D at its paid figure), and the drift reads them.
   - The same in survivor years: `survivorMedianRatioByYear` and fact 4's share read living paid.
   - Fact 2 is byte-identical before and after on a hand-built result with run-outs on both sides of the pick.
   - Years before `startYear` after a run-out push 1.
-  - Fact 3's figure: per base, the median over (future, year) pairs, the run-out year left out, with its counts; absent where no future has a year after its run-out.
-  - A run-out future with a missing tail year throws, and the reading is unread.
-  - On a real seed (the pass-through pattern), every moved per-year ratio is at or below its old value.
-  - The wire carries the new field on both routes.
-- **Verification:** the tests pass; the commit's prediction line is KTD9's U4 line; the builder's field-by-field compare outside the repo shows only KTD9's fields moved, each ratio at or below its old value.
+  - Fact 3's block: per base, the median over pairs from max(D + 1, startYear), with its counts; absent where no future has a year after its run-out; a household of one in the "everyone living" base.
+  - A run-out future with a missing tail year throws: once at `foldRuleFuture` directly, once through `simulate` with the reason given and every entered field unchanged.
+  - On real seeds through the pass-through: every year of both medians at or below its old value, and at least one strictly lower.
+  - Each date candidate's fact-3 block equals `reduceRuleFacts` on that candidate's own reading.
+  - The round trip carries the block, and `ruleWireBuffers(...).size` stays 31.
+- **Verification:** the tests pass; the commit's prediction line is KTD9's U4 line; the field-by-field compare shows only KTD9's fields moved.
 
 ### U5. The routing, measured before any word
 
-- **Goal:** what every changed figure and form reads on each rule seed, so the words are written to measured figures.
+- **Goal:** what every changed figure and form reads on each styled key, so the words are written to measured figures.
 - **Requirements:** R13; A3, A5, A6.
 - **Dependencies:** U4.
-- **Files:** `docs/decisions/after-run-out-measure.md` (its second half); the probe outside the repo (`scripts/measure-spending-rule.ts` already reads `facts.drift`, `deepest` and `medianRatioByYear` and may be extended there).
+- **Files:** `docs/decisions/after-run-out-measure.md` (its second half); the probe in the record folder (a copy of `scripts/measure-spending-rule.ts` extended there, never in the tree).
 - **Approach:**
-  1. On each rule seed and `recbudgetguardrails`, and at every stop year the date block reads, record the old and new drift, survivor share and drift-pair figures, fact 3's figure per base with its counts, which caption and fact forms each lands in, and the re-rank check (A3).
-  2. Count run-outs before a planned claim among the drift and survivor populations (A6) and years with nothing left for living.
-  3. Confirm `copy.settingsSpendRuleIncome`'s quoted worst 1 in 10 is unchanged (the branch keeps its pick).
-  4. Judge stop condition 5.
+  1. On each styled key, and at every stop year the date block reads, record the old and new drift, survivor share and drift-pair figures, fact 3's block per base, which caption and fact forms each lands in, and the re-rank check (A3).
+  2. Count run-outs before a planned claim among the drift and survivor populations (A6), and years with nothing left for living.
+  3. Record `ruleLivingFromRunOut`'s sum on the planted lost future (`budgetguardrails` at a typed 8% start, steady market) and on any shipped seed whose lane loses a future.
+  4. Confirm `copy.settingsSpendRuleIncome`'s quoted worst 1 in 10 is unchanged, and judge stop condition 5.
 - **Test expectation:** none -- a measurement.
 - **Verification:** every figure a string will quote traces to a table in the record.
 
-### U6. Probability's words and Settings' row
+### U6. Probability's words
 
 - **Goal:** Probability says what a year after the money is gone spends, and no hedge stays that the build made untrue.
-- **Requirements:** R7, R9, R10, R12, R14; KTD10.
+- **Requirements:** R7, R9, R10, R14.
 - **Dependencies:** U5.
-- **Files:** `src/ui/copy.ts`, `src/ui/screens/retirement/probabilityView.ts`, `src/ui/screens/settings/spendRuleRows.ts`, `src/ui/screens/retirement/__tests__/probabilityView.test.ts`, `src/ui/screens/settings/__tests__/settingsView.test.ts`, `src/ui/__tests__/copyGuard.test.ts`, `e2e/rc-screens.spec.ts`.
+- **Files:** `src/ui/copy.ts`, `src/ui/screens/retirement/probabilityView.ts`, `src/ui/screens/retirement/__tests__/probabilityView.test.ts`, `src/ui/__tests__/copyGuard.test.ts`, `e2e/rc-screens.spec.ts`.
 - **Approach:**
   1. Load `back-nine-design`.
-  2. Fact 3: replace `copy.probabilityRuleFactRunOutsAfter` with the figure (both bases, the plan's spending beside each, the population named). The ran-out caption's twin becomes a short clause with no dollars, no longer than today's stopgap; `/council` if the clause is a real fork.
-  3. Fact 1, fact 4 and the drift pair: the hedges become a population clause where the run-out count is material; fact 4's no-share form and the pair cell's `driftReadsAsks` drop are kept or removed by what U5 measured.
-  4. The Guardrails caption's drift form: keep "at most" only where its premise still holds on U5's figures.
-  5. Settings: the Methodology row (KTD10).
-  6. Measure the widest form of every changed slot at 1440×731 and on the phone, on both routes (stop condition 6).
-- **Patterns to follow:** R9's two-base line (`probabilityRuleNeverAsksFigure`); the copy guard's `FALSE_CERTAINTY_INTERNAL`, `SURVIVAL_CLAIMS` and essentials-claim laws; every figure from the engine's facts, none worked out in the view (the register's ⚑ NEGATIVE).
+  2. Fact 3: replace `copy.probabilityRuleFactRunOutsAfter` with the figure (both bases, the plan's spending beside each, the population named); delete the stopgap from `slots.probabilityRuleFactSurvivorRanOut` and from `runOutLeadReserve`. The ran-out caption's twin becomes a short clause with no dollars, no longer than today's stopgap; `/council` if the clause is a real fork.
+  3. The hedges in `slots.probabilityRuleFactDrift`, `slots.probabilityRuleFactSurvivorDrift`, `slots.probabilityRuleDriftPair` and `slots.probabilityRuleDrift` ("at most") go; a population clause prints where U5 measures the run-out count material. Fact 4's no-share form and the pair cell's `driftReadsAsks` drop go, unless U5 finds a new reason.
+  4. Grep `e2e/` and the tests for every changed slot (the drift-pair regex in `e2e/rc-screens.spec.ts`; the hand-typed stopgap in `probabilityView.test.ts`' `G_RUN_OUTS`, `FC_RUN_OUTS`, `RAN_LEAD`, `SHORT_TAIL`; the `NO_SHARE` pin).
+  5. Measure the widest form of every changed slot at 1440×731 and on the phone, on both routes (stop condition 6).
+- **Patterns to follow:** R9's two-base line (`probabilityRuleNeverAsksFigure`); `src/ui/copyGuard.ts`' `FALSE_CERTAINTY_INTERNAL`, `SURVIVAL_CLAIMS` and the essentials-claim law; every figure from the engine's facts, none worked out in the view (the register's ⚑ NEGATIVE).
 - **Test scenarios:**
-  - On `budgetguardrails`' facts, fact 3 prints both bases' figures and the plan's spending beside them, and no longer prints the stopgap.
+  - On `budgetguardrails`' facts, fact 3 prints both bases' figures with the plan's spending beside them, and no stopgap.
   - Where no future runs out, fact 3 prints no figure and no stopgap.
   - The ran-out caption on the typed-5% `budgetguardrails` household leads with its count and ends in the short clause.
   - Fact 1 and the drift pair print no "counts at what it last spent" hedge; the population clause prints where U5 says it is material.
-  - Fact 4's three forms route as U5 measured.
-  - The date route's rule block prints the same facts at its rule date and at the sooner and later states.
+  - The date route reads fact 3 from the rule date's own candidate, whose hand-built block differs from its neighbours'.
+  - The caption reserve holds the widest new ran-out caption and fact 3 on both routes (the `sharedRule.reserve` assertions).
   - Every new or changed slot has a `SLOT_RENDER` sample and clears the copy guard.
-  - The Methodology row names each item KTD10 lists.
-- **Verification:** the unit tests pass; the fit arms that read the changed slots (`-g "spending rule on Probability"`, the styled date arms through `enterStyledDateProbability`) pass on Windows alone; the frame readings are in the record; the page is seen in a real browser at laptop and phone sizes.
+- **Verification:** the unit tests pass; `-g "spending rule on Probability"` and `-g "spending rule's date on Probability"` pass on Windows alone; the frame readings are in the record; the page is seen in a real browser at laptop and phone sizes.
+
+### U11. Settings' Methodology row
+
+- **Goal:** Methodology says what goes into a year after a run-out and what is left out.
+- **Requirements:** R12, R14; KTD10.
+- **Dependencies:** U4.
+- **Files:** `src/ui/copy.ts`, `src/ui/screens/settings/spendRuleRows.ts`, `src/ui/screens/settings/__tests__/settingsView.test.ts`, `src/ui/__tests__/copyGuard.test.ts`.
+- **Approach:** load `back-nine-design`; one row beside `slots.settingsSpendRuleEnds`, in its row's `lines`.
+- **Test scenarios:**
+  - The row names each item KTD10 lists, on a Guardrails plan and a Floor and Ceiling plan.
+  - A plan with no style shows no row.
+- **Verification:** the tests pass; the row is seen in a real browser.
 
 ### U7. The rule chart's key figure
 
 - **Goal:** on a future the rule loses, the rule chart says what its later years pay.
 - **Requirements:** R11, R14.
-- **Dependencies:** U5.
-- **Files:** `src/ui/screens/retirement/ruleChartView.ts` (`keyFigures`), `src/ui/copy.ts` (`slots.rdRuleTotal`), `src/ui/screens/retirement/__tests__/ruleChartView.test.ts`, `src/ui/__tests__/rdRuleWords.test.ts`, `src/ui/__tests__/copyGuard.test.ts`.
+- **Dependencies:** U3 (the figure), U5 (its recorded value).
+- **Files:** `src/ui/workbench/whatIfRun.ts` (`RuleYield`, `ruleYieldOf`), `src/ui/screens/retirement/ruleChartView.ts` (`ruleRowsOf`, `keyFigures`), `src/ui/copy.ts` (`slots.rdRuleTotal`), `src/ui/screens/retirement/__tests__/ruleChartView.test.ts`, `src/ui/__tests__/rdRuleWords.test.ts`, `src/ui/__tests__/copyGuard.test.ts`.
 - **Approach:**
   1. Load `back-nine-design`.
-  2. `keyFigures` sums `ruleLivingFromRunOut` over the same years it sums `enteredLivingFromRuleRunOut`, and the third sentence gives that sum in place of "that amount isn’t shown here".
+  2. Carry `ruleLivingFromRunOut` through the yield to the ready rows; `keyFigures` sums it over the same years it sums `enteredLivingFromRuleRunOut`, and the third sentence gives that sum in place of "that amount isn’t shown here".
   3. Whether the whole-plan pair prints now that both sums cover the same years goes to `/council`; build its verdict.
 - **Test scenarios:**
-  - The planted `budgetguardrails` at a typed 8% start, steady market: the sentence gives the rule's later sum beside the plan as entered's 7 × $51,500.
+  - The planted `budgetguardrails` at a typed 8% start, steady market: the sentence gives U5's recorded sum beside the plan as entered's 7 × $51,500, and every year sits at or below the rule's last ratio × $51,500.
   - The one-year form ("In the plan’s last year…") gives that year's figure.
   - No lost future: the sentence family prints what it prints today.
   - Every changed `rdRule*` slot clears `rdRuleWords.test.ts`' BANNED list and has its samples.
-- **Verification:** the unit tests pass; the rule-chart arms (`-g "Retirement Details' rule charts"`) pass on Windows alone; the chart is seen in a real browser at both sizes.
+- **Verification:** the unit tests pass; `-g "Retirement Details' rule charts"` passes on Windows alone; the chart is seen in a real browser at both sizes.
 
 ### U8. The cold read, the docs and the register
 
 - **Goal:** the HOLDS row closes on a read, and every doc that describes the tail is true.
 - **Requirements:** R15.
-- **Dependencies:** U6, U7.
+- **Dependencies:** U6, U7, U11.
 - **Files:** `docs/caddie/cold-read-log.md`, `e2e/caddie-walk.spec.ts` (the planted lost-future state if it is not reachable by address), `docs/architecture.md`, `docs/roadmap.md`, `docs/plans/features/README.md`, `docs/plans/features/reacting-spending-build-spec.md` (a pointer under U10's card), `docs/backlog.md`, `docs/landmines.md`, `docs/glossary.md`.
 - **Approach:**
   1. The Caddie pre-walk of the changed states: Probability on `floorceiling`, `budgetguardrails`, `dateguardrails` and `datencguardrails` (states 05, 10 to 13, 21), the typed-5% ran-out caption, the planted lost-future chart and the Methodology row. The chair rules on whether readers now find what a year after the money is gone spends.
-  2. `docs/architecture.md`: the overlay contract gains the tail block and its sink, and §5's off-condition table gains its row (sink absent: no block runs).
-  3. The register: close this entry's Phase A half and file the plain-lane half as its own Tier 0 entry with this plan's Deferred section as its prescription; file the forfeited one-time money as a gloomy entry; file the pre-claim build if A6's count is material; correct the header's open count.
+  2. `docs/architecture.md`: the overlay contract gains the tail and its sink, and §5's off-condition table its row (sink absent: nothing new runs).
+  3. The register: close this entry's Phase A half and file the plain-lane half as its own Tier 0 entry with this plan's Deferred section as its prescription; file the forfeited one-time money as a gloomy entry; file the pre-claim build if A6's count is material; add this change to *The engine-pricing ledger cannot name a date-route or spending-figure change…*; correct the header's open count.
   4. `docs/landmines.md`: the identity tool never records a rule-track run (where a figure lives only there, unit tests are its proof).
 - **Test expectation:** none -- docs and a read.
 - **Verification:** `pnpm verify:doc-stats` passes; the card is in the cold-read log with its states listed, and the HOLDS row is marked closed or names what still holds it.
@@ -329,7 +374,7 @@ U1 → U2 → U3 → U4 → U5 → U6 and U7 (either order) → U8 → U9. The w
 - **Requirements:** none (the close).
 - **Dependencies:** U8.
 - **Files:** none planned; the review's fixes land where they fall.
-- **Approach:** the whole-file review of every file U2 to U7 touched, blind seats each with an adversary and every finding verified against the source before it is acted on (the round briefs to copy are in `b9-105-u11\`, outside the repo: `COMMON2.md`, `VERIFY2.md`, `BUILD.md`); its fixes; then `/distill` on the lessons the build gathered.
+- **Approach:** the whole-file review of every file U2 to U11 touched, blind seats each with an adversary and every finding verified against the source before it is acted on (the round briefs to copy are in `b9-105-u11\`, outside the repo: `COMMON2.md`, `VERIFY2.md`, `BUILD.md`); its fixes; then `/distill`.
 - **Test expectation:** none -- the review's fixes carry their own tests.
 - **Verification:** each round's findings and verdicts are in the record folder; `/distill` leaves its commit.
 
@@ -339,11 +384,11 @@ U1 → U2 → U3 → U4 → U5 → U6 and U7 (either order) → U8 → U9. The w
 
 | When | Command | Proves |
 |---|---|---|
-| Once before each commit | `pnpm typecheck`, `pnpm lint`, `pnpm vitest run <the unit's test files>` (the constants gate `src/engine/constants/__tests__/constants.shape.test.ts` and `src/engine/__tests__/pricingWitness.test.ts` with every engine unit) | the change and what it reaches |
+| Once before each commit | `pnpm typecheck`, `pnpm lint`, `pnpm vitest run <the unit's test files>`; with every engine unit the constants gate, `pricingWitness.test.ts` and `importCycles.test.ts`; with U3 and U4 also `spendingRuleUnreadSeams.test.ts` and `worker.test.ts` | the change and what it reaches |
 | A commit that changes `src/engine` code | its message carries `engine identity: predicts …` (KTD9's lines) | the weekly run has a prediction to read against |
-| A doc or a cited line moved | `pnpm doc:reanchor`, then `pnpm verify:doc-stats` | citations still resolve |
+| Every engine commit, and any commit that moves a cited line | `pnpm doc:reanchor`, then `pnpm verify:doc-stats` (code comments cite `taxOverlay.ts`, `simulate.ts`, `model.ts` and `engineProtocol.ts` by line) | citations still resolve |
 | A copy slot added or changed | its `SLOT_RENDER` sample, a grep of `e2e/` and the tests for the slot, and the fit arms that read it (`pnpm verify:fit -g <arm>`, Windows, alone) | the slot's words and its frame |
-| After each push | the CI runs for the full sha, both workflows | the one full check |
+| After each push | a code push: both workflows by full sha; a docs-only push: the quick job, with the suite and fit read on the last code commit | the one full check |
 | Monday | `pnpm engine:identity --base=<the checkpoint>` | every key IDENTICAL but U4's predicted arms |
 
 No unit runs `engine:identity` per commit, retypes a test count, or runs the whole fit harness.
@@ -353,9 +398,9 @@ No unit runs `engine:identity` per commit, retypes a test count, or runs the who
 ## Definition of Done
 
 - Every requirement R1 to R15 is met by a unit whose tests pass on CI.
-- A run as entered is byte-identical to today: the Monday identity run after U3 reads IDENTICAL on every key, and the one after U4 moves only KTD9's predicted arms.
+- A run as entered is byte-identical to today: the Monday identity run reads IDENTICAL on every key but U4's predicted arms, and U3's and U4's frozen-copy compares are in their commits.
 - `docs/decisions/after-run-out-measure.md` holds U1's and U5's tables and the timings, and every figure in a string traces to it.
-- Probability (both routes) and the rule chart have been seen working in a real browser at laptop and phone sizes.
+- Probability (both routes), the rule chart and the Methodology row have been seen working in a real browser at laptop and phone sizes.
 - The Caddie card for the changed states is in the cold-read log, and the HOLDS row "What a household lives on once its money is gone" is closed or names what still holds it.
 - The register holds the plain-lane entry, the forfeited one-time money entry and, if A6's count is material, the pre-claim build.
 - No code from an abandoned approach is left in the tree, probe scratch included.

@@ -849,13 +849,13 @@ describe('the spending style’s methodology seat (gap 9’s U9, part B, R24)', 
     expect(at(0.06)).toContain('At 6%, the first year’s check can make a raise: on your plan a share over about 5.25% can, and one under about 3.5% can make a cut.')
     // A typed start's level line is exact (A-W5): 0.8 × 5% = 4%.
     expect(withNow.lines.map(lineText).join(' ')).toContain('is also 20% below where it started: under 4%, when it starts at 5%.')
-    // A move that cannot come in the first year (a cut of 0): the old sentence stands.
+    // A move that cannot come in the first year (a cut of 0): the sentence names the raise alone (round 2's S2).
     expect(
       settingsRows(gWith({ startingRate: 0.05, cutSize: 0 }), false, anchorOf(G_SEED), G_SEED, null, 0.0419674)
         .methodology.find((r) => r.seat === 'spending-rule')!
         .lines.map(lineText)
         .join(' '),
-    ).toContain('A share far from it can make a cut or a raise from the first year.')
+    ).toContain('At 5%, the first year’s check makes no raise; on your plan a raise can come in the first year only at a share over about 5.25%.')
     // A plan still working has no one first-year share: the sentence is left out even where a figure is handed down.
     const working = { ...WORKING_G, spendingStyle: { ...WORKING_G.spendingStyle!, startingRate: 0.05 } } as ScenarioDraft
     const w = settingsRows(working, false, anchorOf(working), working, null, 0.0419674).methodology.find((r) => r.seat === 'spending-rule')!
@@ -969,14 +969,141 @@ describe('the spending style’s methodology seat (gap 9’s U9, part B, R24)', 
   // A5 (intake-settings [4]): a move whose age the first person has passed says so after its line, in the drawer's words.
   // budgetguardrails: Alex 68, Sam 70.
   it('A5: a cut or raise age already passed is said after that move’s line', () => {
+    // Round 2's S1 (tests [3]): both of budgetguardrails' people are at or past both ages (Alex 68, Sam 70 against 65 and
+    // 68; an equal age is reached, `guardrailsDue`'s strict <), so neither move ever comes, whoever is living.
+    const [A, S] = [G_SEED.people[0]!.currentAge, G_SEED.people[1]!.currentAge]
+    expect([A, S], '[test setup] the seed’s ages').toEqual([68, 70])
     const lines = seat(gWith({ cutBeforeAge: 65, raiseBeforeAge: 68 }), 'spending-rule').lines.map(lineText)
-    const past = 'Alex is already 68, so this never comes while Alex is alive. If Sam is later on their own, Sam’s age is the one read.'
+    const both = (move: string) => `Alex is already ${A} and Sam is already ${S}, so this ${move} never comes, even if Sam is later on their own.`
     const cut = lines.findIndex((l) => l.startsWith('Your cut:'))
     const raise = lines.findIndex((l) => l.startsWith('Your raise:'))
-    expect(lines[cut + 1]).toBe(past)
-    expect(lines[raise + 1], 'an age equal to the person’s own is reached').toBe(past)
-    expect(seat(G_SEED, 'spending-rule').lines.map(lineText), 'ages ahead: no line').not.toContain(past)
-    expect(seat(gWith({ cutBeforeAge: 65, cutSize: 0 }), 'spending-rule').lines.map(lineText), 'no cut: no line for it').not.toContain(past)
+    expect(lines[cut + 1]).toBe(both('cut'))
+    expect(lines[raise + 1], 'an age equal to the person’s own is reached').toBe(both('raise'))
+    expect(lines.join(' '), 'never the pointer to an age that is past too').not.toContain('age is the one read')
+    expect(seat(G_SEED, 'spending-rule').lines.map(lineText).join(' '), 'ages ahead: no line').not.toContain('never comes')
+    expect(seat(gWith({ cutBeforeAge: 65, cutSize: 0 }), 'spending-rule').lines.map(lineText).join(' '), 'no cut: no line for it').not.toContain('never comes')
+  })
+
+  // S1: each move's line is worked from each person's own current age against that move's age; the view never works out
+  // who is left. The fixture's own fields: Alex 68; Sam moved to 66 (birth year 2026 − 66).
+  it('S1: the age-past line names the move and whether the second person is past that age too', () => {
+    const sam66 = (d: ScenarioDraft): ScenarioDraft =>
+      ({ ...d, people: [d.people[0]!, { ...d.people[1]!, currentAge: 66, birthYear: d.startCalendarYear - 66 }] }) as unknown as ScenarioDraft
+    const styled = (d: ScenarioDraft, over: Record<string, unknown>): ScenarioDraft => ({ ...d, spendingStyle: { ...d.spendingStyle!, ...over } }) as ScenarioDraft
+    const named = (d: ScenarioDraft, first: string, second: string): ScenarioDraft =>
+      ({ ...d, people: [{ ...d.people[0]!, name: first }, { ...d.people[1]!, name: second }] }) as unknown as ScenarioDraft
+    const pastLines = (d: ScenarioDraft) => seat(d, 'spending-rule').lines.map(lineText).filter((l) => l.includes(' never comes'))
+    const A = G_SEED.people[0]!.currentAge
+    const d66 = sam66(G_SEED)
+    const S = d66.people[1]!.currentAge
+    expect([A, S], '[test setup]').toEqual([68, 66])
+    // Both ages 68: Alex at it, Sam under it.
+    const one = (move: string) => `Alex is already ${A}, so this ${move} never comes while Alex is alive. If Sam is later on their own, Sam’s age is the one read.`
+    expect(pastLines(styled(d66, { cutBeforeAge: 68, raiseBeforeAge: 68 }))).toEqual([one('cut'), one('raise')])
+    // Cut 65 (Sam past it too), raise 68 (Sam under it): each line from its own move's age.
+    expect(pastLines(styled(d66, { cutBeforeAge: 65, raiseBeforeAge: 68 }))).toEqual([
+      `Alex is already ${A} and Sam is already ${S}, so this cut never comes, even if Sam is later on their own.`,
+      one('raise'),
+    ])
+    // Sam at the cut's age exactly (66): reached, as the first person's equal age is.
+    expect(pastLines(styled(d66, { cutBeforeAge: 66, raiseBeforeAge: 80 }))).toEqual([
+      `Alex is already ${A} and Sam is already ${S}, so this cut never comes, even if Sam is later on their own.`,
+    ])
+    // The you-forms (the first person unnamed) and the no-name forms (the second person unnamed).
+    expect(pastLines(styled(named(d66, '', 'Sam'), { cutBeforeAge: 65, raiseBeforeAge: 68 }))).toEqual([
+      `You are already ${A} and Sam is already ${S}, so this cut never comes, even if Sam is later on their own.`,
+      `You are already ${A}, so this raise never comes while you are alive. If Sam is later on their own, Sam’s age is the one read.`,
+    ])
+    expect(pastLines(styled(named(d66, 'Alex', ''), { cutBeforeAge: 65, raiseBeforeAge: 68 }))).toEqual([
+      `Alex is already ${A} and your spouse is already ${S}, so this cut never comes, even if your spouse is later on their own.`,
+      `Alex is already ${A}, so this raise never comes while Alex is alive. If your spouse is later on their own, your spouse’s age is the one read.`,
+    ])
+    expect(pastLines(styled(named(d66, '', ''), { cutBeforeAge: 65, raiseBeforeAge: 65 }))).toEqual([
+      `You are already ${A} and your spouse is already ${S}, so this cut never comes, even if your spouse is later on their own.`,
+      `You are already ${A} and your spouse is already ${S}, so this raise never comes, even if your spouse is later on their own.`,
+    ])
+    // The second person's age unknown: the pointer form.
+    const noAge = { ...G_SEED, people: [G_SEED.people[0]!, { ...G_SEED.people[1]!, currentAge: undefined }] } as unknown as ScenarioDraft
+    expect(pastLines(styled(noAge, { cutBeforeAge: 65, raiseBeforeAge: 80 }))).toEqual([one('cut')])
+    // The drawer-settings adversary's household (Alex 81, Sam 79, both ages at their default 80): two lines, never alike.
+    const old = { ...G_SEED, people: [{ ...G_SEED.people[0]!, currentAge: 81 }, { ...G_SEED.people[1]!, currentAge: 79 }] } as unknown as ScenarioDraft
+    const two = pastLines(old)
+    expect(two).toEqual([
+      'Alex is already 81, so this cut never comes while Alex is alive. If Sam is later on their own, Sam’s age is the one read.',
+      'Alex is already 81, so this raise never comes while Alex is alive. If Sam is later on their own, Sam’s age is the one read.',
+    ])
+  })
+
+  // Round 2's S2 (drawer-settings [2]): the first-year sentence names only a move that can come in that year (a size above
+  // 0 and Alex, 68, under its age), and drops out where neither can. Hand arithmetic as A-H6's: 4.19674% ÷ 1.2 = 3.497%,
+  // about 3.5%; ÷ 0.8 = 5.246%, about 5.25%; at 3% the check reads 4.19674 ÷ 3 = 1.40 (over 1.2: a cut), at 5% 0.84 (no
+  // move), at 6% 0.70 (under 0.8, and 4.2% under 0.8 × 6% = 4.8%: a raise).
+  it('S2: a typed start’s first-year sentence names only the moves that can come in that year', () => {
+    const typedLine = (over: Record<string, unknown>, share?: number): string => {
+      const d = gWith(over)
+      return settingsRows(d, false, anchorOf(d), d, null, share)
+        .methodology.find((r) => r.seat === 'spending-rule')!
+        .lines.map(lineText)
+        .find((l) => l.startsWith('The rule starts from a share of your savings you chose'))!
+    }
+    const NOW = 0.0419674
+    const HEAD = (rate: string) =>
+      `The rule starts from a share of your savings you chose: ${rate}%. This year your plan draws about 4.2%. A share above what your plan draws means fewer cuts and earlier raises, and fewer futures that last; a share below it means cuts sooner, in any market.`
+    const TAIL = 'The row “Guardrails: how B9 reads it” says how.'
+    // The raise's age passed (60), the cut open (80).
+    expect(typedLine({ startingRate: 0.05, raiseBeforeAge: 60 }, NOW)).toBe(
+      `${HEAD('5')} At 5%, the first year’s check makes no cut; on your plan a cut can come in the first year only at a share under about 3.5%. ${TAIL}`,
+    )
+    expect(typedLine({ startingRate: 0.03, raiseBeforeAge: 60 }, NOW)).toBe(`${HEAD('3')} At 3%, the first year’s check can make a cut: on your plan a share under about 3.5% can. ${TAIL}`)
+    // At 6% a raise would be due, but its age is past: no raise is named.
+    expect(typedLine({ startingRate: 0.06, raiseBeforeAge: 60 }, NOW)).toBe(
+      `${HEAD('6')} At 6%, the first year’s check makes no cut; on your plan a cut can come in the first year only at a share under about 3.5%. ${TAIL}`,
+    )
+    // The cut's age passed (60), the raise open.
+    expect(typedLine({ startingRate: 0.05, cutBeforeAge: 60 }, NOW)).toBe(
+      `${HEAD('5')} At 5%, the first year’s check makes no raise; on your plan a raise can come in the first year only at a share over about 5.25%. ${TAIL}`,
+    )
+    expect(typedLine({ startingRate: 0.06, cutBeforeAge: 60 }, NOW)).toBe(`${HEAD('6')} At 6%, the first year’s check can make a raise: on your plan a share over about 5.25% can. ${TAIL}`)
+    expect(typedLine({ startingRate: 0.03, cutBeforeAge: 60 }, NOW), 'a cut would be due at 3%, but its age is past').toBe(
+      `${HEAD('3')} At 3%, the first year’s check makes no raise; on your plan a raise can come in the first year only at a share over about 5.25%. ${TAIL}`,
+    )
+    // Neither can come (both ages passed, or both sizes 0): no first-year sentence at all.
+    expect(typedLine({ startingRate: 0.05, cutBeforeAge: 60, raiseBeforeAge: 68 }, NOW)).toBe(`${HEAD('5')} ${TAIL}`)
+    expect(typedLine({ startingRate: 0.05, cutSize: 0, raiseSize: 0 }, NOW)).toBe(`${HEAD('5')} ${TAIL}`)
+    // This year's share not yet known: the open move alone, in words.
+    const noNow = (rate: string) =>
+      `The rule starts from a share of your savings you chose: ${rate}%. A share above what your plan draws means fewer cuts and earlier raises, and fewer futures that last; a share below it means cuts sooner, in any market.`
+    expect(typedLine({ startingRate: 0.05, raiseBeforeAge: 60 })).toBe(`${noNow('5')} A share far below it can make a cut from the first year. ${TAIL}`)
+    expect(typedLine({ startingRate: 0.05, cutBeforeAge: 60 })).toBe(`${noNow('5')} A share far above it can make a raise from the first year. ${TAIL}`)
+    expect(typedLine({ startingRate: 0.05, cutBeforeAge: 60, raiseBeforeAge: 60 })).toBe(`${noNow('5')} ${TAIL}`)
+    expect(typedLine({ startingRate: 0.05 }), 'both open: the old sentence').toBe(`${noNow('5')} A share far from it can make a cut or a raise from the first year. ${TAIL}`)
+  })
+
+  // Round 2's S3 (drawer-settings [3]): the level line is (1 − the raise's trigger) × the start, read strictly. A typed
+  // start is exact; its line is "about" only where the box's two-decimal grain moved it. Hand arithmetic: 0.8 × 10.06% =
+  // 8.048%, shown 8.05; 0.8225 × 4.37% = 3.594325%, shown 3.59; 0.8 × 5% = 4% exactly.
+  it('S3: a typed start is never “about”; its level line is “about” only where rounding moved it', () => {
+    const raiseLine = (over: Record<string, unknown>, share?: number): string => {
+      const d = gWith(over)
+      return settingsRows(d, false, anchorOf(d), d, null, share)
+        .methodology.find((r) => r.seat === 'spending-rule')!
+        .lines.map(lineText)
+        .find((l) => l.startsWith('Your raise:'))!
+    }
+    expect(raiseLine({ startingRate: 0.1006 }, 0.0804724)).toContain('is also 20% below where it started: under about 8.05%, when it starts at 10.06%.')
+    expect(raiseLine({ startingRate: 0.0437, raiseTriggerShare: 0.1775 }, 0.0804724)).toContain('is also 17.75% below where it started: under about 3.59%, when it starts at 4.37%.')
+    expect(raiseLine({ startingRate: 0.05 }, 0.0419674)).toContain('is also 20% below where it started: under 4%, when it starts at 5%.')
+    // A worked-out start: both figures are this year's own share at a tenth, so both "about".
+    expect(raiseLine({}, 0.0419674)).toContain('is also 20% below where it started: under about 3.4%, when it starts at about 4.2%.')
+  })
+
+  // Round 2's S4 (tests [1]): A2's one-of-you share off the default survivor share, where the old rounded-limit formula
+  // (88% × 72.5% = 63.8%, "about 64") parts from the unrounded one: 1 − 0.125 = 87.5%; 87.5% × 72.5% = 63.4375%, about 63.
+  it('S4: A2’s one-of-you share at a survivor share of 72.5% works from the unrounded lower limit', () => {
+    const fc = { ...FC_SEED, survivorSpendingRatio: 0.725, spendingStyle: { style: 'floor-and-ceiling', lowerShare: 0.125, upperShare: 0.175 } } as ScenarioDraft
+    expect(text(fc)).toContain(
+      'In a year one of you is on your own, the least the rule spends is 87.5% of the survivor’s plan. At 72.5%, your plan’s figure for what one of you spends on the costs that step down (you can change it in Living expenses), that is about 63% of your living spending together, unless the amount that has to hold stops the cut first.',
+    )
   })
 
   // A9 (view-tests [1]): Floor and Ceiling's limit dollars on a one-figure plan with a medical card. The seed: $78,000 a

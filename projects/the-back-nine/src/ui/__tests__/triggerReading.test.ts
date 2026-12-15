@@ -159,6 +159,14 @@ describe('a typed start’s trigger figures are the engine’s own lines (L-H4)'
     expect(slots.settingsSpendRuleStartTyped('5', '4.2', f)).toContain(
       'At 5%, the first year’s check makes no cut or raise; on your plan a cut can come in the first year only at a share under about 3.5%, and a raise only at one over about 5.25%.',
     )
+    // U11 round 2, S2: a move that cannot come in the first year is never named, nor its share given. At 6% a raise would
+    // be due (own ÷ 6% = 0.70, under 0.8), at 3% a cut (1.40, over 1.2); with that move closed the check makes none.
+    expect(firstCheckOf(OWN, 0.06, 0.2, 0.2)!.move, '[test setup]').toBe('raise')
+    expect(firstCheckOf(OWN, 0.03, 0.2, 0.2)!.move, '[test setup]').toBe('cut')
+    expect(firstCheckOf(OWN, 0.06, 0.2, 0.2, { cut: true, raise: false })).toEqual({ cutBelow: '3.5', raiseAbove: null, move: 'none' })
+    expect(firstCheckOf(OWN, 0.03, 0.2, 0.2, { cut: false, raise: true })).toEqual({ cutBelow: null, raiseAbove: '5.25', move: 'none' })
+    expect(firstCheckOf(OWN, 0.03, 0.2, 0.2, { cut: true, raise: false })).toEqual({ cutBelow: '3.5', raiseAbove: null, move: 'cut' })
+    expect(firstCheckOf(OWN, 0.06, 0.2, 0.2, { cut: false, raise: true })).toEqual({ cutBelow: null, raiseAbove: '5.25', move: 'raise' })
   })
 
   it('on the walked seed, all retired, every future starts from one share, so one scale holds in every future; it is the share the shell hands down', () => {

@@ -9485,8 +9485,8 @@ export const slots = {
    *  than". `reading` as the cut's (a raise at `m` = 1 needs savings over `1 ÷ (1 − trigger)` of the steady market's; a
    *  typed start scales it, L-H4). `level` (U10's second read, A-W5): where the start is known (this year's own share on
    *  the all-retired route, or a typed one), the level line and the start in place of the second multiple, so "savings
-   *  share" and "the share of your savings you draw" never read alike; `about` for this year's worked-out share, never for
-   *  a typed one. The level line is `(1 − trigger) × start` on any start, so its own multiple stays where it prints.
+   *  share" and "the share of your savings you draw" never read alike; both "about" for this year's worked-out share; a
+   *  typed start never (`startAbout`), its line only where the box's grain moved it (`lineAbout`; U11 round 2, S3). The level line is `(1 − trigger) × start` on any start, so its own multiple stays where it prints.
    *  `dollars` (U10's small read, L-W2): on a budget whose lines do not vary by year, a raise's size from the full lines
    *  (`ruleDelta`, `(m − 1) × L` from `m` = 1 to `1 + size`; a raise has no cap there), the cut's own basis. */
   settingsSpendRuleRaise: (
@@ -9497,11 +9497,11 @@ export const slots = {
     trigger: string,
     times: string,
     reading: TriggerReading | null = null,
-    level: { readonly line: string; readonly start: string; readonly about: boolean } | null = null,
+    level: { readonly line: string; readonly lineAbout: boolean; readonly start: string; readonly startAbout: boolean } | null = null,
     dollars: { readonly lines: string; readonly raise: string; readonly couple: boolean } | null = null,
   ): string =>
     `Your raise: before ${you ? 'you turn' : `${who} turns`} ${age}, a raise of ${size}% each year ${shareTestLead('raise', trigger, reading)} (${shareTestWords('raise', trigger, times, reading)}), and the share of your savings you draw that year is also ${trigger}% below where it started${
-      level === null ? ` (less than ${times} times it).` : `: under ${aboutIf(level.about)}${level.line}%, when it starts at ${aboutIf(level.about)}${level.start}%.`
+      level === null ? ` (less than ${times} times it).` : `: under ${aboutIf(level.lineAbout)}${level.line}%, when it starts at ${aboutIf(level.startAbout)}${level.start}%.`
     }${dollars === null ? '' : ` From your full $${dollars.lines} a year of lines${dollars.couple ? ' while you are both living' : ''}, a raise is $${dollars.raise} a year.`}`,
   /** 1.3, a couple: whose ages they are (`first` the first person's possessive pronoun, "Alex’s" or "yours"). */
   settingsSpendRuleAgesPass: (first: string, second: string, secondPossessive: string): string =>
@@ -9523,23 +9523,40 @@ export const slots = {
    *  scale to typed ÷ own; `m` and the steady savings stand at 1 and the opening savings), so a cut needs a typed share
    *  under own ÷ (1 + the cut's trigger) and a raise one over own ÷ (1 − the raise's trigger), where the level line
    *  (`(1 − trigger) × typed`) asks the same of this year's share (`guardrailsDue`, both strict). `move` is which side of
-   *  those two the typed share sits; "can" since an age past, a cut a year income covers, or the essentials can still hold
-   *  it back. Null where no share is known or either move cannot come in that first year (a size of 0, an age past): the
-   *  old sentence stands. */
+   *  those two the typed share sits; "can" since a cut a year income covers, or the essentials, can still hold it back.
+   *  Null where no share is known: the sentence in words. `open` (U11 round 2, S2): which moves can come in that first
+   *  year (a size above 0 and the first person under that move's age); only those are named, a closed move's share is
+   *  null in `first`, and with neither open the sentence is left out. */
   settingsSpendRuleStartTyped: (
     rate: string,
     planNow: string | null,
-    first: { readonly cutBelow: string; readonly raiseAbove: string; readonly move: 'none' | 'cut' | 'raise' } | null = null,
-  ): string =>
-    `The rule starts from a share of your savings you chose: ${rate}%.${planNow === null ? '' : ` This year your plan draws about ${planNow}%.`} A share above what your plan draws means fewer cuts and earlier raises, and fewer futures that last; a share below it means cuts sooner, in any market. ${
-      first === null
-        ? 'A share far from it can make a cut or a raise from the first year.'
-        : first.move === 'none'
-          ? `At ${rate}%, the first year’s check makes no cut or raise; on your plan a cut can come in the first year only at a share under about ${first.cutBelow}%, and a raise only at one over about ${first.raiseAbove}%.`
-          : first.move === 'cut'
-            ? `At ${rate}%, the first year’s check can make a cut: on your plan a share under about ${first.cutBelow}% can, and one over about ${first.raiseAbove}% can make a raise.`
-            : `At ${rate}%, the first year’s check can make a raise: on your plan a share over about ${first.raiseAbove}% can, and one under about ${first.cutBelow}% can make a cut.`
-    } ${upperFirst(GUARDRAILS_READS_ROW)} says how.`,
+    first: { readonly cutBelow: string | null; readonly raiseAbove: string | null; readonly move: 'none' | 'cut' | 'raise' } | null = null,
+    open: { readonly cut: boolean; readonly raise: boolean } = { cut: true, raise: true },
+  ): string => {
+    const firstYear =
+      !open.cut && !open.raise
+        ? null
+        : first === null
+          ? open.cut && open.raise
+            ? 'A share far from it can make a cut or a raise from the first year.'
+            : open.cut
+              ? 'A share far below it can make a cut from the first year.'
+              : 'A share far above it can make a raise from the first year.'
+          : open.cut && open.raise
+            ? first.move === 'none'
+              ? `At ${rate}%, the first year’s check makes no cut or raise; on your plan a cut can come in the first year only at a share under about ${first.cutBelow}%, and a raise only at one over about ${first.raiseAbove}%.`
+              : first.move === 'cut'
+                ? `At ${rate}%, the first year’s check can make a cut: on your plan a share under about ${first.cutBelow}% can, and one over about ${first.raiseAbove}% can make a raise.`
+                : `At ${rate}%, the first year’s check can make a raise: on your plan a share over about ${first.raiseAbove}% can, and one under about ${first.cutBelow}% can make a cut.`
+            : open.cut
+              ? first.move === 'cut'
+                ? `At ${rate}%, the first year’s check can make a cut: on your plan a share under about ${first.cutBelow}% can.`
+                : `At ${rate}%, the first year’s check makes no cut; on your plan a cut can come in the first year only at a share under about ${first.cutBelow}%.`
+              : first.move === 'raise'
+                ? `At ${rate}%, the first year’s check can make a raise: on your plan a share over about ${first.raiseAbove}% can.`
+                : `At ${rate}%, the first year’s check makes no raise; on your plan a raise can come in the first year only at a share over about ${first.raiseAbove}%.`
+    return `The rule starts from a share of your savings you chose: ${rate}%.${planNow === null ? '' : ` This year your plan draws about ${planNow}%.`} A share above what your plan draws means fewer cuts and earlier raises, and fewer futures that last; a share below it means cuts sooner, in any market.${firstYear === null ? '' : ` ${firstYear}`} ${upperFirst(GUARDRAILS_READS_ROW)} says how.`
+  },
   /** 1.3, the start worked out on a plan already retired (U10's second read, A-W1): this year's own share where the shell's
    *  run has it (`steadyStats`' first retired year, the Living drawer's own figure), as the typed form prints it. */
   settingsSpendRuleStartRetired: (planNow: string | null): string =>
@@ -10548,32 +10565,39 @@ export const slots = {
   /** Whose ages the two boxes read (R5g): the first person's, or the second's once the second is on their own. */
   spendStyleAgesWhose: (pronoun: string, otherMid: string, otherPossessive: string): string =>
     `The ages are ${pronoun}, or ${otherPossessive} if ${otherMid} is later on their own.`,
-  /** The age clause read back where the first person is already at the age or past it ("only before … turns" can no
-   *  longer happen): that half never comes while they are alive, and the second person's age is read if they are later
-   *  on their own (R5g). */
-  spendStyleAgePast: (name: string, you: boolean, age: number, otherMid: string, otherPossessive: string): string =>
-    you
-      ? `You are already ${age}, so this never comes while you are alive. If ${otherMid} is later on their own, ${otherPossessive} age is the one read.`
-      : `${name} is already ${age}, so this never comes while ${name} is alive. If ${otherMid} is later on their own, ${otherPossessive} age is the one read.`,
+  /** The age clause read back where the first person is already at the move's age or past it ("only before … turns" can
+   *  no longer happen), naming the move (U11 round 2, S1: Settings prints one after each move's line, and two equal
+   *  lines read as one said twice). `otherPast`: the second person's own current age where it is at or past this move's
+   *  age too, else null (under it, or not known). A move is open only while the age read is under its age
+   *  (`guardrailsDue`), and ages only rise, so where both are past it the move never comes, whoever is living; else the
+   *  second person's age is read if they are later on their own (R5g). The caller compares each person's own age with
+   *  the move's; it never works out who is left. */
+  spendStyleAgePast: (move: 'cut' | 'raise', name: string, you: boolean, age: number, otherMid: string, otherPossessive: string, otherPast: number | null): string => {
+    const first = you ? `You are already ${age}` : `${name} is already ${age}`
+    return otherPast === null
+      ? `${first}, so this ${move} never comes while ${you ? 'you are' : `${name} is`} alive. If ${otherMid} is later on their own, ${otherPossessive} age is the one read.`
+      : `${first} and ${otherMid} is already ${otherPast}, so this ${move} never comes, even if ${otherMid} is later on their own.`
+  },
   /** The starting rate's first choice for a household already retired: this year's own share, from the plan's own run
    *  (the Snapshot ring's figure, `steadyStats`), or no figure while that run has not landed. */
   spendStyleStartThisYear: (percent: string | null): string =>
     percent === null ? 'Worked out from this year’s own figures' : `Worked out from this year’s own figures: about ${percent}% of your savings`,
   /** The raise's second test, with both its ends (U10's walk, A-W1): the raise's trigger from its box (null while the box
    *  is blank: the box's own words stand in), and where a start is known, the start and the line under it (`guardrailsDue`'s
-   *  level line, `(1 − trigger) × start`, read strictly: a raise needs the share UNDER it). `about` where the start is
-   *  this year's own worked-out figure; a typed start is exact. A plan still working starts in each future's own year,
+   *  level line, `(1 − trigger) × start`, read strictly: a raise needs the share UNDER it). Both "about" where the start
+   *  is this year's own worked-out figure; a typed start is exact (`startAbout` false), its line "about" only where the
+   *  box's two-decimal grain moved it (`lineAbout`; U11 round 2, S3). A plan still working starts in each future's own year,
    *  so no figure exists there (null). `now` (U10's second read, A-W4): beside a typed start on the all-retired route, this
    *  year's own share and which side of the line it sits (the first year's level test reads it, `guardrailsDue`). */
   spendStyleRaiseTriggerHelp: (
     trigger: string | null,
-    start: { readonly percent: string; readonly line: string; readonly about: boolean } | null,
+    start: { readonly percent: string; readonly line: string; readonly lineAbout: boolean; readonly startAbout: boolean } | null,
     now: { readonly percent: string; readonly above: boolean } | null = null,
   ): string =>
     trigger === null
       ? 'A raise also waits until the share of your savings you draw in a year is that same percent below where it started.'
       : `A raise also waits until the share of your savings you draw in a year is ${trigger}% below where it started${
-          start === null ? '.' : `: under ${aboutIf(start.about)}${start.line}%, when it starts at ${aboutIf(start.about)}${start.percent}%.`
+          start === null ? '.' : `: under ${aboutIf(start.lineAbout)}${start.line}%, when it starts at ${aboutIf(start.startAbout)}${start.percent}%.`
         }${now === null ? '' : ` This year your plan draws about ${now.percent}%, ${now.above ? 'above' : 'under'} that line.`}`,
   /** Under each trigger box, its multiple (U10's walk, A-W1, Settings' own words): the cut needs the spending share MORE
    *  than `1 + trigger` times the savings share, the raise LESS than `1 − trigger` times it (`guardrailsDue`, strict).

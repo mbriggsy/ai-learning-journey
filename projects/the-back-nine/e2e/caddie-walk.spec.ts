@@ -2245,8 +2245,8 @@ const ruleRoughWorking = (rule: string): string[] => [
 
 /** Section A (A-W4): beside a typed start, this year's own share against the raise's level line, up to its figure. */
 const RAISE_NOW = addedPart(
-  slots.spendStyleRaiseTriggerHelp('NaN', { percent: 'NaN', line: 'NaN', about: false }),
-  slots.spendStyleRaiseTriggerHelp('NaN', { percent: 'NaN', line: 'NaN', about: false }, { percent: 'NaN', above: true }),
+  slots.spendStyleRaiseTriggerHelp('NaN', { percent: 'NaN', line: 'NaN', lineAbout: false, startAbout: false }),
+  slots.spendStyleRaiseTriggerHelp('NaN', { percent: 'NaN', line: 'NaN', lineAbout: false, startAbout: false }, { percent: 'NaN', above: true }),
 )
   .split('NaN')[0]!
   .trim()

@@ -67,7 +67,9 @@ function FoldRow({ row, fold, lines, nameId }: { readonly row: SettingsRow; read
 
 function Row({ row, onDoor }: { readonly row: SettingsRow; readonly onDoor: (door: SettingsDoor) => void }) {
   const nameId = `settings-${row.seat}`
-  const lines = row.lines.map((l) => <Line key={lineText(l)} line={l} />)
+  // Keyed by place and text, as the values are: two lines can read alike, and a shared key left a stale copy behind on
+  // each re-render while the page stays mounted under the Living drawer's Saves (U11 round 2, S1).
+  const lines = row.lines.map((l, i) => <Line key={`${i}:${lineText(l)}`} line={l} />)
   if (row.fold !== undefined) return <FoldRow row={row} fold={row.fold} lines={lines} nameId={nameId} />
   const door =
     row.door !== undefined ? (

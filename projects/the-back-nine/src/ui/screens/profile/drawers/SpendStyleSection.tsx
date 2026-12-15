@@ -32,7 +32,7 @@
  */
 import { useEffect, useId, useState } from 'react'
 import { isDateRoute } from '@intake/intakeMap'
-import { formatMoney, formatPercent } from '@intake/moneyFormat'
+import { formatMoney, formatPercent, snapPercentToShown } from '@intake/moneyFormat'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { Checkbox, ChoiceGroup, DrawerFields, MoneyInput, PercentInput, WholeInput } from '../../../kit'
 import { copy, slots } from '../../../copy'
@@ -261,10 +261,13 @@ function GuardrailsFields({
   const first = tablePerson(draft, 0, 0, 0)
   const second = tablePerson(draft, 1, 0, 0)
   const ageNow = draft.people[0]?.currentAge
-  /** The age clause's read-back where the first person is already at or past the age (R5g; the plan's U6). */
-  const pastLine = (age: number): { description: string } | Record<string, never> =>
+  const otherAge = draft.people[1]?.currentAge
+  /** The age clause's read-back where the first person is already at or past the age (R5g; the plan's U6), naming the
+   *  move, and where the second person's own age is past it too, that it never comes at all (U11 round 2, S1; Settings'
+   *  words). Each person's own age against the box's: the view never works out who is left. */
+  const pastLine = (move: 'cut' | 'raise', age: number): { description: string } | Record<string, never> =>
     ageNow !== undefined && Number.isFinite(age) && ageNow >= age
-      ? { description: slots.spendStyleAgePast(first.label, first.you, ageNow, second.mid, second.possessive) }
+      ? { description: slots.spendStyleAgePast(move, first.label, first.you, ageNow, second.mid, second.possessive, otherAge !== undefined && otherAge >= age ? otherAge : null) }
       : {}
   const typedId = useId()
   const levelLineId = useId()
@@ -287,10 +290,11 @@ function GuardrailsFields({
       ? null
       : g.start === 'typed'
         ? Number.isFinite(g.typedRate)
-          ? { percent: formatPercent(g.typedRate), line: formatPercent(under * g.typedRate), about: false }
+          ? // A typed start is exact; its line "about" only where the box's grain moved it (U11 round 2, S3).
+            { percent: formatPercent(g.typedRate), line: formatPercent(under * g.typedRate), lineAbout: snapPercentToShown(under * g.typedRate) !== under * g.typedRate, startAbout: false }
           : null
         : nowPercent !== null && startRateNow !== undefined
-          ? { percent: nowPercent, line: (under * startRateNow * 100).toFixed(1), about: true }
+          ? { percent: nowPercent, line: (under * startRateNow * 100).toFixed(1), lineAbout: true, startAbout: true }
           : null
   // Beside a typed start, this year's own share and which side of the level line it sits (U10's second read, A-W4): the
   // first year's level test reads that share against the line (`guardrailsDue`).
@@ -343,7 +347,7 @@ function GuardrailsFields({
             value={shown(g.cutBeforeAge)}
             invalidMessage={copy.profileInvalidAge}
             readOnly={readOnly}
-            {...pastLine(g.cutBeforeAge)}
+            {...pastLine('cut', g.cutBeforeAge)}
             {...(fields.cutBeforeAge !== undefined ? { error: fields.cutBeforeAge } : {})}
             onCommit={(v) => put('cutBeforeAge', { cutBeforeAge: stagedAge(v) })}
           />
@@ -373,7 +377,7 @@ function GuardrailsFields({
             value={shown(g.raiseBeforeAge)}
             invalidMessage={copy.profileInvalidAge}
             readOnly={readOnly}
-            {...pastLine(g.raiseBeforeAge)}
+            {...pastLine('raise', g.raiseBeforeAge)}
             {...(fields.raiseBeforeAge !== undefined ? { error: fields.raiseBeforeAge } : {})}
             onCommit={(v) => put('raiseBeforeAge', { raiseBeforeAge: stagedAge(v) })}
           />

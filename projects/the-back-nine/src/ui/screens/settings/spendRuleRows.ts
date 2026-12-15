@@ -22,7 +22,7 @@ import type { ScenarioDraft } from '@store/memoryModel'
 import { appDefaultEraFor, CURRENT_APP_DEFAULT_VERSION } from '@shared/appDefaults'
 import { budgetGoverns } from '@budget/budgetModel'
 import { isDateRoute } from '@intake/intakeMap'
-import { formatMoney, formatPercent } from '@intake/moneyFormat'
+import { formatMoney, formatPercent, snapPercentToShown } from '@intake/moneyFormat'
 import { holdFigureAnswered } from '@intake/spendingStyle'
 import { floorCeilingAtDefaults, guardrailsAtDefaults } from '@intake/spendingRuleDefaults'
 import { copy, slots } from '../../copy'
@@ -85,10 +85,15 @@ export function spendRuleRows(
   // plan still working (each future's own scale) the line's move in words. The box's multiple never prints on a typed start.
   const start = typeof g.startingRate === 'number' ? g.startingRate : ('calculated' as const)
   // A move whose age the first person is already at or past never comes while they are living (U11's A5): said after that
-  // move's line, in the Living drawer's own words under its age box (`spendStyleAgePast`).
+  // move's line, in the Living drawer's own words under its age box (`spendStyleAgePast`), naming the move and, where the
+  // second person's own age is past it too, that it never comes at all (U11 round 2, S1). Each person's own age against
+  // the move's: the view never works out who is left.
   const ageNow = d.people[0]?.currentAge
-  const agePast = (moves: boolean, age: number): string[] =>
-    moves && ageNow !== undefined && ageNow >= age ? [slots.spendStyleAgePast(first.label, first.you, ageNow, second.mid, second.possessive)] : []
+  const otherAge = d.people[1]?.currentAge
+  const agePast = (moves: boolean, move: 'cut' | 'raise', age: number): string[] =>
+    moves && ageNow !== undefined && ageNow >= age
+      ? [slots.spendStyleAgePast(move, first.label, first.you, ageNow, second.mid, second.possessive, otherAge !== undefined && otherAge >= age ? otherAge : null)]
+      : []
   const settingsLines: string[] = gPlan
     ? [
         g.cutSize > 0
@@ -103,7 +108,7 @@ export function spendRuleRows(
               level === null ? null : cutDollarsOf(level, g.cutSize, couple),
             )
           : copy.settingsSpendRuleNoCut,
-        ...agePast(g.cutSize > 0, g.cutBeforeAge),
+        ...agePast(g.cutSize > 0, 'cut', g.cutBeforeAge),
         g.raiseSize > 0
           ? slots.settingsSpendRuleRaise(
               first.label,
@@ -115,24 +120,25 @@ export function spendRuleRows(
               triggerReadingOf('raise', g.raiseTriggerShare, start, now, working),
               // The level line with its start (A-W5): a typed start's own figure, else this year's own share; a plan still
               // working starts in each future's own year, so no figure (today's multiple stands).
+              // A typed start is exact; its line "about" only where the box's grain moved it (U11 round 2, S3).
               typeof g.startingRate === 'number'
-                ? { line: pctOf((1 - g.raiseTriggerShare) * g.startingRate), start: pctOf(g.startingRate), about: false }
+                ? levelOfTyped(g.raiseTriggerShare, g.startingRate)
                 : now !== undefined && nowText !== null
-                  ? { line: ((1 - g.raiseTriggerShare) * now * 100).toFixed(1), start: nowText, about: true }
+                  ? { line: ((1 - g.raiseTriggerShare) * now * 100).toFixed(1), lineAbout: true, start: nowText, startAbout: true }
                   : null,
               // A raise's dollars from the full lines (U10's small read, L-W2), the cut's own basis.
               level === null ? null : { lines: dollars(level.lines), raise: dollars(g.raiseSize * level.lines), couple },
             )
           : copy.settingsSpendRuleNoRaise,
-        ...agePast(g.raiseSize > 0, g.raiseBeforeAge),
+        ...agePast(g.raiseSize > 0, 'raise', g.raiseBeforeAge),
         ...(couple ? [slots.settingsSpendRuleAgesPass(first.pronoun, second.mid, second.possessive)] : []),
         slots.settingsSpendRuleRepeat(couple),
         g.skipInflationAfterLoss ? slots.settingsSpendRuleSkipOn(oneFigure) : copy.settingsSpendRuleSkipOff,
         typeof g.startingRate === 'number'
           ? // Beside the typed share, the plan's own first-year share where one exists (measured ruling 2, b9-100): on the
             // all-retired route only, where every future starts in this year at the same share; then what the first year's
-            // check does at the typed share (A-H6), where both moves can come in that year.
-            slots.settingsSpendRuleStartTyped(pctOf(g.startingRate), nowText, bothMovesOpen(d, g) ? firstCheckOf(now, g.startingRate, g.cutTriggerShare, g.raiseTriggerShare) : null)
+            // check does at the typed share (A-H6), naming only the moves that can come in that year (U11 round 2, S2).
+            slots.settingsSpendRuleStartTyped(pctOf(g.startingRate), nowText, firstCheckOf(now, g.startingRate, g.cutTriggerShare, g.raiseTriggerShare, movesOpen(d, g)), movesOpen(d, g))
           : working
             ? copy.settingsSpendRuleStartWorking
             : slots.settingsSpendRuleStartRetired(nowText),
@@ -321,10 +327,18 @@ function cutDollarsOf(level: LevelBudget, size: number, couple: boolean): { read
   return { lines: dollars(level.lines), cut: dollars(cut), couple, extras: Math.round(cut * 100) > Math.round(level.extras * 100) ? dollars(level.extras) : null }
 }
 
-/** Both of Guardrails' moves can come at the first year's check on a plan already retired (A-H6): each has a size, and
- *  the first person is under each move's age then (`guardrailsDue` reads `ruleRailAge`, the first person's age in the
- *  start year, which on the all-retired route is this year). */
-function bothMovesOpen(d: ScenarioDraft, g: GuardrailsStyleV15): boolean {
+/** Which of Guardrails' moves can come at the first year's check (A-H6; U11 round 2, S2): each has a size, and the first
+ *  person is under that move's age then (`guardrailsDue` reads `ruleRailAge`, the first person's age in the start year,
+ *  which on the all-retired route is this year; ages only rise, so one past it now is past it then on any route). An age
+ *  not known judges by the size alone. */
+function movesOpen(d: ScenarioDraft, g: GuardrailsStyleV15): { readonly cut: boolean; readonly raise: boolean } {
   const age = d.people[0]?.currentAge
-  return age !== undefined && g.cutSize > 0 && g.raiseSize > 0 && age < g.cutBeforeAge && age < g.raiseBeforeAge
+  return { cut: g.cutSize > 0 && (age === undefined || age < g.cutBeforeAge), raise: g.raiseSize > 0 && (age === undefined || age < g.raiseBeforeAge) }
+}
+
+/** A typed start's level line (A-W5; U11 round 2, S3): `(1 − trigger) × typed`, at the box's grain. The typed share is
+ *  exact; the line is "about" only where that grain moved it (0.8 × 10.06% = 8.048%, shown "about 8.05"). */
+function levelOfTyped(raiseTrigger: number, typed: number): { readonly line: string; readonly lineAbout: boolean; readonly start: string; readonly startAbout: boolean } {
+  const line = (1 - raiseTrigger) * typed
+  return { line: pctOf(line), lineAbout: snapPercentToShown(line) !== line, start: pctOf(typed), startAbout: false }
 }

@@ -144,17 +144,20 @@ const pct = (fraction: number): string => String(Math.round(fraction * 10_000) /
  *  first check reads `x = own ÷ typed`: a cut is due where `x > 1 + cutTrigger`, so at a typed share under
  *  `own ÷ (1 + cutTrigger)`; a raise where `x < 1 − raiseTrigger` and this year's share is under the level line
  *  `(1 − raiseTrigger) × typed` (`guardrailsDue`, both strict), so at one over `own ÷ (1 − raiseTrigger)`. Null where
- *  `own` is unknown or 0 (the typed share is then the level line only) or a figure is blank. */
+ *  `own` is unknown or 0 (the typed share is then the level line only) or a figure is blank. `open` (U11 round 2, S2):
+ *  which moves can come in that first year (a size above 0 and the first person under that move's age); a closed
+ *  move's share is null and `move` never names it. */
 export function firstCheckOf(
   own: number | undefined,
   typed: number,
   cutTrigger: number,
   raiseTrigger: number,
-): { readonly cutBelow: string; readonly raiseAbove: string; readonly move: 'none' | 'cut' | 'raise' } | null {
+  open: { readonly cut: boolean; readonly raise: boolean } = { cut: true, raise: true },
+): { readonly cutBelow: string | null; readonly raiseAbove: string | null; readonly move: 'none' | 'cut' | 'raise' } | null {
   if (own === undefined || !(own > 0) || ![typed, cutTrigger, raiseTrigger].every(Number.isFinite) || !(typed > 0) || raiseTrigger >= 1) return null
   const cutBelow = own / (1 + cutTrigger)
   const raiseAbove = own / (1 - raiseTrigger)
   const x = own / typed
-  const move = x > 1 + cutTrigger ? 'cut' : x < 1 - raiseTrigger && own < (1 - raiseTrigger) * typed ? 'raise' : 'none'
-  return { cutBelow: pct(cutBelow), raiseAbove: pct(raiseAbove), move }
+  const move = open.cut && x > 1 + cutTrigger ? 'cut' : open.raise && x < 1 - raiseTrigger && own < (1 - raiseTrigger) * typed ? 'raise' : 'none'
+  return { cutBelow: open.cut ? pct(cutBelow) : null, raiseAbove: open.raise ? pct(raiseAbove) : null, move }
 }

@@ -154,9 +154,44 @@ describe('choosing Guardrails', () => {
     pick(dialog, copy.spendStyleGuardrails)
     const cut = box(dialog, slots.spendStyleCutAgeLabel('Alex', false))
     expect(cut, '[test setup] Alex is 68, under 80: no read-back').not.toHaveAccessibleDescription()
+    // U11 round 2, S1: Sam (70) is past 60 too, so the cut never comes, whoever is living.
     type(cut, '60')
-    expect(cut).toHaveAccessibleDescription('Alex is already 68, so this never comes while Alex is alive. If Sam is later on their own, Sam’s age is the one read.')
+    expect(cut).toHaveAccessibleDescription('Alex is already 68 and Sam is already 70, so this cut never comes, even if Sam is later on their own.')
     expect(box(dialog, slots.spendStyleRaiseAgeLabel('Alex', false))).not.toHaveAccessibleDescription()
+  })
+
+  // U11 round 2, S1 (tests [3]): under each age box, the line is worked from each person's own current age against that
+  // box's age, in Settings' words. budgetguardrails: Alex 68, Sam 70; the second draft moves Sam to 66 (birth year
+  // 2026 − 66), so Sam is under 68 and past 65.
+  it('each age box’s read-back names its move, and whether the second person is past that age too', () => {
+    const G = DEV_SEEDS.budgetguardrails
+    const sam66 = { ...G, people: [G.people[0]!, { ...G.people[1]!, currentAge: 66, birthYear: G.startCalendarYear - 66 }] } as unknown as ScenarioDraft
+    const [A, S] = [sam66.people[0]!.currentAge, sam66.people[1]!.currentAge]
+    expect([A, S, G.people[1]!.currentAge], '[test setup]').toEqual([68, 66, 70])
+    const ageBoxes = (draft: ScenarioDraft, cut: string, raise: string) => {
+      cleanup()
+      const { model } = profileStore(draft)
+      const dialog = openLiving(model)
+      const c = box(dialog, slots.spendStyleCutAgeLabel('Alex', false))
+      const r = box(dialog, slots.spendStyleRaiseAgeLabel('Alex', false))
+      type(c, cut)
+      type(r, raise)
+      return [c, r] as const
+    }
+    const one = (move: string) => `Alex is already ${A}, so this ${move} never comes while Alex is alive. If Sam is later on their own, Sam’s age is the one read.`
+    let [c, r] = ageBoxes(sam66, '68', '68')
+    expect(c).toHaveAccessibleDescription(one('cut'))
+    expect(r).toHaveAccessibleDescription(one('raise'))
+    ;[c, r] = ageBoxes(sam66, '65', '68')
+    expect(c).toHaveAccessibleDescription(`Alex is already ${A} and Sam is already ${S}, so this cut never comes, even if Sam is later on their own.`)
+    expect(r).toHaveAccessibleDescription(one('raise'))
+    // Sam at the cut's age exactly (66) has reached it.
+    ;[c, r] = ageBoxes(sam66, '66', '80')
+    expect(c).toHaveAccessibleDescription(`Alex is already ${A} and Sam is already ${S}, so this cut never comes, even if Sam is later on their own.`)
+    expect(r).not.toHaveAccessibleDescription()
+    ;[c, r] = ageBoxes(G, '65', '68')
+    expect(c).toHaveAccessibleDescription(`Alex is already ${A} and Sam is already 70, so this cut never comes, even if Sam is later on their own.`)
+    expect(r).toHaveAccessibleDescription(`Alex is already ${A} and Sam is already 70, so this raise never comes, even if Sam is later on their own.`)
   })
 
   it('a household already retired: the first choice quotes this year’s own share, the figure the Snapshot ring prints; a working household’s does not', () => {
@@ -415,6 +450,10 @@ describe('U10’s walk: what the drawer says beside each rule', () => {
     )
     type(box(dialog, copy.spendStyleStartOwnLabel), '6')
     expect(dialog.querySelector('[data-spend-style-level-line]')!.textContent).toContain('under 4.8%, when it starts at 6%. This year your plan draws about 4.2%, under that line.')
+    // U11 round 2, S3: a typed start is exact, its line "about" only where the box's grain moved it: 80% of 10.06% is
+    // 8.048%, shown 8.05 (hand arithmetic).
+    type(box(dialog, copy.spendStyleStartOwnLabel), '10.06')
+    expect(dialog.querySelector('[data-spend-style-level-line]')!.textContent).toContain('under about 8.05%, when it starts at 10.06%. This year your plan draws about 4.2%, under that line.')
     expect(within(dialog).getByText(copy.spendStyleStartOwnHelp).textContent).toBe(
       'A share above what your plan really draws means fewer cuts and earlier raises, and fewer futures that last. A share below it means cuts sooner, in any market. If one of you is later on your own, the rule starts again from that year’s own share.',
     )

@@ -3,7 +3,7 @@ title: "A UI predicate that re-derives an engine DECISION from the engine's INPU
 date: 2026-09-13
 phase: Act 4 hardening (the sibling-sheets Caddie walk, Card 8 — the walk's calm-but-wrong)
 modules: [src/ui/healthSheetChrome.ts, src/ui/copy.ts, src/engine/taxOverlay.ts, src/engine/simulate.ts, src/shared/model.ts, src/ui/__tests__/healthSheetChrome.test.ts, src/ui/__tests__/healthSheetSeedGate.test.ts, src/engine/__tests__/healthReadout.test.ts]
-tags: [calm-but-wrong, medicare, irmaa, readout-wire, single-source, proxy-by-derivation, council, caddie, trend, fixtures, fra-year-exemption, held-back-reason, classifier-order]
+tags: [calm-but-wrong, medicare, irmaa, readout-wire, single-source, proxy-by-derivation, council, caddie, trend, fixtures, fra-year-exemption, held-back-reason, classifier-order, ruleSummary, summarize, engine-side-reading, presence-keyed, worker-wire]
 ---
 
 ## Problem
@@ -55,3 +55,14 @@ When a surface needs a fact the engine DECIDED — who is enrolled, who is price
   higher exempt amount). The whole-file review (b9-9, c1) then found its first branch reading `!deducted` before the
   payee's age — a past-FRA payee under a worker's FRA-year stopgap read "until the birth month" — fixed to read
   past-FRA first. Even a classifier that reads the decision must read it in the decision's own order.
+
+## Extended (2026-12-15, gap 9's U7 step 2, `6376c5ce5`): a reading a screen needs is tagged where the run's own params are, never rebuilt on the page
+
+The rule's count needed the headline's band edges and its 9-cap, and its facts the first person's age, which no result
+carried; the page would have exported an engine selector and re-read the draft. `summarize` already holds the run's
+own params (the essentials reading, `floorReading`, is the precedent), so the reading became one presence-keyed field,
+`ruleSummary`, carried on the worker wire, with its identity prediction line in the commit. No screen re-derives a
+band edge, the count's clamp or the age.
+
+What it adds: when a screen needs a reading built from the run's inputs, build it engine-side where the params are and
+carry it on the wire.

@@ -3,7 +3,7 @@ title: "A fixed em-reserve is a guess that drifts — reserve layout by stacking
 date: 2026-07-03
 phase: Act 3 (the levers)
 modules: []
-tags: [reserve, layout-shift, hidden-stack, known-alternatives, next-state-forms, pinned-answer, transient-line, overlay-padding, fold-law, absolute-position, provisional-tag, data-spend, pending-to-sized, first-frame, scoped-form, reserveClauseFor, door-arm, real-transition, rules-head]
+tags: [reserve, layout-shift, hidden-stack, known-alternatives, next-state-forms, pinned-answer, transient-line, overlay-padding, fold-law, absolute-position, provisional-tag, data-spend, pending-to-sized, first-frame, scoped-form, reserveClauseFor, door-arm, real-transition, rules-head, share-by-construction, landing, reserve-all-forms, caption-seat]
 ---
 
 # A fixed em-reserve is a guess that drifts — reserve layout by stacking the REAL content hidden
@@ -64,3 +64,14 @@ which no check of a single settled frame could see.
 each state. And a test of the reserve reads the frames the app really passes through: read the state attribute the frame
 caught (`data-spend`) before asserting its words, and compare positions across the real transition, never between two
 frames the plan imagined.
+
+## Extended (2026-12-15, gap 9's U7, `d254cd44c`): a line shared by comparing two texts changes seat at a landing, and a reserve built from the forms in play shrinks when they change
+
+The rule's caption was said once under both halves whenever the halves' captions were equal. With a what-if in flight
+over the plan's faded copy they were equal; at the landing they were not, so the caption split into the halves and
+moved the column, the handle and Apply. It is now shared only when both halves show the plan's own reading by
+construction, so it changes seat at Refresh and never at a landing, and the reserves hold both rules' forms, not only
+the forms in play.
+
+What it adds: share a line by construction, never by comparing its texts, and build a reserve from every form the
+seat can show. Neither fault moves a row's top, so a fit check reads bottoms and what sits below them.

@@ -3,7 +3,7 @@ title: "Money has a grain, and every rule that compares, rounds or prints a mone
 date: 2026-10-31
 phase: the pay check (A7 and its review, Phase B, the whole-file review — rulings 39 and 40); the RIB-LIM reorder (b9-11); the earnings test (b9-12)
 modules: [src/intake/sanity.ts, src/intake/fields.tsx, src/engine/workingYearLedger.ts, src/engine/moneyGrain.ts, src/engine/earningsTest.ts, src/engine/socialSecurityBenefit.ts]
-tags: [money, grain, rounding, cents, float-dust, tie-rule, gloomy-side, edge, display, mixed-basis, dime, round-fixtures, stored-precision, roundCents, difference-of-rounded, snap-operands, silent-comparison, same, print-rounding, predicate-grain, yes-no, none-taxed, read-back, home-sale, exclusion-edge, homeSaleReadBackLines, order-of-addition, re-sum, one-producer, sibling-sum, exact-zero, difference-of-sums, float-step, acaCliffFillLanded, portfolioOrdinaryIncome, federalGain, inheritedSplit]
+tags: [money, grain, rounding, cents, float-dust, tie-rule, gloomy-side, edge, display, mixed-basis, dime, round-fixtures, stored-precision, roundCents, difference-of-rounded, snap-operands, silent-comparison, same, print-rounding, predicate-grain, yes-no, none-taxed, read-back, home-sale, exclusion-edge, homeSaleReadBackLines, order-of-addition, re-sum, one-producer, sibling-sum, exact-zero, difference-of-sums, float-step, acaCliffFillLanded, portfolioOrdinaryIncome, federalGain, inheritedSplit, float-product, snap-the-difference, toCents, guardrails, floor-and-ceiling, steady-future, at-essentials-flag, sub-cent, gap-endpoints, ceiling-ladder, calibration]
 ---
 
 ## Problem
@@ -129,3 +129,30 @@ limit) came through three doors in gap 6's U11 (b9-cloud-20 and 21):
 function the comparing code calls (extract it if it is inline), never through a sibling that "adds the same things".
 And a quantity the code means to be exactly zero must come from a route that gives zero (a cap, a `min`), never from
 the difference of two sums of the same parts.
+
+## Extended (2026-12-15, gap 9's final form and its loops, `20fd4370d` and `9142d05ac`; gap 6's U8, `c4c11ed6d`): a decision on a float product of money reads the cent and snaps the difference, a steady future sits one float step from every "equal" line, and a gap's two endpoints print on one grain
+
+- **A decision, not a print (`20fd4370d`; `docs/decisions/spending-rule-council-fourth.md`, the as-built readings, item 9).**
+  Guardrails' covered-year test read raw floats, and the multiplier's dollars are a float product: `(0.9 − 1) × 60,000`
+  is −5,999.999999999999. On `surplus` income covers all but $6,000 of $60,000, so after one cut the year drew about
+  $9.1e-13 in floats, R5n's gate let a second cut through, and the label law flagged it for the same sub-cent "fall":
+  294 of 19,946 flagged cuts on `surplus` and its two sister seeds at 400 futures, their deepest 1-in-10 year 0.81 of
+  the plan where it is 0.90. The first fix snapped each side to the cent. The review's re-check found the mirror: two
+  records most of a cent apart sit on one cent, so a cut let through on six tenths of a cent of draw was taken with no
+  flag. The fix that held snaps the DIFFERENCE of two records, and never snaps the money itself. The gate's test
+  predated the build, so every earlier measurement's cut counts on those seeds carried the same step.
+- **The steady future (`9142d05ac`; `docs/decisions/spending-rule-measure.md`, "One defect the limit probe found").**
+  Floor and Ceiling's multiplier on a steady market is the year's savings over the steady-market savings: 1, give or
+  take a float step. Its at-essentials flag still compared raw floats (b9-83 had left that rule's first test as it
+  was, as-built items 2 and 8), so in a year with nothing cuttable a step under 1 read "held at the essentials" with
+  spending at the plan to the cent: 44 steady years on three seeds (`dip` 15, `datefixed` 28, `daterepeat` 1). The
+  steady lane reads moves, and the many-futures counts could not see it either: no random future sits on the line,
+  so all 20 seeds' fingerprints are the same after the fix.
+- **Two endpoints (`c4c11ed6d`).** Calibration first printed the year's income on the ceiling sibling's $1,000 ladder
+  beside lines printed to the dollar: `healthline` read "about $85,000" beside "At the income limit ($84,600)". Each
+  figure was right on its own grain, and the pair was a contradiction at the boundary. The income now prints to the
+  dollar, rounded up, and every comparison reads the cent.
+
+What it adds: a rule that DECIDES on money compares at the printed grain and snaps the difference between two records,
+never each side. Probe an exactly steady future for flags as well as moves: it is the one input that lands on every
+"equal" line. Two figures printed as the ends of one gap share one grain.

@@ -3,7 +3,7 @@ title: "A comparison that names no comparator is read against the plan on screen
 date: 2026-12-03
 phase: Act 5 · U23 the yearly yield build
 modules: [src/engine/solver/solve.ts, src/engine/solver/select.ts, src/ui/recommendationView.ts, src/ui/copy.ts, e2e/chart-text-rv.spec.ts]
-tags: [copy-law, comparison, comparator, unnamed-comparator, referent, twin, minus-one-lever, paired-levers, coupled-controls, withdrawal-order, roth-conversion, conversion-demotion, solver-18, hinge, no-conversion-hinge, noConversionComparator, winnerTwin, payload-field, name-from-payload, caddie, cold-read, calm-but-wrong, witness-seed, exhaustive-record, health]
+tags: [copy-law, comparison, comparator, unnamed-comparator, referent, twin, minus-one-lever, paired-levers, coupled-controls, withdrawal-order, roth-conversion, conversion-demotion, solver-18, hinge, no-conversion-hinge, noConversionComparator, winnerTwin, payload-field, name-from-payload, caddie, cold-read, calm-but-wrong, witness-seed, exhaustive-record, health, referent-per-side, page-title, what-if-half, your-plan]
 ---
 
 ## Problem
@@ -98,3 +98,14 @@ ask which plan the engine actually compared against, and whether it is that twin
   comparator, and its hinge owes the same naming.
 - Any line that compares the shown plan with an unnamed alternative: a what-if "close to your plan", a stress bar, a
   claim-age comparison on Social Security. Name the other plan, or the reader picks it.
+
+## Extended (2026-12-15, gap 9's U7, `d254cd44c`): a sentence written for one half is false on the other when it names the page's own title
+
+The rule's caption said "lower than your plan reads without it" on every side. On a what-if half it meant that
+what-if as entered, but "Your plan" is the other half's title, printed beside it with its own count. The builder's
+tests and its browser look both missed it, because every one of them looked at a plan beside itself. A blind reviewer
+told to trace each sentence's referent per side, with a pair whose two sides differ, found it. Each side is now named
+("your plan" on the plan's reading, "this what-if" elsewhere), with a test whose two sides read differently.
+
+What it adds: a word that names a title on the page is read against that title, on every side; test a two-sided
+sentence on a pair whose sides differ.

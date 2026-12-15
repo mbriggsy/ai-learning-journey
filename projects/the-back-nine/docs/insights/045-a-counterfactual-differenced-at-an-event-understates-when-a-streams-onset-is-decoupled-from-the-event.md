@@ -3,7 +3,7 @@ title: A counterfactual differenced AT a transition event understates (or invert
 date: 2026-06-27
 phase: Act 2 · U7 (e1b — the survivor income step-down)
 modules: [src/engine/simulate.ts, src/shared/model.ts, src/engine/__tests__/survivorConditioned.test.ts]
-tags: [counterfactual, survivor, social-security, claim-timing, understatement, cardinal-sin, steady-state, vacuous-test, adversarial-verify, break-even, breakEvenIndex, crossing, lead-change, parity, even-count, cumulative-totals, tie-at-printed-grain, test-name-vs-fixture, one-year-switch, opening-proof, anchor-year, already-in-force, first-differing-event, arms-part, upper-reading]
+tags: [counterfactual, survivor, social-security, claim-timing, understatement, cardinal-sin, steady-state, vacuous-test, adversarial-verify, break-even, breakEvenIndex, crossing, lead-change, parity, even-count, cumulative-totals, tie-at-printed-grain, test-name-vs-fixture, one-year-switch, opening-proof, anchor-year, already-in-force, first-differing-event, arms-part, upper-reading, no-rails, untestable-side, switch-artifact, left-out-count, H1p]
 ---
 
 ## Problem
@@ -117,3 +117,15 @@ to the method" and the verifier's findings 2, 3, 4 and 8):
 What it adds: a counterfactual run is valid from the year it is proven to open as the real run did until the year the
 two paths part. Prove the opening to the bit, take the cause out of every state that was set with it, set apart years
 where the cause makes no step, and read a pair of arms at each future's first difference, never year by year after it.
+
+## Extended (2026-12-15, gap 9's H1p counted again, b9-85, `a22e3ac38`): a switch that takes a plan event out can take the other side's test away with it
+
+With Medicare switched off, `datefixed`'s household pays no health premium at all from 65, income covers the rest, and
+its entered pass draws $0 from year 8; a year with no entered dollars has no rails. So all 3,749 of 16,000 futures
+that "differed" in year 8 had a side that could not be tested, and read as 3,587 raises fired only with the bill,
+though `x` was the same on both sides. It was the worst year of the whole line, the figure the rule's description
+would have quoted. Counted again with a first difference left out wherever either side has no rails, Medicare's worst
+year is `healthline` year 16, 52 of 1,958, and the left-out count prints beside each kind (16,032 for Medicare, 1,475
+for Social Security; `docs/decisions/spending-rule-measure.md`, "H1p counted again, a no-rails side left out").
+
+What it adds: count a difference only where both sides could be tested, and print the left-out count beside it.

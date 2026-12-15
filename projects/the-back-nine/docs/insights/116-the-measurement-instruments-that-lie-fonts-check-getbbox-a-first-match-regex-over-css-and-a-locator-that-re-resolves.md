@@ -3,7 +3,7 @@ title: Four measurement instruments that answer a different question than the on
 date: 2026-09-05
 phase: Post-Act-4 — the 2026-09-04 ranked plan (item 12, the result charts' text layer)
 modules: [e2e/chart-text.spec.ts, e2e/design-tokens.spec.ts, src/ui/__tests__/twoPaneHonestyFloor.test.ts, src/viz/__tests__/ConfidenceBand.test.tsx, temp/chart-text (kept)]
-tags: [instrument, vacuous-check, fonts-check, getBBox, em-box, canvas-measureText, getComputedTextLength, first-match-regex, css-comment, playwright-locator, re-resolve, oracle, aria-snapshot, ariaSnapshot, aria-yaml, aria-valuetext, slider, range-input, input-value, toAriaNode, screen-reader, caddie, valueText]
+tags: [instrument, vacuous-check, fonts-check, getBBox, em-box, canvas-measureText, getComputedTextLength, first-match-regex, css-comment, playwright-locator, re-resolve, oracle, aria-snapshot, ariaSnapshot, aria-yaml, aria-valuetext, slider, range-input, input-value, toAriaNode, screen-reader, caddie, valueText, first-red, read-one-row, rows-alone, B6, budget-window]
 ---
 
 ## Problem
@@ -77,3 +77,15 @@ YAML. The finding was refuted on the card, and the Refresh arm now asserts the a
 What it adds: an ARIA snapshot is a summary of the tree in Playwright's own words, not what assistive technology
 speaks. To check what a control announces, assert the attribute (or the accessible name or description) directly;
 never read the snapshot's text as the spoken value.
+
+## Extended (2026-12-15, gap 9's final form, b9-84, `c061dbd03`): a check's first red is a finding about the check until one row is read
+
+The measuring script's B6 test "from the rows alone" read a year's move from its record. A year with nothing cuttable
+records the plan at ANY multiplier under 1, so its living ratio reads exactly 1 whatever the multiplier is, and the
+first run counted 42,524 such pairs as failures on `dip`, `daterepeat` and `datefixed`, the three seeds with budget
+windows. Every example was a year reading exactly 1 after a year under it, inside a window. The test was redefined
+from what a row can show, and the whole reading run again (`final2`) reproduced the first run in every figure but
+B6's and G1's (`docs/decisions/spending-rule-measure.md`, "The final form, measured: the method of the second run").
+
+What it adds: beside every check's 0, write what its rows cannot show. On its first red, read one example row before
+calling the red the engine's.

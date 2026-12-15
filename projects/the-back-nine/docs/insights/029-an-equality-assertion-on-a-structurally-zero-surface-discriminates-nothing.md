@@ -3,7 +3,7 @@ title: An equality assertion on a structurally-zero surface discriminates nothin
 date: 2026-06-10
 phase: P1·U3·M6 (the per-path taxAware collection + boundary review)
 modules: [src/engine/simulate.ts, src/engine/__tests__/simulate.test.ts]
-tags: [mutation-survival, vacuous-assertion, presence-companion, test-design, taxAware, collection-wiring, identity-assertion, probe-argument, re-pin-vacuity, rounding-order-witness, exactly-one-side, equality-arm-term, parent-assertion, zero-band, tax-charged, bracket, home-sale, R6, run-out-year, presence-twin, resolved-frame, fixture-title, case-name, right-pick, probabilityView, rules-gate, kept-what-if, wrong-argument, candidates-own, date-route, floor, clamp, ruleDelta, cuttable, design-the-mutant, mutant-first, zero-by-construction, probe-reach, branch-count, presence-check, give-back, held-at-essentials]
+tags: [mutation-survival, vacuous-assertion, presence-companion, test-design, taxAware, collection-wiring, identity-assertion, probe-argument, re-pin-vacuity, rounding-order-witness, exactly-one-side, equality-arm-term, parent-assertion, zero-band, tax-charged, bracket, home-sale, R6, run-out-year, presence-twin, resolved-frame, fixture-title, case-name, right-pick, probabilityView, rules-gate, kept-what-if, wrong-argument, candidates-own, date-route, floor, clamp, ruleDelta, cuttable, design-the-mutant, mutant-first, zero-by-construction, probe-reach, branch-count, presence-check, give-back, held-at-essentials, exemption, G1, label-law, raiseWithheld, re-derive-per-build, witness-path]
 ---
 
 ## Problem
@@ -152,3 +152,17 @@ nothing.
 
 What it adds: write a check's reach beside its 0, what its probe moves and what it cannot. A presence check proves a
 change fired somewhere; count each branch of the changed formula, and name the branches only unit fixtures reach.
+
+## Extended (2026-12-15, gap 9's final form, b9-84, `c061dbd03`): a build check written for one build has its exemptions re-derived on the next
+
+G1 holds every event flag equal with the give-back and without it. On the final form the label law reads the recorded
+spending, so which flag a due raise carries (`raise` or `raiseWithheld`) is itself a reading of the record, and G1 as
+written could not hold. The split was settled in writing before the run: G1's money digest keeps one bit ("a raise
+was due") and the record side keeps which flag. A cut's and a skip's flags stay whole, with the reason written: the
+gate lets them through only into a year that draws at the multiplier before the move, so the record there is the
+multiplier's own figure either way. A hand-run witness needs the same care: witness 1 was worked "taking the path
+through year 8 as built", and the measured path differs there (year 8's skip is held back by the landing-floor bound,
+so two skips are remembered, not three; `docs/decisions/spending-rule-measure.md`, "Witness 1's exact path").
+
+What it adds: when the build under a with-and-without check changes, re-derive in writing which fields may differ,
+before the run; and measure a hand witness's path before building on it.

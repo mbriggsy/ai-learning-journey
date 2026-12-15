@@ -3,7 +3,7 @@ title: "A ratified MECHANISM is still a premise: the primary's own table outrank
 date: 2026-07-19
 phase: Act 4 (solver & recommendation)
 modules: []
-tags: [council, ratified-mechanism, premise, primary-source, part-d, irmaa, formula-reset, verbatim-table, probe-at-quoted-figure, clerk, proxy, rounded-table, fingerprint, interval-per-cell, round-after, compounded-rounded-line, statute-form, irmaa-lines, missing-month, cpi-u, october-2025, eleven-month-mean, four-place-factor, downstream-table, reprint-every-cell]
+tags: [council, ratified-mechanism, premise, primary-source, part-d, irmaa, formula-reset, verbatim-table, probe-at-quoted-figure, clerk, proxy, rounded-table, fingerprint, interval-per-cell, round-after, compounded-rounded-line, statute-form, irmaa-lines, missing-month, cpi-u, october-2025, eleven-month-mean, four-place-factor, downstream-table, reprint-every-cell, arithmetic-figure, branch-assumed, budget-fixed-costs, survivor-limit]
 ---
 
 # 098 — A ratified MECHANISM is still a premise: the primary's own table outranks the council's guessed scaling (and only per-figure verbatim consumption survives a formula reset)
@@ -93,3 +93,13 @@ refuted it (insight 137's 2026-12-07 extension).
 **What it adds:** when a primary input has a hole, the publisher's own printed outputs say how it was filled. List the
 candidate fills, run each through every published table, and keep only the one that reprints every cell. A fill that
 looks reasonable is a guess.
+
+## Extended (2026-12-15, gap 9's fact 4, `d25fe9512`): an arithmetic figure in a ruling holds only on the branch the arithmetic assumed
+
+The R5e bounds council left "about 64%" (0.85 × 0.75) as a survivor's lower limit against the couple's spending,
+flagged as not run. Run on seven seeds it is 63.7% with no budget, and 69.1% and 74.5% on the two with a budget,
+because a budget's fixed costs do not step down at a death (`docs/decisions/spending-rule-measure.md`, "Fact 4's
+dollars, measured"). The engine hands over three dollar amounts, and no string prints the percent.
+
+What it adds: run a ruling's arithmetic figure on the seeds before any sentence carries it, and name the branch it
+assumed.

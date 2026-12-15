@@ -212,7 +212,7 @@ builder's, written where the witnesses' readings did not decide the code, for th
    independent review and fixed in the same commit. As first built, every comparison read raw floats, and the
    multiplier's dollars are a float product: `(0.9 − 1) × 60,000` is −5,999.999999999999. On `surplus` (and
    `surplustypical` and `pasurplustypical`, which share its years) income covers all but $6,000 of $60,000, so after
-   one cut the year draws $0 on paper and nine ten-trillionths of a cent in floats; R5n's gate read that as a draw
+   one cut the year draws $0 on paper and nine ten-trillionths of a dollar in floats; R5n's gate read that as a draw
    and let a second cut through, and the label law flagged it a cut for the same sub-cent "fall". The reviewer's
    count on the real loops at 400 futures a seed: 294 of 19,946 flagged cuts, all on those three seeds with the skip
    off; held back, 85 of 400 futures carry a different cut count (352 cuts against 267), 78 a different deepest year

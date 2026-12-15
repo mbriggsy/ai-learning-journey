@@ -3,7 +3,7 @@ title: A plan's own mechanical step can be obsoleted by a decision made LATER in
 date: 2026-06-18
 phase: P2 (the doc-restructure close — M6 step 4/5)
 modules: [src/shared/model.ts, src/store/db.ts, docs/roadmap.md]
-tags: [doc-reconciliation, plan-staleness, ground-truth-first, restructure, blast-radius, deferred-obligation, code-comments, supersession, precedence, constraint-reason, static-legend, mechanical-limit, retired-step, template, plan-writing, verification-contract, caddie-walk, amended-plan, rulings, scope-seat, test-cadence, file-list, sanity-rule, second-home, predicate-home, missing-fact]
+tags: [doc-reconciliation, plan-staleness, ground-truth-first, restructure, blast-radius, deferred-obligation, code-comments, supersession, precedence, constraint-reason, static-legend, mechanical-limit, retired-step, template, plan-writing, verification-contract, caddie-walk, amended-plan, rulings, scope-seat, test-cadence, file-list, sanity-rule, second-home, predicate-home, missing-fact, coverage-map, fixture-list, superseded-form, test-bodies, title-overclaims]
 ---
 
 ## Problem
@@ -71,3 +71,15 @@ U3 added no rule and recorded why in the plan's U3 ("As built (b9-4, 2026-11-28)
 What it adds: a file list is written before the decisions it lists files for are settled, so it is a guess about where
 the work lands. Before building a planned rule, find the home its predicate already has. The home-sale half's U9 lists
 `sanity.ts` for the sale fields the same way: check each predicate's home first.
+
+## Extended (2026-12-15, gap 9's U4 step 3, b9-86, `b971085b4` and `a3f254c3e`): a fixture list written for a superseded form gets a coverage map from the test bodies first
+
+U4's step 3 listed 26 fixture bullets written for the rule's first form. Before any test was written they were mapped
+against what the three test files assert: 11 pinned, 11 in part, 3 missing, 1 moot. Several bullets' words were the
+first form's (the first death's window, a skip and a cut that multiply on one branch only, F3's withdrawn centre), so
+each fixture pins the final form and the plan's step 3 says how each bullet reads as built. The missing arms were
+worked by hand before their runs, and none had to give way to the engine. The same unit found an existing test title
+that claimed more than its arms pin, and rewrote it.
+
+What it adds: a fixture list from an earlier form is a hypothesis. Map it against what the tests assert, never their
+titles, before writing a test, and read each bullet against the rule as it now reads.

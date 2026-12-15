@@ -3,7 +3,7 @@ title: A new field tested only beside a non-zero older input never reaches the b
 date: 2026-11-29
 phase: the 3.8% surtax build's whole-file review (b9-8, 2026-11-29, `072435e1`)
 modules: [src/engine/taxOverlay.ts, src/engine/__tests__/netInvestmentIncomeTax.test.ts]
-tags: [test-design, branch-coverage, new-field, zero-branch, short-circuit, cross-product, fixture-sharing, co-set-inputs, planted-fault, mutation-survival, surtax, niit, investment-income, prepareWorkingYearFloor, working-year-floor, rosy-direction, whole-file-review, testing-lens, equivalence-test, oracle-reach, unreachable-by-construction, life-table-cap, lifespanShiftYears, longer-life, survivor-reorder, hand-worked-case, copy-arm, source-arm, budget-quote, nothing-added, out-of-pocket-medical, oopMedicalAnnual, datefixed, datesplit, datemixed, workingYearQuote]
+tags: [test-design, branch-coverage, new-field, zero-branch, short-circuit, cross-product, fixture-sharing, co-set-inputs, planted-fault, mutation-survival, surtax, niit, investment-income, prepareWorkingYearFloor, working-year-floor, rosy-direction, whole-file-review, testing-lens, equivalence-test, oracle-reach, unreachable-by-construction, life-table-cap, lifespanShiftYears, longer-life, survivor-reorder, hand-worked-case, copy-arm, source-arm, budget-quote, nothing-added, out-of-pocket-medical, oopMedicalAnnual, datefixed, datesplit, datemixed, workingYearQuote, witness, worked-example, at-essentials-flag, nothing-cuttable]
 ---
 
 ## Problem
@@ -79,3 +79,14 @@ arm opens `datesplit` and asserts that a budget quote with medical added never r
 What it adds: a copy string branches too. An arm per source (spending or budget) reads every input that source's figure
 is built from, and the cell that tests the arm is the one where those inputs are non-zero. A fixture that leaves one at
 zero tests the only case where the claim cannot fail.
+
+## Extended (2026-12-15, gap 9's final form, `20fd4370d`): a reading worked on one witness is false at the zero of an input that witness never varied
+
+Witness 3 of the fourth rails' ruling worked the at-essentials flag as `m <= 1 − X ÷ L` on $80,000 of living spending
+with $5,000 cuttable. With nothing cuttable (`X` of 0) the share is 1, so the plan itself (`m` of 1) reads "at the
+essentials" (`1 <= 1`) in every such year of a future the rule never cut. It was found before the build, by asking
+what the expression returns at each input's zero; the flag as built also needs a cut to have been asked
+(`docs/decisions/spending-rule-council-fourth.md`, the as-built readings, item 1).
+
+What it adds: a ruling's worked witness is a fixture with the same blind spot as any other. Before building a reading
+from one, set each of its inputs to 0 and read what the expression returns.

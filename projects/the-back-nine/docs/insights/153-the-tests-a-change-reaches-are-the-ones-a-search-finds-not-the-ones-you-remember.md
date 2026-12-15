@@ -3,7 +3,7 @@ title: The tests a change reaches are the ones a search finds, not the ones you 
 date: 2026-11-23
 phase: The RightCapital mandate, gap 1 (the workbench's year-by-year table, U7)
 modules: [src/ui/workbench/, src/ui/devSeeds.ts, src/ui/__tests__/, scripts/__tests__/breakpoint-mirrors.test.ts]
-tags: [test-cadence, reached-tests, partial-run, ci-red, grep-the-tests, sweep-tests, hand-pinned-list, guard-tests, breakpoint-mirrors, dev-seeds, source-bind, readFileSync, moved-code, regex-pin, slot-change, e2e-outside-tsconfig, coordinate-tap-arm, parallel-lanes, grep-by-field, import-search, path-reading-test, moved-surface, deleted-surface, e2e-selectors, live-copy-key, derive-from-registry, navModules, route-table, phone-menu, rc-screens, stale-expected-list, vacuous-guard, touched-files, changed-export, return-value-change, vitest-related, import-graph, startTotal, inheritedRowTotals, transitive-consumer, by-name-pin, component-host, tab-label, copy-key, grep-src, screen-read, YieldEstimateLines, U8, changed-files, hand-built-answer, partial-shape, whole-tree-scan, constants-gate, distinctive-value, new-literal, new-file, 415c, tree-as-text, csv-shape, e2e-reader, outside-typecheck, real-run-timeout, hang-guard, own-budget]
+tags: [test-cadence, reached-tests, partial-run, ci-red, grep-the-tests, sweep-tests, hand-pinned-list, guard-tests, breakpoint-mirrors, dev-seeds, source-bind, readFileSync, moved-code, regex-pin, slot-change, e2e-outside-tsconfig, coordinate-tap-arm, parallel-lanes, grep-by-field, import-search, path-reading-test, moved-surface, deleted-surface, e2e-selectors, live-copy-key, derive-from-registry, navModules, route-table, phone-menu, rc-screens, stale-expected-list, vacuous-guard, touched-files, changed-export, return-value-change, vitest-related, import-graph, startTotal, inheritedRowTotals, transitive-consumer, by-name-pin, component-host, tab-label, copy-key, grep-src, screen-read, YieldEstimateLines, U8, changed-files, hand-built-answer, partial-shape, whole-tree-scan, constants-gate, distinctive-value, new-literal, new-file, 415c, tree-as-text, csv-shape, e2e-reader, outside-typecheck, real-run-timeout, hang-guard, own-budget, import-cycle, tree-wide-pin, importCycles, KTD13, builder-brief]
 ---
 
 ## Problem
@@ -201,3 +201,14 @@ against the suite's 20 s hang guard (`565107643` gave it 120 s, as its real-run 
 What it adds: when a change alters the shape of a thing (a file, a payload, a row), grep `e2e/` for every reader of it
 as well as `src/`. And a test that does a real run names its own time budget, since the shared guard is sized for
 ordinary tests.
+
+## Extended (2026-12-15, gap 9's U10 fix round, `73f5bce12` then `68325b34b`): a tree-wide pin is reached by no "tests the change reaches" list
+
+The engine builder made `spendingRule.ts` import `median` from `confidence.ts`, which already imports
+`spendingRule.ts`. It saw the cycle and judged it harmless (ES modules resolve it, and `pnpm build` bundles it with no
+warning). `src/engine/__tests__/importCycles.test.ts` (build 2's KTD13) scans the whole folder and pins it to no
+cycle, so no file-level pick names it, and CI's suite went red on its three tests (run 49215632425). `68325b34b` moved
+`median` to a leaf, `src/engine/median.ts`.
+
+What it adds: a builder's brief for `src/engine` names the tree-wide pins by file: the import cycles test, the
+constants shape test, the purity lint.

@@ -3,7 +3,7 @@ title: "A claim that holds ACROSS years must judge each year in that year's OWN 
 date: 2026-09-28
 phase: Act 4 hardening (the year-0 IRMAA anchors, SOLVER_CODE_VERSION 8 — b344f591..65213d00; caught by council wf_71f675da-8cf's red team before commit)
 modules: [src/engine/solver/candidates.ts, src/engine/solver/solveAnchor.ts, src/engine/solver/__tests__/candidates.test.ts, src/engine/solver/__tests__/solveAnchor.test.ts]
-tags: [frame, cross-year, window, skeleton, witness-world, irmaa, social-security, oracle-independence, red-team, calm-but-wrong, copy-across-years, short-years, every-year-row, omission, straddle, event-years, unlisted-year, drift-year, money-picture, typed-below, household-lever, repeated-choice, conversion-schedule, one-year-figure, window-heading, rate-to-total, anchor-year, conversion-block, health-care, marketplace, aca-cliff, roth-conversion, D7, price-frame, bill-year, first-reachable-bill, irmaaBillScalesFor, step-card, picker-label, conversionLineChoice, todays-schedule, two-limits, shrink-year, limit-changes-each-year, gap-to-own-limit, rothDiscountEnds]
+tags: [frame, cross-year, window, skeleton, witness-world, irmaa, social-security, oracle-independence, red-team, calm-but-wrong, copy-across-years, short-years, every-year-row, omission, straddle, event-years, unlisted-year, drift-year, money-picture, typed-below, household-lever, repeated-choice, conversion-schedule, one-year-figure, window-heading, rate-to-total, anchor-year, conversion-block, health-care, marketplace, aca-cliff, roth-conversion, D7, price-frame, bill-year, first-reachable-bill, irmaaBillScalesFor, step-card, picker-label, conversionLineChoice, todays-schedule, two-limits, shrink-year, limit-changes-each-year, gap-to-own-limit, rothDiscountEnds, line-selection, chart-lines, calibration, medicare-lines]
 ---
 
 ## Problem
@@ -158,3 +158,10 @@ year)", so the two limits in one paragraph read as two years, not a clash (the `
 **What it adds:** judging each year in its own frame is not enough when the page prints two years' frames side by side.
 A figure measured against its own year's line must name that line, or the reader measures it against the line already
 printed. Where the line moves between years, say so in the same sentence.
+
+## Extended (2026-12-15, gap 6's U8, `c4c11ed6d`): a chart's choice of lines is a claim across years too
+
+Calibration's first cut drew all five Medicare surcharge lines, up to about $775,000, over incomes under $260,000.
+The lines are now chosen in each year's own frame, and the readout names the chosen year's own two lines.
+
+What it adds: which lines a chart draws is judged year by year, like the figures it draws them against.

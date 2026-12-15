@@ -3,7 +3,7 @@ title: A copy line's meaning is set by what its state renders beside it — a fi
 date: 2026-11-23
 phase: Build 2 (the surplus question) — U11's Caddie walks 4 to 9, and b9-10's 2026-09-27 price re-pin
 modules: [src/ui/copy.ts, src/ui/FuckOffDate.tsx, src/intake/workingYearLeftOver.ts, src/intake/WorkingYearLeftOverQuestion.tsx]
-tags: [copy-contract, co-rendered, same-state, sibling-line, label, contrast, joiner, rider, read-top-to-bottom, caddie, cold-read, calm-but-wrong, part-d, working-years, full-budget, fix-sentence, least-true-state, runner-up-note, tie-break, break-even, lifetime-total, refuter-wording, survival-claims, copyguard, lint-gap, whole-file-review, act-6, catastrophe-lexicon, mortality, death-year, survivor-line, engine-terms, household-terms, year-shift, home-sale, borrowed-phrase, direction, late-landing, additive-not-replace, gated-sentence, leave-out, reason-sentence, cross-surface, quoted-figure, paid-directly, own-plan, working-year-fork, same-commit, cold-read-bundle, one-household-per-bundle, cross-household, screenshots, spouse-seat, oopHelp, oopHelpKeyFor, workingCostEnteredPremiumLater, held-count, held-aggregate, loading-veil, landing-order, shared-worker, combined, stress-test, heldFor, heldCombinedFits, every-frame, first-frame, same-fact-other-unit, withdrawn-form, rule-constants, typed-start, trigger-multiple]
+tags: [copy-contract, co-rendered, same-state, sibling-line, label, contrast, joiner, rider, read-top-to-bottom, caddie, cold-read, calm-but-wrong, part-d, working-years, full-budget, fix-sentence, least-true-state, runner-up-note, tie-break, break-even, lifetime-total, refuter-wording, survival-claims, copyguard, lint-gap, whole-file-review, act-6, catastrophe-lexicon, mortality, death-year, survivor-line, engine-terms, household-terms, year-shift, home-sale, borrowed-phrase, direction, late-landing, additive-not-replace, gated-sentence, leave-out, reason-sentence, cross-surface, quoted-figure, paid-directly, own-plan, working-year-fork, same-commit, cold-read-bundle, one-household-per-bundle, cross-household, screenshots, spouse-seat, oopHelp, oopHelpKeyFor, workingCostEnteredPremiumLater, held-count, held-aggregate, loading-veil, landing-order, shared-worker, combined, stress-test, heldFor, heldCombinedFits, every-frame, first-frame, same-fact-other-unit, withdrawn-form, rule-constants, typed-start, trigger-multiple, help-line, default-choice, each-choice-chosen, holdCrossingWords, said-at-open]
 ---
 
 ## Problem
@@ -240,3 +240,13 @@ followed the drawer onto that state asked what replaced the 17%, and the chair c
 What it adds: one figure can sit on a page in several units (a multiple, a percent behind, a dollar gap). When a new
 parameter changes a rule, re-read every sentence that quotes the rule's constants; when one form is withdrawn as false,
 find its other forms before the commit.
+
+## Extended (2026-12-15, gap 9's U6, `2f9b64b14`): a choice's help line written on the default choice goes false on the others
+
+The spending style's help said keeping pace with inflation "is how your plan runs now": true on every plan with no
+style, false on `budgetguardrails`, where it sat above a chosen Guardrails. The same review found that a hold crossing
+made by an edit elsewhere showed nothing until Save, because the drawer refuses the crossing only there; the drawer
+now says it at open too (`holdCrossingWords`, `src/ui/screens/profile/drawers/expensesFields.ts`).
+
+What it adds: read a choice's help with each choice chosen. A state the household would meet only at Save is said
+where they first meet it.

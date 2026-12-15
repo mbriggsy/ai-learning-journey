@@ -3,7 +3,7 @@ title: A sizable build goes to a fresh builder's window; the orchestrator's wind
 date: 2026-11-23
 phase: Build 2's walk-9 spec (b9-2, 2026-11-20) and the workbench's U7 review fixes (b9-1, 2026-11-23)
 modules: [docs/plans/, src/ui/workbench/]
-tags: [context-window, builder-agent, orchestrator, delegation, review-fixes, verify-dont-trust, window-budget, handoff, parallel-forks, file-ownership, fork-brief, caddie, panel, chair, split-by-kind, triage, fix-round, holds-rule, hard-flag, own-unit, register, pre-existing, session-budget, probe-files, git-status, refuter, engine-unit, line-by-line, identity-run, truncated-report, idle-notice, plan-step, two-sessions, draft-handoff, unanchored-probe, real-engine-probe, zero-volatility, kind-of-year, clerk, chair-clerk, split-by-target, verified-table, panel-digest]
+tags: [context-window, builder-agent, orchestrator, delegation, review-fixes, verify-dont-trust, window-budget, handoff, parallel-forks, file-ownership, fork-brief, caddie, panel, chair, split-by-kind, triage, fix-round, holds-rule, hard-flag, own-unit, register, pre-existing, session-budget, probe-files, git-status, refuter, engine-unit, line-by-line, identity-run, truncated-report, idle-notice, plan-step, two-sessions, draft-handoff, unanchored-probe, real-engine-probe, zero-volatility, kind-of-year, clerk, chair-clerk, split-by-target, verified-table, panel-digest, hand-fixtures, real-engine-seat, random-settles, fix-back-to-reviewer, stay-out-of-the-tree, commit-before-builder, doc-reanchor, readings]
 ---
 
 ## Problem
@@ -147,3 +147,26 @@ read whole.
 What it did not buy: the tables were written apart, so repeats across tables are the chair's to merge, and that merge is
 a stage that can drop a row (insight 092's 2026-12-15 extension: a HIGH row lost between a clerk table and the merged
 list).
+
+## Extended (2026-12-15, gap 9's final form, `20fd4370d`, and U5's three builder rounds, b9-88): hand fixtures agree with the code wherever the ruling's arithmetic is exact, so the seat on the real engine finds the defect; and the session stays out of the tree while a builder runs
+
+- **The split (`20fd4370d`).** The pilot built the engine change. One builder re-derived the rule's fixtures by hand
+  from the ruling's witnesses, told that a red from a right derivation is a finding about the engine; every test title
+  at HEAD was accounted for by name, none retired, and it found nothing. One reviewer, given the ruling and the code
+  and not the builder's account, wrote its own model of the chair's seven steps and ran 400,000 random settles against
+  it and about 14 million real settles over 71 seeds. Hand fixtures and the reviewer's model agree with the code
+  wherever the ruling's arithmetic is exact. The defect (a float product read as a draw: insight 146's 2026-12-15
+  extension) lived where it is not, and only the real settles reached it. The fix went back to the same seat, which
+  found the fix's own gap (the mirror). The 21 planted faults ran after both seats were off the engine file.
+- **The tree (b9-88; `docs/landmines.md`, the b9-88 `doc:reanchor` entry).** Three builder rounds built U5. The
+  first overlapped the session's uncommitted `TODO.md` and register edits, and its re-anchor mixed the two writers:
+  `TODO.md` put back byte for byte, five moves undone, the session's note applied from a saved patch, thirteen
+  citations moved by hand. The next two rounds ran with the session's edits committed and the tree left alone, and
+  nothing mixed (insight 083's coupling through the tree). The rounds' brief also asked for "Readings", and one came
+  back naming where the plan's sentence was wrong about the code: KTD13 says `validateDraft` carries the notes "as it
+  does today", but every `validateDraft` rule refuses a drawer's Save
+  (`docs/plans/features/reacting-spending-build-spec.md`, U5's Readings).
+
+What it adds: on an engine change, put the unanchored seat on the real engine, never only on a model of the ruling,
+and send the fix back to it. Commit the session's own edits before a builder starts and stay out of the tree until it
+reports. Ask the builder for its readings of the plan against the code.

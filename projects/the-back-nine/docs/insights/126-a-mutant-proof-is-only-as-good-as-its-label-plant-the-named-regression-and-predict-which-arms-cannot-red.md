@@ -3,7 +3,7 @@ title: A mutant proof is only as good as its LABEL — the recorded "tier-keyed 
 date: 2026-09-10
 phase: Post-Act-4 (the gap to a friend betting real money) — the council build's adversarial review
 modules: [e2e/vertical-fit.spec.ts, src/ui/styles/app.css, docs/council-log.md, TODO.md]
-tags: [mutant-proof, mutation-testing, planted-fail, arm-topology, oracle-lens, record-truth, adversarial-review, gate-by-exit-code, equivalent-mutant, aimed-fuzz, kill-line, spy-leak, restoreAllMocks, afterEach, input-device, hit-testing, prediction-correction, shared-constant, derived-constant, kill-set-larger-than-predicted, landed-check, prefix-anchor, crlf-anchor, vitest-json-timeout, STACK_TRACE_ERROR, discriminates-by-claim, predictor-gaps, spelling-variants, range-syntax, borrowed-size-reading, witness-placement, delta-band, consistency-check, which-mutants-stay-green, geometric-check, partial-reversal, whole-base-file-plant, line-boxes, getClientRects, flex-item, Range, red-margin, hair-red, sub-pixel, frame-bound, line-count, expected-from-constant, tautological-text-check, pa-arm, plant-loop, finally-restore, UnicodeEncodeError, PYTHONUTF8, saved-copy]
+tags: [mutant-proof, mutation-testing, planted-fail, arm-topology, oracle-lens, record-truth, adversarial-review, gate-by-exit-code, equivalent-mutant, aimed-fuzz, kill-line, spy-leak, restoreAllMocks, afterEach, input-device, hit-testing, prediction-correction, shared-constant, derived-constant, kill-set-larger-than-predicted, landed-check, prefix-anchor, crlf-anchor, vitest-json-timeout, STACK_TRACE_ERROR, discriminates-by-claim, predictor-gaps, spelling-variants, range-syntax, borrowed-size-reading, witness-placement, delta-band, consistency-check, which-mutants-stay-green, geometric-check, partial-reversal, whole-base-file-plant, line-boxes, getClientRects, flex-item, Range, red-margin, hair-red, sub-pixel, frame-bound, line-count, expected-from-constant, tautological-text-check, pa-arm, plant-loop, finally-restore, UnicodeEncodeError, PYTHONUTF8, saved-copy, flip, reachability, seen-to-land, control-per-flip, owners-part, stop-condition]
 ---
 
 ## Problem
@@ -174,3 +174,21 @@ saved copy (`docs/landmines.md`, the b9-79 planted-fault entry).
 
 What it adds to the runner rules above: restore in a `finally`, save the built file aside before the first plant and
 compare against it after the last, and on Windows run the loop with `PYTHONUTF8=1`.
+
+## Extended (2026-12-15, gap 9's flips, b9-86 and b9-87, `2192042cd`, `e02e6cfed` and `1c6028fdc`): a flip that moves nothing is a finding only once its branch is shown reachable, and a flip that moves two owners' parts needs one that moves only one
+
+- **Silence (`2192042cd`).** R5n's entered-dollars flip left every row's fingerprint unmoved. The method had written,
+  before the run, how the flip is seen to land, so the silence read as "not seen to land" and not as "no effect"; the
+  reading of record's no-rails count by cause (0 years with no entered dollars on any seed) then showed the planted
+  branch never decides on a dev seed as entered. Two checks on the method ran beside it: the committed tree's counts
+  against the reading of record, and the no-restart flip against arm NR, measured earlier by another route.
+- **Mixed parts (`e02e6cfed`, `1c6028fdc`).** The plan's R5e flips moved the multiplier's base (the council's ruling)
+  and Floor and Ceiling's limits (the pilot's part) together, so stop condition 3 could not be judged on either; the
+  level reading moved 25 counts. A third flip, the limits alone, moved six counts and was the one the council ruled
+  on. The method named a control per flip before any count: `healthss` (two people the same age) must not move under
+  the second person's age, and no skip-off row may move under the skip's size. Both held (`healthss` unmoved, all 20
+  skip-off rows "no move"), which is what made the other rows' moves readable as the plant's own.
+
+What it adds: write "how it is seen to land" before a flip runs, and read its silence against that. Split a flip that
+moves two owners' parts so one flip moves only the part under judgment, and name for each flip a control that must
+not move.

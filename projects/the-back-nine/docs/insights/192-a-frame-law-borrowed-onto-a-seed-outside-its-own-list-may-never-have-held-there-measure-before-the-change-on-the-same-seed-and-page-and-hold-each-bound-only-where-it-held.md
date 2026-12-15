@@ -3,7 +3,7 @@ title: A frame law borrowed onto a seed outside the law's own list may never hav
 date: 2026-11-27
 phase: The RightCapital mandate, gap 4 (a line's repeat and rate): U15's fit arm (b9-16, `a7b97513`)
 modules: [e2e/rc-screens.spec.ts]
-tags: [whole-route-sweep, headless-reader, all-seeds, paofftrackone, fit-arm, frame-law, one-frame-law, borrowed-law, seed-list, RC4_FRAME_SEEDS, before-and-after, before-measure, baseline, pre-existing, action-items-handle, surpluswidestrelief, widest-names, print-both-readings, wrong-contract, register-filing, conditional-bound, layout-budget, stale-plant, re-plant, notes-budget, data-stress-notes, above-baseline, stress-test, closing-unit, longer-words, dropped-line, hidden-cost, restored-row, frame-remeasure]
+tags: [whole-route-sweep, headless-reader, all-seeds, paofftrackone, fit-arm, frame-law, one-frame-law, borrowed-law, seed-list, RC4_FRAME_SEEDS, before-and-after, before-measure, baseline, pre-existing, action-items-handle, surpluswidestrelief, widest-names, print-both-readings, wrong-contract, register-filing, conditional-bound, layout-budget, stale-plant, re-plant, notes-budget, data-stress-notes, above-baseline, stress-test, closing-unit, longer-words, dropped-line, hidden-cost, restored-row, frame-remeasure, fixed-costs, candidate-seats, council-premise, plant-before-build, key-metric-column]
 ---
 
 ## Problem
@@ -88,3 +88,18 @@ halves ended at 781 px of 731 once such a what-if lands. The pilot kept the line
 
 What it adds: a frame measured on a screen with a missing line is not that screen's frame. When a fix brings a line
 back, re-measure the frames on that page; the fit work is owed by the fix, never paid by cutting the line.
+
+## Extended (2026-12-15, gap 9's U7 seat, b9-89 and b9-90, `2e7a41e91` and `1f697a0ae`): measure what every candidate seat pays before ranking them, and plant a council's moved element before building on it
+
+- **Fixed costs first (`2e7a41e91`).** U7's step 1 planted the rule's row and its four facts into three candidate
+  seats on Probability. The answer was not in the seats: R23's one line under the shared lead (+24.3 px on every
+  state) and R11's bare row (up to +135.2 px) put the ACTION ITEMS handle past the frame on the budget seeds before
+  any fact was placed, and the lead line alone broke it on 8 of 21 retired seeds and 2 of 9 date seeds. So the
+  question that went to council was the form, with the seats as its evidence.
+- **The ruling's move (`1f697a0ae`, council `wf_5caeedc6-ba0`).** The council moved the R13 caveat to close the
+  key-metric column. Planted on nine states before the build, it held on the retired route (39.1 px of room at the
+  least) and failed on `datenc` by 55.3 to 119.9 px, and it bound two things no seat had raised: in that column the
+  bars' caption draws after the moved caveat, and the widest merged lead wraps to two lines.
+
+What it adds: measure the fixed costs every candidate pays, on every seed of the route, before ranking candidates; and
+plant a ruled layout move on the route's states before anything is built on it.

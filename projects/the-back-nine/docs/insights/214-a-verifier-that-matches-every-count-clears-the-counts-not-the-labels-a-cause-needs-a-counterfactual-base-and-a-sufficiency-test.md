@@ -3,7 +3,7 @@ title: A verifier that matched every count cleared the counts, not the labels â€
 date: 2026-12-11
 phase: Gap 9, spending that reacts to the markets â€” U12's measurement (b9-75, `7c56c00c0`) and U4's (b9-77, `c1e086fcb`)
 modules: [scripts/measure-spending-rule.ts, docs/decisions/spending-rule-measure.md]
-tags: [measurement, verifier, independent-verifier, cause-label, labelling-rule, counterfactual, sufficiency-test, middle-market, steady-market, replay, identity-check, attack-the-method, explanation, worked-future, reach-test, first-cause-bucket, read-row-by-row, counts-vs-labels, report-file-refused, cut-off-report, idle-notice, sendmessage-in-parts, guardrails, rail-crossing, insight-141, insight-143, insight-045, comparator-pool, ratio-of-rates, like-for-like, persistent-step, untraced-deduction, gated-years, describe-not-clear]
+tags: [measurement, verifier, independent-verifier, cause-label, labelling-rule, counterfactual, sufficiency-test, middle-market, steady-market, replay, identity-check, attack-the-method, explanation, worked-future, reach-test, first-cause-bucket, read-row-by-row, counts-vs-labels, report-file-refused, cut-off-report, idle-notice, sendmessage-in-parts, guardrails, rail-crossing, insight-141, insight-143, insight-045, comparator-pool, ratio-of-rates, like-for-like, persistent-step, untraced-deduction, gated-years, describe-not-clear, planted-trees, prediction-first, fingerprint, replacement-state, cause-by-removal, controls, second-instrument, hook, measurer-writes-record]
 ---
 
 ## Problem
@@ -101,3 +101,33 @@ gated, the same state). A ratio of rates can describe a row, never clear it; whe
 counterfactual that takes the event's own dollars out and tests again. Put a new count in front of an adversary before
 reading it, name the cases in the verifier's brief and ask for the trace: a deduction printed beside a count as "not
 traced" is quoted as the cause.
+
+## Extended (2026-12-15, gap 9's final form and T-L, b9-84, b9-85 and b9-89): close an untraced gap with planted trees and a prediction, set a "take the cause out" test by what goes in the cause's place, prove an instrument with a second one, and have the measurer write its own record
+
+- **Planted trees (`a33514ae6`).** The build's review left 14 `surplus` cuts untraced (352 as first built, 267 with
+  the sub-cent cuts held back, 253 on the fixed tree), and its probes were deleted. Four planted trees re-derived all
+  three figures at 400 futures. The prediction was written first: if the tree with only the gate's watched half back
+  on raw floats reads the held-back tree's count, that half is sufficient for the 14. It did, as one fingerprint at
+  400 futures and another at 2,000, so the 14 are one mechanism: the watched half reading the cent.
+- **The replacement (`fc59c0d10`, then `8ad692641`, the verifier's findings 2 and 5).** The pilot tested "the
+  restart's scale" by putting the scale before the death (1) in its place while keeping the restarted steady savings,
+  a state neither rule ever holds: 3 of the 750 futures turned, all toward a cut, because the swap multiplies the test
+  by a multiplier above 1. With the rule as built's own restart scale in its place, none of the three turned and a
+  fourth did. The same stage labelled 72 decisions "the hold's write" because its condition held in that settle;
+  re-running the settle without the write made it the cause alone in 47, the final form's landing-floor bound alone
+  in 13, the test's call alone in 2, and the write with one of the others in 10.
+- **Controls and a second hook (`a711cd000`, `6f59645c4`; the verifier's finding 8).** T-L traces futures that last
+  on one rule and run out on the other, so an identity check on them alone could only ever read "lasts" on one side;
+  up to 25 futures of each other outcome a row ran beside them. Even so, the record's proofs held the hook's
+  multiplier and dollars, and nothing held its scale or steady savings, which the second stage then read. The
+  verifier's own hook, planted round the settle and writing at its end where the pilot's writes at the next year's
+  open, agreed with the pilot's to the bit over about 65,000 years (31,165 and 33,498).
+- **The measurer writes the record (`2e7a41e91`).** U7's seat helper reported by message while it measured; the record
+  section it then wrote from its own tables is where the one retired cell that fits is named (`health`, the
+  key-figure column, the shortest words, no lead line, 13.6 px of room) and where the reserve's cost is given exactly
+  (153.8 to 255.3 px).
+
+What it adds: name the mechanism and its fingerprint before the run that tests it. In a "take the cause out" method,
+name the replacement and pick one that some rule actually holds; test a cause by removing it, never by noting it was
+present. Run controls with the other outcomes, and prove an instrument with a second one at another point of the
+code. Have the seat that measured write the record from its tables before its summary is quoted anywhere.

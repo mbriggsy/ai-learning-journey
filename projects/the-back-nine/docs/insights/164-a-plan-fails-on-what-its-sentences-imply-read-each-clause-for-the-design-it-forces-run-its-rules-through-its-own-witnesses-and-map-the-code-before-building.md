@@ -3,7 +3,7 @@ title: A checked plan still fails on what its sentences imply, not what they lis
 date: 2026-11-23
 phase: Build 2, the surplus question (the working-year credit and its typed-below and survivor follow-ups, 2026-10-31 to 2026-11-16)
 modules: [docs/plans/features/, src/intake/intakeMap.ts]
-tags: [plan-check, plan-reading, verification-clause, witness-table, referent, grain, ruling-letter, precedence, measurement-by-construction, mappers, plan-vs-code, recursion, figure-free-twin, writer-fates, blind-readers, cross-section, number-contradiction, cost-gate, whole-plan-read, full-depth-review, adversary, KTD14, trial-cap, stop-condition, tripwire, closed-form-first, flagship-seed, by-construction, ruling-formula, missing-term, zero-volatility, steady-market, ruling-reason, feedback, no-purchase, reopen-line, stand-line, acceptance-line, mechanism-vs-acceptance, event-combination, cut-and-skip, guardrails, floor-and-ceiling, inherited-ira, ruling-witnesses, hand-run, readings, before-build, raiseWithheld]
+tags: [plan-check, plan-reading, verification-clause, witness-table, referent, grain, ruling-letter, precedence, measurement-by-construction, mappers, plan-vs-code, recursion, figure-free-twin, writer-fates, blind-readers, cross-section, number-contradiction, cost-gate, whole-plan-read, full-depth-review, adversary, KTD14, trial-cap, stop-condition, tripwire, closed-form-first, flagship-seed, by-construction, ruling-formula, missing-term, zero-volatility, steady-market, ruling-reason, feedback, no-purchase, reopen-line, stand-line, acceptance-line, mechanism-vs-acceptance, event-combination, cut-and-skip, guardrails, floor-and-ceiling, inherited-ira, ruling-witnesses, hand-run, readings, before-build, raiseWithheld, done-gate, named-item, two-texts, letter-of-the-ruling, honesty-hawk, min-m-1]
 ---
 
 ## Problem
@@ -157,3 +157,17 @@ marked for the ruling's verifier.
 
 What it adds: a ruling's witnesses are the plan check made runnable. Work each through the ruling's steps by hand
 before building, write down every place the text gives no single answer, and hand those readings to the verifier.
+
+## Extended (2026-12-15, gap 9's done-gate, b9-86, council `wf_82244ca7-bba`, `a3f254c3e`): a done-gate's named item is never read as empty
+
+The pilot's lead reading closed the done-gate's last branch as "a stated fact, passed": the restart's scale is a term
+of the test, and the same ruling states it. The red team broke it on the ruling's own text: the chair wrote the scale
+and the defect list in one ruling, "a term of the test" would also excuse the hold write the same list names, and the
+one future was an untaken cut, outside the design branch's "takes". The council ruled, 7 of 10, a defect by the letter
+with no lawful fix, closed in the form the ruling gave a failed H1p (the build stands, the plan's sentence states it,
+the register carries it), never "passed"; the Honesty Hawk's veto fired twice and was honoured (`docs/council-log.md`,
+2026-12-11). The same council found a fixture gap: every restart fixture had the multiplier under 1, so a quiet
+`min(m, 1)` would have passed. A fixture now pins it above 1.
+
+What it adds: where two texts of a ruling part, the line that names the thing wins and the departure is written down.
+A done-gate item that names something is read as naming it.

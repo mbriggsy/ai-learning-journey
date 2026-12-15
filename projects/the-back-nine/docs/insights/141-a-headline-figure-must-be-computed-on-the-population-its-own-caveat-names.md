@@ -3,7 +3,7 @@ title: "A headline figure must be computed on the SAME population its own caveat
 date: 2026-10-21
 phase: D7 queue 1(a) — the working-year pay check, measurement → council
 modules: [src/engine/longevity.ts, src/engine/simulate.ts, docs/backlog.md]
-tags: [measurement, population, reachability, caveat, headline, calm-but-wrong, red-team, council, survivor, dev-seeds, directional-caveat, unit, claim-years, path-years, re-derive, intake-gates, carried, window, time-axis, same-moment, one-path-vs-many, fan-k-plus-one, statistic-mismatch]
+tags: [measurement, population, reachability, caveat, headline, calm-but-wrong, red-team, council, survivor, dev-seeds, directional-caveat, unit, claim-years, path-years, re-derive, intake-gates, carried, window, time-axis, same-moment, one-path-vs-many, fan-k-plus-one, statistic-mismatch, denominator, definition, range-members, fingerprint-count, quoted-out-of-table]
 ---
 
 ## Problem
@@ -80,3 +80,22 @@ futures runs higher" printed as a blanket line would have been false there. The 
 drawn years only, keyed to the rows' own answer, and words the line from which way the two figures fall
 (`steadyBesideMiddle`). **What it adds:** a comparison's population has a time axis too: the same year-end, the same
 people living, the same statistic, or the claim holds on one household and reverses on the next.
+
+## Extended (2026-12-15, gap 9's measurements, b9-86 and b9-87): a figure no cell reads still needs its definition, a range quoted "on these N" names its members, and two true counts of one column each say what they count
+
+- **A denominator (`530705c86`, `a3f254c3e`; `docs/decisions/spending-rule-measure.md`, the two-way table's
+  correction).** The table printed "230,207 futures have a first death in a rule year". It was the script's
+  `d − sy < na`, which lets a death before the start year through, and the verifier got other counts and left it open.
+  Re-derived from the saved event files it is three named groups: 225,755 with a restart year (B-death's own count),
+  1,762 with the death in the start year, 2,690 with it before. A code-for-code compare of the two trees on the last
+  two groups showed no cell moved.
+- **A range (the verifier's finding 5, corrected).** "1.0856 to 1.5481 on these 12" was the nine of one class. One of
+  the twelve implied a scale under 1, and the saved dumps gave 0.8092 to 1.5481 over all twelve.
+- **A unit (`1c6028fdc`, council `wf_726df344-d3d`).** The record's summary said the limits flip moved the reading on
+  "19 of 20" rows, which counts fingerprints. The council's dossier carried it as the share of futures that last,
+  where the column reads 17 down, 3 unchanged, none up. Seats re-counted the column themselves, and the seat's words
+  use 17 (`docs/decisions/spending-rule-council-r5e-bounds.md`).
+
+What it adds: give every printed figure its definition, even one no cell reads; name the members behind a range; and
+a count carries its unit wherever it is quoted. "Rows whose reading moved at all" is never "plans that last less
+often".

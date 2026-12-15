@@ -3,7 +3,7 @@ title: A filed prescription does not inherit the trust of its diagnosis — audi
 date: 2026-07-27
 phase: U17 — the S5 residue sweep (the pre-work before S6)
 modules: [TODO.md, src/ui/styles/recommendation.css, src/ui/__tests__/recommendationSaveGesture.test.tsx, src/ui/devSeeds.ts, .claude/workflows/caddie.js]
-tags: [process, queue, prescriptions, verification, mobile-first, mutation-testing, dev-seeds, insight-017, entry-premise, impossible-household, prescription-vs-negative, walk-refuter, retired-wordings, copyguard, plan-r-lines, x_t, the-pair, comparison-metric, example-sentence, standing-ban, pointer-arm, dead-pointer, counterAsk, working-route, income-without, calibration, process-clause, solver-bump, ledger-row, solverCodeVersion, pricingVersion, slot-contract, difference-of-medians, median-of-differences, health-line, render-gate, never-renders, filed-from-code, survivor-card, spendingBasisLine, steady, refuted-entry, twin-face, same-facts, compileBudget, budget-leave-out, out-of-pocket-medical, oopHelpKeyFor, setup-order, omission-comment, counted-twice, replaced-screen, act-6, for-u12, stale-findings, walk-findings, register-pass, read-only-seats, cut-not-filed, plan-index, impossibility-claim, research-summary, cannot-be-done, requested-step, measurement-first, KTD15]
+tags: [process, queue, prescriptions, verification, mobile-first, mutation-testing, dev-seeds, insight-017, entry-premise, impossible-household, prescription-vs-negative, walk-refuter, retired-wordings, copyguard, plan-r-lines, x_t, the-pair, comparison-metric, example-sentence, standing-ban, pointer-arm, dead-pointer, counterAsk, working-route, income-without, calibration, process-clause, solver-bump, ledger-row, solverCodeVersion, pricingVersion, slot-contract, difference-of-medians, median-of-differences, health-line, render-gate, never-renders, filed-from-code, survivor-card, spendingBasisLine, steady, refuted-entry, twin-face, same-facts, compileBudget, budget-leave-out, out-of-pocket-medical, oopHelpKeyFor, setup-order, omission-comment, counted-twice, replaced-screen, act-6, for-u12, stale-findings, walk-findings, register-pass, read-only-seats, cut-not-filed, plan-index, impossibility-claim, research-summary, cannot-be-done, requested-step, measurement-first, KTD15, two-ways-in, run-through-producer, applyBundle, apply-hold]
 ---
 
 ## Problem
@@ -243,3 +243,13 @@ What it adds: the Key Insight's "impossible for WHICH fixture?" also binds a res
 impossibility that would drop or reorder a step someone asked for is checked against the source before the plan leans
 on it: open the function the summary says cannot do it, and look for the route (an exported helper, an option, a
 one-path mode) that would. A helper's "cannot" is a report, the same as a builder's "all green" ([[157]]).
+
+## Extended (2026-12-15, gap 9's U7, `fb427bd61`): a filed "two ways in" held one way the machinery already refuses
+
+The plan's Minor faults filed two ways a what-if could reach Apply with a style that builds no rule. The second, a
+what-if that takes the budget from a plan that holds a style, does not exist: `applyBundle` refuses a total typed over
+a budget and a bundle that removes every line, each by name, so that way never reaches Apply. The guard went on the
+one real way in (a kept what-if holding a rule, reopened on a plan with no budget and no hold figure), and the test
+pins both refusals on `budgetguardrails` so the note cannot be filed again.
+
+What it adds: before building a guard for a filed path, run the path through its producer.

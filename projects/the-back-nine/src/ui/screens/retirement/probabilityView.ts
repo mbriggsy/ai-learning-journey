@@ -955,25 +955,27 @@ const floorDollars = (v: number): string => formatEnteredDollar(Math.floor(v + 1
 /** R9's figures for a side, from the reading the group shows (passes 4 and 5): the floor with everyone living
  *  (`SpendingRuleFacts.coupleEssentials`; a household of one's sits there) and, where the draft says it steps down, the
  *  one-person floor (`survivorEssentials`), each a figure only where its lowest and highest over the rule's years print
- *  alike. Null where the side has no draft words, the couple's floor moves, is absent or is not above $0: the line then
- *  keeps its words. The one-person figure that moves leaves the step-down in words. */
+ *  alike. Null where the side has no draft words, or the couple's floor moves or is absent: the line then keeps its
+ *  words. A floor of $0 prints as $0 (U11 round 3): a hold at or under the medical, which a later Medical edit can make
+ *  (KTD13), leaves nothing held past the medical, and the bare promise would read as a floor the engine no longer keeps.
+ *  The one-person figure that moves leaves the step-down in words. */
 function promiseOf(d: ScenarioDraft | null, facts: SpendingRuleFacts): { readonly words: string; readonly couple: string; readonly alone: string | null; readonly steps: boolean; readonly medical: number | null } | null {
   const floor = d === null ? null : ruleFloorOf(d)
   const ce = facts.coupleEssentials
-  if (floor === null || ce === undefined || floorDollars(ce.low) !== floorDollars(ce.high) || !(Math.floor(ce.low + 1e-6) > 0)) return null
+  if (floor === null || ce === undefined || floorDollars(ce.low) !== floorDollars(ce.high)) return null
   const se = facts.survivorEssentials
   const alone = floor.alone && se !== undefined && floorDollars(se.low) === floorDollars(se.high) ? floorDollars(se.low) : null
   return { words: floor.words, couple: floorDollars(ce.low), alone, steps: floor.alone, medical: floor.medical }
 }
 
 /** R9's floor where its dollars move with the year (U10's second read, B-W11): the engine's own floor with everyone living
- *  (`coupleEssentials`), its lowest and highest, where they print apart and the lowest is above $0, and the one-person
+ *  (`coupleEssentials`), its lowest and highest, where they print apart ($0 included, as {@link promiseOf}), and the one-person
  *  floor's (`survivorEssentials`) where the draft says it steps down; null wherever {@link promiseOf} has one figure, or
  *  there is no floor to read. */
 function promiseRangeOf(d: ScenarioDraft | null, facts: SpendingRuleFacts): Parameters<typeof slots.probabilityRuleNeverAsksRange> | null {
   const floor = d === null ? null : ruleFloorOf(d)
   const ce = facts.coupleEssentials
-  if (floor === null || ce === undefined || floorDollars(ce.low) === floorDollars(ce.high) || !(Math.floor(ce.low + 1e-6) > 0)) return null
+  if (floor === null || ce === undefined || floorDollars(ce.low) === floorDollars(ce.high)) return null
   const se = facts.survivorEssentials
   const alone = floor.alone && se !== undefined ? { low: floorDollars(se.low), high: floorDollars(se.high) } : null
   const medical = floor.medical === null ? null : formatEnteredDollar(Math.round(floor.medical))

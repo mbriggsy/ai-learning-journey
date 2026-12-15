@@ -1711,8 +1711,18 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
     expect(intro(view(withMedical, runAt(at(40_800))))).toBe(
       'Guardrails never asks you to spend less than the part of your spending that has to hold, not counting your out-of-pocket medical: $40,800 a year in today’s dollars while you are both living, and less once one of you is on your own, as the rest of your spending is. Your out-of-pocket medical ($6,000 a year) is on top of that, and Guardrails never cuts it. A future can still run out of money.',
     )
-    // A hold at or below the medical leaves the rule nothing to cut (the engine's floor is $0): today's words, no figure.
-    expect(intro(view({ ...withMedical, holdFigureReal: 6_000 }, runAt(at(0))))).toBe('Guardrails never asks you to spend less than the part of your spending that has to hold, but a future can still run out of money.')
+    // A hold at or below the medical leaves the rule nothing to hold past the medical: the engine holds max(min(hold,
+    // spending), medical), so its living floor is $0 on both bases. Since U11 round 3 the line prints that $0 with the
+    // medical said apart, never the bare promise (which read as a floor of housing and food the engine no longer keeps).
+    const ZERO = { coupleEssentials: { low: 0, high: 0 }, survivorEssentials: { low: 0, high: 0 } }
+    expect(intro(view({ ...withMedical, holdFigureReal: 6_000 }, runAt(at(0, ZERO))))).toBe(
+      'Guardrails never asks you to spend less than the part of your spending that has to hold, not counting your out-of-pocket medical: $0 a year in today’s dollars while you are both living, and $0 once one of you is on your own. Your out-of-pocket medical ($6,000 a year) is on top of that, and Guardrails never cuts it. A future can still run out of money.',
+    )
+    // The crossing KTD13 allows (U11 round 3, the backward seat's [1]): a hold of $9,000 saved over $6,000 of medical, then
+    // the Medical drawer raises the medical to $12,000. Living floor max(min(9,000, S), 12,000) − 12,000 = $0, by hand.
+    expect(intro(view({ ...G_PLAN, holdFigureReal: 9_000, health: { ...G_PLAN.health, oopMedicalAnnual: 12_000 } }, runAt(at(0, ZERO))))).toBe(
+      'Guardrails never asks you to spend less than the part of your spending that has to hold, not counting your out-of-pocket medical: $0 a year in today’s dollars while you are both living, and $0 once one of you is on your own. Your out-of-pocket medical ($12,000 a year) is on top of that, and Guardrails never cuts it. A future can still run out of money.',
+    )
     // `budgetguardrails`: its essentials ($41,600, the Living expenses drawer's own total), its $6,000 of out-of-pocket
     // medical said apart; groceries and transportation step down once one is on their own.
     const B = DEV_SEEDS.budgetguardrails

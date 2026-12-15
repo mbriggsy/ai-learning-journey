@@ -289,15 +289,6 @@ const pctOfX = (x: number): string => String(Math.round(x * 100))
  *  never a whole percent the drawer does not show. The engine's own figures keep their forms (`pctOfX`, `pctWords`). */
 const settingPct = (fraction: number): string => formatPercent(fraction)
 
-/** A cut or raise line's percent as its name prints it (U11's B6). On a worked-out start the line IS its setting, 1 ± the
- *  trigger, so it prints at the box's grain ("112.5"). On a typed start the row scales it by the start (`centreScale`), a
- *  derived figure: a whole percent, with "about" wherever the rounding moved it ("about 159" for 159.46). */
-function linePct(value: number, typed: boolean): { readonly pct: string; readonly about: boolean } {
-  const exact = settingPct(value)
-  if (!typed) return { pct: exact, about: false }
-  const whole = pctOfX(value)
-  return { pct: whole, about: whole !== exact }
-}
 
 /** A share of savings drawn to the hundredth of a percent, its trailing zeros dropped ("5.44", "5"): the share the raise's
  *  second test is four fifths of. At one decimal it read apart from the test's own one-decimal figure (4.4% beside 5.4%,
@@ -370,7 +361,7 @@ function keyFigures(input: RuleChartInput, shown: readonly LedgerYearRow[], draw
   const total = sums === null ? null : slots.rdRuleTotal(rule, fig(sums.taken), yearOf(meta, sums.first), yearOf(meta, sums.last), fig(sums.entered))
   const price = priced ? { fig: fig(sums.entered - sums.taken), dir: sums.entered > sums.taken ? ('more' as const) : ('less' as const) } : null
   // The rule's own run ran out and no drawn row carries the record (U11's B1): the lane's year, where it is one. The rule's
-  // run ended in or before it (a later entered run-out year leaves the record on a drawn row), so it is said as that year,
+  // run ended in or before it (an earlier entered run-out year leaves the record on a drawn row), so it is said as that year,
   // and how many years after the rule's. Where the lane says the plan as entered lasts, nothing yet (the register's held
   // entry).
   const ruleOut = shown.at(-1)?.ranOut === true ? yearOf(meta, shown.at(-1)!) : null
@@ -560,7 +551,16 @@ function blankWords(meta: TableMeta, drawn: readonly LedgerYearRow[]): BlankWord
   }
   // The first death's restart (the reset flag): its year makes no check; what 100% means after it is said only where this
   // future reads a test after it (round 2: a restart followed only by years with no rails promised a reading never drawn).
+  // A restart on or after the first year the plan as entered has run out gets no sentence of its own (U11 round 2's C3,
+  // rule-charts [3]): the rule makes no check from that year on, so "starts over" beside "It makes no more cuts or raises"
+  // contradicted it. Its year speaks the run-out sentence (mapped below, so the completeness check still finds it worded).
+  const enteredOut = blanks.find((x) => has(x, RULE_EVENT.noRails) && ry(x).noRailsCause === 'ran-out-as-entered')
+  const restartsAfterOut: LedgerYearRow[] = []
   for (const r of blanks.filter((x) => has(x, RULE_EVENT.reset))) {
+    if (enteredOut !== undefined && r.t >= enteredOut.t) {
+      restartsAfterOut.push(r)
+      continue
+    }
     const s = slots.rdRuleRestart(yearOf(meta, r), drawn.some((x) => x.t > r.t && ry(x).test !== undefined))
     sentences.push(s)
     byYear.set(yearOf(meta, r), s)
@@ -573,6 +573,8 @@ function blankWords(meta: TableMeta, drawn: readonly LedgerYearRow[]): BlankWord
     const s = slots.rdRuleNoRails(cause, rows.map((r) => yearOf(meta, r)))
     sentences.push(s)
     for (const r of rows) byYear.set(yearOf(meta, r), s)
+    // Its "From YEAR" covers a restart year after it.
+    if (cause === 'ran-out-as-entered') for (const r of restartsAfterOut) byYear.set(yearOf(meta, r), s)
   }
   const unworded = blanks.map((r) => yearOf(meta, r)).filter((y) => !byYear.has(y))
   return { sentences, byYear, unworded }
@@ -653,18 +655,37 @@ export function guardrailsChart(input: RuleChartInput): GuardrailsChartView | nu
     const age = line === 'cut' ? g.cutBeforeAge : g.raiseBeforeAge
     const anyTest = drawn.some((r) => ry(r).test !== undefined)
     if (pts.length === 0) return { view: null, note: anyTest ? slots.rdRuleLineNone(line, age) : null }
-    const { pct, about } = linePct(pts[0]!.value, g.startingRate !== 'calculated')
-    const name = line === 'cut' ? slots.rdRuleCutLine(pct, about) : slots.rdRuleRaiseLine(pct, about)
-    // The age sentence only where the age ended the line (U11's B2, adv-charts [2]): a later checked row, in either future,
-    // records the move closed. A line that stops because the checks stop (no rails) says nothing of the age; the no-check
-    // sentence says why. Where the open years sit on both sides of the restart, the sentence says whose age is read after
-    // it, and the view never works out whose age that is.
-    const lastOpen = pts.at(-1)!.year
-    const closedLater = futures.some((rows) =>
-      ruleDrawnRows(meta, rows).some((r) => yearOf(meta, r) > lastOpen && ry(r).test !== undefined && !(line === 'cut' ? ry(r).test!.cutOpen : ry(r).test!.raiseOpen)),
-    )
-    const straddles = restartYear !== null && pts.some((p) => p.year < restartYear) && pts.some((p) => p.year > restartYear)
-    const ends = lastOpen < lastYear && closedLater ? slots.rdRuleLineEnds(line, lastOpen, age, straddles) : null
+    // The line's name is its setting at the box's grain on EVERY start (U11 round 2's C1): the engine writes the row's
+    // line as 1 ± the trigger whatever the start, and a typed start scales only the bars (`centreScale` lives in x).
+    const pct = settingPct(pts[0]!.value)
+    const name = line === 'cut' ? slots.rdRuleCutLine(pct) : slots.rdRuleRaiseLine(pct)
+    // The age sentence keys on the line's RUNS (U11's B2; round 2's C2, rule-charts [2]): an edge is the age's only where a
+    // checked row, in either future, records the move closed beside it (before the first run's start, between two runs,
+    // after the last run's end). A line that stops because the checks stop (no rails) says nothing of the age there; the
+    // no-check sentence says why. Wherever an open year follows the first death's restart, the sentence says the rule then
+    // reads the age of the one on their own, and the view never works out whose age that is.
+    const runs: { from: number; to: number }[] = []
+    for (const p of pts) {
+      const run = runs.at(-1)
+      if (run !== undefined && p.year === run.to + 1) run.to = p.year
+      else runs.push({ from: p.year, to: p.year })
+    }
+    const closedBetween = (lo: number, hi: number): boolean =>
+      futures.some((rows) =>
+        ruleDrawnRows(meta, rows).some((r) => {
+          const y = yearOf(meta, r)
+          return y > lo && y < hi && ry(r).test !== undefined && !(line === 'cut' ? ry(r).test!.cutOpen : ry(r).test!.raiseOpen)
+        }),
+      )
+    const firstRun = runs[0]!
+    const lastRun = runs.at(-1)!
+    const edges = {
+      startsIn: closedBetween(-Infinity, firstRun.from) ? firstRun.from : null,
+      gaps: runs.slice(1).flatMap((run, i) => (closedBetween(runs[i]!.to, run.from) ? [{ stopsAfter: runs[i]!.to, comesBack: run.from }] : [])),
+      endsAfter: lastRun.to < lastYear && closedBetween(lastRun.to, Infinity) ? lastRun.to : null,
+    }
+    const afterRestart = restartYear !== null && pts.some((p) => p.year > restartYear)
+    const ends = edges.startsIn !== null || edges.gaps.length > 0 || edges.endsAfter !== null ? slots.rdRuleLineEnds(line, edges, age, afterRestart) : null
     return { view: { id: line, name, points: pts, more: ends ?? '' }, note: ends }
   }
   const cutLine = lineOf('cut')

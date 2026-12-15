@@ -174,7 +174,7 @@ describe('Confidence on the retired route (`retired`, a real engine run)', () =>
     expect(v.metrics).not.toContain(slots.confidenceRunOutWhole(whole.words, whole.plural))
     // That sentence also says why the charts stop there, so the separate cut line is not repeated.
     expect(v.metrics[1]).toContain(`The charts stop at ages ${a} and ${b}`)
-    expect(v.metrics).not.toContain(slots.confidenceCutNote(a, b))
+    expect(v.metrics).not.toContain(slots.confidenceCutNote(a, b, 2))
   })
 
   it('the right-hand moment says what that edge is: "Range ends" at the cut, never "Plan horizon"', () => {
@@ -233,7 +233,9 @@ describe('Confidence on the retired route (`retired`, a real engine run)', () =>
     const last = w.fan.byYear.at(-1)!.yearsFromNow
     const a = RETIRED.people[0]!.currentAge! + last
     const b = RETIRED.people[1]!.currentAge! + last
-    expect(w.metrics.slice(0, 2)).toEqual([slots.confidenceRunOutWhole(slots.confidenceShareFewer(), true), slots.confidenceCutNote(a, b)])
+    // Two charts drawn (the fan and the run-out chart): the plural (U11 round 2's C5).
+    expect(w.metrics.slice(0, 2)).toEqual([slots.confidenceRunOutWhole(slots.confidenceShareFewer(), true), slots.confidenceCutNote(a, b, 2)])
+    expect(w.metrics[1]).toBe(`The charts stop at ages ${a} and ${b}, the last age at which at least half of the futures still have one of you living. The plan runs on past it.`)
   })
 
   it('the time axis (Act 6 · RC18): ages by default, as before; on the years axis both charts tick on the calendar year and their words say "year"', () => {
@@ -300,7 +302,7 @@ describe('Confidence on the working route (`dip`)', () => {
     const end = w.moments.find((m) => m.yearsFromNow === 20 && m.label !== '')!
     expect(end.label).toBe(copy.bandClockCutLabel)
     expect(w.moments.map((m) => m.label)).not.toContain(copy.bandClockHorizonLabel)
-    expect(w.metrics).toContain(slots.confidenceCutNote(DIP.people[0]!.currentAge! + 20, DIP.people[1]!.currentAge! + 20))
+    expect(w.metrics).toContain(slots.confidenceCutNote(DIP.people[0]!.currentAge! + 20, DIP.people[1]!.currentAge! + 20, 1))
   })
 
   it('a floor-keyed band (`datemixed`: the lifestyle track undated) says under the fan that it prices the essentials only, with both levels', () => {
@@ -369,7 +371,9 @@ describe('Confidence on a plan that holds a spending style (U11 round 1, D2)', (
       }) as unknown as ModelAnswer
     const v = chart(view(snap(dip, answer(dip))))
     const w = chart(view(snap(DIP, answer(DIP))))
-    const cut = slots.confidenceCutNote(DIP.people[0]!.currentAge! + 20, DIP.people[1]!.currentAge! + 20)
+    // The working route draws the fan alone: one chart, so the singular over D2's "This chart…" (U11 round 2's C5).
+    const cut = slots.confidenceCutNote(DIP.people[0]!.currentAge! + 20, DIP.people[1]!.currentAge! + 20, 1)
+    expect(cut).toBe(`The chart stops at ages ${DIP.people[0]!.currentAge! + 20} and ${DIP.people[1]!.currentAge! + 20}, the last age at which at least half of the futures still have one of you living. The plan runs on past it.`)
     expect(w.metrics[0], '[test setup] the cut line leads').toBe(cut)
     expect(v.metrics.slice(0, 2)).toEqual([cut, 'This chart draws your plan with spending as entered, without Floor and Ceiling.'])
     expect(v.metrics.slice(2)).toEqual(w.metrics.slice(1))

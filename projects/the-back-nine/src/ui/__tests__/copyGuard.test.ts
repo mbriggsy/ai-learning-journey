@@ -2212,9 +2212,9 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     // Gap 9's U8, the two rule charts (every branch of a slot with branches, joined).
     rdGuardrailsOf: slots.rdGuardrailsOf('your plan'),
     rdFloorCeilingOf: slots.rdFloorCeilingOf('Spend less'),
-    rdRuleCutLine: [slots.rdRuleCutLine('120'), slots.rdRuleCutLine('112.5'), slots.rdRuleCutLine('159', true)].join(' '),
-    rdRuleRaiseLine: [slots.rdRuleRaiseLine('80'), slots.rdRuleRaiseLine('106', true)].join(' '),
-    rdRuleLineEnds: [slots.rdRuleLineEnds('cut', 2037, 80), slots.rdRuleLineEnds('raise', 2037, 80), slots.rdRuleLineEnds('cut', 2040, 80, true)].join(' '),
+    rdRuleCutLine: [slots.rdRuleCutLine('120'), slots.rdRuleCutLine('112.5')].join(' '),
+    rdRuleRaiseLine: [slots.rdRuleRaiseLine('80'), slots.rdRuleRaiseLine('82.5')].join(' '),
+    rdRuleLineEnds: [slots.rdRuleLineEnds('cut', { endsAfter: 2037 }, 80), slots.rdRuleLineEnds('raise', { endsAfter: 2037 }, 80), slots.rdRuleLineEnds('cut', { endsAfter: 2040 }, 80, true), slots.rdRuleLineEnds('cut', { startsIn: 2036, endsAfter: 2039 }, 80, true), slots.rdRuleLineEnds('raise', { startsIn: 2036 }, 80, true), slots.rdRuleLineEnds('cut', { gaps: [{ stopsAfter: 2029, comesBack: 2040 }] }, 80, true), slots.rdRuleLineEnds('cut', { startsIn: 2028, gaps: [{ stopsAfter: 2029, comesBack: 2040 }], endsAfter: 2041 }, 80, true)].join(' '),
     rdRuleLineNone: [slots.rdRuleLineNone('cut', 80), slots.rdRuleLineNone('raise', 75)].join(' '),
     rdRuleTypedStart: [
       slots.rdRuleTypedStart('4.0', 2033, 'your plan', '5.1', '127'),
@@ -2517,7 +2517,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     assetOneMixLine: slots.assetOneMixLine(62),
     taxAllocPoint: slots.taxAllocPoint('Pre-tax', '$700,000'),
     taxAllocListTitle: slots.taxAllocListTitle('Roth', 2),
-    confidenceCutNote: slots.confidenceCutNote(93, 92),
+    confidenceCutNote: [slots.confidenceCutNote(93, 92, 2), slots.confidenceCutNote(93, 92, 1)].join(' '),
     bandClockCutDesc: slots.bandClockCutDesc(93, 92),
   }
 

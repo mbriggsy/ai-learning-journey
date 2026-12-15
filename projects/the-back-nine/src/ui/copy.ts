@@ -5726,9 +5726,11 @@ export const slots = {
   /** The cut edge's accessible sentence (Act 6 · RC7, `bandClockCutLabel`): why the range stops before the plan does. */
   bandClockCutDesc: (ageA: number, ageB: number): string =>
     `The range ends at ages ${ageA} and ${ageB}, the last age at which at least half of the futures still have one of you living; the plan runs on past it`,
-  /** Confidence's line saying why its charts stop where the fan is cut, and that the plan runs on (Act 6 · RC7). */
-  confidenceCutNote: (ageA: number, ageB: number): string =>
-    `The charts stop at ages ${ageA} and ${ageB}, the last age at which at least half of the futures still have one of you living. The plan runs on past it.`,
+  /** Confidence's line saying why its charts stop where the fan is cut, and that the plan runs on (Act 6 · RC7). `charts`:
+   *  how many charts the tab draws, the fan and the run-out chart (2) or the fan alone (1: the working route, and a
+   *  retired plan with no run-out chart), so the line never names two charts over one (U11 round 2's C5). */
+  confidenceCutNote: (ageA: number, ageB: number, charts: 1 | 2): string =>
+    `${charts === 2 ? 'The charts stop' : 'The chart stops'} at ages ${ageA} and ${ageB}, the last age at which at least half of the futures still have one of you living. The plan runs on past it.`,
   /** The aged-plan "Plan built" year-0 endpoint's accessible sentence (the U13 one-time-base
    *  law applied to the chart — see `bandClockBuiltLabel`). Names the BUILD YEAR and the ages
    *  the household entered then — NEVER the save (U17 §S0.2: the save is `savedAt` and a
@@ -11076,17 +11078,32 @@ export const slots = {
   rdGuardrailsOf: (title: string): string => `Guardrails on ${title}`,
   rdFloorCeilingOf: (title: string): string => `Floor and Ceiling on ${title}`,
   /** The check chart's two lines, each its legend item (its dash beside it) and its spoken name; N from the row's own
-   *  `cutLine` and `raiseLine`: on a worked-out start the setting at the box's grain ("112.5"), on a typed start (a line
-   *  scaled by the start) a whole percent, `about` where the rounding moved it (U11's B6). */
-  rdRuleCutLine: (pct: string, about = false): string => `Cut line: a cut is due above ${about ? 'about ' : ''}${pct}%`,
-  rdRuleRaiseLine: (pct: string, about = false): string => `Raise line: a raise can come below ${about ? 'about ' : ''}${pct}%`,
-  /** A line that ends before the last drawn year: the year from the rows' own records, the age from the side's settings
-   *  ("these settings": a what-if picked with the usual ones holds no settings of the household's, U10's C-W5). Printed
-   *  only where a later checked row records the move closed (U11's B2: a line the checks' own end stopped named an age
-   *  that did not end it). `afterRestart`: the open years sit on both sides of the first death's restart, so after it the
-   *  rule reads the age of the one living (the view never works out whose: the U8 council's bar on a second R5g). */
-  rdRuleLineEnds: (line: 'cut' | 'raise', lastYear: number, age: number, afterRestart = false): string =>
-    `The ${line} line ends after ${lastYear}: with these settings the rule makes no ${line} from age\u00a0${age}${afterRestart ? ', and once one of you is on your own it reads that person\u2019s age' : ''}.`,
+   *  `cutLine` and `raiseLine`, the setting at the box's grain ("112.5") on every start: the engine writes each line as
+   *  1 ± its trigger whatever the start, and a typed start scales only the bars (U11 round 2's C1). */
+  rdRuleCutLine: (pct: string): string => `Cut line: a cut is due above ${pct}%`,
+  rdRuleRaiseLine: (pct: string): string => `Raise line: a raise can come below ${pct}%`,
+  /** A line whose drawn runs the age starts, breaks or ends: each edge's year from the rows' own records, the age from the
+   *  side's settings ("these settings": a what-if picked with the usual ones holds no settings of the household's, U10's
+   *  C-W5). An edge is printed only where a checked row beside it records the move closed (U11's B2: a line the checks'
+   *  own end stopped named an age that did not end it; round 2's C2, rule-charts [2]: the edges of every run, so a line
+   *  that opens only after the first death, or stops and comes back, says so). `afterRestart`: an open year follows the
+   *  first death's restart, so the rule then reads the age of the one living (the view never works out whose: the U8
+   *  council's bar on a second R5g). */
+  rdRuleLineEnds: (
+    line: 'cut' | 'raise',
+    edges: { readonly startsIn?: number | null; readonly gaps?: readonly { readonly stopsAfter: number; readonly comesBack: number }[]; readonly endsAfter?: number | null },
+    age: number,
+    afterRestart = false,
+  ): string => {
+    const parts = [
+      ...(edges.startsIn != null ? [`starts in ${edges.startsIn}`] : []),
+      ...(edges.gaps ?? []).map((g) => `stops after ${g.stopsAfter} and comes back in ${g.comesBack}`),
+      ...(edges.endsAfter != null ? [`ends after ${edges.endsAfter}`] : []),
+    ]
+    // Two plain edges join with "and"; where a part already holds one (a gap), or there are three or more, commas.
+    const said = parts.length === 2 && (edges.gaps ?? []).length === 0 ? parts.join(' and ') : parts.length <= 1 ? parts.join('') : `${parts.slice(0, -1).join(', ')}, and ${parts.at(-1)}`
+    return `The ${line} line ${said}: with these settings the rule makes no ${line} from age\u00a0${age}${afterRestart ? ', and once one of you is on your own it reads that person\u2019s age' : ''}.`
+  },
   /** A line open in no drawn year (the age already past when the rule starts). */
   rdRuleLineNone: (line: 'cut' | 'raise', age: number): string => `With these settings the rule makes no ${line} from age\u00a0${age}, so this chart draws no ${line} line.`,
   /** A typed starting rate, in the explainer's middle sentence's place: the share typed, the share the side drew in the

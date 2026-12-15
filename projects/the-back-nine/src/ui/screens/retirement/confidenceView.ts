@@ -35,8 +35,9 @@
  * A PLAN THAT HOLDS A SPENDING STYLE (R23; U11 round 1, D2): both charts are drawn with spending as entered, as every
  * chart of your plan's own years is, and the shared lead over the tabs speaks of the count only, so the column says so
  * after the charts' own lines ("These charts…", or "This chart…" over the working route's fan alone). The column then
- * takes the wider share (`split` 'notes', the comparing tabs' give for their own line, `planStyleSplit`): measured at his
- * window, the narrow column put the caveat at 762.9 of 731 on `floorceiling` with the line, the wide one at 657.8.
+ * takes a wider share, 2 in 5 (`split` 'notes'; the chart keeps 3; the comparing tabs' give, `planStyleSplit`, goes to
+ * 3 in 5): measured at his window, the narrow column put the caveat at 762.9 of 731 on `floorceiling` with the line, the
+ * wide one at 657.8.
  */
 import type { MemoryModelSnapshot } from '@store/memoryModel'
 import { isDepleted, type BandFan } from '@shared/model'
@@ -124,8 +125,8 @@ export type ConfidenceView =
       readonly premise?: FanPremise
       readonly metrics: readonly string[]
       readonly footnotes: readonly string[]
-      /** The key-metric column at the wider share, where it carries the line that says the charts are drawn without your
-       *  plan's spending rule. */
+      /** The key-metric column at 2 in 5 (from 3 in 10; the chart stays the wider), where it carries the line that says
+       *  the charts are drawn without your plan's spending rule. */
       readonly split?: 'notes'
     }
   | {
@@ -196,10 +197,11 @@ function retiredRunOut(
 }
 
 /** The line saying why the charts stop short of the plan, where the drawn fan ends before the engine's (the cohort
- *  cut, `truncateFanAtThinCohort`): the right-hand moment then says "Range ends", never "Plan horizon". */
-function cutNote(raw: BandFan | undefined, lastDrawn: number, ageA: number, ageB: number): readonly string[] {
+ *  cut, `truncateFanAtThinCohort`): the right-hand moment then says "Range ends", never "Plan horizon". `charts`: how
+ *  many the tab draws (U11 round 2's C5), as `basis` counts them. */
+function cutNote(raw: BandFan | undefined, lastDrawn: number, ageA: number, ageB: number, charts: 1 | 2): readonly string[] {
   const rawLast = raw?.byYear[raw.byYear.length - 1]?.yearsFromNow
-  return rawLast !== undefined && lastDrawn < rawLast ? [slots.confidenceCutNote(ageA + lastDrawn, ageB + lastDrawn)] : []
+  return rawLast !== undefined && lastDrawn < rawLast ? [slots.confidenceCutNote(ageA + lastDrawn, ageB + lastDrawn, charts)] : []
 }
 
 export function confidenceView({ snapshot, notes, onRetry, readOnly, timeAxis }: ConfidenceInput): ConfidenceView {
@@ -235,8 +237,9 @@ export function confidenceView({ snapshot, notes, onRetry, readOnly, timeAxis }:
     const labels = fanLabels(draft, ageA, ageB, timeAxis)
     const lastDrawn = fan.byYear[fan.byYear.length - 1]!.yearsFromNow
     const run = retiredRunOut(answer.result.distribution.depletionYears, lastDrawn, ageA, ageB, labels, timeAxis)
-    const cut = cutNote(answer.result.distribution.bandFan, lastDrawn, ageA, ageB)
-    const style = basis(run !== null ? 2 : 1)
+    const charts = run !== null ? 2 : 1
+    const cut = cutNote(answer.result.distribution.bandFan, lastDrawn, ageA, ageB, charts)
+    const style = basis(charts)
     return {
       kind: 'chart',
       route: 'headline',
@@ -272,7 +275,7 @@ export function confidenceView({ snapshot, notes, onRetry, readOnly, timeAxis }:
       ...(trackNote !== null ? { trackNote } : {}),
       ...premiseFor(moments),
       metrics: [
-        ...cutNote(answer.kind === 'date' && answer.outcome.kind === 'dates' ? answer.outcome.band?.fan : undefined, fan.byYear[fan.byYear.length - 1]!.yearsFromNow, ageA, ageB),
+        ...cutNote(answer.kind === 'date' && answer.outcome.kind === 'dates' ? answer.outcome.band?.fan : undefined, fan.byYear[fan.byYear.length - 1]!.yearsFromNow, ageA, ageB, 1),
         ...style.lines,
         ...noteLines,
       ],

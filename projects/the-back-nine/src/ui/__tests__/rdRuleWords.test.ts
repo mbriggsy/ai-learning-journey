@@ -35,9 +35,9 @@ const STATIC_KEYS = Object.keys(copy).filter((k) => k.startsWith('rdRule') || k.
 const SLOT_WORDS: Readonly<Record<string, string>> = {
   rdGuardrailsOf: slots.rdGuardrailsOf('your plan'),
   rdFloorCeilingOf: slots.rdFloorCeilingOf('your plan'),
-  rdRuleCutLine: [slots.rdRuleCutLine('120'), slots.rdRuleCutLine('112.5'), slots.rdRuleCutLine('159', true)].join(' '),
-  rdRuleRaiseLine: [slots.rdRuleRaiseLine('80'), slots.rdRuleRaiseLine('106', true)].join(' '),
-  rdRuleLineEnds: [slots.rdRuleLineEnds('cut', 2037, 80), slots.rdRuleLineEnds('raise', 2037, 80), slots.rdRuleLineEnds('cut', 2040, 80, true)].join(' '),
+  rdRuleCutLine: [slots.rdRuleCutLine('120'), slots.rdRuleCutLine('112.5')].join(' '),
+  rdRuleRaiseLine: [slots.rdRuleRaiseLine('80'), slots.rdRuleRaiseLine('82.5')].join(' '),
+  rdRuleLineEnds: [slots.rdRuleLineEnds('cut', { endsAfter: 2037 }, 80), slots.rdRuleLineEnds('raise', { endsAfter: 2037 }, 80), slots.rdRuleLineEnds('cut', { endsAfter: 2040 }, 80, true), slots.rdRuleLineEnds('cut', { startsIn: 2036, endsAfter: 2039 }, 80, true), slots.rdRuleLineEnds('raise', { startsIn: 2036 }, 80, true), slots.rdRuleLineEnds('cut', { gaps: [{ stopsAfter: 2029, comesBack: 2040 }] }, 80, true), slots.rdRuleLineEnds('cut', { startsIn: 2028, gaps: [{ stopsAfter: 2029, comesBack: 2040 }], endsAfter: 2041 }, 80, true)].join(' '),
   rdRuleLineNone: [slots.rdRuleLineNone('cut', 80), slots.rdRuleLineNone('raise', 80)].join(' '),
   rdRuleTypedStart: [
     slots.rdRuleTypedStart('4.0', 2033, 'your plan', '5.1', '127'),
@@ -184,7 +184,7 @@ describe('a held cut or skip names why, in the held-cause council’s words (wf_
 
 describe('a number and its unit stay on one line', () => {
   it('an age and a count of years hold their number with a no-break space', () => {
-    expect(slots.rdRuleLineEnds('cut', 2037, 80)).toContain('age\u00a080')
+    expect(slots.rdRuleLineEnds('cut', { endsAfter: 2037 }, 80)).toContain('age\u00a080')
     expect(slots.rdRuleLineNone('raise', 75)).toContain('age\u00a075')
     expect(slots.rdRuleCounts(2, 1, 5)).toContain('2\u00a0years')
     expect(slots.rdRuleCounts(2, 1, 5)).toContain('1\u00a0year')

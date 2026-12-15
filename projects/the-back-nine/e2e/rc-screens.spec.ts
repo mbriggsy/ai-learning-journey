@@ -1305,6 +1305,43 @@ test.describe(`Gap 9's U7 · the spending rule's date on Probability at his wind
   })
 })
 
+test.describe(`U11 round 2 · Confidence on a still-working styled plan at his window (${REAL.width}×${REAL.height} @ ${REAL_DPR}dpr, compact mode)`, () => {
+  test.use({ viewport: REAL, deviceScaleFactor: REAL_DPR })
+
+  // U11 round 2's C7 (tests [2]): a still-working styled plan's Confidence frame, which overflowed before D2 (builder D:
+  // `datencguardrails`' caveat at 747.5 with the narrow column, 674.3 after; `dateguardrails` 479.7, its stopgap 689.1,
+  // the tightest bottom). A sibling of the D2 arm, never in its loop: the working route draws no run-out card, its line
+  // is `analysisStylePlan` (the fan alone), and a styled date seed's final answer needs `STYLED_DATE_FINAL_MS`. Never
+  // `datefloorceiling`, whose Confidence frame is unmeasured. It sits beside the U7 date arms on purpose: the fit cache
+  // (`src/store/fitEngineCache.ts`) then serves both seeds' final answers from those arms in the same third.
+  for (const seed of ['datencguardrails', 'dateguardrails'] as const) {
+    test(`?seed=${seed}: still working, the chart's basis line ("This chart…") in the key-metric column at the wider share; one frame to the stopgap, the metrics and the caveat`, async ({ page }) => {
+      test.setTimeout(STYLED_DATE_FINAL_MS + 90_000)
+      await enterStyledDateProbability(page, seed)
+      await confidenceTab(page, seed)
+      await expect(page.locator('[data-confidence="date"]'), `${seed}: the working route`).toHaveCount(1)
+      await expect(page.locator('[data-metric]', { hasText: slots.analysisStylePlan(copy.spendStyleGuardrails) }), `${seed}: the basis line`).toHaveCount(1)
+      // One chart drawn: the cut line names one (round 2's C5), never "The charts stop".
+      expect(await page.locator('[data-metrics]').innerText(), `${seed}: the cut line names one chart`).not.toContain('The charts stop')
+      const frame = await page.evaluate(() => ({
+        scrollY: window.scrollY,
+        bottom: Math.max(...[...document.querySelectorAll('[data-fan], [data-fan-track], [data-runout-stopgap], [data-metrics]')].map((e) => e.getBoundingClientRect().bottom)),
+        stopgap: document.querySelector('[data-runout-stopgap]')?.getBoundingClientRect().bottom ?? null,
+        metrics: document.querySelector('[data-metrics]')!.getBoundingClientRect().bottom,
+        grid: getComputedStyle(document.querySelector('[data-metrics]')!.parentElement!).gridTemplateColumns,
+      }))
+      console.log(`[u11-c7-confidence] ${seed}: ${JSON.stringify(frame)}`)
+      expect(frame.scrollY).toBe(0)
+      const [chartCol, notesCol] = frame.grid.split(' ').map((c) => parseFloat(c))
+      expect(notesCol! / chartCol!, `${seed}: the key-metric column at the wider share (3 to 2)`).toBeCloseTo(2 / 3, 2)
+      expect(frame.bottom, `${seed}: the fan, its track note, the stopgap and the metrics inside his window`).toBeLessThanOrEqual(REAL.height)
+      await assertOneVisibleCaveat(page, REAL.height)
+      await noSidewaysScroll(page, `${seed} REAL Confidence`)
+      await auditConfidence(page, `${seed} REAL`)
+    })
+  }
+})
+
 test.describe(`Gap 9's U7 · the spending rule's date on Probability on the phone (${PHONE.width}×${PHONE.height} @ ${PHONE_DPR}dpr)`, () => {
   test.use({ viewport: PHONE, deviceScaleFactor: PHONE_DPR, isMobile: true, hasTouch: true })
   test('?seed=datencguardrails: the rings, the moved notes, the facts, the key-metric column with the block under its first line, the caveat, the handle, in that order; the block and the facts reachable; one caveat; no sideways scroll', async ({ page }) => {
@@ -3642,6 +3679,12 @@ const CONF_BANNED = /%|\b0 in 100\b|\b10 of 10\b/
 /** From the home, Retirement → Analysis, then the Confidence tab; the fan drawn and, retired, the run-out chart. */
 async function toConfidence(page: Page, who: string): Promise<void> {
   await toProbability(page, who)
+  await confidenceTab(page, who)
+}
+
+/** From Probability, the Confidence tab (a styled date seed enters Probability through `enterStyledDateProbability`,
+ *  so it is already past the home that `toProbability` waits on). */
+async function confidenceTab(page: Page, who: string): Promise<void> {
   await page.getByRole('tab', { name: copy.confidenceTab }).click()
   await expect(page.locator('main.result[data-shell-screen="confidence"]')).toBeAttached()
   await expect(page.locator(`${CONF[0]} .highcharts-series-group`), `${who}: the fan never drew`).toBeAttached({ timeout: 30_000 })

@@ -110,4 +110,270 @@ measures the routing.
 
 ## U5: the routing, measured before any word
 
-Owed (U5).
+**Measured 2026-12-15 (b9-109)**, on the tree at `943d46f99` (U4 on main; "new") and on U4's frozen copy of U10's commit
+`b53c2b35a` ("old", the same `git archive` U4's compare used). Nothing in `src/` changed. Every figure below is in the
+probe's output files; each heading names the table of `tables.txt` it comes from (T0 to T11).
+
+**What it reads.** The six styled keys, each built the way `scripts/engine-sweep/record.ts` builds it (a dev seed, or for
+`recbudgetguardrails` the aged plant through the save, the codec round trip and the hydrate):
+
+- the retired route, `budgetguardrails`, `floorceiling` and `recbudgetguardrails`: the spine at its shipped 2,000
+  futures through the app's wire call (`runEngine`, then `fromWire`);
+- the date route, `dateguardrails`, `datencguardrails` and `datefloorceiling`: the final-tier date search (16,000
+  futures), then the one candidate the date block reads.
+
+Every sentence and form comes from Probability's own view (`probabilityView`), fed the real answer. The probe traces every
+`slots.*` call the view makes, and a form is the slot whose words sit in the printed sentence. On the retired route the
+pair is read the same way: your plan beside a what-if that switches the household to the other rule (the style lever
+through `applyBundle`, run on the same seed).
+
+**The probe.** A copy of `scripts/measure-spending-rule.ts` with a `--u5` mode added, outside the repo:
+`C:\Users\brigg\.claude\projects\C--Users-brigg-ai-learning-journey-projects-the-back-nine\b9-108-after-run-out\measure-u5\measure-u5.ts`.
+It was run from the project folder:
+
+- new: `pnpm exec tsx --tsconfig ./tsconfig.json <probe> --u5 --keys=<keys> --out=<folder>\new`;
+- old: the same command with `--tsconfig <that folder>\..\build-u4\base\tsconfig.json`, so every `@…` import binds to
+  the frozen copy's own `src`.
+
+The retired keys and the planted household below ran in one call, each date key in a call of its own, and each call
+ran alone. The outputs are `measure-u5\new\<key>.json` and `measure-u5\old\<key>.json`.
+`measure-u5\tables.py` turns them into `measure-u5\tables.txt`, the tables T0 to T11 these sections quote.
+
+**The method and its proof (table T0).** Gap 9's record (§6) proved a measurement by running each future alone and
+showing the pieces add back up to the engine's own reading. This does the same. Each future is run alone, by name, on
+the run's own draws, at one future. Its one-future reading's ratio in each year is that future's ratio in the fold (the
+median of one value is that value).
+
+Those ratios were then reduced again with the engine's own median (`bandPercentile` at 0.5) over the populations the
+fold uses. The result equals the engine's `Distribution.rule`, bit for bit, in every year of all six per-year arrays:
+the median ratio, the living count, the run-out count, and the same three for the futures with one of you on your own.
+That held on all nine readings a side, old and new: the six keys and the three pair what-ifs (`recbudgetguardrails`' is
+`budgetguardrails`' own). Future by future, both run-out years, the lowest ratio, the years lived and the first-death
+year also agree, 2,000 of 2,000 and 16,000 of 16,000.
+
+On the new side, fact 3's block was rebuilt from the same pieces. Each year's paid dollars are its ratio times its
+living spending as entered (`cashTermsForYear`'s own terms). In every base the rebuilt block has the engine's years,
+futures and years with nothing, exactly. Its medians are the engine's too: the gap is $0 everywhere but one base, where
+it is $0.000000000007.
+
+On the date route, the candidate run again (`buildCandidateParams` at the rule's date, then `simulate`) and reduced by
+`reduceRuleFacts` equals the search outcome's `rule.facts[offset]`, field for field, on all three keys and both sides.
+Only after that were the tables read.
+
+### The stop year each page reads (T1)
+
+The date block reads one candidate: the rule's own date (`ruleDateWords`, `rule.facts[r.offsetYears]`). In its "later"
+state it also reads the year before's count of lost futures, and in its "none found" state the last candidate's; U4
+moves neither field, and no shipped key is in either state.
+
+| Key | Where Probability reads the rule |
+|---|---|
+| `budgetguardrails`, `recbudgetguardrails` | the spine (the same params: digest `3ed79156b23bc38a` for both) |
+| `floorceiling` | the spine |
+| `dateguardrails` | the rule's date, 2033 (7 years out), "sooner" than the date as entered, 2035 |
+| `datencguardrails` | the rule's date, 2026 (today), the "same" as the date as entered |
+| `datefloorceiling` | the rule's date, 2034 (8 years out), "sooner" than 2035 |
+
+### Fact 1, fact 4 and the pair: old and new (T2, T3, T4)
+
+The middle column of each table counts how many of the figure's futures had run out by fact 1's age (insight 141: each
+count over the population its figure reads). "At or below" is the count of futures whose year sits at or below the
+median (insight 216).
+
+**Fact 1** (the typical future at Alex's 90):
+
+| Reading | Futures read | Of them run out by then | Old | New | At or below the median, old → new |
+|---|---|---|---|---|---|
+| `budgetguardrails` (and `recbudgetguardrails`) | 1,157 | 24 (16 in that very year) | 84.70% | 84.70% | 579 → 580 |
+| `floorceiling` | 1,316 | 7 | 100% | 100% | 979 → 979 |
+| `dateguardrails` at 2033 | 9,516 | 1,048 (164 in that year) | 89.18% | **86.06%** | 4,760 → 4,783 (run-outs among them 588 → 1,022) |
+| `datencguardrails` at 2026 | 10,419 | 1 | 85.90% | 85.90% | 5,214 → 5,214 |
+| `datefloorceiling` at 2034 | 9,516 | 807 | 100% | 100% | 6,226 → 6,226 |
+| `budgetguardrails`' Floor and Ceiling what-if | 1,157 | 67 | 100% | 100% | 1,020 → 1,020 |
+| `floorceiling`'s Guardrails what-if | 1,316 | 2 (both in that year) | 89.54% | **89.50%** | 660 → 658 |
+
+**Fact 4** (Floor and Ceiling's share with one of you on your own; Guardrails' fact 4 is its count of cuts):
+
+| Reading | Futures read | Of them run out by then | Old | New |
+|---|---|---|---|---|
+| `floorceiling` | 986 | 6 | 100% | 100% |
+| `datefloorceiling` at 2034 | 7,573 | 699 | 100% | 100% |
+| `budgetguardrails`' Floor and Ceiling what-if | 933 | 63 | 100% | 100% |
+
+Only two printed figures move. `dateguardrails`' fact 1 moves from 89% to 86%, in fact 1 and in its caption's
+sooner-date price. The pair's Guardrails side on `floorceiling` moves from 90% to 89%. Everywhere else the median does
+not move: its run-out futures sat at or below it before and after, except one on `budgetguardrails` that crossed from
+above it to below, where the median held because two futures sit at its level (T2).
+
+Inside the populations, the run-out futures' own median falls a long way: on `budgetguardrails` from 73.79% to 36.74%,
+and on `dateguardrails` from 85.99% to 18.63% (T2).
+
+**The forms, read through the view.** Every fact 1 is `probabilityRuleFactDrift`, old and new. Every printed fact 4 is
+`probabilityRuleFactSurvivorDrift`, old and new.
+
+No reading lands in a half-or-more form, before or after: not fact 1, not fact 4, not the pair. The largest share run
+out is `dateguardrails`' 1,048 of 9,516 (11%), which is 1 in 10 or more but under half. The half-or-more cases exist
+only at the early date candidates, which no shipped page reads (T9): stopping today, in a year or in two, on both date
+keys. Stopping today, 7,908 of `dateguardrails`' 9,516 have run out by 90, and 5,960 of `datefloorceiling`'s 7,573 in
+fact 4.
+
+**The pair** (T4). It prints on every retired key, old and new. Neither side has 1 in 10 or more futures run out, so
+today's drop never fires; half or more, U6's new key, would not fire either. The cell's words change on `floorceiling`
+alone: "spends 90% of what its side spends with Guardrails" becomes "89%". The date route shows no pair: the pair law is
+the retired route's.
+
+### The captions (T2b)
+
+Every caption keeps its form. The figure moves in one, `dateguardrails`' sooner caption: "with Guardrails, the typical
+future spends at most 89% …" becomes "at most 86% …". The run-out lead still opens the caption on `dateguardrails`,
+`datefloorceiling` and the Floor and Ceiling half of `budgetguardrails`' pair. The drift form still opens it on
+`budgetguardrails` and `datencguardrails`, and the pinned form on `floorceiling`.
+
+### Fact 3's figure (T5; new only, since the block did not exist before U4)
+
+What a year after the run-out paid for living, as a median over every such year (the run-out year left out). The plan's
+living spending for the same years is beside it. "At or below" counts the years whose paid figure sits at or below the
+median.
+
+| Reading | Base | Paid (median) | As entered (median) | Years, futures | At or below | With nothing left |
+|---|---|---|---|---|---|---|
+| `budgetguardrails` | the two of you | $21,084.64 | $59,600 | 7 years, 2 futures (fewer than 1 in 100) | 4 of 7 | 0 |
+| | one of you | $11,435.72 | $51,500 | 647 years, 140 futures (about 7 in 100) | 378 of 647 | 0 |
+| `floorceiling` | the two of you | $42,980.24 | $78,000 | 8 years, 2 futures (fewer than 1 in 100) | 4 of 8 | 0 |
+| | one of you | $25,233.31 | $58,500 | 157 years, 36 futures (about 2 in 100) | 81 of 157 | 0 |
+| `dateguardrails` at 2033 | the two of you | $25,355.60 | $66,000 | 1,602 years, 339 futures (about 2 in 100) | 813 of 1,602 | 0 |
+| | one of you | $10,368.92 | $57,000 | 13,157 years, 2,049 futures (about 13 in 100) | 6,637 of 13,157 | 0 |
+| `datencguardrails` at 2026 | the two of you | $39,877.50 | $78,000 | 4 years, 2 futures (fewer than 1 in 100) | 2 of 4 | 0 |
+| | one of you | $22,433.15 | $58,500 | 191 years, 56 futures (fewer than 1 in 100) | 105 of 191 | 0 |
+| `datefloorceiling` at 2034 | the two of you | $25,355.60 | $66,000 | 1,094 years, 238 futures (about 1 in 100) | 571 of 1,094 | 0 |
+| | one of you | $10,368.92 | $57,000 | 10,722 years, 1,660 futures (about 10 in 100) | 5,564 of 10,722 | 0 |
+
+`recbudgetguardrails` reads `budgetguardrails`' figures exactly. The pair what-ifs are in T5.
+
+**What the table shows.**
+
+- **No year has nothing left.** No year on any shipped reading paid $0 for living; the lowest is $755, one year of
+  `dateguardrails`' one-of-you base.
+- **The figure barely moves with time or the markets.** Within a base, the median by year after the run-out stays
+  within 3% from the first year on. On `dateguardrails`' one-of-you base, for example, it reads $10,618 in the first
+  year, $10,557 in the second and $10,369 from the third. Only 4 of that base's 13,157 years sit under half its median,
+  each in the first year after its run-out; their cause was not traced. Every other base has none. So A5's premise, that
+  the figure reads almost like a plan figure, is measured true.
+- **Every median sits below the plan's own essentials in its base.** On `dateguardrails` one of you is paid $10,369
+  against essentials of $42,000, and the two of you $25,356 against $46,000; on `budgetguardrails`, $11,436 against
+  $38,000 and $21,085 against $41,600. The essentials figures are the engine's `coupleEssentials` and
+  `survivorEssentials` (T5).
+- **The two date keys share their medians.** They are the same household on the same draws, and a year after a run-out
+  pays from income, which no rule moves. Their populations differ.
+- **m7 stands with tax in.** The plan's Problem Frame quotes m7's 22% and 36% for `budgetguardrails`, read before income
+  tax. With tax in, the medians read 22.2% and 35.4% of the plan.
+
+### A3: fact 2, and the re-rank by lowest paid year (T6)
+
+Fact 2 is identical old and new: every field but the two moved ratios and the new block, on all eight readings and at
+every one of the eleven date candidates on each date key. Settings' quoted figure is fact 2's too (below).
+
+The re-rank ranks every future by its lowest paid year from the rule's start, with no run-out branch. The pick is the
+nearest rank at 1 in 10.
+
+| Reading | Run-outs against the pick | Shipped fact 2 | Re-ranked |
+|---|---|---|---|
+| `budgetguardrails`, `recbudgetguardrails` | 174 against 200 | 69.80% | 69.80% (the same) |
+| `floorceiling` | 44 against 200 | 85.00% | 85.00% (the same) |
+| `datencguardrails` | 67 against 1,600 | 60.32% | 60.32% (the same) |
+| `floorceiling`'s Guardrails what-if | 43 against 200 | 65.48% | 65.63% (higher) |
+| `dateguardrails` | 2,305 against 1,600 | the run-out count (the pick ran out) | 18.41%, a run-out future's paid year |
+| `datefloorceiling` | 1,879 against 1,600 | the run-out count | 19.04%, a run-out future's paid year |
+| `budgetguardrails`' Floor and Ceiling what-if | 392 against 200 | the run-out count | 22.21%, a run-out future's paid year |
+
+This is A3's case, measured. Where fewer than 1 in 10 futures run out, the re-rank prints the same level or a higher
+one, never a gloomier one. Where 1 in 10 or more run out, the page prints the run-out count, and the re-rank would print
+a run-out year's paid share as if it were a level.
+
+As a check, on every future that lasts, its lowest year re-read equals the engine's own `lowestRatio`, on all eight
+readings.
+
+### The counts (T7)
+
+- **A6: run-outs before a planned Social Security claim. None.** 0 of fact 1's population on every shipped reading:
+  0 of 1,157 (`budgetguardrails`, `recbudgetguardrails` and its what-if), 0 of 1,316 (`floorceiling` and its what-if),
+  0 of 9,516 (`dateguardrails`, `datefloorceiling`) and 0 of 10,419 (`datencguardrails`). The same holds over fact 4's
+  population and over every run-out.
+  - A run-out counts here when, in its run-out year, a living person with a benefit has a claim year still ahead.
+  - `budgetguardrails`' two have claimed already (claim years 1 and 3 years ago). `floorceiling` and `datencguardrails`
+    claim in years 1 and 2, and no future runs out that early. The date keys claim in years 8 and 9, and none runs out
+    before.
+- **Years with nothing left for living: none.** 0 in every base of every reading.
+- **A4: run-outs before the rule's start year: none.** 0 on every reading, so no deposit is forfeited. The date keys
+  carry deposits, but none runs out while still working.
+- **One-time money dated after a run-out: 0, and by construction.** None of the six keys, nor either pair what-if,
+  carries any one-time money. The count cannot be measured on a styled seed.
+
+### The rule chart's lane (T8)
+
+| Household | Market | The rule runs out | As entered | The plan as entered after it | What the rule's years paid (`ruleLivingFromRunOut`) |
+|---|---|---|---|---|---|
+| `budgetguardrails` at a typed 8% start (the skip on: `ruleChartView.test.ts`' "the engine's own household") | steady | 2043 | lasts | $360,500 (7 × $51,500, 2043 to 2049) | **$86,219.11**: $14,814, $12,029, $11,979, $11,928, $11,876, $11,823, $11,770 |
+| the same | rough | 2042 | 2044 | none (not a lost future) | none |
+
+The first year, 2043, is the run-out year, paid partly from the last savings. Every year sits far under the rule's last
+ask that year (133.10% of $51,500, or $68,546.50).
+
+No shipped key's lane loses a future in either market: in all twelve lanes the rule lasts, so `ruleLivingFromRunOut` is
+absent. On the old side the field does not exist; U3 added it.
+
+### Settings' quoted figure (T11)
+
+`copy.settingsSpendRuleIncome` quotes record 9401's run on `retired`. Re-read with `--counts --rules=G,G0
+--seeds=retired` on both sides, every figure it quotes is unchanged: the worst 1 in 10 at 65.48%, the share that lasts
+97.85%, 1,104 cuts, and 88.05% as entered.
+
+Only fact 1's median moves there, from 89.54% to 89.50%, and the sentence does not quote it. Its earlier-rule figures
+(74.65%, 99.10%, 310 cuts) come from a rebuilt copy of a retired engine that no tree code runs.
+
+### Stop conditions 5 and 7
+
+- **Stop condition 7 does not fire.** A6's count is 0 on every shipped reading: 0 of 1,157, 0 of 1,316, 0 of 9,516 and
+  0 of 10,419 futures in fact 1's population, against the line of 1 in 1,000. A6 goes to U8 as its own Tier 0 entry
+  with this count. U11's Methodology names claiming Social Security earlier than planned as left out.
+- **Stop condition 5 does not fire.** Each ruled form keeps its premise and its reach, old and new:
+  - **The run-out-led caption** (`spending-rule-council-run-outs.md`, ruling 2). It leads where the 1-in-10 pick ran
+    out: `dateguardrails`, `datefloorceiling` and the Floor and Ceiling half of `budgetguardrails`' pair. Fact 2 is
+    identical, so that reach is unchanged. Its premise, that a run-out is the worse price than a decade at the
+    essentials, is now measured: every after-run-out median sits below its base's essentials.
+  - **Fact 2's pinned form** (ruling 1, item 3). Its premise, an event count over funded years, is untouched: U4 moves
+    no funded year, and the form reaches the same pages.
+  - **The never-below sentence.** It prints on no shipped reading, old or new.
+
+  Ruling 1's dissent wants a cold read of whether readers take the pinned essentials for the worst case once the money
+  runs out. It now has its figure: $41,600 of essentials against $21,085 paid after a run-out on `budgetguardrails`.
+  That is for U8's read. The date-seat council's note quotes `dateguardrails`' "at most 89%" for the seat's next
+  sitting; it now reads 86%.
+
+### What the words units must not say
+
+The figures above contradict these:
+
+1. **"A future that has run out counts at what it last spent … so the true share can only be lower."** Fact 1, fact 4
+   and the pair still print it on main, and it is now false wherever a run-out sits in the population. Such a future
+   counts at what its year paid. U6 removes it as planned; no form may keep it.
+2. **"At most" in the drift caption, on its old reason.** The printed share now counts paid years. Those are floored
+   in the run-out year and capped at the last ask, both gloomy. The only rosy approximation the plan names, A6, reaches
+   no shipped reading. Nothing measured leaves the printed share above the true one, so "at most" has no premise (R10).
+3. **A claim that the half-or-more forms reach a shipped page.** None does (T2 to T4, T9). Their only reach is at the
+   date keys' first three candidates, which no page reads, so their tests stay hand-built.
+4. **A year with nothing left, on any shipped page.** 0 such years. The clause is for hand-built blocks.
+5. **Fact 3's two-of-you figure as typical, without its population.** On `budgetguardrails`, `floorceiling` and
+   `datencguardrails` it comes from 2 futures (4 to 8 years), fewer than 1 in 100.
+6. **A year after a run-out spends "what your other income pays"**, in fact 3, the ran-out caption's clause or U7's
+   sentence. The figure is income less tax, premiums, the held medical and the loans, capped at the last ask. U7's
+   first year is the run-out year itself, partly paid from savings: $14,814 against about $12,000 after.
+
+### What this does not measure
+
+- Each date key at a stop year other than the rule's own date. T9 gives every candidate's facts from the engine, but no
+  page reads them there.
+- Whether a pair sits at the cap (the rule's last ask). The probe does not read the last ask future by future, so the
+  cap count is not here.
+- The cause of the four low first years on `dateguardrails`' one-of-you base.
+- The frame. U6 measures the widest words (stop condition 6).

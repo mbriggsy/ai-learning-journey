@@ -172,6 +172,9 @@ export function spendRuleRows(
       ...settingsLines,
       neverAsks,
       slots.settingsSpendRuleEnds(style.style, gPlan && g.skipInflationAfterLoss, oneFigure),
+      // The year after a run-out's U11 (KTD10): what a year after a future's run-out pays for living and what is left out,
+      // right after the line that says the future counts as run out.
+      slots.settingsSpendRuleAfterRunOut(rule, oneFigure),
       slots.settingsSpendRuleLivingOnly(oneFigure),
       ...(oneFigure ? [slots.settingsSpendRuleFolded(style.style)] : []),
       slots.settingsSpendRuleStarts(working),

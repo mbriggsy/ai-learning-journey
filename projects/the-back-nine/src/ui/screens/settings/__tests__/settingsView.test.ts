@@ -1115,4 +1115,68 @@ describe('the spending style’s methodology seat (gap 9’s U9, part B, R24)', 
       'Your limits: spending can go 15% below and 20% above what your plan sets for that year: $5,600 to $7,700 a month while you are both living. That is above the $3,900 that has to hold, so the lower limit is what stops a cut.',
     )
   })
+
+  // The year after a run-out's U11 (KTD10, R12): one paragraph of row 1, right after the line that says the future counts
+  // as run out, naming what a year after the run-out pays for living from and what is left out, each with its lean
+  // (insight 162). Typed here by hand, so a word moved in the slot reds.
+  const afterRunOut = (rule: string, holds: string): string =>
+    `Where the rule’s facts on Probability count a year after a future’s savings ran out, they count what that year’s income leaves for living once its costs are paid. Coming in: Social Security, pensions and any other income you entered. Paid first: the income tax the tool works out, Medicare’s premiums with their income surcharge and the extra coverage you entered (like a drug plan), the marketplace premium less the income-based discount the tool works out for anyone under 65, and the loan payments and out-of-pocket medical you entered on their own. What is left, if anything, is that year’s living spending, never more than the share of your plan ${rule} was asking for in the year the money ran out. With nothing left to draw, ${holds} can’t hold it up. Four things are left out. Three can make those years read lower than they would be: Medicaid, and the help some people with low incomes get with Medicare’s costs (for anyone under 65 with income under the poverty line, the tool charges the full marketplace premium); one-time money and savings deposits dated after the run-out, like an inheritance or a home sale, which the tool doesn’t add; and money still in a health savings account when the rest of your savings ran out, which the tool doesn’t draw on after that, so medical costs come out of income. The fourth leans both ways: your Social Security claim stays at the age you entered, though a household with no money left might have to claim sooner, for a smaller check. The years before your claim can then read lower than they would be (no check yet), and the years from your claim on higher (the larger, later check).`
+
+  it('U11: a Guardrails plan and a Floor and Ceiling plan carry the after-the-run-out paragraph once, right after the run-out line, naming each KTD10 item and its lean', () => {
+    // budgetguardrails holds a budget (its essentials), floorceiling and datencguardrails one figure (the amount that has to hold).
+    const cases: [ScenarioDraft, string, string][] = [
+      [G_SEED, 'Guardrails', 'your essentials'],
+      [FC_SEED, 'Floor and Ceiling', 'the amount that has to hold'],
+      [WORKING_G, 'Guardrails', 'the amount that has to hold'],
+      [onePerson(FC_SEED), 'Floor and Ceiling', 'the amount that has to hold'],
+    ]
+    for (const [d, rule, holds] of cases) {
+      const lines = seat(d, 'spending-rule').lines.map(lineText)
+      const at = lines.indexOf(afterRunOut(rule, holds))
+      expect(at, `${rule}: the paragraph, word for word`).toBeGreaterThan(0)
+      expect(lines[at - 1]!.startsWith('Two things end its cuts and raises'), `${rule}: right after the run-out line`).toBe(true)
+      expect(lines.filter((l) => l.includes('Medicaid')).length, `${rule}: one entry`).toBe(1)
+      // The paragraph sits in the plan's own row only, never in the two reading rows.
+      for (const other of ['spending-rule-guardrails', 'spending-rule-floor-ceiling'] as const) {
+        expect(seat(d, other).lines.map(lineText).join(' ')).not.toContain('Medicaid')
+      }
+      const p = lines[at]!
+      // KTD10's what goes in, each named.
+      for (const item of [
+        'Social Security',
+        'pensions',
+        'any other income you entered',
+        'the income tax the tool works out',
+        'Medicare’s premiums with their income surcharge',
+        'the extra coverage you entered',
+        'the marketplace premium less the income-based discount',
+        'the loan payments',
+        'out-of-pocket medical you entered on their own',
+        `never more than the share of your plan ${rule} was asking for in the year the money ran out`,
+        `With nothing left to draw, ${holds} can’t hold it up.`,
+      ]) {
+        expect(p, item).toContain(item)
+      }
+      // KTD10's what is left out, each with the way it leans.
+      for (const item of [
+        'Three can make those years read lower than they would be: Medicaid, and the help some people with low incomes get with Medicare’s costs',
+        'one-time money and savings deposits dated after the run-out',
+        'money still in a health savings account when the rest of your savings ran out',
+        'might have to claim sooner',
+        'the years from your claim on higher',
+      ]) {
+        expect(p, item).toContain(item)
+      }
+      // No dollar figure of its own.
+      expect(p).not.toMatch(/\$\d/)
+    }
+  })
+
+  it('U11: a plan with no spending style carries no after-the-run-out paragraph on any tab', () => {
+    for (const d of [unstyled(G_SEED), unstyled(FC_SEED), RETIRED, SAVED]) {
+      const all = allRows(d).flatMap((r) => [r.name, ...r.values, ...r.lines.map(lineText)]).join('\n')
+      expect(all).not.toContain('Medicaid')
+      expect(all).not.toContain('a year after a future’s savings ran out')
+    }
+  })
 })

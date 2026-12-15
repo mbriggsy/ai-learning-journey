@@ -2953,10 +2953,12 @@ export const copy = {
   settingsSpendRuleLaterYearsM:
     'Measured: B9 took each kind of plan event out of the test plans and found, in each future, the first cut or raise that came out differently. That counts each future’s first difference, not how often the rule acts. With Social Security in the plan: fewer cuts and more raises than without it. With required withdrawals: fewer cuts and fewer raises. With Medicare’s bill: slightly more cuts and more raises. With a loan’s payments: more cuts and more raises. In the worst single year, on one test plan with the skip off, taking Social Security out changed the first cut or raise in 132 of the 1,989 futures with a benefit in force that year (6.64%).',
   /** 2.6 (R5p, the income clause): ONE paragraph, never split. Measured: `m` 9401 (`retired`, the skip on): cuts 310
-   *  and 1,104; the deepest year 75.06% and 67.03%; lasting 99.10% and 97.85%, both 9; as entered 88.05%. "At least 16
-   *  of the 20": `m` 7397 to 7408, and `docs/decisions/spending-rule-council-fourth.md` 521. */
+   *  and 1,104; lasting 99.10% and 97.85%, both 9; as entered 88.05%. The deepest year, each rule on today's fold (a
+   *  future that ran out ranked at the bottom): 74.65% and 65.48%, `m`'s section "Settings 2.6's 1-in-10 pair, re-read on
+   *  today's fold" (U11's H4; 75.06% and 67.03% were the fold before `73f5bce12`). "At least 16 of the 20": `m` 7397 to
+   *  7408, and `docs/decisions/spending-rule-council-fourth.md` 521. */
   settingsSpendRuleIncome:
-    'Where income pays part of your spending, B9’s check and a check on the withdrawal rate part ways, and B9 changed from one to the other. B9’s own earlier rule checked the rate, which reads the year’s own dollars: a planned step, like a Social Security claim starting, Medicare at 65 or a required withdrawal, could make a cut or a raise come due by itself. Measured, that happened on at least 16 of the 20 test plans. This rule’s check holds no dollar of the year. The change has a cost. Say you spend $100,000 on living costs, income pays $50,000 and savings pay the other $50,000. A 10% cut takes $10,000 off your spending. B9’s check moves by that 10%. The withdrawal rate falls by 20%, because $10,000 is a fifth of what you draw (tax and premiums aside). So in a plan like this a check on the rate is satisfied sooner, and B9 cuts more often. (Where loan payments, medical, premiums and tax take more of what you draw than income pays, it runs the other way.) On one test plan with the skip on, this rule made 1,104 cuts where the earlier one made 310. In the worst 1 in 10 futures its leanest year was 67.03% of the plan’s spending or less, where the earlier rule’s was 75.06% or less. And the share of futures that last was 97.85%, where the earlier rule’s was 99.10% (the same count both times; 88.05% with no rule). So on that plan the change cost cuts and a little of the share that lasts. When spending stands above your plan it runs the other way: B9 raises again, or leaves a cut untaken, where the earlier rule would not have.',
+    'Where income pays part of your spending, B9’s check and a check on the withdrawal rate part ways, and B9 changed from one to the other. B9’s own earlier rule checked the rate, which reads the year’s own dollars: a planned step, like a Social Security claim starting, Medicare at 65 or a required withdrawal, could make a cut or a raise come due by itself. Measured, that happened on at least 16 of the 20 test plans. This rule’s check holds no dollar of the year. The change has a cost. Say you spend $100,000 on living costs, income pays $50,000 and savings pay the other $50,000. A 10% cut takes $10,000 off your spending. B9’s check moves by that 10%. The withdrawal rate falls by 20%, because $10,000 is a fifth of what you draw (tax and premiums aside). So in a plan like this a check on the rate is satisfied sooner, and B9 cuts more often. (Where loan payments, medical, premiums and tax take more of what you draw than income pays, it runs the other way.) On one test plan with the skip on, this rule made 1,104 cuts where the earlier one made 310. In the worst 1 in 10 futures, the money ran out or its leanest year was 65.48% of the plan’s spending or less, where under the earlier rule it was 74.65% or less. And the share of futures that last was 97.85%, where the earlier rule’s was 99.10% (the same count both times; 88.05% with no rule). So on that plan the change cost cuts and a little of the share that lasts. When spending stands above your plan it runs the other way: B9 raises again, or leaves a cut untaken, where the earlier rule would not have.',
   /** 2.7 (R5b, R5r). */
   settingsSpendRuleStartShare:
     'The starting share is the share of your savings you draw in the rule’s first year, worked out in each future from that future’s own first year with no one working.',
@@ -11065,9 +11067,11 @@ export const slots = {
   /** A cut or a skipped raise that was due and moved no spending, with why: the causes the rule's own settle recorded on
    *  the row (`LedgerRuleYear.heldCut` / `heldSkip`, each alone enough), in the record's order, or its one residual (the
    *  council of 2026-12-13, wf_d239fe29-a5a, its words). Two or more causes: "each of these alone held it back". `drew`:
-   *  the year drew from savings and income paid its spending (a covered cause), so its taxes and premiums still came
-   *  from savings (R5d: the only watched dollars outside the covered test). Never "only", "saved nothing" or "could not
-   *  lower". `essentials` is the plan's essentials words. */
+   *  the year drew from savings. Only where 'watched-covered' is among the causes did income pay THAT year's spending, so
+   *  that year's draw was its taxes and premiums alone (R5d: the only watched dollars outside the covered test), and the
+   *  savings line prints; 'landing-covered' alone says only the NEXT year was covered, so that year's draw can hold its
+   *  spending too, and the line stays out (U11's H3). Never "only", "saved nothing" or "could not lower". `essentials` is
+   *  the plan's essentials words. */
   rdRuleHeldWhy: (
     kind: 'cut' | 'skip',
     years: readonly number[],
@@ -11101,7 +11105,7 @@ export const slots = {
       clauses.length === 1
         ? `${head}: ${clauses[0]!}.`
         : `${head}, and each of these alone held it back: ${clauses.slice(0, -1).join('; ')}; and ${clauses.at(-1)!}.`
-    return covered && drew ? `${why} Your savings still paid that year’s taxes and health premiums.` : why
+    return watched && drew ? `${why} Your savings still paid that year’s taxes and health premiums.` : why
   },
   /** A raise the second test stopped (`raiseBlockedByLevel`): R29's definition, the level line's percent and where it
    *  comes from (U10's B-W4: the raise trigger's share of the starting share, `guardrailsDue`'s `(1 − raiseTriggerShare) ×
@@ -11191,9 +11195,11 @@ export const slots = {
       ? `It cut spending in ${n(cut)} and raised it in ${n(raise)}.`
       : `It cut spending in ${n(cut)}, raised it in ${n(raise)} and skipped the raise for inflation in ${n(skip)}.`
   },
-  /** The year the money runs out, under the pair (both charts end there, hatched). */
-  rdRuleRanOut: (year: number, ages: string, steady: boolean): string =>
-    `In the ${steady ? 'steady' : 'rough'} market the money runs out in ${year}, at ${ages}: that year is drawn hatched on both charts, with no figure, and they end there.`,
+  /** The year the money runs out, under the pair (both charts end there, hatched). `runsTo` (U11's H2): where that is
+   *  before the plan's last year, that year named in `rdShortRanOut`'s own clause, so the charts' end never reads as the
+   *  plan's. */
+  rdRuleRanOut: (year: number, ages: string, steady: boolean, runsTo: PlanRunsTo | null = null): string =>
+    `In the ${steady ? 'steady' : 'rough'} market the money runs out in ${year}, at ${ages}: that year is drawn hatched on both charts, with no figure, and they end there${runsTo === null ? '' : `, though ${planRunsToClause(runsTo)}`}.`,
   /** Where a point sits, as its sentence opens: the axis and its number, and on the ages axis the calendar year too (the
    *  rule's sentences name calendar years). */
   rdRuleAt: (axis: string, n: number, year: number): string => (n === year ? `${axis} ${n}` : `${axis} ${n} (${year})`),

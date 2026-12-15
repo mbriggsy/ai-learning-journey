@@ -51,7 +51,7 @@ import { OOP_MEDICAL_TYPICAL_HOUSEHOLD } from '@intake/referenceData'
 import { Button, ChoiceGroup, DrawerFields, MoneyInput, PercentInput, Select, TextInput, WholeInput } from '../../../kit'
 import { copy, slots } from '../../../copy'
 import { ProfileIcon } from '../profileIcons'
-import { buildLiving, buildMedical, holdCrossingWords, livingFormFrom, medicalFormFrom, ownLivingField, ownMedicalField, type LivingApproach, type LivingField, type LivingForm, type MedicalField, type MedicalForm } from './expensesFields'
+import { buildLiving, buildMedical, holdCrossingWords, livingFormFrom, livingSpendingStaged, medicalFormFrom, ownLivingField, ownMedicalField, type LivingApproach, type LivingField, type LivingForm, type MedicalField, type MedicalForm } from './expensesFields'
 import { openCheck, saveEdit, type SpendPeriodSetup } from './drawerSave'
 import type { DrawerBodyProps } from './drawerProps'
 import { useSetupPeriod } from './setupPeriod'
@@ -473,7 +473,9 @@ export function LivingDrawer({ model, open, readOnly, leaveAsk, onClose, onClose
         fields={check.fields}
         readOnly={readOnly}
         set={set}
-        {...(startRateNow !== undefined ? { startRateNow } : {})}
+        // This year's share is the SAVED spending's: with a spending edit staged it is held back, and the section prints
+        // its no-figure forms until the Save's answer lands (U11's H1).
+        {...(startRateNow !== undefined && !livingSpendingStaged(seed, form) ? { startRateNow } : {})}
       />
       <Fact stamp="survivorSpendingRatio">
         <section className="flex flex-col gap-2 border-t border-stone-300 pt-6">

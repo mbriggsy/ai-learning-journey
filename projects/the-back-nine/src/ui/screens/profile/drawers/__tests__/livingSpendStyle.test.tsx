@@ -11,7 +11,7 @@ import { profileStore } from '../../__tests__/profileStore'
 import { expensesView } from '../../profileView'
 import { DrawerFor } from '../../drawerHost'
 import { saveEdit } from '../drawerSave'
-import { buildLiving, livingFormFrom, ownLivingField } from '../expensesFields'
+import { buildLiving, livingFormFrom, livingSpendingStaged, ownLivingField } from '../expensesFields'
 
 /**
  * The Living expenses drawer's spending style (map gap 9, the reacting-spending plan's U6 test scenarios, the drawer
@@ -169,6 +169,64 @@ describe('choosing Guardrails', () => {
     const d2 = openLiving(working.model)
     pick(d2, copy.spendStyleGuardrails)
     expect(within(d2).getByRole('radio', { name: copy.spendStyleStartWorkedOut })).toBeChecked()
+  })
+
+  // U11's H1: this year's share is the engine's first-year draw on the SAVED spending. With the spending edited in the
+  // drawer it would sit beside a figure it was never worked out from, so the section prints its no-figure forms until the
+  // Save's answer lands, and the figure comes back once the edit is undone.
+  it('one figure: with the spending edited in the drawer, no share-based figure prints; undone, the figure is back', () => {
+    const { model } = profileStore(RETIRED)
+    const dialog = openLiving(model, { startRateNow: 0.08 })
+    pick(dialog, copy.spendStyleGuardrails)
+    const level = () => dialog.querySelector('[data-spend-style-level-line]')!.textContent
+    // 8.0%, and 80% of it: 6.4% (hand arithmetic).
+    expect(within(dialog).getByRole('radio', { name: 'Worked out from this year’s own figures: about 8.0% of your savings' }), 'a style picked is no spending edit').toBeChecked()
+    expect(level()).toBe('A raise also waits until the share of your savings you draw in a year is 20% below where it started: under about 6.4%, when it starts at about 8.0%.')
+    type(box(dialog, copy.spendLabel), '7,800') // the seed's $6,500 a month, 20% higher
+    expect(within(dialog).getByRole('radio', { name: 'Worked out from this year’s own figures' })).toBeChecked()
+    expect(level()).toBe('A raise also waits until the share of your savings you draw in a year is 20% below where it started.')
+    expect(dialog.textContent).not.toContain('8.0%')
+    type(box(dialog, copy.spendLabel), '6,500')
+    expect(within(dialog).getByRole('radio', { name: 'Worked out from this year’s own figures: about 8.0% of your savings' })).toBeChecked()
+  })
+
+  it('a budget: with a line’s amount edited, a typed start’s triggers move in words and the level line names no share this year', () => {
+    const { model } = profileStore(DEV_SEEDS.budgetguardrails)
+    const dialog = openLiving(model, { startRateNow: 0.0419674 })
+    const rule = within(dialog).getByRole('group', { name: copy.spendStyleGuardrailsLegend })
+    pick(dialog, copy.spendStyleStartOwn)
+    type(box(dialog, copy.spendStyleStartOwnLabel), '5')
+    const level = () => dialog.querySelector('[data-spend-style-level-line]')!.textContent
+    // [test setup] the saved lines: 5 ÷ 4.19674 scales the cut's 1.2 to about 1.43 (the U10 walk's arm above).
+    expect(describedBy(box(rule, copy.spendStyleCutTriggerLabel))).toContain('your plan draws about 4.2% this year, a cut needs the spending share to be more than about 1.43 times')
+    expect(level()).toContain('This year your plan draws about 4.2%, above that line.')
+    const amount = within(dialog).getAllByRole('textbox', { name: copy.budgetAmountLabel })[0]!
+    const saved = (amount as HTMLInputElement).value
+    type(amount, '30,000')
+    expect(describedBy(box(rule, copy.spendStyleCutTriggerLabel))).toBe(
+      'The 5% you chose moves this line: where it is above what your plan draws this year, a cut comes later; where it is below, sooner.',
+    )
+    expect(describedBy(box(rule, copy.spendStyleRaiseTriggerLabel))).toContain(
+      'The 5% you chose moves this line: where it is above what your plan draws this year, a raise comes sooner; where it is below, later.',
+    )
+    expect(level()).toBe('A raise also waits until the share of your savings you draw in a year is 20% below where it started: under 4%, when it starts at 5%.')
+    expect(dialog.textContent).not.toContain('4.2%')
+    type(amount, saved)
+    expect(level()).toContain('This year your plan draws about 4.2%, above that line.')
+  })
+
+  it('what counts as a spending edit is buildLiving’s own: the approach, the lines, the figure, its unit; a style or the survivor’s share is not', () => {
+    const one = livingFormFrom(RETIRED)
+    expect(livingSpendingStaged(one, one)).toBe(false)
+    expect(livingSpendingStaged(one, { ...one, style: 'guardrails' })).toBe(false)
+    expect(livingSpendingStaged(one, { ...one, survivor: 0.5 })).toBe(false)
+    expect(livingSpendingStaged(one, { ...one, entered: 7_800 })).toBe(true)
+    expect(livingSpendingStaged(one, { ...one, period: 'year' })).toBe(true)
+    expect(livingSpendingStaged(one, { ...one, approach: 'budget' })).toBe(true)
+    const lines = livingFormFrom(BUDGET)
+    expect(livingSpendingStaged(lines, lines)).toBe(false)
+    expect(livingSpendingStaged(lines, { ...lines, lines: lines.lines.slice(1) })).toBe(true)
+    expect(livingSpendingStaged(lines, { ...lines, approach: 'one' })).toBe(true)
   })
 })
 

@@ -315,6 +315,18 @@ export function buildLiving(d: ScenarioDraft, seed: LivingForm, form: LivingForm
   return Object.keys(styled.fields).length > 0 ? { ok: true, draft: next, fields: styled.fields } : { ok: true, draft: next }
 }
 
+/**
+ * Whether the drawer holds a spending edit `buildLiving` would write: its own tests, in its order (the approach switched,
+ * the worksheet's lines moved, the figure's unit or digits typed). The drawer reads it to hand the style section this
+ * year's share only while the spending on screen is the saved plan's (U11's H1): the share is the engine's first-year
+ * draw on the SAVED spending, and a view never works it out again for a staged one (architecture invariant 12).
+ */
+export function livingSpendingStaged(seed: LivingForm, form: LivingForm): boolean {
+  if (form.approach !== seed.approach) return true
+  if (form.approach === 'budget') return bufferMoved(form.lines, seed.lines)
+  return (form.period !== undefined && form.period !== seed.period) || form.entered !== seed.entered
+}
+
 /** The rules this drawer owns: the spending figure's (a $0 spend, an unconfirmed period) and the survivor's share. */
 export const ownLivingField = (field: FieldPath): LivingField | null =>
   field === 'annualSpendingReal' || field === 'spendEntryPeriod' ? 'amount' : field === 'survivorSpendingRatio' ? 'survivor' : null

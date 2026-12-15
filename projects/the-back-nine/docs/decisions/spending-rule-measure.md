@@ -12465,3 +12465,38 @@ landed one did). The figures in the planted words are the record's, not each see
 `b9-92-u7-date-notes\` beside `b9-90-u7-ruled\` (outside the repo, not backed up): `notes.mjs` (`node notes.mjs NC
 D65`, `WHATIF=stop`, `spend` or `none`; the dev server is b9-89's `serve.mjs` on port 5197), `results\` (one file a
 seed and what-if), the run logs (`run-stop.log`, `run-spend.log`) and `shots\`.
+
+## Settings 2.6's 1-in-10 pair, re-read on today's fold (2026-12-14, b9-104)
+
+Settings > Methodology 2.6 (`settingsSpendRuleIncome`) printed record 9401's pair on `retired`: the leanest year in the
+worst 1 in 10 futures, 67.03% under this rule and 75.06% under the earlier one. Both were read before `73f5bce12`
+changed the fold, which since ranks a future whose money ran out at the bottom instead of at its lowest year before the
+run-out. The U11 review's record seat found the sentence never retyped. The pair now reads 65.48% and 74.65%, each on
+today's fold, and the sentence says a future in that tail may have run out (43 and 18 of the worst 200 did).
+
+### The method
+
+Both figures come from the same run as record 9401: `retired`, 2,000 futures, seed 12245589, RightCapital's defaults
+for Guardrails, the skip on, the hold figure 60% of the spending ($46,800), built through `buildSpineParams`.
+
+1. **This rule, 65.48%**: on `1238724be` (no engine change since `73f5bce12`),
+   `pnpm exec tsx --tsconfig ./tsconfig.json scripts/measure-spending-rule.ts --counts --rules=G,G0 --seeds=retired`.
+   Its "Deepest (1 in 10)" column reads 65.48% (the skip off: 65.61%). Lasting, cuts, raises and skips all equal record
+   9401's, so only the fold moved the figure. The same reading ranked the old way gives 67.03% exactly.
+2. **The earlier rule, 74.65%**: no frozen copy of it survived, and the saved base files keep no per-future lowest
+   ratio, so it was rebuilt: `git archive 0d3caf86c` into a folder outside the repo (the engine record 9401's base row
+   ran on), then the run above through that copy's own `simulate`, folded with today's fold (`reduceRuleFacts`' rule:
+   the run-out futures counted at the bottom). The copy's own fold reproduces the base row exactly (99.10%, 289 futures
+   with a cut and 310 cuts, 16,015 skips, 75.06%), which is the check that the copy is the engine the record read.
+   Today's fold on that reading gives 74.65% (the skip off: 81.00%).
+
+### What the readings bind
+
+The sentence's pair is the two rules each on today's fold, and the words carry what that fold counts: "the money ran
+out or its leanest year was 65.48% … where under the earlier rule it was 74.65% or less". A later change to the fold,
+the run or the earlier engine's rebuild re-reads both, by the same two steps.
+
+### Where the scripts are
+
+The U11 review's record seat folder, outside the repo: `b9-104-u11\record-step4\adversary\` (`folds.mts` on the tree,
+`folds-frozen.mts` on the frozen copy, their `.out` files, and the two `--counts` tables).

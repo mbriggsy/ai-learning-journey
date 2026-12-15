@@ -532,7 +532,7 @@ describe('the spending style’s methodology seat (gap 9’s U9, part B, R24)', 
   })
 
   // The record's measured figures (`seat-words-v3.md`'s list): row 1 carries none of them outside 1.9.
-  const MEASURED = ['58.91', '81.85', '6.64', '1,989', '1,104', '310', '67.03', '75.06', '97.85', '99.10', '88.05', '2.70', '2.90', '0.26', '2.05', '11.60', '6.85', '10.15', '2,074', '4,118', '7.10', '7.20', '8.10', '0.82', '225,755', '54,858', '15,218', '27,774', '6,491', '5,375', '750', '663', '585', '211', '95.94', '18.17', '0.05 to 0.08', '2.5 to 4.4', 'at least 16']
+  const MEASURED = ['58.91', '81.85', '6.64', '1,989', '1,104', '310', '65.48', '74.65', '97.85', '99.10', '88.05', '2.70', '2.90', '0.26', '2.05', '11.60', '6.85', '10.15', '2,074', '4,118', '7.10', '7.20', '8.10', '0.82', '225,755', '54,858', '15,218', '27,774', '6,491', '5,375', '750', '663', '585', '211', '95.94', '18.17', '0.05 to 0.08', '2.5 to 4.4', 'at least 16']
   it('row 1 carries none of the record’s measured figures outside the steady market’s line (1.9); every measured figure prints exactly as the record gives it', () => {
     for (const d of [G_SEED, FC_SEED, WORKING_G]) {
       const own = seat(d, 'spending-rule').lines.map(lineText).filter((l) => !l.startsWith('A mixed portfolio’s own middle future')).join(' ')
@@ -540,6 +540,8 @@ describe('the spending style’s methodology seat (gap 9’s U9, part B, R24)', 
     }
     const all = text(G_SEED)
     for (const m of MEASURED) expect(all, m).toContain(m)
+    // 2.6's 1-in-10 pair on today's fold, in the run-out council's words (U11's H4; the record's re-read section).
+    expect(all).toContain('In the worst 1 in 10 futures, the money ran out or its leanest year was 65.48% of the plan’s spending or less, where under the earlier rule it was 74.65% or less.')
     for (const style of ['guardrails', 'floor-and-ceiling'] as const) expect(slots.settingsSpendRuleSteady(style)).toContain('about 0.4% a year at 60% stocks, under 0.1% near all stocks')
   })
 

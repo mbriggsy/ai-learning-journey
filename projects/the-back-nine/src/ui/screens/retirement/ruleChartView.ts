@@ -31,7 +31,7 @@ import { formatDeltaDollar, formatEnteredDollar, mmAxisFormatterFor, subtractabl
 import type { PartView, RuleYield } from '../../workbench/whatIfRun'
 import type { RuleLineEnd, TableMeta } from '../../workbench/tableRun'
 import type { ComparisonAxis } from '../tax/taxRunsView'
-import { agesIn, endTotal, firstRetiredT, pctWords, roughPlacement, startTotal, yearOf, type RoughYears } from './analysisRuns'
+import { agesIn, endTotal, firstRetiredT, pctWords, planRunsTo, roughPlacement, startTotal, yearOf, type RoughYears } from './analysisRuns'
 
 /** One side's rule rows, both futures together (the tops are fixed across both, so neither draws until both land). */
 export type RuleRows =
@@ -470,9 +470,11 @@ function ranOutOf(input: RuleChartInput, shown: readonly LedgerYearRow[], drawn:
     return { line: slots.rdRuleShortNone(rule, steady, { fig: formatDeltaDollar(balance), year: yearOf(input.rows.meta, end), ...thin }) }
   }
   const year = yearOf(input.rows.meta, last)
-  if (drawn.length === 0 || last.t < firstRetiredT(input.rows.meta)) return { line: slots.analysisRanOut([{ name: input.self, year }], steady, null) }
+  // Where the rule's run ends before the plan's last year, that year named, the plain charts' own clause (U11's H2).
+  const runsTo = planRunsTo(input.rows.meta, year)
+  if (drawn.length === 0 || last.t < firstRetiredT(input.rows.meta)) return { line: slots.analysisRanOut([{ name: input.self, year }], steady, null, true, false, runsTo) }
   const ages = agesIn(input.rows.meta, last)
-  return { band: { year, label: copy.rdRanOutBand }, line: pair ? slots.rdRuleRanOut(year, ages, steady) : slots.rdShortRanOut(year, ages, steady) }
+  return { band: { year, label: copy.rdRanOutBand }, line: pair ? slots.rdRuleRanOut(year, ages, steady, runsTo) : slots.rdShortRanOut(year, ages, steady, runsTo) }
 }
 
 // ── Guardrails ─────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -629,8 +631,9 @@ export function guardrailsChart(input: RuleChartInput): GuardrailsChartView | nu
     const groups = new Map<string, { readonly record: RuleHeldRecord | undefined; readonly years: number[] }>()
     for (const r of drawn.filter((x) => has(x, bit))) {
       const record = kind === 'cut' ? ry(r).heldCut : ry(r).heldSkip
-      const covered = record !== undefined && (record.causes.includes('watched-covered') || record.causes.includes('landing-covered'))
-      const key = record === undefined ? 'none' : JSON.stringify([record.causes, record.residual ?? null, covered && record.drew])
+      // The savings line's own test (`rdRuleHeldWhy`): this year covered and savings drawn (U11's H3).
+      const watched = record !== undefined && record.causes.includes('watched-covered')
+      const key = record === undefined ? 'none' : JSON.stringify([record.causes, record.residual ?? null, watched && record.drew])
       const group = groups.get(key) ?? { record, years: [] }
       group.years.push(yearOf(meta, r))
       groups.set(key, group)

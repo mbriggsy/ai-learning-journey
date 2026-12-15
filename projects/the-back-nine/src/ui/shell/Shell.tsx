@@ -812,11 +812,14 @@ export default function Shell({
   // U6): the Snapshot ring's own figure (`steadyStats`, the engine's one watched rate), taken only on the all-retired
   // route, where the first retired year is this year. The steady rows are the plan as entered (the table lanes strip a
   // rule, KTD10), and the rule's start year moves nothing (its multiplier opens at 1), so this is the rate it starts from.
+  // None while the answer is refiguring (U11's H1): the rows shown are the answer before the Save, so their share is not
+  // the saved plan's, and Settings and a drawer opened then print their no-figure forms until the new answer lands.
   const startRateNow = useMemo((): number | undefined => {
+    if (snapshot.refiguring) return undefined
     if (steady.kind !== 'rows' || steady.meta.route !== 'spine') return undefined
     const percent = steadyStats(steady.rows, steady.meta).ratePercent
     return percent === null ? undefined : percent / 100
-  }, [steady])
+  }, [steady, snapshot.refiguring])
   const retryAnswer = useCallback(() => void model.recompute('final'), [model])
   const todayEpochDay = useMemo(() => currentEpochDay(), [])
   const snap = useMemo(

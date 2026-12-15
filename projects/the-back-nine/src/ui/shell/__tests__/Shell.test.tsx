@@ -11,6 +11,7 @@ import userEvent from '@testing-library/user-event'
 import { simulate } from '@engine/simulate'
 import { buildCandidateParams, DATE_OFFSET_WINDOW_TOP, DATE_SEARCH_PATHS } from '@engine/dateSearch'
 import { buildDateInput } from '@intake/intakeMap'
+import { guardrailsAtDefaults } from '@intake/spendingRuleDefaults'
 import { DEV_SEEDS } from '../../devSeeds'
 import { copy, slots } from '../../copy'
 import type { EngineRunRequest, LaneResult } from '@store/runLanes'
@@ -568,6 +569,23 @@ describe('Shell — RC4: the home’s new pages and the gear', () => {
     expect(await screen.findByRole('heading', { name: copy.settingsTitle, level: 1 })).toBeInTheDocument()
     expect(document.querySelector('main.result')).toHaveAttribute('data-shell-screen', 'settings')
     expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual([copy.settingsTabMethodology, copy.settingsTabReturns, copy.settingsTabTax, copy.settingsTabHealth, copy.settingsTabOther])
+  })
+
+  it('Settings prints this year’s share only while the answer shown is current: while it refigures after a Save, the share is the answer before it, so the no-figure words stand (U11’s H1)', async () => {
+    const { lanes, settleAll } = heldLanes()
+    const styled: ScenarioDraft = { ...DRAFT, spendingStyle: guardrailsAtDefaults() }
+    const view = renderRoom({ ...snapshotWith(finalAnswer()), draft: styled }, lanes)
+    await settleAll('run')
+    fireEvent.click(screen.getByRole('button', { name: copy.shellGearLabel }))
+    await screen.findByRole('heading', { name: copy.settingsTitle, level: 1 })
+    const ruleText = () => document.querySelector<HTMLElement>('[data-assumption-seat="spending-rule"]')!.textContent!
+    expect(ruleText(), '[test setup] the steady rows landed: the share prints').toMatch(/This year your plan draws about \d+\.\d%\./)
+    view.rerender(shellOver({ ...snapshotWith(finalAnswer(), true), draft: styled }, lanes))
+    expect(ruleText()).not.toContain('This year your plan draws')
+    expect(ruleText()).toContain('with no one working, each future starts from the same year.')
+    // The new answer lands (no longer refiguring) on the same rows: the share prints again.
+    view.rerender(shellOver({ ...snapshotWith(finalAnswer()), draft: styled }, lanes))
+    expect(ruleText()).toMatch(/This year your plan draws about \d+\.\d%\./)
   })
 
   it('Settings’ W row opens the Pre-retirement living expenses drawer over Settings, and the survivor’s share opens Living expenses (RC18)', async () => {

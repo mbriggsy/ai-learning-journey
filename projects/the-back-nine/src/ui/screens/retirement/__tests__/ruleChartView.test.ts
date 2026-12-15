@@ -1015,3 +1015,40 @@ describe('U10’s fix round 3, section B3', () => {
     })
   })
 })
+
+describe('U11’s H2: the rule chart’s run-out line names the year the plan runs to', () => {
+  const chart = (l: ReturnType<typeof ruleLaneOf>, future: 'steady' | 'rough'): RuleChartInput => ({
+    ...inputOf(l.settings, readyOf(l.rows), future),
+    lineEnds: l.lineEnds,
+    holdsStocks: l.holdsStocks,
+  })
+  it('Guardrails’ pair: budgetguardrails with its IRA at $450,000 runs out in 2043 in the rough market; the plan runs to Alex’s age 91, in 2049', () => {
+    const base = S.budgetguardrails!
+    const draft: ScenarioDraft = { ...base, enteredAccounts: base.enteredAccounts.map((a, i) => (i === 0 ? { ...a, valueToday: 450_000 } : a)) }
+    const l = laneFor(headlineAnswer(draft), 'budgetguardrails, IRA $450,000')
+    // By hand from the household's fields: Alex is 68 in 2026 and lives to 91 (the lane's middle lifespans), so 2026 + 23.
+    const alex = l.meta.people[0]!
+    expect([l.meta.startCalendarYear, alex.currentAge, alex.lastAge], '[test setup] the household').toEqual([2026, 68, 91])
+    expect(guard(chart(l, 'rough')).metrics).toContain(
+      'In the rough market the money runs out in 2043, at Alex’s age 85: that year is drawn hatched on both charts, with no figure, and they end there, though the plan runs to Alex’s age 91, in 2049.',
+    )
+  })
+  it('Floor and Ceiling: floorceiling with its account at $700,000 runs out in 2047 in the steady market; the plan runs to Sam’s age 91, in 2052', () => {
+    const base = S.floorceiling!
+    const draft: ScenarioDraft = { ...base, enteredAccounts: base.enteredAccounts.map((a) => ({ ...a, valueToday: 700_000 })) }
+    const l = laneFor(headlineAnswer(draft), 'floorceiling, $700,000')
+    // Sam is 65 in 2026 and lives to 91: 2026 + 26.
+    const sam = l.meta.people[1]!
+    expect([l.meta.startCalendarYear, sam.currentAge, sam.lastAge], '[test setup] the household').toEqual([2026, 65, 91])
+    const v = floorCeilingChart(chart(l, 'steady'))
+    expect(v?.metrics).toContain(
+      'In the steady market the money runs out in 2047, at Sam’s age 86: that year is drawn hatched, with no figure, and the chart ends there, though the plan runs to Sam’s age 91, in 2052.',
+    )
+  })
+  it('a run that ends in the plan’s last year adds nothing (the fixture’s own rows: no clause where the run reaches the plan’s end)', () => {
+    const last = META.people.reduce((m, p) => Math.max(m, p.lastAge - p.currentAge), 0)
+    const rows = [ROW(0, { test: TEST(1) }), { ...ROW(last, { test: TEST(1) }), ranOut: true } as LedgerYearRow]
+    const line = guard(inputOf(GUARDRAILS, fixtureRows(rows), 'rough')).metrics.find((m) => m.includes('money runs out in'))!
+    expect(line).toMatch(/they end there\.$/)
+  })
+})

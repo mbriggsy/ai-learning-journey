@@ -2209,6 +2209,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     rdRuleHeldWhy: [
       slots.rdRuleHeldWhy('cut', [2036, 2037, 2038, 2039], ['watched-covered', 'landing-covered'], undefined, true, 'your essentials'),
       slots.rdRuleHeldWhy('cut', [2042], ['cut-size-zero', 'landing-covered', 'essentials'], undefined, false, 'your essentials'),
+      slots.rdRuleHeldWhy('skip', [2029], ['landing-covered'], undefined, true, 'your essentials'),
       slots.rdRuleHeldWhy('skip', [2041], ['no-price-rise'], undefined, true, 'the part of your spending that has to hold'),
       slots.rdRuleHeldWhy('skip', [2037, 2041], ['last-year'], undefined, true, 'your essentials'),
       slots.rdRuleHeldWhy('cut', [2050], ['no-living-next-year'], undefined, true, 'your essentials'),
@@ -2244,7 +2245,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     rdRuleNoRails: (['ran-out-as-entered', 'no-entered-dollars', 'no-steady-savings', 'no-reading'] as const).map((c) => slots.rdRuleNoRails(c, [2044, 2045])).join(' '),
     rdRuleTotal: slots.rdRuleTotal('Guardrails', '1,184,000', 2026, 2049, '1,385,000'),
     rdRuleCounts: [slots.rdRuleCounts(2, 0, 1), slots.rdRuleCounts(0, 3, 6), slots.rdRuleCounts(1, 0, null)].join(' '),
-    rdRuleRanOut: slots.rdRuleRanOut(2052, 'ages 91 and 89', false),
+    rdRuleRanOut: [slots.rdRuleRanOut(2052, 'ages 91 and 89', false), slots.rdRuleRanOut(2043, 'ages 85 and 83', true, { ages: 'Alex’s age 91', year: 2049 })].join(' '),
     rdRuleAt: [slots.rdRuleAt('Alex’s age', 75, 2037), slots.rdRuleAt('Year', 2037, 2037)].join(' '),
     rdRuleBarPoint: slots.rdRuleBarPoint(slots.rdRuleAt('Alex’s age', 75, 2037), '134', 'Guardrails', '47,290', '59,600'),
     rdRuleBlankPoint: slots.rdRuleBlankPoint(slots.rdRuleAt('Year', 2043, 2043), slots.rdRuleRestart(2043, true)),

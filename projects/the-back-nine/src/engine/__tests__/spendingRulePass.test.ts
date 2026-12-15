@@ -1811,10 +1811,10 @@ describe('the reading, gathered future by future and reduced (KTD7)', () => {
     foldRuleFuture(bins, 0, { rule: FLOOR_AND_CEILING, terms: TERMS(5), facts: { ...FACTS, firstDeathYear: 2 }, tally: tallyOf(fill(5, 1), fill(5, 80_000), fill(5, 80_000)) }, 5, NEVER_DEPLETED)
     // Future 1: runs out in year 1 (two years run), lives to year 4, one of them on their own from year 3. Run out in years
     // 1 to 4, but in a survivor year only from 3: years 1 and 2 count in fact 1's count, not fact 4's.
-    foldRuleFuture(bins, 1, { rule: FLOOR_AND_CEILING, terms: TERMS(2), facts: { ...FACTS, firstDeathYear: 3 }, tally: tallyOf([1, 0.9], [80_000, 72_000], [80_000, 80_000]) }, 5, 1)
+    foldRuleFuture(bins, 1, { rule: FLOOR_AND_CEILING, terms: TERMS(2), facts: { ...FACTS, firstDeathYear: 3 }, tally: tallyOf([1, 0.9], [80_000, 80_000 - 8_000], [80_000, 80_000]) }, 5, 1)
     // Future 2: runs out in year 3, the year one of them is first on their own, lives to year 4: counted from year 3 on,
     // its run-out year itself included (the fold carries its ask from that year).
-    foldRuleFuture(bins, 2, { rule: FLOOR_AND_CEILING, terms: TERMS(4), facts: { ...FACTS, firstDeathYear: 3 }, tally: tallyOf([1, 1, 0.95, 0.9], [80_000, 80_000, 76_000, 72_000], fill(4, 80_000)) }, 5, 3)
+    foldRuleFuture(bins, 2, { rule: FLOOR_AND_CEILING, terms: TERMS(4), facts: { ...FACTS, firstDeathYear: 3 }, tally: tallyOf([1, 1, 0.95, 0.9], [80_000, 80_000, 76_000, 80_000 - 8_000], fill(4, 80_000)) }, 5, 3)
     const plan = {
       survivorPlanLivingByYear: fill(6, 60_000),
       survivorLowerLimitByYear: fill(6, 51_000),

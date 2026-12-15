@@ -265,6 +265,11 @@ U10 and U11 below are this plan's own units. Gap 9's units are always written "g
   - A run-out in a working year with Social Security claimed while working: the working years carry the marker and a history entry equal to what the loop would have written, and its taxable Social Security, on a provisional income with the pay in it, matches IRS Pub 915 Worksheet 1 worked by hand (the outside oracle; insight 137); the first retired year is priced.
   - A bridge-year lag read with a finite override passes; the tail never throws on inputs the loop accepted.
 - **Verification:** the tests pass and were seen red first; the commit says `engine identity: predicts none`.
+- **U10 as built (b9-109, 2026-12-15):**
+  - The unit also touched `src/shared/model.ts` (the `working` kind, `RunOutWorkingEntry`) and `src/engine/spendingRule.ts` (`runOutYearPaid` throws on a working marker); the Files line above named neither. `slcsp` joined `RunOutTailInputs` and the call site (KTD1 listed it; U2 left it out).
+  - The marketplace solve runs on the year's funding need at net 0 (its Medicare bill and extras), as the loop forms it. On an empty pool every probe reads the same income, so the premium is the §36B figure at that income, and the register's Tier 0 *The ACA solve finds no root at the 100 %-FPL line…* cannot reach a tail year. A marketplace year on a bridge year throws the loop's wage-blind refusal (no `simulate` path reaches it: `validateParams`' sibling arm).
+  - The walk prepares the floor in every walked year and writes the history entry only where healthcare is on (the loop's gate). Scenario 3's "history entry equal to the loop's" is read off the bill two years on and against a funded twin's ledger (insight 011), since the marker carries no figure.
+  - **For Phase B, not Phase A:** a walked working year with a member already on Medicare (working past 65 with no onset delay) carries no Medicare bill, and a walked year a direct caller also priced on the marketplace carries no premium, though the loop would charge each. Phase A never reads a working year (R3); Phase B's year views will.
 
 ### U3. The rule pass carries the tail; the rule lane gets its later years
 

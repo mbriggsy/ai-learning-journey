@@ -10,8 +10,16 @@
  * the §63(f) addition per 65+ filer, Schedule 1-A Part V's senior bonus (per person, inside 2025 to 2028) and the
  * bracket table, each read from `@engine/constants` and applied by hand; the state's flat rate and deduction the same
  * way; the Medicare bill is the standard premium plus the add-ons of the highest tier whose line the lagged income is
- * over, from the canonical IRMAA table, at the filing status two years back. Every household here is retired; each
- * scenario asserts its run-out year D, worked by hand, before any figure.
+ * over, from the canonical IRMAA table, at the filing status two years back. Each scenario asserts its run-out year D,
+ * worked by hand, before any figure.
+ *
+ * U10 (KTD2 steps 2 and 3, R3, A4) adds the two kinds of year U2 refused: a year under 65 on the marketplace, whose
+ * premium after its credit is §36B worked by hand (`netPremiumByHand`: the applicable percentage read off the coverage
+ * year's table in `@engine/constants`, the poverty line as the engine reads it, `fplForHousehold`, checked against the
+ * guidelines' own figures), and a clamped working year, walked without pricing, whose Medicare income entry is the
+ * loop's own sum with its taxable benefit from Worksheet 1 on a provisional income that holds the pay. The tail is
+ * module-private, so a walked year's entry is read off the bill two years on (insight 011), with fixtures built so an
+ * entry missing any term bills a different tier.
  *
  * THE FRAME. The federal fixtures start in 2022, a plan built before the trend table's 2026 anchor (an aged plant's
  * shape): every one of their calendar years sits at or before the anchor, so their price level is 1 (the §86 lines and
@@ -23,14 +31,27 @@
  * Rates in comments are written "≈0.04": the constants gate reads comments too.
  */
 import { describe, it, expect } from 'vitest'
-import { runTaxAwareDecumulation, type HealthYearSink, type Household, type HouseholdYear, type TaxOverlayConfig, type TaxYearInputs } from '@engine/taxOverlay'
+import {
+  runTaxAwareDecumulation,
+  type HealthYearSink,
+  type Household,
+  type HouseholdYear,
+  type TaxOverlayConfig,
+  type TaxYearInputs,
+  type WorkingYearOutsideIncome,
+} from '@engine/taxOverlay'
+import { fplForHousehold } from '@engine/healthOverlay'
 import { runOutYearPaid } from '@engine/spendingRule'
 import { cashTermsForYear } from '@engine/simulate'
 import type { PersonOffsets } from '@engine/benefitYear'
 import type { GeneralBucketKey } from '@engine/sequencing'
 import {
+  acaApplicablePercentage,
+  acaApplicablePercentage2027,
   age65AdditionMFJ,
   age65AdditionSingle,
+  federalPovertyGuidelines,
+  federalPovertyGuidelines2026,
   irmaa,
   medicareCostTrend,
   ordinaryBracketsMFJ,
@@ -42,6 +63,7 @@ import {
   standardDeductionSingle,
   stateRateForYear,
   stateStandardDeductionFor,
+  type AcaApplicablePercentageTable,
 } from '@engine/constants'
 import {
   NEVER_DEPLETED,
@@ -50,6 +72,7 @@ import {
   type LedgerLoopRow,
   type MarketAssumptions,
   type PersonInputs,
+  type RetirementState,
   type RunOutRetiredEntry,
   type RunOutTailEntry,
   type RunOutYearEntry,
@@ -736,26 +759,11 @@ describe('what the tail leaves out, and a claim after the run-out (KTD2 step 1)'
 // Until U10, and the sink's own rules
 // ---------------------------------------------------------------------------------------------------------------------
 
-describe('what the tail refuses (U2 step 5) and the sink’s presence (KTD1, R4)', () => {
+describe('the sink’s own rules and its presence (KTD1, R4)', () => {
   it('the sink needs tax on', () => {
     expect(() =>
       runTaxAwareDecumulation({ taxable: 0, pretax: 0, roth: 1_000 }, zeros(2), zeros(2), flat(2, 50_000), STOCK_W, 'proportional', { taxEnabled: false, rmdEnabled: false }, { runOutTailOut: [] }),
     ).toThrow(/runOutTailOut.*taxEnabled/)
-  })
-
-  it('until U10 the tail refuses a year priced on the marketplace after the run-out', () => {
-    // A couple of 60 on the marketplace with a $60,000 pension runs out in year 0; year 1 is a marketplace year.
-    const sixty: Household = { startCalendarYear: 2026, filing: 'mfj', owner: { birthYear: 1966 }, spouse: { birthYear: 1966 } }
-    expect(() =>
-      tinyPoolRun(sixty, 3, { ongoingTaxableGrossUp: flat(3, 60_000), healthcareEnabled: true, enrolledPremium: flat(3, 15_000), slcsp: flat(3, 12_000) }),
-    ).toThrow(/marketplace/)
-  })
-
-  it('until U10 the tail refuses a clamped working year after the run-out', () => {
-    const sixty: Household = { startCalendarYear: 2026, filing: 'mfj', owner: { birthYear: 1966 }, spouse: { birthYear: 1966 } }
-    expect(() =>
-      tinyPoolRun(sixty, 3, { contributions: [], workingYearOutsideIncome: [undefined, { ordinaryBase: 80_000, investmentIncome: 0, ordinaryBaseInvestment: 0 }] }),
-    ).toThrow(/working year/)
   })
 
   it('a run with the sink is the run without it on every recorded figure: the result, the ledger, the health and balance sinks, the lifetime totals', () => {
@@ -807,6 +815,469 @@ describe('what the tail refuses (U2 step 5) and the sink’s presence (KTD1, R4)
     expect(without.result.depletionYear).toBeLessThan(4)
     expect(withSink.result.depletionYear).toBe(without.result.depletionYear)
     expect(withSink.sink.length).toBe(6 - without.result.depletionYear)
+    expect(without.sink).toEqual([])
+    expectSameBits(withSink.result, without.result, 'result')
+    expectSameBits(withSink.ledgerOut, without.ledgerOut, 'ledgerOut')
+    expectSameBits(withSink.healthOut, without.healthOut, 'healthOut')
+    expectSameBits(withSink.balancesOut, without.balancesOut, 'balancesOut')
+  })
+})
+
+// ---------------------------------------------------------------------------------------------------------------------
+// U10, scenarios 1 and 2: a year under 65 on the marketplace after the run-out (KTD2 step 2)
+// ---------------------------------------------------------------------------------------------------------------------
+
+/** The applicable percentage (IRC §36B(b)(3)(A), the coverage year's Rev. Proc. table): the band the fraction of the
+ *  poverty line sits in, linear between its two ends; the open top band (the enhanced rules') is flat. */
+const applicableByHand = (fraction: number, table: AcaApplicablePercentageTable): number => {
+  for (const b of table.bands) {
+    if (b.fplFractionHigh === null) {
+      if (fraction >= b.fplFractionLow) return b.applicablePctLow / 100
+    } else if (fraction >= b.fplFractionLow && fraction < b.fplFractionHigh) {
+      const w = (fraction - b.fplFractionLow) / (b.fplFractionHigh - b.fplFractionLow)
+      return (b.applicablePctLow + w * (b.applicablePctHigh - b.applicablePctLow)) / 100
+    }
+  }
+  throw new Error('applicableByHand: above every band (the cliff decides before the table is read)')
+}
+
+/** The premium after its credit, §36B by hand (Form 8962's order): the income for the marketplace over the coverage year's
+ *  poverty line for the people living; under 100% of the line no credit (§36B(c)(1)(A)), over the 400% line none in the
+ *  cliff regime; otherwise the credit is the benchmark premium less the applicable percentage of the income, never below
+ *  $0, and the premium paid is the enrolled premium less the credit, never below $0. */
+const netPremiumByHand = (income: number, benchmark: number, enrolled: number, line: number, table: AcaApplicablePercentageTable): number => {
+  const fraction = income / line
+  if (fraction < table.eligibilityFloorFplFraction) return enrolled
+  if (table.cliffFplFraction !== null && fraction > table.cliffFplFraction) return enrolled
+  const credit = Math.max(0, benchmark - applicableByHand(fraction, table) * income)
+  return Math.max(0, enrolled - Math.min(credit, enrolled))
+}
+
+describe('a year under 65 on the marketplace after the run-out pays the premium after its credit (KTD2 step 2, U10, R1, R5)', () => {
+  // The coverage years 2023 to 2026 read the 2026 table (Rev. Proc. 2025-25, the oldest row) and the 2025 guidelines
+  // (the oldest row), at the price level 1 of a year at or before the anchor.
+  const TABLE = acaApplicablePercentage.value
+  const G = federalPovertyGuidelines.value
+  const owner = { birthYear: 1962 }
+  const spouse = { birthYear: 1962 }
+  const household: Household = { startCalendarYear: 2022, filing: 'mfj', owner, spouse }
+  const both: HouseholdYear = { living: [owner, spouse] }
+  const one: HouseholdYear = { living: [spouse] }
+  /** A $15,000 enrolled premium against a $12,000 benchmark every year. */
+  const onMarketplace = (inputs: TaxYearInputs): TaxYearInputs => ({ healthcareEnabled: true, enrolledPremium: flat(5, 15_000), slcsp: flat(5, 12_000), ...inputs })
+  /** The loop's own years on the same income: a $10,000,000 Roth and nothing to fund, so each year pays its premium and
+   *  tax from the Roth (which adds no income), recorded on the ledger row. */
+  const loopOwnRows = (h: Household, inputs: TaxYearInputs): LedgerLoopRow[] => {
+    const rows: LedgerLoopRow[] = []
+    const r = runTaxAwareDecumulation({ taxable: 0, pretax: 0, roth: 10_000_000 }, zeros(5), zeros(5), zeros(5), STOCK_W, 'proportional', TAX_ON(h), { ...inputs, ledgerOut: rows })
+    expect(r.depletionYear).toBe(NEVER_DEPLETED)
+    return rows
+  }
+  const rowAt = (rows: readonly LedgerLoopRow[], t: number): LedgerLoopRow => {
+    const r = rows.find((x) => x.t === t)
+    if (r === undefined) throw new Error(`no ledger row for year ${t}`)
+    return r
+  }
+
+  it('a couple of 60 pays §36B’s premium after its credit, and a first death moves both the poverty line and the filing', () => {
+    // Both born 1962 (61 to 64 in the tail: nobody is 65), a $50,000 taxable pension, no Social Security. The owner is not
+    // living from year 3 (d = 3). D = 0: the year needs $50,000 and its premium against a $1,000 Roth.
+    const inputs = onMarketplace({ householdYears: [both, both, both, one, one], ongoingTaxableGrossUp: flat(5, 50_000) })
+    const { result, sink } = tinyPoolRun(household, 5, inputs)
+    expect(result.depletionYear).toBe(0)
+    expect(sink.map((e) => [e.t, e.kind])).toEqual([
+      [0, 'run-out'],
+      [1, 'retired'],
+      [2, 'retired'],
+      [3, 'retired'],
+      [4, 'retired'],
+    ])
+    // The poverty lines: two people, the base plus one increment, $21,150; one person, the base.
+    const line2 = G.base + G.perAdditionalPerson
+    const line1 = G.base
+    expect(line2).toBe(21_150)
+    for (const y of [2023, 2024]) expect(fplForHousehold(2, y, 0)).toBe(line2)
+    for (const y of [2025, 2026]) expect(fplForHousehold(1, y, 0)).toBe(line1)
+    // THE COUPLE'S YEARS (1, 2; 2023, 2024). The income for the marketplace is the pension, $50,000 (no benefit, no gain,
+    // no tax-exempt interest): 50,000 ÷ 21,150 ≈ 2.364 of the line, in the 200%-to-250% band and ≈0.728 of the way up it,
+    // so the applicable percentage is ≈0.066 + ≈0.728 × (≈0.0844 − ≈0.066) ≈ 7.94%; the household's share ≈$3,969.88;
+    // the credit $12,000 − that ≈ $8,030.12; the premium after it $15,000 − $8,030.12 ≈ $6,969.88.
+    //   Tax: joint, nobody 65: $50,000 − $32,200 = $17,800, all at 10%: $1,780. The gross-up at net 0, never the
+    //   marketplace solve's gross (which holds the premium).
+    // THE SURVIVOR'S YEARS (3, 4; 2025, 2026). One person living, filing single: 50,000 over the one-person line ≈ 3.19 of
+    // it, the flat 300%-to-400% band (≈0.0996): the share $4,980, the credit $7,020, the premium after it $7,980. Under
+    // the 400% line (4 × the one-person line), so the credit holds.
+    //   Tax: single, nobody 65: $50,000 − $16,100 = $33,900: 10% of $12,400 + 12% of $21,500 = $1,240 + $2,580 = $3,820.
+    const coupleNet = netPremiumByHand(50_000, 12_000, 15_000, line2, TABLE)
+    const survivorNet = netPremiumByHand(50_000, 12_000, 15_000, line1, TABLE)
+    expect(coupleNet).toBeCloseTo(6_969.88, 2)
+    expect(survivorNet).toBeCloseTo(7_980, 9)
+    expect(50_000).toBeLessThan(TABLE.cliffFplFraction! * line1)
+    const handTax = [
+      federalByHand(50_000, 'mfj', 0, 2023, 1),
+      federalByHand(50_000, 'mfj', 0, 2024, 1),
+      federalByHand(50_000, 'single', 0, 2025, 1),
+      federalByHand(50_000, 'single', 0, 2026, 1),
+    ]
+    expect(handTax.map((x) => Math.round(x * 100) / 100)).toEqual([1_780, 1_780, 3_820, 3_820])
+    const handNet = [coupleNet, coupleNet, survivorNet, survivorNet]
+    const rows = loopOwnRows(household, inputs)
+    for (let i = 0; i < 4; i++) {
+      const t = 1 + i
+      const e = retiredAt(sink, t)
+      expect(e.premiums.acaNet, `year ${t}`).toBeCloseTo(handNet[i]!, 6)
+      expect(e.tax.federal, `year ${t}`).toBeCloseTo(handTax[i]!, 6)
+      expect(e.tax.state).toBe(0)
+      expect(e.premiums.medicare).toBe(0)
+      expect(e.premiums.irmaaSurcharge).toBe(0)
+      expect(e.premiums.medicareExtras).toBe(0)
+      // The loop's own year at net 0 prices the same premium, bit for bit (the tail prices it exactly as the loop does).
+      expect(Object.is(e.premiums.acaNet, rowAt(rows, t).premiums.acaNet), `year ${t}: the loop's ${rowAt(rows, t).premiums.acaNet}`).toBe(true)
+    }
+  })
+
+  it('a named coverage year: 2027 reads its own Rev. Proc. table and the 2026 guidelines over its price level, and 2028 holds them', () => {
+    // A 2026 couple both born 1966 (61 and 62 in the tail), a $60,000 pension, the same premium and benchmark. D = 0.
+    // THE POVERTY LINE: coverage year 2027 reads the guidelines HHS published in January 2026 (26 CFR 1.36B-1(h)), two
+    // people $15,960 + $5,680 = $21,640 nominal, over 2027's price level (≈1.032): ≈$20,968.99. Coverage year 2028, past
+    // the newest row, holds that real figure.
+    // THE TABLE: Rev. Proc. 2026-26 §3.01 for 2027, and for 2028 (past the newest row) the same.
+    //   60,000 ÷ ≈20,968.99 ≈ 2.861 of the line, in the 250%-to-300% band, ≈0.723 of the way up it: the applicable
+    //   percentage ≈0.0866 + ≈0.723 × (≈0.1022 − ≈0.0866) ≈ 9.79%; the share ≈$5,872.49; the credit $12,000 − that ≈
+    //   $6,127.51; the premium after it ≈$8,872.49. (On 2026's table and guidelines the same income would read ≈2.837 of
+    //   the line and ≈9.46%, a different premium: the coverage year decides.)
+    //   Tax: joint, nobody 65: $60,000 − $32,200 = $27,800: $2,480 + 12% of $3,000 = $2,840.
+    const h66: Household = { startCalendarYear: 2026, filing: 'mfj', owner: { birthYear: 1966 }, spouse: { birthYear: 1966 } }
+    const inputs: TaxYearInputs = { healthcareEnabled: true, enrolledPremium: flat(3, 15_000), slcsp: flat(3, 12_000), ongoingTaxableGrossUp: flat(3, 60_000) }
+    const { result, sink } = tinyPoolRun(h66, 3, inputs)
+    expect(result.depletionYear).toBe(0)
+    const G26 = federalPovertyGuidelines2026.value
+    const line = (G26.base + G26.perAdditionalPerson) / priceLevel(2027)
+    expect(G26.base + G26.perAdditionalPerson).toBe(21_640)
+    expect(fplForHousehold(2, 2027, 0)).toBeCloseTo(line, 9)
+    expect(fplForHousehold(2, 2028, 0)).toBeCloseTo(line, 9)
+    const net = netPremiumByHand(60_000, 12_000, 15_000, line, acaApplicablePercentage2027.value)
+    expect(net).toBeCloseTo(8_872.49, 1)
+    expect(Math.abs(net - netPremiumByHand(60_000, 12_000, 15_000, G.base + G.perAdditionalPerson, TABLE))).toBeGreaterThan(100)
+    for (const t of [1, 2]) {
+      const e = retiredAt(sink, t)
+      expect(e.premiums.acaNet, `year ${t}`).toBeCloseTo(net, 6)
+      expect(e.tax.federal, `year ${t}`).toBeCloseTo(federalByHand(60_000, 'mfj', 0, 2026 + t, priceLevel(2026 + t)), 6)
+    }
+    expect(federalByHand(60_000, 'mfj', 0, 2027, priceLevel(2027))).toBeCloseTo(2_840, 9)
+  })
+
+  it('the stresses reach a marketplace tail year exactly as they reach the loop’s own: its premium and tax, bit for bit (R5)', () => {
+    // The 2026 couple above. Faster inflation lowers the poverty line's real value (a published nominal figure), so the
+    // same income reads higher on the scale and pays more; higher taxes leave the premium alone (it reads income, not
+    // tax) and raise the tax. Each tail year's premium is the loop's own year's at net 0, bit for bit, and its tax the
+    // loop's to the solve's own residual.
+    const h66: Household = { startCalendarYear: 2026, filing: 'mfj', owner: { birthYear: 1966 }, spouse: { birthYear: 1966 } }
+    const base: TaxYearInputs = { healthcareEnabled: true, enrolledPremium: flat(3, 15_000), slcsp: flat(3, 12_000), ongoingTaxableGrossUp: flat(3, 60_000) }
+    const read = (stress: TaxYearInputs) => {
+      const { result, sink } = tinyPoolRun(h66, 3, { ...base, ...stress })
+      expect(result.depletionYear).toBe(0)
+      const rows: LedgerLoopRow[] = []
+      runTaxAwareDecumulation({ taxable: 0, pretax: 0, roth: 10_000_000 }, zeros(3), zeros(3), zeros(3), STOCK_W, 'proportional', TAX_ON(h66), { ...base, ...stress, ledgerOut: rows })
+      for (const t of [1, 2]) {
+        const e = retiredAt(sink, t)
+        const row = rowAt(rows, t)
+        expect(Object.is(e.premiums.acaNet, row.premiums.acaNet), `year ${t}: ${e.premiums.acaNet} vs the loop's ${row.premiums.acaNet}`).toBe(true)
+        // The loop's ledger tax is read off its converged identity (gross less the funded need and the premium), which
+        // carries the marketplace solve's sub-cent residual (about 1e-6); the tail's is the gross-up's own.
+        expect(taxOf(e)).toBeCloseTo(row.taxPaid, 4)
+      }
+      return [1, 2].map((t) => retiredAt(sink, t))
+    }
+    const plain = read({})
+    const inflation = read({ inflationShift: 0.03 })
+    const taxes = read({ taxRateFactor: 1.5 })
+    for (let i = 0; i < 2; i++) {
+      expect(inflation[i]!.premiums.acaNet).toBeGreaterThan(plain[i]!.premiums.acaNet)
+      expect(taxes[i]!.premiums.acaNet).toBe(plain[i]!.premiums.acaNet)
+      expect(taxOf(taxes[i]!)).toBeCloseTo(1.5 * taxOf(plain[i]!), 6)
+    }
+  })
+
+  it('under 100% of the poverty line the couple pays the full premium, as it does over the 400% line', () => {
+    // A $15,000 pension: 15,000 ÷ 21,150 ≈ 0.71 of the line, under 100%: no credit (§36B(c)(1)(A)), the full $15,000.
+    //   Tax: $15,000 under the $32,200 deduction: $0 (the zero branch, insight 197).
+    // A $90,000 pension: over 4 × $21,150 = $84,600: no credit in the cliff regime, the full $15,000.
+    //   Tax: $90,000 − $32,200 = $57,800: $2,480 + 12% of $33,000 = $6,440.
+    for (const [pension, tax] of [[15_000, 0], [90_000, 6_440]] as const) {
+      const inputs = onMarketplace({ ongoingTaxableGrossUp: flat(5, pension) })
+      const { result, sink } = tinyPoolRun(household, 5, inputs)
+      expect(result.depletionYear).toBe(0)
+      expect(netPremiumByHand(pension, 12_000, 15_000, G.base + G.perAdditionalPerson, TABLE)).toBe(15_000)
+      expect(federalByHand(pension, 'mfj', 0, 2023, 1)).toBeCloseTo(tax, 9)
+      const rows = loopOwnRows(household, inputs)
+      for (let t = 1; t < 5; t++) {
+        const e = retiredAt(sink, t)
+        expect(e.premiums.acaNet, `pension ${pension}, year ${t}`).toBe(15_000)
+        expect(e.tax.federal, `pension ${pension}, year ${t}`).toBeCloseTo(federalByHand(pension, 'mfj', 0, 2022 + t, 1), 6)
+        expect(Object.is(e.premiums.acaNet, rowAt(rows, t).premiums.acaNet)).toBe(true)
+      }
+    }
+  })
+
+  it('a member turning 65 inside the tail: Medicare starts on the seed and crosses to the history, and the marketplace stops when the last of them is 65', () => {
+    // The owner, born 1958, is 65 in 2023 (year 1: Medicare from then, biological 65); the spouse, born 1960, in 2025
+    // (year 3). A $40,000 pension every year, the owner's $30,000 benefit from year 1, the same premium and benchmark, and
+    // a pre-sim income of $300,000 behind year 1's bill. D = 0 ($50,000 and the premium against $1,000).
+    const owner58 = { birthYear: 1958 }
+    const spouse60 = { birthYear: 1960 }
+    const mixed: Household = { startCalendarYear: 2022, filing: 'mfj', owner: owner58, spouse: spouse60 }
+    const inputs = onMarketplace({ ongoingTaxableGrossUp: flat(5, 40_000), ssBenefits: [0, 30_000, 30_000, 30_000, 30_000], irmaaMagiSeed: [300_000, 300_000] })
+    const { result, sink } = tinyPoolRun(mixed, 5, inputs)
+    expect(result.depletionYear).toBe(0)
+    // YEARS 1, 2 (2023, 2024): the spouse is under 65, so the household is on the marketplace at the couple's line.
+    //   The income for the marketplace counts the whole benefit: $40,000 + $30,000 = $70,000, ≈3.31 of the line, the flat
+    //   band (≈0.0996): the share $6,972, the credit $5,028, the premium after it $9,972.
+    //   Tax: Worksheet 1 on $30,000 and $40,000: line 5 $55,000, line 9 $23,000, line 11 $11,000, line 14 $6,000, line 15
+    //   $9,350, line 16 $15,350 under line 17's $25,500: $15,350 taxable; AGI $55,350; the deduction $32,200 + one
+    //   $1,650 = $33,850; taxable $21,500: $2,150 (no bonus before 2025).
+    //   Medicare, the owner alone: year 1 reads the seed (its income year is before the sim), $300,000 on the joint lines:
+    //   tier 2. Year 2 reads year 0, the loop's run-out year: the pension alone (a Roth draw adds nothing), $40,000: no
+    //   tier. That is the lag read crossing from the seed to the history.
+    // YEARS 3, 4 (2025, 2026): both 65 or over: the entered premium is not priced (nobody under 65), both on Medicare.
+    //   Tax: the bonus 2 × $6,000 (AGI under the joint start), the deduction $32,200 + 2 × $1,650 + $12,000 = $47,500,
+    //   taxable $7,850: $785.
+    //   Medicare, both: year 3 reads year 1 (the tail's own marketplace year, $55,350), year 4 reads year 2 ($55,350): no
+    //   tier.
+    const agi = 40_000 + worksheet1(30_000, 40_000, 'mfj', 1)
+    expect(agi).toBeCloseTo(55_350, 9)
+    const mixedNet = netPremiumByHand(70_000, 12_000, 15_000, G.base + G.perAdditionalPerson, TABLE)
+    expect(mixedNet).toBeCloseTo(9_972, 9)
+    const hand = [
+      { net: mixedNet, tax: federalByHand(agi, 'mfj', 1, 2023, 1), bill: medicareByHand(300_000, 'mfj', 1) },
+      { net: mixedNet, tax: federalByHand(agi, 'mfj', 1, 2024, 1), bill: medicareByHand(40_000, 'mfj', 1) },
+      { net: 0, tax: federalByHand(agi, 'mfj', 2, 2025, 1), bill: medicareByHand(agi, 'mfj', 2) },
+      { net: 0, tax: federalByHand(agi, 'mfj', 2, 2026, 1), bill: medicareByHand(agi, 'mfj', 2) },
+    ]
+    expect(hand.map((h) => Math.round(h.tax * 100) / 100)).toEqual([2_150, 2_150, 785, 785])
+    const tier2 = irmaa.value.tiers[1]!
+    expect(hand[0]!.bill.surcharge).toBeCloseTo(12 * (tier2.partBSurchargeMonthly + tier2.partDSurchargeMonthly), 9)
+    for (const h of hand.slice(1)) expect(h.bill.surcharge).toBe(0)
+    for (let i = 0; i < 4; i++) {
+      const t = 1 + i
+      const e = retiredAt(sink, t)
+      expect(e.premiums.acaNet, `year ${t}`).toBeCloseTo(hand[i]!.net, 6)
+      expect(e.tax.federal, `year ${t}`).toBeCloseTo(hand[i]!.tax, 6)
+      expect(e.premiums.medicare, `year ${t}`).toBeCloseTo(hand[i]!.bill.cost, 9)
+      expect(e.premiums.irmaaSurcharge, `year ${t}`).toBeCloseTo(hand[i]!.bill.surcharge, 9)
+    }
+  })
+
+  it('a marketplace year on a bridge year with no floor throws in the tail exactly where the loop throws (its wage-blind arm)', () => {
+    // No construct, so year 1 is a bridge year with no floor (the earned-income bridge): the loop refuses to price the
+    // marketplace there (a wage-blind income reads a phantom credit), and so does the tail. The same inputs funded throw
+    // the same refusal in the loop's own year 1.
+    const inputs = onMarketplace({ ongoingTaxableGrossUp: flat(5, 50_000), bridgeYearMask: [false, true, false, false, false] })
+    expect(() => tinyPoolRun(household, 5, inputs)).toThrow(/priced ACA year cannot land on BRIDGE year 1/)
+    expect(() => loopOwnRows(household, inputs)).toThrow(/priced ACA year cannot land on BRIDGE year 1/)
+  })
+})
+
+// ---------------------------------------------------------------------------------------------------------------------
+// U10, scenarios 3 and 4: a clamped working year after the run-out is walked, never priced (KTD2 step 3, R3, A4)
+// ---------------------------------------------------------------------------------------------------------------------
+
+describe('a clamped working year after the run-out is walked: its floor writes Medicare’s income history, and it prices nothing (KTD2 step 3, U10, R3)', () => {
+  // A couple both born 1958 (64 to 68), working through 2024 (years 0 to 2, each a clamped year under the construct) on
+  // Social Security claimed while working, $30,000 a year. A $60,000 pension rides the clamp in the working years (in the
+  // floor's ordinary base and Medicare's own feed, never the year's return) and the year's return after. Medicare from
+  // year 3 (a working member's onset is the year after work ends). The override carries each working year's pay and its
+  // entered investment income.
+  const owner = { birthYear: 1958 }
+  const spouse = { birthYear: 1958 }
+  const household: Household = { startCalendarYear: 2022, filing: 'mfj', owner, spouse }
+  const outside = (pay: number, investment: number): WorkingYearOutsideIncome => ({ ordinaryBase: pay + 60_000, investmentIncome: investment, ordinaryBaseInvestment: 0 })
+  const working = (over: Partial<TaxYearInputs> = {}): TaxYearInputs => ({
+    contributions: [],
+    bridgeYearMask: [true, true, true, false, false],
+    // Year 1 has investment income (I > 0: the floor's three readings); year 2 has none (its one-reading short cut).
+    workingYearOutsideIncome: [outside(150_000, 0), outside(125_000, 10_000), outside(200_000, 0)],
+    irmaaMagiOverride: [150_000, 125_000 + 10_000, 200_000],
+    ongoingTaxableIrmaaOnly: [60_000, 60_000, 60_000],
+    ongoingTaxableGrossUp: [0, 0, 0, 60_000, 60_000],
+    ssBenefits: flat(5, 30_000),
+    medicareOnsetSimYear: [3, 3],
+    healthcareEnabled: true,
+    ...over,
+  })
+  // THE HISTORY THE WALK WRITES, by hand: the loop's own sum (the override, the income the year's return computes, the
+  // clamped pension; insight 143). With the pool empty the year's return draws nothing, so what it computes is the
+  // taxable benefit alone, on a provisional income that holds the pay and the entered investment income (§86(b)(2): both
+  // are in AGI), IRS Pub 915 Worksheet 1:
+  //   year 1: other income $125,000 + $60,000 + $10,000 = $195,000; line 5 $210,000, line 9 $178,000, line 16 far over
+  //   line 17's $25,500: $25,500 taxable. Entry $135,000 + $25,500 + $60,000 = $220,500: over the first joint line,
+  //   under the second (tier 1).
+  //   year 2: other income $200,000 + $60,000 = $260,000: $25,500 again. Entry $200,000 + $25,500 + $60,000 = $285,500:
+  //   over the second joint line, under the third (tier 2).
+  const H1 = 125_000 + 10_000 + worksheet1(30_000, 125_000 + 60_000 + 10_000, 'mfj', 1) + 60_000
+  const H2 = 200_000 + worksheet1(30_000, 200_000 + 60_000, 'mfj', 1) + 60_000
+  // THE RETIRED YEARS (3, 4; 2025, 2026), both 67 and 68, the pension now in the year's return: Worksheet 1 on $30,000
+  // and $60,000: line 5 $75,000, line 9 $43,000, line 11 $31,000, line 14 $6,000, line 15 $26,350, line 16 $32,350 over
+  // line 17: $25,500; AGI $85,500; the deduction $32,200 + 2 × $1,650 + the bonus 2 × $6,000 = $47,500; taxable $38,000:
+  // $2,480 + 12% of $13,200 = $4,064.
+  const RETIRED_AGI = 60_000 + worksheet1(30_000, 60_000, 'mfj', 1)
+
+  it('a run-out in a working year: each later working year carries the marker, its history is Pub 915’s with the pay in it, and the first retired years bill on it', () => {
+    const { result, sink } = tinyPoolRun(household, 5, working())
+    // D first: year 0 needs $50,000 and more against a $1,000 Roth.
+    expect(result.depletionYear).toBe(0)
+    expect(sink.map((e) => [e.t, e.kind])).toEqual([
+      [0, 'run-out'],
+      [1, 'working'],
+      [2, 'working'],
+      [3, 'retired'],
+      [4, 'retired'],
+    ])
+    expect(sink[1]).toEqual({ t: 1, kind: 'working' })
+    expect(sink[2]).toEqual({ t: 2, kind: 'working' })
+    expect(H1).toBeCloseTo(220_500, 9)
+    expect(H2).toBeCloseTo(285_500, 9)
+    // An entry missing a term bills a lower tier, so the bill tells them apart: year 1's without the benefit ($195,000),
+    // without the clamped pension ($160,500), or with the pay left out of the provisional income (Worksheet 1 on the
+    // $10,000 alone: line 5 $25,000 under line 8, nothing taxable: $195,000) bills no tier; year 2's without the benefit
+    // ($260,000) or without the pension ($225,500) bills tier 1, under its tier 2.
+    expect(medicareByHand(H1, 'mfj', 2).surcharge).toBeGreaterThan(0)
+    for (const wrong of [H1 - 25_500, H1 - 60_000, 125_000 + 10_000 + worksheet1(30_000, 10_000, 'mfj', 1) + 60_000]) {
+      expect(medicareByHand(wrong, 'mfj', 2).surcharge).toBe(0)
+    }
+    for (const wrong of [H2 - 25_500, H2 - 60_000]) {
+      expect(medicareByHand(wrong, 'mfj', 2).surcharge).toBeLessThan(medicareByHand(H2, 'mfj', 2).surcharge)
+    }
+    expect(RETIRED_AGI).toBeCloseTo(85_500, 9)
+    // Year 3 bills on the walk's year-1 entry (tier 1), year 4 on its year-2 entry (tier 2), both enrolled, filed jointly.
+    for (const [t, h] of [[3, H1], [4, H2]] as const) {
+      const e = retiredAt(sink, t)
+      const tax = federalByHand(RETIRED_AGI, 'mfj', 2, 2022 + t, 1)
+      expect(tax).toBeCloseTo(4_064, 9)
+      expect(e.tax.federal, `year ${t}`).toBeCloseTo(tax, 6)
+      expect(e.premiums.medicare, `year ${t}`).toBeCloseTo(medicareByHand(h, 'mfj', 2).cost, 9)
+      expect(e.premiums.irmaaSurcharge, `year ${t}`).toBeCloseTo(medicareByHand(h, 'mfj', 2).surcharge, 9)
+      expect(e.premiums.acaNet).toBe(0)
+    }
+  })
+
+  it('the walk writes what the loop writes: the same years funded record the same income for Medicare, and bill the same', () => {
+    const rows: LedgerLoopRow[] = []
+    const funded = runTaxAwareDecumulation({ taxable: 0, pretax: 0, roth: 10_000_000 }, zeros(5), zeros(5), zeros(5), STOCK_W, 'proportional', TAX_ON(household), { ...working(), ledgerOut: rows })
+    expect(funded.depletionYear).toBe(NEVER_DEPLETED)
+    // The loop's own entries for the two working years are the hand figures.
+    expect(rows.find((r) => r.t === 1)!.irmaaIncome).toBeCloseTo(H1, 6)
+    expect(rows.find((r) => r.t === 2)!.irmaaIncome).toBeCloseTo(H2, 6)
+    // And the tail's bills two years on are the loop's, bit for bit.
+    const { sink } = tinyPoolRun(household, 5, working())
+    for (const t of [3, 4]) {
+      const loop = rows.find((r) => r.t === t)!.premiums
+      expect(Object.is(retiredAt(sink, t).premiums.medicare, loop.medicare), `year ${t}`).toBe(true)
+      expect(Object.is(retiredAt(sink, t).premiums.irmaaSurcharge, loop.irmaaSurcharge), `year ${t}`).toBe(true)
+    }
+  })
+
+  it('a bridge-year lag read passes with a finite override, and without one throws in the tail exactly where the loop throws', () => {
+    // The run above reads bridge years 1 and 2 (from years 3 and 4) with finite overrides and passes. With no override
+    // for year 2, year 4's bill would read a working year's income with the pay left out (the lowest tier, the rosy
+    // direction): the loop refuses it, and so does the tail.
+    expect(() => tinyPoolRun(household, 5, working())).not.toThrow()
+    const noOverride = working({ irmaaMagiOverride: [150_000, 125_000 + 10_000] })
+    expect(() => tinyPoolRun(household, 5, noOverride)).toThrow(/BRIDGE year 2 with no finite irmaaMagiOverride\[2\]/)
+    expect(() =>
+      runTaxAwareDecumulation({ taxable: 0, pretax: 0, roth: 10_000_000 }, zeros(5), zeros(5), zeros(5), STOCK_W, 'proportional', TAX_ON(household), noOverride),
+    ).toThrow(/BRIDGE year 2 with no finite irmaaMagiOverride\[2\]/)
+  })
+
+  it('with a priced state and with none, the walk prices nothing and the first retired year is taxed on its own income', () => {
+    // A 2026 couple born 1964, healthcare off, working years 0 to 2 (year 1 with $5,000 of investment income, the others
+    // none), $30,000 of rent riding the clamp (investment income, so B's investment part) and then the year's return.
+    // Year 3 (2029): AGI $30,000 under the $32,200 deduction: no federal tax. Pennsylvania taxes the rent at its flat
+    // rate (≈0.03) with no deduction: $30,000 × the rate ≈ $921. With no state, or one the engine does not price, $0.
+    const paOwner = { birthYear: 1964 }
+    const paSpouse = { birthYear: 1964 }
+    const rent = (investment: number): WorkingYearOutsideIncome => ({ ordinaryBase: 90_000 + 30_000, investmentIncome: investment, ordinaryBaseInvestment: 30_000 })
+    const run = (state: RetirementState | undefined) =>
+      tinyPoolRun({ startCalendarYear: 2026, filing: 'mfj', owner: paOwner, spouse: paSpouse, ...(state !== undefined ? { retirementState: state } : {}) }, 4, {
+        contributions: [],
+        workingYearOutsideIncome: [rent(0), rent(5_000), rent(0)],
+        ongoingTaxableGrossUp: [0, 0, 0, 30_000],
+        ongoingInvestmentGrossUp: [0, 0, 0, 30_000],
+      })
+    for (const state of ['PA', 'elsewhere', undefined] as const) {
+      const { result, sink } = run(state)
+      expect(result.depletionYear).toBe(0)
+      expect(sink.map((e) => [e.t, e.kind]), String(state)).toEqual([
+        [0, 'run-out'],
+        [1, 'working'],
+        [2, 'working'],
+        [3, 'retired'],
+      ])
+      const e = retiredAt(sink, 3)
+      expect(e.tax.federal).toBe(0)
+      const hand = state === 'PA' ? 30_000 * stateRateForYear('PA', 2029) : 0
+      if (state === 'PA') expect(hand).toBeCloseTo(921, 6)
+      expect(e.tax.state, String(state)).toBeCloseTo(hand, 9)
+    }
+  })
+
+  it('the helper refuses a working entry: the rule reads no working year (U4’s fold reads 1 before the start year)', () => {
+    expect(() => runOutYearPaid({ entry: { t: 1, kind: 'working' }, terms: terms(10_000, 50_000), last: 1, runOutDelta: 0 })).toThrow(/working/)
+  })
+
+  it('a run whose tail walks working years and prices marketplace years is the run without the sink on every recorded figure', () => {
+    // Both born 1962: working years 0 to 2 (clamped), retired on the marketplace in years 3 and 4 (63, 64), on Medicare
+    // from year 5 (65). Real returns, a taxable account at a gain, the bracket-fill order, the money running out in a
+    // working year so the tail walks the rest of them.
+    const o = { birthYear: 1962 }
+    const s = { birthYear: 1962 }
+    const h: Household = { startCalendarYear: 2022, filing: 'mfj', owner: o, spouse: s }
+    const freshHealth = (): HealthYearSink => ({
+      acaNetPremium: [], medicareBase: [], irmaaSurcharge: [], medicareExtras: [], medicareEnrolled: [], acaMagi: [], irmaaMagi: [], ssBenefit: [],
+      investmentIncome: [], agi: [], taxFreeInterest: [], taxPaid: [], conversion: [], acaCliffState: [], acaCopayHelp: [],
+    })
+    const run = (withSink: boolean) => {
+      const ledgerOut: LedgerLoopRow[] = []
+      const healthOut = freshHealth()
+      const balancesOut: number[] = []
+      const sink: RunOutTailEntry[] = []
+      const result = runTaxAwareDecumulation(
+        { taxable: 50_000, pretax: 50_000, roth: 20_000 },
+        [0.05, -0.1, 0.02, 0.03, 0.04, 0.01, 0.02],
+        [0.01, 0.02, 0.01, 0.0, 0.01, 0.02, 0.01],
+        [30_000, 120_000, 60_000, 60_000, 60_000, 60_000, 60_000],
+        STOCK_W,
+        'bracket-fill',
+        TAX_ON(h),
+        {
+          initialTaxableBasis: 40_000,
+          contributions: [],
+          bridgeYearMask: [true, true, true, false, false, false, false],
+          workingYearOutsideIncome: [outside(90_000, 0), outside(90_000, 5_000), outside(90_000, 0)],
+          irmaaMagiOverride: [90_000, 95_000, 90_000],
+          ongoingTaxableIrmaaOnly: [60_000, 60_000, 60_000],
+          ongoingTaxableGrossUp: [0, 0, 0, 60_000, 60_000, 60_000, 60_000],
+          ssBenefits: [0, 0, 0, 0, 0, 30_000, 30_000],
+          healthcareEnabled: true,
+          enrolledPremium: [0, 0, 0, 15_000, 15_000, 15_000, 15_000],
+          slcsp: flat(7, 12_000),
+          ledgerOut,
+          healthOut,
+          balancesOut,
+          ...(withSink ? { runOutTailOut: sink } : {}),
+        },
+      )
+      return { result, ledgerOut, healthOut, balancesOut, sink }
+    }
+    const without = run(false)
+    const withSink = run(true)
+    // The money runs out in a working year, the same year with the sink or without it; the tail walks a working year and
+    // prices a marketplace year (the presence witnesses).
+    expect(without.result.depletionYear).toBeLessThan(2)
+    expect(withSink.result.depletionYear).toBe(without.result.depletionYear)
+    expect(withSink.sink.some((e) => e.kind === 'working')).toBe(true)
+    expect(withSink.sink.some((e) => e.kind === 'retired' && e.premiums.acaNet > 0)).toBe(true)
+    expect(withSink.sink.some((e) => e.kind === 'retired' && e.premiums.medicare > 0)).toBe(true)
     expect(without.sink).toEqual([])
     expectSameBits(withSink.result, without.result, 'result')
     expectSameBits(withSink.ledgerOut, without.ledgerOut, 'ledgerOut')

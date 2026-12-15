@@ -573,12 +573,13 @@ export interface TaxYearInputs {
   ledgerOut?: LedgerLoopRow[]
   /** The year after a run-out's sink (`docs/plans/features/after-run-out-build-spec.md`, KTD1 to KTD4;
    *  {@link RunOutTailEntry}). On a run that runs out in year D it receives the run-out year's entry, its shortfall from
-   *  the depletion test's own figures (copied at the break, KTD4), then one entry per retired year from D + 1 to the
-   *  run's last year: the tax and premiums that year's own income still pays with nothing left to draw, priced after the
-   *  loop by {@link priceRunOutTail} through the year's own context, the gross-up at net 0 on an empty pool and Medicare's
-   *  two-year income lookback continued on a copy of the history (KTD2). A run that lasts adds nothing. Needs tax on (it
-   *  throws otherwise, `ledgerOut`'s twin). Until the plan's U10 the tail throws on a year priced on the marketplace and
-   *  on a clamped working year after the run-out. ABSENT ⇒ no capture and no tail run: byte-identical by construction.
+   *  the depletion test's own figures (copied at the break, KTD4), then one entry per year from D + 1 to the run's last
+   *  year: for a retired year, the tax and premiums (the marketplace premium after its credit before 65) that year's own
+   *  income still pays with nothing left to draw, priced after the loop by {@link priceRunOutTail} through the year's own
+   *  context, the gross-up at net 0 on an empty pool and Medicare's two-year income lookback continued on a copy of the
+   *  history (KTD2); for a clamped working year, a marker, the year walked only to write its history entry (U10). A run
+   *  that lasts adds nothing. Needs tax on (it throws otherwise, `ledgerOut`'s twin). ABSENT ⇒ no capture and no tail
+   *  run: byte-identical by construction.
    *  A PURE OBSERVATION: the tail writes nothing but its own entries. */
   runOutTailOut?: RunOutTailEntry[]
 }
@@ -2517,6 +2518,7 @@ interface RunOutTailInputs {
   readonly irmaaMagiSeed: readonly number[]
   readonly bridgeYearMask: readonly boolean[]
   readonly medicareExtrasMonthly: readonly number[] | undefined
+  readonly slcsp: readonly number[]
   readonly enrolledPremium: readonly number[]
   readonly workingYearOutsideIncome: readonly (WorkingYearOutsideIncome | undefined)[]
   readonly partBPricingByT: readonly PartBYearPricing[] | undefined
@@ -2535,8 +2537,18 @@ interface RunOutTailInputs {
  *    ages, the first death included), with the run's tax factor; the gross is then that year's income tax alone;
  *  - where healthcare is on, Medicare is {@link medicareChargeForYear} on the history, two years back, at that year's
  *    filing status, and each year's own IRMAA income ({@link recordedIrmaaIncome}) is written to a COPY of the history
- *    before any later year bills on it (D + 1 and D + 2 bill on the loop's own entries).
- * Until the plan's U10 it throws on a clamped working year after the run-out and on a year priced on the marketplace.
+ *    before any later year bills on it (D + 1 and D + 2 bill on the loop's own entries);
+ *  - a year under 65 on the marketplace (the loop's own gate: healthcare on, an enrolled premium above 0, someone living
+ *    under 65) pays the premium after its credit from {@link solveAcaFundedGross}, called as the loop calls it: on the
+ *    year's funding need at net 0 (its Medicare bill and extras), the year's benchmark, the coverage year's poverty line
+ *    for the people living and its table, and the same gross-up. Under 100% of the line that is the full premium. The tax
+ *    stays the gross-up at net 0, never the marketplace solve's gross, which holds the premium;
+ *  - a clamped working year (`workingYearOutsideIncome[t]` present: the plan's U10, A4) is walked, never priced: its floor
+ *    is prepared exactly as the loop prepares it, and with healthcare on the year's history entry is the loop's own sum,
+ *    the override, the floored gross-up's MAGI (the taxable benefit on a provisional income that holds the pay) and the
+ *    clamped ongoing income; its entry is a `working` marker.
+ * It throws wherever the loop would throw on the same year: a marketplace year on a bridge year (the loop's wage-blind
+ * arm), and a lagged Medicare read landing on a bridge year with no finite override (inside {@link medicareChargeForYear}).
  * Pure: it writes nothing but the entries it returns.
  */
 function priceRunOutTail(inputs: RunOutTailInputs): RunOutTailEntry[] {
@@ -2549,18 +2561,7 @@ function priceRunOutTail(inputs: RunOutTailInputs): RunOutTailEntry[] {
   const entries: RunOutTailEntry[] = [{ t: depletionYear, kind: 'run-out', shortfall }]
   const history = [...inputs.irmaaMagiHistory]
   for (let t = depletionYear + 1; t < horizon; t++) {
-    if (inputs.workingYearOutsideIncome[t] !== undefined) {
-      throw new Error(
-        `[taxOverlay] the run-out tail reached sim year ${t}, a clamped working year — it does not walk working years yet (the year after a run-out's U10)`,
-      )
-    }
     const regime = overlayYearContext(household, householdYears, t, priceShift, medicareOnsetSimYear)
-    const enrolled = inputs.enrolledPremium[t]
-    if (acaTableFor !== undefined && enrolled !== undefined && Number.isFinite(enrolled) && enrolled > 0 && regime.livingCount - regime.count65 > 0) {
-      throw new Error(
-        `[taxOverlay] the run-out tail reached sim year ${t}, a year priced on the marketplace — it does not price the marketplace yet (the year after a run-out's U10)`,
-      )
-    }
     const ctx: GrossUpContext = {
       drawPool: EMPTY_BUCKETS,
       policy: inputs.policy,
@@ -2579,6 +2580,28 @@ function priceRunOutTail(inputs: RunOutTailInputs): RunOutTailEntry[] {
       ...(household.retirementState !== undefined ? { retirementState: household.retirementState } : {}),
       minLivingAge: regime.minLivingAge,
       ...(taxRateFactor !== undefined ? { taxRateFactor } : {}),
+    }
+    // A clamped working year (U10, A4): walked, never priced. The floor is the loop's (every argument as the loop passes
+    // it), and the history entry is the loop's sum on the floored gross-up's components: the taxable benefit on a
+    // provisional income that holds the pay (an entry without it bills too low two years on, the rosy direction).
+    const outside = inputs.workingYearOutsideIncome[t]
+    if (outside !== undefined) {
+      const floor = prepareWorkingYearFloor(outside, {
+        ssBenefit: inputs.ssBenefits[t] ?? 0,
+        filing: regime.filing,
+        count65: regime.count65,
+        calendarYear: regime.calendarYear,
+        priceShift: regime.priceShift,
+        ...(regime.pricedState !== undefined ? { pricedState: regime.pricedState } : {}),
+        minLivingAge: regime.minLivingAge,
+        ...(taxRateFactor !== undefined ? { taxRateFactor } : {}),
+      })
+      if (acaTableFor !== undefined) {
+        const walked = solveGrossWithdrawal(0, { ...ctx, workingYear: { outside, floor } })
+        history[t] = recordedIrmaaIncome(inputs.irmaaMagiOverride[t], walked.components, inputs.ongoingTaxableIrmaaOnly[t])
+      }
+      entries.push({ t, kind: 'working' })
+      continue
     }
     const solved = solveGrossWithdrawal(0, ctx)
     let premiums: RunOutRetiredEntry['premiums'] = { acaNet: 0, medicare: 0, irmaaSurcharge: 0, medicareExtras: 0 }
@@ -2600,7 +2623,29 @@ function priceRunOutTail(inputs: RunOutTailInputs): RunOutTailEntry[] {
         partBPricing: inputs.partBPricingByT,
         medicareExtrasMonthly: inputs.medicareExtrasMonthly,
       })
-      premiums = { acaNet: 0, medicare: charge.cost, irmaaSurcharge: charge.surcharge, medicareExtras: charge.extras }
+      // The marketplace (U10): the loop's own gate and its own call. With nothing to draw, every probe of the solve reads
+      // the same income, so its premium is the year's §36B figure at that income (the full premium under 100% of the
+      // line or over the cliff), and its components are the gross-up's at net 0, the ones the history entry reads.
+      let acaNet = 0
+      const enrolled = inputs.enrolledPremium[t]
+      if (enrolled !== undefined && Number.isFinite(enrolled) && enrolled > 0 && regime.livingCount - regime.count65 > 0) {
+        if (inputs.bridgeYearMask[t] === true) {
+          throw new Error(
+            `[taxOverlay] a priced ACA year cannot land on BRIDGE year ${t} — ACA-MAGI is wage-blind ` +
+              `(phantom near-max PTC in the subsidy band, the cost-understating direction), so the year is ` +
+              `unpriceable (C3 §3b; burned/062) — the run-out tail refuses it as the loop does`,
+          )
+        }
+        acaNet = solveAcaFundedGross(
+          charge.cost + charge.extras,
+          inputs.slcsp[t] ?? Number.NaN,
+          enrolled,
+          fplForHousehold(regime.livingCount, regime.calendarYear, regime.priceShift),
+          acaTableFor(regime.calendarYear),
+          (netTotal) => solveGrossWithdrawal(netTotal, ctx),
+        ).netPremium
+      }
+      premiums = { acaNet, medicare: charge.cost, irmaaSurcharge: charge.surcharge, medicareExtras: charge.extras }
       history[t] = recordedIrmaaIncome(inputs.irmaaMagiOverride[t], solved.components, inputs.ongoingTaxableIrmaaOnly[t])
     }
     entries.push({ t, kind: 'retired', tax: runOutYearTax(solved, ctx), premiums })
@@ -4705,6 +4750,7 @@ export function runTaxAwareDecumulation(
         irmaaMagiSeed,
         bridgeYearMask,
         medicareExtrasMonthly,
+        slcsp,
         enrolledPremium,
         workingYearOutsideIncome,
         partBPricingByT,

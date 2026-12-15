@@ -1537,7 +1537,8 @@ export interface RunOutYearPaid {
  *
  * A year with no living spending as entered (`L` = 0) reads `last` as its ratio, its old value, never 0 ÷ 0 and never the
  * 1 a funded year with no living reads. THROWS on a figure that is not finite, a negative `last` or a negative shortfall,
- * tax or premium: the rule's pass catches it and the reading reads unread (KTD6 of the parent plan).
+ * tax or premium, and on a clamped working year's marker (the rule reads no working year): the rule's pass catches it and
+ * the reading reads unread (KTD6 of the parent plan).
  */
 export function runOutYearPaid(read: RunOutYearRead): RunOutYearPaid {
   const { entry, terms, last, runOutDelta } = read
@@ -1554,6 +1555,10 @@ export function runOutYearPaid(read: RunOutYearRead): RunOutYearPaid {
     const surplus = Math.max(0, 0 - (terms.netUnclamped + runOutDelta))
     const living = Math.min(ask, Math.max(0, ask - Math.max(0, entry.shortfall - surplus)))
     return { living, ratio: ratioOf(living) }
+  }
+  if (entry.kind === 'working') {
+    // The rule reads no working year (the plan's A4, R3): the fold reads 1 before the start year and never asks.
+    throw new Error(`[spendingRule] runOutYearPaid: year ${entry.t} is a clamped working year — the rule reads no working year, so nothing asks what it paid`)
   }
   const { federal, state } = entry.tax
   const { acaNet, medicare, medicareExtras } = entry.premiums

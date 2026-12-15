@@ -1226,14 +1226,15 @@ export interface LedgerLoopRow {
  * The year after a run-out (`docs/plans/features/after-run-out-build-spec.md`, KTD1 to KTD4): one year of the tax
  * overlay's run-out tail, pushed into the optional sink `runTaxAwareDecumulation` takes (`TaxYearInputs.runOutTailOut`).
  * On a future whose money runs out in year D the sink receives, in year order, the run-out year's entry
- * ({@link RunOutYearEntry}, `t` = D), then one entry per retired year from D + 1 through the future's last year
- * ({@link RunOutRetiredEntry}); a future that lasts adds nothing. Real dollars. Living spending is never here: the one
+ * ({@link RunOutYearEntry}, `t` = D), then one entry per year from D + 1 through the future's last year: a retired year's
+ * ({@link RunOutRetiredEntry}) or a clamped working year's marker ({@link RunOutWorkingEntry}); a future that lasts adds
+ * nothing. Real dollars. Living spending is never here: the one
  * helper `runOutYearPaid` (`@engine/spendingRule`) forms what a year paid for living from its entry and that year's rule
  * terms (KTD3). It lives in this leaf, never in the overlay: the overlay imports `@engine/spendingRule`, so a type
  * declared there and read by the helper would close an import cycle (`importCycles.test.ts` counts type-only imports).
  * Observe-only: no figure of the run reads it, and a run without the sink never prices a year after its run-out.
  */
-export type RunOutTailEntry = RunOutYearEntry | RunOutRetiredEntry
+export type RunOutTailEntry = RunOutYearEntry | RunOutRetiredEntry | RunOutWorkingEntry
 
 /** The run-out year's entry (KTD4): what the year's depletion test found it could not pay. */
 export interface RunOutYearEntry {
@@ -1245,6 +1246,15 @@ export interface RunOutYearEntry {
    *  at the year's top after any market drop. A floor on what living went unpaid: it counts the tax and premiums on draws
    *  that never happened. The entry carries no tax or premiums of its own: that year paid tax on the whole pool drawn. */
   readonly shortfall: number
+}
+
+/** A clamped working year after the run-out (KTD2 step 3, the plan's U10, A4): a marker that prices nothing. The tail walks
+ *  the year only to carry Medicare's income history through it (the working-year floor's taxable benefit, with the pay
+ *  in its provisional income), so a retired year two years on bills on it. The spending rule reads no working year:
+ *  `runOutYearPaid` throws on this entry, and the fold reads 1 there (R3). */
+export interface RunOutWorkingEntry {
+  readonly t: number
+  readonly kind: 'working'
 }
 
 /** A retired year after the run-out (KTD2 steps 1, 2 and 4): the tax and premiums the year's own income still pays, with
@@ -2220,7 +2230,7 @@ export interface TaxAwareDistribution {
    *  concentrates in the pre-65 ACA years and may barely move the portfolio median. */
   readonly lifetimeNetPremiumReal: readonly number[]
   /** Σ Medicare cost actually paid across the path's funded years (real $; base Part B + IRMAA +
-   *  the Part D / Medigap / MA extras, per enrolled person — `taxOverlay.ts:4430`; P3·U11), an
+   *  the Part D / Medigap / MA extras, per enrolled person — `taxOverlay.ts:4475`; P3·U11), an
    *  addend of the pay-less-tax all-in cost. Same accrual rule as its siblings. */
   readonly lifetimeMedicareCostReal: readonly number[]
   /** The inherited IRAs' summed balance at the path's horizon end (real $; the Act 5 plan's U12) — counted

@@ -178,6 +178,8 @@ export function runEngine(params: SimulationParams, seed: number, options?: RunO
       ...(result.distribution.ledgerRows ? { ledgerRows: result.distribution.ledgerRows } : {}),
       // A lost future's later years as entered (b9-106), beside the rows: structured clone, never the transfer list.
       ...(result.distribution.enteredLivingFromRuleRunOut ? { enteredLivingFromRuleRunOut: result.distribution.enteredLivingFromRuleRunOut } : {}),
+      // …and what the rule's own later years paid there (the year after a run-out, KTD8): the same, by structured clone.
+      ...(result.distribution.ruleLivingFromRunOut ? { ruleLivingFromRunOut: result.distribution.ruleLivingFromRunOut } : {}),
       // P3·U9 — the floor track (param-driven presence): the paths-length depletion array
       // packs as a transferable Int32Array (its buffer joins the enumerated transfer list
       // in `run` below); the verdict rides by clone beside the survivor reading.

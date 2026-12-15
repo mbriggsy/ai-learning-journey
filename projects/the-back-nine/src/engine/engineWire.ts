@@ -194,6 +194,9 @@ export interface ResolvedWire {
   /** A rule-track run's lost future, the plan as entered's living spending from the rule's run-out year on (b9-106;
    *  `Distribution.enteredLivingFromRuleRunOut`): beside `ledgerRows`, plain data by structured clone. */
   readonly enteredLivingFromRuleRunOut?: { readonly fromT: number; readonly living: readonly number[] }
+  /** The same lost future, what the rule's own later years paid for living (the year after a run-out, KTD8;
+   *  `Distribution.ruleLivingFromRunOut`): beside `enteredLivingFromRuleRunOut`, plain data by structured clone. */
+  readonly ruleLivingFromRunOut?: { readonly fromT: number; readonly living: readonly number[] }
   /** P3·U9 — the essentials-floor track in wire form. Present iff the run carried a budget
    *  construct (param-driven, mirroring the value model's presence key). `depletionYears`
    *  is a paths-length Int32Array (carries the −1 NEVER_DEPLETED sentinel) and JOINS the
@@ -274,6 +277,8 @@ export function fromWire(wire: EngineWire): EngineResult {
         ...(wire.ledgerRows ? { ledgerRows: wire.ledgerRows } : {}),
         // A lost future's later years as entered (b9-106): plain data beside the rows, presence-keyed the same way.
         ...(wire.enteredLivingFromRuleRunOut ? { enteredLivingFromRuleRunOut: wire.enteredLivingFromRuleRunOut } : {}),
+        // What the rule's later years paid there (the year after a run-out, KTD8): plain data, presence-keyed the same way.
+        ...(wire.ruleLivingFromRunOut ? { ruleLivingFromRunOut: wire.ruleLivingFromRunOut } : {}),
         // P3·U9 — the floor track widens back to the value model (Int32Array → number[]),
         // exactly like the full track's depletionYears above.
         ...(wire.floor

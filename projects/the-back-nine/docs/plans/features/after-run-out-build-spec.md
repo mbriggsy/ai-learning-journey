@@ -291,6 +291,11 @@ U10 and U11 below are this plan's own units. Gap 9's units are always written "g
   - A short tail handed to the lane's write: the rule reads unread with its reason, every entered field unchanged.
   - The wire round trip carries `ruleLivingFromRunOut`.
 - **Verification:** the tests pass; the timing is in the measure record and the commit message; the commit says `engine identity: predicts none` with its reason (no reading key added; the lane is never recorded).
+- **U3 as built (b9-109, 2026-12-15):**
+  - `RulePass.runOutTail` is present (empty) on every pass `simulate` builds, and `checkedRunOutTail` checks it right after every rule pass, many futures included, inside the pass's `try`: a lasting future carries no entry, a run-out future exactly one per year from D on with the run-out entry first, and no working marker from the start year on. A defect reads the rule unread everywhere, never only at the lane. The fold's `Pick<RulePass, …>` did not need to grow; U4 adds the read.
+  - `fillRunOutTailFromTerms` is the spine's and a tax-off overlay's tail (KTD6). Its run-out-year net is `max(0, netUnclamped + tally.delta[D])` from the start year, the loop's literal net before it. A tax-off overlay with a live HSA can put that net under the opening, so the shortfall is floored at 0 (KTD6's "reads small" at its extreme; tests and direct callers only).
+  - No file tests the wire alone: `ruleLivingFromRunOut`'s round trip sits beside its twin's in `spendingRuleTrack.test.ts`. A planted throw never reaches the result gate (it lands in the future's catch first), so the gate's arm plants `finishRuleReading` (`spendingRuleUnreadSeams.test.ts`).
+  - For a hand fixture with Social Security: a monthly PIA rounds down to the dime (§215(g)), so give the PIA as a whole dime a month, or work the rounding.
 
 ### U4. The fold and the reducer count the paid years
 

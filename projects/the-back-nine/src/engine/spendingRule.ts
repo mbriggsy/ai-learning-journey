@@ -1018,6 +1018,14 @@ export interface RulePass {
   readonly skip: RuleSkipFrame | undefined
   readonly state: RuleState
   readonly tally: RuleFutureTally
+  /** The year after a run-out (`docs/plans/features/after-run-out-build-spec.md`, KTD5, KTD6): the future's run-out tail,
+   *  filled by the pass. On a tax-on overlay it is the sink the rule's own `runTaxAwareDecumulation` call writes
+   *  (`runOutTailOut`); on the spine and a tax-off overlay `simulate` fills it from the rule terms alone, tax and
+   *  premiums 0. Empty for a future that lasts. Optional in the type (the tests' hand-built passes carry none); every
+   *  pass `simulate` builds carries it, and on a run-out future `simulate` checks it holds the run-out year and every
+   *  year after it, with no working marker from the start year on, inside the rule pass's catch (R6). Nothing in the
+   *  fold reads it yet (the plan's U4). */
+  readonly runOutTail?: RunOutTailEntry[]
 }
 
 /** What a year loop is handed for a rule (both loops alike): the entered pass's record to write, or the rule's pass

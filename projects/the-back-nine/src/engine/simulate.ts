@@ -48,6 +48,7 @@ import {
   newRuleReadingBins,
   newRuleState,
   ruleLowerLimitLiving,
+  runOutYearPaid,
   type RuleEnteredRecord,
   type RuleFutureFacts,
   type RulePass,
@@ -85,6 +86,7 @@ import {
   type LedgerYearRow,
   type NamedFuture,
   type PersonInputs,
+  type RunOutTailEntry,
   type SimulationParams,
   type SpendingRule,
   type SpendingRuleRead,
@@ -2631,6 +2633,9 @@ export function simulate(
   // the plan as entered's living spending from the rule's run-out year to the end ({@link Distribution}'s
   // `enteredLivingFromRuleRunOut`). Observe-only: written after the rule's pass, read by nothing in the run.
   let enteredLivingFromRuleRunOut: { readonly fromT: number; readonly living: readonly number[] } | undefined
+  // The year after a run-out (KTD8): on the same lost future, what the rule's own years from its run-out on paid for
+  // living ({@link Distribution}'s `ruleLivingFromRunOut`), written beside the line above, in the same catch.
+  let ruleLivingFromRunOut: { readonly fromT: number; readonly living: readonly number[] } | undefined
 
   for (let p = 0; p < paths; p++) {
     // Death years per person on this path (sampled), then the per-path horizon.
@@ -3063,9 +3068,17 @@ export function simulate(
             params.drawdownPolicy,
             overlayConfig,
             // The rule's track (KTD8): the ledger sink rides THIS pass only when the run asked for the rule's rows.
-            { ...ruleTaxInputs, spendingRule: { pass }, ...(ruleLedger ? { ledgerOut: ruleLedger } : {}) },
+            // The year after a run-out (KTD6): the tail's sink rides this pass alone, and only with tax on (the overlay
+            // refuses it with tax off); a tax-off pass takes the spine's convention below.
+            {
+              ...ruleTaxInputs,
+              spendingRule: { pass },
+              ...(ruleLedger ? { ledgerOut: ruleLedger } : {}),
+              ...(overlayConfig.taxEnabled && pass.runOutTail !== undefined ? { runOutTailOut: pass.runOutTail } : {}),
+            },
             params.drawdownOrder,
           )
+          if (!overlayConfig.taxEnabled) fillRunOutTailFromTerms(pass, ruleRes.depletionYear, withdrawals)
           return {
             depletionYear: ruleRes.depletionYear,
             figures: [ruleRes.terminalReal, ruleRes.totalTaxPaidReal, ruleRes.totalNetPremiumReal, ruleRes.totalMedicareCostReal],
@@ -3119,6 +3132,8 @@ export function simulate(
       if (enteredRecord !== undefined) {
         runRulePass = (pass) => {
           const ruleRes = runDecumulation(initial, realStock, realBond, withdrawals, params.stockWeight, undefined, undefined, stockShocks, { pass })
+          // The year after a run-out (KTD6): the spine's tail, from the rule terms alone, with no change to the loop.
+          fillRunOutTailFromTerms(pass, ruleRes.depletionYear, withdrawals)
           return { depletionYear: ruleRes.depletionYear, figures: [ruleRes.terminalReal] }
         }
       }
@@ -3144,11 +3159,16 @@ export function simulate(
         skip: ruleRun.skip,
         state: newRuleState(),
         tally: newRuleFutureTally(),
+        // The year after a run-out (KTD5, KTD6): the pass fills it; empty where the future lasts.
+        runOutTail: [],
       }
       const plant = rulePlant !== undefined && rulePlant.pathIndex === p ? rulePlant.fault : undefined
       try {
         const out = runRulePass(pass)
         if (plant === 'throw') throw new Error('a fault planted in the rule’s pass (test-only `_spendingRulePlant`)')
+        // The year after a run-out (KTD5, R6): the tail must hold the run-out year and every year after it, with no working
+        // marker from the start year on; a defect throws here, inside the catch, so the rule reads unread.
+        const tail = checkedRunOutTail(pass, out.depletionYear)
         // The test-only plant poisons the terminal the check reads, so the check itself is what a test watches.
         const figures = plant === 'non-finite' ? out.figures.map((x, i) => (i === 0 ? Number.NaN : x)) : out.figures
         if (!figures.every((x) => Number.isFinite(x))) {
@@ -3180,6 +3200,26 @@ export function simulate(
                 living.push(terms.living)
               }
               enteredLivingFromRuleRunOut = { fromT: out.depletionYear, living }
+              // The year after a run-out (KTD8, R11): what the rule's own years paid over the same years, each through the
+              // one helper from the year's tail entry, its rule terms, the rule's last ratio and the run-out year's
+              // recorded delta. A missing figure throws (the catch below reads the rule unread). Observe-only.
+              const last = pass.tally.ratio[out.depletionYear]
+              const runOutDelta = pass.tally.delta[out.depletionYear]
+              if (last === undefined || runOutDelta === undefined) {
+                throw new Error(`[simulate] the rule's run-out year ${out.depletionYear} has no recorded ratio or spending change — a defect`)
+              }
+              const paid: number[] = []
+              for (const entry of tail) {
+                const terms = ruleTerms[entry.t]
+                if (terms === undefined) {
+                  throw new Error(`[simulate] the rule's year ${entry.t} after its run-out has no terms — a defect (a lost future runs out after its start year)`)
+                }
+                paid.push(runOutYearPaid({ entry, terms, last, runOutDelta }).living)
+              }
+              if (paid.length !== living.length) {
+                throw new Error(`[simulate] the rule's later years hold ${paid.length} years where the plan as entered's hold ${living.length} — a defect`)
+              }
+              ruleLivingFromRunOut = { fromT: out.depletionYear, living: paid }
             }
           }
         }
@@ -3328,6 +3368,8 @@ export function simulate(
       ...(ledgerRows && !(ledgerRule && ruleReading !== undefined && 'unread' in ruleReading) ? { ledgerRows } : {}),
       // A lost future's later years as entered ride beside the rule track's rows, under the same condition (b9-106).
       ...(enteredLivingFromRuleRunOut !== undefined && ledgerRows && !(ruleReading !== undefined && 'unread' in ruleReading) ? { enteredLivingFromRuleRunOut } : {}),
+      // What the rule's own later years paid there (the year after a run-out, KTD8): its twin's gate, word for word.
+      ...(ruleLivingFromRunOut !== undefined && ledgerRows && !(ruleReading !== undefined && 'unread' in ruleReading) ? { ruleLivingFromRunOut } : {}),
       // P3·U9 — the essentials-floor track rides iff the budget construct did (param-driven,
       // a genuine second pass; see the FloorTrack contract in model.ts).
       ...(floorDepletionYears
@@ -3371,6 +3413,71 @@ interface RuleRun {
 interface RulePassOutcome {
   readonly depletionYear: DepletionYear
   readonly figures: readonly number[]
+}
+
+/**
+ * The year after a run-out, KTD6: the run-out tail of a rule pass on the spine or a tax-off overlay, which price no tax and
+ * no premium, filled from the rule terms alone into `pass.runOutTail` (the overlay's tax-off arithmetic, so the two loops'
+ * tails agree). Nothing when the future lasts or the pass carries no tail. The run-out year D carries its shortfall: the
+ * year's net on the rule's pass less its opening savings (`tally.opening[D]`), at least 0, read with no change to either
+ * loop. The net is the one `rulePassNet` returned: from the start year `max(0, netUnclamped + tally.delta[D])` (R5t: the
+ * recorded delta forms the same net as the one the money moved by), before it the loop's literal net. Each later year is a
+ * retired year with tax and premiums 0, or a working marker where the year carries no terms (a clamped working year), as
+ * the overlay's tail marks it.
+ *
+ * Its limit, named (KTD6): a tax-off overlay with a live HSA can declare its run-out on the general accounts while the
+ * opening counts the HSA, so the net can sit under the opening and the shortfall reads 0, a floor too small. Only tests and
+ * direct callers build that shape (the app always prices tax).
+ */
+function fillRunOutTailFromTerms(pass: RulePass, depletionYear: DepletionYear, literalNets: readonly number[]): void {
+  const tail = pass.runOutTail
+  if (tail === undefined || depletionYear === NEVER_DEPLETED) return
+  const d = depletionYear
+  const opening = pass.tally.opening[d]
+  const terms = pass.terms[d]
+  const delta = pass.tally.delta[d]
+  const net = d < pass.facts.startYear ? literalNets[d] : terms === undefined || delta === undefined ? undefined : Math.max(0, terms.netUnclamped + delta)
+  if (opening === undefined || net === undefined || !Number.isFinite(opening) || !Number.isFinite(net)) {
+    throw new Error(`[simulate] the run-out year ${d} on the rule's pass has no finite net or opening savings — a defect`)
+  }
+  tail.push({ t: d, kind: 'run-out', shortfall: Math.max(0, net - opening) })
+  for (let t = d + 1; t < pass.terms.length; t++) {
+    tail.push(
+      pass.terms[t] === undefined
+        ? { t, kind: 'working' }
+        : { t, kind: 'retired', tax: { federal: 0, state: 0 }, premiums: { acaNet: 0, medicare: 0, irmaaSurcharge: 0, medicareExtras: 0 } },
+    )
+  }
+}
+
+/**
+ * The year after a run-out, KTD5 (R6): a rule pass's run-out tail as its readers may read it, or a throw inside the rule
+ * pass's catch, so a defect reads the rule unread and never a figure. A future that lasts carries no entry; one that runs
+ * out in year D carries D's run-out entry and then exactly one entry for each year after it through the future's last
+ * year, in order, with no working marker from the start year on (the rule reads no working year, and from its start year
+ * no one works).
+ */
+function checkedRunOutTail(pass: RulePass, depletionYear: DepletionYear): readonly RunOutTailEntry[] {
+  const tail = pass.runOutTail
+  if (tail === undefined) throw new Error('[simulate] the rule’s pass carries no run-out tail — a defect (every pass simulate builds carries one)')
+  if (depletionYear === NEVER_DEPLETED) {
+    if (tail.length !== 0) throw new Error(`[simulate] a future that lasts carries ${tail.length} run-out tail entries — a defect`)
+    return tail
+  }
+  const years = pass.terms.length - depletionYear
+  if (tail.length !== years) {
+    throw new Error(`[simulate] the run-out tail holds ${tail.length} years where the future has ${years} from its run-out year ${depletionYear} — a defect`)
+  }
+  tail.forEach((entry, i) => {
+    const t = depletionYear + i
+    if (entry.t !== t || (i === 0) !== (entry.kind === 'run-out')) {
+      throw new Error(`[simulate] the run-out tail's entry ${i} is year ${entry.t} (${entry.kind}) where year ${t}${i === 0 ? ', the run-out year,' : ''} belongs — a defect`)
+    }
+    if (entry.kind === 'working' && t >= pass.facts.startYear) {
+      throw new Error(`[simulate] the run-out tail marks year ${t} a working year, at or after the rule's start year ${pass.facts.startYear} — a defect`)
+    }
+  })
+  return tail
 }
 
 /**

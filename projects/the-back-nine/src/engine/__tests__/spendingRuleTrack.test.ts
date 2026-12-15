@@ -31,7 +31,8 @@ import { steadyFuture } from '@engine/simulate'
 import { buildLiving, livingFormFrom } from '@ui/screens/profile/drawers/expensesFields'
 import { buildDateInput, buildSpineParams } from '@intake/intakeMap'
 import { DEV_SEEDS } from '@ui/devSeeds'
-import { NEVER_DEPLETED, type DateSearchOutcome, type Distribution, type NamedFuture, type OverlayParams, type PersonInputs, type SimulationParams, type SpendingRule } from '@shared/model'
+import { NEVER_DEPLETED, type DateSearchOutcome, type Distribution, type NamedFuture, type OverlayParams, type PersonInputs, type SimulationParams, type SpendingRule, type SpendingRuleRead } from '@shared/model'
+import { age65AdditionSingle, irmaa, ordinaryBracketsSingle, partB2026, seniorBonus, ssProvisionalThresholds, standardDeductionSingle } from '@engine/constants'
 
 const spy = vi.mocked(simulate)
 beforeEach(() => {
@@ -664,6 +665,236 @@ describe('a lost future’s later years as entered ride beside the rule track’
     const back = fromWire(structuredClone(runEngine(p, 1, { namedFuture: steady, ledgerRows: true, ledgerTrack: 'rule' })))
     if (!back.ok) throw new Error(back.reason)
     expect(back.result.distribution.enteredLivingFromRuleRunOut).toEqual({ fromT: 9, living: [80_000, 80_000, 80_000] })
+  })
+})
+
+// ===========================================================================
+// THE YEAR AFTER A RUN-OUT, U3 (`docs/plans/features/after-run-out-build-spec.md`, KTD8, R11): what the rule's own later
+// years paid on a lost future, beside the plan as entered's
+// ===========================================================================
+
+/** IRS Pub 915 Worksheet 1 (taxable benefits), line by line, at price level 1 (every year here is 2022 to 2026, at or
+ *  before the trend table's anchor, so §86's base amounts are the statute's nominal figures). No tax-exempt interest
+ *  (line 4), no adjustments (line 6). The oracle U2 and U10 used (`runOutTail.test.ts`). */
+const worksheet1 = (benefits: number, otherIncome: number): number => {
+  const th = ssProvisionalThresholds.value.single
+  const line2 = benefits * 0.5
+  const line7 = line2 + otherIncome
+  const line8 = th.fiftyPctOver
+  if (!(line8 < line7)) return 0
+  const line9 = line7 - line8
+  const line10 = th.eightyFivePctOver - th.fiftyPctOver
+  const line11 = Math.max(0, line9 - line10)
+  const line13 = Math.min(line9, line10) / 2
+  const line14 = Math.min(line2, line13)
+  const line16 = line14 + line11 * 0.85
+  return Math.min(line16, benefits * 0.85) // line 18
+}
+/** The federal income tax of a single filer 65 or over on an AGI with no capital gain, at price level 1: the standard
+ *  deduction and the §63(f) addition, and inside its window Schedule 1-A Part V's bonus ($6,000 less 6% of MAGI over its
+ *  start), then the bracket table band by band, each read from `@engine/constants`. */
+const singleFederalByHand = (agi: number, calendarYear: number): number => {
+  const sb = seniorBonus.value
+  const inWindow = calendarYear >= seniorBonus.effectiveFrom! && calendarYear <= seniorBonus.sunsetAfter!
+  const bonus = Math.max(0, sb.perPerson65Plus - sb.phaseOutRatePerDollar * Math.max(0, agi - sb.phaseOutStart.single))
+  const taxable = Math.max(0, agi - (standardDeductionSingle.value + age65AdditionSingle.value + (inWindow ? bonus : 0)))
+  let tax = 0
+  let bandFloor = 0
+  for (const band of ordinaryBracketsSingle.value) {
+    const bandTop = band.upTo === null ? taxable : Math.min(taxable, band.upTo)
+    if (bandTop > bandFloor) tax += (bandTop - bandFloor) * band.rate
+    if (band.upTo === null || taxable <= band.upTo) break
+    bandFloor = band.upTo
+  }
+  return tax
+}
+/** One enrolled single person's Medicare bill for a bill year at or before 2026 on an income year before the anchor: 12 ×
+ *  (the 2026 standard premium plus the Part B and Part D add-ons of the highest tier whose single line the income is
+ *  over). */
+const singleMedicareByHand = (lagged: number): number => {
+  let addOns = 0
+  for (const tier of irmaa.value.tiers) {
+    if (tier.lowerBoundInclusive ? lagged >= tier.singleMagiThreshold : lagged > tier.singleMagiThreshold) addOns = tier.partBSurchargeMonthly + tier.partDSurchargeMonthly
+  }
+  return 12 * (partB2026.value.standardPremiumMonthly + addOns)
+}
+
+describe('the year after a run-out (U3, KTD8): a lost future carries what the rule’s own later years paid, beside the plan as entered’s', () => {
+  /**
+   * THE HOUSEHOLD. One retired person, 68 in 2022 (born 1954, so Medicare from year 0 and Social Security's full age 66),
+   * filing single in no priced state, spending $70,000 a year with no budget, no loan and no held medical. Social Security
+   * $18,000 a year: claimed at 66, the full age for 1954, so the benefit is the PIA, $1,500.00 a month (a whole dime: the
+   * Act rounds a monthly PIA down to the dime, §215(g), so a PIA of $20,000 a year, $1,666.67 a month, would pay $1,666.60).
+   * A fully taxable $32,000 pension, and Medicare's income seed $50,000 for both years before the run. All the savings in
+   * Roth (its draws add no income and no tax), a market of exactly 0 (each mean and spread 0, so every return and the
+   * steady growth are exactly 0 and 1), a five-year window, 2022 to 2026, with no death. Guardrails at a typed 40% start,
+   * its ages past every year, the skip off.
+   *
+   * EACH YEAR'S TAX AND MEDICARE, by hand. Worksheet 1 on $18,000 of benefits and $32,000 of pension: line 7 $41,000, over
+   * the single base amount by $16,000 (line 9); line 11 $7,000, line 14 $4,500, line 16 $4,500 + 85% of $7,000 = $10,450,
+   * under line 17's $15,300, so $10,450 is taxable and the AGI is $42,450 (also the year's Medicare income: a Roth draw adds
+   * none). 2022 to 2024: the single deduction and the 65+ addition leave $24,300 taxable, 10% of the first bracket plus 12%
+   * of $11,900: $2,668. 2025 and 2026: the senior bonus adds the whole $6,000 (the AGI is far under its start), $18,300
+   * taxable: $1,948. Medicare: every year bills under the first single line (years 0 and 1 on the $50,000 seed, later years
+   * on the loop's own $42,450), so 12 × the standard premium, written M (about $2,434.80). Each year's Roth draw is its net
+   * plus that tax plus M (the draw itself is untaxed).
+   *
+   * THE PLAN AS ENTERED: each year nets $70,000 − $32,000 − $18,000 = $20,000 and draws $22,668 + M (about $25,102.80) in
+   * 2022 to 2024, $21,948 + M (about $24,382.80) in 2025 and 2026: about $124,074 in all. From $130,000 it lasts all five
+   * years (about $5,926 left); from $110,000 it runs out in year 4 (year 4 opens with about $10,308.80).
+   *
+   * THE RULE'S PASS from $130,000 (the scale is 40% over the start year's own rate, 25,102.80 ÷ 130,000 ≈ 0.1931, so about
+   * 2.0715; the level line is 80% of 40%, 32%):
+   *   year 0: x = 1 ÷ the scale ≈ 0.483, under 0.8, and the rate ≈ 0.193 is under the level line: a raise, m = 1.1.
+   *   year 1: nets $27,000 (the 10% raise on $70,000), draws $29,668 + M ≈ $32,102.80 from $104,897.20. The steady path
+   *     stepped on the plan's own draw is the same $104,897.20, so x = 1.1 ÷ 2.0715 ≈ 0.531, and the rate ≈ 0.306 is under
+   *     32%: a raise, m = 1.21.
+   *   year 2: nets $34,700, draws $37,368 + M ≈ $39,802.80 from $72,794.40; the steady path is $79,794.40, x ≈ 1.21 ×
+   *     1.0962 ÷ 2.0715 ≈ 0.640 (no cut, under 1.2), but the rate ≈ 0.547 is over 32%: no raise.
+   *   year 3: opens with $32,991.60 against a draw of $34,700 + $1,948 + M ≈ $39,082.80: the money runs out, D = 3, with
+   *     $6,091.20 unpaid (the depletion test's own figures, KTD4). The plan as entered lasts: a lost future.
+   * From $110,000 the rule runs out in year 3 too (a raise in year 0; in years 1 and 2 the rate ≈ 0.378 and ≈ 0.608 is over
+   * the level line; year 3 opens with about $20,691.60 against about $31,382.80) and the plan as entered in year 4: both
+   * run out.
+   */
+  const H = 5
+  const person: PersonInputs = { sex: 'female', currentAge: 68, birthYear: 1954, retirementAge: 65, earnedIncomeReal: 0, pia: 18_000, socialSecurityClaimAge: 66 }
+  const ZERO_MARKET = { stock: { mean: 0, stdDev: 0 }, bond: { mean: 0, stdDev: 0 }, inflation: { mean: 0.03, stdDev: 0 }, stockBondCorrelation: 0, space: 'simple', returnsAreReal: true } as const
+  const plan = (portfolio: number, startingRate: 'calculated' | number): SimulationParams => ({
+    initialPortfolio: portfolio,
+    annualSpendingReal: 70_000,
+    stockWeight: 1,
+    people: [person],
+    survivorSpendingRatio: 0.75,
+    drawdownPolicy: 'proportional',
+    market: ZERO_MARKET,
+    paths: 1,
+    maxHorizonYears: H,
+    longevityMode: 'fixed-horizon',
+    overlay: {
+      taxEnabled: true,
+      rmdEnabled: false,
+      startCalendarYear: 2022,
+      buckets: { taxable: 0, pretax: 0, roth: portfolio },
+      filing: 'single',
+      healthcareEnabled: true,
+      irmaaMagiSeed: [50_000, 50_000],
+      income: { incomeByPerson: [{ grossFull: new Array<number>(H).fill(32_000), taxableFull: new Array<number>(H).fill(32_000) }] },
+    },
+    spendingRule: { ...GUARDRAILS, cutBeforeAge: 90, raiseBeforeAge: 90, skipInflationAfterLoss: false, startingRate, holdFigureReal: 42_000 },
+  })
+  const steady = { stockZ: new Array<number>(H).fill(0), bondZ: new Array<number>(H).fill(0), longevityU: [0.5] }
+  const run = (p: SimulationParams, ledgerTrack: 'full' | 'rule' = 'rule') => dist(simulate(p, 1, { namedFuture: steady, ledgerRows: true, ledgerTrack }))
+
+  // The hand figures (worked in the comment above), each from the outside rule, never an engine output.
+  const AGI = 32_000 + worksheet1(18_000, 32_000)
+  const M = singleMedicareByHand(50_000)
+  const TAX_EARLY = singleFederalByHand(AGI, 2024)
+  const TAX_LATE = singleFederalByHand(AGI, 2025)
+  /** The rule's run-out year: its ask is the plan's $70,000 raised twice, $84,700; it was short its draw less its
+   *  opening, nothing of it covered by income (the year's net is above 0, so no surplus: KTD4). */
+  const OPENING_3 = 130_000 - (20_000 + TAX_EARLY + M) - (27_000 + TAX_EARLY + M) - (34_700 + TAX_EARLY + M)
+  const SHORT_3 = 34_700 + TAX_LATE + M - OPENING_3
+  const PAID_3 = 70_000 + 14_700 - SHORT_3
+  /** Year 4 (D + 1, a retired year): the income less the held medical and the loans is $50,000 (living − netUnclamped =
+   *  $70,000 − $20,000), less the tail's tax on that income alone ($1,948, 2026) and its Medicare (billed on year 2's
+   *  $42,450: M); the cap, 1.21 × $70,000 = $84,700, is far above. */
+  const MEDICARE_4 = singleMedicareByHand(AGI)
+  const PAID_4 = 70_000 - 20_000 - singleFederalByHand(AGI, 2026) - MEDICARE_4
+
+  it('the hand figures: AGI $42,450, tax $2,668 then $1,948, Medicare 12 × the standard premium; the run-out year $78,608.80, the next $45,617.20', () => {
+    expect(AGI).toBeCloseTo(42_450, 9)
+    expect([TAX_EARLY, TAX_LATE, singleFederalByHand(AGI, 2026)].map((x) => Math.round(x * 100) / 100)).toEqual([2_668, 1_948, 1_948])
+    expect(M).toBeCloseTo(12 * partB2026.value.standardPremiumMonthly, 9)
+    expect(MEDICARE_4).toBe(M)
+    expect(OPENING_3).toBeCloseTo(32_991.6, 6)
+    expect(SHORT_3).toBeCloseTo(6_091.2, 6)
+    expect(PAID_3).toBeCloseTo(78_608.8, 6)
+    expect(PAID_4).toBeCloseTo(45_617.2, 6)
+  })
+
+  it('the lost future: the rule runs out in year 3 while the plan lasts; its years 3 and 4 paid $78,608.80 and $45,617.20 (tax and Medicare both charged)', () => {
+    const d = run(plan(130_000, 0.4))
+    const rows = d.ledgerRows!
+    // D first, on both passes: the rule's track ends on its run-out row in year 3; as entered the run lasts.
+    expect([rows.at(-1)!.t, rows.at(-1)!.ranOut, d.depletionYears[0]], '[test setup] the rule runs out in year 3; as entered the plan lasts').toEqual([3, true, NEVER_DEPLETED])
+    // The two raises and the held third, as worked: the run-out row records the rule's ask, 1.21 × $70,000.
+    expect(rows.map((r) => r.ruleYear!.livingEntered)).toEqual([70_000, 70_000, 70_000, 70_000])
+    expect(rows.at(-1)!.ruleYear!.livingTaken).toBeCloseTo(84_700, 6)
+    expect(d.enteredLivingFromRuleRunOut).toEqual({ fromT: 3, living: [70_000, 70_000] })
+    const paid = d.ruleLivingFromRunOut
+    expect(paid?.fromT).toBe(3)
+    expect(paid!.living).toHaveLength(2)
+    // The run-out year's living paid (KTD4): the ask less what the year could not pay. The solve's ~1e-6 residual rides
+    // each year's draw, so the figures are read to the tenth of a cent.
+    expect(paid!.living[0]).toBeCloseTo(PAID_3, 3)
+    expect(paid!.living[0]).toBeLessThan(84_700)
+    // The year after: the income left once its tax and Medicare are paid. Each is charged: the figure sits under the
+    // $50,000 the income leaves with neither, and under it less either one alone.
+    expect(paid!.living[1]).toBeCloseTo(PAID_4, 3)
+    expect(singleFederalByHand(AGI, 2026)).toBeGreaterThan(0)
+    expect(MEDICARE_4).toBeGreaterThan(0)
+    expect(paid!.living[1]).toBeLessThan(50_000 - MEDICARE_4 - 1)
+    expect(paid!.living[1]).toBeLessThan(50_000 - singleFederalByHand(AGI, 2026) - 1)
+  })
+
+  it('the cap (A2): where a later year’s income would pay more than the rule’s last ask, the year reads that ask, 1.21 × $70,000', () => {
+    // The same household with its pension raised to $120,000 from year 4, after the run-out: years 0 to 3 are unchanged
+    // (the run-out year settles nothing, so no year reads year 4's terms before it), so D is still 3. Year 4 by hand:
+    // Worksheet 1 on $18,000 of benefits and $120,000 of pension reaches line 17, 85% of the benefit, $15,300; AGI $135,300;
+    // its tax from the single oracle, and Medicare billed on year 2's $42,450 (M). What is left is over the cap, so the
+    // year reads the cap, the rule's last ask: 1.21 × $70,000 = $84,700 (never the plan's $70,000).
+    const base = plan(130_000, 0.4)
+    const pension = [32_000, 32_000, 32_000, 32_000, 120_000]
+    const p: SimulationParams = { ...base, overlay: { ...base.overlay!, income: { incomeByPerson: [{ grossFull: pension, taxableFull: pension }] } } }
+    const agi4 = 120_000 + worksheet1(18_000, 120_000)
+    expect(agi4).toBeCloseTo(135_300, 9)
+    const left4 = 18_000 + 120_000 - singleFederalByHand(agi4, 2026) - M
+    expect(left4).toBeGreaterThan(84_700 + 1_000)
+    const d = run(p)
+    expect([d.ledgerRows!.at(-1)!.t, d.depletionYears[0]], '[test setup] the rule still runs out in year 3; as entered the plan lasts').toEqual([3, NEVER_DEPLETED])
+    expect(d.ruleLivingFromRunOut!.living[0]).toBeCloseTo(PAID_3, 3)
+    expect(d.ruleLivingFromRunOut!.living[1]).toBeCloseTo(84_700, 6)
+  })
+
+  it('absent on every other future, each beside a sibling where it is present: a rule that lasts, both run out, the full track, many futures, an unread rule', () => {
+    const lost = plan(130_000, 0.4)
+    // The sibling every arm below is read against: the lost future carries both keys.
+    const present = run(lost)
+    expect(['enteredLivingFromRuleRunOut' in present, 'ruleLivingFromRunOut' in present]).toEqual([true, true])
+    // A rule that lasts: the worked-out start on a market of 0 reads x = 1 every year, so it never moves and lasts as the
+    // plan does (its sibling: the same household at the typed 40% start, above).
+    const lasts = run(plan(130_000, 'calculated'))
+    expect([lasts.ledgerRows!.at(-1)!.ranOut, lasts.depletionYears[0]], '[test setup] both last').toEqual([false, NEVER_DEPLETED])
+    expect('ruleLivingFromRunOut' in lasts).toBe(false)
+    // $110,000: the plan as entered runs out too (year 4; the rule in year 3), so the future is not lost.
+    const both = run(plan(110_000, 0.4))
+    expect([both.ledgerRows!.at(-1)!.t, both.depletionYears[0]], '[test setup] the rule runs out in year 3, the plan in year 4').toEqual([3, 4])
+    expect('ruleLivingFromRunOut' in both).toBe(false)
+    // The lost plan on the plan-as-entered track, and over many futures with no ledger (on a market of 0 every future is
+    // the named one's, so each of the 20 is lost).
+    expect('ruleLivingFromRunOut' in run(lost, 'full')).toBe(false)
+    const many = dist(simulate({ ...lost, paths: 20 }, 1))
+    expect((many.rule as SpendingRuleRead).depletionYears.every((y) => y === 3), '[test setup] every one of the 20 futures loses its rule in year 3').toBe(true)
+    expect('ruleLivingFromRunOut' in many).toBe(false)
+    // A rule pass that cannot be read takes its rows and this with it (KTD6).
+    const unread = dist(simulate({ ...lost, _spendingRulePlant: { pathIndex: 0, fault: 'throw' } }, 1, { namedFuture: steady, ledgerRows: true, ledgerTrack: 'rule' }))
+    expect(unread.rule !== undefined && 'unread' in unread.rule).toBe(true)
+    expect(['ledgerRows' in unread, 'enteredLivingFromRuleRunOut' in unread, 'ruleLivingFromRunOut' in unread]).toEqual([false, false, false])
+  })
+
+  it('crosses the wire unchanged, beside its twin (two figures, each above 0 and apart)', async () => {
+    const { runEngine, fromWire } = await import('@engine/engineProtocol')
+    const p = plan(130_000, 0.4)
+    const options = { namedFuture: steady, ledgerRows: true, ledgerTrack: 'rule' } as const
+    const back = fromWire(structuredClone(runEngine(p, 1, options)))
+    if (!back.ok) throw new Error(back.reason)
+    const direct = dist(simulate(p, 1, options)).ruleLivingFromRunOut!
+    expect(direct.living[0]).toBeGreaterThan(0)
+    expect(direct.living[1]).toBeGreaterThan(0)
+    expect(direct.living[0]).not.toBe(direct.living[1])
+    expect(back.result.distribution.ruleLivingFromRunOut).toStrictEqual(direct)
+    expect(back.result.distribution.enteredLivingFromRuleRunOut).toEqual({ fromT: 3, living: [70_000, 70_000] })
   })
 })
 

@@ -35,7 +35,25 @@ start-up; this node base is the engine's own time, which is what the tail adds t
 
 ## U3 and U4: the timings and U4's compare
 
-Owed (U3, U4).
+**U3 (2026-12-15, b9-109).** U1's probe, rerun unchanged with the same command, after every other check of the unit.
+**Measured on the working tree on `b53c2b35a`** (U10 committed, U3's change not yet committed: the rule's pass hands
+the overlay the tail's sink in every candidate of the search, the lane's figure, and the spine and tax-off fill), on
+the replacement Lenovo with nothing else using the CPU (a 5-second sample beforehand: no process above 0.5 s), 7.4 GB
+of memory free:
+
+| Run | Time | Outcome |
+|---|---|---|
+| 1 | 90.7 s | `7a6d188cd98be4d2`, dates, rule read |
+| 2 | 91.9 s | `7a6d188cd98be4d2`, dates, rule read |
+| 3 | 91.8 s | `7a6d188cd98be4d2`, dates, rule read |
+| **Median** | **91.8 s** | |
+
+**Stop condition 4:** 91.8 s against the 106.1 s line, 3.8% over U1's 88.4 s base. It holds.
+
+**The outcome:** the same hash as U1's, `7a6d188cd98be4d2`. Nothing on the many-futures path reads the tail (KTD9), and
+the tail threw in no candidate's rule pass (a throw would read the rule unread and void its date, which moves the hash).
+
+**U4:** its timing and its field-by-field compare against U10's commit are owed (U4).
 
 ## U5: the routing, measured before any word
 

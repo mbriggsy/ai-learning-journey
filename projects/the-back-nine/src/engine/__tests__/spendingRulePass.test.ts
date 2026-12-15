@@ -74,8 +74,27 @@ vi.mock('@engine/longevity', async (importOriginal) => {
     },
   }
 })
+/** The year after a run-out (U3): a pass-through around the fold that copies what each future's rule pass handed it (its
+ *  run-out tail, its openings and recorded deltas), so a test can read the tail `simulate` built on a loop that writes
+ *  none of its own (the spine, a tax-off overlay). Off, it records nothing; it never changes the fold's inputs. */
+const foldSeen: { on: boolean; passes: { tail: unknown; opening: number[]; delta: number[]; depletionYear: number }[] } = { on: false, passes: [] }
+vi.mock('@engine/spendingRule', async (importOriginal) => {
+  const real = await importOriginal<typeof import('@engine/spendingRule')>()
+  return {
+    ...real,
+    foldRuleFuture: (...args: Parameters<typeof real.foldRuleFuture>) => {
+      const [, , pass, , depletionYear] = args
+      if (foldSeen.on) {
+        foldSeen.passes.push({ tail: structuredClone((pass as RulePass).runOutTail), opening: [...pass.tally.opening], delta: [...pass.tally.delta], depletionYear })
+      }
+      return real.foldRuleFuture(...args)
+    },
+  }
+})
 afterEach(() => {
   zeroHorizon.on = false
+  foldSeen.on = false
+  foldSeen.passes = []
 })
 
 /** RightCapital's Guardrails defaults (R1), the skip on. */
@@ -164,6 +183,9 @@ describe('with a rule present, the entered pass and the essentials pass are the 
     ['`budget`, Floor and Ceiling', seed('budget', 150), FLOOR_AND_CEILING],
     ['`retired` (tax on, no budget: a hold figure), Guardrails', seed('retired', 150), GUARDRAILS],
     ['`inherited` (an HSA and two inherited IRAs), Guardrails', seed('inherited', 120), GUARDRAILS],
+    // The year after a run-out (U3): the shipped `inherited` rule never runs out at 120 futures, so its HSA and inherited
+    // run-out captures ride no tail above; a typed 20% start raises until the rule runs out on some of them.
+    ['`inherited`, Guardrails at a typed 20% start (its rule runs out: the HSA and inherited tails)', seed('inherited', 120), { ...GUARDRAILS, startingRate: 0.2 }],
     ['`health` (pre-65 marketplace years, the survivor medical lean), Floor and Ceiling', seed('health', 120), FLOOR_AND_CEILING],
     ['`mortgage` (a loan), Guardrails', seed('mortgage', 120), GUARDRAILS],
   ] as const) {
@@ -181,6 +203,12 @@ describe('with a rule present, the entered pass and the essentials pass are the 
       const r = read(reading)
       expect(r.depletionYears).toHaveLength(base.paths)
       expect(sum(r.yearsAbovePlan) + sum(r.cuts) + sum(r.yearsAtLowerBound) + sum(r.skips)).toBeGreaterThan(0)
+      // The year after a run-out (U3): the rule's pass ran out on some of these futures, so its tail was priced there
+      // (the overlay's sink on a tax-on arm, the spine's convention on the spine), and still nothing above moved.
+      // (Not the shipped `inherited` arm, whose rule lasts everywhere: the arm after it carries its tails.)
+      if (label !== '`inherited` (an HSA and two inherited IRAs), Guardrails') {
+        expect(r.depletionYears.some((y) => y !== NEVER_DEPLETED), 'the rule runs out on some future, so its tail was priced').toBe(true)
+      }
     })
   }
 
@@ -193,6 +221,84 @@ describe('with a rule present, the entered pass and the essentials pass are the 
       expect(ruled.ledgerRows).toEqual(without.ledgerRows)
       expect(ruled.ledgerRows!.length).toBeGreaterThan(0)
     }
+  })
+})
+
+// ===========================================================================
+// THE YEAR AFTER A RUN-OUT, U3 (KTD6): the spine and a tax-off overlay fill the rule pass's tail from the rule terms alone
+// ===========================================================================
+describe('the year after a run-out (U3, KTD6): the spine and a tax-off overlay carry the tail by their own convention, tax and premiums 0', () => {
+  /**
+   * One person, 70, no Social Security, spending $50,000 a year with no budget, $200,000 of savings, a market of exactly 0
+   * (each mean and spread 0: every return 0, the steady growth 1), a five-year window with no death; Guardrails at a typed
+   * 50% start, its ages past every year, the skip off.
+   *
+   * THE RULE'S PASS, by hand. The start year's own rate is 50,000 ÷ 200,000 = 25%, so the scale is 50% ÷ 25% = 2 and the
+   * level line 80% of 50%, 40%.
+   *   year 0: x = 1 ÷ 2 = 0.5, under 0.8, and 25% is under 40%: a raise, m = 1.1.
+   *   year 1: opens with $150,000 (the steady path the same $150,000), nets $55,000; x = 1.1 ÷ 2 = 0.55, and 55,000 ÷
+   *     150,000 ≈ 36.7% is under 40%: a raise, m = 1.21.
+   *   year 2: opens with $95,000, nets $60,500 (the plan's $50,000 plus the recorded $10,500); the steady path is $100,000,
+   *     x = 1.21 × 100,000 ÷ 95,000 ÷ 2 ≈ 0.637, and 60,500 ÷ 95,000 ≈ 63.7% is over 40%: no raise.
+   *   year 3: opens with $34,500 (its opening savings, `tally.opening[3]`) against a net of $60,500: the money runs out,
+   *     D = 3. Its shortfall is that net less the opening, $60,500 − $34,500 = $26,000 (the plan as entered's net would
+   *     give $15,500, and its opening $50,000, so neither can stand in for the rule's).
+   * The tail: the run-out year with its $26,000, then year 4, a retired year with tax and premiums 0.
+   */
+  const H = 5
+  const ZERO_MARKET: MarketAssumptions = { stock: { mean: 0, stdDev: 0 }, bond: { mean: 0, stdDev: 0 }, inflation: { mean: 0, stdDev: 0 }, stockBondCorrelation: 0, space: 'simple', returnsAreReal: true }
+  const spine: SimulationParams = {
+    initialPortfolio: 200_000,
+    annualSpendingReal: 50_000,
+    stockWeight: 1,
+    people: [retiree({ pia: 0 })],
+    survivorSpendingRatio: 0.75,
+    drawdownPolicy: 'proportional',
+    market: ZERO_MARKET,
+    paths: 1,
+    maxHorizonYears: H,
+    longevityMode: 'fixed-horizon',
+    spendingRule: { ...GUARDRAILS, cutBeforeAge: 90, raiseBeforeAge: 90, skipInflationAfterLoss: false, startingRate: 0.5, holdFigureReal: 30_000 },
+  }
+  /** The same household on the tax overlay with tax off: the overlay's tax-off arithmetic is the spine's. */
+  const taxOff: SimulationParams = { ...spine, overlay: { taxEnabled: false, rmdEnabled: false, startCalendarYear: 2026, buckets: { taxable: 0, pretax: 0, roth: 200_000 }, filing: 'single' } }
+  const ZERO_YEAR = { tax: { federal: 0, state: 0 }, premiums: { acaNet: 0, medicare: 0, irmaaSurcharge: 0, medicareExtras: 0 } }
+
+  const seen = (p: SimulationParams) => {
+    foldSeen.on = true
+    foldSeen.passes = []
+    const d = dist(simulate(p, 1))
+    foldSeen.on = false
+    expect(foldSeen.passes, '[test setup] one future, one fold').toHaveLength(1)
+    return { d, pass: foldSeen.passes[0]! }
+  }
+
+  for (const [label, p] of [
+    ['the spine', spine],
+    ['a tax-off overlay', taxOff],
+  ] as const) {
+    it(`${label}: the run-out year carries its net less its opening, $26,000, and year 4 tax and premiums 0`, () => {
+      const { d, pass } = seen(p)
+      // D first: the rule runs out in year 3.
+      expect(pass.depletionYear).toBe(3)
+      expect(read(d.rule).depletionYears).toEqual([3])
+      // The two figures the shortfall reads, by hand: the opening $34,500 and the recorded change $10,500 (1.21 × $50,000
+      // less $50,000), so the net $60,500.
+      expect(pass.opening[3]).toBeCloseTo(34_500, 9)
+      expect(pass.delta[3]).toBeCloseTo(10_500, 9)
+      expect(pass.tail).toEqual([{ t: 3, kind: 'run-out', shortfall: expect.closeTo(26_000, 9) as number }, { t: 4, kind: 'retired', ...ZERO_YEAR }])
+    })
+  }
+
+  it('the reading reduces to the spine: the tax-off overlay’s reading and tail are the spine’s', () => {
+    const a = seen(spine)
+    const b = seen(taxOff)
+    expect(b.d.rule).toEqual(a.d.rule)
+    expect(b.d.depletionYears).toEqual(a.d.depletionYears)
+    expect(b.pass.tail).toEqual(a.pass.tail)
+    // Presence (insight 029): the tails compared are not empty, the future's rule runs out in year 3 on both loops.
+    expect(read(a.d.rule).depletionYears).toEqual([3])
+    expect(a.pass.tail).toHaveLength(2)
   })
 })
 

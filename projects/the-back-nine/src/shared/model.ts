@@ -2515,6 +2515,16 @@ export interface Distribution {
    *  future; absent on every other run (no rule, another track, a rule that lasts, a plan as entered that runs out, an
    *  unread rule). Observe-only: nothing in the run reads it; Retirement Details' key figure sums it. */
   readonly enteredLivingFromRuleRunOut?: { readonly fromT: number; readonly living: readonly number[] }
+  /** The year after a run-out (`docs/plans/features/after-run-out-build-spec.md`, KTD8, R11): on the same LOST future,
+   *  what the rule's own later years paid for living, `living[i]` for year `fromT + i`, from the rule's run-out year
+   *  (`fromT`, the same year as {@link enteredLivingFromRuleRunOut}'s) through the future's last year, real dollars. Each
+   *  is the one helper `runOutYearPaid`'s figure (`@engine/spendingRule`) from the rule pass's run-out tail and that
+   *  year's rule terms: the first, the run-out year's ask less what its depletion test found unpaid (a floor, partly
+   *  paid from the last savings); each later one the year's other income less its income tax, premiums, held medical
+   *  and loans, at least 0 and capped at the rule's last ask. PRESENT exactly where {@link enteredLivingFromRuleRunOut}
+   *  is (beside the rule track's `ledgerRows` on such a future), absent on every other run, an unread rule's included.
+   *  Observe-only: nothing in the run reads it. */
+  readonly ruleLivingFromRunOut?: { readonly fromT: number; readonly living: readonly number[] }
 }
 
 /** The resolved engine output. */

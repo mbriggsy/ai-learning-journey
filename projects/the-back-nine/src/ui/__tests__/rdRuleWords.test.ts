@@ -104,7 +104,7 @@ const SLOT_WORDS: Readonly<Record<string, string>> = {
   ].join(' '),
   rdRuleStarts: slots.rdRuleStarts(2033),
   rdRuleNoRails: (['ran-out-as-entered', 'no-entered-dollars', 'no-steady-savings', 'no-reading'] as const).map((c) => slots.rdRuleNoRails(c, [2044])).join(' '),
-  rdRuleTotal: [slots.rdRuleTotal('Guardrails', '1,120,000', 2026, 2049, '1,370,000'), slots.rdRuleTotal('Guardrails', '60,000', 2026, 2026, '60,000'), slots.rdRuleTotal('Guardrails', '1,310,000', 2026, 2042, '1,010,000', { from: 2043, through: 2049, fig: '360,000' }), slots.rdRuleTotal('Floor and Ceiling', '60,000', 2026, 2026, '60,000', { from: 2027, through: 2027, fig: '51,500' })].join(' '),
+  rdRuleTotal: [slots.rdRuleTotal('Guardrails', '1,120,000', 2026, 2049, '1,370,000'), slots.rdRuleTotal('Guardrails', '60,000', 2026, 2026, '60,000'), slots.rdRuleTotal('Guardrails', '1,310,000', 2026, 2042, '1,010,000', { from: 2043, through: 2049, fig: '360,500', ruleFig: '86,220', allTaken: '1,396,220', allEntered: '1,370,500' }), slots.rdRuleTotal('Floor and Ceiling', '60,000', 2026, 2026, '60,000', { from: 2027, through: 2027, fig: '51,500', ruleFig: '14,800', allTaken: '74,800', allEntered: '111,500' })].join(' '),
   rdRuleCounts: [slots.rdRuleCounts(2, 0, 5), slots.rdRuleCounts(2, 0, null)].join(' '),
   rdRuleRanOut: [slots.rdRuleRanOut(2052, 'ages 91 and 89', true, 'Guardrails'), slots.rdRuleRanOut(2043, 'ages 85 and 83', false, 'Guardrails', { ages: 'Alex’s age 91', year: 2049 })].join(' '),
   rdRuleLimitsRanOut: [slots.rdRuleLimitsRanOut(2052, 'ages 91 and 89', true, 'Floor and Ceiling'), slots.rdRuleLimitsRanOut(2047, 'Sam’s age 86', true, 'Floor and Ceiling', { ages: 'Sam’s age 91', year: 2052 })].join(' '),

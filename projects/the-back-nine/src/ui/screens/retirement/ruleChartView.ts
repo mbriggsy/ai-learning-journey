@@ -29,7 +29,7 @@ import { buildYTicks, niceLattice } from '@viz/bandData'
 import type { GuardrailsSettings, LedgerRuleYear, LedgerYearRow, RuleHeldRecord, RuleNoRailsCause, SpendingRule } from '@shared/model'
 import { copy, slots, type RuleRoughLead } from '../../copy'
 import { styleName } from '../../spendingStyleName'
-import { formatDeltaDollar, formatEnteredDollar, mmAxisFormatterFor, subtractableDollarBlock } from '../../money'
+import { addableDollarBlock, formatDeltaDollar, formatEnteredDollar, mmAxisFormatterFor, subtractableDollarBlock } from '../../money'
 import type { PartView, RuleYield } from '../../workbench/whatIfRun'
 import type { RuleLineEnd, TableMeta } from '../../workbench/tableRun'
 import type { ComparisonAxis } from '../tax/taxRunsView'
@@ -56,9 +56,12 @@ export type RuleRows =
       /** Each future's later years as entered where it is lost (`RuleYield`'s `enteredLivingFromRuleRunOut`, b9-106): the
        *  plan as entered's living spending from the rule's run-out year on. Absent: none, and nothing is said. */
       readonly enteredLivingFromRuleRunOut?: { readonly steady: EnteredLater | undefined; readonly rough: EnteredLater | undefined }
+      /** The same lost futures' later years WITH the rule (`RuleYield`'s `ruleLivingFromRunOut`, the after-run-out plan's
+       *  U7): what the rule's own run paid for living from its run-out year on, the engine's figure. Absent: none. */
+      readonly ruleLivingFromRunOut?: { readonly steady: EnteredLater | undefined; readonly rough: EnteredLater | undefined }
     }
 
-/** A lost future's later years as entered: `living[i]` is the plan as entered's living spending in `fromYear + i`. */
+/** A lost future's later years, as entered or with the rule: `living[i]` is that side's living spending in `fromYear + i`. */
 export interface EnteredLater {
   readonly fromYear: number
   readonly living: readonly number[]
@@ -100,6 +103,7 @@ export function ruleRowsOf(steady: PartView<RuleYield>, rough: PartView<RuleYiel
     answerKey: steady.answerKey,
     enteredRanOut: { steady: s.enteredRanOut, rough: r.kind === 'rows' ? r.enteredRanOut : undefined },
     enteredLivingFromRuleRunOut: { steady: s.enteredLivingFromRuleRunOut, rough: r.kind === 'rows' ? r.enteredLivingFromRuleRunOut : undefined },
+    ruleLivingFromRunOut: { steady: s.ruleLivingFromRunOut, rough: r.kind === 'rows' ? r.ruleLivingFromRunOut : undefined },
   }
 }
 
@@ -362,6 +366,12 @@ function livingSums(drawn: readonly LedgerYearRow[]): { readonly taken: number; 
  * (`subtractableDollarBlock`, U10's second read, D-W5): at the key figure's own grain the walk's Floor and Ceiling
  * household printed $1,100,000 and $970,000 beside a price of $140,000. No price where it rounds to $0 at the key
  * figure's grain (a future the rule moved nothing in), and every other line keeps that grain.
+ *
+ * A LOST FUTURE'S LATER YEARS (b9-106's follow-up; the after-run-out plan's U7): the drawn years stop at the rule's
+ * run-out, while both sides go on to the plan's last year, so the line goes on with each side's own later years from the
+ * lane (the plan as entered's `enteredLivingFromRuleRunOut`, the rule's own `ruleLivingFromRunOut`, the engine's figures,
+ * summed and never worked out here), over exactly the same years (insight 175), then the two in all. Every figure of
+ * that line prints on one grain on which each total is the sum of its printed parts (`addableDollarBlock`).
  */
 function keyFigures(input: RuleChartInput, shown: readonly LedgerYearRow[], drawn: readonly LedgerYearRow[], rule: string): { readonly total: string | null; readonly asEntered: string | null } {
   const { meta } = input.rows
@@ -369,7 +379,6 @@ function keyFigures(input: RuleChartInput, shown: readonly LedgerYearRow[], draw
   const ranOutRow = drawn.find((r) => ry(r).ranOutAsEntered === true || ry(r).noRailsCause === 'ran-out-as-entered')
   const lasts = ranOutRow === undefined && shown.at(-1)?.ranOut !== true && input.rows.enteredRanOut?.[input.future] === null
   const priced = lasts && sums !== null && formatDeltaDollar(sums.entered - sums.taken) !== '0'
-  const fig = priced ? subtractableDollarBlock(sums.entered, sums.taken) : formatDeltaDollar
   // The rule's own run ran out and no drawn row carries the record (U11's B1): the lane's year, where it is one. The rule's
   // run ended in or before it (an earlier entered run-out year leaves the record on a drawn row), so it is said as that year,
   // and how many years after the rule's. Where the lane says the plan as entered lasts (null, never an absent fact), the
@@ -380,13 +389,36 @@ function keyFigures(input: RuleChartInput, shown: readonly LedgerYearRow[], draw
   const enteredOut = input.rows.enteredRanOut?.[input.future]
   const after = ranOutRow === undefined && ruleOut !== null && typeof enteredOut === 'number' ? enteredOut : null
   const lost = ranOutRow === undefined && ruleOut !== null && enteredOut === null
-  // On a lost future the key figure's two sums stop where the rule's drawn years do, while the plan as entered goes on
-  // paying (b9-106's follow-up): the lane's own later years as entered, summed on the key figure's grain, only where
-  // they start on the rule's run-out year (never aligned or inferred here).
+  // On a lost future the key figure's two sums stop where the rule's drawn years do, while both sides go on (b9-106's
+  // follow-up): the lane's own later years as entered, only where they start on the rule's run-out year (never aligned or
+  // inferred here), and the rule's own over the very same years. The engine writes the rule's list exactly where it writes
+  // the entered one (`Distribution.ruleLivingFromRunOut`), so one missing or over other years is a defect, thrown: the
+  // line would otherwise stop at the run-out with the rule reading as the side that spent more (b9-106's rosy read).
   const later = lost ? input.rows.enteredLivingFromRuleRunOut?.[input.future] : undefined
+  const enteredLater = later !== undefined && later.fromYear === ruleOut && later.living.length > 0 ? later : undefined
+  const ruleLater = enteredLater === undefined ? undefined : input.rows.ruleLivingFromRunOut?.[input.future]
+  if (enteredLater !== undefined && (ruleLater === undefined || ruleLater.fromYear !== enteredLater.fromYear || ruleLater.living.length !== enteredLater.living.length)) {
+    throw new Error(
+      `ruleChartView: a lost future's later years as entered run from ${enteredLater.fromYear} for ${enteredLater.living.length} years, and the rule's own later years ${ruleLater === undefined ? 'are missing' : `run from ${ruleLater.fromYear} for ${ruleLater.living.length}`}`,
+    )
+  }
+  const sumOf = (living: readonly number[]): number => living.reduce((a, v) => a + v, 0)
+  const laterSums = enteredLater === undefined || ruleLater === undefined ? null : { entered: sumOf(enteredLater.living), taken: sumOf(ruleLater.living) }
+  const fig = priced
+    ? subtractableDollarBlock(sums.entered, sums.taken)
+    : laterSums !== null && sums !== null
+      ? addableDollarBlock([sums.taken, laterSums.taken], [sums.entered, laterSums.entered])
+      : formatDeltaDollar
   const goesOn =
-    later !== undefined && later.fromYear === ruleOut && later.living.length > 0
-      ? { from: later.fromYear, through: later.fromYear + later.living.length - 1, fig: fig(later.living.reduce((a, v) => a + v, 0)) }
+    enteredLater !== undefined && laterSums !== null && sums !== null
+      ? {
+          from: enteredLater.fromYear,
+          through: enteredLater.fromYear + enteredLater.living.length - 1,
+          fig: fig(laterSums.entered),
+          ruleFig: fig(laterSums.taken),
+          allTaken: fig(sums.taken + laterSums.taken),
+          allEntered: fig(sums.entered + laterSums.entered),
+        }
       : null
   const total = sums === null ? null : slots.rdRuleTotal(rule, fig(sums.taken), yearOf(meta, sums.first), yearOf(meta, sums.last), fig(sums.entered), goesOn)
   const price = priced ? { fig: fig(sums.entered - sums.taken), dir: sums.entered > sums.taken ? ('more' as const) : ('less' as const) } : null

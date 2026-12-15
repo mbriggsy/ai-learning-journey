@@ -11303,29 +11303,42 @@ export const slots = {
    *  out inside those years; `rdRuleAsEnteredRanOut` says so). One drawn year takes its one-year form, as `fromThrough`
    *  does (U11's B5: "from 2026 to 2026"). `goesOn` (b9-106's follow-up): on a lost future (the rule's own run ran out, the
    *  plan as entered lasts) both sums stop where the rule's drawn years do, so the rule read as about $300,000 more while
-   *  the plan as entered kept paying; the third sentence says what the spending you entered adds up to over its later
-   *  years (the lane's `enteredLivingFromRuleRunOut`, from the rule's run-out year to the plan's last), on the same grain,
-   *  and the rule's side of the same years in fact 3's after-run-out words (`probabilityRuleFactRunOutsAfter`: once the
-   *  money is gone, only what other income pays), with no "more" or "less": what that comes to is on no row, and the line
-   *  says so, or a reader adds the entered sums and sets them against the rule's as if the rule spent nothing after its
-   *  run-out (b9-106's cold reads 3 and 4). The list runs to the run's last year, so "the rest of the plan". */
+   *  the plan as entered kept paying. The third sentence says what the spending you entered adds up to over its later
+   *  years (the lane's `enteredLivingFromRuleRunOut`, from the rule's run-out year to the plan's last), and the fourth what
+   *  living spending with the rule adds up to over exactly the same years (the after-run-out plan's U7: the lane's
+   *  `ruleLivingFromRunOut`, the engine's figure). That figure is named as the rule's living spending from its run-out year
+   *  on, never as "what your other income pays" (the old clause, which said the amount was not shown): it is the other
+   *  income less income tax, health premiums, the held out-of-pocket medical and loans, at most the rule's last ask, and
+   *  its first year is the run-out year, partly paid from the last savings (insight 162: the reader nets the two later
+   *  sums, so they share one unit and one reach, and the sentence says where the money came from). The last sentence puts
+   *  both sides' totals over the whole run, the drawn years and the later ones, side by side: both now cover the same
+   *  years, which b9-106 could not print while the rule's later years were on no row. Every figure of the line arrives on
+   *  one grain on which each total is the sum of its printed parts (`ruleChartView.ts`' `keyFigures`). The list runs to
+   *  the run's last year, so "the rest of the plan"; "in all" runs from the chart's first drawn year. */
   rdRuleTotal: (
     rule: string,
     taken: string,
     from: number,
     through: number,
     entered: string,
-    goesOn: { readonly from: number; readonly through: number; readonly fig: string } | null = null,
+    goesOn: {
+      readonly from: number
+      readonly through: number
+      readonly fig: string
+      readonly ruleFig: string
+      readonly allTaken: string
+      readonly allEntered: string
+    } | null = null,
   ): string => {
     const sums =
       from === through
         ? `In this future, with ${rule}, living spending is about $${taken} in ${from}. The spending you entered is about $${entered} that year.`
         : `In this future, with ${rule}, living spending adds up to about $${taken} from ${from} to ${through}. The spending you entered adds up to about $${entered} over the same years.`
     if (goesOn === null) return sums
-    const after = `from then on you spend only what your other income pays, and that amount isn’t shown here.`
+    const all = `In all, from ${from} to ${goesOn.through}, living spending adds up to about $${goesOn.allTaken} with ${rule}, and the spending you entered to about $${goesOn.allEntered}.`
     return goesOn.from === goesOn.through
-      ? `${sums} In the plan’s last year, ${goesOn.from}, the spending you entered is about $${goesOn.fig}. With ${rule} the money runs out that year; ${after}`
-      : `${sums} Over the rest of the plan, ${goesOn.from} to ${goesOn.through}, the spending you entered adds up to about $${goesOn.fig}. With ${rule} the money runs out in ${goesOn.from}; ${after}`
+      ? `${sums} In the plan’s last year, ${goesOn.from}, the spending you entered is about $${goesOn.fig}. With ${rule} the money runs out that year, and living spending that year is about $${goesOn.ruleFig}, partly from the last of your savings. ${all}`
+      : `${sums} Over the rest of the plan, ${goesOn.from} to ${goesOn.through}, the spending you entered adds up to about $${goesOn.fig}. With ${rule} the money runs out in ${goesOn.from}, and living spending over those same years adds up to about $${goesOn.ruleFig}: in ${goesOn.from} partly from the last of your savings, and after that from your other income once tax, health costs and any loan payments are paid. ${all}`
   },
   /** The rule's own run reached its last drawn year (U10's B-H1): scoped to the rule, never `rdShortNone`'s unscoped words
    *  (which Retirement Details' other charts share), since the plan as entered can run out in this same future.

@@ -81,6 +81,20 @@ export function subtractableDollarBlock(a: number, b: number): (v: number) => st
   return (v) => grouped.format(on(v))
 }
 
+/** Parts printed beside their totals (Retirement Details' key figure on a lost future, the after-run-out plan's U7: the
+ *  drawn years' sum and the later years' sum, then the two in all, on each side): the block's grain
+ *  ({@link deltaDollarBlock}) over every part, then finer until each printed total IS the sum of its printed parts, so the
+ *  reader's own addition holds, as {@link subtractableDollarBlock} does for a difference. Each argument is one total's
+ *  parts, all of one sign (living spending), and the total is their sum. Sign-agnostic and bare of "$", like its
+ *  siblings. */
+export function addableDollarBlock(...totals: readonly (readonly number[])[]): (v: number) => string {
+  let step = Math.min(1_000, ...totals.flat().map((f) => deltaStep(Math.abs(f))))
+  const on = (v: number) => Math.round(Math.abs(v) / step) * step
+  const adds = () => totals.every((parts) => parts.reduce((s, p) => s + on(p), 0) === on(parts.reduce((s, p) => s + p, 0)))
+  while (step > 1 && !adds()) step /= 10
+  return (v) => grouped.format(on(v))
+}
+
 /** The recommendation lockup's ABSOLUTE-magnitude prose dialect — the portfolio-scale figures quoted in
  *  a sentence (the §S2 leave-more median quote + the §S3b viz-aria endpoint magnitudes). The DELTA hero is
  *  a difference ({@link formatDeltaDollar}); these are the portfolio LEVELS the sentence compares, and a

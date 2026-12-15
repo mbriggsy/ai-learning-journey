@@ -96,6 +96,11 @@ export type RuleYield =
        *  first year (the rule's run-out row's) a calendar year, `living[i]` the plan as entered's living spending in
        *  `fromYear + i`. Absent where the run carries none (every future that is not lost). */
       readonly enteredLivingFromRuleRunOut?: { readonly fromYear: number; readonly living: readonly number[] }
+      /** The same lost future's later years WITH the rule (the after-run-out plan's U7, KTD8): the run's
+       *  `distribution.ruleLivingFromRunOut`, its first year (the rule's run-out year) a calendar year, `living[i]` what
+       *  the rule's own run paid for living in `fromYear + i`. The engine writes it exactly where it writes its twin above;
+       *  absent where the run carries none. */
+      readonly ruleLivingFromRunOut?: { readonly fromYear: number; readonly living: readonly number[] }
     }
   | { readonly kind: 'unread' }
   | { readonly kind: 'refused' }
@@ -108,12 +113,14 @@ export function ruleYieldOf(res: Exclude<LaneResult<SimulationResult>, { kind: '
   if (rows !== undefined && rows.length > 0) {
     const d = res.value.distribution.depletionYears[0]
     const later = res.value.distribution.enteredLivingFromRuleRunOut
+    const ruleLater = res.value.distribution.ruleLivingFromRunOut
     return {
       kind: 'rows',
       rows,
       meta,
       ...(d === undefined ? {} : { enteredRanOut: d === NEVER_DEPLETED ? null : meta.startCalendarYear + d }),
       ...(later === undefined ? {} : { enteredLivingFromRuleRunOut: { fromYear: meta.startCalendarYear + later.fromT, living: later.living } }),
+      ...(ruleLater === undefined ? {} : { ruleLivingFromRunOut: { fromYear: meta.startCalendarYear + ruleLater.fromT, living: ruleLater.living } }),
     }
   }
   const rule = res.value.distribution.rule

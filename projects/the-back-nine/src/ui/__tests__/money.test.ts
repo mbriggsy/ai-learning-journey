@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { axisDollarFormatterFor, deltaDollarBlock, formatAbsoluteDollar, formatActionableDollar, formatAxisDollar, formatCeilingDollar, formatDeltaDollar, formatEnteredDollar, formatPerMonth } from '../money'
+import { addableDollarBlock, axisDollarFormatterFor, deltaDollarBlock, formatAbsoluteDollar, formatActionableDollar, formatAxisDollar, formatCeilingDollar, formatDeltaDollar, formatEnteredDollar, formatPerMonth } from '../money'
 import { buildYTicks, niceLattice } from '@viz/bandData'
 
 /**
@@ -368,5 +368,25 @@ describe('deltaDollarBlock', () => {
   })
   it('is sign-agnostic, like its sibling', () => {
     expect(deltaDollarBlock(-12_345)(-12_345)).toBe('12,000')
+  })
+})
+
+/** addableDollarBlock — parts printed beside their totals (Retirement Details' key figure on a lost future, the year after
+ *  a run-out's U7): the block's grain, then finer until each printed total is the sum of its printed parts. Hand-derived. */
+describe('addableDollarBlock', () => {
+  it('stays at the block’s grain where the printed parts already add up', () => {
+    const fig = addableDollarBlock([190_000, 81_250.9], [180_000, 170_000])
+    // The block's step is $1,000 (81,250.90's own). 190,000 + 81,000 = 271,000 = 271,250.90 on $1,000; 180,000 + 170,000
+    // = 350,000.
+    expect([fig(190_000), fig(81_250.9), fig(271_250.9), fig(180_000), fig(170_000), fig(350_000)]).toEqual(['190,000', '81,000', '271,000', '180,000', '170,000', '350,000'])
+  })
+  it('goes finer until the parts add up: $1,000 and $100 fail, $10 holds', () => {
+    const fig = addableDollarBlock([1_311_437, 86_219.11])
+    // $1,000: 1,311,000 + 86,000 = 1,397,000, the total 1,397,656.11 prints 1,398,000. $100: 1,311,400 + 86,200 =
+    // 1,397,600 against 1,397,700. $10: 1,311,440 + 86,220 = 1,397,660 against 1,397,660.
+    expect([fig(1_311_437), fig(86_219.11), fig(1_397_656.11)]).toEqual(['1,311,440', '86,220', '1,397,660'])
+  })
+  it('is sign-agnostic, like its siblings', () => {
+    expect(addableDollarBlock([-12_345, -1_000])(-13_345)).toBe('13,300')
   })
 })

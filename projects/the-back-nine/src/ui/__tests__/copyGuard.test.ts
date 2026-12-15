@@ -1749,7 +1749,14 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     probabilityRuleSteady: [slots.probabilityRuleSteady('Guardrails'), slots.probabilityRuleSteady('Floor and Ceiling')].join(' '),
     probabilityRuleFactSurvivorCuts: slots.probabilityRuleFactSurvivorCuts('about 2 in 100 futures', true),
     probabilityRuleFactSurvivorSteady: slots.probabilityRuleFactSurvivorSteady('your plan'),
-    probabilityRuleFactSurvivorDrift: slots.probabilityRuleFactSurvivorDrift('when Alex is 90', '100%', 'your plan', 'about 49 in 100 futures'),
+    probabilityRuleFactSurvivorDrift: [
+      slots.probabilityRuleFactSurvivorDrift('when Alex is 90', '100%', 'your plan', 'about 49 in 100 futures'),
+      slots.probabilityRuleFactSurvivorDrift('when Alex is 90', '100%', 'this what-if', 'about 49 in 100 futures', 'about 7 in 100 futures'),
+    ].join(' '),
+    probabilityRuleFactSurvivorRanOut: [
+      slots.probabilityRuleFactSurvivorRanOut('when Alex is 90', 'about 49 in 100 futures', true, 'about 32 in 100 futures', 'your plan'),
+      slots.probabilityRuleFactSurvivorRanOut('when Sam is 85', 'every future', false, 'every future', 'this what-if'),
+    ].join(' '),
     probabilityRuleFactSurvivorNone: slots.probabilityRuleFactSurvivorNone('when Alex is 90'),
     probabilityRuleFactSurvivorLimit: slots.probabilityRuleFactSurvivorLimit('49,725', '58,500', '78,000', 'your plan'),
     probabilityRuleFactSurvivorShare: slots.probabilityRuleFactSurvivorShare('75%', '75%', true, 'your plan'),

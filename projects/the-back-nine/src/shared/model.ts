@@ -1566,6 +1566,11 @@ export interface SpendingRuleRead {
   /** Per year: the same pair over the futures in a survivor year (Floor and Ceiling's fact 4). */
   readonly survivorMedianRatioByYear: readonly number[]
   readonly survivorCountByYear: readonly number[]
+  /** Per year: of the futures {@link survivorCountByYear} counts, how many had already run out by that year, as
+   *  {@link ranOutByYear} counts them (U11 round 2, item P1: fact 4 reads it, {@link SpendingRuleFacts.survivorDrift}'s
+   *  `ranOutBy`). Counted in `foldRuleFuture`'s per-year loop, beside the survivor ratio it pushes. 0 where no future is
+   *  in a survivor year. */
+  readonly survivorRanOutByYear: readonly number[]
   /** Per year, three PLAN figures (fact 4's dollars; the council on R5e's bounds, 2026-12-12): the year's living
    *  spending as entered with one person living, Floor and Ceiling's lowest living spending in that same year (its
    *  lower bound, or the essentials where they stop the cut sooner), and the year's living spending as entered with
@@ -1729,11 +1734,15 @@ export interface SpendingRuleFacts {
    *  futures in a survivor year then. `undefined` with no such future or no fact 1 year. `limit` is that year's three
    *  plan figures in dollars (the council on R5e's bounds, 2026-12-12): the lowest the rule can take a survivor's
    *  living spending, against what the plan has the survivor spending and what it has the couple spending.
-   *  `undefined` where the reading holds any of the three as no value. */
+   *  `undefined` where the reading holds any of the three as no value. `ranOutBy` is how many of those `futures` had
+   *  already run out by that year (`SpendingRuleRead.survivorRanOutByYear`): each sits in the median at what the rule last
+   *  asked for, never at what it spent, so from half of `futures` on the median falls on such a future and says nothing
+   *  of what one spends (U11 round 2, item P1: the page then prints no share). */
   readonly survivorDrift:
     | {
         readonly ratio: number
         readonly futures: number
+        readonly ranOutBy: number
         readonly limit: { readonly lowerLimit: number; readonly survivorPlan: number; readonly couplePlan: number } | undefined
       }
     | undefined

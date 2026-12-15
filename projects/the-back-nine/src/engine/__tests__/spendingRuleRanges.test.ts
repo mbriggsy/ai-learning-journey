@@ -91,6 +91,9 @@ const HOUSEHOLDS: Record<string, ScenarioDraft> = {
   retiredg: { ...DEV_SEEDS.floorceiling, spendingStyle: guardrailsAtDefaults() } as ScenarioDraft,
   // U11 round 1, item E5 [2]: a typed 5% start with the skip off, so R14's pair has both lost and saved futures to replay.
   bgtyped5_noskip: bgTyped,
+  // U11 round 2, item P1: `floorceiling` with every account at 60% (the round 2 reviewer's household), where most futures
+  // with one of them on their own at the drift's age had already run out, so fact 4's recount binds.
+  fc_x06: { ...DEV_SEEDS.floorceiling, enteredAccounts: DEV_SEEDS.floorceiling.enteredAccounts!.map((a) => ({ ...a, valueToday: a.valueToday * 0.6 })) } as ScenarioDraft,
 }
 
 /** What a year SPENT at, read here from its own terms: a cent or more under its plan, then Floor and Ceiling's lower limit
@@ -179,6 +182,20 @@ describe('pass 3c, on real runs: every printed end is a figure some counted year
         expect(drift.ranOutBy, `${label}: the drift's futures already run out`).toBe(living.filter((f) => f.depletionYear !== NEVER_DEPLETED && f.depletionYear <= drift.year).length)
       }
       if (label === 'bgtyped5_noskip') expect(drift?.ranOutBy, `[test setup] ${label}'s drift holds futures that ran out, so the recount binds`).toBeGreaterThan(0)
+      // U11 round 2, item P1: fact 4's count, recounted the same way over each year's survivor-year futures (someone
+      // living, in or after the future's own first-death year), every year of the run, and at the drift's year.
+      const inSurvivorYear = (f: Folded, t: number) => t < f.horizon && f.facts.firstDeathYear !== undefined && t >= f.facts.firstDeathYear
+      const ranOutBy = (f: Folded, t: number) => f.depletionYear !== NEVER_DEPLETED && f.depletionYear <= t
+      read.survivorRanOutByYear.forEach((n, t) => {
+        const ys = record.futures.filter((f) => inSurvivorYear(f, t))
+        expect([read.survivorCountByYear[t], n], `${label}: year ${t}'s survivor-year futures and those run out`).toEqual([ys.length, ys.filter((f) => ranOutBy(f, t)).length])
+      })
+      const sd = facts.survivorDrift
+      if (sd !== undefined && drift !== undefined) {
+        const ys = record.futures.filter((f) => inSurvivorYear(f, drift.year))
+        expect([sd.futures, sd.ranOutBy], `${label}: fact 4's futures and those already run out`).toEqual([ys.length, ys.filter((f) => ranOutBy(f, drift.year)).length])
+      }
+      if (label === 'fc_x06') expect((sd?.ranOutBy ?? 0) * 2, `[test setup] ${label}: half or more of fact 4's futures ran out, so the recount binds`).toBeGreaterThanOrEqual(sd?.futures ?? 1)
       // A lower share of 0: no year was cut, so nothing counts and no limit prints.
       if (label.endsWith('fc0')) expect([counted, underCount], `${label}: no year under its plan`).toEqual([0, 0])
       const whole = (v: number) => Math.round(v)

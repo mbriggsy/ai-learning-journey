@@ -372,7 +372,8 @@ export interface RuleSettleYear {
   /** Next year's terms, the year a cut or a skip fired here lands in; `undefined` in the future's last year, where
    *  nothing lands. Guardrails reads them for four things: whether income covers that year (R5n's gate,
    *  {@link ruleYearCovered}, also where a raise lands); what a move does to that year's recorded spending (the label
-   *  law's landing test); the landing year's essentials floor under a skip; and the held record's causes. */
+   *  law's landing test); the landing year's essentials floor under a taken cut or skip (step 5's bound); and the held
+   *  record's causes. */
   readonly nextTerms: SpendingRuleYearTerms | undefined
   /** Guardrails' skip (KTD5): the factor next year's `m` takes, from {@link ruleSkipFactor}; `undefined` when the
    *  year's return does not skip the raise. */
@@ -835,11 +836,17 @@ export function reduceRuleFacts(
     const n = read.survivorCountByYear[drift.year] ?? 0
     const ratio = read.survivorMedianRatioByYear[drift.year] ?? RULE_NO_VALUE
     if (n > 0 && ratio !== RULE_NO_VALUE) {
+      // U11 round 2, item P1: how many of the `n` futures this median is over had run out by its year (each sits in it at
+      // the rule's last ask), fact 1's own guard. The fold counts it beside the ratio it pushes, so it can never exceed `n`.
+      const ranOutBy = read.survivorRanOutByYear[drift.year]
+      if (ranOutBy === undefined || !Number.isInteger(ranOutBy) || ranOutBy < 0 || ranOutBy > n) {
+        throw new Error(`[spendingRule] reduceRuleFacts: year ${drift.year}'s count of run-out survivor futures does not fit its ${n} — a defect`)
+      }
       const lowerLimit = read.survivorLowerLimitByYear[drift.year] ?? RULE_NO_VALUE
       const survivorPlan = read.survivorPlanLivingByYear[drift.year] ?? RULE_NO_VALUE
       const couplePlan = read.couplePlanLivingByYear[drift.year] ?? RULE_NO_VALUE
       const whole = lowerLimit !== RULE_NO_VALUE && survivorPlan !== RULE_NO_VALUE && couplePlan !== RULE_NO_VALUE
-      survivorDrift = { ratio, futures: n, limit: whole ? { lowerLimit, survivorPlan, couplePlan } : undefined }
+      survivorDrift = { ratio, futures: n, ranOutBy, limit: whole ? { lowerLimit, survivorPlan, couplePlan } : undefined }
     }
   }
 
@@ -1256,6 +1263,8 @@ export interface RuleReadingBins {
   readonly ranOutByYear: number[]
   /** Year-major: the same over the futures in a survivor year. */
   readonly survivorRatiosByYear: number[][]
+  /** Per year: of those survivor-year futures, how many had run out by year `t` (`SpendingRuleRead.survivorRanOutByYear`). */
+  readonly survivorRanOutByYear: number[]
   /** Run-level (pass 3c): each base's figures over the years that stood on a limit, every future's
    *  (`SpendingRuleRead.limitsMet`). */
   readonly limitsMet: { readonly couple: LimitsMetBin; readonly alone: LimitsMetBin }
@@ -1303,6 +1312,7 @@ export function newRuleReadingBins(paths: number, maxHorizonYears: number): Rule
     ratiosByYear: Array.from({ length: maxHorizonYears }, (): number[] => []),
     ranOutByYear: new Array<number>(maxHorizonYears).fill(0),
     survivorRatiosByYear: Array.from({ length: maxHorizonYears }, (): number[] => []),
+    survivorRanOutByYear: new Array<number>(maxHorizonYears).fill(0),
     limitsMet: { couple: newLimitsMetBin(), alone: newLimitsMetBin() },
     lowerRatio: undefined,
   }
@@ -1358,7 +1368,8 @@ export function foldRuleFutureUnrun(bins: RuleReadingBins, p: number): void {
  *    with its two dollar figures); a future the rule never started in reads {@link RULE_NO_VALUE} in all four.
  *  - A year after the money ran out keeps the ratio the rule was asking in the year it ran out, so the futures cut
  *    deepest are never dropped from a year's median (R13's fact 1); from its run-out year on, each such year counts it
- *    in `ranOutByYear` (U11 round 1, item E1), so fact 1 can say how many of its futures sit at an ask.
+ *    in `ranOutByYear` (U11 round 1, item E1), so fact 1 can say how many of its futures sit at an ask, and, in a year
+ *    in or after its first-death year, in `survivorRanOutByYear` (U11 round 2, item P1), fact 4's count of the same.
  *  - The U7 caption council's per-future flags: what the lowest year SPENT against the rule's limits, read on its
  *    recorded living spending against the year's terms at the cent (Floor and Ceiling's lower limit first, then the
  *    essentials, else neither), never from a bound event; whether that year had one person living (in or after the
@@ -1468,7 +1479,11 @@ export function foldRuleFuture(bins: RuleReadingBins, p: number, pass: Pick<Rule
     bins.ratiosByYear[t]!.push(r)
     // U11 round 1, item E1: a future in year `t`'s median at or after its run-out year sits there at the rule's last ask.
     if (depletionYear !== NEVER_DEPLETED && t >= depletionYear) bins.ranOutByYear[t]!++
-    if (survivorFrom !== undefined && t >= survivorFrom) bins.survivorRatiosByYear[t]!.push(r)
+    if (survivorFrom !== undefined && t >= survivorFrom) {
+      bins.survivorRatiosByYear[t]!.push(r)
+      // U11 round 2, item P1: the same count over fact 4's survivor-year futures.
+      if (depletionYear !== NEVER_DEPLETED && t >= depletionYear) bins.survivorRanOutByYear[t]!++
+    }
   }
 }
 
@@ -1485,8 +1500,9 @@ function limitSpentAt(rule: SpendingRule, terms: SpendingRuleYearTerms | undefin
   return RULE_LIMIT.none
 }
 
-/** Fact 4's plan figures by year ({@link SpendingRuleRead}'s last three arrays), as the run's caller reads them off
- *  its cash function: one entry per year of the run's window, {@link RULE_NO_VALUE} where a figure does not exist. */
+/** The reading's five PLAN figures by year ({@link SpendingRuleRead}'s `survivorPlanLivingByYear` to
+ *  `survivorEssentialsByYear`: fact 4's three, then R9's two essentials), as the run's caller reads them off its cash
+ *  function: one entry per year of the run's window, {@link RULE_NO_VALUE} where a figure does not exist. */
 export interface RuleSurvivorPlan {
   readonly survivorPlanLivingByYear: readonly number[]
   readonly survivorLowerLimitByYear: readonly number[]
@@ -1568,6 +1584,7 @@ export function finishRuleReading(
     ranOutByYear: bins.ranOutByYear,
     survivorMedianRatioByYear: survivor.medians,
     survivorCountByYear: survivor.counts,
+    survivorRanOutByYear: bins.survivorRanOutByYear,
     survivorPlanLivingByYear: survivorPlan.survivorPlanLivingByYear,
     survivorLowerLimitByYear: survivorPlan.survivorLowerLimitByYear,
     couplePlanLivingByYear: survivorPlan.couplePlanLivingByYear,

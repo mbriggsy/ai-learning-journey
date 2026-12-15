@@ -94,8 +94,8 @@ function marginToXOfTenEdge(survival: number): number {
   return Math.abs(scaled - nearestFlip) / 10
 }
 
-// `median`, the engine's ONE middle-value convention, lives in the leaf `median.ts` (the rule's fold reads it too, and
-// this module imports that fold: KTD13's no-cycle pin). Re-exported here, its home before 2026-12-14, for its readers.
+// `median`, the confidence and facts median, lives in the leaf `median.ts` (the rule's facts reducer reads it too, and
+// this module imports that reducer: KTD13's no-cycle pin). Re-exported here, its home before 2026-12-14, for its readers.
 export { median }
 
 /** Nearest-rank percentile on an ASCENDING-sorted sample (the band's p10/p90 convention); empty ⇒ 0.

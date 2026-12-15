@@ -1212,7 +1212,8 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
     runOuts: 44,
     runOutsPastCutAge: undefined,
     afterDeathCutFutures: undefined,
-    survivorDrift: { ratio: 1, futures: 986, limit: { lowerLimit: 49_725, survivorPlan: 58_500, couplePlan: 78_000 } },
+    // U11 round 2, P1: 6 of those 986 had run out by Alex's 90, as `floorceiling` reads it (0.6%).
+    survivorDrift: { ratio: 1, futures: 986, ranOutBy: 6, limit: { lowerLimit: 49_725, survivorPlan: 58_500, couplePlan: 78_000 } },
     lostFutures: 1,
     lostFuturesAbovePlan: 1,
     // R14's mirror (section E part 2), as `floorceiling` reads it: 196, every one with a year under the plan.
@@ -1310,6 +1311,10 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
     ])
   })
 
+  /** Fact 4's plan-figure sentences, after every one of its forms (`floorceiling`'s figures, exact). */
+  const FC_SURVIVOR_PLAN =
+    'The lowest it can take living spending then, for one of you on your own, is $49,725 a year, where your plan has $58,500 for one of you and $78,000 for the two of you. When one of you is on your own, the costs that step down in your plan fall to 75% of what the two of you spend on them. 75% is the tool’s starting figure; you can change it in Living expenses, under Profile → Expenses.'
+
   it('Floor and Ceiling ON its lower limit: the caption is the engine’s count at that limit with both bases’ dollars, never “1 in 10” or “or less”; fact 2 prints that one count once; fact 4 prints the household’s three plan figures exact, with the 75% named as B9’s default, never “64%”', () => {
     expect(ruleRow(fcView.halves.compared)?.text).toBe('With Floor and Ceiling: better than 9 in 10')
     // The caption carries what its count leaves out too (pass 5), on fact 2's gate.
@@ -1326,10 +1331,44 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
     expect(fcView.sharedRule?.caption).not.toMatch(/1 in 10|or less/)
     expect(JSON.stringify(fcView), 'pass 4’s sentence left with B-H5: the counts say it').not.toContain(CUT_LESS)
     expect(g.facts[2]!.text).toBe(FC_RUN_OUTS)
+    // U11 round 2, P1: 6 of its 986 had run out (6 of 2,000 futures, 0.3: fewer than 1 in 100), under half, so the share
+    // stands with how many and fact 1's hedge.
     expect(g.facts[3]!.text).toBe(
-      'When Alex is 90, the typical future with one of you on your own spends 100% of what your plan has for one person that year. That reads the futures with one of you on your own then (about 49 in 100 futures). The lowest it can take living spending then, for one of you on your own, is $49,725 a year, where your plan has $58,500 for one of you and $78,000 for the two of you. When one of you is on your own, the costs that step down in your plan fall to 75% of what the two of you spend on them. 75% is the tool’s starting figure; you can change it in Living expenses, under Profile → Expenses.',
+      `When Alex is 90, the typical future with one of you on your own spends 100% of what your plan has for one person that year. That reads the futures with one of you on your own then (about 49 in 100 futures). In fewer than 1 in 100 futures, one of you is on your own and the money had already run out by then; each of those counts at what it last spent. Once its money is gone it spends less than that, so the true share can only be lower. ${FC_SURVIVOR_PLAN}`,
     )
     expect(JSON.stringify(fcView)).not.toContain('64%')
+  })
+
+  it('U11 round 2, item P1: fact 4 by how many of its futures had run out: none, its share alone; under half, its share with that count and fact 1’s hedge; half or more, no share; the plan figures after every form, every form inside its reserve', () => {
+    const fact4 = (futures: number, ranOutBy: number) => {
+      const v = view(FC_PLAN, runWith(headline(9), read({ ...FC_FACTS, survivorDrift: { ...FC_FACTS.survivorDrift!, futures, ranOutBy } }, headline(9))))
+      const g = v.facts![0]!
+      expect(Math.max(...g.reserve.map((r) => r.facts[3]!.text.length)), `${ranOutBy} of ${futures}: fact 4 inside its reserve`).toBeGreaterThanOrEqual(g.facts[3]!.text.length)
+      return g.facts[3]!.text
+    }
+    const SHARE = 'When Alex is 90, the typical future with one of you on your own spends 100% of what your plan has for one person that year.'
+    // None run out: today's words, unchanged (986 of 2,000 = 49.3: about 49 in 100).
+    expect(fact4(986, 0)).toBe(`${SHARE} That reads the futures with one of you on your own then (about 49 in 100 futures). ${FC_SURVIVOR_PLAN}`)
+    // Under half, at the line: 492 of 986 (492 × 2 = 984, under 986); 492 of 2,000 = 24.6, about 25 in 100.
+    const HEDGE = 'one of you is on your own and the money had already run out by then; each of those counts at what it last spent. Once its money is gone it spends less than that, so the true share can only be lower.'
+    expect(fact4(986, 492)).toBe(`${SHARE} That reads the futures with one of you on your own then (about 49 in 100 futures). In about 25 in 100 futures, ${HEDGE} ${FC_SURVIVOR_PLAN}`)
+    // Half, the other side of the line: 493 of 986 (493 × 2 = 986, not under it). The median is a future that ran out, so
+    // no share; 493 of 2,000 = 24.65, still about 25 in 100: the line is on the counts, never on the words.
+    const NO_SHARE = 'Once a future’s money is gone, it spends only what your other income pays, so no typical share of what your plan has for one person is given here.'
+    expect(fact4(986, 493)).toBe(
+      `When Alex is 90, about 49 in 100 futures have one of you on your own. In about 25 in 100 futures, one of you is on your own and the money has already run out by then. ${NO_SHARE} ${FC_SURVIVOR_PLAN}`,
+    )
+    // An odd count of 985 (49.25: about 49 in 100): 493 is half or more (986 ≥ 985), 492 under it (984 < 985).
+    expect(fact4(985, 493).startsWith('When Alex is 90, about 49 in 100 futures have one of you on your own. In about 25 in 100 futures, one of you is on your own and the money has already run out by then.')).toBe(true)
+    expect(fact4(985, 492)).toBe(`${SHARE} That reads the futures with one of you on your own then (about 49 in 100 futures). In about 25 in 100 futures, ${HEDGE} ${FC_SURVIVOR_PLAN}`)
+    // The round 2 reviewer's household (`floorceiling` with every account at 60%): 641 of 986 (65%) run out, about 32 in
+    // 100 of 2,000 (32.05). Never "spends 100%".
+    const x06 = fact4(986, 641)
+    expect(x06.startsWith('When Alex is 90, about 49 in 100 futures have one of you on your own. In about 32 in 100 futures, one of you is on your own and the money has already run out by then.')).toBe(true)
+    expect(x06).not.toMatch(/spends 100%|typical future/)
+    // Every future has one of you on your own and every one ran out (a synthetic edge, past the fixture's other counts): the
+    // singular verb.
+    expect(fact4(2000, 2000).startsWith('When Alex is 90, every future has one of you on your own. In every future, one of you is on your own and the money has already run out by then.')).toBe(true)
   })
 
   it('Floor and Ceiling’s fact 2 counts what the futures SPENT, never bound events (pass 3b, the six-lens review’s engine-facts S2): on a limit the pinned sentence alone; off one, the futures with a year at a limit, naming the limits met, then the low year', () => {
@@ -1862,12 +1901,36 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
     // its 8th year (2026 + 8 = 2034), is all that moves its spending: the one step is named, never "from year to year".
     const kidsEnd = { ...B_FC, budget: B_FC.budget!.map((l) => (l.label === 'See the kids' ? { ...l, endYear: 8 } : l)) } as ScenarioDraft
     const rampEnds = view(kidsEnd, runWith(headline(9), read({ ...FC_FACTS, yearOnLimitFutures: 1122, limitsMet: 'both', deepest: rampDeepest }, headline(9))))
-    expect(rampEnds.facts![0]!.facts[1]!.text).toBe(
-      `${RAMP} Its lower limit steps down after 2034, when your “See the kids” line ends, which changes which of the two is higher, so it shows as a range. ${CEILING}`,
-    )
+    // U11 round 2, P2: no subject for the step (an essential line's end flips it the other way, below).
+    expect(rampEnds.facts![0]!.facts[1]!.text).toBe(`${RAMP} Which of the two is higher changes after 2034, when your “See the kids” line ends, so it shows as a range. ${CEILING}`)
     heldInReserve(rampEnds)
     // Its reserve holds the twin itself, at the reserve's four-digit year (a length check alone passes on longer forms).
-    expect(rampEnds.facts![0]!.reserve.some((r) => r.facts[1]!.text.includes('Its lower limit steps down after 2090, when your “See the kids” line ends, which changes which of the two is higher')), 'the twin in fact 2’s reserve').toBe(true)
+    expect(rampEnds.facts![0]!.reserve.some((r) => r.facts[1]!.text.includes('Which of the two is higher changes after 2090, when your “See the kids” line ends, so it shows as a range.')), 'the twin in fact 2’s reserve').toBe(true)
+    // U11 round 2, P2 (adv-probability [2]'s household): Floor and Ceiling at 40% below with the ESSENTIAL "Mortgage &
+    // taxes" line ($18,000) ending after its 8th year. Through 2034 the essentials ($41,600) are the higher limit; from 2035
+    // the lower limit ($24,960, 60% of $41,600, over $23,600 of essentials): the essentials stepped down, the lower limit
+    // with them, and it flipped the other way. Each limit held one figure, as the engine read that run. The twin never says
+    // the lower limit stepped down.
+    const mortgageEnd = {
+      ...B_FC,
+      spendingStyle: { ...floorCeilingAtDefaults(), lowerShare: 0.4 },
+      budget: B_FC.budget!.map((l) => (l.label === 'Mortgage & taxes' ? { ...l, endYear: 8 } : l)),
+    } as ScenarioDraft
+    const essDeepest = {
+      ...rampDeepest,
+      ruleLiving: 24_960,
+      planLiving: 41_600,
+      limit: { couple: both([24_960, 24_960], [41_600, 41_600], [41_600, 59_600]), alone: both([20_100, 20_100], [38_000, 38_000], [33_500, 51_500]), lowerRatio: 0.6 },
+    }
+    const essEnd = view(mortgageEnd, runWith(headline(9), read({ ...FC_FACTS, yearOnLimitFutures: 340, limitsMet: 'both', deepest: essDeepest }, headline(9))))
+    const essFact2 = essEnd.facts![0]!.facts[1]!.text
+    expect(essFact2).toContain(' Which of the two is higher changes after 2034, when your “Mortgage & taxes” line ends, so it shows as a range. ')
+    expect(essFact2).not.toContain('Its lower limit steps down')
+    heldInReserve(essEnd)
+    // Two lines that end: each named with its year, in years' order, and no line credited with the flip.
+    expect(slots.probabilityRuleLimitMovesEndsSwitch(['Travel', 'See the kids'], [2034, 2030])).toBe(
+      'Which of the two is higher changes as your “Travel” and “See the kids” lines end, after 2030 and 2034, so it shows as a range.',
+    )
     // The same lead where a limit's own dollars moved: only that limit is named; both moved, both.
     const movedFact = (couple: RuleLimitBase) =>
       view(B_FC, runWith(headline(9), read({ ...FC_FACTS, yearOnLimitFutures: 1122, limitsMet: 'both', deepest: { ...rampDeepest, limit: { ...rampDeepest.limit, couple } } }, headline(9)))).facts![0]!.facts[1]!.text
@@ -2097,11 +2160,15 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
       elsewhere: 'Your plan’s reading with Guardrails is on Probability, with Your plan on the right.',
     })
     // The left half's empty bundle reads your plan beside that kept what-if: the pointer names its ring by what it reads;
-    // on the other tabs "on the Probability tab" is true.
+    // on the other tabs "on the Probability tab" is true. U11 round 2, P3 (adv-probability [3]): Retirement Details' menu
+    // lists your plan's rule chart for that left half too (`analysisSides` gives it your plan's rule), so that tab's two
+    // menu forms ride as they do with your plan on the right.
     const left = view(plan, run, { whatIf: { pick: 'new', bundle: [], view: null }, compared: right })
     expect(left.intro.where).toEqual({
       here: 'Your plan’s reading with Guardrails is first under the ring that reads your plan.',
       elsewhere: 'Your plan’s reading with Guardrails is on the Probability tab.',
+      details: 'Your plan’s reading with Guardrails is on Probability; its chart is in this tab’s menu.',
+      detailsOpen: 'Your plan’s reading with Guardrails is on Probability.',
     })
     // Your plan on the right: as before, with Retirement Details' menu forms.
     expect(gView.intro.where?.here).toBe('Your plan’s reading with Guardrails is the first row under your plan’s ring.')

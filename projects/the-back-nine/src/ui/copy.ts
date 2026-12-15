@@ -8866,12 +8866,18 @@ export const slots = {
   probabilityRuleLimitMovesEnds: (names: readonly string[], lastYears: readonly number[]): string =>
     `Its dollars step down after ${andList([...new Set(lastYears)].sort((a, b) => a - b).map(String))}, when your ${andList(names.map((n) => `“${n}”`))} ${names.length === 1 ? 'line ends' : 'lines end'}, so they show as a range.`,
   /** The `switch` twin of {@link probabilityRuleLimitMovesEnds} (U11 round 1, C3): each limit held one figure over the
-   *  counted years, and the side's own budget lines that end are all that moves its spending, so the range is one step:
-   *  the lower limit steps down when the lines end, which changes which of the two is higher ("from year to year" said it
-   *  changes again and again where it changes once). With two ends, which one flips it is engine data, so every line and
-   *  year is named, as the lower limit's form names them. */
-  probabilityRuleLimitMovesEndsSwitch: (names: readonly string[], lastYears: readonly number[]): string =>
-    `Its lower limit steps down after ${andList([...new Set(lastYears)].sort((a, b) => a - b).map(String))}, when your ${andList(names.map((n) => `“${n}”`))} ${names.length === 1 ? 'line ends' : 'lines end'}, which changes which of the two is higher, so it shows as a range.`,
+   *  counted years, and the side's own budget lines that end are all that moves its spending, so the range is one step
+   *  ("from year to year" said it changes again and again where it changes once). Which of the two is higher changes when
+   *  the lines end, said with no subject for the step (U11 round 2, item P2): a discretionary line's end steps the lower
+   *  limit down, an essential line's end steps the essentials down and flips it the other way, so "its lower limit steps
+   *  down" was false there. With two ends, which one flips it is engine data, so every line and year is named. */
+  probabilityRuleLimitMovesEndsSwitch: (names: readonly string[], lastYears: readonly number[]): string => {
+    const years = andList([...new Set(lastYears)].sort((a, b) => a - b).map(String))
+    const lines = andList(names.map((n) => `“${n}”`))
+    return names.length === 1
+      ? `Which of the two is higher changes after ${years}, when your ${lines} line ends, so it shows as a range.`
+      : `Which of the two is higher changes as your ${lines} lines end, after ${years}, so it shows as a range.`
+  },
   /** The pair law (the caption council's item 7): where the two halves hold two DIFFERENT rules, each caption leads with a
    *  MEASURED count of its own rule's cuts (Guardrails: futures with one of its cuts, every cut counted, the after-death
    *  window included, pass 3; Floor and Ceiling off a limit: futures with at least one year at its lowest), never a rank
@@ -9142,9 +9148,20 @@ export const slots = {
    *  pass's dollars, so spending above the plan draws savings below it with no fall in the markets. */
   probabilityRuleFactSurvivorSteady: (self: string): string =>
     `After one of you is left on your own, it can also cut in a year the markets did not fall, where spending had risen above what ${self} spends.`,
-  /** Fact 4, Floor and Ceiling: the survivor years' typical spending against the side's own, with how many futures. */
-  probabilityRuleFactSurvivorDrift: (when: string, share: string, self: string, futures: string): string =>
-    `${when.charAt(0).toUpperCase()}${when.slice(1)}, the typical future with one of you on your own spends ${share} of what ${self} has for one person that year. That reads the futures with one of you on your own then (${futures}).`,
+  /** Fact 4, Floor and Ceiling: the survivor years' typical spending against the side's own, with how many futures. `ran`
+   *  (U11 round 2, item P1): how many of those had already run out by then, in the page's share words over every future
+   *  (`survivorDrift.ranOutBy`); null where none had, which keeps the first two sentences alone. Each such future sits in
+   *  the median at what it last spent, which is more than it spends once its money is gone, so the share can only sit
+   *  above the true one (fact 1's hedge). Under half of them only: from half on the median is such a future, and
+   *  {@link probabilityRuleFactSurvivorRanOut} prints in its place. */
+  probabilityRuleFactSurvivorDrift: (when: string, share: string, self: string, futures: string, ran: string | null = null): string =>
+    `${when.charAt(0).toUpperCase()}${when.slice(1)}, the typical future with one of you on your own spends ${share} of what ${self} has for one person that year. That reads the futures with one of you on your own then (${futures}).${ran === null ? '' : ` In ${ran}, one of you is on your own and the money had already run out by then; each of those counts at what it last spent. Once its money is gone it spends less than that, so the true share can only be lower.`}`,
+  /** Fact 4 where half or more of the futures with one of you on your own had already run out by then (U11 round 2, item
+   *  P1, the chair's words): the median falls on a future that has run out, which has no level to print (the run-out
+   *  population council's law), so no share is given. Both counts are of every future, in the page's share words. Its
+   *  last clause is fact 3's stopgap line ({@link copy.probabilityRuleFactRunOutsAfter}): it claims nothing new. */
+  probabilityRuleFactSurvivorRanOut: (when: string, futures: string, plural: boolean, ran: string, self: string): string =>
+    `${when.charAt(0).toUpperCase()}${when.slice(1)}, ${futures} ${plural ? 'have' : 'has'} one of you on your own. In ${ran}, one of you is on your own and the money has already run out by then. Once a future’s money is gone, it spends only what your other income pays, so no typical share of what ${self} has for one person is given here.`,
   probabilityRuleFactSurvivorNone: (when: string): string => `Not read: no future in this run has one of you on your own ${when}.`,
   /** Fact 4's three dollar figures (the Honesty Hawk's condition on R5e's bounds): plan figures, exact to the dollar (a
    *  rounded limit could print above itself, the calm direction), never a fixed share of the couple's spending. */

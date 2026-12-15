@@ -1554,7 +1554,16 @@ function factsOf(facts: SpendingRuleFacts, ctx: RuleWordsContext, self: string, 
       if (when === undefined) text = slots.probabilityRuleFactDriftNone(whose, ctx.couple)
       else if (s === undefined) text = slots.probabilityRuleFactSurvivorNone(when)
       else {
-        text = slots.probabilityRuleFactSurvivorDrift(when, shareOfPlan(s.ratio), self, futuresOf(s.futures, n).words)
+        // U11 round 2, item P1: the median is over `s.futures` futures, `s.ranOutBy` of them already run out and sitting in
+        // it at what they last spent (`reduceRuleFacts`). None: the share alone. Under half: the share with how many and
+        // fact 1's hedge. Half or more: the median IS such a future (each ranks below every funded one), so no share. Never a
+        // 1-in-10 drop: under half the share is sound. Both counts in the page's share words over every future.
+        const futures = futuresOf(s.futures, n)
+        const ran = futuresOf(s.ranOutBy, n).words
+        text =
+          s.ranOutBy * 2 >= s.futures
+            ? slots.probabilityRuleFactSurvivorRanOut(when, futures.words, futures.plural, ran, self)
+            : slots.probabilityRuleFactSurvivorDrift(when, shareOfPlan(s.ratio), self, futures.words, s.ranOutBy > 0 ? ran : null)
         if (s.limit !== undefined) {
           // Plan figures, exact by construction: printed to the dollar (a rounded limit could print above itself).
           const exact = (v: number) => formatEnteredDollar(Math.round(v))
@@ -1656,9 +1665,15 @@ function factsReserve(sideName: string, style: SpendingStyleKind, ctx: RuleWords
         ? { label: copy.probabilityRuleFactSurvivorCutsLabel, text: each((self) => `${slots.probabilityRuleFactSurvivorCuts(WIDE_FUTURES, true)} ${slots.probabilityRuleFactSurvivorSteady(self)}`) }
         : {
             label: copy.probabilityRuleFactSurvivorLabel,
+            // Its three forms by how many had run out (U11 round 2, item P1) at their widest words: the middle one, with its
+            // count and hedge, is the longest.
             text: each(
               (self) =>
-                `${slots.probabilityRuleFactSurvivorDrift(when, copy.probabilityRuleJustUnder, self, WIDE_FUTURES)} ${slots.probabilityRuleFactSurvivorLimit(w.exact, w.exact, w.exact, self)} ${slots.probabilityRuleFactSurvivorShare(ctx.survivorShare, ctx.defaultShare, ctx.survivorIsDefault, self)}`,
+                `${longest([
+                  slots.probabilityRuleFactSurvivorDrift(when, copy.probabilityRuleJustUnder, self, WIDE_FUTURES),
+                  slots.probabilityRuleFactSurvivorDrift(when, copy.probabilityRuleJustUnder, self, WIDE_FUTURES, WIDE_FUTURES),
+                  slots.probabilityRuleFactSurvivorRanOut(when, WIDE_FUTURES, true, WIDE_FUTURES, self),
+                ])} ${slots.probabilityRuleFactSurvivorLimit(w.exact, w.exact, w.exact, self)} ${slots.probabilityRuleFactSurvivorShare(ctx.survivorShare, ctx.defaultShare, ctx.survivorIsDefault, self)}`,
             ),
           },
     )
@@ -2191,9 +2206,11 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
   const pairForm = retired && leftRuleStyle !== undefined && rightRuleStyle !== undefined && leftRuleStyle !== rightRuleStyle
   /** A rule's words can show on this page: a styled side on the retired route, or a styled plan on the date route. */
   const ruleShown = anyStyle || (!retired && planStyle !== undefined)
-  /** Your plan's rule chart is in Retirement Details' menu: your plan is the right half (the comparing tabs read the two
-   *  halves this page shows), and its style builds a rule (the build its rule lane spreads the rule from, `tableRun.ts`). */
-  const planRuleChartShown = rightPick === 'plan' && spendingRuleBuildForRun(answer.draft)?.kind === 'rule'
+  /** Your plan's rule chart is in Retirement Details' menu: one of the two halves this page shows reads your plan (the
+   *  comparing tabs read those two), the right half on your plan or the left half's empty bundle beside a kept what-if or
+   *  Recommended (U11 round 2, item P3: the menu lists "of your plan" for either), and its style builds a rule (the build
+   *  its rule lane spreads the rule from, `tableRun.ts`). */
+  const planRuleChartShown = (rightPick === 'plan' || alt.kind === 'empty') && spendingRuleBuildForRun(answer.draft)?.kind === 'rule'
   const ruleCtx = ruleWordsContextOf(answer.draft, ruleShown, pairForm)
   const balancesYear = input.balancesYear ?? oneTimeSaveYear(snapshot.draft, undefined)
   /** R16's second cause: why a copy (the plan's own draft for an empty bundle) that holds a style built no rule, read

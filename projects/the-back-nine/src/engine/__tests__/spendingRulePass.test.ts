@@ -1215,7 +1215,7 @@ describe('one person on drawn lifespans: the death ends the run, and the reading
         expect(xs).toHaveLength(one.paths)
         expect(xs.every((x) => Number.isFinite(x))).toBe(true)
       }
-      for (const xs of [r.medianRatioByYear, r.livingCountByYear, r.survivorMedianRatioByYear, r.survivorCountByYear, r.survivorPlanLivingByYear, r.survivorLowerLimitByYear, r.couplePlanLivingByYear]) {
+      for (const xs of [r.medianRatioByYear, r.livingCountByYear, r.survivorMedianRatioByYear, r.survivorCountByYear, r.survivorRanOutByYear, r.survivorPlanLivingByYear, r.survivorLowerLimitByYear, r.couplePlanLivingByYear]) {
         expect(xs).toHaveLength(one.maxHorizonYears)
         expect(xs.every((x) => Number.isFinite(x))).toBe(true)
       }
@@ -1232,6 +1232,7 @@ describe('one person on drawn lifespans: the death ends the run, and the reading
       })
       expect(r.livingCountByYear.at(-1)!).toBeLessThan(one.paths)
       expect(r.survivorCountByYear).toEqual(fill(one.maxHorizonYears, 0))
+      expect(r.survivorRanOutByYear).toEqual(fill(one.maxHorizonYears, 0))
       expect(r.survivorMedianRatioByYear).toEqual(fill(one.maxHorizonYears, RULE_NO_VALUE))
       expect(r.cutsAfterDeath).toEqual(fill(one.paths, 0))
       // Presence: the rule moved spending on these futures.
@@ -1400,7 +1401,8 @@ describe('the wire carries Distribution.rule field by field, its unread shape in
     // Packed as typed arrays, each buffer distinct (each joins the transfer list).
     expect(wire.rule.depletionYears).toBeInstanceOf(Int32Array)
     expect(wire.rule.lowestRatio).toBeInstanceOf(Float64Array)
-    expect(new Set(ruleWireBuffers(wire.rule)).size).toBe(30)
+    // 31 since U11 round 2, item P1 (`survivorRanOutByYear`).
+    expect(new Set(ruleWireBuffers(wire.rule)).size).toBe(31)
     const back = fromWire(wire)
     if (!back.ok) throw new Error('[test] the wire did not resolve')
     expect(back.result.distribution.rule).toEqual(direct.rule)
@@ -1411,7 +1413,7 @@ describe('the wire carries Distribution.rule field by field, its unread shape in
     expect(fcDirect.limitsMet.couple ?? fcDirect.limitsMet.alone, 'a base met, so the round trip compares figures').toBeDefined()
     const fcWire = runEngine(pf, 21)
     if (fcWire.kind !== 'resolved' || fcWire.rule === undefined || 'unread' in fcWire.rule) throw new Error('[test] expected a read Floor and Ceiling rule')
-    expect(new Set(ruleWireBuffers(fcWire.rule)).size).toBe(30)
+    expect(new Set(ruleWireBuffers(fcWire.rule)).size).toBe(31)
     const cloned = fromWire(structuredClone(fcWire))
     if (!cloned.ok) throw new Error('[test] the cloned wire did not resolve')
     expect(cloned.result.distribution.rule).toEqual(fcDirect)
@@ -1801,6 +1803,32 @@ describe('the reading, gathered future by future and reduced (KTD7)', () => {
     expect(r.survivorMedianRatioByYear[3]).toBe(0.8)
     expect(r.survivorMedianRatioByYear[4]).toBeCloseTo(0.9, 15)
     expect([r.survivorMedianRatioByYear[0], r.survivorMedianRatioByYear[5]]).toEqual([RULE_NO_VALUE, RULE_NO_VALUE])
+  })
+
+  it('U11 round 2, item P1: each survivor year counts the futures in it that had run out by then, its run-out year included, never a year before a future’s first death', () => {
+    const bins = newRuleReadingBins(3, 6)
+    // Future 0: lasts its 5 years, one of them on their own from year 2. In the survivor years 2 to 4, never run out.
+    foldRuleFuture(bins, 0, { rule: FLOOR_AND_CEILING, terms: TERMS(5), facts: { ...FACTS, firstDeathYear: 2 }, tally: tallyOf(fill(5, 1), fill(5, 80_000), fill(5, 80_000)) }, 5, NEVER_DEPLETED)
+    // Future 1: runs out in year 1 (two years run), lives to year 4, one of them on their own from year 3. Run out in years
+    // 1 to 4, but in a survivor year only from 3: years 1 and 2 count in fact 1's count, not fact 4's.
+    foldRuleFuture(bins, 1, { rule: FLOOR_AND_CEILING, terms: TERMS(2), facts: { ...FACTS, firstDeathYear: 3 }, tally: tallyOf([1, 0.9], [80_000, 72_000], [80_000, 80_000]) }, 5, 1)
+    // Future 2: runs out in year 3, the year one of them is first on their own, lives to year 4: counted from year 3 on,
+    // its run-out year itself included (the fold carries its ask from that year).
+    foldRuleFuture(bins, 2, { rule: FLOOR_AND_CEILING, terms: TERMS(4), facts: { ...FACTS, firstDeathYear: 3 }, tally: tallyOf([1, 1, 0.95, 0.9], [80_000, 80_000, 76_000, 72_000], fill(4, 80_000)) }, 5, 3)
+    const plan = {
+      survivorPlanLivingByYear: fill(6, 60_000),
+      survivorLowerLimitByYear: fill(6, 51_000),
+      couplePlanLivingByYear: fill(6, 80_000),
+      coupleEssentialsByYear: fill(6, 48_000),
+      survivorEssentialsByYear: fill(6, 36_000),
+    }
+    const r = finishRuleReading(bins, 'floor-and-ceiling', 3, (sorted) => bandPercentile(sorted, 0.5), plan)
+    // By hand, year by year: survivor-year futures {}, {}, {0}, {0, 1, 2}, {0, 1, 2}, {} (no one lives in year 5).
+    expect(r.survivorCountByYear).toEqual([0, 0, 1, 3, 3, 0])
+    // Of those, run out by then: year 2 none (future 0 lasts); years 3 and 4 futures 1 (out in 1) and 2 (out in 3).
+    expect(r.survivorRanOutByYear).toEqual([0, 0, 0, 2, 2, 0])
+    // Fact 1's count over everyone living: future 1 from year 1, future 2 from year 3.
+    expect(r.ranOutByYear).toEqual([0, 1, 1, 2, 2, 0])
   })
 
   it('the caption council’s per-future flags: what the lowest year SPENT against the limits (the essentials held above a bound read as the essentials), one person living, and Guardrails’ run-out past the cut’s age', () => {

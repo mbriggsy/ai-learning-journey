@@ -1073,9 +1073,10 @@ export function survivorSpendingBasis(
 }
 
 /**
- * Fact 4's plan figures for a spending rule's reading (map gap 9; the council on R5e's bounds, 2026-12-12), by year:
- * the living spending as entered with one person living, Floor and Ceiling's lowest living spending in that year, and
- * the living spending as entered with everyone living. Each is {@link cashTermsForYear}'s own rule terms for the year
+ * The plan figures for a spending rule's reading (map gap 9; the council on R5e's bounds, 2026-12-12), by year: fact
+ * 4's three (the living spending as entered with one person living, Floor and Ceiling's lowest living spending in that
+ * year, and the living spending as entered with everyone living) and R9's two (the essentials with everyone living and
+ * with one person living; the U7 caption council, item 3c). Each is {@link cashTermsForYear}'s own rule terms for the year
  * ({@link survivorSpendingBasis}'s way: no second home of the spend's composition), on a timeline with one person gone
  * from year 0 and on one with nobody gone. The spend reads only how many are living, never which; the rule's terms
  * exist only in a year with no living worker, which does read who is gone, so each person is tried as the one gone

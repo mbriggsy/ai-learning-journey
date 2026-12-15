@@ -165,13 +165,16 @@ describe('the census — every read of the regime and of the ACA table contents,
     expect(lines('taxOverlay.ts'), 'taxOverlay: the type field, the destructure, the table select').toBe(3)
   })
 
-  it('the ACA table CONTENTS are read at exactly two sites, both behind a positive enrolled premium', () => {
+  it('the ACA table CONTENTS are read at exactly three sites, each behind a positive enrolled premium', () => {
     const src = readFileSync(join(ENGINE, 'taxOverlay.ts'), 'utf-8')
     const reads = src
       .split(/\r?\n/)
       .filter((line) => /acaTableFor\(|acaTableFor\.\w|\(acaTableFor[,)]/.test(line))
       .map((line) => line.trim())
     expect(reads).toEqual([
+      // The year after a run-out's tail (`priceRunOutTail`, the plan's U10, above the loop): a marketplace year after the run-out, priced
+      // through the loop's own call, only behind the loop's own gate (`enrolled > 0 &&`, someone living under 65).
+      'acaTableFor(regime.calendarYear),',
       // The priced ACA year's own coverage-year table (gap 6's U12), handed to `settleYear`'s solveAcaFundedGross (gap
       // 6's U1, KTD3: the year's fixed part, `beforeSettle`, which sits above `settleYear` in the loop) — only when
       // `acaPricedThisYear`, whose conjuncts carry `enrolledThisYear > 0`.
@@ -180,9 +183,10 @@ describe('the census — every read of the regime and of the ACA table contents,
       // table carries no cliff, so no rail.
       '? cliffMagiFor(acaTableFor(yearRegime.calendarYear), fplForHousehold(yearRegime.livingCount, yearRegime.calendarYear, yearRegime.priceShift))',
     ])
-    // …and both gates carry the positive-premium conjunct the rule mirrors.
+    // …and every gate carries the positive-premium conjunct the rule mirrors.
     expect(src).toContain('enrolledForRail > 0 &&')
     expect(src).toContain('enrolledThisYear > 0 &&')
+    expect(src).toContain('Number.isFinite(enrolled) && enrolled > 0 &&')
   })
 })
 

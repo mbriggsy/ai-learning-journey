@@ -3164,11 +3164,17 @@ export const copy = {
   probabilityRuleFactRunOutsLabel: 'Futures that run out',
   probabilityRuleFactSurvivorCutsLabel: 'Cuts just after one of you is on your own',
   probabilityRuleFactSurvivorLabel: 'Once one of you is on your own',
-  /** Fact 3's stopgap where any future runs out (the run-out population council, wf_a4311f41-1e3, 2026-12-13): the engine
-   *  models no year after a future's money is gone, so no figure here counts those years; what such a year can spend is
-   *  said in words, true by construction (a household with no savings left spends what its other income pays). A D7
-   *  stopgap: the after-run-out income build (a pass after the loop) deletes it. */
-  probabilityRuleFactRunOutsAfter: 'Once a future’s money is gone, it spends only what your other income pays.',
+  /** The ran-out caption's clause after its run-out count (the ran-out caption council, wf_8992970e-325; the year after a
+   *  run-out's U6, R9): fact 3's opening sentence without its list and with no dollars, so the caption stays inside the
+   *  room the old stopgap ("Once a future’s money is gone, it spends only what your other income pays.") held. "Only
+   *  what’s left": a year after a run-out spends its income less tax, premiums, held medical and loans, floored at 0 and
+   *  capped at the rule's last ask (`runOutYearPaid`), so never more than what is left. Never "what your other income
+   *  pays" (the U5 record's must-not f: a cold reader took that for a cushion). */
+  probabilityRuleRunOutClause: 'Once a future’s money is gone, it spends only what’s left of your income.',
+  /** Fact 3's sentence before its figures (U6, R9): what a year after a run-out can spend, with what comes out first
+   *  (`runOutYearPaid`'s terms: income tax, Medicare and marketplace premiums, the held medical, the loans). Printed only
+   *  where a base of {@link SpendingRuleFacts.afterRunOut} has a figure. */
+  probabilityRuleAfterRunOutHead: 'Once a future’s money is gone, it spends only what’s left of your income after tax, health premiums, medical costs and loan payments.',
   /** The difference cell's run-out counts (C-H4) where every future of a side runs out: "all of <side>'s futures". */
   probabilityRuleRunOutsAll: 'all',
   /** KTD16: a style-only what-if whose two rings print one count (they always do: both read their runs as entered), each
@@ -5609,6 +5615,21 @@ const historySpan = (first: number): string => {
 export interface RuleAnyCut {
   readonly futures: string
   readonly plural: boolean
+}
+
+/** One base of fact 3's figure (the year after a run-out's U6, R9), as {@link slots.probabilityRuleAfterRunOut} prints it,
+ *  every figure from the engine's block (`SpendingRuleFacts.afterRunOut`): `base`, whose years ('couple' while both of a
+ *  couple live, 'alone' once one is on their own, null for a household of one); `paid`, the median living paid on a $100
+ *  grain, or null where it is nothing at the cent; `plan`, the median living as entered over the same years; `futures`
+ *  and `plural`, the base's futures in the page's share words over every future (its population, insight 141); `nothing`,
+ *  the years that left nothing for living, in share kinds over the base's years, null where there are none. */
+export interface RuleAfterRunOutWords {
+  readonly base: 'couple' | 'alone' | null
+  readonly paid: string | null
+  readonly plan: string
+  readonly futures: string
+  readonly plural: boolean
+  readonly nothing: { readonly kind: 'fewer' | 'about' | 'more' | 'every'; readonly n: number | undefined } | null
 }
 
 /** A count's head, set where Floor and Ceiling's count of futures on a limit is printed: with `any`, that count of futures
@@ -8765,11 +8786,12 @@ export const slots = {
   probabilityRuleWhen: (name: string, age: number): string => (name === '' ? `when you are ${age}` : `when ${name} is ${age}`),
   /** Whose ages a fact names, in the possessive. */
   probabilityRuleWhose: (name: string): string => (name === '' ? 'your' : `${name}’s`),
-  /** The ONE price figure, fact 1's form (the veto's figure, Guardrails only, where the drift prints below 100%). Each
-   *  caption's first sentence names the rule, so it reads alone under both halves. "At most" (pass 5, the second panel): a
-   *  future that has run out counts at what it last spent, so the share is an upper bound, and fact 1's hedge sits under
-   *  the fold; the caption says which way it can be off. */
-  probabilityRuleDrift: (rule: string, share: string, self: string, when: string): string => `With ${rule}, the typical future spends at most ${share} of what ${self} spends ${when}.`,
+  /** The ONE price figure, fact 1's form (the veto's figure, Guardrails only, where the drift prints below 100% and fact
+   *  1 prints its share). Each caption's first sentence names the rule, so it reads alone under both halves. No "at most"
+   *  since the year after a run-out's U6 (R10): pass 5 added it while a future that had run out counted at what it last
+   *  asked, an upper bound; since U4 each such year counts at what it paid (floored in the run-out year, capped at the
+   *  last ask), so the share has no upward lean left to name (the U5 record, "What the words units must not say", 2). */
+  probabilityRuleDrift: (rule: string, share: string, self: string, when: string): string => `With ${rule}, the typical future spends ${share} of what ${self} spends ${when}.`,
   /** The ONE price figure, the 1-in-10 low year, where that year sits on NO limit (the caption council, 2026-12-12: there
    *  "1 in 10 … or less" is a true percentile). Both dollar figures on a $100 grain; the pair is that future's own lowest
    *  year. `base`: on a couple, whose the DOLLARS are, the two of you's or one of you's (that year had one person living,
@@ -8902,14 +8924,24 @@ export const slots = {
   probabilityRuleRunOutsPair: (left: string, leftPart: string, right: string, rightPart: string): string =>
     `With its own spending style, ${leftPart} of ${left}’s futures run out, and ${rightPart} of ${right}’s.`,
   /** The pair law's difference-cell sentence (item 7): both rules' typical spending at fact 1's age, in one sentence where
-   *  subtracting the two is correct (each a share of its own side's spending), then its direction (pass 3, the review's
-   *  M3): a run-out future counts at what it last spent (fact 1's own caveat), so each share can only sit above the true
-   *  one; the two sides run out at different rates, so neither share is a floor to read the other against. Never printed
-   *  where 1 in 10 or more of either side's futures read at that age had already run out (U11 round 1, C1: the
-   *  shares would then rank the rules by what futures with no money left last asked for; `probabilityView.ts`,
-   *  `driftReadsAsks`). */
-  probabilityRuleDriftPair:(when: string, ruleA: string, shareA: string, ruleB: string, shareB: string): string =>
-    `${when.charAt(0).toUpperCase()}${when.slice(1)}, the typical future spends ${shareA} of what its side spends with ${ruleA}, and ${shareB} with ${ruleB}. A future that has run out counts at what it last spent, so each true share can only be lower.`,
+   *  subtracting the two is correct (each a share of its own side's spending). Then, since the year after a run-out's U6
+   *  (R7), each side's count of the futures read then whose money had already run out, as fact 1 says it (`ranA`,
+   *  `ranB`: the part words, `probabilityRuleRunOutsPart`, over that side's every future; null where none had), in place
+   *  of pass 3's "counts at what it last spent, so each true share can only be lower", false since U4 counts each such
+   *  year at what it paid. No second sentence where neither side had any. Never printed where half or more of either
+   *  side's futures read at that age had run out (`probabilityView.ts`, `driftNoShare`; U6 re-keyed it from 1 in 10):
+   *  a median over such a population is no typical spending, and fact 1 prints no share there. `couple`: whose living. */
+  probabilityRuleDriftPair: (when: string, ruleA: string, shareA: string, ruleB: string, shareB: string, ranA: string | null = null, ranB: string | null = null, couple = true): string => {
+    const sides = [
+      ...(ranA !== null ? [{ part: ranA, rule: ruleA }] : []),
+      ...(ranB !== null ? [{ part: ranB, rule: ruleB }] : []),
+    ]
+    const ran =
+      sides.length === 0
+        ? ''
+        : ` In ${sides.map((s, i) => `${s.part}${i === 0 ? ' futures' : ''} with ${s.rule}`).join(' and ')}, ${couple ? 'at least one of you is' : 'you are'} still living then and the money had already run out; each of those counts at what it spent that year.`
+    return `${when.charAt(0).toUpperCase()}${when.slice(1)}, the typical future spends ${shareA} of what its side spends with ${ruleA}, and ${shareB} with ${ruleB}.${ran}`
+  },
   /** Guardrails' stop (the second rails council, "what the row must carry"): its cuts and raises stop at the ages the
    *  household set, read on the first person's age until that person is gone, then on the one left (`ruleRailAge`); the
    *  skipped raise for inflation goes on at any age. `second` null for a household of one; `skip` false where the
@@ -9082,11 +9114,22 @@ export const slots = {
    *  two shares as the boxes show them; every share here is a setting, printed at the box's grain (U11 round 1, C4). */
   probabilityRuleCeiling: (high: string, self: string, low: string, isDefault: boolean, door: boolean, below: string, above: string): string =>
     `It never raises living spending above ${high}% of what ${self} spends. ${low}% and ${high}% are ${isDefault ? 'the tool’s starting figures' : `the figures ${self} holds`}${door ? `, set in Living expenses as ${below}% below and ${above}% above; you can change them there, under Profile → Expenses` : ''}.`,
-  /** Fact 1 (R13): the median over the futures with someone living at the named age; a run-out future counts at what it
-   *  last spent (the reduction's own rule), which is more than it spends once its money is gone, so the share it prints
-   *  can only sit above the true one (said, so no reader takes it for a floor). */
-  probabilityRuleFactDrift: (when: string, share: string, self: string, futures: string, couple: boolean): string =>
-    `${when.charAt(0).toUpperCase()}${when.slice(1)}, the typical future spends ${share} of what ${self} spends that year. That reads the futures with ${couple ? 'at least one of you' : 'you'} still living then (${futures}), and a future that has run out counts at what it last spent. Once its money is gone it spends less than that, so the true share can only be lower.`,
+  /** Fact 1 (R13): the median over the futures with someone living at the named age. `ran` (the year after a run-out's
+   *  U6, R7): how many of those had already run out by then, in the page's share words over every future
+   *  (`drift.ranOutBy`), the figure's population note (insight 141); null where none had. Each such future counts at
+   *  what its year paid for living (U4, KTD5), so no hedge follows: pass 5's "counts at what it last spent … the true
+   *  share can only be lower" is false since U4. Under half of them only: from half on the median is no typical spending,
+   *  and {@link probabilityRuleFactDriftRanOut} prints in its place. */
+  probabilityRuleFactDrift: (when: string, share: string, self: string, futures: string, couple: boolean, ran: string | null = null): string =>
+    `${when.charAt(0).toUpperCase()}${when.slice(1)}, the typical future spends ${share} of what ${self} spends that year. That reads the futures with ${couple ? 'at least one of you' : 'you'} still living then (${futures}).${ran === null ? '' : ` In ${ran}, ${couple ? 'at least one of you is' : 'you are'} still living then and the money had already run out; each of those counts at what it spent that year.`}`,
+  /** Fact 1 where half or more of the futures read at that age had already run out (U6, R7; fact 4's
+   *  {@link probabilityRuleFactSurvivorRanOut} is its twin): a median over such a population is no typical spending (a
+   *  capped paid share can sit above a funded one, and at exactly half the median averages the two), and printed as a
+   *  share it could read as the rule cutting below its own floor, so no share is given. Both counts are of every future,
+   *  in the page's share words. `pointer`: fact 3 prints a figure of what such a year spends (a base of
+   *  `afterRunOut`), so the sentence says where; false where fact 3 has none to point at. */
+  probabilityRuleFactDriftRanOut: (when: string, futures: string, plural: boolean, ran: string, self: string, couple: boolean, pointer: boolean): string =>
+    `${when.charAt(0).toUpperCase()}${when.slice(1)}, ${futures} ${plural ? 'have' : 'has'} ${couple ? 'at least one of you' : 'you'} still living. In ${ran}, ${couple ? 'at least one of you is' : 'you are'} still living then and the money had already run out, so no typical share of what ${self} spends is given here.${pointer ? ` What such a year spends is under “${copy.probabilityRuleFactRunOutsLabel}”, below.` : ''}`,
   probabilityRuleFactDriftNone: (whose: string, couple: boolean): string =>
     `Not read: this run has no year at ${whose} 80, 85 or 90 in which at least half the futures still have ${couple ? 'one of you' : 'you'} living.`,
   /** Fact 2, Guardrails: futures with one of the rule's own cuts, outside fact 4's window (a couple only has that window);
@@ -9116,6 +9159,23 @@ export const slots = {
    *  carries it ({@link probabilityRuleFactRunOutsSplit}); null in the caption and where the heading prints no count. */
   probabilityRuleFactRunOuts: (futures: string, plural: boolean, rule: string, last: { readonly share: string; readonly heading: string } | null = null): string =>
     `${futures.charAt(0).toUpperCase()}${futures.slice(1)} ${plural ? 'run' : 'runs'} out of money with ${rule}${last === null ? '' : `, so ${last.share} last: the heading’s ${last.heading}`}.`,
+  /** Fact 3's figure (the year after a run-out's U6, R9, in place of the run-out population council's stopgap "Once a
+   *  future’s money is gone, it spends only what your other income pays."): {@link copy.probabilityRuleAfterRunOutHead},
+   *  then one sentence per base the engine's block holds, in the parent plan's R9 two-base order (the two of you, then one
+   *  of you), each its typical living spending beside the side's own over the same years and its population named in the
+   *  page's share words (the U5 record's must-not e: `budgetguardrails`' two-of-you figure comes from 2 futures), then,
+   *  where any of its years left nothing for living, how many in share words over its years. `bases` empty prints
+   *  nothing: a base with no years has no figure (insight 176), never "$0". */
+  probabilityRuleAfterRunOut: (self: string, bases: readonly RuleAfterRunOutWords[]): string => {
+    if (bases.length === 0) return ''
+    const one = (b: RuleAfterRunOutWords): string => {
+      const who = b.base === 'couple' ? 'While you are both living, such' : b.base === 'alone' ? 'Once one of you is on your own, such' : 'Such'
+      const spends = b.paid === null ? 'typically spends nothing on living' : `typically spends about $${b.paid} on living`
+      const part = b.nothing === null ? '' : b.nothing.kind === 'every' ? ' Every one of those years leaves nothing for living.' : ` ${((p) => `${p.charAt(0).toUpperCase()}${p.slice(1)}`)(slots.probabilityRuleRunOutsPart(b.nothing.kind, b.nothing.n))} of those years leave nothing for living.`
+      return `${who} a year ${spends}, where ${self} spends about $${b.plan}; ${b.futures} ${b.plural ? 'have' : 'has'} such a year.${part}`
+    }
+    return `${copy.probabilityRuleAfterRunOutHead} ${bases.map(one).join(' ')}`
+  },
   /** Fact 3's two counts after its after-run-out line (the second sitting, wf_bb695dec-cde, items 1b and 1c): the futures
    *  that last as entered and run out with the rule (`SpendingRuleFacts.lostFutures`), then the futures that run out as
    *  entered and last with it (`savedFutures`), both always, in Confidence's share words over every future the reading
@@ -9153,17 +9213,18 @@ export const slots = {
   /** Fact 4, Floor and Ceiling: the survivor years' typical spending against the side's own, with how many futures. `ran`
    *  (U11 round 2, item P1): how many of those had already run out by then, in the page's share words over every future
    *  (`survivorDrift.ranOutBy`); null where none had, which keeps the first two sentences alone. Each such future sits in
-   *  the median at what it last spent, which is more than it spends once its money is gone, so the share can only sit
-   *  above the true one (fact 1's hedge). Under half of them only: from half on the median is such a future, and
-   *  {@link probabilityRuleFactSurvivorRanOut} prints in its place. */
+   *  the median at what its year paid for living (U4), said as fact 1 says it, with no hedge (the year after a run-out's
+   *  U6, R7: "counts at what it last spent … the true share can only be lower" is false since U4). Under half of them
+   *  only: from half on {@link probabilityRuleFactSurvivorRanOut} prints in its place. */
   probabilityRuleFactSurvivorDrift: (when: string, share: string, self: string, futures: string, ran: string | null = null): string =>
-    `${when.charAt(0).toUpperCase()}${when.slice(1)}, the typical future with one of you on your own spends ${share} of what ${self} has for one person that year. That reads the futures with one of you on your own then (${futures}).${ran === null ? '' : ` In ${ran}, one of you is on your own and the money had already run out by then; each of those counts at what it last spent. Once its money is gone it spends less than that, so the true share can only be lower.`}`,
+    `${when.charAt(0).toUpperCase()}${when.slice(1)}, the typical future with one of you on your own spends ${share} of what ${self} has for one person that year. That reads the futures with one of you on your own then (${futures}).${ran === null ? '' : ` In ${ran}, one of you is on your own and the money had already run out by then; each of those counts at what it spent that year.`}`,
   /** Fact 4 where half or more of the futures with one of you on your own had already run out by then (U11 round 2, item
-   *  P1, the chair's words): the median falls on a future that has run out, which has no level to print (the run-out
-   *  population council's law), so no share is given. Both counts are of every future, in the page's share words. Its
-   *  last clause is fact 3's stopgap line ({@link copy.probabilityRuleFactRunOutsAfter}): it claims nothing new. */
-  probabilityRuleFactSurvivorRanOut: (when: string, futures: string, plural: boolean, ran: string, self: string): string =>
-    `${when.charAt(0).toUpperCase()}${when.slice(1)}, ${futures} ${plural ? 'have' : 'has'} one of you on your own. In ${ran}, one of you is on your own and the money has already run out by then. Once a future’s money is gone, it spends only what your other income pays, so no typical share of what ${self} has for one person is given here.`,
+   *  P1, the chair's words): a median over such a population is no typical spending (fact 1's
+   *  {@link probabilityRuleFactDriftRanOut} says why), so no share is given. Both counts are of every future, in the
+   *  page's share words. The old stopgap clause left with U6 (R9); `pointer` sends the reader up to fact 3's figure of
+   *  what such a year spends, where fact 3 prints one. */
+  probabilityRuleFactSurvivorRanOut: (when: string, futures: string, plural: boolean, ran: string, self: string, pointer = false): string =>
+    `${when.charAt(0).toUpperCase()}${when.slice(1)}, ${futures} ${plural ? 'have' : 'has'} one of you on your own. In ${ran}, one of you is on your own and the money has already run out by then, so no typical share of what ${self} has for one person is given here.${pointer ? ` What such a year spends is under “${copy.probabilityRuleFactRunOutsLabel}”, above.` : ''}`,
   probabilityRuleFactSurvivorNone: (when: string): string => `Not read: no future in this run has one of you on your own ${when}.`,
   /** Fact 4's three dollar figures (the Honesty Hawk's condition on R5e's bounds): plan figures, exact to the dollar (a
    *  rounded limit could print above itself, the calm direction), never a fixed share of the couple's spending. */

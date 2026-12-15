@@ -377,3 +377,33 @@ The figures above contradict these:
   cap count is not here.
 - The cause of the four low first years on `dateguardrails`' one-of-you base.
 - The frame. U6 measures the widest words (stop condition 6).
+
+## U6: the frame readings (stop condition 6)
+
+**Read 2026-12-15 (b9-110)** on Windows, at his window (1440×731 at 2 dpr) and on the phone (390×844 at 3 dpr), each
+harness run alone on a quiet tree, with U6's words in the tree (uncommitted at the time; the commit that carries them
+carries this section). Both runs pass: `pnpm verify:fit -g "spending rule on Probability"` 9 of 9 (35.5 s) and
+`-g "spending rule's date on Probability"` 3 of 3 (1.8 min).
+
+**What U6 changed in the first frame.** Every caption form got shorter or kept its length: the ran-out caption's clause
+("Once a future’s money is gone, it spends only what’s left of your income.", 73 characters) took the stopgap's place (74),
+and the drift form lost "at most". The captions' reserves hold the widest of each, so the caption boxes could only stay or
+shrink. The difference cell's reserve grew: the drift pair's second sentence now gives each side's count of the futures
+that had run out by then (its widest form, with "fewer than 1 in 100" on both sides, replaces pass 3's 93-character hedge).
+Fact 1, fact 3 and fact 4 grew; the facts follow the first frame on both routes.
+
+| Arm | Reading (px from the top of the window) |
+|---|---|
+| `budgetguardrails`, at load | rule rows 517.2; caption 684.7; caveat 417.6; facts 962.2 to 1,683.7 |
+| `floorceiling`, at load | rule rows 517.2; caption 654.7; caveat 417.6; facts 889.6 to 1,672.0 |
+| `floorceiling`, Guardrails what-if (style only), landed | rows and captions 722.2, unmoved at the landing; difference cell 509.0; caveat 561.6; facts 991.1 to 2,467.3, unmoved |
+| `budgetguardrails`, a line lowered, landed | rows and captions 661.3, unmoved; difference cell 365.0; caveat 417.6 |
+| `budgetguardrails`, the two-change what-if, landed | captions 722.2 and 701.9; caveat 633.6 |
+| `floorceiling`, the style taken off, landed | caption 722.2; caveat 441.6 |
+| `datencguardrails` (same), at load and after a what-if | caption 440.8; block 464.8; moved notes 708.3; caveat 573.4; unmoved at the landing |
+| `dateguardrails` (sooner), at load | caption and block 509.4; caveat 694.9 |
+| phone, `floorceiling` and `budgetguardrails` | the reading order holds; each facts group as tall as its words (1,374.7 and 1,269.5); no sideways scroll |
+| phone, `datencguardrails` | the reading order holds; the block and the facts reachable |
+
+Every caption reads what ruling 2's record read before U6 (684.7, 661.3, 722.2; `dateguardrails`' caveat 694.9), so the
+tightest seat, the pair halves' 722.2 with 8.8 px to spare, did not move. Stop condition 6 does not fire.

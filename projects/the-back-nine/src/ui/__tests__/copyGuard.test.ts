@@ -1628,7 +1628,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
       slots.probabilityRuleRowsWhere({ kind: 'one', rule: 'Guardrails', side: 'Your plan' }),
       slots.probabilityRuleRowsWhere({ kind: 'unread', rule: 'Floor and Ceiling', side: 'New what-if' }),
     ].join(' '),
-    probabilityRuleDateSoonerPrice: slots.probabilityRuleDateSoonerPrice('With Guardrails, the typical future spends at most 89% of what your plan spends when Alex is 90.'),
+    probabilityRuleDateSoonerPrice: slots.probabilityRuleDateSoonerPrice('With Guardrails, the typical future spends 86% of what your plan spends when Alex is 90.'),
     probabilityRuleDeepestTie: [
       slots.probabilityRuleDeepestTie('Guardrails', 'about 17 in 100 futures', true, '73%', 'your plan', '56,900', '78,000', 'couple'),
       slots.probabilityRuleDeepestTie(null, 'about 17 in 100 futures', true, '73%', 'this what-if', '42,000', '57,500', 'alone', true),
@@ -1667,7 +1667,12 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
       slots.probabilityRulePairWorst('73%', 'this what-if', '43,500', '59,600', null),
       slots.probabilityRulePairWorst('65%', 'this what-if', '38,000', '58,500', 'alone', false, true),
     ].join(' '),
-    probabilityRuleDriftPair: slots.probabilityRuleDriftPair('when Alex is 90', 'Guardrails', '90%', 'Floor and Ceiling', '100%'),
+    probabilityRuleDriftPair: [
+      slots.probabilityRuleDriftPair('when Alex is 90', 'Guardrails', '90%', 'Floor and Ceiling', '100%'),
+      // The year after a run-out's U6 (R7): each side's count of the futures whose money had run out by then, either or both.
+      slots.probabilityRuleDriftPair('when Alex is 90', 'Guardrails', '89%', 'Floor and Ceiling', '100%', 'fewer than 1 in 100', 'about 3 in 100', true),
+      slots.probabilityRuleDriftPair('when you are 85', 'Floor and Ceiling', '100%', 'Guardrails', '85%', null, 'about 4 in 100', false),
+    ].join(' '),
     probabilityRuleRunOutsPair: [slots.probabilityRuleRunOutsPair('new what-if', 'about 10 in 100', 'your plan', 'about 9 in 100'), slots.probabilityRuleRunOutsPair('Retire at 62', 'fewer than 1 in 100', 'your plan', 'all')].join(' '),
     probabilityRuleStops: [
       slots.probabilityRuleStops(80, 80, 'Alex', 'Sam', true),
@@ -1723,7 +1728,22 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
       slots.probabilityRuleNeverAsksFigure('Guardrails', 'your essentials', '46,000', true, '6,000', '42,000'),
       slots.probabilityRuleNeverAsksFigure('Floor and Ceiling', 'the part of your spending that has to hold', '46,800', true, null, '35,100', slots.probabilityRuleLowerAbove('85%', 'your plan', '66,300', '49,725', true)),
     ].join(' '),
-    probabilityRuleFactDrift: slots.probabilityRuleFactDrift('when Alex is 90', '85%', 'your plan', 'about 58 in 100 futures', true),
+    probabilityRuleFactDrift: [
+      slots.probabilityRuleFactDrift('when Alex is 90', '85%', 'your plan', 'about 58 in 100 futures', true),
+      slots.probabilityRuleFactDrift('when Alex is 90', '86%', 'your plan', 'about 59 in 100 futures', true, 'about 7 in 100 futures'),
+      slots.probabilityRuleFactDrift('when you are 90', '85%', 'this what-if', 'about 58 in 100 futures', false, 'fewer than 1 in 100 futures'),
+    ].join(' '),
+    probabilityRuleFactDriftRanOut: [
+      slots.probabilityRuleFactDriftRanOut('when Alex is 90', 'about 59 in 100 futures', true, 'about 49 in 100 futures', 'your plan', true, true),
+      slots.probabilityRuleFactDriftRanOut('when you are 85', 'every future', false, 'every future', 'this what-if', false, false),
+    ].join(' '),
+    probabilityRuleAfterRunOut: [
+      slots.probabilityRuleAfterRunOut('your plan', [
+        { base: 'couple', paid: '21,100', plan: '59,600', futures: 'fewer than 1 in 100 futures', plural: true, nothing: null },
+        { base: 'alone', paid: '11,400', plan: '51,500', futures: 'about 7 in 100 futures', plural: true, nothing: { kind: 'about', n: 3 } },
+      ]),
+      slots.probabilityRuleAfterRunOut('this what-if', [{ base: null, paid: null, plan: '58,500', futures: 'every future', plural: false, nothing: { kind: 'every', n: undefined } }]),
+    ].join(' '),
     probabilityRuleFactDriftNone: slots.probabilityRuleFactDriftNone('Alex’s', true),
     probabilityRuleFactCuts: [slots.probabilityRuleFactCuts('about 25 in 100 futures', true, true, true), slots.probabilityRuleFactCuts('about 25 in 100 futures', true, true, false)].join(' '),
     probabilityRuleFactLimitAny: [
@@ -1756,6 +1776,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     probabilityRuleFactSurvivorRanOut: [
       slots.probabilityRuleFactSurvivorRanOut('when Alex is 90', 'about 49 in 100 futures', true, 'about 32 in 100 futures', 'your plan'),
       slots.probabilityRuleFactSurvivorRanOut('when Sam is 85', 'every future', false, 'every future', 'this what-if'),
+      slots.probabilityRuleFactSurvivorRanOut('when Alex is 90', 'about 49 in 100 futures', true, 'about 25 in 100 futures', 'your plan', true),
     ].join(' '),
     probabilityRuleFactSurvivorNone: slots.probabilityRuleFactSurvivorNone('when Alex is 90'),
     probabilityRuleFactSurvivorLimit: slots.probabilityRuleFactSurvivorLimit('49,725', '58,500', '78,000', 'your plan'),

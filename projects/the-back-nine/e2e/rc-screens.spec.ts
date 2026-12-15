@@ -906,9 +906,13 @@ test.describe(`Gap 9's U7 · the spending rule on Probability at his window (${R
     // caption leads with its own rule's measured cut count (Floor and Ceiling's pinned form is its count and depth at once).
     const difference = (await page.locator('[data-difference] > span').first().textContent()) ?? ''
     expect(difference.startsWith(`${copy.probabilityRuleStyleOnlyBoth} `), `the difference cell opens with KTD16’s line, got “${difference}”`).toBe(true)
-    expect(difference, 'then both rules’ typical spending, one sentence, then its direction (pass 3)').toMatch(
-      /the typical future spends \d+% of what its side spends with Guardrails, and \d+% with Floor and Ceiling\. A future that has run out counts at what it last spent, so each true share can only be lower\.$/,
+    // Then, since the year after a run-out's U6 (R7), each side's count of the futures whose money had run out by then,
+    // where above none (`floorceiling`: 2 of the Guardrails what-if's and 7 of its own, both fewer than 1 in 100; the U5
+    // record's T2), in place of pass 3's "counts at what it last spent", false since U4.
+    expect(difference, 'then both rules’ typical spending, one sentence, then how many had run out by then (U6)').toMatch(
+      /the typical future spends \d+% of what its side spends with Guardrails, and \d+% with Floor and Ceiling\.( In (fewer than 1|about \d+) in 100 futures with (Guardrails|Floor and Ceiling)( and (fewer than 1|about \d+) in 100 with Floor and Ceiling)?, at least one of you is still living then and the money had already run out; each of those counts at what it spent that year\.)?$/,
     )
+    expect(difference, 'never the old hedge').not.toMatch(/last spent|true share/)
     const leftCaption = (await page.locator('#probability-rule-alternative [data-rule-caption] > span').first().textContent()) ?? ''
     const rightCaption = (await page.locator('#probability-rule-compared [data-rule-caption] > span').first().textContent()) ?? ''
     expect(leftCaption, 'Guardrails: its measured cut count, the skipped raises it leaves out (pass 4), then its worst 1 in 10').toMatch(

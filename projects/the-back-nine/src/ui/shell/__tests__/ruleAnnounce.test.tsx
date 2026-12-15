@@ -284,7 +284,7 @@ describe('Gap 9’s U7, the date route: the final landing’s one announcement c
     await new Promise((r) => setTimeout(r, 50))
     rec.stop()
     const words =
-      'Your fuck-off date is today, by this math, with spending as entered, without Guardrails. With Guardrails, your plan’s date is the same as without it: today. With Guardrails, the typical future spends at most 85% of what your plan spends when Alex is 90.'
+      'Your fuck-off date is today, by this math, with spending as entered, without Guardrails. With Guardrails, your plan’s date is the same as without it: today. With Guardrails, the typical future spends 85% of what your plan spends when Alex is 90.'
     // Two writes in ONE commit (the lead's, then the rule's): the recorder reads the region once the commit is done, so both
     // records read the second write's text. The lead's own words are never left in the region alone, which is why the
     // rule's words carry the lead; the listener hears them once, whole.

@@ -11529,7 +11529,7 @@ count one engine.
 - **Not flipped, as before:** R5h (no screen reaches it), R5k (Floor and Ceiling at a death), R5o and R5q. Nothing in
   the counts can move on a reading that is not flipped, so none of them can meet stop condition 3 here. Why each pilot's reading among them is not flipped (U11's review, 2026-12-14): R5k's other reading, a reset at the death, sets the multiplier to 1 in the death year (a death moving spending, forbidden by the rails' ruling); R5o acts only once a future has run out, so it cannot change whether one lasts; R5q is what intake does to a typed rate when the plan is edited, and no count edits a plan.
 - **What is read.** Each seed's lasting share against the committed tree's, in points, and every changed "of 10".
-- **Stop condition 3** asks about a reading that is the pilot's own. In the whole set R5's Source column names six (U11's review corrected "three", 2026-12-14): R5k, R5o and R5q, not flipped (above), and three flipped: R5n's
+- **Stop condition 3** asks about a reading that is the pilot's own. In the whole set six readings were the pilot's own when step 4 was judged (R5's Source column then; U11's review corrected "three", 2026-12-14; R5e's bounds have been the council's since `e9d2486f2`): R5k, R5o and R5q, not flipped (above), and three flipped: R5n's
   entered-dollars half (measured above: no row moves, no dev seed reaches it), R5d's premiums and conversion's tax
   counted (flipped by "premiums and a conversion's tax left out") and R5e's bounds (flipped by "the bounds alone").
   A changed "of 10" on either of the last two goes to `/council` before U5's rule seeds and U6. The other flips are
@@ -11614,7 +11614,7 @@ printed, so the two halves of step 4 count one engine and one set of futures.
 - *R5i.* Sizing the skip by the market's 3% moves no count now (the most: `mortgage` up 2.05 points, `healthgap` up
   2.00). On the first form it gained `healthgap` one.
 
-**Stop condition 3, over the whole set: met on one reading, R5e's bounds.** Six rows of R5's Source column are the pilot's own (U11's review corrected "three", 2026-12-14). Three are not flipped: R5k, because its other reading, a reset at the death, sets the multiplier to 1 in the death year (a death moving spending, forbidden by the rails' ruling); R5o, because it acts only once a future has run out, so it cannot change whether one lasts; and R5q, because it is what intake does to a typed rate when the plan is edited, and no count edits a plan. The three flipped:
+**Stop condition 3, over the whole set: met on one reading, R5e's bounds.** Six readings were the pilot's own when step 4 was judged (R5's Source column then, U11's review corrected "three", 2026-12-14; R5e's bounds have been the council's since `e9d2486f2`). Three are not flipped: R5k, because its other reading, a reset at the death, sets the multiplier to 1 in the death year (a death moving spending, forbidden by the rails' ruling); R5o, because it acts only once a future has run out, so it cannot change whether one lasts; and R5q, because it is what intake does to a typed rate when the plan is edited, and no count edits a plan. The three flipped:
 
 - R5n's entered-dollars half: no row moves, and no dev seed reaches it (the module's flips, above).
 - R5d's premiums and a conversion's tax counted: flipped, no count moves on any of the 40 rows. Not met.

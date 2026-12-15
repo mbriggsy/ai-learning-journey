@@ -42,5 +42,10 @@ float step apart before counting.
 
 - Any "worst 1 in 10" or median figure of a clamped quantity: spending held at the essentials, a balance floored at $0
   (insight 176), a run-out future counted at what it last spent (insight 163's 2026-12-15 extension).
+
+  > **Out of date (corrected 2026-12-15):** since the year after a run-out's U4 (`943d46f99`), fact 1's drift, fact 4's
+  > survivor share and the drift pair count each year from a run-out on at what it paid, capped at the rule's last ask;
+  > fact 2 keeps the council's run-out branch. A cap is a clamp, so this lesson's ties can sit at it. The current fold
+  > lives in `src/engine/spendingRule.ts`, `runOutYearPaid` and the fold that calls it.
 - Percentiles of figures rounded to a grain before ranking (insight 146).
 - A "typical future" share read off a median where a mass of futures sits at exactly 100%.

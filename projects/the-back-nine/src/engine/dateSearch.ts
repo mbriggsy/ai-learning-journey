@@ -746,9 +746,19 @@ export async function runDateSearch(
         // first reason is kept; the entered date stands, and the sweep goes on for it.
         ruleUnread ??= `candidate Y=${y}: ${reading.reason}`
       } else if (ruleUnread === undefined) {
-        curveRule.push({ offsetYears: y, survivalFraction: reading.survivalFraction })
-        // KTD7: the candidate's OWN facts, from its own rule pass and its own entered run-out years.
-        factsRule.push(reduceRuleFacts(reading, firstPersonAge, out.distribution.depletionYears))
+        // KTD7: the candidate's OWN facts, from its own rule pass and its own entered run-out years. KTD6 in letter (U11
+        // round 1, item E3): a throw from the reducer (a defect: its own guards) voids the rule's curve as an unread
+        // offset does, with its message; the entered date stands.
+        let facts: SpendingRuleFacts | undefined
+        try {
+          facts = reduceRuleFacts(reading, firstPersonAge, out.distribution.depletionYears)
+        } catch (e) {
+          ruleUnread = `candidate Y=${y}: the rule’s facts could not be reduced: ${e instanceof Error ? e.message : String(e)}`
+        }
+        if (facts !== undefined) {
+          curveRule.push({ offsetYears: y, survivalFraction: reading.survivalFraction })
+          factsRule.push(facts)
+        }
       }
     }
   }

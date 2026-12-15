@@ -89,8 +89,8 @@ export const interestRateInRange = (v: number): boolean => v >= INTEREST_RATE_MI
 // Every share, size and rate is a FRACTION, the unit `parsePercent` makes (insight 188), and each bound is written as the
 // literal `parsePercent` makes from the typed end, so a typed 20 clears the inclusive `<= 0.2`. WHICH SIDE EACH BOUND
 // GUARDS: none guards a rosy side. They are plausibility limits that catch a slip of the keys; a setting that cuts more
-// is what the rule's four facts show (R13), so no bound stands between a household and a harsher rule. The codec, the
-// Living drawer and the tray read them here (the drawer and the tray from U6 on).
+// is what the rule's four facts show (R13), so no bound stands between a household and a harsher rule. The codec and the
+// Living drawer read them here; no tray file does, and a lever the tray keeps is checked by the codec.
 
 /** The youngest age a Guardrails cut or raise may be set to fire before. Whole years. */
 export const RULE_AGE_MIN: CitedBound = {

@@ -92,7 +92,7 @@ line that changes at its own rate to the engine's yearly spending, and a plan wi
 byte-identical (the reduce-to-spine law; `engine:identity` compares bytes). Before U4 the sum was one line,
 `(budget.sticky[k] ?? 0) + r * (budget.scalableEssentials[k] ?? 0)`. Now `cashTermsForYear` reads each profile into a
 local, adds the rated tracks to the locals only inside `if (budget.rated !== undefined)`, and then runs the old
-`sticky + r * scalableEssentials` on the locals (`src/engine/simulate.ts:671-686`). The compile writes no `rated` key at
+`sticky + r * scalableEssentials` on the locals (`src/engine/simulate.ts:673-688`). The compile writes no `rated` key at
 all when no line carries a rate (`src/budget/budgetToSpending.ts:128-129`, pinned in its test), and `validateParams`
 refuses an empty list (`src/engine/simulate.ts:1930-1932`). `engine:identity` read IDENTICAL on 84 of 84 keys.
 

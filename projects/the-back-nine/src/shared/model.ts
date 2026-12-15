@@ -1222,13 +1222,6 @@ export interface LedgerLoopRow {
   readonly ruleYear?: LedgerRuleYear
 }
 
-/**
- * One year of a spending rule's pass, on a row of the rule's track (map gap 9; the reacting-spending plan's KTD8), read
- * only by the rule's own charts (R20, R21; never beside a plan-as-entered figure, insight 056). The row's money columns
- * around it are the rule pass's own: its balances, draws and tax, and its `spending` and `incomeNotKept` read the rule's
- * spending. Every dollar figure here is LIVING spending (loans, the entered out-of-pocket medical, premiums and tax are in
- * neither side, R6).
- */
 /** Why a Guardrails year had no rails, so no test was read (the reacting-spending plan's KTD4; the engine's
  *  `guardrailsDue`). `ran-out-as-entered`: this future has run out of money on the spending as entered, so the
  *  steady-market reference is gone. `no-entered-dollars`: the spending as entered takes nothing from savings that
@@ -1274,6 +1267,13 @@ export interface RuleHeldRecord {
   readonly drew: boolean
 }
 
+/**
+ * One year of a spending rule's pass, on a row of the rule's track (map gap 9; the reacting-spending plan's KTD8), read
+ * only by the rule's own charts (R20, R21; never beside a plan-as-entered figure, insight 056). The row's money columns
+ * around it are the rule pass's own: its balances, draws and tax, and its `spending` and `incomeNotKept` read the rule's
+ * spending. Every dollar figure here is LIVING spending (loans, the entered out-of-pocket medical, premiums and tax are in
+ * neither side, R6).
+ */
 export interface LedgerRuleYear {
   /** The year's watched rate on the rule's pass (KTD9): the rate the rule's settle read, worked out by the loop from its
    *  own figures in the order the row readers use, so it equals `watchedRate(ledgerRowWatchedDollars(row),
@@ -1558,6 +1558,11 @@ export interface SpendingRuleRead {
    *  where no future has anyone living. */
   readonly medianRatioByYear: readonly number[]
   readonly livingCountByYear: readonly number[]
+  /** Per year: of the futures {@link livingCountByYear} counts, how many had already run out by that year (a run-out
+   *  year at or before it), so each sits in the year's median at what the rule last asked for, never at what it spent
+   *  (U11 round 1, item E1: fact 1's drift reads it, {@link SpendingRuleFacts.drift}'s `ranOutBy`). Counted in
+   *  `foldRuleFuture`'s per-year loop, beside the ratio it pushes. 0 where no future has anyone living. */
+  readonly ranOutByYear: readonly number[]
   /** Per year: the same pair over the futures in a survivor year (Floor and Ceiling's fact 4). */
   readonly survivorMedianRatioByYear: readonly number[]
   readonly survivorCountByYear: readonly number[]
@@ -1571,12 +1576,10 @@ export interface SpendingRuleRead {
   readonly survivorPlanLivingByYear: readonly number[]
   readonly survivorLowerLimitByYear: readonly number[]
   readonly couplePlanLivingByYear: readonly number[]
-  /** Per year, three more PLAN figures off the same cash function (the U7 caption council, item 3c): Floor and Ceiling's
-   *  lowest living spending with everyone living (its lower bound, or the essentials where they stop the cut sooner;
-   *  {@link RULE_NO_VALUE} under Guardrails), and the year's essentials (living spending less the cuttable dollars) with
-   *  everyone living and with one person living. {@link RULE_NO_VALUE} where the year hands the rule no terms or no living
-   *  spending, and (the survivor's) for a household of one. */
-  readonly coupleLowerLimitByYear: readonly number[]
+  /** Per year, two more PLAN figures off the same cash function (the U7 caption council, item 3c): the year's essentials
+   *  (living spending less the cuttable dollars) with everyone living and with one person living, which R9's floors
+   *  read. {@link RULE_NO_VALUE} where the year hands the rule no terms or no living spending, and (the survivor's) for a
+   *  household of one. */
   readonly coupleEssentialsByYear: readonly number[]
   readonly survivorEssentialsByYear: readonly number[]
   /** RUN-LEVEL, not per future (pass 3c, the 3b verification's ranges R2 and sentences N2 to N4): what the years that
@@ -1586,7 +1589,7 @@ export interface SpendingRuleRead {
    *  read over those years alone, so every end a sentence prints is a figure some counted year met, and a limit no
    *  counted year met is never named. A base is `undefined` where no counted year fell in it. `lowerRatio`: Floor and
    *  Ceiling's lower limit as a share of the plan (1 less the rule's lower share) where some counted year met it, else
-   *  `undefined`. The by-year plan arrays above stay for fact 4. */
+   *  `undefined`. The by-year plan arrays above stay: fact 4 reads the first three, R9's floors the two essentials. */
   readonly limitsMet: RuleLimitsMet
 }
 
@@ -1651,8 +1654,11 @@ export interface SpendingRuleFacts {
   readonly futures: number
   /** FACT 1, the drift: the typical future's living spending under the rule against the plan, at the latest of the
    *  first person's 90, 85 and 80 at which at least half the futures still have someone living. `living` is how
-   *  many futures the median is over. `undefined` when no such age falls inside the run. */
-  readonly drift: { readonly age: number; readonly year: number; readonly ratio: number; readonly living: number } | undefined
+   *  many futures the median is over. `ranOutBy` is how many of those `living` futures had already run out by that
+   *  year (a run-out year at or before it, `SpendingRuleRead.ranOutByYear`): each sits in the median at what the rule
+   *  last asked for, never at what it spent, so where it is large the median says little of what a future spends
+   *  (U11 round 1, items E1 and C1). `undefined` when no such age falls inside the run. */
+  readonly drift: { readonly age: number; readonly year: number; readonly ratio: number; readonly living: number; readonly ranOutBy: number } | undefined
   /** FACT 2, the cuts. Guardrails: futures whose spending was cut at least once outside fact 4's window.
    *  Floor and Ceiling: futures with a bound EVENT in some year (its multiplier at the lower bound, or asking below the
    *  essentials), which fires even where nothing is cuttable and the year spends at the plan; no sentence prints it (pass

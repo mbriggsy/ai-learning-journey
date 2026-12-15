@@ -1901,7 +1901,7 @@ the pilot predicted calm; the eye agreed.
 
 **This is the exact MIRROR of the verb fixed in `532cad82`.** There, a claim about SHOWING (*"We can no longer show this as current"*) read as *the advice still stands*. Here, a claim about RE-PRESENTABILITY reads as *already executed*. Same family, opposite arm — and **`recold` is CLEAN on this axis**, which is why one fix could not have caught both.
 
-**disposition: HARD-FLAG — does not ship.** It sharpens the case for the record card's **half (2)** (naming the saved strategy in frame), which is a **BRIGGSY RULING, not a pilot fix**, because it amends his own written ruling 3 (`act4-u17-s5-execution-plan.md:38-48`). Filed in `TODO.md` under the record-card prescription. **⚠️ Note for whoever builds it: the chaired "names no conversion" complaint is NOT buildable and NOT a gap** — `SavedRecommendationActionV3` carries no conversion field by design (then: `model.ts:3533-3558` now; schema version 6, 2026-11-23, added the Roth conversion plan) and the live ranking is sequencing-only. *(⚑ 2026-10-16 doc audit: the last clause was already false on this entry's date — conversion candidates rank live since 2026-07-19 (the trend sourcing unit, council `wf_c673339e-257`; `solve.ts`'s header at `0340f5cc`), and the docblock cited here records the no-conversion-field rationale as EXPIRED that day, so a crowned arm CAN carry a real conversion.)*
+**disposition: HARD-FLAG — does not ship.** It sharpens the case for the record card's **half (2)** (naming the saved strategy in frame), which is a **BRIGGSY RULING, not a pilot fix**, because it amends his own written ruling 3 (`act4-u17-s5-execution-plan.md:38-48`). Filed in `TODO.md` under the record-card prescription. **⚠️ Note for whoever builds it: the chaired "names no conversion" complaint is NOT buildable and NOT a gap** — `SavedRecommendationActionV3` carries no conversion field by design (then: `model.ts:3539-3564` now; schema version 6, 2026-11-23, added the Roth conversion plan) and the live ranking is sequencing-only. *(⚑ 2026-10-16 doc audit: the last clause was already false on this entry's date — conversion candidates rank live since 2026-07-19 (the trend sourcing unit, council `wf_c673339e-257`; `solve.ts`'s header at `0340f5cc`), and the docblock cited here records the no-conversion-field rationale as EXPIRED that day, so a crowned arm CAN carry a real conversion.)*
 
 **evidence:** commit `292cf9bd` (CI 30681007801 green) carries the walk's own report; bundle cleared at the 2026-08-01 squeaky, **deliberately transcribed here first** — the 2026-07-27 batch lost its rendered verbatims to exactly that deletion and the lesson is now paid twice.
 
@@ -2817,7 +2817,7 @@ two findings would stop his eye.
    Hero + echo at 1-of-10: *"About $7,300 a month less would move it toward steadier ground."*
    The couple just watched 6,500/mo read 9-of-10; the line prescribes ~2,700/mo — two on-surface
    numbers an attentive reader cannot reconcile ("this thing is broken"). **Chair-verified
-   mechanism** (`src/engine/confidence.ts:228-229`): the figure is the linear heuristic
+   mechanism** (`src/engine/confidence.ts:237-238`): the figure is the linear heuristic
    `monthlySpend × (onTrack − survival)`, near-saturated at deep gap — the engine's own comment
    concedes the saturation ("~zero state-specific signal"), which is why 0-of-10 forks to the
    figure-less rethink; 1-of-10 still gets the trim clause. The 2026-06-29 fork didn't
@@ -2891,7 +2891,7 @@ get my partner, talk to a real person" — the disclaimer landed). Trust verdict
 aggressively honest, which I actually trust"* — the against-interest lines ("never up",
 "reads easier than they may prove", "understated, never oversold") are what earned it.
 
-**routedToOracle (filed check/fix tasks):** O1 the trim-figure saturation (`confidence.ts:228`
+**routedToOracle (filed check/fix tasks):** O1 the trim-figure saturation (`confidence.ts:237`
 — #1's engine side) · O2 `verdictRoomClause` × `medicareUnpriced` interaction (#2's mechanism
 side) · O3 legend text vs the a11y tree (as-designed or lift out) · O4 ControlSheet
 Escape-close with real in-dialog focus (WAI-ARIA dialog pattern; found via the walk, synthetic

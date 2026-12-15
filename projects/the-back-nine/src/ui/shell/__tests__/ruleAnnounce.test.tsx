@@ -51,7 +51,7 @@ const RULE: SpendingRuleSummary = {
   facts: {
     style: 'guardrails',
     futures: 2000,
-    drift: { age: 90, year: 22, ratio: 0.85, living: 1200 },
+    drift: { age: 90, year: 22, ratio: 0.85, living: 1200, ranOutBy: 0 },
     cutFutures: 500,
     // Every future with a cut, the after-death window included (pass 3): the pair caption's count.
     anyCutFutures: 540,
@@ -97,7 +97,7 @@ const PLAN_RULE: SpendingRuleSummary = {
   facts: {
     style: 'floor-and-ceiling',
     futures: 2000,
-    drift: { age: 90, year: 24, ratio: 1, living: 1300 },
+    drift: { age: 90, year: 24, ratio: 1, living: 1300, ranOutBy: 0 },
     cutFutures: 1100,
     anyCutFutures: undefined,
     yearOnLimitFutures: 1125,

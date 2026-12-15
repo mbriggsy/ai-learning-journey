@@ -79,12 +79,12 @@ export interface SpendingRuleReadWire {
   readonly cutsAfterDeath: Int32Array
   readonly medianRatioByYear: Float64Array
   readonly livingCountByYear: Int32Array
+  readonly ranOutByYear: Int32Array
   readonly survivorMedianRatioByYear: Float64Array
   readonly survivorCountByYear: Int32Array
   readonly survivorPlanLivingByYear: Float64Array
   readonly survivorLowerLimitByYear: Float64Array
   readonly couplePlanLivingByYear: Float64Array
-  readonly coupleLowerLimitByYear: Float64Array
   readonly coupleEssentialsByYear: Float64Array
   readonly survivorEssentialsByYear: Float64Array
   /** Run-level figures, not a per-future array (pass 3c): a few numbers, crossing by structured clone. */
@@ -140,12 +140,12 @@ export function ruleFromWire(wire: SpendingRuleWire): SpendingRuleReading {
     cutsAfterDeath: Array.from(wire.cutsAfterDeath),
     medianRatioByYear: Array.from(wire.medianRatioByYear),
     livingCountByYear: Array.from(wire.livingCountByYear),
+    ranOutByYear: Array.from(wire.ranOutByYear),
     survivorMedianRatioByYear: Array.from(wire.survivorMedianRatioByYear),
     survivorCountByYear: Array.from(wire.survivorCountByYear),
     survivorPlanLivingByYear: Array.from(wire.survivorPlanLivingByYear),
     survivorLowerLimitByYear: Array.from(wire.survivorLowerLimitByYear),
     couplePlanLivingByYear: Array.from(wire.couplePlanLivingByYear),
-    coupleLowerLimitByYear: Array.from(wire.coupleLowerLimitByYear),
     coupleEssentialsByYear: Array.from(wire.coupleEssentialsByYear),
     survivorEssentialsByYear: Array.from(wire.survivorEssentialsByYear),
     limitsMet: copyLimitsMet(wire.limitsMet),

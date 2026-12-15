@@ -207,7 +207,7 @@ export type HealthcareFamily = 'aca' | 'medicare' | 'ratedSpending'
  *     make the "every read is unpriced" silence arm vacuously true and quietly kill a clock.
  *
  * THE SOURCE FOR EACH ROW:
- *   · `coverage-year` — `COVERAGE_YEAR` is documented at `model.ts:4604` as "the coverage year
+ *   · `coverage-year` — `COVERAGE_YEAR` is documented at `model.ts:4610` as "the coverage year
  *     the ACA/IRMAA tables are keyed to", so it dates BOTH families and names each one the run
  *     priced. It is the ONLY marker for every annually-re-indexed health figure that carries no
  *     stamp of its own (the four interior IRMAA thresholds, the ACA applicable-percentage bands,
@@ -317,8 +317,11 @@ export interface StalenessExposure {
   readonly spending: ExposureRead
   /** Does the run carry spending fixed in the household's own dollars (`priceFramedSpendingForRun` — the built params'
    *  compiled budget holds a rated track, or the run carries loans, gap 4's U6)? Each is divided by the price path's
-   *  growth, which the Medicare cost-trend table carries, so `part-b-trend` dates it too. `'unpriced'` is a PROOF: no
-   *  rated track and no loan, no reader of the path outside Medicare. */
+   *  growth, which the Medicare cost-trend table carries, so `part-b-trend` dates it too. `'unpriced'` is a PROOF of
+   *  no rated track and no loan, and no more: it is not a proof that nothing outside Medicare reads the path. A
+   *  Guardrails skip reads it every year (`simulate`'s skip frame, `framePriceStep`) and is not counted here; every
+   *  save-ready plan prices Medicare, so the `part-b-trend` clock still names itself on such a plan, though its line says
+   *  nothing of the rule. */
   readonly ratedSpending: ExposureRead
   /** Can the 2026-10-20 working-year tax floor move THIS run (`workingYearTaxForRun` — the engine's own
    *  `dateSearch.workingYearTaxReach` over every candidate the date search sweeps, on the no-death and

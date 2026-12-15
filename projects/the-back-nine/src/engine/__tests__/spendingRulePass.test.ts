@@ -1768,7 +1768,6 @@ describe('the reading, gathered future by future and reduced (KTD7)', () => {
       survivorPlanLivingByYear: fill(6, 60_000),
       survivorLowerLimitByYear: fill(6, 51_000),
       couplePlanLivingByYear: fill(6, 80_000),
-      coupleLowerLimitByYear: fill(6, 68_000),
       coupleEssentialsByYear: fill(6, 48_000),
       survivorEssentialsByYear: fill(6, 36_000),
     }
@@ -1852,7 +1851,6 @@ describe('the reading, gathered future by future and reduced (KTD7)', () => {
       survivorPlanLivingByYear: fill(6, 60_000),
       survivorLowerLimitByYear: fill(6, RULE_NO_VALUE),
       couplePlanLivingByYear: fill(6, 80_000),
-      coupleLowerLimitByYear: fill(6, RULE_NO_VALUE),
       coupleEssentialsByYear: fill(6, 48_000),
       survivorEssentialsByYear: fill(6, 36_000),
     }
@@ -1913,7 +1911,6 @@ describe('the reading, gathered future by future and reduced (KTD7)', () => {
       survivorPlanLivingByYear: fill(6, RULE_NO_VALUE),
       survivorLowerLimitByYear: fill(6, RULE_NO_VALUE),
       couplePlanLivingByYear: fill(6, 80_000),
-      coupleLowerLimitByYear: fill(6, RULE_NO_VALUE),
       coupleEssentialsByYear: fill(6, 48_000),
       survivorEssentialsByYear: fill(6, RULE_NO_VALUE),
     })
@@ -1992,7 +1989,6 @@ describe('the reading, gathered future by future and reduced (KTD7)', () => {
       survivorPlanLivingByYear: fill(6, 60_000),
       survivorLowerLimitByYear: fill(6, 51_000),
       couplePlanLivingByYear: fill(6, 80_000),
-      coupleLowerLimitByYear: fill(6, 68_000),
       coupleEssentialsByYear: fill(6, 48_000),
       survivorEssentialsByYear: fill(6, 54_000),
     }
@@ -2029,7 +2025,9 @@ describe('the reading, gathered future by future and reduced (KTD7)', () => {
     expect(counted[(counted.length - 1) >> 1]! + counted[counted.length >> 1]!).toBe(22)
     // Section E part 2 (council wf_bb695dec-cde, 1c), on this same run: the goldens of m3's per-future ledger replay, which
     // read none of these fields (b9-102 m3-ranout saved-report.txt): 478 lost, every one a cent or more above the plan in a
-    // year BEFORE its run-out year; 1,723 saved, every one a cent or more under it in some year.
+    // year BEFORE its run-out year; 1,723 saved, every one a cent or more under it in some year. These are regression pins;
+    // the in-repo per-future replay of the same counts is `spendingRuleRanges.test.ts` (it recounts every future's years
+    // under and above the plan from the fold's own tally and terms, then R14's pair from the two run-out arrays).
     expect([f.lostFutures, f.lostFuturesAbovePlan, f.savedFutures, f.savedBelowPlan]).toEqual([478, 478, 1_723, 1_723])
     // Slow for a real reason, so it says so (`vite.config.ts`, `testTimeout`): one 16,000-future run with the rule's pass. It
     // took 21 s on CI's shared runner beside the suite and timed out at the 20 s hang guard (run 49252930386).
@@ -2038,6 +2036,8 @@ describe('the reading, gathered future by future and reduced (KTD7)', () => {
   it('section E part 2 on real runs: R14’s pair and its mirror on `budgetguardrails` as shipped (0 lost, 424 saved, all under the plan) and saved through the drawer with a typed 5% start and the skip off (101 lost, all above the plan before running out; 126 saved, all under it)', () => {
     // The goldens of m3's per-future ledger replay, which read none of these fields (b9-102 m3-ranout saved-report.txt and
     // report.txt). The typed household is the walk's: the Living drawer's Save with the typed box at 5% and the skip off.
+    // Regression pins: the in-repo per-future replay is `spendingRuleRanges.test.ts`, which holds the typed household
+    // (`bgtyped5_noskip`, at its own 400 futures) and recounts R14's pair and its causes future by future.
     const d = DEV_SEEDS.budgetguardrails
     const form0 = livingFormFrom(d)
     if (form0.style !== 'guardrails') throw new Error('[test] budgetguardrails is not on Guardrails')
@@ -2150,7 +2150,6 @@ describe('the reading, gathered future by future and reduced (KTD7)', () => {
       expect(g.survivorPlanLivingByYear[t], `year ${t}`).toBeCloseTo(alone.living, 6)
       expect(g.survivorEssentialsByYear[t], `year ${t}: one person's essentials, never their whole living spending`).toBeCloseTo(alone.essentials, 6)
       // Floor and Ceiling's lowest: 85% of the living spending where that stands above the essentials.
-      expect(fc.coupleLowerLimitByYear[t], `year ${t}`).toBeCloseTo(Math.max(together.essentials, 0.85 * together.living), 6)
       expect(fc.survivorLowerLimitByYear[t], `year ${t}`).toBeCloseTo(Math.max(alone.essentials, 0.85 * alone.living), 6)
     }
   })

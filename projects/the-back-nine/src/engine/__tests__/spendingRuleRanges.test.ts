@@ -16,6 +16,7 @@ import { reduceRuleFacts, type RulePass } from '@engine/spendingRule'
 import { buildSpineParams } from '@intake/intakeMap'
 import { floorCeilingAtDefaults, guardrailsAtDefaults } from '@intake/spendingRuleDefaults'
 import { DEV_SEEDS } from '@ui/devSeeds'
+import { buildLiving, livingFormFrom, stagedShare } from '@ui/screens/profile/drawers/expensesFields'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { NEVER_DEPLETED, type BudgetLineItem, type RuleLimitBase, type SpendingRule, type SpendingRuleRead } from '@shared/model'
 
@@ -25,6 +26,8 @@ interface Folded {
   readonly facts: RulePass['facts']
   readonly terms: RulePass['terms']
   readonly ruleLiving: readonly number[]
+  /** The future's own horizon: someone is living in years `[0, horizon)`. */
+  readonly horizon: number
   /** The year the rule's pass ran out, or NEVER_DEPLETED: its run-out year is recorded at the rule's ask, never counted. */
   readonly depletionYear: number
 }
@@ -34,8 +37,8 @@ vi.mock('@engine/spendingRule', async (importOriginal) => {
   return {
     ...real,
     foldRuleFuture: (...args: Parameters<typeof real.foldRuleFuture>) => {
-      const [, p, pass, , depletionYear] = args
-      if (record.on) record.futures.push({ p, rule: pass.rule, facts: pass.facts, terms: [...pass.terms], ruleLiving: [...pass.tally.ruleLiving], depletionYear })
+      const [, p, pass, horizon, depletionYear] = args
+      if (record.on) record.futures.push({ p, rule: pass.rule, facts: pass.facts, terms: [...pass.terms], ruleLiving: [...pass.tally.ruleLiving], horizon, depletionYear })
       return real.foldRuleFuture(...args)
     },
   }
@@ -50,6 +53,15 @@ const fc = (d: ScenarioDraft, lowerShare?: number): ScenarioDraft => ({ ...d, sp
 const ess = () => bg.budget!.filter((l) => l.tier === 'essentials')
 const line = (category: string, annualAmountReal: number, more: Record<string, unknown> = {}) =>
   ({ id: `line-${category}`, category, label: category, annualAmountReal, tier: 'discretionary', startYear: 0, ...more }) as BudgetLineItem
+/** `budgetguardrails` saved through the Living drawer with the typed box at 5% and the skip off (the U10 walk's typed
+ *  household, whose R14 pair the Pass goldens pin at 2,000 futures: 101 lost, 126 saved; this file replays it per future). */
+const bgTyped = ((): ScenarioDraft => {
+  const form0 = livingFormFrom(bg)
+  if (form0.style !== 'guardrails') throw new Error('[test] budgetguardrails is not on Guardrails')
+  const saved = buildLiving(bg, form0, { ...form0, guardrails: { ...form0.guardrails, skipInflationAfterLoss: false, start: 'typed', typedRate: stagedShare(0.05) } })
+  if (!saved.ok) throw new Error('[test] the drawer refused the save')
+  return saved.draft
+})()
 const withLines = (d: ScenarioDraft, f: (l: BudgetLineItem) => BudgetLineItem, extra: BudgetLineItem[] = [], spending?: number): ScenarioDraft =>
   ({ ...d, budget: [...d.budget!.map(f), ...extra], ...(spending !== undefined ? { annualSpendingReal: spending } : {}) }) as ScenarioDraft
 const HOUSEHOLDS: Record<string, ScenarioDraft> = {
@@ -77,6 +89,8 @@ const HOUSEHOLDS: Record<string, ScenarioDraft> = {
   levelfc: fc({ ...bg, budget: [...ess(), line('travel', 8_000)], annualSpendingReal: 41_600 + 8_000 + 6_000 } as ScenarioDraft),
   floorceiling: DEV_SEEDS.floorceiling,
   retiredg: { ...DEV_SEEDS.floorceiling, spendingStyle: guardrailsAtDefaults() } as ScenarioDraft,
+  // U11 round 1, item E5 [2]: a typed 5% start with the skip off, so R14's pair has both lost and saved futures to replay.
+  bgtyped5_noskip: bgTyped,
 }
 
 /** What a year SPENT at, read here from its own terms: a cent or more under its plan, then Floor and Ceiling's lower limit
@@ -156,6 +170,15 @@ describe('pass 3c, on real runs: every printed end is a figure some counted year
       const mid = sorted.length >> 1
       const typical = sorted.length === 0 ? undefined : sorted.length % 2 === 1 ? sorted[mid] : (sorted[mid - 1]! + sorted[mid]!) / 2
       expect(facts.yearsOnLimitMedian, `${label}: the typical years on a limit`).toBe(typical)
+      // U11 round 1, item E1: the drift's run-out count, recounted from each future's own horizon and run-out year: among
+      // the futures with someone living in the drift's year, those whose run-out year is at or before it.
+      const drift = facts.drift
+      if (drift !== undefined) {
+        const living = record.futures.filter((f) => drift.year < f.horizon)
+        expect(drift.living, `${label}: the drift's living futures`).toBe(living.length)
+        expect(drift.ranOutBy, `${label}: the drift's futures already run out`).toBe(living.filter((f) => f.depletionYear !== NEVER_DEPLETED && f.depletionYear <= drift.year).length)
+      }
+      if (label === 'bgtyped5_noskip') expect(drift?.ranOutBy, `[test setup] ${label}'s drift holds futures that ran out, so the recount binds`).toBeGreaterThan(0)
       // A lower share of 0: no year was cut, so nothing counts and no limit prints.
       if (label.endsWith('fc0')) expect([counted, underCount], `${label}: no year under its plan`).toEqual([0, 0])
       const whole = (v: number) => Math.round(v)

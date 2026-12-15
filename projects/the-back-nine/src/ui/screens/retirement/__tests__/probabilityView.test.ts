@@ -1153,7 +1153,7 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
   const G_FACTS: SpendingRuleFacts = {
     style: 'guardrails',
     futures: 2000,
-    drift: { age: 90, year: 22, ratio: 0.847, living: 1157 },
+    drift: { age: 90, year: 22, ratio: 0.847, living: 1157, ranOutBy: 0 },
     cutFutures: 499,
     // Pass 3, as `budgetguardrails` reads it (measured on the seed's own run, b9-95): 534 futures with a cut, the after-death
     // window included; 370 with a year at the essentials.
@@ -1186,7 +1186,7 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
   const FC_FACTS: SpendingRuleFacts = {
     style: 'floor-and-ceiling',
     futures: 2000,
-    drift: { age: 90, year: 24, ratio: 1, living: 1316 },
+    drift: { age: 90, year: 24, ratio: 1, living: 1316, ranOutBy: 0 },
     cutFutures: 1125,
     anyCutFutures: undefined,
     // Every future with a year on a limit (pass 3): the same 1,125 here, where no year can stand at the essentials.
@@ -2770,7 +2770,7 @@ describe('Gap 9’s U7: the spending rule’s date on Probability (the date rout
   const factsAt = (y: number, style: 'guardrails' | 'floor-and-ceiling' = 'guardrails'): SpendingRuleFacts => ({
     style,
     futures: 2000,
-    drift: { age: 90, year: 30, ratio: 0.8 + y / 100, living: 1200 },
+    drift: { age: 90, year: 30, ratio: 0.8 + y / 100, living: 1200, ranOutBy: 0 },
     cutFutures: 400 + y,
     anyCutFutures: style === 'guardrails' ? 420 + y : undefined,
     // Floor and Ceiling: every future with a year on a limit (pass 3), its pinned count.

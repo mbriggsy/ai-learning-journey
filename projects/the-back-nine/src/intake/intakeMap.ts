@@ -1279,7 +1279,9 @@ export function survivorMedicalLeanForRun(d: ScenarioDraft): boolean {
  *  loans (gap 4's U6: `loanPaymentsReal`). Each is divided by the price path's growth (`priceFrame.ts`'s `cpiGrowth`,
  *  which reads `medicareCostTrend`), so a new edition of that table re-prices it even where no Medicare is priced (the
  *  register's gap 4 leftover (c)). Route-unioned like its siblings: the compiled budget and the loans' series are
- *  Y-invariant and ride every swept candidate. */
+ *  Y-invariant and ride every swept candidate. It reads rated lines and loans only, so FALSE is not a proof that nothing
+ *  outside Medicare reads the path: a Guardrails skip reads it every year (`simulate`'s skip frame, `framePriceStep`)
+ *  and is not counted here. */
 export function priceFramedSpendingForRun(d: ScenarioDraft): boolean {
   const params = builtRunParams(d)
   return (params?.budget?.rated?.length ?? 0) > 0 || params?.loanPaymentsReal !== undefined

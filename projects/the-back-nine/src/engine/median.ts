@@ -1,7 +1,9 @@
 /**
- * The engine's ONE middle-value convention, in a leaf module (it imports nothing), so `confidence.ts` and the spending
- * rule's fold (`spendingRule.ts`, which `confidence.ts` imports) both read it with no import cycle (KTD13's pin,
- * `__tests__/importCycles.test.ts`). `confidence.ts` re-exports it for the readers that took it from there.
+ * The confidence and facts median, in a leaf module (it imports nothing), so `confidence.ts` and the spending rule's
+ * reducer (`spendingRule.ts`, which `confidence.ts` imports) both read it with no import cycle (KTD13's pin,
+ * `__tests__/importCycles.test.ts`). `confidence.ts` re-exports it for the readers that took it from there. The rule's
+ * per-year medians are NOT read here: `finishRuleReading` takes the fan's `bandPercentile` at 0.5 from its caller, and
+ * the two agree to a float step.
  */
 
 /** Median on an ASCENDING-sorted sample (even n averages the two middles); empty ⇒ 0. EXPORTED as

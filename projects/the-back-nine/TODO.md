@@ -169,7 +169,7 @@ review `be99027e` · 2026-09-25 — the frozen-nominal siblings + the per-person
 | Fires | What | What breaks |
 |---|---|---|
 | ~~NOW~~ | ~~NC FY2025-26 revenue certification~~ | ✅ **CLOSED 2026-08-02** — S.L. 2026-41 § 44.1(a) enacted the rate schedule *and* struck the trigger rows the certification fed. Withhold lifted, checkpoint retired. |
-| **The next session start** | ACA: confirm H.R. 1520's Public Law number, then sweep its enrolled print (two fetches; the record's `forwardClock` 2026-12-12 head, (a)). The cliff partial ran 2026-12-12 (b9-88): regime unchanged, and the funding bill both chambers agreed to carries no §36B text. **Signed 2026-12-12** (the White House's own statement, posted 17:51:38Z, "Congressional Bill H.R. 1520 Signed into Law": continuing appropriations "through March 19, 2027"), so the 2027-03-19 cliff below is live. Still owed: the Public Law number and the enrolled print's sweep. Last read 2026-12-14 10:44Z (b9-102), unchanged since 12-12: the status file (`BILLSTATUS-119hr1520.xml`) still updated 12-12 12:08:43Z with no law number, the Archives' list still tops out at Pub. L. 119-162, the enrolled print still a 302 to the error page, and `rss/bills-enr.xml` still built 12-12 16:05:02Z with no H.R. 1520 | a count that differs from the House amendment's is read before anything else; until then the record's "no §36B text" rests on the text the Senate concurred in |
+| **The next session start** | ACA: confirm H.R. 1520's Public Law number, then sweep its enrolled print (two fetches; the record's `forwardClock` 2026-12-12 head, (a)). The cliff partial ran 2026-12-12 (b9-88): regime unchanged, and the funding bill both chambers agreed to carries no §36B text. **Signed 2026-12-12** (the White House's own statement, posted 17:51:38Z, "Congressional Bill H.R. 1520 Signed into Law": continuing appropriations "through March 19, 2027"), so the 2027-03-19 cliff below is live. Still owed: the Public Law number and the enrolled print's sweep. Last read 2026-12-14 23:33Z (b9-104), unchanged since 12-12: the status file (`BILLSTATUS-119hr1520.xml`) still updated 12-12 12:08:43Z with no law number (its newest action is still "Presented to President."; its one "Public Law" is the summary boilerplate's 91-510), the Archives' list still tops out at Pub. L. 119-162, the enrolled print still a 302 to the error page, and `rss/bills-enr.xml`, rebuilt 12-14 14:17Z, still carries no H.R. 1520 | a count that differs from the House amendment's is read before anything else; until then the record's "no §36B text" rests on the text the Senate concurred in |
 | **2027-03-20, or the first day after Congress acts on a full-year bill or another CR** | ACA **cliff partial** (H.R. 1520 Division A §101(1) moves PL 119-103 §106(3)'s date to "March 19, 2027"; its Division D health extenders run to 2027-03-31) | **no gate forces it** if a pass re-dates past it: run it on purpose from the record's `forwardClock` 2026-12-12 head, (c); a missed restoration is a calm-but-wrong pre-65 model |
 | **Monday 2026-12-21, then every Monday** | The weekly `engine:identity` (the project CLAUDE.md's *Test cadence* has the steps): `--base=755e40bb2`, with no strip, the newest commit with a full run (2026-12-13, b9-100, a day early: MOVED 25 of 91 against `5a78ba67`, 5 new, every move predicted or traced). That run read: `95d45f726`'s `table.meta.$keys` and `+table.meta.leftOverAnswer` on its 14 keys; `133af94dc`'s inputs arm alone (an all-zero out-of-pocket list in the built params) on its eleven named keys, and on `yearfailingwidest`, the plant built on `failingwidest`, which that commit's line did not name (traced: the same list, no output arm). **A prediction line names each plant built on a seed it moves** (`AGED_PLANTS` in `src/ui/devSeeds.ts`: grep the seed's key as a `base`). The recorder mismatch that needed `--strip=table.meta.leftOverState` ended with this checkpoint (the base's recorder is now the tree's own). The five rule keys (`budgetguardrails`, `floorceiling`, `dateguardrails`, `datencguardrails`, `recbudgetguardrails`) are compared from this checkpoint on, so a commit that changes the rule's reading names their arms in its prediction line. On the replacement Lenovo both sides took 25 minutes at 4 recorders with eight engine probes running beside them (the old 80 minutes was the first Lenovo's). The commit that records the run moves this row's checkpoint and date, and retypes the test count in `README.md` and `docs/roadmap.md` from `verify:doc-stats`' NOTE line | an engine move no commit predicted stays unseen another week; calm-but-wrong if it moves a dollar figure |
 | **CI: ~2027-01-06 00:00 UTC** · **runtime: 2027-01-07** | ACA rolling window (`verifiedOn: 2026-12-07` + `maxAgeDays: 30`) — ✅ the 2026-12-07 pass CLEARED it (b9-cloud-25, `wf_96794906-bd7`: four primary-source legs, a refuter on each, a completeness critic and the pilot's re-fetch; §36B unamended at OLRC's 119-149; every law through 119-155 swept by bill number, H.R. 2347 = Pub. L. 119-155 with no §36B text) | `pnpm verify:aca` reds → CI red; the engine withholds the recommendation from the runtime date. **Nothing forces a look before it**, and the lame-duck clearing wave runs to noon 2027-01-03: this pass sweeps the laws above 119-162 by bill number and every enrolled print published after 2026-12-12 05:41Z, in the 120th Congress (the record's `forwardClock` 2026-12-12 head, (b)) |
@@ -296,7 +296,7 @@ schedule the July pass, or the first thing that tells you is a blocked build.
    (`copy.ts:1311`, `:1316, :1368, :1322, :1330, :1332` — selected by `composeRothOmissionsNote`'s 2×3 matrix, whose
    ACA-priced arm already AFFIRMS the subsidy is counted, so a trend sentence must reconcile with that
    affirmation, not append to it) + the two health-control siblings (`copy.ts:1481`, `:1490`), which CANNOT take it
-   (gated on `statePriced` alone — `copy.ts:1473-1475`). Unfiled: `shadowRateHeadroom` (`copy.ts:6291`)
+   (gated on `statePriced` alone — `copy.ts:1473-1475`). Unfiled: `shadowRateHeadroom` (`copy.ts:6293`)
    quotes cliff headroom against an SLCSP that never trends — the headroom figure inherits the held-price
    optimism; and there is NO ACA cost-trend constant at all (`health.ts` carries only `medicareCostTrend`)
    — ACA premiums are the one health channel with no trend, no clause AND no disclosure, in the
@@ -328,7 +328,7 @@ schedule the July pass, or the first thing that tells you is a blocked build.
    `tsc` until written) · `recommendationView.ts:350-354` · the intake picker **4 → 11 vertical arms**
    against `verify:fit`. Engine cost is genuinely near-zero (`stateTax.ts:163` structural early return).
    ⚑ **The filed "every saved vault decodes Corrupt" blocker is FALSE — do not act on it, and do NOT loosen
-   the compile tie.** `_V3FieldsCover` (`model.ts:4690-4694`) covers only `keyof CurrentScenario`;
+   the compile tie.** `_V3FieldsCover` (`model.ts:4696-4700`) covers only `keyof CurrentScenario`;
    `checkStateTaxVintageV3` (`scenarioCodec.ts:1232-1237`) is hand-written and compels no `needString`. Safe
    because `scenarioCodec.ts:1484-1485` gates `retirementState` via `needVocab(STATE_ROSTER)`, so no
    pre-widening vault can *be* a household in a newly-priced state. The prescribed remedy — loosening
@@ -472,7 +472,7 @@ schedule the July pass, or the first thing that tells you is a blocked build.
    "~89px headroom" — that is the SPINE idle frame's figure; the date arms of `verify:fit` assert ORDER + REACHABILITY only — never fit
    (spec header `vertical-fit.spec.ts line 53-54 at 1c08f2288`). `Result.tsx line 270-272 at 95c715e19`'s "covers the date route honestly" comment was FALSE (never
    minted there; a route-flip render is dropped) — swept 2026-09-04. A crowned-offset params builder ALREADY
-   exists (`buildControlPreviewParams`, `intakeMap.ts:1503-1512`), so parity's base shape is not from zero.
+   exists (`buildControlPreviewParams`, `intakeMap.ts:1505-1514`), so parity's base shape is not from zero.
    Build shape: the ⚑ Folded 2026-09-06 block directly below.
    ⚑ **Folded 2026-09-06 from the superseded b9-3 plan (its item 6, the date-route one-liner) — its 2026-09-04 re-verify clause, still live:** Date-route one-liner (S) via a Caddie card — words must be true on all FOUR date-hero framings
    (anchor on WORK STATUS, never "a date ahead of you"); the one token yours: does it promise parity.
@@ -549,11 +549,11 @@ schedule the July pass, or the first thing that tells you is a blocked build.
     copy" and both nearest register entries — *The aged surface — every 2026 plan changes wording on 2027-01-01, unreviewed* and *Unscored Caddie tape rows plus the four aged-surface tone calls due before 2027-01-01* — are owned **briggsy**; neither is a copy fix; the "three arms with
     corrected costs" existed NOWHERE — they are now written, with sizes, under the register's "The aged
     surface" entry. A shipped copy defect on the SAME cohort WAS pilot and is FIXED (2026-09-04: the singular arm ships at
-    `copy.ts:6198-6200` under the NUMBER AGREEMENT post-mortem at `copy.ts:6184`, covered by `copyGuard.test.ts:1273`):
+    `copy.ts:6200-6202` under the NUMBER AGREEMENT post-mortem at `copy.ts:6186`, covered by `copyGuard.test.ts:1273`):
     `rothPlanRanked` hardcoded the plural "Those years are counted from…" after a correctly-singular "for 1 year" —
     live for any at/past-RMD household on an aged vault (the 1-year clamp, `solveAnchor.ts:308-309`) — and no test
     covered `years: 1, passed: true`. (b) THE LADDER is register `L` · **pilot**, and the v2→v3 ALGORITHM IS
-    PRESCRIBED: `model.ts:3125-3127` mints synthetic entered accounts from the old aggregates "so the ladder
+    PRESCRIBED: `model.ts:3131-3133` mints synthetic entered accounts from the old aggregates "so the ladder
     stays total"; the write primitive exists (`db.ts:232 rewriteModel`, pinned `db.test.ts:180`); today's
     ladder is decode-and-return with NO migrate step (`scenarioCodec.ts:1929-1936`, the v1/v2 arms), and a v1 vault survives
     every store seam on real IndexedDB (`e2e/vaultHarness.ts:24-25`) to die only at `IntakeApp.tsx:825`.
@@ -632,9 +632,9 @@ schedule the July pass, or the first thing that tells you is a blocked build.
     riders, the open copy obligations, the deferred richer market draw, and the `dateinvert` (c) mint —
     its own session, a size-L parameter hunt.
     ⚑ **2026-09-04:** two bullets were half-dead and are closed — the `partBTrendVintage` "no exposure gate"
-    clause was swept in `staleness.ts:850-853` but still lived verbatim at `model.ts:4630` (swept), and
+    clause was swept in `staleness.ts:853-856` but still lived verbatim at `model.ts:4636` (swept), and
     Plan 4's "the record carries `seedA`/`seedB`" (`plans/4-recommendation.md:283`) had outlived its own
-    "kill BEFORE S5 mints" deadline — the shipped `SavedRecommendationV3` (`model.ts:4031-4053`) has no seed
+    "kill BEFORE S5 mints" deadline — the shipped `SavedRecommendationV3` (`model.ts:4037-4059`) has no seed
     field (struck in the plan). ⚑ (b)'s SOURCE twin outlived that close — `heldOutSeed.ts:13-14` still said
     the U17 record stores the seed — and was swept 2026-09-25 (the register bullet is closed with it).
     ✅ **NC's RETIRED CERTIFICATION CHECKPOINT — SWEPT 2026-08-14.** Six shipped surfaces (not the
@@ -650,7 +650,7 @@ schedule the July pass, or the first thing that tells you is a blocked build.
     page and the codified G.S. page both still show the struck "after 2025 — 3.99%", so they read as
     CONTRADICTING the pinned record until they recompile — **session law wins, do not "correct" the
     engine table back to a flat 3.99%.** Comment-only; typecheck · lint · 3289 tests · state-tax gate
-    all green. (`copy.ts:6746` and `caseStateCompanions.ts` were already correct — swept 2026-08-02.)
+    all green. (`copy.ts:6748` and `caseStateCompanions.ts` were already correct — swept 2026-08-02.)
     ⚑ **The CVD half of this cluster is PARKED, not owed — do not re-propose it.** The filed gap ("the CVD
     crops prove PRESENCE only") is real, and a `verify:cvd` pixel-regression gate was designed for it on
     2026-08-02. **Briggsy declined it on the only authority that can:** *"I'm pretty color blind and I think
@@ -677,7 +677,7 @@ schedule the July pass, or the first thing that tells you is a blocked build.
     flag) and BOTH candidate fixes cost something — "mint through `update()`" turns a deferred false-arm
     into an immediate one; an eager mint in `createMemoryModel` breaks the WRITTEN contract #1b (mint at the
     FIRST ENGINE RUN, `plans/2-first-answer.md:57`) with no test that would catch it. His ruling, framed as
-    those two arms. Two half-swept false comments closed 2026-09-04: `model.ts:4630` and
+    those two arms. Two half-swept false comments closed 2026-09-04: `model.ts:4636` and
     `plans/4-recommendation.md:283`.
 
 ---

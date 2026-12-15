@@ -87,6 +87,8 @@ import {
   type PersonInputs,
   type SimulationParams,
   type SpendingRule,
+  type SpendingRuleRead,
+  type SpendingRuleReading,
   type SpendingRuleYearTerms,
   type StockShock,
   type SurvivorConditioned,
@@ -1097,16 +1099,14 @@ export function ruleSurvivorPlanByYear(
   const survivorPlanLivingByYear: number[] = []
   const survivorLowerLimitByYear: number[] = []
   const couplePlanLivingByYear: number[] = []
-  const coupleLowerLimitByYear: number[] = []
   const coupleEssentialsByYear: number[] = []
   const survivorEssentialsByYear: number[] = []
   for (let t = 0; t < horizonYears; t++) {
     const together = cashTermsForYear(t, params, offsets, everyoneAlive, higherClaimOffset, schedule).spendingRuleTerms
     const togetherLiving = together !== undefined && together.living > 0
     couplePlanLivingByYear.push(togetherLiving ? together.living : RULE_NO_VALUE)
-    // The caption council's basis figures (item 3c): the couple's lowest under Floor and Ceiling, and each base's
-    // essentials (the living spending less what the rule may cut).
-    coupleLowerLimitByYear.push(togetherLiving ? ruleLowerLimitLiving(rule, together) : RULE_NO_VALUE)
+    // The caption council's basis figures (item 3c): each base's essentials (the living spending less what the rule may
+    // cut).
     coupleEssentialsByYear.push(togetherLiving ? together.living - together.cuttable : RULE_NO_VALUE)
     let alone: SpendingRuleYearTerms | undefined
     if (offsets.length > 1) {
@@ -1125,7 +1125,7 @@ export function ruleSurvivorPlanByYear(
       survivorEssentialsByYear.push(RULE_NO_VALUE)
     }
   }
-  return { survivorPlanLivingByYear, survivorLowerLimitByYear, couplePlanLivingByYear, coupleLowerLimitByYear, coupleEssentialsByYear, survivorEssentialsByYear }
+  return { survivorPlanLivingByYear, survivorLowerLimitByYear, couplePlanLivingByYear, coupleEssentialsByYear, survivorEssentialsByYear }
 }
 
 /**
@@ -3258,6 +3258,33 @@ export function simulate(
         }
       : null
 
+  // Map gap 9 (KTD7): the rule's reading, each year's median reduced the way the fan's bands are; or the whole reading
+  // unread, with its reason (R16). KTD6 in letter (U11 round 1, item E3): these last steps run after every future's own
+  // catch, so a defect in them reads the rule unread with its message, never a failure of the entered answer.
+  const ruleReading: SpendingRuleReading | undefined =
+    ruleRun === undefined
+      ? undefined
+      : ruleRun.unread !== undefined
+        ? { unread: true, style: ruleRun.rule.style, reason: ruleRun.unread }
+        : finishRuleOrUnread(ruleRun.rule.style, () =>
+            finishRuleReading(
+              ruleRun.bins,
+              ruleRun.rule.style,
+              paths,
+              (sorted) => bandPercentile(sorted, 0.5),
+              ruleSurvivorPlanByYear(
+                params,
+                ruleRun.rule,
+                offsets,
+                higherClaimOffset,
+                maxHorizon,
+                workingYearCost !== undefined
+                  ? earningsTestSchedule({ people, offsets, deathOffsets: people.map(() => maxHorizon), higherClaimOffset, horizonYears: maxHorizon })
+                  : undefined,
+              ),
+            ),
+          )
+
   return {
     indeterminate: false,
     distribution: {
@@ -3278,7 +3305,7 @@ export function simulate(
       ...(survivorConditioned ? { survivorConditioned } : {}),
       // The year-by-year table's ledger rows ride iff a named-future run asked (U3; observed). The rule's track carries
       // none when the rule's pass could not be read (KTD6: its chart shows the unread words, never a partial table).
-      ...(ledgerRows && !(ledgerRule && ruleRun?.unread !== undefined) ? { ledgerRows } : {}),
+      ...(ledgerRows && !(ledgerRule && ruleReading !== undefined && 'unread' in ruleReading) ? { ledgerRows } : {}),
       // P3·U9 — the essentials-floor track rides iff the budget construct did (param-driven,
       // a genuine second pass; see the FloorTrack contract in model.ts).
       ...(floorDepletionYears
@@ -3289,32 +3316,20 @@ export function simulate(
             },
           }
         : {}),
-      // Map gap 9 (KTD7): the rule's reading rides iff the run carried a rule (param-driven, a genuine third pass),
-      // each year's median reduced the way the fan's bands are; or the whole reading unread, with its reason (R16).
-      ...(ruleRun !== undefined
-        ? {
-            rule:
-              ruleRun.unread !== undefined
-                ? { unread: true as const, style: ruleRun.rule.style, reason: ruleRun.unread }
-                : finishRuleReading(
-                    ruleRun.bins,
-                    ruleRun.rule.style,
-                    paths,
-                    (sorted) => bandPercentile(sorted, 0.5),
-                    ruleSurvivorPlanByYear(
-                      params,
-                      ruleRun.rule,
-                      offsets,
-                      higherClaimOffset,
-                      maxHorizon,
-                      workingYearCost !== undefined
-                        ? earningsTestSchedule({ people, offsets, deathOffsets: people.map(() => maxHorizon), higherClaimOffset, horizonYears: maxHorizon })
-                        : undefined,
-                    ),
-                  ),
-          }
-        : {}),
+      // Map gap 9 (KTD7): the rule's reading (above) rides iff the run carried a rule (param-driven, a genuine third pass).
+      ...(ruleReading !== undefined ? { rule: ruleReading } : {}),
     },
+  }
+}
+
+/** KTD6 in letter (U11 round 1, item E3): the reading's last steps (`ruleSurvivorPlanByYear`, `finishRuleReading`) run
+ *  after every future's own catch, so a throw from them reads the rule UNREAD with the error's message as its reason,
+ *  never a failure of the plan's entered answer. It still fails loud: the message is the defect's own. */
+function finishRuleOrUnread(style: SpendingRule['style'], finish: () => SpendingRuleRead): SpendingRuleReading {
+  try {
+    return finish()
+  } catch (e) {
+    return { unread: true, style, reason: `the rule’s reading failed once every future was in: ${e instanceof Error ? e.message : String(e)}` }
   }
 }
 

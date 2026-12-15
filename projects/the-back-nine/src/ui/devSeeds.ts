@@ -2671,7 +2671,7 @@ const ARRIVED_SAVED_DAYS_AGO = 30
  * (`model.ts:99`) documents `currentAge === startCalendarYear − birthYear` as a model invariant, and
  * the engine reads a birth year through TWO paths that must agree: the SS sub-engine's stated
  * `p.birthYear` (FRA / DRC / deemed-filing lookups) and the tax overlay's DERIVED
- * `startCalendarYear − currentAge` (`simulate.ts:493`). Aging the build clock ALONE forks them by
+ * `startCalendarYear − currentAge` (`simulate.ts:495`). Aging the build clock ALONE forks them by
  * the full depth and fabricates a household that is organically impossible — in 2020 this couple
  * would have been 51, not 57. Aging `birthYear` by the same depth restores the invariant exactly,
  * keeps `currentAge` (so the engine sees the SAME household and the crown does not move — MEASURED:
@@ -2710,7 +2710,7 @@ export function doctorArrivedVault(s: CurrentScenario, todayEpochDay: number): C
           `− birthYear (${p.currentAge} !== ${s.startCalendarYear} − ${p.birthYear}) BEFORE aging. ` +
           `This doctor shifts both clocks to KEEP that invariant; over a base that already violates ` +
           `it, the engine's two birth-year reads (p.birthYear for the SS FRA lookup vs ` +
-          `simulate.ts:493's derived startCalendarYear − currentAge) stay forked and nothing says so.`,
+          `simulate.ts:495's derived startCalendarYear − currentAge) stay forked and nothing says so.`,
       )
     }
   }

@@ -14,7 +14,7 @@
  *
  *     steadySavings ← (steadySavings − enteredDollars) × steadyGrowth + enteredCredits
  *
- * Guardrails tests one figure a year, and no dollar of that year is in it:
+ * Guardrails tests one figure a year, and no dollar of that year is in it, with two exceptions below:
  *
  *     x = m × steadySavings ÷ savings ÷ scale
  *
@@ -22,11 +22,14 @@
  * scale. A cut is due when `x` is over 1 plus the cut trigger. A raise is due when `x` is under 1 less the raise
  * trigger AND the year's watched rate is under RightCapital's level line (that share of the starting rate), so this
  * rule never raises where RightCapital's would not. So a claim starting, Medicare at 65, a required withdrawal, a
- * budget window, a loan's last payment or a death fires no cut and no raise in the year it happens; the one exception
- * is the year an inherited balance leaves, which moves the steady path. The plan still reaches the test in three ways
- * (R5p states each, measured): over later years, once the markets have set savings off the steady path, dollars the
- * plan draws alike from both change how far off it reads; a raise's level line reads the year's dollars; and a first
- * death restarts the rule. Never read the test as "only the markets fire it".
+ * budget window, a loan's last payment or a death makes no cut and no raise come due through `x` in the year it
+ * happens (a raise can still be released or held back by the level line, which reads that year's dollars), with two
+ * exceptions (`docs/architecture.md` §7.8): the year an inherited balance leaves, which moves the steady path; and,
+ * with a typed starting rate, the rule's first year, whose scale is set from that year's own rate, so its check is that
+ * year's own rate over the typed one and a plan event in that year can make a cut or a raise come due. The plan still
+ * reaches the test in three ways (R5p states each, measured): over later years, once the markets have set savings off
+ * the steady path, dollars the plan draws alike from both change how far off it reads; a raise's level line reads the
+ * year's dollars; and a first death restarts the rule. Never read the test as "only the markets fire it".
  *
  * A CUT LOWERS `x` BY EXACTLY ITS OWN SIZE, so it never cancels out of the test, and it repeats only while savings
  * stay behind the trigger. A cut buys something only where it lowers a draw, so a cut or a skip is held back where
@@ -367,7 +370,9 @@ export interface RuleSettleYear {
   /** The year's terms, the ones its `m` was applied to. */
   readonly terms: SpendingRuleYearTerms
   /** Next year's terms, the year a cut or a skip fired here lands in; `undefined` in the future's last year, where
-   *  nothing lands. Guardrails reads them for one thing: whether income covers that year ({@link ruleYearCovered}). */
+   *  nothing lands. Guardrails reads them for four things: whether income covers that year (R5n's gate,
+   *  {@link ruleYearCovered}, also where a raise lands); what a move does to that year's recorded spending (the label
+   *  law's landing test); the landing year's essentials floor under a skip; and the held record's causes. */
   readonly nextTerms: SpendingRuleYearTerms | undefined
   /** Guardrails' skip (KTD5): the factor next year's `m` takes, from {@link ruleSkipFactor}; `undefined` when the
    *  year's return does not skip the raise. */
@@ -709,7 +714,13 @@ export function reduceRuleFacts(
     const living = read.livingCountByYear[year] ?? 0
     const ratio = read.medianRatioByYear[year] ?? RULE_NO_VALUE
     if (living * 2 >= futures && living > 0 && ratio !== RULE_NO_VALUE) {
-      drift = { age, year, ratio, living }
+      // U11 round 1, item E1: how many of the futures this median is over had run out by its year (each sits in it at
+      // the rule's last ask). The fold counts it beside the ratio it pushes, so it can never exceed `living`.
+      const ranOutBy = read.ranOutByYear[year]
+      if (ranOutBy === undefined || !Number.isInteger(ranOutBy) || ranOutBy < 0 || ranOutBy > living) {
+        throw new Error(`[spendingRule] reduceRuleFacts: year ${year}'s count of run-out futures does not fit its ${living} living — a defect`)
+      }
+      drift = { age, year, ratio, living, ranOutBy }
       break
     }
   }
@@ -1061,7 +1072,8 @@ export function rulePassNet(pass: RulePass, t: number, opening: number, literalN
       tally.cuts++
       const d = facts.firstDeathYear
       if (d !== undefined && t >= d && t <= d + AFTER_DEATH_YEARS) tally.cutsAfterDeath++
-    } else if (toCents(delta - ruleDelta(without, terms)) === 0 && rule.style === 'guardrails' && rule.cutSize > 0 && terms.living > 0) {
+    } else if (toCents(delta - ruleDelta(without, terms)) === 0 && terms.living > 0) {
+      // (`pendingCutWithout` is set only on Guardrails with a cut size above 0, `rulePassSettle`'s `before`.)
       // A flagged cut, on a year with living spending, that took the same dollars as the rule with no cut would have:
       // the essentials stopped it whole against that rule (its skip alone reaches them). (A cut the give-back absorbs,
       // the two multipliers taking different dollars that income pays either way, is neither: it changed no recorded
@@ -1240,6 +1252,8 @@ export interface RuleReadingBins {
   readonly cutsAfterDeath: number[]
   /** Year-major: index `t` holds the ratio of every future with someone living in year `t`. */
   readonly ratiosByYear: number[][]
+  /** Per year: of those futures, how many had run out by year `t` (`SpendingRuleRead.ranOutByYear`). */
+  readonly ranOutByYear: number[]
   /** Year-major: the same over the futures in a survivor year. */
   readonly survivorRatiosByYear: number[][]
   /** Run-level (pass 3c): each base's figures over the years that stood on a limit, every future's
@@ -1287,6 +1301,7 @@ export function newRuleReadingBins(paths: number, maxHorizonYears: number): Rule
     yearsAbovePlan: perFuture(),
     cutsAfterDeath: perFuture(),
     ratiosByYear: Array.from({ length: maxHorizonYears }, (): number[] => []),
+    ranOutByYear: new Array<number>(maxHorizonYears).fill(0),
     survivorRatiosByYear: Array.from({ length: maxHorizonYears }, (): number[] => []),
     limitsMet: { couple: newLimitsMetBin(), alone: newLimitsMetBin() },
     lowerRatio: undefined,
@@ -1342,7 +1357,8 @@ export function foldRuleFutureUnrun(bins: RuleReadingBins, p: number): void {
  *  - The lowest ratio is read from the start year up to the year the future ran out (the first year it is reached,
  *    with its two dollar figures); a future the rule never started in reads {@link RULE_NO_VALUE} in all four.
  *  - A year after the money ran out keeps the ratio the rule was asking in the year it ran out, so the futures cut
- *    deepest are never dropped from a year's median (R13's fact 1).
+ *    deepest are never dropped from a year's median (R13's fact 1); from its run-out year on, each such year counts it
+ *    in `ranOutByYear` (U11 round 1, item E1), so fact 1 can say how many of its futures sit at an ask.
  *  - The U7 caption council's per-future flags: what the lowest year SPENT against the rule's limits, read on its
  *    recorded living spending against the year's terms at the cent (Floor and Ceiling's lower limit first, then the
  *    essentials, else neither), never from a bound event; whether that year had one person living (in or after the
@@ -1450,6 +1466,8 @@ export function foldRuleFuture(bins: RuleReadingBins, p: number, pass: Pick<Rule
   for (let t = 0; t < horizon && t < bins.ratiosByYear.length; t++) {
     const r = t < ran ? tally.ratio[t]! : last
     bins.ratiosByYear[t]!.push(r)
+    // U11 round 1, item E1: a future in year `t`'s median at or after its run-out year sits there at the rule's last ask.
+    if (depletionYear !== NEVER_DEPLETED && t >= depletionYear) bins.ranOutByYear[t]!++
     if (survivorFrom !== undefined && t >= survivorFrom) bins.survivorRatiosByYear[t]!.push(r)
   }
 }
@@ -1473,9 +1491,7 @@ export interface RuleSurvivorPlan {
   readonly survivorPlanLivingByYear: readonly number[]
   readonly survivorLowerLimitByYear: readonly number[]
   readonly couplePlanLivingByYear: readonly number[]
-  /** The caption council's three ({@link SpendingRuleRead}'s `coupleLowerLimitByYear`, `coupleEssentialsByYear`,
-   *  `survivorEssentialsByYear`). */
-  readonly coupleLowerLimitByYear: readonly number[]
+  /** The caption council's two ({@link SpendingRuleRead}'s `coupleEssentialsByYear`, `survivorEssentialsByYear`). */
   readonly coupleEssentialsByYear: readonly number[]
   readonly survivorEssentialsByYear: readonly number[]
 }
@@ -1506,7 +1522,6 @@ export function finishRuleReading(
     survivorPlan.survivorPlanLivingByYear,
     survivorPlan.survivorLowerLimitByYear,
     survivorPlan.couplePlanLivingByYear,
-    survivorPlan.coupleLowerLimitByYear,
     survivorPlan.coupleEssentialsByYear,
     survivorPlan.survivorEssentialsByYear,
   ]) {
@@ -1550,12 +1565,12 @@ export function finishRuleReading(
     cutsAfterDeath: bins.cutsAfterDeath,
     medianRatioByYear: living.medians,
     livingCountByYear: living.counts,
+    ranOutByYear: bins.ranOutByYear,
     survivorMedianRatioByYear: survivor.medians,
     survivorCountByYear: survivor.counts,
     survivorPlanLivingByYear: survivorPlan.survivorPlanLivingByYear,
     survivorLowerLimitByYear: survivorPlan.survivorLowerLimitByYear,
     couplePlanLivingByYear: survivorPlan.couplePlanLivingByYear,
-    coupleLowerLimitByYear: survivorPlan.coupleLowerLimitByYear,
     coupleEssentialsByYear: survivorPlan.coupleEssentialsByYear,
     survivorEssentialsByYear: survivorPlan.survivorEssentialsByYear,
     limitsMet: { couple: metBase(bins.limitsMet.couple), alone: metBase(bins.limitsMet.alone), lowerRatio: bins.lowerRatio },

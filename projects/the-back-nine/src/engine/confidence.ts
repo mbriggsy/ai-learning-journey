@@ -28,6 +28,7 @@ import {
   type OutcomeState,
   type SimulationParams,
   type SimulationResult,
+  type SpendingRuleFacts,
   type SpendingRuleSummary,
   type SurvivorReading,
 } from '@shared/model'
@@ -202,6 +203,14 @@ function buildRuleSummary(distribution: Distribution, params: SimulationParams):
   if ('unread' in rule) return { kind: 'unread', style: rule.style, reason: rule.reason }
   const first = params.people[0]
   if (first === undefined) throw new Error('[confidence] a spending rule’s reading with no first person: unreachable, validateParams refuses a run with no people')
+  // KTD6 in letter (U11 round 1, item E3): a throw from the reducer (a defect: its own guards) reads the rule unread with
+  // its message, never a failure of the plan's entered answer, which `summarize` builds beside it.
+  let facts: SpendingRuleFacts
+  try {
+    facts = reduceRuleFacts(rule, first.currentAge, distribution.depletionYears)
+  } catch (e) {
+    return { kind: 'unread', style: rule.style, reason: `the rule’s facts could not be reduced: ${e instanceof Error ? e.message : String(e)}` }
+  }
   const quantized = quantizeSurvival(rule.survivalFraction)
   return {
     kind: 'read',
@@ -211,7 +220,7 @@ function buildRuleSummary(distribution: Distribution, params: SimulationParams):
       outcomeState: selectOutcomeState(quantized, rule.depletionYears),
       stateMarginToEdge: marginToStateEdge(quantized),
     },
-    facts: reduceRuleFacts(rule, first.currentAge, distribution.depletionYears),
+    facts,
   }
 }
 

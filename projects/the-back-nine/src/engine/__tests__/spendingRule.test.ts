@@ -1145,6 +1145,13 @@ describe('a cut or a skip fires only where it can lower a draw (R5n; the council
       expect(() => ruleLedgerYear(pass(RULE_EVENT.skipWithheld, { heldYear: 0 }), 0, 80_000)).toThrow(/holds a skip back with no cause/)
       expect(() => ruleLedgerYear(pass(RULE_EVENT.cutWithheld, { heldYear: 0, heldCut: { causes: [], residual: 'skip-instead', drew: true } }), 0, 80_000)).toThrow(/did not fire/)
       expect(ruleLedgerYear(pass(RULE_EVENT.cutWithheld | RULE_EVENT.skip, { heldYear: 0, heldCut: { causes: [], residual: 'skip-instead', drew: true } }), 0, 80_000).heldCut?.residual).toBe('skip-instead')
+      // U11 round 1, item E5 [3]. A rails year after a no-rails year: the state still holds the old cause (nothing resets
+      // it), and the row's `noRails &&` gate alone keeps it off.
+      expect('noRailsCause' in ruleLedgerYear(pass(0, { lastNoRails: 'no-entered-dollars' }), 0, 80_000)).toBe(false)
+      // A no-rails flag with no cause is a defect.
+      expect(() => ruleLedgerYear(pass(RULE_EVENT.noRails, {}), 0, 80_000)).toThrow(/no-rails with no cause/)
+      // The mirror of the skip-instead throw: a skip held for a cut that did not fire.
+      expect(() => ruleLedgerYear(pass(RULE_EVENT.skipWithheld, { heldYear: 0, heldSkip: { causes: [], residual: 'cut-instead', drew: true } }), 0, 80_000)).toThrow(/held its skip for a cut/)
     })
   })
 
@@ -2039,13 +2046,14 @@ describe('the reading, reduced to the four facts (R13, R14; KTD7)', () => {
     // All five have someone living through year 25; three by year 30 (age 90).
     medianRatioByYear: byYear(0.95, { 20: 0.9, 25: 0.86, 30: 0.8 }),
     livingCountByYear: byYear(5, { 30: 3, 35: 2 }),
+    // Future 1 ran out in year 28 and is among the three living at 90 (year 30); future 3 runs out after it, in 33.
+    ranOutByYear: byYear(0, { 28: 1, 29: 1, 30: 1 }),
     survivorMedianRatioByYear: byYear(RULE_NO_VALUE, { 25: 0.7, 30: 0.75 }),
     survivorCountByYear: byYear(0, { 25: 2, 30: 3 }),
     // The plan: $80,000 of living spending together, $60,000 for one; Guardrails has no lower limit.
     survivorPlanLivingByYear: byYear(60_000),
     survivorLowerLimitByYear: byYear(RULE_NO_VALUE),
     couplePlanLivingByYear: byYear(80_000),
-    coupleLowerLimitByYear: byYear(RULE_NO_VALUE),
     coupleEssentialsByYear: byYear(49_600),
     survivorEssentialsByYear: byYear(37_200),
     // What the counted years met (futures 1 and 3): the essentials in each base, at the plan's one figure.
@@ -2064,12 +2072,25 @@ describe('the reading, reduced to the four facts (R13, R14; KTD7)', () => {
 
   it('the drift is read at the latest of 80, 85 and 90 with at least half the futures living', () => {
     // At 90 (year 30) 3 of 5 have someone living: more than half, so 90 it is, at the year's median.
-    expect(reduceRuleFacts(read(), 60, ENTERED).drift).toEqual({ age: 90, year: 30, ratio: 0.8, living: 3 })
+    expect(reduceRuleFacts(read(), 60, ENTERED).drift).toEqual({ age: 90, year: 30, ratio: 0.8, living: 3, ranOutBy: 1 })
     // With 2 of 5 at 90 it falls back to 85 (year 25), where all 5 are living.
     const thin = read({ livingCountByYear: byYear(5, { 30: 2 }) })
-    expect(reduceRuleFacts(thin, 60, ENTERED).drift).toEqual({ age: 85, year: 25, ratio: 0.86, living: 5 })
+    expect(reduceRuleFacts(thin, 60, ENTERED).drift).toEqual({ age: 85, year: 25, ratio: 0.86, living: 5, ranOutBy: 0 })
     // A first person already past 90 has no such year.
     expect(reduceRuleFacts(read(), 95, ENTERED).drift).toBeUndefined()
+  })
+
+  it('U11 round 1, item E1: the drift carries how many of the futures its median is over had run out by its year, read at the drift’s own year', () => {
+    // Read off the fixture's rows: at 90 (year 30) three futures are living; future 1 ran out in year 28 (at or before
+    // 30), future 3 in year 33 (after it). So one of the three sits in the median at the rule's last ask.
+    expect(reduceRuleFacts(read(), 60, ENTERED).drift?.ranOutBy).toBe(1)
+    // Both counted by 90: the count is the drift year's, never the run's total run-outs (2) nor a later year's.
+    const both = reduceRuleFacts(read({ ranOutByYear: byYear(0, { 28: 1, 29: 1, 30: 2, 33: 2 }) }), 60, ENTERED)
+    expect([both.drift?.ranOutBy, both.runOuts]).toEqual([2, 2])
+    // Fallen back to 85 (year 25): nobody had run out yet, whatever 90 holds.
+    expect(reduceRuleFacts(read({ livingCountByYear: byYear(5, { 30: 2 }) }), 60, ENTERED).drift?.ranOutBy).toBe(0)
+    // More run-out futures than living ones in the drift's year is a defect, never a silent count.
+    expect(() => reduceRuleFacts(read({ ranOutByYear: byYear(0, { 30: 4 }) }), 60, ENTERED)).toThrow(/does not fit its 3 living/)
   })
 
   it('Guardrails: futures cut outside the after-death window, and futures cut inside it, counted apart', () => {
@@ -2242,10 +2263,10 @@ describe('the reading, reduced to the four facts (R13, R14; KTD7)', () => {
     })
 
     it('a run-out is never the tie’s representative: a run-out tied with the pick’s level, at an earlier year and a lower index, is passed over', () => {
-      // Future 0 ran out, its lowest ratio 0.7 in year 2 (one person's); futures 1 and 2 are funded at 0.7 in year 5.
+      // Future 0 ran out, its lowest ratio 0.7 in year 2; futures 1 and 2 are funded at 0.7 in year 5.
       const r = twenty([0.7, 0.7, 0.7, 0.8, 0.9, ...RATIOS.slice(5)], [25, ...N20.slice(1)], {
         lowestRatioYear: [2, 5, 5, ...RATIOS.slice(3).map(() => 5)],
-        lowestAlone: [1, 0, 0, ...RATIOS.slice(3).map(() => 0)],
+        lowestAlone: [0, 0, 0, ...RATIOS.slice(3).map(() => 0)],
         lowestPlanLiving: [60_000, 80_000, 80_100, ...RATIOS.slice(3).map(() => 80_000)],
         lowestRuleLiving: [42_000, 56_000, 56_070, ...RATIOS.slice(3).map((x) => x * 80_000)],
       })
@@ -2265,6 +2286,12 @@ describe('the reading, reduced to the four facts (R13, R14; KTD7)', () => {
       expect('yearsOnLimitMedian' in none).toBe(false)
       // A future flagged on a limit with no count of years on one is a defect, never a silent median.
       expect(() => reduceRuleFacts(twenty(RATIOS, N20, { yearOnLimit: [1, ...z(19)], yearsOnLimit: z(20) }), 60, N20)).toThrow(/no count of years/)
+    })
+
+    it('U11 round 1, item E5 [4]: the drift is read at exactly half the futures living (R13’s “at least half”)', () => {
+      // 10 of 20 living at 90 (year 30): exactly half, so 90 it is, never a fall back to 85. None of the twenty ran out.
+      const half = twenty(RATIOS, N20, { livingCountByYear: byYear(20, { 30: 10 }), ranOutByYear: byYear(0) })
+      expect(reduceRuleFacts(half, 60, N20).drift).toEqual({ age: 90, year: 30, ratio: 0.8, living: 10, ranOutBy: 0 })
     })
 
     it('B-H5 (fix round 2): the futures with a funded year under the plan are counted from the fold’s own flag, never from the lowest ratio, never fewer than the futures on a limit, both rules', () => {
@@ -2309,7 +2336,6 @@ describe('the reading, reduced to the four facts (R13, R14; KTD7)', () => {
         // The plan, every year alike: $80,000 together with $48,000 of essentials (its 85% limit, $68,000, binds first),
         // $60,000 for one with $37,200 (its 85%, $51,000, binds first).
         couplePlanLivingByYear: byYear(80_000),
-        coupleLowerLimitByYear: byYear(68_000),
         coupleEssentialsByYear: byYear(48_000),
         survivorPlanLivingByYear: byYear(60_000),
         survivorLowerLimitByYear: byYear(51_000),
@@ -2376,7 +2402,7 @@ describe('the reading, reduced to the four facts (R13, R14; KTD7)', () => {
       it('the by-year plan figures never reach it: a first rule year, a year no future reaches, a limit no counted year met (car0_fc, rated_fc)', () => {
         // The plan's year 0 lifted by a one-time car (its 85% $71,910 of $84,600), and the essentials binding late (from year
         // 35, where no future is): 3b printed those ends. The counted years met $68,000 and $51,000, so those are the dollars.
-        const f = factsOf({ couplePlanLivingByYear: byYear(80_000, { 0: 84_600 }), coupleLowerLimitByYear: byYear(68_000, { 0: 71_910 }), coupleEssentialsByYear: byYear(48_000, { 35: 79_000 }) })
+        const f = factsOf({ couplePlanLivingByYear: byYear(80_000, { 0: 84_600 }), coupleEssentialsByYear: byYear(48_000, { 35: 79_000 }) })
         expect(lvl(f).limit).toEqual(LOWER_BOTH)
         expect(f.limitsMet).toBe('lower')
       })

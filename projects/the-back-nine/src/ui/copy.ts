@@ -2956,9 +2956,10 @@ export const copy = {
    *  and 1,104; lasting 99.10% and 97.85%, both 9; as entered 88.05%. The deepest year, each rule on today's fold (a
    *  future that ran out ranked at the bottom): 74.65% and 65.48%, `m`'s section "Settings 2.6's 1-in-10 pair, re-read on
    *  today's fold" (U11's H4; 75.06% and 67.03% were the fold before `73f5bce12`). "At least 16 of the 20": `m` 7397 to
-   *  7408, and `docs/decisions/spending-rule-council-fourth.md` 521. */
+   *  7408, and `docs/decisions/spending-rule-council-fourth.md` 521. "But for the two exceptions named above" (U11's A3,
+   *  engine-wire [1]): 2.4's, a typed start's first year and the year an inherited IRA leaves. */
   settingsSpendRuleIncome:
-    'Where income pays part of your spending, B9’s check and a check on the withdrawal rate part ways, and B9 changed from one to the other. B9’s own earlier rule checked the rate, which reads the year’s own dollars: a planned step, like a Social Security claim starting, Medicare at 65 or a required withdrawal, could make a cut or a raise come due by itself. Measured, that happened on at least 16 of the 20 test plans. This rule’s check holds no dollar of the year. The change has a cost. Say you spend $100,000 on living costs, income pays $50,000 and savings pay the other $50,000. A 10% cut takes $10,000 off your spending. B9’s check moves by that 10%. The withdrawal rate falls by 20%, because $10,000 is a fifth of what you draw (tax and premiums aside). So in a plan like this a check on the rate is satisfied sooner, and B9 cuts more often. (Where loan payments, medical, premiums and tax take more of what you draw than income pays, it runs the other way.) On one test plan with the skip on, this rule made 1,104 cuts where the earlier one made 310. In the worst 1 in 10 futures, the money ran out or its leanest year was 65.48% of the plan’s spending or less, where under the earlier rule it was 74.65% or less. And the share of futures that last was 97.85%, where the earlier rule’s was 99.10% (the same count both times; 88.05% with no rule). So on that plan the change cost cuts and a little of the share that lasts. When spending stands above your plan it runs the other way: B9 raises again, or leaves a cut untaken, where the earlier rule would not have.',
+    'Where income pays part of your spending, B9’s check and a check on the withdrawal rate part ways, and B9 changed from one to the other. B9’s own earlier rule checked the rate, which reads the year’s own dollars: a planned step, like a Social Security claim starting, Medicare at 65 or a required withdrawal, could make a cut or a raise come due by itself. Measured, that happened on at least 16 of the 20 test plans. This rule’s check holds no dollar of the year, but for the two exceptions named above. The change has a cost. Say you spend $100,000 on living costs, income pays $50,000 and savings pay the other $50,000. A 10% cut takes $10,000 off your spending. B9’s check moves by that 10%. The withdrawal rate falls by 20%, because $10,000 is a fifth of what you draw (tax and premiums aside). So in a plan like this a check on the rate is satisfied sooner, and B9 cuts more often. (Where loan payments, medical, premiums and tax take more of what you draw than income pays, it runs the other way.) On one test plan with the skip on, this rule made 1,104 cuts where the earlier one made 310. In the worst 1 in 10 futures, the money ran out or its leanest year was 65.48% of the plan’s spending or less, where under the earlier rule it was 74.65% or less. And the share of futures that last was 97.85%, where the earlier rule’s was 99.10% (the same count both times; 88.05% with no rule). So on that plan the change cost cuts and a little of the share that lasts. When spending stands above your plan it runs the other way: B9 raises again, or leaves a cut untaken, where the earlier rule would not have.',
   /** 2.7 (R5b, R5r). */
   settingsSpendRuleStartShare:
     'The starting share is the share of your savings you draw in the rule’s first year, worked out in each future from that future’s own first year with no one working.',
@@ -4955,16 +4956,28 @@ const shareMovesWords = (kind: 'cut' | 'raise', r: { readonly start: string | nu
   `${r.start === null ? 'a share you choose' : `the ${r.start}% you chose`} moves ${which} line${r.working ? ' in each future' : ''}: where it is above what ${
     r.working ? 'that future draws in its first year with no one working' : 'your plan draws this year'
   }, a ${kind} comes ${kind === 'cut' ? 'later' : 'sooner'}${r.working ? ' there' : ''}; where it is below, ${kind === 'cut' ? 'sooner' : 'later'}`
+/** Settings' share test's lead clause (1.3): the box's condition, except on a typed start whose scaled multiple differs
+ *  from the box's, where the test the engine runs leads (U11's A4: `x = m × steady ÷ savings ÷ scale`, the scale typed ÷
+ *  own, so the box's "20% higher" alone would name a test the engine does not run). */
+const shareTestLead = (kind: 'cut' | 'raise', trigger: string, r: TriggerReading | null): string =>
+  r !== null && r.kind === 'typed' && !r.same
+    ? `the spending share is ${kind === 'cut' ? 'more' : 'less'} than ${aboutIf(r.about)}${r.times} times the savings share`
+    : `the spending share is ${trigger}% ${kind === 'cut' ? 'higher' : 'lower'} than the savings share`
 /** Settings' share test inside its brackets (1.3), by start (`TriggerReading`): the box's own multiple and its gap; a
- *  typed start's scaled multiple, "not" the box's, and its gap; or the line's move in words. Null: the multiple alone. */
-const shareTestWords = (kind: 'cut' | 'raise', times: string, r: TriggerReading | null): string => {
+ *  typed start's scaled multiple and its gap (where it differs from the box's, the lead says the multiple and the brackets
+ *  why, "not" the box's); or the line's move in words. Null: the multiple alone. */
+const shareTestWords = (kind: 'cut' | 'raise', trigger: string, times: string, r: TriggerReading | null): string => {
   const side = kind === 'cut' ? 'more' : 'less'
   if (r === null) return `${side} than ${times} times it`
   switch (r.kind) {
     case 'calculated':
       return `${side} than ${times} times it: while the spending share is at 100%, as it starts, ${gapWords(r.gap)}`
     case 'typed':
-      return `${r.same ? '' : `${typedStartLead(r.start, r.now)}, `}${side} than ${aboutIf(r.about)}${r.times} times it${r.same ? '' : `, not ${times}`}: while the spending share is at 100%, as it starts, ${gapWords(r.gap)}`
+      // A scaled multiple that differs from the box's leads the sentence (`shareTestLead`, U11's A4), so the brackets say
+      // why: the typed start's two ends, and that the box's setting works out to it.
+      return r.same
+        ? `${side} than ${aboutIf(r.about)}${r.times} times it: while the spending share is at 100%, as it starts, ${gapWords(r.gap)}`
+        : `${typedStartLead(r.start, r.now)}, the ${trigger}% you set works out to that, not ${times} times it: while the spending share is at 100%, as it starts, ${gapWords(r.gap)}`
     case 'moves':
       return shareMovesWords(kind, r, 'that')
   }
@@ -9383,7 +9396,9 @@ export const slots = {
    *  (`guardrailsDue`: `x = m × steady ÷ savings ÷ scale`, the scale 1 for a calculated start, so at `m` = 1 a cut needs
    *  savings under `1 ÷ (1 + trigger)` of the steady market's), whole percent, `about` where rounding moved it. A typed
    *  start (U10's small read, L-H4): the scale is typed ÷ own, so the box's multiple is false there and never prints; on a
-   *  plan already retired the scaled multiple and its gap, on a plan still working the line's move in words.
+   *  plan already retired the scaled multiple and its gap, on a plan still working the line's move in words. Where the
+   *  scaled multiple differs from the box's, it leads the sentence in place of the box's condition (U11's A4,
+   *  `shareTestLead`); the raise's lead likewise.
    *  `dollars`: on a budget whose lines do not vary by year (`isRampedBudget` false), a cut's size from the full lines (10%
    *  of `L`, `ruleDelta`), and where it would take more than the extras (`cuttable`) the extras it stops at. */
   settingsSpendRuleCut: (
@@ -9396,7 +9411,7 @@ export const slots = {
     reading: TriggerReading | null = null,
     dollars: { readonly lines: string; readonly cut: string; readonly couple: boolean; readonly extras: string | null } | null = null,
   ): string =>
-    `Your cut: before ${you ? 'you turn' : `${who} turns`} ${age}, a cut of ${size}% each year the spending share is ${trigger}% higher than the savings share (${shareTestWords('cut', times, reading)}).${
+    `Your cut: before ${you ? 'you turn' : `${who} turns`} ${age}, a cut of ${size}% each year ${shareTestLead('cut', trigger, reading)} (${shareTestWords('cut', trigger, times, reading)}).${
       dollars === null
         ? ''
         : ` From your full $${dollars.lines} a year of lines${dollars.couple ? ' while you are both living' : ''}, ${
@@ -9423,7 +9438,7 @@ export const slots = {
     level: { readonly line: string; readonly start: string; readonly about: boolean } | null = null,
     dollars: { readonly lines: string; readonly raise: string; readonly couple: boolean } | null = null,
   ): string =>
-    `Your raise: before ${you ? 'you turn' : `${who} turns`} ${age}, a raise of ${size}% each year the spending share is ${trigger}% lower than the savings share (${shareTestWords('raise', times, reading)}), and the share of your savings you draw that year is also ${trigger}% below where it started${
+    `Your raise: before ${you ? 'you turn' : `${who} turns`} ${age}, a raise of ${size}% each year ${shareTestLead('raise', trigger, reading)} (${shareTestWords('raise', trigger, times, reading)}), and the share of your savings you draw that year is also ${trigger}% below where it started${
       level === null ? ` (less than ${times} times it).` : `: under ${aboutIf(level.about)}${level.line}%, when it starts at ${aboutIf(level.about)}${level.start}%.`
     }${dollars === null ? '' : ` From your full $${dollars.lines} a year of lines${dollars.couple ? ' while you are both living' : ''}, a raise is $${dollars.raise} a year.`}`,
   /** 1.3, a couple: whose ages they are (`first` the first person's possessive pronoun, "Alex’s" or "yours"). */
@@ -9593,9 +9608,14 @@ export const slots = {
   settingsSpendRuleGuardrailsDefaults: (cutAge: number, cutSize: string, cutTrigger: string, raiseAge: number, raiseSize: string, raiseTrigger: string, skip: boolean): string =>
     `At its starting settings: before age ${cutAge} a cut of ${cutSize}% when the spending share is ${cutTrigger}% higher than the savings share, before age ${raiseAge} a raise of ${raiseSize}% when it is ${raiseTrigger}% lower${skip ? ', and the next year’s raise for inflation is skipped after a year your investments earn nothing or lose money' : ''}.`,
   /** 2.4 (R5p, the departure, with every part that reads the year). `trigger`: the raise's share (the plan's, else the
-   *  default). */
+   *  default). U11's A3 (intake-settings [5], engine-wire [1]): the check holds no dollar of its year but for the two
+   *  exceptions `spendingRule.ts`' header and `docs/architecture.md` §7.8 name. With a typed start the rule's first year
+   *  sets the scale from that year's own share (`settleRuleYear`'s anchor), so its check is own ÷ typed and a step that
+   *  year can bring a cut (or a raise); the year an inherited IRA leaves the run (left to someone else, its heir dead),
+   *  `openRuleYear` takes its balance off the steady savings (`enteredExit`). A raise's level line reads the year's
+   *  dollars, so any step can let a raise through or hold one back (the last sentence). */
   settingsSpendRuleCheck: (couple: boolean, oneFigure: boolean, trigger: string): string =>
-    `B9 checks Guardrails against your own plan on a steady market. RightCapital checks it against the first year’s withdrawal rate (the share of your savings you draw in a year). This is B9’s reading, not RightCapital’s formula. Because of it, none of these makes a cut or a raise come due in the year it happens: a Social Security claim starting, Medicare at 65, a required withdrawal, a budget line ending, a loan’s last payment${couple ? ', or one of you being left on your own after the rule has started' : ''}. The check compares shares and holds no dollar of that year. Other parts of the rule do read that year’s dollars. A raise must also pass RightCapital’s own test: the share of your savings you draw that year has to be ${trigger}% below where it started. A cut or a skipped raise is held back around a year your income already covers, and a raise landing in one stops at your plan (below). ${oneFigure ? 'And the amount that has to hold can stop a cut.' : 'And your essentials for the year a cut lands in can stop it.'} So in its own year a planned step in your spending or income can let a raise through or hold one back, and can decide whether a cut that is due is taken.`,
+    `B9 checks Guardrails against your own plan on a steady market. RightCapital checks it against the first year’s withdrawal rate (the share of your savings you draw in a year). This is B9’s reading, not RightCapital’s formula. Because of it, none of these brings a cut in the year it happens, except in the rule’s first year with a starting share you typed: a Social Security claim starting, Medicare at 65, a required withdrawal, a budget line ending, a loan’s last payment${couple ? ', or one of you being left on your own after the rule has started' : ''}. The check compares shares and holds no dollar of that year, with two exceptions. In the rule’s first year with a starting share you typed, the check sets that year’s own share against the one you typed. And in a year an inherited IRA goes to someone else, its balance leaves the steady market’s path too. A raise must also pass RightCapital’s own test, which does read the year’s dollars: the share of your savings you draw that year has to be ${trigger}% below where it started. A cut or a skipped raise is held back around a year your income already covers, and a raise landing in one stops at your plan (below). ${oneFigure ? 'And the amount that has to hold can stop a cut.' : 'And your essentials for the year a cut lands in can stop it.'} So in its own year a planned step in your spending or income can let a raise through or hold one back, and can decide whether a cut that is due is taken.`,
   /** 2.8 (R5q, R5r): the typed share, as a warning. */
   settingsSpendRuleTypedShare: (couple: boolean): string =>
     `A starting share you type: read this before typing one. It stays as typed when you edit your plan. The check then starts from how far it sits from each future’s own first-year share, so a share typed far enough from what your plan really draws can make a cut or a raise from the first year, in any market.${couple ? ' It also sets the line a raise has to pass, until one of you is on your own after the rule has started, when that year’s own share takes its place.' : ' It also sets the line a raise has to pass.'} In a future whose first year draws nothing from savings, it only sets that line.`,
@@ -9614,8 +9634,10 @@ export const slots = {
   settingsSpendRuleRestart: (skip: boolean): string =>
     `When one of you is left on your own after the rule has started, Guardrails starts again from that year: on the savings then, from that year’s own share. It sets the earlier market gap aside, a shortfall and a cushion alike, and takes spending as it then stands, after earlier cuts and raises, as the new starting level. That year makes no cut and no raise${skip ? ', though a raise for inflation can still be skipped' : ''}. (If it happens before the rule starts, the rule simply starts on the one of you left.) Where spending then stands above your plan, the rule can later cut even on a steady market. RightCapital has no rule for this.`,
   /** 3.2 (R5e): the limits each year (the chair's words). `atStart`: a Guardrails plan reads Floor and Ceiling at its
-   *  starting settings. `oneFigure`: the added sentence for a one-figure plan, by household (null with a budget). */
-  settingsSpendRuleLimitsEach: (low: number, high: number, atStart: boolean, oneFigure: 'one' | 'couple' | null): string =>
+   *  starting settings. `oneFigure`: the added sentence for a one-figure plan, by household (null with a budget). `low` and
+   *  `high`: 1 − the lower share and 1 + the upper, at the drawer box's own grain (`formatPercent`, U11's A2: "87.5", never
+   *  a rounded "88"); so is 3.6's `low`. */
+  settingsSpendRuleLimitsEach: (low: string, high: string, atStart: boolean, oneFigure: 'one' | 'couple' | null): string =>
     `${atStart ? 'At its starting settings, Floor and Ceiling keeps living spending each year between' : 'Each year, Floor and Ceiling keeps living spending between'} ${low}% and ${high}% of what your plan sets for that year. RightCapital sets both limits once, from your first retirement year, and keeps them level in today’s dollars for life. This is B9’s reading, not RightCapital’s formula. When your living spending is level, the limits are the same.${
       oneFigure === 'one'
         ? ' Your plan has one spending figure, so its living spending is level; the example and the measurements below are about plans whose spending changes by year.'
@@ -9623,16 +9645,16 @@ export const slots = {
           ? ' Your plan has one spending figure, so its living spending is level except in a year one of you is on your own (below). That step is where the measurements below reach a plan like yours; the example is about plans whose spending changes every year.'
           : ''
     }`,
-  /** 3.3: the worked example, its dollars computed from the limits; `above` false where the level lower limit is at or
-   *  under the later year's plan (a lower share of 50% or more), so the clause would be false. */
+  /** 3.3: the worked example, its dollars computed from the limits' unrounded shares (U11's A2); `above` false where the
+   *  level lower limit is at or under the later year's plan (a lower share of 50% or more), so the clause would be false. */
   settingsSpendRuleExample: (lowLater: string, highLater: string, lowLevel: string, highLevel: string, above: boolean): string =>
     `Say your plan sets $80,000 for your first year and $40,000 for a later year. In that later year, B9’s limits are $${lowLater} and $${highLater}. Limits held level from the first year would be $${lowLevel} and $${highLevel}${above ? ', which is above your plan even on a steady market' : ''}. A year planned higher than your first gets higher limits than RightCapital’s.`,
   /** 3.6, a one-figure couple: the least the rule spends for one of you, against the couple's spending. `isDefault`: the
    *  plan holds B9's starting survivor share. */
-  settingsSpendRuleAloneLeastHold: (low: number, ratio: string, isDefault: boolean, together: string): string =>
+  settingsSpendRuleAloneLeastHold: (low: string, ratio: string, isDefault: boolean, together: string): string =>
     `In a year one of you is on your own, the least the rule spends is ${low}% of the survivor’s plan. At ${ratio}%, ${isDefault ? 'B9’s starting figure' : 'your plan’s figure'} for what one of you spends on the costs that step down (you can change it in Living expenses), that is about ${together}% of your living spending together, unless the amount that has to hold stops the cut first.`,
   /** 3.6, a couple with a budget; `own` (a Floor and Ceiling plan) points at the rule's facts on Probability. */
-  settingsSpendRuleAloneLeastBudget: (low: number, own: boolean): string =>
+  settingsSpendRuleAloneLeastBudget: (low: string, own: boolean): string =>
     `In a year one of you is on your own, the least the rule spends is ${low}% of the survivor’s plan, unless the essentials stop the cut first. With a budget, how that compares with what you spend together depends on which lines step down.${own ? ' The rule’s facts on Probability print your own figures.' : ''}`,
 
   /** The plan list (RC5): a copy's name, numbered past the first copy. */
@@ -10595,6 +10617,11 @@ export const slots = {
   errSpendStyleShare: (min: string, max: string): string => `Type a share from ${min}% to ${max}%.`,
   errSpendStyleStartRate: (above: string, max: string): string =>
     `Type a share above ${above}% and up to ${max}%. At ${above}% the rule would have nothing to start from.`,
+  /** U11's A1 (saved-shape [1]): every worksheet line removed over a plan that holds a style takes the plan back to one
+   *  figure, where a style needs how much has to hold; the worksheet face has no hold box (its period is the escape's
+   *  "Each year", never the box's), so the Save is refused under the lines and names the two ways on. */
+  errSpendStyleEscapeNoHold: (rule: string): string =>
+    `With every line gone, your plan goes back to one spending figure, and ${rule} isn’t saved without how much of that spending has to hold. Choose One figure above to answer it, or add a line.`,
   // Act 6 · RC15, Profile → Blueprint.
   bpAge: (age: number): string => `Age ${age}`,
   bpAgeOf: (label: string, age: number): string => `${label} ${age}`,

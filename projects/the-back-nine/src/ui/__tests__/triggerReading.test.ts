@@ -89,7 +89,8 @@ describe('a typed start’s trigger figures are the engine’s own lines (L-H4)'
       'Because the rule starts from 5% and your plan draws about 4.2% this year, a raise needs the spending share to be less than about 0.95 times the savings share, not 0.8 times. While the spending share is at 100%, as it starts, that is savings more than about 5% ahead of where a steady market would have left them.',
     )
     expect(slots.settingsSpendRuleCut('Alex', false, 80, '10', '20', '1.2', cut)).toBe(
-      'Your cut: before Alex turns 80, a cut of 10% each year the spending share is 20% higher than the savings share (because the rule starts from 5% and your plan draws about 4.2% this year, more than about 1.43 times it, not 1.2: while the spending share is at 100%, as it starts, savings more than about 30% behind where a steady market would have left them).',
+      // U11's A4: the scaled multiple leads, the box's setting named in the brackets.
+      'Your cut: before Alex turns 80, a cut of 10% each year the spending share is more than about 1.43 times the savings share (because the rule starts from 5% and your plan draws about 4.2% this year, the 20% you set works out to that, not 1.2 times it: while the spending share is at 100%, as it starts, savings more than about 30% behind where a steady market would have left them).',
     )
   })
 

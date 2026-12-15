@@ -42,14 +42,17 @@ function Line({ line }: { readonly line: SettingsLine }) {
  *  (Enter and Space toggle it; the page's focus ring is global). The name is the summary. A closed row's note ("open this
  *  if…") hides while the row is open (U10's walk, A-L2: open, it sat under the opened lines and asked to open what was
  *  open). The open state is tracked from the element's own toggle, and the summary carries it as `aria-expanded` too
- *  (A-O3: a screen reader hears "expanded" or "collapsed" with the name). */
+ *  (A-O3: a screen reader hears "expanded" or "collapsed" with the name). The name inside it is an h3 (U11's A8). */
 function FoldRow({ row, fold, lines, nameId }: { readonly row: SettingsRow; readonly fold: NonNullable<SettingsRow['fold']>; readonly lines: ReactNode; readonly nameId: string }) {
   const [open, setOpen] = useState(fold.open)
   return (
     <section className="flex min-w-0 flex-col gap-2" data-assumption-seat={row.seat} aria-labelledby={nameId}>
       <details open={open} onToggle={(e) => setOpen(e.currentTarget.open)} data-settings-fold={open ? 'open' : 'closed'}>
         <summary id={nameId} aria-expanded={open} className="min-h-11 cursor-pointer py-2 text-intro font-regular text-stone-900" data-settings-summary="">
-          {row.name}
+          {/* The name is a level-3 heading as every other row's is (U11's A8, design-law [7]): Chromium's tree keeps it a
+              heading inside the summary, so moving by headings reaches the folded rows too. Inline, so the open marker
+              stays on its line. */}
+          <h3 className="inline">{row.name}</h3>
         </summary>
         <div className="flex flex-col gap-2 pt-2">{lines}</div>
       </details>

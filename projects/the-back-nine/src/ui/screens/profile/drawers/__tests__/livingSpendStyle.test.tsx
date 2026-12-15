@@ -510,3 +510,60 @@ describe('U10’s walk: what the drawer says beside each rule', () => {
     expect(dialog.querySelector('[data-spend-style-shown]'), 'no shown line with no rule').toBeNull()
   })
 })
+
+// U11's fix round 1, part A: the drawer's items.
+describe('U11’s part A in the drawer', () => {
+  // A9 (view-tests [1]), the drawer's twin of Settings' pin: the seed's $6,500 a month ($78,000 a year) with $6,000 of
+  // medical held whole leaves $72,000 of living spending; 85% of it plus $6,000 is $67,200, $5,600 a month, above the
+  // $3,900 hold; 120% of it plus $6,000 is $92,400, $7,700 a month (hand arithmetic).
+  it('A9: Floor and Ceiling’s limit dollars with a medical card hold the medical whole', () => {
+    const { model } = profileStore(withMedical(DEV_SEEDS.floorceiling, 6_000))
+    const dialog = openLiving(model)
+    expect(describedBy(box(dialog, copy.spendStyleLowerLabel))).toBe('That’s $5,600 a month while you are both living, above the $3,900 that has to hold, so this limit is what stops a cut.')
+    expect(describedBy(box(dialog, copy.spendStyleUpperLabel))).toBe('That’s $7,700 a month while you are both living.')
+  })
+
+  // A7 (design-law [6](a)): the skip box is described by its help, the help that matches the box's state.
+  it('A7: the skip box carries its help as its description, on and off', () => {
+    const { model } = profileStore(DEV_SEEDS.budgetguardrails)
+    const dialog = openLiving(model)
+    const skip = within(dialog).getByRole('checkbox', { name: copy.spendStyleSkipLabel })
+    expect(skip).toHaveAccessibleDescription(copy.spendStyleSkipHelp)
+    act(() => fireEvent.click(skip))
+    expect(skip).toHaveAccessibleDescription(copy.spendStyleSkipOffHelp)
+  })
+
+  // A6 (design-law [1]): a refused Save brings its first refusal into view, with no move of focus (the phone keyboard
+  // would cover the box). On `retired` with Guardrails picked, the blank hold is the only refusal.
+  it('A6: a refused Save scrolls the first refusal into view after two frames, focus left where it was', async () => {
+    const calls: { el: Element; arg: unknown }[] = []
+    const proto = Element.prototype as unknown as { scrollIntoView?: (arg?: unknown) => void }
+    const was = proto.scrollIntoView
+    proto.scrollIntoView = function (this: Element, arg?: unknown) {
+      calls.push({ el: this, arg })
+    }
+    const frames = () =>
+      act(async () => {
+        await new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(() => r()))))
+      })
+    try {
+      const { model } = profileStore(RETIRED)
+      const dialog = openLiving(model)
+      pick(dialog, copy.spendStyleGuardrails)
+      await frames() // the drawer's own focus on open (its title) lands first
+      expect(calls, 'nothing scrolled before a Save').toEqual([])
+      // A real press focuses Save before its click (the kit never blurs Save itself); fireEvent does not, so focus it here.
+      const focused = within(dialog).getByRole('button', { name: copy.profileDrawerSave })
+      act(() => focused.focus())
+      save(dialog)
+      const hold = box(dialog, slots.spendStyleHoldLabel('month'))
+      expect(hold).toHaveAttribute('aria-invalid', 'true')
+      await frames()
+      expect(calls).toEqual([{ el: hold, arg: { block: 'center' } }])
+      expect(document.activeElement, 'no focus move').toBe(focused)
+    } finally {
+      if (was === undefined) delete proto.scrollIntoView
+      else proto.scrollIntoView = was
+    }
+  })
+})

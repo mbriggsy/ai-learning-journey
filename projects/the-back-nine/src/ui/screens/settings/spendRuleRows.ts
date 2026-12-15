@@ -32,7 +32,7 @@ import { styleName } from '../../spendingStyleName'
 import { tablePerson } from '../../workbench/tableRun'
 import type { SettingsDoor, SettingsLine, SettingsRow } from './settingsView'
 
-/** A share as the page prints it, a whole percent or its tenth ("20", "4.4"). */
+/** A setting as the page prints it, at the drawer box's own grain ("20", "4.4", "87.5", "12.25"; U11's A2). */
 const pctOf = (fraction: number): string => formatPercent(fraction)
 /** A trigger as a plain multiple of the savings share (1.2, 0.8), never a float tail. */
 const times = (n: number): string => String(Math.round(n * 10_000) / 10_000)
@@ -60,8 +60,12 @@ export function spendRuleRows(
   // The settings each row speaks for: the plan's own for its rule, the defaults' one home for the other.
   const g: GuardrailsStyleV15 = style.style === 'guardrails' ? style : guardrailsAtDefaults()
   const fc: FloorCeilingStyleV15 = style.style === 'floor-and-ceiling' ? style : floorCeilingAtDefaults()
-  const low = Math.round(100 - fc.lowerShare * 100)
-  const high = Math.round(100 + fc.upperShare * 100)
+  // The limits as shares of the plan, printed at the box's grain (U11's A2: a lower share of 12.5% is "87.5", never a
+  // rounded "88"); every dollar worked from them reads the unrounded shares.
+  const lowShare = 1 - fc.lowerShare
+  const highShare = 1 + fc.upperShare
+  const low = pctOf(lowShare)
+  const high = pctOf(highShare)
   const holdAnswered = holdFigureAnswered(d.holdFigureReal)
 
   // ── Row 1: what the plan's own rule does to this household ──
@@ -80,6 +84,11 @@ export function spendRuleRows(
   // a typed start scales both lines by typed ÷ own, so on the all-retired route the scaled multiple and its gap, and on a
   // plan still working (each future's own scale) the line's move in words. The box's multiple never prints on a typed start.
   const start = typeof g.startingRate === 'number' ? g.startingRate : ('calculated' as const)
+  // A move whose age the first person is already at or past never comes while they are living (U11's A5): said after that
+  // move's line, in the Living drawer's own words under its age box (`spendStyleAgePast`).
+  const ageNow = d.people[0]?.currentAge
+  const agePast = (moves: boolean, age: number): string[] =>
+    moves && ageNow !== undefined && ageNow >= age ? [slots.spendStyleAgePast(first.label, first.you, ageNow, second.mid, second.possessive)] : []
   const settingsLines: string[] = gPlan
     ? [
         g.cutSize > 0
@@ -94,6 +103,7 @@ export function spendRuleRows(
               level === null ? null : cutDollarsOf(level, g.cutSize, couple),
             )
           : copy.settingsSpendRuleNoCut,
+        ...agePast(g.cutSize > 0, g.cutBeforeAge),
         g.raiseSize > 0
           ? slots.settingsSpendRuleRaise(
               first.label,
@@ -114,6 +124,7 @@ export function spendRuleRows(
               level === null ? null : { lines: dollars(level.lines), raise: dollars(g.raiseSize * level.lines), couple },
             )
           : copy.settingsSpendRuleNoRaise,
+        ...agePast(g.raiseSize > 0, g.raiseBeforeAge),
         ...(couple ? [slots.settingsSpendRuleAgesPass(first.pronoun, second.mid, second.possessive)] : []),
         slots.settingsSpendRuleRepeat(couple),
         g.skipInflationAfterLoss ? slots.settingsSpendRuleSkipOn(oneFigure) : copy.settingsSpendRuleSkipOff,
@@ -240,14 +251,14 @@ export function spendRuleRows(
       ...(gPlan ? [copy.settingsSpendRuleFloorCeilingDoes] : []),
       slots.settingsSpendRuleLimitsEach(low, high, gPlan, oneFigure ? (couple ? 'couple' : 'one') : null),
       // The worked dollars from the two limits; the "above your plan" clause only while the level lower limit is.
-      slots.settingsSpendRuleExample(dollars((40_000 * low) / 100), dollars((40_000 * high) / 100), dollars((80_000 * low) / 100), dollars((80_000 * high) / 100), (80_000 * low) / 100 > 40_000),
+      slots.settingsSpendRuleExample(dollars(40_000 * lowShare), dollars(40_000 * highShare), dollars(80_000 * lowShare), dollars(80_000 * highShare), 80_000 * lowShare > 40_000),
       measured(copy.settingsSpendRuleLevelLimitsM),
       measured(copy.settingsSpendRuleFirstYearM),
       copy.settingsSpendRuleBetweenLimits,
       ...(couple
         ? [
             oneFigure
-              ? slots.settingsSpendRuleAloneLeastHold(low, pctOf(d.survivorSpendingRatio), d.survivorSpendingRatio === defaultRatio, String(Math.round(low * d.survivorSpendingRatio)))
+              ? slots.settingsSpendRuleAloneLeastHold(low, pctOf(d.survivorSpendingRatio), d.survivorSpendingRatio === defaultRatio, String(Math.round(lowShare * d.survivorSpendingRatio * 100)))
               : slots.settingsSpendRuleAloneLeastBudget(low, !gPlan),
             copy.settingsSpendRuleNoRestart,
           ]

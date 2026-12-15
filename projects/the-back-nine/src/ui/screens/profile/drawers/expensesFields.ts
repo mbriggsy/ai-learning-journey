@@ -41,6 +41,7 @@ import {
 } from '@shared/spendingBounds'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { copy, slots } from '../../../copy'
+import { styleName } from '../../../spendingStyleName'
 import type { FieldErrors } from './drawerSave'
 
 /** A builder's outcome: the edited draft (with refusals of its own beside it where some field refused but the walk's
@@ -289,6 +290,12 @@ export function buildLiving(d: ScenarioDraft, seed: LivingForm, form: LivingForm
       const outcome = budgetApplyFor(form.lines, budgetGoverns(d.budget), validateBudgetItems(form.lines).errors.length > 0)
       if (outcome === 'empty') return { ok: false, fields: { lines: copy.budgetApplyEmpty } }
       if (outcome === 'blocked') return { ok: false, fields: { lines: copy.budgetApplyBlocked } }
+      // The escape over a plan keeping a style (U11's A1): one figure with a style needs its hold figure (KTD14), and the
+      // worksheet face asks none (`holdAsked` reads the face on screen), so it is refused here, under the lines, never
+      // saved as a style with no budget and no hold.
+      if (outcome === 'escape' && form.style !== 'none' && !holdFigureAnswered(next.holdFigureReal)) {
+        return { ok: false, fields: { lines: slots.errSpendStyleEscapeNoHold(styleName(form.style)) } }
+      }
       // The atomic reconciliation patch (the OOP figure read from the draft being written, insight 036), or back to one
       // figure with the total kept (build-gate 2: never `budget: []`). The escape's figure is the worksheet's yearly
       // total, so it lands under "Each year", the unit it came in: left under an untapped default month, the next open

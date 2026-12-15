@@ -628,7 +628,7 @@ describe('the spending style’s methodology seat (gap 9’s U9, part B, R24)', 
     expect(seat(FC_SEED, 'spending-rule-guardrails').lines.map(lineText)[0]).toBe(
       `${slots.settingsSpendRuleGuardrailsDoes(true, true, 'below')} At its starting settings: before age 80 a cut of 10% when the spending share is 20% higher than the savings share, before age 80 a raise of 10% when it is 20% lower, and the next year’s raise for inflation is skipped after a year your investments earn nothing or lose money.`,
     )
-    expect(seat(FC_SEED, 'spending-rule-floor-ceiling').lines.map(lineText)[0]).toBe(slots.settingsSpendRuleLimitsEach(85, 120, false, 'couple'))
+    expect(seat(FC_SEED, 'spending-rule-floor-ceiling').lines.map(lineText)[0]).toBe(slots.settingsSpendRuleLimitsEach('85', '120', false, 'couple'))
   })
 
   it('one figure against a budget: 1.4 to 1.6, 3.2’s added sentence, 3.6, and the essentials’ two names in 1.2, 1.3, 2.4 and 2.15', () => {
@@ -701,6 +701,7 @@ describe('the spending style’s methodology seat (gap 9’s U9, part B, R24)', 
     expect(one).toContain('once the raise’s age is reached no new raise; cuts and raises already made stay in place.')
     expect(couple).toContain('a loan’s last payment, or one of you being left on your own after the rule has started.')
     expect(one).toContain('a loan’s last payment. The check compares shares')
+    expect(one).not.toContain('one of you being left on your own')
     expect(one).toContain(slots.settingsSpendRuleTypedShare(false))
     expect(one).toContain(copy.settingsSpendRuleAgesOne)
     for (const l of [slots.settingsSpendRuleRestart(true), copy.settingsSpendRuleRestartM, copy.settingsSpendRuleRestartDiffers, copy.settingsSpendRuleRestartDiffersM, copy.settingsSpendRuleRestartCost, copy.settingsSpendRuleNoRestart]) {
@@ -827,12 +828,9 @@ describe('the spending style’s methodology seat (gap 9’s U9, part B, R24)', 
     // and 0.8 never print: 1.2 × 1.1914 = 1.43 times, savings at 1 ÷ 1.43 = 69.9% of the steady path's, about 30% behind;
     // 0.8 × 1.1914 = 0.95 times, savings at 104.9%, about 5% ahead (hand arithmetic).
     const typedLines = withNow.lines.map(lineText).join(' ')
-    expect(typedLines).toContain(
-      'Your cut: before Alex turns 80, a cut of 10% each year the spending share is 20% higher than the savings share (because the rule starts from 5% and your plan draws about 4.2% this year, more than about 1.43 times it, not 1.2: while the spending share is at 100%, as it starts, savings more than about 30% behind where a steady market would have left them).',
-    )
-    expect(typedLines).toContain(
-      'Your raise: before Alex turns 80, a raise of 10% each year the spending share is 20% lower than the savings share (because the rule starts from 5% and your plan draws about 4.2% this year, less than about 0.95 times it, not 0.8: while the spending share is at 100%, as it starts, savings more than about 5% ahead of where a steady market would have left them), and the share of your savings you draw that year is also 20% below where it started: under 4%, when it starts at 5%.',
-    )
+    // Since U11's A4 the scaled multiple leads (its own test below has the whole sentences).
+    expect(typedLines).toContain('a cut of 10% each year the spending share is more than about 1.43 times the savings share')
+    expect(typedLines).toContain('a raise of 10% each year the spending share is less than about 0.95 times the savings share')
     expect(typedLines).not.toMatch(/(more|less) than (1\.2|0\.8) times it/)
     // Before the shell's run hands this year's share down, the line's move in words, no figure.
     const noNow = seat(typed, 'spending-rule').lines.map(lineText).join(' ')
@@ -922,5 +920,72 @@ describe('the spending style’s methodology seat (gap 9’s U9, part B, R24)', 
     const keys = [...Object.keys(copy), ...Object.keys(slots)].filter((k) => k.startsWith('settingsSpendRule'))
     expect(keys.length).toBeGreaterThan(50)
     for (const k of keys) expect(k).not.toMatch(/survivor/i)
+  })
+
+  // U11's part A, A2 (structure-idiom [1]): every SETTING prints at the box's own grain (`formatPercent`), and the worked
+  // example's dollars come from the unrounded share. Hand arithmetic: 1 − 0.125 = 87.5%, 1 + 0.175 = 117.5%; 87.5% of
+  // $40,000 is $35,000 and of $80,000 is $70,000; 117.5% of them $47,000 and $94,000; 87.5% × 75% = 65.6%, about 66%.
+  it('A2: a Floor and Ceiling share saved at two decimals prints as saved, and the example works its dollars from it', () => {
+    const fc = { ...FC_SEED, spendingStyle: { style: 'floor-and-ceiling', lowerShare: 0.125, upperShare: 0.175 } } as ScenarioDraft
+    const all = text(fc)
+    expect(all).toContain('Each year, Floor and Ceiling keeps living spending between 87.5% and 117.5% of what your plan sets for that year.')
+    expect(all).toContain('In that later year, B9’s limits are $35,000 and $47,000. Limits held level from the first year would be $70,000 and $94,000, which is above your plan even on a steady market.')
+    expect(all).toContain('In a year one of you is on your own, the least the rule spends is 87.5% of the survivor’s plan. At 75%, B9’s starting figure for what one of you spends on the costs that step down (you can change it in Living expenses), that is about 66% of your living spending together')
+    expect(all).toContain('Your limits: spending can go 12.5% below and 17.5% above what your plan sets for that year')
+    expect(all, 'no setting rounded to a whole percent').not.toMatch(/\b(88|118)%/)
+    // On a budget, 3.6's budget form reads the same share.
+    const fcBudget = { ...G_SEED, spendingStyle: { style: 'floor-and-ceiling', lowerShare: 0.125, upperShare: 0.175 } } as ScenarioDraft
+    expect(text(fcBudget)).toContain('In a year one of you is on your own, the least the rule spends is 87.5% of the survivor’s plan, unless the essentials stop the cut first.')
+  })
+
+  // A3 (intake-settings [5], engine-wire [1]): 2.4 and 2.6 name both exceptions the engine header names (a typed start's
+  // first year, whose scale is that year's own share; the year an inherited IRA leaves, which moves the steady path).
+  it('A3: Methodology 2.4 and 2.6 say no planned step brings a cut in its own year but in the two years the engine names', () => {
+    const g = seat(G_SEED, 'spending-rule-guardrails').lines.map(lineText)
+    expect(g).toContain(
+      'B9 checks Guardrails against your own plan on a steady market. RightCapital checks it against the first year’s withdrawal rate (the share of your savings you draw in a year). This is B9’s reading, not RightCapital’s formula. Because of it, none of these brings a cut in the year it happens, except in the rule’s first year with a starting share you typed: a Social Security claim starting, Medicare at 65, a required withdrawal, a budget line ending, a loan’s last payment, or one of you being left on your own after the rule has started. The check compares shares and holds no dollar of that year, with two exceptions. In the rule’s first year with a starting share you typed, the check sets that year’s own share against the one you typed. And in a year an inherited IRA goes to someone else, its balance leaves the steady market’s path too. A raise must also pass RightCapital’s own test, which does read the year’s dollars: the share of your savings you draw that year has to be 20% below where it started. A cut or a skipped raise is held back around a year your income already covers, and a raise landing in one stops at your plan (below). And your essentials for the year a cut lands in can stop it. So in its own year a planned step in your spending or income can let a raise through or hold one back, and can decide whether a cut that is due is taken.',
+    )
+    expect(g.join(' ')).not.toContain('none of these makes a cut or a raise come due')
+    expect(copy.settingsSpendRuleIncome).toContain('This rule’s check holds no dollar of the year, but for the two exceptions named above.')
+  })
+
+  // A4 (intake-settings [3]): on a typed start whose scaled multiple differs from the box's, the lead clause is the test
+  // the engine runs (the scaled multiple), never the box's "20% higher". 5 ÷ 4.19674 = 1.1914; 1.2 × 1.1914 = 1.43 and
+  // 0.8 × 1.1914 = 0.95 (hand arithmetic, as above).
+  it('A4: a typed start leads with the scaled multiple, the box’s trigger named after it', () => {
+    const typed = gWith({ startingRate: 0.05 })
+    const lines = settingsRows(typed, false, anchorOf(typed), typed, null, 0.0419674).methodology.find((r) => r.seat === 'spending-rule')!.lines.map(lineText).join(' ')
+    expect(lines).toContain(
+      'Your cut: before Alex turns 80, a cut of 10% each year the spending share is more than about 1.43 times the savings share (because the rule starts from 5% and your plan draws about 4.2% this year, the 20% you set works out to that, not 1.2 times it: while the spending share is at 100%, as it starts, savings more than about 30% behind where a steady market would have left them).',
+    )
+    expect(lines).toContain(
+      'Your raise: before Alex turns 80, a raise of 10% each year the spending share is less than about 0.95 times the savings share (because the rule starts from 5% and your plan draws about 4.2% this year, the 20% you set works out to that, not 0.8 times it: while the spending share is at 100%, as it starts, savings more than about 5% ahead of where a steady market would have left them), and the share of your savings you draw that year is also 20% below where it started: under 4%, when it starts at 5%.',
+    )
+    expect(lines, 'the box’s condition never leads a typed start').not.toContain('each year the spending share is 20% higher')
+    // A worked-out start keeps the box's lead.
+    expect(text(G_SEED)).toContain('a cut of 10% each year the spending share is 20% higher than the savings share (more than 1.2 times it')
+  })
+
+  // A5 (intake-settings [4]): a move whose age the first person has passed says so after its line, in the drawer's words.
+  // budgetguardrails: Alex 68, Sam 70.
+  it('A5: a cut or raise age already passed is said after that move’s line', () => {
+    const lines = seat(gWith({ cutBeforeAge: 65, raiseBeforeAge: 68 }), 'spending-rule').lines.map(lineText)
+    const past = 'Alex is already 68, so this never comes while Alex is alive. If Sam is later on their own, Sam’s age is the one read.'
+    const cut = lines.findIndex((l) => l.startsWith('Your cut:'))
+    const raise = lines.findIndex((l) => l.startsWith('Your raise:'))
+    expect(lines[cut + 1]).toBe(past)
+    expect(lines[raise + 1], 'an age equal to the person’s own is reached').toBe(past)
+    expect(seat(G_SEED, 'spending-rule').lines.map(lineText), 'ages ahead: no line').not.toContain(past)
+    expect(seat(gWith({ cutBeforeAge: 65, cutSize: 0 }), 'spending-rule').lines.map(lineText), 'no cut: no line for it').not.toContain(past)
+  })
+
+  // A9 (view-tests [1]): Floor and Ceiling's limit dollars on a one-figure plan with a medical card. The seed: $78,000 a
+  // year typed by the month, hold $46,800 ($3,900 a month). With $6,000 of medical held whole the living spending is
+  // $72,000: 85% of it plus $6,000 is $67,200 ($5,600 a month); 120% of it plus $6,000 is $92,400 ($7,700 a month).
+  it('A9: the limits in dollars with a medical card hold the medical whole', () => {
+    const medical = { ...FC_SEED, health: { ...FC_SEED.health, oopMedicalAnnual: 6_000 } } as ScenarioDraft
+    expect(seat(medical, 'spending-rule').lines.map(lineText)).toContain(
+      'Your limits: spending can go 15% below and 20% above what your plan sets for that year: $5,600 to $7,700 a month while you are both living. That is above the $3,900 that has to hold, so the lower limit is what stops a cut.',
+    )
   })
 })

@@ -9,7 +9,8 @@
  *    still holds text it could not read (the box says so under itself; the kit marks it `data-typed-refused`), then runs the
  *    caller's save (`drawerSave.ts`: every check the walk's Continue runs, plus the entry form's own decision tree, with
  *    every rule's field touched because a drawer has no later Continue); a refusal shows each error under its own field
- *    (a fact on another card in a line at the top of the body), and the drawer stays open; a pass is ONE store commit and
+ *    (a fact on another card in a line at the top of the body), and the drawer stays open, its first refusal scrolled into
+ *    view with no move of focus (U11's A6); a pass is ONE store commit and
  *    the route-aware recompute.
  *  - CANCEL, THE X, ESCAPE AND THE SCRIM commit the focused field first too, then close where nothing changed; over
  *    unsaved changes they never drop them silently: the drawer stays open and asks, in a line that never scrolls away
@@ -114,6 +115,18 @@ export function ProfileDrawer({ open, title, icon, readOnly, isDirty, onSave, on
     const active = document.activeElement
     if (active instanceof HTMLElement && bodyRef.current?.contains(active) === true) active.blur()
   }
+  /** After a refused Save (U11's A6, design-law [1]): once the refusals have drawn (two frames), the body's first one, in
+   *  document order, is scrolled to the middle of the frame. Focus stays where it was: the law moves focus to a heading and
+   *  never into a box, and on the phone a box's keyboard would cover the refusal under it (the stepper's own model,
+   *  `Stepper.tsx`). A refusal can sit some thirty lines below the frame (the Living drawer's blank hold figure). */
+  const revealRefusal = () => {
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => {
+        const refused = bodyRef.current?.querySelector('[data-profile-drawer-errors], [aria-invalid="true"], [data-budget-refused]')
+        if (refused instanceof HTMLElement && typeof refused.scrollIntoView === 'function') refused.scrollIntoView({ block: 'center' })
+      }),
+    )
+  }
   /** Cancel, the X, Escape and the scrim. */
   const requestClose = () => {
     if (leaveAsk !== undefined) return // the shell's ask stands: its own choices end it
@@ -181,6 +194,7 @@ export function ProfileDrawer({ open, title, icon, readOnly, isDirty, onSave, on
               // the buffer, so saving would keep the old figure, or none, under a refusal on screen (Act 6 · RC14).
               if (bodyRef.current?.querySelector('[data-typed-refused]') != null) return false
               if (onSave()) onClose()
+              else revealRefusal()
               return false
             },
             ...(onDelete !== undefined

@@ -404,17 +404,16 @@ function GuardrailsFields({
       <p id={levelLineId} className="-mt-2 text-label text-stone-600" data-spend-style-level-line="">
         {levelLine}
       </p>
-      <div className="flex flex-col gap-1">
-        <Checkbox
-          label={copy.spendStyleSkipLabel}
-          checked={g.skipInflationAfterLoss}
-          disabled={readOnly}
-          onCheckedChange={(skipInflationAfterLoss) => put('style', { skipInflationAfterLoss })}
-          className="items-start"
-        />
-        {/* With the box off, what having it off costs (U10's second read, A-H5), never the cost of having it on. */}
-        <p className="pl-7.5 text-label text-stone-600">{g.skipInflationAfterLoss ? copy.spendStyleSkipHelp : copy.spendStyleSkipOffHelp}</p>
-      </div>
+      {/* With the box off, what having it off costs (U10's second read, A-H5), never the cost of having it on; read with
+          the box as its description (U11's A7). */}
+      <Checkbox
+        label={copy.spendStyleSkipLabel}
+        description={g.skipInflationAfterLoss ? copy.spendStyleSkipHelp : copy.spendStyleSkipOffHelp}
+        checked={g.skipInflationAfterLoss}
+        disabled={readOnly}
+        onCheckedChange={(skipInflationAfterLoss) => put('style', { skipInflationAfterLoss })}
+        className="items-start"
+      />
       <div className="flex flex-col gap-3">
         <ChoiceGroup<GuardrailsEdit['start']>
           legend={copy.spendStyleStartLegend}

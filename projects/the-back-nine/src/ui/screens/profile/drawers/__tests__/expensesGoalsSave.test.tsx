@@ -89,6 +89,36 @@ describe('the budget worksheet', () => {
     expect(model.getSnapshot().draft.budget).toBeUndefined()
     expect(model.getSnapshot().draft.annualSpendingReal).toBe(GOVERNED.annualSpendingReal)
   })
+
+  // U11's A1 (saved-shape [1]): the escape over a plan that holds a style would save the style with no budget and no hold
+  // figure, a shape the drawer refuses everywhere else. It is refused under the lines (the worksheet face draws no hold
+  // box), on the drawer itself, and nothing reaches the store; the two roads out (the one-figure face with its hold, keeps
+  // pace) still save.
+  it('every line removed over a budget plan that holds a style is refused under the lines; the store untouched', () => {
+    for (const start of [DEV_SEEDS.budgetguardrails, DEV_SEEDS.dateguardrails, { ...DEV_SEEDS.budgetguardrails, spendingStyle: { style: 'floor-and-ceiling', lowerShare: 0.15, upperShare: 0.2 } } as ScenarioDraft]) {
+      expect(start.spendingStyle, '[test setup] a style').toBeDefined()
+      expect(start.holdFigureReal, '[test setup] no hold under a budget').toBeUndefined()
+      const { model, recompute } = profileStore(start)
+      render(<DrawerFor target={{ kind: 'living' }} model={model} open readOnly={false} onClose={() => {}} onClosed={() => {}} finalFocus={() => null} />)
+      const dialog = screen.getByRole('dialog', { name: copy.profileKindLiving })
+      const remove = () => within(dialog).queryAllByRole('button', { name: /^Remove / })
+      expect(remove().length, '[test setup] the worksheet draws its lines').toBeGreaterThan(0)
+      while (remove().length > 0) act(() => fireEvent.click(remove()[0]!))
+      act(() => fireEvent.click(within(dialog).getByRole('button', { name: copy.profileDrawerSave })))
+      const words = slots.errSpendStyleEscapeNoHold(start.spendingStyle!.style === 'guardrails' ? 'Guardrails' : 'Floor and Ceiling')
+      expect(dialog.querySelector('[data-budget-refused]')).toHaveTextContent(words)
+      expect(model.getSnapshot().draft, 'nothing refused reaches the store').toBe(start)
+      expect(recompute).not.toHaveBeenCalled()
+      cleanup()
+    }
+    // The same edit with keeps pace picked saves: the style leaves with the lines.
+    const start = DEV_SEEDS.budgetguardrails
+    const { model } = profileStore(start)
+    const seed = livingFormFrom(start)
+    expect(saveEdit(model, (d) => buildLiving(d, seed, { ...seed, lines: [], style: 'none' }), ownLivingField).saved).toBe(true)
+    expect(model.getSnapshot().draft.spendingStyle).toBeUndefined()
+    expect(model.getSnapshot().draft.budget).toBeUndefined()
+  })
 })
 
 // Milestone 3's review, X2 and round 2: after setup the spend period's receipt is the plan at open (a one-figure amount no

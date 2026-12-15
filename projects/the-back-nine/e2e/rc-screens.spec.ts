@@ -5865,6 +5865,11 @@ for (const size of RC12_SIZES) {
       await expect(page.getByRole('dialog'), `${who}: a blank hold figure keeps the drawer open`).toHaveCount(1)
       await expect(hold).toHaveAttribute('aria-invalid', 'true')
       await expect(dialog.locator('[data-spend-style-hold] [role="alert"]')).toHaveText(copy.errSpendStyleHoldBlank)
+      // U11's A6 (design-law [1]): the refusal, about 30 lines below the frame at open, is scrolled into view, and focus is
+      // never moved into the box (on the phone its keyboard would cover it).
+      await expect(hold, `${who}: the refused box is brought into view`).toBeInViewport()
+      await expect(dialog.locator('[data-spend-style-hold] [role="alert"]'), `${who}: its refusal is in view`).toBeInViewport()
+      await expect(hold, `${who}: no focus move into the box`).not.toBeFocused()
       await hold.click()
       await hold.fill('7,000')
       await hold.press('Tab')
@@ -9773,6 +9778,9 @@ for (const size of [
         await expect(page.locator(`[data-assumption-seat="${first}"] [data-settings-fold-note]`), `${seed}: the plan’s own row carries no such sentence`).toHaveCount(0)
         for (const s of [first, other]) {
           await expect(page.locator(`[data-assumption-seat="${s}"] summary`), `${seed}: ${s} says collapsed`).toHaveAttribute('aria-expanded', 'false')
+          // U11's A8 (design-law [7]): the folded row's name is a level-3 heading inside its summary, so moving by headings
+          // reaches it as it reaches every other row's name.
+          await expect(page.locator(`[data-assumption-seat="${s}"] summary`).getByRole('heading', { level: 3 }), `${seed}: ${s}’s name is a heading`).toHaveCount(1)
         }
         // Row 1's lines, with no press.
         const n = await assertSeatLines(page, `${seed} ${size.name}`, ['spending-rule'])

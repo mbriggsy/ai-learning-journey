@@ -1904,10 +1904,10 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     settingsSpendRuleAgesCouple: [slots.settingsSpendRuleAgesCouple('Alex', false, 'Alex’s', 'Jordan', 'Jordan’s'), slots.settingsSpendRuleAgesCouple('you', true, 'your', 'your spouse', 'your spouse’s')].join(' '),
     settingsSpendRuleAgesCoupleM: slots.settingsSpendRuleAgesCoupleM('Alex’s', 'Jordan’s'),
     settingsSpendRuleRestart: [slots.settingsSpendRuleRestart(true), slots.settingsSpendRuleRestart(false)].join(' '),
-    settingsSpendRuleLimitsEach: [slots.settingsSpendRuleLimitsEach(85, 120, false, 'couple'), slots.settingsSpendRuleLimitsEach(85, 120, true, 'one'), slots.settingsSpendRuleLimitsEach(85, 120, false, null)].join(' '),
+    settingsSpendRuleLimitsEach: [slots.settingsSpendRuleLimitsEach('85', '120', false, 'couple'), slots.settingsSpendRuleLimitsEach('85', '120', true, 'one'), slots.settingsSpendRuleLimitsEach('85', '120', false, null)].join(' '),
     settingsSpendRuleExample: [slots.settingsSpendRuleExample('34,000', '48,000', '68,000', '96,000', true), slots.settingsSpendRuleExample('20,000', '48,000', '40,000', '96,000', false)].join(' '),
-    settingsSpendRuleAloneLeastHold: slots.settingsSpendRuleAloneLeastHold(85, '75', true, '64'),
-    settingsSpendRuleAloneLeastBudget: [slots.settingsSpendRuleAloneLeastBudget(85, true), slots.settingsSpendRuleAloneLeastBudget(85, false)].join(' '),
+    settingsSpendRuleAloneLeastHold: slots.settingsSpendRuleAloneLeastHold('85', '75', true, '64'),
+    settingsSpendRuleAloneLeastBudget: [slots.settingsSpendRuleAloneLeastBudget('85', true), slots.settingsSpendRuleAloneLeastBudget('85', false)].join(' '),
     analysisStylePair: (
       [{ kind: 'each' }, { kind: 'one', rule: 'Guardrails', side: 'the ring that reads your plan' }, { kind: 'working' }, { kind: 'none' }] as const
     )
@@ -2053,6 +2053,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     errSpendStyleAge: slots.errSpendStyleAge(50, 120),
     errSpendStyleShare: slots.errSpendStyleShare('1', '100'),
     errSpendStyleStartRate: slots.errSpendStyleStartRate('0', '20'),
+    errSpendStyleEscapeNoHold: [slots.errSpendStyleEscapeNoHold('Guardrails'), slots.errSpendStyleEscapeNoHold('Floor and Ceiling')].join(' '),
     // Act 6 · RC15, Profile → Blueprint.
     bpAge: slots.bpAge(66),
     bpAgeOf: slots.bpAgeOf('Alex', 63),

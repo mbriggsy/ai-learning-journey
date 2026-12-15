@@ -408,4 +408,19 @@ describe('Switch and Checkbox: named by their words, one toggle per click (on th
     await user.click(screen.getByText('Held jointly'))
     expect(box).toHaveAttribute('aria-checked', 'false')
   })
+
+  // U11's A7 (design-law [6](a)): a checkbox's help is tied to it by aria-describedby, and a click on the help is not a
+  // click on the box (the help sits outside its label).
+  it('a Checkbox with a description is described by it; a click on the help toggles nothing', async () => {
+    const user = userEvent.setup()
+    function Described() {
+      const [on, setOn] = useState(false)
+      return <Checkbox label="Skip it" description="A skipped one is never made up." checked={on} onCheckedChange={setOn} />
+    }
+    render(<Described />)
+    const box = screen.getByRole('checkbox', { name: 'Skip it' })
+    expect(box).toHaveAccessibleDescription('A skipped one is never made up.')
+    await user.click(screen.getByText('A skipped one is never made up.'))
+    expect(box).toHaveAttribute('aria-checked', 'false')
+  })
 })

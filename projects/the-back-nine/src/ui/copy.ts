@@ -3204,8 +3204,10 @@ export const copy = {
   probabilityRuleDateFactsUnderCouple: 'Four facts under the rings, one for when one of you is on your own.',
   probabilityRuleDateFactsUnderSingle: 'Its facts are under the rings.',
   /** KTD16 on the date route where your plan holds no style and a what-if adds one: a what-if runs at one stop year, so
-   *  its rule has no reading (R12). "Reading" words, never "count". */
-  probabilityRuleDateWhatIfStyleOnly: 'Both rings read spending as entered. While you’re still working, a spending rule is read only on your plan, not on a what-if.',
+   *  its rule has no reading (R12). "Reading" words, never "count". The no-what-if words (`NO_WHAT_IF_RULE_WORKING`'s),
+   *  never "a spending rule is read only on your plan": the plan holds none (U11 round 1, C5; C-W6 and D-H1 judged those
+   *  words false there on Cash Flows). */
+  probabilityRuleDateWhatIfStyleOnly: `Both rings read spending as entered. ${NO_WHAT_IF_RULE_WORKING}`,
   // --- Act 6 · RC17, Analysis's Comparisons, Savings and Retirement Details tabs (`comparisonsView.ts`,
   // `savingsView.ts`, `retirementDetailsView.ts`, over `analysisRuns.ts`). Each reads one named future's ledger rows of
   // the two sides Probability shows; every metric names its market (plan 4.0: a one-path picture is never the odds). ---
@@ -8859,6 +8861,13 @@ export const slots = {
    *  end as the essentials one lives on later): each such line's name, with the years they end, in the budget's order. */
   probabilityRuleLimitMovesEnds: (names: readonly string[], lastYears: readonly number[]): string =>
     `Its dollars step down after ${andList([...new Set(lastYears)].sort((a, b) => a - b).map(String))}, when your ${andList(names.map((n) => `“${n}”`))} ${names.length === 1 ? 'line ends' : 'lines end'}, so they show as a range.`,
+  /** The `switch` twin of {@link probabilityRuleLimitMovesEnds} (U11 round 1, C3): each limit held one figure over the
+   *  counted years, and the side's own budget lines that end are all that moves its spending, so the range is one step:
+   *  the lower limit steps down when the lines end, which changes which of the two is higher ("from year to year" said it
+   *  changes again and again where it changes once). With two ends, which one flips it is engine data, so every line and
+   *  year is named, as the lower limit's form names them. */
+  probabilityRuleLimitMovesEndsSwitch: (names: readonly string[], lastYears: readonly number[]): string =>
+    `Its lower limit steps down after ${andList([...new Set(lastYears)].sort((a, b) => a - b).map(String))}, when your ${andList(names.map((n) => `“${n}”`))} ${names.length === 1 ? 'line ends' : 'lines end'}, which changes which of the two is higher, so it shows as a range.`,
   /** The pair law (the caption council's item 7): where the two halves hold two DIFFERENT rules, each caption leads with a
    *  MEASURED count of its own rule's cuts (Guardrails: futures with one of its cuts, every cut counted, the after-death
    *  window included, pass 3; Floor and Ceiling off a limit: futures with at least one year at its lowest), never a rank
@@ -8873,10 +8882,6 @@ export const slots = {
    *  council: "the money runs out or"). */
   probabilityRulePairWorst: (share: string, self: string, ruleDollars: string, planDollars: string, base: 'couple' | 'alone' | null = null, medical = false, runOuts = false): string =>
     `In the worst 1 in 10 futures, ${runOuts ? 'the money runs out or ' : ''}a year’s spending${medical ? ', not counting medical,' : ''} is ${share} of what ${self} spends, or less: about $${ruleDollars} a year instead of about $${planDollars}${base === 'couple' ? ' for the two of you' : base === 'alone' ? ' for one of you' : ''}.`,
-  /** The pair law's difference-cell sentence (item 7): both rules' typical spending at fact 1's age, in one sentence where
-   *  subtracting the two is correct (each a share of its own side's spending), then its direction (pass 3, the review's
-   *  M3): a run-out future counts at what it last spent (fact 1's own caveat), so each share can only sit above the true
-   *  one; the two sides run out at different rates, so neither share is a floor to read the other against. */
   /** U10's second read, C-H4 fork (b): on a pair that differs in its style AND another lever, once both sides' rule
    *  readings land, each side's fact 3 count of futures that run out with its own rule, after the basis sentence, naming
    *  no winner (the basis reads the what-if ahead as entered; with each side's rule `budgetguardrails`' two-change
@@ -8884,7 +8889,14 @@ export const slots = {
    *  share in fact 3's split words ({@link probabilityRuleRunOutsPart}, "all" for every future). */
   probabilityRuleRunOutsPair: (left: string, leftPart: string, right: string, rightPart: string): string =>
     `With its own spending style, ${leftPart} of ${left}’s futures run out, and ${rightPart} of ${right}’s.`,
-  probabilityRuleDriftPair: (when: string, ruleA: string, shareA: string, ruleB: string, shareB: string): string =>
+  /** The pair law's difference-cell sentence (item 7): both rules' typical spending at fact 1's age, in one sentence where
+   *  subtracting the two is correct (each a share of its own side's spending), then its direction (pass 3, the review's
+   *  M3): a run-out future counts at what it last spent (fact 1's own caveat), so each share can only sit above the true
+   *  one; the two sides run out at different rates, so neither share is a floor to read the other against. Never printed
+   *  where 1 in 10 or more of either side's futures read at that age had already run out (U11 round 1, C1: the
+   *  shares would then rank the rules by what futures with no money left last asked for; `probabilityView.ts`,
+   *  `driftReadsAsks`). */
+  probabilityRuleDriftPair:(when: string, ruleA: string, shareA: string, ruleB: string, shareB: string): string =>
     `${when.charAt(0).toUpperCase()}${when.slice(1)}, the typical future spends ${shareA} of what its side spends with ${ruleA}, and ${shareB} with ${ruleB}. A future that has run out counts at what it last spent, so each true share can only be lower.`,
   /** Guardrails' stop (the second rails council, "what the row must carry"): its cuts and raises stop at the ages the
    *  household set, read on the first person's age until that person is gone, then on the one left (`ruleRailAge`); the
@@ -8928,7 +8940,7 @@ export const slots = {
   /** Measured ruling 4 (b9-100, U10's C-H1): right after each "at least one year" count of futures on a limit, the
    *  typical number of years such a future spends there (the engine's median over exactly the futures that count names,
    *  `SpendingRuleFacts.yearsOnLimitMedian`, rounded to whole years), so "at least one year" never reads as one lean
-   *  year (measured: 12 years on `dateguardrails`, 9 on `budgetguardrails`, 7 on `floorceiling`). U10's small read, P-W1:
+   *  year (measured: 11 years on `dateguardrails` at its rule date, 9 on `budgetguardrails`, 7 on `floorceiling`). U10's small read, P-W1:
    *  it names what it counts ("it" had two referents once the count of futures with any year cut led the sentence), the
    *  funded years AT the limit the count names (`limitSpentAt`), never "in a row": `lower`, Floor and Ceiling's lower limit
    *  where every counted year met it; `essentials`, the plan's own word for them (`essentials`), Guardrails' one limit or
@@ -8952,8 +8964,11 @@ export const slots = {
    *  above it): the raises cost odds, said as what happened, never as "the raises cost odds". */
   probabilityRuleLowerRaises: (rule: string, self: string): string =>
     `With ${rule}, the count is lower than ${self} reads without it: some futures that last without it run out after it raised spending above what ${self} spends.`,
-  /** A share of the plan as a whole percent. */
+  /** A share of the plan as a whole percent (the engine's medians and shares, `shareOfPlan`). */
   probabilityRulePercent: (n: number): string => `${n}%`,
+  /** A SETTING the household typed, as its entry box shows it (`formatPercent`'s string, up to two decimals: U11 round 1,
+   *  C4, A2's rule): a Floor and Ceiling share, the survivor share. Never rounded to a whole percent. */
+  probabilityRuleSettingPercent: (pct: string): string => `${pct}%`,
   /** R16, a failure inside the rule's pass (its engine reason is never printed): the first sentence. */
   probabilityRuleUnreadFailed: (rule: string): string => `${rule} isn’t worked out in this run.`,
   /** R16, a style the run could not build, no budget and a blank hold figure: the first sentence. */
@@ -8984,6 +8999,22 @@ export const slots = {
    *  readers to a menu whose chart was already open): the first clause alone. */
   probabilityRuleWhereDetailsOpen: (rule: string): string => `Your plan’s reading with ${rule} is on Probability.`,
   probabilityRuleWhereHere: (rule: string): string => `Your plan’s reading with ${rule} is the first row under your plan’s ring.`,
+  /** The same where your plan's reading is the LEFT half's (its empty bundle, beside a kept what-if on the right): that
+   *  half's picker names the new what-if, so the pointer names the ring by what it reads ({@link copy.probabilityRuleSideAsPlan};
+   *  U11 round 1, C2). "Is first under", where the right half's form says "is the first row under": measured at his window
+   *  with Floor and Ceiling, the "first row" form ended 570.9 px into the clause's room (about 555 px) and wrapped the folder
+   *  tabs under it (the row 45 to 81.3 px, the panel 36.3 px lower); this one ends at 519.6. */
+  probabilityRuleWhereHereLeft: (rule: string): string => `Your plan’s reading with ${rule} is first under ${copy.probabilityRuleSideAsPlan}.`,
+  /** The "where" clause where neither half reads your plan (a kept what-if on the right, a what-if on the left: U11 round
+   *  1, C2, adv-probability [2]): no half, row or facts group on the page shows your plan's reading with its rule, so the
+   *  clause says what shows it, the right half's picker set to "Your plan" ({@link copy.probabilityPlanTitle}, as the picker
+   *  names it). `here` on Probability; else on the other four tabs. Measured at his window with Floor and Ceiling: 515.8
+   *  and 533.4 px of the clause's room (about 555 px); the longer "is on the Probability tab, with Your plan picked on
+   *  the right" ended at 626.7 and wrapped the folder tabs under it. */
+  probabilityRuleWhereNoHalf: (rule: string, here: boolean): string =>
+    here
+      ? `Your plan’s reading with ${rule} shows with ${copy.probabilityPlanTitle} picked on the right.`
+      : `Your plan’s reading with ${rule} is on Probability, with ${copy.probabilityPlanTitle} on the right.`,
   /** One side's facts group's heading: the side, the rule, the count. */
   probabilityRuleFactsHeading: (side: string, rule: string, count: string): string => `${side}, with ${rule}: ${count}`,
   probabilityRuleFactsHeadingUnread: (side: string, rule: string): string => `${side}, with ${rule}: not worked out`,
@@ -9036,7 +9067,7 @@ export const slots = {
    *  the tool's starting figures where the side's copy holds the defaults, else the side's own; `door` (your plan only)
    *  where they are changed, and as the drawer sets them, a share below and a share above (U10's second read, C-W2: the
    *  drawer reads 15 and 20 where this read 85 and 120, and a saved 0 read back as 100). `below` and `above` are those
-   *  two shares as whole percents. */
+   *  two shares as the boxes show them; every share here is a setting, printed at the box's grain (U11 round 1, C4). */
   probabilityRuleCeiling: (high: string, self: string, low: string, isDefault: boolean, door: boolean, below: string, above: string): string =>
     `It never raises living spending above ${high}% of what ${self} spends. ${low}% and ${high}% are ${isDefault ? 'the tool’s starting figures' : `the figures ${self} holds`}${door ? `, set in Living expenses as ${below}% below and ${above}% above; you can change them there, under Profile → Expenses` : ''}.`,
   /** Fact 1 (R13): the median over the futures with someone living at the named age; a run-out future counts at what it

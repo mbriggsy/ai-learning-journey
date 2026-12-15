@@ -63,7 +63,8 @@ import { holdFigureAnswered } from '@intake/spendingStyle'
 import { floorCeilingAtDefaults, guardrailsAtDefaults } from '@intake/spendingRuleDefaults'
 import { oneTimeSaveYear } from '../../resultSave'
 import { budgetGoverns, isRampedBudget, isSurvivorSticky } from '@budget/budgetModel'
-import { budgetLineEndsAlone, essentialLinesAtYearZero, firstYearEndingOf, firstYearRepeatOf, type BudgetLineEnd } from '@intake/budgetForm'
+import { formatPercent } from '@intake/moneyFormat'
+import { budgetLineEndsAlone, firstYearEndingOf, firstYearRepeatOf, type BudgetLineEnd } from '@intake/budgetForm'
 import { lineDisplayName } from '@intake/budgetLines'
 import { loansBesideSpending } from '@intake/loanSchedule'
 import { BAR_RUNG, agedLadderMarks, curveMarks, offsetHasPassed, type CurveMark } from '@viz/curveMarks'
@@ -551,6 +552,9 @@ const WIDE_DOLLARS = '999,900'
 const WIDE_EXACT = '999,999'
 const WIDE_FUTURES = slots.confidenceShareMore()
 const WIDE_DRIFT = slots.probabilityRulePercent(99)
+/** The widest a saved Floor and Ceiling lower share prints as a share of the plan (`settingShare`): two decimals, at the
+ *  box's own grain (U11 round 1, C4: "87.75%" is wider than the whole percent "88%" the reserve held). */
+const WIDE_SETTING = slots.probabilityRuleSettingPercent('99.99')
 
 /** What every sentence about the rule reads from the plan: whose age, one person or two, the essentials' words, the
  *  survivor share, and which unread causes can reach this plan at all (so the reserve holds no form it never shows). */
@@ -594,8 +598,9 @@ function ruleWordsContextOf(draft: ScenarioDraft, ruleShown: boolean, pair: bool
     couple: people.length > 1,
     essentials: noBudget ? copy.probabilityRuleEssentialsHold : copy.probabilityRuleEssentialsBudget,
     essentialsPlural: !noBudget,
-    survivorShare: slots.probabilityRulePercent(Math.round(draft.survivorSpendingRatio * 100)),
-    defaultShare: slots.probabilityRulePercent(Math.round(defaultRatio * 100)),
+    // Settings, at their entry box's own grain (U11 round 1, C4), never a whole percent.
+    survivorShare: slots.probabilityRuleSettingPercent(formatPercent(draft.survivorSpendingRatio)),
+    defaultShare: slots.probabilityRuleSettingPercent(formatPercent(defaultRatio)),
     survivorIsDefault: draft.survivorSpendingRatio === defaultRatio,
     holdCanBeMissing: ruleShown && noBudget && !holdFigureAnswered(draft.holdFigureReal),
     noSavings: ruleShown && !overlayBuiltForRun(draft),
@@ -641,6 +646,18 @@ function shareOfPlan(ratio: number): string {
   if (n === 100 && ratio < 1) return copy.probabilityRuleJustUnder
   if (n === 100 && ratio > 1) return copy.probabilityRuleJustOver
   return slots.probabilityRulePercent(n)
+}
+
+/** A share of the plan that is a SETTING the household typed (Floor and Ceiling's lower limit, `1 − lowerShare`, from the
+ *  draft or the engine's `lowerRatio`, which is that same figure), at its entry box's own grain (`formatPercent`, two
+ *  decimals: U11 round 1, A2's rule, item C4): 12.5% below the plan prints 87.5%, never 88%. `shareOfPlan` stays for the
+ *  engine's medians. One that prints as 100 while it sits off 100 (finer than the box's grain, which a saved figure never
+ *  is) keeps `shareOfPlan`'s words. */
+function settingShare(ratio: number): string {
+  const t = formatPercent(ratio)
+  if (t === '100' && ratio < 1) return copy.probabilityRuleJustUnder
+  if (t === '100' && ratio > 1) return copy.probabilityRuleJustOver
+  return slots.probabilityRuleSettingPercent(t)
 }
 
 /** A count of futures in words, through Confidence's own share words (a count of none is "fewer than 1 in 100", never
@@ -731,7 +748,7 @@ function pinnedFormOf(style: SpendingStyleKind, d: Pick<RuleDeepest, 'limit'>, s
   const alone = figuresOf(lim?.alone)
   const present = [lim?.couple, lim?.alone].filter((b): b is RuleLimitBase => b !== undefined)
   const thatYear = [couple, alone].some((f) => f !== null && f.planLow !== f.planHigh)
-  const share = lim?.lowerRatio === undefined ? null : shareOfPlan(lim.lowerRatio)
+  const share = lim?.lowerRatio === undefined ? null : settingShare(lim.lowerRatio)
   const kinds = new Set(present.map((b) => b.kind))
   const lead: RulePinnedForm['lead'] =
     style === 'guardrails'
@@ -770,18 +787,23 @@ function limitMovesOf(lim: RuleLimitsMet | undefined, ctx: RuleWordsContext, end
   const lower = bases.some((b) => moved(b.lower))
   const essentials = bases.some((b) => moved(b.essentials))
   if (lower && !essentials && ends !== null) return slots.probabilityRuleLimitMovesEnds(ends.map((e) => e.name), ends.map((e) => e.lastYear))
+  // Neither moved and the lines that end are all that moves the spending: the switch is that one step (U11 round 1, C3).
+  if (!lower && !essentials && ends !== null) return slots.probabilityRuleLimitMovesEndsSwitch(ends.map((e) => e.name), ends.map((e) => e.lastYear))
   return slots.probabilityRuleLimitMoves(lower && essentials ? 'both' : lower ? 'lower' : essentials ? 'essentials' : 'switch', ctx.essentials, ctx.essentialsPlural)
 }
 
 /** Every moves sentence a ranged pinned form's lead can be followed by, for the reserve: the lead's own limit, or (the
  *  "whichever is higher" lead) any of the four; and where the lower limit's can be the line-ends form (P-W2), that form
- *  with the plan's own lines that end, each at its own four-digit year (a what-if's copy keeps the plan's lines' names). */
+ *  with the plan's own lines that end, each at its own four-digit year (a what-if's copy keeps the plan's lines' names),
+ *  and on the "whichever is higher" lead the switch's line-ends twin too (U11 round 1, C3). */
 const movesReserve = (lead: RulePinnedForm['lead'], ctx: RuleWordsContext): string =>
   longest([
     ...(lead.kind === 'lower' ? (['lower'] as const) : lead.kind === 'essentials' ? (['essentials'] as const) : (['lower', 'essentials', 'both', 'switch'] as const)).map((w) =>
       slots.probabilityRuleLimitMoves(w, ctx.essentials, ctx.essentialsPlural),
     ),
     ...(lead.kind !== 'essentials' && ctx.endingNames.length > 0 ? [slots.probabilityRuleLimitMovesEnds(ctx.endingNames, ctx.endingNames.map((_, i) => 2090 + i))] : []),
+    // The switch's line-ends twin (U11 round 1, C3), where the lead can switch (the "whichever is higher" lead).
+    ...(lead.kind === 'either' && ctx.endingNames.length > 0 ? [slots.probabilityRuleLimitMovesEndsSwitch(ctx.endingNames, ctx.endingNames.map((_, i) => 2090 + i))] : []),
   ])
 
 /** The low year's sentence: pinned on a limit, else off one. Fact 2's tail and the caption's figure. A pick that ran out
@@ -906,9 +928,9 @@ const pointerOf = (ctx: RuleWordsContext): string => (ctx.couple ? copy.probabil
  *  essential lines not all held whole, or a hold figure under a survivor share below 100%). Never its DOLLARS (pass 5):
  *  the draft's hold figure is not what the engine holds where the spending sits below it (`cashTermsForYear` holds the
  *  lower of the two), so the figures are the reading's own ({@link promiseOf}). Null where the hold figure is not answered
- *  (the rule is unread then). `draftDollars` is the draft's own figure, read only by the test that the two agree where
- *  the spending is at or above the hold. */
-export function ruleFloorOf(d: ScenarioDraft): { readonly words: string; readonly draftDollars: number; readonly medical: number | null; readonly alone: boolean } | null {
+ *  (the rule is unread then). The draft's own figure is worked in the test that pins it agrees with the engine's where
+ *  the spending is at or above the hold (U11 round 1, C6: no page read it here). */
+export function ruleFloorOf(d: ScenarioDraft): { readonly words: string; readonly medical: number | null; readonly alone: boolean } | null {
   // A couple whose spending steps down once one of them is on their own (a share of 100% steps nothing down).
   const sharesDown = d.people.length > 1 && d.survivorSpendingRatio < 1
   const entered = d.health.oopMedicalAnnual
@@ -916,14 +938,13 @@ export function ruleFloorOf(d: ScenarioDraft): { readonly words: string; readonl
   if (budgetGoverns(d.budget)) {
     return {
       words: copy.probabilityRuleEssentialsBudget,
-      draftDollars: essentialLinesAtYearZero(d.budget),
       medical,
       alone: sharesDown && d.budget.some((line) => line.tier === 'essentials' && !isSurvivorSticky(line)),
     }
   }
   const hold = d.holdFigureReal
   if (!holdFigureAnswered(hold)) return null
-  return { words: medical === null ? copy.probabilityRuleEssentialsHold : copy.probabilityRuleEssentialsHoldPastMedical, draftDollars: hold - (medical ?? 0), medical, alone: sharesDown }
+  return { words: medical === null ? copy.probabilityRuleEssentialsHold : copy.probabilityRuleEssentialsHoldPastMedical, medical, alone: sharesDown }
 }
 
 /** A floor in whole dollars, FLOORED, never rounded (pass 5): a "never less than" figure must never print above the
@@ -1017,7 +1038,7 @@ function draftLowerAboveOf(facts: SpendingRuleFacts, ctx: RuleWordsContext, self
     alone = share * draft.survivorSpendingRatio * (spend - held)
     if (se === undefined || !(alone > se.high)) return null
   }
-  return slots.probabilityRuleLowerAbove(shareOfPlan(share), self, exactDollars(couple), alone === null ? null : exactDollars(alone), ctx.couple)
+  return slots.probabilityRuleLowerAbove(settingShare(share), self, exactDollars(couple), alone === null ? null : exactDollars(alone), ctx.couple)
 }
 
 /** Floor and Ceiling's ceiling at the end of fact 2 (U10's walk, C-W2), from the side's own copy (none where its copy did
@@ -1026,11 +1047,12 @@ function ceilingOf(d: ScenarioDraft | null, self: string, isPlan: boolean): stri
   const s = d?.spendingStyle
   if (s?.style !== 'floor-and-ceiling') return ''
   const at = floorCeilingAtDefaults()
-  const low = String(Math.round(100 - s.lowerShare * 100))
-  const high = String(Math.round(100 + s.upperShare * 100))
-  // As the drawer sets them (U10's second read, C-W2): the share below and the share above, whole percents.
-  const below = String(Math.round(s.lowerShare * 100))
-  const above = String(Math.round(s.upperShare * 100))
+  // Settings, at the box's own grain (U11 round 1, C4): 12.5% below prints 87.5%, never 88%.
+  const low = formatPercent(1 - s.lowerShare)
+  const high = formatPercent(1 + s.upperShare)
+  // As the drawer sets them (U10's second read, C-W2): the share below and the share above, as the boxes show them.
+  const below = formatPercent(s.lowerShare)
+  const above = formatPercent(s.upperShare)
   return ` ${slots.probabilityRuleCeiling(high, self, low, s.lowerShare === at.lowerShare && s.upperShare === at.upperShare, isPlan, below, above)}`
 }
 
@@ -1150,10 +1172,10 @@ const ownGuardrailsOf = (d: ScenarioDraft | null): boolean =>
 /** `WIDE_EXACT`'s digit count: what a draft with no ceiling to read holds at least. */
 const WIDE_DIGITS = WIDE_EXACT.replace(/\D/g, '').length
 
-/** A share of the plan prints as two digits (`shareOfPlan`), never "just under 100%" (from 99.5%) or "100%". The nudge
- *  sends a float a hair under 99.5 to the wide words, never the narrow ones (the review's reserves S1: 0.995 printed
- *  "just under 100%" where the reserve held "99%"). */
-const twoDigitShare = (ratio: number): boolean => Math.round(ratio * 100 + 1e-6) <= 99
+/** A lower share prints in digits (`settingShare`: at most "99.99%", or "100%" at a lower share of 0), never in the
+ *  "just under 100%" words (U11 round 1, C4; the review's reserves S1 kept a float that prints the words on the wide
+ *  side, as this does by asking the printer itself). */
+const digitsShare = (ratio: number): boolean => settingShare(ratio) !== copy.probabilityRuleJustUnder && settingShare(ratio) !== copy.probabilityRuleJustOver
 
 /** The largest yearly living spending a draft can plan, in today's dollars, or null where it has no ceiling to read (a
  *  budget line that changes at its own rate grows in today's dollars without a bound the draft states). Living spending
@@ -1190,14 +1212,14 @@ function widthsOf(drafts: readonly ScenarioDraft[], styles: readonly SpendingSty
   // Floor and Ceiling's share is read where a draft holds the rule or a reading shown or held prints it; a rule neither
   // holds keeps the widest words.
   const lowerKnown =
-    !styles.includes('floor-and-ceiling') || ((fc.length > 0 || shownLower.length > 0) && fc.every((s) => twoDigitShare(1 - s)) && shownLower.every(twoDigitShare))
+    !styles.includes('floor-and-ceiling') || ((fc.length > 0 || shownLower.length > 0) && fc.every((s) => digitsShare(1 - s)) && shownLower.every(digitsShare))
   const moved = (b: RuleLimitBase) => toWholeDollar(b.limitLow) !== toWholeDollar(b.limitHigh) || toWholeDollar(b.planLow) !== toWholeDollar(b.planHigh)
   const floor = unbounded ? WIDE_DIGITS : 0
   return {
     styles,
     exact: ninesOf(Math.max(floor, digitsOf(dollars)), 1),
     grain: ninesOf(Math.max(floor, digitsOf(Math.round(dollars / 100) * 100)), 100),
-    lowerShare: lowerKnown ? WIDE_DRIFT : copy.probabilityRuleJustUnder,
+    lowerShare: lowerKnown ? WIDE_SETTING : copy.probabilityRuleJustUnder,
     moves: drafts.some((d) => budgetGoverns(d.budget) && isRampedBudget(d.budget)) || bases.some(moved),
     skip: drafts.some(skipOf),
     ownSettings: drafts.some(ownGuardrailsOf),
@@ -1501,10 +1523,8 @@ function factsOf(facts: SpendingRuleFacts, ctx: RuleWordsContext, self: string, 
     // Off a limit, its own "at least one year" count, then its typical years there (measured ruling 4); on one, the
     // pinned form carries both.
     const text =
-      form !== undefined
-        ? d !== undefined
-          ? `${pinnedWords(name, self, d, facts, ctx, any)}${moves}`
-          : `${low.trimStart()}${moves}`
+      form !== undefined && d !== undefined
+        ? `${pinnedWords(name, self, d, facts, ctx, any)}${moves}`
         : `${slots.probabilityRuleFactLimitAny(atLimit.words, atLimit.plural, ctx.essentials, facts.limitsMet, any)}${yearsOnLimitOf(facts, ctx)}${low}`
     out.push({ label: copy.probabilityRuleFactLimitLabel, text: `${text}${medApart}${extra.ceiling}` })
   }
@@ -1581,10 +1601,11 @@ function neverAsksReserve(style: SpendingStyleKind, plan: ScenarioDraft, ctx: Ru
   ])
 }
 
-/** Floor and Ceiling's ceiling sentence at its widest (U10's walk, C-W2): three-digit shares, every side's words, the
- *  side's own figures and the door. */
+/** Floor and Ceiling's ceiling sentence at its widest (U10's walk, C-W2): each share at the widest its box can print (two
+ *  decimals, U11 round 1, C4: up to 299.99% for the ceiling, 99.99% for the lower limit and the share below, 199.99%
+ *  above), every side's words, the side's own figures and the door. */
 const ceilingReserve = (selves: readonly string[]): string =>
-  ` ${longest(selves.flatMap((self) => [true, false].flatMap((isDefault) => [true, false].map((door) => slots.probabilityRuleCeiling('200', self, '100', isDefault, door, '100', '100')))))}`
+  ` ${longest(selves.flatMap((self) => [true, false].flatMap((isDefault) => [true, false].map((door) => slots.probabilityRuleCeiling('299.99', self, '99.99', isDefault, door, '99.99', '199.99')))))}`
 
 /** The facts group's widest form for a rule (each fact at its longest branch, widest figures and widest side words). */
 function factsReserve(sideName: string, style: SpendingStyleKind, ctx: RuleWordsContext, selves: readonly string[], plan: ScenarioDraft, w: ReserveWidths): RuleFactsGroup['reserve'][number] {
@@ -2525,12 +2546,24 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
     ((rightPick === 'plan' && floorUnread('floor', answer.draft, whatIf.bundle)) ||
       (alt.kind === 'empty' && rightPick !== 'plan' && right !== undefined && floorUnread('floor', answer.draft, right.bundle)))
   // THE PAIR LAW's difference-cell sentence (item 7): both rules' typical spending at fact 1's age, in one sentence, once
-  // both sides' rule readings have landed and both read that age; the drift left the captions for here.
+  // both sides' rule readings have landed and both read that age; the drift left the captions for here. U11 round 1, C1:
+  // never where either side's median is over futures 1 in 10 or more of which had already run out by that age
+  // (`drift.ranOutBy` of `drift.living`, the futures the median is over: `reduceRuleFacts`, `src/engine/spendingRule.ts`).
+  // Each such future sits in the median at what its rule last asked for, so the two shares would rank the rules by asks
+  // no future could pay. The cell keeps its reserve (below), so the frame never moves either way.
   const driftOf = (r: RuleSide | null) => (r !== null && !r.loading && r.src.kind === 'read' ? r.src.summary.facts.drift : undefined)
+  const driftReadsAsks = (d: NonNullable<SpendingRuleFacts['drift']>): boolean => d.ranOutBy * 10 >= d.living
   const altDrift = driftOf(altRule)
   const cmpDrift = driftOf(cmpRule)
   const driftPair =
-    pairForm && altRule !== null && cmpRule !== null && altDrift !== undefined && cmpDrift !== undefined && altDrift.age === cmpDrift.age
+    pairForm &&
+    altRule !== null &&
+    cmpRule !== null &&
+    altDrift !== undefined &&
+    cmpDrift !== undefined &&
+    altDrift.age === cmpDrift.age &&
+    !driftReadsAsks(altDrift) &&
+    !driftReadsAsks(cmpDrift)
       ? slots.probabilityRuleDriftPair(
           slots.probabilityRuleWhen(ruleCtx.name, altDrift.age),
           styleName(styleOfSource(altRule.src)),
@@ -2774,9 +2807,17 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
       ...(verdict !== null && planRuleName !== undefined
         ? {
             leadReserve: leadAsEntered(verdict.word, verdict.reading, planRuleName, true),
+            // Where your plan's reading with its rule is (U11 round 1, C2): the right half's first row on your plan; the
+            // left half's while its empty bundle reads your plan beside a kept what-if; and where neither half reads your
+            // plan, no row on the page shows it, so the clause says what does (Your plan picked on the right).
             where: {
-              here: slots.probabilityRuleWhereHere(planRuleName),
-              elsewhere: slots.probabilityRuleWhere(planRuleName),
+              here:
+                rightPick === 'plan'
+                  ? slots.probabilityRuleWhereHere(planRuleName)
+                  : alt.kind === 'empty'
+                    ? slots.probabilityRuleWhereHereLeft(planRuleName)
+                    : slots.probabilityRuleWhereNoHalf(planRuleName, true),
+              elsewhere: rightPick !== 'plan' && alt.kind !== 'empty' ? slots.probabilityRuleWhereNoHalf(planRuleName, false) : slots.probabilityRuleWhere(planRuleName),
               ...(planRuleChartShown ? { details: slots.probabilityRuleWhereDetails(planRuleName), detailsOpen: slots.probabilityRuleWhereDetailsOpen(planRuleName) } : {}),
             },
           }

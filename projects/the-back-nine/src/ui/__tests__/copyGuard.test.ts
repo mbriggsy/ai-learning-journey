@@ -1652,6 +1652,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
       ].join(' ')
     })(),
     probabilityRuleLimitMovesEnds: [slots.probabilityRuleLimitMovesEnds(['Mortgage & taxes'], [2034]), slots.probabilityRuleLimitMovesEnds(['Travel', 'Mortgage & taxes'], [2034, 2030])].join(' '),
+    probabilityRuleLimitMovesEndsSwitch: [slots.probabilityRuleLimitMovesEndsSwitch(['See the kids'], [2034]), slots.probabilityRuleLimitMovesEndsSwitch(['Travel', 'See the kids'], [2034, 2030])].join(' '),
     probabilityRuleLimitMoves: [slots.probabilityRuleLimitMoves('essentials', 'your essentials', true),slots.probabilityRuleLimitMoves('essentials', 'the part of your spending that has to hold', false), slots.probabilityRuleLimitMoves('lower', 'your essentials', true), slots.probabilityRuleLimitMoves('both', 'your essentials', true), slots.probabilityRuleLimitMoves('switch', 'your essentials', true)].join(' '),
     probabilityRulePairCuts: [
       slots.probabilityRulePairCuts('Guardrails', 'about 25 in 100 futures', true, 'guardrails'),
@@ -1690,6 +1691,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     probabilityRuleLowerNoCause: slots.probabilityRuleLowerNoCause('Guardrails', 'this what-if'),
     probabilityRuleLowerRaises: slots.probabilityRuleLowerRaises('Floor and Ceiling', 'your plan'),
     probabilityRulePercent: slots.probabilityRulePercent(85),
+    probabilityRuleSettingPercent: [slots.probabilityRuleSettingPercent('87.5'), slots.probabilityRuleSettingPercent('75')].join(' '),
     probabilityRuleUnreadFailed: slots.probabilityRuleUnreadFailed('Guardrails'),
     probabilityRuleUnreadHold: slots.probabilityRuleUnreadHold('Guardrails'),
     probabilityRuleUnreadNoSavings: slots.probabilityRuleUnreadNoSavings('Floor and Ceiling'),
@@ -1698,6 +1700,8 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     probabilityLeadAsEnteredLower: slots.probabilityLeadAsEnteredLower('On the line', '7 of 10', 'Guardrails'),
     probabilityRuleWhere: slots.probabilityRuleWhere('Guardrails'),
     probabilityRuleWhereDetails: slots.probabilityRuleWhereDetails('Floor and Ceiling'),
+    probabilityRuleWhereHereLeft: slots.probabilityRuleWhereHereLeft('Floor and Ceiling'),
+    probabilityRuleWhereNoHalf: [slots.probabilityRuleWhereNoHalf('Guardrails', true), slots.probabilityRuleWhereNoHalf('Floor and Ceiling', false)].join(' '),
     probabilityRuleWhereDetailsOpen: slots.probabilityRuleWhereDetailsOpen('Guardrails'),
     probabilityRuleWhereHere: slots.probabilityRuleWhereHere('Floor and Ceiling'),
     probabilityRuleFactsHeading: slots.probabilityRuleFactsHeading('Your plan', 'Guardrails', '9 of 10'),

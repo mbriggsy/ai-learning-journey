@@ -28,6 +28,7 @@ import { copy, slots } from '../../../copy'
 import { dateOddsText } from '../../../dateOdds'
 import { DEV_SEEDS } from '../../../devSeeds'
 import { essentialLinesAtYearZero } from '@intake/budgetForm'
+import { budgetGoverns } from '@budget/budgetModel'
 import { spendingBasisLine } from '../../../survivorLines'
 import { verdictReadingText } from '../../../verdictSentence'
 import { deltaDollarBlock, formatPerMonth, mmAxisFormatterFor } from '../../../money'
@@ -35,7 +36,7 @@ import { recommendationBundle, workingWhatIfName } from '../../../workbench/rail
 import { createWhatIfSlot, headlineExtras, whatIfSlotView, type WhatIfReading, type WhatIfSlotLanes, type WhatIfSlotView } from '../../../workbench/whatIfRun'
 import { runOutShare } from '../confidenceView'
 import { buildLiving, livingFormFrom, stagedShare } from '../../profile/drawers/expensesFields'
-import { landingPick, probabilityView, recommendedOffer, ruleFloorOf, shareRowNotes, type HalfView, type ProbabilityInput, type ProbabilityView } from '../probabilityView'
+import { landingPick, probabilityView, recommendedOffer, shareRowNotes, type HalfView, type ProbabilityInput, type ProbabilityView } from '../probabilityView'
 
 /** The year the balances are as of, the clock every `applyBundle` host takes (the dev seeds' first year). */
 const BALANCES_YEAR = 2026
@@ -1153,7 +1154,8 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
   const G_FACTS: SpendingRuleFacts = {
     style: 'guardrails',
     futures: 2000,
-    drift: { age: 90, year: 22, ratio: 0.847, living: 1157, ranOutBy: 0 },
+    // U11 round 1, E1: 24 of those 1,157 had run out by Alex's 90, as `budgetguardrails` reads it (2.1%, under 1 in 10).
+    drift: { age: 90, year: 22, ratio: 0.847, living: 1157, ranOutBy: 24 },
     cutFutures: 499,
     // Pass 3, as `budgetguardrails` reads it (measured on the seed's own run, b9-95): 534 futures with a cut, the after-death
     // window included; 370 with a year at the essentials.
@@ -1186,7 +1188,8 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
   const FC_FACTS: SpendingRuleFacts = {
     style: 'floor-and-ceiling',
     futures: 2000,
-    drift: { age: 90, year: 24, ratio: 1, living: 1316, ranOutBy: 0 },
+    // U11 round 1, E1: 7 of those 1,316 had run out by Alex's 90, as `floorceiling` reads it (0.5%).
+    drift: { age: 90, year: 24, ratio: 1, living: 1316, ranOutBy: 7 },
     cutFutures: 1125,
     anyCutFutures: undefined,
     // Every future with a year on a limit (pass 3): the same 1,125 here, where no year can stand at the essentials.
@@ -1855,6 +1858,16 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
     expect(ramp.sharedRule?.caption).toBe(`${RAMP} ${REACTS} ${POINTER}`)
     expect(ramp.facts![0]!.facts[1]!.text).toBe(`${RAMP} Which of the two is higher changes from year to year, so it shows as a range. ${CEILING}`)
     heldInReserve(ramp)
+    // U11 round 1, C3 (adv-probability [3]'s household): the same switch where the plan's "See the kids" line, ending after
+    // its 8th year (2026 + 8 = 2034), is all that moves its spending: the one step is named, never "from year to year".
+    const kidsEnd = { ...B_FC, budget: B_FC.budget!.map((l) => (l.label === 'See the kids' ? { ...l, endYear: 8 } : l)) } as ScenarioDraft
+    const rampEnds = view(kidsEnd, runWith(headline(9), read({ ...FC_FACTS, yearOnLimitFutures: 1122, limitsMet: 'both', deepest: rampDeepest }, headline(9))))
+    expect(rampEnds.facts![0]!.facts[1]!.text).toBe(
+      `${RAMP} Its lower limit steps down after 2034, when your “See the kids” line ends, which changes which of the two is higher, so it shows as a range. ${CEILING}`,
+    )
+    heldInReserve(rampEnds)
+    // Its reserve holds the twin itself, at the reserve's four-digit year (a length check alone passes on longer forms).
+    expect(rampEnds.facts![0]!.reserve.some((r) => r.facts[1]!.text.includes('Its lower limit steps down after 2090, when your “See the kids” line ends, which changes which of the two is higher')), 'the twin in fact 2’s reserve').toBe(true)
     // The same lead where a limit's own dollars moved: only that limit is named; both moved, both.
     const movedFact = (couple: RuleLimitBase) =>
       view(B_FC, runWith(headline(9), read({ ...FC_FACTS, yearOnLimitFutures: 1122, limitsMet: 'both', deepest: { ...rampDeepest, limit: { ...rampDeepest.limit, couple } } }, headline(9)))).facts![0]!.facts[1]!.text
@@ -2069,6 +2082,55 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
     expect(v.metrics.differenceReserve).toContain(slots.probabilityRuleDriftPair('when Alex is 90', 'Floor and Ceiling', 'just under 100%', 'Floor and Ceiling', 'just under 100%'))
   })
 
+  it('U11 round 1, C2: the “where” clause points at a half that reads your plan, or, where neither half does, says what shows it', () => {
+    // adv-probability [2]'s state: Guardrails on the plan, a kept "Try F&C" (Floor and Ceiling) on the right, a new what-if
+    // that keeps pace with inflation on the left. No half, row or facts group reads Guardrails.
+    const kept = [styleLever('floor-and-ceiling')]
+    const plan = { ...G_PLAN, keptWhatIfs: [{ id: 'fc', name: 'Try F&C', levers: kept }] as unknown as NonNullable<ScenarioDraft['keptWhatIfs']> }
+    const run = runWith(headline(7, 'borderline'), read(G_FACTS, headline(9)))
+    const fcExtras = { ...headlineExtras(G_RUN), rule: read(FC_FACTS, headline(9)) }
+    const right: ProbabilityInput['compared'] = { pick: 'kept:fc', bundle: kept, view: readyView(G_READING, G_READING, fcExtras) }
+    const neither = view(plan, run, { whatIf: { pick: 'new', bundle: [styleLever('none')], view: readyView(G_READING, G_READING, headlineExtras(G_RUN)) }, compared: right })
+    expect(neither.halves.compared.title, '[setup] the kept what-if on the right').toBe('Try F&C')
+    expect(neither.intro.where).toEqual({
+      here: 'Your plan’s reading with Guardrails shows with Your plan picked on the right.',
+      elsewhere: 'Your plan’s reading with Guardrails is on Probability, with Your plan on the right.',
+    })
+    // The left half's empty bundle reads your plan beside that kept what-if: the pointer names its ring by what it reads;
+    // on the other tabs "on the Probability tab" is true.
+    const left = view(plan, run, { whatIf: { pick: 'new', bundle: [], view: null }, compared: right })
+    expect(left.intro.where).toEqual({
+      here: 'Your plan’s reading with Guardrails is first under the ring that reads your plan.',
+      elsewhere: 'Your plan’s reading with Guardrails is on the Probability tab.',
+    })
+    // Your plan on the right: as before, with Retirement Details' menu forms.
+    expect(gView.intro.where?.here).toBe('Your plan’s reading with Guardrails is the first row under your plan’s ring.')
+    expect(gView.intro.where?.elsewhere).toBe('Your plan’s reading with Guardrails is on the Probability tab.')
+  })
+
+  it('U11 round 1, C1: the cell drops its typical-spending sentence where 1 in 10 or more of either side’s futures read at that age had already run out, and keeps its reserve', () => {
+    // Hand counts, each against its own side's `living` (the futures the median is over): Guardrails reads 1,157 at Alex's
+    // 90, so 115 run out (1,150 < 1,157, under 1 in 10) prints and 116 (1,160 >= 1,157) drops; Floor and Ceiling here reads
+    // 1,300, so 129 (1,290 < 1,300) prints and 130 (exactly 1 in 10) drops.
+    const SENTENCE = 'When Alex is 90, the typical future spends 100% of what its side spends with Floor and Ceiling, and 85% with Guardrails. A future that has run out counts at what it last spent, so each true share can only be lower.'
+    const cell = (gRanOut: number, fRanOut: number) => {
+      const g = { ...G_FACTS, drift: { ...G_FACTS.drift!, ranOutBy: gRanOut } }
+      const f = { ...FC_FACTS, drift: { ...FC_FACTS.drift!, living: 1300, ranOutBy: fRanOut } }
+      const fcExtras = { ...headlineExtras(G_RUN), rule: read(f, headline(9)) }
+      return view(G_PLAN, runWith(headline(7, 'borderline'), read(g, headline(9))), { whatIf: { pick: 'new', bundle: [styleLever('floor-and-ceiling')], view: readyView(G_READING, G_READING, fcExtras) } }).metrics
+    }
+    const under = cell(115, 129)
+    expect(under.difference!.endsWith(SENTENCE), 'both under 1 in 10: the sentence prints').toBe(true)
+    const gAt = cell(116, 129)
+    const fAt = cell(115, 130)
+    for (const [label, m] of [['Guardrails at 1 in 10', gAt], ['Floor and Ceiling at exactly 1 in 10', fAt]] as const) {
+      expect(m.difference, `${label}: the cell still prints its counts`).toBeTruthy()
+      expect(m.difference, `${label}: no typical-spending sentence`).not.toContain('the typical future spends')
+      expect(`${m.difference} ${SENTENCE}`, `${label}: the rest of the cell is as before`).toBe(under.difference)
+      expect(m.differenceReserve, `${label}: the reserve is kept, so the frame never moves`).toBe(under.differenceReserve)
+    }
+  })
+
   it('pass 3, a what-if half’s reserve holds every reading its pick has landed, so one held in flight from an older, wider bundle never narrows the box at the next landing; the right half reads its own pick’s, never the left’s', () => {
     // A what-if whose older bundle planned six-figure living spending (its reading landed earlier in this pick), now on a
     // bundle whose copy plans five: the reserve keeps the six-digit width.
@@ -2131,8 +2193,9 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
     const r = view(ramped, runWith(headline(9), read(FC_FACTS, headline(9))))
     const ranged = { limitLow: '99,999', limitHigh: '99,998', planLow: '99,999', planHigh: '99,998' }
     const rangedOne = { limitLow: '89,999', limitHigh: '89,998', planLow: '89,999', planHigh: '89,998' }
-    // Its count of futures with any year cut leads it (U10's second read, B-H5).
-    const widestEither = slots.probabilityRulePinned('Floor and Ceiling', 'more than 99 in 100 futures', true, { lead: { kind: 'either', share: '99%', self: 'your plan', essentials: 'your essentials', thatYear: true }, couple: ranged, alone: rangedOne, twoPeople: true }, true, { futures: 'more than 99 in 100 futures', plural: true })
+    // Its count of futures with any year cut leads it (U10's second read, B-H5). Its lower share at the widest a saved
+    // share prints, two decimals (U11 round 1, C4: a setting at its box's grain).
+    const widestEither = slots.probabilityRulePinned('Floor and Ceiling', 'more than 99 in 100 futures', true, { lead: { kind: 'either', share: '99.99%', self: 'your plan', essentials: 'your essentials', thatYear: true }, couple: ranged, alone: rangedOne, twoPeople: true }, true, { futures: 'more than 99 in 100 futures', plural: true })
     // With its widest years tail (measured ruling 4): an "either" lead's, its lowest spending (U10's small read, P-W1).
     expect(r.sharedRule!.reserve).toContain(`${widestEither} ${slots.probabilityRuleYearsOnLimit(99, 'lowest', 'your essentials')}${tail}`)
     const fact2 = Math.max(...r.facts![0]!.reserve.map((x) => x.facts[1]!.text.length))
@@ -2140,13 +2203,16 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
     const widestMoves = Math.max(
       ...(['lower', 'essentials', 'both', 'switch'] as const).map((w) => slots.probabilityRuleLimitMoves(w, 'your essentials', true).length),
       slots.probabilityRuleLimitMovesEnds(['Mortgage & taxes'], [2090]).length,
+      slots.probabilityRuleLimitMovesEndsSwitch(['Mortgage & taxes'], [2090]).length,
     )
     expect(fact2, 'fact 2’s reserve holds the range and its widest sentence').toBeGreaterThanOrEqual(`${widestEither} `.length + widestMoves)
-    // Exactly 0.5% prints "just under 100%" (99.5 rounds to 100), so its reserve holds those words, never "99%"; 0.51%
-    // prints "99%".
+    // U11 round 1, C4: a lower share is a setting and prints at its box's grain, so exactly 0.5% prints "99.5%" (it once
+    // printed "just under 100%"), held at the two-decimal "99.99%". Only a share finer than the box's grain, which a saved
+    // figure never is, prints the words (0.001%: 99.999 shows as 100), and its reserve holds them (reserves S1).
     const share = (lowerShare: number) => view({ ...FC_PLAN, spendingStyle: { ...floorCeilingAtDefaults(), lowerShare } }, runWith(headline(9), read(FC_FACTS, headline(9)))).sharedRule!.reserve.join(' ')
-    expect(share(0.005)).toContain('cut to its lower limit, just under 100% of what your plan spends')
-    expect(share(0.0051)).not.toContain('just under 100% of what your plan spends:')
+    expect(share(0.005)).toContain('cut to its lower limit, 99.99% of what your plan spends')
+    expect(share(0.005)).not.toContain('just under 100% of what your plan spends:')
+    expect(share(0.00001)).toContain('cut to its lower limit, just under 100% of what your plan spends')
   })
 
   it('pass 3c, the 3b verification’s reserve-lever items: “whichever is higher” held on a half with no budget (R1); a line at its own rate holds the digits its readings carry (R2); a held reading’s own share narrows the percent (R4)', () => {
@@ -2154,7 +2220,7 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
     // can meet different limits, so the "whichever is higher" form is held from the press (3b held none here).
     const total = [{ kind: 'spending', op: 'total', annualSpendingReal: 78_000 }] as unknown as ProbabilityInput['whatIf']['bundle']
     const inFlight = ruleRow(view(FC_PLAN, runWith(headline(9), read(FC_FACTS, headline(9))), { whatIf: { pick: 'new', bundle: total, view: null } }).halves.alternative)!.rule!.captionReserve
-    expect(inFlight.some((r) => r.includes('cut as far as it can cut: to its lower limit, 99% of what this what-if spends, or to'))).toBe(true)
+    expect(inFlight.some((r) => r.includes('cut as far as it can cut: to its lower limit, 99.99% of what this what-if spends, or to'))).toBe(true)
     // R2: Floor and Ceiling on a budget whose travel grows 15% a year (no ceiling a draft states), its reading printing a
     // seven-digit range end: the reserve holds seven digits, never `WIDE_EXACT`'s six.
     const rated = { ...B_FC, budget: B_FC.budget!.map((l) => (l.category === 'travel' ? { ...l, growthRate: 0.15 } : l)) } as ScenarioDraft
@@ -2163,14 +2229,15 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
     const rv = view(rated, runWith(headline(9), read(big, headline(9))))
     expect(rv.sharedRule!.reserve.join(' ')).toContain('$9,999,999')
     heldInReserve(rv)
-    // R4: a Guardrails plan, a non-style what-if whose pick landed a Floor and Ceiling reading earlier (85%, two digits): its
-    // forms are held at "99%", as a draft holding the rule would hold them, never "just under 100%".
+    // R4: a Guardrails plan, a non-style what-if whose pick landed a Floor and Ceiling reading earlier (85%, in digits): its
+    // forms are held at "99.99%" (U11 round 1, C4: the widest a saved share prints), as a draft holding the rule would hold
+    // them, never "just under 100%".
     const B = DEV_SEEDS.budgetguardrails
     const BRUN = runWith(headline(7, 'borderline'), read(G_FACTS, headline(9)))
     const drop = [{ kind: 'spending', op: 'remove', lineId: 'line-food' }] as unknown as ProbabilityInput['whatIf']['bundle']
     const own: WhatIfReading = { kind: 'headline', headline: headline(9) }
     const held = ruleRow(view(B, BRUN, { whatIf: { pick: 'new', bundle: drop, view: readyView(own, planPair(BRUN), { ...headlineExtras(BRUN), rule: read(G_FACTS, headline(9)) }), heldRules: [FC_FACTS] } }).halves.alternative)!.rule!.captionReserve
-    expect(held.some((r) => r.includes('its lower limit, 99% of what'))).toBe(true)
+    expect(held.some((r) => r.includes('its lower limit, 99.99% of what'))).toBe(true)
     expect(held.some((r) => r.includes('its lower limit, just under 100%'))).toBe(false)
     // Fact 2's reserve holds the "whichever is higher" range with its LONGEST moves sentence: on a hold figure, the
     // essentials' own words ("the part of your spending that has to hold changes"), where only they moved.
@@ -2235,6 +2302,31 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
     // Floor and Ceiling has no stop and no split.
     expect(fcView.facts![0]!.facts[2]!.text).toBe(FC_RUN_OUTS)
     expect(JSON.stringify(fcView.facts![0]!.facts), 'its shown facts (its reserve holds both rules’ forms)').not.toContain('stop at')
+  })
+
+  // U11 round 1, C4 (A2's rule): every SETTING Probability prints is at its entry box's own grain, never a whole percent.
+  // `floorceiling` ($78,000 a year, no medical) saved at 12.5% below, 17.5% above and a survivor share of 72.5%. Hand
+  // arithmetic: the lower limit 87.5% of $78,000 = $68,250 together; one of you 87.5% of 72.5% of $78,000 = 87.5% of
+  // $56,550 = $49,481.25, printed $49,481; the floor steps to 72.5% of $46,800 = $33,930 for one.
+  it('U11 round 1, C4: Floor and Ceiling’s shares and the survivor share print as their boxes show them (87.5%, 117.5%, 12.5%, 17.5%, 72.5%), and the lower share’s reserve holds two decimals', () => {
+    const own = { ...DEV_SEEDS.floorceiling, survivorSpendingRatio: 0.725, spendingStyle: { style: 'floor-and-ceiling', lowerShare: 0.125, upperShare: 0.175 } } as ScenarioDraft
+    const floors = { coupleEssentials: { low: 46_800, high: 46_800 }, survivorEssentials: { low: 33_930, high: 33_930 } }
+    // No pinned form (the draft's sentence): the lower limit placed above the floor.
+    const noPin = view(own, runWith(headline(9), read({ ...FC_FACTS, ...floors, deepest: undefined }, headline(9))))
+    expect(noPin.facts![0]!.intro).toContain('Its lower limit sits above that: 87.5% of what your plan spends, $68,250 a year for the two of you and $49,481 for one of you.')
+    // On its lower limit (the engine's `lowerRatio`, 1 − 0.125 = 0.875): the pinned form, the ceiling, the survivor share.
+    const pinned = { ...FC_FACTS.deepest!, ratio: 0.875, ruleLiving: 68_250, limit: { couple: lvl('lower', 68_250, 78_000), alone: lvl('lower', 49_481.25, 56_550), lowerRatio: 0.875 } }
+    const v = view(own, runWith(headline(9), read({ ...FC_FACTS, ...floors, deepest: pinned }, headline(9))))
+    const g = v.facts![0]!
+    expect(g.facts[1]!.text).toContain('have at least one year cut to its lower limit, 87.5% of what your plan spends: $68,250 instead of $78,000 for the two of you, $49,481 instead of $56,550 for one of you.')
+    expect(g.facts[1]!.text.endsWith(
+      'It never raises living spending above 117.5% of what your plan spends. 87.5% and 117.5% are the figures your plan holds, set in Living expenses as 12.5% below and 17.5% above; you can change them there, under Profile → Expenses.',
+    )).toBe(true)
+    expect(g.facts[3]!.text).toContain('the costs that step down in your plan fall to 72.5% of what the two of you spend on them. The tool starts it at 75%;')
+    expect(JSON.stringify(v), 'no setting rounded to a whole percent').not.toMatch(/\b(88|118|13|18|73)%/)
+    // The reserves hold the widest a saved share can print: two decimals, never the whole percent's two digits.
+    expect(v.sharedRule!.reserve.some((r) => r.includes('99.99% of what your plan spends')), 'the caption’s reserve holds a two-decimal lower share').toBe(true)
+    expect(g.reserve.some((r) => r.facts[1]!.text.includes('above 299.99% of what your plan spends. 99.99% and 299.99%')), 'fact 2’s reserve holds the ceiling at two decimals').toBe(true)
   })
 
   // U10's walk (b9-100, C-W2 in table A's list): Floor and Ceiling's lower limit placed above R9's floor, only where every
@@ -2359,7 +2451,9 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
       const coupleYears = ruleRead_.coupleEssentialsByYear.filter((v) => v !== -1)
       expect(coupleYears.length, `${label}: the rule runs`).toBeGreaterThan(0)
       for (const v of coupleYears) expect(Math.round(v), `${label}: the engine's couple essentials`).toBe(couple)
-      const printed = d.budget !== undefined && d.budget.length > 0 ? essentialLinesAtYearZero(d.budget) : d.holdFigureReal! - (d.health.oopMedicalAnnual ?? 0)
+      // The draft's own figure, as `ruleFloorOf` once carried it for this pin alone (U11 round 1, C6): a budget's essential
+      // lines in the first year, else the hold figure past the medical.
+      const printed = budgetGoverns(d.budget) ? essentialLinesAtYearZero(d.budget) : d.holdFigureReal! - (d.health.oopMedicalAnnual ?? 0)
       expect(printed, `${label}: the couple figure R9 prints`).toBe(couple)
       const facts = run.ruleSummary?.kind === 'read' ? run.ruleSummary.facts : undefined
       expect(facts?.survivorEssentials, `${label}: one figure for one of you over the rule's years`).toBeDefined()
@@ -2369,7 +2463,7 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
       // or above the hold the draft's own figure agrees with it.
       expect(Math.floor(facts!.coupleEssentials!.low + 1e-6), label).toBe(couple)
       expect(Math.floor(facts!.coupleEssentials!.high + 1e-6), label).toBe(couple)
-      expect(ruleFloorOf(d)?.draftDollars, `${label}: the draft's figure and the engine's agree`).toBe(couple)
+      expect(printed, `${label}: the draft's figure and the engine's agree`).toBe(Math.floor(facts!.coupleEssentials!.low + 1e-6))
     }
     // On a retired seed the line itself, as it renders.
     // Its lower limit placed above that floor (U10's walk, C-W2): 85% of $78,000 together and of $58,500 for one, both above
@@ -2770,7 +2864,8 @@ describe('Gap 9’s U7: the spending rule’s date on Probability (the date rout
   const factsAt = (y: number, style: 'guardrails' | 'floor-and-ceiling' = 'guardrails'): SpendingRuleFacts => ({
     style,
     futures: 2000,
-    drift: { age: 90, year: 30, ratio: 0.8 + y / 100, living: 1200, ranOutBy: 0 },
+    // 40 of its 100 run-outs came by Alex's 90 among the 1,200 read then (3.3%, under 1 in 10).
+    drift: { age: 90, year: 30, ratio: 0.8 + y / 100, living: 1200, ranOutBy: 40 },
     cutFutures: 400 + y,
     anyCutFutures: style === 'guardrails' ? 420 + y : undefined,
     // Floor and Ceiling: every future with a year on a limit (pass 3), its pinned count.
@@ -3167,9 +3262,10 @@ describe('Gap 9’s U7: the spending rule’s date on Probability (the date rout
     // A styled plan with no date with or without the rule: the cell's clause is R23's own for this tab, which says so.
     const noDateView = dateView(G_DIP, noDate(), ruleRead(noDate()), { whatIf: { pick: 'new', bundle: [styleLever('none')], view: readyView(planOf(5), planOf(5)) } })
     expect(noDateView.metrics.differenceReserve).toBe('Both rings read spending as entered. With Guardrails, your plan has no date either (on this tab).')
-    // Your plan holds no style; the what-if adds one: its rule has no reading while you are still working.
+    // Your plan holds no style; the what-if adds one: its rule has no reading while you are still working. Never "a spending
+    // rule is read only on your plan" (U11 round 1, C5: the plan holds none, so no rule is read anywhere).
     const added = dateView(DIP, HERO, undefined, { whatIf: { pick: 'new', bundle: [styleLever('guardrails')], view: readyView(planOf(5), planOf(5)) } })
-    expect(added.metrics.difference).toBe('Both rings read spending as entered. While you’re still working, a spending rule is read only on your plan, not on a what-if.')
+    expect(added.metrics.difference).toBe('Both rings read spending as entered. While you’re still working, no what-if is read with a spending rule.')
     expect(added.metrics.differenceReserve).toBe(added.metrics.difference)
     expect(added.styleOnly).toEqual({ kind: 'date-what-if' })
     expect(added.ruleDate, 'a what-if side carries no rule date').toBeUndefined()
@@ -3373,6 +3469,12 @@ describe('Gap 9’s U9: R23’s lines on Probability', () => {
     const landed = reads(probabilityView(input(s, { whatIf: { pick: 'new', bundle: [TOTAL], view: landedView } })))
     expect(landed.halves.alternative.ring.kind, 'the reading landed').toBe('face')
     expect(scopeRows(landed.halves.alternative), 'landed: the row stays').toEqual([ROW])
+    // And while a newer run fades over that landed reading (U11 round 1, C6; view-tests [2]): the half is pending, its
+    // landed figure the reading, and the row stays under the faded ring.
+    const fading = reads(probabilityView(input(s, { whatIf: { pick: 'new', bundle: [TOTAL], view: null, landed: { tag: 'new', kind: 'reading', key: 'L', pair: { plan: planAt, whatIf: { kind: 'offset', reading: DIP_CURVE[6]!, track: 'full' } } } } })))
+    expect(fading.halves.alternative.loading, 'the newer run is in flight over the landed reading').toBe(true)
+    expect(fading.halves.alternative.ring.kind, 'its landed ring stays, faded').toBe('face')
+    expect(scopeRows(fading.halves.alternative), 'fading: the row stays').toEqual([ROW])
     const landedStyleOnly = reads(probabilityView(input(s, { whatIf: { pick: 'new', bundle: [lever('floor-and-ceiling')], view: landedView } })))
     expect(scopeRows(landedStyleOnly.halves.alternative), 'landed, a style-only pair: still no row').toEqual([])
     const styleOnly = reads(probabilityView(input(s, { whatIf: { pick: 'new', bundle: [lever('floor-and-ceiling')], view: null } })))

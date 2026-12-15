@@ -592,8 +592,12 @@ CSS gives it (the viewBox scaling that once forced every word into HTML does not
   frame holds the lead and both plots, which end at 616.2; in the rough future, since U10's fix round 2, the lead also
   says where history's 1973–74 drop lands, and there the plots end at 636.5 and the boxes at 764.5). **Floor and Ceiling's one chart binds its lead and its
   chart; its sentences, the caveat and the handle follow by scroll** (the same round: the chart gained a lead that says
-  what moves spending, the first death's step and the year the plan as entered would have run out; the chart ends at
-  689.9 and the caveat at 742.5 where it was 673.6, and the arm proves the caveat reachable). Each screen's own decision is in its plan unit and
+  what moves spending, the first death's step and the year the plan as entered would have run out; the chart ended at
+  689.9 and the caveat at 742.5 where it was 673.6, and the arm proves the caveat reachable). Since U11's fix round 1
+  (2026-12-14, part B) the lead runs across the panel, above the chart and its key-metric column, on every Floor and
+  Ceiling chart, and on a still-working plan, whose lead carries the date sentence, the chart is 268 px high at his
+  window (`LIMITS_WORKING_HEIGHT`, `RetirementDetails.tsx`): measured first, that chart had ended at 754.8 (steady) and
+  775.1 (rough), and `datefloorceiling`'s now ends at 702.2 and 722.5; `floorceiling`'s moved up to 669.6. Each screen's own decision is in its plan unit and
   its arms in `rc-screens.spec.ts` (the roadmap's Vertical-fit row lists them unit by unit). While the StaleBanner holds
   lines a page may scroll, its order and reach asserted.
 - **Every other tier promises ORDER and REACH**: the phone (390×844 at DPR 3), the 68rem floor (`FLOOR`, where

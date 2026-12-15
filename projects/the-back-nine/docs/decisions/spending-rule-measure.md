@@ -11401,7 +11401,7 @@ moved at all):
 - **R5n's entered-dollars half moved nothing, on any row, and is not seen to land by this method's own test.** The
   plant's anchor was replaced once and the file's hash changed. The cause: on the committed tree no settled rule
   year on any seed has "no entered dollars" as its no-rails cause (the reading of record's count by cause over all
-  40 rows: ran out as entered 137,065 years, no steady-market savings 15,305, no entered dollars 0). The branch is
+  40 rows, in years: ran out as entered 136,898, no steady-market savings 15,208, no entered dollars 0; the 137,065 and 15,305 first written here added the re-read's per-future counts, 167 and 97, to the year counts, as U11's review found, 2026-12-14). The branch is
   never the one that decides on a dev seed as entered. It decides only where a plan's draws are switched off, which
   is how H1p's first Medicare reading met it.
 
@@ -11527,9 +11527,9 @@ count one engine.
   pass the level line, and nothing else directly: Guardrails' cut reads no rate.
 - **Not counted under Floor and Ceiling:** R5d, R5g and R5i. That rule reads no rate and no age and has no skip.
 - **Not flipped, as before:** R5h (no screen reaches it), R5k (Floor and Ceiling at a death), R5o and R5q. Nothing in
-  the counts can move on a reading that is not flipped, so none of them can meet stop condition 3 here.
+  the counts can move on a reading that is not flipped, so none of them can meet stop condition 3 here. Why each pilot's reading among them is not flipped (U11's review, 2026-12-14): R5k's other reading, a reset at the death, sets the multiplier to 1 in the death year (a death moving spending, forbidden by the rails' ruling); R5o acts only once a future has run out, so it cannot change whether one lasts; R5q is what intake does to a typed rate when the plan is edited, and no count edits a plan.
 - **What is read.** Each seed's lasting share against the committed tree's, in points, and every changed "of 10".
-- **Stop condition 3** asks about a reading that is the pilot's own. In the whole set that is three: R5n's
+- **Stop condition 3** asks about a reading that is the pilot's own. In the whole set R5's Source column names six (U11's review corrected "three", 2026-12-14): R5k, R5o and R5q, not flipped (above), and three flipped: R5n's
   entered-dollars half (measured above: no row moves, no dev seed reaches it), R5d's premiums and conversion's tax
   counted (flipped by "premiums and a conversion's tax left out") and R5e's bounds (flipped by "the bounds alone").
   A changed "of 10" on either of the last two goes to `/council` before U5's rule seeds and U6. The other flips are
@@ -11614,7 +11614,7 @@ printed, so the two halves of step 4 count one engine and one set of futures.
 - *R5i.* Sizing the skip by the market's 3% moves no count now (the most: `mortgage` up 2.05 points, `healthgap` up
   2.00). On the first form it gained `healthgap` one.
 
-**Stop condition 3, over the whole set: met on one reading, R5e's bounds.** Three readings are the pilot's own:
+**Stop condition 3, over the whole set: met on one reading, R5e's bounds.** Six rows of R5's Source column are the pilot's own (U11's review corrected "three", 2026-12-14). Three are not flipped: R5k, because its other reading, a reset at the death, sets the multiplier to 1 in the death year (a death moving spending, forbidden by the rails' ruling); R5o, because it acts only once a future has run out, so it cannot change whether one lasts; and R5q, because it is what intake does to a typed rate when the plan is edited, and no count edits a plan. The three flipped:
 
 - R5n's entered-dollars half: no row moves, and no dev seed reaches it (the module's flips, above).
 - R5d's premiums and a conversion's tax counted: flipped, no count moves on any of the 40 rows. Not met.
@@ -11638,11 +11638,11 @@ replaced by the other one, from this table and the module's:
 - R5d (premiums and a conversion's tax left out): within 2 points either way; no count moves.
 - R5e (the start year's spending for life): down, as far as 81.85 points; 25 counts fall.
 - R5e (level bounds under Floor and Ceiling): down, as far as 77.77 points; six counts fall.
-- R5f (no restart at a first death): down by up to 7.20 points on the seeds that run out often; four counts fall.
-- R5f (the multiplier back to 1 at a first death): down by up to 8.10 points; two counts fall.
+- R5f (no restart at a first death): from 7.20 points lower to 1.65 higher (`healthgap` skip off; `surpluswidestrelief` skip off), down on the seeds that run out often; four counts fall.
+- R5f (the multiplier back to 1 at a first death): from 8.10 points lower to 0.82 higher (`healthgap`; `daterepeat` skip off); two counts fall.
 - R5g (the first person's age throughout): down on `healthgap` (two counts); the second person's age throughout: no
   count moves.
-- R5i (the skip sized by the market's figure): up, by 2.05 points at most; no count moves.
+- R5i (the skip sized by the market's figure): up by 2.05 points at most (`mortgage`), and 0.01 lower on one row (`datefixed`); no count moves.
 - R5j (a cut or a raise wins over the skip): down by under 1 point; no count moves.
 - R5m (a rail fires once per crossing): mixed; two counts rise and one falls.
 - R5n (a year that draws nothing as entered tested like any other): nothing moves.

@@ -172,7 +172,7 @@ business planning; stock plans; insurance-needs analysis; estate flowcharts and 
    once one of you is on your own), its own date on the date route, and each rule's chart on Retirement Details; every
    other page that shows a run says its figures use spending as entered, without the rule, and Settings → Methodology
    says how B9 reads each rule. U10 (the Caddie pre-walk) and U11 (the whole-file review in three rounds, and `/distill`) are
-   built (2026-12-13 to 2026-12-15); U10's card stays HARD-FLAG on three Tier 0 holds, each an engine build first. Left for later: the plan's *Deferred to Follow-Up Work*
+   built (2026-12-13 to 2026-12-15); U10's card stays HARD-FLAG on two Tier 0 holds, each an engine build first. Left for later: the plan's *Deferred to Follow-Up Work*
    (among them the rule under each Stress Test bar, an Income Lab style if/then card, and a re-key of the headline to
    the rule, which is Briggsy's call).*
 10. **Per-year tax detail**, then a 1040-style year, and Tax Strategies → Calibration's "Key tax components" and "Capital gains bracket" charts (gap 6 left them here). *The 3.8% surtax (built under item 12) rides inside federal tax and has no dollars of its own on any screen; it gets its own figure when this gap splits federal, state and payroll (the surtax plan's Key Decisions). The yearly yield

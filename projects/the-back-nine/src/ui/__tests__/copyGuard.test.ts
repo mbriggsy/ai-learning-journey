@@ -2261,6 +2261,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     rdRuleAsEnteredRanOutAfter: [slots.rdRuleAsEnteredRanOutAfter(2044, 2041, 'Guardrails'), slots.rdRuleAsEnteredRanOutAfter(2042, 2041, 'Floor and Ceiling'), slots.rdRuleAsEnteredRanOutAfter(2041, 2041, 'Guardrails')].join(' '),
     rdRuleFloorCeilingAfterRanOut: slots.rdRuleFloorCeilingAfterRanOut(2044),
     rdRuleAsEnteredLasts: [slots.rdRuleAsEnteredLasts(null), slots.rdRuleAsEnteredLasts({ fig: '480,000', dir: 'more' }), slots.rdRuleAsEnteredLasts({ fig: '20,000', dir: 'less' })].join(' '),
+    rdRuleAsEnteredLastsRuleOut: [slots.rdRuleAsEnteredLastsRuleOut('Guardrails', true), slots.rdRuleAsEnteredLastsRuleOut('Floor and Ceiling', false)].join(' '),
     rdRuleSurvivorStep: [slots.rdRuleSurvivorStep(2043, 'your plan', '51,500'), slots.rdRuleSurvivorStep(2046, 'this what-if', '58,500')].join(' '),
     rdRuleRestart: [slots.rdRuleRestart(2043, true), slots.rdRuleRestart(2043, false)].join(' '),
     rdRuleSteadyNeverActs: slots.rdRuleSteadyNeverActs('your plan'),

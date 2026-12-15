@@ -728,14 +728,17 @@ describe('U10’s fix round 2, section B', () => {
     const at = v.metrics.findIndex((m) => m.startsWith('With Guardrails, no year runs out of money in the rough market'))
     expect(at).toBeGreaterThanOrEqual(0)
     expect(v.metrics[at + 1]!.startsWith(slots.rdRuleAsEnteredLasts(null).slice(0, -1))).toBe(true)
-    const twin = (m: readonly string[]) => m.some((x) => x.startsWith('With the spending you entered, no year would have run out'))
+    // The twin itself ("…in this future either"): the lost future's own sentence opens on the same words (b9-106).
+    const twin = (m: readonly string[]) => m.some((x) => x.startsWith('With the spending you entered, no year would have run out of money in this future either'))
     // A lane that carries no such fact says nothing (never read off a missing row marker).
     const { enteredRanOut: _gone, ...bare } = readyOf(l.rows)
     expect(twin(guard({ ...chart(l, 'rough', true), rows: bare }).metrics)).toBe(false)
-    // Where the rule's own run ran out, the twin never follows its run-out line, whatever the plan as entered did.
+    // Where the rule's own run ran out, the twin never follows its run-out line, whatever the plan as entered did: where
+    // the plan as entered lasts, the lost future's own sentence does.
     const out = [ROW(0, { test: TEST(1) }), { ...ROW(1, { test: TEST(1) }), ranOut: true } as LedgerYearRow]
     const ranOut = guard(inputOf(GUARDRAILS, { ...fixtureRows(out), enteredRanOut: { steady: null, rough: null } }, 'rough'))
     expect(twin(ranOut.metrics)).toBe(false)
+    expect(ranOut.metrics).toContain(slots.rdRuleAsEnteredLastsRuleOut('Guardrails', false))
   })
 
   it('B-W1: a budget line that ends is named where the spending as entered steps down (the walk’s household: budgetguardrails on Floor and Ceiling, its “Mortgage & taxes” through year 8)', () => {
@@ -1099,11 +1102,10 @@ describe('U11’s part B: the rule charts', () => {
       expect(one.metrics).toContain(`With the spending you entered, this future would have used up your savings in ${year(3)}, 1\u00a0year later than with Guardrails.`)
       const fc = floorCeilingChart(inputOf(FC, { ...fixtureRows(out), enteredRanOut: { steady: year(5), rough: year(5) } }, 'steady'))!
       expect(fc.metrics).toContain(`With the spending you entered, this future would have used up your savings in ${year(5)}, 3\u00a0years later than with Floor and Ceiling.`)
-      // The lane carries no fact, or says the plan as entered lasts: nothing is said here (the lost case is the register's).
-      for (const enteredRanOut of [undefined, { steady: null, rough: null }]) {
-        const v = guard(inputOf(GUARDRAILS, { ...fixtureRows(out), ...(enteredRanOut === undefined ? {} : { enteredRanOut }) }, 'steady'))
-        expect(v.metrics.some((m) => m.startsWith('With the spending you entered')), JSON.stringify(enteredRanOut)).toBe(false)
-      }
+      // The lane carries no fact: nothing is said (the lane saying the plan as entered lasts is the lost future's own
+      // sentence, below).
+      const v = guard(inputOf(GUARDRAILS, fixtureRows(out), 'steady'))
+      expect(v.metrics.some((m) => m.startsWith('With the spending you entered'))).toBe(false)
     })
   })
 
@@ -1350,5 +1352,73 @@ describe('U11’s part B: the rule charts', () => {
       } as unknown as ModelAnswer
       expect(planRuleDateApart(answer, { startCalendarYear: draft.startCalendarYear, yearsSincePlanBuilt: 0 })).toBe(`around ${draft.startCalendarYear + 3}`)
     })
+  })
+})
+
+describe('a lost future: the rule’s own run runs out and the plan as entered lasts (the register’s Tier 0 entry, b9-106)', () => {
+  const FC: SpendingRule = { style: 'floor-and-ceiling', lowerShare: 0.15, upperShare: 0.2, holdFigureReal: 40_000 }
+  const out = (t: number, ry: Partial<LedgerRuleYear> = {}): LedgerYearRow => ({ ...ROW(t, ry), ranOut: true }) as LedgerYearRow
+  /** The rule's run-out line for the fixture's run-out year, and the sentence right after it. */
+  const afterRunOut = (metrics: readonly string[], ranOutYear: number): string | undefined => {
+    const at = metrics.findIndex((m) => m.startsWith(`In the steady market the money runs out in ${ranOutYear}`))
+    expect(at, '[test setup] the run-out line').toBeGreaterThanOrEqual(0)
+    return metrics[at + 1]
+  }
+  const LASTS = { enteredRanOut: { steady: null, rough: null } } as const
+
+  it('lasts with a raise: fact 3’s pairing and its raise clause, right after the run-out line (Guardrails and Floor and Ceiling)', () => {
+    // A raise flagged in year 1 lands in year 2: $60,000 + $6,000 = $66,000 taken against $60,000 entered, $6,000 above
+    // at the cent; the money runs out in year 3; the lane says the plan as entered lasts.
+    const rows = [
+      ROW(0, { test: TEST(1), livingTaken: 60_000 }),
+      ROW(1, { test: TEST(0.75), events: RULE_EVENT.raise, livingTaken: 60_000 }),
+      ROW(2, { test: TEST(1), livingTaken: 60_000 + 6_000 }),
+      out(3),
+    ]
+    const g = guard(inputOf(GUARDRAILS, { ...fixtureRows(rows), ...LASTS }, 'steady'))
+    expect(afterRunOut(g.metrics, year(3))).toBe('With the spending you entered, no year would have run out of money in this future; with Guardrails the money runs out, after the rule raised spending above what you entered.')
+    const fcRows = [ROW(0, { livingTaken: 60_000 }), ROW(1, { livingTaken: 60_000 + 6_000 }), out(2)]
+    const fc = floorCeilingChart(inputOf(FC, { ...fixtureRows(fcRows), ...LASTS }, 'steady'))!
+    expect(afterRunOut(fc.metrics, year(2))).toBe('With the spending you entered, no year would have run out of money in this future; with Floor and Ceiling the money runs out, after the rule raised spending above what you entered.')
+    // A what-if side prints the same words: like the family's other forms, the sentence names the spending entered, never the side.
+    const whatIf = guard({ ...inputOf(GUARDRAILS, { ...fixtureRows(rows), ...LASTS }, 'steady'), self: copy.probabilityRuleSelfWhatIf })
+    expect(afterRunOut(whatIf.metrics, year(3))).toBe('With the spending you entered, no year would have run out of money in this future; with Guardrails the money runs out, after the rule raised spending above what you entered.')
+  })
+
+  it('lasts with no raise: no clause; a year four tenths of a cent above and the run-out year’s own figure are no year above', () => {
+    // Year 1: $0.004 above is 0 cents at the cent (0.4 of a cent rounds to none). Year 2: a cut, $54,000 under $60,000.
+    // Year 3, the run-out row: $70,000 is what the year asked for, never paid, so it shows no raise.
+    const rows = [
+      ROW(0, { test: TEST(1), livingTaken: 60_000 }),
+      ROW(1, { test: TEST(1), livingTaken: 60_000.004 }),
+      ROW(2, { test: TEST(1.25), events: RULE_EVENT.cut, livingTaken: 54_000 }),
+      out(3, { livingTaken: 70_000 }),
+    ]
+    const g = guard(inputOf(GUARDRAILS, { ...fixtureRows(rows), ...LASTS }, 'steady'))
+    expect(afterRunOut(g.metrics, year(3))).toBe('With the spending you entered, no year would have run out of money in this future; with Guardrails the money runs out.')
+    // A cent above (year 1 at $60,000.01) is a year above: the clause comes back, so the test above is not vacuous.
+    const cent = rows.map((r) => (r.t === 1 ? ROW(1, { test: TEST(1), livingTaken: 60_000.01 }) : r))
+    expect(afterRunOut(guard(inputOf(GUARDRAILS, { ...fixtureRows(cent), ...LASTS }, 'steady')).metrics, year(3))).toMatch(/, after the rule raised spending above what you entered\.$/)
+  })
+
+  it('no fact on the lane: no sentence (never read from a missing row marker)', () => {
+    const rows = [ROW(0, { test: TEST(1), livingTaken: 60_000 + 6_000 }), out(1)]
+    for (const enteredRanOut of [undefined, { steady: undefined, rough: undefined }]) {
+      const g = guard(inputOf(GUARDRAILS, { ...fixtureRows(rows), ...(enteredRanOut === undefined ? {} : { enteredRanOut }) }, 'steady'))
+      const said = JSON.stringify(g.metrics)
+      expect(said, JSON.stringify(enteredRanOut)).not.toContain('With the spending you entered')
+    }
+  })
+
+  it('the engine’s own household: budgetguardrails with a typed 8% starting share, steady market: the rule runs out in 2043, the plan as entered lasts', () => {
+    const base = S.budgetguardrails!
+    const draft = { ...base, spendingStyle: { ...(base.spendingStyle as GuardrailsSettings), startingRate: 0.08 } } as ScenarioDraft
+    const l = laneFor(headlineAnswer(draft), 'budgetguardrails typed 8%')
+    const rows = readyOf(l.rows)
+    expect([START + rows.steady.at(-1)!.t, rows.steady.at(-1)!.ranOut, rows.enteredRanOut?.steady], '[test setup] the household').toEqual([2043, true, null])
+    const v = guard({ ...inputOf(l.settings, rows, 'steady'), lineEnds: l.lineEnds, holdsStocks: l.holdsStocks })
+    // The raises, read from the rows' own flags (the counts line), apart from the living figures the clause reads.
+    expect(v.metrics).toContain(slots.rdRuleCounts(0, 3, 0))
+    expect(afterRunOut(v.metrics, 2043)).toBe('With the spending you entered, no year would have run out of money in this future; with Guardrails the money runs out, after the rule raised spending above what you entered.')
   })
 })

@@ -341,7 +341,9 @@ function livingSums(drawn: readonly LedgerYearRow[]): { readonly taken: number; 
  * in this future, right after the rule's own run-out line: where it ran out, the first drawn row carrying the rule's own
  * record of it (Guardrails' no-rails cause 'ran-out-as-entered', Floor and Ceiling's `ranOutAsEntered`), as its sentence;
  * where the rule's own run lasts and the plan as entered lasts too, its twin (U10's second read, B-H2), read from the
- * engine's own fact on the lane (`RuleRows.enteredRanOut`, null: it lasts), never from a missing row marker.
+ * engine's own fact on the lane (`RuleRows.enteredRanOut`, null: it lasts), never from a missing row marker; where the
+ * rule's own run ran out and that fact says the plan as entered lasts, the lost future's sentence (b9-106); where the
+ * fact says a year, that year (U11's B1).
  *
  * THE TWIN'S PRICE (U10's small read, CH-W2 (1)): the spending as entered less the spending taken, the key figure's two
  * UNROUNDED sums, never two printed figures. Both passes share this future's years and lifespans and, as entered, no
@@ -362,21 +364,27 @@ function keyFigures(input: RuleChartInput, shown: readonly LedgerYearRow[], draw
   const price = priced ? { fig: fig(sums.entered - sums.taken), dir: sums.entered > sums.taken ? ('more' as const) : ('less' as const) } : null
   // The rule's own run ran out and no drawn row carries the record (U11's B1): the lane's year, where it is one. The rule's
   // run ended in or before it (an earlier entered run-out year leaves the record on a drawn row), so it is said as that year,
-  // and how many years after the rule's. Where the lane says the plan as entered lasts, nothing yet (the register's held
-  // entry).
+  // and how many years after the rule's. Where the lane says the plan as entered lasts (null, never an absent fact), the
+  // lost future's own sentence (the register's Tier 0 entry, b9-106), with fact 3's raise clause only where a drawn row,
+  // every one a funded year, took living spending a cent or more above the spending as entered (`foldRuleFuture`'s own
+  // test for `yearsAbovePlan`).
   const ruleOut = shown.at(-1)?.ranOut === true ? yearOf(meta, shown.at(-1)!) : null
   const enteredOut = input.rows.enteredRanOut?.[input.future]
   const after = ranOutRow === undefined && ruleOut !== null && typeof enteredOut === 'number' ? enteredOut : null
+  const lost = ranOutRow === undefined && ruleOut !== null && enteredOut === null
+  const raised = drawn.some((r) => ry(r).livingTaken !== undefined && ry(r).livingEntered !== undefined && toCents(ry(r).livingTaken! - ry(r).livingEntered!) > 0)
   const asEntered =
     ranOutRow !== undefined
       ? slots.rdRuleAsEnteredRanOut(yearOf(meta, ranOutRow))
       : lasts
         ? slots.rdRuleAsEnteredLasts(price)
-        : after !== null
-          ? after >= ruleOut!
-            ? slots.rdRuleAsEnteredRanOutAfter(after, ruleOut!, rule)
-            : slots.rdRuleAsEnteredRanOut(after)
-          : null
+        : lost
+          ? slots.rdRuleAsEnteredLastsRuleOut(rule, raised)
+          : after !== null
+            ? after >= ruleOut!
+              ? slots.rdRuleAsEnteredRanOutAfter(after, ruleOut!, rule)
+              : slots.rdRuleAsEnteredRanOut(after)
+            : null
   return { total, asEntered }
 }
 

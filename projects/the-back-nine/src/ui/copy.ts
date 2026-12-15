@@ -11313,9 +11313,8 @@ export const slots = {
    *  the rule's run ended in or before the year the plan as entered runs out, so the run-out row the record sits on is
    *  never drawn. `year` is the entered pass's own run-out year in the lane's run (`RuleRows.enteredRanOut`, the engine's
    *  `distribution.depletionYears`, exact, so "in"), `ruleYear` the rule's run-out row's year, and the clause says how many
-   *  years later the plan as entered ran out than the rule's run: a rule that raised spending can run out first. The case
-   *  where the plan as entered lasts while the rule's run runs out is the register's held entry (*Where the rule's own run
-   *  runs out in the drawn future but the plan as entered lasts…*), never this sentence. */
+   *  years later the plan as entered ran out than the rule's run: a rule that raised spending can run out first. Where
+   *  the plan as entered lasts while the rule's run runs out, {@link rdRuleAsEnteredLastsRuleOut} speaks, never this. */
   rdRuleAsEnteredRanOutAfter: (year: number, ruleYear: number, rule: string): string =>
     year === ruleYear
       ? `With the spending you entered, this future would have used up your savings in the same year, ${year}.`
@@ -11328,6 +11327,19 @@ export const slots = {
    *  figure's grain), its direction from the side the spending as entered is on; null where it prints as $0. */
   rdRuleAsEnteredLasts: (price: { readonly fig: string; readonly dir: 'more' | 'less' } | null): string =>
     `With the spending you entered, no year would have run out of money in this future either${price === null ? '' : `, and living spending would have been about $${price.fig} ${price.dir}`}.`,
+  /** The family's third form (the register's Tier 0 entry, b9-106): the RULE's own run ran out in this future and the
+   *  plan as entered lasts it, one of fact 3's lost futures ({@link probabilityRuleLost}), said right after the rule's
+   *  run-out line, so the run-out never reads as a future the household would have lost anyway. Fact 3's pairing (lasts
+   *  without the rule, runs out with it) and its raise clause, in this family's words: a cold read of fact 3's own ("This
+   *  future lasts on your plan without Guardrails and runs out with it, after it raised spending above what your plan
+   *  spends.") took "your plan" as the plan WITH the rule, so the clause read in a circle, and the second "it" as this
+   *  future. Read from the lane's own fact (`RuleRows.enteredRanOut` null: the engine's depletion year for the entered
+   *  pass at `NEVER_DEPLETED`), never from a missing row marker; where the lane carries no fact, nothing prints. `raised`:
+   *  the raise clause, only where a drawn row of this future (a funded year: the run-out row is the rule's ask, never
+   *  paid) took living spending a cent or more above the spending as entered, the engine's own test for fact 3's clause
+   *  (`yearsAbovePlan`, `foldRuleFuture`). "After", never "because": the rows show the order, not the cause. */
+  rdRuleAsEnteredLastsRuleOut: (rule: string, raised: boolean): string =>
+    `With the spending you entered, no year would have run out of money in this future; with ${rule} the money runs out${raised ? ', after the rule raised spending above what you entered' : ''}.`,
   /** The first death's step in the spending as entered (U10's B-W1), under the spending chart: the rows' own `alive` and
    *  living spending as entered, printed only where that figure steps down in that year. `dollars` (U10's second read,
    *  B-W5): that row's living spending as entered, whole. */

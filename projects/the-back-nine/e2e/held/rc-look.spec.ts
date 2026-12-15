@@ -3493,3 +3493,46 @@ for (const size of SIZES) {
     })
   })
 }
+
+// ── The year after a run-out, U7 (b9-110): Retirement Details' key figure on a future the rule loses while the plan as
+//    entered lasts. No shipped seed's rule lane loses a future (U5's T8), so the line is planted as U7's unit test plants it
+//    (`ruleChartView.test.ts`, "the engine’s own household"): `budgetguardrails`, the Living drawer's starting share typed at
+//    8%, everything else as seeded (the skip on). The Guardrails pair in both futures, its key figures logged. Filter:
+//    `-g "the lost future's key figure"`; run with `RC_UNIT=after-run-out/U7`. ─────────────────────────────────────────
+for (const size of SIZES) {
+  test.describe(`${UNIT} look, the lost future's key figure at ${size.tag}`, () => {
+    test.use({ ...size.use, reducedMotion: 'reduce' })
+    test('?seed=budgetguardrails, a typed 8% start saved: the pair in both futures', async ({ page }) => {
+      test.setTimeout(2 * FINAL_TIER_MS + 300_000)
+      const seed = 'budgetguardrails'
+      await enterShell(page, seed)
+      await openLivingDrawer(page, size.phone)
+      const dialog = page.getByRole('dialog')
+      await dialog.locator('[data-choice-group="guardrails-start"] label[data-choice="typed"]').click()
+      const own = dialog.getByRole('textbox', { name: copy.spendStyleStartOwnLabel })
+      await own.fill('8')
+      await own.press('Tab')
+      await dialog.getByRole('button', { name: copy.profileDrawerSave, exact: true }).click()
+      await expect(page.getByRole('dialog')).toHaveCount(0, { timeout: 10_000 })
+      await expect(page.locator(SETTLED_RESULT)).toBeAttached({ timeout: FINAL_TIER_MS })
+      const findings: Record<string, Audit> = {}
+      for (const future of ['steady', 'rough'] as const) {
+        await ruleChartIn(page, size.phone, slots.rdGuardrailsOf(copy.probabilityPlanTitle.toLowerCase()), future)
+        await ruleShots(page, findings, `u7-lost-${future}`, seed, size.tag)
+        // The key figure's own paragraph, scrolled to the middle of the frame, for the look.
+        const metric = page.locator('[data-analysis-metric]', { hasText: 'In all, from' })
+        if ((await metric.count()) > 0) {
+          await metric.first().evaluate((el) => el.scrollIntoView({ block: 'center' }))
+          await page.waitForTimeout(400)
+          await page.screenshot({ path: `${OUT}/u7-lost-${future}-metric-${seed}-${size.tag}.png` })
+          findings[`u7-lost-${future}-metric`] = await audit(page)
+          const box = await metric.first().evaluate((el) => { const r = el.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, left: r.left, right: r.right, vw: innerWidth } })
+          console.log(`[rc-look ${UNIT} u7 metric ${future} ${size.tag}] ${JSON.stringify(box)}`)
+          await page.evaluate(() => window.scrollTo(0, 0))
+        } else console.log(`[rc-look ${UNIT} u7 metric ${future} ${size.tag}] no "In all" line in this future`)
+      }
+      console.log(`[rc-look ${UNIT} u7 lost ${seed} ${size.tag}] ${JSON.stringify(findings)}`)
+      auditAll(findings)
+    })
+  })
+}

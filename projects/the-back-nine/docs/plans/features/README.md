@@ -32,6 +32,7 @@ and have drifted — open every cited line before acting on it.
 | [act4-u16-recommendation-surface-build-spec.md](act4-u16-recommendation-surface-build-spec.md) | U16 — The Recommendation Surface (build spec) |
 | [act4-u17-s5-execution-plan.md](act4-u17-s5-execution-plan.md) | U17 S5 — the build record (what shipped, in the order it was built) |
 | [act4-u17-saved-recommendation-build-spec.md](act4-u17-saved-recommendation-build-spec.md) | U17 — The Saved Recommendation + The Aged Surface (build spec) |
+| [after-run-out-build-spec.md](after-run-out-build-spec.md) | The year after a run-out (gap 9's Tier 0 hold: what a future spends once its money is gone) |
 | [answered-draft-build-spec.md](answered-draft-build-spec.md) | The answered draft and the re-figuring tell (walk 9's W9-R7) |
 | [early-withdrawal-charge-build-spec.md](early-withdrawal-charge-build-spec.md) | The 10% early-withdrawal charge |
 | [engine-stresses-build-spec.md](engine-stresses-build-spec.md) | Stress Test's engine stresses |

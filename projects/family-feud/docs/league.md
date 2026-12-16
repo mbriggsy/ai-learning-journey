@@ -20,7 +20,7 @@ draft-day operation lives in [`draft-day-runbook.md`](draft-day-runbook.md).
 |---|---|---|---|
 | **PoppaBriggsy** | `1390750540631150592` | **Briggsy** — this is us | Team: **Saquon Deez Nuts**, roster_id 3 |
 | briggsy007 | `959308419154886656` | Hunter, his son (26) | **Commissioner** (`is_owner: true`). The mission is beating him. |
-| RMonk9 | `959230356757045248` | league member | |
+| RMonk9 | `959230356757045248` | **Ryan** | Named by Briggsy 2026-12-16 |
 | MattiICE23 | `946163712933732352` | league member | |
 | Kaeperni | `959918157764825088` | league member | |
 | BuschLight420 | `1128840111103348736` | league member | |

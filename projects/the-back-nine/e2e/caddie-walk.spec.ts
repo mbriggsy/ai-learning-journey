@@ -1610,8 +1610,9 @@ const FUTURES = [
 /**
  * Retirement Details' rule chart (U8) picked by its menu words, in the steady future and then the rough one: two states,
  * each proved by its title, its future and (the Guardrails pair) the lead's warning, with every chart's series drawn.
+ * `extra` is proved in both futures, `roughExtra` and `steadyExtra` each in its own future alone.
  */
-async function captureRuleCharts(page: Page, outDir: string, first: number, slug: string, label: string, style: RuleStyle, extra: readonly string[] = [], roughExtra: readonly string[] = []): Promise<void> {
+async function captureRuleCharts(page: Page, outDir: string, first: number, slug: string, label: string, style: RuleStyle, extra: readonly string[] = [], roughExtra: readonly string[] = [], steadyExtra: readonly string[] = []): Promise<void> {
   await showAnalysisChart(page, 'retirement-details', label)
   const ids = style === 'guardrails' ? ['rd-rule-check', 'rd-rule-spend'] : ['rd-rule-limits']
   for (const [i, f] of FUTURES.entries()) {
@@ -1622,7 +1623,7 @@ async function captureRuleCharts(page: Page, outDir: string, first: number, slug
       page,
       path.join(outDir, `${first + i}-details-${slug}-${f.name}`),
       `Retirement Details, “${label}”, the ${f.name} future (${ids.join(' and ')})`,
-      [label, f.label, ...(style === 'guardrails' ? [BAR_DOESNT_SHOW] : []), ...extra, ...(f.name === 'rough' ? roughExtra : [])],
+      [label, f.label, ...(style === 'guardrails' ? [BAR_DOESNT_SHOW] : []), ...extra, ...(f.name === 'rough' ? roughExtra : steadyExtra)],
       page.locator('main.result'),
     )
   }
@@ -2115,7 +2116,8 @@ async function walkRecommendedRule(page: Page, outDir: string): Promise<void> {
   await walkTaxTabs(page, outDir, 50, G, true)
   await showCashFlows(page, copy.probabilityPickRecommended)
   await captureProved(page, path.join(outDir, '51-cash-flows-recommended'), 'Cash Flows on the recommendation', [slots.ruleScopeRecommended(G, slots.ruleScopePlanWhere(G, true))], page.locator('main.result'))
-  const side = slots.analysisStyleSide(copy.probabilityPickRecommended, G, 'recommended')
+  // Your plan holds the same rule, so the line names both sides (U11 round 1, D1; `analysisRuns.ts`).
+  const side = slots.analysisStyleBoth(G, 'recommended')
   await showAnalysisChart(page, 'comparisons', copy.cmpChartAssets)
   await captureProved(page, path.join(outDir, '63-comparisons-assets'), `Comparisons, ${copy.cmpChartAssets}, the Recommended side`, [side], page.locator('main.result'))
   await showAnalysisChart(page, 'retirement-details', copy.rdChartIncomeComparison)
@@ -2279,8 +2281,9 @@ const typedTrigger = (kind: 'cut' | 'raise'): string[] =>
 /** The same on a still-working plan: the typed share's move in words, in each future (no figure). */
 const typedMovesWorking = (kind: 'cut' | 'raise'): string => slots.spendStyleTriggerTimes(kind, 'NaN', { kind: 'moves', start: TYPED_START, working: true })
 
-/** Profile → Expenses → the Living drawer opened, "A share you choose" picked and `TYPED_START` typed, never saved. */
-async function openDrawerTypedStart(page: Page): Promise<Locator> {
+/** Profile → Expenses → the Living drawer opened, "A share you choose" picked and `share` typed (`TYPED_START` by default),
+ *  left unsaved: a caller saves it or cancels. */
+async function openDrawerTypedStart(page: Page, share: string = TYPED_START): Promise<Locator> {
   await showPage(page, hashOf('profile-expenses'), 'profile-expenses')
   await page.locator('main.result [data-profile-card="living"]').click()
   const dialog = page.getByRole('dialog', { name: copy.profileKindLiving })
@@ -2291,9 +2294,43 @@ async function openDrawerTypedStart(page: Page): Promise<Locator> {
   await own.click()
   const typed = dialog.getByRole('textbox', { name: copy.spendStyleStartOwnLabel })
   await expect(typed, 'the own share never took focus').toBeFocused()
-  await typed.fill(TYPED_START)
+  await typed.fill(share)
   await typed.press('Tab')
   return dialog
+}
+
+/** The starting share `walkLostFuture` types (a percent): high enough that the rule spends its savings in the steady future
+ *  while the plan as entered lasts (the held look's and `ruleChartView.test.ts`' planted household). */
+const LOST_START = '8'
+
+/**
+ * The year after a run-out (b9-110, U8's walk), LAST on `budgetguardrails`: the lost future no shipped seed reaches. A fresh
+ * load, the Living drawer's starting share typed at `LOST_START`, the skip left on, saved. Probability's facts (`86`), then
+ * the Guardrails pair in the steady future (`87`), where the rule's money runs out while the plan as entered lasts and the
+ * key figure carries what each side's later years add up to and both totals "in all", and the rough one (`88`).
+ */
+async function walkLostFuture(page: Page, outDir: string): Promise<void> {
+  const G = copy.spendStyleGuardrails
+  const self = copy.probabilityPlanTitle.toLowerCase()
+  await gotoSeedFinal(page, 'budgetguardrails')
+  const dialog = await openDrawerTypedStart(page, LOST_START)
+  await expect(dialog.getByRole('checkbox', { name: copy.spendStyleSkipLabel }), 'the skip is not on as seeded').toBeChecked()
+  await saveLivingDrawer(page, dialog)
+  await showPage(page, hashOf('probability'), 'probability')
+  await ruleRowsRead(page, 'the lost-future plan')
+  // Half or more of the futures read at fact 1's age have run out here, so fact 1 gives no share and points at fact 3 (the
+  // form no shipped seed prints): its words after the last count.
+  const noShare = slots.probabilityRuleFactDriftRanOut('', '', true, 'NaN', self, true, true).split('NaN')[1]!.replace(/^[,\s]+/, '')
+  await captureProved(
+    page,
+    path.join(outDir, '86-lost-probability'),
+    `Probability on the plan saved with a typed starting share of ${LOST_START}%, the skip on: its rule facts`,
+    [slots.probabilityRuleRow(G, ''), noShare, copy.probabilityRuleAfterRunOutHead],
+    page.locator('main.result'),
+  )
+  const lead = fixedRuns(slots.rdRuleTypedStart(LOST_START, NaN, self, 'NaN', 'NaN')).slice(0, 3)
+  const later = fixedRuns(slots.rdRuleTotal(G, 'NaN', NaN, NaN, 'NaN', { from: NaN, through: NaN, fig: 'NaN', ruleFig: 'NaN', allTaken: 'NaN', allEntered: 'NaN' }))
+  await captureRuleCharts(page, outDir, 87, 'guardrails-lost', slots.rdGuardrailsOf(self), 'guardrails', lead, [], later)
 }
 
 /** The open drawer shut by Cancel, its changes dropped. */
@@ -2592,6 +2629,8 @@ const SEED_EXTRAS: Readonly<Record<string, (page: Page, outDir: string) => Promi
     await walkSpendingRule(page, outDir, 'budgetguardrails', { route: 'retired', styled: true })
     await walkBudgetGuardrails(page, outDir)
     await walkRangeForm(page, outDir)
+    // The year after a run-out (b9-110), LAST: a typed start high enough that the rule loses the steady future.
+    await walkLostFuture(page, outDir)
   },
   budget: async (page, outDir) => {
     await walkSpendingRule(page, outDir, 'budget', { route: 'retired', styled: false, pick: copy.spendStyleGuardrails, tabs: 'brief' })

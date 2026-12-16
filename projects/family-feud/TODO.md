@@ -6,25 +6,26 @@
 > handoffs) was pruned 2026-09-27 and lives at commit **`af491a71`** — `git show af491a71:projects/family-feud/TODO.md`.
 > Read it before the 2027 draft, not before.
 
-## ▶ START HERE — as of Fri 2026-11-27 (week 12, after the Thursday games)
+## ▶ START HERE — as of Wed 2026-12-16 10:45 (week 15, PLAYOFF round 1)
 
 **We are PoppaBriggsy, roster 3, *Saquon Deez Nuts*. `briggsy007` is HUNTER** (CLAUDE.md landmine).
 
-- **Record 7-4**, tied 2nd-4th on wins and 4th on points (1480.96). Playoffs: 6 of 8 teams, weeks 15-17. Left:
-  wk12 MattiICE23 (3-8) · **wk13 BuschLight420 (7-4, 2nd on points)** · wk14 Cltchiefs (4-7). Trade deadline closed 11-23.
-- **Week 12, live pull Fri 11-27 09:21:** up **46.0–42.2** after Thursday (Swift 29.2, Goff 16.8); expected
-  **153.6–114.6**; no starter of ours tagged. Lineup: Goff · Taylor, C. Brown · London, Collins · Fannin · FLEX Swift,
-  Flowers · K Little · JAX. Bench Mahomes, Stevenson, Tate, Hockenson, Deebo, CHI. IR Maye (Out, fractured fibula).
-  Shrader → Cam Little was done Thu 11-26 11:18 from Briggsy's account (no drop owed for week 13's K any more).
-  - **Sun 11-29 ~11:30 ET: inactives for the 1:00 games.** Taylor, Brown, London, Collins, Flowers, Little and the JAX
-    DEF all kick off at 1:00. `python scripts/gameday_check.py --stdout` reads it live; no scheduled task runs it.
-  - **Sun ~6:50 PM: Fannin (CLE, SNF 8:20 vs LV).** Every bench body plays at 1:00-4:25 and is locked by then, so a
-    Fannin scratch can only be covered by a free agent from LV/CLE/CAR/TB (an add needs a drop: Briggsy names it).
-- **Week 13 (ESPN, pulled 11-27): byes BAL, IND, LV, NYJ, so Taylor and Flowers sit.** Covered with no add: RB Brown,
-  Swift · WR London, Collins · TE Fannin · FLEX Stevenson + one of Tate/Deebo/Hockenson · K Little (JAX @ CHI). **Our two
-  DEFs play EACH OTHER** (JAX @ CHI, Sun 1:00); a stream is worth a look. **QB: Mahomes plays Thu 12-03 8:15 PM @LAR**,
-  Goff Sun 1:00 @ATL. If Mahomes is the call, he goes in before Thu 8:15. Waivers clear Wed ~03:15 ET, so claims go in
-  Tuesday: run `external_projections.py --week 13` then. Week 14 byes ARI, DAL: none of ours.
+- **9-5, the 3 seed, vs Cltchiefs (Nayan, roster 8, the 6 seed).** Single elimination, weeks 15-16-17. Hunter (5 seed) plays
+  BuschLight420; byes: RMonk9 (1), kblizzy23 (2). Re-seeding is believed on (`playoff_seed_type: 1`), which would give
+  us kblizzy23 in week 16 and Hunter only in week 17. Confirm it from `/winners_bracket` after week 15.
+- **Lineup SET and confirmed on `/rosters`:** Ward · C. Brown, Taylor · London, Collins · Fannin · FLEX Flowers, Tate ·
+  K Little · SEA. Bench Goff, Mahomes (Q, hamstring), Stevenson, Swift, Deebo (Q, shoulder), Hockenson. 16 + 0 IR.
+  Three-site total 143.5; Nayan's best lineup 132.3 with Parker Washington, 128.8 without.
+- **Checks left this week (nothing on a schedule, each one is run by hand):**
+  - **Thu 12-17 before 8:15 PM:** Deebo's status. Out = move him to IR, which opens a roster spot. Do NOT drop him
+    before kickoff: a drop clears in about 23 hours, and Nayan would start him.
+  - **Fri 12-18:** Lawrence (concussion protocol). If he is out, compare K Jason Sanders (free, NYJ @ ARI Sun 4:05)
+    with Little (Sun 1:00). Also the Titans report: Ward's tackles Latham (shoulder) and Moore (biceps). Both out =
+    look at Anthony Richardson (free on 12-16) or Mahomes.
+  - **Sat 12-19 before 8:20 PM:** Swift or Collins in the last flex, a coin flip on 12-16. SEA locks Sat 5:00 PM.
+  - **Sun 12-20 ~11:30 AM:** inactives; nine starters kick off at 1:00. Late fill-ins: Hockenson (Sun 8:20), Stevenson (Mon).
+- **If we win, claims go in Tue 12-22** (they clear Wed 12-23 ~03:15 ET). Week 16 QB on 12-16 numbers: Ward 19.5, Goff
+  19.1, Mahomes 17.9. Week 17: Mahomes. Henderson (NE) is due back from IR and would cut Stevenson's work.
 
 - **The four scheduled jobs are RETIRED (Briggsy, 2026-12-13: "feud jobs are retired - they've served their
   mission").** The mule, the draft watcher, the newsletter and game day are installed on no machine and never go
@@ -47,8 +48,6 @@
   `git log -1 --format=%cs -- <path>`, and keep the disk time only for a file git reports as modified or untracked.
   Nothing reads the draft board until the 2027 draft, so this waits for the next Feud session.
 
-- 🚨 **IR lock:** if Maye's tag ever changes from Out, Sleeper silently blocks EVERY lineup swap until he leaves IR
-  (skill: *An ineligible man in an IR slot*), and the roster is full (16 + 1 IR), so leaving IR needs a drop first.
 - **`scripts/trade_eval.py`:** the fixture `tests/fixtures/trade_eval_kaeperni_20261022.json.gz` can never be
   re-made — it holds the 10-22 projections `TestThePublishedNumber` pins. Don't delete or regenerate it.
 - **`tests/fixtures/gameday_tnf_wk8.json` and `gameday_espn_status.json`'s `tnf_wk8` are one-time captures that can
@@ -61,8 +60,7 @@
 
 ## Ranked next
 
-1. **Week 12 Sunday, then week 13's Tuesday prep** (both in START HERE). **Keep the laptop on the charger** Sat–Mon
-   (dead-battery landmine below).
+1. **This week's four checks, then week 16's Tuesday claims** (START HERE).
 2. **Optional: make `--search` fast again without moving a number.** It takes 355-373 s for 2,736
    packages on the frozen night (72 s before swaps repeated) and peaks at **2.7 GB** even with the
    memos emptied per give (measured 10-23; a reviewer measured ~1 GB on the one-swap code). Fine on
@@ -81,11 +79,7 @@
    check is §2 and done). Inputs are all in the inbox (`sleeper_transactions.json`,
    `sleeper_rosters.json`, `sleeper_state.json`, trending add/drop). Waivers clear **Wed ~03:15 ET**,
    measured twice (09-16, 09-23). Read Hunter's transaction log first, every Wednesday.
-4. **Byes — plan the week before** (re-derived 2026-11-27 from ESPN's weeks 12-14 schedule against live `/rosters`;
-   re-derive after any roster move):
-   - **Week 13** (BAL, IND, LV, NYJ): Taylor, Flowers; covered without an add (START HERE). · **Week 14** (ARI, DAL): nobody.
-   - Hunter later (10-23 read, not re-derived): wk 13 G. Wilson, B. Allen, BAL DEF · wk 14 McBride, Allgeier.
-   - Playoffs 6 of 8, weeks 15-17.
+4. **Byes are over** (every team plays weeks 15-17).
 5. **Next August, before the 2027 draft:** the draft-era payloads still owed at the board refresh
    (long-TD curve fold; the Wan'Dale / Michael Wilson board-membership look) and the five draft-era
    tests re-arm on their own (`draft_era_cache_or_skip`, `draft_era_pool_or_skip`). Start from

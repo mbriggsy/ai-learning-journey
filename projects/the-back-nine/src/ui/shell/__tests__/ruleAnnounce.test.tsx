@@ -314,7 +314,7 @@ describe('Gap 9’s U9: the lead’s announcement names the rule', () => {
     view.rerender(element(answerAt(8, 'on-track')))
     await new Promise((r) => setTimeout(r, 50))
     rec.stop()
-    const lead = leadAsEntered(copy.outcomeOnTrack, verdictReadingText('on-track', 8), 'Floor and Ceiling', false)
+    const lead = leadAsEntered(copy.outcomeOnTrack, verdictReadingText('on-track', 8), 'Floor and Ceiling', null)
     expect(lead).toContain('futures your plan covers with spending as entered, without Floor and Ceiling.')
     expect(rec.spoken, `spoken: ${JSON.stringify(rec.spoken)}`).toEqual([lead])
   })

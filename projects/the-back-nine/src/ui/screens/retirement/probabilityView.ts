@@ -50,6 +50,7 @@ import {
   type DateRuleOutcome,
   type DateTrackOutcome,
   type Headline, type RuleAfterRunOutBase, type RuleDeepestLevel, type RuleDeepestRanOut, type RuleLimitBase, type RuleLimitSpan, type RuleLimitsMet,
+  type OutcomeState,
   type SavedRecommendationV3,
   type SpendingRuleFacts,
   type SpendingRuleSummary,
@@ -1114,20 +1115,46 @@ export function ruleLower(summary: Extract<SpendingRuleSummary, { kind: 'read' }
   return r !== null && o !== null && r.n < o.n
 }
 
-/** Does the all-retired answer's own headline run read your plan's rule count lower than your plan's count as entered
- *  (R23's one exception, on the two surfaces that run feeds: the shared lead and Snapshot's ring card)? */
-export function planRuleLower(answer: MemoryModelSnapshot['answer']): boolean {
-  if (answer.kind !== 'headline') return false
+/** Your plan's reading with its rule, where the all-retired answer's own headline run reads it at a LOWER printed count than
+ *  your plan's as entered; null everywhere else. R23 as amended (the lower-count council, 2026-12-16,
+ *  `docs/decisions/spending-rule-council-lower-count.md`) lets the two surfaces that run feeds, the shared lead and
+ *  Snapshot's ring card, print that count and its grade; handing out the reading only here keeps a count that is the same
+ *  or higher (R13's case) from ever reaching them. */
+export function planRuleLower(answer: MemoryModelSnapshot['answer']): Headline | null {
+  if (answer.kind !== 'headline') return null
   const plan = planReadingFor(answer)
   const summary = headlineExtras(answer.result)?.rule
-  return summary?.kind === 'read' && plan?.kind === 'headline' && ruleLower(summary, plan.headline)
+  return summary?.kind === 'read' && plan?.kind === 'headline' && ruleLower(summary, plan.headline) ? summary.headline : null
+}
+
+/** A lower reading's two words: the count as every count prints, and the engine's own tag for it, inside a sentence (never a
+ *  band worked out here from the count). */
+export function ruleLowerWords(lower: Headline): { readonly count: string; readonly state: string } {
+  const wordKey = OUTCOME_PRESENTATION[lower.outcomeState].verdictWordKey
+  // `ruleLower` takes a reading with a count, and every state with a count has its word.
+  if (wordKey === null) throw new Error(`ruleLowerWords: a lower count in a state with no word (${lower.outcomeState})`)
+  return { count: verdictReadingText(lower.outcomeState, lower.xOfTen.value), state: copy[wordKey].toLowerCase() }
 }
 
 /** THE SHARED LEAD'S AS-ENTERED FORM (R11, R23; gap 9's U9, D3): one composer for the Analysis tabs' lead and the pinned
  *  lead (Cash Flows' intro box, the Shell's announcement of the lead on every screen, the failure page), so the two can
  *  never part. `lower`: {@link planRuleLower}. */
-export function leadAsEntered(word: string, reading: string, rule: string, lower: boolean): string {
-  return (lower ? slots.probabilityLeadAsEnteredLower : slots.probabilityLeadAsEntered)(word, reading, rule)
+export function leadAsEntered(word: string, reading: string, rule: string, lower: Headline | null): string {
+  if (lower === null) return slots.probabilityLeadAsEntered(word, reading, rule)
+  const { count, state } = ruleLowerWords(lower)
+  return slots.probabilityLeadAsEnteredLower(word, reading, rule, count, state)
+}
+
+/** The form both hosts of that lead hold hidden (the Analysis tabs and the pinned box), so a landing never moves the page by
+ *  a line: the one with a lower count, every count being as wide as another (tabular digits), under the plan's own state.
+ *  But Floor and Ceiling under "More than covered" holds the as-entered form (the lower-count council, 2026-12-16): its
+ *  count form is wider than the laptop's line (1,167.6 px of 1,152, measured on a bare page), no seed reaches that pair,
+ *  and holding it would give every such plan an empty second line on five tabs. If one is reached, it takes the line. */
+export function leadReserveAsEntered(state: OutcomeState, word: string, reading: string, style: SpendingStyleKind): string {
+  const rule = styleName(style)
+  return style === 'floor-and-ceiling' && state === 'over-funded'
+    ? slots.probabilityLeadAsEntered(word, reading, rule)
+    : slots.probabilityLeadAsEnteredLower(word, reading, rule, slots.xOfTen(6), copy.outcomeOffTrack.toLowerCase())
 }
 
 /** The still-working form: the date lead, then that it reads spending as entered, without your plan's rule (the rule the
@@ -2889,10 +2916,13 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
     // style (U10's walk, B-W2 and C-W7); a plan with no style reads as before.
     const verdict = raw === null ? null : composeVerdictReading(raw, spend, firstYear, clauseRules, loans, planRuleName, ending)
     // R11, R23 (gap 9's U7): where the plan holds a style, the lead heading all five tabs names its count as your plan with
-    // spending as entered, without the rule, and says the rule's reading is lower where the headline's own run reads it so. The
+    // spending as entered, without the rule, and gives the rule's count and grade where the headline's own run reads it lower
+    // (the lower-count council, 2026-12-16; the other tabs' pointer then names what the rule does to spending). The
     // "where" clause rides the values-note row (measured: the merged lead wrapped). The lead's widest form is held
     // hidden under it, so a new reading never moves the page by a line. A plan with no style reads as before.
     const planLower = planRuleLower(answer)
+    // Neither half reads your plan (a kept what-if on the right, a what-if on the left).
+    const noHalf = rightPick !== 'plan' && alt.kind !== 'empty'
     intro = {
       ...(elevated.view.refiguring === true ? { eyebrow: copy.answerRefiguringVerdict } : {}),
       lead:
@@ -2903,7 +2933,7 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
             : `${verdict.word}: ${verdict.reading} ${copy.confidenceCoverageCaption}.`,
       ...(verdict !== null && planRuleName !== undefined
         ? {
-            leadReserve: leadAsEntered(verdict.word, verdict.reading, planRuleName, true),
+            leadReserve: leadReserveAsEntered(answer.result.headline.outcomeState, verdict.word, verdict.reading, planStyle!),
             // Where your plan's reading with its rule is (U11 round 1, C2): the right half's first row on your plan; the
             // left half's while its empty bundle reads your plan beside a kept what-if; and where neither half reads your
             // plan, no row on the page shows it, so the clause says what does (Your plan picked on the right).
@@ -2914,8 +2944,17 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
                   : alt.kind === 'empty'
                     ? slots.probabilityRuleWhereHereLeft(planRuleName)
                     : slots.probabilityRuleWhereNoHalf(planRuleName, true),
-              elsewhere: rightPick !== 'plan' && alt.kind !== 'empty' ? slots.probabilityRuleWhereNoHalf(planRuleName, false) : slots.probabilityRuleWhere(planRuleName),
-              ...(planRuleChartShown ? { details: slots.probabilityRuleWhereDetails(planRuleName), detailsOpen: slots.probabilityRuleWhereDetailsOpen(planRuleName) } : {}),
+              ...(planLower !== null
+                ? {
+                    elsewhere: slots.probabilityRuleSpendingWhere(planRuleName, noHalf ? 'noHalf' : 'elsewhere'),
+                    ...(planRuleChartShown
+                      ? { details: slots.probabilityRuleSpendingWhere(planRuleName, 'details'), detailsOpen: slots.probabilityRuleSpendingWhere(planRuleName, 'detailsOpen') }
+                      : {}),
+                  }
+                : {
+                    elsewhere: noHalf ? slots.probabilityRuleWhereNoHalf(planRuleName, false) : slots.probabilityRuleWhere(planRuleName),
+                    ...(planRuleChartShown ? { details: slots.probabilityRuleWhereDetails(planRuleName), detailsOpen: slots.probabilityRuleWhereDetailsOpen(planRuleName) } : {}),
+                  }),
             },
           }
         : {}),

@@ -69,10 +69,13 @@ import { claimStrategies } from '../src/ui/screens/retirement/socialSecurityView
  *  - `calibration:<key>` — Tax → Tax Strategies → Calibration (the fill-to-a-line plan's U8, walked by its U9): the chart
  *    it opens on and each other chart its switcher offers (`calibration-<chart>`), then the Medicare chart three years on
  *    (`calibration-medicare-later`); `charts.json` lists what was offered.
+ *  - `lower:<key>` — a retired household saved on Guardrails with a typed starting share that makes its money last in fewer
+ *    futures (the lower-count council, 2026-12-16; `LOWER_START` holds each one's share): every surface that gives that
+ *    count or points past it (`lower-…`), and `lead.json`, the lead's words and the lines it takes on each Analysis tab.
  */
 
 interface Target {
-  readonly kind: 'seed' | 'vault' | 'intake' | 'solve' | 'calibration'
+  readonly kind: 'seed' | 'vault' | 'intake' | 'solve' | 'calibration' | 'lower'
   readonly key: string
 }
 
@@ -90,8 +93,8 @@ function parseTargets(): Target[] {
   const raw = process.env.CADDIE_TARGETS ?? (process.env.CADDIE_SEED !== undefined ? `seed:${process.env.CADDIE_SEED}` : 'seed:retired')
   return raw.split(',').map((entry) => {
     const [kind, key] = entry.trim().split(':')
-    if ((kind !== 'seed' && kind !== 'vault' && kind !== 'intake' && kind !== 'solve' && kind !== 'calibration') || key === undefined || key === '') {
-      throw new Error(`bad CADDIE_TARGETS entry "${entry}" — expected seed:<key>, vault:<key>, intake:new, solve:<key> or calibration:<key>`)
+    if ((kind !== 'seed' && kind !== 'vault' && kind !== 'intake' && kind !== 'solve' && kind !== 'calibration' && kind !== 'lower') || key === undefined || key === '') {
+      throw new Error(`bad CADDIE_TARGETS entry "${entry}" — expected seed:<key>, vault:<key>, intake:new, solve:<key>, calibration:<key> or lower:<key>`)
     }
     if (kind === 'intake' && key !== 'new' && key !== 'working') {
       const why = RETIRED_INTAKE[key]
@@ -2342,6 +2345,79 @@ async function walkLostFuture(page: Page, outDir: string): Promise<void> {
   await captureRuleCharts(page, outDir, 87, 'guardrails-lost', slots.rdGuardrailsOf(self), 'guardrails', lead, bothOut, later)
 }
 
+/** `lower:<key>`'s typed starting shares (a percent), each measured to lower the printed count (b9-111, 2,000 futures): the
+ *  walked household (7 of 10 to 4, the typical future far under the plan), one whose plan is more than covered (better than
+ *  9 in 10 to 9 of 10, the typical future about three and a half times the plan), and one whose count drops one step while most of
+ *  the futures that last spend under the plan (6 of 10 to 5). */
+const LOWER_START: Readonly<Record<string, string>> = { budgetguardrails: '8', healthss: '8', healthgap: '7' }
+
+/** `lower:<key>`: the plan saved on Guardrails at that share, then Snapshot, Probability, Savings (the plain pointer),
+ *  Retirement Details on its first chart and on the rule's own, and Cash Flows, each proved by the words it owes. */
+async function walkLowerCount(page: Page, key: string, outDir: string): Promise<void> {
+  const G = copy.spendStyleGuardrails
+  const self = copy.probabilityPlanTitle.toLowerCase()
+  const share = LOWER_START[key]
+  if (share === undefined) throw new Error(`lower:${key}: no typed share known to lower its count (LOWER_START)`)
+  await gotoSeedFinal(page, key)
+  await showPage(page, hashOf('profile-expenses'), 'profile-expenses')
+  await page.locator('main.result [data-profile-card="living"]').click()
+  const dialog = page.getByRole('dialog', { name: copy.profileKindLiving })
+  await expect(dialog, 'the Living card opened no drawer').toBeVisible({ timeout: 30_000 })
+  await page.waitForTimeout(600)
+  await dialog.locator('[data-choice-group="living-style"] label[data-choice="guardrails"]').click()
+  // A plan with no budget is asked what has to hold: six tenths of its spending, as the measurement held.
+  const hold = dialog.getByRole('textbox', { name: new RegExp(`^(${slots.spendStyleHoldLabel('month')}|${slots.spendStyleHoldLabel('year')})`) })
+  const draft = DEV_SEEDS[key as keyof typeof DEV_SEEDS] as { annualSpendingReal?: number; budget?: unknown }
+  if (draft.budget === undefined) {
+    await expect(hold, 'no hold question on a plan with no budget').toBeVisible()
+    const monthly = (await dialog.getByRole('textbox', { name: slots.spendStyleHoldLabel('month') }).count()) > 0
+    await hold.fill(String(Math.round((0.6 * draft.annualSpendingReal!) / (monthly ? 12 : 1))))
+    await hold.press('Tab')
+  }
+  await dialog.locator('[data-choice-group="guardrails-start"] label[data-choice="typed"]').click()
+  const typed = dialog.getByRole('textbox', { name: copy.spendStyleStartOwnLabel })
+  await typed.fill(share)
+  await typed.press('Tab')
+  await saveLivingDrawer(page, dialog)
+
+  const main = page.locator('main.result')
+  const leads: Record<string, unknown> = {}
+  /** The lead as drawn, and how many lines it and its held form take. */
+  const readLead = async (at: string): Promise<string> => {
+    const read = await page.locator('[data-intro-lead]').evaluate((p) => {
+      const lines = (el: Element): number => Math.round(el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight))
+      const [shown, held] = [...p.children]
+      return { words: (shown as HTMLElement).innerText, lines: lines(shown!), heldLines: held === undefined ? null : lines(held), where: document.querySelector('[data-intro-where]')?.textContent ?? '' }
+    })
+    leads[at] = read
+    return read.words
+  }
+  // The words after "with it," are the engine's: the walk proves the sentence's fixed runs, then that a count is there.
+  const after = `without ${G}; with it, `
+  await showPage(page, hashOf('snapshot'), 'snapshot')
+  await captureProved(page, path.join(outDir, 'lower-1-snapshot'), `Snapshot on a plan whose count ${G} lowers`, [after, `How much ${G} changes your spending`], main)
+  await showPage(page, hashOf('probability'), 'probability')
+  await ruleRowsRead(page, 'the lower-count plan')
+  await captureProved(page, path.join(outDir, 'lower-2-probability'), 'Probability on the same plan: the lead’s two counts over the ring and its first row', [after, slots.probabilityRuleRow(G, '')], main)
+  expect(await readLead('probability'), 'the lead gives no count for the rule').toMatch(/with it, \d of 10 last, [a-z ]+\.$/)
+  await pickTab(page, copy.analysisSavingsTab)
+  await expect(page.locator('main.result [aria-busy="true"]')).toHaveCount(0, { timeout: PAGE_RUNS_MS })
+  await captureProved(page, path.join(outDir, 'lower-3-savings'), 'Analysis → Savings: the lead and its pointer', [after, slots.probabilityRuleSpendingWhere(G, 'elsewhere')], main)
+  await readLead('savings')
+  await pickTab(page, copy.retirementDetailsTab)
+  await expect(page.locator('main.result [aria-busy="true"]')).toHaveCount(0, { timeout: PAGE_RUNS_MS })
+  await captureProved(page, path.join(outDir, 'lower-4-details'), 'Analysis → Retirement Details on its first chart: the lead and its pointer', [after, slots.probabilityRuleSpendingWhere(G, 'details')], main)
+  await readLead('retirement-details')
+  await showAnalysisChart(page, 'retirement-details', slots.rdGuardrailsOf(self))
+  await settleLayout(page)
+  await captureProved(page, path.join(outDir, 'lower-5-details-rule'), 'Analysis → Retirement Details on the rule’s own charts', [after, slots.probabilityRuleSpendingWhere(G, 'detailsOpen')], main)
+  await readLead('rule-chart')
+  await showCashFlows(page, copy.probabilityPlanTitle)
+  await captureProved(page, path.join(outDir, 'lower-6-cash-flows'), 'Cash Flows: the pinned lead with the rule’s count over a table drawn without it', [after, slots.ruleScopePlan(G, slots.ruleScopePlanWhere(G, true), 'table', true)], page.locator('body'))
+  fs.writeFileSync(path.join(outDir, 'lead.json'), JSON.stringify(leads, null, 2))
+  console.log(`[caddie] lower:${key} ${JSON.stringify(leads)}`)
+}
+
 /** The open drawer shut by Cancel, its changes dropped. */
 async function cancelDrawer(page: Page, dialog: Locator): Promise<void> {
   await dialog.getByRole('button', { name: copy.profileDrawerCancel, exact: true }).click()
@@ -3038,6 +3114,7 @@ for (const target of TARGETS) {
         else if (target.kind === 'intake') await (target.key === 'working' ? walkIntakeWorking(page, outDir) : walkIntakeNew(page, outDir))
         else if (target.kind === 'solve') await walkSolve(page, target.key, outDir)
         else if (target.kind === 'calibration') await walkCalibration(page, target.key, outDir)
+        else if (target.kind === 'lower') await walkLowerCount(page, target.key, outDir)
         else await walkSeed(page, target.key, outDir)
         // A walk split in two (`CADDIE_NO_EXTRAS`, then `CADDIE_EXTRAS_ONLY`) keeps each half's console apart.
         const consoleFile = target.kind !== 'seed' ? 'console.json' : EXTRAS_ONLY ? 'console-extras.json' : NO_EXTRAS ? 'console-pages.json' : 'console.json'

@@ -5,7 +5,7 @@ import type { DateSearchOutcome, DateTrackOutcome } from '@shared/model'
 import { DEV_SEEDS } from '../../devSeeds'
 import { copy, slots } from '../../copy'
 import { pinnedLines, reserveForms } from '../pinnedLines'
-import { guardrailsAtDefaults } from '@intake/spendingRuleDefaults'
+import { floorCeilingAtDefaults, guardrailsAtDefaults } from '@intake/spendingRuleDefaults'
 import { verdictReadingText } from '../../verdictSentence'
 
 /**
@@ -90,17 +90,19 @@ describe('gap 9’s U9 (D3): on a plan that holds a style the pinned lead is the
     }) as unknown as ModelAnswer
   const snapOf = (answer: ModelAnswer): MemoryModelSnapshot => ({ ...snapshotOf(answer), draft: (answer as { draft: typeof styled }).draft })
 
-  it('all retired: the shared composer’s lead, with its "lower" clause only where the headline’s own run reads it lower', () => {
+  it('all retired: the shared composer’s lead, with the rule’s count and grade only where the headline’s own run reads it lower', () => {
     const reading = verdictReadingText('on-track', 9)
     expect(pinnedLines(snapOf(headlineOf(styled, 9, 9)), 2026).lead).toBe(`${copy.outcomeOnTrack}: ${reading} futures your plan covers with spending as entered, without Guardrails.`)
     expect(pinnedLines(snapOf(headlineOf(styled, 9, 8)), 2026).lead).toBe(
-      `${copy.outcomeOnTrack}: ${reading} futures your plan covers with spending as entered, without Guardrails; with it, the count is lower.`,
+      `${copy.outcomeOnTrack}: ${reading} futures your plan covers with spending as entered, without Guardrails; with it, 8 of 10 last, on track.`,
     )
     expect(pinnedLines(snapOf(headlineOf(DEV_SEEDS.retired, 9)), 2026).lead, 'no style: as it was').toBe(`${copy.outcomeOnTrack}: ${reading}`)
-    // The reserve holds the widest styled form (the lower clause), so the box never grows at a landing.
+    // The reserve holds the form with the rule's count (the Analysis lead's own helper), so the box never grows at a landing.
     const leads = reserveForms(snapOf(headlineOf(styled, 9)), 2026).leads
     expect(leads).toHaveLength(5)
-    expect(leads.every((l) => l.endsWith('without Guardrails; with it, the count is lower.'))).toBe(true)
+    expect(leads.every((l) => l.endsWith('without Guardrails; with it, 6 of 10 last, off track.'))).toBe(true)
+    const fc = reserveForms(snapOf(headlineOf({ ...styled, spendingStyle: floorCeilingAtDefaults() } as unknown as typeof styled, 9)), 2026).leads
+    expect(fc.filter((l) => l.endsWith('without Floor and Ceiling.')).map((l) => l.split(':')[0])).toEqual([copy.outcomeOverFunded])
   })
 
   it('still working: the date lead’s as-entered tail, and the reserve’s leads in the same form', () => {

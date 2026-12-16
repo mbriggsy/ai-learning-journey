@@ -15,7 +15,7 @@ import { blockedLeadFor, missingFactLines } from '@intake/missingFacts'
 import { missingRequiredFacts, type MissingFact } from '@intake/intakeMap'
 import type { MemoryModelSnapshot } from '@store/memoryModel'
 import type { OutcomeState } from '@shared/model'
-import { dateLeadAsEntered, leadAsEntered, planRuleLower } from '../screens/retirement/probabilityView'
+import { dateLeadAsEntered, leadAsEntered, leadReserveAsEntered, planRuleLower } from '../screens/retirement/probabilityView'
 import { planRuleName } from '../spendingStyleName'
 
 const OUTCOME_WORDS: Readonly<Record<Exclude<OutcomeState, 'indeterminate'>, string>> = {
@@ -62,7 +62,7 @@ export function pinnedLines(snapshot: MemoryModelSnapshot, wallCalendarYear: num
     const state = answer.result.headline.outcomeState
     // Indeterminate is an answer with no reading yet, said in the ring's own words (never "isn't ready" over rows).
     // R23 (gap 9's U9, D3): on a plan that holds a style, the Analysis tabs' own as-entered lead, from the one composer
-    // (its "lower" clause where the headline's own run reads the rule's count lower).
+    // (with the rule's count and grade where the headline's own run reads that count lower).
     const rule = planRuleName(answer.draft)
     const reading = state === 'indeterminate' ? null : { word: OUTCOME_WORDS[state], text: verdictReadingText(state, answer.result.headline.xOfTen.value) }
     const lead = reading === null ? copy.snapshotRingNoReading : rule === null ? `${reading.word}: ${reading.text}` : leadAsEntered(reading.word, reading.text, rule, planRuleLower(answer))
@@ -126,10 +126,10 @@ export function reserveForms(snapshot: MemoryModelSnapshot, wallCalendarYear: nu
   }
   if (answer.kind === 'headline') {
     const states = Object.keys(OUTCOME_WORDS) as (keyof typeof OUTCOME_WORDS)[]
-    // A styled plan's lead takes the as-entered form at its widest (the "lower" clause), so the box never grows at a landing.
-    const rule = planRuleName(answer.draft)
+    // A styled plan's lead takes the as-entered form the Analysis tabs hold (one helper), so the box never grows at a landing.
+    const style = answer.draft.spendingStyle?.style
     return {
-      leads: states.map((state) => (rule === null ? `${OUTCOME_WORDS[state]}: ${verdictReadingText(state, 9)}` : leadAsEntered(OUTCOME_WORDS[state], verdictReadingText(state, 9), rule, true))),
+      leads: states.map((state) => (style === undefined ? `${OUTCOME_WORDS[state]}: ${verdictReadingText(state, 9)}` : leadReserveAsEntered(state, OUTCOME_WORDS[state], verdictReadingText(state, 9), style))),
       seconds: [],
     }
   }

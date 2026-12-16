@@ -1918,7 +1918,7 @@ describe('the plan as entered runs out on the chart: the dashed line draws what 
   const FC: SpendingRule = { style: 'floor-and-ceiling', lowerShare: 0.15, upperShare: 0.2, holdFigureReal: 40_000 }
   const both = <T,>(v: T) => ({ steady: v, rough: v })
   const out = (t: number): LedgerYearRow => ({ ...ROW(t, {}), ranOut: true }) as LedgerYearRow
-  const drawn = [0, 1, 2, 3].map((t) => ROW(t, { livingTaken: 50_000, bounds: { lower: 51_000, upper: 72_000 } }))
+  const drawn = [0, 1, 2, 3].map((t) => ROW(t, { livingTaken: 50_000, bounds: { lower: 51_000, upper: 69_000 } }))
   const paidLane = (enteredOut: number, living: readonly number[]) => ({ ...fixtureRows(drawn), enteredRanOut: both(year(enteredOut)), enteredLivingPaid: both({ fromYear: year(0), living }) })
   const dashed = (v: { readonly spend: GuardrailsChartView['spend'] }) => v.spend.lines.find((l) => l.id === 'entered')!.points.map((p) => p.value)
   const runOutMark = (v: { readonly spend: GuardrailsChartView['spend'] }) => v.spend.marks.filter((m) => m.id === 'entered-out')
@@ -1942,7 +1942,7 @@ describe('the plan as entered runs out on the chart: the dashed line draws what 
       `Year ${year(3)}: living spending ~$50,000 with Guardrails, ~$12,000 as entered. With the spending you entered, the money had run out in ${year(2)}, so ~$12,000 is what that year paid.`,
     ])
     expect(fc.spend.taken.at(-1)!.point).toBe(
-      `Year ${year(3)}: living spending ~$50,000 with Floor and Ceiling, ~$12,000 as entered; lower limit ~$51,000, upper limit ~$72,000. With the spending you entered, the money had run out in ${year(2)}, so ~$12,000 is what that year paid.`,
+      `Year ${year(3)}: living spending ~$50,000 with Floor and Ceiling, ~$12,000 as entered; lower limit ~$51,000, upper limit ~$69,000. With the spending you entered, the money had run out in ${year(2)}, so ~$12,000 is what that year paid.`,
     )
     expect(g.spendNotes).toContain(note)
     // Floor and Ceiling's limits stay shares of what was entered, and the note says so.

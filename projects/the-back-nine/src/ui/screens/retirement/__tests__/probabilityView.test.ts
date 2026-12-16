@@ -1449,8 +1449,24 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
     const lowerNoCause = view(G_PLAN, runWith(headline(7, 'borderline'), read({ ...G_FACTS, lostFutures: 40, lostFuturesAbovePlan: 0 }, headline(5, 'borderline'))))
     expect(lowerNoCause.sharedRule?.caption).toBe(`With Guardrails, the count is lower than your plan reads without it. ${REACTS} ${POINTER}`)
     for (const v of [lowerRaises, lowerNoCause]) expect(v.sharedRule?.caption, 'no figure beside a lower count').not.toMatch(/\$|%/)
-    // The lead says the rule's reading is lower (R23's one exception).
-    expect(lowerRaises.intro.lead).toBe('On the line: 7 of 10 futures your plan covers with spending as entered, without Guardrails; with it, the count is lower.')
+    // The lead gives the rule's count and its own grade (the lower-count council, 2026-12-16), and the pointer then names
+    // what the rule does to spending, since the reading it used to offer is already read.
+    expect(lowerRaises.intro.lead).toBe('On the line: 7 of 10 futures your plan covers with spending as entered, without Guardrails; with it, 5 of 10 last, on the line.')
+    expect(lowerRaises.intro.where).toEqual({
+      here: 'Your plan’s reading with Guardrails is the first row under your plan’s ring.',
+      elsewhere: 'What Guardrails does to spending is on the Probability tab.',
+      details: 'What Guardrails does to spending is on Probability; its chart is in this tab’s menu.',
+      detailsOpen: 'What Guardrails does to spending is on Probability.',
+    })
+    const leadOf = (plan: Headline, rule: Headline) => view(G_PLAN, runWith(plan, read(G_FACTS, rule))).intro.lead
+    const WITHOUT = 'futures your plan covers with spending as entered, without Guardrails'
+    // The two ends: none of them last, and a plan at the ceiling whose rule reads 9 of 10 (never false gloom).
+    expect(leadOf(headline(7, 'borderline'), headline(0, 'off-track'))).toBe(`On the line: 7 of 10 ${WITHOUT}; with it, 0 of 10 last, off track.`)
+    expect(leadOf(headline(10, 'over-funded'), headline(9, 'on-track'))).toBe(`More than covered: better than 9 in 10 ${WITHOUT}; with it, 9 of 10 last, on track.`)
+    // The grade is the engine's own tag for the rule's reading, never the plan's and never worked out from the count.
+    expect(leadOf(headline(6, 'off-track'), headline(5, 'already-failing'))).toBe(`Off track: 6 of 10 ${WITHOUT}; with it, 5 of 10 last, already short.`)
+    // A count that is the same or higher never prints here (R13's case).
+    for (const n of [7, 8, 10]) expect(leadOf(headline(7, 'borderline'), headline(n, 'on-track')), String(n)).toBe(`On the line: 7 of 10 ${WITHOUT}.`)
   })
 
   it('neither figure below the plan: the caption says so plainly; a drift that rounds to 100% is no price, so the 1-in-10 low year leads (H5)', () => {
@@ -1485,7 +1501,12 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
 
   it('the lead (R11, R23): with a style it names the plan with spending as entered, without the rule; the "where" clause in two forms (H10, H11); with none it reads as before', () => {
     expect(gView.intro.lead).toBe('On the line: 7 of 10 futures your plan covers with spending as entered, without Guardrails.')
-    expect(gView.intro.leadReserve).toBe('On the line: 7 of 10 futures your plan covers with spending as entered, without Guardrails; with it, the count is lower.')
+    expect(gView.intro.leadReserve).toBe('On the line: 7 of 10 futures your plan covers with spending as entered, without Guardrails; with it, 6 of 10 last, off track.')
+    // Floor and Ceiling under "More than covered": that form wraps at his window and no seed reaches it, so the as-entered
+    // form is what is held (the lower-count council: a reached pair would take the ruled second line).
+    const ceiling = { plan: headline(10, 'over-funded'), held: 'More than covered: better than 9 in 10 futures your plan covers with spending as entered, without ' }
+    expect(view(FC_PLAN, runWith(ceiling.plan, read(FC_FACTS, ceiling.plan))).intro.leadReserve).toBe(`${ceiling.held}Floor and Ceiling.`)
+    expect(view(G_PLAN, runWith(ceiling.plan, read(G_FACTS, ceiling.plan))).intro.leadReserve).toBe(`${ceiling.held}Guardrails; with it, 6 of 10 last, off track.`)
     expect(gView.intro.where).toEqual({
       here: 'Your plan’s reading with Guardrails is the first row under your plan’s ring.',
       elsewhere: 'Your plan’s reading with Guardrails is on the Probability tab.',

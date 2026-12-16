@@ -24,6 +24,12 @@ count first; the first sitting's named fallback ("with spending as entered; with
 leaves room for "your". The count of "more" is fact 3's two counts, net: the futures only the rule loses less the few only it
 saves. The non-lower lead is unchanged (", without Guardrails.").
 
+**Read cold again the same day** (run `wf_a48c593c-bf6`, the same nine seats): all nine take the rule for "something this
+couple chose" (none did before "your") and all nine say it makes the money last in fewer futures. The main form has no
+stumble of its own left. **The ceiling form has one, in all six of its reads:** "…run out of money, which reads on track"
+sounds as if running out is on track. Its fix is written on the register's entry. What every household still meets is the big
+ring, which shows the count without the rule: that is the Tier 3 entry, and his.
+
 ## The second sitting, the same day: the words (council `wf_d078584f-b5d`, 7 of 10, executed)
 
 Seven seats, light (the clerk, the Honesty Hawk, the advocate, the craftsman, the architect, the red team, the chair; no

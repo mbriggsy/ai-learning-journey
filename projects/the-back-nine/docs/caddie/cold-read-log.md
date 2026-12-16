@@ -25,6 +25,27 @@ one-way doors, framing-level forks, or genuine pilot doubt — reason logged) ·
 
 ---
 
+## 2026-12-16 (b9-111) — where the chosen spending rule lowers the count: the headline's second half, read cold three times with a rewording after each of the first two — walks `temp/caddie/b9-111-lower`, `-lower-2`, `-lower-3` (the walker's `lower:<key>`), REAL+PHONE; the full panel `wf_5a461404-ec5` (three households, six seats each, refuters), then nine short seats twice (`wf_7daaefe5-6f9`, `wf_a48c593c-bf6`), Opus xhigh, de-authored, 0 errors
+
+**surface:** the shared Analysis lead on every tab and over Cash Flows, its pointer, and Snapshot's ring card, on `budgetguardrails` saved with a typed 8% start (7 of 10, then 4), `healthss` at 8% and 6% (better than 9 in 10, then 9 of 10) and `healthgap` at 7% (6 of 10, then 5).
+
+**What the reads settled, by the words on screen:**
+- *"…without Guardrails; with it, 4 of 10 last, off track."* Every seat that answered found both counts and nearly all would act on the rule's, which no reader could before. But "last" read as "final", and two spouses read four futures off track and six fine.
+- *"…without Guardrails. With it, off track: the money lasts in 4 of 10."* That misreading is gone. All nine took the rule for an extra the couple could skip.
+- *"…with spending as entered. With your Guardrails, off track: the money lasts in 4 of 10."* Nine of nine: the couple chose it, and it lowers the count.
+
+**toneVerdict:** PILOT-CLEARED for the main form. No casino tell, no scare; the ceiling form below stays open.
+
+**Open (⚑ HOLDS):** the ceiling form's close, "…run out of money, which reads on track", read in all six of its reads as running out being on track (words, the fix written on the register's Tier 0 entry).
+
+**His (the Tier 3 entry *Whether the headline, the date and the solver's ranking move to the rule…*):** in the last read too, five of nine took the big ring's count as the couple's own. The ring leaves out the rule they chose; no words beside it outweigh it.
+
+**Also built from the full panel:** Retirement Details' run-out sentences carry their own scope on a styled plan; "later in life" reads the younger person's age. **Filed:** the "can't repair" clause (Tier 1), and riders on the Tier 3 entry and on Cash Flows' year table's.
+
+**prediction:** on his own plan (no typed start) he never meets the lower form. If he types a high starting share he acts on the second count and asks why the ring still shows the first.
+
+---
+
 ## 2026-12-16 (b9-110) — the year after a run-out (its U8): what a household lives on once its savings are gone, read cold twice with a fix round after each — walks `temp/caddie/b9-110-u8` (the five spending-style households; the panel's ten states in `panel/`) and `temp/caddie/b9-110-u8-r2` (the planted household and the shipped rough chart; four states), REAL+PHONE; panels inside `wf_fde88939-81e` and `wf_d91bbdcf-146`, Opus xhigh, de-authored, 0 errors each (a cold first look, an unprimed spouse, a copy-law finder, a calm reader, a CVD screener and a hunter, then 1 or 2 refuters a finding, the HOLDS ones through the engine); council `wf_a4a68921-ee6` (nested) on the rule chart's closing totals.
 
 **surface:** Retirement → Analysis → Probability's spending-rule facts and captions on `budgetguardrails`, `floorceiling`, `datencguardrails` and `dateguardrails`, and on `budgetguardrails` saved with a typed 5% start and with a typed 8% start; Retirement Details' Guardrails charts and key figures in the steady and the rough market, on the plan as seeded and on the typed 8% start (the one household whose steady future the rule loses while the plan as entered lasts); Settings → Methodology's paragraph on the year after a run-out.
@@ -39,7 +60,7 @@ one-way doors, framing-level forks, or genuine pilot doubt — reason logged) ·
 - **The closing totals no longer read as a win for the rule.** On the first read four seats took "$1,394,000 with Guardrails" against "$1,374,000" as Guardrails ahead in a future it ran dry; after the council's sentences (the year the money runs out, and the savings the plan as entered still has) the hunter reported that reading dead on the second read. One seat of six (the spouse) would still "pick the bigger number each time"; both its refuters killed it, so the pair stays and the council's dissent does not flip.
 
 **Open (⚑ HOLDS):**
-- ⚑ **Where the chosen style lowers the count, the page leads with the higher one.** On the typed 8% plan the lead, the ring and "On the line" read 7 of 10, the plan as entered; the rule's own 4 of 10 (off track) is one row below on Probability and nowhere on Retirement Details, where the lead says only "with it, the count is lower". Nine findings over the two reads (four, then five); the engine votes: every printed figure is true, and the fault is the one left out. The parent plan's R13 and R23 bar a rule count without its facts, so printing it needs a ruling: the Tier 0 *Where the chosen spending rule lowers the count…*, a council next.
+- ⚑ **CLOSED the same day by the card above (b9-111), but for the ceiling form's close.** **Where the chosen style lowers the count, the page leads with the higher one.** On the typed 8% plan the lead, the ring and "On the line" read 7 of 10, the plan as entered; the rule's own 4 of 10 (off track) is one row below on Probability and nowhere on Retirement Details, where the lead says only "with it, the count is lower". Nine findings over the two reads (four, then five); the engine votes: every printed figure is true, and the fault is the one left out. The parent plan's R13 and R23 bar a rule count without its facts, so printing it needs a ruling: the Tier 0 *Where the chosen spending rule lowers the count…*, a council next.
 
 **findings of the first read, built and checked:** the rough market's key figure stopped the year before the money ran out, so Guardrails looked about $80,000 ahead where the whole plan gives about $17,000 (five of six seats, every refuter; the engine now prices both sides to the plan's end); the steady market's closing pair (the council); "About 31 in 100 futures that last on your plan … run out with it", a count over all futures worded as a share of the lasting ones (44 in 100), now "In about 31 in 100 futures, your plan lasts without Guardrails and runs out of money with it"; a skipped raise said to leave next year's spending "the same in dollars" in years a raise or cut came with it (3 of 6 years on the walked chart, and on a shipped one); a pointer to a typical share the page had withheld; the run-out years now set beside the essentials they fall under.
 

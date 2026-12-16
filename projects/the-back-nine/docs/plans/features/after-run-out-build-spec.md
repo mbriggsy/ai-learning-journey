@@ -502,6 +502,12 @@ U10 and U11 below are this plan's own units. Gap 9's units are always written "g
 - **Approach:** the whole-file review of every file U2 to U11 touched, blind seats each with an adversary and every finding verified against the source before it is acted on (the round briefs to copy are in `b9-105-u11\`, outside the repo: `COMMON2.md`, `VERIFY2.md`, `BUILD.md`); its fixes; then `/distill`.
 - **Test expectation:** none -- the review's fixes carry their own tests.
 - **Verification:** each round's findings and verdicts are in the record folder; `/distill` leaves its commit.
+- **The review as run (2026-12-16, b9-111; `/distill` still owed).** Six blind seats (the pricer, the rule's fold, the wires and tests, Probability, the rule charts, odd households), an adversary behind each; everything is in the record folder `b9-111-after-run-out-review` (`chair-merged.md` is the list).
+  - **No engine figure was wrong.** 365,769 random tail years equal the loop's own and 53 equal hand arithmetic; facts 1 and 4, both medians, every count and fact 3's block equal an independent fold on 1,662 household and setting pairs; 1,260 lanes cross the wire unchanged; no figure as entered moved.
+  - **Two findings rated high, both words:** fact 3 set a paid year beside what "your plan spends" in years that plan is out of money too; the rule charts described every year after a run-out by the last one alone, so years that pay nothing went unsaid. Five mediums and the lows are in the list.
+  - **Built:** Probability, the engine's fact-3 block, the comments and the tests in `0f5aebeb1` (four counts added to each base; facts 1 and 4 now read the YOUNGER person's 90, which moves `floorceiling` and `datencguardrails`); Retirement Details in `33b93e7f6`.
+  - **Backed out and filed:** dropping "it can't repair a plan that runs out on a steady market" where a typed share brings a first-year cut (Tier 1, *Probability says "it can't repair…"*): it could hide a true warning.
+  - **Owed:** an adversary over the two builders' fix code (`0f5aebeb1`, `33b93e7f6`); no one but the builders has read it.
 
 ---
 

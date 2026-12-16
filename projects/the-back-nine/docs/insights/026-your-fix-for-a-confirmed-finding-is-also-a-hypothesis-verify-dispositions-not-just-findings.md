@@ -3,7 +3,7 @@ title: Your FIX for a confirmed finding is also a hypothesis — adversarial ver
 date: 2026-06-10
 phase: P1 (C3 — the date-search boundary review)
 modules: [engine/simulate, engine/dateSearch, workflow/review-cadence]
-tags: [review-cadence, adversarial-verify, dispositions, fix-direction, over-rejection, insight-005, expected-text-update, predict-the-words, keep-stamp, laundering-path]
+tags: [review-cadence, adversarial-verify, dispositions, fix-direction, over-rejection, insight-005, expected-text-update, predict-the-words, keep-stamp, laundering-path, plan-check, blind-readers, readers-after-fixes, invented-floor, shared-fault, split-on-the-fix, plan-step, bandPercentile]
 ---
 
 ## Problem
@@ -66,3 +66,23 @@ instead of a quiet re-pin.
 The lesson: before running a test whose expected text a change forces to move, write down every word the new run
 should print, and say what each different word would mean. Read the run against the prediction. A mismatch is a
 finding, not a fixture to update.
+
+## Extended (2026-12-16, the plan for the year after a run-out, b9-108, `1d0d499de` then `5ceced5da`): a fix made while judging a review is new text nobody has reviewed, and readers who agree on a fault can split on its fix
+
+The plan's check returned 21 findings, and the pilot judged each and wrote the fixes. Three blind readers then read the
+fixed plan whole. Two of their faults were in the pilot's own fixes:
+
+- **A floor nobody asked for.** "A base prints only where its futures are at least 1 in 100 of those read" had no incident
+  behind it and cut content (the owner reader). It was removed.
+- **A fact from the wrong function.** "`median([])` returns 0" is true of `src/engine/median.ts`. The median this code is
+  handed is `bandPercentile`, which gives NaN on an empty list (the rules reader).
+
+The readers also agreed on faults and split on fixes. Builder and rules both found the proof runs for U3 and U4 had no
+method. The owner found U3's was a repeat, so the pilot dropped it and gave U4's a method. Owner and rules both found the
+plan's own year views split off into another plan. They wanted each reader's window decided now. The pilot took the
+request's own option, a later phase of the same plan, with a reason no reader gave: Phase A moves the files Phase B would
+cite.
+
+What it adds: run the last independent read after the fixes, never before them, and give a fix you invented the scrutiny
+you gave the finding. When two readers name the same fault, check the fault against the code, then choose the fix from
+the request's own options. Agreement is evidence for the fault only.

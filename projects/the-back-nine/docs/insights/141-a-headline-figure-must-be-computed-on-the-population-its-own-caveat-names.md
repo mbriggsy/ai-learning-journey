@@ -3,7 +3,7 @@ title: "A headline figure must be computed on the SAME population its own caveat
 date: 2026-10-21
 phase: D7 queue 1(a) — the working-year pay check, measurement → council
 modules: [src/engine/longevity.ts, src/engine/simulate.ts, docs/backlog.md]
-tags: [measurement, population, reachability, caveat, headline, calm-but-wrong, red-team, council, survivor, dev-seeds, directional-caveat, unit, claim-years, path-years, re-derive, intake-gates, carried, window, time-axis, same-moment, one-path-vs-many, fan-k-plus-one, statistic-mismatch, denominator, definition, range-members, fingerprint-count, quoted-out-of-table, fold-time, gathered-not-predicted, by-year-arrays, fix-round-findings, event-name, yearBelowPlan, skipped-raise, saved-clause]
+tags: [measurement, population, reachability, caveat, headline, calm-but-wrong, red-team, council, survivor, dev-seeds, directional-caveat, unit, claim-years, path-years, re-derive, intake-gates, carried, window, time-axis, same-moment, one-path-vs-many, fan-k-plus-one, statistic-mismatch, denominator, definition, range-members, fingerprint-count, quoted-out-of-table, fold-time, gathered-not-predicted, by-year-arrays, fix-round-findings, event-name, yearBelowPlan, skipped-raise, saved-clause, relative-clause, n-in-100, futures-that, share-of-the-group, joint-count, lost-and-saved-counts, fact-3]
 ---
 
 ## Problem
@@ -119,3 +119,16 @@ often".
 What it adds: gather every printed figure at fold time from the same futures and years its count includes, never
 predict it from the plan. Before a count gets a verb, list every event that puts a future in it, on each style that
 prints it.
+
+## Extended (2026-12-16, the year after a run-out's U8, `a0d20515a`): "N in 100 futures that …" is read as a share of the futures it describes
+
+Probability's fact 3 printed "About 31 in 100 futures that last on your plan without Guardrails run out with it". The
+count was right: 620 of all 2,000 futures. But "that last on your plan" sits on the noun, so it reads as a share of the
+1,402 that last, and that share is 44 in 100. Read that way the line is rosier than the truth (about 22 futures lost in
+100, not 31). The saved count had the same fault in the gloomy direction: 21 in 100 printed, where the saved are 424 of
+the 598 that run out, 71 in 100. A council had fixed the words (`docs/decisions/spending-rule-council-run-outs.md`,
+ruling 3) and the base went unnoticed. Three of six fresh seats raised it and every refuter kept it.
+
+What it adds: the clause after "futures" names the population, whatever the code divides by. For a count over everyone,
+put both conditions inside the sentence: "In about 31 in 100 futures, your plan lasts without Guardrails and runs out of
+money with it". For a share of a group, divide by the group.

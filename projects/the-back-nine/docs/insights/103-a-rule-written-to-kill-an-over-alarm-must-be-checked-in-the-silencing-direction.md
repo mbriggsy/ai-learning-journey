@@ -3,7 +3,7 @@ title: A rule written to kill an over-alarm must be checked in the silencing dir
 date: 2026-07-25
 phase: Act-4 · U17 S4 (the exposure-gated action-warning register)
 modules: [src/store/staleness.ts, src/ui/stalenessExposure.ts, src/intake/intakeMap.ts]
-tags: [alarm-when-fine, silent-stale, exposure-gate, vintage-stamp, producers-output, calm-but-wrong, pilot-ruling, new-control, both-directions, keep-door, harmless-misread, refuter, literal-act, retype, scope-clause, rosy-over-confusing, park-the-words, borrowed-threshold, sibling-gate, median-turns-at-half, run-out-futures, silencing-a-true-sentence, hedge-alone]
+tags: [alarm-when-fine, silent-stale, exposure-gate, vintage-stamp, producers-output, calm-but-wrong, pilot-ruling, new-control, both-directions, keep-door, harmless-misread, refuter, literal-act, retype, scope-clause, rosy-over-confusing, park-the-words, borrowed-threshold, sibling-gate, median-turns-at-half, run-out-futures, silencing-a-true-sentence, hedge-alone, due-not-landed, first-year-cut, cant-repair, steady-market, backed-out, true-warning-dropped]
 ---
 
 ## Problem
@@ -122,3 +122,15 @@ and no share from half on.
 What it adds: the point where a gated sentence turns false is a property of its own statistic (a median turns at half,
 a tenth percentile at one in ten), never of the sibling sentence the gate was copied from. Work out where this sentence
 turns, then check the gate both ways: what it silences that was true, and what it still prints that is false.
+
+## Extended (2026-12-16, b9-111's review, row H7): a warning that is wrong on some plans was dropped by a test that could not tell them from the plans where it is true
+
+Probability says Guardrails "can't repair a plan that runs out on a steady market". On a typed 3% start that reads 1 of
+10 as entered and 8 of 10 with the rule, that is false and gloomy. The fix dropped the clause wherever the typed share
+brings a first-year cut. But that test reads a cut as DUE. Where the next year's income holds the cut back, nothing is
+cut, the warning is true, and it would have gone too. The fix was built, then backed out before the commit. The entry
+(Tier 1, *Probability says "it can't repair a plan that runs out on a steady market"…*) now names the fact it needs from
+the engine: whether the steady future runs out, as entered and with the rule.
+
+What it adds: a sentence about an outcome is silenced only by that outcome. When the page knows only a cause that usually
+brings it (a cut due, a threshold passed), a too-gloomy warning stays, and the missing fact is filed as the build.

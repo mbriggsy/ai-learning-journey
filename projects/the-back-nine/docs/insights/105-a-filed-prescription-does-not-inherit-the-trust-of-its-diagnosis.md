@@ -3,7 +3,7 @@ title: A filed prescription does not inherit the trust of its diagnosis — audi
 date: 2026-07-27
 phase: U17 — the S5 residue sweep (the pre-work before S6)
 modules: [TODO.md, src/ui/styles/recommendation.css, src/ui/__tests__/recommendationSaveGesture.test.tsx, src/ui/devSeeds.ts, .claude/workflows/caddie.js]
-tags: [process, queue, prescriptions, verification, mobile-first, mutation-testing, dev-seeds, insight-017, entry-premise, impossible-household, prescription-vs-negative, walk-refuter, retired-wordings, copyguard, plan-r-lines, x_t, the-pair, comparison-metric, example-sentence, standing-ban, pointer-arm, dead-pointer, counterAsk, working-route, income-without, calibration, process-clause, solver-bump, ledger-row, solverCodeVersion, pricingVersion, slot-contract, difference-of-medians, median-of-differences, health-line, render-gate, never-renders, filed-from-code, survivor-card, spendingBasisLine, steady, refuted-entry, twin-face, same-facts, compileBudget, budget-leave-out, out-of-pocket-medical, oopHelpKeyFor, setup-order, omission-comment, counted-twice, replaced-screen, act-6, for-u12, stale-findings, walk-findings, register-pass, read-only-seats, cut-not-filed, plan-index, impossibility-claim, research-summary, cannot-be-done, requested-step, measurement-first, KTD15, two-ways-in, run-through-producer, applyBundle, apply-hold]
+tags: [process, queue, prescriptions, verification, mobile-first, mutation-testing, dev-seeds, insight-017, entry-premise, impossible-household, prescription-vs-negative, walk-refuter, retired-wordings, copyguard, plan-r-lines, x_t, the-pair, comparison-metric, example-sentence, standing-ban, pointer-arm, dead-pointer, counterAsk, working-route, income-without, calibration, process-clause, solver-bump, ledger-row, solverCodeVersion, pricingVersion, slot-contract, difference-of-medians, median-of-differences, health-line, render-gate, never-renders, filed-from-code, survivor-card, spendingBasisLine, steady, refuted-entry, twin-face, same-facts, compileBudget, budget-leave-out, out-of-pocket-medical, oopHelpKeyFor, setup-order, omission-comment, counted-twice, replaced-screen, act-6, for-u12, stale-findings, walk-findings, register-pass, read-only-seats, cut-not-filed, plan-index, impossibility-claim, research-summary, cannot-be-done, requested-step, measurement-first, KTD15, two-ways-in, run-through-producer, applyBundle, apply-hold, entry-argument, stated-reason, buys-nothing, measure-the-argument, council-ground, net-count, lower-count]
 ---
 
 ## Problem
@@ -253,3 +253,17 @@ one real way in (a kept what-if holding a rule, reopened on a plan with no budge
 pins both refusals on `budgetguardrails` so the note cannot be filed again.
 
 What it adds: before building a guard for a filed path, run the path through its producer.
+
+## Extended (2026-12-16, the lower count's council, b9-111, `wf_b8b47c15-255`): an entry's argument for its fix is a claim too, so measure it before a council rules on it
+
+The Tier 0 *Where the chosen spending rule lowers the count…* argued that the count could be printed because "a lower
+count buys nothing, so there is no gain to read as free". Measured first, over 333 readings: the count was lower in 15,
+every one had lost futures that spent above the plan first, and on `healthss` the typical future spent 3.1 to 3.5 times
+the plan. The red team then broke the same ground from the other side. On `healthgap` at a typed 7% the lower count is a
+net, 417 futures lost against 304 saved, and 718 of the 1,050 that last had a year under the plan, so odds were bought
+with cuts there too. The council amended the rule on the one ground left: the line already told the direction, so it
+must give the size (`docs/decisions/spending-rule-council-lower-count.md`).
+
+What it adds: the prescription was right and its reason was false. A false reason travels: it would have become the
+ruling's ground and been quoted for the next case. Turn the entry's "because" into something a run can refute, and hand
+the council the result ([[163]]: measure before the council).

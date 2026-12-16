@@ -3,7 +3,7 @@ title: A crashed verifier is not a refutation — a verify-stage aggregation tha
 date: 2026-06-10
 phase: P1·U3·M5 (the HSA spend-side boundary review)
 modules: [process — multi-agent review workflows]
-tags: [workflow, verify, majority-vote, false-negative, resume, session-limit, ultramode-review, resumeFromRunId, positional-cache, nested-verifier-rerun, journal]
+tags: [workflow, verify, majority-vote, false-negative, resume, session-limit, ultramode-review, resumeFromRunId, positional-cache, nested-verifier-rerun, journal, ci-cancelled, cancelled-run, gh-run-view, unread-run, constants-gate, partial-log]
 ---
 
 ## Problem
@@ -66,3 +66,15 @@ limit usually re-runs without ending the replay. A reordered call still ends it.
 The lessons: budget a resume as a full second pass over everything after the first call whose order can vary. Read the
 journal's started/results counts against the first run. Treat a verdict that changed between passes as a split that
 needs a tie-break, not as the later pass winning.
+
+## Extended (2026-12-16, CI run 49884510864 on `a0d20515a`): a cancelled CI run is an abstention, and its log can already hold the red
+
+The suite run on `a0d20515a` was cancelled 19 minutes in, with four of its five jobs unfinished (no record says why). Its
+conclusion reads "cancelled", which says neither green nor red. The next push that ran the suite, `4ae9c9062`, held no
+app code and went red on the code before it: a hand fixture's 72,000, which the constants gate holds (run 49889536589;
+fixed in `49a3ac221`). The cancelled run had already seen it. Its unit job's log shows `constants.shape.test.ts` with 1
+failed a minute and a half after the job started, 18 minutes before the cancel. `gh run view <id> --log-failed` prints
+nothing for a cancelled run, so the failure stays hidden unless the whole log is read.
+
+What it adds: treat "cancelled" as unread, never as no news. Search what it did run, `gh run view <id> --log`, for a
+failed count or a `×` line, then rerun it or push, and read that run to its end.

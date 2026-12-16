@@ -3,7 +3,7 @@ title: An amendment's blast radius is the CONSUMERS of the superseded premise, n
 date: 2026-06-10
 phase: P1 (Track A — the accumulation fold, doc reconciliation)
 modules: [docs/plans, docs/brainstorms]
-tags: [doc-reconciliation, amendment, supersession, deepening-drift, blast-radius, verbatim-transplant, additive-invariant, verification, claim-sweep, closed-entry, consequence-claim, loose-grep, spelling-variants, prescription-tense, reachability-list, schema-v4, stopgap, doesnt-count-yet, sibling-feature-words, app-copy, feature-lands, loan, home-sale, counts-twice, new-route, only-x-reaches-y, nowhere-else, no-w-run, profile-family]
+tags: [doc-reconciliation, amendment, supersession, deepening-drift, blast-radius, verbatim-transplant, additive-invariant, verification, claim-sweep, closed-entry, consequence-claim, loose-grep, spelling-variants, prescription-tense, reachability-list, schema-v4, stopgap, doesnt-count-yet, sibling-feature-words, app-copy, feature-lands, loan, home-sale, counts-twice, new-route, only-x-reaches-y, nowhere-else, no-w-run, profile-family, caddie-card, holds-row, cold-read-log, two-records, closing-commit]
 ---
 
 ## Problem
@@ -108,3 +108,15 @@ feature's own carriage changes. A reach sentence also goes false when another ac
 reason to read the entry. So a unit that adds a way to change a routing fact (who works, the route, a state) greps the
 register and the plans for "only … reach", "nowhere else" and "cannot" about the state it now leads to. And a plan that
 leans on a reach sentence re-derives it from today's entry points before building on it.
+
+## Extended (2026-12-16, `cfd65c25e` then `277e8afa7`): a Caddie card's HOLDS row is one of the sentences that say where the problem still happens
+
+b9-106 closed the Tier 0 *Where the rule's own run runs out in the drawn future but the plan as entered lasts…*
+(`cfd65c25e`, `cc34cead6`) and updated the register, the plan, the roadmap and the TODO. U10's card in
+`docs/caddie/cold-read-log.md` still listed it as open, and its verdict still said three questions held the card. The
+next session fixed it (`277e8afa7`). Until then a planner reading the card would have planned a build that was done. The
+row cited the entry by its title, so the 2026-10-31 rule (search the closed entry's title across every live doc) would
+have found it.
+
+What it adds: the cold-read log is a live doc for this sweep. The commit that closes an entry marks the card's row and
+its count of open holds too.

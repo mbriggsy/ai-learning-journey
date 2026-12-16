@@ -3,7 +3,7 @@ title: Splitting a copy key into predicate-gated variants orphans every renderer
 date: 2026-07-16
 phase: the state-carrying seed increment (post state-tax unit)
 modules: [src/intake/questions.tsx, src/intake/AssumptionPanel.tsx, src/intake/intakeMap.ts, src/ui/copy.ts]
-tags: [copy-keys, split-variants, spendHelp, consumer-sweep, insight-080, false-claim, calm-but-wrong, key-removal, e2e-outside-typecheck, copyGuard, phrase-keyed-sweep, shared-phrase, sentence-frame, rider]
+tags: [copy-keys, split-variants, spendHelp, consumer-sweep, insight-080, false-claim, calm-but-wrong, key-removal, e2e-outside-typecheck, copyGuard, phrase-keyed-sweep, shared-phrase, sentence-frame, rider, slot-signature, argument-shape, string-to-object, caddie-walker, fixedRuns, rdRuleTotal]
 ---
 
 ## Problem
@@ -75,3 +75,14 @@ still sees it.
 A guard that finds a sentence kind by a phrase is a renderer of that kind's identity. When a phrase moves from one
 kind to many (a shared rider, a shared lead, a retyped label), re-key every guard that used it on something only
 that kind still says, and plant the kind's old words to prove the key bites.
+
+## Extended (2026-12-16, the year after a run-out's U8, `a0d20515a`): an argument that changes shape breaks `e2e/` callers with no red either
+
+`slots.rdRuleTotal`'s last-year figure as entered changed from a string to an object. The Caddie walker
+(`e2e/caddie-walk.spec.ts`) builds the words it waits for by calling the app's own slots, and it still passed the string,
+so it would have waited for "where undefined has $undefined". Typecheck leaves `e2e/` out, no unit test calls the
+walker, and the builder's report did not mention it. A review seat caught it by running the walker's own expressions
+against the engine's real lines.
+
+What it adds: the sweep is owed for a slot's signature as well as its key. When an argument moves, is added or changes
+type, search `e2e/` and `scripts/` for the slot's name in the same commit.

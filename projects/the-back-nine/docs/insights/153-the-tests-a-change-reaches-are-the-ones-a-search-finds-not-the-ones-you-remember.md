@@ -3,7 +3,7 @@ title: The tests a change reaches are the ones a search finds, not the ones you 
 date: 2026-11-23
 phase: The RightCapital mandate, gap 1 (the workbench's year-by-year table, U7)
 modules: [src/ui/workbench/, src/ui/devSeeds.ts, src/ui/__tests__/, scripts/__tests__/breakpoint-mirrors.test.ts]
-tags: [test-cadence, reached-tests, partial-run, ci-red, grep-the-tests, sweep-tests, hand-pinned-list, guard-tests, breakpoint-mirrors, dev-seeds, source-bind, readFileSync, moved-code, regex-pin, slot-change, e2e-outside-tsconfig, coordinate-tap-arm, parallel-lanes, grep-by-field, import-search, path-reading-test, moved-surface, deleted-surface, e2e-selectors, live-copy-key, derive-from-registry, navModules, route-table, phone-menu, rc-screens, stale-expected-list, vacuous-guard, touched-files, changed-export, return-value-change, vitest-related, import-graph, startTotal, inheritedRowTotals, transitive-consumer, by-name-pin, component-host, tab-label, copy-key, grep-src, screen-read, YieldEstimateLines, U8, changed-files, hand-built-answer, partial-shape, whole-tree-scan, constants-gate, distinctive-value, new-literal, new-file, 415c, tree-as-text, csv-shape, e2e-reader, outside-typecheck, real-run-timeout, hang-guard, own-budget, import-cycle, tree-wide-pin, importCycles, KTD13, builder-brief, landmine-reach, brief-template, builder-check-list]
+tags: [test-cadence, reached-tests, partial-run, ci-red, grep-the-tests, sweep-tests, hand-pinned-list, guard-tests, breakpoint-mirrors, dev-seeds, source-bind, readFileSync, moved-code, regex-pin, slot-change, e2e-outside-tsconfig, coordinate-tap-arm, parallel-lanes, grep-by-field, import-search, path-reading-test, moved-surface, deleted-surface, e2e-selectors, live-copy-key, derive-from-registry, navModules, route-table, phone-menu, rc-screens, stale-expected-list, vacuous-guard, touched-files, changed-export, return-value-change, vitest-related, import-graph, startTotal, inheritedRowTotals, transitive-consumer, by-name-pin, component-host, tab-label, copy-key, grep-src, screen-read, YieldEstimateLines, U8, changed-files, hand-built-answer, partial-shape, whole-tree-scan, constants-gate, distinctive-value, new-literal, new-file, 415c, tree-as-text, csv-shape, e2e-reader, outside-typecheck, real-run-timeout, hang-guard, own-budget, import-cycle, tree-wide-pin, importCycles, KTD13, builder-brief, landmine-reach, brief-template, builder-check-list, census-test, acaProbeInertness, directory-walker, reads-source-as-text]
 ---
 
 ## Problem
@@ -226,3 +226,15 @@ pre-commit list ran "the unit files the change reaches", which never includes a 
 
 What it adds: a landmine reaches a builder only through the brief it reads. Put the tree-wide gates in the brief
 template every round copies, not in each brief from memory.
+
+## Extended (2026-12-16, the year after a run-out's U10, `b53c2b35a` then `f6b21206d`): a census test pins every read of a table, so a new read reds it from a file the brief never names
+
+U10's builder ran the 14 test files its brief listed, all green. `acaProbeInertness.test.ts` reads `taxOverlay.ts` as text
+and pins every place it reads the ACA table's contents, and the new tail's read was a third site where the census held
+two. CI's unit job went red (run 49526580645). U4's brief then asked for every test that reads a changed source file as
+text (search for `readFileSync` beside the file's name), and its builder found six such files: one that reads `model.ts`
+by name and five that walk the source folders.
+
+What it adds: a list in a brief names the tests of the change. Put the search itself in the brief, so the builder finds
+the readers for the files it really touched. A census red on a new read is a question to answer (is this read behind the
+same gate?) before the count is raised.

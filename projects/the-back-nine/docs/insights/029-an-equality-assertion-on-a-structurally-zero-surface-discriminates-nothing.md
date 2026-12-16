@@ -3,7 +3,7 @@ title: An equality assertion on a structurally-zero surface discriminates nothin
 date: 2026-06-10
 phase: P1·U3·M6 (the per-path taxAware collection + boundary review)
 modules: [src/engine/simulate.ts, src/engine/__tests__/simulate.test.ts]
-tags: [mutation-survival, vacuous-assertion, presence-companion, test-design, taxAware, collection-wiring, identity-assertion, probe-argument, re-pin-vacuity, rounding-order-witness, exactly-one-side, equality-arm-term, parent-assertion, zero-band, tax-charged, bracket, home-sale, R6, run-out-year, presence-twin, resolved-frame, fixture-title, case-name, right-pick, probabilityView, rules-gate, kept-what-if, wrong-argument, candidates-own, date-route, floor, clamp, ruleDelta, cuttable, design-the-mutant, mutant-first, zero-by-construction, probe-reach, branch-count, presence-check, give-back, held-at-essentials, exemption, G1, label-law, raiseWithheld, re-derive-per-build, witness-path]
+tags: [mutation-survival, vacuous-assertion, presence-companion, test-design, taxAware, collection-wiring, identity-assertion, probe-argument, re-pin-vacuity, rounding-order-witness, exactly-one-side, equality-arm-term, parent-assertion, zero-band, tax-charged, bracket, home-sale, R6, run-out-year, presence-twin, resolved-frame, fixture-title, case-name, right-pick, probabilityView, rules-gate, kept-what-if, wrong-argument, candidates-own, date-route, floor, clamp, ruleDelta, cuttable, design-the-mutant, mutant-first, zero-by-construction, probe-reach, branch-count, presence-check, give-back, held-at-essentials, exemption, G1, label-law, raiseWithheld, re-derive-per-build, witness-path, fit-arm, new-words, grep-the-run-log, planted-household, no-seed-reaches, lost-future, typed-start, state-never-rendered]
 ---
 
 ## Problem
@@ -166,3 +166,18 @@ so two skips are remembered, not three; `docs/decisions/spending-rule-measure.md
 
 What it adds: when the build under a with-and-without check changes, re-derive in writing which fields may differ,
 before the run; and measure a hand witness's path before building on it.
+
+## Extended (2026-12-16, the year after a run-out's U7 and U8, `b629a2ee4` then `0e12f22b9`): a frame arm proves nothing about words its seeds never draw, and the household planted to draw them finds older faults
+
+- **The arm.** U7's new rule-chart line prints only on a future the rule loses while the plan as entered lasts, and no
+  shipped seed's charts draw one. The fit arm "Retirement Details' rule charts" still passed 10 of 10: every seed drew the
+  old two-sentence line. The builder found it by searching the run logs for the new words (0 hits) and said so in the
+  report and the commit.
+- **The household.** Drawing the line took `budgetguardrails` with a typed 8% start. The held look (`955cbc027`) and the
+  Caddie walker (`0e12f22b9`, states 86 to 88) now plant it. Reading that one household cold turned up totals that stopped
+  at the run-out, a count that named the wrong group ([[141]]) and a skipped-raise sentence that was false in three of
+  its six years. The last two also print on a shipped seed.
+
+What it adds: when a change adds words, search the arm's own run log for them before quoting its green. Zero hits means
+the arm is not evidence, so plant the household that draws them. Then read that household's whole page, not only the new
+line: a state no seed reaches is one nobody has read.

@@ -54,6 +54,7 @@ import {
   federalPovertyGuidelines2026,
   irmaa,
   medicareCostTrend,
+  niit,
   ordinaryBracketsMFJ,
   ordinaryBracketsSingle,
   partB2026,
@@ -69,6 +70,7 @@ import {
   NEVER_DEPLETED,
   type CompiledBudget,
   type FilingStatus,
+  type InheritedLedgerParams,
   type LedgerLoopRow,
   type MarketAssumptions,
   type PersonInputs,
@@ -315,6 +317,24 @@ describe('the run-out tail prices each retired year after the run-out (KTD2 step
       expect(e.tax.state).toBe(0)
       expect(e.premiums.acaNet).toBe(0)
       expect(e.premiums.medicareExtras).toBe(0)
+    }
+  })
+
+  it('the 3.8% surtax on investment income reaches every year after the run-out', () => {
+    // $250,000 of rent (investment income) and $40,000 of Social Security, 85% of it taxable, $34,000: an income of
+    // $284,000, $34,000 over the joint line. The surtax is the rate on the smaller of the rent and that $34,000, $1,292,
+    // beside the brackets on $284,000 − $35,500 = $248,500: $2,480 + $9,120 + $24,332 + 24% of $37,100 = $44,836 (the
+    // bonus years' $150,000 start is far under this income, so no bonus). $46,128 in all, each of years 1 to 4.
+    const { result, sink } = tinyPoolRun(COUPLE_2022, 5, { ssBenefits: flat(5, 40_000), ongoingTaxableGrossUp: flat(5, 250_000), ongoingInvestmentGrossUp: flat(5, 250_000) })
+    expect(result.depletionYear).toBe(0)
+    const agi = 250_000 + worksheet1(40_000, 250_000, 'mfj', 1)
+    expect(agi).toBe(284_000)
+    const surtax = niit.value.rate * Math.min(250_000, agi - niit.value.thresholdMfj)
+    expect(surtax).toBeCloseTo(1_292, 9)
+    for (const t of [1, 2, 3, 4]) {
+      const hand = federalByHand(agi, 'mfj', 2, 2022 + t, 1) + surtax
+      expect(hand).toBeCloseTo(46_128, 9)
+      expect(taxOf(retiredAt(sink, t)), `year ${t}`).toBeCloseTo(hand, 6)
     }
   })
 
@@ -579,6 +599,49 @@ describe('the run-out year’s living paid comes from the depletion test’s own
     expect(later.living).toBeCloseTo(100_000 - 5_000 - taxY1, 6)
   })
 
+  /** An IRA inherited from an owner who died in 2021, the first person its heir, nothing owed yet in 2022. */
+  const inherited = (balance: number, leftTo: InheritedLedgerParams['leftTo']): InheritedLedgerParams => ({
+    ownerBirthYear: 1945,
+    ownerDeathYear: 2021,
+    heirIndex: 0,
+    balance,
+    openYear: 2022,
+    openYearFigure: 0,
+    takenInOpenYear: 0,
+    earlierWithdrawals: [],
+    pace: { kind: 'law-minimum' },
+    leftTo,
+  })
+
+  it('an inherited balance that leaves the run in the run-out year is no money of that year’s: it stays in the shortfall', () => {
+    // $60,000 of Roth and an inherited $100,000 left to someone else, whose heir, the first person, is gone from year 1.
+    // Year 0 nets nothing. Year 1 nets $200,000: the inherited $100,000 leaves the run that year, so the Roth's $60,000 is
+    // all there is, and Roth draws carry no tax. D = 1, $200,000 − $60,000 = $140,000 unpaid ($40,000 if the $100,000 counted).
+    const sink: RunOutTailEntry[] = []
+    const both = { living: [OWNER_55, SPOUSE_55] }
+    const one = { living: [SPOUSE_55] }
+    const result = runTaxAwareDecumulation(
+      { taxable: 0, pretax: 0, roth: 60_000 }, zeros(3), zeros(3), [0, 200_000, 200_000], STOCK_W, 'proportional', TAX_ON(COUPLE_2022),
+      { householdYears: [both, one, one], inheritedLedgers: [inherited(100_000, 'someone-else')], runOutTailOut: sink },
+    )
+    expect(result.depletionYear).toBe(1)
+    expect(runOutEntry(sink).shortfall).toBeCloseTo(140_000, 9)
+  })
+
+  it('the HSA branch counts an inherited balance among the money the year had', () => {
+    // A $50,000 HSA, an inherited $30,000 and $10,000 of Roth, $5,000 of out-of-pocket medical, a $50,000 net, no other
+    // income. The HSA pays the $5,000 of medical, so $45,000 is left to find, and the general money is $30,000 + $10,000 =
+    // $40,000: D = 0 on the HSA branch (the whole $90,000 would have covered it). The $30,000 is income under the
+    // deduction, no tax: $45,000 − $40,000 = $5,000 unpaid ($35,000 if the inherited money were left out).
+    const sink: RunOutTailEntry[] = []
+    const result = runTaxAwareDecumulation(
+      { taxable: 0, pretax: 0, roth: 10_000, hsa: 50_000 }, zeros(3), zeros(3), flat(3, 50_000), STOCK_W, 'proportional', TAX_ON(COUPLE_2022),
+      { oopMedical: flat(3, 5_000), hsaOwnerIndex: 0, inheritedLedgers: [inherited(30_000, 'other-member')], runOutTailOut: sink },
+    )
+    expect(result.depletionYear).toBe(0)
+    expect(runOutEntry(sink).shortfall).toBeCloseTo(5_000, 9)
+  })
+
   it('income above the year’s spending (its net held at 0) is added back against a shortfall the premiums made', () => {
     // A 2022 couple on $40,000 of Social Security alone, a $1,000 Roth, a net of 0 (income covers spending). Medicare on
     // the seed: 2 × 12 × the premium ≈$4,869.60. No tax (Worksheet 1 line 7 $20,000 under line 8). The gross is the
@@ -659,6 +722,23 @@ describe('a year after the run-out pays its income less tax, premiums, the held 
       expect(paid.living, `year ${2 + i}`).toBeCloseTo(80_000 - handTaxes[i]! - handBills[i]!, 6)
       expect(paid.ratio).toBeCloseTo(paid.living / 250_000, 12)
     }
+  })
+
+  it('the marketplace premium and the extra coverage come off what a year spends, beside the Medicare bill', () => {
+    // $50,000 of living against a need of $10,000: $40,000 of income. Tax $1,200; premiums $6,000 for the marketplace after
+    // its credit, $5,400 for Medicare ($1,200 of it the surcharge, already inside) and $1,200 for extra coverage, $12,600
+    // in all. Left for living: $40,000 − $1,200 − $12,600 = $26,200, under the cap.
+    const entry: RunOutRetiredEntry = { t: 5, kind: 'retired', tax: { federal: 1_000, state: 200 }, premiums: { acaNet: 6_000, medicare: 5_400, irmaaSurcharge: 1_200, medicareExtras: 1_200 } }
+    const paid = runOutYearPaid({ entry, terms: terms(10_000, 50_000), last: 1, runOutDelta: 0 })
+    expect(paid.living).toBe(26_200)
+    expect(paid.ratio).toBeCloseTo(0.524, 12)
+  })
+
+  it('a premium, a shortfall or a need that is not a number is refused, never read as a figure', () => {
+    const entry: RunOutRetiredEntry = { ...retiredEntry(5, 1_000, 200, 3_000), premiums: { acaNet: 0, medicare: Number.NaN, irmaaSurcharge: 0, medicareExtras: 0 } }
+    expect(() => runOutYearPaid({ entry, terms: terms(10_000, 50_000), last: 1, runOutDelta: 0 })).toThrow(/tax or premiums/)
+    expect(() => runOutYearPaid({ entry: { t: 4, kind: 'run-out', shortfall: Number.NaN }, terms: terms(10_000, 50_000), last: 1, runOutDelta: 0 })).toThrow(/shortfall/)
+    expect(() => runOutYearPaid({ entry: retiredEntry(5, 1_000, 200, 3_000), terms: terms(Number.NaN, 50_000), last: 1, runOutDelta: 0 })).toThrow(/terms/)
   })
 
   it('a year with no living spending as entered reads the last ratio, never 0 ÷ 0 and never 1', () => {

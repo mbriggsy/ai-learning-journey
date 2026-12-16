@@ -164,7 +164,7 @@ export function spendRuleRows(
     // plan's own settings; that a future can still run out (the essentials' line ends on it) and what ends its moves (the
     // as-entered run-out year); then the rest, nothing cut.
     lines: [
-      slots.settingsSpendRuleShown(rule),
+      slots.settingsSpendRuleShown(rule, working),
       ...lowerZero,
       slots.settingsSpendRuleNotFree(rule, working),
       gPlan ? slots.settingsSpendRuleGuardrailsDoes(oneFigure, couple, 'row', g.skipInflationAfterLoss) : copy.settingsSpendRuleFloorCeilingDoes,

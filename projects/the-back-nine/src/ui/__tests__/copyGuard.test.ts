@@ -1702,7 +1702,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     probabilityRuleUnreadNoSavings: slots.probabilityRuleUnreadNoSavings('Floor and Ceiling'),
     probabilityRuleUnreadRing: slots.probabilityRuleUnreadRing('this what-if'),
     probabilityLeadAsEntered: slots.probabilityLeadAsEntered('On track', '9 of 10', 'Floor and Ceiling'),
-    probabilityLeadAsEnteredLower: slots.probabilityLeadAsEnteredLower('On the line', '7 of 10', 'Guardrails', '4 of 10', 'off track'),
+    probabilityLeadAsEnteredLower: [slots.probabilityLeadAsEnteredLower('On the line', '7 of 10', 'Guardrails', { kind: 'count', count: '4 of 10', state: 'off track' }), slots.probabilityLeadAsEnteredLower('More than covered', 'better than 9 in 10', 'Floor and Ceiling', { kind: 'ceiling', state: 'on track', runOut: 'about 14 in 100' })].join(' '),
     probabilityRuleWhere: slots.probabilityRuleWhere('Guardrails'),
     probabilityRuleSpendingWhere: (['elsewhere', 'noHalf', 'details', 'detailsOpen'] as const).map((at) => slots.probabilityRuleSpendingWhere('Floor and Ceiling', at)).join(' '),
     probabilityRuleWhereDetails: slots.probabilityRuleWhereDetails('Floor and Ceiling'),
@@ -1739,13 +1739,24 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
       slots.probabilityRuleFactDriftRanOut('when you are 85', 'every future', false, 'every future', 'this what-if', false, false),
     ].join(' '),
     probabilityRuleAfterRunOut: [
-      slots.probabilityRuleAfterRunOut('your plan', [
-        { base: 'couple', paid: '21,100', under: { essentials: 'your essentials', low: '23,600', high: '41,600' }, plan: '59,600', futures: 'fewer than 1 in 100 futures', plural: true, nothing: null },
-        { base: 'alone', paid: '11,400', under: { essentials: 'your essentials', low: '38,000', high: '38,000' }, plan: '51,500', futures: 'about 7 in 100 futures', plural: true, nothing: { kind: 'about', n: 3 } },
+      slots.probabilityRuleAfterRunOut('your plan', 'Guardrails', null, false, [
+        { base: 'couple', paid: '21,100', under: { essentials: 'your essentials', low: '23,600', high: '41,600' }, plan: '59,600', futures: 'fewer than 1 in 100 futures', plural: true, nothing: null, enteredOut: { kind: 'every', n: undefined } },
+        {
+          base: 'alone',
+          paid: '11,400',
+          under: { essentials: 'your essentials', low: '38,000', high: '38,000' },
+          plan: '51,500',
+          futures: 'about 7 in 100 futures',
+          plural: true,
+          nothing: { kind: 'about', n: 3, futures: 'about 5 in 100 futures', plural: true },
+          enteredOut: { kind: 'every', n: undefined },
+        },
       ]),
-      slots.probabilityRuleAfterRunOut('this what-if', [{ base: null, paid: null, under: null, plan: '58,500', futures: 'every future', plural: false, nothing: { kind: 'every', n: undefined } }]),
+      slots.probabilityRuleAfterRunOut('this what-if', 'Floor and Ceiling', 2033, true, [
+        { base: null, paid: null, under: null, plan: '58,500', futures: 'every future', plural: false, nothing: { kind: 'every', n: undefined, futures: 'every future', plural: false }, enteredOut: { kind: 'about', n: 71 } },
+      ]),
     ].join(' '),
-    probabilityRuleFactDriftNone: slots.probabilityRuleFactDriftNone('Alex’s', true),
+    probabilityRuleFactDriftNone: [slots.probabilityRuleFactDriftNone(null), slots.probabilityRuleFactDriftNone('Alex’s')].join(' '),
     probabilityRuleFactCuts: [slots.probabilityRuleFactCuts('about 25 in 100 futures', true, true, true, true), slots.probabilityRuleFactCuts('about 25 in 100 futures', true, true, true, false), slots.probabilityRuleFactCuts('about 25 in 100 futures', true, true, false, true)].join(' '),
     probabilityRuleFactLimitAny: [
       slots.probabilityRuleFactLimitAny('fewer than 1 in 100 futures', true, 'the part of your spending that has to hold', undefined),
@@ -1828,7 +1839,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
       slots.ruleScopePlan('Guardrails', slots.ruleScopePlanWhere('Guardrails', true), 'table'),
       slots.ruleScopePlan('Guardrails', slots.ruleScopeCostsWhere('Guardrails', { kind: 'date', date: 'later' }), true),
     ].join(' '),
-    ruleScopePlanLower: slots.ruleScopePlanLower('Guardrails', '4 of 10', 'off track'),
+    ruleScopePlanLower: [slots.ruleScopePlanLower('Guardrails', { kind: 'count', count: '4 of 10', state: 'off track' }), slots.ruleScopePlanLower('Guardrails', { kind: 'ceiling', state: 'on track', runOut: 'about 14 in 100' })].join(' '),
     ruleScopeStrategies: slots.ruleScopeStrategies('Floor and Ceiling', slots.ruleScopePlanWhere('Floor and Ceiling', true)),
     ruleScopeWhatIf: [
       slots.ruleScopeWhatIf('Guardrails', true, true),
@@ -1858,7 +1869,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     analysisStylePlan: [slots.analysisStylePlan('Guardrails'), slots.analysisStylePlan('Floor and Ceiling')].join(' '),
     confidenceStylePlan: [slots.confidenceStylePlan('Guardrails'), slots.confidenceStylePlan('Floor and Ceiling')].join(' '),
     settingsSpendRuleHoldValue: [slots.settingsSpendRuleHoldValue('4,000', 'month'), slots.settingsSpendRuleHoldValue('48,000', 'year')].join(' '),
-    settingsSpendRuleShown: slots.settingsSpendRuleShown('Guardrails'),
+    settingsSpendRuleShown: [slots.settingsSpendRuleShown('Guardrails', false), slots.settingsSpendRuleShown('Guardrails', true)].join(' '),
     settingsSpendRuleNotFree: [slots.settingsSpendRuleNotFree('Guardrails', false), slots.settingsSpendRuleNotFree('Floor and Ceiling', true)].join(' '),
     settingsSpendRuleGuardrailsDoes: [
       slots.settingsSpendRuleGuardrailsDoes(false, true, 'row'),
@@ -2095,7 +2106,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
       slots.spendStyleUpperReadBack({ high: '71,520', about: false, period: 'year', couple: true, lines: { total: '59,600', medical: '6,000' } }),
       slots.spendStyleUpperReadBack({ high: '71,520', about: false, period: 'year', couple: false, lines: { total: '59,600', medical: null } }),
     ].join(' '),
-    spendStyleShown: slots.spendStyleShown('Guardrails'),
+    spendStyleShown: [slots.spendStyleShown('Guardrails', false), slots.spendStyleShown('Guardrails', true)].join(' '),
     spendStyleLowerReadBack: [
       slots.spendStyleLowerReadBack({ low: '5,525', about: false, period: 'month', couple: true, stop: null, lines: null }),
       slots.spendStyleLowerReadBack({ low: '66,300', about: true, period: 'year', couple: false, stop: { dollars: '70,000', above: true }, lines: null }),
@@ -2594,7 +2605,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     expect(slots.probabilityRuleWhose('')).toBe('your')
     expect(slots.probabilityRuleWhen('Alex', 90)).toBe('when Alex is 90')
     expect(slots.probabilityRuleWhen('', 85)).toBe('when you are 85')
-    for (const rendered of [slots.probabilityRuleWhose(''), slots.probabilityRuleWhen('', 85), slots.probabilityRuleFactDriftNone(slots.probabilityRuleWhose(''), false)]) {
+    for (const rendered of [slots.probabilityRuleWhose(''), slots.probabilityRuleWhen('', 85), slots.probabilityRuleFactDriftNone(slots.probabilityRuleWhose(''))]) {
       expect(lintCopy(rendered, ['false-certainty', 'advice-verb', 'superlative', 'survival-claim']), rendered).toEqual([])
     }
   })

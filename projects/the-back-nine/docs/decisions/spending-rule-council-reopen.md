@@ -27,7 +27,7 @@ household can reach). Hard stop: none. Action: build, then re-run `scripts/measu
 
 Code read for this ruling: `src/engine/spendingRule.ts` (ruleDelta 133-137, settleRuleYear 230-283, guardrailsRails
 287-323, rulePassNet 574-613, rulePassSettle 640-665). Spec rows R5f, R5g, R5n and R5p read at
-`docs/plans/features/reacting-spending-build-spec.md:66-76`, and the 12-10 row at `docs/council-log.md:25`.
+`docs/plans/features/reacting-spending-build-spec.md:66-76`, and the 12-10 row at `docs/council-log.md:26`.
 
 ## Dependencies
 
@@ -262,7 +262,7 @@ healthgap's cut futures from 888 to 1,249, untraced. Its test is the stand line 
 
 ## Also ruled (small, in the same change)
 
-- Fact 4's window counts a cut that lands in the death year: `t >= d` in place of `t > d` at `spendingRule.ts:1113`.
+- Fact 4's window counts a cut that lands in the death year: `t >= d` in place of `t > d` at `spendingRule.ts:1137`.
   Such a cut, fired at d−1, shrinks A.
 - The script counts each event by the year it was fired and by the year it lands.
 - R5n's text becomes: "A year whose living spending income covers, on the rule's own pass, in the watched year or in the

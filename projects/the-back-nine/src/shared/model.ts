@@ -1243,8 +1243,9 @@ export interface RunOutYearEntry {
   /** What the year had to pay out less what it had (at least 0), from the depletion test's own figures: on the HSA
    *  branch the gross withdrawal over the general accounts (the HSA paid its qualified spend); on the branch where the
    *  whole total runs out, the gross withdrawal, the HSA spend and any inherited balance leaving the run over the total
-   *  at the year's top after any market drop. A floor on what living went unpaid: it counts the tax and premiums on draws
-   *  that never happened. The entry carries no tax or premiums of its own: that year paid tax on the whole pool drawn. */
+   *  at the year's top after any market drop. Exact, not a bound: the draw is capped at what the accounts held, so the
+   *  tax and premiums in it are on money really drawn. HSA money beyond the year's medical is left out. The entry carries
+   *  no tax or premiums of its own: that year paid tax on the whole pool drawn. */
   readonly shortfall: number
 }
 
@@ -1664,17 +1665,27 @@ export interface RuleAfterRunOut {
 }
 
 /** One base's years after a run-out ({@link RuleAfterRunOut}): real dollars, each median by the reading's own median (the
- *  fan's `bandPercentile` at 0.5) over the same pairs. `livingPaid` is what each year paid for living (`runOutYearPaid`:
- *  the year's income less its tax, premiums, held medical and loans, floored at 0 and capped at the rule's last ask);
- *  `livingEntered` the year's living spending as entered. The two medians are taken apart, so their ratio is no year's
- *  share. `years` is how many pairs, `futures` how many futures they come from, and `yearsWithNothing` how many of those
- *  years paid nothing for living, read at the cent (both medians tie there, insight 216). */
+ *  fan's `bandPercentile` at 0.5) over the same pairs. A pair is a year in which the plan as entered has living spending: a
+ *  year it asks nothing for living (every budget line ended) left nothing out, so it is in no figure but `futures`.
+ *  `livingPaid` is what each year paid for living (`runOutYearPaid`: the year's income less its tax, premiums, held
+ *  medical and loans, floored at 0 and capped at the rule's last ask); `livingEntered` the year's living spending as
+ *  entered, what the plan asks for and never what it paid: {@link yearsEnteredOut} says how often the plan as entered was
+ *  out of money too. The two medians are taken apart, so their ratio is no year's share. `essentialsLow` and
+ *  `essentialsHigh`: these pairs' own essentials (living as entered less the cuttable dollars), lowest and highest, never
+ *  the whole run's span. `years` is how many pairs; `futures` how many futures have such a year at all, so it can pass
+ *  `years` where a future's every such year asks nothing. `yearsWithNothing` is how many pairs paid nothing for living,
+ *  read at the cent (both medians tie there, insight 216), and `futuresWithNothing` how many futures have at least one.
+ *  `yearsEnteredOut`: how many pairs sit at or after the same future's run-out year on the plan as entered. */
 export interface RuleAfterRunOutBase {
   readonly livingPaid: number
   readonly livingEntered: number
+  readonly essentialsLow: number
+  readonly essentialsHigh: number
   readonly years: number
   readonly futures: number
   readonly yearsWithNothing: number
+  readonly futuresWithNothing: number
+  readonly yearsEnteredOut: number
 }
 
 /** The limits the counted years met ({@link SpendingRuleRead.limitsMet}, {@link SpendingRuleFacts.deepest}'s `limit`). */
@@ -1737,12 +1748,16 @@ export interface SpendingRuleFacts {
   /** How many futures the reading holds. */
   readonly futures: number
   /** FACT 1, the drift: the typical future's living spending under the rule against the plan, at the latest of the
-   *  first person's 90, 85 and 80 at which at least half the futures still have someone living. `living` is how
-   *  many futures the median is over. `ranOutBy` is how many of those `living` futures had already run out by that
+   *  YOUNGER person's 90, 85 and 80 at which at least half the futures still have someone living (the after-run-out review:
+   *  it was the first person's, whose 90 can leave a younger spouse most of the plan). `person`: whose age that is, the
+   *  person's place in the plan (the first's where the two ages are alike, and for a household of one), so the words name
+   *  them and no screen works it out. `living` is how many futures the median is over. `ranOutBy` is how many of those `living` futures had already run out by that
    *  year (a run-out year at or before it, `SpendingRuleRead.ranOutByYear`): each sits in the median at what its year
    *  paid for living (the year after a run-out, KTD5), the figure's population note (insight 141; U11 round 1, items E1
    *  and C1). `undefined` when no such age falls inside the run. */
-  readonly drift: { readonly age: number; readonly year: number; readonly ratio: number; readonly living: number; readonly ranOutBy: number } | undefined
+  readonly drift:
+    | { readonly person: 0 | 1; readonly age: number; readonly year: number; readonly ratio: number; readonly living: number; readonly ranOutBy: number }
+    | undefined
   /** FACT 2, the cuts. Guardrails: futures whose spending was cut at least once outside fact 4's window.
    *  Floor and Ceiling: futures with a bound EVENT in some year (its multiplier at the lower bound, or asking below the
    *  essentials), which fires even where nothing is cuttable and the year spends at the plan; no sentence prints it (pass
@@ -1815,7 +1830,7 @@ export interface SpendingRuleFacts {
    *  living spending, against what the plan has the survivor spending and what it has the couple spending.
    *  `undefined` where the reading holds any of the three as no value. `ranOutBy` is how many of those `futures` had
    *  already run out by that year (`SpendingRuleRead.survivorRanOutByYear`): each sits in the median at what its year
-   *  paid for living (the year after a run-out, KTD5), so from half of `futures` on the median falls on such a future
+   *  paid for living (the year after a run-out, KTD5), so from half of `futures` on the median is no typical spending
    *  (U11 round 2, item P1: the page then prints no share). */
   readonly survivorDrift:
     | {
@@ -1911,7 +1926,7 @@ export interface RuleDeepestLevel {
 /** A spending rule's reading as a screen shows it (map gap 9; R11, R13, R14, R16): the rule pass's own count in the
  *  headline's grammar with R13's facts, or the unread reading with its reason. Tagged once, engine-side, by `summarize`
  *  (`src/engine/confidence.ts`) from the run's own params, as the essentials reading is ({@link SimulationResult.floorReading}),
- *  so no screen re-derives a band edge, the count's clamp or the first person's age. `headline` runs the joint headline's
+ *  so no screen re-derives a band edge, the count's clamp or whose age fact 1 reads. `headline` runs the joint headline's
  *  quantize, band and 9-cap pipeline on the RULE pass's survival, its `already-failing` keyed to the rule pass's own
  *  run-out years. Nothing in `facts` is rounded: the words are the screen's. */
 export type SpendingRuleSummary =
@@ -2555,8 +2570,8 @@ export interface Distribution {
    *  what the rule's own later years paid for living, `living[i]` for year `fromT + i`, from the rule's run-out year
    *  (`fromT`, the same year as {@link enteredLivingFromRuleRunOut}'s) through the future's last year, real dollars. Each
    *  is the one helper `runOutYearPaid`'s figure (`@engine/spendingRule`) from the rule pass's run-out tail and that
-   *  year's rule terms: the first, the run-out year's ask less what its depletion test found unpaid (a floor, partly
-   *  paid from the last savings); each later one the year's other income less its income tax, premiums, held medical
+   *  year's rule terms: the first, the run-out year's ask less what its depletion test found unpaid (partly paid from the
+   *  last savings); each later one the year's other income less its income tax, premiums, held medical
    *  and loans, at least 0 and capped at the rule's last ask. PRESENT exactly where {@link enteredLivingFromRuleRunOut}
    *  is (beside the rule track's `ledgerRows` on such a future), absent on every other run, an unread rule's included.
    *  Observe-only: nothing in the run reads it; Retirement Details' key figure sums it beside its twin (U7). */

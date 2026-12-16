@@ -125,9 +125,13 @@ export function copyAfterRunOut(b: RuleAfterRunOut): RuleAfterRunOut {
   const base = (x: RuleAfterRunOutBase): RuleAfterRunOutBase => ({
     livingPaid: x.livingPaid,
     livingEntered: x.livingEntered,
+    essentialsLow: x.essentialsLow,
+    essentialsHigh: x.essentialsHigh,
     years: x.years,
     futures: x.futures,
     yearsWithNothing: x.yearsWithNothing,
+    futuresWithNothing: x.futuresWithNothing,
+    yearsEnteredOut: x.yearsEnteredOut,
   })
   return { ...(b.couple !== undefined ? { couple: base(b.couple) } : {}), ...(b.alone !== undefined ? { alone: base(b.alone) } : {}) }
 }

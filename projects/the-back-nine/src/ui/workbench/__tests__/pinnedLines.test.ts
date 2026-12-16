@@ -94,15 +94,16 @@ describe('gap 9’s U9 (D3): on a plan that holds a style the pinned lead is the
     const reading = verdictReadingText('on-track', 9)
     expect(pinnedLines(snapOf(headlineOf(styled, 9, 9)), 2026).lead).toBe(`${copy.outcomeOnTrack}: ${reading} futures your plan covers with spending as entered, without Guardrails.`)
     expect(pinnedLines(snapOf(headlineOf(styled, 9, 8)), 2026).lead).toBe(
-      `${copy.outcomeOnTrack}: ${reading} futures your plan covers with spending as entered, without Guardrails; with it, 8 of 10 last, on track.`,
+      `${copy.outcomeOnTrack}: ${reading} futures your plan covers with spending as entered, without Guardrails. With it, on track: the money lasts in 8 of 10.`,
     )
     expect(pinnedLines(snapOf(headlineOf(DEV_SEEDS.retired, 9)), 2026).lead, 'no style: as it was').toBe(`${copy.outcomeOnTrack}: ${reading}`)
     // The reserve holds the form with the rule's count (the Analysis lead's own helper), so the box never grows at a landing.
     const leads = reserveForms(snapOf(headlineOf(styled, 9)), 2026).leads
     expect(leads).toHaveLength(5)
-    expect(leads.every((l) => l.endsWith('without Guardrails; with it, 6 of 10 last, off track.'))).toBe(true)
+    expect(leads.filter((l) => l.endsWith('without Guardrails. With it, off track: the money lasts in 6 of 10.'))).toHaveLength(4)
+    expect(leads.filter((l) => l.endsWith('without Guardrails.')).map((l) => l.split(':')[0])).toEqual([copy.outcomeOverFunded])
     const fc = reserveForms(snapOf(headlineOf({ ...styled, spendingStyle: floorCeilingAtDefaults() } as unknown as typeof styled, 9)), 2026).leads
-    expect(fc.filter((l) => l.endsWith('without Floor and Ceiling.')).map((l) => l.split(':')[0])).toEqual([copy.outcomeOverFunded])
+    expect(fc.every((l) => l.endsWith('without Floor and Ceiling.'))).toBe(true)
   })
 
   it('still working: the date lead’s as-entered tail, and the reserve’s leads in the same form', () => {

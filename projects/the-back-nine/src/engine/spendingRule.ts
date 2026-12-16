@@ -302,7 +302,8 @@ export function ruleYearCovered(terms: SpendingRuleYearTerms, m: number): boolea
 /**
  * R5g: the age Guardrails' two rail tests read in year `t`. The first person's, living or not, until the first death;
  * from that year on, when the first person is the one who died, the living person's (the council, 2026-12-11, Q5).
- * Only the rails read it: fact 1's ages stay the first person's ({@link reduceRuleFacts}).
+ * Only the rails read it: fact 1 reads the YOUNGER person's ages ({@link reduceRuleFacts}; the after-run-out review), so on
+ * a couple far apart in age the two name different people.
  */
 export function ruleRailAge(facts: RuleFutureFacts, t: number): number {
   const survivor = facts.survivorAge !== undefined && facts.firstDeathYear !== undefined && t >= facts.firstDeathYear
@@ -680,7 +681,7 @@ export function ruleSkipFactor(
 // The reading, reduced to the rule row's four facts (R13, R14; KTD7).
 // ---------------------------------------------------------------------------
 
-/** The ages fact 1 may be read at, latest first (R13). */
+/** The ages fact 1 may be read at, latest first (R13), the younger person's. */
 const DRIFT_AGES = [90, 85, 80] as const
 
 /** R13's four facts and R14's cause ({@link reduceRuleFacts}'s result). Typed in the leaf layer, since a date candidate's
@@ -688,9 +689,14 @@ const DRIFT_AGES = [90, 85, 80] as const
 export type { SpendingRuleFacts } from '@shared/model'
 
 /**
- * Reduce a rule's reading to R13's facts. `firstPersonAge` is the first person's age in sim year 0 (R5g), and
- * `enteredDepletionYears` the entered pass's own run-out years, future for future, which R14's lost futures are
- * paired against. Probability's row and the date sweep both call this, so a date candidate's facts are its own.
+ * Reduce a rule's reading to R13's facts. `ages` is each person's age in sim year 0, in the plan's order (one for a
+ * household of one), and `enteredDepletionYears` the entered pass's own run-out years, future for future, which R14's lost
+ * futures are paired against. Probability's row and the date sweep both call this, so a date candidate's facts are its own.
+ *
+ * "Later in life" (fact 1, and fact 4's share in the same year) is the YOUNGER person's age (the first person's where the
+ * two are alike): read at an older first person's 90, a spouse 20 years younger has most of the plan still to live, and the
+ * futures that run out later were not yet in the figure (the after-run-out review, a couple of 61 and 40: 93% at the older
+ * one's 90 with 225 of the 1,366 run-outs in it, 28% at the younger one's 85 with 860). `drift.person` says whose age it is, so no screen works it out.
  *
  * The 1-in-10 pick ranks a future that ran out below every funded level (the run-out population council, 2026-12-13;
  * `SpendingRuleFacts.deepest`), and the typical count of years on a limit is the median over the futures with one
@@ -700,7 +706,7 @@ export type { SpendingRuleFacts } from '@shared/model'
  */
 export function reduceRuleFacts(
   read: SpendingRuleRead,
-  firstPersonAge: number,
+  ages: readonly number[],
   enteredDepletionYears: readonly DepletionYear[],
 ): SpendingRuleFacts {
   const futures = read.depletionYears.length
@@ -709,20 +715,25 @@ export function reduceRuleFacts(
   }
   const guardrails = read.style === 'guardrails'
 
+  const [firstAge, secondAge] = ages
+  if (firstAge === undefined) throw new Error('[spendingRule] reduceRuleFacts: no person’s age to read the facts at — a defect')
+  const person = secondAge !== undefined && secondAge < firstAge ? 1 : 0
+  const youngerAge = person === 1 ? secondAge! : firstAge
   let drift: SpendingRuleFacts['drift']
   for (const age of DRIFT_AGES) {
-    const year = age - firstPersonAge
+    const year = age - youngerAge
     if (!Number.isInteger(year) || year < 0 || year >= read.medianRatioByYear.length) continue
     const living = read.livingCountByYear[year] ?? 0
     const ratio = read.medianRatioByYear[year] ?? RULE_NO_VALUE
     if (living * 2 >= futures && living > 0 && ratio !== RULE_NO_VALUE) {
       // U11 round 1, item E1: how many of the futures this median is over had run out by its year (each sits in it at
-      // the rule's last ask). The fold counts it beside the ratio it pushes, so it can never exceed `living`.
+      // what that year paid, `foldRuleFuture`). The fold counts it beside the ratio it pushes, so it can never exceed
+      // `living`.
       const ranOutBy = read.ranOutByYear[year]
       if (ranOutBy === undefined || !Number.isInteger(ranOutBy) || ranOutBy < 0 || ranOutBy > living) {
         throw new Error(`[spendingRule] reduceRuleFacts: year ${year}'s count of run-out futures does not fit its ${living} living — a defect`)
       }
-      drift = { age, year, ratio, living, ranOutBy }
+      drift = { person, age, year, ratio, living, ranOutBy }
       break
     }
   }
@@ -838,7 +849,7 @@ export function reduceRuleFacts(
     const ratio = read.survivorMedianRatioByYear[drift.year] ?? RULE_NO_VALUE
     if (n > 0 && ratio !== RULE_NO_VALUE) {
       // U11 round 2, item P1: how many of the `n` futures this median is over had run out by its year (each sits in it at
-      // the rule's last ask), fact 1's own guard. The fold counts it beside the ratio it pushes, so it can never exceed `n`.
+      // what that year paid), fact 1's own guard. The fold counts it beside the ratio it pushes, so it can never exceed `n`.
       const ranOutBy = read.survivorRanOutByYear[drift.year]
       if (ranOutBy === undefined || !Number.isInteger(ranOutBy) || ranOutBy < 0 || ranOutBy > n) {
         throw new Error(`[spendingRule] reduceRuleFacts: year ${drift.year}'s count of run-out survivor futures does not fit its ${n} — a defect`)
@@ -887,19 +898,32 @@ export function reduceRuleFacts(
 }
 
 /** Fact 3's block as {@link reduceRuleFacts} copies it from the reading (never the reading's own object), each base's figures
- *  checked against the run's `runOuts`; a block with neither base, or a base that does not fit, throws. */
+ *  checked against the run's `runOuts`; a block with neither base, or a base that does not fit, throws. `futures` may pass
+ *  `years`: a future whose every such year has no living spending in the plan counts in the first and in no pair. */
 function checkedAfterRunOut(b: RuleAfterRunOut, runOuts: number): RuleAfterRunOut {
   const base = (x: RuleAfterRunOutBase | undefined, name: string): RuleAfterRunOutBase | undefined => {
     if (x === undefined) return undefined
     const whole = (n: number) => Number.isInteger(n) && n >= 0
     if (
-      !whole(x.years) || !whole(x.futures) || !whole(x.yearsWithNothing) || x.futures < 1 || x.futures > x.years ||
-      x.futures > runOuts || x.yearsWithNothing > x.years || !Number.isFinite(x.livingPaid) || !Number.isFinite(x.livingEntered) ||
-      x.livingPaid < 0 || x.livingEntered < 0
+      !whole(x.years) || !whole(x.futures) || !whole(x.yearsWithNothing) || !whole(x.futuresWithNothing) || !whole(x.yearsEnteredOut) ||
+      x.years < 1 || x.futures < 1 || x.futures > runOuts || x.yearsWithNothing > x.years || x.yearsEnteredOut > x.years ||
+      x.futuresWithNothing > x.futures || x.futuresWithNothing > x.yearsWithNothing || (x.futuresWithNothing === 0) !== (x.yearsWithNothing === 0) ||
+      ![x.livingPaid, x.livingEntered, x.essentialsLow, x.essentialsHigh].every(Number.isFinite) ||
+      x.livingPaid < 0 || x.livingEntered < 0 || x.essentialsLow > x.essentialsHigh
     ) {
       throw new Error(`[spendingRule] reduceRuleFacts: fact 3's ${name} base of the years after a run-out does not fit the run's ${runOuts} run-outs — a defect`)
     }
-    return { livingPaid: x.livingPaid, livingEntered: x.livingEntered, years: x.years, futures: x.futures, yearsWithNothing: x.yearsWithNothing }
+    return {
+      livingPaid: x.livingPaid,
+      livingEntered: x.livingEntered,
+      essentialsLow: x.essentialsLow,
+      essentialsHigh: x.essentialsHigh,
+      years: x.years,
+      futures: x.futures,
+      yearsWithNothing: x.yearsWithNothing,
+      futuresWithNothing: x.futuresWithNothing,
+      yearsEnteredOut: x.yearsEnteredOut,
+    }
   }
   const couple = base(b.couple, 'everyone-living')
   const alone = base(b.alone, 'one-of-you')
@@ -1310,16 +1334,32 @@ export interface RuleReadingBins {
   readonly afterRunOut: { readonly couple: AfterRunOutBin; readonly alone: AfterRunOutBin }
 }
 
-/** One base's years after a run-out while the futures come in ({@link RuleReadingBins.afterRunOut}): what each paid for
- *  living and its living as entered, pair by pair; how many futures gave a pair; how many pairs paid nothing at the cent. */
+/** One base's years after a run-out while the futures come in ({@link RuleReadingBins.afterRunOut}). A pair is a (future,
+ *  year) in which the plan as entered has living spending: what each paid for living and its living as entered, pair by
+ *  pair; the pairs' essentials at their lowest and highest (±Infinity until a pair comes in); how many pairs paid nothing at
+ *  the cent, and how many futures gave one; how many pairs sit at or after the same future's run-out as entered. `futures`:
+ *  how many futures have a year in the base at all, a year with no living spending in the plan included. */
 interface AfterRunOutBin {
   readonly paid: number[]
   readonly entered: number[]
+  essentialsLow: number
+  essentialsHigh: number
   futures: number
   nothing: number
+  futuresNothing: number
+  enteredOut: number
 }
 
-const newAfterRunOutBin = (): AfterRunOutBin => ({ paid: [], entered: [], futures: 0, nothing: 0 })
+const newAfterRunOutBin = (): AfterRunOutBin => ({
+  paid: [],
+  entered: [],
+  essentialsLow: Infinity,
+  essentialsHigh: -Infinity,
+  futures: 0,
+  nothing: 0,
+  futuresNothing: 0,
+  enteredOut: 0,
+})
 
 /** One base's met figures while the futures come in: each limit's lowest and highest dollars over the years that stood on
  *  it, and the plan's over every such year. ±Infinity until a year meets it; read once, by {@link finishRuleReading}. */
@@ -1424,9 +1464,11 @@ export function foldRuleFutureUnrun(bins: RuleReadingBins, p: number): void {
  *    here: the lowest ratio, every flag and count below and the tie's figures read the tally as before, so fact 2 does
  *    not move (A3). From D on each such year counts the future in `ranOutByYear` (U11 round 1, item E1) and, in a year in
  *    or after its first-death year, in `survivorRanOutByYear` (U11 round 2, item P1): each figure's population note.
- *    Each year from max(D + 1, start year) on is also a pair of fact 3's block, in its base (KTD7). A run-out future whose
- *    tail lacks a year the fold reads, holds one out of order, or marks one a working year from the start year on throws
- *    (R6: the rule pass's catch reads the rule unread).
+ *    Each year from max(D + 1, start year) on is also a pair of fact 3's block, in its base (KTD7), where the plan as
+ *    entered has living spending that year: a year the plan itself asks nothing for living (every budget line ended)
+ *    left nothing out, so it is no pair, though its future still counts among the futures with such a year. A run-out
+ *    future whose tail lacks a year the fold reads, holds one out of order, or marks one a working year from the start
+ *    year on throws (R6: the rule pass's catch reads the rule unread).
  *  - The U7 caption council's per-future flags: what the lowest year SPENT against the rule's limits, read on its
  *    recorded living spending against the year's terms at the cent (Floor and Ceiling's lower limit first, then the
  *    essentials, else neither), never from a bound event; whether that year had one person living (in or after the
@@ -1550,6 +1592,8 @@ export function foldRuleFuture(bins: RuleReadingBins, p: number, pass: Pick<Rule
   }
   let inCouple = false
   let inAlone = false
+  let nothingInCouple = false
+  let nothingInAlone = false
   for (let t = 0; t < end; t++) {
     let r: number
     if (!ranOut || t < depletionYear) r = tally.ratio[t]!
@@ -1565,15 +1609,26 @@ export function foldRuleFuture(bins: RuleReadingBins, p: number, pass: Pick<Rule
       if (terms === undefined) throw new Error(`[spendingRule] foldRuleFuture: year ${t} after the run-out has no terms — a defect (from the start year every year carries them)`)
       const paid = runOutYearPaid({ entry, terms, last, runOutDelta })
       r = paid.ratio
-      // KTD7: fact 3's pairs, the run-out year left out.
+      // KTD7: fact 3's pairs, the run-out year left out. A year with no living spending in the plan is no pair: its cap is
+      // 0 whatever income is left, so it would read as a year that left nothing (its future still counts in the base).
       if (t > depletionYear) {
         const alone = survivorFrom !== undefined && t >= survivorFrom
-        const b = alone ? bins.afterRunOut.alone : bins.afterRunOut.couple
-        b.paid.push(paid.living)
-        b.entered.push(terms.living)
-        if (toCents(paid.living) <= 0) b.nothing++
         if (alone) inAlone = true
         else inCouple = true
+        if (terms.living > 0) {
+          const b = alone ? bins.afterRunOut.alone : bins.afterRunOut.couple
+          b.paid.push(paid.living)
+          b.entered.push(terms.living)
+          const essentials = terms.living - terms.cuttable
+          b.essentialsLow = Math.min(b.essentialsLow, essentials)
+          b.essentialsHigh = Math.max(b.essentialsHigh, essentials)
+          if (facts.ranOutAsEnteredYear !== undefined && t >= facts.ranOutAsEnteredYear) b.enteredOut++
+          if (toCents(paid.living) <= 0) {
+            b.nothing++
+            if (alone) nothingInAlone = true
+            else nothingInCouple = true
+          }
+        }
       }
     }
     bins.ratiosByYear[t]!.push(r)
@@ -1587,6 +1642,8 @@ export function foldRuleFuture(bins: RuleReadingBins, p: number, pass: Pick<Rule
   }
   if (inCouple) bins.afterRunOut.couple.futures++
   if (inAlone) bins.afterRunOut.alone.futures++
+  if (nothingInCouple) bins.afterRunOut.couple.futuresNothing++
+  if (nothingInAlone) bins.afterRunOut.alone.futuresNothing++
 }
 
 /** What {@link runOutYearPaid} reads (the year after a run-out's KTD3). */
@@ -1623,8 +1680,8 @@ export interface RunOutYearPaid {
  *         surplus = max(0, −(netUnclamped + runOutDelta))
  *         living  = clamp(ask − max(0, shortfall − surplus), 0, ask)
  *
- *     a floor (the shortfall counts the tax and premiums on draws that never happened) that can never sit above the ask
- *     and never disagrees with the verdict that the year ran out.
+ *     exact (the draw is capped at what the accounts held, so the tax and premiums in the shortfall are on money really
+ *     drawn); it can never sit above the ask and never disagrees with the verdict that the year ran out.
  *  2. A YEAR AFTER IT (KTD2, A1, A2): what the year's income leaves once its tax, premiums, held medical and loans are
  *     paid, capped at the rule's last ask:
  *
@@ -1751,7 +1808,17 @@ export function finishRuleReading(
     if (!Number.isFinite(livingPaid) || !Number.isFinite(livingEntered)) {
       throw new Error('[spendingRule] finishRuleReading: fact 3’s median of a year after a run-out is not a finite number — a defect')
     }
-    return { livingPaid, livingEntered, years: b.paid.length, futures: b.futures, yearsWithNothing: b.nothing }
+    return {
+      livingPaid,
+      livingEntered,
+      essentialsLow: b.essentialsLow,
+      essentialsHigh: b.essentialsHigh,
+      years: b.paid.length,
+      futures: b.futures,
+      yearsWithNothing: b.nothing,
+      futuresWithNothing: b.futuresNothing,
+      yearsEnteredOut: b.enteredOut,
+    }
   }
   const afterCouple = afterBase(bins.afterRunOut.couple)
   const afterAlone = afterBase(bins.afterRunOut.alone)

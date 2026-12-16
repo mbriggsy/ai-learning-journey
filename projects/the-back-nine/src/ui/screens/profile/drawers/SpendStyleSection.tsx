@@ -178,7 +178,7 @@ export function SpendStyleSection({ draft, form, fields, readOnly, set, startRat
             </p>
           ) : (
             <p className="text-label text-stone-600" data-spend-style-shown="">
-              {slots.spendStyleShown(styleName(form.style))}
+              {slots.spendStyleShown(styleName(form.style), isDateRoute(draft))}
             </p>
           )}
         </div>

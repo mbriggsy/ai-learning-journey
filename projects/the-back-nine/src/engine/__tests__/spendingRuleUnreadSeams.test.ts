@@ -53,7 +53,7 @@ vi.mock('@engine/spendingRule', async (importOriginal) => {
   const real = await importOriginal<typeof import('@engine/spendingRule')>()
   return {
     ...real,
-    // The consumer: the one helper every reader of the tail calls.
+    // The consumer: the helper as `simulate` calls it. The fold's own call is inside this module, where a mock does not reach.
     runOutYearPaid: (...args: Parameters<typeof real.runOutYearPaid>) => {
       if (plant.paidThrow) throw new Error('a defect planted in runOutYearPaid')
       return real.runOutYearPaid(...args)
@@ -208,18 +208,10 @@ describe('the year after a run-out (U3): a defect in the rule pass’s tail read
     expectLaneUnread(lane(), clean, /^the rule’s pass failed in future 0: \[simulate\] the run-out tail marks year 11 a working year, at or after the rule's start year 0/)
   })
 
-  it('the consumer, the lane’s write: a throw from the helper reads the rule unread on the lane; over many futures nothing reads the tail, so the reading stands', () => {
+  it('the consumer, the lane’s write: a throw from the helper reads the rule unread on the lane', () => {
     const clean = cleanLane()
     plant.paidThrow = true
     expectLaneUnread(lane(), clean, /^the rule’s pass failed in future 0: a defect planted in runOutYearPaid$/)
-    // KTD9: nothing on the many-futures path reads the tail yet (the fold is U4's), so the same plant leaves that reading
-    // as it was, field for field.
-    const p = bgParams()
-    const seed = DEV_SEEDS.budgetguardrails.seed!
-    plant.paidThrow = false
-    const many = resolved(simulate(p, seed)).distribution
-    plant.paidThrow = true
-    expect(resolved(simulate(p, seed)).distribution).toEqual(many)
   })
 
   it('the plan as entered’s own later years (the key figure’s council, 2026-12-16): a defect in their tail, their year or their pricing reads the RULE unread, and the entered answer stands', () => {

@@ -1173,7 +1173,7 @@ describe('the date route with a rule: the entered date is untouched, and the ban
       const d = dist(simulate(buildCandidateParams(dateInput(DATE_SPENDING, DATE_RULE), y, paths), DATE_SEED))
       const r = read(d)
       expect(rule.track.curve[y]!.survivalFraction, `Y=${y}`).toBe(r.survivalFraction)
-      expect(rule.facts[y], `Y=${y}`).toEqual(reduceRuleFacts(r, A55.currentAge, d.depletionYears))
+      expect(rule.facts[y], `Y=${y}`).toEqual(reduceRuleFacts(r, [A55.currentAge, B58.currentAge], d.depletionYears))
     }
     // The facts differ from candidate to candidate, so "its own" is not vacuous.
     expect(new Set(rule.facts.map((f) => JSON.stringify(f))).size).toBeGreaterThan(1)
@@ -1204,15 +1204,15 @@ describe('the date route with a rule: the entered date is untouched, and the ban
   }, 300_000)
 })
 
-describe('a date candidate’s facts are reduced with the first person’s age and the candidate’s own ENTERED run-outs (KTD7, R13, R14)', () => {
+describe('a date candidate’s facts are reduced with the younger person’s age and the candidate’s own ENTERED run-outs (KTD7, R13, R14)', () => {
   // The shared fixture above cannot tell those two arguments apart: no drift age falls inside its 20-year window for
   // either person, and no future runs out under the rule that lasts as entered. This one can. The first person is 62
   // (retiring at 65), the second 55 (retiring at 60), on the same 20-year window with no deaths (a fixed horizon), and a
   // rule that only raises, by half, whenever the rate runs 1% under its rails (no cut, no skip), so some futures the plan
   // as entered carries through run out under the rule.
-  //  - Fact 1's age: the first person is 80 in year 80 − 62 = 18, inside the window (85 and 90 fall in years 23 and 28,
-  //    past it), and with no deaths every one of the 2,000 futures has someone living then: the drift is read at age 80,
-  //    year 18. Read with the second person's 55, age 80 falls in year 25, past the window: no drift at all.
+  //  - Fact 1's age is the younger person's (the after-run-out review), the second's 55: age 80 falls in year 25, past the
+  //    window, so there is no drift. Read with the first person's 62, 80 falls in year 18, inside it, and with no deaths
+  //    every one of the 2,000 futures has someone living then: a drift at age 80, year 18.
   //  - R14's lost futures: a future lost to the rule runs out under it and lasts as entered, so they are counted by
   //    pairing the rule's run-out years with the ENTERED pass's; paired with the rule's own run-out years there are none.
   const A62: PersonInputs = { ...A55, currentAge: 62, birthYear: 1964, retirementAge: 65 }
@@ -1231,26 +1231,26 @@ describe('a date candidate’s facts are reduced with the first person’s age a
     for (const y of [0, 1, 4]) {
       const d = dist(simulate(buildCandidateParams(input, y, paths), DATE_SEED))
       const r = read(d)
-      const own = reduceRuleFacts(r, A62.currentAge, d.depletionYears)
+      const own = reduceRuleFacts(r, [A62.currentAge, B55.currentAge], d.depletionYears)
       expect(out.rule.facts[y], `Y=${y}`).toEqual(own)
       // The year after a run-out (U4, KTD7): fact 3's block is in the facts compared whole above, the candidate's own
       // reading's; present (insight 029), since this candidate's run-outs have years after them.
       expect(own.afterRunOut, `Y=${y}: a year after a run-out`).toBeDefined()
       expect(out.rule.facts[y]!.afterRunOut, `Y=${y}`).toEqual(own.afterRunOut)
       blocks.push(JSON.stringify(own.afterRunOut))
-      expect(own.drift?.age, `Y=${y}`).toBe(80)
-      expect(own.drift?.year, `Y=${y}`).toBe(18)
+      expect(own.drift, `Y=${y}`).toBeUndefined()
       // The lost futures, paired by hand: run out under the rule, never as entered.
       let lost = 0
       for (let i = 0; i < r.depletionYears.length; i++) if (r.depletionYears[i] !== NEVER_DEPLETED && d.depletionYears[i] === NEVER_DEPLETED) lost++
       expect(lost, `Y=${y}`).toBeGreaterThan(0)
       expect(own.lostFutures, `Y=${y}`).toBe(lost)
-      // Each wrong argument reads other facts: the second person's age (no drift), and the rule's own run-outs (no lost futures).
-      const youngerAge = reduceRuleFacts(r, B55.currentAge, d.depletionYears)
-      const ownRunOuts = reduceRuleFacts(r, A62.currentAge, r.depletionYears)
-      expect(youngerAge.drift, `Y=${y}`).toBeUndefined()
+      // Each wrong argument reads other facts: the first person's age alone (a drift), and the rule's own run-outs (no lost
+      // futures).
+      const firstAge = reduceRuleFacts(r, [A62.currentAge], d.depletionYears)
+      const ownRunOuts = reduceRuleFacts(r, [A62.currentAge, B55.currentAge], r.depletionYears)
+      expect([firstAge.drift?.age, firstAge.drift?.year, firstAge.drift?.living], `Y=${y}`).toEqual([80, 18, paths])
       expect(ownRunOuts.lostFutures, `Y=${y}`).toBe(0)
-      expect(out.rule.facts[y], `Y=${y}`).not.toEqual(youngerAge)
+      expect(out.rule.facts[y], `Y=${y}`).not.toEqual(firstAge)
       expect(out.rule.facts[y], `Y=${y}`).not.toEqual(ownRunOuts)
     }
     // Each candidate's block is its own: they differ from candidate to candidate.

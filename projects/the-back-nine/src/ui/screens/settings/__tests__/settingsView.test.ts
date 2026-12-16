@@ -594,9 +594,19 @@ describe('the spending style’s methodology seat (gap 9’s U9, part B, R24)', 
       ['R5q R5r', slots.settingsSpendRuleTypedShare(true)],
       ['R6', slots.settingsSpendRuleLivingOnly(false)],
       ['R7 R9', slots.settingsSpendRuleNeverAsksBudget('Guardrails', true, '41,600', true)],
-      ['R23', slots.settingsSpendRuleShown('Guardrails')],
+      ['R23', slots.settingsSpendRuleShown('Guardrails', false)],
     ]
     for (const [id, line] of table) expect(g.split('\n'), id).toContain(line)
+  })
+
+  it('the after-run-out review: an all-retired plan’s scope line names the one place a lower count with the rule is given beside the plan’s own; a plan still working, where none is, does not', () => {
+    const scope = (d: ScenarioDraft) => seat(d, 'spending-rule').lines.map(lineText)[0]
+    const SHOWN = (rule: string) =>
+      `${rule} is shown in two places: on Retirement → Analysis → Probability, where your plan with ${rule} sits beside your plan without it, and in its charts on Retirement Details. Every other figure in B9, including those on Stress Test, is your plan with spending as entered, without ${rule}.`
+    const LOWER = (rule: string) => ` One exception: where ${rule} lowers how many futures last, the answer line at the top of Analysis and Cash Flows, and Snapshot’s ring card, give that lower reading too.`
+    expect(scope(G_SEED)).toBe(`${SHOWN('Guardrails')}${LOWER('Guardrails')}`)
+    expect(scope(FC_SEED)).toBe(`${SHOWN('Floor and Ceiling')}${LOWER('Floor and Ceiling')}`)
+    expect(scope(WORKING_G)).toBe(SHOWN('Guardrails'))
   })
 
   it('the order and the split: each measured paragraph follows its reading at once; 2.6 and 2.19 are one entry each; row 3 in its stated order', () => {
@@ -887,7 +897,7 @@ describe('the spending style’s methodology seat (gap 9’s U9, part B, R24)', 
     const limits = zero.findIndex((l) => l.startsWith('Your limits'))
     expect(zero[limits]).toBe('Your limits: spending can go 0% below and 20% above what your plan sets for that year: $6,500 to $7,800 a month while you are both living.')
     expect(zero.slice(0, 3)).toEqual([
-      slots.settingsSpendRuleShown('Floor and Ceiling'),
+      slots.settingsSpendRuleShown('Floor and Ceiling', false),
       'Your lower limit is 0%, so spending never goes below the plan’s and Floor and Ceiling can only raise it: no future lasts longer than it would keeping pace with inflation. A future can run out sooner.',
       slots.settingsSpendRuleNotFree('Floor and Ceiling', false),
     ])

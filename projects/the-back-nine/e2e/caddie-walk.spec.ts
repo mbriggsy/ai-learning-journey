@@ -2350,13 +2350,18 @@ async function walkLostFuture(page: Page, outDir: string): Promise<void> {
  *  9 in 10 to 9 of 10, the typical future about three and a half times the plan), and one whose count drops one step while most of
  *  the futures that last spend under the plan (6 of 10 to 5). */
 const LOWER_START: Readonly<Record<string, string>> = { budgetguardrails: '8', healthss: '8', healthgap: '7' }
+/** A `lower:` key and its share: `healthss` (its own in `LOWER_START`) or `healthss-6` (another share typed). */
+const lowerOf = (key: string): { seed: string; share: string | undefined } => {
+  const typed = /^(.+)-(\d+)$/.exec(key)
+  return typed === null ? { seed: key, share: LOWER_START[key] } : { seed: typed[1]!, share: typed[2]! }
+}
 
 /** `lower:<key>`: the plan saved on Guardrails at that share, then Snapshot, Probability, Savings (the plain pointer),
  *  Retirement Details on its first chart and on the rule's own, and Cash Flows, each proved by the words it owes. */
-async function walkLowerCount(page: Page, key: string, outDir: string): Promise<void> {
+async function walkLowerCount(page: Page, target: string, outDir: string): Promise<void> {
   const G = copy.spendStyleGuardrails
   const self = copy.probabilityPlanTitle.toLowerCase()
-  const share = LOWER_START[key]
+  const { seed: key, share } = lowerOf(target)
   if (share === undefined) throw new Error(`lower:${key}: no typed share known to lower its count (LOWER_START)`)
   await gotoSeedFinal(page, key)
   await showPage(page, hashOf('profile-expenses'), 'profile-expenses')
@@ -2393,13 +2398,13 @@ async function walkLowerCount(page: Page, key: string, outDir: string): Promise<
     return read.words
   }
   // The words after "with it," are the engine's: the walk proves the sentence's fixed runs, then that a count is there.
-  const after = `without ${G}; with it, `
+  const after = `without ${G}. With it, `
   await showPage(page, hashOf('snapshot'), 'snapshot')
   await captureProved(page, path.join(outDir, 'lower-1-snapshot'), `Snapshot on a plan whose count ${G} lowers`, [after, `How much ${G} changes your spending`], main)
   await showPage(page, hashOf('probability'), 'probability')
   await ruleRowsRead(page, 'the lower-count plan')
   await captureProved(page, path.join(outDir, 'lower-2-probability'), 'Probability on the same plan: the lead’s two counts over the ring and its first row', [after, slots.probabilityRuleRow(G, '')], main)
-  expect(await readLead('probability'), 'the lead gives no count for the rule').toMatch(/with it, \d of 10 last, [a-z ]+\.$/)
+  expect(await readLead('probability'), 'the lead gives no count for the rule').toMatch(/\. With it, (?:[a-z ]+: the money lasts in \d of 10|the money lasts in fewer futures, [a-z ]+: .+ run out of money)\.$/)
   await pickTab(page, copy.analysisSavingsTab)
   await expect(page.locator('main.result [aria-busy="true"]')).toHaveCount(0, { timeout: PAGE_RUNS_MS })
   await captureProved(page, path.join(outDir, 'lower-3-savings'), 'Analysis → Savings: the lead and its pointer', [after, slots.probabilityRuleSpendingWhere(G, 'elsewhere')], main)

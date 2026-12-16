@@ -3257,8 +3257,7 @@ function walkRuleFuture(acc: U4RowsReading, kind: RuleKind, ctx: FutureCtx, rows
 /** The many-futures figures of one rule, from `Distribution.rule` and `reduceRuleFacts`. */
 function manyReading(kind: RuleKind, run: SeedRun, dist: Distribution, read: SpendingRuleRead, plainDepletion: readonly number[], rows: U4RowsReading | undefined): U4RuleReading {
   const n = read.depletionYears.length
-  const age0 = run.params.people[0]!.currentAge
-  const facts = reduceRuleFacts(read, age0, dist.depletionYears)
+  const facts = reduceRuleFacts(read, run.params.people.map((p) => p.currentAge), dist.depletionYears)
   const all = Array.from({ length: n }, (_, i) => i)
   const deepestOf = (idx: readonly number[]): Deepest | undefined => {
     if (idx.length === 0) return undefined
@@ -3993,7 +3992,7 @@ function printCounts(runs: readonly SeedRun[], kinds: readonly RuleKind[], typed
         if (g !== undefined) delete holder[TILT_GLOBAL]
       }
       const read = ruleRead(dist, `${run.key}, ${kind}`)
-      const facts = reduceRuleFacts(read, run.params.people[0]!.currentAge, dist.depletionYears)
+      const facts = reduceRuleFacts(read, run.params.people.map((p) => p.currentAge), dist.depletionYears)
       const sum = (xs: readonly number[]) => xs.reduce((s, x) => s + x, 0)
       const count = (xs: readonly number[]) => xs.filter((x) => x > 0).length
       out.push([

@@ -11,7 +11,7 @@ import { spendingRuleBuildForRun } from '@intake/intakeMap'
 import type { ModelAnswer } from '@store/memoryModel'
 import type { SpendingStyleKind, WhatIfLeverV6 } from '@shared/model'
 import { copy, slots, type RuleScopePlace } from './copy'
-import { planRuleDateKind, planRuleLower, ruleLowerWords } from './screens/retirement/probabilityView'
+import { planRuleDateKind, planRuleLower } from './screens/retirement/probabilityView'
 import { planRuleName, styleName, styleOfBundle } from './spendingStyleName'
 import { headlineExtras } from './workbench/whatIfRun'
 
@@ -67,9 +67,7 @@ export function snapshotRuleScope(answer: ModelAnswer): string | null {
     return slots.ruleScopePlan(rule, slots.ruleScopeCostsWhere(rule, place), true)
   }
   const lower = planRuleLower(a)
-  if (lower === null) return slots.ruleScopePlan(rule, slots.ruleScopeCostsWhere(rule, planPlace(a)), true)
-  const { count, state } = ruleLowerWords(lower)
-  return slots.ruleScopePlanLower(rule, count, state)
+  return lower === null ? slots.ruleScopePlan(rule, slots.ruleScopeCostsWhere(rule, planPlace(a)), true) : slots.ruleScopePlanLower(rule, lower)
 }
 
 /** The solver's pages (Tax Strategies' tabs): every strategy ranked and drawn on your plan with spending as entered. */

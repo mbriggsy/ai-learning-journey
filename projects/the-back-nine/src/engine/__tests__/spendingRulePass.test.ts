@@ -327,12 +327,16 @@ describe('the year after a run-out (U3, KTD6): the spine and a tax-off overlay c
       // premiums 0 (the spine's convention): $0 paid, a ratio of 0 (carried at the ask, it read 1.21).
       expect(r.medianRatioByYear[4]).toBe(0)
       // Fact 3's block: one pair, year 4 (the year after D; the run-out year is left out). One person, so no first death
-      // and the everyone-living base (the parent plan's R9 convention); the one-of-you base is absent, never $0.
-      const block = { couple: { livingPaid: 0, livingEntered: 50_000, years: 1, futures: 1, yearsWithNothing: 1 } }
+      // and the everyone-living base (the parent plan's R9 convention); the one-of-you base is absent, never $0. Its
+      // essentials are the $30,000 that has to hold; its one future has a year that left nothing; and the plan as entered
+      // ($200,000 at $50,000 a year, no growth) is out of money by year 4 too.
+      const block = {
+        couple: { livingPaid: 0, livingEntered: 50_000, essentialsLow: 30_000, essentialsHigh: 30_000, years: 1, futures: 1, yearsWithNothing: 1, futuresWithNothing: 1, yearsEnteredOut: 1 },
+      }
       expect(r.afterRunOut).toEqual(block)
       expect('alone' in r.afterRunOut!).toBe(false)
       // The facts carry the reading's block as it is.
-      expect(reduceRuleFacts(r, 70, d.depletionYears).afterRunOut).toEqual(block)
+      expect(reduceRuleFacts(r, [70], d.depletionYears).afterRunOut).toEqual(block)
     })
   }
 
@@ -1643,13 +1647,15 @@ describe('summarize tags the rule’s reading for the screens (`ruleSummary`: it
     expect(low.headline).toEqual(summarize(out, p, 21).headline)
   })
 
-  it('the facts are the one reducing function’s, on this run’s own rule pass, entered run-out years and first person’s age', () => {
+  it('the facts are the one reducing function’s, on this run’s own rule pass, entered run-out years and people’s ages', () => {
     const s = summarize(out, p, 21)
     if (s.ruleSummary?.kind !== 'read') throw new Error('[test] expected a read summary')
-    expect(s.ruleSummary.facts).toEqual(reduceRuleFacts(reading, p.people[0]!.currentAge, direct.depletionYears))
-    // The age matters to the facts (the drift's age is the first person's), so a second person's age would not do.
+    expect(s.ruleSummary.facts).toEqual(reduceRuleFacts(reading, p.people.map((x) => x.currentAge), direct.depletionYears))
+    // The age matters to the facts (the drift's age is the younger's): `retired`'s second person, 65 beside 66.
+    expect(p.people.map((x) => x.currentAge), '[test setup] the second person is the younger').toEqual([66, 65])
     expect(s.ruleSummary.facts.futures).toBe(60)
-    expect(s.ruleSummary.facts.drift?.year).toBe((s.ruleSummary.facts.drift?.age ?? 0) - p.people[0]!.currentAge)
+    expect(s.ruleSummary.facts.drift?.person).toBe(1)
+    expect(s.ruleSummary.facts.drift?.year).toBe((s.ruleSummary.facts.drift?.age ?? 0) - 65)
   })
 
   it('an unread reading passes through with its style and reason; a run with no rule carries no `ruleSummary` key; both cross the wire as built', () => {
@@ -1932,6 +1938,9 @@ describe('the reading, gathered future by future and reduced (KTD7)', () => {
   /** Each year's terms: $80,000 of living spending, $32,000 of it cuttable (essentials $48,000), drawing $50,000. */
   const TERMS = (n: number): SpendingRuleYearTerms[] => Array.from({ length: n }, () => ({ netUnclamped: 50_000, living: 80_000, cuttable: 32_000 }))
 
+  /** TERMS' essentials, $80,000 − $32,000, as fact 3's block carries them where every pair is one of these years. */
+  const ESSENTIALS_48 = { essentialsLow: 48_000, essentialsHigh: 48_000 }
+
   // The year after a run-out (U4, KTD5): a run-out future carries its tail, the years from its run-out year to its last.
   type TailEntry = NonNullable<RulePass['runOutTail']>[number]
   /** The run-out year's entry: what the depletion test found unpaid (KTD4). */
@@ -2022,8 +2031,11 @@ describe('the reading, gathered future by future and reduced (KTD7)', () => {
     expect(r.survivorCountByYear).toEqual([0, 0, 0, 1, 2, 0])
     expect(r.survivorMedianRatioByYear[3]).toBeCloseTo(0.7, 15)
     expect(r.survivorMedianRatioByYear[4]).toBeCloseTo(0.65, 12)
-    // Fact 3's block: future 1's one year after its run-out, year 4, on their own: $24,000 paid of $80,000.
-    expect(r.afterRunOut).toEqual({ alone: { livingPaid: 24_000, livingEntered: 80_000, years: 1, futures: 1, yearsWithNothing: 0 } })
+    // Fact 3's block: future 1's one year after its run-out, year 4, on their own: $24,000 paid of $80,000, $48,000 of it
+    // essentials.
+    expect(r.afterRunOut).toEqual({
+      alone: { livingPaid: 24_000, livingEntered: 80_000, ...ESSENTIALS_48, years: 1, futures: 1, yearsWithNothing: 0, futuresWithNothing: 0, yearsEnteredOut: 0 },
+    })
     expect([r.survivorMedianRatioByYear[0], r.survivorMedianRatioByYear[5]]).toEqual([RULE_NO_VALUE, RULE_NO_VALUE])
   })
 
@@ -2174,7 +2186,7 @@ describe('the reading, gathered future by future and reduced (KTD7)', () => {
     })
     // Futures 0 and 1 run out with the rule and last as entered: two lost, and only future 1 spent above the plan before it
     // ran out.
-    const f = reduceRuleFacts(r, 65, fill(5, NEVER_DEPLETED))
+    const f = reduceRuleFacts(r, [65], fill(5, NEVER_DEPLETED))
     expect([f.lostFutures, f.lostFuturesAbovePlan]).toEqual([2, 1])
   })
 
@@ -2277,7 +2289,7 @@ describe('the reading, gathered future by future and reduced (KTD7)', () => {
     const params = buildCandidateParams(input, 7, DATE_SEARCH_PATHS.final)
     const out = dist(simulate(params, d.seed!))
     const r = read(out.rule)
-    const f = reduceRuleFacts(r, params.people[0]!.currentAge, out.depletionYears)
+    const f = reduceRuleFacts(r, params.people.map((x) => x.currentAge), out.depletionYears)
     const counted = r.yearsOnLimit.filter((n) => n > 0).sort((x, y) => x - y)
     expect(counted.length).toBe(r.yearOnLimit.filter((x) => x === 1).length)
     expect([f.futures, f.yearOnLimitFutures, f.yearsOnLimitMedian]).toEqual([16_000, 4_140, 11])
@@ -2307,7 +2319,7 @@ describe('the reading, gathered future by future and reduced (KTD7)', () => {
       if (p === null || p === undefined) throw new Error('[test] no params')
       const out = dist(simulate(p, draft.seed!))
       const r = read(out.rule)
-      const f = reduceRuleFacts(r, p.people[0]!.currentAge, out.depletionYears)
+      const f = reduceRuleFacts(r, p.people.map((x) => x.currentAge), out.depletionYears)
       // Recounted by hand from the run's two run-out arrays: saved is the entered pass out and the rule's pass lasting.
       const saved = out.depletionYears.filter((y, i) => y !== NEVER_DEPLETED && r.depletionYears[i] === NEVER_DEPLETED).length
       expect(f.savedFutures).toBe(saved)
@@ -2333,7 +2345,7 @@ describe('the reading, gathered future by future and reduced (KTD7)', () => {
     const counts = ([[fc, DEV_SEEDS.floorceiling.seed!], [walk, saved.draft.seed!]] as const).map(([p, s]) => {
       const out = dist(simulate(p, s))
       const r = read(out.rule)
-      const f = reduceRuleFacts(r, p.people[0]!.currentAge, out.depletionYears)
+      const f = reduceRuleFacts(r, p.people.map((x) => x.currentAge), out.depletionYears)
       expect(f.yearBelowPlanFutures).toBe(r.yearBelowPlan.filter((x) => x === 1).length)
       r.yearOnLimit.forEach((x, i) => {
         if (x === 1) expect(r.yearBelowPlan[i], `future ${i}: on a limit, so under its plan`).toBe(1)
@@ -2358,7 +2370,7 @@ describe('the reading, gathered future by future and reduced (KTD7)', () => {
     for (const [label, p, s] of runs) {
       const d = dist(simulate(p, s))
       const r = read(d.rule)
-      const f = reduceRuleFacts(r, p.people[0]!.currentAge, d.depletionYears)
+      const f = reduceRuleFacts(r, p.people.map((x) => x.currentAge), d.depletionYears)
       expect(f.yearOnLimitFutures, label).toBe(r.yearOnLimit.filter((x) => x === 1).length)
       expect(f.yearBelowPlanFutures, label).toBe(r.yearBelowPlan.filter((x) => x === 1).length)
       expect(f.yearBelowPlanFutures, label).toBeGreaterThanOrEqual(f.yearOnLimitFutures)
@@ -2480,11 +2492,13 @@ describe('the reading, gathered future by future and reduced (KTD7)', () => {
     expect(r.livingCountByYear).toEqual([2, 2, 2, 2, 2])
     expect(r.ranOutByYear).toEqual([0, 0, 1, 1, 1])
     // Fact 1 at age 80 (year 3): the paid median, over two futures, one of them run out.
-    const f = reduceRuleFacts(r, 77, [NEVER_DEPLETED, NEVER_DEPLETED])
-    expect(f.drift).toEqual({ age: 80, year: 3, ratio: expect.closeTo(0.65, 12) as number, living: 2, ranOutBy: 1 })
+    const f = reduceRuleFacts(r, [77], [NEVER_DEPLETED, NEVER_DEPLETED])
+    expect(f.drift).toEqual({ person: 0, age: 80, year: 3, ratio: expect.closeTo(0.65, 12) as number, living: 2, ranOutBy: 1 })
     // Fact 3's block: future 1's years after D, 3 and 4, both with everyone living (no death): paid $24,000 and $72,000
     // (median their mean, $48,000), as entered $80,000 twice; neither paid nothing. The one-of-you base is absent.
-    expect(r.afterRunOut).toEqual({ couple: { livingPaid: expect.closeTo(48_000, 6) as number, livingEntered: 80_000, years: 2, futures: 1, yearsWithNothing: 0 } })
+    expect(r.afterRunOut).toEqual({
+      couple: { livingPaid: expect.closeTo(48_000, 6) as number, livingEntered: 80_000, ...ESSENTIALS_48, years: 2, futures: 1, yearsWithNothing: 0, futuresWithNothing: 0, yearsEnteredOut: 0 },
+    })
     expect(f.afterRunOut).toEqual(r.afterRunOut)
   })
 
@@ -2533,13 +2547,15 @@ describe('the reading, gathered future by future and reduced (KTD7)', () => {
     // Fact 1's median over all three: year 1 [0.875, 1, 1] → 1; years 2 to 4 hold two futures at 1, so 1.
     expect(r.medianRatioByYear).toEqual([1, 1, 1, 1, 1])
     // Fact 4 at fact 1's year (age 80, year 3): the paid median, with its plan figures and its run-out count.
-    const f = reduceRuleFacts(r, 77, fill(3, NEVER_DEPLETED))
-    expect(f.drift).toEqual({ age: 80, year: 3, ratio: 1, living: 3, ranOutBy: 1 })
+    const f = reduceRuleFacts(r, [77], fill(3, NEVER_DEPLETED))
+    expect(f.drift).toEqual({ person: 0, age: 80, year: 3, ratio: 1, living: 3, ranOutBy: 1 })
     expect(f.survivorDrift).toEqual({ ratio: expect.closeTo(79 / 120, 12) as number, futures: 2, ranOutBy: 1, limit: { lowerLimit: 51_000, survivorPlan: 60_000, couplePlan: 80_000 } })
     // Fact 3's block: future 1's years after D (2, 3, 4) are all on their own: paid $20,000, $19,000 and $0 (median
-    // $19,000), as entered $60,000 each; one year paid nothing. No year after a run-out has everyone living: that base is
-    // absent (never $0), beside the present one.
-    expect(r.afterRunOut).toEqual({ alone: { livingPaid: 19_000, livingEntered: 60_000, years: 3, futures: 1, yearsWithNothing: 1 } })
+    // $19,000), as entered $60,000 each, $36,000 of it essentials; one year, the one future's, paid nothing. No year after
+    // a run-out has everyone living: that base is absent (never $0), beside the present one.
+    expect(r.afterRunOut).toEqual({
+      alone: { livingPaid: 19_000, livingEntered: 60_000, essentialsLow: 36_000, essentialsHigh: 36_000, years: 3, futures: 1, yearsWithNothing: 1, futuresWithNothing: 1, yearsEnteredOut: 0 },
+    })
     expect('couple' in r.afterRunOut!).toBe(false)
   })
 
@@ -2563,7 +2579,7 @@ describe('the reading, gathered future by future and reduced (KTD7)', () => {
         }
       }
       const r = finish(bins, 'guardrails', 20)
-      return { r, f: reduceRuleFacts(r, 65, fill(20, NEVER_DEPLETED)) }
+      return { r, f: reduceRuleFacts(r, [65], fill(20, NEVER_DEPLETED)) }
     }
     for (const runOuts of [1, 3]) {
       const a = run(runOuts, 'all')
@@ -2571,8 +2587,9 @@ describe('the reading, gathered future by future and reduced (KTD7)', () => {
       expect(a.r.depletionYears.filter((y) => y === 1)).toHaveLength(runOuts)
       // The witness (insight 029): the two tails were read, and read differently. Fact 3's block over years 2 and 3 of each
       // run-out: $30,000 paid in each, against $0 in each.
-      expect(a.r.afterRunOut).toEqual({ couple: { livingPaid: 30_000, livingEntered: 80_000, years: 2 * runOuts, futures: runOuts, yearsWithNothing: 0 } })
-      expect(b.r.afterRunOut).toEqual({ couple: { livingPaid: 0, livingEntered: 80_000, years: 2 * runOuts, futures: runOuts, yearsWithNothing: 2 * runOuts } })
+      const pairs = { livingEntered: 80_000, ...ESSENTIALS_48, years: 2 * runOuts, futures: runOuts, yearsEnteredOut: 0 }
+      expect(a.r.afterRunOut).toEqual({ couple: { ...pairs, livingPaid: 30_000, yearsWithNothing: 0, futuresWithNothing: 0 } })
+      expect(b.r.afterRunOut).toEqual({ couple: { ...pairs, livingPaid: 0, yearsWithNothing: 2 * runOuts, futuresWithNothing: runOuts } })
       // Every per-future figure and every count is the same; only the paid medians and the block may differ.
       const fixed = (r: SpendingRuleRead) => {
         const { medianRatioByYear: _m, survivorMedianRatioByYear: _s, afterRunOut: _b, ...rest } = r
@@ -2617,7 +2634,7 @@ describe('the reading, gathered future by future and reduced (KTD7)', () => {
     expect(r.ranOutByYear).toEqual([0, 1, 1, 1, 1])
     // Fact 3's pairs start at max(D + 1, the start year) = year 3: $30,000 and $20,000 paid (median $25,000), $80,000 as
     // entered each.
-    expect(r.afterRunOut).toEqual({ couple: { livingPaid: 25_000, livingEntered: 80_000, years: 2, futures: 1, yearsWithNothing: 0 } })
+    expect(r.afterRunOut).toEqual({ couple: { livingPaid: 25_000, livingEntered: 80_000, ...ESSENTIALS_48, years: 2, futures: 1, yearsWithNothing: 0, futuresWithNothing: 0, yearsEnteredOut: 0 } })
     // A working marker at or after the start year is a defect (R6): the fold refuses it.
     const marked: TailEntry[] = [outYear(1, 5_000), { t: 2, kind: 'working' }, { t: 3, kind: 'working' }, paidYear(4, 0, 10_000)]
     expect(() => foldRuleFuture(newRuleReadingBins(1, 5), 0, early(marked), 5, 1)).toThrow(/clamped working year/)
@@ -2630,7 +2647,7 @@ describe('the reading, gathered future by future and reduced (KTD7)', () => {
     const r0 = finish(lasting, 'guardrails', 1)
     expect(r0.depletionYears).toEqual([NEVER_DEPLETED])
     expect('afterRunOut' in r0).toBe(false)
-    expect('afterRunOut' in reduceRuleFacts(r0, 65, [NEVER_DEPLETED])).toBe(false)
+    expect('afterRunOut' in reduceRuleFacts(r0, [65], [NEVER_DEPLETED])).toBe(false)
     // A future that runs out in its own last year (D = 2 of a three-year life), asking 90% ($72,000): the run-out year is
     // read (its paid figure $72,000 − $10,000 = $62,000, 0.775, enters fact 1's median), but there is no year after it.
     const lastYear = (horizon: number, tail: TailEntry[]) => {
@@ -2642,14 +2659,85 @@ describe('the reading, gathered future by future and reduced (KTD7)', () => {
     expect(r1.depletionYears).toEqual([2])
     expect(r1.medianRatioByYear[2]).toBeCloseTo(0.775, 12)
     expect('afterRunOut' in r1).toBe(false)
-    expect('afterRunOut' in reduceRuleFacts(r1, 65, [NEVER_DEPLETED])).toBe(false)
+    expect('afterRunOut' in reduceRuleFacts(r1, [65], [NEVER_DEPLETED])).toBe(false)
     // Its sibling lives one more year: year 3 pays $30,000 (nothing taxed or billed), so the block is present, in the
     // everyone-living base alone (no death: a household of one's years land there too).
     const r2 = lastYear(4, [outYear(2, 10_000), paidYear(3, 0, 0)])
     expect(r2.depletionYears).toEqual([2])
-    expect(r2.afterRunOut).toEqual({ couple: { livingPaid: 30_000, livingEntered: 80_000, years: 1, futures: 1, yearsWithNothing: 0 } })
+    expect(r2.afterRunOut).toEqual({ couple: { livingPaid: 30_000, livingEntered: 80_000, ...ESSENTIALS_48, years: 1, futures: 1, yearsWithNothing: 0, futuresWithNothing: 0, yearsEnteredOut: 0 } })
     expect('alone' in r2.afterRunOut!).toBe(false)
-    expect(reduceRuleFacts(r2, 65, [NEVER_DEPLETED]).afterRunOut).toEqual(r2.afterRunOut)
+    expect(reduceRuleFacts(r2, [65], [NEVER_DEPLETED]).afterRunOut).toEqual(r2.afterRunOut)
+  })
+
+  it('fact 3’s block counts, per base: the pairs the plan as entered was out of money in too, the pairs’ own essentials, the futures with a year that left nothing, and no pair (but still the future) for a year the plan asks nothing for living', () => {
+    const bins = newRuleReadingBins(3, 6)
+    // The two of them: $80,000 of living ($48,000 essentials) in years 0 to 2 and 4; in year 3 a line has ended, $70,000
+    // ($30,000 essentials). One of them: $60,000 ($36,000 essentials) in year 4. In year 5 every budget line has ended: the
+    // plan asks $0 for living, with $24,000 of income that year (a need of −$24,000).
+    const both = TERMS(1)[0]!
+    const bothYear3: SpendingRuleYearTerms = { netUnclamped: 40_000, living: 70_000, cuttable: 40_000 }
+    const oneYear4: SpendingRuleYearTerms = { netUnclamped: 36_000, living: 60_000, cuttable: 24_000 }
+    const ended: SpendingRuleYearTerms = { netUnclamped: -24_000, living: 0, cuttable: 0 }
+    // Future 0: runs out in year 1; one of them on their own from year 4; as entered it runs out in year 3. Year 2:
+    // $80,000 − $50,000 − $30,000 of Medicare = $0. Year 3: $70,000 − $40,000 − $10,000 = $20,000. Year 4, alone: $60,000 −
+    // $36,000 − $4,000 = $20,000. Year 5: the plan asks nothing.
+    const at90 = tallyOf([1, 0.9], [80_000, CUT_ONCE], fill(2, 80_000))
+    foldRuleFuture(
+      bins,
+      0,
+      {
+        rule: GUARDRAILS,
+        terms: [both, both, both, bothYear3, oneYear4, ended],
+        facts: { ...FACTS, firstDeathYear: 4, ranOutAsEnteredYear: 3 },
+        tally: at90,
+        runOutTail: [outYear(1, 5_000), paidYear(2, 0, 30_000), paidYear(3, 0, 10_000), paidYear(4, 0, 4_000), paidYear(5, 0, 0)],
+      },
+      6,
+      1,
+    )
+    // Future 1: runs out in year 3; on their own only in year 5, whose plan asks nothing; as entered it lasts. Year 4:
+    // $80,000 − $50,000 = $30,000.
+    foldRuleFuture(
+      bins,
+      1,
+      {
+        rule: GUARDRAILS,
+        terms: [both, both, both, bothYear3, both, ended],
+        facts: { ...FACTS, firstDeathYear: 5 },
+        tally: tallyOf(fill(4, 1), [80_000, 80_000, 80_000, 70_000], [80_000, 80_000, 80_000, 70_000]),
+        runOutTail: [outYear(3, 1_000), paidYear(4, 0, 0), paidYear(5, 0, 0)],
+      },
+      6,
+      3,
+    )
+    // Future 2: no death; runs out in year 1, as entered in the same year. Years 2 and 3 pay $0 ($40,000 of Medicare over
+    // the $30,000 left in each), year 4 $30,000 − $5,000 = $25,000, year 5 asks nothing.
+    foldRuleFuture(
+      bins,
+      2,
+      {
+        rule: GUARDRAILS,
+        terms: [both, both, both, bothYear3, both, ended],
+        facts: { ...FACTS, ranOutAsEnteredYear: 1 },
+        tally: at90,
+        runOutTail: [outYear(1, 5_000), paidYear(2, 0, 40_000), paidYear(3, 0, 40_000), paidYear(4, 0, 5_000), paidYear(5, 0, 0)],
+      },
+      6,
+      1,
+    )
+    const r = finish(bins, 'guardrails', 3)
+    expect(r.depletionYears).toEqual([1, 3, 1])
+    expect(r.afterRunOut).toEqual({
+      // Six pairs: paid [0, 20, 30, 0, 0, 25] thousand, so the middle two are $0 and $20,000, $10,000; as entered four at
+      // $80,000 and two at $70,000, $80,000. Essentials $30,000 to $48,000. Three pairs paid nothing, from futures 0 and 2.
+      // Out as entered by then: future 0's year 3 and future 2's years 2, 3 and 4.
+      couple: { livingPaid: 10_000, livingEntered: 80_000, essentialsLow: 30_000, essentialsHigh: 48_000, years: 6, futures: 3, yearsWithNothing: 3, futuresWithNothing: 2, yearsEnteredOut: 4 },
+      // One pair, future 0's year 4, after its run-out as entered; futures 0 and 1 each have such a year (future 1's only
+      // one asks nothing for living, so it is in the count of futures and in no figure).
+      alone: { livingPaid: 20_000, livingEntered: 60_000, essentialsLow: 36_000, essentialsHigh: 36_000, years: 1, futures: 2, yearsWithNothing: 0, futuresWithNothing: 0, yearsEnteredOut: 1 },
+    })
+    // The facts take the block as it is: more futures than pairs is no defect.
+    expect(reduceRuleFacts(r, [65], [3, NEVER_DEPLETED, 1]).afterRunOut).toEqual(r.afterRunOut)
   })
 
   it('U4 (KTD5, R6): a run-out future whose tail is missing, short, or out of order throws; so does a block median that is not a finite number', () => {

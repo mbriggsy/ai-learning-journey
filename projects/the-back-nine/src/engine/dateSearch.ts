@@ -695,7 +695,7 @@ export async function runDateSearch(
   // so each candidate's one call yields the rule pass's survival beside the entered one; the rule's curve and each
   // candidate's own facts are gathered here, and nothing below that decides the entered date reads them.
   const rule = input.params.spendingRule
-  const firstPersonAge = input.params.people[0]!.currentAge
+  const ages = input.params.people.map((p) => p.currentAge)
   const curveRule: OffsetSurvival[] = []
   const factsRule: SpendingRuleFacts[] = []
   let ruleUnread: string | undefined
@@ -751,7 +751,7 @@ export async function runDateSearch(
         // offset does, with its message; the entered date stands.
         let facts: SpendingRuleFacts | undefined
         try {
-          facts = reduceRuleFacts(reading, firstPersonAge, out.distribution.depletionYears)
+          facts = reduceRuleFacts(reading, ages, out.distribution.depletionYears)
         } catch (e) {
           ruleUnread = `candidate Y=${y}: the rule’s facts could not be reduced: ${e instanceof Error ? e.message : String(e)}`
         }

@@ -102,10 +102,10 @@ describe('Gap 9’s U9: R23’s line for each host (ruleScope)', () => {
 
   it('Snapshot: the ring card gives the rule’s count and its grade only where the headline’s own run reads it lower, and points at what the rule does to spending', () => {
     expect(snapshotRuleScope(headlineAnswer(G_PLAN, 9, 8, 'borderline'))).toBe(
-      `Every figure on this page uses spending as entered, without Guardrails; with it, 8 of 10 futures last, on the line. ${CHANGES_WHERE_G}`,
+      `Every figure on this page uses spending as entered, without Guardrails. With it, on the line: the money lasts in 8 of 10 futures. ${CHANGES_WHERE_G}`,
     )
     expect(snapshotRuleScope(headlineAnswer(G_PLAN, 7, 0, 'off-track')), 'none of them: the count as Probability’s row prints it').toBe(
-      `Every figure on this page uses spending as entered, without Guardrails; with it, 0 of 10 futures last, off track. ${CHANGES_WHERE_G}`,
+      `Every figure on this page uses spending as entered, without Guardrails. With it, off track: the money lasts in 0 of 10 futures. ${CHANGES_WHERE_G}`,
     )
     expect(snapshotRuleScope(headlineAnswer(G_PLAN, 8, 9)), 'higher: no direction').toBe(planRuleScope(headlineAnswer(G_PLAN, 8, 9)))
     expect(snapshotRuleScope(headlineAnswer(G_PLAN, 9, 9)), 'the same: no direction').toBe(planRuleScope(headlineAnswer(G_PLAN, 9, 9)))
@@ -192,7 +192,7 @@ describe('Gap 9’s U9: R23’s line for each host (ruleScope)', () => {
         const line = slots.ruleScopePlan(r, where, true)
         expect(line.split('Retirement → Analysis').length - 1, line).toBe(1)
       }
-      const lower = slots.ruleScopePlanLower(r, '4 of 10', 'off track')
+      const lower = slots.ruleScopePlanLower(r, { kind: 'count', count: '4 of 10', state: 'off track' })
       expect(lower.split('Retirement → Analysis').length - 1, lower).toBe(1)
     }
   })
@@ -260,8 +260,8 @@ describe('Gap 9’s U9: no R23 line claims a direction, bar Snapshot’s still-w
     ...([true, false] as const).map((details) => slots.ruleScopePlan(r, slots.ruleScopeCostsWhere(r, { kind: 'reading', details, costs: details }), true)),
     slots.ruleScopePlan(r, slots.ruleScopePlanWhere(r, true), 'table', true),
     slots.ruleScopeRecommended(r, slots.ruleScopePlanWhere(r, true), true),
-    // The lower count (the council of 2026-12-16): a count and its grade, never a direction word and never a cause.
-    slots.ruleScopePlanLower(r, '4 of 10', 'off track'),
+    // The lower count (the councils of 2026-12-16): a grade and a count, never a direction word and never a cause.
+    slots.ruleScopePlanLower(r, { kind: 'count', count: '4 of 10', state: 'off track' }),
     slots.ruleScopeStrategies(r, slots.ruleScopePlanWhere(r, true)),
     ...([true, false] as const).flatMap((retired) => ([true, false] as const).flatMap((styled) => [slots.ruleScopeWhatIf(r, retired, styled), slots.ruleScopeWhatIf(r, retired, styled, true)])),
     slots.ruleScopePaired('new what-if', r, false, slots.ruleScopePlanWhere(r, true), true),
@@ -281,6 +281,13 @@ describe('Gap 9’s U9: no R23 line claims a direction, bar Snapshot’s still-w
       slots.analysisStylePair('New what-if', 'your plan', w),
     ),
   ])
+
+  it('"fewer futures" is the ceiling pair’s alone, where two printed counts cannot show the fall', () => {
+    for (const line of neutral) expect(line, line).not.toMatch(/\bfewer\b/i)
+    expect(slots.ruleScopePlanLower('Guardrails', { kind: 'ceiling', state: 'on track', runOut: 'about 14 in 100' })).toContain(
+      'without Guardrails. With it, the money lasts in fewer futures, on track: about 14 in 100 run out of money. How much Guardrails changes your spending,',
+    )
+  })
 
   it('every line names no direction and none of the banned words', () => {
     for (const line of neutral) {

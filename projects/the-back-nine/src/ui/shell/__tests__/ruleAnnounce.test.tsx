@@ -52,7 +52,7 @@ const RULE: SpendingRuleSummary = {
     style: 'guardrails',
     futures: 2000,
     // 24 of its 170 run-outs came by the drift's year among the 1,200 read then (2%), as `budgetguardrails` reads it.
-    drift: { age: 90, year: 22, ratio: 0.85, living: 1200, ranOutBy: 24 },
+    drift: { person: 0, age: 90, year: 22, ratio: 0.85, living: 1200, ranOutBy: 24 },
     cutFutures: 500,
     // Every future with a cut, the after-death window included (pass 3): the pair caption's count.
     anyCutFutures: 540,
@@ -99,7 +99,7 @@ const PLAN_RULE: SpendingRuleSummary = {
     style: 'floor-and-ceiling',
     futures: 2000,
     // 7 of its 40 run-outs came by the drift's year among the 1,300 read then (0.5%), as `floorceiling` reads it.
-    drift: { age: 90, year: 24, ratio: 1, living: 1300, ranOutBy: 7 },
+    drift: { person: 0, age: 90, year: 24, ratio: 1, living: 1300, ranOutBy: 7 },
     cutFutures: 1100,
     anyCutFutures: undefined,
     yearOnLimitFutures: 1125,

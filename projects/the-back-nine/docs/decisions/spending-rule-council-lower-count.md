@@ -8,7 +8,26 @@
 > (a lower count carries no figure) for two surfaces only: the shared Analysis lead and Snapshot's ring card. **This file
 > is the builder's source**: the ruling in short, the measurement, the chair's verdict whole, and what the red team broke.
 
-## The ruling in short, as built (2026-12-16, b9-111)
+## The second sitting, the same day: the words (council `wf_d078584f-b5d`, 7 of 10, executed)
+
+Seven seats, light (the clerk, the Honesty Hawk, the advocate, the craftsman, the architect, the red team, the chair; no
+abstentions). Three cold readers of the first form met its dissent's flip: "last" read as "final", and "4 of 10 last, off
+track" read as four futures off track and six fine, the rosy way. Four findings on `healthss`, kept by every refuter, read
+"better than 9 in 10 … with it, 9 of 10" as a tie, where the fall is from 100 in 100 to 86. **It replaces items 1, 3, 5, 7 and 8
+below; the rest stands.**
+
+1. **The lead:** "On the line: 7 of 10 futures your plan covers with spending as entered, without Guardrails. With it, off track: the money lasts in 4 of 10." The outcome stands between the grade and the count.
+2. **The ceiling pair alone** (the plan prints "better than 9 in 10", the rule 9 of 10; keyed on the two printed counts): "… without Guardrails. With it, the money lasts in fewer futures, on track: about 14 in 100 run out of money." The figure is fact 3's own share. Never the lasting share: at a 6% start it is 95 in 100, which beside "better than 9 in 10" reads as no fall.
+3. **Snapshot:** the same sentence, "the money lasts in 4 of 10 futures", then "How much Guardrails changes your spending …".
+4. **The held form:** the count form for Guardrails outside "More than covered"; everything else holds the as-entered form, and a reached pair brings its line with it.
+5. **Its dissent** (the architect; the craftsman on two points): grade last and every count out of 10, "the money lasts in 4 of 10, off track", and at the ceiling "in fewer futures, 9 of 10, on track". It wins if a `healthss` reader cannot square "about 14 in 100 run out" with the row's "9 of 10", or takes it as good news, or a `budgetguardrails` reader takes "off track: the money lasts in 4 of 10" as four futures off track.
+6. **Owed before the Tier 0 closes:** cold reads of `budgetguardrails` at 8% and `healthss` at 6% and 8%.
+
+The Honesty Hawk's veto fired on three options, none of which ships: the tie; a lasting count out of 100 with no direction
+word; and the grade beside a count with no outcome named ("off track: 4 of 10"). The sitting whole: `council2-result.json` in
+the record folder; the widths, `widths.mjs` and `widths.txt` there.
+
+## The first ruling in short, as built (2026-12-16, b9-111)
 
 1. **The lead gives the count and its grade**: "On the line: 7 of 10 futures your plan covers with spending as entered, without Guardrails; with it, 4 of 10 last, off track." Only ever a LOWER count (`planRuleLower` hands out the reading only there). The grade is the engine's own tag, always printed, or "On the line" at the head would grade both counts.
 2. **The one ground is that the line already told the direction, so it must give the size.** Never "a lower count buys nothing" (the register's first argument): refuted by measurement below and by the red team. A lower count can still hold futures kept going by cuts, and on some households it is the price of far higher spending.

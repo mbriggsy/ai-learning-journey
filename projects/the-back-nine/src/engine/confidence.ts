@@ -192,22 +192,19 @@ function buildFloorReading(distribution: Distribution): Headline | undefined {
 /** The spending rule's reading as a screen shows it (map gap 9; R11, R13, R14, R16; {@link SpendingRuleSummary}): the
  *  joint {@link buildHeadline} grammar applied to the RULE pass's fraction, so the rule's row speaks the same
  *  vocabulary ("X of 10", the ceiling's words) as the headline, with R13's facts reduced by the one reducing function
- *  from this run's own rule pass, its own entered run-out years and its own first person's age (the age the rule's pass
- *  itself reads, `simulate.ts`). Reported, never ranked: the headline, the dollar and the solver stay on the plan as
- *  entered. Undefined with no rule (presence-keyed); an unread reading passes through with its reason. The identical
+ *  from this run's own rule pass, its own entered run-out years and its own people's ages (fact 1 reads the younger's).
+ *  Reported, never ranked: the headline, the dollar and the solver stay on the plan as entered. Undefined with no rule (presence-keyed); an unread reading passes through with its reason. The identical
  *  quantize → band → 9-cap pipeline; `already-failing` keys to the rule pass's OWN run-out years, as the essentials
  *  reading's does to its own. */
 function buildRuleSummary(distribution: Distribution, params: SimulationParams): SpendingRuleSummary | undefined {
   const rule = distribution.rule
   if (rule === undefined) return undefined
   if ('unread' in rule) return { kind: 'unread', style: rule.style, reason: rule.reason }
-  const first = params.people[0]
-  if (first === undefined) throw new Error('[confidence] a spending rule’s reading with no first person: unreachable, validateParams refuses a run with no people')
   // KTD6 in letter (U11 round 1, item E3): a throw from the reducer (a defect: its own guards) reads the rule unread with
   // its message, never a failure of the plan's entered answer, which `summarize` builds beside it.
   let facts: SpendingRuleFacts
   try {
-    facts = reduceRuleFacts(rule, first.currentAge, distribution.depletionYears)
+    facts = reduceRuleFacts(rule, params.people.map((p) => p.currentAge), distribution.depletionYears)
   } catch (e) {
     return { kind: 'unread', style: rule.style, reason: `the rule’s facts could not be reduced: ${e instanceof Error ? e.message : String(e)}` }
   }

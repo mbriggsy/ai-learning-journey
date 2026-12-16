@@ -417,8 +417,10 @@ describe('U10’s walk: what the drawer says beside each rule', () => {
       'The rule cuts and raises your living spending only. Loan payments, out-of-pocket medical and health premiums that you entered on their own, and the income tax the tool works out, are never what it cuts or raises. A loan payment, premium or tax you gave a budget line is living spending to the rule: a raise lifts it too, and a cut can take it if you marked it extra. That income tax, and any health premium that depends on your income, still follow what you draw.',
     )
     // Where the style shows once saved, under the three choices (U10's small read, L-H2 fork (a)), in Settings' own words.
-    expect(dialog.querySelector('[data-spend-style-shown]')!.textContent).toBe(slots.settingsSpendRuleShown('Guardrails'))
-    expect(dialog.querySelector('[data-spend-style-shown]')!.textContent).toContain('Every other figure in B9, including those on Stress Test, is your plan with spending as entered, without Guardrails.')
+    expect(dialog.querySelector('[data-spend-style-shown]')!.textContent).toBe(slots.settingsSpendRuleShown('Guardrails', false))
+    expect(dialog.querySelector('[data-spend-style-shown]')!.textContent).toContain(
+      'Every other figure in B9, including those on Stress Test, is your plan with spending as entered, without Guardrails. One exception: where Guardrails lowers how many futures last,',
+    )
     expect(help, 'the drawer names the tool, never B9').not.toContain('B9')
     const rule = within(dialog).getByRole('group', { name: copy.spendStyleGuardrailsLegend })
     // With the start worked out, each trigger in the household's terms while the spending share is at 100% (A-W1 fork (a)):
@@ -535,7 +537,7 @@ describe('U10’s walk: what the drawer says beside each rule', () => {
     )
     // The upper limit on the lines (L-W2): 120% of $59,600 is $71,520; and the shown line names the rule now chosen.
     expect(describedBy(box(dialog, copy.spendStyleUpperLabel))).toBe('That’s $71,520 a year on your $59,600 of lines while you are both living. Your $6,000 of out-of-pocket medical comes on top.')
-    expect(dialog.querySelector('[data-spend-style-shown]')!.textContent).toBe(slots.settingsSpendRuleShown('Floor and Ceiling'))
+    expect(dialog.querySelector('[data-spend-style-shown]')!.textContent).toBe(slots.settingsSpendRuleShown('Floor and Ceiling', false))
     // 40% below: $35,760, under the essentials, which stop a cut first.
     type(lower, '40')
     expect(describedBy(lower)).toBe(

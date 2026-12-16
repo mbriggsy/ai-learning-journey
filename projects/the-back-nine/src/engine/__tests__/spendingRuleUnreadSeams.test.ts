@@ -23,13 +23,14 @@ import { buildDateInput, buildSpineParams } from '@intake/intakeMap'
 import { DEV_SEEDS } from '@ui/devSeeds'
 import { NEVER_DEPLETED, type Distribution, type PersonInputs, type SimulationParams, type SpendingRuleRead } from '@shared/model'
 
-const plant: { finish: boolean; reduceAtCall: number | undefined; reduceCalls: number; dropTail: boolean; markWorking: boolean; paidThrow: boolean } = {
+const plant: { finish: boolean; reduceAtCall: number | undefined; reduceCalls: number; dropTail: boolean; markWorking: boolean; paidThrow: boolean; otherYear: boolean } = {
   finish: false,
   reduceAtCall: undefined,
   reduceCalls: 0,
   dropTail: false,
   markWorking: false,
   paidThrow: false,
+  otherYear: false,
 }
 vi.mock('@engine/taxOverlay', async (importOriginal) => {
   const real = await importOriginal<typeof import('@engine/taxOverlay')>()
@@ -42,6 +43,8 @@ vi.mock('@engine/taxOverlay', async (importOriginal) => {
       if (plant.dropTail && sink !== undefined && sink.length > 0) sink.pop()
       // Or its last entry marked a working year (a retired year after the rule's start, where no one works).
       if (plant.markWorking && sink !== undefined && sink.length > 1) sink[sink.length - 1] = { t: sink[sink.length - 1]!.t, kind: 'working' }
+      // Or the plan as entered, run again for its later years (a tail sink with no rule's pass), out of money a year apart.
+      if (plant.otherYear && sink !== undefined && args[7]?.spendingRule === undefined) return { ...out, depletionYear: out.depletionYear + 1 }
       return out
     },
   }
@@ -73,6 +76,7 @@ afterEach(() => {
   plant.dropTail = false
   plant.markWorking = false
   plant.paidThrow = false
+  plant.otherYear = false
 })
 
 const resolved = (o: SimOutput) => {
@@ -138,7 +142,7 @@ describe('KTD6 in letter: a defect after the futures’ own catch reads the rule
 describe('the year after a run-out (U3): a defect in the rule pass’s tail reads the rule unread, at the producer and at the consumer, and the result gate takes the lane’s figure off', () => {
   /** The entered answer: the distribution with the rule's reading and everything that rides beside it taken off. */
   const enteredOf = (d: Distribution) => {
-    const { rule: _r, ledgerRows: _l, enteredLivingFromRuleRunOut: _e, ruleLivingFromRunOut: _p, ...entered } = d
+    const { rule: _r, ledgerRows: _l, enteredLivingFromRuleRunOut: _e, ruleLivingFromRunOut: _p, enteredLivingPaid: _i, ...entered } = d
     return entered
   }
   /**
@@ -216,6 +220,33 @@ describe('the year after a run-out (U3): a defect in the rule pass’s tail read
     const many = resolved(simulate(p, seed)).distribution
     plant.paidThrow = true
     expect(resolved(simulate(p, seed)).distribution).toEqual(many)
+  })
+
+  it('the plan as entered’s own later years (the key figure’s council, 2026-12-16): a defect in their tail, their year or their pricing reads the RULE unread, and the entered answer stands', () => {
+    // $700,000 runs out as entered in year 10 (`spendingRuleTrack.test.ts`); Guardrails at a typed 5% start cuts and lasts,
+    // so the only run-out tail on this lane is the plan as entered's, from its second run.
+    const p: SimulationParams = { ...lost, initialPortfolio: 700_000, overlay: { ...lost.overlay!, buckets: { taxable: 0, pretax: 0, roth: 700_000 } }, spendingRule: { ...lost.spendingRule!, startingRate: 0.05 } as NonNullable<SimulationParams['spendingRule']> }
+    const own = () => resolved(simulate(p, 1, { namedFuture: steady, ledgerRows: true, ledgerTrack: 'rule' })).distribution
+    const clean = own()
+    expect([clean.ledgerRows?.at(-1)?.ranOut, clean.depletionYears[0], clean.enteredLivingPaid?.living.length], '[test setup] the rule lasts; as entered the money runs out in year 10').toEqual([false, 10, 12])
+    const unreadBy = (reason: RegExp) => {
+      const planted = own()
+      expect(planted.rule !== undefined && 'unread' in planted.rule ? planted.rule.reason : '').toMatch(reason)
+      expect(['ledgerRows' in planted, 'enteredLivingPaid' in planted]).toEqual([false, false])
+      expect(enteredOf(planted)).toEqual(enteredOf(clean))
+    }
+    plant.dropTail = true
+    unreadBy(/^the rule’s pass failed in future 0: \[simulate\] the run-out tail holds 1 years where the future has 2 from its run-out year 10/)
+    plant.dropTail = false
+    plant.otherYear = true
+    unreadBy(/^the rule’s pass failed in future 0: \[simulate\] the plan as entered ran out in year 10, and in year 11 when run again/)
+    plant.otherYear = false
+    plant.paidThrow = true
+    unreadBy(/^the rule’s pass failed in future 0: a defect planted in runOutYearPaid$/)
+    plant.paidThrow = false
+    // The result gate: a reading that fails once every future is in takes it off too.
+    plant.finish = true
+    unreadBy(/^the rule’s reading failed once every future was in: a defect planted in finishRuleReading$/)
   })
 
   it('the result gate (insight 020): a reading that fails once every future is in takes the lane’s figure off, beside its twin and the rows', () => {

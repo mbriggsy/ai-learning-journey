@@ -322,6 +322,18 @@ ask that year (133.10% of $51,500, or $68,546.50).
 No shipped key's lane loses a future in either market: in all twelve lanes the rule lasts, so `ruleLivingFromRunOut` is
 absent. On the old side the field does not exist; U3 added it.
 
+**Added by U8 (2026-12-16).** Since the key figure's council the engine prices both sides to the plan's last year where both
+run out, so the table's second row has figures now. From the council's clerk (`spending-rule-council-u8-key-figure.md`, the
+dossier), and the built lane prints the same totals at the page's grain (`ruleChartView.test.ts` pins the sentence on the engine's own rows):
+
+| The typed 8% household, rough | With the rule (out in 2042) | As entered, paid (out in 2044) |
+|---|---|---|
+| 2026 to 2041 | $1,028,671.36 | $953,600.00 |
+| 2042 to 2049 | $130,405.33: $46,922, $12,079, $12,029, $11,979, $11,928, $11,876, $11,823, $11,770 | $188,847.09: $59,600, $51,500, $18,371, then the same $11,979 to $11,770 |
+| 2026 to 2049 | $1,159,076.69 | $1,142,447.09 (asked for: $1,373,700) |
+
+In the steady market the plan as entered ends 2049 with $162,267.00 left, $148,581.83 of it pre-tax.
+
 ### Settings' quoted figure (T11)
 
 `copy.settingsSpendRuleIncome` quotes record 9401's run on `retired`. Re-read with `--counts --rules=G,G0

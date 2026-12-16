@@ -65,15 +65,15 @@ describe('a stepped line: each year over its whole slot, a gap where its record 
     expect(ruleLineSeries({ id: 'entered', name: 'e', points: [], more: '' }, 0, false)).toHaveLength(1)
   })
 
-  it('three mark shapes, each its own colour slot, present even when empty, never animated', () => {
-    for (const id of ['cut', 'raise', 'skip'] as const) {
+  it('four mark shapes, each its own colour slot, present even when empty, never animated', () => {
+    for (const id of ['cut', 'raise', 'skip', 'entered-out'] as const) {
       const s = ruleMarkSeries({ id, name: id, points: [] }, 0)
       expect(s.marker?.symbol).toBe(RULE_MARKS[id].symbol)
       expect(s.colorIndex).toBe(RULE_MARKS[id].colorIndex)
       expect(s.animation).toBe(false)
       expect(s.data).toEqual([])
     }
-    expect(new Set(Object.values(RULE_MARKS).map((m) => m.symbol)).size).toBe(3)
+    expect(new Set(Object.values(RULE_MARKS).map((m) => m.symbol)).size).toBe(4)
   })
 })
 
@@ -178,6 +178,11 @@ describe('each line’s dash is set in the chart CSS, on the line AND its legend
     expect(dashOf('cut')).not.toBe(dashOf('raise'))
     const fc = ['entered', 'lower', 'upper'].map(dashOf)
     expect(new Set(fc).size).toBe(3)
+  })
+
+  it('the plan as entered’s run-out mark wears its own dashed line’s ink, in the plot and in the legend', () => {
+    const ink = css.match(/\.b9-rule-line--entered \.highcharts-graph,[^{]*\{\s*stroke: (var\(--[a-z0-9-]+\));/)?.[1]
+    expect(css.match(/\.b9-rule-mark--entered-out \.highcharts-point,\s*\.highcharts-legend-item\.b9-rule-mark--entered-out \.highcharts-point \{\s*fill: (var\(--[a-z0-9-]+\));/)?.[1]).toBe(ink)
   })
 
   it('a mark’s legend item draws its shape alone, never the line the plot never draws, shown or hidden (U11’s B7)', () => {

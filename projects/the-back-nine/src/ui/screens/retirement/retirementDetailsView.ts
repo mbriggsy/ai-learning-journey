@@ -288,6 +288,7 @@ function ruleView(
     working: input.working === true,
     lineEnds: rule.lineEnds ?? [],
     holdsStocks: rule.holdsStocks === true,
+    oneTimeYears: rule.oneTimeYears,
     roughYears: input.roughYears,
     // Your plan's own side only, and only where its rows are the answer the date rode (U10's small read, CH-H3).
     ruleDate: side.plan === true && input.planRuleDate !== undefined && input.planRuleDate.answerKey === rows.answerKey ? input.planRuleDate.when : null,

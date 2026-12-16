@@ -26,7 +26,7 @@ import type { EngineRunRequest } from '@store/runLanes'
 import type { ModelAnswer } from '@store/memoryModel'
 import { kindLabel } from '@intake/accountKinds'
 import { lineDisplayName } from '@intake/budgetLines'
-import { isRothLinePlan, planAsEntered, type AccountKind, type ConversionLine, type EnteredAccount, type NamedFuture, type OneTimeInflowKind, type SpendingRule, type WorkingYearLeftOverKind, type WorkingYearStateTaxReading } from '@shared/model'
+import { isRothLinePlan, planAsEntered, type AccountKind, type ConversionLine, type EnteredAccount, type NamedFuture, type OneTimeInflowKind, type SimulationParams, type SpendingRule, type WorkingYearLeftOverKind, type WorkingYearStateTaxReading } from '@shared/model'
 import { lineYearAbsences, type LineAbsence } from '@intake/conversionLines'
 import type { ScenarioDraft } from '@store/memoryModel'
 import type { LongevityPerson } from '@engine/longevity'
@@ -232,6 +232,11 @@ export interface RuleLane {
   /** The lane's params hold some stocks (`stockWeight > 0`): Stress Test offers its drop at retirement only then
    *  (`src/intake/stress.ts`' `stressOffer`), so the rule chart's stopgap points at it only then. */
   readonly holdsStocks: boolean
+  /** The calendar years this run's future has one-time money arriving in, once each, in order (the key figure's council,
+   *  2026-12-16): every item of the params with money to add, less one left to someone else whose person has died by its
+   *  year and any dated past the plan's last year, by the engine's own reading (`oneTimeYearTerms`) on the lane's shared
+   *  lifespans. The key figure reads which side's run-out year each falls on or after. Empty for none. */
+  readonly oneTimeYears: readonly number[]
   readonly views: Readonly<Record<TableView, ViewRequest>>
 }
 
@@ -326,6 +331,18 @@ export function answerKey(answer: Extract<ModelAnswer, { kind: 'headline' | 'dat
  *  t < `sampleDeathYearOffset`). */
 function lastAges(future: NamedFuture, people: readonly LongevityPerson[]): number[] {
   return people.map((p, i) => p.currentAge + sampleDeathYearOffset(p, future.longevityU[i] ?? 0.5) - 1)
+}
+
+/** {@link RuleLane.oneTimeYears}: `ages` is each person's last age in the lane's futures (`lastAges`). */
+function oneTimeYearsOf(params: SimulationParams, ages: readonly number[]): readonly number[] {
+  const start = params.overlay?.startCalendarYear
+  if (start === undefined) return []
+  const lastYear = (i: number): number => start + (ages[i] ?? 0) - (params.people[i]?.currentAge ?? 0)
+  const planEnds = Math.max(...params.people.map((_, i) => lastYear(i)))
+  const years = (params.overlay?.oneTimeInflows ?? [])
+    .filter((item) => item.cashReal > 0 && item.year <= planEnds && !(item.leftTo === 'someone-else' && item.heirIndex !== undefined && item.year > lastYear(item.heirIndex)))
+    .map((item) => item.year)
+  return [...new Set(years)].sort((a, b) => a - b)
 }
 
 /** The table's runs for the store's current answer. */
@@ -429,6 +446,7 @@ export function tableRequestsOn(
                       : [{ name: lineDisplayName(line), lastYear: draft.startCalendarYear + (base.stopOffsetYears ?? 0) + line.endYear }],
                   ),
             holdsStocks: ruleParams.stockWeight > 0,
+            oneTimeYears: oneTimeYearsOf(ruleParams, ages),
             views: {
               steady: { kind: 'run', request: { params: ruleParams, seed: TABLE_SEED, options: ruleOptions(steady) } },
               rough: rough.ok

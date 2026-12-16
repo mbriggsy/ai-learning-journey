@@ -2306,8 +2306,10 @@ const LOST_START = '8'
 /**
  * The year after a run-out (b9-110, U8's walk), LAST on `budgetguardrails`: the lost future no shipped seed reaches. A fresh
  * load, the Living drawer's starting share typed at `LOST_START`, the skip left on, saved. Probability's facts (`86`), then
- * the Guardrails pair in the steady future (`87`), where the rule's money runs out while the plan as entered lasts and the
- * key figure carries what each side's later years add up to and both totals "in all", and the rough one (`88`).
+ * the Guardrails pair in the steady future (`87`), where the rule's money runs out while the plan as entered lasts: the
+ * key figure carries what each side's later years add up to and the plan's last year on each side, and the line after it
+ * both totals "in all" with each side's savings. Then the rough one (`88`), where both run out: the one line of what each
+ * side paid, closing on the last year "either way" (the key figure's council, 2026-12-16, and U8's review).
  */
 async function walkLostFuture(page: Page, outDir: string): Promise<void> {
   const G = copy.spendStyleGuardrails
@@ -2329,8 +2331,15 @@ async function walkLostFuture(page: Page, outDir: string): Promise<void> {
     page.locator('main.result'),
   )
   const lead = fixedRuns(slots.rdRuleTypedStart(LOST_START, NaN, self, 'NaN', 'NaN')).slice(0, 3)
-  const later = fixedRuns(slots.rdRuleTotal(G, 'NaN', NaN, NaN, 'NaN', { from: NaN, through: NaN, fig: 'NaN', ruleFig: 'NaN', allTaken: 'NaN', allEntered: 'NaN' }))
-  await captureRuleCharts(page, outDir, 87, 'guardrails-lost', slots.rdGuardrailsOf(self), 'guardrails', lead, [], later)
+  const about = { kind: 'about', fig: 'NaN' } as const
+  // In 2049, the plan's last year, one of the two is living: the figure is the plan's for one person.
+  const entered = { fig: 'NaN', oneOfYou: self }
+  const later = [
+    ...fixedRuns(slots.rdRuleTotal(G, 'NaN', NaN, NaN, 'NaN', { from: NaN, through: NaN, fig: 'NaN', ruleFig: 'NaN', last: { rule: about, entered } })),
+    ...fixedRuns(slots.rdRuleInAll(G, NaN, NaN, 'NaN', 'NaN', NaN, about)),
+  ]
+  const bothOut = fixedRuns(slots.rdRuleTotalBothOut(G, NaN, NaN, 'NaN', 'NaN', NaN, 'NaN', 'NaN', { rule: about, enteredPaid: about, entered }, true))
+  await captureRuleCharts(page, outDir, 87, 'guardrails-lost', slots.rdGuardrailsOf(self), 'guardrails', lead, bothOut, later)
 }
 
 /** The open drawer shut by Cancel, its changes dropped. */

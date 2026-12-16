@@ -280,6 +280,7 @@ function planRule(run: TableRun, results: Partial<Record<TableView, RuleViewResu
     medicalApart: run.rule.medicalApart,
     lineEnds: run.rule.lineEnds,
     holdsStocks: run.rule.holdsStocks,
+    oneTimeYears: run.rule.oneTimeYears,
     rows: ruleRowsOf(rulePart(results.steady, run.key), rulePart(results.rough, run.key), refiguring),
   }
 }
@@ -287,7 +288,7 @@ function planRule(run: TableRun, results: Partial<Record<TableView, RuleViewResu
 /** A slot's side's rule (U8), from its view: undefined where its run carries none (or nothing is shown). */
 function slotRule(v: WhatIfSlotView | null, refiguring: boolean): SideRule | undefined {
   if (v === null || v.kind !== 'shown' || v.rule === undefined) return undefined
-  return { settings: v.rule.settings, medicalApart: v.rule.medicalApart, lineEnds: v.rule.lineEnds, holdsStocks: v.rule.holdsStocks, rows: ruleRowsOf(v.rule.steady, v.rule.rough, refiguring) }
+  return { settings: v.rule.settings, medicalApart: v.rule.medicalApart, lineEnds: v.rule.lineEnds, holdsStocks: v.rule.holdsStocks, oneTimeYears: v.rule.oneTimeYears, rows: ruleRowsOf(v.rule.steady, v.rule.rough, refiguring) }
 }
 
 /** One view's newest delivered result, and the answer it belongs to. */

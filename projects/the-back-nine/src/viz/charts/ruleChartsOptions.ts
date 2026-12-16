@@ -6,7 +6,8 @@
  * Two jobs, one seam: the stepped lines and the marks both rule charts draw (the rule's yearly check takes them through
  * `yearBarsOptions`' `rule` extras, `incomeSourcesOptions.ts`), and the spending chart (`ruleSpendOptions`): the living
  * spending taken as an area, the spending as entered dashed over it, Floor and Ceiling's two limits, Guardrails' cut,
- * raise and skip marks, the year the money ran out as the menu's own hatched band.
+ * raise and skip marks, the round mark on the dashed line where the plan as entered runs out, the year the rule's own
+ * money ran out as the menu's own hatched band.
  *
  * STEPPED, NEVER SLOPED. Each year's figure covers that year's whole slot (Highcharts' `step: 'center'`, each run padded
  * half a year at both ends so its first and last years cover their slots too), so a line that steps (a limit at a first
@@ -15,8 +16,8 @@
  * record does (a line open only to the cut's age, a limit absent before the rule starts).
  *
  * Colour is never the only signal (`back-nine-design`): each line has its own dash (`chartTheme.css`, on the line AND its
- * legend item: styled mode drops a dash set here) and its worded legend item; the cut, raise and skip marks are three
- * shapes (a triangle pointing down, one pointing up, a diamond), each named in the legend; every pairing is an `RC_PAIRS`
+ * legend item: styled mode drops a dash set here) and its worded legend item; the cut, raise, skip and run-out marks are
+ * four shapes (a triangle pointing down, one pointing up, a diamond, a circle), each named in the legend; every pairing is an `RC_PAIRS`
  * row. Every series sets `animation: false`; the chart's 250 ms morph on a change of future moves the area, and the marks
  * are placed at once (measured with motion on; the register's *On the Guardrails pair, the cut, raise and skipped-raise
  * marks jump to place…*).
@@ -36,19 +37,22 @@ export interface RuleLineInput {
   readonly more: string
 }
 
-/** One kind of mark: its shape, its colour slot, its points (each with its sentence). Always present, empty where none. */
+/** One kind of mark: its shape, its colour slot, its points (each with its sentence). The rule's three are always present, empty
+ *  where none; `entered-out` only where the chart draws that year. */
 export interface RuleMarkInput {
-  readonly id: 'cut' | 'raise' | 'skip'
+  readonly id: 'cut' | 'raise' | 'skip' | 'entered-out'
   readonly name: string
   readonly points: readonly { readonly year: number; readonly value: number; readonly point: string }[]
 }
 
 /** The marks' shapes and colour slots (`palette.ts`' RC_PAIRS rows): a cut a triangle pointing down in orange, a raise one
- *  pointing up in green, a skipped raise a diamond in deep indigo. */
+ *  pointing up in green, a skipped raise a diamond in deep indigo, the plan as entered's run-out a circle in its own dashed
+ *  line's sand-ink (no series slot holds that ink: `chartTheme.css` paints it over the sand slot named here). */
 export const RULE_MARKS = {
   cut: { symbol: 'triangle-down', colorIndex: 2 },
   raise: { symbol: 'triangle', colorIndex: 1 },
   skip: { symbol: 'diamond', colorIndex: 9 },
+  'entered-out': { symbol: 'circle', colorIndex: 10 },
 } as const
 
 /** Each mark's radius in px: a 12 px shape, over the dataviz floor of 8. */

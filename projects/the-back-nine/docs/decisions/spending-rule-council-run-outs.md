@@ -40,7 +40,7 @@
    a limit; otherwise it ends after its count, and the caption prints fact 3's run-out count. Wherever any future runs
    out, fact 3 adds "Once a future’s money is gone, it spends only what your other income pays.", true by
    construction, a stopgap until the engine prices a year after the run-out (the register's Tier 0 entry *After a
-   future's money runs out, no figure says what it spends…*).
+   future's money runs out…*).
 4. **The veto, honoured.** It fired on keeping the old fold, on a fix to fact 2 alone (the pair captions would keep the
    old figure), and on a separate population of surviving futures for each side of a pair (it undoes the shared-draw
    comparison, and "never below" grows likelier as run-outs rise).
@@ -202,3 +202,14 @@
       90. It reacts to the markets. Four facts under the rings, one for when one of you is on your own."
     - A count of exactly none prints "fewer than 1 in 100" with no clause (the form that claims least); both counts print
       even where both are none.
+13. **Reworded 2026-12-16 (b9-110, the after-run-out plan's U8; the pilot's call): both sentences now say they count all
+    futures.** The counts, the cause clauses and their gates are unchanged. The shipped words put the count on the wrong
+    group. On `budgetguardrails` saved with a typed 8% start the page said "About 31 in 100 futures that last on your plan
+    without Guardrails run out with it", which reads as 31 in 100 of the futures that last. The engine's count is 620 of all
+    2,000 futures; of the 1,402 that last it is 44 in 100. Three of that cold read's six seats raised it, and every refuter
+    kept it: the misread is the calmer one. The saved sentence had the same fault the other way round. They now read "In about
+    31 in 100 futures, your plan lasts without Guardrails and runs out of money with it, after it raised spending above what
+    your plan spends." and "In about 21 in 100 futures, your plan runs out of money without Guardrails and lasts with it,
+    after a cut or a skipped raise took spending below what your plan spends." (`budgetguardrails` as shipped); on the date
+    route, "Stopping in 2033, in about 3 in 100 futures your plan lasts without Guardrails and runs out of money with it, …"
+    (`slots.probabilityRuleLost`, `slots.probabilityRuleSaved`). Item 12's quotes are the words as first shipped.

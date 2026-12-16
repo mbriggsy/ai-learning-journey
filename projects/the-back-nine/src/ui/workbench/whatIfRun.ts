@@ -92,15 +92,23 @@ export type RuleYield =
        *  rule's pass in its rows and the entered pass in its depletion years; `simulate.ts` hands that same year to the
        *  rule as `ruleFutureFacts`' `ranOutAsEnteredYear`). Absent where the run carries no such entry. */
       readonly enteredRanOut?: number | null
-      /** A lost future's later years as entered (b9-106): the run's `distribution.enteredLivingFromRuleRunOut`, its
-       *  first year (the rule's run-out row's) a calendar year, `living[i]` the plan as entered's living spending in
-       *  `fromYear + i`. Absent where the run carries none (every future that is not lost). */
+      /** The later years as entered where the rule ran out (b9-106): the run's `distribution.enteredLivingFromRuleRunOut`,
+       *  its first year (the rule's run-out row's) a calendar year, `living[i]` the spending the plan asks for in
+       *  `fromYear + i`, whether or not the plan as entered lasts. Absent where the rule's own run lasts. */
       readonly enteredLivingFromRuleRunOut?: { readonly fromYear: number; readonly living: readonly number[] }
-      /** The same lost future's later years WITH the rule (the after-run-out plan's U7, KTD8): the run's
+      /** The same future's later years WITH the rule (the after-run-out plan's U7, KTD8): the run's
        *  `distribution.ruleLivingFromRunOut`, its first year (the rule's run-out year) a calendar year, `living[i]` what
        *  the rule's own run paid for living in `fromYear + i`. The engine writes it exactly where it writes its twin above;
        *  absent where the run carries none. */
       readonly ruleLivingFromRunOut?: { readonly fromYear: number; readonly living: readonly number[] }
+      /** What the plan as entered PAID for living where it ran out (the key figure's council, 2026-12-16): the run's
+       *  `distribution.enteredLivingPaid`, from the rule's start year (a calendar year) to the plan's last. Absent where
+       *  the plan as entered lasts. */
+      readonly enteredLivingPaid?: { readonly fromYear: number; readonly living: readonly number[] }
+      /** The plan as entered's savings at the end of this same run, where it lasts (the key figure's council, 2026-12-16):
+       *  the ENTERED pass's `distribution.terminalValuesReal[0]`, in today's dollars, before any tax owed on it. Absent
+       *  where that pass ran out (its terminal is 0 by construction). */
+      readonly enteredSavingsLeft?: number
     }
   | { readonly kind: 'unread' }
   | { readonly kind: 'refused' }
@@ -114,6 +122,8 @@ export function ruleYieldOf(res: Exclude<LaneResult<SimulationResult>, { kind: '
     const d = res.value.distribution.depletionYears[0]
     const later = res.value.distribution.enteredLivingFromRuleRunOut
     const ruleLater = res.value.distribution.ruleLivingFromRunOut
+    const paid = res.value.distribution.enteredLivingPaid
+    const left = res.value.distribution.terminalValuesReal[0]
     return {
       kind: 'rows',
       rows,
@@ -121,6 +131,8 @@ export function ruleYieldOf(res: Exclude<LaneResult<SimulationResult>, { kind: '
       ...(d === undefined ? {} : { enteredRanOut: d === NEVER_DEPLETED ? null : meta.startCalendarYear + d }),
       ...(later === undefined ? {} : { enteredLivingFromRuleRunOut: { fromYear: meta.startCalendarYear + later.fromT, living: later.living } }),
       ...(ruleLater === undefined ? {} : { ruleLivingFromRunOut: { fromYear: meta.startCalendarYear + ruleLater.fromT, living: ruleLater.living } }),
+      ...(paid === undefined ? {} : { enteredLivingPaid: { fromYear: meta.startCalendarYear + paid.fromT, living: paid.living } }),
+      ...(d === NEVER_DEPLETED && left !== undefined ? { enteredSavingsLeft: left } : {}),
     }
   }
   const rule = res.value.distribution.rule
@@ -736,6 +748,7 @@ export type CopySlotView<R> =
         readonly medicalApart: boolean
         readonly lineEnds: RuleLane['lineEnds']
         readonly holdsStocks: boolean
+        readonly oneTimeYears: RuleLane['oneTimeYears']
         readonly steady: PartView<RuleYield>
         readonly rough: PartView<RuleYield>
       }
@@ -768,7 +781,7 @@ export function whatIfSlotView<R>(s: CopySlotSnapshot<R>): CopySlotView<R> {
     rough: view(s.rough),
     planHealth: view(s.planHealth),
     ...(rule !== undefined
-      ? { rule: { settings: rule.settings, medicalApart: rule.medicalApart, lineEnds: rule.lineEnds, holdsStocks: rule.holdsStocks, steady: view(s.ruleSteady), rough: view(s.ruleRough) } }
+      ? { rule: { settings: rule.settings, medicalApart: rule.medicalApart, lineEnds: rule.lineEnds, holdsStocks: rule.holdsStocks, oneTimeYears: rule.oneTimeYears, steady: view(s.ruleSteady), rough: view(s.ruleRough) } }
       : {}),
   }
 }

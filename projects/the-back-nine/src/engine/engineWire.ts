@@ -211,12 +211,15 @@ export interface ResolvedWire {
    *  `ledgerRows` option). One future's years of plain data: structured clone, NOT a transferable buffer
    *  (absent from the transfer list). Every figure finite. */
   readonly ledgerRows?: readonly LedgerYearRow[]
-  /** A rule-track run's lost future, the plan as entered's living spending from the rule's run-out year on (b9-106;
+  /** A rule-track run whose rule ran out, the plan's living spending as entered from that run-out year on (b9-106;
    *  `Distribution.enteredLivingFromRuleRunOut`): beside `ledgerRows`, plain data by structured clone. */
   readonly enteredLivingFromRuleRunOut?: { readonly fromT: number; readonly living: readonly number[] }
-  /** The same lost future, what the rule's own later years paid for living (the year after a run-out, KTD8;
+  /** The same future, what the rule's own later years paid for living (the year after a run-out, KTD8;
    *  `Distribution.ruleLivingFromRunOut`): beside `enteredLivingFromRuleRunOut`, plain data by structured clone. */
   readonly ruleLivingFromRunOut?: { readonly fromT: number; readonly living: readonly number[] }
+  /** A rule-track run whose plan as entered ran out, what it paid for living from the rule's start year on (the key
+   *  figure's council, 2026-12-16; `Distribution.enteredLivingPaid`): beside `ledgerRows`, plain data by structured clone. */
+  readonly enteredLivingPaid?: { readonly fromT: number; readonly living: readonly number[] }
   /** P3·U9 — the essentials-floor track in wire form. Present iff the run carried a budget
    *  construct (param-driven, mirroring the value model's presence key). `depletionYears`
    *  is a paths-length Int32Array (carries the −1 NEVER_DEPLETED sentinel) and JOINS the
@@ -295,10 +298,12 @@ export function fromWire(wire: EngineWire): EngineResult {
         ...(wire.survivorConditioned ? { survivorConditioned: wire.survivorConditioned } : {}),
         // The year-by-year table's rows are plain data — clone delivered them; pass through presence-keyed.
         ...(wire.ledgerRows ? { ledgerRows: wire.ledgerRows } : {}),
-        // A lost future's later years as entered (b9-106): plain data beside the rows, presence-keyed the same way.
+        // The later years as entered, where the rule ran out (b9-106): plain data beside the rows, presence-keyed the same way.
         ...(wire.enteredLivingFromRuleRunOut ? { enteredLivingFromRuleRunOut: wire.enteredLivingFromRuleRunOut } : {}),
         // What the rule's later years paid there (the year after a run-out, KTD8): plain data, presence-keyed the same way.
         ...(wire.ruleLivingFromRunOut ? { ruleLivingFromRunOut: wire.ruleLivingFromRunOut } : {}),
+        // What the plan as entered paid, where it ran out (the key figure's council): plain data, presence-keyed the same way.
+        ...(wire.enteredLivingPaid ? { enteredLivingPaid: wire.enteredLivingPaid } : {}),
         // P3·U9 — the floor track widens back to the value model (Int32Array → number[]),
         // exactly like the full track's depletionYears above.
         ...(wire.floor

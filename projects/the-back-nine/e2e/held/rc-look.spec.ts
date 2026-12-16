@@ -2195,6 +2195,25 @@ for (const size of SIZES) {
         for (const future of ['steady', 'rough'] as const) {
           await ruleChartIn(page, size.phone, w.label, future)
           await ruleShots(page, findings, `b-rule-${future}`, w.seed, size.tag)
+          // Where the plan as entered runs out on the chart: the spending chart alone, its colour stripped, and the last
+          // year's words hovered (the second cold read, 2026-12-16).
+          const spend = page.locator('[data-chart="rd-rule-spend"], [data-chart="rd-rule-limits"]').first()
+          if ((await spend.locator('.highcharts-markers.b9-rule-mark--entered-out .highcharts-point').count()) > 0) {
+            await spend.scrollIntoViewIfNeeded()
+            await spend.screenshot({ path: `${OUT}/b-rule-${future}-${w.seed}-${size.tag}-entered-out.png` })
+            await spend.evaluate((el) => el.setAttribute('data-grey-look', ''))
+            await page.evaluate(() => { (document.querySelector('[data-grey-look]') as HTMLElement).style.filter = 'grayscale(1)' })
+            await spend.screenshot({ path: `${OUT}/b-rule-${future}-${w.seed}-${size.tag}-entered-out-grey.png` })
+            await page.evaluate(() => { (document.querySelector('[data-grey-look]') as HTMLElement).style.filter = '' })
+            const plot = (await spend.locator('.highcharts-plot-background').boundingBox())!
+            // In steps: Highcharts reads its pointer from a moving mouse (`hcTextAudit.ts`' `hoverMedian`).
+            await page.mouse.move(plot.x + plot.width - 60, plot.y + plot.height * 0.4)
+            await page.mouse.move(plot.x + plot.width - 14, plot.y + plot.height * 0.4, { steps: 8 })
+            await page.waitForTimeout(500)
+            await spend.screenshot({ path: `${OUT}/b-rule-${future}-${w.seed}-${size.tag}-entered-out-hover.png` })
+            console.log(`[rc-look ${UNIT} entered-out hover ${w.seed} ${size.tag}] ${(await spend.locator('.highcharts-tooltip').allTextContents()).join(' | ')}`)
+            await page.mouse.move(2, 2)
+          }
         }
         if (w.seed === 'budgetguardrails') {
           // Fact 1 on Probability (B-W7: "at least one of you still living"), by its tab.
@@ -3497,7 +3516,9 @@ for (const size of SIZES) {
 // ── The year after a run-out, U7 (b9-110): Retirement Details' key figure on a future the rule loses while the plan as
 //    entered lasts. No shipped seed's rule lane loses a future (U5's T8), so the line is planted as U7's unit test plants it
 //    (`ruleChartView.test.ts`, "the engine’s own household"): `budgetguardrails`, the Living drawer's starting share typed at
-//    8%, everything else as seeded (the skip on). The Guardrails pair in both futures, its key figures logged. Filter:
+//    8%, everything else as seeded (the skip on). The Guardrails pair in both futures, its key figures logged: the steady
+//    one in two lines (the key figure, then "In all, from …" with each side's savings), the rough one, where the plan as
+//    entered runs out too, in one (the key figure's council, 2026-12-16). Filter:
 //    `-g "the lost future's key figure"`; run with `RC_UNIT=after-run-out/U7`. ─────────────────────────────────────────
 for (const size of SIZES) {
   test.describe(`${UNIT} look, the lost future's key figure at ${size.tag}`, () => {
@@ -3519,17 +3540,18 @@ for (const size of SIZES) {
       for (const future of ['steady', 'rough'] as const) {
         await ruleChartIn(page, size.phone, slots.rdGuardrailsOf(copy.probabilityPlanTitle.toLowerCase()), future)
         await ruleShots(page, findings, `u7-lost-${future}`, seed, size.tag)
-        // The key figure's own paragraph, scrolled to the middle of the frame, for the look.
-        const metric = page.locator('[data-analysis-metric]', { hasText: 'In all, from' })
-        if ((await metric.count()) > 0) {
-          await metric.first().evaluate((el) => el.scrollIntoView({ block: 'center' }))
-          await page.waitForTimeout(400)
-          await page.screenshot({ path: `${OUT}/u7-lost-${future}-metric-${seed}-${size.tag}.png` })
-          findings[`u7-lost-${future}-metric`] = await audit(page)
-          const box = await metric.first().evaluate((el) => { const r = el.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, left: r.left, right: r.right, vw: innerWidth } })
+        // The key figure's own lines, scrolled to the middle of the frame, for the look.
+        const metric = page.locator('[data-analysis-metric]', { hasText: 'living spending adds up to' })
+        await expect(metric, `${future}: the key figure's lines`).toHaveCount(future === 'steady' ? 2 : 1)
+        await metric.first().evaluate((el) => el.scrollIntoView({ block: 'center' }))
+        await page.waitForTimeout(400)
+        await page.screenshot({ path: `${OUT}/u7-lost-${future}-metric-${seed}-${size.tag}.png` })
+        findings[`u7-lost-${future}-metric`] = await audit(page)
+        for (const line of await metric.all()) {
+          const box = await line.evaluate((el) => { const r = el.getBoundingClientRect(); return { words: (el as HTMLElement).innerText, top: r.top, bottom: r.bottom, left: r.left, right: r.right, vw: innerWidth } })
           console.log(`[rc-look ${UNIT} u7 metric ${future} ${size.tag}] ${JSON.stringify(box)}`)
-          await page.evaluate(() => window.scrollTo(0, 0))
-        } else console.log(`[rc-look ${UNIT} u7 metric ${future} ${size.tag}] no "In all" line in this future`)
+        }
+        await page.evaluate(() => window.scrollTo(0, 0))
       }
       console.log(`[rc-look ${UNIT} u7 lost ${seed} ${size.tag}] ${JSON.stringify(findings)}`)
       auditAll(findings)

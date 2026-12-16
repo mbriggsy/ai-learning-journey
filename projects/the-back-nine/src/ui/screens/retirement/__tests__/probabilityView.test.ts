@@ -1267,24 +1267,25 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
   /** Fact 3's figure (the year after a run-out's U6, R9) on each fixture's block: the engine's medians on a $100 grain
    *  ($21,084.64 → about $21,100; $11,435.72 → about $11,400; $42,980.24 → about $43,000; $25,233.31 → about $25,200),
    *  each beside the plan's over the same years, each base's futures over 2,000 (2 → fewer than 1 in 100; 140 → about 7;
-   *  36 → 1.8, about 2), in place of the stopgap. */
+   *  36 → 1.8, about 2), in place of the stopgap. The two of you's figure sits under the hold these fixtures carry
+   *  ($46,800, `retired`'s 60%), said beside it; they carry no one-person floor, so the other base says nothing of one. */
   /** The drift pair's second sentence on the fixtures (U6, R7): Floor and Ceiling's 7 of 2,000 (fewer than 1 in 100) and
    *  Guardrails' 24 (1.2 → about 1 in 100) had run out by Alex's 90. */
   const DRIFT_PAIR_RAN = ' In fewer than 1 in 100 futures with Floor and Ceiling and about 1 in 100 with Guardrails, at least one of you is still living then and the money had already run out; each of those counts at what it spent that year.'
   const AFTER_HEAD = 'Once a future’s money is gone, it spends only what’s left of your income after tax, health premiums, medical costs and loan payments.'
-  const G_AFTER = `${AFTER_HEAD} While you are both living, such a year typically spends about $21,100 on living, where your plan spends about $59,600; fewer than 1 in 100 futures have such a year. Once one of you is on your own, such a year typically spends about $11,400 on living, where your plan spends about $51,500; about 7 in 100 futures have such a year.`
-  const FC_AFTER = `${AFTER_HEAD} While you are both living, such a year typically spends about $43,000 on living, where your plan spends about $78,000; fewer than 1 in 100 futures have such a year. Once one of you is on your own, such a year typically spends about $25,200 on living, where your plan spends about $58,500; about 2 in 100 futures have such a year.`
+  const G_AFTER = `${AFTER_HEAD} While you are both living, such a year typically spends about $21,100 on living, under $46,800, the part of your spending that has to hold, where your plan spends about $59,600; fewer than 1 in 100 futures have such a year. Once one of you is on your own, such a year typically spends about $11,400 on living, where your plan spends about $51,500; about 7 in 100 futures have such a year.`
+  const FC_AFTER = `${AFTER_HEAD} While you are both living, such a year typically spends about $43,000 on living, under $46,800, the part of your spending that has to hold, where your plan spends about $78,000; fewer than 1 in 100 futures have such a year. Once one of you is on your own, such a year typically spends about $25,200 on living, where your plan spends about $58,500; about 2 in 100 futures have such a year.`
   /** Fact 3 split at the cut's age, every run-out past it (as `budgetguardrails` reads it): led by the total (pass 4). */
   // Tied to the heading's 9 of 10 by the share that lasts (U10's walk, C-W10), then fact 3's figure (U6, R9).
   // Then its two counts (the second sitting, wf_bb695dec-cde): `budgetguardrails`' 0 lost (no clause on a count of none) and
   // 424 saved (21.2 → about 21), every one with a year under the plan, in the skip-on words. Never "still".
   const G_LOST_SAVED =
-    'Fewer than 1 in 100 futures that last on your plan without Guardrails run out with it. About 21 in 100 futures that run out on your plan without Guardrails last with it, after a cut or a skipped raise took spending below what your plan spends.'
+    'In fewer than 1 in 100 futures, your plan lasts without Guardrails and runs out of money with it. In about 21 in 100 futures, your plan runs out of money without Guardrails and lasts with it, after a cut or a skipped raise took spending below what your plan spends.'
   const G_RUN_OUTS = `About 9 in 100 futures run out of money with Guardrails: fewer than 1 in 100 before its cuts stop, about 9 in 100 after, so about 91 in 100 last: the heading’s 9 of 10. ${G_AFTER} ${G_LOST_SAVED}`
   // `floorceiling`'s: 1 lost (fewer than 1 in 100; 1 of 1 above the plan, so the raise clause) and 196 saved (9.8 → about 10),
   // in Floor and Ceiling's "cut" words; tied to its heading's better than 9 in 10 (U10's second read, C-O4).
   const FC_LOST_SAVED =
-    'Fewer than 1 in 100 futures that last on your plan without Floor and Ceiling run out with it, after it raised spending above what your plan spends. About 10 in 100 futures that run out on your plan without Floor and Ceiling last with it, after it cut spending below what your plan spends.'
+    'In fewer than 1 in 100 futures, your plan lasts without Floor and Ceiling and runs out of money with it, after it raised spending above what your plan spends. In about 10 in 100 futures, your plan runs out of money without Floor and Ceiling and lasts with it, after it cut spending below what your plan spends.'
   const FC_RUN_OUTS = `About 2 in 100 futures run out of money with Floor and Ceiling, so about 98 in 100 last: the heading’s better than 9 in 10. ${FC_AFTER} ${FC_LOST_SAVED}`
 
   const G_PLAN = styled('guardrails')
@@ -2273,7 +2274,7 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
       return g.facts[2]!.text
     }
     const COUNT = 'About 9 in 100 futures run out of money with Guardrails: fewer than 1 in 100 before its cuts stop, about 9 in 100 after, so about 91 in 100 last: the heading’s 9 of 10.'
-    const COUPLE = 'While you are both living, such a year typically spends about $21,100 on living, where your plan spends about $59,600; fewer than 1 in 100 futures have such a year.'
+    const COUPLE = 'While you are both living, such a year typically spends about $21,100 on living, under $46,800, the part of your spending that has to hold, where your plan spends about $59,600; fewer than 1 in 100 futures have such a year.'
     const ALONE = 'Once one of you is on your own, such a year typically spends about $11,400 on living, where your plan spends about $51,500; about 7 in 100 futures have such a year.'
     const both = G_FACTS.afterRunOut!
     // Both bases, the two of you first; the 2-future base named "fewer than 1 in 100" (the U5 record's must-not e).
@@ -2290,15 +2291,56 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
     )
     // Every year nothing: the median is nothing at the cent, said in words, never "about $0".
     expect(f3({ couple: { livingPaid: 0, livingEntered: 59_600, years: 7, futures: 2, yearsWithNothing: 7 } })).toBe(
-      `${COUNT} ${AFTER_HEAD} While you are both living, such a year typically spends nothing on living, where your plan spends about $59,600; fewer than 1 in 100 futures have such a year. Every one of those years leaves nothing for living. ${G_LOST_SAVED}`,
+      `${COUNT} ${AFTER_HEAD} While you are both living, such a year typically spends nothing on living, under $46,800, the part of your spending that has to hold, where your plan spends about $59,600; fewer than 1 in 100 futures have such a year. Every one of those years leaves nothing for living. ${G_LOST_SAVED}`,
     )
     // A median under $50 that is not nothing: its whole dollars.
     expect(f3({ couple: { livingPaid: 31.4, livingEntered: 59_600, years: 7, futures: 2, yearsWithNothing: 3 } })).toContain('typically spends about $31 on living')
     // A household of one: its years sit in the first base (the parent plan's R9 convention), with no base words.
     const single = { ...G_PLAN, people: [G_PLAN.people[0]!] } as unknown as ScenarioDraft
     const one = f3({ couple: both.couple! }, single)
-    expect(one).toContain(`${AFTER_HEAD} Such a year typically spends about $21,100 on living, where your plan spends about $59,600; fewer than 1 in 100 futures have such a year. `)
+    expect(one).toContain(`${AFTER_HEAD} Such a year typically spends about $21,100 on living, under $46,800, the part of your spending that has to hold, where your plan spends about $59,600; fewer than 1 in 100 futures have such a year. `)
     expect(one).not.toMatch(/both living|on your own/)
+  })
+
+  it('the U8 walk’s panel, [2], [6], [10], [18]: fact 3 says a base’s typical spending is under that base’s own essentials, the figure R9’s line prints, only where what prints is under it; silent at or over it, at $0 and with none read; a range where the essentials move; the hold’s words past its medical; inside its reserve', () => {
+    const B = DEV_SEEDS.budgetguardrails
+    const f3 = (paid: number, more: Partial<SpendingRuleFacts>, draft: ScenarioDraft = B) => {
+      const facts = { ...G_FACTS, afterRunOut: { alone: { livingPaid: paid, livingEntered: 51_500, years: 647, futures: 140, yearsWithNothing: 0 } }, ...more } as SpendingRuleFacts
+      const g = view(draft, runWith(headline(7, 'borderline'), read(facts, headline(9)))).facts![0]!
+      expect(Math.max(...g.reserve.map((r) => r.facts[2]!.text.length)), 'inside its reserve').toBeGreaterThanOrEqual(g.facts[2]!.text.length)
+      return g.facts[2]!.text
+    }
+    const one = { coupleEssentials: { low: 41_600, high: 41_600 }, survivorEssentials: { low: 38_000, high: 38_000 } }
+    // One of you's figure beside one of you's essentials, never the couple's $41,600.
+    expect(f3(11_661.79, one)).toContain('Once one of you is on your own, such a year typically spends about $11,700 on living, under $38,000, your essentials, where your plan spends about $51,500; about 7 in 100 futures have such a year.')
+    // $37,949 prints "about $37,900", under $38,000; $37,951 prints "about $38,000", which is not: nothing is said.
+    expect(f3(37_949, one)).toContain('about $37,900 on living, under $38,000, your essentials, where')
+    expect(f3(37_951, one)).toContain('about $38,000 on living, where')
+    expect(f3(45_000, one)).toContain('about $45,000 on living, where')
+    // Essentials of $0, or none read: nothing to be under.
+    expect(f3(0, { ...one, survivorEssentials: { low: 0, high: 0 } })).toContain('typically spends nothing on living, where')
+    expect(f3(11_661.79, { ...one, survivorEssentials: undefined })).toContain('about $11,700 on living, where')
+    // Essentials that move with the year: both ends, and only where the figure is under the lowest of them.
+    const moving = { ...one, survivorEssentials: { low: 20_000, high: 38_000 } }
+    expect(f3(11_661.79, moving)).toContain('about $11,700 on living, under $20,000 to $38,000 depending on the year, your essentials, where')
+    expect(f3(25_000, moving)).toContain('about $25,000 on living, where')
+    // No budget, medical held: the hold's own words, its figure less the medical, as R9's line says it.
+    const medical = { ...G_PLAN, health: { ...G_PLAN.health, oopMedicalAnnual: 6_000 } } as ScenarioDraft
+    expect(f3(11_661.79, { ...one, survivorEssentials: { low: 29_100, high: 29_100 } }, medical)).toContain(
+      'about $11,700 on living, under $29,100, the part of your spending that has to hold, not counting your out-of-pocket medical, where',
+    )
+  })
+
+  it('the U8 walk’s panel, [8], [12]: fact 2 sends the reader up to fact 1’s typical spending for the skipped raises only where fact 1 prints a share', () => {
+    const cuts = (facts: SpendingRuleFacts) => view(G_PLAN, runWith(headline(7, 'borderline'), read(facts, headline(9)))).facts![0]!.facts[1]!.text
+    const COUNTED = 'Years it skips the raise for inflation are not counted here'
+    // 578 of 1,157 had run out (a share prints), then 579 (none does).
+    expect(cuts({ ...G_FACTS, drift: { ...G_FACTS.drift!, ranOutBy: 578 } })).toContain(`${COUNTED}; they show in the typical spending above. Its cuts`)
+    for (const drift of [{ ...G_FACTS.drift!, ranOutBy: 579 }, undefined]) {
+      const t = cuts({ ...G_FACTS, drift } as SpendingRuleFacts)
+      expect(t).toContain(`${COUNTED}. Its cuts`)
+      expect(t).not.toContain('typical spending above')
+    }
   })
 
   it('the year after a run-out’s U6: fact 1 names how many of its futures had run out by then (none: no count) with no hedge; from half on it prints no share, the count, and a pointer to fact 3’s figure where there is one; the caption’s drift never stands in for a fact 1 that prints no share; every form inside its reserve', () => {
@@ -2492,7 +2534,7 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
     const every = view(G_PLAN, runWith(headline(7, 'borderline'), read({ ...G_FACTS, runOuts: 2000, runOutsPastCutAge: 0, savedFutures: 0, savedBelowPlan: 0 }, headline(9))))
     // Nothing lasts, so nothing ties to the heading; none saved and none lost, both counts said, no clause on either.
     expect(every.facts![0]!.facts[2]!.text).toBe(
-      `Every future runs out of money with Guardrails: all of them before its cuts stop, fewer than 1 in 100 after. ${G_AFTER} Fewer than 1 in 100 futures that last on your plan without Guardrails run out with it. Fewer than 1 in 100 futures that run out on your plan without Guardrails last with it.`,
+      `Every future runs out of money with Guardrails: all of them before its cuts stop, fewer than 1 in 100 after. ${G_AFTER} In fewer than 1 in 100 futures, your plan lasts without Guardrails and runs out of money with it. In fewer than 1 in 100 futures, your plan runs out of money without Guardrails and lasts with it.`,
     )
     // A handful (5 of 2,000) reads "fewer than 1 in 100", as both its parts would: fact 3's own words, no split.
     const few = view(G_PLAN, runWith(headline(7, 'borderline'), read({ ...G_FACTS, runOuts: 5, runOutsPastCutAge: 3 }, headline(9))))
@@ -2930,6 +2972,9 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
     lostFuturesAbovePlan: 101,
     savedFutures: 126,
     savedBelowPlan: 126,
+    // Its budget's essentials as the engine reads them ($41,600 together, $38,000 for one).
+    coupleEssentials: { low: 41_600, high: 41_600 },
+    survivorEssentials: { low: 38_000, high: 38_000 },
     // Fact 3's figure on that state (the year after a run-out's U6, read off the engine below and pinned there): the two of
     // you paid $21,536.77 against $59,600 over 143 years from 41 futures (2.05 → about 2 in 100); one of you $11,550.29
     // against $51,500 over 2,478 years from 496 futures (24.8 → about 25); no year with nothing left.
@@ -2941,9 +2986,9 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
   const TYPED = { ...DEV_SEEDS.budgetguardrails, spendingStyle: { ...guardrailsAtDefaults(), startingRate: 0.05, skipInflationAfterLoss: false } } as ScenarioDraft
   const RAN_LEAD = 'About 29 in 100 futures run out of money with Guardrails. Once a future’s money is gone, it spends only what’s left of your income.'
   const SHORT_TAIL = `It reacts to the markets. ${POINTER}`
-  const RAN_AFTER = `${AFTER_HEAD} While you are both living, such a year typically spends about $21,500 on living, where your plan spends about $59,600; about 2 in 100 futures have such a year. Once one of you is on your own, such a year typically spends about $11,600 on living, where your plan spends about $51,500; about 25 in 100 futures have such a year.`
+  const RAN_AFTER = `${AFTER_HEAD} While you are both living, such a year typically spends about $21,500 on living, under $41,600, your essentials, where your plan spends about $59,600; about 2 in 100 futures have such a year. Once one of you is on your own, such a year typically spends about $11,600 on living, under $38,000, your essentials, where your plan spends about $51,500; about 25 in 100 futures have such a year.`
   const RAN_FACT3 =
-    `About 29 in 100 futures run out of money with Guardrails: fewer than 1 in 100 before its cuts stop, about 29 in 100 after, so about 71 in 100 last: the heading’s 7 of 10. ${RAN_AFTER} About 5 in 100 futures that last on your plan without Guardrails run out with it, after it raised spending above what your plan spends. About 6 in 100 futures that run out on your plan without Guardrails last with it, after it cut spending below what your plan spends. Guardrails can’t repair a plan that runs out on a steady market.`
+    `About 29 in 100 futures run out of money with Guardrails: fewer than 1 in 100 before its cuts stop, about 29 in 100 after, so about 71 in 100 last: the heading’s 7 of 10. ${RAN_AFTER} In about 5 in 100 futures, your plan lasts without Guardrails and runs out of money with it, after it raised spending above what your plan spends. In about 6 in 100 futures, your plan runs out of money without Guardrails and lasts with it, after it cut spending below what your plan spends. Guardrails can’t repair a plan that runs out on a steady market.`
   const PINNED_05 =
     'With Guardrails, about 7 in 100 futures have at least one year at your essentials, not counting medical: $41,600 instead of $59,600 for the two of you, $38,000 instead of $51,500 for one of you. Typically 10 years at your essentials, not just one.'
   const ranView = (draft: ScenarioDraft, facts: SpendingRuleFacts, over: Partial<ProbabilityInput> = {}) => view(draft, runWith(headline(7, 'borderline'), read(facts, headline(7, 'borderline'))), over)
@@ -3005,22 +3050,22 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
 
   it('the second sitting: fact 3 carries both counts on every styled page, each cause clause only where every count above none equals its gate (else neither), the saved clause’s verb by the side’s own style and skip, a count of none in the house’s words with no clause; a what-if side says “this what-if” and has no door on its stop ages', () => {
     const f3 = (draft: ScenarioDraft, facts: SpendingRuleFacts) => ranView(draft, facts).facts![0]!.facts[2]!.text
-    const BARE = 'About 5 in 100 futures that last on your plan without Guardrails run out with it. About 6 in 100 futures that run out on your plan without Guardrails last with it.'
+    const BARE = 'In about 5 in 100 futures, your plan lasts without Guardrails and runs out of money with it. In about 6 in 100 futures, your plan runs out of money without Guardrails and lasts with it.'
     // A lost count short of its gate: neither clause, both counts bare.
     expect(f3(TYPED, { ...RAN, lostFuturesAbovePlan: 100 })).toContain(BARE)
     // A saved count short of its gate: the same.
     expect(f3(TYPED, { ...RAN, savedBelowPlan: 125 })).toContain(BARE)
     // Guardrails with the skip on (B9's own settings): a cut or a skipped raise.
     expect(f3(G_PLAN, RAN)).toContain(
-      'About 5 in 100 futures that last on your plan without Guardrails run out with it, after it raised spending above what your plan spends. About 6 in 100 futures that run out on your plan without Guardrails last with it, after a cut or a skipped raise took spending below what your plan spends.',
+      'In about 5 in 100 futures, your plan lasts without Guardrails and runs out of money with it, after it raised spending above what your plan spends. In about 6 in 100 futures, your plan runs out of money without Guardrails and lasts with it, after a cut or a skipped raise took spending below what your plan spends.',
     )
     // Floor and Ceiling: a cut, whatever the count.
     expect(f3(FC_PLAN, { ...FC_FACTS, lostFutures: 0, lostFuturesAbovePlan: 0 })).toContain(
-      'Fewer than 1 in 100 futures that last on your plan without Floor and Ceiling run out with it. About 10 in 100 futures that run out on your plan without Floor and Ceiling last with it, after it cut spending below what your plan spends.',
+      'In fewer than 1 in 100 futures, your plan lasts without Floor and Ceiling and runs out of money with it. In about 10 in 100 futures, your plan runs out of money without Floor and Ceiling and lasts with it, after it cut spending below what your plan spends.',
     )
     // None lost, none saved: both said, no clause.
     expect(f3(TYPED, { ...RAN, lostFutures: 0, lostFuturesAbovePlan: 0, savedFutures: 0, savedBelowPlan: 0 })).toContain(
-      'Fewer than 1 in 100 futures that last on your plan without Guardrails run out with it. Fewer than 1 in 100 futures that run out on your plan without Guardrails last with it.',
+      'In fewer than 1 in 100 futures, your plan lasts without Guardrails and runs out of money with it. In fewer than 1 in 100 futures, your plan runs out of money without Guardrails and lasts with it.',
     )
     // A what-if side (a spending total over `retired` on the same typed Guardrails, its own reading): "this what-if", the
     // skip off in its copy ("cut"), and no door on its ages.
@@ -3030,7 +3075,7 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
     const w = view(typedRetired, runWith(headline(7, 'borderline'), read(RAN, headline(7, 'borderline'))), { whatIf: { pick: 'new', bundle: [TOTAL], view: readyView(own, G_READING, extras) } })
     const alt = w.facts!.find((x) => x.side === 'alternative')!
     expect(alt.facts[2]!.text).toContain(
-      'About 5 in 100 futures that last on this what-if without Guardrails run out with it, after it raised spending above what this what-if spends. About 6 in 100 futures that run out on this what-if without Guardrails last with it, after it cut spending below what this what-if spends. Guardrails can’t repair a plan that runs out on a steady market.',
+      'In about 5 in 100 futures, this what-if lasts without Guardrails and runs out of money with it, after it raised spending above what this what-if spends. In about 6 in 100 futures, this what-if runs out of money without Guardrails and lasts with it, after it cut spending below what this what-if spends. Guardrails can’t repair a plan that runs out on a steady market.',
     )
     expect(alt.facts[1]!.text).toContain('Its cuts and raises stop at 80, by Alex’s age (by Sam’s, once Sam is the one left on their own).')
     expect(alt.facts[1]!.text, 'the drawer sets your plan’s ages, not a what-if’s').not.toContain('you can change')
@@ -3058,7 +3103,10 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
     const shipped = realRun(d)
     const sf = shipped.ruleSummary?.kind === 'read' ? shipped.ruleSummary.facts : undefined
     expect([sf?.lostFutures, sf?.lostFuturesAbovePlan, sf?.savedFutures, sf?.savedBelowPlan]).toEqual([0, 0, 424, 424])
-    expect(view(d, shipped).facts![0]!.facts[2]!.text).toBe(G_RUN_OUTS)
+    // `budgetguardrails`' own essentials in both bases, where the fixture carries `retired`'s hold and no one-person floor.
+    expect(view(d, shipped).facts![0]!.facts[2]!.text).toBe(
+      G_RUN_OUTS.replace('under $46,800, the part of your spending that has to hold, ', 'under $41,600, your essentials, ').replace('about $11,400 on living, where', 'about $11,400 on living, under $38,000, your essentials, where'),
+    )
     // Two 2,000-future runs with the rule's pass: their own budget.
   }, 120_000)
 })
@@ -3625,7 +3673,7 @@ describe('Gap 9’s U7: the spending rule’s date on Probability (the date rout
     expect(v.ruleSpoken.compared?.endsWith(`${LEAD} ${sooner(drift(83))}`)).toBe(true)
     const f3 = v.facts![0]!.facts[2]!.text
     expect(f3).toContain(
-      `Stopping in ${Y0 + 3}, about 3 in 100 futures that last on your plan without Guardrails run out with it, after it raised spending above what your plan spends. Stopping in ${Y0 + 3}, about 11 in 100 futures that run out on your plan without Guardrails last with it, after a cut or a skipped raise took spending below what your plan spends. Guardrails can’t repair a plan that runs out on a steady market.`,
+      `Stopping in ${Y0 + 3}, in about 3 in 100 futures your plan lasts without Guardrails and runs out of money with it, after it raised spending above what your plan spends. Stopping in ${Y0 + 3}, in about 11 in 100 futures your plan runs out of money without Guardrails and lasts with it, after a cut or a skipped raise took spending below what your plan spends. Guardrails can’t repair a plan that runs out on a steady market.`,
     )
     // No level below the plan to name (the drift at 100%, no funded year on a limit): the lead alone, no price.
     const flat = dateView(G_DIP, HERO, ruleRead(confirmed(DIP_CURVE, 3), facts.map((f) => ({ ...f, drift: { ...f.drift!, ratio: 1 } }))))

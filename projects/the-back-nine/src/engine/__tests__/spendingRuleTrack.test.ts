@@ -604,7 +604,7 @@ describe('the rule track’s rows cross the wire unchanged', () => {
   })
 })
 
-describe('a lost future’s later years as entered ride beside the rule track’s rows (b9-106): only where the rule runs out and the plan as entered lasts', () => {
+describe('the later years as entered ride beside the rule track’s rows where the rule runs out (b9-106; whether or not the plan as entered lasts since the key figure’s council, 2026-12-16)', () => {
   /**
    * One retired person, 70, all in Roth (no tax, no required withdrawal, no premium), spending $80,000 with no budget and no
    * loan, 100% stocks, a steady market (each year grows e^μ = 1.038018, the cut test's figure), a 12-year window with no
@@ -644,13 +644,19 @@ describe('a lost future’s later years as entered ride beside the rule track’
     expect(d.enteredLivingFromRuleRunOut!.living[0]).toBe(rows.at(-1)!.ruleYear!.livingEntered)
   })
 
-  it('every other future carries no key: a rule that lasts, a plan as entered that runs out too, the full track, a many-futures run, an unread rule', () => {
+  it('where the plan as entered runs out too they are still what it ASKS for, never what it paid; every other future carries no key: a rule that lasts, the full track, a many-futures run, an unread rule', () => {
     // The worked-out start: on a steady market the rule never acts, so it lasts as the plan does.
     expect('enteredLivingFromRuleRunOut' in run(plan(800_000, 'calculated'))).toBe(false)
-    // $700,000: as entered the plan runs out too (year 10), so the future is not lost.
+    // $700,000: as entered the plan runs out too (year 10); the list is the fixture's own $80,000 a year, from the rule's
+    // run-out year to the last (11). With no other income, what it paid ends on a part of year 10 and then nothing.
     const both = run(plan(700_000, 0.2))
-    expect([both.ledgerRows!.at(-1)!.ranOut, both.depletionYears[0]], '[test setup] both run out').toEqual([true, 10])
-    expect('enteredLivingFromRuleRunOut' in both).toBe(false)
+    const ruleOut = both.ledgerRows!.at(-1)!.t
+    expect([both.ledgerRows!.at(-1)!.ranOut, both.depletionYears[0], ruleOut < 10], '[test setup] both run out, the rule first').toEqual([true, 10, true])
+    expect(both.enteredLivingFromRuleRunOut).toEqual({ fromT: ruleOut, living: new Array<number>(H - ruleOut).fill(80_000) })
+    expect(both.enteredLivingPaid!.living.slice(0, 10)).toEqual(new Array<number>(10).fill(80_000))
+    expect(both.enteredLivingPaid!.living[10]).toBeGreaterThan(0)
+    expect(both.enteredLivingPaid!.living[10]).toBeLessThan(80_000)
+    expect(both.enteredLivingPaid!.living[11]).toBe(0)
     // The lost plan on the plan-as-entered track, and over many futures with no ledger.
     expect('enteredLivingFromRuleRunOut' in run(plan(800_000, 0.2), 'full')).toBe(false)
     expect('enteredLivingFromRuleRunOut' in dist(simulate({ ...plan(800_000, 0.2), paths: 20 }, 1))).toBe(false)
@@ -760,7 +766,7 @@ describe('the year after a run-out (U3, KTD8): a lost future carries what the ru
   const H = 5
   const person: PersonInputs = { sex: 'female', currentAge: 68, birthYear: 1954, retirementAge: 65, earnedIncomeReal: 0, pia: 18_000, socialSecurityClaimAge: 66 }
   const ZERO_MARKET = { stock: { mean: 0, stdDev: 0 }, bond: { mean: 0, stdDev: 0 }, inflation: { mean: 0.03, stdDev: 0 }, stockBondCorrelation: 0, space: 'simple', returnsAreReal: true } as const
-  const plan = (portfolio: number, startingRate: 'calculated' | number): SimulationParams => ({
+  const plan = (portfolio: number, startingRate: 'calculated' | number, moves: { readonly cutSize?: number; readonly raiseSize?: number } = {}): SimulationParams => ({
     initialPortfolio: portfolio,
     annualSpendingReal: 70_000,
     stockWeight: 1,
@@ -781,7 +787,7 @@ describe('the year after a run-out (U3, KTD8): a lost future carries what the ru
       irmaaMagiSeed: [50_000, 50_000],
       income: { incomeByPerson: [{ grossFull: new Array<number>(H).fill(32_000), taxableFull: new Array<number>(H).fill(32_000) }] },
     },
-    spendingRule: { ...GUARDRAILS, cutBeforeAge: 90, raiseBeforeAge: 90, skipInflationAfterLoss: false, startingRate, holdFigureReal: 42_000 },
+    spendingRule: { ...GUARDRAILS, cutBeforeAge: 90, raiseBeforeAge: 90, skipInflationAfterLoss: false, startingRate, holdFigureReal: 42_000, ...moves },
   })
   const steady = { stockZ: new Array<number>(H).fill(0), bondZ: new Array<number>(H).fill(0), longevityU: [0.5] }
   const run = (p: SimulationParams, ledgerTrack: 'full' | 'rule' = 'rule') => dist(simulate(p, 1, { namedFuture: steady, ledgerRows: true, ledgerTrack }))
@@ -857,7 +863,7 @@ describe('the year after a run-out (U3, KTD8): a lost future carries what the ru
     expect(d.ruleLivingFromRunOut!.living[1]).toBeCloseTo(84_700, 6)
   })
 
-  it('absent on every other future, each beside a sibling where it is present: a rule that lasts, both run out, the full track, many futures, an unread rule', () => {
+  it('absent on every other future, each beside a sibling where it is present: a rule that lasts, the full track, many futures, an unread rule', () => {
     const lost = plan(130_000, 0.4)
     // The sibling every arm below is read against: the lost future carries both keys.
     const present = run(lost)
@@ -867,10 +873,8 @@ describe('the year after a run-out (U3, KTD8): a lost future carries what the ru
     const lasts = run(plan(130_000, 'calculated'))
     expect([lasts.ledgerRows!.at(-1)!.ranOut, lasts.depletionYears[0]], '[test setup] both last').toEqual([false, NEVER_DEPLETED])
     expect('ruleLivingFromRunOut' in lasts).toBe(false)
-    // $110,000: the plan as entered runs out too (year 4; the rule in year 3), so the future is not lost.
-    const both = run(plan(110_000, 0.4))
-    expect([both.ledgerRows!.at(-1)!.t, both.depletionYears[0]], '[test setup] the rule runs out in year 3, the plan in year 4').toEqual([3, 4])
-    expect('ruleLivingFromRunOut' in both).toBe(false)
+    // The plan as entered lasts in each of these, so what it paid is what it asked for, and no list of it rides.
+    expect(['enteredLivingPaid' in present, 'enteredLivingPaid' in lasts]).toEqual([false, false])
     // The lost plan on the plan-as-entered track, and over many futures with no ledger (on a market of 0 every future is
     // the named one's, so each of the 20 is lost).
     expect('ruleLivingFromRunOut' in run(lost, 'full')).toBe(false)
@@ -881,6 +885,118 @@ describe('the year after a run-out (U3, KTD8): a lost future carries what the ru
     const unread = dist(simulate({ ...lost, _spendingRulePlant: { pathIndex: 0, fault: 'throw' } }, 1, { namedFuture: steady, ledgerRows: true, ledgerTrack: 'rule' }))
     expect(unread.rule !== undefined && 'unread' in unread.rule).toBe(true)
     expect(['ledgerRows' in unread, 'enteredLivingFromRuleRunOut' in unread, 'ruleLivingFromRunOut' in unread]).toEqual([false, false, false])
+  })
+
+  /**
+   * BOTH RUN OUT (the key figure's council, 2026-12-16): what the plan as entered PAID, from the rule's start year (0) to
+   * the last. Each shape by hand from the figures above: as entered a year draws $25,102.80 in 2022 to 2024 and $24,382.80
+   * in 2025 and 2026 (net $20,000 plus the year's tax and Medicare), so from $95,000 or $80,000 it runs out in year 3, with
+   * its opening less than that year's draw; the year paid $70,000 less what it was short. Year 4 is the retired year after
+   * it, $45,617.20 (PAID_4, the rule's own hand figure: the same income, tax and Medicare, whoever spent the savings).
+   */
+  const DRAW_EARLY = 20_000 + TAX_EARLY + M
+  const DRAW_LATE = 20_000 + TAX_LATE + M
+  const paidIn3 = (portfolio: number): number => 70_000 - (DRAW_LATE - (portfolio - 3 * DRAW_EARLY))
+  const expectYears = (got: { readonly fromT: number; readonly living: readonly number[] } | undefined, fromT: number, living: readonly number[], what: string) => {
+    expect([got?.fromT, got?.living.length], what).toEqual([fromT, living.length])
+    living.forEach((v, i) => expect(got!.living[i], `${what}, year ${fromT + i}`).toBeCloseTo(v, 3))
+  }
+
+  it('the plan as entered runs out LATER than the rule: $80,000, a typed 50% start; the rule in year 2, the plan in year 3', () => {
+    // As entered: opens year 3 on 80,000 − 3 × 25,102.80 = 4,691.60, short 24,382.80 − 4,691.60 = 19,691.20: pays 50,308.80.
+    expect(paidIn3(80_000)).toBeCloseTo(50_308.8, 6)
+    // The rule: the scale is 50% over the start year's 31.4%, so year 0 reads 0.63, under 0.8, at a share under the 40% level:
+    // a raise to 1.1. Year 1 nets $27,000, draws 32,102.80 from 54,897.20 (58%: no raise); year 2 opens on 22,794.40, short
+    // 9,308.40 of the same draw: its ask, $77,000, pays 67,691.60. Years 3 and 4: $45,617.20 each, under the $77,000 cap.
+    const d = run(plan(80_000, 0.5))
+    expect([d.ledgerRows!.at(-1)!.t, d.ledgerRows!.at(-1)!.ranOut, d.depletionYears[0]], '[test setup] the years').toEqual([2, true, 3])
+    expectYears(d.enteredLivingPaid, 0, [70_000, 70_000, 70_000, 50_308.8, PAID_4], 'as entered, paid')
+    expectYears(d.ruleLivingFromRunOut, 2, [67_691.6, PAID_4, PAID_4], 'the rule')
+    expectYears(d.enteredLivingFromRuleRunOut, 2, [70_000, 70_000, 70_000], 'as entered, asked for')
+  })
+
+  it('the cap, each side at its own ask: other income in year 4 that would pay more leaves the plan as entered at $70,000 and the rule at its last ask, $77,000', () => {
+    // The household just above with its pension raised to $120,000 in year 4, after both run-outs, so years 0 to 3 stand.
+    // Year 4 by hand, as in the cap's own test above: AGI $135,300, and what is left after tax and Medicare is over both asks.
+    const base = plan(80_000, 0.5)
+    const pension = [32_000, 32_000, 32_000, 32_000, 120_000]
+    const left4 = 18_000 + 120_000 - singleFederalByHand(120_000 + worksheet1(18_000, 120_000), 2026) - M
+    expect(left4, '[test setup] over the rule’s ask too').toBeGreaterThan(77_000 + 1_000)
+    const d = run({ ...base, overlay: { ...base.overlay!, income: { incomeByPerson: [{ grossFull: pension, taxableFull: pension }] } } })
+    expect([d.ledgerRows!.at(-1)!.t, d.ledgerRows!.at(-1)!.ranOut, d.depletionYears[0]], '[test setup] the years').toEqual([2, true, 3])
+    expectYears(d.enteredLivingPaid, 0, [70_000, 70_000, 70_000, 50_308.8, 70_000], 'as entered, paid')
+    expectYears(d.ruleLivingFromRunOut, 2, [67_691.6, PAID_4, 77_000], 'the rule')
+  })
+
+  it('in the SAME year: $80,000, cuts of 2% from a typed 5% start; both in year 3', () => {
+    // x reads far over 1.2 in years 0 to 2, so three cuts of 2%: $68,600, $67,228 and $65,883.44. The rule draws 25,102.80,
+    // 23,702.80 and 22,330.80, opens year 3 on 8,863.60 and needs 15,883.44 + 4,382.80 = 20,266.24: short 11,402.64, pays
+    // 54,480.80. Year 4: $45,617.20.
+    const d = run(plan(80_000, 0.05, { cutSize: 0.02 }))
+    expect([d.ledgerRows!.at(-1)!.t, d.ledgerRows!.at(-1)!.ranOut, d.depletionYears[0]], '[test setup] the years').toEqual([3, true, 3])
+    expectYears(d.enteredLivingPaid, 0, [70_000, 70_000, 70_000, 50_308.8, PAID_4], 'as entered, paid')
+    expectYears(d.ruleLivingFromRunOut, 3, [54_480.8, PAID_4], 'the rule')
+  })
+
+  it('EARLIER than the rule: $95,000, the same cuts; the plan in year 3, the rule in year 4, its last', () => {
+    // As entered: opens year 3 on 19,691.60, short 4,691.20: pays 65,308.80. The rule: after year 3 (20,266.24 of its 23,863.60)
+    // it opens year 4 on 3,597.36, short 16,668.88 of the same draw: its $65,883.44 pays 49,214.56.
+    expect(paidIn3(95_000)).toBeCloseTo(65_308.8, 6)
+    const d = run(plan(95_000, 0.05, { cutSize: 0.02 }))
+    expect([d.ledgerRows!.at(-1)!.t, d.ledgerRows!.at(-1)!.ranOut, d.depletionYears[0]], '[test setup] the years').toEqual([4, true, 3])
+    expectYears(d.enteredLivingPaid, 0, [70_000, 70_000, 70_000, 65_308.8, PAID_4], 'as entered, paid')
+    expectYears(d.ruleLivingFromRunOut, 4, [49_214.56], 'the rule')
+    expectYears(d.enteredLivingFromRuleRunOut, 4, [70_000], 'as entered, asked for')
+  })
+
+  it('the rule LASTS and the plan as entered runs out: what it paid rides alone', () => {
+    // $95,000 with 10% cuts: the rule draws 25,102.80, 18,102.80, 11,802.80 and 5,412.80 twice, so it lasts.
+    const d = run(plan(95_000, 0.05))
+    expect([d.ledgerRows!.at(-1)!.ranOut, d.depletionYears[0]], '[test setup] the years').toEqual([false, 3])
+    expectYears(d.enteredLivingPaid, 0, [70_000, 70_000, 70_000, 65_308.8, PAID_4], 'as entered, paid')
+    expect(['enteredLivingFromRuleRunOut' in d, 'ruleLivingFromRunOut' in d]).toEqual([false, false])
+  })
+
+  it('a rule whose moves are 0% is the plan as entered: its own later years equal what the plan as entered paid, by the other path', () => {
+    const d = run(plan(80_000, 0.5, { cutSize: 0, raiseSize: 0 }))
+    expect([d.ledgerRows!.at(-1)!.t, d.depletionYears[0]], '[test setup] both in year 3').toEqual([3, 3])
+    expect(d.ruleLivingFromRunOut!.living.every((v) => v > 0), '[test setup] other income pays something').toBe(true)
+    expectYears(d.ruleLivingFromRunOut, 3, d.enteredLivingPaid!.living.slice(3), 'the rule beside the plan as entered')
+  })
+
+  it('the list starts in the rule’s start year, after the working years; a run-out before that year writes none of the three', () => {
+    // The person stops work two years in (age 70): years 0 and 1 are working years with no rule terms, the start year is 2.
+    const working = (portfolio: number): SimulationParams => {
+      const base = plan(portfolio, 0.05, { cutSize: 0.02 })
+      return { ...base, people: [{ ...person, retirementAge: 70 }] }
+    }
+    const d = run(working(60_000))
+    const ranOut = d.depletionYears[0]!
+    expect([ranOut >= 2, 'unread' in d.rule!], `[test setup] as entered out in year ${ranOut}, a year the rule reads`).toEqual([true, false])
+    expect([d.enteredLivingPaid?.fromT, d.enteredLivingPaid?.living.length]).toEqual([2, 3])
+    const early = run(working(10_000))
+    expect([early.depletionYears[0]! < 2 && early.depletionYears[0] !== NEVER_DEPLETED, 'unread' in early.rule!], '[test setup] out of money while working').toEqual([true, false])
+    expect(['enteredLivingPaid' in early, 'enteredLivingFromRuleRunOut' in early, 'ruleLivingFromRunOut' in early]).toEqual([false, false, false])
+  })
+
+  it('observe-only: every other field of the lane is the same run’s on the plan-as-entered track, and neither that track nor many futures carry the list', () => {
+    const p = plan(80_000, 0.5)
+    const d = run(p)
+    const full = run(p, 'full')
+    expect('enteredLivingPaid' in d, '[test setup] the lane carries it').toBe(true)
+    const entered = ({ ledgerRows: _l, enteredLivingFromRuleRunOut: _e, ruleLivingFromRunOut: _r, enteredLivingPaid: _p, ...rest }: Distribution) => rest
+    expect(entered(d)).toStrictEqual(entered(full))
+    expect('enteredLivingPaid' in full).toBe(false)
+    expect('enteredLivingPaid' in dist(simulate({ ...p, paths: 20 }, 1))).toBe(false)
+  })
+
+  it('what the plan as entered paid crosses the wire unchanged', async () => {
+    const { runEngine, fromWire } = await import('@engine/engineProtocol')
+    const p = plan(80_000, 0.5)
+    const options = { namedFuture: steady, ledgerRows: true, ledgerTrack: 'rule' } as const
+    const back = fromWire(structuredClone(runEngine(p, 1, options)))
+    if (!back.ok) throw new Error(back.reason)
+    expect(back.result.distribution.enteredLivingPaid).toStrictEqual(dist(simulate(p, 1, options)).enteredLivingPaid)
   })
 
   it('crosses the wire unchanged, beside its twin (two figures, each above 0 and apart)', async () => {

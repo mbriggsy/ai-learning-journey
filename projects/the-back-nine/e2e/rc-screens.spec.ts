@@ -7882,7 +7882,14 @@ const ruleFrame = (page: Page) =>
 async function auditRuleCharts(page: Page, seed: string, who: string, marked: readonly string[]): Promise<void> {
   const floor = await hcFloorPx(page)
   const squash = (t: string) => t.replace(/[\s\u200b]+/g, '')
-  for (const c of u8Words(seed).charts) {
+  // Where the plan as entered runs out on the chart (its sentence names the round mark), the spending chart's legend names
+  // that mark and draws it once; nowhere else is there one (the second cold read, 2026-12-16).
+  const enteredOut = (await page.locator('[data-rd-rule-note], [data-analysis-note]').allTextContents()).some((t) => t.includes('(the round mark)'))
+  if (seed === 'budgetguardrails' || seed === 'floorceiling') expect(enteredOut, `${who}: the plan as entered runs out in the rough market alone`).toBe(who.includes(' rough '))
+  for (const planned of u8Words(seed).charts) {
+    const out = enteredOut && planned.id !== 'rd-rule-check'
+    const c = out ? { ...planned, texts: [...planned.texts, copy.rdRuleEnteredOut] } : planned
+    await expect(page.locator(`[data-chart="${c.id}"] .highcharts-markers.b9-rule-mark--entered-out .highcharts-point`), `${who} ${c.id}: the round mark`).toHaveCount(out ? 1 : 0)
     const chart = `[data-chart="${c.id}"]`
     const audit = await hcAudit(page, chart, '[data-analysis-body]')
     const squashed = { ...audit, labels: audit.labels.map((l) => ({ ...l, text: squash(l.text) })) }

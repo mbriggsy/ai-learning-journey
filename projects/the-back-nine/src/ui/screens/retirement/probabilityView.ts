@@ -843,15 +843,23 @@ const halfRanOut = (ranOutBy: number, futures: number): boolean => ranOutBy * 2 
 /** Fact 1's drift prints a share (it is read, and fewer than half of its futures had run out by then). */
 const driftShares = (d: SpendingRuleFacts['drift']): d is NonNullable<SpendingRuleFacts['drift']> => d !== undefined && !halfRanOut(d.ranOutBy, d.living)
 
+/** The plan's words for the essentials R9's figures read, past any medical the hold covers (`ruleFloorOf`'s words, off the
+ *  plan's frame: a what-if cannot touch the budget's presence, the hold figure or the medical). */
+const floorWordsOf = (ctx: RuleWordsContext): string => (!ctx.essentialsPlural && ctx.medical ? copy.probabilityRuleEssentialsHoldPastMedical : ctx.essentials)
+
 /** A base of fact 3's figure in its words ({@link RuleAfterRunOutWords}): the engine's two medians, the paid one on a $100
  *  grain (one under $50 that is not nothing at the cent prints its whole dollars, never "about $0"), its futures over
- *  every future the reading holds, and its years that left nothing, over its own years. */
-function afterRunOutBase(b: RuleAfterRunOutBase, base: RuleAfterRunOutWords['base'], n: number): RuleAfterRunOutWords {
+ *  every future the reading holds, and its years that left nothing, over its own years. `floor`: that base's essentials as
+ *  the reading holds them (R9's figures, `coupleEssentials` and `survivorEssentials`; absent, nothing is said): the figure
+ *  is set beside them where what PRINTS is under their lowest over the rule's years, so the sentence is true of every
+ *  year. Never where the essentials are $0. */
+function afterRunOutBase(b: RuleAfterRunOutBase, base: RuleAfterRunOutWords['base'], n: number, floor: SpendingRuleFacts['coupleEssentials'], essentials: string): RuleAfterRunOutWords {
   const cents = Math.round(b.livingPaid * 100)
-  const paid = cents <= 0 ? null : Math.round(b.livingPaid / 100) === 0 ? formatEnteredDollar(Math.max(1, Math.round(b.livingPaid))) : hundredDollars(b.livingPaid)
+  const printed = cents <= 0 ? 0 : Math.round(b.livingPaid / 100) === 0 ? Math.max(1, Math.round(b.livingPaid)) : Math.round(b.livingPaid / 100) * 100
+  const under = floor !== undefined && printed < Math.floor(floor.low + 1e-6) ? { essentials, low: floorDollars(floor.low), high: floorDollars(floor.high) } : null
   const f = futuresOf(b.futures, n)
   const nothing = b.yearsWithNothing > 0 ? runOutShare(b.yearsWithNothing, b.years) : null
-  return { base, paid, plan: hundredDollars(b.livingEntered), futures: f.words, plural: f.plural, nothing: nothing === null ? null : { kind: nothing.kind, n: nothing.n } }
+  return { base, paid: cents <= 0 ? null : formatEnteredDollar(printed), under, plan: hundredDollars(b.livingEntered), futures: f.words, plural: f.plural, nothing: nothing === null ? null : { kind: nothing.kind, n: nothing.n } }
 }
 
 /** FACT 3'S FIGURE (the year after a run-out's U6, R9): each base the engine's block holds, the two of you's first, one of
@@ -861,9 +869,10 @@ function afterRunOutBase(b: RuleAfterRunOutBase, base: RuleAfterRunOutWords['bas
 function afterRunOutOf(facts: SpendingRuleFacts, ctx: RuleWordsContext, self: string): string {
   const a = facts.afterRunOut
   if (a === undefined) return ''
+  const essentials = floorWordsOf(ctx)
   const bases = [
-    ...(a.couple !== undefined ? [afterRunOutBase(a.couple, ctx.couple ? 'couple' : null, facts.futures)] : []),
-    ...(a.alone !== undefined ? [afterRunOutBase(a.alone, 'alone', facts.futures)] : []),
+    ...(a.couple !== undefined ? [afterRunOutBase(a.couple, ctx.couple ? 'couple' : null, facts.futures, facts.coupleEssentials, essentials)] : []),
+    ...(a.alone !== undefined ? [afterRunOutBase(a.alone, 'alone', facts.futures, facts.survivorEssentials, essentials)] : []),
   ]
   return slots.probabilityRuleAfterRunOut(self, bases)
 }
@@ -1503,12 +1512,12 @@ function lostSavedOf(facts: SpendingRuleFacts, rule: string, self: string, extra
   const gate = (count: number, field: number): boolean => count === 0 || field === count
   const clauses = gate(facts.lostFutures, facts.lostFuturesAbovePlan) && gate(facts.savedFutures, facts.savedBelowPlan)
   const verb: 'cut' | 'cut-or-skip' = facts.style === 'floor-and-ceiling' || extra.stops?.skip === false ? 'cut' : 'cut-or-skip'
-  const lost = futuresOf(facts.lostFutures, n)
-  const saved = futuresOf(facts.savedFutures, n)
+  const lost = futuresOf(facts.lostFutures, n).words
+  const saved = futuresOf(facts.savedFutures, n).words
   const date = extra.pairing.date
   return [
-    slots.probabilityRuleLost(lost.words, lost.plural, rule, self, clauses && facts.lostFutures > 0, date),
-    slots.probabilityRuleSaved(saved.words, saved.plural, rule, self, clauses && facts.savedFutures > 0 ? verb : null, date),
+    slots.probabilityRuleLost(lost, rule, self, clauses && facts.lostFutures > 0, date),
+    slots.probabilityRuleSaved(saved, rule, self, clauses && facts.savedFutures > 0 ? verb : null, date),
   ].join(' ')
 }
 
@@ -1558,7 +1567,7 @@ function factsOf(facts: SpendingRuleFacts, ctx: RuleWordsContext, self: string, 
     // bug); after the range sentence, which stays beside its range. Fact 2 alone: the caption sets no cut count beside its
     // pinned count (the pair's lead already says its count leaves the skipped raises out).
     const skipNote = form !== undefined ? skipToEssentialsOf(facts.style, s?.skip === true, ctx) : ''
-    out.push({ label: copy.probabilityRuleFactCutsLabel, text: `${slots.probabilityRuleFactCuts(cut.words, cut.plural, ctx.couple, s?.skip === true)}${stops}${low}${moves}${skipNote}${medApart}` })
+    out.push({ label: copy.probabilityRuleFactCutsLabel, text: `${slots.probabilityRuleFactCuts(cut.words, cut.plural, ctx.couple, s?.skip === true, driftShares(drift))}${stops}${low}${moves}${skipNote}${medApart}` })
   } else {
     // On a limit the low year IS the count of futures with a year on either limit: nothing else is counted beside it. Off
     // one, that same count (what the years SPENT, never bound events: pass 3b), then the low year off a limit. Where the
@@ -1662,9 +1671,10 @@ const ceilingReserve = (selves: readonly string[]): string =>
   ` ${longest(selves.flatMap((self) => [true, false].flatMap((isDefault) => [true, false].map((door) => slots.probabilityRuleCeiling('299.99', self, '99.99', isDefault, door, '99.99', '199.99')))))}`
 
 /** Fact 3's figure's bases at their widest (U6, R9): a couple's two, a household of one's one, each with the widest
- *  dollars and share words, and its years that left nothing in the share kind given. */
+ *  dollars and share words, its essentials (a range only where a budget's can move with the year), and its years that left
+ *  nothing in the share kind given. */
 const wideAfterBases = (ctx: RuleWordsContext, kind: 'more' | 'every'): RuleAfterRunOutWords[] =>
-  (ctx.couple ? (['couple', 'alone'] as const) : [null]).map((base) => ({ base, paid: WIDE_DOLLARS, plan: WIDE_DOLLARS, futures: WIDE_FUTURES, plural: true, nothing: { kind, n: undefined } }))
+  (ctx.couple ? (['couple', 'alone'] as const) : [null]).map((base) => ({ base, paid: WIDE_DOLLARS, under: { essentials: floorWordsOf(ctx), low: ctx.essentialsPlural ? '999,998' : WIDE_EXACT, high: WIDE_EXACT }, plan: WIDE_DOLLARS, futures: WIDE_FUTURES, plural: true, nothing: { kind, n: undefined } }))
 
 /** The facts group's widest form for a rule (each fact at its longest branch, widest figures and widest side words). */
 function factsReserve(sideName: string, style: SpendingStyleKind, ctx: RuleWordsContext, selves: readonly string[], plan: ScenarioDraft, w: ReserveWidths): RuleFactsGroup['reserve'][number] {
@@ -1691,7 +1701,7 @@ function factsReserve(sideName: string, style: SpendingStyleKind, ctx: RuleWords
       ),
     },
     style === 'guardrails'
-      ? { label: copy.probabilityRuleFactCutsLabel, text: `${slots.probabilityRuleFactCuts(WIDE_FUTURES, true, ctx.couple, w.skip)}${stops} ${low}${medApart}` }
+      ? { label: copy.probabilityRuleFactCutsLabel, text: `${slots.probabilityRuleFactCuts(WIDE_FUTURES, true, ctx.couple, w.skip, true)}${stops} ${low}${medApart}` }
       : {
           label: copy.probabilityRuleFactLimitLabel,
           text: `${longest([
@@ -1711,7 +1721,7 @@ function factsReserve(sideName: string, style: SpendingStyleKind, ctx: RuleWords
         // The lost and saved counts at their widest words and clauses (the saved one's longer verb), every side's words;
         // the steady half wherever a caption can lead with a run-out count (any reading can).
         const pair = each(
-          (self) => `${slots.probabilityRuleLost(WIDE_FUTURES, true, name, self, true, null)} ${slots.probabilityRuleSaved(WIDE_FUTURES, true, name, self, 'cut-or-skip', null)}`,
+          (self) => `${slots.probabilityRuleLost(WIDE_FUTURES, name, self, true, null)} ${slots.probabilityRuleSaved(WIDE_FUTURES, name, self, 'cut-or-skip', null)}`,
         )
         // Its figure (U6, R9) at its widest: every base the household can have, the widest dollars and share words, and the
         // longer of the two "nothing left" forms on each.

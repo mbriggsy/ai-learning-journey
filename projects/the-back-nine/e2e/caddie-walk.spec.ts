@@ -2335,13 +2335,15 @@ async function walkLostFuture(page: Page, outDir: string): Promise<void> {
   )
   const lead = fixedRuns(slots.rdRuleTypedStart(LOST_START, NaN, self, 'NaN', 'NaN')).slice(0, 3)
   const about = { kind: 'about', fig: 'NaN' } as const
-  // In 2049, the plan's last year, one of the two is living: the figure is the plan's for one person.
-  const entered = { fig: 'NaN', oneOfYou: self }
+  // In 2049, the plan's last year, one of the two is living: the figure is the plan's for one person. No later year pays
+  // less than that one or nothing on this household, and its medical card is filled.
+  const entered = { fig: 'NaN', self, alone: true }
+  const quiet = { nothing: [], low: null }
   const later = [
-    ...fixedRuns(slots.rdRuleTotal(G, 'NaN', NaN, NaN, 'NaN', { from: NaN, through: NaN, fig: 'NaN', ruleFig: 'NaN', last: { rule: about, entered } })),
+    ...fixedRuns(slots.rdRuleTotal(G, 'NaN', NaN, NaN, 'NaN', { from: NaN, through: NaN, fig: 'NaN', ruleFig: about, medicalBlank: false, later: quiet, last: { rule: about, entered } })),
     ...fixedRuns(slots.rdRuleInAll(G, NaN, NaN, 'NaN', 'NaN', NaN, about)),
   ]
-  const bothOut = fixedRuns(slots.rdRuleTotalBothOut(G, NaN, NaN, 'NaN', 'NaN', NaN, 'NaN', 'NaN', { rule: about, enteredPaid: about, entered }, true))
+  const bothOut = fixedRuns(slots.rdRuleTotalBothOut(G, NaN, NaN, 'NaN', 'NaN', NaN, about, about, { rule: about, enteredPaid: about, entered }, true, { medicalBlank: false, rule: quiet, entered: quiet }))
   await captureRuleCharts(page, outDir, 87, 'guardrails-lost', slots.rdGuardrailsOf(self), 'guardrails', lead, bothOut, later)
 }
 
@@ -2398,13 +2400,13 @@ async function walkLowerCount(page: Page, target: string, outDir: string): Promi
     return read.words
   }
   // The words after "with it," are the engine's: the walk proves the sentence's fixed runs, then that a count is there.
-  const after = `without ${G}. With it, `
+  const after = `With your ${G}, `
   await showPage(page, hashOf('snapshot'), 'snapshot')
   await captureProved(page, path.join(outDir, 'lower-1-snapshot'), `Snapshot on a plan whose count ${G} lowers`, [after, `How much ${G} changes your spending`], main)
   await showPage(page, hashOf('probability'), 'probability')
   await ruleRowsRead(page, 'the lower-count plan')
   await captureProved(page, path.join(outDir, 'lower-2-probability'), 'Probability on the same plan: the lead’s two counts over the ring and its first row', [after, slots.probabilityRuleRow(G, '')], main)
-  expect(await readLead('probability'), 'the lead gives no count for the rule').toMatch(/\. With it, (?:[a-z ]+: the money lasts in \d of 10|the money lasts in fewer futures, [a-z ]+: .+ run out of money)\.$/)
+  expect(await readLead('probability'), 'the lead gives no count for the rule').toMatch(/\. With your Guardrails, (?:[a-z ]+: the money lasts in \d of 10|.+ more futures run out of money, which reads [a-z ]+)\.$/)
   await pickTab(page, copy.analysisSavingsTab)
   await expect(page.locator('main.result [aria-busy="true"]')).toHaveCount(0, { timeout: PAGE_RUNS_MS })
   await captureProved(page, path.join(outDir, 'lower-3-savings'), 'Analysis → Savings: the lead and its pointer', [after, slots.probabilityRuleSpendingWhere(G, 'elsewhere')], main)

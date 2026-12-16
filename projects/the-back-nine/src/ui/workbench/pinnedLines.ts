@@ -127,9 +127,9 @@ export function reserveForms(snapshot: MemoryModelSnapshot, wallCalendarYear: nu
   if (answer.kind === 'headline') {
     const states = Object.keys(OUTCOME_WORDS) as (keyof typeof OUTCOME_WORDS)[]
     // A styled plan's lead takes the as-entered form the Analysis tabs hold (one helper), so the box never grows at a landing.
-    const style = answer.draft.spendingStyle?.style
+    const rule = planRuleName(answer.draft)
     return {
-      leads: states.map((state) => (style === undefined ? `${OUTCOME_WORDS[state]}: ${verdictReadingText(state, 9)}` : leadReserveAsEntered(state, OUTCOME_WORDS[state], verdictReadingText(state, 9), style))),
+      leads: states.map((state) => (rule === null ? `${OUTCOME_WORDS[state]}: ${verdictReadingText(state, 9)}` : leadReserveAsEntered(state, OUTCOME_WORDS[state], verdictReadingText(state, 9), rule))),
       seconds: [],
     }
   }

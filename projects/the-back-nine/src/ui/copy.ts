@@ -95,6 +95,10 @@ const NO_WHAT_IF_RULE_WORKING = 'While you’re still working, no what-if is rea
 const oopHintLead = (amountFormatted: string, averageFormatted: string): string =>
   `Around $${amountFormatted} a year is a reasonable figure for a couple — a bit under the federal average of about $${averageFormatted} (Bureau of Labor Statistics, 2023).`
 
+/** Where the out-of-pocket medical card is blank, nothing is held for medical, so what a year after a run-out leaves for living
+ *  still has any medical to pay out of it: Probability's fact 3 and Retirement Details' rule charts, one sentence. */
+const MEDICAL_STILL_TO_PAY = 'Any medical costs you counted in your spending figure have to come out of that too.'
+
 /** The product voice catalog — copyGuard's enumeration surface (U7). */
 export const copy = {
   // THE ENTRY SLICE — `appTitle`, the update toast, the cold start and its three quote links, the passphrase reveal
@@ -3179,8 +3183,7 @@ export const copy = {
    *  so the figure that follows still has any medical to pay out of it, where the app's own spending help told the
    *  household to fold it in. Keyed on a BLANK card, never on $0: a budget answers $0, and "your spending figure" is not
    *  its own. */
-  probabilityRuleAfterRunOutHeadMedicalBlank:
-    'Once a future’s money is gone, it spends only what’s left of your income after tax, health premiums and loan payments. Any medical costs you counted in your spending figure have to come out of that too.',
+  probabilityRuleAfterRunOutHeadMedicalBlank: `Once a future’s money is gone, it spends only what’s left of your income after tax, health premiums and loan payments. ${MEDICAL_STILL_TO_PAY}`,
   /** The difference cell's run-out counts (C-H4) where every future of a side runs out: "all of <side>'s futures". */
   probabilityRuleRunOutsAll: 'all',
   /** KTD16: a style-only what-if whose two rings print one count (they always do: both read their runs as entered), each
@@ -3290,6 +3293,9 @@ export const copy = {
   // bar sentences never use the ruling's banned words (`rdRuleWords.test.ts` greps every key below, with no exemption:
   // the old warning "100% is not on plan." left at U10's fix round, `slots.rdRuleBarDoesntShow` in its place). The
   // figures and years arrive in `slots`. ---
+  /** How a styled side's other charts are drawn, as their run-out sentences say it ({@link slots.analysisRanOut}'s `scope`,
+   *  `rdShortRanOut`'s words). */
+  rdAsEnteredScope: 'spending as entered',
   rdRuleCheckTitle: 'The rule’s yearly check',
   /** The spending chart's heading and its area's legend item (the one string for both). */
   rdRuleTakenGuardrails: 'Living spending with Guardrails',
@@ -5024,21 +5030,18 @@ const ruleScopeReason = (rule: string): string =>
 
 /** A spending rule's lower count in words (`planRuleLower`), its grade always the engine's own tag for it: the count as every
  *  count prints; or, at the ceiling, where the plan's "better than 9 in 10" and the rule's "9 of 10" are the two nearest
- *  counts the app can print and the fall between them can be from 100 in 100 to 86, the futures that run out with the rule
- *  (Probability's fact 3's own share, `runOutShare`). */
-export type RuleLowerWords = { readonly kind: 'count'; readonly count: string; readonly state: string } | { readonly kind: 'ceiling'; readonly state: string; readonly runOut: string }
+ *  counts the app can print and the fall between them can be from 100 in 100 to 86, how many more futures run out with the
+ *  rule than as entered (fact 3's two counts, net). */
+export type RuleLowerWords = { readonly kind: 'count'; readonly count: string; readonly state: string } | { readonly kind: 'ceiling'; readonly state: string; readonly more: string }
 
-/** The sentence for it, the shared lead's and Snapshot's (`futures`: Snapshot's, which named no futures before it). The second
- *  sitting's words (council `wf_d078584f-b5d`, 2026-12-16), after three cold readers met "with it, 4 of 10 last, off track":
- *  "last" read as "final", and the count touching the grade read as four futures off track, six fine. So the outcome, "the
- *  money lasts in", stands between the grade and the count. "Covers" never carries it: a future kept going by cuts does not
- *  meet "covers with spending as entered". At the ceiling the direction comes first and the size is what runs out, since a
- *  lasting share beside "better than 9 in 10" reads as no fall. Never a cause and never what the household gains: none is
- *  true of every household (the rule's typical future spends 0.37 times the plan on one, 3.5 on another). */
+/** What it says after the rule is named, the shared lead's and Snapshot's (`futures`: Snapshot's, which named no futures
+ *  before it). The words as nine cold readers left them (2026-12-16, `docs/decisions/spending-rule-council-lower-count.md`):
+ *  the outcome, "the money lasts in", stands between the grade and the count, since "4 of 10 last, off track" read as four
+ *  futures off track, six fine. At the ceiling, "more … run out": "fewer futures … about 5 in 100 run out" read as the rule
+ *  making the plan safer (95 in 100 sounds better than "better than 9 in 10"), and "more" compares the two sides in one unit.
+ *  Never a cause and never what the household gains: none is true of every household. */
 const ruleLowerSentence = (lower: RuleLowerWords, futures: boolean): string =>
-  lower.kind === 'ceiling'
-    ? `With it, the money lasts in fewer futures, ${lower.state}: ${lower.runOut} run out of money.`
-    : `With it, ${lower.state}: the money lasts in ${lower.count}${futures ? ' futures' : ''}.`
+  lower.kind === 'ceiling' ? `${lower.more} more futures run out of money, which reads ${lower.state}.` : `${lower.state}: the money lasts in ${lower.count}${futures ? ' futures' : ''}.`
 
 /** How a scope line opens on Cash Flows, the one page that pins the answer's lead over its figures: where that lead prints
  *  the rule's lower count (the lower-count council, 2026-12-16), "every figure on this page" without the rule is false
@@ -5407,13 +5410,65 @@ export type RuleEnteredOut = { readonly year: number; readonly same: boolean } |
 /** What a year's as-entered figure is once that plan's money has run out, a sentence after the figures (or none). */
 const enteredPaidWords = (entered: string, out: RuleEnteredOut): string =>
   out === null ? '' : ` With the spending you entered, the money ${out.same ? 'ran out that year' : `had run out in ${out.year}`}, so ~$${entered} is what that year paid.`
-/** What was entered for a year the key figure quotes: `fig` in whole dollars, and, where only one of a couple is living that
- *  year, `oneOfYou`, the side that holds the figure ("your plan", "this what-if"): it is then the one-person share of what
- *  they typed, a figure nobody entered (the second cold read, 2026-12-16), so the words credit it to the plan, as
- *  {@link slots.rdRuleSurvivorStep} does. */
-export type RuleEnteredFigure = { readonly fig: string; readonly oneOfYou: string | null }
-const ruleEnteredWords = (e: RuleEnteredFigure): string => (e.oneOfYou === null ? `you entered $${e.fig}` : `${e.oneOfYou} has $${e.fig} for one of you`)
+/** What the side's plan has for living in a year the key figure quotes: `fig` in whole dollars, `self` the side that holds it
+ *  ("your plan", "this what-if"), `alone` where only one of a couple is living that year. Never "where you entered": the
+ *  one-person figure is a share of what they typed (the second cold read, 2026-12-16), and with both living it leaves out
+ *  the medical held apart and prices each line for its year ($78,000 typed, $74,000 here), so nobody entered it either (the
+ *  whole-file review after it). "For living", since a bare "your plan has $74,000" reads as the whole plan. */
+export type RuleEnteredFigure = { readonly fig: string; readonly self: string; readonly alone: boolean }
+const ruleEnteredWords = (e: RuleEnteredFigure): string => `${e.self} has $${e.fig} for ${e.alone ? 'one of you' : 'living'}`
 const ruleSmallWords = (f: RuleSmallFigure): string => (f.kind === 'about' ? `about $${f.fig}` : f.kind === 'under' ? 'less than $100' : 'nothing')
+/** One side's years from its run-out on, beside the plan's last year's figure (the whole-file review, 2026-12-16: the key
+ *  figure closed on the last year alone, about $47,000, over a year before a pension began that paid nothing). `nothing`:
+ *  every year that left nothing for living, the run-out year among them where it paid nothing; empty for none. `low`: the
+ *  lowest year AFTER the run-out year that paid something, only where it prints under the last year's figure and the years
+ *  left to say are not all in `nothing` already (`ruleChartView.ts`' `laterYears`); null otherwise. A run-out year that
+ *  paid something is never the lowest: part of it is the last savings, so it is no yearly level. */
+export interface RuleLaterYears {
+  readonly nothing: readonly number[]
+  readonly low: { readonly year: number; readonly fig: RuleSmallFigure; readonly entered: RuleEnteredFigure } | null
+}
+
+/** What a year after a run-out pays before any living. "Health costs" counts the medical the card holds; where the card is
+ *  blank only the premiums are taken out (the whole-file review, 2026-12-16; {@link MEDICAL_STILL_TO_PAY}). */
+const ruleBills = (medicalBlank: boolean): string => `tax, ${medicalBlank ? 'health premiums' : 'health costs'} and any loan payments`
+const ruleIncomeSource = (medicalBlank: boolean): string => `your other income once ${ruleBills(medicalBlank)} are paid`
+/** Years that left nothing: up to three by name, one longer run by its two ends, else each run ("in 2034 and each year from
+ *  2038 to 2041"). */
+const ruleNothingYears = (years: readonly number[]): string => {
+  const runs = yearRuns(years)
+  return years.length <= 3 ? `in ${andList(years.map(String))}` : runs.length === 1 ? `from ${runs[0]![0]} to ${runs[0]![1]}` : `in ${eachYearWords(years)}`
+}
+const capped = (s: string): string => `${s.charAt(0).toUpperCase()}${s.slice(1)}`
+/** The sentences after a key figure's last-year close: the years that leave nothing for living, with why, then the lowest
+ *  year that paid something ({@link RuleLaterYears}); '' for neither, else each with its leading space. `sides`: one side
+ *  (`who` unread) or both, the rule's first; what is the same on both is said once, "either way". "Nothing is left", never
+ *  "paid": such a year's income is no more than its bills, and how far it falls short is priced nowhere yet (the register's
+ *  *After a future's money runs out…*, Phase B). "After that" only where both name one lowest year and the sentence before
+ *  it named one set of years for both, so the two can never read against each other. */
+const ruleLaterWords = (sides: readonly { readonly who: string; readonly later: RuleLaterYears }[], bills: string): string => {
+  const two = sides.length > 1
+  const none = sides.filter((s) => s.later.nothing.length > 0)
+  const noneAlike = none.length === sides.length && none.every((s) => String(s.later.nothing) === String(none[0]!.later.nothing))
+  const lows = sides.flatMap((s) => (s.later.low === null ? [] : [{ who: s.who, words: `${s.later.low.year}: ${ruleSmallWords(s.later.low.fig)}`, entered: s.later.low.entered }]))
+  const out: string[] = []
+  if (none.length > 0) {
+    const one = new Set(none.flatMap((s) => s.later.nothing)).size === 1
+    out.push(
+      noneAlike
+        ? `${capped(ruleNothingYears(none[0]!.later.nothing))} nothing is left for living${two ? ', either way' : ''}.`
+        : `${none.map((s, i) => `${i === 0 ? s.who : s.who.replace(/^With/, 'with')}, ${i === 0 ? 'nothing is left for living ' : ''}${ruleNothingYears(s.later.nothing)}`).join('; ')}.`,
+      `Your other income ${one ? 'that year is no more than its' : 'in those years is no more than their'} ${bills}, and what it falls short by isn’t worked out here.`,
+    )
+  }
+  if (lows.length > 0) {
+    const lowest = 'the lowest year after the money runs out is'
+    if (lows.length === sides.length && lows.every((l) => l.words === lows[0]!.words))
+      out.push(`${noneAlike ? 'The lowest year after that is' : capped(lowest)} ${lows[0]!.words}${two ? ' either way' : ''}, where ${ruleEnteredWords(lows[0]!.entered)}.`)
+    else for (const [i, l] of lows.entries()) out.push(`${l.who}, ${i === 0 ? lowest : 'it is'} ${l.words}, where ${ruleEnteredWords(l.entered)}.`)
+  }
+  return out.map((s) => ` ${s}`).join('')
+}
 
 /** Years opening a sentence: "In 2038", one run of three or more "Each year from 2038 to 2042", else "In 2034 and 2035"
  *  or "In 2034 and each year from 2038 to 2040". */
@@ -9122,9 +9177,11 @@ export const slots = {
   probabilityLeadAsEntered: (word: string, reading: string, rule: string): string => `${word}: ${reading} futures your plan covers with spending as entered, without ${rule}.`,
   /** The same, where the headline's own run reads the rule's count lower: then the rule's own reading in a sentence of its
    *  own ({@link ruleLowerSentence}; R23 as amended by the lower-count council, 2026-12-16,
-   *  `docs/decisions/spending-rule-council-lower-count.md`). The line already told the direction, so it gives the size. */
+   *  `docs/decisions/spending-rule-council-lower-count.md`). The line already told the direction, so it gives the size.
+   *  "With your Guardrails", never "without Guardrails. With it": every one of nine cold readers took the rule for an extra
+   *  the household could skip, and the higher count for its own. */
   probabilityLeadAsEnteredLower: (word: string, reading: string, rule: string, lower: RuleLowerWords): string =>
-    `${word}: ${reading} futures your plan covers with spending as entered, without ${rule}. ${ruleLowerSentence(lower, false)}`,
+    `${word}: ${reading} futures your plan covers with spending as entered. With your ${rule}, ${ruleLowerSentence(lower, false)}`,
   /** R23's "where the rule's own reading is" clause, on the values-note row beside the folder tabs (measured: the merged
    *  lead wrapped to two lines, the ruling's first fallback). "Reading", one form for read and unread. On Probability
    *  itself it points at the row ({@link probabilityRuleWhereHere}). */
@@ -9545,7 +9602,7 @@ export const slots = {
    *  reads as its cause, and the lost futures had spent above the plan. Only a run that READ the rule reaches this, so its
    *  facts and its chart are both there to point at. */
   ruleScopePlanLower: (rule: string, lower: RuleLowerWords): string =>
-    `Every figure on this page uses spending as entered, without ${rule}. ${ruleLowerSentence(lower, true)} How much ${rule} changes your spending, how often it cuts, and how often a future runs out are on Retirement → Analysis, under Probability and Retirement Details.`,
+    `Every figure on this page uses spending as entered, without ${rule}. With your ${rule}, ${ruleLowerSentence(lower, true)} How much ${rule} changes your spending, how often it cuts, and how often a future runs out are on Retirement → Analysis, under Probability and Retirement Details.`,
   /** The solver's pages (Tax Strategies' Strategies and Summary, its Comparison and Details on the winner and baseline
    *  runs, Snapshot's Recommendations card): every strategy is ranked and drawn on your plan with spending as entered,
    *  never under a rule (KTD10: ranked under a rule, the strategy that forces more cuts would win by them). */
@@ -10997,7 +11054,9 @@ export const slots = {
    *  `runsTo` (U10's small read, R-H1): one run, on a chart of years, whose money runs out before the plan's last year:
    *  the plan's last year said after "the years shown stop there", so the stop never reads as the plan's end. `runsOn`
    *  (U10's small read, O-W4): each side whose line runs on past the year the figures count to, its end label printing a
-   *  later year (`analysisEndAt`), named with that year. */
+   *  later year (`analysisEndAt`), named with that year. `scope` ("spending as entered", "Guardrails"): how the runs
+   *  named spend, said on Retirement Details alone, where a run of a side that holds a spending style runs out ({@link
+   *  rdShortNone}); null says nothing. */
   analysisRanOut: (
     runs: readonly { readonly name: string; readonly year: number }[],
     steady: boolean,
@@ -11006,13 +11065,15 @@ export const slots = {
     paid = false,
     runsTo: PlanRunsTo | null = null,
     runsOn: readonly { readonly title: string; readonly year: number }[] = [],
+    scope: string | null = null,
   ): string => {
     const sorted = [...runs].sort((a, b) => a.year - b.year)
+    const market = `In the ${steady ? 'steady' : 'rough'} market${scope === null ? '' : `, with ${scope},`}`
     const stop = years ? `, and the years shown stop there${runsTo !== null && sorted.length === 1 && through === null ? `; ${planRunsToClause(runsTo)}` : ''}` : ''
     const head =
       sorted.length === 2 && sorted[0]!.year === sorted[1]!.year
-        ? `In the ${steady ? 'steady' : 'rough'} market the money runs out in ${sorted[0]!.year} on both ${sorted[0]!.name} and ${sorted[1]!.name}${stop}`
-        : `In the ${steady ? 'steady' : 'rough'} market the money runs out ${sorted.map((r) => `in ${r.year} on ${r.name}`).join(' and ')}${stop}`
+        ? `${market} the money runs out in ${sorted[0]!.year} on both ${sorted[0]!.name} and ${sorted[1]!.name}${stop}`
+        : `${market} the money runs out ${sorted.map((r) => `in ${r.year} on ${r.name}`).join(' and ')}${stop}`
     const on = runsOn.map((r) => ` ${r.title}’s line runs on to ${r.year}.`).join('')
     // `paid` (U10's second read, C-W11): a figure that counts only paid years (Retirement Details' comparisons) stops the
     // year before the first run-out, where a balance (Comparisons' assets) counts the run-out year's $0: "which both
@@ -11273,11 +11334,16 @@ export const slots = {
    *  (its Income tax column always shows, on both rows). */
   rdBeforeWindow: (from: number, paired: boolean): string =>
     `Each side’s years before ${from} are left out here: spending, premiums and income tax, any Roth conversion included.${paired ? ' Cash Flows, with your plan beside the what-if, shows both sides’ income tax year by year.' : ''}`,
-  rdShortNone: (steady: boolean): string => `No year runs out of money in the ${steady ? 'steady' : 'rough'} market.`,
+  /** `asEntered` (here and in {@link rdShortRanOut}): the side holds a spending style, which these charts are drawn
+   *  without, so the sentence carries its own scope, in the form the rule's chart uses for the rule ({@link
+   *  rdRuleShortNone}, {@link rdRuleRanOut}). Three cold readers took the bare "No year runs out of money in the steady
+   *  market" as the whole plan's, three lines above the note that the chart leaves Guardrails out, where Guardrails' own
+   *  chart on this tab runs out in 2043 (2026-12-16). A side with no style reads as it did. */
+  rdShortNone: (steady: boolean, asEntered = false): string => `${asEntered ? 'With spending as entered, no' : 'No'} year runs out of money in the ${steady ? 'steady' : 'rough'} market.`,
   /** `runsTo` (U10's small read, R-H1): where the money runs out before the plan's last year, that year named, so the
    *  chart's end never reads as the plan's. */
-  rdShortRanOut: (year: number, ages: string, steady: boolean, runsTo: PlanRunsTo | null = null): string =>
-    `In the ${steady ? 'steady' : 'rough'} market the money runs out in ${year}, at ${ages}: that year is drawn hatched, with no figure, and the chart ends there${runsTo === null ? '' : `, though ${planRunsToClause(runsTo)}`}.`,
+  rdShortRanOut: (year: number, ages: string, steady: boolean, runsTo: PlanRunsTo | null = null, asEntered = false): string =>
+    `In the ${steady ? 'steady' : 'rough'} market${asEntered ? ', with spending as entered,' : ''} the money runs out in ${year}, at ${ages}: that year is drawn hatched, with no figure, and the chart ends there${runsTo === null ? '' : `, though ${planRunsToClause(runsTo)}`}.`,
   rdRate: (first: string, from: number, high: string, highYear: number, steady: boolean): string =>
     highYear === from
       ? `In ${from}, its highest year, the withdrawal rate is about ${first}%, in the ${steady ? 'steady' : 'rough'} market.`
@@ -11535,9 +11601,13 @@ export const slots = {
    *  rule's last ask, and its first year is the run-out year, partly paid from the last savings (insight 162: the reader
    *  nets the two later sums, so they share one unit and one reach, and the sentence says where the money came from).
    *  `last` (the council's item (a)): the plan's last year's own figure on each side, the two lists' last entries, so the
-   *  yearly level after the run-out is read, never divided out; none where the rule runs out in the plan's last year. Where
-   *  only one of a couple is living then, the entered figure is said as the plan's for one person ({@link RuleEnteredFigure});
-   *  `oneOfYou` is that same side for the one-year form's own entered figure (the rule runs out in the plan's last year).
+   *  yearly level after the run-out is read, never divided out; none where the rule runs out in the plan's last year. The
+   *  entered figure is said as what the plan has that year ({@link RuleEnteredFigure}); `oneOfYou` is that same side for the
+   *  one-year form's own entered figure, where only one of a couple is living (the rule runs out in the plan's last year).
+   *  `later` (the whole-file review, 2026-12-16): the years that leave nothing for living and the lowest year after the
+   *  run-out, since the last year alone is no level where a pension or a benefit is still ahead ({@link ruleLaterWords}). A
+   *  last year that leaves nothing is said there, never as bills paid, and the plan's figure for it closes the line; a
+   *  run-out year that left nothing held none of the last savings, so that clause goes. `medicalBlank`: {@link ruleBills}.
    *  Every figure of the line arrives on one grain on which each total is the sum of its printed parts
    *  (`ruleChartView.ts`' `keyFigures`). The two totals over the whole run follow as their own line,
    *  {@link rdRuleInAll}, never here: they close on the savings facts. */
@@ -11551,7 +11621,9 @@ export const slots = {
       readonly from: number
       readonly through: number
       readonly fig: string
-      readonly ruleFig: string
+      readonly ruleFig: RuleSmallFigure
+      readonly medicalBlank: boolean
+      readonly later: RuleLaterYears
       readonly oneOfYou?: string | null
       readonly last?: { readonly rule: RuleSmallFigure; readonly entered: RuleEnteredFigure }
     } | null = null,
@@ -11561,10 +11633,17 @@ export const slots = {
         ? `In this future, with ${rule}, living spending is about $${taken} in ${from}. The spending you entered is about $${entered} that year.`
         : `In this future, with ${rule}, living spending adds up to about $${taken} from ${from} to ${through}. The spending you entered adds up to about $${entered} over the same years.`
     if (goesOn === null) return sums
-    const last = goesOn.last === undefined ? '' : ` In ${goesOn.through} that is ${ruleSmallWords(goesOn.last.rule)}, where ${ruleEnteredWords(goesOn.last.entered)}.`
-    return goesOn.from === goesOn.through
-      ? `${sums} In the plan’s last year, ${goesOn.from}, ${goesOn.oneOfYou == null ? `the spending you entered is about $${goesOn.fig}` : `${goesOn.oneOfYou} has about $${goesOn.fig} for one of you`}. With ${rule} the money runs out that year, and living spending that year is about $${goesOn.ruleFig}, partly from the last of your savings.`
-      : `${sums} Over the rest of the plan, ${goesOn.from} to ${goesOn.through}, the spending you entered adds up to about $${goesOn.fig}. With ${rule} the money runs out in ${goesOn.from}, and living spending over those same years adds up to about $${goesOn.ruleFig}: in ${goesOn.from} partly from the last of your savings, and after that from your other income once tax, health costs and any loan payments are paid.${last}`
+    const { from: out, through: end, ruleFig, later, last } = goesOn
+    const outLeftNothing = later.nothing.includes(out)
+    const laterWords = ruleLaterWords([{ who: `With ${rule}`, later }], ruleBills(goesOn.medicalBlank))
+    if (out === end)
+      return `${sums} In the plan’s last year, ${out}, ${goesOn.oneOfYou == null ? `the spending you entered is about $${goesOn.fig}` : `${goesOn.oneOfYou} has about $${goesOn.fig} for one of you`}. With ${rule} the money runs out that year${outLeftNothing ? '.' : `, and living spending that year is ${ruleSmallWords(ruleFig)}, partly from the last of your savings.`}${laterWords}`
+    const source = ruleIncomeSource(goesOn.medicalBlank)
+    const cameFrom = ruleFig.kind === 'nothing' ? '' : outLeftNothing ? `, from ${source}` : `: in ${out} partly from the last of your savings, and after that from ${source}`
+    const lastNothing = last?.rule.kind === 'nothing'
+    const close = last === undefined || lastNothing ? '' : ` In ${end} that is ${ruleSmallWords(last.rule)}, where ${ruleEnteredWords(last.entered)}.`
+    const medical = goesOn.medicalBlank && ruleFig.kind !== 'nothing' ? ` ${MEDICAL_STILL_TO_PAY}` : ''
+    return `${sums} Over the rest of the plan, ${out} to ${end}, the spending you entered adds up to about $${goesOn.fig}. With ${rule} the money runs out in ${out}, and living spending over those same years adds up to ${ruleSmallWords(ruleFig)}${cameFrom}.${close}${medical}${laterWords}${lastNothing ? ` In ${end} ${ruleEnteredWords(last!.entered)}.` : ''}`
   },
   /** A lost future's close, its own line right after {@link rdRuleTotal} (the key figure's council, 2026-12-16, item (a)):
    *  both sides' totals over the whole run, then what each is left with. Four of six cold readers took the bare pair
@@ -11598,7 +11677,11 @@ export const slots = {
    *  entered was broke too and paid about the same); where the two print alike, once, "either way". Where the plan as
    *  entered runs out in that very last year (`enteredAfter` false) its figure is partly its last savings, and says so. A
    *  rule that runs out in the last year takes the one-year form, which keeps the sentence's first half only where the plan
-   *  as entered had run out before it (`enteredAfter`), since some of its years were then paid from other income alone. */
+   *  as entered had run out before it (`enteredAfter`), since some of its years were then paid from other income alone;
+   *  there the rule's own figure holds the last of the savings, and says so (the whole-file review, 2026-12-16: $26,000
+   *  beside $12,000, with other income the line's only source). `later` (the same review): each side's years that leave
+   *  nothing for living and its lowest year after its run-out ({@link ruleLaterWords}), once where the two match; a side
+   *  whose last year leaves nothing is said there alone, and the plan's figure for that year then closes the line. */
   rdRuleTotalBothOut: (
     rule: string,
     from: number,
@@ -11606,24 +11689,35 @@ export const slots = {
     taken: string,
     entered: string,
     ranOutIn: number,
-    laterTaken: string,
-    laterEntered: string,
+    laterTaken: RuleSmallFigure,
+    laterEntered: RuleSmallFigure,
     last: { readonly rule: RuleSmallFigure; readonly enteredPaid: RuleSmallFigure; readonly entered: RuleEnteredFigure } | null,
     enteredAfter: boolean,
+    later: { readonly medicalBlank: boolean; readonly rule: RuleLaterYears; readonly entered: RuleLaterYears },
   ): string => {
     const all = `In this future, from ${from} to ${through}, living spending adds up to about $${taken} with ${rule} and about $${entered} with the spending you entered.`
-    const source = 'After the money runs out, living spending comes from your other income once tax, health costs and any loan payments are paid'
-    const lastYear = (l: NonNullable<typeof last>): string => {
+    const nothingLater = laterTaken.kind === 'nothing' && laterEntered.kind === 'nothing'
+    const [lateRule, lateEntered] = [ruleSmallWords(laterTaken), ruleSmallWords(laterEntered)]
+    const part = nothingLater
+      ? ''
+      : last === null
+        ? ` Of that, ${ranOutIn}, when the money runs out with ${rule}, comes to ${lateRule} with ${rule}${enteredAfter && laterTaken.kind !== 'nothing' ? ', partly from the last of your savings,' : ''} and ${lateEntered} with the spending you entered.`
+        : ` Of that, the years from ${ranOutIn}, when the money runs out with ${rule}, come to ${lateRule} with ${rule} and ${lateEntered} with the spending you entered.`
+    // The last year's figure on each side that has one: a side whose last year leaves nothing is said after it, never as paid.
+    const lastYear = (l: NonNullable<typeof last>): string | null => {
       const [withRule, asEntered] = [ruleSmallWords(l.rule), ruleSmallWords(l.enteredPaid)]
-      return !enteredAfter && l.enteredPaid.kind !== 'nothing'
-        ? `in ${through} ${withRule} with ${rule} and, partly from the last of your savings, ${asEntered} with the spending you entered`
-        : withRule === asEntered
-          ? `${withRule} in ${through} either way`
-          : `in ${through} ${withRule} with ${rule} and ${asEntered} with the spending you entered`
+      const entered = `${enteredAfter ? '' : 'partly from the last of your savings, '}${asEntered} with the spending you entered`
+      if (l.rule.kind === 'nothing') return l.enteredPaid.kind === 'nothing' ? null : `in ${through}${enteredAfter ? '' : ','} ${entered}`
+      if (l.enteredPaid.kind === 'nothing') return `in ${through} ${withRule} with ${rule}`
+      return enteredAfter && withRule === asEntered ? `${withRule} in ${through} either way` : `in ${through} ${withRule} with ${rule} and${enteredAfter ? '' : ','} ${entered}`
     }
-    return last === null
-      ? `${all} Of that, ${ranOutIn}, when the money runs out with ${rule}, comes to about $${laterTaken} with ${rule} and about $${laterEntered} with the spending you entered.${enteredAfter ? ` ${source}.` : ''}`
-      : `${all} Of that, the years from ${ranOutIn}, when the money runs out with ${rule}, come to about $${laterTaken} with ${rule} and about $${laterEntered} with the spending you entered. ${source}: ${lastYear(last)}, where ${ruleEnteredWords(last.entered)}.`
+    const lastWords = last === null ? null : lastYear(last)
+    const source =
+      last === null && !enteredAfter
+        ? ''
+        : ` After the money runs out, living spending comes from ${ruleIncomeSource(later.medicalBlank)}${lastWords === null ? '' : `: ${lastWords}, where ${ruleEnteredWords(last!.entered)}`}.${later.medicalBlank && !nothingLater ? ` ${MEDICAL_STILL_TO_PAY}` : ''}`
+    const laterWords = ruleLaterWords([{ who: `With ${rule}`, later: later.rule }, { who: 'With the spending you entered', later: later.entered }], ruleBills(later.medicalBlank))
+    return `${all}${part}${source}${laterWords}${last !== null && lastWords === null ? ` In ${through} ${ruleEnteredWords(last.entered)}.` : ''}`
   },
   /** The key figure where the rule's own run lasts and the plan as entered runs out (the key figure's council, 2026-12-16,
    *  the same commit as {@link rdRuleTotalBothOut}): the plan as entered's figure is what it PAID over the same years, never
@@ -11631,8 +11725,10 @@ export const slots = {
    *  $1,374,000 asked for, about $1,142,000 paid), so the rule read as far behind. `ranOutIn`: the entered pass's own
    *  run-out year; where it is the last drawn year no year follows it, so the "after that" clause goes. `last` (the second
    *  cold read, 2026-12-16: "your other income" read as enough, and only the sibling forms gave its size): what the plan as
-   *  entered paid in the last year and what was entered for it, the close of {@link rdRuleTotalBothOut}; null exactly where
-   *  no year follows the run-out. */
+   *  entered paid in the last year and what the plan has for it, the close of {@link rdRuleTotalBothOut}; null exactly where
+   *  no year follows the run-out. Where that year leaves nothing for living, `nothing` is every year that does, said as the
+   *  sibling forms say them; a lower year than a last one that paid something is left to the chart, whose dashed line draws
+   *  each year this form counts. `medicalBlank`: {@link ruleBills}. */
   rdRuleTotalEnteredOut: (
     rule: string,
     taken: string,
@@ -11640,11 +11736,18 @@ export const slots = {
     through: number,
     entered: string,
     ranOutIn: number,
-    last: { readonly paid: RuleSmallFigure; readonly entered: RuleEnteredFigure } | null,
-  ): string =>
-    from === through
-      ? `In this future, with ${rule}, living spending is about $${taken} in ${from}. With the spending you entered, living spending is about $${entered} that year, when the money runs out.`
-      : `In this future, with ${rule}, living spending adds up to about $${taken} from ${from} to ${through}. With the spending you entered, living spending adds up to about $${entered} over the same years: the money runs out in ${ranOutIn}${last === null ? '' : `, and after that it comes from your other income once tax, health costs and any loan payments are paid: ${ruleSmallWords(last.paid)} in ${through}, where ${ruleEnteredWords(last.entered)}`}.`,
+    last: { readonly paid: RuleSmallFigure; readonly entered: RuleEnteredFigure; readonly nothing: readonly number[] } | null,
+    medicalBlank: boolean,
+  ): string => {
+    if (from === through) return `In this future, with ${rule}, living spending is about $${taken} in ${from}. With the spending you entered, living spending is about $${entered} that year, when the money runs out.`
+    const sums = `In this future, with ${rule}, living spending adds up to about $${taken} from ${from} to ${through}. With the spending you entered, living spending adds up to about $${entered} over the same years: the money runs out in ${ranOutIn}`
+    if (last === null) return `${sums}.`
+    const leftNothing = last.paid.kind === 'nothing'
+    const medical = medicalBlank ? ` ${MEDICAL_STILL_TO_PAY}` : ''
+    return `${sums}, and after that it comes from ${ruleIncomeSource(medicalBlank)}${leftNothing ? '' : `: ${ruleSmallWords(last.paid)} in ${through}, where ${ruleEnteredWords(last.entered)}`}.${medical}${
+      leftNothing ? `${ruleLaterWords([{ who: '', later: { nothing: last.nothing, low: null } }], ruleBills(medicalBlank))} In ${through} ${ruleEnteredWords(last.entered)}.` : ''
+    }`
+  },
   /** One-time money the key figure's two sides do not both count (the key figure's council, 2026-12-16): money dated in or
    *  after a side's run-out year is left out of that side (the year loop ends there; the register's *One-time money and
    *  savings deposits dated after a future's money runs out…*), so a comparison of the two sides says which counts it. A
@@ -11725,23 +11828,26 @@ export const slots = {
    *  run runs out, which no drawn row reaches (the second cold read, 2026-12-16): the key figure quotes that year's figure.
    *  `paid`: a year after the dashed line has changed meaning ({@link rdRuleEnteredOutNote}), where the line steps to what
    *  the year PAID, well under `dollars`, which can itself be more than the line showed the year before: both are said,
-   *  each by its name. `drawn` false: a year past the chart's end, where no dashed line stands. */
+   *  each by its name. `drawn` false: a year past the chart's end, where no dashed line stands. "That year", never "a
+   *  year": a line that starts later can raise it again (the whole-file review, 2026-12-16: "$51,500 a year" beside "your
+   *  plan has $71,500 for one of you"). */
   rdRuleSurvivorStep: (year: number, self: string, dollars: string, paid: { readonly fig: RuleSmallFigure; readonly drawn: boolean } | null = null): string =>
     paid === null
-      ? `In ${year} one of you is on your own, so the spending as entered steps down to $${dollars} a year, ${self}’s figure for one person.`
+      ? `In ${year} one of you is on your own, so the spending as entered steps down to $${dollars} that year, ${self}’s figure for one person.`
       : `In ${year} one of you is on your own. ${paid.drawn ? 'That year' : 'With the spending you entered, that year'} paid ${ruleSmallWords(paid.fig)}${paid.drawn ? ' (the dashed line)' : ''}, where ${self} has $${dollars} for one of you.`,
   /** The dashed line's change of meaning where the plan as entered runs out on the chart (the second cold read,
    *  2026-12-16: the line went on at $51,500 a year, above the rule's, over years that paid about $12,000): under the
    *  spending chart, naming the round mark by its shape. `only`: the run-out year is the chart's last. `limits`: Floor and
    *  Ceiling, whose limits stay shares of what was entered, as does the share its rule keeps from that same year on
    *  ({@link rdRuleFloorCeilingAfterRanOut}, "the share of the spending as entered it last set": the area can then stand
-   *  at nearly twice the line of that name). */
-  rdRuleEnteredOutNote: (year: number, only: boolean, limits: boolean): string =>
+   *  at nearly twice the line of that name). `kept`: that sentence prints too; without it (no drawn year follows) the note
+   *  names the two limits alone. */
+  rdRuleEnteredOutNote: (year: number, only: boolean, limits: { readonly kept: boolean } | null): string =>
     `${
       only
         ? `In ${year} the dashed line shows what that year paid for living, not the spending you entered: with that spending, the money runs out that year (the round mark).`
         : `From ${year} the dashed line shows what each year paid for living, no longer the spending you entered: with that spending, the money runs out in ${year} (the round mark).`
-    }${limits ? ' The two limits, and the share the rule keeps, still go by the spending you entered.' : ''}`,
+    }${limits === null ? '' : limits.kept ? ' The two limits, and the share the rule keeps, still go by the spending you entered.' : ' The two limits still go by the spending you entered.'}`,
   /** The round mark's own sentence (spoken and hovered). */
   rdRuleEnteredOutPoint: (at: string): string => `${at}: with the spending you entered, the money ran out. From here the dashed line shows what each year paid for living.`,
   /** A budget line that ends, where the spending as entered steps down the year after it (U10's second read, B-W1): the
@@ -11805,9 +11911,11 @@ export const slots = {
   /** Floor and Ceiling from the year the plan as entered runs out (U11's B4, adv-charts [5]): its steady path follows the
    *  entered pass's withdrawals, so once those have used up the savings the rule holds its multiplier and its bound
    *  (`openRuleYear`, `spendingRule.ts`), and spending stops moving with savings. `year`: the first drawn row carrying
-   *  `ranOutAsEntered`; "after" it, so the view never works out the engine's one-year offset. */
-  rdRuleFloorCeilingAfterRanOut: (year: number): string =>
-    `After ${year} the rule has no steady-market path to follow, so it keeps spending at the share of the spending as entered it last set.`,
+   *  `ranOutAsEntered`; "after" it, so the view never works out the engine's one-year offset. Printed only where a drawn
+   *  year follows that row, since with none the rule keeps nothing (the whole-file review, 2026-12-16); `until`: the year
+   *  the rule's own money runs out, or null where it lasts. */
+  rdRuleFloorCeilingAfterRanOut: (year: number, until: number | null): string =>
+    `After ${year} the rule has no steady-market path to follow, so it keeps spending at the share of the spending as entered it last set${until === null ? '' : `, until its money runs out in ${until}`}.`,
   /** Years Floor and Ceiling asked for less than the essentials allow (its held flag), with the dollars those rows record
    *  (the living spending taken, its essentials to the cent in such a year), as `rdRuleAtEssentials` prints them. */
   rdRuleEssentialsKept: (years: readonly number[], essentials: string, low: string, high: string): string =>

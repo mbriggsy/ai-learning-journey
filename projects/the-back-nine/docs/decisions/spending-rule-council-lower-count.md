@@ -8,6 +8,22 @@
 > (a lower count carries no figure) for two surfaces only: the shared Analysis lead and Snapshot's ring card. **This file
 > is the builder's source**: the ruling in short, the measurement, the chair's verdict whole, and what the red team broke.
 
+## The words as they stand (2026-12-16, the pilot, on nine more cold reads; no third sitting)
+
+- **The lead:** "On the line: 7 of 10 futures your plan covers with spending as entered. With your Guardrails, off track: the money lasts in 4 of 10."
+- **The ceiling pair:** "More than covered: better than 9 in 10 futures your plan covers with spending as entered. With your Guardrails, about 14 in 100 more futures run out of money, which reads on track."
+- **Snapshot:** "Every figure on this page uses spending as entered, without Guardrails. With your Guardrails, off track: the money lasts in 4 of 10 futures. How much Guardrails changes your spending …".
+- **The held form:** the count form under every state but "More than covered", both rules (it measures 1,034.9 to 1,085.4 px of 1,152).
+
+**Why** (the second sitting's words, read by three lenses on `budgetguardrails` at 8% and `healthss` at 6 and 8%, run
+`wf_7daaefe5-6f9`). The second sitting's main form held: nobody read "off track: the money lasts in 4 of 10" as four futures
+off track. Its ceiling form did not: at 6%, "in fewer futures … about 5 in 100 run out" read as the rule making the plan safer
+(two of three), which is its dissent's flip and the red team's fallback ("about 14 in 100 more"). And all nine readers could
+not tell the rule was the household's own ("an optional extra", "I took the 7 as ours"), eight of them keeping the higher
+count first; the first sitting's named fallback ("with spending as entered; with Guardrails, …") names the rule once and
+leaves room for "your". The count of "more" is fact 3's two counts, net: the futures only the rule loses less the few only it
+saves. The non-lower lead is unchanged (", without Guardrails.").
+
 ## The second sitting, the same day: the words (council `wf_d078584f-b5d`, 7 of 10, executed)
 
 Seven seats, light (the clerk, the Honesty Hawk, the advocate, the craftsman, the architect, the red team, the chair; no

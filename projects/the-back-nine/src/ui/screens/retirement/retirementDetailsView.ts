@@ -238,17 +238,20 @@ function notWithdrawalShare(rows: readonly LedgerYearRow[]): number | null {
   return kept + drawn > 0 ? kept / (kept + drawn) : null
 }
 
-/** The year the money ran out, where it falls in retirement (the band goes there), and the short-years metric. */
+/** The year the money ran out, where it falls in retirement (the band goes there), and the short-years metric. On a side
+ *  that holds a spending style the metric carries its own scope, "with spending as entered", in both outcomes: the rule's
+ *  own chart on this tab can end the other way (the cold reads of 2026-12-16). */
 function shortYears(side: ReadySide, steady: boolean): { readonly band?: { readonly year: number; readonly label: string }; readonly line: string; readonly runsTo?: true } {
   const e = endOf(side)
-  if (!e.ranOut || e.row === undefined) return { line: slots.rdShortNone(steady) }
+  const styled = side.holds !== undefined
+  if (!e.ranOut || e.row === undefined) return { line: slots.rdShortNone(steady, styled) }
   // The band (and the words saying it is drawn) only where the year falls in the retired rows a chart draws; a run whose
   // money runs out before then says so plainly.
   // Either line names the plan's last year where the money runs out before it (U10's small read, R-H1); `runsTo` says so.
   const runsTo = planRunsTo(side.meta, e.year)
   const named = runsTo !== null ? { runsTo: true as const } : {}
-  if (e.row.t < firstRetiredT(side.meta) || retiredPaidRows(side).length === 0) return { line: slots.analysisRanOut([{ name: side.mid, year: e.year }], steady, null, true, false, runsTo), ...named }
-  return { band: { year: e.year, label: copy.rdRanOutBand }, line: slots.rdShortRanOut(e.year, agesIn(side.meta, e.row), steady, runsTo), ...named }
+  if (e.row.t < firstRetiredT(side.meta) || retiredPaidRows(side).length === 0) return { line: slots.analysisRanOut([{ name: side.mid, year: e.year }], steady, null, true, false, runsTo, [], styled ? copy.rdAsEnteredScope : null), ...named }
+  return { band: { year: e.year, label: copy.rdRanOutBand }, line: slots.rdShortRanOut(e.year, agesIn(side.meta, e.row), steady, runsTo, styled), ...named }
 }
 
 /** The Spending part's note: with a loan charged in a shown year, it says the Spending bars hold the loan payments (the
@@ -285,6 +288,7 @@ function ruleView(
     tail: futureNotes(input, [{ ...side, meta: { ...side.meta, track: 'full' } }], false, undefined, false),
     updating: updating || rows.updating,
     medicalApart: rule.medicalApart === true,
+    medicalBlank: rule.medicalBlank,
     working: input.working === true,
     lineEnds: rule.lineEnds ?? [],
     holdsStocks: rule.holdsStocks === true,
@@ -320,13 +324,13 @@ export function retirementDetailsView(input: AnalysisInput & { readonly chart: R
     const window = sharedRetiredWindow(sides)
     if (window === null) {
       // Each side may have retired years, but none in common (O3): said so, with the ran-out note where one ran out.
-      const out = ranOutNote(sides, steady, null)
+      const out = ranOutNote(sides, steady, null, true, false, [], copy.rdAsEnteredScope)
       return { ...captioned, kind: 'words', words: [slots.rdShareNoneShared(steady), ...(out !== undefined ? [out] : [])].join(' ') }
     }
     const inWindow = (s: ReadySide) => retiredPaidRows(s).filter((r) => yearOf(s.meta, r) >= window.from && yearOf(s.meta, r) <= window.through)
     const windowNote = slots.rdWindowNote(window.from, window.through)
     // A side's money runs out: said, so "spends less" never reads as a saving (A1).
-    const out = ranOutNote(sides, steady, window.through, true, true)
+    const out = ranOutNote(sides, steady, window.through, true, true, [], copy.rdAsEnteredScope)
     const outNotes = out !== undefined ? [out] : []
     if (chart === 'income-comparison') {
       // Each side's kept income split over Social Security and other income in proportion (the part past spending that

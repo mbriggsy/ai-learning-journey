@@ -102,10 +102,10 @@ describe('Gap 9’s U9: R23’s line for each host (ruleScope)', () => {
 
   it('Snapshot: the ring card gives the rule’s count and its grade only where the headline’s own run reads it lower, and points at what the rule does to spending', () => {
     expect(snapshotRuleScope(headlineAnswer(G_PLAN, 9, 8, 'borderline'))).toBe(
-      `Every figure on this page uses spending as entered, without Guardrails. With it, on the line: the money lasts in 8 of 10 futures. ${CHANGES_WHERE_G}`,
+      `Every figure on this page uses spending as entered, without Guardrails. With your Guardrails, on the line: the money lasts in 8 of 10 futures. ${CHANGES_WHERE_G}`,
     )
     expect(snapshotRuleScope(headlineAnswer(G_PLAN, 7, 0, 'off-track')), 'none of them: the count as Probability’s row prints it').toBe(
-      `Every figure on this page uses spending as entered, without Guardrails. With it, off track: the money lasts in 0 of 10 futures. ${CHANGES_WHERE_G}`,
+      `Every figure on this page uses spending as entered, without Guardrails. With your Guardrails, off track: the money lasts in 0 of 10 futures. ${CHANGES_WHERE_G}`,
     )
     expect(snapshotRuleScope(headlineAnswer(G_PLAN, 8, 9)), 'higher: no direction').toBe(planRuleScope(headlineAnswer(G_PLAN, 8, 9)))
     expect(snapshotRuleScope(headlineAnswer(G_PLAN, 9, 9)), 'the same: no direction').toBe(planRuleScope(headlineAnswer(G_PLAN, 9, 9)))
@@ -282,10 +282,10 @@ describe('Gap 9’s U9: no R23 line claims a direction, bar Snapshot’s still-w
     ),
   ])
 
-  it('"fewer futures" is the ceiling pair’s alone, where two printed counts cannot show the fall', () => {
-    for (const line of neutral) expect(line, line).not.toMatch(/\bfewer\b/i)
-    expect(slots.ruleScopePlanLower('Guardrails', { kind: 'ceiling', state: 'on track', runOut: 'about 14 in 100' })).toContain(
-      'without Guardrails. With it, the money lasts in fewer futures, on track: about 14 in 100 run out of money. How much Guardrails changes your spending,',
+  it('"more futures run out" is the ceiling pair’s alone, where two printed counts cannot show the fall', () => {
+    for (const line of neutral) expect(line, line).not.toMatch(/\b(fewer|more) futures\b/i)
+    expect(slots.ruleScopePlanLower('Guardrails', { kind: 'ceiling', state: 'on track', more: 'about 14 in 100' })).toContain(
+      'without Guardrails. With your Guardrails, about 14 in 100 more futures run out of money, which reads on track. How much Guardrails changes your spending,',
     )
   })
 

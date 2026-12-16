@@ -746,6 +746,7 @@ export type CopySlotView<R> =
       readonly rule?: {
         readonly settings: RuleLane['settings']
         readonly medicalApart: boolean
+        readonly medicalBlank: boolean
         readonly lineEnds: RuleLane['lineEnds']
         readonly holdsStocks: boolean
         readonly oneTimeYears: RuleLane['oneTimeYears']
@@ -781,7 +782,7 @@ export function whatIfSlotView<R>(s: CopySlotSnapshot<R>): CopySlotView<R> {
     rough: view(s.rough),
     planHealth: view(s.planHealth),
     ...(rule !== undefined
-      ? { rule: { settings: rule.settings, medicalApart: rule.medicalApart, lineEnds: rule.lineEnds, holdsStocks: rule.holdsStocks, oneTimeYears: rule.oneTimeYears, steady: view(s.ruleSteady), rough: view(s.ruleRough) } }
+      ? { rule: { settings: rule.settings, medicalApart: rule.medicalApart, medicalBlank: rule.medicalBlank, lineEnds: rule.lineEnds, holdsStocks: rule.holdsStocks, oneTimeYears: rule.oneTimeYears, steady: view(s.ruleSteady), rough: view(s.ruleRough) } }
       : {}),
   }
 }

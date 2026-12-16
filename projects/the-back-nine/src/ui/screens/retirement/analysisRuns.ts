@@ -361,7 +361,9 @@ export const workingPaidRows = (side: ReadySide): readonly LedgerYearRow[] => {
  *  says so only where EVERY side shown ran out (U10's walk, C-L3): a side that did not goes on drawing past the other's
  *  run-out, so "the years shown stop there" was false beside it. One side whose years stop there short of the plan's
  *  last year names that year ({@link planRunsTo}; U10's small read, R-H1). `runsOn`: the sides whose line runs on past
- *  `through`, each end label printing its own later year (Comparisons' assets, `analysisEndAt`; U10's small read, O-W4). */
+ *  `through`, each end label printing its own later year (Comparisons' assets, `analysisEndAt`; U10's small read, O-W4).
+ *  `styledScope`: the words that say how the runs spend, taken only where a side that ran out holds a spending style
+ *  (Retirement Details alone, whose rule chart can end the other way; `slots.rdShortNone`). */
 export function ranOutNote(
   sides: readonly ReadySide[],
   steady: boolean,
@@ -369,6 +371,7 @@ export function ranOutNote(
   years = true,
   paid = false,
   runsOn: readonly { readonly title: string; readonly year: number }[] = [],
+  styledScope: string | null = null,
 ): string | undefined {
   const out = sides.flatMap((s) => {
     const e = endOf(s)
@@ -380,7 +383,7 @@ export function ranOutNote(
   // plain words).
   const before = through !== null && through === Math.min(...out.map((r) => r.year)) - 1
   const runsTo = sides.length === 1 ? planRunsTo(sides[0]!.meta, out[0]!.year) : null
-  return slots.analysisRanOut(out, steady, sides.length > 1 ? through : null, years && out.length === sides.length, paid && before, runsTo, runsOn)
+  return slots.analysisRanOut(out, steady, sides.length > 1 ? through : null, years && out.length === sides.length, paid && before, runsTo, runsOn, sides.some((s) => s.holds !== undefined && endOf(s).ranOut) ? styledScope : null)
 }
 
 /** The last year every side's rows reach (a run's money-ran-out row included: its close is zero, the money gone). */

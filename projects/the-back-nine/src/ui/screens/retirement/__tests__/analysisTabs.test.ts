@@ -1421,6 +1421,44 @@ describe('R23 on the comparing tabs (gap 9’s U9)', () => {
     expect(notesOf({}).join(' ')).not.toMatch(/spending as entered/)
   })
 
+  it('Retirement Details’ run-out sentence carries its own scope on a side that holds a style, in both markets and both outcomes; with no style every word stays (the cold reads of 2026-12-16)', () => {
+    const k = 8
+    const cases = [
+      { name: 'lasts', rows: RETIRED.rows, plain: (m: string) => `No year runs out of money in the ${m} market.`, styled: (m: string) => `With spending as entered, no year runs out of money in the ${m} market.` },
+      { name: 'runs out', rows: ranOutAt(RETIRED.rows, k), plain: (m: string) => `In the ${m} market the money runs out in ${START + k}, at `, styled: (m: string) => `In the ${m} market, with spending as entered, the money runs out in ${START + k}, at ` },
+    ]
+    expect(RETIRED.rows.at(-1)!.ranOut, '[test setup] the retired run lasts').toBe(false)
+    for (const future of ['steady', 'rough'] as const)
+      for (const c of cases)
+        for (const chart of ['income:compared', 'rate:compared', 'spending:compared'] as const) {
+          const metrics = (holds: RunSide['holds']): readonly string[] => {
+            const v = retirementDetailsView({ ...input({ future, compared: { ...side('compared', ready(c.rows)), plan: true, ...(holds !== undefined ? { holds } : {}) } }), chart })
+            return v.kind === 'years' ? v.metrics : []
+          }
+          const who = `${future} ${c.name} ${chart}`
+          const [plain, styled] = [metrics(undefined), metrics(G)]
+          expect(plain[1], who).toMatch(new RegExp(`^${c.plain(future)}`))
+          expect(styled[1]?.startsWith(c.styled(future)), `${who}: ${styled[1]}`).toBe(true)
+          // Nothing else moves: the figure before it, and the sentence past its scope.
+          expect(styled[0], who).toBe(plain[0])
+          expect(styled[1]!.slice(c.styled(future).length), who).toBe(plain[1]!.slice(c.plain(future).length))
+          expect(plain.join(' '), who).not.toContain('spending as entered')
+        }
+    // The comparisons' note, where the side that ran out holds one; a side that ran out with none keeps its words.
+    const note = (altHolds: RunSide['holds'], chart: RetirementDetailsChart = 'spending-comparison') => {
+      const v = retirementDetailsView({ ...input({ alternative: { ...side('alternative', ready(ranOutAt(RETIRED.rows, k))), ...(altHolds !== undefined ? { holds: altHolds } : {}) }, compared: holding('compared', G, 'Your plan', true) }), chart })
+      return v.kind === 'words' ? v.words : v.notes.find((n) => n.includes('the money runs out'))!
+    }
+    const tail = `the money runs out in ${START + k} on new what-if, so the figures here count the years through ${START + k - 1}, the last year before either runs out.`
+    for (const chart of ['spending-comparison', 'income-comparison'] as const) {
+      expect(note(FC, chart), chart).toBe(`In the steady market, with spending as entered, ${tail}`)
+      expect(note(undefined, chart), chart).toBe(`In the steady market ${tail}`)
+    }
+    // Words in a chart's place (out before any retired year).
+    const gone = retirementDetailsView({ ...input({ compared: { ...side('compared', ready(ranOutAt(RETIRED.rows, 0))), plan: true, holds: G } }), chart: 'income:compared' })
+    expect(gone.kind === 'words' && gone.words.startsWith(`In the steady market, with spending as entered, the money runs out in ${START} on your plan, and the years shown stop there`)).toBe(true)
+  })
+
   it('a pair that differs in a style and another lever: one line for the pair, where each reading is, by route, FIRST in the column (measured ruling 3’s C part)', () => {
     const o = (x: Partial<AnalysisInput>): Partial<AnalysisInput> => ({ styleAndOther: true, alternative: holding('alternative', FC), compared: holding('compared', G, 'Your plan', true), ...x })
     // The line is the view's lead, drawn before the metric (`AnalysisRunsFrame`), never among the notes after it.

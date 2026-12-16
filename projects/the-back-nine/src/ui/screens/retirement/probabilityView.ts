@@ -1158,8 +1158,10 @@ export function planRuleLower(answer: MemoryModelSnapshot['answer']): RuleLowerW
   if (wordKey === null) throw new Error(`planRuleLower: a lower count in a state with no word (${outcomeState})`)
   const state = copy[wordKey].toLowerCase()
   if (headlineCount(plan.headline)?.ceiling === true && xOfTen.value === 9) {
-    const share = runOutShare(summary.facts.runOuts, summary.facts.futures)
-    return { kind: 'ceiling', state, runOut: slots.probabilityRuleRunOutsPart(share.kind, share.n) }
+    // Net, by fact 3's own two counts: the futures only the rule loses, less the few only the rule saves. A lower count has
+    // more of the first.
+    const share = runOutShare(summary.facts.lostFutures - summary.facts.savedFutures, summary.facts.futures)
+    return { kind: 'ceiling', state, more: slots.probabilityRuleRunOutsPart(share.kind, share.n) }
   }
   return { kind: 'count', count: verdictReadingText(outcomeState, xOfTen.value), state }
 }
@@ -1172,13 +1174,12 @@ export function leadAsEntered(word: string, reading: string, rule: string, lower
 }
 
 /** The form both hosts of that lead hold hidden (the Analysis tabs and the pinned box), so a landing moves the page by no
- *  line it can help: the one with a lower count (every count is as wide as another, in tabular digits), for Guardrails under
- *  every state but "More than covered". Floor and Ceiling, and every plan under "More than covered", hold the as-entered
- *  form (the second sitting, 2026-12-16): their lower form is at the laptop line's edge or past it (1,150.1 and 1,234.0 px of
- *  1,152, measured on a bare page), one shipped household in 333 readings reaches it, and holding it would give every such
- *  plan an empty second line on five tabs. Where one is reached, the line comes with it. */
-export function leadReserveAsEntered(state: OutcomeState, word: string, reading: string, style: SpendingStyleKind): string {
-  return leadAsEntered(word, reading, styleName(style), style === 'guardrails' && state !== 'over-funded' ? { kind: 'count', count: slots.xOfTen(6), state: copy.outcomeOffTrack.toLowerCase() } : null)
+ *  line it can help: the one with a lower count (every count is as wide as another, in tabular digits), under every state but
+ *  "More than covered", where a lower form is past the laptop's line (1,187.9 px of 1,152 on a bare page) and only one
+ *  shipped household in 333 readings reached one: holding it would give every such plan an empty second line on five tabs.
+ *  Where one is reached, the line comes with it (the lower-count council's second sitting, 2026-12-16). */
+export function leadReserveAsEntered(state: OutcomeState, word: string, reading: string, rule: string): string {
+  return leadAsEntered(word, reading, rule, state === 'over-funded' ? null : { kind: 'count', count: slots.xOfTen(6), state: copy.outcomeOffTrack.toLowerCase() })
 }
 
 /** The still-working form: the date lead, then that it reads spending as entered, without your plan's rule (the rule the
@@ -2967,7 +2968,7 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
             : `${verdict.word}: ${verdict.reading} ${copy.confidenceCoverageCaption}.`,
       ...(verdict !== null && planRuleName !== undefined
         ? {
-            leadReserve: leadReserveAsEntered(answer.result.headline.outcomeState, verdict.word, verdict.reading, planStyle!),
+            leadReserve: leadReserveAsEntered(answer.result.headline.outcomeState, verdict.word, verdict.reading, planRuleName),
             // Where your plan's reading with its rule is (U11 round 1, C2): the right half's first row on your plan; the
             // left half's while its empty bundle reads your plan beside a kept what-if; and where neither half reads your
             // plan, no row on the page shows it, so the clause says what does (Your plan picked on the right).

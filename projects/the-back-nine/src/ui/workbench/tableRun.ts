@@ -223,6 +223,10 @@ export interface RuleLane {
    *  essentials records the hold figure LESS that medical: the chart's essentials words say so beside its dollars
    *  (U10's fix round, the essentials' dollar figure). */
   readonly medicalApart: boolean
+  /** The out-of-pocket medical card the lane was built from is BLANK (never $0, which a budget answers): nothing is held for
+   *  medical, so a year after a run-out still has any medical inside the spending figure to pay. The key figure then says
+   *  "health premiums" where it would say "health costs", as Probability's fact 3 does (the whole-file review, 2026-12-16). */
+  readonly medicalBlank: boolean
   /** The side's own budget lines that END inside the run (U10's second read, B-W1): each line's name as the drawer shows
    *  it and its last calendar year (its window's `endYear`, an offset from the work-stop anchor the params were compiled
    *  at, so the stop year plus that offset), from the draft the lane was built from. Only lines charged every year (a
@@ -437,6 +441,7 @@ export function tableRequestsOn(
           rule: {
             settings: ruleParams.spendingRule,
             medicalApart: ((ruleParams.budget !== undefined ? ruleParams.spendingRule.heldMedicalReal : ruleParams.survivorOopMedicalReal) ?? 0) > 0,
+            medicalBlank: draft.health.oopMedicalAnnual === undefined,
             lineEnds:
               ruleParams.budget === undefined
                 ? []

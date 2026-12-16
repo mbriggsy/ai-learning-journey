@@ -163,6 +163,19 @@ describe('the rule lane (map gap 9’s U8; KTD8, KTD10, R26)', () => {
     expect(hold.medicalApart).toBe(false)
   })
 
+  it('the rule lane says whether the out-of-pocket medical card is blank, never a card that answers $0', () => {
+    const blank = (draft: ScenarioDraft) => {
+      const run = tableRunFor(headline(draft))
+      if (run.kind !== 'run' || run.rule === undefined) throw new Error('[test setup] no rule lane')
+      return run.rule.medicalBlank
+    }
+    const { floorceiling, budgetguardrails } = DEV_SEEDS
+    expect([floorceiling.health.oopMedicalAnnual, budgetguardrails.health.oopMedicalAnnual], '[test setup] one card blank, one filled').toEqual([undefined, 6_000])
+    expect(blank(floorceiling)).toBe(true)
+    expect(blank(budgetguardrails)).toBe(false)
+    expect(blank({ ...floorceiling, health: { ...floorceiling.health, oopMedicalAnnual: 0 } })).toBe(false)
+  })
+
   it('on the date route the plan’s rule lane rides the candidate the table is built at', () => {
     const run = tableRunFor(dated(DEV_SEEDS.dateguardrails, 5))
     if (run.kind !== 'run' || run.rule === undefined) throw new Error('[test setup] no rule lane on the date route')

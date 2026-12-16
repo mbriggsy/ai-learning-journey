@@ -1459,7 +1459,7 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
     for (const v of [lowerRaises, lowerNoCause]) expect(v.sharedRule?.caption, 'no figure beside a lower count').not.toMatch(/\$|%/)
     // The lead gives the rule's count and its own grade (the lower-count council, 2026-12-16), and the pointer then names
     // what the rule does to spending, since the reading it used to offer is already read.
-    expect(lowerRaises.intro.lead).toBe('On the line: 7 of 10 futures your plan covers with spending as entered, without Guardrails. With it, on the line: the money lasts in 5 of 10.')
+    expect(lowerRaises.intro.lead).toBe('On the line: 7 of 10 futures your plan covers with spending as entered. With your Guardrails, on the line: the money lasts in 5 of 10.')
     expect(lowerRaises.intro.where).toEqual({
       here: 'Your plan’s reading with Guardrails is the first row under your plan’s ring.',
       elsewhere: 'What Guardrails does to spending is on the Probability tab.',
@@ -1467,16 +1467,18 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
       detailsOpen: 'What Guardrails does to spending is on Probability.',
     })
     const leadOf = (plan: Headline, rule: Headline) => view(G_PLAN, runWith(plan, read(G_FACTS, rule))).intro.lead
-    const WITHOUT = 'futures your plan covers with spending as entered, without Guardrails'
+    const AS_ENTERED = 'futures your plan covers with spending as entered'
+    const WITHOUT = `${AS_ENTERED}, without Guardrails`
     // The two ends: none of them last, and a plan at the ceiling whose rule reads 9 of 10 (never false gloom).
-    expect(leadOf(headline(7, 'borderline'), headline(0, 'off-track'))).toBe(`On the line: 7 of 10 ${WITHOUT}. With it, off track: the money lasts in 0 of 10.`)
+    expect(leadOf(headline(7, 'borderline'), headline(0, 'off-track'))).toBe(`On the line: 7 of 10 ${AS_ENTERED}. With your Guardrails, off track: the money lasts in 0 of 10.`)
     // At the ceiling two printed counts cannot show the fall (100 in 100 to 86 reads "better than 9 in 10" over "9 of 10"), so
-    // the size is the futures that run out, fact 3's own share, and only for that pair.
-    const atCeiling = (runOuts: number, rule: Headline) => view(G_PLAN, runWith(headline(10, 'over-funded'), read({ ...G_FACTS, futures: 2000, runOuts }, rule))).intro.lead
-    expect(atCeiling(277, headline(9, 'on-track'))).toBe(`More than covered: better than 9 in 10 ${WITHOUT}. With it, the money lasts in fewer futures, on track: about 14 in 100 run out of money.`)
-    expect(atCeiling(440, headline(8, 'borderline'))).toBe(`More than covered: better than 9 in 10 ${WITHOUT}. With it, on the line: the money lasts in 8 of 10.`)
+    // the size is how many more run out with the rule, fact 3's two counts net (290 lost, 13 saved: 277 of 2,000), never all
+    // that run out, and only for that pair.
+    const atCeiling = (lostFutures: number, savedFutures: number, rule: Headline) => view(G_PLAN, runWith(headline(10, 'over-funded'), read({ ...G_FACTS, futures: 2000, runOuts: 400, lostFutures, savedFutures }, rule))).intro.lead
+    expect(atCeiling(290, 13, headline(9, 'on-track'))).toBe(`More than covered: better than 9 in 10 ${AS_ENTERED}. With your Guardrails, about 14 in 100 more futures run out of money, which reads on track.`)
+    expect(atCeiling(440, 0, headline(8, 'borderline'))).toBe(`More than covered: better than 9 in 10 ${AS_ENTERED}. With your Guardrails, on the line: the money lasts in 8 of 10.`)
     // The grade is the engine's own tag for the rule's reading, never the plan's and never worked out from the count.
-    expect(leadOf(headline(6, 'off-track'), headline(5, 'already-failing'))).toBe(`Off track: 6 of 10 ${WITHOUT}. With it, already short: the money lasts in 5 of 10.`)
+    expect(leadOf(headline(6, 'off-track'), headline(5, 'already-failing'))).toBe(`Off track: 6 of 10 ${AS_ENTERED}. With your Guardrails, already short: the money lasts in 5 of 10.`)
     // A count that is the same or higher never prints here (R13's case).
     for (const n of [7, 8, 10]) expect(leadOf(headline(7, 'borderline'), headline(n, 'on-track')), String(n)).toBe(`On the line: 7 of 10 ${WITHOUT}.`)
   })
@@ -1513,10 +1515,10 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
 
   it('the lead (R11, R23): with a style it names the plan with spending as entered, without the rule; the "where" clause in two forms (H10, H11); with none it reads as before', () => {
     expect(gView.intro.lead).toBe('On the line: 7 of 10 futures your plan covers with spending as entered, without Guardrails.')
-    expect(gView.intro.leadReserve).toBe('On the line: 7 of 10 futures your plan covers with spending as entered, without Guardrails. With it, off track: the money lasts in 6 of 10.')
-    // Floor and Ceiling, and any plan under "More than covered": that form is at his window's line or past it, so the as-entered
-    // form is what is held, and a reached pair takes the second line with it (the lower-count council's second sitting).
-    expect(fcView.intro.leadReserve).toBe('On track: 9 of 10 futures your plan covers with spending as entered, without Floor and Ceiling.')
+    expect(gView.intro.leadReserve).toBe('On the line: 7 of 10 futures your plan covers with spending as entered. With your Guardrails, off track: the money lasts in 6 of 10.')
+    // Under "More than covered" that form is past his window's line, so the as-entered form is what is held, and a reached pair
+    // takes the second line with it (the lower-count council's second sitting).
+    expect(fcView.intro.leadReserve).toBe('On track: 9 of 10 futures your plan covers with spending as entered. With your Floor and Ceiling, off track: the money lasts in 6 of 10.')
     const ceiling = { plan: headline(10, 'over-funded'), held: 'More than covered: better than 9 in 10 futures your plan covers with spending as entered, without ' }
     expect(view(FC_PLAN, runWith(ceiling.plan, read(FC_FACTS, ceiling.plan))).intro.leadReserve).toBe(`${ceiling.held}Floor and Ceiling.`)
     expect(view(G_PLAN, runWith(ceiling.plan, read(G_FACTS, ceiling.plan))).intro.leadReserve).toBe(`${ceiling.held}Guardrails.`)

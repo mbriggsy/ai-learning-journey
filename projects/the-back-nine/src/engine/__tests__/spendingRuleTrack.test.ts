@@ -984,7 +984,9 @@ describe('the year after a run-out (U3, KTD8): a lost future carries what the ru
     const d = run(p)
     const full = run(p, 'full')
     expect('enteredLivingPaid' in d, '[test setup] the lane carries it').toBe(true)
-    const entered = ({ ledgerRows: _l, enteredLivingFromRuleRunOut: _e, ruleLivingFromRunOut: _r, enteredLivingPaid: _p, ...rest }: Distribution) => rest
+    // The plan-as-entered track runs out, so it carries its own table's later years; the rule's track never does.
+    expect(['ledgerAfterRunOut' in full, 'ledgerAfterRunOut' in d]).toEqual([true, false])
+    const entered = ({ ledgerRows: _l, ledgerAfterRunOut: _a, enteredLivingFromRuleRunOut: _e, ruleLivingFromRunOut: _r, enteredLivingPaid: _p, ...rest }: Distribution) => rest
     expect(entered(d)).toStrictEqual(entered(full))
     expect('enteredLivingPaid' in full).toBe(false)
     expect('enteredLivingPaid' in dist(simulate({ ...p, paths: 20 }, 1))).toBe(false)

@@ -1122,8 +1122,10 @@ export interface LedgerInheritedEntry {
  *  (`growthScale` is 0 on the loop's knife-edge branch, where the year closes on its inflows alone).
  *  The year's opening and closing totals are `ledgerRowStartTotal` / `ledgerRowEndTotal` (`@engine/sequencing`,
  *  the Act 5 plan's KTD22: the four buckets plus each inherited ledger), never a sum of `start` or `end` alone.
- *  The year the money runs out records one last row with `ranOut` set: its flows are what the year
- *  asked for, its deposits and credit are forfeited, its close is zero, and it does not reconcile. */
+ *  The year the money runs out records one last row with `ranOut` set. Its spending, its loan payments and its
+ *  premiums are what the year asked for. Its draws are money the accounts really held, and its tax is on money really
+ *  drawn. Its deposits and credit are forfeited, its close is zero, and it does not reconcile. What the year paid, and
+ *  the years after it, are beside the rows ({@link LedgerAfterRunOut}). */
 export interface LedgerLoopRow {
   readonly t: number
   readonly start: LedgerBalances
@@ -1441,6 +1443,106 @@ export interface LedgerYearRow extends LedgerLoopRow {
    *  past its spending, or a working year's left over past its credit, on the printed grain (no saved
    *  answer, the part above the credit's cap, any year after a death). */
   readonly incomeNotKept: number
+}
+
+/**
+ * A year table's later years (`docs/plans/features/after-run-out-phase-b-build-spec.md`, KTD6 to KTD8): where the
+ * recorded pass runs out of money, what the run-out year paid and what each year after it, to the future's last, had, was
+ * billed and paid. It sits beside the rows ({@link Distribution.ledgerAfterRunOut}), never as more rows: readers take the
+ * last row as the end of the money. Three states a reader tells apart: the key ABSENT (the recorded pass lasts), the years
+ * ({@link LedgerAfterRunOutRead}), or unread with its reason ({@link LedgerAfterRunOutUnread}).
+ */
+export type LedgerAfterRunOut = LedgerAfterRunOutRead | LedgerAfterRunOutUnread
+
+/** The years, in year order: the run-out year (the `t` of the last row) first, then one entry for each year after it to the
+ *  future's last, so a run-out in the plan's last year holds one entry. */
+export interface LedgerAfterRunOutRead {
+  readonly years: readonly LedgerYearAfterRunOut[]
+}
+
+/** Pricing the years failed: every row stands as it is, and nothing here says what the run-out year paid or what came
+ *  after it. `reason` is the defect's own message. */
+export interface LedgerAfterRunOutUnread {
+  readonly unread: true
+  readonly reason: string
+}
+
+/** One year of the list, by kind. Each figure is in real dollars. */
+export type LedgerYearAfterRunOut = LedgerRunOutYear | LedgerRetiredYearAfterRunOut | LedgerWorkingYearAfterRunOut
+
+/**
+ * What a year from the run-out on paid, and what it fell short by. With M the year's money (its income, plus what savings
+ * really gave in the run-out year), S {@link spendingAsked}, T the year's income tax and P its premiums (the marketplace
+ * premium, the Medicare bill and the extras; the surcharge is inside the Medicare bill):
+ *
+ *     M + shortBy = S + T + P + incomeLeft
+ *
+ * Tax and premiums come out of the year's money first, then the loans, then the rest of the spending.
+ */
+export interface LedgerYearPaid {
+  /** The spending the plan asks for in the year, on the pass the rows record: the out-of-pocket medical and the loan
+   *  payments are inside it, tax and premiums are not. */
+  readonly spendingAsked: number
+  /** The part of {@link spendingAsked} the year paid: 0 where tax and premiums took all the money there was. */
+  readonly spendingPaid: number
+  /** The year's loan payments, inside {@link spendingAsked}: 0 where none is charged. */
+  readonly loanOwed: number
+  /** The part of {@link loanOwed} the year paid, inside {@link spendingPaid}: loans come before all other spending, the
+   *  medical included. The run does not carry an unpaid part into a later year. */
+  readonly loanPaid: number
+  /** How far the year's money fell under its spending, tax and premiums together: 0 where it covered them. Above
+   *  {@link spendingAsked} where some tax or premium went unpaid too. */
+  readonly shortBy: number
+  /** The part of {@link shortBy} above {@link spendingAsked}: tax and premiums the year was billed and could not pay. */
+  readonly unpaidBills: number
+  /** The year's money above its spending, tax and premiums: 0 where it fell short. The run does not carry it into the
+   *  next year. */
+  readonly incomeLeft: number
+}
+
+/** The year the money ran out, where no one is held to salary. Its income, tax and premiums are on the last ledger row,
+ *  so they are not copied here. */
+export interface LedgerRunOutYear extends LedgerYearPaid {
+  readonly kind: 'run-out'
+  readonly t: number
+  /** Who is alive in the year, aligned to the run's people. */
+  readonly alive: readonly boolean[]
+  /** What the health savings account held at the year's top less what it paid that year, 0 where there is none: money the
+   *  run stops counting at the run-out, when the row closes every account at zero. */
+  readonly hsaLeft: number
+}
+
+/** A year after the run-out with no one held to salary: it lives on its income alone. */
+export interface LedgerRetiredYearAfterRunOut extends LedgerYearPaid {
+  readonly kind: 'retired'
+  readonly t: number
+  /** Who is alive in the year, aligned to the run's people. */
+  readonly alive: readonly boolean[]
+  /** Social Security paid to the household, one figure as on a ledger row. */
+  readonly socialSecurity: number
+  /** Each person's other income, gross and taxable. A dead owner's survivor stream is the survivor's. */
+  readonly otherIncomeByPerson: LedgerYearRow['otherIncomeByPerson']
+  /** The income tax on the year's income, federal and state together, as billed: {@link unpaidBills} can hold part of it. */
+  readonly taxBilled: number
+  /** The year's premiums as billed, in a ledger row's four fields (`irmaaSurcharge` is inside `medicare`, never added
+   *  beside it): {@link unpaidBills} can hold part of them. */
+  readonly premiums: LedgerLoopRow['premiums']
+}
+
+/** A year the run holds to salary: one after the run-out, or the run-out year itself. It carries the year's income alone.
+ *  The run prices no bill of a working year once the money is gone, so no figure here says what the year cost, paid or
+ *  fell short by. */
+export interface LedgerWorkingYearAfterRunOut {
+  readonly kind: 'working'
+  readonly t: number
+  /** Who is alive in the year, aligned to the run's people. */
+  readonly alive: readonly boolean[]
+  /** Each person's gross pay (alive and still working). */
+  readonly payByPerson: readonly number[]
+  /** Each person's other income, gross and taxable. A dead owner's survivor stream is the survivor's. */
+  readonly otherIncomeByPerson: LedgerYearRow['otherIncomeByPerson']
+  /** Social Security paid to the household, one figure as on a ledger row. */
+  readonly socialSecurity: number
 }
 
 // ---------------------------------------------------------------------------
@@ -2070,6 +2172,12 @@ export interface SimulationParams {
    *  carries {@link spendingRule}; never written by product code (a consumer pin in
    *  `src/engine/__tests__/spendingRulePass.test.ts` holds the line). */
   readonly _spendingRulePlant?: { readonly pathIndex: number; readonly fault: 'throw' | 'non-finite' }
+  /** TEST-ONLY (the engine's underscore-hook idiom): plant a fault in the second run a year table that runs out takes for
+   *  its later years ({@link Distribution.ledgerAfterRunOut}): `throw` makes it throw, `other-year` makes it come back with
+   *  another run-out year. The run the rows came from is never touched, so a test can watch the rows stand while the later
+   *  years read unread. Never written by product code (a consumer pin in
+   *  `src/engine/__tests__/ledgerAfterRunOut.test.ts` holds the line). */
+  readonly _ledgerAfterRunOutPlant?: 'throw' | 'other-year'
   /** Which bucket-drawdown policy funds each year's net withdrawal. Inert on a
    *  single pool (the spine), meaningful once U2 splits the portfolio into buckets. */
   readonly drawdownPolicy: DrawdownPolicy
@@ -2556,6 +2664,13 @@ export interface Distribution {
    *  spending by default, the essentials floor, or a spending rule's own pass, map gap 9's KTD8). A rule-track run
    *  whose rule pass could not be read carries no rows (its `rule` is unread, KTD6). */
   readonly ledgerRows?: readonly LedgerYearRow[]
+  /** The table's later years, where its money runs out (`docs/plans/features/after-run-out-phase-b-build-spec.md`, KTD6
+   *  to KTD8): the run-out year and every year after it, on the pass the rows record, from that pass run once more with
+   *  the overlay's tail sink on (no new draw); or unread with its reason, the rows standing. PRESENT exactly where the last
+   *  of {@link ledgerRows} has `ranOut` on the full or the essentials track; absent where that pass lasts, whatever the
+   *  other pass did. The rule's track writes no such key: it has its own three lists, below. Observe-only: nothing in the
+   *  run reads it. */
+  readonly ledgerAfterRunOut?: LedgerAfterRunOut
   /** A rule-track ledger run whose RULE pass ran out of money (map gap 9, b9-106; both kinds of future since the key
    *  figure's council, 2026-12-16: the plan as entered lasts, or runs out too, sooner, later or in the same year). The
    *  rule track's rows end on the rule's run-out row, so the later years reach no row; this carries their living spending

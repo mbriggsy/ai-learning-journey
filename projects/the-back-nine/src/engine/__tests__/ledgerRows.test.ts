@@ -113,8 +113,10 @@ const expectReconciles = (r: LedgerYearRow) => {
 describe('the ledger sink', () => {
   it('leaves every other output byte-identical', () => {
     const params = world()
-    const { ledgerRows, ...rest } = run(params, true)
+    const { ledgerRows, ledgerAfterRunOut, ...rest } = run(params, true)
     expect(ledgerRows?.length).toBeGreaterThan(0)
+    // This table runs out, so its later years ride beside the rows (`ledgerAfterRunOut.test.ts` works them by hand).
+    expect([ledgerRows?.at(-1)?.ranOut, ledgerAfterRunOut !== undefined && 'years' in ledgerAfterRunOut]).toEqual([true, true])
     expect(rest).toStrictEqual(run(params, false))
   })
 

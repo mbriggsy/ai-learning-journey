@@ -14,6 +14,7 @@ import type {
   DollarAdjustment,
   Headline,
   HealthReadout,
+  LedgerAfterRunOut,
   LedgerYearRow,
   RuleAfterRunOut,
   RuleAfterRunOutBase,
@@ -215,6 +216,9 @@ export interface ResolvedWire {
    *  `ledgerRows` option). One future's years of plain data: structured clone, NOT a transferable buffer
    *  (absent from the transfer list). Every figure finite. */
   readonly ledgerRows?: readonly LedgerYearRow[]
+  /** The years after the table's run-out, or why they could not be read (`Distribution.ledgerAfterRunOut`): beside
+   *  `ledgerRows`, plain data by structured clone. */
+  readonly ledgerAfterRunOut?: LedgerAfterRunOut
   /** A rule-track run whose rule ran out, the plan's living spending as entered from that run-out year on (b9-106;
    *  `Distribution.enteredLivingFromRuleRunOut`): beside `ledgerRows`, plain data by structured clone. */
   readonly enteredLivingFromRuleRunOut?: { readonly fromT: number; readonly living: readonly number[] }
@@ -302,6 +306,8 @@ export function fromWire(wire: EngineWire): EngineResult {
         ...(wire.survivorConditioned ? { survivorConditioned: wire.survivorConditioned } : {}),
         // The year-by-year table's rows are plain data — clone delivered them; pass through presence-keyed.
         ...(wire.ledgerRows ? { ledgerRows: wire.ledgerRows } : {}),
+        // The years after the table's run-out, or why they could not be read: plain data, presence-keyed the same way.
+        ...(wire.ledgerAfterRunOut ? { ledgerAfterRunOut: wire.ledgerAfterRunOut } : {}),
         // The later years as entered, where the rule ran out (b9-106): plain data beside the rows, presence-keyed the same way.
         ...(wire.enteredLivingFromRuleRunOut ? { enteredLivingFromRuleRunOut: wire.enteredLivingFromRuleRunOut } : {}),
         // What the rule's later years paid there (the year after a run-out, KTD8): plain data, presence-keyed the same way.

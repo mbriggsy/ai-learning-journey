@@ -178,6 +178,8 @@ export function runEngine(params: SimulationParams, seed: number, options?: RunO
       // The year-by-year table's rows (workbench plan U3) — present iff a named-future run asked. One
       // row per year of one future: STRUCTURED CLONE, never the transfer list (the bandFan discipline).
       ...(result.distribution.ledgerRows ? { ledgerRows: result.distribution.ledgerRows } : {}),
+      // The years after the table's run-out, or why they could not be read, beside the rows: structured clone, never the transfer list.
+      ...(result.distribution.ledgerAfterRunOut ? { ledgerAfterRunOut: result.distribution.ledgerAfterRunOut } : {}),
       // The later years as entered, where the rule ran out (b9-106), beside the rows: structured clone, never the transfer list.
       ...(result.distribution.enteredLivingFromRuleRunOut ? { enteredLivingFromRuleRunOut: result.distribution.enteredLivingFromRuleRunOut } : {}),
       // …and what the rule's own later years paid there (the year after a run-out, KTD8): the same, by structured clone.

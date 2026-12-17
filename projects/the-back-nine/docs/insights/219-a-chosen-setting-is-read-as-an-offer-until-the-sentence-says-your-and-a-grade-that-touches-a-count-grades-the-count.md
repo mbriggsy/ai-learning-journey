@@ -37,6 +37,10 @@ needed a new sitting (`docs/decisions/spending-rule-council-lower-count.md`, "Th
 ceiling form took one more turn the same day: "it drops to on track: about 14 in 100 more futures run out of money". Six of
 six then read it as a fall, and none read running out as on track.
 
+> **Out of date (corrected 2026-12-17):** `ruleLowerSentence`, which wrote these forms, is gone since `8db586d0e`: the lead now
+> gives the count with the style first ("Off track with your Guardrails: the money lasts in…") and the count without it second.
+> The current words live in `src/ui/headlineWords.ts` and the `styled*` entries of `src/ui/copy.ts`.
+
 ## Key Insight
 
 - **Say "your" wherever a sentence tells a household what its own setting does.** Without it, a chosen setting reads as an

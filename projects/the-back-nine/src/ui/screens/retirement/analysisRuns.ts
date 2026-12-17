@@ -24,7 +24,7 @@
 import { ledgerRowEndTotal, ledgerRowOpeningSavings, ledgerRowWatchedDollars } from '@engine/sequencing'
 import type { BandFanYear, LedgerYearRow } from '@shared/model'
 import type { TableMeta } from '../../workbench/tableRun'
-import { copy, slots, type PlanRunsTo, type RoughStopWords } from '../../copy'
+import { copy, slots, type PlanRunsTo, type RoughStopWords, type SpendPair } from '../../copy'
 import type { TimeAxis } from '../../displaySettings'
 import type { RunRows } from './cashFlowsView'
 import type { StyleOnlyPair } from './probabilityView'
@@ -125,14 +125,14 @@ export interface AnalysisInput {
 
 /** KTD16's line for a comparison that came out even on a style-only pair, else null (the comparison's own sentence
  *  stands: a real difference is never hidden). Its sides are named the way the sentence it replaces names them. `why`:
- *  the reason nothing differs on this chart (the charts draw both with spending as entered, unless the caller's chart
- *  draws a day the rule could not have moved: `slots.analysisStyleOnly`). */
+ *  the reason nothing differs on this chart (the charts draw both without a rule, on the one run's own track, unless the
+ *  caller's chart draws a day the rule could not have moved: `slots.analysisStyleOnly`). */
 export function styleOnlyLine(
   input: Pick<AnalysisInput, 'styleOnly'>,
   alt: ReadySide | undefined,
   cmp: ReadySide,
   even: boolean,
-  why?: Parameters<typeof slots.analysisStyleOnly>[3],
+  why: NonNullable<Parameters<typeof slots.analysisStyleOnly>[3]> = { kind: 'charts', track: cmp.meta.track },
 ): string | null {
   return input.styleOnly === null || alt === undefined || !even ? null : slots.analysisStyleOnly(alt.title, cmp.mid, input.styleOnly, why)
 }
@@ -362,8 +362,8 @@ export const workingPaidRows = (side: ReadySide): readonly LedgerYearRow[] => {
  *  run-out, so "the years shown stop there" was false beside it. One side whose years stop there short of the plan's
  *  last year names that year ({@link planRunsTo}; U10's small read, R-H1). `runsOn`: the sides whose line runs on past
  *  `through`, each end label printing its own later year (Comparisons' assets, `analysisEndAt`; U10's small read, O-W4).
- *  `styledScope`: the words that say how the runs spend, taken only where a side that ran out holds a spending style
- *  (Retirement Details alone, whose rule chart can end the other way; `slots.rdShortNone`). */
+ *  `scoped`: the note says how the runs spend, each by its own side's track, only where a side that ran out holds a
+ *  spending style (Retirement Details alone, whose rule chart can end the other way; `slots.rdShortNone`). */
 export function ranOutNote(
   sides: readonly ReadySide[],
   steady: boolean,
@@ -371,11 +371,11 @@ export function ranOutNote(
   years = true,
   paid = false,
   runsOn: readonly { readonly title: string; readonly year: number }[] = [],
-  styledScope: string | null = null,
+  scoped = false,
 ): string | undefined {
   const out = sides.flatMap((s) => {
     const e = endOf(s)
-    return e.ranOut ? [{ name: s.mid, year: e.year }] : []
+    return e.ranOut ? [{ name: s.mid, year: e.year, track: s.meta.track }] : []
   })
   if (out.length === 0) return undefined
   // `paid`: the figures count paid years only (Retirement Details' comparisons, `sharedRetiredWindow`), said so only where
@@ -383,7 +383,7 @@ export function ranOutNote(
   // plain words).
   const before = through !== null && through === Math.min(...out.map((r) => r.year)) - 1
   const runsTo = sides.length === 1 ? planRunsTo(sides[0]!.meta, out[0]!.year) : null
-  return slots.analysisRanOut(out, steady, sides.length > 1 ? through : null, years && out.length === sides.length, paid && before, runsTo, runsOn, sides.some((s) => s.holds !== undefined && endOf(s).ranOut) ? styledScope : null)
+  return slots.analysisRanOut(out, steady, sides.length > 1 ? through : null, years && out.length === sides.length, paid && before, runsTo, runsOn, scoped && sides.some((s) => s.holds !== undefined && endOf(s).ranOut) ? { tracks: out.map((r) => r.track) } : null)
 }
 
 /** The last year every side's rows reach (a run's money-ran-out row included: its close is zero, the money gone). */
@@ -464,7 +464,8 @@ export function futureNotes(input: AnalysisInput, sides: readonly ReadySide[], y
 
 /**
  * R23 on the comparing tabs (gap 9's U9, D5): every chart is drawn from table lanes, which carry no spending rule, so a
- * side whose bundle holds a style is drawn with spending as entered. The shared lead over all five tabs (A1) says your
+ * side whose bundle holds a style is drawn without it, with spending as entered or, where the plan's only date is the
+ * essentials' one, on the essentials alone: each side's own track (`TableMeta.track`), handed to every line here. The shared lead over all five tabs (A1) says your
  * plan's count or date is read without the rule and where its reading is, but nothing of the charts, so your plan shown
  * ALONE says its charts are drawn without it (U10's small read, R-H3, on both routes); a what-if or Recommended side that
  * holds a style says it here, with where its reading is. A
@@ -477,7 +478,7 @@ export function ruleScopeNotes(input: Pick<AnalysisInput, 'styleOnly' | 'styleAn
   const working = input.working === true
   // Your plan alone (no what-if open beside it: `analysisSides` gives one side only then, your plan's lane).
   const only = sides.length === 1 ? sides[0]! : undefined
-  if (only?.plan === true) return only.holds !== undefined ? [slots.analysisStylePlan(only.holds.rule)] : []
+  if (only?.plan === true) return only.holds !== undefined ? [slots.analysisStylePlan(only.holds.rule, only.meta.track)] : []
   if (sides.length === 2 && input.styleOnly !== null) return []
   // A pair that differs in a style AND another lever says it FIRST, before the chart's comparison (`ruleScopeLead`).
   if (ruleScopeLead(input, sides) !== undefined) return []
@@ -487,10 +488,16 @@ export function ruleScopeNotes(input: Pick<AnalysisInput, 'styleOnly' | 'styleAn
   const planHolds = sides.find((s) => s.plan === true)?.holds
   return sides.flatMap((s) => {
     if (s.holds === undefined || s.plan === true) return []
-    if (planHolds !== undefined && !planHolds.recommended && planHolds.rule === s.holds.rule) return [slots.analysisStyleBoth(s.holds.rule, s.holds.recommended ? 'recommended' : working ? 'working' : 'ring')]
-    return [slots.analysisStyleSide(s.title, s.holds.rule, s.holds.recommended ? 'recommended' : working ? 'working' : 'ring')]
+    if (planHolds !== undefined && !planHolds.recommended && planHolds.rule === s.holds.rule) return [slots.analysisStyleBoth(s.holds.rule, s.holds.recommended ? 'recommended' : working ? 'working' : 'ring', spendPairOf(sides))]
+    return [slots.analysisStyleSide(s.title, s.holds.rule, s.holds.recommended ? 'recommended' : working ? 'working' : 'ring', s.meta.track)]
   })
 }
+
+/** The two sides of a chart by name, each with its run's track, for the lines that say how both spend. */
+const spendPairOf = (sides: readonly ReadySide[]): SpendPair => [
+  { name: sides[0]!.mid, track: sides[0]!.meta.track },
+  { name: sides[1]!.mid, track: sides[1]!.meta.track },
+]
 
 /**
  * The layout's give for {@link ruleScopeNotes}' line on your plan shown alone (U10's small read, R-H3; the rough-start
@@ -519,7 +526,7 @@ export const planAloneSplit = (sides: readonly ReadySide[], carries: boolean): {
 
 /**
  * Measured ruling 3's C part (b9-100, U10's C-H4): where the two sides shown differ in their spending style AND another
- * lever, the line that says both are drawn with spending as entered (`slots.analysisStylePair`) comes FIRST in the
+ * lever, the line that says both are drawn without a rule, and how they spend (`slots.analysisStylePair`), comes FIRST in the
  * key-metric column, before any dollar comparison (measured: as entered the plan runs out in 2044 on `budgetguardrails`'
  * rough future, and with its Guardrails never, so a comparison read before its basis read rosier or gloomier than either
  * side's rule). Undefined on every other pair, with one side, and where neither side's bundle holds a style. Every
@@ -542,7 +549,7 @@ export function ruleScopeLead(input: Pick<AnalysisInput, 'styleOnly' | 'styleAnd
       : read.length === 1
         ? { kind: 'one', rule: read[0]!.holds!.rule, side: place(read[0]!) }
         : { kind: 'none' }
-  return slots.analysisStylePair(a.title, b.mid, where)
+  return slots.analysisStylePair(a.title, b.mid, where, spendPairOf(sides))
 }
 
 /** {@link ruleScopeLead} as a view's optional `lead` field. */

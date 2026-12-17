@@ -73,7 +73,7 @@ import { niceLattice, type DollarLattice } from '@viz/bandData'
 import type { OddsSeries } from '@viz/charts/oddsByStopYearOptions'
 import type { AnswerNotes } from '../../answerNotes'
 import { selectElevatedAnswer } from '../../answerView'
-import { copy, slots, type RuleAfterRunOutWords, type RuleAnyCut, type RuleDateWhereKind, type RuleLimitFigures, type RuleLowerWords, type RulePinnedForm, type RuleYearsShare, type VerdictRules } from '../../copy'
+import { copy, slots, type RuleAfterRunOutWords, type RuleAnyCut, type RuleDateWhereKind, type RuleLimitFigures, type RuleLowerWords, type RulePinnedForm, type RuleYearsShare, type SpendTrack, type VerdictRules } from '../../copy'
 import { missingFactsView, type MissingFactsView } from '../../missingFactDoors'
 import { dateOddsText } from '../../dateOdds'
 import { datePhrase, floorLineText, heroLead } from '../../dateHero'
@@ -848,13 +848,13 @@ const halfRanOut = (ranOutBy: number, futures: number): boolean => ranOutBy * 2 
 /** Fact 1's drift prints a share (it is read, and fewer than half of its futures had run out by then). */
 const driftShares = (d: SpendingRuleFacts['drift']): d is NonNullable<SpendingRuleFacts['drift']> => d !== undefined && !halfRanOut(d.ranOutBy, d.living)
 
-/** When fact 1's age falls, naming the person the engine read it at (`drift.person`: the younger of a couple). */
+/** When fact 1's age falls, naming the person the engine read it at (`drift.person`). */
 const driftWhen = (ctx: RuleWordsContext, d: Pick<NonNullable<SpendingRuleFacts['drift']>, 'person' | 'age'>): string => slots.probabilityRuleWhen(driftName(ctx, d.person), d.age)
 
 /** A person's name inside that clause: '' reads "you" (the first person, unnamed), and an unnamed second is "your spouse". */
 const driftName = (ctx: RuleWordsContext, person: 0 | 1): string => (person === 0 ? ctx.name : ctx.secondName || copy.personSpouseMid)
 
-/** The clause at its widest, for the reserves: either of a couple can be the younger, at 90. */
+/** The clause at its widest, for the reserves: fact 1 can be read at either person's 90. */
 const wideDriftWhen = (ctx: RuleWordsContext): string => longest([driftWhen(ctx, { person: 0, age: 90 }), ...(ctx.couple ? [driftWhen(ctx, { person: 1, age: 90 })] : [])])
 
 /** The plan's words for the essentials R9's figures read, past any medical the hold covers (`ruleFloorOf`'s words, off the
@@ -1161,7 +1161,7 @@ export function planRuleLower(answer: MemoryModelSnapshot['answer']): RuleLowerW
     // Net, by fact 3's own two counts: the futures only the rule loses, less the few only the rule saves. A lower count has
     // more of the first.
     const share = runOutShare(summary.facts.lostFutures - summary.facts.savedFutures, summary.facts.futures)
-    return { kind: 'ceiling', state, more: slots.probabilityRuleRunOutsPart(share.kind, share.n) }
+    return { kind: 'ceiling', state, more: slots.probabilityRuleRunOutsPart(share.kind, share.n), few: share.kind === 'fewer' }
   }
   return { kind: 'count', count: verdictReadingText(outcomeState, xOfTen.value), state }
 }
@@ -2281,6 +2281,9 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
   const startCalendarYear = answer.draft.startCalendarYear
   const planClockYears = notes.planClock.yearsSincePlanBuilt
   const plan = planReadingFor(answer)
+  // How the rings' runs spend once work stops, your plan's and every what-if's alike (KTD12): the essentials alone where the
+  // plan's only date is the essentials' one, so no line beside a ring calls its count "with spending as entered" there.
+  const ringTrack: SpendTrack = plan?.kind === 'offset' ? plan.track : 'full'
   const offer = recommendedOffer(snapshot.draft, record)
   const kept = snapshot.draft.keptWhatIfs ?? []
   const keptName = (pick: string): string | undefined => {
@@ -2567,7 +2570,7 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
     const style = styleOfBundle(bundle)
     if (style === undefined) return undefined
     if (recommended) return retired ? { kind: 'rule-scope', text: slots.probabilityRuleRecommendedRow(styleName(style)), notes: [] } : undefined
-    return !retired && !styleOnly ? { kind: 'rule-scope', text: slots.probabilityRuleDateWhatIfRow(styleName(style), planStyle !== undefined), notes: [] } : undefined
+    return !retired && !styleOnly ? { kind: 'rule-scope', text: slots.probabilityRuleDateWhatIfRow(styleName(style), planStyle !== undefined, ringTrack), notes: [] } : undefined
   }
   const altScope = pick === 'recommended' ? scopeRowOf(whatIf.bundle, true) : alt.kind !== 'empty' && altCarries ? scopeRowOf(whatIf.bundle, false) : undefined
   const cmpScope =
@@ -2625,7 +2628,7 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
   const cmpRuleSpoken = cmpRule !== null ? spokenOf(rightName, cmpRule) : undefined
 
   // KTD16 on the date route, where no side shows a rule count (R12). Where your plan holds a style: both rings read
-  // spending as entered; that no what-if is read with a spending rule while you are still working, only where a what-if
+  // spending as entered (the essentials alone on that track, `ringTrack`); that no what-if is read with a spending rule while you are still working, only where a what-if
   // side holds one (a what-if that keeps pace with inflation holds none, and the sentence would be about nothing); then
   // R23's own clause for this tab, which says whether your plan's date with the rule is found, later, missing or not worked
   // out, and where its block sits (never "is read" where the block says it is not). Where your plan holds no style, a
@@ -2634,7 +2637,7 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
     (alt.kind !== 'empty' && altCarries && styleOfBundle(whatIf.bundle) !== undefined) ||
     (rightPick !== 'plan' && rightCarries && right !== undefined && styleOfBundle(right.bundle) !== undefined)
   const ruleDateClause = ruleDate === null ? null : ruleDateWhere(styleName(ruleDate.style), ruleDate.words, ruleAnchor, chart)
-  const dateStyleOnlyLine = ruleDateClause !== null ? slots.probabilityRuleDateStyleOnlyPlan(whatIfRule, ruleDateClause.here) : copy.probabilityRuleDateWhatIfStyleOnly
+  const dateStyleOnlyLine = ruleDateClause !== null ? slots.probabilityRuleDateStyleOnlyPlan(whatIfRule, ruleDateClause.here, ringTrack) : slots.probabilityRuleDateWhatIfStyleOnly(ringTrack)
   // A side counts only where its rule is read; with none read, the line says the reading is not worked out (H10).
   // The pair as a fact (`StyleOnlyPair`), worded here for the difference cell and by the tabs that compare the two sides
   // from table lanes (`slots.analysisStyleOnly`): one pair test, one reading of where the rule is read. The left side is
@@ -2689,9 +2692,8 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
   // line says why in place of "Both read". Only where your plan is one of the two (its words name your plan's odds):
   // on the right beside the what-if, or on the left (its empty bundle) beside a kept what-if; and only where the even
   // line would print.
-  const planFloor = plan?.kind === 'offset' && plan.track === 'floor'
   const floorNote =
-    planFloor &&
+    ringTrack === 'floor' &&
     ((rightPick === 'plan' && floorUnread('floor', answer.draft, whatIf.bundle)) ||
       (alt.kind === 'empty' && rightPick !== 'plan' && right !== undefined && floorUnread('floor', answer.draft, right.bundle)))
   // THE PAIR LAW's difference-cell sentence (item 7): both rules' typical spending at fact 1's age, in one sentence, once
@@ -2760,9 +2762,9 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
     // A pair alike in its style says its basis too (U10's second read, C§8: "Your plan reads 7 of 10; new what-if reads 8
     // of 10" sat over two rule rows reading 9 of 10, where the two-change pair's cell said "With spending as entered").
     const basis = even
-      ? slots.workbenchRailEven(rightText, eitherStyled)
+      ? slots.workbenchRailEven(rightText, eitherStyled ? ringTrack : null)
       : styleAndOther || eitherStyled
-        ? slots.probabilityDifferenceAsEntered(rightMid, rightText, leftMid, leftText)
+        ? slots.probabilityDifferenceAsEntered(rightMid, rightText, leftMid, leftText, ringTrack)
         : rightPick === 'plan'
           ? slots.probabilityDifference(rightText, leftText, altInSentence)
           : // The left side's empty bundle is your plan itself: named so.
@@ -2824,10 +2826,10 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
     ? ''
     : retired
       ? `${slots.probabilityDifferencePointed(slots.probabilityDifferenceAsEntered(rightMid, ceiling, leftMid, ceiling), longest(pointerForms))} ${slots.probabilityRuleRunOutsPair(leftMid, widestPart, rightMid, widestPart)}`
-      : slots.probabilityDifferenceAsEntered(rightMid, ceiling, leftMid, ceiling)
+      : slots.probabilityDifferenceAsEntered(rightMid, ceiling, leftMid, ceiling, ringTrack)
   // A pair alike in its style names its basis too (C§8), wherever a side shown holds a style; never on a style-only pair,
   // whose two rings read one run as entered and always print one count (KTD16's line takes the cell).
-  const asEnteredReserve = eitherStyled && !styleOnly ? [slots.probabilityDifferenceAsEntered(rightMid, ceiling, leftMid, ceiling)] : []
+  const asEnteredReserve = eitherStyled && !styleOnly ? [slots.probabilityDifferenceAsEntered(rightMid, ceiling, leftMid, ceiling, ringTrack)] : []
   const differenceReserve = `${longest([widest, pairBasisReserve, ...asEnteredReserve, ...(floorNote ? [copy.workbenchRailFloorUnread] : []), ...styleOnlyForms])}${driftPairReserve}`
   // The health line: its cell exists from the first frame of a subsidy-rules what-if (its bundle is known before its runs
   // land), so the landing moves nothing below it.
@@ -3189,7 +3191,8 @@ export function oddsChartView(
   planClockYears: number,
   agedBalancesYear: number | undefined,
   /** Your plan's rule, where it holds a style (gap 9's U9): the notes and the spoken description say each bar is the
-   *  odds with spending as entered, without it (the chart draws the rule's own date year at those odds too). */
+   *  odds with spending as entered, without it (the chart draws the rule's own date year at those odds too), and, where the
+   *  essentials' odds are drawn beside them, only that every bar is without it. */
   rule?: string,
 ): OddsChartView {
   const split = composeDateSplit(v.floor, v.lifestyle)
@@ -3211,7 +3214,7 @@ export function oddsChartView(
   if (hero.kind === 'window-edge-unconfirmed') notes.push(copy.dateWindowEdgeNote)
   if (hero.nonMonotoneOffsets.length > 0) notes.push(copy.dateNonMonotoneNote)
   notes.push(copy.ladderPlanCaveat)
-  if (rule !== undefined) notes.push(slots.probabilityRuleOddsNote(rule))
+  if (rule !== undefined) notes.push(slots.probabilityRuleOddsNote(rule, split.kind === 'split'))
   if (agedBalancesYear !== undefined) notes.push(slots.ladderCaveatAgedBalances(agedBalancesYear))
   const tag = v.refiguring === true ? copy.answerRefiguringCaption : v.provisional === true ? copy.answerProvisionalTag : undefined
   return {
@@ -3219,7 +3222,7 @@ export function oddsChartView(
     barRung: BAR_RUNG,
     ...(tag !== undefined ? { tag } : {}),
     notes,
-    labels: rule === undefined ? ODDS_LABELS : oddsLabelsFor(rule),
+    labels: rule === undefined ? ODDS_LABELS : oddsLabelsFor(rule, split.kind === 'split'),
   }
 }
 
@@ -3235,13 +3238,14 @@ const ODDS_LABELS: OddsChartView['labels'] = {
   words: chartWords(copy.probabilityChartOdds),
 }
 
-/** The same labels on a styled plan, one object per rule for the life of the page: the spoken description carries the
- *  notes' as-entered sentence (gap 9's U9, R23). */
+/** The same labels on a styled plan, one object per rule, and per whether the essentials' odds are drawn too, for the life
+ *  of the page: the spoken description carries the notes' own sentence (gap 9's U9, R23). */
 const ODDS_LABELS_BY_RULE = new Map<string, OddsChartView['labels']>()
-function oddsLabelsFor(rule: string): OddsChartView['labels'] {
-  const hit = ODDS_LABELS_BY_RULE.get(rule)
+function oddsLabelsFor(rule: string, both: boolean): OddsChartView['labels'] {
+  const note = slots.probabilityRuleOddsNote(rule, both)
+  const hit = ODDS_LABELS_BY_RULE.get(note)
   if (hit !== undefined) return hit
-  const made = { ...ODDS_LABELS, description: `${copy.oddsChartDescription} ${slots.probabilityRuleOddsNote(rule)}` }
-  ODDS_LABELS_BY_RULE.set(rule, made)
+  const made = { ...ODDS_LABELS, description: `${copy.oddsChartDescription} ${note}` }
+  ODDS_LABELS_BY_RULE.set(note, made)
   return made
 }

@@ -46,7 +46,7 @@ import type { FanLabels } from '@viz/charts/fanOptions'
 import type { RunOutLabels, RunOutPoint } from '@viz/charts/runOutOptions'
 import type { AnswerNotes } from '../../answerNotes'
 import { selectElevatedAnswer } from '../../answerView'
-import { copy, slots } from '../../copy'
+import { copy, slots, type SpendTrack } from '../../copy'
 import type { TimeAxis } from '../../displaySettings'
 import { bandTrackNote, fanPremise, type FanPremise } from '../../fanNotes'
 import { planRuleName } from '../../spendingStyleName'
@@ -223,8 +223,9 @@ export function confidenceView({ snapshot, notes, onRetry, readOnly, timeAxis }:
   const elevated = selectElevatedAnswer(snapshot, onRetry, notes.planClock)
   // Your plan's spending style, where it holds one: the charts' basis line (R23), after the charts' own lines.
   const rule = planRuleName(draft)
-  const basis = (charts: 1 | 2): { readonly lines: readonly string[]; readonly split?: 'notes' } =>
-    rule === null ? { lines: [] } : { lines: [charts === 2 ? slots.confidenceStylePlan(rule) : slots.analysisStylePlan(rule)], split: 'notes' }
+  // `track`: the fan's own, the essentials alone on a date band keyed to the essentials' date.
+  const basis = (charts: 1 | 2, track: SpendTrack): { readonly lines: readonly string[]; readonly split?: 'notes' } =>
+    rule === null ? { lines: [] } : { lines: [charts === 2 ? slots.confidenceStylePlan(rule) : slots.analysisStylePlan(rule, track)], split: 'notes' }
   const premiseFor = (moments: readonly XAnnotation[]): { premise?: FanPremise } => {
     const premise = fanPremise(moments, notes.agedBalancesYear, notes.planClock.startCalendarYear, readOnly)
     return premise === null ? {} : { premise }
@@ -239,7 +240,7 @@ export function confidenceView({ snapshot, notes, onRetry, readOnly, timeAxis }:
     const run = retiredRunOut(answer.result.distribution.depletionYears, lastDrawn, ageA, ageB, labels, timeAxis)
     const charts = run !== null ? 2 : 1
     const cut = cutNote(answer.result.distribution.bandFan, lastDrawn, ageA, ageB, charts)
-    const style = basis(charts)
+    const style = basis(charts, 'full')
     return {
       kind: 'chart',
       route: 'headline',
@@ -263,7 +264,7 @@ export function confidenceView({ snapshot, notes, onRetry, readOnly, timeAxis }:
     const moments = v.bandAnnotations
     if (fan === undefined || moments === undefined || ageA === undefined || ageB === undefined) return words(noDate ? copy.snapshotFanNoDate : copy.snapshotFanNone)
     const trackNote = bandTrackNote(v)
-    const style = basis(1)
+    const style = basis(1, v.band?.track === 'floor' ? 'floor' : 'full')
     return {
       kind: 'chart',
       route: 'date',

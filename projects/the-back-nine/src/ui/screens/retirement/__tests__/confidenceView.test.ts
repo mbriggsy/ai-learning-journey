@@ -316,6 +316,11 @@ describe('Confidence on the working route (`dip`)', () => {
     // Essentials lines $52,000 plus $8,000 of medical; the full budget's $90,000 of lines plus the same medical.
     expect(w.trackNote).toBe(slots.bandPricesEssentialsWithLevels('60,000', '98,000'))
     expect(w.trackNote).toMatch(/essentials only/)
+    // On a plan that holds a style the fan's basis line names the same spending, never "as entered".
+    const styled = { ...mixed, spendingStyle: guardrailsAtDefaults() } as ScenarioDraft
+    const s = chart(view(snap(styled, { ...(a as object), draft: styled } as unknown as ModelAnswer)))
+    expect(s.metrics).toContain('This chart draws your plan on the essentials alone, without Guardrails.')
+    expect(s.metrics.join(' ')).not.toContain('spending as entered')
   })
 
   it('a lifestyle-keyed band affirms the full budget under the fan (every band says whose world it draws)', () => {

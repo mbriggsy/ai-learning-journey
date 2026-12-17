@@ -34,8 +34,8 @@ reads on track" read as running out being on track, in all six of its reads.
 The household's choice is named once, with "your". The grade comes first, then the outcome in words, then the count: "off
 track: the money lasts in 4 of 10". Both changes were fallbacks the two councils had written down, so neither
 needed a new sitting (`docs/decisions/spending-rule-council-lower-count.md`, "The words as they stand"). The
-ceiling form was still open at `e04ede2ef`; its fix is on the register's Tier 0 *Where the chosen spending rule lowers the
-count…*.
+ceiling form took one more turn the same day: "it drops to on track: about 14 in 100 more futures run out of money". Six of
+six then read it as a fall, and none read running out as on track.
 
 ## Key Insight
 

@@ -2,7 +2,9 @@
  * src/ui/ruleScope.ts: R23's line for every screen that stays on spending as entered (gap 9's U9). The headline, the
  * date, the solver and every table lane run without the spending rule (KTD10); the rule's own reading shows only on
  * Retirement → Analysis → Probability and in Retirement Details' rule chart. Each page's host asks here for the one line
- * that names the rule, says the page's figures are with spending as entered, without it, and says where its reading is.
+ * that names the rule, says the page's figures are with spending as entered, without it, and says where its reading is. On a
+ * plan dated only on the essentials those figures count the essentials alone, and the line says only that they are without
+ * the rule ({@link answerTrack}).
  * A plan, run or pair that holds no style gets null, and its page prints nothing new. No line gives the rule's reading,
  * except Snapshot's ring card where the headline's own run reads the rule's count lower: that count and its grade, the
  * shared lead's own (`planRuleLower`; R23 as amended by the lower-count council, 2026-12-16).
@@ -10,13 +12,18 @@
 import { spendingRuleBuildForRun } from '@intake/intakeMap'
 import type { ModelAnswer } from '@store/memoryModel'
 import type { SpendingStyleKind, WhatIfLeverV6 } from '@shared/model'
-import { copy, slots, type RuleScopePlace } from './copy'
+import { copy, slots, type RuleScopePlace, type SpendTrack } from './copy'
 import { planRuleDateKind, planRuleLower } from './screens/retirement/probabilityView'
 import { planRuleName, styleName, styleOfBundle } from './spendingStyleName'
 import { headlineExtras } from './workbench/whatIfRun'
 
 type Resolved = Extract<ModelAnswer, { kind: 'headline' | 'date' }>
 const resolved = (answer: ModelAnswer): Resolved | null => (answer.kind === 'headline' || answer.kind === 'date' ? answer : null)
+
+/** The track the answer's runs are on once work stops (`buildTableBase`'s own reading of the band): the essentials alone
+ *  where the plan's only date is the essentials' one, else the spending as entered. */
+const answerTrack = (answer: Resolved): SpendTrack =>
+  answer.kind === 'date' && answer.outcome.kind === 'dates' && answer.outcome.band?.track === 'floor' ? 'floor' : 'full'
 
 /** Whether your plan's style builds a rule (the same build the run spreads the rule from), so Retirement Details draws
  *  its rule chart and Probability reads the rule. */
@@ -45,12 +52,13 @@ function planPlace(answer: Resolved): RuleScopePlace {
  *  Calibration, Blueprint → Goals). `why` `'table'` on Cash Flows' year table and Maps (`slots.ruleScopePlan`: R23's
  *  reason for counts and readings is not the plan's reason for a table; U10's second read, C-W7 fork (b)). After R23's
  *  reason, its one pointer carries the costs (`slots.ruleScopeCostsWhere`). `pinnedRule`: the page pins the answer's lead and
- *  that lead prints the rule's lower count (Cash Flows alone). */
-export function planRuleScope(answer: ModelAnswer, why: boolean | 'table' = true, pinnedRule = false): string | null {
+ *  that lead prints the rule's lower count (Cash Flows alone). `dateAlone`: the page prints the answer's date line and no
+ *  run's figure (Blueprint → Goals), and that line reads the spending as entered on either track. */
+export function planRuleScope(answer: ModelAnswer, why: boolean | 'table' = true, pinnedRule = false, dateAlone = false): string | null {
   const a = resolved(answer)
   const rule = a === null ? null : planRuleName(a.draft)
   if (a === null || rule === null) return null
-  return slots.ruleScopePlan(rule, why === true ? slots.ruleScopeCostsWhere(rule, planPlace(a)) : planWhere(a, rule), why, pinnedRule)
+  return slots.ruleScopePlan(rule, why === true ? slots.ruleScopeCostsWhere(rule, planPlace(a)) : planWhere(a, rule), why, pinnedRule, dateAlone ? 'full' : answerTrack(a))
 }
 
 /** Snapshot's ring card, for the whole page: all retired, the rule's count and grade where the headline's own run reads that
@@ -64,7 +72,7 @@ export function snapshotRuleScope(answer: ModelAnswer): string | null {
     // The date answer found no dates (an input failure, a cancel): Probability reads no rule date, so no costs either.
     const kind = planRuleDateKind(a)
     const place: RuleScopePlace = kind !== null ? { kind: 'date', date: kind } : { kind: 'reading', details: buildsRule(a), costs: false }
-    return slots.ruleScopePlan(rule, slots.ruleScopeCostsWhere(rule, place), true)
+    return slots.ruleScopePlan(rule, slots.ruleScopeCostsWhere(rule, place), true, false, answerTrack(a))
   }
   const lower = planRuleLower(a)
   return lower === null ? slots.ruleScopePlan(rule, slots.ruleScopeCostsWhere(rule, planPlace(a)), true) : slots.ruleScopePlanLower(rule, lower)
@@ -106,9 +114,9 @@ export function cashFlowsRuleScope(answer: ModelAnswer, run: CashFlowsRuleRun, f
   const pinnedRule = !file && planRuleLower(a) !== null
   if (run.kind === 'plan') return planRuleScope(a, 'table', pinnedRule)
   const own = styleOfBundle(run.bundle, planStyle)
-  if (run.kind === 'what-if') return own === undefined ? null : slots.ruleScopeWhatIf(styleName(own), retired, planStyle !== undefined, file)
+  if (run.kind === 'what-if') return own === undefined ? null : slots.ruleScopeWhatIf(styleName(own), retired, planStyle !== undefined, file, answerTrack(a))
   if (run.kind === 'recommended') return own === undefined ? null : slots.ruleScopeRecommended(styleName(own), planWhere(a, styleName(own)), pinnedRule)
-  // The pair: both tables drawn with spending as entered, where either side holds a style.
+  // The pair: both tables drawn without a rule, on the plan's own track, where either side holds a style.
   if (planStyle === undefined && own === undefined) return null
   const rule = planStyle === undefined ? styleName(own!) : own === undefined || own === planStyle ? styleName(planStyle) : null
   // Where the readings are. All retired: each side that holds a rule shows it under its ring on Probability (your plan's on
@@ -122,5 +130,5 @@ export function cashFlowsRuleScope(answer: ModelAnswer, run: CashFlowsRuleRun, f
     : retired
     ? slots.ruleScopePairedWhere(planStyle !== undefined && own !== undefined ? null : rule)
     : [...(planStyle !== undefined ? [planWhere(a, styleName(planStyle))] : []), ...(own !== undefined ? [planStyle !== undefined ? copy.ruleScopeWorkingWhatIf : copy.ruleScopeWorkingNoStyle] : [])].join(' ')
-  return slots.ruleScopePaired(run.whatIfName, rule, run.styleOnly, where, run.recommended).trimEnd()
+  return slots.ruleScopePaired(run.whatIfName, rule, run.styleOnly, where, run.recommended, answerTrack(a)).trimEnd()
 }

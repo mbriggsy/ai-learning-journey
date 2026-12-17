@@ -1475,7 +1475,11 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
     // the size is how many more run out with the rule, fact 3's two counts net (290 lost, 13 saved: 277 of 2,000), never all
     // that run out, and only for that pair.
     const atCeiling = (lostFutures: number, savedFutures: number, rule: Headline) => view(G_PLAN, runWith(headline(10, 'over-funded'), read({ ...G_FACTS, futures: 2000, runOuts: 400, lostFutures, savedFutures }, rule))).intro.lead
-    expect(atCeiling(290, 13, headline(9, 'on-track'))).toBe(`More than covered: better than 9 in 10 ${AS_ENTERED}. With your Guardrails, about 14 in 100 more futures run out of money, which reads on track.`)
+    expect(atCeiling(290, 13, headline(9, 'on-track'))).toBe(`More than covered: better than 9 in 10 ${AS_ENTERED}. With your Guardrails, it drops to on track: about 14 in 100 more futures run out of money.`)
+    // A fall of under half a future in 100 (9 of 2,000: 12 lost, 3 saved) says "a few more" first, so the clause never opens on
+    // "fewer"; at 10 of 2,000 it is "about 1 in 100".
+    expect(atCeiling(12, 3, headline(9, 'on-track'))).toBe(`More than covered: better than 9 in 10 ${AS_ENTERED}. With your Guardrails, it drops to on track: a few more futures run out of money, fewer than 1 in 100.`)
+    expect(atCeiling(13, 3, headline(9, 'on-track'))).toBe(`More than covered: better than 9 in 10 ${AS_ENTERED}. With your Guardrails, it drops to on track: about 1 in 100 more futures run out of money.`)
     expect(atCeiling(440, 0, headline(8, 'borderline'))).toBe(`More than covered: better than 9 in 10 ${AS_ENTERED}. With your Guardrails, on the line: the money lasts in 8 of 10.`)
     // The grade is the engine's own tag for the rule's reading, never the plan's and never worked out from the count.
     expect(leadOf(headline(6, 'off-track'), headline(5, 'already-failing'))).toBe(`Off track: 6 of 10 ${AS_ENTERED}. With your Guardrails, already short: the money lasts in 5 of 10.`)
@@ -3653,7 +3657,7 @@ describe('Gap 9’s U7: the spending rule’s date on Probability (the date rout
     // A non-style what-if over the styled plan: the even line, which says the counts are with spending as entered (U10's
     // walk, D-W4: either side holds a style).
     const spend = dateView(G_DIP, HERO, ruleRead(confirmed(DIP_CURVE, 3)), { whatIf: { pick: 'new', bundle: SPEND_LEVER, view: readyView(planOf(5), planOf(5)) } })
-    expect(spend.metrics.difference).toBe(slots.workbenchRailEven(dateOddsText(DIP_CURVE[5]!.quantizedLowerBound), true))
+    expect(spend.metrics.difference).toBe(slots.workbenchRailEven(dateOddsText(DIP_CURVE[5]!.quantizedLowerBound), 'full'))
     expect(spend.metrics.difference).toBe(`Both read ${dateOddsText(DIP_CURVE[5]!.quantizedLowerBound)} with spending as entered.`)
     expect(spend.styleOnly, 'a pair that differs in another lever is no style-only pair').toBeUndefined()
   })
@@ -3747,7 +3751,7 @@ describe('Gap 9’s U7: the spending rule’s date on Probability (the date rout
       v.facts![0]!.heading,
       v.ruleSpoken.compared ?? '',
     ])
-    expect(voiceOf([...texts, copy.probabilityRuleDateWhatIfStyleOnly, STYLED_LINE, STYLED_LINE_NO_RULE])).toEqual([])
+    expect(voiceOf([...texts, slots.probabilityRuleDateWhatIfStyleOnly(), STYLED_LINE, STYLED_LINE_NO_RULE])).toEqual([])
     expect(texts.join(' ')).not.toMatch(/\b(death|dies|died|widow)\b/i)
     expect(texts.join(' ')).not.toMatch(/about 0\b/)
   })
@@ -3833,6 +3837,38 @@ describe('Gap 9’s U9: R23’s lines on Probability', () => {
     const plain = reads(probabilityView(input(snap(DIP, dateAnswer(DIP, LIFESTYLE, LIFESTYLE, { offsetYears: 5, track: 'lifestyle' })), { chart: 'odds' })))
     expect(plain.odds!.notes).not.toContain(NOTE)
     expect(plain.odds!.labels.description).toBe(copy.oddsChartDescription)
+  })
+
+  it('a plan dated only on the essentials (`datemixed` on Guardrails): no line beside a ring calls its count “with spending as entered”, and the odds line says only what is true of both series', () => {
+    const curve = curveOf([0.6, 0.86, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9])
+    const floor = confirmed(curve, 1)
+    const life: DateTrackOutcome = { kind: 'no-date-in-window', nonMonotoneOffsets: [], curve: curveOf([0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.75, 0.8, 0.8, 0.8]) }
+    const at = (offsetYears: number): WhatIfReading => ({ kind: 'offset', reading: curve[offsetYears]!, track: 'floor' })
+    const of = (draft: ScenarioDraft, bundle: ProbabilityInput['whatIf']['bundle'], whatIfAt: number | null = 1, over: Partial<ProbabilityInput> = {}) =>
+      reads(probabilityView(input(snap(draft, dateAnswer(draft, floor, life, { offsetYears: 1, track: 'floor' })), { whatIf: { pick: 'new', bundle, view: whatIfAt === null ? null : readyView(at(whatIfAt), at(1)) }, ...over })))
+    const mixed = DEV_SEEDS.datemixed
+    const styled = { ...mixed, spendingStyle: guardrailsAtDefaults() } as ScenarioDraft
+    const FOOD = { kind: 'spending', op: 'remove', lineId: 'line-food' } as unknown as ProbabilityInput['whatIf']['bundle'][number]
+    const SCOPE = 'Both rings read the essentials alone. While you’re still working, no what-if is read with a spending rule.'
+    // A style-only pair, on a styled plan and on one whose what-if alone holds a style.
+    expect(of(styled, [lever('floor-and-ceiling')]).metrics.difference!.startsWith(SCOPE)).toBe(true)
+    expect(of(mixed, [lever('guardrails')]).metrics.difference).toBe(SCOPE)
+    // Another lever: the even line, the uneven one, the half's own row and the hidden reserve.
+    const even = of(styled, [FOOD])
+    expect(even.metrics.difference).toBe(`Both read ${dateOddsText(curve[1]!.quantizedLowerBound)} on the essentials alone.`)
+    expect(of(styled, [FOOD], 0).metrics.difference).toBe('On the essentials alone, your plan reads about 9 of 10 odds and new what-if reads about 6 of 10 odds.')
+    expect(scopeRows(even.halves.alternative)).toEqual([
+      'Read on the essentials alone, without Guardrails, like your plan’s ring: while you’re still working, only your plan is read with a spending rule, under the rings.',
+    ])
+    const odds = of(styled, [], null, { chart: 'odds' }).odds!
+    expect(odds.series.map((x) => x.name), '[test setup] both series are drawn').toEqual([copy.oddsSeriesHero, copy.oddsSeriesFloor])
+    expect(odds.notes).toContain('Each bar is that stop year’s odds, without Guardrails.')
+    expect(odds.labels.description).toBe(`${copy.oddsChartDescription} Each bar is that stop year’s odds, without Guardrails.`)
+    // The date line above the rings reads the full spending, without the rule; nothing on the page calls a figure as entered.
+    expect(even.intro.lead).toBe('No fuck-off date within the next 10 years — with what you’ve entered so far, without Guardrails.')
+    for (const v of [even, of(styled, [lever('floor-and-ceiling')]), of(styled, [FOOD], 0)]) expect(JSON.stringify({ ...v, intro: undefined })).not.toContain('spending as entered')
+    // With no style anywhere every word is as it was.
+    expect(of(mixed, [FOOD]).metrics.difference).toBe(`Both read ${dateOddsText(curve[1]!.quantizedLowerBound)}.`)
   })
 
   it('still working: a what-if half whose copy holds a style, outside a style-only pair, says it is read as entered; a style-only pair leaves the line to the difference cell', () => {

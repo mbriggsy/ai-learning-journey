@@ -302,8 +302,8 @@ export function ruleYearCovered(terms: SpendingRuleYearTerms, m: number): boolea
 /**
  * R5g: the age Guardrails' two rail tests read in year `t`. The first person's, living or not, until the first death;
  * from that year on, when the first person is the one who died, the living person's (the council, 2026-12-11, Q5).
- * Only the rails read it: fact 1 reads the YOUNGER person's ages ({@link reduceRuleFacts}; the after-run-out review), so on
- * a couple far apart in age the two name different people.
+ * Only the rails read it: fact 1 reads the later of the two people's own years, the YOUNGER's unless the older one's falls
+ * after it ({@link reduceRuleFacts}; the after-run-out review), so on a couple far apart in age the two name different people.
  */
 export function ruleRailAge(facts: RuleFutureFacts, t: number): number {
   const survivor = facts.survivorAge !== undefined && facts.firstDeathYear !== undefined && t >= facts.firstDeathYear
@@ -681,7 +681,7 @@ export function ruleSkipFactor(
 // The reading, reduced to the rule row's four facts (R13, R14; KTD7).
 // ---------------------------------------------------------------------------
 
-/** The ages fact 1 may be read at, latest first (R13), the younger person's. */
+/** The ages fact 1 may be read at, latest first (R13), each person's own. */
 const DRIFT_AGES = [90, 85, 80] as const
 
 /** R13's four facts and R14's cause ({@link reduceRuleFacts}'s result). Typed in the leaf layer, since a date candidate's
@@ -696,7 +696,11 @@ export type { SpendingRuleFacts } from '@shared/model'
  * "Later in life" (fact 1, and fact 4's share in the same year) is the YOUNGER person's age (the first person's where the
  * two are alike): read at an older first person's 90, a spouse 20 years younger has most of the plan still to live, and the
  * futures that run out later were not yet in the figure (the after-run-out review, a couple of 61 and 40: 93% at the older
- * one's 90 with 225 of the 1,366 run-outs in it, 28% at the younger one's 85 with 860). `drift.person` says whose age it is, so no screen works it out.
+ * one's 90 with 225 of the 1,366 run-outs in it, 28% at the younger one's 85 with 860). But never a year EARLIER than the
+ * older person's own: a year or two to four apart, the younger's 90 can hold fewer than half the futures while the older
+ * one's still holds them, and the younger's 85 then comes before it (two men of 67 and 65: 95% at the younger one's 85 with
+ * 157 run-outs in it, 81% at the older one's 90 with 479), so the later of the two years is read. Where the younger has no such year there is
+ * no figure, never the older one's in its place. `drift.person` says whose age it is, so no screen works it out.
  *
  * The 1-in-10 pick ranks a future that ran out below every funded level (the run-out population council, 2026-12-13;
  * `SpendingRuleFacts.deepest`), and the typical count of years on a limit is the median over the futures with one
@@ -717,25 +721,31 @@ export function reduceRuleFacts(
 
   const [firstAge, secondAge] = ages
   if (firstAge === undefined) throw new Error('[spendingRule] reduceRuleFacts: no person’s age to read the facts at — a defect')
-  const person = secondAge !== undefined && secondAge < firstAge ? 1 : 0
-  const youngerAge = person === 1 ? secondAge! : firstAge
-  let drift: SpendingRuleFacts['drift']
-  for (const age of DRIFT_AGES) {
-    const year = age - youngerAge
-    if (!Number.isInteger(year) || year < 0 || year >= read.medianRatioByYear.length) continue
-    const living = read.livingCountByYear[year] ?? 0
-    const ratio = read.medianRatioByYear[year] ?? RULE_NO_VALUE
-    if (living * 2 >= futures && living > 0 && ratio !== RULE_NO_VALUE) {
-      // U11 round 1, item E1: how many of the futures this median is over had run out by its year (each sits in it at
-      // what that year paid, `foldRuleFuture`). The fold counts it beside the ratio it pushes, so it can never exceed
-      // `living`.
-      const ranOutBy = read.ranOutByYear[year]
-      if (ranOutBy === undefined || !Number.isInteger(ranOutBy) || ranOutBy < 0 || ranOutBy > living) {
-        throw new Error(`[spendingRule] reduceRuleFacts: year ${year}'s count of run-out futures does not fit its ${living} living — a defect`)
-      }
-      drift = { person, age, year, ratio, living, ranOutBy }
-      break
+  // A person's latest age of the three whose year holds at least half the futures living and a typical figure.
+  const latest = (person: 0 | 1, ageNow: number) => {
+    for (const age of DRIFT_AGES) {
+      const year = age - ageNow
+      if (!Number.isInteger(year) || year < 0 || year >= read.medianRatioByYear.length) continue
+      const living = read.livingCountByYear[year] ?? 0
+      const ratio = read.medianRatioByYear[year] ?? RULE_NO_VALUE
+      if (living * 2 >= futures && living > 0 && ratio !== RULE_NO_VALUE) return { person, age, year, ratio, living }
     }
+    return undefined
+  }
+  const secondYounger = secondAge !== undefined && secondAge < firstAge
+  const younger = secondYounger ? latest(1, secondAge) : latest(0, firstAge)
+  const older = secondAge === undefined ? undefined : secondYounger ? latest(0, firstAge) : latest(1, secondAge)
+  const at = younger !== undefined && older !== undefined && older.year > younger.year ? older : younger
+  let drift: SpendingRuleFacts['drift']
+  if (at !== undefined) {
+    // U11 round 1, item E1: how many of the futures this median is over had run out by its year (each sits in it at
+    // what that year paid, `foldRuleFuture`). The fold counts it beside the ratio it pushes, so it can never exceed
+    // `living`.
+    const ranOutBy = read.ranOutByYear[at.year]
+    if (ranOutBy === undefined || !Number.isInteger(ranOutBy) || ranOutBy < 0 || ranOutBy > at.living) {
+      throw new Error(`[spendingRule] reduceRuleFacts: year ${at.year}'s count of run-out futures does not fit its ${at.living} living — a defect`)
+    }
+    drift = { ...at, ranOutBy }
   }
 
   let cutFutures = 0

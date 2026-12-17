@@ -601,12 +601,15 @@ describe('the spending style’s methodology seat (gap 9’s U9, part B, R24)', 
 
   it('the after-run-out review: an all-retired plan’s scope line names the one place a lower count with the rule is given beside the plan’s own; a plan still working, where none is, does not', () => {
     const scope = (d: ScenarioDraft) => seat(d, 'spending-rule').lines.map(lineText)[0]
-    const SHOWN = (rule: string) =>
-      `${rule} is shown in two places: on Retirement → Analysis → Probability, where your plan with ${rule} sits beside your plan without it, and in its charts on Retirement Details. Every other figure in B9, including those on Stress Test, is your plan with spending as entered, without ${rule}.`
-    const LOWER = (rule: string) => ` One exception: where ${rule} lowers how many futures last, the answer line at the top of Analysis and Cash Flows, and Snapshot’s ring card, give that lower reading too.`
+    const shown = (rule: string, plan: string) =>
+      `${rule} is shown in two places: on Retirement → Analysis → Probability, where your plan with ${rule} sits beside your plan without it, and in its charts on Retirement Details. Every other figure in B9, including those on Stress Test, is ${plan} without ${rule}.`
+    const SHOWN = (rule: string) => shown(rule, 'your plan with spending as entered,')
+    const LOWER = (rule: string) => ` One exception: where your plan’s count out of 10 reads lower with ${rule}, the answer line at the top of Analysis and Cash Flows, and Snapshot’s ring card, give that lower reading too. A smaller drop shows only on Probability.`
     expect(scope(G_SEED)).toBe(`${SHOWN('Guardrails')}${LOWER('Guardrails')}`)
     expect(scope(FC_SEED)).toBe(`${SHOWN('Floor and Ceiling')}${LOWER('Floor and Ceiling')}`)
-    expect(scope(WORKING_G)).toBe(SHOWN('Guardrails'))
+    // Nor does it call the other figures "spending as entered": where the plan's only date is the essentials' one they count
+    // the essentials alone.
+    expect(scope(WORKING_G)).toBe(shown('Guardrails', 'your plan'))
   })
 
   it('the order and the split: each measured paragraph follows its reading at once; 2.6 and 2.19 are one entry each; row 3 in its stated order', () => {

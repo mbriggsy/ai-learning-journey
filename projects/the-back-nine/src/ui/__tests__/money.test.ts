@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { addableDollarBlock, axisDollarFormatterFor, deltaDollarBlock, formatAbsoluteDollar, formatActionableDollar, formatAxisDollar, formatCeilingDollar, formatDeltaDollar, formatEnteredDollar, formatPerMonth } from '../money'
+import { addableDollarBlock, axisDollarFormatterFor, deltaDollarBlock, deltaDollarUnder, formatAbsoluteDollar, formatActionableDollar, formatAxisDollar, formatCeilingDollar, formatDeltaDollar, formatEnteredDollar, formatPerMonth } from '../money'
 import { buildYTicks, niceLattice } from '@viz/bandData'
 
 /**
@@ -20,6 +20,19 @@ import { buildYTicks, niceLattice } from '@viz/bandData'
  * round values alike, and a ruler that misstates its own line is the failure it exists to prevent.
  * The lattice's own labels are pinned in the axisDollarFormatterFor describe below.
  */
+describe('deltaDollarUnder: a figure beside the larger one it falls short of never prints at it', () => {
+  it('its own step where that prints under; else the next finer until it does; a dollar under where only cents part them', () => {
+    // Steps: $10,000 from $100,000, $1,000 from $10,000, $100 below.
+    expect(deltaDollarUnder(120_347, 129_000)).toBe('120,000')
+    expect(deltaDollarUnder(125_718, 129_000)).toBe('126,000')
+    expect(deltaDollarUnder(46_400, 46_500)).toBe('46,000')
+    expect(deltaDollarUnder(45_900, 46_000)).toBe('45,900')
+    expect(deltaDollarUnder(9_970, 10_000)).toBe('9,970')
+    expect(deltaDollarUnder(251, 290)).toBe('250')
+    expect(deltaDollarUnder(45_999.7, 46_000)).toBe('45,999')
+  })
+})
+
 describe('formatAxisDollar — exact-when-round gridline labels', () => {
   it('the filed witnesses: the old dirty-quarter values label EXACTLY (the formatter law, now unreachable from the lattice)', () => {
     // The filed O5 witnesses, kept as formatter law: any of these can still reach the formatter

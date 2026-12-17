@@ -197,6 +197,32 @@ describe('Gap 9’s U9: R23’s line for each host (ruleScope)', () => {
     }
   })
 
+  it('a plan dated only on the essentials: every page’s line keeps to what is true of all its figures, none of them “with spending as entered”; Blueprint’s, over the date line alone, keeps its words', () => {
+    const curve = Array.from({ length: 11 }, (_, i) => ({ offsetYears: i, survivalFraction: 0.5, quantizedLowerBound: 0.5, clears: false }))
+    const noDate = { kind: 'no-date-in-window', curve, nonMonotoneOffsets: [], nearest: { offsetYears: 10, quantizedLowerBound: 0.8 } } as unknown as DateTrackOutcome
+    const floor = { kind: 'confirmed-date', offsetYears: 5, grade: { quantizedLowerBound: 0.9, survivalFraction: 0.9, marginAboveBar: 0.01 }, nonMonotoneOffsets: [], curve } as DateTrackOutcome
+    const answer = (track: 'floor' | 'lifestyle', draft: ScenarioDraft = DEV_SEEDS.dateguardrails) =>
+      ({ kind: 'date', tier: 'final', draft, inputKey: 'k', outcome: { kind: 'dates', tier: 'final', floor, lifestyle: noDate, windowTopYears: DATE_OFFSET_WINDOW_TOP, seed: 1, band: { offsetYears: 5, track }, rule: { kind: 'read', style: 'guardrails', track: noDate, facts: {} } } as unknown as DateSearchOutcome }) as unknown as ModelAnswer
+    const a = answer('floor')
+    const NEITHER = 'With Guardrails, your plan has no date either (on Retirement → Analysis → Probability).'
+    expect(snapshotRuleScope(a)).toBe(`Every figure on this page is without Guardrails, ${WHY_G} ${NEITHER}`)
+    expect(planRuleScope(a)).toBe(`Every figure on this page is without Guardrails, ${WHY_G} ${WHERE_G}`)
+    expect(cashFlowsRuleScope(a, { kind: 'plan' })).toBe(`Every figure on this page is without Guardrails, ${TABLE_G} ${WHERE_G}`)
+    const ONLY_PLAN = 'While you’re still working, a spending rule is read only on your plan, not on a what-if.'
+    expect(cashFlowsRuleScope(a, { kind: 'what-if', bundle: [styleLever(G)] })).toBe(
+      `Apart from the answer pinned at the top, which reads your plan, every figure on this page is this what-if without Guardrails, ${TABLE_G} ${ONLY_PLAN}`,
+    )
+    expect(cashFlowsRuleScope(a, { kind: 'paired', bundle: [styleLever(G)], whatIfName: 'new what-if', styleOnly: false, recommended: false })).toBe(
+      `Both sides of this table are drawn on the essentials alone, without Guardrails, ${TABLE_G} ${WHERE_G} ${ONLY_PLAN}`,
+    )
+    // Blueprint prints the date line and no run's figure, and that line reads the full spending.
+    expect(planRuleScope(a, true, false, true)).toBe(`Every figure on this page uses spending as entered, without Guardrails, ${WHY_G} ${WHERE_G}`)
+    // A band on the full spending keeps today's words.
+    expect(planRuleScope(answer('lifestyle'))).toBe(`Every figure on this page uses spending as entered, without Guardrails, ${WHY_G} ${WHERE_G}`)
+    // And with no style, no line.
+    expect(planRuleScope(answer('floor', DEV_SEEDS.datemixed))).toBeNull()
+  })
+
   it('the solver’s pages say every strategy is ranked with spending as entered, and why', () => {
     expect(strategiesRuleScope(headlineAnswer(G_PLAN))).toBe(
       `Every figure on this page is read on your plan with spending as entered, without Guardrails. B9 never ranks strategies with a spending rule: under one, a strategy could win just by forcing more cuts. ${WHERE_G}`,
@@ -273,6 +299,15 @@ describe('Gap 9’s U9: no R23 line claims a direction, bar Snapshot’s still-w
     slots.probabilityRuleDateWhatIfRow(r, true),
     slots.probabilityRuleDateWhatIfRow(r, false),
     slots.probabilityRuleOddsNote(r),
+    slots.probabilityRuleOddsNote(r, true),
+    slots.ruleScopePlan(r, slots.ruleScopePlanWhere(r, true), true, false, 'floor'),
+    slots.ruleScopeWhatIf(r, false, true, false, 'floor'),
+    slots.ruleScopePaired('new what-if', r, false, copy.ruleScopeWorkingWhatIf, false, 'floor'),
+    slots.probabilityRuleDateWhatIfRow(r, true, 'floor'),
+    slots.analysisStyleSide('New what-if', r, 'working', 'floor'),
+    slots.analysisStylePlan(r, 'floor'),
+    slots.analysisStyleBoth(r, 'working', 'floor'),
+    slots.analysisStylePair('New what-if', 'your plan', { kind: 'none' }, 'floor'),
     ...(['ring', 'working', 'recommended'] as const).map((w) => slots.analysisStyleSide('New what-if', r, w)),
     slots.analysisStylePlan(r),
     slots.confidenceStylePlan(r),
@@ -284,8 +319,11 @@ describe('Gap 9’s U9: no R23 line claims a direction, bar Snapshot’s still-w
 
   it('"more futures run out" is the ceiling pair’s alone, where two printed counts cannot show the fall', () => {
     for (const line of neutral) expect(line, line).not.toMatch(/\b(fewer|more) futures\b/i)
-    expect(slots.ruleScopePlanLower('Guardrails', { kind: 'ceiling', state: 'on track', more: 'about 14 in 100' })).toContain(
-      'without Guardrails. With your Guardrails, about 14 in 100 more futures run out of money, which reads on track. How much Guardrails changes your spending,',
+    expect(slots.ruleScopePlanLower('Guardrails', { kind: 'ceiling', state: 'on track', more: 'about 14 in 100', few: false })).toContain(
+      'without Guardrails. With your Guardrails, your plan drops to on track: about 14 in 100 more futures run out of money. How much Guardrails changes your spending,',
+    )
+    expect(slots.ruleScopePlanLower('Guardrails', { kind: 'ceiling', state: 'on track', more: 'fewer than 1 in 100', few: true })).toContain(
+      'without Guardrails. With your Guardrails, your plan drops to on track: a few more futures run out of money, fewer than 1 in 100. How much Guardrails changes your spending,',
     )
   })
 

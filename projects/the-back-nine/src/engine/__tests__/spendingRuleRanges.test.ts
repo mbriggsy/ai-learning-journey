@@ -309,9 +309,13 @@ describe('pass 3c, on real runs: every printed end is a figure some counted year
       // the futures with someone living in the drift's year, those whose run-out year is at or before it.
       const drift = facts.drift
       if (drift !== undefined) {
-        // The after-run-out review: the age is the younger person's, by the plan's own ages.
+        // Whose age, by the plan's own ages and each future's own horizon: every person's latest of 90, 85 and 80 at which
+        // at least half the futures have someone living, then the latest of those years, the younger person's on a tie.
         const ages = params.people.map((x) => x.currentAge)
-        expect([ages[drift.person], drift.year], `${label}: whose age the drift is read at`).toEqual([Math.min(...ages), drift.age - Math.min(...ages)])
+        const half = (t: number) => t >= 0 && 2 * record.futures.filter((f) => t < f.horizon).length >= record.futures.length
+        const own = ages.flatMap((a, person) => [90, 85, 80].filter((age) => half(age - a)).slice(0, 1).map((age) => ({ person, age, year: age - a, now: a })))
+        const [whose] = own.sort((x, y) => y.year - x.year || x.now - y.now)
+        expect([drift.person, drift.age, drift.year], `${label}: whose age the drift is read at`).toEqual([whose!.person, whose!.age, whose!.year])
         const living = record.futures.filter((f) => drift.year < f.horizon)
         expect(drift.living, `${label}: the drift's living futures`).toBe(living.length)
         expect(drift.ranOutBy, `${label}: the drift's futures already run out`).toBe(living.filter((f) => f.depletionYear !== NEVER_DEPLETED && f.depletionYear <= drift.year).length)

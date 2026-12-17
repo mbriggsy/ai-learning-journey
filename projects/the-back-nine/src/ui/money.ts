@@ -58,6 +58,17 @@ export function formatDeltaDollar(deltaReal: number): string {
   return grouped.format(Math.round(v / deltaStep(v)) * deltaStep(v))
 }
 
+/** A figure printed beside the larger one it falls short of, `over` in whole dollars: {@link formatDeltaDollar}'s own step,
+ *  then the next finer until it prints under it ($125,718 beside $129,000 is "$126,000", never "$130,000"), and a dollar
+ *  under where only cents part them. Bare of "$", like its sibling. */
+export function deltaDollarUnder(deltaReal: number, over: number): string {
+  const v = Math.abs(deltaReal)
+  let step = deltaStep(v)
+  const on = () => Math.round(v / step) * step
+  while (step > 1 && on() >= over) step /= 10
+  return grouped.format(Math.min(on(), over - 1))
+}
+
 /** {@link formatDeltaDollar}'s step for a magnitude: $100 under $10,000, $1,000 under $100,000, else $10,000. */
 const deltaStep = (v: number): number => (v < 10_000 ? 100 : v < 100_000 ? 1_000 : 10_000)
 

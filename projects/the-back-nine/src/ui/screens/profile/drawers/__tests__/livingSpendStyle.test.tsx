@@ -419,7 +419,7 @@ describe('U10’s walk: what the drawer says beside each rule', () => {
     // Where the style shows once saved, under the three choices (U10's small read, L-H2 fork (a)), in Settings' own words.
     expect(dialog.querySelector('[data-spend-style-shown]')!.textContent).toBe(slots.settingsSpendRuleShown('Guardrails', false))
     expect(dialog.querySelector('[data-spend-style-shown]')!.textContent).toContain(
-      'Every other figure in B9, including those on Stress Test, is your plan with spending as entered, without Guardrails. One exception: where Guardrails lowers how many futures last,',
+      'Every other figure in B9, including those on Stress Test, is your plan with spending as entered, without Guardrails. One exception: where your plan’s count out of 10 reads lower with Guardrails,',
     )
     expect(help, 'the drawer names the tool, never B9').not.toContain('B9')
     const rule = within(dialog).getByRole('group', { name: copy.spendStyleGuardrailsLegend })

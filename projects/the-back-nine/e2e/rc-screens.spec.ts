@@ -9822,7 +9822,7 @@ test.describe(`Gap 9's U9 · R23's line at his window (${REAL.width}×${REAL.hei
     await expect(page.locator('[data-half="compared"] [data-row-kind="rule"]'), 'your plan keeps its own rule row').toHaveCount(1)
   })
 
-  test('?seed=dateguardrails: Snapshot’s line names the date’s place on Probability; Odds by stop year says each bar is as entered; Blueprint → Goals carries the line', async ({ page }) => {
+  test('?seed=dateguardrails: Snapshot’s line names the date’s place on Probability; Odds by stop year says each bar is without the rule; Blueprint → Goals carries the line', async ({ page }) => {
     test.setTimeout(FINAL_TIER_MS + 150_000)
     await gotoSeedFinal(page, 'dateguardrails')
     const snap = page.locator('[data-ring-card] [data-rule-scope]')
@@ -9834,7 +9834,8 @@ test.describe(`Gap 9's U9 · R23's line at his window (${REAL.width}×${REAL.hei
     await assertOneVisibleCaveat(page, REAL.height)
     await toProbability(page, 'dateguardrails')
     await openOdds(page)
-    await assertRuleLineShown(page, page.locator('main.result').getByText(slots.probabilityRuleOddsNote(copy.spendStyleGuardrails), { exact: true }), 'dateguardrails odds notes')
+    // Its essentials have their own date, so the chart draws both series and the note says what is true of either.
+    await assertRuleLineShown(page, page.locator('main.result').getByText(slots.probabilityRuleOddsNote(copy.spendStyleGuardrails, true), { exact: true }), 'dateguardrails odds notes')
     // Blueprint → Goals prints the answer's date lead in its stop tile: the line rides its notes (part B's carry-over).
     await page.evaluate(() => (window.location.hash = '#/profile/blueprint'))
     await page.getByRole('tab', { name: copy.shellPageGoals }).click()

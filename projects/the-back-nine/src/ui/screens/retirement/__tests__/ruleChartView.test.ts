@@ -942,6 +942,15 @@ describe('U10’s fix round 2, section B', () => {
       expect(v.lead).toContain('In this rough market, these charts start in history’s 1973, the first year of its 1973–74 stock market drop.')
     })
 
+    it('a plan dated only on the essentials: the lead names that date for what it is, and the stopgap the spending Stress Test reads there', () => {
+      const l = at(9)
+      const i = chart(l, 'rough', true)
+      const v = guard({ ...i, rows: { ...i.rows, meta: { ...i.rows.meta, track: 'floor' } } })
+      expect(v.lead).toContain('Both charts start in 2035, your date on the essentials alone.')
+      expect(v.metrics).toContain('Stress Test’s “Market drop at retirement” tests a fall in the year work stops with your plan on the essentials alone, without Guardrails; no page yet shows that test with Guardrails.')
+      expect(JSON.stringify([v.lead, v.metrics])).not.toMatch(/as entered, without|spending as entered/)
+    })
+
     it('a plan whose stop is this year (datencguardrails, k = 0) and a retired plan carry none of it', () => {
       for (const [key, working] of [['datencguardrails', true], ['budgetguardrails', false]] as const) {
         const v = guard(chart(lane(key), 'rough', working))
@@ -1800,7 +1809,10 @@ describe('a future where the plan as entered runs out (the key figure’s counci
       enteredLivingPaid: both({ fromYear: year(0), living: paid }),
     })
     const end = (rows: Parameters<typeof inputOf>[1]) => key(guard(inputOf(GUARDRAILS, rows, 'steady')))[0]!.split(`${SOURCE}: `)[1]
-    expect(end(lane(4, [60_000, 60_000, 60_000, 60_000, 25_000, 34_100, 34_100]))).toBe(`in ${year(6)} about $12,000 with Guardrails and about $34,000 with the spending you entered, where your plan has $60,000 for living.`)
+    // The plan as entered's run-out year, 4, paid less than its last: its one year under it, named.
+    expect(end(lane(4, [60_000, 60_000, 60_000, 60_000, 25_000, 34_100, 34_100]))).toBe(
+      `in ${year(6)} about $12,000 with Guardrails and about $34,000 with the spending you entered, where your plan has $60,000 for living. With the spending you entered, the lowest year is ${year(4)}, when the money runs out: about $25,000, where your plan has $60,000 for living.`,
+    )
     // Apart by less than the line prints: one figure, once.
     expect(end(lane(4, [60_000, 60_000, 60_000, 60_000, 25_000, 12_300, 12_300]))).toBe(`about $12,000 in ${year(6)} either way, where your plan has $60,000 for living.`)
     // Out in year 6 itself: that year's $25,000 is not other income alone.
@@ -2146,7 +2158,7 @@ describe('a figure entered for two is never credited to the household as typed f
   })
 })
 
-describe('the key figure says what its last year alone hides: the years that leave nothing for living and the lowest of the rest (the whole-file review, 2026-12-16)', () => {
+describe('the key figure says what its last year alone hides: the years that leave nothing for living, and how many paid under it (the whole-file review and the adversaries over its fixes, 2026-12-16)', () => {
   const FC: SpendingRule = { style: 'floor-and-ceiling', lowerShare: 0.15, upperShare: 0.2, holdFigureReal: 40_000 }
   const both = <T,>(v: T) => ({ steady: v, rough: v })
   const out = (t: number): LedgerYearRow => ({ ...ROW(t, {}), ranOut: true }) as LedgerYearRow
@@ -2168,30 +2180,49 @@ describe('the key figure says what its last year alone hides: the years that lea
   const WHY_ONE = 'Your other income that year is no more than its tax, health costs and any loan payments, and what it falls short by isn’t worked out here.'
   const WHY = 'Your other income in those years is no more than their tax, health costs and any loan payments, and what it falls short by isn’t worked out here.'
   const HAS = 'where your plan has $60,000 for living.'
+  /** Several years under the last one, `t`, the lowest in year `low`. */
+  const lower = (n: number, t: number, low: number, more = false) => `${n} ${more ? 'more ' : ''}years leave less for living than ${year(t)} does, the least in ${year(low)}`
+  const OUT = ', when the money runs out'
 
   it('years that pay nothing, by name: once where both sides’ match, in both forms where the rule runs out; more than three as a span', () => {
-    // Out in year 3 ($30,000), nothing in years 4 and 5, then $12,300 and $40,000 in the plan's last year, 7.
+    // Out in year 3 ($30,000), nothing in years 4 and 5, then $12,300 and $40,000 in the plan's last year, 7. So two more
+    // years, 3 and 6, pay under year 7's, and year 6 is the lowest: a named year of nothing never stands for them.
     const ruled = [30_000, 0, 0, 12_300, 40_000]
     const none = `In ${year(4)} and ${year(5)} nothing is left for living`
-    expect(after(lane(ruled, { out: 3, paid: [30_000, 0, 0, 12_300, 40_000] }))).toBe(`: about $40,000 in ${year(7)} either way, ${HAS} ${none}, either way. ${WHY}`)
-    expect(after(lane(ruled))).toBe(`. In ${year(7)} that is about $40,000, ${HAS} ${none}. ${WHY}`)
+    expect(after(lane(ruled, { out: 3, paid: [30_000, 0, 0, 12_300, 40_000] }))).toBe(`: about $40,000 in ${year(7)} either way, ${HAS} ${none}, either way. ${WHY} ${lower(2, 7, 6, true)}: about $12,000 either way, ${HAS}`)
+    expect(after(lane(ruled))).toBe(`. In ${year(7)} that is about $40,000, ${HAS} ${none}. ${WHY} ${lower(2, 7, 6, true)}: about $12,000, ${HAS}`)
     // One year; then four in a row, and a gap between them.
-    expect(after(lane([30_000, 0, 12_300, 40_000]))).toBe(`. In ${year(6)} that is about $40,000, ${HAS} In ${year(4)} nothing is left for living. ${WHY_ONE}`)
-    expect(after(lane([30_000, 0, 0, 0, 0, 40_000]))).toContain(` From ${year(4)} to ${year(7)} nothing is left for living. ${WHY}`)
+    expect(after(lane([30_000, 0, 12_300, 40_000]))).toBe(`. In ${year(6)} that is about $40,000, ${HAS} In ${year(4)} nothing is left for living. ${WHY_ONE} ${lower(2, 6, 5, true)}: about $12,000, ${HAS}`)
+    expect(after(lane([30_000, 0, 0, 0, 0, 40_000]))).toContain(` From ${year(4)} to ${year(7)} nothing is left for living. ${WHY} One more year leaves less than ${year(8)} does: ${year(3)}${OUT}, about $30,000, ${HAS}`)
     expect(after(lane([30_000, 0, 9_000, 0, 0, 0, 40_000]))).toContain(` In ${year(4)} and each year from ${year(6)} to ${year(8)} nothing is left for living. ${WHY}`)
     // Floor and Ceiling's chart reads the same.
     expect(line(floorCeilingChart(inputOf(FC, lane(ruled), 'rough'))!)).toContain(` ${none}. ${WHY}`)
   })
 
-  it('the lowest later year, where it prints under the last: named with its own figure; never the run-out year, and not where the two print alike', () => {
-    // Later years $14,400, $12,107 and $16,678: the last prints $17,000, the lowest $12,000 (year 5).
+  it('how many years paid under the last one and print so, with the lowest named, the run-out year among them; one alone is the lowest year; none where they print alike', () => {
+    // Out in year 3 ($5,000), then $14,400 and $12,107, and $16,678 in the last: it prints $17,000, the three before it less,
+    // and the run-out year is the lowest, so no later year may be named as that over it.
     const ruled = [5_000, 14_400, 12_107, 16_678]
-    const LOW = `The lowest year after the money runs out is ${year(5)}: about $12,000`
-    // The run-out year paid less ($5,000), partly from the last savings: no yearly level, so never the one named.
-    expect(after(lane(ruled, { out: 3, paid: ruled }))).toBe(`: about $17,000 in ${year(6)} either way, ${HAS} ${LOW} either way, ${HAS}`)
-    expect(after(lane(ruled))).toBe(`. In ${year(6)} that is about $17,000, ${HAS} ${LOW}, ${HAS}`)
+    expect(after(lane(ruled, { out: 3, paid: ruled }))).toBe(`: about $17,000 in ${year(6)} either way, ${HAS} ${lower(3, 6, 3)}${OUT}: about $5,000 either way, ${HAS}`)
+    expect(after(lane(ruled))).toBe(`. In ${year(6)} that is about $17,000, ${HAS} ${lower(3, 6, 3)}${OUT}: about $5,000, ${HAS}`)
+    // The run-out year over them ($30,000): the two later years, year 5 the lowest.
+    expect(after(lane([30_000, 14_400, 12_107, 16_678]))).toBe(`. In ${year(6)} that is about $17,000, ${HAS} ${lower(2, 6, 5)}: about $12,000, ${HAS}`)
+    // One year alone, a later one; and the run-out year alone.
+    expect(after(lane([30_000, 12_107, 16_678]))).toBe(`. In ${year(5)} that is about $17,000, ${HAS} The lowest year after the money runs out is ${year(4)}: about $12,000, ${HAS}`)
+    expect(after(lane([5_000, 40_000, 16_678]))).toBe(`. In ${year(5)} that is about $17,000, ${HAS} The lowest year is ${year(3)}${OUT}: about $5,000, ${HAS}`)
     // $12,600 and $13,310 both print $13,000; a lower year that IS the last is the close's own.
-    for (const quiet of [[30_000, 12_600, 13_310], [30_000, 13_310, 12_000], [30_000, 11_979, 11_770]]) expect(line(guard(inputOf(GUARDRAILS, lane(quiet), 'steady')))).not.toMatch(/lowest|nothing is left/)
+    for (const quiet of [[30_000, 12_600, 13_310], [30_000, 13_310, 12_000], [30_000, 11_979, 11_770]]) expect(line(guard(inputOf(GUARDRAILS, lane(quiet), 'steady')))).not.toMatch(/lower than|lowest|nothing is left/)
+  })
+
+  it('the lowest year’s plan figure is its own year’s, never the last year’s, and says who is living in it', () => {
+    // Paid $30,000, $12,000 and $40,000 of $60,000, $62,000 and $46,500 in years 3, 4 and 5; the first death in year 5.
+    const meta: TableMeta = { ...META, route: 'spine', people: META.people.map((p, i) => (i === 0 ? p : { ...p, lastAge: p.currentAge + 4 })) }
+    const of = (paid: readonly number[], asked: number[]) => ({ ...lane(paid, { out: 3, paid }), meta, enteredLivingFromRuleRunOut: both({ fromYear: year(3), living: asked }) })
+    expect(after(of([30_000, 12_000, 40_000], [60_000, 62_000, 46_500]))).toBe(
+      `: about $40,000 in ${year(5)} either way, where your plan has $46,500 for one of you. ${lower(2, 5, 4)}: about $12,000 either way, where your plan has $62,000 for living.`,
+    )
+    // A lowest year paid in full prints the plan's figure for it ($12,700 of $12,700), never $13,000.
+    expect(after(of([30_000, 12_700, 40_000], [60_000, 12_700, 46_500]))).toContain(`the least in ${year(4)}: about $12,700 either way, where your plan has $12,700 for living.`)
   })
 
   it('each side by name where the two differ, and a year a side still had money in is never called its own', () => {
@@ -2199,26 +2230,34 @@ describe('the key figure says what its last year alone hides: the years that lea
     // year 4 the two pay alike: nothing, $12,300, $40,000.
     const ruled = [30_000, 0, 12_300, 40_000]
     expect(after(lane(ruled, { out: 2, paid: [25_000, 0, 0, 12_300, 40_000] }))).toBe(
-      `: about $40,000 in ${year(6)} either way, ${HAS} With Guardrails, nothing is left for living in ${year(4)}; with the spending you entered, in ${year(3)} and ${year(4)}. ${WHY}`,
+      `: about $40,000 in ${year(6)} either way, ${HAS} With Guardrails, nothing is left for living in ${year(4)}; with the spending you entered, in ${year(3)} and ${year(4)}. ${WHY} ${lower(2, 6, 5, true)}: about $12,000 either way, ${HAS}`,
     )
-    // The plan as entered out in year 4, when the rule's year pays nothing: that nothing is the rule's alone.
+    // The plan as entered out in year 4, when the rule's year pays nothing: that nothing is the rule's alone, so its other
+    // two years are "more" and the plan as entered's are not.
     expect(after(lane(ruled, { out: 4, paid: [25_000, 12_300, 40_000] }))).toBe(
-      `: about $40,000 in ${year(6)} either way, ${HAS} With Guardrails, nothing is left for living in ${year(4)}. ${WHY_ONE} With the spending you entered, the lowest year after the money runs out is ${year(5)}: about $12,000, ${HAS}`,
+      `: about $40,000 in ${year(6)} either way, ${HAS} With Guardrails, nothing is left for living in ${year(4)}. ${WHY_ONE} With Guardrails, ${lower(2, 6, 5, true)}: about $12,000, ${HAS} With the spending you entered, ${lower(2, 6, 5)}: about $12,000, ${HAS}`,
     )
-    // Two lowest years: the rule's year 4, the plan as entered's year 3 (out in year 2).
+    // Two counts and two lowest years: the rule's three, year 4 the lowest; the plan as entered's four (out in year 2), year 3.
     expect(after(lane([30_000, 9_000, 12_300, 40_000], { out: 2, paid: [25_000, 8_000, 9_000, 12_300, 40_000] }))).toBe(
-      `: about $40,000 in ${year(6)} either way, ${HAS} With Guardrails, the lowest year after the money runs out is ${year(4)}: about $9,000, ${HAS} With the spending you entered, it is ${year(3)}: about $8,000, ${HAS}`,
+      `: about $40,000 in ${year(6)} either way, ${HAS} With Guardrails, ${lower(3, 6, 4)}: about $9,000, ${HAS} With the spending you entered, ${lower(4, 6, 3)}: about $8,000, ${HAS}`,
     )
     // The plan as entered out in year 1 and nothing in year 2, a year the rule still had money for: it is named all the same.
     expect(after(lane([30_000, 9_000, 8_000], { out: 1, paid: [25_000, 0, 9_000, 9_000, 8_000] }))).toBe(`: about $8,000 in ${year(5)} either way, ${HAS} With the spending you entered, nothing is left for living in ${year(2)}. ${WHY_ONE}`)
-    // The same lowest year, but a year after the plan as entered's own run-out left nothing: never "either way" over it.
+    // Each side's own run-out year the lowest ($6,000 in year 3; $2,605 in year 2), after a year the plan as entered left
+    // nothing in: each by its name.
     const apart = after(lane([6_000, 13_867, 13_590, 40_000], { out: 2, paid: [2_605, 0, 13_867, 13_590, 40_000] }))
-    expect(apart).toContain(` With the spending you entered, nothing is left for living in ${year(3)}. ${WHY_ONE} With Guardrails, the lowest year after the money runs out is ${year(5)}: about $14,000, ${HAS}`)
+    expect(apart).toBe(
+      `: about $40,000 in ${year(6)} either way, ${HAS} With the spending you entered, nothing is left for living in ${year(3)}. ${WHY_ONE} With Guardrails, ${lower(3, 6, 3)}${OUT}: about $6,000, ${HAS} With the spending you entered, ${lower(3, 6, 2, true)}${OUT}: about $2,600, ${HAS}`,
+    )
+    // One lowest year on both sides, the run-out year of one alone (the rule's year 3): never "either way".
+    expect(after(lane([2_605, 40_000], { out: 2, paid: [50_000, 2_605, 40_000] }))).toBe(
+      `: about $40,000 in ${year(4)} either way, ${HAS} With Guardrails, the lowest year is ${year(3)}${OUT}: about $2,600, ${HAS} With the spending you entered, the lowest year after the money runs out is ${year(3)}: about $2,600, ${HAS}`,
+    )
   })
 
-  it('a run-out year that pays nothing: named, with no last savings in it, and the lowest year after it said as after it', () => {
+  it('a run-out year that pays nothing: named, with no last savings in it, and the years under the last one counted beside it', () => {
     const ruled = [0, 12_378, 12_107, 33_829, 16_678]
-    expect(after(lane(ruled, { out: 3, paid: ruled }))).toBe(`: about $17,000 in ${year(7)} either way, ${HAS} In ${year(3)} nothing is left for living, either way. ${WHY_ONE} The lowest year after that is ${year(5)}: about $12,000 either way, ${HAS}`)
+    expect(after(lane(ruled, { out: 3, paid: ruled }))).toBe(`: about $17,000 in ${year(7)} either way, ${HAS} In ${year(3)} nothing is left for living, either way. ${WHY_ONE} ${lower(2, 7, 5, true)}: about $12,000 either way, ${HAS}`)
     // $12,378 + $12,107 + $33,829 + $16,678 = $74,992, on $1,000.
     const alone = line(guard(inputOf(GUARDRAILS, lane(ruled), 'steady')))
     expect(alone).toContain(`With Guardrails the money runs out in ${year(3)}, and living spending over those same years adds up to about $75,000, from ${PAID}. In ${year(7)} that is about $17,000`)
@@ -2233,6 +2272,31 @@ describe('the key figure says what its last year alone hides: the years that lea
     expect(b.split('with the spending you entered.')[1]).toBe(` After the money runs out, living spending comes from ${PAID}. From ${year(3)} to ${year(6)} nothing is left for living, either way. ${WHY} In ${year(6)} your plan has $60,000 for living.`)
     const a = line(guard(inputOf(GUARDRAILS, lane([0, 0, 0, 0]), 'steady')))
     expect(a.split(`runs out in ${year(3)}`)[1]).toBe(`, and living spending over those same years adds up to nothing. From ${year(3)} to ${year(6)} nothing is left for living. ${WHY} In ${year(6)} your plan has $60,000 for living.`)
+  })
+
+  it('where the rule lasts, the plan as entered’s run-out year is one of its years with nothing', () => {
+    // Out in year 1, which pays nothing, as year 2, the last, does.
+    const rows = { ...fixtureRows(drawn), enteredRanOut: both(year(1)), enteredLivingPaid: both({ fromYear: year(0), living: [60_000, 0, 0] }) }
+    expect(line(guard(inputOf(GUARDRAILS, rows, 'steady'))).split(PAID)[1]).toBe(`. In ${year(1)} and ${year(2)} nothing is left for living. ${WHY} In ${year(2)} your plan has $60,000 for living.`)
+  })
+
+  it('years the plan itself has nothing for: never called a shortfall; they close the line in place of the last year’s figure, in all three forms', () => {
+    // Every budget line ends before year 6 of 8: $60,000 asked for in years 3 to 5, $0 from 6 on, paid $20,000 and $14,000 after
+    // a run-out year of $30,000.
+    const ruled = [30_000, 20_000, 14_000, 0, 0, 0]
+    const asked = { enteredLivingFromRuleRunOut: both({ fromYear: year(3), living: [60_000, 60_000, 60_000, 0, 0, 0] }) }
+    const CLOSE = ` In ${year(6)}, ${year(7)} and ${year(8)} your plan has nothing for living.`
+    expect(after({ ...lane(ruled, { out: 3, paid: ruled }), ...asked })).toBe(`.${CLOSE}`)
+    expect(after({ ...lane(ruled), ...asked })).toBe(`.${CLOSE}`)
+    // A what-if's own words; and a year before them that leaves nothing of the $60,000 its plan has keeps its sentence.
+    expect(after({ ...lane([30_000, 20_000, 0, 0, 0, 0]), ...asked }, { self: 'this what-if' })).toBe(`. In ${year(5)} nothing is left for living. ${WHY_ONE}${CLOSE.replace('your plan', 'this what-if')}`)
+    // Four and more read as a span. And where the rule lasts, over the chart's own rows ($0 asked for in year 2).
+    expect(after({ ...lane([30_000, 0, 0, 0, 0]), enteredLivingFromRuleRunOut: both({ fromYear: year(3), living: [60_000, 0, 0, 0, 0] }) })).toBe(`. From ${year(4)} to ${year(7)} your plan has nothing for living.`)
+    const lasts = { ...fixtureRows(drawn.map((r, t) => (t === 2 ? ROW(2, { test: TEST(1), livingTaken: 0, livingEntered: 0 }) : r))), enteredRanOut: both(year(1)), enteredLivingPaid: both({ fromYear: year(0), living: [60_000, 25_000, 0] }) }
+    expect(line(guard(inputOf(GUARDRAILS, lasts, 'steady'))).split(PAID)[1]).toBe(`. In ${year(2)} your plan has nothing for living.`)
+    // The rule out in the plan's last year, one its plan has nothing for: no "$0", and no last of the savings in a year that paid nothing.
+    const last = line(guard(inputOf(GUARDRAILS, { ...lane([0]), enteredLivingFromRuleRunOut: both({ fromYear: year(3), living: [0] }) }, 'steady')))
+    expect(last.endsWith(` In the plan’s last year, ${year(3)}, your plan has nothing for living. With Guardrails the money runs out that year.`)).toBe(true)
   })
 
   it('a blank out-of-pocket medical card: "health premiums", and any medical counted in the spending figure still to pay, in all three forms (Probability’s own words)', () => {
@@ -2261,13 +2325,23 @@ describe('the key figure says what its last year alone hides: the years that lea
       ...lane([30_000, 60_000, ruled], { out: 3, paid: [30_000, 60_000, 46_500] }),
       enteredLivingFromRuleRunOut: both({ fromYear: year(3), living: [60_000, 60_000, 46_500] }),
     })
-    expect(after(alone(46_500))).toBe(`: about $46,500 in ${year(5)} either way, where your plan has $46,500 for living.`)
-    expect(after(alone(51_150))).toBe(`: in ${year(5)} about $51,000 with Guardrails and about $46,500 with the spending you entered, where your plan has $46,500 for living.`)
+    // The run-out year's $30,000 is the one year under either.
+    const LOWEST = ` The lowest year is ${year(3)}${OUT}: about $30,000 either way, ${HAS}`
+    expect(after(alone(46_500))).toBe(`: about $46,500 in ${year(5)} either way, where your plan has $46,500 for living.${LOWEST}`)
+    expect(after(alone(51_150))).toBe(`: in ${year(5)} about $51,000 with Guardrails and about $46,500 with the spending you entered, where your plan has $46,500 for living.${LOWEST}`)
     // Under the plan by more than its rounding: its own step, as before ($43,660 is $44,000).
     expect(after(alone(43_660))).toContain(`in ${year(5)} about $44,000 with Guardrails`)
     // The step-down note's figure too: $46,500 paid, where one of them has $46,500 for the year.
     const meta: TableMeta = { ...META, route: 'spine', people: META.people.map((p, i) => (i === 0 ? p : { ...p, lastAge: p.currentAge + 4 })) }
     expect(guard(inputOf(GUARDRAILS, { ...alone(46_500), meta }, 'steady')).spendNotes).toContain(`In ${year(5)} one of you is on your own. With the spending you entered, that year paid about $46,500, where your plan has $46,500 for one of you.`)
+  })
+
+  it('a year paid less than the plan has never prints at its figure: the next finer step until it prints under it', () => {
+    // $125,718 of $129,000 rounds to $130,000 on $10,000, so it prints on $1,000; $128,960 rounds to $129,000 there too, so on
+    // $100 to $129,000 again, and on $10; 40 cents short is a dollar under. $124,000 rounds under $129,000 on its own step.
+    const of = (paid: number) => ({ ...lane([30_000, 172_000, paid], { out: 3, paid: [30_000, 172_000, paid] }), enteredLivingFromRuleRunOut: both({ fromYear: year(3), living: [172_000, 172_000, 129_000] }) })
+    for (const [paid, said] of [[125_718, '126,000'], [128_960, '128,960'], [128_999.6, '128,999'], [124_000, '120,000'], [129_000, '129,000']] as const)
+      expect(after(of(paid)), String(paid)).toContain(`: about $${said} in ${year(5)} either way, where your plan has $129,000 for living.`)
   })
 
   it('both out in one year, the first death later: the note says what that year paid, never the ask alone; a death in or before that run-out keeps the ask', () => {
@@ -2302,6 +2376,6 @@ describe('the key figure says what its last year alone hides: the years that lea
     const ruled = rows.ruleLivingFromRunOut!.steady!
     expect([ruled.fromYear, rows.enteredRanOut!.steady, ...ruled.living.slice(0, 3).map((v) => Math.round(v * 100) > 0)], 'both out in 2033, the first dollar for living in 2035').toEqual([2033, 2033, false, false, true])
     const said = line(guard({ ...inputOf(l.settings, rows, 'steady'), lineEnds: l.lineEnds, medicalBlank: l.medicalBlank }))
-    expect(said).toMatch(/: about \$23,000 in 2058 either way, where your plan has \$55,500 for one of you\. In 2033 and 2034 nothing is left for living, either way\. Your other income in those years is no more than their tax, health costs and any loan payments, and what it falls short by isn’t worked out here\.$/)
+    expect(said).toMatch(/: about \$23,000 in 2058 either way, where your plan has \$55,500 for one of you\. In 2033 and 2034 nothing is left for living, either way\. Your other income in those years is no more than their tax, health costs and any loan payments, and what it falls short by isn’t worked out here\. 2 more years leave less for living than 2058 does, the least in 2036: about \$18,000 either way, where your plan has \$74,000 for living\.$/)
   })
 })

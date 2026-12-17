@@ -87,7 +87,7 @@ export function ProfilePages({ screen, draft, model, readOnly, headingRef, agedB
   const blueprint = useMemo(
     () =>
       screen === 'profile-blueprint'
-        ? blueprintView({ draft, tab: bpTab, readOnly, agedBalancesYear, balancesYear, answer, refiguring, anchor, hidden: hiddenSet, ruleClause: planRuleScope(answer) })
+        ? blueprintView({ draft, tab: bpTab, readOnly, agedBalancesYear, balancesYear, answer, refiguring, anchor, hidden: hiddenSet, ruleClause: planRuleScope(answer, true, false, true) })
         : null,
     [screen, draft, bpTab, readOnly, agedBalancesYear, balancesYear, answer, refiguring, anchor, hiddenSet],
   )

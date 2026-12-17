@@ -11,7 +11,7 @@
 ## The words as they stand (2026-12-16, the pilot, on nine more cold reads; no third sitting)
 
 - **The lead:** "On the line: 7 of 10 futures your plan covers with spending as entered. With your Guardrails, off track: the money lasts in 4 of 10."
-- **The ceiling pair:** "More than covered: better than 9 in 10 futures your plan covers with spending as entered. With your Guardrails, about 14 in 100 more futures run out of money, which reads on track."
+- **The ceiling pair:** "More than covered: better than 9 in 10 futures your plan covers with spending as entered. With your Guardrails, it drops to on track: about 14 in 100 more futures run out of money." Under 1 in 100: "…it drops to on track: a few more futures run out of money, fewer than 1 in 100." (b9-112). On Snapshot, "your plan drops to on track", since no sentence before it there names the plan.
 - **Snapshot:** "Every figure on this page uses spending as entered, without Guardrails. With your Guardrails, off track: the money lasts in 4 of 10 futures. How much Guardrails changes your spending …".
 - **The held form:** the count form under every state but "More than covered", both rules (it measures 1,034.9 to 1,085.4 px of 1,152).
 
@@ -27,7 +27,7 @@ saves. The non-lower lead is unchanged (", without Guardrails.").
 **Read cold again the same day** (run `wf_a48c593c-bf6`, the same nine seats): all nine take the rule for "something this
 couple chose" (none did before "your") and all nine say it makes the money last in fewer futures. The main form has no
 stumble of its own left. **The ceiling form has one, in all six of its reads:** "…run out of money, which reads on track"
-sounds as if running out is on track. Its fix is written on the register's entry. What every household still meets is the big
+sounds as if running out is on track. Its fix is the words above, built the same day (b9-112); six more seats on `healthss` at 8% and 6% all know the rule is theirs and that it lowers the count, and none read the fall as good news or running out as on track. What every household still meets is the big
 ring, which shows the count without the rule: that is the Tier 3 entry, and his.
 
 ## The second sitting, the same day: the words (council `wf_d078584f-b5d`, 7 of 10, executed)

@@ -192,7 +192,7 @@ function buildFloorReading(distribution: Distribution): Headline | undefined {
 /** The spending rule's reading as a screen shows it (map gap 9; R11, R13, R14, R16; {@link SpendingRuleSummary}): the
  *  joint {@link buildHeadline} grammar applied to the RULE pass's fraction, so the rule's row speaks the same
  *  vocabulary ("X of 10", the ceiling's words) as the headline, with R13's facts reduced by the one reducing function
- *  from this run's own rule pass, its own entered run-out years and its own people's ages (fact 1 reads the younger's).
+ *  from this run's own rule pass, its own entered run-out years and its own people's ages (fact 1 picks whose).
  *  Reported, never ranked: the headline, the dollar and the solver stay on the plan as entered. Undefined with no rule (presence-keyed); an unread reading passes through with its reason. The identical
  *  quantize → band → 9-cap pipeline; `already-failing` keys to the rule pass's OWN run-out years, as the essentials
  *  reading's does to its own. */

@@ -2116,6 +2116,29 @@ describe('the reading, reduced to the four facts (R13, R14; KTD7)', () => {
     expect(() => facts([])).toThrow(/no person’s age/)
   })
 
+  it('facts 1 and 4 never read a year earlier than the older person’s own: where the younger’s 90 holds under half the futures and the older one’s holds them, the older one’s 90 is read; in one year, the younger’s', () => {
+    // Beside a person of 60 (90 in year 30), one of 57 is 90 in year 33 and 85 in year 28; one of 55 is 90 in year 35 and
+    // 85 in year 30. Two of the five futures are living in years 33 and 35, four in year 30, all five in year 28.
+    const r = read({
+      style: 'floor-and-ceiling',
+      cuts: [0, 0, 0, 0, 0],
+      cutsAfterDeath: [0, 0, 0, 0, 0],
+      livingCountByYear: byYear(5, { 30: 4, 33: 2, 35: 2 }),
+      medianRatioByYear: byYear(0.95, { 30: 0.8, 33: 0.6, 35: 0.5 }),
+      ranOutByYear: byYear(0, { 30: 1, 31: 1, 32: 1, 33: 1, 34: 1, 35: 1 }),
+      survivorCountByYear: byYear(0, { 28: 2, 30: 3, 33: 2 }),
+      survivorMedianRatioByYear: byYear(RULE_NO_VALUE, { 28: 0.9, 30: 0.75, 33: 0.55 }),
+      survivorRanOutByYear: byYear(0, { 30: 1, 33: 1 }),
+    })
+    const facts = (ages: readonly number[]) => reduceRuleFacts(r, ages, ENTERED)
+    const at30 = { year: 30, ratio: 0.8, living: 4, ranOutBy: 1 }
+    expect(facts([60, 57]).drift, 'the older person listed first').toEqual({ person: 0, age: 90, ...at30 })
+    expect(facts([57, 60]).drift, 'the older person listed second').toEqual({ person: 1, age: 90, ...at30 })
+    expect(facts([60, 57]).survivorDrift, 'fact 4 in the same year').toEqual({ ratio: 0.75, futures: 3, ranOutBy: 1, limit: undefined })
+    // The younger's 85 and the older one's 90 fall in one year: the younger's.
+    expect(facts([60, 55]).drift, 'a tie').toEqual({ person: 1, age: 85, ...at30 })
+  })
+
   it('U11 round 1, item E1: the drift carries how many of the futures its median is over had run out by its year, read at the drift’s own year', () => {
     // Read off the fixture's rows: at 90 (year 30) three futures are living; future 1 ran out in year 28 (at or before
     // 30), future 3 in year 33 (after it). So one of the three sits in the median at what its year paid.

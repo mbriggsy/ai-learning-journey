@@ -1749,7 +1749,8 @@ export interface SpendingRuleFacts {
   readonly futures: number
   /** FACT 1, the drift: the typical future's living spending under the rule against the plan, at the latest of the
    *  YOUNGER person's 90, 85 and 80 at which at least half the futures still have someone living (the after-run-out review:
-   *  it was the first person's, whose 90 can leave a younger spouse most of the plan). `person`: whose age that is, the
+   *  it was the first person's, whose 90 can leave a younger spouse most of the plan), or at the older person's where
+   *  theirs falls in a later year. `person`: whose age that is, the
    *  person's place in the plan (the first's where the two ages are alike, and for a household of one), so the words name
    *  them and no screen works it out. `living` is how many futures the median is over. `ranOutBy` is how many of those `living` futures had already run out by that
    *  year (a run-out year at or before it, `SpendingRuleRead.ranOutByYear`): each sits in the median at what its year

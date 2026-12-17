@@ -1459,6 +1459,55 @@ describe('R23 on the comparing tabs (gap 9’s U9)', () => {
     expect(gone.kind === 'words' && gone.words.startsWith(`In the steady market, with spending as entered, the money runs out in ${START} on your plan, and the years shown stop there`)).toBe(true)
   })
 
+  it('a plan dated only on the essentials (the track `floor`): every run of it is said on the essentials alone, never “with spending as entered”, which such a plan can run out on years sooner', () => {
+    const k = 8
+    const FLOOR: TableMeta = { ...RETIRED.meta, track: 'floor' }
+    const plan = (rows: readonly LedgerYearRow[], holds: RunSide['holds']): Partial<AnalysisInput> => ({ working: true, compared: { ...side('compared', ready(rows, FLOOR)), plan: true, ...(holds !== undefined ? { holds } : {}) } })
+    const said = (v: object): string => JSON.stringify(v)
+    const ON = 'on the essentials alone'
+    for (const chart of ['income:compared', 'rate:compared', 'spending:compared'] as const) {
+      const lasts = retirementDetailsView({ ...input({ ...plan(RETIRED.rows, G), future: 'rough' }), chart })
+      const out = retirementDetailsView({ ...input(plan(ranOutAt(RETIRED.rows, k), G)), chart })
+      if (lasts.kind !== 'years' || out.kind !== 'years') throw new Error(chart)
+      expect(lasts.metrics[1], chart).toBe('On the essentials alone, no year runs out of money in the rough market.')
+      expect(out.metrics[1]!.startsWith(`In the steady market, ${ON}, the money runs out in ${START + k}, at `), out.metrics[1]).toBe(true)
+      expect(lasts.notes, chart).toContain(`This chart draws your plan ${ON}, without Guardrails.`)
+      for (const v of [lasts, out]) expect(said(v), chart).not.toContain('spending as entered')
+      // With no style its sentence carries no scope, as before.
+      const bare = retirementDetailsView({ ...input({ ...plan(RETIRED.rows, undefined), future: 'rough' }), chart })
+      expect(bare.kind === 'years' && bare.metrics[1]).toBe('No year runs out of money in the rough market.')
+    }
+    const gone = retirementDetailsView({ ...input(plan(ranOutAt(RETIRED.rows, 0), G)), chart: 'income:compared' })
+    expect(gone.kind === 'words' && gone.words.startsWith(`In the steady market, ${ON}, the money runs out in ${START} on your plan`)).toBe(true)
+    expect(comparisonsView({ ...input(plan(RETIRED.rows, G)), chart: 'assets' })).toMatchObject({ notes: expect.arrayContaining([`This chart draws your plan ${ON}, without Guardrails.`]) })
+    // Two sides, both on that track: the what-if's line, both sides' line, the style-and-other lead, KTD16's line, the run-out note.
+    const two = (alt: RunSide['holds'], x: Partial<AnalysisInput> = {}, rows = RETIRED.rows): Partial<AnalysisInput> => ({
+      ...plan(RETIRED.rows, G),
+      alternative: { ...side('alternative', ready(rows, FLOOR)), ...(alt !== undefined ? { holds: alt } : {}) },
+      ...x,
+    })
+    expect(notesOf(two(FC))).toContain(`New what-if’s charts are drawn ${ON}, without Floor and Ceiling. While you’re still working, no what-if is read with a spending rule.`)
+    expect(notesOf(two(G)).some((n) => n.startsWith(`Both sides’ charts are drawn ${ON}, without Guardrails.`))).toBe(true)
+    const lead = comparisonsView({ ...input(two(FC, { styleAndOther: true })), chart: 'assets' })
+    expect('lead' in lead && lead.lead).toBe(`New what-if and your plan also differ in how spending reacts to the markets. These charts draw both ${ON}, so they leave that change out. While you’re still working, no what-if is read with a spending rule.`)
+    const even = comparisonsView({ ...input(two(FC, { styleOnly: { kind: 'date-what-if' } })), chart: 'assets' })
+    expect('metric' in even && even.metric).toContain(`These charts draw both ${ON}, so no difference shows here.`)
+    const ended = retirementDetailsView({ ...input(two(FC, {}, ranOutAt(RETIRED.rows, k))), chart: 'spending-comparison' })
+    expect('notes' in ended && ended.notes.some((n) => n.startsWith(`In the steady market, ${ON}, the money runs out in ${START + k} on new what-if`))).toBe(true)
+    for (const v of [lead, even, ended]) expect(said(v)).not.toContain('spending as entered')
+  })
+
+  it('two sides on two tracks: each is named with its own', () => {
+    const FLOOR: TableMeta = { ...RETIRED.meta, track: 'floor' }
+    const k = 8
+    const o = (alt: RunSide['holds'], rows = RETIRED.rows): Partial<AnalysisInput> => ({ alternative: { ...side('alternative', ready(rows, FLOOR)), ...(alt !== undefined ? { holds: alt } : {}) }, compared: { ...side('compared', ready(rows)), plan: true, holds: G } })
+    expect(notesOf(o(G)).some((n) => n.startsWith('Both sides’ charts are drawn without Guardrails, new what-if on the essentials alone and your plan with spending as entered.'))).toBe(true)
+    const pair = comparisonsView({ ...input({ ...o(FC), styleAndOther: true }), chart: 'assets' })
+    expect('lead' in pair && pair.lead).toContain('These charts draw new what-if on the essentials alone and your plan with spending as entered, so they leave that change out.')
+    const ended = retirementDetailsView({ ...input(o(FC, ranOutAt(RETIRED.rows, k))), chart: 'spending-comparison' })
+    expect('notes' in ended && ended.notes.some((n) => n.startsWith(`In the steady market the money runs out in ${START + k} on both new what-if (on the essentials alone) and your plan (with spending as entered)`))).toBe(true)
+  })
+
   it('a pair that differs in a style and another lever: one line for the pair, where each reading is, by route, FIRST in the column (measured ruling 3’s C part)', () => {
     const o = (x: Partial<AnalysisInput>): Partial<AnalysisInput> => ({ styleAndOther: true, alternative: holding('alternative', FC), compared: holding('compared', G, 'Your plan', true), ...x })
     // The line is the view's lead, drawn before the metric (`AnalysisRunsFrame`), never among the notes after it.

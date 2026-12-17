@@ -1,0 +1,281 @@
+# Gap 9: the ring, the headline and the still-working date follow the chosen spending style (2026-12-17)
+
+> From two councils that sat side by side, both full, no abstentions, both council-decided and executed: **A**, `wf_97e6555d-2d7`
+> (19 agents, 7 of 10), what the ring, the lead, the halves and the date SAY; **B**, `wf_91eec2c8-e74` (15 agents, 8 of 10), which stop
+> year each still-working page is drawn at. They carry out Briggsy's three rulings of 2026-12-16 (`docs/backlog.md`, Tier 3, *Whether the
+> headline, the date and the solver's ranking move to the rule once a household chooses a spending rule*), which are not open. **This file
+> is the builder's source**: the two rulings merged, what the pilot settled between them, then each verdict and attack whole. "The rule" is
+> the household's style (Guardrails, or Floor and Ceiling); "as entered" is the plan without it. Measured at `4044c0ea4`.
+
+## The rulings merged, as the builder reads them
+
+1. **One composer, every host.** The lead, the price, the ring's line and the spoken string come from one place, read by Snapshot, the five
+   Analysis tabs, the pinned answer on Cash Flows, Goals' stop tile, the failure page and speech. `planReadingFor` stays the plan as entered
+   (it also feeds Stress Test's Baseline and Social Security's odds), so the headline gets its own reading beside it. The solver and
+   `src/engine` are untouched. A plan with no style reads as it does today.
+2. **The ring and the lead read the rule's count and grade, and the count without it stands beside them.** One grade per lead, the rule's.
+3. **The price always travels with the count or the date, and it is two facts, not one.** The typical share alone is the mildest figure
+   there is (38 of 118 higher readings have a 1-in-10 low year at least 20 points worse). The forms are in A's `split`. No sooner or rule-only
+   date prints on any host without it.
+4. **The top grade reads "Well on track" on any reading taken with a style, never "More than covered".** No threshold, no new engine fact.
+   In 86 of 333 readings the old word would have stood over a typical future living on under 95% of the plan.
+5. **Every half on Probability reads its own side's style**, still-working what-ifs included (`whatIfRun.ts`, the `keep` line), and its first
+   row is the count without it ("Without Guardrails: 7 of 10"). Recommended's display run carries the household's style; its ranking does not,
+   and says so; where it reads lower than your plan that way, a sentence says that beside Apply too.
+6. **Still working, two stop years, kept apart in code.** The HEADLINE year is the rule's date; where the rule was read and has no date, the
+   window's last year with the rule's count, never the date as entered (in 3 of 10 such cases the ring would read 9 of 10 under "no date").
+   The ENTERED year is today's. `buildTableBase` takes which one as a REQUIRED argument. No style, the rule unread, or only the essentials
+   dated: everything as today.
+   - Headline year, with the rule: the rings, what-if rings, the rule charts, Snapshot's two dials, Health Care's still-working view, Goals,
+     the tray's stop row.
+   - Entered year, named: Cash Flows and its file, Maps, the plain Analysis charts, Savings, the fan, Stress Test, Social Security, Calibration.
+   - The sentence names ONE year: "In this table, work stops in 2035, the date without your Guardrails." Only the headline's year is ever "your date".
+7. **A what-if's ring** runs at the headline year with its own style; with a stop-year lever on, at its own year, and the pair's plan side
+   in the tables moves to the headline year, as entered and labelled. A rival style adds whose year it is (B's RIVAL STYLE line).
+8. **Odds by stop year** draws the rule's curve solid with "Your date", the entered one hatched with "Date as entered". Built last, as its own
+   commit; if it fails fit or the grayscale look, the as-entered bars alone with no mark for the rule.
+9. **Figures with no twin under the rule** stay and are named: the balance bars, the fan, the survivor row, the essentials row, the trim and
+   hold clauses (hold on Probability only). "Room to spend more" is dropped where the rule's count is lower. Comparisons and Confidence print both run-out
+   shares on the retired route.
+10. **Plant before building** (his window, the phone, ubuntu): the title row, Snapshot's card, Confidence, the long rule name. A caveat past
+    731 px comes back to the council.
+
+## What the pilot settled between the two (2026-12-17)
+
+- **B's "both counts without the style, in the frame with the rings" is met by A's first row under each ring**, on both routes; the
+  comparison cell then says the own-style counts (A's CELL), so no count prints three times.
+- **"Later" and "none with the rule" get a true sentence.** A kept today's "your plan's odds take longer to get as good" and "don't get as
+  good". Measured over 145 date searches, an earlier stop year clears the line with the rule in 13 of the 14 cases (every one Guardrails at a
+  typed 6 or 8%): `dateborder` at 6% clears in 2029 to 2034 (2033 at 98%) and misses in 2035 and 2036. Both sentences are false there, and
+  the app prints them today. Where the rule's track holds earlier clearing years (`nonMonotoneOffsets`), the line names both sets instead:
+  "Stopping in 2029 to 2034 clears the line with your Guardrails, but stopping in 2035 or 2036 doesn't: after more years of saving, Guardrails
+  raises spending above your plan in more futures, and more of them run out." The years that miss are every one after the first that clears and
+  before the date holds (the window's end where it never does), so on `date65` at 8% it is 2026 and 2027 against 2028 to 2031. The cause clause prints only where the run's own
+  `lostFuturesAbovePlan` is higher at the first year that misses than at the year before it. Years are listed as they fall ("2031, 2032 and 2034"). With no earlier clearing year, today's
+  sentences stand. The same line serves "neither" (3 of 26 plans). The date rule itself (the first year that clears AND keeps clearing) does not move.
+- **The dip note's "health costs before Medicare are the usual reason" never prints for the rule's curve** (A said so; the measurement agrees).
+- **The Tier 0 hold on the still-working rule charts closes with this build** (B, Q3).
+- **Built in this order:** the composer with the retired route; the still-working headline with the two stop years; the what-if sides; the page
+  sentences; the Odds chart last.
+
+## The cold read owed before it is called done
+
+A's five questions, with one reader given the spoken string alone: which number is yours, what do you give up for it, could you spend more than
+planned, what if you never cut, is Recommended better or worse. Households: `budgetguardrails`, `offtracktypical` at a typed 4%, `tablewidest`,
+a tie, `healthgap` at 6%, `dateguardrails` (a reader must name 2033 as theirs and 2035 as the table's). **Flips:** "Well on track" taken as
+"covered" or "room to spend more" becomes "On track" on every such reading; an only-with reader who takes the last-year table as their own
+life moves Cash Flows' rule view up, never the table's year.
+
+## Council A: the verdict whole
+
+### Recommendation (A)
+
+BUILD IT as one UI composer (lead, price, ring line, spoken string) that every host reads. `planReadingFor`, the solver and src/engine stay untouched. Final words for every state are in `split`.
+
+Q1. Snapshot, under the ring: basis sentence, price, state tax, scope line, caveat. The hold clause leaves. In Probability's halves the first row becomes "Without Guardrails: 7 of 10"; today's caption stays.
+
+Q2. The engine's tag stands. On any reading taken with a style, the top tag prints "Well on track", never "More than covered". No threshold.
+
+Q3. The lead carries one grade, the rule's. The price takes the values-note row on all five tabs, stone-900. On a styled plan the re-figuring line moves to the title row so it never hides the price.
+
+Q4. Every half reads its own side's style, still-working what-ifs included (whatIfRun.ts:487). Recommended: (a), three edits (useWhatIf.ts:219 and :265, Shell.tsx:758). No solve carries the rule, so the NEGATIVE holds.
+
+Q5. Own-style sentences; the style-only line keys on the two bundles, not on even counts.
+
+Q6. Keep and name: bars, fan, survivor, essentials, trim, hold (Probability only). Drop "room" where the rule's count is lower. Comparisons and Confidence, retired, print both run-out shares.
+
+Q7. The price sits directly under the date, one element, on every host, and ends on that year's odds without the style.
+
+PHONE: same words and order, price right after the lead, wrapping, nothing cut.
+
+PLANT FIRST: title row, Snapshot, Confidence, long names, phone, ubuntu. A caveat past 731 px returns here.
+
+AMENDS: R10, R11, R12, R23, KTD10, KTD16, D1's note, architecture 7.8, the lower-count ruling (order, pointer, ceiling words), U7-seat items 1 and 2, U7-date-seat item 1, and the run-out-leads rule for the short price only.
+
+FILE: survivor count, hold, room and trim read with the rule.
+
+### The words and the split (A)
+
+COUNCIL-DECIDED: structure, seats, price rule, Q4 to Q7. YOURS TO REVIEW, ships now: "Well on track" and the "less spending" label.
+
+PRICE. Opens "The cost is less spending: "; in the tabs' row, "Less spending: ".
+- Guardrails, typical share under 100%: "typically 85% of your plan at 90; 1 in 10 have a year at 61% or less." If that low year is at a limit or ran out: "; about 33 in 100 fall to your essentials" (no budget: "to what has to hold"), plus ", typically for 17 years" outside the row. If under 10 in 100 reach them: "; about 83 in 100 have a year below it."
+- Guardrails otherwise: "about 71 in 100 have a year below your plan; 1 in 10, at 70% or less." or "; about 58 in 100 take a cut."
+- Floor and Ceiling: "about 56 in 100 are cut to 85% of your plan, typically for 9 years."
+- Snapshot and speech say "when Alex is 90".
+- Rule lower, or nobody below plan: no price. Row: "What Guardrails does to spending is on the Probability tab." (there: "is under your plan's ring.")
+
+LEAD, RETIRED
+- Higher or lower: "On track with your Guardrails: the money lasts in 9 of 10 futures. Without it, in 7 of 10."
+- Same: "…9 of 10 futures, the same count as without it." Run-outs differ: "…, as without it, but about 10 in 100 fewer run out." ("more" if worse)
+- Ceiling to 9: "…9 of 10 futures. About 14 in 100 more run out of money than without it." Few: "A few more run out of money than without it, fewer than 1 in 100."
+- Unread or unbuilt: ring as entered; "On the line: 7 of 10 futures your plan covers with spending as entered. Guardrails isn't worked out." Row: "Why is on the Probability tab." Snapshot prints the reason.
+
+SNAPSHOT: "With your Guardrails, the money lasts in 9 of 10 futures. Without it, in 7 of 10." Scope: "Every other figure on this page uses spending as entered, without Guardrails."
+
+RECOMMENDED: "B9 ranked this without Guardrails." If lower, also beside Apply: "With your Guardrails, this reads lower than your plan: 7 of 10 against 8 of 10. B9 ranked it without Guardrails."
+
+CELL: "With Guardrails, your plan reads 9 of 10 and new what-if reads 8 of 10." / "Both read 9 of 10 with Guardrails." / "Your plan reads 9 of 10 with Guardrails; new what-if reads 7 of 10 without it." / two styles, even: "Both read 9 of 10, each with its own spending style." Style-only, in front: "These differ only in how spending reacts to the markets." One side unread: today's as-entered pair.
+
+Q6: hold opens "Without Guardrails, your plan sits close to the line"; trim ends "it would read on track without Guardrails."; "Essentials only, without it: …"; "Over the whole plan, about 9 in 100 futures run out of money with your Guardrails, and about 30 in 100 without it."
+
+DATES
+- Sooner or later: "Your fuck-off date is about 7 years out — around 2033, with your Guardrails. Without it, around 2035."
+- Same: "…, with your Guardrails or without it."
+- Only with: "… Without it, none within the next 10 years."
+- None with: "No fuck-off date within the next 10 years with your Guardrails. Without it, around 2036."
+- Neither: "No fuck-off date within the next 10 years, with your Guardrails or without it."
+- Unread: today's lead and ring, then "Your date with Guardrails isn't worked out."
+Line under it, for sooner, same and only-with: price, then "Stopping in 2033 without Guardrails: about 8 of 10 odds." Same date with equal counts ends instead: "Without Guardrails, about 7 in 100 more run out." Later and none: today's "odds take longer to get as good" / "don't get as good" sentences, and Snapshot's ring adds "Without Guardrails: 9 of 10". Neither: no line. Caption stays "if you stop in 2033". Edge and dip notes read the rule's track, without the Medicare cause.
+
+COLD READ: Which number is yours? What do you give up for it? Could you spend more than planned? What if you never cut? Is Recommended better or worse? One reader gets the spoken string only.
+
+### Rationale (A)
+
+The Hawk vetoed the pilot's lean, not the direction. All four of his lifting conditions are built in: the price travels with the count on every host, it has a second fact, rule dates print that year's odds without the style, and "More than covered" never prints on a ruled reading.
+
+The red team's hits held and changed the words. One typical share is the mildest figure: 38 higher readings have a 1-in-10 low year at least 20 points worse. 70 of 156 ties hide different run-out shares. In 29 of 70 sooner or rule-only dates the year reads 0.65 or less without the rule.
+
+My checks (Figtree, Windows; the probe reproduced the 1,034.9 px control):
+- "The cost: typically 85% of your plan" can read as a price equal to 85% of the plan. So the label is "less spending".
+- Ties print the difference, not two shares. nc at default lasts in 0.97 of futures yet prints 9 of 10, so "about 3 in 100 run out" would fight the count.
+- Every retired reading where the rule is higher, and every sooner, same or rule-only date, has a price from facts already held. The 12 sooner Guardrails dates with typical spending at 100% use the below-plan and cut counts; this meets council B's gate.
+- Leads run at most 1,093 px of 1,152, except the rare "few" ceiling drop (1,108). Rows run at most 551 of about 555. The date price line is 1,110.
+
+Q2: the as-entered gate still prints "More than covered" on inherited at 4%, where typical spending is 76% of plan. A word keyed on the pass has no such hole.
+
+Q4: unlike bases side by side mislead on every styled plan. The inversion is rarer (healthgap at 6%, in hand-built mixes) and can be said in words.
+
+The oracle had already settled that grades may not touch bare counts, and that a same count with another grade occurs only at 0 of 10; one grade per lead removes both problems. No seat abstained.
+
+### Confidence (A)
+
+7 of 10 (medium). All eight seats converged after rebuttal on the structure, the two-fact price, the no-style odds on dates and Recommended (a), and the red team could not break the structure. I measured the final forms and tallied price coverage over all 333 retired and 145 still-working runs. It is not higher because these exact words have not been rendered in the app, on the phone or on ubuntu, 'Well on track' and 'Less spending' have had no cold read, the row has only about 4 px spare at its widest, and Recommended was tested on hand-built mixes, not solved records.
+
+### The veto (A)
+
+Fired: yes. That the spending style raises the odds, or brings the quit date forward, at no cost to how the household lives, and that the spending it typed is 'more than covered'. Fired on the pilot's lean. This verdict does not ship that lean; it adopts all four of the Hawk's lifting conditions, so no live veto remains. If any one is dropped in the build, the veto is back.
+
+### Dissent (A)
+
+**Who:** Minimalist, joined by the Architect, Advocate and A11y Auditor after rebuttal (half the elders); the added point is the Red Team's
+
+**Position:** "'More than covered' prints under a style only if the plan as entered earns it too; otherwise 'On track'. This ... adds no word. 'Well on track' and 'Covered by...' are new words nobody has read cold." The red team adds: no proposed word does the guarding, so treat the word as taste and make the price carry the honesty.
+
+**What would flip it:** A cold reader of offtracktypical at a typed 4% (typical spending 61.5% of plan) takes 'Well on track' to mean the planned spending is covered or that there is room to spend more. Then print 'On track' on every ruled top reading. Do not use the as-entered gate: it still prints 'More than covered' on inherited at 4%, which the veto bars.
+
+### The red team's attacks (A)
+
+- **Q4(a), near-unanimous: run Recommended with the household's style, because 'like for like the pair is 9 and 9'** (high). Inverted winner. The 9-and-9 pair is one hand-built bundle on one seed. A strategy that beats the plan as entered can read worse than doing nothing under the style, the exact harm (a) was chosen to remove. The proposed 'B9 ranked this with spending as entered' never says so, and an as-entered difference cell (6 and 6) hides it. Needs its own sentence for this state. *Evidence:* I ran 12 hand-built order/Roth mixes (not solver picks) on six seeds. healthgap, Guardrails 6%: plan 0.5815 entered, 0.7595 ruled (8). The best mix as entered, 0.6215, reads 0.651 (7); bracket-fill alone, 0.6105, reads 0.6115 (6). At shipped defaults, proportional plus $80k conversions: 0.591 entered, 8 against the plan's 9. Scratchpad recflip.jsonl.
+- **Q3 same-count form ('the same count as without it', 'with your Guardrails or without it') followed by 'The cost: ...'** (high). The pair nets to 'you give up 11% and get nothing', so the household drops a style that is working. The printed tie hides the gain. It also hides a loss: only the Hawk covers a tie where run-outs double. Where the two run-out shares differ, the same-count line must print both. The same-date form has this fault too. *Evidence:* part1.jsonl: 102 of 156 same-count readings would print a cost. In 31, run-outs fall 3 or more in 100. nc at default Guardrails: both 9 of 10, run-outs 13 to 3 in 100, price '89%'. Reverse: healthline at 8%, run-outs 5 to 10 in 100. Same date: date65 default 0.923 to 0.996. Insight 162 (readers net a pair).
+- **The shared first price form: 'The cost: the typical future spends N% of your plan when Alex is 90', standing alone on Snapshot, the lead, speech and Cash Flows** (high). Labelled 'The cost:', one median at one age reads as the whole price. It is mildest where the bad years are deep. In the caption four facts follow it; on these hosts nothing does. Only the Fiduciary adds a second fact (lean years). Add it wherever the low year sits far below the typical share. *Evidence:* part1.jsonl: of 118 higher readings using this form, 38 have a 1-in-10 lowest year 20 or more points below it. healthnc at 6% would print 98%, while that low year is 61% of plan ($33,848 against $55,500) and 78 in 100 futures fall below plan. healthline at default prints 93%; its low year is 59%. Insight 208.
+- **Q7: a sooner or rule-only date is honest once the typical-at-90 price sits under it** (high). Quitting can't be undone; making the cuts is optional. Most seats leave out of the lead what that year reads if the cuts are never made, so Goals, speech and Cash Flows omit it. The short price also drops the run-out count a standing ruling puts first. Put 'Without Guardrails, stopping then reads N of 10' in the same element on every host. *Evidence:* part2.jsonl, 145 runs: 70 sooner or rule-only dates. In 66 the worst 1 in 10 runs out. In 29 the year reads 0.65 or less without the rule. tablewidest at default, 2032 to 2027: price 82%, 0.60 without it, 33 in 100 futures at their lowest limit, typically 17 years. date at 6%, 2035 to 2028: 0.48.
+- **The fallback price bodies: 'have a year cut, by up to 15%', 'at least one year below your plan's spending'** (medium). 'A year' reads as one lean year. For Floor and Ceiling it is typically most of a decade at the lowest limit. The count says how many futures, not how long, and the composer drops the years figure the engine already holds and the long caption prints. Add 'typically N years' at the limit. *Evidence:* part1.jsonl: in the 33 higher Floor and Ceiling readings, 48 to 81 in 100 futures spend at the lowest limit, for a median of 6 to 18 years. Dossier on still-working dates: 60 to 73 in 100, typically 8 to 14 years. The figure is yearsOnLimitMedian, src/shared/model.ts.
+- **Q2: a changed top word (a gate on the as-entered tag, or 'Well on track' for any ruled reading) fixes 'More than covered'** (medium). No proposed word does the guarding. The gate still prints 'More than covered' over deep cuts when the plan also earned it as entered. 'Well on track' still sits over a 61.5% life. Neither touches the grade below. Treat the word as taste and make the price carry the honesty; do not let a new word excuse a weaker price. *Evidence:* part1.jsonl: inherited at 4% is over-funded both ways, so the gate passes it, with the typical future at 76% of plan, a 1-in-10 low year of 62% and all 2,000 futures below plan. offtracktypical at 5% goes 3 of 10 to 9 of 10, plain 'On track', typical 69%, 66 in 100 futures at the essentials.
+
+## Council B: the verdict whole
+
+### Recommendation (B)
+
+OPTION C, with two stop years kept apart in code (`buildTableBase` takes a required 'headline' or 'entered').
+
+HEADLINE YEAR: the rule's date. If the rule was read and has no date, use the window's last year with the rule's count, never the date as entered. Keep everything as today if there is no style, the rule is unread, or only the essentials have a date and the rule finds none.
+ENTERED YEAR: today's pick, unchanged.
+
+Q1. Headline year, with the rule: rings, what-if rings, rule charts, Snapshot's dials, working-route Health Care, Goals, tray. Everything else stays at the entered year, named.
+
+Q2. Each ring runs at the headline year with its own style and price; style off reads as entered there; a typed stop year uses its own. Whenever either side holds a style, print both as-entered counts at each ring's stop, in the same frame (`probabilityDifferenceAsEntered`). What-if tables stay at the entered year. With a stop-year lever on, the pair's plan side moves to the headline year, as entered and labelled. The health line compares one stop year.
+
+Q3. Rule charts move now, on their own meta. Plain charts name their year.
+
+Q4. Dials read the rule lane's own steady rows, using the existing "if you stop in 2033" labels. The fan stays as entered, with its year under the title.
+
+Q5. Odds: the rule's curve leads, solid, crowned "Your date". As entered is hatched, its date marked "Date as entered". The essentials keep a third pattern. The price sits above the plot and in each rule bar's tooltip and speech. If fit or grayscale fails, draw as-entered bars with no rule mark. Build this last, as its own commit. Goals and tray follow the headline; Goals' tile carries the price. Stress Test and Social Security stay as entered; split `planReadingFor` in two.
+
+Q6. Words are in `split`.
+
+Q7. OUT, registered in this order: Cash Flows' rule view (with its file, Maps and Analysis charts), Stress Test with the rule (council first), the rule's fan, Calibration, claim ages, the rule's later-years list, any date search for a what-if.
+
+GATE: no sooner year prints until council A prices Guardrails where typical spending is 100%. Use `anyCutFutures`.
+
+### The words and the split (B)
+
+COUNCIL-DECIDED: the two bases, fallbacks, what-if rule, dials, Health Care, baselines. YOURS TO REVIEW, ships now: the one-year sentence and the two-curve Odds chart.
+
+Q6 FINAL WORDS ("Guardrails" = the style held)
+
+A) Dates differ, or the rule finds none. Ending: "the date without your Guardrails."
+- Cash Flows and file: "In this table, work stops in 2035, …"
+- Pair: "Your plan: work stops in 2035, …"
+- Maps: "In these figures, work stops in 2035, …"
+- Social Security: "Each strategy here has work stopping in 2035, …"
+- Stress Test: "Every bar reads your odds if you stop in 2035, …" If the rule has a date, add: "No bar here tests stopping at your date with your Guardrails."
+- Savings: "In this chart, work stops in 2035, …"
+- Plain charts: "This chart draws your plan with spending as entered, without Guardrails, with work stopping in 2035."
+
+B) Only the rule finds a date: "Without your Guardrails, your plan has no date in its window, so this table has work stopping in 2036, the window's last year." Swap in "these figures have", "each strategy here has", "this chart has", "every bar reads your odds if you stop in 2036". Pair: "Your plan: without your Guardrails there is no date in its window, so work stops in 2036, the window's last year."
+
+C) As entered only the essentials have a date, and the rule finds one: A's lines ending "the date for the essentials alone, without your Guardrails." Note: "Once work stops, this table shows essentials-only spending."
+
+D) Same date, neither, unread, no style: today's words.
+
+HEALTH CARE: "On this page, work stops in 2033, your date with your Guardrails." Add A's price if sooner or only-with. No rule date: "With your Guardrails, your plan has no date in its window, so this page has work stopping in 2036, the window's last year."
+
+RULE CHARTS: "Both charts start in 2033, your date with your Guardrails. The dashed line is spending as entered from that same year." No date: "Both charts start in 2036, the window's last year: with your Guardrails, your plan has no date in it."
+
+FAN: "With spending as entered, work stopping in 2035. The range with your Guardrails isn't built yet." Only-with: "Without your Guardrails, your plan has no date in its window, so there's no range to draw. The range with your Guardrails isn't built yet."
+
+RIVAL STYLE: "2033 is your date with your Guardrails. The date with Floor and Ceiling isn't worked out."
+
+STOP LEVER, plan side: "Your plan: work stops in 2033, the year your answer's date gives. Its spending here is as entered."
+
+BASELINE: "your plan as entered".
+
+Any page printing a sooner year with no priced headline above it prints A's price.
+
+### Rationale (B)
+
+All six seats ended on C. B draws 8 of 10 under a 9 of 10 ring. A leaves the rule charts at 1 cut when the rule's own 2033 run makes 3 cuts and holds 21 years at the essentials.
+
+The red team broke two parts of the first consensus, and every seat accepted the repairs.
+
+1. Fallback. I re-tallied part2.jsonl at 134 rows. Guardrails finds no date on 10 rows where the plan as entered has one. On 3 of them (datecoststale 0.88, datesaved 0.86, datesavedmoved 0.86) the rule still clears at the date as entered, so that ring would read 9 of 10 under "no date". All 10 fail at the window's last year, and `decideTrack` guarantees it: a date exists only if the last year clears.
+
+2. What-if rings. Claiming at 62 reads 9 beside 9 with Guardrails while the as-entered count drops from 8 to 7. Both as-entered counts therefore go in the frame. A rival style also gets a line saying whose year it is.
+
+Price gap, confirmed: 10 sooner Guardrails rows show typical spending at 100%, so `priceShowsLess` finds no spending drop to name. The cut count is already in the facts.
+
+Dials and Health Care move because their working route reads only steady rows, which the rule lane already writes (3.0% against 7.0%; $288,258 against $312,321). Naming a rosy figure is not enough when the true one is nearly free (D7).
+
+Only-with tables stay at the window's last year. Moving them is B for those households: datesavedrisen at 6% reads 48% as entered at its rule date.
+
+The Q6 lines name one year. The lean's "with your Guardrails it is 2033" prints a sooner date unpriced on the download, Social Security and Stress Test, against his condition. I rejected "your date is sooner, because it cuts spending in some futures": it gives no size, and it is false where all 16,000 futures are cut.
+
+The rule's odds curve needs no run, and nothing else shows why a date comes later: in 3 of 4 "later" cases the rule clears at the earlier date, then dips.
+
+No abstentions. The veto is honored: nothing it bars ships.
+
+### Confidence (B)
+
+8 of 10 (high). Six seats reached C independently, the red team could not revive A or B, and its two high-severity hits were conceded and repaired by every seat. I confirmed the fallback and the price gap in the raw rows and source. It is not a 9 because the repaired Q2 was not attacked again, the claim-at-62 probe covered four households, nothing was rendered or measured for fit, browser time for a styled what-if is unknown (about 6.5 s against 4.0 s in node), and nobody has cold-read a page at a second stop year.
+
+### The veto (B)
+
+Fired: yes. Fired against options this verdict does not ship, so it is honored and not live. (1) Option B, including only-with pages at the rule's date: "if we stop in 2033, these are our years", when the page draws an early stop with no spending cuts, a plan they don't have. (2) The lean's unpriced "with your Guardrails it is 2033": that the sooner date costs nothing. (3) A styled what-if ring without its as-entered count at the same stop: "claiming early costs us nothing." The Hawk endorsed option C with these repairs, and that is what ships.
+
+### Dissent (B)
+
+**Who:** Fiduciary Advisor (only-with tables); Minimalist (Odds bars)
+
+**Position:** Where only the rule finds a date, as-entered tables should stop at the rule's date, not the window's last year. "`dateshort` at a typed 4% has its date today, so the last year would show ten extra working years nobody plans. `datesavedrisen` at 6% is 2029 against 2036." Second dissent, on the Odds chart: the rule's bars should wait, because leaving them out makes nothing false once the as-entered crown is renamed and nothing marks 2033, and they add up to 11 counts that each owe a price.
+
+**What would flip it:** Tables: a cold reader of an only-with household takes the 2036 table as their own life even with its sentence, and Cash Flows' rule view is not landing next. Even then the fix is that rule view; the veto bars as-entered spending at the rule's date. Odds: the second curve fails the chart-text gate or the grayscale look, or a cold reader cannot say which bars are theirs. Then ship the as-entered bars with no rule mark.
+
+### The red team's attacks (B)
+
+- **Q2: every what-if ring runs at the headline year with its own style (all six elders)** (high). A harmful lever looks free, because the rule absorbs it as cuts. Claim ages are then compared under the rule on Probability, which R23 and the veto bar, while Social Security shows the same choice as entered. Fix: with a style held, print BOTH halves' as-entered counts at the same stop, in the same frame as the rings. Do not leave it to the price figure. *Evidence:* My probe, 16,000 futures, dateguardrails at 2033. Claims 67 then 62: as entered 77.81% then 74.62% (8 then 7 of 10); with Guardrails 85.59% then 85.48%, both 9 of 10. Rings also tie on date and datesaved, not tablewidest (9 then 8). Shell.tsx, claims slots: "ranking claim ages under a rule rewards the one that forces more cuts".
+- **Q2, style changed: "the new style at that year" (all six)** (high). The comparison is rigged. The headline year is the earliest year the plan's own style holds the line, so a rival style is tested where it has not yet cleared. Guardrails beats Floor and Ceiling by construction, and nothing says the rival's date is often a year later with far smaller typical cuts. Fix: say the year was chosen by your Guardrails and that the other style's own date isn't worked out. *Evidence:* part2.jsonl. Walked household (datesplit) at 2033: Guardrails 0.856, "9 of 10", typical spending 86%; Floor and Ceiling 0.847, "8 of 10", 100%, its own date 2034. tablewidest at 2027: 9 against 7 of 10, yet Floor and Ceiling clears in 2030 at 100% spending against 82%. Where Guardrails moves the date, the rival misses the bar in 15 of 16.
+- **Fallback when the rule finds no date: use the date as entered (Hawk, Architect, Minimalist, Fiduciary)** (high). The ring can read 9 of 10, at or above the bar, under a headline saying there is no date with Guardrails. The dossier's premise that the rule always reads below the bar there is out of date. The window's last year cannot contradict the headline, since decideTrack finds no date exactly when that year fails. Craftsman and Advocate are right; the majority is wrong. *Evidence:* part2.jsonl at 98 rows: 10 none-with cases. In 3 the rule clears at the date as entered: datecoststale 0.88, datesaved 0.86, datesavedmoved 0.86, all 2033 at a typed 8%. At the last year all 10 fail (0.58 to 0.84). Mechanism: dateSearch.ts, decideTrack, the clearing suffix exists only if the top clears.
+- **"A sooner date carries council A's price" (Goals tile, Q6 sentences, what-if rings)** (high). For some sooner dates the app has no spending price to print. The typical future spends 100% of the plan at 90, so the existing price function returns nothing and only the run-out line prints. The sooner date would appear without its cost in cuts, breaking Briggsy's condition. Fix: council A must supply a cut-count price for this state before any surface names the year. *Evidence:* part2.jsonl: 8 "sooner" rows print no "comes with less spending": dip, dateloan, daterepeat, daterising at typed 6% and 8%. On dip at 8% the date is today against 2031, yet 9,354 of 16,000 futures are cut at least once. Code: priceShowsLess, probabilityView.ts:990-994.
+- **Two bases in copyRunFor: the what-if ring at the headline year, its tables at the date as entered** (medium). A stop-year what-if between the two dates flips sign. It works longer than the plan on Probability and shorter on Comparisons and Cash Flows. Trying the as-entered year moves the ring and changes nothing in the tables. Only the Hawk saw it, and naming both years does not fix a printed difference. Fix: while a stop lever is on, draw the pair's plan side at the headline year, as entered. *Evidence:* whatIfRun.ts:471-475: the lever's year drives both ring and tables. dateguardrails, stop 2034: the rule's odds rise from 0.856 to 0.898, while the tables lose a working year against 2035. tablewidest (2027 against 2032) inverts for 2028 to 2031. Comparisons prints a difference figure (comparisonsView.ts:297).
+- **C's shared rationale ("no page draws a plan nobody has") and leaving Health Care at 2035** (medium). The rationale is false. Once the headline is 2033 with Guardrails, a 2035 page without it is also a plan nobody has, wrong in year and in spending. Five elders move the dials because 3.0% is rosy and cheap to fix, then leave Health Care rosy on the same steady rows. Move it on the same lane, and rank Cash Flows' rule view next. *Evidence:* Stop-year report, section 1 items 3-4: on all three styled working seeds at default settings, the rule's steady rows equal the as-entered rows at the same stop. Premiums $288,258 at 2035 against $312,321 at 2033. healthCareView.ts:461-467: the working route reads only steady rows. Shell.tsx:595: Cash Flows opens on the steady view.

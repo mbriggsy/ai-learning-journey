@@ -98,6 +98,9 @@ export default defineConfig(({ mode }) => ({
   },
   server: {
     host: true,
+    // `temp/` (gitignored) holds the screenshot walks, tens of thousands of files: watching them holds up a fresh server's
+    // first page.
+    watch: { ignored: ['**/temp/**'] },
   },
   build: {
     // Native modulepreload is universal on our target (modern browsers; 2026

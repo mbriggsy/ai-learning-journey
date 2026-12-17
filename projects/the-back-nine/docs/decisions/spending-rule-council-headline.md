@@ -171,13 +171,23 @@ Recommended's half now has a reading with the style, so a line that gave the ran
 **What the still-working headline's build settled (U8, 2026-12-17)**
 
 - **The essentials line on a split budget.** The composer names the essentials' date only where it is the one date as entered. Where both dates are found (`dateguardrails`) today's line stays after the price: "The essentials alone are covered about 2 years out — around 2028 — about 9 of 10 odds."
-- **Snapshot's line until U9 (S13).** The dials still read the plan as entered, so on a read style it says "Every other figure on this page uses spending as entered, without Guardrails." With the style not worked out it gives no second reason under the real one. Where the style has no date it points at no facts: they have no stop year to be read at.
+- **Snapshot's line until U9 (S13).** The dials still read the plan as entered, so on a read style it says "Every other figure on this page uses spending as entered, without Guardrails." With the style not worked out it gives no second reason under the real one. Where the style had no date it pointed at no facts, which had no stop year to be read at; since U13 they are read at the window's last year, so it points at them as on any other date.
 - **RIVAL STYLE's missing forms.** With a stop-year lever on, "so both are read in 2036, the window's last year" goes. With your plan's own style not worked out: "2035 is your date without Guardrails." or "Your plan has no date in its window without Guardrails." Two what-ifs on two other styles: "Neither the date with Guardrails nor the one with Floor and Ceiling is worked out." A year already past: "2033 was your date…".
 - **A pair that differs in its style alone, on the essentials' own date:** "These differ only in how spending reacts to the markets. Both rings read the essentials alone, without either side's spending rule, so no difference shows here."
 - **A price said once.** With no date the lead gives no count, so the price stands under the ring; with your plan on both halves it stands once, under both.
 - **Under a ring there is no caption on this route,** so a what-if's landing speaks its count, the count without the style, then the price, or nothing more where none is owed.
 - **The notes under the Odds chart** describe the bars, so they say whose date the bars mark: "Without Guardrails, 2036 is as far out as the window reaches…" and "Without Guardrails, an earlier year or two can look like it clears… before 2031 finally holds…".
 - **For the cold read:** whether "2033 is your date with your Guardrails. The date with Floor and Ceiling isn't worked out." tells a reader why the what-if stops in 2033, and whether the price under your plan's ring, said a second time beside a what-if, reads as a second cost.
+
+**What the column's build settled (U13, 2026-12-17)**
+
+Probability's key-metric column repeated the lead's date, its price and the date without the style, in older words. Each is now said once, at the top of the page.
+
+- **The block's one caption, in every working state:** "Stopping in 2033 with Guardrails, about 14 in 100 of your plan's futures run out of money. Once a future's money is gone, it spends only what's left of your income. Guardrails reacts to the markets. Four facts under the rings, one for when one of you is on your own." It opens on the year, the style and your plan, since a what-if beside it can hold the same style in the same year, and a count with no owner could be either side's. The style is named in the third sentence, since "it" there would point at a future. "Can't repair a plan that runs out on a steady market" closes fact 3 in every state.
+- **On the essentials' own date** the block says only "Guardrails reacts to the markets, and it can't repair a plan that runs out on a steady market."; the facts block says once that the four facts need a stop year.
+- **S9 at the top of the scale:** "Without Guardrails, the nearest any year came was better than 9 in 10, short of holding all the way through.", never "about better than". It prints wherever the plan holds a style and the full budget has no date as entered, the essentials' own date and an unread style included, in the column and under the Odds chart.
+- **"Not final yet." leaves the block.** The page's provisional line beside its title says it for everything on the page.
+- **For the cold read:** whether "Extra coverage here is a typical figure…" reads as part of the answer when it stands alone at the column's foot, its affirmation under the halves (`datencguardrails`).
 
 ## The cold read owed before it is called done
 

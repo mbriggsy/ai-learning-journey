@@ -1341,7 +1341,7 @@ async function walkSpendingRule(page: Page, outDir: string, key: string, w: Spen
     })
 
   if (w.provisional === true) {
-    // A fresh load, read before its final answer lands: the block says "Not final yet." and holds room for that tag alone.
+    // A fresh load, read before its final answer lands: the line beside the page's title says it is provisional, and the block carries the mark the final answer clears.
     await page.goto(`/?seed=${key}`)
     await expect(page.locator('main.result'), `?seed=${key}: no first answer`).toBeAttached({ timeout: SEED_FINAL_MS })
     await page.evaluate((h) => {
@@ -1351,7 +1351,7 @@ async function walkSpendingRule(page: Page, outDir: string, key: string, w: Spen
     await expect(block, `${key}: the rule’s date block never drew`).toHaveCount(1, { timeout: 60_000 })
     if ((await provisional.count()) > 0) {
       const before = await seat()
-      writeProof(path.join(outDir, '05-probability-provisional'), { what: 'Probability before the final answer: the rule’s date block, not final yet', words: [copy.probabilityRuleDateProvisional], asserted: true })
+      writeProof(path.join(outDir, '05-probability-provisional'), { what: 'Probability before the final answer: the provisional line over the rule’s block', words: [copy.answerProvisionalTag], asserted: true })
       await captureState(page, path.join(outDir, '05-probability-provisional'))
       const heldThroughCapture = (await provisional.count()) > 0
       await expect(page.locator(SETTLED_RESULT), `${key}: the final answer never landed`).toBeAttached({ timeout: SEED_FINAL_MS })
@@ -1384,7 +1384,7 @@ async function walkSpendingRule(page: Page, outDir: string, key: string, w: Spen
     await captureProved(
       page,
       path.join(outDir, '10-probability'),
-      w.route === 'retired' ? 'Probability as the plan opens: your plan’s ring read with its rule, the count without it under it' : 'Probability as the plan opens: the rule’s date block, final',
+      w.route === 'retired' ? 'Probability as the plan opens: your plan’s ring read with its rule, the count without it under it' : 'Probability as the plan opens: the lead and the price with the rule, the rule’s block in the column',
       [slots.styledRow(ruleName, '')],
     )
   }

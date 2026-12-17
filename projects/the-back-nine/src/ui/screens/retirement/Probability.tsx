@@ -234,11 +234,9 @@ function FactsGroup({ group }: { readonly group: RuleFactsGroup }) {
   )
 }
 
-/** Your plan's rule date (gap 9's U7, the date route): its date line and its caption, with the one price figure, as ONE
- *  element, so the figure is never seated apart from its date. Described by the R13 caveat, as the plan ring is. ONE
- *  grid cell holds the pair: the visible line and caption, stacked, and in the same cell one hidden stack holding the
- *  provisional tag's form (the current line tagged, and the current caption), so the tag's going at the final landing
- *  moves nothing while the date and its price sit together (`RuleDateView`'s reserve note has why it holds no more). */
+/** Still working, what your plan's style does (`RuleDateView`): its caption, and over it, where the style was not worked out,
+ *  the line that says so. Described by the R13 caveat, as the plan ring is. Nothing is held hidden: its words change only when
+ *  the plan's own answer does, never at a what-if's landing. */
 function RuleDateBlock({ rule }: { readonly rule: RuleDateView }) {
   return (
     <div
@@ -246,34 +244,18 @@ function RuleDateBlock({ rule }: { readonly rule: RuleDateView }) {
       role="group"
       aria-label={rule.label}
       aria-describedby={verdictDescribedBy()}
-      className="grid text-left"
+      className="flex flex-col gap-0.5 text-left"
       data-rule-date={rule.state}
       {...(rule.provisional ? { 'data-rule-date-provisional': '' } : {})}
     >
-      <div className="col-start-1 row-start-1 flex flex-col gap-0.5">
+      {rule.line !== null ? (
         <p className="text-body text-stone-900" data-rule-date-line="">
           {rule.line}
         </p>
-        <p className="text-label text-stone-600" data-rule-date-caption="">
-          {rule.caption}
-        </p>
-      </div>
-      <div aria-hidden="true" className="invisible col-start-1 row-start-1 flex flex-col gap-0.5">
-        <p className="grid text-body">
-          {rule.lineReserve.map((r) => (
-            <span key={r} className="col-start-1 row-start-1">
-              {r}
-            </span>
-          ))}
-        </p>
-        <p className="grid text-label">
-          {rule.captionReserve.map((r) => (
-            <span key={r} className="col-start-1 row-start-1">
-              {r}
-            </span>
-          ))}
-        </p>
-      </div>
+      ) : null}
+      <p className="text-label text-stone-600" data-rule-date-caption="">
+        {rule.caption}
+      </p>
     </div>
   )
 }
@@ -300,7 +282,7 @@ function Half({
   readonly bars: BarsView | undefined
   readonly header: React.ReactNode
   readonly sharedCaptionId: string | undefined
-  /** The date route: your plan's rule date block, which describes the compared ring where that ring is your plan's, after
+  /** The date route: your plan's style block (`RuleDateBlock`), which describes the compared ring where that ring is your plan's, after
    *  the row under it. */
   readonly ruleDateId?: string
 }) {
@@ -308,7 +290,7 @@ function Half({
   // The rule rows' caption, or still working the one price, stands once under both halves.
   const captionShared = sharedCaptionId !== undefined
   // The rule's row joins what the half's count is described by (R11): the count without the style, its price where one
-  // prints and its caption, or what is said once under both halves; then, still working, your plan's date block; on your
+  // prints and its caption, or what is said once under both halves; then, still working, your plan's style block; on your
   // plan's side, before the caveat.
   const rowId = half.rows.find((r) => r.kind === 'rule')?.rule?.id
   const ids = [rowId, rowId !== undefined ? sharedCaptionId : undefined, half.side === 'compared' ? ruleDateId : undefined].filter((id) => id !== undefined)
@@ -451,7 +433,8 @@ function Metrics({
   readonly caveat?: ReactNode
 }) {
   const m = view.metrics
-  // The first line is the spend clause (or the date's odds), drawn in the column's own ink, unless none stands.
+  // The first line is the answer's own (the spend clause, the date's odds, the nearest any year came), drawn in the column's
+  // ink, unless none stands.
   const [first, ...rest] = m.noClause === true ? [undefined, ...m.lines] : m.lines
   return (
     <div ref={metricsRef} className="flex flex-col gap-3 text-left compact:gap-2" data-metrics="">
@@ -474,7 +457,7 @@ function Metrics({
           </p>
         )
       ) : null}
-      {/* Your plan's rule date (gap 9's U7, the date route): straight under the entered date's odds line ("Stopping in <year>"), one element. */}
+      {/* Still working on a plan that holds a style: what it does, under the column's first line, or first where none stands. */}
       {view.ruleDate !== undefined ? <RuleDateBlock rule={view.ruleDate} /> : null}
       {/* The difference line's cell holds its longest form hidden, so a reading landing moves nothing below it. */}
       <p className="grid text-body font-semibold text-stone-900" data-difference="">
@@ -591,8 +574,8 @@ export function ProbabilityPanel({ view, onPick, onPickCompared, onOpenPlanList,
               </Suspense>
             </ChartBoundary>
           </div>
-          {/* Your plan's rule date (gap 9's U7): this view has no key-metric column, so the block sits under the chart,
-              before its notes (the date-seat council's item 4). */}
+          {/* What your plan's style does: this view has no key-metric column, so the block sits under the chart, before its
+              notes (the date-seat council's item 4). */}
           {view.ruleDate !== undefined ? <RuleDateBlock rule={view.ruleDate} /> : null}
           {view.odds.notes.map((n) => (
             <p key={n} className="text-label text-stone-600">

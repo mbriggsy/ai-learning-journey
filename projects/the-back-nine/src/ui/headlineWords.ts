@@ -99,14 +99,15 @@ export interface RuledWords {
 export type HeadlineWords<T> = TodayWords<T> | EnteredWords | RuledWords
 
 /**
- * Still working, the notes under a date read with the style and its price, in the one order every host prints them: the
- * style's date is the window's last year, its earlier years that clear, then the essentials' line. `asEntered`: the
+ * Still working, the notes under a date read with the style and its price, as the one paragraph every host prints, or null
+ * where none stands: the style's date is the window's last year, its earlier years that clear, then the essentials' line.
+ * One paragraph: each on a line of its own would cost the rings under them a line apiece. `asEntered`: the
  * essentials' line as the host prints it beside today's date, with any note of its own after it. The composer hands a line
  * only where the essentials' date is the one date as entered, so on a split budget whose two dates are both found the host's
  * own stays; a host that prints none there hands over nothing.
  */
-export const notesUnderDate = (words: RuledWords, asEntered: readonly string[]): readonly string[] =>
-  [words.edge, words.earlier, ...(words.essentials === null ? asEntered : [words.essentials])].filter((note): note is string => note !== null)
+export const notesUnderDate = (words: RuledWords, asEntered: readonly string[]): string | null =>
+  sentences(words.edge, words.earlier, ...(words.essentials === null ? asEntered : [words.essentials]))
 
 /** What a host hands over: its own words of today, with its lead among them where it has one. */
 export interface HostWords {
@@ -347,7 +348,7 @@ function workingWords(r: Working, { host, planClockYears }: HeadlineContext, fig
 }
 
 function dateLead(r: Working, rule: string, planClockYears: number, withOdds: boolean, figures: Figures): string {
-  const other = r.enteredOffset === null ? null : datePhrase(r.enteredOffset, clockOf(r.draft, planClockYears)).short
+  const other = r.enteredOffset === null ? null : datePhrase(r.enteredOffset, clockOf(r.draft, planClockYears))
   if (r.state === 'neither' || r.state === 'none-with') return slots.styledNoDateLead(r.windowYears, rule, other)
   const without: StyledDateWithout = r.state === 'same' ? { kind: 'same' } : other === null ? { kind: 'none', windowYears: r.windowYears } : { kind: 'other', date: other }
   const odds = !withOdds ? null : figures === 'widest' ? slots.withOddsAtCeiling() : oddsText(r.ruled)

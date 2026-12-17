@@ -49,7 +49,7 @@ type Answered = Pick<PinnedLines, 'lead' | 'price' | 'spoken' | 'second'>
 /** These hosts, as the composer knows them: no ring of their own, so the full voice, on the plan's own clock. */
 const pinnedAt = (planClockYears: number): HeadlineContext => ({ host: { kind: 'ringless' }, planClockYears })
 
-/** The composer's words in this box's lines: the lead, its price, and under a date the notes as one run of words.
+/** The composer's words in this box's lines: the lead, its price, and under a date its notes.
  *  `essentials`: the essentials' date line these hosts print beside today's date, where a budget parts the two. */
 function pinnedWords(w: HeadlineWords<Answered>, essentials: string | undefined): Answered {
   if (w.kind === 'today') return w.words
@@ -58,7 +58,7 @@ function pinnedWords(w: HeadlineWords<Answered>, essentials: string | undefined)
     return { lead: w.lead, price: null, spoken: w.spoken, ...(second !== undefined ? { second } : {}) }
   }
   const notes = notesUnderDate(w, essentials === undefined ? [] : [essentials])
-  return { lead: w.ruledLead, price: w.price, spoken: w.spoken, ...(notes.length > 0 ? { second: notes.join(' ') } : {}) }
+  return { lead: w.ruledLead, price: w.price, spoken: w.spoken, ...(notes !== null ? { second: notes } : {}) }
 }
 
 /** The pinned box's words for the store's current answer. Exported for its tests. */
@@ -158,8 +158,8 @@ export function reserveForms(
     // composer's one lead.
     if (w.kind === 'entered') return { leads: [...new Set(leads.flatMap((lead) => ((h) => (h.kind === 'entered' ? [h.lead] : []))(held({ lead }))))], prices: [], seconds }
     const split = composeDateSplit(answer.outcome.floor, answer.outcome.lifestyle).kind === 'split'
-    const notes = (split ? seconds : [null]).map((line) => notesUnderDate({ ...w, essentials: null }, line === null ? [] : [line]).join(' '))
-    return { leads: [w.ruledLead], prices: w.price === null ? [] : [w.price], seconds: notes.filter((line) => line !== '') }
+    const notes = (split ? seconds : [null]).map((line) => notesUnderDate({ ...w, essentials: null }, line === null ? [] : [line]))
+    return { leads: [w.ruledLead], prices: w.price === null ? [] : [w.price], seconds: notes.filter((line) => line !== null) }
   }
   if (answer.kind === 'headline') {
     const w = headlineReserve(hostReadingFor(answer), pinnedAt(0), {})

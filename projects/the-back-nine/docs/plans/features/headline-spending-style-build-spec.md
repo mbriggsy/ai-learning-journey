@@ -547,6 +547,16 @@ Every screen unit loads `back-nine-design`; U10 also loads `dataviz`. Each unit 
   - The phone's reading order: lead, price, then the rest.
 - **Verification:** the seats above on Windows and on CI.
 
+**As built (b9-123).** Probability's key-metric column says each fact once, and nothing on that page passes his window with or without a landed what-if. 284 states of six plans with no style or all retired read word for word and picture for picture as before, and `budgetguardrails` 43 of 43. The before and after of every sentence and frame is in `b9-123-u13\report.txt` in the session folders.
+
+- **One reading:** the block, the four facts and the comparing tabs' "where" line all read `headlineReadingFor`. `ruleDateWords` and its own state machine are gone, with every line and caption it wrote; `planRuleDateKind` and `planRuleDateApart` read the headline's state and give the same answers as before over every fixture.
+- **The block's caption** opens on the stop year, the style and your plan, then the run-out clause, the style by name and the pointer to the facts, in every working state. A what-if beside it can hold the same style in the same year, so a count with no owner could be read as either side's. The steady-market half closes fact 3.
+- **The facts with no date** are read at the window's last year, headed as S11 says. So `snapshotRuleScope` and `planPlace` no longer treat a missing date as "no facts".
+- **No "Not final yet." on the block:** the page's provisional line beside its title says it for everything. The mark `data-rule-date-provisional` stays for the waits.
+- **The Medicare note:** with the date read with the style, the last moved note is the column's footnote again.
+- **Frames at his window, HEAD to now:** Probability's caveat 719.2 to 568.3 (`dateguardrails`), 780.0 to 568.3 (`datefloorceiling`), and with a what-if landed on `dateguardrails` 847.2 to 696.3 at the worst (the other subsidy rules); `datencguardrails`' moved notes 762.6 to 720.0, the one seat under 12 px to spare. Snapshot's ring card 681.7 to 653.7.
+- **For U9, past 731 on Snapshot:** `dateborder~G6` 742.9 (the costs pointer of `ruleScopeSnapshot`'s 'unpriced' form now prints with no date) and `date65~G8` 742.9 (770.9 before). Both sit under Snapshot's page line, which S13 drops while working.
+
 ### U9. Still working: the pages that follow the date
 
 - **Goal:** the rule charts, Snapshot's dials, Health Care, Goals and the tray describe the headline's year, and no page still denies the style.

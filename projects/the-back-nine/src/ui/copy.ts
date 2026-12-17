@@ -3202,13 +3202,11 @@ export const copy = {
    *  It keys on the two bundles, never on the counts. */
   probabilityStyleOnlyOpens: 'These differ only in how spending reacts to the markets.',
   // --- Gap 9's U7, the DATE route (R12, R16, R23, KTD16; the seat ruled by council wf_22a9236a-e6a,
-  // docs/decisions/spending-rule-council-u7-date-seat.md): the rule's date beside the entered date, in one block under
-  // the entered date's odds line. Each date is named the way the date lead names one (`datePhrase`, `dateHero.ts`); every line names
-  // the rule and your plan; the templated forms are `slots.probabilityRuleDate*`. ---
+  // docs/decisions/spending-rule-council-u7-date-seat.md): what your plan's style does, in one block in the key-metric column,
+  // beside the headline's lead and price, which carry the date and its cost. Every line names the rule and your plan; the
+  // templated forms are `slots.probabilityRuleDate*`. ---
   /** A date at the plan's own start, inside a sentence (the date lead's "today"). */
   probabilityRuleDateToday: 'today',
-  /** The provisional tier's tag on the rule's date line (the answer is the fast first pass; its final follows). */
-  probabilityRuleDateProvisional: 'Not final yet.',
   /** Where the rule's date sits, for KTD16's line on the tabs that compare the two sides from table lanes. */
   probabilityRuleDateAtTab: 'on the Probability tab',
   /** Gap 9's U9: the place {@link slots.probabilityRuleDateWhere} names on a page off the Analysis tabs (Snapshot, still
@@ -3220,9 +3218,6 @@ export const copy = {
   /** The same where your plan holds no style (U11 round 1, D3; C-W6 and D-H1 judged "read only on your plan" false on a
    *  plan holding none): the no-what-if words the tray prints there. */
   ruleScopeWorkingNoStyle: NO_WHAT_IF_RULE_WORKING,
-  /** The rule's date at the window's edge (its track `window-edge-unconfirmed`): no later year was looked at, so nothing
-   *  confirms the date holds (the entered date's own tell, `dateWindowEdgeNote`, in the block's words). */
-  probabilityRuleDateEdge: 'That date is the last year this math looks at, so the math can’t confirm it holds.',
   /** The rings view's pointer to the four facts (on the phone and by ear the facts come before the key-metric column, so
    *  "below" would be false there; Odds by stop year keeps "below", where they do follow). */
   probabilityRuleDateFactsUnderCouple: 'Four facts under the rings, one for when one of you is on your own.',
@@ -9690,51 +9685,32 @@ export const slots = {
   /** The same where the style was not worked out: the side, its row, then the reason. */
   probabilityRuleSpokenUnread: (side: string, row: string, first: string): string => `${side}: ${row}. ${first}`,
   // --- Gap 9's U7, the date route's templated forms (the flat forms and their laws sit beside `probabilityRuleDateToday`). ---
-  /** A date named inside a sentence (`datePhrase`): the calendar year alone, and with how far off it is. */
+  /** A date named inside a sentence (`datePhrase`): its calendar year alone. */
   probabilityRuleDateAround: (year: number): string => `around ${year}`,
-  probabilityRuleDateFull: (year: number, yearsOut: number): string => `around ${year} (${yearsOut === 1 ? 'about a year out' : `about ${yearsOut} years out`})`,
-  probabilityRuleDateNow: (year: number): string => `around ${year} (about now)`,
-  probabilityRuleDatePast: (year: number): string => `around ${year} (already come and gone)`,
-  /** With no plan clock: the plan's own count. */
-  probabilityRuleDateYearsOut: (n: number): string => (n === 1 ? 'about a year out' : `about ${n} years out`),
-  /** R12's states, each naming both dates (the rule's in full, the entered one as the lead names it). */
-  /** `years` 0: no count (an aged plan with a date at today, where the offsets' gap is not the gap from today). */
-  probabilityRuleDateSooner: (rule: string, ruleDate: string, entered: string, years: number): string =>
-    `With ${rule}, your plan’s date is ${ruleDate}: ${years === 0 ? '' : years === 1 ? 'a year ' : `${years} years `}sooner than ${entered} without it.`,
-  probabilityRuleDateSame: (rule: string, ruleDate: string): string => `With ${rule}, your plan’s date is the same as without it: ${ruleDate}.`,
-  /** The caption's price figure where the rule's date is SOONER (U10's walk, C-L1 fork a with D-W11; the prefix the
-   *  plan's date-route as-built left to the Caddie pre-walk): tied to the earlier date, so the date's gain never reads as
-   *  free (`settingsSpendRuleNotFree`'s own fact: an earlier date comes from spending less in some futures). `price` is
-   *  the caption's figure sentence, set mid-sentence. */
-  probabilityRuleDateSoonerPrice: (price: string): string => `That earlier date comes with less spending: ${lowerFirst(price)}`,
-  probabilityRuleDateLater: (rule: string, ruleDate: string, entered: string, years: number): string =>
-    `With ${rule}, your plan’s date is ${ruleDate}: ${years === 0 ? '' : years === 1 ? 'a year ' : `${years} years `}later than ${entered} without it.`,
-  probabilityRuleDateNoneWith: (rule: string, windowYears: number, entered: string): string =>
-    `With ${rule}, your plan has no date within the next ${windowYears} years; without it, its date is ${entered}.`,
-  probabilityRuleDateOnlyWith: (rule: string, ruleDate: string, windowYears: number): string =>
-    `With ${rule}, your plan’s date is ${ruleDate}; without it, your plan has no date within the next ${windowYears} years.`,
-  probabilityRuleDateNeither: (rule: string, windowYears: number): string => `With ${rule}, your plan has no date within the next ${windowYears} years, and none without it either.`,
   /** R16 on the date route: the line; the caption carries the retired route's per-cause words. */
   probabilityRuleDateUnread: (rule: string): string => `With ${rule}, your plan’s date: not worked out.`,
-  /** R14's manner where the rule's date is later or not found: no figure, and the raises named only where this run's own
-   *  lost futures (at the date without the rule) spent above the plan. "Don't clear as soon" holds for both states. */
-  probabilityRuleDateLaterRaises: (rule: string): string =>
-    `With ${rule}, your plan’s odds take longer to get as good: some futures that last without it run out after it raised spending above what your plan spends.`,
+  /** Under a date the style makes later, or where it finds none (S8, with no earlier year that clears): that, and no cause. */
   probabilityRuleDateLaterNoCause: (rule: string): string => `With ${rule}, your plan’s odds take longer to get as good.`,
-  /** The same where the rule's date is not found within the window (read at the window's last candidate). */
-  probabilityRuleDateNoneRaises: (rule: string, windowYears: number): string =>
-    `With ${rule}, your plan’s odds don’t get as good within those ${windowYears} years: some futures that last without it run out after it raised spending above what your plan spends.`,
   probabilityRuleDateNoneNoCause: (rule: string, windowYears: number): string => `With ${rule}, your plan’s odds don’t get as good within those ${windowYears} years.`,
-  /** Where the rule's date is not found: its four facts have no candidate to be read at (the caption's tail and the facts
-   *  block's sentence). */
+  /** In the facts' place where the page's answer is the essentials' own date: the style finds none, and the answer gives no
+   *  stop year to read its facts at. */
   probabilityRuleDateNoFacts: (rule: string): string => `The four facts for ${rule} need a stop year, and with it your plan has none.`,
   /** The block's name for assistive tech (a group, described by the R13 caveat). */
-  probabilityRuleDateGroup: (rule: string): string => `Your plan’s date with ${rule}`,
+  probabilityRuleDateGroup: (rule: string): string => `Your plan with ${rule}`,
+  /** THE BLOCK'S CAPTION, its first sentence: the futures that run out at the stop year the answer gives. It opens on that
+   *  year, the style and whose plan it is, since a what-if beside it can hold the same style at the same year and a count with
+   *  no owner could be either side's. `part`: {@link probabilityRuleRunOutsPart}'s share, or "all". */
+  probabilityRuleDateRunOuts: (year: number, rule: string, part: string): string => `Stopping in ${year} with ${rule}, ${part} of your plan’s futures run out of money.`,
+  /** Its third sentence. The style by name: the two before it speak of futures, so "it" would point at one of them. */
+  probabilityRuleDateReacts: (rule: string): string => `${rule} reacts to the markets.`,
+  /** The whole caption where the answer is the essentials' own date, so no count of the style's is read. */
+  probabilityRuleDateReactsSteady: (rule: string): string => `${rule} reacts to the markets, and it can’t repair a plan that runs out on a steady market.`,
   /** The facts block's heading: the rule and its date, and (pass 4, the Caddie's re-read: every seat asked whether the
    *  rule's date had odds of its own, and several guessed lower than the app's grade) the rule track's own odds at that
-   *  date, through the entered line's own words (`dateOddsText`); `odds` absent where the rule's track grades no date. */
-  probabilityRuleDateFactsHeading: (rule: string, year: number, odds?: string): string =>
-    odds === undefined ? `Stopping at your plan’s date with ${rule}: ${year}` : `Stopping at your plan’s date with ${rule}, ${year}: ${odds}`,
+   *  date, in the words every date's odds take (`dateOddsText`). */
+  probabilityRuleDateFactsHeading: (rule: string, year: number, odds: string): string => `Stopping at your plan’s date with ${rule}, ${year}: ${odds}`,
+  /** The same where the style finds no date: the stop year the answer is read at, said for what it is (S11). */
+  probabilityRuleDateFactsHeadingLastYear: (rule: string, year: number, odds: string): string => `Stopping in ${year} with ${rule}, the window’s last year: ${odds}`,
   probabilityRuleDateFactsHeadingNone: (rule: string, windowYears: number): string => `Your plan, with ${rule}: no date within the next ${windowYears} years`,
   /** Where your plan's date with its style is read, for a page that draws the plan without it: the comparing tabs' KTD16 line,
    *  and Snapshot's on the essentials' own date. `later` and `none` disclose the direction: the date as entered is the
@@ -9749,13 +9725,12 @@ export const slots = {
           : kind === 'neither'
             ? `With ${rule}, your plan has no date either (${at}).`
             : `Your plan’s date with ${rule} isn’t worked out (${at}).`,
-  /** The date route's key-metric odds line where your plan holds a style (gap 9's U7): the entered date's odds, read
-   *  without the rule, said so, since the rule's date block sits under it and a reader binds the line to the block's date.
-   *  It names its year (pass 4, the Caddie's re-read: on the phone "Stopping then" follows the block headed with the
-   *  rule's date and read as that year): the entered date's calendar year. */
+  /** The date route's key-metric odds line where your plan holds a style that was not worked out: the entered date's odds,
+   *  said to be without the style, over the block that says why, and naming its calendar year. Where the answer is read with
+   *  the style neither this line nor the tradeoff stands: the lead and the line under it say both dates and their odds. */
   probabilityDateOddsWithout: (odds: string, rule: string, year: number): string => `Stopping in ${year}, without ${rule}: ${odds}.`,
-  /** The tradeoff line beside it (R28) on a styled plan: the date it counts from named the way the block names it
-   *  (`datePhrase`'s short form), and that it is without the rule. */
+  /** The tradeoff line beside it (R28): the date it counts from named as a lead names a second date (`datePhrase`), and that
+   *  it is without the rule. */
   dateTradeoffWithout: (rule: string, yearsSooner: number, entered: string, oddsText: string): string =>
     yearsSooner === 1
       ? `Without ${rule}, about a year sooner than ${entered}, the odds are nearer ${oddsText}.`
@@ -9824,6 +9799,10 @@ export const slots = {
    *  cell on a pair that differs in its style alone (`rule` null: each side holds one). */
   styledEssentialsRow: (rule: string): string => `Read on ${SPENDS.floor}, without ${rule}, like your plan’s ring.`,
   styledEssentialsCell: (rule: string | null): string => `Both rings read ${SPENDS.floor}, without ${rule ?? 'either side’s spending rule'}, so no difference shows here.`,
+  /** {@link noDateHowClose} on a plan that holds a style (S9): the count is the side without it, the only one it speaks for
+   *  (the style's own stands in a ring or over the facts, beside its cost). `n`: the count out of 10; at the top of the scale
+   *  the bound stands with no "about" before it. */
+  styledNearest: (rule: string, n: number): string => `Without ${rule}, the nearest any year came was ${n >= 10 ? XOFTEN_CEILING : `about ${slots.xOfTen(n)}`}, short of holding all the way through.`,
   /** Odds by stop year, still working on a plan whose answer reads its style: the chart's bars are the odds without it, so the
    *  two notes about the date those bars mark say whose it is, and which year (`year` null: the bars mark none). */
   styledOddsEdge: (rule: string, year: number): string => `Without ${rule}, ${year} is as far out as the window reaches — it sits at the edge of what the math can confirm.`,
@@ -9885,9 +9864,9 @@ export const slots = {
     details ? `Your plan’s reading with ${rule} is on Retirement → Analysis, under Probability and Retirement Details.` : `Your plan’s reading with ${rule} is on Retirement → Analysis, under Probability.`,
   /** R23's pointer after its reason (U10's small read, O-W5): ONE pointer carries the costs the reason names and your
    *  plan's reading, so the line names Retirement → Analysis once. Only where those costs are read there (`costs`; on the
-   *  date route a found or later date, whose facts block Probability reads at the rule's own date); where they are not (a
-   *  style that builds no rule, R16's unread words; a rule date missing or not worked out, whose block says the four facts
-   *  need a stop year), the plain pointer alone, as {@link ruleScopePlanWhere} and {@link probabilityRuleDateWhere} say it.
+   *  date route wherever the answer is read with the style, whose facts Probability reads at that answer's stop year); where
+   *  they are not (a style that builds no rule, R16's unread words, or the essentials' own date, where the facts have no stop
+   *  year), the plain pointer alone, as {@link ruleScopePlanWhere} and {@link probabilityRuleDateWhere} say it.
    *  `later` keeps the direction the Analysis tabs disclose (the date as entered is the sooner one). */
   ruleScopeCostsWhere: (rule: string, place: RuleScopePlace): string => {
     if (place.kind === 'reading') {
@@ -9928,9 +9907,8 @@ export const slots = {
   /** Cash Flows' and Maps' pointer where the answer pinned over them reads the style (S23): the count and its price are in
    *  that answer, so what is left to read is what the style does to spending, future by future. */
   ruleScopeSpendingWhere: (rule: string): string => `What ${rule} does to your spending is on Retirement → Analysis, under Probability.`,
-  /** Snapshot's ring card, for the whole page. `priced`: the ring reads the style and the price stands with it, or, still
-   *  working, the style has no date, so no page has its facts to point at. `unpriced`: the ring reads the style and no price
-   *  is owed (a lower count, or nobody below the plan), so the line says where what the style does is read; "changes your
+  /** Snapshot's ring card, for the whole page. `priced`: the ring reads the style and the price stands with it. `unpriced`:
+   *  the ring reads the style and no price is owed (a lower count, or nobody below the plan), so the line says where what the style does is read; "changes your
    *  spending", never "cuts" first, since right after a lower count a list of cuts reads as its cause, and the lost futures
    *  had spent above the plan. Only a run that READ the style reaches it, so its facts and its chart are both there to point
    *  at. `unread`: the ring is as entered too, under the reason the style was not worked out, so no second reason follows. */

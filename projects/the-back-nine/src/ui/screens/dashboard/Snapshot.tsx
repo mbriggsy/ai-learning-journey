@@ -102,8 +102,8 @@ export function Snapshot({ view, headingRef, doors, strategies, onKeep, onTry, o
       </header>
       <div className="grid grid-cols-1 gap-6 laptop:grid-cols-2">
         {/* The ring card: the answer's own card, the R13 caveat inside it. */}
-        <Card title={ring.title} action={<OpenLink door={doors.analysis} words={copy.snapshotRingOpen} />} className="laptop:col-start-1 laptop:row-start-1" name="ring">
-          <div className="flex flex-col items-center gap-4 text-center" data-ring-card="">
+        <Card title={ring.title} action={<OpenLink door={doors.analysis} words={copy.snapshotRingOpen} />} className={cn('laptop:col-start-1 laptop:row-start-1', ring.dateWithStyle && 'gap-3')} name="ring">
+          <div className={cn('flex flex-col items-center gap-4 text-center', ring.dateWithStyle && 'gap-3')} data-ring-card="">
             {r.kind === 'reading' || r.kind === 'no-reading' ? (
               <>
                 {/* The re-figuring line (else the provisional tag). Past the phone tier its box is always held at the

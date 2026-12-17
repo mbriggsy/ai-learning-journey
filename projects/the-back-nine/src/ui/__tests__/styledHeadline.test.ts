@@ -197,8 +197,8 @@ const ringed = (lead: string): string => lead.replace(/ \((about|better)[^)]*\)/
 /** Where nothing over Snapshot's ring gives the count without the style (S6): no odds in the date's words, or on one date the
  *  run-outs in their place. */
 const ROW_ON_SNAPSHOT: readonly string[] = ['later', 'laterEven', 'noneWith', 'noneWithGap', 'neither', 'neitherFloorCeiling', 'neitherEarlier', 'neitherLower', 'sameEveryFuture', 'sameFewer', 'sameMore'] satisfies WorkingKey[]
-/** Snapshot's line where no price stands with the ring's count and a page reads the style at its own date. */
-const POINTS_ON: readonly string[] = ['later'] satisfies WorkingKey[]
+/** Snapshot's line where no price stands with the ring's count: it says where what the style does is read. */
+const POINTS_ON: readonly string[] = ['later', 'noneWith', 'noneWithGap', 'neitherLower'] satisfies WorkingKey[]
 
 describe('still working, the style read: one date on every host, and the ring in its year', () => {
   it.each(Object.keys(STYLED_WORKING) as WorkingKey[])('%s', (key) => {
@@ -275,6 +275,103 @@ describe('still working, the style read: one date on every host, and the ring in
       expect(h.card.view.kind === 'reading' && h.card.view.lines, f.name).toEqual([])
       expect(h.pinned.spoken, 'never spoken: the composer speaks the essentials’ date only where it is the only one').not.toContain(LINE)
     }
+  })
+})
+
+/** Probability's key-metric column as `Probability.tsx` draws it at load, top to bottom, the caveat aside. */
+const column = (v: ReturnType<typeof probability>): readonly string[] => {
+  const { lines, noClause, difference, health } = v.metrics
+  const [first, rest] = noClause === true ? [undefined, lines] : [lines[0], lines.slice(1)]
+  return [first, v.ruleDate?.line, v.ruleDate?.caption, difference, health?.line, ...rest, ...v.footnotes].filter((l): l is string => typeof l === 'string')
+}
+const SAME = 'No changes yet: this side reads your plan as it stands.'
+const NO_STATE_TAX = 'State income tax isn’t priced yet. In a taxing state, that’s a real yearly bill.'
+const EXTRA_COVERAGE = 'Extra coverage here is a typical figure — about $244 a month each, not your bills; real costs run higher or lower, including next to nothing on many Medicare Advantage plans.'
+const GONE = 'Once a future’s money is gone, it spends only what’s left of your income.'
+const FACTS_AT = 'Four facts under the rings, one for when one of you is on your own.'
+
+describe('still working, Probability’s key-metric column: what the lead and its price leave out, each fact once', () => {
+  it.each([
+    ['sooner', [`Stopping in 2033 with Guardrails, about 14 in 100 of your plan’s futures run out of money. ${GONE} Guardrails reacts to the markets. ${FACTS_AT}`, SAME, NO_STATE_TAX]],
+    ['sameToday', [`Stopping in 2026 with Guardrails, fewer than 1 in 100 of your plan’s futures run out of money. ${GONE} Guardrails reacts to the markets. ${FACTS_AT}`, SAME, EXTRA_COVERAGE]],
+    ['later', [`Stopping in 2032 with Guardrails, about 15 in 100 of your plan’s futures run out of money. ${GONE} Guardrails reacts to the markets. ${FACTS_AT}`, SAME, EXTRA_COVERAGE]],
+    ['onlyWithEdge', ['Without Floor and Ceiling, the nearest any year came was about 8 of 10, short of holding all the way through.', `Stopping in 2036 with Floor and Ceiling, about 14 in 100 of your plan’s futures run out of money. ${GONE} Floor and Ceiling reacts to the markets. ${FACTS_AT}`, SAME, NO_STATE_TAX]],
+    ['noneWith', [`Stopping in 2036 with Guardrails, about 15 in 100 of your plan’s futures run out of money. ${GONE} Guardrails reacts to the markets. ${FACTS_AT}`, SAME, NO_STATE_TAX]],
+    ['neither', ['Without Guardrails, the nearest any year came was about 7 of 10, short of holding all the way through.', `Stopping in 2036 with Guardrails, about 19 in 100 of your plan’s futures run out of money. ${GONE} Guardrails reacts to the markets. ${FACTS_AT}`, SAME, NO_STATE_TAX]],
+  ] as const satisfies readonly (readonly [WorkingKey, readonly string[]])[])('%s, whole', (key, want) => {
+    expect(column(probability(WORKING[key]!.answer))).toEqual(want)
+  })
+
+  it('the style not worked out, and the essentials’ own date', () => {
+    expect(column(probability(STYLED_ENTERED.dateFailed.answer))).toEqual([
+      'Stopping in 2035, without Guardrails: about 9 of 10 odds.',
+      'With Guardrails, your plan’s date: not worked out.',
+      'Guardrails isn’t worked out in this run. The ring shows your plan as entered, without it.',
+      SAME,
+      'Without Guardrails, about a year sooner than around 2035, the odds are nearer 8 of 10.',
+      NO_STATE_TAX,
+    ])
+    const v = probability(STYLED_ENTERED.essentials.answer)
+    expect(column(v)).toEqual(['Without Guardrails, the nearest any year came was about 5 of 10, short of holding all the way through.', 'Guardrails reacts to the markets, and it can’t repair a plan that runs out on a steady market.', SAME, NO_STATE_TAX])
+    expect(v.facts).toMatchObject([{ heading: 'Your plan, with Guardrails: no date within the next 10 years', facts: [], words: 'The four facts for Guardrails need a stop year, and with it your plan has none.' }])
+  })
+
+  it.each(Object.keys(STYLED_WORKING) as WorkingKey[])('%s: no price, no date, one run-out count and your plan named in it; the facts at the ring’s year, and the notes as one paragraph', (key) => {
+    const f = WORKING[key]!
+    const { state, count, year } = f.expect
+    const rule = planRuleName(answered(f.answer).draft)!
+    const noDate = state === 'neither' || state === 'none-with'
+    const v = probability(f.answer)
+    const words = column(v).join(' ')
+    expect(words).not.toMatch(/less spending|typically|%|\baround\b|sooner|later than|today|\bdate\b|Not final/)
+    expect(words.match(/Stopping in \d{4}/g), 'the ring’s year and no other').toEqual([`Stopping in ${year}`])
+    expect(words.match(/of your plan’s futures run out of money/g)).toHaveLength(1)
+    expect(words.match(/run out of money/g)).toHaveLength(1)
+    // Only where there is no date as entered, and then for the side without the style.
+    const entered = state !== 'only-with' && state !== 'neither'
+    expect(words.match(/.{0,40}nearest any year came/g) ?? []).toEqual(entered ? [] : [`Without ${rule}, the nearest any year came`])
+    expect(v.metrics.noClause).toBe(entered ? true : undefined)
+
+    const odds = count === 'better than 9 in 10' ? 'better than 9 in 10 odds' : `about ${count} odds`
+    const [group] = v.facts!
+    expect(group!.heading).toBe(noDate ? `Stopping in ${year} with ${rule}, the window’s last year: ${odds}` : `Stopping at your plan’s date with ${rule}, ${year}: ${odds}`)
+    expect(group!.facts).toHaveLength(4)
+    expect(group!.facts[2]!.text.endsWith(` ${rule} can’t repair a plan that runs out on a steady market.`), 'fact 3 closes on it in every state').toBe(true)
+    if (noDate) expect(JSON.stringify(group), 'a year that is no date is never called one').not.toMatch(/\bdate\b/)
+
+    const h = hosts(f.answer)
+    for (const lines of [h.intro.lines.here, h.intro.lines.elsewhere, h.card.view.kind === 'reading' ? h.card.view.lines! : []]) expect(lines.length).toBeLessThanOrEqual(1)
+    expect(h.card.dateWithStyle).toBe(true)
+  })
+
+  it('the notes joined, on each host in its own voice: the edge, then the earlier years; the earlier years, then the essentials', () => {
+    const EDGE = 'This is as far out as the window reaches — it sits at the edge of what the math can confirm.'
+    const years = (plan: string) =>
+      `Stopping in 2031 to 2034 reads 9 of 10 or better with your Guardrails; stopping in 2035 doesn’t. Stopping in 2031 comes with less spending: typically 75% of ${plan}; about 39 in 100 fall to what has to hold, typically for 13 years. Without Guardrails it reads 5 of 10.`
+    const edge = hosts(STYLED_WORKING.onlyWithEarlier.answer)
+    const [strip, full] = [`${EDGE} ${years('plan in 2058')}`, `${EDGE} ${years('your plan when Alex is 90')}`]
+    expect([edge.intro.lines, edge.card.view.kind === 'reading' && edge.card.view.lines, edge.pinned.second]).toEqual([{ here: [strip], elsewhere: [strip] }, [full], full])
+    const split = hosts(STYLED_WORKING.soonerEarlier.answer)
+    expect(split.intro.lines.here).toEqual([
+      'Stopping in 2026 and 2027 reads 9 of 10 or better with your Guardrails; stopping in 2028 to 2030 doesn’t. Stopping in 2026 comes with less spending: about 69 in 100 have a year below plan; about 50 in 100 take a cut. Without Guardrails it reads 9 of 10. The essentials alone are covered from today — about 9 of 10 odds.',
+    ])
+  })
+
+  it('beside a what-if on the same style, at the same stop year: the caption still names the year and your plan, and no what-if moves it', () => {
+    const { sooner } = STYLED_WORKING
+    const alone = probability(sooner.answer).ruleDate
+    const beside = probability(sooner.answer, { whatIf: { pick: 'new', bundle: [CLAIM], view: landedPair(pairOf(STYLED_WORKING.neither.answer)) } })
+    expect(beside.ruleDate).toEqual(alone)
+    expect(beside.ruleDate!.caption.startsWith('Stopping in 2033 with Guardrails, about 14 in 100 of your plan’s futures run out of money.')).toBe(true)
+  })
+
+  it('the answer as entered, and no style: nothing of it', () => {
+    for (const f of [STYLED_ENTERED.dateFailed, STYLED_ENTERED.essentials]) expect(hosts(f.answer).card.dateWithStyle, f.name).toBe(false)
+    for (const a of [STYLED_RETIRED.higher.answer, UNSTYLED.retired, UNSTYLED.working]) expect(hosts(a).card.dateWithStyle).toBe(false)
+    const v = probability(UNSTYLED.working)
+    expect(column(v)).toEqual(['Stopping then: about 9 of 10 odds.', SAME, 'Or about a year sooner, the odds are nearer 8 of 10.', NO_STATE_TAX])
+    expect(v.intro.lines.here).toEqual(['The essentials alone are covered about 2 years out — around 2028 — about 9 of 10 odds.'])
+    expect([v.ruleDate, v.movedNotes, v.facts]).toEqual([undefined, undefined, undefined])
   })
 })
 

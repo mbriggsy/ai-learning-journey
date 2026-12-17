@@ -41,22 +41,10 @@ export function heroLead(
   return slots.dateInYearsAnchored(hero.offsetYears - anchor.yearsSincePlanBuilt, calendarYear)
 }
 
-/** A found date named inside a sentence, the way {@link heroLead} names one (gap 9's U7, the date route: the spending
- *  rule's date beside the entered one, R12): `full` names the calendar year and how far off it is; `short` names the
- *  calendar year alone, for a date the lead above already names in full. The same three-way split as `heroLead` (the
- *  §S0.1 past predicate, never a re-typed compare): offset 0 is "today" under any anchor; a passed year says so; this
- *  year is "about now"; a future year counts from today. With no anchor, the plan's own count. */
-export function datePhrase(offsetYears: number, anchor?: BandPlanClockAnchor): { readonly full: string; readonly short: string } {
-  if (offsetYears === 0) return { full: copy.probabilityRuleDateToday, short: copy.probabilityRuleDateToday }
-  if (anchor === undefined) {
-    const out = slots.probabilityRuleDateYearsOut(offsetYears)
-    return { full: out, short: out }
-  }
-  const calendarYear = anchor.startCalendarYear + offsetYears
-  const short = slots.probabilityRuleDateAround(calendarYear)
-  if (offsetHasPassed(offsetYears, anchor.yearsSincePlanBuilt)) return { full: slots.probabilityRuleDatePast(calendarYear), short }
-  if (offsetYears === anchor.yearsSincePlanBuilt) return { full: slots.probabilityRuleDateNow(calendarYear), short }
-  return { full: slots.probabilityRuleDateFull(calendarYear, offsetYears - anchor.yearsSincePlanBuilt), short }
+/** A found date named inside a sentence beside another one the sentence or the line above it names in full, as {@link
+ *  heroLead} does: its calendar year alone ("around 2035"), or "today" at offset 0 on any plan clock. */
+export function datePhrase(offsetYears: number, anchor: Pick<BandPlanClockAnchor, 'startCalendarYear'>): string {
+  return offsetYears === 0 ? copy.probabilityRuleDateToday : slots.probabilityRuleDateAround(anchor.startCalendarYear + offsetYears)
 }
 
 /** The subordinate essentials line (split only) — the floor's claim in its own register.

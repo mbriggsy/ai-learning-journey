@@ -142,7 +142,7 @@ describe('Gap 9’s U9: R23’s line for each host (ruleScope)', () => {
     const curve = Array.from({ length: 11 }, (_, i) => ({ offsetYears: i, survivalFraction: 0.5 + i * 0.05, quantizedLowerBound: 0.5 + i * 0.05, clears: 0.5 + i * 0.05 >= 0.85 }))
     const dated = (offsetYears: number): DateTrackOutcome =>
       ({ kind: 'confirmed-date', offsetYears, grade: { quantizedLowerBound: 0.9, survivalFraction: 0.9, marginAboveBar: 0.01 }, nonMonotoneOffsets: [], curve }) as DateTrackOutcome
-    const noDate = { kind: 'no-date-in-window', curve, nearest: { offsetYears: 10, quantizedLowerBound: 0.8 } } as unknown as DateTrackOutcome
+    const noDate = { kind: 'no-date-in-window', curve, nonMonotoneOffsets: [], nearest: { offsetYears: 10, quantizedLowerBound: 0.8 } } as unknown as DateTrackOutcome
     const draft = { ...DEV_SEEDS.dateguardrails } as ScenarioDraft
     const facts = Object.fromEntries(Array.from({ length: 11 }, (_, i) => [i, { lostFuturesAbovePlan: 0 }]))
     const answer = (rule: { kind: 'read'; offset: number } | { kind: 'none' } | { kind: 'unread' }) =>
@@ -158,6 +158,7 @@ describe('Gap 9’s U9: R23’s line for each host (ruleScope)', () => {
           lifestyle: dated(5),
           windowTopYears: DATE_OFFSET_WINDOW_TOP,
           seed: 1,
+          band: { offsetYears: 5, track: 'lifestyle' },
           rule:
             rule.kind === 'unread'
               ? { kind: 'unread', style: 'guardrails' }
@@ -165,24 +166,26 @@ describe('Gap 9’s U9: R23’s line for each host (ruleScope)', () => {
         } as unknown as DateSearchOutcome,
       }) as unknown as ModelAnswer
     const lead = `Every figure on this page uses spending as entered, without Guardrails, ${WHY_G}`
-    // Snapshot's ring reads the date with the style, so its line speaks of every other figure: with a price under the date
-    // (sooner), and with no date, whose facts no page reads; a lower count (later) says where what the style does is read.
+    // Snapshot's ring reads the date with the style, so its line speaks of every other figure. Where a price stands, under
+    // the date (sooner) or with no date under the ring (neither), it says nothing more; where none is owed (a lower count, a
+    // date or none) it says where what the style does is read.
     const EVERY_OTHER = 'Every other figure on this page uses spending as entered, without Guardrails.'
     expect(snapshotRuleScope(STYLED_WORKING.sooner.answer)).toBe(EVERY_OTHER)
-    for (const f of [STYLED_WORKING.neither, STYLED_WORKING.neitherLower, STYLED_WORKING.noneWith]) expect(snapshotRuleScope(f.answer), f.name).toBe(EVERY_OTHER)
-    expect(snapshotRuleScope(STYLED_WORKING.later.answer)).toBe(
+    expect(snapshotRuleScope(STYLED_WORKING.neither.answer)).toBe(EVERY_OTHER)
+    for (const f of [STYLED_WORKING.later, STYLED_WORKING.neitherLower, STYLED_WORKING.noneWith]) expect(snapshotRuleScope(f.answer), f.name).toBe(
       `${EVERY_OTHER} How much Guardrails changes your spending, how often it cuts, and how often a future runs out are on Retirement → Analysis, under Probability and Retirement Details.`,
     )
     // Not worked out: the ring is as entered too, and the reason stands right above, so no second one follows.
     expect(snapshotRuleScope(STYLED_ENTERED.dateFailed.answer)).toBe('Every figure on this page uses spending as entered, without Guardrails.')
-    // The other pages' pointer on the same route: the costs only where the date is found or later.
+    // The other pages' pointer on the same route: the costs wherever the answer is read with the style.
     expect(planRuleScope(answer({ kind: 'read', offset: 7 }))).toBe(`${lead} ${COSTS_WHERE_G}`)
     // The dates the seeds print (U11 round 1, D9; view-tests [3]): sooner (offset 3, `dateguardrails`' own state) and the
     // same date (offset 5, `datencguardrails`') read the facts at the rule's date too, so the pointer carries the costs.
     expect(planRuleScope(answer({ kind: 'read', offset: 3 })), 'sooner').toBe(`${lead} ${COSTS_WHERE_G}`)
     expect(planRuleScope(answer({ kind: 'read', offset: 5 })), 'the same date').toBe(`${lead} ${COSTS_WHERE_G}`)
     expect(planRuleScope(answer({ kind: 'unread' }))).toBe(`${lead} ${WHERE_G}`)
-    expect(planRuleScope(answer({ kind: 'none' }))).toBe(`${lead} ${WHERE_G}`)
+    expect(planRuleScope(answer({ kind: 'none' })), 'no date: the facts are read at the window’s last year').toBe(`${lead} ${COSTS_WHERE_G}`)
+    expect(planRuleScope(STYLED_ENTERED.essentials.answer), 'the essentials’ own date gives them no stop year').toContain(WHERE_G)
     // A date answer that found no dates (an input failure): no rule date and no costs.
     const failed = { kind: 'date', tier: 'final', draft, inputKey: 'k', outcome: { kind: 'input-failure', reason: 'x' } } as unknown as ModelAnswer
     expect(snapshotRuleScope(failed)).toBe(`${lead} ${WHERE_G}`)

@@ -591,11 +591,13 @@ CSS gives it (the viewBox scaling that once forced every word into HTML does not
   to the lead, each rule row with its figure, the key-metric column and the caveat closing it; the facts follow by
   scroll and the handle may sit below, never at the cost of a line** (gap 9's U7, councils `wf_5caeedc6-ba0` and
   `wf_22a9236a-e6a`; written once CI held the caveat on both routes, 2026-12-12). On the date route each ring has a rule
-  row too (the count without the style, then its price: the headline plan's U8, 2026-12-17), the rule's date block stays in
-  the key-metric column, and on a plan whose answer carries the Medicare-priced notes those notes
-  sit under the halves, inside the frame (once a what-if that keeps a spending style
-  lands, its half and your plan's each carry a row and a price, which move the notes down by their own height, so
-  they may follow by scroll: b9-99, U10's walk). On a retired page where a side holds a spending style the Medicare notes sit under the halves too, so the caveat closes the key-metric column inside the frame (U10's fix round, 2026-12-14: once the what-if difference line said its basis, a two-change what-if's caveat reached 788.6 of 731; with the notes moved it reads 537.6), and one title line over both halves says what the savings bars draw (its rule captions end at 722.2). **Retirement Details' Guardrails pair scrolls too: its frame binds to the
+  row too (the count without the style, then its price: the headline plan's U8, 2026-12-17), the key-metric column opens on one
+  block that says what the style does at that stop year (the lead and the line under it give the date, its cost and the
+  date without it, so the column says none of them again: the headline plan's U13), and on a plan whose answer carries the
+  Medicare-priced notes those notes sit under the halves, inside the frame, but the last, which the date read with the
+  style keeps in the column (once a what-if that keeps a spending style lands, its half and your plan's each carry a row
+  and a price, which move the notes down by their own height, so they may follow by scroll: b9-99, U10's walk;
+  `datencguardrails`' second note does, at 782.9 with Floor and Ceiling tried). On a retired page where a side holds a spending style the Medicare notes sit under the halves too, so the caveat closes the key-metric column inside the frame (U10's fix round, 2026-12-14: once the what-if difference line said its basis, a two-change what-if's caveat reached 788.6 of 731; with the notes moved it reads 537.6), and one title line over both halves says what the savings bars draw (its rule captions end at 722.2). **Retirement Details' Guardrails pair scrolls too: its frame binds to the
   lead paragraph (what a bar compares, and that a bar near its resting level doesn't show whether both fell) and both
   PLOTS; the charts' legends, the year-by-year sentences, the key metrics, the caveat and the handle follow by scroll,
   never at the cost of a line** (gap 9's U8, council `wf_8e256fff-7bb`, which ruled the overflow a scroll before it was

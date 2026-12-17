@@ -17,8 +17,8 @@
  *
  * WHICH COUNT A RING PRINTS is decided by one function for every half ({@link halfReading}). All retired, a side whose
  * spending style was worked out reads that style, your plan and a what-if alike, with the count without it as the first
- * row under the ring and what the style costs under that; any other side reads its run as entered. Still working, every
- * ring reads its stop year as entered.
+ * row under the ring and what the style costs under that; any other side reads its run as entered. Still working the same
+ * holds, at the stop year the page's answer gives.
  *
  * THE TWO ROUTES (plan 4.0, "The two routes"; RC4's bullets):
  * - retired (`answer.kind === 'headline'`): the intro is the confidence statement, and on a plan that holds a spending
@@ -33,8 +33,9 @@
  *   tag while provisional); each ring reads the odds at the stop year its half runs at and names it ("if you stop in
  *   2031"); no balance bar and no survivor row on either half (the survivor stopgap line stands in their place, until
  *   section 6's "the working household's readings at its date" lands); the key-metric column carries the date's odds
- *   and the difference line, and, where the plan holds a spending style, the rule's date block straight under the odds
- *   (gap 9's U7). The chart menu adds "Odds by stop year" (`oddsChart`).
+ *   and the difference line. Where the answer is read with the plan's spending style the lead and the price under it say
+ *   the date, its odds and its cost, so the column opens on the style's one caption instead ({@link RuleDateView}), under
+ *   the nearest any year came without the style where there is no date as entered. The chart menu adds "Odds by stop year" (`oddsChart`).
  *
  * STATES: pending (the computing frame, never a number), compute-error (the retry), the fallback (the missing facts named,
  * the page waits), re-figuring (the old answer stays, the line above it), provisional (the tag), the what-if's `waiting`
@@ -54,7 +55,6 @@ import type { SavedRecommendationStatus } from '@store/savedRecommendation'
 import {
   canonicalIdentityToken,
   isDepleted,
-  type DateRuleOutcome,
   type DateTrackOutcome,
   type Headline, type RuleAfterRunOutBase, type RuleDeepestLevel, type RuleLimitBase, type RuleLimitSpan, type RuleLimitsMet,
   type SavedRecommendationV3,
@@ -99,7 +99,7 @@ import { floorRelief } from '../../twoTier'
 import { composeVerdictReading, reserveClauseFor, spendClauseFor, verdictReadingText } from '../../verdictSentence'
 import { floorUnread, recommendationBundle, refusalWords } from '../../workbench/railChrome'
 import type { TableRun } from '../../workbench/tableRun'
-import { headlineExtras, hostReadingFor, planReadingFor, triesSubsidyRules, type HeadlineExtras, type RuledOffset, type RuledPair, type WhatIfReading, type WhatIfSlotView } from '../../workbench/whatIfRun'
+import { headlineExtras, headlineReadingFor, hostReadingFor, planReadingFor, triesSubsidyRules, type HeadlineExtras, type HeadlineReading, type RuledOffset, type RuledPair, type WhatIfReading, type WhatIfSlotView, type WorkingHeadlineState } from '../../workbench/whatIfRun'
 import type { LandedFigure } from '../../workbench/useWhatIf'
 import { chartWords } from '../dashboard/snapshotView'
 import { pickBelowPlan } from './trayView'
@@ -336,8 +336,9 @@ export interface MetricsView {
   readonly lines: readonly string[]
   /** The spend clause's widest form while its figure is pending (held hidden, so the landing moves nothing). */
   readonly clauseReserve?: string
-  /** No spend clause stands at the head of `lines`, so its first line is a note like the rest: "room to spend more" is not
-   *  said under a ring whose style reads lower than the plan without it. */
+  /** No line of the answer's own stands at the head of `lines`, so its first line is a note, drawn like the rest. All retired:
+   *  "room to spend more" is not said under a ring whose style reads lower than the plan without it. Still working on a plan
+   *  that holds a style: the lead and its price say the date and its odds, so the column opens on the style's caption. */
   readonly noClause?: true
   /** Where the spend clause's figure stands (the first line's hook for the "lands without moving anything" arm). */
   readonly spend?: 'pending' | 'sized' | 'unsized'
@@ -424,18 +425,18 @@ export type ProbabilityView =
        *  rings (with a date the price stands under the lead). */
       readonly sharedPrice?: { readonly id: string; readonly words: string }
       /** The four facts, the left column's last block (gap 9's U7). Absent where no side shows a rule. On the date route,
-       *  one group, your plan's, read at the rule date's own candidate. */
+       *  one group, your plan's, read at the stop year the page's answer gives. */
       readonly facts?: readonly RuleFactsGroup[]
-      /** The spending rule's date beside the entered date (gap 9's U7, the date route, R12): one block, straight under
-       *  the entered date's odds line ("Stopping in <year>") in the key-metric column (on Odds by stop year, under the
-       *  chart). Present exactly where the
-       *  shown date answer's plan holds a style. */
+      /** Still working, what your plan's style does ({@link RuleDateView}): one block at the top of the key-metric column (on
+       *  Odds by stop year, under the chart). Present exactly where the shown date answer's plan holds a style. */
       readonly ruleDate?: RuleDateView
       /** The Medicare-priced affirmation, then the residual and its extras appendix, moved out of the key-metric column to
        *  the shared-notes row under the halves, in that order, after any shared notes (the date-seat council: on a styled
        *  date plan whose answer carries them, in the rings view; since U10's fix round 2, on the retired route wherever a
-       *  side shown holds a style; keyed to the answered draft's own facts and the bundles, never to measured room).
-       *  Absent everywhere else: the column (or the odds view's footnote row) keeps them. */
+       *  side shown holds a style; keyed to the answered draft's own facts and the bundles, never to measured room). Where
+       *  the date is read with the style the last of them stays in the column as its footnote, since the price line under the
+       *  lead leaves the halves' column one note's height short. Absent everywhere else: the column (or the odds view's
+       *  footnote row) keeps them all. */
       readonly movedNotes?: readonly string[]
       /** Where the R13 caveat sits: closing the key-metric column on a styled plan or side (the ruled seat, Confidence's
        *  own), else the panel's foot. */
@@ -460,8 +461,8 @@ export type ProbabilityView =
       readonly barsNone?: string
       readonly metrics: MetricsView
       /** The answer's own notes: the Medicare-priced affirmation, then the state clause (each only where it applies).
-       *  The rings view prints them last in the key-metric column (`metrics.lines` ends with them; on a styled date plan the
-       *  affirmation moves under the halves, `movedNotes`, and `footnotes` is then empty); Odds by stop year has
+       *  The rings view prints them last in the key-metric column (`metrics.lines` ends with them; where `movedNotes` stands
+       *  the affirmation moves under the halves, and `footnotes` holds what is left, if anything); Odds by stop year has
        *  no key-metric column, so it prints them first in its footnote row, the affirmation just above the residual it
        *  qualifies (the plan's 4.0 disclosure map: every figured surface carries one state clause). */
       readonly noteLines: readonly string[]
@@ -576,8 +577,8 @@ export function shareRowNotes(
 // carries R14's words and no figure. The four facts follow, open, as the left column's last block. Every figure is the
 // engine's (`reduceRuleFacts`, tagged by `summarize`), only rounded here.
 //
-// STILL WORKING the row is the same and the caption is not there: your plan's is the key-metric column's, in the rule
-// date's own block (below, "The spending rule's date"), with the one set of facts. A price stands right under the row instead.
+// STILL WORKING the row is the same and the caption is not there: your plan's is the key-metric column's (below, "Still
+// working: what your plan's style does"), with the one set of facts. A price stands right under the row instead.
 //
 // THE SIDE A SENTENCE NAMES (the review's H1): every sentence comparing the rule with spending "as entered" names THIS
 // side's own run: "your plan" on your plan's own reading, "this what-if" on a what-if side, never "your plan" there (on
@@ -953,9 +954,7 @@ function priceFigure(facts: SpendingRuleFacts, ctx: RuleWordsContext, self: stri
 
 /** THE SPENDING PRICE, off the pair law and before the run-out rule: fact 1's drift where it prints below 100%
  *  (Guardrails), else the 1-in-10 low year pinned on a limit or off one, else the never-below sentence. The caption's
- *  figure wherever the 1-in-10 pick did not run out; on a SOONER date it also follows a run-out lead, tied to the date
- *  (the second sitting, wf_bb695dec-cde, item 1d), wherever it names less spending ({@link priceShowsLess}), so it never
- *  wraps a run-out count. */
+ *  figure wherever the 1-in-10 pick did not run out. */
 function spendingPrice(facts: SpendingRuleFacts, ctx: RuleWordsContext, self: string, side: SideCopy): string {
   const name = styleName(facts.style)
   const d = facts.deepest
@@ -983,15 +982,6 @@ function anyCutOf(facts: SpendingRuleFacts, lowerShare: number | undefined): Rul
 
 /** {@link anyCutOf} at its widest words, for the reserves. */
 const WIDE_ANY: RuleAnyCut = { futures: WIDE_FUTURES, plural: true }
-
-/** The spending price names a level below the side's own spending (fact 1's drift under 100%, or a low year, pinned or
- *  off a limit): only beside such a figure does an earlier date "come with less spending" in the caption's own words (the
- *  never-below sentence and the run-outs count name none). The same branches {@link spendingPrice} takes. */
-const priceShowsLess = (facts: SpendingRuleFacts): boolean => {
-  const d = facts.deepest
-  if (captionDrift(facts) !== null) return true
-  return d !== undefined && (d.ranOut !== true || d.limit !== undefined)
-}
 
 const pointerOf = (ctx: RuleWordsContext): string => (ctx.couple ? copy.probabilityRuleFactsBelowCouple : copy.probabilityRuleFactsBelowSingle)
 
@@ -1462,8 +1452,8 @@ interface FactsExtra {
    *  changed in the Living expenses drawer, U10's second read, C-W5). */
   readonly stops: { readonly cutBeforeAge: number; readonly raiseBeforeAge: number; readonly skip: boolean; readonly door: boolean } | undefined
   /** Fact 3's lost and saved counts (the second sitting, wf_bb695dec-cde): `date`, the date route's pairing year (the
-   *  rule's own date), null on the retired route; `steady`, the side's caption led with a run-out count and closed on the
-   *  short tail, so fact 3 closes on the steady half (the ran-out caption council's clause). */
+   *  stop year the page's answer gives), null on the retired route; `steady`, the side's caption leads with a run-out count
+   *  and leaves the steady half out, so fact 3 closes on it (the ran-out caption council's clause). */
   readonly pairing: { readonly date: number | null; readonly steady: boolean }
   readonly namesMedical: boolean
   /** Floor and Ceiling's lower share from the side's own copy (`undefined` for another rule or no copy): fact 2 says a
@@ -1483,7 +1473,7 @@ interface FactsExtra {
 /** A side's facts' extras from its own copy (null: a what-if whose copy did not apply: no stop sentence, and the medical
  *  said in fact 2 wherever the plan holds it). `namesMedical` reads the promise R9's line in the same group prints, from
  *  the same reading (`facts`), so the medical is said exactly once. A line's years count from the rule's stop: the
- *  pairing's date on the date route (the rule's own), else the plan's first year (all retired). */
+ *  pairing's year on the date route, else the plan's first year (all retired). */
 function factsExtraOf(
   d: ScenarioDraft | null,
   facts: SpendingRuleFacts,
@@ -1890,49 +1880,50 @@ function halfReading(entered: WhatIfReading | null, rule: RuleSide | null): { re
   return ruleRead(rule) ? { reading: rule.src.pair.ruled, readWith: 'style' } : { reading: entered, readWith: 'as-entered' }
 }
 
-// ── The spending rule's date (gap 9's U7, the DATE route) ───────────────────────────────────────────────────────────
+// ── Still working: what your plan's style does, in the key-metric column ────────────────────────────────────────────
 //
-// THE SEAT (council wf_22a9236a-e6a; docs/decisions/spending-rule-council-u7-date-seat.md): for every date household
-// whose plan holds a style, the rule's date line and its caption are ONE block in the key-metric column, straight under
-// the entered date's odds line, "Stopping in <year>" (on Odds by stop year, under the chart, before its notes). The line
-// names both dates in each of R12's states, each named the way the date lead names one (`datePhrase`); the caption carries the ONE price figure from the
-// rule date's OWN candidate (`facts[offset]`, `priceFigure`) when the rule's date is earlier, the same, or found only
-// under the rule; where it is later or not found, R14's manner and no figure, its cause read at the candidate that fell
-// short. A rule date at the window's edge says the math cannot confirm it holds. Only your plan carries it: a what-if
-// side runs at one stop year, so its reading with a rule is its ring and the row under it, and nobody has searched for a
-// date of its own. Nothing is recomputed: the date, its track and its facts are the engine's (`DateRuleOutcome`,
-// `runDateSearch`). The facts block's heading carries the rule track's own odds at its date (pass 4), through the entered
-// line's function (`dateOddsText`).
+// THE SEAT (council wf_22a9236a-e6a; docs/decisions/spending-rule-council-u7-date-seat.md): for every date household whose
+// plan holds a style, one block in the key-metric column (on Odds by stop year, under the chart, before its notes), and the
+// four facts as the left column's last block.
+//
+// WHAT IT SAYS. Where the answer is read with the style, the page's lead and the line under it already give the date, what
+// it costs, its odds without the style and the date without it, on every Analysis tab. So the block holds what they leave
+// out: how many futures run out at that stop year and what such a future then lives on, that the style reacts to the
+// markets, and where the facts are. It opens on the stop year, the style and your plan: a what-if beside it can hold the
+// same style at the same year, and a run-out count with no owner could be either side's. The steady half ("can't repair a
+// plan that runs out on a steady market") closes fact 3, as under every ring whose caption leads with a run-out count.
+// Where the answer stays as entered, the block says why the style was not read, or, on the essentials' own date, what the
+// style can't do; its facts have no stop year there and the facts block says so.
+//
+// WHOSE WORDS. Every part reads the headline's own reading (`headlineReadingFor`), state, stop year, counts and facts, so the
+// block and the lead can never part. Nothing is recomputed. Only your plan carries it: a what-if has no date of its own.
 
-/** R12's states (and R16's unread). */
-export type RuleDateState = 'sooner' | 'same' | 'later' | 'none-with' | 'only-with' | 'neither' | 'unread'
+/** The state of the date read with the style: the headline's own, or the style not worked out. Where the answer is the
+ *  essentials' own date the style finds none and neither does the full budget as entered. */
+export type RuleDateState = WorkingHeadlineState | 'unread'
 
 export interface RuleDateView {
   readonly id: string
   /** The block's name for assistive tech (a group described by the R13 caveat). */
   readonly label: string
   readonly state: RuleDateState
-  /** The answer is the provisional tier: the line wears the not-final tag. */
+  /** The answer is the provisional tier: a mark for whoever waits on the final one. The page's own line beside its title
+   *  says it to the reader, for everything on the page. */
   readonly provisional: boolean
-  readonly line: string
+  /** That the style was not worked out, over its reason; null wherever it was read. */
+  readonly line: string | null
   readonly caption: string
-  /** RESERVE, the provisional tag only: the current line WITH the "Not final yet." tag and the current caption, held
-   *  hidden in the block's one cell, so the tag's going at the final landing moves nothing when the final reads the same
-   *  words. Nothing of another state is held: on this route the rule's words change only when the plan's own answer does
-   *  (provisional to final, or a plan edit's re-figure), never at a what-if landing, and the rest of this route's
-   *  key-metric column holds no reserve and moves at that landing too. A change of STATE at the final landing may change
-   *  the block's height, like the rest of the column. Why (the pilot's call, 2026-12-12): the cross-state reserve, measured,
-   *  left 65 to 90 px of blank under the price sentence on every styled date page and put `dateguardrails`' caveat 12.1 px
-   *  inside his window. */
-  readonly lineReserve: readonly string[]
-  readonly captionReserve: readonly string[]
   /** The right half is your plan: its ring is described by the block (R11's tie, as the retired route's rule row). */
   readonly describesCompared: boolean
 }
 
 const RULE_DATE_ID = 'probability-rule-date'
 
-const datedTrack = (t: DateTrackOutcome): t is Exclude<DateTrackOutcome, { kind: 'no-date-in-window' }> => t.kind !== 'no-date-in-window'
+/** The date route's two headline arms on a plan that holds a style. */
+type StyledDateHeadline = Extract<HeadlineReading, { kind: 'working' | 'entered' }>
+
+const ruleDateStateOf = (r: HeadlineReading | null): RuleDateState | null =>
+  r === null || r.kind === 'today' || r.kind === 'retired' ? null : r.kind === 'working' ? r.state : r.why === 'unread' ? 'unread' : 'neither'
 
 /** The rings view's pointer to the facts ("under the rings": on the phone and by ear they come before the key-metric
  *  column); Odds by stop year keeps the retired route's "below", where the facts do follow. Keyed to the chart, never to
@@ -1940,189 +1931,82 @@ const datedTrack = (t: DateTrackOutcome): t is Exclude<DateTrackOutcome, { kind:
 const ruleDatePointer = (ctx: RuleWordsContext, chart: ProbabilityChart): string =>
   chart === 'odds' ? pointerOf(ctx) : ctx.couple ? copy.probabilityRuleDateFactsUnderCouple : copy.probabilityRuleDateFactsUnderSingle
 
-/** One state's words, before the provisional tag: the line, the caption, its first sentence and its edge sentence (what
- *  the announcement speaks), and the candidate whose four facts the block below reads (null where none is found). */
-interface RuleDateWords {
-  readonly state: RuleDateState
-  readonly line: string
-  readonly caption: string
-  readonly first: string
-  readonly edge?: string
-  /** `odds` (pass 4): the rule track's own grade at its own date, in the entered line's words (`dateOddsText`), for the
-   *  facts heading; absent where the rule's track grades no date. */
-  readonly factsAt: { readonly offset: number; readonly facts: SpendingRuleFacts; readonly odds?: string; readonly oddsTenths?: number } | null
-  readonly cause?: UnreadCause
-  /** The caption leads with the run-out lead and closes on the short tail (the ran-out caption council): fact 3 then
-   *  closes on the steady half. */
-  readonly ranOutLed?: boolean
+/** A count of a side's futures that run out, as a share of them with no noun of its own ("about 19 in 100", "all"). */
+function runOutsPart(facts: SpendingRuleFacts): string {
+  const s = futuresOf(facts.runOuts, facts.futures)
+  return s.kind === 'every' ? copy.probabilityRuleRunOutsAll : slots.probabilityRuleRunOutsPart(s.kind, s.n)
 }
 
-function ruleDateWords(
-  style: SpendingStyleKind,
-  rule: DateRuleOutcome | null,
-  cause: UnreadCause,
-  hero: DateTrackOutcome,
-  windowYears: number,
-  anchor: ProbabilityInput['notes']['planClock'] | undefined,
-  ctx: RuleWordsContext,
-  pointer: string,
-  lowerShare: number | undefined,
-): RuleDateWords {
-  const name = styleName(style)
-  const self = copy.probabilityRuleSelfPlan
-  const unread = (c: UnreadCause): RuleDateWords => {
-    const s = unreadSentences(c, name, self)
-    return { state: 'unread', line: slots.probabilityRuleDateUnread(name), caption: s.join(' '), first: s[0]!, factsAt: null, cause: c }
+/** The calendar year the answer read with the style stops work in. */
+const stopYearIn = (r: Extract<HeadlineReading, { kind: 'working' }>): number => r.draft.startCalendarYear + r.stop.offsetYears
+
+function ruleDateBlock(r: StyledDateHeadline, ctx: RuleWordsContext, chart: ProbabilityChart): Pick<RuleDateView, 'line' | 'caption'> {
+  const name = styleName(r.style)
+  if (r.kind === 'working') {
+    const words = [slots.probabilityRuleDateRunOuts(stopYearIn(r), name, runOutsPart(r.facts)), copy.probabilityRuleRunOutClause, slots.probabilityRuleDateReacts(name), ruleDatePointer(ctx, chart)]
+    return { line: null, caption: words.join(' ') }
   }
-  if (rule === null || rule.kind === 'unread') return unread(rule === null ? cause : 'failed')
-  const r = rule.track
-  const tail = captionTail(false, pointer)
-  const noFactsTail = ` ${copy.probabilityRuleReacts} ${slots.probabilityRuleDateNoFacts(name)}`
-  // The rule's date at the window's edge: no later year was looked at, so nothing confirms it holds. The rule curve's dips
-  // (its `nonMonotoneOffsets`) are not named: that curve is drawn nowhere, and the date shown is already the one after them.
-  const edge = r.kind === 'window-edge-unconfirmed' ? copy.probabilityRuleDateEdge : undefined
-  const withEdge = (first: string, rest: string): string => `${first}${edge !== undefined ? ` ${edge}` : ''}${rest}`
-  // R14's manner (the rule's date later, or not found): the raises named only where the lost futures of the candidate that
-  // fell short (the year before the rule's date; the window's last year where none is found) spent above the plan.
-  const raised = (f: SpendingRuleFacts | undefined) => (f?.lostFuturesAbovePlan ?? 0) > 0
-  // The rule track's own grade at its own date (pass 4), through the entered line's own function: every state that reads
-  // facts reads them at a graded date of the rule's track.
-  const odds = datedTrack(r) ? { odds: dateOddsText(r.grade.quantizedLowerBound), oddsTenths: Math.round(r.grade.quantizedLowerBound * 10) } : {}
-  const figured = (state: RuleDateState, line: string, offset: number): RuleDateWords => {
-    const facts = rule.facts[offset]
-    // The engine publishes one candidate's facts per offset; a reading without the date's own facts is not read.
-    if (facts === undefined) return unread('failed')
-    // Never the pair law here (it is the retired route's), so the skip clause never prints. A SOONER date ties its price
-    // to the date (U10's walk, C-L1 fork a with D-W11: the plan's as-built left the prefix to the Caddie pre-walk), so the
-    // earlier date never reads as free. Where the 1-in-10 pick ran out, the run-out lead leads (the ran-out caption
-    // council), and on a sooner date the spending price follows it as its own sentence, tied to the date, wherever that
-    // price names less spending (the second sitting, item 1d), so it never wraps a run-out count.
-    const side = { skip: false, lowerShare }
-    const ranOut = ranOutPick(facts)
-    const sooner = state === 'sooner' && priceShowsLess(facts) ? slots.probabilityRuleDateSoonerPrice(spendingPrice(facts, ctx, self, side)) : null
-    const first = ranOut ? `${runOutLead(facts, name)}${sooner !== null ? ` ${sooner}` : ''}` : (sooner ?? priceFigure(facts, ctx, self, side))
-    return {
-      state,
-      line,
-      caption: withEdge(first, ranOut ? captionTail(true, pointer) : tail),
-      first,
-      ...(edge !== undefined ? { edge } : {}),
-      factsAt: { offset, facts, ...odds },
-      ranOutLed: ranOut,
-    }
-  }
-  if (datedTrack(r) && datedTrack(hero)) {
-    const R = datePhrase(r.offsetYears, anchor).full
-    const E = datePhrase(hero.offsetYears, anchor).short
-    // An aged plan with either date at today: the offsets' gap is not the gap from today, so no count is printed.
-    const gap = (n: number): number => ((anchor?.yearsSincePlanBuilt ?? 0) > 0 && (r.offsetYears === 0 || hero.offsetYears === 0) ? 0 : n)
-    if (r.offsetYears < hero.offsetYears) return figured('sooner', slots.probabilityRuleDateSooner(name, R, E, gap(hero.offsetYears - r.offsetYears)), r.offsetYears)
-    if (r.offsetYears === hero.offsetYears) return figured('same', slots.probabilityRuleDateSame(name, R), r.offsetYears)
-    const facts = rule.facts[r.offsetYears]
-    if (facts === undefined) return unread('failed')
-    const first = (raised(rule.facts[r.offsetYears - 1]) ? slots.probabilityRuleDateLaterRaises : slots.probabilityRuleDateLaterNoCause)(name)
-    return {
-      state: 'later',
-      line: slots.probabilityRuleDateLater(name, R, E, gap(r.offsetYears - hero.offsetYears)),
-      caption: withEdge(first, tail),
-      first,
-      ...(edge !== undefined ? { edge } : {}),
-      factsAt: { offset: r.offsetYears, facts, ...odds },
-    }
-  }
-  if (datedTrack(r)) return figured('only-with', slots.probabilityRuleDateOnlyWith(name, datePhrase(r.offsetYears, anchor).full, windowYears), r.offsetYears)
-  if (datedTrack(hero)) {
-    const first = (raised(rule.facts[rule.facts.length - 1]) ? slots.probabilityRuleDateNoneRaises : slots.probabilityRuleDateNoneNoCause)(name, windowYears)
-    return { state: 'none-with', line: slots.probabilityRuleDateNoneWith(name, windowYears, datePhrase(hero.offsetYears, anchor).short), caption: `${first}${noFactsTail}`, first, factsAt: null }
-  }
-  return { state: 'neither', line: slots.probabilityRuleDateNeither(name, windowYears), caption: noFactsTail.trim(), first: copy.probabilityRuleReacts, factsAt: null }
+  if (r.why === 'essentials') return { line: null, caption: slots.probabilityRuleDateReactsSteady(name) }
+  return { line: slots.probabilityRuleDateUnread(name), caption: unreadSentences(r.cause, name, copy.probabilityRuleSelfPlan).join(' ') }
 }
 
-/** The facts block on the date route: one group, your plan's, headed with the rule and its date, read at the rule date's
- *  own candidate; a plain sentence where the rule's date is not found; R16's words where it is unread. It holds NO
- *  reserve: on the phone it sits before the key-metric column, where held room is a blank gap, and its words change only
- *  when the plan's own answer does (`RuleDateView`'s reserve note has the rest). */
-function ruleDateFactsGroup(style: SpendingStyleKind, w: RuleDateWords, startCalendarYear: number, windowYears: number, ctx: RuleWordsContext, plan: ScenarioDraft): RuleFactsGroup {
-  const name = styleName(style)
+/** The facts block on the date route: one group, your plan's, headed with the style and the stop year its answer gives, its
+ *  date or with none the window's last year, and read there; a plain sentence where the answer stays on the essentials' own
+ *  date; R16's words where the style is unread. It holds NO reserve: on the phone it sits before the key-metric column,
+ *  where held room is a blank gap, and its words change only when the plan's own answer does. */
+function ruleDateFactsGroup(r: StyledDateHeadline, ctx: RuleWordsContext): RuleFactsGroup {
+  const name = styleName(r.style)
   const self = copy.probabilityRuleSelfPlan
   // One group, at the facts block's full width: your plan's alone, whatever the what-if holds.
   const base = { side: 'both' as const, loading: false, reserve: [] }
-  if (w.state === 'unread') return { ...base, heading: slots.probabilityRuleFactsHeadingUnread(copy.probabilityPlanTitle, name), facts: [], words: unreadSentences(w.cause ?? 'failed', name, self).join(' ') }
-  if (w.factsAt === null) return { ...base, heading: slots.probabilityRuleDateFactsHeadingNone(name, windowYears), facts: [], words: slots.probabilityRuleDateNoFacts(name) }
+  if (r.kind === 'entered') {
+    return r.why === 'unread'
+      ? { ...base, heading: slots.probabilityRuleFactsHeadingUnread(copy.probabilityPlanTitle, name), facts: [], words: unreadSentences(r.cause, name, self).join(' ') }
+      : { ...base, heading: slots.probabilityRuleDateFactsHeadingNone(name, r.windowYears), facts: [], words: slots.probabilityRuleDateNoFacts(name) }
+  }
+  const year = stopYearIn(r)
+  const odds = readingText(r.ruled)
+  // Still working every reading is a stop year's, which always gives a count.
+  if (odds === null) throw new Error('probabilityView: a stop year with no odds')
   return {
     ...base,
-    heading: slots.probabilityRuleDateFactsHeading(name, startCalendarYear + w.factsAt.offset, w.factsAt.odds),
-    ...ownSettingsOf(style, plan),
-    intro: neverAsksOf(style, plan, ctx, w.factsAt.facts, self),
-    facts: factsOf(
-      w.factsAt.facts,
-      ctx,
-      self,
-      // The pairing is at the rule date's own candidate, so each lost and saved sentence opens with that year.
-      factsExtraOf(plan, w.factsAt.facts, self, true, headingCountOf(w.factsAt.odds, w.factsAt.oddsTenths), { date: startCalendarYear + w.factsAt.offset, steady: w.ranOutLed === true }),
-    ),
+    heading: (r.stop.found ? slots.probabilityRuleDateFactsHeading : slots.probabilityRuleDateFactsHeadingLastYear)(name, year, odds),
+    ...ownSettingsOf(r.style, r.draft),
+    intro: neverAsksOf(r.style, r.draft, ctx, r.facts, self),
+    // The pairing is at that stop year, so each lost and saved sentence opens with it.
+    facts: factsOf(r.facts, ctx, self, factsExtraOf(r.draft, r.facts, self, true, headingCountOf(odds, readingCount(r.ruled)?.n), { date: year, steady: true })),
   }
 }
 
 /** Where your plan's date with its rule is, for the comparing tabs' KTD16 line (R23): `later` and `none` say the direction
  *  (the date as entered is the sooner one). */
-const ruleDateElsewhere = (name: string, w: RuleDateWords): string => slots.probabilityRuleDateWhere(name, ruleDateKind(w), copy.probabilityRuleDateAtTab)
+const ruleDateElsewhere = (name: string, state: RuleDateState): string => slots.probabilityRuleDateWhere(name, ruleDateKind(state), copy.probabilityRuleDateAtTab)
 
 /** The state's kind where another page says where that date is. */
-const ruleDateKind = (w: RuleDateWords): RuleDateWhereKind =>
-  w.state === 'later' ? 'later' : w.state === 'none-with' ? 'none' : w.state === 'neither' ? 'neither' : w.state === 'unread' ? 'unread' : 'date'
-
-/** Your plan's rule date from the shown date answer's own outcome, never recomputed: null where the plan holds no style
- *  or the answer found no dates. With no rule on the outcome, the style built none (R16's second cause, read through the
- *  run's own build), else the run carried none, which is not a reading either. */
-function ruleDateOf(
-  answer: MemoryModelSnapshot['answer'],
-  hero: DateTrackOutcome,
-  windowYears: number,
-  planClock: ProbabilityInput['notes']['planClock'] | undefined,
-  ctx: RuleWordsContext,
-  chart: ProbabilityChart,
-): { readonly style: SpendingStyleKind; readonly words: RuleDateWords } | null {
-  if (answer.kind !== 'date' || answer.outcome.kind !== 'dates') return null
-  const planStyle = answer.draft.spendingStyle?.style
-  if (planStyle === undefined) return null
-  const outcomeRule = answer.outcome.rule ?? null
-  const cause: UnreadCause = outcomeRule === null ? (unbuiltCauseOf(answer.draft) ?? 'failed') : 'failed'
-  const style = outcomeRule?.style ?? planStyle
-  return { style, words: ruleDateWords(style, outcomeRule, cause, hero, windowYears, planClock, ctx, ruleDatePointer(ctx, chart), lowerShareOf(answer.draft)) }
-}
+const ruleDateKind = (state: RuleDateState): RuleDateWhereKind =>
+  state === 'later' ? 'later' : state === 'none-with' ? 'none' : state === 'neither' ? 'neither' : state === 'unread' ? 'unread' : 'date'
 
 /**
  * Gap 9's U9 (R23): your plan's date with its rule, by its kind (found, later, missing, neither, not worked out), for a
- * place off the Analysis tabs (Snapshot's line, and the plan pages' pointer, which carries the rule's costs only where
- * Probability reads them: `ruleScope.ts`, U10's small read, O-W5). One reading of the date
- * answer's own `outcome.rule` with Probability's, so the two can never part. The kind reads no clock (the state is the
- * offsets'; only the words' date phrase reads one). Null where the plan holds no style or the answer found no dates.
+ * place off the Analysis tabs (Snapshot's line). One reading of the date answer with Probability's and every lead's, so they
+ * can never part. The kind reads no clock (the state is the offsets'; only the words' date phrase reads one). Null where the
+ * plan holds no style or the answer gives no reading.
  */
 export function planRuleDateKind(answer: MemoryModelSnapshot['answer']): RuleDateWhereKind | null {
-  if (answer.kind !== 'date' || answer.outcome.kind !== 'dates') return null
-  const { floor, lifestyle, windowTopYears } = answer.outcome
-  const split = composeDateSplit(floor, lifestyle)
-  const hero = split.kind === 'single' ? split.track : split.lifestyle
-  const r = ruleDateOf(answer, hero, windowTopYears, undefined, ruleWordsContextOf(answer.draft, true, false), 'rings')
-  return r === null ? null : ruleDateKind(r.words)
+  const state = answer.kind === 'date' ? ruleDateStateOf(headlineReadingFor(answer)) : null
+  return state === null ? null : ruleDateKind(state)
 }
 
 /**
- * U10's small read (CH-H3): your plan's date with its rule where Probability prints one apart from the date as entered
- * (its sooner and later states), named in short as Probability names it ("around 2033", `datePhrase`'s short form, the
- * same anchor), from the same reading of the date answer's own `outcome.rule` ({@link planRuleDateKind}'s), so the two
- * can never part. Retirement Details' still-working rule charts are drawn at the date as entered and name this one beside
- * it. Null in every other state (the same date, none found, unread) and where the plan holds no style.
+ * U10's small read (CH-H3): your plan's date with its rule where it stands apart from the date as entered (sooner or later),
+ * named in short as the lead names the other one ("around 2033", `datePhrase`, the same anchor), from the same reading of the
+ * date answer as the lead's, so the two can never part. Retirement Details' still-working rule charts are drawn at the date
+ * as entered and name this one beside it. Null in every other state (the same date, none found, unread) and where the plan
+ * holds no style.
  */
 export function planRuleDateApart(answer: MemoryModelSnapshot['answer'], planClock: ProbabilityInput['notes']['planClock']): string | null {
-  if (answer.kind !== 'date' || answer.outcome.kind !== 'dates') return null
-  const { floor, lifestyle, windowTopYears } = answer.outcome
-  const split = composeDateSplit(floor, lifestyle)
-  const hero = split.kind === 'single' ? split.track : split.lifestyle
-  const r = ruleDateOf(answer, hero, windowTopYears, planClock, ruleWordsContextOf(answer.draft, true, false), 'rings')
-  if (r === null || (r.words.state !== 'sooner' && r.words.state !== 'later') || r.words.factsAt === null) return null
-  return datePhrase(r.words.factsAt.offset, planClock).short
+  const r = headlineReadingFor(answer)
+  return r?.kind === 'working' && (r.state === 'sooner' || r.state === 'later') ? datePhrase(r.stop.offsetYears, planClock) : null
 }
 
 /** KTD16's two pair tokens, one home (gap 9's U9: Cash Flows' paired form reads the same test). The spending style a
@@ -2395,7 +2279,7 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
     return cause === null ? null : ofPlan({ kind: 'unread', style: planStyle, cause }, null)
   })()
 
-  // ── Your plan's rule date (gap 9's U7, the date route): from the shown answer's own outcome, never recomputed ──
+  // ── Still working, your plan's style in the key-metric column and the facts: the headline's own reading, never recomputed ──
   const dateView = elevated.kind === 'date' && elevated.view.kind === 'dates' ? elevated.view : null
   const heroTrack: DateTrackOutcome | null = (() => {
     if (dateView === null) return null
@@ -2404,27 +2288,19 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
   })()
   // Which chart the panel draws: Odds by stop year exists on the date route only.
   const chart: ProbabilityChart = input.chart === 'odds' && dateView !== null ? 'odds' : 'rings'
-  const ruleDate = dateView === null || heroTrack === null ? null : ruleDateOf(answer, heroTrack, dateView.windowTopYears, notes.planClock, ruleCtx, chart)
-  const dateProvisional = dateView?.provisional === true
+  const styledDate: StyledDateHeadline | null = dateView !== null && (headline.kind === 'working' || headline.kind === 'entered') ? headline : null
+  const styledDateState = ruleDateStateOf(styledDate)
   const ruleDateView: RuleDateView | undefined =
-    ruleDate === null || dateView === null
+    styledDate === null || styledDateState === null
       ? undefined
-      : (() => {
-          const w = ruleDate.words
-          const tagged = `${copy.probabilityRuleDateProvisional} ${w.line}`
-          return {
-            id: RULE_DATE_ID,
-            label: slots.probabilityRuleDateGroup(styleName(ruleDate.style)),
-            state: w.state,
-            provisional: dateProvisional,
-            line: dateProvisional ? tagged : w.line,
-            caption: w.caption,
-            // The provisional tag only (the reserve note on `RuleDateView`).
-            lineReserve: [tagged],
-            captionReserve: [w.caption],
-            describesCompared: rightPick === 'plan',
-          }
-        })()
+      : {
+          id: RULE_DATE_ID,
+          label: slots.probabilityRuleDateGroup(styleName(styledDate.style)),
+          state: styledDateState,
+          provisional: dateView?.provisional === true,
+          ...ruleDateBlock(styledDate, ruleCtx, chart),
+          describesCompared: rightPick === 'plan',
+        }
   /** A side's rule from its run's state: the landed reading (faded while a run is in flight, its seat held while the
    *  last-read style is a rule), the pending seat while a style is chosen and nothing has landed, or R16's words. A
    *  side's own run is a what-if's; only the plan's own reading (an empty bundle, or the plan held under a run in flight)
@@ -2615,7 +2491,7 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
   // R9's floor figure reads each side's own copy: your plan's own reading (an empty bundle, or the plan held in flight)
   // reads the plan's draft; a what-if's own run reads its bundle's copy.
   const ruleDraftOf = (r: RuleSide, bundle: readonly WhatIfLeverV6[]): ScenarioDraft | null => (r.isPlan ? answer.draft : copyOf(bundle))
-  // Still working, your plan's one group alone, at its rule date's own candidate (below): a what-if's ring has its row and its
+  // Still working, your plan's one group alone, at the stop year its answer gives (below): a what-if's ring has its row and its
   // price, and no facts.
   const factGroups: RuleFactsGroup[] = !retired
     ? []
@@ -2631,7 +2507,7 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
             ? [factsGroupOf('compared', rightName, cmpRule, ruleCtx, selvesFor('compared'), compared.loading, ruleDraftOf(cmpRule, right?.bundle ?? []), answer.draft, widthsFor('compared', cmpRule))]
             : []),
         ]
-  if (ruleDate !== null && dateView !== null) factGroups.push(ruleDateFactsGroup(ruleDate.style, ruleDate.words, startCalendarYear, dateView.windowTopYears, ruleCtx, answer.draft))
+  if (styledDate !== null) factGroups.push(ruleDateFactsGroup(styledDate, ruleCtx))
   // A styled plan or side (its style known from its bundle before its run lands): the caveat closes the key-metric
   // column, the ruled seat, from the first frame of the style. In the rings view alone: Odds by stop year has no key-metric
   // column, so the caveat stays at the panel's foot there.
@@ -2654,7 +2530,7 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
   // Still working, what the comparing tabs say of a style-only pair (`StyleOnlyPair`): whether a what-if side holds a rule at
   // all, and, where your plan holds a style, where its date with it is.
   const whatIfRule = (alt.kind !== 'empty' && leftStyle !== undefined) || (rightRun !== null && rightStyle !== undefined)
-  const ruleDateWhere = ruleDate === null ? null : ruleDateElsewhere(styleName(ruleDate.style), ruleDate.words)
+  const ruleDateWhere = styledDate === null || styledDateState === null ? null : ruleDateElsewhere(styleName(styledDate.style), styledDateState)
   // A side counts only where its rule is read; with none read, the line says the reading is not worked out (H10).
   // The pair as a fact (`StyleOnlyPair`), for the tabs that compare the two sides from table lanes
   // (`slots.analysisStyleOnly`): one pair test, one reading of where the rule is read. The left side is named as a place
@@ -2825,7 +2701,7 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
     }
     return slots.styledRival(
       {
-        date: datedTrack(heroTrack) ? dated(heroTrack.offsetYears) : { kind: 'none', readIn: null },
+        date: heroTrack.kind !== 'no-date-in-window' ? dated(heroTrack.offsetYears) : { kind: 'none', readIn: null },
         style: planStyle === undefined ? { kind: 'none' } : { kind: 'unread', rule: styleName(planStyle) },
       },
       rivals,
@@ -2871,15 +2747,11 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
   // that print alike can hide a difference in the futures that run out. All retired alone: still working each side's price
   // stands under its ring, and the rival line takes this place.
   const readFactsOf = (r: RuleSide | null): SpendingRuleFacts | undefined => (r !== null && !r.loading && ruleRead(r) ? r.src.pair.facts : undefined)
-  const runOutsPartOf = (f: SpendingRuleFacts): string => {
-    const s = runOutShare(f.runOuts, f.futures)
-    return s.kind === 'every' ? copy.probabilityRuleRunOutsAll : slots.probabilityRuleRunOutsPart(s.kind, s.n)
-  }
   const altReadFacts = readFactsOf(altRule)
   const cmpReadFacts = readFactsOf(cmpRule)
   const runOutsPair =
     styleAndOther && retired && altReadFacts !== undefined && cmpReadFacts !== undefined
-      ? slots.probabilityRuleRunOutsPair(leftMid, runOutsPartOf(altReadFacts), rightMid, runOutsPartOf(cmpReadFacts))
+      ? slots.probabilityRuleRunOutsPair(leftMid, runOutsPart(altReadFacts), rightMid, runOutsPart(cmpReadFacts))
       : null
   const difference = differenceLine === null ? null : [differenceLine, ...(runOutsPair !== null ? [runOutsPair] : []), ...(driftPair !== null ? [driftPair] : [])].join(' ')
   const ceiling = slots.xOfTenAtCeiling()
@@ -3087,22 +2959,23 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
       ...(hero.nonMonotoneOffsets.length > 0 ? [copy.dateNonMonotoneNote] : []),
     ]
     const own = { lead: heroLead(hero, v.windowTopYears, notes.planClock, refiguring) }
-    const ruleName = ruleDate === null ? undefined : styleName(ruleDate.style)
+    const ruleName = planStyle === undefined ? undefined : styleName(planStyle)
     intro = {
       ...(refiguring
         ? { eyebrow: heroDated ? copy.answerRefiguringDate : copy.answerRefiguringVerdict }
         : v.provisional === true
           ? { eyebrow: copy.answerProvisionalTag }
           : {}),
-      ...leadFor(own, 'lead', (w) => (w.kind === 'ruled' ? notesUnderDate(w, essentials) : ownNotes)),
+      ...leadFor(own, 'lead', (w) => (w.kind === 'ruled' ? [notesUnderDate(w, essentials)].filter((note) => note !== null) : ownNotes)),
     }
-    if (heroDated) {
-      // Both lines read the ENTERED date, without the rule. On a styled plan the rule's date block sits straight under the
-      // first (and on the phone the facts headed with the rule's date come just before it), so each says it is without the
-      // rule, and the tradeoff names the date it counts from the way the block names it (`datePhrase`'s short form). The
-      // first names its year (pass 4: "Stopping then" read as the block's date on the phone): "Stopping in <year>", the
-      // entered date's calendar year, which is not the ring's where the ring reads the rule. An unstyled plan reads as
-      // before ("Stopping then").
+    if (!heroDated) {
+      const nearest = nearestYearLine(hero, planClockYears, ruleName)
+      if (nearest !== null) metricLines.push(nearest)
+    } else if (headline.kind !== 'working') {
+      // The date as entered and its tradeoff, where that is the answer the page gives: read with the style, the lead names
+      // both dates and the line under it the odds without the style, and the tradeoff would speak of a third year. On a plan
+      // whose style was not worked out each line says it is without it, over the block that says why, and the tradeoff names
+      // the date it counts from as the lead does (`datePhrase`).
       const odds = dateOddsText(hero.grade.quantizedLowerBound)
       metricLines.push(ruleName === undefined ? slots.probabilityDateOdds(odds) : slots.probabilityDateOddsWithout(odds, ruleName, startCalendarYear + hero.offsetYears))
       const tradeoff = dateTradeoffPoint(hero, planClockYears)
@@ -3110,13 +2983,11 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
         metricLines.push(
           ruleName === undefined
             ? slots.dateTradeoff(tradeoff.yearsSooner, tradeoff.oddsText)
-            : slots.dateTradeoffWithout(ruleName, tradeoff.yearsSooner, datePhrase(hero.offsetYears, notes.planClock).short, tradeoff.oddsText),
+            : slots.dateTradeoffWithout(ruleName, tradeoff.yearsSooner, datePhrase(hero.offsetYears, notes.planClock), tradeoff.oddsText),
         )
       }
-    } else {
-      const future = agedLadderMarks(curveMarks(hero), planClockYears)
-      if (future.length > 0) metricLines.push(slots.noDateHowClose(slots.xOfTen(future.reduce((mx, m) => Math.max(mx, m.rung), 0))))
     }
+    noClause = ruleName !== undefined && metricLines.length === 0
   } else {
     intro = { eyebrowSeat, lead: copy.snapshotRingNoReading, price: null, priceSeat: 'tabs', lines: { here: [], elsewhere: [] } }
   }
@@ -3130,11 +3001,17 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
   // state clause stays in the column. Keyed to the answered draft's own facts and the bundles, known before any run lands,
   // layout only: never to measured room (U10's fix round 2, the chair's step 3: on `budgetguardrails`' two-change what-if
   // the column's Medicare notes put the caveat closing it 33.6 px past his window).
+  //
+  // Where the date is read with the style, the last of them stays in the column, just above the caveat: the price line under
+  // the lead leaves the halves' column one note's height short, and the key-metric column has that room. Keyed to the answer,
+  // which a landing what-if cannot change.
   const medicare = notes.medicarePriced
-  const movedNotes = anyStyle && chart === 'rings' && medicare !== null ? [medicare.affirmation, ...residualNotes] : undefined
+  const moving = anyStyle && chart === 'rings' && medicare !== null ? [medicare.affirmation, ...residualNotes] : undefined
+  const keepsLast = moving !== undefined && headline.kind === 'working'
+  const movedNotes = keepsLast ? moving.slice(0, -1) : moving
   if (movedNotes === undefined) metricLines.push(...noteLines)
   else if (notes.stateNote !== null) metricLines.push(notes.stateNote)
-  const footnotes: string[] = movedNotes === undefined ? residualNotes : []
+  const footnotes: readonly string[] = moving === undefined ? residualNotes : keepsLast ? moving.slice(-1) : []
 
   // ── The pickers (RC5): the left offers the new what-if, each kept what-if and Recommended; the right your plan, each
   // kept what-if and Recommended. Neither offers the kept what-if (or the recommendation) the other side shows, so the
@@ -3152,11 +3029,11 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
   const recordNote = offer.kind === 'words' ? { words: offer.words, door: 'tax-strategies' as const } : undefined
 
   // ── The charts: Odds by stop year on the working route ──
-  // Gap 9's U9 (R23): on a styled plan each bar is said to be the entered odds (`ruleDate`'s rule); where the answer reads
+  // Gap 9's U9 (R23): on a styled plan each bar is said to be the entered odds, without its style; where the answer reads
   // the style, the date those bars mark is never called yours.
   const odds =
     elevated.kind === 'date' && elevated.view.kind === 'dates'
-      ? oddsChartView(elevated.view, startCalendarYear, planClockYears, notes.agedBalancesYear, ruleDate === null ? undefined : { rule: styleName(ruleDate.style), dated: headline.kind === 'working' })
+      ? oddsChartView(elevated.view, startCalendarYear, planClockYears, notes.agedBalancesYear, planStyle === undefined ? undefined : { rule: styleName(planStyle), dated: headline.kind === 'working' })
       : undefined
   const charts: { id: ProbabilityChart; label: string }[] = [{ id: 'rings', label: copy.probabilityChartRings }]
   if (odds !== undefined) charts.push({ id: 'odds', label: copy.probabilityChartOdds })
@@ -3238,6 +3115,15 @@ export function oddsColumns(track: DateTrackOutcome, seriesName: string, startCa
   })
 }
 
+/** With no date as entered, the nearest any stop year still ahead came, or null with none ahead. `rule`: the style your plan
+ *  holds, which this count is without, so the line says so (S9). */
+function nearestYearLine(track: DateTrackOutcome, planClockYears: number, rule: string | undefined): string | null {
+  const ahead = agedLadderMarks(curveMarks(track), planClockYears)
+  if (ahead.length === 0) return null
+  const rung = Math.max(...ahead.map((m) => m.rung))
+  return rule === undefined ? slots.noDateHowClose(slots.xOfTen(rung)) : slots.styledNearest(rule, rung)
+}
+
 /** The chart's view: the tracks the old ladder drew (the hero track; beside it, on a split household, the essentials
  *  track, hatched and named), the bar at `BAR_RUNG`, the crown's word on the hero's crowned year only (never on a
  *  no-date track, never on a crown that has passed), and every honesty line under it. */
@@ -3266,8 +3152,8 @@ export function oddsChartView(
   }
   const notes: string[] = []
   if (hero.kind === 'no-date-in-window') {
-    const future = agedLadderMarks(curveMarks(hero), planClockYears)
-    if (future.length > 0) notes.push(slots.noDateHowClose(slots.xOfTen(future.reduce((mx, m) => Math.max(mx, m.rung), 0))))
+    const nearest = nearestYearLine(hero, planClockYears, rule)
+    if (nearest !== null) notes.push(nearest)
   }
   const heroYear = hero.kind === 'no-date-in-window' ? null : startCalendarYear + hero.offsetYears
   if (hero.kind === 'window-edge-unconfirmed' && heroYear !== null) notes.push(style?.dated === true ? slots.styledOddsEdge(style.rule, heroYear) : copy.dateWindowEdgeNote)

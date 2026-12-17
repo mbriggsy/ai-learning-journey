@@ -1176,6 +1176,7 @@ describe('U10’s fix round 3, section B3', () => {
             lifestyle: track(5),
             windowTopYears: DATE_OFFSET_WINDOW_TOP,
             seed: 1,
+            band: { offsetYears: 5, track: 'lifestyle' },
             rule: rule.kind === 'read' ? { kind: 'read', style: 'guardrails', track: track(rule.offset), facts } : { kind: 'unread', style: 'guardrails' },
           } as unknown as DateSearchOutcome,
         }) as unknown as ModelAnswer
@@ -1535,7 +1536,7 @@ describe('U11’s part B: the rule charts', () => {
         tier: 'final',
         draft,
         inputKey: 'k',
-        outcome: { kind: 'dates', tier: 'final', floor: track(5), lifestyle: track(5), windowTopYears: DATE_OFFSET_WINDOW_TOP, seed: 1, rule: { kind: 'read', style: 'guardrails', track: track(3), facts } },
+        outcome: { kind: 'dates', tier: 'final', floor: track(5), lifestyle: track(5), windowTopYears: DATE_OFFSET_WINDOW_TOP, seed: 1, band: { offsetYears: 5, track: 'lifestyle' }, rule: { kind: 'read', style: 'guardrails', track: track(3), facts } },
       } as unknown as ModelAnswer
       expect(planRuleDateApart(answer, { startCalendarYear: draft.startCalendarYear, yearsSincePlanBuilt: 0 })).toBe(`around ${draft.startCalendarYear + 3}`)
     })

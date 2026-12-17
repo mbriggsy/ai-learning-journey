@@ -1655,7 +1655,6 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     probabilityRuleSkipToEssentials: [slots.probabilityRuleSkipToEssentials('your essentials'), slots.probabilityRuleSkipToEssentials('the part of your spending that has to hold')].join(' '),
     probabilityRuleOwnSettings: slots.probabilityRuleOwnSettings('Guardrails'),
     probabilityRuleUnreadUnder: [slots.probabilityRuleUnreadUnder('Floor and Ceiling', 'New what-if'), slots.probabilityRuleUnreadUnder('Guardrails', copy.probabilityRuleSideAsPlan)].join(' '),
-    probabilityRuleDateSoonerPrice: slots.probabilityRuleDateSoonerPrice('With Guardrails, the typical future spends 86% of what your plan spends when Alex is 90.'),
     probabilityRuleDeepestTie: [
       slots.probabilityRuleDeepestTie('Guardrails', 'about 17 in 100 futures', true, '73%', 'your plan', '56,900', '78,000', 'couple'),
       slots.probabilityRuleDeepestTie(null, 'about 17 in 100 futures', true, '73%', 'this what-if', '42,000', '57,500', 'alone', true),
@@ -1775,6 +1774,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
       .join(' '),
     styledEssentialsRow: slots.styledEssentialsRow('Guardrails'),
     styledEssentialsCell: [slots.styledEssentialsCell('Guardrails'), slots.styledEssentialsCell(null)].join(' '),
+    styledNearest: [slots.styledNearest('Guardrails', 8), slots.styledNearest('Floor and Ceiling', 10)].join(' '),
     styledOddsEdge: slots.styledOddsEdge('Guardrails', 2036),
     styledOddsDip: [slots.styledOddsDip('Guardrails', 2031), slots.styledOddsDip('Floor and Ceiling', null)].join(' '),
     styledCellPickLower: slots.styledCellPickLower('Guardrails', '9 of 10', slots.xOfTenAtCeiling()),
@@ -1895,24 +1895,19 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     ].join(' '),
     probabilityRuleSpokenUnread: slots.probabilityRuleSpokenUnread('New what-if', slots.probabilityRuleRowUnread('Guardrails'), slots.probabilityRuleUnreadFailed('Guardrails')),
     probabilityRuleDateAround: slots.probabilityRuleDateAround(2033),
-    probabilityRuleDateFull: slots.probabilityRuleDateFull(2033, 7),
-    probabilityRuleDateNow: slots.probabilityRuleDateNow(2026),
-    probabilityRuleDatePast: slots.probabilityRuleDatePast(2024),
-    probabilityRuleDateYearsOut: slots.probabilityRuleDateYearsOut(7),
-    probabilityRuleDateSooner: slots.probabilityRuleDateSooner('Guardrails', 'around 2031 (about 5 years out)', 'around 2033', 2),
-    probabilityRuleDateSame: slots.probabilityRuleDateSame('Floor and Ceiling', 'around 2033 (about 7 years out)'),
-    probabilityRuleDateLater: slots.probabilityRuleDateLater('Guardrails', 'around 2035 (about 9 years out)', 'around 2033', 2),
-    probabilityRuleDateNoneWith: slots.probabilityRuleDateNoneWith('Guardrails', 10, 'around 2033'),
-    probabilityRuleDateOnlyWith: slots.probabilityRuleDateOnlyWith('Floor and Ceiling', 'around 2035 (about 9 years out)', 10),
-    probabilityRuleDateNeither: slots.probabilityRuleDateNeither('Guardrails', 10),
     probabilityRuleDateUnread: slots.probabilityRuleDateUnread('Guardrails'),
-    probabilityRuleDateLaterRaises: slots.probabilityRuleDateLaterRaises('Floor and Ceiling'),
     probabilityRuleDateLaterNoCause: slots.probabilityRuleDateLaterNoCause('Guardrails'),
-    probabilityRuleDateNoneRaises: slots.probabilityRuleDateNoneRaises('Floor and Ceiling', 10),
     probabilityRuleDateNoneNoCause: slots.probabilityRuleDateNoneNoCause('Guardrails', 10),
     probabilityRuleDateNoFacts: slots.probabilityRuleDateNoFacts('Guardrails'),
     probabilityRuleDateGroup: slots.probabilityRuleDateGroup('Guardrails'),
-    probabilityRuleDateFactsHeading: [slots.probabilityRuleDateFactsHeading('Guardrails', 2033), slots.probabilityRuleDateFactsHeading('Guardrails', 2033, 'about 9 of 10 odds')].join(' '),
+    probabilityRuleDateRunOuts: (['fewer', 'about', 'more'] as const)
+      .map((kind) => slots.probabilityRuleDateRunOuts(2033, 'Guardrails', slots.probabilityRuleRunOutsPart(kind, 19)))
+      .concat(slots.probabilityRuleDateRunOuts(2026, 'Floor and Ceiling', copy.probabilityRuleRunOutsAll))
+      .join(' '),
+    probabilityRuleDateReacts: slots.probabilityRuleDateReacts('Guardrails'),
+    probabilityRuleDateReactsSteady: slots.probabilityRuleDateReactsSteady('Floor and Ceiling'),
+    probabilityRuleDateFactsHeading: slots.probabilityRuleDateFactsHeading('Guardrails', 2033, 'about 9 of 10 odds'),
+    probabilityRuleDateFactsHeadingLastYear: slots.probabilityRuleDateFactsHeadingLastYear('Guardrails', 2036, 'about 8 of 10 odds'),
     probabilityRuleDateFactsHeadingNone: slots.probabilityRuleDateFactsHeadingNone('Floor and Ceiling', 10),
     probabilityRuleDateWhere: (['date', 'later', 'none', 'neither', 'unread'] as const)
       .flatMap((kind) => [copy.probabilityRuleDateAtTab, copy.ruleScopeAtProbability].map((at) => slots.probabilityRuleDateWhere('Floor and Ceiling', kind, at)))

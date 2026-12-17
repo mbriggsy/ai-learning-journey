@@ -42,13 +42,12 @@ function planWhere(answer: Resolved, rule: string): string {
 /** The pointer after R23's reason (U10's small read, O-W5): your plan's reading on Retirement → Analysis, carrying the
  *  rule's costs only where they are read there. All retired: where the style builds a rule AND the headline run read it
  *  (`ruleSummary` 'read'; a pass that failed, KTD6, reads none, and Probability and Retirement Details say it isn't worked
- *  out: U11 round 1, D5). Still working: where Probability's facts block reads them too, a found or later rule date (a
- *  date missing or not worked out reads no facts: `ruleDateFactsGroup`). Elsewhere the plain pointer, the words the date
- *  route already prints for a rule date not worked out. */
+ *  out: U11 round 1, D5). Still working: wherever the answer is read with the style, whose facts Probability reads at that
+ *  answer's stop year, its date or with none the window's last year. Elsewhere (the style not worked out, or the essentials'
+ *  own date, which gives the facts no stop year) the plain pointer. */
 function planPlace(answer: Resolved): RuleScopePlace {
   const details = buildsRule(answer)
-  const kind = answer.kind === 'date' ? planRuleDateKind(answer) : null
-  const read = answer.kind === 'date' ? kind === 'date' || kind === 'later' : headlineExtras(answer.result).rule?.kind === 'read'
+  const read = answer.kind === 'date' ? hostReadingFor(answer).kind === 'working' : headlineExtras(answer.result).rule?.kind === 'read'
   return { kind: 'reading', details, costs: details && read }
 }
 
@@ -65,8 +64,7 @@ export function planRuleScope(answer: ModelAnswer, why: boolean | 'table' = true
 }
 
 /** Snapshot's ring card, for the whole page. The ring above it reads the style, so the line speaks of every other figure,
- *  and where the composer owes no price it says where what the style does is read, if any page reads it: with no date with
- *  the style, Probability's four facts have no stop year to be read at. With the style not worked out the ring is as entered
+ *  and where the composer owes no price it says where what the style does is read. With the style not worked out the ring is as entered
  *  too, under the reason, so the line gives no second one. Still working on the essentials' own date, the date said exactly
  *  as the Analysis tabs say it, at Probability. No clock is read: the date's kind and whether a price is owed are the same
  *  on any. */
@@ -79,8 +77,7 @@ export function snapshotRuleScope(answer: ModelAnswer): string | null {
   // down, or a search that found no dates (an input failure, a cancel).
   const words = headlineWords(reading, { host: { kind: 'snapshot' }, planClockYears: 0 }, {})
   if (words.kind === 'ruled') {
-    const factless = reading.kind === 'working' && !reading.stop.found
-    return slots.ruleScopeSnapshot(rule, words.price === null && words.ring.price === null && !factless ? 'unpriced' : 'priced')
+    return slots.ruleScopeSnapshot(rule, words.price === null && words.ring.price === null ? 'unpriced' : 'priced')
   }
   if (a.kind !== 'date') return words.kind === 'today' ? planRuleScope(a) : slots.ruleScopeSnapshot(rule, 'unread')
   const unread = reading.kind === 'entered' && reading.why === 'unread'

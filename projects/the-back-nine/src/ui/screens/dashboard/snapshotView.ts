@@ -188,6 +188,9 @@ export interface SnapshotView {
     readonly price: { readonly words: string; readonly under: 'ring' | 'date' } | null
     /** Where the plan holds a style that was not worked out: why, under a ring that reads the plan as entered. */
     readonly unread: string | null
+    /** Still working and the date read with the household's spending style: the card then holds that date's price and notes over
+     *  its ring, so its gaps are drawn a step tighter. A fact of the answer, never of the room the words leave. */
+    readonly dateWithStyle: boolean
     /** The page's one state clause (`composeVerdictStateNote`), on a shown answer. */
     readonly stateClause: string | null
     /** The line on the page's other figures (gap 9's U9, R23): with spending as entered, without the style. In the ring
@@ -494,7 +497,9 @@ function underStyle(view: RingView, words: HeadlineWords<HostWords>): RingView {
   if (words.kind === 'today' || (view.kind !== 'reading' && view.kind !== 'no-reading') || view.lead === undefined) return view
   const lead = words.kind === 'ruled' ? words.ruledLead : words.lead
   if (view.kind === 'no-reading') return { ...view, lead }
-  return { ...view, lead, lines: words.kind === 'ruled' ? notesUnderDate(words, []) : (view.lines ?? []) }
+  if (words.kind === 'entered') return { ...view, lead, lines: view.lines ?? [] }
+  const notes = notesUnderDate(words, [])
+  return { ...view, lead, lines: notes === null ? [] : [notes] }
 }
 
 /** The price, and where it stands: with the date where the date has one, else with the count in the ring. */
@@ -532,6 +537,7 @@ export function snapshotView(input: SnapshotInput): SnapshotView {
       row: words.kind === 'ruled' ? words.ring.row : null,
       price: words.kind === 'ruled' ? priceOf(words, headline.kind === 'working') : null,
       unread: words.kind === 'entered' ? words.why : null,
+      dateWithStyle: headline.kind === 'working',
       stateClause,
       ruleClause,
       closeToLine,

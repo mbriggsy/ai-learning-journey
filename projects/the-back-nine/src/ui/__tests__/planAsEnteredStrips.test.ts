@@ -164,8 +164,9 @@ describe('a copy’s runs strip the rule unless asked to keep it (copyRunFor; th
     const { params } = run.health.planRun
     expect(hasRule(params)).toBe(false)
     expect(run.health.planRun.seed).toBe(run.many.seed)
-    // The walked couple, 58 and 59 in 2026: the date route's copies are read as entered, so both stop in 2035.
-    for (const p of [params, run.many.params]) expect(p.people.map((x) => x.retirementAge)).toEqual([67, 68])
+    // The walked couple, 58 and 59 in 2026: the ring stops in the headline's 2033, and so does the plan it is held against, so
+    // the line never compares premiums from two different years.
+    for (const p of [params, run.many.params]) expect(p.people.map((x) => x.retirementAge)).toEqual([65, 66])
   })
 
   it('a copy whose params edit adds a rule (the stresses’ edit path) still runs none: the strip sits after the edit', () => {

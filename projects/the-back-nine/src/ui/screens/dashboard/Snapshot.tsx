@@ -48,6 +48,14 @@ const FAN_HEIGHT = 300
 /** The price's id, which the ring's group is described by: a count bought with lower spending is never heard without it. */
 const RING_PRICE_ID = 'snapshot-ring-price'
 
+function RingPrice({ words }: { readonly words: string }) {
+  return (
+    <p id={RING_PRICE_ID} className="text-label text-stone-900" data-ring-price="">
+      {words}
+    </p>
+  )
+}
+
 // Highcharts rides its own chunk, loaded when a fan first draws: the shell's other pages never pay for it, and a page
 // with no fan to draw (a pending answer, a $0 portfolio) never evaluates it.
 const FanChart = lazy(() => import('@viz/charts/FanChart').then((m) => ({ default: m.FanChart })))
@@ -110,7 +118,13 @@ export function Snapshot({ view, headingRef, doors, strategies, onKeep, onTry, o
                     {copy.answerRefiguringDate}
                   </span>
                 </p>
-                {r.lead !== undefined ? <p className="text-intro text-stone-900">{r.lead}</p> : null}
+                {r.lead !== undefined ? (
+                  <p className="text-intro text-stone-900" data-ring-lead="">
+                    {r.lead}
+                  </p>
+                ) : null}
+                {/* What the household's spending style costs, right under the date it buys. */}
+                {ring.price?.under === 'date' ? <RingPrice words={ring.price.words} /> : null}
                 {r.kind === 'reading'
                   ? r.lines?.map((line) => (
                       <p key={line} className="text-label text-stone-600" data-ring-line="">
@@ -141,12 +155,14 @@ export function Snapshot({ view, headingRef, doors, strategies, onKeep, onTry, o
                       {ring.basis}
                     </p>
                   ) : null}
+                  {/* Still working, the count without the style, where the date's sentence gives none. */}
+                  {ring.row !== null ? (
+                    <p className="text-label text-stone-900" data-ring-row="">
+                      {ring.row}
+                    </p>
+                  ) : null}
                 </div>
-                {ring.price !== null ? (
-                  <p id={RING_PRICE_ID} className="text-label text-stone-900" data-ring-price="">
-                    {ring.price}
-                  </p>
-                ) : null}
+                {ring.price?.under === 'ring' ? <RingPrice words={ring.price.words} /> : null}
                 {ring.unread !== null ? (
                   <p className="text-label text-stone-600" data-ring-unread="">
                     {ring.unread}

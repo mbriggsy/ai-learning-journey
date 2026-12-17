@@ -378,13 +378,17 @@ const ROWS: readonly Row[] = [
       return rule.map((r) => r.params)
     },
   },
+  {
+    run: 'a what-if’s many-futures run on the date route, asked to keep the rule (the tray’s builder)',
+    carries: true,
+    rule: RULE_OF(WORKING_BUDGET),
+    requests: async () => [runOf(whatIfRunFor(dated(WORKING_BUDGET, 5), SEED, [{ kind: 'withdrawal-order', policy: 'pre-tax-first' }], BALANCES_YEAR, true)).many.params],
+  },
   // ── The plan as entered ──
   {
-    // Gap 9's U7 (R12): no what-if side shows a rule reading on the date route, so the one core strips the pass there
-    // whatever the caller asks.
-    run: 'a what-if’s many-futures run on the date route, even asked to keep the rule (the tray’s builder)',
+    run: 'that what-if’s rows, its two table lanes',
     carries: false,
-    requests: async () => [runOf(whatIfRunFor(dated(WORKING_BUDGET, 5), SEED, [{ kind: 'withdrawal-order', policy: 'pre-tax-first' }], BALANCES_YEAR, true)).many.params],
+    requests: async () => lanesOf(runOf(whatIfRunFor(dated(WORKING_BUDGET, 5), SEED, [{ kind: 'withdrawal-order', policy: 'pre-tax-first' }], BALANCES_YEAR, true))),
   },
   {
     run: 'the solve (buildSolveRequest): its whole request, and a fingerprint equal to the same plan’s without the style',

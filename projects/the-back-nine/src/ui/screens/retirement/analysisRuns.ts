@@ -114,7 +114,7 @@ export interface AnalysisInput {
   /** Gap 9's U9 (D5): the two sides differ in their spending style AND another lever (`ProbabilityView.styleAndOther`,
    *  the same pair tokens). Optional: false where absent. */
   readonly styleAndOther?: boolean
-  /** Still working (the date route): no what-if is read with a rule (R12). Optional: false where absent. */
+  /** Still working (the date route): these tabs' lines about a spending style have their own words. Optional: false where absent. */
   readonly working?: boolean
   /** The spending style your plan holds, by name, whether or not your plan is a side shown. Optional: absent with none. */
   readonly planRule?: string

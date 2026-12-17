@@ -122,8 +122,10 @@ export function useSlotRun({
   const [held, setHeld] = useState<{ readonly tag: string; readonly keys: readonly string[]; readonly rules: readonly SpendingRuleFacts[] }>({ tag, keys: [], rules: [] })
   if (held.tag !== tag) setHeld({ tag, keys: [], rules: [] })
   else if (nowLanded?.kind === 'reading' && !held.keys.includes(nowLanded.key)) {
-    const rule = nowLanded.pair.extras?.rule
-    setHeld({ tag, keys: [...held.keys, nowLanded.key], rules: rule?.kind === 'read' ? [...held.rules, rule.facts] : held.rules })
+    // All retired, the run's own summary; still working, its reading at the stop year it ran at.
+    const { extras, ruled } = nowLanded.pair
+    const facts = extras?.rule?.kind === 'read' ? extras.rule.facts : ruled?.kind === 'read' ? ruled.facts : undefined
+    setHeld({ tag, keys: [...held.keys, nowLanded.key], rules: facts === undefined ? held.rules : [...held.rules, facts] })
   }
   return { slot, view, landed: shownLanded, heldRules: held.tag === tag ? held.rules : [] }
 }
@@ -267,7 +269,7 @@ export function useWhatIf({
     if (state.kind === 'withheld') return not(state.words)
     if (state.kind === 'waiting') return not(copy.workbenchRailApplyWaiting)
     // The writers' own checks, on the draft Apply writes (insight 158): a refusal applies nothing. On the date route a line
-    // plan's check (gap 6's KTD12) reads the run at the plan's own offset, as the reading's run does (`whatIfRunFor`).
+    // plan's check (gap 6's KTD12) reads the run at the offset the reading's own run was built at (`whatIfRunFor`).
     const planOffset = planRunOffset(answer)
     const applied = applyBundle(now.draft, bundle, balancesYear, planOffset)
     if (!applied.ok) return not(refusalWords(applied.refusal, now.draft.startCalendarYear))

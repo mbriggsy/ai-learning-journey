@@ -66,8 +66,8 @@ export function Analysis({ view, headingRef, tab, onTab, confidence, onReconfirm
           </p>
         ) : null}
         {view.intro.leadReserve !== undefined ? (
-          // A count read with the household's spending style: the lead at its widest figures held hidden in its cell, so a
-          // new answer in the same state never moves the page.
+          // A count or a date read with the household's spending style: the lead at its widest figures held hidden in its
+          // cell, so a new answer in the same state never moves the page.
           <p className="grid text-intro text-stone-900" data-intro-lead="">
             <span className="col-start-1 row-start-1">{view.intro.lead}</span>
             <span aria-hidden="true" className="invisible col-start-1 row-start-1">
@@ -79,14 +79,22 @@ export function Analysis({ view, headingRef, tab, onTab, confidence, onReconfirm
             {view.intro.lead}
           </p>
         )}
-        {/* What the style costs, on the phone right after the lead whose count it buys (past the phone tier it stands
-            beside the folder tabs: one of the two is drawn at any width). */}
-        {view.intro.price !== null ? (
+        {/* What the style costs. Still working, one line under the date it buys, at every width, its widest figures held
+            hidden in its cell past the phone tier. All retired, here on the phone alone, right after the lead whose count it
+            buys (past the phone tier it stands beside the folder tabs: one of the two is drawn at any width). */}
+        {view.intro.price === null ? null : view.intro.priceSeat === 'lead' ? (
+          <p className="grid text-label text-stone-900" data-intro-price="">
+            <span className="col-start-1 row-start-1">{view.intro.price}</span>
+            <span aria-hidden="true" className="invisible col-start-1 row-start-1 hidden wide:block">
+              {view.intro.priceReserve}
+            </span>
+          </p>
+        ) : (
           <p className="text-label text-stone-900 wide:hidden" data-intro-price="">
             {view.intro.price}
           </p>
-        ) : null}
-        {view.intro.lines.map((line) => (
+        )}
+        {(tab === 'probability' ? view.intro.lines.here : view.intro.lines.elsewhere).map((line) => (
           <p key={line} className="text-label text-stone-600">
             {line}
           </p>
@@ -101,11 +109,11 @@ export function Analysis({ view, headingRef, tab, onTab, confidence, onReconfirm
   const onConfidence = view.kind === 'reading' && tab === 'confidence' && confidence !== undefined
   const onRuns = view.kind === 'reading' && !onConfidence && runs !== undefined && tab !== 'probability' && tab !== 'confidence'
   const inProbabilityMetrics = view.kind === 'reading' && !onConfidence && !onRuns && view.caveatSeat === 'metrics'
-  // ON THE FOLDER TABS' ROW, beside "Today's dollars", a plan that holds a spending style gives what it costs, the same on
-  // all five tabs; where no price is owed, where to read what the style does, or why it was not worked out (still working,
-  // where the date with it is). The row's height is the tabs' own, so nothing is held hidden here.
+  // ON THE FOLDER TABS' ROW, beside "Today's dollars", an all-retired plan that holds a spending style gives what it costs, the
+  // same on all five tabs (still working the price is under the date, above); where no price is owed, where to read what the
+  // style does, or why it was not worked out. The row's height is the tabs' own, so nothing is held hidden here.
   const price =
-    view.kind === 'reading' && view.intro.price !== null ? (
+    view.kind === 'reading' && view.intro.price !== null && view.intro.priceSeat === 'tabs' ? (
       <span className="hidden text-stone-900 wide:inline" data-intro-price="">
         {view.intro.price}
       </span>
@@ -118,7 +126,7 @@ export function Analysis({ view, headingRef, tab, onTab, confidence, onReconfirm
     ) : null
   // THE RE-FIGURING LINE (else the provisional tag) past the phone tier: where it comes and goes, nothing may move and
   // nothing may hide. On a plan with no style that is the folder tabs' row, which holds no other words. On one that holds a
-  // style that row carries the price or a pointer, so the line stands beside the page's title, in the title's own height.
+  // style that row can carry the price or a pointer, so the line stands beside the page's title, in the title's own height.
   const eyebrow = view.kind === 'reading' ? view.intro.eyebrow : undefined
   const onRow = view.kind === 'reading' && view.intro.eyebrowSeat === 'tabs' ? eyebrow : undefined
   const byTitle = view.kind === 'reading' && view.intro.eyebrowSeat === 'title' ? eyebrow : undefined

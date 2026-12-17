@@ -90,7 +90,7 @@ describe('the re-figuring line’s seat past the phone tier', () => {
     ['all retired, a price on the row', FC_ANSWER, '[data-intro-price].hidden', 'Less spending: about 85 in 100 are cut, 56 of them to 85% of plan.', copy.answerRefiguringVerdict],
     ['all retired, no price owed', STYLED_RETIRED.lower.answer, '[data-intro-where]', 'What Guardrails does to spending is under your plan’s ring.', copy.answerRefiguringVerdict],
     ['all retired, not worked out', STYLED_ENTERED.failed.answer, '[data-intro-where]', 'Why is under your plan’s ring.', copy.answerRefiguringVerdict],
-    ['still working', STYLED_WORKING.sooner.answer, '[data-intro-where]', 'Your plan’s date with Guardrails is under “Stopping in 2035”.', copy.answerRefiguringDate],
+    ['still working, not worked out', STYLED_ENTERED.dateFailed.answer, '[data-intro-where]', 'Why is on this tab.', copy.answerRefiguringDate],
   ] as const)('a plan that holds a style (%s): the line stands beside the title, and the row’s words are never hidden by it', (_state, answer, onRow, words, line) => {
     const { container } = renderAnalysis(viewOf(true, answer))
     const said = rowOf(container).querySelector(onRow)
@@ -106,6 +106,24 @@ describe('the re-figuring line’s seat past the phone tier', () => {
     expect(heading.textContent, 'outside the heading’s own text').toBe('Retirement Analysis')
     expect(heading.nextElementSibling!.contains(wide!), 'beside it').toBe(true)
     expect(classesOf(heading.nextElementSibling)).toEqual(expect.arrayContaining(['hidden', 'wide:block']))
+  })
+
+  it('still working, the price is a line of its own right under the date at every width, its widest figures held hidden past the phone tier; the row holds neither price nor pointer', () => {
+    const { container } = renderAnalysis(viewOf(true, STYLED_WORKING.sooner.answer))
+    const seats = [...container.querySelectorAll('[data-intro-price]')]
+    expect(seats).toHaveLength(1)
+    const [price] = seats
+    expect(price!.previousElementSibling, 'right after the lead').toBe(container.querySelector('[data-intro-lead]'))
+    expect(classesOf(price!)).not.toEqual(expect.arrayContaining(['wide:hidden']))
+    const [shown, held] = [...price!.children]
+    expect(shown!.textContent).toBe(
+      'The cost is less spending: typically 86% of plan in 2058; about 26 in 100 fall to your essentials, typically for 11 years. Stopping in 2033 without Guardrails: about 8 of 10 odds.',
+    )
+    expect(held!.getAttribute('aria-hidden')).toBe('true')
+    expect(classesOf(held!)).toEqual(expect.arrayContaining(['invisible', 'hidden', 'wide:block']))
+    expect(held!.textContent!.length).toBeGreaterThanOrEqual(shown!.textContent!.length)
+    expect(price!.nextElementSibling?.textContent, 'then the essentials’ line').toBe('The essentials alone are covered about 2 years out — around 2028 — about 9 of 10 odds.')
+    expect(rowOf(container).querySelector('[data-intro-price], [data-intro-where]')).toBeNull()
   })
 
   it('the provisional tag is the same line: on a still-working plan that holds a style it stands beside the title too', () => {

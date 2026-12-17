@@ -31,7 +31,7 @@ import { formatCeilingDollar } from '../../../money'
 import type { ModelAnswer } from '@store/memoryModel'
 import type { RunRows } from '../cashFlowsView'
 import { conversionLineChoice } from '../../../rothLinePlan'
-import { headlineExtras, planRunOffset, type WhatIfSlotView } from '../../../workbench/whatIfRun'
+import { headlineExtras, planRunOffset, whatIfRunFor, type WhatIfSlotView } from '../../../workbench/whatIfRun'
 import { STYLED_ENTERED, STYLED_RETIRED, STYLED_WORKING, UNSTYLED } from '../../../__tests__/styledAnswers'
 import { yieldEstimateFlags } from '../../../yieldEstimateFlag'
 import {
@@ -517,6 +517,18 @@ describe('the Roth row’s fill to a line (gap 6, U7)', () => {
     // The row and Apply agree: the same offset in `applyBundle` runs a line the row offers.
     const pick: WhatIfLeverV6 = { kind: 'roth', conversion: { kind: 'plan', plan: { line: linesOf(v)[0]!, startYearOffset: 7, years: 3 } } }
     expect(applyBundle(datemixed, [pick], BALANCES_YEAR, offset).ok).toBe(true)
+  })
+
+  it('where the style’s date is another year, that offset is the headline’s: the year the what-if’s ring, the row and Apply all read (`dateguardrails`, 2033 against 2035 as entered)', () => {
+    const { answer } = STYLED_WORKING.sooner
+    if (answer.kind !== 'date') throw new Error('[test setup]')
+    const offset = planRunOffset(answer)
+    expect(offset).toBe(7)
+    const run = whatIfRunFor(answer, 1, [{ kind: 'withdrawal-order', policy: 'pre-tax-first' }], BALANCES_YEAR, true)
+    expect(run.kind === 'run' && run.offsetYears, 'the run the ring reads').toBe(offset)
+    const line = linesOf(trayView(input(answer.draft, { runOffset: offset! })))[0]!
+    const pick: WhatIfLeverV6 = { kind: 'roth', conversion: { kind: 'plan', plan: { line, startYearOffset: 7, years: 2 } } }
+    expect(applyBundle(answer.draft, [pick], BALANCES_YEAR, offset).ok).toBe(true)
   })
 
   it('a plan whose own line the run no longer has keeps that line in the picker with the row’s wait words', () => {

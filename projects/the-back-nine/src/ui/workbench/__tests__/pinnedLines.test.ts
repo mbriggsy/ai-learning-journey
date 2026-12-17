@@ -5,8 +5,7 @@ import type { DateSearchOutcome, DateTrackOutcome } from '@shared/model'
 import { DEV_SEEDS } from '../../devSeeds'
 import { copy, slots } from '../../copy'
 import { pinnedLines, pinnedPageWords, reserveForms } from '../pinnedLines'
-import { guardrailsAtDefaults } from '@intake/spendingRuleDefaults'
-import { STYLED_ENTERED, STYLED_RETIRED } from '../../__tests__/styledAnswers'
+import { STYLED_ENTERED, STYLED_RETIRED, STYLED_WORKING } from '../../__tests__/styledAnswers'
 
 /**
  * The pinned answer's words and the forms its box reserves room for (Act 5, U8; insights 035, 065), Cash Flows' intro
@@ -108,13 +107,29 @@ describe('on a plan that holds a spending style', () => {
     })
   })
 
-  it('still working: the date lead’s as-entered tail, and the reserve’s leads in the same form', () => {
-    const dated = { ...(dateAnswer as object), draft: { ...draft, spendingStyle: guardrailsAtDefaults() } } as unknown as ModelAnswer
-    const lead = pinnedLines(snapOf(dated), draft.startCalendarYear).lead
-    expect(lead).toBe(slots.probabilityDateLeadAsEntered(pinnedLines(snapshotOf(dateAnswer), draft.startCalendarYear).lead, 'Guardrails'))
-    expect(lead).toContain('without Guardrails')
-    expect(pinnedLines(snapOf(dated), draft.startCalendarYear), 'no price, and spoken as it prints').toMatchObject({ price: null, spoken: lead })
-    expect(reserveForms(snapOf(dated), draft.startCalendarYear).leads.every((l) => l.includes('without Guardrails'))).toBe(true)
+  it('still working: the date with the style, its price and its notes in one string, and the box holds the state’s own widest of each', () => {
+    const snap = snapOf(STYLED_WORKING.sooner.answer)
+    const DATE = 'Your fuck-off date is about 7 years out — around 2033, with your Guardrails (about 9 of 10 odds). Without it, around 2035.'
+    const COST =
+      'The cost is less spending: typically 86% of your plan when Alex is 90; about 26 in 100 fall to your essentials, typically for 11 years. Stopping in 2033 without Guardrails: about 8 of 10 odds.'
+    const ESSENTIALS = 'The essentials alone are covered about 2 years out — around 2028 — about 9 of 10 odds.'
+    expect(pinnedLines(snap, 2026)).toEqual({ lead: DATE, price: COST, spoken: `${DATE} ${COST}`, second: ESSENTIALS })
+    expect(pinnedPageWords(snap, 2026, false)).toEqual({ words: `${DATE} ${COST} ${ESSENTIALS}` })
+    const reserve = reserveForms(snap, 2026)
+    expect(reserve.leads).toEqual(['Your fuck-off date is about 10 years out — around 2033, with your Guardrails (better than 9 in 10 odds). Without it, around 2035.'])
+    expect(reserve.prices).toEqual([
+      'The cost is less spending: typically 99% of your plan when Alex is 90; about 99 in 100 fall to your essentials, typically for 99 years. Stopping in 2033 without Guardrails: about 9 of 10 odds.',
+    ])
+    expect(Math.max(...reserve.seconds.map((s) => s.length))).toBeGreaterThanOrEqual(ESSENTIALS.length)
+    // The earlier years that clear and the essentials' line are one run of words; a plan that parts no budget and has no such
+    // year holds no line for either.
+    expect(pinnedLines(snapOf(STYLED_WORKING.noneWith.answer), 2026).second).toMatch(/^Stopping in 2029 to 2034 reads 9 of 10 or better with your Guardrails; .* Without Guardrails it reads 4 of 10\.$/)
+    expect(reserveForms(snapOf(STYLED_WORKING.onlyWith.answer), 2026).seconds).toEqual([])
+  })
+
+  it('still working, on the plan’s own clock: a plan opened in the year its date names says so', () => {
+    const snap = snapOf(STYLED_WORKING.sooner.answer)
+    expect(pinnedLines(snap, 2033).lead).toBe('Your fuck-off date with your Guardrails (about 9 of 10 odds) is around 2033, and by the calendar that’s about now. Without it, around 2035.')
   })
 })
 

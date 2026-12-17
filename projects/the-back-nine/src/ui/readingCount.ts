@@ -3,6 +3,7 @@
  * the shared words' own producers), so the reading that decides a headline's state (`workbench/whatIfRun.ts`) and the words
  * that print it (`headlineWords.ts`, Probability, the tray) compare and print one count.
  */
+import { slots } from './copy'
 import { dateOddsText } from './dateOdds'
 import { verdictReadingText } from './verdictSentence'
 import type { WhatIfReading } from './workbench/whatIfRun'
@@ -16,6 +17,13 @@ export function readingCount(r: WhatIfReading): { readonly n: number; readonly c
   }
   const n = Math.round(r.reading.quantizedLowerBound * 10)
   return n >= 10 ? { n: 10, ceiling: true } : { n, ceiling: false }
+}
+
+/** The count alone as its ring prints it ("9 of 10", "better than 9 in 10"), with no hedge and no "odds", or null where it
+ *  gives none: what a line beside two rings compares. */
+export function countWords(r: WhatIfReading): string | null {
+  const c = readingCount(r)
+  return c === null ? null : c.ceiling ? slots.xOfTenAtCeiling() : slots.xOfTen(c.n)
 }
 
 /** A reading's words: the strip's for a headline ("about 8 of 10"), the date's odds for an offset ("about 8 of 10

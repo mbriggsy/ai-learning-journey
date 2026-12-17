@@ -25,7 +25,7 @@ import type { WhatIfSlotLanes } from '../../workbench/whatIfRun'
 import { appModel } from '../../appModel'
 import { DEV_SEEDS } from '../../devSeeds'
 import { copy } from '../../copy'
-import { STYLED_RETIRED } from '../../__tests__/styledAnswers'
+import { STYLED_RETIRED, STYLED_WORKING } from '../../__tests__/styledAnswers'
 
 vi.spyOn(appModel, 'recompute').mockResolvedValue(true)
 vi.spyOn(appModel, 'dispatchSolve').mockResolvedValue(undefined)
@@ -269,12 +269,11 @@ describe('Gap 9’s U7: the rule reading’s one announcement', () => {
 })
 
 /**
- * The DATE route (gap 9's U7): your plan's rule date lands with the answer's final tier, and in that one commit the
- * Shell's lead effect and its rule effect both write the one polite region; the second write replaces the first
- * (`createAnnouncer` sets the region's text). So the rule's words carry the page's own lead (with its "without
- * <rule>"): whatever the region last holds, the listener hears the lead, the rule's date and its price.
+ * Still working, your plan's date with its style is the main answer, so the Shell speaks it as it speaks every other: the lead,
+ * the price and the date without it, in one write, when those words change. The rule date's own block under the rings stands on
+ * Probability too and adds nothing.
  */
-describe('Gap 9’s U7, the date route: the final landing’s one announcement carries the lead', () => {
+describe('still working on a plan that holds a style: the date is spoken once, whole', () => {
   const DATE_PLAN: ScenarioDraft = { ...DEV_SEEDS.datencguardrails, seed: SEED }
   const curve = Array.from({ length: 11 }, (_, y) => ({ offsetYears: y, survivalFraction: 0.95, quantizedLowerBound: 0.95, clears: true }))
   const confirmedAt = (k: number) => ({ kind: 'confirmed-date', offsetYears: k, grade: { quantizedLowerBound: 0.95, survivalFraction: 0.95, marginAboveBar: 0.1 }, nonMonotoneOffsets: [], curve })
@@ -297,7 +296,7 @@ describe('Gap 9’s U7, the date route: the final landing’s one announcement c
       },
     }) as unknown as ModelAnswer
 
-  it('the provisional answer speaks no rule words; at the final landing the lead and the rule both write in one commit, and the words left in the region are the lead, the rule’s date and its price', async () => {
+  it('the final answer’s new words are spoken once, and a second landing of the same words is silent', async () => {
     act(() => appModel.update(() => DATE_PLAN))
     const lanes = { many: heldLane(), steady: heldLane(), rough: heldLane() }
     const lanesOf = (s: typeof lanes): WhatIfSlotLanes => ({ many: s.many.lane, steady: s.steady.lane, rough: s.rough.lane })
@@ -311,13 +310,47 @@ describe('Gap 9’s U7, the date route: the final landing’s one announcement c
     view.rerender(element(dated(0, 'final')))
     await waitFor(() => expect(document.querySelector('[data-rule-date-provisional]')).toBeNull())
     await new Promise((r) => setTimeout(r, 50))
-    rec.stop()
     const words =
-      'Your fuck-off date is today, by this math, with spending as entered, without Guardrails. With Guardrails, your plan’s date is the same as without it: today. With Guardrails, the typical future spends 85% of what your plan spends when Alex is 90.'
-    // Two writes in ONE commit (the lead's, then the rule's): the recorder reads the region once the commit is done, so both
-    // records read the second write's text. The lead's own words are never left in the region alone, which is why the
-    // rule's words carry the lead; the listener hears them once, whole.
-    expect(rec.spoken, `spoken: ${JSON.stringify(rec.spoken)}`).toEqual([words, words])
+      'Your fuck-off date is today, by this math, with your Guardrails (better than 9 in 10 odds) or without it. The cost is less spending: typically 85% of your plan when Alex is 90; about 10 in 100 have a year at 73% or less. Stopping in 2026 without Guardrails: better than 9 in 10 odds.'
+    expect(rec.spoken, `spoken: ${JSON.stringify(rec.spoken)}`).toEqual([words])
+    view.rerender(element({ ...dated(0, 'final'), inputKey: 'again' } as ModelAnswer))
+    await new Promise((r) => setTimeout(r, 50))
+    rec.stop()
+    expect(rec.spoken, `spoken: ${JSON.stringify(rec.spoken)}`).toEqual([words])
+  })
+
+  it('a what-if’s landing on this route speaks its ring’s count, the one without the style and the price, and never your plan’s date again', async () => {
+    const { answer } = STYLED_WORKING.sooner
+    if (answer.kind !== 'date') throw new Error('[test setup]')
+    // A what-if that keeps your plan's Guardrails, on the seed the recorded search ran on.
+    const plan: ScenarioDraft = { ...answer.draft, seed: 1, keptWhatIfs: [{ ...KEPT, levers: [{ kind: 'withdrawal-order', policy: 'pre-tax-first' }] }] }
+    const { right } = await openKeptOnRight(plan, { ...answer, draft: plan })
+    expect(document.querySelector('#probability-rule-compared > p > span')).toHaveTextContent('Without Guardrails: Loading…')
+    const rec = armRecorder()
+    const run = (w: Held): LaneResult<SimulationResult> => ({
+      kind: 'ok',
+      value: {
+        headline: { xOfTen: { value: 7, marginToEdge: 0.1 }, outcomeState: 'borderline', stateMarginToEdge: 0.1 },
+        seed: w.req.seed,
+        distribution: { survivalFraction: 0.7462, terminalValuesReal: [], depletionYears: [], rule: { survivalFraction: 0.8548 } },
+        // The all-retired statistic of the same run, which no still-working page may print.
+        ruleSummary: { ...RULE, headline: { ...RULE.headline, xOfTen: { value: 3, marginToEdge: 0.1 } } },
+      } as unknown as SimulationResult,
+    })
+    await act(async () => {
+      for (const w of right.many.waiting.splice(0)) w.resolve(run(w))
+      for (const l of [right.steady, right.rough]) for (const w of l.waiting.splice(0)) w.resolve(noRows())
+    })
+    await waitFor(() => expect(document.querySelector('[data-half="compared"] [data-ring-centre]')).toHaveTextContent('9 of 10'))
+    await new Promise((r) => setTimeout(r, 50))
+    rec.stop()
+    expect(rec.spoken.filter(isRuleWords), `spoken: ${JSON.stringify(rec.spoken)}`).toEqual([
+      'With rails: 9 of 10 with Guardrails. Without it, 7 of 10. The cost is less spending: typically 85% of your plan when Alex is 90; about 10 in 100 have a year at 73% or less.',
+    ])
+    expect(document.querySelector('#probability-rule-compared > p > span')).toHaveTextContent('Without Guardrails: 7 of 10')
+    expect(document.querySelectorAll('[data-rule-caption]'), 'no caption under a ring on this route, nor an empty line for one').toHaveLength(0)
+    // Your plan on the left carries its price too, so neither side looks free.
+    expect([...document.querySelectorAll('[data-half-price]')].map((e) => e.closest('[data-half]')!.getAttribute('data-half')).sort()).toEqual(['alternative', 'compared'])
   })
 })
 

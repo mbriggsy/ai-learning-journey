@@ -1155,16 +1155,6 @@ function headlinePlants(): readonly HeadlinePlant[] {
     for (const half of ['right', 'left'] as const) add('row', `${rule}, no price owed`, slots.styledSpendingUnderRing(rule, half))
     for (const here of [true, false]) add('row', `${rule}, not worked out`, slots.probabilityRuleWhereNoHalf(rule, here))
     for (const why of [copy.styledWhyTab, copy.styledWhyRing, copy.styledWhyLeftRing, copy.styledWhyHere]) add('row', 'not worked out', why)
-    // Still working: where your plan's date with the style is, each kind at each place it can stand.
-    const stopping = slots.probabilityRuleDateAtStopping(2035)
-    const short = [copy.probabilityRuleDateAtTop, copy.probabilityRuleDateAtTab, copy.probabilityRuleDateAtChart]
-    for (const [kind, places] of [
-      ['date', [stopping, copy.probabilityRuleDateAtNearest, ...short]],
-      ['later', [stopping, copy.probabilityRuleDateAtTab, copy.probabilityRuleDateAtChart]],
-      ['none', [stopping, copy.probabilityRuleDateAtTab, copy.probabilityRuleDateAtChart]],
-      ['neither', short],
-      ['unread', short],
-    ] as const) for (const at of places) add('row', `${rule}, where its date is (${kind})`, slots.probabilityRuleDateWhere(rule, kind, at))
     const ahead = { kind: 'ahead', claim: slots.dateInYearsAnchored(10, 2036) } as const
     for (const without of [{ kind: 'same' }, { kind: 'other', date: slots.probabilityRuleDateAround(2035) }, { kind: 'none', windowYears: 10 }] as const) add('lead', `${rule}, a date ahead`, slots.styledDateLead(ahead, rule, null, without))
     for (const kind of ['now', 'past'] as const) add('lead', `${rule}, a date ${kind}`, slots.styledDateLead({ kind, year: 2033 }, rule, null, { kind: 'other', date: slots.probabilityRuleDateAround(2035) }))
@@ -1197,9 +1187,9 @@ test.describe(`The headline on the spending style · its words in the Analysis t
       const shown = lead.querySelector<HTMLElement>(':scope > span:not([aria-hidden])') ?? lead
       const beside = [...document.querySelectorAll<HTMLElement>('[data-intro-price]')].find((e) => e.getClientRects().length > 0)!
       const row = document.querySelector('[role="tablist"]')!.parentElement!
-      // The line under the lead, in the intro's own element for one (`Analysis.tsx`'s `intro.lines`).
+      // The line under the lead, in the element a still-working plan's price has (`Analysis.tsx`, `priceSeat` 'lead').
       const line = document.createElement('p')
-      line.className = 'text-label text-stone-600'
+      line.className = 'text-label text-stone-900'
       lead.parentElement!.append(line)
       const natural = (el: HTMLElement): number => {
         const range = document.createRange()
@@ -1306,8 +1296,10 @@ test.describe(`Gap 9's U7 · the spending rule on Probability on the phone (${PH
 // ── Gap 9's U7, the DATE route (the date-seat council, wf_22a9236a-e6a, its item 6; the build spec's U7, "The date route
 // where the key-metric column binds") ──────────────────────────────────────────────────────────────────────────────────
 // On a styled date plan the rule's date line and its caption (the one price figure) are ONE block straight under
-// the entered date's odds line ("Stopping in <year>", pass 4); the R13 caveat closes the key-metric column; on a styled plan whose answer carries the Medicare-priced
-// notes (`datencguardrails`, the household whose column binds) those notes move to the shared-notes row under the halves.
+// the entered date's odds line ("Stopping in <year>", pass 4); the R13 caveat closes the key-metric column; on a styled plan
+// whose answer carries the Medicare-priced notes (`datencguardrails`) those notes move to the shared-notes row under the
+// halves. The page's lead is the date WITH the rule, its price a line of its own right under it, and every ring stops in that
+// year over the count without it, which is why the key-metric column's odds line can name another year than the ring.
 // At his window: no scroll at load; the halves, the block with its figure, the moved notes and the caveat at or inside
 // 731, asserted outright; exactly one caveat, the column's last child; the facts reachable after it, headed with the
 // date; the folder tabs' row and the lead each one line; a landed what-if (the stop year two years later) moves neither
@@ -1373,16 +1365,38 @@ const dateRuleFrame = (page: Page) =>
       tabRow: tablist.parentElement!.getBoundingClientRect().height,
       tabList: tablist.getBoundingClientRect().height,
       where: document.querySelector('[data-intro-where]')?.textContent ?? null,
+      lead: (lead.firstElementChild ?? lead).textContent,
+      price: [...document.querySelectorAll('[data-intro-price]')].filter((e) => e.getClientRects().length > 0).map((e) => ({ words: (e.firstElementChild ?? e).textContent, afterLead: e.previousElementSibling === lead, height: e.getBoundingClientRect().height, line: parseFloat(getComputedStyle(e).lineHeight) })),
+      rows: [...document.querySelectorAll('[data-half] [data-rule-row]')].map((e) => ({ side: e.closest('[data-half]')!.getAttribute('data-half'), words: (e.querySelector(':scope > p > span') ?? e).textContent, bottom: bottom(e) })),
+      prices: [...document.querySelectorAll('[data-half-price]')].map((e) => ({ side: e.closest('[data-half]')?.getAttribute('data-half') ?? 'shared', words: e.textContent, bottom: bottom(e) })),
     }
   })
 
-/** The entered date's calendar year as your plan's own ring names it ("if you stop in 2035"): the key-metric odds line and
- *  the "where" clause's pointer quote it (pass 4). */
-async function enteredStopYear(page: Page): Promise<number> {
+/** The stop year your plan's own ring names ("if you stop in 2033"): the headline's, the rule's date where it was read. */
+async function ringStopYear(page: Page): Promise<number> {
   const ring = await page.locator('[data-ring-half="compared"]').innerText()
   const m = /if you stop in (\d{4})/.exec(ring)
   expect(m, `your plan’s ring names its stop year, got “${ring}”`).not.toBeNull()
   return Number(m![1])
+}
+
+/** The entered date's calendar year, off the key-metric column's odds line ("Stopping in 2035, without Guardrails: …"). */
+async function enteredStopYear(page: Page): Promise<number> {
+  const line = await page.locator('[data-metrics] > p').first().innerText()
+  const m = new RegExp(`^Stopping in (\\d{4}), without ${copy.spendStyleGuardrails}: `).exec(line)
+  expect(m, `the odds line names the entered year, got “${line}”`).not.toBeNull()
+  return Number(m![1])
+}
+
+/** The page's lead and its price on a date read with the rule, word for word, the price one line right under the lead, with
+ *  nothing beside the folder tabs; and under each ring the count without the rule. */
+function assertDatedHeadline(f: Awaited<ReturnType<typeof dateRuleFrame>>, seed: string, want: { readonly lead: string; readonly price: string; readonly row: string }): void {
+  expect(f.lead, `${seed}: the lead`).toBe(want.lead)
+  expect(f.price.map((p) => [p.words, p.afterLead]), `${seed}: the price once, right under the lead`).toEqual([[want.price, true]])
+  expect(f.price[0]!.height, `${seed}: the price on one line`).toBeLessThanOrEqual(f.price[0]!.line * 1.5)
+  expect(f.where, `${seed}: a date read with the rule points nowhere`).toBeNull()
+  expect(f.rows.map((r) => [r.side, r.words]), `${seed}: under each ring`).toEqual([['alternative', want.row], ['compared', want.row]])
+  for (const r of f.rows) expect(r.bottom, `${seed}: the ${r.side} row inside the first frame`).toBeLessThanOrEqual(REAL.height)
 }
 
 /** Every heading the date route's facts can wear at a year (pass 4): the rule's date and its own odds, in the entered line's
@@ -1413,8 +1427,14 @@ test.describe(`Gap 9's U7 · the spending rule's date on Probability at his wind
     expect(f.caption, 'the caption carries the one price figure').toMatch(/\d+%|\$[\d,]+/)
     expect(f.caption.endsWith(copy.probabilityRuleDateFactsUnderCouple), 'the caption says the four facts are under the rings').toBe(true)
     expect(f.blockAfterFirstLine, 'the block sits straight under the entered date’s odds line').toBe(true)
-    const stopYear = await enteredStopYear(page)
-    expect(f.metricsText, 'the odds line names the ring’s own year (pass 4)').toContain(`Stopping in ${stopYear}, without ${copy.spendStyleGuardrails}: `)
+    // One date both ways, so the two years agree on this seed.
+    expect([await ringStopYear(page), await enteredStopYear(page)]).toEqual([SEED_BUILD_YEAR, SEED_BUILD_YEAR])
+    assertDatedHeadline(f, 'datencguardrails', {
+      lead: 'Your fuck-off date is today, by this math, with your Guardrails or without it.',
+      price: 'The cost is less spending: typically 85% of plan in 2051; about 10 in 100 have a year at 60% or less. Stopping in 2026 without Guardrails: about 9 of 10 odds.',
+      row: 'Without Guardrails: 9 of 10',
+    })
+    expect(f.prices, 'the price stands with the date, never twice').toEqual([])
     expect(f.halves, 'the halves inside the first frame').toBeLessThanOrEqual(REAL.height)
     expect(f.block, 'the rule’s block, its figure with it, inside the first frame').toBeLessThanOrEqual(REAL.height)
     expect(f.caption_, 'the caption (the figure) inside the first frame').toBeLessThanOrEqual(REAL.height)
@@ -1425,8 +1445,7 @@ test.describe(`Gap 9's U7 · the spending rule's date on Probability at his wind
     expect(f.caveatLast, 'the caveat closes the key-metric column').toBe(true)
     expect(f.factsTop, 'the facts start at or below the moved notes’ end').toBeGreaterThanOrEqual(f.notes - 0.5)
     expect(f.leadBox, `the lead’s box is one line (${f.leadLine} px) tall`).toBeLessThanOrEqual(f.leadLine * 1.5)
-    expect(f.where, 'the where clause rides the values-note row').toBe(slots.probabilityRuleDateWhere(copy.spendStyleGuardrails, 'date', slots.probabilityRuleDateAtStopping(stopYear)))
-    expect(f.tabRow - f.tabList, 'the folder tabs’ row keeps the tabs’ own height (the clause does not wrap them)').toBeLessThanOrEqual(0.5)
+    expect(f.tabRow - f.tabList, 'the folder tabs’ row keeps the tabs’ own height').toBeLessThanOrEqual(0.5)
     await noSidewaysScroll(page, 'datencguardrails REAL Probability, styled')
     // The facts, after the caveat in the frame, reached by scroll and headed with the rule's date.
     const heading = page.locator('[data-rule-facts-group] h2').first()
@@ -1458,29 +1477,38 @@ test.describe(`Gap 9's U7 · the spending rule's date on Probability at his wind
     const landed = await dateRuleFrame(page)
     console.log(`[u7-date-landed-frame] datencguardrails: ${JSON.stringify({ ...landed, metricsText: undefined })}`)
     expect(landed.halves, 'the halves inside the first frame after the landing').toBeLessThanOrEqual(REAL.height)
-    // The what-if keeps the plan's Guardrails, so its half says it is read as entered (R23's row; U10's walk found it
-    // showed only while the half was loading). The row moves the notes under the halves down by its own height, on this
-    // seed past the frame: on a landed what-if the frame binds to the caveat, never at the cost of a line.
-    await expect(page.locator('[data-half="alternative"] [data-row-kind="rule-scope"]'), 'the landed what-if half says it is read as entered').toHaveText(
-      slots.probabilityRuleDateWhatIfRow(copy.spendStyleGuardrails, true),
-    )
+    // The what-if keeps the plan's Guardrails: its ring reads them in its own year, over the count without them, and each
+    // side gives what it costs, so neither looks free. The prices move the notes under the halves down by their own height,
+    // on this seed past the frame: on a landed what-if the frame binds to the caveat, never at the cost of a line.
+    expect(landed.rows.map((r) => r.side), 'a row under each ring').toEqual(['alternative', 'compared'])
+    for (const r of landed.rows) expect(r.words).toMatch(/^Without Guardrails: (\d of 10|better than 9 in 10)$/)
+    expect(landed.prices.map((p) => p.side), 'and a price under each').toEqual(['alternative', 'compared'])
+    for (const p of landed.prices) {
+      expect(p.words).toMatch(/^The cost is less spending: /)
+      expect(p.bottom, `the ${p.side} price inside the first frame`).toBeLessThanOrEqual(REAL.height)
+    }
+    await expect(page.locator('[data-rule-caption]'), 'no caption under a ring on this route, nor room held for one').toHaveCount(0)
     expect(Math.abs(landed.notes - landed.halves - (f.notes - f.halves)), 'the moved notes still follow the halves, the same distance below').toBeLessThanOrEqual(1)
     for (const k of ['block', 'caveat'] as const) {
       expect(Math.abs(after[k].top - before[k].top), `the ${k}’s top moved at the landing`).toBeLessThanOrEqual(0.5)
       expect(Math.abs(after[k].bottom - before[k].bottom), `the ${k}’s bottom moved at the landing`).toBeLessThanOrEqual(0.5)
     }
-    await expect(page.locator('[data-half="alternative"] [data-row-kind="rule"]'), 'a what-if side shows no rule reading on this route').toHaveCount(0)
   })
 
-  test('?seed=dateguardrails: the block (with its figure where its state carries one) and the caveat closing the key-metric column inside the first frame; one caveat; the Medicare notes stay where they were (none to move); a style-only what-if (keeps pace with inflation) reads KTD16’s date-route line on Probability, Comparisons and Retirement Details', async ({ page }) => {
+  test('?seed=dateguardrails: the date with the rule, its price and the date without it over the rings, which stop in its year; the block and the caveat closing the key-metric column inside the first frame; one caveat; no Medicare notes to move; a what-if that drops the style reads the same year without it, and Comparisons and Retirement Details say why their charts show no difference', async ({ page }) => {
     test.setTimeout(STYLED_DATE_FINAL_MS + 420_000)
     await enterStyledDateProbability(page, 'dateguardrails')
     await assertOneVisibleCaveat(page, REAL.height)
     const f = await dateRuleFrame(page)
     console.log(`[u7-date-frame] dateguardrails: ${JSON.stringify({ ...f, metricsText: undefined })}`)
     expect(f.scrollY, 'no scroll at load').toBe(0)
-    const stopYear = await enteredStopYear(page)
-    expect(f.metricsText, 'the odds line names the ring’s own year (pass 4)').toContain(`Stopping in ${stopYear}, without ${copy.spendStyleGuardrails}: `)
+    // The ring stops in the style's year, and the odds line keeps the entered one.
+    expect([await ringStopYear(page), await enteredStopYear(page)]).toEqual([2033, 2035])
+    assertDatedHeadline(f, 'dateguardrails', {
+      lead: 'Your fuck-off date is about 7 years out — around 2033, with your Guardrails. Without it, around 2035.',
+      price: 'The cost is less spending: typically 86% of plan in 2058; about 26 in 100 fall to your essentials, typically for 11 years. Stopping in 2033 without Guardrails: about 8 of 10 odds.',
+      row: 'Without Guardrails: 8 of 10',
+    })
     if (FIGURED_STATES.includes(f.state ?? '')) expect(f.caption, `the caption carries the one price figure (${f.state})`).toMatch(/\d+%|\$[\d,]+/)
     else expect(f.caption, `no figure beside a ${f.state} date`).not.toMatch(/\d+%|\$[\d,]+/)
     expect(f.blockAfterFirstLine, 'the block sits straight under the first line').toBe(true)
@@ -1492,9 +1520,9 @@ test.describe(`Gap 9's U7 · the spending rule's date on Probability at his wind
     expect(f.leadBox, `the lead’s box is one line (${f.leadLine} px) tall`).toBeLessThanOrEqual(f.leadLine * 1.5)
     expect(f.tabRow - f.tabList, 'the folder tabs’ row keeps the tabs’ own height').toBeLessThanOrEqual(0.5)
     await noSidewaysScroll(page, 'dateguardrails REAL Probability, styled')
-    // KTD16 on this route: the what-if turns the plan's rule off. A what-if side shows no rule reading here (R12); this
-    // one holds no rule at all, so the difference cell and the comparing tabs say both read spending as entered and where
-    // your plan's date with the rule is, with no sentence about a what-if's rule.
+    // The what-if turns the plan's rule off: its ring reads your plan's year without it, over no row, and the cell gives the
+    // two counts. The comparing tabs' charts draw both sides without a rule, so they say no difference shows there, and
+    // where your plan's date with the rule is.
     await trayHandle(page).click()
     await expect(tray(page), 'the tray never opened').toBeVisible()
     const row = tray(page).locator('[data-tray-row="spending-style"]')
@@ -1503,12 +1531,14 @@ test.describe(`Gap 9's U7 · the spending rule's date on Probability at his wind
     await page.getByRole('option', { name: copy.spendStyleNone, exact: true }).click()
     await tray(page).getByRole('button', { name: copy.trayRefresh }).first().click()
     await expect(page.locator('[data-difference] > span').first(), 'the style-only what-if never landed').toHaveText(
-      slots.probabilityRuleDateStyleOnlyPlan(false, slots.probabilityRuleDateWhere(copy.spendStyleGuardrails, 'date', slots.probabilityRuleDateAtStopping(stopYear))),
+      'These differ only in how spending reacts to the markets. Your plan reads 9 of 10 with Guardrails; new what-if reads 8 of 10 without it.',
       { timeout: 180_000 },
     )
     await expect(page.locator('main.result [aria-busy="true"]'), 'something is still busy').toHaveCount(0, { timeout: 180_000 })
-    const where = await page.locator('[data-intro-where]').innerText()
-    expect(where, 'R23’s clause on this seed, as the other tabs print it').toBe(slots.probabilityRuleDateWhere(copy.spendStyleGuardrails, 'date', slots.probabilityRuleDateAtStopping(stopYear)))
+    await expect(page.locator('[data-ring-half="alternative"]'), 'the same year, without the rule').toContainText('if you stop in 2033')
+    const dropped = await dateRuleFrame(page)
+    console.log(`[u8-style-off] dateguardrails: ${JSON.stringify({ halves: dropped.halves, caveat: dropped.caveat, rows: dropped.rows, prices: dropped.prices })}`)
+    expect([dropped.rows.map((r) => r.side), dropped.prices.map((p) => p.side)], 'your plan’s side alone holds a style, so it alone has a row and a price').toEqual([['compared'], ['compared']])
     await assertStyleOnlyTabs(page, 'dateguardrails', { kind: 'date-plan', where: slots.probabilityRuleDateWhere(copy.spendStyleGuardrails, 'date', copy.probabilityRuleDateAtTab), whatIfRule: false }, 'date')
   })
 })
@@ -10219,13 +10249,19 @@ test.describe(`Gap 9's U9 · R23's line at his window (${REAL.width}×${REAL.hei
     await expect(bar('compared'), 'your plan now holds the pick').toHaveText(picked!, { timeout: FINAL_TIER_MS })
   })
 
-  test('?seed=dateguardrails: Snapshot’s line names the date’s place on Probability; Odds by stop year says each bar is without the rule; Blueprint → Goals carries the line', async ({ page }) => {
+  test('?seed=dateguardrails: Snapshot’s ring reads the date with the rule, its price over the ring, every other figure without it; Odds by stop year marks the date as entered and says each bar is without the rule; Blueprint → Goals carries the line', async ({ page }) => {
     test.setTimeout(FINAL_TIER_MS + 150_000)
     await gotoSeedFinal(page, 'dateguardrails')
     const snap = page.locator('[data-ring-card] [data-rule-scope]')
     await assertRuleLineShown(page, snap, 'dateguardrails Snapshot')
-    await expect(snap).toContainText('Every figure on this page uses spending as entered, without Guardrails, because a reading with Guardrails needs its costs beside it: how much it cuts your spending, how often, and how often a future runs out.')
-    await expect(snap).toContainText(copy.ruleScopeAtProbability)
+    await expect(snap).toHaveText('Every other figure on this page uses spending as entered, without Guardrails.')
+    const card = page.locator('[data-ring-card]')
+    await expect(card.locator('[data-ring-lead]')).toHaveText('Your fuck-off date is about 7 years out — around 2033, with your Guardrails. Without it, around 2035.')
+    await assertRuleLineShown(page, card.locator('[data-ring-price]'), 'dateguardrails Snapshot, the price')
+    await expect(card.locator('[data-ring-price]')).toHaveText(
+      'The cost is less spending: typically 86% of your plan when Alex is 90; about 26 in 100 fall to your essentials, typically for 11 years. Stopping in 2033 without Guardrails: about 8 of 10 odds.',
+    )
+    await expect(card.locator('[data-ring-reading]')).toContainText('if you stop in 2033')
     await page.evaluate(() => window.scrollTo(0, 0))
     await settleLayout(page)
     await assertOneVisibleCaveat(page, REAL.height)
@@ -10233,6 +10269,9 @@ test.describe(`Gap 9's U9 · R23's line at his window (${REAL.width}×${REAL.hei
     await openOdds(page)
     // Its essentials have their own date, so the chart draws both series and the note says what is true of either.
     await assertRuleLineShown(page, page.locator('main.result').getByText(slots.probabilityRuleOddsNote(copy.spendStyleGuardrails, true), { exact: true }), 'dateguardrails odds notes')
+    const printed = (await page.locator('[data-chart="odds"] .highcharts-data-label').allTextContents()).map((t) => t.trim())
+    expect(printed.filter((t) => t.startsWith(copy.ladderCrownEntered)), 'the marked year is the date as entered, whole').toEqual([`${copy.ladderCrownEntered} · 9 of 10`])
+    expect(printed.join(' '), 'and never yours').not.toContain(copy.ladderCrownLabel)
     // Blueprint → Goals prints the answer's date lead in its stop tile: the line rides its notes (part B's carry-over).
     await page.evaluate(() => (window.location.hash = '#/profile/blueprint'))
     await page.getByRole('tab', { name: copy.shellPageGoals }).click()

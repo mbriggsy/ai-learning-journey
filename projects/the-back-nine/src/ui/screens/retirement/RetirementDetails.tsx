@@ -41,9 +41,10 @@ export const LIMITS_PHONE_HEIGHT = 360
 /** The same chart at his window on a still-working plan (U11's B12, adv-charts [6]): its lead adds the date sentence (and in
  *  the rough market where history's drop falls), about 616 characters against the retired seed's 352. Measured b9-105 on
  *  `dateguardrails`' household on Floor and Ceiling (the `datefloorceiling` seed): with the lead in the chart's column the
- *  chart ended at 754.8 (steady) and 775.1 (rough) of 731; with the lead across the panel at 714.2 and 734.5; 12 px less
- *  height ends the rough one inside. The phone scrolls, at its own height. */
-export const LIMITS_WORKING_HEIGHT = 268
+ *  chart ended at 754.8 (steady) and 775.1 (rough) of 731; with the lead across the panel at 714.2 and 734.5. What the
+ *  style costs is a line of its own under the date on this route, 24.3 px on every tab, so the chart gives up that much
+ *  more: 702.5 and 722.8, measured on Windows. The phone scrolls, at its own height. */
+export const LIMITS_WORKING_HEIGHT = 244
 /** The Guardrails pair's two charts (round 2). Their lead paragraph sits above them, across the panel, so at his window
  *  the plots take the room the explainer took under them; the height is the largest at which the lead and both chart
  *  boxes end inside 731 on all three Guardrails seeds in both futures, with a few px to spare (measured: the report). */

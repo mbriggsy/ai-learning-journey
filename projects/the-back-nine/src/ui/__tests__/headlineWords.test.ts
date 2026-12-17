@@ -12,7 +12,7 @@ import { outcomeWord } from '../outcomeStates'
 import { readingCount } from '../readingCount'
 import { ringFace } from '../ringReading'
 import { headlineReadingFor, planReadingFor, type HeadlineReading, type WhatIfReading } from '../workbench/whatIfRun'
-import { RETIRED_SAID, STYLED_ENTERED, STYLED_RETIRED, STYLED_WORKING, UNSTYLED, type StyledAnswer } from './styledAnswers'
+import { RETIRED_SAID, STYLED_ENTERED, STYLED_RETIRED, STYLED_WORKING, UNSTYLED, WORKING_SAID, type StyledAnswer } from './styledAnswers'
 
 const PROBABILITY: HeadlineHost = { kind: 'tabs', tab: 'probability', planHalf: 'right' }
 const OTHER_TAB: HeadlineHost = { kind: 'tabs', tab: 'other', planHalf: 'right' }
@@ -144,89 +144,6 @@ describe('all retired: the lead, its price, the row under the ring, and speech',
     for (const host of HOSTS) expect(ruled(STYLED_RETIRED.higher, host).pointer, 'a priced row points nowhere').toBeNull()
   })
 })
-
-/** Each still-working household's words, in the pinned answer's voice (S7's odds in the lead) and on the Analysis tabs: the
- *  sentence that closes the element under the date, and that element's price in the strip voice. */
-const WORKING_SAID: Record<keyof typeof STYLED_WORKING, { readonly lead: string; readonly line: string | null; readonly after: string | null; readonly essentials?: string }> = {
-  sooner: {
-    lead: 'Your fuck-off date is about 7 years out — around 2033, with your Guardrails (about 9 of 10 odds). Without it, around 2035.',
-    line: 'The cost is less spending: typically 86% of plan in 2058; about 26 in 100 fall to your essentials, typically for 11 years.',
-    after: 'Stopping in 2033 without Guardrails: about 8 of 10 odds.',
-  },
-  soonerFloorCeiling: {
-    lead: 'Your fuck-off date is about 8 years out — around 2034, with your Floor and Ceiling (about 9 of 10 odds). Without it, around 2035.',
-    line: 'The cost is less spending: about 84 in 100 are cut, 61 of them to 85% of plan, typically for 9 years.',
-    after: 'Stopping in 2034 without Floor and Ceiling: about 8 of 10 odds.',
-  },
-  soonerEveryFuture: {
-    lead: 'Your fuck-off date is today, by this math, with your Guardrails (about 9 of 10 odds). Without it, around 2031.',
-    line: 'The cost is less spending: every future has a year below plan; every future takes a cut.',
-    after: 'Stopping in 2026 without Guardrails: about 8 of 10 odds.',
-  },
-  soonerEarlier: {
-    lead: 'Your fuck-off date is about 5 years out — around 2031, with your Guardrails (about 9 of 10 odds). Without it, around 2033.',
-    line: 'The cost is less spending: about 69 in 100 have a year below plan; about 43 in 100 take a cut.',
-    after: 'Stopping in 2031 without Guardrails: about 8 of 10 odds.',
-  },
-  sameToday: {
-    lead: 'Your fuck-off date is today, by this math, with your Guardrails (better than 9 in 10 odds) or without it.',
-    line: 'The cost is less spending: typically 85% of plan in 2051; about 10 in 100 have a year at 60% or less.',
-    after: 'Stopping in 2026 without Guardrails: about 9 of 10 odds.',
-  },
-  sameEveryFuture: {
-    lead: 'Your fuck-off date is today, by this math, with your Guardrails (better than 9 in 10 odds) or without it.',
-    line: 'The cost is less spending: every future has a year below plan, about 22 in 100 at 68% or less.',
-    after: 'Without Guardrails, about 2 in 100 more run out.',
-  },
-  sameFewer: {
-    lead: 'Your fuck-off date is about 5 years out — around 2031, with your Guardrails (about 9 of 10 odds) or without it.',
-    line: 'The cost is less spending: about 69 in 100 have a year below plan; about 43 in 100 take a cut.',
-    after: 'Without Guardrails, about 1 in 100 fewer run out.',
-  },
-  sameMore: {
-    lead: 'Your fuck-off date is about 5 years out — around 2031, with your Floor and Ceiling (about 9 of 10 odds) or without it.',
-    line: 'The cost is less spending: about 68 in 100 are cut, 38 of them to 85% of plan, typically for 2 years.',
-    after: 'Without Floor and Ceiling, about 1 in 100 more run out.',
-  },
-  sameAlike: {
-    lead: 'Your fuck-off date is about 7 years out — around 2033, with your Floor and Ceiling (about 9 of 10 odds) or without it.',
-    line: 'The cost is less spending: about 68 in 100 are cut, 38 of them to 85% of plan, typically for 2 years.',
-    after: 'Stopping in 2033 without Floor and Ceiling: about 9 of 10 odds.',
-  },
-  later: { lead: 'Your fuck-off date is about 6 years out — around 2032, with your Guardrails (about 9 of 10 odds). Without it, today.', line: null, after: null },
-  laterEven: {
-    lead: 'Your fuck-off date is about 7 years out — around 2033, with your Guardrails (about 9 of 10 odds). Without it, around 2032.',
-    line: 'The cost is less spending: about 36 in 100 have a year below plan; about 10 in 100 fall to what has to hold, typically for 13 years.',
-    after: null,
-  },
-  onlyWith: {
-    lead: 'Your fuck-off date is about 7 years out — around 2033, with your Guardrails (about 9 of 10 odds). Without it, none within the next 10 years.',
-    line: 'The cost is less spending: typically 81% of plan in 2058; about 22 in 100 fall to what has to hold, typically for 13 years.',
-    after: 'Stopping in 2033 without Guardrails: about 8 of 10 odds.',
-  },
-  onlyWithEdge: {
-    lead: 'Your fuck-off date is about 10 years out — around 2036, with your Floor and Ceiling (about 9 of 10 odds). Without it, none within the next 10 years.',
-    line: 'The cost is less spending: about 85 in 100 are cut, 69 of them to 85% of plan, typically for 9 years.',
-    after: 'Stopping in 2036 without Floor and Ceiling: about 8 of 10 odds.',
-  },
-  onlyWithEarlier: {
-    lead: 'Your fuck-off date is about 10 years out — around 2036, with your Guardrails (about 9 of 10 odds). Without it, none within the next 10 years.',
-    line: 'The cost is less spending: about 45 in 100 have a year below plan; about 44 in 100 take a cut.',
-    after: 'Stopping in 2036 without Guardrails: about 8 of 10 odds.',
-  },
-  onlyWithEssentials: {
-    lead: 'Your fuck-off date is about 8 years out — around 2034, with your Guardrails (about 9 of 10 odds). Without it, none within the next 10 years.',
-    line: 'The cost is less spending: typically 63% of plan in 2058; about 61 in 100 fall to your essentials, typically for 14 years.',
-    after: 'Stopping in 2034 without Guardrails: about 4 of 10 odds.',
-    essentials: 'The essentials alone are covered about 7 years out — around 2033 — about 9 of 10 odds.',
-  },
-  noneWith: { lead: 'No fuck-off date within the next 10 years with your Guardrails. Without it, around 2036.', line: null, after: null },
-  noneWithGap: { lead: 'No fuck-off date within the next 10 years with your Guardrails. Without it, around 2035.', line: null, after: null },
-  neither: { lead: 'No fuck-off date within the next 10 years, with your Guardrails or without it.', line: null, after: null },
-  neitherFloorCeiling: { lead: 'No fuck-off date within the next 10 years, with your Floor and Ceiling or without it.', line: null, after: null },
-  neitherEarlier: { lead: 'No fuck-off date within the next 10 years, with your Guardrails or without it.', line: null, after: null },
-  neitherLower: { lead: 'No fuck-off date within the next 10 years, with your Guardrails or without it.', line: null, after: null },
-}
 
 const joined = (...parts: readonly (string | null | undefined)[]): string | null => {
   const said = parts.filter((p): p is string => typeof p === 'string')

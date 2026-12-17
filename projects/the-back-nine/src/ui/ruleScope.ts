@@ -5,9 +5,10 @@
  * figures are without it, and says where to read it. On a plan dated only on the essentials those figures count the
  * essentials alone, and the line says only that they are without the style ({@link answerTrack}).
  *
- * All retired, the main answer itself READS the style (`headlineWords.ts`): Snapshot's ring and the answer pinned over Cash
- * Flows. So on those two pages the line first leaves that answer out ("Every other figure", "Apart from the answer pinned at
- * the top"), and no line here repeats its count. Still working, the date answer stays as entered, and so do its lines.
+ * The main answer itself READS the style (`headlineWords.ts`): Snapshot's ring and the answer pinned over Cash Flows. So on
+ * those two pages the line first leaves that answer out ("Every other figure", "Apart from the answer pinned at the top"),
+ * and no line here repeats its count or its date. Where the answer stays as entered (the style not worked out, or the only
+ * date the essentials' own), so does the line.
  *
  * A plan, run or pair that holds no style gets null, and its page prints nothing new.
  */
@@ -63,30 +64,30 @@ export function planRuleScope(answer: ModelAnswer, why: boolean | 'table' = true
   return slots.ruleScopePlan(rule, why === true ? slots.ruleScopeCostsWhere(rule, planPlace(a)) : planWhere(a, rule), why, false, dateAlone ? 'full' : answerTrack(a))
 }
 
-/** Snapshot's ring card, for the whole page. All retired, the ring above it reads the style, so the line speaks of every
- *  other figure, and where the composer owes no price it says where what the style does is read; with the style not worked
- *  out the ring is as entered too. Still working, the date said exactly as the Analysis tabs' "where" clause says it, at
- *  Probability (its kind reads no clock, so the line takes none). */
+/** Snapshot's ring card, for the whole page. The ring above it reads the style, so the line speaks of every other figure,
+ *  and where the composer owes no price it says where what the style does is read, if any page reads it: with no date with
+ *  the style, Probability's four facts have no stop year to be read at. With the style not worked out the ring is as entered
+ *  too, under the reason, so the line gives no second one. Still working on the essentials' own date, the date said exactly
+ *  as the Analysis tabs say it, at Probability. No clock is read: the date's kind and whether a price is owed are the same
+ *  on any. */
 export function snapshotRuleScope(answer: ModelAnswer): string | null {
   const a = resolved(answer)
   const rule = a === null ? null : planRuleName(a.draft)
   if (a === null || rule === null) return null
-  if (a.kind === 'date') {
-    // The date answer found no dates (an input failure, a cancel): Probability reads no rule date, so no costs either.
-    const kind = planRuleDateKind(a)
-    const place: RuleScopePlace = kind !== null ? { kind: 'date', date: kind } : { kind: 'reading', details: buildsRule(a), costs: false }
-    return slots.ruleScopePlan(rule, slots.ruleScopeCostsWhere(rule, place), true, false, answerTrack(a))
+  const reading = hostReadingFor(a)
+  // The composer's own decision of whether a price stands with the ring's count. Its `today` arm is a run the engine turned
+  // down, or a search that found no dates (an input failure, a cancel).
+  const words = headlineWords(reading, { host: { kind: 'snapshot' }, planClockYears: 0 }, {})
+  if (words.kind === 'ruled') {
+    const factless = reading.kind === 'working' && !reading.stop.found
+    return slots.ruleScopeSnapshot(rule, words.price === null && words.ring.price === null && !factless ? 'unpriced' : 'priced')
   }
-  // The composer's own decision of whether a price stands under the ring. Its `today` arm is a run the engine turned down.
-  const words = headlineWords(hostReadingFor(a), { host: { kind: 'snapshot' }, planClockYears: 0 }, {})
-  switch (words.kind) {
-    case 'today':
-      return planRuleScope(a)
-    case 'entered':
-      return slots.ruleScopeSnapshot(rule, 'unread')
-    case 'ruled':
-      return slots.ruleScopeSnapshot(rule, words.price === null ? 'unpriced' : 'priced')
-  }
+  if (a.kind !== 'date') return words.kind === 'today' ? planRuleScope(a) : slots.ruleScopeSnapshot(rule, 'unread')
+  const unread = reading.kind === 'entered' && reading.why === 'unread'
+  if (unread && answerTrack(a) === 'full') return slots.ruleScopeSnapshot(rule, 'unread')
+  const kind = planRuleDateKind(a)
+  const place: RuleScopePlace = kind !== null ? { kind: 'date', date: kind } : { kind: 'reading', details: buildsRule(a), costs: false }
+  return slots.ruleScopePlan(rule, slots.ruleScopeCostsWhere(rule, place), !unread, false, answerTrack(a))
 }
 
 /** The solver's pages (Tax Strategies' tabs): every strategy ranked and drawn on your plan with spending as entered. */
@@ -124,7 +125,8 @@ export function cashFlowsRuleScope(answer: ModelAnswer, run: CashFlowsRuleRun, f
   const retired = a.kind === 'headline'
   if (run.kind === 'plan') {
     const planRule = planRuleName(a.draft)
-    return planRule !== null && hostReadingFor(a).kind === 'retired' ? slots.ruleScopePlan(planRule, slots.ruleScopeSpendingWhere(planRule), 'table', !file) : planRuleScope(a, 'table')
+    const { kind } = hostReadingFor(a)
+    return planRule !== null && (kind === 'retired' || kind === 'working') ? slots.ruleScopePlan(planRule, slots.ruleScopeSpendingWhere(planRule), 'table', !file, answerTrack(a)) : planRuleScope(a, 'table')
   }
   const own = styleOfBundle(run.bundle, planStyle)
   if (run.kind === 'what-if') return own === undefined ? null : slots.ruleScopeWhatIf(styleName(own), retired, planStyle !== undefined, file, answerTrack(a))
@@ -134,9 +136,8 @@ export function cashFlowsRuleScope(answer: ModelAnswer, run: CashFlowsRuleRun, f
   const rule = planStyle === undefined ? styleName(own!) : own === undefined || own === planStyle ? styleName(planStyle) : null
   // Where the readings are. All retired: each side that holds a rule is read with it by its ring on Probability (your plan's
   // on the right, the what-if's or Recommended's on the left once open there), and where only one does, that ring is named
-  // by whose it is. Still working: only your plan's is read (R12),
-  // so a what-if's rule is said to have no reading, and on a plan with no style, that no what-if is read with one (U11
-  // round 1, D3).
+  // by whose it is. Still working: your plan's date with it, then that a what-if's rule has no reading, or on a plan with no
+  // style, that no what-if is read with one (U11 round 1, D3). Probability's rings do read one, so those two are owed new words.
   const where = retired
     ? slots.ruleScopePairedWhere(rule === null || (planStyle !== undefined && own !== undefined) ? null : { rule, side: planStyle !== undefined ? copy.probabilityRuleSelfPlan : run.whatIfName })
     : [...(planStyle !== undefined ? [planWhere(a, styleName(planStyle))] : []), ...(own !== undefined ? [planStyle !== undefined ? copy.ruleScopeWorkingWhatIf : copy.ruleScopeWorkingNoStyle] : [])].join(' ')

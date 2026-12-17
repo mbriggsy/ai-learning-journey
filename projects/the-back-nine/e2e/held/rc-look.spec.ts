@@ -2338,7 +2338,7 @@ async function logFrame(page: Page, who: string): Promise<void> {
 /** The page's words, logged (the facts, the captions, the difference cell, the comparing tabs' column). */
 async function logWords(page: Page, who: string): Promise<void> {
   const w = await page.evaluate(() =>
-    [...document.querySelectorAll('[data-rule-caption] > span:first-child, [data-rule-fact] dd, [data-rule-facts-settings], [data-difference] > span:first-child, [data-rule-date-caption], [data-bar-title] > span:first-child, [data-analysis-scope-lead], [data-analysis-metric], [data-cash-flows-rule-scope], [data-row-kind="rule-scope"], [data-metrics] > p')].map((e) => e.textContent ?? ''),
+    [...document.querySelectorAll('[data-rule-caption] > span:first-child, [data-half-price], [data-rule-fact] dd, [data-rule-facts-settings], [data-difference] > span:first-child, [data-rule-date-caption], [data-bar-title] > span:first-child, [data-analysis-scope-lead], [data-analysis-metric], [data-cash-flows-rule-scope], [data-row-kind="rule-scope"], [data-metrics] > p')].map((e) => e.textContent ?? ''),
   )
   console.log(`[rc-look ${UNIT} C words] ${who}: ${JSON.stringify(w)}`)
 }
@@ -2406,7 +2406,7 @@ for (const size of SIZES) {
         await showScreen(page, PROBABILITY, size.phone)
         await probShots(page, findings, 'c-prob', seed, size.tag)
         if (seed === 'dateguardrails') {
-          // The still-working what-if's row (C-W6) and the tray's style row (C-O5).
+          // The still-working what-if's rule row and its price (C-W6), and the tray's style row (C-O5).
           const tray = await openTrayC(page)
           await tray.locator('[data-tray-row="spending-style"]').scrollIntoViewIfNeeded()
           await shot(page, findings, 'c-tray-style', seed, size.tag)
@@ -2414,7 +2414,7 @@ for (const size of SIZES) {
           const line = (DEV_SEEDS.dateguardrails.budget ?? []).find((l) => l.tier === 'discretionary' && l.label !== '')!.label
           await lowerLineC(tray, line, 4_000)
           await tray.locator('[data-tray-refresh]').click()
-          await expect(page.locator('[data-half="alternative"] [data-row-kind="rule-scope"]'), 'the what-if half names its basis').toBeVisible({ timeout: 240_000 })
+          await expect(page.locator('[data-half="alternative"] [data-rule-row="read"]'), 'the what-if half reads its own rule').toBeVisible({ timeout: 240_000 })
           await expect(page.locator('main.result [aria-busy="true"]')).toHaveCount(0, { timeout: 240_000 })
           if (!size.phone && (await tray.count()) > 0) await page.getByRole('button', { name: copy.trayHandle, exact: true }).click()
           await page.waitForTimeout(800)

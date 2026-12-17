@@ -655,9 +655,26 @@ describe('copyBasesFor — a still-working copy’s two runs, from one applied c
     expect(runsOf(answer, [stopIn(2034)], true)).toMatchObject({ ring: [2034, 'floor', 'lever', null], tables: [2034, 'floor', 'lever', null] })
   })
 
-  it('where the caller drops the style both are the entered year’s run as entered, a lever on the entered track', () => {
+  it('where the caller drops the style both are the entered year’s run as entered; a lever still takes the headline’s spending track', () => {
     expect(runsOf(sooner.answer, [CLAIM], false)).toMatchObject({ ring: [2035, 'full', 'answer', null], tables: [2035, 'full', 'answer', null] })
-    expect(runsOf(onlyWithEssentials.answer, [stopIn(2035)], false)).toMatchObject({ ring: [2035, 'floor', 'lever', null], tables: [2035, 'floor', 'lever', null] })
+    expect(runsOf(onlyWithEssentials.answer, [CLAIM], false), 'no lever: the entered year’s own track').toMatchObject({ ring: [2033, 'floor', 'answer', null], tables: [2033, 'floor', 'answer', null] })
+    expect(runsOf(onlyWithEssentials.answer, [stopIn(2035)], false)).toMatchObject({ ring: [2035, 'full', 'lever', null], tables: [2035, 'full', 'lever', null] })
+  })
+
+  it('a stop-year what-if draws one table whichever page asks: Probability’s slot keeps the style, Cash Flows’ own drops it (`datemixed` at a 4% start, 2035)', () => {
+    const run = (keepRule: boolean) => {
+      const r = whatIfRunFor(onlyWithEssentials.answer, 1, [stopIn(2035)], BALANCES_YEAR, keepRule)
+      if (r.kind !== 'run') throw new Error(`[test setup] ${r.kind}`)
+      return r
+    }
+    const [kept, dropped] = [run(true), run(false)]
+    expect(dropped.views).toEqual(kept.views)
+    expect(dropped.meta).toEqual(kept.meta)
+    // On the full budget, so no note under the table calls the essentials the level the answer is figured on, and the year is
+    // the what-if's own.
+    expect(kept.meta).toMatchObject({ track: 'full', stopYear: 2035, stopFrom: 'lever' })
+    expect(kept.meta).not.toHaveProperty('enteredStop')
+    expect(kept, 'and no rule lane is built from it').not.toHaveProperty('rule')
   })
 
   it('a plan with no style that tries one: both at its one year, the ring with the style tried', () => {
@@ -787,12 +804,12 @@ describe('whatIfRunFor — keys and waiting states', () => {
     expect('spendingRule' in stripped.many.params).toBe(false)
     expect(kept.key).toBe(`${stripped.key}|rule`)
     expect(kept.bundleKey, 'one bundle: the slot’s view still reads it as the shown bundle').toBe(stripped.bundleKey)
-    // The date route (gap 9's U7, R12): no what-if side shows a rule reading there, so the one core strips the pass whatever
-    // the caller asks, and the key is the stripped one (a style on `dip`, a budget, whose candidates do carry the rule).
+    // The date route alike, on its many-futures run alone (a style on `dip`, a budget, whose candidates do carry the rule).
     const styledDate = dated({ ...dip, spendingStyle: style }, 5)
-    const askedToKeep = runOf(whatIfRunFor(styledDate, SEED, [x], BALANCES_YEAR, true))
-    expect('spendingRule' in askedToKeep.many.params, 'a date-route copy never keeps the rule').toBe(false)
-    expect(whatIfRunFor(styledDate, SEED, [x], BALANCES_YEAR, true)).toEqual(whatIfRunFor(styledDate, SEED, [x], BALANCES_YEAR, false))
+    const [keptDate, strippedDate] = [true, false].map((keep) => runOf(whatIfRunFor(styledDate, SEED, [x], BALANCES_YEAR, keep))) as [ReturnType<typeof runOf>, ReturnType<typeof runOf>]
+    expect(['spendingRule' in keptDate.many.params, 'spendingRule' in strippedDate.many.params]).toEqual([true, false])
+    expect(keptDate.key).toBe(`${strippedDate.key}|rule`)
+    expect([keptDate.views, 'rule' in keptDate], 'its rows as entered, and no rule lane').toEqual([strippedDate.views, false])
     // No style: the ask changes nothing, the key included.
     const plain = dated(dip, 5)
     expect(whatIfRunFor(plain, SEED, [x], BALANCES_YEAR, true)).toEqual(whatIfRunFor(plain, SEED, [x], BALANCES_YEAR, false))

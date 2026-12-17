@@ -27,6 +27,7 @@ import { lintCopy } from '../../../copyGuard'
 import { copy, slots } from '../../../copy'
 import { dateOddsText } from '../../../dateOdds'
 import { DEV_SEEDS } from '../../../devSeeds'
+import { STYLED_ENTERED, STYLED_WORKING, UNSTYLED } from '../../../__tests__/styledAnswers'
 import { essentialLinesAtYearZero } from '@intake/budgetForm'
 import { budgetGoverns } from '@budget/budgetModel'
 import { spendingBasisLine } from '../../../survivorLines'
@@ -394,7 +395,7 @@ describe('Probability, the working route (hand-built curves on `dip`)', () => {
   })
 
   it('the intro is the hero date sentence; the dip note rides it; Recommended is never offered here', () => {
-    expect(v.intro.lines).toContain(copy.dateNonMonotoneNote)
+    for (const tab of ['here', 'elsewhere'] as const) expect(v.intro.lines[tab]).toContain(copy.dateNonMonotoneNote)
     expect(v.picker.items.map((i) => i.value)).toEqual(['new'])
     expect(v.charts.map((c) => c.id)).toEqual(['rings', 'odds'])
   })
@@ -422,7 +423,7 @@ describe('Probability, the working route (hand-built curves on `dip`)', () => {
       curve: DIP_CURVE,
     }
     const e = reads(probabilityView(input(snap(DIP, dateAnswer(DIP, edge, edge, { offsetYears: 10, track: 'lifestyle' })))))
-    expect(e.intro.lines).toContain(copy.dateWindowEdgeNote)
+    for (const tab of ['here', 'elsewhere'] as const) expect(e.intro.lines[tab]).toContain(copy.dateWindowEdgeNote)
   })
 })
 
@@ -1532,10 +1533,11 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
       eyebrowSeat: 'title',
       lead: 'On the line: 7 of 10 futures your plan covers with spending as entered. Guardrails isn’t worked out.',
       price: null,
+      priceSeat: 'tabs',
       where: { here: 'Why is under your plan’s ring.', elsewhere: 'Why is on the Probability tab.' },
-      lines: [],
+      lines: { here: [], elsewhere: [] },
     })
-    expect(view(RETIRED, runWith(headline(7, 'borderline'))).intro).toEqual({ eyebrowSeat: 'tabs', lead: 'On the line: 7 of 10 futures your plan covers.', price: null, lines: [] })
+    expect(view(RETIRED, runWith(headline(7, 'borderline'))).intro).toEqual({ eyebrowSeat: 'tabs', lead: 'On the line: 7 of 10 futures your plan covers.', price: null, priceSeat: 'tabs', lines: { here: [], elsewhere: [] } })
   })
 
   it('no style: no row, no facts, nothing reserved, nothing to speak, the caveat at the panel’s foot', () => {
@@ -3364,8 +3366,6 @@ describe('Gap 9’s U7: the spending rule’s date on Probability (the date rout
   const drift = (pct: number) => `With Guardrails, the typical future spends ${pct}% of what your plan spends when Alex is 90.`
   /** A SOONER date's price, tied to the date (U10's walk, C-L1 fork a with D-W11). */
   const sooner = (price: string) => slots.probabilityRuleDateSoonerPrice(price)
-  const LEAD5 = `Your fuck-off date is about 5 years out — around ${Y0 + 5}, with spending as entered, without Guardrails`
-  const LEAD_NONE = 'No fuck-off date within the next 10 years — with what you’ve entered so far, without Guardrails.'
   const HERO = confirmed(DIP_CURVE, 5, [2])
   /** The entered date's odds line, as an unstyled plan prints it and as a Guardrails plan prints it (without the rule). */
   const STOPPING = slots.probabilityDateOdds(dateOddsText(DIP_CURVE[5]!.quantizedLowerBound))
@@ -3445,16 +3445,16 @@ describe('Gap 9’s U7: the spending rule’s date on Probability (the date rout
     expect(neither.facts![0]!.facts).toEqual([])
   })
 
-  it('a rule date at the window’s edge says the math can’t confirm it holds, right after its first sentence, and says it aloud (later, and found only with the rule)', () => {
+  it('a rule date at the window’s edge says the math can’t confirm it holds, right after its first sentence, and under the page’s lead (later, and found only with the rule)', () => {
     const later = dateView(G_DIP, HERO, ruleRead(edgeAt10))
     expect(later.ruleDate?.state).toBe('later')
     // The candidate that fell short (offset 9) lost no futures above the plan: no cause.
     expect(later.ruleDate?.caption).toBe(`With Guardrails, your plan’s odds take longer to get as good. ${EDGE} ${REACTS} ${UNDER_RINGS}`)
-    expect(later.ruleSpoken.compared).toBe(`${LEAD5}. ${later.ruleDate!.line} With Guardrails, your plan’s odds take longer to get as good. ${EDGE}`)
+    expect(later.intro.lines.here).toEqual([copy.dateWindowEdgeNote, 'With Guardrails, your plan’s odds take longer to get as good.'])
     const only = dateView(G_DIP, noDate(), ruleRead(edgeAt10))
     expect(only.ruleDate?.state).toBe('only-with')
     expect(only.ruleDate?.caption).toBe(`${drift(90)} ${EDGE} ${REACTS} ${UNDER_RINGS}`)
-    expect(only.ruleSpoken.compared?.endsWith(`${drift(90)} ${EDGE}`)).toBe(true)
+    expect(only.intro.lines.here).toEqual([copy.dateWindowEdgeNote])
     // The reserve holds the current caption, edge sentence and all.
     expect(later.ruleDate!.captionReserve).toEqual([later.ruleDate!.caption])
     expect(only.ruleDate!.captionReserve).toEqual([only.ruleDate!.caption])
@@ -3478,15 +3478,13 @@ describe('Gap 9’s U7: the spending rule’s date on Probability (the date rout
     )
   })
 
-  it('provisional: the line is tagged not final and nothing is spoken; the final landing speaks the page’s lead, the line and the caption’s first sentence, once', () => {
+  it('provisional: the block’s line is tagged not final, under the same lead and price; the block is never spoken, on any tier: the Shell speaks the date with the answer', () => {
     const prov = dateView(G_DIP, HERO, ruleRead(confirmed(DIP_CURVE, 3)), {}, 'provisional')
     expect(prov.ruleDate?.provisional).toBe(true)
     expect(prov.ruleDate?.line).toBe(`Not final yet. With Guardrails, your plan’s date is around ${Y0 + 3} (about 3 years out): 2 years sooner than around ${Y0 + 5} without it.`)
-    expect(prov.ruleSpoken).toEqual({ compared: null })
     const fin = dateView(G_DIP, HERO, ruleRead(confirmed(DIP_CURVE, 3)))
-    expect(fin.ruleSpoken).toEqual({ compared: `${LEAD5}. With Guardrails, your plan’s date is around ${Y0 + 3} (about 3 years out): 2 years sooner than around ${Y0 + 5} without it. ${sooner(drift(83))}` })
-    // A re-figure holds the old answer: nothing to speak until the new final lands.
-    expect(dateView(G_DIP, HERO, ruleRead(confirmed(DIP_CURVE, 3)), {}, 'final', { refiguring: true }).ruleSpoken).toEqual({ compared: null })
+    expect([prov.intro.lead, prov.intro.price]).toEqual([fin.intro.lead, fin.intro.price])
+    for (const v of [prov, fin, dateView(G_DIP, HERO, ruleRead(confirmed(DIP_CURVE, 3)), {}, 'final', { refiguring: true })]) expect(v.ruleSpoken).toEqual({})
     // The reserve is the provisional tag only: the CURRENT line tagged and the current caption, nothing of another state,
     // so the tag's going at the final landing moves nothing when the final reads the same words.
     expect(prov.ruleDate!.lineReserve).toEqual([prov.ruleDate!.line])
@@ -3496,13 +3494,6 @@ describe('Gap 9’s U7: the spending rule’s date on Probability (the date rout
     expect(JSON.stringify([fin.ruleDate!.lineReserve, fin.ruleDate!.captionReserve])).not.toMatch(/Floor and Ceiling|later|no date|not worked out/)
     // The facts group holds no reserve on this route (on the phone it sits before the key-metric column).
     expect(fin.facts![0]!.reserve).toEqual([])
-  })
-
-  it('the spoken words for neither and unread carry the page’s lead and the block’s own words', () => {
-    const neither = dateView(G_DIP, noDate(), ruleRead(noDate()))
-    expect(neither.ruleSpoken.compared).toBe(`${LEAD_NONE} With Guardrails, your plan has no date within the next 10 years, and none without it either. ${REACTS}`)
-    const unread = dateView(G_DIP, HERO, { kind: 'unread', style: 'guardrails', reason: 'x' })
-    expect(unread.ruleSpoken.compared).toBe(`${LEAD5}. With Guardrails, your plan’s date: not worked out. Guardrails isn’t worked out in this run.`)
   })
 
   it('unread (R16): a failed pass says so in the retired route’s words, never the engine’s reason; a style that built no rule names its cause', () => {
@@ -3527,7 +3518,7 @@ describe('Gap 9’s U7: the spending rule’s date on Probability (the date rout
       `${sooner('With Floor and Ceiling, about 75 in 100 futures have at least one year cut, and about 45 in 100 have at least one year cut to its lower limit, 85% of what your plan spends: $51,000 instead of $60,000 for the two of you, $38,250 instead of $45,000 for one of you.')} ${REACTS} ${UNDER_RINGS}`,
     )
     expect(v.facts![0]!.heading).toBe(`Stopping at your plan’s date with Floor and Ceiling, ${Y0 + 3}: about 8 of 10 odds`)
-    expect(v.intro.lead).toBe(`Your fuck-off date is about 5 years out — around ${Y0 + 5}, with spending as entered, without Floor and Ceiling`)
+    expect(v.intro.lead).toBe(`Your fuck-off date is about 3 years out — around ${Y0 + 3}, with your Floor and Ceiling. Without it, around ${Y0 + 5}.`)
   })
 
   it('U10’s walk, C-L1: a sooner date’s price is tied to the date only where the figure names less spending; beside the never-below sentence it stands alone', () => {
@@ -3572,62 +3563,28 @@ describe('Gap 9’s U7: the spending rule’s date on Probability (the date rout
     expect(dateView(one, HERO, ruleRead(confirmed(DIP_CURVE, 3))).ruleDate?.caption).toBe(`${sooner(drift(83))} ${REACTS} Its facts are under the rings.`)
   })
 
-  it('the lead (R11, R23): the date lead, then “with spending as entered, without <rule>”; a lead that already says “entered so far” takes only “without <rule>”; a plan with no style reads as before', () => {
+  it('the lead, its price and its notes: the style’s date first, then the one without it; the folder tabs’ row points nowhere where the style was read, and says where the reason is where it was not; a plan with no style reads as before', () => {
     const v = dateView(G_DIP, HERO, ruleRead(confirmed(DIP_CURVE, 3)))
-    expect(v.intro.lead).toBe(LEAD5)
-    expect(v.intro.lines).not.toContainEqual(expect.stringContaining('Guardrails'))
-    expect(dateView(G_DIP, noDate(), ruleRead(noDate())).intro.lead).toBe(LEAD_NONE)
+    expect(v.intro).toMatchObject({
+      eyebrowSeat: 'title',
+      lead: `Your fuck-off date is about 3 years out — around ${Y0 + 3}, with your Guardrails. Without it, around ${Y0 + 5}.`,
+      price: `The cost is less spending: typically 83% of plan in ${Y0 + 30}; about 80 in 100 have a year at 70% or less. Stopping in ${Y0 + 3} without Guardrails: about 8 of 10 odds.`,
+      priceSeat: 'lead',
+    })
+    // The dip note of the date as entered goes with that date: the years it speaks of are not the style's.
+    expect(v.intro.lines.here.join(' ')).not.toContain(copy.dateNonMonotoneNote)
+    for (const read of [v, dateView(G_DIP, HERO, ruleRead(confirmed(DIP_CURVE, 7))), dateView(G_DIP, HERO, ruleRead(noDate())), dateView(G_DIP, noDate(), ruleRead(noDate()))]) expect(read.intro.where).toBeUndefined()
+    expect(dateView(G_DIP, noDate(), ruleRead(noDate())).intro.lead).toBe('No fuck-off date within the next 10 years, with your Guardrails or without it.')
+    const unread = dateView(G_DIP, HERO, { kind: 'unread', style: 'guardrails', reason: 'x' })
+    expect(unread.intro.lead).toBe(`Your fuck-off date is about 5 years out — around ${Y0 + 5}. Your date with Guardrails isn’t worked out.`)
+    expect(unread.intro.where).toEqual({ here: 'Why is on this tab.', elsewhere: 'Why is on the Probability tab.' })
+    expect(unread.intro.lines.here, 'the date as entered keeps its own notes').toEqual([copy.dateNonMonotoneNote])
     const plain = reads(probabilityView(input(snap(DIP, ruledAnswer(DIP, HERO, undefined)))))
     expect(plain.intro.lead).toBe(`Your fuck-off date is about 5 years out — around ${Y0 + 5}`)
-    expect(plain.intro.where).toBeUndefined()
+    expect([plain.intro.price, plain.intro.where]).toEqual([null, undefined])
     expect(plain.ruleDate).toBeUndefined()
     expect(plain.facts).toBeUndefined()
     expect(plain.ruleSpoken).toEqual({})
-  })
-
-  it('the "where" clause: here where the block sits (under the chart on Odds by stop year), the Probability tab elsewhere; “later” and “no date this soon” say the direction; neither and unread take the short places', () => {
-    expect(dateView(G_DIP, HERO, ruleRead(confirmed(DIP_CURVE, 3))).intro.where).toEqual({
-      here: `Your plan’s date with Guardrails is under “Stopping in ${Y0 + 5}”.`,
-      elsewhere: 'Your plan’s date with Guardrails is on the Probability tab.',
-    })
-    expect(dateView(G_DIP, HERO, ruleRead(confirmed(DIP_CURVE, 3)), { chart: 'odds' }).intro.where?.here).toBe('Your plan’s date with Guardrails is under the chart.')
-    expect(dateView(G_DIP, HERO, ruleRead(confirmed(DIP_CURVE, 7))).intro.where).toEqual({
-      here: `With Guardrails, your plan’s date is later (under “Stopping in ${Y0 + 5}”).`,
-      elsewhere: 'With Guardrails, your plan’s date is later (on the Probability tab).',
-    })
-    expect(dateView(G_DIP, HERO, ruleRead(noDate())).intro.where).toEqual({
-      here: `With Guardrails, your plan has no date this soon (under “Stopping in ${Y0 + 5}”).`,
-      elsewhere: 'With Guardrails, your plan has no date this soon (on the Probability tab).',
-    })
-    // No entered date: the block sits under the no-date line, and the clause points there.
-    expect(dateView(G_DIP, noDate(), ruleRead(confirmed(DIP_CURVE, 4))).intro.where?.here).toBe('Your plan’s date with Guardrails is under “The nearest any year came”.')
-    expect(dateView(G_DIP, noDate(), ruleRead(noDate())).intro.where).toEqual({
-      here: 'With Guardrails, your plan has no date either (on this tab).',
-      elsewhere: 'With Guardrails, your plan has no date either (on the Probability tab).',
-    })
-    expect(dateView(G_DIP, HERO, { kind: 'unread', style: 'guardrails', reason: 'x' }).intro.where).toEqual({
-      here: 'Your plan’s date with Guardrails isn’t worked out (on this tab).',
-      elsewhere: 'Your plan’s date with Guardrails isn’t worked out (on the Probability tab).',
-    })
-    // A no-date plan with no year left to read (eleven years on, every stop year passed): the block is first, "on this tab".
-    expect(agedView(11, G_DIP, noDate(), ruleRead(confirmed(DIP_CURVE, 4))).intro.where?.here).toBe('Your plan’s date with Guardrails is on this tab.')
-  })
-
-  // Their width is measured in pixels, at the longer rule name (`e2e/rc-screens.spec.ts`, the headline's width arm).
-  it('every "where" form a page can show speaks in the block’s own voice', () => {
-    const C = copy
-    // "later" and "none" only where the entered date is found (under "Stopping in <year>", four digits); neither and unread take the short places.
-    const atStopping = slots.probabilityRuleDateAtStopping(Y0 + 5)
-    const shortPlaces = [C.probabilityRuleDateAtTop, C.probabilityRuleDateAtTab, C.probabilityRuleDateAtChart]
-    const forms = [
-      ...[atStopping, C.probabilityRuleDateAtNearest, ...shortPlaces].map((at) => slots.probabilityRuleDateWhere('Floor and Ceiling', 'date', at)),
-      ...(['later', 'none'] as const).flatMap((k) =>
-        [atStopping, C.probabilityRuleDateAtTab, C.probabilityRuleDateAtChart].map((at) => slots.probabilityRuleDateWhere('Floor and Ceiling', k, at)),
-      ),
-      ...(['neither', 'unread'] as const).flatMap((k) => shortPlaces.map((at) => slots.probabilityRuleDateWhere('Floor and Ceiling', k, at))),
-    ]
-    expect(forms).toHaveLength(17)
-    expect(voiceOf(forms)).toEqual([])
   })
 
   it('the caveat closes the key-metric column on a styled date plan in the rings view; on Odds by stop year, and with no style, it stays at the panel’s foot', () => {
@@ -3675,41 +3632,18 @@ describe('Gap 9’s U7: the spending rule’s date on Probability (the date rout
   const planOf = (k: number): WhatIfReading => ({ kind: 'offset', reading: DIP_CURVE[k]!, track: 'full' })
   const styleLever = (style: 'none' | 'guardrails' | 'floor-and-ceiling') =>
     ({ kind: 'spending-style', choice: style === 'none' ? { kind: 'none' } : { kind: 'rule', rule: style === 'guardrails' ? guardrailsAtDefaults() : floorCeilingAtDefaults() } }) as unknown as ProbabilityInput['whatIf']['bundle'][number]
-  /** KTD16's date-route cell where a what-if side holds a rule, and where none does (it keeps pace with inflation). */
-  const STYLED_LINE = `Both rings read spending as entered. While you’re still working, no what-if is read with a spending rule. Your plan’s date with Guardrails is under “Stopping in ${Y0 + 5}”.`
-  const STYLED_LINE_NO_RULE = `Both rings read spending as entered. Your plan’s date with Guardrails is under “Stopping in ${Y0 + 5}”.`
-
-  it('KTD16 on the date route: a style-only what-if shows no rule reading on its side; the difference cell says both rings read spending as entered, that no what-if is read with a rule only where a what-if holds one, then R23’s own clause for this tab; its reserve holds only the form that plan can show', () => {
-    // The what-if holds the OTHER rule (Floor and Ceiling beside the plan's Guardrails).
-    const v = dateView(G_DIP, HERO, ruleRead(confirmed(DIP_CURVE, 3)), { whatIf: { pick: 'new', bundle: [styleLever('floor-and-ceiling')], view: readyView(planOf(5), planOf(5)) } })
-    expect(v.halves.alternative.rows).toEqual([])
-    expect(v.metrics.difference).toBe(STYLED_LINE)
-    expect(v.styleOnly, 'the pair, for the comparing tabs: the scope, then R23’s own clause for the other tabs').toEqual({ kind: 'date-plan', where: v.intro.where!.elsewhere, whatIfRule: true })
-    expect(v.intro.where!.elsewhere).toBe('Your plan’s date with Guardrails is on the Probability tab.')
-    expect(v.metrics.differenceReserve).toBe(STYLED_LINE)
-    expect(v.metrics.difference).not.toMatch(/\bcount\b/)
-    // Turning the plan's rule off on the what-if side: no what-if holds a rule, so no sentence about one (fix 4 and 5 of
-    // the U7 walk); the tabs' pair carries the same fact.
-    const off = dateView(G_DIP, HERO, ruleRead(confirmed(DIP_CURVE, 3)), { whatIf: { pick: 'new', bundle: [styleLever('none')], view: readyView(planOf(5), planOf(5)) } })
-    expect(off.metrics.difference).toBe(STYLED_LINE_NO_RULE)
-    expect(off.metrics.differenceReserve).toBe(STYLED_LINE_NO_RULE)
-    expect(off.styleOnly).toEqual({ kind: 'date-plan', where: off.intro.where!.elsewhere, whatIfRule: false })
-    // A styled plan with no date with or without the rule: the cell's clause is R23's own for this tab, which says so.
-    const noDateView = dateView(G_DIP, noDate(), ruleRead(noDate()), { whatIf: { pick: 'new', bundle: [styleLever('none')], view: readyView(planOf(5), planOf(5)) } })
-    expect(noDateView.metrics.differenceReserve).toBe('Both rings read spending as entered. With Guardrails, your plan has no date either (on this tab).')
-    // Your plan holds no style; the what-if adds one: its rule has no reading while you are still working. Never "a spending
-    // rule is read only on your plan" (U11 round 1, C5: the plan holds none, so no rule is read anywhere).
-    const added = dateView(DIP, HERO, undefined, { whatIf: { pick: 'new', bundle: [styleLever('guardrails')], view: readyView(planOf(5), planOf(5)) } })
-    expect(added.metrics.difference).toBe('Both rings read spending as entered. While you’re still working, no what-if is read with a spending rule.')
-    expect(added.metrics.differenceReserve).toBe(added.metrics.difference)
-    expect(added.styleOnly).toEqual({ kind: 'date-what-if' })
-    expect(added.ruleDate, 'a what-if side carries no rule date').toBeUndefined()
-    expect(added.ruleSpoken).toEqual({})
-    // A non-style what-if over the styled plan: the even line, which says the counts are with spending as entered (U10's
-    // walk, D-W4: either side holds a style).
+  it('a style-only pair, for the tabs that compare the two sides from table lanes: whether a what-if holds a rule at all, and where your plan’s date with its own is', () => {
+    const pair = (draft: ScenarioDraft, hero: DateTrackOutcome, rule: DateRuleOutcome | undefined, style: 'none' | 'guardrails' | 'floor-and-ceiling') =>
+      dateView(draft, hero, rule, { whatIf: { pick: 'new', bundle: [styleLever(style)], view: readyView(planOf(5), planOf(5)) } }).styleOnly
+    const AT = (words: string, whatIfRule = true) => ({ kind: 'date-plan', where: words, whatIfRule })
+    expect(pair(G_DIP, HERO, ruleRead(confirmed(DIP_CURVE, 3)), 'floor-and-ceiling')).toEqual(AT('Your plan’s date with Guardrails is on the Probability tab.'))
+    expect(pair(G_DIP, HERO, ruleRead(confirmed(DIP_CURVE, 3)), 'none'), 'a what-if that keeps pace holds no rule').toEqual(AT('Your plan’s date with Guardrails is on the Probability tab.', false))
+    expect(pair(G_DIP, HERO, ruleRead(confirmed(DIP_CURVE, 7)), 'floor-and-ceiling')).toEqual(AT('With Guardrails, your plan’s date is later (on the Probability tab).'))
+    expect(pair(G_DIP, HERO, ruleRead(noDate()), 'floor-and-ceiling')).toEqual(AT('With Guardrails, your plan has no date this soon (on the Probability tab).'))
+    expect(pair(G_DIP, noDate(), ruleRead(noDate()), 'floor-and-ceiling')).toEqual(AT('With Guardrails, your plan has no date either (on the Probability tab).'))
+    expect(pair(G_DIP, HERO, { kind: 'unread', style: 'guardrails', reason: 'x' }, 'floor-and-ceiling')).toEqual(AT('Your plan’s date with Guardrails isn’t worked out (on the Probability tab).'))
+    expect(pair(DIP, HERO, undefined, 'guardrails'), 'your plan holds none').toEqual({ kind: 'date-what-if' })
     const spend = dateView(G_DIP, HERO, ruleRead(confirmed(DIP_CURVE, 3)), { whatIf: { pick: 'new', bundle: SPEND_LEVER, view: readyView(planOf(5), planOf(5)) } })
-    expect(spend.metrics.difference).toBe(slots.workbenchRailEven(dateOddsText(DIP_CURVE[5]!.quantizedLowerBound), 'full'))
-    expect(spend.metrics.difference).toBe(`Both read ${dateOddsText(DIP_CURVE[5]!.quantizedLowerBound)} with spending as entered.`)
     expect(spend.styleOnly, 'a pair that differs in another lever is no style-only pair').toBeUndefined()
   })
 
@@ -3722,9 +3656,8 @@ describe('Gap 9’s U7: the spending rule’s date on Probability (the date rout
       `Stopping in ${Y0 + 5}, without Guardrails: about 9 of 10 odds.`,
       `Without Guardrails, about a year sooner than around ${Y0 + 5}, the odds are nearer 8 of 10.`,
     ])
-    // The "where" clause quotes the first line's opening words, its year the ring's own.
-    expect(styled.metrics.lines[0]!.startsWith(slots.probabilityRuleDateAtStopping(Y0 + 5).slice('under “'.length, -1))).toBe(true)
-    expect(styled.halves.compared.ring.kind === 'face' && styled.halves.compared.ring.face.caption).toBe(`if you stop in ${Y0 + 5}`)
+    // The ring stops in the style's year, which that line's is not.
+    expect(styled.halves.compared.ring.kind === 'face' && styled.halves.compared.ring.face.caption).toBe(`if you stop in ${Y0 + 3}`)
     // Everything after the two lines is the unstyled plan's.
     expect(styled.metrics.lines.slice(2)).toEqual(plain.metrics.lines.slice(2))
     // Three years on, the entered date is named as the block names it.
@@ -3733,20 +3666,6 @@ describe('Gap 9’s U7: the spending rule’s date on Probability (the date rout
     const fc = dateView(FC_DIP, clean, ruleRead(confirmed(DIP_CURVE, 3), FACTS.map((_, y) => factsAt(y, 'floor-and-ceiling')), 'floor-and-ceiling'))
     expect(fc.metrics.lines[0]).toBe(`Stopping in ${Y0 + 5}, without Floor and Ceiling: about 9 of 10 odds.`)
     expect(voiceOf(styled.metrics.lines.slice(0, 2))).toEqual([])
-  })
-
-  it('the U7 walk’s fix 5: the difference cell never says the rule “is read” where the block under it says its date is later, missing or not worked out: R23’s own clause for this tab', () => {
-    const fcWhatIf = { whatIf: { pick: 'new' as const, bundle: [styleLever('floor-and-ceiling')], view: readyView(planOf(5), planOf(5)) } }
-    const SCOPE = 'Both rings read spending as entered. While you’re still working, no what-if is read with a spending rule.'
-    expect(dateView(G_DIP, HERO, ruleRead(confirmed(DIP_CURVE, 7)), fcWhatIf).metrics.difference).toBe(`${SCOPE} With Guardrails, your plan’s date is later (under “Stopping in ${Y0 + 5}”).`)
-    expect(dateView(G_DIP, HERO, ruleRead(noDate()), fcWhatIf).metrics.difference).toBe(`${SCOPE} With Guardrails, your plan has no date this soon (under “Stopping in ${Y0 + 5}”).`)
-    expect(dateView(G_DIP, HERO, { kind: 'unread', style: 'guardrails', reason: 'x' }, fcWhatIf).metrics.difference).toBe(
-      `${SCOPE} Your plan’s date with Guardrails isn’t worked out (on this tab).`,
-    )
-    for (const v of [dateView(G_DIP, HERO, ruleRead(confirmed(DIP_CURVE, 7)), fcWhatIf), dateView(G_DIP, HERO, ruleRead(noDate()), fcWhatIf)]) {
-      expect(v.metrics.difference, 'the cell’s clause is the page’s own “where” clause').toBe(`${SCOPE} ${v.intro.where!.here}`)
-      expect(v.metrics.differenceReserve).toBe(v.metrics.difference)
-    }
   })
 
   it('Odds by stop year carries the same block and its facts; there the pointer says the facts are below (they follow)', () => {
@@ -3776,13 +3695,12 @@ describe('Gap 9’s U7: the spending rule’s date on Probability (the date rout
     )
   })
 
-  it('pass 5, an aged styled plan’s odds line and its pointer name the entered date’s own calendar year, never the plan clock’s', () => {
+  it('pass 5, an aged styled plan’s odds line names the entered date’s own calendar year, never the plan clock’s', () => {
     const aged = agedView(3, G_DIP, HERO, ruleRead(confirmed(DIP_CURVE, 7)))
     expect(aged.metrics.lines[0]).toBe(`Stopping in ${Y0 + 5}, without Guardrails: about 9 of 10 odds.`)
-    expect(aged.intro.where?.here).toBe(`With Guardrails, your plan’s date is later (under “Stopping in ${Y0 + 5}”).`)
   })
 
-  it('every new string the block, its facts, the lead, the clause and KTD16’s lines can show holds the voice (copyGuard’s universal gates)', () => {
+  it('every string the block, its facts and the lead can show holds the voice (copyGuard’s universal gates)', () => {
     const views = [
       dateView(G_DIP, HERO, ruleRead(confirmed(DIP_CURVE, 3))),
       dateView(G_DIP, HERO, ruleRead(confirmed(DIP_CURVE, 7))),
@@ -3793,16 +3711,17 @@ describe('Gap 9’s U7: the spending rule’s date on Probability (the date rout
     ]
     const texts = views.flatMap((v) => [
       v.intro.lead,
-      v.intro.where!.here,
-      v.intro.where!.elsewhere,
+      v.intro.price ?? '',
+      v.intro.where?.here ?? '',
+      v.intro.where?.elsewhere ?? '',
+      ...v.intro.lines.here,
       v.ruleDate!.line,
       v.ruleDate!.caption,
       ...v.ruleDate!.lineReserve,
       ...v.ruleDate!.captionReserve,
       v.facts![0]!.heading,
-      v.ruleSpoken.compared ?? '',
     ])
-    expect(voiceOf([...texts, slots.probabilityRuleDateWhatIfStyleOnly(), STYLED_LINE, STYLED_LINE_NO_RULE])).toEqual([])
+    expect(voiceOf(texts)).toEqual([])
     expect(texts.join(' ')).not.toMatch(/\b(death|dies|died|widow)\b/i)
     expect(texts.join(' ')).not.toMatch(/about 0\b/)
   })
@@ -3827,7 +3746,6 @@ describe('Gap 9’s U7: the spending rule’s date on Probability (the date rout
     expect(v.ruleDate?.state).toBe('sooner')
     // Fact 1's drift names less spending at offset 3 (83%), so the date's price follows the lead, as its own sentence.
     expect(v.ruleDate?.caption).toBe(`${LEAD} ${sooner(drift(83))} It reacts to the markets. ${UNDER_RINGS}`)
-    expect(v.ruleSpoken.compared?.endsWith(`${LEAD} ${sooner(drift(83))}`)).toBe(true)
     const f3 = v.facts![0]!.facts[2]!.text
     expect(f3).toContain(
       `Stopping in ${Y0 + 3}, in about 3 in 100 futures your plan lasts without Guardrails and runs out of money with it, after it raised spending above what your plan spends. Stopping in ${Y0 + 3}, in about 11 in 100 futures your plan runs out of money without Guardrails and lasts with it, after a cut or a skipped raise took spending below what your plan spends. Guardrails can’t repair a plan that runs out on a steady market.`,
@@ -3904,56 +3822,47 @@ describe('Gap 9’s U9: R23’s lines on Probability', () => {
     const mixed = DEV_SEEDS.datemixed
     const styled = { ...mixed, spendingStyle: guardrailsAtDefaults() } as ScenarioDraft
     const FOOD = { kind: 'spending', op: 'remove', lineId: 'line-food' } as unknown as ProbabilityInput['whatIf']['bundle'][number]
-    const SCOPE = 'Both rings read the essentials alone. While you’re still working, no what-if is read with a spending rule.'
+    const SCOPE = (rule: string) => `These differ only in how spending reacts to the markets. Both rings read the essentials alone, without ${rule}, so no difference shows here.`
     // A style-only pair, on a styled plan and on one whose what-if alone holds a style.
-    expect(of(styled, [lever('floor-and-ceiling')]).metrics.difference!.startsWith(SCOPE)).toBe(true)
-    expect(of(mixed, [lever('guardrails')]).metrics.difference).toBe(SCOPE)
+    expect(of(styled, [lever('floor-and-ceiling')]).metrics.difference).toBe(SCOPE('either side’s spending rule'))
+    expect(of(mixed, [lever('guardrails')]).metrics.difference).toBe(SCOPE('Guardrails'))
     // Another lever: the even line, the uneven one, the half's own row and the hidden reserve.
     const even = of(styled, [FOOD])
     expect(even.metrics.difference).toBe(`Both read ${dateOddsText(curve[1]!.quantizedLowerBound)} on the essentials alone.`)
     expect(of(styled, [FOOD], 0).metrics.difference).toBe('On the essentials alone, your plan reads about 9 of 10 odds and new what-if reads about 6 of 10 odds.')
-    expect(scopeRows(even.halves.alternative)).toEqual([
-      'Read on the essentials alone, without Guardrails, like your plan’s ring: while you’re still working, only your plan is read with a spending rule, under the rings.',
-    ])
+    expect(scopeRows(even.halves.alternative)).toEqual(['Read on the essentials alone, without Guardrails, like your plan’s ring.'])
     const odds = of(styled, [], null, { chart: 'odds' }).odds!
     expect(odds.series.map((x) => x.name), '[test setup] both series are drawn').toEqual([copy.oddsSeriesHero, copy.oddsSeriesFloor])
     expect(odds.notes).toContain('Each bar is that stop year’s odds, without Guardrails.')
     expect(odds.labels.description).toBe(`${copy.oddsChartDescription} Each bar is that stop year’s odds, without Guardrails.`)
-    // The date line above the rings reads the full spending, without the rule; nothing on the page calls a figure as entered.
-    expect(even.intro.lead).toBe('No fuck-off date within the next 10 years — with what you’ve entered so far, without Guardrails.')
+    // This search carried no reading of the style, so the date line above the rings is the plan's own, and says so; nothing on
+    // the page calls a figure as entered.
+    expect(even.intro.lead).toBe('No fuck-off date within the next 10 years — with what you’ve entered so far. Your date with Guardrails isn’t worked out.')
     for (const v of [even, of(styled, [lever('floor-and-ceiling')]), of(styled, [FOOD], 0)]) expect(JSON.stringify({ ...v, intro: undefined })).not.toContain('spending as entered')
     // With no style anywhere every word is as it was.
     expect(of(mixed, [FOOD]).metrics.difference).toBe(`Both read ${dateOddsText(curve[1]!.quantizedLowerBound)}.`)
   })
 
-  it('still working: a what-if half whose copy holds a style, outside a style-only pair, says it is read as entered; a style-only pair leaves the line to the difference cell', () => {
-    // It names your plan's ring's basis too (U10's walk, C-W6).
-    const ROW = 'Read with spending as entered, without Guardrails, like your plan’s ring: while you’re still working, only your plan is read with a spending rule, under the rings.'
-    const s = snap(G_DIP, dateAnswer(G_DIP, LIFESTYLE, LIFESTYLE, { offsetYears: 5, track: 'lifestyle' }))
-    const other = reads(probabilityView(input(s, { whatIf: { pick: 'new', bundle: [TOTAL], view: null } })))
-    expect(scopeRows(other.halves.alternative)).toEqual([ROW])
-    expect(scopeRows(other.halves.compared), 'your plan’s half: none').toEqual([])
-    // The row stays once the what-if's reading lands, and while a newer run fades over it (U10's walk: it showed only
-    // while the half was loading, so the landed half printed its ring with no word that it is read as entered).
-    const planAt: WhatIfReading = { kind: 'offset', reading: DIP_CURVE[5]!, track: 'full' }
-    const landedView = readyView({ kind: 'offset', reading: DIP_CURVE[6]!, track: 'full' }, planAt)
-    const landed = reads(probabilityView(input(s, { whatIf: { pick: 'new', bundle: [TOTAL], view: landedView } })))
-    expect(landed.halves.alternative.ring.kind, 'the reading landed').toBe('face')
-    expect(scopeRows(landed.halves.alternative), 'landed: the row stays').toEqual([ROW])
-    // And while a newer run fades over that landed reading (U11 round 1, C6; view-tests [2]): the half is pending, its
-    // landed figure the reading, and the row stays under the faded ring.
-    const fading = reads(probabilityView(input(s, { whatIf: { pick: 'new', bundle: [TOTAL], view: null, landed: { tag: 'new', kind: 'reading', key: 'L', bundle: [TOTAL], pair: { plan: planAt, whatIf: { kind: 'offset', reading: DIP_CURVE[6]!, track: 'full' } } } } })))
-    expect(fading.halves.alternative.loading, 'the newer run is in flight over the landed reading').toBe(true)
-    expect(fading.halves.alternative.ring.kind, 'its landed ring stays, faded').toBe('face')
-    expect(scopeRows(fading.halves.alternative), 'fading: the row stays').toEqual([ROW])
-    const landedStyleOnly = reads(probabilityView(input(s, { whatIf: { pick: 'new', bundle: [lever('floor-and-ceiling')], view: landedView } })))
-    expect(scopeRows(landedStyleOnly.halves.alternative), 'landed, a style-only pair: still no row').toEqual([])
-    const styleOnly = reads(probabilityView(input(s, { whatIf: { pick: 'new', bundle: [lever('floor-and-ceiling')], view: null } })))
-    expect(scopeRows(styleOnly.halves.alternative), 'a style-only pair: KTD16’s line, no row').toEqual([])
-    const keepsPace = reads(probabilityView(input(s, { whatIf: { pick: 'new', bundle: [lever('none'), TOTAL], view: null } })))
-    expect(scopeRows(keepsPace.halves.alternative), 'a what-if that keeps pace holds no rule').toEqual([])
-    const unstyled = snap(DIP, dateAnswer(DIP, LIFESTYLE, LIFESTYLE, { offsetYears: 5, track: 'lifestyle' }))
-    expect(scopeRows(reads(probabilityView(input(unstyled, { whatIf: { pick: 'new', bundle: [TOTAL], view: null } }))).halves.alternative), 'nothing styled: no row').toEqual([])
+  it('Odds by stop year where the answer reads the style: the marked year is the date as entered, never yours, printed, spoken and in the notes; the labels have room for it', () => {
+    const { sooner, sameFewer, noneWith } = STYLED_WORKING
+    const oddsOf = (answer: ModelAnswer) => {
+      if (answer.kind !== 'date') throw new Error('[test setup]')
+      return reads(probabilityView(input(snap(answer.draft, answer), { chart: 'odds' }))).odds!
+    }
+    const crownOf = (o: ReturnType<typeof oddsOf>) => o.series[0]!.columns.find((c) => c.isCrown)!
+    const o = oddsOf(sooner.answer)
+    expect([crownOf(o).year, crownOf(o).lines, crownOf(o).inline]).toEqual([2035, ['Date as entered', '9 of 10'], 'Date as entered · 9 of 10'])
+    expect(crownOf(o).describe).toBe('Stopping in 2035, odds with your full spending: about 9 of 10 — the date as entered, the first year the odds clear the line and stay above it for every later year.')
+    expect(JSON.stringify(o)).not.toMatch(/your date/i)
+    expect(o.labels.wideCrown).toBe(true)
+    // The two notes about that date, each naming its year and whose it is.
+    expect(oddsOf(sameFewer.answer).notes).toContain('Without Guardrails, an earlier year or two can look like it clears, then fall behind again before 2031 finally holds — health costs before Medicare are the usual reason.')
+    expect(oddsOf(noneWith.answer).notes).toContain('Without Guardrails, 2036 is as far out as the window reaches — it sits at the edge of what the math can confirm.')
+    // Not worked out, and no style at all: the date is yours, in today's words; only a plan that holds a style takes the room.
+    for (const [answer, wide] of [[STYLED_ENTERED.dateFailed.answer, true], [UNSTYLED.working, false]] as const) {
+      expect([crownOf(oddsOf(answer)).lines[0], oddsOf(answer).labels.wideCrown]).toEqual(['Your date', wide])
+      expect(crownOf(oddsOf(answer)).describe).toContain(' — your date, the first year')
+    }
   })
 
   it('the pair fact for the comparing tabs: a style AND another lever (in any order), never a style-only pair or a pair alike in style', () => {

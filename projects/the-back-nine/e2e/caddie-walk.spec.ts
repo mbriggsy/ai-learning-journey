@@ -1278,15 +1278,10 @@ function seedRule(key: string): RuleStyle | undefined {
   return s === 'guardrails' || s === 'floor-and-ceiling' ? s : undefined
 }
 
-/** "spending as entered, without <rule>", cut from a catalog line that carries it (a still-working Analysis lead's
- *  clause). */
-function asEntered(rule: string): string {
-  const s = slots.ruleScopeRecommended(rule)
-  const at = s.indexOf('spending as entered')
-  return s.slice(at, s.indexOf(rule, at) + rule.length)
-}
-/** An all-retired plan's main answer reads its style (the headline rulings); still working, the date answer does not. */
-const readsStyle = (key: string): boolean => !isDateRoute(DEV_SEEDS[key as keyof typeof DEV_SEEDS] as ScenarioDraft)
+/** Nobody on the plan still works: the main answer is a count, else a date. Either reads the plan's style. */
+const isRetired = (key: string): boolean => !isDateRoute(DEV_SEEDS[key as keyof typeof DEV_SEEDS] as ScenarioDraft)
+/** A still-working lead's fixed words, between its date and what it reads without the style. */
+const dateReads = (rule: string): string => slots.styledDateLead({ kind: 'ahead', claim: '\u0000' }, rule, null, { kind: 'same' }).split('\u0000')[1]!.replace(' or without it.', '').replace(/^, /, '')
 /** The Analysis lead's fixed words where it reads the style, between its grade and its count. */
 const leadReads = (rule: string): string => slots.styledLead('', rule, 'NaN', { kind: 'same' }).split('NaN')[0]!.trim()
 /** How a price opens, whatever its figures: in full (Snapshot's ring, the pinned answer), and beside the folder tabs. */
@@ -1297,13 +1292,11 @@ const scopeLead = (rule: string): string => slots.ruleScopePlan(rule, '', false)
 /** R23's whole line on a page that draws your plan's own run, where your plan's style builds a rule, with R23's reason and
  *  its one pointer carrying the rule's costs (U10's small read, O-W5). Every styled dev seed reads those costs on
  *  Retirement → Analysis: the two retired ones build a rule, and `dateguardrails` and `datencguardrails` find a rule date
- *  (measured b9-103: both print "Those costs, and your plan’s date with Guardrails" on Snapshot). */
+ *  (measured b9-103). */
 const scopePlanLine = (rule: string): string => slots.ruleScopePlan(rule, slots.ruleScopeCostsWhere(rule, { kind: 'reading', details: true, costs: true }), true)
 /** The same on Cash Flows' year table and Maps, which give the plan's own reason for a table (U10's walk, D-W3: R23's
- *  reason for counts is not the plan's reason for a table; U10's second read, C-W7 fork (b)). */
-const scopeTableLine = (rule: string): string => slots.ruleScopePlan(rule, slots.ruleScopePlanWhere(rule, true), 'table')
-/** The same where the answer pinned over the page reads the rule (all retired): the line leaves that answer out, and the
- *  downloaded file, which has none, keeps the plain opening. */
+ *  reason for counts is not the plan's reason for a table; U10's second read, C-W7 fork (b)). The answer pinned over the page
+ *  reads the rule, so the line leaves it out; the downloaded file, which has none pinned, keeps the plain opening. */
 const scopeReadTableLine = (rule: string, file = false): string => slots.ruleScopePlan(rule, slots.ruleScopeSpendingWhere(rule), 'table', !file)
 /** A slot's words up to the first argument (the part no figure changes). */
 const slotHead = (render: (marker: string) => string): string => render('\u0000').split('\u0000')[0]!
@@ -1392,7 +1385,7 @@ async function walkSpendingRule(page: Page, outDir: string, key: string, w: Spen
       page,
       path.join(outDir, '10-probability'),
       w.route === 'retired' ? 'Probability as the plan opens: your plan’s ring read with its rule, the count without it under it' : 'Probability as the plan opens: the rule’s date block, final',
-      [w.route === 'retired' ? slots.styledRow(ruleName, '') : asEntered(ruleName)],
+      [slots.styledRow(ruleName, '')],
     )
   }
 
@@ -1416,7 +1409,7 @@ async function walkSpendingRule(page: Page, outDir: string, key: string, w: Spen
       await page.waitForTimeout(800)
       await captureProved(page, path.join(outDir, '13-probability-odds-1088'), 'Odds by stop year at the 1088 px seam', [oddsNote])
       await pickChart(copy.probabilityChartOdds, copy.probabilityChartRings)
-      await captureProved(page, path.join(outDir, '12-probability-1088'), 'Probability’s rings at the 1088 px seam', [asEntered(ruleName)])
+      await captureProved(page, path.join(outDir, '12-probability-1088'), 'Probability’s rings at the 1088 px seam', [slots.styledRow(ruleName, '')])
       await page.setViewportSize(REAL)
       await page.waitForTimeout(800)
     } else await pickChart(copy.probabilityChartOdds, copy.probabilityChartRings)
@@ -1449,10 +1442,8 @@ async function walkSpendingRule(page: Page, outDir: string, key: string, w: Spen
       { timeout: 180_000 },
     )
   } else {
-    // No what-if is read with a rule while work continues: the difference cell's date-route line is the landing.
-    // Its opening sentence, the same whether or not a what-if side holds a rule.
-    const opens = slots.probabilityRuleDateStyleOnlyPlan(false, '\u0000').split('\u0000')[0]!.trim()
-    await expect(page.locator('[data-difference] > span').first(), `${key}: the style-only what-if never landed`).toContainText(opens, { timeout: 180_000 })
+    // A what-if that drops the style draws no row: the difference cell's opening sentence on a style-only pair is the landing.
+    await expect(page.locator('[data-difference] > span').first(), `${key}: the style-only what-if never landed`).toContainText(copy.probabilityStyleOnlyOpens, { timeout: 180_000 })
   }
   await expect(busy, `${key}: the what-if left a part of the page busy`).toHaveCount(0, { timeout: 180_000 })
   await page.waitForTimeout(600)
@@ -1472,7 +1463,7 @@ async function walkSpendingRule(page: Page, outDir: string, key: string, w: Spen
     page,
     path.join(outDir, '21-probability-style-only'),
     'Probability with the tray shut, a style-only what-if beside your plan',
-    [w.route === 'retired' ? slots.styledRow(pick, '') : slots.probabilityRuleDateStyleOnlyPlan(false, '\u0000').split('\u0000')[0]!.trim()],
+    [w.route === 'retired' ? slots.styledRow(pick, '') : copy.probabilityStyleOnlyOpens],
   )
 
   // The comparing tabs. The line's first sentence opens the metric on each chart, or the walk is not on a style-only pair.
@@ -1974,7 +1965,7 @@ async function walkBudgetExtras(page: Page, outDir: string): Promise<void> {
 /**
  * `?seed=dateguardrails` past U7's states (D2 to D4): Blueprint → Goals (R23's line in its notes), the Guardrails pair on
  * your plan in both futures, then U7's style-only what-if replaced by one that keeps Guardrails and lowers one line
- * (`61`–`65`): the still-working what-if half says a rule is read only on your plan.
+ * (`61`–`65`): the still-working what-if's ring reads its own Guardrails, over the count without it and what it costs.
  */
 async function walkDateGuardrailsExtras(page: Page, outDir: string): Promise<void> {
   const key = 'dateguardrails'
@@ -1991,9 +1982,8 @@ async function walkDateGuardrailsExtras(page: Page, outDir: string): Promise<voi
   await openTray(page)
   await pickTrayStyle(page, G)
   await lowerTrayLine(page, line, 4_000)
-  // The landing: the left half went busy (or faded) for the new run and came back. Its R23 row is waited on in the capture
-  // below, softly: on b9-99's first walk a landed still-working what-if half drew no row (a date reading builds no rows),
-  // a finding the capture records rather than a harness wait to route around.
+  // The landing: the left half went busy (or faded) for the new run and came back. Its rule row is proved in the capture
+  // below.
   await refreshTray(page, 'a line lowered', async () => {
     const half = page.locator('[data-half="alternative"]')
     await half.locator('[aria-busy="true"], .opacity-40').first().waitFor({ state: 'attached', timeout: 15_000 }).catch(() => {})
@@ -2009,7 +1999,7 @@ async function walkDateGuardrailsExtras(page: Page, outDir: string): Promise<voi
     `A what-if that keeps ${G} and lowers “${line}” by $4,000 (still working)`,
     {
       tray: [line, copy.workbenchRailApply],
-      probability: [copy.probabilityPickNew, slots.probabilityRuleDateWhatIfRow(G, true)],
+      probability: [copy.probabilityPickNew, slots.styledRow(G, ''), COSTS_SPENDING],
       // Your plan and the what-if hold the same rule: both sides' basis, and where your plan's reading is (C-W4).
       tabs: [slots.analysisStyleBoth(G, 'working')],
       paired: [pairedOpens(G), copy.ruleScopeWorkingWhatIf],
@@ -2846,18 +2836,19 @@ async function captureTrayOpen(page: Page, dir: string): Promise<void> {
 
 /**
  * On a styled seed, the words each page of the page walk is owed (R23's line where the page draws your plan's own run
- * without the style; on the five Analysis tabs the lead's count with the style and its price, all retired, or the
- * still-working lead's as-entered clause), written as an unasserted proof: the page walk captures each
+ * without the style; on the five Analysis tabs the lead's count or date with the style, and its price), written as an
+ * unasserted proof: the page walk captures each
  * page as it settles, and the presence check reads the bundle against these words. Null on a seed with no style.
  */
 function pageWords(key: string): ((screen: string, dir: string) => void) | null {
   const style = seedRule(key)
   if (style === undefined) return null
   const rule = RULE_NAME[style]
-  const reads = readsStyle(key)
-  const tab = reads ? [leadReads(rule), LESS_SPENDING] : [asEntered(rule)]
+  const retired = isRetired(key)
+  const lead = retired ? leadReads(rule) : dateReads(rule)
+  const tab = [lead, retired ? LESS_SPENDING : COSTS_SPENDING]
   const owed: Readonly<Record<string, readonly string[]>> = {
-    snapshot: reads ? [`With your ${rule}, the money lasts in`, COSTS_SPENDING, slots.ruleScopeSnapshot(rule, 'priced')] : [scopeLead(rule)],
+    snapshot: [retired ? `With your ${rule}, the money lasts in` : lead, COSTS_SPENDING, slots.ruleScopeSnapshot(rule, 'priced')],
     probability: tab,
     confidence: tab,
     comparisons: tab,
@@ -2868,7 +2859,7 @@ function pageWords(key: string): ((screen: string, dir: string) => void) | null 
     // (U10's walk, D-W5), its first line instead.
     'social-security': claimStrategies(DEV_SEEDS[key as keyof typeof DEV_SEEDS]).kind === 'all-claimed' ? [copy.claimsNoChoiceLeft] : [scopePlanLine(rule)],
     'health-care': [scopePlanLine(rule)],
-    'cash-flows': reads ? [leadReads(rule), COSTS_SPENDING, scopeReadTableLine(rule)] : [scopeTableLine(rule)],
+    'cash-flows': [lead, COSTS_SPENDING, scopeReadTableLine(rule)],
   }
   return (screen, dir) => writeProof(dir, { what: `The page walk: ${screen}`, words: owed[screen] ?? [], asserted: false })
 }

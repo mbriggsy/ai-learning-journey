@@ -10,7 +10,7 @@ import { copy, slots } from '../copy'
 import { DEV_SEEDS } from '../devSeeds'
 import { cashFlowsRuleScope, planRuleScope, snapshotRuleScope, strategiesRuleScope } from '../ruleScope'
 import { bundleRuleName, planRuleName, styleName, styleOfBundle } from '../spendingStyleName'
-import { STYLED_RETIRED } from './styledAnswers'
+import { STYLED_ENTERED, STYLED_RETIRED, STYLED_WORKING } from './styledAnswers'
 
 const RETIRED = DEV_SEEDS.retired
 const G = guardrailsAtDefaults()
@@ -138,7 +138,7 @@ describe('Gap 9’s U9: R23’s line for each host (ruleScope)', () => {
     expect(planRuleScope(headlineAnswer(G_PLAN, 7, 9))!.startsWith('Every figure on this page ')).toBe(true)
   })
 
-  it('Snapshot, still working: the "where" is the Analysis tabs’ own date sentence, at Probability (later said as they say it), and carries the costs only where Probability reads them', () => {
+  it('Snapshot, still working: the line speaks of every figure but the ring’s where that reads the style; the plan pages’ pointer carries the costs only where Probability reads them', () => {
     const curve = Array.from({ length: 11 }, (_, i) => ({ offsetYears: i, survivalFraction: 0.5 + i * 0.05, quantizedLowerBound: 0.5 + i * 0.05, clears: 0.5 + i * 0.05 >= 0.85 }))
     const dated = (offsetYears: number): DateTrackOutcome =>
       ({ kind: 'confirmed-date', offsetYears, grade: { quantizedLowerBound: 0.9, survivalFraction: 0.9, marginAboveBar: 0.01 }, nonMonotoneOffsets: [], curve }) as DateTrackOutcome
@@ -165,13 +165,16 @@ describe('Gap 9’s U9: R23’s line for each host (ruleScope)', () => {
         } as unknown as DateSearchOutcome,
       }) as unknown as ModelAnswer
     const lead = `Every figure on this page uses spending as entered, without Guardrails, ${WHY_G}`
-    // Later: Probability's facts block reads the rule at its own (later) date, so the one pointer carries the costs.
-    expect(snapshotRuleScope(answer({ kind: 'read', offset: 7 }))).toBe(
-      `${lead} With Guardrails, your plan’s date is later. Those costs, and that date, are on Retirement → Analysis → Probability.`,
+    // Snapshot's ring reads the date with the style, so its line speaks of every other figure: with a price under the date
+    // (sooner), and with no date, whose facts no page reads; a lower count (later) says where what the style does is read.
+    const EVERY_OTHER = 'Every other figure on this page uses spending as entered, without Guardrails.'
+    expect(snapshotRuleScope(STYLED_WORKING.sooner.answer)).toBe(EVERY_OTHER)
+    for (const f of [STYLED_WORKING.neither, STYLED_WORKING.neitherLower, STYLED_WORKING.noneWith]) expect(snapshotRuleScope(f.answer), f.name).toBe(EVERY_OTHER)
+    expect(snapshotRuleScope(STYLED_WORKING.later.answer)).toBe(
+      `${EVERY_OTHER} How much Guardrails changes your spending, how often it cuts, and how often a future runs out are on Retirement → Analysis, under Probability and Retirement Details.`,
     )
-    // Not worked out, or no date this soon: the block reads no facts, so the pointer names the date alone.
-    expect(snapshotRuleScope(answer({ kind: 'unread' }))).toBe(`${lead} Your plan’s date with Guardrails isn’t worked out (on Retirement → Analysis → Probability).`)
-    expect(snapshotRuleScope(answer({ kind: 'none' }))).toBe(`${lead} With Guardrails, your plan has no date this soon (on Retirement → Analysis → Probability).`)
+    // Not worked out: the ring is as entered too, and the reason stands right above, so no second one follows.
+    expect(snapshotRuleScope(STYLED_ENTERED.dateFailed.answer)).toBe('Every figure on this page uses spending as entered, without Guardrails.')
     // The other pages' pointer on the same route: the costs only where the date is found or later.
     expect(planRuleScope(answer({ kind: 'read', offset: 7 }))).toBe(`${lead} ${COSTS_WHERE_G}`)
     // The dates the seeds print (U11 round 1, D9; view-tests [3]): sooner (offset 3, `dateguardrails`' own state) and the
@@ -214,6 +217,9 @@ describe('Gap 9’s U9: R23’s line for each host (ruleScope)', () => {
     const a = answer('floor')
     const NEITHER = 'With Guardrails, your plan has no date either (on Retirement → Analysis → Probability).'
     expect(snapshotRuleScope(a)).toBe(`Every figure on this page is without Guardrails, ${WHY_G} ${NEITHER}`)
+    // The style not worked out there: no second reason under the real one, and still never "with spending as entered".
+    const unread = { ...a, outcome: { ...(a as { outcome: object }).outcome, rule: { kind: 'unread', style: 'guardrails' } } } as unknown as ModelAnswer
+    expect(snapshotRuleScope(unread)).toBe('Every figure on this page is without Guardrails. Your plan’s date with Guardrails isn’t worked out (on Retirement → Analysis → Probability).')
     expect(planRuleScope(a)).toBe(`Every figure on this page is without Guardrails, ${WHY_G} ${WHERE_G}`)
     expect(cashFlowsRuleScope(a, { kind: 'plan' })).toBe(`Every figure on this page is without Guardrails, ${TABLE_G} ${WHERE_G}`)
     const ONLY_PLAN = 'While you’re still working, a spending rule is read only on your plan, not on a what-if.'
@@ -306,14 +312,14 @@ describe('Gap 9’s U9: no R23 line claims a direction, bar Snapshot’s still-w
     slots.ruleScopePaired('new what-if', null, false, slots.ruleScopePairedWhere(null)),
     slots.ruleScopePaired('new what-if', r, false, copy.ruleScopeWorkingWhatIf),
     slots.savedPickRankedWithout(r),
-    slots.probabilityRuleDateWhatIfRow(r, true),
-    slots.probabilityRuleDateWhatIfRow(r, false),
+    slots.styledEssentialsRow(r),
+    slots.styledEssentialsCell(r),
+    slots.styledEssentialsCell(null),
     slots.probabilityRuleOddsNote(r),
     slots.probabilityRuleOddsNote(r, true),
     slots.ruleScopePlan(r, slots.ruleScopePlanWhere(r, true), true, false, 'floor'),
     slots.ruleScopeWhatIf(r, false, true, false, 'floor'),
     slots.ruleScopePaired('new what-if', r, false, copy.ruleScopeWorkingWhatIf, false, 'floor'),
-    slots.probabilityRuleDateWhatIfRow(r, true, 'floor'),
     slots.analysisStyleSide('New what-if', r, 'working', 'floor'),
     slots.analysisStylePlan(r, 'floor'),
     slots.analysisStyleBoth(r, 'working', 'floor'),

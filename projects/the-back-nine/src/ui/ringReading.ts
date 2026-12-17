@@ -86,13 +86,14 @@ export type RingView =
   | {
       readonly kind: 'reading'
       readonly face: RingFace
-      /** The work-optional date sentence above the ring (the date route only). */
+      /** The work-optional date sentence above the ring (the date route only), as every plan prints it: the ring card's
+       *  composer puts the spending style's own in its place (`snapshotView.ts`). */
       readonly lead?: string
       /** The re-figuring line, else the provisional tag: one slot, one line. */
       readonly eyebrow?: string
       /** The lines under the lead (the date route): the essentials date line where the ring reads the essentials-only
        *  pass, the line Probability's intro prints (`floorLineText`), so the ring's count is never read beside the
-       *  no-date lead alone. */
+       *  no-date lead alone; under a date read with the style, its own notes (`notesUnderDate`). */
       readonly lines?: readonly string[]
     }
   /** The date route's answer resolved but the table builder withholds the reading's base: the date sentence, no ring

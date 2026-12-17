@@ -54,6 +54,9 @@ export interface OddsSeries {
 }
 
 export interface OddsLabels {
+  /** The plan holds a spending style, whose crowned bar can read the longer "Date as entered": a wide chart's label column is
+   *  wider there, whichever mark shows. */
+  readonly wideCrown: boolean
   /** The on-track line's word. */
   readonly barLabel: string
   readonly xAxisTitle: string
@@ -97,12 +100,13 @@ export const ODDS_NARROW_REM = 40
 
 // Sizes, in rem. A label line is the label face (`--text-label`, 0.875rem) at Highcharts' 1.2 line height; each bar's
 // slot holds its label's lines plus a gap, so two labels in one year, and the last of one year and the first of the
-// next, never touch. The label column holds the widest label ("9 of 10 · doesn't hold" wide, "doesn't hold" narrow).
+// next, never touch. The label column holds the widest label ("9 of 10 · doesn't hold" wide, "doesn't hold" narrow; on a
+// plan with a spending style "Date as entered · better than 9 in 10" wide, "Date as entered" narrow).
 const LABEL_LINE_REM = 0.875 * 1.2
 // The gap between two stacks: measured on the phone, 0.4rem left a two-line stack's last line touching the next
 // stack's first; one-line labels on a wide chart need less.
 const LABEL_GAP_REM = { wide: 0.6, narrow: 1 } as const
-const GUTTER_WIDE_REM = 13
+const GUTTER_WIDE_REM = { plain: 13, wideCrown: 16 } as const
 const GUTTER_NARROW_REM = 7.5
 const CHROME_WIDE_REM = 7
 const CHROME_NARROW_REM = 9.5
@@ -194,7 +198,7 @@ export function oddsByStopYearOptions({ series, barRung, labels, remPx, narrow }
       type: 'column',
       inverted: true,
       height: oddsChartHeight(series, years.length, remPx, narrow),
-      marginRight: Math.round(remPx * (narrow ? GUTTER_NARROW_REM : GUTTER_WIDE_REM)),
+      marginRight: Math.round(remPx * (narrow ? GUTTER_NARROW_REM : labels.wideCrown ? GUTTER_WIDE_REM.wideCrown : GUTTER_WIDE_REM.plain)),
       // Room above the plot for the on-track line's word.
       spacingTop: Math.round(remPx * 2),
     },

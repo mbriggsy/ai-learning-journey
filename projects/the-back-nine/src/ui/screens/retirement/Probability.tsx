@@ -112,8 +112,10 @@ function Reserved({ text, reserve, className, id, row = false, ...rest }: { read
  *  nothing below, and a half that prints no price holds no line for it (no gap between the two either: the caption alone is
  *  as tall, so the two halves' rows stay level). The price's form is held past the phone tier only, as the facts' is: in a
  *  narrow half it is a line taller than any caption, a blank line under every half that prints none. The caption fills what
- *  its forms hold, so its box ends where the stack does whichever form shows. */
+ *  its forms hold, so its box ends where the stack does whichever form shows. Still working no caption stands here, so the
+ *  price is alone, or there is nothing to draw. */
 function RuleCaption({ caption, rule }: { readonly caption: string; readonly rule: NonNullable<ReadingRow['rule']> }) {
+  if (caption === '' && rule.price === null && rule.captionReserve.length === 0 && rule.priceReserve.length === 0) return null
   return (
     <div className="grid">
       <div className="col-start-1 row-start-1 flex flex-col">
@@ -122,9 +124,11 @@ function RuleCaption({ caption, rule }: { readonly caption: string; readonly rul
             {rule.price}
           </p>
         ) : null}
-        <p className="grow text-label text-stone-600" data-rule-caption="">
-          <span>{caption}</span>
-        </p>
+        {caption !== '' || rule.captionReserve.length > 0 ? (
+          <p className="grow text-label text-stone-600" data-rule-caption="">
+            <span>{caption}</span>
+          </p>
+        ) : null}
       </div>
       {rule.captionReserve.map((r) => (
         <p key={r} aria-hidden="true" className="invisible col-start-1 row-start-1 text-label">
@@ -134,7 +138,7 @@ function RuleCaption({ caption, rule }: { readonly caption: string; readonly rul
       {rule.priceReserve.map((r) => (
         <div key={`${r.price} ${r.caption}`} aria-hidden="true" className="invisible col-start-1 row-start-1 hidden flex-col text-label wide:flex" data-half-price-reserve="">
           <p>{r.price}</p>
-          <p>{r.caption}</p>
+          {r.caption !== '' ? <p>{r.caption}</p> : null}
         </div>
       ))}
     </div>
@@ -296,16 +300,19 @@ function Half({
   readonly bars: BarsView | undefined
   readonly header: React.ReactNode
   readonly sharedCaptionId: string | undefined
-  /** The date route: your plan's rule date block, which describes the compared ring where that ring is your plan's. */
+  /** The date route: your plan's rule date block, which describes the compared ring where that ring is your plan's, after
+   *  the row under it. */
   readonly ruleDateId?: string
 }) {
   const ring = half.ring
+  // The rule rows' caption, or still working the one price, stands once under both halves.
   const captionShared = sharedCaptionId !== undefined
   // The rule's row joins what the half's count is described by (R11): the count without the style, its price where one
-  // prints and its caption, or the shared caption where that is said once under both halves; on your plan's side, before
-  // the caveat.
-  const ruleId = half.rows.find((r) => r.kind === 'rule')?.rule?.id ?? (half.side === 'compared' ? ruleDateId : undefined)
-  const ruleIds = ruleId === undefined ? undefined : captionShared ? `${ruleId} ${sharedCaptionId}` : ruleId
+  // prints and its caption, or what is said once under both halves; then, still working, your plan's date block; on your
+  // plan's side, before the caveat.
+  const rowId = half.rows.find((r) => r.kind === 'rule')?.rule?.id
+  const ids = [rowId, rowId !== undefined ? sharedCaptionId : undefined, half.side === 'compared' ? ruleDateId : undefined].filter((id) => id !== undefined)
+  const ruleIds = ids.length === 0 ? undefined : ids.join(' ')
   const describedBy = half.side === 'compared' ? verdictDescribedBy(ruleIds) : ruleIds
   return (
     // Compact mode's gaps a step tighter (the frame's whitespace rung, U10's fix round 2: 2 px a gap, so a styled pair's
@@ -562,6 +569,7 @@ export function ProbabilityPanel({ view, onPick, onPickCompared, onOpenPlanList,
   const metricsRef = useRef<HTMLDivElement>(null)
   const captionRef = useRef<HTMLParagraphElement>(null)
   const seat = useCaptionSeat(gridRef, leftRef, metricsRef, captionRef, view.caveatSeat === 'metrics')
+  const sharedId = view.sharedRule?.id ?? view.sharedPrice?.id
   return (
     <div className="flex flex-col gap-4 compact:gap-3" data-probability={view.route}>
       {view.charts.length > 1 ? (
@@ -598,16 +606,16 @@ export function ProbabilityPanel({ view, onPick, onPickCompared, onOpenPlanList,
             <div ref={leftRef} className="flex flex-col gap-3 compact:gap-2">
               <BarsTitle bars={view.bars} />
               <div className="grid grid-cols-1 gap-8 wide:grid-cols-2">
-                <Half half={alternative} bars={view.bars} header={picker} sharedCaptionId={view.sharedRule?.id} />
+                <Half half={alternative} bars={view.bars} header={picker} sharedCaptionId={sharedId} />
                 <Half
                   half={compared}
                   bars={view.bars}
                   header={comparedPicker}
-                  sharedCaptionId={view.sharedRule?.id}
+                  sharedCaptionId={sharedId}
                   {...(view.ruleDate?.describesCompared === true ? { ruleDateId: view.ruleDate.id } : {})}
                 />
               </div>
-              {view.sharedNotes !== undefined || view.sharedTrim !== undefined || view.sharedRule !== undefined || view.movedNotes !== undefined ? (
+              {view.sharedNotes !== undefined || view.sharedTrim !== undefined || sharedId !== undefined || view.movedNotes !== undefined ? (
                 <div className="flex flex-col gap-0.5 text-center" data-shared-notes="">
                   {/* The Essentials row's qualifier, first, right under the row it qualifies (U10's second read, B-L2). */}
                   {view.sharedTrim !== undefined ? (
@@ -618,6 +626,12 @@ export function ProbabilityPanel({ view, onPick, onPickCompared, onOpenPlanList,
                   {/* The rule rows' caption, said once where both halves print the same one, first under them. */}
                   {view.sharedRule !== undefined ? (
                     <Reserved id={view.sharedRule.id} text={view.sharedRule.caption} reserve={view.sharedRule.reserve} className="text-label text-stone-600" data-rule-caption="" />
+                  ) : null}
+                  {/* Still working with no date: what the style costs, under the two rings whose count it buys. */}
+                  {view.sharedPrice !== undefined ? (
+                    <p id={view.sharedPrice.id} className="text-label text-stone-900" data-half-price="">
+                      {view.sharedPrice.words}
+                    </p>
                   ) : null}
                   {(view.sharedNotes ?? []).map((n) => (
                     <p key={n} className="text-label text-stone-600">

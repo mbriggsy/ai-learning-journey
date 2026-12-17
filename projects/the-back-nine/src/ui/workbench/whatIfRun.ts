@@ -45,17 +45,17 @@
  * caller asks to keep the rule. The ask is a REQUIRED argument at every builder ({@link copyRunFor}, {@link whatIfRunFor},
  * {@link WhatIfAsk}, `useSlotRun`), so a new caller states its choice and typecheck lists every one (insight 212). Only
  * Probability's two sides keep it, on every pick they run (the tray's own what-if, a kept what-if, and Recommended, whose
- * ranking alone leaves the rule out: no solve ever carries it), and only on the retired route (on the date route the one
- * core strips it whatever the caller asks: no what-if side shows a rule reading there, R12); Stress Test, the Social
+ * ranking alone leaves the rule out: no solve ever carries it), on both routes; Stress Test, the Social
  * Security comparison, Tax Strategies, the rows-only and copay readers and Cash Flows' own slot strip. Kept, the rule
  * rides the many-futures run alone: the two table lanes strip in {@link tableRequestsOn} and the health line's plan run is
  * the plan as entered, so no row pairs the rule's spending with the plan's balances (insight 056). A run that carries a
  * rule adds `|rule` to its key, so a stripped run's late result on the same bundle never renders as the kept run's.
  *
  * THE TWO YEARS (the headline plan's KTD5). While someone works, keeping the style also says which of the plan's two stop
- * years a copy's ring runs at (`stopYears.ts`): the headline year with it, the entered year without it, so every copy runs at
- * the entered year while the one core strips the date route's. Its rows stay at the entered year either way, and everything
- * the ring is held against moves with it ({@link planBaseBeside}). The key needs no year: the answer and the bundle fix both.
+ * years a copy's ring runs at (`stopYears.ts`): the headline year with it, the entered year without it. Its rows stay at the
+ * entered year either way, and everything the ring is held against moves with it ({@link planBaseBeside}). A stop-year lever
+ * sets both, on the headline's spending track whoever asks ({@link copyBasesFor}). The key needs no year: the answer and the
+ * bundle fix both.
  */
 import { applyBundle, type WhatIfRefusal } from '@intake/whatIf'
 import { buildTableBase, carriedWorkingYearLeftOver, type TableBase } from '@intake/intakeMap'
@@ -520,12 +520,11 @@ export function headlineReadingFor(answer: ModelAnswer): HeadlineReading | null 
 }
 
 /**
- * The reading every host of the main answer composes its words from: {@link headlineReadingFor}, where nobody still works.
- * While someone does, every host prints what it prints today, so this says so (`today`), and one place decides it for all of
- * them. `today` too where the answer has no reading at all.
+ * The reading every host of the main answer composes its words from: {@link headlineReadingFor}, and `today` where the answer
+ * has no reading at all, so a host prints its own words there. One place decides it for all of them.
  */
 export function hostReadingFor(answer: ModelAnswer): HeadlineReading {
-  return (answer.kind === 'headline' ? headlineReadingFor(answer) : null) ?? { kind: 'today' }
+  return headlineReadingFor(answer) ?? { kind: 'today' }
 }
 
 /**
@@ -615,13 +614,13 @@ export function ruledOffset(result: SimulationResult, offsetYears: number): Rule
   return { kind: 'read', reading: { kind: 'offset', reading, track: 'full' }, facts: summary.facts }
 }
 
-/** The offset the plan's own run is built at on the date route (`buildTableBase`'s: the band's, or the window top), the run
- *  a what-if without a stop lever compiles at (`copyRunFor`'s `planOffsetYears`). Gap 6's U7: the tray's line offers,
- *  its wait words and Apply's line check read it too, so the row, the reading and Apply judge one run. `undefined` on the
- *  spine and wherever the table base is withheld. */
+/** The offset a what-if without a stop lever compiles its ring at on the date route (`copyRunFor`'s `planOffsetYears`): the
+ *  headline year, as Probability's slots ask ({@link planBaseBeside}). Gap 6's U7: the tray's line offers, its wait words
+ *  and Apply's line check read it too, so the row, the reading and Apply judge one run. `undefined` on the spine and
+ *  wherever the table base is withheld. */
 export function planRunOffset(answer: ModelAnswer): number | undefined {
   if (answer.kind !== 'date') return undefined
-  const base = buildTableBase(answer.draft, answer.outcome, 'entered')
+  const base = planBaseBeside(answer, true)
   return base.kind === 'run' ? base.stopOffsetYears : undefined
 }
 
@@ -664,14 +663,15 @@ export type CopyBases =
  *  - `ring`: the headline year, with the copy's own style. `tables`: the entered year, as entered. Rows drawn at the headline
  *    year would show an early stop with none of the cuts that make it possible. They carry no rule, so a still-working copy
  *    has no rule lane.
- *  - A stop-year lever wins on both, on the headline's spending track: one year on the full budget beside the same year on the
- *    essentials would be two plans.
+ *  - A stop-year lever wins on both, on the headline's spending track, whether or not the caller keeps the style: one year on
+ *    the full budget beside the same year on the essentials would be two plans, and Cash Flows' own slot, which drops the
+ *    style, draws the same what-if as Probability's.
  *  - Where the headline is the essentials' own date, both are that one date's run without the style: your plan's ring is read
  *    on the essentials there, so a copy's is too.
  *
- * Where the caller drops the style (`keepStyle` false) both are the entered year's run, as entered. All retired, there is
- * one run and no year: both are it, its style kept where the caller keeps it (`tableRequestsOn` builds the rule lane from it
- * and strips the table's own views).
+ * Where the caller drops the style (`keepStyle` false) both are the entered year's run, or the lever's, as entered. All
+ * retired, there is one run and no year: both are it, its style kept where the caller keeps it (`tableRequestsOn` builds the
+ * rule lane from it and strips the table's own views).
  *
  * The copy's params edit reaches both, and the style is dropped after it, so no edit can carry one into a run without it.
  */
@@ -689,7 +689,7 @@ export function copyBasesFor(answer: CopiedAnswer, applied: Extract<DraftCopy<ne
   const asEntered = (base: RunBase): RunBase => ({ ...base, params: planAsEntered(base.params) })
   const both = (base: RunBase): CopyBases => ({ kind: 'bases', ring: base, tables: base })
 
-  const ring = compiled(keepStyle ? 'headline' : 'entered')
+  const ring = compiled(keepStyle || lever !== undefined ? 'headline' : 'entered')
   if (ring.kind === 'withheld') return ring
   if (!keepStyle || ring.track === 'floor') return both(asEntered(ring))
   if (ring.route === 'spine') return both(ring)
@@ -725,17 +725,14 @@ export function copyRunFor<R extends { readonly kind: string }>(
   const aKey = answerKey(answer)
   const key = `${aKey}|${bundleKey}`
   const refused = (refusal: R | RunnerRefusal): Run => ({ kind: 'refused', key: `${key}|${refusal.kind}`, bundleKey, refusal })
-  // On the date route no copy keeps its style (gap 9's U7, R12): no what-if side there shows a reading taken with one.
-  // Decided here, in the one core, so the tray's run, a kept what-if's and Apply's key check all agree.
-  const keep = keepRule && answer.kind !== 'date'
-  const planBase = planBaseBeside(answer, keep)
+  const planBase = planBaseBeside(answer, keepRule)
   if (planBase.kind === 'withheld') {
     return { kind: 'withheld', key: `${aKey}|withheld:${planBase.reason}|${bundleKey}`, bundleKey, reason: planBase.reason }
   }
   if (liveSeed === undefined) return refused({ kind: 'no-seed' })
   const applied = makeCopy(answer.draft, planBase.stopOffsetYears, planBase.params)
   if (!applied.ok) return refused(applied.refusal)
-  const bases = copyBasesFor(answer, applied, keep)
+  const bases = copyBasesFor(answer, applied, keepRule)
   if (bases.kind === 'withheld') {
     return { kind: 'withheld', key: `${aKey}|withheld:${bases.reason}|${bundleKey}`, bundleKey, reason: bases.reason }
   }

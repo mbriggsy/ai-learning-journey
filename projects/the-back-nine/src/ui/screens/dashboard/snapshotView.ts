@@ -4,10 +4,12 @@
  * every honesty decision of the page lives here (insight 048: a rule inline in a render is untested).
  *
  * THE CARDS AND WHAT EACH ROUTE SHOWS (RC3, "Reads, and what each route shows"):
- * - the ring card: the elevated answer (`selectElevatedAnswer`) through `ringReading.ts`. All retired on a plan that holds a
- *   spending style, the ring reads the count WITH it, and under it stand the headline composer's two sentences
- *   (`headlineWords.ts`): that count beside the one without it, then what the style costs in spending. Everywhere else the
- *   ring reads the ONE plan reading (`planReadingFor`). Every answer state per plan 4.0; the page's one state clause; the
+ * - the ring card: the elevated answer (`selectElevatedAnswer`) through `ringReading.ts`. On a plan that holds a spending
+ *   style, the ring reads the count WITH it and the words are the headline composer's (`headlineWords.ts`). All retired, two
+ *   sentences stand under the ring: that count beside the one without it, then what the style costs in spending. Still
+ *   working, the ring stops in the style's year, and the date, its price and its notes stand over it; under it, the count
+ *   without the style and its price only where the date's sentence gives neither. Everywhere else the ring reads the ONE
+ *   plan reading (`planReadingFor`). Every answer state per plan 4.0; the page's one state clause; the
  *   line on the page's other figures; the R13 caveat;
  * - two stat rings from the plan's steady-future ledger rows (`tableRunFor`), each figure on exactly the population its
  *   label names (insight 141): retired, income tax summed over every row ("Lifetime"); working, over the rows after
@@ -51,7 +53,7 @@ import { planClockAnchor, type BandPlanClockAnchor } from '../../bandAnnotations
 import { copy, slots, type CopyKey } from '../../copy'
 import { missingFactsView, type MissingFactsView } from '../../missingFactDoors'
 import { staticDisclosures } from '../../entryCopy'
-import { headlineWords } from '../../headlineWords'
+import { headlineWords, notesUnderDate, type HeadlineWords, type HostWords } from '../../headlineWords'
 import { bandTrackNote, fanNoDateWords, fanPremise, type FanPremise } from '../../fanNotes'
 import { formatEnteredDollar, formatMmDollar, mmAxisFormatterFor } from '../../money'
 import { recommendationView } from '../../recommendationView'
@@ -174,12 +176,16 @@ export interface SnapshotView {
     readonly view: RingView
     /** The fallback's words: the lead and the missing facts, each still-needed name a door where the tab can open one. */
     readonly missing?: MissingFactsView
-    /** Under the ring where it reads the household's spending style: the count with it and the count without it. Null
-     *  elsewhere. */
+    /** Under the ring where it reads the household's spending style, all retired: the count with it and the count without
+     *  it. Null elsewhere. */
     readonly basis: string | null
-    /** After it, what the style costs in spending, wherever that count owes a price (S1); it describes the ring for a
+    /** Still working, where the date's sentence gives no count without the style: that count, under the ring. Null
+     *  elsewhere. */
+    readonly row: string | null
+    /** What the style costs in spending, wherever the answer owes a price (S1), where that answer stands: under the ring
+     *  (all retired, or still working with no date to price), or `date`, right under the date. It describes the ring for a
      *  screen reader too. Null where none is owed. */
-    readonly price: string | null
+    readonly price: { readonly words: string; readonly under: 'ring' | 'date' } | null
     /** Where the plan holds a style that was not worked out: why, under a ring that reads the plan as entered. */
     readonly unread: string | null
     /** The page's one state clause (`composeVerdictStateNote`), on a shown answer. */
@@ -482,14 +488,32 @@ function recView(snapshot: MemoryModelSnapshot, rec: SnapshotRecommendationInput
 
 // ── The page ────────────────────────────────────────────────────────────────────────────────────────────────────
 
+/** Still working on a plan that holds a style: the ring card's date sentence and the notes under it are the composer's. The
+ *  essentials' line stands here only where the ring reads the essentials, or the composer hands it. */
+function underStyle(view: RingView, words: HeadlineWords<HostWords>): RingView {
+  if (words.kind === 'today' || (view.kind !== 'reading' && view.kind !== 'no-reading') || view.lead === undefined) return view
+  const lead = words.kind === 'ruled' ? words.ruledLead : words.lead
+  if (view.kind === 'no-reading') return { ...view, lead }
+  return { ...view, lead, lines: words.kind === 'ruled' ? notesUnderDate(words, []) : (view.lines ?? []) }
+}
+
+/** The price, and where it stands: with the date where the date has one, else with the count in the ring. */
+function priceOf(words: Extract<HeadlineWords<HostWords>, { kind: 'ruled' }>, dated: boolean): SnapshotView['ring']['price'] {
+  if (words.price !== null) return { words: words.price, under: dated ? 'date' : 'ring' }
+  return words.ring.price === null ? null : { words: words.ring.price, under: 'ring' }
+}
+
 export function snapshotView(input: SnapshotInput): SnapshotView {
   const { snapshot, wallCalendarYear, readOnly, onRetry, steady, agedBalancesYear, recommendation, timeAxis } = input
   const anchor = planClockAnchor(snapshot.draft.startCalendarYear, wallCalendarYear)
   const elevated = selectElevatedAnswer(snapshot, onRetry, anchor)
   const answer = snapshot.answer
   const headline = hostReadingFor(answer)
-  const view = headline.kind === 'retired' ? ringReading(elevated, headline.ruled, 'style', snapshot, anchor) : ringReading(elevated, planReadingFor(answer), 'as-entered', snapshot, anchor)
-  const words = headlineWords(headline, { host: { kind: 'snapshot' }, planClockYears: anchor.yearsSincePlanBuilt }, {})
+  const ruled = headline.kind === 'retired' || headline.kind === 'working'
+  const own = ruled ? ringReading(elevated, headline.ruled, 'style', snapshot, anchor) : ringReading(elevated, planReadingFor(answer), 'as-entered', snapshot, anchor)
+  const lead = own.kind === 'reading' || own.kind === 'no-reading' ? own.lead : undefined
+  const words = headlineWords(headline, { host: { kind: 'snapshot' }, planClockYears: anchor.yearsSincePlanBuilt }, lead === undefined ? {} : { lead })
+  const view = underStyle(own, words)
   const shown = answer.kind === 'headline' || answer.kind === 'date' ? answer : undefined
   const stateClause = shown === undefined ? null : composeVerdictStateNote(pricedStateForRun(shown.draft), false)
   const ruleClause = shown === undefined ? null : (input.ruleClause ?? null)
@@ -504,8 +528,9 @@ export function snapshotView(input: SnapshotInput): SnapshotView {
       title: copy.snapshotRingTitle,
       view,
       ...(missing !== undefined ? { missing } : {}),
-      basis: words.kind === 'ruled' ? words.ruledLead : null,
-      price: words.kind === 'ruled' ? words.price : null,
+      basis: words.kind === 'ruled' && headline.kind === 'retired' ? words.ruledLead : null,
+      row: words.kind === 'ruled' ? words.ring.row : null,
+      price: words.kind === 'ruled' ? priceOf(words, headline.kind === 'working') : null,
       unread: words.kind === 'entered' ? words.why : null,
       stateClause,
       ruleClause,

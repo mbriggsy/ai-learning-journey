@@ -345,7 +345,7 @@ Every screen unit loads `back-nine-design`; U10 also loads `dataviz`. Each unit 
 - **`price` while working is one string**, the price and that year's odds without the style, so no host can take half.
 - **A what-if's half** (U6, U8): `stylePrice({ ruled, entered, facts, dateGained: false }, its own copy of the plan, 'full')`, and `stylePriceReserve` before its run lands. Your plan's half beside a what-if passes `dateGained` true on sooner and only-with.
 - **The reserve widens the reading's own price form**, not the longest there is: that one held a blank second line under every date.
-- **Three leaves, not one:** `ruleFigures.ts`, `runOutShare.ts`, `readingCount.ts`. `priceShowsLess` stays until U8 deletes its last caller.
+- **Three leaves, not one:** `ruleFigures.ts`, `runOutShare.ts`, `readingCount.ts`. `priceShowsLess` stays until U13 deletes its last caller, the key column's caption.
 - **The top word:** `outcomeWord(state, 'style' | 'as-entered')` in `outcomeStates.ts`; `ringFace` and the verdict sentence require it. Every caller passes `'as-entered'` until its route turns over.
 - **U5, Snapshot:** unread, print `why` alone (the ring gives the count the lead repeats). A lower count's closing sentence is S23's, U5's own.
 - **Widths, Windows:** every lead, row and date line inside its box; the least spare is 10.8 px, on a row no recorded household prints. Ubuntu's have more room (run 50030097268): the least spare is 13 px on a row, 58 on a date line, 61 on a lead. No form needs rewording before U5.
@@ -517,6 +517,18 @@ Every screen unit loads `back-nine-design`; U10 also loads `dataviz`. Each unit 
   - The provisional answer prints the same forms with its tag.
   - The odds chart of `datefixed` with Guardrails: the crown's words are whole.
 - **Verification:** AE2 seen on Snapshot, Analysis, Cash Flows and in speech.
+
+**As built (b9-122).** The still-working headline is the style's date on every host, and every ring stops in that year. 284 states of six plans with no style or all retired read word for word and picture for picture as before. Both planted faults redded the sweep. Every sentence before and after, the inventory of each deleted slot's conditions and every frame are in `b9-122-u8\report.txt` in the session folders; the words it had to settle are in the ruling, after U6's.
+
+- **One gate:** `hostReadingFor` is `headlineReadingFor` on both routes, and `copyRunFor` no longer strips a still-working copy. `planRunOffset` is the headline year, so Apply, the tray's line offers and the ring judge one run.
+- **One what-if, one table:** a stop-year lever takes the headline's spending track whoever asks (`copyBasesFor`), so Cash Flows' own slot and Probability's draw the same rows.
+- **One notes helper:** `notesUnderDate` (`headlineWords.ts`) orders the notes under the date for every host, and keeps the essentials line on a split budget, which the composer does not hand over.
+- **The seat of the price:** `intro.priceSeat` is `lead` while working, a line under the date at every width, and `tabs` all retired.
+- **Also touched:** `readingCount.ts`, `analysisRuns.ts`, `trayView.ts`, and `RetirementDetails.tsx`: the price line pushed Floor and Ceiling's working chart to 746.8 in the rough market, so it is 244 px high (268 before) and ends at 722.8.
+- **Red on purpose:** `datencguardrails`' moved notes, 762.6. U13 moves the last one back.
+- **For U13, past 731 today:** Probability's caveat on `datefloorceiling`, 780.0; and with a what-if landed on `dateguardrails`: the style off 743.2, Floor and Ceiling tried 767.2, Guardrails at 6% kept on the right 791.2, the other subsidy rules 847.2; `datefloorceiling` trying Guardrails 828.0. The frame law holds the caveat inside on a landed what-if, so measure each again once the column is trimmed. Planted with S8 at its full length (`b9-122-u8\plant.txt`): Probability 735.5 with the notes joined and the column untrimmed, Confidence's last line 729.7 (1.3 to spare). What to delete, by line: the report's section 8.
+- **For U9:** what is false since this unit and still printed, by line: the report's section 9. Snapshot on `date65` at a typed 8% ends at 770.9 until its scope line goes (about 730 after, so U13's smaller gaps are wanted too). If the rule charts' new lead is a line shorter, give Floor and Ceiling's working chart its height back.
+- **Not looked at in a browser:** a style not worked out, and Cash Flows' two tables side by side.
 
 ### U13. Still working: Probability's column and the frame
 

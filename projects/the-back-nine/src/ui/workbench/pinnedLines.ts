@@ -3,14 +3,14 @@
  * intro box, a page's waiting words and Tax Strategies' fallback through `pinnedPageWords`, and the shell's failure
  * page), and the forms a host reserves room for. None of these hosts has a ring of its own.
  *
- * All retired on a plan that holds a spending style, the words are the headline composer's (`../headlineWords.ts`): the
- * count with the style, the count without it, and the price. The price and the spoken string are required fields, so a
- * line can't be built without saying whether it owes one.
+ * On a plan that holds a spending style the words are the headline composer's (`../headlineWords.ts`): the count or the date
+ * with the style, the one without it, and the price. The price and the spoken string are required fields, so a line can't be
+ * built without saying whether it owes one.
  */
 import { composeDateSplit } from '../dateSplit'
 import { dateOddsText } from '../dateOdds'
 import { floorLineText, heroLead } from '../dateHero'
-import { headlineReserve, headlineWords, type HeadlineContext } from '../headlineWords'
+import { headlineReserve, headlineWords, notesUnderDate, type HeadlineContext, type HeadlineWords } from '../headlineWords'
 import { outcomeWord } from '../outcomeStates'
 import { verdictReadingText } from '../verdictSentence'
 import { planClockAnchor } from '../bandAnnotations'
@@ -20,7 +20,6 @@ import { blockedLeadFor, missingFactLines } from '@intake/missingFacts'
 import { missingRequiredFacts, type MissingFact } from '@intake/intakeMap'
 import type { MemoryModelSnapshot } from '@store/memoryModel'
 import type { OutcomeState } from '@shared/model'
-import { dateLeadAsEntered } from '../screens/retirement/probabilityView'
 import { hostReadingFor } from './whatIfRun'
 
 /** The states an answer's lead can give, and each one's word on a plan that holds no spending style. */
@@ -45,9 +44,22 @@ interface PinnedLines {
 /** A lead that owes no price, spoken as it prints. */
 const unpriced = (lead: string) => ({ lead, price: null, spoken: lead }) as const
 
-/** These hosts, as the composer knows them: no ring of their own, so the full voice. The plan clock is read by a date
- *  alone, and no date is composed here. */
-const PINNED: HeadlineContext = { host: { kind: 'ringless' }, planClockYears: 0 }
+type Answered = Pick<PinnedLines, 'lead' | 'price' | 'spoken' | 'second'>
+
+/** These hosts, as the composer knows them: no ring of their own, so the full voice, on the plan's own clock. */
+const pinnedAt = (planClockYears: number): HeadlineContext => ({ host: { kind: 'ringless' }, planClockYears })
+
+/** The composer's words in this box's lines: the lead, its price, and under a date the notes as one run of words.
+ *  `essentials`: the essentials' date line these hosts print beside today's date, where a budget parts the two. */
+function pinnedWords(w: HeadlineWords<Answered>, essentials: string | undefined): Answered {
+  if (w.kind === 'today') return w.words
+  if (w.kind === 'entered') {
+    const second = w.essentials ?? essentials
+    return { lead: w.lead, price: null, spoken: w.spoken, ...(second !== undefined ? { second } : {}) }
+  }
+  const notes = notesUnderDate(w, essentials === undefined ? [] : [essentials])
+  return { lead: w.ruledLead, price: w.price, spoken: w.spoken, ...(notes.length > 0 ? { second: notes.join(' ') } : {}) }
+}
 
 /** The pinned box's words for the store's current answer. Exported for its tests. */
 export function pinnedLines(snapshot: MemoryModelSnapshot, wallCalendarYear: number): PinnedLines {
@@ -69,16 +81,15 @@ export function pinnedLines(snapshot: MemoryModelSnapshot, wallCalendarYear: num
     const lead = heroLead(hero, windowTopYears, anchor, snapshot.refiguring)
     const odds = hero.kind === 'no-date-in-window' ? '' : ` (${dateOddsText(hero.grade.quantizedLowerBound)})`
     const second = split.kind === 'split' ? floorLineText(split, windowTopYears, anchor, snapshot.refiguring) : undefined
-    // R23 (gap 9's U9, D3): on a plan that holds a style, the Analysis tabs' own date lead tail, from the one composer.
-    return { ...unpriced(dateLeadAsEntered(`${lead}${odds}`, answer)), ...(second !== undefined ? { second } : {}), ...(status !== undefined ? { status } : {}) }
+    const own = { ...unpriced(`${lead}${odds}`), ...(second !== undefined ? { second } : {}) }
+    const words = pinnedWords(headlineWords(hostReadingFor(answer), pinnedAt(anchor.yearsSincePlanBuilt), own), second)
+    return { ...words, ...(status !== undefined ? { status } : {}) }
   }
   if (answer.kind === 'headline') {
     const state = answer.result.headline.outcomeState
     // Indeterminate is an answer with no reading yet, said in the ring's own words (never "isn't ready" over rows).
     const own = unpriced(state === 'indeterminate' ? copy.snapshotRingNoReading : `${enteredWord(state)}: ${verdictReadingText(state, answer.result.headline.xOfTen.value)}`)
-    const w = headlineWords(hostReadingFor(answer), PINNED, own)
-    const words =
-      w.kind === 'today' ? w.words : w.kind === 'entered' ? { lead: w.lead, price: null, spoken: w.spoken } : { lead: w.ruledLead, price: w.price, spoken: w.spoken }
+    const words = pinnedWords(headlineWords(hostReadingFor(answer), pinnedAt(0), own), undefined)
     return { ...words, ...(status !== undefined ? { status } : {}) }
   }
   if (answer.kind === 'compute-error') return unpriced(copy.answerError)
@@ -104,9 +115,9 @@ export function pinnedPageWords(snapshot: MemoryModelSnapshot, wallCalendarYear:
  *  The date route: a lead with no date in the window (settled, and while worked out again) and a dated lead at the
  *  window's top with the ceiling's odds (and, on a plan opened after its build year, the dated lead's "now" and "come
  *  and gone" forms: the U8 review's F8c); a second line as each no-date floor line and a dated floor line at the
- *  window's top (and its aged forms). The spine: each verdict word with its reading; on a plan that holds a spending style,
- *  the composer's own lead at its widest figures, and its price only where this answer owes one, so no line is held blank.
- *  Exported for its tests. */
+ *  window's top (and its aged forms). The spine: each verdict word with its reading. On a plan whose answer reads its spending
+ *  style, either route: the composer's own lead at its widest figures, its price only where this answer owes one, and the
+ *  notes under a date only where this answer prints some, so no line is held blank. Exported for its tests. */
 export function reserveForms(
   snapshot: MemoryModelSnapshot,
   wallCalendarYear: number,
@@ -117,35 +128,41 @@ export function reserveForms(
     const anchor = planClockAnchor(answer.draft.startCalendarYear, wallCalendarYear)
     const ahead = Math.max(1, top - anchor.yearsSincePlanBuilt)
     const topYear = anchor.startCalendarYear + top
-    const styled = (l: string): string => dateLeadAsEntered(l, answer)
-    return {
-      leads: [
-        slots.noDateInWindow(top),
-        slots.noDateInWindowRefiguring(top),
-        `${slots.dateInYearsAnchored(ahead, topYear)} (${slots.withOddsAtCeiling()})`,
-        `${slots.dateInYearsAnchored(ahead, topYear)} (${slots.withOdds(slots.xOfTen(9))})`,
-        ...(anchor.yearsSincePlanBuilt > 0
-          ? [`${slots.dateInYearsPast(topYear)} (${slots.withOddsAtCeiling()})`, `${slots.dateInYearsNow(topYear)} (${slots.withOddsAtCeiling()})`]
-          : []),
-      ].map(styled),
-      prices: [],
-      seconds: [
-        slots.dateFloorNotWithinEither(top),
-        slots.dateFloorNotWithin(top),
-        slots.dateFloorNotWithinRefiguring(top),
-        slots.dateFloorCoveredAnchored(ahead, topYear, slots.withOddsAtCeiling(), true),
-        slots.dateFloorCoveredAnchored(ahead, topYear, slots.withOdds(slots.xOfTen(9)), true),
-        ...(anchor.yearsSincePlanBuilt > 0
-          ? [
-              slots.dateFloorCoveredPast(topYear, slots.withOddsAtCeiling(), true),
-              slots.dateFloorCoveredNow(topYear, slots.withOddsAtCeiling(), true),
-            ]
-          : []),
-      ],
-    }
+    const seconds = [
+      slots.dateFloorNotWithinEither(top),
+      slots.dateFloorNotWithin(top),
+      slots.dateFloorNotWithinRefiguring(top),
+      slots.dateFloorCoveredAnchored(ahead, topYear, slots.withOddsAtCeiling(), true),
+      slots.dateFloorCoveredAnchored(ahead, topYear, slots.withOdds(slots.xOfTen(9)), true),
+      ...(anchor.yearsSincePlanBuilt > 0
+        ? [
+            slots.dateFloorCoveredPast(topYear, slots.withOddsAtCeiling(), true),
+            slots.dateFloorCoveredNow(topYear, slots.withOddsAtCeiling(), true),
+          ]
+        : []),
+    ]
+    const leads = [
+      slots.noDateInWindow(top),
+      slots.noDateInWindowRefiguring(top),
+      `${slots.dateInYearsAnchored(ahead, topYear)} (${slots.withOddsAtCeiling()})`,
+      `${slots.dateInYearsAnchored(ahead, topYear)} (${slots.withOdds(slots.xOfTen(9))})`,
+      ...(anchor.yearsSincePlanBuilt > 0
+        ? [`${slots.dateInYearsPast(topYear)} (${slots.withOddsAtCeiling()})`, `${slots.dateInYearsNow(topYear)} (${slots.withOddsAtCeiling()})`]
+        : []),
+    ]
+    const reading = hostReadingFor(answer)
+    const held = (own: { readonly lead?: string }) => headlineReserve(reading, pinnedAt(anchor.yearsSincePlanBuilt), own)
+    const w = held({})
+    if (w.kind === 'today') return { leads, prices: [], seconds }
+    // The style not worked out: today's forms, each with the composer's sentence after it. The essentials' date alone: the
+    // composer's one lead.
+    if (w.kind === 'entered') return { leads: [...new Set(leads.flatMap((lead) => ((h) => (h.kind === 'entered' ? [h.lead] : []))(held({ lead }))))], prices: [], seconds }
+    const split = composeDateSplit(answer.outcome.floor, answer.outcome.lifestyle).kind === 'split'
+    const notes = (split ? seconds : [null]).map((line) => notesUnderDate({ ...w, essentials: null }, line === null ? [] : [line]).join(' '))
+    return { leads: [w.ruledLead], prices: w.price === null ? [] : [w.price], seconds: notes.filter((line) => line !== '') }
   }
   if (answer.kind === 'headline') {
-    const w = headlineReserve(hostReadingFor(answer), PINNED, {})
+    const w = headlineReserve(hostReadingFor(answer), pinnedAt(0), {})
     if (w.kind === 'today') return { leads: (Object.keys(READ_STATES) as ReadState[]).map((state) => `${enteredWord(state)}: ${verdictReadingText(state, 9)}`), prices: [], seconds: [] }
     if (w.kind === 'entered') return { leads: [w.lead], prices: [], seconds: [] }
     return { leads: [w.ruledLead], prices: w.price === null ? [] : [w.price], seconds: [] }

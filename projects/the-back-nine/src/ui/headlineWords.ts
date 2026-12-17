@@ -24,12 +24,12 @@ import { copy, slots, type PriceBase, type PriceSeat, type StyledAgainst, type S
 import { datePhrase, floorLineText } from './dateHero'
 import { dateOddsText } from './dateOdds'
 import { outcomeWord } from './outcomeStates'
-import { readingCount } from './readingCount'
+import { countWords, readingCount } from './readingCount'
 import { driftBelowPlan, driftNamesOf, driftWhen, futuresOf, lowerShareOf, lowYearTie, settingShare, shareOfPlan, unreadSentences, yearsLimitOf } from './ruleFigures'
 import type { RunOutShare } from './runOutShare'
 import { styleName } from './spendingStyleName'
 import { verdictReadingText } from './verdictSentence'
-import type { HeadlineReading, RuledPair, WhatIfReading } from './workbench/whatIfRun'
+import type { HeadlineReading, RuledPair, WhatIfReading, WorkingHeadlineState } from './workbench/whatIfRun'
 
 // ── The hosts ───────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -83,8 +83,9 @@ export interface RuledWords {
   readonly price: string | null
   /** Beside the folder tabs, all retired, where no price is owed: where to read what the style does to spending. */
   readonly pointer: string | null
-  /** Still working, the notes after the price, in this order: the style's date is the window's last year; its earlier years
-   *  that clear, or why its date is later; the essentials' own date, where that is the only one as entered. */
+  /** Still working, the notes after the price, which a host prints through {@link notesUnderDate}: the style's date is the
+   *  window's last year; its earlier years that clear, or why its date is later; the essentials' own date, where that is the
+   *  only one as entered. */
   readonly edge: string | null
   readonly earlier: string | null
   readonly essentials: string | null
@@ -96,6 +97,16 @@ export interface RuledWords {
 }
 
 export type HeadlineWords<T> = TodayWords<T> | EnteredWords | RuledWords
+
+/**
+ * Still working, the notes under a date read with the style and its price, in the one order every host prints them: the
+ * style's date is the window's last year, its earlier years that clear, then the essentials' line. `asEntered`: the
+ * essentials' line as the host prints it beside today's date, with any note of its own after it. The composer hands a line
+ * only where the essentials' date is the one date as entered, so on a split budget whose two dates are both found the host's
+ * own stays; a host that prints none there hands over nothing.
+ */
+export const notesUnderDate = (words: RuledWords, asEntered: readonly string[]): readonly string[] =>
+  [words.edge, words.earlier, ...(words.essentials === null ? asEntered : [words.essentials])].filter((note): note is string => note !== null)
 
 /** What a host hands over: its own words of today, with its lead among them where it has one. */
 export interface HostWords {
@@ -110,6 +121,9 @@ export interface HostWords {
 export interface PricedReading extends RuledPair {
   readonly dateGained: boolean
 }
+
+/** The style brings your plan's date sooner, or is the only way to have one ({@link PricedReading}'s `dateGained`). */
+export const gainsDate = (state: WorkingHeadlineState): boolean => state === 'sooner' || state === 'only-with'
 
 /** What the words of a price read from the side's own copy of the plan. */
 export type PricedDraft = Pick<ScenarioDraft, 'people' | 'budget' | 'spendingStyle' | 'startCalendarYear'>
@@ -356,7 +370,7 @@ function dateClaim(r: Working, planClockYears: number, figures: Figures): Styled
  *  date has its price under the ring. */
 function underDate(r: Working, rule: string, seat: PriceSeat, figures: Figures): { readonly text: string | null; readonly givesRunOuts: boolean } {
   if (r.state === 'neither' || r.state === 'none-with') return { text: null, givesRunOuts: false }
-  const price = priceText({ ...r, dateGained: r.state === 'sooner' || r.state === 'only-with' }, r.draft, seat, figures)
+  const price = priceText({ ...r, dateGained: gainsDate(r.state) }, r.draft, seat, figures)
   if (r.state === 'later') return { text: price, givesRunOuts: false }
   const year = r.draft.startCalendarYear + r.stop.offsetYears
   // As the sentence says it, from the side without the style.
@@ -408,9 +422,9 @@ function ruledWord(r: Retired): string {
 
 /** A reading's count on the "X of 10" frame, with no hedge ("9 of 10", "better than 9 in 10"). */
 function countText(r: WhatIfReading): string {
-  const c = readingCount(r)
-  if (c === null) throw new Error('headlineWords: a reading with no count')
-  return c.ceiling ? slots.xOfTenAtCeiling() : slots.xOfTen(c.n)
+  const count = countWords(r)
+  if (count === null) throw new Error('headlineWords: a reading with no count')
+  return count
 }
 
 /** A stop year's odds ("about 9 of 10 odds"). */

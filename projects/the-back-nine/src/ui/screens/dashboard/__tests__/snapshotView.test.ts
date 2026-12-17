@@ -325,9 +325,10 @@ describe('Snapshot: the ring card’s states and its one state clause', () => {
     const { ring } = snapshotView(input(snap((answer as { draft: ScenarioDraft }).draft, answer)))
     expect(ring.view.kind === 'reading' && ring.view.face).toEqual({ arc: 9, centre: '9 of 10', caption: 'On track' })
     expect(ringFace(planReadingFor(answer)!, 'as-entered'), '[non-vacuity] the two counts part').toEqual({ arc: 7, centre: '7 of 10', caption: 'On the line' })
-    expect([ring.basis, ring.price, ring.unread]).toEqual([
+    expect([ring.basis, ring.price, ring.row, ring.unread]).toEqual([
       'With your Guardrails, the money lasts in 9 of 10 futures. Without it, in 7 of 10.',
-      'The cost is less spending: typically 85% of your plan when Alex is 90; about 18 in 100 fall to your essentials, typically for 9 years.',
+      { words: 'The cost is less spending: typically 85% of your plan when Alex is 90; about 18 in 100 fall to your essentials, typically for 9 years.', under: 'ring' },
+      null,
       null,
     ])
     // Not worked out: the plan as entered, its own grade, and why.

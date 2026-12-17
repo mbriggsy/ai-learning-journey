@@ -3,14 +3,14 @@
  * What a household's spending style costs, DRAWN wherever the count it buys is: Snapshot, each Analysis tab, the answer
  * pinned over Cash Flows, and the page shown when the shell will not load. The sweep over every household
  * (`src/ui/__tests__/styledHeadline.test.ts`) reads the hosts' views, so a component, or the shell's own hand-over, that
- * dropped the line would pass it. One recorded household here (`budgetguardrails`: 9 of 10 with Guardrails, 7 of 10
- * without), through the real shell. Every word is typed by hand.
+ * dropped the line would pass it. One recorded household on each route (`budgetguardrails`: 9 of 10 with Guardrails, 7 of 10
+ * without; `dateguardrails`: 2033 with Guardrails, 2035 without), through the real shell. Every word is typed by hand.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import '@testing-library/jest-dom/vitest'
 import { act, cleanup, render, screen } from '@testing-library/react'
 import type { MemoryModelSnapshot } from '@store/memoryModel'
-import { STYLED_RETIRED } from '../../__tests__/styledAnswers'
+import { STYLED_RETIRED, STYLED_WORKING } from '../../__tests__/styledAnswers'
 import { appModel } from '../../appModel'
 import { copy } from '../../copy'
 import type { Route } from '../routes'
@@ -39,9 +39,9 @@ const common = {
 const PRICE = 'The cost is less spending: typically 85% of your plan when Alex is 90; about 18 in 100 fall to your essentials, typically for 9 years.'
 const ROW = 'Less spending: typically 85% of plan in 2048; about 18 in 100 fall to your essentials.'
 
-function open(route: Route): void {
-  act(() => appModel.update(() => snapshot.draft))
-  render(<RoutedShell {...common} initialRoute={route} model={appModel} />)
+function open(route: Route, shown: MemoryModelSnapshot = snapshot): void {
+  act(() => appModel.update(() => shown.draft))
+  render(<RoutedShell {...common} snapshot={shown} wallCalendarYear={shown.draft.startCalendarYear} initialRoute={route} model={appModel} />)
 }
 
 describe('the price is drawn wherever the count it buys is', () => {
@@ -87,5 +87,85 @@ describe('the price is drawn wherever the count it buys is', () => {
     const price = document.querySelector('[data-shell-failed] [data-pinned-price]')!
     expect(price.textContent).toBe(PRICE)
     expect(price.previousElementSibling?.textContent).toBe('On track with your Guardrails: the money lasts in 9 of 10 futures. Without it, in 7 of 10.')
+  })
+})
+
+describe('still working, the price is drawn right under the date it buys', () => {
+  const { answer: dated } = STYLED_WORKING.sooner
+  if (dated.kind !== 'date') throw new Error('[test setup] a still-working household')
+  const working: MemoryModelSnapshot = { ...snapshot, draft: dated.draft, answer: dated }
+  const WITHOUT = 'Stopping in 2033 without Guardrails: about 8 of 10 odds.'
+  const LEAD = 'Your fuck-off date is about 7 years out — around 2033, with your Guardrails. Without it, around 2035.'
+  const COST = `The cost is less spending: typically 86% of your plan when Alex is 90; about 26 in 100 fall to your essentials, typically for 11 years. ${WITHOUT}`
+  const LINE = `The cost is less spending: typically 86% of plan in 2058; about 26 in 100 fall to your essentials, typically for 11 years. ${WITHOUT}`
+  const ESSENTIALS = 'The essentials alone are covered about 2 years out — around 2028 — about 9 of 10 odds.'
+
+  it('Snapshot: between the date and the ring, which stops in that year and is read out with it', () => {
+    open(PAGES.snapshot, working)
+    const price = document.querySelector('[data-ring-price]')!
+    expect([price.previousElementSibling?.textContent, price.textContent]).toEqual([LEAD, COST])
+    const group = document.querySelector('[data-ring-reading]')!
+    expect(group).toHaveTextContent('9 of 10')
+    expect(group).toHaveTextContent('if you stop in 2033')
+    expect(price.compareDocumentPosition(group) & Node.DOCUMENT_POSITION_FOLLOWING, 'before the ring').toBeTruthy()
+    expect(group.getAttribute('aria-describedby')?.split(' ')).toEqual([price.id, 'r13-caveat'])
+    expect(document.querySelectorAll('[data-ring-basis], [data-ring-row], [data-ring-line], [data-ring-note]')).toHaveLength(0)
+    expect(document.querySelector('[data-rule-scope]')?.textContent).toBe('Every other figure on this page uses spending as entered, without Guardrails.')
+  })
+
+  it('Snapshot with no date: the count without the style under the ring, then the price, read out with it', () => {
+    const { answer: neither } = STYLED_WORKING.neither
+    if (neither.kind !== 'date') throw new Error('[test setup]')
+    open(PAGES.snapshot, { ...snapshot, draft: neither.draft, answer: neither })
+    const group = document.querySelector('[data-ring-reading]')!
+    expect(group.querySelector('[data-ring-row]')).toHaveTextContent('Without Guardrails: 7 of 10')
+    const price = document.querySelector('[data-ring-price]')!
+    expect(price.previousElementSibling, 'after the ring').toBe(group)
+    expect(price.textContent).toBe('The cost is less spending: typically 82% of your plan when Alex is 90; about 84 in 100 have a year below your plan.')
+    expect(group.getAttribute('aria-describedby')?.split(' ')).toEqual([price.id, 'r13-caveat'])
+  })
+
+  it.each(['probability', 'confidence', 'comparisons', 'savings', 'retirement-details'] as const)('Analysis, %s: one line right after the lead, then the essentials’ own date', (tab) => {
+    open({ module: 'retirement', page: 'analysis', tab }, working)
+    const seats = [...document.querySelectorAll('[data-intro-price]')]
+    expect(seats.map((e) => e.firstElementChild?.textContent)).toEqual([LINE])
+    expect(seats[0]!.previousElementSibling!.firstElementChild?.textContent).toBe(LEAD)
+    expect(seats[0]!.nextElementSibling?.textContent).toBe(ESSENTIALS)
+    expect(document.querySelector('[data-intro-where]')).toBeNull()
+  })
+
+  it('Probability: under both rings the count without the style and no empty line, and your plan’s ring is described by its row and then by its date’s block', () => {
+    open(PAGES.probability, working)
+    expect([...document.querySelectorAll('[data-rule-row] > p > span:first-child')].map((e) => e.textContent)).toEqual(['Without Guardrails: 8 of 10', 'Without Guardrails: 8 of 10'])
+    expect(document.querySelectorAll('[data-rule-caption], [data-half-price], [data-half-price-reserve]')).toHaveLength(0)
+    for (const row of document.querySelectorAll('[data-rule-row]')) expect(row.children).toHaveLength(1)
+    expect(document.querySelector('[data-ring-half="compared"]')!.getAttribute('aria-describedby')?.split(' ')).toEqual(['probability-rule-compared', 'probability-rule-date', 'r13-caveat'])
+    expect(document.querySelector('[data-ring-half="alternative"]')!.getAttribute('aria-describedby')).toBe('probability-rule-alternative')
+  })
+
+  it('Probability with no date: the price once, under both rings, and both are described by it', () => {
+    const { answer: neither } = STYLED_WORKING.neither
+    if (neither.kind !== 'date') throw new Error('[test setup]')
+    open(PAGES.probability, { ...snapshot, draft: neither.draft, answer: neither })
+    const prices = [...document.querySelectorAll('[data-half-price]')]
+    expect(prices.map((e) => e.textContent)).toEqual(['The cost is less spending: typically 82% of your plan when Alex is 90; about 84 in 100 have a year below your plan.'])
+    expect(prices[0]!.closest('[data-shared-notes]'), 'in the seat the halves share').not.toBeNull()
+    for (const side of ['alternative', 'compared']) expect(document.querySelector(`[data-ring-half="${side}"]`)!.getAttribute('aria-describedby')?.split(' ')).toContain(prices[0]!.id)
+  })
+
+  it('Cash Flows: the price on its own line under the pinned date, then the notes', () => {
+    open(PAGES.table, working)
+    const price = document.querySelector('[data-cash-flows-intro] [data-pinned-price]')!
+    expect(price.textContent).toBe(COST)
+    expect(price.previousElementSibling?.textContent).toBe('Your fuck-off date is about 7 years out — around 2033, with your Guardrails (about 9 of 10 odds). Without it, around 2035.')
+    expect(document.querySelector('[data-cash-flows-intro]')).toHaveTextContent(ESSENTIALS)
+  })
+
+  it('the page shown when the shell does not load: under the date', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const shell = { ...common, snapshot: working, wallCalendarYear: dated.draft.startCalendarYear, route: PAGES.snapshot, onNavigate: vi.fn(), onHome: vi.fn() }
+    render(<ShellSlot shell={shell} load={() => Promise.reject(new TypeError('Failed to fetch dynamically imported module'))} />)
+    expect(await screen.findByText(copy.workbenchLoadFailed)).toBeInTheDocument()
+    expect(document.querySelector('[data-shell-failed] [data-pinned-price]')!.textContent).toBe(COST)
   })
 })

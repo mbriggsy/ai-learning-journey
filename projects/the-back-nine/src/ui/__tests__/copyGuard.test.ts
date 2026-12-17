@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { WORKING_COST_ACT_COPY, copy, slots, staticDisclosures, HEDGE_TOKENS, type BaselinePlan, type CopyKey, type SpendPair, type StyledPriceForm, type TypedBelowAmount, type TypedBelowSpanFrame, type TypedBelowSurvivorFrame } from '../copy'
+import { WORKING_COST_ACT_COPY, copy, slots, staticDisclosures, HEDGE_TOKENS, type BaselinePlan, type CopyKey, type SpendPair, type StyledPriceForm, type StyledRival, type StyledRivalPlan, type TypedBelowAmount, type TypedBelowSpanFrame, type TypedBelowSurvivorFrame } from '../copy'
 import {
   lintCopy,
   isVerdictKey,
@@ -1761,6 +1761,22 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
         ),
       )
       .join(' '),
+    styledRival: (
+      [
+        [{ date: { kind: 'dated', year: 2033, past: false }, style: { kind: 'read', rule: 'Guardrails', settings: false } }, [{ kind: 'style', rule: 'Floor and Ceiling' }]],
+        [{ date: { kind: 'dated', year: 2025, past: true }, style: { kind: 'read', rule: 'Guardrails', settings: true } }, [{ kind: 'settings', of: null }]],
+        [{ date: { kind: 'none', readIn: 2036 }, style: { kind: 'read', rule: 'Guardrails', settings: true } }, [{ kind: 'settings', of: 'Retire at 62' }, { kind: 'style', rule: 'Floor and Ceiling' }]],
+        [{ date: { kind: 'none', readIn: null }, style: { kind: 'none' } }, [{ kind: 'style', rule: 'Guardrails' }]],
+        [{ date: { kind: 'dated', year: 2035, past: false }, style: { kind: 'unread', rule: 'Guardrails' } }, [{ kind: 'style', rule: 'Floor and Ceiling' }]],
+        [{ date: { kind: 'none', readIn: null }, style: { kind: 'unread', rule: 'Guardrails' } }, [{ kind: 'style', rule: 'Floor and Ceiling' }]],
+      ] as const satisfies readonly (readonly [StyledRivalPlan, readonly StyledRival[]])[]
+    )
+      .map(([plan, rivals]) => slots.styledRival(plan, rivals))
+      .join(' '),
+    styledEssentialsRow: slots.styledEssentialsRow('Guardrails'),
+    styledEssentialsCell: [slots.styledEssentialsCell('Guardrails'), slots.styledEssentialsCell(null)].join(' '),
+    styledOddsEdge: slots.styledOddsEdge('Guardrails', 2036),
+    styledOddsDip: [slots.styledOddsDip('Guardrails', 2031), slots.styledOddsDip('Floor and Ceiling', null)].join(' '),
     styledCellPickLower: slots.styledCellPickLower('Guardrails', '9 of 10', slots.xOfTenAtCeiling()),
     styledRunOutsWhole: (
       [
@@ -1873,7 +1889,10 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     probabilityRuleFactSurvivorNone: slots.probabilityRuleFactSurvivorNone('when Alex is 90'),
     probabilityRuleFactSurvivorLimit: slots.probabilityRuleFactSurvivorLimit('49,725', '58,500', '78,000', 'your plan'),
     probabilityRuleFactSurvivorShare: slots.probabilityRuleFactSurvivorShare('75%', '75%', true, 'your plan'),
-    probabilityRuleSpoken: slots.probabilityRuleSpoken('New what-if', 'Floor and Ceiling', 'better than 9 in 10', '9 of 10', 'With Floor and Ceiling, 1 in 10 futures have a year’s spending at 85% of what this what-if spends that year, or less.'),
+    probabilityRuleSpoken: [
+      slots.probabilityRuleSpoken('New what-if', 'Floor and Ceiling', 'better than 9 in 10', '9 of 10', 'With Floor and Ceiling, 1 in 10 futures have a year’s spending at 85% of what this what-if spends that year, or less.'),
+      slots.probabilityRuleSpoken('New what-if', 'Guardrails', '8 of 10', '9 of 10', null),
+    ].join(' '),
     probabilityRuleSpokenUnread: slots.probabilityRuleSpokenUnread('New what-if', slots.probabilityRuleRowUnread('Guardrails'), slots.probabilityRuleUnreadFailed('Guardrails')),
     probabilityRuleDateAround: slots.probabilityRuleDateAround(2033),
     probabilityRuleDateFull: slots.probabilityRuleDateFull(2033, 7),
@@ -1894,19 +1913,13 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     probabilityRuleDateNoFacts: slots.probabilityRuleDateNoFacts('Guardrails'),
     probabilityRuleDateGroup: slots.probabilityRuleDateGroup('Guardrails'),
     probabilityRuleDateFactsHeading: [slots.probabilityRuleDateFactsHeading('Guardrails', 2033), slots.probabilityRuleDateFactsHeading('Guardrails', 2033, 'about 9 of 10 odds')].join(' '),
-    probabilityRuleDateAtStopping: slots.probabilityRuleDateAtStopping(2035),
     probabilityRuleDateFactsHeadingNone: slots.probabilityRuleDateFactsHeadingNone('Floor and Ceiling', 10),
-    probabilityRuleDateWhere: slots.probabilityRuleDateWhere('Floor and Ceiling', 'none', slots.probabilityRuleDateAtStopping(2035)),
-    probabilityRuleDateStyleOnlyPlan: [
-      slots.probabilityRuleDateStyleOnlyPlan(true, slots.probabilityRuleDateWhere('Guardrails', 'date', slots.probabilityRuleDateAtStopping(2035))),
-      slots.probabilityRuleDateStyleOnlyPlan(false, slots.probabilityRuleDateWhere('Floor and Ceiling', 'later', slots.probabilityRuleDateAtStopping(2035))),
-      slots.probabilityRuleDateStyleOnlyPlan(true, slots.probabilityRuleDateWhere('Guardrails', 'neither', copy.probabilityRuleDateAtTop), 'floor'),
-    ].join(' '),
-    probabilityRuleDateWhatIfStyleOnly: [slots.probabilityRuleDateWhatIfStyleOnly(), slots.probabilityRuleDateWhatIfStyleOnly('floor')].join(' '),
+    probabilityRuleDateWhere: (['date', 'later', 'none', 'neither', 'unread'] as const)
+      .flatMap((kind) => [copy.probabilityRuleDateAtTab, copy.ruleScopeAtProbability].map((at) => slots.probabilityRuleDateWhere('Floor and Ceiling', kind, at)))
+      .join(' '),
     probabilityDateOddsWithout: slots.probabilityDateOddsWithout('about 9 of 10 odds', 'Guardrails', 2035),
     dateTradeoffWithout: [slots.dateTradeoffWithout('Guardrails', 1, 'around 2035', '8 of 10'), slots.dateTradeoffWithout('Floor and Ceiling', 2, 'around 2035', '7 of 10')].join(' '),
     probabilityBarAsEntered: [slots.probabilityBarAsEntered('Floor and Ceiling'), slots.probabilityBarAsEntered(null)].join(' '),
-    probabilityDateLeadAsEntered: slots.probabilityDateLeadAsEntered('No fuck-off date within the next 10 years — with what you’ve entered so far.', 'Floor and Ceiling'),
     ruleScopePlanWhere: [slots.ruleScopePlanWhere('Guardrails', true), slots.ruleScopePlanWhere('Floor and Ceiling', false)].join(' '),
     ruleScopeCostsWhere: [
       slots.ruleScopeCostsWhere('Guardrails', { kind: 'reading', details: true, costs: true }),
@@ -1942,7 +1955,6 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
       ...[true, false].map((styleOnly) => slots.ruleScopePaired('new what-if', 'Guardrails', styleOnly, copy.ruleScopeWorkingWhatIf, false, 'floor')),
     ].join(' '),
     ruleScopePairedWhere: [slots.ruleScopePairedWhere({ rule: 'Guardrails', side: 'new what-if' }), slots.ruleScopePairedWhere(null)].join(' '),
-    probabilityRuleDateWhatIfRow: [slots.probabilityRuleDateWhatIfRow('Guardrails', true), slots.probabilityRuleDateWhatIfRow('Floor and Ceiling', false), slots.probabilityRuleDateWhatIfRow('Guardrails', true, 'floor')].join(' '),
     probabilityRuleOddsNote: [slots.probabilityRuleOddsNote('Floor and Ceiling'), slots.probabilityRuleOddsNote('Guardrails', true)].join(' '),
     analysisStyleSide: [
       slots.analysisStyleSide('New what-if', 'Guardrails', 'ring'),
@@ -2072,6 +2084,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     planListRowActions: slots.planListRowActions('Move to Florida'),
     oddsPoint: [
       slots.oddsPoint(2031, 'Your odds', '9 of 10', 'crown', false),
+      slots.oddsPoint(2035, 'Your odds', '9 of 10', 'crown-entered', false),
       slots.oddsPoint(2029, 'Odds on just the essentials', '9 of 10', 'dip', false),
       slots.oddsPoint(2033, 'Your odds', 'better than 9 in 10', 'clears', true),
       slots.oddsPoint(2027, 'Your odds', '6 of 10', 'below', false),

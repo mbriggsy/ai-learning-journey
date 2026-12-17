@@ -957,11 +957,9 @@ export default function Shell({
   }, [spendState, spendLine, screen, announcer])
   // The spending rule's reading, spoken once as it lands (gap 9's U7, R11): per side, only the side whose OWN reading went
   // from in flight (null) to landed (its ring's count, the one without the style, and what the style costs), on the
-  // Probability tab; never a reading already there on arrival, never the other side's, never again on a re-render. On the retired route these are the
-  // what-ifs' alone: your plan's own reading is the main answer's, which the announcer above speaks with its price. On the
-  // date route the plan's rule date lands with the final tier, in the same commit as the lead's announcement, and this
-  // write replaces that one (`createAnnouncer` sets the region's text), so its words carry the page's lead themselves
-  // (`probabilityView`'s `dateSpoken`).
+  // Probability tab; never a reading already there on arrival, never the other side's, never again on a re-render. These are
+  // the what-ifs' alone, on both routes: your plan's own reading, its date with the style included, is the main answer's, which
+  // the announcer above speaks with its price.
   const altRuleSpoken = prob?.kind === 'reading' ? prob.ruleSpoken.alternative : undefined
   const cmpRuleSpoken = prob?.kind === 'reading' ? prob.ruleSpoken.compared : undefined
   const prevRuleSpoken = useRef({ alternative: altRuleSpoken, compared: cmpRuleSpoken })
@@ -1182,8 +1180,9 @@ export default function Shell({
     committedAnswer?.kind === 'date' && committedAnswer.outcome.kind === 'dates' && 'offsetYears' in committedAnswer.outcome.lifestyle
       ? committedAnswer.outcome.lifestyle.offsetYears
       : undefined
-  // The offset the what-if's own run and Apply read on the date route (gap 6's U7): the tray's line offers and its wait
-  // words read the same run, so the row and Apply agree (a floor-crowned band has no lifestyle offset above).
+  // The offset the what-if's own run and Apply read on the date route (gap 6's U7), the headline's year: the tray's line
+  // offers and its wait words read the same run, so the row and Apply agree (a floor-crowned band has no lifestyle offset
+  // above).
   const runOffset = useMemo(() => (committedAnswer !== null ? planRunOffset(committedAnswer) : undefined), [committedAnswer])
   // The Roth row's copay clause, gated on runs WITHOUT a conversion (the register's *The 2026-10-06 pre-land read's other
   // pre-existing findings…*, its D7 bullet; `copayHelpReach`): asked only on a tray tab while the row's note names the
@@ -1365,7 +1364,7 @@ export default function Shell({
       planFan: planLane.kind === 'ready' ? (planFans.find((f) => f.answerKey === planLane.answerKey) ?? null) : null,
       // KTD16: Probability's own pair test, for the tabs whose table lanes carry no spending rule.
       styleOnly: prob.styleOnly ?? null,
-      // Gap 9's U9 (D5): a pair that differs in its style and another lever; still working, no what-if reads a rule.
+      // Gap 9's U9 (D5): a pair that differs in its style and another lever; still working, these tabs have their own words.
       styleAndOther: prob.styleAndOther === true,
       working: committedAnswer?.kind === 'date',
       ...(() => {

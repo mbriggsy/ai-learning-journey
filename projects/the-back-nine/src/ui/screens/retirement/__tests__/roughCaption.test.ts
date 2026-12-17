@@ -132,7 +132,7 @@ describe('roughCaption, a plan still working (k > 0)', () => {
 function datedRun(offsetYears: number) {
   const draft = DEV_SEEDS.date
   const outcome = { kind: 'dates', tier: 'final', windowTopYears: DATE_OFFSET_WINDOW_TOP, seed: 1, band: { offsetYears, track: 'lifestyle' } } as unknown as DateSearchOutcome
-  const base = buildTableBase(draft, outcome)
+  const base = buildTableBase(draft, outcome, 'entered')
   if (base.kind !== 'run') throw new Error(`no table base: ${base.reason}`)
   const { meta, views } = tableRequestsOn(draft, base, draft)
   if (views.rough.kind !== 'run') throw new Error('no rough run')

@@ -372,7 +372,7 @@ describe('the conversions that take their years past the line, through the real 
   const withForm = (d: ScenarioDraft): ScenarioDraft => ({ ...d, enteredAccounts: d.enteredAccounts.map((a) => (a.kind === 'brokerage' ? { ...a, yieldForm: FORM } : a)) })
   /** The steady future's ledger rows, as the year-by-year table runs it, on `params`. */
   const ledger = (d: ScenarioDraft, params: SimulationParams) => {
-    const base = buildTableBase(d, undefined)
+    const base = buildTableBase(d, undefined, 'entered')
     if (base.kind !== 'run') throw new Error('the table is withheld')
     const steady = tableRequestsOn(d, { ...base, params }, d).views.steady
     if (steady.kind !== 'run') throw new Error('the steady view is refused')
@@ -567,7 +567,7 @@ describe('the conversion tile on the early-claim seed, through the real engine',
  *  marketplace years by the one-key rule, KTD1). */
 describe('the conversion tile on a plan that fills to a line, through the real engine (gap 6, U7)', () => {
   const ledgerRows = (d: ScenarioDraft, params: SimulationParams) => {
-    const base = buildTableBase(d, undefined)
+    const base = buildTableBase(d, undefined, 'entered')
     if (base.kind !== 'run') throw new Error('the table is withheld')
     const steady = tableRequestsOn(d, { ...base, params }, d).views.steady
     if (steady.kind !== 'run') throw new Error('the steady view is refused')
@@ -578,7 +578,7 @@ describe('the conversion tile on a plan that fills to a line, through the real e
   const num = (s: string) => Number(s.replace(/,/g, ''))
   /** The steady run's own reading of why a year has no line (`TableMeta.lineAbsences`), as the shell carries it. */
   const lineAbsencesOf = (d: ScenarioDraft, params: SimulationParams) => {
-    const base = buildTableBase(d, undefined)
+    const base = buildTableBase(d, undefined, 'entered')
     if (base.kind !== 'run') throw new Error('the table is withheld')
     return tableRequestsOn(d, { ...base, params }, d).meta.lineAbsences
   }

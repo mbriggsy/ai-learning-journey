@@ -72,7 +72,7 @@ export function stressPlanFacts(answer: ModelAnswer): StressPlanFacts | null {
  *  every bar's writer is handed. Null where the answer builds no run. */
 export function stressPlan(answer: ModelAnswer): { readonly facts: StressPlanFacts; readonly bases: StressBases } | null {
   if (answer.kind !== 'headline' && answer.kind !== 'date') return null
-  const base = buildTableBase(answer.draft, answer.kind === 'date' ? answer.outcome : undefined)
+  const base = buildTableBase(answer.draft, answer.kind === 'date' ? answer.outcome : undefined, 'entered')
   if (base.kind !== 'run') return null
   return { facts: planFacts(base.params, base.stopOffsetYears), bases: stressBases(answer.draft, base.params, stopYearSavings(answer, base.stopOffsetYears)) }
 }

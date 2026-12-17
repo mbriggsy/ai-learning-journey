@@ -142,7 +142,7 @@ function diffPaths(a: unknown, b: unknown, path = ''): string[] {
 
 const planParams = (answer: ModelAnswer): SimulationParams => {
   if (answer.kind !== 'date' && answer.kind !== 'headline') throw new Error('[test setup]')
-  const base = buildTableBase(answer.draft, answer.kind === 'date' ? answer.outcome : undefined)
+  const base = buildTableBase(answer.draft, answer.kind === 'date' ? answer.outcome : undefined, 'entered')
   if (base.kind !== 'run') throw new Error('[test setup] the plan builds no table base')
   return base.params
 }
@@ -420,7 +420,7 @@ describe('whatIfRunFor — the left-over rule: the plan’s own credit, never on
     // Field by field against the copy built with the plan's figure: only the budget fields moved from the plan.
     expect(diffPaths(planParams(answer), run.many.params).sort()).toEqual(['annualSpendingReal', 'budget.scalableEssentials'])
     // The planted re-judgment (the copy's own build) differs on exactly the credit.
-    const rejudged = buildTableBase(copy.draft, (answer as Extract<ModelAnswer, { kind: 'date' }>).outcome)
+    const rejudged = buildTableBase(copy.draft, (answer as Extract<ModelAnswer, { kind: 'date' }>).outcome, 'entered')
     if (rejudged.kind !== 'run') throw new Error('[test setup]')
     expect(diffPaths(rejudged.params, run.many.params)).toEqual(['overlay.accumulation.workingYearLeftOverSavedReal'])
   })

@@ -1,0 +1,78 @@
+import { describe, expect, it } from 'vitest'
+import { stopYearsOf, type StopYear } from '../stopYears'
+import type { DateBand, DateRuleOutcome, DateSearchOutcome, DateTrackOutcome } from '@shared/model'
+
+/**
+ * The two stop years (the headline plan's KTD4), one row per state. Every expected year and track is typed by hand from
+ * the ruling (docs/decisions/spending-rule-council-headline.md, council B's headline and entered years), never read back
+ * from the function. The window runs ten years, so its last year is offset 10.
+ */
+
+type Dates = Extract<DateSearchOutcome, { kind: 'dates' }>
+
+const date = (offsetYears: number): DateTrackOutcome =>
+  ({ kind: 'confirmed-date', offsetYears, nonMonotoneOffsets: [], curve: [] }) as unknown as DateTrackOutcome
+const edge = (offsetYears: number): DateTrackOutcome =>
+  ({ kind: 'window-edge-unconfirmed', offsetYears, nonMonotoneOffsets: [], curve: [] }) as unknown as DateTrackOutcome
+const none: DateTrackOutcome = { kind: 'no-date-in-window', nonMonotoneOffsets: [], curve: [] }
+
+const read = (track: DateTrackOutcome): DateRuleOutcome => ({ kind: 'read', style: 'guardrails', track, facts: [] })
+const unread: DateRuleOutcome = { kind: 'unread', style: 'guardrails', reason: 'x' }
+
+/** The band follows the full budget's date where it has one, else the essentials' (the engine's own choice). */
+function outcome(essentials: DateTrackOutcome, full: DateTrackOutcome, rule?: DateRuleOutcome, withBand = true): Dates {
+  const on = (t: DateTrackOutcome) => (t.kind === 'no-date-in-window' ? null : t.offsetYears)
+  const band =
+    on(full) !== null ? { offsetYears: on(full)!, track: 'lifestyle' } : on(essentials) !== null ? { offsetYears: on(essentials)!, track: 'floor' } : undefined
+  return {
+    kind: 'dates',
+    floor: essentials,
+    lifestyle: full,
+    tier: 'final',
+    windowTopYears: 10,
+    seed: 1,
+    ...(band !== undefined && withBand ? { band: band as DateBand } : {}),
+    ...(rule !== undefined ? { rule } : {}),
+  } as Dates
+}
+
+const at = (offsetYears: number): StopYear => ({ offsetYears, track: 'full', found: true })
+const essentialsAt = (offsetYears: number): StopYear => ({ offsetYears, track: 'floor', found: true })
+const LAST: StopYear = { offsetYears: 10, track: 'full', found: false }
+
+describe('stopYearsOf: the headline year and the entered year', () => {
+  const rows: readonly [state: string, outcome: Dates, entered: StopYear, headline: StopYear][] = [
+    ['sooner with the style', outcome(date(2), date(9), read(date(7))), at(9), at(7)],
+    ['the same date', outcome(date(2), date(5), read(date(5))), at(5), at(5)],
+    ['later with the style', outcome(date(0), date(0), read(date(6))), at(0), at(6)],
+    ['today with the style', outcome(date(0), date(5), read(date(0))), at(5), at(0)],
+    ['at the window’s edge with the style', outcome(date(2), date(9), read(edge(10))), at(9), at(10)],
+    ['only with the style', outcome(none, none, read(date(6))), LAST, at(6)],
+    // Never the date as entered: the style can clear the bar at that year and miss it later.
+    ['none with the style, a date without it', outcome(date(2), date(9), read(none)), at(9), LAST],
+    ['neither', outcome(none, none, read(none)), LAST, LAST],
+    ['the style unread', outcome(date(2), date(9), unread), at(9), at(9)],
+    ['the style unread, no date as entered', outcome(none, none, unread), LAST, LAST],
+    ['only the essentials dated, the style finds none', outcome(date(7), none, read(none)), essentialsAt(7), essentialsAt(7)],
+    // The spending track moves with the year: this date is the full budget's.
+    ['only the essentials dated, the style finds a date', outcome(date(7), none, read(date(8))), essentialsAt(7), at(8)],
+    ['only the essentials dated, the style unread', outcome(date(7), none, unread), essentialsAt(7), essentialsAt(7)],
+  ]
+  it.each(rows)('%s', (_state, o, entered, headline) => {
+    expect(stopYearsOf(o)).toEqual({ kind: 'years', entered, headline })
+  })
+
+  it.each([
+    ['a date', outcome(date(2), date(9)), at(9)],
+    ['only the essentials dated', outcome(date(7), none), essentialsAt(7)],
+    ['no date', outcome(none, none), LAST],
+  ] as const)('no style, %s: one year, both ways', (_state, o, year) => {
+    expect(stopYearsOf(o)).toEqual({ kind: 'years', entered: year, headline: year })
+  })
+
+  it('a track dated with no band withholds both, the style’s date included', () => {
+    expect(stopYearsOf(outcome(none, date(3), undefined, false))).toEqual({ kind: 'band-missing' })
+    expect(stopYearsOf(outcome(date(3), none, undefined, false))).toEqual({ kind: 'band-missing' })
+    expect(stopYearsOf(outcome(date(2), date(9), read(date(7)), false))).toEqual({ kind: 'band-missing' })
+  })
+})

@@ -562,7 +562,7 @@ describe('the Roth row’s fill to a line (gap 6, U7)', () => {
       ],
       rothConversion: plan,
     }
-    const base = buildTableBase(ae2, undefined)
+    const base = buildTableBase(ae2, undefined, 'entered')
     if (base.kind !== 'run') throw new Error('the table is withheld')
     const steady = tableRequestsOn(ae2, base, ae2).views.steady
     if (steady.kind !== 'run') throw new Error('the steady view is refused')
@@ -580,7 +580,7 @@ describe('the Roth row’s fill to a line (gap 6, U7)', () => {
   // entry's other half).
   it('the applied plan’s window runs past its line: the row says why 2032 and 2033 have no limit (`healthline`)', () => {
     const plan = healthline.rothConversion as RothConversionLinePlan
-    const base = buildTableBase(healthline, undefined)
+    const base = buildTableBase(healthline, undefined, 'entered')
     if (base.kind !== 'run') throw new Error('the table is withheld')
     const req = tableRequestsOn(healthline, base, healthline)
     const steady = req.views.steady

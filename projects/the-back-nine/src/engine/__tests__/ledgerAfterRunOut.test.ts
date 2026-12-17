@@ -513,7 +513,7 @@ const household = (over: Partial<ScenarioDraft>): ScenarioDraft => {
 }
 /** A retired household's table run, as the page asks for it: the plan as entered on one named future. */
 const draftTable = (draft: ScenarioDraft, view: 'steady' | 'rough' = 'rough'): Distribution => {
-  const base = buildTableBase(draft, undefined)
+  const base = buildTableBase(draft, undefined, 'entered')
   if (base.kind !== 'run') throw new Error(`[test] the household builds no table: ${base.reason}`)
   const params = { ...planAsEntered(base.params), paths: 1 }
   return table(params, futureOf(params, view))
@@ -645,7 +645,7 @@ describe('planted households, each a shape no seed holds', () => {
     const d = draftTable(base)
     // 2034 (year 8): both on Medicare, both claims in.
     expect(lastRow(d).ranOut && lastRow(d).t < 8, '[test setup] out of money before 2034').toBe(true)
-    const table8 = buildTableBase(base, undefined)
+    const table8 = buildTableBase(base, undefined, 'entered')
     if (table8.kind !== 'run') throw new Error('[test] no table')
     const level = priceLevel(2034)
     const pension = 18_000 / (1 + table8.params.market.inflation.mean) ** 8
@@ -758,7 +758,7 @@ describe('one arithmetic: what a year paid here is what the rule’s helper says
   const lanes = (): { readonly name: string; readonly draft: ScenarioDraft; readonly params: SimulationParams }[] =>
     Object.entries(DEV_SEEDS).flatMap(([name, draft]) => {
       if (!draft.people.some((p) => p.workStatus === 'working')) {
-        const base = buildTableBase(draft, undefined)
+        const base = buildTableBase(draft, undefined, 'entered')
         return base.kind === 'run' ? [{ name, draft, params: { ...planAsEntered(base.params), paths: 1 } }] : []
       }
       const input = buildDateInput(draft)
@@ -807,7 +807,7 @@ describe('one arithmetic: what a year paid here is what the rule’s helper says
     let compared = 0
     for (const [name, draft] of Object.entries(DEV_SEEDS)) {
       if (draft.spendingStyle === undefined || draft.people.some((p) => p.workStatus === 'working')) continue
-      const base = buildTableBase(draft, undefined)
+      const base = buildTableBase(draft, undefined, 'entered')
       if (base.kind !== 'run') throw new Error(`[test] ${name} builds no table`)
       const ruled = { ...base.params, paths: 1 }
       for (const view of ['steady', 'rough'] as const) {

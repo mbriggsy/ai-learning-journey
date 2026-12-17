@@ -279,7 +279,7 @@ describe('every product params builder carries the profile (KTD4; stop condition
     const d = DEV_SEEDS.health
     const applied = applyBundle(d, [{ kind: 'aca-subsidy', enhanced: true }], d.startCalendarYear)
     if (!applied.ok) throw new Error(`[test setup] refused: ${JSON.stringify(applied.refusal)}`)
-    const base = buildTableBase(applied.draft, undefined, { leftOver: { fromPlan: undefined } })
+    const base = buildTableBase(applied.draft, undefined, 'entered', { leftOver: { fromPlan: undefined } })
     if (base.kind !== 'run') throw new Error(`[test setup] withheld: ${base.reason}`)
     carried(base.params, applied.draft, 'the what-if')
   })

@@ -247,7 +247,7 @@ async function recordKey(key: string, planted: boolean): Promise<KeyRecord> {
     if (fin !== undefined) rec.readable.final = crownWords(fin)
     await arm('picture', () => workingYearLedgerForRun(draft))
     if (fin === undefined) return rec
-    const base = buildTableBase(draft, fin)
+    const base = enteredBase(draft, fin)
     if (base.kind !== 'run') {
       putArm(rec.arms, 'deep', { withheld: base.reason })
       putArm(rec.arms, 'table', { withheld: base.reason })
@@ -272,10 +272,21 @@ async function recordKey(key: string, planted: boolean): Promise<KeyRecord> {
       if (spend !== undefined) rec.readable.spend = spend.monthlyReal === undefined ? spend.kind : `${spend.kind} ${spend.monthlyReal}`
     }
   }
-  const base = buildTableBase(draft, undefined)
+  const base = enteredBase(draft, undefined)
   if (base.kind !== 'run') putArm(rec.arms, 'table', { withheld: base.reason })
   else await recordTable(rec, arm, draft, base)
   return rec
+}
+
+/**
+ * The plan as entered's table base, asked in the shape this tree's `buildTableBase` declares: `which` is its third
+ * argument since the headline plan's U1 (2026-12-17). This file is copied over a frozen older tree, whose third argument
+ * was the what-if, so the old shape is called without it. Delete this, and call the builder, at the first weekly
+ * checkpoint that contains that unit (docs/plans/features/headline-spending-style-build-spec.md, KTD13).
+ */
+function enteredBase(draft: ScenarioDraft, outcome: DateSearchOutcome | undefined): ReturnType<typeof buildTableBase> {
+  if (buildTableBase.length >= 4) return buildTableBase(draft, outcome, 'entered')
+  return (buildTableBase as unknown as (d: ScenarioDraft, o: DateSearchOutcome | undefined) => ReturnType<typeof buildTableBase>)(draft, outcome)
 }
 
 /** The table lane: the two views' one-path runs with ledger rows (`runLanes.ts`), and the meta beside them. */

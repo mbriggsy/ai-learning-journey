@@ -45,7 +45,7 @@ function runOf(run: StressRun): Extract<StressRun, { kind: 'run' }> {
 }
 const planParams = (answer: ModelAnswer): SimulationParams => {
   if (answer.kind !== 'date' && answer.kind !== 'headline') throw new Error('[test setup]')
-  const base = buildTableBase(answer.draft, answer.kind === 'date' ? answer.outcome : undefined)
+  const base = buildTableBase(answer.draft, answer.kind === 'date' ? answer.outcome : undefined, 'entered')
   if (base.kind !== 'run') throw new Error('[test setup] no table base')
   return base.params
 }
@@ -251,7 +251,7 @@ describe('stressRunFor — every stress on the plan’s own futures', () => {
     if (answer.kind !== 'date') throw new Error('[test setup]')
     const both = applyStresses(answer.draft, [SS, OOP], factsOf(answer))
     if (!both.ok) throw new Error('[test setup]')
-    const base = buildTableBase(both.draft, answer.outcome)
+    const base = buildTableBase(both.draft, answer.outcome, 'entered')
     if (base.kind !== 'run') throw new Error('[test setup]')
     expect(runOf(stressRunFor(answer, SEED, { kind: 'combined', choices: [SS, OOP] })).many.params).toEqual(base.params)
     // One request carries all three: the draft stresses' compiled params with only the market means lowered.

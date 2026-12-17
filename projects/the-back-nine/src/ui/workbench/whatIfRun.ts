@@ -344,7 +344,7 @@ function planReading(
 export function planReadingFor(answer: ModelAnswer): WhatIfReading | null {
   if (answer.kind === 'headline') return headlineReading(answer.result)
   if (answer.kind !== 'date') return null
-  const base = buildTableBase(answer.draft, answer.outcome)
+  const base = buildTableBase(answer.draft, answer.outcome, 'entered')
   if (base.kind !== 'run') return null
   return planReading(answer, base)?.reading ?? null
 }
@@ -421,7 +421,7 @@ export function whatIfReading(
  *  spine and wherever the table base is withheld. */
 export function planRunOffset(answer: ModelAnswer): number | undefined {
   if (answer.kind !== 'date') return undefined
-  const base = buildTableBase(answer.draft, answer.outcome)
+  const base = buildTableBase(answer.draft, answer.outcome, 'entered')
   return base.kind === 'run' ? base.stopOffsetYears : undefined
 }
 
@@ -461,14 +461,14 @@ export function copyRunFor<R extends { readonly kind: string }>(
   const key = `${aKey}|${bundleKey}`
   const refused = (refusal: R | RunnerRefusal): Run => ({ kind: 'refused', key: `${key}|${refusal.kind}`, bundleKey, refusal })
   const outcome = answer.kind === 'date' ? answer.outcome : undefined
-  const planBase = buildTableBase(answer.draft, outcome)
+  const planBase = buildTableBase(answer.draft, outcome, 'entered')
   if (planBase.kind === 'withheld') {
     return { kind: 'withheld', key: `${aKey}|withheld:${planBase.reason}|${bundleKey}`, bundleKey, reason: planBase.reason }
   }
   if (liveSeed === undefined) return refused({ kind: 'no-seed' })
   const applied = makeCopy(answer.draft, planBase.stopOffsetYears, planBase.params)
   if (!applied.ok) return refused(applied.refusal)
-  const built = buildTableBase(applied.draft, outcome, {
+  const built = buildTableBase(applied.draft, outcome, 'entered', {
     ...(applied.stopOffsetYears !== undefined ? { offsetYears: applied.stopOffsetYears } : {}),
     leftOver: { fromPlan: carriedWorkingYearLeftOver(answer.draft) },
     ...(applied.inflationShift !== undefined ? { inflationShift: applied.inflationShift } : {}),

@@ -89,8 +89,8 @@ describe('the loans’ series by sim year (gap 4’s U6)', () => {
   it('higher inflation: a stress copy’s build divides the payment by the shifted price path, the plan’s own build by the law’s', () => {
     const S = 0.01
     const leftOver = { fromPlan: undefined }
-    const law = buildTableBase(MORTGAGE, undefined, { leftOver })
-    const shifted = buildTableBase(MORTGAGE, undefined, { leftOver, inflationShift: S })
+    const law = buildTableBase(MORTGAGE, undefined, 'entered', { leftOver })
+    const shifted = buildTableBase(MORTGAGE, undefined, 'entered', { leftOver, inflationShift: S })
     if (law.kind !== 'run' || shifted.kind !== 'run') throw new Error('[test setup] no run')
     const at = (t: number) => [law.params.loanPaymentsReal![t]!, shifted.params.loanPaymentsReal![t]!] as const
     // Year 0 is the anchor year itself, which no shift moves (insight 138's extension): the typed dollars on both.

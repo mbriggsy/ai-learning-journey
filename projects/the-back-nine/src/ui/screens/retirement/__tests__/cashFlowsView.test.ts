@@ -885,11 +885,11 @@ describe('cashFlowsView — a loan (gap 4’s U10): the Expenses drill’s loan 
     for (let k = 11; k < rows.length; k++) expect(t.rows[k]!.cells['loan-payments']!.text, `year ${k}`).toBe('')
     // The note then says the payoff year's cell holds what was still owed (b9-56), off the run's own meta.
     const early: ScenarioDraft = { ...MORTGAGE, loans: [{ ...MORTGAGE.loans![0]!, payoffYear }] }
-    const base = buildTableBase(early, undefined)
+    const base = buildTableBase(early, undefined, 'entered')
     if (base.kind === 'withheld') throw new Error(base.reason)
     const meta = tableRequestsOn(early, base, early).meta
     expect(meta.loanPaidOffEarly).toBe(true)
-    const plainBase = buildTableBase(MORTGAGE, undefined)
+    const plainBase = buildTableBase(MORTGAGE, undefined, 'entered')
     if (plainBase.kind === 'withheld') throw new Error(plainBase.reason)
     expect('loanPaidOffEarly' in tableRequestsOn(MORTGAGE, plainBase, MORTGAGE).meta, 'no early payoff: absent').toBe(false)
     expect(cashFlowsView(input({ plan: ready(rows, { ...META, loanPaidOffEarly: true }), drill: 'expenses' })).footnotes).toContain(

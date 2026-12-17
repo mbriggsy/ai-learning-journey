@@ -830,7 +830,7 @@ describe('sizeBase — what each size is a share of, in the plan’s own figures
   /** A retired seed's year-by-year rows as the table asks them (its steady request, run by the engine), with every tax
    *  `factor` times higher where given: the run a higher-taxes bar makes, read one future at a time. */
   const steadyRows = (d: ScenarioDraft, factor?: number, outcome?: DateSearchOutcome): readonly LedgerYearRow[] => {
-    const base = buildTableBase(d, outcome)
+    const base = buildTableBase(d, outcome, 'entered')
     if (base.kind !== 'run') throw new Error(`[test] no table base: ${base.reason}`)
     const view = tableRequestsOn(d, factor === undefined ? base : { ...base, params: { ...base.params, taxRateFactor: factor } }, d).views.steady
     if (view.kind !== 'run') throw new Error('[test] the steady view is refused')
@@ -870,7 +870,7 @@ describe('sizeBase — what each size is a share of, in the plan’s own figures
     const sizes = Array.from({ length: (r.max - r.min) / r.step + 1 }, (_, i) => r.min + i * r.step)
     let seeds = 0
     for (const d of Object.values(DEV_SEEDS)) {
-      if (buildTableBase(d, undefined).kind !== 'run') continue
+      if (buildTableBase(d, undefined, 'entered').kind !== 'run') continue
       const own = ownTax(d)
       if (own === null) continue
       seeds++

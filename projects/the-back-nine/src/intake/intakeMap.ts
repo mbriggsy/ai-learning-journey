@@ -37,7 +37,6 @@ import {
   expandRothConversion,
   type AccountKind,
   type DateSearchOutcome,
-  type DateTrackOutcome,
   type EnteredAccount,
   type LoanRecord,
   type PersonInputs,
@@ -75,6 +74,7 @@ import { inheritedFactsProblems, inheritedLedgerParams, isInheritedAccount, type
 import { oneTimeInflowParams, oneTimeInflowProblems, type OneTimeYearRange } from './oneTimeInflow'
 import { taxableYieldProfile } from './taxableYield'
 import { spendingRuleBuild, type SpendingRuleBuild } from './spendingStyle'
+import { stopYearsOf, type StopYearWhich } from './stopYears'
 // One way only (build 2's KTD2): `workingYearQuote` imports nothing from this module, and the shown-state
 // leaf imports no intake module, so neither edge closes a loop.
 import { isWorkingYearCostStale, workingYearCostFigure } from './workingYearQuote'
@@ -1540,12 +1540,14 @@ function dateInputFor(d: ScenarioDraft, whatIf: TableBaseWhatIf | undefined): Da
  * spending pass its ledger rows record.
  *
  *  - All retired: the spine params, the full pass.
- *  - Working, with the committed date answer's band: the candidate at the BAND's own offset, on the band's own track
- *    (`DateBand.track`, the engine's published decision — never re-derived; the floor track records the essentials
- *    floor's pass, and the table's heading says so). Never the result screen's lifestyle-only offset.
- *  - Working, neither track dated: the candidate at the window top on the full pass, the run the money picture already
- *    reads; the heading says no date was found in the window.
+ *  - Working: the candidate at the stop year `which` names, on that year's own spending track (`stopYears.ts`, the one
+ *    home of both years). `'entered'` is the plan as entered: the band's offset on the band's track (the floor track
+ *    records the essentials floor's pass, and the table's heading says so), or, with neither track dated, the window top
+ *    on the full pass; the heading says no date was found in the window. `'headline'` follows the plan's spending style.
  *  - Working, a track dated but no band: withheld, and the table says so.
+ *
+ * `which` is required, so typecheck lists every caller, and a call without it throws: Vitest does not typecheck, and a
+ * call in the old shape hands the what-if in its place.
  *
  * `outcome` is the store's COMMITTED date answer for this very draft (the caller's contract: the table is requested on
  * each committed date answer, never on the edit, KTD9). The account grouping is captured here, with the run, so the
@@ -1587,9 +1589,8 @@ export type TableBase =
       readonly reason: 'no-run' | 'no-date-answer' | 'band-missing' | 'no-ledger'
     }
 
-const trackDated = (t: DateTrackOutcome): boolean => t.kind === 'confirmed-date' || t.kind === 'window-edge-unconfirmed'
-
-export function buildTableBase(d: ScenarioDraft, outcome: DateSearchOutcome | undefined, whatIf?: TableBaseWhatIf): TableBase {
+export function buildTableBase(d: ScenarioDraft, outcome: DateSearchOutcome | undefined, which: StopYearWhich, whatIf?: TableBaseWhatIf): TableBase {
+  if (which !== 'headline' && which !== 'entered') throw new Error('buildTableBase: say which stop year, "headline" or "entered"')
   const withLedger = (
     params: SimulationParams,
     track: 'full' | 'floor',
@@ -1613,14 +1614,11 @@ export function buildTableBase(d: ScenarioDraft, outcome: DateSearchOutcome | un
   const input = dateInputFor(d, whatIf)
   if (input === null) return { kind: 'withheld', reason: 'no-run' }
   if (outcome?.kind !== 'dates') return { kind: 'withheld', reason: 'no-date-answer' }
-  if (outcome.band !== undefined) {
-    const offset = whatIf?.offsetYears ?? outcome.band.offsetYears
-    const params = buildCandidateParams(input, offset, DATE_SEARCH_PATHS.final)
-    return withLedger(params, outcome.band.track === 'floor' ? 'floor' : 'full', 'dated', offset)
-  }
-  if (trackDated(outcome.lifestyle) || trackDated(outcome.floor)) return { kind: 'withheld', reason: 'band-missing' }
-  const offset = whatIf?.offsetYears ?? DATE_OFFSET_WINDOW_TOP
-  return withLedger(buildCandidateParams(input, offset, DATE_SEARCH_PATHS.final), 'full', 'no-date', offset)
+  const years = stopYearsOf(outcome)
+  if (years.kind === 'band-missing') return { kind: 'withheld', reason: 'band-missing' }
+  const stop = years[which]
+  const offset = whatIf?.offsetYears ?? stop.offsetYears
+  return withLedger(buildCandidateParams(input, offset, DATE_SEARCH_PATHS.final), stop.track, stop.found ? 'dated' : 'no-date', offset)
 }
 
 /** The date route builder — `ParamsBuilders.buildDateInput`. The engine owns

@@ -83,25 +83,25 @@ const input = buildDateInput(WORKING)!
 
 describe('buildTableBase — the run the table shows (KTD9)', () => {
   it('all retired: the spine, the full pass', () => {
-    const base = buildTableBase(DEV_SEEDS.retired, undefined)
+    const base = buildTableBase(DEV_SEEDS.retired, undefined, 'entered')
     expect(base).toMatchObject({ kind: 'run', route: 'spine', track: 'full' })
     expect(base.kind === 'run' && base.params).toEqual(buildSpineParams(DEV_SEEDS.retired))
   })
 
   it('a lifestyle date: the candidate at the BAND’s offset, the full pass', () => {
-    const base = buildTableBase(WORKING, outcomeOf(dated(2), dated(4), { offsetYears: 4, track: 'lifestyle' }))
+    const base = buildTableBase(WORKING, outcomeOf(dated(2), dated(4), { offsetYears: 4, track: 'lifestyle' }), 'entered')
     expect(base).toMatchObject({ kind: 'run', route: 'dated', track: 'full', stopOffsetYears: 4 })
     expect(base.kind === 'run' && base.params).toEqual(buildCandidateParams(input, 4, DATE_SEARCH_PATHS.final))
   })
 
   it('a floor-only date: the band’s floor offset and the essentials pass (the band’s own track, never re-derived)', () => {
-    const base = buildTableBase(WORKING, outcomeOf(dated(6), noDate, { offsetYears: 6, track: 'floor' }))
+    const base = buildTableBase(WORKING, outcomeOf(dated(6), noDate, { offsetYears: 6, track: 'floor' }), 'entered')
     expect(base).toMatchObject({ kind: 'run', route: 'dated', track: 'floor' })
     expect(base.kind === 'run' && base.params).toEqual(buildCandidateParams(input, 6, DATE_SEARCH_PATHS.final))
   })
 
   it('no date on either track: the window top, the full pass', () => {
-    const base = buildTableBase(WORKING, outcomeOf(noDate, noDate))
+    const base = buildTableBase(WORKING, outcomeOf(noDate, noDate), 'entered')
     expect(base).toMatchObject({ kind: 'run', route: 'no-date', track: 'full', stopOffsetYears: DATE_OFFSET_WINDOW_TOP })
     expect(base.kind === 'run' && base.params).toEqual(
       buildCandidateParams(input, DATE_OFFSET_WINDOW_TOP, DATE_SEARCH_PATHS.final),
@@ -109,20 +109,49 @@ describe('buildTableBase — the run the table shows (KTD9)', () => {
   })
 
   it('a track dated but no band: withheld, never a guessed offset', () => {
-    expect(buildTableBase(WORKING, outcomeOf(noDate, dated(3)))).toEqual({ kind: 'withheld', reason: 'band-missing' })
-    expect(buildTableBase(WORKING, outcomeOf(dated(3), noDate))).toEqual({ kind: 'withheld', reason: 'band-missing' })
+    expect(buildTableBase(WORKING, outcomeOf(noDate, dated(3)), 'entered')).toEqual({ kind: 'withheld', reason: 'band-missing' })
+    expect(buildTableBase(WORKING, outcomeOf(dated(3), noDate), 'entered')).toEqual({ kind: 'withheld', reason: 'band-missing' })
   })
 
   it('the date route with no committed date search, or a failed one: withheld', () => {
-    expect(buildTableBase(WORKING, undefined)).toEqual({ kind: 'withheld', reason: 'no-date-answer' })
-    expect(buildTableBase(WORKING, { kind: 'input-failure', reason: 'x' })).toEqual({
+    expect(buildTableBase(WORKING, undefined, 'entered')).toEqual({ kind: 'withheld', reason: 'no-date-answer' })
+    expect(buildTableBase(WORKING, { kind: 'input-failure', reason: 'x' }, 'entered')).toEqual({
       kind: 'withheld',
       reason: 'no-date-answer',
     })
   })
 
+  // The headline plan's KTD4: the style finds 2 years sooner, on a plan whose own date is the essentials' alone, so a
+  // builder that moved the year without its spending track fails here too.
+  const ruled = (): DateSearchOutcome =>
+    ({ ...outcomeOf(dated(9), noDate, { offsetYears: 9, track: 'floor' }), rule: { kind: 'read', style: 'guardrails', track: dated(7), facts: [] } }) as DateSearchOutcome
+
+  it('each stop year builds its own run: the style’s date on the full pass, the date as entered on its own', () => {
+    const headline = buildTableBase(WORKING, ruled(), 'headline')
+    expect(headline).toMatchObject({ kind: 'run', route: 'dated', track: 'full', stopOffsetYears: 7, stopFrom: 'answer' })
+    expect(headline.kind === 'run' && headline.params).toEqual(buildCandidateParams(input, 7, DATE_SEARCH_PATHS.final))
+    const entered = buildTableBase(WORKING, ruled(), 'entered')
+    expect(entered).toMatchObject({ kind: 'run', route: 'dated', track: 'floor', stopOffsetYears: 9, stopFrom: 'answer' })
+    expect(entered.kind === 'run' && entered.params).toEqual(buildCandidateParams(input, 9, DATE_SEARCH_PATHS.final))
+  })
+
+  it('a stop-year lever wins on both, each on its own spending track', () => {
+    const lever = { offsetYears: 8, leftOver: { fromPlan: undefined } }
+    for (const [which, track] of [['headline', 'full'], ['entered', 'floor']] as const) {
+      const base = buildTableBase(WORKING, ruled(), which, lever)
+      expect(base, which).toMatchObject({ kind: 'run', route: 'dated', track, stopOffsetYears: 8, stopFrom: 'lever' })
+      expect(base.kind === 'run' && base.params, which).toEqual(buildCandidateParams(input, 8, DATE_SEARCH_PATHS.final))
+    }
+  })
+
+  it('a call that names no stop year throws, the old shape with the what-if in its place included', () => {
+    const untyped = buildTableBase as unknown as (...args: readonly unknown[]) => unknown
+    expect(() => untyped(DEV_SEEDS.retired, undefined)).toThrow('say which stop year')
+    expect(() => untyped(WORKING, outcomeOf(noDate, noDate), { leftOver: { fromPlan: undefined } })).toThrow('say which stop year')
+  })
+
   it('the sources ride with the run they were grouped for', () => {
-    const base = buildTableBase(AE1, undefined)
+    const base = buildTableBase(AE1, undefined, 'entered')
     expect(base.kind === 'run' && base.sources).toEqual(accountSources(AE1))
   })
 })

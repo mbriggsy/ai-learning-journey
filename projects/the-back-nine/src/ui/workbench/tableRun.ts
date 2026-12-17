@@ -356,7 +356,7 @@ export function tableRunFor(answer: ModelAnswer): TableRun {
   if (answer.kind !== 'headline' && answer.kind !== 'date') return { kind: 'waiting' }
   if (answer.tier !== 'final') return { kind: 'waiting' }
   const draft = answer.draft
-  const base = buildTableBase(draft, answer.kind === 'date' ? answer.outcome : undefined)
+  const base = buildTableBase(draft, answer.kind === 'date' ? answer.outcome : undefined, 'entered')
   if (base.kind === 'withheld') return { kind: 'withheld', reason: base.reason }
   return { kind: 'run', key: answerKey(answer), ...tableRequestsOn(draft, base, draft) }
 }

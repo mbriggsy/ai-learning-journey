@@ -50,7 +50,7 @@ export async function prepare(seedName: string): Promise<Prepared> {
   const t0 = performance.now()
   const outcome = await runDateSearch(input, seed, { tier: 'final', shouldContinue: async () => true })
   const sweepMs = performance.now() - t0
-  const base = buildTableBase(draft, outcome)
+  const base = buildTableBase(draft, outcome, 'entered')
   if (base.kind !== 'run' || base.stopOffsetYears === undefined) {
     throw new Error(`${seedName}: no dated table base (${base.kind === 'withheld' ? base.reason : 'spine'})`)
   }

@@ -411,7 +411,7 @@ describe('the higher-inflation stress (the engine-stresses plan’s U6): the run
     const NO_DATE = { kind: 'dates', floor: noDate, lifestyle: noDate, tier: 'final', windowTopYears: DATE_OFFSET_WINDOW_TOP, seed: 1 } as DateSearchOutcome
     const hsa = (inflationShift?: number): readonly number[] => {
       // A date plan whose search found no date builds at the stop-year lever's offset: five working years here.
-      const base = buildTableBase(draft, NO_DATE, { leftOver, offsetYears: 5, ...(inflationShift !== undefined ? { inflationShift } : {}) })
+      const base = buildTableBase(draft, NO_DATE, 'entered', { leftOver, offsetYears: 5, ...(inflationShift !== undefined ? { inflationShift } : {}) })
       if (base.kind !== 'run') throw new Error(`[test setup] no run (${base.reason})`)
       return base.params.overlay!.accumulation!.contributionsByPerson[0]!.hsa!
     }
@@ -448,8 +448,8 @@ describe('the higher-inflation stress (the engine-stresses plan’s U6): the run
       ],
     }
     const leftOver = { fromPlan: undefined }
-    const lawBase = buildTableBase(draft, undefined, { leftOver })
-    const shiftedBase = buildTableBase(draft, undefined, { leftOver, inflationShift: S })
+    const lawBase = buildTableBase(draft, undefined, 'entered', { leftOver })
+    const shiftedBase = buildTableBase(draft, undefined, 'entered', { leftOver, inflationShift: S })
     if (lawBase.kind !== 'run' || shiftedBase.kind !== 'run') throw new Error('[test setup] no run')
     const law = lawBase.params
     const shifted = shiftedBase.params

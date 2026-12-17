@@ -163,7 +163,7 @@ Gap 9's U8, step 3: what does Retirement Details' Guardrails chart draw from the
 
 **Failure mode:** With a calculated rate, the steady gauge is constant by construction for every household. Half the chart's views carry no information about the plan, and any wording of them as relief or 'on plan' dresses up a tautology. This rhymes with insights 029 and 174. The words should say the rule never acts on a steady market for any plan.
 
-**Evidence:** spendingRule.ts:467-469 sets the scale to 1, and :566 runs the steady path at the plan as entered, so x reads 1.000 in every steady year on all four seeds (rows.txt). The table lane has only the steady and rough views (record.ts:295; tableRun). budgetguardrails steady draws 22% of savings by 2049 under that flat wall.
+**Evidence:** spendingRule.ts:467-469 sets the scale to 1, and :566 runs the steady path at the plan as entered, so x reads 1.000 in every steady year on all four seeds (rows.txt). The table lane has only the steady and rough views (record.ts:306; tableRun). budgetguardrails steady draws 22% of savings by 2049 under that flat wall.
 
 ### Attack 6 (low)
 
@@ -175,7 +175,7 @@ Gap 9's U8, step 3: what does Retirement Details' Guardrails chart draw from the
 
 **The most dangerous calm-but-wrong risk:** The 100% tick labelled 'the plan' (or 'matches a steady market') turns x into an on-plan meter. But x is spending over savings, so a household held at its essentials at 70% of planned spending, with savings 28% behind, draws a bar near 96%: 'about on plan' (dateguardrails rough 2046, rows.txt:175). Neither chart shows the savings gap. If the fit squeeze then drops the spending chart, or moves the held-at-essentials words into a tooltip, Briggsy reads 'on plan' in a year when both his savings and his lifestyle are far below it.
 
-**Could it break the consensus:** no. I tried every angle I could find and the form holds: A, B vetoed, the watched rate off the chart, the skip mark only on the spending chart, bars from 0. I also checked the engine-identity angle. The identity tool's table lane does not record the rule track (tableRun.ts:379-387; record.ts:295), so new test fields would not move it, and I dropped that attack. Four sub-decisions do NOT hold and must be amended before ruling. (1) Ban the absolute-load names: strain, load, leans. (2) The 100% tick must never say 'the plan'. (3) The spending chart is unconditional: the gauge never ships alone. (4) A ceiling rule for the unbounded tail, plus a measured one-frame fit, or a dated amendment, before the seat is ruled.
+**Could it break the consensus:** no. I tried every angle I could find and the form holds: A, B vetoed, the watched rate off the chart, the skip mark only on the spending chart, bars from 0. I also checked the engine-identity angle. The identity tool's table lane does not record the rule track (tableRun.ts:379-387; record.ts:306), so new test fields would not move it, and I dropped that attack. Four sub-decisions do NOT hold and must be amended before ruling. (1) Ban the absolute-load names: strain, load, leans. (2) The 100% tick must never say 'the plan'. (3) The spending chart is unconditional: the gauge never ships alone. (4) A ceiling rule for the unbounded tail, plus a measured one-frame fit, or a dated amendment, before the seat is ruled.
 
 ## Each seat's opening (whole)
 

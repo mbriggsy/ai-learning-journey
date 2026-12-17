@@ -106,7 +106,7 @@ describe('the plant reaches each builder (or every strip test below is vacuous)'
   it('the wrapped intake builders hand a rule over while the plant is on, and none while it is off', () => {
     plant.on = true
     expect(buildSpineParams(DEV_SEEDS.retired)?.spendingRule).toEqual(plant.rule)
-    const base = buildTableBase(DEV_SEEDS.retired, undefined)
+    const base = buildTableBase(DEV_SEEDS.retired, undefined, 'entered')
     expect(base.kind === 'run' && base.params.spendingRule).toEqual(plant.rule)
     plant.on = false
     expect(hasRule(buildSpineParams(DEV_SEEDS.retired)!)).toBe(false)

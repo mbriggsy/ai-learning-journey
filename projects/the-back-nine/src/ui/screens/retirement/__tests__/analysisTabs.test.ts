@@ -809,8 +809,8 @@ function realRuns(draft: ScenarioDraft, offsetYears: number, bundle?: readonly W
   if (applied !== undefined && !applied.ok) throw new Error(`refused: ${JSON.stringify(applied.refusal)}`)
   const base =
     applied === undefined
-      ? buildTableBase(draft, outcome)
-      : buildTableBase(applied.draft, outcome, {
+      ? buildTableBase(draft, outcome, 'entered')
+      : buildTableBase(applied.draft, outcome, 'entered', {
           ...(applied.stopOffsetYears !== undefined ? { offsetYears: applied.stopOffsetYears } : {}),
           leftOver: { fromPlan: carriedWorkingYearLeftOver(draft) },
         })

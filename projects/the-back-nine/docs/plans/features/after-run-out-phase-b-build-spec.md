@@ -295,6 +295,13 @@ U12 → U13 → U14 → U15a → U15b → U16 → U17 → U18. U12 and U13 need 
   - Fit arm, `mortgage` with Guardrails typed at 20%, rough, at his window and on the phone: `hcTextAudit` passes on both charts, the band's label is whole, the two charts' year ticks match, and a point is drawn in the plan's last year.
 - **Verification:** the unit tests pass; the new arm passes alone on Windows and was seen red with the label's side forced wrong; the charts are seen in a browser at both sizes on the planted 8% household and on the two long ones stop condition 3 is read on, `span` (33 years, with six legend items showing) and `early_claims` (36), planted as `b9-112-fix-build\look.mjs` did. Each commit says `engine identity: predicts none`.
 
+- **As built** (`58e378d56`, `862cba6e8`, 2026-12-16):
+  - The later years are one value, `RuleLater`, read once by `ruleLaterOf` and handed to the chart, the check's blank years and the key figure. U13 starts from it. `rdRuleSurvivorStep` lost its undrawn form: the dashed line reaches the plan's last year in every state that prints it.
+  - The skip words read "the money ran out the next year, which shows what it paid": with "that year" the sentence could be read as the year before. A run-out in the plan's last year says "In 2049 the rule makes no check", since "from 2049 on" promises more years.
+  - Seven fixtures gained lists, not five. `line_grows` cannot fail the top's test (its rows and its ask land on one $100,000 top), so the hand lane alone holds it.
+  - A3 holds typed through the drawer: out in 2038, the plan to 2052. The label's least room is 29 px, on the phone; the arm asks for 8, because "whole" alone passed with the label on the wrong side.
+  - For U17's read: where both sides run out in one year the round mark covers most of that year's level on the phone, and on `span` the area stands again at full height after six short years. The pair's two year scales sit up to 8 px apart at one age, as they did before.
+
 ### U13. The paragraph stops listing years
 
 - **Goal:** the key figure carries totals and reasons, and the drawing carries the years.

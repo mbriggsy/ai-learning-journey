@@ -8,12 +8,13 @@ import { cashFlowsView, type CashFlowsInput, type RunRows } from '../screens/ret
 import { analysisSides, type AnalysisInput } from '../screens/retirement/analysisRuns'
 import { comparisonsView, type ComparisonsChart } from '../screens/retirement/comparisonsView'
 import { retirementDetailsView } from '../screens/retirement/retirementDetailsView'
+import { ruleRowsOf } from '../screens/retirement/ruleChartView'
 import { savingsView } from '../screens/retirement/savingsView'
 import { claimsComparisonView, claimsSettledView, claimStrategies } from '../screens/retirement/socialSecurityView'
 import { healthCareView } from '../screens/retirement/healthCareView'
 import { stressView, type StressPageView } from '../screens/retirement/stressView'
-import { tableRunFor, type TableMeta, type ViewRequest } from '../workbench/tableRun'
-import { planReadingFor, whatIfRunFor } from '../workbench/whatIfRun'
+import { styleLaneFor, tableRunFor, type RuleLane, type TableMeta, type ViewRequest } from '../workbench/tableRun'
+import { planReadingFor, ruleYieldOf, whatIfRunFor, type PartView, type RuleYield } from '../workbench/whatIfRun'
 import { STYLED_ENTERED, STYLED_WORKING, UNSTYLED } from './styledAnswers'
 
 /**
@@ -409,16 +410,27 @@ describe('your plan beside a what-if', () => {
 })
 
 describe('the style’s own chart (Retirement Details), whose lead says where it starts', () => {
-  /** The chart off the style's own year lane, as the shell hands it over. */
+  /** One future of a lane through the engine, read as the shell and a what-if's slot read it. */
+  const partOf = (lane: RuleLane, v: 'steady' | 'rough'): PartView<RuleYield> => {
+    const view = lane.views[v]
+    if (view.kind !== 'run') throw new Error('[test setup] the lane was refused')
+    const value = ruleYieldOf({ kind: 'ok', value: simulate(view.request.params, view.request.seed, view.request.options) as never }, lane.meta)
+    if (value === null) throw new Error('[test setup] the lane’s run gave nothing')
+    return { kind: 'ready', value, answerKey: 'k1', updating: false }
+  }
+  /** The chart off a lane of the style, as the shell hands it over: beside your plan's own rows, which stop in the entered year. */
+  const viewOf = (answer: ModelAnswer, lane: RuleLane | undefined, future: 'steady' | 'rough' = 'steady') => {
+    if (lane === undefined) throw new Error('[test setup] no lane for the style')
+    const { views: _views, meta: _meta, ...facts } = lane
+    const input = tabs(answer, planOf(answer))
+    const rule = { ...facts, rows: ruleRowsOf(partOf(lane, 'steady'), partOf(lane, 'rough'), false) }
+    const v = retirementDetailsView({ ...input, future, compared: { ...input.compared, rule }, chart: 'rule:compared' })
+    if (v.kind !== 'guardrails' && v.kind !== 'floor-ceiling') throw new Error(`[test setup] ${JSON.stringify(v)}`)
+    return v
+  }
   const chartOf = (answer: ModelAnswer): string => {
     const run = tableRunFor(answer)
-    if (run.kind !== 'run' || run.rule === undefined) throw new Error('[test setup] no lane for the style')
-    const { views: lanes, ...facts } = run.rule
-    const input = tabs(answer, { rows: rowsOf(run.views.steady), meta: run.meta })
-    const rule = { ...facts, rows: { kind: 'ready', steady: rowsOf(lanes.steady), rough: null, meta: run.meta, updating: false, answerKey: 'k1' } } as const
-    const v = retirementDetailsView({ ...input, compared: { ...input.compared, rule }, chart: 'rule:compared' })
-    if (v.kind === 'words') throw new Error(`[test setup] ${v.words}`)
-    return JSON.stringify(v)
+    return JSON.stringify(viewOf(answer, run.kind === 'run' ? run.rule : undefined))
   }
 
   it('names the plan’s entered year only where the plan has no date without the style, in place of "your answer found no date"', () => {
@@ -429,5 +441,23 @@ describe('the style’s own chart (Retirement Details), whose lead says where it
     expect(only).not.toContain('Your answer found no date')
     expect(chartOf(STYLED_WORKING.onlyWithEdge.answer)).toContain('Without your Floor and Ceiling, your plan has no date in its window, so this chart has work stopping in 2036, the window’s last year.')
     for (const { answer } of [STYLED_WORKING.sooner, STYLED_WORKING.onlyWithEssentials]) expect(chartOf(answer)).not.toMatch(/In th(is|ese) charts?, work stops|without your Guardrails/)
+  })
+
+  it('off the lane at the headline year, its window, its market’s years and its line’s last year are that year’s, never those of the rows beside it', () => {
+    const walked = STYLED_WORKING.sooner.answer
+    expect(planOf(walked).meta.stopYear, '[test setup] the rows beside it').toBe(2035)
+    const headline = styleLaneFor(walked as Extract<ModelAnswer, { kind: 'date' }>, 'headline')
+    expect(viewOf(walked, headline).years).toEqual({ from: 2033, through: 2059 })
+    const rough = viewOf(walked, headline, 'rough')
+    expect(rough.years).toEqual({ from: 2033, through: 2059 })
+    for (const said of [notesOf(rough).join(' '), 'caption' in rough ? rough.caption : '']) {
+      expect(said).toContain('Work stops in 2033, which meets history’s 1973, the drop’s first year.')
+      expect(said).not.toContain('2035')
+    }
+    expect(rough.metrics.join(' ')).toContain('In 2033, the year work stops, savings are')
+    // `dip`'s Go-go line runs four years from the stop: 2033 as entered, 2031 with the style.
+    const dip = STYLED_WORKING.soonerEarlier.answer
+    expect(chartOf(dip)).toContain('Your “Go-go years” line ends after 2036')
+    expect(JSON.stringify(viewOf(dip, styleLaneFor(dip as Extract<ModelAnswer, { kind: 'date' }>, 'headline')))).toContain('Your “Go-go years” line ends after 2034')
   })
 })

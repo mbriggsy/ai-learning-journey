@@ -13,7 +13,7 @@ import { floorCeilingAtDefaults, guardrailsAtDefaults } from '@intake/spendingRu
 import { DEV_SEEDS } from '../../../devSeeds'
 import { copy, slots } from '../../../copy'
 import { formatDeltaDollar } from '../../../money'
-import { tableRunFor, type RuleLineEnd, type TableMeta, type TableView } from '../../../workbench/tableRun'
+import { tableRunFor, type RuleLaneMeta, type RuleLineEnd, type TableView } from '../../../workbench/tableRun'
 import { createWhatIfSlot, ruleYieldOf, whatIfSlotView, type PartView, type RuleYield } from '../../../workbench/whatIfRun'
 import { headlineAnswer } from '../../tax/__tests__/fixtures'
 import { endTotal, startTotal, type AnalysisInput, type RunSide } from '../analysisRuns'
@@ -61,7 +61,7 @@ function dated(draft: ScenarioDraft, offset: number): ModelAnswer {
 const answerOf = (key: string): ModelAnswer => (key === 'dateguardrails' ? dated(S[key]!, 7) : key === 'datencguardrails' ? dated(S[key]!, 0) : headlineAnswer(S[key]!))
 
 /** A seed's rule lane run through the engine, both futures, as the Shell reads it. */
-function ruleLaneOf(key: string, plant?: 'throw'): { readonly settings: SpendingRule; readonly rows: RuleRows; readonly meta: TableMeta; readonly answerKey: string; readonly lineEnds: readonly RuleLineEnd[]; readonly holdsStocks: boolean; readonly oneTimeYears: readonly number[]; readonly medicalBlank: boolean } {
+function ruleLaneOf(key: string, plant?: 'throw'): { readonly settings: SpendingRule; readonly rows: RuleRows; readonly meta: RuleLaneMeta; readonly answerKey: string; readonly lineEnds: readonly RuleLineEnd[]; readonly holdsStocks: boolean; readonly oneTimeYears: readonly number[]; readonly medicalBlank: boolean } {
   return laneFor(answerOf(key), key, plant)
 }
 
@@ -74,10 +74,10 @@ function laneFor(answer: ModelAnswer, key: string, plant?: 'throw'): ReturnType<
     const ask = run.rule.views[v]
     if (ask.kind === 'refused') throw new Error(`[test setup] ${key}: the ${v} future is refused`)
     const params = plant !== undefined && v === 'rough' ? { ...ask.request.params, _spendingRulePlant: { pathIndex: 0, fault: plant } } : ask.request.params
-    const y = ruleYieldOf({ kind: 'ok', value: simulate(params, ask.request.seed, ask.request.options) as never }, run.meta)
+    const y = ruleYieldOf({ kind: 'ok', value: simulate(params, ask.request.seed, ask.request.options) as never }, run.rule.meta)
     parts[v] = y === null ? { kind: 'error' } : { kind: 'ready', value: y, answerKey: run.key, updating: false }
   }
-  return { settings: run.rule.settings, rows: ruleRowsOf(parts.steady!, parts.rough!, false), meta: run.meta, answerKey: run.key, lineEnds: run.rule.lineEnds, holdsStocks: run.rule.holdsStocks, oneTimeYears: run.rule.oneTimeYears, medicalBlank: run.rule.medicalBlank }
+  return { settings: run.rule.settings, rows: ruleRowsOf(parts.steady!, parts.rough!, false), meta: run.rule.meta, answerKey: run.key, lineEnds: run.rule.lineEnds, holdsStocks: run.rule.holdsStocks, oneTimeYears: run.rule.oneTimeYears, medicalBlank: run.rule.medicalBlank }
 }
 
 const LANES = new Map<string, ReturnType<typeof ruleLaneOf>>()
@@ -2076,7 +2076,7 @@ describe('the plan as entered runs out on the chart: the dashed line draws what 
     // asks for $60,000, $60,000, $41,600, $55,000 and $55,000 from year 4 on.
     const asked = [60_000, 60_000, 41_600, 55_000, 55_000]
     const lineEnds = [{ name: 'Travel', lastYear: year(5) }]
-    const of = (facts: object, meta: TableMeta = { ...META, route: 'spine' }, ends = lineEnds) => {
+    const of = (facts: object, meta: RuleLaneMeta = { ...META, route: 'spine' }, ends = lineEnds) => {
       const rows = { ...fixtureRows([...drawn, out(4)]), enteredLivingFromRuleRunOut: both({ fromYear: year(4), living: asked }), ruleLivingFromRunOut: both({ fromYear: year(4), living: [30_000, 10_000, 10_000, 10_000, 10_000] }), meta, ...facts }
       const g = guard({ ...inputOf(GUARDRAILS, rows, 'steady'), lineEnds: ends })
       const fc = floorCeilingChart({ ...inputOf(FC, rows, 'steady'), lineEnds: ends })!
@@ -2092,10 +2092,10 @@ describe('the plan as entered runs out on the chart: the dashed line draws what 
     expect(of(ended(5))).toEqual([`Your “Travel” line ends after ${year(5)}, so in ${year(6)} the spending you entered steps down to $41,600; the dashed line shows what each year paid.`])
     expect(of(ended(6))).toEqual([`Your “Travel” line ends after ${year(5)}, so in ${year(6)} the spending as entered steps down to $41,600.`])
     // The first death in that same year: one note, the death's.
-    const until = (t: number): TableMeta => ({ ...META, route: 'spine', people: META.people.map((p, i) => (i === 0 ? p : { ...p, lastAge: p.currentAge + t })) })
+    const until = (t: number): RuleLaneMeta => ({ ...META, route: 'spine', people: META.people.map((p, i) => (i === 0 ? p : { ...p, lastAge: p.currentAge + t })) })
     expect(of(lasts, until(5))).toEqual([`In ${year(6)} one of you is on your own, so the spending as entered steps down to $41,600 that year, your plan’s figure for one person.`])
     // A household of one, its line ending the year before the rule's run-out: no row says who is living from there on.
-    const one: TableMeta = { ...META, route: 'spine', people: META.people.slice(0, 1) }
+    const one: RuleLaneMeta = { ...META, route: 'spine', people: META.people.slice(0, 1) }
     const alone = drawn.map((r) => ({ ...r, alive: [true] }) as LedgerYearRow)
     const rows = { ...fixtureRows([...alone, { ...out(4), alive: [true] } as LedgerYearRow]), ...laneAfter(4, null), enteredLivingFromRuleRunOut: both({ fromYear: year(4), living: [41_600, 41_600, 41_600] }), meta: one }
     expect(guard({ ...inputOf(GUARDRAILS, rows, 'steady'), lineEnds: [{ name: 'Travel', lastYear: year(3) }] }).spendNotes.filter((n) => n.includes('line ends'))).toEqual([
@@ -2104,7 +2104,7 @@ describe('the plan as entered runs out on the chart: the dashed line draws what 
   })
 
   it('a first death whose ask stays level is said where what was paid steps down: by the dashed line’s plan after its own run-out, by the rule after its own while that plan still has money', () => {
-    const until = (t: number): TableMeta => ({ ...META, route: 'spine', people: META.people.map((p, i) => (i === 0 ? p : { ...p, lastAge: p.currentAge + t })) })
+    const until = (t: number): RuleLaneMeta => ({ ...META, route: 'spine', people: META.people.map((p, i) => (i === 0 ? p : { ...p, lastAge: p.currentAge + t })) })
     const deaths = (v: { readonly spendNotes: readonly string[] }) => v.spendNotes.filter((n) => n.includes('on your own'))
     // The rule lasts, the plan as entered is out in year 1 and asks for $60,000 throughout: year 3, the first on one's own,
     // paid $12,300 after $22,600, or 1 cent less than the year before, or just as much.
@@ -2231,9 +2231,9 @@ describe('a figure entered for two is never credited to the household as typed f
   const out = (t: number): LedgerYearRow => ({ ...ROW(t, {}), ranOut: true }) as LedgerYearRow
   const drawn = [0, 1, 2].map((t) => ROW(t, { test: TEST(1), livingTaken: 70_000 }))
   /** The fixture's couple with the second of them living through year `t`. */
-  const until = (t: number): TableMeta => ({ ...META, route: 'spine', people: META.people.map((p, i) => (i === 0 ? p : { ...p, lastAge: p.currentAge + t })) })
+  const until = (t: number): RuleLaneMeta => ({ ...META, route: 'spine', people: META.people.map((p, i) => (i === 0 ? p : { ...p, lastAge: p.currentAge + t })) })
   /** The rule out in year 3, the plan's last year 6; the plan as entered lasts, or ran out in year 4. */
-  const lost = (meta: TableMeta, asked: readonly number[], enteredOut: 4 | null = null) => ({
+  const lost = (meta: RuleLaneMeta, asked: readonly number[], enteredOut: 4 | null = null) => ({
     ...fixtureRows([...drawn, out(3)]),
     ...laneAfter(3, enteredOut),
     meta,
@@ -2264,7 +2264,7 @@ describe('a figure entered for two is never credited to the household as typed f
   })
 
   it('the rule out in the plan’s last year: the one-year form says the plan’s figure for one too (the last review, 2026-12-16)', () => {
-    const one = (meta: TableMeta) => said(guard(inputOf(GUARDRAILS, { ...lost(meta, [51_500]), ruleLivingFromRunOut: both({ fromYear: year(3), living: [30_000] }) }, 'steady')))
+    const one = (meta: RuleLaneMeta) => said(guard(inputOf(GUARDRAILS, { ...lost(meta, [51_500]), ruleLivingFromRunOut: both({ fromYear: year(3), living: [30_000] }) }, 'steady')))
     expect(one(until(2))).toContain(`In the plan’s last year, ${year(3)}, your plan has about $52,000 for one of you. With Guardrails the money runs out that year,`)
     expect(one(until(40))).toContain(`In the plan’s last year, ${year(3)}, the spending you entered is about $52,000. With Guardrails`)
     // The engine's own household: budgetguardrails at a typed 6%, steady, out in 2049, Alex alone since 2043.
@@ -2328,7 +2328,7 @@ describe('the key figure’s close, with the years drawn: the plan’s last year
   const BILLS = 'your other income is no more than that year’s tax, health costs and any loan payments, and what the year falls short by isn’t worked out here.'
   const WHY = `In a year that leaves nothing, ${BILLS}`
   /** The couple with the second of them living through year `t`. */
-  const until = (t: number): TableMeta => ({ ...META, route: 'spine', people: META.people.map((p, i) => (i === 0 ? p : { ...p, lastAge: p.currentAge + t })) })
+  const until = (t: number): RuleLaneMeta => ({ ...META, route: 'spine', people: META.people.map((p, i) => (i === 0 ? p : { ...p, lastAge: p.currentAge + t })) })
 
   it('the lowest later figure joins the last year’s sentence: once where both sides print alike, the run-out year among the years it reads; where one side alone is out, by that side’s name', () => {
     // Out in year 3 ($30,000), nothing in years 4 and 5, then $12,300, and $40,000 in the plan's last year, 7.

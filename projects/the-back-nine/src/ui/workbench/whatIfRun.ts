@@ -14,10 +14,10 @@
  * half-edited live draft would carry inputs the store never committed, insight 159) and the LIVE draft's seed (a
  * household's first answer carries none: `recompute` captures the draft before `ensureSeed` mints it). The bundle is
  * applied to a copy (`applyBundle`) and compiled by the plan's own table base (`buildTableBase`, with the stop-year
- * lever's offset and the plan's left-over credit): that one compile is the what-if's many-futures run (2,000 paths on
- * the spine, the committed curve's 16,000-path candidate on the date route), and its one named future is the rows,
- * through the core the plan's table uses (`tableRequestsOn`). The track is always the plan's (KTD12): it picks the
- * reading (the floor pass's survival or the full one's) and `ledgerTrack` for the rows, never what is run.
+ * lever's offset and the plan's left-over credit), once for each of the copy's two runs ({@link copyBasesFor}): the
+ * many-futures run (2,000 paths on the spine, the committed curve's 16,000-path candidate on the date route), and the rows'
+ * one named future, through the core the plan's table uses (`tableRequestsOn`). The track is always the plan's (KTD12): it
+ * picks the reading (the floor pass's survival or the full one's) and `ledgerTrack` for the rows, never what is run.
  * KTD11's check sits here: the plan's and the what-if's many-futures parameters must match on paths, horizon and the
  * number of people, on the same seed, or the builder refuses by name before any request.
  *
@@ -51,10 +51,15 @@
  * rides the many-futures run alone: the two table lanes strip in {@link tableRequestsOn} and the health line's plan run is
  * the plan as entered, so no row pairs the rule's spending with the plan's balances (insight 056). A run that carries a
  * rule adds `|rule` to its key, so a stripped run's late result on the same bundle never renders as the kept run's.
+ *
+ * THE TWO YEARS (the headline plan's KTD5). While someone works, keeping the style also says which of the plan's two stop
+ * years a copy's ring runs at (`stopYears.ts`): the headline year with it, the entered year without it, so every copy runs at
+ * the entered year while the one core strips the date route's. Its rows stay at the entered year either way, and everything
+ * the ring is held against moves with it ({@link planBaseBeside}). The key needs no year: the answer and the bundle fix both.
  */
 import { applyBundle, type WhatIfRefusal } from '@intake/whatIf'
 import { buildTableBase, carriedWorkingYearLeftOver, type TableBase } from '@intake/intakeMap'
-import { datedOffset, stopYearsOf, type StopYear } from '@intake/stopYears'
+import { datedOffset, stopYearsOf, type StopYear, type StopYearWhich } from '@intake/stopYears'
 import { DATE_SEARCH_PATHS, offsetReading } from '@engine/dateSearch'
 import { engineRunLane, type EngineRunRequest, type Lane, type LaneResult } from '@store/runLanes'
 import { draftIdentityKey, type ModelAnswer, type ScenarioDraft } from '@store/memoryModel'
@@ -81,19 +86,20 @@ import {
 import { composeDateSplit, type DateSplitView } from '../dateSplit'
 import { readingCount } from '../readingCount'
 import { unbuiltCauseOf, type UnreadCause } from '../ruleFigures'
-import { answerKey, tableRequestsOn, withEnteredStop, type RuleLane, type TableMeta, type TableRun, type TableView, type ViewRequest } from './tableRun'
+import { answerKey, ruleLaneOn, tableRequestsOn, withEnteredStop, type RuleLane, type RuleLaneMeta, type TableMeta, type TableRun, type TableView, type ViewRequest } from './tableRun'
 
 /**
- * What one future's RULE LANE run yields (map gap 9's U8; KTD6, KTD8): the rule-track rows with the meta of the compile
- * that produced them; or `unread`, the rule's pass failed in that run (it returns no rule-track rows, and the rule's own
- * reading says why), so the chart shows R16's unread words and never "the rule did not fire"; or `refused`, the rough
- * market refused by name (a correlated market), so the chart's tops read the steady future alone.
+ * What one future's RULE LANE run yields (map gap 9's U8; KTD6, KTD8): the rule-track rows with the lane's own meta, the
+ * facts of the compile that produced them ({@link RuleLaneMeta}), never the table's; or `unread`, the rule's pass failed in
+ * that run (it returns no rule-track rows, and the rule's own reading says why), so the chart shows R16's unread words and
+ * never "the rule did not fire"; or `refused`, the rough market refused by name (a correlated market), so the chart's tops
+ * read the steady future alone.
  */
 export type RuleYield =
   | {
       readonly kind: 'rows'
       readonly rows: readonly LedgerYearRow[]
-      readonly meta: TableMeta
+      readonly meta: RuleLaneMeta
       /** The plan as entered's run-out year in this same run, a calendar year, or null where it lasts (U10's second read,
        *  B-H2): the run's one path's `distribution.depletionYears[0]`, the ENTERED pass's (a rule-track run records the
        *  rule's pass in its rows and the entered pass in its depletion years; `simulate.ts` hands that same year to the
@@ -122,7 +128,7 @@ export type RuleYield =
 
 /** One rule-lane result read: its rows, the unread reading (a run that landed with no rows and the rule unread), or null
  *  (a calm error: the engine refused the run, or it landed with neither). */
-export function ruleYieldOf(res: Exclude<LaneResult<SimulationResult>, { kind: 'superseded' }>, meta: TableMeta): RuleYield | null {
+export function ruleYieldOf(res: Exclude<LaneResult<SimulationResult>, { kind: 'superseded' }>, meta: RuleLaneMeta): RuleYield | null {
   if (res.kind !== 'ok') return null
   const rows = res.value.distribution.ledgerRows
   if (rows !== undefined && rows.length > 0) {
@@ -205,8 +211,9 @@ type TableWithheldReason = Extract<TableRun, { kind: 'withheld' }>['reason']
  * rules, Analysis prints each side's lifetime health cost beside the odds, so the plan's figure must come off the same
  * futures as the what-if's. All retired: the committed spine run kept its futures, so its figure is read off them (no
  * run; `plan` is undefined where that run carried no tax surfaces). Working: the committed answer keeps only its curve,
- * so the plan's own candidate at its base offset runs on the plan's seed (`planRun`, the same compile the empty bundle
- * makes); this line is that run's one reader, and nothing else in the slot waits for it.
+ * so the plan's own candidate runs on the plan's seed (`planRun`), at the stop year the what-if's ring runs at without a lever
+ * ({@link planBaseBeside}), or the line would compare premiums from two different years and blame the rules; this line is
+ * that run's one reader, and nothing else in the slot waits for it.
  */
 export type PlanHealth =
   | { readonly kind: 'known'; readonly plan: number | undefined }
@@ -281,18 +288,22 @@ export type CopyRun<R> =
       readonly key: string
       readonly answerKey: string
       readonly bundleKey: string
+      /** The pass the many-futures run is read off ({@link CopyBases.ring}); the rows' own is their meta's. */
       readonly track: 'full' | 'floor'
-      /** The plan's many-futures reading: the store's own, no run. */
+      /** The plan's many-futures reading at that run's own stop year without a lever ({@link planBaseBeside}): the store's
+       *  own, no run. */
       readonly plan: WhatIfReading
       /** The what-if's many-futures run, and the offset it reads at (the date route; absent on the spine). */
       readonly many: EngineRunRequest
       readonly offsetYears?: number
-      /** The what-if's rows: the meta and the two named futures' requests, from the plan's table core. */
+      /** The what-if's rows: the meta and the two named futures' requests, from the plan's table core
+       *  ({@link CopyBases.tables}). */
       readonly meta: TableMeta
       readonly views: Readonly<Record<TableView, ViewRequest>>
       /** The plan's side of the health line (present only where the bundle tries the subsidy rules, {@link triesSubsidyRules}). */
       readonly health?: PlanHealth
-      /** The copy's rule lane (U8, `tableRun.ts`' {@link RuleLane}): present only where this run carries the rule. */
+      /** The copy's rule lane (U8, `tableRun.ts`' {@link RuleLane}): present only where its rows' base carries the rule
+       *  ({@link CopyBases.tables}), so never while someone works. */
       readonly rule?: RuleLane
     }
   | { readonly kind: 'refused'; readonly key: string; readonly bundleKey: string; readonly refusal: R | RunnerRefusal }
@@ -583,6 +594,27 @@ export function whatIfReading(
   return { kind: 'offset', reading: offsetReading({ offsetYears, survivalFraction }, DATE_SEARCH_PATHS.final), track }
 }
 
+/** One still-working run read with the copy's spending style, at the stop year it ran at; `unread`, the style's pass failed in
+ *  that run. */
+export type RuledOffset =
+  | { readonly kind: 'read'; readonly reading: Extract<WhatIfReading, { kind: 'offset' }>; readonly facts: SpendingRuleFacts }
+  | { readonly kind: 'unread'; readonly style: SpendingStyleKind }
+
+/**
+ * {@link RuledOffset} off one run, or undefined where it carried no style. The count is the date search's own statistic
+ * ({@link offsetReading}) over the style's survival, the one your plan's own curve with the style is read in, at the same
+ * path count; never `ruleSummary.headline`, the count as an all-retired plan's is taken. A style spends from the full
+ * budget, so the reading is the full track's. The facts are the run's own, as the engine reduced them.
+ */
+export function ruledOffset(result: SimulationResult, offsetYears: number): RuledOffset | undefined {
+  const pass = result.distribution.rule
+  const summary = result.ruleSummary
+  if (pass === undefined || summary === undefined) return undefined
+  if ('unread' in pass || summary.kind === 'unread') return { kind: 'unread', style: summary.style }
+  const reading = offsetReading({ offsetYears, survivalFraction: pass.survivalFraction }, DATE_SEARCH_PATHS.final)
+  return { kind: 'read', reading: { kind: 'offset', reading, track: 'full' }, facts: summary.facts }
+}
+
 /** The offset the plan's own run is built at on the date route (`buildTableBase`'s: the band's, or the window top), the run
  *  a what-if without a stop lever compiles at (`copyRunFor`'s `planOffsetYears`). Gap 6's U7: the tray's line offers,
  *  its wait words and Apply's line check read it too, so the row, the reading and Apply judge one run. `undefined` on the
@@ -601,20 +633,85 @@ export function whatIfRunFor(answer: ModelAnswer, liveSeed: number | undefined, 
   return copyRunFor(answer, liveSeed, whatIfBundleKey(bundle, balancesYear, answer), (draft, planOffsetYears) => applyBundle(draft, bundle, balancesYear, planOffsetYears), triesSubsidyRules(bundle), keepRule)
 }
 
+/** The answer a copy is made from. */
+type CopiedAnswer = Extract<ModelAnswer, { kind: 'headline' | 'date' }>
+type RunBase = Extract<TableBase, { kind: 'run' }>
+
+const outcomeOf = (answer: CopiedAnswer): DateSearchOutcome | undefined => (answer.kind === 'date' ? answer.outcome : undefined)
+
+/**
+ * YOUR PLAN'S OWN RUN BESIDE A COPY: at the headline year where the copy keeps its spending style, at the entered year where
+ * it doesn't, the year the copy's ring runs at when no lever moves it. Everything the ring is held against is read off this
+ * one base, so nothing beside it stops in another year: your plan's reading, its lifetime health cost, the offset the copy's
+ * writer is handed, and KTD11's check of the futures the two share.
+ */
+export const planBaseBeside = (answer: CopiedAnswer, keepStyle: boolean): TableBase => buildTableBase(answer.draft, outcomeOf(answer), keepStyle ? 'headline' : 'entered')
+
+/** The bases a copy's two runs are built on ({@link copyBasesFor}), or why it has none. */
+export type CopyBases =
+  | {
+      readonly kind: 'bases'
+      /** The many-futures run's, which the ring reads. */
+      readonly ring: RunBase
+      /** The rows': the two table views', their meta's, and the copy's rule lane's where it has one. */
+      readonly tables: RunBase
+    }
+  | { readonly kind: 'withheld'; readonly reason: TableWithheldReason }
+
+/**
+ * A COPY'S TWO RUNS, compiled from ONE applied copy, so the two can't refuse differently. While someone works:
+ *
+ *  - `ring`: the headline year, with the copy's own style. `tables`: the entered year, as entered. Rows drawn at the headline
+ *    year would show an early stop with none of the cuts that make it possible. They carry no rule, so a still-working copy
+ *    has no rule lane.
+ *  - A stop-year lever wins on both, on the headline's spending track: one year on the full budget beside the same year on the
+ *    essentials would be two plans.
+ *  - Where the headline is the essentials' own date, both are that one date's run without the style: your plan's ring is read
+ *    on the essentials there, so a copy's is too.
+ *
+ * Where the caller drops the style (`keepStyle` false) both are the entered year's run, as entered. All retired, there is
+ * one run and no year: both are it, its style kept where the caller keeps it (`tableRequestsOn` builds the rule lane from it
+ * and strips the table's own views).
+ *
+ * The copy's params edit reaches both, and the style is dropped after it, so no edit can carry one into a run without it.
+ */
+export function copyBasesFor(answer: CopiedAnswer, applied: Extract<DraftCopy<never>, { ok: true }>, keepStyle: boolean): CopyBases {
+  const { editParams, inflationShift, stopOffsetYears: lever } = applied
+  const whatIf = {
+    ...(lever !== undefined ? { offsetYears: lever } : {}),
+    leftOver: { fromPlan: carriedWorkingYearLeftOver(answer.draft) },
+    ...(inflationShift !== undefined ? { inflationShift } : {}),
+  }
+  const compiled = (which: StopYearWhich): TableBase => {
+    const base = buildTableBase(applied.draft, outcomeOf(answer), which, whatIf)
+    return base.kind === 'withheld' || editParams === undefined ? base : { ...base, params: editParams(base.params) }
+  }
+  const asEntered = (base: RunBase): RunBase => ({ ...base, params: planAsEntered(base.params) })
+  const both = (base: RunBase): CopyBases => ({ kind: 'bases', ring: base, tables: base })
+
+  const ring = compiled(keepStyle ? 'headline' : 'entered')
+  if (ring.kind === 'withheld') return ring
+  if (!keepStyle || ring.track === 'floor') return both(asEntered(ring))
+  if (ring.route === 'spine') return both(ring)
+  const tables = lever === undefined ? compiled('entered') : ring
+  return tables.kind === 'withheld' ? tables : { kind: 'bases', ring, tables: asEntered(tables) }
+}
+
 /**
  * THE ONE CORE every slot's requests come from (the what-if's bundle, RC11's stresses): the committed FINAL answer's draft
- * copied by `makeCopy`, compiled by the plan's own table base on the plan's futures, the plan's reading off the committed
- * answer (no run), KTD11's check, and the key (`bundleKey` names the copy; the answer's key joins it). `health` asks for
- * the health line's plan side (the what-if's subsidy-rules bundle only). `keepRule` asks the many-futures run to keep the
- * copy's spending rule; false, every run is the plan as entered (the header's THE SPENDING RULE).
+ * copied by `makeCopy`, compiled by the plan's own table base on the plan's futures ({@link copyBasesFor}), the plan's
+ * reading off the committed answer (no run), KTD11's check, and the key (`bundleKey` names the copy; the answer's key joins
+ * it). `health` asks for the health line's plan side (the what-if's subsidy-rules bundle only). `keepRule` asks the
+ * many-futures run to keep the copy's spending rule, at the year the plan is read with it; false, every run is the plan as
+ * entered (the header's THE SPENDING RULE).
  */
 export function copyRunFor<R extends { readonly kind: string }>(
   answer: ModelAnswer,
   liveSeed: number | undefined,
   bundleKey: string,
-  /** `planOffsetYears`: the offset the plan's own table base was built at (the date route's band, or the window top), the
-   *  run a copy without a stop lever compiles at. `planParams`: that base's built params, for a writer whose refusal reads
-   *  the plan as compiled (the market drops read its stock share; the engine-stresses plan's KTD7). Never written. */
+  /** `planOffsetYears`: the offset the plan's own run beside the copy is built at ({@link planBaseBeside}), the one a copy
+   *  without a stop lever is read at. `planParams`: that base's built params, for a writer whose refusal reads the plan as
+   *  compiled (the market drops read its stock share; the engine-stresses plan's KTD7). Never written. */
   makeCopy: (draft: ScenarioDraft, planOffsetYears: number | undefined, planParams: SimulationParams) => DraftCopy<R>,
   health: boolean,
   keepRule: boolean,
@@ -628,40 +725,31 @@ export function copyRunFor<R extends { readonly kind: string }>(
   const aKey = answerKey(answer)
   const key = `${aKey}|${bundleKey}`
   const refused = (refusal: R | RunnerRefusal): Run => ({ kind: 'refused', key: `${key}|${refusal.kind}`, bundleKey, refusal })
-  const outcome = answer.kind === 'date' ? answer.outcome : undefined
-  const planBase = buildTableBase(answer.draft, outcome, 'entered')
+  // On the date route no copy keeps its style (gap 9's U7, R12): no what-if side there shows a reading taken with one.
+  // Decided here, in the one core, so the tray's run, a kept what-if's and Apply's key check all agree.
+  const keep = keepRule && answer.kind !== 'date'
+  const planBase = planBaseBeside(answer, keep)
   if (planBase.kind === 'withheld') {
     return { kind: 'withheld', key: `${aKey}|withheld:${planBase.reason}|${bundleKey}`, bundleKey, reason: planBase.reason }
   }
   if (liveSeed === undefined) return refused({ kind: 'no-seed' })
   const applied = makeCopy(answer.draft, planBase.stopOffsetYears, planBase.params)
   if (!applied.ok) return refused(applied.refusal)
-  const built = buildTableBase(applied.draft, outcome, 'entered', {
-    ...(applied.stopOffsetYears !== undefined ? { offsetYears: applied.stopOffsetYears } : {}),
-    leftOver: { fromPlan: carriedWorkingYearLeftOver(answer.draft) },
-    ...(applied.inflationShift !== undefined ? { inflationShift: applied.inflationShift } : {}),
-  })
-  if (built.kind === 'withheld') {
-    return { kind: 'withheld', key: `${aKey}|withheld:${built.reason}|${bundleKey}`, bundleKey, reason: built.reason }
+  const bases = copyBasesFor(answer, applied, keep)
+  if (bases.kind === 'withheld') {
+    return { kind: 'withheld', key: `${aKey}|withheld:${bases.reason}|${bundleKey}`, bundleKey, reason: bases.reason }
   }
-  // The copy's params edit (KTD1 of the engine-stresses plan), before KTD11's check and every request below.
-  const edited = applied.editParams === undefined ? built : { ...built, params: applied.editParams(built.params) }
-  // Map gap 9 (KTD10): a copy's many-futures run is the plan as entered unless the caller asks to keep the rule, decided
-  // after the edit (so no stress's edit can carry a rule in). The table lanes strip in `tableRequestsOn` either way. With no
-  // rule the base is the one built, unchanged, and the key is the key it always was.
-  // On the date route no copy keeps it (gap 9's U7, R12): a what-if side there shows no rule reading (it runs at one stop
-  // year, never the sweep the rule's date is read from), so a kept rule pass cost search time and nothing read it. Decided
-  // here, in the one core, so the tray's run, a kept what-if's and Apply's key check all agree.
-  const keep = keepRule && answer.kind !== 'date'
-  const carries = keep && 'spendingRule' in edited.params
-  const base = 'spendingRule' in edited.params && !keep ? { ...edited, params: planAsEntered(edited.params) } : edited
-  const runKey = carries ? `${key}|rule` : key
+  const { ring, tables } = bases
+  const runKey = 'spendingRule' in ring.params ? `${key}|rule` : key
   const plan = planReading(answer, planBase)
   if (plan === null) return { kind: 'withheld', key: `${aKey}|withheld:no-date-answer|${bundleKey}`, bundleKey, reason: 'no-date-answer' }
-  const differ = futuresDiffer(planBase.params, plan.seed, base.params, liveSeed)
+  // The ring against the plan's run at the ring's own year, the run your plan's reading beside it came from. The rows need no
+  // check: each is one named future, with no draw to share.
+  const differ = futuresDiffer(planBase.params, plan.seed, ring.params, liveSeed)
   if (differ !== null) return refused({ kind: 'futures-differ', field: differ })
-  // The rule lane rides only where this run carries the rule (`base` kept it): a stripped copy has none (KTD10).
-  const { meta, views, rule } = tableRequestsOn(applied.draft, base, answer.draft)
+  const { meta: tableMeta, views, rule } = tableRequestsOn(applied.draft, tables, answer.draft)
+  // Why the copy's rows stop in the plan's year, off the plan's own answer and style, whatever style the copy holds.
+  const meta = withEnteredStop(tableMeta, answer)
   // The spine's committed run kept its futures (a test's hand-built answer may carry none: no figure, never a guess).
   const planHealth: PlanHealth | undefined = !health
     ? undefined
@@ -673,17 +761,16 @@ export function copyRunFor<R extends { readonly kind: string }>(
     key: runKey,
     answerKey: aKey,
     bundleKey,
-    track: base.track,
+    track: ring.track,
     plan: plan.reading,
     // The spine's run asks for the survivor surface too (a parallel observed surface: it perturbs no draw, so the count
     // is byte-identical to the run without it), so the what-if half reads its survivor row as the plan's half does.
-    many: { params: base.params, seed: liveSeed, ...(base.stopOffsetYears === undefined ? { options: { survivorConditioned: true } } : {}) },
-    ...(base.stopOffsetYears !== undefined ? { offsetYears: base.stopOffsetYears } : {}),
-    // Why the copy stops in the plan's year, off the plan's own answer and style, whatever style the copy holds.
-    meta: withEnteredStop(meta, answer),
+    many: { params: ring.params, seed: liveSeed, ...(ring.stopOffsetYears === undefined ? { options: { survivorConditioned: true } } : {}) },
+    ...(ring.stopOffsetYears !== undefined ? { offsetYears: ring.stopOffsetYears } : {}),
+    meta,
     views,
     ...(planHealth !== undefined ? { health: planHealth } : {}),
-    ...(rule !== undefined ? { rule } : {}),
+    ...(rule !== undefined ? { rule: ruleLaneOn(rule, meta) } : {}),
   }
 }
 
@@ -704,6 +791,10 @@ export interface ReadingPair {
   readonly whatIf: WhatIfReading
   /** The what-if run's extra readings on the spine (absent on the date route). */
   readonly extras?: HeadlineExtras
+  /** Still working: the same run read with the copy's spending style ({@link ruledOffset}), so `whatIf`, the count without
+   *  it, and this one come from one run. Absent where that run carried no style, and all retired ({@link HeadlineExtras}'
+   *  own `rule`). Its reading and its facts alone: a balance here would light a balance bar on one half. */
+  readonly ruled?: RuledOffset
   /** The what-if run's lifetime health cost ({@link lifetimeHealthMedianReal}), on both routes; read only where the bundle
    *  tries the subsidy rules, and absent where the run carried no tax surfaces. */
   readonly whatIfHealthReal?: number
@@ -823,6 +914,7 @@ export function createCopySlot<A, R>(lanes: CopySlotLanes, build: (answer: Model
         if (res.kind === 'superseded') return
         const whatIf = res.kind === 'ok' ? whatIfReading(res.value, run.track, run.offsetYears) : null
         const extras = res.kind === 'ok' && run.offsetYears === undefined ? headlineExtras(res.value) : undefined
+        const ruled = res.kind === 'ok' && run.offsetYears !== undefined ? ruledOffset(res.value, run.offsetYears) : undefined
         const health = res.kind === 'ok' && run.health !== undefined ? lifetimeHealthMedianReal(res.value.distribution.taxAware) : undefined
         const healthRanOut = res.kind === 'ok' && health !== undefined && res.value.distribution.depletionYears.some(isDepleted)
         set({
@@ -832,7 +924,7 @@ export function createCopySlot<A, R>(lanes: CopySlotLanes, build: (answer: Model
               : {
                   ...tag,
                   kind: 'ok',
-                  value: { plan: run.plan, whatIf, ...(extras !== undefined ? { extras } : {}), ...(health !== undefined ? { whatIfHealthReal: health, whatIfHealthRanOut: healthRanOut } : {}) },
+                  value: { plan: run.plan, whatIf, ...(extras !== undefined ? { extras } : {}), ...(ruled !== undefined ? { ruled } : {}), ...(health !== undefined ? { whatIfHealthReal: health, whatIfHealthRanOut: healthRanOut } : {}) },
                 },
         })
       })
@@ -878,7 +970,7 @@ export function createCopySlot<A, R>(lanes: CopySlotLanes, build: (answer: Model
           }
           void lane.request(view.request).then((res) => {
             if (res.kind === 'superseded') return
-            const y = ruleYieldOf(res, run.meta)
+            const y = ruleYieldOf(res, rule.meta)
             deliver(y === null ? { ...tag, kind: 'error' } : { ...tag, kind: 'ok', value: y })
           })
         }

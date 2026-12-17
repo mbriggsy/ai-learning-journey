@@ -17,7 +17,7 @@
  */
 import { buildTableBase, workingYearLeftOverShownState, type AccountSources, type TableBase } from '@intake/intakeMap'
 import { workingYearStateTaxReading } from '@intake/workingYearQuote'
-import { enteredStopOf, type EnteredStop } from '@intake/stopYears'
+import { enteredStopOf, type EnteredStop, type StopYearWhich } from '@intake/stopYears'
 import { LEFT_OVER_CARRIES, type LeftOverShownState } from '@intake/workingYearLeftOverState'
 import { steadyFuture } from '@engine/simulate'
 import { roughFuture } from '@engine/reference/roughSequence'
@@ -229,6 +229,14 @@ export const oneTimeItemName = (item: OneTimeItemMeta): string => ONE_TIME_ITEM_
 /** One view's request, or the rough market's refusal by name (a market whose correlation is not 0). */
 export type ViewRequest = { readonly kind: 'run'; readonly request: EngineRunRequest } | { readonly kind: 'refused'; readonly reason: string }
 
+declare const ruleLaneFacts: unique symbol
+/**
+ * The facts of the run a {@link RuleLane}'s rows came from: the whole {@link TableMeta} of the base that lane was built on.
+ * A type of its own, so a reader of the lane's rows that is handed the table's meta does not compile: while someone works the
+ * two can stop in different years, on different spending. Made by {@link ruleLaneOn} alone.
+ */
+export type RuleLaneMeta = TableMeta & { readonly [ruleLaneFacts]: true }
+
 /**
  * A carried side's RULE LANE (map gap 9's U8; KTD8, KTD10): the same two named futures as the table's own views, on the
  * `'rule'` ledger track, on params that KEEP the spending rule, read only by Retirement Details' two rule charts (R20,
@@ -237,6 +245,9 @@ export type ViewRequest = { readonly kind: 'run'; readonly request: EngineRunReq
  * its ages, starting rate and shares. ABSENT wherever the side's params carry no rule (R26).
  */
 export interface RuleLane {
+  /** What its rows are read with: its stop year, its route, its spending track, who is in it. Every other fact below comes
+   *  from the same base. */
+  readonly meta: RuleLaneMeta
   readonly settings: SpendingRule
   /** The run leaves an out-of-pocket medical figure out of the rule's living spending (the engine's own pick in
    *  `cashTermsForYear`: the budget's `heldMedicalReal`, else `survivorOopMedicalReal`, above 0), so a year at the
@@ -369,6 +380,26 @@ function oneTimeYearsOf(params: SimulationParams, ages: readonly number[]): read
   return [...new Set(years)].sort((a, b) => a - b)
 }
 
+/** A rule lane as {@link tableRequestsOn} builds it, with the facts of its own base put on it: that function's whole meta for
+ *  the same base. Put on here, never there: the weekly identity recorder reads that function's output whole. */
+export const ruleLaneOn = (lane: Omit<RuleLane, 'meta'>, meta: TableMeta): RuleLane => ({ ...lane, meta: meta as RuleLaneMeta })
+
+/**
+ * Your plan's rule lane at one of its two stop years (`stopYears.ts`), its own facts on it: undefined where the plan holds
+ * no spending style, or holds one that builds no rule, or its run is withheld. All retired, the two years are one run.
+ *
+ * At the entered year it says why the run stops there, as the table beside it does. At the headline year it says nothing of
+ * it: that year is the answer's own, and the entered year's reason would call the style's date the date without the style.
+ */
+export function styleLaneFor(answer: Extract<ModelAnswer, { kind: 'headline' | 'date' }>, which: StopYearWhich): RuleLane | undefined {
+  const { draft } = answer
+  if (draft.spendingStyle === undefined) return undefined
+  const base = buildTableBase(draft, answer.kind === 'date' ? answer.outcome : undefined, which)
+  if (base.kind === 'withheld') return undefined
+  const { meta, rule } = tableRequestsOn(draft, base, draft)
+  return rule === undefined ? undefined : ruleLaneOn(rule, which === 'entered' ? withEnteredStop(meta, answer) : meta)
+}
+
 /** The table's runs for the store's current answer. */
 export function tableRunFor(answer: ModelAnswer): TableRun {
   if (answer.kind === 'compute-error') return { kind: 'answer-error' }
@@ -378,15 +409,17 @@ export function tableRunFor(answer: ModelAnswer): TableRun {
   const draft = answer.draft
   const base = buildTableBase(draft, answer.kind === 'date' ? answer.outcome : undefined, 'entered')
   if (base.kind === 'withheld') return { kind: 'withheld', reason: base.reason }
-  const requests = tableRequestsOn(draft, base, draft)
-  return { kind: 'run', key: answerKey(answer), ...requests, meta: withEnteredStop(requests.meta, answer) }
+  const { meta, views } = tableRequestsOn(draft, base, draft)
+  const rule = styleLaneFor(answer, 'entered')
+  return { kind: 'run', key: answerKey(answer), meta: withEnteredStop(meta, answer), views, ...(rule !== undefined ? { rule } : {}) }
 }
 
 /**
  * A run's meta with {@link TableMeta.enteredStop} on it, read off the PLAN's committed answer: its date outcome and its
  * own draft's style, never a copy's (a what-if that drops the style keeps the plan's year, and the reason for it). The
- * plan's table and every copy's (`copyRunFor`) take it here. Not in {@link tableRequestsOn}: the weekly identity recorder
- * reads that function's meta whole, so a field added there would move its record.
+ * plan's table and every copy's (`copyRunFor`) take it here, and a rule lane built at the entered year; never a run built at
+ * the headline year ({@link styleLaneFor}). Not in {@link tableRequestsOn}: the weekly identity recorder reads that
+ * function's meta whole, so a field added there would move its record.
  */
 export function withEnteredStop(meta: TableMeta, answer: ModelAnswer): TableMeta {
   if (answer.kind !== 'date' || answer.outcome.kind !== 'dates' || meta.stopYear === undefined || meta.stopFrom === 'lever') return meta
@@ -411,7 +444,7 @@ export function tableRequestsOn(
   draft: ScenarioDraft,
   base: Extract<TableBase, { kind: 'run' }>,
   leftOverDraft: ScenarioDraft,
-): { readonly meta: TableMeta; readonly views: Readonly<Record<TableView, ViewRequest>>; readonly rule?: RuleLane } {
+): { readonly meta: TableMeta; readonly views: Readonly<Record<TableView, ViewRequest>>; readonly rule?: Omit<RuleLane, 'meta'> } {
   // Map gap 9 (the reacting-spending plan's KTD10): every lane here is the plan as entered, the plan's own table and a
   // copy's alike, so no row pairs a spending rule's spending with the plan's balances (insight 056). The rule's own lane
   // (U8, `rule` below) keeps it, on the same two futures. With no rule the params are the base's, as before.

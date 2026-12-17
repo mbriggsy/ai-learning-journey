@@ -53,6 +53,7 @@ import type { LedgerYearRow } from '@shared/model'
 import { copy, slots } from '../../copy'
 import { styleName } from '../../spendingStyleName'
 import { formatDeltaDollar, formatMmDollar, mmAxisFormatterFor } from '../../money'
+import type { RuleLaneMeta } from '../../workbench/tableRun'
 import { comparisonAxis, type ComparisonAxis } from '../tax/taxRunsView'
 import { floorCeilingChart, guardrailsChart, ruleRanOutBeforeDrawn, type FloorCeilingChartView, type GuardrailsChartView, type SideRule } from './ruleChartView'
 import {
@@ -261,6 +262,15 @@ function spendNote(rows: readonly LedgerYearRow[]): string {
   return rows.some((r) => (r.loanPayments ?? 0) > 0) ? copy.rdSpendNoteLoans : copy.rdSpendNote
 }
 
+/** A side as its rule lane ran it, for the notes under its rule chart: the lane's own facts in place of the table's. Never
+ *  the essentials-only level's note: the lane runs the rule's own pass, not the floor track. Nor why the run stops in its
+ *  year, which the chart's lead says where that year is a date; with no date without the style the lead says nothing of it,
+ *  so the note does. */
+const laneSide = (side: ReadySide, meta: RuleLaneMeta): ReadySide => ({
+  ...side,
+  meta: { ...meta, track: 'full', enteredStop: meta.enteredStop?.kind === 'only-with' ? meta.enteredStop : undefined },
+})
+
 /** A side's rule chart (U8), from its rule lane's rows. */
 function ruleView(
   input: AnalysisInput,
@@ -279,23 +289,14 @@ function ruleView(
   // R16 (KTD6): the rule's pass failed in this lane's run, so it returned no rows: the unread words, never "nothing fired".
   const name = styleName(rule.settings.style)
   if (rows.kind === 'unread') return { ...menu, kind: 'words', words: slots.probabilityRuleUnreadFailed(name) }
+  const ran = laneSide(side, rows.meta)
   const ruleInput = {
     settings: rule.settings,
     rows,
     future: input.future,
     axis: comparisonAxis(rows.meta, input.timeAxis),
     self: side.plan === true ? copy.probabilityRuleSelfPlan : copy.probabilityRuleSelfWhatIf,
-    // The future's notes, never the essentials-only level's: the rule lane runs the rule's own pass, not the floor track.
-    // Its year too: the chart's lead says where it starts, so the tail names the plan's entered year only where the plan
-    // has no date without its style, which the lead does not say.
-    tail: futureNotes(
-      input,
-      [{ ...side, meta: { ...side.meta, track: 'full', enteredStop: side.meta.enteredStop?.kind === 'only-with' ? side.meta.enteredStop : undefined } }],
-      false,
-      undefined,
-      false,
-      rule.settings.style === 'guardrails' ? 'charts' : 'chart',
-    ),
+    tail: futureNotes(input, [ran], false, undefined, false, rule.settings.style === 'guardrails' ? 'charts' : 'chart'),
     updating: updating || rows.updating,
     medicalApart: rule.medicalApart === true,
     medicalBlank: rule.medicalBlank,
@@ -310,7 +311,7 @@ function ruleView(
   const view = rule.settings.style === 'guardrails' ? guardrailsChart(ruleInput) : floorCeilingChart(ruleInput)
   // No chart: a rule whose money ran out before its first retired year says so (U11's B3), else the plain words.
   if (view === null) return { ...menu, kind: 'words', words: ruleRanOutBeforeDrawn(ruleInput) ?? slots.rdShareNone(input.future === 'steady') }
-  return { ...menu, ...view, title, caption: futureCaption(input, [side]) }
+  return { ...menu, ...view, title, caption: futureCaption(input, [ran]) }
 }
 
 export function retirementDetailsView(input: AnalysisInput & { readonly chart: RetirementDetailsChart }): RetirementDetailsView {

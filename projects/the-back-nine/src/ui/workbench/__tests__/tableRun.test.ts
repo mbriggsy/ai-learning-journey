@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { tableRequestsOn, tableRunFor } from '../tableRun'
+import { styleLaneFor, tableRequestsOn, tableRunFor } from '../tableRun'
 import { steadyFuture } from '@engine/simulate'
 import { roughFuture } from '@engine/reference/roughSequence'
 import { buildDateInput, buildSpineParams, buildTableBase, isDateRoute } from '@intake/intakeMap'
@@ -209,9 +209,85 @@ describe('why the run stops in its year, on a plan whose spending style puts the
     if (answer.kind !== 'date') throw new Error('[test setup] a date answer')
     const base = buildTableBase(answer.draft, answer.outcome, 'entered')
     if (base.kind !== 'run') throw new Error('[test setup] no base')
-    const { meta } = tableRequestsOn(answer.draft, base, answer.draft)
+    const { meta, rule } = tableRequestsOn(answer.draft, base, answer.draft)
     expect(meta).not.toHaveProperty('enteredStop')
+    expect(rule, 'the style’s lane takes its own facts after').toBeDefined()
+    expect(rule).not.toHaveProperty('meta')
     const { enteredStop: _why, ...rest } = metaOf(answer)
     expect(rest, 'nothing else on the meta moves').toEqual(meta)
+  })
+})
+
+describe('styleLaneFor — the style’s lane at either of the plan’s two stop years, with the facts of its own run on it', () => {
+  type DateAnswer = Extract<ModelAnswer, { kind: 'date' }>
+  const dateAnswer = (answer: ModelAnswer): DateAnswer => {
+    if (answer.kind !== 'date') throw new Error('[test setup] a still-working answer')
+    return answer
+  }
+  const laneOf = (answer: ModelAnswer, which: 'headline' | 'entered') => {
+    const lane = styleLaneFor(dateAnswer(answer), which)
+    if (lane === undefined || lane.views.steady.kind !== 'run') throw new Error(`[test setup] no lane at the ${which} year`)
+    return { ...lane, ages: lane.views.steady.request.params.people.map((p) => p.retirementAge) }
+  }
+  const tableOf = (answer: ModelAnswer) => {
+    const run = tableRunFor(answer)
+    if (run.kind !== 'run' || run.rule === undefined) throw new Error('[test setup] no table run with a lane')
+    return { ...run, rule: run.rule }
+  }
+  const WITHOUT = { kind: 'without', styleDatedElsewhere: true, style: 'guardrails' }
+
+  /** The walked couple (2035 as entered, 2033 with Guardrails), with two things their seed lacks added by hand: their Travel
+   *  line ends in its fourth retired year, and an estate comes in 2034, between the two years. */
+  const WALKED: ModelAnswer = (() => {
+    const answer = dateAnswer(STYLED_WORKING.sooner.answer)
+    const draft: ScenarioDraft = {
+      ...answer.draft,
+      budget: answer.draft.budget!.map((line) => (line.label === 'Travel' ? { ...line, endYear: 3 } : line)),
+      oneTimeInflows: [{ id: 'estate', kind: 'gift', name: 'Aunt Jo’s estate', year: 2034, amountReal: 50_000 }],
+    }
+    return { ...answer, draft }
+  })()
+
+  it('the walked couple: the lane at the headline year starts in 2033 with its own line’s last year; the table starts in 2035', () => {
+    const lane = laneOf(WALKED, 'headline')
+    expect(lane.meta).toMatchObject({ stopYear: 2033, stopFrom: 'answer', route: 'dated', track: 'full' })
+    expect(lane.meta, 'never "the date without your Guardrails" of the date with them').not.toHaveProperty('enteredStop')
+    expect(lane.lineEnds).toEqual([{ name: 'Travel', lastYear: 2036 }])
+    expect(lane.oneTimeYears).toEqual([2034])
+    expect(lane.ages, 'Alex at 65, Sam at 66').toEqual([65, 66])
+    const table = tableOf(WALKED)
+    expect(table.meta).toMatchObject({ stopYear: 2035, route: 'dated', track: 'full', enteredStop: WITHOUT })
+    expect(table.rule.lineEnds).toEqual([{ name: 'Travel', lastYear: 2038 }])
+    expect(table.rule.oneTimeYears).toEqual([2034])
+  })
+
+  it('`datemixed` at a typed 4% start: the lane says the full budget and a date found, the table the essentials', () => {
+    const { answer } = STYLED_WORKING.onlyWithEssentials
+    expect(laneOf(answer, 'headline').meta).toMatchObject({ stopYear: 2034, route: 'dated', track: 'full' })
+    expect(tableOf(answer).meta).toMatchObject({ stopYear: 2033, route: 'dated', track: 'floor', enteredStop: { kind: 'essentials', styleDatedElsewhere: true, style: 'guardrails' } })
+  })
+
+  it('no date with the style: the window’s last year, said to be none; the essentials’ own date: that year, on the essentials, at both', () => {
+    expect(laneOf(STYLED_WORKING.noneWithGap.answer, 'headline').meta).toMatchObject({ stopYear: 2036, route: 'no-date', track: 'full' })
+    expect(laneOf(STYLED_WORKING.noneWithGap.answer, 'entered').meta).toMatchObject({ stopYear: 2035, route: 'dated', track: 'full' })
+    for (const which of ['headline', 'entered'] as const) expect(laneOf(STYLED_ENTERED.essentials.answer, which).meta, which).toMatchObject({ stopYear: 2033, route: 'dated', track: 'floor' })
+  })
+
+  it('the table’s own lane is the one at the entered year, and says all the table says of that year', () => {
+    for (const { name, answer } of Object.values(STYLED_WORKING)) {
+      const table = tableOf(answer)
+      expect(table.rule, name).toEqual(styleLaneFor(dateAnswer(answer), 'entered'))
+      expect(table.rule.meta, name).toEqual(table.meta)
+    }
+  })
+
+  it('none at either year with no style, or one that builds no rule; all retired, the two years are one run', () => {
+    for (const which of ['headline', 'entered'] as const) {
+      expect(styleLaneFor(dateAnswer(UNSTYLED.working), which)).toBeUndefined()
+      expect(styleLaneFor(STYLED_ENTERED.hold.answer as Extract<ModelAnswer, { kind: 'headline' }>, which)).toBeUndefined()
+    }
+    const retired = headline(DEV_SEEDS.budgetguardrails) as Extract<ModelAnswer, { kind: 'headline' }>
+    expect(styleLaneFor(retired, 'headline')?.meta.route).toBe('spine')
+    expect(styleLaneFor(retired, 'headline')).toEqual(styleLaneFor(retired, 'entered'))
   })
 })

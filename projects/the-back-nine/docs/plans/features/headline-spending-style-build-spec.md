@@ -484,6 +484,14 @@ Every screen unit loads `back-nine-design`; U10 also loads `dataviz`. Each unit 
   - An unstyled copy's requests and keys equal today's.
 - **Verification:** no page differs.
 
+**As built (b9-121).** Nothing moved: 3,278 built runs (every dev seed and fixture, eight bundles, the style kept and not) equal the last commit's, and 555 page states match in words and pictures, the rule charts opened in both markets. The numbers each test types, every reader of the lane's facts and the exact lines U8 and U9 change are in `b9-121-u7\report.txt` in the session folders.
+
+- **The lane:** `styleLaneFor(answer, which)` (`tableRun.ts`); `tableRunFor` asks for `'entered'`. `RuleLane.meta` is a type of its own (`RuleLaneMeta`), so a reader that takes the table's does not compile. `tableRequestsOn` returns the lane without it, so the recorder's record is what it was.
+- **The what-if:** `copyBasesFor` gives `ring` and `tables` from one applied copy; `planBaseBeside` gives the plan's own run at the ring's year, which the plan's reading, the health line, the offset handed to `applyBundle` and the futures check all read. The slot hands back `ruled`, the reading with the style and its facts, and no balance.
+- **For U8, the gate:** delete `&& answer.kind !== 'date'` in `copyRunFor`, move `planRunOffset` to `planBaseBeside(answer, true)` in the same commit, and read `pair.ruled` where the retired route reads `extras.rule` (`probabilityView.ts` twice, `useWhatIf.ts`, `trayView.ts`). One test retypes 67 and 68 to 65 and 66.
+- **For U8, a trap:** Cash Flows' own slot asks without keeping the style (`Shell.tsx`). With the gate gone, a stop-year what-if on `datemixed` at a typed 4% start draws the full budget from Probability's slot and the essentials from Cash Flows', so one what-if shows two tables. KTD4 gives a lever the headline's track wherever it is drawn: settle it there, so the lever's track never depends on which page asked.
+- **For U9:** the lane's one word in `tableRunFor`, and `wantsRule` on Snapshot and Health Care. The charts' lead (`rdRuleStillWorking`) and `rdRuleStressStopgap` turn false in that commit, so they change in it.
+
 ### U8. Still working: the headline and every ring
 
 - **Goal:** the still-working headline gives the style's date, its price and the date without it, and every ring stops in the headline year.

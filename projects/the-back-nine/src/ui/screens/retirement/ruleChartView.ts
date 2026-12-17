@@ -42,7 +42,7 @@ import { copy, slots, type RuleEnteredFigure, type RuleEnteredOut, type RuleLate
 import { styleName } from '../../spendingStyleName'
 import { addableDollarBlock, deltaDollarBlock, deltaDollarUnder, formatDeltaDollar, formatEnteredDollar, mmAxisFormatterFor, subtractableDollarBlock } from '../../money'
 import type { PartView, RuleYield } from '../../workbench/whatIfRun'
-import type { RuleLineEnd, TableMeta } from '../../workbench/tableRun'
+import type { RuleLaneMeta, RuleLineEnd } from '../../workbench/tableRun'
 import type { ComparisonAxis } from '../tax/taxRunsView'
 import { agesIn, endTotal, firstRetiredT, pctWords, planRunsTo, roughPlacement, startTotal, yearOf, type RoughYears } from './analysisRuns'
 
@@ -57,7 +57,9 @@ export type RuleRows =
       readonly steady: readonly LedgerYearRow[]
       /** Null where the rough market is refused by name (a correlated market). */
       readonly rough: readonly LedgerYearRow[] | null
-      readonly meta: TableMeta
+      /** The lane's own facts (`tableRun.ts`' {@link RuleLaneMeta}): every year, axis and word here is read off them, never
+       *  off the meta of the table's rows. */
+      readonly meta: RuleLaneMeta
       readonly updating: boolean
       readonly answerKey: string
       /** Each future's plan-as-entered run-out year in the lane's own run (`RuleYield`'s `enteredRanOut`: the engine's
@@ -309,7 +311,7 @@ const CENT = 0.01
 
 /** The rows a rule chart draws: from the run's first retired year, never the money-ran-out row, whose living spending is
  *  what the year asked for ({@link ruleLaterOf} holds what it paid). */
-export function ruleDrawnRows(meta: TableMeta, rows: readonly LedgerYearRow[]): readonly LedgerYearRow[] {
+export function ruleDrawnRows(meta: RuleLaneMeta, rows: readonly LedgerYearRow[]): readonly LedgerYearRow[] {
   const from = firstRetiredT(meta)
   return rows.filter((r) => r.t >= from && !r.ranOut)
 }
@@ -364,7 +366,7 @@ const laterTop = (rows: RuleChartInput['rows']): number =>
 
 /** The years a line is open, both futures' records together (the age reading is the same in both: the futures share
  *  their lifespans), each with the row's own line value. */
-export function openLineYears(meta: TableMeta, futures: readonly (readonly LedgerYearRow[])[], line: 'cut' | 'raise'): { readonly year: number; readonly value: number }[] {
+export function openLineYears(meta: RuleLaneMeta, futures: readonly (readonly LedgerYearRow[])[], line: 'cut' | 'raise'): { readonly year: number; readonly value: number }[] {
   const at = new Map<number, number>()
   for (const rows of futures)
     for (const r of ruleDrawnRows(meta, rows)) {
@@ -525,9 +527,9 @@ function yearsFrom(list: EnteredLater | undefined, from: number, through: number
   return list.living.slice(from - list.fromYear, through - list.fromYear + 1)
 }
 
-/** Whether one of a couple is on their own in a year, by the run's own last ages (`TableMeta.people[].lastAge`, the reading
+/** Whether one of a couple is on their own in a year, by the run's own last ages (`RuleLaneMeta.people[].lastAge`, the reading
  *  {@link planRunsTo} ends the plan on): the later years of a run-out have no row whose `alive` could say it. */
-const onOwnIn = (meta: TableMeta, year: number): boolean =>
+const onOwnIn = (meta: RuleLaneMeta, year: number): boolean =>
   meta.people.length === 2 && meta.people.filter((p) => year <= meta.startCalendarYear + p.lastAge - p.currentAge).length === 1
 
 /** What the side's plan has for living in a year, as the key figure quotes it ({@link RuleEnteredFigure}). */
@@ -856,8 +858,8 @@ function roughLeadOf(input: RuleChartInput): RuleRoughLead | null {
   }
 }
 
-/** The chart is drawn at a still-working plan's own date (U10's B-H5): the date route, the table's `stopYear` (its
- *  answer's own stop, never a what-if lever's), the chart's first year. */
+/** The chart is drawn at a still-working plan's own date (U10's B-H5): the date route, the lane's own `stopYear` (its
+ *  answer's stop, never a what-if lever's), the chart's first year. */
 const atOwnDate = (input: RuleChartInput, from: number): boolean => {
   const { meta } = input.rows
   return input.working && meta.route === 'dated' && meta.stopYear !== undefined && meta.stopFrom !== 'lever' && meta.stopYear === from
@@ -867,7 +869,7 @@ const atOwnDate = (input: RuleChartInput, from: number): boolean => {
  *  rough future it also says where history's stock market drop falls against that start (section B of U10's fix round 2,
  *  the council's item 2), and, where your plan's date with the rule is found apart from it, that date (U10's small read,
  *  CH-H3); null on every other route. Whose date that is, by the plan's own track: the date with spending as entered, or
- *  the essentials' one where that is the only date it has (`TableMeta.track`; the rule's lane spends what was entered from
+ *  the essentials' one where that is the only date it has (`RuleLaneMeta.track`; the rule's lane spends what was entered from
  *  there either way). */
 function stillWorkingLead(input: RuleChartInput, from: number, rule: string, pair: boolean): string | null {
   return atOwnDate(input, from) ? slots.rdRuleStillWorking(from, rule, pair, roughLeadOf(input), input.ruleDate, input.rows.meta.track) : null
@@ -895,7 +897,7 @@ function stopYearLines(input: RuleChartInput, from: number, rule: string): strin
 }
 
 /** The years whose drawn rows carry a bit. */
-const yearsWith = (meta: TableMeta, rows: readonly LedgerYearRow[], bit: number): number[] => rows.filter((r) => has(r, bit)).map((r) => yearOf(meta, r))
+const yearsWith = (meta: RuleLaneMeta, rows: readonly LedgerYearRow[], bit: number): number[] => rows.filter((r) => has(r, bit)).map((r) => yearOf(meta, r))
 
 /** Both futures' drawn rows (the rough future's where it is not refused). */
 const bothFutures = (rows: RuleChartInput['rows']): readonly (readonly LedgerYearRow[])[] => (rows.rough === null ? [rows.steady] : [rows.steady, rows.rough])
@@ -970,7 +972,7 @@ interface BlankWords {
  *  blank slots with no savings to read, said once ({@link BlankWords.after}): by a sentence that already says the
  *  rule makes no check from an earlier year on, where one reaches the last drawn year, else by its own, which takes in any
  *  years with no savings right before it. */
-function blankWords(meta: TableMeta, drawn: readonly LedgerYearRow[], later: RuleLater | null = null): BlankWords {
+function blankWords(meta: RuleLaneMeta, drawn: readonly LedgerYearRow[], later: RuleLater | null = null): BlankWords {
   const blanks = drawn.filter((r) => ry(r).test === undefined)
   const firstTested = drawn.find((r) => ry(r).test !== undefined)
   const sentences: string[] = []
@@ -1032,7 +1034,7 @@ function blankWords(meta: TableMeta, drawn: readonly LedgerYearRow[], later: Rul
  *  sentence (a cut or raise mark, a held-back flag, the essentials flag, or the blocked record), and every blank year
  *  carries one. Returns each year that has neither, by what it is. Exported for the test over the four rule seeds; the
  *  chart draws whatever it returns, so an empty list is what the test pins. */
-export function ruleCompletenessGaps(meta: TableMeta, shown: readonly LedgerYearRow[], futures: readonly (readonly LedgerYearRow[])[]): string[] {
+export function ruleCompletenessGaps(meta: RuleLaneMeta, shown: readonly LedgerYearRow[], futures: readonly (readonly LedgerYearRow[])[]): string[] {
   const drawn = ruleDrawnRows(meta, shown)
   const cut = new Set(openLineYears(meta, futures, 'cut').map((p) => p.year))
   const raise = new Set(openLineYears(meta, futures, 'raise').map((p) => p.year))
@@ -1057,7 +1059,7 @@ export function ruleCompletenessGaps(meta: TableMeta, shown: readonly LedgerYear
  *  two stand still within a dollar or they do not. The step takes no price shift: these lanes are the plan's and a
  *  what-if's own runs, never a stress's. A skip never fires in a future's last year (the engine holds it back), so a year
  *  always follows: a row without one is a defect, thrown. */
-function skipNextOf(meta: TableMeta, shown: readonly LedgerYearRow[], r: LedgerYearRow): RuleSkipNext {
+function skipNextOf(meta: RuleLaneMeta, shown: readonly LedgerYearRow[], r: LedgerYearRow): RuleSkipNext {
   const next = shown.find((x) => x.t === r.t + 1)
   if (next === undefined) throw new Error(`ruleChartView: the row at t ${r.t} skips a raise and no year follows it`)
   if (next.ranOut) return 'ran-out'
@@ -1070,7 +1072,7 @@ function skipNextOf(meta: TableMeta, shown: readonly LedgerYearRow[], r: LedgerY
 
 /** The year before a future's run-out year, or null where its money lasts: a cut or a raise recorded in it lands in the
  *  run-out year, which the chart draws at what it paid, not at what the move left it asking for (the U8 review). */
-const lastFundedYear = (meta: TableMeta, shown: readonly LedgerYearRow[]): number | null => {
+const lastFundedYear = (meta: RuleLaneMeta, shown: readonly LedgerYearRow[]): number | null => {
   const end = shown.at(-1)
   return end?.ranOut === true ? yearOf(meta, end) - 1 : null
 }
@@ -1078,7 +1080,7 @@ const lastFundedYear = (meta: TableMeta, shown: readonly LedgerYearRow[]): numbe
 /** The fired sentences, in the order cut, raise, skip; the first names the rule. `cutPct`: the side's cut size, a setting
  *  at the box's grain (U10's second read, B-W6; U11's B6). `nextOf`: each skip year's next year ({@link skipNextOf});
  *  `lastFunded`: the year before the money ran out ({@link lastFundedYear}), whose cut or raise no year shows in full. */
-function firedSentences(meta: TableMeta, drawn: readonly LedgerYearRow[], cutPct: string, nextOf: ReadonlyMap<number, RuleSkipNext>, lastFunded: number | null): string[] {
+function firedSentences(meta: RuleLaneMeta, drawn: readonly LedgerYearRow[], cutPct: string, nextOf: ReadonlyMap<number, RuleSkipNext>, lastFunded: number | null): string[] {
   const out: string[] = []
   const moved: { readonly next: RuleSkipMoved['next']; readonly years: number[] }[] = []
   for (const [year, next] of nextOf) {

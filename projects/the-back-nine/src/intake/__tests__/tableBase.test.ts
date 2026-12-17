@@ -144,6 +144,18 @@ describe('buildTableBase — the run the table shows (KTD9)', () => {
     }
   })
 
+  it('a plan that holds a style keeps it on both runs, each at its own year’s ages', () => {
+    const outcome = { ...outcomeOf(dated(2), dated(9), { offsetYears: 9, track: 'lifestyle' }), rule: { kind: 'read', style: 'guardrails', track: dated(7), facts: [] } } as DateSearchOutcome
+    const at = (which: 'headline' | 'entered') => {
+      const base = buildTableBase(DEV_SEEDS.dateguardrails, outcome, which)
+      if (base.kind !== 'run') throw new Error(`[test setup] ${base.reason}`)
+      return { stop: base.stopOffsetYears, ages: base.params.people.map((p) => p.retirementAge), style: base.params.spendingRule?.style }
+    }
+    // Alex is 58 and Sam 59 in 2026.
+    expect(at('headline')).toEqual({ stop: 7, ages: [65, 66], style: 'guardrails' })
+    expect(at('entered')).toEqual({ stop: 9, ages: [67, 68], style: 'guardrails' })
+  })
+
   it('a call that names no stop year throws, the old shape with the what-if in its place included', () => {
     const untyped = buildTableBase as unknown as (...args: readonly unknown[]) => unknown
     expect(() => untyped(DEV_SEEDS.retired, undefined)).toThrow('say which stop year')

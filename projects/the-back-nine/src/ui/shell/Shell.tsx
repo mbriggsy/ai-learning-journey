@@ -629,7 +629,8 @@ export default function Shell({
     if (!wantsRule || run.kind !== 'run' || run.rule === undefined || ruleAsked.current === run.key) return
     ruleAsked.current = run.key
     const key = run.key
-    const meta = run.meta
+    // The lane's own facts, never the table's: its rows can stop in another year, on other spending.
+    const { meta } = run.rule
     for (const v of ['steady', 'rough'] as const) {
       const ask = run.rule.views[v]
       const deliver = (r: RuleViewResult) => setRuleResults((prev) => ({ ...prev, [v]: r }))

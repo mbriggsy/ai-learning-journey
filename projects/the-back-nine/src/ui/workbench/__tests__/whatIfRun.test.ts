@@ -41,6 +41,7 @@ import {
   workingYearLeftOverShownState,
 } from '@intake/intakeMap'
 import { applyBundle } from '@intake/whatIf'
+import { floorCeilingAtDefaults, guardrailsAtDefaults } from '@intake/spendingRuleDefaults'
 import { homeSaleFormFrom, oneTimeInflowFormFrom } from '@intake/oneTimeInflow'
 import { buildOneTime, buildSale, oneTimeContext } from '../../screens/profile/drawers/oneTimeFields'
 import { simulate } from '@engine/simulate'
@@ -54,20 +55,26 @@ import type {
   Headline,
   SimulationParams,
   SimulationResult,
+  SpendingRuleFacts,
   WhatIfLeverKind,
   WhatIfLeverV6,
 } from '@shared/model'
 import type { ModelAnswer, ScenarioDraft } from '@store/memoryModel'
-import { STYLED_WORKING, UNSTYLED } from '../../__tests__/styledAnswers'
+import { STYLED_ENTERED, STYLED_RETIRED, STYLED_WORKING, UNSTYLED } from '../../__tests__/styledAnswers'
 import { DEV_SEEDS } from '../../devSeeds'
-import { answerKey, tableRunFor } from '../tableRun'
+import { readingCount } from '../../readingCount'
+import { answerKey, styleLaneFor, tableRunFor } from '../tableRun'
 import { composeYearTable } from '../yearTableChrome'
 import { applyState } from '../railChrome'
 import {
+  copyBasesFor,
   copyRunFor,
+  createCopySlot,
   createWhatIfSlot,
   futuresDiffer,
+  planBaseBeside,
   planReadingFor,
+  ruledOffset,
   whatIfBundleKey,
   whatIfReading,
   whatIfRunFor,
@@ -591,6 +598,119 @@ describe('copyRunFor — why a copy stops in the plan’s year, where the plan�
   })
 })
 
+describe('copyBasesFor — a still-working copy’s two runs, from one applied copy: the ring’s at the headline year with its own style, the rows’ at the entered year as entered', () => {
+  type Answer = Extract<ModelAnswer, { kind: 'headline' | 'date' }>
+  const { sooner, onlyWithEssentials, noneWithGap } = STYLED_WORKING
+  const CLAIM: WhatIfLeverV6 = { kind: 'claim-age', personIndex: 0, claimAge: 70 }
+  const stopIn = (calendarYear: number): WhatIfLeverV6 => ({ kind: 'stop-year', calendarYear })
+  const styled = (choice: Extract<WhatIfLeverV6, { kind: 'spending-style' }>['choice']): WhatIfLeverV6 => ({ kind: 'spending-style', choice })
+
+  /** Both runs of one bundle’s copy, each as [the year work stops, its spending track, whose year it is, its style]. */
+  const runsOf = (answer: ModelAnswer, bundle: readonly WhatIfLeverV6[], keepStyle: boolean) => {
+    const a = answer as Answer
+    const applied = applyBundle(a.draft, bundle, BALANCES_YEAR)
+    if (!applied.ok) throw new Error(`[test setup] ${JSON.stringify(applied.refusal)}`)
+    const bases = copyBasesFor(a, applied, keepStyle)
+    if (bases.kind !== 'bases') throw new Error(`[test setup] withheld: ${bases.reason}`)
+    const said = (b: typeof bases.ring) => [a.draft.startCalendarYear + (b.stopOffsetYears ?? 0), b.track, b.stopFrom, b.params.spendingRule?.style ?? null]
+    return { ring: said(bases.ring), tables: said(bases.tables), bases }
+  }
+
+  it('the walked couple on Guardrails: the ring in 2033, the rows in 2035; a stop-year lever wins on both', () => {
+    const plain = runsOf(sooner.answer, [CLAIM], true)
+    expect(plain.ring).toEqual([2033, 'full', 'answer', 'guardrails'])
+    expect(plain.tables).toEqual([2035, 'full', 'answer', null])
+    expect([plain.bases.ring.stopOffsetYears, plain.bases.tables.stopOffsetYears]).toEqual([7, 9])
+    const tried = runsOf(sooner.answer, [CLAIM, stopIn(2034)], true)
+    expect(tried.ring).toEqual([2034, 'full', 'lever', 'guardrails'])
+    expect(tried.tables).toEqual([2034, 'full', 'lever', null])
+    expect([tried.bases.ring.stopOffsetYears, tried.bases.tables.stopOffsetYears]).toEqual([8, 8])
+  })
+
+  it('each run is the engine’s own candidate of the copy at its year, the rows’ with the style taken off and nothing else', () => {
+    const { bases } = runsOf(sooner.answer, [CLAIM], true)
+    const applied = applyBundle((sooner.answer as Answer).draft, [CLAIM], BALANCES_YEAR)
+    if (!applied.ok) throw new Error('[test setup]')
+    const input = buildDateInput(applied.draft)!
+    expect(bases.ring.params).toEqual(buildCandidateParams(input, 7, DATE_SEARCH_PATHS.final))
+    const { spendingRule, ...asEntered } = buildCandidateParams(input, 9, DATE_SEARCH_PATHS.final)
+    expect(spendingRule, '[test setup] the copy holds the style').toBeDefined()
+    expect(bases.tables.params).toEqual(asEntered)
+  })
+
+  it('`datemixed` at a typed 4% start, its only date as entered the essentials’: the ring on the full budget, and a lever puts both there', () => {
+    expect(runsOf(onlyWithEssentials.answer, [CLAIM], true)).toMatchObject({ ring: [2034, 'full', 'answer', 'guardrails'], tables: [2033, 'floor', 'answer', null] })
+    expect(runsOf(onlyWithEssentials.answer, [stopIn(2035)], true)).toMatchObject({ ring: [2035, 'full', 'lever', 'guardrails'], tables: [2035, 'full', 'lever', null] })
+  })
+
+  it('a copy that tries the other style, or none, keeps the plan’s headline year with its own spending; no date with the style is the window’s last year', () => {
+    expect(runsOf(sooner.answer, [styled({ kind: 'rule', rule: floorCeilingAtDefaults() })], true)).toMatchObject({ ring: [2033, 'full', 'answer', 'floor-and-ceiling'], tables: [2035, 'full', 'answer', null] })
+    expect(runsOf(sooner.answer, [styled({ kind: 'none' })], true)).toMatchObject({ ring: [2033, 'full', 'answer', null], tables: [2035, 'full', 'answer', null] })
+    expect(runsOf(noneWithGap.answer, [CLAIM], true)).toMatchObject({ ring: [2036, 'full', 'answer', 'guardrails'], tables: [2035, 'full', 'answer', null] })
+  })
+
+  it('where the headline is the essentials’ own date the copy is read on the essentials too, without its style, a lever’s year included', () => {
+    const { answer } = STYLED_ENTERED.essentials
+    expect(runsOf(answer, [CLAIM], true)).toMatchObject({ ring: [2033, 'floor', 'answer', null], tables: [2033, 'floor', 'answer', null] })
+    expect(runsOf(answer, [stopIn(2034)], true)).toMatchObject({ ring: [2034, 'floor', 'lever', null], tables: [2034, 'floor', 'lever', null] })
+  })
+
+  it('where the caller drops the style both are the entered year’s run as entered, a lever on the entered track', () => {
+    expect(runsOf(sooner.answer, [CLAIM], false)).toMatchObject({ ring: [2035, 'full', 'answer', null], tables: [2035, 'full', 'answer', null] })
+    expect(runsOf(onlyWithEssentials.answer, [stopIn(2035)], false)).toMatchObject({ ring: [2035, 'floor', 'lever', null], tables: [2035, 'floor', 'lever', null] })
+  })
+
+  it('a plan with no style that tries one: both at its one year, the ring with the style tried', () => {
+    expect(runsOf(UNSTYLED.working, [styled({ kind: 'rule', rule: guardrailsAtDefaults() })], true)).toMatchObject({ ring: [2035, 'full', 'answer', 'guardrails'], tables: [2035, 'full', 'answer', null] })
+  })
+
+  it('all retired there is one run, its style kept only where the caller keeps it', () => {
+    for (const [keep, style] of [[true, 'guardrails'], [false, null]] as const) {
+      const { ring, bases } = runsOf(STYLED_RETIRED.higher.answer, [{ kind: 'withdrawal-order', policy: 'pre-tax-first' }], keep)
+      expect(ring[3]).toBe(style)
+      expect(bases.tables).toBe(bases.ring)
+      expect(bases.ring.stopOffsetYears).toBeUndefined()
+    }
+  })
+
+  it('a copy’s params edit reaches both runs, and they are withheld for one reason', () => {
+    const answer = sooner.answer as Extract<Answer, { kind: 'date' }>
+    const bases = copyBasesFor(answer, { ok: true, draft: answer.draft, editParams: (p) => ({ ...p, taxRateFactor: 1.1 }) }, true)
+    expect(bases).toMatchObject({ kind: 'bases', ring: { stopOffsetYears: 7, params: { taxRateFactor: 1.1 } }, tables: { stopOffsetYears: 9, params: { taxRateFactor: 1.1 } } })
+    const { band: _band, ...bandless } = answer.outcome as Extract<DateSearchOutcome, { kind: 'dates' }>
+    for (const keep of [true, false]) expect(copyBasesFor({ ...answer, outcome: bandless }, { ok: true, draft: answer.draft }, keep)).toEqual({ kind: 'withheld', reason: 'band-missing' })
+  })
+
+  it('the plan’s own run beside it stops in the ring’s year: 2033 where the copy keeps its style, 2035 where it doesn’t', () => {
+    for (const [keep, offset, ages] of [[true, 7, [65, 66]], [false, 9, [67, 68]]] as const) {
+      const plan = planBaseBeside(sooner.answer as Answer, keep)
+      if (plan.kind !== 'run') throw new Error('[test setup] no plan run')
+      expect(plan.stopOffsetYears).toBe(offset)
+      expect(plan.params.people.map((p) => p.retirementAge)).toEqual(ages)
+      expect(runsOf(sooner.answer, [CLAIM], keep).bases.ring.stopOffsetYears).toBe(offset)
+    }
+  })
+})
+
+describe('whatIfRunFor — a plan with no style runs as it always did, whether or not its caller keeps one', () => {
+  // The keys as the app made them before a copy had two stop years.
+  it.each([
+    ['another lever', [{ kind: 'withdrawal-order', policy: 'pre-tax-first' }], 'date:final:k1|[{"kind"=s"withdrawal-order","policy"=s"pre-tax-first"}]', 9],
+    ['a stop year', [{ kind: 'stop-year', calendarYear: 2029 }], 'date:final:k1|[{"calendarYear"=n2029,"kind"=s"stop-year"}]', 3],
+  ] as const)('%s', (_name, bundle, key, offset) => {
+    const kept = runOf(whatIfRunFor(UNSTYLED.working, 1, bundle, BALANCES_YEAR, true))
+    expect(kept.key).toBe(key)
+    expect(kept).toEqual(runOf(whatIfRunFor(UNSTYLED.working, 1, bundle, BALANCES_YEAR, false)))
+    const applied = applyBundle((UNSTYLED.working as Extract<ModelAnswer, { kind: 'date' }>).draft, bundle, BALANCES_YEAR)
+    if (!applied.ok) throw new Error('[test setup]')
+    const params = buildCandidateParams(buildDateInput(applied.draft)!, offset, DATE_SEARCH_PATHS.final)
+    expect(kept.many).toEqual({ params, seed: 1 })
+    expect(kept).toMatchObject({ offsetYears: offset, track: 'full', meta: { stopYear: 2026 + offset } })
+    for (const v of ['steady', 'rough'] as const) expect(kept.views[v]).toMatchObject({ kind: 'run', request: { params: { ...params, paths: 1 }, seed: 1 } })
+    expect(kept).not.toHaveProperty('rule')
+  })
+})
+
 describe('copyRunFor — a copy’s params edit (the engine-stresses plan’s KTD1) and an engine refusal (R11)', () => {
   const copyOf = (answer: ModelAnswer, editParams?: (p: SimulationParams) => SimulationParams) =>
     copyRunFor<never>(answer, SEED, 'test:edit', (draft) => ({ ok: true, draft, ...(editParams !== undefined ? { editParams } : {}) }), false, false)
@@ -959,6 +1079,66 @@ describe('createWhatIfSlot — its lanes call only engine.run, and a reset reach
     // The many lane's first call was killed by the reset and re-sent: four calls in all, and its part is the second
     // call's own answer (here a calm error from the stub), never the reset.
     expect(h.run).toHaveBeenCalledTimes(4)
+  })
+})
+
+describe('createCopySlot — a still-working run that carries the style is read both ways', () => {
+  // The walked couple's recorded shares with work stopping in 2033 (`styledAnswers.ts`): 77.8% as entered, 85.6% with Guardrails.
+  const { answer } = STYLED_WORKING.sooner
+  const FACTS = { style: 'guardrails', futures: 16_000 } as unknown as SpendingRuleFacts
+  const landed = async (over: { readonly distribution?: object; readonly ruleSummary?: object }) => {
+    const { lanes, calls } = controlledLanes()
+    const a = answer as Extract<ModelAnswer, { kind: 'date' }>
+    const bases = copyBasesFor(a, { ok: true, draft: a.draft }, true)
+    const lane = styleLaneFor(a, 'headline')
+    if (bases.kind !== 'bases' || lane === undefined) throw new Error('[test setup] no bases or no lane')
+    const { ring } = bases
+    // The run as the two bases make it: its many-futures run the ring's, its rows the entered year's, with a lane at 2033.
+    const run: WhatIfRun = { ...runOf(whatIfRunFor(answer, 1, [], BALANCES_YEAR, true)), many: { params: ring.params, seed: 1 }, track: ring.track, offsetYears: ring.stopOffsetYears!, rule: lane }
+    const group = createLaneGroup({ runsInWorker: () => true })
+    const ruleRows = { distribution: { ledgerRows: [{ t: 0 }], depletionYears: [], terminalValuesReal: [] } } as unknown as SimulationResult
+    const ruleLane = () => group.lane(() => Promise.resolve({ ok: true as const, value: ruleRows }))
+    const slot = createCopySlot({ ...lanes, ruleSteady: ruleLane(), ruleRough: ruleLane() }, () => run)
+    slot.ask(answer, 1, undefined)
+    const many = calls.filter((c) => c.req.params.paths > 1)
+    for (const c of calls) {
+      const base = resultFor(c.req)
+      c.d.resolve({ ok: true, value: { ...base, ...over, distribution: { ...base.distribution, survivalFraction: 0.778125, terminalValuesReal: [900_000, 900_000], ...over.distribution } } as unknown as SimulationResult })
+    }
+    await flush()
+    await flush()
+    const view = whatIfSlotView(slot.getSnapshot())
+    if (view.kind !== 'shown' || view.many.kind !== 'ready') throw new Error('[test] the run did not land')
+    return { pair: view.many.value, sent: many.length, view }
+  }
+  // All retired, the engine's own words for the same pass: a count the date search's statistic does not give.
+  const summary = { kind: 'read', style: 'guardrails', headline: { xOfTen: { value: 10 }, outcomeState: 'over-funded' }, facts: FACTS }
+
+  it('both counts come from the one run, at the ring’s year, with the style’s own facts and no balance figure', async () => {
+    const { pair, sent } = await landed({ distribution: { rule: { style: 'guardrails', survivalFraction: 0.8559375 } }, ruleSummary: summary })
+    expect(sent, 'one many-futures run').toBe(1)
+    if (pair.ruled?.kind !== 'read') throw new Error('[test] no reading with the style')
+    expect([readingCount(pair.ruled.reading)?.n, readingCount(pair.whatIf)?.n]).toEqual([9, 8])
+    expect(pair.ruled.reading.reading).toMatchObject({ offsetYears: 7, survivalFraction: 0.8559375 })
+    expect(pair.ruled.facts).toBe(FACTS)
+    expect(Object.keys(pair).sort()).toEqual(['plan', 'ruled', 'whatIf'])
+    expect(Object.keys(pair.ruled).sort()).toEqual(['facts', 'kind', 'reading'])
+    expect(JSON.stringify(pair)).not.toMatch(/900000|terminal|over-funded/)
+  })
+
+  it('a style whose pass failed is unread, and a run that carried none says nothing of one', async () => {
+    const failed = await landed({ distribution: { rule: { unread: true, style: 'guardrails', reason: 'planted' } }, ruleSummary: { kind: 'unread', style: 'guardrails', reason: 'planted' } })
+    expect(failed.pair.ruled).toEqual({ kind: 'unread', style: 'guardrails' })
+    expect(readingCount(failed.pair.whatIf)?.n, 'the count as entered stands').toBe(8)
+    expect((await landed({})).pair).not.toHaveProperty('ruled')
+    expect(ruledOffset(resultFor({ params: { stockWeight: 0.6 }, seed: 1 } as unknown as EngineRunRequest), 7)).toBeUndefined()
+  })
+
+  it('the lane’s rows carry the lane’s own stop year, the table’s rows the table’s', async () => {
+    const { view } = await landed({})
+    if (view.steady.kind !== 'ready' || view.rule?.steady.kind !== 'ready' || view.rule.rough.kind !== 'ready') throw new Error('[test] the rows did not land')
+    expect(view.steady.value.meta.stopYear).toBe(2035)
+    for (const part of [view.rule.steady.value, view.rule.rough.value]) expect(part).toMatchObject({ kind: 'rows', meta: { stopYear: 2033 } })
   })
 })
 

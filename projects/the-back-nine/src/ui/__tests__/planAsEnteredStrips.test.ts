@@ -67,6 +67,7 @@ import { copyRunFor, whatIfRunFor, type CopyRun } from '../workbench/whatIfRun'
 import { stressRunFor } from '../workbench/stressRun'
 import type { StressChoice } from '@intake/stress'
 import { DEV_SEEDS, resolveDevSeed } from '../devSeeds'
+import { STYLED_WORKING } from './styledAnswers'
 
 afterEach(() => {
   plant.on = false
@@ -154,6 +155,17 @@ describe('a copy’s runs strip the rule unless asked to keep it (copyRunFor; th
     expectHanded()
     expect(ruled.health?.kind, '[test setup] a working household’s health line asks for the plan’s own run').toBe('run')
     for (const p of requestsOf(ruled)) expect(hasRule(p)).toBe(false)
+  })
+
+  it('the date route on a real plan that holds a style, asked to keep it: the health line’s plan run stops in the ring’s own year, without the style', () => {
+    const ACA: WhatIfLeverV6 = { kind: 'aca-subsidy', enhanced: true }
+    const run = runOf(whatIfRunFor(STYLED_WORKING.sooner.answer, 1, [ACA], BALANCES_YEAR, true))
+    if (run.health?.kind !== 'run') throw new Error('[test setup] a working household’s health line asks for the plan’s own run')
+    const { params } = run.health.planRun
+    expect(hasRule(params)).toBe(false)
+    expect(run.health.planRun.seed).toBe(run.many.seed)
+    // The walked couple, 58 and 59 in 2026: the date route's copies are read as entered, so both stop in 2035.
+    for (const p of [params, run.many.params]) expect(p.people.map((x) => x.retirementAge)).toEqual([67, 68])
   })
 
   it('a copy whose params edit adds a rule (the stresses’ edit path) still runs none: the strip sits after the edit', () => {

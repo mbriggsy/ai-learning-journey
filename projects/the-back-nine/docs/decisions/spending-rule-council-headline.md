@@ -58,11 +58,62 @@
 - **Built in this order:** the composer with the retired route; the still-working headline with the two stop years; the what-if sides; the page
   sentences; the Odds chart last.
 
+## What the plan step settled (2026-12-17, b9-117)
+
+Six research passes over the code, the 478 recorded readings and the running app found states the two councils gave no words, and ruled words that are false for some household. Each is settled here by the rulings' own logic, so this file stays the one home for every word. The plan (`docs/plans/features/headline-spending-style-build-spec.md`) cites these as S1 to S26. Where one of these and an older line of this file differ, this section wins. None of it has been cold-read; the questions at the end of the next section cover it.
+
+**The price**
+
+- **S1. One gate.** A price prints wherever a ring or lead shows a style's reading whose printed count is the same as or higher than the count without it, or whose date is sooner or found only with the style, and at least one future has a year below the plan. It stands with the count: under the lead where the lead gives one, under the ring where the lead has no date to give. That is the Hawk's condition with no list of states to forget. It adds two cases A left bare: "neither" at the window's last year (at default settings, 4 of 58 readings print 8 of 10 over 7 there, and 2 more an even count) and a later date with an even count.
+- **S2. Two voices, one set of facts.** The full voice (Snapshot, the pinned answer, Goals, speech, the failure page, under a ring) says "your plan when Alex is 90". The strip voice (the Analysis tabs' row, and the line under the date there) says "of plan at age 90" and "below plan": "at 90" beside "85%" reads as 90%, and the ruled form left 2.5 px. Measured in Figtree: 547.7 px at the widest, of about 555.
+- **S3. The forms, first that applies.** "Typically" is usable when the share rounds to 99% or less and fewer than half of those futures had run out by that age. "Reach the limit" counts futures with a year at the essentials.
+  1. Guardrails, typically usable, the 1-in-10 low year off a limit: "typically 85% of your plan when Alex is 90; 1 in 10 have a year at 61% or less."
+  2. Guardrails, typically usable, that year at a limit or run out, 10 in 100 or more reach the limit: "…; about 33 in 100 fall to your essentials" (no budget: "to what has to hold"), and outside the tabs' row ", typically for 17 years". It REPLACES the 1-in-10 words; both together need 758 px.
+  3. The same, fewer than 10 in 100: "…; about 83 in 100 have a year below it."
+  4. Guardrails, typically not usable, the low year off a limit: "about 71 in 100 have a year below your plan; 1 in 10, at 70% or less."
+  5. Guardrails, typically not usable, that year at a limit or run out: "about 71 in 100 have a year below your plan; about 58 in 100 take a cut."
+  6. Guardrails, the 1-in-10 future never below the plan: "about 8 in 100 have a year below your plan."
+  7. Floor and Ceiling, by the limit its futures met: "about 56 in 100 are cut to 85% of your plan, typically for 9 years."; "…cut to your essentials, typically for 9 years."; both met, "…cut to your lower limit or your essentials" (the years outside the row only). Nobody at a limit: form 6.
+- **S4. Counts in words** are the app's own (`runOutShare`'s family): "every future", "more than 99 in 100", "about N in 100", "fewer than 1 in 100". Never "about 100 in 100" or "about 0 in 100".
+- **S5. "1 in 10 have a year at 61% or less" drops "run out of money or" on purpose,** in the short price only. `spending-rule-council-run-outs.md`, ruling 1, item 3 asks for those words because a future that ran out counts in that tenth. Over all 267 bases checked, the typical run-out year pays less than the level printed, so the short form is true. The caption under the ring keeps the longer words.
+
+**Counts, ties and the date**
+
+- **S6. "N in 100 more" or "fewer" is the difference of the two printed shares,** so it always agrees with Comparisons and Confidence. Where it is 0: retired, "the same count as without it."; the same date with equal counts, the odds sentence ("Stopping in 2031 without Guardrails: about 9 of 10 odds."). The same date can also run the other way at defaults: "Without Guardrails, about 1 in 100 fewer run out."
+- **S7. The date's odds with the style** stand in the lead on every host that has no ring of its own: Cash Flows' pinned answer, speech, the failure page and Goals' tile, as "(about 9 of 10 odds)" after the year. Without them the only odds heard there are the ones without the style.
+- **S8. Earlier years that clear** have one line for every plan that has them, in place of today's dip note and of the pilot's line above: "Stopping in 2029 to 2034 reads 9 of 10 or better with your Guardrails; stopping in 2035 or 2036 doesn't: after more years of saving, it raises spending above your plan in more futures, and more of them run out." "The line" was explained nowhere on those pages. The years that miss are every year after the first that clears and before the date (the window's end where there is none) that does not clear. The cause prints only on later, none-with and neither, and only by the gate above; elsewhere the sentence ends at "doesn't."
+- **S9. "The nearest any year came"** names its side. Only-with: "Without Guardrails, the nearest any year came was about 8 of 10, short of holding all the way through." Neither: "The nearest any year came was about 8 of 10 with Guardrails and about 7 of 10 without it, …"; where earlier years clear with the style, the only-with form. Never on none-with.
+- **S10. "About a year sooner"** reads the style's own odds: "With your Guardrails, about a year sooner than around 2033, the odds are nearer 8 of 10."
+- **S11. The facts with no date with the style:** "Stopping in 2036 with Guardrails, the window's last year: about 8 of 10 odds".
+- **S12. A date with the style that has passed** puts the style on the date, not on the passing: "Your fuck-off date with your Guardrails was around 2025, and that year has already come and gone."
+
+**Two bases on one page**
+
+- **S13. While still working, Snapshot prints no scope line.** "Every other figure on this page uses spending as entered" is false there once the dials read the style. The fan names itself (B's FAN words). Health Care and Goals lose their page lines too. Where no ring reads the style (unread, or the essentials alone), today's lines stay.
+- **S14. "With spending as entered" is said of a run only on the full budget.** Where the only date as entered is the essentials', the fan says "On the essentials alone, without Guardrails, work stopping in 2033. …" and the plain charts "This chart draws your plan on the essentials alone, without Guardrails, with work stopping in 2033."
+- **S15. The baseline is "your plan without Guardrails",** not "your plan as entered": five cold readers already took "as entered" to include the style, since the household entered it. On the essentials' date: "the essentials alone". Social Security's odds note ends "…, without Guardrails, read across its many futures."
+- **S16. Confidence and Comparisons name the older figures.** "Without Guardrails, by ages 92 and 94, about 19 in 100 futures have run out of money."; the run-out chart's title ends ", without Guardrails". Comparisons' bold lines open "With spending as entered, …". The pair of whole-plan shares prints wherever anyone runs out with the style or without it.
+- **S17. A plan with no budget:** the fan's note ends "…prices your full budget, without Guardrails." on every plan with a style.
+
+**What-ifs, Recommended and the pages**
+
+- **S18. The cell's missing forms.** Even, one side styled: "Both read 9 of 10, your plan with Guardrails and new what-if without it." Your plan the side without: "New what-if reads 9 of 10 with Guardrails; your plan reads 7 of 10 without it." Two styles: "Your plan reads 9 of 10 with Guardrails; new what-if reads 8 of 10 with Floor and Ceiling."
+- **S19. "This reads lower than your plan"** sits in the difference cell and beside Apply, never under Recommended's ring (56 px past his window with Floor and Ceiling).
+- **S20. Where the headline is the essentials' own date, a what-if is read on the essentials too,** as entered: "Read on the essentials alone, without Guardrails, like your plan's ring."
+- **S21. Every line saying no what-if is read with a spending rule while still working goes.** Pointers to "the first row under its ring" become "its ring".
+- **S22. A stop year tried while the headline has no date:** "Your plan: work stops in 2036, the window's last year. Its spending here is as entered." The tray's note takes the same form.
+- **S23. Cash Flows and Maps** open "Apart from the answer pinned at the top, every figure…" and point "What Guardrails does to your spending is on Retirement → Analysis, under Probability." On Probability itself an unread style says "Why is under your plan's ring."; with neither half your plan, today's pointer to the right side stays. Snapshot's lower count keeps today's closing sentence about where the costs are.
+- **S24. Settings and the Living drawer.** Retired: "With Guardrails, your plan's count is in the rings on Snapshot and Probability and in the answer at the top of Analysis and Cash Flows, with the count without it beside it. Retirement Details draws its years. Every other figure, Stress Test's included, is your plan without Guardrails." Working: "date" for "count", and "Snapshot's two dials, Health Care and Goals follow that date." before the last sentence.
+- **S25. Odds by stop year, spoken and in the tooltip.** "Stopping in 2033 with Guardrails: about 9 of 10 odds, your date, the first year…" then the price; "Stopping in 2035 without Guardrails: about 9 of 10 odds, the date as entered, the first year…".
+- **S26. Left as ruled, for the cold read to judge:** "Well on track" belongs to the reading, so a what-if with the style off can read "More than covered" beside it at one count; "Date as entered" on the Odds chart, after S15; the typical share standing in the row, the caption and the facts.
+
 ## The cold read owed before it is called done
 
 A's five questions, with one reader given the spoken string alone: which number is yours, what do you give up for it, could you spend more than
 planned, what if you never cut, is Recommended better or worse. Households: `budgetguardrails`, `offtracktypical` at a typed 4%, `tablewidest`,
-a tie, `healthgap` at 6%, `dateguardrails` (a reader must name 2033 as theirs and 2035 as the table's). **Flips:** "Well on track" taken as
+a tie, `healthgap` at 6%, `dateguardrails` (a reader must name 2033 as theirs and 2035 as the table's). Added by the plan step: `dateborder` at 6%
+(does "no date" beside years that read 9 of 10 make sense), `dateshort` (neither), what "at age 90" and "1 in 10" count, whether "Date as entered"
+still reads as without the style, and whether "More than covered" beside "Well on track" makes dropping the style look better. **Flips:** "Well on track" taken as
 "covered" or "room to spend more" becomes "On track" on every such reading; an only-with reader who takes the last-year table as their own
 life moves Cash Flows' rule view up, never the table's year.
 

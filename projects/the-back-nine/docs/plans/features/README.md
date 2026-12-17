@@ -39,6 +39,7 @@ and have drifted — open every cited line before acting on it.
 | [engine-stresses-build-spec.md](engine-stresses-build-spec.md) | Stress Test's engine stresses |
 | [fill-to-a-line-build-spec.md](fill-to-a-line-build-spec.md) | Fill to a line (gap 6) |
 | [frames-outside-widest-member-build-spec.md](frames-outside-widest-member-build-spec.md) | Frames outside, widest-member readings (the one-frame fit law) |
+| [headline-spending-style-build-spec.md](headline-spending-style-build-spec.md) | The ring, the headline and the still-working date follow the chosen spending style (gap 9) |
 | [medicare-cost-trend-build-spec.md](medicare-cost-trend-build-spec.md) | The Medicare-cost-trend sourcing unit — build spec |
 | [medicare-extras-build-spec.md](medicare-extras-build-spec.md) | The Ask-for-Medicare-Extras Unit — build spec (council-ratified) |
 | [medicare-pricing-build-spec.md](medicare-pricing-build-spec.md) | The Post-65 Medicare Pricing Engine Unit — Build Spec |

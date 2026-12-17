@@ -1,0 +1,608 @@
+---
+title: The headline follows the spending style - Plan
+type: feat
+date: 2026-12-17
+deepened: 2026-12-17
+artifact_contract: ce-unified-plan/v1
+product_contract_source: ce-plan-bootstrap
+origin: docs/decisions/spending-rule-council-headline.md
+execution: code
+---
+
+# The headline follows the spending style - Plan
+
+**Target repo:** `projects/the-back-nine` (every path below is relative to it). "The ruling" is `docs/decisions/spending-rule-council-headline.md`; its numbered merged rulings are cited as M1 to M10, its settled words as S1 to S26, and the councils' word lists by name (A: PRICE, LEAD, SNAPSHOT, RECOMMENDED, CELL, Q6, DATES; B: A to D, HEALTH CARE, RULE CHARTS, FAN, RIVAL STYLE, STOP LEVER, BASELINE).
+
+Words used here: **the style** is Guardrails or Floor and Ceiling. **Ruled** means read with the style. **As entered** means read without it. **The headline year** and **the entered year** are the two stop years of a still-working plan (KTD4).
+
+---
+
+## Goal Capsule
+
+- **Objective:** A household that chose how it will spend sees its own odds, or its own date, as the main answer, with what that choice costs and what the answer would be without it in the same place.
+- **Means:** one composer writes the lead, its price and the ring's line for every host (KTD1, KTD2), from a headline reading that stands beside the plan as entered (KTD1), at a stop year of its own (KTD4).
+- **Authority:** Briggsy's rulings of 2026-12-16 and the project `CLAUDE.md` outrank everything here. The ruling outranks this plan on words and on which year a page is drawn at. The R-IDs win on product behavior, the KTDs on mechanism, and a unit overrides neither.
+- **Execution profile:** commits on `main`, one or more per unit, in unit order. U5 with U6, and U8 with U9, are built as separate commits and pushed together. A unit that outgrows one builder's window splits at its numbered steps, one commit each, inside the same push. This repo ships no pull requests and nothing deploys from `main`.
+- **Who finishes:** the pilot builds every unit, runs the cold read, the whole-file review and `/distill`. Nothing waits on Briggsy; a wording fork goes to `/council`.
+- **The clock:** the Monday `engine:identity` run comes first when due. U1 changes the recorder it uses (KTD13).
+- **Stop conditions:**
+  1. A host would print a higher, even or sooner ruled reading without its price. That is the Honesty Hawk's veto, back. Stop and fix the composer's gate, never the host.
+  2. An expected string on a plan with no style has to change. The build has moved something it may not.
+  3. A caveat passes 731 px at 1440 by 731 after the fixes KTD11 names. It goes back to the council; no words are cut.
+  4. An engine figure moves.
+  5. The cold read trips one of the ruling's flips. Apply the ruling's own fallback words.
+
+---
+
+## Product Contract
+
+### Summary
+
+Once a household picks a spending style, the ring, the headline sentence and the still-working date read that style, with their own grade. The count or date without it stands beside them, and so does the price in spending cuts. Every what-if ring reads its own side's style. Pages that still draw the plan as entered say so and name the year they stop work at. A plan with no style does not change.
+
+### Problem Frame
+
+Today the main answer ignores the style the household picked. The walked couple picks Guardrails and the ring still says 7 of 10, while a row below says 9 of 10 with it. Still working, the headline says 2035 and a block further down says 2033. In every cold read so far somebody asked which number is theirs.
+
+Moving the number alone would do harm. A style raises the odds by cutting spending. On one household the count goes from 3 of 10 to better than 9 in 10 while every future is cut and the typical one lives on 61% of its plan. A sooner date has the same catch.
+
+### Requirements
+
+**The headline**
+
+- R1. With a style read, Snapshot's ring and your plan's ring on Probability show the ruled count and its own grade.
+- R2. The shared lead gives the ruled count or date first and the one without the style second, in one sentence, on every host that prints it.
+- R3. The count without the style stands on the same surface as each ruled ring, named.
+- R4. A ruled count that is the same or higher, or a date that is sooner or found only with the style, never prints on any host without its price (S1).
+- R5. No ruled reading says "More than covered"; its top grade reads "Well on track" (M4).
+- R6. Where the style's reading is missing, the headline stays as entered and says the style isn't worked out.
+- R7. Speech says what the page's lead and price say, once per answer.
+
+**Still working**
+
+- R8. The headline's date is the ruled date. Where the style finds none, the ring reads the window's last year with the style, never the date as entered.
+- R9. Every page that draws one stop year says which year it is, and only the headline's year is ever called "your date".
+- R10. The rings, what-if rings, rule charts, Snapshot's dials, Health Care, Goals and the tray's stop row use the headline year. Everything else stays at the entered year.
+- R11. Where only the essentials have a date and the style finds none, the headline and every page stay as today.
+- R12. Earlier stop years that clear with the style, before a date that comes later or not at all, are named (S8).
+
+**What-ifs and Recommended**
+
+- R13. Each ring on Probability reads its own side's style, at the headline year or at its own stop-year lever.
+- R14. Recommended shows the style on its display run. Its ranking stays as entered and says so, and where it reads lower than your plan with the style, the page says that beside Apply too.
+
+**What stays true**
+
+- R15. No solver run carries the style, and no engine figure moves.
+- R16. A plan with no style reads as today, word for word and pixel for pixel.
+- R17. No sentence anywhere calls an as-entered figure your plan's answer, or says "every figure" under a ruled headline.
+- R18. The odds chart draws both curves, the ruled one leading, or the as-entered bars alone with no mark for the style.
+
+### Acceptance Examples
+
+- AE1. **Covers R1 to R4.** `budgetguardrails`: the ring reads 9 of 10, On track. Beside it stand "Without it, in 7 of 10" and "typically 85% of your plan when Alex is 90; about 18 in 100 fall to your essentials".
+- AE2. **Covers R2, R4, R8, R9.** `dateguardrails`: the headline says 2033 with Guardrails and around 2035 without it, with the price and 2033's odds without Guardrails directly under it. Cash Flows says its table stops work in 2035.
+- AE3. **Covers R4.** `dateshort` on either default: no date either way, the ring reads the window's last year, and its higher count carries a price.
+- AE4. **Covers R8, R11.** `datemixed`: on the defaults its screens keep the essentials' 2033. At a typed 4% start the headline says 2034, on the full budget, and the essentials-only note leaves the ring.
+- AE5. **Covers R5.** `offtracktypical` at a typed 4% start: better than 9 in 10 reads "Well on track", beside "Without it, in 3 of 10" and its price.
+- AE6. **Covers R12.** `dateborder` at a typed 6% start: no date with Guardrails, and the years from 2029 to 2034 that read 9 of 10 are named.
+- AE7. **Covers R13, R17.** `dateguardrails` with both claims moved to 62: both rings read 9 of 10, and the rows under them read 8 of 10 and 7 of 10, so the harm of claiming early shows.
+- AE8. **Covers R16.** `retired` and `date`: every page prints today's words.
+
+### Scope Boundaries
+
+**Not in this build, each with its own register entry**
+
+- The style's own fan; Cash Flows, its file, Maps and the Analysis charts on the style's own years; Stress Test and claim ages with the style; Calibration; the style's years after its run-out; a what-if's own date search.
+- The survivor count, and the hold, room and trim clauses with their dollar figure, read with the style. They stay as entered and named (Q6 in the ruling).
+
+**Considered and not built**
+
+- A branded type to stop a host dropping the price. A brand guards who makes a value, and the risk here is who reads it. One test over every host does the job (KTD3). A second host added without its row in that test would change the call.
+- A new dev seed for "later", "only with" or "none with". Each state is a unit fixture built from a recorded search, and the Caddie walk types a starting share to reach it.
+- A migration for kept what-ifs. A kept stop year is a calendar year; its run is the same run, and no real save exists.
+- Moving a rival what-if's tables when the other side holds a stop-year lever. Both years are named. Evidence that a household misreads the pair would change it; filed by U11.
+
+### Open Questions
+
+None blocks the build. One is the cold read's to answer: whether the two ruled words it questions ("Well on track", "Date as entered") hold. The ruling carries the fallback for each.
+
+### Sources
+
+- The ruling, with both councils' verdicts and attacks. Briggsy's two rulings are in `docs/backlog.md`, the Tier 3 entry on whether the headline, the date and the solver's ranking move.
+- The plan this build amends: `docs/plans/features/reacting-spending-build-spec.md` (R10, R11, R12, R13, R23, KTD10, KTD16). The build that follows it: `docs/plans/features/after-run-out-phase-b-build-spec.md`.
+- Insights under `docs/insights/`: 056 and 088 (name the run behind every field), 101 (a ruled sentence is checked on the households where its parts come apart), 160 (read the whole state after one line moves), 162 (a reader nets a pair), 170 (a deletion's list comes from the code), 192 (plant before building), 208 (a correction stands at the figure's own level), 210 (test speech as events), 212 (a required argument makes typecheck the worklist), 219 (say "your").
+- The research behind this plan is outside the repo, in the session folder `b9-117-headline-plan\`: `research\composer.md`, `research\stop-years.md`, `research\learnings.md`, `flows\report.md` (every state and every sentence), `tests\report.md` (every test to move), `browser\report.md` (the frame and the browser's times). The measurements are in `b9-116-headline-rule\`.
+
+---
+
+## Planning Contract
+
+### Key Technical Decisions
+
+- KTD1. **A headline reading beside the plan's own.** `headlineReadingFor(answer)` goes in `src/ui/workbench/whatIfRun.ts` beside `planReadingFor`, which does not change (Stress Test's Baseline and Social Security's odds read it). It is pure, holds no words, and returns one of three arms: `today` (no style, the style unread or not built, or the essentials' date alone), `retired` (both headlines and the style's facts), or `working` (the state, the headline year, both readings at that year and that year's facts). It is deliberately not a `WhatIfReading`, so handing it to a bare ring or a stress bar fails to compile. The state is decided here once; today's `ruleDateWords` and `planRuleDateKind` stop deciding it. Grades and counts are the engine's own, never worked out in the UI.
+
+- KTD2. **One composer, a leaf file.** `src/ui/headlineWords.ts` takes the reading, the host's context and the host's own words of today, and returns either `today` (those words untouched) or `ruled` (the lead, the price or null, the ring's line, and one spoken string). It imports no screen and no stylesheet; `probabilityView.ts`, `pinnedLines.ts`, `ringReading.ts`, `ruleScope.ts`, `snapshotView.ts` and `blueprintView.ts` import it. Hosts differ today (Analysis says "futures your plan covers", Cash Flows does not), so a single string for all of them would break R16. The helpers both prices need (`runOutShare`, `shareOfPlan`, `settingShare`, `futuresOf`, `driftShares`, `yearsLimitOf`, `unreadSentences`, `unbuiltCauseOf`) move to leaf files so the short price and the caption can never disagree.
+
+- KTD3. **The compiler catches the forgotten price, one test catches the dropped one.** The host's words of today are a required argument, and the `ruled` arm has no field named `lead`. So a host written as today's fails to compile. A host that takes the ruled lead and leaves the price compiles. The sweep in U2 composes every host from one answer and reds it.
+
+- KTD4. **Two stop years in one leaf.** `src/intake/stopYears.ts` takes the date answer and returns, for `entered` and for `headline`, the offset, the spending track and whether a date was found. `buildTableBase(draft, outcome, which, whatIf?)` takes `which` as its third, required argument and throws when it is missing, because Vitest does not typecheck. The headline year is the first that applies:
+  1. No style, or the style unread: the entered year.
+  2. The style has a date: that date, on the full budget.
+  3. The style has none, and as entered only the essentials have one: the entered year, on the essentials.
+  4. The style has none otherwise: the window's last year, on the full budget.
+  
+  The track moves with the year. On `datemixed` at a typed 4% start, moving the year alone would draw essentials-only spending in 2034, a plan neither date means. The leaf reads no clock, so a passed date changes words and never a run.
+
+- KTD5. **A what-if runs at two years, with one many-futures run.** Still working, its ring runs at the headline year with its own style, and its tables at the entered year as entered; a stop-year lever wins on both. `copyRunFor` compiles both bases from one applied copy, so the two can't refuse differently. `keepRule` already splits callers exactly as the two years do, so it carries the year and no second argument is added. Running everything at the headline year was rejected by council B: the tables would draw an early stop with none of the cuts that make it possible. The one run returns both counts.
+  - The ruled count comes from `offsetReading` over the style's survival at the final path count. `ruleSummary.headline` is the retired route's grammar and must not print here.
+  - The slot hands back the ruled reading and its facts only. Handing back all of `headlineExtras` would light a balance bar on one half.
+  - Where the ring's offset differs from the tables', the key gains `|ring:<offset>`, which covers a what-if with the style off. `answerKey` gains nothing, or the Analysis tabs would wait forever. Unstyled keys stay as they are.
+  - Where the headline is the essentials' date, the copy is read as today (S20).
+
+- KTD6. **The style's year lane runs on the headline base and carries its own facts.** `tableRunFor` builds it from `buildTableBase(…, 'headline')`, and the lane carries its own stop year, line end years and one-time years. `Shell.tsx`, `whatIfRun.ts` and `retirementDetailsView.ts` read those, never the table's. The lane is asked for on Retirement Details as today, and on Snapshot and Health Care on the still-working route where the headline is ruled. Until it lands those two show today's waiting words, never the entered year's figures: the withdrawal rate would flash 3.0% where the answer is 7.0%. New facts are written in `tableRunFor` and `copyRunFor`, not in `tableRequestsOn`, whose output the identity recorder reads.
+
+- KTD7. **A stop-year lever moves the plan's side of the pair.** That side is the headline base's own as-entered rows, asked for only where the two years differ and a lever is shown. `steadyBesideMiddle` then checks the stop year as well as the answer and prints nothing where the rows and the fan stop in different years.
+
+- KTD8. **True-both-ways words land first, then each route turns over at once.** The ruling's order (composer with the retired route, the date, the what-ifs, the sentences, the odds chart) leaves the app contradicting itself between commits: your plan's ring at 9 beside Recommended's 7, or a ring stopping in 2033 beside a what-if stopping in 2035. So U3 rewrites every sentence that can be true both before and after. Each route then flips in one push, with all its rings. The order of work changes and no ruled word does.
+
+- KTD9. **One gate and one function for the price.** S1 is the gate and S3 the forms. The function takes the facts and a voice (S2). `priceFigure`, `spendingPrice` and the long caption stay where they are and are not shortened into it. `priceShowsLess` goes: its test is why 12 recorded sooner dates print no spending price.
+
+- KTD10. **The hidden reserve comes from the composer.** `headlineReserve` returns the same two-arm type at the state's own widest figures, and the host draws it through the same element. Today's reserve is a typed-in guess (`leadReserveAsEntered`).
+
+- KTD11. **The frame, fixed by state and never by measured room.** Measured in the running app at his window with the ruled words planted (Windows only):
+  - *The tabs' row* holds the strip voice. On the phone the price is drawn right after the lead.
+  - *The re-figuring line* sits in the title row on a styled plan, on all five tabs.
+  - *Probability, still working and ruled:* the key column drops "Stopping in … without …" and the rule's date line, since the lead and the price line carry both, and keeps its caption. Its price sentence goes too, for the same reason.
+  - *The notes under the date* (the edge or earlier-years line, then the essentials line) become one paragraph.
+  - *Snapshot's ring card*, still working and ruled, uses 12 px gaps for its 16 px ones.
+  - *`datencguardrails`' Medicare notes:* the last one goes back to the key column. This amends the date-seat ruling's item 2 for a ruled plan, whose price line takes the height those notes had.
+  - *`datefloorceiling`'s Probability* passes his window by 24.8 px today with no test on it. The second fix brings it inside, and U8 adds its arm.
+  - The alternative was one seat that moves when the words don't fit; the date-seat ruling bars it, since a seat picked by room changes between households. If ubuntu reads a seat over, the order is: the gaps, then the joined notes, then the council. Words are never cut.
+
+- KTD12. **Recommended's style chart draws.** Keeping the style on its display run also builds its year lane, so Retirement Details offers a chart for that side. Hiding it would need a gate that protects nobody. The test that forbids it today is re-pointed.
+
+- KTD13. **The weekly recorder calls both shapes.** `scripts/engine-sweep/record.ts` is copied over a frozen older tree, where `buildTableBase` has no `which` and would read `'entered'` as the what-if. The recorder checks the function's declared argument count and calls the old shape without it. The check is deleted at the first checkpoint that contains U1.
+
+- KTD14. **One speech.** The Shell speaks when the composer's spoken string changes, not when the lead's text does. `ruleSpoken` keeps the what-if sides and loses your plan, so one answer is never spoken twice.
+
+- KTD15. **The top word comes from the reading.** One function maps a state and whether the reading was taken with a style to its word; `ringFace` and the verdict sentence take that second argument as required. Stress Test and Social Security pass "no style". The same word reaches the ring icon's label.
+
+- KTD16. **Fixtures whose two counts differ.** Every still-working test today gives the style the plan's own odds curve, so a ring that read the wrong one would pass. `src/ui/__tests__/styledAnswers.ts` holds one draft and answer per state, its curves typed from the recorded searches, with the expected count, year and price owed typed by hand.
+
+- KTD17. **The wait.** A still-working what-if with a style takes about 3.7 s from press to landing in the browser, against 2.4 s without, under the same fade and "Loading…" as today. That is accepted. No second run is added anywhere; two what-ifs side by side share one worker and land one after the other.
+
+### The states, once
+
+Words by pointer to the ruling. "Row" is the line under the ring that gives the count without the style. H is the headline year and E the entered year.
+
+**Retired.** The ring reads the style in every row but the last.
+
+| State | Lead | Price | Row | Reached |
+|---|---|---|---|---|
+| Higher, the rise to better than 9 in 10 included | LEAD, higher | S3 | without: its count | at defaults |
+| Same count, shares print alike | LEAD, same | S3 | same | at defaults |
+| Same count, shares differ | LEAD, same, "fewer" or "more" (S6) | S3 | same | at defaults |
+| Lower | LEAD, lower | none; the row's pointer | same; today's lower caption | typed start |
+| Better than 9 in 10 down to 9 | LEAD, ceiling | none; the pointer | same | typed start |
+| 0 of 10 both ways | LEAD, same | none: nobody is below plan | same | at defaults |
+| Unread or not built | LEAD, unread; ring as entered, today's grade | none | today's "not worked out" | no savings, or a failed run |
+
+**Still working.** The other pages stay at E and say so in the words of the last column.
+
+| State | Ring reads | Lead | Under the date | Other pages |
+|---|---|---|---|---|
+| Sooner | the style at H | DATES, sooner | S3, then that year's odds without | B, A |
+| Same date | the style at H | DATES, same | S3, then that year's odds, or with even counts the run-out difference (S6) | B, D |
+| Only with the style | the style at H | DATES, only with | as sooner | B, B |
+| Later | the style at H | DATES, later | price only where S1 asks; then S8, else today's "odds take longer" | B, A |
+| None with the style | the style at the window's last year | DATES, none with | S8 | B, A |
+| Neither | the style at the window's last year | DATES, neither | nothing. The lead gives no count, so the price, where S1 asks, stands with the count: in Snapshot's ring card and under your plan's ring on Probability | B, D |
+| Neither, the essentials dated | the essentials, as today | DATES, neither, then today's essentials line | nothing | today's |
+| The essentials dated, and the style finds a date | the style at H, full budget | DATES, only with, then the essentials line after the price | as sooner | B, C with S14 |
+| Unread or not built | as today | today's lead, then DATES, unread | nothing | today's |
+
+Rules that cross the rows: the edge note and S8 read the style's own track. The first, provisional answer uses the same composer and keeps its "Provisional" tag. Snapshot's ring card also prints the row on later, none with and neither, where the lead gives no odds. "Today" and passed dates are `heroLead`'s own forms, with S12.
+
+### High-Level Technical Design
+
+Which run feeds what, on a still-working plan with a style:
+
+```mermaid
+flowchart TB
+  A[Date answer: both tracks, the style's facts at every stop year] --> S[stopYears]
+  S -->|headline| H[Headline base]
+  S -->|entered| E[Entered base]
+  A --> R[headlineReadingFor]
+  S --> R
+  R --> W[headlineWords: lead, price, ring line, spoken]
+  W --> HO[Snapshot, Analysis strip, Cash Flows' pinned answer, Goals, failure page, speech]
+  R --> RI[Your plan's rings]
+  H --> RL[Style's year lane] --> P1[Rule charts, Snapshot's dials, Health Care]
+  H --> PS[Plan side of a pair with a stop lever]
+  H --> WR[What-if rings]
+  E --> T[Cash Flows, Maps, plain charts, Savings, Social Security, Stress Test]
+  E --> WT[What-if tables]
+  A --> PR[planReadingFor] --> B[Stress Test's Baseline, Social Security's odds]
+```
+
+How the headline year is picked (KTD4):
+
+```mermaid
+flowchart TB
+  Q1{Style read?} -->|no| E1[Entered year, as today]
+  Q1 -->|yes| Q2{Style has a date?}
+  Q2 -->|yes| H1[That date, full budget]
+  Q2 -->|no| Q3{Only the essentials dated as entered?}
+  Q3 -->|yes| E2[Entered year, essentials, as today]
+  Q3 -->|no| H2[Window's last year, full budget]
+```
+
+### System-Wide Impact
+
+- **The answer itself** changes meaning on a styled plan. `docs/product.md` (D1's row and note, R21, and the carried rule that the objective and the headline are one number), `docs/glossary.md` and `docs/architecture.md` 7.8 all say otherwise today. Each is amended by the unit that makes it false, with a dated note where the text is Briggsy's.
+- **The solver** still ranks the plan as entered, so a recommendation can read lower than your plan with the style. R14 is the answer to that.
+- **Phase B** comes next, and U15b and U16 there assume one stop year and today's scope line. U11 amends them.
+- **A plan with no style** takes the `today` arm everywhere.
+
+### Risks
+
+| Risk | Answer |
+|---|---|
+| The frames were measured with words planted in the page, on Windows | U2 measures every composed form's width on ubuntu before a seat is built; U5, U6, U8 read the real frames on CI |
+| A sentence no list holds turns false | U5 and U8 each end with a read of every page on both routes, styled and not, and the crawl the fix round of the last build used |
+| A test keeps passing because its plan has no style | *Tests that would pass silently*, in the Verification Contract |
+| A ruled word fails its cold read | The ruling's flips name the fallback words |
+
+### Sequencing
+
+U1 and U2 change nothing a household sees. U3, U4 and U7 land words and charts that are already true today. U5 with U6 turn the retired route over, and U8 with U9 the still-working one. U10 adds the second curve. U7 may run before U5. U4 needs U2 and comes before U6.
+
+---
+
+## Implementation Units
+
+| Unit | Title | Main files | Depends on |
+|---|---|---|---|
+| U1 | Two stop years, everyone on today's | `src/intake/stopYears.ts`, `src/intake/intakeMap.ts`, `scripts/engine-sweep/record.ts` | none |
+| U2 | The reading, the composer and the fixtures, unwired | `src/ui/headlineWords.ts`, `src/ui/workbench/whatIfRun.ts`, `src/ui/copy.ts` | U1 |
+| U3 | Sentences true before and after | `src/ui/copy.ts`, the page views | U1 |
+| U4 | Recommended carries the style | `src/ui/workbench/useWhatIf.ts`, `src/ui/shell/Shell.tsx` | U2 |
+| U5 | Retired: every host of the headline | `pinnedLines.ts`, `snapshotView.ts`, `probabilityView.ts`, `ruleScope.ts` | U2, U3 |
+| U6 | Retired: the rings, the cell and the run-out lines | `probabilityView.ts`, `confidenceView.ts`, `comparisonsView.ts` | U4, U5 |
+| U7 | The style's charts at its own date; the what-if's two bases | `tableRun.ts`, `whatIfRun.ts`, `ruleChartView.ts` | U1, U2 |
+| U8 | Still working: the headline and Probability | `probabilityView.ts`, `snapshotView.ts`, `pinnedLines.ts` | U6, U7 |
+| U9 | Still working: the pages that follow the date | `snapshotView.ts`, `healthCareView.ts`, `blueprintView.ts`, `trayView.ts` | U8 |
+| U10 | Both curves on Odds by stop year | `probabilityView.ts`, `src/viz/charts/` | U9 |
+| U11 | The cold read, the docs and the register | `docs/` | U10 |
+| U12 | The whole-file review and `/distill` | none of its own | U11 |
+
+Every screen unit loads `back-nine-design`; U10 also loads `dataviz`. Each unit opens with `/brief`.
+
+### U1. Two stop years, everyone on today's
+
+- **Goal:** every caller says which stop year it wants, and all of them say the one they use now.
+- **Requirements:** R10, R15, R16.
+- **Dependencies:** none.
+- **Files:** `src/intake/stopYears.ts` (new); `src/intake/intakeMap.ts`; `src/ui/workbench/tableRun.ts`, `whatIfRun.ts`, `stressRun.ts`; `scripts/engine-sweep/record.ts`; `e2e/held/whatIfTimingHarness.ts`; tests `src/intake/__tests__/stopYears.test.ts` (new), `src/intake/__tests__/tableBase.test.ts`, and every test file typecheck names.
+- **Approach:** KTD4 and KTD13. Every caller passes `'entered'`. Typecheck does not read `e2e/`, so the held harness is edited by hand. The commit's message carries `engine identity: predicts none`.
+- **Patterns to follow:** `keepRule` on `copyRunFor` as the required argument (insight 212).
+- **Test scenarios:**
+  - One row per state of KTD4, on hand-built tracks: sooner, same, later, only with, none with, neither, unread, the essentials alone with and without a ruled date. Each gives both years, both tracks and whether a date was found.
+  - An outcome with no style gives the same year and track for both.
+  - A missing band withholds both, as today.
+  - `buildTableBase` with the argument missing throws.
+  - A stop-year lever wins on both.
+  - The recorder, run on one date seed against a frozen copy of the checkpoint, prints IDENTICAL.
+- **Verification:** no page differs, and the recorder runs on both sides.
+
+### U2. The reading, the composer and the fixtures, unwired
+
+- **Goal:** every ruled sentence exists once, is tested in every state and is measured on ubuntu, before any page prints it.
+- **Requirements:** R2 to R8, R11, R12, R16.
+- **Dependencies:** U1.
+- **Files:** `src/ui/headlineWords.ts` (new), a leaf for the moved helpers (new), `src/ui/workbench/whatIfRun.ts`, `src/ui/copy.ts`, `src/ui/ringReading.ts`, `src/ui/verdictSentence.ts`; tests `src/ui/__tests__/styledAnswers.ts` (new, fixtures), `src/ui/__tests__/headlineWords.test.ts` (new), `src/ui/__tests__/copyGuard.test.ts`; `e2e/rc-screens.spec.ts`.
+- **Approach:**
+  1. Move the shared helpers to leaves with no change of behavior.
+  2. Add `headlineReadingFor` (KTD1), the composer (KTD2), its reserve (KTD10), the price (KTD9, S1 to S7) and the top word's function (KTD15).
+  3. Build the fixtures (KTD16) from the recorded rows named in `tests\report.md`. The present helper that puts a date at a stop year reading 8 of 10 is an impossible date; don't copy it.
+  4. Give each new slot its copyGuard sample, one per branch that matters. No price slot may be named `workbench…` (that family bans "typically"), and the "B9 ranked this" line keeps a name like `savedRecordRankedAsEntered`, since a `recommend…` key may hold no digit.
+  5. Add one browser arm that sets every composed lead and strip price in the app's own lead and row elements on one loaded page, and reads each width against its box.
+- **Test scenarios:**
+  - One row per state of *The states, once*, with the lead, the price and the spoken string typed by hand: AE1 to AE6 among them.
+  - Each form of S3, with a Floor and Ceiling row whose limit is the essentials, one that met both, "every future", and a typical share that half the futures had run out of.
+  - Ties: a difference under 1 in 100 reads as the same count; the same date with 1 in 100 fewer.
+  - S8: one run of years, years with a gap, and a sooner date, which prints no cause.
+  - The `today` arm returns the host's words by identity.
+  - A ruled reading at the top grade says "Well on track", and the same grade with no style says today's word.
+  - The width arm passes at 1440 by 731 and prints each width, on CI as well as Windows.
+- **Verification:** the width arm's ubuntu numbers are in hand. A strip form within 4 px of its box is reworded through S2 before U5 starts.
+
+### U3. Sentences true before and after
+
+- **Goal:** every page names its own year and its own basis, in words that hold today and after the flips.
+- **Requirements:** R9, R16, R17.
+- **Dependencies:** U1.
+- **Files:** `src/ui/copy.ts`, `src/ui/screens/retirement/cashFlowsView.ts`, `confidenceView.ts`, `comparisonsView.ts`, `stressView.ts`, `socialSecurityView.ts`, `analysisRuns.ts`, `src/ui/answerView.ts`, `src/ui/fanNotes.ts`, and their tests.
+- **Approach:** the stop lines of B's A to D with S14; the fan's words with S17; S15; the names S16 gives the older figures; Savings and the plain charts name their year (the reason they print none today, "the page's intro already names the answer's date", goes). The fact that picks the sentence is read off the run's own meta, since a plan's rows can still be loading. On this commit the headline still says 2035, and "the date without your Guardrails" is already true of it. No figure read with the style is added here: Confidence's and Comparisons' second share is one, and it waits for U6, when the priced lead stands above it.
+- **Test scenarios:**
+  - For `datesplit`, `date65` at 8%, `datesavedrisen`, `dateborder` at 6% and `datemixed` at both settings: each page's line names the entered year, its reason and its spending track, and no line names the ruled year.
+  - The downloaded file closes with the same line.
+  - Stress Test adds that no bar tests the ruled date only where there is one that differs.
+  - Baseline reads "your plan without Guardrails", and "the essentials alone" on `datemixed`.
+  - Confidence's and Comparisons' run-out lines name the figure as without the style, and print no share with it.
+  - An unstyled plan prints today's words on each.
+- **Verification:** each changed page read in the browser on a styled and an unstyled plan, both routes.
+
+### U4. Recommended carries the style
+
+- **Goal:** Recommended's display run reads the household's style, so its half can be compared with your plan's once the rings move.
+- **Requirements:** R14, R15.
+- **Dependencies:** U2.
+- **Files:** `src/ui/workbench/useWhatIf.ts`, `src/ui/shell/Shell.tsx`, `src/ui/screens/retirement/probabilityView.ts`, `src/ui/ruleScope.ts`; tests `src/ui/__tests__/spendingRuleRuns.test.tsx`, `ActionItemsTray.test.tsx`, `probabilityView.test.ts`.
+- **Approach:** the tray's slot, Apply's key and the compare slot all keep the style; missing the second leaves Apply on "waiting" forever with no test to say so. Until U6 the half prints what a kept what-if prints today: its ring as entered and its "With Guardrails" row. Its line becomes "B9 ranked this without Guardrails." The solve request is untouched (KTD12 covers the chart that appears).
+- **Test scenarios:**
+  - On `recbudgetguardrails`, the display run carries the rule and the solve request does not.
+  - Apply on Recommended, on a styled plan, changes the plan once the run lands and never says it is waiting.
+  - Plan 8 of 10, pick 7 with the style: "this reads lower than your plan" prints beside Apply.
+  - An unstyled plan's slot keys are unchanged.
+- **Verification:** Apply pressed in the browser on `recbudgetguardrails`.
+
+### U5. Retired: every host of the headline
+
+- **Goal:** Snapshot, the Analysis strip, Cash Flows' pinned answer, the failure page and speech give the ruled answer with its price.
+- **Requirements:** R1 to R7, R16, R17.
+- **Dependencies:** U2, U3. Pushed with U6.
+- **Files:** `src/ui/workbench/pinnedLines.ts`, `src/ui/ringReading.ts`, `src/ui/ruleScope.ts`, `src/ui/screens/dashboard/snapshotView.ts` and its component, `src/ui/screens/retirement/Analysis.tsx`, `probabilityView.ts`, `CashFlows.tsx`, `src/ui/shell/Shell.tsx`, `ShellSlot.tsx`, `src/ui/copy.ts`; tests `src/ui/__tests__/styledHeadline.test.ts` (new, the sweep), `pinnedLines.test.ts`, `snapshotView.test.ts`, `ruleScope.test.ts`, `ruleAnnounce.test.tsx`, `analysisWhere.test.tsx`.
+- **Approach:**
+  1. Wire each host to the composer; delete `leadAsEntered`, `leadReserveAsEntered`, `planRuleLower` and their slots, listing each slot's readers at the base commit first (insight 170).
+  2. The tabs' row prints the price, or the pointer on a lower count. All the "where" clauses go on a read style.
+  3. Snapshot: basis sentence, price, state tax, scope line, caveat. The price joins the ring's description for a screen reader. The hold clause goes there, and stays where the style is unread.
+  4. The page openings of S23; Settings and the Living drawer, retired words (S24).
+  5. KTD14's one speech, retired side.
+- **Test scenarios:**
+  - The sweep, over every retired fixture and every host: the ring, lead, pinned lead and spoken string give the typed count; Baseline and Social Security give the typed count without the style; a priced state carries the price on every host; "More than covered" appears on no ruled host and "every figure on this page" under no ruled ring. The file keeps its plain opening.
+  - Covers AE1, AE5, AE8.
+  - A new answer is spoken once, lead then price, and a second landing of the same words is not.
+  - Two planted faults red the sweep: the ring handed `planReadingFor`, and the pinned lead without its price.
+- **Execution note:** widen the failed-run speech test's pattern first. It looks for "With Guardrails", and the new words are "with your Guardrails" and "Without Guardrails", so it would pass on anything.
+- **Verification:** the retired seats of KTD11 read in the browser at his window and on the phone, and on CI.
+
+### U6. Retired: the rings, the cell and the run-out lines
+
+- **Goal:** each half of Probability reads its own style, with the count without it as its first row, and the page stops describing the other count.
+- **Requirements:** R1, R3, R5, R13, R14, R17.
+- **Dependencies:** U4, U5. Pushed with U5.
+- **Files:** `probabilityView.ts`, `src/ui/verdictSentence.ts`, `src/ui/screens/retirement/retirementDetailsView.ts`, `analysisRuns.ts`, `src/ui/copy.ts`; tests `probabilityView.test.ts`, `analysisTabs.test.ts`, `confidenceView.test.ts`; `e2e/rc-screens.spec.ts`, `e2e/csp.spec.ts`.
+- **Approach:**
+  1. Each half's ring comes from its own side's reading, through one function. The first row becomes "Without Guardrails: 7 of 10"; its caption stays. Keep the row's `data-` attributes and the compared row's id, which about twenty browser locators and the CSP arm wait on.
+  2. CELL's forms with S18 and S19. The style-only line keys on the two bundles, not on even counts.
+  3. Q6's clauses: "room" goes where the ruled count is lower, with its reserved line.
+  4. Q6's pair of whole-plan shares on Confidence and Comparisons, the style's first, wherever either side runs out.
+  5. The e2e helper that waits for "With Guardrails: " changes first, or each arm waits out its limit.
+- **Test scenarios:**
+  - Your plan, an empty left half and a held left half all show the ruled count.
+  - A rival style, the style off, a style on an unstyled plan, a kept what-if and Recommended: each ring, row and cell, with even and uneven counts.
+  - One side unread: today's as-entered pair.
+  - The survivor row's "without it" follows a row that names the style.
+  - Both whole-plan shares print on `budgetguardrails`, and on `healthss` at 8%, where nobody runs out without the style.
+  - On the browser's styled seeds: the ring reads 9 of 10 while Stress Test's Baseline reads 7 of 10 (`budgetguardrails`), and Social Security's odds read as entered (`floorceiling`).
+- **Verification:** AE1 and AE5 seen in the browser; a compare of every unstyled seed's composed pages before U5 and after U6 finds nothing.
+
+### U7. The style's charts at its own date; the what-if's two bases
+
+- **Goal:** Retirement Details draws the style's charts from the style's own date, and the code can run a what-if at two years.
+- **Requirements:** R9, R10, R15.
+- **Dependencies:** U1, U2.
+- **Files:** `src/ui/workbench/tableRun.ts`, `whatIfRun.ts`, `src/ui/shell/Shell.tsx`, `src/ui/screens/retirement/ruleChartView.ts`, `retirementDetailsView.ts`, `src/ui/copy.ts`; tests `tableRun.test.ts`, `whatIfRun.test.ts`, `ruleChartView.test.ts`, `ruleChart.test.tsx`, `rdRuleWords.test.ts`.
+- **Approach:**
+  1. KTD6's lane with its own facts, and B's RULE CHARTS words, which are already true: Probability gives this date today. Naming 2033 over these charts with no price beside it is today's fault too (the present lead names it), and U8's priced lead ends it. `planRuleDateApart` goes. The lead needs an arm for no date, which today's `route === 'dated'` check would drop.
+  2. KTD5's two bases in `copyRunFor`, with the still-working callers still asking for neither, so no what-if changes yet.
+  3. The charts' stop-year savings and the rough market's caption are re-read at the new year: at 2033 the rough market's big drop lands in the year work stops.
+- **Test scenarios:**
+  - `dateguardrails` through the real shell: the style's rows start in 2033 with their own line end years, and the table's in 2035.
+  - `datencguardrails`: one year, and no sentence that reads as two.
+  - No date with the style: both charts start in the window's last year and say why.
+  - A copy asked to keep the style: the ring's run is at offset 3 and the table's at 5; with a lever at 4, both at 4. The key differs from the tables' by its suffix.
+  - The slot returns both counts from one run, and no balance figure.
+  - An unstyled copy's requests and keys equal today's.
+- **Verification:** the Tier 0 hold on the still-working charts (the rider under *A household that chose a spending rule reads Stress Test…*) is met and struck in the same commit.
+
+### U8. Still working: the headline and Probability
+
+- **Goal:** the still-working headline gives the style's date, its price and the date without it, and every ring stops in the headline year.
+- **Requirements:** R1 to R8, R11 to R13.
+- **Dependencies:** U6, U7. Pushed with U9.
+- **Files:** `probabilityView.ts`, `src/ui/workbench/pinnedLines.ts`, `src/ui/ringReading.ts`, `src/ui/dateHero.ts`, `snapshotView.ts`, `src/ui/shell/Shell.tsx`, `useWhatIf.ts`, `src/ui/copy.ts` and the components that draw them; tests `probabilityView.test.ts`, `pinnedLines.test.ts`, `ringReading.test.ts`, `ruleAnnounce.test.tsx`, `styledHeadline.test.ts`; `e2e/rc-screens.spec.ts`.
+- **Approach:**
+  1. Wire the date hosts. The lead, the price and that year's odds without the style are one element, directly under the date.
+  2. Rings at the headline year; the still-working what-ifs keep their style (KTD5); CELL with RIVAL STYLE. When a styled what-if stands beside your plan, each ring carries its price in the full voice, so neither side looks free.
+  3. The key column as KTD11 says, S9, S10 and S11. The crown on the odds chart becomes "Date as entered" in this commit.
+  4. KTD11's joined notes, Snapshot's gaps and the Medicare note.
+  5. Keep the mark the date arms wait on for the final answer. They wait for it to be gone, so renaming it makes them measure the first, quick answer.
+- **Test scenarios:**
+  - The sweep over every still-working fixture: any string that names the ruled year has a price and that year's odds without the style in the same block, unless the date is later or the same as entered with nobody cut.
+  - Covers AE2, AE3, AE4, AE6, AE7.
+  - Never "health costs before Medicare" for the style's own dips.
+  - A what-if on `datemixed` at defaults is read on the essentials, like your plan's ring.
+  - The provisional answer prints the same forms with its tag.
+  - Frames at his window: `dateguardrails`, `datencguardrails` and `datefloorceiling` on Probability, with and without a landed styled what-if; Confidence and Comparisons on the split budget.
+- **Verification:** AE2 seen end to end in the browser; the phone's reading order checked.
+
+### U9. Still working: the pages that follow the date
+
+- **Goal:** Snapshot's dials, Health Care, Goals and the tray describe the headline's year, and no page still denies the style.
+- **Requirements:** R9, R10, R16, R17.
+- **Dependencies:** U8. Pushed with U8.
+- **Files:** `snapshotView.ts`, `healthCareView.ts`, `src/ui/screens/profile/blueprintView.ts`, `trayView.ts`, `railChrome.ts`, `ruleScope.ts`, `cashFlowsView.ts`, `comparisonsView.ts`, `analysisRuns.ts`, `src/ui/shell/Shell.tsx`, `src/ui/copy.ts`; their tests, `settingsView.test.ts` and `livingSpendStyle.test.tsx`.
+- **Approach:**
+  1. The dials and Health Care read the style's steady rows (KTD6), labelled with their year; HEALTH CARE's words with the price where it owes one.
+  2. Goals' tile prints the composer's lead with the date's odds and, once per stop year, the price in regular weight. Its budget lines start from the headline year.
+  3. The tray's stop row, its line offers and Apply's line check read the headline year (`planRunOffset`). Its filled Roth years keep the entered year, beside rows drawn there.
+  4. KTD7's plan side for a stop-year lever, with STOP LEVER's words and S22.
+  5. S13, S21, the working openings of S23 and the working words of S24. Grep `copy.ts` for every sentence that says no what-if is read with a rule while working; the list in `flows\report.md` is the start, not the end.
+- **Test scenarios:**
+  - `dateguardrails`: the withdrawal rate reads 7.0% and is labelled 2033; before the lane lands it says it is being worked out, and never 3.0%.
+  - A typed 6% start: the tax dial differs from the as-entered one, so it is the style's own.
+  - Goals: one price where both stop in the same year; no price on an unstyled plan.
+  - A lever at 2034 on `dateguardrails`: the plan side reads 2033, the what-if 2034, each labelled, and the savings line beside the fan prints nothing.
+  - No ruled date: the tray's note and the pair name the window's last year.
+- **Verification:** every page read on `dateguardrails` and `datencguardrails`; the unstyled compare of U6 repeated on the date seeds.
+
+### U10. Both curves on Odds by stop year
+
+- **Goal:** the chart shows why the date is where it is, with the style's curve leading.
+- **Requirements:** R4, R18.
+- **Dependencies:** U9.
+- **Files:** `probabilityView.ts`, the odds chart's options under `src/viz/charts/`, `src/ui/copy.ts`, the pair table `back-nine-design` names; `probabilityView.test.ts`, `e2e/rc-screens.spec.ts`.
+- **Approach:** M8 and S25. The style's bars are solid with "Your date"; the as-entered ones take the compared plan's hatch with "Date as entered"; the essentials need a third pattern. The price stands above the plot and in each ruled bar's words. The style's dips carry S8's line.
+- **Test scenarios:**
+  - Exactly one bar says "your date", at the headline year; none does where the style has no date.
+  - `dateguardrails` audits clean for text and marks with all three series.
+  - Each ruled bar's spoken words hold its count and a price.
+  - No style: the chart's options are unchanged.
+- **Verification:** his window, the phone, and a grayscale look. If any of the three fails, ship the as-entered bars alone with no mark for the style, which U8 already left true, and file the second curve.
+
+### U11. The cold read, the docs and the register
+
+- **Goal:** readers who know nothing of the build answer the ruling's questions right, and every document says what the app does.
+- **Requirements:** R9, R17.
+- **Dependencies:** U10.
+- **Files:** `e2e/caddie-walk.spec.ts`, `docs/caddie/`, `docs/backlog.md`, `docs/roadmap.md`, `docs/plans/rightcapital-map.md`, `docs/plans/6-rightcapital-ui-plan.md`, `docs/plans/features/after-run-out-phase-b-build-spec.md`, `TODO.md`.
+- **Approach:**
+  1. Walk the ruling's households, one panel run each for `budgetguardrails` and `dateguardrails`, and the short read for the typed ones, reached by extending the walk's `lower:` target to dates. One reader gets the spoken string alone.
+  2. Judge the flips. A fallback word is built in the same unit.
+  3. Register: close the Tier 3 entry, the Tier 0 *Still working, a chosen spending rule that moves the date later…* and *A what-if on a plan that is still working shows no rule reading…*. Rewrite the two NEGATIVEs that bar a higher count outside Probability, which this build's price answers. File what *Scope Boundaries* names.
+  4. Phase B's plan: U15b's "R23's line unchanged", its Health Care and Snapshot words over runs that now read the style's lane, U16's pair under a lever, its two frame readings and R4's sentence.
+- **Test expectation:** none of its own; a fallback word re-points its unit's tests.
+- **Verification:** the card is in the cold-read log with each question's answer per household.
+
+### U12. The whole-file review and `/distill`
+
+- **Goal:** nothing false survives where the pieces meet, and the lessons are kept.
+- **Requirements:** all.
+- **Dependencies:** U11.
+- **Files:** what the review finds.
+- **Approach:** `ultramode-code-review` over every file U1 to U10 touched, an adversary behind each seat and one over its fixes, with the last build's briefs as the pattern. Give one seat the single question "which screen flatters this household?". Then `/distill` over this build's candidates and the ones `TODO.md` holds.
+- **Test expectation:** each confirmed finding lands with the test that would have caught it, or a line saying why none would.
+- **Verification:** the review's list is closed or filed, and the distill commit exists.
+
+---
+
+## Verification Contract
+
+| When | Command | Proves |
+|---|---|---|
+| Once before each commit | `pnpm typecheck`, `pnpm lint`, `pnpm vitest run <the unit's test files>` | the change and what it reaches |
+| A copy slot added, changed or deleted | its copyGuard sample; a grep of `src`, `e2e/` and `scripts/` for the old words and names | no reader left behind, since typecheck skips `e2e/` |
+| U1 | its message carries `engine identity: predicts none`; the recorder run on one date seed | Monday's run still works |
+| U5, U6, U8, U9, U10 | the fit arms that read the moved slots (`pnpm verify:fit -g <arm>`, Windows, alone), then the same on CI | the frames |
+| U5, U6 and U8, U9 | a compare, outside the repo, of every unstyled seed's composed pages before and after | R16 |
+| After U10 | `pnpm build`, then `pnpm verify:csp` | the shell under the header |
+| A commit that moves a cited line or a doc | `pnpm doc:reanchor` once, last, then `pnpm verify:doc-stats` | citations still resolve |
+| After each push | both workflows by full sha | the one full check |
+
+No unit runs `engine:identity` in full, retypes a test count, or runs the whole fit harness.
+
+**Tests that would pass silently.** Each reads a plan with no style, or a style whose odds equal the plan's, and must gain a styled case in the unit named:
+
+| Test | Unit |
+|---|---|
+| `tableBase.test.ts`, `tableRun.test.ts` (no style in any date outcome) | U1, U7 |
+| The stop-line arms of `cashFlowsView`, `mapsView`, `healthCareView`, `socialSecurityView`, `stressView`, `trayView` and `Shell.test.tsx` | U3, U9 |
+| `snapshotView.test.ts`'s ring arm and `stressRun.test.ts`'s plan side, which equal `planReadingFor` | U5 |
+| `ruleAnnounce.test.tsx`'s failed-run pattern | U5 |
+| The browser arm proving `retired` prints nothing of a style: add the style names and "Well on track" | U6 |
+| `probabilityView.test.ts`'s date block (one curve for both tracks), and its ban on "That earlier date", a phrase that goes | U8 |
+| `planAsEnteredStrips.test.ts`'s subsidy arm, which asks without keeping the style | U7 |
+| `Shell.test.tsx`'s Goals tile | U9 |
+
+Two existing tests forbid ruled words and are re-pointed, not deleted: the 83-character cap on the tabs' row (U5; the width arm measures it in pixels instead) and the ban on "less spending: about" (U8; it was there to keep a run-out count out of that seat, so it bans that).
+
+---
+
+## Definition of Done
+
+- R1 to R18 are met by units whose tests pass on CI.
+- No host prints a ruled reading S1 covers without its price: the sweep is green over every fixture, and both planted faults redded it.
+- The frames hold at 1440 by 731 on Windows and ubuntu, and the phone's reading order is checked, for each seat KTD11 names.
+- A plan with no style composes the same pages as before the build.
+- The cold read is in the log, and each of the ruling's flips is answered.
+- These are amended in the commit that made them false: `docs/architecture.md` 7.8 and 12; `docs/product.md` D1's note, D1's row by a dated note, R21 and the carried objective rule; `docs/glossary.md`'s entries for both styles, the lexicographic objective, survival and stress; the spending-style plan's R10, R11, R12, R23, KTD10, KTD16 and its stop condition on the headline's key; a dated note at the head of the lower-count, U7-seat and U7-date-seat rulings; the comments that state the old rule in `src/ui/ruleScope.ts` and on `planReadingFor`.
+- The register entries U7 and U11 name are closed or re-scoped, and each item left out has its entry.
+- Phase B's plan agrees with the app.
+- No code from an abandoned approach is left in the tree.
+- The whole-file review, with an adversary behind each seat and one over its fixes, and `/distill` have run, each leaving its commit.
+
+---
+
+## Appendix
+
+### Each sentence, once
+
+What becomes of every place the surfaces map marks as moving, turning round or unsure. "Stays" rows are listed only where a reader might expect a change.
+
+**Retired**
+
+| Place | Becomes | Unit |
+|---|---|---|
+| Snapshot's ring and caption | the ruled count and grade | U5 |
+| Snapshot's hold clause | goes on a read style; stays where it is unread | U5 |
+| Snapshot's page line, every form | SNAPSHOT: basis, price, scope; lower, S23 | U5 |
+| Snapshot's dials and fan | stay as entered, covered by the scope line | none |
+| The lead, its three forms | LEAD | U5 |
+| The lead's hidden reserve | the composer's (KTD10) | U5 |
+| The six "where" clauses beside the tabs | the price, or the pointer on a lower count | U5 |
+| Your plan's ring; an empty or held left half | its own ruled reading | U6 |
+| A what-if's ring; Recommended's ring | its own side's style | U6 |
+| Recommended's line | "B9 ranked this without Guardrails." | U4 |
+| The rule row, its pending form | "Without Guardrails: …" | U6 |
+| The rule row unread, its caption | stay: that ring is as entered | none |
+| Captions, both forms | stay | none |
+| Survivor row | stays; its noun is back | none |
+| Essentials row | Q6's words; its gate stays, since it is compared with the row above it | U6 |
+| Room, hold and trim clauses, the sized trim | Q6 | U6 |
+| The clause at 0 of 10 | stays, true both ways | none |
+| The difference, even and style-only lines, their reserve | CELL, S18 | U6 |
+| The bars, the facts block, the pair's run-outs | stay | none |
+| Speech when a style's reading lands | what-ifs keep it; your plan's goes (KTD14) | U5 |
+| Confidence's run-out lines and chart title; Comparisons' bold lines | S16 named first, then Q6's pair | U3, U6 |
+| Confidence's run-out chart | stays as entered, beside a fan with no twin | none |
+| Pointers to "the first row under its ring" | "its ring" (S21) | U6 |
+| Cash Flows' pinned answer and its reserve; speech; the failure page | the composer's | U5 |
+| Page lines of Cash Flows and Maps, for each pick | S23 | U5 |
+| The downloaded file's line | keeps its plain opening | none |
+| Social Security's odds and note; Baseline, its tooltip, speech and same-count lines | S15 | U3 |
+| Page lines of Stress Test, Social Security, Health Care, Calibration, Tax Strategies | stay, true | none |
+| Settings' row and the Living drawer | S24 | U5 |
+
+**Still working**
+
+| Place | Becomes | Unit |
+|---|---|---|
+| The date sentence on Snapshot, Analysis, Cash Flows, the failure page, speech | DATES | U8 |
+| The rings and their captions | the headline year, the ruled count | U8 |
+| The ring's essentials note | stays where the headline is the essentials' date, else goes | U8 |
+| Snapshot's page line | goes; stays where no ring reads the style (S13) | U8 |
+| The two dials | the style's steady rows at the headline year | U9 |
+| The fan's mark, notes and empty words | FAN, S14, S17 | U3 |
+| The edge note, the dip note | the style's own track; S8 | U8 |
+| The note that the essentials land later | stays, on the as-entered pair | none |
+| The "where" clauses | go; the unread one stays | U8 |
+| A what-if's ring and its line | the headline year or its lever; its row and price, or S20 | U8 |
+| The odds line, the "year sooner" line, "the nearest any year came" | goes; S10; S9 | U8 |
+| The rule's date block | its line and price go, its caption stays | U8 |
+| The facts' heading | stays; S11 with no date | U8 |
+| The style-only and difference lines | CELL, RIVAL STYLE | U8 |
+| The crown on the odds chart | "Date as entered", then both curves | U8, U10 |
+| Stop lines of Cash Flows, the pair, Maps, the file, Social Security, Stress Test | B's A to D | U3 |
+| Savings and the plain charts | name their year; S14 | U3 |
+| Essentials-only notes on five pages | stay on the defaults; with a ruled date they lose "your answer's date is figured on that level" | U3 |
+| Health Care's stop line, page line and note | HEALTH CARE; its page line goes | U9 |
+| The rule charts' lead and stop-year savings | RULE CHARTS | U7 |
+| Cash Flows' page line | S23 | U9 |
+| The tray's stop row and note | the headline year; S22 | U9 |
+| Goals' tile, its calendar years, its page line | the composer's; the headline year; goes | U9 |
+| Every "no what-if is read with a spending rule" line | S21 | U9 |
+| Settings' row and the Living drawer | S24 | U9 |
+| "At retirement: the stop year your plan's answer uses…" on Stress Test | names the page's own year where the two differ | U3 |

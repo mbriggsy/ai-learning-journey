@@ -7486,7 +7486,14 @@ re-clear it from this list.
 
 ### Whether the headline, the date and the solver's ranking move to the rule once a household chooses a spending rule
 
-`L` · **briggsy** (his D1 frame: the plan as entered is the answer) → **council** → **pilot** · filed 2026-12-13 (b9-99) by gap 9's U10 (the reacting-spending plan's Deferred to Follow-Up Work) · **Tier 3** (the ladder's step 1: the fix waits on his framing)
+`L` · **council** (the form and the words) → **pilot** (ruled by him 2026-12-16 for the ring and the headline, below; the still-working date is still his) · filed 2026-12-13 (b9-99) by gap 9's U10 (the reacting-spending plan's Deferred to Follow-Up Work) · **Tier 3** (the ladder's step 1: the fix waits on his framing)
+
+- **⚑ RULED by Briggsy 2026-12-16 (b9-112; "yes to both, the ring and the playbook line"): the big ring and the headline show the plan WITH the spending style the household picked.** What he was asked, word for word: "Should the big ring and the headline show your plan with the spending style you picked? I'd say yes, with the count without it beside it. … The strategy ranking should stay as it is." So:
+  - The ring (Snapshot's and your plan's on Probability) and the shared headline read the rule's count and its own grade; the count without the rule stands beside it, named, on the same surface.
+  - The solver's ranking stays on the plan as entered (R10, KTD10), and no solver run carries the rule.
+  - **Not asked, so not ruled: the still-working plan's DATE.** It is that route's headline, and a rule can move it sooner. Put it to him before the date itself moves.
+  - **What the build must settle (a council, then the plan step; it is sizable):** a count raised by cuts may not stand without what it cost (R13, the Honesty Hawk's ground, which his ruling moves and does not erase), so what the ring says of the cuts in the room it has; a plan whose rule reading failed or is not worked out; a what-if beside the plan with another style or none; and every line that now says the page's figures are "with spending as entered, without Guardrails" under a headline that is not (R23's lines, `src/ui/ruleScope.ts`; the lower-count form, `ruleLowerSentence`, whose order turns round). R10 and R23 of `docs/plans/features/reacting-spending-build-spec.md`, D1's note in `docs/product.md` and the lower-count ruling are amended in the commit that builds it.
+  - **Order, the pilot's call:** before any unit that writes a run's scope words on Cash Flows or the other year views, since this turns those words round.
 
 - **The question.** A household that chooses Guardrails or Floor and Ceiling has said how it will spend. The headline count, the still-working date and the solver's ranking stay on the plan as entered (the plan's R10; council `wf_1ab54062-e39`, the Honesty Hawk's veto), and the rule's reading sits beside them as its own row.
 - **Why it is his.** Moving any of the three re-opens D1. The council row's dissent says what would flip it (`docs/council-log.md`, the 2026-12-10 construct row).

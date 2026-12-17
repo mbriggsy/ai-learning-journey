@@ -321,6 +321,14 @@ U12 → U13 → U14 → U15a → U15b → U16 → U17 → U18. U12 and U13 need 
   - A budget line ending after the run-out, and a first death after it, each get their step note.
 - **Verification:** the unit tests pass; the rule-chart arms pass on Windows alone; the paragraph is read in a browser on the planted households. Then one fresh reader sees the chart and its paragraph on `span` and answers U17's first two questions, so a miss (stop condition 5) shows here and not four units on.
 
+- **As built** (b9-115, 2026-12-17):
+  - Each side that ran out hands its slot three facts, `RuleLaterFacts`, read by `laterFacts` from its own run-out year: the lowest figure before the last year, whether any year left nothing, and since when nothing is left where that run reaches the plan's end.
+  - **One year is named after all,** against KTD5's "no years": "From 2042 on nothing is left for living." The cold reader of `held_medical` read the chart right (six years of $0) and took "in 2047 nothing is left" for the one bad year. A run that reaches the plan's end is whole in one start year; a list is not.
+  - Beside a year of nothing the plan "calls for" its figure, never "has" it: the same reader took it as money one of them would get.
+  - A low on one side alone always says whose it is, and where the rule lasts a last year of nothing is said by the plan as entered's name, since the bare sentence would be false of the rule.
+  - `rdRuleBudgetLineEnds` gives one year's figure ("so in 2035 … steps down to $41,600"), on the shipped charts too. The first death has a third form, by the rule's name, where the plan as entered still has money and asks for no less.
+  - **The read** (two fresh readers, `span` and `held_medical`, one household each): both gave the fifth year after the run-out and the number of years like it as the engine has them, so stop condition 5 is not met. For U17: both said the legend's "Living spending as entered" contradicts the note under it past the round mark, and both were alarmed that the check's bars stand at 100% up to the run-out.
+
 ### U14. The engine writes the table's later years
 
 - **Goal:** every single-future table that runs out carries its later years, priced by the engine, with nothing recorded moved.

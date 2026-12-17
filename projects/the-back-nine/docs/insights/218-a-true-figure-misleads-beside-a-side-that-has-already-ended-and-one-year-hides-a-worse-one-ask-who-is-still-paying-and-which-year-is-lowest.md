@@ -47,6 +47,10 @@ standing for a span claims the other years are like it, and an income that start
 - Where a later year pays less than the last one, the line names the lowest year, and the years that leave nothing.
 - The register's NEGATIVEs on the Tier 0 *After a future's money runs out…* hold the bans.
 
+> **Out of date (corrected 2026-12-17):** the line no longer names those years. Since `58e378d56` the charts draw every
+> year to the plan's last, and the line closes on the last year with the lowest figure before it. The current close lives
+> in `ruleLowClause` and `ruleNothingWhy` (`src/ui/copy.ts`).
+
 ## Key Insight
 
 **Before two figures share a sentence or a chart, ask of each side: is it still paying in these years, and is this what

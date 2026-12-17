@@ -38,7 +38,7 @@ import { framePriceStep } from '@engine/priceIndex'
 import { formatPercent } from '@intake/moneyFormat'
 import { buildYTicks, niceLattice } from '@viz/bandData'
 import type { GuardrailsSettings, LedgerRuleYear, LedgerYearRow, RuleHeldRecord, RuleNoRailsCause, SpendingRule } from '@shared/model'
-import { copy, slots, type RuleEnteredFigure, type RuleEnteredOut, type RuleLaterYears, type RulePlanNothing, type RuleRoughLead, type RuleSkipMoved, type RuleSkipNext, type RuleSmallFigure } from '../../copy'
+import { copy, slots, type RuleEnteredFigure, type RuleEnteredOut, type RuleLaterFacts, type RulePlanNothing, type RuleRoughLead, type RuleSkipMoved, type RuleSkipNext, type RuleSmallFigure } from '../../copy'
 import { styleName } from '../../spendingStyleName'
 import { addableDollarBlock, deltaDollarBlock, deltaDollarUnder, formatDeltaDollar, formatEnteredDollar, mmAxisFormatterFor, subtractableDollarBlock } from '../../money'
 import type { PartView, RuleYield } from '../../workbench/whatIfRun'
@@ -304,8 +304,7 @@ const ry = (r: LedgerYearRow): LedgerRuleYear => {
 }
 const has = (r: LedgerYearRow, bit: number): boolean => (ry(r).events & bit) !== 0
 
-/** A cent: the tolerance whether Floor and Ceiling moved a year (`LedgerRuleYear.events`' own doc), and whether the
- *  spending as entered stepped down at a first death. */
+/** A cent: the least change in the spending as entered that a skip's next year is said to hold ({@link skipNextOf}). */
 const CENT = 0.01
 
 /** The rows a rule chart draws: from the run's first retired year, never the money-ran-out row, whose living spending is
@@ -554,19 +553,26 @@ function askedFor(input: RuleChartInput, year: number): number {
   return asked
 }
 
-/** A side's years from its run-out on, read for what its last year alone would hide ({@link RuleLaterYears}): which left
- *  nothing for living in a year its plan has some for, and how many, the run-out year among them, paid something under what
- *  the last year paid, where it prints so, with the lowest of them. Picked from the engine's paid list, never worked out.
- *  None is under a last year that left nothing, or one that is the run-out year itself, the list's only year. */
-function laterYears(input: RuleChartInput, side: { readonly ranOutIn: number; readonly from: number; readonly living: readonly number[] }): RuleLaterYears {
-  const years = side.living.map((paid, i) => ({ year: side.from + i, paid, asked: askedFor(input, side.from + i) }))
-  const nothing = years.filter((y) => toCents(y.paid) <= 0 && toCents(y.asked) > 0).map((y) => y.year)
+/** One side's years from `from`, its own run-out year or the chart's first drawn one, to the plan's last, read off the
+ *  engine's paid list for what the last year's figure alone would hide ({@link RuleLaterFacts}). Years the plan itself has
+ *  nothing for are left out of every answer. */
+function laterFacts(input: RuleChartInput, from: number, living: readonly number[]): RuleLaterFacts {
+  const years = living.map((paid, i) => ({ paid, asked: askedFor(input, from + i) }))
+  const some = years.filter((y) => toCents(y.asked) > 0)
+  const leftNothing = (y: { readonly paid: number; readonly asked: number }): boolean => toCents(y.asked) > 0 && toCents(y.paid) <= 0
+  const none = years.some(leftNothing)
   const last = years.at(-1)!
-  const lastPrinted = printedOf(paidFigure(last.paid, last.asked))
-  const under = years.filter((y) => toCents(y.paid) > 0 && toCents(y.paid - last.paid) < 0 && printedOf(paidFigure(y.paid, y.asked)) < lastPrinted)
-  if (under.length === 0) return { nothing, under: null }
+  // Back from the last year while each leaves nothing: where that run starts, null for none.
+  let start = years.length
+  while (start > 0 && leftNothing(years[start - 1]!)) start -= 1
+  const noneFrom = start === years.length ? null : from + start
+  if (toCents(last.asked) <= 0 || toCents(last.paid) <= 0) return { low: null, none, noneFrom }
+  // Under it as the reader sees them: two years that print alike are one level.
+  const printed = (y: { readonly paid: number; readonly asked: number }): number => printedOf(paidFigure(y.paid, y.asked))
+  const under = some.filter((y) => toCents(y.paid - last.paid) < 0 && printed(y) < printed(last))
+  if (under.length === 0) return { low: null, none, noneFrom }
   const low = under.reduce((m, y) => (toCents(y.paid - m.paid) < 0 ? y : m))
-  return { nothing, under: { years: under.length, year: low.year, ranOut: low.year === side.ranOutIn, fig: paidFigure(low.paid, low.asked), entered: enteredFigure(input, low.year, low.asked) } }
+  return { low: paidFigure(low.paid, low.asked), none, noneFrom }
 }
 
 /** The years up to the plan's last, `through`, in which the side's plan itself has nothing for living
@@ -664,9 +670,10 @@ function laterPoints(shown: readonly LedgerYearRow[], later: RuleLater | null, d
  *  - THE PLAN AS ENTERED ALONE: the rows reach the plan's last, and its figure is what it paid over them, never what
  *    it asked for, closing on its last year's own figure where a year follows its run-out.
  *
- * Where the rule runs out, the line closes on the last year's figure and then names what that year alone would hide: the
- * years that left nothing for living, and how many paid under it, with the lowest ({@link laterYears}). A last year the plan
- * itself has nothing for has no such figure: the line closes on those years instead ({@link planNothingTo}).
+ * Where a side runs out, the line closes on the plan's last year and on what that year alone would hide: the lowest figure
+ * before it, or since when nothing is left, and why a year leaves nothing for living ({@link laterFacts}). It names no
+ * other year, since the chart draws each one. A last year the plan itself has nothing for has no figure: the line closes
+ * on those years instead ({@link planNothingTo}).
  *
  * A lane that doesn't say what the plan as entered did (no such fact; every lane the engine runs carries it) prints no
  * total where either side is known to have run out: totals that stop at a run-out are never printed.
@@ -691,14 +698,13 @@ function totalLines(
     const paid = sumOf(years)
     const fig = deltaDollarBlock(sums.taken, paid)
     const asked = livingOf(sums.last, 'livingEntered')
-    // No year under the last one is named here: the chart draws every year this form counts (the form's own doc).
     const last =
       enteredOut >= drawnThrough
         ? null
         : {
             paid: paidFigure(years.at(-1)!, asked),
             entered: enteredFigure(input, drawnThrough, asked),
-            nothing: laterYears(input, { ranOutIn: enteredOut, from: Math.max(enteredOut, from), living: years.slice(Math.max(enteredOut, from) - from) }).nothing,
+            facts: laterFacts(input, Math.max(enteredOut, from), years.slice(Math.max(enteredOut, from) - from)),
             planNothing: planNothingTo(input, from, drawnThrough),
           }
     return [[slots.rdRuleTotalEnteredOut(rule, fig(sums.taken), from, drawnThrough, fig(paid), enteredOut, last, input.medicalBlank), ...oneTimeApart(input, null, enteredOut, rule)].join(' ')]
@@ -710,7 +716,7 @@ function totalLines(
   // last savings, so it is no yearly level).
   const lastAsked = askedLater.at(-1)!
   const last = through === ruleOut ? null : { rule: paidFigure(ruleLater.at(-1)!, lastAsked), entered: enteredFigure(input, through, lastAsked) }
-  const ruleYears = laterYears(input, { ranOutIn: ruleOut, from: ruleOut, living: ruleLater })
+  const ruleFacts = laterFacts(input, ruleOut, ruleLater)
   const planNothing = planNothingTo(input, from, through)
   if (enteredOut === null) {
     const left = input.rows.enteredSavingsLeft?.[input.future]
@@ -724,7 +730,7 @@ function totalLines(
         fig: fig(entered),
         ruleFig: paidSum(taken, fig),
         medicalBlank: input.medicalBlank,
-        later: ruleYears,
+        facts: ruleFacts,
         outNothing: toCents(ruleLater[0]!) <= 0,
         planNothing,
         ...(last === null ? { oneOfYou: onOwnIn(meta, ruleOut) ? input.self : null } : { last }),
@@ -741,14 +747,14 @@ function totalLines(
   const bothLast = last === null ? null : { ...last, enteredPaid: paidFigure(paidYears.at(-1)!, lastAsked) }
   // Each side from its OWN run-out year: the plan as entered's can come first, over years the chart drew.
   const enteredFrom = Math.max(enteredOut!, from)
-  const enteredYears = laterYears(input, { ranOutIn: enteredOut!, from: enteredFrom, living: yearsFrom(paidList, enteredFrom, through, PAID_YEARS) })
+  const enteredFacts = laterFacts(input, enteredFrom, yearsFrom(paidList, enteredFrom, through, PAID_YEARS))
   const fig = deltaDollarBlock(sums.taken + taken, paidAll, taken, paidLater)
   return [
     [
       slots.rdRuleTotalBothOut(rule, from, through, fig(sums.taken + taken), fig(paidAll), ruleOut, paidSum(taken, fig), paidSum(paidLater, fig), bothLast, enteredOut! < through, {
         medicalBlank: input.medicalBlank,
-        rule: ruleYears,
-        entered: enteredYears,
+        rule: ruleFacts,
+        entered: enteredFacts,
         planNothing,
       }),
       ...oneTimeApart(input, ruleOut, enteredOut!, rule),
@@ -774,48 +780,56 @@ function oneTimeApart(input: RuleChartInput, ruleOut: number | null, enteredOut:
 /** A whole dollar figure as the essentials' and the steps' sentences print it. */
 const wholeDollars = (v: number): string => formatEnteredDollar(Math.round(v))
 
-/** The steps in the spending as entered that the charts name, each with its year, in year order: the first death's
- *  (U10's B-W1: the first drawn row of a couple's in which one of the two is living, after a row in which both were,
- *  where the row's own living spending as entered steps down by a cent or more from the year before; since the second
- *  read's B-W5 with that row's dollars), and each year after a budget line of the side's ends (the second read's B-W1:
- *  the lines whose last year is the year before, from `RuleLane.lineEnds`, never inferred from the step, where the
- *  spending as entered steps down by a cent or more with no change in who is living); and `dashed.note`, the year that line
- *  itself changes meaning ({@link enteredDrawnOf}). A first death in or after the rule's run-out year is on no row: its
- *  year comes from the run's last ages and its dollars from the lane's later years as entered (the second cold read,
- *  2026-12-16: the key figure quoted the one-person figure with no word of the death). A step in a year after the dashed
- *  line's change of meaning takes its paid form: the line steps to what that year paid, not to the spending entered. */
-function enteredSteps(input: RuleChartInput, shown: readonly LedgerYearRow[], drawn: readonly LedgerYearRow[], dashed: EnteredDrawn): string[] {
+/** The steps the spending chart's notes name, each with its year, in year order, over every year it draws: the first
+ *  death's (U10's B-W1), each budget line of the side's that ends (the second read's B-W1: the lines whose last year is the
+ *  year before, from `RuleLane.lineEnds`, never inferred from the step), and `dashed.note`, the year the dashed line itself
+ *  changes meaning ({@link enteredDrawnOf}). A year's spending as entered is {@link askedIn}'s; who is living is the row's
+ *  own `alive` in a drawn year, and from the rule's run-out year on, where no row says it, the run's last ages.
+ *
+ *  A BUDGET LINE'S END is said where the spending as entered steps down by a cent or more with no change in who is living.
+ *  A FIRST DEATH is said once, where something the chart draws steps down by a cent or more in that year:
+ *   - the spending as entered, or, after the plan as entered's run-out, what that plan paid (a budget kept whole for one
+ *     person asks for no less, and a benefit still goes);
+ *   - else, after the rule's run-out with the plan as entered still in money, what the rule paid.
+ *  A step in a year after the dashed line's change of meaning takes its paid form: the line steps to what that year paid,
+ *  not to the spending entered. */
+function enteredSteps(input: RuleChartInput, shown: readonly LedgerYearRow[], drawn: readonly LedgerYearRow[], later: RuleLater | null, dashed: EnteredDrawn, rule: string): string[] {
   const { self, lineEnds } = input
   const { meta } = input.rows
-  const at = (t: number) => shown.find((r) => r.t === t)
-  const living = (r: LedgerYearRow) => r.alive.filter(Boolean).length
-  const survivorStep = (year: number, after: number): string => {
-    const paid = dashed.paidAfter(year)
-    return slots.rdRuleSurvivorStep(year, self, wholeDollars(after), paid === null ? null : paidFigure(paid, after))
-  }
   const steps: { readonly year: number; readonly text: string }[] = []
-  let deathSeen = meta.people.length !== 2
-  for (const r of drawn) {
-    const prev = at(r.t - 1)
-    if (prev === undefined) continue
-    const before = ry(prev).livingEntered
-    const after = ry(r).livingEntered
-    const down = before !== undefined && after !== undefined && before - after >= CENT
-    if (!deathSeen && living(prev) === 2 && living(r) === 1) {
-      deathSeen = true
-      if (down) steps.push({ year: yearOf(meta, r), text: survivorStep(yearOf(meta, r), after) })
-      continue
-    }
-    if (!down || living(prev) !== living(r)) continue
-    const ended = lineEnds.filter((l) => l.lastYear === yearOf(meta, prev))
-    if (ended.length > 0) steps.push({ year: yearOf(meta, r), text: slots.rdRuleBudgetLineEnds(ended.map((l) => l.name), yearOf(meta, prev), wholeDollars(after), dashed.paidAfter(yearOf(meta, r)) !== null) })
+  const couple = meta.people.length === 2
+  /** Whether one of a couple is on their own in a year; undefined in a year before the rows. */
+  const aloneIn = (year: number): boolean | undefined => {
+    if (!couple) return false
+    if (later !== null && year >= later.from) return onOwnIn(meta, year)
+    const row = shown.find((r) => yearOf(meta, r) === year)
+    return row === undefined ? undefined : row.alive.filter(Boolean).length === 1
   }
-  const later = input.rows.enteredLivingFromRuleRunOut?.[input.future]
-  if (!deathSeen && shown.at(-1)?.ranOut === true && later !== undefined) {
-    const alone = Math.min(...meta.people.map((p) => meta.startCalendarYear + p.lastAge - p.currentAge)) + 1
-    const [before, after] = [askedIn(input, alone - 1), askedIn(input, alone)]
-    if (alone >= later.fromYear && onOwnIn(meta, alone) && before !== undefined && after !== undefined && before - after >= CENT)
-      steps.push({ year: alone, text: survivorStep(alone, after) })
+  const stepsDown = (before: number | undefined, after: number | undefined): boolean => before !== undefined && after !== undefined && toCents(before - after) > 0
+  const paidWithRule = (year: number): number | undefined => later?.taken[year - later.from]
+  for (const year of [...drawn.map((r) => yearOf(meta, r)), ...(later === null ? [] : later.taken.map((_, i) => later.from + i))]) {
+    const asked = askedIn(input, year)
+    const [was, is] = [aloneIn(year - 1), aloneIn(year)]
+    if (asked === undefined || was === undefined) continue
+    const down = stepsDown(askedIn(input, year - 1), asked)
+    const paid = dashed.paidAfter(year)
+    if (was === is) {
+      const ended = down ? lineEnds.filter((l) => l.lastYear === year - 1) : []
+      if (ended.length > 0) steps.push({ year, text: slots.rdRuleBudgetLineEnds(ended.map((l) => l.name), year - 1, wholeDollars(asked), paid !== null) })
+    } else if (is === true) {
+      const ruled = paidWithRule(year)
+      const said =
+        paid !== null
+          ? down || stepsDown(dashed.at(year - 1), paid)
+            ? slots.rdRuleSurvivorStep(year, self, wholeDollars(asked), { fig: paidFigure(paid, asked), by: 'dashed' })
+            : null
+          : down
+            ? slots.rdRuleSurvivorStep(year, self, wholeDollars(asked))
+            : ruled !== undefined && stepsDown(paidWithRule(year - 1), ruled)
+              ? slots.rdRuleSurvivorStep(year, self, wholeDollars(asked), { fig: paidFigure(ruled, asked), by: { rule } })
+              : null
+      if (said !== null) steps.push({ year, text: said })
+    }
   }
   // In one year, the step in what was entered before the line leaving it (the sort is stable).
   if (dashed.note !== null) steps.push(dashed.note)
@@ -1260,7 +1274,7 @@ export function guardrailsChart(input: RuleChartInput): GuardrailsChartView | nu
     const d = essentialsDollars(essentialsRows)
     return [slots.rdRuleAtEssentials(essentialsRows.map((r) => yearOf(meta, r)), essentials, d.low, d.high)]
   })()
-  const steps = enteredSteps(input, shown, drawn, dashed)
+  const steps = enteredSteps(input, shown, drawn, later, dashed, rule)
 
   const working = stillWorkingLead(input, yearOf(meta, first), rule, true)
   const lead = [explainer, slots.rdRuleBarDoesntShow(level, restartScope), ...(working !== null ? [working] : [])].join(' ')
@@ -1443,7 +1457,7 @@ export function floorCeilingChart(input: RuleChartInput): FloorCeilingChartView 
     const d = essentialsDollars(keptRows)
     return [slots.rdRuleEssentialsKept(keptRows.map((r) => yearOf(meta, r)), essentialsWords(settings, input.medicalApart), d.low, d.high)]
   })()
-  const steps = enteredSteps(input, shown, drawn, dashed)
+  const steps = enteredSteps(input, shown, drawn, later, dashed, rule)
   // From the plan as entered's run-out on, the rule holds its multiplier and its bound (`openRuleYear`, `spendingRule.ts`;
   // architecture §7): said from the first drawn row carrying the record, "after" it so the view never works out the
   // engine's one-year offset (U11's B4, adv-charts [5]), and only where a drawn year follows it.

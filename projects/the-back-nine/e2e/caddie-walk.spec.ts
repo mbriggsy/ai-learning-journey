@@ -2320,13 +2320,13 @@ async function walkLostFuture(page: Page, outDir: string): Promise<void> {
   )
   const lead = fixedRuns(slots.rdRuleTypedStart(LOST_START, NaN, self, 'NaN', 'NaN')).slice(0, 3)
   const about = { kind: 'about', fig: 'NaN' } as const
-  // In 2049, the plan's last year, one of the two is living: the figure is the plan's for one person. No year from the
-  // run-out on pays less than that one or nothing on this household, its plan has living spending in every year, and its
-  // medical card is filled.
+  // In 2049, the plan's last year, one of the two is living: the figure is the plan's for one person. No year from a
+  // run-out on prints under that one or leaves nothing on this household, so the close gives no lowest figure and no reason;
+  // its plan has living spending in every year, and its medical card is filled.
   const entered = { fig: 'NaN', self, alone: true }
-  const quiet = { nothing: [], under: null }
+  const quiet = { low: null, none: false, noneFrom: null }
   const later = [
-    ...fixedRuns(slots.rdRuleTotal(G, 'NaN', NaN, NaN, 'NaN', { from: NaN, through: NaN, fig: 'NaN', ruleFig: about, outNothing: false, planNothing: null, medicalBlank: false, later: quiet, last: { rule: about, entered } })),
+    ...fixedRuns(slots.rdRuleTotal(G, 'NaN', NaN, NaN, 'NaN', { from: NaN, through: NaN, fig: 'NaN', ruleFig: about, outNothing: false, planNothing: null, medicalBlank: false, facts: quiet, last: { rule: about, entered } })),
     ...fixedRuns(slots.rdRuleInAll(G, NaN, NaN, 'NaN', 'NaN', NaN, about)),
   ]
   const bothOut = fixedRuns(slots.rdRuleTotalBothOut(G, NaN, NaN, 'NaN', 'NaN', NaN, about, about, { rule: about, enteredPaid: about, entered }, true, { medicalBlank: false, planNothing: null, rule: quiet, entered: quiet }))

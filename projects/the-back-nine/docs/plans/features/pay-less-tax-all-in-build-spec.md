@@ -130,12 +130,12 @@ Result: the all-in vector equals the tax vector element by element, and its mean
 - `solve.ts:251-261, :479-484` (deltaSkew wording).
 - `stateTaxDisclosure.ts:210-214`: the priced-state layer reaches the hero through the tax addend; the logic is unchanged.
 - `recommendationView.ts line 102 at b1c27fe43` (the NIIT builder, removed by the surtax build's U5) and `line 719 at b69c28483`.
-- `copy.ts:2392` comment and `:7042`.
+- `copy.ts:2392` comment and `:7040`.
 - the `recommendationView.test.ts line 596 at b69c28483` comment.
 
 The viz suppression off leave-more stays correct, because all-in is still lower-is-better.
 
-**Copy (HIS, §6):** `recDeltaPayLessTax` (`copy.ts:7352-7353`, read), `goalPayLessTaxGloss` (`:2454`), `recDiscNiit` (`:2614-2615`), `recDiscStateTax` (`:2709-2710`), the optional new `recDisc*`, and `recDeltaTypical*` (`src/ui/copy.ts:4507-4526`) only under a "$X less" hero.
+**Copy (HIS, §6):** `recDeltaPayLessTax` (`copy.ts:7350-7351`, read), `goalPayLessTaxGloss` (`:2454`), `recDiscNiit` (`:2614-2615`), `recDiscStateTax` (`:2709-2710`), the optional new `recDisc*`, and `recDeltaTypical*` (`src/ui/copy.ts:4507-4526`) only under a "$X less" hero.
 
 **Calibration:**
 - Add "an objective-statistic change" to the RE-MEASURE triggers at `fallback.ts:44, :58, :72` (map).

@@ -17,13 +17,13 @@
  * in by `spendClauseFor` (the proxy `perMonthDollar` it once carried was deleted in phase C).
  */
 import type { DollarAdjustment, OutcomeState } from '@shared/model'
-import { copy, slots, type VerdictRules } from './copy'
+import { slots, type VerdictRules } from './copy'
 import { formatPerMonth, formatSolvedSpend } from './money'
 import type { SpendAnswer } from '@store/memoryModel'
 import type { SpendSolveUnsizedReason } from '@engine/spendSolve'
 import type { FirstYearEnding, FirstYearRepeat } from '@intake/budgetForm'
 import type { LoansBesideSpending } from '@intake/loanSchedule'
-import { OUTCOME_PRESENTATION } from './outcomeStates'
+import { outcomeWord, type ReadWith } from './outcomeStates'
 
 /** The displayed verdict tuple — structurally satisfied by the store's `DisplayTriple` (`rawDisplayed`) and
  *  by a raw-result fallback assembled from `Headline` + `DollarAdjustment`. */
@@ -195,13 +195,15 @@ export function verdictReadingText(outcomeState: OutcomeState, xOfTen: number): 
 
 /** Compose the rendered verdict sentence pieces for a displayed triple. Returns `null` only
  *  for `indeterminate` (not a verdict — the surface shows its own incompleteness copy; the
- *  sixth-state asymmetry, outcomeStates.ts). `rules`: the plan's subsidy rules, passed only where a side on screen runs
+ *  sixth-state asymmetry, outcomeStates.ts). `readWith`: was the triple read with a spending style, which decides the top
+ *  word (`outcomeWord`). `rules`: the plan's subsidy rules, passed only where a side on screen runs
  *  others ({@link magnitudeClause}). `rule`: the plan's spending rule's name where it holds a style (U10's walk, B-W2 and
  *  C-W7): the clause, the plan's reading with spending as entered, says so at its head; absent, every form as it was.
  *  `ending`: a line in the quoted first-year spend that ends before the plan's last year (U10's small read, P-H2,
  *  `firstYearEndingOf`); absent or null, every form as it was. */
 export function composeVerdictReading(
   shown: VerdictDisplay,
+  readWith: ReadWith,
   spend?: SpendClause,
   firstYear?: FirstYearRepeat | null,
   rules?: VerdictRules,
@@ -209,10 +211,10 @@ export function composeVerdictReading(
   rule?: string,
   ending?: FirstYearEnding | null,
 ): VerdictReading | null {
-  const wordKey = OUTCOME_PRESENTATION[shown.outcomeState].verdictWordKey
-  if (wordKey === null) return null
+  const word = outcomeWord(shown.outcomeState, readWith)
+  if (word === null) return null
   return {
-    word: copy[wordKey],
+    word,
     reading: verdictReadingText(shown.outcomeState, shown.xOfTen),
     clause: magnitudeClause(shown.direction, shown.spendPerMonthReal, spend, firstYear, rules, loans, rule, ending),
   }

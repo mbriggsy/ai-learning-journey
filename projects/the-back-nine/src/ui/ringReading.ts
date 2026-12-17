@@ -24,7 +24,7 @@ import type { BandPlanClockAnchor } from './bandAnnotations'
 import { copy, slots } from './copy'
 import { floorLineText, heroLead } from './dateHero'
 import { composeDateSplit } from './dateSplit'
-import { OUTCOME_PRESENTATION } from './outcomeStates'
+import { outcomeWord, type ReadWith } from './outcomeStates'
 import { verdictReadingText } from './verdictSentence'
 import type { WhatIfReading } from './workbench/whatIfRun'
 
@@ -46,20 +46,21 @@ export interface RingFace {
 }
 
 /**
- * The face for one many-futures reading. `startCalendarYear` names the stop year on the date route (the plan's build
+ * The face for one many-futures reading. `readWith`: was it taken with a spending style, which decides its top word
+ * (`outcomeWord`). `startCalendarYear` names the stop year on the date route (the plan's build
  * year; an offset is years from it); without it the caption falls back to the no-reading words, never a guessed year.
  * `planClockYears` is the plan's age in years (`yearsSincePlanBuilt`): a stop year it has passed reads in the past.
  */
-export function ringFace(reading: WhatIfReading, startCalendarYear?: number, planClockYears = 0): RingFace {
+export function ringFace(reading: WhatIfReading, readWith: ReadWith, startCalendarYear?: number, planClockYears = 0): RingFace {
   if (reading.kind === 'headline') {
     const { outcomeState, xOfTen } = reading.headline
-    const wordKey = OUTCOME_PRESENTATION[outcomeState].verdictWordKey
-    if (wordKey === null) return { arc: undefined, centre: undefined, caption: copy.snapshotRingNoReading }
+    const word = outcomeWord(outcomeState, readWith)
+    if (word === null) return { arc: undefined, centre: undefined, caption: copy.snapshotRingNoReading }
     const n = xOfTen.value
     return {
       arc: outcomeState === 'over-funded' ? CEILING_ARC : Math.min(n, CEILING_ARC),
       centre: verdictReadingText(outcomeState, n),
-      caption: copy[wordKey],
+      caption: word,
     }
   }
   const { offsetYears, quantizedLowerBound } = reading.reading
@@ -118,7 +119,7 @@ export function ringReading(
   if (elevated.kind === 'spine' && view.kind === 'reading') {
     const eyebrow = view.refiguring === true ? copy.answerRefiguringVerdict : undefined
     if (plan === null) return { kind: 'no-reading', ...(eyebrow !== undefined ? { eyebrow } : {}) }
-    return { kind: 'reading', face: ringFace(plan), ...(eyebrow !== undefined ? { eyebrow } : {}) }
+    return { kind: 'reading', face: ringFace(plan, 'as-entered'), ...(eyebrow !== undefined ? { eyebrow } : {}) }
   }
   if (elevated.kind === 'date' && view.kind === 'dates') {
     const refiguring = view.refiguring === true
@@ -137,7 +138,7 @@ export function ringReading(
     const start = snapshot.answer.kind === 'date' ? snapshot.answer.draft.startCalendarYear : anchor.startCalendarYear
     if (plan === null || plan.kind !== 'offset') return { kind: 'no-reading', ...extra }
     const lines = plan.track === 'floor' && split.kind === 'split' ? [floorLineText(split, view.windowTopYears, anchor, refiguring)] : []
-    return { kind: 'reading', face: ringFace(plan, start, anchor.yearsSincePlanBuilt), ...extra, ...(lines.length > 0 ? { lines } : {}) }
+    return { kind: 'reading', face: ringFace(plan, 'as-entered', start, anchor.yearsSincePlanBuilt), ...extra, ...(lines.length > 0 ? { lines } : {}) }
   }
   return { kind: 'fallback' }
 }

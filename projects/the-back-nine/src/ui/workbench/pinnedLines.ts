@@ -7,6 +7,7 @@
 import { composeDateSplit } from '../dateSplit'
 import { dateOddsText } from '../dateOdds'
 import { floorLineText, heroLead } from '../dateHero'
+import { outcomeWord } from '../outcomeStates'
 import { verdictReadingText } from '../verdictSentence'
 import { planClockAnchor } from '../bandAnnotations'
 import { copy, slots } from '../copy'
@@ -18,13 +19,10 @@ import type { OutcomeState } from '@shared/model'
 import { dateLeadAsEntered, leadAsEntered, leadReserveAsEntered, planRuleLower } from '../screens/retirement/probabilityView'
 import { planRuleName } from '../spendingStyleName'
 
-const OUTCOME_WORDS: Readonly<Record<Exclude<OutcomeState, 'indeterminate'>, string>> = {
-  'on-track': copy.outcomeOnTrack,
-  borderline: copy.outcomeBorderline,
-  'off-track': copy.outcomeOffTrack,
-  'over-funded': copy.outcomeOverFunded,
-  'already-failing': copy.outcomeAlreadyFailing,
-}
+/** The states an answer's lead can give, and each one's word: the lead here reads the plan as entered. */
+type ReadState = Exclude<OutcomeState, 'indeterminate'>
+const READ_STATES: Readonly<Record<ReadState, true>> = { 'on-track': true, borderline: true, 'off-track': true, 'over-funded': true, 'already-failing': true }
+const enteredWord = (state: ReadState): string => outcomeWord(state, 'as-entered')!
 
 interface PinnedLines {
   readonly lead: string
@@ -64,7 +62,7 @@ export function pinnedLines(snapshot: MemoryModelSnapshot, wallCalendarYear: num
     // R23 (gap 9's U9, D3): on a plan that holds a style, the Analysis tabs' own as-entered lead, from the one composer
     // (with the rule's count and grade where the headline's own run reads that count lower).
     const rule = planRuleName(answer.draft)
-    const reading = state === 'indeterminate' ? null : { word: OUTCOME_WORDS[state], text: verdictReadingText(state, answer.result.headline.xOfTen.value) }
+    const reading = state === 'indeterminate' ? null : { word: enteredWord(state), text: verdictReadingText(state, answer.result.headline.xOfTen.value) }
     const lead = reading === null ? copy.snapshotRingNoReading : rule === null ? `${reading.word}: ${reading.text}` : leadAsEntered(reading.word, reading.text, rule, planRuleLower(answer))
     return { lead, ...(status !== undefined ? { status } : {}) }
   }
@@ -125,11 +123,11 @@ export function reserveForms(snapshot: MemoryModelSnapshot, wallCalendarYear: nu
     }
   }
   if (answer.kind === 'headline') {
-    const states = Object.keys(OUTCOME_WORDS) as (keyof typeof OUTCOME_WORDS)[]
+    const states = Object.keys(READ_STATES) as ReadState[]
     // A styled plan's lead takes the as-entered form the Analysis tabs hold (one helper), so the box never grows at a landing.
     const rule = planRuleName(answer.draft)
     return {
-      leads: states.map((state) => (rule === null ? `${OUTCOME_WORDS[state]}: ${verdictReadingText(state, 9)}` : leadReserveAsEntered(state, OUTCOME_WORDS[state], verdictReadingText(state, 9), rule))),
+      leads: states.map((state) => (rule === null ? `${enteredWord(state)}: ${verdictReadingText(state, 9)}` : leadReserveAsEntered(state, enteredWord(state), verdictReadingText(state, 9), rule))),
       seconds: [],
     }
   }

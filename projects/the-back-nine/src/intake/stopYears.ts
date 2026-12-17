@@ -33,7 +33,8 @@ export interface StopYear {
 
 export type StopYears = { readonly kind: 'years' } & Readonly<Record<StopYearWhich, StopYear>> | { readonly kind: 'band-missing' }
 
-const datedOffset = (t: DateTrackOutcome): number | null => (t.kind === 'no-date-in-window' ? null : t.offsetYears)
+/** A track's date, in years from the plan's first, or null where it finds none. */
+export const datedOffset = (t: DateTrackOutcome): number | null => (t.kind === 'no-date-in-window' ? null : t.offsetYears)
 
 const WINDOW_TOP: StopYear = { offsetYears: DATE_OFFSET_WINDOW_TOP, track: 'full', found: false }
 

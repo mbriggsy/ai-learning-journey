@@ -63,7 +63,7 @@ describe('the room sentence on `steer` — the lane found no room to quote, and 
   it('Probability renders the within-a-step form — never "room to spend more", never "doesn’t work out how much more"', async () => {
     const { draft, wire, result, spend, display } = await steerRun()
     expect(result.headline.outcomeState).toBe(wire.headline.outcomeState) // the two views of one run agree
-    const clause = composeVerdictReading(display, spendClauseFor(spend, display, wire.headline.outcomeState))!.clause
+    const clause = composeVerdictReading(display, 'as-entered', spendClauseFor(spend, display, wire.headline.outcomeState))!.clause
     expect(clause).toBe(slots.verdictRoomWithinStep('6,500'))
 
     const shown: MemoryModelSnapshot = {

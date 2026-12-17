@@ -172,7 +172,7 @@ None blocks the build. One is the cold read's to answer: whether the two ruled w
 
 - KTD14. **One speech.** The Shell speaks when the composer's spoken string changes, not when the lead's text does. `ruleSpoken` keeps the what-if sides and loses your plan, so one answer is never spoken twice.
 
-- KTD15. **The top word comes from the reading.** One function maps a state and whether the reading was taken with a style to its word; `ringFace` and the verdict sentence take that second argument as required. Stress Test and Social Security pass "no style". The same word reaches the ring icon's label.
+- KTD15. **The top word comes from the reading.** One function maps a state and whether the reading was taken with a style to its word; `ringFace` and the verdict sentence take that second argument as required. Stress Test and Social Security pass "no style".
 
 - KTD16. **Fixtures whose two counts differ.** Every still-working test today gives the style the plan's own odds curve, so a ring that read the wrong one would pass. `src/ui/__tests__/styledAnswers.ts` holds one draft and answer per state, its curves typed from the recorded searches, with the expected count, year and price owed typed by hand.
 
@@ -337,6 +337,18 @@ Every screen unit loads `back-nine-design`; U10 also loads `dataviz`. Each unit 
   - A ruled reading at the top grade says "Well on track", and the same grade with no style says today's word.
   - The width arm passes at 1440 by 731 and prints each width, on CI as well as Windows, "over 99 in 100" and the measured-count forms among them.
 - **Verification:** the width arm's ubuntu numbers are in hand. A strip form within 4 px of its box is reworded through S2 before U5 starts.
+
+**As built (b9-118).** Unwired: no expected string in an older test moved, and six unstyled plans read word for word against the baseline. Its report, with every sentence each fixture prints and every width, is `b9-118-u2\report.txt` in the session folders; the words it had to settle are in the ruling, after S27.
+
+- **The reading** (`headlineReadingFor`, `whatIfRun.ts`): as KTD1, and each arm carries the answered draft. `working` also holds the stop year, the edge, S8's years with the first one read both ways, whether the cause may be said, and the essentials' own date. `ruled` and `entered` are ordinary readings, so a host hands `reading.ruled` to a ring.
+- **The composer** (`headlineWords.ts`): `headlineWords(reading, { host, planClockYears }, today)` and `headlineReserve`, same arguments. `host` is `tabs` (Probability or another tab, with your plan on a half or not), `snapshot` or `ringless`; it settles voice, ring and page at once. The `ruled` arm's parts, in print order: `ruledLead`, `price`, `edge`, `earlier`, `essentials`; beside the tabs `price ?? pointer`; under the ring `ring.row` and `ring.price`.
+- **`price` while working is one string**, the price and that year's odds without the style, so no host can take half.
+- **A what-if's half** (U6, U8): `stylePrice({ ruled, entered, facts, dateGained: false }, its own copy of the plan, 'full')`, and `stylePriceReserve` before its run lands. Your plan's half beside a what-if passes `dateGained` true on sooner and only-with.
+- **The reserve widens the reading's own price form**, not the longest there is: that one held a blank second line under every date.
+- **Three leaves, not one:** `ruleFigures.ts`, `runOutShare.ts`, `readingCount.ts`. `priceShowsLess` stays until U8 deletes its last caller.
+- **The top word:** `outcomeWord(state, 'style' | 'as-entered')` in `outcomeStates.ts`; `ringFace` and the verdict sentence require it. Every caller passes `'as-entered'` until its route turns over.
+- **U5, Snapshot:** unread, print `why` alone (the ring gives the count the lead repeats). A lower count's closing sentence is S23's, U5's own.
+- **Widths, Windows:** every lead, row and date line inside its box; the least spare is 10.8 px, on a row no recorded household prints. Ubuntu's numbers are printed by the arm on CI: read them before U5.
 
 ### U3. Sentences true before and after
 

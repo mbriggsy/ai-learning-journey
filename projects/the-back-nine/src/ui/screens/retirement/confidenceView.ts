@@ -49,6 +49,7 @@ import { selectElevatedAnswer } from '../../answerView'
 import { copy, slots, type SpendTrack } from '../../copy'
 import type { TimeAxis } from '../../displaySettings'
 import { bandTrackNote, fanPremise, type FanPremise } from '../../fanNotes'
+import { runOutShare } from '../../runOutShare'
 import { planRuleName } from '../../spendingStyleName'
 import { chartWords, fanLabels } from '../dashboard/snapshotView'
 
@@ -63,39 +64,6 @@ export function runOutCounts(depletionYears: readonly number[], lastYear: number
   for (const d of depletionYears) if (isDepleted(d) && d + 1 <= lastYear) byYear[d + 1]!++
   for (let x = 1; x <= lastYear; x++) byYear[x]! += byYear[x - 1]!
   return byYear
-}
-
-/** The share's words, one kind per edge (exhaustive, insight 147): fewer than 1 (none included), about N, more than 99,
- *  every future. */
-export type RunOutShareKind = 'fewer' | 'about' | 'more' | 'every'
-
-export interface RunOutShare {
-  readonly kind: RunOutShareKind
-  /** The whole count in every 100 (1 to 99) on `about`. */
-  readonly n?: number
-  /** The share in words ("about 6 in 100 futures"). */
-  readonly words: string
-  /** Whether the words take a plural verb ("futures have", "every future has"). */
-  readonly plural: boolean
-}
-
-const SHARE_WORDS: Readonly<Record<RunOutShareKind, (n: number) => { readonly words: string; readonly plural: boolean }>> = {
-  fewer: () => ({ words: slots.confidenceShareFewer(), plural: true }),
-  about: (n) => ({ words: slots.confidenceShareAbout(n), plural: true }),
-  more: () => ({ words: slots.confidenceShareMore(), plural: true }),
-  every: () => ({ words: copy.confidenceShareEvery, plural: false }),
-}
-
-/** `count` of `paths` futures, in words. Throws on a count outside the paths (a producer bug: no honest share). */
-export function runOutShare(count: number, paths: number): RunOutShare {
-  if (!(Number.isInteger(count) && Number.isInteger(paths) && paths > 0 && count >= 0 && count <= paths)) {
-    throw new RangeError(`runOutShare: ${count} of ${paths} futures is not a share`)
-  }
-  // Integer arithmetic first: count × 100 is exact, so a share on the .5 line rounds alike on every engine.
-  const n = Math.round((count * 100) / paths)
-  // A count of none is a bound on the sample (fewer than 1 in 100 of the futures the plan ran), never "no future".
-  const kind: RunOutShareKind = count === paths ? 'every' : n < 1 ? 'fewer' : n > 99 ? 'more' : 'about'
-  return { kind, ...(kind === 'about' ? { n } : {}), ...SHARE_WORDS[kind](n) }
 }
 
 // ── The view ────────────────────────────────────────────────────────────────────────────────────────────────────

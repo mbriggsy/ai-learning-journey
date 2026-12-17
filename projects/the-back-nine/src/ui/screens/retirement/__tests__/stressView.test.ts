@@ -50,7 +50,7 @@ describe('stressView — the bars', () => {
   it('Baseline is the plan’s own reading, worded exactly as the ring composer words it (Probability’s count)', () => {
     for (const plan of [headline(8), headline(9, 'over-funded'), headline(0, 'already-failing'), offset(0.73)]) {
       const v = barsOf(view(plan, []))
-      const face = ringFace(plan, START)
+      const face = ringFace(plan, 'as-entered', START)
       expect(v.bars[0]).toMatchObject({ id: 'baseline', role: 'baseline', name: copy.stressBaseline, count: face.centre, height: face.arc, colorIndex: STRESS_COLOR.baseline })
     }
   })

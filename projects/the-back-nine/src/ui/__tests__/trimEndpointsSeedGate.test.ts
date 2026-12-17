@@ -31,7 +31,7 @@ const readingOf = (draft: ScenarioDraft) => {
   if (wire.kind !== 'resolved') throw new Error(`the run did not resolve: ${wire.kind}`)
   // The raw triple (`rawDisplayed`'s shape: every printed count is raw since Act 6 · RC4).
   const displayed = { xOfTen: wire.headline.xOfTen.value, outcomeState: wire.headline.outcomeState, spendPerMonthReal: wire.dollar.spendPerMonthReal, direction: wire.dollar.direction }
-  const reading = composeVerdictReading(displayed)
+  const reading = composeVerdictReading(displayed, 'as-entered')
   if (reading === null) throw new Error('indeterminate')
   return { wire, displayed, reading }
 }

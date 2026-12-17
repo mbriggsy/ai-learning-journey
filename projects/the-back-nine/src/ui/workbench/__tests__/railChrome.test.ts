@@ -11,7 +11,6 @@ import {
   pairedColumnsFor,
   PAIRED_COLUMNS,
   railOffers,
-  readingCount,
   recommendationBundle,
   refusalWords,
   stopWords,
@@ -19,6 +18,7 @@ import {
   workingWhatIfName,
   type HouseholdPairedColumnId,
 } from '../railChrome'
+import { readingCount } from '../../readingCount'
 import type { TableMeta, TablePerson } from '../tableRun'
 import type { WhatIfReading } from '../whatIfRun'
 import { applyBundle, type WhatIfRefusal } from '@intake/whatIf'

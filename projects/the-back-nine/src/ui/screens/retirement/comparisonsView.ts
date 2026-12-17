@@ -84,7 +84,7 @@ import {
   type PlanFan,
   type ReadySide,
 } from './analysisRuns'
-import { runOutShare } from './confidenceView'
+import { runOutShare } from '../../runOutShare'
 
 export type ComparisonsChart = 'assets' | 'tax' | 'at-retirement'
 

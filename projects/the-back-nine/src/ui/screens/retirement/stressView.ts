@@ -145,7 +145,7 @@ export function offerWords(refusal: StressRefusal): string {
 
 /** A reading as a bar: its count words and the height it stands to (null where the reading has no number: no column). */
 function barOf(reading: WhatIfReading, startCalendarYear: number): { readonly count: string; readonly height: number | null } {
-  const face = ringFace(reading, startCalendarYear)
+  const face = ringFace(reading, 'as-entered', startCalendarYear)
   // No number, no count words: the ring's caption ("Not enough to read yet") promises a wait no failed run keeps (R11).
   return face.arc === undefined ? { count: '', height: null } : { count: face.centre ?? face.caption, height: face.arc }
 }
@@ -313,7 +313,7 @@ export function stressView(input: StressViewInput): StressPageView {
   }
   const readsAt: string[] = []
   if (plan.kind === 'offset') {
-    const caption = ringFace(plan, startCalendarYear, input.planClockYears).caption
+    const caption = ringFace(plan, 'as-entered', startCalendarYear, input.planClockYears).caption
     readsAt.push(input.noDate ? slots.stressReadsAtNoDate(caption) : slots.stressReadsAt(caption))
     if (plan.track === 'floor') readsAt.push(copy.snapshotRingEssentialsNote)
   }

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { WORKING_COST_ACT_COPY, copy, slots, staticDisclosures, HEDGE_TOKENS, type CopyKey, type SpendPair, type TypedBelowAmount, type TypedBelowSpanFrame, type TypedBelowSurvivorFrame } from '../copy'
+import { WORKING_COST_ACT_COPY, copy, slots, staticDisclosures, HEDGE_TOKENS, type CopyKey, type SpendPair, type StyledPriceForm, type TypedBelowAmount, type TypedBelowSpanFrame, type TypedBelowSurvivorFrame } from '../copy'
 import {
   lintCopy,
   isVerdictKey,
@@ -795,6 +795,21 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
   //     slots, …> makes a new slot without a sample a COMPILE error (no silent no-op — burned/070). ---
   /** A chart's two sides, one on each track (the lines that say how both spend then name each). */
   const APART: SpendPair = [{ name: 'new what-if', track: 'floor' }, { name: 'your plan', track: 'full' }]
+  /** Every form a spending style's price takes, each limit's words and each count's ends among them. */
+  const STYLED_PRICE_FORMS: readonly StyledPriceForm[] = [
+    { form: 'typical-low', share: '85%', when: 'when Alex is 90', low: { kind: 'about', n: 10 }, level: '61%' },
+    { form: 'typical-limit', share: '85%', when: 'when Alex is 90', atLimit: { kind: 'about', n: 33 }, limit: { kind: 'essentials', budget: true }, years: 17 },
+    { form: 'typical-below', share: '86%', when: 'when you are 90', below: { kind: 'more' } },
+    { form: 'below-low', below: { kind: 'about', n: 71 }, low: { kind: 'about', n: 10 }, level: '70%' },
+    { form: 'below-low', below: { kind: 'every' }, low: { kind: 'about', n: 10 }, level: '70%' },
+    { form: 'below-cut', below: { kind: 'every' }, cut: { kind: 'every' } },
+    { form: 'below-limit', below: { kind: 'about', n: 36 }, atLimit: { kind: 'about', n: 10 }, limit: { kind: 'essentials', budget: false }, years: 1 },
+    { form: 'below', below: { kind: 'fewer' } },
+    { form: 'cut-limit', cut: { kind: 'about', n: 85 }, atLimit: { kind: 'about', n: 56 }, limit: { kind: 'lower', share: '85%' }, years: 9 },
+    { form: 'cut-limit', cut: { kind: 'every' }, atLimit: { kind: 'fewer' }, limit: { kind: 'either', budget: true }, years: 9 },
+    { form: 'cut-limit', cut: { kind: 'about', n: 85 }, atLimit: { kind: 'about', n: 56 }, limit: { kind: 'either', budget: false }, years: 9 },
+  ]
+
   const SLOT_RENDER: Record<keyof typeof slots, string> = {
     ssClaimAge: slots.ssClaimAge(64),
     ssClaimWindow: slots.ssClaimWindow(2030, 2038),
@@ -1705,6 +1720,39 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     probabilityRuleUnreadRing: slots.probabilityRuleUnreadRing('this what-if'),
     probabilityLeadAsEntered: slots.probabilityLeadAsEntered('On track', '9 of 10', 'Floor and Ceiling'),
     probabilityLeadAsEnteredLower: [slots.probabilityLeadAsEnteredLower('On the line', '7 of 10', 'Guardrails', { kind: 'count', count: '4 of 10', state: 'off track' }), ...([['about 14 in 100', false], ['fewer than 1 in 100', true]] as const).map(([more, few]) => slots.probabilityLeadAsEnteredLower('More than covered', 'better than 9 in 10', 'Floor and Ceiling', { kind: 'ceiling', state: 'on track', more, few }))].join(' '),
+    // The headline on the spending style (S1 to S27): one sample per branch that prints its own words.
+    styledLead: [
+      slots.styledLead('On track', 'Guardrails', '9 of 10', { kind: 'differs', without: '7 of 10' }),
+      slots.styledLead(copy.styledTopWord, 'Floor and Ceiling', slots.xOfTenAtCeiling(), { kind: 'same' }),
+      slots.styledLead('On track', 'Guardrails', '9 of 10', { kind: 'same-run-outs', n: 10, more: false }),
+      slots.styledLead('On the line', 'Guardrails', '7 of 10', { kind: 'same-run-outs', n: 3, more: true }),
+      slots.styledLead('On track', 'Guardrails', '9 of 10', { kind: 'ceiling', n: 14 }),
+      slots.styledLead('On track', 'Floor and Ceiling', '9 of 10', { kind: 'ceiling', n: null }),
+    ].join(' '),
+    styledBasis: [slots.styledBasis('Guardrails', '9 of 10', { kind: 'differs', without: '7 of 10' }), slots.styledBasis('Floor and Ceiling', '9 of 10', { kind: 'same' })].join(' '),
+    styledLeadUnread: slots.styledLeadUnread('On the line', '7 of 10', 'Guardrails'),
+    styledPrice: (['full', 'line', 'row'] as const)
+      .flatMap((seat) => STYLED_PRICE_FORMS.map((form) => slots.styledPrice(form, seat)))
+      .join(' '),
+    styledEarlierPrice: [slots.styledEarlierPrice(2029, STYLED_PRICE_FORMS[0]!, 'full'), slots.styledEarlierPrice(2026, STYLED_PRICE_FORMS[4]!, 'line')].join(' '),
+    styledInYear: slots.styledInYear(2055),
+    styledSpendingUnderRing: slots.styledSpendingUnderRing('Floor and Ceiling'),
+    styledRow: slots.styledRow('Guardrails', '7 of 10'),
+    styledDateLead: [
+      slots.styledDateLead({ kind: 'ahead', claim: slots.dateInYearsAnchored(7, 2033) }, 'Guardrails', null, { kind: 'other', date: 'around 2035' }),
+      slots.styledDateLead({ kind: 'ahead', claim: copy.dateFreeToday }, 'Guardrails', slots.withOddsAtCeiling(), { kind: 'same' }),
+      slots.styledDateLead({ kind: 'ahead', claim: slots.dateInYearsAnchored(1, 2027) }, 'Floor and Ceiling', slots.withOdds('9 of 10'), { kind: 'none', windowYears: 10 }),
+      slots.styledDateLead({ kind: 'now', year: 2033 }, 'Guardrails', null, { kind: 'other', date: 'today' }),
+      slots.styledDateLead({ kind: 'past', year: 2025 }, 'Guardrails', null, { kind: 'same' }),
+    ].join(' '),
+    styledNoDateLead: [slots.styledNoDateLead(10, 'Guardrails', 'around 2036'), slots.styledNoDateLead(10, 'Floor and Ceiling', null)].join(' '),
+    styledDateUnread: slots.styledDateUnread('Guardrails'),
+    styledStopWithout: slots.styledStopWithout(2033, 'Guardrails', slots.withOdds('8 of 10')),
+    styledRunOutsWithout: [slots.styledRunOutsWithout('Guardrails', 7, true), slots.styledRunOutsWithout('Floor and Ceiling', 1, false)].join(' '),
+    styledEarlier: slots.styledEarlier('2029 to 2034', '2035 or 2036', 'Guardrails'),
+    styledEarlierWithout: [slots.styledEarlierWithout('Guardrails', '4 of 10', null), slots.styledEarlierWithout('Guardrails', slots.xOfTenAtCeiling(), 2026)].join(' '),
+    styledEarlierCause: slots.styledEarlierCause('Floor and Ceiling'),
+    styledYearList: [slots.styledYearList([2031, 2032, 2034], 'and'), slots.styledYearList([2029, 2030, 2031, 2032, 2034], 'or')].join(' '),
     probabilityRuleWhere: slots.probabilityRuleWhere('Guardrails'),
     probabilityRuleSpendingWhere: (['elsewhere', 'noHalf', 'details', 'detailsOpen'] as const).map((at) => slots.probabilityRuleSpendingWhere('Floor and Ceiling', at)).join(' '),
     probabilityRuleWhereDetails: slots.probabilityRuleWhereDetails('Floor and Ceiling'),

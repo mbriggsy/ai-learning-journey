@@ -307,7 +307,7 @@ describe('Snapshot: the ring card’s states and its one state clause', () => {
     const answer = headlineAnswer(RETIRED, 7)
     const plan = planReadingFor(answer)
     const view = snapshotView(input(snap(RETIRED, answer))).ring.view
-    expect(view.kind === 'reading' && view.face).toEqual(ringFace(plan!))
+    expect(view.kind === 'reading' && view.face).toEqual(ringFace(plan!, 'as-entered'))
     // The what-if's plan side is the same reading (Probability's right ring reads it, RC4).
     const run = whatIfRunFor(answer, 1, [], BALANCES_YEAR, false)
     expect(run.kind === 'run' && run.plan).toEqual(plan)

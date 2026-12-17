@@ -120,7 +120,7 @@ export type CopayHelpReach = 'maybe' | 'above'
 
 /** `'above'` with how often the help comes within reach (the copay gate's D7 depth): `share` is the plan's own futures,
  *  run without its conversion, that have a marketplace year within reach of the help (the health readout's
- *  `copayHelpFraction`), in the share-of-futures words (`confidenceView.runOutShare`: "about 1 in 100 futures", "fewer
+ *  `copayHelpFraction`), in the share-of-futures words (`runOutShare`: "about 1 in 100 futures", "fewer
  *  than 1 in 100 futures", never "no future"). */
 export interface CopayHelpCounted {
   readonly kind: 'above'

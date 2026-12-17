@@ -273,7 +273,7 @@ const ranOutBefore = (meta: TableMeta, rows: readonly LedgerYearRow[]): number |
 
 /** A many-futures reading as the odds under a bar ("7 of 10"), through the one ring composer. */
 export function oddsWords(reading: WhatIfReading, startCalendarYear: number): string {
-  const face = ringFace(reading, startCalendarYear)
+  const face = ringFace(reading, 'as-entered', startCalendarYear)
   return face.centre ?? face.caption
 }
 

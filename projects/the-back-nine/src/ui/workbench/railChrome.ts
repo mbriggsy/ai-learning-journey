@@ -61,8 +61,7 @@ import type {
   WhatIfLeverV6,
 } from '@shared/model'
 import { WHAT_IF_LEVER_KINDS, isRothLinePlan } from '@shared/model'
-import { dateOddsText } from '../dateOdds'
-import { verdictReadingText } from '../verdictSentence'
+import { readingCount, readingText } from '../readingCount'
 import { copy, slots, type CopyKey, type LeftOverWaitingWords } from '../copy'
 import type { BandPlanClockAnchor } from '../bandAnnotations'
 import { conversionLineName, lineYears, type CommittedPlanRows } from '../rothLinePlan'
@@ -497,27 +496,6 @@ const LEFT_OVER_APPLY_NOTE: Readonly<Record<LeftOverApplyNote, (draft: ScenarioD
 // ---------------------------------------------------------------------------
 // The two readings
 // ---------------------------------------------------------------------------
-
-/** A reading's count on the "X of 10" frame, or null where it gives none (an indeterminate headline). */
-export function readingCount(r: WhatIfReading): { readonly n: number; readonly ceiling: boolean } | null {
-  if (r.kind === 'headline') {
-    const state = r.headline.outcomeState
-    if (state === 'indeterminate') return null
-    return state === 'over-funded' ? { n: 10, ceiling: true } : { n: r.headline.xOfTen.value, ceiling: false }
-  }
-  const n = Math.round(r.reading.quantizedLowerBound * 10)
-  return n >= 10 ? { n: 10, ceiling: true } : { n, ceiling: false }
-}
-
-/** A reading's words: the strip's for a headline ("about 8 of 10"), the date's odds for an offset ("about 8 of 10
- *  odds"), each from its one producer. */
-export function readingText(r: WhatIfReading): string | null {
-  if (r.kind === 'headline') {
-    const state = r.headline.outcomeState
-    return state === 'indeterminate' ? null : verdictReadingText(state, r.headline.xOfTen.value)
-  }
-  return dateOddsText(r.reading.quantizedLowerBound)
-}
 
 export interface ReadingCell {
   /** The run's name, visible: "Your plan", "This what-if". */

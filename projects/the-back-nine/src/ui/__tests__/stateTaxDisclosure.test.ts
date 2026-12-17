@@ -7,7 +7,7 @@ import {
   composeControlHealthOmissionsNote,
 } from '../stateTaxDisclosure'
 import { copy, slots } from '../copy'
-import { runOutShare } from '../screens/retirement/confidenceView'
+import { runOutShare } from '../runOutShare'
 import { lintCopy } from '../copyGuard'
 
 /*

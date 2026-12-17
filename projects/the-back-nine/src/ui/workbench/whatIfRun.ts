@@ -54,6 +54,7 @@
  */
 import { applyBundle, type WhatIfRefusal } from '@intake/whatIf'
 import { buildTableBase, carriedWorkingYearLeftOver, type TableBase } from '@intake/intakeMap'
+import { datedOffset, stopYearsOf, type StopYear } from '@intake/stopYears'
 import { DATE_SEARCH_PATHS, offsetReading } from '@engine/dateSearch'
 import { engineRunLane, type EngineRunRequest, type Lane, type LaneResult } from '@store/runLanes'
 import { draftIdentityKey, type ModelAnswer, type ScenarioDraft } from '@store/memoryModel'
@@ -63,17 +64,23 @@ import {
   NEVER_DEPLETED,
   planAsEntered,
   type DateOffsetReading,
+  type DateRuleOutcome,
   type DateSearchOutcome,
   type Headline,
   type LedgerYearRow,
   type SimulationParams,
   type SimulationResult,
+  type SpendingRuleFacts,
   type SpendingRuleSummary,
+  type SpendingStyleKind,
   type SurvivorReading,
   type TaxAwareDistribution,
   type WhatIfLeverKind,
   type WhatIfLeverV6,
 } from '@shared/model'
+import { composeDateSplit, type DateSplitView } from '../dateSplit'
+import { readingCount } from '../readingCount'
+import { unbuiltCauseOf, type UnreadCause } from '../ruleFigures'
 import { answerKey, tableRequestsOn, type RuleLane, type TableMeta, type TableRun, type TableView, type ViewRequest } from './tableRun'
 
 /**
@@ -347,6 +354,155 @@ export function planReadingFor(answer: ModelAnswer): WhatIfReading | null {
   const base = buildTableBase(answer.draft, answer.outcome, 'entered')
   if (base.kind !== 'run') return null
   return planReading(answer, base)?.reading ?? null
+}
+
+/** The essentials' own date beside the full budget's (`dateSplit.ts`), which the line that names it is composed off. */
+type DateSplit = Extract<DateSplitView, { kind: 'split' }>
+
+/** The retired headline's state, on the two PRINTED counts: the style's count is higher, the same or lower than the plan's
+ *  as entered; `ceiling`, the fall from "better than 9 in 10" to 9 of 10, whose two counts print too close to show it. */
+export type RetiredHeadlineState = 'higher' | 'same' | 'lower' | 'ceiling'
+
+/** The still-working headline's state, on the two full-budget dates: both found, the style's sooner, the same or later;
+ *  only one of them found; or neither. */
+export type WorkingHeadlineState = 'sooner' | 'same' | 'later' | 'only-with' | 'none-with' | 'neither'
+
+/** One stop year (or the retired plan's one run) read both ways on the same futures, with the style's own facts there. */
+export interface RuledPair {
+  /** With the style. */
+  readonly ruled: WhatIfReading
+  /** As entered, without it. */
+  readonly entered: WhatIfReading
+  readonly facts: SpendingRuleFacts
+}
+
+/** The earlier stop years that clear with the style, before its date, or anywhere in the window where it has none (the
+ *  headline rulings' S8). Every year is an offset from the plan's first. */
+export interface EarlierStopYears {
+  /** The years that clear, as they fall; never empty. */
+  readonly clear: readonly number[]
+  /** The years after the first of them, and before the date (or through the window's last year), that don't. */
+  readonly miss: readonly number[]
+  /** The first year that clears, read both ways: the price S8 prints is this year's. */
+  readonly first: RuledPair & { readonly offsetYears: number }
+  /** The cause may be said: the style's date is later or not found, and more of the futures only the style loses had spent
+   *  above the plan at the first year that misses than at the year before it (the engine's `lostFuturesAbovePlan`). Where
+   *  the date is as soon or sooner another cause can be the one at work (health costs before Medicare, on `dip`). */
+  readonly cause: boolean
+}
+
+/**
+ * THE HEADLINE'S READING: your plan's main answer, read with the spending style the household chose, beside the plan as
+ * entered (the headline plan's KTD1). It holds no words and works out no count or grade: both are the engine's. The state is
+ * decided here, once, so no host decides it again. It is deliberately not a {@link WhatIfReading}: handed whole to a ring or a
+ * stress bar, which read one run one way, it does not compile. Each arm carries the ANSWERED draft, so every word about the
+ * household (whose age, its lower limit, its essentials) is read off the plan the answer ran, never one edited since.
+ */
+export type HeadlineReading =
+  /** The plan holds no style: every host prints what it prints today. */
+  | { readonly kind: 'today' }
+  /** The plan holds one and the answer stays as entered: the style was not read, with its cause. */
+  | { readonly kind: 'entered'; readonly why: 'unread'; readonly cause: UnreadCause; readonly style: SpendingStyleKind; readonly draft: ScenarioDraft; readonly entered: WhatIfReading }
+  /** …or the style was read and finds no date, and as entered only the essentials have one: the ring, its year and every
+   *  figure stay on that date (`stopYearsOf`'s third rule). */
+  | { readonly kind: 'entered'; readonly why: 'essentials'; readonly style: SpendingStyleKind; readonly draft: ScenarioDraft; readonly entered: WhatIfReading; readonly windowYears: number; readonly essentials: DateSplit }
+  /** All retired. */
+  | ({ readonly kind: 'retired'; readonly state: RetiredHeadlineState; readonly style: SpendingStyleKind; readonly draft: ScenarioDraft } & RuledPair)
+  /** Someone still works. The pair is read at `stop`, the headline's stop year, on the full budget both ways. */
+  | ({
+      readonly kind: 'working'
+      readonly state: WorkingHeadlineState
+      readonly style: SpendingStyleKind
+      readonly draft: ScenarioDraft
+      readonly stop: StopYear
+      /** The style's date is the window's last year, so no later year confirms it holds. */
+      readonly edge: boolean
+      /** The date as entered on the full budget, years from the plan's first; null where there is none. */
+      readonly enteredOffset: number | null
+      readonly windowYears: number
+      readonly earlier: EarlierStopYears | null
+      /** The only date as entered is the essentials' own, which the lead then names after the style's. */
+      readonly essentials: DateSplit | null
+    } & RuledPair)
+
+type ReadCount = NonNullable<ReturnType<typeof readingCount>>
+
+/** The state of two printed counts, all retired (a ceiling reads as 10, `readingCount`). */
+const retiredState = (ruled: ReadCount, entered: ReadCount): RetiredHeadlineState =>
+  ruled.n > entered.n ? 'higher' : ruled.n === entered.n ? 'same' : entered.ceiling && ruled.n === 9 ? 'ceiling' : 'lower'
+
+function workingState(ruled: number | null, entered: number | null): WorkingHeadlineState {
+  if (ruled === null) return entered === null ? 'neither' : 'none-with'
+  if (entered === null) return 'only-with'
+  return ruled < entered ? 'sooner' : ruled === entered ? 'same' : 'later'
+}
+
+/** One stop year of a date answer both ways, on the full budget; null where the engine handed no reading or no facts
+ *  there. */
+function pairAt(outcome: Extract<DateSearchOutcome, { kind: 'dates' }>, rule: Extract<DateRuleOutcome, { kind: 'read' }>, offsetYears: number): RuledPair | null {
+  const ruled = rule.track.curve[offsetYears]
+  const entered = outcome.lifestyle.curve[offsetYears]
+  const facts = rule.facts[offsetYears]
+  if (ruled === undefined || entered === undefined || facts === undefined) return null
+  return { ruled: { kind: 'offset', reading: ruled, track: 'full' }, entered: { kind: 'offset', reading: entered, track: 'full' }, facts }
+}
+
+/** S8's years, or null where no earlier year clears with the style; `unread` where the engine handed no facts for the
+ *  first of them. */
+function earlierStopYears(outcome: Extract<DateSearchOutcome, { kind: 'dates' }>, rule: Extract<DateRuleOutcome, { kind: 'read' }>, state: WorkingHeadlineState): EarlierStopYears | null | 'unread' {
+  const { curve, nonMonotoneOffsets: clear } = rule.track
+  const from = clear[0]
+  if (from === undefined) return null
+  const first = pairAt(outcome, rule, from)
+  if (first === null) return 'unread'
+  const until = datedOffset(rule.track) ?? curve.length
+  const miss = curve.filter((r) => r.offsetYears > from && r.offsetYears < until && !r.clears).map((r) => r.offsetYears)
+  const [gone] = miss
+  const atMiss = gone === undefined ? undefined : rule.facts[gone]
+  const yearBefore = gone === undefined ? undefined : rule.facts[gone - 1]
+  const rises = atMiss !== undefined && yearBefore !== undefined && atMiss.lostFuturesAbovePlan > yearBefore.lostFuturesAbovePlan
+  return { clear, miss, first: { ...first, offsetYears: from }, cause: rises && (state === 'later' || state === 'none-with' || state === 'neither') }
+}
+
+/**
+ * The headline's reading of an answer ({@link HeadlineReading}), or null where {@link planReadingFor} has none: no answer
+ * yet, no date searched, or a base the table builder withholds.
+ */
+export function headlineReadingFor(answer: ModelAnswer): HeadlineReading | null {
+  const entered = planReadingFor(answer)
+  if (entered === null || (answer.kind !== 'headline' && answer.kind !== 'date')) return null
+  const { draft } = answer
+  const style = draft.spendingStyle?.style
+  if (style === undefined) return { kind: 'today' }
+  const unread = (cause: UnreadCause): HeadlineReading => ({ kind: 'entered', why: 'unread', cause, style, draft, entered })
+  if (answer.kind === 'headline') {
+    const rule = answer.result.ruleSummary
+    // No reading on the run: the style built none (said why), else the run carried none, which is not a reading either.
+    if (rule === undefined) return unread(unbuiltCauseOf(draft) ?? 'failed')
+    if (rule.kind === 'unread') return unread('failed')
+    const ruled: WhatIfReading = { kind: 'headline', headline: rule.headline }
+    const counts = [readingCount(ruled), readingCount(entered)] as const
+    if (counts[0] === null || counts[1] === null) return unread('failed')
+    return { kind: 'retired', state: retiredState(counts[0], counts[1]), style, draft, ruled, entered, facts: rule.facts }
+  }
+  const { outcome } = answer
+  if (outcome.kind !== 'dates') return null
+  const { rule } = outcome
+  if (rule === undefined) return unread(unbuiltCauseOf(draft) ?? 'failed')
+  if (rule.kind === 'unread') return unread('failed')
+  const years = stopYearsOf(outcome)
+  if (years.kind === 'band-missing') return null
+  const stop = years.headline
+  const split = composeDateSplit(outcome.floor, outcome.lifestyle)
+  const essentials = years.entered.track === 'floor' && split.kind === 'split' ? split : null
+  if (stop.track === 'floor' && essentials !== null) return { kind: 'entered', why: 'essentials', style, draft, entered, windowYears: outcome.windowTopYears, essentials }
+  const enteredOffset = datedOffset(outcome.lifestyle)
+  const state = workingState(datedOffset(rule.track), enteredOffset)
+  const pair = pairAt(outcome, rule, stop.offsetYears)
+  const earlier = earlierStopYears(outcome, rule, state)
+  // The engine publishes one candidate's facts per offset; a reading without its own facts is not read.
+  if (pair === null || earlier === 'unread') return unread('failed')
+  return { kind: 'working', state, style, draft, stop, edge: rule.track.kind === 'window-edge-unconfirmed', enteredOffset, windowYears: outcome.windowTopYears, earlier, essentials, ...pair }
 }
 
 /**

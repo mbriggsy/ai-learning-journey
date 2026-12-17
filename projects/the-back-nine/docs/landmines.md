@@ -80,7 +80,7 @@ working tree untouched; `fsck` proves nothing else was hit.
 - **(b9-2, 11-28) Git Bash's `grep -c` for a trailing carriage return counts every line of an LF file as CRLF.** It
   reported 1036 of 1036 on `src/store/staleness.ts`, which holds no carriage return. Count line endings by bytes (Python,
   reading the file in binary and counting the CR LF pair) before trusting a mixed-ending verdict;
-  `src/ui/__tests__/copyGuard.test.ts` is the one CRLF file the one-time edits touched.
+  `git ls-files --eol src e2e scripts` names every CRLF file (`w/crlf`).
 - **(b9-2, 11-28) The Bash tool's built-in safety check refuses a heredoc whose body holds template-literal text (`${…}`).**
   It cannot read the command the way the shell will and blocks it as a possible `rm`, though nothing deletes. Put an edit
   carrying TypeScript template strings through the Edit tool, or write the script to a scratchpad file first.
@@ -96,9 +96,8 @@ working tree untouched; `fsck` proves nothing else was hit.
   so ESLint's `no-irregular-whitespace` redded CI's quick job on `653aee4e` (fixed in `004df90f`); a Python heredoc
   carrying the same escape was refused by Claude Code's removal check. Write such an escape through a script FILE (a
   `.py` in the scratchpad, `'\\u00a0'` in its source), then `grep -c $'\xc2\xa0' <file>` must read 0.
-- **(b9-7, 11-24; re-read b9-9, 11-25) `src/ui/shell/__tests__/Shell.test.tsx` and `copyGuard.test.ts` are CRLF
-  throughout** (`Shell.test.tsx` was mixed, CRLF with a 59-line LF tail, until a later commit made it whole: 565 of 565
-  lines at `48dbb7c1`, counted as CR bytes). An edit tool or script can flip a whole file's endings, so keep added lines
+- **(b9-7, 11-24; re-read b9-9, 11-25) a file can be CRLF throughout, and which ones are changes**
+  (`Shell.test.tsx` and `copyGuard.test.ts` were; both are LF since at least 2026-12-17). An edit tool or script can flip a whole file's endings, so keep added lines
   CRLF and check that `git diff --stat` shows only the lines you added. `src/ui/devSeeds.ts` and
   `src/ui/__tests__/devSeeds.test.ts` are CRLF too (b9-14, 11-27): a script's exact-string replace with `\n` inside the
   needle finds nothing there, so edit these files with the Edit tool.
@@ -147,9 +146,7 @@ working tree untouched; `fsck` proves nothing else was hit.
 - **(b9-1, pay check Phase C) The pay-check review's folders hold `node_modules` JUNCTIONS.** In `C:\Users\brigg\.claude\projects\C--Users-brigg-ai-learning-journey-projects-the-back-nine\b9-paycheck-whole-review\`,
   `pre\`, `pre-a4\`, `head\` and several lens folders each link the project's `node_modules`: remove each link ALONE
   (`(Get-Item <folder>\node_modules).Delete()`) before deleting any folder there, or the delete walks into the live tree.
-- **(b9-6, 11-09) `src/ui/__tests__/copyGuard.test.ts` is CRLF; most of `src` is LF.** A `sed -i` on it rewrote every
-  line to LF (3,626 lines in the diff); `node` restored it. Edit it with the Edit tool or an EOL-aware script, and run
-  `git diff --stat` before staging. Git Bash's `grep -c $'\r$'` also miscounts CRLF here: count with `node`.
+- **Ask git which files are CRLF before any scripted edit: `git ls-files --eol src e2e scripts | grep w/crlf`** (2026-12-17: `devSeeds.ts` and six test files under `src`, besides two data files; `copyGuard.test.ts` is LF now). `sed -i` rewrites such a file to LF: a one-line `sed` once made a 4,863-line diff. Use the Edit tool or a script that keeps the endings, and read `git diff --stat` before staging. Git Bash's `grep -c $'\r$'` miscounts here.
 - **(b9-1, 11-09) A heredoc piped into `python -` in Git Bash hung to the 120 s timeout.** Write files with the Write tool.
 - **(b9-5, 11-09) `cd` inside a compound Bash command moved the session's primary working directory** (twice, into the
   walk bundle), and later relative commands ran there; use absolute paths, never a leading `cd` into a subfolder.
@@ -251,7 +248,7 @@ substitution
 - **(2026-09-28, b9-1)** a long heredoc AND a `node -e` with backslash escapes both mangled again — write patch scripts with the Write tool, then `node <file>`
 - **(2026-09-27, b9-11)** the Bash tool truncated a long heredoc AND interpolated backticks inside a double-quoted `node -e` again — write the script with the Write tool
 - **(2026-09-27, b9-11)** Git Bash's `sed`/`cat -A` hide CR: count `\r\n` with node before trusting a line-ending read.
-- **(2026-09-27, b9-10)** Git Bash's `grep -q $'\r'` and `sed` HIDE a file's CR — a CRLF file (`healthSheetChrome.test.ts`, `copyGuard.test.ts`) read as LF and a string rewrite silently matched nothing; count EOLs with node before any scripted edit, and give every scripted rewrite a match-COUNT guard (it caught both misses before they wrote)
+- **(2026-09-27, b9-10)** Git Bash's `grep -q $'\r'` and `sed` HIDE a file's CR — a CRLF file (`healthSheetChrome.test.ts`) read as LF and a string rewrite silently matched nothing; count EOLs with node before any scripted edit, and give every scripted rewrite a match-COUNT guard (it caught both misses before they wrote)
 - **(2026-09-27, b9-10)** a stray `cat > file` with no heredoc waits on stdin and hangs the whole Bash call to its timeout — nothing after it runs
 - **(2026-09-27, b9-sotd)** Windows `execSync` runs cmd.exe, which eats the `^` in `X^{commit}` — use `execFileSync('git', [...])`
 - **(2026-09-27, b9-sotd)** `git diff --check` flags a CRLF file's `\r` as trailing whitespace — confirm real spaces before touching anything
@@ -322,12 +319,9 @@ clears it and the page survives) · Playwright `fill` on a formatted currency fi
 "6600" → "65,006,600"); click → Ctrl+A → `pressSequentially` replaces · "Edit in the walk-through"
 lands on step 1, never the section's step (no start-at-step API) · a `?seed=` route bypasses the vault
 even when one exists; the plain `/` route is the Unlock check.
-- **(b9-9/b9-10, 11-13) A scripted multi-line replace fails on the CRLF files** (`devSeeds.ts`, `devSeeds.test.ts`, `copyGuard.test.ts`):
+- **(b9-9/b9-10, 11-13) A scripted multi-line replace fails on the CRLF files** (`devSeeds.ts`, `devSeeds.test.ts`; the rest by `git ls-files --eol`):
   use the Edit tool; count line endings with `node`.
 
-- **`src/ui/__tests__/copyGuard.test.ts` is a CRLF file in an LF tree, and `sed -i` rewrites it to LF:** a one-line `sed` turned
-  a 35-line change into a 4,863-line diff (b9-10, 2026-11-23). Edit it with the Edit tool, or `unix2dos -q` it after; check
-  `git diff --stat` before staging.
 - **Two names one letter-case apart collide on Windows:** `yearTable.ts` beside `YearTable.tsx` made `./YearTable` resolve to the
   wrong file (TS1261). The table's composer is `yearTableChrome.ts` (the `*Chrome.ts` pattern) for that reason.
 - **Vite's watcher can miss a second write to a file landing milliseconds after the first:** a `sed` then a heredoc append to

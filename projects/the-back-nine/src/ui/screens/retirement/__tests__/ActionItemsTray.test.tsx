@@ -21,7 +21,7 @@ import { appModel } from '../../../appModel'
 import { DEV_SEEDS } from '../../../devSeeds'
 import { copy, slots } from '../../../copy'
 import { composeRothOmissionsNote } from '../../../stateTaxDisclosure'
-import { runOutShare } from '../confidenceView'
+import { runOutShare } from '../../../runOutShare'
 import { verdictReadingText } from '../../../verdictSentence'
 
 /**

@@ -1,7 +1,11 @@
 import { readFileSync } from 'node:fs'
 import { expect, type Locator, type Page } from '@playwright/test'
 import { FINAL_TIER_MS, FLOOR, PHONE, PHONE_DPR, REAL, REAL_DPR, SETTLED_RESULT, answerLivingHold, armRefiguringWatch, expectRefiguringSeen, gotoSeedFinal, liveEngine, gotoVaultFinal, openLivingDrawer, pickLivingGuardrails, pinPlantDay, pinnedDay, pinnedYear, refiguringLog, rewalkSeedTo, saveLivingDrawer, settleLayout, test, typeLivingStart } from './reviewSurface'
-import { copy, slots, workingCostExtras, type TypedBelowAmount } from '../src/ui/copy'
+import { copy, slots, workingCostExtras, type StyledPriceForm, type StyledShare, type TypedBelowAmount } from '../src/ui/copy'
+import { NAME_CEILING } from '../src/shared/nameBounds'
+import { headlineReserve, headlineWords, type HeadlineContext } from '../src/ui/headlineWords'
+import { headlineReadingFor, type HeadlineReading } from '../src/ui/workbench/whatIfRun'
+import { STYLED_ENTERED, STYLED_RETIRED, STYLED_WORKING } from '../src/ui/__tests__/styledAnswers'
 import { navModules } from '../src/ui/shell/routes'
 import { ENGINE_PRICING_LEDGER } from '../src/engine/pricingVersion'
 import { DEV_SEEDS, DEV_VAULT_PASSPHRASE as DEV_PASSPHRASE, SEED_BUILD_YEAR } from '../src/ui/devSeeds'
@@ -1052,6 +1056,162 @@ test.describe(`Gap 9's U7 · the spending rule on Probability at his window (${R
     await expect(where, 'the where clause yields its seat while the re-figure runs').toBeHidden()
     expect(Math.abs(refiguring.row - settled.row), 'the folder-tab row’s height moved').toBeLessThanOrEqual(0.5)
     expect(Math.abs(refiguring.panelTop - settled.panelTop), 'the panel’s top moved').toBeLessThanOrEqual(0.5)
+  })
+})
+
+/** THE HEADLINE'S WORDS ON THE ANALYSIS TABS, as `headlineWords.ts` composes them: every recorded household of
+ *  `styledAnswers.ts`, then each sentence at the widest it can print, under the longer style name. `lead`: the page's lead.
+ *  `row`: the price (or where to read it) beside the folder tabs. `line`: the price under a date. */
+type HeadlineSeat = 'lead' | 'row' | 'line'
+interface HeadlinePlant {
+  readonly seat: HeadlineSeat
+  readonly who: string
+  readonly words: string
+}
+
+const ON_TABS: HeadlineContext = { host: { kind: 'tabs', tab: 'probability', planHalf: true }, planClockYears: 0 }
+const OFF_PROBABILITY: HeadlineContext = { host: { kind: 'tabs', tab: 'other', planHalf: false }, planClockYears: 0 }
+
+function headlinePlants(): readonly HeadlinePlant[] {
+  const out: HeadlinePlant[] = []
+  const add = (seat: HeadlineSeat, who: string, words: string | null): void => {
+    if (words !== null && !out.some((p) => p.seat === seat && p.words === words)) out.push({ seat, who, words })
+  }
+  const all = { ...STYLED_RETIRED, ...Object.fromEntries(Object.entries(STYLED_WORKING).map(([k, v]) => [`working ${k}`, v])), ...STYLED_ENTERED }
+  for (const f of Object.values(all)) {
+    const reading = headlineReadingFor(f.answer)
+    if (reading === null) throw new Error(`[test setup] ${f.name}: no reading`)
+    const plant = (who: string, context: HeadlineContext, compose: typeof headlineWords): void => {
+      const w = compose(reading, context, { lead: slots.dateInYearsAnchored(9, 2035) })
+      if (w.kind === 'entered') {
+        add('lead', who, w.lead)
+        add('row', who, w.why)
+      } else if (w.kind === 'ruled') {
+        add('lead', who, w.ruledLead)
+        add(reading.kind === 'retired' ? 'row' : 'line', who, w.price)
+        add('row', who, w.pointer)
+      }
+    }
+    plant(f.name, ON_TABS, headlineWords)
+    plant(`${f.name}, off Probability`, OFF_PROBABILITY, headlineWords)
+    plant(`${f.name}, at its widest`, ON_TABS, headlineReserve)
+    // The strip names nobody (S2): the longest names the app takes change no word of it.
+    const long = withLongNames(reading)
+    const said = (r: HeadlineReading) => {
+      const w = headlineWords(r, ON_TABS, {})
+      return w.kind === 'ruled' ? [w.ruledLead, w.price] : []
+    }
+    expect(said(long), `${f.name}: a name on the Analysis tabs`).toEqual(said(reading))
+  }
+  // Each price form at its widest counts: "over 99 in 100", a measured count, and each limit's words.
+  const most: StyledShare = { kind: 'more' }
+  const measured: StyledShare = { kind: 'about', n: 36 }
+  const typical = { share: '85%', when: slots.styledInYear(2055) }
+  const forms: readonly (readonly [string, StyledPriceForm])[] = [
+    ['a measured count', { form: 'typical-low', ...typical, low: measured, level: '66%' }],
+    ['a level nearly every future meets', { form: 'typical-low', ...typical, low: most, level: '66%' }],
+    ...([true, false] as const).map((budget) => [budget ? 'the essentials' : 'what has to hold', { form: 'typical-limit', ...typical, atLimit: most, limit: { kind: 'essentials', budget }, years: 17 }] as const),
+    ['below plan', { form: 'typical-below', ...typical, below: most }],
+    ['no typical share', { form: 'below-low', below: most, low: measured, level: '70%' }],
+    ['no typical share, cuts', { form: 'below-cut', below: most, cut: most }],
+    ...([true, false] as const).map((budget) => [budget ? 'either limit' : 'either limit, no budget', { form: 'cut-limit', cut: most, atLimit: measured, limit: { kind: 'either', budget }, years: 17 }] as const),
+    ['a lower limit typed to two decimals', { form: 'cut-limit', cut: most, atLimit: measured, limit: { kind: 'lower', share: '87.75%' }, years: 17 }],
+  ]
+  for (const [who, form] of forms) add('row', `${who}, at its widest`, slots.styledPrice(form, 'row'))
+  for (const rule of [copy.spendStyleGuardrails, copy.spendStyleFloorCeiling]) {
+    for (const at of ['elsewhere', 'noHalf'] as const) add('row', `${rule}, no price owed`, slots.probabilityRuleSpendingWhere(rule, at))
+    add('row', `${rule}, no price owed`, slots.styledSpendingUnderRing(rule))
+    for (const here of [true, false]) add('row', `${rule}, not worked out`, slots.probabilityRuleWhereNoHalf(rule, here))
+    const ahead = { kind: 'ahead', claim: slots.dateInYearsAnchored(10, 2036) } as const
+    for (const without of [{ kind: 'same' }, { kind: 'other', date: slots.probabilityRuleDateAround(2035) }, { kind: 'none', windowYears: 10 }] as const) add('lead', `${rule}, a date ahead`, slots.styledDateLead(ahead, rule, null, without))
+    for (const kind of ['now', 'past'] as const) add('lead', `${rule}, a date ${kind}`, slots.styledDateLead({ kind, year: 2033 }, rule, null, { kind: 'other', date: slots.probabilityRuleDateAround(2035) }))
+    for (const against of [{ kind: 'same' }, { kind: 'same-run-outs', n: 10, more: false }, { kind: 'differs', without: slots.xOfTen(9) }] as const) add('lead', `${rule}, the top grade`, slots.styledLead(copy.styledTopWord, rule, slots.xOfTenAtCeiling(), against))
+    for (const n of [14, null]) add('lead', `${rule}, down from the top count`, slots.styledLead(copy.outcomeOnTrack, rule, slots.xOfTen(9), { kind: 'ceiling', n }))
+    add('lead', `${rule}, not worked out`, slots.styledLeadUnread(copy.outcomeOverFunded, slots.xOfTenAtCeiling(), rule))
+  }
+  return out
+}
+
+/** The same reading on a household whose two first names are as long as the app takes. */
+function withLongNames(r: HeadlineReading): HeadlineReading {
+  if (r.kind === 'today') return r
+  const [first, second] = r.draft.people
+  const name = 'W'.repeat(NAME_CEILING)
+  return { ...r, draft: { ...r.draft, people: [{ ...first, name }, { ...second, name }] } }
+}
+
+test.describe(`The headline on the spending style · its words in the Analysis tabs' own seats (${REAL.width}×${REAL.height} @ ${REAL_DPR}dpr, compact mode)`, () => {
+  test.use({ viewport: REAL, deviceScaleFactor: REAL_DPR })
+  // No page prints these words yet, so they are set in the elements that will hold them, on one settled page, and put back.
+  // A lead is one line, and so is the price under a date; a price beside the folder tabs leaves them on their row (a longer one wraps them, and the panel,
+  // the rings and the caveat drop by 36 px). Every width is printed with its box, so a run on ubuntu says what it read.
+  test('?seed=floorceiling: every composed headline lead and every price under a date holds its line, every price beside the folder tabs leaves the row as it is, and each prints its width', async ({ page }) => {
+    test.setTimeout(FINAL_TIER_MS + 120_000)
+    await enterStyledProbability(page, 'floorceiling')
+    const plants = headlinePlants()
+    const read = await page.evaluate((all) => {
+      const lead = document.querySelector<HTMLElement>('[data-intro-lead]')!
+      const shown = lead.querySelector<HTMLElement>(':scope > span:not([aria-hidden])') ?? lead
+      const where = document.querySelector<HTMLElement>('[data-intro-where]')!
+      const row = document.querySelector('[role="tablist"]')!.parentElement!
+      // The line under the lead, in the intro's own element for one (`Analysis.tsx`'s `intro.lines`).
+      const line = document.createElement('p')
+      line.className = 'text-label text-stone-600'
+      lead.parentElement!.append(line)
+      const natural = (el: HTMLElement): number => {
+        const range = document.createRange()
+        range.selectNodeContents(el)
+        el.style.whiteSpace = 'nowrap'
+        const { width } = range.getBoundingClientRect()
+        el.style.whiteSpace = ''
+        return width
+      }
+      const lines = (el: HTMLElement): number => {
+        const range = document.createRange()
+        range.selectNodeContents(el)
+        return new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size
+      }
+      const rowHeight = row.getBoundingClientRect().height
+      // The row's box: the widest its words can be with the folder tabs still on the row.
+      let [fits, wraps] = [0, row.getBoundingClientRect().width]
+      while (wraps - fits > 0.05) {
+        const mid = (fits + wraps) / 2
+        where.style.minWidth = `${mid}px`
+        if (row.getBoundingClientRect().height > rowHeight + 0.5) wraps = mid
+        else fits = mid
+      }
+      where.style.minWidth = ''
+      const own = { lead: shown.textContent, where: where.textContent }
+      const seat = { lead: shown, row: where, line }
+      // The intro is as wide as its words until they fill the column, so its box is read with more words than it holds.
+      const filled = (el: HTMLElement): number => {
+        const was = el.textContent
+        el.textContent = 'fill '.repeat(400)
+        const { width } = lead.parentElement!.getBoundingClientRect()
+        el.textContent = was
+        return width
+      }
+      const box = { lead: filled(shown), row: fits, line: filled(line) }
+      const widths = all.map((p) => {
+        const el = seat[p.seat]
+        el.textContent = p.words
+        const w = { ...p, width: natural(el), box: box[p.seat], lines: lines(el), moved: row.getBoundingClientRect().height - rowHeight }
+        if (p.seat === 'line') line.textContent = ''
+        else el.textContent = p.seat === 'lead' ? own.lead : own.where
+        return w
+      })
+      line.remove()
+      return { widths, face: getComputedStyle(where).fontFamily, restored: shown.textContent === own.lead && where.textContent === own.where && Math.abs(row.getBoundingClientRect().height - rowHeight) < 0.5 }
+    }, plants)
+    expect(read.face, 'measured in the page’s own face').toContain('Figtree')
+    expect(read.restored, 'the page’s own words are back').toBe(true)
+    const px = (n: number): string => n.toFixed(1)
+    const said = (w: (typeof read.widths)[number]): string => `${w.seat} ${px(w.width)} of ${px(w.box)} px, ${px(w.box - w.width)} spare, ${w.lines} line${w.lines === 1 ? '' : 's'} · ${w.who}: “${w.words}”`
+    for (const w of [...read.widths].sort((a, b) => a.seat.localeCompare(b.seat) || b.width - a.width)) console.log(`[headline-width] ${said(w)}`)
+    for (const seat of ['lead', 'row', 'line'] as const) expect(read.widths.filter((w) => w.seat === seat).length, `[non-vacuity] words measured in the ${seat}`).toBeGreaterThan(10)
+    expect(read.widths.filter((w) => w.seat === 'lead' && (w.width > w.box || w.lines !== 1)).map(said), 'a lead past its one line').toEqual([])
+    expect(read.widths.filter((w) => w.seat === 'row' && (w.width > w.box || w.moved > 0.5)).map(said), 'words beside the folder tabs that wrap them').toEqual([])
+    expect(read.widths.filter((w) => w.seat === 'line' && (w.width > w.box || w.lines !== 1)).map(said), 'a price under a date past its one line').toEqual([])
   })
 })
 

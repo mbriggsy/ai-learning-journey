@@ -34,7 +34,7 @@ import { verdictReadingText } from '../../../verdictSentence'
 import { deltaDollarBlock, formatPerMonth, mmAxisFormatterFor } from '../../../money'
 import { recommendationBundle, workingWhatIfName } from '../../../workbench/railChrome'
 import { createWhatIfSlot, headlineExtras, whatIfSlotView, type WhatIfReading, type WhatIfSlotLanes, type WhatIfSlotView } from '../../../workbench/whatIfRun'
-import { runOutShare } from '../confidenceView'
+import { runOutShare } from '../../../runOutShare'
 import { buildLiving, livingFormFrom, stagedShare } from '../../profile/drawers/expensesFields'
 import { landingPick, probabilityView, recommendedOffer, shareRowNotes, type HalfView, type ProbabilityInput, type ProbabilityView } from '../probabilityView'
 

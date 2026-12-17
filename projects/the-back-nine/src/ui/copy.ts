@@ -3222,6 +3222,18 @@ export const copy = {
    *  "below" would be false there; Odds by stop year keeps "below", where they do follow). */
   probabilityRuleDateFactsUnderCouple: 'Four facts under the rings, one for when one of you is on your own.',
   probabilityRuleDateFactsUnderSingle: 'Its facts are under the rings.',
+
+  // --- The headline on the spending style (docs/decisions/spending-rule-council-headline.md, cited as S1 to S27): the
+  // answer read with the style the household chose, what that costs, and the answer without it, composed for every host by
+  // `headlineWords.ts`. The templated forms are `slots.styled*`. The keys take no verdict, control or workbench prefix:
+  // a price prints figures and says "typically", and these words are facts of the run, never a hedge. ---
+  /** The top state's word on a reading taken with a style (M4), in place of "More than covered" (`outcomeWord`). */
+  styledTopWord: 'Well on track',
+  /** Where an unread style's reason stands, beside the folder tabs: on the other tabs; on Probability, under your plan's
+   *  ring (all retired), or on the tab itself (still working, where the reason stands in the key-metric column). */
+  styledWhyTab: 'Why is on the Probability tab.',
+  styledWhyRing: 'Why is under your plan’s ring.',
+  styledWhyHere: 'Why is on this tab.',
   // --- Act 6 · RC17, Analysis's Comparisons, Savings and Retirement Details tabs (`comparisonsView.ts`,
   // `savingsView.ts`, `retirementDetailsView.ts`, over `analysisRuns.ts`). Each reads one named future's ledger rows of
   // the two sides Probability shows; every metric names its market (plan 4.0: a one-path picture is never the odds). ---
@@ -5068,6 +5080,119 @@ const ruleLowerSentence = (lower: RuleLowerWords, snapshot: boolean): string =>
   lower.kind === 'ceiling'
     ? `${snapshot ? 'your plan' : 'it'} drops to ${lower.state}: ${lower.few ? `a few more futures run out of money, ${lower.more}` : `${lower.more} more futures run out of money`}.`
     : `${lower.state}: the money lasts in ${lower.count}${snapshot ? ' futures' : ''}.`
+
+/** Where a style's price stands, which sets its voice (S2, S3, S4). `full`: Snapshot, the pinned answer, Goals, speech, the
+ *  failure page, under a ring: "your plan when Alex is 90", naming whose age it is. `line`: the Analysis tabs' line under
+ *  the date, and `row`: their values row, beside the folder tabs. Those two give the year in the age's place ("of plan in
+ *  2055": "at 90" beside "85%" reads as 90%, and on a couple far apart in age a bare age names nobody); the row alone also
+ *  takes the shortest form of each count and leaves the typical years out, since past about 555 px it wraps the tabs. */
+export type PriceSeat = 'full' | 'line' | 'row'
+
+/** A count of futures inside a price, in the app's own share kinds (`runOutShare`). */
+export interface StyledShare {
+  readonly kind: 'fewer' | 'about' | 'more' | 'every'
+  readonly n?: number
+}
+
+/** What a future's spending falls to at its lowest: the essentials (a budget's, or the part of the spending that has to
+ *  hold), Floor and Ceiling's lower limit as a share of the plan, or either where its futures met both. */
+export type StyledLimit =
+  | { readonly kind: 'essentials'; readonly budget: boolean }
+  | { readonly kind: 'lower'; readonly share: string }
+  | { readonly kind: 'either'; readonly budget: boolean }
+
+/** A price's forms (S3; `headlineWords.ts`'s `stylePriceForm` picks the first that applies). `typical-*` open on the
+ *  typical share; `below-*` on the futures with any year below the plan; `cut-limit` is Floor and Ceiling's. */
+export type StyledPriceForm =
+  | { readonly form: 'typical-low'; readonly share: string; readonly when: string; readonly low: StyledShare; readonly level: string }
+  | { readonly form: 'typical-limit'; readonly share: string; readonly when: string; readonly atLimit: StyledShare; readonly limit: StyledLimit; readonly years: number }
+  | { readonly form: 'typical-below'; readonly share: string; readonly when: string; readonly below: StyledShare }
+  | { readonly form: 'below-low'; readonly below: StyledShare; readonly low: StyledShare; readonly level: string }
+  | { readonly form: 'below-cut'; readonly below: StyledShare; readonly cut: StyledShare }
+  | { readonly form: 'below-limit'; readonly below: StyledShare; readonly atLimit: StyledShare; readonly limit: StyledLimit; readonly years: number }
+  | { readonly form: 'below'; readonly below: StyledShare }
+  | { readonly form: 'cut-limit'; readonly cut: StyledShare; readonly atLimit: StyledShare; readonly limit: StyledLimit; readonly years: number }
+
+/** S4's count words. The noun is left out ("about 18 in 100"), since the sentence before names the futures; a count of all
+ *  of them keeps it. */
+const styledShare = (s: StyledShare, seat: PriceSeat): string =>
+  s.kind === 'every' ? 'every future' : s.kind === 'fewer' ? 'fewer than 1 in 100' : s.kind === 'more' ? (seat === 'full' ? 'more than 99 in 100' : 'over 99 in 100') : `about ${s.n ?? 0} in 100`
+const styledVerb = (s: StyledShare, plural: string, singular: string): string => (s.kind === 'every' ? singular : plural)
+const styledPlan = (seat: PriceSeat): string => (seat === 'full' ? 'your plan' : 'plan')
+const styledLimit = (l: StyledLimit, seat: PriceSeat): string =>
+  l.kind === 'lower'
+    ? `${l.share} of ${styledPlan(seat)}`
+    : l.kind === 'essentials'
+      ? l.budget
+        ? 'your essentials'
+        : 'what has to hold'
+      : seat !== 'row'
+        ? `your lower limit or ${l.budget ? 'your essentials' : 'what has to hold'}`
+        : // Beside the tabs "your lower limit or what has to hold" is 31 px too long, and a year at either limit is the lowest
+          // the style lets spending go.
+          l.budget
+          ? 'your lower limit or essentials'
+          : 'your lowest spending'
+const styledYears = (years: number, seat: PriceSeat): string => (seat === 'row' ? '' : `, typically for ${years === 1 ? 'one year' : `${years} years`}`)
+/** A second count read inside the first ("about 85 in 100 are cut, 56 of them to …"). It is said as a part only where both
+ *  are an "about N"; after "every future", or where the part is under 1 in 100, it stands whole. */
+const styledPart = (whole: StyledShare, part: StyledShare, seat: PriceSeat): string => (whole.kind === 'about' && part.kind === 'about' ? `${part.n ?? 0} of them` : styledShare(part, seat))
+
+/** A price's words after its opening, with no capital and no period. */
+function styledPriceWords(p: StyledPriceForm, seat: PriceSeat): string {
+  const say = (s: StyledShare): string => styledShare(s, seat)
+  const plan = styledPlan(seat)
+  const below = (s: StyledShare): string => `${say(s)} ${styledVerb(s, 'have', 'has')} a year below ${plan}`
+  const atLimit = (s: StyledShare, l: StyledLimit, years: number): string => `${say(s)} ${styledVerb(s, 'fall', 'falls')} to ${styledLimit(l, seat)}${styledYears(years, seat)}`
+  switch (p.form) {
+    case 'typical-low':
+      return `typically ${p.share} of ${plan} ${p.when}; ${say(p.low)} ${seat === 'row' ? `${styledVerb(p.low, 'fall', 'falls')} to` : `${styledVerb(p.low, 'have', 'has')} a year at`} ${p.level} or less`
+    case 'typical-limit':
+      return `typically ${p.share} of ${plan} ${p.when}; ${atLimit(p.atLimit, p.limit, p.years)}`
+    case 'typical-below':
+      return `typically ${p.share} of ${plan} ${p.when}; ${below(p.below)}`
+    case 'below-low':
+      return `${below(p.below)}, ${styledPart(p.below, p.low, seat)} at ${p.level} or less`
+    case 'below-cut':
+      return `${below(p.below)}; ${say(p.cut)} ${styledVerb(p.cut, 'take', 'takes')} a cut`
+    case 'below-limit':
+      return `${below(p.below)}; ${atLimit(p.atLimit, p.limit, p.years)}`
+    case 'below':
+      return below(p.below)
+    case 'cut-limit':
+      return `${say(p.cut)} ${styledVerb(p.cut, 'are', 'is')} cut, ${styledPart(p.cut, p.atLimit, seat)} to ${styledLimit(p.limit, seat)}${styledYears(p.years, seat)}`
+  }
+}
+
+/** How a count read with a style stands against the count without it (S6, A's LEAD): a different count; the same one, with
+ *  no difference in run-outs that prints; the same one with `n` in 100 more or fewer futures running out; and the fall from
+ *  "better than 9 in 10" to 9 of 10, the two nearest counts the app can print, which gives how many more run out (`n` null:
+ *  fewer than 1 in 100 more, which the two shares print alike). */
+export type StyledAgainst =
+  | { readonly kind: 'differs'; readonly without: string }
+  | { readonly kind: 'same' }
+  | { readonly kind: 'same-run-outs'; readonly n: number; readonly more: boolean }
+  | { readonly kind: 'ceiling'; readonly n: number | null }
+
+const styledAgainst = (a: StyledAgainst): string => {
+  switch (a.kind) {
+    case 'differs':
+      return `. Without it, in ${a.without}.`
+    case 'same':
+      return ', the same count as without it.'
+    case 'same-run-outs':
+      return `, as without it, but about ${a.n} in 100 ${a.more ? 'more' : 'fewer'} run out.`
+    case 'ceiling':
+      return a.n === null ? '. A few more run out of money than without it, fewer than 1 in 100.' : `. About ${a.n} in 100 more run out of money than without it.`
+  }
+}
+
+/** Where the style's date falls for the reader: still ahead or today (`claim`, the date sentence as every plan prints it),
+ *  this year, or a year already past (S12: the style belongs to the date, never to the passing). */
+export type StyledDateClaim = { readonly kind: 'ahead'; readonly claim: string } | { readonly kind: 'now' | 'past'; readonly year: number }
+
+/** The date without the style, beside the one with it: the same date, another (named in short, "around 2035"), or none. */
+export type StyledDateWithout = { readonly kind: 'same' } | { readonly kind: 'other'; readonly date: string } | { readonly kind: 'none'; readonly windowYears: number }
 
 /** How a scope line opens on Cash Flows, the one page that pins the answer's lead over its figures: where that lead prints
  *  the rule's lower count (the lower-count council, 2026-12-16), "every figure on this page" without the rule is false
@@ -9607,6 +9732,67 @@ export const slots = {
     if (lead.endsWith(ENTERED_SO_FAR_TAIL)) return `${lead.slice(0, -1)}, without ${rule}.`
     const closed = lead.endsWith('.')
     return `${closed ? lead.slice(0, -1) : lead}, with spending as entered, without ${rule}${closed ? '.' : ''}`
+  },
+
+  // --- The headline on the spending style (S1 to S27; the flat words and why no key here takes a guarded prefix sit beside
+  // `copy.styledTopWord`). `rule`: the style's name. "Your <rule>" wherever a sentence gives the household's own setting its
+  // result (insight 219). ---
+  /** The lead, all retired: the grade first, then the outcome in words, then the count, so the grade never reads as the
+   *  count's (insight 219). One grade, the style's. */
+  styledLead: (word: string, rule: string, count: string, against: StyledAgainst): string => `${word} with your ${rule}: the money lasts in ${count} futures${styledAgainst(against)}`,
+  /** The same fact on Snapshot, under a ring that already prints the grade. */
+  styledBasis: (rule: string, count: string, against: StyledAgainst): string => `With your ${rule}, the money lasts in ${count} futures${styledAgainst(against)}`,
+  /** The lead where the style was not read: the count as entered, then that. */
+  styledLeadUnread: (word: string, reading: string, rule: string): string => `${word}: ${reading} futures your plan covers with spending as entered. ${rule} isn’t worked out.`,
+  /** What the style costs in spending (S2, S3). */
+  styledPrice: (form: StyledPriceForm, seat: PriceSeat): string => `${seat === 'row' ? 'Less spending' : 'The cost is less spending'}: ${styledPriceWords(form, seat)}.`,
+  /** The same price at an earlier stop year that clears with the style (S8). */
+  styledEarlierPrice: (year: number, form: StyledPriceForm, seat: PriceSeat): string => `Stopping in ${year} comes with less spending: ${styledPriceWords(form, seat)}.`,
+  /** When the typical share is read, in the strip voice (S2). */
+  styledInYear: (year: number): string => `in ${year}`,
+  /** Where a price is not owed (a lower count, or nobody below the plan), what the household can read instead, on
+   *  Probability itself; the other tabs' is {@link probabilityRuleSpendingWhere}. */
+  styledSpendingUnderRing: (rule: string): string => `What ${rule} does to spending is under your plan’s ring.`,
+  /** The first row under a ring read with a style: the same side's count without it. */
+  styledRow: (rule: string, count: string): string => `Without ${rule}: ${count}`,
+  /** The date lead where the style finds a date. `odds`: the style's own odds there, for a host with no ring of its own
+   *  (S7), in brackets right after the style's name and never after the year, where one count would stand for both halves. */
+  styledDateLead: (claim: StyledDateClaim, rule: string, odds: string | null, without: StyledDateWithout): string => {
+    const own = `your ${rule}${odds === null ? '' : ` (${odds})`}`
+    const same = without.kind === 'same'
+    const rest = without.kind === 'same' ? '' : ` Without it, ${without.kind === 'none' ? `none within the next ${without.windowYears} years` : without.date}.`
+    if (claim.kind === 'ahead') return `${claim.claim}, with ${own}${same ? ' or without it' : ''}.${rest}`
+    const head = same ? `Your fuck-off date, with ${own} or without it,` : `Your fuck-off date with ${own}`
+    return claim.kind === 'past' ? `${head} was around ${claim.year}, and that year has already come and gone.${rest}` : `${head} is around ${claim.year}, and by the calendar that’s about now.${rest}`
+  },
+  /** The date lead where the style finds none: without it there is one (`without`, in short), or none either (null). */
+  styledNoDateLead: (windowYears: number, rule: string, without: string | null): string =>
+    without === null ? `${noDateClaim(windowYears)}, with your ${rule} or without it.` : `${noDateClaim(windowYears)} with your ${rule}. Without it, ${without}.`,
+  /** After today's own date lead, where the style's date was not read. */
+  styledDateUnread: (rule: string): string => `Your date with ${rule} isn’t worked out.`,
+  /** What the headline's stop year reads without the style, closing the price under the date. */
+  styledStopWithout: (year: number, rule: string, odds: string): string => `Stopping in ${year} without ${rule}: ${odds}.`,
+  /** The same seat on one date with one count both ways: what still differs (S6). */
+  styledRunOutsWithout: (rule: string, n: number, more: boolean): string => `Without ${rule}, about ${n} in 100 ${more ? 'more' : 'fewer'} run out.`,
+  /** S8: the earlier stop years that read at the line or above with the style, and the ones after the first of them that
+   *  don't. "9 of 10" is the count the line a date must clear prints as (`BANDS.onTrack`): "clears the line" was explained
+   *  nowhere on those pages. */
+  styledEarlier: (clear: string, miss: string, rule: string): string => `Stopping in ${clear} reads ${slots.xOfTen(9)} or better with your ${rule}; stopping in ${miss} doesn’t.`,
+  /** S8's second half: the first of those years without the style. `year`: named where no price names it just before. */
+  styledEarlierWithout: (rule: string, count: string, year: number | null): string => (year === null ? `Without ${rule} it reads ${count}.` : `Stopping in ${year} without ${rule} reads ${count}.`),
+  /** S8's cause, where the run's own count of futures lost after a year above the plan rises at the first year that misses. */
+  styledEarlierCause: (rule: string): string => `With more years of saving, more futures run out after ${rule} raises their spending above your plan.`,
+  /** Stop years as they fall: three or more in a row as a span ("2029 to 2034"), the rest one by one ("2031, 2032 and
+   *  2034"). */
+  styledYearList: (years: readonly number[], last: 'and' | 'or'): string => {
+    const runs: number[][] = []
+    for (const y of years) {
+      const run = runs.at(-1)
+      if (run !== undefined && run.at(-1) === y - 1) run.push(y)
+      else runs.push([y])
+    }
+    const parts = runs.flatMap((r) => (r.length > 2 ? [`${r[0]} to ${r.at(-1)}`] : r.map(String)))
+    return parts.length < 2 ? (parts[0] ?? '') : `${parts.slice(0, -1).join(', ')} ${last} ${parts.at(-1)}`
   },
 
   // --- Gap 9's U9: R23's line on every screen that stays on spending as entered (the lexicon is U7's above) ---

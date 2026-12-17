@@ -18,7 +18,7 @@
  * intentional; it is encoded here so it can never be mistaken for a gap.
  */
 import type { OutcomeState } from '@shared/model'
-import type { CopyKey } from './copy'
+import { copy, type CopyKey } from './copy'
 
 /** How the verdict statement LEADS for a state.
  *  - `outcome-first` — the verdict WORD leads (the plan is covered: over-funded / on-track).
@@ -58,3 +58,20 @@ export const OUTCOME_PRESENTATION: Record<OutcomeState, OutcomePresentation> = {
   'already-failing': { verdictWordKey: 'outcomeAlreadyFailing', framing: 'action-first', nextAction: 'rethink-inputs' },
   indeterminate: { verdictWordKey: null, framing: 'range', nextAction: 'keep-going' },
 } as const
+
+/** How the futures behind a reading were spent: `style`, with a spending style reacting to the markets; `as-entered`, the
+ *  plan as entered, with none. */
+export type ReadWith = 'style' | 'as-entered'
+
+/**
+ * A state's word, or null where it has none (`indeterminate`). THE TOP WORD FOLLOWS THE READING (the headline rulings' M4,
+ * `docs/decisions/spending-rule-council-headline.md`): a style can lift the odds past the top edge by cutting what the
+ * household lives on, so a reading taken with one says "Well on track" there and never "More than covered", which would
+ * say the spending it typed is covered and more. Every other state's word is the same either way. `readWith` is required,
+ * so a new reader of a state says which it holds.
+ */
+export function outcomeWord(state: OutcomeState, readWith: ReadWith): string | null {
+  const key = OUTCOME_PRESENTATION[state].verdictWordKey
+  if (key === null) return null
+  return state === 'over-funded' && readWith === 'style' ? copy.styledTopWord : copy[key]
+}

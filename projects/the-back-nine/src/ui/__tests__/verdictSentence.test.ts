@@ -46,7 +46,7 @@ describe('spendClauseFor — the gate between the spend lane and the sentence', 
     })
     expect(spendClauseFor(at(0, 100), TRIM_SHOWN, 'off-track')).toBeUndefined()
     expect(spendClauseFor(at(150, 250), TRIM_SHOWN, 'off-track')).toBeUndefined()
-    expect(() => composeVerdictReading(TRIM_SHOWN, spendClauseFor(at(0, 100), TRIM_SHOWN, 'off-track'))).not.toThrow()
+    expect(() => composeVerdictReading(TRIM_SHOWN, 'as-entered', spendClauseFor(at(0, 100), TRIM_SHOWN, 'off-track'))).not.toThrow()
     // …and a well-formed one still rides (the gate is not vacuous).
     expect(spendClauseFor(at(200, 300), TRIM_SHOWN, 'off-track')).toEqual({ kind: 'sized', monthlyReal: 200, failedAtMonthlyReal: 300 })
   })
@@ -54,13 +54,13 @@ describe('spendClauseFor — the gate between the spend lane and the sentence', 
 
 describe('the three clause forms', () => {
   it('room: sized names the verified figure AND the edge; pending is the first sentence alone; unsized keeps the shipped tail', () => {
-    expect(composeVerdictReading(ROOM_SHOWN, { kind: 'sized', monthlyReal: 7_100, failedAtMonthlyReal: 7_200 })!.clause).toBe(slots.verdictRoomSized('6,500', '7,100'))
+    expect(composeVerdictReading(ROOM_SHOWN, 'as-entered', { kind: 'sized', monthlyReal: 7_100, failedAtMonthlyReal: 7_200 })!.clause).toBe(slots.verdictRoomSized('6,500', '7,100'))
     expect(slots.verdictRoomSized('6,500', '7,100')).toContain('Above that, it starts to sit close to the line.')
-    expect(composeVerdictReading(ROOM_SHOWN, { kind: 'pending' })!.clause).toBe(slots.verdictRoomLead('6,500'))
-    expect(composeVerdictReading(ROOM_SHOWN)!.clause).toBe(slots.verdictRoomClause('6,500'))
+    expect(composeVerdictReading(ROOM_SHOWN, 'as-entered', { kind: 'pending' })!.clause).toBe(slots.verdictRoomLead('6,500'))
+    expect(composeVerdictReading(ROOM_SHOWN, 'as-entered')!.clause).toBe(slots.verdictRoomClause('6,500'))
   })
   it('room, UNSIZED FOR A REASON THAT DENIES ROOM (the register’s Tier 0 room sentence): `within-a-step` and `survivor-short` never claim room; every other reason keeps the shipped tail', () => {
-    const at = (reason: SpendSolveUnsizedReason) => composeVerdictReading(ROOM_SHOWN, spendClauseFor(unsized(reason), ROOM_SHOWN, 'on-track'))!.clause
+    const at = (reason: SpendSolveUnsizedReason) => composeVerdictReading(ROOM_SHOWN, 'as-entered', spendClauseFor(unsized(reason), ROOM_SHOWN, 'on-track'))!.clause
     expect(at('within-a-step')).toBe(slots.verdictRoomWithinStep('6,500'))
     expect(at('survivor-short')).toBe(slots.verdictRoomSurvivorShort('6,500'))
     for (const reason of ['within-a-step', 'survivor-short'] as const) {
@@ -74,9 +74,9 @@ describe('the three clause forms', () => {
 
   it('trim mirrors it', () => {
     const trim: VerdictDisplay = { xOfTen: 1, outcomeState: 'off-track', spendPerMonthReal: 10_000, direction: 'trim' }
-    expect(composeVerdictReading(trim, { kind: 'sized', monthlyReal: 6_400, failedAtMonthlyReal: 6_500 })!.clause).toBe(slots.verdictTrimSized('10,000', '6,400'))
-    expect(composeVerdictReading(trim, { kind: 'pending' })!.clause).toBe(slots.verdictTrimLead('10,000'))
-    expect(composeVerdictReading(trim)!.clause).toBe(slots.verdictTrimClause('10,000'))
+    expect(composeVerdictReading(trim, 'as-entered', { kind: 'sized', monthlyReal: 6_400, failedAtMonthlyReal: 6_500 })!.clause).toBe(slots.verdictTrimSized('10,000', '6,400'))
+    expect(composeVerdictReading(trim, 'as-entered', { kind: 'pending' })!.clause).toBe(slots.verdictTrimLead('10,000'))
+    expect(composeVerdictReading(trim, 'as-entered')!.clause).toBe(slots.verdictTrimClause('10,000'))
   })
   it('trim, SIZED, is his two sentences — never the room sentence’s tail (Briggsy 2026-10-14: the sized form renders only off-track, so "Above that" always spanned the household’s own off-track spend)', () => {
     const sized = slots.verdictTrimSized('6,500', '5,200')
@@ -113,27 +113,27 @@ describe('the first-year repeat inside the quoted spend (gap 4’s U15)', () => 
       [TRIM_SHOWN, { kind: 'pending' }],
       [TRIM_SHOWN, { kind: 'sized', monthlyReal: 5_000, failedAtMonthlyReal: 5_100 }],
     ] as const) {
-      const plain = composeVerdictReading(shown, spend)!.clause
-      const named = composeVerdictReading(shown, spend, car)!.clause
+      const plain = composeVerdictReading(shown, 'as-entered', spend)!.clause
+      const named = composeVerdictReading(shown, 'as-entered', spend, car)!.clause
       expect(named, `${shown.direction} ${spend?.kind ?? 'idle'}`).toContain(`$6,500 a month${words}`)
       // Only the words are added: taking them out (with the comma a sentence that runs on after them needs, where it was
       // not already there) gives the clause back.
       expect([named.replace(words, ''), named.replace(`${words},`, '')], `${shown.direction} ${spend?.kind ?? 'idle'}`).toContain(plain)
-      expect(composeVerdictReading(shown, spend, null)!.clause).toBe(plain)
+      expect(composeVerdictReading(shown, 'as-entered', spend, null)!.clause).toBe(plain)
     }
   })
 
   it('the hold and rethink clauses quote no figure, so they carry no first-year words', () => {
     for (const direction of ['on-the-line', 'rethink'] as const) {
       const shown: VerdictDisplay = { ...ROOM_SHOWN, outcomeState: direction === 'rethink' ? 'already-failing' : 'borderline', direction }
-      expect(composeVerdictReading(shown, undefined, car)!.clause).toBe(composeVerdictReading(shown)!.clause)
+      expect(composeVerdictReading(shown, 'as-entered', undefined, car)!.clause).toBe(composeVerdictReading(shown, 'as-entered')!.clause)
     }
   })
 
   it('the reserve carries the words too and is never shorter than the landed sized clause', () => {
     const reserve = reserveClauseFor(ROOM_SHOWN, car)!
     expect(reserve).toContain(`$6,500 a month${words}.`)
-    const landed = composeVerdictReading(ROOM_SHOWN, { kind: 'sized', monthlyReal: 19_400, failedAtMonthlyReal: 19_500 }, car)!.clause
+    const landed = composeVerdictReading(ROOM_SHOWN, 'as-entered', { kind: 'sized', monthlyReal: 19_400, failedAtMonthlyReal: 19_500 }, car)!.clause
     expect(reserve.length).toBeGreaterThanOrEqual(landed.length)
     expect(reserveClauseFor(ROOM_SHOWN, null)).toBe(reserveClauseFor(ROOM_SHOWN))
   })
@@ -150,7 +150,7 @@ describe('a line that ends inside the quoted first-year spend (U10’s small rea
   const WORDS = ' in your first year, with “Mortgage & taxes” at $18,000 in it, which ends after 2034'
 
   it('B-H3’s sentence on state 06 (Floor and Ceiling held, spending as entered), word for word', () => {
-    expect(composeVerdictReading(SHOWN, undefined, null, undefined, null, 'Floor and Ceiling', mortgage)!.clause).toBe(
+    expect(composeVerdictReading(SHOWN, 'as-entered', undefined, null, undefined, null, 'Floor and Ceiling', mortgage)!.clause).toBe(
       'With spending as entered, without Floor and Ceiling, there looks to be room to spend more than $5,470 a month in your first year, with “Mortgage & taxes” at $18,000 in it, which ends after 2034. This answer doesn’t work out how much more.',
     )
   })
@@ -168,22 +168,22 @@ describe('a line that ends inside the quoted first-year spend (U10’s small rea
       [TRIM_SHOWN, { kind: 'sized', monthlyReal: 4_400, failedAtMonthlyReal: 4_500 }],
     ] as const) {
       const who = `${shown.direction} ${spend?.kind ?? 'idle'}`
-      const plain = composeVerdictReading(shown, spend)!.clause
-      const named = composeVerdictReading(shown, spend, null, undefined, null, undefined, mortgage)!.clause
+      const plain = composeVerdictReading(shown, 'as-entered', spend)!.clause
+      const named = composeVerdictReading(shown, 'as-entered', spend, null, undefined, null, undefined, mortgage)!.clause
       expect(named, who).toContain(`$5,470 a month${WORDS}`)
       expect([named.replace(WORDS, ''), named.replace(`${WORDS},`, '')], who).toContain(plain)
-      for (const none of [undefined, null] as const) expect(composeVerdictReading(shown, spend, null, undefined, null, undefined, none)!.clause, who).toBe(plain)
+      for (const none of [undefined, null] as const) expect(composeVerdictReading(shown, 'as-entered', spend, null, undefined, null, undefined, none)!.clause, who).toBe(plain)
     }
-    expect(composeVerdictReading(TRIM_SHOWN, undefined, null, undefined, null, undefined, mortgage)!.clause).toBe(
+    expect(composeVerdictReading(TRIM_SHOWN, 'as-entered', undefined, null, undefined, null, undefined, mortgage)!.clause).toBe(
       'Spending less than $5,470 a month in your first year, with “Mortgage & taxes” at $18,000 in it, which ends after 2034, would let your plan cover more futures. This answer doesn’t work out how much less.',
     )
   })
 
   it('more lines that end are counted; after a repeat it joins the repeat’s words; the loans follow both', () => {
-    expect(composeVerdictReading(SHOWN, { kind: 'pending' }, null, undefined, null, undefined, { ...mortgage, more: 1 })!.clause).toBe(
+    expect(composeVerdictReading(SHOWN, 'as-entered', { kind: 'pending' }, null, undefined, null, undefined, { ...mortgage, more: 1 })!.clause).toBe(
       'There looks to be room to spend more than $5,470 a month in your first year, with “Mortgage & taxes” at $18,000 in it, which ends after 2034, and 1 more line that ends.',
     )
-    expect(composeVerdictReading(SHOWN, { kind: 'pending' }, car, undefined, { lastYear: 2030 }, undefined, { ...mortgage, more: 2 })!.clause).toBe(
+    expect(composeVerdictReading(SHOWN, 'as-entered', { kind: 'pending' }, car, undefined, { lastYear: 2030 }, undefined, { ...mortgage, more: 2 })!.clause).toBe(
       'There looks to be room to spend more than $5,470 a month in your first year, with “A new car” at $40,000 in it, which comes back every 5 years, and “Mortgage & taxes” at $18,000, which ends after 2034, and 2 more lines that end, on top of your loan payments through 2030.',
     )
   })
@@ -191,11 +191,11 @@ describe('a line that ends inside the quoted first-year spend (U10’s small rea
   it('the hold and rethink clauses quote no figure, so they carry none of it; the reserve carries it and holds the landed clause', () => {
     for (const direction of ['on-the-line', 'rethink'] as const) {
       const shown: VerdictDisplay = { ...SHOWN, outcomeState: direction === 'rethink' ? 'already-failing' : 'borderline', direction }
-      expect(composeVerdictReading(shown, undefined, null, undefined, null, 'Guardrails', mortgage)!.clause).toBe(composeVerdictReading(shown, undefined, null, undefined, null, 'Guardrails')!.clause)
+      expect(composeVerdictReading(shown, 'as-entered', undefined, null, undefined, null, 'Guardrails', mortgage)!.clause).toBe(composeVerdictReading(shown, 'as-entered', undefined, null, undefined, null, 'Guardrails')!.clause)
     }
     const reserve = reserveClauseFor(SHOWN, null, undefined, null, 'Floor and Ceiling', mortgage)!
     expect(reserve).toContain(`$5,470 a month${WORDS}.`)
-    const landed = composeVerdictReading(SHOWN, { kind: 'sized', monthlyReal: 16_400, failedAtMonthlyReal: 16_500 }, null, undefined, null, 'Floor and Ceiling', mortgage)!.clause
+    const landed = composeVerdictReading(SHOWN, 'as-entered', { kind: 'sized', monthlyReal: 16_400, failedAtMonthlyReal: 16_500 }, null, undefined, null, 'Floor and Ceiling', mortgage)!.clause
     expect(reserve.length).toBeGreaterThanOrEqual(landed.length)
     expect(reserveClauseFor(SHOWN, null, undefined, null, 'Floor and Ceiling', null)).toBe(reserveClauseFor(SHOWN, null, undefined, null, 'Floor and Ceiling'))
   })
@@ -230,28 +230,28 @@ describe('the loans that come on top of the quoted spend (gap 4’s U13)', () =>
     const fy = slots.verdictFirstYear('A new car', '40,000', 5, 0)
     for (const [shown, spend] of FORMS) {
       const who = `${shown.direction} ${spend?.kind ?? 'idle'}`
-      const plain = composeVerdictReading(shown, spend)!.clause
-      const named = composeVerdictReading(shown, spend, null, undefined, mortgage)!.clause
+      const plain = composeVerdictReading(shown, 'as-entered', spend)!.clause
+      const named = composeVerdictReading(shown, 'as-entered', spend, null, undefined, mortgage)!.clause
       expect(named, who).toContain(`$6,500 a month${words}`)
       expect([named.replace(words, ''), named.replace(`${words},`, '')], who).toContain(plain)
-      expect(composeVerdictReading(shown, spend, car, undefined, two)!.clause, who).toContain(`$6,500 a month${fy}${slots.verdictLoans(two.lastYear)}`)
-      expect(composeVerdictReading(shown, spend, null, undefined, null)!.clause, who).toBe(plain)
+      expect(composeVerdictReading(shown, 'as-entered', spend, car, undefined, two)!.clause, who).toContain(`$6,500 a month${fy}${slots.verdictLoans(two.lastYear)}`)
+      expect(composeVerdictReading(shown, 'as-entered', spend, null, undefined, null)!.clause, who).toBe(plain)
     }
     // A trim sentence runs on after the loans, so the comma closes them before the verb.
-    expect(composeVerdictReading(TRIM_SHOWN, undefined, null, undefined, mortgage)!.clause).toMatch(/^Spending less than \$6,500 a month, on top of your loan payments through 2055, would let/)
+    expect(composeVerdictReading(TRIM_SHOWN, 'as-entered', undefined, null, undefined, mortgage)!.clause).toMatch(/^Spending less than \$6,500 a month, on top of your loan payments through 2055, would let/)
   })
 
   it('the hold and rethink clauses quote no figure, so they name no loan', () => {
     for (const direction of ['on-the-line', 'rethink'] as const) {
       const shown: VerdictDisplay = { ...ROOM_SHOWN, outcomeState: direction === 'rethink' ? 'already-failing' : 'borderline', direction }
-      expect(composeVerdictReading(shown, undefined, null, undefined, two)!.clause).toBe(composeVerdictReading(shown)!.clause)
+      expect(composeVerdictReading(shown, 'as-entered', undefined, null, undefined, two)!.clause).toBe(composeVerdictReading(shown, 'as-entered')!.clause)
     }
   })
 
   it('the reserve carries the loans and the first-year words together and is never shorter than the landed sized clause', () => {
     const reserve = reserveClauseFor(ROOM_SHOWN, car, undefined, two)!
     expect(reserve).toContain(slots.verdictLoans(two.lastYear))
-    const landed = composeVerdictReading(ROOM_SHOWN, { kind: 'sized', monthlyReal: 19_400, failedAtMonthlyReal: 19_500 }, car, undefined, two)!.clause
+    const landed = composeVerdictReading(ROOM_SHOWN, 'as-entered', { kind: 'sized', monthlyReal: 19_400, failedAtMonthlyReal: 19_500 }, car, undefined, two)!.clause
     expect(reserve.length).toBeGreaterThanOrEqual(landed.length)
     expect(reserveClauseFor(ROOM_SHOWN, null, undefined, null)).toBe(reserveClauseFor(ROOM_SHOWN))
   })
@@ -280,20 +280,20 @@ describe('the plan’s rules at the head of the room and trim sentence (council 
 
   it('absent, every form is the sentence it was, byte for byte', () => {
     for (const [shown, spend, was] of FORMS) {
-      expect(composeVerdictReading(shown, spend)!.clause, `${shown.direction} ${spend?.kind ?? 'idle'}`).toBe(was)
-      expect(composeVerdictReading(shown, spend, null, undefined)!.clause).toBe(was)
+      expect(composeVerdictReading(shown, 'as-entered', spend)!.clause, `${shown.direction} ${spend?.kind ?? 'idle'}`).toBe(was)
+      expect(composeVerdictReading(shown, 'as-entered', spend, null, undefined)!.clause).toBe(was)
     }
   })
 
   it('each form that claims room or a target opens with the plan’s rules, in both orientations, and adds nothing else', () => {
     // The council's words, verbatim, on `healthnc`'s figures (the plan's edge $6,900; current law's measured $6,800).
-    expect(composeVerdictReading(ROOM_SHOWN, { kind: 'sized', monthlyReal: 6_900, failedAtMonthlyReal: 7_000 }, null, 'bigger')!.clause).toBe(
+    expect(composeVerdictReading(ROOM_SHOWN, 'as-entered', { kind: 'sized', monthlyReal: 6_900, failedAtMonthlyReal: 7_000 }, null, 'bigger')!.clause).toBe(
       'Under the bigger discount your plan assumes, there looks to be room to spend more than $6,500 a month. At about $6,900 a month, your plan would still read on track. Above that, it starts to sit close to the line.',
     )
     const heads = { bigger: 'Under the bigger discount your plan assumes, ', current: 'Under current law, ' } as const
     for (const rules of ['bigger', 'current'] as const) {
       for (const [shown, spend, was] of FORMS) {
-        expect(composeVerdictReading(shown, spend, null, rules)!.clause, `${rules} ${shown.direction} ${spend?.kind ?? 'idle'}`).toBe(`${heads[rules]}${lowerFirst(was)}`)
+        expect(composeVerdictReading(shown, 'as-entered', spend, null, rules)!.clause, `${rules} ${shown.direction} ${spend?.kind ?? 'idle'}`).toBe(`${heads[rules]}${lowerFirst(was)}`)
       }
     }
   })
@@ -301,21 +301,21 @@ describe('the plan’s rules at the head of the room and trim sentence (council 
   it('survivor-short only denies room and takes no rules, as ruled (on a current-law plan its denial leans toward less room, never more)', () => {
     const short = { kind: 'unsized', reason: 'survivor-short' } as const
     for (const rules of ['bigger', 'current'] as const) {
-      expect(composeVerdictReading(ROOM_SHOWN, short, null, rules)!.clause).toBe(composeVerdictReading(ROOM_SHOWN, short)!.clause)
+      expect(composeVerdictReading(ROOM_SHOWN, 'as-entered', short, null, rules)!.clause).toBe(composeVerdictReading(ROOM_SHOWN, 'as-entered', short)!.clause)
     }
   })
 
   it('the hold and rethink clauses carry no rules', () => {
     for (const direction of ['on-the-line', 'rethink'] as const) {
       const shown: VerdictDisplay = { ...ROOM_SHOWN, outcomeState: direction === 'rethink' ? 'already-failing' : 'borderline', direction }
-      expect(composeVerdictReading(shown, undefined, null, 'bigger')!.clause).toBe(composeVerdictReading(shown)!.clause)
+      expect(composeVerdictReading(shown, 'as-entered', undefined, null, 'bigger')!.clause).toBe(composeVerdictReading(shown, 'as-entered')!.clause)
     }
   })
 
   it('the rules sit before the first-year words, which stay right after "$6,500 a month"', () => {
     const words = slots.verdictFirstYear('A new car', '40,000', 5, 0)
     const car = { name: 'A new car', amount: '40,000', everyYears: 5, more: 0 }
-    const clause = composeVerdictReading(ROOM_SHOWN, { kind: 'pending' }, car, 'current')!.clause
+    const clause = composeVerdictReading(ROOM_SHOWN, 'as-entered', { kind: 'pending' }, car, 'current')!.clause
     expect(clause).toBe(`Under current law, there looks to be room to spend more than $6,500 a month${words}.`)
   })
 
@@ -325,7 +325,7 @@ describe('the plan’s rules at the head of the room and trim sentence (council 
         const reserve = reserveClauseFor(shown, null, rules)!
         expect(reserve.startsWith(rules === 'bigger' ? 'Under the bigger discount your plan assumes, ' : 'Under current law, ')).toBe(true)
         const top = shown.direction === 'room' ? 19_400 : 6_400
-        const landed = composeVerdictReading(shown, { kind: 'sized', monthlyReal: top, failedAtMonthlyReal: top + 100 }, null, rules)!.clause
+        const landed = composeVerdictReading(shown, 'as-entered', { kind: 'sized', monthlyReal: top, failedAtMonthlyReal: top + 100 }, null, rules)!.clause
         expect(reserve.length, `${rules} ${shown.direction}`).toBeGreaterThanOrEqual(landed.length)
       }
     }
@@ -337,19 +337,19 @@ describe('the plan’s rules at the head of the room and trim sentence (council 
 // entered, said at its head; with no rule, every form byte for byte as it was. The sentences are the clerk rows' own.
 describe('the plan’s spending rule at the clause’s head (U10’s walk, B-W2 and C-W7)', () => {
   it('room names the rule after "with spending as entered"; the hold clause says the basis; the reserve carries it; no rule, no change', () => {
-    expect(composeVerdictReading({ ...ROOM_SHOWN, spendPerMonthReal: 5_470 }, undefined, null, undefined, null, 'Floor and Ceiling')!.clause).toBe(
+    expect(composeVerdictReading({ ...ROOM_SHOWN, spendPerMonthReal: 5_470 }, 'as-entered', undefined, null, undefined, null, 'Floor and Ceiling')!.clause).toBe(
       'With spending as entered, without Floor and Ceiling, there looks to be room to spend more than $5,470 a month. This answer doesn’t work out how much more.',
     )
     const hold: VerdictDisplay = { ...ROOM_SHOWN, outcomeState: 'borderline', direction: 'on-the-line' }
-    expect(composeVerdictReading(hold, undefined, null, undefined, null, 'Guardrails')!.clause).toBe('With spending as entered, your plan sits close to the line — small changes tip it either way.')
-    expect(composeVerdictReading(hold)!.clause).toBe('Your plan sits close to the line — small changes tip it either way.')
+    expect(composeVerdictReading(hold, 'as-entered', undefined, null, undefined, null, 'Guardrails')!.clause).toBe('With spending as entered, your plan sits close to the line — small changes tip it either way.')
+    expect(composeVerdictReading(hold, 'as-entered')!.clause).toBe('Your plan sits close to the line — small changes tip it either way.')
     // The plan's subsidy rules, where named, lead it.
-    expect(composeVerdictReading(ROOM_SHOWN, { kind: 'pending' }, null, 'current', null, 'Guardrails')!.clause).toBe(
+    expect(composeVerdictReading(ROOM_SHOWN, 'as-entered', { kind: 'pending' }, null, 'current', null, 'Guardrails')!.clause).toBe(
       'Under current law, with spending as entered, without Guardrails, there looks to be room to spend more than $6,500 a month.',
     )
     // The reserve holds the landed scoped clause.
-    const landed = composeVerdictReading(ROOM_SHOWN, { kind: 'sized', monthlyReal: 19_400, failedAtMonthlyReal: 19_500 }, null, undefined, null, 'Floor and Ceiling')!.clause
+    const landed = composeVerdictReading(ROOM_SHOWN, 'as-entered', { kind: 'sized', monthlyReal: 19_400, failedAtMonthlyReal: 19_500 }, null, undefined, null, 'Floor and Ceiling')!.clause
     expect(reserveClauseFor(ROOM_SHOWN, null, undefined, null, 'Floor and Ceiling')!.length).toBeGreaterThanOrEqual(landed.length)
-    expect(composeVerdictReading(ROOM_SHOWN, undefined, null, undefined, null, undefined)!.clause).toBe(slots.verdictRoomClause('6,500'))
+    expect(composeVerdictReading(ROOM_SHOWN, 'as-entered', undefined, null, undefined, null, undefined)!.clause).toBe(slots.verdictRoomClause('6,500'))
   })
 })

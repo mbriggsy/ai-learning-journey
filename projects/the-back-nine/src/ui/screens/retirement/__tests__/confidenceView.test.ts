@@ -10,7 +10,8 @@ import { copy, slots } from '../../../copy'
 import { DEV_SEEDS } from '../../../devSeeds'
 import type { TimeAxis } from '../../../displaySettings'
 import { axisTicks } from '@viz/charts/fanOptions'
-import { confidenceView, runOutCounts, runOutShare, type ConfidenceView } from '../confidenceView'
+import { confidenceView, runOutCounts, type ConfidenceView } from '../confidenceView'
+import { runOutShare } from '../../../runOutShare'
 import { floorCeilingAtDefaults, guardrailsAtDefaults } from '@intake/spendingRuleDefaults'
 
 /**

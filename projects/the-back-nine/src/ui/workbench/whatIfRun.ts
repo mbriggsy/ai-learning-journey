@@ -344,8 +344,9 @@ function planReading(
 /**
  * THE ONE PLAN READING (Act 6, plan 4.0 "One plan reading"): the plan's own many-futures reading AS ENTERED, without any
  * spending style, from the same composer the what-if compares against, so two derivations of one reading never exist.
- * Probability's halves, Stress Test's Baseline and Social Security's odds read it. It is not the main answer of a plan that
- * holds a style: that is {@link headlineReadingFor}'s, which carries this one beside it. All retired: the committed headline. Working:
+ * Stress Test's Baseline and Social Security's odds read it, and so do Probability's halves, whose rings print it unless the
+ * half's spending style was read, when it is the count without the style under the ring. It is not the main answer of a
+ * plan that holds a style: that is {@link headlineReadingFor}'s, which carries this one beside it. All retired: the committed headline. Working:
  * the committed curve's entry at the offset
  * `buildTableBase` decides (the band's, on the band's track; with no date, the full track at the window's top). `null`
  * where the answer carries no reading (not resolved, no date search yet, or a base the table builder withholds).

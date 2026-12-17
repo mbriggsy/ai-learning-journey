@@ -43,8 +43,9 @@
  * work stops, so both begin with the one figure. A comparison that does differ keeps its own sentence.
  *
  * A PLAN THAT HOLDS A SPENDING STYLE: the assets chart's bold sentence opens on how its lines spend ("With spending as
- * entered, …"; `opensOnBasis`), before its first dollar or year, and its run-out share says it is the count without the
- * style: read after a figure, the basis comes too late, the figure already taken for the plan with its style. A pair whose
+ * entered, …"; `opensOnBasis`), before its first dollar or year, and its run-out share gives the count with the style and
+ * the one without it (`slots.styledRunOutsWhole`), or, the style not worked out, says it is the count without it: read
+ * after a figure, the basis comes too late, the figure already taken for the plan with its style. A pair whose
  * lead, or whose style-only line, has said it first adds nothing.
  *
  * WITH NO WHAT-IF OPEN beside your plan there is one side: your plan alone, and a line saying how to set something
@@ -503,7 +504,9 @@ export function comparisonsView(input: AnalysisInput & { readonly chart: Compari
  *   the metric beside that figure, a `more` line in the steady caption.
  * - The `more` arm's low end (`low`, the metric's) is followed by the whole plan's run-out share where the fan's
  *   run-out years (`PlanFan.depletionYears`, the all-retired route's) hold a real one, in the Confidence tab's words
- *   (`runOutShare`). `rule`: the spending style your plan holds, which that count leaves out, where the share has to say so.
+ *   (`runOutShare`). Where your plan's spending style was read (`PlanFan.styled`) and anyone runs out either way, the share
+ *   with the style stands beside it, in Confidence's own sentence. Else `rule`: the style your plan holds, which that count
+ *   leaves out, where the share has to say so.
  */
 export function steadyBesideMiddle(
   fan: PlanFan | null,
@@ -533,10 +536,15 @@ export function steadyBesideMiddle(
   // that one read as the household's odds and ran rosy (`slots.cmpSteadyLow`'s history).
   const wholeCount = fan.depletionYears === undefined ? 0 : fan.depletionYears.filter(isDepleted).length
   const ranOut = fan.depletionYears === undefined || wholeCount === 0 ? null : runOutShare(wholeCount, fan.depletionYears.length)
+  const { styled } = fan
+  const both =
+    fan.depletionYears === undefined || fan.depletionYears.length === 0 || styled === undefined || (wholeCount === 0 && styled.runOuts === 0)
+      ? null
+      : slots.styledRunOutsWhole(styled.rule, runOutShare(styled.runOuts, styled.futures), runOutShare(wholeCount, fan.depletionYears.length))
   // Where the tenth is $0, the highest of the fan's percentiles at $0 that year (U10's second read, D-H3): "at least 1 in
   // 10" understated a year whose 25th was $0 too.
   const atZero = at.p50 <= 0 ? 'half' : at.p25 <= 0 ? '1 in 4' : '1 in 10'
-  const low = dir === 'more' && notFloor ? slots.cmpSteadyLow(year, at.p10 <= 0 ? null : formatDeltaDollar(Math.max(at.p10, 10_000)), ranOut, atZero, rule) : undefined
+  const low = dir === 'more' && notFloor ? slots.cmpSteadyLow(year, at.p10 <= 0 ? null : formatDeltaDollar(Math.max(at.p10, 10_000)), ranOut, atZero, rule, both) : undefined
   return { line: slots.cmpSteadyMiddle(year, fig, dir), dir, notFloor, ...(low !== undefined ? { low } : {}) }
 }
 

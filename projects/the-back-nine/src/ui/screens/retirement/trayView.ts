@@ -1169,11 +1169,12 @@ export type TrayApply =
   | { readonly kind: 'open'; readonly words?: string }
   | { readonly kind: 'shut'; readonly words?: string }
 
-/** Recommended's sentence beside Apply: B9 ranked the pick without the household's spending style, so with it the pick can
- *  read lower than your plan does. It compares the two counts their rows print (`readingCount`), so equal printed counts
+/** Recommended reads lower than your plan: B9 ranked the pick without the household's spending style, so with it the pick can
+ *  read lower than your plan does. It compares the two counts their rings print (`readingCount`), so equal printed counts
  *  say nothing; and it says nothing until the pick's own run has landed on the shown answer, or where either side's style
- *  was not read. `view`: the side that shows Recommended. */
-export function pickReadsLower(answer: ModelAnswer, view: WhatIfSlotView | null): string | undefined {
+ *  was not read. `view`: the side that shows Recommended. Probability's comparison cell and the sentence beside Apply
+ *  ({@link pickReadsLower}) both read it, so they can never disagree. */
+export function pickBelowPlan(answer: ModelAnswer, view: WhatIfSlotView | null): { readonly rule: string; readonly its: string; readonly yours: string } | undefined {
   const plan = headlineReadingFor(answer)
   if (plan?.kind !== 'retired' || view?.kind !== 'shown' || view.many.kind !== 'ready' || view.many.updating) return undefined
   const rule = view.many.value.extras?.rule
@@ -1181,7 +1182,13 @@ export function pickReadsLower(answer: ModelAnswer, view: WhatIfSlotView | null)
   const pick: WhatIfReading = { kind: 'headline', headline: rule.headline }
   const [its, yours, itsWords, yourWords] = [readingCount(pick), readingCount(plan.ruled), readingText(pick), readingText(plan.ruled)]
   if (its === null || yours === null || itsWords === null || yourWords === null || its.n >= yours.n) return undefined
-  return slots.savedPickReadsLower(styleName(plan.style), itsWords, yourWords)
+  return { rule: styleName(plan.style), its: itsWords, yours: yourWords }
+}
+
+/** {@link pickBelowPlan}'s sentence beside Apply. */
+export function pickReadsLower(answer: ModelAnswer, view: WhatIfSlotView | null): string | undefined {
+  const below = pickBelowPlan(answer, view)
+  return below === undefined ? undefined : slots.savedPickReadsLower(below.rule, below.its, below.yours)
 }
 
 /** Apply's face: hidden on a read-only tab (with its words); withheld for a stop year or the mix with `applyState`'s

@@ -103,7 +103,7 @@ import { pinnedLines, pinnedPageWords, reserveForms } from '../workbench/pinnedL
 import { answerKey, tableRunFor, type TableMeta, type TableRun, type TableView } from '../workbench/tableRun'
 import { conversionCounterRequest, type ConversionCounter } from '../healthSheetChrome'
 import { sourceKept, useSlotRun, useWhatIf, type RailRecommendation } from '../workbench/useWhatIf'
-import { planReadingFor, planRunOffset, ruleYieldOf, whatIfBundleKey, whatIfRunFor, type PartView, type RuleYield, type WhatIfSlotLanes, type WhatIfSlotView } from '../workbench/whatIfRun'
+import { hostReadingFor, planReadingFor, planRunOffset, ruleYieldOf, whatIfBundleKey, whatIfRunFor, type PartView, type RuleYield, type WhatIfSlotLanes, type WhatIfSlotView } from '../workbench/whatIfRun'
 import { pairedColumnsFor, policyWords, railOffers, recommendationBundle, refusalWords, rothWords, workingWhatIfName } from '../workbench/railChrome'
 import { committedPlanRows, type CommittedPlanRows } from '../rothLinePlan'
 import { composeVerdictStateNote, type CopayHelp, type CopayHelpReach } from '../stateTaxDisclosure'
@@ -169,7 +169,7 @@ import { ActionItemsTray, type TrayFocus } from '../screens/retirement/ActionIte
 import { acaCommit, copayHelpReach, discountEndsReach, pickReadsLower } from '../screens/retirement/trayView'
 import { effectiveStyleToken, keptIdOf, landingPick, nonStyleToken, planRuleDateApart, probabilityView, type LeftPick, type ProbabilityChart, type RightPick } from '../screens/retirement/probabilityView'
 import { cashFlowsRuleScope, planRuleScope, snapshotRuleScope, strategiesRuleScope, type CashFlowsRuleRun } from '../ruleScope'
-import { bundleRuleName, planRuleName } from '../spendingStyleName'
+import { bundleRuleName, planRuleName, styleName } from '../spendingStyleName'
 import { PlanListDrawer, type NameBox } from '../screens/retirement/PlanListDrawer'
 import { copyEdit, deleteEdit, keepEdit, listWrites, nameError, orderEdit, outcomeWords, planListView, renameEdit, type KeptEdit, type KeptWriteOutcome } from '../screens/retirement/planListView'
 import { Settings } from '../screens/settings/Settings'
@@ -955,8 +955,8 @@ export default function Shell({
     if (screen === 'probability' && prev === 'pending' && spendState === 'sized' && spendLine !== undefined) announcer.announce(spendLine)
   }, [spendState, spendLine, screen, announcer])
   // The spending rule's reading, spoken once as it lands (gap 9's U7, R11): per side, only the side whose OWN reading went
-  // from in flight (null) to landed (its row and its caption's first sentence), on the Probability tab; never a reading
-  // already there on arrival, never the other side's, never again on a re-render. On the retired route these are the
+  // from in flight (null) to landed (its ring's count, the one without the style, and what the style costs), on the
+  // Probability tab; never a reading already there on arrival, never the other side's, never again on a re-render. On the retired route these are the
   // what-ifs' alone: your plan's own reading is the main answer's, which the announcer above speaks with its price. On the
   // date route the plan's rule date lands with the final tier, in the same commit as the lead's announcement, and this
   // write replaces that one (`createAnnouncer` sets the region's text), so its words carry the page's lead themselves
@@ -1304,7 +1304,12 @@ export default function Shell({
       const dist = committedAnswer.result.distribution
       const byYear = dist?.bandFan?.byYear
       // The same run's run-out years ride with its fan (Comparisons' "Over the whole plan, about 6 in 100 futures run out of money."); the date band carries none.
-      return byYear === undefined ? null : { answerKey: answerKey(committedAnswer), byYear, ...(dist.depletionYears !== undefined ? { depletionYears: dist.depletionYears } : {}) }
+      // Your plan's style's own count of them beside it, where the style was read.
+      const headline = hostReadingFor(committedAnswer)
+      const styled = headline.kind === 'retired' ? { rule: styleName(headline.style), runOuts: headline.facts.runOuts, futures: headline.facts.futures } : undefined
+      return byYear === undefined
+        ? null
+        : { answerKey: answerKey(committedAnswer), byYear, ...(dist.depletionYears !== undefined ? { depletionYears: dist.depletionYears } : {}), ...(styled !== undefined ? { styled } : {}) }
     }
     const byYear = committedAnswer.outcome.kind === 'dates' ? committedAnswer.outcome.band?.fan?.byYear : undefined
     return byYear === undefined ? null : { answerKey: answerKey(committedAnswer), byYear }

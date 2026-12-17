@@ -387,6 +387,22 @@ export const STYLED_RETIRED = {
       price: 'The cost is less spending: typically 86% of your plan when Sam is 90; about 88 in 100 have a year below your plan.',
     },
   },
+  /** More than 1 in 10 futures run out with the style, so its caption on Probability opens on them. */
+  higherRunOuts: {
+    name: 'healthgap on Guardrails',
+    answer: retired({
+      draft: styled('healthgap', G),
+      entered: ['off-track', 6, 0.5815],
+      ruled: ['on-track', 9],
+      read: [1, 85, 45, 1_293],
+      limits: ['essentials', [42_800, 74_000], [32_100, 55_500]],
+      facts: [1_801, 1_297, 382, 17.5, 0.8050903, 108, 'out', 268, 69, 69, 638],
+    }),
+    expect: {
+      state: 'higher', count: '9 of 10', without: '6 of 10', year: null, enteredYear: null, form: 'typical-limit',
+      price: 'The cost is less spending: typically 81% of your plan when Sam is 85; about 19 in 100 fall to what has to hold, typically for 18 years.',
+    },
+  },
   /** 814 of the 1,198 futures its typical share is read over had run out by then, so no typical share is printed. */
   higherHalfRanOut: {
     name: 'paofftrackone on Guardrails',
@@ -609,6 +625,10 @@ export const RETIRED_SAID: Record<keyof typeof STYLED_RETIRED, { readonly lead: 
   higherFewAtEssentials: {
     lead: 'On track with your Guardrails: the money lasts in 9 of 10 futures. Without it, in 7 of 10.',
     row: 'Less spending: typically 86% of plan in 2050; about 88 in 100 have a year below plan.',
+  },
+  higherRunOuts: {
+    lead: 'On track with your Guardrails: the money lasts in 9 of 10 futures. Without it, in 6 of 10.',
+    row: 'Less spending: typically 81% of plan in 2071; about 19 in 100 fall to what has to hold.',
   },
   higherHalfRanOut: {
     lead: 'Off track with your Guardrails: the money lasts in 4 of 10 futures. Without it, in 3 of 10.',

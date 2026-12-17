@@ -518,5 +518,10 @@ describe('the hidden copy a host holds', () => {
     expect(stylePriceReserve('guardrails', draft, 'full')).toBe(
       'The cost is less spending: more than 99 in 100 have a year below your plan; more than 99 in 100 fall to your essentials, typically for 99 years.',
     )
+    // Where the 1-in-10 future never goes below the plan, only the forms that state can print.
+    expect(stylePriceReserve('guardrails', draft, 'full', 'plan', 'never-below')).toBe('The cost is less spending: fewer than 1 in 100 have a year below your plan.')
+    expect(stylePriceReserve('floor-and-ceiling', draft, 'full', 'plan', 'never-below')).toBe(
+      'The cost is less spending: fewer than 1 in 100 are cut, fewer than 1 in 100 to your lower limit or your essentials, typically for 99 years.',
+    )
   })
 })

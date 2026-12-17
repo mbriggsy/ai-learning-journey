@@ -156,10 +156,11 @@ const CROP_TARGETS = [
   // Methodology's three spending-style seats (each its own crop: they are three rows with no shared box).
   { name: 'rule-scope', selector: 'main.result [data-rule-scope]' },
   // What the style costs, wherever the main answer reads it: under Snapshot's ring, over the Analysis tabs (the copy its
-  // width draws), and under the answer pinned over Cash Flows.
+  // width draws), and under the answer pinned over Cash Flows; and under a what-if's own ring where its caption names no cut.
   { name: 'ring-price', selector: 'main.result [data-ring-price]' },
   { name: 'intro-price', selector: 'main.result [data-intro-price]:visible' },
   { name: 'pinned-price', selector: 'main.result [data-pinned-price]' },
+  { name: 'half-price', selector: 'main.result [data-half-price]' },
   { name: 'rd-rule-lead', selector: 'main.result [data-rd-rule-lead]' },
   { name: 'rd-rule-check', selector: 'main.result [data-chart="rd-rule-check"]' },
   { name: 'rd-rule-spend', selector: 'main.result [data-chart="rd-rule-spend"]' },
@@ -1390,8 +1391,8 @@ async function walkSpendingRule(page: Page, outDir: string, key: string, w: Spen
     await captureProved(
       page,
       path.join(outDir, '10-probability'),
-      w.route === 'retired' ? 'Probability as the plan opens: your plan’s rule row read' : 'Probability as the plan opens: the rule’s date block, final',
-      [w.route === 'retired' ? slots.probabilityRuleRow(ruleName, '') : asEntered(ruleName)],
+      w.route === 'retired' ? 'Probability as the plan opens: your plan’s ring read with its rule, the count without it under it' : 'Probability as the plan opens: the rule’s date block, final',
+      [w.route === 'retired' ? slots.styledRow(ruleName, '') : asEntered(ruleName)],
     )
   }
 
@@ -1436,15 +1437,15 @@ async function walkSpendingRule(page: Page, outDir: string, key: string, w: Spen
   // On the phone a Refresh that ran shuts the sheet onto the page.
   if (phone) await expect(tray, 'Refresh never shut the sheet').toHaveCount(0, { timeout: 10_000 })
   if (w.route === 'retired') {
-    // The what-if's own rule row landed: it reads (never the pending form, which opens with the same words), its shown
-    // words name the picked rule, and the half has stopped fading.
+    // The what-if's own rule landed: its row reads (never the pending form, which opens with the same words) and names the
+    // picked rule, whose count its ring gives, and the half has stopped fading.
     await page.waitForFunction(
       (start) => {
         const r = document.getElementById('probability-rule-alternative')
         const shown = r?.querySelector(':scope > p > span:first-child')?.textContent ?? ''
         return r?.getAttribute('data-rule-row') === 'read' && shown.startsWith(start) && document.querySelector('[data-half="alternative"] .opacity-40') === null
       },
-      slots.probabilityRuleRow(pick, ''),
+      slots.styledRow(pick, ''),
       { timeout: 180_000 },
     )
   } else {
@@ -1471,7 +1472,7 @@ async function walkSpendingRule(page: Page, outDir: string, key: string, w: Spen
     page,
     path.join(outDir, '21-probability-style-only'),
     'Probability with the tray shut, a style-only what-if beside your plan',
-    [w.route === 'retired' ? slots.probabilityRuleRow(pick, '') : slots.probabilityRuleDateStyleOnlyPlan(false, '\u0000').split('\u0000')[0]!.trim()],
+    [w.route === 'retired' ? slots.styledRow(pick, '') : slots.probabilityRuleDateStyleOnlyPlan(false, '\u0000').split('\u0000')[0]!.trim()],
   )
 
   // The comparing tabs. The line's first sentence opens the metric on each chart, or the walk is not on a style-only pair.
@@ -1578,7 +1579,7 @@ async function leftRuleLanded(page: Page, rule: string): Promise<void> {
       const shown = r?.querySelector(':scope > p > span:first-child')?.textContent ?? ''
       return r?.getAttribute('data-rule-row') === 'read' && shown.startsWith(start) && document.querySelector('[data-half="alternative"] .opacity-40') === null
     },
-    slots.probabilityRuleRow(rule, ''),
+    slots.styledRow(rule, ''),
     { timeout: 180_000 },
   )
 }
@@ -1876,7 +1877,7 @@ async function walkBudgetGuardrails(page: Page, outDir: string): Promise<void> {
   const ringSide = slots.analysisStyleBoth(G, 'ring')
   await captureWhatIfPlaces(page, outDir, 61, 'whatif', `A what-if that keeps ${G} and lowers “${line}” by $4,000`, {
     tray: [line, copy.workbenchRailApply],
-    probability: [slots.probabilityRuleRow(G, ''), copy.probabilityPickNew],
+    probability: [slots.styledRow(G, ''), copy.probabilityPickNew],
     tabs: [ringSide],
     paired: [pairedOpens(G), slots.ruleScopePairedWhere(null)],
     alone: [slots.ruleScopeWhatIf(G, true, true)],
@@ -1889,7 +1890,7 @@ async function walkBudgetGuardrails(page: Page, outDir: string): Promise<void> {
   await refreshTray(page, 'Floor and Ceiling on the what-if', () => leftRuleLanded(page, FC))
   await captureWhatIfPlaces(page, outDir, 71, 'mixed', `The same what-if moved to ${FC}, the line still lowered`, {
     tray: [line, FC],
-    probability: [slots.probabilityRuleRow(FC, ''), slots.probabilityRuleRow(G, '')],
+    probability: [slots.styledRow(FC, ''), slots.styledRow(G, '')],
     tabs: [stylePairHead()],
     paired: [pairedOpens(null), slots.ruleScopePairedWhere(null)],
     alone: [slots.ruleScopeWhatIf(FC, true, true)],
@@ -1925,7 +1926,7 @@ async function walkBudgetGuardrails(page: Page, outDir: string): Promise<void> {
   await expect(page.getByRole('dialog')).toHaveCount(0, { timeout: 10_000 })
   await showPage(page, hashOf('probability'), 'probability')
   await ruleRowsRead(page, 'the saved plan')
-  await captureProved(page, path.join(outDir, '81-saved-probability'), 'Probability on the saved plan (typed rate, skip off)', [slots.probabilityRuleRow(G, '')], page.locator('main.result'))
+  await captureProved(page, path.join(outDir, '81-saved-probability'), 'Probability on the saved plan (typed rate, skip off)', [slots.styledRow(G, '')], page.locator('main.result'))
   const typedLead = slotHead((m) => slots.rdRuleTypedStart(m, 0, '', '', ''))
   await captureRuleCharts(page, outDir, 82, 'guardrails-saved', slots.rdGuardrailsOf(plan), 'guardrails', [typedLead])
   await walkMethodology(page, outDir, 'guardrails', 84, 'saved-methodology', [copy.settingsSpendRuleSkipOff, slotHead((m) => slots.settingsSpendRuleStartTyped(m, null))])
@@ -2048,7 +2049,7 @@ async function walkRangeForm(page: Page, outDir: string): Promise<void> {
   const ranged = async () => (await page.locator('main.result').innerText()).includes(', depending on the year')
   await showPage(page, hashOf('probability'), 'probability')
   await ruleRowsRead(page, 'the range plan')
-  await captureProved(page, path.join(outDir, '90-range-probability'), `Probability with ${FC} on a budget whose first essential line ends after year ${RANGE_END_OFFSET}`, [slots.probabilityRuleRow(FC, '')], page.locator('main.result'), { rangeForm: await ranged() })
+  await captureProved(page, path.join(outDir, '90-range-probability'), `Probability with ${FC} on a budget whose first essential line ends after year ${RANGE_END_OFFSET}`, [slots.styledRow(FC, '')], page.locator('main.result'), { rangeForm: await ranged() })
   await captureRuleCharts(page, outDir, 91, 'floorceiling-range', slots.rdFloorCeilingOf(copy.probabilityPlanTitle.toLowerCase()), 'floor-and-ceiling')
 }
 
@@ -2084,7 +2085,7 @@ async function walkLowerZero(page: Page, outDir: string): Promise<void> {
   const self = copy.probabilityPlanTitle.toLowerCase()
   // The lower limit composed from the draft where the reading has no pinned form (U10's second read, chair row 2).
   const lowerAbove = slotHead((m) => slots.probabilityRuleLowerAbove(m, self, '', null, false))
-  await captureProved(page, path.join(outDir, '95-lower-zero-probability'), `Probability with ${FC} saved at a lower limit of 0`, [slots.probabilityRuleRow(FC, ''), lowerAbove], page.locator('main.result'), {
+  await captureProved(page, path.join(outDir, '95-lower-zero-probability'), `Probability with ${FC} saved at a lower limit of 0`, [slots.styledRow(FC, ''), lowerAbove], page.locator('main.result'), {
     neverBelow: words.includes(slots.probabilityRuleNeverBelow(FC, self, false)),
     neverBelowWithRunOuts: words.includes(slots.probabilityRuleNeverBelow(FC, self, true)),
   })
@@ -2106,7 +2107,7 @@ async function walkLowerZero(page: Page, outDir: string): Promise<void> {
   await showPage(page, hashOf('probability'), 'probability')
   await ruleRowsRead(page, 'the lower-limit-0 plan with lower spending')
   const lowered = await page.locator('main.result').innerText()
-  await captureProved(page, path.join(outDir, '96-lower-zero-less-spending-probability'), `Probability with ${FC} at a lower limit of 0 and the spending figure lowered from ${was} to ${LOWER_ZERO_SPEND}`, [slots.probabilityRuleRow(FC, '')], page.locator('main.result'), {
+  await captureProved(page, path.join(outDir, '96-lower-zero-less-spending-probability'), `Probability with ${FC} at a lower limit of 0 and the spending figure lowered from ${was} to ${LOWER_ZERO_SPEND}`, [slots.styledRow(FC, '')], page.locator('main.result'), {
     neverBelow: lowered.includes(slots.probabilityRuleNeverBelow(FC, self, false)),
     neverBelowWithRunOuts: lowered.includes(slots.probabilityRuleNeverBelow(FC, self, true)),
   })
@@ -2126,7 +2127,7 @@ async function walkRecommendedRule(page: Page, outDir: string): Promise<void> {
   const row = page.locator('[data-half="alternative"] [data-row-kind="rule-scope"]')
   await expect(row, 'the Recommended half carries no line on its ranking').toHaveCount(1, { timeout: 60_000 })
   await ruleRowsRead(page, 'the Recommended half')
-  await captureProved(page, path.join(outDir, '10-probability-recommended'), 'Probability on the Recommended half beside your plan', [slots.savedPickRankedWithout(G), slots.probabilityRuleRow(G, '')], page.locator('main.result'))
+  await captureProved(page, path.join(outDir, '10-probability-recommended'), 'Probability on the Recommended half beside your plan', [slots.savedPickRankedWithout(G), slots.styledRow(G, '')], page.locator('main.result'))
   await walkTaxTabs(page, outDir, 50, G, true)
   await showCashFlows(page, copy.probabilityPickRecommended)
   await captureProved(page, path.join(outDir, '51-cash-flows-recommended'), 'Cash Flows on the recommendation', [slots.ruleScopeRecommended(G)], page.locator('main.result'))
@@ -2332,7 +2333,7 @@ async function walkLostFuture(page: Page, outDir: string): Promise<void> {
     page,
     path.join(outDir, '86-lost-probability'),
     `Probability on the plan saved with a typed starting share of ${LOST_START}%, the skip on: its rule facts`,
-    [slots.probabilityRuleRow(G, ''), noShare, copy.probabilityRuleAfterRunOutHead],
+    [slots.styledRow(G, ''), noShare, copy.probabilityRuleAfterRunOutHead],
     page.locator('main.result'),
   )
   const lead = fixedRuns(slots.rdRuleTypedStart(LOST_START, NaN, self, 'NaN', 'NaN')).slice(0, 3)
@@ -2398,7 +2399,7 @@ async function walkLowerCount(page: Page, target: string, outDir: string): Promi
   await captureProved(page, path.join(outDir, 'lower-1-snapshot'), `Snapshot on a plan whose count ${G} lowers`, [`With your ${G}, the money lasts in`, slots.ruleScopeSnapshot(G, 'unpriced')], main)
   await showPage(page, hashOf('probability'), 'probability')
   await ruleRowsRead(page, 'the lower-count plan')
-  await captureProved(page, path.join(outDir, 'lower-2-probability'), 'Probability on the same plan: the lead’s two counts over the ring and its first row', [reads, slots.styledSpendingUnderRing(G, 'right'), slots.probabilityRuleRow(G, '')], main)
+  await captureProved(page, path.join(outDir, 'lower-2-probability'), 'Probability on the same plan: the lead’s two counts over the ring and its first row', [reads, slots.styledSpendingUnderRing(G, 'right'), slots.styledRow(G, '')], main)
   expect(await readLead('probability'), 'the lead gives the count with the style, then the one without it or how many more run out').toMatch(
     /^[A-Z][a-z ]+ with your Guardrails: the money lasts in \d of 10 futures\. (?:Without it, in (?:\d of 10|better than 9 in 10)|About \d+ in 100 more run out of money than without it|A few more run out of money than without it, fewer than 1 in 100)\.$/,
   )

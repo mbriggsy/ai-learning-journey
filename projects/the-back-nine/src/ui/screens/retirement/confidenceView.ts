@@ -25,7 +25,7 @@
  * percent, never the X-of-10 slots (a 3% share would round to a false "0 of 10").
  *
  * THE KEY-METRIC COLUMN. Retired: the share by the last year the fan draws (the age the "Plan horizon" moment names) and
- * the share over the whole plan (the one the ring's count reads), then the page's notes as Probability carries them (the
+ * the share over the whole plan (with no spending style, the one the ring's count reads), then the page's notes as Probability carries them (the
  * Medicare affirmation, the state clause) and its footnotes. Working: the one stopgap line in the run-out chart's place
  * (plan 6's "the working household's readings at its date"), then the same notes. On an aged plan (the fan draws "Plan
  * built") the column carries the premise (`fanPremise`) first, with its re-confirm door where the tab can write.
@@ -33,9 +33,11 @@
  * UNDER THE FAN, on the working route: the track note (`bandTrackNote`), whose world the range prices.
  *
  * A PLAN THAT HOLDS A SPENDING STYLE (R23; U11 round 1, D2): both charts are drawn without it, as every chart of your
- * plan's own years is, and the shared lead over the tabs speaks of the count only. All retired, each run-out share says
- * so before its count, as the run-out chart's title and name do, and the column says it of both charts after their own
- * lines ("These charts…"). Still working, the fan's own note says it, with the year work stops there, so the column says
+ * plan's own years is, and the shared lead over the tabs speaks of the count only. All retired, the share by the last year
+ * drawn says so before its count, as the run-out chart's title and name do, and the column says it of both charts after
+ * their own lines ("These charts…"). The whole plan's share is the one figure here read both ways: with the style, on the
+ * count of run-outs the lead reads (`SpendingRuleFacts.runOuts`), and without it, in one sentence
+ * (`slots.styledRunOutsWhole`), wherever anyone runs out either way; a style not worked out leaves the share without it. Still working, the fan's own note says it, with the year work stops there, so the column says
  * nothing of it. On either route the column takes a wider share, 2 in 5 (`split` 'notes'; the chart keeps 3; the
  * comparing tabs' give, `planStyleSplit`, goes to 3 in 5): measured at his window, the narrow column put the caveat at
  * 762.9 of 731 on `floorceiling` with that line, the wide one at 681.8 (`budgetguardrails`, the tightest, at 730.3).
@@ -51,6 +53,7 @@ import { copy, slots } from '../../copy'
 import type { TimeAxis } from '../../displaySettings'
 import { bandTrackNote, fanNoDateWords, fanPremise, type FanPremise } from '../../fanNotes'
 import { runOutShare } from '../../runOutShare'
+import { hostReadingFor } from '../../workbench/whatIfRun'
 import { planRuleName } from '../../spendingStyleName'
 import { chartWords, fanLabels } from '../dashboard/snapshotView'
 
@@ -127,6 +130,8 @@ function retiredRunOut(
   timeAxis: TimeAxis,
   /** The spending style your plan holds, which the count leaves out; null with none. */
   rule: string | null,
+  /** How many of the plan's futures run out with that style; null where it was not read, or there is none. */
+  styled: { readonly runOuts: number; readonly futures: number } | null,
 ): { readonly view: RunOutView; readonly lines: readonly string[] } | null {
   const paths = depletionYears.length
   if (paths === 0 || lastDrawn < 1) return null
@@ -146,6 +151,8 @@ function retiredRunOut(
   // One question, one answer: where the charts reach the plan's end their last point IS the whole plan's share and is
   // said once; where they stop short (the cohort cut) the whole plan's share names its span, never a second answer.
   const sameSpan = counts[lastDrawn] === wholeCount
+  // The same share with the style beside it, wherever anyone runs out either way.
+  const both = rule === null || styled === null || (wholeCount === 0 && styled.runOuts === 0) ? null : slots.styledRunOutsWhole(rule, runOutShare(styled.runOuts, styled.futures), whole)
   const years = timeAxis === 'years'
   const named = (words: string): string => (rule === null ? words : slots.confidenceRunOutWithout(words, rule))
   return {
@@ -160,10 +167,10 @@ function retiredRunOut(
       },
     },
     lines: sameSpan
-      ? [slots.confidenceRunOutWhole(whole.words, whole.plural, rule)]
+      ? [both ?? slots.confidenceRunOutWhole(whole.words, whole.plural, rule)]
       : [
           slots.confidenceRunOutBy(ageA + lastDrawn, ageB + lastDrawn, atEnd.words, atEnd.plural, rule),
-          slots.confidenceRunOutWholePast(ageA + lastDrawn, ageB + lastDrawn, whole.words, whole.plural, rule),
+          slots.confidenceRunOutWholePast(ageA + lastDrawn, ageB + lastDrawn, whole.words, whole.plural, rule, both),
         ],
   }
 }
@@ -207,7 +214,8 @@ export function confidenceView({ snapshot, notes, onRetry, readOnly, timeAxis }:
     if (fan === undefined || moments === undefined || ageA === undefined || ageB === undefined) return words(copy.snapshotFanNone)
     const labels = fanLabels(draft, ageA, ageB, timeAxis)
     const lastDrawn = fan.byYear[fan.byYear.length - 1]!.yearsFromNow
-    const run = retiredRunOut(answer.result.distribution.depletionYears, lastDrawn, ageA, ageB, labels, timeAxis, rule)
+    const headline = hostReadingFor(answer)
+    const run = retiredRunOut(answer.result.distribution.depletionYears, lastDrawn, ageA, ageB, labels, timeAxis, rule, headline.kind === 'retired' ? headline.facts : null)
     const charts = run !== null ? 2 : 1
     const cut = cutNote(answer.result.distribution.bandFan, lastDrawn, ageA, ageB, charts)
     const basis = rule === null ? [] : [charts === 2 ? slots.confidenceStylePlan(rule) : slots.analysisStylePlan(rule)]

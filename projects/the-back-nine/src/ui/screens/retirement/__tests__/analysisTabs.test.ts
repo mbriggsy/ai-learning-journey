@@ -1185,7 +1185,7 @@ describe('a style-only pair on the comparing tabs (KTD16)', () => {
   const BOTH = { kind: 'both' } as const
   const PAIR = 'New what-if and your plan differ only in how spending reacts to the markets.'
   const HEAD = `${PAIR} These charts draw both with spending as entered, so no difference shows here.`
-  const POINTER = 'Each side’s reading with its rule is on the Probability tab, the first row under its ring.'
+  const POINTER = 'Each side’s reading with its rule is its ring on the Probability tab.'
   const LINE = `${HEAD} ${POINTER}`
   const DATE_WHERE = 'Your plan’s date with Guardrails is on the Probability tab.'
   const DATE_PLAN = { kind: 'date-plan', where: DATE_WHERE, whatIfRule: true } as const
@@ -1203,10 +1203,12 @@ describe('a style-only pair on the comparing tabs (KTD16)', () => {
     return v.metric
   }
 
-  it('the line by hand, for each place the rule is read: both rows, the one row, the row that says why none is, a reading still in flight, no row at all, and on the date route your plan’s own clause or no rule on a what-if', () => {
+  it('the line by hand, for each place the rule is read: both rings, the one ring, the row that says why none is, a reading still in flight, no row at all, and on the date route your plan’s own clause or no rule on a what-if', () => {
     const of = (w: Parameters<typeof slots.analysisStyleOnly>[2]) => slots.analysisStyleOnly('New what-if', 'your plan', w)
     expect(of(BOTH)).toBe(LINE)
-    expect(of({ kind: 'one', rule: 'Guardrails', side: 'New what-if' })).toBe(`${HEAD} The reading with Guardrails is on the Probability tab, the first row under New what-if.`)
+    expect(of({ kind: 'one', rule: 'Guardrails', side: 'New what-if' })).toBe(`${HEAD} The reading with Guardrails is the ring under New what-if on the Probability tab.`)
+    // The empty left half reads your plan under a picker that says "New what-if", so its ring is named by what it reads.
+    expect(of({ kind: 'one', rule: 'Guardrails', side: copy.probabilityRuleSideAsPlan })).toBe(`${HEAD} The reading with Guardrails is the ring that reads your plan on the Probability tab.`)
     expect(of({ kind: 'unread', rule: 'Floor and Ceiling', side: 'Your plan' })).toBe(`${HEAD} On the Probability tab, the reading with Floor and Ceiling under Your plan is not worked out; its row says why.`)
     expect(of({ kind: 'pending' })).toBe(`${HEAD} The reading with the spending rule is still being worked out, on the Probability tab.`)
     // No side shows a rule row (a styled side's run failed): the line claims no reading anywhere.
@@ -1265,7 +1267,7 @@ describe('a style-only pair on the comparing tabs (KTD16)', () => {
   it('both sides run out in one year: the line, never "both run out" as a finding; the ran-out note still names both and the years counted', () => {
     const out = ranOutAt(RETIRED.rows, 6)
     const v = cmp('assets', { ...twin(RETIRED.meta, out), styleOnly: { kind: 'one', rule: 'Guardrails', side: 'New what-if' } })
-    expect(metricOf(v)).toBe(`${HEAD} The reading with Guardrails is on the Probability tab, the first row under New what-if.`)
+    expect(metricOf(v)).toBe(`${HEAD} The reading with Guardrails is the ring under New what-if on the Probability tab.`)
     expect(v.kind !== 'words' && v.notes).toContain(slots.analysisRanOut([{ name: 'new what-if', year: START + 6 }, { name: 'your plan', year: START + 6 }], true, START + 6))
   })
 
@@ -1326,14 +1328,14 @@ describe('R23 on the comparing tabs (gap 9’s U9)', () => {
     if (v.kind === 'words') throw new Error(v.words)
     return v.notes
   }
-  const RING = 'New what-if’s charts are drawn with spending as entered, without Floor and Ceiling. Its reading with Floor and Ceiling is the first row under its ring on the Probability tab.'
+  const RING = 'New what-if’s charts are drawn with spending as entered, without Floor and Ceiling. Its reading with Floor and Ceiling is its ring on the Probability tab.'
 
   it('a what-if side that holds a style says so with where its reading is; Recommended the same, then that B9 ranks without it; still working, no what-if reads one', () => {
     expect(notesOf({ alternative: holding('alternative', FC), compared: holding('compared', G, 'Your plan', true) })).toContain(RING)
     // Recommended beside your plan, which holds the rule Recommended takes (U11 round 1, D1): both sides' basis and
     // readings, never Recommended's line alone (it read your plan's lines as drawn with the rule). Either side.
-    const BOTH_REC = 'Both sides’ charts are drawn with spending as entered, without Guardrails. Each side’s reading with Guardrails is the first row under its ring on the Probability tab. B9 never ranks strategies with a spending rule: under one, a strategy could win just by forcing more cuts.'
-    const REC_ALONE = 'Recommended’s charts are drawn with spending as entered, without Guardrails. Its reading with Guardrails is the first row under its ring on the Probability tab. B9 never ranks strategies with a spending rule: under one, a strategy could win just by forcing more cuts.'
+    const BOTH_REC = 'Both sides’ charts are drawn with spending as entered, without Guardrails. Each side’s reading with Guardrails is its ring on the Probability tab. B9 never ranks strategies with a spending rule: under one, a strategy could win just by forcing more cuts.'
+    const REC_ALONE = 'Recommended’s charts are drawn with spending as entered, without Guardrails. Its reading with Guardrails is its ring on the Probability tab. B9 never ranks strategies with a spending rule: under one, a strategy could win just by forcing more cuts.'
     for (const pair of [
       { alternative: holding('alternative', { rule: 'Guardrails', recommended: true }, 'Recommended'), compared: holding('compared', G, 'Your plan', true) },
       { alternative: holding('alternative', G, 'Your plan', true), compared: holding('compared', { rule: 'Guardrails', recommended: true }, 'Recommended') },
@@ -1349,7 +1351,7 @@ describe('R23 on the comparing tabs (gap 9’s U9)', () => {
       'Both sides’ charts are drawn with spending as entered, without Guardrails. While you’re still working, no what-if is read with a spending rule; your plan’s reading with Guardrails is on the Probability tab.',
     )
     expect(notesOf({ alternative: holding('alternative', G), compared: holding('compared', G, 'Your plan', true) })).toContain(
-      'Both sides’ charts are drawn with spending as entered, without Guardrails. Each side’s reading with Guardrails is the first row under its ring on the Probability tab.',
+      'Both sides’ charts are drawn with spending as entered, without Guardrails. Each side’s reading with Guardrails is its ring on the Probability tab.',
     )
     // Your plan with no style beside a what-if that holds one: the what-if's line alone.
     expect(notesOf({ working: true, alternative: holding('alternative', G), compared: holding('compared', undefined, 'Your plan', true) })).toContain(
@@ -1514,21 +1516,21 @@ describe('R23 on the comparing tabs (gap 9’s U9)', () => {
       return v.kind === 'pair' ? v.lead : undefined
     }
     const HEAD = 'New what-if and your plan also differ in how spending reacts to the markets. These charts draw both with spending as entered, so they leave that change out.'
-    expect(leadOf({})).toBe(`${HEAD} Each side’s reading with its rule is the first row under its ring on the Probability tab.`)
-    expect(leadOf({}, 'tax'), 'the tax chart too').toBe(`${HEAD} Each side’s reading with its rule is the first row under its ring on the Probability tab.`)
+    expect(leadOf({})).toBe(`${HEAD} Each side’s reading with its rule is its ring on the Probability tab.`)
+    expect(leadOf({}, 'tax'), 'the tax chart too').toBe(`${HEAD} Each side’s reading with its rule is its ring on the Probability tab.`)
     expect(notesOf(o({})).join(' '), 'never among the notes as well').not.toContain(HEAD)
     expect(notesOf(o({}))).not.toContain(RING)
     // Recommended, whose copy holds your plan's style, beside a kept what-if on another one: each side is read with its own.
     expect(leadOf({ alternative: holding('alternative', { rule: 'Guardrails', recommended: true }, 'Recommended'), compared: { ...holding('compared', FC, 'Retire at 62'), mid: 'Retire at 62' } })).toBe(
-      'Recommended and Retire at 62 also differ in how spending reacts to the markets. These charts draw both with spending as entered, so they leave that change out. Each side’s reading with its rule is the first row under its ring on the Probability tab.',
+      'Recommended and Retire at 62 also differ in how spending reacts to the markets. These charts draw both with spending as entered, so they leave that change out. Each side’s reading with its rule is its ring on the Probability tab.',
     )
-    expect(leadOf({ alternative: holding('alternative', undefined) })).toBe(`${HEAD} The reading with Guardrails is the first row under Your plan on the Probability tab.`)
+    expect(leadOf({ alternative: holding('alternative', undefined) })).toBe(`${HEAD} The reading with Guardrails is the ring under Your plan on the Probability tab.`)
     expect(leadOf({ working: true })).toBe(`${HEAD} While you’re still working, no what-if is read with a spending rule.`)
     expect(leadOf({ working: true, alternative: holding('alternative', undefined) }), 'still working, only your plan holds one: the head alone').toBe(HEAD)
     expect(leadOf({ styleAndOther: false }), 'no pair, no lead').toBeUndefined()
     // Retirement Details' comparisons carry it as their lead as well.
     const rdv = retirementDetailsView({ ...input(o({})), chart: 'spending-comparison' })
-    expect(rdv.kind === 'grouped' ? rdv.lead : undefined).toBe(`${HEAD} Each side’s reading with its rule is the first row under its ring on the Probability tab.`)
+    expect(rdv.kind === 'grouped' ? rdv.lead : undefined).toBe(`${HEAD} Each side’s reading with its rule is its ring on the Probability tab.`)
   })
 
   it('a two-sided chart on a style-only pair prints nothing here (KTD16’s line takes the metric); the chart of what each begins with prints nothing either way', () => {
@@ -1559,8 +1561,8 @@ describe('R23 on the comparing tabs (gap 9’s U9)', () => {
 
 /**
  * A plan that holds a spending style: the assets chart's bold sentence opens on how its lines spend, before its first
- * dollar or year, and its run-out share says it is the count without the style (S16 in
- * docs/decisions/spending-rule-council-headline.md). Every sentence typed by hand but the run's own figures.
+ * dollar or year, and its run-out share gives the count with the style beside the one without it, or, the style not worked
+ * out, says it is the count without it (Q6 and S16 in docs/decisions/spending-rule-council-headline.md). Every sentence typed by hand but the run's own figures.
  */
 describe('Comparisons’ invested assets on a plan that holds a spending style', () => {
   const G = { rule: 'Guardrails', recommended: false } as const
@@ -1582,7 +1584,27 @@ describe('Comparisons’ invested assets on a plan that holds a spending style',
   }
   const SHARE = 'over the whole plan, about 30 in 100 futures run out of money.'
 
-  it('your plan alone, all retired: the basis, then the figure; the share says it is without the style', () => {
+  it('your plan’s style read: the share with it beside the one without it, whatever stands beside your plan, and where nobody runs out without the style and someone does with it', () => {
+    const low = `At least 1 in 10 of your plan’s many futures have nothing left invested in ${YEAR}.`
+    // `budgetguardrails`' own figures: 174 of 2,000 run out with Guardrails.
+    const read: PlanFan = { ...fan, styled: { rule: 'Guardrails', runOuts: 174, futures: 2000 } }
+    const PAIR = 'Over the whole plan, about 9 in 100 futures run out of money with your Guardrails, and about 30 in 100 without it.'
+    expect(metric({ compared: plan(), planFan: read }).endsWith(`${low} ${PAIR}`)).toBe(true)
+    const more = RETIRED.rows.map((r) => ({ ...r, end: { ...r.end, taxable: r.end.taxable + 50_000 } }))
+    expect(metric({ compared: plan(), alternative: whatIf(G, more), planFan: read }).endsWith(`${low} ${PAIR}`)).toBe(true)
+    expect(metric({ compared: plan(), alternative: whatIf(undefined, more), styleAndOther: true, planFan: read }).endsWith(`${low} ${PAIR}`)).toBe(true)
+    // `healthss` on Guardrails at an 8% start: no future runs out without it, 277 of 2,000 with it.
+    const none = { ...fan, depletionYears: [NEVER_DEPLETED, NEVER_DEPLETED] }
+    expect(metric({ compared: plan(), planFan: { ...none, styled: { rule: 'Guardrails', runOuts: 277, futures: 2000 } } }).endsWith(
+      `${low} Over the whole plan, about 14 in 100 futures run out of money with your Guardrails, and fewer than 1 in 100 without it.`,
+    )).toBe(true)
+    // Nobody runs out either way: no share, as with no style.
+    expect(metric({ compared: plan(), planFan: { ...none, styled: { rule: 'Guardrails', runOuts: 0, futures: 2000 } } }).endsWith(low)).toBe(true)
+    // Two shares that print alike are said once.
+    expect(metric({ compared: plan(), planFan: { ...fan, styled: { rule: 'Guardrails', runOuts: 600, futures: 2000 } } }).endsWith(`${low} Over the whole plan, about 30 in 100 futures run out of money with your Guardrails or without it.`)).toBe(true)
+  })
+
+  it('your plan alone, all retired, its style not worked out: the basis, then the figure; the share says it is without the style', () => {
     const holds = `your plan holds ${HOLDS} invested at Sam’s age 91 (${YEAR}, the chart’s last year), in the steady market.`
     const low = `At least 1 in 10 of your plan’s many futures have nothing left invested in ${YEAR}.`
     expect(metric({ compared: plan() })).toBe(`With spending as entered, ${holds}`)

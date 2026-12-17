@@ -83,6 +83,9 @@ export interface PlanFan {
   /** The same run's per-future run-out years (`distribution.depletionYears`), on the all-retired route only: the date
    *  route's crowned band carries none. Comparisons' low line is followed by the whole plan's run-out share where any future runs out. */
   readonly depletionYears?: readonly number[]
+  /** How many of the same run's futures run out with your plan's spending style, on the all-retired route where the style
+   *  was read (`hostReadingFor`'s facts): that share then stands beside the one without it. */
+  readonly styled?: { readonly rule: string; readonly runOuts: number; readonly futures: number }
 }
 
 /** Everything a tab's composer reads. */
@@ -563,8 +566,8 @@ export function ruleScopeLead(input: Pick<AnalysisInput, 'styleOnly' | 'styleAnd
   if (sides.length !== 2 || input.styleOnly !== null || input.styleAndOther !== true || !sides.some((s) => s.holds !== undefined)) return undefined
   const working = input.working === true
   const [a, b] = sides as readonly [ReadySide, ReadySide]
-  // Where each side's reading is: the sides whose own run reads a rule, each under its ring; the left side on your plan's
-  // reading is named as the ring that reads your plan (its picker names the new what-if).
+  // Where each side's reading is: the rings of the sides whose own run reads a rule; the left side on your plan's reading is
+  // named as the ring that reads your plan (its picker names the new what-if).
   const read = sides.filter((s) => s.holds !== undefined)
   const place = (s: ReadySide): string => (s.id === 'alternative' && s.plan === true ? copy.probabilityRuleSideAsPlan : s.title)
   const where: Parameters<typeof slots.analysisStylePair>[2] = working

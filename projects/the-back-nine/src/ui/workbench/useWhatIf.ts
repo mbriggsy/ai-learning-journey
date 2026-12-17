@@ -49,10 +49,11 @@ const answerKeyOf = (answer: ModelAnswer): string =>
   answer.kind === 'headline' || answer.kind === 'date' ? answerKey(answer) : answer.kind
 
 /** The newest figure a side showed under one pick (`tag`: the side's pick, so a figure from another pick never stands
- *  in for this one): the plan's own, or a landed reading. */
+ *  in for this one): the plan's own, or a landed reading, with the bundle it was run on (a reading held in flight is never
+ *  the bundle now shown, and what its style costs is a share of its own spending). */
 export type LandedFigure =
   | { readonly tag: string; readonly kind: 'plan' }
-  | { readonly tag: string; readonly kind: 'reading'; readonly key: string; readonly pair: ReadingPair }
+  | { readonly tag: string; readonly kind: 'reading'; readonly key: string; readonly bundle: readonly WhatIfLeverV6[]; readonly pair: ReadingPair }
 
 /** One side's runs (Act 6 · RC5, the two-up): its slot made ONCE, one ask per committed answer and shown bundle, the
  *  slot's view on that bundle, and the newest figure it showed under `tag`. */
@@ -110,7 +111,7 @@ export function useSlotRun({
     shown.length === 0
       ? { tag, kind: 'plan' }
       : view?.kind === 'shown' && view.many.kind === 'ready' && !view.many.updating && many?.kind === 'ok'
-        ? { tag, kind: 'reading', key: many.key, pair: many.value }
+        ? { tag, kind: 'reading', key: many.key, bundle: shown, pair: many.value }
         : null
   const [landed, setLanded] = useState<LandedFigure | null>(null)
   const keyOf = (f: LandedFigure | null) => (f === null ? '' : f.kind === 'plan' ? `${f.tag}|plan` : `${f.tag}|${f.key}`)

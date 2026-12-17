@@ -132,12 +132,13 @@ export function cashFlowsRuleScope(answer: ModelAnswer, run: CashFlowsRuleRun, f
   // The pair: both tables drawn without a rule, on the plan's own track, where either side holds a style.
   if (planStyle === undefined && own === undefined) return null
   const rule = planStyle === undefined ? styleName(own!) : own === undefined || own === planStyle ? styleName(planStyle) : null
-  // Where the readings are. All retired: each side that holds a rule shows it under its ring on Probability (your plan's on
-  // the right, the what-if's or Recommended's on the left once open there). Still working: only your plan's is read (R12),
+  // Where the readings are. All retired: each side that holds a rule is read with it by its ring on Probability (your plan's
+  // on the right, the what-if's or Recommended's on the left once open there), and where only one does, that ring is named
+  // by whose it is. Still working: only your plan's is read (R12),
   // so a what-if's rule is said to have no reading, and on a plan with no style, that no what-if is read with one (U11
   // round 1, D3).
   const where = retired
-    ? slots.ruleScopePairedWhere(planStyle !== undefined && own !== undefined ? null : rule)
+    ? slots.ruleScopePairedWhere(rule === null || (planStyle !== undefined && own !== undefined) ? null : { rule, side: planStyle !== undefined ? copy.probabilityRuleSelfPlan : run.whatIfName })
     : [...(planStyle !== undefined ? [planWhere(a, styleName(planStyle))] : []), ...(own !== undefined ? [planStyle !== undefined ? copy.ruleScopeWorkingWhatIf : copy.ruleScopeWorkingNoStyle] : [])].join(' ')
   return slots.ruleScopePaired(run.whatIfName, rule, run.styleOnly, where, run.recommended, answerTrack(a))
 }

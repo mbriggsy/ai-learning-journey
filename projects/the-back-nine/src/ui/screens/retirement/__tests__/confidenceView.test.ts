@@ -13,7 +13,7 @@ import { axisTicks } from '@viz/charts/fanOptions'
 import { confidenceView, runOutCounts, type ConfidenceView } from '../confidenceView'
 import { runOutShare } from '../../../runOutShare'
 import { floorCeilingAtDefaults, guardrailsAtDefaults } from '@intake/spendingRuleDefaults'
-import { STYLED_WORKING } from '../../../__tests__/styledAnswers'
+import { STYLED_RETIRED, STYLED_WORKING } from '../../../__tests__/styledAnswers'
 
 /**
  * Confidence's composer (Act 6 · RC7, the plan's RC7 test scenarios that belong to the tab): the run-out share's count
@@ -352,13 +352,37 @@ describe('Confidence on the working route (`dip`)', () => {
  * entered, after the charts' own lines and before the page's notes, and takes the wider share. Words typed by hand.
  */
 describe('Confidence on a plan that holds a spending style (U11 round 1, D2)', () => {
+  /** An answer whose style was read: the run's futures, `runOuts` of 2,000 run out with it. Its other facts are
+   *  `budgetguardrails`' own, recorded (`styledAnswers.ts`); this page reads the run-outs alone. */
+  const recorded = STYLED_RETIRED.higher.answer
+  if (recorded.kind !== 'headline' || recorded.result.ruleSummary?.kind !== 'read') throw new Error('[test setup]')
+  const summary = recorded.result.ruleSummary
+  const readWith = (run: SimulationResult, runOuts: number): SimulationResult => ({ ...run, ruleSummary: { ...summary, facts: { ...summary.facts, runOuts } } })
   const styled = { ...RETIRED, spendingStyle: guardrailsAtDefaults(), holdFigureReal: 0.6 * RETIRED.annualSpendingReal! } as ScenarioDraft
   const plain = chart(view(snap(RETIRED, headlineAnswer(RETIRED, RETIRED_RUN))))
 
-  it('all retired: "These charts…" (the fan and the run-out share) right after the two run-out lines; the column at the wider share', () => {
+  it('all retired, the style read: the share by the charts’ last year stays without it, and the whole plan’s is given both ways, after why the charts stop', () => {
+    // `budgetguardrails`' 174 of 2,000 with the style, over this run's own 12 in 100 without it.
+    const v = chart(view(snap(styled, headlineAnswer(styled, readWith(RETIRED_RUN, 174)))))
+    expect(v.metrics.slice(0, 3)).toEqual([
+      'Without Guardrails, by ages 93 and 92, about 8 in 100 futures have run out of money.',
+      'The charts stop at ages 93 and 92: past them, fewer than half of the futures still have one of you living. Over the whole plan, about 9 in 100 futures run out of money with your Guardrails, and about 12 in 100 without it.',
+      'These charts draw your plan with spending as entered, without Guardrails.',
+    ])
+  })
+
+  it('all retired, the style read: both shares where nobody runs out without it and someone does with it, and today’s line where nobody runs out either way', () => {
+    // `healthss` on Guardrails at an 8% start: 0 and 277 of 2,000. Nobody runs out, so the charts reach no run-out to stop short of.
+    const none = { ...RETIRED_RUN, distribution: { ...RETIRED_RUN.distribution, depletionYears: RETIRED_RUN.distribution.depletionYears.map(() => NEVER_DEPLETED) } } as SimulationResult
+    const said = (runOuts: number) => chart(view(snap(styled, headlineAnswer(styled, readWith(none, runOuts))))).metrics.filter((m) => m.includes('run out of money'))
+    expect(said(277)).toEqual(['Over the whole plan, about 14 in 100 futures run out of money with your Guardrails, and fewer than 1 in 100 without it.'])
+    expect(said(0)).toEqual(['Without Guardrails, over the whole plan, fewer than 1 in 100 futures run out of money while one of you is still living.'])
+  })
+
+  it('all retired, the style not worked out: "These charts…" (the fan and the run-out share) right after the two run-out lines; the column at the wider share', () => {
     const v = chart(view(snap(styled, headlineAnswer(styled, RETIRED_RUN))))
     const line = 'These charts draw your plan with spending as entered, without Guardrails.'
-    // Each share says what it leaves out before its count: with the style fewer run out, and that figure is not on this page.
+    // With no reading of the style to set beside it, each share says what it leaves out before its count.
     expect(v.metrics.slice(0, 2)).toEqual([
       'Without Guardrails, by ages 93 and 92, about 8 in 100 futures have run out of money.',
       'The charts stop at ages 93 and 92: past them, fewer than half of the futures still have one of you living. Without Guardrails, over the whole plan, about 12 in 100 futures run out of money.',

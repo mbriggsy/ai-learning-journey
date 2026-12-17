@@ -660,7 +660,8 @@ test.describe(`RC4 · Probability on the phone (${PHONE.width}×${PHONE.height} 
 // which closes the key-metric column, at or inside 731; exactly one caveat; the four facts after the rows in reading
 // order and reachable by scroll; the ACTION ITEMS handle may follow (reachable). Two landings through the tray, each read
 // in flight and landed: a style-only what-if (`floorceiling`, Guardrails picked), where the rule rows, their captions,
-// the difference cell, the caveat, the facts block and the handle all hold still, and the cell reads KTD16's line; and a
+// the difference cell, the caveat, the facts block and the handle all hold still, and the cell says each side's count with
+// its own style; and a
 // non-style what-if over a styled plan (`budgetguardrails`, one extra line lowered), where each half keeps its own caption
 // from the press of Refresh on, the rule rows, captions, difference cell and caveat hold still, and every row and caption
 // ends at or inside 731. Each landing is waited on by the row's read state and the half no longer fading, never by words
@@ -726,20 +727,28 @@ const ruleSeat = (page: Page) =>
     }
   })
 
-/** The left half's rule reading landed: its row reads (`data-rule-row="read"`), its shown words (the first cell, never the
- *  hidden reserve) start as given, and the half has stopped fading. */
-async function awaitLeftRuleLanded(page: Page, startsWith: string): Promise<void> {
+/** The left half's reading with `rule` landed: its row reads (`data-rule-row="read"`, which the pending row's own "Without
+ *  Guardrails: Loading…" never carries), its shown words (the first cell, never the hidden reserve) give the count without
+ *  that rule, and the half has stopped fading (your plan's row, held under the run, reads too). */
+async function awaitLeftRuleLanded(page: Page, rule: string): Promise<void> {
   await page.waitForFunction(
     (start) => {
       const row = document.getElementById('probability-rule-alternative')
       const shown = row?.querySelector(':scope > p > span:first-child')?.textContent ?? ''
       return row?.getAttribute('data-rule-row') === 'read' && shown.startsWith(start) && document.querySelector('[data-half="alternative"] .opacity-40') === null
     },
-    startsWith,
+    slots.styledRow(rule, ''),
     { timeout: 180_000 },
   )
   await page.waitForTimeout(400)
 }
+
+/** What one half's ring prints: its count and its word. */
+const ringWords = async (page: Page, side: 'alternative' | 'compared'): Promise<readonly string[]> =>
+  page.locator(`[data-ring-half="${side}"]`).evaluate((el) => {
+    const centre = el.querySelector('[data-ring-centre]')!
+    return [centre.textContent ?? '', centre.nextElementSibling?.textContent ?? '']
+  })
 
 /** After a landing, with the page at its top, the frame law (the U7 seat council's item 10, as amended: the frame binds
  *  the lead, each rule row with its figure, the key-metric column and the caveat closing it; what follows comes by scroll):
@@ -884,7 +893,7 @@ test.describe(`Gap 9's U7 · the spending rule on Probability at his window (${R
     })
   }
 
-  test('?seed=floorceiling: a style-only what-if (Guardrails beside the plan’s Floor and Ceiling) lands without moving the rule rows, their captions, the difference cell, the caveat, the facts or the handle; KTD16’s line, never "Both read"; and on Comparisons and Retirement Details KTD16’s line, never "about the same"', async ({ page }) => {
+  test('?seed=floorceiling: a style-only what-if (Guardrails beside the plan’s Floor and Ceiling) lands without moving the rule rows, their captions, the difference cell, the caveat, the facts or the handle; each ring reads its own style and the cell says both counts; and on Comparisons and Retirement Details KTD16’s line, never "about the same"', async ({ page }) => {
     test.setTimeout(FINAL_TIER_MS + 420_000)
     await liveEngine(page) // the arm watches the what-if's run in flight
     await enterStyledProbability(page, 'floorceiling')
@@ -896,7 +905,7 @@ test.describe(`Gap 9's U7 · the spending rule on Probability at his window (${R
     await page.getByRole('option', { name: copy.spendStyleGuardrails, exact: true }).click()
     await tray(page).getByRole('button', { name: copy.trayRefresh }).first().click()
     const inFlight = await ruleSeat(page)
-    await awaitLeftRuleLanded(page, slots.probabilityRuleRow(copy.spendStyleGuardrails, ''))
+    await awaitLeftRuleLanded(page, copy.spendStyleGuardrails)
     const landed = await ruleSeat(page)
     console.log(`[u7-landing style-only] in flight ${JSON.stringify(inFlight)}, landed ${JSON.stringify(landed)}`)
     expect(landed.rows, 'the rule rows moved at the landing').toEqual(inFlight.rows)
@@ -906,10 +915,13 @@ test.describe(`Gap 9's U7 · the spending rule on Probability at his window (${R
     landed.underCaption.forEach((t, i) => expect(Math.abs(t - inFlight.underCaption[i]!), 'the row under a rule caption moved at the landing').toBeLessThanOrEqual(0.5))
     expect(Math.abs(landed.facts.top - inFlight.facts.top), 'the facts block’s top moved').toBeLessThanOrEqual(0.5)
     expect(Math.abs(landed.facts.bottom - inFlight.facts.bottom), 'the facts block’s bottom moved').toBeLessThanOrEqual(0.5)
-    // The pair law (the caption council's item 7): KTD16's line, then both rules' typical spending in one sentence; each
-    // caption leads with its own rule's measured cut count (Floor and Ceiling's pinned form is its count and depth at once).
+    // Each ring reads its own side's style, and the cell says those two counts; then both rules' typical spending in one
+    // sentence (the pair law, the caption council's item 7). Each caption leads with its own rule's measured cut count
+    // (Floor and Ceiling's pinned form is its count and depth at once), so no price line stands over either.
+    for (const side of ['alternative', 'compared'] as const) expect(await ringWords(page, side), `${side}: the ring reads its style`).toEqual(['better than 9 in 10', 'Well on track'])
+    await expect(page.locator('[data-half-price]'), 'two styles side by side: no price line').toHaveCount(0)
     const difference = (await page.locator('[data-difference] > span').first().textContent()) ?? ''
-    expect(difference.startsWith(`${copy.probabilityRuleStyleOnlyBoth} `), `the difference cell opens with KTD16’s line, got “${difference}”`).toBe(true)
+    expect(difference.startsWith('These differ only in how spending reacts to the markets. Both read better than 9 in 10, each with its own spending style. '), `the difference cell opens on the pair and its two counts, got “${difference}”`).toBe(true)
     // Then, since the year after a run-out's U6 (R7), each side's count of the futures whose money had run out by then,
     // where above none (`floorceiling`: 2 of the Guardrails what-if's and 7 of its own, both fewer than 1 in 100; the U5
     // record's T2), in place of pass 3's "counts at what it last spent", false since U4.
@@ -948,7 +960,7 @@ test.describe(`Gap 9's U7 · the spending rule on Probability at his window (${R
     const inFlight = await ruleSeat(page)
     expect(inFlight.captions.length, 'from Refresh on, each half carries its own caption').toBe(2)
     await expect(page.locator('#probability-rule-caption-shared'), 'no shared caption once a what-if is on the left').toHaveCount(0)
-    await awaitLeftRuleLanded(page, slots.probabilityRuleRow(copy.spendStyleGuardrails, ''))
+    await awaitLeftRuleLanded(page, copy.spendStyleGuardrails)
     const landed = await ruleSeat(page)
     console.log(`[u7-landing non-style] in flight ${JSON.stringify(inFlight)}, landed ${JSON.stringify(landed)}`)
     expect(landed.rows, 'the rule rows moved at the landing').toEqual(inFlight.rows)
@@ -967,9 +979,9 @@ test.describe(`Gap 9's U7 · the spending rule on Probability at his window (${R
   // U10's fix round (b9-100, round 2): the walk's two-change what-if (states 71 to 76: one extra line lowered AND the
   // what-if moved to Floor and Ceiling beside the plan's Guardrails), a pair that differs in its style and another lever.
   // Its first frame broke with no arm to see it (the caveat at 788.6, the captions at 774.7, round 1): the difference
-  // cell carries the counts' basis with the pointer to the rule rows folded in (measured ruling 6, amended), the bars'
+  // cell carries each side's count with its own style, the run-outs and the typical shares, the bars'
   // title prints once over both halves. Every rule row, caption and the caveat inside the first frame once it lands.
-  test('?seed=budgetguardrails: the two-change what-if (a line lowered and Floor and Ceiling) lands with each rule row, its caption and the caveat inside the first frame; the difference cell says its basis', async ({ page }) => {
+  test('?seed=budgetguardrails: the two-change what-if (a line lowered and Floor and Ceiling) lands with each rule row, its caption and the caveat inside the first frame; the difference cell says each side’s count with its own style', async ({ page }) => {
     test.setTimeout(FINAL_TIER_MS + 300_000)
     await enterStyledProbability(page, 'budgetguardrails')
     await trayHandle(page).click()
@@ -985,12 +997,11 @@ test.describe(`Gap 9's U7 · the spending rule on Probability at his window (${R
     await row.getByRole('combobox', { name: copy.trayStyleTitle }).click()
     await page.getByRole('option', { name: copy.spendStyleFloorCeiling, exact: true }).click()
     await tray(page).getByRole('button', { name: copy.trayRefresh }).first().click()
-    await awaitLeftRuleLanded(page, slots.probabilityRuleRow(copy.spendStyleFloorCeiling, ''))
+    await awaitLeftRuleLanded(page, copy.spendStyleFloorCeiling)
     await trayHandle(page).click()
     await expect(tray(page)).toHaveCount(0)
     const difference = (await page.locator('[data-difference] > span').first().textContent()) ?? ''
-    expect(difference.startsWith('With spending as entered, your plan reads '), `the cell opens with its basis, got “${difference}”`).toBe(true)
-    expect(difference, 'the pointer folded into the counts’ sentence').toContain(`; ${slots.probabilityRuleRowsWhere({ kind: 'both' }).charAt(0).toLowerCase()}`)
+    expect(difference.startsWith('Both read 9 of 10, each with its own spending style. With its own spending style, about '), `the cell opens with both counts, got “${difference}”`).toBe(true)
     await assertRuleFrameAfterLanding(page, 'budgetguardrails two-change')
     await assertOneVisibleCaveat(page, REAL.height)
   })
@@ -1012,9 +1023,10 @@ test.describe(`Gap 9's U7 · the spending rule on Probability at his window (${R
     await tray(page).getByRole('button', { name: copy.trayRefresh }).first().click()
     // The pair's line in the difference cell is the landing's mark (the left half holds no rule row to wait on).
     await expect(page.locator('[data-difference] > span').first(), 'the style-off what-if never landed').toHaveText(
-      slots.probabilityRuleStyleOnlyOne(copy.spendStyleFloorCeiling, copy.probabilityPlanTitle),
+      'These differ only in how spending reacts to the markets. Your plan reads better than 9 in 10 with Floor and Ceiling; new what-if reads 9 of 10 without it.',
       { timeout: 180_000 },
     )
+    expect([await ringWords(page, 'alternative'), await ringWords(page, 'compared')], 'the side with no style reads as entered').toEqual([['9 of 10', 'On track'], ['better than 9 in 10', 'Well on track']])
     await expect(page.locator('main.result [aria-busy="true"]')).toHaveCount(0, { timeout: 180_000 })
     await trayHandle(page).click()
     await expect(tray(page)).toHaveCount(0)
@@ -3993,12 +4005,16 @@ test.describe(`RC7 · Confidence at his window (${REAL.width}×${REAL.height} @ 
 
   // U11 round 1, D2: a plan that holds a style says under the charts that they draw it with spending as entered; the
   // column takes the wider share for it (`split` 'notes'), and the frame holds (measured: `budgetguardrails`' caveat at
-  // 730.3 of 731, the tightest here, its two run-out sentences each naming the style they leave out; past the window at
+  // 730.3 of 731, the tightest here, its whole plan's run-outs given with the style and without it; past the window at
   // 803.5 with the narrow column; `floorceiling` 681.8).
-  for (const [seed, rule] of [['budgetguardrails', copy.spendStyleGuardrails], ['floorceiling', copy.spendStyleFloorCeiling]] as const) {
-    test(`?seed=${seed}: the charts' basis line in the key-metric column, at the wider share; one frame to the run-out chart and the caveat`, async ({ page }) => {
+  for (const [seed, rule, runOuts] of [
+    ['budgetguardrails', copy.spendStyleGuardrails, 'Over the whole plan, about 9 in 100 futures run out of money with your Guardrails, and about 30 in 100 without it.'],
+    ['floorceiling', copy.spendStyleFloorCeiling, 'Over the whole plan, about 2 in 100 futures run out of money with your Floor and Ceiling, and about 12 in 100 without it.'],
+  ] as const) {
+    test(`?seed=${seed}: the whole plan's run-outs with the style and without it, and the charts' basis line, in the key-metric column at the wider share; one frame to the run-out chart and the caveat`, async ({ page }) => {
       test.setTimeout(FINAL_TIER_MS + 90_000)
       await enterConfidence(page, seed)
+      await expect(page.locator('[data-metric]', { hasText: runOuts }), `${seed}: both shares`).toHaveCount(1)
       await expect(page.locator('[data-metric]', { hasText: slots.confidenceStylePlan(rule) }), `${seed}: the basis line`).toHaveCount(1)
       const frame = await page.evaluate(() => ({
         scrollY: window.scrollY,
@@ -10124,6 +10140,10 @@ test.describe(`Gap 9's U9 · R23's line at his window (${REAL.width}×${REAL.hei
       await page.evaluate(() => window.scrollTo(0, 0))
       await settleLayout(page)
       await assertOneVisibleCaveat(page, REAL.height)
+      // Your plan's ring on Probability reads the style as Snapshot's does, over the count without it.
+      await toProbability(page, seed)
+      expect((await ringWords(page, 'compared'))[0], `${seed}: your plan’s ring on Probability`).toBe(household.expect.count)
+      await expect(page.locator('#probability-rule-compared > p > span').first(), `${seed}: the row under it`).toHaveText(slots.styledRow(rule, household.expect.without))
       for (const stop of U9_PAGES) {
         await toU9Page(page, stop)
         // U10's walk, D-W5: both of `budgetguardrails`' people already claim, so its Social Security page is the settled
@@ -10135,6 +10155,16 @@ test.describe(`Gap 9's U9 · R23's line at his window (${REAL.width}×${REAL.hei
         }
         const said = stop.why === true ? slots.ruleScopePlan(rule, costsWhere, true) : slots.ruleScopePlan(rule, slots.ruleScopeSpendingWhere(rule), 'table', true)
         await assertRuleLineShown(page, page.locator('main.result').getByText(said, { exact: true }), `${seed} ${stop.name}`)
+        // The two pages that count the plan without its style, on the plan whose ring reads it.
+        if (stop.name === 'Stress Test') {
+          // Baseline's bar first: the chart mounts after the page does, and a poll whose read throws fails at once.
+          await expect(page.locator(`${STRESS_CHART} .b9-stress-bar--baseline`).first(), `${seed}: Baseline’s bar drawn`).toBeAttached({ timeout: 60_000 })
+          await expect.poll(async () => (await stressBars(page)).find((b) => b.id === 'baseline')?.count, { message: `${seed}: Baseline’s count`, timeout: 60_000 }).toBe(household.expect.without)
+        }
+        if (stop.name === 'Social Security') {
+          await page.getByRole('tab', { name: copy.claimsTabSummary }).click()
+          await expect(page.locator('[data-claims-odds-line]'), `${seed}: its odds leave the style out`).toHaveText(/^Without Floor and Ceiling, your plan’s odds [^.]*: 9 of 10\./, { timeout: 60_000 })
+        }
         if (stop.why === 'table') {
           const price = page.locator('[data-cash-flows-intro] [data-pinned-price]')
           await assertRuleLineShown(page, price, `${seed} ${stop.name}, the pinned price`)
@@ -10144,15 +10174,23 @@ test.describe(`Gap 9's U9 · R23's line at his window (${REAL.width}×${REAL.hei
     })
   }
 
-  test('?seed=retired: no page that draws a run prints R23’s line (no style, no line)', async ({ page }) => {
-    test.setTimeout(FINAL_TIER_MS + 180_000)
+  test('?seed=retired: no page prints R23’s line, a style’s name or its top word (no style, nothing of one)', async ({ page }) => {
+    test.setTimeout(FINAL_TIER_MS + 240_000)
     await gotoSeedFinal(page, 'retired')
     await expect(page.locator('[data-ring-card]')).toBeVisible()
     await expect(page.locator('main.result [data-rule-scope]'), 'retired Snapshot').toHaveCount(0)
-    for (const stop of U9_PAGES) {
-      await toU9Page(page, stop)
+    const nothingOfAStyle = async (who: string): Promise<void> => {
+      // Every word in the page, a hidden reserve's too: a line held for a style would stand empty on this plan.
+      const words = (await page.locator('main.result').textContent()) ?? ''
+      expect(words.length, `${who}: [non-vacuity] the page has words`).toBeGreaterThan(200)
+      for (const word of [copy.spendStyleGuardrails, copy.spendStyleFloorCeiling, copy.styledTopWord]) expect(words, `${who}: “${word}”`).not.toContain(word)
+    }
+    await nothingOfAStyle('retired Snapshot')
+    for (const stop of [...U9_PAGES, { name: 'Probability', hash: '#/retirement/analysis/probability' }, { name: 'Confidence', hash: '#/retirement/analysis/confidence' }, { name: 'Comparisons', hash: '#/retirement/analysis/comparisons' }] as const) {
+      await toU9Page(page, stop as (typeof U9_PAGES)[number])
       await page.waitForTimeout(1500)
       await expect(page.locator('main.result').getByText(/spending as entered, without/), `retired ${stop.name}`).toHaveCount(0)
+      await nothingOfAStyle(`retired ${stop.name}`)
     }
   })
 
@@ -10160,10 +10198,14 @@ test.describe(`Gap 9's U9 · R23's line at his window (${REAL.width}×${REAL.hei
     test.setTimeout(FINAL_TIER_MS + 120_000)
     await gotoVaultFinal(page, 'recbudgetguardrails')
     await toProbability(page, 'recbudgetguardrails')
-    await awaitLeftRuleLanded(page, slots.probabilityRuleRow(copy.spendStyleGuardrails, ''))
+    await awaitLeftRuleLanded(page, copy.spendStyleGuardrails)
     const row = page.locator('[data-half="alternative"] [data-row-kind="rule-scope"]')
     await assertRuleLineShown(page, row, 'recbudgetguardrails Recommended half')
     await expect(row).toHaveText(slots.savedPickRankedWithout(copy.spendStyleGuardrails))
+    // Both rings read the household's Guardrails, and the cell says so; its caption names the cut, so no price line stands.
+    expect([await ringWords(page, 'alternative'), await ringWords(page, 'compared')]).toEqual([['9 of 10', 'On track'], ['9 of 10', 'On track']])
+    await expect(page.locator('[data-difference] > span').first()).toHaveText('Both read 9 of 10 with Guardrails.')
+    await expect(page.locator('[data-half-price]')).toHaveCount(0)
     await assertRuleFrameAfterLanding(page, 'recbudgetguardrails Recommended')
     // Apply: open on the landed reading, and the plan takes the pick (its own bar reads what the pick's read).
     const bar = (side: string) => page.locator(`[data-half="${side}"] .highcharts-data-label text`).first()

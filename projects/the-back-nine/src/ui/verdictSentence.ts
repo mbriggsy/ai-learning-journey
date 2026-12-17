@@ -104,6 +104,7 @@ export function reserveClauseFor(
   loans?: LoansBesideSpending | null,
   rule?: string,
   ending?: FirstYearEnding | null,
+  styleRead = false,
 ): string | null {
   const entered = formatPerMonth(shown.spendPerMonthReal)
   const grid = (m: number) => formatPerMonth(Math.floor(m / 100) * 100)
@@ -111,7 +112,7 @@ export function reserveClauseFor(
   // so does the plan's rule, where it holds one (U10's walk, B-W2), and a line that ends (U10's small read, P-H2).
   const q = qualifierWords(firstYear, loans, ending)
   if (shown.direction === 'room') return slots.verdictRoomSized(entered, grid(shown.spendPerMonthReal * 3), q, rules, rule)
-  if (shown.direction === 'trim') return slots.verdictTrimSized(entered, grid(shown.spendPerMonthReal), q, rules, rule)
+  if (shown.direction === 'trim') return slots.verdictTrimSized(entered, grid(shown.spendPerMonthReal), q, rules, rule, styleRead)
   return null
 }
 
@@ -156,6 +157,7 @@ function magnitudeClause(
   loans: LoansBesideSpending | null | undefined,
   rule: string | undefined,
   ending: FirstYearEnding | null | undefined,
+  styleRead: boolean,
 ): string {
   const entered = formatPerMonth(spendPerMonthReal)
   // Room and trim quote the entered spend, so each says, right after it, when it is the first year's with a repeat inside
@@ -172,10 +174,10 @@ function magnitudeClause(
       if (spend?.kind === 'unsized' && spend.reason === 'survivor-short') return slots.verdictRoomSurvivorShort(entered, q, rule)
       return slots.verdictRoomClause(entered, q, rules, rule)
     case 'trim':
-      if (solved !== null) return slots.verdictTrimSized(entered, solved, q, rules, rule)
+      if (solved !== null) return slots.verdictTrimSized(entered, solved, q, rules, rule, styleRead)
       return spend?.kind === 'pending' ? slots.verdictTrimLead(entered, q, rules, rule) : slots.verdictTrimClause(entered, q, rules, rule)
     case 'on-the-line':
-      return slots.verdictHoldClause(rule !== undefined)
+      return slots.verdictHoldClause(rule === undefined ? 'none' : styleRead ? { without: rule } : 'as-entered')
     case 'rethink':
       // already-failing (0 of 10, unfundable from the start): the engine drops the figure — no single
       // trim is a solve — so the clause is figure-less + lever-agnostic. (Council 2026-06-29.)
@@ -200,7 +202,9 @@ export function verdictReadingText(outcomeState: OutcomeState, xOfTen: number): 
  *  others ({@link magnitudeClause}). `rule`: the plan's spending rule's name where it holds a style (U10's walk, B-W2 and
  *  C-W7): the clause, the plan's reading with spending as entered, says so at its head; absent, every form as it was.
  *  `ending`: a line in the quoted first-year spend that ends before the plan's last year (U10's small read, P-H2,
- *  `firstYearEndingOf`); absent or null, every form as it was. */
+ *  `firstYearEndingOf`); absent or null, every form as it was. `styleRead`: that style was worked out, so the ring the
+ *  clause stands beside reads it, and the hold and the sized trim name the plan without it ("Without Guardrails, your plan
+ *  sits close to the line"). */
 export function composeVerdictReading(
   shown: VerdictDisplay,
   readWith: ReadWith,
@@ -210,12 +214,13 @@ export function composeVerdictReading(
   loans?: LoansBesideSpending | null,
   rule?: string,
   ending?: FirstYearEnding | null,
+  styleRead = false,
 ): VerdictReading | null {
   const word = outcomeWord(shown.outcomeState, readWith)
   if (word === null) return null
   return {
     word,
     reading: verdictReadingText(shown.outcomeState, shown.xOfTen),
-    clause: magnitudeClause(shown.direction, shown.spendPerMonthReal, spend, firstYear, rules, loans, rule, ending),
+    clause: magnitudeClause(shown.direction, shown.spendPerMonthReal, spend, firstYear, rules, loans, rule, ending, styleRead),
   }
 }

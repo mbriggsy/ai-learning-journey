@@ -91,13 +91,15 @@ function Bar({ bars, half }: { readonly bars: BarsView | undefined; readonly hal
 }
 
 /** A line that holds its widest forms hidden in the same cell, so a new form (a count landing, a caption changing
- *  state) never moves what sits below it. */
-function Reserved({ text, reserve, className, id, ...rest }: { readonly text: string; readonly reserve: readonly string[]; readonly className: string; readonly id?: string } & Record<`data-${string}`, string>) {
+ *  state) never moves what sits below it. `row`: one of a half's one-line rows, whose forms are held past the phone tier
+ *  only, as the facts' are: on the phone "Without Floor and Ceiling: better than 9 in 10" takes two lines, a blank one under
+ *  every shorter count. */
+function Reserved({ text, reserve, className, id, row = false, ...rest }: { readonly text: string; readonly reserve: readonly string[]; readonly className: string; readonly id?: string; readonly row?: boolean } & Record<`data-${string}`, string>) {
   return (
     <p className={`grid ${className}`} {...(id !== undefined ? { id } : {})} {...rest}>
       <span className="col-start-1 row-start-1">{text}</span>
       {reserve.map((r) => (
-        <span key={r} aria-hidden="true" className="invisible col-start-1 row-start-1">
+        <span key={r} aria-hidden="true" className={`invisible col-start-1 row-start-1 ${row ? 'hidden wide:block' : ''}`}>
           {r}
         </span>
       ))}
@@ -105,8 +107,43 @@ function Reserved({ text, reserve, className, id, ...rest }: { readonly text: st
   )
 }
 
+/** The rule's caption and, where one prints, what the style costs on the line above it. The widest forms stand hidden in the
+ *  same cell: each caption form alone, and the price with each caption it can stand over. So a landing moves
+ *  nothing below, and a half that prints no price holds no line for it (no gap between the two either: the caption alone is
+ *  as tall, so the two halves' rows stay level). The price's form is held past the phone tier only, as the facts' is: in a
+ *  narrow half it is a line taller than any caption, a blank line under every half that prints none. The caption fills what
+ *  its forms hold, so its box ends where the stack does whichever form shows. */
+function RuleCaption({ caption, rule }: { readonly caption: string; readonly rule: NonNullable<ReadingRow['rule']> }) {
+  return (
+    <div className="grid">
+      <div className="col-start-1 row-start-1 flex flex-col">
+        {rule.price !== null ? (
+          <p className="text-label text-stone-900" data-half-price="">
+            {rule.price}
+          </p>
+        ) : null}
+        <p className="grow text-label text-stone-600" data-rule-caption="">
+          <span>{caption}</span>
+        </p>
+      </div>
+      {rule.captionReserve.map((r) => (
+        <p key={r} aria-hidden="true" className="invisible col-start-1 row-start-1 text-label">
+          {r}
+        </p>
+      ))}
+      {rule.priceReserve.map((r) => (
+        <div key={`${r.price} ${r.caption}`} aria-hidden="true" className="invisible col-start-1 row-start-1 hidden flex-col text-label wide:flex" data-half-price-reserve="">
+          <p>{r.price}</p>
+          <p>{r.caption}</p>
+        </div>
+      ))}
+    </div>
+  )
+}
+
 /** One row of the half's block. Rows are keyed by their kind (gap 9's U7), never by their text: a count change must not
- *  remount the row. The rule's row carries its id (the ring is described by it) and holds its reserve. */
+ *  remount the row. The rule's row carries its id (the ring is described by it, its price and caption included) and holds
+ *  its reserve. */
 function Row({ row, captionShared }: { readonly row: ReadingRow; readonly captionShared: boolean }) {
   // One quiet line about a half whose copy holds a style (`ReadingRowKind`): what its ring, or its ranking, leaves out.
   if (row.kind === 'rule-scope') {
@@ -119,8 +156,8 @@ function Row({ row, captionShared }: { readonly row: ReadingRow; readonly captio
   if (row.rule === undefined) {
     return (
       <div className="flex flex-col gap-0.5" data-reading-row="" data-row-kind={row.kind}>
-        {/* A row whose words can change at a landing (the survivor row under a rule row, pass 5) holds its widest forms. */}
-        {row.textReserve !== undefined ? <Reserved text={row.text} reserve={row.textReserve} className="text-body text-stone-900" /> : <p className="text-body text-stone-900">{row.text}</p>}
+        {/* A row whose words can change at a landing (the survivor and essentials rows under a rule row) holds its widest forms. */}
+        {row.textReserve !== undefined ? <Reserved row text={row.text} reserve={row.textReserve} className="text-body text-stone-900" /> : <p className="text-body text-stone-900">{row.text}</p>}
         {row.notes.map((n) => (
           <p key={n} className="text-label text-stone-600">
             {n}
@@ -131,8 +168,8 @@ function Row({ row, captionShared }: { readonly row: ReadingRow; readonly captio
   }
   return (
     <div id={row.rule.id} className="flex flex-col gap-0.5" data-reading-row="" data-row-kind="rule" data-rule-row={row.rule.state}>
-      <Reserved text={row.text} reserve={row.rule.textReserve} className="text-body text-stone-900" />
-      {captionShared ? null : <Reserved text={row.notes[0] ?? ''} reserve={row.rule.captionReserve} className="text-label text-stone-600" data-rule-caption="" />}
+      <Reserved row text={row.text} reserve={row.rule.textReserve} className="text-body text-stone-900" />
+      {captionShared ? null : <RuleCaption caption={row.notes[0] ?? ''} rule={row.rule} />}
     </div>
   )
 }
@@ -264,8 +301,9 @@ function Half({
 }) {
   const ring = half.ring
   const captionShared = sharedCaptionId !== undefined
-  // The rule's row joins what the half's count is described by (R11), with the shared caption (its figure) where the
-  // caption is said once under both halves; on your plan's side, before the caveat.
+  // The rule's row joins what the half's count is described by (R11): the count without the style, its price where one
+  // prints and its caption, or the shared caption where that is said once under both halves; on your plan's side, before
+  // the caveat.
   const ruleId = half.rows.find((r) => r.kind === 'rule')?.rule?.id ?? (half.side === 'compared' ? ruleDateId : undefined)
   const ruleIds = ruleId === undefined ? undefined : captionShared ? `${ruleId} ${sharedCaptionId}` : ruleId
   const describedBy = half.side === 'compared' ? verdictDescribedBy(ruleIds) : ruleIds
@@ -406,7 +444,8 @@ function Metrics({
   readonly caveat?: ReactNode
 }) {
   const m = view.metrics
-  const [first, ...rest] = m.lines
+  // The first line is the spend clause (or the date's odds), drawn in the column's own ink, unless none stands.
+  const [first, ...rest] = m.noClause === true ? [undefined, ...m.lines] : m.lines
   return (
     <div ref={metricsRef} className="flex flex-col gap-3 text-left compact:gap-2" data-metrics="">
       {/* What the bars hold, when the halves keep lines of their own (`barsCaptionSeat`): first in the reading order,

@@ -438,7 +438,7 @@ Every screen unit loads `back-nine-design`; U10 also loads `dataviz`. Each unit 
 - **Files:** `probabilityView.ts`, `src/ui/verdictSentence.ts`, `src/ui/screens/retirement/confidenceView.ts`, `comparisonsView.ts`, `retirementDetailsView.ts`, `analysisRuns.ts`, `src/ui/ruleScope.ts`, `src/ui/copy.ts`; tests `probabilityView.test.ts`, `analysisTabs.test.ts` (Comparisons' arms are there), `confidenceView.test.ts`, `ruleScope.test.ts`, `styledHeadline.test.ts`; `e2e/rc-screens.spec.ts`, `e2e/csp.spec.ts`.
 - **Approach:**
   1. Each half's ring comes from its own side's reading, through one function. The first row becomes "Without Guardrails: 7 of 10"; its caption stays. Keep the row's `data-` attributes and the compared row's id, which about twenty browser locators and the CSP arm wait on.
-  2. S27's price under the row of every half that is not your plan's own, the caption following it.
+  2. S27's price under the row of a half that is not your plan's own, where its caption names no cut (it opens on the run-outs, or says at least 9 in 10 futures never spend below the plan), the caption following it. Everywhere else on this route the caption already names the cost. (This step first said "every half", wider than S27. Measured in the running app: on Recommended's half the price would say the caption's "85%" a second time and end the rows at 804.5; on a pair of two styles it would put a caption at 785 of 731.)
   3. CELL's forms with S18 and S19. The style-only line keys on the two bundles, not on even counts.
   4. Q6's clauses: "room" goes where the ruled count is lower, with its reserved line.
   5. Q6's pair of whole-plan shares on Confidence and Comparisons, the style's first, wherever either side runs out.
@@ -454,6 +454,17 @@ Every screen unit loads `back-nine-design`; U10 also loads `dataviz`. Each unit 
   - Both whole-plan shares print on `budgetguardrails`, and on `healthss` at 8%, where nobody runs out without the style.
   - On the browser's styled seeds: the ring reads 9 of 10 while Stress Test's Baseline reads 7 of 10 (`budgetguardrails`), and Social Security's odds read as entered (`floorceiling`).
 - **Verification:** AE1 and AE5 seen in the browser; the halves' frame read with the price in it, under the longer style name; every page read on both routes, styled and not, with U1's crawler; the retired seeds match U1's baseline.
+
+**As built (b9-121).** Every ring on Probability reads its own side's style, on one function. The six plans with no style read word for word against the baseline, bar one hidden copy of the spending-room line that HEAD prints too. Both planted faults redded the sweep. Every sentence before and after, the inventory of each deleted slot's conditions, and every frame are in `b9-121-u6\report.txt` in the session folders; the words it had to settle are in the ruling, after U5's.
+
+- **One function per question** (`probabilityView.ts`): `halfReading` says what a ring reads, `halfPrice` whether a price stands under it, `styledCell` (`copy.ts`) what the comparison says. All retired only.
+- **The price on a what-if's half** prints where the caption under it names no cut: it opens on the run-outs, or it says at least 9 in 10 futures never spend below the plan. S27 named the first alone.
+- **Speech** was not in this plan and had to change: it spoke the row, which now gives the count without the style. It says the ring's count, then the count without it, then the cost.
+- **Also touched:** `headlineWords.ts`, `snapshotView.ts`, `Shell.tsx`, `trayView.ts`, `useWhatIf.ts`, `Probability.tsx`.
+- **Frames, Windows:** Confidence on `budgetguardrails` still ends at 730.3 of 731 with both shares in it and the basis line kept; the widest true forms were planted and take the same three lines. The lowest caption is 722.2. No half grew for a price.
+- **For U8:** `planRule` and `sideRule` return null while anyone works, so `halfReading`, `halfPrice` and `styledCell` never run there: that is the gate to open. `workingForms`, `dateStyleOnlyLine`, the `probabilityRuleDate*` slots and every "while you're still working" line are untouched. `halfPrice` takes its base from the bundle the reading RAN on (`LandedFigure.bundle`, required now), so a reading held in flight keeps its own words.
+- **Not looked at in a browser:** a style that isn't worked out (unit tests only).
+- **For U12, both the same before this unit:** `healthgap` with its hold figure planted, trying Floor and Ceiling, ends its caption box at 742.5 of 731; and a kept what-if picked from the list drops its rows 26.3 px while its "working" line shows, so they rise when it lands (the tray's Refresh holds still).
 
 ### U7. The style's year lane and the what-if's two bases, unwired
 
@@ -678,7 +689,7 @@ What becomes of every place the surfaces map marks as moving, turning round or u
 | Recommended's line | "B9 ranked this without Guardrails." | U4 |
 | The rule row, its pending form | "Without Guardrails: …" | U6 |
 | The rule row unread, its caption | stay: that ring is as entered | none |
-| Captions, both forms | stay; a half that is not your plan's own gets S27's price above it | U6 |
+| Captions, both forms | stay; a half that is not your plan's own gets S27's price above a caption that names no cut | U6 |
 | Survivor row | stays; its noun is back | none |
 | Essentials row | Q6's words; its gate stays, since it is compared with the row above it | U6 |
 | Room, hold and trim clauses, the sized trim | Q6 | U6 |

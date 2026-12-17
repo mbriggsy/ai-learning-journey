@@ -496,7 +496,7 @@ export function snapshotView(input: SnapshotInput): SnapshotView {
   // The verdict's own direction (`rawDisplayed`, the triple Probability's verdict reads): its hold clause, said with
   // spending as entered where the plan holds a style, as Probability says it (`composeVerdictReading`'s `rule`).
   const raw = view.kind === 'reading' && answer.kind === 'headline' && headline.kind !== 'retired' ? rawDisplayed(answer) : null
-  const closeToLine = raw !== null && raw.direction === 'on-the-line' && answer.kind === 'headline' ? slots.verdictHoldClause(answer.draft.spendingStyle !== undefined) : null
+  const closeToLine = raw !== null && raw.direction === 'on-the-line' && answer.kind === 'headline' ? slots.verdictHoldClause(answer.draft.spendingStyle !== undefined ? 'as-entered' : 'none') : null
   let missing: SnapshotView['ring']['missing']
   if (view.kind === 'fallback') missing = missingFactsView(missingRequiredFacts(snapshot.draft), snapshot.draft, readOnly)
   return {

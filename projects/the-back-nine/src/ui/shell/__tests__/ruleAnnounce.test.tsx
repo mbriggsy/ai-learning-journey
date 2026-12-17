@@ -178,13 +178,13 @@ function armRecorder(): { readonly spoken: string[]; readonly stop: () => void }
 }
 
 /** The shell over held lanes, the kept what-if opened on the right, its run asked and held. */
-async function openKeptOnRight() {
-  act(() => appModel.update(() => PLAN))
+async function openKeptOnRight(plan: ScenarioDraft = PLAN, answer: ModelAnswer = spine(plan)) {
+  act(() => appModel.update(() => plan))
   const left = { many: heldLane(), steady: heldLane(), rough: heldLane() }
   const right = { many: heldLane(), steady: heldLane(), rough: heldLane() }
   const table = heldLane()
   const lanesOf = (s: typeof left): WhatIfSlotLanes => ({ many: s.many.lane, steady: s.steady.lane, rough: s.rough.lane })
-  const element = <Room answer={spine(PLAN)} left={lanesOf(left)} right={lanesOf(right)} table={{ steady: table.lane, rough: table.lane }} />
+  const element = <Room answer={answer} left={lanesOf(left)} right={lanesOf(right)} table={{ steady: table.lane, rough: table.lane }} />
   const view = render(element)
   const user = userEvent.setup()
   await user.click(screen.getByRole('combobox', { name: copy.probabilityComparedLabel }))
@@ -198,24 +198,27 @@ async function openKeptOnRight() {
 const isRuleWords = (s: string) => /Guardrails|Floor and Ceiling/.test(s)
 
 describe('Gap 9’s U7: the rule reading’s one announcement', () => {
-  it('a side’s rule reading landing is spoken once (its row and its price figure), from the Shell’s polite region; only that side; a re-render speaks nothing', async () => {
+  it('a side’s rule reading landing is spoken once (both its counts and its price figure), from the Shell’s polite region; only that side; a re-render speaks nothing', async () => {
     const { view, element, right } = await openKeptOnRight()
     // In flight: the row holds its seat, saying it is loading, and nothing is spoken.
-    expect(document.querySelector('#probability-rule-compared > p > span')).toHaveTextContent('With Guardrails: Loading…')
+    expect(document.querySelector('#probability-rule-compared > p > span')).toHaveTextContent('Without Guardrails: Loading…')
     // The recorder is armed BEFORE the landing.
     const rec = armRecorder()
     await act(async () => {
       for (const w of right.many.waiting.splice(0)) w.resolve(landedWithRule(w.req))
       for (const l of [right.steady, right.rough]) for (const w of l.waiting.splice(0)) w.resolve(noRows())
     })
-    // The kept what-if's own words: its side, its row, then its caption's price figure (naming its own side, never "your
+    // The kept what-if's own words: its side, its ring's count with the style, the count without it, then its caption's
+    // price figure (naming its own side, never "your
     // plan"). Your plan holds Floor and Ceiling, so the pair law gives Guardrails its measured cut count (every future with a
     // cut, 540 of 2,000: about 27 in 100, pass 3), the skipped raises it leaves out (its Guardrails skips them, pass 4) and its
     // worst 1 in 10 (the caption council's item 7), whose dollars name their base beside them (pass 4).
     const words =
-      'With rails: With Guardrails: 9 of 10. With Guardrails, about 27 in 100 futures have at least one of its cuts, not counting the years it skips the raise for inflation. In the worst 1 in 10 futures, the money runs out or a year’s spending is 73% of what this what-if spends, or less: about $43,000 a year instead of about $60,000 for the two of you.'
+      'With rails: 9 of 10 with Guardrails. Without it, 7 of 10. With Guardrails, about 27 in 100 futures have at least one of its cuts, not counting the years it skips the raise for inflation. In the worst 1 in 10 futures, the money runs out or a year’s spending is 73% of what this what-if spends, or less: about $43,000 a year instead of about $60,000 for the two of you.'
     await waitFor(() => expect(rec.spoken, `spoken: ${JSON.stringify(rec.spoken)}`).toContain(words))
-    expect(document.querySelector('#probability-rule-compared > p > span')).toHaveTextContent('With Guardrails: 9 of 10')
+    expect(document.querySelector('#probability-rule-compared > p > span')).toHaveTextContent('Without Guardrails: 7 of 10')
+    expect(document.querySelector('[data-half="compared"] [data-ring-centre]')).toHaveTextContent('9 of 10')
+    expect(document.querySelector('[data-half-price]'), 'two styles side by side: no price line').toBeNull()
     // A re-render over the same reading speaks nothing more.
     view.rerender(element)
     act(() => appModel.update((d) => ({ ...d })))
@@ -224,6 +227,31 @@ describe('Gap 9’s U7: the rule reading’s one announcement', () => {
     expect(rec.spoken.filter(isRuleWords), `spoken: ${JSON.stringify(rec.spoken)}`).toEqual([words])
     expect(rec.spoken.join(' '), 'your plan’s unchanged reading is never re-spoken').not.toContain('Your plan:')
     expect(document.querySelector('main > [role="status"][aria-live="polite"]'), 'the Shell’s status region').not.toBeNull()
+  })
+
+  it('where a price stands under the what-if’s ring, the price is spoken after the two counts, in the caption’s place', async () => {
+    // A plan that holds no style, so one style shows: its 1-in-10 future ran out (260 of 2,000 do), and its caption opens on
+    // the run-outs, which name no cut.
+    const { spendingStyle: _style, ...unstyled } = PLAN
+    const base = spine(unstyled as ScenarioDraft) as Extract<ModelAnswer, { kind: 'headline' }>
+    const { ruleSummary: _rule, ...result } = base.result
+    const { right } = await openKeptOnRight(unstyled as ScenarioDraft, { ...base, result })
+    const rec = armRecorder()
+    const ran: SpendingRuleSummary = { ...RULE, facts: { ...RULE.facts, deepest: { ranOut: true, limit: undefined }, runOuts: 260, runOutsPastCutAge: 260 } }
+    await act(async () => {
+      for (const w of right.many.waiting.splice(0)) {
+        const landed = landedWithRule(w.req)
+        if (landed.kind !== 'ok') throw new Error('[test setup]')
+        w.resolve({ ...landed, value: { ...landed.value, ruleSummary: ran } })
+      }
+      for (const l of [right.steady, right.rough]) for (const w of l.waiting.splice(0)) w.resolve(noRows())
+    })
+    const PRICE = 'The cost is less spending: typically 85% of your plan when Alex is 90; about 90 in 100 have a year below your plan.'
+    await waitFor(() => expect(document.querySelector('[data-half="compared"] [data-half-price]')).toHaveTextContent(PRICE))
+    await new Promise((r) => setTimeout(r, 50))
+    rec.stop()
+    expect(rec.spoken.filter(isRuleWords), `spoken: ${JSON.stringify(rec.spoken)}`).toEqual([`With rails: 9 of 10 with Guardrails. Without it, 7 of 10. ${PRICE}`])
+    expect(document.querySelector('#probability-rule-compared [data-rule-caption] > span'), 'the caption stays under the price').toHaveTextContent(/^About 13 in 100 futures run out of money with Guardrails\./)
   })
 
   it('a what-if run that errors over a styled plan speaks no rule reading at all', async () => {
@@ -350,8 +378,8 @@ describe('the main answer on a plan that holds a style is spoken once, the lead 
     await act(async () => {
       for (const w of right.many.waiting.splice(0)) w.resolve(landedWithRule(w.req))
     })
-    await waitFor(() => expect(document.querySelector('#probability-rule-compared > p > span')).toHaveTextContent('With Guardrails: 9 of 10'))
-    expect(document.querySelector('#probability-rule-alternative > p > span'), '[test setup] the left half reads your plan').toHaveTextContent('With Floor and Ceiling: 9 of 10')
+    await waitFor(() => expect(document.querySelector('#probability-rule-compared > p > span')).toHaveTextContent('Without Guardrails: 7 of 10'))
+    expect(document.querySelector('#probability-rule-alternative > p > span'), '[test setup] the left half reads your plan').toHaveTextContent('Without Floor and Ceiling: 7 of 10')
     // The kept what-if's landing has been spoken and the region has cleared itself, so what follows is the new answer's.
     await new Promise((r) => setTimeout(r, 1_100))
     const rec = armRecorder()

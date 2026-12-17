@@ -20,7 +20,7 @@ import { budgetGoverns } from '@budget/budgetModel'
 import type { SpendingRuleFacts, SpendingStyleKind } from '@shared/model'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { offsetHasPassed } from '@viz/curveMarks'
-import { copy, slots, type PriceSeat, type StyledAgainst, type StyledDateClaim, type StyledDateWithout, type StyledLimit, type StyledPriceForm, type StyledShare } from './copy'
+import { copy, slots, type PriceBase, type PriceSeat, type StyledAgainst, type StyledDateClaim, type StyledDateWithout, type StyledLimit, type StyledPriceForm, type StyledShare } from './copy'
 import { datePhrase, floorLineText } from './dateHero'
 import { dateOddsText } from './dateOdds'
 import { outcomeWord } from './outcomeStates'
@@ -179,14 +179,16 @@ const whenOf = (draft: PricedDraft, d: NonNullable<SpendingRuleFacts['drift']>, 
   seat === 'full' ? driftWhen(driftNamesOf(draft.people), d) : slots.styledInYear(draft.startCalendarYear + d.year)
 
 /** THE PRICE, its own sentence, or null where none is owed (S1). One function for every seat: under the lead, beside the
- *  tabs, under a ring, and under a what-if's half (S27), off that half's own run and its own copy of the plan. */
-export function stylePrice(p: PricedReading, draft: PricedDraft, seat: PriceSeat): string | null {
-  return priceText(p, draft, seat, 'own')
+ *  tabs, under a ring, and under a what-if's half (S27), off that half's own run and its own copy of the plan. `base`: what
+ *  its shares are shares of, which is the what-if's own spending where the what-if changes it. */
+export function stylePrice(p: PricedReading, draft: PricedDraft, seat: PriceSeat, base: PriceBase = 'plan'): string | null {
+  return priceText(p, draft, seat, 'own', base)
 }
 
-/** The widest a style's price can print on a plan, for a seat that holds it hidden (a half's row, before its run lands). */
-export function stylePriceReserve(style: SpendingStyleKind, draft: PricedDraft, seat: PriceSeat): string {
-  return longest(widestForms(style, draft, seat).map((form) => slots.styledPrice(form, seat)))
+/** The widest a style's price can print on a plan, for a seat that holds it hidden (a half's row, before its run lands).
+ *  `state`: the widest of any state, or of the one where the 1-in-10 future never goes below the plan. */
+export function stylePriceReserve(style: SpendingStyleKind, draft: PricedDraft, seat: PriceSeat, base: PriceBase = 'plan', state: 'any' | 'never-below' = 'any'): string {
+  return longest((state === 'any' ? widestForms : neverBelowForms)(style, draft, seat).map((form) => slots.styledPrice(form, seat, base)))
 }
 
 // ── The composer ────────────────────────────────────────────────────────────────────────────────────────────────
@@ -416,7 +418,8 @@ const oddsText = (r: WhatIfReading): string => (r.kind === 'offset' ? dateOddsTe
 
 const rowText = (entered: WhatIfReading, rule: string, figures: Figures): string => slots.styledRow(rule, figures === 'widest' ? slots.xOfTenAtCeiling() : countText(entered))
 
-const priceText = (p: PricedReading, draft: PricedDraft, seat: PriceSeat, figures: Figures): string | null => (priceOwed(p) ? slots.styledPrice(priceForm(p.facts, draft, seat, figures), seat) : null)
+const priceText = (p: PricedReading, draft: PricedDraft, seat: PriceSeat, figures: Figures, base: PriceBase = 'plan'): string | null =>
+  priceOwed(p) ? slots.styledPrice(priceForm(p.facts, draft, seat, figures), seat, base) : null
 
 /** A price's form at the figures asked for. Widest keeps the reading's own form: the longest form there is would hold a
  *  second line under every date, blank on every plan measured. */
@@ -473,6 +476,15 @@ function widestForms(style: SpendingStyleKind, draft: PricedDraft, seat: PriceSe
     { form: 'below-cut', below: most, cut: most },
     { form: 'below-limit', below: most, ...limited },
   ]
+}
+
+/** The forms left where the 1-in-10 future never goes below the plan ({@link stylePriceForm}), each at its widest: fewer than
+ *  1 in 10 futures have a year below it, so "fewer than 1 in 100" is the widest count. Guardrails' is that count alone;
+ *  Floor and Ceiling's keeps its count of cuts and the limit. */
+function neverBelowForms(style: SpendingStyleKind, draft: PricedDraft, seat: PriceSeat): readonly StyledPriceForm[] {
+  const few: StyledShare = { kind: 'fewer' }
+  if (style === 'guardrails') return [{ form: 'below', below: few }]
+  return widestForms(style, draft, seat).map((form) => (form.form === 'cut-limit' ? { ...form, cut: few, atLimit: few } : form))
 }
 
 const longest = (forms: readonly string[]): string => forms.reduce((a, b) => (b.length > a.length ? b : a), '')

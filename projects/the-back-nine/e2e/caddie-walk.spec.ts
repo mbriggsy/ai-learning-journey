@@ -1273,7 +1273,7 @@ function seedRule(key: string): RuleStyle | undefined {
 
 /** "spending as entered, without <rule>", cut from a catalog line that carries it (the Analysis lead's clause). */
 function asEntered(rule: string): string {
-  const s = slots.probabilityRuleRecommendedRow(rule)
+  const s = slots.ruleScopeRecommended(rule)
   const at = s.indexOf('spending as entered')
   return s.slice(at, s.indexOf(rule, at) + rule.length)
 }
@@ -2100,19 +2100,19 @@ const LOWER_ZERO_SPEND = '6,000'
 
 /**
  * `?vault=recbudgetguardrails` (F): the same household as `budgetguardrails` with a saved recommendation. Probability lands
- * on the Recommended half, whose row stands in a rule row's seat; each Tax Strategies tab; Cash Flows on the
+ * on the Recommended half, its own reading with the rule and its ranking's line under it; each Tax Strategies tab; Cash Flows on the
  * recommendation; Comparisons' assets chart and Retirement Details' income comparison with the Recommended side.
  */
 async function walkRecommendedRule(page: Page, outDir: string): Promise<void> {
   const G = copy.spendStyleGuardrails
   await showPage(page, hashOf('probability'), 'probability')
   const row = page.locator('[data-half="alternative"] [data-row-kind="rule-scope"]')
-  await expect(row, 'the Recommended half carries no rule-scope row').toHaveCount(1, { timeout: 60_000 })
+  await expect(row, 'the Recommended half carries no line on its ranking').toHaveCount(1, { timeout: 60_000 })
   await ruleRowsRead(page, 'the Recommended half')
-  await captureProved(page, path.join(outDir, '10-probability-recommended'), 'Probability on the Recommended half beside your plan', [slots.probabilityRuleRecommendedRow(G), slots.probabilityRuleRow(G, '')], page.locator('main.result'))
+  await captureProved(page, path.join(outDir, '10-probability-recommended'), 'Probability on the Recommended half beside your plan', [slots.savedPickRankedWithout(G), slots.probabilityRuleRow(G, '')], page.locator('main.result'))
   await walkTaxTabs(page, outDir, 50, G, true)
   await showCashFlows(page, copy.probabilityPickRecommended)
-  await captureProved(page, path.join(outDir, '51-cash-flows-recommended'), 'Cash Flows on the recommendation', [slots.ruleScopeRecommended(G, slots.ruleScopePlanWhere(G, true))], page.locator('main.result'))
+  await captureProved(page, path.join(outDir, '51-cash-flows-recommended'), 'Cash Flows on the recommendation', [slots.ruleScopeRecommended(G)], page.locator('main.result'))
   // Your plan holds the same rule, so the line names both sides (U11 round 1, D1; `analysisRuns.ts`).
   const side = slots.analysisStyleBoth(G, 'recommended')
   await showAnalysisChart(page, 'comparisons', copy.cmpChartAssets)

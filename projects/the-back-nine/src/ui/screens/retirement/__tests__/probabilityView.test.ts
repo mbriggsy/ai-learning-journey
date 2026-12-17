@@ -1613,6 +1613,38 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
     expect(shown.join(' ')).not.toContain('your plan')
   })
 
+  it('Recommended on a plan with a style reads as a kept what-if does, on either side: its ring as entered, its own row with the rule, caption and facts; then that B9 ranked it without the rule', () => {
+    const record = { record: { action: { policy: 'proportional', rothConversion: { kind: 'none' } } } as unknown as SavedRecommendationV3, status: { current: true } as unknown as SavedRecommendationStatus }
+    const bundle = recommendationBundle(record.record)!
+    // The plan reads 7 of 10, and 9 with Guardrails; the pick 8 of 10 as entered, and 8 with Guardrails.
+    const pickReading: WhatIfReading = { kind: 'headline', headline: headline(8) }
+    const landed = readyView(pickReading, G_READING, { ...headlineExtras(G_RUN), rule: read(G_FACTS, headline(8)) })
+    const CAPTION = `With Guardrails, the typical future spends 85% of what this what-if spends when Alex is 90. ${REACTS} ${POINTER}`
+    for (const side of ['alternative', 'compared'] as const) {
+      const pick = { pick: 'recommended', bundle, view: landed } as const
+      const v = view(G_PLAN, G_RUN, { record, ...(side === 'alternative' ? { whatIf: pick } : { compared: pick }) })
+      const half = v.halves[side]
+      expect(half.title, side).toBe('Recommended')
+      expect(half.ring.kind === 'face' && half.ring.face.centre, `${side}: the ring reads it as entered`).toBe('8 of 10')
+      expect(half.rows.slice(0, 2).map((r) => [r.kind, r.text]), side).toEqual([
+        ['rule', 'With Guardrails: 8 of 10'],
+        ['rule-scope', 'B9 ranked this without Guardrails.'],
+      ])
+      expect(half.rows[0]!.notes, side).toEqual([CAPTION])
+      expect(v.facts!.find((g) => g.side === side)!.heading, side).toBe('Recommended, with Guardrails: 8 of 10')
+      expect(v.ruleSpoken[side], `${side}: spoken once as it lands`).toBe('Recommended: With Guardrails: 8 of 10. With Guardrails, the typical future spends 85% of what this what-if spends when Alex is 90.')
+      expect(v.halves[side === 'alternative' ? 'compared' : 'alternative'].rows.map((r) => r.kind), 'your plan’s half has no such line').not.toContain('rule-scope')
+    }
+    // Beside a kept what-if on the other style, the two rules part as any two sides' do.
+    const kept = { id: 'k', name: 'On a floor', levers: [styleLever('floor-and-ceiling')] } as unknown as NonNullable<ScenarioDraft['keptWhatIfs']>[number]
+    const fc = readyView(G_READING, G_READING, { ...headlineExtras(G_RUN), rule: read(FC_FACTS, headline(9, 'over-funded')) })
+    const pair = view({ ...G_PLAN, keptWhatIfs: [kept] }, G_RUN, { record, whatIf: { pick: 'recommended', bundle, view: landed }, compared: { pick: 'kept:k', bundle: kept.levers, view: fc } })
+    expect(pair.styleAndOther).toBe(true)
+    expect(pair.metrics.difference!.startsWith('With spending as entered, On a floor reads 7 of 10 and recommended reads 8 of 10; each side’s reading with its rule is the first row under its ring.')).toBe(true)
+    expect(ruleRow(pair.halves.alternative)?.text).toBe('With Guardrails: 8 of 10')
+    expect(ruleRow(pair.halves.compared)?.text).toBe('With Floor and Ceiling: better than 9 in 10')
+  })
+
   it('a rule row on one side only (a style-only what-if to keeps pace): the survivor notes stay paired and shared; KTD16’s line names the reading that exists, never “Both read”', () => {
     const { rule: _r, ...noRule } = headlineExtras(G_RUN)
     const v = view(G_PLAN, G_RUN, { whatIf: { pick: 'new', bundle: [styleLever('none')], view: readyView(G_READING, G_READING, noRule) } })
@@ -3811,21 +3843,25 @@ describe('Gap 9’s U9: R23’s lines on Probability', () => {
   const TOTAL = SPEND_LEVER[0]!
   const current: SavedRecommendationStatus = { current: true } as unknown as SavedRecommendationStatus
   const v6 = { action: { policy: 'proportional', rothConversion: { kind: 'none' } } } as unknown as SavedRecommendationV3
-  const REC_ROW = 'Read with spending as entered, without Guardrails. B9 never ranks strategies with a spending rule: under one, a strategy could win just by forcing more cuts.'
+  const REC_ROW = 'B9 ranked this without Guardrails.'
   const scopeRows = (h: HalfView) => h.rows.filter((r) => r.kind === 'rule-scope').map((r) => r.text)
 
-  it('the Recommended half takes a rule row’s seat with the as-entered row, on either side, from the first frame; none on a plan with no style', () => {
+  it('the Recommended half holds its rule row’s seat and its own line from the first frame, on either side; neither on a plan with no style', () => {
     const s = snap(G_PLAN, headlineAnswer(G_PLAN, RETIRED_RUN))
     const bundle = recommendationBundle(v6)!
     const left = reads(probabilityView(input(s, { record: { record: v6, status: current }, whatIf: { pick: 'recommended', bundle, view: null } })))
     expect(left.halves.alternative.title).toBe(copy.probabilityPickRecommended)
-    expect(left.halves.alternative.rows[0]).toEqual({ kind: 'rule-scope', text: REC_ROW, notes: [] })
+    expect(left.halves.alternative.rows[0]).toMatchObject({ kind: 'rule', text: 'With Guardrails: Loading…', rule: { state: 'pending' } })
+    expect(left.halves.alternative.rows[1]).toEqual({ kind: 'rule-scope', text: REC_ROW, notes: [] })
+    expect(left.ruleSpoken.alternative, 'in flight: nothing to speak yet').toBeNull()
     expect(scopeRows(left.halves.compared), 'your plan keeps its own rule row, no scope row').toEqual([])
     const right = reads(probabilityView(input(s, { record: { record: v6, status: current }, compared: { pick: 'recommended', bundle, view: null } })))
-    expect(right.halves.compared.rows[0]).toEqual({ kind: 'rule-scope', text: REC_ROW, notes: [] })
+    expect(right.halves.compared.rows.map((r) => r.kind)).toEqual(['rule', 'rule-scope'])
+    expect(scopeRows(right.halves.compared)).toEqual([REC_ROW])
     const plain = snap(RETIRED, headlineAnswer(RETIRED, RETIRED_RUN))
     const none = reads(probabilityView(input(plain, { record: { record: v6, status: current }, whatIf: { pick: 'recommended', bundle, view: null } })))
-    expect(scopeRows(none.halves.alternative), 'no style: no row').toEqual([])
+    expect(none.halves.alternative.rows, 'no style: neither').toEqual([])
+    expect(none.ruleSpoken).toEqual({})
   })
 
   it('Odds by stop year: on a styled plan the notes and the spoken description say each bar is as entered, after the plan caveat; on a plan with no style, as before', () => {

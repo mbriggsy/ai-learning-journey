@@ -100,8 +100,7 @@ export function useSlotRun({
     if (shown.length > 0) slot.ask(snapshot.answer, seed, { bundle: shown, balancesYear, keepRule })
     // Keyed on the answer's key, the seed and the run's bundle key: `snapshot.answer`, `shown` and `balancesYear` are
     // that key's values (the year and the answer's one-time list move the key only where a lever reads them, and no other
-    // lever's run reads them). And on the rule's ask: the left side flips it with the Recommended pick, whose bundle can
-    // equal a household's own.
+    // lever's run reads them). And on the rule's ask, so a side that changed its choice would ask again on one bundle.
   }, [aKey, seed, runKey, slot, keepRule])
   const view = shown.length > 0 && slotSnapshot.run.bundleKey === runKey ? whatIfSlotView(slotSnapshot) : null
   // The newest figure this side showed under its tag (derived during render: the plan's own for an empty bundle, or the
@@ -213,10 +212,10 @@ export function useWhatIf({
   const answerRef = useRef(snapshot.answer)
   answerRef.current = snapshot.answer
   const tag = effectiveMode === 'recommendation' ? 'recommendation' : source.kind === 'kept' ? `kept:${source.id}` : 'new'
-  // The household's own what-if (new or a reopened kept one) keeps the spending rule: its rule reading is shown beside it
-  // (KTD10). The Recommended pick is the solver's own pick, ranked on the plan as entered, and shows no rule (R23).
-  const keepRule = effectiveMode !== 'recommendation'
-  const { slot, view, landed, heldRules } = useSlotRun({ snapshot, ...(lanes !== undefined ? { lanes } : {}), shown, tag, balancesYear, keepRule })
+  // Every pick of the left side keeps the copy's spending rule: the new what-if, a reopened kept one, and Recommended,
+  // whose ranking alone leaves the rule out (its display run reads the household's own style, so its reading can stand
+  // beside your plan's). Apply's key below asks the same way, or Apply would wait for a run nobody asked for.
+  const { slot, view, landed, heldRules } = useSlotRun({ snapshot, ...(lanes !== undefined ? { lanes } : {}), shown, tag, balancesYear, keepRule: true })
 
   const setLever = useCallback((target: string, lever: WhatIfLeverV6 | null) => {
     const next = withLever(pendingRef.current, target, lever)
@@ -236,7 +235,7 @@ export function useWhatIf({
     // household's own mode sends exactly one ask. The mode is the one SHOWN: a recommendation pick whose record can no
     // longer run (gone stale) shows the household's own, and its Refresh asks like any other.
     const inRec = modeRef.current === 'recommendation' && recBundle !== null
-    // The household's own mode only (`!inRec`), so the rule is kept, as the effect's ask keeps it.
+    // The rule is kept, as the effect's ask keeps it.
     if (same && next.length > 0 && !inRec) slot.ask(answerRef.current, model.getSnapshot().draft.seed, { bundle: next, balancesYear, keepRule: true })
   }, [model, slot, recBundle, balancesYear])
   const reset = useCallback(() => {
@@ -261,8 +260,8 @@ export function useWhatIf({
     const bundle = inRec ? recBundle : ownRef.current
     const answer = answerRef.current
     if (answer.kind !== 'headline' && answer.kind !== 'date') return not(copy.workbenchRailApplyWaiting)
-    // The key the slot asked under: the rule kept in the household's own mode, stripped on the Recommended pick (above).
-    const state = applyState(answer.draft, bundle, balancesYear, isCurrent(slot.getSnapshot(), whatIfRunFor(answer, now.draft.seed, bundle, balancesYear, !inRec).key, now.refiguring))
+    // The key the slot asked under: the rule kept on every pick, as the slot's own ask keeps it (above).
+    const state = applyState(answer.draft, bundle, balancesYear, isCurrent(slot.getSnapshot(), whatIfRunFor(answer, now.draft.seed, bundle, balancesYear, true).key, now.refiguring))
     if (state.kind === 'empty') return not(copy.workbenchRailApplyEmpty)
     if (state.kind === 'withheld') return not(state.words)
     if (state.kind === 'waiting') return not(copy.workbenchRailApplyWaiting)

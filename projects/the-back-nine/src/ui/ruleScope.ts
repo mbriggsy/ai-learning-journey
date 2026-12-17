@@ -98,7 +98,7 @@ export type CashFlowsRuleRun =
       readonly whatIfName: string
       /** KTD16: the what-if differs from your plan only in its spending style (the two tables are identical). */
       readonly styleOnly: boolean
-      /** The left side is Recommended (the solver's pick, never read with a rule, KTD10). */
+      /** The left side is Recommended (the solver's pick, whose ranking leaves the rule out, KTD10). */
       readonly recommended: boolean
     }
 
@@ -115,20 +115,16 @@ export function cashFlowsRuleScope(answer: ModelAnswer, run: CashFlowsRuleRun, f
   if (run.kind === 'plan') return planRuleScope(a, 'table', pinnedRule)
   const own = styleOfBundle(run.bundle, planStyle)
   if (run.kind === 'what-if') return own === undefined ? null : slots.ruleScopeWhatIf(styleName(own), retired, planStyle !== undefined, file, answerTrack(a))
-  if (run.kind === 'recommended') return own === undefined ? null : slots.ruleScopeRecommended(styleName(own), planWhere(a, styleName(own)), pinnedRule)
+  if (run.kind === 'recommended') return own === undefined ? null : slots.ruleScopeRecommended(styleName(own), pinnedRule)
   // The pair: both tables drawn without a rule, on the plan's own track, where either side holds a style.
   if (planStyle === undefined && own === undefined) return null
   const rule = planStyle === undefined ? styleName(own!) : own === undefined || own === planStyle ? styleName(planStyle) : null
   // Where the readings are. All retired: each side that holds a rule shows it under its ring on Probability (your plan's on
-  // the right, the what-if's on the left once open there). Still working: only your plan's is read (R12), so a what-if's
-  // rule is said to have no reading, and on a plan with no style, that no what-if is read with one (U11 round 1, D3).
-  // Recommended beside your plan: only your plan's reading exists, and the line gives Recommended's own reason (KTD10).
-  const where = run.recommended
-    ? planStyle !== undefined
-      ? planWhere(a, styleName(planStyle))
-      : ''
-    : retired
+  // the right, the what-if's or Recommended's on the left once open there). Still working: only your plan's is read (R12),
+  // so a what-if's rule is said to have no reading, and on a plan with no style, that no what-if is read with one (U11
+  // round 1, D3).
+  const where = retired
     ? slots.ruleScopePairedWhere(planStyle !== undefined && own !== undefined ? null : rule)
     : [...(planStyle !== undefined ? [planWhere(a, styleName(planStyle))] : []), ...(own !== undefined ? [planStyle !== undefined ? copy.ruleScopeWorkingWhatIf : copy.ruleScopeWorkingNoStyle] : [])].join(' ')
-  return slots.ruleScopePaired(run.whatIfName, rule, run.styleOnly, where, run.recommended, answerTrack(a)).trimEnd()
+  return slots.ruleScopePaired(run.whatIfName, rule, run.styleOnly, where, run.recommended, answerTrack(a))
 }

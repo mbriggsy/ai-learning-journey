@@ -11,7 +11,7 @@ import { guardrailsAtDefaults } from '@intake/spendingRuleDefaults'
 import type { EngineRunRequest, LaneResult } from '@store/runLanes'
 import { engineClient } from '@store/engineClient'
 import type { ModelAnswer, ScenarioDraft } from '@store/memoryModel'
-import type { DateOffsetReading, DateSearchOutcome, SavedRecommendationV3, SimulationResult } from '@shared/model'
+import type { DateOffsetReading, DateSearchOutcome, Headline, SavedRecommendationV3, SimulationResult } from '@shared/model'
 import type { TableLanes } from '../../../shell/Shell'
 import { PAGES, RoutedShell, showPage, shownScreen } from '../../../shell/__tests__/routedShell'
 import type { RailRecommendation } from '../../../workbench/useWhatIf'
@@ -23,6 +23,7 @@ import { copy, slots } from '../../../copy'
 import { composeRothOmissionsNote } from '../../../stateTaxDisclosure'
 import { runOutShare } from '../../../runOutShare'
 import { verdictReadingText } from '../../../verdictSentence'
+import { STYLED_RETIRED } from '../../../__tests__/styledAnswers'
 
 /**
  * Probability's Action Items tray, through the real shell over the app's real store (plan 6, RC4, "The Action Items
@@ -90,7 +91,7 @@ function lanesFor() {
     await settle([many], manyResult)
     await settle([steady, rough], rowsResult)
   }
-  return { tableLanes, whatIfLanes, table, many, steady, rough, settleWhatIf, settleTable: () => settle([table], rowsResult) }
+  return { tableLanes, whatIfLanes, table, many, steady, rough, settle, settleWhatIf, settleTable: () => settle([table], rowsResult) }
 }
 
 const spine = (draft: ScenarioDraft, inputKey = 's1'): ModelAnswer =>
@@ -578,6 +579,52 @@ describe('the Recommended side (R22)', () => {
     expect(draftNow().annualSpendingReal, 'and the household’s own what-if is not').not.toBe(60_000)
     expect(tray().querySelector('[data-tray-words]')!.textContent).toContain(`${copy.workbenchRailApplyDoneRec} ${copy.workbenchRailApplyOwnStays}`)
     expect(within(tray()).getByLabelText(copy.workbenchRailSpendTotalLabel), 'the own what-if is back on its side').toHaveValue('60,000')
+  })
+
+  describe('on a plan that holds a spending style (the walked couple on Guardrails, all retired)', () => {
+    const fixture = STYLED_RETIRED.higher.answer
+    if (fixture.kind !== 'headline' || fixture.result.ruleSummary?.kind !== 'read') throw new Error('[test setup] the fixture reads its style')
+    const read = fixture.result.ruleSummary
+    const result = fixture.result
+    const count = (n: number): Headline => ({ xOfTen: { value: n, marginToEdge: 0.1 }, outcomeState: n === 9 ? 'on-track' : 'borderline', stateMarginToEdge: 0.1 })
+    /** One run: 7 of 10 as entered, and `n` of 10 with Guardrails. */
+    const reads = (n: number): SimulationResult => ({ ...result, seed: SEED, ruleSummary: { ...read, headline: count(n) } })
+    const words = () => tray().querySelector('[data-tray-words]')!.textContent
+    /** The shell landed on Recommended, its own run still in flight; your plan reads 8 of 10 with Guardrails. */
+    const onRecommended = async () => {
+      const l = openTray(fixture.draft, { answer: { ...fixture, draft: { ...fixture.draft, seed: SEED }, result: reads(8) }, recommendation: { record: record({ kind: 'none' }), current: true } })
+      await waitFor(() => expect(l.many.request, '[test setup] the record ran on landing').toHaveBeenCalledTimes(1))
+      return l
+    }
+
+    it('Apply waits only while the run is in flight; once it lands a press puts the pick in the plan, whose style stays', async () => {
+      const l = await onRecommended()
+      expect(applyButton()).toHaveAttribute('aria-disabled', 'true')
+      expect(words()).toBe('Apply waits until this what-if is worked out on your latest answer.')
+      await l.settle([l.many], () => ({ kind: 'ok', value: reads(8) }))
+      expect(applyButton()).toHaveAttribute('aria-disabled', 'false')
+      expect(words(), 'equal counts: nothing beside Apply').toBe('')
+      fireEvent.click(applyButton())
+      expect(words()).toBe('Applied. Your plan now holds the recommendation’s changes. Save your plan to keep them.')
+      expect(draftNow().drawdownPolicy).toBe('custom')
+      expect(draftNow().drawdownOrder).toEqual(['roth', 'taxable', 'pretax'])
+      expect(draftNow().spendingStyle).toEqual(DEV_SEEDS.budgetguardrails.spendingStyle)
+      expect(recompute).toHaveBeenCalledTimes(1)
+      expect(dispatchSolve).not.toHaveBeenCalled()
+    })
+
+    it('a pick that reads lower than your plan with Guardrails says so beside Apply, on the two counts the rows print, and Apply stays open', async () => {
+      const l = await onRecommended()
+      await l.settle([l.many], () => ({ kind: 'ok', value: reads(7) }))
+      expect(words()).toBe('With your Guardrails, this reads lower than your plan: 7 of 10 against 8 of 10. B9 ranked it without Guardrails.')
+      expect(applyButton()).toHaveAttribute('aria-disabled', 'false')
+      expect(applyButton(), 'and the button carries it').toHaveAccessibleDescription('With your Guardrails, this reads lower than your plan: 7 of 10 against 8 of 10. B9 ranked it without Guardrails.')
+      const row = (side: string) => document.querySelector(`[data-half="${side}"] [data-row-kind="rule"] span`)!.textContent
+      expect([row('alternative'), row('compared')]).toEqual(['With Guardrails: 7 of 10', 'With Guardrails: 8 of 10'])
+      // Back on the household's own what-if, nothing of it stays.
+      fireEvent.click(within(tray()).getByRole('button', { name: copy.workbenchRailRecLeave }))
+      expect(words()).toBe('')
+    })
   })
 
   it('a record the store no longer reads as current, or one saved before version 6, runs nothing', async () => {

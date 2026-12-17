@@ -169,8 +169,9 @@ export interface ProbabilityInput {
 
 /** A row's kind: the rows of the two halves pair by it, never by their place or their text (gap 9's U7: a rule row on
  *  one side only must not unpair the survivor and essentials notes the halves share). */
-/** `rule-scope` (gap 9's U9, R23): the one-line row in a rule row's seat on a half read with spending as entered while its
- *  copy holds a style (Recommended; still working, a what-if outside a style-only pair). */
+/** `rule-scope` (gap 9's U9, R23): one quiet line about a half whose copy holds a style. Still working, a what-if outside a
+ *  style-only pair: its ring is read without the rule, and the line stands in the rule row's seat. Recommended: its line
+ *  follows its rule row, since only its ranking leaves the rule out. */
 export type ReadingRowKind = 'rule' | 'survivor' | 'essentials' | 'rule-scope'
 
 export interface ReadingRow {
@@ -2078,16 +2079,19 @@ export function nonStyleToken(bundle: readonly WhatIfLeverV6[]): string {
 
 // ── The halves ──────────────────────────────────────────────────────────────────────────────────────────────────
 
-/** A spine reading's rows: the survivor row with its basis and its income step-down, and the essentials row where the
- *  relief gate earns it. */
-function headlineRows(headline: Headline, extras: HeadlineExtras, planClockYears: number, ruleRow?: ReadingRow): ReadingRow[] {
+/** The rows that are there, in order. */
+const rowsOf = (...rows: readonly (ReadingRow | undefined)[]): ReadingRow[] => rows.filter((r): r is ReadingRow => r !== undefined)
+
+/** A spine reading's rows: the half's first rows (`lead`: its rule's, its `rule-scope` line), the survivor row with its
+ *  basis and its income step-down, and the essentials row where the relief gate earns it. */
+function headlineRows(headline: Headline, extras: HeadlineExtras, planClockYears: number, lead: readonly ReadingRow[]): ReadingRow[] {
   // The rule's row is the first of the block (R11), so it fades with the headline's rows.
-  const rows: ReadingRow[] = ruleRow !== undefined ? [ruleRow] : []
+  const rows: ReadingRow[] = [...lead]
   const s = extras.survivorReading
   // The survivor count is read on spending as entered (`buildSurvivorReading`): wherever a rule row shows above it, the
   // row says it is without that row's rule (pass 4; keyed on the row since pass 5, so a style that built no rule is
   // labelled too), and holds its widest labelled forms (pass 5), so a landing never grows it.
-  const survivorMeta = ruleRow?.rule?.survivor
+  const survivorMeta = lead.find((r) => r.rule !== undefined)?.rule?.survivor
   if (s !== undefined && OUTCOME_PRESENTATION[s.outcomeState].verdictWordKey !== null) {
     const basis = spendingBasisLine(s.spendingBasis)
     // The old survivor card's context, in its order (`SurvivorReadout.tsx`, deleted at RC4): what the survivor spends,
@@ -2259,17 +2263,15 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
   const planStyle: SpendingStyleKind | undefined = answer.draft.spendingStyle?.style
   /** The style a bundle's copy holds: its style lever's choice, else the plan's (known before its run lands). */
   const styleOfBundle = (bundle: readonly WhatIfLeverV6[]): SpendingStyleKind | undefined => styleOfBundleIn(bundle, planStyle)
-  // Which sides carry the rule (KTD10): your plan's headline run, the household's own what-if, a kept what-if on the
-  // right; never the Recommended pick (the solver's own, ranked on the plan as entered).
-  const altCarries = pick !== 'recommended'
-  const rightCarries = rightKeptName !== undefined
-  const anyStyle =
-    retired && (planStyle !== undefined || (altCarries && styleOfBundle(whatIf.bundle) !== undefined) || (rightCarries && right !== undefined && styleOfBundle(right.bundle) !== undefined))
+  // Every side's run carries the rule its copy holds: your plan's headline run, a what-if, a kept what-if and Recommended
+  // alike (`useWhatIf`'s two slots). `rightRun`: the bundle the right half runs, null where it reads your plan.
+  const rightRun = rightPick === 'plan' || right === undefined ? null : right.bundle
+  const anyStyle = retired && (planStyle !== undefined || styleOfBundle(whatIf.bundle) !== undefined || (rightRun !== null && styleOfBundle(rightRun) !== undefined))
   // THE PAIR LAW (the caption council's item 7): two DIFFERENT rules on the two halves, decided once from the rules the two
   // bundles hold (your plan's own for an empty bundle or the right half on your plan), never from either half's landing.
-  const leftRuleStyle = altCarries ? styleOfBundle(whatIf.bundle) : undefined
-  const rightRuleStyle = rightPick === 'plan' ? planStyle : rightCarries && right !== undefined ? styleOfBundle(right.bundle) : undefined
-  const pairForm = retired && leftRuleStyle !== undefined && rightRuleStyle !== undefined && leftRuleStyle !== rightRuleStyle
+  const leftStyle = styleOfBundle(whatIf.bundle)
+  const rightStyle = rightRun === null ? planStyle : styleOfBundle(rightRun)
+  const pairForm = retired && leftStyle !== undefined && rightStyle !== undefined && leftStyle !== rightStyle
   /** A rule's words can show on this page: a styled side on the retired route, or a styled plan on the date route. */
   const ruleShown = anyStyle || (!retired && planStyle !== undefined)
   /** Your plan's rule chart is in Retirement Details' menu: one of the two halves this page shows reads your plan (the
@@ -2346,8 +2348,8 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
    *  last-read style is a rule), the pending seat while a style is chosen and nothing has landed, or R16's words. A
    *  side's own run is a what-if's; only the plan's own reading (an empty bundle, or the plan held under a run in flight)
    *  is your plan's. */
-  const sideRule = (state: AltState, bundle: readonly WhatIfLeverV6[], landed: LandedFigure | null | undefined, carries: boolean): RuleSide | null => {
-    if (!retired || !carries) return null
+  const sideRule = (state: AltState, bundle: readonly WhatIfLeverV6[], landed: LandedFigure | null | undefined): RuleSide | null => {
+    if (!retired) return null
     const style = styleOfBundle(bundle)
     const own = (src: RuleSource, loading: boolean): RuleSide => {
       const c = copyOf(bundle)
@@ -2388,7 +2390,7 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
       ? [copy.probabilityRuleSelfPlan]
       : [copy.probabilityRuleSelfPlan, copy.probabilityRuleSelfWhatIf]
   /** The bundle a half runs: the left's what-if, the right's kept what-if (none where the right half is your plan). */
-  const bundleOf = (side: HalfView['side']): readonly WhatIfLeverV6[] => (side === 'alternative' ? whatIf.bundle : rightPick === 'plan' || right === undefined ? [] : right.bundle)
+  const bundleOf = (side: HalfView['side']): readonly WhatIfLeverV6[] => (side === 'alternative' ? whatIf.bundle : (rightRun ?? []))
   /** What a half's rule reserve may hold (`ReserveWidths`): a half fixed on your plan's reading reads your plan's draft and
    *  your plan's rule; any other half your plan's draft and its own copy, its shown reading, and every reading its pick has
    *  landed (pass 3: one held in flight from an older bundle never narrows the box at the next landing), and (pass 3b, in
@@ -2407,7 +2409,7 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
   const ruleRowFor = (side: HalfView['side'], r: RuleSide | null): ReadingRow | undefined => (r === null ? undefined : ruleRowOf(side, r, ruleCtx, selvesFor(side), widthsFor(side, r)))
   /** Your plan's rows, for either half (the rule row carries that half's id). */
   const planRowsFor = (side: HalfView['side']): ReadingRow[] =>
-    answer.kind === 'headline' && plan?.kind === 'headline' && planExtras !== undefined ? headlineRows(plan.headline, planExtras, planClockYears, ruleRowFor(side, planRule)) : []
+    answer.kind === 'headline' && plan?.kind === 'headline' && planExtras !== undefined ? headlineRows(plan.headline, planExtras, planClockYears, rowsOf(ruleRowFor(side, planRule))) : []
 
   const planHalf: HalfView = {
     side: 'compared',
@@ -2426,12 +2428,13 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
    *  row leads its rows. */
   const sideHalf = (side: HalfView['side'], title: string, state: AltState, landed: LandedFigure | null | undefined, rule: RuleSide | null, scope?: ReadingRow): HalfView => {
     const base = { side, title, ...(answer.kind === 'date' ? { stopgap: copy.probabilitySurvivorStopgap } : {}) }
-    // R23's row (gap 9's U9) takes the rule row's seat where the half carries no rule.
-    const ruleRow = ruleRowFor(side, rule) ?? scope
+    // The half's first rows: its rule's, then its `rule-scope` line (Recommended has both; still working, a what-if has
+    // the line alone, in the rule row's seat).
+    const leadRows = rowsOf(ruleRowFor(side, rule), scope)
     // A landed reading that carries no headline rows (still working: a stop year's odds) keeps the seat's row, as the
     // loading states below do. Without it R23's row showed while the what-if ran and left once its reading landed
     // (U10's walk, `dateguardrails`: a what-if that keeps Guardrails stood with no word that its ring is as entered).
-    const seatRows = (reading: WhatIfReading): ReadingRow[] => (reading.kind !== 'headline' && ruleRow !== undefined ? [ruleRow] : [])
+    const seatRows = (reading: WhatIfReading): ReadingRow[] => (reading.kind !== 'headline' ? leadRows : [])
     const asPlan = { ring: planHalf.ring, rows: planRowsFor(side), ...(planHalf.barMedian !== undefined ? { barMedian: planHalf.barMedian } : {}) }
     switch (state.kind) {
       case 'empty':
@@ -2439,16 +2442,16 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
         // the key-metric column's difference line (one line, said once); beside anything else the half says so itself.
         return { ...base, ...asPlan, loading: false, ...(rightPick !== 'plan' ? { status: side === 'alternative' ? noChanges : copy.probabilityNoChanges } : {}) }
       case 'waiting':
-        return { ...base, ring: { kind: 'empty', caption: copy.probabilityLoading }, loading: false, status: copy.probabilityWaitingFinal, rows: ruleRow !== undefined ? [ruleRow] : [] }
+        return { ...base, ring: { kind: 'empty', caption: copy.probabilityLoading }, loading: false, status: copy.probabilityWaitingFinal, rows: leadRows }
       case 'pending': {
         // The newest figure this side showed stays put, faded under "Loading…" (ref 2.7's refresh state).
         if (landed?.kind === 'plan') {
-          const rows = answer.kind === 'headline' && plan?.kind === 'headline' && planExtras !== undefined ? headlineRows(plan.headline, planExtras, planClockYears, ruleRow) : []
+          const rows = answer.kind === 'headline' && plan?.kind === 'headline' && planExtras !== undefined ? headlineRows(plan.headline, planExtras, planClockYears, leadRows) : []
           return { ...base, ...asPlan, rows, loading: true }
         }
         if (landed?.kind === 'reading') {
           const extras = landed.pair.extras
-          const rows = landed.pair.whatIf.kind === 'headline' && extras !== undefined ? headlineRows(landed.pair.whatIf.headline, extras, planClockYears, ruleRow) : seatRows(landed.pair.whatIf)
+          const rows = landed.pair.whatIf.kind === 'headline' && extras !== undefined ? headlineRows(landed.pair.whatIf.headline, extras, planClockYears, leadRows) : seatRows(landed.pair.whatIf)
           return {
             ...base,
             ring: ringOf(landed.pair.whatIf, startCalendarYear, planClockYears),
@@ -2458,14 +2461,14 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
           }
         }
         // Nothing landed yet: the rule's seat is held (a style is chosen), its row saying it is loading.
-        return { ...base, ring: { kind: 'empty', caption: copy.probabilityLoading }, loading: false, status: copy.workbenchRailWorking, rows: ruleRow !== undefined ? [ruleRow] : [] }
+        return { ...base, ring: { kind: 'empty', caption: copy.probabilityLoading }, loading: false, status: copy.workbenchRailWorking, rows: leadRows }
       }
       case 'error':
         return { ...base, ring: { kind: 'empty', caption: copy.snapshotRingNoReading }, loading: false, status: copy.workbenchRailError, rows: [] }
       case 'words':
         return { ...base, ring: { kind: 'empty', caption: copy.snapshotRingNoReading }, loading: false, status: state.words, rows: [] }
       case 'ready': {
-        const rows = state.reading.kind === 'headline' && state.extras !== undefined ? headlineRows(state.reading.headline, state.extras, planClockYears, ruleRow) : seatRows(state.reading)
+        const rows = state.reading.kind === 'headline' && state.extras !== undefined ? headlineRows(state.reading.headline, state.extras, planClockYears, leadRows) : seatRows(state.reading)
         return {
           ...base,
           ring: ringOf(state.reading, startCalendarYear, planClockYears),
@@ -2482,37 +2485,31 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
   // one count (both read their runs as entered), so the difference cell points at the rule rows, never "Both read".
   const effectiveStyle = (bundle: readonly WhatIfLeverV6[]): string => effectiveStyleToken(bundle, answer.draft)
   const nonStyle = nonStyleToken
-  const leftStyleBundle = altCarries ? whatIf.bundle : null
-  const rightStyleBundle = rightPick === 'plan' ? [] : rightCarries && right !== undefined ? right.bundle : null
-  const styleOnly =
-    leftStyleBundle !== null && rightStyleBundle !== null && nonStyle(leftStyleBundle) === nonStyle(rightStyleBundle) && effectiveStyle(leftStyleBundle) !== effectiveStyle(rightStyleBundle)
+  const rightStyleBundle = rightRun ?? []
+  const styleOnly = nonStyle(whatIf.bundle) === nonStyle(rightStyleBundle) && effectiveStyle(whatIf.bundle) !== effectiveStyle(rightStyleBundle)
   // The two sides differ in their spending style AND in another lever (gap 9's U9, D5): the comparing tabs say the change
-  // of style shows no difference on their charts. Read off every side's own bundle (Recommended's copy holds your plan's
-  // style), with the same two tokens as the pair test above.
-  const leftAnyBundle = whatIf.bundle
-  const rightAnyBundle = rightPick === 'plan' || right === undefined ? [] : right.bundle
-  const styleAndOther = nonStyle(leftAnyBundle) !== nonStyle(rightAnyBundle) && effectiveStyle(leftAnyBundle) !== effectiveStyle(rightAnyBundle)
-  // R23's row in place of a rule row (gap 9's U9): a half whose ring is read with spending as entered while its copy holds
-  // a style, and no rule reading can stand there. Recommended (KTD10's seat: the solver's own pick, never ranked under a
-  // rule) on the all-retired route; still working, a what-if whose copy holds a style in a pair that is not style-only
-  // (R12: no what-if is read with a rule while you are still working; a style-only pair has KTD16's line in the
-  // difference cell). Known from the bundle before its run lands, so it stands from the first frame.
+  // of style shows no difference on their charts. The same two tokens as the pair test above.
+  const styleAndOther = nonStyle(whatIf.bundle) !== nonStyle(rightStyleBundle) && effectiveStyle(whatIf.bundle) !== effectiveStyle(rightStyleBundle)
+  // A half's `rule-scope` line, where its copy holds a style. Recommended (the all-retired route alone offers it): B9
+  // ranked it without the rule, beside its reading with it. Still working, a what-if in a pair that is not style-only: its
+  // ring is read with spending as entered (R12: no what-if is read with a rule while you are still working; a style-only
+  // pair has KTD16's line in the difference cell). Known from the bundle before its run lands, so it stands from the first
+  // frame.
   const scopeRowOf = (bundle: readonly WhatIfLeverV6[], recommended: boolean): ReadingRow | undefined => {
     const style = styleOfBundle(bundle)
     if (style === undefined) return undefined
-    if (recommended) return retired ? { kind: 'rule-scope', text: slots.probabilityRuleRecommendedRow(styleName(style)), notes: [] } : undefined
+    if (recommended) return { kind: 'rule-scope', text: slots.savedPickRankedWithout(styleName(style)), notes: [] }
     return !retired && !styleOnly ? { kind: 'rule-scope', text: slots.probabilityRuleDateWhatIfRow(styleName(style), planStyle !== undefined, ringTrack), notes: [] } : undefined
   }
-  const altScope = pick === 'recommended' ? scopeRowOf(whatIf.bundle, true) : alt.kind !== 'empty' && altCarries ? scopeRowOf(whatIf.bundle, false) : undefined
-  const cmpScope =
-    right === undefined || rightPick === 'plan' ? undefined : rightPick === 'recommended' ? scopeRowOf(right.bundle, true) : rightCarries ? scopeRowOf(right.bundle, false) : undefined
+  const altScope = alt.kind === 'empty' ? undefined : scopeRowOf(whatIf.bundle, pick === 'recommended')
+  const cmpScope = rightRun === null ? undefined : scopeRowOf(rightRun, rightPick === 'recommended')
 
   // ── The right half: your plan, or a kept what-if or the recommendation on its own slot ──
   const rightState: AltState | null = rightPick === 'plan' || right === undefined ? null : sideState(right, snapshot)
-  const cmpRule = rightState === null || right === undefined ? planRule : sideRule(rightState, right.bundle, right.landed, rightCarries)
+  const cmpRule = rightState === null || right === undefined ? planRule : sideRule(rightState, right.bundle, right.landed)
   const compared: HalfView = rightState === null ? planHalf : sideHalf('compared', rightName, rightState, right?.landed, cmpRule, cmpScope)
   // ── The left half: the alternative ──
-  const altRule = sideRule(alt, whatIf.bundle, whatIf.landed, altCarries)
+  const altRule = sideRule(alt, whatIf.bundle, whatIf.landed)
   const alternative = sideHalf('alternative', altName, alt, whatIf.landed, altRule, altScope)
 
   // ── The rule's facts, the caveat's seat and the one announcement (gap 9's U7) ──
@@ -2564,9 +2561,7 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
   // R23's own clause for this tab, which says whether your plan's date with the rule is found, later, missing or not worked
   // out, and where its block sits (never "is read" where the block says it is not). Where your plan holds no style, a
   // what-if's rule has no reading while you are still working.
-  const whatIfRule =
-    (alt.kind !== 'empty' && altCarries && styleOfBundle(whatIf.bundle) !== undefined) ||
-    (rightPick !== 'plan' && rightCarries && right !== undefined && styleOfBundle(right.bundle) !== undefined)
+  const whatIfRule = (alt.kind !== 'empty' && leftStyle !== undefined) || (rightRun !== null && rightStyle !== undefined)
   const ruleDateClause = ruleDate === null ? null : ruleDateWhere(styleName(ruleDate.style), ruleDate.words, ruleAnchor, chart)
   const dateStyleOnlyLine = ruleDateClause !== null ? slots.probabilityRuleDateStyleOnlyPlan(whatIfRule, ruleDateClause.here, ringTrack) : slots.probabilityRuleDateWhatIfStyleOnly(ringTrack)
   // A side counts only where its rule is read; with none read, the line says the reading is not worked out (H10).
@@ -2664,8 +2659,6 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
       : null
   // Either side shown holds a spending style (its copy's, Recommended's included): the even line says the two counts are
   // with spending as entered (U10's walk, D-W4).
-  const leftStyle = styleOfBundle(leftAnyBundle)
-  const rightStyle = rightPick === 'plan' ? planStyle : right === undefined ? undefined : styleOfBundle(right.bundle)
   const eitherStyled = leftStyle !== undefined || rightStyle !== undefined
   // The two sides named inside a sentence: your plan in lower case, a kept what-if as typed, a built-in name lowered.
   const rightMid = rightPick === 'plan' ? copy.probabilityPlanTitle.toLowerCase() : inSentence(rightName, rightKeptName === undefined)
@@ -2814,15 +2807,10 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
     const cmp = figure(compared.barMedian)
     // Gap 9's U7: each bar is its side's run with spending as entered, never a rule's pass (`terminalMedianReal` is the
     // headline run's). Where a side shown holds a style the caption and the description say so: the rule named where one
-    // rule is in play, "either side's" where the two differ. The style a side holds is the one its rule row reads (your
-    // plan's, an empty bundle's, a kept or new what-if's own; never Recommended's, which carries no rule, KTD10).
-    const barStyles = new Set(
-      [altCarries ? styleOfBundle(whatIf.bundle) : undefined, rightPick === 'plan' ? planStyle : rightCarries && right !== undefined ? styleOfBundle(right.bundle) : undefined].filter(
-        (s): s is SpendingStyleKind => s !== undefined,
-      ),
-    )
+    // rule is in play, "either side's" where the two differ. The style a side holds is the one its rule row reads.
+    const barStyles = new Set([leftStyle, rightStyle].filter((s): s is SpendingStyleKind => s !== undefined))
     const scope = barStyles.size === 0 ? undefined : slots.probabilityBarAsEntered(barStyles.size === 1 ? styleName([...barStyles][0]!) : null)
-    // The bars' one visible title (measured ruling 5), where any side shown holds a style (Recommended's copy included).
+    // The bars' one visible title (measured ruling 5), where any side shown holds a style.
     const title = eitherStyled ? copy.probabilityBarTitle : undefined
     // U10's second read (D-H4 fork (a)): a Recommended side on a leave-more goal. Each bar counts pre-tax money at its
     // full balance (`terminalMedianReal`, the buckets summed), while the goal ranks on what heirs keep after their tax

@@ -657,8 +657,8 @@ describe('whatIfRunFor — keys and waiting states', () => {
 
   it('the ask to keep the rule (map gap 9’s KTD10): a run that carries one keys apart from the same bundle stripped, and a plan with no style keys as it always did', () => {
     const x: WhatIfLeverV6 = { kind: 'withdrawal-order', policy: 'pre-tax-first' }
-    // A style on the retired budget seed: the copy builds a rule. The Recommended pick and a household's own what-if can
-    // hold the same bundle on one slot (the left side), so a stripped run's late result must never render as the kept run's.
+    // A style on the retired budget seed: the copy builds a rule. One bundle asked both ways on one slot: a stripped run's
+    // late result must never render as the kept run's.
     const style = { style: 'floor-and-ceiling', lowerShare: 0.15, upperShare: 0.2 } as const
     const styled = spine({ ...DEV_SEEDS.budget, spendingStyle: style })
     const kept = runOf(whatIfRunFor(styled, SEED, [x], BALANCES_YEAR, true))

@@ -10026,7 +10026,8 @@ test.describe(`The what-if rules line at his window (${REAL.width}×${REAL.heigh
 // docs/plans/features/reacting-spending-build-spec.md, R23 and U9. On the two all-retired rule seeds at his window each page
 // that draws a run (Snapshot's ring card, Cash Flows, Social Security, Stress Test, Health Care, Tax → Calibration) shows
 // the one line naming the rule and the place, visible and unclipped; on `retired` (no style) none does. The vault plant
-// `recbudgetguardrails` lands on Probability's Recommended half, whose row stands in a rule row's seat. Still working
+// `recbudgetguardrails` lands on Probability's Recommended half, which reads with the plan's own rule as a kept what-if
+// does, under it that its ranking left the rule out; Apply opens on that reading. Still working
 // (`dateguardrails`): Snapshot's line names the date's place, and Odds by stop year's notes say each bar is as entered.
 // Snapshot's frame held before the line (the caveat at 518.8 and 561.8 of 731, b9-98's readings), so it is asserted.
 const U9_PAGES = [
@@ -10108,14 +10109,25 @@ test.describe(`Gap 9's U9 · R23's line at his window (${REAL.width}×${REAL.hei
     }
   })
 
-  test('?vault=recbudgetguardrails: Probability’s Recommended half carries the row in a rule row’s seat (KTD10)', async ({ page }) => {
+  test('?vault=recbudgetguardrails: Probability’s Recommended half reads with the plan’s Guardrails, says its ranking did not, and Apply puts it in the plan', async ({ page }) => {
     test.setTimeout(FINAL_TIER_MS + 120_000)
     await gotoVaultFinal(page, 'recbudgetguardrails')
     await toProbability(page, 'recbudgetguardrails')
+    await awaitLeftRuleLanded(page, slots.probabilityRuleRow(copy.spendStyleGuardrails, ''))
     const row = page.locator('[data-half="alternative"] [data-row-kind="rule-scope"]')
     await assertRuleLineShown(page, row, 'recbudgetguardrails Recommended half')
-    await expect(row).toHaveText(slots.probabilityRuleRecommendedRow(copy.spendStyleGuardrails))
-    await expect(page.locator('[data-half="compared"] [data-row-kind="rule"]'), 'your plan keeps its own rule row').toHaveCount(1)
+    await expect(row).toHaveText(slots.savedPickRankedWithout(copy.spendStyleGuardrails))
+    await assertRuleFrameAfterLanding(page, 'recbudgetguardrails Recommended')
+    // Apply: open on the landed reading, and the plan takes the pick (its own bar reads what the pick's read).
+    const bar = (side: string) => page.locator(`[data-half="${side}"] .highcharts-data-label text`).first()
+    const picked = await bar('alternative').textContent()
+    expect(picked, '[test setup] the pick’s bar differs from your plan’s').not.toBe(await bar('compared').textContent())
+    await page.getByRole('button', { name: copy.trayHandle, exact: true }).click()
+    const apply = page.locator('#b9-action-items').getByRole('button', { name: copy.workbenchRailApply, exact: true })
+    await expect(apply, 'Apply is open once the run has landed').toHaveAttribute('aria-disabled', 'false')
+    await apply.click()
+    await expect(page.locator('[data-tray-words]')).toHaveText(copy.workbenchRailApplyDoneRec)
+    await expect(bar('compared'), 'your plan now holds the pick').toHaveText(picked!, { timeout: FINAL_TIER_MS })
   })
 
   test('?seed=dateguardrails: Snapshot’s line names the date’s place on Probability; Odds by stop year says each bar is without the rule; Blueprint → Goals carries the line', async ({ page }) => {

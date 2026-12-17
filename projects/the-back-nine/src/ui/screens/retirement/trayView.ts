@@ -20,14 +20,16 @@
  * changes nothing is ever held). A row is CHANGED when the pending bundle holds its lever: three cues on the box (blue-ink
  * words on the pale blue box, medium weight, a 2 px left bar), and its own "back to the plan".
  *
- * NO LEAN WORDS (R20): nothing here says a change helps or costs; the left half's counts say what it does.
+ * NO LEAN WORDS (R20): nothing here says a change helps or costs; the left half's counts say what it does. The one
+ * exception compares two counts the page prints: Recommended, where it reads lower than your plan with the household's
+ * spending style ({@link pickReadsLower}), since its ranking was made without it.
  */
 import { applyBundle, oneTimeLeverChanges } from '@intake/whatIf'
 import { nominalDeflator } from '@intake/priceFrame'
 import { acaPricedForRun, buildControlPreviewParams, healthcarePriced, isDateRoute, KIND_TO_BUCKET, medicareOnlyPriced, pricedStateForRun, spineMedicarePriced } from '@intake/intakeMap'
 import { linePlanHasLineYear, offeredConversionLines } from '@intake/conversionLines'
 import { rothPlanMissingField, rothPlanWindowMissingField } from '@intake/rothPlan'
-import type { ScenarioDraft } from '@store/memoryModel'
+import type { ModelAnswer, ScenarioDraft } from '@store/memoryModel'
 import { isMedicareLine, isRothLinePlan, MARKETPLACE_LIMIT_LINE, sameRothConversionPlan } from '@shared/model'
 import type { BudgetLineItem, ConversionLine, BudgetTier, DrawdownOrderKey, DrawdownPolicy, InheritedPace, RothConversionLinePlan, RothConversionPlan, SpendingStyleV15, WhatIfBudgetLineV6, WhatIfLeverKind, WhatIfLeverV6 } from '@shared/model'
 import { canonicalIdentityToken } from '@shared/model'
@@ -60,6 +62,9 @@ import {
   type RailOffers,
 } from '../../workbench/railChrome'
 import { tablePerson } from '../../workbench/tableRun'
+import { headlineReadingFor, type WhatIfReading, type WhatIfSlotView } from '../../workbench/whatIfRun'
+import { readingCount, readingText } from '../../readingCount'
+import { styleName } from '../../spendingStyleName'
 import { conversionLineChoice, conversionLineDetail, conversionLineName, heldLineWindow, lineAbsentRuns, linePlanOf, type CommittedPlanRows } from '../../rothLinePlan'
 import { yieldEstimateFlags } from '../../yieldEstimateFlag'
 
@@ -1164,6 +1169,21 @@ export type TrayApply =
   | { readonly kind: 'open'; readonly words?: string }
   | { readonly kind: 'shut'; readonly words?: string }
 
+/** Recommended's sentence beside Apply: B9 ranked the pick without the household's spending style, so with it the pick can
+ *  read lower than your plan does. It compares the two counts their rows print (`readingCount`), so equal printed counts
+ *  say nothing; and it says nothing until the pick's own run has landed on the shown answer, or where either side's style
+ *  was not read. `view`: the side that shows Recommended. */
+export function pickReadsLower(answer: ModelAnswer, view: WhatIfSlotView | null): string | undefined {
+  const plan = headlineReadingFor(answer)
+  if (plan?.kind !== 'retired' || view?.kind !== 'shown' || view.many.kind !== 'ready' || view.many.updating) return undefined
+  const rule = view.many.value.extras?.rule
+  if (rule?.kind !== 'read') return undefined
+  const pick: WhatIfReading = { kind: 'headline', headline: rule.headline }
+  const [its, yours, itsWords, yourWords] = [readingCount(pick), readingCount(plan.ruled), readingText(pick), readingText(plan.ruled)]
+  if (its === null || yours === null || itsWords === null || yourWords === null || its.n >= yours.n) return undefined
+  return slots.savedPickReadsLower(styleName(plan.style), itsWords, yourWords)
+}
+
 /** Apply's face: hidden on a read-only tab (with its words); withheld for a stop year or the mix with `applyState`'s
  *  reasons; waiting for Refresh while the tray holds changes the left half has not run; waiting on the run. */
 export function trayApply(input: {
@@ -1174,6 +1194,8 @@ export function trayApply(input: {
   readonly pendingDiffers: boolean
   readonly current: boolean
   readonly readOnly: boolean
+  /** {@link pickReadsLower}'s sentence, where Recommended is shown and it has one: the first words beside an open Apply. */
+  readonly readsLower?: string
 }): TrayApply {
   if (input.readOnly) return { kind: 'hidden', words: copy.workbenchRailApplyReadOnly }
   if (input.pendingDiffers) {
@@ -1184,9 +1206,10 @@ export function trayApply(input: {
   if (s.kind === 'empty') return { kind: 'shut' }
   if (s.kind === 'withheld') return { kind: 'shut', words: s.words }
   if (s.kind === 'waiting') return { kind: 'shut', words: copy.workbenchRailApplyWaiting }
-  // Beside an open Apply: the rules it puts the plan on (the rules line group's (d)), the left-over note, the one-time
-  // leave-out's delete line (R7) and a move's line, each where it stands.
-  const notes = [s.rulesNote, s.leftOverNote, s.deleteNote, s.moveNote].filter((n): n is string => n !== undefined)
+  // Beside an open Apply: that the pick reads lower than your plan with the household's style, the rules it puts the plan
+  // on (the rules line group's (d)), the left-over note, the one-time leave-out's delete line (R7) and a move's line, each
+  // where it stands.
+  const notes = [input.readsLower, s.rulesNote, s.leftOverNote, s.deleteNote, s.moveNote].filter((n): n is string => n !== undefined)
   return { kind: 'open', ...(notes.length > 0 ? { words: notes.join(' ') } : {}) }
 }
 

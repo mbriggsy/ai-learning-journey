@@ -117,7 +117,7 @@ describe('Gap 9’s U9: R23’s line for each host (ruleScope)', () => {
       `Apart from the answer pinned at the top, every figure on this page uses spending as entered, without Guardrails, ${TABLE_G} ${WHERE_G}`,
     )
     expect(cashFlowsRuleScope(lower, { kind: 'recommended', bundle: [] })).toBe(
-      `Apart from the answer pinned at the top, every figure on this page is the Recommended strategy with spending as entered, without Guardrails. B9 never ranks strategies with a spending rule: under one, a strategy could win just by forcing more cuts. ${WHERE_G}`,
+      'Apart from the answer pinned at the top, every figure on this page is the Recommended strategy with spending as entered, without Guardrails, because each year’s spending with Guardrails and that year’s savings have to come from one run, and that table isn’t built yet. Its reading with Guardrails is under its ring on Retirement → Analysis → Probability, once it is open there. B9 never ranks strategies with a spending rule: under one, a strategy could win just by forcing more cuts.',
     )
     for (const run of [{ kind: 'plan' }, { kind: 'recommended', bundle: [] }] as const) {
       // The file closes with today's words, and so does the page wherever the lead prints no count for the rule.
@@ -241,18 +241,21 @@ describe('Gap 9’s U9: R23’s line for each host (ruleScope)', () => {
       'Every figure in this file is this what-if with spending as entered, without Floor and Ceiling, because each year’s spending with Floor and Ceiling and that year’s savings have to come from one run, and that table isn’t built yet. Its reading with Floor and Ceiling is under its ring on Retirement → Analysis → Probability, once it is open there.',
     )
     expect(cashFlowsRuleScope(a, { kind: 'plan' }, true), 'a form with no file form of its own: the page’s').toBe(cashFlowsRuleScope(a, { kind: 'plan' }))
+    // Recommended's table leaves the rule out for the table's reason, its reading is where a what-if's is, and only its
+    // ranking leaves the rule out for good.
     expect(cashFlowsRuleScope(a, { kind: 'recommended', bundle: [] })).toBe(
-      `Every figure on this page is the Recommended strategy with spending as entered, without Guardrails. B9 never ranks strategies with a spending rule: under one, a strategy could win just by forcing more cuts. ${WHERE_G}`,
+      'Every figure on this page is the Recommended strategy with spending as entered, without Guardrails, because each year’s spending with Guardrails and that year’s savings have to come from one run, and that table isn’t built yet. Its reading with Guardrails is under its ring on Retirement → Analysis → Probability, once it is open there. B9 never ranks strategies with a spending rule: under one, a strategy could win just by forcing more cuts.',
     )
+    expect(cashFlowsRuleScope(headlineAnswer(RETIRED), { kind: 'recommended', bundle: [] }), 'no style: no line').toBeNull()
     expect(cashFlowsRuleScope(a, { kind: 'paired', bundle: [styleLever('none')], whatIfName: 'new what-if', styleOnly: true, recommended: false })).toBe(
       'Your plan and new what-if differ only in how spending reacts to the markets. Both sides of this table are drawn with spending as entered, so no difference shows here: each year’s spending with Guardrails and that year’s savings have to come from one run, and that table isn’t built yet. The reading with Guardrails is under its ring on Retirement → Analysis → Probability.',
     )
     expect(cashFlowsRuleScope(a, { kind: 'paired', bundle: [styleLever(FC)], whatIfName: 'Retire at 62', styleOnly: false, recommended: false })).toBe(
       'Both sides of this table are drawn with spending as entered, without either side’s spending rule, because each year’s spending with a spending rule and that year’s savings have to come from one run, and that table isn’t built yet. Each side’s reading with its rule is under its ring on Retirement → Analysis → Probability.',
     )
-    // Recommended beside your plan (U11 round 1, D6): the table's reason is half of it; Recommended's own reason too.
+    // Recommended beside your plan: both readings are under their rings, and the line closes on the ranking.
     expect(cashFlowsRuleScope(a, { kind: 'paired', bundle: [], whatIfName: 'recommended', styleOnly: false, recommended: true })).toBe(
-      `Both sides of this table are drawn with spending as entered, without Guardrails, because each year’s spending with Guardrails and that year’s savings have to come from one run, and that table isn’t built yet. B9 never ranks strategies with a spending rule: under one, a strategy could win just by forcing more cuts. ${WHERE_G}`,
+      'Both sides of this table are drawn with spending as entered, without Guardrails, because each year’s spending with Guardrails and that year’s savings have to come from one run, and that table isn’t built yet. Each side’s reading with its rule is under its ring on Retirement → Analysis → Probability. B9 never ranks strategies with a spending rule: under one, a strategy could win just by forcing more cuts.',
     )
   })
 
@@ -285,17 +288,17 @@ describe('Gap 9’s U9: no R23 line claims a direction, bar Snapshot’s still-w
     slots.ruleScopePlan(r, slots.ruleScopePlanWhere(r, true), false),
     ...([true, false] as const).map((details) => slots.ruleScopePlan(r, slots.ruleScopeCostsWhere(r, { kind: 'reading', details, costs: details }), true)),
     slots.ruleScopePlan(r, slots.ruleScopePlanWhere(r, true), 'table', true),
-    slots.ruleScopeRecommended(r, slots.ruleScopePlanWhere(r, true), true),
+    slots.ruleScopeRecommended(r, true),
     // The lower count (the councils of 2026-12-16): a grade and a count, never a direction word and never a cause.
     slots.ruleScopePlanLower(r, { kind: 'count', count: '4 of 10', state: 'off track' }),
     slots.ruleScopeStrategies(r, slots.ruleScopePlanWhere(r, true)),
     ...([true, false] as const).flatMap((retired) => ([true, false] as const).flatMap((styled) => [slots.ruleScopeWhatIf(r, retired, styled), slots.ruleScopeWhatIf(r, retired, styled, true)])),
-    slots.ruleScopePaired('new what-if', r, false, slots.ruleScopePlanWhere(r, true), true),
-    slots.ruleScopeRecommended(r, slots.ruleScopePlanWhere(r, true)),
+    slots.ruleScopePaired('recommended', r, false, slots.ruleScopePairedWhere(null), true),
+    slots.ruleScopeRecommended(r),
     slots.ruleScopePaired('new what-if', r, true, slots.ruleScopePairedWhere(r)),
     slots.ruleScopePaired('new what-if', null, false, slots.ruleScopePairedWhere(null)),
     slots.ruleScopePaired('new what-if', r, false, copy.ruleScopeWorkingWhatIf),
-    slots.probabilityRuleRecommendedRow(r),
+    slots.savedPickRankedWithout(r),
     slots.probabilityRuleDateWhatIfRow(r, true),
     slots.probabilityRuleDateWhatIfRow(r, false),
     slots.probabilityRuleOddsNote(r),

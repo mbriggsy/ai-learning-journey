@@ -166,7 +166,7 @@ import { savingsView, type SavingsChart } from '../screens/retirement/savingsVie
 import { confidenceView } from '../screens/retirement/confidenceView'
 import { runOutShare } from '../runOutShare'
 import { ActionItemsTray, type TrayFocus } from '../screens/retirement/ActionItemsTray'
-import { acaCommit, copayHelpReach, discountEndsReach } from '../screens/retirement/trayView'
+import { acaCommit, copayHelpReach, discountEndsReach, pickReadsLower } from '../screens/retirement/trayView'
 import { effectiveStyleToken, keptIdOf, landingPick, nonStyleToken, planRuleDateApart, probabilityView, type LeftPick, type ProbabilityChart, type RightPick } from '../screens/retirement/probabilityView'
 import { cashFlowsRuleScope, planRuleScope, snapshotRuleScope, strategiesRuleScope, type CashFlowsRuleRun } from '../ruleScope'
 import { bundleRuleName, planRuleName } from '../spendingStyleName'
@@ -754,9 +754,9 @@ export default function Shell({
   // A pick that can no longer be made (a deleted kept what-if, a record no longer current) reads your plan.
   const rightPick: RightPick = rightPickState === 'recommended' ? (rightRec !== null ? 'recommended' : 'plan') : rightKept !== undefined ? rightPickState : 'plan'
   const rightBundle = useMemo((): readonly WhatIfLeverV6[] => (rightPick === 'recommended' && rightRec !== null ? rightRec : (rightKept?.levers ?? [])), [rightPick, rightRec, rightKept])
-  // The compare side keeps the spending rule only while it shows a kept what-if, the household's own (map gap 9's KTD10);
-  // the Recommended pick is the solver's own pick, ranked on the plan as entered (R23), and your plan runs nothing.
-  const right = useSlotRun({ snapshot, ...(compareLanes !== undefined ? { lanes: compareLanes } : {}), shown: rightBundle, tag: rightPick, balancesYear: balancesAsOf, keepRule: keptIdOf(rightPick) !== undefined })
+  // The compare side keeps the copy's spending rule on every pick it runs, as the left side does: a kept what-if, and
+  // Recommended, whose ranking alone leaves the rule out. Your plan is the empty bundle, which runs nothing here.
+  const right = useSlotRun({ snapshot, ...(compareLanes !== undefined ? { lanes: compareLanes } : {}), shown: rightBundle, tag: rightPick, balancesYear: balancesAsOf, keepRule: true })
   // ── The plan list drawer (RC5): open or shut (declared with the sheets above: a page change shuts it), the typed name
   // box (kept here, so a close or a page move drops nothing) and what its last write said.
   const [nameBox, setNameBox] = useState<NameBox | null>(null)
@@ -1170,6 +1170,10 @@ export default function Shell({
             : copy.workbenchRailRecRothNone,
         )
       : undefined
+  const recReadsLower = useMemo(
+    () => (trayTab && whatIf.mode === 'recommendation' ? pickReadsLower(snapshot.answer, whatIf.view) : undefined),
+    [trayTab, whatIf.mode, whatIf.view, snapshot.answer],
+  )
   // The date route's crowned lifestyle offset: the run the Roth row's notes describe (the Roth sheet's own read).
   const crownedOffset =
     committedAnswer?.kind === 'date' && committedAnswer.outcome.kind === 'dates' && 'offsetYears' in committedAnswer.outcome.lifestyle
@@ -1269,6 +1273,7 @@ export default function Shell({
         readOnly={readOnly}
         current={whatIfCurrent}
         {...(recWords !== undefined ? { recommendation: recWords } : {})}
+        {...(recReadsLower !== undefined ? { readsLower: recReadsLower } : {})}
         hidden={trayHidden}
         onHidden={setTrayHidden}
         awaiting={trayAwaiting}

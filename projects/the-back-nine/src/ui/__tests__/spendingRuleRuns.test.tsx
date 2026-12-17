@@ -2,15 +2,15 @@
 /**
  * THE CROSS-BUILDER TEST (map gap 9, `docs/plans/features/reacting-spending-build-spec.md`, KTD10, R10, R23; U5 step 7):
  * for a plan that HOLDS a spending style, each run the app builds from the draft, and whether it carries the rule. A run
- * carries it only where its reading is shown: the headline, every date candidate, and on the retired route the tray's
- * what-if and a kept what-if on Probability's compare side (on the date route a what-if side shows no rule reading, R12, so
- * its run is stripped whatever its caller asks). Every other run is the plan as entered: the solve (whose fingerprint must EQUAL the same
- * plan's without the style, so choosing a style never marks a saved recommendation out of date), Stress Test's copies,
+ * carries it only where its reading is shown: the headline, every date candidate, and on the retired route both sides of
+ * Probability, whatever they show: the tray's what-if, a kept what-if, and Recommended (on the date route a what-if side
+ * shows no rule reading, R12, so its run is stripped whatever its caller asks). Every other run is the plan as entered: the
+ * solve (nothing of the style anywhere in its request, and a fingerprint that must EQUAL the same plan's without the style,
+ * so choosing a style never marks a saved recommendation out of date), Stress Test's copies,
  * the Social Security comparison, Tax Strategies' slots, Cash Flows' own slot, the rows-only reader (the copay gate,
- * calibration's run without conversions), the copay count, the conversion counter, the health line's plan run, every
- * table lane (the plan's own and a kept copy's alike) and the Recommended pick on either side. And since U8 the RULE
- * LANE (KTD8): present, keeping the side's own rule, on a carried side (the plan, the tray's what-if, a kept what-if),
- * and absent on every other run.
+ * calibration's run without conversions), the copay count, the conversion counter, the health line's plan run and every
+ * table lane (the plan's own and a kept copy's alike). And since U8 the RULE LANE (KTD8): present, keeping the side's own
+ * rule, on a carried side (the plan, the tray's what-if, a kept what-if, Recommended), and absent on every other run.
  *
  * Each run is read THROUGH ITS OWN CALLER where a test can reach it (insight 093: a test of the shared strip proves
  * nothing about a caller that forgot to call it): the store's two runs through `createMemoryModel` over the app's own
@@ -60,6 +60,7 @@ import type {
 import type { TableLanes } from '../shell/Shell'
 import { PAGES, RoutedShell } from '../shell/__tests__/routedShell'
 import type { RailRecommendation } from '../workbench/useWhatIf'
+import { recommendationBundle } from '../workbench/railChrome'
 import { whatIfRunFor, type CopyRun, type WhatIfSlotLanes } from '../workbench/whatIfRun'
 import { stressRunFor } from '../workbench/stressRun'
 import { tableRunFor } from '../workbench/tableRun'
@@ -338,6 +339,45 @@ const ROWS: readonly Row[] = [
       return sideRequests(right).many
     },
   },
+  {
+    run: 'the Recommended pick on the left, as Probability lands on it',
+    carries: true,
+    rule: RULE_OF(RETIRED_HOLD),
+    requests: async () => {
+      const { left } = mountShell({ record: RECORD, current: true })
+      await waitFor(() => expect(left.many.request, '[test setup] the record ran on landing').toHaveBeenCalled())
+      expect(left.many.request.mock.calls[0]![0].params.drawdownPolicy, '[test setup] the run is the record’s').toBe('custom')
+      return sideRequests(left).many
+    },
+  },
+  {
+    run: 'the Recommended pick on the compare side',
+    carries: true,
+    rule: RULE_OF(RETIRED_HOLD),
+    requests: async () => {
+      const { right } = mountShell({ record: RECORD, current: true })
+      // The left lands on the Recommended pick; take it back to a new what-if, so the right picker offers it.
+      await pick(copy.probabilityPickerLabel, copy.probabilityPickNew)
+      await pick(copy.probabilityComparedLabel, copy.probabilityPickRecommended)
+      await waitFor(() => expect(right.many.request, '[test setup] the right side ran the record').toHaveBeenCalled())
+      expect(right.many.request.mock.calls.at(-1)![0].params.drawdownPolicy, '[test setup] the run is the record’s').toBe('custom')
+      return sideRequests(right).many
+    },
+  },
+  {
+    // Retirement Details offers the rule's chart on this side from it.
+    run: 'the Recommended pick’s rule lane, both futures on the rule track',
+    carries: true,
+    rule: RULE_OF(RETIRED_HOLD),
+    requests: async () => {
+      const { left } = mountShell({ record: RECORD, current: true })
+      await waitFor(() => expect(left.ruleRough.request, '[test setup] the record asked its rule lane').toHaveBeenCalled())
+      const rule = sideRequests(left).rule
+      expect(rule.map((r) => r.options?.ledgerTrack), 'on the rule track').toEqual(['rule', 'rule'])
+      expect(rule.map((r) => r.params.drawdownPolicy), '[test setup] the runs are the record’s').toEqual(['custom', 'custom'])
+      return rule.map((r) => r.params)
+    },
+  },
   // ── The plan as entered ──
   {
     // Gap 9's U7 (R12): no what-if side shows a rule reading on the date route, so the one core strips the pass there
@@ -353,7 +393,8 @@ const ROWS: readonly Row[] = [
       const styled = buildSolveRequest({ ...RETIRED_BUDGET, chosenGoal: 'leave-more' }, TODAY)
       const plain = buildSolveRequest({ ...DEV_SEEDS.budget, chosenGoal: 'leave-more' }, TODAY)
       if (typeof styled === 'string' || typeof plain === 'string') throw new Error(`[test setup] the budget seed builds a solve request: ${String(styled)}`)
-      expect(JSON.stringify(styled).includes('spendingRule'), 'nowhere in the request').toBe(false)
+      // Nowhere in the request, under any name the style goes by: the draft's, the run's, or its hold figure's.
+      expect(JSON.stringify(styled), 'nothing of the style').not.toMatch(/spendingRule|spendingStyle|guardrails|floor-and-ceiling|holdFigure|heldMedical/i)
       const fingerprint = (r: typeof plain) => solverRunFingerprint(r.base, r.candidates, r.ranking, { seedA: r.seedA, tieTolerance: r.tieTolerance })
       expect(fingerprint(styled), 'the fingerprint is the unstyled plan’s').toBe(fingerprint(plain))
       return [styled.base]
@@ -369,29 +410,6 @@ const ROWS: readonly Row[] = [
           return [run.many.params, ...lanesOf(run)]
         }),
       ),
-  },
-  {
-    run: 'the Recommended pick on the left, as Probability lands on it',
-    carries: false,
-    requests: async () => {
-      const { left } = mountShell({ record: RECORD, current: true })
-      await waitFor(() => expect(left.many.request, '[test setup] the record ran on landing').toHaveBeenCalled())
-      expect(left.many.request.mock.calls[0]![0].params.drawdownPolicy, '[test setup] the run is the record’s').toBe('custom')
-      return sideRequests(left).many
-    },
-  },
-  {
-    run: 'the Recommended pick on the compare side',
-    carries: false,
-    requests: async () => {
-      const { right } = mountShell({ record: RECORD, current: true })
-      // The left lands on the Recommended pick; take it back to a new what-if, so the right picker offers it.
-      await pick(copy.probabilityPickerLabel, copy.probabilityPickNew)
-      await pick(copy.probabilityComparedLabel, copy.probabilityPickRecommended)
-      await waitFor(() => expect(right.many.request, '[test setup] the right side ran the record').toHaveBeenCalled())
-      expect(right.many.request.mock.calls.at(-1)![0].params.drawdownPolicy, '[test setup] the run is the record’s').toBe('custom')
-      return sideRequests(right).many
-    },
   },
   {
     run: 'every table lane: the plan’s own, and the tray’s and a kept what-if’s even where their many-futures run keeps the rule',
@@ -430,7 +448,7 @@ const ROWS: readonly Row[] = [
     carries: false,
     requests: async () => {
       expect(slotChoices()).toEqual({
-        'rightPick': 'keptIdOf(rightPick) !== undefined',
+        'rightPick': 'true',
         "'cash-flows'": 'false',
         "'tax-winner'": 'false',
         "'tax-baseline'": 'false',
@@ -476,11 +494,12 @@ describe('the rule lane is absent on every run that does not carry the rule (U8,
     }
   })
 
-  it('the Recommended pick’s slot asks no rule lane (the solver’s own pick shows no rule)', async () => {
-    const { left } = mountShell({ record: RECORD, current: true })
-    await waitFor(() => expect(left.many.request, '[test setup] the record ran on landing').toHaveBeenCalled())
-    expect(left.ruleSteady.request).not.toHaveBeenCalled()
-    expect(left.ruleRough.request).not.toHaveBeenCalled()
+  it('on a plan with no style, Recommended’s whole run, its key included, is one run whether or not it asks to keep the rule', () => {
+    const bundle = recommendationBundle(RECORD)!
+    const run = whatIfRunFor(spine(DEV_SEEDS.retired), SEED, bundle, BALANCES_YEAR, true)
+    expect(run).toEqual(whatIfRunFor(spine(DEV_SEEDS.retired), SEED, bundle, BALANCES_YEAR, false))
+    expect(run.key).not.toContain('|rule')
+    expect('rule' in run, 'no rule lane').toBe(false)
   })
 })
 

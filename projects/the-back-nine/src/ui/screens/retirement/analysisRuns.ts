@@ -47,9 +47,9 @@ export interface RunSide {
   /** The side's spending rule (map gap 9's U8): the settings its rule lane runs and that lane's rows, present only where
    *  the side's run carries a rule. Retirement Details offers the rule's chart from it; no other tab reads it. */
   readonly rule?: SideRule
-  /** The rule this side's bundle holds (gap 9's U9, D5: its copy's style, Recommended's included, whether or not its
-   *  run carries the rule; never `rule`, which is absent for an unbuilt style, Recommended and every still-working
-   *  what-if), with whether the side is Recommended. Absent where the side's copy keeps pace with inflation. */
+  /** The rule this side's bundle holds (gap 9's U9, D5: its copy's style, whether or not its run carries the rule; never
+   *  `rule`, which is absent for an unbuilt style and every still-working what-if), with whether the side is Recommended.
+   *  Absent where the side's copy keeps pace with inflation. */
   readonly holds?: SideHolds
 }
 
@@ -515,7 +515,7 @@ export function ruleScopeNotes(input: Pick<AnalysisInput, 'styleOnly' | 'styleAn
   if (ruleScopeLead(input, sides) !== undefined) return []
   // Your plan's side holds the same rule as the other (U10's second read, C-W4): the line names both sides' basis, never
   // the what-if's alone (the plan's lines read as drawn with the rule). Beside Recommended, which takes your plan's rule,
-  // the same: both sides named, with Recommended's reason (KTD10; U11 round 1, D1).
+  // the same: both sides named, then that the ranking leaves the rule out (KTD10; U11 round 1, D1).
   const planHolds = sides.find((s) => s.plan === true)?.holds
   return sides.flatMap((s) => {
     if (s.holds === undefined || s.plan === true) return []
@@ -564,9 +564,9 @@ export function ruleScopeLead(input: Pick<AnalysisInput, 'styleOnly' | 'styleAnd
   if (sides.length !== 2 || input.styleOnly !== null || input.styleAndOther !== true || !sides.some((s) => s.holds !== undefined)) return undefined
   const working = input.working === true
   const [a, b] = sides as readonly [ReadySide, ReadySide]
-  // Where each side's reading is: the sides whose own run reads a rule (never Recommended's), each under its ring; the
-  // left side on your plan's reading is named as the ring that reads your plan (its picker names the new what-if).
-  const read = sides.filter((s) => s.holds !== undefined && !s.holds.recommended)
+  // Where each side's reading is: the sides whose own run reads a rule, each under its ring; the left side on your plan's
+  // reading is named as the ring that reads your plan (its picker names the new what-if).
+  const read = sides.filter((s) => s.holds !== undefined)
   const place = (s: ReadySide): string => (s.id === 'alternative' && s.plan === true ? copy.probabilityRuleSideAsPlan : s.title)
   const where: Parameters<typeof slots.analysisStylePair>[2] = working
     ? read.some((s) => s.plan !== true)

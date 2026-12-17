@@ -390,6 +390,14 @@ Every screen unit loads `back-nine-design`; U10 also loads `dataviz`. Each unit 
   - An unstyled plan's slot keys are unchanged.
 - **Verification:** Apply pressed in the browser on `recbudgetguardrails`. Then one reading outside the repo: the solver's own pick on `budgetguardrails`, `floorceiling`, and `healthgap` with Guardrails at the default and at a typed 6%, its count with the style beside your plan's. The evidence so far is hand-built mixes, so nobody knows whether "reads lower than your plan" is rare or usual. The answer goes in the register and in that session's close, with the one line that tells Briggsy his law "objective and headline are one number" now has this exception.
 
+**As built (b9-119).** The tray's slot, Apply's key and the compare slot each turn tests red when stripped alone; the built solve request holds nothing of the style, in the tests and on four real solves. Apply was pressed on `recbudgetguardrails` and on `healthgap` at 6%: it opened once the run landed and changed the plan. Every sentence before and after is in `b9-119-u4\report.txt`; the words that had no ruling are in the ruling, after U3's.
+
+- **The reading:** the solver's pick reads lower than the plan with the style on one household of four, `healthgap` at a typed 6% (7 of 10 against 8; 65.0% against 76.0%). On `budgetguardrails`, `floorceiling` and `healthgap` at the default start the printed counts are equal. All on "Leave more behind"; the register's Tier 3 entry holds the table.
+- **Also touched:** `analysisRuns.ts`, whose pair line named only the sides a rule was read on.
+- **For U5:** `ruleScopeRecommended` still opens "Every figure on this page" under a pinned answer that reads your plan; S23 cures it.
+- **For U6:** `pickReadsLower` (`trayView.ts`) is ready for the cell. Recommended's half already runs past his window below the caveat (its last row at 741.6 with Guardrails, 802.5 with Floor and Ceiling; the caveat at 417.6), so plant S27's price on that half first.
+- **For the cold read:** its caption says "what this what-if spends" under a picker that says "Recommended".
+
 ### U5. Retired: every host of the headline
 
 - **Goal:** Snapshot, the Analysis strip, Cash Flows' pinned answer, the failure page and speech give the ruled answer with its price.

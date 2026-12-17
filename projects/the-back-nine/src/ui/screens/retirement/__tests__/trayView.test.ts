@@ -31,7 +31,8 @@ import { formatCeilingDollar } from '../../../money'
 import type { ModelAnswer } from '@store/memoryModel'
 import type { RunRows } from '../cashFlowsView'
 import { conversionLineChoice } from '../../../rothLinePlan'
-import { planRunOffset } from '../../../workbench/whatIfRun'
+import { headlineExtras, planRunOffset, type WhatIfSlotView } from '../../../workbench/whatIfRun'
+import { STYLED_ENTERED, STYLED_RETIRED, STYLED_WORKING, UNSTYLED } from '../../../__tests__/styledAnswers'
 import { yieldEstimateFlags } from '../../../yieldEstimateFlag'
 import {
   acaCommit,
@@ -47,6 +48,7 @@ import {
   oneTimeCommit,
   orderCommit,
   paceCommit,
+  pickReadsLower,
   rothCommit,
   rothFieldsFor,
   rothModeFor,
@@ -1501,5 +1503,46 @@ describe('the spending style row (map gap 9, the reacting-spending plan’s U6; 
     expect(fc.ok && fc.draft.holdFigureReal).toBe(DEV_SEEDS.floorceiling.holdFigureReal)
     const none = applyBundle(styled, [styleCommit(styled.spendingStyle, 'none')!], BALANCES_YEAR)
     expect(none.ok && 'spendingStyle' in none.draft).toBe(false)
+  })
+})
+
+describe('Recommended beside Apply, where it reads lower than your plan with the household’s spending style', () => {
+  /** The side that shows Recommended, its run landed: the counts of one of the recorded answers, as that run's own. */
+  const landed = (answer: ModelAnswer, updating = false): WhatIfSlotView => {
+    if (answer.kind !== 'headline') throw new Error('[test setup] an all-retired answer')
+    const reading = { kind: 'headline', headline: answer.result.headline } as const
+    const loading = { kind: 'loading' } as const
+    return { kind: 'shown', many: { kind: 'ready', value: { plan: reading, whatIf: reading, extras: headlineExtras(answer.result) }, answerKey: 'k1', updating }, steady: loading, rough: loading, planHealth: loading }
+  }
+  // Each recorded answer's count with its style: better than 9 in 10, 9 of 10, 4 of 10.
+  const top = STYLED_RETIRED.higherToTop.answer
+  const nine = STYLED_RETIRED.higher.answer
+  const four = STYLED_RETIRED.higherHalfRanOut.answer
+
+  it('gives both printed counts, the pick’s first', () => {
+    expect(pickReadsLower(nine, landed(four))).toBe('With your Guardrails, this reads lower than your plan: 4 of 10 against 9 of 10. B9 ranked it without Guardrails.')
+    expect(pickReadsLower(top, landed(nine))).toBe('With your Guardrails, this reads lower than your plan: 9 of 10 against better than 9 in 10. B9 ranked it without Guardrails.')
+    expect(pickReadsLower(STYLED_RETIRED.higherFloorCeiling.answer, landed(nine))).toBe(
+      'With your Floor and Ceiling, this reads lower than your plan: 9 of 10 against better than 9 in 10. B9 ranked it without Floor and Ceiling.',
+    )
+  })
+
+  it('says nothing on equal or higher printed counts, before the pick’s run has landed on this answer, or where a style was not read', () => {
+    expect(pickReadsLower(nine, landed(nine)), 'equal').toBeUndefined()
+    expect(pickReadsLower(four, landed(nine)), 'higher').toBeUndefined()
+    expect(pickReadsLower(nine, null), 'no run').toBeUndefined()
+    expect(pickReadsLower(nine, landed(four, true)), 'an older answer’s run').toBeUndefined()
+    expect(pickReadsLower(nine, landed(STYLED_ENTERED.failed.answer)), 'the pick’s style not read').toBeUndefined()
+    expect(pickReadsLower(STYLED_ENTERED.failed.answer, landed(four)), 'your plan’s style not read').toBeUndefined()
+    expect(pickReadsLower(UNSTYLED.retired, landed(UNSTYLED.retired)), 'no style').toBeUndefined()
+    expect(pickReadsLower(STYLED_WORKING.sooner.answer, landed(four)), 'still working').toBeUndefined()
+  })
+
+  it('stands first beside an open Apply, and never beside a shut or a hidden one', () => {
+    const LOWER = 'With your Guardrails, this reads lower than your plan: 7 of 10 against 8 of 10. B9 ranked it without Guardrails.'
+    const ask = { draft: DEV_SEEDS.budgetguardrails, balancesYear: BALANCES_YEAR, committed: [{ kind: 'withdrawal-order', policy: 'pre-tax-first' }] as readonly WhatIfLeverV6[], pendingDiffers: false, readsLower: LOWER }
+    expect(trayApply({ ...ask, current: true, readOnly: false })).toEqual({ kind: 'open', words: LOWER })
+    expect(trayApply({ ...ask, current: false, readOnly: false })).toEqual({ kind: 'shut', words: copy.workbenchRailApplyWaiting })
+    expect(trayApply({ ...ask, current: true, readOnly: true })).toEqual({ kind: 'hidden', words: copy.workbenchRailApplyReadOnly })
   })
 })

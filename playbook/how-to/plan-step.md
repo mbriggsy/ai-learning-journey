@@ -7,6 +7,7 @@ The second play on the [front door](../README.md#2-plan-deepen-check-then-read-t
 - **For sizable work** (new logic, or work that takes more than one session: [the full line](../principles.md#how-we-work)), after the brief and before the build. Claude starts it without being asked, and START HERE names it until it has run.
 - **When you ask:** "plan <the work>".
 - **In a fresh session.** A session keeps the plugin version it started with, and the plugin updates itself ([landmines: the CE plugin](../docs/landmines.md#the-ce-plugin)).
+- **Across two sessions, from the start.** Research, the write and the deepening can fill most of one session's window, so the check and the three readers may go to the next session, and a session already well into its window hands the plan step on instead of starting it. Every helper writes its report to a file and replies in about five lines; Claude opens a report only when its gist could change a decision.
 
 ## What Claude asks `ce-plan` for, every time
 

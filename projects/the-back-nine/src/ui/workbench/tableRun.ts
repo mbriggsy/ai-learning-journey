@@ -17,6 +17,7 @@
  */
 import { buildTableBase, workingYearLeftOverShownState, type AccountSources, type TableBase } from '@intake/intakeMap'
 import { workingYearStateTaxReading } from '@intake/workingYearQuote'
+import { enteredStopOf, type EnteredStop } from '@intake/stopYears'
 import { LEFT_OVER_CARRIES, type LeftOverShownState } from '@intake/workingYearLeftOverState'
 import { steadyFuture } from '@engine/simulate'
 import { roughFuture } from '@engine/reference/roughSequence'
@@ -26,11 +27,12 @@ import type { EngineRunRequest } from '@store/runLanes'
 import type { ModelAnswer } from '@store/memoryModel'
 import { kindLabel } from '@intake/accountKinds'
 import { lineDisplayName } from '@intake/budgetLines'
-import { isRothLinePlan, planAsEntered, type AccountKind, type ConversionLine, type EnteredAccount, type NamedFuture, type OneTimeInflowKind, type SimulationParams, type SpendingRule, type WorkingYearLeftOverKind, type WorkingYearStateTaxReading } from '@shared/model'
+import { isRothLinePlan, planAsEntered, type AccountKind, type ConversionLine, type EnteredAccount, type NamedFuture, type OneTimeInflowKind, type SimulationParams, type SpendingRule, type SpendingStyleKind, type WorkingYearLeftOverKind, type WorkingYearStateTaxReading } from '@shared/model'
 import { lineYearAbsences, type LineAbsence } from '@intake/conversionLines'
 import type { ScenarioDraft } from '@store/memoryModel'
 import type { LongevityPerson } from '@engine/longevity'
-import { copy, slots } from '../copy'
+import { copy, slots, type EnteredStopWords } from '../copy'
+import { styleName } from '../spendingStyleName'
 
 export type TableView = 'steady' | 'rough'
 
@@ -83,6 +85,11 @@ export interface TableMeta {
   /** Beside `stopYear`: the answer's own stop (the band's, or the window top) or a what-if's stop-year lever
    *  (`buildTableBase`'s `stopFrom`), so the heading names a lever's year as the what-if's, never the answer's date. */
   readonly stopFrom?: 'answer' | 'lever'
+  /** Beside `stopYear`, where the plan holds a spending style and that year is not the answer's own date read with it: why
+   *  the run stops there ({@link EnteredStop}), and the PLAN's style, since the year came from the plan's answer. A what-if
+   *  that drops the style, or tries another, still stops at the plan's entered year. PRESENT only then, so an unstyled
+   *  plan's meta is what it was; absent on a stop-year lever, whose own sentence names its year. */
+  readonly enteredStop?: PlanEnteredStop
   /** The W step's state-tax reading (`workingYearStateTaxReading`, the money picture's own): what the pay check's
    *  income tax holds, and whether the state's tax on pay sits in the household's figure for a working year. */
   readonly stateTaxReading: WorkingYearStateTaxReading
@@ -121,6 +128,19 @@ export interface TableMeta {
    *  loan cell holds what was still owed, paid at once, and Cash Flows' loan note says so. PRESENT only then. */
   readonly loanPaidOffEarly?: true
 }
+
+/** {@link TableMeta.enteredStop}: why the run stops in its year, and the plan's style that puts the answer's date elsewhere. */
+export interface PlanEnteredStop extends EnteredStop {
+  readonly style: SpendingStyleKind
+}
+
+/** {@link TableMeta.enteredStop} as the stop sentences take it: the kind, and the plan's style by name; null where the run's
+ *  year is the answer's own. */
+export const enteredStopWords = (stop: PlanEnteredStop | null | undefined): EnteredStopWords | null => (stop == null ? null : { kind: stop.kind, rule: styleName(stop.style) })
+
+/** On a run that spends the essentials alone (`track` 'floor'): the answer's date is figured on that level too. False where
+ *  the plan's spending style finds a date on the full budget, so no line may credit the essentials with the answer's date. */
+export const answerOnEssentials = (meta: Pick<TableMeta, 'enteredStop'>): boolean => meta.enteredStop?.kind !== 'essentials'
 
 /** A line plan's line and why each sim year of the run has no such line ({@link TableMeta.lineAbsences}). */
 export interface TableLineAbsences {
@@ -358,7 +378,21 @@ export function tableRunFor(answer: ModelAnswer): TableRun {
   const draft = answer.draft
   const base = buildTableBase(draft, answer.kind === 'date' ? answer.outcome : undefined, 'entered')
   if (base.kind === 'withheld') return { kind: 'withheld', reason: base.reason }
-  return { kind: 'run', key: answerKey(answer), ...tableRequestsOn(draft, base, draft) }
+  const requests = tableRequestsOn(draft, base, draft)
+  return { kind: 'run', key: answerKey(answer), ...requests, meta: withEnteredStop(requests.meta, answer) }
+}
+
+/**
+ * A run's meta with {@link TableMeta.enteredStop} on it, read off the PLAN's committed answer: its date outcome and its
+ * own draft's style, never a copy's (a what-if that drops the style keeps the plan's year, and the reason for it). The
+ * plan's table and every copy's (`copyRunFor`) take it here. Not in {@link tableRequestsOn}: the weekly identity recorder
+ * reads that function's meta whole, so a field added there would move its record.
+ */
+export function withEnteredStop(meta: TableMeta, answer: ModelAnswer): TableMeta {
+  if (answer.kind !== 'date' || answer.outcome.kind !== 'dates' || meta.stopYear === undefined || meta.stopFrom === 'lever') return meta
+  const style = answer.draft.spendingStyle?.style
+  const stop = enteredStopOf(answer.outcome)
+  return style === undefined || stop === null ? meta : { ...meta, enteredStop: { ...stop, style } }
 }
 
 /**
@@ -369,6 +403,9 @@ export function tableRunFor(answer: ModelAnswer): TableRun {
  * (build 2's whole-file review, round 1, A3). Where the two drafts are different objects (a what-if's copy) and read
  * different shown states under a stored "All of it" the plan does not carry, the meta says so
  * (`leftOverPlanKeepsNone`, round 2): the plan's table passes one draft twice, so its meta never gains the key.
+ *
+ * The weekly identity recorder (`scripts/engine-sweep/record.ts`) reads this meta whole: a fact that is only a page's words
+ * goes on it after, in {@link withEnteredStop}.
  */
 export function tableRequestsOn(
   draft: ScenarioDraft,

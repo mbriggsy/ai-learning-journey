@@ -39,7 +39,7 @@ import { copy, slots } from '../../copy'
 import { offsetFromAge, type TimeAxis } from '../../displaySettings'
 import { formatDeltaDollar, mmAxisFormatterFor } from '../../money'
 import { ringFace } from '../../ringReading'
-import { tablePerson, type TableMeta, type TablePerson } from '../../workbench/tableRun'
+import { answerOnEssentials, enteredStopWords, tablePerson, type TableMeta, type TablePerson } from '../../workbench/tableRun'
 import type { WhatIfReading } from '../../workbench/whatIfRun'
 import { lifespansLine } from '../../workbench/yearTableChrome'
 import { compactDollars } from '../tax/summaryView'
@@ -304,6 +304,8 @@ export interface ClaimsNotesInput {
   /** R23's line (gap 9's U9), where the plan holds a spending style: every strategy is your plan with spending as
    *  entered (ranking claim ages under a rule rewards the one that forces more cuts). Null or absent with none. */
   readonly ruleClause?: string | null
+  /** That style's name: the odds on the page are your plan's without it, and say so beside each count. Null with none. */
+  readonly rule: string | null
 }
 
 /** On a plan built in an earlier year, the one line that its ages and years are as of that year (the page speaks the
@@ -312,10 +314,15 @@ const asOfLine = (startCalendarYear: number, planClockYears: number): string[] =
 
 function runNotes(meta: TableMeta, planClockYears: number): string[] {
   const out = [lifespansLine(meta.people, false)]
-  if (meta.route !== 'spine' && meta.stopYear !== undefined) out.push(meta.route === 'no-date' ? slots.claimsWorkStopsNoDate(meta.stopYear) : slots.claimsWorkStops(meta.stopYear))
+  if (meta.route !== 'spine' && meta.stopYear !== undefined) {
+    // Every strategy stops in the plan's entered year: said by what it is where the plan's spending style puts the answer's
+    // own date elsewhere.
+    const stop = enteredStopWords(meta.enteredStop)
+    out.push(stop !== null ? slots.enteredStop('claims', meta.stopYear, stop) : meta.route === 'no-date' ? slots.claimsWorkStopsNoDate(meta.stopYear) : slots.claimsWorkStops(meta.stopYear))
+  }
   // A floor-keyed band: the steady rows (and every ran-out line and "No lifetime total" read from them) are the
   // essentials-only pass once work stops, said as Health Care and Cash Flows say it.
-  if (meta.track === 'floor') out.push(copy.claimsFloorTrack)
+  if (meta.track === 'floor') out.push(answerOnEssentials(meta) ? copy.claimsFloorTrack : copy.claimsFloorTrackAlone)
   out.push(...asOfLine(meta.startCalendarYear, planClockYears))
   return out
 }
@@ -526,7 +533,7 @@ export type ClaimsSummaryView =
     }
 
 export function claimsSummaryView(input: ClaimsSummaryInput): ClaimsSummaryView {
-  const { choices } = input.notes
+  const { choices, rule } = input.notes
   const fixedNotes = [...choices.fixed, ...choices.coincide]
   const strategies = choices.strategies
   const got = readyOrWords(strategies.map((s) => input.rows[s.id]))
@@ -550,7 +557,7 @@ export function claimsSummaryView(input: ClaimsSummaryInput): ClaimsSummaryView 
     const odds = oddsWords(reading.reading, r.meta.startCalendarYear)
     const figure = total === null ? copy.claimsNoTotal : slots.claimsFigure(formatDeltaDollar(total))
     const compactFigure = total === null ? copy.claimsNoTotal : slots.claimsFigure(compactDollars(total))
-    return { id: s.id, name: s.label, total, figure, compactFigure, odds, role: s.id === 'plan' ? 'compared' : 'alternative', point: slots.claimsBarPoint(s.label, figure, odds) }
+    return { id: s.id, name: s.label, total, figure, compactFigure, odds, role: s.id === 'plan' ? 'compared' : 'alternative', point: slots.claimsBarPoint(s.label, figure, odds, rule) }
   })
   const totals = bars.flatMap((b) => (b.total === null ? [] : [b.total]))
   const lattice = niceLattice(Math.max(1, ...totals))
@@ -573,12 +580,12 @@ export function claimsSummaryView(input: ClaimsSummaryInput): ClaimsSummaryView 
     heroLine: top === null ? '' : slots.claimsSummaryLine(leadPhrase, leaders.length, totals.length < bars.length),
     oddsLine:
       leaders.length === 1 && leaders[0]!.id !== 'plan' && planBar !== undefined
-        ? slots.claimsSummaryOdds(leaders[0]!.odds, planBar.odds)
+        ? slots.claimsSummaryOdds(leaders[0]!.odds, planBar.odds, rule)
         : planBar !== undefined
-          ? slots.claimsSummaryOddsPlan(planBar.odds)
+          ? slots.claimsSummaryOddsPlan(planBar.odds, rule)
           : '',
     description: copy.claimsBarsDescription,
-    side: [copy.claimsOddsNote, ...(floorPass ? [copy.snapshotRingEssentialsNote] : []), ...fixedNotes],
+    side: [rule === null ? copy.claimsOddsNote : slots.claimsOddsNoteWithout(rule), ...(floorPass ? [copy.snapshotRingEssentialsNote] : []), ...fixedNotes],
     notes,
     updating: ready.some((r) => r.updating) || shownReadings.some((r) => r.updating),
   }

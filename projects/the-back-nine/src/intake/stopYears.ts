@@ -53,3 +53,36 @@ export function stopYearsOf(outcome: Extract<DateSearchOutcome, { kind: 'dates' 
   if (ruled !== null) return { kind: 'years', entered, headline: { offsetYears: ruled, track: 'full', found: true } }
   return { kind: 'years', entered, headline: entered.track === 'floor' ? entered : WINDOW_TOP }
 }
+
+/** Why the entered year stands apart from the answer the household reads: one word for each thing a page can say of it. */
+export type EnteredStopKind =
+  /** The full budget's date as entered; with the style the date is another year, or there is none. */
+  | 'without'
+  /** No date as entered on either track, and one with the style: the entered year is the window's last, never a date. */
+  | 'only-with'
+  /** As entered only the essentials have a date, and the style has one on the full budget. */
+  | 'essentials'
+
+export interface EnteredStop {
+  readonly kind: EnteredStopKind
+  /** The style's date is another year than the entered one, so a page drawn at the entered year never shows it. */
+  readonly styleDatedElsewhere: boolean
+}
+
+/**
+ * What a page drawn at the entered year has to say of that year, or null where it is simply the answer's own ("the year your
+ * answer's date gives", or the window's last where there is none): no style, one whose date could not be read, one date
+ * both ways, no date either way, or a headline that is the essentials' own date.
+ *
+ * Decided off the two years alone, so a page and the headline can never part on it. `essentials` stands on one year too:
+ * the two dates then spend different money in it.
+ */
+export function enteredStopOf(outcome: Extract<DateSearchOutcome, { kind: 'dates' }>): EnteredStop | null {
+  const years = stopYearsOf(outcome)
+  if (years.kind === 'band-missing') return null
+  const { entered, headline } = years
+  const elsewhere = entered.offsetYears !== headline.offsetYears
+  const apart = elsewhere || entered.track !== headline.track || entered.found !== headline.found
+  if (!apart) return null
+  return { kind: !entered.found ? 'only-with' : entered.track === 'floor' ? 'essentials' : 'without', styleDatedElsewhere: headline.found && elsewhere }
+}

@@ -13,6 +13,8 @@ import { buildCandidateParams, DATE_OFFSET_WINDOW_TOP, DATE_SEARCH_PATHS } from 
 import { buildDateInput } from '@intake/intakeMap'
 import { guardrailsAtDefaults } from '@intake/spendingRuleDefaults'
 import { DEV_SEEDS } from '../../devSeeds'
+import { STYLED_WORKING, UNSTYLED } from '../../__tests__/styledAnswers'
+import type { Route } from '../routes'
 import { copy, slots } from '../../copy'
 import type { EngineRunRequest, LaneResult } from '@store/runLanes'
 import type { MemoryModelSnapshot, ModelAnswer, ScenarioDraft } from '@store/memoryModel'
@@ -258,7 +260,7 @@ describe('Shell — the date route', () => {
     const year = WORKING.startCalendarYear + 4
     expect(screen.getByText(slots.workbenchStopsIn(year))).toBeInTheDocument()
     expect(screen.queryByText(slots.workbenchNoDate(year))).toBeNull()
-    expect(screen.queryByText(slots.workbenchFloorTrack())).toBeNull()
+    expect(screen.queryByText(slots.workbenchFloorTrack(true))).toBeNull()
   })
 
   it('a floor-only date: both views record the essentials pass and the heading says so (T3)', async () => {
@@ -267,7 +269,7 @@ describe('Shell — the date route', () => {
     renderRoom(dateSnapshot(draft, dateAnswer(draft, { offsetYears: 7, track: 'floor' })), lanes)
     expect(lane.request.mock.calls.map(([req]) => req.options?.ledgerTrack)).toEqual(['floor', 'floor'])
     await settleAll('run')
-    expect(screen.getByText(slots.workbenchFloorTrack())).toBeInTheDocument()
+    expect(screen.getByText(slots.workbenchFloorTrack(true))).toBeInTheDocument()
   })
 
   it('an edit during a pending date search never shows new facts at the old date’s offset (T5)', async () => {
@@ -626,6 +628,44 @@ describe('Shell — RC4: the home’s new pages and the gear', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     drawer = await openIt()
     expect(within(drawer).getByRole('switch', { name: copy.displayYears }), 'Cancel dropped the moved switch').toBeChecked()
+  })
+})
+
+describe('Shell — a working plan whose spending style puts its date elsewhere: the shell hands each page the year and the style', () => {
+  const styledRoom = (answer: ModelAnswer, route: Route) => {
+    if (answer.kind !== 'date') throw new Error('[test setup] a date answer')
+    const held = heldLanes()
+    const { container } = render(<RoutedShell save={{ kind: 'none' }} snapshot={dateSnapshot(answer.draft, answer)} lanes={held.lanes} wallCalendarYear={BUILD_YEAR} initialRoute={route} />)
+    return { ...held, text: () => container.textContent ?? '' }
+  }
+
+  it('Cash Flows and Comparisons, off the plan’s own run', async () => {
+    const table = styledRoom(STYLED_WORKING.sooner.answer, { module: 'retirement', page: 'cash-flows' })
+    await table.settleAll('run')
+    expect(table.text()).toContain('In this table, work stops in 2035, the date without your Guardrails.')
+    cleanup()
+    const cmp = styledRoom(STYLED_WORKING.sooner.answer, { module: 'retirement', page: 'analysis', tab: 'comparisons' })
+    await cmp.settleAll('run')
+    expect(cmp.text()).toContain('With spending as entered, your plan holds ~$')
+    expect(cmp.text()).toContain('This chart draws your plan with spending as entered, without Guardrails, with work stopping in 2035.')
+  })
+
+  it('Stress Test, which has no rows of its own: the stop line, what no bar tests, the intro, and the tray’s line where the page stops in the plan’s first year', async () => {
+    const STRESS = { module: 'retirement', page: 'stress-test' } as const
+    const sooner = styledRoom(STYLED_WORKING.sooner.answer, STRESS)
+    expect(sooner.text()).toContain('Every bar reads your odds if you stop in 2035, the date without your Guardrails.')
+    expect(sooner.text()).toContain('No bar here tests stopping at your date with your Guardrails.')
+    expect(sooner.text()).toContain('so the bars compare with each other and with your plan without Guardrails.')
+    cleanup()
+    // `date65` at an 8% start: 2026 as entered, the plan's first year, and 2032 with the style.
+    const later = styledRoom(STYLED_WORKING.later.answer, STRESS)
+    expect(later.text()).toContain('Every bar reads your odds if you stop in 2026, the date without your Guardrails.')
+    fireEvent.click(screen.getByRole('button', { name: copy.trayHandle }))
+    expect(later.text()).toContain('Market drop at retirement: the year this page has work stopping is your plan’s first year, where Market drop now already falls.')
+    cleanup()
+    const plain = styledRoom(UNSTYLED.working, STRESS)
+    expect(plain.text()).toContain('Every bar reads your odds if you stop in 2035, the stop year your plan’s answer uses.')
+    expect(plain.text()).toContain('so the bars compare with each other and with your plan as it stands.')
   })
 })
 

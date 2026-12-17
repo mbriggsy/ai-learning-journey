@@ -42,6 +42,11 @@
  * entered, and where the rule is read. On the third chart the reason is its own: a spending rule changes nothing before
  * work stops, so both begin with the one figure. A comparison that does differ keeps its own sentence.
  *
+ * A PLAN THAT HOLDS A SPENDING STYLE: the assets chart's bold sentence opens on how its lines spend ("With spending as
+ * entered, …"; `opensOnBasis`), before its first dollar or year, and its run-out share says it is the count without the
+ * style: read after a figure, the basis comes too late, the figure already taken for the plan with its style. A pair whose
+ * lead, or whose style-only line, has said it first adds nothing.
+ *
  * WITH NO WHAT-IF OPEN beside your plan there is one side: your plan alone, and a line saying how to set something
  * beside it (never a second line copied from the first). The net worth chart is left out: B9 holds no home or other
  * property, so a net worth would be the invested assets less any loans, poorer than the household is (the loans are
@@ -74,6 +79,7 @@ import {
   planStyleSplit,
   ranOutNote,
   retiredPaidRows,
+  ruleScopeLead,
   startTotal,
   scopeLeadOf,
   styleOnlyLine,
@@ -161,6 +167,12 @@ const pairOf = (side: ReadySide, pts: readonly YearPoint[], endWord?: readonly s
   ...(named ? { endName: side.title } : {}),
   ...(endAt !== undefined ? { endAt } : {}),
 })
+
+/** Whether the assets chart's bold sentence says how its lines spend (the header): your plan holds a spending style, so does a
+ *  side shown, and nothing read before the sentence has said it. The line under the chart that names a side's basis
+ *  (`ruleScopeNotes`) comes after the figures, so it does not count. */
+const opensOnBasis = (input: AnalysisInput, sides: readonly ReadySide[]): boolean =>
+  input.planRule !== undefined && sides.some((s) => s.holds !== undefined) && input.styleOnly === null && ruleScopeLead(input, sides) === undefined && new Set(sides.map((s) => s.meta.track)).size === 1
 
 export function comparisonsView(input: AnalysisInput & { readonly chart: ComparisonsChart }): ComparisonsView {
   // The all-retired route is the answer's, so every side shares it: read off your plan's rows where they stand.
@@ -298,12 +310,19 @@ export function comparisonsView(input: AnalysisInput & { readonly chart: Compari
     // that the printed difference is the printed figures' own (U10's second read, D-W5: "~$24,000 less" beside end labels
     // of ~$160,000 and ~$140,000 failed the reader's own subtraction; Health Care's block, M19).
     const block = single ? null : subtractableDollarBlock(at(alt!), at(cmp))
+    // On a styled plan the sentence opens on how its lines spend, so a side's name sits inside it; Recommended keeps its
+    // picker's capital there, since "recommended has" reads as a verb.
+    const basis = opensOnBasis(input, sides)
+    const opened = (s: ReadySide): string => (basis && s.holds?.recommended !== true ? s.mid : s.title)
+    const based = (sentence: string): string => (basis ? slots.cmpSpending(cmp.meta.track, sentence) : sentence)
     // Your plan alone, run out at its last year: its close there is no balance, so the sentence says the money ran out,
     // never "holds ~$0" (as its line's end says).
     const metric = single
-      ? aloneRanOut
-        ? slots.cmpOneRanOut(cmp.title, ages, when, steady, runsTo)
-        : slots.cmpOneAt(cmp.title, formatDeltaDollar(at(cmp)), ages, when, steady)
+      ? based(
+          aloneRanOut
+            ? slots.cmpOneRanOut(opened(cmp), ages, when, steady, runsTo)
+            : slots.cmpOneAt(opened(cmp), formatDeltaDollar(at(cmp)), ages, when, steady),
+        )
       : (() => {
           // Both run out by that year: neither holds anything, so never "about the same invested".
           const bothOut = endOf(alt!).ranOut && endOf(cmp).ranOut && endOf(alt!).year === year && endOf(cmp).year === year
@@ -312,8 +331,7 @@ export function comparisonsView(input: AnalysisInput & { readonly chart: Compari
           // the ran-out note below names both), but why nothing differs here and where the rule is read.
           const styled = styleOnlyLine(input, alt, cmp, bothOut || d.dir === 'same')
           if (styled !== null) return styled
-          if (bothOut) return slots.cmpBothRanOut(alt!.title, cmp.mid, ages, when, steady)
-          return slots.cmpMoreAt(alt!.title, d.fig, d.dir, ages, when, cmp.mid, steady)
+          return based(bothOut ? slots.cmpBothRanOut(opened(alt!), cmp.mid, ages, when, steady) : slots.cmpMoreAt(opened(alt!), d.fig, d.dir, ages, when, cmp.mid, steady))
         })()
     // A line whose end label prints a later year than the one the comparing sentence counts to (C-W3's `endAt`) is said to
     // run on, with that year (U10's small read, O-W4), in the run-out note that names the year counted to.
@@ -322,7 +340,8 @@ export function comparisonsView(input: AnalysisInput & { readonly chart: Compari
     // The steady path beside the many futures, here alone: the one chart that prints the steady path's end figure. Its
     // cautious arm (the one path runs low) closes the steady caption; its rosy arm (the one path runs high) joins the metric
     // that leads with that figure, so the correction is read at the figure's own level (b9-37's Caddie card).
-    const middle = steady ? steadyBesideMiddle(input.planFan, sides) : undefined
+    // Its run-out share is your plan's, without your plan's own style, named where the sentence opens on its basis.
+    const middle = steady ? steadyBesideMiddle(input.planFan, sides, basis ? (input.planRule ?? null) : null) : undefined
     // The steady caption with the middle line inside it: the caption the notes print, so the picker's description too.
     const beside = middle?.dir === 'more' ? slots.analysisSteadyBesideMiddle(middle.line, middle.notFloor) : undefined
     return {
@@ -484,11 +503,12 @@ export function comparisonsView(input: AnalysisInput & { readonly chart: Compari
  *   the metric beside that figure, a `more` line in the steady caption.
  * - The `more` arm's low end (`low`, the metric's) is followed by the whole plan's run-out share where the fan's
  *   run-out years (`PlanFan.depletionYears`, the all-retired route's) hold a real one, in the Confidence tab's words
- *   (`runOutShare`).
+ *   (`runOutShare`). `rule`: the spending style your plan holds, which that count leaves out, where the share has to say so.
  */
 export function steadyBesideMiddle(
   fan: PlanFan | null,
   sides: readonly ReadySide[],
+  rule: string | null = null,
 ): { readonly line: string; readonly dir: 'more' | 'less'; readonly notFloor: boolean; readonly low?: string } | undefined {
   const plan = sides.find((s) => s.plan === true)
   if (fan === null || plan === undefined || plan.answerKey !== fan.answerKey) return undefined
@@ -516,7 +536,7 @@ export function steadyBesideMiddle(
   // Where the tenth is $0, the highest of the fan's percentiles at $0 that year (U10's second read, D-H3): "at least 1 in
   // 10" understated a year whose 25th was $0 too.
   const atZero = at.p50 <= 0 ? 'half' : at.p25 <= 0 ? '1 in 4' : '1 in 10'
-  const low = dir === 'more' && notFloor ? slots.cmpSteadyLow(year, at.p10 <= 0 ? null : formatDeltaDollar(Math.max(at.p10, 10_000)), ranOut, atZero) : undefined
+  const low = dir === 'more' && notFloor ? slots.cmpSteadyLow(year, at.p10 <= 0 ? null : formatDeltaDollar(Math.max(at.p10, 10_000)), ranOut, atZero, rule) : undefined
   return { line: slots.cmpSteadyMiddle(year, fig, dir), dir, notFloor, ...(low !== undefined ? { low } : {}) }
 }
 

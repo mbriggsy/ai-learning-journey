@@ -523,6 +523,11 @@ describe('cashFlowsView — Maps as the first folder tab', () => {
     expect(dip.meta.stopYear, '[test setup] dip stops in a year').toBeDefined()
     const v = cashFlowsView(input({ plan: { kind: 'ready', rows: dip.rows, meta: dip.meta, updating: false, answerKey: 'k' } }))
     expect(v.lines).toContain(dip.meta.route === 'dated' ? slots.mapsStopsIn(dip.meta.stopYear!) : slots.mapsNoDate(dip.meta.stopYear!))
+    // A plan whose spending style puts its date elsewhere: the same year, by what it is.
+    const meta = { ...dip.meta, stopYear: 2031, track: 'floor', enteredStop: { kind: 'essentials', styleDatedElsewhere: true, style: 'guardrails' } } as const
+    const styled = cashFlowsView(input({ plan: { kind: 'ready', rows: dip.rows, meta, updating: false, answerKey: 'k' } }))
+    expect(styled.lines).toContain('In these figures, work stops in 2031, the date for the essentials alone, without your Guardrails.')
+    expect(styled.lines).toContain('Once work stops, these figures show essentials-only spending.')
   })
 
   it('offers no "Your plan beside the what-if" (one map draws one run); a held pair reads your plan', () => {

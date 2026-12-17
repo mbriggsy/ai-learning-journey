@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { tableRunFor } from '../tableRun'
+import { tableRequestsOn, tableRunFor } from '../tableRun'
 import { steadyFuture } from '@engine/simulate'
 import { roughFuture } from '@engine/reference/roughSequence'
-import { buildDateInput, buildSpineParams, isDateRoute } from '@intake/intakeMap'
+import { buildDateInput, buildSpineParams, buildTableBase, isDateRoute } from '@intake/intakeMap'
 import { DEV_SEEDS } from '../../devSeeds'
 import { copy } from '../../copy'
+import { STYLED_ENTERED, STYLED_WORKING, UNSTYLED } from '../../__tests__/styledAnswers'
 import type { ModelAnswer, ScenarioDraft } from '@store/memoryModel'
 import type { DateSearchOutcome } from '@shared/model'
 
@@ -180,5 +181,37 @@ describe('the rule lane (map gap 9’s U8; KTD8, KTD10, R26)', () => {
     const run = tableRunFor(dated(DEV_SEEDS.dateguardrails, 5))
     if (run.kind !== 'run' || run.rule === undefined) throw new Error('[test setup] no rule lane on the date route')
     expect(run.rule.settings).toEqual(buildDateInput(DEV_SEEDS.dateguardrails)!.params.spendingRule)
+  })
+})
+
+describe('why the run stops in its year, on a plan whose spending style puts the answer’s date elsewhere', () => {
+  const metaOf = (answer: ModelAnswer) => {
+    const run = tableRunFor(answer)
+    if (run.kind !== 'run') throw new Error(`[test setup] ${run.kind}`)
+    return run.meta
+  }
+
+  it('the meta says which, whether the style has a date in another year, and the plan’s style', () => {
+    expect(metaOf(STYLED_WORKING.sooner.answer)).toMatchObject({ stopYear: 2035, stopFrom: 'answer', enteredStop: { kind: 'without', styleDatedElsewhere: true, style: 'guardrails' } })
+    expect(metaOf(STYLED_WORKING.noneWith.answer)).toMatchObject({ stopYear: 2036, enteredStop: { kind: 'without', styleDatedElsewhere: false, style: 'guardrails' } })
+    expect(metaOf(STYLED_WORKING.onlyWithEdge.answer)).toMatchObject({ stopYear: 2036, route: 'no-date', enteredStop: { kind: 'only-with', styleDatedElsewhere: false, style: 'floor-and-ceiling' } })
+    expect(metaOf(STYLED_WORKING.onlyWithEssentials.answer)).toMatchObject({ stopYear: 2033, track: 'floor', enteredStop: { kind: 'essentials', styleDatedElsewhere: true, style: 'guardrails' } })
+  })
+
+  it('absent wherever today’s words are true: no style, one date both ways, none either way, the style unread, the essentials’ own date', () => {
+    for (const answer of [UNSTYLED.working, STYLED_WORKING.sameFewer.answer, STYLED_WORKING.neither.answer, STYLED_ENTERED.dateFailed.answer, STYLED_ENTERED.essentials.answer]) {
+      expect(metaOf(answer)).not.toHaveProperty('enteredStop')
+    }
+  })
+
+  it('the requests the weekly identity recorder reads carry none of it, on a styled plan too', () => {
+    const { answer } = STYLED_WORKING.sooner
+    if (answer.kind !== 'date') throw new Error('[test setup] a date answer')
+    const base = buildTableBase(answer.draft, answer.outcome, 'entered')
+    if (base.kind !== 'run') throw new Error('[test setup] no base')
+    const { meta } = tableRequestsOn(answer.draft, base, answer.draft)
+    expect(meta).not.toHaveProperty('enteredStop')
+    const { enteredStop: _why, ...rest } = metaOf(answer)
+    expect(rest, 'nothing else on the meta moves').toEqual(meta)
   })
 })

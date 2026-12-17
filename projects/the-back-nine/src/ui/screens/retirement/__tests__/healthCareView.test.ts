@@ -395,6 +395,13 @@ describe('the working route: the steady market’s own rows', () => {
     const floor = charts(working({ track: 'floor' }))
     expect(floor.heroLine).toBe(copy.healthHeroLineSteadyEssentials)
     expect(floor.footnotes).toContain(copy.healthFloorTrack)
+    // Where the plan's spending style finds a date on the full budget, the line no longer credits the answer's date to the
+    // essentials; the stop line is today's until this page follows that date.
+    const styled = charts(working({ track: 'floor', enteredStop: { kind: 'essentials', styleDatedElsewhere: true, style: 'guardrails' } }))
+    expect(styled.footnotes).toContain(
+      'Once work stops, these figures use essentials-only spending, not your full budget. Less spending can mean less income, and so lower premiums than your full budget would bring.',
+    )
+    expect(styled.footnotes.filter((l) => l !== copy.healthFloorTrackAlone)).toEqual(floor.footnotes.filter((l) => l !== copy.healthFloorTrack))
     const full = charts(working({ track: 'full' }))
     expect(full.heroLine).toBe(copy.healthHeroLineSteady)
     expect(full.footnotes).not.toContain(copy.healthFloorTrack)

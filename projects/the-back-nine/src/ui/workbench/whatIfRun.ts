@@ -81,7 +81,7 @@ import {
 import { composeDateSplit, type DateSplitView } from '../dateSplit'
 import { readingCount } from '../readingCount'
 import { unbuiltCauseOf, type UnreadCause } from '../ruleFigures'
-import { answerKey, tableRequestsOn, type RuleLane, type TableMeta, type TableRun, type TableView, type ViewRequest } from './tableRun'
+import { answerKey, tableRequestsOn, withEnteredStop, type RuleLane, type TableMeta, type TableRun, type TableView, type ViewRequest } from './tableRun'
 
 /**
  * What one future's RULE LANE run yields (map gap 9's U8; KTD6, KTD8): the rule-track rows with the meta of the compile
@@ -667,7 +667,8 @@ export function copyRunFor<R extends { readonly kind: string }>(
     // is byte-identical to the run without it), so the what-if half reads its survivor row as the plan's half does.
     many: { params: base.params, seed: liveSeed, ...(base.stopOffsetYears === undefined ? { options: { survivorConditioned: true } } : {}) },
     ...(base.stopOffsetYears !== undefined ? { offsetYears: base.stopOffsetYears } : {}),
-    meta,
+    // Why the copy stops in the plan's year, off the plan's own answer and style, whatever style the copy holds.
+    meta: withEnteredStop(meta, answer),
     views,
     ...(planHealth !== undefined ? { health: planHealth } : {}),
     ...(rule !== undefined ? { rule } : {}),

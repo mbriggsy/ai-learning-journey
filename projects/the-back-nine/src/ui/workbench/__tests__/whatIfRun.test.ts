@@ -58,6 +58,7 @@ import type {
   WhatIfLeverV6,
 } from '@shared/model'
 import type { ModelAnswer, ScenarioDraft } from '@store/memoryModel'
+import { STYLED_WORKING, UNSTYLED } from '../../__tests__/styledAnswers'
 import { DEV_SEEDS } from '../../devSeeds'
 import { answerKey, tableRunFor } from '../tableRun'
 import { composeYearTable } from '../yearTableChrome'
@@ -553,6 +554,40 @@ describe('whatIfRunFor — a spending line rides the stop, as the plan’s own l
       const stopped = runOf(whatIfRunFor(dated(dip, 5), SEED, [lever, { kind: 'stop-year', calendarYear: dip.startCalendarYear + offset }], BALANCES_YEAR, false))
       expect(stopped.many.params.budget).toEqual(planRun.many.params.budget)
     }
+  })
+})
+
+describe('copyRunFor — why a copy stops in the plan’s year, where the plan’s spending style puts its date elsewhere', () => {
+  const { answer } = STYLED_WORKING.sooner
+  const metaOf = (bundle: readonly WhatIfLeverV6[], keepRule = true) => {
+    const run = whatIfRunFor(answer, 1, bundle, BALANCES_YEAR, keepRule)
+    if (run.kind !== 'run') throw new Error(`[test setup] ${run.kind}`)
+    return run.meta
+  }
+  // The walked couple on Guardrails: 2035 as entered, 2033 with it.
+  const WHY = { kind: 'without', styleDatedElsewhere: true, style: 'guardrails' }
+
+  it('read off the plan’s own answer and style: a copy that keeps the style, drops it or tries the other stops there for the one reason', () => {
+    const rule = { kind: 'spending-style', choice: { kind: 'rule', rule: { style: 'floor-and-ceiling', lowerShare: 0.15, upperShare: 0.2 } } } as const
+    for (const [name, bundle] of [
+      ['another lever', [{ kind: 'claim-age', personIndex: 0, claimAge: 70 }]],
+      ['the style dropped', [{ kind: 'spending-style', choice: { kind: 'none' } }]],
+      ['the other style', [rule]],
+    ] as const) {
+      for (const keepRule of [true, false]) expect(metaOf(bundle, keepRule), name).toMatchObject({ stopYear: 2035, stopFrom: 'answer', enteredStop: WHY })
+    }
+  })
+
+  it('absent on a stop-year lever, whose own sentence names its year, the plan’s own year included; absent with no style', () => {
+    for (const calendarYear of [2034, 2035]) {
+      const meta = metaOf([{ kind: 'stop-year', calendarYear }])
+      expect(meta).toMatchObject({ stopYear: calendarYear, stopFrom: 'lever' })
+      expect(meta).not.toHaveProperty('enteredStop')
+    }
+    const plain = whatIfRunFor(UNSTYLED.working, 1, [{ kind: 'claim-age', personIndex: 0, claimAge: 70 }], BALANCES_YEAR, true)
+    if (plain.kind !== 'run') throw new Error(`[test setup] ${plain.kind}`)
+    expect(plain.meta.stopYear).toBe(2035)
+    expect(plain.meta).not.toHaveProperty('enteredStop')
   })
 })
 

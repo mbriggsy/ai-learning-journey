@@ -32,12 +32,13 @@
  *
  * UNDER THE FAN, on the working route: the track note (`bandTrackNote`), whose world the range prices.
  *
- * A PLAN THAT HOLDS A SPENDING STYLE (R23; U11 round 1, D2): both charts are drawn with spending as entered, as every
- * chart of your plan's own years is, and the shared lead over the tabs speaks of the count only, so the column says so
- * after the charts' own lines ("These charts…", or "This chart…" over the working route's fan alone). The column then
- * takes a wider share, 2 in 5 (`split` 'notes'; the chart keeps 3; the comparing tabs' give, `planStyleSplit`, goes to
- * 3 in 5): measured at his window, the narrow column put the caveat at 762.9 of 731 on `floorceiling` with the line, the
- * wide one at 657.8.
+ * A PLAN THAT HOLDS A SPENDING STYLE (R23; U11 round 1, D2): both charts are drawn without it, as every chart of your
+ * plan's own years is, and the shared lead over the tabs speaks of the count only. All retired, each run-out share says
+ * so before its count, as the run-out chart's title and name do, and the column says it of both charts after their own
+ * lines ("These charts…"). Still working, the fan's own note says it, with the year work stops there, so the column says
+ * nothing of it. On either route the column takes a wider share, 2 in 5 (`split` 'notes'; the chart keeps 3; the
+ * comparing tabs' give, `planStyleSplit`, goes to 3 in 5): measured at his window, the narrow column put the caveat at
+ * 762.9 of 731 on `floorceiling` with that line, the wide one at 681.8 (`budgetguardrails`, the tightest, at 730.3).
  */
 import type { MemoryModelSnapshot } from '@store/memoryModel'
 import { isDepleted, type BandFan } from '@shared/model'
@@ -46,9 +47,9 @@ import type { FanLabels } from '@viz/charts/fanOptions'
 import type { RunOutLabels, RunOutPoint } from '@viz/charts/runOutOptions'
 import type { AnswerNotes } from '../../answerNotes'
 import { selectElevatedAnswer } from '../../answerView'
-import { copy, slots, type SpendTrack } from '../../copy'
+import { copy, slots } from '../../copy'
 import type { TimeAxis } from '../../displaySettings'
-import { bandTrackNote, fanPremise, type FanPremise } from '../../fanNotes'
+import { bandTrackNote, fanNoDateWords, fanPremise, type FanPremise } from '../../fanNotes'
 import { runOutShare } from '../../runOutShare'
 import { planRuleName } from '../../spendingStyleName'
 import { chartWords, fanLabels } from '../dashboard/snapshotView'
@@ -93,8 +94,8 @@ export type ConfidenceView =
       readonly premise?: FanPremise
       readonly metrics: readonly string[]
       readonly footnotes: readonly string[]
-      /** The key-metric column at 2 in 5 (from 3 in 10; the chart stays the wider), where it carries the line that says
-       *  the charts are drawn without your plan's spending rule. */
+      /** The key-metric column at 2 in 5 (from 3 in 10; the chart stays the wider), where your plan holds a spending
+       *  style (the header). */
       readonly split?: 'notes'
     }
   | {
@@ -124,6 +125,8 @@ function retiredRunOut(
   ageB: number,
   labels: FanLabels,
   timeAxis: TimeAxis,
+  /** The spending style your plan holds, which the count leaves out; null with none. */
+  rule: string | null,
 ): { readonly view: RunOutView; readonly lines: readonly string[] } | null {
   const paths = depletionYears.length
   if (paths === 0 || lastDrawn < 1) return null
@@ -144,29 +147,30 @@ function retiredRunOut(
   // said once; where they stop short (the cohort cut) the whole plan's share names its span, never a second answer.
   const sameSpan = counts[lastDrawn] === wholeCount
   const years = timeAxis === 'years'
+  const named = (words: string): string => (rule === null ? words : slots.confidenceRunOutWithout(words, rule))
   return {
     view: {
-      title: slots.confidenceRunOutTitle(years ? 'year' : 'age'),
+      title: named(slots.confidenceRunOutTitle(years ? 'year' : 'age')),
       points,
       labels: {
         yTick: (n) => String(n),
         tickAt: labels.tickAt,
         description: slots.confidenceRunOutDescription(years ? 'year' : 'age'),
-        words: chartWords(years ? copy.confidenceRunOutNameYear : copy.confidenceRunOutName),
+        words: chartWords(named(years ? copy.confidenceRunOutNameYear : copy.confidenceRunOutName)),
       },
     },
     lines: sameSpan
-      ? [slots.confidenceRunOutWhole(whole.words, whole.plural)]
+      ? [slots.confidenceRunOutWhole(whole.words, whole.plural, rule)]
       : [
-          slots.confidenceRunOutBy(ageA + lastDrawn, ageB + lastDrawn, atEnd.words, atEnd.plural),
-          slots.confidenceRunOutWholePast(ageA + lastDrawn, ageB + lastDrawn, whole.words, whole.plural),
+          slots.confidenceRunOutBy(ageA + lastDrawn, ageB + lastDrawn, atEnd.words, atEnd.plural, rule),
+          slots.confidenceRunOutWholePast(ageA + lastDrawn, ageB + lastDrawn, whole.words, whole.plural, rule),
         ],
   }
 }
 
 /** The line saying why the charts stop short of the plan, where the drawn fan ends before the engine's (the cohort
  *  cut, `truncateFanAtThinCohort`): the right-hand moment then says "Range ends", never "Plan horizon". `charts`: how
- *  many the tab draws (U11 round 2's C5), as `basis` counts them. */
+ *  many the tab draws (U11 round 2's C5). */
 function cutNote(raw: BandFan | undefined, lastDrawn: number, ageA: number, ageB: number, charts: 1 | 2): readonly string[] {
   const rawLast = raw?.byYear[raw.byYear.length - 1]?.yearsFromNow
   return rawLast !== undefined && lastDrawn < rawLast ? [slots.confidenceCutNote(ageA + lastDrawn, ageB + lastDrawn, charts)] : []
@@ -189,11 +193,9 @@ export function confidenceView({ snapshot, notes, onRetry, readOnly, timeAxis }:
   const ageA = draft.people[0]?.currentAge
   const ageB = draft.people[1]?.currentAge
   const elevated = selectElevatedAnswer(snapshot, onRetry, notes.planClock)
-  // Your plan's spending style, where it holds one: the charts' basis line (R23), after the charts' own lines.
+  // Your plan's spending style, where it holds one (R23; the header says what it changes here).
   const rule = planRuleName(draft)
-  // `track`: the fan's own, the essentials alone on a date band keyed to the essentials' date.
-  const basis = (charts: 1 | 2, track: SpendTrack): { readonly lines: readonly string[]; readonly split?: 'notes' } =>
-    rule === null ? { lines: [] } : { lines: [charts === 2 ? slots.confidenceStylePlan(rule) : slots.analysisStylePlan(rule, track)], split: 'notes' }
+  const split = rule === null ? {} : { split: 'notes' as const }
   const premiseFor = (moments: readonly XAnnotation[]): { premise?: FanPremise } => {
     const premise = fanPremise(moments, notes.agedBalancesYear, notes.planClock.startCalendarYear, readOnly)
     return premise === null ? {} : { premise }
@@ -205,10 +207,10 @@ export function confidenceView({ snapshot, notes, onRetry, readOnly, timeAxis }:
     if (fan === undefined || moments === undefined || ageA === undefined || ageB === undefined) return words(copy.snapshotFanNone)
     const labels = fanLabels(draft, ageA, ageB, timeAxis)
     const lastDrawn = fan.byYear[fan.byYear.length - 1]!.yearsFromNow
-    const run = retiredRunOut(answer.result.distribution.depletionYears, lastDrawn, ageA, ageB, labels, timeAxis)
+    const run = retiredRunOut(answer.result.distribution.depletionYears, lastDrawn, ageA, ageB, labels, timeAxis, rule)
     const charts = run !== null ? 2 : 1
     const cut = cutNote(answer.result.distribution.bandFan, lastDrawn, ageA, ageB, charts)
-    const style = basis(charts, 'full')
+    const basis = rule === null ? [] : [charts === 2 ? slots.confidenceStylePlan(rule) : slots.analysisStylePlan(rule)]
     return {
       kind: 'chart',
       route: 'headline',
@@ -220,9 +222,9 @@ export function confidenceView({ snapshot, notes, onRetry, readOnly, timeAxis }:
       ...premiseFor(moments),
       // Where the run-out lines speak in two, the second already says why the charts stop; where they speak in one (no
       // future runs out past the cut, so the last point IS the whole plan's share) or not at all, the cut line follows.
-      metrics: [...(run !== null ? run.lines : []), ...(run === null || run.lines.length < 2 ? cut : []), ...style.lines, ...noteLines],
+      metrics: [...(run !== null ? run.lines : []), ...(run === null || run.lines.length < 2 ? cut : []), ...basis, ...noteLines],
       footnotes,
-      ...(style.split !== undefined ? { split: style.split } : {}),
+      ...split,
     }
   }
   if (elevated.kind === 'date' && elevated.view.kind === 'dates') {
@@ -230,9 +232,8 @@ export function confidenceView({ snapshot, notes, onRetry, readOnly, timeAxis }:
     const noDate = v.floor.kind === 'no-date-in-window' && v.lifestyle.kind === 'no-date-in-window'
     const fan = v.band?.fan
     const moments = v.bandAnnotations
-    if (fan === undefined || moments === undefined || ageA === undefined || ageB === undefined) return words(noDate ? copy.snapshotFanNoDate : copy.snapshotFanNone)
+    if (fan === undefined || moments === undefined || ageA === undefined || ageB === undefined) return words(noDate ? fanNoDateWords(v) : copy.snapshotFanNone)
     const trackNote = bandTrackNote(v)
-    const style = basis(1, v.band?.track === 'floor' ? 'floor' : 'full')
     return {
       kind: 'chart',
       route: 'date',
@@ -245,11 +246,10 @@ export function confidenceView({ snapshot, notes, onRetry, readOnly, timeAxis }:
       ...premiseFor(moments),
       metrics: [
         ...cutNote(answer.kind === 'date' && answer.outcome.kind === 'dates' ? answer.outcome.band?.fan : undefined, fan.byYear[fan.byYear.length - 1]!.yearsFromNow, ageA, ageB, 1),
-        ...style.lines,
         ...noteLines,
       ],
       footnotes,
-      ...(style.split !== undefined ? { split: style.split } : {}),
+      ...split,
     }
   }
   return words(copy.snapshotFanWaiting)

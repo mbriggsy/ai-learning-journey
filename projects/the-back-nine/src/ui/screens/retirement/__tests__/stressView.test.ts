@@ -12,7 +12,7 @@ import type { ScenarioDraft } from '@store/memoryModel'
 import { tableRequestsOn } from '../../../workbench/tableRun'
 import type { WhatIfReading } from '../../../workbench/whatIfRun'
 import { RC_HUES, RC_PAIRS, RC_SERIES } from '@viz/palette'
-import { barDetail, offerWords, risePair, sizeBase, STRESS_COLOR, STRESS_WORDS, stressTrayView, stressView, type StressPageView } from '../stressView'
+import { barDetail, offerWords, risePair, sizeBase, STRESS_COLOR, STRESS_WORDS, stressTrayView, stressView, type StressPageView, type StressViewInput } from '../stressView'
 
 /**
  * Act 6 · RC11's page and tray views (plan RC11, "Test scenarios"): Baseline equals the plan's own reading as Probability
@@ -33,8 +33,8 @@ function barsOf(v: StressPageView) {
   if (v.kind !== 'bars') throw new Error(`[test] ${v.kind}`)
   return v
 }
-const view = (plan: WhatIfReading | null, bars: [StressBarId, StressBarRun][], offers = stressOffers(DEV_SEEDS.health), stateClause: string | null = null, more: { refiguring?: boolean; noDate?: boolean } = {}) =>
-  stressView({ startCalendarYear: START, plan, planClockYears: 0, offers, committed: START_SETTINGS, bars: new Map(bars), stateClause, refiguring: more.refiguring ?? false, noDate: more.noDate ?? false })
+const view = (plan: WhatIfReading | null, bars: [StressBarId, StressBarRun][], offers = stressOffers(DEV_SEEDS.health), stateClause: string | null = null, more: { refiguring?: boolean; noDate?: boolean; enteredStop?: StressViewInput['enteredStop']; rule?: string } = {}) =>
+  stressView({ startCalendarYear: START, plan, planClockYears: 0, offers, committed: START_SETTINGS, bars: new Map(bars), stateClause, refiguring: more.refiguring ?? false, noDate: more.noDate ?? false, enteredStop: more.enteredStop ?? null, rule: more.rule ?? null })
 const ready = (reading: WhatIfReading): StressBarRun => ({ kind: 'ready', reading, updating: false })
 /** The words for each stress the plan refuses, in the page's order (the table's): the tray's. */
 const refusedWords = (offers: StressOffers): string[] => STRESS_IDS.flatMap((id) => (offers[id] === null ? [] : [offerWords(offers[id])]))
@@ -115,14 +115,14 @@ describe('stressView — the bars', () => {
     expect(slots.stressNotRun([copy.stressOutOfPocket, copy.stressSubsidyRules])).toBe('Not run on your plan: Out-of-pocket medical and Marketplace discount. Action items says why for each.')
     expect(slots.stressNotRun([copy.stressSubsidyRules])).toBe('Not run on your plan: Marketplace discount. Action items says why.')
     // A stress the tray has turned off is the reader's choice, never "not run on your plan".
-    const off = stressView({ startCalendarYear: START, plan: headline(8), planClockYears: 0, offers: stressOffers(DEV_SEEDS.retired), committed: { ...START_SETTINGS, on: { ...START_SETTINGS.on, 'out-of-pocket': false } }, bars: new Map(), stateClause: null, refiguring: false, noDate: false })
+    const off = stressView({ startCalendarYear: START, plan: headline(8), planClockYears: 0, offers: stressOffers(DEV_SEEDS.retired), committed: { ...START_SETTINGS, on: { ...START_SETTINGS.on, 'out-of-pocket': false } }, bars: new Map(), stateClause: null, refiguring: false, noDate: false, enteredStop: null, rule: null })
     expect(barsOf(off).notes).toEqual([slots.stressNotRun([copy.stressDropAtRetirement, copy.stressSubsidyRules])])
   })
 
   it('gap 9’s U9 (R23): the host’s line closes the notes after the state clause; nothing with none', () => {
     const offers = stressOffers(DEV_SEEDS.retired)
     const line = 'Every figure on this page uses spending as entered, without Guardrails. Your plan’s reading with Guardrails is on Retirement → Analysis, under Probability and Retirement Details.'
-    const v = stressView({ startCalendarYear: START, plan: headline(8), planClockYears: 0, offers, committed: START_SETTINGS, bars: new Map(), stateClause: 'STATE', refiguring: false, noDate: false, ruleClause: line })
+    const v = stressView({ startCalendarYear: START, plan: headline(8), planClockYears: 0, offers, committed: START_SETTINGS, bars: new Map(), stateClause: 'STATE', refiguring: false, noDate: false, enteredStop: null, rule: null, ruleClause: line })
     expect(barsOf(v).notes).toEqual([...notRunLine(offers), 'STATE', line])
     expect(barsOf(view(headline(8), [], offers, 'STATE')).notes, 'no style: as it was').toEqual([...notRunLine(offers), 'STATE'])
   })
@@ -268,6 +268,8 @@ describe('stressView — the bars', () => {
         stateClause: 'STATE',
         refiguring: false,
         noDate: false,
+        enteredStop: null,
+        rule: null,
         ruleClause: line,
       }),
     )
@@ -278,7 +280,7 @@ describe('stressView — the bars', () => {
     // Every note once, on one side or the other.
     expect([...v.phone.lead, ...v.phone.under].sort()).toEqual([...v.notes].sort())
     // While a run is in flight the count lines leave; the line stays above the chart.
-    const loading = barsOf(stressView({ startCalendarYear: START, plan: headline(9), planClockYears: 0, offers, committed: START_SETTINGS, bars: new Map([['social-security', { kind: 'loading' }]]), stateClause: null, refiguring: false, noDate: false, ruleClause: line }))
+    const loading = barsOf(stressView({ startCalendarYear: START, plan: headline(9), planClockYears: 0, offers, committed: START_SETTINGS, bars: new Map([['social-security', { kind: 'loading' }]]), stateClause: null, refiguring: false, noDate: false, enteredStop: null, rule: null, ruleClause: line }))
     expect(loading.phone.lead).toEqual([line])
     // No style: the phone's lead is the count lines alone, as before.
     const plain = barsOf(view(headline(9), [['social-security', ready(headline(9))], ['combined', ready(headline(3))]], offers))
@@ -353,7 +355,7 @@ describe('stressView — the bars', () => {
     const offered = STRESS_IDS.filter((id) => offers[id] === null)
     expect(offered).toHaveLength(7)
     const withOn = (on: readonly StressId[], bars: [StressBarId, StressBarRun][], plan = headline(9)) =>
-      barsOf(stressView({ startCalendarYear: START, plan, planClockYears: 0, offers, committed: { ...START_SETTINGS, on: { ...START_SETTINGS.on, ...Object.fromEntries(offered.map((id) => [id, on.includes(id)])) } }, bars: new Map(bars), stateClause: null, refiguring: false, noDate: false }))
+      barsOf(stressView({ startCalendarYear: START, plan, planClockYears: 0, offers, committed: { ...START_SETTINGS, on: { ...START_SETTINGS.on, ...Object.fromEntries(offered.map((id) => [id, on.includes(id)])) } }, bars: new Map(bars), stateClause: null, refiguring: false, noDate: false, enteredStop: null, rule: null }))
     const pair: [StressBarId, StressBarRun][] = [['social-security', ready(headline(9))], ['lower-returns', ready(headline(9))], ['combined', ready(headline(9))]]
     const mild = withOn(['social-security', 'lower-returns'], pair)
     expect(mild.notes).toContain('Five stresses are turned off under Action items → Edit. A different few can read lower.')
@@ -549,6 +551,96 @@ describe('stressView — the bars', () => {
   })
 })
 
+describe('stressView — a plan that holds a spending style: every count is the plan’s without it, and says so', () => {
+  const G = { rule: 'Guardrails' }
+  /** Higher taxes and Combined hold Baseline's count; every other bar here reads a step above it. */
+  const bars = (base: number): [StressBarId, StressBarRun][] => [
+    ['drop-now', ready(headline(base + 1))],
+    ['drop-at-retirement', ready(headline(base + 1))],
+    ['higher-taxes', ready(headline(base))],
+    ['social-security', ready(headline(base + 1))],
+    ['longer-life', ready(headline(base + 1))],
+    ['higher-inflation', ready(headline(base + 1))],
+    ['combined', ready(headline(base))],
+  ]
+  const spoken = (v: ReturnType<typeof barsOf>) => [v.intro, v.description, v.bars[0]!.detail, v.bars[0]!.point, ...v.notes].join('\n')
+
+  it('Baseline’s line, its spoken point, the intro, the description and every line that speaks of its count take the one name', () => {
+    const v = barsOf(view(headline(7), bars(7), undefined, null, G))
+    expect(v.bars[0]).toMatchObject({ name: 'Baseline', detail: 'your plan without Guardrails', point: 'Baseline, your plan without Guardrails: 7 of 10' })
+    expect(v.styledBaseline, 'the long name: the phone’s column widens for it').toBe(true)
+    expect(v.intro).toBe(
+      'What happens to your odds when things go worse than your plan assumes. Each bar runs your plan again with one thing made worse, on the same futures as your plan, so the bars compare with each other and with your plan without Guardrails.',
+    )
+    expect(v.description).toBe(
+      'One bar per stress on a scale from 0 to 10: how many of 10 futures your money lasts in. Your plan without Guardrails is the outlined bar first, all of the stresses at once the cross-hatched bar last, and each bar prints its count.',
+    )
+    expect(v.notes[0]).toBe('Higher taxes and Combined keep your plan without Guardrails at 7 of 10, though each can still lower your odds.')
+    expect(v.notes).toEqual(
+      expect.arrayContaining([
+        'Market drop now and Market drop at retirement read above your plan without Guardrails: smaller savings mean smaller required withdrawals and investment income, and less income can drop under the marketplace discount’s limit or a step of Medicare’s income surcharge.',
+        'Social Security reads above your plan without Guardrails: less income can drop under the marketplace discount’s limit or a step of Medicare’s income surcharge, saving more than the benefit lost.',
+        'Longer life reads above your plan without Guardrails: when both of you live longer, more of the years are lived as a couple, with two Social Security checks and joint tax brackets, which can cost your savings less than years alone.',
+        'Higher inflation reads above your plan without Guardrails: a cost fixed in dollars, like a payment that stays the same amount, costs less in today’s dollars when prices rise faster, and less income can drop under the marketplace discount’s limit or a step of Medicare’s income surcharge.',
+        'Combined includes Market drop now, Market drop at retirement, Social Security, Longer life and Higher inflation, whose own bars read above your plan without Guardrails.',
+      ]),
+    )
+    // Wherever the page still says "your plan" it is not of a count.
+    expect(spoken(v)).not.toMatch(/your plan (at|as it stands|already)|above your plan(?! without)/)
+  })
+
+  it('on the essentials’ date the count is the essentials’, so the name is, in a whole sentence each', () => {
+    const v = barsOf(view(offset(0.72, 7, 'floor'), [['higher-taxes', ready(offset(0.71, 7, 'floor'))], ['longer-life', ready(offset(0.83, 7, 'floor'))], ['combined', ready(offset(0.4, 7, 'floor'))]], undefined, null, G))
+    expect(v.bars[0]).toMatchObject({ detail: 'the essentials alone', point: 'Baseline, the essentials alone: 7 of 10' })
+    expect(v.intro.endsWith('so the bars compare with each other and with the essentials alone.')).toBe(true)
+    expect(v.description).toContain('The essentials alone are the outlined bar first, all of the stresses at once the cross-hatched bar last')
+    expect(v.notes[0]).toBe('Higher taxes keeps the essentials alone at 7 of 10, though it can still lower your odds. Together the stresses make each other worse: Combined reads 4 of 10.')
+    expect(v.notes).toContain(
+      'Longer life reads above the essentials alone: when both of you live longer, more of the years are lived as a couple, with two Social Security checks and joint tax brackets, which can cost your savings less than years alone.',
+    )
+    expect(v.notes).toContain('Combined includes Longer life, whose own bar reads above the essentials alone.')
+    expect(v.readsAt.at(-1), 'the ring’s own line still says which spending').toBe('These odds use essentials-only spending, not your full budget.')
+  })
+
+  it('at 0 of 10', () => {
+    const at0 = (plan: WhatIfReading, rule?: string) => barsOf(view(plan, [['higher-taxes', ready(headline(0, 'already-failing'))]], undefined, null, rule === undefined ? {} : { rule })).notes[0]
+    expect(at0(headline(0, 'already-failing'), 'Floor and Ceiling')).toBe('Your plan without Floor and Ceiling already reads 0 of 10, so no stress can read lower: Higher taxes reads 0 of 10 too.')
+    expect(at0(offset(0.01, 7, 'floor'), 'Guardrails')).toBe('The essentials alone already read 0 of 10, so no stress can read lower: Higher taxes reads 0 of 10 too.')
+    expect(at0(headline(0, 'already-failing')), 'no style: as it was').toBe('Your plan already reads 0 of 10, so no stress can read lower: Higher taxes reads 0 of 10 too.')
+  })
+
+  it('no style: every line as it was', () => {
+    const v = barsOf(view(headline(7), bars(7)))
+    expect(v.bars[0]).toMatchObject({ detail: 'your plan', point: 'Baseline, your plan: 7 of 10' })
+    expect(v.styledBaseline).toBe(false)
+    expect(v.intro).toBe(copy.stressIntro)
+    expect(v.intro.endsWith('with each other and with your plan as it stands.')).toBe(true)
+    expect(v.description).toContain('Your plan as it stands is the outlined bar first')
+    expect(v.notes[0]).toBe('Higher taxes and Combined keep your plan at 7 of 10, though each can still lower your odds.')
+    expect(v.notes).toContain('Combined includes Market drop now, Market drop at retirement, Social Security, Longer life and Higher inflation, whose own bars read above your plan.')
+  })
+
+  it('where the style puts the answer’s date elsewhere: the year the bars stop in by what it is, and, where the style has a date, that no bar tests it', () => {
+    const at = (kind: 'without' | 'only-with' | 'essentials', styleDatedElsewhere: boolean, refiguring = false) =>
+      barsOf(view(offset(0.86, 9), [], undefined, null, { ...G, refiguring, noDate: kind === 'only-with', enteredStop: { kind, styleDatedElsewhere, style: 'guardrails' } }))
+    const none = 'No bar here tests stopping at your date with your Guardrails.'
+    expect(at('without', true).readsAt).toEqual(['Every bar reads your odds if you stop in 2035, the date without your Guardrails.', none])
+    expect(at('without', false).readsAt).toEqual(['Every bar reads your odds if you stop in 2035, the date without your Guardrails.'])
+    expect(at('only-with', true).readsAt).toEqual(['Without your Guardrails, your plan has no date in its window, so every bar reads your odds if you stop in 2035, the window’s last year.', none])
+    expect(at('essentials', true).readsAt).toEqual(['Every bar reads your odds if you stop in 2035, the date for the essentials alone, without your Guardrails.', none])
+    // While the answer is worked out again the line over the old bars stays, with its own words.
+    expect(at('without', true, true)).toMatchObject({ tag: copy.answerRefiguringCaption, readsAt: at('without', true).readsAt })
+  })
+
+  it('the tray: a drop at retirement on a plan that stops in its first year names the page’s year, never the answer’s, where the two differ', () => {
+    const offers = { ...stressOffers(DEV_SEEDS.retired), 'drop-at-retirement': { kind: 'stops-this-year' } } as StressOffers
+    const line = (answersYear?: boolean) => stressTrayView(START_SETTINGS, START_SETTINGS, offers, undefined, undefined, answersYear).refusals[0]
+    expect(line(false)).toBe('Market drop at retirement: the year this page has work stopping is your plan’s first year, where Market drop now already falls.')
+    expect(line(true)).toBe('Market drop at retirement: the stop year your plan’s answer uses is your plan’s first year, where Market drop now already falls.')
+    expect(line()).toBe(line(true))
+  })
+})
+
 describe('barRun — a bar from its slot', () => {
   it('a reading landed on an older answer is updating on its first frame back, never current', () => {
     const ready = (answerKey: string, updating = false) =>
@@ -626,14 +718,14 @@ describe('barRun — a bar from its slot', () => {
     expect(barRun(null, heldFor(ss(40), { reading: headline(7), ask: ss(20) }), 'k', true)).toEqual({ kind: 'loading', held: headline(7), heldSize: 20 })
     expect(barRun(null, undefined, 'k', true)).toEqual({ kind: 'loading' })
     const moved = { ...START_SETTINGS, size: { ...START_SETTINGS.size, 'social-security': 40 } }
-    const v = barsOf(stressView({ startCalendarYear: START, plan: headline(9), planClockYears: 0, offers: stressOffers(DEV_SEEDS.health), committed: moved, bars: new Map<StressBarId, StressBarRun>([['social-security', { kind: 'loading', held: headline(7), heldSize: 20 }], ['combined', { kind: 'loading' }]]), stateClause: null, refiguring: false, noDate: false }))
+    const v = barsOf(stressView({ startCalendarYear: START, plan: headline(9), planClockYears: 0, offers: stressOffers(DEV_SEEDS.health), committed: moved, bars: new Map<StressBarId, StressBarRun>([['social-security', { kind: 'loading', held: headline(7), heldSize: 20 }], ['combined', { kind: 'loading' }]]), stateClause: null, refiguring: false, noDate: false, enteredStop: null, rule: null }))
     const bar = v.bars.find((b) => b.id === 'social-security')!
     expect([bar.count, bar.detail]).toEqual([slots.xOfTen(7), slots.stressPctLess(20)])
     expect(bar.point).toBe(slots.stressBarPoint(copy.stressSocialSecurity, slots.stressPctLess(20), slots.xOfTen(7)))
     // Combined with nothing to hold draws no column and no count while its run is in flight.
     expect(v.bars.find((b) => b.id === 'combined')).toMatchObject({ count: '', height: null })
     // Landed, the bar names the size it ran: the committed one.
-    const landed = barsOf(stressView({ startCalendarYear: START, plan: headline(9), planClockYears: 0, offers: stressOffers(DEV_SEEDS.health), committed: moved, bars: new Map<StressBarId, StressBarRun>([['social-security', ready(headline(6))]]), stateClause: null, refiguring: false, noDate: false }))
+    const landed = barsOf(stressView({ startCalendarYear: START, plan: headline(9), planClockYears: 0, offers: stressOffers(DEV_SEEDS.health), committed: moved, bars: new Map<StressBarId, StressBarRun>([['social-security', ready(headline(6))]]), stateClause: null, refiguring: false, noDate: false, enteredStop: null, rule: null }))
     expect(landed.bars.find((b) => b.id === 'social-security')!.detail).toBe(slots.stressPctLess(40))
   })
 })

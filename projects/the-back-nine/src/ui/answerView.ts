@@ -23,6 +23,7 @@ import { isDateRoute } from '@intake/intakeMap'
 import { workingYearFigureBesideQuote, type WorkingYearFigureBesideQuote } from '@intake/workingYearLeftOver'
 import { firstYearRepeatNote, ratedLevelShiftAt } from '@intake/budgetForm'
 import { loansBesideSpending, type LoansBesideSpending } from '@intake/loanSchedule'
+import { enteredStopOf } from '@intake/stopYears'
 import type {
   BandFan,
   DateBand,
@@ -31,6 +32,7 @@ import type {
   DollarAdjustment,
   Headline,
   SimulationResult,
+  SpendingStyleKind,
   SurvivorReading,
 } from '@shared/model'
 import type { XAnnotation } from '@viz/bandData'
@@ -127,6 +129,16 @@ export interface SpendLevels {
   readonly firstYearRepeat?: string
 }
 
+/** On a working plan that holds a spending style, what its fan leaves out (`fanNotes.ts`): the band is the plan as entered,
+ *  whatever the style's own date is. */
+export interface UnstyledFan {
+  readonly style: SpendingStyleKind
+  /** The calendar year the band's run stops work, at the band's own crowned offset; absent where no band draws. */
+  readonly stopYear?: number
+  /** The plan has a date only with its style, so there is no band, and not because the answer has no date. */
+  readonly datedOnlyWith?: true
+}
+
 /**
  * The DATE band + its household-clock annotations — the date-route analog of {@link spineBand}. The
  * engine carries the crowned candidate's projection fan bundled with its outcome-state tag in
@@ -216,6 +228,20 @@ function dateBand(
   return { band, bandAnnotations, bandAges, spendLevels, workingYearFigure, ...(loans !== undefined ? { loans } : {}) }
 }
 
+/** {@link UnstyledFan} on the answered draft, presence-keyed: a plan with no style carries none. */
+function unstyledFan(outcome: Extract<DateSearchOutcome, { kind: 'dates' }>, draft: MemoryModelSnapshot['draft']): { readonly unstyledFan?: UnstyledFan } {
+  const style = draft.spendingStyle?.style
+  if (style === undefined) return {}
+  const { band } = outcome
+  return {
+    unstyledFan: {
+      style,
+      ...(band !== undefined ? { stopYear: draft.startCalendarYear + band.offsetYears } : {}),
+      ...(enteredStopOf(outcome)?.kind === 'only-with' ? { datedOnlyWith: true as const } : {}),
+    },
+  }
+}
+
 /**
  * @param savedAnchor Result's memoized wall-time anchor (the ONE local-calendar chain — U13).
  *   A positive `yearsSincePlanBuilt` re-bases the band's x-axis endpoints (year 0 = "Plan
@@ -273,6 +299,7 @@ export function selectElevatedAnswer(
             // The band describes the shown answer, so its ages, spend levels and caption figure come
             // from the draft that answer was figured from (W9-R7, KTD5) — never the live one.
             ...dateBand(outcome, answer.draft, savedAnchor),
+            ...unstyledFan(outcome, answer.draft),
             // The eyebrow (the module note): the re-figuring line, else the provisional tag.
             ...(snapshot.refiguring
               ? { refiguring: true as const }
@@ -448,6 +475,8 @@ export type FuckOffDateView =
       /** Gap 4's U13 (R12): the plan's loans, which come on top of every figure the track note quotes (a working year's,
        *  the spending, the budget's two levels); absent without a loan. */
       readonly loans?: LoansBesideSpending
+      /** The plan holds a spending style, which the fan is drawn without ({@link UnstyledFan}); absent with none. */
+      readonly unstyledFan?: UnstyledFan
     }
   | { readonly kind: 'pending' }
   | { readonly kind: 'compute-error'; readonly onRetry: () => void }

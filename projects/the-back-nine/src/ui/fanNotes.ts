@@ -11,6 +11,12 @@
  *   note quotes a figure and the plan holds a loan, it adds that the loan payments come on top of those figures,
  *   through their last year (gap 4's U13, R12). While a run on newer inputs is in flight, the line adds that the latest change isn't in
  *   these figures yet.
+ *   Where the plan holds a spending style, the note opens on what the fan is (`slots.fanWithoutStyle`): the plan as entered,
+ *   the year work stops in it, and that no range read with the style exists. It stands on every such fan, one whose date is
+ *   the same both ways included, since the fan's spending is never the style's. With no budget the level sentence then ends
+ *   on what the range leaves out, never on "the same life your date is measured against": the date may be the style's.
+ * - THE WORDS WHERE NO FAN DRAWS FOR WANT OF A DATE (`fanNoDateWords`), on both screens: a plan dated only with its style
+ *   has an answer with a date, so the words say whose range is missing.
  * - THE AGED PREMISE (`fanPremise`, U17 §S2): a fan that draws the "Plan built" moment draws modelled years between the
  *   build and today, so it ships beside the sentence saying so: the save's year where the balances were saved in an
  *   earlier year (`agedBalancesYear`), else the build year (a re-saver's balances are this year's, the picture still runs
@@ -20,13 +26,16 @@ import type { XAnnotation } from '@viz/bandData'
 import type { FuckOffDateView } from './answerView'
 import { copy, slots } from './copy'
 import { formatAbsoluteDollar } from './money'
+import { styleName } from './spendingStyleName'
 
 type DatesView = Extract<FuckOffDateView, { kind: 'dates' }>
 
 /** The fan's track note on the date route; null where no band draws. */
-export function bandTrackNote(view: Pick<DatesView, 'band' | 'spendLevels' | 'workingYearFigure' | 'refiguring' | 'loans'>): string | null {
+export function bandTrackNote(view: Pick<DatesView, 'band' | 'spendLevels' | 'workingYearFigure' | 'refiguring' | 'loans' | 'unstyledFan'>): string | null {
   const band = view.band
   if (band === undefined) return null
+  const styled = view.unstyledFan
+  const rule = styled === undefined ? null : styleName(styled.style)
   const t = band.track
   const s = view.spendLevels
   const w = view.workingYearFigure
@@ -36,7 +45,14 @@ export function bandTrackNote(view: Pick<DatesView, 'band' | 'spendLevels' | 'wo
   let quotes = true
   if (s === undefined) {
     quotes = t !== 'floor' && w !== undefined
-    note = t === 'floor' ? copy.bandPricesEssentialsNote : w === undefined ? copy.bandPricesFullBudgetNote : slots.bandCountsWorkingYearsNote(w.figure, w.quote, w.last)
+    note =
+      t === 'floor'
+        ? copy.bandPricesEssentialsNote
+        : w !== undefined
+          ? slots.bandCountsWorkingYearsNote(w.figure, w.quote, w.last, rule)
+          : rule === null
+            ? copy.bandPricesFullBudgetNote
+            : slots.bandPricesFullBudgetWithout(rule)
   } else {
     const full = formatAbsoluteDollar(s.full)
     const essentials = formatAbsoluteDollar(s.essentials)
@@ -53,8 +69,13 @@ export function bandTrackNote(view: Pick<DatesView, 'band' | 'spendLevels' | 'wo
   }
   const loans = view.loans
   if (quotes && loans !== undefined) note = `${note} ${slots.bandLoansOnTop(loans.lastYear)}`
+  if (rule !== null && styled?.stopYear !== undefined) note = `${slots.fanWithoutStyle(rule, t === 'floor' ? 'floor' : 'full', styled.stopYear)} ${note}`
   return view.refiguring === true ? `${note} ${copy.answerRefiguringCaption}` : note
 }
+
+/** The words in a working fan's place, on both screens that draw it, where its run found no date to stop at. */
+export const fanNoDateWords = (view: Pick<DatesView, 'unstyledFan'>): string =>
+  view.unstyledFan?.datedOnlyWith === true ? slots.fanNoDateWithoutStyle(styleName(view.unstyledFan.style)) : copy.snapshotFanNoDate
 
 /** The aged fan's premise line and its door. */
 export interface FanPremise {

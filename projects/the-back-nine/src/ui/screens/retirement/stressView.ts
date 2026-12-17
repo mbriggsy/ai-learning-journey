@@ -6,10 +6,14 @@
  *
  * THE COUNTS: every bar's count is the ring's one composer (`ringFace`): "X of 10" below the ceiling, "better than 9 in
  * 10" at it, never a percent and never "10 of 10"; the bar stands to the ring's arc (0 to 9, the ceiling's full less one).
- * BASELINE IS THE PLAN'S OWN READING (`planReadingFor`, no run), so its count is exactly the one Probability prints for
- * your plan. On the working route every bar reads the same stop year, the plan's base offset (the runner's core), and the
- * page says which year in the ring's own caption words (the window's last year, said as that, where the answer found no
- * date). While the answer is worked out again the bars stay, under the re-figuring line.
+ * BASELINE IS THE PLAN AS ENTERED (`planReadingFor`, no run), the plan every stress is run on. Where the plan holds a
+ * spending style its count is not the plan's own with that style, so Baseline's line, its spoken point and every line that
+ * speaks of its count name what it leaves out ("your plan without Guardrails", or "the essentials alone" where that is the
+ * spending it reads: `BaselinePlan`). On the working route every bar reads the same stop year, the plan's base offset (the
+ * runner's core), and the page says which year in the ring's own caption words (the window's last year, said as that,
+ * where the answer found no date) and, where the plan's style puts the answer's own date elsewhere
+ * (`TableMeta.enteredStop`), what that year is, and that no bar tests the other. While the answer is worked out again the
+ * bars stay, under the re-figuring line.
  *
  * WHAT A BAR SHOWS: its count where its run landed (held under "Loading…" while a newer run is in flight); no column while
  * it has none yet; and a stress that failed, was refused by the engine (indeterminate, R11: never a count and never "not
@@ -53,10 +57,11 @@ import {
   type SwitchStressId,
 } from '@intake/stress'
 import type { StressChartBar, StressBarRole } from '@viz/charts/stressBarsOptions'
-import { copy, slots } from '../../copy'
+import { copy, slots, type BaselinePlan } from '../../copy'
 import { deltaDollarBlock } from '../../money'
 import type { PageWords } from '../../missingFactDoors'
 import { ringFace } from '../../ringReading'
+import { enteredStopWords, type PlanEnteredStop } from '../../workbench/tableRun'
 import type { WhatIfReading } from '../../workbench/whatIfRun'
 import type { StressBarId, StressBarRun, StressOffers, StressSettings } from '../../workbench/useStress'
 
@@ -89,7 +94,7 @@ interface WordsOf {
   /** R9's line where this stress's bar lands above Baseline, given the names of every bar above it for the same reason
    *  (stresses sharing a reason share one slot, so they share one line), or null where it can only lower a count on any
    *  plan (`src/intake/stress.ts`' docblock says which can rise). */
-  readonly above: ((names: readonly string[]) => string) | null
+  readonly above: ((names: readonly string[], plan: BaselinePlan) => string) | null
 }
 /** A sized stress's size in words ("20% less"), under its bar and beside its slider. */
 type SizedWords = WordsOf & { readonly size: (size: number) => string }
@@ -119,8 +124,9 @@ export function barDetail(id: StressBarId, settings: StressSettings): string {
 }
 
 /** Why a stress the plan does not offer draws no bar (a size outside its range never reaches here: the slider holds it).
- *  One case per refusal (a new one fails typecheck here until it has its words). */
-export function offerWords(refusal: StressRefusal): string {
+ *  One case per refusal (a new one fails typecheck here until it has its words). `answersYear`: the year the page has work
+ *  stopping is the one the plan's answer uses (false where its spending style puts the answer's elsewhere). */
+export function offerWords(refusal: StressRefusal, answersYear = true): string {
   switch (refusal.kind) {
     case 'no-benefit':
       return copy.stressRefusedNoBenefit
@@ -137,7 +143,7 @@ export function offerWords(refusal: StressRefusal): string {
     case 'no-work-years':
       return slots.stressRefusedNoWorkYears(barName('drop-at-retirement'), barName('drop-now'))
     case 'stops-this-year':
-      return slots.stressRefusedStopsFirstYear(barName('drop-at-retirement'), barName('drop-now'))
+      return slots.stressRefusedStopsFirstYear(barName('drop-at-retirement'), barName('drop-now'), answersYear)
     case 'size-outside-range':
       return slots.stressBarNotRun(barName(refusal.id))
   }
@@ -197,6 +203,11 @@ export interface StressViewInput {
   readonly refiguring: boolean
   /** The answer found no date in its window: the reading is the window's last year (`buildTableBase`'s `no-date` route). */
   readonly noDate: boolean
+  /** Why every bar stops in the year it does, where the plan's spending style puts the answer's own date elsewhere (the plan
+   *  run's `TableMeta.enteredStop`); null where that year is the answer's own. */
+  readonly enteredStop: PlanEnteredStop | null
+  /** The spending style the plan holds, by name: every count here leaves it out. Null with none. */
+  readonly rule: string | null
   /** R23's line (gap 9's U9), where the plan holds a spending style: every bar is read with spending as entered (a count
    *  under a rule may not show without its four facts, which do not fit under each bar). Null or absent with none. */
   readonly ruleClause?: string | null
@@ -206,12 +217,16 @@ export type StressPageView =
   | ({ readonly kind: 'words' } & PageWords)
   | {
       readonly kind: 'bars'
+      /** The page's intro: it names what the bars are compared with. */
+      readonly intro: string
       readonly title: string
       /** The re-figuring line while the answer is worked out again (the bars kept are from before the latest change). */
       readonly tag?: string
       /** The stop year every bar reads (the working route), and the essentials-only line where the reading is that pass. */
       readonly readsAt: readonly string[]
       readonly bars: readonly StressChartBar[]
+      /** Baseline's line names the spending style its count leaves out (the phone's name column widens for it). */
+      readonly styledBaseline: boolean
       readonly axisTitle: string
       readonly description: string
       /** A run in flight: the chart fades under "Loading…" with its counts kept. */
@@ -236,17 +251,19 @@ export function stressView(input: StressViewInput): StressPageView {
   const baselineBar = barOf(plan, startCalendarYear)
   // An indeterminate plan reading has no number to stress against.
   if (baselineBar.height === null) return { kind: 'words', words: copy.stressNoReading }
-  const baseline = { count: baselineBar.count, height: baselineBar.height, odds: oddsOf(plan) }
+  const named: BaselinePlan = input.rule === null ? null : { rule: input.rule, track: plan.kind === 'offset' && plan.track === 'floor' ? 'floor' : 'full' }
+  const baseline = { count: baselineBar.count, height: baselineBar.height, odds: oddsOf(plan), plan: named }
+  const baselineDetail = slots.stressBaselinePlan(named)
   const bars: StressChartBar[] = [
     {
       id: 'baseline',
       name: copy.stressBaseline,
-      detail: copy.stressBaselineSub,
+      detail: baselineDetail,
       count: baseline.count,
       height: baseline.height,
       role: 'baseline',
       colorIndex: STRESS_COLOR.baseline,
-      point: slots.stressBarPoint(copy.stressBaseline, copy.stressBaselineSub, baseline.count),
+      point: slots.stressBarPoint(copy.stressBaseline, baselineDetail, baseline.count),
     },
   ]
   const why: string[] = []
@@ -314,7 +331,9 @@ export function stressView(input: StressViewInput): StressPageView {
   const readsAt: string[] = []
   if (plan.kind === 'offset') {
     const caption = ringFace(plan, 'as-entered', startCalendarYear, input.planClockYears).caption
-    readsAt.push(input.noDate ? slots.stressReadsAtNoDate(caption) : slots.stressReadsAt(caption))
+    const stop = enteredStopWords(input.enteredStop)
+    readsAt.push(stop !== null ? slots.enteredStop('stress', caption, stop) : input.noDate ? slots.stressReadsAtNoDate(caption) : slots.stressReadsAt(caption))
+    if (stop !== null && input.enteredStop?.styleDatedElsewhere === true) readsAt.push(slots.stressNoBarAtDate(stop.rule))
     if (plan.track === 'floor') readsAt.push(copy.snapshotRingEssentialsNote)
   }
   /** The stresses this plan offers that the bars ran without (turned off in Edit). */
@@ -324,12 +343,14 @@ export function stressView(input: StressViewInput): StressPageView {
   const rule = input.ruleClause != null ? [input.ruleClause] : []
   return {
     kind: 'bars',
+    intro: named === null ? copy.stressIntro : slots.stressIntroWithout(named),
     title: copy.stressTitle,
     ...(input.refiguring ? { tag: copy.answerRefiguringCaption } : {}),
     readsAt,
     bars,
+    styledBaseline: named !== null && named.track === 'full',
     axisTitle: copy.stressAxisTitle,
-    description: copy.stressDescription,
+    description: named === null ? copy.stressDescription : slots.stressDescriptionWithout(named),
     loading,
     notes: [...counts, ...rest, ...rule],
     lead: counts.length,
@@ -339,7 +360,7 @@ export function stressView(input: StressViewInput): StressPageView {
 
 /** R9's lines, once every bar has landed (a count held under "Loading…" may be from an older run). */
 function countNotes(
-  baseline: { readonly count: string; readonly height: number; readonly odds: number | null },
+  baseline: { readonly count: string; readonly height: number; readonly odds: number | null; readonly plan: BaselinePlan },
   counted: readonly CountedBar[],
   combinedAsked: boolean,
   singlesAsked: number,
@@ -363,7 +384,7 @@ function countNotes(
     !singleBelow && known !== null && baseline.height > 0 && baseline.odds !== null && Math.min(...known) < baseline.odds && Math.min(...known) < Math.max(...known)
   // `sort` is stable, so bars alike on the grid keep the page's order.
   const same = (ordered ? [...sameBars].sort((a, b) => a.odds! - b.odds!) : sameBars).map((b) => barName(b.id))
-  const sameLine = same.length === 0 ? null : baseline.height === 0 ? slots.stressSameCountAtFloor(same) : slots.stressSameCount(same, baseline.count, ordered)
+  const sameLine = same.length === 0 ? null : baseline.height === 0 ? slots.stressSameCountAtFloor(same, baseline.plan) : slots.stressSameCount(same, baseline.count, ordered, baseline.plan)
   // Combined below every stress on its own says why, in the same note as the same-count line (U7's Caddie walk: on `health`
   // seven bars at "9 of 10" sat beside Combined at "3 of 10", and "doesn't move your plan's count" read as "doesn't matter").
   // One note either way, so the six-note budget under the chart holds (U9).
@@ -392,13 +413,13 @@ function countNotes(
   if (turnedOff > 0) notes.push(slots.stressSomeOff(turnedOff, combined !== undefined && combined.height > 0))
   const above = counted.filter((b): b is typeof b & { readonly id: StressId } => b.id !== 'combined' && rankOf(b) > rankOf(baseline)).map((b) => b.id)
   // One line per reason, naming every bar above for it (the drops and lower returns share theirs), in the page's order.
-  const byReason = new Map<(names: readonly string[]) => string, string[]>()
+  const byReason = new Map<NonNullable<WordsOf['above']>, string[]>()
   for (const id of above) {
     const line = STRESS_WORDS[id].above
     if (line !== null) byReason.set(line, [...(byReason.get(line) ?? []), barName(id)])
   }
-  for (const [line, names] of byReason) notes.push(line(names))
-  if (combinedAsked && above.length > 0) notes.push(slots.stressCombinedHolds(above.map(barName)))
+  for (const [line, names] of byReason) notes.push(line(names, baseline.plan))
+  if (combinedAsked && above.length > 0) notes.push(slots.stressCombinedHolds(above.map(barName), baseline.plan))
   return notes
 }
 
@@ -551,14 +572,22 @@ export function sizeBase(id: SizedStressId, size: number, bases: StressBases): s
 
 /** The tray: `facts` are the plan's as compiled (`stressPlanFacts`), read for higher taxes' state line; absent, no line.
  *  `bases` are what each size is a share of (`StressBases`); absent, no row carries its line. */
-export function stressTrayView(pending: StressSettings, committed: StressSettings, offers: StressOffers, facts?: StressPlanFacts, bases?: StressBases): StressTrayView {
+export function stressTrayView(
+  pending: StressSettings,
+  committed: StressSettings,
+  offers: StressOffers,
+  facts?: StressPlanFacts,
+  bases?: StressBases,
+  /** {@link offerWords}'. */
+  answersYear = true,
+): StressTrayView {
   const rows: StressTrayRow[] = []
   const refusals: string[] = []
   const edit: { id: StressId; label: string; checked: boolean }[] = []
   for (const id of STRESS_IDS) {
     const refusal = offers[id]
     if (refusal !== null) {
-      refusals.push(offerWords(refusal))
+      refusals.push(offerWords(refusal, answersYear))
       continue
     }
     edit.push({ id, label: barName(id), checked: pending.on[id] })

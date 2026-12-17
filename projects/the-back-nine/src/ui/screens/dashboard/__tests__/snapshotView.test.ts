@@ -2,10 +2,12 @@ import { describe, expect, it, vi } from 'vitest'
 import { simulate } from '@engine/simulate'
 import { accountSources, sourceBalance } from '@intake/intakeMap'
 import { DATE_OFFSET_WINDOW_TOP } from '@engine/dateSearch'
+import { guardrailsAtDefaults } from '@intake/spendingRuleDefaults'
 import type { MemoryModelSnapshot, ModelAnswer, ScenarioDraft, SolveAnswer } from '@store/memoryModel'
 import type { SavedRecommendationStatus } from '@store/savedRecommendation'
 import type { DateSearchOutcome, DateTrackOutcome, LedgerYearRow, SavedRecommendationV3 } from '@shared/model'
 import { DEV_SEEDS } from '../../../devSeeds'
+import { STYLED_WORKING } from '../../../__tests__/styledAnswers'
 import { copy, slots } from '../../../copy'
 import { formatMmDollar } from '../../../money'
 import { ringFace } from '../../../ringReading'
@@ -395,6 +397,31 @@ describe('Snapshot on a floor-keyed answer (`datemixed`: the floor dated at 7, t
     const fan = snapshotView(input(s)).fan.view
     expect(fan.kind === 'chart' && fan.trackNote).toBe(slots.bandPricesEssentialsWithLevels('60,000', '98,000'))
     expect(fan.kind === 'chart' && fan.premise).toBeUndefined()
+  })
+
+  it('on a plan that holds a spending style the fan’s note opens on how it spends and the year work stops in it, whatever the style’s own date came to', () => {
+    const styled: ScenarioDraft = { ...mixed, spendingStyle: guardrailsAtDefaults() }
+    const fan = snapshotView(input(snap(styled, { ...answer, draft: styled } as ModelAnswer))).fan.view
+    expect(fan.kind === 'chart' && fan.trackNote).toBe(
+      'On the essentials alone, without Guardrails, work stopping in 2033. The range with your Guardrails isn’t built yet. This range prices your essentials only — about $60,000 a year to start, medical included. Your full budget would be about $98,000.',
+    )
+    // The full budget's band, the style's date unread.
+    const out = (answer as { outcome: { band: object } }).outcome
+    const keyed = { ...answer, draft: styled, outcome: { ...out, lifestyle: floor, band: { ...out.band, track: 'lifestyle' }, rule: { kind: 'unread', style: 'guardrails', reason: 'x' } } } as unknown as ModelAnswer
+    const full = snapshotView(input(snap(styled, keyed))).fan.view
+    expect(full.kind === 'chart' && full.trackNote).toBe(
+      'With spending as entered, work stopping in 2033. The range with your Guardrails isn’t built yet. This range prices your full budget — about $98,000 a year to start. Your essentials alone, medical included, would be about $60,000.',
+    )
+  })
+
+  it('no fan for want of a date: a plan dated only with its style says whose range is missing; with no date either way, today’s words', () => {
+    const words = (a: ModelAnswer) => {
+      if (a.kind !== 'date') throw new Error('[test setup] a date answer')
+      const fan = snapshotView(input(snap(a.draft, a))).fan.view
+      return fan.kind === 'words' ? fan.words : fan.kind
+    }
+    expect(words(STYLED_WORKING.onlyWith.answer)).toBe('Without your Guardrails, your plan has no date in its window, so there’s no range to draw. The range with your Guardrails isn’t built yet.')
+    expect(words(STYLED_WORKING.neither.answer)).toBe('Your answer has no date yet, so there’s no range to draw.')
   })
 
   it('an aged plan’s fan ships beside its premise; a read-only tab gets the words with no door, and where re-confirming happens', () => {

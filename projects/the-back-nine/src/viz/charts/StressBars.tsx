@@ -10,7 +10,7 @@ import { stressBarsOptions, type StressBarsInput } from './stressBarsOptions'
 
 export function StressBars(props: StressBarsInput & { readonly chartId: string }) {
   const { chartId, ...input } = props
-  const key = JSON.stringify([input.bars, input.axisTitle, input.words, input.height, input.narrow])
+  const key = JSON.stringify([input.bars, input.axisTitle, input.words, input.height, input.narrow, input.styledBaseline])
   const held = useRef<{ readonly key: string; readonly options: Options } | null>(null)
   if (held.current === null || held.current.key !== key) held.current = { key, options: stressBarsOptions(input) }
   return <Chart key={key} options={held.current.options} chartId={chartId} className="b9-stress" />

@@ -100,6 +100,7 @@ function Bars({ view, caveat }: { readonly view: Extract<StressPageView, { kind:
                 words={{ ...chartWords(view.title), description: view.description }}
                 height={wide ? STRESS_CHART_HEIGHT : stressPhoneHeight(view.bars.length)}
                 narrow={!wide}
+                styledBaseline={view.styledBaseline}
               />
             </Suspense>
           </ChartBoundary>
@@ -243,7 +244,7 @@ export function StressTest({ headingRef, view, tray, pending, onPending, onRefre
       <PageFrame
         title={copy.shellPageStressTest}
         headingRef={headingRef}
-        intro={copy.stressIntro}
+        intro={view.kind === 'bars' ? view.intro : copy.stressIntro}
         // The words view keeps the frame's own caveat (the panel's last line); the bars mount theirs under the chart.
         {...(bars ? {} : { caveat: <Caveat lines={caveat} /> })}
         {...(bars && tray !== undefined

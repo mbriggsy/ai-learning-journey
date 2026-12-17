@@ -1355,6 +1355,10 @@ export default function Shell({
       // Gap 9's U9 (D5): a pair that differs in its style and another lever; still working, no what-if reads a rule.
       styleAndOther: prob.styleAndOther === true,
       working: committedAnswer?.kind === 'date',
+      ...(() => {
+        const planRule = planRuleName(committedAnswer?.draft ?? snapshot.draft)
+        return planRule === null ? {} : { planRule }
+      })(),
       // U10's small read (CH-H3): your plan's date with its rule, where Probability prints one apart from the date as
       // entered, keyed to the answer it rode (the rule chart reads it only beside that answer's rows).
       ...(() => {
@@ -1638,7 +1642,7 @@ export default function Shell({
       else if (v.many.kind === 'ready') readings[st.id] = { kind: 'ready', reading: v.many.value.whatIf, updating: v.many.updating || snapshot.refiguring }
       else readings[st.id] = v.many.kind === 'error' ? { kind: 'withheld', words: copy.claimsRunsError } : { kind: 'loading' }
     })
-    const notes = { choices: claimChoices, stateClause: taxStateClause, planClockYears: clock, ruleClause }
+    const notes = { choices: claimChoices, stateClause: taxStateClause, planClockYears: clock, ruleClause, rule: planRuleName(claimsAnswer.draft) }
     const picked = claimPicks(claimChoices.strategies, claimsA, claimsB)
     const a = claimChoices.strategies.find((st) => st.id === picked.a)!
     return {
@@ -1714,6 +1718,9 @@ export default function Shell({
       refiguring: snapshot.refiguring,
       // The answer found no date: the plan's reading is the window's last year (`buildTableBase`'s `no-date` route).
       noDate: run.kind === 'run' && run.meta.route === 'no-date',
+      // Why that year, where the plan's spending style puts the answer's own date elsewhere: off the same run.
+      enteredStop: run.kind === 'run' ? (run.meta.enteredStop ?? null) : null,
+      rule: planRuleName(stressAnswer.draft),
       ruleClause: planRuleScope(stressAnswer),
     })
   })()
@@ -1726,7 +1733,7 @@ export default function Shell({
     const own = steady.kind === 'ready' && !steady.updating ? firstYearTaxOf(steady.rows, steady.meta.startCalendarYear, stress.facts, steady.meta.track === 'floor') : null
     return own === null ? stress.bases : { ...stress.bases, firstYearTax: own }
   })()
-  const stressTray = onStress && stressPage?.kind === 'bars' && stress.offers !== null ? stressTrayView(stress.pending, stress.committed, stress.offers, stress.facts ?? undefined, stressBases) : undefined
+  const stressTray = onStress && stressPage?.kind === 'bars' && stress.offers !== null ? stressTrayView(stress.pending, stress.committed, stress.offers, stress.facts ?? undefined, stressBases, run.kind !== 'run' || run.meta.enteredStop === undefined) : undefined
 
   // ── Investment (RC12): the live draft's facts; the what-if open on Analysis is the left side's shown bundle, named as its
   // picker names it. The tab, the picker and the picked bucket are held here so a page move keeps them.

@@ -1473,18 +1473,25 @@ test.describe(`U11 round 2 · Confidence on a still-working styled plan at his w
   test.use({ viewport: REAL, deviceScaleFactor: REAL_DPR })
 
   // U11 round 2's C7 (tests [2]): a still-working styled plan's Confidence frame, which overflowed before D2 (builder D:
-  // `datencguardrails`' caveat at 747.5 with the narrow column, 674.3 after; `dateguardrails` 479.7, its stopgap 689.1,
-  // the tightest bottom). A sibling of the D2 arm, never in its loop: the working route draws no run-out card, its line
-  // is `analysisStylePlan` (the fan alone), and a styled date seed's final answer needs `STYLED_DATE_FINAL_MS`. Never
-  // `datefloorceiling`, whose Confidence frame is unmeasured. It sits beside the U7 date arms on purpose: the fit cache
-  // (`src/store/fitEngineCache.ts`) then serves both seeds' final answers from those arms in the same third.
-  for (const seed of ['datencguardrails', 'dateguardrails'] as const) {
-    test(`?seed=${seed}: still working, the chart's basis line ("This chart…") in the key-metric column at the wider share; one frame to the stopgap, the metrics and the caveat`, async ({ page }) => {
+  // `datencguardrails`' caveat at 747.5 with the narrow column, 646.0 now; `dateguardrails` 451.4, its stopgap 689.1,
+  // the tightest bottom). A sibling of the D2 arm, never in its loop: the working route draws no run-out card, what it
+  // leaves out is said in the fan's own note with the year work stops there (so never again in the column), and a styled
+  // date seed's final answer needs `STYLED_DATE_FINAL_MS`. Never `datefloorceiling`, whose Confidence frame no arm holds.
+  // It sits beside the U7 date arms on purpose: the fit cache (`src/store/fitEngineCache.ts`) then serves both seeds'
+  // final answers from those arms in the same third.
+  for (const { seed, year } of [
+    { seed: 'datencguardrails', year: 2026 },
+    { seed: 'dateguardrails', year: 2035 },
+  ] as const) {
+    test(`?seed=${seed}: still working, the fan's note opens on its basis and its year, once on the page, the key-metric column at the wider share; one frame to the stopgap, the metrics and the caveat`, async ({ page }) => {
       test.setTimeout(STYLED_DATE_FINAL_MS + 90_000)
       await enterStyledDateProbability(page, seed)
       await confidenceTab(page, seed)
       await expect(page.locator('[data-confidence="date"]'), `${seed}: the working route`).toHaveCount(1)
-      await expect(page.locator('[data-metric]', { hasText: slots.analysisStylePlan(copy.spendStyleGuardrails) }), `${seed}: the basis line`).toHaveCount(1)
+      const opens = `With spending as entered, work stopping in ${year}. The range with your Guardrails isn’t built yet.`
+      expect((await page.locator('[data-fan-track]').innerText()).startsWith(`${opens} This range `), `${seed}: the fan's note opens on it, the level note after it in one paragraph`).toBe(true)
+      expect((await page.locator('main.result').innerText()).split('work stopping in').length - 1, `${seed}: said once on the page`).toBe(1)
+      expect(await page.locator('[data-metrics]').innerText(), `${seed}: none of it in the column`).not.toMatch(/spending as entered|work stopping/)
       // One chart drawn: the cut line names one (round 2's C5), never "The charts stop".
       expect(await page.locator('[data-metrics]').innerText(), `${seed}: the cut line names one chart`).not.toContain('The charts stop')
       const frame = await page.evaluate(() => ({
@@ -3954,7 +3961,8 @@ test.describe(`RC7 · Confidence at his window (${REAL.width}×${REAL.height} @ 
 
   // U11 round 1, D2: a plan that holds a style says under the charts that they draw it with spending as entered; the
   // column takes the wider share for it (`split` 'notes'), and the frame holds (measured: `budgetguardrails`' caveat at
-  // 706.3 of 731, past the window at 803.5 with the narrow column before the line; `floorceiling` 657.8).
+  // 730.3 of 731, the tightest here, its two run-out sentences each naming the style they leave out; past the window at
+  // 803.5 with the narrow column; `floorceiling` 681.8).
   for (const [seed, rule] of [['budgetguardrails', copy.spendStyleGuardrails], ['floorceiling', copy.spendStyleFloorCeiling]] as const) {
     test(`?seed=${seed}: the charts' basis line in the key-metric column, at the wider share; one frame to the run-out chart and the caveat`, async ({ page }) => {
       test.setTimeout(FINAL_TIER_MS + 90_000)
@@ -4737,7 +4745,7 @@ async function stressFactsOnPage(page: Page, seed: keyof typeof DEV_SEEDS): Prom
 const stressBarIdsAtStart = (seed: keyof typeof DEV_SEEDS, facts: StressPlanFacts): StressBarId[] => [...stressAsks(chosenStresses(START_SETTINGS, stressOffers(DEV_SEEDS[seed], facts))).keys()]
 /** Each bar's whole label at the start, its name then its size (Baseline first). */
 const stressNamesAtStart = (seed: keyof typeof DEV_SEEDS, facts: StressPlanFacts): string[] => [
-  `${copy.stressBaseline}${copy.stressBaselineSub}`,
+  `${copy.stressBaseline}${slots.stressBaselinePlan(null)}`,
   ...stressBarIdsAtStart(seed, facts).map((id) => `${barName(id)}${barDetail(id, START_SETTINGS)}`),
 ]
 /** The tray's rows at the start (each offered stress the tray has on). */

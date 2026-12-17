@@ -286,7 +286,16 @@ function ruleView(
     axis: comparisonAxis(rows.meta, input.timeAxis),
     self: side.plan === true ? copy.probabilityRuleSelfPlan : copy.probabilityRuleSelfWhatIf,
     // The future's notes, never the essentials-only level's: the rule lane runs the rule's own pass, not the floor track.
-    tail: futureNotes(input, [{ ...side, meta: { ...side.meta, track: 'full' } }], false, undefined, false),
+    // Its year too: the chart's lead says where it starts, so the tail names the plan's entered year only where the plan
+    // has no date without its style, which the lead does not say.
+    tail: futureNotes(
+      input,
+      [{ ...side, meta: { ...side.meta, track: 'full', enteredStop: side.meta.enteredStop?.kind === 'only-with' ? side.meta.enteredStop : undefined } }],
+      false,
+      undefined,
+      false,
+      rule.settings.style === 'guardrails' ? 'charts' : 'chart',
+    ),
     updating: updating || rows.updating,
     medicalApart: rule.medicalApart === true,
     medicalBlank: rule.medicalBlank,

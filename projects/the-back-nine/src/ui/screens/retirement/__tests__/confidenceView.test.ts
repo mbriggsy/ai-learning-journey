@@ -13,6 +13,7 @@ import { axisTicks } from '@viz/charts/fanOptions'
 import { confidenceView, runOutCounts, type ConfidenceView } from '../confidenceView'
 import { runOutShare } from '../../../runOutShare'
 import { floorCeilingAtDefaults, guardrailsAtDefaults } from '@intake/spendingRuleDefaults'
+import { STYLED_WORKING } from '../../../__tests__/styledAnswers'
 
 /**
  * Confidence's composer (Act 6 · RC7, the plan's RC7 test scenarios that belong to the tab): the run-out share's count
@@ -317,11 +318,13 @@ describe('Confidence on the working route (`dip`)', () => {
     // Essentials lines $52,000 plus $8,000 of medical; the full budget's $90,000 of lines plus the same medical.
     expect(w.trackNote).toBe(slots.bandPricesEssentialsWithLevels('60,000', '98,000'))
     expect(w.trackNote).toMatch(/essentials only/)
-    // On a plan that holds a style the fan's basis line names the same spending, never "as entered".
+    // On a plan that holds a style the note opens on the same spending, never "as entered"; the key column says nothing of it.
     const styled = { ...mixed, spendingStyle: guardrailsAtDefaults() } as ScenarioDraft
     const s = chart(view(snap(styled, { ...(a as object), draft: styled } as unknown as ModelAnswer)))
-    expect(s.metrics).toContain('This chart draws your plan on the essentials alone, without Guardrails.')
-    expect(s.metrics.join(' ')).not.toContain('spending as entered')
+    expect(s.trackNote).toBe(
+      'On the essentials alone, without Guardrails, work stopping in 2029. The range with your Guardrails isn’t built yet. This range prices your essentials only — about $60,000 a year to start, medical included. Your full budget would be about $98,000.',
+    )
+    expect(s.metrics).toEqual(w.metrics)
   })
 
   it('a lifestyle-keyed band affirms the full budget under the fan (every band says whose world it draws)', () => {
@@ -355,15 +358,54 @@ describe('Confidence on a plan that holds a spending style (U11 round 1, D2)', (
   it('all retired: "These charts…" (the fan and the run-out share) right after the two run-out lines; the column at the wider share', () => {
     const v = chart(view(snap(styled, headlineAnswer(styled, RETIRED_RUN))))
     const line = 'These charts draw your plan with spending as entered, without Guardrails.'
-    expect(v.metrics.slice(0, 2), 'the run-out lines lead, as on a plan with none').toEqual(plain.metrics.slice(0, 2))
+    // Each share says what it leaves out before its count: with the style fewer run out, and that figure is not on this page.
+    expect(v.metrics.slice(0, 2)).toEqual([
+      'Without Guardrails, by ages 93 and 92, about 8 in 100 futures have run out of money.',
+      'The charts stop at ages 93 and 92: past them, fewer than half of the futures still have one of you living. Without Guardrails, over the whole plan, about 12 in 100 futures run out of money.',
+    ])
+    expect(plain.metrics.slice(0, 2), 'no style: as they were').toEqual([
+      'By ages 93 and 92, about 8 in 100 futures have run out of money.',
+      'The charts stop at ages 93 and 92: past them, fewer than half of the futures still have one of you living. Over the whole plan, about 12 in 100 futures run out of money.',
+    ])
     expect(v.metrics[2]).toBe(line)
-    expect(v.metrics.filter((m) => m !== line)).toEqual(plain.metrics)
+    expect(v.metrics.slice(3)).toEqual(plain.metrics.slice(2))
     expect(v.split).toBe('notes')
     expect(plain.split, 'no style: the narrow column').toBeUndefined()
     expect(plain.metrics.join(' ')).not.toMatch(/spending as entered/)
   })
 
-  it('still working: "This chart…" over the fan alone, after the cut line; the column at the wider share', () => {
+  it('all retired: the run-out chart’s printed title and its accessible name say it is without the style, on either axis', () => {
+    const years = (d: ScenarioDraft, timeAxis: TimeAxis) => chart(view(snap(d, headlineAnswer(d, RETIRED_RUN)), undefined, { timeAxis })).runOut!
+    const ages = years(styled, 'ages')
+    expect(ages.title).toBe('Futures that have run out of money by this age, out of every 100, without Guardrails')
+    expect(ages.labels.words.title).toBe('Futures run out by this age, without Guardrails')
+    const calendar = years(styled, 'years')
+    expect(calendar.title).toBe('Futures that have run out of money by this year, out of every 100, without Guardrails')
+    expect(calendar.labels.words.title).toBe('Futures run out by this year, without Guardrails')
+    expect(years(RETIRED, 'ages').title, 'no style: as it was').toBe('Futures that have run out of money by this age, out of every 100')
+    expect(years(RETIRED, 'ages').labels.words.title).toBe('Futures run out by this age')
+  })
+
+  it('all retired, the charts reaching the plan’s end: the one run-out line says it once', () => {
+    // The last drawn year holds every run-out, so the whole plan's share stands alone.
+    const whole = { ...RETIRED_RUN, distribution: { ...RETIRED_RUN.distribution, depletionYears: RETIRED_RUN.distribution.depletionYears.map((d) => (d > 20 ? NEVER_DEPLETED : d)) } } as SimulationResult
+    const one = (d: ScenarioDraft) => chart(view(snap(d, headlineAnswer(d, whole)))).metrics.filter((m) => m.includes('run out of money'))
+    expect(one(RETIRED)).toEqual(['Over the whole plan, about 2 in 100 futures run out of money while one of you is still living.'])
+    expect(one(styled)).toEqual(['Without Guardrails, over the whole plan, about 2 in 100 futures run out of money while one of you is still living.'])
+  })
+
+  it('still working, no fan for want of a date: a plan dated only with its style says whose range is missing', () => {
+    const { answer } = STYLED_WORKING.onlyWith
+    if (answer.kind !== 'date') throw new Error('[test setup] a date answer')
+    const v = view(snap(answer.draft, answer))
+    expect(v.kind === 'words' && v.words).toBe('Without your Guardrails, your plan has no date in its window, so there’s no range to draw. The range with your Guardrails isn’t built yet.')
+    const neither = STYLED_WORKING.neither.answer
+    if (neither.kind !== 'date') throw new Error('[test setup] a date answer')
+    const n = view(snap(neither.draft, neither))
+    expect(n.kind === 'words' && n.words).toBe('Your answer has no date yet, so there’s no range to draw.')
+  })
+
+  it('still working: the fan’s own note says its basis and its year, the column nothing of it; the column at the wider share', () => {
     const dip = { ...DIP, spendingStyle: floorCeilingAtDefaults() } as ScenarioDraft
     const year = (t: number): BandFanYear => ({ yearsFromNow: t, p10: 500_000, p25: 800_000, p50: 1_000_000 + t, p75: 1_300_000, p90: 1_800_000, cohortFraction: t <= 20 ? 0.9 : 0.3 })
     const track: DateTrackOutcome = { kind: 'confirmed-date', offsetYears: 3, grade: { quantizedLowerBound: 0.86, survivalFraction: 0.86, marginAboveBar: 0.01 }, nonMonotoneOffsets: [], curve: [] }
@@ -377,12 +419,14 @@ describe('Confidence on a plan that holds a spending style (U11 round 1, D2)', (
       }) as unknown as ModelAnswer
     const v = chart(view(snap(dip, answer(dip))))
     const w = chart(view(snap(DIP, answer(DIP))))
-    // The working route draws the fan alone: one chart, so the singular over D2's "This chart…" (U11 round 2's C5).
+    // The working route draws the fan alone: one chart, so the singular (U11 round 2's C5).
     const cut = slots.confidenceCutNote(DIP.people[0]!.currentAge! + 20, DIP.people[1]!.currentAge! + 20, 1)
     expect(cut).toBe(`The chart stops at ages ${DIP.people[0]!.currentAge! + 20} and ${DIP.people[1]!.currentAge! + 20}, the last age at which at least half of the futures still have one of you living. The plan runs on past it.`)
     expect(w.metrics[0], '[test setup] the cut line leads').toBe(cut)
-    expect(v.metrics.slice(0, 2)).toEqual([cut, 'This chart draws your plan with spending as entered, without Floor and Ceiling.'])
-    expect(v.metrics.slice(2)).toEqual(w.metrics.slice(1))
+    expect(v.metrics).toEqual(w.metrics)
+    const levels = 'This range prices your full budget — about $78,000 a year to start. Your essentials alone, medical included, would be about $36,000.'
+    expect(v.trackNote).toBe(`With spending as entered, work stopping in 2029. The range with your Floor and Ceiling isn’t built yet. ${levels}`)
+    expect(w.trackNote, 'no style: as it was').toBe(levels)
     expect(v.split).toBe('notes')
     expect(w.split).toBeUndefined()
   })

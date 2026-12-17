@@ -26,7 +26,7 @@
 import { ledgerRowEndTotal } from '@engine/sequencing'
 import type { LedgerYearRow } from '@shared/model'
 import { copy, slots } from '../../copy'
-import { oneTimeItemName, oneTimeWords, type TableMeta, type TableView } from '../../workbench/tableRun'
+import { answerOnEssentials, enteredStopWords, oneTimeItemName, oneTimeWords, type TableMeta, type TableView } from '../../workbench/tableRun'
 import { composeYearTable, inheritedYearNotes, lifespansLine, payCheckNotes, tableFigure, type SourceKeyEntry, type TableLine } from '../../workbench/yearTableChrome'
 import { composePaired, orderPairedColumns, type PairedColumnId, type PairedFigure } from '../../workbench/railChrome'
 import { mapsView, mapsViewSelect, type MapsChoice, type MapsView } from './mapsView'
@@ -635,14 +635,17 @@ const stateBody = (rows: Exclude<RunRows, { kind: 'ready' }>): CfBody =>
       : { kind: 'state', tone: 'status', words: rows.words }
 
 /** Where work stops in one run's rows, said by where the year came from (`TableMeta.stopFrom`): the answer's date, the
- *  window's last year, or a what-if's stop-year lever (named for its run, never credited to the answer's date). `named`:
- *  each run says its own (the paired view, where the two years differ). Read off the run's own meta, never the plan's,
- *  which can still be loading while a picked what-if is ready. */
-function stopLine(meta: TableMeta, run: string, named: boolean, maps = false): string {
+ *  window's last year, or a what-if's stop-year lever (named for its run, never credited to the answer's date). Where the
+ *  plan's spending style puts the answer's date elsewhere (`TableMeta.enteredStop`), the year is said by what it is without
+ *  the style. `named`: each run says its own, and whose it is (the paired view, where the two years differ). Read off the
+ *  run's own meta, never the plan's, which can still be loading while a picked what-if is ready. */
+function stopLine(meta: TableMeta, run: string, named: 'plan' | 'what-if' | null, maps = false): string {
   if (meta.stopYear === undefined || meta.route === 'spine') return ''
   if (meta.stopFrom === 'lever') return slots.cashFlowsRunStopsLever(run, meta.stopYear)
-  if (meta.route === 'dated') return named ? slots.cashFlowsRunStopsDated(run, meta.stopYear) : maps ? slots.mapsStopsIn(meta.stopYear) : slots.workbenchStopsIn(meta.stopYear)
-  return named ? slots.cashFlowsRunStopsNoDate(run, meta.stopYear) : maps ? slots.mapsNoDate(meta.stopYear) : slots.workbenchNoDate(meta.stopYear)
+  const stop = enteredStopWords(meta.enteredStop)
+  if (stop !== null) return named !== null ? slots.enteredStopOfRun(run, named === 'plan', meta.stopYear, stop) : slots.enteredStop(maps ? 'figures' : 'table', meta.stopYear, stop)
+  if (meta.route === 'dated') return named !== null ? slots.cashFlowsRunStopsDated(run, meta.stopYear) : maps ? slots.mapsStopsIn(meta.stopYear) : slots.workbenchStopsIn(meta.stopYear)
+  return named !== null ? slots.cashFlowsRunStopsNoDate(run, meta.stopYear) : maps ? slots.mapsNoDate(meta.stopYear) : slots.workbenchNoDate(meta.stopYear)
 }
 
 /** A run the rough caption names (`roughCaption`): its name as the page names it, and its own rows' meta. */
@@ -668,7 +671,7 @@ function aboutLines(
     future === 'steady' ? (plansOwn ? copy.workbenchSteadyWhat : copy.cashFlowsSteadyWhatOther) : roughCaption(runs, input.roughYears, 'page'),
     lifespansLine(meta.people),
     ...stops,
-    meta.track === 'floor' ? (maps ? slots.mapsFloorTrack() : slots.workbenchFloorTrack()) : '',
+    meta.track === 'floor' ? (maps ? slots.mapsFloorTrack(answerOnEssentials(meta)) : slots.workbenchFloorTrack(answerOnEssentials(meta))) : '',
     input.wallCalendarYear > meta.startCalendarYear ? (maps ? slots.mapsAged(meta.startCalendarYear) : slots.workbenchAged(meta.startCalendarYear)) : '',
     meta.people.length > 1 && withAges ? slots.cashFlowsAgesKey(meta.people.map((p) => p.label)) : '',
   ].filter((s) => s !== '')
@@ -904,8 +907,8 @@ export function cashFlowsView(input: CashFlowsInput): CashFlowsView {
     const planMeta = input.plan.meta
     const stops =
       planMeta.stopYear === other.meta.stopYear
-        ? [stopLine(planMeta, copy.workbenchRailPlanLabel, false)]
-        : [stopLine(planMeta, copy.workbenchRailPlanLabel, true), stopLine(other.meta, whatIfName, true)]
+        ? [stopLine(planMeta, copy.workbenchRailPlanLabel, null)]
+        : [stopLine(planMeta, copy.workbenchRailPlanLabel, 'plan'), stopLine(other.meta, whatIfName, 'what-if')]
     // The notes ride beside the columns they explain, as under one run's table (`singleFootnotes`).
     const kept = new Set<string>(table.columns.map((c) => c.id))
     // Either of the pay check's two taxes brings its notes (a pair can owe payroll tax and no income tax on pay, and
@@ -965,7 +968,7 @@ export function cashFlowsView(input: CashFlowsInput): CashFlowsView {
   // a map where the Summary's name a table, with the map's notes and the year's own.
   if (tab === 'maps') {
     const maps = mapsView({ rows, meta, future, t: input.maps.t, choice: input.maps.choice, runName, roughEndYear: input.roughYears.end, readOnly: input.readOnly })
-    const lines = [...aboutLines(meta, future, input, [stopLine(meta, runName, false, true)], pick === 'plan', runs, true, true), ...(maps.runsOut !== null ? [maps.runsOut] : [])]
+    const lines = [...aboutLines(meta, future, input, [stopLine(meta, runName, null, true)], pick === 'plan', runs, true, true), ...(maps.runsOut !== null ? [maps.runsOut] : [])]
     return {
       ...base,
       breadcrumb: null,
@@ -1023,7 +1026,7 @@ export function cashFlowsView(input: CashFlowsInput): CashFlowsView {
     ...(whileWorking?.t === r.t ? [slots.cashFlowsYearNote(r.year, whileWorking.note)] : []),
   ])
   const showsTotal = tab === 'accounts' && input.accounts === 'end'
-  const lines = aboutLines(meta, future, input, [stopLine(meta, runName, false)], pick === 'plan', runs)
+  const lines = aboutLines(meta, future, input, [stopLine(meta, runName, null)], pick === 'plan', runs)
   // The Summary's own table (no drill): its premiums sit in the Expenses drill alone, so a line says so (D-H2), in the
   // page's form under the table and the file's in the download (O-W1 with R-H2: the file has no drill).
   const premiums = tab === 'summary' && !validDrill ? premiumsNote(meta, rows) : null

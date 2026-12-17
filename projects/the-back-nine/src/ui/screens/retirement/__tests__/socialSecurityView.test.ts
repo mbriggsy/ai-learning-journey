@@ -85,7 +85,7 @@ function handRun(ss: readonly number[], lastT: number, ranOut = false, patch: Pa
   return { kind: 'ready', rows, meta, updating: false, answerKey: 'k1' }
 }
 
-const NOTES = (c: Choices, stateClause: string | null = null, planClockYears = 0) => ({ choices: c, stateClause, planClockYears })
+const NOTES = (c: Choices, stateClause: string | null = null, planClockYears = 0) => ({ choices: c, stateClause, planClockYears, rule: null })
 
 describe('the strategies', () => {
   it('retired (Alex 66, Sam 65, both born after 1959, both planning 67): your plan’s ages, as early as possible, 70; full retirement age coincides with the plan and shows once, the line saying so', () => {
@@ -506,6 +506,43 @@ describe('the lifetime totals and the Summary', () => {
     const plain = claimsSummaryView({ notes: NOTES(c, 'STATE'), rows, readings })
     if (plain.kind !== 'bars') throw new Error(plain.kind)
     expect(summary.notes.slice(0, -1), 'every other note as it was').toEqual(plain.notes)
+  })
+
+  it('a plan that holds a spending style: the odds say they are without it, once each, beside the bars, in the sentence under the figure and in each bar’s spoken point', () => {
+    const named = (rule: string | null) => {
+      const v = claimsSummaryView({ notes: { ...NOTES(c), rule }, rows, readings })
+      if (v.kind !== 'bars') throw new Error(v.kind)
+      return v
+    }
+    const v = named('Guardrails')
+    const plain = named(null)
+    expect(v.side[0]).toBe('Under each bar: your plan’s odds with those ages, without Guardrails, read across its many futures.')
+    expect(plain.side[0]).toBe('Under each bar: your plan’s odds with those ages, read across its many futures as Analysis reads them.')
+    expect(plain.oddsLine, '[test setup] another strategy leads').toMatch(/^Your plan’s odds with those ages: /)
+    expect(v.oddsLine).toBe(`Without Guardrails, your plan’s odds with those ages: ${plain.oddsLine.slice('Your plan’s odds with those ages: '.length)}`)
+    v.bars.forEach((b, i) => {
+      expect(b.point).toBe(`${b.name}: ${b.figure} of lifetime Social Security; your plan’s odds with those ages, without Guardrails, ${b.odds}`)
+      expect(plain.bars[i]!.point).toBe(`${b.name}: ${b.figure} of lifetime Social Security; your plan’s odds with those ages, ${b.odds}`)
+    })
+    expect(v.notes, 'nothing else moves').toEqual(plain.notes)
+    // Your plan's own ages pay the most: the one sentence of its own odds.
+    const own = claimsSummaryView({ notes: { ...NOTES(c), rule: 'Floor and Ceiling' }, rows: { ...rows, earliest: handRun([1], 10, true), seventy: handRun([1], 10, true) }, readings })
+    expect(own.kind === 'bars' && own.oddsLine).toMatch(/^Without Floor and Ceiling, your plan’s odds with its own ages: (better than 9 in 10|\d of 10)\.$/)
+  })
+
+  it('where the plan’s spending style puts its date elsewhere: the year every strategy stops in by what it is, and the essentials’ line credits no date', () => {
+    const at = (kind: 'without' | 'only-with' | 'essentials', track: 'full' | 'floor') => {
+      const run = handRun([20_000, 20_000, 20_000], 2, false, { route: kind === 'only-with' ? 'no-date' : 'dated', stopYear: 2031, track, enteredStop: { kind, styleDatedElsewhere: true, style: 'guardrails' } })
+      const v = claimsComparisonView({ timeAxis: 'ages', chart: 'annual', a: 'seventy', b: 'plan', notes: NOTES(c), rows: { seventy: run, plan: run } })
+      if (v.kind !== 'pair') throw new Error(v.kind)
+      return v.notes.slice(1)
+    }
+    expect(at('without', 'full')).toEqual(['Each strategy here has work stopping in 2031, the date without your Guardrails.'])
+    expect(at('only-with', 'full')).toEqual(['Without your Guardrails, your plan has no date in its window, so each strategy here has work stopping in 2031, the window’s last year.'])
+    expect(at('essentials', 'floor')).toEqual([
+      'Each strategy here has work stopping in 2031, the date for the essentials alone, without your Guardrails.',
+      'Once work stops, these year-by-year figures use essentials-only spending, not your full budget. Each year’s Social Security doesn’t depend on spending, but on your full budget the money could run out sooner.',
+    ])
   })
 
   it('a strategy still running shows words, never a part of the bars', () => {

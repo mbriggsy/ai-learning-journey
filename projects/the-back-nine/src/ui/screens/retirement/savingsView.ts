@@ -126,16 +126,18 @@ export function savingsView(input: AnalysisInput & { readonly chart: SavingsChar
   const side = gate.sides.find((s) => s.id === sideId) ?? gate.sides.at(-1)!
   const title = charts.find((c) => c.id === chart)!.label
   const tail = futureNotes(input, [side], false, undefined, false)
+  // The same under the words that stand in a chart's place: no chart there for the stop line to name.
+  const wordsTail = futureNotes(input, [side], false, undefined, false, 'figures')
   const captioned: Menu = { ...menu, caption: futureCaption(input, [side]) }
   // A run whose money runs out in its first year deposits nothing (that row forfeits its deposits) and has no working
   // year to show: every chart says why, never a calm "nothing goes in".
-  if (side.rows[0]?.ranOut === true) return { ...captioned, kind: 'words', words: ranOutNote([side], steady, null)!, metrics: [], notes: tail }
+  if (side.rows[0]?.ranOut === true) return { ...captioned, kind: 'words', words: ranOutNote([side], steady, null)!, metrics: [], notes: wordsTail }
 
   if (kind === 'this-year') {
     const row = side.rows[0]
     const retiredNote = input.working ? [] : [copy.savRetiredNote]
     const total = row === undefined ? 0 : depositsOf(row)
-    if (row === undefined || total <= 0) return { ...captioned, kind: 'words', words: copy.savNoDeposits, metrics: [], notes: [...retiredNote, ...tail] }
+    if (row === undefined || total <= 0) return { ...captioned, kind: 'words', words: copy.savNoDeposits, metrics: [], notes: [...retiredNote, ...wordsTail] }
     const lattice = niceLattice(total > 0 ? Math.max(...DEPOSIT_KINDS.map((k) => row.contribution[k.id])) : 1)
     const year = yearOf(side.meta, row)
     const w = row.workingYear
@@ -168,7 +170,7 @@ export function savingsView(input: AnalysisInput & { readonly chart: SavingsChar
   const rows = workingPaidRows(side)
   const first = rows[0]
   const last = rows.at(-1)
-  if (first === undefined || last === undefined) return { ...captioned, kind: 'words', words: slots.savNoWorkingYears(steady), metrics: [], notes: tail }
+  if (first === undefined || last === undefined) return { ...captioned, kind: 'words', words: slots.savNoWorkingYears(steady), metrics: [], notes: wordsTail }
   const from = yearOf(side.meta, first)
   const through = yearOf(side.meta, last)
   const axis = comparisonAxis(side.meta, input.timeAxis)
@@ -187,7 +189,7 @@ export function savingsView(input: AnalysisInput & { readonly chart: SavingsChar
     const tops = rows.map(depositsOf)
     const all = tops.reduce((a, b) => a + b, 0)
     // Nothing goes in, in any working year: the words, never an all-$0 chart (X5).
-    if (formatDeltaDollar(all) === '0') return { ...captioned, kind: 'words', words: slots.savNoDepositsYears(from, through, steady), metrics: [], notes: [...outNotes, ...tail] }
+    if (formatDeltaDollar(all) === '0') return { ...captioned, kind: 'words', words: slots.savNoDepositsYears(from, through, steady), metrics: [], notes: [...outNotes, ...wordsTail] }
     const lattice = niceLattice(Math.max(1_000, ...tops))
     return {
       ...base,
@@ -203,7 +205,7 @@ export function savingsView(input: AnalysisInput & { readonly chart: SavingsChar
   const paid = rows.filter((r): r is PaidRow => r.workingYear !== undefined)
   const paidFirst = paid[0]
   const paidLast = paid.at(-1)
-  if (paidFirst === undefined || paidLast === undefined) return { ...captioned, kind: 'words', words: slots.savNoWorkingYears(steady), metrics: [], notes: tail }
+  if (paidFirst === undefined || paidLast === undefined) return { ...captioned, kind: 'words', words: slots.savNoWorkingYears(steady), metrics: [], notes: wordsTail }
   const paidFrom = yearOf(side.meta, paidFirst)
   const paidThrough = yearOf(side.meta, paidLast)
 
@@ -214,7 +216,7 @@ export function savingsView(input: AnalysisInput & { readonly chart: SavingsChar
     const own = paid.reduce((s, r) => s + r.workingYear.ownDeposits, 0)
     const pay = paid.reduce((s, r) => s + r.workingYear.pay, 0)
     // None of the pay goes in as the household's own deposits: the words, never "about 0.0% of your pay" (X5).
-    if (formatDeltaDollar(own) === '0') return { ...captioned, kind: 'words', words: slots.savNoOwnDeposits(paidFrom, paidThrough, steady), metrics: [], notes: [...outNotes, ...tail] }
+    if (formatDeltaDollar(own) === '0') return { ...captioned, kind: 'words', words: slots.savNoOwnDeposits(paidFrom, paidThrough, steady), metrics: [], notes: [...outNotes, ...wordsTail] }
     return {
       ...base,
       sources: [{ id: 'share', name: copy.savShareName, colorIndex: 0, pattern: 'solid', points: pts }],

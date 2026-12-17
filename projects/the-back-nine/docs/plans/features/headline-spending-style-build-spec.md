@@ -348,7 +348,7 @@ Every screen unit loads `back-nine-design`; U10 also loads `dataviz`. Each unit 
 - **Three leaves, not one:** `ruleFigures.ts`, `runOutShare.ts`, `readingCount.ts`. `priceShowsLess` stays until U8 deletes its last caller.
 - **The top word:** `outcomeWord(state, 'style' | 'as-entered')` in `outcomeStates.ts`; `ringFace` and the verdict sentence require it. Every caller passes `'as-entered'` until its route turns over.
 - **U5, Snapshot:** unread, print `why` alone (the ring gives the count the lead repeats). A lower count's closing sentence is S23's, U5's own.
-- **Widths, Windows:** every lead, row and date line inside its box; the least spare is 10.8 px, on a row no recorded household prints. Ubuntu's numbers are printed by the arm on CI: read them before U5.
+- **Widths, Windows:** every lead, row and date line inside its box; the least spare is 10.8 px, on a row no recorded household prints. Ubuntu's have more room (run 50030097268): the least spare is 13 px on a row, 58 on a date line, 61 on a lead. No form needs rewording before U5.
 
 ### U3. Sentences true before and after
 
@@ -365,6 +365,16 @@ Every screen unit loads `back-nine-design`; U10 also loads `dataviz`. Each unit 
   - Confidence's and Comparisons' run-out lines name the figure as without the style, and print no share with it.
   - An unstyled plan prints today's words on each.
 - **Verification:** each changed page read in the browser on a styled and an unstyled plan, both routes.
+
+**As built (b9-119).** Six unstyled plans read word for word and picture for picture against the baseline. Every sentence before and after, every frame and the pictures are in `b9-119-u3\report.txt` in the session folders; the words it had to settle are in the ruling, after U2's.
+
+- **The fact:** `enteredStopOf` in `stopYears.ts` gives null (council B's D) or `without` (A), `only-with` (B), `essentials` (C), and whether the style's date is another year. `withEnteredStop` (`tableRun.ts`) puts it on a run's meta with the PLAN's style, for `tableRunFor` and `copyRunFor`; a stop-year lever carries none.
+- **The words:** one table, `ENTERED_STOP_PLACES` in `copy.ts`. A place gives only its frame ("In this table"), and `slots.enteredStop` writes the sentence. A new page is a new place.
+- **Also touched:** `savingsView.ts`, `retirementDetailsView.ts`, `snapshotView.ts`, `StressTest.tsx` and Stress Test's bar chart (on the phone Baseline's longer name takes a wider column).
+- **For U6:** Confidence on `budgetguardrails` ends at 730.3 of 731, so Q6's second share does not fit the column as it stands. Measure it first. The basis line can give way there, because by then each run-out line and the chart's title say it; the fan still needs saying once.
+- **For U7 and U8:** a run built on the headline base must not pass through `withEnteredStop`, or it calls your date "the date without your Guardrails". That is the style's lane, the ring's base, and the pair's plan side under a lever. On C, a what-if with a stop-year lever still prints "your answer's date is figured on that level": true until U8, false after it unless KTD4's full budget removes the line (a copy that drops the style stays on the essentials and needs the short form, `answerOnEssentials`).
+- **For U9:** `ruleView` in `retirementDetailsView.ts` blanks the fact on A and C because the chart's lead was still to change. That goes with RULE CHARTS' lead. Health Care's stop line still credits the answer's date.
+- **Frames, Windows:** no caveat newly passes 731. The Action Items handle does on nine still-working states (the report lists them), the caveat inside on each.
 
 ### U4. Recommended carries the style
 
@@ -536,7 +546,7 @@ Every screen unit loads `back-nine-design`; U10 also loads `dataviz`. Each unit 
 - **Approach:**
   1. Walk the ruling's households, one panel run each for `budgetguardrails` and `dateguardrails`, and the short read for the rest, reached by extending the walk's `lower:` target to dates, with or without a typed share (`datesavedrisen` needs none). One reader gets the spoken string alone.
   2. Judge the flips. A fallback word is built in the same unit.
-  3. Register: close the Tier 3 entry, the Tier 0 *Still working, a chosen spending rule that moves the date later…* and *A what-if on a plan that is still working shows no rule reading…*. Rewrite the two NEGATIVEs that bar a higher count outside Probability, which this build's price answers. File what *Scope Boundaries* names, and the still-working what-if's own rule chart (KTD12).
+  3. Register: close the Tier 3 entry, the Tier 0 *Still working, a chosen spending rule that moves the date later…* and *A what-if on a plan that is still working shows no rule reading…*. Rewrite the two NEGATIVEs that bar a higher count outside Probability, which this build's price answers. File what *Scope Boundaries* names, the still-working what-if's own rule chart (KTD12), and Social Security on `datemixed` with Guardrails, whose caveat passed his window before this build and still does (772.0 on Comparison, 814.3 on Summary, U3's measure; no arm holds it).
   4. Phase B's plan: U15b's "R23's line unchanged", its Health Care and Snapshot words over runs that now read the style's lane, U16's pair under a lever, its two frame readings and R4's sentence.
 - **Test expectation:** none of its own; a fallback word re-points its unit's tests.
 - **Verification:** the card is in the cold-read log with each question's answer per household.

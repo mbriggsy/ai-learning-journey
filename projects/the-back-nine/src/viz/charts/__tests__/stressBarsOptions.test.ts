@@ -11,7 +11,7 @@ const words = { title: 't', description: 'd', credits: 'c', end: 'e', legend: 'l
 const bar = (id: string, height: number | null, role: StressChartBar['role'] = 'stress'): StressChartBar => ({ id, name: id, detail: 'x', height, count: height === null ? '' : `${height} of 10`, role, colorIndex: 3, point: id })
 
 describe('stressBarsOptions', () => {
-  const opts = stressBarsOptions({ bars: [bar('baseline', 8, 'baseline'), bar('social-security', 6), bar('combined', 4, 'combined'), bar('pending', null)], axisTitle: 'a', words, height: 280, narrow: false })
+  const opts = stressBarsOptions({ bars: [bar('baseline', 8, 'baseline'), bar('social-security', 6), bar('combined', 4, 'combined'), bar('pending', null)], axisTitle: 'a', words, height: 280, narrow: false, styledBaseline: false })
   const series = (opts.series as SeriesColumnOptions[])[0]!
   const data = series.data as PointOptionsObject[]
 
@@ -51,17 +51,24 @@ describe('stressBarsOptions', () => {
   const ceiling = (n: number): StressChartBar[] => Array.from({ length: n }, (_, i) => ({ ...bar(`s${i}`, 9), count: 'better than 9 in 10' }))
 
   it('past six bars the ceiling’s count wraps onto two lines at the laptop too (it outgrows an eleven-bar slot)', () => {
-    const at = (n: number) => countOf(stressBarsOptions({ bars: ceiling(n), axisTitle: 'a', words, height: 218, narrow: false }), 0)
+    const at = (n: number) => countOf(stressBarsOptions({ bars: ceiling(n), axisTitle: 'a', words, height: 218, narrow: false, styledBaseline: false }), 0)
     expect(at(STRESS_ONE_LINE_COUNTS_MAX)).toBe('better than 9 in 10')
     expect(at(STRESS_ONE_LINE_COUNTS_MAX + 1)).toBe('better than<br>9 in 10')
     expect(at(11)).toBe('better than<br>9 in 10')
   })
 
   it('on the phone the bars lie across: a row per bar, the names in a fixed left column, the count past the bar’s end', () => {
-    const o = stressBarsOptions({ bars: ceiling(11), axisTitle: 'a', words, height: 600, narrow: true })
+    const o = stressBarsOptions({ bars: ceiling(11), axisTitle: 'a', words, height: 600, narrow: true, styledBaseline: false })
     expect(o.chart).toMatchObject({ type: 'column', inverted: true, marginLeft: expect.any(Number) })
     expect((o.chart as { spacingRight: number }).spacingRight).toBeGreaterThanOrEqual(78)
     expect(countOf(o, 0)).toBe('better than<br>9 in 10')
-    expect(stressBarsOptions({ bars: ceiling(4), axisTitle: 'a', words, height: 230, narrow: false }).chart).not.toHaveProperty('inverted')
+    expect(stressBarsOptions({ bars: ceiling(4), axisTitle: 'a', words, height: 230, narrow: false, styledBaseline: false }).chart).not.toHaveProperty('inverted')
+  })
+
+  it('on the phone the name column widens where Baseline’s line names a spending style; on every other plan, and at his window, the chart is as it was', () => {
+    const chart = (narrow: boolean, styledBaseline: boolean) => stressBarsOptions({ bars: ceiling(8), axisTitle: 'a', words, height: 400, narrow, styledBaseline }).chart
+    expect(chart(true, false)).toMatchObject({ marginLeft: 128 })
+    expect(chart(true, true)).toEqual({ ...chart(true, false), marginLeft: 136 })
+    expect(chart(false, true)).toEqual(chart(false, false))
   })
 })

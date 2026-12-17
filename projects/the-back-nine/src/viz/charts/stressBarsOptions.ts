@@ -6,8 +6,9 @@
  * One bar per stress on a FIXED scale of 0 to 10 (never fitted to the bars, so a chart rebuilt for new runs keeps its
  * axis; insight 169), each bar's count printed on top in dark text with no hover needed, its name and size under it.
  * RightCapital's ten hues are kept as the bars' colours, but colour carries nothing (several neighbours merge for a
- * colour-blind reader, ref 3.4; `RC_PAIRS` lists each pair): Baseline, the plan as it stands, is drawn as an OUTLINE and
- * named; Combined, every stress at once, is CROSS-HATCHED and named; each other bar is solid and named.
+ * colour-blind reader, ref 3.4; `RC_PAIRS` lists each pair): Baseline, the plan with no stress, is drawn as an OUTLINE and
+ * named (a plan that holds a spending style is named without it); Combined, every stress at once, is CROSS-HATCHED and
+ * named; each other bar is solid and named.
  *
  * The counts are never deferred (a series-level `defer: false`: a point-level one is ignored, and a deferred label waits
  * on the morph and stays at opacity 0 under a pinned clock, insight 169), and the columns never grow in (a host
@@ -48,6 +49,9 @@ export interface StressBarsInput {
   readonly height: number
   /** A narrow chart (the phone): a long count wraps onto two lines inside its bar's slot. */
   readonly narrow: boolean
+  /** Baseline's line names the spending style the plan is counted without ("your plan without Floor and Ceiling"), the
+   *  longest name the chart holds: the phone's name column widens for it ({@link PHONE_NAME_MARGIN_STYLED}). */
+  readonly styledBaseline: boolean
 }
 
 /** The scale's top: ten futures out of ten, fixed. */
@@ -59,6 +63,10 @@ export const STRESS_ONE_LINE_COUNTS_MAX = 6
 /** The phone's name column, in px: Highcharts wraps a vertical axis's labels at the chart's left margin less its spacing
  *  (`Axis.getSlotWidth`), so a fixed margin is the column every name and size wraps in. */
 const PHONE_NAME_MARGIN = 128
+/** The same where Baseline's line names a spending style: "your plan without" is 111 px, two more than the plain column
+ *  holds, so there the name ran to four lines in a row made for three, its last line against the next bar's name
+ *  (measured 2026-12-17 at 390 wide). */
+const PHONE_NAME_MARGIN_STYLED = 136
 
 /** A count broken onto lines of about `width` characters at its spaces (a narrow bar's long words wrap, never cut). */
 export function wrapWords(text: string, width: number): string {
@@ -73,7 +81,7 @@ export function wrapWords(text: string, width: number): string {
 }
 
 export function stressBarsOptions(input: StressBarsInput): Options {
-  const { bars, words, height, narrow } = input
+  const { bars, words, height, narrow, styledBaseline } = input
   const wrapCount = narrow || bars.length > STRESS_ONE_LINE_COUNTS_MAX
   const spoken = chartWordsOptions(words)
   const labelOf = new Map(bars.map((b, i) => [i, `${b.name}<br>${b.detail}`]))
@@ -93,7 +101,7 @@ export function stressBarsOptions(input: StressBarsInput): Options {
     // bars are added, and from five bars on they ran into a credit drawn beside them (`health` at U2, measured
     // 2026-12-08: "every stress at once" 20 px into "Highcharts.com"). The band comes off the plot; the chart's height
     // stays the one the page's frame was measured at.
-    chart: narrow ? { type: 'column', inverted: true, height, marginLeft: PHONE_NAME_MARGIN, spacingTop: 8, spacingBottom: 12, spacingRight: 84, spacingLeft: 4 } : { type: 'column', height, spacingTop: 30, spacingBottom: 16 },
+    chart: narrow ? { type: 'column', inverted: true, height, marginLeft: styledBaseline ? PHONE_NAME_MARGIN_STYLED : PHONE_NAME_MARGIN, spacingTop: 8, spacingBottom: 12, spacingRight: 84, spacingLeft: 4 } : { type: 'column', height, spacingTop: 30, spacingBottom: 16 },
     title: { text: undefined },
     lang: spoken.lang,
     accessibility: { ...spoken.accessibility, point: { descriptionFormatter: (p) => String((p.options.custom as { point?: string } | undefined)?.point ?? '') } },

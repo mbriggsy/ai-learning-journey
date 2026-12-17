@@ -2,13 +2,14 @@ import { describe, expect, it } from 'vitest'
 import { COHORT_FADE, truncateFanAtThinCohort } from '@viz/cohort'
 import { caveatSeat, selectElevatedAnswer, resolvedFocusKey } from '../answerView'
 import { copy, slots } from '../copy'
-import { bandTrackNote } from '../fanNotes'
+import { bandTrackNote, fanNoDateWords } from '../fanNotes'
 import { READING_FIXTURES, SURVIVOR_FIXTURES } from '../preview/fixtures'
 import { DATE_FIXTURES, DATE_WINDOW_TOP } from '../preview/dateFixtures'
 import { DEV_SEEDS } from '../devSeeds'
+import { guardrailsAtDefaults } from '@intake/spendingRuleDefaults'
 import { workingYearFigureBesideQuote } from '@intake/workingYearLeftOver'
 import type { MemoryModelSnapshot, ModelAnswer, ScenarioDraft } from '@store/memoryModel'
-import type { BandFan, DateBand, DateTrackOutcome, OutcomeState, SimulationResult, SurvivorReading } from '@shared/model'
+import type { BandFan, DateBand, DateRuleOutcome, DateTrackOutcome, OutcomeState, SimulationResult, SurvivorReading } from '@shared/model'
 
 /**
  * D2 state-adaptive routing (answerView.selectElevatedAnswer) — the test-oracle core: every committed
@@ -711,5 +712,90 @@ describe('selectElevatedAnswer — the spending levels with a repeat in the firs
     const last = DEV_SEEDS.dateloan.loans![0]!.balanceYear + 4 // the car's last payment, December of Y + 4
     const at = (offset: number) => datesAnswer(confirmedAt(offset), dateBandTo(40, offset))
     for (const offset of [2, 4, 5, 6]) expect(levelsOf(DEV_SEEDS.dateloan, at(offset)).loans, `stop in Y + ${offset}`).toEqual({ lastYear: last })
+  })
+})
+
+/**
+ * A still-working plan that holds a spending style: the fan is the plan as entered, so its note opens on how it spends, the
+ * year work stops in it and that no range read with the style exists, on every such plan (council B's FAN words with S14 and
+ * S17 in docs/decisions/spending-rule-council-headline.md). Every sentence typed by hand.
+ */
+describe('the fan of a plan that holds a spending style', () => {
+  const GUARDRAILS = guardrailsAtDefaults()
+  const view = (d: ScenarioDraft, answer: ModelAnswer, refiguring = false) => {
+    const r = selectElevatedAnswer({ ...snap(answer, d), refiguring }, noop)
+    if (r.kind !== 'date' || r.view.kind !== 'dates') throw new Error('expected a date dates view')
+    return r.view
+  }
+  const answerAt = (offsetYears: number, track: DateBand['track'] = 'lifestyle', rule?: object): ModelAnswer => {
+    const a = datesAnswer(confirmedAt(offsetYears), dateBandTo(40, offsetYears, 1_000_000, track))
+    if (a.kind !== 'date' || a.outcome.kind !== 'dates') throw new Error('[test setup] a dates answer')
+    return { ...a, outcome: { ...a.outcome, ...(rule === undefined ? {} : { rule: rule as DateRuleOutcome }) } }
+  }
+  const dip: ScenarioDraft = { ...DEV_SEEDS.dip, spendingStyle: GUARDRAILS }
+  const LEVELS = 'This range prices your full budget — about $78,000 a year to start. Your essentials alone, medical included, would be about $36,000.'
+
+  it('a budget: the basis, the year and the missing range, then today’s two levels, in one paragraph; whatever the style’s own date came to', () => {
+    const note = `With spending as entered, work stopping in 2032. The range with your Guardrails isn’t built yet. ${LEVELS}`
+    const read = (offset: number) => ({ kind: 'read', style: 'guardrails', track: confirmedAt(offset), facts: [] })
+    for (const [state, rule] of [
+      ['another date with the style', read(4)],
+      ['the same date', read(6)],
+      ['a date that could not be read', { kind: 'unread', style: 'guardrails', reason: 'x' }],
+      ['no reading at all', undefined],
+    ] as const) {
+      expect(bandTrackNote(view(dip, answerAt(6, 'lifestyle', rule))), state).toBe(note)
+    }
+    expect(bandTrackNote(view(DEV_SEEDS.dip, answerAt(6))), 'no style: as it was').toBe(LEVELS)
+  })
+
+  it('a band on the essentials’ date says the essentials, never spending as entered', () => {
+    const mixed: ScenarioDraft = { ...DEV_SEEDS.datemixed, spendingStyle: GUARDRAILS }
+    expect(bandTrackNote(view(mixed, answerAt(7, 'floor')))).toBe(
+      'On the essentials alone, without Guardrails, work stopping in 2033. The range with your Guardrails isn’t built yet. This range prices your essentials only — about $60,000 a year to start, medical included. Your full budget would be about $98,000.',
+    )
+  })
+
+  it('no budget: the level sentence ends on what the range leaves out, never on the life the date is measured against, which may be the style’s', () => {
+    const opens = 'With spending as entered, work stopping in 2032. The range with your Floor and Ceiling isn’t built yet.'
+    const band = { track: 'lifestyle' } as unknown as DateBand
+    const unstyledFan = { style: 'floor-and-ceiling', stopYear: 2032 } as const
+    expect(bandTrackNote({ band, unstyledFan })).toBe(`${opens} This range prices your full budget, without Floor and Ceiling.`)
+    const workingYearFigure = { figure: '84,000', quote: '90,000', last: false }
+    const counted = 'This range counts each working year at your own figure of $84,000 a year, and your spending of $90,000 a year once you’ve both stopped working'
+    expect(bandTrackNote({ band, unstyledFan, workingYearFigure })).toBe(`${opens} ${counted}, without Floor and Ceiling.`)
+    expect(bandTrackNote({ band, workingYearFigure }), 'no style: as it was').toBe(`${counted}. That is the same life your date is measured against.`)
+    expect(bandTrackNote({ band })).toBe('This range prices your full budget — the same life your date is measured against.')
+  })
+
+  it('the loans’ sentence and the re-figuring line close the note as before', () => {
+    const loan: ScenarioDraft = { ...DEV_SEEDS.dateloan, spendingStyle: GUARDRAILS }
+    const tail = `Your loan payments come on top of these figures through ${DEV_SEEDS.dateloan.loans![0]!.balanceYear + 4}. ${copy.answerRefiguringCaption}`
+    const note = bandTrackNote(view(loan, answerAt(6), true)) ?? ''
+    expect(note.startsWith('With spending as entered, work stopping in 2032. The range with your Guardrails isn’t built yet. This range prices your full budget')).toBe(true)
+    expect(note.endsWith(tail)).toBe(true)
+  })
+
+  it('the provisional date keeps its tag, and its fan the same note as the final’s', () => {
+    const provisional = view(dip, { ...answerAt(6), tier: 'provisional' } as ModelAnswer)
+    expect(provisional.provisional).toBe(true)
+    expect(bandTrackNote(provisional)).toBe(bandTrackNote(view(dip, answerAt(6))))
+  })
+
+  it('the view of a plan with no style carries none of it', () => {
+    expect(view(DEV_SEEDS.dip, answerAt(6))).not.toHaveProperty('unstyledFan')
+    expect(view(dip, answerAt(6)).unstyledFan).toEqual({ style: 'guardrails', stopYear: 2032 })
+  })
+
+  it('no fan for want of a date: a plan dated only with its style says whose range is missing; with no date either way, today’s words', () => {
+    const none: DateTrackOutcome = { kind: 'no-date-in-window', nonMonotoneOffsets: [], curve: [] }
+    const noDate = (rule: DateTrackOutcome): ModelAnswer => {
+      const a = datesAnswer(none)
+      if (a.kind !== 'date' || a.outcome.kind !== 'dates') throw new Error('[test setup] a dates answer')
+      return { ...a, outcome: { ...a.outcome, rule: { kind: 'read', style: 'guardrails', track: rule, facts: [] } } }
+    }
+    expect(fanNoDateWords(view(dip, noDate(confirmedAt(5))))).toBe('Without your Guardrails, your plan has no date in its window, so there’s no range to draw. The range with your Guardrails isn’t built yet.')
+    expect(fanNoDateWords(view(dip, noDate(none)))).toBe('Your answer has no date yet, so there’s no range to draw.')
+    expect(fanNoDateWords(view(DEV_SEEDS.dip, datesAnswer(none)))).toBe('Your answer has no date yet, so there’s no range to draw.')
   })
 })

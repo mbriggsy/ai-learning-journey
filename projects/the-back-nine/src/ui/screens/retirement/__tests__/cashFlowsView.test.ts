@@ -728,6 +728,20 @@ describe('cashFlowsView — whose stop year the rows run at (the milestone-1 rev
     )
     expect(differ.lines).not.toContain(slots.workbenchStopsIn(2031))
   })
+
+  it('on a plan whose spending style puts its date elsewhere, the year is said by what it is, on the page and in the file; a lever keeps its own sentence', () => {
+    const entered = { ...dated, enteredStop: { kind: 'without', styleDatedElsewhere: true, style: 'guardrails' } } as const
+    const line = 'In this table, work stops in 2031, the date without your Guardrails.'
+    const one = cashFlowsView(input({ plan: ready(ROWS, entered) }))
+    expect(one.lines).toContain(line)
+    expect(one.csv).toContain(line)
+    const same = cashFlowsView(input({ offers, pick: 'paired', plan: ready(ROWS, entered), other: ready(ROWS, entered), otherName: 'Work to 63' }))
+    expect(same.lines.filter((l) => l.includes('work stops'))).toEqual([line])
+    const differ = cashFlowsView(input({ offers, pick: 'paired', plan: ready(ROWS, entered), other: ready(ROWS, lever(2033)), otherName: 'Work to 63' }))
+    const both = ['Your plan: work stops in 2031, the date without your Guardrails.', 'Work to 63: work stops in 2033, the year this what-if sets.']
+    expect(differ.lines.filter((l) => l.includes('work stops'))).toEqual(both)
+    for (const l of both) expect(differ.csv).toContain(l)
+  })
 })
 
 describe('cashFlowsView — the paired view keeps the pay check’s taxes (the milestone-1 review, c8)', () => {

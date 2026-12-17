@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { WORKING_COST_ACT_COPY, copy, slots, staticDisclosures, HEDGE_TOKENS, type CopyKey, type SpendPair, type StyledPriceForm, type TypedBelowAmount, type TypedBelowSpanFrame, type TypedBelowSurvivorFrame } from '../copy'
+import { WORKING_COST_ACT_COPY, copy, slots, staticDisclosures, HEDGE_TOKENS, type BaselinePlan, type CopyKey, type SpendPair, type StyledPriceForm, type TypedBelowAmount, type TypedBelowSpanFrame, type TypedBelowSurvivorFrame } from '../copy'
 import {
   lintCopy,
   isVerdictKey,
@@ -33,6 +33,9 @@ import {
   councilBudgetHousehold,
 } from '@intake/__tests__/typedBelowWitnesses'
 import { notePartsText } from '../noteParts'
+
+/** The three ways Stress Test names the plan its Baseline counts. */
+const BASELINES: readonly BaselinePlan[] = [null, { rule: 'Guardrails', track: 'full' }, { rule: 'Guardrails', track: 'floor' }]
 
 /** The survival-claim corpus (council wf_6e72eca9-c20) — every phrasing a card could use to sell the
  *  crown as a survival win or a survival tie. Each SURVIVAL_CLAIMS pattern owns at least one sample
@@ -976,7 +979,18 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     bandPricesEssentialsWithLevels: slots.bandPricesEssentialsWithLevels('46,000', '74,000'),
     // W8-R7: the full-budget caption where the run counts a working year at another figure. Sampled on each word
     // ("own" for a fresh figure, "last" for an out-of-date one) at walk 8's own figures (T's, and ST's budget twin).
-    bandCountsWorkingYearsNote: `${slots.bandCountsWorkingYearsNote('84,000', '90,000', false)} ${slots.bandCountsWorkingYearsNote('84,000', '105,000', true)}`,
+    bandCountsWorkingYearsNote: `${slots.bandCountsWorkingYearsNote('84,000', '90,000', false)} ${slots.bandCountsWorkingYearsNote('84,000', '105,000', true)} ${slots.bandCountsWorkingYearsNote('84,000', '90,000', false, 'Guardrails')}`,
+    // The fan's words on a plan that holds a spending style (the headline build's U3).
+    bandPricesFullBudgetWithout: slots.bandPricesFullBudgetWithout('Guardrails'),
+    fanWithoutStyle: [slots.fanWithoutStyle('Guardrails', 'full', 2035), slots.fanWithoutStyle('Floor and Ceiling', 'floor', 2033)].join(' '),
+    fanNoDateWithoutStyle: slots.fanNoDateWithoutStyle('Guardrails'),
+    // Where a page drawn at the plan's entered year says why (the headline build's U3): every place, each kind.
+    enteredStop: (['table', 'figures', 'chart', 'charts', 'claims', 'stress'] as const)
+      .flatMap((place) => (['without', 'only-with', 'essentials'] as const).map((kind) => slots.enteredStop(place, place === 'stress' ? 'if you stop in 2035' : 2035, { kind, rule: 'Guardrails' })))
+      .join(' '),
+    enteredStopOfRun: (['without', 'only-with', 'essentials'] as const)
+      .flatMap((kind) => [slots.enteredStopOfRun('Your plan', true, 2035, { kind, rule: 'Guardrails' }), slots.enteredStopOfRun('Work to 63', false, 2035, { kind, rule: 'Floor and Ceiling' })])
+      .join(' '),
     bandCountsWorkingYearsWithLevels: slots.bandCountsWorkingYearsWithLevels('90,000', false, '105,000', '105,000'),
     // U17 §S6 — the applied conversion's own passed start, STATED where §S1's refusal used to fire.
     // Named `leverRoth*` on purpose: a `roth*` spelling would be control-scoped and require-hedge
@@ -1393,7 +1407,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     workbenchLivesOne: slots.workbenchLivesOne('you', true, 'your', 88),
     workbenchLivesTwo: slots.workbenchLivesTwo('Sam', false, 'Sam’s', 84, 'Alex', 92),
     workbenchStopsIn: slots.workbenchStopsIn(2031),
-    workbenchFloorTrack: slots.workbenchFloorTrack(),
+    workbenchFloorTrack: [slots.workbenchFloorTrack(true), slots.workbenchFloorTrack(false)].join(' '),
     workbenchNoDate: slots.workbenchNoDate(2041),
     workbenchAged: slots.workbenchAged(2026),
     workbenchSourcePretaxOf: slots.workbenchSourcePretaxOf('your spouse'),
@@ -1494,7 +1508,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     mapsStopsIn: slots.mapsStopsIn(2031),
     mapsNoDate: slots.mapsNoDate(2041),
     mapsAged: slots.mapsAged(2026),
-    mapsFloorTrack: slots.mapsFloorTrack(),
+    mapsFloorTrack: [slots.mapsFloorTrack(true), slots.mapsFloorTrack(false)].join(' '),
     // The facts page (Act 5, U8).
     workbenchFactsEditName: slots.workbenchFactsEditName('Social Security'),
     workbenchFactDollars: slots.workbenchFactDollars('88,000'),
@@ -1922,7 +1936,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
       slots.analysisStyleSide('New what-if', 'Guardrails', 'working', 'floor'),
     ].join(' '),
     analysisStyleBoth: [slots.analysisStyleBoth('Guardrails', 'ring'), slots.analysisStyleBoth('Floor and Ceiling', 'working'), slots.analysisStyleBoth('Guardrails', 'recommended'), slots.analysisStyleBoth('Guardrails', 'working', 'floor'), slots.analysisStyleBoth('Guardrails', 'working', APART)].join(' '),
-    analysisStylePlan: [slots.analysisStylePlan('Guardrails'), slots.analysisStylePlan('Floor and Ceiling'), slots.analysisStylePlan('Guardrails', 'floor')].join(' '),
+    analysisStylePlan: [slots.analysisStylePlan('Guardrails'), slots.analysisStylePlan('Floor and Ceiling'), slots.analysisStylePlan('Guardrails', 'floor'), slots.analysisStylePlan('Guardrails', 'full', 2035), slots.analysisStylePlan('Guardrails', 'floor', 2033)].join(' '),
     confidenceStylePlan: [slots.confidenceStylePlan('Guardrails'), slots.confidenceStylePlan('Floor and Ceiling')].join(' '),
     settingsSpendRuleHoldValue: [slots.settingsSpendRuleHoldValue('4,000', 'month'), slots.settingsSpendRuleHoldValue('48,000', 'year')].join(' '),
     settingsSpendRuleShown: [slots.settingsSpendRuleShown('Guardrails', false), slots.settingsSpendRuleShown('Guardrails', true)].join(' '),
@@ -2051,12 +2065,13 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     confidenceShareFewer: slots.confidenceShareFewer(),
     confidenceShareMore: slots.confidenceShareMore(),
     confidenceRunOutTitle: slots.confidenceRunOutTitle(),
+    confidenceRunOutWithout: slots.confidenceRunOutWithout('Futures run out by this age', 'Guardrails'),
     confidenceRunOutDescription: slots.confidenceRunOutDescription(),
     confidenceRunOutTip: slots.confidenceRunOutTip('about 6 in 100 futures'),
     confidenceRunOutPoint: slots.confidenceRunOutPoint('Ages 80 and 78', 'about 6 in 100 futures'),
-    confidenceRunOutBy: slots.confidenceRunOutBy(92, 90, 'about 6 in 100 futures', true),
-    confidenceRunOutWhole: slots.confidenceRunOutWhole('every future', false),
-    confidenceRunOutWholePast: slots.confidenceRunOutWholePast(93, 92, 'about 12 in 100 futures', true),
+    confidenceRunOutBy: [slots.confidenceRunOutBy(92, 90, 'about 6 in 100 futures', true), slots.confidenceRunOutBy(92, 90, 'about 6 in 100 futures', true, 'Guardrails')].join(' '),
+    confidenceRunOutWhole: [slots.confidenceRunOutWhole('every future', false), slots.confidenceRunOutWhole('every future', false, 'Guardrails')].join(' '),
+    confidenceRunOutWholePast: [slots.confidenceRunOutWholePast(93, 92, 'about 12 in 100 futures', true), slots.confidenceRunOutWholePast(93, 92, 'about 12 in 100 futures', true, 'Guardrails')].join(' '),
     // Act 6 · RC13a, the Profile pages and drawers.
     profileBornIn: slots.profileBornIn(1960, 66),
     setupStepTitle: slots.setupStepTitle(2, 'Pay and other income'),
@@ -2225,6 +2240,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
       slots.cmpMoreAt('New what-if', '0', 'same', 'age 90', '2056', 'your plan', false),
       slots.cmpMoreAt('New what-if', '84,000', 'less', 'Sam’s age 91', '2058, the chart’s last year', 'your plan', true),
     ].join(' '),
+    cmpSpending: [slots.cmpSpending('full', slots.cmpOneAt('your plan', '1,200,000', 'ages 90 and 88', '2056', true)), slots.cmpSpending('floor', slots.cmpOneAt('your plan', '1,200,000', 'ages 90 and 88', '2056', true))].join(' '),
     cmpOneAt: slots.cmpOneAt('Your plan', '1,200,000', 'ages 90 and 88', '2056', true),
     analysisEndWordLines: slots.analysisEndWordLines(2049).join(' '),
     analysisEndAt: slots.analysisEndAt(2059),
@@ -2258,6 +2274,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
       slots.cmpSteadyLow(2058, '190,000', { words: 'every future', plural: false }),
       slots.cmpSteadyLow(2058, null, null),
       slots.cmpSteadyLow(2049, null, { words: 'about 30 in 100 futures', plural: true }, '1 in 4'),
+      slots.cmpSteadyLow(2049, null, { words: 'about 30 in 100 futures', plural: true }, '1 in 4', 'Guardrails'),
     ].join(' '),
     cmpBothRanOut: slots.cmpBothRanOut('New what-if', 'your plan', 'Sam’s age 83', '2044, Alex’s age 85 on the chart', true),
     cmpAtRetirement: slots.cmpAtRetirement('New what-if', '80,000', 'more', 'your plan', true),
@@ -2580,11 +2597,12 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     claimsLevelByLine: slots.claimsLevelByLine(2059, 'Alex’s', 95, 'claiming at 70', 'your plan’s own ages'),
     claimsRanOut: slots.claimsRanOut('Age 70', 2049),
     claimsFigure: slots.claimsFigure('1,230,000'),
-    claimsBarPoint: slots.claimsBarPoint('Age 70', '~$1,230,000', '7 of 10'),
+    claimsBarPoint: [slots.claimsBarPoint('Age 70', '~$1,230,000', '7 of 10'), slots.claimsBarPoint('Age 70', '~$1,230,000', '7 of 10', 'Guardrails')].join(' '),
+    claimsOddsNoteWithout: slots.claimsOddsNoteWithout('Guardrails'),
     claimsYearPoint: slots.claimsYearPoint('Alex’s age', 72, 'Age 70', '45,000'),
     claimsSummaryLine: [slots.claimsSummaryLine('claiming at 70', 1), slots.claimsSummaryLine('claiming at 70', 1, true), slots.claimsSummaryLine('claiming at 70 and claiming at full retirement age', 2, true)].join(' '),
-    claimsSummaryOdds: slots.claimsSummaryOdds('7 of 10', '8 of 10'),
-    claimsSummaryOddsPlan: slots.claimsSummaryOddsPlan('8 of 10'),
+    claimsSummaryOdds: [slots.claimsSummaryOdds('7 of 10', '8 of 10'), slots.claimsSummaryOdds('7 of 10', '8 of 10', 'Guardrails')].join(' '),
+    claimsSummaryOddsPlan: [slots.claimsSummaryOddsPlan('8 of 10'), slots.claimsSummaryOddsPlan('8 of 10', 'Guardrails')].join(' '),
     claimsStepsHeading: slots.claimsStepsHeading('Age 70'),
     claimsStepFiles: slots.claimsStepFiles('Alex', false, 70, 2030),
     claimsStepClaimed: slots.claimsStepClaimed('You', true),
@@ -2635,22 +2653,27 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     stressBaseInflation: slots.stressBaseInflation('3', '4', 'about 5%', 'about 4%', 'about 1%', 'a loss of about 0.9%'),
     stressBaseOop: slots.stressBaseOop('4,000', '6,000', '2,000', false, false) + ' / ' + slots.stressBaseOop('4,005', '4,406', '401', true, true),
     stressBaseReturns: slots.stressBaseReturns('about 5%', 'about 4%', 'about 1%', 'about 0%'),
-    stressAboveCoupleYears: slots.stressAboveCoupleYears(['Longer life']),
-    stressAboveSocialSecurity: slots.stressAboveSocialSecurity(['Social Security']),
-    stressAboveSmallerSavings: slots.stressAboveSmallerSavings(['Market drop now', 'Lower returns']),
-    stressAboveFixedDollars: slots.stressAboveFixedDollars(['Higher inflation']),
+    // Each line that speaks of Baseline's count, and Baseline's own name: with no style, with one, and on the essentials.
+    stressAboveCoupleYears: BASELINES.map((plan) => slots.stressAboveCoupleYears(['Longer life'], plan)).join(' '),
+    stressAboveSocialSecurity: BASELINES.map((plan) => slots.stressAboveSocialSecurity(['Social Security'], plan)).join(' '),
+    stressAboveSmallerSavings: BASELINES.map((plan) => slots.stressAboveSmallerSavings(['Market drop now', 'Lower returns'], plan)).join(' '),
+    stressAboveFixedDollars: BASELINES.map((plan) => slots.stressAboveFixedDollars(['Higher inflation'], plan)).join(' '),
+    stressBaselinePlan: BASELINES.map((plan) => slots.stressBaselinePlan(plan)).join(' '),
+    stressIntroWithout: [slots.stressIntroWithout({ rule: 'Guardrails', track: 'full' }), slots.stressIntroWithout({ rule: 'Guardrails', track: 'floor' })].join(' '),
+    stressDescriptionWithout: [slots.stressDescriptionWithout({ rule: 'Guardrails', track: 'full' }), slots.stressDescriptionWithout({ rule: 'Guardrails', track: 'floor' })].join(' '),
+    stressNoBarAtDate: slots.stressNoBarAtDate('Guardrails'),
     stressRefusedNoStocks: slots.stressRefusedNoStocks('Market drop now'),
     stressRefusedNoWorkYears: slots.stressRefusedNoWorkYears('Market drop at retirement', 'Market drop now'),
-    stressRefusedStopsFirstYear: slots.stressRefusedStopsFirstYear('Market drop at retirement', 'Market drop now'),
+    stressRefusedStopsFirstYear: [slots.stressRefusedStopsFirstYear('Market drop at retirement', 'Market drop now'), slots.stressRefusedStopsFirstYear('Market drop at retirement', 'Market drop now', false)].join(' '),
     stressBarPoint: slots.stressBarPoint('Social Security', '20% less', '7 of 10'),
     stressReadsAt: slots.stressReadsAt('if you stop in 2031'),
     stressReadsAtNoDate: slots.stressReadsAtNoDate('if you stop in 2036'),
     stressBarError: slots.stressBarError('Social Security'),
     stressBarWithheld: slots.stressBarWithheld('Combined'),
     stressBarNotRun: slots.stressBarNotRun('Combined'),
-    stressSameCount: slots.stressSameCount(['Social Security', 'Combined'], '9 of 10', true),
-    stressSameCountAtFloor: slots.stressSameCountAtFloor(['Social Security']),
-    stressCombinedHolds: slots.stressCombinedHolds(['Social Security']),
+    stressSameCount: BASELINES.map((plan) => slots.stressSameCount(['Social Security', 'Combined'], '9 of 10', true, plan)).join(' '),
+    stressSameCountAtFloor: BASELINES.map((plan) => slots.stressSameCountAtFloor(['Social Security'], plan)).join(' '),
+    stressCombinedHolds: BASELINES.map((plan) => slots.stressCombinedHolds(['Social Security'], plan)).join(' '),
     stressCombinedLower: slots.stressCombinedLower('3 of 10'),
     stressCombinedLowerAfterSame: slots.stressCombinedLowerAfterSame('3 of 10'),
     stressNotRun: slots.stressNotRun(['Out-of-pocket medical', 'Marketplace discount']),

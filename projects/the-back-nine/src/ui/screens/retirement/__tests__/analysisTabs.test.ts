@@ -1554,3 +1554,78 @@ describe('R23 on the comparing tabs (gap 9’s U9)', () => {
     expect(s.alternative?.holds).toEqual(FC)
   })
 })
+
+/**
+ * A plan that holds a spending style: the assets chart's bold sentence opens on how its lines spend, before its first
+ * dollar or year, and its run-out share says it is the count without the style (S16 in
+ * docs/decisions/spending-rule-council-headline.md). Every sentence typed by hand but the run's own figures.
+ */
+describe('Comparisons’ invested assets on a plan that holds a spending style', () => {
+  const G = { rule: 'Guardrails', recommended: false } as const
+  const LAST = RETIRED.rows.at(-1)!
+  const YEAR = START + LAST.t
+  const HOLDS = `~$${formatDeltaDollar(endTotal(LAST))}`
+  const plan = (meta: TableMeta = RETIRED.meta, rows: readonly LedgerYearRow[] = RETIRED.rows): RunSide => ({ ...side('compared', ready(rows, meta)), plan: true, holds: G })
+  const whatIf = (holds: RunSide['holds'], rows: readonly LedgerYearRow[] = RETIRED.rows): RunSide => ({ ...side('alternative', ready(rows)), ...(holds !== undefined ? { holds } : {}) })
+  const metric = (o: Partial<AnalysisInput>, chart: ComparisonsChart = 'assets'): string => {
+    const v = comparisonsView({ ...input({ planRule: 'Guardrails', ...o }), chart })
+    if (v.kind === 'words') throw new Error(v.words)
+    return v.metric
+  }
+  /** A fan whose tenth has nothing left in the line's last year, over a run where 3 in 10 futures run out. */
+  const fan: PlanFan = {
+    answerKey: 'k1',
+    byYear: [{ yearsFromNow: LAST.t + 1, p10: 0, p25: 200_000, p50: 5_000_000, p75: 6_000_000, p90: 7_000_000, cohortFraction: 0.8 }],
+    depletionYears: Array.from({ length: 10 }, (_, i) => (i < 3 ? 20 : NEVER_DEPLETED)),
+  }
+  const SHARE = 'over the whole plan, about 30 in 100 futures run out of money.'
+
+  it('your plan alone, all retired: the basis, then the figure; the share says it is without the style', () => {
+    const holds = `your plan holds ${HOLDS} invested at Sam’s age 91 (${YEAR}, the chart’s last year), in the steady market.`
+    const low = `At least 1 in 10 of your plan’s many futures have nothing left invested in ${YEAR}.`
+    expect(metric({ compared: plan() })).toBe(`With spending as entered, ${holds}`)
+    expect(metric({ compared: plan(), planFan: fan })).toBe(`With spending as entered, ${holds} ${low} Without Guardrails, ${SHARE}`)
+    const out = metric({ compared: plan(RETIRED.meta, ranOutAt(RETIRED.rows, 12)) })
+    expect(out.startsWith('With spending as entered, your plan runs out of money at ')).toBe(true)
+    expect(out.endsWith(`in the steady market, so the chart stops there; ${PLAN_RUNS_TO}.`)).toBe(true)
+    // No style: the same sentences as they were.
+    const bare = comparisonsView({ ...input({ compared: { ...side('compared', ready(RETIRED.rows)), plan: true }, planFan: fan }), chart: 'assets' })
+    expect(bare.kind === 'pair' && bare.metric).toBe(`Y${holds.slice(1)} ${low} O${SHARE.slice(1)}`)
+  })
+
+  it('still working: the same, and on the essentials’ date the essentials alone', () => {
+    expect(metric({ compared: plan(WORKING_META, withPay()), working: true }).startsWith('With spending as entered, your plan holds ~$')).toBe(true)
+    expect(metric({ compared: plan({ ...WORKING_META, track: 'floor' }, withPay()), working: true }).startsWith('On the essentials alone, your plan holds ~$')).toBe(true)
+  })
+
+  it('beside a what-if: said first where only a line under the chart says it; where the pair’s lead or its style-only line comes first, nothing is added', () => {
+    const more = RETIRED.rows.map((r) => ({ ...r, end: { ...r.end, taxable: r.end.taxable + 50_000 } }))
+    const both = metric({ compared: plan(), alternative: whatIf(G, more), planFan: fan })
+    expect(both.startsWith('With spending as entered, new what-if has ~$50,000 more invested at Sam’s age 91 ')).toBe(true)
+    expect(both.endsWith(` Without Guardrails, ${SHARE}`)).toBe(true)
+    // Recommended keeps its capital: "recommended has" reads as a verb.
+    const recommended: RunSide = { ...whatIf({ rule: 'Guardrails', recommended: true }, more), title: 'Recommended', mid: 'recommended' }
+    expect(metric({ compared: plan(), alternative: recommended }).startsWith('With spending as entered, Recommended has ~$50,000 more invested')).toBe(true)
+    const bothOut = metric({ compared: plan(RETIRED.meta, ranOutAt(RETIRED.rows, 12)), alternative: whatIf(G, ranOutAt(RETIRED.rows, 12)) })
+    expect(bothOut.startsWith('With spending as entered, new what-if and your plan both run out of money at ')).toBe(true)
+    // The lead stands over the sentence and says it for both lines.
+    const lead = comparisonsView({ ...input({ planRule: 'Guardrails', compared: plan(), alternative: whatIf(undefined, more), styleAndOther: true, planFan: fan }), chart: 'assets' })
+    if (lead.kind !== 'pair') throw new Error(lead.kind)
+    expect(lead.lead).toContain('These charts draw both with spending as entered')
+    expect(lead.metric.startsWith('New what-if has ~$50,000 more invested')).toBe(true)
+    expect(lead.metric.endsWith(` O${SHARE.slice(1)}`)).toBe(true)
+    // The style-only line is the sentence, and says it itself, once.
+    expect(metric({ compared: plan(), alternative: whatIf(undefined), styleOnly: { kind: 'unshown' } })).toBe(
+      'New what-if and your plan differ only in how spending reacts to the markets. These charts draw both with spending as entered, so no difference shows here.',
+    )
+  })
+
+  it('the other two charts keep their sentences', () => {
+    for (const chart of ['tax', 'at-retirement'] as const) expect(metric({ compared: plan() }, chart), chart).not.toMatch(/spending as entered|Guardrails/)
+  })
+
+  it('a plan with no style beside a what-if that tries one prints what it printed', () => {
+    const v = comparisonsView({ ...input({ compared: { ...side('compared', ready(RETIRED.rows)), plan: true }, alternative: whatIf(G) }), chart: 'assets' })
+    expect(v.kind === 'pair' && v.metric.startsWith('New what-if and your plan hold about the same invested')).toBe(true)
+  })
+})

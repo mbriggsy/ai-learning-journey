@@ -1034,6 +1034,10 @@ is a guess a verifier must check, never a fact
 
 ## Copy and copyGuard
 
+- **(b9-119, 12-17) A page that draws the plan at its entered stop year says so through `slots.enteredStop`, never in a sentence
+  of its own.** The fact is `TableMeta.enteredStop`, read off that run's own meta; a new page adds a PLACE (its frame) to
+  `ENTERED_STOP_PLACES`. A run built at the headline's year must not carry the fact.
+
 - **(b9-112, 12-16) Never type "spending as entered" into a new sentence about a run.** On a still-working plan whose only
   date is the essentials' one, the year-by-year runs, the rings and the fan spend the essentials alone (`TableMeta.track`
   `'floor'`; the seed is `datemixed`, with a style added), and the phrase is false there. `SPENDS` and `spendingOn`

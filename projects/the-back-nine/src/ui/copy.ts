@@ -24,6 +24,7 @@
  */
 
 import { entryCopy } from './entryCopy'
+import type { EnteredStopKind } from '@intake/stopYears'
 import type { TriggerGap, TriggerReading } from './spendStyleFigures'
 
 /** Re-exported so every importer of the R13 honest-limits strings keeps one import path; the strings live in
@@ -98,6 +99,13 @@ const oopHintLead = (amountFormatted: string, averageFormatted: string): string 
 /** Where the out-of-pocket medical card is blank, nothing is held for medical, so what a year after a run-out leaves for living
  *  still has any medical to pay out of it: Probability's fact 3 and Retirement Details' rule charts, one sentence. */
 const MEDICAL_STILL_TO_PAY = 'Any medical costs you counted in your spending figure have to come out of that too.'
+
+/** Stress Test's intro and its chart's spoken description, around the one thing that differs on a plan with a spending style:
+ *  what the bars are compared with (`baselineName`). */
+const STRESS_INTRO_HEAD =
+  'What happens to your odds when things go worse than your plan assumes. Each bar runs your plan again with one thing made worse, on the same futures as your plan, so the bars compare with each other and with '
+const STRESS_DESCRIPTION_HEAD = 'One bar per stress on a scale from 0 to 10: how many of 10 futures your money lasts in. '
+const STRESS_DESCRIPTION_TAIL = ' the outlined bar first, all of the stresses at once the cross-hatched bar last, and each bar prints its count.'
 
 /** The product voice catalog — copyGuard's enumeration surface (U7). */
 export const copy = {
@@ -3248,6 +3256,10 @@ export const copy = {
   analysisSteadyOne: STEADY_ONE,
   analysisSteadyWhat: `${STEADY_ONE} Never a forecast.`,
   analysisFloorTrack: 'Once work stops, these figures count only the essentials, the level your answer’s date is figured on.',
+  // The same where the plan holds a spending style that finds a date on the full budget (`TableMeta.enteredStop`,
+  // `essentials`): the answer's date is then not figured on the essentials, so the line stops at what the figures count. Cash
+  // Flows', Maps', Health Care's and Social Security's lines drop the same clause there.
+  analysisFloorTrackAlone: 'Once work stops, these figures count only the essentials.',
   cmpChartAssets: 'Invested assets over time',
   cmpChartTax: 'Income tax each year',
   cmpChartAtRetirement: 'Invested assets as retirement begins',
@@ -4096,6 +4108,9 @@ export const copy = {
    *  the ran-out lines and "No lifetime total" come from it (Health Care's and Cash Flows' words, with no table). */
   claimsFloorTrack:
     'Once work stops, these year-by-year figures use essentials-only spending, not your full budget: your answer’s date is figured on that level. Each year’s Social Security doesn’t depend on spending, but on your full budget the money could run out sooner.',
+  /** {@link copy.analysisFloorTrackAlone}'s case. */
+  claimsFloorTrackAlone:
+    'Once work stops, these year-by-year figures use essentials-only spending, not your full budget. Each year’s Social Security doesn’t depend on spending, but on your full budget the money could run out sooner.',
   claimsNoBreakEven: 'No break-even',
   claimsAnnualDescription:
     'Paired bars, one pair per year: the first strategy solid, the one it is compared with hatched, each the Social Security paid that year in the steady market.',
@@ -4142,6 +4157,9 @@ export const copy = {
   healthHeroLineSteadyEssentials: 'in health premiums over your lifetimes in the steady market, on top of essentials-only spending once work stops',
   healthFloorTrack:
     'Once work stops, these figures use essentials-only spending, not your full budget: your answer’s date is figured on that level. Less spending can mean less income, and so lower premiums than your full budget would bring.',
+  /** {@link copy.analysisFloorTrackAlone}'s case. */
+  healthFloorTrackAlone:
+    'Once work stops, these figures use essentials-only spending, not your full budget. Less spending can mean less income, and so lower premiums than your full budget would bring.',
   healthLifetimeEachOwn: 'Each figure is the middle of its own spread of futures, so the parts need not add up to the total.',
   /** Each future's lifetime sums accrue only the years it could pay for (the rosy direction where money runs out). */
   healthLifetimeStopsAtRunOut: 'In a future where the money runs out, these lifetime figures stop the year it runs out: no premiums after that are counted, so they can read low.',
@@ -4171,14 +4189,11 @@ export const copy = {
   // copy of the plan with one input made worse, run on the plan's own futures. Every count rides the X-of-10 slots
   // (through the ring's one composer, `ringFace`); the stresses that need the engine wait for their build (map gap 8). ---
   shellPageStressTest: 'Stress Test',
-  stressIntro:
-    'What happens to your odds when things go worse than your plan assumes. Each bar runs your plan again with one thing made worse, on the same futures as your plan, so the bars compare with each other and with your plan as it stands.',
+  stressIntro: `${STRESS_INTRO_HEAD}your plan as it stands.`,
   stressTitle: 'Stress test: odds of success',
   stressAxisTitle: 'Futures out of 10',
-  stressDescription:
-    'One bar per stress on a scale from 0 to 10: how many of 10 futures your money lasts in. Your plan as it stands is the outlined bar first, all of the stresses at once the cross-hatched bar last, and each bar prints its count.',
+  stressDescription: `${STRESS_DESCRIPTION_HEAD}Your plan as it stands is${STRESS_DESCRIPTION_TAIL}`,
   stressBaseline: 'Baseline',
-  stressBaselineSub: 'your plan',
   stressCombined: 'Combined',
   stressCombinedSub: 'all of these at once',
   stressSocialSecurity: 'Social Security',
@@ -4986,6 +5001,48 @@ const spendingOn = (track: SpendTrack): string => `${track === 'floor' ? 'on' : 
 export type SpendPair = readonly [{ readonly name: string; readonly track: SpendTrack }, { readonly name: string; readonly track: SpendTrack }]
 /** How the two sides of a chart spend: one clause where they are on one track, else each by its name. */
 const spendingApart = ([a, b]: SpendPair): string | null => (a.track === b.track ? null : `${a.name} ${spendingOn(a.track)} and ${b.name} ${spendingOn(b.track)}`)
+/** Why a page drawn at the plan's entered stop year stops work there, where that is not the date the answer reads with the
+ *  plan's spending style (`enteredStopOf`, `src/intake/stopYears.ts`). `rule`: the plan's own style's name, whatever style a
+ *  what-if on the page holds. */
+export interface EnteredStopWords {
+  readonly kind: EnteredStopKind
+  readonly rule: string
+}
+/** What each place supplies to the stop sentence: its own frame, and nothing else. The sentence itself is
+ *  {@link enteredStopSentence}'s, so two pages can never word one year two ways. `stops` opens a sentence on the year; `has`
+ *  follows "so". Stress Test's year arrives in the ring's own caption ("if you stop in 2035"). */
+const ENTERED_STOP_PLACES = {
+  /** Cash Flows' table of one run, and its file. */
+  table: { stops: 'In this table, work stops in', has: 'this table has work stopping in' },
+  /** Maps, and a chart's words where it has nothing to draw. */
+  figures: { stops: 'In these figures, work stops in', has: 'these figures have work stopping in' },
+  /** Analysis's plain charts, and Floor and Ceiling's own. */
+  chart: { stops: 'In this chart, work stops in', has: 'this chart has work stopping in' },
+  /** Guardrails' own pair. */
+  charts: { stops: 'In these charts, work stops in', has: 'these charts have work stopping in' },
+  claims: { stops: 'Each strategy here has work stopping in', has: 'each strategy here has work stopping in' },
+  stress: { stops: 'Every bar reads your odds', has: 'every bar reads your odds' },
+} as const
+export type EnteredStopPlace = keyof typeof ENTERED_STOP_PLACES
+/** The entered year by what it is: only the answer's own year is ever called "your date". */
+const enteredDateOf = (kind: 'without' | 'essentials', rule: string): string => (kind === 'essentials' ? `the date for the essentials alone, without your ${rule}` : `the date without your ${rule}`)
+/** The plan has no date without its style: the clause every such sentence opens on. */
+const noDateWithoutStyle = (rule: string): string => `Without your ${rule}, your plan has no date in its window, so `
+const enteredStopSentence = (place: EnteredStopPlace, at: string | number, { kind, rule }: EnteredStopWords): string => {
+  const frame = ENTERED_STOP_PLACES[place]
+  return kind === 'only-with' ? `${noDateWithoutStyle(rule)}${frame.has} ${at}, the window’s last year.` : `${frame.stops} ${at}, ${enteredDateOf(kind, rule)}.`
+}
+/** A sentence of the plan as entered, its basis said first where the plan holds a style: "Without Guardrails, over the whole
+ *  plan, …". Null: the sentence alone. */
+const openedWithout = (rule: string | null, sentence: string): string => (rule === null ? sentence : `Without ${rule}, ${lowerFirst(sentence)}`)
+/** How Stress Test names the plan its Baseline bar counts: null where the plan holds no spending style, else the style left
+ *  out, and the track the count is read on. */
+export type BaselinePlan = { readonly rule: string; readonly track: SpendTrack } | null
+/** The same inside a sentence. One home: every line on that page which speaks of Baseline's count takes it here. "As
+ *  entered" is never its name: the household entered the style too, so a reader takes it to hold one. */
+const baselineName = (plan: BaselinePlan): string => (plan === null ? 'your plan' : plan.track === 'floor' ? SPENDS.floor : `your plan without ${plan.rule}`)
+/** Whether that name takes a plural verb ("the essentials alone already read 0 of 10"). */
+const baselineMany = (plan: BaselinePlan): boolean => plan !== null && plan.track === 'floor'
 const trackOfPair = (spends: SpendTrack | SpendPair): SpendTrack => (typeof spends === 'string' ? spends : spends[0].track)
 const apartOf = (spends: SpendTrack | SpendPair): string | null => (typeof spends === 'string' ? null : spendingApart(spends))
 /** How the runs a run-out sentence names spend ({@link slots.analysisRanOut}): with the side's rule, or without it, each on
@@ -5462,6 +5519,8 @@ const answerAtQuoteHead = (f: TypedBelowSpanFrame): string => {
   const head = `the answer at ${spanQuote(f)}`
   return f.opener ? `Each working year${f.bothAlive ? ' you’re both alive' : ''}, ${head}` : `${head.charAt(0).toUpperCase()}${head.slice(1)}`
 }
+/** No range read with the plan's spending style exists, said wherever a fan would draw (`fanWithoutStyle`). */
+const rangeNotBuilt = (rule: string): string => `The range with your ${rule} isn’t built yet.`
 /** A phrase set at a sentence's head. */
 const upperFirst = (s: string): string => `${s.charAt(0).toUpperCase()}${s.slice(1)}`
 
@@ -6147,8 +6206,20 @@ export const slots = {
    *  spending in every year, beside a note that the working years count at the lower figure (walk 8: "Is that $90,000
    *  or $84,000? Same life, or not?"). Both figures, each with its years; the same life the date is measured against.
    *  The levels twin keeps its own two figures and names the working-year figure first. Figures pre-formatted. */
-  bandCountsWorkingYearsNote: (figureFormatted: string, quoteFormatted: string, last: boolean): string =>
-    `This range counts each working year at your ${last ? 'last' : 'own'} figure of $${figureFormatted} a year, and your spending of $${quoteFormatted} a year once you’ve both stopped working. That is the same life your date is measured against.`,
+  /** `rule`: the style the plan holds. Its date may then be measured with the style, so the note ends on what the range
+   *  leaves out, never on the date. */
+  bandCountsWorkingYearsNote: (figureFormatted: string, quoteFormatted: string, last: boolean, rule: string | null = null): string =>
+    `This range counts each working year at your ${last ? 'last' : 'own'} figure of $${figureFormatted} a year, and your spending of $${quoteFormatted} a year once you’ve both stopped working${rule === null ? '. That is the same life your date is measured against' : `, without ${rule}`}.`,
+  /** {@link copy.bandPricesFullBudgetNote} on a plan that holds a spending style, for the same reason. */
+  bandPricesFullBudgetWithout: (rule: string): string => `This range prices your full budget, without ${rule}.`,
+  /** What opens the note under a working plan's fan where the plan holds a spending style: the fan is the plan as entered, at
+   *  the year the plan as entered stops, and no range read with the style exists. The clause before the year says how the
+   *  range spends; `track` is the fan's own. */
+  fanWithoutStyle: (rule: string, track: SpendTrack, year: number): string =>
+    `${upperFirst(spendingOn(track))}${track === 'floor' ? `, without ${rule}` : ''}, work stopping in ${year}. ${rangeNotBuilt(rule)}`,
+  /** …and the words in the fan's place where the plan has a date only with its style: the range is the plan as entered, which
+   *  has none to stop at. */
+  fanNoDateWithoutStyle: (rule: string): string => `${noDateWithoutStyle(rule)}there’s no range to draw. ${rangeNotBuilt(rule)}`,
   bandCountsWorkingYearsWithLevels: (figureFormatted: string, last: boolean, fullFormatted: string, essentialsFormatted: string, afterFull?: string): string =>
     `This range counts each working year at your ${last ? 'last' : 'own'} figure of $${figureFormatted} a year. Once you’ve both stopped working, it prices your full budget, about $${fullFormatted} a year to start.${afterFull ? ` ${afterFull}` : ''} Your essentials alone, medical included, would be about $${essentialsFormatted}.`,
   bandPricesEssentialsWithLevels: (essentialsFormatted: string, fullFormatted: string): string =>
@@ -8546,7 +8617,9 @@ export const slots = {
   workbenchStopsIn: (year: number): string => `In this table, work stops in ${year}, the year your answer’s date gives.`,
   // Only once work stops: a working year's Spending is the household's figure for a working year, on either track
   // (the U7 review's W5).
-  workbenchFloorTrack: (): string => 'Once work stops, this table shows essentials-only spending: your answer’s date is figured on that level.',
+  /** `dateOnIt`: the answer's date is the essentials' own, so the line says why (false: {@link copy.analysisFloorTrackAlone}'s
+   *  case). */
+  workbenchFloorTrack: (dateOnIt: boolean): string => `Once work stops, this table shows essentials-only spending${dateOnIt ? ': your answer’s date is figured on that level' : ''}.`,
   workbenchNoDate: (year: number): string =>
     `Your answer found no date in its window, so this table has work stopping in ${year}, the window’s last year.`,
   // Row one's year claims nothing about when the balances were entered (a re-saver entered them later: the build year
@@ -8747,6 +8820,16 @@ export const slots = {
   cashFlowsRunStopsNoDate: (run: string, year: number): string =>
     `${run}: your answer found no date in its window, so work stops in ${year}, the window’s last year.`,
   cashFlowsRunStopsLever: (run: string, year: number): string => `${run}: work stops in ${year}, the year this what-if sets.`,
+  /** Where work stops in what a page draws, on a plan whose spending style puts the answer's date elsewhere
+   *  (`TableMeta.enteredStop`): the year and why it is that one, in the place's own frame. `at`: the year, or on Stress Test
+   *  the ring's caption that holds it. */
+  enteredStop: (place: EnteredStopPlace, at: string | number, stop: EnteredStopWords): string => enteredStopSentence(place, at, stop),
+  /** The same of one run by its name, where two runs on a page stop in different years. `plan`: the run is your plan, so "its
+   *  window" is the plan's own; a what-if has no window searched, so its sentence says whose it is. */
+  enteredStopOfRun: (run: string, plan: boolean, year: number, { kind, rule }: EnteredStopWords): string =>
+    kind === 'only-with'
+      ? `${run}: ${plan ? `without your ${rule} there is no date in its window, so ` : lowerFirst(noDateWithoutStyle(rule))}work stops in ${year}, the window’s last year.`
+      : `${run}: work stops in ${year}, ${enteredDateOf(kind, rule)}.`,
   // --- Retirement → Cash Flows → Maps (Act 6 · RC20) ---
   /** The chosen year and both ages ("2031, age 65/63"), with what kind of year it is where the run has working years. */
   mapsYear: (year: number, ages: string, kind: 'working' | 'retired' | 'plain'): string =>
@@ -8778,7 +8861,8 @@ export const slots = {
   mapsNoDate: (year: number): string =>
     `Your answer found no date in its window, so these figures have work stopping in ${year}, the window’s last year.`,
   mapsAged: (year: number): string => `The first year shown is ${year}, the year this plan was built; the years since are modeled, not records.`,
-  mapsFloorTrack: (): string => 'Once work stops, these figures show essentials-only spending: your answer’s date is figured on that level.',
+  /** `dateOnIt` as {@link workbenchFloorTrack}'s. */
+  mapsFloorTrack: (dateOnIt: boolean): string => `Once work stops, these figures show essentials-only spending${dateOnIt ? ': your answer’s date is figured on that level' : ''}.`,
   mapsRunsOut: (year: number): string => `In this future the money runs out in ${year}.`,
   mapsConversion: (amount: string): string =>
     `~$${amount} moved from pre-tax to Roth this year. That move stays inside your savings, so it isn’t on the map; the income tax it adds is.`,
@@ -9924,10 +10008,13 @@ export const slots = {
    *  Guardrails, on `dateguardrails`' rough future, no year runs out). Where its reading is, the lead's second line says.
    *  It speaks of the one chart it sits under (the chair's R3b ruling): "your plan's charts here" read as the whole tab
    *  beside Retirement Details' lead ("its chart is in this tab's menu"), the rule's own chart included. */
-  analysisStylePlan: (rule: string, track: SpendTrack = 'full'): string => `This chart draws your plan ${spendingOn(track)}, without ${rule}.`,
+  /** `stopYear`: the year the chart's run stops work, where it is a date but not the answer's own
+   *  (`TableMeta.enteredStop`): one line then says how the plan spends and when it stops. */
+  analysisStylePlan: (rule: string, track: SpendTrack = 'full', stopYear: number | null = null): string =>
+    `This chart draws your plan ${spendingOn(track)}, without ${rule}${stopYear === null ? '' : `, with work stopping in ${stopYear}`}.`,
   /** The same over Confidence's two charts of your plan, the fan and the run-out share under it (U11 round 1, D2: the
-   *  shared lead covers the run-out count, never the fan's balances). The working route draws the fan alone and takes
-   *  {@link analysisStylePlan}, so this one is never on the essentials' track. */
+   *  shared lead covers the run-out count, never the fan's balances). The working route draws the fan alone, whose own note
+   *  says it ({@link fanWithoutStyle}), so this one is never on the essentials' track. */
   confidenceStylePlan: (rule: string): string => `These charts draw your plan ${spendingOn('full')}, without ${rule}.`,
   /** The comparing tabs: a pair that differs in its spending style AND another lever. The change of style shows no
    *  difference on these charts (both drawn with spending as entered); `where` as {@link analysisStyleSide}'s, for the
@@ -10717,7 +10804,11 @@ export const slots = {
   claimsRanOut: (label: string, year: number): string =>
     `With ${label.toLowerCase()}, the money runs out in ${year} in the steady market and its year-by-year rows stop there, so its lifetime Social Security isn’t totalled here.`,
   claimsFigure: (fig: string): string => `~$${fig}`,
-  claimsBarPoint: (name: string, figure: string, odds: string): string => `${name}: ${figure} of lifetime Social Security; your plan’s odds with those ages, ${odds}`,
+  /** `rule` (here and in the Summary's odds below): the style your plan holds, which these odds leave out. */
+  claimsBarPoint: (name: string, figure: string, odds: string, rule: string | null = null): string =>
+    `${name}: ${figure} of lifetime Social Security; your plan’s odds with those ages, ${rule === null ? '' : `without ${rule}, `}${odds}`,
+  /** {@link copy.claimsOddsNote} on a plan that holds a spending style. */
+  claimsOddsNoteWithout: (rule: string): string => `Under each bar: your plan’s odds with those ages, without ${rule}, read across its many futures.`,
   claimsYearPoint: (axis: string, age: number, name: string, fig: string, hedged = true): string => `${axis} ${age}, ${name}: ${hedged ? '~' : ''}$${fig}`,
   /** `partial`: a strategy's money ran out first and it has no lifetime total, so the claim narrows to the strategies
    *  with one (its total, had its rows reached the second death, could be the largest). */
@@ -10725,8 +10816,9 @@ export const slots = {
     const of = partial ? 'the strategies with a lifetime total here' : 'these strategies'
     return `of lifetime Social Security from ${phrases}, ${n === 1 ? `the most of ${of}` : `tied for the most of ${of}`}, in the steady market`
   },
-  claimsSummaryOdds: (topOdds: string, planOdds: string): string => `Your plan’s odds with those ages: ${topOdds}. With its own ages: ${planOdds}.`,
-  claimsSummaryOddsPlan: (planOdds: string): string => `Your plan’s odds with its own ages: ${planOdds}.`,
+  claimsSummaryOdds: (topOdds: string, planOdds: string, rule: string | null = null): string =>
+    openedWithout(rule, `Your plan’s odds with those ages: ${topOdds}. With its own ages: ${planOdds}.`),
+  claimsSummaryOddsPlan: (planOdds: string, rule: string | null = null): string => openedWithout(rule, `Your plan’s odds with its own ages: ${planOdds}.`),
   claimsStepsHeading: (label: string): string => `Filing steps: ${label}`,
   claimsStepFiles: (mid: string, you: boolean, age: number, year: number): string =>
     `${mid} ${you ? 'file' : 'files'} for Social Security at ${age}, in ${year}.`,
@@ -10853,34 +10945,44 @@ export const slots = {
     `Your plan has stocks averaging ${stockWas} a year after inflation, and bonds ${bondWas}. Here stocks average ${stockNow} and bonds ${bondNow}.`,
   /** R9's line for a longer life (`src/intake/stress.ts`' docblock: only a couple's can rise, so "both of you" holds for every
    *  plan that reaches it). A fixed sentence, never a reason read off this plan. */
-  stressAboveCoupleYears: (names: readonly string[]): string =>
-    `${andList(names)} ${names.length === 1 ? 'reads' : 'read'} above your plan: when both of you live longer, more of the years are lived as a couple, with two Social Security checks and joint tax brackets, which can cost your savings less than years alone.`,
+  stressAboveCoupleYears: (names: readonly string[], plan: BaselinePlan = null): string =>
+    `${andList(names)} ${names.length === 1 ? 'reads' : 'read'} above ${baselineName(plan)}: when both of you live longer, more of the years are lived as a couple, with two Social Security checks and joint tax brackets, which can cost your savings less than years alone.`,
   /** The engine-stresses plan's R9: why the Social Security bar can stand above Baseline (`src/intake/stress.ts`' docblock).
    *  A fixed sentence, never a reason read off this plan; `names` is only ever Social Security. */
-  stressAboveSocialSecurity: (names: readonly string[]): string =>
-    `${andList(names)} ${names.length === 1 ? 'reads' : 'read'} above your plan: less income can drop under the marketplace discount’s limit or a step of Medicare’s income surcharge, saving more than the benefit lost.`,
+  stressAboveSocialSecurity: (names: readonly string[], plan: BaselinePlan = null): string =>
+    `${andList(names)} ${names.length === 1 ? 'reads' : 'read'} above ${baselineName(plan)}: less income can drop under the marketplace discount’s limit or a step of Medicare’s income surcharge, saving more than the benefit lost.`,
   /** R9's one line for every stress that shrinks the savings (lower returns, the market drops, higher taxes; `src/intake/stress.ts`'
    *  docblock: smaller savings pay smaller required withdrawals and less investment income), naming each bar above
    *  Baseline for that reason. A fixed sentence, never a reason read off this plan. */
-  stressAboveSmallerSavings: (names: readonly string[]): string =>
-    `${andList(names)} ${names.length === 1 ? 'reads' : 'read'} above your plan: smaller savings mean smaller required withdrawals and investment income, and less income can drop under the marketplace discount’s limit or a step of Medicare’s income surcharge.`,
+  stressAboveSmallerSavings: (names: readonly string[], plan: BaselinePlan = null): string =>
+    `${andList(names)} ${names.length === 1 ? 'reads' : 'read'} above ${baselineName(plan)}: smaller savings mean smaller required withdrawals and investment income, and less income can drop under the marketplace discount’s limit or a step of Medicare’s income surcharge.`,
   /** R9's line for higher inflation (`src/intake/stress.ts`' docblock: a cost fixed in dollars shrinks in today's dollars, and
    *  smaller savings and a pension losing value faster mean less income). A fixed sentence, never a reason read off this
    *  plan; `names` is only ever Higher inflation. */
-  stressAboveFixedDollars: (names: readonly string[]): string =>
-    `${andList(names)} ${names.length === 1 ? 'reads' : 'read'} above your plan: a cost fixed in dollars, like a payment that stays the same amount, costs less in today’s dollars when prices rise faster, and less income can drop under the marketplace discount’s limit or a step of Medicare’s income surcharge.`,
+  stressAboveFixedDollars: (names: readonly string[], plan: BaselinePlan = null): string =>
+    `${andList(names)} ${names.length === 1 ? 'reads' : 'read'} above ${baselineName(plan)}: a cost fixed in dollars, like a payment that stays the same amount, costs less in today’s dollars when prices rise faster, and less income can drop under the marketplace discount’s limit or a step of Medicare’s income surcharge.`,
   /** A market drop on a run holding no stocks: no entered savings, a $0 total, or every account in bonds and cash (the
    *  run's stock share is 0 in each), so the drop has nothing to act on. */
   stressRefusedNoStocks: (name: string): string => `${name}: your plan holds no stocks, so there is nothing to drop.`,
   /** "At retirement" where nobody's work status is working (the plan has no stop year). */
   stressRefusedNoWorkYears: (atRetirement: string, now: string): string =>
     `${atRetirement}: nobody in your plan is still working, so there is no stop year for it to fall in. ${now} falls at the start of your plan.`,
-  /** "At retirement" where the stop year the answer uses is the plan's first, the year Market drop now falls in. */
-  stressRefusedStopsFirstYear: (atRetirement: string, now: string): string =>
-    `${atRetirement}: the stop year your plan’s answer uses is your plan’s first year, where ${now} already falls.`,
+  /** "At retirement" where the stop year the bars run at is the plan's first, the year Market drop now falls in.
+   *  `answers`: that year is the answer's own (false where the plan's spending style puts the answer's elsewhere,
+   *  `TableMeta.enteredStop`: the line then speaks of the page's year). */
+  stressRefusedStopsFirstYear: (atRetirement: string, now: string, answers = true): string =>
+    `${atRetirement}: ${answers ? 'the stop year your plan’s answer uses' : 'the year this page has work stopping'} is your plan’s first year, where ${now} already falls.`,
   stressBarPoint: (name: string, detail: string, odds: string): string => `${name}, ${detail}: ${odds}`,
   stressReadsAt: (caption: string): string => `Every bar reads your odds ${caption}, the stop year your plan’s answer uses.`,
   stressReadsAtNoDate: (caption: string): string => `Your answer found no date in its window, so every bar reads your odds ${caption}, the window’s last year.`,
+  /** After the stop line, where the style's date is another year than the one every bar reads. */
+  stressNoBarAtDate: (rule: string): string => `No bar here tests stopping at your date with your ${rule}.`,
+  /** Baseline's line under its name and in its spoken point. */
+  stressBaselinePlan: (plan: BaselinePlan): string => baselineName(plan),
+  /** The page's intro and the chart's spoken description where the plan holds a spending style: the bars beside Baseline are
+   *  compared with that plan, never with "your plan as it stands", which holds the style. */
+  stressIntroWithout: (plan: NonNullable<BaselinePlan>): string => `${STRESS_INTRO_HEAD}${baselineName(plan)}.`,
+  stressDescriptionWithout: (plan: NonNullable<BaselinePlan>): string => `${STRESS_DESCRIPTION_HEAD}${upperFirst(baselineName(plan))} ${baselineMany(plan) ? 'are' : 'is'}${STRESS_DESCRIPTION_TAIL}`,
   /** A run that failed or that the engine refused (the engine-stresses plan's R11): every such failure repeats for the same
    *  request (the engine is pure), so these words never offer Refresh or waiting. A failed run's words name no cause: the
    *  same arm holds an engine failure, a reading with no number and a stopped engine worker, which fails every bar at once
@@ -10903,16 +11005,16 @@ export const slots = {
    *  round. Then ", named roughly worst first" at the end sent a reader to the chart, whose bars keep the table's
    *  order; in front of the names the words can only mean the names that follow. All three readers then picked the
    *  first two or three, and guessed right that the last two together still read "9 of 10". */
-  stressSameCount: (names: readonly string[], count: string, ordered: boolean): string =>
-    `${ordered ? 'Roughly worst first: ' : ''}${andList(names)} ${names.length === 1 ? 'keeps' : 'keep'} your plan at ${count}, though ${names.length === 1 ? 'it' : 'each'} can still lower your odds.`,
+  stressSameCount: (names: readonly string[], count: string, ordered: boolean, plan: BaselinePlan = null): string =>
+    `${ordered ? 'Roughly worst first: ' : ''}${andList(names)} ${names.length === 1 ? 'keeps' : 'keep'} ${baselineName(plan)} at ${count}, though ${names.length === 1 ? 'it' : 'each'} can still lower your odds.`,
   /** R9's grouped line where Baseline already prints "0 of 10": no stress can read lower, never "your plan held". */
-  stressSameCountAtFloor: (names: readonly string[]): string =>
-    `Your plan already reads ${slots.xOfTen(0)}, so no stress can read lower: ${andList(names)} ${names.length === 1 ? 'reads' : 'read'} ${slots.xOfTen(0)} too.`,
+  stressSameCountAtFloor: (names: readonly string[], plan: BaselinePlan = null): string =>
+    `${upperFirst(baselineName(plan))} already ${baselineMany(plan) ? 'read' : 'reads'} ${slots.xOfTen(0)}, so no stress can read lower: ${andList(names)} ${names.length === 1 ? 'reads' : 'read'} ${slots.xOfTen(0)} too.`,
   /** Under the chart, every stress this plan can't run, by name in one line (the engine-stresses plan's U9: each one's
    *  own reason is in the tray, so eleven bars and their notes hold one frame at his window). */
   stressNotRun: (names: readonly string[]): string => `Not run on your plan: ${andList(names)}. Action items says why${names.length === 1 ? '' : ' for each'}.`,
   /** R9's line where Combined holds a stress whose own bar reads above Baseline. */
-  stressCombinedHolds: (names: readonly string[]): string => `Combined includes ${andList(names)}, whose own bar${names.length === 1 ? ' reads' : 's read'} above your plan.`,
+  stressCombinedHolds: (names: readonly string[], plan: BaselinePlan = null): string => `Combined includes ${andList(names)}, whose own bar${names.length === 1 ? ' reads' : 's read'} above ${baselineName(plan)}.`,
   /** Where Combined reads below every stress on its own (U7's Caddie walk): the stresses compound, so the ones that don't
    *  move the count alone still count together. Rides the same note as the same-count line where there is one. */
   stressCombinedLower: (count: string): string => `Combined reads ${count}, lower than any stress on its own: each stress lands on a plan the others have already made weaker.`,
@@ -10972,14 +11074,17 @@ export const slots = {
   confidenceShareMore: (): string => 'more than 99 in 100 futures',
   /** `unit`: the run-out chart's time axis (the Display drawer, `displaySettings.ts`): the first person's age or the year. */
   confidenceRunOutTitle: (unit: 'age' | 'year' = 'age'): string => `Futures that have run out of money by this ${unit}, out of every 100`,
+  /** The chart's printed title and its accessible name on a plan that holds a spending style: its count is without it. */
+  confidenceRunOutWithout: (title: string, rule: string): string => `${title}, without ${rule}`,
   confidenceRunOutDescription: (unit: 'age' | 'year' = 'age'): string =>
     `How many futures in every 100 have used up their savings by each ${unit}, out of every future the plan ran.`,
   confidenceRunOutTip: (share: string): string => `Run out by then: ${share}`,
   confidenceRunOutPoint: (ages: string, share: string): string => `${ages}. Run out by then: ${share}.`,
-  confidenceRunOutBy: (ageA: number, ageB: number, share: string, plural: boolean): string =>
-    `By ages ${ageA} and ${ageB}, ${share} ${plural ? 'have' : 'has'} run out of money.`,
-  confidenceRunOutWhole: (share: string, plural: boolean): string =>
-    `Over the whole plan, ${share} ${plural ? 'run' : 'runs'} out of money while one of you is still living.`,
+  /** `rule` (the three run-out sentences): the style the plan holds, which the count leaves out, said before the count. */
+  confidenceRunOutBy: (ageA: number, ageB: number, share: string, plural: boolean, rule: string | null = null): string =>
+    openedWithout(rule, `By ages ${ageA} and ${ageB}, ${share} ${plural ? 'have' : 'has'} run out of money.`),
+  confidenceRunOutWhole: (share: string, plural: boolean, rule: string | null = null): string =>
+    openedWithout(rule, `Over the whole plan, ${share} ${plural ? 'run' : 'runs'} out of money while one of you is still living.`),
   /** The whole plan's share where the charts stop before the plan does: why they stop, then the longer span named, so
    *  it never reads as a second answer to the chart's question. */
   // --- Profile (Act 6 · RC13a). The figures are the household's own entries (facts), so no "~". ---
@@ -11280,8 +11385,8 @@ export const slots = {
   bpAfterStop: (years: number): string =>
     years === 0 ? 'The first retirement year' : `${years === 1 ? 'One year' : `${years} years`} after the first retirement year`,
   bpHidden: (labels: readonly string[]): string => `Hidden: ${labels.join(', ')}. Edit shows them again.`,
-  confidenceRunOutWholePast: (ageA: number, ageB: number, share: string, plural: boolean): string =>
-    `The charts stop at ages ${ageA} and ${ageB}: past them, fewer than half of the futures still have one of you living. Over the whole plan, ${share} ${plural ? 'run' : 'runs'} out of money.`,
+  confidenceRunOutWholePast: (ageA: number, ageB: number, share: string, plural: boolean, rule: string | null = null): string =>
+    `The charts stop at ages ${ageA} and ${ageB}: past them, fewer than half of the futures still have one of you living. ${openedWithout(rule, `Over the whole plan, ${share} ${plural ? 'run' : 'runs'} out of money.`)}`,
   // --- Act 6 · RC17, Analysis's Comparisons, Savings and Retirement Details tabs. A side's `title` opens a sentence as
   // its picker shows it; `mid` is its name inside one (a built-in name in lower case, a kept what-if's as typed). Every
   // figure arrives in the delta dialect, every share as a whole percent; each window is named in the sentence (insight
@@ -11344,6 +11449,10 @@ export const slots = {
     dir === 'same'
       ? `${a} and ${b} hold about the same invested at ${ages} (${when}), in the ${steady ? 'steady' : 'rough'} market.`
       : `${a} has ~$${fig} ${dir} invested at ${ages} (${when}) than ${b}, in the ${steady ? 'steady' : 'rough'} market.`,
+  /** The assets chart's bold sentence with how its lines spend said first, on a plan that holds a spending style: a figure
+   *  read before its basis is taken for the plan with the style. `sentence` opens on the side's name as it reads inside a
+   *  sentence. */
+  cmpSpending: (track: SpendTrack, sentence: string): string => `${upperFirst(spendingOn(track))}, ${sentence}`,
   cmpOneAt: (a: string, fig: string, ages: string, when: string, steady: boolean): string =>
     `${a} holds ~$${fig} invested at ${ages} (${when}), in the ${steady ? 'steady' : 'rough'} market.`,
   cmpBothRanOut: (a: string, b: string, ages: string, when: string, steady: boolean): string =>
@@ -11481,8 +11590,10 @@ export const slots = {
     fig: string | null,
     whole: { readonly words: string; readonly plural: boolean } | null,
     atZero: '1 in 10' | '1 in 4' | 'half' = '1 in 10',
+    /** The style your plan holds, where nothing read before this sentence says the share is without it; else null. */
+    rule: string | null = null,
   ): string =>
-    `${fig === null ? `At least ${atZero} of your plan’s many futures have nothing left invested in ${year}.` : `1 in 10 of your plan’s many futures hold less than ~$${fig} in ${year}.`}${whole === null ? '' : ` Over the whole plan, ${whole.words} ${whole.plural ? 'run' : 'runs'} out of money.`}`,
+    `${fig === null ? `At least ${atZero} of your plan’s many futures have nothing left invested in ${year}.` : `1 in 10 of your plan’s many futures hold less than ~$${fig} in ${year}.`}${whole === null ? '' : ` ${openedWithout(rule, `Over the whole plan, ${whole.words} ${whole.plural ? 'run' : 'runs'} out of money.`)}`}`,
   /** The steady caption with the `more` middle line inside it: the forecast disclaimer closes both, since after "Never a
    *  forecast." the many futures' figure read as the forecast (b9-37's re-readers). The `less` line rides the metric, so
    *  the caption there stays `copy.analysisSteadyWhat`. `notFloor`, computed (the fan's low end that year sits under the

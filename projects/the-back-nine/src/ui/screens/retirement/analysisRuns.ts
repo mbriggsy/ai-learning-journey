@@ -23,8 +23,8 @@
  */
 import { ledgerRowEndTotal, ledgerRowOpeningSavings, ledgerRowWatchedDollars } from '@engine/sequencing'
 import type { BandFanYear, LedgerYearRow } from '@shared/model'
-import type { TableMeta } from '../../workbench/tableRun'
-import { copy, slots, type PlanRunsTo, type RoughStopWords, type SpendPair } from '../../copy'
+import { answerOnEssentials, enteredStopWords, type TableMeta } from '../../workbench/tableRun'
+import { copy, slots, type EnteredStopPlace, type PlanRunsTo, type RoughStopWords, type SpendPair } from '../../copy'
 import type { TimeAxis } from '../../displaySettings'
 import type { RunRows } from './cashFlowsView'
 import type { StyleOnlyPair } from './probabilityView'
@@ -113,6 +113,8 @@ export interface AnalysisInput {
   readonly styleAndOther?: boolean
   /** Still working (the date route): no what-if is read with a rule (R12). Optional: false where absent. */
   readonly working?: boolean
+  /** The spending style your plan holds, by name, whether or not your plan is a side shown. Optional: absent with none. */
+  readonly planRule?: string
   /** Your plan's date with its spending rule, where the date answer found it apart from the date as entered, named in
    *  short as Probability names it ("around 2033", `planRuleDateApart`), keyed to the answer it rode. Retirement Details
    *  reads it on your plan's own rule chart, only where that chart's rows are the same answer's: a still-working lead
@@ -421,14 +423,25 @@ export const pctWords = (fraction: number): string => {
  *  One line where every side stops in the same year; where they differ, each side's, named, a stop-year lever's own year
  *  included unless the chart already prints each side's year (`yearsShown`). On the dated route the page's intro
  *  already names the answer's date, so only a stop-year lever's own year is said (milestone 4's review, A6), as Cash
- *  Flows' `stopLine` says it on every route. */
-export function stopNotes(sides: readonly ReadySide[], yearsShown: boolean): string[] {
+ *  Flows' `stopLine` says it on every route.
+ *
+ *  Where the plan's spending style puts the answer's date elsewhere (`TableMeta.enteredStop`), the date the page opens on is
+ *  not the year these rows stop at, so the chart names its year on every route and what it is, `yearsShown` or not: a bar
+ *  that prints its year never says whose date it is. `place`: what the sentence calls the thing it sits under. */
+export function stopNotes(sides: readonly ReadySide[], yearsShown: boolean, place: EnteredStopPlace = 'chart'): string[] {
   const noDate = (s: ReadySide) => s.meta.route === 'no-date' && s.meta.stopFrom === 'answer' && s.meta.stopYear !== undefined
   const lever = (s: ReadySide): string[] =>
     !yearsShown && s.meta.stopFrom === 'lever' && s.meta.stopYear !== undefined ? [slots.cashFlowsRunStopsLever(s.title, s.meta.stopYear)] : []
+  const oneYear = new Set(sides.map((s) => s.meta.stopYear)).size === 1
+  const stop = sides.map((s) => enteredStopWords(s.meta.enteredStop)).find((w) => w !== null)
+  if (stop != null) {
+    // Every side but a lever's stops in the plan's entered year, for the one reason.
+    if (oneYear) return [slots.enteredStop(place, sides[0]!.meta.stopYear!, stop)]
+    return sides.flatMap((s) => (s.meta.enteredStop === undefined ? lever(s) : [slots.enteredStopOfRun(s.title, s.plan === true, s.meta.stopYear!, stop)]))
+  }
   const first = sides.find(noDate)
   if (first === undefined) return sides.flatMap(lever)
-  if (new Set(sides.map((s) => s.meta.stopYear)).size === 1) return [slots.healthNoDate(first.meta.stopYear!)]
+  if (oneYear) return [slots.healthNoDate(first.meta.stopYear!)]
   return sides.flatMap((s) => {
     if (noDate(s)) return [slots.cashFlowsRunStopsNoDate(s.title, s.meta.stopYear!)]
     return lever(s)
@@ -451,15 +464,28 @@ export const futureCaption = (input: Pick<AnalysisInput, 'future' | 'roughYears'
  *  caption where Comparisons' assets chart puts the middle line inside it (`steadyBesideMiddle`,
  *  `slots.analysisSteadyBesideMiddle`): inside the paragraph it costs only its own words' lines, where a note of its own
  *  would add a line gap too, on a frame with about one line to spare (the register's *Three "middle" end balances…*,
- *  b9-36's room). */
-export function futureNotes(input: AnalysisInput, sides: readonly ReadySide[], yearsShown = false, steadyCaption?: string, ruleScope = true): string[] {
+ *  b9-36's room). Where your plan alone says how it spends (`ruleScopeNotes`) and its style puts the answer's date
+ *  elsewhere, that line carries the stop year, so no stop line stands beside it; with no date at all without the style the
+ *  stop line follows it. `place` as {@link stopNotes}'. */
+export function futureNotes(input: AnalysisInput, sides: readonly ReadySide[], yearsShown = false, steadyCaption?: string, ruleScope = true, place: EnteredStopPlace = 'chart'): string[] {
+  const alone = ruleScope ? styledPlanAlone(sides) : undefined
+  const stop = alone?.meta.enteredStop
+  const floor = sides.filter((s) => s.meta.track === 'floor')
   return [
     futureCaption(input, sides, steadyCaption),
-    ...(sides.some((s) => s.meta.track === 'floor') ? [copy.analysisFloorTrack] : []),
-    ...stopNotes(sides, yearsShown),
+    ...(floor.length > 0 ? [floor.every((s) => answerOnEssentials(s.meta)) ? copy.analysisFloorTrack : copy.analysisFloorTrackAlone] : []),
+    ...(stop === undefined ? stopNotes(sides, yearsShown, place) : []),
     ...(input.stateClause !== null ? [input.stateClause] : []),
     ...(ruleScope ? ruleScopeNotes(input, sides) : []),
+    ...(stop?.kind === 'only-with' ? stopNotes(sides, yearsShown, place) : []),
   ]
+}
+
+/** Your plan shown alone (`analysisSides` gives one side only then, your plan's lane), where it holds a spending style: the
+ *  charts that say so in one line of their own ({@link ruleScopeNotes}). */
+function styledPlanAlone(sides: readonly ReadySide[]): (ReadySide & { readonly holds: SideHolds }) | undefined {
+  const only = sides.length === 1 ? sides[0]! : undefined
+  return only?.plan === true && only.holds !== undefined ? { ...only, holds: only.holds } : undefined
 }
 
 /**
@@ -476,9 +502,14 @@ export function futureNotes(input: AnalysisInput, sides: readonly ReadySide[], y
  */
 export function ruleScopeNotes(input: Pick<AnalysisInput, 'styleOnly' | 'styleAndOther' | 'working'>, sides: readonly ReadySide[]): string[] {
   const working = input.working === true
-  // Your plan alone (no what-if open beside it: `analysisSides` gives one side only then, your plan's lane).
-  const only = sides.length === 1 ? sides[0]! : undefined
-  if (only?.plan === true) return only.holds !== undefined ? [slots.analysisStylePlan(only.holds.rule, only.meta.track)] : []
+  if (sides.length === 1 && sides[0]!.plan === true) {
+    const alone = styledPlanAlone(sides)
+    if (alone === undefined) return []
+    // The year its run stops, where that is a date but not the answer's own; a window's last year takes its own line, which
+    // says it is no date (`futureNotes`).
+    const { enteredStop, stopYear, track } = alone.meta
+    return [slots.analysisStylePlan(alone.holds.rule, track, enteredStop !== undefined && enteredStop.kind !== 'only-with' ? (stopYear ?? null) : null)]
+  }
   if (sides.length === 2 && input.styleOnly !== null) return []
   // A pair that differs in a style AND another lever says it FIRST, before the chart's comparison (`ruleScopeLead`).
   if (ruleScopeLead(input, sides) !== undefined) return []
@@ -508,10 +539,7 @@ const spendPairOf = (sides: readonly ReadySide[]): SpendPair => [
  * chart that prints the line takes it, so a household with a style reads one layout across them. A chart a rule cannot
  * move prints no line and its composer asks no give.
  */
-export const planStyleSplit = (sides: readonly ReadySide[]): { readonly split?: 'notes' } => {
-  const only = sides.length === 1 ? sides[0]! : undefined
-  return only?.plan === true && only.holds !== undefined ? { split: 'notes' } : {}
-}
+export const planStyleSplit = (sides: readonly ReadySide[]): { readonly split?: 'notes' } => (styledPlanAlone(sides) !== undefined ? { split: 'notes' } : {})
 
 /**
  * The same give for your plan shown alone (one side, `plan`), styled or not, where the caller's chart carries a long

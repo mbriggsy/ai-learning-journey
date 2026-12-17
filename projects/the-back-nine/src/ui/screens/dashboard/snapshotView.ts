@@ -19,7 +19,8 @@
  * - the fan: the shown answer's own band, already cut where the cohort thins (`answerView.ts`'s `spineBand` and
  *   `dateBand` call `truncateFanAtThinCohort`), with the named moments `deriveSpineBandAnnotations` and
  *   `deriveDateBandAnnotations` built for it (the date's carries the stop-year marker); under it the date route's track
- *   note (`bandTrackNote`: whose world the range prices) and, on an aged plan, the premise (`fanPremise`);
+ *   note (`bandTrackNote`: whose world the range prices, opening on the basis and the year where the plan holds a
+ *   spending style) and, on an aged plan, the premise (`fanPremise`);
  * - Recommendations: a current saved record or this session's solve, in one sentence with its grade words. On an
  *   unsaved solve only "Keep this recommendation"; "Try it in the plan" only with a current saved record whose action
  *   builds a bundle (`recommendationBundle`); nothing labelled Apply. The working route shows its line and no link.
@@ -47,7 +48,7 @@ import { planClockAnchor, type BandPlanClockAnchor } from '../../bandAnnotations
 import { copy, slots, type CopyKey } from '../../copy'
 import { missingFactsView, type MissingFactsView } from '../../missingFactDoors'
 import { staticDisclosures } from '../../entryCopy'
-import { bandTrackNote, fanPremise, type FanPremise } from '../../fanNotes'
+import { bandTrackNote, fanNoDateWords, fanPremise, type FanPremise } from '../../fanNotes'
 import { formatEnteredDollar, formatMmDollar, mmAxisFormatterFor } from '../../money'
 import { recommendationView } from '../../recommendationView'
 import { savedRecordCardView, type RecommendationSaveView, type SavedRecordStanding } from '../../recommendationSaveView'
@@ -402,7 +403,7 @@ function fanView(
   if (elevated.kind === 'date' && elevated.view.kind === 'dates') {
     const v = elevated.view
     const noDate = v.floor.kind === 'no-date-in-window' && v.lifestyle.kind === 'no-date-in-window'
-    return chart(v.band?.fan, v.bandAnnotations, noDate ? copy.snapshotFanNoDate : copy.snapshotFanNone, bandTrackNote(v))
+    return chart(v.band?.fan, v.bandAnnotations, noDate ? fanNoDateWords(v) : copy.snapshotFanNone, bandTrackNote(v))
   }
   return { kind: 'words', words: copy.snapshotFanWaiting }
 }

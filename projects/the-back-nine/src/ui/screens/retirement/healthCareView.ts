@@ -53,7 +53,7 @@ import type { YieldEstimateFlag } from '../../yieldEstimateFlag'
 import { composeControlHealthOmissionsNote, composeVerdictMedicareResidual } from '../../stateTaxDisclosure'
 import { deltaDollarBlock, formatDeltaDollar, mmAxisFormatterFor } from '../../money'
 import { lifetimeHealthMedianReal, medianOf } from '../../workbench/whatIfRun'
-import { tablePerson, type TableMeta } from '../../workbench/tableRun'
+import { answerOnEssentials, tablePerson, type TableMeta } from '../../workbench/tableRun'
 import { committedPlanRows } from '../../rothLinePlan'
 import type { CardView, DrawerTarget } from '../profile/profileView'
 import { lifespansLine } from '../../workbench/yearTableChrome'
@@ -508,7 +508,7 @@ function workingView(rows: readonly LedgerYearRow[], meta: TableMeta, updating: 
     heroLine: floor ? copy.healthHeroLineSteadyEssentials : copy.healthHeroLineSteady,
     metricLines: [slots.healthLifetimeAca(lifeFig(aca)), slots.healthLifetimeMedicare(lifeFig(medicare))],
     notes,
-    footnotes: [copy.healthWorkingStopgap, ...ranOut, lifespansLine(meta.people, false), ...stop, ...(floor ? [copy.healthFloorTrack] : []), ...pageFootnotes(draft), ...(ruleClause !== null ? [ruleClause] : [])],
+    footnotes: [copy.healthWorkingStopgap, ...ranOut, lifespansLine(meta.people, false), ...stop, ...(floor ? [answerOnEssentials(meta) ? copy.healthFloorTrack : copy.healthFloorTrackAlone] : []), ...pageFootnotes(draft), ...(ruleClause !== null ? [ruleClause] : [])],
     updating,
     updatingLabel: copy.healthRowsWaiting,
   }

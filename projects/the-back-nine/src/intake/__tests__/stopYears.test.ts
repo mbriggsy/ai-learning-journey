@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { stopYearsOf, type StopYear } from '../stopYears'
+import { enteredStopOf, stopYearsOf, type EnteredStop, type StopYear } from '../stopYears'
 import type { DateBand, DateRuleOutcome, DateSearchOutcome, DateTrackOutcome } from '@shared/model'
 
 /**
@@ -74,5 +74,41 @@ describe('stopYearsOf: the headline year and the entered year', () => {
     expect(stopYearsOf(outcome(none, date(3), undefined, false))).toEqual({ kind: 'band-missing' })
     expect(stopYearsOf(outcome(date(3), none, undefined, false))).toEqual({ kind: 'band-missing' })
     expect(stopYearsOf(outcome(date(2), date(9), read(date(7)), false))).toEqual({ kind: 'band-missing' })
+  })
+})
+
+/**
+ * Why the entered year is not the answer's own (council B's letters A to D in the same ruling), one row per state, typed by
+ * hand: which of the three sentences a page drawn at that year prints, or null for the words it has always printed.
+ */
+describe('enteredStopOf: what a page drawn at the entered year says of it', () => {
+  const rows: readonly [state: string, outcome: Dates, want: EnteredStop | null][] = [
+    // A: the full budget has a date as entered, and the style's is another year, or there is none.
+    ['sooner with the style', outcome(date(2), date(9), read(date(7))), { kind: 'without', styleDatedElsewhere: true }],
+    ['today with the style', outcome(date(0), date(5), read(date(0))), { kind: 'without', styleDatedElsewhere: true }],
+    ['later with the style', outcome(date(0), date(0), read(date(6))), { kind: 'without', styleDatedElsewhere: true }],
+    ['none with the style, a date without it', outcome(date(2), date(9), read(none)), { kind: 'without', styleDatedElsewhere: false }],
+    // The headline then stands in the window's last year too, on no date: still not the same answer.
+    ['none with the style, a date without it in the window’s last year', outcome(date(2), edge(10), read(none)), { kind: 'without', styleDatedElsewhere: false }],
+    // B: a date only with the style.
+    ['only with the style', outcome(none, none, read(date(6))), { kind: 'only-with', styleDatedElsewhere: true }],
+    ['only with the style, in the window’s last year', outcome(none, none, read(edge(10))), { kind: 'only-with', styleDatedElsewhere: false }],
+    // C: only the essentials as entered, the full budget with the style.
+    ['only the essentials dated, the style finds a later date', outcome(date(7), none, read(date(8))), { kind: 'essentials', styleDatedElsewhere: true }],
+    ['only the essentials dated, the style finds an earlier one', outcome(date(7), none, read(date(5))), { kind: 'essentials', styleDatedElsewhere: true }],
+    ['only the essentials dated, the style finds the same year, on the full budget', outcome(date(7), none, read(date(7))), { kind: 'essentials', styleDatedElsewhere: false }],
+    // D: today's words are true.
+    ['one date both ways', outcome(date(2), date(5), read(date(5))), null],
+    ['one date both ways, in the window’s last year', outcome(date(2), edge(10), read(edge(10))), null],
+    ['neither', outcome(none, none, read(none)), null],
+    ['only the essentials dated, the style finds none', outcome(date(7), none, read(none)), null],
+    ['the style unread', outcome(date(2), date(9), unread), null],
+    ['only the essentials dated, the style unread', outcome(date(7), none, unread), null],
+    ['no style, a date', outcome(date(2), date(9)), null],
+    ['no style, no date', outcome(none, none), null],
+    ['a track dated with no band: no page draws a year', outcome(date(2), date(9), read(date(7)), false), null],
+  ]
+  it.each(rows)('%s', (_state, o, want) => {
+    expect(enteredStopOf(o)).toEqual(want)
   })
 })

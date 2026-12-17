@@ -1040,6 +1040,11 @@ is a guess a verifier must check, never a fact
 
 ## Copy and copyGuard
 
+- **(b9-112, 12-16) Never type "spending as entered" into a new sentence about a run.** On a still-working plan whose only
+  date is the essentials' one, the year-by-year runs, the rings and the fan spend the essentials alone (`TableMeta.track`
+  `'floor'`; the seed is `datemixed`, with a style added), and the phrase is false there. `SPENDS` and `spendingOn`
+  (`src/ui/copy.ts`) hold the words, keyed on the run's own track; a line over figures of both kinds says only that they are
+  without the rule. The rule's own lane spends what was entered on either track.
 - **(b9-59, 12-10; moved from its close block) A pay-check SLOT may hold no typed digit** (copyGuard's `free-numeral` gate): "under 65" reds there. A flat `copy` key may say it, which is where the spending help and the budget's leave-out list keep that sentence.
 
 - **(b9-cloud-26, 12-07) A copy key that starts with `roth` (or `sequencing`, `twoFutures`, `control`, `irmaaStep`, `acaCost`, `subsidyRegime`…) is control-scoped and must wear a hedge** (`isControlKey`, `CONTROL_KEY_PREFIXES` in `src/ui/copyGuard.ts`; the copy guard's require-hedge sweep reds it). A slot that states a fact the run decided (who is on Medicare, a bill's year) is named off those prefixes on purpose (`leverRothAlreadyApplied`, `linePlanWindowWhy`), never hedged to pass.

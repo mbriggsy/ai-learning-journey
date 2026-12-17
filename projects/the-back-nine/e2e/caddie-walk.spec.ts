@@ -1,7 +1,7 @@
 import { expect, type CDPSession, type Locator, type Page } from '@playwright/test'
 import * as fs from 'node:fs'
 import * as path from 'node:path'
-import { test, pinPlantDay, REAL, REAL_DPR, PHONE, PHONE_DPR, FINAL_TIER_MS, SETTLED_RESULT, gotoSeedFinal, settleLayout } from './reviewSurface'
+import { test, pinPlantDay, REAL, REAL_DPR, PHONE, PHONE_DPR, FINAL_TIER_MS, SETTLED_RESULT, answerLivingHold, gotoSeedFinal, openLivingDrawer, pickLivingGuardrails, saveLivingDrawer, settleLayout, typeLivingStart } from './reviewSurface'
 // Every word the walk presses or waits on is the CATALOG's, never re-typed here: a literal is a second copy of the
 // product's words, and a re-word would silently break the walk that reads it.
 import { copy, slots } from '../src/ui/copy'
@@ -1808,14 +1808,6 @@ const pairedOpens = (rule: string | null): string => slots.ruleScopePaired(copy.
 /** The comparing tabs' line for a pair that differs in a style and another lever: what follows its two names. */
 const stylePairHead = (): string => slots.analysisStylePair('\u0000', '\u0001', { kind: 'none' }).split('\u0001')[1]!.trim()
 
-/** A saved change through the Living drawer, its run landed: the drawer's Save, then the re-figured answer settled. */
-async function saveLivingDrawer(page: Page, dialog: Locator): Promise<void> {
-  await dialog.getByRole('button', { name: copy.profileDrawerSave, exact: true }).click()
-  await expect(page.getByRole('dialog'), 'the Living drawer refused its Save').toHaveCount(0, { timeout: 10_000 })
-  await page.locator('main.result[data-answer-refiguring]').waitFor({ state: 'attached', timeout: 10_000 }).catch(() => {})
-  await expect(page.locator(SETTLED_RESULT), 'the saved plan’s answer never settled').toBeAttached({ timeout: SEED_FINAL_MS })
-}
-
 /** Probability's rule rows all read (retired), the page settled. */
 async function ruleRowsRead(page: Page, who: string): Promise<void> {
   await expect
@@ -1903,7 +1895,7 @@ async function walkBudgetGuardrails(page: Page, outDir: string): Promise<void> {
   await skip.scrollIntoViewIfNeeded()
   await skip.click()
   await expect(skip, 'the skip never turned off').not.toBeChecked()
-  await saveLivingDrawer(page, dialog)
+  await saveLivingDrawer(page, dialog, SEED_FINAL_MS)
   await showPage(page, hashOf('profile-expenses'), 'profile-expenses')
   await page.locator('main.result [data-profile-card="living"]').click()
   await expect(dialog, 'the Living card opened no drawer').toBeVisible({ timeout: 30_000 })
@@ -2035,7 +2027,7 @@ async function walkRangeForm(page: Page, outDir: string): Promise<void> {
   await through.click()
   await through.fill(String(RANGE_END_OFFSET))
   await through.press('Tab')
-  await saveLivingDrawer(page, dialog)
+  await saveLivingDrawer(page, dialog, SEED_FINAL_MS)
   const ranged = async () => (await page.locator('main.result').innerText()).includes(', depending on the year')
   await showPage(page, hashOf('probability'), 'probability')
   await ruleRowsRead(page, 'the range plan')
@@ -2068,7 +2060,7 @@ async function walkLowerZero(page: Page, outDir: string): Promise<void> {
   await page.waitForTimeout(400)
   // U10's second read (chair row 2): what a lower limit of 0 does, under the box (proved since b9-101's section A).
   await captureProved(page, path.join(outDir, '94-lower-zero-drawer'), `The Living drawer with ${FC}’s lower limit typed as 0, not yet saved`, [copy.spendStyleLowerLabel, copy.spendStyleLowerZero], dialog)
-  await saveLivingDrawer(page, dialog)
+  await saveLivingDrawer(page, dialog, SEED_FINAL_MS)
   await showPage(page, hashOf('probability'), 'probability')
   await ruleRowsRead(page, 'the lower-limit-0 plan')
   const words = await page.locator('main.result').innerText()
@@ -2093,7 +2085,7 @@ async function walkLowerZero(page: Page, outDir: string): Promise<void> {
   await spendBox.click()
   await spendBox.fill(LOWER_ZERO_SPEND)
   await spendBox.press('Tab')
-  await saveLivingDrawer(page, dialog)
+  await saveLivingDrawer(page, dialog, SEED_FINAL_MS)
   await showPage(page, hashOf('probability'), 'probability')
   await ruleRowsRead(page, 'the lower-limit-0 plan with lower spending')
   const lowered = await page.locator('main.result').innerText()
@@ -2290,17 +2282,8 @@ const typedMovesWorking = (kind: 'cut' | 'raise'): string => slots.spendStyleTri
  *  left unsaved: a caller saves it or cancels. */
 async function openDrawerTypedStart(page: Page, share: string = TYPED_START): Promise<Locator> {
   await showPage(page, hashOf('profile-expenses'), 'profile-expenses')
-  await page.locator('main.result [data-profile-card="living"]').click()
-  const dialog = page.getByRole('dialog', { name: copy.profileKindLiving })
-  await expect(dialog, 'the Living card opened no drawer').toBeVisible({ timeout: 30_000 })
-  await page.waitForTimeout(600)
-  const own = dialog.locator('[data-choice-group="guardrails-start"] label[data-choice="typed"]')
-  await own.scrollIntoViewIfNeeded()
-  await own.click()
-  const typed = dialog.getByRole('textbox', { name: copy.spendStyleStartOwnLabel })
-  await expect(typed, 'the own share never took focus').toBeFocused()
-  await typed.fill(share)
-  await typed.press('Tab')
+  const dialog = await openLivingDrawer(page)
+  await typeLivingStart(dialog, share)
   return dialog
 }
 
@@ -2322,7 +2305,7 @@ async function walkLostFuture(page: Page, outDir: string): Promise<void> {
   await gotoSeedFinal(page, 'budgetguardrails')
   const dialog = await openDrawerTypedStart(page, LOST_START)
   await expect(dialog.getByRole('checkbox', { name: copy.spendStyleSkipLabel }), 'the skip is not on as seeded').toBeChecked()
-  await saveLivingDrawer(page, dialog)
+  await saveLivingDrawer(page, dialog, SEED_FINAL_MS)
   await showPage(page, hashOf('probability'), 'probability')
   await ruleRowsRead(page, 'the lost-future plan')
   // Half or more of the futures read at fact 1's age have run out here, so fact 1 gives no share and points at fact 3 (the
@@ -2370,25 +2353,13 @@ async function walkLowerCount(page: Page, target: string, outDir: string): Promi
   if (share === undefined) throw new Error(`lower:${key}: no typed share known to lower its count (LOWER_START)`)
   await gotoSeedFinal(page, key)
   await showPage(page, hashOf('profile-expenses'), 'profile-expenses')
-  await page.locator('main.result [data-profile-card="living"]').click()
-  const dialog = page.getByRole('dialog', { name: copy.profileKindLiving })
-  await expect(dialog, 'the Living card opened no drawer').toBeVisible({ timeout: 30_000 })
-  await page.waitForTimeout(600)
-  await dialog.locator('[data-choice-group="living-style"] label[data-choice="guardrails"]').click()
+  const dialog = await openLivingDrawer(page)
+  await pickLivingGuardrails(dialog)
   // A plan with no budget is asked what has to hold: six tenths of its spending, as the measurement held.
-  const hold = dialog.getByRole('textbox', { name: new RegExp(`^(${slots.spendStyleHoldLabel('month')}|${slots.spendStyleHoldLabel('year')})`) })
   const draft = DEV_SEEDS[key as keyof typeof DEV_SEEDS] as { annualSpendingReal?: number; budget?: unknown }
-  if (draft.budget === undefined) {
-    await expect(hold, 'no hold question on a plan with no budget').toBeVisible()
-    const monthly = (await dialog.getByRole('textbox', { name: slots.spendStyleHoldLabel('month') }).count()) > 0
-    await hold.fill(String(Math.round((0.6 * draft.annualSpendingReal!) / (monthly ? 12 : 1))))
-    await hold.press('Tab')
-  }
-  await dialog.locator('[data-choice-group="guardrails-start"] label[data-choice="typed"]').click()
-  const typed = dialog.getByRole('textbox', { name: copy.spendStyleStartOwnLabel })
-  await typed.fill(share)
-  await typed.press('Tab')
-  await saveLivingDrawer(page, dialog)
+  if (draft.budget === undefined) await answerLivingHold(dialog, 0.6 * draft.annualSpendingReal!)
+  await typeLivingStart(dialog, share)
+  await saveLivingDrawer(page, dialog, SEED_FINAL_MS)
 
   const main = page.locator('main.result')
   const leads: Record<string, unknown> = {}
@@ -2465,7 +2436,7 @@ async function walkLineEndsNoStyle(page: Page, outDir: string): Promise<void> {
   await through.click()
   await through.fill(String(RANGE_END_OFFSET))
   await through.press('Tab')
-  await saveLivingDrawer(page, dialog)
+  await saveLivingDrawer(page, dialog, SEED_FINAL_MS)
   await showPage(page, hashOf('probability'), 'probability')
   const main = page.locator('main.result')
   const ends = fixedRuns(slots.verdictFirstYearEnds(NAME_MARK, 'NaN', NaN, 0))

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { expect, type Locator, type Page } from '@playwright/test'
-import { FINAL_TIER_MS, FLOOR, PHONE, PHONE_DPR, REAL, REAL_DPR, SETTLED_RESULT, armRefiguringWatch, expectRefiguringSeen, gotoSeedFinal, liveEngine, gotoVaultFinal, pinPlantDay, pinnedDay, pinnedYear, refiguringLog, rewalkSeedTo, settleLayout, test } from './reviewSurface'
+import { FINAL_TIER_MS, FLOOR, PHONE, PHONE_DPR, REAL, REAL_DPR, SETTLED_RESULT, answerLivingHold, armRefiguringWatch, expectRefiguringSeen, gotoSeedFinal, liveEngine, gotoVaultFinal, openLivingDrawer, pickLivingGuardrails, pinPlantDay, pinnedDay, pinnedYear, refiguringLog, rewalkSeedTo, saveLivingDrawer, settleLayout, test, typeLivingStart } from './reviewSurface'
 import { copy, slots, workingCostExtras, type TypedBelowAmount } from '../src/ui/copy'
 import { navModules } from '../src/ui/shell/routes'
 import { ENGINE_PRICING_LEDGER } from '../src/engine/pricingVersion'
@@ -7827,13 +7827,19 @@ function u8Words(seed: string): { readonly style: 'guardrails' | 'floor-and-ceil
 async function openRuleChart(page: Page, s: U8Seed): Promise<void> {
   if (s.date) await enterStyledDateProbability(page, s.seed)
   else await enterStyledProbability(page, s.seed)
+  await showRuleChart(page, s.seed, s.seed)
+}
+
+/** From Probability: Retirement Details, the rule's menu item, its charts drawn. `styled`: the seed whose style the plan
+ *  holds, read for the charts to expect ({@link u8Words}). */
+async function showRuleChart(page: Page, seed: string, styled: string): Promise<void> {
   await page.getByRole('tab', { name: copy.retirementDetailsTab, exact: true }).click()
   await expect(page.locator('main.result[data-shell-screen="retirement-details"]')).toBeAttached()
-  await rc17Settled(page, `${s.seed} retirement-details`)
-  const { style, charts } = u8Words(s.seed)
+  await rc17Settled(page, `${seed} retirement-details`)
+  const { style, charts } = u8Words(styled)
   const mid = copy.probabilityPlanTitle.toLowerCase()
   await pickRc17Chart(page, style === 'guardrails' ? slots.rdGuardrailsOf(mid) : slots.rdFloorCeilingOf(mid))
-  for (const c of charts) await expect(page.locator(`[data-chart="${c.id}"] .highcharts-series-group`), `${s.seed}: ${c.id} never drew`).toBeAttached({ timeout: 90_000 })
+  for (const c of charts) await expect(page.locator(`[data-chart="${c.id}"] .highcharts-series-group`), `${seed}: ${c.id} never drew`).toBeAttached({ timeout: 90_000 })
   await page.waitForTimeout(300)
   await settleLayout(page)
 }
@@ -7878,8 +7884,9 @@ const ruleFrame = (page: Page) =>
  *  is read with the spaces squashed out on both sides; every other oracle reads the label as drawn. The shared marks audit
  *  reads a series' points (the check's bars) and never a scatter's markers, which Highcharts draws in a group of their
  *  own: the cut, raise and skip marks are read here, each inside its plot. `marked`: the charts that must draw a mark
- *  here (the check's bars always; the spending's marks in a future that fired), so "read none" fails there. */
-async function auditRuleCharts(page: Page, seed: string, who: string, marked: readonly string[]): Promise<void> {
+ *  here (the check's bars always; the spending's marks in a future that fired), so "read none" fails there. `ranOut`: the
+ *  rule's own money runs out in this future, so every chart names its run-out year over the plot. */
+async function auditRuleCharts(page: Page, seed: string, who: string, marked: readonly string[], ranOut = false): Promise<void> {
   const floor = await hcFloorPx(page)
   const squash = (t: string) => t.replace(/[\s\u200b]+/g, '')
   // Where the plan as entered runs out on the chart (its sentence names the round mark), the spending chart's legend names
@@ -7893,7 +7900,7 @@ async function auditRuleCharts(page: Page, seed: string, who: string, marked: re
     const chart = `[data-chart="${c.id}"]`
     const audit = await hcAudit(page, chart, '[data-analysis-body]')
     const squashed = { ...audit, labels: audit.labels.map((l) => ({ ...l, text: squash(l.text) })) }
-    expect(hcTextFailures(squashed, floor, { texts: c.texts.map(squash), counts: { 'axis-label': 4, 'legend-item': c.texts.length } }), `${who} ${c.id}: the chart’s text`).toEqual([])
+    expect(hcTextFailures(squashed, floor, { texts: [...c.texts, ...(ranOut ? [copy.rdRanOutBand] : [])].map(squash), counts: { 'axis-label': 4, 'legend-item': c.texts.length, ...(ranOut ? { 'plot-band-label': 1 } : {}) } }), `${who} ${c.id}: the chart’s text`).toEqual([])
     const marks = await hcMarks(page, chart, '[data-analysis-body]')
     expect(hcMarkFailures(marks), `${who} ${c.id}: every mark inside the frame, no label over one`).toEqual([])
     const rule = await page.evaluate((sel) => {
@@ -8098,6 +8105,104 @@ async function assertRuleOrder(page: Page, who: string, phone: boolean): Promise
   expect(caveat.top, `${who}: the caveat last`).toBeGreaterThanOrEqual(metrics.bottom - 0.5)
 }
 
+/** One rule chart as DRAWN round the year its rule's money runs out: the x axis's printed numbers and where each stands,
+ *  the hatched bands, the run-out label and how many lines it takes, the bars, the filled area's outline, and each of the
+ *  area's spoken years. */
+async function ruleRunOutPicture(page: Page, id: 'rd-rule-check' | 'rd-rule-spend') {
+  return page.evaluate((chartId) => {
+    const c = document.querySelector(`[data-chart="${chartId}"]`)!
+    const box = (el: Element) => {
+      const r = el.getBoundingClientRect()
+      return { left: r.left, right: r.right, top: r.top, bottom: r.bottom }
+    }
+    const label = c.querySelector('.highcharts-plot-band-label')!
+    const words = document.createRange()
+    words.selectNodeContents(label)
+    // The area's fill as a list of corners in page coordinates: over the years and back along the axis.
+    const fill = c.querySelector<SVGPathElement>('.b9-rule-taken .highcharts-area')
+    const m = fill?.getScreenCTM()
+    return {
+      chart: box(c.querySelector('.highcharts-container')!),
+      plot: box(c.querySelector('.highcharts-plot-background')!),
+      ticks: [...c.querySelectorAll('.highcharts-xaxis-labels text')].map((t) => ({ n: Number(t.textContent), x: (box(t).left + box(t).right) / 2 })),
+      top: c.querySelector('.highcharts-yaxis-labels text:last-of-type')?.textContent ?? '',
+      bands: [...c.querySelectorAll('.highcharts-plot-band')].map(box),
+      label: { ...box(label), lines: new Set([...words.getClientRects()].filter((r) => r.width > 0.5).map((r) => Math.round(r.top))).size },
+      bars: [...c.querySelectorAll('.b9-year-part .highcharts-point')].map(box).filter((b) => b.right - b.left > 0.5 && b.bottom - b.top > 0.5),
+      outline: [...(fill?.getAttribute('d') ?? '').matchAll(/[ML]\s*(-?[\d.]+)[\s,]+(-?[\d.]+)/g)].map((p) => ({ x: Number(p[1]) * m!.a + m!.e, y: Number(p[2]) * m!.d + m!.f })),
+      spoken: [...c.querySelectorAll('.b9-rule-taken [aria-label]')].map((e) => e.getAttribute('aria-label') ?? ''),
+    }
+  }, id)
+}
+
+/** Room the run-out label keeps inside its chart on each side, in px. It is about 150 px wide here and another machine's
+ *  font can draw it a few percent wider (insight 118), so "whole" with a pixel or two to spare is a cut label on CI. On the
+ *  phone the label run to the wrong side of its band keeps 2 to 4 px; run to the right one, 29 or more. */
+const RUN_OUT_LABEL_ROOM = 8
+
+/** Both rule charts where the rule's own money runs out with years still to come: drawn on to the plan's last year, each
+ *  of those years at what the page says it paid. The two years are read off the page's own run-out sentence. */
+async function assertRuleRunOutDrawn(page: Page, who: string): Promise<void> {
+  const said = (await page.locator('[data-analysis-metric]').allTextContents()).map((t) => /the money runs out in (\d{4}), .*; the plan runs to .*, in (\d{4})\.$/.exec(t)).find((m) => m !== null)
+  expect(said, `${who}: the page says when the rule’s money runs out and how far the plan runs`).toBeDefined()
+  const out = Number(said![1])
+  const last = Number(said![2])
+  expect(last, `${who}: [test setup] years follow the run-out`).toBeGreaterThan(out)
+  const check = await ruleRunOutPicture(page, 'rd-rule-check')
+  const spend = await ruleRunOutPicture(page, 'rd-rule-spend')
+  // Each year of the area, as it is spoken: its number on the ages axis and its sentence ("Alex’s age 78 (2038): …").
+  const years = new Map(spend.spoken.map((t) => /(\d+) \((\d{4})\): (.*)$/.exec(t)).flatMap((m) => (m === null ? [] : [[Number(m[2]), { n: Number(m[1]), words: m[3]! }] as const])))
+  expect(years.get(last), `${who}: the spending chart speaks ${last}, the plan’s last year`).toBeDefined()
+  expect(years.get(out), `${who}: the spending chart speaks ${out}, the run-out year`).toBeDefined()
+  expect(spend.ticks.map((t) => t.n), `${who}: the two charts print the same years`).toEqual(check.ticks.map((t) => t.n))
+
+  for (const [id, p] of [['check', check], ['spending', spend]] as const) {
+    const at = `${who} ${id}`
+    expect(p.ticks.length, `${at}: the axis prints its years`).toBeGreaterThan(2)
+    const a = p.ticks[0]!
+    const b = p.ticks.at(-1)!
+    const slot = (b.x - a.x) / (b.n - a.n)
+    const centre = (year: number) => a.x + (years.get(year)!.n - a.n) * slot
+    expect(p.bands, `${at}: one hatched band`).toHaveLength(1)
+    const band = p.bands[0]!
+    expect(Math.abs(band.right - band.left - slot), `${at}: the band is ${(band.right - band.left).toFixed(1)} px wide, a year ${slot.toFixed(1)}`).toBeLessThanOrEqual(1)
+    expect(Math.abs((band.left + band.right) / 2 - centre(out)), `${at}: the band stands on ${out}`).toBeLessThanOrEqual(1)
+    expect(band.left >= p.plot.left - 0.5 && band.right <= p.plot.right + 0.5, `${at}: the band inside the plot`).toBe(true)
+    expect(p.plot.right, `${at}: the plot holds every year to ${last}`).toBeGreaterThanOrEqual(centre(last) + slot / 2 - 0.5)
+    const room = { left: p.label.left - p.chart.left, right: p.chart.right - p.label.right }
+    console.log(`[u12-run-out] ${at}: label ${(p.label.right - p.label.left).toFixed(1)} px, room ${room.left.toFixed(1)} left, ${room.right.toFixed(1)} right; a year ${slot.toFixed(2)} px`)
+    expect(p.label.lines, `${at}: the run-out label on one line`).toBe(1)
+    expect(Math.min(room.left, room.right), `${at}: the run-out label whole inside its chart, with room for a wider font`).toBeGreaterThanOrEqual(RUN_OUT_LABEL_ROOM)
+
+    if (id === 'check') {
+      expect(p.bars.length, `${at}: the check drew its bars`).toBeGreaterThan(5)
+      expect(p.bars.filter((x) => x.right > band.left + 0.5), `${at}: no bar in the run-out year or after it`).toEqual([])
+      continue
+    }
+    // THE AREA'S DRAWN HEIGHTS (insight 169), from the run-out year to the plan's last: at a year's centre the fill runs
+    // level at that year's height and back along the axis, so the two levels crossed there are its top and its foot. The
+    // run-out year is spoken in whole dollars, the later ones to the nearest $1,000.
+    const topDollars = Number(/^\$(\d+)k$/.exec(p.top)?.[1]) * 1_000
+    expect(topDollars, `${at}: the dollar axis prints its top (“${p.top}”)`).toBeGreaterThan(0)
+    const perDollar = (p.plot.bottom - p.plot.top) / topDollars
+    for (let year = out; year <= last; year++) {
+      const words = years.get(year)?.words
+      expect(words, `${at}: ${year} is spoken`).toBeDefined()
+      const paid = /~\$([\d,]+) paid for living/.exec(words!)
+      expect(paid, `${at}: ${year} says what it paid (“${words!}”)`).not.toBeNull()
+      const x = centre(year)
+      const levels = p.outline.slice(1).flatMap((q, i) => {
+        const o = p.outline[i]!
+        return Math.abs(q.y - o.y) < 0.01 && Math.min(q.x, o.x) <= x && Math.max(q.x, o.x) >= x ? [q.y] : []
+      })
+      expect(levels.length, `${at}: the area is drawn in ${year}`).toBeGreaterThan(0)
+      const drawn = Math.max(...levels) - Math.min(...levels)
+      const want = Number(paid![1]!.replace(/,/g, '')) * perDollar
+      expect(Math.abs(drawn - want), `${at}: ${year} drawn ${drawn.toFixed(2)} px high, its words ${want.toFixed(2)} px`).toBeLessThanOrEqual((year === out ? 0.5 : 500) * perDollar + 0.5)
+    }
+  }
+}
+
 for (const size of [
   { title: `at his window (${REAL.width}×${REAL.height} @ ${REAL_DPR}dpr, compact mode)`, use: { viewport: REAL, deviceScaleFactor: REAL_DPR, reducedMotion: 'reduce' as const }, phone: false },
   { title: `on the phone (${PHONE.width}×${PHONE.height} @ ${PHONE_DPR}dpr)`, use: { viewport: PHONE, deviceScaleFactor: PHONE_DPR, isMobile: true, hasTouch: true, reducedMotion: 'reduce' as const }, phone: true },
@@ -8174,6 +8279,29 @@ for (const size of [
         }
       })
     }
+
+    // No shipped seed's rule runs out, so this household is made by hand through the drawer: a 20% start is about twice what
+    // the plan draws, so the rule raises spending from the first year and its money runs out early in the rough market (2038,
+    // the plan to 2052, measured 2026-12-16; the arm reads both years off the page). If the engine moves and the page no
+    // longer says so, the arm reds on that sentence: type the share that shows an early run-out again.
+    test('?seed=mortgage with Guardrails saved at a typed 20% start: the rule’s money runs out early in the rough market, and both charts draw on to the plan’s last year', async ({ page }) => {
+      test.setTimeout(2 * FINAL_TIER_MS + 300_000)
+      const who = `mortgage at 20% rough ${size.phone ? 'phone' : 'window'}`
+      await gotoSeedFinal(page, 'mortgage')
+      await toProfile(page, RC13B_PAGES.expenses, size.phone)
+      const dialog = await openLivingDrawer(page)
+      await pickLivingGuardrails(dialog)
+      await answerLivingHold(dialog, 0.6 * DEV_SEEDS.mortgage.annualSpendingReal!)
+      await typeLivingStart(dialog, '20')
+      await saveLivingDrawer(page, dialog)
+      await page.getByRole('link', { name: copy.shellHomeLabel }).first().click()
+      await toProbability(page, 'mortgage')
+      // Guardrails as the drawer offers it, so the settings (and the charts' words) are `budgetguardrails`', the start aside.
+      await showRuleChart(page, 'mortgage', 'budgetguardrails')
+      await pickRc17Future(page, copy.workbenchViewRough)
+      await auditRuleCharts(page, 'budgetguardrails', who, ['rd-rule-check', 'rd-rule-spend'], true)
+      await assertRuleRunOutDrawn(page, who)
+    })
   })
 }
 

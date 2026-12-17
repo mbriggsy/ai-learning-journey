@@ -1,5 +1,5 @@
-import { test as base, expect, type BrowserContext, type Page } from '@playwright/test'
-import { copy } from '../src/ui/copy'
+import { test as base, expect, type BrowserContext, type Locator, type Page } from '@playwright/test'
+import { copy, slots } from '../src/ui/copy'
 import { AGED_PLANTS, GATE_DAY } from '../src/ui/devSeeds'
 
 export { GATE_DAY, NAME_CEILING, RETURN_DAY, SPENDING_CEILING_PER_MONTH } from '../src/ui/devSeeds'
@@ -420,4 +420,53 @@ export async function advanceIntakeTo(page: Page, title: string, who: string): P
     }
   }
   throw new Error(`${who}: never reached the step titled "${title}"`)
+}
+
+/*
+ * THE LIVING EXPENSES DRAWER, step by step: a spending style set by hand on a seed that has none, the one way some states
+ * (a rule whose money runs out early) are reached in a browser. Shared by the Caddie walk and the rule charts' run-out arm
+ * in rc-screens.spec.ts, which each get to Profile → Expenses their own way first. In order: open, pick Guardrails, answer
+ * the amount that has to hold (asked only of a plan with no budget), type the starting share, save.
+ */
+
+/** The Living card pressed on Profile → Expenses, its drawer open and at rest. */
+export async function openLivingDrawer(page: Page): Promise<Locator> {
+  await page.locator('main.result [data-profile-card="living"]').click()
+  const dialog = page.getByRole('dialog', { name: copy.profileKindLiving })
+  await expect(dialog, 'the Living card opened no drawer').toBeVisible({ timeout: 30_000 })
+  await page.waitForTimeout(600)
+  return dialog
+}
+
+/** Guardrails picked in the open drawer. */
+export async function pickLivingGuardrails(dialog: Locator): Promise<void> {
+  await dialog.locator('[data-choice-group="living-style"] label[data-choice="guardrails"]').click()
+}
+
+/** The amount that has to hold, `annual` dollars a year, typed by the month where the drawer asks by the month. */
+export async function answerLivingHold(dialog: Locator, annual: number): Promise<void> {
+  const hold = dialog.getByRole('textbox', { name: new RegExp(`^(${slots.spendStyleHoldLabel('month')}|${slots.spendStyleHoldLabel('year')})`) })
+  await expect(hold, 'no hold question on a plan with no budget').toBeVisible()
+  const monthly = (await dialog.getByRole('textbox', { name: slots.spendStyleHoldLabel('month') }).count()) > 0
+  await hold.fill(String(Math.round(annual / (monthly ? 12 : 1))))
+  await hold.press('Tab')
+}
+
+/** "A share you choose" picked as the rule's starting share, and `share` (a percent) typed. */
+export async function typeLivingStart(dialog: Locator, share: string): Promise<void> {
+  const own = dialog.locator('[data-choice-group="guardrails-start"] label[data-choice="typed"]')
+  await own.scrollIntoViewIfNeeded()
+  await own.click()
+  const typed = dialog.getByRole('textbox', { name: copy.spendStyleStartOwnLabel })
+  await expect(typed, 'the own share never took focus').toBeFocused()
+  await typed.fill(share)
+  await typed.press('Tab')
+}
+
+/** The drawer saved and its run landed: Save, then the re-figured answer settled. */
+export async function saveLivingDrawer(page: Page, dialog: Locator, finalMs: number = FINAL_TIER_MS): Promise<void> {
+  await dialog.getByRole('button', { name: copy.profileDrawerSave, exact: true }).click()
+  await expect(page.getByRole('dialog'), 'the Living drawer refused its Save').toHaveCount(0, { timeout: 10_000 })
+  await page.locator('main.result[data-answer-refiguring]').waitFor({ state: 'attached', timeout: 10_000 }).catch(() => {})
+  await expect(page.locator(SETTLED_RESULT), 'the saved plan’s answer never settled').toBeAttached({ timeout: finalMs })
 }

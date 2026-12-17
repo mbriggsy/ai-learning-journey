@@ -2417,7 +2417,7 @@ describe('the rule charts draw every year to the plan’s last', () => {
   const FC: SpendingRule = { style: 'floor-and-ceiling', lowerShare: 0.15, upperShare: 0.2, holdFigureReal: 40_000 }
   const both = <T,>(v: T) => ({ steady: v, rough: v })
   const out = (t: number, ry: Partial<LedgerRuleYear> = {}): LedgerYearRow => ({ ...ROW(t, ry), ranOut: true }) as LedgerYearRow
-  const BOUNDS = { lower: 51_000, upper: 72_000 }
+  const BOUNDS = { lower: 0.85 * 60_000, upper: 1.2 * 60_000 }
   const drawn = [0, 1, 2].map((t) => ROW(t, { test: TEST(1), livingTaken: 60_000, bounds: BOUNDS }))
   const dashed = (v: { readonly spend: GuardrailsChartView['spend'] }) => v.spend.lines.find((l) => l.id === 'entered')!.points
   const draw = (l: ReturnType<typeof ruleLaneOf>, future: 'steady' | 'rough') => {
@@ -2439,7 +2439,7 @@ describe('the rule charts draw every year to the plan’s last', () => {
       people: [person('Saul', 'male', 30_000), person('Tina', 'female', 26_000)],
       enteredAccounts: [{ id: 'acct-0-traditional-ira', ownerIndex: 0, kind: 'traditional-ira', valueToday: 330_000, manualBlend: { kind: 'exact', stockPct: 60, bondPct: 30, cashPct: 10 } }],
       incomeStreams: [{ type: 'rental', ownerIndex: 0, annualRealToday: 18_000, startAge: 65, colaMode: 'real-flat', survivorPct: 1 }],
-      annualSpendingReal: 72_000,
+      annualSpendingReal: 12 * 6_000,
       spendEntryPeriod: 'month',
       holdFigureReal: 46_000,
       health: { ...base.health, enrolledPremiumMonthlyToday: 1_300, slcspMonthlyToday: 1_150, oopMedicalAnnual: 4_000 },

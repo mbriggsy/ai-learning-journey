@@ -37,6 +37,9 @@ export interface PinnedIntroWords {
   readonly label: string
   readonly status?: string
   readonly lead: string
+  /** What the household's spending style costs, on its own line right after a lead whose count is read with it; null where
+   *  none is owed. Required, so no host builds the box without saying which. */
+  readonly price: string | null
   readonly second?: string
   /** A plan that owes a fact: the missing facts with their doors, drawn in the second line's place (its plain words stay
    *  in the hidden reserve). */
@@ -44,6 +47,7 @@ export interface PinnedIntroWords {
   /** Every form each line can take next (`reserveForms`, beside the shown one), drawn invisibly in the same cell. */
   readonly reserveStatuses: readonly string[]
   readonly reserveLeads: readonly string[]
+  readonly reservePrices: readonly string[]
   readonly reserveSeconds: readonly string[]
 }
 
@@ -99,6 +103,11 @@ function PinnedIntro({ words, onOpenFact }: { readonly words: PinnedIntroWords; 
           ) : null}
         </p>
         <p className="text-intro text-stone-900">{words.lead}</p>
+        {words.price !== null ? (
+          <p className="text-label text-stone-900" data-pinned-price="">
+            {words.price}
+          </p>
+        ) : null}
         {words.missing !== undefined ? (
           <MissingFactLines view={words.missing} onOpen={onOpenFact} />
         ) : words.second !== undefined ? (
@@ -108,6 +117,9 @@ function PinnedIntro({ words, onOpenFact }: { readonly words: PinnedIntroWords; 
       <div className="invisible col-start-1 row-start-1 flex flex-col gap-1" aria-hidden="true">
         <Stack lines={words.reserveStatuses.map((s) => `${words.label} ${s}`)} className="text-label font-semibold" />
         <Stack lines={[words.lead, ...words.reserveLeads]} className="text-intro" />
+        {words.price !== null || words.reservePrices.length > 0 ? (
+          <Stack lines={[...(words.price !== null ? [words.price] : []), ...words.reservePrices]} className="text-label" />
+        ) : null}
         {words.second !== undefined || words.reserveSeconds.length > 0 ? (
           <Stack lines={[...(words.second !== undefined ? [words.second] : []), ...words.reserveSeconds]} className="text-label" />
         ) : null}

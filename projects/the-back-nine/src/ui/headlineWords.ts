@@ -36,13 +36,14 @@ import type { HeadlineReading, RuledPair, WhatIfReading } from './workbench/what
 /**
  * Who is printing the answer. The name settles everything that differs between hosts, so no host can ask for a wrong mix:
  *  - `tabs`, the five Analysis tabs: the strip voice, over a page with a ring. `tab`: Probability itself, which alone gives
- *    S8's cause and is where every other tab points. `planHalf`: one of Probability's two halves reads your plan, so "your
- *    plan's ring" is on that page.
+ *    S8's cause and is where every other tab points. `planHalf`: which of Probability's two halves reads your plan. On the
+ *    right its picker says "Your plan", so its ring is "your plan's ring". On the left it is the empty new what-if beside a
+ *    kept one, under a picker that says "New what-if", so its ring is named by what it reads. `none`: neither does.
  *  - `snapshot`, its ring card: the full voice, beside its own ring, whose caption already prints the grade.
  *  - `ringless`: the full voice and no ring of its own, so its date lead gives the style's odds (S7). Cash Flows' pinned
  *    answer, Goals' stop tile, the failure page, and speech.
  */
-export type HeadlineHost = { readonly kind: 'tabs'; readonly tab: 'probability' | 'other'; readonly planHalf: boolean } | { readonly kind: 'snapshot' } | { readonly kind: 'ringless' }
+export type HeadlineHost = { readonly kind: 'tabs'; readonly tab: 'probability' | 'other'; readonly planHalf: 'right' | 'left' | 'none' } | { readonly kind: 'snapshot' } | { readonly kind: 'ringless' }
 
 export interface HeadlineContext {
   readonly host: HeadlineHost
@@ -249,8 +250,9 @@ function unreadWhy(r: Extract<Entered, { why: 'unread' }>, host: HeadlineHost, r
   if (host.kind === 'snapshot') return unreadSentences(r.cause, rule, copy.probabilityRuleSelfPlan).slice(0, -1).join(' ')
   // Still working, the reason stands in Probability's key-metric column, whichever two halves are open.
   if (r.entered.kind === 'offset') return host.tab === 'probability' ? copy.styledWhyHere : copy.styledWhyTab
-  if (!host.planHalf) return slots.probabilityRuleWhereNoHalf(rule, host.tab === 'probability')
-  return host.tab === 'probability' ? copy.styledWhyRing : copy.styledWhyTab
+  if (host.planHalf === 'none') return slots.probabilityRuleWhereNoHalf(rule, host.tab === 'probability')
+  if (host.tab === 'other') return copy.styledWhyTab
+  return host.planHalf === 'right' ? copy.styledWhyRing : copy.styledWhyLeftRing
 }
 
 // ── All retired ─────────────────────────────────────────────────────────────────────────────────────────────────
@@ -279,8 +281,8 @@ function retiredWords(r: Retired, host: HeadlineHost, figures: Figures): RuledWo
 
 /** What the household can read where no price is owed: a lower count, or nobody below the plan. */
 function spendingPointer(host: Extract<HeadlineHost, { kind: 'tabs' }>, rule: string): string {
-  if (!host.planHalf) return slots.probabilityRuleSpendingWhere(rule, 'noHalf')
-  return host.tab === 'probability' ? slots.styledSpendingUnderRing(rule) : slots.probabilityRuleSpendingWhere(rule, 'elsewhere')
+  if (host.planHalf === 'none') return slots.probabilityRuleSpendingWhere(rule, host.tab === 'probability' ? 'noHalfHere' : 'noHalf')
+  return host.tab === 'probability' ? slots.styledSpendingUnderRing(rule, host.planHalf) : slots.probabilityRuleSpendingWhere(rule, 'elsewhere')
 }
 
 function againstOf(r: Retired, figures: Figures): StyledAgainst {

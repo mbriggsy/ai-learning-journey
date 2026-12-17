@@ -779,6 +779,8 @@ said squeaky clears `temp/` UNCONDITIONALLY; its step 4 now deletes only the clo
   `src/ui/screens/retirement/analysisRuns.ts`). `datencguardrails`' plan-alone charts were not measured after it.
 
 
+- **(b9-120, 12-17) A picture of an element starts on a whole pixel, and the element's box may not.** `rc-screens`' painted-bar check compared the two and redded at 3.2 px of 2.8 on the phone when a new line above moved the chart to a row ending in .75; nothing was wrong with the chart. It takes the fraction off now. Any check that lays a screenshot over a `getBoundingClientRect` owes the same.
+
 ## The mutation harness
 
 - **(b9-79, 12-11) A planted-fault loop restores in a `finally`, and on Windows runs with `PYTHONUTF8=1`.** A Python loop that planted each fault in `src/engine/spendingRule.ts`, ran vitest and printed the red tests died on its first print (`UnicodeEncodeError`: cp1252 against vitest's box characters) with fault 1 still in the engine file. Save the built file aside before the first plant, restore inside `finally`, and compare the file with the saved copy after the last fault. Never `git checkout` to undo one (the entry below).
@@ -1033,6 +1035,8 @@ is a guess a verifier must check, never a fact
 - (b9-108, 12-15) **A re-anchor can leave a quoted historical citation unmoved, and the gate then reds it.** After `pnpm doc:reanchor HEAD --apply` for U2's engine diff, `verify:doc-stats` flagged one STALE bare `:1138`: the register quotes an old entry's words (two `taxOverlay.ts` lines, 1234 and 1138, written in citation form) inside a landmine narrative, and the tool moved neither token. Fixed by hand to the same code (both +12, each checked against HEAD's line). Read the gate after every `--apply`: a STALE there is the tool's miss, moved by hand to the line holding the old content, never re-pointed by guess.
 
 ## Copy and copyGuard
+
+- **(b9-120, 12-17) A page that prints the main answer asks `hostReadingFor` and the composer (`headlineWords.ts`), and prints the price beside the lead.** A host that takes the lead and drops the price compiles; `styledHeadline.test.ts` (views) and `styledAnswerHosts.test.tsx` (what is drawn) catch it only for the hosts they list, so a new host adds its row to both.
 
 - **(b9-119, 12-17) A page that draws the plan at its entered stop year says so through `slots.enteredStop`, never in a sentence
   of its own.** The fact is `TableMeta.enteredStop`, read off that run's own meta; a new page adds a PLACE (its frame) to

@@ -1,8 +1,8 @@
 /**
  * src/ui/screens/retirement/Analysis.tsx: Retirement → Analysis, the page (plan docs/plans/6-rightcapital-ui-plan.md,
  * RC4, RC7 and RC17; ref 2.7 to 2.12). The title, the intro line (the page's answer in a plain sentence: the confidence
- * statement on the retired route, the two-dates sentence on the working route, with the re-figuring line or the
- * provisional tag above it), the folder tabs (Probability, Confidence, Comparisons, Savings, Retirement Details in
+ * statement on the retired route, the two-dates sentence on the working route), the re-figuring line or the provisional
+ * tag (its seats are below), the folder tabs (Probability, Confidence, Comparisons, Savings, Retirement Details in
  * RightCapital's order: each a route, `#/retirement/analysis/<tab>`),
  * "Today’s dollars" beside them, the panel with its R13 caveat (last in the panel; on Confidence closing its key-metric
  * column, on RC17's tabs under the chart), named by the answer (`verdictDescribedBy`), and on
@@ -43,9 +43,6 @@ export interface AnalysisProps extends Omit<ProbabilityPanelProps, 'view' | 'cav
   /** RC17's tabs: the panel the shell composes (Comparisons, Savings or Retirement Details), drawn over a reading. It
    *  takes the page's one R13 caveat and carries it beside its chart (`AnalysisRunsFrame`), as Confidence's panel does. */
   readonly runs?: (caveat: ReactNode) => ReactNode
-  /** Retirement Details shows your plan's own rule chart (U10's second read, B-W4): the "where" clause then drops its
-   *  pointer at the tab's menu, whose chart is open. Absent reads false. */
-  readonly planRuleChartOpen?: boolean
   /** A still-needed fact's door (the page with no answer names each fact it waits for): its drawer, opened over this page. */
   readonly onOpenFact: (door: DrawerTarget) => void
 }
@@ -58,7 +55,7 @@ const TABS = [
   { id: 'retirement-details', label: copy.retirementDetailsTab },
 ] as const
 
-export function Analysis({ view, headingRef, tab, onTab, confidence, onReconfirm, handle, tray, onDisplay, runs, planRuleChartOpen, onOpenFact, ...panel }: AnalysisProps) {
+export function Analysis({ view, headingRef, tab, onTab, confidence, onReconfirm, handle, tray, onDisplay, runs, onOpenFact, ...panel }: AnalysisProps) {
   const intro =
     view.kind === 'reading' ? (
       <div className="flex flex-col gap-1" data-analysis-intro="">
@@ -69,8 +66,8 @@ export function Analysis({ view, headingRef, tab, onTab, confidence, onReconfirm
           </p>
         ) : null}
         {view.intro.leadReserve !== undefined ? (
-          // A styled plan (gap 9's U7): the lead's widest form held hidden in its cell, so its "lower" clause coming or
-          // going with a new reading never moves the page.
+          // A count read with the household's spending style: the lead at its widest figures held hidden in its cell, so a
+          // new answer in the same state never moves the page.
           <p className="grid text-intro text-stone-900" data-intro-lead="">
             <span className="col-start-1 row-start-1">{view.intro.lead}</span>
             <span aria-hidden="true" className="invisible col-start-1 row-start-1">
@@ -82,6 +79,13 @@ export function Analysis({ view, headingRef, tab, onTab, confidence, onReconfirm
             {view.intro.lead}
           </p>
         )}
+        {/* What the style costs, on the phone right after the lead whose count it buys (past the phone tier it stands
+            beside the folder tabs: one of the two is drawn at any width). */}
+        {view.intro.price !== null ? (
+          <p className="text-label text-stone-900 wide:hidden" data-intro-price="">
+            {view.intro.price}
+          </p>
+        ) : null}
         {view.intro.lines.map((line) => (
           <p key={line} className="text-label text-stone-600">
             {line}
@@ -97,45 +101,54 @@ export function Analysis({ view, headingRef, tab, onTab, confidence, onReconfirm
   const onConfidence = view.kind === 'reading' && tab === 'confidence' && confidence !== undefined
   const onRuns = view.kind === 'reading' && !onConfidence && runs !== undefined && tab !== 'probability' && tab !== 'confidence'
   const inProbabilityMetrics = view.kind === 'reading' && !onConfidence && !onRuns && view.caveatSeat === 'metrics'
-  // R23's "where the rule's own reading is" clause (gap 9's U7): on the folder tabs' row, beside "Today's dollars", on
-  // all five tabs, since the lead it would have closed wrapped to two lines. On Probability itself it points at the row
-  // (on the date route, at the rule's date under "Stopping in <year>", and it says when that date is later or not found).
-  // It shares ONE seat with the re-figuring line past the phone tier (the pilot's S9 ruling): while that line shows on
-  // this row, the clause yields (`wide:hidden`) and returns when the re-figure ends, so the row's height, and with it the
-  // panel, the answer and the caveat, is the same with and without a re-figure (measured: both on the row wrapped the tabs,
-  // +36.3 px at his window). Below the phone tier the re-figuring line sits above the lead, so the clause stays.
-  const where =
-    view.kind === 'reading' && view.intro.where !== undefined ? (
-      <span className={view.intro.eyebrow !== undefined ? 'text-stone-600 wide:hidden' : 'text-stone-600'} data-intro-where="">
-        {tab === 'probability'
-          ? view.intro.where.here
-          : tab === 'retirement-details' && view.intro.where.details !== undefined
-            ? planRuleChartOpen === true && view.intro.where.detailsOpen !== undefined
-              ? view.intro.where.detailsOpen
-              : view.intro.where.details
-            : view.intro.where.elsewhere}
+  // ON THE FOLDER TABS' ROW, beside "Today's dollars", a plan that holds a spending style gives what it costs, the same on
+  // all five tabs; where no price is owed, where to read what the style does, or why it was not worked out (still working,
+  // where the date with it is). The row's height is the tabs' own, so nothing is held hidden here.
+  const price =
+    view.kind === 'reading' && view.intro.price !== null ? (
+      <span className="hidden text-stone-900 wide:inline" data-intro-price="">
+        {view.intro.price}
       </span>
     ) : null
+  const where =
+    view.kind === 'reading' && view.intro.where !== undefined ? (
+      <span className="text-stone-600" data-intro-where="">
+        {tab === 'probability' ? view.intro.where.here : view.intro.where.elsewhere}
+      </span>
+    ) : null
+  // THE RE-FIGURING LINE (else the provisional tag) past the phone tier: where it comes and goes, nothing may move and
+  // nothing may hide. On a plan with no style that is the folder tabs' row, which holds no other words. On one that holds a
+  // style that row carries the price or a pointer, so the line stands beside the page's title, in the title's own height.
+  const eyebrow = view.kind === 'reading' ? view.intro.eyebrow : undefined
+  const onRow = view.kind === 'reading' && view.intro.eyebrowSeat === 'tabs' ? eyebrow : undefined
+  const byTitle = view.kind === 'reading' && view.intro.eyebrowSeat === 'title' ? eyebrow : undefined
   return (
     <div className="flex w-full flex-1 flex-col bg-bg" data-screen="analysis" data-analysis-tab={tab}>
       <PageFrame
         title={copy.analysisTitle}
         headingRef={headingRef}
+        {...(byTitle !== undefined
+          ? {
+              titleNote: (
+                <p className="text-label font-semibold text-stone-900" data-intro-eyebrow="">
+                  {byTitle}
+                </p>
+              ),
+            }
+          : {})}
         {...(intro !== undefined ? { intro } : {})}
         tabs={{ label: copy.analysisTabsLabel, items: TABS, value: tab, onValueChange: onTab }}
-        // Past the phone tier the re-figuring line rides the folder tabs' row, beside the values note, where the row's
-        // height is the tabs' own: neither the answer above it nor the R13 caveat moves when it comes and goes (the old
-        // answer page's reserved-slot law; beside the title it squeezed the intro into more lines).
         valuesNote={
-          view.kind === 'reading' && (view.intro.eyebrow !== undefined || where !== null) ? (
+          onRow !== undefined || price !== null || where !== null ? (
             <span className="flex flex-wrap items-baseline gap-x-4">
               <span>
                 <DisplayDoor onOpen={onDisplay} />
               </span>
+              {price}
               {where}
-              {view.intro.eyebrow !== undefined ? (
+              {onRow !== undefined ? (
                 <span className="hidden font-semibold text-stone-900 wide:inline" data-intro-eyebrow="">
-                  {view.intro.eyebrow}
+                  {onRow}
                 </span>
               ) : null}
             </span>

@@ -7,6 +7,7 @@ import { test, pinPlantDay, REAL, REAL_DPR, PHONE, PHONE_DPR, FINAL_TIER_MS, SET
 import { copy, slots } from '../src/ui/copy'
 import { DEV_SEEDS, SEED_BUILD_YEAR } from '../src/ui/devSeeds'
 import type { ScenarioDraft } from '../src/store/memoryModel'
+import { isDateRoute } from '../src/intake/intakeMap'
 import { formatMoney } from '../src/intake/moneyFormat'
 import { essentialsStepDown, levelBudgetOf } from '../src/ui/spendStyleFigures'
 import { ROUTE_ROWS, routeHash, routeOf } from '../src/ui/shell/routes'
@@ -154,6 +155,11 @@ const CROP_TARGETS = [
   // pair's lead and its two charts, Floor and Ceiling's one), the Living drawer's spending style section, and Settings →
   // Methodology's three spending-style seats (each its own crop: they are three rows with no shared box).
   { name: 'rule-scope', selector: 'main.result [data-rule-scope]' },
+  // What the style costs, wherever the main answer reads it: under Snapshot's ring, over the Analysis tabs (the copy its
+  // width draws), and under the answer pinned over Cash Flows.
+  { name: 'ring-price', selector: 'main.result [data-ring-price]' },
+  { name: 'intro-price', selector: 'main.result [data-intro-price]:visible' },
+  { name: 'pinned-price', selector: 'main.result [data-pinned-price]' },
   { name: 'rd-rule-lead', selector: 'main.result [data-rd-rule-lead]' },
   { name: 'rd-rule-check', selector: 'main.result [data-chart="rd-rule-check"]' },
   { name: 'rd-rule-spend', selector: 'main.result [data-chart="rd-rule-spend"]' },
@@ -1271,13 +1277,21 @@ function seedRule(key: string): RuleStyle | undefined {
   return s === 'guardrails' || s === 'floor-and-ceiling' ? s : undefined
 }
 
-/** "spending as entered, without <rule>", cut from a catalog line that carries it (the Analysis lead's clause). */
+/** "spending as entered, without <rule>", cut from a catalog line that carries it (a still-working Analysis lead's
+ *  clause). */
 function asEntered(rule: string): string {
   const s = slots.ruleScopeRecommended(rule)
   const at = s.indexOf('spending as entered')
   return s.slice(at, s.indexOf(rule, at) + rule.length)
 }
-/** R23's line's opening on a page that draws your plan's own run, Snapshot's "lower" form included. */
+/** An all-retired plan's main answer reads its style (the headline rulings); still working, the date answer does not. */
+const readsStyle = (key: string): boolean => !isDateRoute(DEV_SEEDS[key as keyof typeof DEV_SEEDS] as ScenarioDraft)
+/** The Analysis lead's fixed words where it reads the style, between its grade and its count. */
+const leadReads = (rule: string): string => slots.styledLead('', rule, 'NaN', { kind: 'same' }).split('NaN')[0]!.trim()
+/** How a price opens, whatever its figures: in full (Snapshot's ring, the pinned answer), and beside the folder tabs. */
+const priceOpens = (seat: 'full' | 'row'): string => slots.styledPrice({ form: 'below', below: { kind: 'every' } }, seat).split(':')[0]!
+const [COSTS_SPENDING, LESS_SPENDING] = [priceOpens('full'), priceOpens('row')]
+/** R23's line's opening on a page that draws your plan's own run. */
 const scopeLead = (rule: string): string => slots.ruleScopePlan(rule, '', false).trim().replace(/\.$/, '')
 /** R23's whole line on a page that draws your plan's own run, where your plan's style builds a rule, with R23's reason and
  *  its one pointer carrying the rule's costs (U10's small read, O-W5). Every styled dev seed reads those costs on
@@ -1287,6 +1301,9 @@ const scopePlanLine = (rule: string): string => slots.ruleScopePlan(rule, slots.
 /** The same on Cash Flows' year table and Maps, which give the plan's own reason for a table (U10's walk, D-W3: R23's
  *  reason for counts is not the plan's reason for a table; U10's second read, C-W7 fork (b)). */
 const scopeTableLine = (rule: string): string => slots.ruleScopePlan(rule, slots.ruleScopePlanWhere(rule, true), 'table')
+/** The same where the answer pinned over the page reads the rule (all retired): the line leaves that answer out, and the
+ *  downloaded file, which has none, keeps the plain opening. */
+const scopeReadTableLine = (rule: string, file = false): string => slots.ruleScopePlan(rule, slots.ruleScopeSpendingWhere(rule), 'table', !file)
 /** A slot's words up to the first argument (the part no figure changes). */
 const slotHead = (render: (marker: string) => string): string => render('\u0000').split('\u0000')[0]!
 
@@ -1837,13 +1854,13 @@ async function walkBudgetGuardrails(page: Page, outDir: string): Promise<void> {
   await walkTaxTabs(page, outDir, 50, G, false)
   await showCashFlows(page, copy.workbenchRailPlanLabel)
   const cf = path.join(outDir, '51-cash-flows')
-  await captureProved(page, cf, 'Cash Flows on your plan, R23’s line (its CSV saved beside it)', [scopeTableLine(G)], page.locator('main.result'))
+  await captureProved(page, cf, 'Cash Flows on your plan, the pinned answer with its price and R23’s line (its CSV saved beside it)', [leadReads(G), COSTS_SPENDING, scopeReadTableLine(G)], page.locator('main.result'))
   const csv = await saveCashFlowsCsv(page, cf)
-  writeProof(cf, { what: 'Cash Flows on your plan, R23’s line (its CSV saved beside it)', words: [scopeTableLine(G)], asserted: true, csv: 'cash-flows.csv', csvWords: [scopeTableLine(G)] })
-  expect(csv, 'the CSV never closes on R23’s line').toContain(scopeTableLine(G))
+  writeProof(cf, { what: 'Cash Flows on your plan, the pinned answer with its price and R23’s line (its CSV saved beside it)', words: [leadReads(G), COSTS_SPENDING, scopeReadTableLine(G)], asserted: true, csv: 'cash-flows.csv', csvWords: [scopeReadTableLine(G, true)] })
+  expect(csv, 'the CSV never closes on R23’s line').toContain(scopeReadTableLine(G, true))
   // U10's fix round 2 (C-W7): Maps gives the same line on your plan.
   await showMaps(page)
-  await captureProved(page, path.join(outDir, '51a-cash-flows-maps'), 'Cash Flows → Maps on your plan, R23’s line (U10’s fix round 2, C-W7)', [scopeTableLine(G)], page.locator('main.result'))
+  await captureProved(page, path.join(outDir, '51a-cash-flows-maps'), 'Cash Flows → Maps on your plan, R23’s line (U10’s fix round 2, C-W7)', [scopeReadTableLine(G)], page.locator('main.result'))
   await captureRuleCharts(page, outDir, 52, 'guardrails', slots.rdGuardrailsOf(plan), 'guardrails')
   await walkLivingDrawer(page, outDir, 'budgetguardrails', 'guardrails', true)
   await walkLivingDrawerUnsaved(page, outDir)
@@ -2344,8 +2361,9 @@ const lowerOf = (key: string): { seed: string; share: string | undefined } => {
   return typed === null ? { seed: key, share: LOWER_START[key] } : { seed: typed[1]!, share: typed[2]! }
 }
 
-/** `lower:<key>`: the plan saved on Guardrails at that share, then Snapshot, Probability, Savings (the plain pointer),
- *  Retirement Details on its first chart and on the rule's own, and Cash Flows, each proved by the words it owes. */
+/** `lower:<key>`: the plan saved on Guardrails at that share, then Snapshot, Probability, Savings, Retirement Details on its
+ *  first chart and on the rule's own, and Cash Flows, each proved by the words it owes. A lower count owes no price, so
+ *  beside the tabs stands where to read what Guardrails does to spending. */
 async function walkLowerCount(page: Page, target: string, outDir: string): Promise<void> {
   const G = copy.spendStyleGuardrails
   const self = copy.probabilityPlanTitle.toLowerCase()
@@ -2373,28 +2391,31 @@ async function walkLowerCount(page: Page, target: string, outDir: string): Promi
     leads[at] = read
     return read.words
   }
-  // The words after "With your Guardrails," are the engine's: the walk proves the sentence's fixed runs, then that a count is there.
-  const after = `With your ${G}, `
+  // The grade and the counts are the engine's: the walk proves the lead's fixed words, then that its counts are there.
+  const reads = leadReads(G)
+  const elsewhere = slots.probabilityRuleSpendingWhere(G, 'elsewhere')
   await showPage(page, hashOf('snapshot'), 'snapshot')
-  await captureProved(page, path.join(outDir, 'lower-1-snapshot'), `Snapshot on a plan whose count ${G} lowers`, [after, `How much ${G} changes your spending`], main)
+  await captureProved(page, path.join(outDir, 'lower-1-snapshot'), `Snapshot on a plan whose count ${G} lowers`, [`With your ${G}, the money lasts in`, slots.ruleScopeSnapshot(G, 'unpriced')], main)
   await showPage(page, hashOf('probability'), 'probability')
   await ruleRowsRead(page, 'the lower-count plan')
-  await captureProved(page, path.join(outDir, 'lower-2-probability'), 'Probability on the same plan: the lead’s two counts over the ring and its first row', [after, slots.probabilityRuleRow(G, '')], main)
-  expect(await readLead('probability'), 'the lead gives no count for the rule').toMatch(/\. With your Guardrails, (?:[a-z ]+: the money lasts in \d of 10|it drops to [a-z ]+: .+ more futures run out of money(?:, fewer than 1 in 100)?)\.$/)
+  await captureProved(page, path.join(outDir, 'lower-2-probability'), 'Probability on the same plan: the lead’s two counts over the ring and its first row', [reads, slots.styledSpendingUnderRing(G, 'right'), slots.probabilityRuleRow(G, '')], main)
+  expect(await readLead('probability'), 'the lead gives the count with the style, then the one without it or how many more run out').toMatch(
+    /^[A-Z][a-z ]+ with your Guardrails: the money lasts in \d of 10 futures\. (?:Without it, in (?:\d of 10|better than 9 in 10)|About \d+ in 100 more run out of money than without it|A few more run out of money than without it, fewer than 1 in 100)\.$/,
+  )
   await pickTab(page, copy.analysisSavingsTab)
   await expect(page.locator('main.result [aria-busy="true"]')).toHaveCount(0, { timeout: PAGE_RUNS_MS })
-  await captureProved(page, path.join(outDir, 'lower-3-savings'), 'Analysis → Savings: the lead and its pointer', [after, slots.probabilityRuleSpendingWhere(G, 'elsewhere')], main)
+  await captureProved(page, path.join(outDir, 'lower-3-savings'), 'Analysis → Savings: the lead and its pointer', [reads, elsewhere], main)
   await readLead('savings')
   await pickTab(page, copy.retirementDetailsTab)
   await expect(page.locator('main.result [aria-busy="true"]')).toHaveCount(0, { timeout: PAGE_RUNS_MS })
-  await captureProved(page, path.join(outDir, 'lower-4-details'), 'Analysis → Retirement Details on its first chart: the lead and its pointer', [after, slots.probabilityRuleSpendingWhere(G, 'details')], main)
+  await captureProved(page, path.join(outDir, 'lower-4-details'), 'Analysis → Retirement Details on its first chart: the lead and its pointer', [reads, elsewhere], main)
   await readLead('retirement-details')
   await showAnalysisChart(page, 'retirement-details', slots.rdGuardrailsOf(self))
   await settleLayout(page)
-  await captureProved(page, path.join(outDir, 'lower-5-details-rule'), 'Analysis → Retirement Details on the rule’s own charts', [after, slots.probabilityRuleSpendingWhere(G, 'detailsOpen')], main)
+  await captureProved(page, path.join(outDir, 'lower-5-details-rule'), 'Analysis → Retirement Details on the rule’s own charts', [reads, elsewhere], main)
   await readLead('rule-chart')
   await showCashFlows(page, copy.probabilityPlanTitle)
-  await captureProved(page, path.join(outDir, 'lower-6-cash-flows'), 'Cash Flows: the pinned lead with the rule’s count over a table drawn without it', [after, slots.ruleScopePlan(G, slots.ruleScopePlanWhere(G, true), 'table', true)], page.locator('body'))
+  await captureProved(page, path.join(outDir, 'lower-6-cash-flows'), 'Cash Flows: the pinned lead with the rule’s count over a table drawn without it', [reads, scopeReadTableLine(G)], page.locator('body'))
   fs.writeFileSync(path.join(outDir, 'lead.json'), JSON.stringify(leads, null, 2))
   console.log(`[caddie] lower:${key} ${JSON.stringify(leads)}`)
 }
@@ -2823,27 +2844,30 @@ async function captureTrayOpen(page: Page, dir: string): Promise<void> {
 }
 
 /**
- * On a styled seed, the words each page of the page walk is owed by U9 (R23's line where the page draws your plan's own
- * run, the Analysis lead's as-entered clause on its five tabs), written as an unasserted proof: the page walk captures each
+ * On a styled seed, the words each page of the page walk is owed (R23's line where the page draws your plan's own run
+ * without the style; on the five Analysis tabs the lead's count with the style and its price, all retired, or the
+ * still-working lead's as-entered clause), written as an unasserted proof: the page walk captures each
  * page as it settles, and the presence check reads the bundle against these words. Null on a seed with no style.
  */
 function pageWords(key: string): ((screen: string, dir: string) => void) | null {
   const style = seedRule(key)
   if (style === undefined) return null
   const rule = RULE_NAME[style]
+  const reads = readsStyle(key)
+  const tab = reads ? [leadReads(rule), LESS_SPENDING] : [asEntered(rule)]
   const owed: Readonly<Record<string, readonly string[]>> = {
-    snapshot: [scopeLead(rule)],
-    probability: [asEntered(rule)],
-    confidence: [asEntered(rule)],
-    comparisons: [asEntered(rule)],
-    'analysis-savings': [asEntered(rule)],
-    'retirement-details': [asEntered(rule)],
+    snapshot: reads ? [`With your ${rule}, the money lasts in`, COSTS_SPENDING, slots.ruleScopeSnapshot(rule, 'priced')] : [scopeLead(rule)],
+    probability: tab,
+    confidence: tab,
+    comparisons: tab,
+    'analysis-savings': tab,
+    'retirement-details': tab,
     'stress-test': [scopePlanLine(rule)],
     // A household that already claims sees the settled view, whose figures are benefits no rule moves: no line there
     // (U10's walk, D-W5), its first line instead.
     'social-security': claimStrategies(DEV_SEEDS[key as keyof typeof DEV_SEEDS]).kind === 'all-claimed' ? [copy.claimsNoChoiceLeft] : [scopePlanLine(rule)],
     'health-care': [scopePlanLine(rule)],
-    'cash-flows': [scopeTableLine(rule)],
+    'cash-flows': reads ? [leadReads(rule), COSTS_SPENDING, scopeReadTableLine(rule)] : [scopeTableLine(rule)],
   }
   return (screen, dir) => writeProof(dir, { what: `The page walk: ${screen}`, words: owed[screen] ?? [], asserted: false })
 }

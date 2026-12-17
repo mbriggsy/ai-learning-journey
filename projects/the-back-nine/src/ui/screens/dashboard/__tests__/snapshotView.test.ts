@@ -7,7 +7,7 @@ import type { MemoryModelSnapshot, ModelAnswer, ScenarioDraft, SolveAnswer } fro
 import type { SavedRecommendationStatus } from '@store/savedRecommendation'
 import type { DateSearchOutcome, DateTrackOutcome, LedgerYearRow, SavedRecommendationV3 } from '@shared/model'
 import { DEV_SEEDS } from '../../../devSeeds'
-import { STYLED_WORKING } from '../../../__tests__/styledAnswers'
+import { STYLED_ENTERED, STYLED_RETIRED, STYLED_WORKING } from '../../../__tests__/styledAnswers'
 import { copy, slots } from '../../../copy'
 import { formatMmDollar } from '../../../money'
 import { ringFace } from '../../../ringReading'
@@ -112,6 +112,11 @@ describe('Snapshot: the ring says when the plan sits close to the line (U10’s 
     for (const d of ['room', 'trim'] as const) expect(snapshotView(input(snap(fc, withDollar(fc, d)))).ring.closeToLine, d).toBeNull()
     expect(snapshotView(input(snap(RETIRED, headlineAnswer(RETIRED)))).ring.closeToLine, 'no dollar reading').toBeNull()
     expect(snapshotView(input(snap(DEV_SEEDS.dip, dateAnswer(DEV_SEEDS.dip, 6)))).ring.closeToLine, 'the date route').toBeNull()
+    // It speaks of the plan as entered, so it goes where the ring reads the style, and stays where the style isn't worked out.
+    const closeOf = (a: ModelAnswer) => snapshotView(input(snap((a as { draft: ScenarioDraft }).draft, a))).ring.closeToLine
+    expect(closeOf(STYLED_RETIRED.higher.answer)).toBeNull()
+    expect(closeOf(STYLED_RETIRED.lower.answer)).toBeNull()
+    expect(closeOf(STYLED_ENTERED.failed.answer)).toBe('With spending as entered, your plan sits close to the line — small changes tip it either way.')
   })
 })
 
@@ -313,6 +318,23 @@ describe('Snapshot: the ring card’s states and its one state clause', () => {
     // The what-if's plan side is the same reading (Probability's right ring reads it, RC4).
     const run = whatIfRunFor(answer, 1, [], BALANCES_YEAR, false)
     expect(run.kind === 'run' && run.plan).toEqual(plan)
+  })
+
+  it('a plan that holds a spending style: the ring reads its count and grade, never the plan as entered’s, with both counts and the price under it', () => {
+    const { answer } = STYLED_RETIRED.higher
+    const { ring } = snapshotView(input(snap((answer as { draft: ScenarioDraft }).draft, answer)))
+    expect(ring.view.kind === 'reading' && ring.view.face).toEqual({ arc: 9, centre: '9 of 10', caption: 'On track' })
+    expect(ringFace(planReadingFor(answer)!, 'as-entered'), '[non-vacuity] the two counts part').toEqual({ arc: 7, centre: '7 of 10', caption: 'On the line' })
+    expect([ring.basis, ring.price, ring.unread]).toEqual([
+      'With your Guardrails, the money lasts in 9 of 10 futures. Without it, in 7 of 10.',
+      'The cost is less spending: typically 85% of your plan when Alex is 90; about 18 in 100 fall to your essentials, typically for 9 years.',
+      null,
+    ])
+    // Not worked out: the plan as entered, its own grade, and why.
+    const failed = STYLED_ENTERED.failed.answer
+    const unread = snapshotView(input(snap((failed as { draft: ScenarioDraft }).draft, failed))).ring
+    expect(unread.view.kind === 'reading' && unread.view.face).toEqual({ arc: 7, centre: '7 of 10', caption: 'On the line' })
+    expect([unread.basis, unread.price, unread.unread]).toEqual([null, null, 'Guardrails isn’t worked out in this run.'])
   })
 })
 

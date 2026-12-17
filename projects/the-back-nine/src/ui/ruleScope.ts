@@ -1,21 +1,24 @@
 /**
- * src/ui/ruleScope.ts: R23's line for every screen that stays on spending as entered (gap 9's U9). The headline, the
- * date, the solver and every table lane run without the spending rule (KTD10); the rule's own reading shows only on
- * Retirement → Analysis → Probability and in Retirement Details' rule chart. Each page's host asks here for the one line
- * that names the rule, says the page's figures are with spending as entered, without it, and says where its reading is. On a
- * plan dated only on the essentials those figures count the essentials alone, and the line says only that they are without
- * the rule ({@link answerTrack}).
- * A plan, run or pair that holds no style gets null, and its page prints nothing new. No line gives the rule's reading,
- * except Snapshot's ring card where the headline's own run reads the rule's count lower: that count and its grade, the
- * shared lead's own (`planRuleLower`; R23 as amended by the lower-count council, 2026-12-16).
+ * src/ui/ruleScope.ts: the line on every page whose figures stay on spending as entered while the plan holds a spending
+ * style (R23, gap 9's U9). The solver and every table lane run without the style (KTD10), and so do the counts of Stress
+ * Test, Social Security and the rest. Each page's host asks here for the one line that names the style, says the page's
+ * figures are without it, and says where to read it. On a plan dated only on the essentials those figures count the
+ * essentials alone, and the line says only that they are without the style ({@link answerTrack}).
+ *
+ * All retired, the main answer itself READS the style (`headlineWords.ts`): Snapshot's ring and the answer pinned over Cash
+ * Flows. So on those two pages the line first leaves that answer out ("Every other figure", "Apart from the answer pinned at
+ * the top"), and no line here repeats its count. Still working, the date answer stays as entered, and so do its lines.
+ *
+ * A plan, run or pair that holds no style gets null, and its page prints nothing new.
  */
 import { spendingRuleBuildForRun } from '@intake/intakeMap'
 import type { ModelAnswer } from '@store/memoryModel'
 import type { SpendingStyleKind, WhatIfLeverV6 } from '@shared/model'
 import { copy, slots, type RuleScopePlace, type SpendTrack } from './copy'
-import { planRuleDateKind, planRuleLower } from './screens/retirement/probabilityView'
+import { headlineWords } from './headlineWords'
+import { planRuleDateKind } from './screens/retirement/probabilityView'
 import { planRuleName, styleName, styleOfBundle } from './spendingStyleName'
-import { headlineExtras } from './workbench/whatIfRun'
+import { headlineExtras, hostReadingFor } from './workbench/whatIfRun'
 
 type Resolved = Extract<ModelAnswer, { kind: 'headline' | 'date' }>
 const resolved = (answer: ModelAnswer): Resolved | null => (answer.kind === 'headline' || answer.kind === 'date' ? answer : null)
@@ -51,19 +54,19 @@ function planPlace(answer: Resolved): RuleScopePlace {
 /** A page that draws your plan's own run (Cash Flows on your plan, Social Security, Stress Test, Health Care, Tax →
  *  Calibration, Blueprint → Goals). `why` `'table'` on Cash Flows' year table and Maps (`slots.ruleScopePlan`: R23's
  *  reason for counts and readings is not the plan's reason for a table; U10's second read, C-W7 fork (b)). After R23's
- *  reason, its one pointer carries the costs (`slots.ruleScopeCostsWhere`). `pinnedRule`: the page pins the answer's lead and
- *  that lead prints the rule's lower count (Cash Flows alone). `dateAlone`: the page prints the answer's date line and no
- *  run's figure (Blueprint → Goals), and that line reads the spending as entered on either track. */
-export function planRuleScope(answer: ModelAnswer, why: boolean | 'table' = true, pinnedRule = false, dateAlone = false): string | null {
+ *  reason, its one pointer carries the costs (`slots.ruleScopeCostsWhere`). `dateAlone`: the page prints the answer's date
+ *  line and no run's figure (Blueprint → Goals), and that line reads the spending as entered on either track. */
+export function planRuleScope(answer: ModelAnswer, why: boolean | 'table' = true, dateAlone = false): string | null {
   const a = resolved(answer)
   const rule = a === null ? null : planRuleName(a.draft)
   if (a === null || rule === null) return null
-  return slots.ruleScopePlan(rule, why === true ? slots.ruleScopeCostsWhere(rule, planPlace(a)) : planWhere(a, rule), why, pinnedRule, dateAlone ? 'full' : answerTrack(a))
+  return slots.ruleScopePlan(rule, why === true ? slots.ruleScopeCostsWhere(rule, planPlace(a)) : planWhere(a, rule), why, false, dateAlone ? 'full' : answerTrack(a))
 }
 
-/** Snapshot's ring card, for the whole page: all retired, the rule's count and grade where the headline's own run reads that
- *  count lower; still working, the date said exactly as the Analysis tabs' "where" clause says it, at Probability (its
- *  kind reads no clock, so the line takes none). */
+/** Snapshot's ring card, for the whole page. All retired, the ring above it reads the style, so the line speaks of every
+ *  other figure, and where the composer owes no price it says where what the style does is read; with the style not worked
+ *  out the ring is as entered too. Still working, the date said exactly as the Analysis tabs' "where" clause says it, at
+ *  Probability (its kind reads no clock, so the line takes none). */
 export function snapshotRuleScope(answer: ModelAnswer): string | null {
   const a = resolved(answer)
   const rule = a === null ? null : planRuleName(a.draft)
@@ -74,8 +77,16 @@ export function snapshotRuleScope(answer: ModelAnswer): string | null {
     const place: RuleScopePlace = kind !== null ? { kind: 'date', date: kind } : { kind: 'reading', details: buildsRule(a), costs: false }
     return slots.ruleScopePlan(rule, slots.ruleScopeCostsWhere(rule, place), true, false, answerTrack(a))
   }
-  const lower = planRuleLower(a)
-  return lower === null ? slots.ruleScopePlan(rule, slots.ruleScopeCostsWhere(rule, planPlace(a)), true) : slots.ruleScopePlanLower(rule, lower)
+  // The composer's own decision of whether a price stands under the ring. Its `today` arm is a run the engine turned down.
+  const words = headlineWords(hostReadingFor(a), { host: { kind: 'snapshot' }, planClockYears: 0 }, {})
+  switch (words.kind) {
+    case 'today':
+      return planRuleScope(a)
+    case 'entered':
+      return slots.ruleScopeSnapshot(rule, 'unread')
+    case 'ruled':
+      return slots.ruleScopeSnapshot(rule, words.price === null ? 'unpriced' : 'priced')
+  }
 }
 
 /** The solver's pages (Tax Strategies' tabs): every strategy ranked and drawn on your plan with spending as entered. */
@@ -102,20 +113,22 @@ export type CashFlowsRuleRun =
       readonly recommended: boolean
     }
 
-/** Cash Flows' line for the run it draws: the rule ITS copy holds, never your plan's by default. `file`: the form that
- *  closes the downloaded file, where a form has one (no answer is pinned over a file: the what-if's, U11 round 1, D6; and
- *  your plan's and Recommended's where the pinned lead prints the rule's lower count, which the page's line then leaves
- *  out). */
+/** Cash Flows' line for the run it draws, Maps included: the rule ITS copy holds, never your plan's by default. The page
+ *  pins the main answer over its figures, so a line that speaks of every figure leaves that answer out wherever it reads
+ *  anything else: your plan's where the answer reads the style (S23), a what-if's and Recommended's always. `file`: the form
+ *  that closes the downloaded file, which has no answer pinned over it and keeps the plain opening. */
 export function cashFlowsRuleScope(answer: ModelAnswer, run: CashFlowsRuleRun, file = false): string | null {
   const a = resolved(answer)
   if (a === null) return null
   const planStyle: SpendingStyleKind | undefined = a.draft.spendingStyle?.style
   const retired = a.kind === 'headline'
-  const pinnedRule = !file && planRuleLower(a) !== null
-  if (run.kind === 'plan') return planRuleScope(a, 'table', pinnedRule)
+  if (run.kind === 'plan') {
+    const planRule = planRuleName(a.draft)
+    return planRule !== null && hostReadingFor(a).kind === 'retired' ? slots.ruleScopePlan(planRule, slots.ruleScopeSpendingWhere(planRule), 'table', !file) : planRuleScope(a, 'table')
+  }
   const own = styleOfBundle(run.bundle, planStyle)
   if (run.kind === 'what-if') return own === undefined ? null : slots.ruleScopeWhatIf(styleName(own), retired, planStyle !== undefined, file, answerTrack(a))
-  if (run.kind === 'recommended') return own === undefined ? null : slots.ruleScopeRecommended(styleName(own), pinnedRule)
+  if (run.kind === 'recommended') return own === undefined ? null : slots.ruleScopeRecommended(styleName(own), file)
   // The pair: both tables drawn without a rule, on the plan's own track, where either side holds a style.
   if (planStyle === undefined && own === undefined) return null
   const rule = planStyle === undefined ? styleName(own!) : own === undefined || own === planStyle ? styleName(planStyle) : null

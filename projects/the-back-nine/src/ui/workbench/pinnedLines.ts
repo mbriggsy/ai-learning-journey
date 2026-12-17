@@ -1,12 +1,16 @@
 /**
  * The many-futures answer's words: the lines for the store's current answer (the shell's live region, Cash Flows'
  * intro box, a page's waiting words and Tax Strategies' fallback through `pinnedPageWords`, and the shell's failure
- * page), and the forms a host reserves room for. Moved out of the room's `PinnedAnswer.tsx` by Act 6's RC0; the interim pages' intro box that drew
- * it left with RC13b.
+ * page), and the forms a host reserves room for. None of these hosts has a ring of its own.
+ *
+ * All retired on a plan that holds a spending style, the words are the headline composer's (`../headlineWords.ts`): the
+ * count with the style, the count without it, and the price. The price and the spoken string are required fields, so a
+ * line can't be built without saying whether it owes one.
  */
 import { composeDateSplit } from '../dateSplit'
 import { dateOddsText } from '../dateOdds'
 import { floorLineText, heroLead } from '../dateHero'
+import { headlineReserve, headlineWords, type HeadlineContext } from '../headlineWords'
 import { outcomeWord } from '../outcomeStates'
 import { verdictReadingText } from '../verdictSentence'
 import { planClockAnchor } from '../bandAnnotations'
@@ -16,22 +20,34 @@ import { blockedLeadFor, missingFactLines } from '@intake/missingFacts'
 import { missingRequiredFacts, type MissingFact } from '@intake/intakeMap'
 import type { MemoryModelSnapshot } from '@store/memoryModel'
 import type { OutcomeState } from '@shared/model'
-import { dateLeadAsEntered, leadAsEntered, leadReserveAsEntered, planRuleLower } from '../screens/retirement/probabilityView'
-import { planRuleName } from '../spendingStyleName'
+import { dateLeadAsEntered } from '../screens/retirement/probabilityView'
+import { hostReadingFor } from './whatIfRun'
 
-/** The states an answer's lead can give, and each one's word: the lead here reads the plan as entered. */
+/** The states an answer's lead can give, and each one's word on a plan that holds no spending style. */
 type ReadState = Exclude<OutcomeState, 'indeterminate'>
 const READ_STATES: Readonly<Record<ReadState, true>> = { 'on-track': true, borderline: true, 'off-track': true, 'over-funded': true, 'already-failing': true }
 const enteredWord = (state: ReadState): string => outcomeWord(state, 'as-entered')!
 
 interface PinnedLines {
   readonly lead: string
+  /** What the household's spending style costs, where the lead's count is read with it and owes one (S1): its own line right
+   *  after the lead. Null everywhere else. */
+  readonly price: string | null
+  /** The answer as the shell's live region says it: the lead, and the price with it. */
+  readonly spoken: string
   readonly second?: string
   readonly status?: string
   /** The fallback alone: the facts its second line names, for the hosts that draw their doors (`pinnedPageWords`
    *  below: Cash Flows' box and the pages with no answer). The strings above stay the form every other host prints. */
   readonly facts?: readonly MissingFact[]
 }
+
+/** A lead that owes no price, spoken as it prints. */
+const unpriced = (lead: string) => ({ lead, price: null, spoken: lead }) as const
+
+/** These hosts, as the composer knows them: no ring of their own, so the full voice. The plan clock is read by a date
+ *  alone, and no date is composed here. */
+const PINNED: HeadlineContext = { host: { kind: 'ringless' }, planClockYears: 0 }
 
 /** The pinned box's words for the store's current answer. Exported for its tests. */
 export function pinnedLines(snapshot: MemoryModelSnapshot, wallCalendarYear: number): PinnedLines {
@@ -44,7 +60,7 @@ export function pinnedLines(snapshot: MemoryModelSnapshot, wallCalendarYear: num
     : resolved && answer.tier === 'provisional'
       ? copy.answerProvisionalTag
       : undefined
-  if (answer.kind === 'pending') return { lead: copy.workbenchPinnedWorking }
+  if (answer.kind === 'pending') return unpriced(copy.workbenchPinnedWorking)
   if (answer.kind === 'date' && answer.outcome.kind === 'dates') {
     const { floor, lifestyle, windowTopYears } = answer.outcome
     const anchor = planClockAnchor(answer.draft.startCalendarYear, wallCalendarYear)
@@ -54,33 +70,33 @@ export function pinnedLines(snapshot: MemoryModelSnapshot, wallCalendarYear: num
     const odds = hero.kind === 'no-date-in-window' ? '' : ` (${dateOddsText(hero.grade.quantizedLowerBound)})`
     const second = split.kind === 'split' ? floorLineText(split, windowTopYears, anchor, snapshot.refiguring) : undefined
     // R23 (gap 9's U9, D3): on a plan that holds a style, the Analysis tabs' own date lead tail, from the one composer.
-    return { lead: dateLeadAsEntered(`${lead}${odds}`, answer), ...(second !== undefined ? { second } : {}), ...(status !== undefined ? { status } : {}) }
+    return { ...unpriced(dateLeadAsEntered(`${lead}${odds}`, answer)), ...(second !== undefined ? { second } : {}), ...(status !== undefined ? { status } : {}) }
   }
   if (answer.kind === 'headline') {
     const state = answer.result.headline.outcomeState
     // Indeterminate is an answer with no reading yet, said in the ring's own words (never "isn't ready" over rows).
-    // R23 (gap 9's U9, D3): on a plan that holds a style, the Analysis tabs' own as-entered lead, from the one composer
-    // (with the rule's count and grade where the headline's own run reads that count lower).
-    const rule = planRuleName(answer.draft)
-    const reading = state === 'indeterminate' ? null : { word: enteredWord(state), text: verdictReadingText(state, answer.result.headline.xOfTen.value) }
-    const lead = reading === null ? copy.snapshotRingNoReading : rule === null ? `${reading.word}: ${reading.text}` : leadAsEntered(reading.word, reading.text, rule, planRuleLower(answer))
-    return { lead, ...(status !== undefined ? { status } : {}) }
+    const own = unpriced(state === 'indeterminate' ? copy.snapshotRingNoReading : `${enteredWord(state)}: ${verdictReadingText(state, answer.result.headline.xOfTen.value)}`)
+    const w = headlineWords(hostReadingFor(answer), PINNED, own)
+    const words =
+      w.kind === 'today' ? w.words : w.kind === 'entered' ? { lead: w.lead, price: null, spoken: w.spoken } : { lead: w.ruledLead, price: w.price, spoken: w.spoken }
+    return { ...words, ...(status !== undefined ? { status } : {}) }
   }
-  if (answer.kind === 'compute-error') return { lead: copy.answerError }
+  if (answer.kind === 'compute-error') return unpriced(copy.answerError)
   // The fallback (`selectElevatedAnswer`'s: idle, missing facts, a date search that named what it lacks): the facts the
   // answer waits for, by name (plan 4.0: a fact cleared leaves each screen naming what it waits for, not blank).
   const facts = missingRequiredFacts(snapshot.draft)
   const lines = missingFactLines(facts)
   const second = [lines.stillNeeded, lines.cannotPrice].filter((l): l is string => l !== null).join(' ')
-  return { lead: blockedLeadFor(facts), ...(second !== '' ? { second } : {}), facts }
+  return { ...unpriced(blockedLeadFor(facts)), ...(second !== '' ? { second } : {}), facts }
 }
 
 /** The pinned words as a page with no answer prints them (Health Care, Stress Test, Social Security, Tax → Calibration,
- *  Tax Strategies' held Find): the lead and its second line as one sentence, and, where that sentence is the fallback's
+ *  Tax Strategies' held Find): the lead, its price and its second line as one run of words, and,
+ *  where that sentence is the fallback's
  *  naming facts, the same facts with their doors (`missingFactDoors.ts`), read off the live draft the doors open on. */
 export function pinnedPageWords(snapshot: MemoryModelSnapshot, wallCalendarYear: number, readOnly: boolean): PageWords {
   const lines = pinnedLines(snapshot, wallCalendarYear)
-  const words = lines.second !== undefined ? `${lines.lead} ${lines.second}` : lines.lead
+  const words = [lines.lead, lines.price, lines.second].filter((l) => l !== null && l !== undefined).join(' ')
   return lines.facts !== undefined && lines.facts.length > 0 ? { words, missing: missingFactsView(lines.facts, snapshot.draft, readOnly) } : { words }
 }
 
@@ -88,8 +104,13 @@ export function pinnedPageWords(snapshot: MemoryModelSnapshot, wallCalendarYear:
  *  The date route: a lead with no date in the window (settled, and while worked out again) and a dated lead at the
  *  window's top with the ceiling's odds (and, on a plan opened after its build year, the dated lead's "now" and "come
  *  and gone" forms: the U8 review's F8c); a second line as each no-date floor line and a dated floor line at the
- *  window's top (and its aged forms). The spine: each verdict word with its reading. Exported for its tests. */
-export function reserveForms(snapshot: MemoryModelSnapshot, wallCalendarYear: number): { readonly leads: readonly string[]; readonly seconds: readonly string[] } {
+ *  window's top (and its aged forms). The spine: each verdict word with its reading; on a plan that holds a spending style,
+ *  the composer's own lead at its widest figures, and its price only where this answer owes one, so no line is held blank.
+ *  Exported for its tests. */
+export function reserveForms(
+  snapshot: MemoryModelSnapshot,
+  wallCalendarYear: number,
+): { readonly leads: readonly string[]; readonly prices: readonly string[]; readonly seconds: readonly string[] } {
   const { answer } = snapshot
   if (answer.kind === 'date' && answer.outcome.kind === 'dates') {
     const top = answer.outcome.windowTopYears
@@ -107,6 +128,7 @@ export function reserveForms(snapshot: MemoryModelSnapshot, wallCalendarYear: nu
           ? [`${slots.dateInYearsPast(topYear)} (${slots.withOddsAtCeiling()})`, `${slots.dateInYearsNow(topYear)} (${slots.withOddsAtCeiling()})`]
           : []),
       ].map(styled),
+      prices: [],
       seconds: [
         slots.dateFloorNotWithinEither(top),
         slots.dateFloorNotWithin(top),
@@ -123,13 +145,10 @@ export function reserveForms(snapshot: MemoryModelSnapshot, wallCalendarYear: nu
     }
   }
   if (answer.kind === 'headline') {
-    const states = Object.keys(READ_STATES) as ReadState[]
-    // A styled plan's lead takes the as-entered form the Analysis tabs hold (one helper), so the box never grows at a landing.
-    const rule = planRuleName(answer.draft)
-    return {
-      leads: states.map((state) => (rule === null ? `${enteredWord(state)}: ${verdictReadingText(state, 9)}` : leadReserveAsEntered(state, enteredWord(state), verdictReadingText(state, 9), rule))),
-      seconds: [],
-    }
+    const w = headlineReserve(hostReadingFor(answer), PINNED, {})
+    if (w.kind === 'today') return { leads: (Object.keys(READ_STATES) as ReadState[]).map((state) => `${enteredWord(state)}: ${verdictReadingText(state, 9)}`), prices: [], seconds: [] }
+    if (w.kind === 'entered') return { leads: [w.lead], prices: [], seconds: [] }
+    return { leads: [w.ruledLead], prices: w.price === null ? [] : [w.price], seconds: [] }
   }
-  return { leads: [], seconds: [] }
+  return { leads: [], prices: [], seconds: [] }
 }

@@ -9,9 +9,9 @@
  *  screen-reader reads the caveat as the verdict's own description (council 2026-09-10). */
 export const IN_FRAME_DISCLAIMER_ID = 'r13-caveat'
 
-/** A hero verdict heading's `aria-describedby` list: a line that must be heard WITH the verdict first
- *  (W9-R7, KTD6: the re-figuring line, while a run on newer inputs is in flight), then the caveat,
- *  which is always named. Both heroes build their list here, so the caveat's id is never re-typed. */
+/** A verdict's `aria-describedby` list: whatever must be heard WITH the verdict first (on Snapshot's ring, what the
+ *  household's spending style costs, where the count is read with it; on Probability's, the half's rule row), then the
+ *  caveat, which is always named. Every host builds its list here, so the caveat's id is never re-typed. */
 export function verdictDescribedBy(leadId?: string): string {
   return leadId === undefined ? IN_FRAME_DISCLAIMER_ID : `${leadId} ${IN_FRAME_DISCLAIMER_ID}`
 }

@@ -342,9 +342,11 @@ function planReading(
 }
 
 /**
- * THE ONE PLAN READING (Act 6, plan 4.0 "One plan reading"): the plan's own many-futures reading for the ring on
- * Snapshot and the right half of Probability, from the same composer the what-if compares against, so two derivations
- * of one reading never exist. All retired: the committed headline. Working: the committed curve's entry at the offset
+ * THE ONE PLAN READING (Act 6, plan 4.0 "One plan reading"): the plan's own many-futures reading AS ENTERED, without any
+ * spending style, from the same composer the what-if compares against, so two derivations of one reading never exist.
+ * Probability's halves, Stress Test's Baseline and Social Security's odds read it. It is not the main answer of a plan that
+ * holds a style: that is {@link headlineReadingFor}'s, which carries this one beside it. All retired: the committed headline. Working:
+ * the committed curve's entry at the offset
  * `buildTableBase` decides (the band's, on the band's track; with no date, the full track at the window's top). `null`
  * where the answer carries no reading (not resolved, no date search yet, or a base the table builder withholds).
  */
@@ -503,6 +505,15 @@ export function headlineReadingFor(answer: ModelAnswer): HeadlineReading | null 
   // The engine publishes one candidate's facts per offset; a reading without its own facts is not read.
   if (pair === null || earlier === 'unread') return unread('failed')
   return { kind: 'working', state, style, draft, stop, edge: rule.track.kind === 'window-edge-unconfirmed', enteredOffset, windowYears: outcome.windowTopYears, earlier, essentials, ...pair }
+}
+
+/**
+ * The reading every host of the main answer composes its words from: {@link headlineReadingFor}, where nobody still works.
+ * While someone does, every host prints what it prints today, so this says so (`today`), and one place decides it for all of
+ * them. `today` too where the answer has no reading at all.
+ */
+export function hostReadingFor(answer: ModelAnswer): HeadlineReading {
+  return (answer.kind === 'headline' ? headlineReadingFor(answer) : null) ?? { kind: 'today' }
 }
 
 /**

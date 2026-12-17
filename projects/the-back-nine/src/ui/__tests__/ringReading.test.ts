@@ -84,7 +84,7 @@ describe('ringReading: the ring card over the elevated answer', () => {
   it('no date in the window: the no-date words above the ring, and the ring names the window top’s year', () => {
     const elevated = { kind: 'date', view: { kind: 'dates', floor: noDate, lifestyle: noDate, windowTopYears: 10 } } as unknown as ElevatedAnswer
     const snapshot = { answer: { kind: 'date', draft: { startCalendarYear: 2026 } } } as never
-    const view = ringReading(elevated, offset(10, 0.6), snapshot, anchor)
+    const view = ringReading(elevated, offset(10, 0.6), 'as-entered', snapshot, anchor)
     expect(view.kind).toBe('reading')
     if (view.kind !== 'reading') return
     expect(view.lead).toBe(slots.noDateInWindow(10))
@@ -95,17 +95,17 @@ describe('ringReading: the ring card over the elevated answer', () => {
   it('a provisional date answer wears the provisional tag; a re-figuring one the re-figuring line instead (one slot)', () => {
     const base = { kind: 'dates', floor: noDate, lifestyle: noDate, windowTopYears: 10 }
     const snapshot = { answer: { kind: 'date', draft: { startCalendarYear: 2026 } } } as never
-    const provisional = ringReading({ kind: 'date', view: { ...base, provisional: true } } as unknown as ElevatedAnswer, offset(10, 0.6), snapshot, anchor)
+    const provisional = ringReading({ kind: 'date', view: { ...base, provisional: true } } as unknown as ElevatedAnswer, offset(10, 0.6), 'as-entered', snapshot, anchor)
     expect(provisional.kind === 'reading' && provisional.eyebrow).toBe(copy.answerProvisionalTag)
-    const refig = ringReading({ kind: 'date', view: { ...base, provisional: true, refiguring: true } } as unknown as ElevatedAnswer, offset(10, 0.6), snapshot, anchor)
+    const refig = ringReading({ kind: 'date', view: { ...base, provisional: true, refiguring: true } } as unknown as ElevatedAnswer, offset(10, 0.6), 'as-entered', snapshot, anchor)
     expect(refig.kind === 'reading' && refig.eyebrow).toBe(copy.answerRefiguringVerdict)
   })
 
   it('pending gives no number; a compute error gives the retry; the fallback gives no figure', () => {
     const snapshot = { answer: { kind: 'pending' } } as never
-    expect(ringReading({ kind: 'spine', view: { kind: 'pending' } }, null, snapshot, anchor)).toEqual({ kind: 'pending' })
+    expect(ringReading({ kind: 'spine', view: { kind: 'pending' } }, null, 'as-entered', snapshot, anchor)).toEqual({ kind: 'pending' })
     const onRetry = () => {}
-    expect(ringReading({ kind: 'spine', view: { kind: 'compute-error', onRetry } }, null, snapshot, anchor)).toEqual({ kind: 'compute-error', onRetry })
-    expect(ringReading({ kind: 'fallback' }, null, snapshot, anchor)).toEqual({ kind: 'fallback' })
+    expect(ringReading({ kind: 'spine', view: { kind: 'compute-error', onRetry } }, null, 'as-entered', snapshot, anchor)).toEqual({ kind: 'compute-error', onRetry })
+    expect(ringReading({ kind: 'fallback' }, null, 'as-entered', snapshot, anchor)).toEqual({ kind: 'fallback' })
   })
 })

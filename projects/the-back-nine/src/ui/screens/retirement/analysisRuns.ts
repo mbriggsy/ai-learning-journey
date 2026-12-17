@@ -491,11 +491,10 @@ function styledPlanAlone(sides: readonly ReadySide[]): (ReadySide & { readonly h
 /**
  * R23 on the comparing tabs (gap 9's U9, D5): every chart is drawn from table lanes, which carry no spending rule, so a
  * side whose bundle holds a style is drawn without it, with spending as entered or, where the plan's only date is the
- * essentials' one, on the essentials alone: each side's own track (`TableMeta.track`), handed to every line here. The shared lead over all five tabs (A1) says your
- * plan's count or date is read without the rule and where its reading is, but nothing of the charts, so your plan shown
- * ALONE says its charts are drawn without it (U10's small read, R-H3, on both routes); a what-if or Recommended side that
- * holds a style says it here, with where its reading is. A
- * pair that differs in a style AND another lever says the change of style shows no difference on these charts, once for
+ * essentials' one, on the essentials alone: each side's own track (`TableMeta.track`), handed to every line here. The
+ * shared lead over all five tabs (A1) gives your plan's count with the style and without it, or its date as entered, but
+ * says nothing of the charts, so your plan shown ALONE says its charts are drawn without it (U10's small read, R-H3, on
+ * both routes); a what-if or Recommended side that holds a style says it here, with where its reading is. A pair that differs in a style AND another lever says the change of style shows no difference on these charts, once for
  * the pair. A two-sided chart on a style-only pair says nothing here: KTD16's line takes the comparison's metric
  * (`styleOnlyLine`). The caller turns this off (`futureNotes`' `ruleScope`) on a chart a rule cannot move: what each
  * side holds as retirement begins (R5a), Savings' working years, and the rule's own chart.

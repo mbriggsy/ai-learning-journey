@@ -2259,8 +2259,8 @@ for (const size of SIZES) {
 //    do not reach. The walk's Floor and Ceiling household (`budgetguardrails`' budget moved to Floor and Ceiling in the
 //    Living drawer, its "Mortgage & taxes" line ended after its 8th year, as the Caddie walk's B4 does): its chart in both
 //    futures (the line that ends, the lower limit's dollars, the end balance), Probability's facts (the floor's range, the
-//    count of futures with any year cut), the shared notes' first line (the Essentials qualifier), and Retirement Details'
-//    "where" clause with the rule's chart open. Filter: `-g "the rule charts' second read"`; run with
+//    count of futures with any year cut), the shared notes' first line (the Essentials qualifier), and the words
+//    beside the folder tabs with the rule's chart open (what the rule costs, or where to read what it does). Filter: `-g "the rule charts' second read"`; run with
 //    `RC_UNIT=u10-fix2/B`. ─────────────────────────────────────────────────────────────────────────────────────────────
 for (const size of SIZES) {
   test.describe(`${UNIT} look, the rule charts' second read at ${size.tag}`, () => {
@@ -2286,7 +2286,7 @@ for (const size of SIZES) {
       for (const future of ['steady', 'rough'] as const) {
         await ruleChartIn(page, size.phone, fc, future)
         await ruleShots(page, findings, `b2-walkfc-${future}`, seed, size.tag)
-        console.log(`[rc-look ${UNIT} where ${future} ${size.tag}] ${await page.locator('[data-intro-where]').first().textContent()}`)
+        console.log(`[rc-look ${UNIT} where ${future} ${size.tag}] ${await page.locator('[data-intro-price], [data-intro-where]').filter({ visible: true }).first().textContent()}`)
       }
       await page.evaluate(() => window.scrollTo(0, 0))
       await page.getByRole('tab', { name: copy.probabilityTab, exact: true }).click()

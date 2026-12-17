@@ -418,6 +418,18 @@ Every screen unit loads `back-nine-design`; U10 also loads `dataviz`. Each unit 
 - **Execution note:** widen the failed-run speech test's pattern first. It looks for "With Guardrails", and the new words are "with your Guardrails" and "Without Guardrails", so it would pass on anything.
 - **Verification:** the retired seats of KTD11 read in the browser at his window and on the phone, and on CI.
 
+**As built (b9-120).** Every retired host reads the composer, and 270 states of six plans with no style match the baseline in words and pictures. Both planted faults redded the sweep. Every sentence before and after, the inventory of each deleted slot's conditions, and every frame are in `b9-120-u5\report.txt` in the session folders; the words it had to settle are in the ruling, after U4's.
+
+- **One route test:** `hostReadingFor` (`whatIfRun.ts`) is `headlineReadingFor` all retired and `today` while anyone works. Every host asks it.
+- **The pinned words** (`pinnedLines.ts`) carry `price` and `spoken` as required fields; speech is keyed on `spoken`. The composer's `planHalf` says which half reads your plan.
+- **Two tests over the hosts:** `styledHeadline.test.ts` reads every view from one answer; `styledAnswerHosts.test.tsx` draws Snapshot, each Analysis tab, Cash Flows and the failure page through the real shell.
+- **Also touched:** `headlineWords.ts`, `whatIfRun.ts`, `kit/PageFrame.tsx` (one optional slot beside the title), `ProfilePages.tsx`.
+- **Frames, Windows:** Snapshot's caveat ends at 644.3 of 731 at the most; Confidence on `budgetguardrails` is still 730.3. Cash Flows' table starts 24.3 px lower where a price stands.
+- **For U6:** your plan's rings still read `planReadingFor` as entered, under a lead that already reads the style. `ruleSpoken` holds what-ifs only. The halves' rows join the sweep.
+- **For U8:** `pinnedLines` returns on a date before it composes, takes no `edge`, `earlier` or `essentials`, and passes `planClockYears` 0. `Analysis.tsx` draws the price on the tabs' row; the still-working price is a line under the date and needs a seat of its own. Snapshot reads `basis` and `price`, not `ring.row` or `ring.price`. The title seat is already in place on both routes.
+- **For U9:** `styleShownWords`' working words, and the `today` arm of `snapshotRuleScope`, which is the still-working line.
+- **Not looked at in a browser:** a style not worked out, and your plan on the left half (unit tests, and the width arm for the second).
+
 ### U6. Retired: the rings, the cell and the run-out lines
 
 - **Goal:** each half of Probability reads its own style, with the count without it as its first row, and the page stops describing the other count.

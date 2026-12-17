@@ -25,8 +25,7 @@ import type { WhatIfSlotLanes } from '../../workbench/whatIfRun'
 import { appModel } from '../../appModel'
 import { DEV_SEEDS } from '../../devSeeds'
 import { copy } from '../../copy'
-import { leadAsEntered } from '../../screens/retirement/probabilityView'
-import { verdictReadingText } from '../../verdictSentence'
+import { STYLED_RETIRED } from '../../__tests__/styledAnswers'
 
 vi.spyOn(appModel, 'recompute').mockResolvedValue(true)
 vi.spyOn(appModel, 'dispatchSolve').mockResolvedValue(undefined)
@@ -194,7 +193,9 @@ async function openKeptOnRight() {
   return { view, element, right }
 }
 
-const isRuleWords = (s: string) => /With (Guardrails|Floor and Ceiling)/.test(s)
+/** Any spoken words that name a style, in any of its forms ("With Guardrails", "with your Guardrails", "Without it" after
+ *  either). */
+const isRuleWords = (s: string) => /Guardrails|Floor and Ceiling/.test(s)
 
 describe('Gap 9’s U7: the rule reading’s one announcement', () => {
   it('a side’s rule reading landing is spoken once (its row and its price figure), from the Shell’s polite region; only that side; a re-render speaks nothing', async () => {
@@ -293,29 +294,76 @@ describe('Gap 9’s U7, the date route: the final landing’s one announcement c
 })
 
 /**
- * Gap 9's U9 (D3, R23): the Shell's polite announcement of the lead on every screen is the Analysis lead's own as-entered
- * form (one composer, `leadAsEntered` in `probabilityView.ts`, through `pinnedLines`), so on a styled plan a screen reader
- * hears the count as your plan with spending as entered, without the rule. Read as the whole sequence: a new answer on
- * the all-retired route speaks the lead once, naming the rule, and no rule words beside it (your plan's reading lands
- * with its answer, never spoken apart).
+ * All retired on a plan that holds a style, the main answer IS the reading with it, and the Shell speaks it whole: the lead
+ * with both counts, then what the style costs. Read as the whole sequence of writes into the region, on Probability, where
+ * your plan's own rule row stands too and must add nothing. Recorded households, every word typed by hand.
  */
-describe('Gap 9’s U9: the lead’s announcement names the rule', () => {
-  it('a new answer on a styled plan speaks the as-entered lead once, and nothing said twice or contradicting', async () => {
-    act(() => appModel.update(() => PLAN))
+describe('the main answer on a plan that holds a style is spoken once, the lead and then the price', () => {
+  const { answer: HIGHER } = STYLED_RETIRED.higher
+  if (HIGHER.kind !== 'headline' || HIGHER.result.ruleSummary?.kind !== 'read') throw new Error('[test setup]')
+  const { draft, result } = HIGHER
+  const summary = HIGHER.result.ruleSummary
+  const LEAD = 'On track with your Guardrails: the money lasts in 9 of 10 futures. Without it, in 7 of 10.'
+  const PRICE = 'The cost is less spending: typically 85% of your plan when Alex is 90; about 18 in 100 fall to your essentials, typically for 9 years.'
+  /** The household's answer with its style's reading changed, as a later run of an edited plan lands it. */
+  const answerWith = (inputKey: string, rule: Partial<typeof summary> = {}): ModelAnswer => ({ ...HIGHER, inputKey, result: { ...result, ruleSummary: { ...summary, ...rule } } })
+  const BEFORE = answerWith('before', { headline: { ...summary.headline, xOfTen: { value: 8, marginToEdge: 0.1 }, outcomeState: 'borderline' } })
+
+  /** Probability over `first`, then each of `then` landed in turn under one recorder: every word spoken. */
+  async function spokenOver(first: ModelAnswer, ...then: readonly ModelAnswer[]): Promise<readonly string[]> {
+    act(() => appModel.update(() => draft))
     const lanes = { many: heldLane(), steady: heldLane(), rough: heldLane() }
     const lanesOf = (s: typeof lanes): WhatIfSlotLanes => ({ many: s.many.lane, steady: s.steady.lane, rough: s.rough.lane })
     const table = heldLane()
-    const answerAt = (value: number, state: string): ModelAnswer =>
-      ({ ...(spine(PLAN) as object), inputKey: `s-${value}`, result: { ...(spine(PLAN) as unknown as { result: object }).result, headline: { xOfTen: { value, marginToEdge: 0.1 }, outcomeState: state, stateMarginToEdge: 0.1 } } }) as unknown as ModelAnswer
     const element = (answer: ModelAnswer) => <Room answer={answer} left={lanesOf(lanes)} right={lanesOf(lanes)} table={{ steady: table.lane, rough: table.lane }} />
-    const view = render(element(answerAt(7, 'borderline')))
-    await waitFor(() => expect(document.querySelector('[data-intro-lead]')).not.toBeNull())
+    const view = render(element(first))
+    await waitFor(() => expect(document.querySelector('#probability-rule-compared'), '[test setup] your plan’s rule row is on the page').not.toBeNull())
     const rec = armRecorder()
-    view.rerender(element(answerAt(8, 'on-track')))
+    for (const answer of then) {
+      view.rerender(element(answer))
+      await new Promise((r) => setTimeout(r, 50))
+    }
+    rec.stop()
+    return rec.spoken
+  }
+
+  it('a new answer: the lead, then the price, once, and your plan’s own reading never a second time', async () => {
+    expect(await spokenOver(BEFORE, HIGHER)).toEqual([`${LEAD} ${PRICE}`])
+  })
+
+  it('a second landing of the same words is silent', async () => {
+    expect(await spokenOver(HIGHER, answerWith('again'))).toEqual([])
+  })
+
+  it('an answer whose price alone changed is a new answer', async () => {
+    const dearer = answerWith('dearer', { facts: { ...summary.facts, drift: { ...summary.facts.drift!, ratio: 0.8 } } })
+    expect(await spokenOver(HIGHER, dearer)).toEqual([`${LEAD} ${PRICE.replace('85%', '80%')}`])
+  })
+
+  it('a lower count, which owes no price: the lead alone', async () => {
+    const lower = answerWith('lower', { headline: { ...summary.headline, xOfTen: { value: 4, marginToEdge: 0.1 }, outcomeState: 'off-track' } })
+    expect(await spokenOver(HIGHER, lower)).toEqual(['Off track with your Guardrails: the money lasts in 4 of 10 futures. Without it, in 7 of 10.'])
+  })
+
+  it('with your plan on the LEFT half, beside a kept what-if, a new answer is still spoken once', async () => {
+    const { view, right } = await openKeptOnRight()
+    await act(async () => {
+      for (const w of right.many.waiting.splice(0)) w.resolve(landedWithRule(w.req))
+    })
+    await waitFor(() => expect(document.querySelector('#probability-rule-compared > p > span')).toHaveTextContent('With Guardrails: 9 of 10'))
+    expect(document.querySelector('#probability-rule-alternative > p > span'), '[test setup] the left half reads your plan').toHaveTextContent('With Floor and Ceiling: 9 of 10')
+    // The kept what-if's landing has been spoken and the region has cleared itself, so what follows is the new answer's.
+    await new Promise((r) => setTimeout(r, 1_100))
+    const rec = armRecorder()
+    const base = spine(PLAN) as Extract<ModelAnswer, { kind: 'headline' }>
+    const next = { ...base, inputKey: 's2', result: { ...base.result, headline: { xOfTen: { value: 8, marginToEdge: 0.1 }, outcomeState: 'borderline', stateMarginToEdge: 0.1 } } } as ModelAnswer
+    const idle = { request: () => new Promise<never>(() => {}) }
+    const held: WhatIfSlotLanes = { many: idle, steady: idle, rough: idle }
+    view.rerender(<Room answer={next} left={held} right={held} table={{ steady: idle, rough: idle }} />)
     await new Promise((r) => setTimeout(r, 50))
     rec.stop()
-    const lead = leadAsEntered(copy.outcomeOnTrack, verdictReadingText('on-track', 8), 'Floor and Ceiling', null)
-    expect(lead).toContain('futures your plan covers with spending as entered, without Floor and Ceiling.')
-    expect(rec.spoken, `spoken: ${JSON.stringify(rec.spoken)}`).toEqual([lead])
+    expect(rec.spoken.filter(isRuleWords)).toEqual([
+      'On track with your Floor and Ceiling: the money lasts in 9 of 10 futures. Without it, in 8 of 10. The cost is less spending: about 85 in 100 are cut, 56 of them to 85% of your plan, typically for one year.',
+    ])
   })
 })

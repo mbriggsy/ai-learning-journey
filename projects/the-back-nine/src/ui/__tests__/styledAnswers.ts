@@ -570,7 +570,7 @@ export const STYLED_RETIRED = {
    *  them. */
   ceilingFew: {
     name: 'healthss on Guardrails, an 8% start, 50 run-outs against 55',
-    answer: retired({ ...HEALTHSS_8, entered: ['over-funded', 9, 0.975], over: { runOuts: 55, lostFutures: 10, lostFuturesAbovePlan: 10, savedFutures: 5, savedBelowPlan: 5 } }),
+    answer: retired({ ...HEALTHSS_8, entered: ['over-funded', 9, 0.975], over: { runOuts: 55, runOutsPastCutAge: 55, lostFutures: 10, lostFuturesAbovePlan: 10, savedFutures: 5, savedBelowPlan: 5 } }),
     expect: { state: 'ceiling', count: '9 of 10', without: 'better than 9 in 10', year: null, enteredYear: null, form: null, price: null },
   },
   /** Every future runs out both ways and no funded year sits below the plan, so nothing is owed. */
@@ -586,6 +586,79 @@ export const STYLED_RETIRED = {
     expect: { state: 'same', count: '0 of 10', without: '0 of 10', year: null, enteredYear: null, form: null, price: null },
   },
 } as const satisfies Record<string, StyledAnswer>
+
+/** Each retired household's words: the lead every host but Snapshot prints, and the price beside the folder tabs (the full voice is
+ *  each fixture's own `expect.price`). Typed by hand. */
+export const RETIRED_SAID: Record<keyof typeof STYLED_RETIRED, { readonly lead: string; readonly row: string | null }> = {
+  higher: {
+    lead: 'On track with your Guardrails: the money lasts in 9 of 10 futures. Without it, in 7 of 10.',
+    row: 'Less spending: typically 85% of plan in 2048; about 18 in 100 fall to your essentials.',
+  },
+  higherToTop: {
+    lead: 'Well on track with your Guardrails: the money lasts in better than 9 in 10 futures. Without it, in 9 of 10.',
+    row: 'Less spending: typically 89% of plan in 2051; about 10 in 100 fall to 65% or less.',
+  },
+  higherFloorCeiling: {
+    lead: 'Well on track with your Floor and Ceiling: the money lasts in better than 9 in 10 futures. Without it, in 9 of 10.',
+    row: 'Less spending: about 85 in 100 are cut, 56 of them to 85% of plan.',
+  },
+  higherAllCut: {
+    lead: 'Well on track with your Guardrails: the money lasts in better than 9 in 10 futures. Without it, in 3 of 10.',
+    row: 'Less spending: typically 61% of plan in 2051; about 87 in 100 fall to what has to hold.',
+  },
+  higherFewAtEssentials: {
+    lead: 'On track with your Guardrails: the money lasts in 9 of 10 futures. Without it, in 7 of 10.',
+    row: 'Less spending: typically 86% of plan in 2050; about 88 in 100 have a year below plan.',
+  },
+  higherHalfRanOut: {
+    lead: 'Off track with your Guardrails: the money lasts in 4 of 10 futures. Without it, in 3 of 10.',
+    row: 'Less spending: about 85 in 100 have a year below plan; about 37 in 100 take a cut.',
+  },
+  higherTie: {
+    lead: 'Well on track with your Guardrails: the money lasts in better than 9 in 10 futures. Without it, in 9 of 10.',
+    row: 'Less spending: typically 73% of plan in 2051; about 36 in 100 fall to 66% or less.',
+  },
+  higherBothLimits: {
+    lead: 'On the line with your Floor and Ceiling: the money lasts in 8 of 10 futures. Without it, in 7 of 10.',
+    row: 'Less spending: about 82 in 100 are cut, 53 of them to your lower limit or essentials.',
+  },
+  sameAlike: {
+    lead: 'Well on track with your Floor and Ceiling: the money lasts in better than 9 in 10 futures, the same count as without it.',
+    row: 'Less spending: about 87 in 100 are cut, 64 of them to 85% of plan.',
+  },
+  sameUnderOne: {
+    lead: 'On track with your Guardrails: the money lasts in 9 of 10 futures, the same count as without it.',
+    row: 'Less spending: about 41 in 100 have a year below plan, 10 of them at 59% or less.',
+  },
+  sameFewer: {
+    lead: 'On track with your Guardrails: the money lasts in 9 of 10 futures, as without it, but about 10 in 100 fewer run out.',
+    row: 'Less spending: typically 89% of plan in 2051; about 10 in 100 fall to 65% or less.',
+  },
+  sameMore: {
+    lead: 'On the line with your Guardrails: the money lasts in 7 of 10 futures, as without it, but about 3 in 100 more run out.',
+    row: 'Less spending: typically 95% of plan in 2048; about 59 in 100 have a year below plan.',
+  },
+  sameCutAbovePlan: {
+    lead: 'On track with your Guardrails: the money lasts in 9 of 10 futures, as without it, but about 5 in 100 more run out.',
+    row: 'Less spending: about 37 in 100 have a year below plan.',
+  },
+  sameHalfRanOut: {
+    lead: 'Off track with your Guardrails: the money lasts in 3 of 10 futures, as without it, but about 5 in 100 fewer run out.',
+    row: 'Less spending: about 85 in 100 have a year below plan; about 38 in 100 take a cut.',
+  },
+  sameNeverBelow: {
+    lead: 'Well on track with your Guardrails: the money lasts in better than 9 in 10 futures, the same count as without it.',
+    row: 'Less spending: about 8 in 100 have a year below plan.',
+  },
+  sameAtEssentials: {
+    lead: 'On track with your Floor and Ceiling: the money lasts in 9 of 10 futures, as without it, but about 7 in 100 fewer run out.',
+    row: 'Less spending: about 85 in 100 are cut, 67 of them to what has to hold.',
+  },
+  lower: { lead: 'Off track with your Guardrails: the money lasts in 4 of 10 futures. Without it, in 7 of 10.', row: null },
+  ceiling: { lead: 'On track with your Guardrails: the money lasts in 9 of 10 futures. About 14 in 100 more run out of money than without it.', row: null },
+  ceilingFew: { lead: 'On track with your Guardrails: the money lasts in 9 of 10 futures. A few more run out of money than without it, fewer than 1 in 100.', row: null },
+  failing: { lead: 'Already short with your Guardrails: the money lasts in 0 of 10 futures, the same count as without it.', row: null },
+}
 
 export const STYLED_WORKING = {
   sooner: {

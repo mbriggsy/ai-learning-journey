@@ -1457,34 +1457,26 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
     const lowerNoCause = view(G_PLAN, runWith(headline(7, 'borderline'), read({ ...G_FACTS, lostFutures: 40, lostFuturesAbovePlan: 0 }, headline(5, 'borderline'))))
     expect(lowerNoCause.sharedRule?.caption).toBe(`With Guardrails, the count is lower than your plan reads without it. ${REACTS} ${POINTER}`)
     for (const v of [lowerRaises, lowerNoCause]) expect(v.sharedRule?.caption, 'no figure beside a lower count').not.toMatch(/\$|%/)
-    // The lead gives the rule's count and its own grade (the lower-count council, 2026-12-16), and the pointer then names
-    // what the rule does to spending, since the reading it used to offer is already read.
-    expect(lowerRaises.intro.lead).toBe('On the line: 7 of 10 futures your plan covers with spending as entered. With your Guardrails, on the line: the money lasts in 5 of 10.')
+    // The lead gives both counts, the style's first, and no price is owed, so the tabs' row says where what it does to
+    // spending is read.
+    expect(lowerRaises.intro.lead).toBe('On the line with your Guardrails: the money lasts in 5 of 10 futures. Without it, in 7 of 10.')
+    expect(lowerRaises.intro.price).toBeNull()
     expect(lowerRaises.intro.where).toEqual({
-      here: 'Your plan’s reading with Guardrails is the first row under your plan’s ring.',
+      here: 'What Guardrails does to spending is under your plan’s ring.',
       elsewhere: 'What Guardrails does to spending is on the Probability tab.',
-      details: 'What Guardrails does to spending is on Probability; its chart is in this tab’s menu.',
-      detailsOpen: 'What Guardrails does to spending is on Probability.',
     })
     const leadOf = (plan: Headline, rule: Headline) => view(G_PLAN, runWith(plan, read(G_FACTS, rule))).intro.lead
-    const AS_ENTERED = 'futures your plan covers with spending as entered'
-    const WITHOUT = `${AS_ENTERED}, without Guardrails`
-    // The two ends: none of them last, and a plan at the ceiling whose rule reads 9 of 10 (never false gloom).
-    expect(leadOf(headline(7, 'borderline'), headline(0, 'off-track'))).toBe(`On the line: 7 of 10 ${AS_ENTERED}. With your Guardrails, off track: the money lasts in 0 of 10.`)
-    // At the ceiling two printed counts cannot show the fall (100 in 100 to 86 reads "better than 9 in 10" over "9 of 10"), so
-    // the size is how many more run out with the rule, fact 3's two counts net (290 lost, 13 saved: 277 of 2,000), never all
-    // that run out, and only for that pair.
+    expect(leadOf(headline(7, 'borderline'), headline(0, 'off-track')), 'none of them').toBe('Off track with your Guardrails: the money lasts in 0 of 10 futures. Without it, in 7 of 10.')
+    // From the top count down to 9 of 10 two printed counts cannot show the fall, so the size is the two printed run-out
+    // shares' difference: 400 futures of 2,000 (20 in 100) against 123 (6 in 100), 391 (20) or 383 (19).
     const atCeiling = (lostFutures: number, savedFutures: number, rule: Headline) => view(G_PLAN, runWith(headline(10, 'over-funded'), read({ ...G_FACTS, futures: 2000, runOuts: 400, lostFutures, savedFutures }, rule))).intro.lead
-    expect(atCeiling(290, 13, headline(9, 'on-track'))).toBe(`More than covered: better than 9 in 10 ${AS_ENTERED}. With your Guardrails, it drops to on track: about 14 in 100 more futures run out of money.`)
-    // A fall of under half a future in 100 (9 of 2,000: 12 lost, 3 saved) says "a few more" first, so the clause never opens on
-    // "fewer"; at 10 of 2,000 it is "about 1 in 100".
-    expect(atCeiling(12, 3, headline(9, 'on-track'))).toBe(`More than covered: better than 9 in 10 ${AS_ENTERED}. With your Guardrails, it drops to on track: a few more futures run out of money, fewer than 1 in 100.`)
-    expect(atCeiling(13, 3, headline(9, 'on-track'))).toBe(`More than covered: better than 9 in 10 ${AS_ENTERED}. With your Guardrails, it drops to on track: about 1 in 100 more futures run out of money.`)
-    expect(atCeiling(440, 0, headline(8, 'borderline'))).toBe(`More than covered: better than 9 in 10 ${AS_ENTERED}. With your Guardrails, on the line: the money lasts in 8 of 10.`)
-    // The grade is the engine's own tag for the rule's reading, never the plan's and never worked out from the count.
-    expect(leadOf(headline(6, 'off-track'), headline(5, 'already-failing'))).toBe(`Off track: 6 of 10 ${AS_ENTERED}. With your Guardrails, already short: the money lasts in 5 of 10.`)
-    // A count that is the same or higher never prints here (R13's case).
-    for (const n of [7, 8, 10]) expect(leadOf(headline(7, 'borderline'), headline(n, 'on-track')), String(n)).toBe(`On the line: 7 of 10 ${WITHOUT}.`)
+    const TOP_DOWN = 'On track with your Guardrails: the money lasts in 9 of 10 futures.'
+    expect(atCeiling(290, 13, headline(9, 'on-track'))).toBe(`${TOP_DOWN} About 14 in 100 more run out of money than without it.`)
+    expect(atCeiling(12, 3, headline(9, 'on-track'))).toBe(`${TOP_DOWN} A few more run out of money than without it, fewer than 1 in 100.`)
+    expect(atCeiling(20, 3, headline(9, 'on-track'))).toBe(`${TOP_DOWN} About 1 in 100 more run out of money than without it.`)
+    expect(atCeiling(300, 0, headline(8, 'borderline'))).toBe('On the line with your Guardrails: the money lasts in 8 of 10 futures. Without it, in better than 9 in 10.')
+    // The grade is the engine's own tag for the style's reading, never the plan's and never worked out from the count.
+    expect(leadOf(headline(6, 'off-track'), headline(5, 'already-failing'))).toBe('Already short with your Guardrails: the money lasts in 5 of 10 futures. Without it, in 6 of 10.')
   })
 
   it('neither figure below the plan: the caption says so plainly; a drift that rounds to 100% is no price, so the 1-in-10 low year leads (H5)', () => {
@@ -1517,31 +1509,28 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
     }
   })
 
-  it('the lead (R11, R23): with a style it names the plan with spending as entered, without the rule; the "where" clause in two forms (H10, H11); with none it reads as before', () => {
-    expect(gView.intro.lead).toBe('On the line: 7 of 10 futures your plan covers with spending as entered, without Guardrails.')
-    expect(gView.intro.leadReserve).toBe('On the line: 7 of 10 futures your plan covers with spending as entered. With your Guardrails, off track: the money lasts in 6 of 10.')
-    // Under "More than covered" that form is past his window's line, so the as-entered form is what is held, and a reached pair
-    // takes the second line with it (the lower-count council's second sitting).
-    expect(fcView.intro.leadReserve).toBe('On track: 9 of 10 futures your plan covers with spending as entered. With your Floor and Ceiling, off track: the money lasts in 6 of 10.')
-    const ceiling = { plan: headline(10, 'over-funded'), held: 'More than covered: better than 9 in 10 futures your plan covers with spending as entered, without ' }
-    expect(view(FC_PLAN, runWith(ceiling.plan, read(FC_FACTS, ceiling.plan))).intro.leadReserve).toBe(`${ceiling.held}Floor and Ceiling.`)
-    expect(view(G_PLAN, runWith(ceiling.plan, read(G_FACTS, ceiling.plan))).intro.leadReserve).toBe(`${ceiling.held}Guardrails.`)
-    expect(gView.intro.where).toEqual({
-      here: 'Your plan’s reading with Guardrails is the first row under your plan’s ring.',
-      elsewhere: 'Your plan’s reading with Guardrails is on the Probability tab.',
-      // U10's walk, D-W6: on Retirement Details, where your plan's rule chart is in the tab's own menu.
-      details: 'Your plan’s reading with Guardrails is on Probability; its chart is in this tab’s menu.',
-      // U10's second read, B-W4: while that chart is the one shown, the first clause alone.
-      detailsOpen: 'Your plan’s reading with Guardrails is on Probability.',
-    })
-    // No chart to point at: a style that builds no rule (no hold figure answered, no budget) draws none.
+  it('the lead, all retired: with a style its count and grade, then the count without it, and beside the tabs what it costs; unread, the plan as entered and where the reason is; with none, today’s words', () => {
+    expect(gView.intro.lead).toBe('On track with your Guardrails: the money lasts in 9 of 10 futures. Without it, in 7 of 10.')
+    expect(gView.intro.price).toBe('Less spending: typically 85% of plan in 2048; about 10 in 100 fall to 73% or less.')
+    expect(gView.intro.where, 'a price leaves nothing to point at').toBeUndefined()
+    expect(gView.intro.leadReserve, 'a count is as wide as another').toBe(gView.intro.lead)
+    expect(fcView.intro.lead).toBe('Well on track with your Floor and Ceiling: the money lasts in better than 9 in 10 futures. Without it, in 9 of 10.')
+    expect(fcView.intro.price).toBe('Less spending: about 85 in 100 are cut, 56 of them to 85% of plan.')
+    // One count both ways: the run-outs still part, held at their widest figure. 174 futures of 2,000 run out (9 in 100)
+    // against 598 without it (30).
+    const same = view(G_PLAN, runWith(headline(7, 'borderline'), read(G_FACTS, headline(7, 'borderline')))).intro
+    expect(same.lead).toBe('On the line with your Guardrails: the money lasts in 7 of 10 futures, as without it, but about 21 in 100 fewer run out.')
+    expect(same.leadReserve).toBe('On the line with your Guardrails: the money lasts in 7 of 10 futures, as without it, but about 99 in 100 fewer run out.')
+    // A style that builds no rule (no hold figure answered, no budget).
     const { holdFigureReal: _h, ...unbuilt } = G_PLAN
-    expect(view(unbuilt as ScenarioDraft, runWith(headline(7, 'borderline'))).intro.where?.details).toBeUndefined()
-    expect(fcView.intro.lead).toBe('On track: 9 of 10 futures your plan covers with spending as entered, without Floor and Ceiling.')
-    const plain = view(RETIRED, runWith(headline(7, 'borderline')))
-    expect(plain.intro.lead).toBe('On the line: 7 of 10 futures your plan covers.')
-    expect(plain.intro.leadReserve).toBeUndefined()
-    expect(plain.intro.where).toBeUndefined()
+    expect(view(unbuilt as ScenarioDraft, runWith(headline(7, 'borderline'))).intro).toEqual({
+      eyebrowSeat: 'title',
+      lead: 'On the line: 7 of 10 futures your plan covers with spending as entered. Guardrails isn’t worked out.',
+      price: null,
+      where: { here: 'Why is under your plan’s ring.', elsewhere: 'Why is on the Probability tab.' },
+      lines: [],
+    })
+    expect(view(RETIRED, runWith(headline(7, 'borderline'))).intro).toEqual({ eyebrowSeat: 'tabs', lead: 'On the line: 7 of 10 futures your plan covers.', price: null, lines: [] })
   })
 
   it('no style: no row, no facts, nothing reserved, nothing to speak, the caveat at the panel’s foot', () => {
@@ -1691,10 +1680,8 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
     )
     expect(v.metrics.differenceReserve.length).toBeGreaterThanOrEqual(v.metrics.difference!.length)
     expect(v.styleOnly).toEqual({ kind: 'both' })
-    expect(v.ruleSpoken).toEqual({
-      alternative: `New what-if: With Floor and Ceiling: better than 9 in 10. ${FC_LOW('this what-if')}`,
-      compared: `Your plan: With Guardrails: 9 of 10. ${G_PAIR}`,
-    })
+    // The what-if's alone: your plan's reading is the main answer's, spoken with it.
+    expect(v.ruleSpoken).toEqual({ alternative: `New what-if: With Floor and Ceiling: better than 9 in 10. ${FC_LOW('this what-if')}` })
     // The pair is decided from the two bundles, never from a landing: with the Floor and Ceiling side still in flight its
     // reserve already holds the pair forms, and your plan's caption is already in its pair form.
     const flight = view(G_PLAN, G_RUN, { whatIf: { pick: 'new', bundle: [styleLever('floor-and-ceiling')], view: null } })
@@ -1732,13 +1719,14 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
     }
   })
 
-  it('S8: the empty left side beside a kept what-if is named “Your plan” in its facts and its words', () => {
+  it('S8: the empty left side beside a kept what-if is named “Your plan” in its facts, and only the what-if has words to speak', () => {
     const KEPT = { id: 'k', name: 'Spend more', levers: [TOTAL] } as unknown as NonNullable<ScenarioDraft['keptWhatIfs']>[number]
     const v = view({ ...G_PLAN, keptWhatIfs: [KEPT] }, G_RUN, {
       compared: { pick: 'kept:k', bundle: [TOTAL], view: readyView(G_READING, G_READING, headlineExtras(G_RUN)) },
     })
     expect(v.facts?.map((g) => g.heading)).toEqual(['Your plan, with Guardrails: 9 of 10', 'Spend more, with Guardrails: 9 of 10'])
-    expect(v.ruleSpoken.alternative?.startsWith('Your plan: With Guardrails: 9 of 10.')).toBe(true)
+    expect(Object.keys(v.ruleSpoken), 'your plan’s reading is spoken with the answer, on the left half too').toEqual(['compared'])
+    expect(v.ruleSpoken.compared?.startsWith('Spend more: With Guardrails: 9 of 10.')).toBe(true)
   })
 
   it('the U7 walk’s fix 6: the empty left half beside a style-only kept what-if is pointed at as the ring that reads your plan (its picker names the new what-if), on Probability and for the comparing tabs; its facts keep “Your plan”', () => {
@@ -1902,7 +1890,7 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
     expect(v.facts?.find((g) => g.side === 'alternative')?.reserve).toHaveLength(2)
     expect(v.ruleSpoken.alternative, 'in flight: nothing to speak yet').toBeNull()
     expect(v.styleOnly, 'a landed reading held under a new run in flight: still in flight for the comparing tabs').toEqual({ kind: 'pending' })
-    expect(typeof v.ruleSpoken.compared).toBe('string')
+    expect(v.ruleSpoken, 'your plan on the right: spoken with the answer, never here').toEqual({ alternative: null })
     // Nothing landed in this pick: the seat holds, the row saying it is loading; the half and its facts unfaded alike.
     const fresh = view(RETIRED, RETIRED_RUN, { whatIf: { pick: 'new', bundle: [styleLever('guardrails')], view: null } })
     expect(ruleRow(fresh.halves.alternative)?.text).toBe('With Guardrails: Loading…')
@@ -2275,34 +2263,42 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
     expect(none(0, 0).endsWith('and just under 100% with Guardrails.')).toBe(true)
   })
 
-  it('U11 round 1, C2: the “where” clause points at a half that reads your plan, or, where neither half does, says what shows it', () => {
+  it('U11 round 1, C2: beside the tabs, the words point at a half that reads your plan, by a name that half’s picker bears out, or, where neither half does, say what shows it; a price stands whichever half reads it', () => {
     // adv-probability [2]'s state: Guardrails on the plan, a kept "Try F&C" (Floor and Ceiling) on the right, a new what-if
     // that keeps pace with inflation on the left. No half, row or facts group reads Guardrails.
     const kept = [styleLever('floor-and-ceiling')]
     const plan = { ...G_PLAN, keptWhatIfs: [{ id: 'fc', name: 'Try F&C', levers: kept }] as unknown as NonNullable<ScenarioDraft['keptWhatIfs']> }
-    const run = runWith(headline(7, 'borderline'), read(G_FACTS, headline(9)))
     const fcExtras = { ...headlineExtras(G_RUN), rule: read(FC_FACTS, headline(9)) }
     const right: ProbabilityInput['compared'] = { pick: 'kept:fc', bundle: kept, view: readyView(G_READING, G_READING, fcExtras) }
-    const neither = view(plan, run, { whatIf: { pick: 'new', bundle: [styleLever('none')], view: readyView(G_READING, G_READING, headlineExtras(G_RUN)) }, compared: right })
-    expect(neither.halves.compared.title, '[setup] the kept what-if on the right').toBe('Try F&C')
-    expect(neither.intro.where).toEqual({
+    const halves: Readonly<Record<'right' | 'left' | 'none', Partial<ProbabilityInput>>> = {
+      right: {},
+      // The left half's empty bundle reads your plan beside that kept what-if, under a picker that says "New what-if".
+      left: { whatIf: { pick: 'new', bundle: [], view: null }, compared: right },
+      none: { whatIf: { pick: 'new', bundle: [styleLever('none')], view: readyView(G_READING, G_READING, headlineExtras(G_RUN)) }, compared: right },
+    }
+    const at = (half: keyof typeof halves, rule: SpendingRuleSummary) => view(plan, runWith(headline(7, 'borderline'), rule), halves[half]).intro
+    expect(view(plan, G_RUN, halves.none).halves.compared.title, '[setup] the kept what-if on the right').toBe('Try F&C')
+    const lower = read(G_FACTS, headline(4, 'off-track'))
+    expect(at('right', lower).where?.here).toBe('What Guardrails does to spending is under your plan’s ring.')
+    expect(at('left', lower).where).toEqual({
+      here: 'What Guardrails does to spending is under the ring that reads your plan.',
+      elsewhere: 'What Guardrails does to spending is on the Probability tab.',
+    })
+    expect(at('none', lower).where).toEqual({
+      here: 'What Guardrails does to spending shows with Your plan picked on the right.',
+      elsewhere: 'What Guardrails does to spending is on Probability, with Your plan on the right.',
+    })
+    const unread: SpendingRuleSummary = { kind: 'unread', style: 'guardrails', reason: 'x' }
+    expect(at('right', unread).where?.here).toBe('Why is under your plan’s ring.')
+    expect(at('left', unread).where).toEqual({ here: 'Why is under the ring that reads your plan.', elsewhere: 'Why is on the Probability tab.' })
+    expect(at('none', unread).where).toEqual({
       here: 'Your plan’s reading with Guardrails shows with Your plan picked on the right.',
       elsewhere: 'Your plan’s reading with Guardrails is on Probability, with Your plan on the right.',
     })
-    // The left half's empty bundle reads your plan beside that kept what-if: the pointer names its ring by what it reads;
-    // on the other tabs "on the Probability tab" is true. U11 round 2, P3 (adv-probability [3]): Retirement Details' menu
-    // lists your plan's rule chart for that left half too (`analysisSides` gives it your plan's rule), so that tab's two
-    // menu forms ride as they do with your plan on the right.
-    const left = view(plan, run, { whatIf: { pick: 'new', bundle: [], view: null }, compared: right })
-    expect(left.intro.where).toEqual({
-      here: 'Your plan’s reading with Guardrails is first under the ring that reads your plan.',
-      elsewhere: 'Your plan’s reading with Guardrails is on the Probability tab.',
-      details: 'Your plan’s reading with Guardrails is on Probability; its chart is in this tab’s menu.',
-      detailsOpen: 'Your plan’s reading with Guardrails is on Probability.',
-    })
-    // Your plan on the right: as before, with Retirement Details' menu forms.
-    expect(gView.intro.where?.here).toBe('Your plan’s reading with Guardrails is the first row under your plan’s ring.')
-    expect(gView.intro.where?.elsewhere).toBe('Your plan’s reading with Guardrails is on the Probability tab.')
+    for (const half of ['right', 'left', 'none'] as const) {
+      const priced = at(half, read(G_FACTS, headline(9)))
+      expect([priced.lead, priced.price, priced.where], half).toEqual([gView.intro.lead, gView.intro.price, undefined])
+    }
   })
 
   it('the year after a run-out’s U6 (U11 round 1’s C1 re-keyed): the cell drops its typical-spending sentence where HALF or more of either side’s futures read at that age had already run out (fact 1 prints no share there), keeps it with each side’s count below half, and keeps its reserve', () => {
@@ -2876,18 +2872,24 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
   // ── Pass 5: what pass 4's verification sent back ──
 
   it('pass 5, Guardrails’ fact 3: where both parts print as “about N in 100” and miss the printed total, the larger part takes the difference, so the parts add to the total; parts that already add, and the other kinds, stand', () => {
-    const fact3 = (before: number, after: number) => view(G_PLAN, runWith(headline(7, 'borderline'), read({ ...G_FACTS, runOuts: before + after, runOutsPastCutAge: after }, headline(9)))).facts![0]!.facts[2]!.text
+    // The futures only the rule saves are among the ones that don't run out with it, so there are never more of them.
+    const savedOf = (runOuts: number) => Math.min(G_FACTS.savedFutures, 2_000 - runOuts)
+    const fact3 = (before: number, after: number) => {
+      const saved = savedOf(before + after)
+      return view(G_PLAN, runWith(headline(7, 'borderline'), read({ ...G_FACTS, runOuts: before + after, runOutsPastCutAge: after, savedFutures: saved, savedBelowPlan: saved }, headline(9)))).facts![0]!.facts[2]!.text
+    }
     // Tied to the heading (its 9 of 10) only where the share that lasts reads the same tenths (C-W10): 9 in 100 run out.
-    const split = (total: number, b: number, a: number) =>
-      `About ${total} in 100 futures run out of money with Guardrails: about ${b} in 100 before its cuts stop, about ${a} in 100 after${total === 9 ? ', so about 91 in 100 last: the heading’s 9 of 10' : ''}. ${G_AFTER} ${G_LOST_SAVED}`
+    const split = (total: number, b: number, a: number, saved = 21) =>
+      `About ${total} in 100 futures run out of money with Guardrails: about ${b} in 100 before its cuts stop, about ${a} in 100 after${total === 9 ? ', so about 91 in 100 last: the heading’s 9 of 10' : ''}. ${G_AFTER} ${G_LOST_SAVED.replace('about 21 in 100', `about ${saved} in 100`)}`
     // The reviewers' four cases, each on 2,000 futures: 848 + 1,048 (42.4% + 52.4%, 94.8% in all) read 42 + 52 under 95.
-    expect(fact3(848, 1_048)).toBe(split(95, 42, 53))
+    // The futures left, all of them saved: 104 (5.2%), 50 (2.5%), 113 (5.65%) and 204 (10.2%).
+    expect(fact3(848, 1_048)).toBe(split(95, 42, 53, 5))
     // 1,882 + 68 (94.1% + 3.4%, 97.5%): 94 + 3 under 98; the larger part, before, takes it.
-    expect(fact3(1_882, 68)).toBe(split(98, 95, 3))
+    expect(fact3(1_882, 68)).toBe(split(98, 95, 3, 3))
     // 1,336 + 551 (66.8% + 27.55%, 94.35%): 67 + 28 over 94; the larger part gives one back.
-    expect(fact3(1_336, 551)).toBe(split(94, 66, 28))
+    expect(fact3(1_336, 551)).toBe(split(94, 66, 28, 6))
     // 368 + 1,428 (18.4% + 71.4%, 89.8%): 18 + 71 under 90.
-    expect(fact3(368, 1_428)).toBe(split(90, 18, 72))
+    expect(fact3(368, 1_428)).toBe(split(90, 18, 72, 10))
     // Parts that already add stand: 54 + 120 (2.7% + 6%, 8.7%) read 3 + 6 under 9.
     expect(fact3(54, 120)).toBe(split(9, 3, 6))
     // A part of another kind is left alone: 4 + 176 (0.2% + 8.8%, 9%) reads "fewer than 1" and 9 under 9.
@@ -3120,15 +3122,14 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
     'With Guardrails, about 7 in 100 futures have at least one year at your essentials, not counting medical: $41,600 instead of $59,600 for the two of you, $38,000 instead of $51,500 for one of you. Typically 10 years at your essentials, not just one.'
   const ranView = (draft: ScenarioDraft, facts: SpendingRuleFacts, over: Partial<ProbabilityInput> = {}) => view(draft, runWith(headline(7, 'borderline'), read(facts, headline(7, 'borderline'))), over)
 
-  it('the ran-out caption council: where the 1-in-10 pick ran out (state 05, a funded year at the essentials), the caption leads with fact 3’s run-out count and its after-run-out line, no dollar colon, no timing split, then the short tail; spoken the same; fact 2 keeps the pinned sentence word for word; fact 3 closes on the steady half; the reserves hold it all', () => {
+  it('the ran-out caption council: where the 1-in-10 pick ran out (state 05, a funded year at the essentials), the caption leads with fact 3’s run-out count and its after-run-out line, no dollar colon, no timing split, then the short tail; fact 2 keeps the pinned sentence word for word; fact 3 closes on the steady half; the reserves hold it all', () => {
     const v = ranView(TYPED, RAN)
     const caption = v.sharedRule!.caption
     expect(caption).toBe(`${RAN_LEAD} ${SHORT_TAIL}`)
     expect(caption, 'no dollar colon').not.toMatch(/[:$]/)
     expect(caption, 'no timing split').not.toContain('cuts stop')
     expect(caption, 'the steady half moved to fact 3').not.toContain('steady market')
-    // The spoken string: the side, its row, then the caption's first words (the run-out lead), never the essentials' dollars.
-    expect(v.ruleSpoken.compared).toBe(`Your plan: With Guardrails: 7 of 10. ${RAN_LEAD}`)
+    expect(v.ruleSpoken, 'your plan’s reading is spoken with the answer').toEqual({})
     const g = v.facts![0]!
     expect(g.facts[2]!.label).toBe('Futures that run out')
     // The caption's run-out words are fact 3's own: its count and its after-run-out line.
@@ -3165,8 +3166,9 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
     const v = view(TYPED, runWith(headline(7, 'borderline'), read(RAN, headline(7, 'borderline'))), { whatIf: { pick: 'new', bundle: [styleLever('floor-and-ceiling')], view: readyView(own, own, fcExtras) } })
     const G_CUTS = 'With Guardrails, about 26 in 100 futures have at least one of its cuts.'
     expect(ruleRow(v.halves.compared)!.notes).toEqual([`${G_CUTS} ${RAN_LEAD} ${SHORT_TAIL}`])
-    expect(v.ruleSpoken.compared).toBe(`Your plan: With Guardrails: 7 of 10. ${G_CUTS} ${RAN_LEAD}`)
     const FC_LEAD = 'About 20 in 100 futures run out of money with Floor and Ceiling. Once a future’s money is gone, it spends only what’s left of your income.'
+    // The what-if's spoken string: the side, its row, then the caption's first words (the run-out lead among them).
+    expect(v.ruleSpoken).toEqual({ alternative: `New what-if: With Floor and Ceiling: 8 of 10. ${FC_ANY()} about 56 in 100 have at least one year at its lowest spending. ${FC_LEAD}` })
     expect(ruleRow(v.halves.alternative)!.notes).toEqual([`${FC_ANY()} about 56 in 100 have at least one year at its lowest spending. ${FC_LEAD} ${SHORT_TAIL}`])
     for (const side of ['alternative', 'compared'] as const) {
       const row = ruleRow(v.halves[side])!
@@ -3225,7 +3227,6 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
     expect(f?.afterRunOut).toEqual(RAN.afterRunOut)
     const v = view(saved.draft, run)
     expect(v.sharedRule!.caption).toBe(`${RAN_LEAD} ${SHORT_TAIL}`)
-    expect(v.ruleSpoken.compared).toBe(`Your plan: With Guardrails: 7 of 10. ${RAN_LEAD}`)
     expect(v.facts![0]!.facts[1]!.text).toContain(PINNED_05)
     expect(v.facts![0]!.facts[2]!.text).toBe(RAN_FACT3)
     // As shipped (a worked-out start, the skip on): none lost, 424 saved (21.2 → about 21), the skip-on words.
@@ -3592,9 +3593,8 @@ describe('Gap 9’s U7: the spending rule’s date on Probability (the date rout
     expect(agedView(11, G_DIP, noDate(), ruleRead(confirmed(DIP_CURVE, 4))).intro.where?.here).toBe('Your plan’s date with Guardrails is on this tab.')
   })
 
-  it('every "where" form a page can show, at the longer rule name, is no longer than the retired route’s own clause (83 characters: a longer one wraps the folder tabs)', () => {
-    const retiredOwn = slots.probabilityRuleWhereHere('Floor and Ceiling')
-    expect(retiredOwn.length).toBe(83)
+  // Their width is measured in pixels, at the longer rule name (`e2e/rc-screens.spec.ts`, the headline's width arm).
+  it('every "where" form a page can show speaks in the block’s own voice', () => {
     const C = copy
     // "later" and "none" only where the entered date is found (under "Stopping in <year>", four digits); neither and unread take the short places.
     const atStopping = slots.probabilityRuleDateAtStopping(Y0 + 5)
@@ -3607,7 +3607,6 @@ describe('Gap 9’s U7: the spending rule’s date on Probability (the date rout
       ...(['neither', 'unread'] as const).flatMap((k) => shortPlaces.map((at) => slots.probabilityRuleDateWhere('Floor and Ceiling', k, at))),
     ]
     expect(forms).toHaveLength(17)
-    for (const f of forms) expect(f.length, f).toBeLessThanOrEqual(retiredOwn.length)
     expect(voiceOf(forms)).toEqual([])
   })
 

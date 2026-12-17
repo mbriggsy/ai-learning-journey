@@ -1,5 +1,5 @@
-// Gap 9's U9 (R23): the one line every screen that stays on spending as entered prints (src/ui/ruleScope.ts), and the
-// one test over every R23 line this unit adds that greps the direction words and allows only Snapshot's ring card forms.
+// Gap 9's U9 (R23): the one line every page whose figures stay on spending as entered prints (src/ui/ruleScope.ts), and the
+// one test over every such line that greps the direction words and allows only Snapshot's still-working date.
 // Expected words are TYPED BY HAND (a copy plant is only killed by hand-typed words).
 import { describe, expect, it } from 'vitest'
 import type { ModelAnswer, ScenarioDraft } from '@store/memoryModel'
@@ -10,6 +10,7 @@ import { copy, slots } from '../copy'
 import { DEV_SEEDS } from '../devSeeds'
 import { cashFlowsRuleScope, planRuleScope, snapshotRuleScope, strategiesRuleScope } from '../ruleScope'
 import { bundleRuleName, planRuleName, styleName, styleOfBundle } from '../spendingStyleName'
+import { STYLED_RETIRED } from './styledAnswers'
 
 const RETIRED = DEV_SEEDS.retired
 const G = guardrailsAtDefaults()
@@ -21,6 +22,12 @@ const G_UNBUILT: ScenarioDraft = { ...RETIRED, spendingStyle: G }
 const { holdFigureReal: _h, ...noHold } = G_UNBUILT
 const G_NO_HOLD = noHold as ScenarioDraft
 
+/** A run's own facts (`budgetguardrails`, recorded): some futures fall below the plan, so a count no lower owes a price. */
+const FACTS = ((a: ModelAnswer) => {
+  if (a.kind !== 'headline' || a.result.ruleSummary?.kind !== 'read') throw new Error('[test setup] no facts')
+  return a.result.ruleSummary.facts
+})(STYLED_RETIRED.higher.answer)
+
 const headline = (n: number, state: Headline['outcomeState'] = 'on-track'): Headline => ({ outcomeState: state, xOfTen: { value: n, marginToEdge: 0.1 }, stateMarginToEdge: 0.1 })
 const headlineAnswer = (draft: ScenarioDraft, plan = 9, rule?: number, ruleState?: Headline['outcomeState']): ModelAnswer =>
   ({
@@ -30,7 +37,7 @@ const headlineAnswer = (draft: ScenarioDraft, plan = 9, rule?: number, ruleState
     inputKey: 'k',
     result: {
       headline: headline(plan),
-      ...(rule !== undefined ? { ruleSummary: { kind: 'read', style: 'guardrails', headline: headline(rule, ruleState), facts: {} } as unknown as SpendingRuleSummary } : {}),
+      ...(rule !== undefined ? { ruleSummary: { kind: 'read', style: 'guardrails', headline: headline(rule, ruleState), facts: FACTS } as SpendingRuleSummary } : {}),
     } as unknown as SimulationResult,
   }) as unknown as ModelAnswer
 
@@ -48,10 +55,11 @@ const WHERE_G = 'Your plan’s reading with Guardrails is on Retirement → Anal
 const WHY_G = 'because a reading with Guardrails needs its costs beside it: how much it cuts your spending, how often, and how often a future runs out.'
 /** The one pointer after the reason (O-W5): the costs and your plan's reading, Retirement → Analysis named once. */
 const COSTS_WHERE_G = 'Those costs, and your plan’s reading with Guardrails, are on Retirement → Analysis, under Probability and Retirement Details.'
-/** The lower form's own pointer (the lower-count council, 2026-12-16): what the rule does to spending, never "cuts" alone. */
+/** Snapshot's pointer where the ring reads the style and no price is owed: what it does to spending, never "cuts" alone. */
 const CHANGES_WHERE_G =
   'How much Guardrails changes your spending, how often it cuts, and how often a future runs out are on Retirement → Analysis, under Probability and Retirement Details.'
 /** Cash Flows' plain-table reason, typed by hand. */
+const SPENDING_WHERE_G = 'What Guardrails does to your spending is on Retirement → Analysis, under Probability.'
 const TABLE_G = 'because each year’s spending with Guardrails and that year’s savings have to come from one run, and that table isn’t built yet.'
 
 describe('Gap 9’s U9: the one name and the one test (spendingStyleName)', () => {
@@ -89,7 +97,6 @@ describe('Gap 9’s U9: R23’s line for each host (ruleScope)', () => {
   it('U11 round 1, D5: all retired, the costs ride the pointer only where the headline run READ the rule; a pass that did not read (or no summary) takes the plain pointer, as the date route’s unread date does', () => {
     const lead = `Every figure on this page uses spending as entered, without Guardrails, ${WHY_G}`
     expect(planRuleScope(unreadAnswer(G_PLAN))).toBe(`${lead} ${WHERE_G}`)
-    expect(snapshotRuleScope(unreadAnswer(G_PLAN))).toBe(`${lead} ${WHERE_G}`)
     expect(planRuleScope(headlineAnswer(G_PLAN)), 'no summary on the answer').toBe(`${lead} ${WHERE_G}`)
     expect(planRuleScope(headlineAnswer(G_PLAN, 9, 9)), 'read').toBe(`${lead} ${COSTS_WHERE_G}`)
   })
@@ -100,34 +107,35 @@ describe('Gap 9’s U9: R23’s line for each host (ruleScope)', () => {
     )
   })
 
-  it('Snapshot: the ring card gives the rule’s count and its grade only where the headline’s own run reads it lower, and points at what the rule does to spending', () => {
-    expect(snapshotRuleScope(headlineAnswer(G_PLAN, 9, 8, 'borderline'))).toBe(
-      `Every figure on this page uses spending as entered, without Guardrails. With your Guardrails, on the line: the money lasts in 8 of 10 futures. ${CHANGES_WHERE_G}`,
-    )
-    expect(snapshotRuleScope(headlineAnswer(G_PLAN, 7, 0, 'off-track')), 'none of them: the count as Probability’s row prints it').toBe(
-      `Every figure on this page uses spending as entered, without Guardrails. With your Guardrails, off track: the money lasts in 0 of 10 futures. ${CHANGES_WHERE_G}`,
-    )
-    expect(snapshotRuleScope(headlineAnswer(G_PLAN, 8, 9)), 'higher: no direction').toBe(planRuleScope(headlineAnswer(G_PLAN, 8, 9)))
-    expect(snapshotRuleScope(headlineAnswer(G_PLAN, 9, 9)), 'the same: no direction').toBe(planRuleScope(headlineAnswer(G_PLAN, 9, 9)))
+  it('Snapshot, all retired: under a ring that reads the style the line speaks of every OTHER figure, and says where what the style does is read only where no price stands above it; a style not worked out leaves every figure as entered, and gives no second reason', () => {
+    const OTHERS = 'Every other figure on this page uses spending as entered, without Guardrails.'
+    expect(snapshotRuleScope(headlineAnswer(G_PLAN, 7, 9)), 'higher: the price is under the ring').toBe(OTHERS)
+    expect(snapshotRuleScope(headlineAnswer(G_PLAN, 9, 9)), 'the same count').toBe(OTHERS)
+    expect(snapshotRuleScope(headlineAnswer(G_PLAN, 9, 8, 'borderline')), 'lower: no price').toBe(`${OTHERS} ${CHANGES_WHERE_G}`)
+    expect(snapshotRuleScope(headlineAnswer(G_PLAN, 7, 0, 'off-track')), 'none of them').toBe(`${OTHERS} ${CHANGES_WHERE_G}`)
+    expect(snapshotRuleScope(STYLED_RETIRED.failing.answer), 'nobody below the plan').toBe(`${OTHERS} ${CHANGES_WHERE_G}`)
+    for (const a of [unreadAnswer(G_PLAN), headlineAnswer(G_PLAN), headlineAnswer(G_NO_HOLD)]) expect(snapshotRuleScope(a), 'not worked out').toBe('Every figure on this page uses spending as entered, without Guardrails.')
+    // A run the engine turned down reads nothing either way: the plan pages' own line.
+    const none = { ...headlineAnswer(G_PLAN), result: { headline: headline(0, 'indeterminate') } } as unknown as ModelAnswer
+    expect(snapshotRuleScope(none)).toBe(`Every figure on this page uses spending as entered, without Guardrails, ${WHY_G} ${WHERE_G}`)
   })
 
-  it('Cash Flows, where the pinned lead prints the rule’s lower count: "every figure on this page" leaves the pinned answer out; the file, which has none, keeps its words', () => {
-    const lower = headlineAnswer(G_PLAN, 7, 4, 'off-track')
-    expect(cashFlowsRuleScope(lower, { kind: 'plan' })).toBe(
-      `Apart from the answer pinned at the top, every figure on this page uses spending as entered, without Guardrails, ${TABLE_G} ${WHERE_G}`,
-    )
-    expect(cashFlowsRuleScope(lower, { kind: 'recommended', bundle: [] })).toBe(
-      'Apart from the answer pinned at the top, every figure on this page is the Recommended strategy with spending as entered, without Guardrails, because each year’s spending with Guardrails and that year’s savings have to come from one run, and that table isn’t built yet. Its reading with Guardrails is under its ring on Retirement → Analysis → Probability, once it is open there. B9 never ranks strategies with a spending rule: under one, a strategy could win just by forcing more cuts.',
-    )
-    for (const run of [{ kind: 'plan' }, { kind: 'recommended', bundle: [] }] as const) {
-      // The file closes with today's words, and so does the page wherever the lead prints no count for the rule.
-      const same = cashFlowsRuleScope(headlineAnswer(G_PLAN, 7, 7, 'borderline'), run)!
-      expect(same.startsWith('Every figure on this page '), same).toBe(true)
-      expect(cashFlowsRuleScope(lower, run, true), run.kind).toBe(same)
-      expect(cashFlowsRuleScope(headlineAnswer(G_PLAN, 4, 7, 'borderline'), run), 'a higher count').toBe(same)
+  it('Cash Flows and Maps: where the answer pinned over them reads the style, the line leaves that answer out and points at what is left to read; unread, and in the file, the plain opening', () => {
+    const FIGURES = `figure on this page uses spending as entered, without Guardrails, ${TABLE_G}`
+    for (const read of [headlineAnswer(G_PLAN, 7, 9), headlineAnswer(G_PLAN, 7, 7, 'borderline'), headlineAnswer(G_PLAN, 7, 4, 'off-track')]) {
+      expect(cashFlowsRuleScope(read, { kind: 'plan' })).toBe(`Apart from the answer pinned at the top, every ${FIGURES} ${SPENDING_WHERE_G}`)
+      expect(cashFlowsRuleScope(read, { kind: 'plan' }, true)).toBe(`Every ${FIGURES} ${SPENDING_WHERE_G}`)
     }
-    // No other page pins the lead: its line stays whole.
-    expect(planRuleScope(lower)!.startsWith('Every figure on this page ')).toBe(true)
+    for (const file of [false, true]) expect(cashFlowsRuleScope(unreadAnswer(G_PLAN), { kind: 'plan' }, file)).toBe(`Every ${FIGURES} ${WHERE_G}`)
+    // Recommended drawn: the pinned answer reads your plan and never the pick, worked out or not.
+    const PICK =
+      'figure on this page is the Recommended strategy with spending as entered, without Guardrails, because each year’s spending with Guardrails and that year’s savings have to come from one run, and that table isn’t built yet. Its reading with Guardrails is under its ring on Retirement → Analysis → Probability, once it is open there. B9 never ranks strategies with a spending rule: under one, a strategy could win just by forcing more cuts.'
+    for (const a of [headlineAnswer(G_PLAN, 7, 9), headlineAnswer(G_PLAN, 7, 4, 'off-track'), unreadAnswer(G_PLAN)]) {
+      expect(cashFlowsRuleScope(a, { kind: 'recommended', bundle: [] })).toBe(`Apart from the answer pinned at the top, which reads your plan, every ${PICK}`)
+      expect(cashFlowsRuleScope(a, { kind: 'recommended', bundle: [] }, true)).toBe(`Every ${PICK}`)
+    }
+    // No other page pins the answer: its line stays whole.
+    expect(planRuleScope(headlineAnswer(G_PLAN, 7, 9))!.startsWith('Every figure on this page ')).toBe(true)
   })
 
   it('Snapshot, still working: the "where" is the Analysis tabs’ own date sentence, at Probability (later said as they say it), and carries the costs only where Probability reads them', () => {
@@ -192,8 +200,8 @@ describe('Gap 9’s U9: R23’s line for each host (ruleScope)', () => {
         const line = slots.ruleScopePlan(r, where, true)
         expect(line.split('Retirement → Analysis').length - 1, line).toBe(1)
       }
-      const lower = slots.ruleScopePlanLower(r, { kind: 'count', count: '4 of 10', state: 'off track' })
-      expect(lower.split('Retirement → Analysis').length - 1, lower).toBe(1)
+      const unpriced = slots.ruleScopeSnapshot(r, 'unpriced')
+      expect(unpriced.split('Retirement → Analysis').length - 1, unpriced).toBe(1)
     }
   })
 
@@ -216,7 +224,7 @@ describe('Gap 9’s U9: R23’s line for each host (ruleScope)', () => {
       `Both sides of this table are drawn on the essentials alone, without Guardrails, ${TABLE_G} ${WHERE_G} ${ONLY_PLAN}`,
     )
     // Blueprint prints the date line and no run's figure, and that line reads the full spending.
-    expect(planRuleScope(a, true, false, true)).toBe(`Every figure on this page uses spending as entered, without Guardrails, ${WHY_G} ${WHERE_G}`)
+    expect(planRuleScope(a, true, true)).toBe(`Every figure on this page uses spending as entered, without Guardrails, ${WHY_G} ${WHERE_G}`)
     // A band on the full spending keeps today's words.
     expect(planRuleScope(answer('lifestyle'))).toBe(`Every figure on this page uses spending as entered, without Guardrails, ${WHY_G} ${WHERE_G}`)
     // And with no style, no line.
@@ -244,7 +252,7 @@ describe('Gap 9’s U9: R23’s line for each host (ruleScope)', () => {
     // Recommended's table leaves the rule out for the table's reason, its reading is where a what-if's is, and only its
     // ranking leaves the rule out for good.
     expect(cashFlowsRuleScope(a, { kind: 'recommended', bundle: [] })).toBe(
-      'Every figure on this page is the Recommended strategy with spending as entered, without Guardrails, because each year’s spending with Guardrails and that year’s savings have to come from one run, and that table isn’t built yet. Its reading with Guardrails is under its ring on Retirement → Analysis → Probability, once it is open there. B9 never ranks strategies with a spending rule: under one, a strategy could win just by forcing more cuts.',
+      'Apart from the answer pinned at the top, which reads your plan, every figure on this page is the Recommended strategy with spending as entered, without Guardrails, because each year’s spending with Guardrails and that year’s savings have to come from one run, and that table isn’t built yet. Its reading with Guardrails is under its ring on Retirement → Analysis → Probability, once it is open there. B9 never ranks strategies with a spending rule: under one, a strategy could win just by forcing more cuts.',
     )
     expect(cashFlowsRuleScope(headlineAnswer(RETIRED), { kind: 'recommended', bundle: [] }), 'no style: no line').toBeNull()
     expect(cashFlowsRuleScope(a, { kind: 'paired', bundle: [styleLever('none')], whatIfName: 'new what-if', styleOnly: true, recommended: false })).toBe(
@@ -287,10 +295,9 @@ describe('Gap 9’s U9: no R23 line claims a direction, bar Snapshot’s still-w
     slots.ruleScopePlan(r, slots.ruleScopePlanWhere(r, true), true),
     slots.ruleScopePlan(r, slots.ruleScopePlanWhere(r, true), false),
     ...([true, false] as const).map((details) => slots.ruleScopePlan(r, slots.ruleScopeCostsWhere(r, { kind: 'reading', details, costs: details }), true)),
-    slots.ruleScopePlan(r, slots.ruleScopePlanWhere(r, true), 'table', true),
+    slots.ruleScopePlan(r, slots.ruleScopeSpendingWhere(r), 'table', true),
     slots.ruleScopeRecommended(r, true),
-    // The lower count (the councils of 2026-12-16): a grade and a count, never a direction word and never a cause.
-    slots.ruleScopePlanLower(r, { kind: 'count', count: '4 of 10', state: 'off track' }),
+    ...(['priced', 'unpriced', 'unread'] as const).map((style) => slots.ruleScopeSnapshot(r, style)),
     slots.ruleScopeStrategies(r, slots.ruleScopePlanWhere(r, true)),
     ...([true, false] as const).flatMap((retired) => ([true, false] as const).flatMap((styled) => [slots.ruleScopeWhatIf(r, retired, styled), slots.ruleScopeWhatIf(r, retired, styled, true)])),
     slots.ruleScopePaired('recommended', r, false, slots.ruleScopePairedWhere(null), true),
@@ -320,14 +327,8 @@ describe('Gap 9’s U9: no R23 line claims a direction, bar Snapshot’s still-w
     ),
   ])
 
-  it('"more futures run out" is the ceiling pair’s alone, where two printed counts cannot show the fall', () => {
+  it('no line says how many more futures run out: the main answer does, with both its counts', () => {
     for (const line of neutral) expect(line, line).not.toMatch(/\b(fewer|more) futures\b/i)
-    expect(slots.ruleScopePlanLower('Guardrails', { kind: 'ceiling', state: 'on track', more: 'about 14 in 100', few: false })).toContain(
-      'without Guardrails. With your Guardrails, your plan drops to on track: about 14 in 100 more futures run out of money. How much Guardrails changes your spending,',
-    )
-    expect(slots.ruleScopePlanLower('Guardrails', { kind: 'ceiling', state: 'on track', more: 'fewer than 1 in 100', few: true })).toContain(
-      'without Guardrails. With your Guardrails, your plan drops to on track: a few more futures run out of money, fewer than 1 in 100. How much Guardrails changes your spending,',
-    )
   })
 
   it('every line names no direction and none of the banned words', () => {

@@ -12,10 +12,10 @@ import { outcomeWord } from '../outcomeStates'
 import { readingCount } from '../readingCount'
 import { ringFace } from '../ringReading'
 import { headlineReadingFor, planReadingFor, type HeadlineReading, type WhatIfReading } from '../workbench/whatIfRun'
-import { STYLED_ENTERED, STYLED_RETIRED, STYLED_WORKING, UNSTYLED, type StyledAnswer } from './styledAnswers'
+import { RETIRED_SAID, STYLED_ENTERED, STYLED_RETIRED, STYLED_WORKING, UNSTYLED, type StyledAnswer } from './styledAnswers'
 
-const PROBABILITY: HeadlineHost = { kind: 'tabs', tab: 'probability', planHalf: true }
-const OTHER_TAB: HeadlineHost = { kind: 'tabs', tab: 'other', planHalf: true }
+const PROBABILITY: HeadlineHost = { kind: 'tabs', tab: 'probability', planHalf: 'right' }
+const OTHER_TAB: HeadlineHost = { kind: 'tabs', tab: 'other', planHalf: 'right' }
 const SNAPSHOT: HeadlineHost = { kind: 'snapshot' }
 const RINGLESS: HeadlineHost = { kind: 'ringless' }
 const HOSTS = [PROBABILITY, OTHER_TAB, SNAPSHOT, RINGLESS]
@@ -100,78 +100,6 @@ describe('headlineReadingFor: one state, decided once', () => {
   })
 })
 
-/** Each retired household's words: the lead every host but Snapshot prints, and the price beside the folder tabs. */
-const RETIRED_SAID: Record<keyof typeof STYLED_RETIRED, { readonly lead: string; readonly row: string | null }> = {
-  higher: {
-    lead: 'On track with your Guardrails: the money lasts in 9 of 10 futures. Without it, in 7 of 10.',
-    row: 'Less spending: typically 85% of plan in 2048; about 18 in 100 fall to your essentials.',
-  },
-  higherToTop: {
-    lead: 'Well on track with your Guardrails: the money lasts in better than 9 in 10 futures. Without it, in 9 of 10.',
-    row: 'Less spending: typically 89% of plan in 2051; about 10 in 100 fall to 65% or less.',
-  },
-  higherFloorCeiling: {
-    lead: 'Well on track with your Floor and Ceiling: the money lasts in better than 9 in 10 futures. Without it, in 9 of 10.',
-    row: 'Less spending: about 85 in 100 are cut, 56 of them to 85% of plan.',
-  },
-  higherAllCut: {
-    lead: 'Well on track with your Guardrails: the money lasts in better than 9 in 10 futures. Without it, in 3 of 10.',
-    row: 'Less spending: typically 61% of plan in 2051; about 87 in 100 fall to what has to hold.',
-  },
-  higherFewAtEssentials: {
-    lead: 'On track with your Guardrails: the money lasts in 9 of 10 futures. Without it, in 7 of 10.',
-    row: 'Less spending: typically 86% of plan in 2050; about 88 in 100 have a year below plan.',
-  },
-  higherHalfRanOut: {
-    lead: 'Off track with your Guardrails: the money lasts in 4 of 10 futures. Without it, in 3 of 10.',
-    row: 'Less spending: about 85 in 100 have a year below plan; about 37 in 100 take a cut.',
-  },
-  higherTie: {
-    lead: 'Well on track with your Guardrails: the money lasts in better than 9 in 10 futures. Without it, in 9 of 10.',
-    row: 'Less spending: typically 73% of plan in 2051; about 36 in 100 fall to 66% or less.',
-  },
-  higherBothLimits: {
-    lead: 'On the line with your Floor and Ceiling: the money lasts in 8 of 10 futures. Without it, in 7 of 10.',
-    row: 'Less spending: about 82 in 100 are cut, 53 of them to your lower limit or essentials.',
-  },
-  sameAlike: {
-    lead: 'Well on track with your Floor and Ceiling: the money lasts in better than 9 in 10 futures, the same count as without it.',
-    row: 'Less spending: about 87 in 100 are cut, 64 of them to 85% of plan.',
-  },
-  sameUnderOne: {
-    lead: 'On track with your Guardrails: the money lasts in 9 of 10 futures, the same count as without it.',
-    row: 'Less spending: about 41 in 100 have a year below plan, 10 of them at 59% or less.',
-  },
-  sameFewer: {
-    lead: 'On track with your Guardrails: the money lasts in 9 of 10 futures, as without it, but about 10 in 100 fewer run out.',
-    row: 'Less spending: typically 89% of plan in 2051; about 10 in 100 fall to 65% or less.',
-  },
-  sameMore: {
-    lead: 'On the line with your Guardrails: the money lasts in 7 of 10 futures, as without it, but about 3 in 100 more run out.',
-    row: 'Less spending: typically 95% of plan in 2048; about 59 in 100 have a year below plan.',
-  },
-  sameCutAbovePlan: {
-    lead: 'On track with your Guardrails: the money lasts in 9 of 10 futures, as without it, but about 5 in 100 more run out.',
-    row: 'Less spending: about 37 in 100 have a year below plan.',
-  },
-  sameHalfRanOut: {
-    lead: 'Off track with your Guardrails: the money lasts in 3 of 10 futures, as without it, but about 5 in 100 fewer run out.',
-    row: 'Less spending: about 85 in 100 have a year below plan; about 38 in 100 take a cut.',
-  },
-  sameNeverBelow: {
-    lead: 'Well on track with your Guardrails: the money lasts in better than 9 in 10 futures, the same count as without it.',
-    row: 'Less spending: about 8 in 100 have a year below plan.',
-  },
-  sameAtEssentials: {
-    lead: 'On track with your Floor and Ceiling: the money lasts in 9 of 10 futures, as without it, but about 7 in 100 fewer run out.',
-    row: 'Less spending: about 85 in 100 are cut, 67 of them to what has to hold.',
-  },
-  lower: { lead: 'Off track with your Guardrails: the money lasts in 4 of 10 futures. Without it, in 7 of 10.', row: null },
-  ceiling: { lead: 'On track with your Guardrails: the money lasts in 9 of 10 futures. About 14 in 100 more run out of money than without it.', row: null },
-  ceilingFew: { lead: 'On track with your Guardrails: the money lasts in 9 of 10 futures. A few more run out of money than without it, fewer than 1 in 100.', row: null },
-  failing: { lead: 'Already short with your Guardrails: the money lasts in 0 of 10 futures, the same count as without it.', row: null },
-}
-
 describe('all retired: the lead, its price, the row under the ring, and speech', () => {
   it.each(Object.keys(STYLED_RETIRED) as (keyof typeof STYLED_RETIRED)[])('%s', (key) => {
     const f = RETIRED[key]!
@@ -206,9 +134,11 @@ describe('all retired: the lead, its price, the row under the ring, and speech',
     for (const key of ['lower', 'ceiling', 'failing'] as const) {
       expect(at(key, OTHER_TAB)).toBe('What Guardrails does to spending is on the Probability tab.')
       expect(at(key, PROBABILITY)).toBe('What Guardrails does to spending is under your plan’s ring.')
-      for (const tab of ['probability', 'other'] as const) {
-        expect(at(key, { kind: 'tabs', tab, planHalf: false })).toBe('What Guardrails does to spending is on Probability, with Your plan on the right.')
-      }
+      // Your plan on the left, under a picker that says "New what-if"; and on neither half.
+      expect(at(key, { kind: 'tabs', tab: 'probability', planHalf: 'left' })).toBe('What Guardrails does to spending is under the ring that reads your plan.')
+      expect(at(key, { kind: 'tabs', tab: 'other', planHalf: 'left' })).toBe('What Guardrails does to spending is on the Probability tab.')
+      expect(at(key, { kind: 'tabs', tab: 'probability', planHalf: 'none' })).toBe('What Guardrails does to spending shows with Your plan picked on the right.')
+      expect(at(key, { kind: 'tabs', tab: 'other', planHalf: 'none' })).toBe('What Guardrails does to spending is on Probability, with Your plan on the right.')
       expect([at(key, SNAPSHOT), at(key, RINGLESS)]).toEqual([null, null])
     }
     for (const host of HOSTS) expect(ruled(STYLED_RETIRED.higher, host).pointer, 'a priced row points nowhere').toBeNull()
@@ -436,8 +366,10 @@ describe('the answer stays as entered', () => {
     })
     expect(lead('failed', OTHER_TAB).why).toBe('Why is on the Probability tab.')
     expect(lead('failed', PROBABILITY).why).toBe('Why is under your plan’s ring.')
-    expect(lead('failed', { kind: 'tabs', tab: 'other', planHalf: false }).why).toBe('Your plan’s reading with Guardrails is on Probability, with Your plan on the right.')
-    expect(lead('failed', { kind: 'tabs', tab: 'probability', planHalf: false }).why).toBe('Your plan’s reading with Guardrails shows with Your plan picked on the right.')
+    expect(lead('failed', { kind: 'tabs', tab: 'probability', planHalf: 'left' }).why).toBe('Why is under the ring that reads your plan.')
+    expect(lead('failed', { kind: 'tabs', tab: 'other', planHalf: 'left' }).why).toBe('Why is on the Probability tab.')
+    expect(lead('failed', { kind: 'tabs', tab: 'other', planHalf: 'none' }).why).toBe('Your plan’s reading with Guardrails is on Probability, with Your plan on the right.')
+    expect(lead('failed', { kind: 'tabs', tab: 'probability', planHalf: 'none' }).why).toBe('Your plan’s reading with Guardrails shows with Your plan picked on the right.')
     expect(lead('failed', SNAPSHOT).why).toBe('Guardrails isn’t worked out in this run.')
     expect(lead('hold', SNAPSHOT).why).toBe('Guardrails isn’t worked out: with no budget, it needs to know how much of your spending has to hold, and that isn’t answered yet. Living expenses asks it, under Profile → Expenses.')
     expect(lead('noSavings', SNAPSHOT).why).toBe('Guardrails isn’t worked out: this plan has no savings for it to work on.')

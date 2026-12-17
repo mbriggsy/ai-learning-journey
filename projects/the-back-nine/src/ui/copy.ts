@@ -3238,9 +3238,12 @@ export const copy = {
   /** The top state's word on a reading taken with a style (M4), in place of "More than covered" (`outcomeWord`). */
   styledTopWord: 'Well on track',
   /** Where an unread style's reason stands, beside the folder tabs: on the other tabs; on Probability, under your plan's
-   *  ring (all retired), or on the tab itself (still working, where the reason stands in the key-metric column). */
+   *  ring (all retired; `LeftRing`: your plan on the left half, whose picker says "New what-if", so the ring is named by
+   *  what it reads, {@link copy.probabilityRuleSideAsPlan}), or on the tab itself (still working, where the reason stands in
+   *  the key-metric column). */
   styledWhyTab: 'Why is on the Probability tab.',
   styledWhyRing: 'Why is under your plan’s ring.',
+  styledWhyLeftRing: 'Why is under the ring that reads your plan.',
   styledWhyHere: 'Why is on this tab.',
   // --- Act 6 · RC17, Analysis's Comparisons, Savings and Retirement Details tabs (`comparisonsView.ts`,
   // `savingsView.ts`, `retirementDetailsView.ts`, over `analysisRuns.ts`). Each reads one named future's ledger rows of
@@ -5045,19 +5048,17 @@ const apartOf = (spends: SpendTrack | SpendPair): string | null => (typeof spend
  *  its own track, in the runs' order. */
 export type RanOutScope = { readonly rule: string } | { readonly tracks: readonly SpendTrack[] }
 
-/** Where a spending style shows (R23), single-sourced for Settings' row 1 and the Living drawer (U10's small read, L-H2).
- *  `working`: the plan is still working. On an all-retired plan alone, where the rule's PRINTED count out of 10 is lower,
- *  the shared lead, Cash Flows' pinned answer and Snapshot's ring card give that count (the lower-count council, 2026-12-16,
- *  `planRuleLower`, null on a date answer), so the sentence that every other figure is without the rule names that one
- *  exception. Its condition is the printed count's, never "lowers how many futures last": a fall inside one printed count
- *  (70 in 100 to 67) prints on none of the three, and a couple told otherwise would read their silence as no fall.
- *  Still working, the other figures are never called "with spending as entered": on a plan dated only on the essentials they
- *  count the essentials alone, and on any plan with a budget the essentials have their own date and odds. Every one of them
- *  is without the rule, which is what the line says. */
+/** Where a spending style shows, single-sourced for Settings' row 1 and the Living drawer (U10's small read, L-H2).
+ *  All retired, the rule and never a list of pages, which a later page would make false (the headline rulings' S24). The
+ *  words know only the style's name and whether anyone works, so where the style was not worked out is said, not computed.
+ *  `working`: the plan is still working, whose headline does not read the style yet. The other figures there are never
+ *  called "with spending as entered": on a plan dated only on the essentials they count the essentials alone, and on any
+ *  plan with a budget the essentials have their own date and odds. Every one of them is without the rule, which is what the
+ *  line says. */
 const styleShownWords = (rule: string, working: boolean): string =>
-  `${rule} is shown in two places: on Retirement → Analysis → Probability, where your plan with ${rule} sits beside your plan without it, and in its charts on Retirement Details. Every other figure in B9, including those on Stress Test, is your plan ${working ? '' : `${spendingOn('full')}, `}without ${rule}.${
-    working ? '' : ` One exception: where your plan’s count out of 10 reads lower with ${rule}, the answer line at the top of Analysis and Cash Flows, and Snapshot’s ring card, give that lower reading too. A smaller drop shows only on Probability.`
-  }`
+  working
+    ? `${rule} is shown in two places: on Retirement → Analysis → Probability, where your plan with ${rule} sits beside your plan without it, and in its charts on Retirement Details. Every other figure in B9, including those on Stress Test, is your plan without ${rule}.`
+    : `With ${rule}, the rings and the answer at the top of the page read your plan with ${rule}, with the count without it beside them. Probability gives what it costs, and Retirement Details draws its years. Every page that reads your plan without ${rule} says so, and so does the answer where ${rule} isn’t worked out.`
 /** A trigger's distance from the steady market's savings while the spending share stands at 100% (`TriggerGap`). */
 const gapWords = (g: TriggerGap): string =>
   `savings ${g.more ? 'more' : 'less'} than ${aboutIf(g.about)}${g.percent}% ${g.side === 'behind' ? 'behind' : 'ahead of'} where a steady market would have left them`
@@ -5105,7 +5106,7 @@ const NEVER_RANKS_UNDER_A_RULE = 'B9 never ranks strategies with a spending rule
 
 /** Why a page that draws your plan's own run leaves its spending rule out (U10's walk, D-W3, fork (a)): R23's reason for
  *  counts and readings, "a count under a rule may not show without its four facts" (R13's facts, said as the rule's costs),
- *  and those facts sit with the rule's own reading. Single-sourced for {@link slots.ruleScopePlan} and its "lower" twin. */
+ *  and those facts sit with the rule's own reading ({@link slots.ruleScopePlan}). */
 //  U10's second read (D-W3 fork (a)): the reason names the costs (R13's facts: how much it cuts, how often, how often a
 //  future runs out), since "its costs" alone read like fees. "Runs out", never "still runs out": the second council on
 //  the run-out caption (`council-still.md`) took "still" out of every run-out slot.
@@ -5114,29 +5115,6 @@ const NEVER_RANKS_UNDER_A_RULE = 'B9 never ranks strategies with a spending rule
 //  twice in a row.
 const ruleScopeReason = (rule: string): string =>
   `a reading with ${rule} needs its costs beside it: how much it cuts your spending, how often, and how often a future runs out`
-
-/** A spending rule's lower count in words (`planRuleLower`), its grade always the engine's own tag for it: the count as every
- *  count prints; or, at the ceiling, where the plan's "better than 9 in 10" and the rule's "9 of 10" are the two nearest
- *  counts the app can print and the fall between them can be from 100 in 100 to 86, how many more futures run out with the
- *  rule than as entered (fact 3's two counts, net). `few`: that share is the kind under 1 in 100 ("fewer than 1 in 100",
- *  `runOutShare`'s), which takes its own words. */
-export type RuleLowerWords =
-  | { readonly kind: 'count'; readonly count: string; readonly state: string }
-  | { readonly kind: 'ceiling'; readonly state: string; readonly more: string; readonly few: boolean }
-
-/** What it says after the rule is named, the shared lead's and Snapshot's (`snapshot`: Snapshot's, which named no futures
- *  and no plan before it). The words as nine cold readers left them (2026-12-16, `docs/decisions/spending-rule-council-lower-count.md`):
- *  the outcome, "the money lasts in", stands between the grade and the count, since "4 of 10 last, off track" read as four
- *  futures off track, six fine. At the ceiling, "more … run out": "fewer futures … about 5 in 100 run out" read as the rule
- *  making the plan safer (95 in 100 sounds better than "better than 9 in 10"), and "more" compares the two sides in one unit.
- *  The drop stands before the share: "about 14 in 100 more futures run out of money, which reads on track" sounded to all six
- *  of its readers as if running out were on track. A share under 1 in 100 says "a few more futures" first, since "fewer than 1
- *  in 100 more futures" puts "fewer" back at the front. What drops is "it", the lead's own plan, or "your plan" on Snapshot,
- *  where no sentence before it names one. Never a cause and never what the household gains: none is true of every household. */
-const ruleLowerSentence = (lower: RuleLowerWords, snapshot: boolean): string =>
-  lower.kind === 'ceiling'
-    ? `${snapshot ? 'your plan' : 'it'} drops to ${lower.state}: ${lower.few ? `a few more futures run out of money, ${lower.more}` : `${lower.more} more futures run out of money`}.`
-    : `${lower.state}: the money lasts in ${lower.count}${snapshot ? ' futures' : ''}.`
 
 /** Where a style's price stands, which sets its voice (S2, S3, S4). `full`: Snapshot, the pinned answer, Goals, speech, the
  *  failure page, under a ring: "your plan when Alex is 90", naming whose age it is. `line`: the Analysis tabs' line under
@@ -5251,10 +5229,9 @@ export type StyledDateClaim = { readonly kind: 'ahead'; readonly claim: string }
 /** The date without the style, beside the one with it: the same date, another (named in short, "around 2035"), or none. */
 export type StyledDateWithout = { readonly kind: 'same' } | { readonly kind: 'other'; readonly date: string } | { readonly kind: 'none'; readonly windowYears: number }
 
-/** How a scope line opens on Cash Flows, the one page that pins the answer's lead over its figures: where that lead prints
- *  the rule's lower count (the lower-count council, 2026-12-16), "every figure on this page" without the rule is false
- *  of it, so the line leaves the pinned answer out, as a what-if's line always has ({@link slots.ruleScopeWhatIf}). The
- *  downloaded file has no pinned answer and keeps the plain opening. */
+/** How your plan's scope line opens on Cash Flows, the one page that pins the answer over its figures: where that answer
+ *  reads the style, "every figure on this page" without it is false of it, so the line leaves the pinned answer out (S23),
+ *  as a what-if's and Recommended's always do. The downloaded file has no pinned answer and keeps the plain opening. */
 const pinnedRuleEvery = (pinnedRule: boolean): string => (pinnedRule ? 'Apart from the answer pinned at the top, every figure' : 'Every figure')
 
 /** The "where" clause's kinds for your plan's date with its rule on the date route ({@link slots.probabilityRuleDateWhere}):
@@ -9443,64 +9420,30 @@ export const slots = {
   probabilityRuleUnreadNoSavings: (rule: string): string => `${rule} isn’t worked out: this plan has no savings for it to work on.`,
   /** R16's last sentence, every cause: the ring stands as entered. */
   probabilityRuleUnreadRing: (self: string): string => `The ring shows ${self} as entered, without it.`,
-  /** The shared lead (R11, R23), where the plan holds a style: its count is your plan with spending as entered, without
-   *  the rule. It says WHAT is as entered, in the page's own lexicon ("spending as entered", the rings' and the bars'
-   *  words): "your plan as entered" fought "without" for five cold readers, since the rule is itself part of the plan as
-   *  entered. */
-  probabilityLeadAsEntered: (word: string, reading: string, rule: string): string => `${word}: ${reading} futures your plan covers with spending as entered, without ${rule}.`,
-  /** The same, where the headline's own run reads the rule's count lower: then the rule's own reading in a sentence of its
-   *  own ({@link ruleLowerSentence}; R23 as amended by the lower-count council, 2026-12-16,
-   *  `docs/decisions/spending-rule-council-lower-count.md`). The line already told the direction, so it gives the size.
-   *  "With your Guardrails", never "without Guardrails. With it": every one of nine cold readers took the rule for an extra
-   *  the household could skip, and the higher count for its own. */
-  probabilityLeadAsEnteredLower: (word: string, reading: string, rule: string, lower: RuleLowerWords): string =>
-    `${word}: ${reading} futures your plan covers with spending as entered. With your ${rule}, ${ruleLowerSentence(lower, false)}`,
-  /** R23's "where the rule's own reading is" clause, on the values-note row beside the folder tabs (measured: the merged
-   *  lead wrapped to two lines, the ruling's first fallback). "Reading", one form for read and unread. On Probability
-   *  itself it points at the row ({@link probabilityRuleWhereHere}). */
-  probabilityRuleWhere: (rule: string): string => `Your plan’s reading with ${rule} is on the Probability tab.`,
-  /** The same on Retirement Details, where your plan's rule chart is in the tab's own menu (U10's walk, D-W6). "On
-   *  Probability", the tab's own name beside it on the row, where the other tabs say "on the Probability tab": measured
-   *  at his window, the longer form with Floor and Ceiling ended at 761.4 px, past the 723.5 px the folder tabs leave
-   *  the row, and wrapped the tabs under it (the row 45 to 81.3 px, the panel 36.3 px lower); this one ends at 713.1. */
-  probabilityRuleWhereDetails: (rule: string): string => `Your plan’s reading with ${rule} is on Probability; its chart is in this tab’s menu.`,
-  /** The same while Retirement Details shows your plan's rule chart itself (U10's second read, B-W4: the menu clause sent
-   *  readers to a menu whose chart was already open): the first clause alone. */
-  probabilityRuleWhereDetailsOpen: (rule: string): string => `Your plan’s reading with ${rule} is on Probability.`,
-  probabilityRuleWhereHere: (rule: string): string => `Your plan’s reading with ${rule} is the first row under your plan’s ring.`,
-  /** The same where your plan's reading is the LEFT half's (its empty bundle, beside a kept what-if on the right): that
-   *  half's picker names the new what-if, so the pointer names the ring by what it reads ({@link copy.probabilityRuleSideAsPlan};
-   *  U11 round 1, C2). "Is first under", where the right half's form says "is the first row under": measured at his window
-   *  with Floor and Ceiling, the "first row" form ended 570.9 px into the clause's room (about 555 px) and wrapped the folder
-   *  tabs under it (the row 45 to 81.3 px, the panel 36.3 px lower); this one ends at 519.6. */
-  probabilityRuleWhereHereLeft: (rule: string): string => `Your plan’s reading with ${rule} is first under ${copy.probabilityRuleSideAsPlan}.`,
-  /** The "where" clause where neither half reads your plan (a kept what-if on the right, a what-if on the left: U11 round
-   *  1, C2, adv-probability [2]): no half, row or facts group on the page shows your plan's reading with its rule, so the
-   *  clause says what shows it, the right half's picker set to "Your plan" ({@link copy.probabilityPlanTitle}, as the picker
-   *  names it). `here` on Probability; else on the other four tabs. Measured at his window with Floor and Ceiling: 515.8
+  /** Beside the folder tabs where your plan's style was not worked out and neither half reads your plan (a kept what-if on
+   *  the right, a what-if on the left: U11 round 1, C2, adv-probability [2]): no half, row or facts group on the page says
+   *  why, so the clause says what shows it, the right half's picker set to "Your plan" ({@link copy.probabilityPlanTitle},
+   *  as the picker names it). `here` on Probability; else on the other four tabs. Measured at his window with Floor and Ceiling: 515.8
    *  and 533.4 px of the clause's room (about 555 px); the longer "is on the Probability tab, with Your plan picked on
    *  the right" ended at 626.7 and wrapped the folder tabs under it. */
   probabilityRuleWhereNoHalf: (rule: string, here: boolean): string =>
     here
       ? `Your plan’s reading with ${rule} shows with ${copy.probabilityPlanTitle} picked on the right.`
       : `Your plan’s reading with ${rule} is on Probability, with ${copy.probabilityPlanTitle} on the right.`,
-  /** The "where" clause on the other four tabs while the lead itself gives the rule's lower count (the lower-count council,
-   *  2026-12-16): a pointer to "your plan's reading" would offer what the lead has just said, and the four facts would look
-   *  read, so it names what is still unread there, what the rule does to spending. "Does to", never "cuts": raises cost
-   *  the lost futures. Each form is its twin above, no longer than it: `elsewhere` {@link probabilityRuleWhere}, `noHalf`
-   *  {@link probabilityRuleWhereNoHalf}, `details` {@link probabilityRuleWhereDetails}, `detailsOpen`
-   *  {@link probabilityRuleWhereDetailsOpen}. Probability's own clause points at the row and stays. */
-  probabilityRuleSpendingWhere: (rule: string, at: 'elsewhere' | 'noHalf' | 'details' | 'detailsOpen'): string => {
-    const what = `What ${rule} does to spending is on`
+  /** Beside the folder tabs where the lead reads the style and no price is owed (a lower count, or nobody below the plan):
+   *  the lead has given both counts, so this names what is still unread there, what the style does to spending. "Does to",
+   *  never "cuts": raises cost the lost futures. `elsewhere`: on the other four tabs. Where neither of Probability's halves
+   *  reads your plan, `noHalf` on those four and `noHalfHere` on Probability itself, in
+   *  {@link probabilityRuleWhereNoHalf}'s own two forms; with your plan on a half it is {@link styledSpendingUnderRing}. */
+  probabilityRuleSpendingWhere: (rule: string, at: 'elsewhere' | 'noHalf' | 'noHalfHere'): string => {
+    const what = `What ${rule} does to spending`
     switch (at) {
       case 'elsewhere':
-        return `${what} the Probability tab.`
+        return `${what} is on the Probability tab.`
       case 'noHalf':
-        return `${what} Probability, with ${copy.probabilityPlanTitle} on the right.`
-      case 'details':
-        return `${what} Probability; its chart is in this tab’s menu.`
-      case 'detailsOpen':
-        return `${what} Probability.`
+        return `${what} is on Probability, with ${copy.probabilityPlanTitle} on the right.`
+      case 'noHalfHere':
+        return `${what} shows with ${copy.probabilityPlanTitle} picked on the right.`
     }
   },
   /** One side's facts group's heading: the side, the rule, the count. */
@@ -9776,10 +9719,10 @@ export const slots = {
     odds === undefined ? `Stopping at your plan’s date with ${rule}: ${year}` : `Stopping at your plan’s date with ${rule}, ${year}: ${odds}`,
   probabilityRuleDateFactsHeadingNone: (rule: string, windowYears: number): string => `Your plan, with ${rule}: no date within the next ${windowYears} years`,
   /** Where the rule's date sits under the entered date's odds line: its opening words quoted, the entered date's calendar
-   *  year ({@link probabilityDateOddsWithout}). Four digits keep the longest "where" form at 83 characters. */
+   *  year ({@link probabilityDateOddsWithout}). */
   probabilityRuleDateAtStopping: (year: number): string => `under “Stopping in ${year}”`,
-  /** R23's "where" clause on the values-note row (no longer than the retired route's own, 83 characters at the longer rule
-   *  name: a longer clause wraps the folder tabs). `later` and `none` disclose the direction: the date as entered is the
+  /** R23's "where" clause on the values-note row, still working. A clause past that row's room wraps the folder tabs, so the
+   *  browser measures every form at the longer rule name (`e2e/rc-screens.spec.ts`, the headline's width arm). `later` and `none` disclose the direction: the date as entered is the
    *  sooner one. `at`: one of the `probabilityRuleDateAt*` places. */
   probabilityRuleDateWhere: (rule: string, kind: RuleDateWhereKind, at: string): string =>
     kind === 'date'
@@ -9846,8 +9789,9 @@ export const slots = {
   /** When the typical share is read, in the strip voice (S2). */
   styledInYear: (year: number): string => `in ${year}`,
   /** Where a price is not owed (a lower count, or nobody below the plan), what the household can read instead, on
-   *  Probability itself; the other tabs' is {@link probabilityRuleSpendingWhere}. */
-  styledSpendingUnderRing: (rule: string): string => `What ${rule} does to spending is under your plan’s ring.`,
+   *  Probability itself with your plan on a half; everywhere else it is {@link probabilityRuleSpendingWhere}. `half`: the
+   *  left half's picker says "New what-if" while it reads your plan, so its ring is named by what it reads. */
+  styledSpendingUnderRing: (rule: string, half: 'right' | 'left'): string => `What ${rule} does to spending is under ${half === 'right' ? 'your plan’s ring' : copy.probabilityRuleSideAsPlan}.`,
   /** The first row under a ring read with a style: the same side's count without it. */
   styledRow: (rule: string, count: string): string => `Without ${rule}: ${count}`,
   /** The date lead where the style finds a date. `odds`: the style's own odds there, for a host with no ring of its own
@@ -9932,20 +9876,26 @@ export const slots = {
    *  another (it may not pair the rule's spending with the plan's balances, a later build), said in few words.
    *  U10's small read (O-W5): after R23's reason (`why` true) `where` is {@link ruleScopeCostsWhere}'s, the one pointer
    *  that carries the costs too (the reason no longer points anywhere of its own).
-   *  `pinnedRule`: {@link pinnedRuleEvery}'s, Cash Flows alone.
+   *  `pinnedRule`: {@link pinnedRuleEvery}'s, Cash Flows alone, where its pinned answer reads the style; `where` is then
+   *  {@link ruleScopeSpendingWhere}'s.
    *  `track` `floor`: the plan's only date is the essentials' one, so the page's runs count the essentials alone once work
    *  stops while its date line reads the full spending (Snapshot, Cash Flows' pinned answer): the line keeps to what is true
    *  of every figure, that none of them has the rule in it, and the page's own note says what the runs count. */
   ruleScopePlan: (rule: string, where: string, why: boolean | 'table', pinnedRule = false, track: SpendTrack = 'full'): string =>
     `${pinnedRuleEvery(pinnedRule)} on this page ${track === 'floor' ? 'is' : `uses ${SPENDS.full},`} without ${rule}${why === 'table' ? `, because ${tableReason(rule)}` : why ? `, because ${ruleScopeReason(rule)}` : ''}. ${where}`,
-  /** R23 as amended (the lower-count council, 2026-12-16), Snapshot's ring card alone off the Analysis tabs: where the
-   *  headline's own run reads the rule's count lower than your plan's, the shared lead's own sentence for it. Then what the
-   *  reading costs and where it is read, in one sentence: the reason {@link ruleScopePlan} gives for leaving the rule out
-   *  would be false beside its count. "Changes your spending", never "cuts" first: right after a lower count a list of cuts
-   *  reads as its cause, and the lost futures had spent above the plan. Only a run that READ the rule reaches this, so its
-   *  facts and its chart are both there to point at. */
-  ruleScopePlanLower: (rule: string, lower: RuleLowerWords): string =>
-    `Every figure on this page uses spending as entered, without ${rule}. With your ${rule}, ${ruleLowerSentence(lower, true)} How much ${rule} changes your spending, how often it cuts, and how often a future runs out are on Retirement → Analysis, under Probability and Retirement Details.`,
+  /** Cash Flows' and Maps' pointer where the answer pinned over them reads the style (S23): the count and its price are in
+   *  that answer, so what is left to read is what the style does to spending, future by future. */
+  ruleScopeSpendingWhere: (rule: string): string => `What ${rule} does to your spending is on Retirement → Analysis, under Probability.`,
+  /** Snapshot's ring card, all retired, for the whole page. `priced`: the ring reads the style and the price stands under it.
+   *  `unpriced`: the ring reads the style and no price is owed (a lower count, or nobody below the plan), so the line says
+   *  where what the style does is read; "changes your spending", never "cuts" first, since right after a lower count a list
+   *  of cuts reads as its cause, and the lost futures had spent above the plan. Only a run that READ the style reaches it,
+   *  so its facts and its chart are both there to point at. `unread`: the ring is as entered too, under the reason the style
+   *  was not worked out, so no second reason follows. */
+  ruleScopeSnapshot: (rule: string, style: 'priced' | 'unpriced' | 'unread'): string =>
+    `${style === 'unread' ? 'Every figure' : 'Every other figure'} on this page uses spending as entered, without ${rule}.${
+      style === 'unpriced' ? ` How much ${rule} changes your spending, how often it cuts, and how often a future runs out are on Retirement → Analysis, under Probability and Retirement Details.` : ''
+    }`,
   /** The solver's pages (Tax Strategies' Strategies and Summary, its Comparison and Details on the winner and baseline
    *  runs, Snapshot's Recommendations card): every strategy is ranked and drawn on your plan with spending as entered,
    *  never under a rule (KTD10: ranked under a rule, the strategy that forces more cuts would win by them). */
@@ -9961,10 +9911,11 @@ export const slots = {
   ruleScopeWhatIf: (rule: string, retired: boolean, planStyled: boolean, file = false, track: SpendTrack = 'full'): string =>
     `${file ? 'Every figure in this file is this what-if' : 'Apart from the answer pinned at the top, which reads your plan, every figure on this page is this what-if'}${track === 'floor' ? '' : ` ${spendingOn('full')},`} without ${rule}, because ${tableReason(rule)}. ${retired ? readingOnceOpen(rule) : planStyled ? copy.ruleScopeWorkingWhatIf : copy.ruleScopeWorkingNoStyle}`,
   /** Cash Flows with Recommended picked: its table leaves the rule out for the table's own reason, as a what-if's does; its
-   *  reading with the rule is where a what-if's is; and its ranking leaves the rule out too. `pinnedRule`:
-   *  {@link pinnedRuleEvery}'s. */
-  ruleScopeRecommended: (rule: string, pinnedRule = false): string =>
-    `${pinnedRuleEvery(pinnedRule)} on this page is the Recommended strategy with spending as entered, without ${rule}, because ${tableReason(rule)}. ${readingOnceOpen(rule)} ${NEVER_RANKS_UNDER_A_RULE}`,
+   *  reading with the rule is where a what-if's is; and its ranking leaves the rule out too. The answer pinned over the page
+   *  reads your plan and never the pick, so the line leaves it out as {@link ruleScopeWhatIf}'s does. `file`: the form that
+   *  closes the downloaded file, which has no answer pinned over it. */
+  ruleScopeRecommended: (rule: string, file = false): string =>
+    `${file ? 'Every figure' : 'Apart from the answer pinned at the top, which reads your plan, every figure'} on this page is the Recommended strategy with spending as entered, without ${rule}, because ${tableReason(rule)}. ${readingOnceOpen(rule)} ${NEVER_RANKS_UNDER_A_RULE}`,
   /** Cash Flows' "Your plan beside the what-if" where either side holds a style: both tables are drawn with spending as
    *  entered. `styleOnly`: the two differ only in their spending style, so the two tables are identical by construction,
    *  said so (KTD16's family, {@link analysisStyleOnly}). `rule` null where the two hold different rules. `where`: where
@@ -10014,15 +9965,14 @@ export const slots = {
     `Both sides’ charts are drawn ${apartOf(spends) === null ? `${spendingOn(trackOfPair(spends))}, without ${rule}` : `without ${rule}, ${apartOf(spends)}`}. ${where === 'working' ? `While you’re still working, no what-if is read with a spending rule; your plan’s reading with ${rule} is on the Probability tab.` : `Each side’s reading with ${rule} is the first row under its ring on the Probability tab.`}${where === 'recommended' ? ` ${NEVER_RANKS_UNDER_A_RULE}` : ''}`,
   /** The same for your plan shown alone (U10's small read, R-H3): the shared lead over the tabs speaks of the count or the
    *  date only, so a chart of your plan's own years read flat spending and "runs out in 2058" as the rule's own fate (with
-   *  Guardrails, on `dateguardrails`' rough future, no year runs out). Where its reading is, the lead's second line says.
-   *  It speaks of the one chart it sits under (the chair's R3b ruling): "your plan's charts here" read as the whole tab
-   *  beside Retirement Details' lead ("its chart is in this tab's menu"), the rule's own chart included. */
+   *  Guardrails, on `dateguardrails`' rough future, no year runs out). It speaks of the one chart it sits under (the
+   *  chair's R3b ruling): "your plan's charts here" read as the whole tab, the rule's own chart included. */
   /** `stopYear`: the year the chart's run stops work, where it is a date but not the answer's own
    *  (`TableMeta.enteredStop`): one line then says how the plan spends and when it stops. */
   analysisStylePlan: (rule: string, track: SpendTrack = 'full', stopYear: number | null = null): string =>
     `This chart draws your plan ${spendingOn(track)}, without ${rule}${stopYear === null ? '' : `, with work stopping in ${stopYear}`}.`,
-  /** The same over Confidence's two charts of your plan, the fan and the run-out share under it (U11 round 1, D2: the
-   *  shared lead covers the run-out count, never the fan's balances). The working route draws the fan alone, whose own note
+  /** The same over Confidence's two charts of your plan, the fan and the run-out share under it (U11 round 1, D2), which
+   *  stand under a lead whose count is read with the rule. The working route draws the fan alone, whose own note
    *  says it ({@link fanWithoutStyle}), so this one is never on the essentials' track. */
   confidenceStylePlan: (rule: string): string => `These charts draw your plan ${spendingOn('full')}, without ${rule}.`,
   /** The comparing tabs: a pair that differs in its spending style AND another lever. The change of style shows no

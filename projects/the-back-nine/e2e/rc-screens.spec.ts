@@ -5,7 +5,7 @@ import { copy, slots, workingCostExtras, type StyledPriceForm, type StyledShare,
 import { NAME_CEILING } from '../src/shared/nameBounds'
 import { headlineReserve, headlineWords, type HeadlineContext } from '../src/ui/headlineWords'
 import { headlineReadingFor, type HeadlineReading } from '../src/ui/workbench/whatIfRun'
-import { STYLED_ENTERED, STYLED_RETIRED, STYLED_WORKING } from '../src/ui/__tests__/styledAnswers'
+import { RETIRED_SAID, STYLED_ENTERED, STYLED_RETIRED, STYLED_WORKING } from '../src/ui/__tests__/styledAnswers'
 import { navModules } from '../src/ui/shell/routes'
 import { ENGINE_PRICING_LEDGER } from '../src/engine/pricingVersion'
 import { DEV_SEEDS, DEV_VAULT_PASSPHRASE as DEV_PASSPHRASE, SEED_BUILD_YEAR } from '../src/ui/devSeeds'
@@ -1025,37 +1025,55 @@ test.describe(`Gap 9's U7 · the spending rule on Probability at his window (${R
     await assertOneVisibleCaveat(page, REAL.height)
   })
 
-  // The pilot's S9 ruling: past the phone tier the "where" clause and the re-figuring line share ONE seat on the values-note
-  // row, so a re-figure starting changes neither the row's height nor the panel's top (measured before the ruling: both
-  // on the row wrapped the tabs under it, +36.3 px at his window). A REAL re-figure, not a plant: `?preview=refiguring`
-  // holds every run after the first final, and one engine-input edit through Settings (`editThroughSettings`) raises the
-  // flag over the old answer, as the held re-figuring arms below do.
-  test('?seed=floorceiling: a re-figure starting moves neither the folder-tab row nor the panel; the re-figuring line takes the where clause’s seat', async ({ page }) => {
+  // On a plan that holds a spending style the folder tabs' row carries what the style costs, so past the phone tier the
+  // re-figuring line stands beside the page's title, in the title's own height: a re-figure starting moves nothing and
+  // hides nothing (both on the row would wrap the tabs under it, +36.3 px at his window). A REAL re-figure, not a plant:
+  // `?preview=refiguring` holds every run after the first final, and one engine-input edit through Settings
+  // (`editThroughSettings`) raises the flag over the old answer, as the held re-figuring arms below do.
+  test('?seed=floorceiling: a re-figure starting moves neither the answer, the folder-tab row nor the panel, and hides no price; its line stands on one line beside the page’s title', async ({ page }) => {
     test.setTimeout(FINAL_TIER_MS + 120_000)
     await page.goto('/?preview=refiguring&seed=floorceiling')
     await expect(page.locator(SETTLED_RESULT), 'floorceiling: the preview never settled').toBeAttached({ timeout: FINAL_TIER_MS })
     await toProbability(page, 'floorceiling')
-    const where = page.locator('[data-intro-where]')
-    await expect(where, 'settled: the where clause is on the row').toBeVisible()
-    await expect(page.locator('[data-intro-eyebrow]').filter({ visible: true }), 'settled: no re-figuring line').toHaveCount(0)
+    const price = page.locator('[data-intro-price]').filter({ visible: true })
+    const line = page.locator('[data-intro-eyebrow]').filter({ visible: true })
+    await expect(price, 'settled: the price stands once, on the row').toHaveText(RETIRED_SAID.higherFloorCeiling.row!)
+    await expect(line, 'settled: no re-figuring line').toHaveCount(0)
     const read = () =>
       page.evaluate(() => {
         const row = document.querySelector('[role="tablist"]')!.parentElement!
-        return { row: row.getBoundingClientRect().height, panelTop: document.querySelector('[role="tabpanel"]')!.getBoundingClientRect().top + window.scrollY }
+        const heading = document.querySelector('[data-screen="analysis"] h1')!
+        const words = document.createRange()
+        words.selectNodeContents(heading)
+        const shown = [...document.querySelectorAll('[data-intro-eyebrow]')].find((e) => e.getClientRects().length > 0)
+        const said = document.createRange()
+        if (shown !== undefined) said.selectNodeContents(shown)
+        const box = (r: DOMRect) => ({ left: r.left, right: r.right, top: r.top, bottom: r.bottom })
+        return {
+          row: row.getBoundingClientRect().height,
+          panelTop: document.querySelector('[role="tabpanel"]')!.getBoundingClientRect().top + window.scrollY,
+          leadTop: document.querySelector('[data-intro-lead]')!.getBoundingClientRect().top + window.scrollY,
+          heading: { ...box(heading.getBoundingClientRect()), right: words.getBoundingClientRect().right },
+          line: shown === undefined ? null : { ...box(said.getBoundingClientRect()), lines: new Set([...said.getClientRects()].map((r) => Math.round(r.top))).size, onRow: row.contains(shown) },
+        }
       })
     const settled = await read()
     await editThroughSettings(page, 'retirement')
     await expect(page.locator('main.result[data-answer-refiguring]'), 'the edit raised no re-figuring flag').toBeAttached({ timeout: 30_000 })
     await settleLayout(page)
     const refiguring = await read()
-    console.log(`[u7-s9] settled ${JSON.stringify(settled)}, re-figuring ${JSON.stringify(refiguring)}`)
+    console.log(`[headline-refigure] settled ${JSON.stringify(settled)}, re-figuring ${JSON.stringify(refiguring)}`)
     await expectStillHeld(page)
-    const line = page.locator('[data-intro-eyebrow]').filter({ visible: true })
-    await expect(line, 'the re-figuring line shows, on the row').toHaveCount(1)
+    await expect(line, 'the re-figuring line shows once').toHaveCount(1)
     await expect(line).toHaveText(copy.answerRefiguringVerdict)
-    await expect(where, 'the where clause yields its seat while the re-figure runs').toBeHidden()
-    expect(Math.abs(refiguring.row - settled.row), 'the folder-tab row’s height moved').toBeLessThanOrEqual(0.5)
-    expect(Math.abs(refiguring.panelTop - settled.panelTop), 'the panel’s top moved').toBeLessThanOrEqual(0.5)
+    await expect(price, 'the price stays visible for the length of the run').toHaveText(RETIRED_SAID.higherFloorCeiling.row!)
+    const seat = refiguring.line!
+    expect(seat.onRow, 'off the folder tabs’ row').toBe(false)
+    expect(seat.lines, 'one line').toBe(1)
+    expect(seat.left, 'clear of the heading’s words').toBeGreaterThan(refiguring.heading.right)
+    expect(seat.top, 'inside the title’s own height').toBeGreaterThanOrEqual(refiguring.heading.top)
+    expect(seat.bottom, 'inside the title’s own height').toBeLessThanOrEqual(refiguring.heading.bottom)
+    for (const k of ['row', 'panelTop', 'leadTop'] as const) expect(Math.abs(refiguring[k] - settled[k]), `${k} moved`).toBeLessThanOrEqual(0.5)
   })
 })
 
@@ -1069,8 +1087,9 @@ interface HeadlinePlant {
   readonly words: string
 }
 
-const ON_TABS: HeadlineContext = { host: { kind: 'tabs', tab: 'probability', planHalf: true }, planClockYears: 0 }
-const OFF_PROBABILITY: HeadlineContext = { host: { kind: 'tabs', tab: 'other', planHalf: false }, planClockYears: 0 }
+const ON_TABS: HeadlineContext = { host: { kind: 'tabs', tab: 'probability', planHalf: 'right' }, planClockYears: 0 }
+const ON_LEFT: HeadlineContext = { host: { kind: 'tabs', tab: 'probability', planHalf: 'left' }, planClockYears: 0 }
+const OFF_PROBABILITY: HeadlineContext = { host: { kind: 'tabs', tab: 'other', planHalf: 'none' }, planClockYears: 0 }
 
 function headlinePlants(): readonly HeadlinePlant[] {
   const out: HeadlinePlant[] = []
@@ -1093,6 +1112,7 @@ function headlinePlants(): readonly HeadlinePlant[] {
       }
     }
     plant(f.name, ON_TABS, headlineWords)
+    plant(`${f.name}, your plan on the left half`, ON_LEFT, headlineWords)
     plant(`${f.name}, off Probability`, OFF_PROBABILITY, headlineWords)
     plant(`${f.name}, at its widest`, ON_TABS, headlineReserve)
     // The strip names nobody (S2): the longest names the app takes change no word of it.
@@ -1119,9 +1139,20 @@ function headlinePlants(): readonly HeadlinePlant[] {
   ]
   for (const [who, form] of forms) add('row', `${who}, at its widest`, slots.styledPrice(form, 'row'))
   for (const rule of [copy.spendStyleGuardrails, copy.spendStyleFloorCeiling]) {
-    for (const at of ['elsewhere', 'noHalf'] as const) add('row', `${rule}, no price owed`, slots.probabilityRuleSpendingWhere(rule, at))
-    add('row', `${rule}, no price owed`, slots.styledSpendingUnderRing(rule))
+    for (const at of ['elsewhere', 'noHalf', 'noHalfHere'] as const) add('row', `${rule}, no price owed`, slots.probabilityRuleSpendingWhere(rule, at))
+    for (const half of ['right', 'left'] as const) add('row', `${rule}, no price owed`, slots.styledSpendingUnderRing(rule, half))
     for (const here of [true, false]) add('row', `${rule}, not worked out`, slots.probabilityRuleWhereNoHalf(rule, here))
+    for (const why of [copy.styledWhyTab, copy.styledWhyRing, copy.styledWhyLeftRing, copy.styledWhyHere]) add('row', 'not worked out', why)
+    // Still working: where your plan's date with the style is, each kind at each place it can stand.
+    const stopping = slots.probabilityRuleDateAtStopping(2035)
+    const short = [copy.probabilityRuleDateAtTop, copy.probabilityRuleDateAtTab, copy.probabilityRuleDateAtChart]
+    for (const [kind, places] of [
+      ['date', [stopping, copy.probabilityRuleDateAtNearest, ...short]],
+      ['later', [stopping, copy.probabilityRuleDateAtTab, copy.probabilityRuleDateAtChart]],
+      ['none', [stopping, copy.probabilityRuleDateAtTab, copy.probabilityRuleDateAtChart]],
+      ['neither', short],
+      ['unread', short],
+    ] as const) for (const at of places) add('row', `${rule}, where its date is (${kind})`, slots.probabilityRuleDateWhere(rule, kind, at))
     const ahead = { kind: 'ahead', claim: slots.dateInYearsAnchored(10, 2036) } as const
     for (const without of [{ kind: 'same' }, { kind: 'other', date: slots.probabilityRuleDateAround(2035) }, { kind: 'none', windowYears: 10 }] as const) add('lead', `${rule}, a date ahead`, slots.styledDateLead(ahead, rule, null, without))
     for (const kind of ['now', 'past'] as const) add('lead', `${rule}, a date ${kind}`, slots.styledDateLead({ kind, year: 2033 }, rule, null, { kind: 'other', date: slots.probabilityRuleDateAround(2035) }))
@@ -1142,8 +1173,8 @@ function withLongNames(r: HeadlineReading): HeadlineReading {
 
 test.describe(`The headline on the spending style · its words in the Analysis tabs' own seats (${REAL.width}×${REAL.height} @ ${REAL_DPR}dpr, compact mode)`, () => {
   test.use({ viewport: REAL, deviceScaleFactor: REAL_DPR })
-  // No page prints these words yet, so they are set in the elements that will hold them, on one settled page, and put back.
-  // A lead is one line, and so is the price under a date; a price beside the folder tabs leaves them on their row (a longer one wraps them, and the panel,
+  // One household's words stand on the page as it settles; every other household's are set in those same elements, read, and
+  // the page's own put back. A lead is one line, and so is the price under a date; a price beside the folder tabs leaves them on their row (a longer one wraps them, and the panel,
   // the rings and the caveat drop by 36 px). Every width is printed with its box, so a run on ubuntu says what it read.
   test('?seed=floorceiling: every composed headline lead and every price under a date holds its line, every price beside the folder tabs leaves the row as it is, and each prints its width', async ({ page }) => {
     test.setTimeout(FINAL_TIER_MS + 120_000)
@@ -1152,7 +1183,7 @@ test.describe(`The headline on the spending style · its words in the Analysis t
     const read = await page.evaluate((all) => {
       const lead = document.querySelector<HTMLElement>('[data-intro-lead]')!
       const shown = lead.querySelector<HTMLElement>(':scope > span:not([aria-hidden])') ?? lead
-      const where = document.querySelector<HTMLElement>('[data-intro-where]')!
+      const beside = [...document.querySelectorAll<HTMLElement>('[data-intro-price]')].find((e) => e.getClientRects().length > 0)!
       const row = document.querySelector('[role="tablist"]')!.parentElement!
       // The line under the lead, in the intro's own element for one (`Analysis.tsx`'s `intro.lines`).
       const line = document.createElement('p')
@@ -1176,13 +1207,13 @@ test.describe(`The headline on the spending style · its words in the Analysis t
       let [fits, wraps] = [0, row.getBoundingClientRect().width]
       while (wraps - fits > 0.05) {
         const mid = (fits + wraps) / 2
-        where.style.minWidth = `${mid}px`
+        beside.style.minWidth = `${mid}px`
         if (row.getBoundingClientRect().height > rowHeight + 0.5) wraps = mid
         else fits = mid
       }
-      where.style.minWidth = ''
-      const own = { lead: shown.textContent, where: where.textContent }
-      const seat = { lead: shown, row: where, line }
+      beside.style.minWidth = ''
+      const own = { lead: shown.textContent, row: beside.textContent }
+      const seat = { lead: shown, row: beside, line }
       // The intro is as wide as its words until they fill the column, so its box is read with more words than it holds.
       const filled = (el: HTMLElement): number => {
         const was = el.textContent
@@ -1197,12 +1228,13 @@ test.describe(`The headline on the spending style · its words in the Analysis t
         el.textContent = p.words
         const w = { ...p, width: natural(el), box: box[p.seat], lines: lines(el), moved: row.getBoundingClientRect().height - rowHeight }
         if (p.seat === 'line') line.textContent = ''
-        else el.textContent = p.seat === 'lead' ? own.lead : own.where
+        else el.textContent = own[p.seat]
         return w
       })
       line.remove()
-      return { widths, face: getComputedStyle(where).fontFamily, restored: shown.textContent === own.lead && where.textContent === own.where && Math.abs(row.getBoundingClientRect().height - rowHeight) < 0.5 }
+      return { own, widths, face: getComputedStyle(beside).fontFamily, restored: shown.textContent === own.lead && beside.textContent === own.row && Math.abs(row.getBoundingClientRect().height - rowHeight) < 0.5 }
     }, plants)
+    expect(read.own, 'the words this household’s page prints, as they were typed from its recorded run').toEqual(RETIRED_SAID.higherFloorCeiling)
     expect(read.face, 'measured in the page’s own face').toContain('Figtree')
     expect(read.restored, 'the page’s own words are back').toBe(true)
     const px = (n: number): string => n.toFixed(1)
@@ -8171,8 +8203,10 @@ const STILL_WORKING_PAIR = new RegExp(
  *  antialiasing and the pixel Highcharts snaps a column to; each column's 1 px page-coloured edge is read as drawn (its
  *  fill shows from half a pixel under its reading), and a tip under a line's stroke from the stroke's foot (the line is
  *  drawn over the bars, as ruled). The old halo moved a tip within 3 px above a line by 3 to 6 px (`budgetguardrails`'
- *  rough 123% bar, 2 px over the cut line at his window: planted once and seen red). Decoded in the page (a data URL into
- *  a canvas), so no image library is needed. */
+ *  rough 123% bar, 2 px over the cut line at his window: planted once and seen red). The picture starts on the whole pixel
+ *  the chart's box starts in, so the fraction of a pixel the box sits below it is taken off every painted row: without
+ *  that, a line of words added above the chart moved this reading by up to a pixel. Decoded in the page (a data URL into a
+ *  canvas), so no image library is needed. */
 async function assertRuleCheckPainted(page: Page, who: string): Promise<void> {
   const chart = page.locator('[data-chart="rd-rule-check"]')
   await chart.scrollIntoViewIfNeeded()
@@ -8191,7 +8225,8 @@ async function assertRuleCheckPainted(page: Page, who: string): Promise<void> {
       const r = p.getBoundingClientRect()
       return { left: r.left - box.left, right: r.right - box.left, cy: r.top + r.height / 2 - box.top, half: Number.parseFloat(getComputedStyle(p).strokeWidth) / 2 }
     })
-    return { width: box.width, plotTop: plot.top - box.top, plotBottom: plot.bottom - box.top, plotHeight: plot.height, ticks, bars, lines }
+    const onPage = box.top + window.scrollY
+    return { width: box.width, below: onPage - Math.floor(onPage), plotTop: plot.top - box.top, plotBottom: plot.bottom - box.top, plotHeight: plot.height, ticks, bars, lines }
   })
   const png = await chart.screenshot()
   const painted = await page.evaluate(
@@ -8223,7 +8258,7 @@ async function assertRuleCheckPainted(page: Page, who: string): Promise<void> {
               break
             }
           }
-        return { label: b.label, top: top === null ? null : top / scale, left: b.left, right: b.right, why: '' }
+        return { label: b.label, top: top === null ? null : top / scale - g.below, left: b.left, right: b.right, why: '' }
       })
     },
     { b64: png.toString('base64'), g: geo },
@@ -10024,8 +10059,9 @@ test.describe(`The what-if rules line at his window (${REAL.width}×${REAL.heigh
 
 // ── Gap 9's U9 · R23's line on every screen that stays on spending as entered (b9-98) ─────────────────────────────────
 // docs/plans/features/reacting-spending-build-spec.md, R23 and U9. On the two all-retired rule seeds at his window each page
-// that draws a run (Snapshot's ring card, Cash Flows, Social Security, Stress Test, Health Care, Tax → Calibration) shows
-// the one line naming the rule and the place, visible and unclipped; on `retired` (no style) none does. The vault plant
+// that draws a run (Cash Flows, Social Security, Stress Test, Health Care, Tax → Calibration) shows the one line naming the
+// rule and the place, visible and unclipped; Snapshot's ring and the answer pinned over Cash Flows read the rule and give
+// its price, so the line on those two leaves that answer out; on `retired` (no style) none shows. The vault plant
 // `recbudgetguardrails` lands on Probability's Recommended half, which reads with the plan's own rule as a kept what-if
 // does, under it that its ranking left the rule out; Apply opens on that reading. Still working
 // (`dateguardrails`): Snapshot's line names the date's place, and Odds by stop year's notes say each bar is as entered.
@@ -10069,17 +10105,22 @@ test.describe(`Gap 9's U9 · R23's line at his window (${REAL.width}×${REAL.hei
     ['budgetguardrails', copy.spendStyleGuardrails],
     ['floorceiling', copy.spendStyleFloorCeiling],
   ] as const) {
-    test(`?seed=${seed}: Snapshot's ring card and each page that draws a run show the line naming ${rule} and the place; Snapshot's caveat in frame`, async ({ page }) => {
+    test(`?seed=${seed}: under Snapshot's ring, which reads ${rule}, both counts, what it costs and the line on every other figure, the caveat in frame; each page that draws a run without ${rule} says so, Cash Flows leaving its pinned answer out`, async ({ page }) => {
       test.setTimeout(FINAL_TIER_MS + 240_000)
       await gotoSeedFinal(page, seed)
-      const where = slots.ruleScopePlanWhere(rule, true)
       // After R23's reason, one pointer carries the rule's costs and your plan's reading (U10's small read, O-W5); Cash
-      // Flows' table reason keeps the plain pointer.
+      // Flows' pinned answer has given the count and the price, so its pointer is what the rule does to spending.
       const costsWhere = slots.ruleScopeCostsWhere(rule, { kind: 'reading', details: true, costs: true })
-      const snap = page.locator('[data-ring-card] [data-rule-scope]')
+      const household = { budgetguardrails: STYLED_RETIRED.higher, floorceiling: STYLED_RETIRED.higherFloorCeiling }[seed]
+      const card = page.locator('[data-ring-card]')
+      await expect(card.locator('[data-ring-reading]'), `${seed}: the ring reads the count with ${rule}`).toContainText(household.expect.count === '9 of 10' ? copy.outcomeOnTrack : copy.styledTopWord)
+      await assertRuleLineShown(page, card.locator('[data-ring-basis]'), `${seed} Snapshot, both counts`)
+      await expect(card.locator('[data-ring-basis]')).toHaveText(`With your ${rule}, the money lasts in ${household.expect.count} futures. Without it, in ${household.expect.without}.`)
+      await assertRuleLineShown(page, card.locator('[data-ring-price]'), `${seed} Snapshot, the price`)
+      await expect(card.locator('[data-ring-price]')).toHaveText(household.expect.price)
+      const snap = card.locator('[data-rule-scope]')
       await assertRuleLineShown(page, snap, `${seed} Snapshot`)
-      await expect(snap).toContainText(`Every figure on this page uses spending as entered, without ${rule}`)
-      await expect(snap).toContainText(costsWhere)
+      await expect(snap).toHaveText(`Every other figure on this page uses spending as entered, without ${rule}.`)
       await page.evaluate(() => window.scrollTo(0, 0))
       await settleLayout(page)
       await assertOneVisibleCaveat(page, REAL.height)
@@ -10092,7 +10133,13 @@ test.describe(`Gap 9's U9 · R23's line at his window (${REAL.width}×${REAL.hei
           await expect(page.locator('main.result').getByText(/spending as entered, without/), `${seed} ${stop.name}: no line on the settled view`).toHaveCount(0)
           continue
         }
-        await assertRuleLineShown(page, page.locator('main.result').getByText(slots.ruleScopePlan(rule, stop.why === true ? costsWhere : where, stop.why), { exact: true }), `${seed} ${stop.name}`)
+        const said = stop.why === true ? slots.ruleScopePlan(rule, costsWhere, true) : slots.ruleScopePlan(rule, slots.ruleScopeSpendingWhere(rule), 'table', true)
+        await assertRuleLineShown(page, page.locator('main.result').getByText(said, { exact: true }), `${seed} ${stop.name}`)
+        if (stop.why === 'table') {
+          const price = page.locator('[data-cash-flows-intro] [data-pinned-price]')
+          await assertRuleLineShown(page, price, `${seed} ${stop.name}, the pinned price`)
+          await expect(price).toHaveText(household.expect.price)
+        }
       }
     })
   }

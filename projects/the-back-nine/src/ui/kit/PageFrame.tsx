@@ -45,6 +45,11 @@ export interface PageFrameProps<Id extends string> {
   readonly title: string
   /** The title's ref: the shell moves focus to a page's heading on arrival (it announces the page). */
   readonly headingRef?: Ref<HTMLHeadingElement>
+  /** Words beside the title, past the phone tier, outside the heading's own text: a line that comes and goes while the
+   *  page stays still (it stands in the title's own height: one line on a laptop, and two at most below that seam, centred
+   *  on the taller title there). The title keeps its place in the tree with and without it, so a heading that holds focus
+   *  keeps it. On the phone the slot is not drawn: the caller seats its words in the flow. */
+  readonly titleNote?: ReactNode
   readonly intro?: ReactNode
   readonly headAction?: ReactNode
   readonly tabs?: PageFrameTabs<Id>
@@ -79,6 +84,7 @@ const HANDLED_PANEL = 'pb-8 compact:pt-6 compact:pb-6'
 export function PageFrame<Id extends string>({
   title,
   headingRef,
+  titleNote,
   intro,
   headAction,
   tabs,
@@ -144,11 +150,12 @@ export function PageFrame<Id extends string>({
   return (
     <div className={cn('rc-root mx-auto flex w-full max-w-[90rem] flex-col px-4 py-6 wide:px-10 wide:py-10 compact:py-5', className)}>
       <header className="mb-6 flex flex-col gap-4 wide:flex-row wide:items-start wide:justify-between compact:mb-3">
-        <div className="flex min-w-0 flex-col gap-2 compact:gap-1">
+        <div className={titleNote === undefined ? 'flex min-w-0 flex-col gap-2 compact:gap-1' : 'flex min-w-0 flex-col gap-2 wide:grid wide:grid-cols-[auto_1fr] wide:items-center laptop:items-baseline compact:gap-1'}>
           <h1 ref={headingRef} tabIndex={-1} className="text-page-title font-regular text-plum outline-none compact:text-step-title">
             {title}
           </h1>
-          {intro !== undefined ? <div className="max-w-[72rem] text-intro text-stone-600">{intro}</div> : null}
+          {titleNote !== undefined ? <div className="hidden pl-4 wide:block">{titleNote}</div> : null}
+          {intro !== undefined ? <div className={titleNote === undefined ? 'max-w-[72rem] text-intro text-stone-600' : 'max-w-[72rem] text-intro text-stone-600 wide:col-span-2'}>{intro}</div> : null}
         </div>
         {headAction !== undefined ? <div className="shrink-0">{headAction}</div> : null}
       </header>

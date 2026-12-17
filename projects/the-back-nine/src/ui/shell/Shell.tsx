@@ -646,15 +646,16 @@ export default function Shell({
   }, [wantsRule, runKey, ruleLanes])
 
   // The new answer's words, spoken when they change and the answer is not being worked out again (the date route's
-  // final lands with no refiguring edge, so the lead's text is the key; the U8 review's C12).
-  const lead = pinnedLines(snapshot, wallCalendarYear).lead
-  const prevLead = useRef(lead)
+  // final lands with no refiguring edge, so the words are the key; the U8 review's C12). `spoken`, never the lead alone: on
+  // a plan whose count is read with a spending style the price is said with it, and a new price under the same count is a
+  // new answer.
+  const { spoken } = pinnedLines(snapshot, wallCalendarYear)
+  const prevSpoken = useRef(spoken)
   useEffect(() => {
-    const prev = prevLead.current
-    if (snapshot.refiguring || lead === prev) return
-    prevLead.current = lead
-    announcer.announce(lead)
-  }, [lead, snapshot.refiguring, announcer])
+    if (snapshot.refiguring || spoken === prevSpoken.current) return
+    prevSpoken.current = spoken
+    announcer.announce(spoken)
+  }, [spoken, snapshot.refiguring, announcer])
 
   // ── The plan's facts as they stand (the live draft) ────────────────────────────────────────────────────────────
   const { draft } = snapshot
@@ -955,9 +956,8 @@ export default function Shell({
   }, [spendState, spendLine, screen, announcer])
   // The spending rule's reading, spoken once as it lands (gap 9's U7, R11): per side, only the side whose OWN reading went
   // from in flight (null) to landed (its row and its caption's first sentence), on the Probability tab; never a reading
-  // already there on arrival, never the other side's, never again on a re-render. On the retired route the plan's own
-  // reading lands with the answer, whose pinned lead the announcer above speaks (since gap 9's U9 in the Analysis lead's
-  // own as-entered form, `pinnedLines`: it names the rule, and the rule's reading is spoken only when it lands later). On the
+  // already there on arrival, never the other side's, never again on a re-render. On the retired route these are the
+  // what-ifs' alone: your plan's own reading is the main answer's, which the announcer above speaks with its price. On the
   // date route the plan's rule date lands with the final tier, in the same commit as the lead's announcement, and this
   // write replaces that one (`createAnnouncer` sets the region's text), so its words carry the page's lead themselves
   // (`probabilityView`'s `dateSpoken`).
@@ -1074,11 +1074,13 @@ export default function Shell({
       label: copy.workbenchPinnedLabel,
       ...(lines.status !== undefined ? { status: lines.status } : {}),
       lead: lines.lead,
+      price: lines.price,
       ...(lines.second !== undefined ? { second: lines.second } : {}),
       // A plan that owes a fact: its names as doors, read off the live draft the doors open on.
       ...(missing !== undefined ? { missing } : {}),
       reserveStatuses: [copy.workbenchPinnedRefiguring, copy.answerProvisionalTag],
       reserveLeads: reserve.leads,
+      reservePrices: reserve.prices,
       reserveSeconds: snapshot.answer.kind === 'date' ? reserve.seconds : [],
     }
   }, [screen, snapshot, wallCalendarYear, readOnly])
@@ -1374,10 +1376,7 @@ export default function Shell({
       recommendedHeirs: (prob.picker.value === 'recommended' || prob.comparedPicker.value === 'recommended') && recommendation?.record.goal === 'leave-more',
     }
   }, [trayTab, analysisTab, prob, committedAnswer, snapshot.draft, rightBundle, snapshot.draft.startCalendarYear, snapshot.refiguring, run, results, ruleResults, analysisFuture, right.view, whatIf.shown, whatIf.view, display.timeAxis, notes.statePricedNote, notes.planClock, readOnly, planFans, recommendation])
-  // Retirement Details' view, composed once: its panel draws it, and the page's "where" clause reads whether it shows your
-  // plan's own rule chart (U10's second read, B-W4: that clause then drops its pointer at the menu whose chart is open).
   const rdView = runsInput !== null && screen === 'retirement-details' ? retirementDetailsView({ ...runsInput, chart: rdChart }) : null
-  const planRuleChartOpen = rdView !== null && rdView.chart.startsWith('rule:') && (rdView.chart === 'rule:compared' ? runsInput?.compared.plan : runsInput?.alternative?.plan) === true
   // The panel takes the page's one R13 caveat from Analysis, which owns it (`Analysis.tsx`'s `runs`).
   const runsPanel = ((): ((caveat: ReactNode) => ReactNode) | undefined => {
     if (runsInput === null) return undefined
@@ -2120,7 +2119,6 @@ export default function Shell({
               handle={{ label: copy.trayHandle, open: trayOpen, onOpenChange: setTrayOpen, controls: trayId }}
               {...(tray !== undefined ? { tray } : {})}
               {...(runsPanel !== undefined ? { runs: runsPanel } : {})}
-              planRuleChartOpen={planRuleChartOpen}
             />
             {planListDrawer}
           </>

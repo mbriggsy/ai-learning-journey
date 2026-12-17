@@ -45,6 +45,9 @@ export interface SnapshotProps {
 
 const FAN_HEIGHT = 300
 
+/** The price's id, which the ring's group is described by: a count bought with lower spending is never heard without it. */
+const RING_PRICE_ID = 'snapshot-ring-price'
+
 // Highcharts rides its own chunk, loaded when a fan first draws: the shell's other pages never pay for it, and a page
 // with no fan to draw (a pending answer, a $0 portfolio) never evaluates it.
 const FanChart = lazy(() => import('@viz/charts/FanChart').then((m) => ({ default: m.FanChart })))
@@ -115,7 +118,7 @@ export function Snapshot({ view, headingRef, doors, strategies, onKeep, onTry, o
                       </p>
                     ))
                   : null}
-                <div role="group" aria-label={ring.title} aria-describedby={verdictDescribedBy()} className="flex flex-col items-center gap-2" data-ring-reading="">
+                <div role="group" aria-label={ring.title} aria-describedby={verdictDescribedBy(ring.price !== null ? RING_PRICE_ID : undefined)} className="flex flex-col items-center gap-2" data-ring-reading="">
                   <Ring
                     value={r.kind === 'reading' ? r.face.arc : undefined}
                     {...(r.kind === 'reading' && r.face.centre !== undefined ? { centre: r.face.centre } : {})}
@@ -132,7 +135,23 @@ export function Snapshot({ view, headingRef, doors, strategies, onKeep, onTry, o
                       {ring.closeToLine}
                     </p>
                   ) : null}
+                  {/* The ring reads the household's spending style: that count beside the one without it. */}
+                  {ring.basis !== null ? (
+                    <p className="text-label text-stone-900" data-ring-basis="">
+                      {ring.basis}
+                    </p>
+                  ) : null}
                 </div>
+                {ring.price !== null ? (
+                  <p id={RING_PRICE_ID} className="text-label text-stone-900" data-ring-price="">
+                    {ring.price}
+                  </p>
+                ) : null}
+                {ring.unread !== null ? (
+                  <p className="text-label text-stone-600" data-ring-unread="">
+                    {ring.unread}
+                  </p>
+                ) : null}
               </>
             ) : null}
             {r.kind === 'pending' ? <Ring value={undefined} caption={copy.workbenchPinnedWorking} /> : null}

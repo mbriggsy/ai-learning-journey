@@ -11,7 +11,8 @@
  * Some browsers also keep a failed module load for the whole visit (whatwg/html#10327), so after a retry has failed
  * too the remedy becomes a page reload, the one action that can succeed there (insight 054). The reload sits behind
  * IntakeApp's leave guard, which asks first when anything is unsaved. On every failure the answer stays readable: its
- * lead is printed on the failure page itself (U25's rule). Since RC4 the shell is the home, so there is no answer page
+ * lead, and the price that lead owes, are printed on the failure page itself (U25's rule). Since RC4 the shell is the
+ * home, so there is no answer page
  * behind it to go back to: the failure page offers the retry (then the reload) alone.
  *
  * This file rides the intake chunk and imports no stylesheet (a sheet shared with the intake chunk would move its place
@@ -69,6 +70,11 @@ class ShellBoundary extends Component<BoundaryProps, { readonly failed: boolean 
             {copy.workbenchPinnedLabel}
           </p>
           <p className="text-body font-semibold text-stone-900">{answer.lead}</p>
+          {answer.price !== null && (
+            <p className="text-label text-stone-900" data-pinned-price="">
+              {answer.price}
+            </p>
+          )}
           {answer.second !== undefined && <p className="text-label text-stone-600">{answer.second}</p>}
         </section>
         <div className="flex flex-wrap items-center gap-4">

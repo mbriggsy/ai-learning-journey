@@ -8,6 +8,11 @@
 > (a lower count carries no figure) for two surfaces only: the shared Analysis lead and Snapshot's ring card. **This file
 > is the builder's source**: the ruling in short, the measurement, the chair's verdict whole, and what the red team broke.
 
+> **Superseded on both its surfaces, 2026-12-17.** All retired, the shared lead and Snapshot's ring card now read the plan WITH the style at every count
+> ([`spending-rule-council-headline.md`](spending-rule-council-headline.md), LEAD and SNAPSHOT; built by the headline plan's U5), so the lead and Snapshot sentences
+> below no longer print. What still binds: a lower count gives its size and its own grade, the outcome stands between a grade and a number, it is always "your"
+> style, and no line says a lower count buys nothing (measured false).
+
 ## The words as they stand (2026-12-16, the pilot, on nine more cold reads; no third sitting)
 
 - **The lead:** "On the line: 7 of 10 futures your plan covers with spending as entered. With your Guardrails, off track: the money lasts in 4 of 10."

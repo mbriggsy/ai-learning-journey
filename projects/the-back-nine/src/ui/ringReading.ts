@@ -1,7 +1,8 @@
 /**
  * src/ui/ringReading.ts: the ONE composer every ring reads (plan docs/plans/6-rightcapital-ui-plan.md, 4.0 "The ring";
- * RC3). It turns a many-futures reading (the plan's, through `planReadingFor`, or a what-if's) into the ring's face, and
- * an elevated answer (`selectElevatedAnswer`) into the ring card's view. Pure; every word through `copy.ts`'s slots.
+ * RC3). It turns a many-futures reading (the plan's as entered, `planReadingFor`; the headline's, read with the household's
+ * spending style, `headlineReadingFor`; or a what-if's) into the ring's face, and an elevated answer
+ * (`selectElevatedAnswer`) into the ring card's view. Pure; every word through `copy.ts`'s slots.
  *
  * THE HONESTY LAWS IT HOLDS (insight 089, and insight 048: an honesty rule inline in a render is untested):
  * - the centre is never `${n} of 10`: a count below the ceiling is `slots.xOfTen`, the ceiling is the proportion
@@ -103,12 +104,14 @@ export type RingView =
   | { readonly kind: 'fallback' }
 
 /**
- * The ring card's view for the store's answer. `plan` is `planReadingFor(snapshot.answer)` (the one plan reading);
- * `anchor` is the plan clock (`planClockAnchor`), which the date sentence and the stop year read.
+ * The ring card's view for the store's answer. `plan` is the reading its ring shows and `readWith` says how it was taken:
+ * the headline's own, with the household's spending style (`hostReadingFor`'s `ruled`), else the plan as entered
+ * (`planReadingFor`). `anchor` is the plan clock (`planClockAnchor`), which the date sentence and the stop year read.
  */
 export function ringReading(
   elevated: ElevatedAnswer,
   plan: WhatIfReading | null,
+  readWith: ReadWith,
   snapshot: Pick<MemoryModelSnapshot, 'answer'>,
   anchor: BandPlanClockAnchor,
 ): RingView {
@@ -119,7 +122,7 @@ export function ringReading(
   if (elevated.kind === 'spine' && view.kind === 'reading') {
     const eyebrow = view.refiguring === true ? copy.answerRefiguringVerdict : undefined
     if (plan === null) return { kind: 'no-reading', ...(eyebrow !== undefined ? { eyebrow } : {}) }
-    return { kind: 'reading', face: ringFace(plan, 'as-entered'), ...(eyebrow !== undefined ? { eyebrow } : {}) }
+    return { kind: 'reading', face: ringFace(plan, readWith), ...(eyebrow !== undefined ? { eyebrow } : {}) }
   }
   if (elevated.kind === 'date' && view.kind === 'dates') {
     const refiguring = view.refiguring === true
@@ -138,7 +141,7 @@ export function ringReading(
     const start = snapshot.answer.kind === 'date' ? snapshot.answer.draft.startCalendarYear : anchor.startCalendarYear
     if (plan === null || plan.kind !== 'offset') return { kind: 'no-reading', ...extra }
     const lines = plan.track === 'floor' && split.kind === 'split' ? [floorLineText(split, view.windowTopYears, anchor, refiguring)] : []
-    return { kind: 'reading', face: ringFace(plan, 'as-entered', start, anchor.yearsSincePlanBuilt), ...extra, ...(lines.length > 0 ? { lines } : {}) }
+    return { kind: 'reading', face: ringFace(plan, readWith, start, anchor.yearsSincePlanBuilt), ...extra, ...(lines.length > 0 ? { lines } : {}) }
   }
   return { kind: 'fallback' }
 }

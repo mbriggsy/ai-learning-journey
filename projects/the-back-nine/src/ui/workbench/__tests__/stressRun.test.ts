@@ -11,6 +11,8 @@ import type { MemoryModelSnapshot, ModelAnswer, ScenarioDraft } from '@store/mem
 import { DEV_SEEDS } from '../../devSeeds'
 import { createStressSlot, stressKey, stressPlan, stressPlanFacts, stressRunFor, type StressAsk, type StressRun } from '../stressRun'
 import { START_SETTINGS, STRESS_BAR_IDS, chosenStresses, stressAsks, stressOffers, useStress, type StressBarId } from '../useStress'
+import { readingCount } from '../../readingCount'
+import { STYLED_RETIRED } from '../../__tests__/styledAnswers'
 import { planReadingFor, whatIfSlotView, type CopySlotLanes } from '../whatIfRun'
 
 /**
@@ -129,6 +131,12 @@ describe('stressRunFor — every stress on the plan’s own futures', () => {
       }
     })
   }
+
+  it('a plan that holds a spending style: the plan’s side is its count WITHOUT the style, as every bar’s is', () => {
+    const { answer, expect: typed } = STYLED_RETIRED.higher
+    expect([typed.count, typed.without], '[non-vacuity] the two counts part').toEqual(['9 of 10', '7 of 10'])
+    expect(readingCount(runOf(stressRunFor(answer, 1, { kind: 'one', choice: SS })).plan)).toEqual({ n: 7, ceiling: false })
+  })
 
   it('the Social Security stress moves only the people’s benefit figures of the compiled run', () => {
     const answer = spine(DEV_SEEDS.health)

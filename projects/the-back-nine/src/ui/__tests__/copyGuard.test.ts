@@ -1734,8 +1734,6 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     probabilityRuleUnreadHold: slots.probabilityRuleUnreadHold('Guardrails'),
     probabilityRuleUnreadNoSavings: slots.probabilityRuleUnreadNoSavings('Floor and Ceiling'),
     probabilityRuleUnreadRing: slots.probabilityRuleUnreadRing('this what-if'),
-    probabilityLeadAsEntered: slots.probabilityLeadAsEntered('On track', '9 of 10', 'Floor and Ceiling'),
-    probabilityLeadAsEnteredLower: [slots.probabilityLeadAsEnteredLower('On the line', '7 of 10', 'Guardrails', { kind: 'count', count: '4 of 10', state: 'off track' }), ...([['about 14 in 100', false], ['fewer than 1 in 100', true]] as const).map(([more, few]) => slots.probabilityLeadAsEnteredLower('More than covered', 'better than 9 in 10', 'Floor and Ceiling', { kind: 'ceiling', state: 'on track', more, few }))].join(' '),
     // The headline on the spending style (S1 to S27): one sample per branch that prints its own words.
     styledLead: [
       slots.styledLead('On track', 'Guardrails', '9 of 10', { kind: 'differs', without: '7 of 10' }),
@@ -1752,7 +1750,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
       .join(' '),
     styledEarlierPrice: [slots.styledEarlierPrice(2029, STYLED_PRICE_FORMS[0]!, 'full'), slots.styledEarlierPrice(2026, STYLED_PRICE_FORMS[4]!, 'line')].join(' '),
     styledInYear: slots.styledInYear(2055),
-    styledSpendingUnderRing: slots.styledSpendingUnderRing('Floor and Ceiling'),
+    styledSpendingUnderRing: (['right', 'left'] as const).map((half) => slots.styledSpendingUnderRing('Floor and Ceiling', half)).join(' '),
     styledRow: slots.styledRow('Guardrails', '7 of 10'),
     styledDateLead: [
       slots.styledDateLead({ kind: 'ahead', claim: slots.dateInYearsAnchored(7, 2033) }, 'Guardrails', null, { kind: 'other', date: 'around 2035' }),
@@ -1769,13 +1767,8 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     styledEarlierWithout: [slots.styledEarlierWithout('Guardrails', '4 of 10', null), slots.styledEarlierWithout('Guardrails', slots.xOfTenAtCeiling(), 2026)].join(' '),
     styledEarlierCause: slots.styledEarlierCause('Floor and Ceiling'),
     styledYearList: [slots.styledYearList([2031, 2032, 2034], 'and'), slots.styledYearList([2029, 2030, 2031, 2032, 2034], 'or')].join(' '),
-    probabilityRuleWhere: slots.probabilityRuleWhere('Guardrails'),
-    probabilityRuleSpendingWhere: (['elsewhere', 'noHalf', 'details', 'detailsOpen'] as const).map((at) => slots.probabilityRuleSpendingWhere('Floor and Ceiling', at)).join(' '),
-    probabilityRuleWhereDetails: slots.probabilityRuleWhereDetails('Floor and Ceiling'),
-    probabilityRuleWhereHereLeft: slots.probabilityRuleWhereHereLeft('Floor and Ceiling'),
+    probabilityRuleSpendingWhere: (['elsewhere', 'noHalf', 'noHalfHere'] as const).map((at) => slots.probabilityRuleSpendingWhere('Floor and Ceiling', at)).join(' '),
     probabilityRuleWhereNoHalf: [slots.probabilityRuleWhereNoHalf('Guardrails', true), slots.probabilityRuleWhereNoHalf('Floor and Ceiling', false)].join(' '),
-    probabilityRuleWhereDetailsOpen: slots.probabilityRuleWhereDetailsOpen('Guardrails'),
-    probabilityRuleWhereHere: slots.probabilityRuleWhereHere('Floor and Ceiling'),
     probabilityRuleFactsHeading: slots.probabilityRuleFactsHeading('Your plan', 'Guardrails', '9 of 10'),
     probabilityRuleFactsHeadingUnread: slots.probabilityRuleFactsHeadingUnread('New what-if', 'Floor and Ceiling'),
     probabilityRuleNeverAsks: slots.probabilityRuleNeverAsks('Guardrails', 'your essentials'),
@@ -1908,7 +1901,8 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
       slots.ruleScopePlan('Guardrails', slots.ruleScopeCostsWhere('Guardrails', { kind: 'date', date: 'later' }), true),
       slots.ruleScopePlan('Guardrails', slots.ruleScopeCostsWhere('Guardrails', { kind: 'date', date: 'neither' }), true, false, 'floor'),
     ].join(' '),
-    ruleScopePlanLower: [slots.ruleScopePlanLower('Guardrails', { kind: 'count', count: '4 of 10', state: 'off track' }), ...([['about 14 in 100', false], ['fewer than 1 in 100', true]] as const).map(([more, few]) => slots.ruleScopePlanLower('Guardrails', { kind: 'ceiling', state: 'on track', more, few }))].join(' '),
+    ruleScopeSpendingWhere: slots.ruleScopeSpendingWhere('Guardrails'),
+    ruleScopeSnapshot: (['priced', 'unpriced', 'unread'] as const).map((style) => slots.ruleScopeSnapshot('Floor and Ceiling', style)).join(' '),
     ruleScopeStrategies: slots.ruleScopeStrategies('Floor and Ceiling', slots.ruleScopePlanWhere('Floor and Ceiling', true)),
     ruleScopeWhatIf: [
       slots.ruleScopeWhatIf('Guardrails', true, true),
@@ -1918,7 +1912,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
       slots.ruleScopeWhatIf('Guardrails', false, false, true),
       slots.ruleScopeWhatIf('Guardrails', false, true, false, 'floor'),
     ].join(' '),
-    ruleScopeRecommended: [false, true].map((pinnedRule) => slots.ruleScopeRecommended('Guardrails', pinnedRule)).join(' '),
+    ruleScopeRecommended: [false, true].map((file) => slots.ruleScopeRecommended('Guardrails', file)).join(' '),
     ruleScopePaired: [
       slots.ruleScopePaired('new what-if', 'Guardrails', true, slots.ruleScopePairedWhere('Guardrails')),
       slots.ruleScopePaired('Retire at 62', null, false, slots.ruleScopePairedWhere(null)),

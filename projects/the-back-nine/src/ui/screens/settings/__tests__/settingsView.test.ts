@@ -599,17 +599,15 @@ describe('the spending style’s methodology seat (gap 9’s U9, part B, R24)', 
     for (const [id, line] of table) expect(g.split('\n'), id).toContain(line)
   })
 
-  it('the after-run-out review: an all-retired plan’s scope line names the one place a lower count with the rule is given beside the plan’s own; a plan still working, where none is, does not', () => {
+  it('where the style shows (S24): all retired, the main answer and the rings read it, and every page that does not says so; a plan still working keeps the two places its headline leaves out', () => {
     const scope = (d: ScenarioDraft) => seat(d, 'spending-rule').lines.map(lineText)[0]
-    const shown = (rule: string, plan: string) =>
-      `${rule} is shown in two places: on Retirement → Analysis → Probability, where your plan with ${rule} sits beside your plan without it, and in its charts on Retirement Details. Every other figure in B9, including those on Stress Test, is ${plan} without ${rule}.`
-    const SHOWN = (rule: string) => shown(rule, 'your plan with spending as entered,')
-    const LOWER = (rule: string) => ` One exception: where your plan’s count out of 10 reads lower with ${rule}, the answer line at the top of Analysis and Cash Flows, and Snapshot’s ring card, give that lower reading too. A smaller drop shows only on Probability.`
-    expect(scope(G_SEED)).toBe(`${SHOWN('Guardrails')}${LOWER('Guardrails')}`)
-    expect(scope(FC_SEED)).toBe(`${SHOWN('Floor and Ceiling')}${LOWER('Floor and Ceiling')}`)
-    // Nor does it call the other figures "spending as entered": where the plan's only date is the essentials' one they count
-    // the essentials alone.
-    expect(scope(WORKING_G)).toBe(shown('Guardrails', 'your plan'))
+    const READ = (rule: string) =>
+      `With ${rule}, the rings and the answer at the top of the page read your plan with ${rule}, with the count without it beside them. Probability gives what it costs, and Retirement Details draws its years. Every page that reads your plan without ${rule} says so, and so does the answer where ${rule} isn’t worked out.`
+    expect(scope(G_SEED)).toBe(READ('Guardrails'))
+    expect(scope(FC_SEED)).toBe(READ('Floor and Ceiling'))
+    expect(scope(WORKING_G)).toBe(
+      'Guardrails is shown in two places: on Retirement → Analysis → Probability, where your plan with Guardrails sits beside your plan without it, and in its charts on Retirement Details. Every other figure in B9, including those on Stress Test, is your plan without Guardrails.',
+    )
   })
 
   it('the order and the split: each measured paragraph follows its reading at once; 2.6 and 2.19 are one entry each; row 3 in its stated order', () => {
@@ -811,7 +809,7 @@ describe('the spending style’s methodology seat (gap 9’s U9, part B, R24)', 
         return i
       }
       const order = [
-        at((l) => l.includes('is shown in two places'), 'scope'),
+        at((l) => l.includes(d === WORKING_G ? 'is shown in two places' : 'the rings and the answer at the top of the page'), 'scope'),
         at((l) => l.includes('is not free'), 'not free'),
         at((l) => l.startsWith('What it does'), 'what it does'),
         // What "a steady market" means, right after its first use (U10's second read, A-W2 (1)).
@@ -908,14 +906,13 @@ describe('the spending style’s methodology seat (gap 9’s U9, part B, R24)', 
     expect(seat(FC_SEED, 'spending-rule').lines.map(lineText).join(' ')).not.toContain('can only raise it')
   })
 
-  it('U10’s words rows on the seat (A-H1, A-W6 to A-W9): the folded line names what a cut is kept off, the restart’s 3 of the 750, the skipped raise named, Stress Test’s figures, no pointer says “below” across rows', () => {
+  it('U10’s words rows on the seat (A-H1, A-W6 to A-W9): the folded line names what a cut is kept off, the restart’s 3 of the 750, the skipped raise named, no pointer says “below” across rows', () => {
     expect(slots.settingsSpendRuleFolded('guardrails').endsWith('It is also what keeps a cut off the housing, food and other spending you could not go without.')).toBe(true)
     // Floor and Ceiling's: the higher of the hold and the lower limit keeps a cut off (A-H3 (2)), never "the only thing".
     expect(slots.settingsSpendRuleFolded('floor-and-ceiling')).toContain('the higher of the amount that has to hold and your lower limit in dollars.')
     expect(slots.settingsSpendRuleFolded('floor-and-ceiling')).not.toContain('the only thing')
     expect(copy.settingsSpendRuleRestartCost).toContain('which neither rule uses, the outcome turns on the restart in 3 of the 750.)')
     expect(copy.settingsSpendRuleGuardrailsIntro).toContain('with the skipped raise for inflation on and with it off: 40 runs')
-    expect(text(G_SEED)).toContain('Every other figure in B9, including those on Stress Test, is your plan with spending as entered, without Guardrails.')
     for (const d of [G_SEED, FC_SEED, WORKING_G, gWith({ startingRate: 0.05 })]) {
       const all = text(d)
       expect(all, 'no “the Guardrails row below”').not.toContain('Guardrails row below')

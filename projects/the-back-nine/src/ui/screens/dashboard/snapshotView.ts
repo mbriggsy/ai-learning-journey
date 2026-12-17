@@ -4,8 +4,11 @@
  * every honesty decision of the page lives here (insight 048: a rule inline in a render is untested).
  *
  * THE CARDS AND WHAT EACH ROUTE SHOWS (RC3, "Reads, and what each route shows"):
- * - the ring card: the elevated answer (`selectElevatedAnswer`) through `ringReading.ts`, the ring reading the ONE plan
- *   reading (`planReadingFor`); every answer state per plan 4.0; the page's one state clause; the R13 caveat;
+ * - the ring card: the elevated answer (`selectElevatedAnswer`) through `ringReading.ts`. All retired on a plan that holds a
+ *   spending style, the ring reads the count WITH it, and under it stand the headline composer's two sentences
+ *   (`headlineWords.ts`): that count beside the one without it, then what the style costs in spending. Everywhere else the
+ *   ring reads the ONE plan reading (`planReadingFor`). Every answer state per plan 4.0; the page's one state clause; the
+ *   line on the page's other figures; the R13 caveat;
  * - two stat rings from the plan's steady-future ledger rows (`tableRunFor`), each figure on exactly the population its
  *   label names (insight 141): retired, income tax summed over every row ("Lifetime"); working, over the rows after
  *   work stops (no `workingYear` and at or past the run's own stop offset), "after you stop working"; the withdrawal
@@ -48,6 +51,7 @@ import { planClockAnchor, type BandPlanClockAnchor } from '../../bandAnnotations
 import { copy, slots, type CopyKey } from '../../copy'
 import { missingFactsView, type MissingFactsView } from '../../missingFactDoors'
 import { staticDisclosures } from '../../entryCopy'
+import { headlineWords } from '../../headlineWords'
 import { bandTrackNote, fanNoDateWords, fanPremise, type FanPremise } from '../../fanNotes'
 import { formatEnteredDollar, formatMmDollar, mmAxisFormatterFor } from '../../money'
 import { recommendationView } from '../../recommendationView'
@@ -59,7 +63,7 @@ import { composeVerdictStateNote } from '../../stateTaxDisclosure'
 import { recommendationBundle } from '../../workbench/railChrome'
 import { startTotal, withdrawn } from '../retirement/analysisRuns'
 import type { TableMeta } from '../../workbench/tableRun'
-import { planReadingFor } from '../../workbench/whatIfRun'
+import { hostReadingFor, planReadingFor } from '../../workbench/whatIfRun'
 
 /** The plan's steady-future rows as the shell holds them for the shown answer. */
 export type SteadyRows =
@@ -87,8 +91,8 @@ export interface SnapshotInput {
   readonly recommendation: SnapshotRecommendationInput
   /** The Display drawer's time axis (`displaySettings.ts`): the fan's x axis on the first person's age or the year. */
   readonly timeAxis: TimeAxis
-  /** R23's one line for the whole page (gap 9's U9), where the shown answer's plan holds a spending style: the host's
-   *  (`ruleScopePlan`, or its "lower" form or its date sentence). Null or absent with no style. */
+  /** The one line on the page's figures (gap 9's U9, R23), where the shown answer's plan holds a spending style: the
+   *  host's (`snapshotRuleScope`). Null or absent with no style. */
   readonly ruleClause?: string | null
 }
 
@@ -170,14 +174,23 @@ export interface SnapshotView {
     readonly view: RingView
     /** The fallback's words: the lead and the missing facts, each still-needed name a door where the tab can open one. */
     readonly missing?: MissingFactsView
+    /** Under the ring where it reads the household's spending style: the count with it and the count without it. Null
+     *  elsewhere. */
+    readonly basis: string | null
+    /** After it, what the style costs in spending, wherever that count owes a price (S1); it describes the ring for a
+     *  screen reader too. Null where none is owed. */
+    readonly price: string | null
+    /** Where the plan holds a style that was not worked out: why, under a ring that reads the plan as entered. */
+    readonly unread: string | null
     /** The page's one state clause (`composeVerdictStateNote`), on a shown answer. */
     readonly stateClause: string | null
-    /** R23's line (gap 9's U9): every figure on the page is your plan with spending as entered, without its rule, and
-     *  where the rule's own reading is. In the ring card, under the state clause; null with no style or no answer. */
+    /** The line on the page's other figures (gap 9's U9, R23): with spending as entered, without the style. In the ring
+     *  card, under the state clause; null with no style or no answer. */
     readonly ruleClause: string | null
     /** Where the engine reads the plan close to the line (its dollar reading's direction `on-the-line`), Probability's own
      *  hold clause under the ring (U10's second read, D-H5: a Floor and Ceiling home read a flat "9 of 10 / On track"
-     *  where Probability says the plan sits close to the line). Null elsewhere. */
+     *  where Probability says the plan sits close to the line). It speaks of the plan as entered, so it goes where the ring
+     *  reads the style. Null elsewhere. */
     readonly closeToLine: string | null
   }
   readonly stats: StatsView
@@ -473,19 +486,31 @@ export function snapshotView(input: SnapshotInput): SnapshotView {
   const { snapshot, wallCalendarYear, readOnly, onRetry, steady, agedBalancesYear, recommendation, timeAxis } = input
   const anchor = planClockAnchor(snapshot.draft.startCalendarYear, wallCalendarYear)
   const elevated = selectElevatedAnswer(snapshot, onRetry, anchor)
-  const view = ringReading(elevated, planReadingFor(snapshot.answer), snapshot, anchor)
   const answer = snapshot.answer
+  const headline = hostReadingFor(answer)
+  const view = headline.kind === 'retired' ? ringReading(elevated, headline.ruled, 'style', snapshot, anchor) : ringReading(elevated, planReadingFor(answer), 'as-entered', snapshot, anchor)
+  const words = headlineWords(headline, { host: { kind: 'snapshot' }, planClockYears: anchor.yearsSincePlanBuilt }, {})
   const shown = answer.kind === 'headline' || answer.kind === 'date' ? answer : undefined
   const stateClause = shown === undefined ? null : composeVerdictStateNote(pricedStateForRun(shown.draft), false)
   const ruleClause = shown === undefined ? null : (input.ruleClause ?? null)
   // The verdict's own direction (`rawDisplayed`, the triple Probability's verdict reads): its hold clause, said with
   // spending as entered where the plan holds a style, as Probability says it (`composeVerdictReading`'s `rule`).
-  const raw = view.kind === 'reading' && answer.kind === 'headline' ? rawDisplayed(answer) : null
+  const raw = view.kind === 'reading' && answer.kind === 'headline' && headline.kind !== 'retired' ? rawDisplayed(answer) : null
   const closeToLine = raw !== null && raw.direction === 'on-the-line' && answer.kind === 'headline' ? slots.verdictHoldClause(answer.draft.spendingStyle !== undefined) : null
   let missing: SnapshotView['ring']['missing']
   if (view.kind === 'fallback') missing = missingFactsView(missingRequiredFacts(snapshot.draft), snapshot.draft, readOnly)
   return {
-    ring: { title: copy.snapshotRingTitle, view, ...(missing !== undefined ? { missing } : {}), stateClause, ruleClause, closeToLine },
+    ring: {
+      title: copy.snapshotRingTitle,
+      view,
+      ...(missing !== undefined ? { missing } : {}),
+      basis: words.kind === 'ruled' ? words.ruledLead : null,
+      price: words.kind === 'ruled' ? words.price : null,
+      unread: words.kind === 'entered' ? words.why : null,
+      stateClause,
+      ruleClause,
+      closeToLine,
+    },
     stats: statsView(steady, isDateRoute(shown?.draft ?? snapshot.draft)),
     invested: investedView(snapshot.draft, agedBalancesYear),
     fan: { title: copy.snapshotFanTitle, valuesLine: copy.bandYAxis, view: fanView(snapshot, elevated, anchor, agedBalancesYear, readOnly, timeAxis) },

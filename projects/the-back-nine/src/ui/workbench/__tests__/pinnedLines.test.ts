@@ -4,9 +4,9 @@ import type { MemoryModelSnapshot, ModelAnswer } from '@store/memoryModel'
 import type { DateSearchOutcome, DateTrackOutcome } from '@shared/model'
 import { DEV_SEEDS } from '../../devSeeds'
 import { copy, slots } from '../../copy'
-import { pinnedLines, reserveForms } from '../pinnedLines'
-import { floorCeilingAtDefaults, guardrailsAtDefaults } from '@intake/spendingRuleDefaults'
-import { verdictReadingText } from '../../verdictSentence'
+import { pinnedLines, pinnedPageWords, reserveForms } from '../pinnedLines'
+import { guardrailsAtDefaults } from '@intake/spendingRuleDefaults'
+import { STYLED_ENTERED, STYLED_RETIRED } from '../../__tests__/styledAnswers'
 
 /**
  * The pinned answer's words and the forms its box reserves room for (Act 5, U8; insights 035, 065), Cash Flows' intro
@@ -77,33 +77,35 @@ describe('the pinned box’s reserve for the next answer', () => {
   })
 })
 
-describe('gap 9’s U9 (D3): on a plan that holds a style the pinned lead is the Analysis lead’s own as-entered form', () => {
-  const styled = { ...DEV_SEEDS.retired, spendingStyle: guardrailsAtDefaults(), holdFigureReal: 60_000 }
-  const head = (value: number) => ({ outcomeState: 'on-track', xOfTen: { value, marginToEdge: 0.1 }, stateMarginToEdge: 0.1 })
-  const headlineOf = (d: typeof styled | typeof DEV_SEEDS.retired, plan: number, rule?: number) =>
-    ({
-      kind: 'headline',
-      tier: 'final',
-      draft: d,
-      inputKey: 'k1',
-      result: { headline: head(plan), ...(rule !== undefined ? { ruleSummary: { kind: 'read', style: 'guardrails', headline: head(rule), facts: {} } } : {}) },
-    }) as unknown as ModelAnswer
-  const snapOf = (answer: ModelAnswer): MemoryModelSnapshot => ({ ...snapshotOf(answer), draft: (answer as { draft: typeof styled }).draft })
+describe('on a plan that holds a spending style', () => {
+  const snapOf = (answer: ModelAnswer): MemoryModelSnapshot => ({ ...snapshotOf(answer), draft: (answer as { draft: typeof draft }).draft })
+  const LEAD = 'On track with your Guardrails: the money lasts in 9 of 10 futures. Without it, in 7 of 10.'
+  const PRICE = 'The cost is less spending: typically 85% of your plan when Alex is 90; about 18 in 100 fall to your essentials, typically for 9 years.'
 
-  it('all retired: the shared composer’s lead, with the rule’s count and grade only where the headline’s own run reads it lower', () => {
-    const reading = verdictReadingText('on-track', 9)
-    expect(pinnedLines(snapOf(headlineOf(styled, 9, 9)), 2026).lead).toBe(`${copy.outcomeOnTrack}: ${reading} futures your plan covers with spending as entered, without Guardrails.`)
-    expect(pinnedLines(snapOf(headlineOf(styled, 9, 8)), 2026).lead).toBe(
-      `${copy.outcomeOnTrack}: ${reading} futures your plan covers with spending as entered. With your Guardrails, on track: the money lasts in 8 of 10.`,
-    )
-    expect(pinnedLines(snapOf(headlineOf(DEV_SEEDS.retired, 9)), 2026).lead, 'no style: as it was').toBe(`${copy.outcomeOnTrack}: ${reading}`)
-    // The reserve holds the form with the rule's count (the Analysis lead's own helper), so the box never grows at a landing.
-    const leads = reserveForms(snapOf(headlineOf(styled, 9)), 2026).leads
-    expect(leads).toHaveLength(5)
-    expect(leads.filter((l) => l.endsWith('as entered. With your Guardrails, off track: the money lasts in 6 of 10.'))).toHaveLength(4)
-    expect(leads.filter((l) => l.endsWith('without Guardrails.')).map((l) => l.split(':')[0])).toEqual([copy.outcomeOverFunded])
-    const fc = reserveForms(snapOf(headlineOf({ ...styled, spendingStyle: floorCeilingAtDefaults() } as unknown as typeof styled, 9)), 2026).leads
-    expect(fc.filter((l) => l.endsWith('as entered. With your Floor and Ceiling, off track: the money lasts in 6 of 10.'))).toHaveLength(4)
+  it('all retired: both counts, the price on its own, and one string that says them together; a page that prints one run of words holds both', () => {
+    const higher = snapOf(STYLED_RETIRED.higher.answer)
+    expect(pinnedLines(higher, 2026)).toEqual({ lead: LEAD, price: PRICE, spoken: `${LEAD} ${PRICE}` })
+    expect(pinnedPageWords(higher, 2026, false)).toEqual({ words: `${LEAD} ${PRICE}` })
+    // A lower count owes none.
+    const LOWER = 'Off track with your Guardrails: the money lasts in 4 of 10 futures. Without it, in 7 of 10.'
+    expect(pinnedLines(snapOf(STYLED_RETIRED.lower.answer), 2026)).toEqual({ lead: LOWER, price: null, spoken: LOWER })
+    // The style not worked out: the plan as entered.
+    const UNREAD = 'On the line: 7 of 10 futures your plan covers with spending as entered. Guardrails isn’t worked out.'
+    expect(pinnedLines(snapOf(STYLED_ENTERED.failed.answer), 2026)).toEqual({ lead: UNREAD, price: null, spoken: UNREAD })
+  })
+
+  it('all retired: the box holds the state’s own widest lead and price, and no line where this answer owes no price', () => {
+    expect(reserveForms(snapOf(STYLED_RETIRED.higher.answer), 2026)).toEqual({
+      leads: [LEAD],
+      prices: ['The cost is less spending: typically 99% of your plan when Alex is 90; about 99 in 100 fall to your essentials, typically for 99 years.'],
+      seconds: [],
+    })
+    expect(reserveForms(snapOf(STYLED_RETIRED.lower.answer), 2026).prices).toEqual([])
+    expect(reserveForms(snapOf(STYLED_ENTERED.failed.answer), 2026)).toEqual({
+      leads: ['On the line: 7 of 10 futures your plan covers with spending as entered. Guardrails isn’t worked out.'],
+      prices: [],
+      seconds: [],
+    })
   })
 
   it('still working: the date lead’s as-entered tail, and the reserve’s leads in the same form', () => {
@@ -111,6 +113,7 @@ describe('gap 9’s U9 (D3): on a plan that holds a style the pinned lead is the
     const lead = pinnedLines(snapOf(dated), draft.startCalendarYear).lead
     expect(lead).toBe(slots.probabilityDateLeadAsEntered(pinnedLines(snapshotOf(dateAnswer), draft.startCalendarYear).lead, 'Guardrails'))
     expect(lead).toContain('without Guardrails')
+    expect(pinnedLines(snapOf(dated), draft.startCalendarYear), 'no price, and spoken as it prints').toMatchObject({ price: null, spoken: lead })
     expect(reserveForms(snapOf(dated), draft.startCalendarYear).leads.every((l) => l.includes('without Guardrails'))).toBe(true)
   })
 })

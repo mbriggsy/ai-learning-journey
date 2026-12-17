@@ -2565,7 +2565,7 @@ export interface Distribution {
    *  real dollars. Where the plan as entered runs out too it is NOT what those years paid: {@link enteredLivingPaid} is.
    *  PRESENT only beside the rule track's `ledgerRows` on such a future; absent on every other run (no rule, another
    *  track, a rule that lasts, a run-out before the rule's start year, an unread rule). Observe-only: nothing in the run
-   *  reads it; Retirement Details' key figure reads it. */
+   *  reads it; Retirement Details' key figure and rule charts read it. */
   readonly enteredLivingFromRuleRunOut?: { readonly fromT: number; readonly living: readonly number[] }
   /** The year after a run-out (`docs/plans/features/after-run-out-build-spec.md`, KTD8, R11): on the same future,
    *  what the rule's own later years paid for living, `living[i]` for year `fromT + i`, from the rule's run-out year
@@ -2575,7 +2575,7 @@ export interface Distribution {
    *  last savings); each later one the year's other income less its income tax, premiums, held medical
    *  and loans, at least 0 and capped at the rule's last ask. PRESENT exactly where {@link enteredLivingFromRuleRunOut}
    *  is (beside the rule track's `ledgerRows` on such a future), absent on every other run, an unread rule's included.
-   *  Observe-only: nothing in the run reads it; Retirement Details' key figure sums it beside its twin (U7). */
+   *  Observe-only: nothing in the run reads it; Retirement Details draws it, and sums it beside its twin (U7). */
   readonly ruleLivingFromRunOut?: { readonly fromT: number; readonly living: readonly number[] }
   /** The key figure's council (2026-12-16): on a rule-track ledger run whose ENTERED pass ran out of money, what the plan
    *  as entered PAID for living, `living[i]` for year `fromT + i`, from the rule's start year (`fromT`) through the
@@ -2585,7 +2585,7 @@ export interface Distribution {
    *  sink on: no new draw, and a defect there reads the RULE unread, never the entered answer. PRESENT only beside the
    *  rule track's `ledgerRows` where `depletionYears` holds a run-out at or after the rule's start year; absent where
    *  the plan as entered lasts (it paid what it asked for), and on every other run. Observe-only: nothing in the run reads
-   *  it; Retirement Details' key figure sums it. */
+   *  it; Retirement Details' rule charts draw it and its key figure sums it. */
   readonly enteredLivingPaid?: { readonly fromT: number; readonly living: readonly number[] }
 }
 

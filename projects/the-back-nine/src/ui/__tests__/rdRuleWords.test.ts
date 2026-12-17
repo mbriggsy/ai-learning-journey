@@ -68,7 +68,7 @@ const SLOT_WORDS: Readonly<Record<string, string>> = {
   rdRuleStopSavingsCheck: slots.rdRuleStopSavingsCheck('Guardrails', 'your plan', 2035),
   rdRuleStressStopgap: [slots.rdRuleStressStopgap('Guardrails'), slots.rdRuleStressStopgap('Floor and Ceiling'), slots.rdRuleStressStopgap('Guardrails', 'floor')].join(' '),
   rdRuleBudgetLineEnds: [slots.rdRuleBudgetLineEnds(['Mortgage & taxes'], 2034, '41,600'), slots.rdRuleBudgetLineEnds(['Mortgage & taxes', 'Travel'], 2034, '27,600'), slots.rdRuleBudgetLineEnds(['Mortgage & taxes'], 2046, '41,600', true)].join(' '),
-  rdRuleFloorCeilingSteady: slots.rdRuleFloorCeilingSteady('your plan'),
+  rdRuleFloorCeilingSteady: [slots.rdRuleFloorCeilingSteady('your plan'), slots.rdRuleFloorCeilingSteady('your plan', true)].join(' '),
   rdRuleOddsPointer: slots.rdRuleOddsPointer('this what-if'),
   rdRuleTriggerPart: [slots.rdRuleTriggerPart('80'), slots.rdRuleTriggerPart('75')].join(' '),
   rdRuleHeldWhy: (['cut', 'skip'] as const)
@@ -92,7 +92,7 @@ const SLOT_WORDS: Readonly<Record<string, string>> = {
   rdRuleFloorCeilingAfterRanOut: [slots.rdRuleFloorCeilingAfterRanOut(2044, null), slots.rdRuleFloorCeilingAfterRanOut(2044, 2051)].join(' '),
   rdRuleAsEnteredLasts: [slots.rdRuleAsEnteredLasts(null), slots.rdRuleAsEnteredLasts({ fig: '480,000', dir: 'more' }), slots.rdRuleAsEnteredLasts({ fig: '20,000', dir: 'less' })].join(' '),
   rdRuleAsEnteredLastsRuleOut: [slots.rdRuleAsEnteredLastsRuleOut('Guardrails', true), slots.rdRuleAsEnteredLastsRuleOut('Floor and Ceiling', false)].join(' '),
-  rdRuleSurvivorStep: [slots.rdRuleSurvivorStep(2043, 'your plan', '51,500'), slots.rdRuleSurvivorStep(2046, 'this what-if', '58,500'), slots.rdRuleSurvivorStep(2043, 'your plan', '53,700', { fig: { kind: 'about', fig: '18,000' }, drawn: true }), slots.rdRuleSurvivorStep(2046, 'this what-if', '51,500', { fig: { kind: 'nothing' }, drawn: false })].join(' '),
+  rdRuleSurvivorStep: [slots.rdRuleSurvivorStep(2043, 'your plan', '51,500'), slots.rdRuleSurvivorStep(2046, 'this what-if', '58,500'), slots.rdRuleSurvivorStep(2043, 'your plan', '53,700', { kind: 'about', fig: '18,000' }), slots.rdRuleSurvivorStep(2046, 'this what-if', '51,500', { kind: 'nothing' })].join(' '),
   rdRuleRestart: [slots.rdRuleRestart(2043, true), slots.rdRuleRestart(2043, false)].join(' '),
   rdRuleSteadyNeverActs: slots.rdRuleSteadyNeverActs('your plan'),
   rdRuleFired: [
@@ -108,7 +108,7 @@ const SLOT_WORDS: Readonly<Record<string, string>> = {
     slots.rdRuleBlocked([{ year: 2030, pct: '4.1', value: 0.041 }], '4.0', '75%', { kind: 'typed', pct: '5.0' }),
   ].join(' '),
   rdRuleStarts: slots.rdRuleStarts(2033),
-  rdRuleNoRails: (['ran-out-as-entered', 'no-entered-dollars', 'no-steady-savings', 'no-reading'] as const).map((c) => slots.rdRuleNoRails(c, [2044])).join(' '),
+  rdRuleNoRails: (['ran-out-as-entered', 'no-entered-dollars', 'no-steady-savings', 'no-reading'] as const).map((c) => slots.rdRuleNoRails(c, [2044])).concat(slots.rdRuleNoRails('no-reading', [2044], true)).join(' '),
   rdRuleTotal: [
     slots.rdRuleTotal('Guardrails', '1,184,000', 2026, 2049, '1,385,000'),
     slots.rdRuleTotal('Guardrails', '60,000', 2026, 2026, '60,000'),
@@ -154,7 +154,19 @@ const SLOT_WORDS: Readonly<Record<string, string>> = {
     ...(['cut', 'raise'] as const).map((k) => slots.rdRuleMarkPoint(slots.rdRuleAt('Year', 2034, 2034), k, 'ran-out')),
   ].join(' '),
   rdRuleSpendPoint: [slots.rdRuleSpendPoint(slots.rdRuleAt('Year', 2035, 2035), 'Guardrails', '47,000', '60,000'), slots.rdRuleSpendPoint(slots.rdRuleAt('Year', 2035, 2035), 'Guardrails', '47,000', '60,000', { year: 2035, same: true }), slots.rdRuleSpendPoint(slots.rdRuleAt('Year', 2035, 2035), 'Guardrails', '47,000', '60,000', { year: 2031, same: false })].join(' '),
-  rdRuleEnteredOutNote: [slots.rdRuleEnteredOutNote(2044, false, null), slots.rdRuleEnteredOutNote(2049, true, { kept: true }), slots.rdRuleEnteredOutNote(2044, false, { kept: false })].join(' '),
+  rdRuleEnteredOutNote: [slots.rdRuleEnteredOutNote(2044, false, null), slots.rdRuleEnteredOutNote(2049, true, { kept: true }), slots.rdRuleEnteredOutNote(2044, false, { kept: false }), slots.rdRuleEnteredOutNote(2044, false, { kept: true, until: { rule: 'Floor and Ceiling', year: 2049 } }), slots.rdRuleEnteredOutNote(2044, false, { kept: false, until: { rule: 'Floor and Ceiling', year: 2049 } })].join(' '),
+  rdRuleRanOutPoint: [
+    slots.rdRuleRanOutPoint(slots.rdRuleAt('Year', 2043, 2043), 'Guardrails', { kind: 'about', fig: '46,922' }, '48,622', { fig: { kind: 'about', fig: '51,500' }, out: null }),
+    slots.rdRuleRanOutPoint(slots.rdRuleAt('Year', 2043, 2043), 'Floor and Ceiling', { kind: 'nothing' }, '48,622', { fig: { kind: 'nothing' }, out: { year: 2043, same: true } }),
+    slots.rdRuleRanOutPoint(slots.rdRuleAt('Year', 2043, 2043), 'Guardrails', { kind: 'about', fig: '48,622' }, '48,622', { fig: { kind: 'under' }, out: { year: 2040, same: false } }),
+    slots.rdRuleRanOutPoint(slots.rdRuleAt('Year', 2043, 2043), 'Guardrails', { kind: 'nothing' }, '0', null),
+  ].join(' '),
+  rdRuleLaterPoint: [
+    slots.rdRuleLaterPoint(slots.rdRuleAt('Year', 2043, 2043), 'Guardrails', { kind: 'about', fig: '12,000' }, { fig: { kind: 'about', fig: '51,500' }, out: null }),
+    slots.rdRuleLaterPoint(slots.rdRuleAt('Year', 2043, 2043), 'Floor and Ceiling', { kind: 'under' }, { fig: { kind: 'about', fig: '18,000' }, out: { year: 2043, same: true } }),
+    slots.rdRuleLaterPoint(slots.rdRuleAt('Year', 2043, 2043), 'Guardrails', { kind: 'nothing' }, { fig: { kind: 'nothing' }, out: { year: 2040, same: false } }),
+    slots.rdRuleLaterPoint(slots.rdRuleAt('Year', 2043, 2043), 'Guardrails', { kind: 'about', fig: '12,000' }, null),
+  ].join(' '),
   rdRuleEnteredOutPoint: slots.rdRuleEnteredOutPoint(slots.rdRuleAt('Year', 2044, 2044)),
   rdRuleLimitPoint: [slots.rdRuleLimitPoint(slots.rdRuleAt('Year', 2031, 2031), '66,000', '78,000', '66,000', '94,000'), slots.rdRuleLimitPoint(slots.rdRuleAt('Year', 2031, 2031), '66,000', '78,000', '66,000', '94,000', { year: 2031, same: true })].join(' '),
   rdRuleLowerLimit: slots.rdRuleLowerLimit('85'),

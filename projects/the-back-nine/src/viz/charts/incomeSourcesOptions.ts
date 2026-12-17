@@ -13,7 +13,7 @@
  * THE YEAR THE MONEY RAN OUT (`ranOut`): that year's row records what the year asked for, not what was paid, so it draws
  * no column. A cross-hatched band stands over the year instead, with "Money ran out this year" printed over it and no
  * dollar figure, and the axis ends there (`xAxis.max` at that year, so the band is one whole column slot; the composer's
- * notes say the chart ends).
+ * notes say the chart ends). The rule's two charts run on past it, to the plan's last year (below).
  *
  * The y axis is linear on the composer's lattice (from $0, or below it for a short year); the x axis is the first
  * person's age or the calendar year (`axisOffset`, as `stackedAreasOptions.ts`). No value is printed on a column (one per
@@ -22,14 +22,16 @@
  * THE RULE'S YEARLY CHECK (map gap 9's U8, `rule` below): the same columns, one series of the row's raw `test.x` on a
  * percent axis, with what only that chart draws: a blank slot (a null point carrying its own sentence, never a column at
  * 0) for each year with no test, the cut and raise lines stepped over each open year with a page-coloured halo under
- * them, the cut and raise triangles over their years, and one year range fixed by the composer. Absent on every other
- * chart, whose options it leaves exactly as they were. The lines and marks are `ruleChartsOptions.ts`' (one seam with
+ * them, the cut and raise triangles over their years, and one year range fixed by the composer, the axis's own end: where
+ * the rule's money runs out, its band stands inside the plot and each year after it is a blank slot, so the years line up
+ * with the spending chart beside it, which draws them. Absent on every other chart, whose options it leaves exactly as
+ * they were. The lines and marks are `ruleChartsOptions.ts`' (one seam with
  * the rule's spending chart).
  */
 import type { Options, PointOptionsObject, SeriesColumnOptions, XAxisPlotBandsOptions } from 'highcharts/highcharts.src'
 import { chartWordsOptions, hcPlain, type ChartWords } from './chartA11y'
 import { PATTERN_IDS, type PatternKind } from './patterns'
-import { RULE_X_PAD, RULE_Z, ruleLineSeries, ruleMarkSeries, type RuleLineInput, type RuleMarkInput } from './ruleChartsOptions'
+import { RULE_X_PAD, RULE_Z, ruleBandSide, ruleLineSeries, ruleMarkSeries, type RuleLineInput, type RuleMarkInput } from './ruleChartsOptions'
 
 export interface YearValue {
   readonly year: number
@@ -73,7 +75,7 @@ export interface YearBarsRule {
   readonly blanks: readonly { readonly year: number; readonly point: string }[]
   readonly lines: readonly RuleLineInput[]
   readonly marks: readonly RuleMarkInput[]
-  /** The drawn years, the first and the last (the spending chart beside it shares them). */
+  /** The axis's years, the first and the plan's last (the spending chart beside it shares them). */
   readonly years: { readonly from: number; readonly through: number }
 }
 
@@ -82,21 +84,23 @@ export const RANOUT_BAND_CLASS = 'b9-ranout-band'
  *  to the band's own width, Highcharts' `inside` default for a band). */
 export const RANOUT_LABEL_WIDTH = 240
 
-/** The ran-out year's band: one whole column slot, its words on one line over the plot's top edge (the rule's two charts
- *  take it too). */
-export function ranOutPlotBand(ranOutX: number, label: string): XAxisPlotBandsOptions {
+/** The ran-out year's band: one whole column slot, its words on one line over the plot's top edge, running from the band to
+ *  `side`. The plain charts end at the band, so theirs run left; the rule's two charts run on past it and hand the side
+ *  that has the room (`ruleBandSide`). */
+export function ranOutPlotBand(ranOutX: number, label: string, side: 'left' | 'right' = 'left'): XAxisPlotBandsOptions {
+  const edge = side === 'left' ? 'right' : 'left'
   return {
     from: ranOutX - 0.5,
     to: ranOutX + 0.5,
     className: RANOUT_BAND_CLASS,
     zIndex: 3,
     // A NUMBER width (Highcharts appends 'px' itself): without one the label wraps to the band's own width, one
-    // word per line; with it the words print on one line over the plot's top edge, right-aligned to the band.
+    // word per line; with it the words print on one line over the plot's top edge, aligned to the band's far edge.
     label: {
       text: hcPlain(label),
-      align: 'right',
+      align: edge,
       verticalAlign: 'top',
-      textAlign: 'right',
+      textAlign: edge,
       x: 0,
       y: -8,
       useHTML: false,
@@ -198,7 +202,7 @@ function ruleCheckOptions(input: YearBarsInput, rule: YearBarsRule): Options {
   const top = ticks[ticks.length - 1]?.value ?? 0
   const ranOutX = input.ranOut === undefined ? undefined : input.ranOut.year + axisOffset
   const from = rule.years.from + axisOffset
-  const through = (ranOutX ?? rule.years.through + axisOffset)
+  const through = rule.years.through + axisOffset
   const span = through - from
   const tickInterval = span <= 8 ? 1 : span <= 16 ? 2 : axisOffset === 0 ? 10 : 5
   const bars = input.sources[0]
@@ -233,7 +237,7 @@ function ruleCheckOptions(input: YearBarsInput, rule: YearBarsRule): Options {
       title: { text: hcPlain(input.axisTitle) },
       min: from - RULE_X_PAD,
       max: through + RULE_X_PAD,
-      ...(ranOutX !== undefined ? { plotBands: [ranOutPlotBand(ranOutX, input.ranOut!.label)] } : {}),
+      ...(ranOutX !== undefined ? { plotBands: [ranOutPlotBand(ranOutX, input.ranOut!.label, ruleBandSide(ranOutX, from, through))] } : {}),
     },
     yAxis: {
       type: 'linear',

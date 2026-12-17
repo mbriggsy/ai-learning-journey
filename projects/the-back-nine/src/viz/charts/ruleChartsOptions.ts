@@ -7,7 +7,8 @@
  * `yearBarsOptions`' `rule` extras, `incomeSourcesOptions.ts`), and the spending chart (`ruleSpendOptions`): the living
  * spending taken as an area, the spending as entered dashed over it, Floor and Ceiling's two limits, Guardrails' cut,
  * raise and skip marks, the round mark on the dashed line where the plan as entered runs out, the year the rule's own
- * money ran out as the menu's own hatched band.
+ * money ran out as the menu's own hatched band. Both charts' axis ends on the composer's last year, the plan's own, so the
+ * band stands inside the plot and the area and the dashed line run on past it at what each year paid.
  *
  * STEPPED, NEVER SLOPED. Each year's figure covers that year's whole slot (Highcharts' `step: 'center'`, each run padded
  * half a year at both ends so its first and last years cover their slots too), so a line that steps (a limit at a first
@@ -63,6 +64,20 @@ export const RULE_MARK_RADIUS = 6
  *  about 11 px, and half of it is less than a mark's radius and ring: `datencguardrails`' first-year skip stood 2 px out of
  *  the plot at half a slot). Both rule charts take it, so the pair keeps one year range. */
 export const RULE_X_PAD = 0.75
+
+/** How much more room the run-out label has past the plot on its left than on its right, as a share of the plot's width:
+ *  the y axis's labels take about 61 px and the bare margin 16, over the phone's plot of about 250 px, the narrowest
+ *  drawn and the one that decides (a label is about 150 px). */
+export const RULE_LABEL_LEFT_ROOM = 0.18
+
+/** Which way the run-out label runs from its band, by the band's place on the axis: to the side with more room, the left
+ *  side's axis labels counted. An early run-out's label runs right, a late one's left. Ages or years alike. */
+export function ruleBandSide(ranOutX: number, from: number, through: number): 'left' | 'right' {
+  const span = through - from + 2 * RULE_X_PAD
+  const left = (ranOutX + 0.5 - (from - RULE_X_PAD)) / span
+  const right = (through + RULE_X_PAD - (ranOutX - 0.5)) / span
+  return left + RULE_LABEL_LEFT_ROOM >= right ? 'left' : 'right'
+}
 
 /** The classes the rule charts' marks carry (`chartTheme.css`). */
 export const RULE_CLASSES = {
@@ -166,6 +181,7 @@ export interface RuleSpendInput {
   readonly lines: readonly RuleLineInput[]
   readonly marks: readonly RuleMarkInput[]
   readonly ticks: readonly { readonly value: number; readonly label: string }[]
+  /** The axis's years, the first and the plan's last (the check beside it shares them). */
   readonly years: { readonly from: number; readonly through: number }
   readonly ranOut?: { readonly year: number; readonly label: string }
   readonly axisTitle: string
@@ -181,7 +197,7 @@ export function ruleSpendOptions(input: RuleSpendInput): Options {
   const top = ticks[ticks.length - 1]?.value ?? 0
   const ranOutX = input.ranOut === undefined ? undefined : input.ranOut.year + axisOffset
   const from = input.years.from + axisOffset
-  const through = ranOutX ?? input.years.through + axisOffset
+  const through = input.years.through + axisOffset
   const span = through - from
   const tickInterval = span <= 8 ? 1 : span <= 16 ? 2 : axisOffset === 0 ? 10 : 5
   const area: SeriesAreaOptions = {
@@ -224,7 +240,7 @@ export function ruleSpendOptions(input: RuleSpendInput): Options {
       title: { text: hcPlain(input.axisTitle) },
       min: from - RULE_X_PAD,
       max: through + RULE_X_PAD,
-      ...(ranOutX !== undefined ? { plotBands: [ranOutPlotBand(ranOutX, input.ranOut!.label)] } : {}),
+      ...(ranOutX !== undefined ? { plotBands: [ranOutPlotBand(ranOutX, input.ranOut!.label, ruleBandSide(ranOutX, from, through))] } : {}),
     },
     yAxis: {
       type: 'linear',

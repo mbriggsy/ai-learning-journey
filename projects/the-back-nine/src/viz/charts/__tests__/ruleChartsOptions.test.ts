@@ -93,7 +93,8 @@ describe('the rule’s yearly check through yearBarsOptions’ rule extras', () 
       blanks: [{ year: 2027, point: 'blank 2027' }],
       lines: [{ id: 'cut', name: 'Cut line', points: [{ year: 2026, value: 1.2 }, { year: 2027, value: 1.2 }], more: '' }],
       marks: [{ id: 'cut', name: 'Cut', points: [{ year: 2028, value: 1.475, point: 'cut 2028' }] }, { id: 'raise', name: 'Raise', points: [] }],
-      years: { from: 2026, through: 2028 },
+      // The plan's last year, two after the run-out.
+      years: { from: 2026, through: 2031 },
     },
   }
   const o = yearBarsOptions(input)
@@ -120,7 +121,8 @@ describe('the rule’s yearly check through yearBarsOptions’ rule extras', () 
     expect(series.map((s) => (s as { zIndex?: number }).zIndex)).toEqual([RULE_Z.columns, RULE_Z.halo, RULE_Z.line, RULE_Z.marks, RULE_Z.marks])
     expect(series.every((s) => (s as { animation?: unknown }).animation === false)).toBe(true)
     const x = o.xAxis as { min: number; max: number; plotBands: { className: string; from: number; to: number }[] }
-    expect([x.min, x.max]).toEqual([2026 - RULE_X_PAD, 2029 + RULE_X_PAD])
+    // The axis ends on the composer's last year, never at the band.
+    expect([x.min, x.max]).toEqual([2026 - RULE_X_PAD, 2031 + RULE_X_PAD])
     expect(x.plotBands[0]).toMatchObject({ className: RANOUT_BAND_CLASS, from: 2028.5, to: 2029.5 })
     const y = o.yAxis as { min: number; max: number; tickPositions: number[] }
     expect([y.min, y.max]).toEqual([0, 2.5])
@@ -163,6 +165,31 @@ describe('the rule’s spending chart', () => {
     expect((s[0] as { pointRange?: number }).pointRange).toBe(1)
     expect(s.every((x) => (x as { animation?: unknown }).animation === false)).toBe(true)
     expect((o.yAxis as { max: number }).max).toBe(80_000)
+  })
+})
+
+describe('the run-out band inside the plot', () => {
+  const rule = { blanks: [], lines: [], marks: [], years: { from: 2026, through: 2058 } }
+  const check: YearBarsInput = { sources: [{ id: 'check', name: 'c', colorIndex: 4, pattern: 'solid', points: [{ year: 2026, value: 1 }] }], ticks: [0, 1].map((value) => ({ value, label: String(value) })), valueText: String, pointWords: () => '', words: WORDS, height: 236, axisTitle: 'Year', axisOffset: 0, legend: true }
+  const spend = (year: number, axisOffset: number) =>
+    ruleSpendOptions({ taken: { name: 't', points: [] }, lines: [], marks: [], ticks: check.ticks, years: rule.years, ranOut: { year, label: 'Money ran out this year' }, axisTitle: 'Year', axisOffset, words: WORDS, height: 280 })
+  type X = { min: number; max: number; plotBands: { from: number; to: number; zIndex: number; label: { align: string; textAlign: string; x: number } }[] }
+
+  it('both charts run to the last year on one range, and an early band’s words run right, a late one’s left, on years or ages', () => {
+    for (const axisOffset of [0, -1966])
+      for (const [year, side] of [[2028, 'left'], [2029, 'left'], [2049, 'right'], [2058, 'right']] as const) {
+        const axes = [yearBarsOptions({ ...check, axisOffset, ranOut: { year, label: 'Money ran out this year' }, rule }), spend(year, axisOffset)].map((o) => o.xAxis as X)
+        for (const x of axes) {
+          expect([x.min, x.max], `${year}`).toEqual([2026 + axisOffset - RULE_X_PAD, 2058 + axisOffset + RULE_X_PAD])
+          // Held at the band's own edge on that side, so the words start (or end) over the year they name.
+          expect(x.plotBands[0], `${year}`).toMatchObject({ from: year + axisOffset - 0.5, to: year + axisOffset + 0.5, zIndex: 3, label: { align: side, textAlign: side, x: 0 } })
+        }
+      }
+  })
+
+  it('every other chart still ends at its band, whose words run left', () => {
+    const x = yearBarsOptions({ ...check, ranOut: { year: 2029, label: 'Money ran out this year' } }).xAxis as X
+    expect([x.max, x.plotBands[0]!.label.align]).toEqual([2029, 'right'])
   })
 })
 

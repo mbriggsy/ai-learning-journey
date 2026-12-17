@@ -16,14 +16,16 @@
 - **Lineup SET and confirmed on `/rosters`:** Ward · C. Brown, Taylor · London, Collins · Fannin · FLEX Flowers, Tate ·
   K Little · SEA. Bench Goff, Mahomes (Q, hamstring), Stevenson, Swift, Deebo (Q, shoulder), Hockenson. 16 + 0 IR.
   Three-site total 143.5; Nayan's best lineup 132.3 with Parker Washington, 128.8 without.
+- **Checked live Thu 12-17 16:46: no move needed.** Projections 146.5 us, 128.9 his set lineup. New tags: Flowers (foot,
+  limited Wed + Thu), Fannin (groin, limited), Hockenson (illness), Stevenson (knee). Mahomes' tag is gone (full practice).
 - **Checks left this week (nothing on a schedule, each one is run by hand):**
-  - **Thu 12-17 before 8:15 PM:** Deebo's status. Out = move him to IR, which opens a roster spot. Do NOT drop him
-    before kickoff: a drop clears in about 23 hours, and Nayan would start him.
-  - **Fri 12-18:** Lawrence (concussion protocol). If he is out, compare K Jason Sanders (free, NYJ @ ARI Sun 4:05)
-    with Little (Sun 1:00). Also the Titans report: Ward's tackles Latham (shoulder) and Moore (biceps). Both out =
-    look at Anthony Richardson (free on 12-16) or Mahomes.
-  - **Sat 12-19 before 8:20 PM:** Swift or Collins in the last flex, a coin flip on 12-16. SEA locks Sat 5:00 PM.
+  - **Thu 12-17 8:15 PM:** Deebo stays on the bench (12.4, below both flex picks). Ruled Out = move him to IR. Never drop him
+    before kickoff (Nayan could start him); after it, a drop is safe for this week.
+  - **Fri 12-18 evening, or Sat 12-19 before 8:20 PM:** Flowers' final Ravens report. Out, or no practice Friday = start
+    Swift for him (13.5, cleared, locks Sat 8:20 PM). Otherwise leave it: Collins 14.0 over Swift 13.5.
+    Same look: Fannin, Hockenson, Ward's tackles. SEA locks Sat 5:00 PM.
   - **Sun 12-20 ~11:30 AM:** inactives; nine starters kick off at 1:00. Late fill-ins: Hockenson (Sun 8:20), Stevenson (Mon).
+  - Kicker is settled: BuschLight420 took Jason Sanders Wed night, and nobody left is worth it (best 9.1 vs Little 8.8).
 - **If we win, claims go in Tue 12-22** (they clear Wed 12-23 ~03:15 ET). Week 16 QB on 12-16 numbers: Ward 19.5, Goff
   19.1, Mahomes 17.9. Week 17: Mahomes. Henderson (NE) is due back from IR and would cut Stevenson's work.
 

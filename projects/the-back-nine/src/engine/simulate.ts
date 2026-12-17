@@ -1014,11 +1014,13 @@ function ledgerYearAfterRunOut(lastRow: LedgerYearRow, entry: RunOutTailEntry, c
     throw new Error(`[simulate] the run-out tail marks year ${t} ${entry.kind}, and the year's cash ${cash.clamped ? 'holds it to salary' : 'does not hold it to salary'} — a defect`)
   }
   const income = { socialSecurity: cash.ss, otherIncomeByPerson: otherIncomeByPerson(cash) }
-  // A year held to salary, the run-out year included: its income alone (no bill of it is priced once the money is gone).
-  if (entry.kind === 'working' || cash.clamped) return { kind: 'working', t, alive, payByPerson: cash.income.pay, ...income }
+  // What the HSA held at the run-out year's top less what it paid: the row closes it at zero, and the run stops counting it.
+  const hsaLeft = lastRow.start.hsa - lastRow.hsaSpend
+  // A year held to salary, the run-out year included: its income (no bill of it is priced once the money is gone).
+  if (entry.kind === 'working' || cash.clamped) return { kind: 'working', t, alive, payByPerson: cash.income.pay, ...income, ...(entry.kind === 'run-out' ? { hsaLeft } : {}) }
   if (entry.kind === 'run-out') {
     const gap = entry.shortfall - Math.max(0, cash.nonPortfolio - asked)
-    return { kind: 'run-out', t, alive, ...paidFromRunOutOn(asked, cash.loan, gap), hsaLeft: lastRow.start.hsa - lastRow.hsaSpend }
+    return { kind: 'run-out', t, alive, ...paidFromRunOutOn(asked, cash.loan, gap), hsaLeft }
   }
   // Pay in a year not held to salary (a run without the working-year construct; the app builds none) is in no figure here.
   if (cash.income.pay.some((x) => x > 0)) throw new Error(`[simulate] year ${t} after the run-out has pay and is not held to salary — its tax leaves the pay out, so it cannot be read`)

@@ -359,6 +359,14 @@ U12 → U13 → U14 → U15a → U15b → U16 → U17 → U18. U12 and U13 need 
   - The wire round trip carries both states, each copied figure distinct and above 0.
 - **Verification:** the tests pass and were seen red first. `reach.md`'s probe, rerun against a frozen copy of the commit before, shows every result equal once the new field is taken out, on all 142 lanes. The commit's prediction line is KTD12's, with its keys; `b9-114-phase-b-check\probes\architecture\identity.mts` counts them over the seeds and the aged plants.
 
+- **As built** (b9-115, 2026-12-17; `87558370e`, and the commit after it):
+  - The field is `LedgerAfterRunOut` (`src/shared/model.ts`): `{ years }` or `{ unread: true, reason }`. A year's `kind` is `run-out`, `retired` or `working`. Its tax is `taxBilled`, never "paid"; `unpaidBills` is the part of `shortBy` above the spending; `loanOwed` and `loanPaid` are always there, 0 where no loan is charged.
+  - **The run-out entry copies no income, tax or premium:** they are on the last ledger row. A screen that prints the run-out row joins the two.
+  - A run-out in a working year is a `working` entry with one thing more, `hsaLeft`, so R16's note and KTD13's words have it to read. A later year carries no such key.
+  - A later year with pay that is not held to salary reads unread. The app builds no such run.
+  - `_ledgerAfterRunOutPlant` (`'throw'` or `'other-year'`, test only) reaches the second run alone, and `planAsEntered` keeps it, so U15a and U15b can use it for AE4's screen half.
+  - Every hand figure agreed with the engine on its first run. The count is KTD12's: 68 of 97 keys, 170 arms.
+
 ### U15a. The run-out row says what the year paid
 
 - **Goal:** the list reaches Cash Flows, and the row the money runs out in prints what was paid and what it was short by.

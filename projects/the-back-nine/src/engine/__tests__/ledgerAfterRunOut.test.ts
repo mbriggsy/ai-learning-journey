@@ -684,7 +684,8 @@ describe('a year someone still works (R12): its income and no cost figure', () =
     const years = yearsOf(d)
     expect(years.map((y) => y.kind)).toEqual(years.map((y) => (y.t < STOP ? 'working' : 'retired')))
     for (const y of years.filter((x): x is LedgerWorkingYearAfterRunOut => x.kind === 'working')) {
-      expect(Object.keys(y).sort(), `year ${y.t}: income alone`).toEqual(['alive', 'kind', 'otherIncomeByPerson', 'payByPerson', 'socialSecurity', 't'])
+      const ranOutNow = y.t === lastRow(d).t
+      expect(Object.keys(y).sort(), `year ${y.t}: income alone, and the HSA in the run-out year`).toEqual(['alive', ...(ranOutNow ? ['hsaLeft'] : []), 'kind', 'otherIncomeByPerson', 'payByPerson', 'socialSecurity', 't'])
       expect(y.payByPerson).toEqual([30_000, 0])
       // The same year of the same household with its savings: what it earned does not depend on them.
       const twin = funded[y.t]!
@@ -698,6 +699,24 @@ describe('a year someone still works (R12): its income and no cost figure', () =
     expect(worksheet1(first.socialSecurity, 0, 'mfj', priceLevel(2030))).toBe(0)
     expect([first.taxBilled, first.spendingAsked]).toEqual([0, 70_000])
     expect(first.spendingPaid).toBeCloseTo(first.socialSecurity - bills, 6)
+  })
+
+  it('a run-out in a working year says what the HSA still holds, and no later year does', () => {
+    // The same couple at $100 of savings and a $12,000 HSA: the first year's draw is more than $100, so the money runs out in
+    // year 0, with the HSA at its entered balance less the year's own medical.
+    const { params, future } = couple4(0.05)
+    const overlay = params.overlay!
+    const MEDICAL = 1_500
+    const p: SimulationParams = {
+      ...params,
+      initialPortfolio: 12_100,
+      overlay: { ...overlay, buckets: { taxable: 100, pretax: 0, roth: 0, hsa: 12_000 }, hsaOwnerIndex: 0, oopMedical: flat(params.maxHorizonYears, MEDICAL), initialTaxableBasis: 100, ...(overlay.pretaxByPerson ? { pretaxByPerson: [0, 0] } : {}) },
+    }
+    const d = table(p, future)
+    const years = yearsOf(d)
+    expect([lastRow(d).t, lastRow(d).end.hsa, years[0]!.kind, years[1]!.kind], '[test setup] out in year 0, a working year; the row closes the HSA at 0').toEqual([0, 0, 'working', 'working'])
+    expect((years[0] as LedgerWorkingYearAfterRunOut).hsaLeft).toBeCloseTo(12_000 - MEDICAL, 9)
+    expect(years.slice(1).filter((y) => 'hsaLeft' in y)).toEqual([])
   })
 
   it('refused: a working year the tail prices as retired', () => {

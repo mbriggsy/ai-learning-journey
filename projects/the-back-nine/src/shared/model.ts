@@ -1529,9 +1529,9 @@ export interface LedgerRetiredYearAfterRunOut extends LedgerYearPaid {
   readonly premiums: LedgerLoopRow['premiums']
 }
 
-/** A year the run holds to salary: one after the run-out, or the run-out year itself. It carries the year's income alone.
- *  The run prices no bill of a working year once the money is gone, so no figure here says what the year cost, paid or
- *  fell short by. */
+/** A year the run holds to salary: one after the run-out, or the run-out year itself. It carries the year's income alone,
+ *  and in the run-out year the HSA money left. The run prices no bill of a working year once the money is gone, so no
+ *  figure here says what the year cost, paid or fell short by. */
 export interface LedgerWorkingYearAfterRunOut {
   readonly kind: 'working'
   readonly t: number
@@ -1543,6 +1543,8 @@ export interface LedgerWorkingYearAfterRunOut {
   readonly otherIncomeByPerson: LedgerYearRow['otherIncomeByPerson']
   /** Social Security paid to the household, one figure as on a ledger row. */
   readonly socialSecurity: number
+  /** {@link LedgerRunOutYear.hsaLeft}, where the money ran out in this very year; absent in every later year. */
+  readonly hsaLeft?: number
 }
 
 // ---------------------------------------------------------------------------

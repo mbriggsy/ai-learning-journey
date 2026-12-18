@@ -1141,6 +1141,8 @@ export const copy = {
   // horizon (on `retired` the cut sits at year 27 of a 47-year plan), so that edge is named for what it is.
   bandClockCutLabel: 'Range ends',
   bandClockWorkStopsLabel: 'Work stops',
+  /** The same mark where one of them keeps working past it. */
+  bandClockFirstStopLabel: 'First stop',
   // U17 §S2.5 — on a SPLIT reading the band follows the essentials-covered track while the hero
   // speaks the lifestyle date; the marker itself names WHICH date it marks, so the fan can never
   // silently borrow the headline's date (the corroborated "fan carries only the essentials date
@@ -3277,6 +3279,8 @@ export const copy = {
   // W is given). Your plan alone shows its years after work stops; where the chart speaks of pay, one of the three
   // pointers says where the tax on pay shows, gated on Cash Flows' own test for drawing that column (A4).
   cmpTaxWorkingNote: 'This chart starts when work stops.',
+  /** The same where one of them keeps working past the first stop. */
+  cmpTaxWorkingNoteLast: 'This chart starts when the last of you stops work.',
   cmpPayTaxShown: 'Cash Flows’ “Pay check’s income tax” column shows the income tax on pay by itself.',
   cmpPayTaxNone: 'Cash Flows shows no income tax on pay in the working years.',
   rdChartIncomeComparison: 'Income comparison',
@@ -4236,6 +4240,9 @@ export const copy = {
   stressTrayReturns: 'Stocks and bonds each earn less on average every year than your plan assumes',
   stressTrayDropNow: 'Stocks fall right away, at the start of your plan',
   stressTrayDropAtRetirement: 'Stocks fall in the year you stop working',
+  /** The same where one of them keeps working past it. The drop stays at the first stop: over twelve two-stop plans a 20% drop
+   *  there cost more futures than one at the last stop in ten, the same in one and fewer in one (2026-12-18). */
+  stressTrayDropAtFirstStop: 'Stocks fall in the year the first of you stops working',
   stressTrayLongerLife: 'Everyone in your plan lives longer than the life tables expect',
   // Higher taxes (the engine-stresses plan's U5): RightCapital's own example in dollars rides the line under this sentence
   // (`stressBaseTaxes`, at the size the slider holds), so "20% higher" reads as a share of the tax, never 20 points on
@@ -5031,6 +5038,25 @@ const spendingOn = (track: SpendTrack): string => `${track === 'floor' ? 'on' : 
 export type SpendPair = readonly [{ readonly name: string; readonly track: SpendTrack }, { readonly name: string; readonly track: SpendTrack }]
 /** How the two sides of a chart spend: one clause where they are on one track, else each by its name. */
 const spendingApart = ([a, b]: SpendPair): string | null => (a.track === b.track ? null : `${a.name} ${spendingOn(a.track)} and ${b.name} ${spendingOn(b.track)}`)
+/** When work stops in one run (the separate-stops build's U5): the first stop, the answer's date, and, only where one of them
+ *  keeps working past it, who and the year they stop. Every sentence that names a run's stop year takes this and never a bare
+ *  number, so none can print the first stop as if it were the last. `tableRun.ts`' `stopTimesOf` builds it off the run. */
+export interface StopTimes {
+  readonly year: number
+  readonly last?: { readonly who: string; readonly mid: string; readonly year: number }
+}
+/** "work stops in 2031", or "the first of you stops work in 2031". */
+const stopsIn = (s: StopTimes): string => `${s.last === undefined ? 'work stops' : 'the first of you stops work'} in ${s.year}`
+/** The same after "has": "work stopping in 2031". */
+const stoppingIn = (s: StopTimes): string => `${s.last === undefined ? 'work' : 'the first of you'} stopping${s.last === undefined ? '' : ' work'} in ${s.year}`
+/** "Sam will stop in 2033." */
+const lastStopSentence = (who: string, year: number): string => `${who} will stop in ${year}.`
+/** The last stop as the sentence that follows the first one's; nothing where they stop together. */
+const thenLastStop = (s: StopTimes): string => (s.last === undefined ? '' : ` ${lastStopSentence(s.last.who, s.last.year)}`)
+/** The last stop inside the first one's clause (" and Sam in 2033"); nothing where they stop together. */
+const andLastStop = (s: StopTimes): string => (s.last === undefined ? '' : ` and ${s.last.mid} in ${s.last.year}`)
+/** "if you stop in 2031", or "if the first of you stops in 2031 and Sam in 2033". */
+const ifStops = (s: StopTimes): string => `${s.last === undefined ? 'if you stop' : 'if the first of you stops'} in ${s.year}${andLastStop(s)}`
 /** Why a page drawn at the plan's entered stop year stops work there, where that is not the date the answer reads with the
  *  plan's spending style (`enteredStopOf`, `src/intake/stopYears.ts`). `rule`: the plan's own style's name, whatever style a
  *  what-if on the page holds. */
@@ -5039,31 +5065,30 @@ export interface EnteredStopWords {
   readonly rule: string
 }
 /** What each place supplies to the stop sentence: its own frame, and nothing else. The sentence itself is
- *  {@link enteredStopSentence}'s, so two pages can never word one year two ways. `stops` opens a sentence on the year; `has`
- *  follows "so". Stress Test's year arrives in the ring's own caption ("if you stop in 2035"). */
+ *  {@link enteredStopIn}'s, so two pages can never word one year two ways. `stops` opens a sentence on the year; `has`
+ *  follows "so". Stress Test's year arrives in the ring's own caption ("if you stop in 2035"), so it has a slot of its own. */
 const ENTERED_STOP_PLACES = {
   /** Cash Flows' table of one run, and its file. */
-  table: { stops: 'In this table, work stops in', has: 'this table has work stopping in' },
+  table: { stops: (s: StopTimes) => `In this table, ${stopsIn(s)}`, has: (s: StopTimes) => `this table has ${stoppingIn(s)}` },
   /** Maps, and a chart's words where it has nothing to draw. */
-  figures: { stops: 'In these figures, work stops in', has: 'these figures have work stopping in' },
+  figures: { stops: (s: StopTimes) => `In these figures, ${stopsIn(s)}`, has: (s: StopTimes) => `these figures have ${stoppingIn(s)}` },
   /** Analysis's plain charts, and Floor and Ceiling's own. */
-  chart: { stops: 'In this chart, work stops in', has: 'this chart has work stopping in' },
+  chart: { stops: (s: StopTimes) => `In this chart, ${stopsIn(s)}`, has: (s: StopTimes) => `this chart has ${stoppingIn(s)}` },
   /** Guardrails' own pair. */
-  charts: { stops: 'In these charts, work stops in', has: 'these charts have work stopping in' },
-  claims: { stops: 'Each strategy here has work stopping in', has: 'each strategy here has work stopping in' },
-  stress: { stops: 'Every bar reads your odds', has: 'every bar reads your odds' },
+  charts: { stops: (s: StopTimes) => `In these charts, ${stopsIn(s)}`, has: (s: StopTimes) => `these charts have ${stoppingIn(s)}` },
+  claims: { stops: (s: StopTimes) => `Each strategy here has ${stoppingIn(s)}`, has: (s: StopTimes) => `each strategy here has ${stoppingIn(s)}` },
   /** The tray's Roth row, where it names the years a line plan converts in, read off the plan's table. */
-  conversions: { stops: 'These conversion years are read with work stopping in', has: 'these conversion years are read with work stopping in' },
+  conversions: { stops: (s: StopTimes) => `These conversion years are read with ${stoppingIn(s)}`, has: (s: StopTimes) => `these conversion years are read with ${stoppingIn(s)}` },
 } as const
 export type EnteredStopPlace = keyof typeof ENTERED_STOP_PLACES
 /** The entered year by what it is: only the answer's own year is ever called "your date". */
 const enteredDateOf = (kind: 'without' | 'essentials', rule: string): string => (kind === 'essentials' ? `the date for the essentials alone, without your ${rule}` : `the date without your ${rule}`)
 /** The plan has no date without its style: the clause every such sentence opens on. */
 const noDateWithoutStyle = (rule: string): string => `Without your ${rule}, your plan has no date in its window, so `
-const enteredStopSentence = (place: EnteredStopPlace, at: string | number, { kind, rule }: EnteredStopWords): string => {
-  const frame = ENTERED_STOP_PLACES[place]
-  return kind === 'only-with' ? `${noDateWithoutStyle(rule)}${frame.has} ${at}, the window’s last year.` : `${frame.stops} ${at}, ${enteredDateOf(kind, rule)}.`
-}
+const enteredStopIn = (stops: string, has: string, { kind, rule }: EnteredStopWords): string =>
+  kind === 'only-with' ? `${noDateWithoutStyle(rule)}${has}, the window’s last year.` : `${stops}, ${enteredDateOf(kind, rule)}.`
+const enteredStopSentence = (place: EnteredStopPlace, at: StopTimes, stop: EnteredStopWords): string =>
+  `${enteredStopIn(ENTERED_STOP_PLACES[place].stops(at), ENTERED_STOP_PLACES[place].has(at), stop)}${thenLastStop(at)}`
 /** A sentence of the plan as entered, its basis said first where the plan holds a style: "Without Guardrails, over the whole
  *  plan, …". Null: the sentence alone. */
 const openedWithout = (rule: string | null, sentence: string): string => (rule === null ? sentence : `Without ${rule}, ${lowerFirst(sentence)}`)
@@ -6015,10 +6040,11 @@ export interface PlanRunsTo {
 const planRunsToClause = (r: PlanRunsTo): string => `the plan runs to ${r.ages}, in ${r.year}`
 
 /** One run's stop year against the rough market's history (`roughPlacement`, `analysisRuns.ts`): the history year it
- *  meets and where that sits against the stock market drop, or, past the window's years, the year the window ends in. */
+ *  meets and where that sits against the stock market drop, or, past the window's years, the year the window ends in.
+ *  `stopYear` is the first year nobody works; `lastOfTwo`: one of them stopped in an earlier year. */
 export type RoughStopWords =
-  | { readonly kind: 'meets'; readonly stopYear: number; readonly history: number; readonly drop: 'before' | 'first' | 'second' | 'after' }
-  | { readonly kind: 'past'; readonly stopYear: number; readonly windowEndsIn: number }
+  | { readonly kind: 'meets'; readonly stopYear: number; readonly lastOfTwo: boolean; readonly history: number; readonly drop: 'before' | 'first' | 'second' | 'after' }
+  | { readonly kind: 'past'; readonly stopYear: number; readonly lastOfTwo: boolean; readonly windowEndsIn: number }
 
 /** The rough market's words where some run shown still works when history's first year lands (section R of U10's fix
  *  round 2, `roughCaption`): the window (history's first and last years and its length), the calendar year history's
@@ -6138,7 +6164,8 @@ const ruleSteadyPointer = (roughShown: boolean): string =>
  *  "we got out in time" on a plan retired through it. Placement only, never a direction (the rough-start council's item
  *  1, `wf_fda96909-e52`). */
 const roughStopSentence = (name: string | null, s: RoughStopWords, years: number, dropLandsOn: number): string => {
-  const head = name === null ? 'Work stops' : `${name}: work stops`
+  const stops = s.lastOfTwo ? 'the last of you stops work' : 'work stops'
+  const head = name === null ? upperFirst(stops) : `${name}: ${stops}`
   if (s.kind === 'past') return `${head} in ${s.stopYear}, after those ${years} years end in ${s.windowEndsIn}.`
   const where =
     s.drop === 'before'
@@ -6223,6 +6250,7 @@ export const slots = {
    *  household's last earner stops). Color-blind law: the marker's meaning reaches the a11y tree as text. */
   bandClockWorkStopsDesc: (ageA: number, ageB: number): string =>
     `Work stops — ages ${ageA} and ${ageB}`,
+  bandClockFirstStopDesc: (ageA: number, ageB: number): string => `The first of you stops work, at ages ${ageA} and ${ageB}`,
   /** The SPLIT variant (U17 §S2.5): the marker names the essentials-covered date the band follows,
    *  never a generic "work stops" a reader would bind to the headline's lifestyle date. */
   bandClockWorkStopsSplitDesc: (ageA: number, ageB: number): string =>
@@ -6288,8 +6316,8 @@ export const slots = {
   /** What opens the note under a working plan's fan where the plan holds a spending style: the fan is the plan as entered, at
    *  the year the plan as entered stops, and no range read with the style exists. The clause before the year says how the
    *  range spends; `track` is the fan's own. */
-  fanWithoutStyle: (rule: string, track: SpendTrack, year: number): string =>
-    `${upperFirst(spendingOn(track))}${track === 'floor' ? `, without ${rule}` : ''}, work stopping in ${year}. ${rangeNotBuilt(rule)}`,
+  fanWithoutStyle: (rule: string, track: SpendTrack, at: StopTimes): string =>
+    `${upperFirst(spendingOn(track))}${track === 'floor' ? `, without ${rule}` : ''}, ${stoppingIn(at)}${andLastStop(at)}. ${rangeNotBuilt(rule)}`,
   /** …and the words in the fan's place where the plan has a date only with its style: the range is the plan as entered, which
    *  has none to stop at. */
   fanNoDateWithoutStyle: (rule: string): string => `${noDateWithoutStyle(rule)}there’s no range to draw. ${rangeNotBuilt(rule)}`,
@@ -8692,14 +8720,14 @@ export const slots = {
     upperFirst(
       `${bothMarkets ? 'In the steady market and the rough one, ' : ''}${firstMid} ${firstYou ? 'live' : 'lives'} to ${firstAge} and ${survivorMid} to ${survivorAge}. About half of people of ${firstPossessive} age and sex reach the first age. The second is the age when the chance that either of you is still alive falls to about a half.`,
     ),
-  workbenchStopsIn: (year: number): string => `In this table, work stops in ${year}, the year your answer’s date gives.`,
+  workbenchStopsIn: (at: StopTimes): string => `In this table, ${stopsIn(at)}, the year your answer’s date gives.${thenLastStop(at)}`,
   // Only once work stops: a working year's Spending is the household's figure for a working year, on either track
   // (the U7 review's W5).
   /** `dateOnIt`: the answer's date is the essentials' own, so the line says why (false: {@link copy.analysisFloorTrackAlone}'s
    *  case). */
   workbenchFloorTrack: (dateOnIt: boolean): string => `Once work stops, this table shows essentials-only spending${dateOnIt ? ': your answer’s date is figured on that level' : ''}.`,
-  workbenchNoDate: (year: number): string =>
-    `Your answer found no date in its window. So this table has work stopping in ${year}, the window’s last year.`,
+  workbenchNoDate: (at: StopTimes): string =>
+    `Your answer found no date in its window. So this table has ${stoppingIn(at)}, the window’s last year.${thenLastStop(at)}`,
   // Row one's year claims nothing about when the balances were entered (a re-saver entered them later: the build year
   // survives every save, U17 §S0.3's law, `bandAgedPremiseFresh`'s words); the StaleBanner's aged line says that cause,
   // from the save's own year (round 3 of the milestone-1 review).
@@ -8902,27 +8930,28 @@ export const slots = {
     `From this year, ${upperFirst(possessive)} Medicare premiums are paid from savings while ${workerMid} still ${workerYou ? 'work' : 'works'}: about ~$${amount} this year.`,
   /** Whose stop year a table's rows run at, by run, where it isn't the one line over the whole table: a what-if's
    *  stop-year lever (its own year, never the answer's date), and, in the paired view, each run's when they differ. */
-  cashFlowsRunStopsDated: (run: string, year: number): string => `${run}: work stops in ${year}, the year your answer’s date gives.`,
-  cashFlowsRunStopsNoDate: (run: string, year: number): string =>
-    `${run}: your answer found no date in its window, so work stops in ${year}, the window’s last year.`,
-  cashFlowsRunStopsLever: (run: string, year: number): string => `${run}: work stops in ${year}, the year this what-if sets.`,
+  cashFlowsRunStopsDated: (run: string, at: StopTimes): string => `${run}: ${stopsIn(at)}, the year your answer’s date gives.${thenLastStop(at)}`,
+  cashFlowsRunStopsNoDate: (run: string, at: StopTimes): string =>
+    `${run}: your answer found no date in its window, so ${stopsIn(at)}, the window’s last year.${thenLastStop(at)}`,
+  cashFlowsRunStopsLever: (run: string, at: StopTimes): string => `${run}: ${stopsIn(at)}, the year this what-if sets.${thenLastStop(at)}`,
   /** Your plan's side of a pair whose what-if holds a stop-year lever (STOP LEVER with S15, S22; KTD7): its rows stop at the
    *  year your plan's rings read, without the style. `found`: that year is your date with the style; else the window's
    *  last year, where the style finds none. The tray's stop row says the same of your plan's year where it is no date, and
    *  names where its spending is without the style (`seat` 'tray', W13 of the U11 cold read: in the tray "here" named
    *  nothing, and two of two readers took it against the ring above it, which reads the style); over a table, "here" is it. */
-  cashFlowsRunStopsHeadline: (run: string, year: number, rule: string, found: boolean, seat: 'table' | 'tray'): string =>
-    `${run}: work stops in ${year}, ${found ? 'the year your answer’s date gives' : 'the window’s last year'}. ${seat === 'tray' ? `In the year tables, its spending is without ${rule}.` : `Its spending here is without ${rule}.`}`,
+  cashFlowsRunStopsHeadline: (run: string, at: StopTimes, rule: string, found: boolean, seat: 'table' | 'tray'): string =>
+    `${run}: ${stopsIn(at)}, ${found ? 'the year your answer’s date gives' : 'the window’s last year'}.${thenLastStop(at)} ${seat === 'tray' ? `In the year tables, its spending is without ${rule}.` : `Its spending here is without ${rule}.`}`,
   /** Where work stops in what a page draws, on a plan whose spending style puts the answer's date elsewhere
-   *  (`TableMeta.enteredStop`): the year and why it is that one, in the place's own frame. `at`: the year, or on Stress Test
-   *  the ring's caption that holds it. */
-  enteredStop: (place: EnteredStopPlace, at: string | number, stop: EnteredStopWords): string => enteredStopSentence(place, at, stop),
+   *  (`TableMeta.enteredStop`): the year and why it is that one, in the place's own frame. */
+  enteredStop: (place: EnteredStopPlace, at: StopTimes, stop: EnteredStopWords): string => enteredStopSentence(place, at, stop),
+  /** The same on Stress Test, its year inside the ring's own caption (`caption`). */
+  stressEnteredStop: (caption: string, stop: EnteredStopWords): string => enteredStopIn(`Every bar reads your odds ${caption}`, `every bar reads your odds ${caption}`, stop),
   /** The same of one run by its name, where two runs on a page stop in different years. `plan`: the run is your plan, so "its
    *  window" is the plan's own; a what-if has no window searched, so its sentence says whose it is. */
-  enteredStopOfRun: (run: string, plan: boolean, year: number, { kind, rule }: EnteredStopWords): string =>
-    kind === 'only-with'
-      ? `${run}: ${plan ? `without your ${rule} there is no date in its window, so ` : lowerFirst(noDateWithoutStyle(rule))}work stops in ${year}, the window’s last year.`
-      : `${run}: work stops in ${year}, ${enteredDateOf(kind, rule)}.`,
+  enteredStopOfRun: (run: string, plan: boolean, at: StopTimes, { kind, rule }: EnteredStopWords): string =>
+    (kind === 'only-with'
+      ? `${run}: ${plan ? `without your ${rule} there is no date in its window, so ` : lowerFirst(noDateWithoutStyle(rule))}${stopsIn(at)}, the window’s last year.`
+      : `${run}: ${stopsIn(at)}, ${enteredDateOf(kind, rule)}.`) + thenLastStop(at),
   // --- Retirement → Cash Flows → Maps (Act 6 · RC20) ---
   /** The chosen year and both ages ("2031, age 65/63"), with what kind of year it is where the run has working years. */
   mapsYear: (year: number, ages: string, kind: 'working' | 'retired' | 'plain'): string =>
@@ -8950,9 +8979,17 @@ export const slots = {
   /** The first year's entered figures, named by year (on a later year's map "this year" would read as the year shown). */
   mapsApproxNote: (startYear: number): string =>
     `A figure marked ~ is worked out by the tool. ${startYear}’s pay and spending show as you entered them.`,
-  mapsStopsIn: (year: number): string => `In these figures, work stops in ${year}, the year your answer’s date gives.`,
-  mapsNoDate: (year: number): string =>
-    `Your answer found no date in its window. So these figures have work stopping in ${year}, the window’s last year.`,
+  /** The years between the two stops, off the table's own rows (the separate-stops build's U5): what comes in after taxes,
+   *  and what savings pay. A figure that moves across the years gives both ends. */
+  cashFlowsBetweenStops: (from: number, through: number, comesIn: readonly [string, string], savings: readonly [string, string]): string => {
+    const span = ([low, high]: readonly [string, string]) => (low === high ? `about $${low}` : `about $${low} to $${high}`)
+    const each = from === through ? '' : ' a year'
+    const paid = savings[1] === '0' ? 'Savings pay nothing then.' : `Savings pay ${span(savings)}${each}.`
+    return `${fromThrough(from, through)}, pay and other income bring in ${span(comesIn)}${each} after taxes. ${paid}`
+  },
+  mapsStopsIn: (at: StopTimes): string => `In these figures, ${stopsIn(at)}, the year your answer’s date gives.${thenLastStop(at)}`,
+  mapsNoDate: (at: StopTimes): string =>
+    `Your answer found no date in its window. So these figures have ${stoppingIn(at)}, the window’s last year.${thenLastStop(at)}`,
   mapsAged: (year: number): string => `The first year shown is ${year}, the year this plan was built; the years since are modeled, not records.`,
   /** `dateOnIt` as {@link workbenchFloorTrack}'s. */
   mapsFloorTrack: (dateOnIt: boolean): string => `Once work stops, these figures show essentials-only spending${dateOnIt ? ': your answer’s date is figured on that level' : ''}.`,
@@ -9111,12 +9148,6 @@ export const slots = {
   /** Equal counts: the even line (R20). `spends` (U10's walk, D-W4): either side holds a spending style, so the line says how
    *  the counts' runs spend (on the phone it follows a rule's facts, the rings far above); null says nothing of it. */
   workbenchRailEven: (reading: string, spends: SpendTrack | null = null): string => `Both read ${reading}${spends === null ? '' : ` ${spendingOn(spends)}`}.`,
-  /** OQ6: the odds name the stop year they read. The plan reads its answer's date… */
-  workbenchRailStopsPlan: (year: number): string => `If work stops in ${year}, your answer’s date`,
-  /** …or, with no date in the window, the window's last year, said as the table's heading says it. */
-  workbenchRailStopsPlanNoDate: (year: number): string =>
-    `If work stops in ${year}: your answer found no date in its window, so this reads its last year`,
-  workbenchRailStopsWhatIf: (year: number): string => `If work stops in ${year}`,
   /** The stop-year lever's sentence (KTD15): two earners stop together, or the first of them where one works on. */
   workbenchRailStopBoth: (year: number): string => `In this what-if, both of you stop work in ${year}.`,
   workbenchRailStopFirst: (year: number): string => `In this what-if, the first of you stops work in ${year}.`,
@@ -9185,11 +9216,15 @@ export const slots = {
   workbenchPairTakenFrom: (source: string): string => `${source}, taken out`,
   workbenchPairRequiredOf: (source: string): string => `${source}, required`,
   workbenchPairRanOut: (run: string, year: number): string => `${run}: the money runs out in ${year} in this future.`,
+  /** After a run-out that leaves money in accounts the plan keeps shut (the separate-stops build's D7, `heldAtRunOut`). */
+  stillHeldAtRunOut: (amount: string, run: string | null = null): string => `${run === null ? 'About' : `${run}: about`} $${amount} is still in accounts this plan leaves alone until 59½.`,
   // --- Act 6 · RC3, Snapshot (`snapshotView.ts`, `ringReading.ts`) ---
-  /** The ring's caption on the date route: the stop year the reading is taken at. */
-  snapshotRingStopIn: (year: number): string => `if you stop in ${year}`,
+  /** The ring's caption on the date route: the stop year the reading is taken at. `first`: one of them keeps working past it,
+   *  so it is the first stop, and {@link slots.snapshotRingLastStop} under the ring says the last. Short enough for the two
+   *  lines the ring's caption holds ("the first of you" took a third, 2026-12-18). */
+  snapshotRingStopIn: (year: number, first = false): string => `if ${first ? 'one of you stops' : 'you stop'} in ${year}`,
   /** Under it, where one of them keeps working past that year (the separate-stops build's D1). */
-  snapshotRingLastStop: (who: string, year: number): string => `${who} will stop in ${year}.`,
+  snapshotRingLastStop: lastStopSentence,
   /** The answer as the Shell's live region says it while the answer is provisional: the pinned box's tag first, so the
    *  final that follows is heard as the settled one. */
   answerSpokenProvisional: (spoken: string): string => `${copy.answerProvisionalTag}. ${spoken}`,
@@ -9198,8 +9233,8 @@ export const slots = {
    *  the year your plan's rings read with it (the headline plan's KTD6), with the style named (`rule`; W14 and D18 of the
    *  U11 cold read: a reader took the dials for the plan without the style, and the tax dial reads more than Cash Flows'
    *  column does), null where the rows are the plan's as entered. */
-  snapshotStatRateYearLabel: (year: number, rule: string | null): string => `Withdrawal rate in your first retired year if you stop in ${year}${withYour(rule)}, in the steady market`,
-  snapshotStatTaxYearLabel: (year: number, rule: string | null): string => `${TAX_AFTER_STOP}, if you stop in ${year}${withYour(rule)}, in the steady market`,
+  snapshotStatRateYearLabel: (at: StopTimes, rule: string | null): string => `Withdrawal rate in your first retired year ${ifStops(at)}${withYour(rule)}, in the steady market`,
+  snapshotStatTaxYearLabel: (at: StopTimes, rule: string | null): string => `${TAX_AFTER_STOP}, ${ifStops(at)}${withYour(rule)}, in the steady market`,
   /** The rate dial all retired (B28 of the U11 cold read: a couple retired for years has no "first retired year"): its row is
    *  the plan's first year, this year on a plan built this year, else that year by name (`year`, null for this year). */
   snapshotStatRateRetiredLabel: (year: number | null): string => `Withdrawal rate ${year === null ? 'this year' : `in ${year}`}, in the steady market`,
@@ -9207,11 +9242,11 @@ export const slots = {
    *  (round 3 of milestone 4's review; insight 175). `stop` is the route's lead: an already-retired couple's, a working
    *  household's, or the stop year the label names (the no-date window's top year, or the year of the style's own rows, with
    *  the style named: `rule`, null elsewhere). */
-  snapshotStatTaxThroughLabel: (stop: 'retired' | 'working' | number, ranOutYear: number, rule: string | null): string =>
-    `${stop === 'retired' ? 'Total income tax' : stop === 'working' ? `${TAX_AFTER_STOP},` : `${TAX_AFTER_STOP}, if you stop in ${stop}${withYour(rule)},`} through ${ranOutYear - 1}, when the money runs out in ${ranOutYear}, in the steady market`,
+  snapshotStatTaxThroughLabel: (stop: 'retired' | 'working' | StopTimes, ranOutYear: number, rule: string | null): string =>
+    `${stop === 'retired' ? 'Total income tax' : stop === 'working' ? `${TAX_AFTER_STOP},` : `${TAX_AFTER_STOP}, ${ifStops(stop)}${withYour(rule)},`} through ${ranOutYear - 1}, when the money runs out in ${ranOutYear}, in the steady market`,
   /** An aged plan whose stop year has passed (`offsetHasPassed`, the odds chart's own test): the count is the plan's own
    *  reading for that year, kept, and the caption speaks of it in the past rather than offering it as a choice. */
-  snapshotRingStoppedIn: (year: number): string => `if you’d stopped in ${year}`,
+  snapshotRingStoppedIn: (year: number, first = false): string => `if ${first ? 'one of you had' : 'you’d'} stopped in ${year}`,
   /** The Invested accounts card's premise on a plan saved in an earlier year (`agedBalancesYearFor`). */
   snapshotInvestedAsEnteredIn: (year: number): string => `Balances as you entered them in ${year}; what you hold now may differ.`,
   /** Balance Sheet's headline (RC16): the entered balances' total, a fact (no "~"); the premise line rides beside it. */
@@ -10109,10 +10144,10 @@ export const slots = {
    *  carries no {@link copy.analysisFloorTrack} beside it (`futureNotes`): two notes saying the essentials twice, with two
    *  others between them, read as "one fact said twice" (the U11 cold read, W35). `answerOnIt`: the answer's date is
    *  figured on the essentials too (`answerOnEssentials`), said as that note says it; else the year work stops. */
-  analysisStylePlan: (rule: string, track: SpendTrack = 'full', stopYear: number | null = null, answerOnIt = false): string =>
+  analysisStylePlan: (rule: string, track: SpendTrack = 'full', stop: StopTimes | null = null, answerOnIt = false): string =>
     track === 'floor'
-      ? `This chart draws your plan without ${rule}, on the essentials alone once work stops${answerOnIt ? ': the level your answer’s date is figured on' : stopYear === null ? '' : ` in ${stopYear}`}.`
-      : `This chart draws your plan ${spendingOn(track)}, without ${rule}${stopYear === null ? '' : `, with work stopping in ${stopYear}`}.`,
+      ? `This chart draws your plan without ${rule}, on the essentials alone once work stops${answerOnIt ? ': the level your answer’s date is figured on' : stop === null ? '' : stop.last === undefined ? ` in ${stop.year}` : ` for you both in ${stop.last.year}`}.`
+      : `This chart draws your plan ${spendingOn(track)}, without ${rule}${stop === null ? '' : `, with ${stoppingIn(stop)}${andLastStop(stop)}`}.`,
   /** The same over Confidence's two charts of your plan, the fan and the run-out share under it (U11 round 1, D2), which
    *  stand under a lead whose count is read with the rule. The working route draws the fan alone, whose own note
    *  says it ({@link fanWithoutStyle}), so this one is never on the essentials' track. */
@@ -10778,7 +10813,7 @@ export const slots = {
       outside: { years: string; one: boolean } | null
     },
     controls: { fill: boolean; showNone: boolean },
-    readAt: { readonly year: number; readonly stop: EnteredStopWords } | null,
+    readAt: { readonly at: StopTimes; readonly stop: EnteredStopWords } | null,
   ): string => {
     const lead = `The discount on your marketplace premium stops entirely past its own income limit ($${figures.limit.value} in ${figures.limit.year}), which is higher than where help with copays and deductibles ends.`
     const crosses = (ends: string, one: boolean) => `your plan’s conversions take your income past that limit ${ends}; without them, ${one ? 'that year' : 'those years'} would stay under`
@@ -10820,7 +10855,7 @@ export const slots = {
     // "already counted in your plan's answer" (on `dateloan` the answer stops in 2026, its table in 2031).
     const counted =
       readAt !== null
-        ? ` ${enteredStopSentence('figures', readAt.year, readAt.stop)}`
+        ? ` ${enteredStopSentence('figures', readAt.at, readAt.stop)}`
         : f.tax === null
           ? ' The lost discount is already counted in your plan’s answer.'
           : ` The lost discount and the ${taxName} are already counted in your plan’s answer.`
@@ -10938,9 +10973,9 @@ export const slots = {
   claimsLifetimeTotal: (fig: string): string => `Over your lifetimes that comes to ~$${fig} in all, in the steady market.`,
   claimsInSteady: (title: string): string => `${title}, in the steady market`,
   claimsAgeAxis: (possessive: string): string => `${possessive} age`,
-  claimsWorkStops: (year: number): string => `Each strategy here has work stopping in ${year}, the year your answer’s date gives.`,
-  claimsWorkStopsNoDate: (year: number): string =>
-    `Your answer found no date in its window. So each strategy here has work stopping in ${year}, the window’s last year.`,
+  claimsWorkStops: (at: StopTimes): string => `Each strategy here has ${stoppingIn(at)}, the year your answer’s date gives.${thenLastStop(at)}`,
+  claimsWorkStopsNoDate: (at: StopTimes): string =>
+    `Your answer found no date in its window. So each strategy here has ${stoppingIn(at)}, the window’s last year.${thenLastStop(at)}`,
   claimsMoreHero: (fig: string, dir: 'more' | 'less'): string => `~$${fig} ${dir}`,
   claimsMoreLine: (a: string, b: string): string => `from ${a} than from ${b}, over your lifetimes in the steady market`,
   claimsSameLine: (a: string, b: string): string => `from ${a} and from ${b}, over your lifetimes in the steady market`,
@@ -11019,13 +11054,13 @@ export const slots = {
   /** When work stops in the steady rows the page charts (Cash Flows' `workbenchStopsIn` / `workbenchNoDate`, worded for a
    *  page of charts). On a plan that holds a style, only where the answer is not read with it (not worked out, or the
    *  essentials' own date), where the answer's date is the one as entered. */
-  healthStopsIn: (year: number): string => `On this page, work stops in ${year}, the year your answer’s date gives.`,
-  healthNoDate: (year: number): string => `Your answer found no date in its window. So this page has work stopping in ${year}, the window’s last year.`,
+  healthStopsIn: (at: StopTimes): string => `On this page, ${stopsIn(at)}, the year your answer’s date gives.${thenLastStop(at)}`,
+  healthNoDate: (at: StopTimes): string => `Your answer found no date in its window. So this page has ${stoppingIn(at)}, the window’s last year.${thenLastStop(at)}`,
   /** The same where the page reads the style's own rows (HEALTH CARE): the year your plan's rings read, your date with your
    *  style, or with none the window's last year. The price follows where S1 asks. */
-  healthStopsStyle: (year: number, rule: string): string => `On this page, work stops in ${year}, your date with your ${rule}.`,
-  healthNoDateStyle: (year: number, rule: string): string =>
-    `With your ${rule}, your plan has no date in its window, so this page has work stopping in ${year}, the window’s last year.`,
+  healthStopsStyle: (at: StopTimes, rule: string): string => `On this page, ${stopsIn(at)}, your date with your ${rule}.${thenLastStop(at)}`,
+  healthNoDateStyle: (at: StopTimes, rule: string): string =>
+    `With your ${rule}, your plan has no date in its window, so this page has ${stoppingIn(at)}, the window’s last year.${thenLastStop(at)}`,
   // --- Retirement → Stress Test (Act 6 · RC11). Each stress's size is a percent of an input (never odds: the counts ride
   // the X-of-10 slots); the stop year rides the ring's own caption ("if you stop in 2031"). ---
   stressPctLess: (pct: number): string => `${pct}% less`,
@@ -11637,8 +11672,8 @@ export const slots = {
    *  (`TableMeta.enteredStop`), so the figure names its year beside its basis: under "around 2033, with your Guardrails" a
    *  bold ~$960,000 from a 2035 stop read as the plan at 2033, with its year six lines down and under the fold on the phone
    *  (the U11 cold read, D2). Null where the year is the answer's own, or the sides stop in different years. */
-  cmpSpending: (track: SpendTrack, sentence: string, stopYear: number | null): string =>
-    `${upperFirst(spendingOn(track))}${stopYear === null ? '' : track === 'floor' ? `, with work stopping in ${stopYear}` : ` and work stopping in ${stopYear}`}, ${sentence}`,
+  cmpSpending: (track: SpendTrack, sentence: string, stop: StopTimes | null): string =>
+    `${upperFirst(spendingOn(track))}${stop === null ? '' : `${track === 'floor' ? ', with' : ' and'} ${stoppingIn(stop)}${andLastStop(stop)}`}, ${sentence}`,
   cmpOneAt: (a: string, fig: string, ages: string, when: string, steady: boolean): string =>
     `${a} holds ~$${fig} invested at ${ages} (${when}), in the ${steady ? 'steady' : 'rough'} market.`,
   cmpBothRanOut: (a: string, b: string, ages: string, when: string, steady: boolean): string =>
@@ -11985,12 +12020,15 @@ export const slots = {
    *  Probability tab's ring says why. Neither says the tab reads a date with the style: there it has none. `pair`:
    *  Guardrails' two charts, else Floor and Ceiling's one. In the rough future, where history falls against that start
    *  (section B of U10's fix round 2). */
-  rdRuleStartYear: (year: number, rule: string, pair: boolean, at: { readonly kind: 'style' | 'last' } | { readonly kind: 'entered'; readonly track: SpendTrack; readonly why: 'essentials' | 'unread' }, rough: RuleRoughLead | null = null): string => {
-    const start = pair ? `Both charts start in ${year}` : `This chart starts in ${year}`
+  rdRuleStartYear: (stop: StopTimes, rule: string, pair: boolean, at: { readonly kind: 'style' | 'last' } | { readonly kind: 'entered'; readonly track: SpendTrack; readonly why: 'essentials' | 'unread' }, rough: RuleRoughLead | null = null): string => {
+    // The charts start in the first year nobody works, so where one works on it is the last stop, and the date's own words
+    // follow the first one's year.
+    const opens = `${pair ? 'Both charts start' : 'This chart starts'} in ${(stop.last ?? stop).year}`
+    const start = stop.last === undefined ? opens : `${opens}, the year the last of you stops. The first of you stops in ${stop.year}`
     const history = rough === null ? '' : ` ${ruleRoughLeadSentence(rough, pair)}`
     switch (at.kind) {
       case 'style':
-        return `${start}, your date with your ${rule}. The dashed line is your plan without ${rule} from that same year.${history}`
+        return `${start}, your date with your ${rule}. The dashed line is your plan without ${rule} from ${stop.last === undefined ? 'that same year' : `${stop.last.year} too`}.${history}`
       case 'last':
         return `${start}, the window’s last year: with your ${rule}, your plan has no date in it.${history}`
       case 'entered':
@@ -12004,8 +12042,8 @@ export const slots = {
    *  future, each the rule lane's own row at the first retired year (`ledgerRowOpeningSavings`, the opening before the
    *  year's first draw; the rule starts that year, so nothing it does is in them), printed as the key figure prints its
    *  sums. */
-  rdRuleStopSavings: (stopYear: number, rough: string, steady: string): string =>
-    `In ${stopYear}, the year work stops, savings are about $${rough} in this future and about $${steady} in the steady future.`,
+  rdRuleStopSavings: (stop: StopTimes, rough: string, steady: string): string =>
+    `In ${(stop.last ?? stop).year}, the year ${stop.last === undefined ? 'work' : 'the last of you'} stops, savings are about $${rough} in this future and about $${steady} in the steady future.`,
   /** After the savings pair, Guardrails on a starting share worked out for you ONLY (the council's red team: a typed share
    *  scales the check by typed ÷ own, so a smaller pot can cut in its start year; never "never cuts", never "can't see"):
    *  the start year sets the starting share from that year's own draw and the steady path from that year's own opening
@@ -12020,8 +12058,8 @@ export const slots = {
    *  `track` `floor`: every stress reads the essentials-only pass there (`whatIfReading`), never the plan as entered; the
    *  track of Stress Test's own run. `year`: Stress Test's stop year where it is not the year these charts start in (its
    *  bars stay at the date without the style), so the year it names is that page's own. */
-  rdRuleStressStopgap: (rule: string, track: SpendTrack = 'full', year: number | null = null): string =>
-    `${copy.shellPageStressTest}’s “${copy.stressDropAtRetirement}” tests a fall in ${year === null ? 'the year work stops' : `${year}, the year work stops there,`} ${track === 'floor' ? `with your plan ${spendingOn(track)}` : 'on your plan as entered'}, without ${rule}; no page yet shows that test with ${rule}.`,
+  rdRuleStressStopgap: (rule: string, track: SpendTrack = 'full', stop: StopTimes | null = null): string =>
+    `${copy.shellPageStressTest}’s “${copy.stressDropAtRetirement}” tests a fall in ${stop === null ? 'the year work stops' : `${stop.year}, the year ${stop.last === undefined ? 'work' : 'the first of you'} stops there,`} ${track === 'floor' ? `with your plan ${spendingOn(track)}` : 'on your plan as entered'}, without ${rule}; no page yet shows that test with ${rule}.`,
   /** The first death's year (a row with the reset flag). `checksAfter`: a tested year follows it in this future; where
    *  none does (the rule makes no more checks), the last sentence would promise a reading the chart never draws. */
   rdRuleRestart: (year: number, checksAfter: boolean): string =>

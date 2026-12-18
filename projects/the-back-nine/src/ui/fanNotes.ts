@@ -69,7 +69,7 @@ export function bandTrackNote(view: Pick<DatesView, 'band' | 'spendLevels' | 'wo
   }
   const loans = view.loans
   if (quotes && loans !== undefined) note = `${note} ${slots.bandLoansOnTop(loans.lastYear)}`
-  if (rule !== null && styled?.stopYear !== undefined) note = `${slots.fanWithoutStyle(rule, t === 'floor' ? 'floor' : 'full', styled.stopYear)} ${note}`
+  if (rule !== null && styled?.stop !== undefined) note = `${slots.fanWithoutStyle(rule, t === 'floor' ? 'floor' : 'full', styled.stop)} ${note}`
   return view.refiguring === true ? `${note} ${copy.answerRefiguringCaption}` : note
 }
 

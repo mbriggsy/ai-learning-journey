@@ -709,25 +709,25 @@ describe('cashFlowsView — whose stop year the rows run at (the milestone-1 rev
   const offers = { working: null, kept: [{ id: 'k1', name: 'Work to 63' }], recommended: false, paired: 'Work to 63' }
 
   it('your plan’s table names the answer’s date (or the window’s last year); a what-if’s stop-year lever names its own year, never the answer’s date', () => {
-    expect(cashFlowsView(input({ plan: ready(ROWS, dated) })).lines).toContain(slots.workbenchStopsIn(2031))
-    expect(cashFlowsView(input({ plan: ready(ROWS, { ...META, route: 'no-date', stopYear: 2041, stopFrom: 'answer' }) })).lines).toContain(slots.workbenchNoDate(2041))
+    expect(cashFlowsView(input({ plan: ready(ROWS, dated) })).lines).toContain(slots.workbenchStopsIn({ year: 2031 }))
+    expect(cashFlowsView(input({ plan: ready(ROWS, { ...META, route: 'no-date', stopYear: 2041, stopFrom: 'answer' }) })).lines).toContain(slots.workbenchNoDate({ year: 2041 }))
     for (const route of ['dated', 'no-date'] as const) {
       // The plan's rows still loading: the what-if's line reads its own meta, never the plan's.
       const v = cashFlowsView(input({ offers, pick: 'kept:k1', plan: { kind: 'loading' }, other: ready(ROWS, lever(2033, route)), otherName: 'Work to 63' }))
-      expect(v.lines, route).toContain(slots.cashFlowsRunStopsLever('Work to 63', 2033))
-      expect(v.lines).not.toContain(slots.workbenchStopsIn(2033))
-      expect(v.lines).not.toContain(slots.workbenchNoDate(2033))
+      expect(v.lines, route).toContain(slots.cashFlowsRunStopsLever('Work to 63', { year: 2033 }))
+      expect(v.lines).not.toContain(slots.workbenchStopsIn({ year: 2033 }))
+      expect(v.lines).not.toContain(slots.workbenchNoDate({ year: 2033 }))
     }
   })
 
   it('the paired view: one line where both runs stop in the same year; each run’s, named, where they differ', () => {
     const same = cashFlowsView(input({ offers, pick: 'paired', plan: ready(ROWS, dated), other: ready(ROWS, dated), otherName: 'Work to 63' }))
-    expect(same.lines).toContain(slots.workbenchStopsIn(2031))
+    expect(same.lines).toContain(slots.workbenchStopsIn({ year: 2031 }))
     const differ = cashFlowsView(input({ offers, pick: 'paired', plan: ready(ROWS, dated), other: ready(ROWS, lever(2033)), otherName: 'Work to 63' }))
     expect(differ.lines).toEqual(
-      expect.arrayContaining([slots.cashFlowsRunStopsDated(copy.workbenchRailPlanLabel, 2031), slots.cashFlowsRunStopsLever('Work to 63', 2033)]),
+      expect.arrayContaining([slots.cashFlowsRunStopsDated(copy.workbenchRailPlanLabel, { year: 2031 }), slots.cashFlowsRunStopsLever('Work to 63', { year: 2033 })]),
     )
-    expect(differ.lines).not.toContain(slots.workbenchStopsIn(2031))
+    expect(differ.lines).not.toContain(slots.workbenchStopsIn({ year: 2031 }))
   })
 
   it('on a plan whose spending style puts its date elsewhere, the year is said by what it is, on the page and in the file; a lever keeps its own sentence', () => {

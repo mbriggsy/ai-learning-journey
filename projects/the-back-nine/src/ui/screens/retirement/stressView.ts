@@ -60,7 +60,7 @@ import type { StressChartBar, StressBarRole } from '@viz/charts/stressBarsOption
 import { copy, slots, type BaselinePlan } from '../../copy'
 import { deltaDollarBlock } from '../../money'
 import type { PageWords } from '../../missingFactDoors'
-import { ringFace } from '../../ringReading'
+import { ringFace, type LastStopper } from '../../ringReading'
 import { enteredStopWords, type PlanEnteredStop } from '../../workbench/tableRun'
 import type { WhatIfReading } from '../../workbench/whatIfRun'
 import type { StressBarId, StressBarRun, StressOffers, StressSettings } from '../../workbench/useStress'
@@ -206,6 +206,8 @@ export interface StressViewInput {
   /** Why every bar stops in the year it does, where the plan's spending style puts the answer's own date elsewhere (the plan
    *  run's `TableMeta.enteredStop`); null where that year is the answer's own. */
   readonly enteredStop: PlanEnteredStop | null
+  /** Who keeps working past that year, and for how long; absent where they stop together. */
+  readonly last?: LastStopper
   /** The spending style the plan holds, by name: every count here leaves it out. Null with none. */
   readonly rule: string | null
   /** R23's line (gap 9's U9), where the plan holds a spending style: every bar is read with spending as entered (a count
@@ -335,14 +337,15 @@ export function stressView(input: StressViewInput): StressPageView {
   /** The page says no bar tests your date with your style (the style's date is another year than the bars'). */
   let noBarAtDate = false
   if (plan.kind === 'offset') {
-    const caption = ringFace(plan, 'as-entered', startCalendarYear, input.planClockYears).caption
+    const { caption, note } = ringFace(plan, 'as-entered', startCalendarYear, input.planClockYears, input.last)
     const stop = enteredStopWords(input.enteredStop)
-    readsAt.push(stop !== null ? slots.enteredStop('stress', caption, stop) : input.noDate ? slots.stressReadsAtNoDate(caption) : slots.stressReadsAt(caption))
+    readsAt.push(stop !== null ? slots.stressEnteredStop(caption, stop) : input.noDate ? slots.stressReadsAtNoDate(caption) : slots.stressReadsAt(caption))
     if (stop !== null && input.enteredStop?.styleDatedElsewhere === true) {
       readsAt.push(slots.stressNoBarAtDate(stop.rule))
       noBarAtDate = true
     }
-    if (plan.track === 'floor') readsAt.push(copy.snapshotRingEssentialsNote)
+    // The essentials line, and who stops after the year the caption names, as they stand under the ring.
+    if (note !== undefined) readsAt.push(note)
   }
   /** The stresses this plan offers that the bars ran without (turned off in Edit). */
   const turnedOff = STRESS_IDS.filter((id) => input.offers[id] === null && !committed.on[id]).length
@@ -615,7 +618,7 @@ export function stressTrayView(
       const base = bases === undefined ? null : sizeBase(id, value, bases)
       rows.push({
         id,
-        label: STRESS_WORDS[id].tray,
+        label: id === 'drop-at-retirement' && facts?.lastStopOffsetYears !== undefined ? copy.stressTrayDropAtFirstStop : STRESS_WORDS[id].tray,
         slider: { min: r.min, max: r.max, step: r.step, value },
         value: STRESS_WORDS[id].size(value),
         words: STRESS_WORDS[id].size,

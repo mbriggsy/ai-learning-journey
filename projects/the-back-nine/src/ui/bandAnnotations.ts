@@ -305,6 +305,7 @@ export function deriveSpineBandAnnotations(
  *   track while the hero speaks the lifestyle date): the marker then NAMES the essentials date,
  *   never a generic "Work stops" a reader would bind to the headline. The caller derives it from
  *   `composeDateSplit` — the same producer the renderer composes from, never a re-derivation.
+ * @param worksOn  one of them keeps working past the marked year, so it is the first stop and never "work stops".
  */
 export function deriveDateBandAnnotations(
   currentAgeA: number,
@@ -314,6 +315,7 @@ export function deriveDateBandAnnotations(
   savedAnchor?: BandPlanClockAnchor,
   splitFloorCrowned = false,
   endIsCut = false,
+  worksOn = false,
 ): readonly XAnnotation[] {
   const yearsSinceBuilt = planClockWithin(savedAnchor, horizonYears)
   const aged = yearsSinceBuilt > 0 && savedAnchor !== undefined ? savedAnchor : null
@@ -343,11 +345,11 @@ export function deriveDateBandAnnotations(
       yearsFromNow: workStops,
       // §S2.5: on a split the marker names WHICH date it marks (the essentials date the band
       // follows) — label and a11y sentence together, never color or position alone.
-      label: splitFloorCrowned ? copy.bandClockWorkStopsSplitLabel : copy.bandClockWorkStopsLabel,
+      label: splitFloorCrowned ? copy.bandClockWorkStopsSplitLabel : worksOn ? copy.bandClockFirstStopLabel : copy.bandClockWorkStopsLabel,
       ages: slots.bandClockAges(currentAgeA + workStops, currentAgeB + workStops),
       description: splitFloorCrowned
         ? slots.bandClockWorkStopsSplitDesc(currentAgeA + workStops, currentAgeB + workStops)
-        : slots.bandClockWorkStopsDesc(currentAgeA + workStops, currentAgeB + workStops),
+        : (worksOn ? slots.bandClockFirstStopDesc : slots.bandClockWorkStopsDesc)(currentAgeA + workStops, currentAgeB + workStops),
     })
   }
   // Intermediate decade-age reference ticks (the ONE canonical rule — deriveDecadeAgeTicks),

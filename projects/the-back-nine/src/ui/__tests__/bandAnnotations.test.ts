@@ -262,6 +262,8 @@ describe('deriveDateBandAnnotations — the date band markers (the FUTURE work-s
     expect(ws.description).toBe(slots.bandClockWorkStopsSplitDesc(64, 66))
     // The single-track reading keeps the plain marker (byte-identical to the pre-S2 shape).
     const single = deriveDateBandAnnotations(58, 60, 6, 40)
+    const first = deriveDateBandAnnotations(58, 60, 6, 40, undefined, false, false, true).find((m) => m.id === 'work-stops')!
+    expect([first.label, first.description], 'one of them works on').toEqual([copy.bandClockFirstStopLabel, slots.bandClockFirstStopDesc(64, 66)])
     expect(single.find((m) => m.id === 'work-stops')!.label).toBe(copy.bandClockWorkStopsLabel)
   })
 

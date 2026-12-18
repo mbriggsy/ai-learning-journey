@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { firstRetiredYear, styleLaneFor, tableRequestsOn, tableRunFor } from '../tableRun'
+import { draftStopTimes, firstRetiredYear, stopTimesOf, styleLaneFor, tableRequestsOn, tableRunFor } from '../tableRun'
 import { retiredRows } from '../../screens/dashboard/snapshotView'
-import { firstRetiredT } from '../../screens/retirement/analysisRuns'
+import { firstRetiredT, withdrawn } from '../../screens/retirement/analysisRuns'
+import { cashFlowsView, type CashFlowsInput } from '../../screens/retirement/cashFlowsView'
 import { hostReadingFor } from '../whatIfRun'
 import { simulate, steadyFuture } from '@engine/simulate'
 import { roughFuture } from '@engine/reference/roughSequence'
@@ -58,7 +59,9 @@ describe('the first year nobody works, where one of them keeps working past the 
   it('the date names the first stop, and every count of retired years starts at the last one', () => {
     const { meta, rows } = runAt(later, 3)
     const start = meta.startCalendarYear
-    expect([meta.stopYear, meta.lastStopYear, firstRetiredYear(meta)]).toEqual([start + 3, start + 7, start + 7])
+    expect([meta.stopYear, firstRetiredYear(meta)]).toEqual([start + 3, start + 7])
+    expect(stopTimesOf(meta)).toEqual({ year: start + 3, last: { who: 'Sam', mid: 'Sam', year: start + 7 } })
+    expect(draftStopTimes(later, 3), 'the same pair off the draft').toEqual(stopTimesOf(meta))
     expect(rows.slice(3, 7).every((r) => r.workingYear !== undefined), 'the years between are working years').toBe(true)
     expect(firstRetiredT(meta)).toBe(7)
     expect(retiredRows(rows, meta)[0]!.t).toBe(7)
@@ -66,9 +69,47 @@ describe('the first year nobody works, where one of them keeps working past the 
 
   it('where they stop together the meta carries no second year, and the two are one', () => {
     const { meta } = runAt(DEV_SEEDS.dip, 3)
-    expect('lastStopYear' in meta).toBe(false)
+    expect('lastStop' in meta).toBe(false)
+    expect(stopTimesOf(meta)).toEqual({ year: meta.stopYear })
     expect(firstRetiredYear(meta)).toBe(meta.stopYear)
     expect(firstRetiredT(meta)).toBe(3)
+  })
+
+  /** Cash Flows' Summary over a run's own rows, as one string. */
+  const cashFlows = (draft: ScenarioDraft, offset = 3): string => {
+    const { meta, rows } = runAt(draft, offset)
+    const input: CashFlowsInput = {
+      tab: 'summary', drill: null, maps: { t: null, choice: 'flow' }, readOnly: false, accounts: 'end', future: 'steady', pick: 'plan',
+      offers: { working: null, kept: [], recommended: false, paired: null },
+      plan: { kind: 'ready', rows, meta, updating: false, answerKey: 'k' },
+      roughYears: { start: 1966, end: 1995, years: 30, dropStart: 1973 },
+      wallCalendarYear: meta.startCalendarYear, stateClause: null, planPrice: null,
+    }
+    return JSON.stringify(cashFlowsView(input))
+  }
+
+  it('Cash Flows says both stops, and what the years between bring in and draw, off the table’s own rows', () => {
+    const { meta, rows } = runAt(later, 3)
+    const start = meta.startCalendarYear
+    const words = cashFlows(later)
+    expect(words).toContain(`the first of you stops work in ${start + 3}, the year your answer’s date gives. Sam will stop in ${start + 7}.`)
+    expect(words).toContain(`From ${start + 3} through ${start + 6}, pay and other income bring in about $`)
+    // By hand: Sam's $20,000 less 7.65% payroll tax is $18,470, and savings pay at least what that leaves of the year's cost.
+    const first = rows[3]!.workingYear!
+    expect(first.pay - first.payrollTax).toBeCloseTo(18_470, 6)
+    expect(withdrawn(rows[3]!)).toBeGreaterThanOrEqual(first.shortfall)
+    expect(first.shortfall).toBeGreaterThan(0)
+    expect(cashFlows(DEV_SEEDS.dip), 'one stop: no such years').not.toContain('bring in about')
+  })
+
+  it('a plan that keeps its retirement accounts shut says how much is left in them when the rest runs out (D7)', () => {
+    // `dip` holds a 401(k) and a Roth IRA and nothing else, so stopping at 57 leaves no open money at all.
+    const held: ScenarioDraft = { ...DEV_SEEDS.dip, retirementAccountsHeld: true }
+    const last = runAt(held, 0).rows.at(-1)!
+    expect([last.t, last.ranOut]).toEqual([0, true])
+    expect(last.heldAtRunOut).toBeCloseTo(999_000, 6)
+    expect(cashFlows(held, 0)).toContain('About $999,000 is still in accounts this plan leaves alone until 59½.')
+    expect(cashFlows(DEV_SEEDS.dip, 0)).not.toContain('is still in accounts')
   })
 
   it('a budget line’s last year counts from the last stop, where the budget starts', () => {

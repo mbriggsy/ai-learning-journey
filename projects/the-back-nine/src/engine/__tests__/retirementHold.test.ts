@@ -138,6 +138,20 @@ describe('when the open money is not enough', () => {
     expect(held.depletionYears.every((y) => y === 0)).toBe(true)
   })
 
+  it('its last row says what is still held: $400,000 pre-tax and the $200,000 Roth pot, converted or not', () => {
+    for (const overlay of [{}, { conversions: [12_000] }]) {
+      const last = rowsOf(paramsOf({ ...thin, hold: HOLD, overlay })).at(-1)!
+      expect([last.t, last.ranOut]).toEqual([0, true])
+      expect(last.heldAtRunOut).toBeCloseTo(600_000, 6)
+    }
+  })
+
+  it('and a run-out that holds nothing carries no such figure', () => {
+    const last = rowsOf({ ...paramsOf(thin), annualSpendingReal: 900_000 }).at(-1)!
+    expect(last.ranOut).toBe(true)
+    expect('heldAtRunOut' in last).toBe(false)
+  })
+
   it('and lasts where nothing is held', () => {
     expect(dist(simulate(paramsOf(thin), 7)).survivalFraction).toBe(1)
   })

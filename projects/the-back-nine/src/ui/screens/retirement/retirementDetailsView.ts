@@ -53,7 +53,7 @@ import type { LedgerYearRow } from '@shared/model'
 import { copy, slots } from '../../copy'
 import { styleName } from '../../spendingStyleName'
 import { formatDeltaDollar, formatMmDollar, mmAxisFormatterFor } from '../../money'
-import type { RuleLaneMeta } from '../../workbench/tableRun'
+import { stopTimesOf, type RuleLaneMeta } from '../../workbench/tableRun'
 import { comparisonAxis, type ComparisonAxis } from '../tax/taxRunsView'
 import { floorCeilingChart, guardrailsChart, ruleRanOutBeforeDrawn, type FloorCeilingChartView, type GuardrailsChartView, type SideRule } from './ruleChartView'
 import {
@@ -76,6 +76,7 @@ import {
   scopeLeadOf,
   sharedRetiredWindow,
   startTotal,
+  stillHeld,
   styleOnlyLine,
   withdrawn,
   yearOf,
@@ -269,8 +270,8 @@ function shortYears(side: ReadySide, steady: boolean): { readonly band?: { reado
   // Either line names the plan's last year where the money runs out before it (U10's small read, R-H1); `runsTo` says so.
   const runsTo = planRunsTo(side.meta, e.year)
   const named = runsTo !== null ? { runsTo: true as const } : {}
-  if (e.row.t < firstRetiredT(side.meta) || retiredPaidRows(side).length === 0) return { line: slots.analysisRanOut([{ name: side.mid, year: e.year }], steady, null, true, false, runsTo, [], spends === null ? null : { tracks: [spends] }), ...named }
-  return { band: { year: e.year, label: copy.rdRanOutBand }, line: slots.rdShortRanOut(e.year, agesIn(side.meta, e.row), steady, runsTo, spends), ...named }
+  if (e.row.t < firstRetiredT(side.meta) || retiredPaidRows(side).length === 0) return { line: slots.analysisRanOut([{ name: side.mid, year: e.year }], steady, null, true, false, runsTo, [], spends === null ? null : { tracks: [spends] }) + stillHeld(e.row), ...named }
+  return { band: { year: e.year, label: copy.rdRanOutBand }, line: slots.rdShortRanOut(e.year, agesIn(side.meta, e.row), steady, runsTo, spends) + stillHeld(e.row), ...named }
 }
 
 /** The Spending part's note: with a loan charged in a shown year, it says the Spending bars hold the loan payments (the
@@ -324,7 +325,7 @@ function ruleView(
     oneTimeYears: rule.oneTimeYears,
     roughYears: input.roughYears,
     // Stress Test reads the side's table run, at its year and on its spending.
-    stress: { ...(side.meta.stopYear !== undefined ? { stopYear: side.meta.stopYear } : {}), track: side.meta.track },
+    stress: { stop: stopTimesOf(side.meta), track: side.meta.track },
   }
   const view = rule.settings.style === 'guardrails' ? guardrailsChart(ruleInput) : floorCeilingChart(ruleInput)
   // No chart: a rule whose money ran out before its first retired year says so (U11's B3), else the plain words.

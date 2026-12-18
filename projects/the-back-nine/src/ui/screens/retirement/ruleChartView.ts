@@ -38,13 +38,13 @@ import { framePriceStep } from '@engine/priceIndex'
 import { formatPercent } from '@intake/moneyFormat'
 import { buildYTicks, niceLattice } from '@viz/bandData'
 import type { GuardrailsSettings, LedgerRuleYear, LedgerYearRow, RuleHeldRecord, RuleNoRailsCause, SpendingRule } from '@shared/model'
-import { copy, slots, type RuleEnteredFigure, type RuleEnteredOut, type RuleLaterFacts, type RulePlanNothing, type RuleRoughLead, type RuleSkipMoved, type RuleSkipNext, type RuleSmallFigure } from '../../copy'
+import { copy, slots, type RuleEnteredFigure, type RuleEnteredOut, type RuleLaterFacts, type RulePlanNothing, type RuleRoughLead, type RuleSkipMoved, type RuleSkipNext, type RuleSmallFigure, type StopTimes } from '../../copy'
 import { styleName } from '../../spendingStyleName'
 import { addableDollarBlock, deltaDollarBlock, deltaDollarUnder, formatDeltaDollar, formatEnteredDollar, mmAxisFormatterFor, subtractableDollarBlock } from '../../money'
 import type { EnteredWhy, PartView, RuleYield } from '../../workbench/whatIfRun'
-import { firstRetiredYear, type RuleLaneMeta, type RuleLineEnd, type TableMeta } from '../../workbench/tableRun'
+import { firstRetiredYear, stopTimesOf, type RuleLaneMeta, type RuleLineEnd, type TableMeta } from '../../workbench/tableRun'
 import type { ComparisonAxis } from '../tax/taxRunsView'
-import { agesIn, endTotal, firstRetiredT, pctWords, planRunsTo, roughPlacement, startTotal, yearOf, type RoughYears } from './analysisRuns'
+import { agesIn, endTotal, firstRetiredT, pctWords, planRunsTo, roughPlacement, startTotal, stillHeld, yearOf, type RoughYears } from './analysisRuns'
 
 /** One side's rule rows, both futures together (the tops are fixed across both, so neither draws until both land). */
 export type RuleRows =
@@ -328,7 +328,7 @@ export interface RuleChartInput {
   readonly roughYears: RoughYears
   /** Where Stress Test's bars stop work and on what spending: your plan's table run, the one Stress Test reads (its stop
    *  year stays at the date without the style), so the stopgap that names its year names that page's own. */
-  readonly stress: Pick<TableMeta, 'stopYear' | 'track'>
+  readonly stress: { readonly stop: StopTimes | undefined; readonly track: TableMeta['track'] }
 }
 
 // ── Reading the rows ───────────────────────────────────────────────────────────────────────────────────────────────
@@ -932,11 +932,12 @@ const atOwnDate = (input: RuleChartInput, from: number): boolean => {
 function stillWorkingLead(input: RuleChartInput, from: number, rule: string, pair: boolean): string | null {
   if (!atOwnDate(input, from)) return null
   const { meta } = input.rows
+  const stop = stopTimesOf(meta)!
   if (!meta.yearFromStyle) {
     if (input.enteredWhy === null) return null
-    return slots.rdRuleStartYear(from, rule, pair, { kind: 'entered', track: meta.track, why: input.enteredWhy }, roughLeadOf(input))
+    return slots.rdRuleStartYear(stop, rule, pair, { kind: 'entered', track: meta.track, why: input.enteredWhy }, roughLeadOf(input))
   }
-  return slots.rdRuleStartYear(from, rule, pair, meta.route === 'dated' ? { kind: 'style' } : { kind: 'last' }, roughLeadOf(input))
+  return slots.rdRuleStartYear(stop, rule, pair, meta.route === 'dated' ? { kind: 'style' } : { kind: 'last' }, roughLeadOf(input))
 }
 
 /** A still-working plan's lines under the tally in the rough future (section B of U10's fix round 2, the council of
@@ -955,9 +956,9 @@ function stopYearLines(input: RuleChartInput, from: number, rule: string): strin
   const s = input.settings
   const calculated = s.style === 'guardrails' && s.startingRate === 'calculated'
   return [
-    slots.rdRuleStopSavings(from, formatDeltaDollar(startTotal(rough)), formatDeltaDollar(startTotal(steady))),
+    slots.rdRuleStopSavings(stopTimesOf(input.rows.meta)!, formatDeltaDollar(startTotal(rough)), formatDeltaDollar(startTotal(steady))),
     ...(calculated ? [slots.rdRuleStopSavingsCheck(rule, input.self, from)] : []),
-    ...(input.holdsStocks ? [slots.rdRuleStressStopgap(rule, input.stress.track, input.stress.stopYear !== undefined && input.stress.stopYear !== from ? input.stress.stopYear : null)] : []),
+    ...(input.holdsStocks ? [slots.rdRuleStressStopgap(rule, input.stress.track, input.stress.stop !== undefined && input.stress.stop.year !== from ? input.stress.stop : null)] : []),
   ]
 }
 
@@ -1009,12 +1010,12 @@ function ranOutOf(
   const year = yearOf(input.rows.meta, last)
   // Where the rule's run ends before the plan's last year, that year named, the plain charts' own clause (U11's H2).
   const runsTo = planRunsTo(input.rows.meta, year)
-  if (drawn.length === 0 || last.t < firstRetiredT(input.rows.meta)) return { line: slots.analysisRanOut([{ name: input.self, year }], steady, null, true, false, runsTo, [], { rule }) }
+  if (drawn.length === 0 || last.t < firstRetiredT(input.rows.meta)) return { line: slots.analysisRanOut([{ name: input.self, year }], steady, null, true, false, runsTo, [], { rule }) + stillHeld(last) }
   const ages = agesIn(input.rows.meta, last)
   // Each rule chart's own run-out slot names the rule (b9-106's follow-up): the plain charts keep `rdShortRanOut`.
   return {
     band: { year, label: copy.rdRanOutBand },
-    line: pair ? slots.rdRuleRanOut(year, ages, steady, rule, runsTo) : slots.rdRuleLimitsRanOut(year, ages, steady, rule, runsTo),
+    line: (pair ? slots.rdRuleRanOut(year, ages, steady, rule, runsTo) : slots.rdRuleLimitsRanOut(year, ages, steady, rule, runsTo)) + stillHeld(last),
     at: { year, ages, runsTo },
   }
 }

@@ -13,7 +13,7 @@ import { floorCeilingAtDefaults, guardrailsAtDefaults } from '@intake/spendingRu
 import { DEV_SEEDS } from '../../../devSeeds'
 import { copy, slots } from '../../../copy'
 import { formatDeltaDollar } from '../../../money'
-import { tableRunFor, type RuleLaneMeta, type RuleLineEnd, type TableView } from '../../../workbench/tableRun'
+import { stopTimesOf, tableRunFor, type RuleLaneMeta, type RuleLineEnd, type TableView } from '../../../workbench/tableRun'
 import { createWhatIfSlot, enteredWhyOf, ruleYieldOf, whatIfSlotView, type EnteredWhy, type PartView, type RuleYield } from '../../../workbench/whatIfRun'
 import { headlineAnswer } from '../../tax/__tests__/fixtures'
 import { STYLED_ENTERED, STYLED_WORKING } from '../../../__tests__/styledAnswers'
@@ -112,7 +112,7 @@ const inputOf = (settings: SpendingRule, rows: Extract<RuleRows, { kind: 'ready'
   oneTimeYears: [],
   roughYears: ROUGH_YEARS,
   // Stress Test's run, here the lane's own year and spending (a lane with no style read stops where the table does).
-  stress: { ...(rows.meta.stopYear !== undefined ? { stopYear: rows.meta.stopYear } : {}), track: rows.meta.track },
+  stress: { stop: stopTimesOf(rows.meta), track: rows.meta.track },
 })
 const guard = (i: RuleChartInput): GuardrailsChartView => {
   const v = guardrailsChart(i)
@@ -865,7 +865,7 @@ describe('U10’s fix round, section B, on the seeds’ own rule rows', () => {
   it('a still-working plan’s lead, its style not read (a search with no reading of it), says the pair is drawn at its date with spending as entered (datencguardrails: 2026)', () => {
     const v = g('datencguardrails', 'steady', true)
     expect(lane('datencguardrails').enteredWhy).toBe('unread')
-    expect(v.lead.endsWith(slots.rdRuleStartYear(2026, copy.spendStyleGuardrails, true, { kind: 'entered', track: 'full', why: 'unread' }))).toBe(true)
+    expect(v.lead.endsWith(slots.rdRuleStartYear({ year: 2026 }, copy.spendStyleGuardrails, true, { kind: 'entered', track: 'full', why: 'unread' }))).toBe(true)
     // An already-retired plan's lead carries none.
     expect(g('budgetguardrails', 'steady', true).lead).not.toContain('your date with spending as entered')
   })
@@ -983,7 +983,7 @@ describe('U10’s fix round 2, section B', () => {
     it('at its date (2035, history’s 1975): the lead says the drop lands while still working; under the tally, the stop year’s savings in both futures, the check’s start and the stopgap', () => {
       const l = at(9)
       const v = guard(chart(l, 'rough', true))
-      expect(v.lead.endsWith(slots.rdRuleStartYear(2035, copy.spendStyleGuardrails, true, { kind: 'entered', track: 'full', why: 'unread' }, { kind: 'after', dropYear: 1973, dropLandsOn: [2033, 2034] }))).toBe(true)
+      expect(v.lead.endsWith(slots.rdRuleStartYear({ year: 2035 }, copy.spendStyleGuardrails, true, { kind: 'entered', track: 'full', why: 'unread' }, { kind: 'after', dropYear: 1973, dropLandsOn: [2033, 2034] }))).toBe(true)
       expect(v.lead).toContain('In this rough market, history’s 1973–74 stock market drop lands on 2033 and 2034, while you’re still working, before these charts start.')
       const rows = readyOf(l.rows)
       const k = 9
@@ -1002,7 +1002,7 @@ describe('U10’s fix round 2, section B', () => {
       expect(v.metrics).toContain(slots.rdRuleAsEnteredRanOut(2058))
       // The steady future carries none of it.
       const s = guard(chart(l, 'steady', true))
-      expect(s.lead.endsWith(slots.rdRuleStartYear(2035, copy.spendStyleGuardrails, true, { kind: 'entered', track: 'full', why: 'unread' }))).toBe(true)
+      expect(s.lead.endsWith(slots.rdRuleStartYear({ year: 2035 }, copy.spendStyleGuardrails, true, { kind: 'entered', track: 'full', why: 'unread' }))).toBe(true)
       expect(s.metrics.some((m) => m.startsWith('In 2035, the year work stops'))).toBe(false)
     })
 
@@ -1239,9 +1239,9 @@ describe('U10’s fix round 3, section B3', () => {
 
     it('the stopgap names Stress Test’s own year where it is not the charts’ (its bars stay at the date without the style)', () => {
       const l = laneFor(STYLED_WORKING.sooner.answer, 'dateguardrails')
-      const v = guard({ ...chart(l, 'rough', true), stress: { stopYear: 2035, track: 'full' } })
-      expect(v.metrics).toContain(slots.rdRuleStressStopgap(copy.spendStyleGuardrails, 'full', 2035))
-      expect(slots.rdRuleStressStopgap(copy.spendStyleGuardrails, 'full', 2035)).toBe(
+      const v = guard({ ...chart(l, 'rough', true), stress: { stop: { year: 2035 }, track: 'full' } })
+      expect(v.metrics).toContain(slots.rdRuleStressStopgap(copy.spendStyleGuardrails, 'full', { year: 2035 }))
+      expect(slots.rdRuleStressStopgap(copy.spendStyleGuardrails, 'full', { year: 2035 })).toBe(
         'Stress Test’s “Market drop at retirement” tests a fall in 2035, the year work stops there, on your plan as entered, without Guardrails; no page yet shows that test with Guardrails.',
       )
       // And its savings line is the style's own stop year's.

@@ -582,7 +582,7 @@ describe('the pages that follow the date (U9): the style’s own year where the 
       timeAxis: 'ages',
     }).stats
     if (stats.kind !== 'figures') throw new Error('[test setup] no figures')
-    expect([stats.rate.label, stats.tax.label]).toEqual([slots.snapshotStatRateYearLabel(2034, 'Guardrails'), slots.snapshotStatTaxYearLabel(2034, 'Guardrails')])
+    expect([stats.rate.label, stats.tax.label]).toEqual([slots.snapshotStatRateYearLabel({ year: 2034 }, 'Guardrails'), slots.snapshotStatTaxYearLabel({ year: 2034 }, 'Guardrails')])
     expect(stats.trackNote, 'no essentials-only note').toBeUndefined()
     const health = healthCareView({
       answer: { kind: 'date', draft: draftOf(answer) },

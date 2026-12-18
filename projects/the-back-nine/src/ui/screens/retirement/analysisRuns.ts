@@ -23,7 +23,8 @@
  */
 import { ledgerRowEndTotal, ledgerRowOpeningSavings, ledgerRowWatchedDollars } from '@engine/sequencing'
 import type { BandFanYear, LedgerYearRow } from '@shared/model'
-import { answerOnEssentials, enteredStopWords, firstRetiredYear, type TableMeta } from '../../workbench/tableRun'
+import { answerOnEssentials, enteredStopWords, firstRetiredYear, stopTimesOf, type TableMeta } from '../../workbench/tableRun'
+import { formatDeltaDollar } from '../../money'
 import { copy, slots, type EnteredStopPlace, type PlanRunsTo, type RoughStopWords, type SpendPair } from '../../copy'
 import { styleName } from '../../spendingStyleName'
 import type { TimeAxis } from '../../displaySettings'
@@ -253,6 +254,8 @@ export interface RoughPlacement {
   readonly windowEndsIn: number
   /** The calendar year work stops in (the first retired year; row one on the all-retired route). */
   readonly stopYear: number
+  /** That year is the last of two stops: one of them stopped in an earlier year. */
+  readonly lastOfTwo: boolean
   /** The history year the stop year meets, or null where it falls after the window (the market there is steady). */
   readonly stopMeets: number | null
   /** The stop year against the drop: before it, its first or second year, or after it (`past` once the window ends). */
@@ -271,6 +274,7 @@ export function roughPlacement(meta: TableMeta, years: RoughYears): RoughPlaceme
     dropLandsOn: [start + drop, start + drop + 1],
     windowEndsIn: start + years.years - 1,
     stopYear: start + k,
+    lastOfTwo: meta.lastStop !== undefined,
     stopMeets: meets,
     stopVsDrop: meets === null ? 'past' : k < drop ? 'before' : k === drop ? 'first' : k === drop + 1 ? 'second' : 'after',
   }
@@ -279,8 +283,8 @@ export function roughPlacement(meta: TableMeta, years: RoughYears): RoughPlaceme
 /** One run's stop in the caption's words. */
 const roughStopOf = (p: RoughPlacement): RoughStopWords =>
   p.stopMeets === null || p.stopVsDrop === 'past'
-    ? { kind: 'past', stopYear: p.stopYear, windowEndsIn: p.windowEndsIn }
-    : { kind: 'meets', stopYear: p.stopYear, history: p.stopMeets, drop: p.stopVsDrop }
+    ? { kind: 'past', stopYear: p.stopYear, lastOfTwo: p.lastOfTwo, windowEndsIn: p.windowEndsIn }
+    : { kind: 'meets', stopYear: p.stopYear, lastOfTwo: p.lastOfTwo, history: p.stopMeets, drop: p.stopVsDrop }
 
 /**
  * The rough market's caption over the runs shown, keyed per run on k = `firstRetiredT(meta)`. Every run retired from
@@ -330,6 +334,11 @@ export const premiumsOf = (r: LedgerYearRow): number => r.premiums.acaNet + r.pr
  *  year spends that the tool does not keep (`incomeNotKept`). */
 export const keptIncome = (r: LedgerYearRow): number =>
   Math.max(0, r.socialSecurity + r.otherIncomeByPerson.reduce((s, o) => s + o.gross, 0) - r.incomeNotKept)
+
+/** What a run-out left in accounts the plan keeps shut until 59½ (`heldAtRunOut`, the separate-stops build's D7), as the
+ *  sentence that follows the run-out's own; nothing where it left none. `run` names the side where two are shown. */
+export const stillHeld = (row: LedgerYearRow | undefined, run: string | null = null): string =>
+  row?.heldAtRunOut === undefined ? '' : ` ${slots.stillHeldAtRunOut(formatDeltaDollar(row.heldAtRunOut), run)}`
 
 /** The run's last row and whether its money ran out there. */
 export function endOf(side: ReadySide): { readonly year: number; readonly ranOut: boolean; readonly row: LedgerYearRow | undefined } {
@@ -397,7 +406,8 @@ export function ranOutNote(
   // plain words).
   const before = through !== null && through === Math.min(...out.map((r) => r.year)) - 1
   const runsTo = sides.length === 1 ? planRunsTo(sides[0]!.meta, out[0]!.year) : null
-  return slots.analysisRanOut(out, steady, sides.length > 1 ? through : null, years && out.length === sides.length, paid && before, runsTo, runsOn, scoped && sides.some((s) => s.holds !== undefined && endOf(s).ranOut) ? { tracks: out.map((r) => r.track) } : null)
+  const said = slots.analysisRanOut(out, steady, sides.length > 1 ? through : null, years && out.length === sides.length, paid && before, runsTo, runsOn, scoped && sides.some((s) => s.holds !== undefined && endOf(s).ranOut) ? { tracks: out.map((r) => r.track) } : null)
+  return `${said}${sides.map((s) => stillHeld(endOf(s).row, sides.length > 1 ? s.title : null)).join('')}`
 }
 
 /** The last year every side's rows reach (a run's money-ran-out row included: its close is zero, the money gone). */
@@ -443,27 +453,27 @@ export const pctWords = (fraction: number): string => {
 export function stopNotes(sides: readonly ReadySide[], yearsShown: boolean, place: EnteredStopPlace = 'chart'): string[] {
   const noDate = (s: ReadySide) => s.meta.route === 'no-date' && s.meta.stopFrom === 'answer' && s.meta.stopYear !== undefined
   const lever = (s: ReadySide): string[] =>
-    !yearsShown && s.meta.stopFrom === 'lever' && s.meta.stopYear !== undefined ? [slots.cashFlowsRunStopsLever(s.title, s.meta.stopYear)] : []
+    !yearsShown && s.meta.stopFrom === 'lever' && s.meta.stopYear !== undefined ? [slots.cashFlowsRunStopsLever(s.title, stopTimesOf(s.meta)!)] : []
   // Your plan's side beside a stop-year lever, drawn at the year its rings read (KTD7): always named, the chart's years or
   // not, since a bar's year never says whose year it is or what it spends.
   const atHeadline = sides.find((s) => s.meta.atHeadline !== undefined && s.meta.stopYear !== undefined)
   if (atHeadline !== undefined) {
-    const { stopYear, route, atHeadline: held } = atHeadline.meta
-    const plan = slots.cashFlowsRunStopsHeadline(atHeadline.title, stopYear!, styleName(held!.style), route === 'dated', 'table')
+    const { route, atHeadline: held } = atHeadline.meta
+    const plan = slots.cashFlowsRunStopsHeadline(atHeadline.title, stopTimesOf(atHeadline.meta)!, styleName(held!.style), route === 'dated', 'table')
     return sides.flatMap((s) => (s === atHeadline ? [plan] : lever(s)))
   }
   const oneYear = new Set(sides.map((s) => s.meta.stopYear)).size === 1
   const stop = sides.map((s) => enteredStopWords(s.meta.enteredStop)).find((w) => w !== null)
   if (stop != null) {
     // Every side but a lever's stops in the plan's entered year, for the one reason.
-    if (oneYear) return [slots.enteredStop(place, sides[0]!.meta.stopYear!, stop)]
-    return sides.flatMap((s) => (s.meta.enteredStop === undefined ? lever(s) : [slots.enteredStopOfRun(s.title, s.plan === true, s.meta.stopYear!, stop)]))
+    if (oneYear) return [slots.enteredStop(place, stopTimesOf(sides[0]!.meta)!, stop)]
+    return sides.flatMap((s) => (s.meta.enteredStop === undefined ? lever(s) : [slots.enteredStopOfRun(s.title, s.plan === true, stopTimesOf(s.meta)!, stop)]))
   }
   const first = sides.find(noDate)
   if (first === undefined) return sides.flatMap(lever)
-  if (oneYear) return [slots.healthNoDate(first.meta.stopYear!)]
+  if (oneYear) return [slots.healthNoDate(stopTimesOf(first.meta)!)]
   return sides.flatMap((s) => {
-    if (noDate(s)) return [slots.cashFlowsRunStopsNoDate(s.title, s.meta.stopYear!)]
+    if (noDate(s)) return [slots.cashFlowsRunStopsNoDate(s.title, stopTimesOf(s.meta)!)]
     return lever(s)
   })
 }
@@ -542,8 +552,8 @@ export function ruleScopeNotes(input: Pick<AnalysisInput, 'styleOnly' | 'styleAn
     // says it is no date (`futureNotes`).
     // On the essentials' track it is also the line that says what the figures count once work stops (`futureNotes` drops
     // its own then).
-    const { enteredStop, stopYear, track } = alone.meta
-    return [slots.analysisStylePlan(alone.holds.rule, track, enteredStop !== undefined && enteredStop.kind !== 'only-with' ? (stopYear ?? null) : null, answerOnEssentials(alone.meta))]
+    const { enteredStop, track } = alone.meta
+    return [slots.analysisStylePlan(alone.holds.rule, track, enteredStop !== undefined && enteredStop.kind !== 'only-with' ? (stopTimesOf(alone.meta) ?? null) : null, answerOnEssentials(alone.meta))]
   }
   if (sides.length === 2 && input.styleOnly !== null) return []
   // A pair that differs in a style AND another lever says it FIRST, before the chart's comparison (`ruleScopeLead`).

@@ -249,6 +249,9 @@ describe('stressRunFor — every stress on the plan’s own futures', () => {
     const answer = dated(DEV_SEEDS.dip, 3)
     expect(factsOf(answer)).toEqual({ stockWeight: planParams(answer).stockWeight, stopOffsetYears: 3 })
     expect(factsOf(spine(DEV_SEEDS.health))).toEqual({ stockWeight: planParams(spine(DEV_SEEDS.health)).stockWeight, stopOffsetYears: undefined })
+    // The drop stays at the first stop; the last one rides beside it, for the years someone still works after that.
+    const two = dated({ ...DEV_SEEDS.dip, laterStop: { personIndex: 1, years: 4, coversBoth: true } }, 3)
+    expect(factsOf(two)).toMatchObject({ stopOffsetYears: 3, lastStopOffsetYears: 7 })
     // A date answer with no date search behind it builds no run: no facts, so the page shows its waiting words.
     const noDates = { ...answer, outcome: { kind: 'no-dates' } } as unknown as ModelAnswer
     expect(stressPlanFacts(noDates)).toBeNull()

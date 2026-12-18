@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 import {
   applyState,
   composePaired,
-  composeReadings,
   floorUnread,
   kindsOf,
   leftOverNoteFor,
@@ -141,64 +140,11 @@ const offset = (offsetYears: number, quantizedLowerBound: number): WhatIfReading
   track: 'full',
 })
 
-describe('composeReadings — the two counts, each under its own run’s name, and nothing else (R19, R20)', () => {
-  const base = { route: 'spine' as const, startCalendarYear: 2026, floorUnread: false }
-
-  it('equal counts give the even line', () => {
-    const v = composeReadings({ ...base, plan: headline(7), whatIf: { kind: 'ready', reading: headline(7), updating: false } })
-    expect(v.even).toBe(slots.workbenchRailEven(v.plan.text!))
-    expect(v.plan.label).toBe(copy.workbenchRailPlanLabel)
-    expect(v.whatIf.label).toBe(copy.workbenchRailWhatIfLabel)
-  })
-
-  it('pending, error, refused and updating give no difference line at all', () => {
-    for (const whatIf of [
-      { kind: 'pending' } as const,
-      { kind: 'error' } as const,
-      { kind: 'refused', words: 'x' } as const,
-      { kind: 'empty' } as const,
-      { kind: 'ready', reading: headline(7), updating: true } as const,
-    ]) {
-      const v = composeReadings({ ...base, plan: headline(7), whatIf })
-      expect(v.even, whatIf.kind).toBeUndefined()
-      expect(v.floorUnread, whatIf.kind).toBeUndefined()
-    }
-  })
-
-  it('a plan at 6 beside a what-if at 8, and the reverse, each speak every count under its own run’s label', () => {
-    for (const [p, w] of [
-      [6, 8],
-      [8, 6],
-    ] as const) {
-      const v = composeReadings({ ...base, plan: headline(p), whatIf: { kind: 'ready', reading: headline(w), updating: false } })
-      expect(v.plan).toMatchObject({ label: copy.workbenchRailPlanLabel, text: slots.xOfTen(p) })
-      expect(v.whatIf).toMatchObject({ label: copy.workbenchRailWhatIfLabel, text: slots.xOfTen(w) })
-      expect(v.even).toBeUndefined()
-    }
-  })
-
+describe('readingCount: a count and the ceiling are two counts', () => {
   it('the ceiling is never even with a 9: "better than 9 in 10" and "about 9 of 10" are two counts', () => {
     expect(readingCount(headline(9, 'over-funded'))).toEqual({ n: 10, ceiling: true })
     expect(readingCount(offset(3, 0.96))).toEqual({ n: 10, ceiling: true })
-    const v = composeReadings({ ...base, plan: headline(9), whatIf: { kind: 'ready', reading: headline(9, 'over-funded'), updating: false } })
-    expect(v.even).toBeUndefined()
     expect(readingCount(headline(0, 'indeterminate'))).toBeNull()
-  })
-
-  it('OQ6: a working household’s odds name the stop year they read: the answer’s date, the lever’s, or the window’s top', () => {
-    const dated = composeReadings({ ...base, route: 'dated', plan: offset(5, 0.9), whatIf: { kind: 'ready', reading: offset(7, 0.9), updating: false } })
-    expect(dated.plan.note).toBe(slots.workbenchRailStopsPlan(2031))
-    expect(dated.whatIf.note).toBe(slots.workbenchRailStopsWhatIf(2033))
-    const top = DATE_OFFSET_WINDOW_TOP
-    const noDate = composeReadings({ ...base, route: 'no-date', plan: offset(top, 0.6), whatIf: { kind: 'pending' } })
-    expect(noDate.plan.note).toBe(slots.workbenchRailStopsPlanNoDate(2026 + top))
-    expect(noDate.plan.note).toContain('no date in its window')
-  })
-
-  it('on the floor track, a spending what-if on extra lines only says so in place of the even line', () => {
-    const v = composeReadings({ ...base, plan: headline(7), whatIf: { kind: 'ready', reading: headline(7), updating: false }, floorUnread: true })
-    expect(v.even).toBeUndefined()
-    expect(v.floorUnread).toBe(copy.workbenchRailFloorUnread)
   })
 })
 
@@ -687,9 +633,6 @@ describe('the rail’s words never lean (R20)', () => {
     const statics = (Object.entries(copy) as [string, string][]).filter(([k]) => k.startsWith('workbenchRail') || k.startsWith('workbenchPair') || k.startsWith('tray'))
     expect(statics.length).toBeGreaterThan(60)
     const rendered = [
-      slots.workbenchRailStopsPlan(2031),
-      slots.workbenchRailStopsPlanNoDate(2036),
-      slots.workbenchRailStopsWhatIf(2033),
       slots.workbenchRailStopBoth(2033),
       slots.workbenchRailStopFirst(2033),
       slots.workbenchRailStopOne('Sam', false, 2033),

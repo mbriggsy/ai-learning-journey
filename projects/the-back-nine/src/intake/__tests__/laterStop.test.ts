@@ -3,7 +3,8 @@
  * them. `dip` is a couple who both work (Alex $75,000, Sam $35,000); its measured rows are in the plan's *Measured first*.
  */
 import { describe, expect, it } from 'vitest'
-import { buildCandidateParams, runDateSearch } from '@engine/dateSearch'
+import { DATE_SEARCH_PATHS, buildCandidateParams, offsetReading } from '@engine/dateSearch'
+import { runEngine } from '@engine/engineProtocol'
 import type { LaterStop } from '@shared/model'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { DEV_SEEDS } from '../../ui/devSeeds'
@@ -39,14 +40,15 @@ describe('who keeps working after the first stop', () => {
     expect(withoutLaterStop(dip)).toBe(dip)
   })
 
-  it('through the app’s own date search: Alex’s smaller job moves the first stop from 5 years out to 3 (the plan’s table)', async () => {
-    const offsetOf = async (d: ScenarioDraft): Promise<number | null> => {
-      const out = await runDateSearch(buildDateInput(d)!, d.seed!, { tier: 'final' })
-      if (out.kind !== 'dates') throw new Error(out.kind)
-      return out.lifestyle.kind === 'no-date-in-window' ? null : out.lifestyle.offsetYears
+  // The year on each side of each date, at the final tier: the whole search is eleven such years twice, over CI's 240 seconds.
+  it('Alex’s smaller job moves the first stop from 5 years out to 3 (the plan’s table)', () => {
+    const clears = (d: ScenarioDraft, offset: number): boolean => {
+      const run = runEngine(buildCandidateParams(buildDateInput(d)!, offset, DATE_SEARCH_PATHS.final), d.seed!)
+      if (run.kind !== 'resolved') throw new Error(run.kind)
+      return offsetReading({ offsetYears: offset, survivalFraction: run.survivalFraction }, DATE_SEARCH_PATHS.final).clears
     }
-    expect(await offsetOf(dip)).toBe(5)
-    expect(await offsetOf({ ...dip, laterStop: SMALLER })).toBe(3)
+    expect([clears(dip, 4), clears(dip, 5)]).toEqual([false, true])
+    expect([clears({ ...dip, laterStop: SMALLER }, 2), clears({ ...dip, laterStop: SMALLER }, 3)]).toEqual([false, true])
   }, 240_000)
 })
 

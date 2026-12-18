@@ -4406,7 +4406,7 @@ export function runTaxAwareDecumulation(
       ledgerOut && pretaxLedger && perRmd ? splitPerPersonPretax(pretaxLedger, perRmd, conversion, alloc.pretax, heldThisYear?.owners).spendDraw : undefined
     const recordLedgerRow =
       ledgerOut && ledgerStart && regime && household
-        ? (ranOut: boolean): void => {
+        ? (ranOut: boolean, heldAtRunOut = 0): void => {
             const aliveNow = alive ?? aliveCanonical(people, householdYears, t)
             const startYear = household.startCalendarYear
             // Gap 6's U6: the sink rides only with tax on (refused at entry), so every year it records settled a tax solve.
@@ -4464,6 +4464,7 @@ export function runTaxAwareDecumulation(
               ...(ledgerWorkingYear ? { workingYear: ledgerWorkingYear } : {}),
               earlyPretaxDraw,
               ranOut,
+              ...(heldAtRunOut > 0 ? { heldAtRunOut } : {}),
               // Map gap 9 (KTD8): on the rule's pass only (the rule's track), what the rule did in the year, its rate from
               // this loop's own watched dollars and opening savings. The entered and essentials passes write no key.
               ...(rulePass !== undefined ? { ruleYear: ruleLedgerYear(rulePass, t, ruleWatched) } : {}),
@@ -4506,13 +4507,15 @@ export function runTaxAwareDecumulation(
               : generalDrawableTotal(spendPool),
         }
       }
+      // What the hold kept shut, read before the pool empties (a conversion only moves money between the two pots).
+      const stillHeld = heldThisYear === undefined ? 0 : drawPool.pretax + drawPool.roth - spendPool.pretax - spendPool.roth
       state = { stock: 0, bond: 0 }
       buckets = EMPTY_BUCKETS
       basis = 0
       if (pretaxLedger) pretaxLedger.fill(0)
       if (ledgers) for (const l of ledgers) l.balance = 0
       depletionYear = t
-      recordLedgerRow?.(true)
+      recordLedgerRow?.(true, stillHeld)
       break
     }
 

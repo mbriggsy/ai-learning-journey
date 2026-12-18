@@ -27,11 +27,12 @@ import type { EngineRunRequest } from '@store/runLanes'
 import type { ModelAnswer } from '@store/memoryModel'
 import { kindLabel } from '@intake/accountKinds'
 import { lineDisplayName } from '@intake/budgetLines'
+import { laterStopFor } from '@intake/laterStop'
 import { isRothLinePlan, planAsEntered, type AccountKind, type ConversionLine, type EnteredAccount, type NamedFuture, type OneTimeInflowKind, type SimulationParams, type SpendingRule, type SpendingStyleKind, type WorkingYearLeftOverKind, type WorkingYearStateTaxReading } from '@shared/model'
 import { lineYearAbsences, type LineAbsence } from '@intake/conversionLines'
 import type { ScenarioDraft } from '@store/memoryModel'
 import type { LongevityPerson } from '@engine/longevity'
-import { copy, slots, type EnteredStopWords } from '../copy'
+import { copy, slots, type EnteredStopWords, type StopTimes } from '../copy'
 import { styleName } from '../spendingStyleName'
 
 export type TableView = 'steady' | 'rough'
@@ -67,8 +68,27 @@ export interface TableInherited {
 /** The run's first retired year: the first year NOBODY works (the separate-stops build's U5), or undefined on the
  *  all-retired route. `stopYear` is the first stop, the date's year; a page that counts retired years, or a budget, reads
  *  this one instead. The two are one year where they stop together. */
-export const firstRetiredYear = (meta: Pick<TableMeta, 'route' | 'stopYear' | 'lastStopYear'>): number | undefined =>
-  meta.route === 'spine' ? undefined : (meta.lastStopYear ?? meta.stopYear)
+export const firstRetiredYear = (meta: Pick<TableMeta, 'route' | 'stopYear' | 'lastStop'>): number | undefined =>
+  meta.route === 'spine' ? undefined : (meta.lastStop?.year ?? meta.stopYear)
+
+/** When work stops in a run, as every sentence that names its stop year takes it ({@link StopTimes}): the first stop and,
+ *  where one of them keeps working past it, who and when. Undefined where the run has no stop year. */
+export const stopTimesOf = (meta: Pick<TableMeta, 'stopYear' | 'lastStop' | 'people'>): StopTimes | undefined => {
+  if (meta.stopYear === undefined) return undefined
+  const last = meta.lastStop
+  if (last === undefined) return { year: meta.stopYear }
+  const p = meta.people[last.person]!
+  return { year: meta.stopYear, last: { who: p.label, mid: p.mid, year: last.year } }
+}
+
+/** The same off a draft, for a reading with no run's meta beside it: the stop `offsetYears` after the plan's first year. */
+export function draftStopTimes(draft: ScenarioDraft, offsetYears: number): StopTimes {
+  const year = draft.startCalendarYear + offsetYears
+  const later = laterStopFor(draft)
+  if (later === undefined) return { year }
+  const p = tablePerson(draft, later.personIndex, 0, 0)
+  return { year, last: { who: p.label, mid: p.mid, year: year + later.years } }
+}
 
 /** What the composer and the heading need beside the rows, all captured from the run's own compile. */
 export interface TableMeta {
@@ -88,9 +108,10 @@ export interface TableMeta {
   readonly firstDeathHalfway?: number
   /** The date route: the calendar year work stops in this table's run. */
   readonly stopYear?: number
-  /** Beside `stopYear`, where one of them keeps working past it: the first year nobody works, read off the run's own
-   *  people. ABSENT where they stop together. Read through {@link firstRetiredYear}, never compared by hand. */
-  readonly lastStopYear?: number
+  /** Beside `stopYear`, where one of them keeps working past it: who (an index into `people`), and the first year nobody
+   *  works, read off the run's own people. ABSENT where they stop together. Read through {@link firstRetiredYear} and
+   *  {@link stopTimesOf}, never by hand. */
+  readonly lastStop?: { readonly person: number; readonly year: number }
   /** Beside `stopYear`: the answer's own stop (the band's, or the window top) or a what-if's stop-year lever
    *  (`buildTableBase`'s `stopFrom`), so the heading names a lever's year as the what-if's, never the answer's date. */
   readonly stopFrom?: 'answer' | 'lever'
@@ -527,7 +548,8 @@ export function tableRequestsOn(
   const ruleOptions = (namedFuture: NamedFuture) => ({ namedFuture, ledgerRows: true, ledgerTrack: 'rule' as const })
   const ages = lastAges(steady, params.people)
   // The last stop of anyone in the run, in years from its first: the run's own people, never the draft's answer (insight 132).
-  const lastStopOffset = Math.max(...params.people.map((p) => p.retirementAge - p.currentAge))
+  const stopOffsets = params.people.map((p) => p.retirementAge - p.currentAge)
+  const lastStopOffset = Math.max(...stopOffsets)
   const accumulation = params.overlay?.accumulation
   const state = params.overlay?.retirementState
   const saved = accumulation?.workingYearLeftOverSavedReal
@@ -556,7 +578,7 @@ export function tableRequestsOn(
         return t === undefined ? {} : { firstDeathHalfway: draft.startCalendarYear + t }
       })(),
       ...(base.stopOffsetYears !== undefined ? { stopYear: draft.startCalendarYear + base.stopOffsetYears, stopFrom: base.stopFrom ?? 'answer' } : {}),
-      ...(base.stopOffsetYears !== undefined && lastStopOffset > base.stopOffsetYears ? { lastStopYear: draft.startCalendarYear + lastStopOffset } : {}),
+      ...(base.stopOffsetYears !== undefined && lastStopOffset > base.stopOffsetYears ? { lastStop: { person: stopOffsets.indexOf(lastStopOffset), year: draft.startCalendarYear + lastStopOffset } } : {}),
       stateTaxReading: workingYearStateTaxReading(draft),
       statePriced: state !== undefined && isPricedState(state),
       leftOverState,

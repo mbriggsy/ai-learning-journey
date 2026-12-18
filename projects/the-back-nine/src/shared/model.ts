@@ -1247,6 +1247,10 @@ export interface LedgerLoopRow {
   readonly earlyPretaxDraw: boolean
   /** The money ran out in this year (the run's last row). */
   readonly ranOut: boolean
+  /** What the 59½ hold still kept shut when the money the plan may spend ran out (the separate-stops build's D7): the year's
+   *  pre-tax and Roth money it could not draw on. PRESENT only on a `ranOut` row of a held run with some left, so every other
+   *  row keeps its shape. The run counts the future as run out all the same. */
+  readonly heldAtRunOut?: number
   /** Map gap 9 (the reacting-spending plan's KTD8): what the spending rule did in the year ({@link LedgerRuleYear}).
    *  PRESENT only on a row of the rule's track (`simulate`'s `ledgerTrack: 'rule'`), on every row of it; a full-track or
    *  floor-track row carries no such key, with a rule on the run or without one. */
@@ -2439,7 +2443,7 @@ export interface TaxAwareDistribution {
    *  concentrates in the pre-65 ACA years and may barely move the portfolio median. */
   readonly lifetimeNetPremiumReal: readonly number[]
   /** Σ Medicare cost actually paid across the path's funded years (real $; base Part B + IRMAA +
-   *  the Part D / Medigap / MA extras, per enrolled person — `taxOverlay.ts:4524`; P3·U11), an
+   *  the Part D / Medigap / MA extras, per enrolled person — `taxOverlay.ts:4527`; P3·U11), an
    *  addend of the pay-less-tax all-in cost. Same accrual rule as its siblings. */
   readonly lifetimeMedicareCostReal: readonly number[]
   /** The inherited IRAs' summed balance at the path's horizon end (real $; the Act 5 plan's U12) — counted

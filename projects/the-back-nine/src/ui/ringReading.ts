@@ -95,8 +95,8 @@ export function ringFace(reading: WhatIfReading, readWith: ReadWith, startCalend
       startCalendarYear === undefined
         ? copy.snapshotRingNoReading
         : offsetHasPassed(offsetYears, planClockYears)
-          ? slots.snapshotRingStoppedIn(startCalendarYear + offsetYears)
-          : slots.snapshotRingStopIn(startCalendarYear + offsetYears),
+          ? slots.snapshotRingStoppedIn(startCalendarYear + offsetYears, last !== undefined)
+          : slots.snapshotRingStopIn(startCalendarYear + offsetYears, last !== undefined),
     ...(note !== '' ? { note } : {}),
   }
 }

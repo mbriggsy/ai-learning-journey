@@ -100,7 +100,8 @@ import { useSaveAnnouncer, type ResultSaveProp } from '../saveAnnouncer'
 import { oneTimeSaveYear, type BalancesYear } from '../resultSave'
 import type { PageWords } from '../missingFactDoors'
 import { pinnedLines, pinnedPageWords, reserveForms } from '../workbench/pinnedLines'
-import { answerKey, enteredStopWords, headlineSideFor, tableRunFor, type TableMeta, type TableRun, type TableView } from '../workbench/tableRun'
+import { lastStopperOf } from '../ringReading'
+import { answerKey, enteredStopWords, headlineSideFor, stopTimesOf, tableRunFor, type TableMeta, type TableRun, type TableView } from '../workbench/tableRun'
 import { conversionCounterRequest, type ConversionCounter } from '../healthSheetChrome'
 import { sourceKept, useSlotRun, useWhatIf, type RailRecommendation } from '../workbench/useWhatIf'
 import { enteredWhyOf, hostReadingFor, planReadingFor, planRunOffset, ringsReadStyles, ruleYieldOf, whatIfBundleKey, whatIfRunFor, type PartView, type RuleYield, type WhatIfSlotLanes, type WhatIfSlotView } from '../workbench/whatIfRun'
@@ -1269,9 +1270,9 @@ export default function Shell({
   // The plan's table rows stop work at the date without the style, where that is another year or spending than the stop
   // row's: the Roth row says which year its conversion years are read with.
   const committedStop = useMemo(() => {
-    if (steady.kind !== 'rows' || steady.meta.stopYear === undefined) return undefined
-    const stop = enteredStopWords(steady.meta.enteredStop)
-    return stop === null ? undefined : { year: steady.meta.stopYear, stop }
+    const at = steady.kind === 'rows' ? stopTimesOf(steady.meta) : undefined
+    const stop = steady.kind === 'rows' ? enteredStopWords(steady.meta.enteredStop) : null
+    return at === undefined || stop === null ? undefined : { at, stop }
   }, [steady])
   const whatIfMany = whatIf.view?.kind === 'shown' ? whatIf.view.many : undefined
   const whatIfCurrent = whatIfMany?.kind === 'ready' && !whatIfMany.updating && !snapshot.refiguring
@@ -1835,8 +1836,10 @@ export default function Shell({
     // be withheld too and word it as "couldn't run on the same futures": this page's words say the real reason (as Social
     // Security does).
     if (run.kind === 'withheld') return { kind: 'words', ...noAnswerWords(copy.stressWaiting) }
+    const lastStopper = lastStopperOf(stressAnswer.draft)
     return stressView({
       startCalendarYear: stressAnswer.draft.startCalendarYear,
+      ...(lastStopper !== undefined ? { last: lastStopper } : {}),
       plan: planReadingFor(stressAnswer),
       planClockYears: anchor.yearsSincePlanBuilt,
       offers: stress.offers,

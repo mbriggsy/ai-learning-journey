@@ -27,11 +27,12 @@ import { ledgerRowEndTotal } from '@engine/sequencing'
 import type { LedgerYearRow } from '@shared/model'
 import { copy, slots } from '../../copy'
 import { styleName } from '../../spendingStyleName'
-import { answerOnEssentials, enteredStopWords, oneTimeItemName, oneTimeWords, type TableMeta, type TableView } from '../../workbench/tableRun'
+import { formatDeltaDollar } from '../../money'
+import { answerOnEssentials, enteredStopWords, oneTimeItemName, oneTimeWords, stopTimesOf, type TableMeta, type TableView } from '../../workbench/tableRun'
 import { composeYearTable, inheritedYearNotes, lifespansLine, payCheckNotes, tableFigure, type SourceKeyEntry, type TableLine } from '../../workbench/yearTableChrome'
 import { composePaired, orderPairedColumns, type PairedColumnId, type PairedFigure } from '../../workbench/railChrome'
 import { mapsView, mapsViewSelect, type MapsChoice, type MapsView } from './mapsView'
-import { premiumsOf, roughCaption, type RoughYears } from './analysisRuns'
+import { premiumsOf, roughCaption, withdrawn, type RoughYears } from './analysisRuns'
 
 /** Maps first, as RightCapital orders them (RC20); the Summary stays the page's first view (the builder's call, RC20). */
 export type CashFlowsTab = 'maps' | 'summary' | 'accounts'
@@ -646,14 +647,36 @@ const stateBody = (rows: Exclude<RunRows, { kind: 'ready' }>): CfBody =>
  *  the style. `named`: each run says its own, and whose it is (the paired view, where the two years differ). Read off the
  *  run's own meta, never the plan's, which can still be loading while a picked what-if is ready. */
 function stopLine(meta: TableMeta, run: string, named: 'plan' | 'what-if' | null, maps = false): string {
-  if (meta.stopYear === undefined || meta.route === 'spine') return ''
-  if (meta.stopFrom === 'lever') return slots.cashFlowsRunStopsLever(run, meta.stopYear)
+  const at = stopTimesOf(meta)
+  if (at === undefined || meta.route === 'spine') return ''
+  if (meta.stopFrom === 'lever') return slots.cashFlowsRunStopsLever(run, at)
   // Your plan's side beside a stop-year lever, at the year its rings read (KTD7): named whatever the other side's year.
-  if (meta.atHeadline !== undefined) return slots.cashFlowsRunStopsHeadline(run, meta.stopYear, styleName(meta.atHeadline.style), meta.route === 'dated', 'table')
+  if (meta.atHeadline !== undefined) return slots.cashFlowsRunStopsHeadline(run, at, styleName(meta.atHeadline.style), meta.route === 'dated', 'table')
   const stop = enteredStopWords(meta.enteredStop)
-  if (stop !== null) return named !== null ? slots.enteredStopOfRun(run, named === 'plan', meta.stopYear, stop) : slots.enteredStop(maps ? 'figures' : 'table', meta.stopYear, stop)
-  if (meta.route === 'dated') return named !== null ? slots.cashFlowsRunStopsDated(run, meta.stopYear) : maps ? slots.mapsStopsIn(meta.stopYear) : slots.workbenchStopsIn(meta.stopYear)
-  return named !== null ? slots.cashFlowsRunStopsNoDate(run, meta.stopYear) : maps ? slots.mapsNoDate(meta.stopYear) : slots.workbenchNoDate(meta.stopYear)
+  if (stop !== null) return named !== null ? slots.enteredStopOfRun(run, named === 'plan', at, stop) : slots.enteredStop(maps ? 'figures' : 'table', at, stop)
+  if (meta.route === 'dated') return named !== null ? slots.cashFlowsRunStopsDated(run, at) : maps ? slots.mapsStopsIn(at) : slots.workbenchStopsIn(at)
+  return named !== null ? slots.cashFlowsRunStopsNoDate(run, at) : maps ? slots.mapsNoDate(at) : slots.workbenchNoDate(at)
+}
+
+/** The years one of them works on after the first stop (the separate-stops build's U5): what comes in after taxes and what
+ *  savings pay, off the table's own rows, so it is the run's answer for the years it names. Nothing where they stop together,
+ *  or where the money ran out before those years began. */
+function betweenStopsLine(meta: TableMeta, rows: readonly LedgerYearRow[]): string {
+  const from = meta.stopYear
+  const until = meta.lastStop?.year
+  if (from === undefined || until === undefined) return ''
+  const between = rows.flatMap((r) => {
+    const year = meta.startCalendarYear + r.t
+    return r.workingYear !== undefined && !r.ranOut && year >= from && year < until ? [{ year, w: r.workingYear, savings: withdrawn(r) }] : []
+  })
+  if (between.length === 0) return ''
+  const ends = (figures: readonly number[]): readonly [string, string] => [formatDeltaDollar(Math.min(...figures)), formatDeltaDollar(Math.max(...figures))]
+  return slots.cashFlowsBetweenStops(
+    between[0]!.year,
+    between.at(-1)!.year,
+    ends(between.map(({ w }) => w.pay + w.socialSecurity + w.otherIncome - w.payrollTax - w.taxOnOutsideIncome)),
+    ends(between.map((b) => b.savings)),
+  )
 }
 
 /** A run the rough caption names (`roughCaption`): its name as the page names it, and its own rows' meta. */
@@ -1039,7 +1062,7 @@ export function cashFlowsView(input: CashFlowsInput): CashFlowsView {
     ...(whileWorking?.t === r.t ? [slots.cashFlowsYearNote(r.year, whileWorking.note)] : []),
   ])
   const showsTotal = tab === 'accounts' && input.accounts === 'end'
-  const lines = aboutLines(meta, future, input, [stopLine(meta, runName, null)], pick === 'plan', runs)
+  const lines = aboutLines(meta, future, input, [stopLine(meta, runName, null), betweenStopsLine(meta, rows)], pick === 'plan', runs)
   // The Summary's own table (no drill): its premiums sit in the Expenses drill alone, so a line says so (D-H2), in the
   // page's form under the table and the file's in the download (O-W1 with R-H2: the file has no drill).
   const premiums = tab === 'summary' && !validDrill ? premiumsNote(meta, rows) : null

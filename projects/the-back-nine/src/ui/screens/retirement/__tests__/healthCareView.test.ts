@@ -386,8 +386,8 @@ describe('the working route: the steady market’s own rows', () => {
   })
 
   it('says when work stops in words for a page of charts (no "table")', () => {
-    expect(charts(working()).footnotes).toContain(slots.healthStopsIn(2030))
-    expect(charts(working({ route: 'no-date' })).footnotes).toContain(slots.healthNoDate(2030))
+    expect(charts(working()).footnotes).toContain(slots.healthStopsIn({ year: 2030 }))
+    expect(charts(working({ route: 'no-date' })).footnotes).toContain(slots.healthNoDate({ year: 2030 }))
     for (const l of [...charts(working()).footnotes, ...charts(working({ route: 'no-date' })).footnotes]) expect(l).not.toMatch(/\btable\b/)
   })
 

@@ -70,7 +70,7 @@ import { composeVerdictStateNote } from '../../stateTaxDisclosure'
 import { styleName } from '../../spendingStyleName'
 import { recommendationBundle } from '../../workbench/railChrome'
 import { startTotal, withdrawn } from '../retirement/analysisRuns'
-import { firstRetiredYear, type RuleLaneMeta, type TableMeta } from '../../workbench/tableRun'
+import { firstRetiredYear, stopTimesOf, type RuleLaneMeta, type TableMeta } from '../../workbench/tableRun'
 import { hostReadingFor, planReadingFor } from '../../workbench/whatIfRun'
 
 /** The plan's steady-future rows as the shell holds them for the shown answer: the table's, or where the answer reads the
@@ -232,14 +232,14 @@ const REFUSAL_WORDS = {
 /** The rows after work stops, on the run's own grain: no pay-check lines, and at or past the run's stop offset (a
  *  working year the household priced no pay check for carries no `workingYear`, so the offset is the bound that holds
  *  on every run). On the spine every row is a retired row. */
-export function retiredRows(rows: readonly LedgerYearRow[], meta: Pick<TableMeta, 'route' | 'stopYear' | 'lastStopYear' | 'startCalendarYear'>): readonly LedgerYearRow[] {
+export function retiredRows(rows: readonly LedgerYearRow[], meta: Pick<TableMeta, 'route' | 'stopYear' | 'lastStop' | 'startCalendarYear'>): readonly LedgerYearRow[] {
   const from = firstRetiredYear(meta)
   const stopOffset = from === undefined ? undefined : from - meta.startCalendarYear
   return rows.filter((r) => r.workingYear === undefined && (stopOffset === undefined || r.t >= stopOffset))
 }
 
 /** The two steady-future figures, each on the population its label names. */
-export function steadyStats(rows: readonly LedgerYearRow[], meta: Pick<TableMeta, 'route' | 'stopYear' | 'lastStopYear' | 'startCalendarYear'>): {
+export function steadyStats(rows: readonly LedgerYearRow[], meta: Pick<TableMeta, 'route' | 'stopYear' | 'lastStop' | 'startCalendarYear'>): {
   readonly taxPaid: number
   /** How many of the years it counts were paid (0: the money ran out first, so the dial prints no figure). */
   readonly taxPaidYears: number
@@ -283,14 +283,15 @@ function statsView(steady: SteadyRows, working: boolean, rule: string | null, st
     // The labels name the year the rows stop work in wherever "after you stop working" alone would point at a date the
     // ring beside doesn't read: with no date in the window, its top year (`buildTableBase`), which the ring names ("if you
     // stop in 2036"); and on the style's lane, the year the ring reads with the style, which may not be the date as entered,
-    // with the style named, whose rows they are (W14 and D18 of the U11 cold read).
-    const namedYear = steady.kind === 'lane' || steady.meta.route === 'no-date' ? firstRetiredYear(steady.meta) : undefined
+    // with the style named, whose rows they are (W14 and D18 of the U11 cold read); and where one of them keeps working past
+    // the first stop, both stops, since these rows start at the last.
+    const named = steady.kind === 'lane' || steady.meta.route === 'no-date' || steady.meta.lastStop !== undefined ? stopTimesOf(steady.meta) : undefined
     const laneRule = steady.kind === 'lane' ? rule : null
     const taxLabel =
       s.ranOutYear !== undefined && s.taxPaidYears > 0
-        ? slots.snapshotStatTaxThroughLabel(namedYear ?? (s.working ? 'working' : 'retired'), s.ranOutYear, laneRule)
-        : namedYear !== undefined ? slots.snapshotStatTaxYearLabel(namedYear, laneRule) : s.working ? copy.snapshotStatTaxWorkingLabel : copy.snapshotStatTaxRetiredLabel
-    const rate = namedYear !== undefined ? { ...rateBase, label: slots.snapshotStatRateYearLabel(namedYear, laneRule) } : rateBase
+        ? slots.snapshotStatTaxThroughLabel(named ?? (s.working ? 'working' : 'retired'), s.ranOutYear, laneRule)
+        : named !== undefined ? slots.snapshotStatTaxYearLabel(named, laneRule) : s.working ? copy.snapshotStatTaxWorkingLabel : copy.snapshotStatTaxRetiredLabel
+    const rate = named !== undefined ? { ...rateBase, label: slots.snapshotStatRateYearLabel(named, laneRule) } : rateBase
     return {
       kind: 'figures',
       rate: s.ratePercent === null ? { ...rate, note: copy.snapshotStatNoRate } : { ...rate, value: slots.snapshotRate(s.ratePercent) },

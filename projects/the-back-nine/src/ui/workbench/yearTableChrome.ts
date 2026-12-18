@@ -357,7 +357,7 @@ function rowNotes(meta: TableMeta, r: LedgerYearRow, prev: LedgerYearRow | undef
     } else notes.push(noCreditReason(meta, r)(amount))
   }
   if (r.earlyPretaxDraw) notes.push(copy.workbenchRowEarlyDraw)
-  if (r.ranOut) notes.push(copy.workbenchRowRanOut)
+  if (r.ranOut) notes.push(r.heldAtRunOut === undefined ? copy.workbenchRowRanOut : `${copy.workbenchRowRanOut} ${slots.stillHeldAtRunOut(formatTableDollars(r.heldAtRunOut))}`)
   return notes
 }
 

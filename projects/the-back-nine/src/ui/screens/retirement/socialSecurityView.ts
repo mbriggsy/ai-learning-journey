@@ -39,7 +39,7 @@ import { copy, slots } from '../../copy'
 import { offsetFromAge, type TimeAxis } from '../../displaySettings'
 import { formatDeltaDollar, mmAxisFormatterFor } from '../../money'
 import { ringFace } from '../../ringReading'
-import { answerOnEssentials, enteredStopWords, tablePerson, type TableMeta, type TablePerson } from '../../workbench/tableRun'
+import { answerOnEssentials, enteredStopWords, stopTimesOf, tablePerson, type TableMeta, type TablePerson } from '../../workbench/tableRun'
 import type { WhatIfReading } from '../../workbench/whatIfRun'
 import { lifespansLine } from '../../workbench/yearTableChrome'
 import { compactDollars } from '../tax/summaryView'
@@ -314,11 +314,12 @@ const asOfLine = (startCalendarYear: number, planClockYears: number): string[] =
 
 function runNotes(meta: TableMeta, planClockYears: number): string[] {
   const out = [lifespansLine(meta.people, false)]
-  if (meta.route !== 'spine' && meta.stopYear !== undefined) {
+  const at = stopTimesOf(meta)
+  if (meta.route !== 'spine' && at !== undefined) {
     // Every strategy stops in the plan's entered year: said by what it is where the plan's spending style puts the answer's
     // own date elsewhere.
     const stop = enteredStopWords(meta.enteredStop)
-    out.push(stop !== null ? slots.enteredStop('claims', meta.stopYear, stop) : meta.route === 'no-date' ? slots.claimsWorkStopsNoDate(meta.stopYear) : slots.claimsWorkStops(meta.stopYear))
+    out.push(stop !== null ? slots.enteredStop('claims', at, stop) : meta.route === 'no-date' ? slots.claimsWorkStopsNoDate(at) : slots.claimsWorkStops(at))
   }
   // A floor-keyed band: the steady rows (and every ran-out line and "No lifetime total" read from them) are the
   // essentials-only pass once work stops, said as Health Care and Cash Flows say it.

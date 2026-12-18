@@ -212,14 +212,14 @@ describe('Snapshot: the stat rings read the steady future, each on the populatio
     // (U10's walk, D-W10, then U10's second read, D-W7: "~$146k Income tax" read as a yearly bill, and "Total" still left
     // "per year or over all of retirement?"). Typed by hand, its no-date and ran-out twins too.
     expect(view.stats.tax.label).toBe('Total income tax in the years after you stop working, in the steady market')
-    expect(slots.snapshotStatTaxYearLabel(2036, null)).toBe('Total income tax in the years after you stop working, if you stop in 2036, in the steady market')
+    expect(slots.snapshotStatTaxYearLabel({ year: 2036 }, null)).toBe('Total income tax in the years after you stop working, if you stop in 2036, in the steady market')
     // Read off the style's own rows (W14 and D18 of the U11 cold read), the label names the style.
-    expect(slots.snapshotStatTaxYearLabel(2033, 'Guardrails')).toBe('Total income tax in the years after you stop working, if you stop in 2033 with your Guardrails, in the steady market')
-    expect(slots.snapshotStatRateYearLabel(2033, 'Guardrails')).toBe('Withdrawal rate in your first retired year if you stop in 2033 with your Guardrails, in the steady market')
+    expect(slots.snapshotStatTaxYearLabel({ year: 2033 }, 'Guardrails')).toBe('Total income tax in the years after you stop working, if you stop in 2033 with your Guardrails, in the steady market')
+    expect(slots.snapshotStatRateYearLabel({ year: 2033 }, 'Guardrails')).toBe('Withdrawal rate in your first retired year if you stop in 2033 with your Guardrails, in the steady market')
     expect(slots.snapshotStatTaxThroughLabel('working', 2049, null)).toBe(
       'Total income tax in the years after you stop working, through 2048, when the money runs out in 2049, in the steady market',
     )
-    expect(slots.snapshotStatTaxThroughLabel(2036, 2049, 'Floor and Ceiling')).toBe(
+    expect(slots.snapshotStatTaxThroughLabel({ year: 2036 }, 2049, 'Floor and Ceiling')).toBe(
       'Total income tax in the years after you stop working, if you stop in 2036 with your Floor and Ceiling, through 2048, when the money runs out in 2049, in the steady market',
     )
     expect(slots.snapshotStatTaxThroughLabel('retired', 2049, null)).toBe('Total income tax through 2048, when the money runs out in 2049, in the steady market')
@@ -417,8 +417,8 @@ describe('Snapshot on a floor-keyed answer (`datemixed`: the floor dated at 7, t
     const stats = snapshotView(input(s, { steady: { kind: 'rows', rows, meta: noDate } })).stats
     if (stats.kind !== 'figures') throw new Error(`[test] ${stats.kind}`)
     // The table's rows, as entered: no style to name.
-    expect(stats.rate.label).toBe(slots.snapshotStatRateYearLabel(noDate.stopYear, null))
-    expect(stats.tax.label).toBe(slots.snapshotStatTaxYearLabel(noDate.stopYear, null))
+    expect(stats.rate.label).toBe(slots.snapshotStatRateYearLabel({ year: noDate.stopYear }, null))
+    expect(stats.tax.label).toBe(slots.snapshotStatTaxYearLabel({ year: noDate.stopYear }, null))
     const dated = snapshotView(input(s, { steady: { kind: 'rows', rows, meta } })).stats
     if (dated.kind !== 'figures') throw new Error(`[test] ${dated.kind}`)
     expect(dated.rate.label).toBe(copy.snapshotStatRateLabel)

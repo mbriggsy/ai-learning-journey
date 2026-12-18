@@ -62,13 +62,12 @@ import type {
   WhatIfLeverV6,
 } from '@shared/model'
 import { WHAT_IF_LEVER_KINDS, isRothLinePlan } from '@shared/model'
-import { readingCount, readingText } from '../readingCount'
 import { copy, slots, type CopyKey, type LeftOverWaitingWords } from '../copy'
 import type { BandPlanClockAnchor } from '../bandAnnotations'
 import { conversionLineName, lineYears, type CommittedPlanRows } from '../rothLinePlan'
 import { capFirst, enteredAccountName, oneTimeWords, tablePerson, type TableMeta } from './tableRun'
+import type { WhatIfRunRefusal } from './whatIfRun'
 import { tableDollars } from './yearTableChrome'
-import type { WhatIfReading, WhatIfRunRefusal } from './whatIfRun'
 
 // ---------------------------------------------------------------------------
 // What the rail offers
@@ -503,85 +502,6 @@ function startsNote(draft: ScenarioDraft, applied: ScenarioDraft): string {
 const LEFT_OVER_APPLY_NOTE: Readonly<Record<LeftOverApplyNote, (draft: ScenarioDraft, applied: ScenarioDraft) => string>> = {
   stops: (_draft, applied) => copy[LEFT_OVER_STOPS_NOTE[workingYearLeftOverWaitingWords(applied)]],
   starts: startsNote,
-}
-
-// ---------------------------------------------------------------------------
-// The two readings
-// ---------------------------------------------------------------------------
-
-export interface ReadingCell {
-  /** The run's name, visible: "Your plan", "This what-if". */
-  readonly label: string
-  /** The count's words; null while worked out, or where the run gives none (`note` says which). */
-  readonly text: string | null
-  /** Under the count: which stop year the odds read (the date route), or why there is no count. */
-  readonly note?: string
-}
-
-export interface ReadingsView {
-  readonly plan: ReadingCell
-  readonly whatIf: ReadingCell
-  /** Equal counts: the even line. Never present beside a pending or failed what-if. */
-  readonly even?: string
-  /** The floor track and a spending what-if on extra lines only: why the counts can't move (in place of the even line). */
-  readonly floorUnread?: string
-}
-
-export type WhatIfReadingState =
-  | { readonly kind: 'empty' }
-  | { readonly kind: 'pending' }
-  | { readonly kind: 'error' }
-  | { readonly kind: 'refused'; readonly words: string }
-  | { readonly kind: 'ready'; readonly reading: WhatIfReading; readonly offsetYears?: number; readonly updating: boolean }
-
-export interface ReadingsInput {
-  /** The plan's reading (the store's own: the committed curve's entry, or the spine headline), or null before one. */
-  readonly plan: WhatIfReading | null
-  readonly whatIf: WhatIfReadingState
-  /** The date route: the plan's year, how the plan reads it, and the plan's start year. */
-  readonly route: 'spine' | 'dated' | 'no-date'
-  readonly startCalendarYear: number
-  /** The floor track with a spending what-if whose levers touch only lines the floor pass never reads. */
-  readonly floorUnread: boolean
-}
-
-const planStopNote = (route: ReadingsInput['route'], year: number): string =>
-  route === 'no-date' ? slots.workbenchRailStopsPlanNoDate(year) : slots.workbenchRailStopsPlan(year)
-
-/** The two readings, each under its run's name, and the difference line (R19, R20; OQ6: the odds name their stop). */
-export function composeReadings(input: ReadingsInput): ReadingsView {
-  const { plan, whatIf, route, startCalendarYear } = input
-  const planText = plan === null ? null : readingText(plan)
-  const planCell: ReadingCell = {
-    label: copy.workbenchRailPlanLabel,
-    text: planText,
-    ...(plan?.kind === 'offset'
-      ? { note: planStopNote(route, startCalendarYear + plan.reading.offsetYears) }
-      : plan !== null && planText === null
-        ? { note: copy.workbenchRailNoCount }
-        : {}),
-  }
-  const whatIfCell = ((): ReadingCell => {
-    const label = copy.workbenchRailWhatIfLabel
-    if (whatIf.kind === 'empty') return { label, text: null, note: copy.workbenchRailEmptyReading }
-    if (whatIf.kind === 'pending') return { label, text: null, note: copy.workbenchRailWorking }
-    if (whatIf.kind === 'error') return { label, text: null, note: copy.workbenchRailError }
-    if (whatIf.kind === 'refused') return { label, text: null, note: whatIf.words }
-    const text = readingText(whatIf.reading)
-    const stopNote =
-      whatIf.reading.kind === 'offset' ? slots.workbenchRailStopsWhatIf(startCalendarYear + whatIf.reading.reading.offsetYears) : undefined
-    const note = text === null ? copy.workbenchRailNoCount : whatIf.updating ? copy.workbenchRailUpdating : stopNote
-    return { label, text, ...(note !== undefined ? { note } : {}) }
-  })()
-  const out: { plan: ReadingCell; whatIf: ReadingCell; even?: string; floorUnread?: string } = { plan: planCell, whatIf: whatIfCell }
-  if (whatIf.kind !== 'ready' || whatIf.updating || plan === null) return out
-  if (input.floorUnread) return { ...out, floorUnread: copy.workbenchRailFloorUnread }
-  const a = readingCount(plan)
-  const b = readingCount(whatIf.reading)
-  if (a !== null && b !== null && a.n === b.n && a.ceiling === b.ceiling && planText !== null) {
-    out.even = slots.workbenchRailEven(planText)
-  }
-  return out
 }
 
 /** The floor track with a spending what-if that touches only lines the floor pass never reads (an extra line, before

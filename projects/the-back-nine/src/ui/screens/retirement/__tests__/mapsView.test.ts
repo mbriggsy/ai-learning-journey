@@ -525,7 +525,7 @@ describe('cashFlowsView — Maps as the first folder tab', () => {
     const dip = seedRuns(['dip']).find((r) => r.view === 'steady')!
     expect(dip.meta.stopYear, '[test setup] dip stops in a year').toBeDefined()
     const v = cashFlowsView(input({ plan: { kind: 'ready', rows: dip.rows, meta: dip.meta, updating: false, answerKey: 'k' } }))
-    expect(v.lines).toContain(dip.meta.route === 'dated' ? slots.mapsStopsIn(dip.meta.stopYear!) : slots.mapsNoDate(dip.meta.stopYear!))
+    expect(v.lines).toContain(dip.meta.route === 'dated' ? slots.mapsStopsIn({ year: dip.meta.stopYear! }) : slots.mapsNoDate({ year: dip.meta.stopYear! }))
     // A plan whose spending style puts its date elsewhere: the same year, by what it is.
     const meta = { ...dip.meta, stopYear: 2031, track: 'floor', enteredStop: { kind: 'essentials', styleDatedElsewhere: true, style: 'guardrails' } } as const
     const styled = cashFlowsView(input({ plan: { kind: 'ready', rows: dip.rows, meta, updating: false, answerKey: 'k' } }))

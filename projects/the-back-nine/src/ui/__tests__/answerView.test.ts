@@ -759,7 +759,7 @@ describe('the fan of a plan that holds a spending style', () => {
   it('no budget: the level sentence ends on what the range leaves out, never on the life the date is measured against, which may be the style’s', () => {
     const opens = 'With spending as entered, work stopping in 2032. The range with your Floor and Ceiling isn’t built yet.'
     const band = { track: 'lifestyle' } as unknown as DateBand
-    const unstyledFan = { style: 'floor-and-ceiling', stopYear: 2032 } as const
+    const unstyledFan = { style: 'floor-and-ceiling', stop: { year: 2032 } } as const
     expect(bandTrackNote({ band, unstyledFan })).toBe(`${opens} This range prices your full budget, without Floor and Ceiling.`)
     const workingYearFigure = { figure: '84,000', quote: '90,000', last: false }
     const counted = 'This range counts each working year at your own figure of $84,000 a year. Once you’ve both stopped working, it counts your spending of $90,000 a year'
@@ -784,7 +784,7 @@ describe('the fan of a plan that holds a spending style', () => {
 
   it('the view of a plan with no style carries none of it', () => {
     expect(view(DEV_SEEDS.dip, answerAt(6))).not.toHaveProperty('unstyledFan')
-    expect(view(dip, answerAt(6)).unstyledFan).toEqual({ style: 'guardrails', stopYear: 2032 })
+    expect(view(dip, answerAt(6)).unstyledFan).toEqual({ style: 'guardrails', stop: { year: 2032 } })
   })
 
   it('no fan for want of a date: a plan dated only with its style says whose range is missing; with no date either way, today’s words', () => {

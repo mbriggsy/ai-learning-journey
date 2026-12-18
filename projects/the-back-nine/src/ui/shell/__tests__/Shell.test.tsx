@@ -251,8 +251,8 @@ describe('Shell — the date route', () => {
     })
     await settleAll('run')
     const topYear = WORKING.startCalendarYear + DATE_OFFSET_WINDOW_TOP
-    expect(screen.getByText(slots.workbenchNoDate(topYear))).toBeInTheDocument()
-    expect(screen.queryByText(slots.workbenchStopsIn(topYear))).toBeNull()
+    expect(screen.getByText(slots.workbenchNoDate({ year: topYear }))).toBeInTheDocument()
+    expect(screen.queryByText(slots.workbenchStopsIn({ year: topYear }))).toBeNull()
   })
 
   it('its dated twin names the band’s year as the answer’s date, and never says no date was found (T4)', async () => {
@@ -260,8 +260,8 @@ describe('Shell — the date route', () => {
     renderRoom(dateSnapshot(WORKING, dateAnswer(WORKING, { offsetYears: 4, track: 'lifestyle' })), lanes)
     await settleAll('run')
     const year = WORKING.startCalendarYear + 4
-    expect(screen.getByText(slots.workbenchStopsIn(year))).toBeInTheDocument()
-    expect(screen.queryByText(slots.workbenchNoDate(year))).toBeNull()
+    expect(screen.getByText(slots.workbenchStopsIn({ year: year }))).toBeInTheDocument()
+    expect(screen.queryByText(slots.workbenchNoDate({ year: year }))).toBeNull()
     expect(screen.queryByText(slots.workbenchFloorTrack(true))).toBeNull()
   })
 
@@ -693,8 +693,8 @@ describe('Shell — a working plan whose spending style puts its date elsewhere:
     expect(snap.text(), 'never the table’s 3.0% at 2035').not.toContain('~3.0%')
     await snap.rule.settleAll('run')
     expect(snap.text()).toContain('~7.0%')
-    expect(snap.text()).toContain(slots.snapshotStatRateYearLabel(2033, 'Guardrails'))
-    expect(snap.text()).toContain(slots.snapshotStatTaxYearLabel(2033, 'Guardrails'))
+    expect(snap.text()).toContain(slots.snapshotStatRateYearLabel({ year: 2033 }, 'Guardrails'))
+    expect(snap.text()).toContain(slots.snapshotStatTaxYearLabel({ year: 2033 }, 'Guardrails'))
     expect(snap.text(), 'S13: no line on the page’s figures').not.toContain('Every other figure on this page')
     cleanup()
     // Health Care: the style's rows, its own stop line with the price, and no page line.
@@ -716,7 +716,7 @@ describe('Shell — a working plan whose spending style puts its date elsewhere:
 
   /** Health Care's stop line, off the style's lane: the year the lane's rows stop at and the words beside it. */
   const healthStop = (rule: string, year: number, price: string | null) => {
-    const line = slots.healthStopsStyle(year, rule)
+    const line = slots.healthStopsStyle({ year: year }, rule)
     return price === null ? line : `${line} ${price}`
   }
 

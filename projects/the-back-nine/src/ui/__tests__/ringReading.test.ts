@@ -54,7 +54,7 @@ describe('ringFace: one reading, one face', () => {
   it('where one of them works on, the year they stop sits under the first stop, after any essentials line, and is gone once it has passed', () => {
     const sam = { who: 'Sam', years: 4 }
     const year = slots.snapshotRingLastStop('Sam', 2036)
-    expect(ringFace(offset(6, 0.86), 'as-entered', 2026, 0, sam)).toMatchObject({ caption: slots.snapshotRingStopIn(2032), note: year })
+    expect(ringFace(offset(6, 0.86), 'as-entered', 2026, 0, sam)).toMatchObject({ caption: slots.snapshotRingStopIn(2032, true), note: year })
     expect(ringFace(offset(6, 0.86, 'floor'), 'as-entered', 2026, 0, sam).note).toBe(`${copy.snapshotRingEssentialsNote} ${year}`)
     expect(ringFace(offset(6, 0.86), 'as-entered', 2026, 10, sam).note, 'in that year it still stands').toBe(year)
     expect(ringFace(offset(6, 0.86), 'as-entered', 2026, 11, sam).note).toBeUndefined()

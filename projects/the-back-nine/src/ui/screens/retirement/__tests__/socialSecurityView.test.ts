@@ -486,11 +486,11 @@ describe('the lifetime totals and the Summary', () => {
     const run = (route: 'dated' | 'no-date') => handRun([20_000, 20_000, 20_000], 2, false, { route, stopYear: 2031 })
     const dated = claimsComparisonView({ timeAxis: 'ages', chart: 'annual', a: 'seventy', b: 'plan', notes: NOTES(c, 'STATE'), rows: { seventy: run('dated'), plan: run('dated') } })
     if (dated.kind !== 'pair') throw new Error(dated.kind)
-    expect(dated.notes).toContain(slots.claimsWorkStops(2031))
+    expect(dated.notes).toContain(slots.claimsWorkStops({ year: 2031 }))
     expect(dated.notes.at(-1)).toBe('STATE')
     const noDate = claimsComparisonView({ timeAxis: 'ages', chart: 'annual', a: 'seventy', b: 'plan', notes: NOTES(c), rows: { seventy: run('no-date'), plan: run('no-date') } })
     if (noDate.kind !== 'pair') throw new Error(noDate.kind)
-    expect(noDate.notes).toContain(slots.claimsWorkStopsNoDate(2031))
+    expect(noDate.notes).toContain(slots.claimsWorkStopsNoDate({ year: 2031 }))
   })
 
   it('gap 9’s U9 (R23): the host’s line closes both views’ notes, after the state clause; nothing with none', () => {

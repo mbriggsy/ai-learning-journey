@@ -2304,6 +2304,9 @@ const dateNcGuardrails: ScenarioDraft = {
   holdFigureReal: 0.6 * (dateNcSeed.annualSpendingReal ?? 0),
 }
 
+/** `dip`'s couple with two stops (`datetwostops`): the smaller job has a health plan that covers them both. */
+const dateTwoStopsSeed: ScenarioDraft = { ...dateDipSeed, laterStop: { personIndex: 0, years: 3, payReal: 15_000, coversBoth: true } }
+
 /** The seed registry — `?seed=<key>` selects one. */
 export const DEV_SEEDS = {
   retired: retiredOnTrack,
@@ -2396,6 +2399,9 @@ export const DEV_SEEDS = {
   mortgage: mortgageSeed,
   // Gap 4's U12: `dip`'s working couple paying a joint car loan ($30,000 at 6%, $579.98 a month) through 2030.
   dateloan: withConfirmedW(dateLoanSeed),
+  // The separate-stops build's U5: `dip`'s couple, Alex taking a smaller job for three years after the first stop. Measured
+  // at the final tier (the build's plan, its second table): the first stop 2029, the last 2032.
+  datetwostops: withConfirmedW(dateTwoStopsSeed),
   // Map gap 9's U5: the rule seeds (the block above `budgetGuardrails`).
   budgetguardrails: budgetGuardrails,
   floorceiling: floorCeilingRetired,

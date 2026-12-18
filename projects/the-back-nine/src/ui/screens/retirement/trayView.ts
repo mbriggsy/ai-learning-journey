@@ -34,7 +34,7 @@ import { isMedicareLine, isRothLinePlan, MARKETPLACE_LIMIT_LINE, sameRothConvers
 import type { BudgetLineItem, ConversionLine, BudgetTier, DrawdownOrderKey, DrawdownPolicy, InheritedPace, RothConversionLinePlan, RothConversionPlan, SpendingStyleV15, WhatIfBudgetLineV6, WhatIfLeverKind, WhatIfLeverV6 } from '@shared/model'
 import { canonicalIdentityToken } from '@shared/model'
 import { floorCeilingAtDefaults, guardrailsAtDefaults } from '@intake/spendingRuleDefaults'
-import { copy, slots, type EnteredStopWords, type LineAbsentRun } from '../../copy'
+import { copy, slots, type EnteredStopWords, type LineAbsentRun, type StopTimes } from '../../copy'
 import { rothPlanStartFor, type BandPlanClockAnchor } from '../../bandAnnotations'
 import { showMedicarePricedNote, yearSpanWords } from '../../healthSheetChrome'
 import { marketplaceCrossing, marketplaceGap } from '../../marketplaceCrossing'
@@ -61,7 +61,7 @@ import {
   type PaceOffer,
   type RailOffers,
 } from '../../workbench/railChrome'
-import { tablePerson } from '../../workbench/tableRun'
+import { draftStopTimes, tablePerson } from '../../workbench/tableRun'
 import { headlineReadingFor, type WhatIfReading, type WhatIfSlotView } from '../../workbench/whatIfRun'
 import { readingCount, readingText } from '../../readingCount'
 import { styleName } from '../../spendingStyleName'
@@ -181,7 +181,7 @@ export interface TrayInput {
   /** Where those rows stop work in another year, or on other spending, than the stop row's own year (the plan's table,
    *  at the date without its style, `TableMeta.enteredStop`): that year and why, so the Roth row says which year its
    *  conversion years are read with. Absent where the two are one. */
-  readonly committedStop?: { readonly year: number; readonly stop: EnteredStopWords }
+  readonly committedStop?: { readonly at: StopTimes; readonly stop: EnteredStopWords }
   /** The date route's offset the what-if's own run is built at (`whatIfRun.planRunOffset`: the band's, or the window
    *  top), which the line picker's offers, the Roth row's wait words and `applyBundle`'s line check read (gap 6's U7), so
    *  the row and Apply agree. Absent on the spine. */
@@ -285,7 +285,7 @@ export interface DiscountEndsFrame {
   readonly statePriced: boolean
   readonly fill: boolean
   readonly showNone: boolean
-  readonly readAt: { readonly year: number; readonly stop: EnteredStopWords } | null
+  readonly readAt: { readonly at: StopTimes; readonly stop: EnteredStopWords } | null
 }
 
 /** The Roth row's discount line ({@link slots.rothDiscountEnds}), or null where neither market has a crossing year. The
@@ -483,7 +483,7 @@ export function trayView(input: TrayInput): TrayView {
         // plan side says it (S22).
         notes: [
           stopWords(draft, stop.working, year),
-          stop.lastYearWith === undefined ? copy.workbenchRailStopNote : slots.cashFlowsRunStopsHeadline(copy.workbenchRailPlanLabel, stop.planYear, stop.lastYearWith, false, 'tray'),
+          stop.lastYearWith === undefined ? copy.workbenchRailStopNote : slots.cashFlowsRunStopsHeadline(copy.workbenchRailPlanLabel, draftStopTimes(draft, stop.planYear - draft.startCalendarYear), stop.lastYearWith, false, 'tray'),
         ],
         control: { kind: 'stop', value: year, min: stop.years[0]!, max: stop.years[stop.years.length - 1]! },
       })
@@ -679,7 +679,7 @@ export function trayView(input: TrayInput): TrayView {
           // The years the plan's line plan converts in are read off its table, at the date without its style: said where the
           // stop row above names another year.
           ...(input.committedStop !== undefined && plan !== undefined && isRothLinePlan(plan) && (lineYears(plan, input.committedRows)?.fills.length ?? 0) > 0
-            ? [slots.enteredStop('conversions', input.committedStop.year, input.committedStop.stop)]
+            ? [slots.enteredStop('conversions', input.committedStop.at, input.committedStop.stop)]
             : []),
           ...rothLineNotes(
             draft,

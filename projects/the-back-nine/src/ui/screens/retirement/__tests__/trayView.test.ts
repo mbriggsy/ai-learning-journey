@@ -944,17 +944,17 @@ describe('the copay clause’s D7 gate (`copayHelpReach`; the register’s *The 
     // uses, and never says the figures are counted in the answer.
     it('where the answer reads the style at another year, the line names the year its figures are read at, never "already counted"', () => {
       const d = { steady: futureOf([2031], [], [2030, 2031], 4_000, 10_000, [2029]), rough: NONE }
-      const at = { year: 2031, stop: { kind: 'without', rule: 'Guardrails' } } as const
+      const at = { at: { year: 2031 }, stop: { kind: 'without', rule: 'Guardrails' } } as const
       const words = discountEndsWords(d, { ...FULL, readAt: at })!
-      expect(words).toContain(`Your conversion in 2029 isn’t in these figures: you’re not on the marketplace then. ${slots.enteredStop('figures', 2031, at.stop)} To see your plan without them`)
-      expect(slots.enteredStop('figures', 2031, at.stop)).toBe('In these figures, work stops in 2031, the date without your Guardrails.')
+      expect(words).toContain(`Your conversion in 2029 isn’t in these figures: you’re not on the marketplace then. ${slots.enteredStop('figures', { year: 2031 }, at.stop)} To see your plan without them`)
+      expect(slots.enteredStop('figures', { year: 2031 }, at.stop)).toBe('In these figures, work stops in 2031, the date without your Guardrails.')
       expect(words).not.toContain('already counted')
       // Everything else is the line as before.
-      expect(words.replace(` ${slots.enteredStop('figures', 2031, at.stop)}`, ' The lost discount and the income tax are already counted in your plan’s answer.')).toBe(discountEndsWords(d, FULL))
+      expect(words.replace(` ${slots.enteredStop('figures', { year: 2031 }, at.stop)}`, ' The lost discount and the income tax are already counted in your plan’s answer.')).toBe(discountEndsWords(d, FULL))
       // The row carries the table's own stop to the line.
       const held: WhatIfLeverV6 = { kind: 'roth', conversion: { kind: 'plan', plan: { annualAmountReal: 20_000, startYearOffset: 0, years: 4 } } }
       const notes = row(trayView(input(healthnc, { pending: [held], copayHelp: 'above', discountEnds: reach(healthnc)!, committedStop: at })), 'roth')!.notes
-      expect(notes.some((n) => n.includes(slots.enteredStop('figures', 2031, at.stop)) && !n.includes('already counted'))).toBe(true)
+      expect(notes.some((n) => n.includes(slots.enteredStop('figures', { year: 2031 }, at.stop)) && !n.includes('already counted'))).toBe(true)
     })
 
     it('the bigger discount has no limit, so nothing crosses and the row adds no line; a fill to the limit sits at it, never past', () => {
@@ -1584,14 +1584,14 @@ describe('U9: the Roth row’s line years beside a stop row that names the year 
 
   it('says which year they are read with where the table stops elsewhere; says nothing where it stops in the stop row’s own year', () => {
     const at = d.startCalendarYear + 9
-    expect(rothOf({ committedStop: { year: at, stop: { kind: 'without', rule: 'Guardrails' } } }).notes[0]).toBe(
+    expect(rothOf({ committedStop: { at: { year: at }, stop: { kind: 'without', rule: 'Guardrails' } } }).notes[0]).toBe(
       `These conversion years are read with work stopping in ${at}, the date without your Guardrails.`,
     )
-    expect(rothOf({ committedStop: { year: at, stop: { kind: 'only-with', rule: 'Guardrails' } } }).notes[0]).toBe(
+    expect(rothOf({ committedStop: { at: { year: at }, stop: { kind: 'only-with', rule: 'Guardrails' } } }).notes[0]).toBe(
       `Without your Guardrails, your plan has no date in its window, so these conversion years are read with work stopping in ${at}, the window’s last year.`,
     )
     expect(rothOf({}).notes.join(' ')).not.toContain('These conversion years')
     // A plan whose rows name no year of its line: no years to read, so nothing to say of them.
-    expect(rothOf({ committedRows: { ...committedRows, rows: [] }, committedStop: { year: at, stop: { kind: 'without', rule: 'Guardrails' } } }).notes.join(' ')).not.toContain('These conversion years')
+    expect(rothOf({ committedRows: { ...committedRows, rows: [] }, committedStop: { at: { year: at }, stop: { kind: 'without', rule: 'Guardrails' } } }).notes.join(' ')).not.toContain('These conversion years')
   })
 })

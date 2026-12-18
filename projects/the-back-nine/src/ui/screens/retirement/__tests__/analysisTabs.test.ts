@@ -281,7 +281,7 @@ describe('Comparisons', () => {
     expect(v.notes).toContain(slots.cmpTaxStartsAfter(START + 5, `${START + 3} and ${START + 4}, when work has stopped in your plan but not yet in new what-if`))
     expect(v.notes.some((n) => n.includes('before work stops in either plan'))).toBe(false)
     // The dated route says a stop-year lever's own year (A6).
-    expect(v.notes).toContain(slots.cashFlowsRunStopsLever('New what-if', START + 5))
+    expect(v.notes).toContain(slots.cashFlowsRunStopsLever('New what-if', { year: START + 5 }))
     // Your plan alone, working: the chart starts when work stops, where the tax on pay shows, and the income tax its
     // savings add while it still works, which its total leaves out (X1, rule 5).
     const one = cmp('tax', { compared: side('compared', ready(planRows, WORKING_META)) })
@@ -572,17 +572,17 @@ describe('Retirement Details', () => {
     const lever: TableMeta = { ...noDate, stopYear: START + 5, stopFrom: 'lever' }
     const one = rd('income:compared', { compared: side('compared', ready(RETIRED.rows, noDate)) })
     if (one.kind !== 'years') throw new Error(one.kind)
-    expect(one.notes).toContain(slots.healthNoDate(START + STOP_T))
+    expect(one.notes).toContain(slots.healthNoDate({ year: START + STOP_T }))
     const two = { compared: side('compared', ready(RETIRED.rows, noDate)), alternative: side('alternative', ready(RETIRED.rows, lever)) }
     const per = rd('rate:alternative', two)
     if (per.kind !== 'years') throw new Error(per.kind)
-    expect(per.notes).toContain(slots.cashFlowsRunStopsNoDate('Your plan', START + STOP_T))
-    expect(per.notes).toContain(slots.cashFlowsRunStopsLever('New what-if', START + 5))
+    expect(per.notes).toContain(slots.cashFlowsRunStopsNoDate('Your plan', { year: START + STOP_T }))
+    expect(per.notes).toContain(slots.cashFlowsRunStopsLever('New what-if', { year: START + 5 }))
     // The bars as retirement begins print each side's year: no lever line repeats it; the no-date line stays.
     const bars = comparisonsView({ ...input(two), chart: 'at-retirement' })
     if (bars.kind !== 'bars') throw new Error(bars.kind)
-    expect(bars.notes).toContain(slots.cashFlowsRunStopsNoDate('Your plan', START + STOP_T))
-    expect(bars.notes.some((n) => n === slots.cashFlowsRunStopsLever('New what-if', START + 5))).toBe(false)
+    expect(bars.notes).toContain(slots.cashFlowsRunStopsNoDate('Your plan', { year: START + STOP_T }))
+    expect(bars.notes.some((n) => n === slots.cashFlowsRunStopsLever('New what-if', { year: START + 5 }))).toBe(false)
     // The dated route: nothing (the page's intro names the date).
     const dated = rd('income:compared', { compared: side('compared', ready(RETIRED.rows, WORKING_META)) })
     if (dated.kind !== 'years') throw new Error(dated.kind)
@@ -1033,7 +1033,7 @@ describe('the real witnesses (milestone 4’s review)', () => {
     expect(v.notes).toContain(slots.cmpTaxStartsAfter(start + 4, `${start + 2} and ${start + 3}, when work has stopped in new what-if but not yet in your plan`))
     for (const s of v.series) expect(s.points[0]!.year).toBe(start + 4)
     // The dated route says the lever's own year (A6).
-    expect(v.notes).toContain(slots.cashFlowsRunStopsLever('New what-if', start + 2))
+    expect(v.notes).toContain(slots.cashFlowsRunStopsLever('New what-if', { year: start + 2 }))
     // Retirement Details' comparisons say a side ran out (A1): the what-if's money runs out in the steady market.
     const whatIfEnd = whatIf.rows.steady.at(-1)!
     expect(whatIfEnd.ranOut, '[test setup] the what-if runs out in the steady market').toBe(true)

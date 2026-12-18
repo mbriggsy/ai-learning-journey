@@ -1,7 +1,7 @@
 ---
 title: "Separate stop years, a smaller job, and no retirement money before 59½ (the finish plan's step 5)"
 doc-type: plan
-status: building (U1 to U4 landed 2026-12-18)
+status: building (U1 to U5 landed 2026-12-18)
 created: 2026-12-18
 ---
 
@@ -94,25 +94,27 @@ Sizes are full-speed days. The step's size is 3 to 6 days, and it stops for a cu
 | U2 | **The later stop in the engine.** The input carries who, N, the later pay and the cover answer. `buildCandidateParams` sets each person's stop, deposits, health window and Medicare start from it (D1, D4, D5). The money picture ends where the first main job does, so no stop falls inside it and its refusal of two stop years goes. | 1 to 1.5, **done** | Curves equal `gap.mts`' rows at the same pay; a hand-worked smaller-job year; a death between the two stops; each new field tested where investment income, state and savings are zero (insight 197) |
 | U3 | **The 59½ hold.** D6 and D7 in the withdrawal split, the gross-up and the per-owner ledger. | 1, **done** | A hand-worked couple aged 57 and 61; every withdrawal order; no row before 60 draws held money; absent, the bits are today's |
 | U4 | **The save and the asks.** Schema 15 to 16, naming 16 literally, with the version floor raised in the next commit (insight 151). Income has *After the first of you stops*, asked while both work. Goals has *Retirement accounts before 59½*, asked while either is under 60. A line above every page with figures says both, so no page shows the first stop alone before U5. | 1, **done** | Round trip; a frozen version-15 save opens whole; switching the later worker to retired clears the answer |
-| U5 | **The pages.** Every reader of a run's stop year is sorted into "the date" (Y) or "the first year nobody works" (Y + N), by type and not by eye. The headline shows both years. The years between get their own line under the money picture: what they bring in, and what savings pay. | 1 | Screens at 1440×731 and on the phone; a seed with two stops; the arms that read the date |
+| U5 | **The pages.** Every reader of a run's stop year is sorted into "the date" (Y) or "the first year nobody works" (Y + N), by type and not by eye. The headline shows both years. The years between get their own line under the money picture: what they bring in, and what savings pay. | 1, **done** | Screens at 1440×731 and on the phone; a seed with two stops; the arms that read the date |
 | U6 | **The marketplace beside pay.** The discount's income gains the year's pay and investment income, and the refusal lifts only where those are carried. The premium is drawn from savings, as Medicare's is. | 1.5 | Form 8962 worked by hand on both sides of the 400% line; today's refused household gets a date |
 | U7 | **One fresh reader**, once, over the whole build. Fix what it confirms, then close both register entries. | 0.5 | |
 
-## U5, as far as it is built
+## U5, as built
 
-**Built:** `firstRetiredYear` (`src/ui/workbench/tableRun.ts`) is the one read of the first year nobody works, off the run's own
-people (`TableMeta.lastStopYear`, absent where they stop together). Comparisons, Savings, Retirement Details, the rule charts and a
-budget line's last year read it. `stopYear` stays the date's year. The banner line from U4 says who works on. Under the ring on
-Snapshot and Analysis, "Sam will stop in 2033" names the last stop (D1; `lastStopperOf`, `src/ui/ringReading.ts`).
-
-**Left:**
-
-- The sentences that say work stops in `stopYear` where one person works on: Cash Flows' heading (`cashFlowsView.ts`), Health
-  Care, Social Security, Analysis' notes and the tray's slot headings.
-- Stress Test's market drop "at retirement" lands at the first stop (`stressRun.ts`, `planFacts`). Decide which stop it means.
-- The years between get their own line under the money picture: what they bring in, and what savings pay.
-- A future that runs out with money still held says so, and how much is held (D7).
-- A dev seed with two stops, and the screens at 1440×731 and on the phone.
+- **Both stops are one type.** `StopTimes` (`src/ui/copy.ts`) holds the first stop and, where one works on, who and when. Every
+  sentence that names a run's stop year takes it, so none can print the first stop alone. `stopTimesOf` (`tableRun.ts`) reads it
+  off the run's own people; `draftStopTimes` reads it off a draft with no run beside it. "The first of you stops work in 2029, the
+  year your answer's date gives. Alex will stop in 2032."
+- **`stopYear` is the date's year. `firstRetiredYear` is the first year nobody works.** Comparisons, Savings, Retirement Details,
+  the rule charts and a budget line's last year count from the second.
+- **The ring** says "if the first of you stops in 2029", and the last stop under it (D1).
+- **The years between** get their line on Cash Flows, not under the money picture as planned: what comes in after taxes, and what
+  savings pay. The picture has no answer behind it, so no years to name. The table's own rows do.
+- **A run-out with money still held** says how much (`heldAtRunOut`, D7), on the year's row and beside each run-out sentence.
+- **Stress Test's "Market drop at retirement" stays at the first stop**, and its row says so. Measured once, on the twelve cases of
+  the two tables above, a 20% stock drop: worse at the first stop in ten, the same in one, milder in one (by 0.8 points). The
+  printed count was the same in all twelve. Pennsylvania's line on pay now reads the last stop, since someone works until then.
+- **The seed:** `datetwostops`, the first smaller-job row of the second table.
+- **Deleted:** the old rail's `composeReadings` and its three stop headings. No screen drew them.
 
 ## What must not happen
 

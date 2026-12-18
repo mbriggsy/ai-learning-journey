@@ -23,7 +23,10 @@ import { isDateRoute } from '@intake/intakeMap'
 import { workingYearFigureBesideQuote, type WorkingYearFigureBesideQuote } from '@intake/workingYearLeftOver'
 import { firstYearRepeatNote, ratedLevelShiftAt } from '@intake/budgetForm'
 import { loansBesideSpending, type LoansBesideSpending } from '@intake/loanSchedule'
+import { laterStopFor } from '@intake/laterStop'
 import { enteredStopOf } from '@intake/stopYears'
+import type { StopTimes } from './copy'
+import { draftStopTimes } from './workbench/tableRun'
 import type {
   BandFan,
   DateBand,
@@ -133,8 +136,8 @@ export interface SpendLevels {
  *  whatever the style's own date is. */
 export interface UnstyledFan {
   readonly style: SpendingStyleKind
-  /** The calendar year the band's run stops work, at the band's own crowned offset; absent where no band draws. */
-  readonly stopYear?: number
+  /** When the band's run stops work, at the band's own crowned offset; absent where no band draws. */
+  readonly stop?: StopTimes
   /** The plan has a date only with its style, so there is no band, and not because the answer has no date. */
   readonly datedOnlyWith?: true
 }
@@ -190,8 +193,10 @@ function dateBand(
   // needed to know was WHICH TRACK THE BAND DREW. Consuming the right producer is not enough —
   // it has to be asked the right question.
   const bandFloorKeyed = band.track === 'floor'
+  // Where one of them keeps working past the band's stop, the budget starts when they stop too (the separate-stops build's D2).
+  const later = laterStopFor(draft)
   const bandAnnotations = haveAges
-    ? deriveDateBandAnnotations(ageA, ageB, band.offsetYears, last.yearsFromNow, savedAnchor, bandFloorKeyed, cutYears !== rawBand.fan.byYear)
+    ? deriveDateBandAnnotations(ageA, ageB, band.offsetYears, last.yearsFromNow, savedAnchor, bandFloorKeyed, cutYears !== rawBand.fan.byYear, later !== undefined)
     : undefined
   const bandAges = haveAges ? deriveBandAgesAt(ageA, ageB) : undefined
   // THE TWO SPENDING LEVELS — each the compiled-budget producer's year-0 total (never a line-sum here: the line-sum
@@ -204,7 +209,7 @@ function dateBand(
   // costs its factor there, not its typed amount (the review of gap 4's line half), so each such line is priced at that
   // offset through the run's own factor, and the repeat the note names beside the full figure is priced at the same
   // offset (round 2). Exactly + 0 and the typed amount without one, so every other plan reads the same figures.
-  const at = draft.startCalendarYear !== undefined ? { startCalendarYear: draft.startCalendarYear, t: band.offsetYears } : undefined
+  const at = draft.startCalendarYear !== undefined ? { startCalendarYear: draft.startCalendarYear, t: band.offsetYears + (later?.years ?? 0) } : undefined
   const firstYearRepeat = budgetGoverns(draft.budget) ? firstYearRepeatNote(draft.budget, at) : null
   const shift =
     budgetGoverns(draft.budget) && at !== undefined
@@ -236,7 +241,7 @@ function unstyledFan(outcome: Extract<DateSearchOutcome, { kind: 'dates' }>, dra
   return {
     unstyledFan: {
       style,
-      ...(band !== undefined ? { stopYear: draft.startCalendarYear + band.offsetYears } : {}),
+      ...(band !== undefined ? { stop: draftStopTimes(draft, band.offsetYears) } : {}),
       ...(enteredStopOf(outcome)?.kind === 'only-with' ? { datedOnlyWith: true as const } : {}),
     },
   }

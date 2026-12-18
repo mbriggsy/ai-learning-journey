@@ -144,6 +144,9 @@ function essentialsClaims(text: string): string[] {
  * OUT by design (proven meaningful below). See copyGuard.ts for the full rationale.
  */
 
+/** A plan where one of them keeps working past the first stop, in the two-stop forms every stop sentence takes. */
+const TWO_STOPS = { year: 2031, last: { who: 'Sam', mid: 'Sam', year: 2033 } } as const
+
 describe('copyGuard — R12 honesty by construction (U7)', () => {
   const entries = Object.entries(copy) as [CopyKey, string][]
 
@@ -822,6 +825,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     bandClockTodayDesc: slots.bandClockTodayDesc(63, 61),
     bandClockHorizonDesc: slots.bandClockHorizonDesc(93, 91),
     bandClockWorkStopsDesc: slots.bandClockWorkStopsDesc(64, 62),
+    bandClockFirstStopDesc: slots.bandClockFirstStopDesc(60, 60),
     // U17 §S2.5 — the split marker names the essentials date; §S2 — the aged premise pair.
     bandClockWorkStopsSplitDesc: slots.bandClockWorkStopsSplitDesc(64, 62),
     bandAgedPremiseSaved: slots.bandAgedPremiseSaved(2024),
@@ -982,14 +986,15 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     bandCountsWorkingYearsNote: `${slots.bandCountsWorkingYearsNote('84,000', '90,000', false)} ${slots.bandCountsWorkingYearsNote('84,000', '105,000', true)} ${slots.bandCountsWorkingYearsNote('84,000', '90,000', false, 'Guardrails')}`,
     // The fan's words on a plan that holds a spending style (the headline build's U3).
     bandPricesFullBudgetWithout: slots.bandPricesFullBudgetWithout('Guardrails'),
-    fanWithoutStyle: [slots.fanWithoutStyle('Guardrails', 'full', 2035), slots.fanWithoutStyle('Floor and Ceiling', 'floor', 2033)].join(' '),
+    fanWithoutStyle: [slots.fanWithoutStyle('Guardrails', 'full', { year: 2035 }), slots.fanWithoutStyle('Floor and Ceiling', 'floor', TWO_STOPS)].join(' '),
     fanNoDateWithoutStyle: slots.fanNoDateWithoutStyle('Guardrails'),
     // Where a page drawn at the plan's entered year says why (the headline build's U3): every place, each kind.
-    enteredStop: (['table', 'figures', 'chart', 'charts', 'claims', 'stress', 'conversions'] as const)
-      .flatMap((place) => (['without', 'only-with', 'essentials'] as const).map((kind) => slots.enteredStop(place, place === 'stress' ? 'if you stop in 2035' : 2035, { kind, rule: 'Guardrails' })))
+    enteredStop: (['table', 'figures', 'chart', 'charts', 'claims', 'conversions'] as const)
+      .flatMap((place) => (['without', 'only-with', 'essentials'] as const).map((kind) => slots.enteredStop(place, kind === 'essentials' ? TWO_STOPS : { year: 2035 }, { kind, rule: 'Guardrails' })))
       .join(' '),
+    stressEnteredStop: (['without', 'only-with', 'essentials'] as const).map((kind) => slots.stressEnteredStop('if you stop in 2035', { kind, rule: 'Guardrails' })).join(' '),
     enteredStopOfRun: (['without', 'only-with', 'essentials'] as const)
-      .flatMap((kind) => [slots.enteredStopOfRun('Your plan', true, 2035, { kind, rule: 'Guardrails' }), slots.enteredStopOfRun('Work to 63', false, 2035, { kind, rule: 'Floor and Ceiling' })])
+      .flatMap((kind) => [slots.enteredStopOfRun('Your plan', true, { year: 2035 }, { kind, rule: 'Guardrails' }), slots.enteredStopOfRun('Work to 63', false, { year: 2035 }, { kind, rule: 'Floor and Ceiling' })])
       .join(' '),
     bandCountsWorkingYearsWithLevels: slots.bandCountsWorkingYearsWithLevels('90,000', false, '105,000', '105,000'),
     // U17 §S6 — the applied conversion's own passed start, STATED where §S1's refusal used to fire.
@@ -1389,7 +1394,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     // Section R of U10's fix round 2: one run still working, two that stop apart (one past the window, the guard), and
     // the page's pointer.
     workbenchRoughWhatWorking: [
-      slots.workbenchRoughWhatWorking({ startYear: 1966, endYear: 1995, years: 30, landsOn: 2026, working: true, dropYear: 1973, dropLandsOn: 2033, stops: [{ name: null, stop: { kind: 'meets', stopYear: 2035, history: 1975, drop: 'after' } }], where: 'tab' }),
+      slots.workbenchRoughWhatWorking({ startYear: 1966, endYear: 1995, years: 30, landsOn: 2026, working: true, dropYear: 1973, dropLandsOn: 2033, stops: [{ name: null, stop: { kind: 'meets', stopYear: 2035, lastOfTwo: true, history: 1975, drop: 'after' } }], where: 'tab' }),
       slots.workbenchRoughWhatWorking({
         startYear: 1966,
         endYear: 1995,
@@ -1399,17 +1404,17 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
         dropYear: 1973,
         dropLandsOn: 2033,
         stops: [
-          { name: 'New what-if', stop: { kind: 'meets', stopYear: 2026, history: 1966, drop: 'before' } },
-          { name: 'Your plan', stop: { kind: 'past', stopYear: 2058, windowEndsIn: 2055 } },
+          { name: 'New what-if', stop: { kind: 'meets', stopYear: 2026, lastOfTwo: false, history: 1966, drop: 'before' } },
+          { name: 'Your plan', stop: { kind: 'past', stopYear: 2058, lastOfTwo: false, windowEndsIn: 2055 } },
         ],
         where: 'page',
       }),
     ].join(' '),
     workbenchLivesOne: slots.workbenchLivesOne('you', true, 'your', 88),
     workbenchLivesTwo: slots.workbenchLivesTwo('Sam', false, 'Sam’s', 84, 'Alex', 92),
-    workbenchStopsIn: slots.workbenchStopsIn(2031),
+    workbenchStopsIn: [slots.workbenchStopsIn({ year: 2031 }), slots.workbenchStopsIn(TWO_STOPS)].join(' '),
     workbenchFloorTrack: [slots.workbenchFloorTrack(true), slots.workbenchFloorTrack(false)].join(' '),
-    workbenchNoDate: slots.workbenchNoDate(2041),
+    workbenchNoDate: [slots.workbenchNoDate({ year: 2041 }), slots.workbenchNoDate(TWO_STOPS)].join(' '),
     workbenchAged: slots.workbenchAged(2026),
     workbenchSourcePretaxOf: slots.workbenchSourcePretaxOf('your spouse'),
     workbenchAccountOf: slots.workbenchAccountOf('Sam’s', '401(k)'),
@@ -1492,10 +1497,10 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
       slots.cashFlowsPremiumsNote('5,700', 2031, { amount: '12,400', year: 2035 }, copy.cashFlowsPremiumsWhereFile),
     ].join(' '),
     cashFlowsRowMedicareWhileWorking: slots.cashFlowsRowMedicareWhileWorking('Sam’s', 'Alex', false, '5,700'),
-    cashFlowsRunStopsDated: slots.cashFlowsRunStopsDated('Your plan', 2031),
-    cashFlowsRunStopsNoDate: slots.cashFlowsRunStopsNoDate('Your plan', 2041),
-    cashFlowsRunStopsLever: slots.cashFlowsRunStopsLever('Work to 63', 2033),
-    cashFlowsRunStopsHeadline: [slots.cashFlowsRunStopsHeadline('Your plan', 2033, 'Guardrails', true, 'table'), slots.cashFlowsRunStopsHeadline('Your plan', 2036, 'Floor and Ceiling', false, 'tray')].join(' '),
+    cashFlowsRunStopsDated: slots.cashFlowsRunStopsDated('Your plan', { year: 2031 }),
+    cashFlowsRunStopsNoDate: slots.cashFlowsRunStopsNoDate('Your plan', { year: 2041 }),
+    cashFlowsRunStopsLever: slots.cashFlowsRunStopsLever('Work to 63', { year: 2033 }),
+    cashFlowsRunStopsHeadline: [slots.cashFlowsRunStopsHeadline('Your plan', { year: 2033 }, 'Guardrails', true, 'table'), slots.cashFlowsRunStopsHeadline('Your plan', { year: 2036 }, 'Floor and Ceiling', false, 'tray')].join(' '),
     // Cash Flows → Maps (Act 6 · RC20).
     mapsYear: slots.mapsYear(2031, '65/63', 'working'),
     mapsKey: slots.mapsKey(2031, '~$118,402', '~$118,400', true),
@@ -1509,8 +1514,8 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     mapsTotalWords: slots.mapsTotalWords('Total inflows', '~$118,402'),
     mapsYearSpoken: slots.mapsYearSpoken(2048, [{ mid: 'Alex', you: false, age: null }, { mid: 'Sam', you: false, age: 87 }], 'retired'),
     mapsApproxNote: slots.mapsApproxNote(2026),
-    mapsStopsIn: slots.mapsStopsIn(2031),
-    mapsNoDate: slots.mapsNoDate(2041),
+    mapsStopsIn: slots.mapsStopsIn({ year: 2031 }),
+    mapsNoDate: slots.mapsNoDate({ year: 2041 }),
     mapsAged: slots.mapsAged(2026),
     mapsFloorTrack: [slots.mapsFloorTrack(true), slots.mapsFloorTrack(false)].join(' '),
     // The facts page (Act 5, U8).
@@ -1534,9 +1539,6 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     taxStratHeirDefault: slots.taxStratHeirDefault('24'),
     // The lever rail (Act 5, U15).
     workbenchRailEven: [slots.workbenchRailEven('about 7 of 10 odds'), slots.workbenchRailEven('7 of 10', 'full'), slots.workbenchRailEven('7 of 10', 'floor')].join(' '),
-    workbenchRailStopsPlan: slots.workbenchRailStopsPlan(2031),
-    workbenchRailStopsPlanNoDate: slots.workbenchRailStopsPlanNoDate(2036),
-    workbenchRailStopsWhatIf: slots.workbenchRailStopsWhatIf(2033),
     workbenchRailStopBoth: slots.workbenchRailStopBoth(2033),
     workbenchRailStopFirst: slots.workbenchRailStopFirst(2033),
     workbenchRailStopOne: slots.workbenchRailStopOne('Sam', false, 2033),
@@ -1575,13 +1577,13 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     workbenchPairTakenFrom: slots.workbenchPairTakenFrom('Taxable'),
     workbenchPairRequiredOf: slots.workbenchPairRequiredOf('Alex’s IRA inherited in 2023'),
     workbenchPairRanOut: slots.workbenchPairRanOut('This what-if', 2049),
-    snapshotRingStopIn: slots.snapshotRingStopIn(2031),
+    snapshotRingStopIn: [slots.snapshotRingStopIn(2031), slots.snapshotRingStopIn(2031, true)].join(' '),
     answerSpokenProvisional: slots.answerSpokenProvisional('Your fuck-off date is in about 7 years — around 2033, with your Guardrails (about 9 of 10 odds). Without it, around 2036.'),
-    snapshotStatRateYearLabel: [slots.snapshotStatRateYearLabel(2036, null), slots.snapshotStatRateYearLabel(2033, 'Guardrails')].join(' '),
-    snapshotStatTaxYearLabel: [slots.snapshotStatTaxYearLabel(2036, null), slots.snapshotStatTaxYearLabel(2033, 'Floor and Ceiling')].join(' '),
+    snapshotStatRateYearLabel: [slots.snapshotStatRateYearLabel({ year: 2036 }, null), slots.snapshotStatRateYearLabel({ year: 2033 }, 'Guardrails')].join(' '),
+    snapshotStatTaxYearLabel: [slots.snapshotStatTaxYearLabel({ year: 2036 }, null), slots.snapshotStatTaxYearLabel({ year: 2033 }, 'Floor and Ceiling')].join(' '),
     snapshotStatRateRetiredLabel: [slots.snapshotStatRateRetiredLabel(null), slots.snapshotStatRateRetiredLabel(2026)].join(' '),
-    snapshotStatTaxThroughLabel: [slots.snapshotStatTaxThroughLabel('working', 2044, null), slots.snapshotStatTaxThroughLabel(2033, 2044, 'Guardrails')].join(' '),
-    snapshotRingStoppedIn: slots.snapshotRingStoppedIn(2025),
+    snapshotStatTaxThroughLabel: [slots.snapshotStatTaxThroughLabel('working', 2044, null), slots.snapshotStatTaxThroughLabel({ year: 2033 }, 2044, 'Guardrails')].join(' '),
+    snapshotRingStoppedIn: [slots.snapshotRingStoppedIn(2025), slots.snapshotRingStoppedIn(2025, true)].join(' '),
     snapshotInvestedAsEnteredIn: slots.snapshotInvestedAsEnteredIn(2025),
     balanceSheetTotal: slots.balanceSheetTotal('$1,240,000'),
     snapshotApprox: slots.snapshotApprox('$312k'),
@@ -1606,6 +1608,8 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     oddsYearTick: slots.oddsYearTick(2031),
     oddsCeilingLines: slots.oddsCeilingLines().join(' '),
     snapshotRingLastStop: slots.snapshotRingLastStop('Sam', 2033),
+    stillHeldAtRunOut: [slots.stillHeldAtRunOut('600,000'), slots.stillHeldAtRunOut('600,000', 'Your plan')].join(' '),
+    cashFlowsBetweenStops: [slots.cashFlowsBetweenStops(2031, 2032, ['28,000', '30,000'], ['8,000', '8,000']), slots.cashFlowsBetweenStops(2031, 2031, ['90,000', '90,000'], ['0', '0'])].join(' '),
     staleLaterStop: `${slots.staleLaterStop('Sam', 4, '20,000')} ${slots.staleLaterStop('Alex', 1, null)}`,
     staleAgedBalances: slots.staleAgedBalances(2025),
     probabilityDateOdds: slots.probabilityDateOdds('about 9 of 10 odds'),
@@ -1974,7 +1978,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
       slots.analysisStyleSide('New what-if', 'Guardrails', 'none', 'floor'),
     ].join(' '),
     analysisStyleBoth: [slots.analysisStyleBoth('Guardrails', 'ring'), slots.analysisStyleBoth('Floor and Ceiling', 'ring'), slots.analysisStyleBoth('Guardrails', 'recommended'), slots.analysisStyleBoth('Guardrails', 'none', 'floor'), slots.analysisStyleBoth('Guardrails', 'ring', APART)].join(' '),
-    analysisStylePlan: [slots.analysisStylePlan('Guardrails'), slots.analysisStylePlan('Floor and Ceiling'), slots.analysisStylePlan('Guardrails', 'floor'), slots.analysisStylePlan('Guardrails', 'full', 2035), slots.analysisStylePlan('Guardrails', 'floor', 2033), slots.analysisStylePlan('Guardrails', 'floor', null, true)].join(' '),
+    analysisStylePlan: [slots.analysisStylePlan('Guardrails'), slots.analysisStylePlan('Floor and Ceiling'), slots.analysisStylePlan('Guardrails', 'floor'), slots.analysisStylePlan('Guardrails', 'full', { year: 2035 }), slots.analysisStylePlan('Guardrails', 'floor', { year: 2033 }), slots.analysisStylePlan('Guardrails', 'floor', null, true)].join(' '),
     confidenceStylePlan: [slots.confidenceStylePlan('Guardrails'), slots.confidenceStylePlan('Floor and Ceiling')].join(' '),
     settingsSpendRuleHoldValue: [slots.settingsSpendRuleHoldValue('4,000', 'month'), slots.settingsSpendRuleHoldValue('48,000', 'year')].join(' '),
     settingsSpendRuleShown: [slots.settingsSpendRuleShown('Guardrails', false), slots.settingsSpendRuleShown('Guardrails', true)].join(' '),
@@ -2297,8 +2301,8 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     cmpSpending: [
       slots.cmpSpending('full', slots.cmpOneAt('your plan', '1,200,000', 'ages 90 and 88', '2056', true), null),
       slots.cmpSpending('floor', slots.cmpOneAt('your plan', '1,200,000', 'ages 90 and 88', '2056', true), null),
-      slots.cmpSpending('full', slots.cmpOneAt('your plan', '960,000', 'Alex’s age 91', '2059', true), 2035),
-      slots.cmpSpending('floor', slots.cmpOneAt('your plan', '900,000', 'Alex’s age 91', '2059', true), 2033),
+      slots.cmpSpending('full', slots.cmpOneAt('your plan', '960,000', 'Alex’s age 91', '2059', true), { year: 2035 }),
+      slots.cmpSpending('floor', slots.cmpOneAt('your plan', '900,000', 'Alex’s age 91', '2059', true), { year: 2033 }),
     ].join(' '),
     cmpOneAt: slots.cmpOneAt('Your plan', '1,200,000', 'ages 90 and 88', '2056', true),
     analysisEndWordLines: slots.analysisEndWordLines(2049).join(' '),
@@ -2396,24 +2400,24 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     ].join(' '),
     rdRuleBarDoesntShow: [slots.rdRuleBarDoesntShow('100', null), slots.rdRuleBarDoesntShow('84', 2043)].join(' '),
     rdRuleStartYear: [
-      slots.rdRuleStartYear(2033, 'Guardrails', true, { kind: 'style' }),
-      slots.rdRuleStartYear(2034, 'Floor and Ceiling', false, { kind: 'style' }),
-      slots.rdRuleStartYear(2036, 'Guardrails', true, { kind: 'last' }),
-      slots.rdRuleStartYear(2036, 'Floor and Ceiling', false, { kind: 'last' }),
-      slots.rdRuleStartYear(2035, 'Guardrails', true, { kind: 'entered', track: 'full', why: 'unread' }),
-      slots.rdRuleStartYear(2033, 'Floor and Ceiling', false, { kind: 'entered', track: 'floor', why: 'unread' }),
-      slots.rdRuleStartYear(2033, 'Guardrails', true, { kind: 'entered', track: 'floor', why: 'essentials' }),
-      slots.rdRuleStartYear(2033, 'Floor and Ceiling', false, { kind: 'entered', track: 'floor', why: 'essentials' }),
-      slots.rdRuleStartYear(2033, 'Guardrails', true, { kind: 'style' }, { kind: 'after', dropYear: 1973, dropLandsOn: [2031, 2032] }),
-      slots.rdRuleStartYear(2033, 'Floor and Ceiling', false, { kind: 'style' }, { kind: 'first', dropYear: 1973, meets: 1973 }),
-      slots.rdRuleStartYear(2034, 'Guardrails', true, { kind: 'style' }, { kind: 'second', dropYear: 1973, meets: 1974 }),
-      slots.rdRuleStartYear(2030, 'Guardrails', true, { kind: 'last' }, { kind: 'before', dropYear: 1973, meets: 1970, dropLandsOn: [2033, 2034] }),
-      slots.rdRuleStartYear(2058, 'Floor and Ceiling', false, { kind: 'entered', track: 'full', why: 'unread' }, { kind: 'past', years: 30, windowEndsIn: 2055 }),
-      slots.rdRuleStartYear(2033, 'Guardrails', true, { kind: 'entered', track: 'floor', why: 'essentials' }, { kind: 'after', dropYear: 1973, dropLandsOn: [2031, 2032] }),
+      slots.rdRuleStartYear({ year: 2033 }, 'Guardrails', true, { kind: 'style' }),
+      slots.rdRuleStartYear({ year: 2034 }, 'Floor and Ceiling', false, { kind: 'style' }),
+      slots.rdRuleStartYear({ year: 2036 }, 'Guardrails', true, { kind: 'last' }),
+      slots.rdRuleStartYear({ year: 2036 }, 'Floor and Ceiling', false, { kind: 'last' }),
+      slots.rdRuleStartYear({ year: 2035 }, 'Guardrails', true, { kind: 'entered', track: 'full', why: 'unread' }),
+      slots.rdRuleStartYear({ year: 2033 }, 'Floor and Ceiling', false, { kind: 'entered', track: 'floor', why: 'unread' }),
+      slots.rdRuleStartYear({ year: 2033 }, 'Guardrails', true, { kind: 'entered', track: 'floor', why: 'essentials' }),
+      slots.rdRuleStartYear({ year: 2033 }, 'Floor and Ceiling', false, { kind: 'entered', track: 'floor', why: 'essentials' }),
+      slots.rdRuleStartYear({ year: 2033 }, 'Guardrails', true, { kind: 'style' }, { kind: 'after', dropYear: 1973, dropLandsOn: [2031, 2032] }),
+      slots.rdRuleStartYear({ year: 2033 }, 'Floor and Ceiling', false, { kind: 'style' }, { kind: 'first', dropYear: 1973, meets: 1973 }),
+      slots.rdRuleStartYear({ year: 2034 }, 'Guardrails', true, { kind: 'style' }, { kind: 'second', dropYear: 1973, meets: 1974 }),
+      slots.rdRuleStartYear({ year: 2030 }, 'Guardrails', true, { kind: 'last' }, { kind: 'before', dropYear: 1973, meets: 1970, dropLandsOn: [2033, 2034] }),
+      slots.rdRuleStartYear({ year: 2058 }, 'Floor and Ceiling', false, { kind: 'entered', track: 'full', why: 'unread' }, { kind: 'past', years: 30, windowEndsIn: 2055 }),
+      slots.rdRuleStartYear({ year: 2033 }, 'Guardrails', true, { kind: 'entered', track: 'floor', why: 'essentials' }, { kind: 'after', dropYear: 1973, dropLandsOn: [2031, 2032] }),
     ].join(' '),
-    rdRuleStopSavings: slots.rdRuleStopSavings(2035, '750,000', '1,370,000'),
+    rdRuleStopSavings: slots.rdRuleStopSavings({ year: 2035 }, '750,000', '1,370,000'),
     rdRuleStopSavingsCheck: slots.rdRuleStopSavingsCheck('Guardrails', 'your plan', 2035),
-    rdRuleStressStopgap: [slots.rdRuleStressStopgap('Guardrails'), slots.rdRuleStressStopgap('Floor and Ceiling'), slots.rdRuleStressStopgap('Guardrails', 'floor'), slots.rdRuleStressStopgap('Guardrails', 'full', 2035), slots.rdRuleStressStopgap('Floor and Ceiling', 'floor', 2035)].join(' '),
+    rdRuleStressStopgap: [slots.rdRuleStressStopgap('Guardrails'), slots.rdRuleStressStopgap('Floor and Ceiling'), slots.rdRuleStressStopgap('Guardrails', 'floor'), slots.rdRuleStressStopgap('Guardrails', 'full', { year: 2035 }), slots.rdRuleStressStopgap('Floor and Ceiling', 'floor', { year: 2035 })].join(' '),
     rdRuleBudgetLineEnds: [slots.rdRuleBudgetLineEnds(['Mortgage & taxes'], 2034, '41,600'), slots.rdRuleBudgetLineEnds(['Mortgage & taxes', 'Utilities'], 2034, '36,800'), slots.rdRuleBudgetLineEnds(['Mortgage & taxes'], 2046, '41,600', true)].join(' '),
     rdRuleFloorCeilingSteady: [slots.rdRuleFloorCeilingSteady(false, true), slots.rdRuleFloorCeilingSteady(true, true), slots.rdRuleFloorCeilingSteady(false, false)].join(' '),
     rdRuleOddsPointer: slots.rdRuleOddsPointer('this what-if'),
@@ -2618,7 +2622,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
         { year: 2026, gap: '500', limit: '84,600', market: null },
         { market: 'steady', limit: { value: '83,876', year: 2027 }, span: 'from 2026 to 2028', one: false, discount: '25,000', tax: '14,000', federalOnly: true, outside: { years: 'in 2029', one: true } },
         { fill: true, showNone: false },
-        { year: 2031, stop: { kind: 'without', rule: 'Guardrails' } },
+        { at: { year: 2031 }, stop: { kind: 'without', rule: 'Guardrails' } },
       ),
       slots.rothDiscountEnds(
         { ends: null, one: false, shrinks: null },
@@ -2626,7 +2630,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
         { year: 2032, gap: null, limit: '82,400', market: 'rough' },
         { market: 'rough', limit: { value: '83,876', year: 2031 }, span: 'from 2030 to 2033', one: false, discount: '12,000', tax: '9,000', federalOnly: false, outside: { years: 'in 2034 and 2035', one: false } },
         { fill: false, showNone: false },
-        { year: 2036, stop: { kind: 'only-with', rule: 'Floor and Ceiling' } },
+        { at: { year: 2036 }, stop: { kind: 'only-with', rule: 'Floor and Ceiling' } },
       ),
     ].join(' '),
     calibrationOnTheirOwn: [
@@ -2658,8 +2662,8 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     claimsLifetimeTotal: slots.claimsLifetimeTotal('1,050,000'),
     claimsInSteady: slots.claimsInSteady('Social Security each year'),
     claimsAgeAxis: slots.claimsAgeAxis('Alex’s'),
-    claimsWorkStops: slots.claimsWorkStops(2031),
-    claimsWorkStopsNoDate: slots.claimsWorkStopsNoDate(2040),
+    claimsWorkStops: slots.claimsWorkStops({ year: 2031 }),
+    claimsWorkStopsNoDate: slots.claimsWorkStopsNoDate({ year: 2040 }),
     claimsMoreHero: slots.claimsMoreHero('390,000', 'more'),
     claimsMoreLine: slots.claimsMoreLine('claiming at 70', 'your plan’s own ages'),
     claimsSameLine: slots.claimsSameLine('claiming at 70', 'your plan’s own ages'),
@@ -2696,10 +2700,10 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     healthRanOut: slots.healthRanOut(2052),
     healthChartsStop: slots.healthChartsStop('Alex’s age', 85),
     healthMedicareOneLeft: slots.healthMedicareOneLeft('Alex’s age', 83, 2048),
-    healthStopsIn: slots.healthStopsIn(2030),
-    healthNoDate: slots.healthNoDate(2040),
-    healthStopsStyle: slots.healthStopsStyle(2033, 'Guardrails'),
-    healthNoDateStyle: slots.healthNoDateStyle(2036, 'Floor and Ceiling'),
+    healthStopsIn: slots.healthStopsIn({ year: 2030 }),
+    healthNoDate: slots.healthNoDate({ year: 2040 }),
+    healthStopsStyle: slots.healthStopsStyle({ year: 2033 }, 'Guardrails'),
+    healthNoDateStyle: slots.healthNoDateStyle({ year: 2036 }, 'Floor and Ceiling'),
     stressPctLess: slots.stressPctLess(20),
     stressPctHigher: slots.stressPctHigher(50),
     stressPointsLess: slots.stressPointsLess(1) + ' / ' + slots.stressPointsLess(3),

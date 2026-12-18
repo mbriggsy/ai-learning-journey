@@ -57,7 +57,7 @@ import type { YieldEstimateFlag } from '../../yieldEstimateFlag'
 import { composeControlHealthOmissionsNote, composeVerdictMedicareResidual } from '../../stateTaxDisclosure'
 import { deltaDollarBlock, formatDeltaDollar, mmAxisFormatterFor } from '../../money'
 import { lifetimeHealthMedianReal, medianOf } from '../../workbench/whatIfRun'
-import { answerOnEssentials, tablePerson, type RuleLaneMeta, type TableMeta } from '../../workbench/tableRun'
+import { answerOnEssentials, stopTimesOf, tablePerson, type RuleLaneMeta, type TableMeta } from '../../workbench/tableRun'
 import { committedPlanRows } from '../../rothLinePlan'
 import type { CardView, DrawerTarget } from '../profile/profileView'
 import { lifespansLine } from '../../workbench/yearTableChrome'
@@ -490,10 +490,11 @@ export function healthCareView(input: HealthCareInput): HealthCareView {
  *  window's last; off the style's lane (`style`), your date with your style or with none the window's last year, then the
  *  price where one is owed, in the one footnote. */
 function stopLineOf(meta: TableMeta, style: { readonly rule: string; readonly price: string | null } | null): string[] {
-  if (meta.stopYear === undefined) return []
+  const at = stopTimesOf(meta)
+  if (at === undefined) return []
   const noDate = meta.route === 'no-date'
-  if (style === null) return [noDate ? slots.healthNoDate(meta.stopYear) : slots.healthStopsIn(meta.stopYear)]
-  const line = noDate ? slots.healthNoDateStyle(meta.stopYear, style.rule) : slots.healthStopsStyle(meta.stopYear, style.rule)
+  if (style === null) return [noDate ? slots.healthNoDate(at) : slots.healthStopsIn(at)]
+  const line = noDate ? slots.healthNoDateStyle(at, style.rule) : slots.healthStopsStyle(at, style.rule)
   return [style.price === null ? line : `${line} ${style.price}`]
 }
 

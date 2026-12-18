@@ -131,6 +131,8 @@ export type DropStressId = 'drop-now' | 'drop-at-retirement'
 export interface StressPlanFacts {
   readonly stockWeight: number
   readonly stopOffsetYears: number | undefined
+  /** Present only where one of them keeps working past that stop: the first year nobody works, in years from the plan's first. */
+  readonly lastStopOffsetYears?: number
   readonly pricedState: PricedState | undefined
 }
 
@@ -139,7 +141,8 @@ export interface StressPlanFacts {
  *  `'elsewhere'` and an unbuilt roster state price none), never the draft's (insight 081). */
 export const planFacts = (params: SimulationParams, stopOffsetYears: number | undefined): StressPlanFacts => {
   const state = params.overlay?.retirementState
-  return { stockWeight: params.stockWeight, stopOffsetYears, pricedState: state !== undefined && isPricedState(state) ? state : undefined }
+  const last = Math.max(...params.people.map((p) => p.retirementAge - p.currentAge))
+  return { stockWeight: params.stockWeight, stopOffsetYears, ...(stopOffsetYears !== undefined && last > stopOffsetYears ? { lastStopOffsetYears: last } : {}), pricedState: state !== undefined && isPricedState(state) ? state : undefined }
 }
 
 /** Which part of a state's income tax higher taxes can't raise on this plan, or null where it raises all of it: a state the
@@ -148,7 +151,7 @@ export const planFacts = (params: SimulationParams, stopOffsetYears: number | un
  *  plan are raised whole. */
 export function taxStressUnreached(facts: StressPlanFacts): 'state-unpriced' | 'pennsylvania-pay' | null {
   if (facts.pricedState === undefined) return 'state-unpriced'
-  if (facts.pricedState === 'PA' && facts.stopOffsetYears !== undefined && facts.stopOffsetYears > 0) return 'pennsylvania-pay'
+  if (facts.pricedState === 'PA' && facts.stopOffsetYears !== undefined && (facts.lastStopOffsetYears ?? facts.stopOffsetYears) > 0) return 'pennsylvania-pay'
   return null
 }
 

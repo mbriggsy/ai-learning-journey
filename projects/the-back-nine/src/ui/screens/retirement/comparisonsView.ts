@@ -62,6 +62,7 @@ import type { PairSeries, YearPoint } from '@viz/charts/stackedAreasOptions'
 import { isDepleted, type LedgerYearRow, type WorkingYearStateTaxReading } from '@shared/model'
 import { copy, slots } from '../../copy'
 import { formatDeltaDollar, formatEnteredDollar, mmAxisFormatterFor, subtractableDollarBlock } from '../../money'
+import { stopTimesOf } from '../../workbench/tableRun'
 import { tableFigure } from '../../workbench/yearTableChrome'
 import { comparisonAxis, type ComparisonAxis } from '../tax/taxRunsView'
 import {
@@ -318,8 +319,8 @@ export function comparisonsView(input: AnalysisInput & { readonly chart: Compari
     // The stop year beside the basis, where every side's run stops in the one year the plan's style moved off the answer's
     // date (a stop-year lever's side carries no `enteredStop`, so a pair with one names no year here: its notes name each).
     const stops = new Set(sides.map((s) => (s.meta.enteredStop === undefined ? undefined : s.meta.stopYear)))
-    const stopYear = stops.size === 1 ? ([...stops][0] ?? null) : null
-    const based = (sentence: string): string => (basis ? slots.cmpSpending(cmp.meta.track, sentence, stopYear) : sentence)
+    const stop = stops.size === 1 && !stops.has(undefined) ? (stopTimesOf(sides[0]!.meta) ?? null) : null
+    const based = (sentence: string): string => (basis ? slots.cmpSpending(cmp.meta.track, sentence, stop) : sentence)
     // Your plan alone, run out at its last year: its close there is no balance, so the sentence says the money ran out,
     // never "holds ~$0" (as its line's end says).
     const metric = single
@@ -389,7 +390,7 @@ export function comparisonsView(input: AnalysisInput & { readonly chart: Compari
     const workingNotes =
       firstRetiredT(cmp.meta) > 0
         ? [
-            copy.cmpTaxWorkingNote,
+            cmp.meta.lastStop === undefined ? copy.cmpTaxWorkingNote : copy.cmpTaxWorkingNoteLast,
             pointer,
             ...(savingsFig !== '0' && savingsYears.length > 0 ? [slots.cmpTaxOneWorkingSavings(cmp.mid, savingsFig, slots.analysisYears(savingsYears), steady)] : []),
           ]

@@ -1,7 +1,7 @@
 ---
 title: "Separate stop years, a smaller job, and no retirement money before 59½ (the finish plan's step 5)"
 doc-type: plan
-status: building (U1 and U2 landed 2026-12-18, dark)
+status: building (U1 to U3 landed 2026-12-18, dark)
 created: 2026-12-18
 ---
 
@@ -71,6 +71,10 @@ The session decides these (the finish plan: no councils). Each takes the more ca
 - **D7. A future that would need held money fails in that year.** It counts as savings running out, so the date moves later
   until the money he allows himself is enough. Never draw it anyway with a note. A conversion to Roth is not a withdrawal and
   stays allowed; its tax is paid from money that is open.
+  - The engine takes one yes or no per person: whose Roth money the pot holds (`OverlayParams.retirementHold`). U4 builds it as
+    anyone with a Roth account, or with pre-tax money on a plan that converts to Roth, since a conversion lands in the pot.
+  - A failed year empties the run, held money included, as every run-out does today. U5 says so in words: the money he allows
+    himself ran out, and what is still held.
 - **D8. Presence decides, never a value.** An absent answer adds no key to the run. N of 0 is never saved.
 
 ## The one open question
@@ -88,7 +92,7 @@ Sizes are full-speed days. The step's size is 3 to 6 days, and it stops for a cu
 |---|---|---|---|
 | U1 | **Pay by year.** D3's function, with every reader moved to it. No behaviour changes. | 0.5, **done** (`357c076d2`) | Typecheck clean; the reached engine tests unchanged; the commit predicts no identity move |
 | U2 | **The later stop in the engine.** The input carries who, N, the later pay and the cover answer. `buildCandidateParams` sets each person's stop, deposits, health window and Medicare start from it (D1, D4, D5). The money picture ends where the first main job does, so no stop falls inside it and its refusal of two stop years goes. | 1 to 1.5, **done** | Curves equal `gap.mts`' rows at the same pay; a hand-worked smaller-job year; a death between the two stops; each new field tested where investment income, state and savings are zero (insight 197) |
-| U3 | **The 59½ hold.** D6 and D7 in the withdrawal split, the gross-up and the per-owner ledger. | 1 | A hand-worked couple aged 57 and 61; every withdrawal order; no row before 60 draws held money; absent, the bits are today's |
+| U3 | **The 59½ hold.** D6 and D7 in the withdrawal split, the gross-up and the per-owner ledger. | 1, **done** | A hand-worked couple aged 57 and 61; every withdrawal order; no row before 60 draws held money; absent, the bits are today's |
 | U4 | **The save and the asks.** Schema 15 to 16, naming 16 literally, with the version floor raised in the next commit (insight 151). The questions sit on the Income and Goals drawers. | 1 | Round trip; a frozen version-15 save opens whole; switching the later worker to retired clears the answer |
 | U5 | **The pages.** Every reader of a run's stop year is sorted into "the date" (Y) or "the first year nobody works" (Y + N), by type and not by eye. The headline shows both years. The years between get their own line under the money picture: what they bring in, and what savings pay. | 1 | Screens at 1440×731 and on the phone; a seed with two stops; the arms that read the date |
 | U6 | **The marketplace beside pay.** The discount's income gains the year's pay and investment income, and the refusal lifts only where those are carried. The premium is drawn from savings, as Medicare's is. | 1.5 | Form 8962 worked by hand on both sides of the 400% line; today's refused household gets a date |

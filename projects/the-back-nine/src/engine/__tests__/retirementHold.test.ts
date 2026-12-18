@@ -1,0 +1,171 @@
+/**
+ * Nothing from a retirement account before 59½ — U3 of `docs/plans/features/separate-stops-build-spec.md` (its D6 and D7).
+ *
+ * The couple: Alex is 57 and Sam is 61 in 2026, both retired, with no pay and no Social Security. $50,000 is in a brokerage
+ * account at cost, $300,000 in Alex's pre-tax accounts, $100,000 in Sam's, and $200,000 in Alex's Roth. They spend $30,000.
+ * Alex turns 60 in year 3. By hand, year 0 drawn in proportion: the open money is the brokerage account's 50,000 and Sam's
+ * 100,000, so a third of the need comes from the first and two thirds from the second: $10,000 and $20,000. The 20,000 of
+ * income sits under the 2026 joint standard deduction of $32,200 (Rev. Proc. 2025-32) and the brokerage draw has no gain,
+ * so the year owes no tax.
+ */
+import { describe, expect, it } from 'vitest'
+import { simulate, steadyFuture, type SimOutput } from '@engine/simulate'
+import { retirementHeldAt } from '@engine/taxOverlay'
+import { validationMarket } from '@engine/reference/methodology'
+import type { DrawdownPolicy, OverlayParams, PersonInputs, SimulationParams } from '@shared/model'
+
+const H = 6
+const retired = (sex: 'male' | 'female', age: number): PersonInputs => ({
+  sex, currentAge: age, birthYear: 2026 - age, retirementAge: age, earnedIncomeReal: 0, pia: 0, socialSecurityClaimAge: 67,
+})
+const HOLD: NonNullable<OverlayParams['retirementHold']> = { rothOwners: [true, false] }
+
+interface Over {
+  readonly ages?: readonly [number, number]
+  readonly hold?: NonNullable<OverlayParams['retirementHold']>
+  readonly policy?: DrawdownPolicy
+  readonly taxable?: number
+  readonly pretax?: readonly [number, number]
+  readonly overlay?: Partial<OverlayParams>
+}
+const paramsOf = (o: Over = {}): SimulationParams => {
+  const taxable = o.taxable ?? 50_000
+  const pretaxByPerson = o.pretax ?? [300_000, 100_000]
+  const pretax = pretaxByPerson[0] + pretaxByPerson[1]
+  const [a, b] = o.ages ?? [57, 61]
+  return {
+    initialPortfolio: taxable + pretax + 200_000,
+    annualSpendingReal: 30_000,
+    stockWeight: 0.5,
+    people: [retired('female', a), retired('male', b)],
+    survivorSpendingRatio: 0.75,
+    drawdownPolicy: o.policy ?? 'proportional',
+    ...(o.policy === 'custom' ? { drawdownOrder: ['roth', 'pretax', 'taxable'] as const } : {}),
+    market: validationMarket.value,
+    paths: 50,
+    maxHorizonYears: H,
+    longevityMode: 'fixed-horizon',
+    overlay: {
+      taxEnabled: true,
+      rmdEnabled: true,
+      startCalendarYear: 2026,
+      buckets: { taxable, pretax, roth: 200_000 },
+      pretaxByPerson,
+      initialTaxableBasis: taxable,
+      filing: 'mfj',
+      ...(o.hold !== undefined ? { retirementHold: o.hold } : {}),
+      ...o.overlay,
+    },
+  }
+}
+const dist = (out: SimOutput) => {
+  if (out.indeterminate || out.infeasible) throw new Error(`unexpected: ${out.reason}`)
+  return out.distribution
+}
+const rowsOf = (p: SimulationParams) => dist(simulate({ ...p, paths: 1 }, 7, { namedFuture: steadyFuture(p), ledgerRows: true })).ledgerRows!
+const reasonOf = (p: SimulationParams): string | null => {
+  const out = simulate(p, 7)
+  return out.indeterminate ? out.reason : null
+}
+
+describe('a year before the younger owner turns 60', () => {
+  it('is paid from the open money alone: $10,000 from the brokerage account, $20,000 from Sam, no tax', () => {
+    const year0 = rowsOf(paramsOf({ hold: HOLD }))[0]!
+    expect(year0.draw.taxable).toBeCloseTo(10_000, 6)
+    expect(year0.draw.pretax).toBeCloseTo(20_000, 6)
+    expect(year0.draw.roth).toBe(0)
+    expect(year0.pretaxDrawByPerson![0]).toBe(0)
+    expect(year0.pretaxDrawByPerson![1]).toBeCloseTo(20_000, 6)
+    expect(year0.taxPaid).toBeCloseTo(0, 6)
+  })
+
+  it.each<DrawdownPolicy>(['proportional', 'taxable-first', 'pre-tax-first', 'bracket-fill', 'custom'])(
+    '%s never draws held money in years 0 to 2',
+    (policy) => {
+      const rows = rowsOf(paramsOf({ hold: HOLD, policy }))
+      expect(rows).toHaveLength(H)
+      for (const r of rows.slice(0, 3)) {
+        expect(r.pretaxDrawByPerson![0], `year ${r.t}`).toBe(0)
+        expect(r.draw.roth, `year ${r.t}`).toBe(0)
+        expect(r.earlyPretaxDraw, `year ${r.t}`).toBe(false)
+        expect(r.ranOut, `year ${r.t}`).toBe(false)
+      }
+    },
+  )
+
+  it('drawn in proportion, her accounts open in year 3, the year she turns 60', () => {
+    const year3 = rowsOf(paramsOf({ hold: HOLD }))[3]!
+    expect(year3.pretaxDrawByPerson![0]).toBeGreaterThan(0)
+    expect(year3.draw.roth).toBeGreaterThan(0)
+  })
+
+  it('the same couple with no hold draws on both in year 0, so the arms above can fail', () => {
+    const year0 = rowsOf(paramsOf())[0]!
+    expect(year0.pretaxDrawByPerson![0]).toBeGreaterThan(0)
+    expect(year0.draw.roth).toBeGreaterThan(0)
+  })
+
+  it('a conversion still moves held money, and what it moves stays held', () => {
+    const year0 = rowsOf(paramsOf({ hold: HOLD, overlay: { conversions: [12_000] } }))[0]!
+    expect(year0.conversion).toBe(12_000)
+    expect(year0.pretaxDrawByPerson![0]).toBe(0)
+    expect(year0.draw.roth).toBe(0)
+  })
+})
+
+describe('when the open money is not enough', () => {
+  const thin = { taxable: 20_000, pretax: [400_000, 0] as const }
+
+  it('the future fails in that year: $20,000 open against $30,000 of spending, with $600,000 held', () => {
+    const held = dist(simulate(paramsOf({ ...thin, hold: HOLD }), 7))
+    expect(held.survivalFraction).toBe(0)
+    expect(held.depletionYears.every((y) => y === 0)).toBe(true)
+  })
+
+  it('and lasts where nothing is held', () => {
+    expect(dist(simulate(paramsOf(thin), 7)).survivalFraction).toBe(1)
+  })
+})
+
+describe('where the hold has nothing to do, the run is the run without it', () => {
+  it('both are 60 or over', () => {
+    const ages = [60, 64] as const
+    expect(dist(simulate(paramsOf({ ages, hold: HOLD }), 7))).toEqual(dist(simulate(paramsOf({ ages }), 7)))
+  })
+
+  it('the brokerage account pays for every year before she turns 60', () => {
+    const rich = { taxable: 1_000_000, policy: 'taxable-first' as const }
+    expect(dist(simulate(paramsOf({ ...rich, hold: HOLD }), 7))).toEqual(dist(simulate(paramsOf(rich), 7)))
+  })
+})
+
+describe('whose money is shut, by year and by who is living', () => {
+  const people = [{ birthYear: 1969 }, { birthYear: 1965 }] as unknown as Parameters<typeof retirementHeldAt>[0]
+  const at = (t: number, alive: boolean[], rothOwners = [true, false]) => retirementHeldAt(people, alive, rothOwners, 2026, t)
+
+  it('opens in the year the owner turns 60, not the year they turn 59', () => {
+    expect(at(2, [true, true])).toEqual({ owners: [true, false], roth: true })
+    expect(at(3, [true, true])).toBeUndefined()
+  })
+
+  it('the Roth pot stays open while its only owner is past 60 and the other is not', () => {
+    expect(at(0, [true, true], [false, true])).toEqual({ owners: [true, false], roth: false })
+  })
+
+  it('a survivor under 60 holds what the other left them; a survivor past 60 holds nothing', () => {
+    expect(at(0, [true, false], [false, true])).toEqual({ owners: [true, false], roth: true })
+    expect(at(0, [false, true])).toBeUndefined()
+  })
+})
+
+describe('what is refused', () => {
+  it('a hold with no per-owner split', () => {
+    const p = paramsOf({ hold: HOLD })
+    const { pretaxByPerson: _p, ...overlay } = p.overlay!
+    expect(reasonOf({ ...p, overlay })).toMatch(/retirementHold needs pretaxByPerson/)
+  })
+
+  it('a Roth owner list that does not match the people', () => {
+    expect(reasonOf(paramsOf({ hold: { rothOwners: [true] } }))).toMatch(/one yes or no per person/)
+  })
+})

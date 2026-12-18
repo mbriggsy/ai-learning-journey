@@ -739,6 +739,12 @@ export interface OverlayParams {
    *  spouse's IRA rolls to the survivor. ABSENT ⇒ the M6a aggregate pool (all pre-tax on the owner)
    *  — the byte-identical default. P2 intake maps the schemaVersion-2 `PersonAccounts.pretax` here. */
   readonly pretaxByPerson?: readonly number[]
+  /** No retirement account pays for anything before its owner turns 60 (the separate-stops build's D6 and D7: the household's
+   *  own rule, "nothing before 59½", read on whole-year ages). Pre-tax money opens owner by owner, so it needs
+   *  {@link pretaxByPerson}. The Roth pot has no per-owner ledger, so it opens when every living owner named here is 60.
+   *  A year whose open money cannot pay its need counts as savings running out. The HSA and an inherited IRA are never
+   *  held. ABSENT ⇒ nothing is held, byte-identical. */
+  readonly retirementHold?: { readonly rothOwners: readonly boolean[] }
   /** Year-0 cost basis of the taxable bucket (real $). REQUIRED when `taxEnabled` and the taxable
    *  bucket is non-empty — no safe default (burned/062); the engine rejects an absent basis (R19). */
   readonly initialTaxableBasis?: number
@@ -2432,7 +2438,7 @@ export interface TaxAwareDistribution {
    *  concentrates in the pre-65 ACA years and may barely move the portfolio median. */
   readonly lifetimeNetPremiumReal: readonly number[]
   /** Σ Medicare cost actually paid across the path's funded years (real $; base Part B + IRMAA +
-   *  the Part D / Medigap / MA extras, per enrolled person — `taxOverlay.ts:4475`; P3·U11), an
+   *  the Part D / Medigap / MA extras, per enrolled person — `taxOverlay.ts:4520`; P3·U11), an
    *  addend of the pay-less-tax all-in cost. Same accrual rule as its siblings. */
   readonly lifetimeMedicareCostReal: readonly number[]
   /** The inherited IRAs' summed balance at the path's horizon end (real $; the Act 5 plan's U12) — counted

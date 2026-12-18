@@ -337,6 +337,8 @@ export interface TaxYearInputs {
    *  M1–M6a path, byte-identical. Read only when the overlay is active (tax or RMD on); with
    *  the EXHAUSTIVE OFF condition the aggregate path runs and reduce-to-spine is untouched. */
   readonly initialPretaxByPerson?: readonly number[]
+  /** The 59½ hold (`OverlayParams.retirementHold`): which owners' Roth money the pot holds. Needs the per-person split. */
+  readonly retirementHold?: { readonly rothOwners: readonly boolean[] }
   // --- U3 · M3 Slice 4: the pre-65 ACA premium-funding streams. ABSENT / `healthcareEnabled` false
   //     ⇒ the healthcare-blind path (byte-identical to the M6b overlay). ACA is structurally coupled
   //     to tax (its MAGI comes from the gross-up's components), so `healthcareEnabled` with tax OFF
@@ -1316,8 +1318,9 @@ function advancePerPersonLedger(
   conversion: number,
   allocPretax: number,
   scale: number,
+  held?: readonly boolean[],
 ): number {
-  const { drawPretax, spendDraw } = splitPerPersonPretax(ledger, perRmd, conversion, allocPretax)
+  const { drawPretax, spendDraw } = splitPerPersonPretax(ledger, perRmd, conversion, allocPretax, held)
   let forcedExcessTotal = 0
   for (let i = 0; i < ledger.length; i++) {
     const dp = drawPretax[i]!
@@ -1339,20 +1342,39 @@ function splitPerPersonPretax(
   perRmd: readonly number[],
   conversion: number,
   allocPretax: number,
+  held?: readonly boolean[],
 ): { readonly drawPretax: number[]; readonly spendDraw: number[] } {
   const convertible = ledger.map((p, i) => Math.max(0, p - (perRmd[i] ?? 0)))
   const totalConvertible = convertible.reduce((a, b) => a + b, 0)
   const drawPretax = ledger.map(
     (p, i) => p - (totalConvertible > 0 ? conversion * (convertible[i]! / totalConvertible) : 0),
   )
-  const totalDraw = drawPretax.reduce((a, b) => a + b, 0)
-  const spendDraw = drawPretax.map((dp) => (totalDraw > 0 ? allocPretax * (dp / totalDraw) : 0))
+  // The 59½ hold: an owner under the line pays none of the spending draw. No hold ⇒ the balances themselves.
+  const open = held === undefined ? drawPretax : drawPretax.map((dp, i) => (held[i] === true ? 0 : dp))
+  const totalDraw = open.reduce((a, b) => a + b, 0)
+  const spendDraw = open.map((dp) => (totalDraw > 0 ? allocPretax * (dp / totalDraw) : 0))
   return { drawPretax, spendDraw }
 }
 
 /** IRC §72(t)(2)(A)(i): a distribution on or after the day a person reaches 59½ owes no early-withdrawal
  *  additional tax. The engine's ages are whole years, so a whole age of 59 or less sits under it. */
 const PENALTY_FREE_AGE = 59.5
+
+/** What the 59½ hold keeps shut in sim year `t` (the separate-stops build's D6), or undefined when it holds nothing, so a
+ *  year with no one under the line takes the path of a run with no hold. `owners`: whose pre-tax money is shut, a living
+ *  person under the line. `roth`: the whole Roth pot, while any living owner of it is under the line. A dead owner's
+ *  money is the survivor's, so it is shut while the survivor is under the line. */
+export function retirementHeldAt(
+  people: readonly OverlayPerson[],
+  alive: readonly boolean[],
+  rothOwners: readonly boolean[],
+  startCalendarYear: number,
+  t: number,
+): { readonly owners: readonly boolean[]; readonly roth: boolean } | undefined {
+  const owners = people.map((p, i) => alive[i] === true && ageInSimYear(p, startCalendarYear, t) < PENALTY_FREE_AGE)
+  if (!owners.includes(true)) return undefined
+  return { owners, roth: rothOwners.some((owns, i) => owns && (alive[i] === true ? owners[i] === true : true)) }
+}
 
 // =========================================================================
 // The gross-up fixed point (M3)
@@ -2862,6 +2884,7 @@ export function runTaxAwareDecumulation(
     householdYears = [],
     bracketFillCeilings = [],
     initialPretaxByPerson,
+    retirementHold,
     healthcareEnabled = false,
     enhancedSubsidies = false,
     slcsp = [],
@@ -3328,6 +3351,9 @@ export function runTaxAwareDecumulation(
       )
     }
     pretaxLedger = [...initialPretaxByPerson]
+  }
+  if (retirementHold !== undefined && (pretaxLedger === null || retirementHold.rothOwners.length !== people.length)) {
+    throw new Error('[taxOverlay] retirementHold needs the per-person pre-tax split and one rothOwners entry per person (burned/062)')
   }
 
   // The Act 5 plan's U12: one ledger per inherited IRA (KTD21 to KTD25), each with its schedule and rows from the
@@ -3899,6 +3925,22 @@ export function runTaxAwareDecumulation(
     // One settled trial at conversion `c` with the year's pre-tax DRAW ceiling given (the bracket-fill order's; +Infinity
     // under every other order): the gross-up and, in a year priced on the marketplace, its solve. No probe call: the
     // trial `settleYear` keeps is the one it reports (the rail search below settles several).
+    // The 59½ hold (the separate-stops build's U3): the money this year may spend, at conversion `c`. The solve, the year's
+    // split and the run-out test below all read it, so they can never disagree on what is open. A conversion still moves
+    // held money (it is not a withdrawal), and what it moves stays held in the Roth pot. Nothing held ⇒ the pool itself.
+    const heldThisYear =
+      retirementHold !== undefined && alive !== null && household
+        ? retirementHeldAt(people, alive, retirementHold.rothOwners, household.startCalendarYear, t)
+        : undefined
+    const holdLedger = pretaxLedger
+    const holdRmd = perRmd
+    const spendable = (pool: AccountBuckets, c: number): AccountBuckets => {
+      if (heldThisYear === undefined || holdLedger === null || holdRmd === null) return pool
+      const { drawPretax } = splitPerPersonPretax(holdLedger, holdRmd, c, 0)
+      const open = drawPretax.reduce((sum, dp, i) => (heldThisYear.owners[i] === true ? sum : sum + dp), 0)
+      return { taxable: pool.taxable, pretax: Math.min(pool.pretax, open), roth: heldThisYear.roth ? 0 : pool.roth, hsa: pool.hsa }
+    }
+
     const settleAt = (c: number, drawPool: AccountBuckets, bracketFillCeiling: number): SettledYear => {
       const before = beforeSettle
       // Tax off: no gross-up (gross = net), and the ceiling keeps its caller-given or +Infinity shape.
@@ -3908,7 +3950,7 @@ export function runTaxAwareDecumulation(
       // The inner tax gross-up as a closure the ACA solver probes at (fundingNet + a candidate premium).
       // The year-constant inputs are bundled into one NAMED context (no positional transposition risk).
       const grossUpCtx: GrossUpContext = {
-        drawPool,
+        drawPool: spendable(drawPool, c),
         policy,
         ...(customOrder !== undefined ? { customOrder } : {}),
         rmd,
@@ -4234,6 +4276,7 @@ export function runTaxAwareDecumulation(
     }
     const conversion = settled.conversion
     const drawPool = settled.drawPool
+    const spendPool = spendable(drawPool, conversion)
     const bracketFillCeiling = settled.bracketFillCeiling
     const grossWithdrawal = settled.grossWithdrawal
 
@@ -4321,12 +4364,12 @@ export function runTaxAwareDecumulation(
     const totalBefore = portfolioTotal(buckets, inheritedThisYear?.top) // buckets: === totalAcrossBuckets(drawPool)
     const inheritedSplitThisYear =
       inheritedThisYear !== undefined
-        ? inheritedSplit(grossWithdrawal, inheritedThisYear.draw, drawPool, policy, bracketFillCeiling, customOrder)
+        ? inheritedSplit(grossWithdrawal, inheritedThisYear.draw, spendPool, policy, bracketFillCeiling, customOrder)
         : undefined
     const alloc =
       inheritedSplitThisYear !== undefined
         ? inheritedSplitThisYear.alloc
-        : allocateWithdrawal(drawPool, grossWithdrawal, policy, bracketFillCeiling, customOrder)
+        : allocateWithdrawal(spendPool, grossWithdrawal, policy, bracketFillCeiling, customOrder)
     const drawn = alloc.taxable + alloc.pretax + alloc.roth
     // Map gap 9 (KTD9, R5d): the year's WATCHED DOLLARS, what the accounts paid toward the year (the three draws, the
     // HSA's spend, each inherited IRA's spent part), through the same functions and in the same order a ledger row's
@@ -4356,7 +4399,7 @@ export function runTaxAwareDecumulation(
     // after the ledgers are emptied: the deposits and the credit are forfeited, the close is zero). Each
     // person's share of the pre-tax draw is the split the ledger advance itself takes, read before it runs.
     const ledgerPretaxDraw =
-      ledgerOut && pretaxLedger && perRmd ? splitPerPersonPretax(pretaxLedger, perRmd, conversion, alloc.pretax).spendDraw : undefined
+      ledgerOut && pretaxLedger && perRmd ? splitPerPersonPretax(pretaxLedger, perRmd, conversion, alloc.pretax, heldThisYear?.owners).spendDraw : undefined
     const recordLedgerRow =
       ledgerOut && ledgerStart && regime && household
         ? (ranOut: boolean): void => {
@@ -4440,11 +4483,13 @@ export function runTaxAwareDecumulation(
     // U12 (KTD22): the inherited ledgers are the year's last source, so with one riding the general pool counts
     // everything they hold at the top after an exit — their paced cash funds the gross first, the rest above the
     // pace funds what the general accounts cannot. Keyed on their presence.
+    // The 59½ hold makes the same test owed with no HSA: a year whose open money cannot pay its need has run out of money it
+    // may spend, whatever the held accounts still hold (the separate-stops build's D7).
     if (
-      hsaLive &&
+      (hsaLive || heldThisYear !== undefined) &&
       (inheritedThisYear !== undefined
-        ? grossWithdrawal > generalDrawableTotal(drawPool) + inheritedThisYear.draw.paced + inheritedThisYear.draw.tailRoom
-        : grossWithdrawal > generalDrawableTotal(drawPool))
+        ? grossWithdrawal > generalDrawableTotal(spendPool) + inheritedThisYear.draw.paced + inheritedThisYear.draw.tailRoom
+        : grossWithdrawal > generalDrawableTotal(spendPool))
     ) {
       // The year after a run-out (KTD4, the HSA branch): what the general accounts had against the gross. The HSA's
       // qualified spend sits outside the gross and counts as paid (the HSA held it).
@@ -4453,8 +4498,8 @@ export function runTaxAwareDecumulation(
           outflow: grossWithdrawal,
           available:
             inheritedThisYear !== undefined
-              ? generalDrawableTotal(drawPool) + inheritedThisYear.draw.paced + inheritedThisYear.draw.tailRoom
-              : generalDrawableTotal(drawPool),
+              ? generalDrawableTotal(spendPool) + inheritedThisYear.draw.paced + inheritedThisYear.draw.tailRoom
+              : generalDrawableTotal(spendPool),
         }
       }
       state = { stock: 0, bond: 0 }
@@ -4600,7 +4645,7 @@ export function runTaxAwareDecumulation(
         // (by balance) pro-rata across living holders, relocate each spouse's own RMD excess, and grow
         // survivors by the shared factor. The aggregate forced excess is the per-person SUM, and the
         // aggregate pre-tax IS the ledger sum — kept exactly reconciled (no parallel-ledger drift).
-        forcedExcess = advancePerPersonLedger(pretaxLedger, perRmd, conversion, alloc.pretax, scale)
+        forcedExcess = advancePerPersonLedger(pretaxLedger, perRmd, conversion, alloc.pretax, scale, heldThisYear?.owners)
         // C2 §2c: credit each person's pretax contribution (incl. match) to THEIR OWN ledger slot,
         // AFTER the growth scale, at face value — `buckets.pretax` is DEFINED as the ledger sum
         // under perRmd, so an aggregate-only credit would desync next year's per-person RMD (the

@@ -1700,6 +1700,12 @@ export function validateParams(params: SimulationParams): string | null {
       if (Math.abs(ppSum - b.pretax) > 1e-6 * Math.max(1, Math.abs(b.pretax)))
         return 'overlay pretaxByPerson must sum to buckets.pretax'
     }
+    // The 59½ hold (the separate-stops build's U3): it opens pre-tax money owner by owner, so it needs the per-owner split.
+    if (o.retirementHold !== undefined) {
+      if (o.pretaxByPerson === undefined) return 'overlay retirementHold needs pretaxByPerson (pre-tax money opens owner by owner)'
+      if (o.retirementHold.rothOwners.length !== params.people.length || !o.retirementHold.rothOwners.every((x) => typeof x === 'boolean'))
+        return 'overlay retirementHold.rothOwners must be one yes or no per person'
+    }
     // U3 healthcare cost streams (consumed from M3 Slice 4; gated here at the R19 frontline so a bad
     // premium returns the defined indeterminate output rather than detonating mid-path). Finiteness
     // FIRST, mirroring the `conversions` guard — DELIBERATELY NOT `bracketFillCeilings`: a real dollar
@@ -2988,6 +2994,7 @@ export function simulate(
           // Per-person pre-tax split (M6b·B): aligned to `people` (= the overlay's canonical
           // owner→spouse order). Absent ⇒ the aggregate pool (byte-identical M6a path).
           ...(overlay.pretaxByPerson ? { initialPretaxByPerson: overlay.pretaxByPerson } : {}),
+          ...(overlay.retirementHold ? { retirementHold: overlay.retirementHold } : {}),
           // U3 · M5 HSA spend-side inputs: spread only when present (absent ⇒ the byte-identical
           // pre-M5 taxInputs). They ride with tax alone — an HSA pays OOP medical MAGI-invisibly
           // even when the ACA/IRMAA pricing (healthcareEnabled) is off (medicareCost is just 0).

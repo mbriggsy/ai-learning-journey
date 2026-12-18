@@ -76,7 +76,7 @@ import {
   spousalRate,
 } from '@engine/constants'
 import { adjustOwnBenefitAnnual, householdBenefits, type BenefitCredits } from '@engine/socialSecurityBenefit'
-import { bothAliveYearBenefit, survivorYearBenefit, type PersonOffsets, type SurvivorYearCredits } from '@engine/benefitYear'
+import { bothAliveYearBenefit, payInYear, survivorYearBenefit, type PersonOffsets, type SurvivorYearCredits } from '@engine/benefitYear'
 import { ENGINE_MAX_DOLLAR } from '@engine/engineDomain'
 import type { PersonInputs } from '@shared/model'
 
@@ -273,9 +273,11 @@ const assertPath = (path: EarningsTestPath): void => {
     throw new Error(`[earningsTest] horizonYears must be a whole number ≥ 0 (got ${horizonYears})`)
   }
   offsets.forEach((o, i) => {
-    const w = o.earnedIncomeReal
-    if (!Number.isFinite(w) || w < 0 || w > ENGINE_MAX_DOLLAR) {
-      throw new Error(`[earningsTest] person ${i}'s wages must be finite, ≥ 0 and ≤ ENGINE_MAX_DOLLAR (got ${w}) — insight 010`)
+    const pay = o.earnedIncomeReal
+    for (const w of typeof pay === 'number' ? [pay] : [pay.before, pay.after]) {
+      if (!Number.isFinite(w) || w < 0 || w > ENGINE_MAX_DOLLAR) {
+        throw new Error(`[earningsTest] person ${i}'s wages must be finite, ≥ 0 and ≤ ENGINE_MAX_DOLLAR (got ${w}) — insight 010`)
+      }
     }
     for (const [label, x] of [['own benefit', o.socialSecurityReal], ['spousal excess', o.spousalExcessAnnual]] as const) {
       if (!Number.isFinite(x) || x < 0) throw new Error(`[earningsTest] person ${i}'s ${label} must be finite and ≥ 0 (got ${x})`)
@@ -484,7 +486,7 @@ export function earningsTestSchedule(path: EarningsTestPath): EarningsTestSchedu
         const familyCharged = ownQualifies && q >= 0 && recordHolderOf(q) === e
         if (selfCap === 0 && !familyCharged) continue
         const preFraMonths = frames[e]!.fraYearMonthsAtMost
-        const excessFullCents = excessDollars(offsets[e]!.earnedIncomeReal, kind, preFraMonths) * 100
+        const excessFullCents = excessDollars(payInYear(offsets[e]!.earnedIncomeReal, t), kind, preFraMonths) * 100
         let excessCents = excessFullCents
         if (excessCents === 0) continue
         // Only a charge in a year certainly before the earner's FRA credits anything (KTD11).

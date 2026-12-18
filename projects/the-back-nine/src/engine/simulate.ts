@@ -36,7 +36,7 @@ import { earningsTestSchedule, socialSecurityPaid, type EarningsTestSchedule } f
 import { portfolioTotal } from '@engine/sequencing'
 import { inheritedLastYear, inheritedRows, inheritedSchedule, type InheritedAccountOwner } from '@engine/inheritedRmd'
 import { householdBenefits, type BenefitPerson } from '@engine/socialSecurityBenefit'
-import { bothAliveYearBenefit, survivorYearBenefit, type PersonOffsets } from '@engine/benefitYear'
+import { bothAliveYearBenefit, payInYear, survivorYearBenefit, type PersonOffsets } from '@engine/benefitYear'
 import { ENGINE_MAX_DOLLAR, ENGINE_MAX_HORIZON_YEARS, ENGINE_MAX_INFLATION_SHIFT, ENGINE_MAX_MOMENT, ENGINE_MAX_TAX_RATE_FACTOR } from '@engine/engineDomain'
 import { workingYearBottomLine } from '@engine/moneyGrain'
 import { framePriceStep, priceShiftFor, type PriceShift } from '@engine/priceIndex'
@@ -471,7 +471,9 @@ export function personOffsetsFor(people: readonly PersonInputs[]): {
   const offsets: PersonOffsets[] = people.map((p, i) => ({
     retire: p.retirementAge - p.currentAge,
     claim: p.socialSecurityClaimAge - p.currentAge,
-    earnedIncomeReal: p.earnedIncomeReal,
+    // A smaller job after the main one (the separate-stops build's D3); absent, the flat figure itself.
+    earnedIncomeReal:
+      p.laterPay === undefined ? p.earnedIncomeReal : { before: p.earnedIncomeReal, from: p.laterPay.fromAge - p.currentAge, after: p.laterPay.payReal },
     socialSecurityReal: benefits[i]?.ownAnnual ?? 0,
     spousalExcessAnnual: benefits[i]?.spousalExcessAnnual ?? 0,
   }))
@@ -744,9 +746,10 @@ export function cashTermsForYear(
     if (o === undefined) continue
     const alive = t < death
     if (alive && t < o.retire) {
-      earned += o.earnedIncomeReal
+      const pay = payInYear(o.earnedIncomeReal, t)
+      earned += pay
       livingWorker = true
-      if (incomeOut) incomeOut.pay[i] = o.earnedIncomeReal
+      if (incomeOut) incomeOut.pay[i] = pay
     }
     if (allAlive && alive) {
       // Own benefit once claimed + the Method-C spousal excess once both spouses have filed — the
@@ -850,11 +853,12 @@ export function cashTermsForYear(
       const o = offsets[i]
       if (o === undefined) continue
       if (t < (deathOffsets[i] ?? 0) && t < o.retire) {
-        const personTaxablePay = Math.max(0, o.earnedIncomeReal - (deferrals?.[i]?.pretax?.[t] ?? 0))
+        const pay = payInYear(o.earnedIncomeReal, t)
+        const personTaxablePay = Math.max(0, pay - (deferrals?.[i]?.pretax?.[t] ?? 0))
         taxablePay += personTaxablePay
         if (incomeOut) incomeOut.payTaxable[i] = personTaxablePay
         investmentIncome += investment?.[i] ?? 0
-        if (wagesByPerson !== undefined) wagesByPerson[i] = o.earnedIncomeReal
+        if (wagesByPerson !== undefined) wagesByPerson[i] = pay
       }
     }
     // The surtax build's KTD5: B's investment part is the clamped ongoing investment income (pay is never
@@ -1548,6 +1552,15 @@ export function validateParams(params: SimulationParams): string | null {
     // integer-ness tightened by the C3 boundary review.)
     if (!Number.isInteger(p.retirementAge)) return 'person retirementAge invalid (whole years)'
     if (!Number.isInteger(p.socialSecurityClaimAge)) return 'person socialSecurityClaimAge invalid (whole years)'
+    // The smaller job (the separate-stops build's D3): whole years, inside the years this person works, at a pay above
+    // $0 (a $0 job is a stop: the working-year rule would still read it as a year of work), and only where the working-year
+    // rules run, since the bridge guards below read the first pay alone without them.
+    if (p.laterPay !== undefined) {
+      if (!Number.isInteger(p.laterPay.fromAge) || p.laterPay.fromAge < p.currentAge || p.laterPay.fromAge >= p.retirementAge)
+        return 'person laterPay invalid (fromAge must be a whole age from today up to the year before the stop)'
+      if (!finiteNonNeg(p.laterPay.payReal) || p.laterPay.payReal === 0) return 'person laterPay invalid (a later job pays above $0)'
+      if (params.overlay?.accumulation === undefined) return 'person laterPay needs the accumulation construct (its working-year rules price the later job)'
+    }
     // The RIB claim window [62, 70]: the SS sub-engine's `assertClaimAge` THROWS outside it (below 62
     // the reduction schedule extrapolates to a negative benefit). Gate it HERE (R19 = the cause) so an
     // out-of-window claim returns the named indeterminate, not a bare pre-loop throw (the sub-engine
@@ -2912,7 +2925,7 @@ export function simulate(
           bridgeMask.push(
             offsets.some(
               (o, i) =>
-                (o.earnedIncomeReal > 0 || accumulating) && t < o.retire && t < (deathOffsets[i] ?? 0),
+                (payInYear(o.earnedIncomeReal, t) > 0 || accumulating) && t < o.retire && t < (deathOffsets[i] ?? 0),
             ),
           )
         }

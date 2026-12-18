@@ -103,6 +103,12 @@ export interface PersonInputs {
   /** Flat real earned income per year while working ([year0, min(retirement, death))).
    *  0 disables the bridge for this person (part of the reduce-to-spine condition). */
   readonly earnedIncomeReal: number
+  /** A smaller job after the main one (the separate-stops build's D3): from the whole-year age `fromAge` until
+   *  `retirementAge` this person earns `payReal` a year in place of `earnedIncomeReal`. Built per tested stop, never
+   *  saved ({@link PersonInputsV3} leaves it out). Absent: one flat pay to the stop, byte-identical to every run before
+   *  it. Never $0, which is a stop and not a job; `validateParams` refuses one, and refuses it without the accumulation
+   *  construct, whose working-year rules price these years. */
+  readonly laterPay?: { readonly fromAge: number; readonly payReal: number }
   /** Annual real Primary Insurance Amount — the benefit at full retirement age (67) off the SSA
    *  statement, stored ×12 from the monthly entry. The SS sub-engine (`socialSecurityBenefit.ts`)
    *  derives the actual claim-age-adjusted own + Method-C spousal + §202 survivor benefit from it.
@@ -3435,7 +3441,7 @@ export type WorkStatus = (typeof WORK_STATUSES)[number]
  *  `currentAge === startCalendarYear − birthYear` invariant. `birthYear` is inherited from the base
  *  {@link PersonInputs} now (it keys the SS FRA lookup + the per-person mortality cohort) — it is no
  *  longer re-declared here (single-source on the base). */
-export interface PersonInputsV3 extends Omit<PersonInputs, 'retirementAge'> {
+export interface PersonInputsV3 extends Omit<PersonInputs, 'retirementAge' | 'laterPay'> {
   /** Display name for the paired two-person screens (PII — encrypted at rest, R39). */
   readonly name: string
   readonly workStatus: WorkStatus

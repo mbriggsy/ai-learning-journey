@@ -7,11 +7,22 @@
 import { adjustOwnBenefitAnnual, realizedClaimAgeAtDeath, survivorBenefitAnnual, type BenefitPerson } from '@engine/socialSecurityBenefit'
 import type { PersonInputs } from '@shared/model'
 
+/** What a person earns in each working year (the separate-stops build's U1, D3): one flat figure, or a figure that changes
+ *  once, where a smaller job follows the main one: `before` through sim year `from` − 1, `after` from `from` on. A plain
+ *  number stays a member, so a run whose pay never changes holds the number it always held. The union is the guard: a reader
+ *  that does arithmetic on the field fails typecheck until it asks {@link payInYear} for a year (insight 212). */
+export type PayByYear = number | { readonly before: number; readonly from: number; readonly after: number }
+
+/** The pay of sim year `t`, the one read of a {@link PayByYear}. It knows nothing of the person's stop or death: every
+ *  caller applies its own alive-and-working filter first, as it did when the pay was one figure. */
+export const payInYear = (pay: PayByYear, t: number): number => (typeof pay === 'number' ? pay : t < pay.from ? pay.before : pay.after)
+
 /** Per-person, simulation-relative offsets (whole years from year 0). */
 export interface PersonOffsets {
   readonly retire: number
   readonly claim: number
-  readonly earnedIncomeReal: number
+  /** The pay of each working year; read it through {@link payInYear}, never directly. */
+  readonly earnedIncomeReal: PayByYear
   /** The claim-age-adjusted OWN Social Security benefit (annual real), resolved pre-loop by the SS
    *  sub-engine (`householdBenefits().ownAnnual`). The slot name is retained from the pre-`pia`
    *  scalar; it now holds the DERIVED own benefit, not the entered figure. */

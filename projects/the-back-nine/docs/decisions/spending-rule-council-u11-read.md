@@ -575,7 +575,8 @@ C8 (7/10): Guardrails (calculated start) and Floor and Ceiling open on Rough wit
 > as Agent seats, each in its own window, with no workflow; no abstentions) on council E's own overflow clause: part F1
 > built Q2 word for word and its hedged past and now arms wrapped at 1440x731 (`b9-126-u11\builder-F1.txt`, ITEM 4). It
 > amends section E's item 4 on those two arms alone. Its dossier, openings and red team are whole in `b9-128-council-E2\`
-> in the session folders.
+> in the session folders; the scratchpad folders the verdict and the red team name (`e2chair`, `e2red` and the rest)
+> moved to `b9-128-council-E2\scratch\` at the close.
 
 ### recommendation
 

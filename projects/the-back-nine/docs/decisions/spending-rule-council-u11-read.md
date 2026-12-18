@@ -314,11 +314,11 @@ council-E (C2/C7): price and engine unchanged; Probability's promise gains the e
 
 3. **Q1: the promise addition (5 of 6), the after-run-out dollar placed after 'A future can still run out of money.'** (medium)
    - Failure mode: nc is the household whose persona read the promise as the floor, the key evidence for this fix. There, 54 of the 60 futures that run out would have lasted without the style: Guardrails' raises spent the money down. Read as 'never asks you to spend less… can still run out… then about $25,400', the sentences tell a story of bad markets the rule couldn't stop. The real cause is the rule's own raises. The new sentence would print at the promise's level and tell the wrong cause.
-   - Evidence: rt-probe, nc~G: runOuts 60, lostFutures 54, lostFuturesAbovePlan 54. afterRunOut for one person: yearsEnteredOut 5 of 208, so the plan without the style is still paying in nearly all of those years. The raise clause (copy.ts:9627) prints only in fact 3. nc.txt:13 is the persona this fix targets.
+   - Evidence: rt-probe, nc~G: runOuts 60, lostFutures 54, lostFuturesAbovePlan 54. afterRunOut for one person: yearsEnteredOut 5 of 208, so the plan without the style is still paying in nearly all of those years. The raise clause (copy.ts:9669) prints only in fact 3. nc.txt:13 is the persona this fix targets.
 
 4. **Q2: the clause ', without Guardrails' on the essentials line** (medium)
    - Failure mode: The lines above it teach that with the style beats without it (2033 against 2035; 9 against 8 of 10). So 'without Guardrails' on the essentials line invites the thought 'and with it, earlier still'. That is false by construction. On a plan that spends only the essentials, Guardrails can't cut, because it never asks for less than the essentials. It can only raise, and raises are what lost 54 of nc's 60 futures. The essentials line without the style is already its best case.
-   - Evidence: probabilityRuleNeverAsks (copy.ts:9465). Row 15's raise sentence: lasts without Guardrails and runs out with it 'after it raised spending'. rt-probe: run-outs after a raise are 54 of 54 lost futures on nc and 172 of 172 on healthgap. S14/S15 put this wording in the chart legend, not in a stop-year sentence.
+   - Evidence: probabilityRuleNeverAsks (copy.ts:9507). Row 15's raise sentence: lasts without Guardrails and runs out with it 'after it raised spending'. rt-probe: run-outs after a raise are 54 of 54 lost futures on nc and 172 of 172 on healthgap. S14/S15 put this wording in the chart legend, not in a stop-year sentence.
 
 5. **The premise behind the unanimous no-dollar ruling: '$54,000 is the fan's first-year figure at 2035, without Guardrails'** (low)
    - Failure mode: The premise is overstated. The fan and the essentials line are both without Guardrails, so that is no mismatch. The offset moves only the lines that change at their own rate. The real insight-056 mismatches are narrower: the step-down once one of you is on your own, and those rated lines. Ruling out every dollar leaves 'the essentials alone' with no size, on a line that now invites a stop.
@@ -326,7 +326,7 @@ council-E (C2/C7): price and engine unchanged; Probability's promise gains the e
 
 6. **The Hawk's promise sentence ending '…; about 7 in 100 futures have such a year.'** (low)
    - Failure mode: This puts a partial run-out count right after 'A future can still run out of money.' The reader takes it as the run-out odds, which errs rosy. b9-63 has misled this way before.
-   - Evidence: budgetguardrails: 140 futures have a year after a run-out for one person alone, against 174 run-outs (about 7 against 9 in 100). healthgap: 446 against 481. dateguardrails: 13 against 14. copy.ts:11559-11569, b9-63: a partial count was read as 'only a 4 in 100 chance', when about 6 in 100 run out over the whole plan.
+   - Evidence: budgetguardrails: 140 futures have a year after a run-out for one person alone, against 174 run-outs (about 7 against 9 in 100). healthgap: 446 against 481. dateguardrails: 13 against 14. copy.ts:11634-11644, b9-63: a partial count was read as 'only a 4 in 100 chance', when about 6 in 100 run out over the whole plan.
 
 - **mostDangerousCalmButWrongRisk:** Q2's unanimous line. On dateguardrails, the Analysis tabs print 'Stopping in 2033 without Guardrails: about 8 of 10 odds.' and then 'Stopping around 2028 and living on the essentials alone from then on, without Guardrails: about 9 of 10 odds.' At a glance, 2028 looks earlier and safer, in the hero's own wording. No dollar gives 'the essentials alone' a size ($46,000 instead of $66,000 of living, for life). The old misread was a belief; this one invites quitting a job five years early, which can't be undone. That is U9b's sin of showing the essentials date as the fuck-off date, reached without the word 'work-optional'.
 
@@ -422,7 +422,7 @@ Council N, C4 and C9, 7/10, execute. Q1: on the retired route only, the cell add
 
 5. **Q2 spoken form and the claim that the crown's words match only one legend entry** (low)
    - Failure mode: The hawk's and the advocate's spoken forms say 'without Guardrails' twice in one sentence, the defect the dossier flagged. The craftsman and the design engineer restructure it, so the chair must pick one form. The claim that the crown's words match a single legend entry is also overstated: on a split household the key line calls the dotted essentials bars 'without Guardrails' too.
-   - Evidence: copy.ts:10348-10360 (the S25 tail). styledOddsNote: 'Dotted bars are the essentials alone, without ${rule}.' The craftsman claims a colour-blind reader can match pattern to label to legend in words. Each crown sits beside its own bar, which limits the harm.
+   - Evidence: copy.ts:10413-10425 (the S25 tail). styledOddsNote: 'Dotted bars are the essentials alone, without ${rule}.' The craftsman claims a colour-blind reader can match pattern to label to legend in words. Each crown sits beside its own bar, which limits the harm.
 
 - **mostDangerousCalmButWrongRisk:** The Q1 clause is keyed on the two printed words differing, so it reaches styleAndOther pairs. There, the styled side's ceiling can rest on Guardrails' cuts against higher typed spending, which reads 7 of 10, or offtrack's 3 of 10, without the style. Wordings like 'instead of More than covered' or 'Each side's word is the top one' then say that this spending is more than covered. That is the claim ruling 4 and Council A's veto bar. It pushes the household to spend more, and no seed or gate draws this pair, so it would ship green. The fix is to key the clause on styleOnly, or to use only the design engineer's 'isn't held to the spending you entered'.
 
@@ -439,7 +439,7 @@ Build in one unit. No engine change.
 2. ROUGH LEAD, first sentence, every rule chart: "This rough market is one history, not a forecast, and markets can do worse. Probability shows what {Guardrails|Floor and Ceiling} costs across many futures." The ruled history sentences for still-working plans stay.
 3. STEADY on a calculated start (steadyQuiet). The never-acts fact leaves the last check note and becomes the first sentence of the lead: "On a steady market Guardrails never moves spending off what you entered, for any plan, when it starts from what {self} draws from savings in its first year under the rule, so every bar here reads 100% and this view can't show what it costs. The Rough market view shows it at work, and Probability shows what it costs across many futures." Build the option name from copy.workbenchViewRough. Where rough is refused, drop the Rough clause. In the key metrics, the equal totals and the counts fold into: "Because Guardrails never acts here, living spending with Guardrails and with the spending you entered is the same: about $X from Y to Z." The two run-out lines fold into one line: "With or without Guardrails, no year runs out of money in this steady market." Where the money does run out, it names the year instead.
 4. FLOOR AND CEILING. Its steady sentence leads its lead, with the same can't-show clause and the same pointer.
-5. FIX NOW. On steadyQuiet, spend.description drops nothingFired (ruleChartView.ts:1388), so it matches spendNotes.
+5. FIX NOW. On steadyQuiet, spend.description drops nothingFired (ruleChartView.ts:1414), so it matches spendNotes.
 6. SAME UNIT. Raise the Cut mark to at least 3:1 without colour, and make sure the Skipped-raise diamond no longer covers a cut (backlog Tier 2).
 7. OWED.
 - New slots join rdRuleWords and copyGuard.
@@ -463,7 +463,7 @@ The red team landed real hits. There was no rebuttal round, so I took the fixes 
 
 I chose the shared-state move over a future for this chart alone. It is the craft seat's only shippable rough form. It keeps one source of truth, and every tab's select and caption name the future. Rough on other tabs is labelled and honest; it is a surprise, not calm-but-wrong.
 
-I confirmed the spoken-only nothingFired sentence at ruleChartView.ts:1388 against line 1311. No seat abstained.
+I confirmed the spoken-only nothingFired sentence at ruleChartView.ts:1414 against line 1311. No seat abstained.
 
 ### confidence
 
@@ -511,7 +511,7 @@ C8 (7/10): Guardrails (calculated start) and Floor and Ceiling open on Rough wit
 
 1. **Honesty Hawk's most confident claim (8, veto), which the advocate and fiduciary share: that opening on rough moves the error from optimistic to CONSERVATIVE** (high)
    - Failure mode: The sign is wrong. On budgetguardrails' rough future, the larger lines show near-equal totals and a rescue claim. That is the same near-equal-totals shape row 14 condemns (insights 174 and 200), plus "it saves us". Beside 'typically 85%' it reads: Guardrails costs about 2% and keeps us from going broke.
-   - Evidence: key-figure.md:16, 187, 253: the rule lasts, the plan as entered runs out in 2044, and the totals are $1,120,000 against about $1,142,000 paid. copy.ts:12167 (rdRuleTotalEnteredOut) and 12209-12211 ("With Guardrails, no year runs out of money in the rough market"). Clerk: 9 of 10, so about 9 in 100 futures still run out with Guardrails.
+   - Evidence: key-figure.md:16, 187, 253: the rule lasts, the plan as entered runs out in 2044, and the totals are $1,120,000 against about $1,142,000 paid. copy.ts:12248 (rdRuleTotalEnteredOut) and 12209-12211 ("With Guardrails, no year runs out of money in the rough market"). Clerk: 9 of 10, so about 9 in 100 futures still run out with Guardrails.
 
 2. **Where the 'Markets can do worse' words sit on a rough default: the advocate says not to repeat them in the lead, and the fiduciary keeps rough's lead as built** (high)
    - Failure mode: The one replay of history's worst start, which the rule survives, reads as a floor: 'if it survives that, we can't run out'. The caption that says otherwise prints AFTER the bold metrics and below the first frame. Two of the three rough-open versions trip the hawk's own stated veto.
@@ -519,15 +519,15 @@ C8 (7/10): Guardrails (calculated start) and Floor and Ceiling open on Rough wit
 
 3. **The advocate's and fiduciary's 'one rule for every start, typed included'** (high)
    - Failure mode: It hides a run-out the setting causes. On rough both sides run out two years apart, so the loss reads as the market's fault. Only steady shows that the typed setting alone turns a lasting plan into a run-out. The claim that 'rdRuleTypedStart prints in both futures, so nothing typed is hidden' is false.
-   - Evidence: key-figure.md:13 (typed 8%): steady, the rule runs out in 2043 while the plan as entered lasts with $162,267 left; rough, the rule runs out in 2042 and the plan as entered in 2044. The leader flips in 12 of 24 lanes. rdRuleTypedStart (copy.ts:11774-11778) says only where the bars start and that a raise is due.
+   - Evidence: key-figure.md:13 (typed 8%): steady, the rule runs out in 2043 while the plan as entered lasts with $162,267 left; rough, the rule runs out in 2042 and the plan as entered in 2044. The leader flips in 12 of 24 lanes. rdRuleTypedStart (copy.ts:11855-11859) says only where the bars start and that a raise is due.
 
 4. **Moving the shared analysisFuture (the advocate, the fiduciary, and the design engineer's rough form)** (medium)
    - Failure mode: Comparisons, Savings and Income sources carry rough across page moves without the reader choosing it. On a still-working plan, a stop-year what-if in rough partly reflects where 1973-74 lands, so a later stop can read worse there. The 'stuck select' argument refutes only an override the select doesn't own. A per-chart future that the select does own avoids both problems.
-   - Evidence: Shell.tsx:1381-1383: one future, held across page moves. council-log.md:23 (wf_fda96909-e52): part of any gap between stop years is where this one history's drop lands. The hawk: 'no other tab moves unasked'.
+   - Evidence: Shell.tsx:1392-1394: one future, held across page moves. council-log.md:27 (wf_fda96909-e52): part of any gap between stop years is where this one history's drop lands. The hawk: 'no other tab moves unasked'.
 
 5. **Opening on rough without first fixing the colour-blind marks (the fiduciary and the design engineer don't bind the fix to the same unit)** (medium)
    - Failure mode: The default view becomes a chart where a skipped-raise diamond covers a cut and Cut is the faintest mark in grayscale. The colour-blind household's first view then undercounts cuts, an optimistic error. The CVD seat has never judged these marks.
-   - Evidence: backlog.md:7555-7564: Cut 2.18:1, a stacked diamond covers the cut at Alex 76 on budgetguardrails rough (the rows show 2034 cut+skip). budgetguardrails-cvd.txt:11-19: every capture was steady. Advocate: 'must ship with this change, never after it'.
+   - Evidence: backlog.md:7676-7651: Cut 2.18:1, a stacked diamond covers the cut at Alex 76 on budgetguardrails rough (the rows show 2034 cut+skip). budgetguardrails-cvd.txt:11-19: every capture was steady. Advocate: 'must ship with this change, never after it'.
 
 6. **The evidence base and the trigger that the default flip rests on** (medium)
    - Failure mode: The 'costs nothing' misread was predicted, not observed. The rough default's own misreads (rescue, floor, 'our future') have had zero reads. A trigger keyed on the menu pick also misses arrivals that come without a pick, so the steady words carry the load anyway. Ship the lead-with-fact words now (all four seats agree) and gate the flip on one cold read.

@@ -1115,6 +1115,11 @@ is a guess a verifier must check, never a fact
 
 ## Caddie walks and fleets
 
+- **(b9-125, 12-17) A walk step reads the page as it renders, and a control's own range.** A what-if's landing check reads
+  rendered words only (`useInnerText`): a ring's held rows keep every form a row can take, "Loading…" among them, hidden for
+  height, so a `textContent` check never clears (`94c27d73c`). A walk that moves the tray's stop year reads the window from
+  the row's own slider (its `min` and `max`): a plan with no date sits on the window's last year and one dated this year on
+  its first, and the tray refuses a year outside the window and holds Refresh (`77cb15d54`).
 - **(b9-111, 12-16) One household per `caddie` panel run.** The panel sends two refuters after every HOLDS finding and three
   after a blocker, so its size follows what the readers find, not the target count: three households in one run were 138
   helpers and 17 million tokens, against the 50-helper guideline for a workflow. For a question about one sentence's words, the

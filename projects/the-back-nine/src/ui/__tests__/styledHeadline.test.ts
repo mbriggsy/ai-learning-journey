@@ -1093,7 +1093,7 @@ describe('the comparison cell, still working: the two counts, then whose year th
     const v = probability(UNSTYLED.working, { whatIf: { pick: 'new', bundle: [CLAIM], view: landedPair(pairOf(sooner), 'none') } })
     expect(v.metrics.difference).toBe('Your plan reads about 9 of 10 odds; new what-if reads about 8 of 10 odds.')
     expect(v.metrics.differenceReserve).toBe('Your plan reads better than 9 in 10; new what-if reads better than 9 in 10.')
-    expect([v.halves.alternative.rows, v.halves.compared.rows, v.caveatSeat]).toEqual([[], [], 'foot'])
+    expect([v.halves.alternative.rows, v.halves.compared.rows, v.captionPinned]).toEqual([[], [], false])
   })
 })
 

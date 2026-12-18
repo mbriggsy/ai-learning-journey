@@ -22,7 +22,6 @@
 import { useId, type ReactNode } from 'react'
 import { ChartTitle, LoadingVeil } from '../../kit'
 import { copy } from '../../copy'
-import { verdictDescribedBy } from '../../disclaimerId'
 import { FutureSelect } from '../tax/Comparison'
 import type { AnalysisFuture } from './analysisRuns'
 
@@ -66,11 +65,9 @@ export interface AnalysisRunsFrameProps<Id extends string> {
    *  of his 731 px (`dateguardrails` on Floor and Ceiling, b9-105); across the panel it takes about four. First in the DOM,
    *  so the reading order is the one it had inside the body. */
   readonly above?: ReactNode
-  /** The R13 caveat (`Analysis.tsx`'s one `Caveat`): under the chart, last in the DOM. */
-  readonly caveat: ReactNode
 }
 
-export function AnalysisRunsFrame<Id extends string>({ tab, charts, chart, onChart, future, onFuture, body, words, metrics, notes, caption, lead, updating, split = 'chart', layout = 'beside', above, caveat }: AnalysisRunsFrameProps<Id>) {
+export function AnalysisRunsFrame<Id extends string>({ tab, charts, chart, onChart, future, onFuture, body, words, metrics, notes, caption, lead, updating, split = 'chart', layout = 'beside', above }: AnalysisRunsFrameProps<Id>) {
   const captionId = `${useId()}-future`
   const described = caption !== undefined && notes.includes(caption)
   // A note as the frame prints it: the future's caption carries the id the Market picker points at.
@@ -99,8 +96,7 @@ export function AnalysisRunsFrame<Id extends string>({ tab, charts, chart, onCha
       </div>
       {body === null ? (
         <div className="flex flex-col items-center gap-3 py-10 text-center" data-analysis-words="">
-          {/* The words stand for the chart's reading, so they name the R13 caveat as the chart would (plan 4.0). */}
-          <p className="text-body text-stone-900" aria-describedby={verdictDescribedBy()}>
+          <p className="text-body text-stone-900">
             {words}
           </p>
           {notes.map(note)}
@@ -122,7 +118,6 @@ export function AnalysisRunsFrame<Id extends string>({ tab, charts, chart, onCha
               ))}
               {notes.map(note)}
             </div>
-            <div className="min-w-0">{caveat}</div>
           </div>
         </LoadingVeil>
       ) : (
@@ -147,12 +142,9 @@ export function AnalysisRunsFrame<Id extends string>({ tab, charts, chart, onCha
               ))}
               {notes.map(note)}
             </div>
-            <div className="min-w-0 laptop:col-start-1 laptop:row-start-2 laptop:mt-6 laptop:self-start compact:mt-3">{caveat}</div>
           </div>
         </LoadingVeil>
       )}
-      {/* The words branch: the caveat under the words, full width, where PageFrame's slot put it (24 px, 12 px compact). */}
-      {body === null ? <div className="mt-2 compact:mt-0">{caveat}</div> : null}
     </div>
   )
 }

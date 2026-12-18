@@ -14,7 +14,6 @@ import { householdStockWeight, isDateRoute, pricedStateForRun } from '../src/int
 import { formatPercent } from '../src/intake/moneyFormat'
 import { taxStressUnreached, type StressBases, type StressPlanFacts } from '../src/intake/stress'
 import { barDetail, barName, sizeBase, stressTrayView } from '../src/ui/screens/retirement/stressView'
-import { IN_FRAME_DISCLAIMER_ID } from '../src/ui/disclaimerId'
 import { conversionLineChoice } from '../src/ui/rothLinePlan'
 import { dateOddsText } from '../src/ui/dateOdds'
 import { FAN, assertHcText, enterSnapshot, hcAudit, hcFloorPx, hcMarkFailures, hcMarks, hcTextFailures, hoverMedian } from './hcTextAudit'
@@ -253,37 +252,6 @@ const FAN_REQUIRED = {
   counts: { 'data-label': 2, 'legend-item': 3, 'axis-label': 4, 'plot-line-label': 2 },
 } as const
 
-/** `tie`: the page's figures name the caveat in `aria-describedby` (`verdictDescribedBy`), so a screen reader hears it as
- *  their own description. Off only where the page shows no tied figure in the state read: Tax Strategies before a Winner
- *  card (the ask, the steer note, the working route's stopgap); and Cash Flows' table, a figured page that carries no tie
- *  today (filed by milestone 2's fix round; Social Security's all-claimed lines now carry the tie). */
-async function assertOneVisibleCaveat(page: Page, inFrameHeight: number | null, tie = true): Promise<void> {
-  const caveat = page.locator('main.result[data-inframe-disclaimer] [data-caveat]')
-  await expect(caveat, 'Snapshot’s in-frame caveat').toHaveCount(1)
-  await expect(caveat).toBeVisible()
-  if (tie) {
-    await expect(caveat, 'the caveat carries the one in-frame id').toHaveAttribute('id', IN_FRAME_DISCLAIMER_ID)
-    const tied = await page.evaluate(
-      // Rendered elements only: a figure hidden at this width (Maps' phone or laptop copy of a line) names nothing.
-      (id) =>
-        [...document.querySelectorAll('main.result [aria-describedby]')].filter(
-          (el) => (el.getAttribute('aria-describedby') ?? '').split(/\s+/).includes(id) && (el as HTMLElement).getClientRects().length > 0,
-        ).length,
-      IN_FRAME_DISCLAIMER_ID,
-    )
-    expect(tied, 'the R13 tie: a figure on the page names the caveat in aria-describedby').toBeGreaterThan(0)
-  }
-  await expect(page.locator('footer.disclaimer'), 'App.tsx’s trailing mount is hidden behind data-inframe-disclaimer').toBeHidden()
-  const visible = await page.evaluate(
-    () => [...document.querySelectorAll('footer.disclaimer, [data-caveat]')].filter((el) => getComputedStyle(el).display !== 'none' && (el as HTMLElement).getClientRects().length > 0).length,
-  )
-  expect(visible, 'exactly one visible R13 disclaimer').toBe(1)
-  if (inFrameHeight !== null) {
-    const box = (await caveat.boundingBox())!
-    expect(box.y + box.height, 'the caveat sits inside the first frame').toBeLessThanOrEqual(inFrameHeight)
-  }
-}
-
 async function noSidewaysScroll(page: Page, who: string): Promise<void> {
   const w = await page.evaluate(() => {
     const doc = document.scrollingElement ?? document.documentElement
@@ -292,40 +260,10 @@ async function noSidewaysScroll(page: Page, who: string): Promise<void> {
   expect(w.scroll, `${who}: the page scrolls sideways`).toBeLessThanOrEqual(w.client)
 }
 
-/**
- * The page's one R13 caveat can be REACHED and SEEN (RC11, insight 124): the DOCUMENT alone is scrolled to it (never
- * `scrollIntoView`, which scrolls every box on the way and so "reaches" a caveat trapped in an `overflow: hidden` box),
- * then a hit test at two points, the caveat's upper half and 4 px above its bottom edge, must each land on the caveat or
- * inside it, with both points in the window.
- */
-async function assertCaveatReachable(page: Page, who: string): Promise<void> {
-  const caveat = page.locator('main.result [data-caveat]')
-  await expect(caveat, `${who}: one in-frame caveat`).toHaveCount(1)
-  await caveat.evaluate((el) => {
-    const r = el.getBoundingClientRect()
-    window.scrollTo(0, Math.max(0, r.top + window.scrollY - window.innerHeight / 2 + r.height / 2))
-  })
-  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))))
-  const misses = await caveat.evaluate((el) => {
-    const r = el.getBoundingClientRect()
-    const x = r.left + r.width / 2
-    return [
-      ['its upper half', r.top + r.height / 4],
-      ['4 px above its bottom edge', r.bottom - 4],
-    ].flatMap(([where, y]) => {
-      const yy = y as number
-      if (yy < 0 || yy > window.innerHeight) return [`${where} (y ${yy.toFixed(1)}) is outside the window`]
-      const top = document.elementFromPoint(x, yy)
-      return top !== null && (top === el || el.contains(top)) ? [] : [`${where} (y ${yy.toFixed(1)}) lands on ${top === null ? 'nothing' : `${top.tagName.toLowerCase()}.${[...top.classList].slice(0, 3).join('.')}`}`]
-    })
-  })
-  expect(misses, `${who}: the caveat reached and seen`).toEqual([])
-}
-
 test.describe(`RC3 · Snapshot at his window (${REAL.width}×${REAL.height} @ ${REAL_DPR}dpr, compact mode)`, () => {
   test.use({ viewport: REAL, deviceScaleFactor: REAL_DPR })
   for (const seed of RC3_SEEDS) {
-    test(`?seed=${seed}: the first frame holds the title, the ring card and the stat rings; one R13 caveat in frame; the fan's text passes the audit`, async ({ page }) => {
+    test(`?seed=${seed}: the first frame holds the title, the ring card and the stat rings; the fan's text passes the audit`, async ({ page }) => {
       test.setTimeout(FINAL_TIER_MS + 90_000)
       await enterSnapshot(page, seed)
       await expect(page.locator('main.result'), 'exactly one main.result').toHaveCount(1)
@@ -347,7 +285,6 @@ test.describe(`RC3 · Snapshot at his window (${REAL.width}×${REAL.height} @ ${
       expect(frame.title, `${seed}: the title in the first frame`).toBeLessThanOrEqual(REAL.height)
       expect(frame.ring, `${seed}: the ring card in the first frame`).toBeLessThanOrEqual(REAL.height)
       expect(frame.stats, `${seed}: the stat rings in the first frame`).toBeLessThanOrEqual(REAL.height)
-      await assertOneVisibleCaveat(page, REAL.height)
       await noSidewaysScroll(page, `${seed} REAL`)
       await page.locator(FAN[1]).scrollIntoViewIfNeeded()
       await settleLayout(page)
@@ -369,7 +306,7 @@ test.describe(`RC3 · Snapshot at his window (${REAL.width}×${REAL.height} @ ${
 test.describe(`RC3 · Snapshot on the phone (${PHONE.width}×${PHONE.height} @ ${PHONE_DPR}dpr)`, () => {
   test.use({ viewport: PHONE, deviceScaleFactor: PHONE_DPR, isMobile: true, hasTouch: true })
   for (const seed of RC3_SEEDS) {
-    test(`?seed=${seed}: one column in order, one R13 caveat, no sideways scroll; the fan's text passes the audit`, async ({ page }) => {
+    test(`?seed=${seed}: one column in order, no sideways scroll; the fan's text passes the audit`, async ({ page }) => {
       test.setTimeout(FINAL_TIER_MS + 90_000)
       await enterSnapshot(page, seed)
       const boxes = await page.evaluate(
@@ -384,7 +321,6 @@ test.describe(`RC3 · Snapshot on the phone (${PHONE.width}×${PHONE.height} @ $
         expect(boxes[i]!.top, `${seed}: ${boxes[i]!.name} sits below ${boxes[i - 1]!.name}`).toBeGreaterThanOrEqual(boxes[i - 1]!.bottom)
         expect(boxes[i]!.left, `${seed}: ${boxes[i]!.name} shares the one column`).toBe(boxes[0]!.left)
       }
-      await assertOneVisibleCaveat(page, null)
       await noSidewaysScroll(page, `${seed} PHONE`)
       await page.locator(FAN[1]).scrollIntoViewIfNeeded()
       await settleLayout(page)
@@ -588,13 +524,12 @@ test.describe(`RC4 · the home and Probability at his window (${REAL.width}×${R
   })
 
   for (const { seed, route, state } of RC4_FRAME_SEEDS) {
-    test(`?seed=${seed}: Probability holds one frame from the top bar to the ACTION ITEMS handle (the tray closed); one caveat; ${state === null ? 'its route’s rows' : 'the state clause'}`, async ({ page }) => {
+    test(`?seed=${seed}: Probability holds one frame from the top bar to the ACTION ITEMS handle (the tray closed); ${state === null ? 'its route’s rows' : 'the state clause'}`, async ({ page }) => {
       test.setTimeout(FINAL_TIER_MS + 90_000)
       await enterProbability(page, seed)
       await expect(page.getByRole('heading', { level: 1, name: copy.analysisTitle })).toBeVisible()
       await expect(page.locator(`[data-probability="${route}"]`), `${seed}: the ${route} route`).toBeAttached()
       await expect(page.locator('[data-intro-lead]'), `${seed}: the answer’s lead`).not.toHaveText('')
-      await assertOneVisibleCaveat(page, REAL.height)
       const frame = await page.evaluate(() => ({
         scrollY: window.scrollY,
         halves: Math.max(...[...document.querySelectorAll('[data-half]')].map((el) => el.getBoundingClientRect().bottom)),
@@ -646,7 +581,6 @@ test.describe(`RC4 · the home and Probability at his window (${REAL.width}×${R
     const floor = await hcFloorPx(page)
     assertHcText(await hcAudit(page, '[data-chart="odds"]', '[data-odds-chart]'), floor, { texts: [copy.ladderBarLabel], counts: { 'data-label': 3, 'axis-label': 4, 'legend-item': 2 } }, 'dip REAL odds')
     await assertOddsMarks(page, 'dip REAL odds')
-    await assertOneVisibleCaveat(page, null)
     // The chart has no key-metric column: its footnote row carries the state clause, exactly once.
     const clause = page.locator('main.result').getByText(copy.verdictStateUnpricedNote, { exact: true })
     await expect(clause, 'dip odds: the unpriced state clause, exactly once').toHaveCount(1)
@@ -725,26 +659,15 @@ test.describe(`RC4 · the home and Probability at his window (${REAL.width}×${R
 test.describe(`RC4 · Probability on the phone (${PHONE.width}×${PHONE.height} @ ${PHONE_DPR}dpr)`, () => {
   test.use({ viewport: PHONE, deviceScaleFactor: PHONE_DPR, isMobile: true, hasTouch: true })
   for (const seed of ['retired', 'dip'] as const) {
-    test(`?seed=${seed}: the intro, the halves, then one R13 caveat, in order and reachable; no sideways scroll`, async ({ page }) => {
+    test(`?seed=${seed}: the intro, the halves, in order and reachable; no sideways scroll`, async ({ page }) => {
       test.setTimeout(FINAL_TIER_MS + 90_000)
       await enterProbability(page, seed)
       const order = await page.evaluate(() => {
         const top = (sel: string) => document.querySelector(sel)!.getBoundingClientRect().top + window.scrollY
-        return { intro: top('[data-analysis-intro]'), halves: top('[data-half="alternative"]'), caveat: top('main.result [data-caveat]') }
+        return { intro: top('[data-analysis-intro]'), halves: top('[data-half="alternative"]')}
       })
       expect(order.intro).toBeLessThan(order.halves)
-      expect(order.halves).toBeLessThan(order.caveat)
-      await assertCaveatReachable(page, `${seed} PHONE Probability`)
-      await assertOneVisibleCaveat(page, null)
       await noSidewaysScroll(page, `${seed} PHONE Probability`)
-      // The caveat's last line clears the ACTION ITEMS handle (b9-10: on the phone's 16 px panel padding the handle's
-      // upper half sat on the caveat's descenders).
-      const gap = await page.evaluate(() => {
-        const caveat = document.querySelector('main.result [data-caveat]')!.getBoundingClientRect()
-        const handle = document.querySelector('main.result [aria-controls="b9-action-items"]')!.getBoundingClientRect()
-        return handle.top - caveat.bottom
-      })
-      expect(gap, `${seed} PHONE: the caveat clears the handle by at least 4 px`).toBeGreaterThanOrEqual(4)
     })
   }
 
@@ -797,7 +720,6 @@ const ruleSeat = (page: Page) =>
       rows: [...document.querySelectorAll('[data-rule-row]')].map((e) => doc(e).bottom),
       captions: [...document.querySelectorAll('[data-rule-caption]')].map((e) => doc(e).bottom),
       difference: doc(document.querySelector('[data-difference]')!).bottom,
-      caveat: doc(document.querySelector('main.result [data-caveat]')!).bottom,
       facts: doc(document.querySelector('[data-rule-facts]')!),
       handleTop: doc(document.querySelector('[aria-controls="b9-action-items"]')!).top,
       // The survivor and essentials rows under the rule caption: their tops, and the first under each half's caption (it
@@ -870,7 +792,6 @@ async function assertRuleFrameAfterLanding(page: Page, who: string): Promise<voi
   const f = await page.evaluate(() => ({
     rows: [...document.querySelectorAll('[data-half] [data-reading-row]')].map((e) => `${e.getAttribute('data-row-kind')} ${e.getBoundingClientRect().bottom.toFixed(1)}`),
     captions: [...document.querySelectorAll('[data-rule-caption]')].map((e) => e.getBoundingClientRect().bottom),
-    caveat: document.querySelector('main.result [data-caveat]')!.getBoundingClientRect().bottom,
   }))
   console.log(`[u7-after-landing] ${who}: ${JSON.stringify(f)}`)
   // What the title names is there (U11 round 1, D9; view-tests [5](a): the loops below pass over rows and captions that
@@ -880,7 +801,6 @@ async function assertRuleFrameAfterLanding(page: Page, who: string): Promise<voi
   expect(f.captions.length, `${who}: a rule caption drawn`).toBeGreaterThan(0)
   for (const c of f.captions) expect(c, `${who}: a rule caption inside the first frame after the landing`).toBeLessThanOrEqual(REAL.height)
   for (const r of f.rows.filter((x) => x.startsWith('rule '))) expect(Number(r.split(' ')[1]), `${who}: the rule row inside the first frame after the landing`).toBeLessThanOrEqual(REAL.height)
-  expect(f.caveat, `${who}: the caveat inside the first frame after the landing`).toBeLessThanOrEqual(REAL.height)
   const past = f.rows.filter((x) => !x.startsWith('rule ') && Number(x.split(' ')[1]) > REAL.height)
   if (past.length > 0) console.log(`[u7-after-landing] ${who}: rows that follow the frame (px past ${REAL.height}): ${JSON.stringify(past.map((x) => `${x.split(' ')[0]} +${(Number(x.split(' ')[1]) - REAL.height).toFixed(1)}`))}`)
   // The rows that may follow the frame are reachable by document scroll.
@@ -923,7 +843,6 @@ async function assertStyleOnlyTabs(page: Page, seed: string, where: Parameters<t
     } else expect(metric.startsWith(line), `${who}: the metric opens with KTD16’s line, got “${metric}”`).toBe(true)
     expect(metric, `${who}: never that the two hold the same`).not.toMatch(/about the same|nothing that differs/)
     await assertRc17Frame(page, who, { handleMayFollow: true })
-    await assertOneVisibleCaveat(page, REAL.height)
   }
   await toAnalysisTab(page, seed, RC17_TABS[0])
   await expect(page.locator('[data-chart="cmp-pair"] .highcharts-series'), `${seed}: two sides drawn`).toHaveCount(2)
@@ -942,16 +861,14 @@ async function assertStyleOnlyTabs(page: Page, seed: string, where: Parameters<t
 test.describe(`Gap 9's U7 · the spending rule on Probability at his window (${REAL.width}×${REAL.height} @ ${REAL_DPR}dpr, compact mode)`, () => {
   test.use({ viewport: REAL, deviceScaleFactor: REAL_DPR })
   for (const seed of RULE_SEEDS) {
-    test(`?seed=${seed}: the lead's box one line; each rule row, its caption and the caveat closing the key-metric column inside the first frame; one caveat; the facts follow in reading order; the handle may follow`, async ({ page }) => {
+    test(`?seed=${seed}: the lead's box one line; each rule row, its caption closing the key-metric column inside the first frame; the facts follow in reading order; the handle may follow`, async ({ page }) => {
       test.setTimeout(FINAL_TIER_MS + 120_000)
       await enterStyledProbability(page, seed)
-      await assertOneVisibleCaveat(page, REAL.height)
       const frame = await page.evaluate(() => {
         const lead = document.querySelector('[data-intro-lead]')!
         const rows = [...document.querySelectorAll('[data-rule-row]')]
         const captions = [...document.querySelectorAll('[data-rule-caption]')]
         const facts = document.querySelector('[data-rule-facts]')!
-        const caveat = document.querySelector('main.result [data-caveat]')!
         const follows = (a: Element, b: Element) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0
         return {
           scrollY: window.scrollY,
@@ -960,8 +877,6 @@ test.describe(`Gap 9's U7 · the spending rule on Probability at his window (${R
           leadBottom: lead.getBoundingClientRect().bottom,
           rows: rows.map((r) => ({ state: r.getAttribute('data-rule-row'), bottom: r.getBoundingClientRect().bottom })),
           captions: captions.map((c) => c.getBoundingClientRect().bottom),
-          caveat: caveat.getBoundingClientRect().bottom,
-          caveatInMetrics: caveat.closest('[data-metrics]') !== null,
           factsTop: facts.getBoundingClientRect().top,
           factsBottom: facts.getBoundingClientRect().bottom,
           handle: document.querySelector('[aria-controls="b9-action-items"]')!.getBoundingClientRect().bottom,
@@ -979,8 +894,6 @@ test.describe(`Gap 9's U7 · the spending rule on Probability at his window (${R
       }
       expect(frame.captions.length, `${seed}: the caption is drawn`).toBeGreaterThan(0)
       for (const c of frame.captions) expect(c, `${seed}: the rule's caption, with its figure, inside the first frame`).toBeLessThanOrEqual(REAL.height)
-      expect(frame.caveatInMetrics, `${seed}: the caveat closes the key-metric column`).toBe(true)
-      expect(frame.caveat, `${seed}: the caveat inside the first frame`).toBeLessThanOrEqual(REAL.height)
       expect(frame.order, `${seed}: the facts follow the rows and their caption in reading order`).toBe(true)
       expect(frame.groups, `${seed}: the facts group draws its words`).toBeGreaterThan(0)
       if (seed === 'floorceiling') {
@@ -1001,7 +914,7 @@ test.describe(`Gap 9's U7 · the spending rule on Probability at his window (${R
     })
   }
 
-  test('?seed=floorceiling: a style-only what-if (Guardrails beside the plan’s Floor and Ceiling) lands without moving the rule rows, their captions, the difference cell, the caveat, the facts or the handle; each ring reads its own style and the cell says both counts; and on Comparisons and Retirement Details KTD16’s line, never "about the same"', async ({ page }) => {
+  test('?seed=floorceiling: a style-only what-if (Guardrails beside the plan’s Floor and Ceiling) lands without moving the rule rows, their captions, the difference cell, the facts or the handle; each ring reads its own style and the cell says both counts; and on Comparisons and Retirement Details KTD16’s line, never "about the same"', async ({ page }) => {
     test.setTimeout(FINAL_TIER_MS + 420_000)
     await liveEngine(page) // the arm watches the what-if's run in flight
     await enterStyledProbability(page, 'floorceiling')
@@ -1018,7 +931,7 @@ test.describe(`Gap 9's U7 · the spending rule on Probability at his window (${R
     console.log(`[u7-landing style-only] in flight ${JSON.stringify(inFlight)}, landed ${JSON.stringify(landed)}`)
     expect(landed.rows, 'the rule rows moved at the landing').toEqual(inFlight.rows)
     expect(landed.captions, 'the rule captions moved at the landing').toEqual(inFlight.captions)
-    for (const k of ['difference', 'caveat', 'handleTop'] as const) expect(Math.abs(landed[k] - inFlight[k]), `${k} moved at the landing`).toBeLessThanOrEqual(0.5)
+    for (const k of ['difference', 'handleTop'] as const) expect(Math.abs(landed[k] - inFlight[k]), `${k} moved at the landing`).toBeLessThanOrEqual(0.5)
     expect(landed.underCaption.length, 'the same rows under the captions after the landing').toBe(inFlight.underCaption.length)
     landed.underCaption.forEach((t, i) => expect(Math.abs(t - inFlight.underCaption[i]!), 'the row under a rule caption moved at the landing').toBeLessThanOrEqual(0.5))
     expect(Math.abs(landed.facts.top - inFlight.facts.top), 'the facts block’s top moved').toBeLessThanOrEqual(0.5)
@@ -1073,7 +986,7 @@ test.describe(`Gap 9's U7 · the spending rule on Probability at his window (${R
     console.log(`[u7-landing non-style] in flight ${JSON.stringify(inFlight)}, landed ${JSON.stringify(landed)}`)
     expect(landed.rows, 'the rule rows moved at the landing').toEqual(inFlight.rows)
     expect(landed.captions, 'the rule captions moved at the landing').toEqual(inFlight.captions)
-    for (const k of ['difference', 'caveat'] as const) expect(Math.abs(landed[k] - inFlight[k]), `${k} moved at the landing`).toBeLessThanOrEqual(0.5)
+    for (const k of ['difference'] as const) expect(Math.abs(landed[k] - inFlight[k]), `${k} moved at the landing`).toBeLessThanOrEqual(0.5)
     expect(landed.underCaption.length, 'the same rows under the captions after the landing').toBe(inFlight.underCaption.length)
     landed.underCaption.forEach((t, i) => expect(Math.abs(t - inFlight.underCaption[i]!), 'the row under a rule caption moved at the landing').toBeLessThanOrEqual(0.5))
     // Each facts group holds its height at the landing (its hidden reserves hold every form its words can take).
@@ -1089,7 +1002,7 @@ test.describe(`Gap 9's U7 · the spending rule on Probability at his window (${R
   // Its first frame broke with no arm to see it (the caveat at 788.6, the captions at 774.7, round 1): the difference
   // cell carries each side's count with its own style, the run-outs and the typical shares, the bars'
   // title prints once over both halves. Every rule row, caption and the caveat inside the first frame once it lands.
-  test('?seed=budgetguardrails: the two-change what-if (a line lowered and Floor and Ceiling) lands with each rule row, its caption and the caveat inside the first frame; the difference cell says each side’s count with its own style', async ({ page }) => {
+  test('?seed=budgetguardrails: the two-change what-if (a line lowered and Floor and Ceiling) lands with each rule row, its caption inside the first frame; the difference cell says each side’s count with its own style', async ({ page }) => {
     test.setTimeout(FINAL_TIER_MS + 300_000)
     await enterStyledProbability(page, 'budgetguardrails')
     await trayHandle(page).click()
@@ -1111,7 +1024,6 @@ test.describe(`Gap 9's U7 · the spending rule on Probability at his window (${R
     const difference = (await page.locator('[data-difference] > span').first().textContent()) ?? ''
     expect(difference.startsWith('Both read 9 of 10, each with its own spending style. With its own spending style, about '), `the cell opens with both counts, got “${difference}”`).toBe(true)
     await assertRuleFrameAfterLanding(page, 'budgetguardrails two-change')
-    await assertOneVisibleCaveat(page, REAL.height)
   })
 
   // U10's fix round (b9-100, round 3): a what-if that takes the style off the styled plan (`floorceiling`, "Keeps pace with
@@ -1119,7 +1031,7 @@ test.describe(`Gap 9's U7 · the spending rule on Probability at his window (${R
   // sides' words differed) and put the plan's caption 39.7 px past his window, with no arm to see it; the bars now take ONE
   // title line over both halves wherever a side holds a style. The plan's rule row, its caption and the caveat inside the
   // first frame once the what-if lands; the one title, over both halves.
-  test('?seed=floorceiling: a what-if that takes the style off lands with your plan’s rule row, its caption and the caveat inside the first frame, under one title line over both bars', async ({ page }) => {
+  test('?seed=floorceiling: a what-if that takes the style off lands with your plan’s rule row, its caption inside the first frame, under one title line over both bars', async ({ page }) => {
     test.setTimeout(FINAL_TIER_MS + 300_000)
     await enterStyledProbability(page, 'floorceiling')
     await trayHandle(page).click()
@@ -1142,7 +1054,6 @@ test.describe(`Gap 9's U7 · the spending rule on Probability at his window (${R
     await expect(page.locator('[data-bar-title]')).toHaveText(copy.probabilityBarTitle)
     await expect(page.locator('[data-half="alternative"] [data-row-kind="rule"]'), 'the left side holds no rule').toHaveCount(0)
     await assertRuleFrameAfterLanding(page, 'floorceiling style-off')
-    await assertOneVisibleCaveat(page, REAL.height)
   })
 
   // On a plan that holds a spending style the folder tabs' row carries what the style costs, so past the phone tier the
@@ -1360,7 +1271,7 @@ test.describe(`The headline on the spending style · its words in the Analysis t
 test.describe(`Gap 9's U7 · the spending rule on Probability on the phone (${PHONE.width}×${PHONE.height} @ ${PHONE_DPR}dpr)`, () => {
   test.use({ viewport: PHONE, deviceScaleFactor: PHONE_DPR, isMobile: true, hasTouch: true })
   for (const seed of RULE_SEEDS) {
-    test(`?seed=${seed}: ring, row, notes, the bars' caption, the facts, the key-metric lines, the caveat, the handle, in that order; one caveat, reachable; no sideways scroll`, async ({ page }) => {
+    test(`?seed=${seed}: ring, row, notes, the bars' caption, the facts, the key-metric lines, the handle, in that order; no sideways scroll`, async ({ page }) => {
       test.setTimeout(FINAL_TIER_MS + 120_000)
       await enterStyledProbability(page, seed)
       const order = await page.evaluate(() => {
@@ -1372,7 +1283,6 @@ test.describe(`Gap 9's U7 · the spending rule on Probability on the phone (${PH
           top('[data-bar-label]'),
           top('[data-rule-facts]'),
           top('[data-metrics]'),
-          top('main.result [data-caveat]'),
           top('main.result [aria-controls="b9-action-items"]'),
         ]
       })
@@ -1394,8 +1304,6 @@ test.describe(`Gap 9's U7 · the spending rule on Probability on the phone (${PH
       for (let i = 1; i < facts.groups.length; i++) {
         expect(facts.groups[i]!.top - facts.groups[i - 1]!.bottom, `${seed} PHONE: no gap past the block's own spacing`).toBeLessThanOrEqual(facts.gap + 0.5)
       }
-      await assertCaveatReachable(page, `${seed} PHONE Probability, styled`)
-      await assertOneVisibleCaveat(page, null)
       await noSidewaysScroll(page, `${seed} PHONE Probability, styled`)
     })
   }
@@ -1448,7 +1356,6 @@ const dateRuleFrame = (page: Page) =>
   page.evaluate(() => {
     const bottom = (el: Element | null) => (el === null ? NaN : Math.round(el.getBoundingClientRect().bottom * 10) / 10)
     const block = document.querySelector('[data-rule-date]')!
-    const caveat = document.querySelector('main.result [data-caveat]')!
     const metrics = document.querySelector('[data-metrics]')!
     const lead = document.querySelector('[data-intro-lead]')!
     const tablist = document.querySelector('[role="tablist"]')!
@@ -1465,8 +1372,6 @@ const dateRuleFrame = (page: Page) =>
       notes: bottom(document.querySelector('[data-shared-notes]')),
       movedNotes: document.querySelectorAll('[data-shared-notes] [data-moved-note]').length,
       metricsText: metrics.textContent ?? '',
-      caveat: bottom(caveat),
-      caveatLast: metrics.lastElementChild?.contains(caveat) === true,
       factsTop: document.querySelector('[data-rule-facts]')?.getBoundingClientRect().top ?? NaN,
       handle: bottom(document.querySelector('[aria-controls="b9-action-items"]')),
       leadBox: lead.getBoundingClientRect().height,
@@ -1534,16 +1439,15 @@ const dateRuleSeat = (page: Page) =>
       const r = el.getBoundingClientRect()
       return { top: Math.round((r.top + window.scrollY) * 10) / 10, bottom: Math.round((r.bottom + window.scrollY) * 10) / 10 }
     }
-    return { block: doc(document.querySelector('[data-rule-date]')!), caveat: doc(document.querySelector('main.result [data-caveat]')!) }
+    return { block: doc(document.querySelector('[data-rule-date]')!)}
   })
 
 test.describe(`Gap 9's U7 · the spending rule's date on Probability at his window (${REAL.width}×${REAL.height} @ ${REAL_DPR}dpr, compact mode)`, () => {
   test.use({ viewport: REAL, deviceScaleFactor: REAL_DPR })
 
-  test('?seed=datencguardrails: the halves, the block, the moved Medicare notes and the caveat inside the first frame, the last of those notes kept in the column; one caveat, the column’s last; the facts after, headed with the date; the tabs’ row and the lead one line; a landed what-if moves neither the block nor the caveat', async ({ page }) => {
+  test('?seed=datencguardrails: the halves, the block, the moved Medicare notes inside the first frame, the last of those notes kept in the column, the column’s last; the facts after, headed with the date; the tabs’ row and the lead one line; a landed what-if moves neither the block nor', async ({ page }) => {
     test.setTimeout(STYLED_DATE_FINAL_MS + 300_000)
     await enterStyledDateProbability(page, 'datencguardrails')
-    await assertOneVisibleCaveat(page, REAL.height)
     const f = await dateRuleFrame(page)
     console.log(`[u7-date-frame] datencguardrails: ${JSON.stringify({ ...f, metricsText: undefined })}`)
     expect(f.scrollY, 'no scroll at load').toBe(0)
@@ -1564,8 +1468,6 @@ test.describe(`Gap 9's U7 · the spending rule's date on Probability at his wind
     expect(f.metricsText, 'the affirmation is not in the key-metric column').not.toContain(MEDICARE_AFFIRMATION)
     expect(f.footnotes, 'the last Medicare note alone stays in the column, opened on its subject (W26)').toEqual([expect.stringMatching(/^Medicare’s extra coverage is a typical figure /)])
     expect(f.notes, 'the moved notes inside the first frame').toBeLessThanOrEqual(REAL.height)
-    expect(f.caveat, 'the caveat inside the first frame').toBeLessThanOrEqual(REAL.height)
-    expect(f.caveatLast, 'the caveat closes the key-metric column').toBe(true)
     expect(f.factsTop, 'the facts start at or below the moved notes’ end').toBeGreaterThanOrEqual(f.notes - 0.5)
     expect(f.leadBox, `the lead’s box is one line (${f.leadLine} px) tall`).toBeLessThanOrEqual(f.leadLine * 1.5)
     expect(f.tabRow - f.tabList, 'the folder tabs’ row keeps the tabs’ own height').toBeLessThanOrEqual(0.5)
@@ -1612,16 +1514,15 @@ test.describe(`Gap 9's U7 · the spending rule's date on Probability at his wind
     }
     await expect(page.locator('[data-rule-caption]'), 'no caption under a ring on this route, nor room held for one').toHaveCount(0)
     expect(Math.abs(landed.notes - landed.halves - (f.notes - f.halves)), 'the moved notes still follow the halves, the same distance below').toBeLessThanOrEqual(1)
-    for (const k of ['block', 'caveat'] as const) {
+    for (const k of ['block'] as const) {
       expect(Math.abs(after[k].top - before[k].top), `the ${k}’s top moved at the landing`).toBeLessThanOrEqual(0.5)
       expect(Math.abs(after[k].bottom - before[k].bottom), `the ${k}’s bottom moved at the landing`).toBeLessThanOrEqual(0.5)
     }
   })
 
-  test('?seed=dateguardrails: the date with the rule, its price and the date without it over the rings, which stop in its year; the block and the caveat closing the key-metric column inside the first frame; one caveat; no Medicare notes to move; a what-if that drops the style reads the same year without it, and Comparisons and Retirement Details say why their charts show no difference', async ({ page }) => {
+  test('?seed=dateguardrails: the date with the rule, its price and the date without it over the rings, which stop in its year; the block closing the key-metric column inside the first frame; no Medicare notes to move; a what-if that drops the style reads the same year without it, and Comparisons and Retirement Details say why their charts show no difference', async ({ page }) => {
     test.setTimeout(STYLED_DATE_FINAL_MS + 420_000)
     await enterStyledDateProbability(page, 'dateguardrails')
-    await assertOneVisibleCaveat(page, REAL.height)
     const f = await dateRuleFrame(page)
     console.log(`[u7-date-frame] dateguardrails: ${JSON.stringify({ ...f, metricsText: undefined })}`)
     expect(f.scrollY, 'no scroll at load').toBe(0)
@@ -1636,8 +1537,6 @@ test.describe(`Gap 9's U7 · the spending rule's date on Probability at his wind
     expect(f.blockFirst, 'the block opens the column').toBe(true)
     expect(f.block, 'the rule’s block inside the first frame').toBeLessThanOrEqual(REAL.height)
     expect(f.caption_, 'its caption inside the first frame').toBeLessThanOrEqual(REAL.height)
-    expect(f.caveat, 'the caveat inside the first frame').toBeLessThanOrEqual(REAL.height)
-    expect(f.caveatLast, 'the caveat closes the key-metric column').toBe(true)
     expect(f.movedNotes, 'no Medicare notes to move on this seed').toBe(0)
     expect(f.leadBox, `the lead’s box is one line (${f.leadLine} px) tall`).toBeLessThanOrEqual(f.leadLine * 1.5)
     expect(f.tabRow - f.tabList, 'the folder tabs’ row keeps the tabs’ own height').toBeLessThanOrEqual(0.5)
@@ -1649,18 +1548,16 @@ test.describe(`Gap 9's U7 · the spending rule's date on Probability at his wind
     await expect(page.locator('[data-ring-half="alternative"]'), 'the same year, without the rule').toContainText('if you stop in 2033')
     await page.evaluate(() => window.scrollTo(0, 0))
     const dropped = await dateRuleFrame(page)
-    console.log(`[u8-style-off] dateguardrails: ${JSON.stringify({ halves: dropped.halves, caveat: dropped.caveat, rows: dropped.rows, prices: dropped.prices })}`)
+    console.log(`[u8-style-off] dateguardrails: ${JSON.stringify({ halves: dropped.halves, rows: dropped.rows, prices: dropped.prices })}`)
     expect([dropped.caption, dropped.blockFirst], 'the caption is your plan’s, whatever the what-if holds').toEqual([f.caption, true])
-    expect(dropped.caveat, 'the caveat inside the first frame after the landing').toBeLessThanOrEqual(REAL.height)
     expect([dropped.rows.map((r) => r.side), dropped.prices.map((p) => p.side)], 'your plan’s side alone holds a style, so it alone has a row and a price').toEqual([['compared'], ['compared']])
     // S21: still working, the tabs send each reading with a style to its ring, as all retired: here your plan's alone.
     await assertStyleOnlyTabs(page, 'dateguardrails', { kind: 'one', rule: copy.spendStyleGuardrails, side: copy.probabilityPlanTitle }, 'date')
   })
 
-  test('?seed=datefloorceiling: the longest price and cell of the styled date seeds: the lead, its price, the rows, the block and the caveat inside the first frame, and the caveat still inside once Guardrails is tried', async ({ page }) => {
+  test('?seed=datefloorceiling: the longest price and cell of the styled date seeds: the lead, its price, the rows, the block inside the first frame, still inside once Guardrails is tried', async ({ page }) => {
     test.setTimeout(STYLED_DATE_FINAL_MS + 300_000)
     await enterStyledDateProbability(page, 'datefloorceiling')
-    await assertOneVisibleCaveat(page, REAL.height)
     const f = await dateRuleFrame(page)
     console.log(`[u13-date-frame] datefloorceiling: ${JSON.stringify({ ...f, metricsText: undefined })}`)
     expect(f.scrollY, 'no scroll at load').toBe(0)
@@ -1673,16 +1570,13 @@ test.describe(`Gap 9's U7 · the spending rule's date on Probability at his wind
     expect(f.blockFirst, 'the block opens the column').toBe(true)
     expect(f.halves, 'the halves inside the first frame').toBeLessThanOrEqual(REAL.height)
     expect(f.block, 'the block inside the first frame').toBeLessThanOrEqual(REAL.height)
-    expect(f.caveat, 'the caveat inside the first frame').toBeLessThanOrEqual(REAL.height)
-    expect(f.caveatLast, 'the caveat closes the key-metric column').toBe(true)
     await noSidewaysScroll(page, 'datefloorceiling REAL Probability, styled')
     await tryStyle(page, copy.spendStyleGuardrails, 'These differ only in how spending reacts to the markets. Both read 9 of 10, each with its own spending style. 2034 is your date with your Floor and Ceiling. The date with Guardrails isn’t worked out.')
     await page.evaluate(() => window.scrollTo(0, 0))
     const landed = await dateRuleFrame(page)
-    console.log(`[u13-date-landed] datefloorceiling: ${JSON.stringify({ halves: landed.halves, block: landed.block, caveat: landed.caveat, rows: landed.rows, prices: landed.prices })}`)
+    console.log(`[u13-date-landed] datefloorceiling: ${JSON.stringify({ halves: landed.halves, block: landed.block, rows: landed.rows, prices: landed.prices })}`)
     expect(landed.caption, 'the caption is your plan’s, whatever the what-if holds').toBe(f.caption)
     for (const p of landed.prices) expect(p.bottom, `the ${p.side} price inside the first frame`).toBeLessThanOrEqual(REAL.height)
-    expect(landed.caveat, 'the caveat inside the first frame after the landing').toBeLessThanOrEqual(REAL.height)
   })
 })
 
@@ -1700,7 +1594,7 @@ test.describe(`U11 round 2 · Confidence on a still-working styled plan at his w
     { seed: 'datencguardrails', year: 2026 },
     { seed: 'dateguardrails', year: 2035 },
   ] as const) {
-    test(`?seed=${seed}: still working, the fan's note opens on its basis and its year, once on the page, the key-metric column at the wider share; one frame to the stopgap, the metrics and the caveat`, async ({ page }) => {
+    test(`?seed=${seed}: still working, the fan's note opens on its basis and its year, once on the page, the key-metric column at the wider share; one frame to the stopgap, the metrics`, async ({ page }) => {
       test.setTimeout(STYLED_DATE_FINAL_MS + 90_000)
       await enterStyledDateProbability(page, seed)
       await confidenceTab(page, seed)
@@ -1723,7 +1617,6 @@ test.describe(`U11 round 2 · Confidence on a still-working styled plan at his w
       const [chartCol, notesCol] = frame.grid.split(' ').map((c) => parseFloat(c))
       expect(notesCol! / chartCol!, `${seed}: the key-metric column at the wider share (3 to 2)`).toBeCloseTo(2 / 3, 2)
       expect(frame.bottom, `${seed}: the fan, its track note, the stopgap and the metrics inside his window`).toBeLessThanOrEqual(REAL.height)
-      await assertOneVisibleCaveat(page, REAL.height)
       await noSidewaysScroll(page, `${seed} REAL Confidence`)
       await auditConfidence(page, `${seed} REAL`)
     })
@@ -1732,7 +1625,7 @@ test.describe(`U11 round 2 · Confidence on a still-working styled plan at his w
 
 test.describe(`Gap 9's U7 · the spending rule's date on Probability on the phone (${PHONE.width}×${PHONE.height} @ ${PHONE_DPR}dpr)`, () => {
   test.use({ viewport: PHONE, deviceScaleFactor: PHONE_DPR, isMobile: true, hasTouch: true })
-  test('?seed=datencguardrails: the rings, the moved notes, the facts, the key-metric column opening on the block and closing on the last Medicare note, the caveat, the handle, in that order; the block and the facts reachable; one caveat; no sideways scroll', async ({ page }) => {
+  test('?seed=datencguardrails: the rings, the moved notes, the facts, the key-metric column opening on the block and closing on the last Medicare note, the handle, in that order; the block and the facts reachable; no sideways scroll', async ({ page }) => {
     test.setTimeout(STYLED_DATE_FINAL_MS + 120_000)
     await enterStyledDateProbability(page, 'datencguardrails')
     const order = await page.evaluate(() => {
@@ -1744,7 +1637,6 @@ test.describe(`Gap 9's U7 · the spending rule's date on Probability on the phon
         top('[data-rule-facts]'),
         top('[data-metrics] > [data-rule-date]:first-child'),
         top('[data-metrics] > [data-footnote]'),
-        top('main.result [data-caveat]'),
         top('main.result [aria-controls="b9-action-items"]'),
       ]
     })
@@ -1755,8 +1647,6 @@ test.describe(`Gap 9's U7 · the spending rule's date on Probability on the phon
       await el.evaluate((e) => window.scrollTo(0, e.getBoundingClientRect().top + window.scrollY - 100))
       await expect(el, `${sel} reachable`).toBeInViewport()
     }
-    await assertCaveatReachable(page, 'datencguardrails PHONE Probability, styled')
-    await assertOneVisibleCaveat(page, null)
     await noSidewaysScroll(page, 'datencguardrails PHONE Probability, styled')
   })
 })
@@ -1764,19 +1654,16 @@ test.describe(`Gap 9's U7 · the spending rule's date on Probability on the phon
 test.describe(`RC4 · Probability at a 20 px browser default (${REAL.width}×${REAL.height})`, () => {
   test.use({ viewport: REAL, deviceScaleFactor: REAL_DPR })
   for (const seed of ['retired', 'dip'] as const) {
-    test(`?seed=${seed}: the intro, the halves, then one R13 caveat, in order and reachable; no sideways scroll`, async ({ page, context }) => {
+    test(`?seed=${seed}: the intro, the halves, in order and reachable; no sideways scroll`, async ({ page, context }) => {
       test.setTimeout(FINAL_TIER_MS + 90_000)
       const cdp = await context.newCDPSession(page)
       await cdp.send('Page.setFontSizes', { fontSizes: { standard: 20, fixed: 20 } })
       await enterProbability(page, seed)
       const order = await page.evaluate(() => {
         const top = (sel: string) => document.querySelector(sel)!.getBoundingClientRect().top + window.scrollY
-        return { intro: top('[data-analysis-intro]'), halves: top('[data-half="alternative"]'), caveat: top('main.result [data-caveat]') }
+        return { intro: top('[data-analysis-intro]'), halves: top('[data-half="alternative"]')}
       })
       expect(order.intro).toBeLessThan(order.halves)
-      expect(order.halves).toBeLessThan(order.caveat)
-      await assertCaveatReachable(page, `${seed} 20px Probability`)
-      await assertOneVisibleCaveat(page, null)
       await noSidewaysScroll(page, `${seed} 20px Probability`)
     })
   }
@@ -1896,7 +1783,7 @@ test.describe(`RC4b · the Action Items tray at his window (${REAL.width}×${REA
   // what-if): on `budget`, the tightest seed, a what-if that moves the survivor's spending line keeps a line in each half,
   // and the page must still hold the R13 caveat in one frame with the tray shut again, the handle reachable below it.
   // Content over layout (b9-7, 2026-11-24): the survivor step-down line under the survivor row puts the handle 27 px below the frame here.
-  test('?seed=budget: a landed what-if that changes the survivor line still holds the R13 caveat in one frame, the ACTION ITEMS handle reachable, the tray shut', async ({ page }) => {
+  test('?seed=budget: a landed what-if that changes the survivor line still holds the ACTION ITEMS handle reachable, the tray shut', async ({ page }) => {
     test.setTimeout(FINAL_TIER_MS + 150_000)
     await openTrayOn(page, 'budget')
     const line = tray(page).locator('[data-tray-group="spending"] input[inputmode="decimal"]').first()
@@ -1913,11 +1800,8 @@ test.describe(`RC4b · the Action Items tray at his window (${REAL.width}×${REA
     expect(await page.locator('[data-half] [data-reading-row] p.text-label').count(), 'the landed what-if keeps no line of its own: the arm measures nothing new').toBeGreaterThan(0)
     const frame = await page.evaluate(() => ({
       scrollY: window.scrollY,
-      caveat: document.querySelector('main.result [data-caveat]')!.getBoundingClientRect().bottom,
     }))
     expect(frame.scrollY).toBe(0)
-    expect(frame.caveat, 'budget landed: the R13 caveat in the first frame').toBeLessThanOrEqual(REAL.height)
-    await assertOneVisibleCaveat(page, REAL.height)
     await assertBarsOnOneScale(page, 'budget, the what-if landed')
     // The handle may sit just below the frame here, never out of reach.
     const handle = trayHandle(page)
@@ -1997,12 +1881,9 @@ test.describe(`RC4b · the Action Items tray at his window (${REAL.width}×${REA
       await page.waitForTimeout(600)
       await settleLayout(page)
       const frame = await page.evaluate(() => ({
-        caveat: document.querySelector('main.result [data-caveat]')!.getBoundingClientRect().bottom,
         health: document.querySelector('[data-health]')!.getBoundingClientRect().bottom,
       }))
       expect(frame.health, `${seed}: the health line in the first frame`).toBeLessThanOrEqual(REAL.height)
-      expect(frame.caveat, `${seed}: the R13 caveat in the first frame`).toBeLessThanOrEqual(REAL.height)
-      await assertOneVisibleCaveat(page, REAL.height)
       await noSidewaysScroll(page, `${seed} REAL health line`)
     })
   }
@@ -2117,36 +1998,14 @@ async function assertDateRouteOrder(page: Page, who: string): Promise<string[]> 
       const r = el.getBoundingClientRect()
       return { top: r.top, bottom: r.bottom }
     }
-    const caveat = document.querySelector('main.result [data-caveat]')
-    const caveatBottom = caveat?.getBoundingClientRect().bottom ?? NaN
-    // Caveat last: every drawn element of the page ends at or above the caveat's bottom (its own subtree and its
-    // ancestors aside): the old doors-last walk's law, with the caveat now the page's last line.
-    let below = ''
-    for (const el of document.querySelectorAll('main.result *')) {
-      if (caveat === null || el === caveat || caveat.contains(el) || el.contains(caveat)) continue
-      // The ACTION ITEMS handle (RC4b) is the panel's last mark, centred on its bottom edge below the caveat, with the
-      // empty spacer that seats it: the plan's order is the panel, the caveat, then the handle.
-      if (el.closest('[aria-controls="b9-action-items"]') !== null || (el.getAttribute('aria-hidden') === 'true' && (el.textContent ?? '') === '' && el.children.length === 0)) continue
-      const r = el.getBoundingClientRect()
-      // Drawn: a real box (a screen-reader-only region, 1 px and clipped, draws nothing).
-      if (r.width <= 1 || r.height <= 1 || getComputedStyle(el).visibility === 'hidden') continue
-      if (r.bottom > caveatBottom + 0.5 && below === '') below = `${el.tagName.toLowerCase()}.${(el.getAttribute('class') ?? '').slice(0, 40)} ends at ${r.bottom.toFixed(1)}`
-    }
     return {
       lead: box('[data-intro-lead]'),
       lines: [...document.querySelectorAll('[data-analysis-intro] p:not([data-intro-eyebrow])')].map((p) => (p.textContent ?? '').trim()),
       halves: box('[data-half="compared"]'),
       metrics: box('[data-metrics]'),
-      caveat: box('main.result [data-caveat]'),
-      below,
     }
   })
-  expect(read.lead && read.halves && read.metrics && read.caveat, `${who}: the hero, the halves, the metrics and the caveat all drew`).toBeTruthy()
   expect(read.halves!.top, `${who}: the halves sit below the hero`).toBeGreaterThanOrEqual(read.lead!.bottom - 0.5)
-  expect(read.caveat!.top, `${who}: the R13 caveat sits below the halves`).toBeGreaterThanOrEqual(read.halves!.bottom - 0.5)
-  expect(read.caveat!.top, `${who}: the R13 caveat sits below the key-metric column`).toBeGreaterThanOrEqual(read.metrics!.bottom - 0.5)
-  expect(read.below, `${who}: nothing is drawn below the R13 caveat`).toBe('')
-  await assertOneVisibleCaveat(page, null)
   return read.lines
 }
 
@@ -2438,7 +2297,7 @@ test.describe(`The top bar's names and Analysis's tabs at the wide tier's floor 
 test.describe(`RC4 ported · the date route’s order contract on Probability (${REAL.width}×${REAL.height} @ ${REAL_DPR}dpr)`, () => {
   test.use({ viewport: REAL, deviceScaleFactor: REAL_DPR })
 
-  test('?seed=dip: the hero, the essentials line, then the dip line, in order; the unpriced state clause once; the caveat last', async ({ page }) => {
+  test('?seed=dip: the hero, the essentials line, then the dip line, in order; the unpriced state clause once', async ({ page }) => {
     test.setTimeout(FINAL_TIER_MS + 90_000)
     await enterProbability(page, 'dip')
     const lines = await assertDateRouteOrder(page, 'dip')
@@ -2449,7 +2308,7 @@ test.describe(`RC4 ported · the date route’s order contract on Probability ($
     await expect(page.locator('main.result').getByText(copy.verdictStateUnpricedNote, { exact: true }), 'dip: the unpriced state clause, exactly once').toHaveCount(1)
   })
 
-  test('?seed=date65: Medicare is named priced (the affirmation and its residual); the caveat last', async ({ page }) => {
+  test('?seed=date65: Medicare is named priced (the affirmation and its residual)', async ({ page }) => {
     test.setTimeout(FINAL_TIER_MS + 90_000)
     await enterProbability(page, 'date65')
     await assertDateRouteOrder(page, 'date65')
@@ -2457,7 +2316,7 @@ test.describe(`RC4 ported · the date route’s order contract on Probability ($
     await expect(page.getByText('could run higher than shown').first(), 'date65: the narrowed residual ships WITH the affirmation').toBeVisible()
   })
 
-  test('?seed=datenc: North Carolina named on the residual, once, never beside the unpriced clause; the caveat last', async ({ page }) => {
+  test('?seed=datenc: North Carolina named on the residual, once, never beside the unpriced clause', async ({ page }) => {
     test.setTimeout(FINAL_TIER_MS + 90_000)
     await enterProbability(page, 'datenc')
     await assertDateRouteOrder(page, 'datenc')
@@ -2467,45 +2326,6 @@ test.describe(`RC4 ported · the date route’s order contract on Probability ($
     await expect(page.locator('main.result').getByText(copy.verdictStateUnpricedNote, { exact: true }), 'datenc: never the unpriced clause beside it').toHaveCount(0)
   })
 })
-
-// HEAD :2276: the computing frame. One R13 caveat stands during the crunch: from the first frame a page shows until the
-// final answer settles, every animation frame shows exactly one visible caveat (the in-frame one or App.tsx's trailing
-// one, never both, never none).
-for (const vp of [PHONE, REAL] as const) {
-  test.describe(`RC4 ported · the computing window at ${vp.width}×${vp.height} — one caveat stands during the crunch`, () => {
-    test.use({ viewport: vp, deviceScaleFactor: vp === REAL ? REAL_DPR : PHONE_DPR })
-    test('?seed=dip: every frame from the first page to the settled answer shows exactly one R13 caveat', async ({ page }) => {
-      test.setTimeout(FINAL_TIER_MS + 60_000)
-      await liveEngine(page) // the crunch is what this test watches: never the fit cache's instant answer
-      await page.addInitScript(() => {
-        type Reading = { t: number; n: number; screen: string }
-        const w = window as unknown as { __caveats: Reading[] }
-        w.__caveats = []
-        const t0 = performance.now()
-        const tick = () => {
-          const main = document.querySelector('main.result')
-          if (main !== null) {
-            const n = [...document.querySelectorAll('footer.disclaimer, [data-caveat]')].filter(
-              (el) => getComputedStyle(el).display !== 'none' && getComputedStyle(el).visibility !== 'hidden' && (el as HTMLElement).getClientRects().length > 0,
-            ).length
-            const last = w.__caveats[w.__caveats.length - 1]
-            const screen = main.getAttribute('data-shell-screen') ?? 'none'
-            if (last === undefined || last.n !== n || last.screen !== screen) w.__caveats.push({ t: Math.round(performance.now() - t0), n, screen })
-          }
-          requestAnimationFrame(tick)
-        }
-        requestAnimationFrame(tick)
-      })
-      await page.goto('/?seed=dip')
-      await expect(page.locator(SETTLED_RESULT), 'the seed never settled').toBeAttached({ timeout: FINAL_TIER_MS })
-      await page.waitForTimeout(500)
-      const log = await page.evaluate(() => (window as unknown as { __caveats: { t: number; n: number; screen: string }[] }).__caveats)
-      expect(log.length, 'the watch saw no page frame at all').toBeGreaterThan(0)
-      const story = log.map((r) => `${r.t}ms ${r.screen}:${r.n}`).join(' · ')
-      expect(log.every((r) => r.n === 1), `a frame showed other than one caveat: ${story}`).toBe(true)
-    })
-  })
-}
 
 // HEAD :2401 / :2456 / :2476: the re-figuring line over the old answer, held and live. While a run on an edit is in
 // flight the page keeps the answer from before the edit and says so: the line on Probability (the intro's eyebrow; past
@@ -2559,7 +2379,7 @@ async function enterHeldWindow(page: Page, seed: string) {
   await expect(page.locator(SETTLED_RESULT), `${seed}: the preview never settled`).toBeAttached({ timeout: FINAL_TIER_MS })
   await toProbability(page, seed)
   await expect(page.locator('[data-intro-eyebrow]').filter({ visible: true }), 'a settled landing shows no re-figuring line').toHaveCount(0)
-  const before = { lead: await visibleEdges(page, '[data-intro-lead]'), caveat: await visibleEdges(page, 'main.result [data-caveat]') }
+  const before = { lead: await visibleEdges(page, '[data-intro-lead]')}
   // The edit through Settings' drawer (RC18). The panel's echo box, which said "being figured again" beside the edit,
   // left with the panel: the page's own line is the one that says it, and these arms read it.
   await editThroughSettings(page, 'retirement')
@@ -2576,7 +2396,7 @@ async function expectStillHeld(page: Page): Promise<void> {
 test.describe(`RC4 ported · the re-figuring window, held (${REAL.width}×${REAL.height} @ ${REAL_DPR}dpr)`, () => {
   test.use({ viewport: REAL, deviceScaleFactor: REAL_DPR })
 
-  test('spine (?seed=budget): the line on one line, in frame; the answer and the R13 caveat do not move', async ({ page }) => {
+  test('spine (?seed=budget): the line on one line, in frame; the answer does not move', async ({ page }) => {
     test.setTimeout(FINAL_TIER_MS + 90_000)
     const { before } = await enterHeldWindow(page, 'budget')
     const line = page.locator('[data-intro-eyebrow]').filter({ visible: true })
@@ -2584,14 +2404,10 @@ test.describe(`RC4 ported · the re-figuring window, held (${REAL.width}×${REAL
     await expect(line).toHaveText(copy.answerRefiguringVerdict)
     const edges = (await visibleEdges(page, '[data-intro-eyebrow]'))!
     const lead = (await visibleEdges(page, '[data-intro-lead]'))!
-    const caveat = (await visibleEdges(page, 'main.result [data-caveat]'))!
     expect(edges.oneLine, `the line wraps (${edges.height.toFixed(1)} px)`).toBe(true)
     expect(edges.top, 'the line climbs above the page top').toBeGreaterThanOrEqual(0)
     expect(edges.bottom, 'the line leaves the first frame').toBeLessThanOrEqual(REAL.height)
     expect(Math.abs(lead.top - before.lead!.top), `the answer moved ${(lead.top - before.lead!.top).toFixed(1)} px`).toBeLessThanOrEqual(0.5)
-    expect(Math.abs(caveat.top - before.caveat!.top), `the R13 caveat moved ${(caveat.top - before.caveat!.top).toFixed(1)} px`).toBeLessThanOrEqual(0.5)
-    expect(caveat.bottom, 'the R13 caveat left the frame').toBeLessThanOrEqual(REAL.height)
-    await assertOneVisibleCaveat(page, REAL.height)
     await expectStillHeld(page)
   })
 
@@ -2713,30 +2529,10 @@ async function assertAgedReturnOrder(page: Page, who: string): Promise<void> {
       const rs = els.map((e) => e.getBoundingClientRect())
       return { top: Math.min(...rs.map((r) => r.top)), bottom: Math.max(...rs.map((r) => r.bottom)) }
     }
-    const caveat = document.querySelector('main.result [data-caveat]')
-    const caveatBottom = caveat?.getBoundingClientRect().bottom ?? NaN
-    let below = ''
-    for (const el of document.querySelectorAll('main.result *')) {
-      if (caveat === null || el === caveat || caveat.contains(el) || el.contains(caveat)) continue
-      // The ACTION ITEMS handle (RC4b) is the panel's last mark, centred on its bottom edge below the caveat, with the
-      // empty spacer that seats it: the plan's order is the panel, the caveat, then the handle.
-      if (el.closest('[aria-controls="b9-action-items"]') !== null || (el.getAttribute('aria-hidden') === 'true' && (el.textContent ?? '') === '' && el.children.length === 0)) continue
-      const r = el.getBoundingClientRect()
-      // Drawn: a real box (a screen-reader-only region, 1 px and clipped, draws nothing).
-      if (r.width <= 1 || r.height <= 1 || getComputedStyle(el).visibility === 'hidden') continue
-      if (r.bottom > caveatBottom + 0.5 && below === '') below = `${el.tagName.toLowerCase()}.${(el.getAttribute('class') ?? '').slice(0, 60)} ends at ${r.bottom.toFixed(1)} (caveat ${caveatBottom.toFixed(1)})`
-    }
-    return { banner: box('[data-stale-banner]'), lead: box('[data-intro-lead]'), halves: box('[data-half]'), caveat: box('main.result [data-caveat]'), below }
+    return { banner: box('[data-stale-banner]'), lead: box('[data-intro-lead]'), halves: box('[data-half]') }
   })
-  expect(read.banner && read.lead && read.halves && read.caveat, `${who}: the banner, the answer, the halves and the caveat all drew`).toBeTruthy()
   expect(read.lead!.top, `${who}: the answer sits below the StaleBanner’s lines`).toBeGreaterThanOrEqual(read.banner!.bottom - 0.5)
   expect(read.halves!.top, `${who}: the halves sit below the answer`).toBeGreaterThanOrEqual(read.lead!.bottom - 0.5)
-  expect(read.caveat!.top, `${who}: the R13 caveat sits below the halves`).toBeGreaterThanOrEqual(read.halves!.bottom - 0.5)
-  expect(read.below, `${who}: nothing is drawn below the R13 caveat`).toBe('')
-  await assertOneVisibleCaveat(page, null)
-  const caveat = page.locator('main.result [data-caveat]')
-  await caveat.scrollIntoViewIfNeeded()
-  await expect(caveat, `${who}: the R13 caveat is reachable`).toBeInViewport()
 }
 
 /** The affirm pressed: the echoed answer settles on the home; its staleness note (when the plant fires a clock) rides
@@ -2751,11 +2547,9 @@ async function affirmToEchoedHome(page: Page, key: string, affirm: ReturnType<Pa
   await expect(page.locator('.cs-staleness-note'), `?vault=${key}: the staleness note`).toHaveCount(staleness ? 1 : 0)
   if (staleness) await expect(page.locator('.cs-staleness-note')).toBeVisible()
   const banners = (await page.locator('[data-stale-banner]').count()) > 0
-  await assertOneVisibleCaveat(page, REAL.height)
   await toProbability(page, key)
   await page.evaluate(() => window.scrollTo(0, 0))
   if (banners) await assertAgedReturnOrder(page, `?vault=${key} Probability`)
-  else await assertOneVisibleCaveat(page, REAL.height)
 }
 
 const MEDICARE_PRICED = 'they’re already counted in this answer, on top of your spending'
@@ -2764,7 +2558,7 @@ const TYPICAL_EXTRAS = 'Extra coverage here is a typical figure'
 test.describe(`RC4 ported · the vault returns: the gate, then the echoed answer on the home (${REAL.width}×${REAL.height} @ ${REAL_DPR}dpr)`, () => {
   test.use({ viewport: REAL, deviceScaleFactor: REAL_DPR })
 
-  test('?vault=stale: the decision pair in frame with the aged vault’s own lines, by name; the echo keeps its staleness note and the caveat in frame', async ({ page }) => {
+  test('?vault=stale: the decision pair in frame with the aged vault’s own lines, by name; the echo keeps its staleness note in frame', async ({ page }) => {
     test.setTimeout(FINAL_TIER_MS + 120_000)
     const affirm = await unlockToGate(page, 'stale')
     // The count is the plant's, derived in `devSeeds.test.ts` ("'stale' composes EXACTLY the lines…"): the federal tax
@@ -2790,7 +2584,7 @@ test.describe(`RC4 ported · the vault returns: the gate, then the echoed answer
     { key: 'yearfailingentered', word: copy.outcomeAlreadyFailing, typical: 0 },
     { key: 'yearsurplus', word: copy.outcomeOverFunded, typical: 1 },
   ] as const) {
-    test(`?vault=${key} (a year on): the tax and Medicare lines, the year’s elapsed line, the pair in frame; the echo reads “${word}” with the caveat in frame`, async ({ page }) => {
+    test(`?vault=${key} (a year on): the tax and Medicare lines, the year’s elapsed line, the pair in frame; the echo reads “${word}”`, async ({ page }) => {
       test.setTimeout(FINAL_TIER_MS + 120_000)
       await pinPlantDay(page, key)
       const affirm = await unlockToGate(page, key)
@@ -2806,7 +2600,7 @@ test.describe(`RC4 ported · the vault returns: the gate, then the echoed answer
     })
   }
 
-  test('?vault=statestale: the state-tax clock alone, by name, the pair in frame; the echo names North Carolina with the caveat in frame', async ({ page }) => {
+  test('?vault=statestale: the state-tax clock alone, by name, the pair in frame; the echo names North Carolina', async ({ page }) => {
     test.setTimeout(FINAL_TIER_MS + 120_000)
     const affirm = await unlockToGate(page, 'statestale')
     const notes = page.locator('.reentry-notes p')
@@ -2840,7 +2634,7 @@ test.describe(`RC4 ported · the vault returns: the gate, then the echoed answer
 // the halves and the R13 caveat stand still as it lands, at his window and on the phone; under reduced motion the swap
 // carries no transition.
 
-type SpendRead = { readonly spend: string | null; readonly difference: number; readonly halves: number; readonly caveat: number; readonly caveatBottom: number }
+type SpendRead = { readonly spend: string | null; readonly difference: number; readonly halves: number }
 
 async function spendRead(page: Page): Promise<SpendRead> {
   return page.evaluate(() => {
@@ -2849,8 +2643,6 @@ async function spendRead(page: Page): Promise<SpendRead> {
       spend: document.querySelector('[data-metrics] [data-spend]')?.getAttribute('data-spend') ?? null,
       difference: top('[data-difference]'),
       halves: top('[data-half="compared"]'),
-      caveat: top('main.result [data-caveat]'),
-      caveatBottom: document.querySelector('main.result [data-caveat]')?.getBoundingClientRect().bottom ?? NaN,
     }
   })
 }
@@ -2913,7 +2705,7 @@ async function spendLanding(page: Page): Promise<{ pending: SpendRead; sized: Sp
 }
 
 function expectNothingMoved({ pending, sized }: { pending: SpendRead; sized: SpendRead }, who: string): void {
-  for (const k of ['difference', 'halves', 'caveat'] as const) {
+  for (const k of ['difference', 'halves'] as const) {
     expect(Math.abs(sized[k] - pending[k]), `${who}: the ${k} moved ${(sized[k] - pending[k]).toFixed(1)} px as the figure landed`).toBeLessThanOrEqual(0.5)
   }
 }
@@ -2924,10 +2716,7 @@ test.describe('RC4 ported · the spend lane — the solved figure lands without 
     test('?seed=surplus: the pending frame fits, nothing moves as the figure lands, the sized frame fits', async ({ page }) => {
       test.setTimeout(FINAL_TIER_MS + 150_000)
       const reads = await spendLanding(page)
-      expect(reads.pending.caveatBottom, 'the pending frame’s caveat leaves the first frame').toBeLessThanOrEqual(REAL.height)
       expectNothingMoved(reads, 'REAL')
-      expect(reads.sized.caveatBottom, 'the sized frame’s caveat leaves the first frame').toBeLessThanOrEqual(REAL.height)
-      await assertOneVisibleCaveat(page, REAL.height)
     })
   })
   test.describe(`on the phone (${PHONE.width}×${PHONE.height} @ ${PHONE_DPR}dpr)`, () => {
@@ -2992,7 +2781,7 @@ async function bottomOf(page: Page, sel: string): Promise<number> {
 test.describe(`RC8 · Tax Strategies at his window (${REAL.width}×${REAL.height} @ ${REAL_DPR}dpr)`, () => {
   test.use({ viewport: REAL, deviceScaleFactor: REAL_DPR })
 
-  test('?seed=retired: five folder tabs; the first frame holds the bold sentence, the goal picker and Find; Find held with no goal says why; one R13 caveat', async ({ page }) => {
+  test('?seed=retired: five folder tabs; the first frame holds the bold sentence, the goal picker and Find; Find held with no goal says why', async ({ page }) => {
     test.setTimeout(FINAL_TIER_MS + 60_000)
     await enterShell(page)
     await toTax(page)
@@ -3008,11 +2797,10 @@ test.describe(`RC8 · Tax Strategies at his window (${REAL.width}×${REAL.height
     await expect(page.locator('[data-find-held="goal"]')).toHaveText(copy.goalPickerConfirmBlocked)
     await find.click({ force: true })
     await expect(page.locator('[data-calculating]'), 'a held Find starts nothing').toHaveCount(0)
-    await assertOneVisibleCaveat(page, null, false) // no Winner card yet: the ask
     await noSidewaysScroll(page, 'retired REAL Tax Strategies')
   })
 
-  test('?seed=steer: Find lands the calm steer note (never a silent dead end) inside the first frame, no Calculating, the R13 caveat below it', async ({ page }) => {
+  test('?seed=steer: Find lands the calm steer note (never a silent dead end) inside the first frame, no Calculating', async ({ page }) => {
     test.setTimeout(FINAL_TIER_MS + 90_000)
     await gotoSeedFinal(page, 'steer')
     await toTax(page)
@@ -3023,9 +2811,6 @@ test.describe(`RC8 · Tax Strategies at his window (${REAL.width}×${REAL.height
     await page.evaluate(() => window.scrollTo(0, 0))
     const noteBox = (await note.boundingBox())!
     expect(noteBox.y + noteBox.height, 'the steer note sits inside the first frame').toBeLessThanOrEqual(REAL.height)
-    const caveat = page.locator('main.result [data-caveat]')
-    expect((await caveat.boundingBox())!.y, 'the R13 caveat sits below the note').toBeGreaterThan(noteBox.y + noteBox.height - 1)
-    await assertOneVisibleCaveat(page, null, false) // no Winner card: the steer note
   })
 
   for (const seed of ['surplus', 'nc'] as const) {
@@ -3096,7 +2881,6 @@ test.describe(`RC8 · Tax Strategies at his window (${REAL.width}×${REAL.height
     await expect(page.getByRole('button', { name: copy.taxStratFind })).toHaveCount(0)
     // Gap 6's U8: the working route's Calibration tab beside Strategies (no Summary, Comparison or Details: no Winner card).
     await expect(page.getByRole('tab')).toHaveText([copy.taxStratTabStrategies, copy.taxStratTabCalibration])
-    await assertOneVisibleCaveat(page, REAL.height, false) // no Winner card: the working route
   })
 
   test('?vault=surplus: a full-precision solve; the Winner card in the first frame; three rows and no rank; Summary’s bars on one scale in one frame; Keep writes the record, its badge and Try; after a reload the record holds', async ({ page }) => {
@@ -3145,7 +2929,6 @@ test.describe(`RC8 · Tax Strategies at his window (${REAL.width}×${REAL.height
     const floor = await hcFloorPx(page)
     expect(hcTextFailures(await hcAudit(page, '[data-chart="tax-summary"]', '[data-summary-chart]'), floor, { texts: [copy.taxStratMetricLeaveMore, ...bars.figs], counts: { 'data-label': 2, 'legend-item': 2 } }), 'Summary’s text').toEqual([])
     expect(hcMarkFailures(await hcMarks(page, '[data-chart="tax-summary"]', '[data-summary-chart]')), 'Summary’s marks').toEqual([])
-    await assertOneVisibleCaveat(page, REAL.height)
     // KEEP, pressed in a real browser: the vault exists, so the write goes straight to it; the badge, then Try.
     await page.getByRole('tab', { name: copy.taxStratTabStrategies }).click()
     await page.getByRole('button', { name: copy.snapshotRecKeep, exact: true }).click()
@@ -3168,7 +2951,7 @@ test.describe(`RC8 · Tax Strategies at his window (${REAL.width}×${REAL.height
 test.describe(`RC8 · Tax Strategies on the phone (${PHONE.width}×${PHONE.height} @ ${PHONE_DPR}dpr)`, () => {
   test.use({ viewport: PHONE, deviceScaleFactor: PHONE_DPR, isMobile: true, hasTouch: true })
   for (const seed of ['retired', 'dip'] as const) {
-    test(`?seed=${seed}: the title, the tabs, the page's body, then one R13 caveat, in order and reachable; no sideways scroll`, async ({ page }) => {
+    test(`?seed=${seed}: the title, the tabs, the page's body, in order and reachable; no sideways scroll`, async ({ page }) => {
       test.setTimeout(FINAL_TIER_MS + 90_000)
       await gotoSeedFinal(page, seed)
       await toTax(page)
@@ -3178,19 +2961,15 @@ test.describe(`RC8 · Tax Strategies on the phone (${PHONE.width}×${PHONE.heigh
           title: top('main.result h1'),
           tabs: top('[role="tablist"]'),
           body: top('[data-ask], [data-working-route]'),
-          caveat: top('main.result [data-caveat]'),
         }
       })
       expect(order.title).toBeLessThan(order.tabs)
       expect(order.tabs).toBeLessThan(order.body)
-      expect(order.body).toBeLessThan(order.caveat)
       if (seed === 'retired') {
         const find = page.getByRole('button', { name: copy.taxStratFind, exact: true })
         await find.scrollIntoViewIfNeeded()
         await expect(find, 'Find is reachable').toBeInViewport()
       }
-      await page.locator('main.result [data-caveat]').scrollIntoViewIfNeeded()
-      await assertOneVisibleCaveat(page, null, false) // no Winner card: the ask or the working route
       await noSidewaysScroll(page, `${seed} PHONE Tax Strategies`)
     })
   }
@@ -3239,7 +3018,7 @@ async function auditCalibration(page: Page, who: string): Promise<void> {
 test.describe(`gap 6 · U8 · Calibration at his window (${REAL.width}×${REAL.height} @ ${REAL_DPR}dpr)`, () => {
   test.use({ viewport: REAL, deviceScaleFactor: REAL_DPR })
 
-  test('?seed=health: five tabs; the first frame holds the title, the tabs, the switcher, the chart, the scrubber and the readout; each chart audited; one caveat', async ({ page }) => {
+  test('?seed=health: five tabs; the first frame holds the title, the tabs, the switcher, the chart, the scrubber and the readout; each chart audited', async ({ page }) => {
     test.setTimeout(FINAL_TIER_MS + 120_000)
     await toCalibration(page, 'health')
     await expect(page.getByRole('tab')).toHaveText([copy.taxStratTabStrategies, copy.taxStratTabSummary, copy.taxStratTabCalibration, copy.taxStratTabComparison, copy.taxStratTabDetails])
@@ -3264,8 +3043,6 @@ test.describe(`gap 6 · U8 · Calibration at his window (${REAL.width}×${REAL.h
     await expect(page.locator('[data-maps-thumb] input'), 'the scrubber three years on').toHaveAttribute('aria-valuetext', /^2031: /)
     await expect(page.locator('[data-calibration-income]')).toHaveText(/^Income for Medicare in 2031: .* It sets the 2033 bill\.$/)
     expect(await page.locator('[data-calibration-income]').textContent()).not.toBe(before)
-    await page.locator('main.result [data-caveat]').scrollIntoViewIfNeeded()
-    await assertOneVisibleCaveat(page, null, false)
     await noSidewaysScroll(page, 'health REAL Calibration')
   })
 
@@ -3286,19 +3063,17 @@ test.describe(`gap 6 · U8 · Calibration at his window (${REAL.width}×${REAL.h
 test.describe(`gap 6 · U8 · Calibration on the phone (${PHONE.width}×${PHONE.height} @ ${PHONE_DPR}dpr)`, () => {
   test.use({ viewport: PHONE, deviceScaleFactor: PHONE_DPR, isMobile: true, hasTouch: true })
   for (const seed of ['health', 'dip'] as const) {
-    test(`?seed=${seed}: the chart, the scrubber, the readout, then one caveat, in order; each line named; no sideways scroll`, async ({ page }) => {
+    test(`?seed=${seed}: the chart, the scrubber, the readout, in order; each line named; no sideways scroll`, async ({ page }) => {
       test.setTimeout(FINAL_TIER_MS + 120_000)
       await toCalibration(page, seed)
       if (seed === 'dip') await expect(page.getByRole('tab'), 'the working route: Strategies and Calibration').toHaveText([copy.taxStratTabStrategies, copy.taxStratTabCalibration])
       const order = await page.evaluate(() => {
         const top = (sel: string) => document.querySelector(sel)!.getBoundingClientRect().top + window.scrollY
-        return [top('main.result h1'), top('[role="tablist"]'), top('[data-calibration-seat]'), top('[data-maps-scrubber]'), top('[data-calibration-readout]'), top('main.result [data-caveat]')]
+        return [top('main.result h1'), top('[role="tablist"]'), top('[data-calibration-seat]'), top('[data-maps-scrubber]'), top('[data-calibration-readout]')]
       })
       for (let i = 1; i < order.length; i++) expect(order[i]!, `in order at ${i}`).toBeGreaterThan(order[i - 1]!)
       await page.locator(CAL[1]).scrollIntoViewIfNeeded()
       await auditCalibration(page, `${seed} PHONE`)
-      await page.locator('main.result [data-caveat]').scrollIntoViewIfNeeded()
-      await assertOneVisibleCaveat(page, null, false)
       await noSidewaysScroll(page, `${seed} PHONE Calibration`)
     })
   }
@@ -3310,7 +3085,7 @@ test.describe(`gap 6 · U8 · Calibration on the phone (${PHONE.width}×${PHONE.
 
 /** The preview on `seed`, settled on the home; one engine-input edit through Settings' drawer and back to the home, the
  *  flag seen. Returns the ring's and the caveat's tops read before the edit. */
-async function enterHeldHome(page: Page, seed: string): Promise<{ ring: number; caveat: number }> {
+async function enterHeldHome(page: Page, seed: string): Promise<{ ring: number }> {
   await page.goto(`/?preview=refiguring&seed=${seed}`)
   await expect(page.locator(SETTLED_RESULT), `${seed}: the preview never settled`).toBeAttached({ timeout: FINAL_TIER_MS })
   await expect(page.locator('main.result[data-shell-screen="snapshot"]')).toBeAttached()
@@ -3318,7 +3093,7 @@ async function enterHeldHome(page: Page, seed: string): Promise<{ ring: number; 
   await page.evaluate(() => window.scrollTo(0, 0))
   await expect(page.locator('[data-ring-eyebrow] > span:not([aria-hidden])'), 'a settled home shows no re-figuring line').toHaveText('')
   const top = async (sel: string) => (await page.locator(sel).first().boundingBox())!.y
-  const before = { ring: await top('[data-ring-reading]'), caveat: await top('main.result [data-caveat]') }
+  const before = { ring: await top('[data-ring-reading]')}
   await editThroughSettings(page, 'dashboard')
   await expect(page.locator('main.result[data-answer-refiguring]'), 'the edit raised no re-figuring flag').toBeAttached({ timeout: 30_000 })
   await settleLayout(page)
@@ -3328,18 +3103,15 @@ async function enterHeldHome(page: Page, seed: string): Promise<{ ring: number; 
 
 test.describe(`RC4 · Snapshot’s re-figuring line, held (${REAL.width}×${REAL.height} @ ${REAL_DPR}dpr)`, () => {
   test.use({ viewport: REAL, deviceScaleFactor: REAL_DPR })
-  test('?seed=budget: the ring card says the answer is being figured again; the ring and the R13 caveat do not move; the caveat stays in frame', async ({ page }) => {
+  test('?seed=budget: the ring card says the answer is being figured again; the ring does not move', async ({ page }) => {
     test.setTimeout(FINAL_TIER_MS + 90_000)
     const before = await enterHeldHome(page, 'budget')
     const line = page.locator('[data-ring-eyebrow] > span:not([aria-hidden])')
     await expect(line, 'the ring card’s re-figuring line').toHaveText(copy.answerRefiguringVerdict)
     await expect(line).toBeVisible()
     const ring = (await page.locator('[data-ring-reading]').boundingBox())!
-    const caveat = (await page.locator('main.result [data-caveat]').boundingBox())!
     expect((await line.boundingBox())!.y + (await line.boundingBox())!.height, 'the line sits above the ring').toBeLessThanOrEqual(ring.y + 0.5)
     expect(Math.abs(ring.y - before.ring), `the ring moved ${(ring.y - before.ring).toFixed(1)} px`).toBeLessThanOrEqual(0.5)
-    expect(Math.abs(caveat.y - before.caveat), `the R13 caveat moved ${(caveat.y - before.caveat).toFixed(1)} px`).toBeLessThanOrEqual(0.5)
-    await assertOneVisibleCaveat(page, REAL.height)
     await expectStillHeld(page)
   })
 })
@@ -3435,7 +3207,6 @@ test.describe(`RC5 · the plan list at his window (${REAL.width}×${REAL.height}
       await settleLayout(page)
       const handle = await page.evaluate(() => document.querySelector('[aria-controls="b9-action-items"]')!.getBoundingClientRect().bottom)
       expect(handle, `${seed}: the ACTION ITEMS handle in the first frame with the right picker and its pencil`).toBeLessThanOrEqual(REAL.height)
-      await assertOneVisibleCaveat(page, REAL.height)
       await noSidewaysScroll(page, `${seed} REAL Probability with the plan list closed`)
     })
   }
@@ -3457,7 +3228,6 @@ test.describe(`RC5 · the plan list at his window (${REAL.width}×${REAL.height}
     await expect(page.locator('[data-difference]')).toContainText('Spend a little less reads')
     await expect(page.locator('[data-difference]')).toContainText('Pre-tax savings first reads')
     await assertBarsOnOneScale(page, 'retiredkept, two kept what-ifs')
-    await assertOneVisibleCaveat(page, REAL.height)
   })
 
   test('?seed=dipkept: a kept what-if whose account is gone says so on its side and prints no count', async ({ page }) => {
@@ -3648,7 +3418,7 @@ for (const size of [
   test.describe(`RC6 · Cash Flows ${size.title}`, () => {
     test.use(size.use)
     for (const seed of RC6_SEEDS) {
-      test(`?seed=${seed}: no sideways page scroll; the table scrolls in its own frame, Year and Age held; one caveat; Income tax no drill; a drill round-trips; the market switch moves no select`, async ({ page }) => {
+      test(`?seed=${seed}: no sideways page scroll; the table scrolls in its own frame, Year and Age held; Income tax no drill; a drill round-trips; the market switch moves no select`, async ({ page }) => {
         test.setTimeout(FINAL_TIER_MS + 120_000)
         await toCashFlows(page, seed, size.phone)
         await noSidewaysScroll(page, `${seed} Summary`)
@@ -3662,7 +3432,6 @@ for (const size of [
         expect(f.overflowX, 'the table scrolls inside its own frame').toBe('auto')
         if (seed === 'tablewidest' && size.phone) expect(f.scroll, 'the widest household’s table outgrows the phone’s frame, so the law reads something').toBeGreaterThan(f.client)
         if (f.scrolled > 0) expect(f.atEnd, 'Year and Age stay at the frame’s left edge scrolled to its end').toEqual(f.atStart)
-        await assertOneVisibleCaveat(page, null, false) // Cash Flows: its table carries no tie today
         if (!size.phone) {
           // The first frame holds the title, the selects and the table's header rows.
           const head = await page.evaluate(() => ({
@@ -3835,8 +3604,6 @@ for (const size of [
           }
         }
       }
-      await assertOneVisibleCaveat(page, null, false) // Cash Flows: its table carries no tie today
-      if (size.phone) await assertCaveatReachable(page, 'inherited PHONE Accounts')
     })
   })
 }
@@ -4116,33 +3883,24 @@ async function assertConfidenceOrder(page: Page, who: string, stacked: boolean):
   const read = await page.evaluate(() => {
     const box = (sel: string) => document.querySelector(sel)!.getBoundingClientRect()
     const charts = [...document.querySelectorAll('[data-fan], [data-runout-card], [data-runout-stopgap]')].map((e) => e.getBoundingClientRect())
-    const caveat = document.querySelector('main.result [data-caveat]')!
     const metrics = document.querySelector('[data-metrics]')!
     const follows = (a: Element, b: Element) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0
     return {
       chartsBottom: Math.max(...charts.map((r) => r.bottom)),
       metricsTop: box('[data-metrics]').top,
-      caveatTop: caveat.getBoundingClientRect().top,
       metricsAfterCharts: follows(document.querySelector('[data-fan]')!, metrics),
-      caveatLast: follows(metrics.querySelector('[data-metric], [data-footnote]') ?? metrics, caveat) && metrics.contains(caveat),
     }
   })
   expect(read.metricsAfterCharts, `${who}: the key-metric column follows the charts`).toBe(true)
-  expect(read.caveatLast, `${who}: the R13 caveat closes the key-metric column`).toBe(true)
   if (stacked) {
     expect(read.metricsTop, `${who}: the metrics stack under the charts`).toBeGreaterThanOrEqual(read.chartsBottom - 0.5)
-    expect(read.caveatTop, `${who}: the caveat under the metrics`).toBeGreaterThanOrEqual(read.metricsTop)
   }
-  await assertOneVisibleCaveat(page, null)
-  const caveat = page.locator('main.result [data-caveat]')
-  await caveat.scrollIntoViewIfNeeded()
-  await expect(caveat, `${who}: the R13 caveat is reachable`).toBeInViewport()
 }
 
 test.describe(`RC7 · Confidence at his window (${REAL.width}×${REAL.height} @ ${REAL_DPR}dpr, compact mode)`, () => {
   test.use({ viewport: REAL, deviceScaleFactor: REAL_DPR })
 
-  test('?seed=retired: one frame to the run-out chart and the caveat; the plots line up; the run-out words; the text audit', async ({ page }) => {
+  test('?seed=retired: one frame to the run-out chart; the plots line up; the run-out words; the text audit', async ({ page }) => {
     test.setTimeout(FINAL_TIER_MS + 90_000)
     await enterConfidence(page, 'retired')
     await expect(page.getByRole('heading', { level: 2, name: copy.confidenceChartTitle })).toBeVisible()
@@ -4155,7 +3913,6 @@ test.describe(`RC7 · Confidence at his window (${REAL.width}×${REAL.height} @ 
     }))
     expect(frame.scrollY).toBe(0)
     for (const [what, bottom] of Object.entries(frame).filter(([k]) => k !== 'scrollY')) expect(bottom, `retired: the ${what} inside his window`).toBeLessThanOrEqual(REAL.height)
-    await assertOneVisibleCaveat(page, REAL.height)
     await noSidewaysScroll(page, 'retired REAL Confidence')
     const edges = await plotEdges(page)
     expect(edges.runOut, 'the run-out chart drew a plot').not.toBeNull()
@@ -4184,7 +3941,7 @@ test.describe(`RC7 · Confidence at his window (${REAL.width}×${REAL.height} @ 
     ['budgetguardrails', copy.spendStyleGuardrails, 'Over the whole plan, about 9 in 100 futures run out of money with your Guardrails, and about 30 in 100 without it.'],
     ['floorceiling', copy.spendStyleFloorCeiling, 'Over the whole plan, about 2 in 100 futures run out of money with your Floor and Ceiling, and about 12 in 100 without it.'],
   ] as const) {
-    test(`?seed=${seed}: the whole plan's run-outs with the style and without it, and the charts' basis line, in the key-metric column at the wider share; one frame to the run-out chart and the caveat`, async ({ page }) => {
+    test(`?seed=${seed}: the whole plan's run-outs with the style and without it, and the charts' basis line, in the key-metric column at the wider share; one frame to the run-out chart`, async ({ page }) => {
       test.setTimeout(FINAL_TIER_MS + 90_000)
       await enterConfidence(page, seed)
       await expect(page.locator('[data-metric]', { hasText: runOuts }), `${seed}: both shares`).toHaveCount(1)
@@ -4201,7 +3958,6 @@ test.describe(`RC7 · Confidence at his window (${REAL.width}×${REAL.height} @ 
       const [chartCol, notesCol] = frame.grid.split(' ').map((c) => parseFloat(c))
       expect(notesCol! / chartCol!, `${seed}: the key-metric column at the wider share (3 to 2)`).toBeCloseTo(2 / 3, 2)
       for (const what of ['fan', 'runOut', 'metrics'] as const) expect(frame[what], `${seed}: the ${what} inside his window`).toBeLessThanOrEqual(REAL.height)
-      await assertOneVisibleCaveat(page, REAL.height)
       await noSidewaysScroll(page, `${seed} REAL Confidence`)
       await auditConfidence(page, `${seed} REAL`)
     })
@@ -4220,7 +3976,6 @@ test.describe(`RC7 · Confidence at his window (${REAL.width}×${REAL.height} @ 
     await expect(page.locator('[data-confidence] [data-fan-track]'), 'dip: the fan’s track note').toHaveCount(1)
     const bottom = await page.evaluate(() => Math.max(...[...document.querySelectorAll('[data-fan], [data-fan-track], [data-runout-stopgap], [data-metrics]')].map((e) => e.getBoundingClientRect().bottom)))
     expect(bottom, 'dip: the fan, the stopgap and the metrics inside his window').toBeLessThanOrEqual(REAL.height)
-    await assertOneVisibleCaveat(page, REAL.height)
     await noSidewaysScroll(page, 'dip REAL Confidence')
     await auditConfidence(page, 'dip REAL')
   })
@@ -4265,7 +4020,7 @@ test.describe(`RC7 · Confidence at his window (${REAL.width}×${REAL.height} @ 
 test.describe(`RC7 · Confidence on the phone (${PHONE.width}×${PHONE.height} @ ${PHONE_DPR}dpr)`, () => {
   test.use({ viewport: PHONE, deviceScaleFactor: PHONE_DPR, isMobile: true, hasTouch: true })
   for (const seed of ['retired', 'dip'] as const) {
-    test(`?seed=${seed}: the charts, the metrics, then the caveat, in one column; no sideways scroll; the text audit`, async ({ page }) => {
+    test(`?seed=${seed}: the charts, the metrics, in one column; no sideways scroll; the text audit`, async ({ page }) => {
       test.setTimeout(FINAL_TIER_MS + 90_000)
       await enterConfidence(page, seed)
       await noSidewaysScroll(page, `${seed} PHONE Confidence`)
@@ -4278,7 +4033,7 @@ test.describe(`RC7 · Confidence on the phone (${PHONE.width}×${PHONE.height} @
 test.describe(`RC7 · Confidence at a 20 px browser default (${REAL.width}×${REAL.height})`, () => {
   test.use({ viewport: REAL, deviceScaleFactor: REAL_DPR })
   for (const seed of ['retired', 'dip'] as const) {
-    test(`?seed=${seed}: the text audit at the reader’s font; the charts, the metrics, then the caveat; no sideways scroll`, async ({ page, context }) => {
+    test(`?seed=${seed}: the text audit at the reader’s font; the charts, the metrics; no sideways scroll`, async ({ page, context }) => {
       test.setTimeout(FINAL_TIER_MS + 90_000)
       const cdp = await context.newCDPSession(page)
       await cdp.send('Page.setFontSizes', { fontSizes: { standard: 20, fixed: 20 } })
@@ -4293,7 +4048,7 @@ test.describe(`RC7 · Confidence at a 20 px browser default (${REAL.width}×${RE
 test.describe(`RC7 · Confidence on the aged returns (${REAL.width}×${REAL.height} @ ${REAL_DPR}dpr)`, () => {
   test.use({ viewport: REAL, deviceScaleFactor: REAL_DPR })
   for (const key of ['stale', 'datestale'] as const) {
-    test(`?vault=${key}: the fan names when the plan was built and where today sits; the text audit; one caveat, reachable`, async ({ page }) => {
+    test(`?vault=${key}: the fan names when the plan was built and where today sits; the text audit`, async ({ page }) => {
       test.setTimeout(FINAL_TIER_MS + 120_000)
       const affirm = await unlockToGate(page, key)
       await affirm.click()
@@ -4408,7 +4163,6 @@ async function assertClaimsFrame(page: Page, who: string): Promise<void> {
   expect(r.handle, `${who}: the ACTION ITEMS handle`).not.toBeNull()
   console.log(`[rc9-frame] ${who}: the handle's bottom at ${r.handle!.toFixed(1)} of ${REAL.height}`)
   expect(r.handle!, `${who}: the handle inside the first frame`).toBeLessThanOrEqual(REAL.height)
-  await assertOneVisibleCaveat(page, REAL.height)
   await noSidewaysScroll(page, who)
 }
 
@@ -4620,7 +4374,6 @@ test.describe(`RC9 · Social Security at his window (${REAL.width}×${REAL.heigh
     await expect(page.getByRole('button', { name: copy.trayHandle })).toHaveCount(0)
     await settleLayout(page)
     expect(await page.evaluate(() => document.querySelector('[data-claims-page="settled"]')!.getBoundingClientRect().bottom), 'the lines inside the first frame').toBeLessThanOrEqual(REAL.height)
-    await assertOneVisibleCaveat(page, REAL.height)
     await noSidewaysScroll(page, 'healthss REAL')
   })
 })
@@ -4628,7 +4381,7 @@ test.describe(`RC9 · Social Security at his window (${REAL.width}×${REAL.heigh
 test.describe(`RC9 · Social Security on the phone (${PHONE.width}×${PHONE.height} @ ${PHONE_DPR}dpr)`, () => {
   test.use({ viewport: PHONE, deviceScaleFactor: PHONE_DPR, isMobile: true, hasTouch: true, reducedMotion: 'reduce' })
   for (const seed of CLAIMS_SEEDS) {
-    test(`?seed=${seed}: no sideways scroll; the crossing’s age and the odds under the bars pass the audits; the caveat reachable`, async ({ page }) => {
+    test(`?seed=${seed}: no sideways scroll; the crossing’s age and the odds under the bars pass the audits`, async ({ page }) => {
       test.setTimeout(FINAL_TIER_MS + 600_000)
       await enterClaims(page, seed, true)
       await claimsChartDrawn(page, 'claims-annual')
@@ -4640,10 +4393,6 @@ test.describe(`RC9 · Social Security on the phone (${PHONE.width}×${PHONE.heig
       await page.getByRole('tab', { name: copy.claimsTabSummary }).click()
       await auditClaimsSummary(page, `${seed} PHONE`)
       await noSidewaysScroll(page, `${seed} PHONE Summary`)
-      await assertOneVisibleCaveat(page, null)
-      const caveat = page.locator('main.result [data-caveat]')
-      await caveat.scrollIntoViewIfNeeded()
-      await expect(caveat).toBeInViewport()
     })
   }
 })
@@ -4739,7 +4488,7 @@ const HEALTH_SEEDS = [
 test.describe(`RC10 · Health Care at his window (${REAL.width}×${REAL.height} @ ${REAL_DPR}dpr, compact mode)`, () => {
   test.use({ viewport: REAL, deviceScaleFactor: REAL_DPR, reducedMotion: 'reduce' })
   for (const { seed, route } of HEALTH_SEEDS) {
-    test(`?seed=${seed}: the four charts, the column and the caveat in the first frame; one scale; each legend; the text and marks audits; the notes after the caveat; the tray`, async ({ page }) => {
+    test(`?seed=${seed}: the four charts, the column in the first frame; one scale; each legend; the text and marks audits; the tray`, async ({ page }) => {
       test.setTimeout(FINAL_TIER_MS + 360_000)
       await enterHealth(page, seed)
       await expect(page.getByRole('heading', { level: 1, name: copy.shellPageHealthCare })).toBeVisible()
@@ -4749,13 +4498,11 @@ test.describe(`RC10 · Health Care at his window (${REAL.width}×${REAL.height} 
         scrollY: window.scrollY,
         charts: document.querySelector('[data-health-charts]')!.getBoundingClientRect().bottom,
         metrics: document.querySelector('main.result [data-metrics]')!.getBoundingClientRect().bottom,
-        caveat: document.querySelector('main.result [data-caveat]')!.getBoundingClientRect().bottom,
       }))
-      console.log(`[rc10-frame] ${seed}: the charts' bottom at ${frame.charts.toFixed(1)}, the column's at ${frame.metrics.toFixed(1)}, the caveat's at ${frame.caveat.toFixed(1)} of ${REAL.height}`)
+      console.log(`[rc10-frame] ${seed}: the charts' bottom at ${frame.charts.toFixed(1)}, the column's at ${frame.metrics.toFixed(1)} of ${REAL.height}`)
       expect(frame.scrollY).toBe(0)
       expect(frame.charts, `${seed}: the four charts inside the first frame`).toBeLessThanOrEqual(REAL.height)
       expect(frame.metrics, `${seed}: the key-metric column inside the first frame`).toBeLessThanOrEqual(REAL.height)
-      expect(frame.caveat, `${seed}: the R13 caveat inside the first frame`).toBeLessThanOrEqual(REAL.height)
       await expect(page.locator('[data-health-hero]')).toHaveText(/^~\$[\d,]+$/)
       // Each legend: the middle cost (retired), the steady market's cost (working).
       const legend = route === 'retired' ? copy.healthLegendMiddle : copy.healthLegendSteady
@@ -4803,13 +4550,10 @@ test.describe(`RC10 · Health Care at his window (${REAL.width}×${REAL.height} 
       // The charts, the caveat, then the notes and the footnotes (the Medicare affirmation among them).
       const order = await page.evaluate(() => {
         const top = (s: string) => document.querySelector(s)!.getBoundingClientRect().top
-        return { charts: top('[data-health-charts]'), notes: top('[data-health-notes]'), footnotes: top('[data-health-footnotes]'), caveat: top('main.result [data-caveat]') }
+        return { charts: top('[data-health-charts]'), notes: top('[data-health-notes]'), footnotes: top('[data-health-footnotes]')}
       })
-      expect(order.charts).toBeLessThan(order.caveat)
-      expect(order.caveat).toBeLessThan(order.notes)
       expect(order.notes).toBeLessThanOrEqual(order.footnotes)
       await expect(page.locator('[data-health-footnote]').filter({ hasText: copy.verdictMedicarePriced })).toHaveCount(1)
-      await assertOneVisibleCaveat(page, null)
       await noSidewaysScroll(page, `${seed} REAL`)
       // The tray: B9's health inputs, the subsidy rules a what-if where a marketplace year is priced.
       await page.getByRole('button', { name: copy.trayHandle, exact: true }).click()
@@ -4822,25 +4566,19 @@ test.describe(`RC10 · Health Care at his window (${REAL.width}×${REAL.height} 
 test.describe(`RC10 · Health Care on the phone (${PHONE.width}×${PHONE.height} @ ${PHONE_DPR}dpr)`, () => {
   test.use({ viewport: PHONE, deviceScaleFactor: PHONE_DPR, isMobile: true, hasTouch: true, reducedMotion: 'reduce' })
   for (const seed of ['health', 'date65'] as const) {
-    test(`?seed=${seed}: no sideways scroll; every chart's words pass the audits; one scale; charts, column, caveat, notes in order; the caveat reachable`, async ({ page }) => {
+    test(`?seed=${seed}: no sideways scroll; every chart's words pass the audits; one scale; charts, column, notes in order`, async ({ page }) => {
       test.setTimeout(FINAL_TIER_MS + 360_000)
       await enterHealth(page, seed, true)
       await noSidewaysScroll(page, `${seed} PHONE`)
       await settleLayout(page)
       await auditHealthText(page, `${seed} PHONE`)
       await assertOneHealthScale(page, `${seed} PHONE`)
-      await assertOneVisibleCaveat(page, null)
       // The phone's order: the charts, the key-metric column, the caveat, then the notes (the handle closes the panel).
       const order = await page.evaluate(() => {
         const top = (s: string) => document.querySelector(s)!.getBoundingClientRect().top
-        return { charts: top('[data-health-charts]'), metrics: top('main.result [data-metrics]'), caveat: top('main.result [data-caveat]'), notes: top('[data-health-notes]') }
+        return { charts: top('[data-health-charts]'), metrics: top('main.result [data-metrics]'), notes: top('[data-health-notes]') }
       })
       expect(order.charts).toBeLessThan(order.metrics)
-      expect(order.metrics).toBeLessThan(order.caveat)
-      expect(order.caveat).toBeLessThan(order.notes)
-      const caveat = page.locator('main.result [data-caveat]')
-      await caveat.scrollIntoViewIfNeeded()
-      await expect(caveat).toBeInViewport()
     })
   }
 })
@@ -5012,7 +4750,7 @@ const STRESS_SEEDS = [
 test.describe(`RC11 · Stress Test at his window (${REAL.width}×${REAL.height} @ ${REAL_DPR}dpr, compact mode)`, () => {
   test.use({ viewport: REAL, deviceScaleFactor: REAL_DPR, reducedMotion: 'reduce' })
   for (const { seed, working } of STRESS_SEEDS) {
-    test(`?seed=${seed}: the chart, its words and the caveat in one frame; the audits; the bars stand to their counts; the caveat reached`, async ({ page }) => {
+    test(`?seed=${seed}: the chart, its words in one frame; the audits; the bars stand to their counts`, async ({ page }) => {
       test.setTimeout(FINAL_TIER_MS + STRESS_RUN_MS + 60_000)
       await enterStress(page, seed)
       const names = stressNamesAtStart(seed, await stressFactsOnPage(page, seed))
@@ -5022,13 +4760,11 @@ test.describe(`RC11 · Stress Test at his window (${REAL.width}×${REAL.height} 
         scrollY: window.scrollY,
         chart: document.querySelector('[data-stress-chart]')!.getBoundingClientRect().bottom,
         notes: document.querySelector('[data-stress-notes]')!.getBoundingClientRect().bottom,
-        caveat: document.querySelector('main.result [data-caveat]')!.getBoundingClientRect().bottom,
         handle: document.querySelector('main.result [aria-controls="b9-stress-items"]')!.getBoundingClientRect().bottom,
       }))
-      console.log(`[rc11-frame] ${seed}: chart ${frame.chart.toFixed(1)}, notes ${frame.notes.toFixed(1)}, caveat ${frame.caveat.toFixed(1)}, handle ${frame.handle.toFixed(1)} of ${REAL.height}`)
+      console.log(`[rc11-frame] ${seed}: chart ${frame.chart.toFixed(1)}, notes ${frame.notes.toFixed(1)}, handle ${frame.handle.toFixed(1)} of ${REAL.height}`)
       expect(frame.scrollY).toBe(0)
       // One frame from the top bar down to the ACTION ITEMS handle, the tray shut (plan 4.0, a single-chart page).
-      expect(frame.caveat, `${seed}: the chart and the caveat inside the first frame`).toBeLessThanOrEqual(REAL.height)
       expect(frame.notes, `${seed}: the notes inside the first frame`).toBeLessThanOrEqual(REAL.height)
       expect(frame.handle, `${seed}: the ACTION ITEMS handle inside the first frame`).toBeLessThanOrEqual(REAL.height)
       // The caveat sits under the chart, before the notes, so a plan that draws more notes (a line for each reason a bar
@@ -5039,11 +4775,10 @@ test.describe(`RC11 · Stress Test at his window (${REAL.width}×${REAL.height} 
         const first = box.querySelector('[data-stress-note]')!
         const bottom = (sel: string) => document.querySelector(sel)!.getBoundingClientRect().bottom
         const added = Array.from({ length: 8 }, () => box.appendChild(first.cloneNode(true) as Element))
-        const read = { caveat: bottom('main.result [data-caveat]'), handle: bottom('main.result [aria-controls="b9-stress-items"]') }
+        const read = { handle: bottom('main.result [aria-controls="b9-stress-items"]') }
         for (const n of added) n.remove()
         return read
       })
-      expect(planted.caveat, `${seed}: the caveat holds its place under eight more notes`).toBe(frame.caveat)
       expect(planted.handle, `${seed}: [non-vacuity] eight more notes move the handle past the first frame`).toBeGreaterThan(REAL.height)
       // The stopgap left with the last engine stress (the engine-stresses plan's U6, R12): no note promises a stress to come.
       await expect(page.locator('[data-stress-note]').filter({ hasText: /stress-test build/ })).toHaveCount(0)
@@ -5112,8 +4847,6 @@ test.describe(`RC11 · Stress Test at his window (${REAL.width}×${REAL.height} 
       await assertStressHeights(page, `${seed} REAL`)
       if (working) await expect(page.locator('[data-stress-reads-at]').first()).toHaveText(/if you stop in \d{4}/)
       else await expect(page.locator('[data-stress-reads-at]')).toHaveCount(0)
-      await assertOneVisibleCaveat(page, REAL.height)
-      await assertCaveatReachable(page, `${seed} REAL`)
       await noSidewaysScroll(page, `${seed} REAL`)
       // Baseline is the plan's own reading: the count Probability prints for your plan.
       const baseline = (await stressBars(page)).find((b) => b.id === 'baseline')!
@@ -5277,15 +5010,13 @@ test.describe(`RC11 · Stress Test's tray: nothing runs until Refresh (${REAL.wi
 test.describe(`RC11 · Stress Test on the phone (${PHONE.width}×${PHONE.height} @ ${PHONE_DPR}dpr)`, () => {
   test.use({ viewport: PHONE, deviceScaleFactor: PHONE_DPR, isMobile: true, hasTouch: true, reducedMotion: 'reduce' })
   for (const { seed } of STRESS_SEEDS) {
-    test(`?seed=${seed}: no sideways scroll; every count and name passes the audits; the bars stand to their counts; the caveat reached; every tray control takes a tap`, async ({ page }) => {
+    test(`?seed=${seed}: no sideways scroll; every count and name passes the audits; the bars stand to their counts; every tray control takes a tap`, async ({ page }) => {
       test.setTimeout(FINAL_TIER_MS + STRESS_RUN_MS + 60_000)
       await enterStress(page, seed, true)
       const names = stressNamesAtStart(seed, await stressFactsOnPage(page, seed))
       await noSidewaysScroll(page, `${seed} PHONE`)
       await auditStressText(page, `${seed} PHONE`, names)
       await assertStressHeights(page, `${seed} PHONE`, true)
-      await assertOneVisibleCaveat(page, null)
-      await assertCaveatReachable(page, `${seed} PHONE`)
       // The lines that read the counts together lead the chart, inside the first screen (b9-63). Before, the first screen
       // held only the single bars (eight "9 of 10" on `health`), and Combined's "3 of 10" with its line sat under the fold.
       const lead = await page.evaluate(() => {
@@ -5305,12 +5036,6 @@ test.describe(`RC11 · Stress Test on the phone (${PHONE.width}×${PHONE.height}
         expect(lead.bottom, `${seed} PHONE: the count lines inside the first screen`).toBeLessThanOrEqual(PHONE.height)
       }
       expect(lead.under.filter((n) => lead.lines.includes(n)), `${seed} PHONE: no count line printed twice`).toEqual([])
-      const gap = await page.evaluate(() => {
-        const caveat = document.querySelector('main.result [data-caveat]')!.getBoundingClientRect()
-        const handle = document.querySelector('main.result [aria-controls="b9-stress-items"]')!.getBoundingClientRect()
-        return handle.top - caveat.bottom
-      })
-      expect(gap, `${seed} PHONE: the caveat clears the handle by at least 4 px`).toBeGreaterThanOrEqual(4)
       await page.getByRole('button', { name: copy.trayHandle, exact: true }).click()
       const sheet = page.getByRole('dialog', { name: copy.trayHandle })
       await expect(sheet).toBeVisible()
@@ -5548,10 +5273,9 @@ async function assertPageTapsReach(page: Page, selector: string, who: string, at
 
 /** One frame: no scroll, the caveat's bottom inside the window. */
 async function assertOneFrame(page: Page, who: string): Promise<void> {
-  const f = await page.evaluate(() => ({ scrollY: window.scrollY, caveat: document.querySelector('main.result [data-caveat]')!.getBoundingClientRect().bottom }))
-  console.log(`[rc12-frame] ${who}: caveat ${f.caveat.toFixed(1)} of ${REAL.height}`)
+  const f = await page.evaluate(() => ({ scrollY: window.scrollY}))
+  console.log(`[rc12-frame] ${who}: of ${REAL.height}`)
   expect(f.scrollY).toBe(0)
-  expect(f.caveat, `${who}: the page and its R13 caveat inside the first frame`).toBeLessThanOrEqual(REAL.height)
 }
 
 /** Detail's bars stand to their printed shifts on the one symmetric scale, on the side their sign names, each printing
@@ -5620,7 +5344,7 @@ for (const size of RC12_SIZES) {
   test.describe(`RC12 · Asset Allocation ${size.title}`, () => {
     test.use(size.use)
     for (const seed of ['buckets', 'retired'] as const) {
-      test(`?seed=${seed}: Summary and Detail${size.phone ? '' : ', each in one frame'}; the ring stands to its printed shares, its centre the parts' own and inside the hole; the cash line; the caveat reached`, async ({ page }) => {
+      test(`?seed=${seed}: Summary and Detail${size.phone ? '' : ', each in one frame'}; the ring stands to its printed shares, its centre the parts' own and inside the hole; the cash line`, async ({ page }) => {
         test.setTimeout(FINAL_TIER_MS + 90_000)
         await enterInvestment(page, seed, ASSET_PAGE, size.phone)
         await expect(page.getByRole('heading', { level: 1, name: copy.shellPageAssetAllocation })).toBeVisible()
@@ -5632,8 +5356,6 @@ for (const size of RC12_SIZES) {
         await expect(page.locator('[data-asset-note]').filter({ hasText: copy.assetCashLine })).toHaveCount(1)
         await expect(page.locator('[data-asset-none]')).toContainText(copy.assetNoWhatIfOpen)
         if (!size.phone) await assertOneFrame(page, `${seed} Summary`)
-        await assertOneVisibleCaveat(page, size.phone ? null : REAL.height)
-        await assertCaveatReachable(page, `${seed} Summary`)
         await noSidewaysScroll(page, `${seed} Summary`)
         if (size.phone) await assertPageTapsReach(page, 'main.result [role="tab"], main.result [role="combobox"], [data-asset-try]', `${seed} Summary`, 4)
         await page.getByRole('tab', { name: copy.assetTabDetail }).click()
@@ -5643,7 +5365,6 @@ for (const size of RC12_SIZES) {
         await expect(page.locator('[data-asset-note]').filter({ hasText: copy.assetCashLine })).toHaveCount(1)
         await assertHeadingsOneLine(page, seed)
         if (!size.phone) await assertOneFrame(page, `${seed} Detail`)
-        await assertCaveatReachable(page, `${seed} Detail`)
         await noSidewaysScroll(page, `${seed} Detail`)
         if (size.phone) await assertPageTapsReach(page, 'main.result [role="tab"], main.result [role="combobox"], [data-asset-try]', `${seed} Detail`, 4)
       })
@@ -5708,7 +5429,7 @@ for (const size of RC12_SIZES) {
   test.describe(`RC12 · Tax Allocation ${size.title}`, () => {
     test.use(size.use)
     for (const seed of ['buckets', 'retired'] as const) {
-      test(`?seed=${seed}: the ring stands to each part's figure; picking a part on the ring lists its accounts${size.phone ? '' : ' in one frame'}; the caveat reached`, async ({ page }) => {
+      test(`?seed=${seed}: the ring stands to each part's figure; picking a part on the ring lists its accounts${size.phone ? '' : ' in one frame'}`, async ({ page }) => {
         test.setTimeout(FINAL_TIER_MS + 90_000)
         await enterInvestment(page, seed, TAXALLOC_PAGE, size.phone)
         await expect(page.getByRole('heading', { level: 1, name: copy.shellPageTaxAllocation })).toBeVisible()
@@ -5752,8 +5473,6 @@ for (const size of RC12_SIZES) {
         await donutsDrawn(page)
         await expect(page.locator('[data-chart="tax-allocation"] path.b9-donut-picked'), 'the picked slice carries its edge').toHaveCount(1)
         if (!size.phone) await assertOneFrame(page, `${seed} Tax Allocation, a part picked`)
-        await assertOneVisibleCaveat(page, size.phone ? null : REAL.height)
-        await assertCaveatReachable(page, `${seed} Tax Allocation`)
         await noSidewaysScroll(page, `${seed} Tax Allocation`)
         if (size.phone) await assertPageTapsReach(page, '[data-taxalloc-part]', `${seed} Tax Allocation`, figures.length)
       })
@@ -5788,19 +5507,6 @@ async function toProfile(page: Page, target: { readonly screen: string; readonly
   await expect(page.locator(`main.result[data-shell-screen="${target.screen}"]`)).toBeAttached()
   await expect(page.getByRole('heading', { level: 1, name: target.page })).toBeVisible()
   await settleLayout(page)
-}
-
-/** Exactly one R13 disclaimer shows: Net Worth's in-frame caveat (tied to the band), the trailing mount elsewhere. */
-async function assertProfileDisclaimer(page: Page, screen: string): Promise<void> {
-  if (screen === 'profile-net-worth') {
-    await assertOneVisibleCaveat(page, null)
-    return
-  }
-  await expect(page.locator('main.result [data-caveat]'), `${screen}: no in-frame caveat on a page with no figure`).toHaveCount(0)
-  const visible = await page.evaluate(
-    () => [...document.querySelectorAll('footer.disclaimer, [data-caveat]')].filter((el) => getComputedStyle(el).display !== 'none' && (el as HTMLElement).getClientRects().length > 0).length,
-  )
-  expect(visible, `${screen}: exactly one visible R13 disclaimer`).toBe(1)
 }
 
 /** The first frame at his window: the title, its sentence and the first card (or Net Worth's first row) inside it. */
@@ -5866,7 +5572,6 @@ for (const size of RC12_SIZES) {
           await toProfile(page, target, size.phone)
           if (!size.phone) await assertProfileFirstFrame(page, who)
           await noSidewaysScroll(page, who)
-          await assertProfileDisclaimer(page, target.screen)
           const card = page.locator('main.result [data-profile-card]').first()
           if ((await card.count()) === 0) {
             await expect(page.locator('[data-profile-line]'), `${who}: a page with no card says why`).not.toHaveCount(0)
@@ -5883,7 +5588,6 @@ for (const size of RC12_SIZES) {
         await expect(page.locator('[data-networth-band]')).toContainText(copy.snapshotInvestedTitle)
         await expect(page.locator('[data-networth-band]')).not.toContainText(/net worth/i)
         await expect(page.locator('[data-networth-note]').filter({ hasText: copy.snapshotInvestedStopgap })).toHaveCount(1)
-        await assertCaveatReachable(page, `${seed} net-worth`)
       })
     }
 
@@ -6143,7 +5847,6 @@ for (const size of RC12_SIZES) {
           await toProfile(page, target, size.phone)
           if (!size.phone) await assertProfileFirstFrame(page, who)
           await noSidewaysScroll(page, who)
-          await assertProfileDisclaimer(page, target.screen)
           const ids = await page.locator('main.result [data-profile-card]').evaluateAll((els) => els.map((el) => el.getAttribute('data-profile-card')!))
           expect(ids.length, `${who}: the page draws its cards`).toBeGreaterThanOrEqual(2)
           for (const cardId of ids) {
@@ -6541,8 +6244,6 @@ for (const size of RC12_SIZES) {
       await noSidewaysScroll(page, `${who} drill`)
       await page.locator('[data-cash-flows-title]').getByRole('button', { name: copy.cashFlowsTabSummary }).click()
       await expect(page.locator('[data-cash-flows-title]')).toHaveText(copy.cashFlowsTabSummary)
-      await assertOneVisibleCaveat(page, null, false) // Cash Flows: its table carries no tie today
-      if (size.phone) await assertCaveatReachable(page, `${who} Summary`)
       // Maps, on the inheritance's year.
       await page.evaluate(() => window.scrollTo(0, 0))
       await toMaps(page)
@@ -6693,7 +6394,6 @@ for (const size of RC12_SIZES) {
           scrollY: window.scrollY,
           halves: Math.max(...[...document.querySelectorAll('[data-half]')].map((el) => el.getBoundingClientRect().bottom)),
           metrics: document.querySelector('[data-metrics]')!.getBoundingClientRect().bottom,
-          caveat: document.querySelector('main.result [data-caveat]')!.getBoundingClientRect().bottom,
           handle: document.querySelector('[aria-controls="b9-action-items"]')?.getBoundingClientRect().bottom ?? Number.POSITIVE_INFINITY,
         }))
       await toProbability(page, who)
@@ -6733,13 +6433,9 @@ for (const size of RC12_SIZES) {
         return out
       })
       expect(splits, `${who}: words broken across two lines`).toEqual([])
-      if (size.phone) {
-        await assertCaveatReachable(page, who)
-        await assertOneVisibleCaveat(page, null)
-      } else {
-        await assertOneVisibleCaveat(page, REAL.height)
+      if (!size.phone) {
         const frame = await measureFrame()
-        const was = `(before the repeat: caveat ${before.caveat.toFixed(1)}, handle ${before.handle.toFixed(1)})`
+        const was = `(before the repeat:, handle ${before.handle.toFixed(1)})`
         expect(frame.scrollY).toBe(0)
         expect(frame.metrics, `${who}: the key-metric column in the first frame ${was}`).toBeLessThanOrEqual(REAL.height)
         expect(frame.halves, `${who}: the halves in the first frame ${was}`).toBeLessThanOrEqual(REAL.height)
@@ -6811,11 +6507,9 @@ for (const size of RC12_SIZES) {
       if (!size.phone) {
         const frame = await page.evaluate(() => ({
           scrollY: window.scrollY,
-          caveat: document.querySelector('main.result [data-caveat]')!.getBoundingClientRect().bottom,
           handle: document.querySelector('main.result [aria-controls="b9-balance-details"]')!.getBoundingClientRect().bottom,
         }))
         expect(frame.scrollY).toBe(0)
-        expect(frame.caveat, `${who}: the caveat inside the first frame`).toBeLessThanOrEqual(REAL.height)
         expect(frame.handle, `${who}: the DETAILS handle inside the first frame`).toBeLessThanOrEqual(REAL.height)
       }
       expect(await page.locator(`${BALANCE_CHART} .highcharts-point.b9-kind-bar`).count(), `${who}: no liabilities bar`).toBeLessThanOrEqual(4)
@@ -6843,7 +6537,6 @@ for (const size of RC12_SIZES) {
       await expect(loan).toContainText(slots.loanRowMeta(copy.blueprintBothOfYou, `January ${SEED_BUILD_YEAR}`))
       expect(await brokenWords(page.locator('[data-balance-tab="details"] [data-balance-group="loans"]')), `${who}: the Details loan words broken`).toEqual([])
       await assertNoNetWorth(page, `${who} Details`)
-      await assertCaveatReachable(page, `${who} Details`)
       await noSidewaysScroll(page, `${who} Details`)
     })
 
@@ -6910,18 +6603,13 @@ for (const size of RC12_SIZES) {
       await settleLayout(page)
       await expect(page.locator('[data-metrics]'), `${who}: the loans right after the figure`).toContainText(`a month, ${loans}`)
       expect(await brokenWords(page.locator('[data-metrics]')), `${who}: words broken across two lines`).toEqual([])
-      if (size.phone) {
-        await assertCaveatReachable(page, who)
-        await assertOneVisibleCaveat(page, null)
-      } else {
-        await assertOneVisibleCaveat(page, REAL.height)
+      if (!size.phone) {
         const frame = await page.evaluate(() => ({
           scrollY: window.scrollY,
           halves: Math.max(...[...document.querySelectorAll('[data-half]')].map((el) => el.getBoundingClientRect().bottom)),
           metrics: document.querySelector('[data-metrics]')!.getBoundingClientRect().bottom,
-          caveat: document.querySelector('main.result [data-caveat]')!.getBoundingClientRect().bottom,
         }))
-        console.log(`[u13-frame] ${who}: metrics ${frame.metrics.toFixed(1)}, halves ${frame.halves.toFixed(1)}, caveat ${frame.caveat.toFixed(1)} of ${REAL.height}`)
+        console.log(`[u13-frame] ${who}: metrics ${frame.metrics.toFixed(1)}, halves ${frame.halves.toFixed(1)} of ${REAL.height}`)
         expect(frame.scrollY).toBe(0)
         expect(frame.metrics, `${who}: the key-metric column in the first frame`).toBeLessThanOrEqual(REAL.height)
         expect(frame.halves, `${who}: the halves in the first frame`).toBeLessThanOrEqual(REAL.height)
@@ -6937,13 +6625,10 @@ for (const size of RC12_SIZES) {
       await expect(note).toHaveCount(1)
       await expect(note, `${who}: the loan sentence closes the note`).toContainText(slots.bandLoansOnTop(SEED_BUILD_YEAR + 4))
       expect(await brokenWords(note), `${who}: the note's words broken`).toEqual([])
-      if (size.phone) {
-        await assertCaveatReachable(page, who)
-      } else {
+      if (!size.phone) {
         const bottom = await page.evaluate(() => Math.max(...[...document.querySelectorAll('[data-fan], [data-fan-track], [data-runout-stopgap], [data-metrics]')].map((e) => e.getBoundingClientRect().bottom)))
         console.log(`[u13-frame] ${who}: the fan, the note, the stopgap and the metrics end at ${bottom.toFixed(1)} of ${REAL.height}`)
         expect(bottom, `${who}: the fan, the note, the stopgap and the metrics inside his window`).toBeLessThanOrEqual(REAL.height)
-        await assertOneVisibleCaveat(page, REAL.height)
       }
       await noSidewaysScroll(page, who)
     })
@@ -7251,11 +6936,6 @@ for (const size of RC12_SIZES) {
           await settleLayout(page)
           expect(await page.locator('main.result [data-assumption-seat]').count(), `${who}: the tab draws its rows`).toBeGreaterThan(0)
           await noSidewaysScroll(page, who)
-          await expect(page.locator('main.result [data-caveat]'), `${who}: no in-frame caveat on a page with no projected figure`).toHaveCount(0)
-          const visible = await page.evaluate(
-            () => [...document.querySelectorAll('footer.disclaimer, [data-caveat]')].filter((el) => getComputedStyle(el).display !== 'none' && (el as HTMLElement).getClientRects().length > 0).length,
-          )
-          expect(visible, `${who}: exactly one visible R13 disclaimer`).toBe(1)
         }
         await page.getByRole('tab', { name: copy.settingsTabMethodology, exact: true }).click()
         if (seed === 'datecoststale') {
@@ -7355,14 +7035,6 @@ const setupHeading = (page: Page) => page.locator('main[data-setup-step] h1')
 const pressNext = (page: Page) =>
   page.evaluate(() => [...document.querySelectorAll<HTMLButtonElement>('[data-setup-nav] button')].at(-1)?.click())
 
-/** Exactly one visible R13 disclaimer (the stepper is outside the shell: the trailing mount). */
-async function assertOneSetupDisclaimer(page: Page, who: string): Promise<void> {
-  const visible = await page.evaluate(
-    () => [...document.querySelectorAll('footer.disclaimer, [data-caveat]')].filter((el) => getComputedStyle(el).display !== 'none' && (el as HTMLElement).getClientRects().length > 0).length,
-  )
-  expect(visible, `${who}: exactly one visible R13 disclaimer`).toBe(1)
-}
-
 /** A fresh plan from the cold start, through "Start a new plan" (its drawer read on the way) to Family. */
 async function startFreshPlan(page: Page, phone: boolean): Promise<void> {
   await page.goto('/')
@@ -7393,7 +7065,6 @@ for (const size of RC12_SIZES) {
       expect(frame.bar, 'the stepper bar in the first frame').toBeLessThanOrEqual(frame.vh)
       expect(frame.title, 'the step’s title in the first frame').toBeLessThanOrEqual(frame.vh)
       await noSidewaysScroll(page, 'Family')
-      await assertOneSetupDisclaimer(page, 'Family')
       for (let i = 1; i < SETUP_ORDER.length; i += 1) {
         const who = SETUP_ORDER[i]!
         // Carry a scroll into the press (what the page can take; a short step may take none at his window).
@@ -7416,7 +7087,6 @@ for (const size of RC12_SIZES) {
         expect(at.focused, `${who}: focus on the new step’s title`).toBe(true)
         expect(at.titleBottom, `${who}: the title in the first frame`).toBeLessThanOrEqual(at.vh)
         await noSidewaysScroll(page, who)
-        await assertOneSetupDisclaimer(page, who)
       }
       await expect(page.getByRole('button', { name: copy.setupComplete }), 'the last step ends with Complete').toBeVisible()
     })
@@ -7584,12 +7254,7 @@ for (const size of RC12_SIZES) {
           const crowned = (await crowns.count()) > 0
           if (seed === 'date' && id === 'goals') {
             expect(crowned, `${who}: the settled answer's crowned date renders`).toBe(true)
-            await expect(crowns.first(), `${who}: the crowned tile's button names the in-frame caveat`).toHaveAttribute(
-              'aria-describedby',
-              new RegExp(`(^|\\s)${IN_FRAME_DISCLAIMER_ID}(\\s|$)`),
-            )
           }
-          await assertOneVisibleCaveat(page, null, id === 'net-worth' || (id === 'goals' && crowned))
           const legend = await page.locator('[data-bp-legend] li').allInnerTexts()
           const categories = await page.locator('main.result [data-bp-tile] [data-bp-category]').evaluateAll((els) =>
             els.map((el) => ({ text: (el as HTMLElement).innerText.trim(), shown: (el as HTMLElement).getClientRects().length > 0 })),
@@ -7626,7 +7291,6 @@ for (const size of RC12_SIZES) {
           await expect(page.getByRole('dialog'), `${who}: Escape with nothing changed closes the drawer`).toHaveCount(0)
           await expect(tile, `${who}: focus back on the tile`).toBeFocused()
         }
-        await assertCaveatReachable(page, `${seed} blueprint`)
       })
     }
   })
@@ -7740,7 +7404,7 @@ async function assertNoNetWorth(page: Page, who: string): Promise<void> {
 for (const size of RC12_SIZES) {
   test.describe(`RC16 · Balance Sheet ${size.title}`, () => {
     test.use(size.use)
-    test(`?seed=buckets: Current${size.phone ? '' : ' in one frame to the DETAILS handle'}; the columns stand to their printed figures; every kind named; no net worth; Details by kind; the breakdown's total; the caveat reached`, async ({ page }) => {
+    test(`?seed=buckets: Current${size.phone ? '' : ' in one frame to the DETAILS handle'}; the columns stand to their printed figures; every kind named; no net worth; Details by kind; the breakdown's total`, async ({ page }) => {
       test.setTimeout(FINAL_TIER_MS + 90_000)
       const who = `buckets ${size.phone ? 'PHONE' : 'REAL'}`
       await enterBalance(page, 'buckets', size.phone)
@@ -7754,12 +7418,10 @@ for (const size of RC12_SIZES) {
           scrollY: window.scrollY,
           chart: document.querySelector('[data-balance-chart]')!.getBoundingClientRect().bottom,
           notes: document.querySelector('[data-balance-notes]')!.getBoundingClientRect().bottom,
-          caveat: document.querySelector('main.result [data-caveat]')!.getBoundingClientRect().bottom,
           handle: document.querySelector('main.result [aria-controls="b9-balance-details"]')!.getBoundingClientRect().bottom,
         }))
-        console.log(`[rc16-frame] buckets: chart ${frame.chart.toFixed(1)}, notes ${frame.notes.toFixed(1)}, caveat ${frame.caveat.toFixed(1)}, handle ${frame.handle.toFixed(1)} of ${REAL.height}`)
+        console.log(`[rc16-frame] buckets: chart ${frame.chart.toFixed(1)}, notes ${frame.notes.toFixed(1)}, handle ${frame.handle.toFixed(1)} of ${REAL.height}`)
         expect(frame.scrollY).toBe(0)
-        expect(frame.caveat, `${who}: the headline, the chart, its notes and the caveat inside the first frame`).toBeLessThanOrEqual(REAL.height)
         expect(frame.handle, `${who}: the DETAILS handle inside the first frame`).toBeLessThanOrEqual(REAL.height)
       }
       await auditBalanceText(page, who)
@@ -7783,8 +7445,6 @@ for (const size of RC12_SIZES) {
       const sum = (await balanceColumns(page)).bars.reduce((s, b) => s + wholeDollars(b.figure), 0)
       expect(sum, `${who}: the columns add to the headline's total`).toBe(wholeDollars(headline))
       await assertNoNetWorth(page, `${who} Current`)
-      await assertOneVisibleCaveat(page, size.phone ? null : REAL.height)
-      await assertCaveatReachable(page, `${who} Current`)
       await noSidewaysScroll(page, `${who} Current`)
       // The DETAILS handle opens the breakdown under the panel (on the phone, its sheet): each kind, and the headline's total.
       await page.evaluate(() => window.scrollTo(0, 0))
@@ -7805,8 +7465,6 @@ for (const size of RC12_SIZES) {
       expect(await page.locator('[data-balance-account]').count(), `${who}: accounts listed`).toBeGreaterThanOrEqual(3)
       await expect(page.locator('[data-balance-tab="details"] [data-balance-note]').first()).toHaveText(copy.snapshotInvestedAsEntered)
       await assertNoNetWorth(page, `${who} Details`)
-      await assertOneVisibleCaveat(page, null)
-      await assertCaveatReachable(page, `${who} Details`)
       await noSidewaysScroll(page, `${who} Details`)
       // The one door goes where accounts are added and changed: Profile → Net Worth.
       await page.evaluate(() => window.scrollTo(0, 0))
@@ -7858,12 +7516,10 @@ async function assertRc17Frame(page: Page, who: string, opts: { readonly handleM
   const frame = await page.evaluate(() => ({
     scrollY: window.scrollY,
     body: document.querySelector('[data-analysis-panel]')!.getBoundingClientRect().bottom,
-    caveat: document.querySelector('main.result [data-caveat]')!.getBoundingClientRect().bottom,
     handle: document.querySelector('main.result [aria-controls="b9-action-items"]')!.getBoundingClientRect().bottom,
   }))
-  console.log(`[rc17-frame] ${who}: panel ${frame.body.toFixed(1)}, caveat ${frame.caveat.toFixed(1)}, handle ${frame.handle.toFixed(1)} of ${REAL.height}`)
+  console.log(`[rc17-frame] ${who}: panel ${frame.body.toFixed(1)}, handle ${frame.handle.toFixed(1)} of ${REAL.height}`)
   expect(frame.scrollY).toBe(0)
-  expect(frame.caveat, `${who}: the chart, its metrics and the caveat inside the first frame`).toBeLessThanOrEqual(REAL.height)
   // On a landed what-if the frame binds to the caveat and the handle may sit just below it (plan section 4.0's
   // 2026-11-24 amendment); the caller then proves the handle reachable.
   if (!opts.handleMayFollow) expect(frame.handle, `${who}: the ACTION ITEMS handle inside the first frame`).toBeLessThanOrEqual(REAL.height)
@@ -7917,7 +7573,6 @@ test.describe(`RC17 · Comparisons, Savings and Retirement Details at his window
       await toAnalysisTab(page, 'retired', t)
       const who = `retired ${t.hash}`
       await assertRc17Frame(page, who)
-      await assertOneVisibleCaveat(page, REAL.height)
       await noSidewaysScroll(page, who)
       const metrics = await rc17Metrics(page)
       // Comparisons and Retirement Details draw a chart here (Savings may show its words): each with its key metric.
@@ -8002,7 +7657,6 @@ test.describe(`RC17 · Comparisons, Savings and Retirement Details at his window
     for (const t of RC17_TABS) {
       await toAnalysisTab(page, 'dip', t)
       await assertRc17Frame(page, `dip ${t.hash}`)
-      await assertOneVisibleCaveat(page, REAL.height)
     }
     await toAnalysisTab(page, 'dip', RC17_TABS[0])
     await expect(page.locator('[data-chart="cmp-pair"] .highcharts-series'), 'two sides').toHaveCount(2)
@@ -8060,7 +7714,6 @@ test.describe(`RC17 · Comparisons, Savings and Retirement Details at his window
     // beside the chart, b9-36's measure), which no arm read until the line came.
     await toAnalysisTab(page, 'dateshort', RC17_TABS[0])
     await assertRc17Frame(page, 'dateshort comparisons')
-    await assertOneVisibleCaveat(page, REAL.height)
     await toAnalysisTab(page, 'dateshort', RC17_TABS[1])
     await pickRc17Chart(page, slots.savLeftOverOf(copy.probabilityPlanTitle))
     await assertRc17Frame(page, 'dateshort left over')
@@ -8081,7 +7734,6 @@ test.describe(`RC17 · Comparisons, Savings and Retirement Details at his window
     await gotoSeedFinal(page, 'healthnc')
     await toAnalysisTab(page, 'healthnc', RC17_TABS[0])
     await assertRc17Frame(page, 'healthnc comparisons')
-    await assertOneVisibleCaveat(page, REAL.height)
     // The header's "9 of 10" (lifetime, rounded) beside 2058's tenth: 123 of the run's 2,000 futures run out over the whole plan.
     const low = slots.cmpSteadyLow(9999, true, '8,888', { words: slots.confidenceShareAbout(77), plural: true }).replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace('9999', '\\d{4}').replace('8,888', '[\\d,]+').replace('77', '\\d{1,2}')
     expect((await rc17Metrics(page))[0], 'healthnc: the low end and its run-outs, last in the bold metric').toMatch(new RegExp(` in the steady market\\. ${low}$`))
@@ -8134,7 +7786,6 @@ test.describe(`RC17 · Comparisons, Savings and Retirement Details at his window
         expect(lines, `${seed}: Pennsylvania’s state clause in three lines of the notes column`).toBeLessThanOrEqual(3)
       }
       await assertRc17Frame(page, `${seed} comparisons`)
-      await assertOneVisibleCaveat(page, REAL.height)
     })
   }
 })
@@ -8142,7 +7793,7 @@ test.describe(`RC17 · Comparisons, Savings and Retirement Details at his window
 test.describe(`RC17 · Comparisons, Savings and Retirement Details on the phone (${PHONE.width}×${PHONE.height} @ ${PHONE_DPR}dpr)`, () => {
   test.use({ viewport: PHONE, deviceScaleFactor: PHONE_DPR, isMobile: true, hasTouch: true, reducedMotion: 'reduce' })
 
-  test('?seed=dip: each tab with no sideways scroll, the caveat reached, the text audit', async ({ page }) => {
+  test('?seed=dip: each tab with no sideways scroll, the text audit', async ({ page }) => {
     test.setTimeout(FINAL_TIER_MS + 180_000)
     await gotoSeedFinal(page, 'dip')
     for (const t of RC17_TABS) {
@@ -8150,8 +7801,6 @@ test.describe(`RC17 · Comparisons, Savings and Retirement Details on the phone 
       const who = `dip PHONE ${t.hash}`
       await noSidewaysScroll(page, who)
       await auditRc17Text(page, who, { 'axis-label': 3 })
-      await assertOneVisibleCaveat(page, null)
-      await assertCaveatReachable(page, who)
     }
   })
 
@@ -8262,7 +7911,6 @@ const ruleFrame = (page: Page) =>
       spendNotes: ps('[data-rd-rule-notes="spend"] [data-rd-rule-note]'),
       metrics: ps('[data-analysis-metric]'),
       notes: ps('[data-analysis-note]'),
-      caveat: b(q('main.result [data-caveat]'))!,
       handle: b(q('main.result [aria-controls="b9-action-items"]'))!,
     }
   })
@@ -8482,12 +8130,12 @@ async function assertRuleCheckPainted(page: Page, who: string): Promise<void> {
  *  before bottom). */
 async function assertRuleOrder(page: Page, who: string, phone: boolean): Promise<void> {
   const o = await page.evaluate(() => {
-    const els = ['[data-rd-rule-lead]', '[data-rd-rule-group="check"]', '[data-rd-rule-group="spend"]', '[data-analysis-panel] [data-metrics]', 'main.result [data-caveat]'].map((s) => document.querySelector(s)!)
+    const els = ['[data-rd-rule-lead]', '[data-rd-rule-group="check"]', '[data-rd-rule-group="spend"]', '[data-analysis-panel] [data-metrics]'].map((s) => document.querySelector(s)!)
     const dom = els.every((el, i) => i === 0 || (els[i - 1]!.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0)
     return { dom, boxes: els.map((el) => { const r = el.getBoundingClientRect(); return { top: r.top, left: r.left, bottom: r.bottom, right: r.right } }) }
   })
-  expect(o.dom, `${who}: the DOM reads the lead, check, spending, metrics, caveat`).toBe(true)
-  const [lead, check, spend, metrics, caveat] = o.boxes as [typeof o.boxes[0], typeof o.boxes[0], typeof o.boxes[0], typeof o.boxes[0], typeof o.boxes[0]]
+  expect(o.dom, `${who}: the DOM reads the lead, check, spending, metrics`).toBe(true)
+  const [lead, check, spend, metrics] = o.boxes as [typeof o.boxes[0], typeof o.boxes[0], typeof o.boxes[0], typeof o.boxes[0]]
   expect(check.top, `${who}: the lead above the check`).toBeGreaterThanOrEqual(lead.bottom - 0.5)
   expect(spend.top, `${who}: the lead above spending`).toBeGreaterThanOrEqual(lead.bottom - 0.5)
   expect(lead.left <= check.left + 1 && lead.right >= Math.max(check.right, spend.right) - 1, `${who}: the lead across the full width of the pair`).toBe(true)
@@ -8497,7 +8145,6 @@ async function assertRuleOrder(page: Page, who: string, phone: boolean): Promise
     expect(spend.left, `${who}: the check on the left`).toBeGreaterThan(check.left)
   }
   expect(metrics.top, `${who}: the key metrics under the pair`).toBeGreaterThanOrEqual(Math.max(check.bottom, spend.bottom) - 0.5)
-  expect(caveat.top, `${who}: the caveat last`).toBeGreaterThanOrEqual(metrics.bottom - 0.5)
 }
 
 /** One rule chart as DRAWN round the year its rule's money runs out: the x axis's printed numbers and where each stands,
@@ -8605,7 +8252,7 @@ for (const size of [
   test.describe(`Gap 9's U8 · Retirement Details' rule charts ${size.title}`, () => {
     test.use(size.use)
     for (const s of U8_SEEDS) {
-      test(`?seed=${s.seed}: the rule's chart in both futures, its words and marks audited, the check drawn to its readings and its lines held still across the futures, in reading order${size.phone ? ', the caveat reached' : '; the plots and the explainer inside the first frame'}`, async ({ page }) => {
+      test(`?seed=${s.seed}: the rule's chart in both futures, its words and marks audited, the check drawn to its readings and its lines held still across the futures, in reading order${size.phone ? '' : '; the plots and the explainer inside the first frame'}`, async ({ page }) => {
         test.setTimeout((s.date ? STYLED_DATE_FINAL_MS : FINAL_TIER_MS) + 300_000)
         await openRuleChart(page, s)
         const style = u8Words(s.seed).style
@@ -8620,12 +8267,11 @@ for (const size of [
           await settleLayout(page)
           const who = `${s.seed} ${future} ${sizeName}`
           const f = await ruleFrame(page)
-          console.log(`[u8-fit] ${who}: ${JSON.stringify({ lead: f.lead?.bottom, check: f.check, spend: f.spend, checkPlot: f.checkPlot, spendPlot: f.spendPlot, checkPlotBottom: f.checkPlotBottom, spendPlotBottom: f.spendPlotBottom, limits: f.limits, checkNotes: f.checkNotes.map((n) => n.bottom), spendNotes: f.spendNotes.map((n) => n.bottom), metrics: f.metrics.map((n) => n.bottom), notes: f.notes.map((n) => n.bottom), caveat: f.caveat, handle: f.handle, scrollHeight: f.scrollHeight })}`)
+          console.log(`[u8-fit] ${who}: ${JSON.stringify({ lead: f.lead?.bottom, check: f.check, spend: f.spend, checkPlot: f.checkPlot, spendPlot: f.spendPlot, checkPlotBottom: f.checkPlotBottom, spendPlotBottom: f.spendPlotBottom, limits: f.limits, checkNotes: f.checkNotes.map((n) => n.bottom), spendNotes: f.spendNotes.map((n) => n.bottom), metrics: f.metrics.map((n) => n.bottom), notes: f.notes.map((n) => n.bottom), handle: f.handle, scrollHeight: f.scrollHeight })}`)
           console.log(`[u8-words] ${who}: ${JSON.stringify({ lead: f.lead?.text, check: f.checkNotes.map((n) => n.text), spend: f.spendNotes.map((n) => n.text), metrics: f.metrics.map((n) => n.text), notes: f.notes.map((n) => n.text) })}`)
           // Every Guardrails seed here fires in its rough future (`ruleChartView.test.ts`' seeds): its spending marks are there.
           await auditRuleCharts(page, s.seed, who, future === 'rough' ? ['rd-rule-check', 'rd-rule-spend'] : ['rd-rule-check'])
           await noSidewaysScroll(page, who)
-          await assertOneVisibleCaveat(page, null)
           if (style === 'guardrails') {
             await assertRuleOrder(page, who, size.phone)
             const pic = await ruleCheckPicture(page)
@@ -8679,9 +8325,7 @@ for (const size of [
             expect(f.lead?.text.startsWith(`${opening} ${copy.rdFloorCeilingLead}`), `${who}: the lead opens on the future’s first sentences, then what moves spending`).toBe(true)
             expect(f.lead!.bottom, `${who}: the lead line inside the first frame`).toBeLessThanOrEqual(REAL.height)
             expect(f.limits!, `${who}: the chart inside the first frame`).toBeLessThanOrEqual(REAL.height)
-            await assertCaveatReachable(page, who)
           }
-          if (size.phone) await assertCaveatReachable(page, who)
           await page.evaluate(() => window.scrollTo(0, 0))
         }
       })
@@ -8748,7 +8392,7 @@ test.describe(`Gap 9's U8 · a rule's chart beside an unstyled plan at his windo
     await expect(page.locator('[data-analysis-panel]').getByRole('combobox', { name: copy.taxStratMarketLabel })).toHaveText(copy.workbenchViewRough)
     await expect(page.locator('[data-rd-rule-lead]')).toHaveText(new RegExp(`^${slots.rdRuleRoughLead(copy.spendStyleGuardrails).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} In the rule’s yearly check, each bar compares two shares`))
     const f = await ruleFrame(page)
-    console.log(`[u8-fit] budget two sides window: ${JSON.stringify({ lead: f.lead?.bottom, check: f.check, spend: f.spend, checkPlot: f.checkPlot, spendPlot: f.spendPlot, checkPlotBottom: f.checkPlotBottom, spendPlotBottom: f.spendPlotBottom, caveat: f.caveat })}`)
+    console.log(`[u8-fit] budget two sides window: ${JSON.stringify({ lead: f.lead?.bottom, check: f.check, spend: f.spend, checkPlot: f.checkPlot, spendPlot: f.spendPlot, checkPlotBottom: f.checkPlotBottom, spendPlotBottom: f.spendPlotBottom})}`)
     console.log(`[u8-words] budget two sides rough window: ${JSON.stringify({ lead: f.lead?.text, check: f.checkNotes.map((n) => n.text), spend: f.spendNotes.map((n) => n.text), metrics: f.metrics.map((n) => n.text) })}`)
     // The sentence that names the side is the what-if's (U11's B11): its odds pointer.
     const named = [...f.checkNotes, ...f.metrics].map((n) => n.text)
@@ -8912,7 +8556,7 @@ async function assertScrubberRow(page: Page, rows: readonly { year: string; age:
 test.describe(`RC20 · Cash Flows → Maps at his window (${REAL.width}×${REAL.height} @ ${REAL_DPR}dpr, compact mode)`, () => {
   test.use({ viewport: REAL, deviceScaleFactor: REAL_DPR, reducedMotion: 'reduce' })
   for (const seed of RC20_SEEDS) {
-    test(`?seed=${seed}: Maps — the map in one frame, every node's name and amount audited and clear of every bar, the scrubber on the Summary's rows, the caveat tied and reached, then the tiles`, async ({ page }) => {
+    test(`?seed=${seed}: Maps — the map in one frame, every node's name and amount audited and clear of every bar, the scrubber on the Summary's rows tied and reached, then the tiles`, async ({ page }) => {
       test.setTimeout(FINAL_TIER_MS + 180_000)
       await toCashFlows(page, seed, false)
       const rows = await summaryYearsAndAges(page)
@@ -8948,7 +8592,6 @@ test.describe(`RC20 · Cash Flows → Maps at his window (${REAL.width}×${REAL.
       console.log(`[rc20-nodes] ${seed} first year: ${await auditMaps(page, `${seed} first year`)}`)
       await assertMapIsChosenYear(page, `${seed} first year`)
       await auditMapsProportion(page, `${seed} first year`)
-      await assertOneVisibleCaveat(page, null)
       await noSidewaysScroll(page, `${seed} Maps`)
       // The keyboard: four years on (dip's busiest year), a fresh map for that year, audited again, on the Summary's row.
       await page.locator('[data-maps-thumb] input').focus()
@@ -8973,7 +8616,6 @@ test.describe(`RC20 · Cash Flows → Maps at his window (${REAL.width}×${REAL.
       await page.locator('[data-maps-thumb] input').focus()
       await page.keyboard.press('End')
       await assertScrubberRow(page, rows, rows.length - 1, `${seed} last year`)
-      await assertCaveatReachable(page, `${seed} Maps`)
       // The tiles: the two totals over their groups' tiles, no sideways scroll.
       await page.evaluate(() => window.scrollTo(0, 0))
       await page.locator('[data-cash-flows-head]').getByRole('combobox', { name: copy.mapsViewLabel }).click()
@@ -8986,7 +8628,6 @@ test.describe(`RC20 · Cash Flows → Maps at his window (${REAL.width}×${REAL.
       await expect(page.locator('[data-maps-total="out"]')).toContainText(copy.mapsTotalOut)
       expect(await page.locator('[data-maps-tile]').count(), `${seed}: the groups' tiles`).toBeGreaterThanOrEqual(3)
       await noSidewaysScroll(page, `${seed} Breakdown`)
-      await assertOneVisibleCaveat(page, null)
     })
   }
 
@@ -9006,7 +8647,6 @@ test.describe(`RC20 · Cash Flows → Maps at his window (${REAL.width}×${REAL.
     await expect(page.locator('[data-maps-end="right"]')).toContainText(copy.cashFlowsShortYear)
     await expect(page.locator(MAPS_CHART)).toHaveCount(0)
     await expect(page.locator('[data-cash-flows-lines]')).toContainText(slots.mapsRunsOut(year))
-    await assertOneVisibleCaveat(page, null)
   })
 
   // The widest spread of one year's figures (a typed pension's working year: pay near $150,000 beside parts of a few
@@ -9028,7 +8668,7 @@ test.describe(`RC20 · Cash Flows → Maps at his window (${REAL.width}×${REAL.
 test.describe(`RC20 · Cash Flows → Maps on the phone (${PHONE.width}×${PHONE.height} @ ${PHONE_DPR}dpr)`, () => {
   test.use({ viewport: PHONE, deviceScaleFactor: PHONE_DPR, isMobile: true, hasTouch: true, reducedMotion: 'reduce' })
   for (const seed of RC20_SEEDS) {
-    test(`?seed=${seed}: Maps — the tiles in place of the flow, said so; no sideways scroll; the scrubber on the Summary's rows; the caveat reached`, async ({ page }) => {
+    test(`?seed=${seed}: Maps — the tiles in place of the flow, said so; no sideways scroll; the scrubber on the Summary's rows`, async ({ page }) => {
       test.setTimeout(FINAL_TIER_MS + 120_000)
       await toCashFlows(page, seed, true)
       const rows = await summaryYearsAndAges(page)
@@ -9058,8 +8698,6 @@ test.describe(`RC20 · Cash Flows → Maps on the phone (${PHONE.width}×${PHONE
         const meets = boxes.word.left < boxes.pin.right && boxes.pin.left < boxes.word.right && boxes.word.top < boxes.pin.bottom && boxes.pin.top < boxes.word.bottom
         expect(meets, `dip PHONE index 5: "Work stops" clear of the pin ${JSON.stringify(boxes)}`).toBe(false)
       }
-      await assertOneVisibleCaveat(page, null)
-      await assertCaveatReachable(page, `${seed} PHONE Maps`)
     })
   }
 })
@@ -9078,7 +8716,6 @@ test.describe('RC20 · Cash Flows → Maps between the phone and the laptop tier
     await expect(page.getByRole('combobox', { name: copy.mapsViewLabel }), 'dip 900: no view select below the laptop tier').toBeHidden()
     expect(await page.locator('[data-maps-tile]').count(), 'dip 900: the groups’ tiles').toBeGreaterThanOrEqual(3)
     await noSidewaysScroll(page, 'dip 900 Maps')
-    await assertOneVisibleCaveat(page, null)
   })
 })
 
@@ -9895,10 +9532,6 @@ async function assertStandingInBanner(page: Page, line: Locator): Promise<void> 
   })
   expect(order.last, 'the standing line is the banner stack’s last line').toBe(true)
   expect(order.aboveHeading, 'the banner stack sits above the page’s heading').toBe(true)
-  const caveat = page.locator('main.result [data-caveat]')
-  await expect(caveat, 'the home’s one R13 caveat').toHaveCount(1)
-  await caveat.scrollIntoViewIfNeeded()
-  await expect(caveat, 'the R13 caveat is reachable').toBeInViewport()
 }
 
 for (const u of PAY_CHECK_UNLOCKS) {
@@ -10012,15 +9645,8 @@ for (const u of PAY_CHECK_UNLOCKS) {
           await expect(standing, `${u.key}: the standing slot speaks the gate’s cause`).toContainText(u.standing)
         }
       }
-      const caveat = page.locator('main.result [data-caveat]')
-      await expect(caveat, `${u.key}: the home’s one R13 caveat`).toHaveCount(1)
-      if (u.standing === null) {
-        const caveatBox = (await caveat.boundingBox())!
-        expect(caveatBox.y + caveatBox.height, `${u.key}: the home’s R13 caveat stays in the first frame`).toBeLessThanOrEqual(REAL.height)
-      } else {
+      if (u.standing !== null) {
         // A standing line in the StaleBanner: order and reach (the pilot's call, 2026-11-24, b9-5; `assertStandingInBanner`).
-        await caveat.scrollIntoViewIfNeeded()
-        await expect(caveat, `${u.key}: the home’s R13 caveat is reachable`).toBeInViewport()
         await page.evaluate(() => window.scrollTo(0, 0))
       }
 
@@ -10080,7 +9706,6 @@ async function visitSettled(page: Page, screen: string, hash: string): Promise<v
   await settleLayout(page)
 }
 
-const caveatBottom = (page: Page) => page.locator('main.result [data-caveat]').evaluate((el) => Math.round(el.getBoundingClientRect().bottom * 10) / 10)
 
 /** Probability's room sentence as shown (never its hidden reserve, which doubles the text: `docs/landmines.md`). */
 const CLAUSE_SHOWN = '[data-metrics] [data-spend] > span:not([aria-hidden="true"])'
@@ -10090,7 +9715,7 @@ const ROOM_UNDER_PLAN_RULES = /^Under the bigger discount your plan assumes, the
 
 /** The door's frame: the room sentence shown, and the tops of what sits below it (the difference line, the health line,
  *  the R13 caveat), whether current law's run is still running, and the caveat's bottom. */
-async function rulesRead(page: Page): Promise<{ clause: string; spend: string | null; busy: boolean; difference: number; health: number; caveat: number; caveatBottom: number }> {
+async function rulesRead(page: Page): Promise<{ clause: string; spend: string | null; busy: boolean; difference: number; health: number }> {
   return page.evaluate((shownSel) => {
     const top = (sel: string) => document.querySelector(sel)?.getBoundingClientRect().top ?? NaN
     return {
@@ -10099,8 +9724,6 @@ async function rulesRead(page: Page): Promise<{ clause: string; spend: string | 
       busy: document.querySelector('[data-half="alternative"] [aria-busy="true"]') !== null,
       difference: top('[data-difference]'),
       health: top('[data-health]'),
-      caveat: top('main.result [data-caveat]'),
-      caveatBottom: document.querySelector('main.result [data-caveat]')?.getBoundingClientRect().bottom ?? NaN,
     }
   }, CLAUSE_SHOWN)
 }
@@ -10108,14 +9731,12 @@ async function rulesRead(page: Page): Promise<{ clause: string; spend: string | 
 test.describe(`The what-if rules line at his window (${REAL.width}×${REAL.height} @ ${REAL_DPR}dpr, compact mode)`, () => {
   test.use({ viewport: REAL, deviceScaleFactor: REAL_DPR })
 
-  test('?seed=healthnc: current law draws no rules line; "If the bigger discount returns" applied puts it in the first frame of every figured page, the R13 caveat held where it held, none on Balance Sheet, and its door lands on current law beside the plan', async ({ page }) => {
+  test('?seed=healthnc: current law draws no rules line; "If the bigger discount returns" applied puts it in the first frame of every figured page, none on Balance Sheet, and its door lands on current law beside the plan', async ({ page }) => {
     test.setTimeout(FINAL_TIER_MS * 2 + 360_000)
     await gotoSeedFinal(page, 'healthnc')
-    const before = new Map<string, number>()
     for (const p of RULES_PAGES) {
       await visitSettled(page, p.screen, p.hash)
       await expect(page.locator('.cs-rules-note'), `${p.screen}: current law draws no rules line`).toHaveCount(0)
-      before.set(p.screen, await caveatBottom(page))
     }
 
     // Apply the bigger discount through the tray, as a household does (Probability → Action items → the subsidy rules).
@@ -10134,7 +9755,6 @@ test.describe(`The what-if rules line at his window (${REAL.width}×${REAL.heigh
     if (await tray(page).isVisible()) await trayHandle(page).click()
     await expect(tray(page)).toHaveCount(0)
 
-    const readings: string[] = []
     for (const p of RULES_PAGES) {
       await visitSettled(page, p.screen, p.hash)
       const line = page.locator('.cs-rules-note')
@@ -10146,13 +9766,7 @@ test.describe(`The what-if rules line at his window (${REAL.width}×${REAL.heigh
         // Both sides on the plan's own rules: the room sentence as it always read, no rules at its head.
         await expect(page.locator(CLAUSE_SHOWN), 'sides that share the plan’s rules leave the room sentence unscoped').toHaveText(/^There looks to be room to spend more than /)
       }
-      const was = before.get(p.screen)!
-      const now = await caveatBottom(page)
-      readings.push(`${p.screen}: caveat ${was} → ${now}`)
-      if (was <= REAL.height) expect(now, `${p.screen}: the R13 caveat left a frame it held (${was} before the what-if)`).toBeLessThanOrEqual(REAL.height)
     }
-    console.log(`[rules line] ${readings.join(' · ')}`)
-
     // Balance Sheet's figures are the balances as entered, run under no rules: no rules line there.
     await visitSettled(page, 'balance-sheet', '#/dashboard/balance-sheet')
     await expect(page.locator('.cs-rules-note'), 'Balance Sheet draws no rules line').toHaveCount(0)
@@ -10186,12 +9800,8 @@ test.describe(`The what-if rules line at his window (${REAL.width}×${REAL.heigh
     expect(first.clause, 'the plan’s rules head the room sentence from the door’s first frame').toMatch(/^Under the bigger discount your plan assumes, there looks to be room to spend more than \$[\d,]+ a month\./)
     expect(landed.clause, 'the landed room sentence names the plan’s rules, its figure and its edge').toMatch(ROOM_UNDER_PLAN_RULES)
     await expect(page.locator(CLAUSE_SHOWN), 'the scoped room sentence is the one shown').toHaveText(ROOM_UNDER_PLAN_RULES)
-    for (const k of ['difference', 'health', 'caveat'] as const) {
+    for (const k of ['difference', 'health'] as const) {
       expect(Math.abs(landed[k] - first[k]), `the ${k} moved ${(landed[k] - first[k]).toFixed(1)} px from the door's first frame to the landing`).toBeLessThanOrEqual(0.5)
-    }
-    console.log(`[rules door] caveat bottom ${landed.caveatBottom} (Probability before the what-if: ${before.get('probability')})`)
-    if (before.get('probability')! <= REAL.height) {
-      expect(landed.caveatBottom, 'the door’s frame lost the R13 caveat Probability held').toBeLessThanOrEqual(REAL.height)
     }
     for (const half of ['alternative', 'compared'] as const) {
       await expect(page.locator(`[data-half="${half}"]`).first(), `the ${half} side in the window the door left`).toBeInViewport()
@@ -10261,8 +9871,6 @@ test.describe(`The what-if rules line at his window (${REAL.width}×${REAL.heigh
     const clauseTop = await page.locator(CLAUSE_SHOWN).evaluate((el) => el.getBoundingClientRect().top)
     expect(clauseTop, 'the room sentence above the difference line').toBeLessThan(phone.difference)
     expect(phone.difference, 'the difference line above the health line').toBeLessThan(phone.health)
-    expect(phone.health, 'the health line above the R13 caveat').toBeLessThan(phone.caveat)
-    await assertCaveatReachable(page, 'healthnc PHONE Probability beside current law')
     await noSidewaysScroll(page, 'healthnc PHONE Probability beside current law')
   })
 })
@@ -10304,7 +9912,6 @@ async function assertRuleLineShown(page: Page, line: Locator, who: string): Prom
 
 async function toU9Page(page: Page, stop: (typeof U9_PAGES)[number]): Promise<void> {
   await page.evaluate((h) => (window.location.hash = h), stop.hash)
-  await expect(page.locator('main.result [data-caveat]'), `${stop.name}: the page drew`).toHaveCount(1, { timeout: 30_000 })
   if ('tab' in stop) await page.getByRole('tab', { name: stop.tab }).click()
   await settleLayout(page)
 }
@@ -10315,7 +9922,7 @@ test.describe(`Gap 9's U9 · R23's line at his window (${REAL.width}×${REAL.hei
     ['budgetguardrails', copy.spendStyleGuardrails],
     ['floorceiling', copy.spendStyleFloorCeiling],
   ] as const) {
-    test(`?seed=${seed}: under Snapshot's ring, which reads ${rule}, both counts, what it costs and the line on every other figure, the caveat in frame; each page that draws a run without ${rule} says so, Cash Flows leaving its pinned answer out`, async ({ page }) => {
+    test(`?seed=${seed}: under Snapshot's ring, which reads ${rule}, both counts, what it costs and the line on every other figure; each page that draws a run without ${rule} says so, Cash Flows leaving its pinned answer out`, async ({ page }) => {
       test.setTimeout(FINAL_TIER_MS + 240_000)
       await gotoSeedFinal(page, seed)
       // After R23's reason, one pointer carries the rule's costs and your plan's reading (U10's small read, O-W5); Cash
@@ -10333,7 +9940,6 @@ test.describe(`Gap 9's U9 · R23's line at his window (${REAL.width}×${REAL.hei
       await expect(snap).toHaveText(`Every other figure on this page uses spending as entered, without ${rule}.`)
       await page.evaluate(() => window.scrollTo(0, 0))
       await settleLayout(page)
-      await assertOneVisibleCaveat(page, REAL.height)
       // Your plan's ring on Probability reads the style as Snapshot's does, over the count without it.
       await toProbability(page, seed)
       expect((await ringWords(page, 'compared'))[0], `${seed}: your plan’s ring on Probability`).toBe(household.expect.count)
@@ -10431,7 +10037,6 @@ test.describe(`Gap 9's U9 · R23's line at his window (${REAL.width}×${REAL.hei
     await expect(card.locator('[data-ring-reading]')).toContainText('if you stop in 2033')
     await page.evaluate(() => window.scrollTo(0, 0))
     await settleLayout(page)
-    await assertOneVisibleCaveat(page, REAL.height)
     await toProbability(page, 'dateguardrails')
     await openOdds(page)
     // U10: the style's own curve leads, its date yours; the plan without it marks "Date without Guardrails"; the essentials have

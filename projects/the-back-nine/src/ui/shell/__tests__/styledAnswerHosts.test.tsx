@@ -52,7 +52,7 @@ describe('the price is drawn wherever the count it buys is', () => {
     expect(group.querySelector('[data-ring-basis]')).toHaveTextContent('With your Guardrails, the money lasts in 9 of 10 futures. Without it, in 7 of 10.')
     const price = document.querySelector('[data-ring-price]')!
     expect(price.textContent).toBe(PRICE)
-    expect(group.getAttribute('aria-describedby')?.split(' ')).toEqual([price.id, 'r13-caveat'])
+    expect(group.getAttribute('aria-describedby')?.split(' ')).toEqual([price.id])
     expect(document.querySelector('[data-rule-scope]')?.textContent).toBe('Every other figure on this page uses spending as entered, without Guardrails.')
     expect(document.querySelector('[data-ring-close]'), 'the clause on the plan as entered goes').toBeNull()
   })
@@ -108,7 +108,7 @@ describe('still working, the price is drawn right under the date it buys', () =>
     expect(group).toHaveTextContent('9 of 10')
     expect(group).toHaveTextContent('if you stop in 2033')
     expect(price.compareDocumentPosition(group) & Node.DOCUMENT_POSITION_FOLLOWING, 'before the ring').toBeTruthy()
-    expect(group.getAttribute('aria-describedby')?.split(' ')).toEqual([price.id, 'r13-caveat'])
+    expect(group.getAttribute('aria-describedby')?.split(' ')).toEqual([price.id])
     expect(document.querySelectorAll('[data-ring-basis], [data-ring-row], [data-ring-line], [data-ring-note]')).toHaveLength(0)
     // S13: the dials read the style's own rows too, and the fan names itself, so the page has no line on its figures.
     expect(document.querySelector('[data-rule-scope]')).toBeNull()
@@ -130,7 +130,7 @@ describe('still working, the price is drawn right under the date it buys', () =>
     const price = document.querySelector('[data-ring-price]')!
     expect(price.previousElementSibling, 'after the ring').toBe(group)
     expect(price.textContent).toBe('The cost is less spending: typically 82% of your plan when Alex is 90; about 84 in 100 have a year below your plan.')
-    expect(group.getAttribute('aria-describedby')?.split(' ')).toEqual([price.id, 'r13-caveat'])
+    expect(group.getAttribute('aria-describedby')?.split(' ')).toEqual([price.id])
   })
 
   it.each(['probability', 'confidence', 'comparisons', 'savings', 'retirement-details'] as const)('Analysis, %s: one line right after the lead, then the essentials’ own date', (tab) => {
@@ -147,7 +147,7 @@ describe('still working, the price is drawn right under the date it buys', () =>
     expect([...document.querySelectorAll('[data-rule-row] > p > span:first-child')].map((e) => e.textContent)).toEqual(['Without Guardrails: 8 of 10', 'Without Guardrails: 8 of 10'])
     expect(document.querySelectorAll('[data-rule-caption], [data-half-price], [data-half-price-reserve]')).toHaveLength(0)
     for (const row of document.querySelectorAll('[data-rule-row]')) expect(row.children).toHaveLength(1)
-    expect(document.querySelector('[data-ring-half="compared"]')!.getAttribute('aria-describedby')?.split(' ')).toEqual(['probability-rule-compared', 'probability-rule-date', 'r13-caveat'])
+    expect(document.querySelector('[data-ring-half="compared"]')!.getAttribute('aria-describedby')?.split(' ')).toEqual(['probability-rule-compared', 'probability-rule-date'])
     expect(document.querySelector('[data-ring-half="alternative"]')!.getAttribute('aria-describedby')).toBe('probability-rule-alternative')
   })
 

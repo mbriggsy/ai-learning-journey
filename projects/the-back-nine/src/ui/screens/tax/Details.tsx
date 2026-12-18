@@ -5,10 +5,9 @@
  * table (no `$`, negatives in parentheses, Year and Age sticky). The tax-details table (federal tax and the top bracket)
  * waits for map gap 10. A scrolling page.
  */
-import { useId, type ReactNode } from 'react'
+import { useId } from 'react'
 import { DataTable, LoadingVeil, Select, type DataTableColumn } from '../../kit'
 import { copy } from '../../copy'
-import { verdictDescribedBy } from '../../disclaimerId'
 import { FutureSelect } from './Comparison'
 import { DETAILS_PICKS, DETAILS_TABLES, type DetailsPick, type DetailsRow, type DetailsTable, type DetailsView, type TaxFuture } from './taxRunsView'
 import type { DrawerTarget } from '../profile/profileView'
@@ -22,7 +21,6 @@ export function DetailsPanel({
   onPick,
   future,
   onFuture,
-  caveat,
   onOpenDoor,
 }: {
   readonly view: DetailsView
@@ -32,7 +30,6 @@ export function DetailsPanel({
   readonly onPick: (p: DetailsPick) => void
   readonly future: TaxFuture
   readonly onFuture: (f: TaxFuture) => void
-  readonly caveat: ReactNode
   /** The estimate line's "Add them": the account's Profile drawer, opened over this page. */
   readonly onOpenDoor: (door: DrawerTarget) => void
 }) {
@@ -70,8 +67,7 @@ export function DetailsPanel({
         </p>
       ) : (
         <LoadingVeil loading={view.updating} label={copy.taxStratRunsWaiting}>
-          {/* The kit's table takes no description, so a group around it carries the R13 caveat's (the figured page's tie). */}
-          <div role="group" aria-labelledby={headingId} aria-describedby={verdictDescribedBy()} data-details-group="">
+          <div role="group" aria-labelledby={headingId} data-details-group="">
             <DataTable labelledBy={headingId} columns={columns} rows={view.rows} rowKey={(r) => r.key} busy={view.updating} />
           </div>
         </LoadingVeil>
@@ -84,7 +80,6 @@ export function DetailsPanel({
           ))
         : null}
       {view.kind === 'table' && view.estimate !== undefined ? <YieldEstimateLines flags={view.estimate} onOpen={onOpenDoor} /> : null}
-      {caveat}
     </div>
   )
 }

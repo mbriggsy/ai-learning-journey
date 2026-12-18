@@ -3,14 +3,12 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import '@testing-library/jest-dom/vitest'
 import { cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { Caveat } from '../Caveat'
 import { DataTable, type DataTableColumn } from '../DataTable'
 import { FolderTabs } from '../FolderTabs'
 import { Ring, RING_CIRCUMFERENCE } from '../Ring'
 import { EmptyState, LoadingVeil } from '../States'
 import { SubNav } from '../SubNav'
 import { TrayColumn, TrayRow } from '../Tray'
-import { IN_FRAME_DISCLAIMER_ID } from '../../disclaimerId'
 
 /**
  * The display parts' contracts (plan 3.1): the table's grouped header and parenthesised negatives, the ring's arc,
@@ -252,13 +250,6 @@ describe('the page states', () => {
     expect(screen.getByText('~$412,000')).toBeInTheDocument() // the old figure stays visible under the veil
   })
 
-  it('Caveat: the in-frame id, each line on its own, a space kept between them in the text', () => {
-    render(<Caveat lines={['Not advice.', 'Validate it.']} />)
-    const caveat = document.getElementById(IN_FRAME_DISCLAIMER_ID)
-    expect(caveat).not.toBeNull()
-    expect(caveat!.textContent).toBe('Not advice. Validate it.')
-    expect(caveat!.querySelectorAll('br')).toHaveLength(1)
-  })
 })
 
 describe('TrayColumn and TrayRow: a compared figure is read with the plan it is', () => {

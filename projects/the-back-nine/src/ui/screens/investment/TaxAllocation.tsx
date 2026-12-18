@@ -8,12 +8,11 @@
  * and the total in its hole, beside each part's big figure with its key mark and its word. Picking a part, on the ring or
  * by its figure, lists that part's accounts under them (the figure's button is the keyboard's and the screen reader's
  * way in; the slice is the pointer's). Under them: the balances as entered and what B9 does not ask about (Snapshot's two
- * lines beside the same sums). The R13 caveat closes the panel. The chart rides Highcharts' lazy chunk.
+ * lines beside the same sums). The chart rides Highcharts' lazy chunk.
  */
 import { lazy, Suspense, type Ref } from 'react'
-import { Caveat, cn, PageFrame } from '../../kit'
+import { cn, PageFrame } from '../../kit'
 import { copy } from '../../copy'
-import { verdictDescribedBy } from '../../disclaimerId'
 import { ChartBoundary } from '../ChartBoundary'
 import { chartWords } from '../dashboard/snapshotView'
 import { Swatch } from './Swatch'
@@ -31,7 +30,6 @@ export interface TaxAllocationProps {
   readonly view: TaxAllocationView
   /** Pick a part (the same part again puts the list away). */
   readonly onPick: (bucket: TaxBucketId | null) => void
-  readonly caveat: readonly string[]
 }
 
 function Parts({ view, onPick }: { readonly view: Extract<TaxAllocationView, { kind: 'buckets' }>; readonly onPick: (bucket: TaxBucketId | null) => void }) {
@@ -40,7 +38,7 @@ function Parts({ view, onPick }: { readonly view: Extract<TaxAllocationView, { k
     <div className="flex flex-col gap-6 compact:gap-3" data-taxalloc="">
       <h2 className="text-center text-chart-title font-regular text-plum">{copy.taxAllocTitle}</h2>
       <div className="flex flex-col items-center gap-8 laptop:grid laptop:grid-cols-[auto_minmax(0,1fr)] laptop:gap-16">
-        <div role="group" aria-label={copy.taxAllocTitle} aria-describedby={verdictDescribedBy()} data-taxalloc-donut="">
+        <div role="group" aria-label={copy.taxAllocTitle} data-taxalloc-donut="">
           <ChartBoundary fallback={<p className="py-8 text-body text-stone-600">{copy.chartLoadFailed}</p>}>
             <Suspense fallback={<div aria-hidden="true" className="h-64 w-60" />}>
               <Donut
@@ -120,10 +118,10 @@ function Parts({ view, onPick }: { readonly view: Extract<TaxAllocationView, { k
   )
 }
 
-export function TaxAllocation({ headingRef, view, onPick, caveat }: TaxAllocationProps) {
+export function TaxAllocation({ headingRef, view, onPick }: TaxAllocationProps) {
   return (
     <div className="flex w-full flex-1 flex-col bg-bg" data-screen="tax-allocation">
-      <PageFrame title={copy.shellPageTaxAllocation} headingRef={headingRef} intro={copy.taxAllocIntro} caveat={<Caveat lines={caveat} />}>
+      <PageFrame title={copy.shellPageTaxAllocation} headingRef={headingRef} intro={copy.taxAllocIntro}>
         {view.kind === 'words' ? (
           <div className="flex flex-col gap-2 py-12 text-center" data-taxalloc-page="words">
             {view.words.map((w) => (

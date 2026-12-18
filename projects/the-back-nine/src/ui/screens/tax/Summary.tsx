@@ -5,10 +5,9 @@
  * own words and the lines that qualify them, stacked below the 68rem seam; the disclosures and the state clause under
  * both. The bars ride Highcharts' lazy chunk.
  */
-import { lazy, Suspense, type ReactNode } from 'react'
+import { lazy, Suspense } from 'react'
 import { Button, useWide } from '../../kit'
 import { copy } from '../../copy'
-import { verdictDescribedBy } from '../../disclaimerId'
 import { ChartBoundary } from '../ChartBoundary'
 import { chartWords } from '../dashboard/snapshotView'
 import type { SummaryView } from './summaryView'
@@ -19,7 +18,7 @@ const GroupedBars = lazy(() => import('@viz/charts/GroupedBars').then((m) => ({ 
  *  the key-metric column carried the hero's qualifying lines, milestone 2's review; 280 fits with every line kept). */
 export const SUMMARY_BARS_HEIGHT = 280
 
-export function SummaryPanel({ view, caveat, onStrategies }: { readonly view: SummaryView; readonly caveat: ReactNode; readonly onStrategies: () => void }) {
+export function SummaryPanel({ view, onStrategies }: { readonly view: SummaryView; readonly onStrategies: () => void }) {
   // Below the phone tier the two bars are too narrow for the full figures side by side: the same figures, three digits.
   const wide = useWide()
   if (view.kind !== 'bars') {
@@ -33,7 +32,6 @@ export function SummaryPanel({ view, caveat, onStrategies }: { readonly view: Su
             </Button>
           ) : null}
         </div>
-        {caveat}
       </div>
     )
   }
@@ -41,7 +39,7 @@ export function SummaryPanel({ view, caveat, onStrategies }: { readonly view: Su
     <div className="flex flex-col gap-4 compact:gap-2" data-summary="bars">
       <h2 className="text-center text-chart-title font-regular text-plum">{view.title}</h2>
       <div className="flex flex-col gap-6 laptop:grid laptop:grid-cols-[7fr_3fr] laptop:items-center laptop:gap-10">
-        <div role="group" aria-label={view.title} aria-describedby={verdictDescribedBy()} className="min-w-0" data-summary-chart="">
+        <div role="group" aria-label={view.title} className="min-w-0" data-summary-chart="">
           <ChartBoundary fallback={<p className="py-8 text-body text-stone-600">{copy.chartLoadFailed}</p>}>
             <Suspense fallback={<div aria-hidden="true" className="h-70" />}>
               <GroupedBars
@@ -87,7 +85,6 @@ export function SummaryPanel({ view, caveat, onStrategies }: { readonly view: Su
           {n}
         </p>
       ))}
-      {caveat}
     </div>
   )
 }

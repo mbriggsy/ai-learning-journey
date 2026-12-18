@@ -10,10 +10,9 @@
  * tabs, the switcher, the chart, the scrubber and the readout; the chart's notes, the unapplied-change note, the yield
  * lines and the caveat follow, in that order.
  */
-import { lazy, type ReactNode } from 'react'
+import { lazy } from 'react'
 import { ChartTitle, LoadingVeil } from '../../kit'
 import { copy } from '../../copy'
-import { verdictDescribedBy } from '../../disclaimerId'
 import { formatEnteredDollar } from '../../money'
 import { chartWords } from '../dashboard/snapshotView'
 import { ChartSeat } from '../retirement/Comparisons'
@@ -38,7 +37,6 @@ export function CalibrationPanel({
   onYear,
   estimate,
   onOpenDoor,
-  caveat,
 }: {
   readonly view: CalibrationView
   readonly chart: CalibrationChart
@@ -47,7 +45,6 @@ export function CalibrationPanel({
   readonly onYear: (year: number) => void
   readonly estimate: readonly YieldEstimateFlag[]
   readonly onOpenDoor: (door: DrawerTarget) => void
-  readonly caveat: ReactNode
 }) {
   const shown = view.kind === 'chart' ? view.chart : chart
   return (
@@ -99,7 +96,7 @@ export function CalibrationPanel({
                   }}
                 />
               </div>
-              <section aria-label={copy.calibrationLinesLabel} aria-describedby={verdictDescribedBy()} className="flex min-w-0 flex-col gap-2" data-calibration-readout="">
+              <section aria-label={copy.calibrationLinesLabel} className="flex min-w-0 flex-col gap-2" data-calibration-readout="">
                 {view.readout.conversion !== null ? (
                   <p className="text-body text-stone-900 tabular-nums" data-calibration-conversion="">
                     {view.readout.conversion}
@@ -136,7 +133,6 @@ export function CalibrationPanel({
         </p>
       ))}
       {estimate.length > 0 ? <YieldEstimateLines flags={estimate} onOpen={onOpenDoor} /> : null}
-      {caveat}
     </div>
   )
 }

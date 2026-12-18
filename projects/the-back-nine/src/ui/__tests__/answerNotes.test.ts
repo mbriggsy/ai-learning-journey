@@ -3,7 +3,6 @@ import { createMemoryModel, type MemoryModelSnapshot, type ModelAnswer, type Sce
 import type { EngineClient } from '@store/engineClient'
 import { workingYearCostStaleDoor } from '@intake/workingYearLeftOver'
 import { composeAnswerNotes, W_STALE_CAUSE, type AnswerNotes, type AnswerNotesSession } from '../answerNotes'
-import { IN_FRAME_DISCLAIMER_ID, verdictDescribedBy } from '../disclaimerId'
 import { isPlainNote, notePartsText, withoutDoor } from '../noteParts'
 import { copy, slots } from '../copy'
 import { DEV_SEEDS } from '../devSeeds'
@@ -238,12 +237,5 @@ describe('the plan clock (U17 §S0.2): the BUILD year’s, from the wall year th
     expect(notesAt(built2024, { wallCalendarYear: 2023 }).planClock).toEqual({ startCalendarYear: 2024, yearsSincePlanBuilt: 0 })
     // It needs no answer: the sheets read it before anything resolves.
     expect(notesAt(built2024, {}, null).planClock).toEqual({ startCalendarYear: 2024, yearsSincePlanBuilt: 2 })
-  })
-})
-
-describe('the R13 caveat the verdict names (disclaimerId.ts)', () => {
-  it('the verdict description list always names the caveat, LAST — alone, or after a lead line', () => {
-    expect(verdictDescribedBy()).toBe(IN_FRAME_DISCLAIMER_ID)
-    expect(verdictDescribedBy('line-1')).toBe(`line-1 ${IN_FRAME_DISCLAIMER_ID}`)
   })
 })

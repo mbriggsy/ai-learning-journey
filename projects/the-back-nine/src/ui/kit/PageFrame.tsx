@@ -65,8 +65,6 @@ export interface PageFrameProps<Id extends string> {
   readonly children?: ReactNode
   /** The panel's lower-right control ("Future dollars"). */
   readonly panelFooter?: ReactNode
-  /** The R13 caveat line, the panel's last line above the handle. */
-  readonly caveat?: ReactNode
   readonly handle?: PageFrameHandle
   /** The `Tray` the handle opens, drawn under the panel. */
   readonly tray?: ReactNode
@@ -95,7 +93,6 @@ export function PageFrame<Id extends string>({
   metrics,
   children,
   panelFooter,
-  caveat,
   handle,
   tray,
   bare = false,
@@ -118,7 +115,6 @@ export function PageFrame<Id extends string>({
       ) : null}
       {children}
       {panelFooter !== undefined ? <div className="mt-4 flex justify-end">{panelFooter}</div> : null}
-      {caveat !== undefined ? <div className="mt-6 compact:mt-3">{caveat}</div> : null}
       {handle !== undefined ? (
         <>
           {/* The panel's own bottom padding seats the handle's upper half (RC4b's fit: one frame at his window down to

@@ -22,7 +22,6 @@ import { lazy, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import { Slider as SliderPrimitive } from '@base-ui/react/slider'
 import { MapPin } from 'lucide-react'
 import { cn, useLaptop } from '../../kit'
-import { verdictDescribedBy } from '../../disclaimerId'
 import { chartWords } from '../dashboard/snapshotView'
 import { ChartSeat } from './Comparisons'
 import type { MapGroup, MapsScrubber, MapsView, MapTile } from './mapsView'
@@ -70,7 +69,7 @@ function Readout({ heading, keyLine, tier }: { readonly heading: string; readonl
         {heading}
       </p>
       {keyLine !== null ? (
-        <p className="text-body text-stone-900" aria-describedby={verdictDescribedBy()} {...(wide ? { 'data-maps-key': '' } : { 'data-maps-key-phone': '' })}>
+        <p className="text-body text-stone-900" {...(wide ? { 'data-maps-key': '' } : { 'data-maps-key-phone': '' })}>
           {keyLine}
         </p>
       ) : null}
@@ -243,8 +242,7 @@ export function Maps({ view, onYear }: MapsProps) {
       ) : null}
       {body.kind === 'words' ? (
         <div role={body.tone} className="flex items-center py-6 text-body text-stone-900" data-maps-words="">
-          {/* The words stand for the year's map, so they name the R13 caveat as the map would (plan 4.0). */}
-          <p aria-describedby={verdictDescribedBy()}>{body.words}</p>
+          <p>{body.words}</p>
         </div>
       ) : (
         <>
@@ -260,7 +258,7 @@ export function Maps({ view, onYear }: MapsProps) {
               />
             </ChartSeat>
           ) : (
-            <div role="group" aria-label={body.title} aria-describedby={verdictDescribedBy()} className="grid gap-6 laptop:grid-cols-[2fr_4fr]" data-maps-tiles="">
+            <div role="group" aria-label={body.title} className="grid gap-6 laptop:grid-cols-[2fr_4fr]" data-maps-tiles="">
               <Tiles side="in" total={body.totalInWords} tiles={body.inTiles} />
               <Tiles side="out" total={body.totalOutWords} tiles={body.outTiles} />
             </div>

@@ -10,7 +10,6 @@
 export { AddMenu, type AddMenuEntry, type AddMenuGroup, type AddMenuLeaf, type AddMenuProps } from './AddMenu'
 export { Button, buttonClasses, BUTTON_VARIANTS, type ButtonProps, type ButtonVariant } from './Button'
 export { Card, type CardProps } from './Card'
-export { Caveat, type CaveatProps } from './Caveat'
 export { Checkbox, type CheckboxProps } from './Checkbox'
 export { ChoiceGroup, type ChoiceGroupProps, type ChoiceItem } from './ChoiceGroup'
 export { cn } from './cn'

@@ -13,12 +13,11 @@
  * lands synchronously, never through Calculating), Keep's write starting, and a held Find's reason when pressed. The
  * landing of a kept record is the shell's (the durability event, `RecommendationSaveProp.landed`).
  */
-import { useEffect, useId, useRef, type ReactNode } from 'react'
+import { useEffect, useId, useRef } from 'react'
 import { CircleCheck, CircleAlert, LoaderCircle, Star } from 'lucide-react'
 import type { RecommendationGoal } from '@shared/model'
 import { Button, Select, cn } from '../../kit'
 import { GRADE_GLYPH } from '../../glyphs'
-import { verdictDescribedBy } from '../../disclaimerId'
 import type { GradeSignalState } from '../../recommendationView'
 import { MissingFactLines } from '../MissingFactLines'
 import type { DrawerTarget } from '../profile/profileView'
@@ -26,7 +25,6 @@ import type { RecordFace, StrategiesAsk, StrategiesList, StrategiesNotice, Strat
 
 export interface StrategiesPanelProps {
   readonly view: Extract<StrategiesView, { kind: 'solve' }>
-  readonly caveat: ReactNode
   readonly onPickGoal: (goal: RecommendationGoal) => void
   readonly onBracket: (rate: number) => void
   readonly onFind: () => void
@@ -294,7 +292,7 @@ function List({ list }: { readonly list: StrategiesList }) {
 function Winner({ w, onKeep, onTry }: { readonly w: WinnerView } & Pick<StrategiesPanelProps, 'onKeep' | 'onTry'>) {
   const keepHintId = useId()
   return (
-    <section className="relative mt-4 border-2 border-blue-ink bg-bg px-4 pt-8 pb-5 wide:px-8 laptop:pt-7 laptop:pb-4" data-winner={w.mode} aria-labelledby="tax-winner-badge" aria-describedby={verdictDescribedBy()}>
+    <section className="relative mt-4 border-2 border-blue-ink bg-bg px-4 pt-8 pb-5 wide:px-8 laptop:pt-7 laptop:pb-4" data-winner={w.mode} aria-labelledby="tax-winner-badge">
       <p
         id="tax-winner-badge"
         className="absolute top-0 left-1/2 inline-flex -translate-x-1/2 -translate-y-1/2 items-center gap-1.5 rounded-full bg-blue-ink px-4 py-1 text-label font-semibold text-bg"
@@ -415,7 +413,7 @@ function Winner({ w, onKeep, onTry }: { readonly w: WinnerView } & Pick<Strategi
   )
 }
 
-export function StrategiesPanel({ view, caveat, onPickGoal, onBracket, onFind, onRepick, onKeep, onTry, announce, onOpenFact }: StrategiesPanelProps) {
+export function StrategiesPanel({ view, onPickGoal, onBracket, onFind, onRepick, onKeep, onTry, announce, onOpenFact }: StrategiesPanelProps) {
   // The solve starting, and a refusal landing (synchronously, never through Calculating), are spoken once each, on the
   // change; Keep's write starting too. Nothing is spoken on the first render (a page arriving is not a change).
   const calculating = view.calculating !== undefined
@@ -473,7 +471,6 @@ export function StrategiesPanel({ view, caveat, onPickGoal, onBracket, onFind, o
           ))}
         </div>
       ) : null}
-      {caveat}
     </div>
   )
 }

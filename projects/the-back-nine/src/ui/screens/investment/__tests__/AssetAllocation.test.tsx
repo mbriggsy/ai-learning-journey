@@ -24,7 +24,7 @@ describe('Asset Allocation — Detail', () => {
     const narrowed = scope.scopes.find((s) => s.value !== 'all')
     if (narrowed === undefined) throw new Error('the seed offers no narrower scope')
     const view = assetAllocationView({ draft: d, scope: narrowed.value, whatIf: { name: copy.probabilityPickNew, levers: [] } })
-    render(<AssetAllocation headingRef={{ current: null }} view={view} tab="detail" onTab={vi.fn()} onScope={vi.fn()} onTryMix={vi.fn()} caveat={[]} />)
+    render(<AssetAllocation headingRef={{ current: null }} view={view} tab="detail" onTab={vi.fn()} onScope={vi.fn()} onTryMix={vi.fn()} />)
     const picker = screen.getByRole('combobox', { name: copy.assetScopeLabel })
     expect(picker).toHaveTextContent(narrowed.label)
     expect(screen.getByText(slots.assetOneMixLine(scope.current.pcts.stock))).toBeInTheDocument()

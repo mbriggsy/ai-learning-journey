@@ -22,6 +22,7 @@
  *
  * READ-ONLY (plan 4.0): a read-only tab shows every value and line and no door at all.
  */
+import { staticDisclosures } from '../../entryCopy'
 import { isRothLinePlan, type OneTimeInflow, type WhatIfLeverKind } from '@shared/model'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { productionMarket } from '@engine/reference/methodology'
@@ -111,6 +112,8 @@ export interface SettingsView {
   readonly rows: readonly SettingsRow[]
   /** Under the Methodology grid: where the household's own facts live (Settings is the assumptions, not the facts). */
   readonly footnote?: string
+  /** The app's one honest-limits line (R13), on the Methodology tab alone: Briggsy took it off every page (2026-12-18). */
+  readonly about?: string
 }
 
 export interface SettingsInput {
@@ -418,6 +421,6 @@ export function settingsView({ draft, tab, readOnly, anchor, trayDraft, committe
     tab,
     heading: copy[TAB_HEAD[tab]],
     rows,
-    ...(tab === 'methodology' ? { footnote: copy.settingsNotShownHere } : {}),
+    ...(tab === 'methodology' ? { footnote: copy.settingsNotShownHere, about: `${staticDisclosures.honestLimitsScope} ${staticDisclosures.honestLimitsValidate}` } : {}),
   }
 }

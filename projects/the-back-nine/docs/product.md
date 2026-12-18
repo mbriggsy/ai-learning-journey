@@ -155,7 +155,7 @@ The locked contract. Terse by design — this is a reference, not prose. Numbers
 
 **Voice & Honesty**
 - **R12.** The product **does make recommendations** — but **every recommendation is probabilistically framed and confidence-graded.** Certainty language stays banned (*"guaranteed / optimal / locks in / you will save"*). String-level enforcement is **"require the hedge on the headline"** (a positive/require lint, not just a ban-list — see the copyGuard note in [docs/architecture.md](architecture.md)).
-- **R13.** An **optional** in-product honest-limits note (*"this is a model — validate big, irreversible moves with a pro"*), kept on **honesty** grounds. There is no Terms/License and no RIA entity.
+- **R13.** An **optional** in-product honest-limits note (*"this is a model — validate big, irreversible moves with a pro"*), kept on **honesty** grounds. It shows once, at the foot of Settings → Methodology, and on no other page (Briggsy, 2026-12-18: "Wasting valuable screen real estate"). There is no Terms/License and no RIA entity.
 - **R14.** Scary, complex truths are stated in **plain human language without being dumbed down** (*"9 of 10 versions of your future,"* not "85% Monte Carlo success").
 - **R25 (the cardinal honesty requirement).** Calm-but-wrong is the cardinal sin and the bar rises for a recommender; "it's just for me" never softens validation, and removing the regulatory net is a load transfer onto correctness + confidence-grading. *(Full canonical statement: §2.)*
 

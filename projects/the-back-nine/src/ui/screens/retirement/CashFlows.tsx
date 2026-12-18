@@ -9,7 +9,7 @@
  * beside them, and the panel: the header row (the Summary's title or breadcrumb, or the Accounts table switcher, at the
  * left; the future select, the plan select and the download at the right, each select a fixed width so a switch moves
  * neither), then the table, which scrolls sideways in its own frame with Year and Age held, then the sentences: which
- * future this is, each year's notes, what each account column holds, the notes, the stopgaps, and the R13 caveat last.
+ * future this is, each year's notes, what each account column holds, the notes, the stopgaps.
  *
  * Maps (RC20, `Maps.tsx`) is the first folder tab, as RightCapital orders them: its title is its view select (the flow or
  * the tiles), the future and plan selects stay where they are, it offers no download (no table: RightCapital's Maps has
@@ -21,7 +21,7 @@
  */
 import { useEffect, useId, useRef, type ReactNode, type Ref } from 'react'
 import { Download } from 'lucide-react'
-import { Button, Caveat, DataTable, PageFrame, Select, type DataTableColumn } from '../../kit'
+import { Button, DataTable, PageFrame, Select, type DataTableColumn } from '../../kit'
 import { copy } from '../../copy'
 import type { MissingFactsView } from '../../missingFactDoors'
 import { MissingFactLines } from '../MissingFactLines'
@@ -76,7 +76,6 @@ export interface CashFlowsProps {
   readonly intro: PinnedIntroWords
   /** A still-needed fact's door in the answer box: its drawer, opened over this page. */
   readonly onOpenFact: (door: DrawerTarget) => void
-  readonly caveat: readonly string[]
   readonly onTab: (tab: CashFlowsTab) => void
   readonly onDrill: (drill: SummaryDrill | null) => void
   readonly onAccounts: (table: AccountsTable) => void
@@ -164,7 +163,7 @@ function downloadCsv(csv: string, name: string): void {
   setTimeout(() => URL.revokeObjectURL(url), 30_000)
 }
 
-export function CashFlows({ view, headingRef, intro, caveat, onTab, onDrill, onAccounts, onFuture, onPick, onMapYear, onMapView, onDisplay, onOpenFact }: CashFlowsProps) {
+export function CashFlows({ view, headingRef, intro, onTab, onDrill, onAccounts, onFuture, onPick, onMapYear, onMapView, onDisplay, onOpenFact }: CashFlowsProps) {
   const titleId = useId()
   // The line that says which future the table is: the market select is described by it (the council of 2026-12-14's
   // item 3); the words swap with the pick, with no live region.
@@ -257,7 +256,6 @@ export function CashFlows({ view, headingRef, intro, caveat, onTab, onDrill, onA
             <DisplayDoor onOpen={onDisplay} />
           )
         }
-        caveat={<Caveat lines={caveat} />}
       >
         <div className="flex min-w-0 flex-col gap-4">
           <div className="flex flex-col gap-4 laptop:flex-row laptop:items-end laptop:justify-between" data-cash-flows-head="">

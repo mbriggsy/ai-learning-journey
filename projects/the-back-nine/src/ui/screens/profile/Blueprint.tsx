@@ -18,15 +18,13 @@
  * is never the only signal), its value; one button that opens the same drawer as its Profile card. While a drawer is
  * open the tile carries a 2 px plum-dark ring and `aria-current`, and the rest fade. No text is ever cut.
  *
- * The R13 caveat closes the panel on every tab (the shell stamps the page as carrying it in frame); the Net Worth
- * headline's figure and the crowned work-optional date's tile (its button) are tied to it by `aria-describedby`.
+ *
  *
  * Fit decision (plan RC15): a scrolling page; its first frame holds the title, the intro and the panel's top row.
  */
 import { useId, useState, type ReactNode, type Ref } from 'react'
 import { ArrowDown, Crown, Repeat, UserRound } from 'lucide-react'
-import { AddMenu, Button, Caveat, Checkbox, PageFrame, cn } from '../../kit'
-import { verdictDescribedBy } from '../../disclaimerId'
+import { AddMenu, Button, Checkbox, PageFrame, cn } from '../../kit'
 import { addEntries } from './CardsPage'
 import type { DrawerTarget } from './profileView'
 import type { BlueprintPerson, BlueprintTab, BlueprintTile, BlueprintView, TileTone, TimelineGroup } from './blueprintView'
@@ -74,7 +72,6 @@ function Tile({ tile, selected, onOpen, edge = 'left' }: TileProps) {
       aria-current={isSelected ? 'true' : undefined}
       // The crowned date's tie to the R13 caveat sits on the button, the element a reader lands on (a description on an
       // inner span of a button is never read).
-      aria-describedby={tile.crowned === true && tile.value !== undefined ? verdictDescribedBy() : undefined}
       onClick={() => onOpen(tile.target, tile.id)}
       data-profile-card={tile.id}
       data-bp-tile=""
@@ -304,13 +301,12 @@ export interface BlueprintProps {
   /** The legend ids hidden on this tab, and the change Edit's checklist makes. */
   readonly hidden: ReadonlySet<string>
   readonly onHidden: (id: string, hidden: boolean) => void
-  readonly caveat: readonly string[]
   /** The StaleBanner's lines while the tab prints the answer's sentence (`view.answerShown`), drawn inside the panel
    *  below the folder tabs, so a tab switch never moves the tabs (milestone 3's review, round 2). */
   readonly banner?: ReactNode
 }
 
-export function Blueprint({ headingRef, view, selected, onOpen, onTab, hidden, onHidden, caveat, banner }: BlueprintProps) {
+export function Blueprint({ headingRef, view, selected, onOpen, onTab, hidden, onHidden, banner }: BlueprintProps) {
   const [editOpen, setEditOpen] = useState(false)
   const editId = useId()
   const h: TileHandlers = { selected, onOpen }
@@ -321,7 +317,6 @@ export function Blueprint({ headingRef, view, selected, onOpen, onTab, hidden, o
         headingRef={headingRef}
         intro={view.intro}
         tabs={{ label: view.tabsLabel, items: view.tabs, value: view.tab, onValueChange: onTab }}
-        caveat={<Caveat lines={caveat} />}
       >
         <div className="flex flex-col gap-8">
           {banner}
@@ -336,7 +331,7 @@ export function Blueprint({ headingRef, view, selected, onOpen, onTab, hidden, o
             </ul>
             <div className="flex flex-col items-center gap-2">
               <p className="bg-stone-200 px-8 py-4 text-center text-chart-title font-semibold text-stone-900 tabular-nums" data-bp-headline="">
-                <span aria-describedby={view.headlineFigure ? verdictDescribedBy() : undefined}>{view.headline}</span>
+                <span>{view.headline}</span>
               </p>
               {view.notes.map((n) => (
                 <p key={n} className="max-w-[32rem] text-center text-label text-stone-600" data-bp-note="">

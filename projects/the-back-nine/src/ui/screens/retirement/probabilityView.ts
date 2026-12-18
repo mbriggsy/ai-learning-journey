@@ -85,7 +85,6 @@ import { datePhrase, floorLineText, heroLead } from '../../dateHero'
 import { composeDateSplit } from '../../dateSplit'
 import { dateTradeoffPoint } from '../../dateTradeoff'
 import { earlierStopYears } from '../../earlierStopYears'
-import { staticDisclosures } from '../../entryCopy'
 import { earlierLine, gainsDate, headlineReserve, headlineWords, notesUnderDate, runOutsApart, stopYearPrice, stylePrice, stylePriceReserve, type HeadlineContext, type HeadlineWords, type PriceFormPick } from '../../headlineWords'
 import { deltaDollarBlock, formatEnteredDollar, formatMmDollar, formatMmDollarFine, mmAxisFormatterFor } from '../../money'
 import { countWords, readingCount, readingText } from '../../readingCount'
@@ -456,7 +455,7 @@ export type ProbabilityView =
       readonly movedNotes?: readonly string[]
       /** Where the R13 caveat sits: closing the key-metric column on a styled plan or side (the ruled seat, Confidence's
        *  own), else the panel's foot. */
-      readonly caveatSeat: 'foot' | 'metrics'
+      readonly captionPinned: boolean
       /** Each what-if side's words to speak once when its OWN reading lands (the Shell's one polite announcement): null
        *  while that side's reading is in flight; once landed, where the side shows a rule, the year its ring reads in while
        *  someone works, its ring's count, the count without the style, and what the style costs (the price in the full
@@ -488,13 +487,11 @@ export type ProbabilityView =
       readonly charts: readonly { readonly id: ProbabilityChart; readonly label: string }[]
       readonly chart: ProbabilityChart
       readonly odds?: OddsChartView
-      readonly caveat: readonly string[]
     }
-  | { readonly kind: 'pending'; readonly words: string; readonly caveat: readonly string[] }
-  | { readonly kind: 'compute-error'; readonly words: string; readonly retry: string; readonly onRetry: () => void; readonly caveat: readonly string[] }
-  | { readonly kind: 'fallback'; readonly missing: MissingFactsView; readonly caveat: readonly string[] }
+  | { readonly kind: 'pending'; readonly words: string }
+  | { readonly kind: 'compute-error'; readonly words: string; readonly retry: string; readonly onRetry: () => void }
+  | { readonly kind: 'fallback'; readonly missing: MissingFactsView }
 
-const CAVEAT = [staticDisclosures.honestLimitsScope, staticDisclosures.honestLimitsValidate] as const
 
 const WITHHELD_WORDS: Readonly<Record<Extract<TableRun, { kind: 'withheld' }>['reason'], string>> = {
   'no-run': copy.workbenchWithheldNoRun,
@@ -2031,7 +2028,7 @@ export type RuleDateState = WorkingHeadlineState | 'unread'
 
 export interface RuleDateView {
   readonly id: string
-  /** The block's name for assistive tech (a group described by the R13 caveat). */
+  /** The block's name for assistive tech (a group). */
   readonly label: string
   readonly state: RuleDateState
   /** The answer is the provisional tier: a mark for whoever waits on the final one. The page's own line beside its title
@@ -2262,15 +2259,15 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
   const { snapshot, notes, whatIf, record } = input
   const elevated = selectElevatedAnswer(snapshot, input.onRetry, notes.planClock)
   if (elevated.kind === 'fallback') {
-    return { kind: 'fallback', missing: missingFactsView(missingRequiredFacts(snapshot.draft), snapshot.draft, input.readOnly), caveat: CAVEAT }
+    return { kind: 'fallback', missing: missingFactsView(missingRequiredFacts(snapshot.draft), snapshot.draft, input.readOnly) }
   }
-  if (elevated.view.kind === 'pending') return { kind: 'pending', words: copy.answerPending, caveat: CAVEAT }
+  if (elevated.view.kind === 'pending') return { kind: 'pending', words: copy.answerPending }
   if (elevated.view.kind === 'compute-error') {
-    return { kind: 'compute-error', words: copy.answerError, retry: copy.answerRetry, onRetry: elevated.view.onRetry, caveat: CAVEAT }
+    return { kind: 'compute-error', words: copy.answerError, retry: copy.answerRetry, onRetry: elevated.view.onRetry }
   }
   const answer = snapshot.answer
   if (answer.kind !== 'headline' && answer.kind !== 'date') {
-    return { kind: 'pending', words: copy.answerPending, caveat: CAVEAT }
+    return { kind: 'pending', words: copy.answerPending }
   }
   const startCalendarYear = answer.draft.startCalendarYear
   const last = lastStopperOf(answer.draft)
@@ -2659,7 +2656,7 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
   // A styled plan or side (its style known from its bundle before its run lands): the caveat closes the key-metric
   // column, the ruled seat, from the first frame of the style. In the rings view alone: Odds by stop year has no key-metric
   // column, so the caveat stays at the panel's foot there.
-  const caveatSeat: 'foot' | 'metrics' = (anyStyle || altRule !== null || cmpRule !== null) && chart === 'rings' ? 'metrics' : 'foot'
+  const captionPinned = (anyStyle || altRule !== null || cmpRule !== null) && chart === 'rings'
   // Each side's words, per side (the review's H8): null in flight, else the side, while someone works the year its ring
   // reads in that ring's own words (D17 of the U11 cold read: "if you stop in 2034" was said nowhere), its ring's count and
   // the one without the style, then its cost: the price in the full voice wherever S1 owes one (B5: never the caption's
@@ -3258,7 +3255,7 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
     ...(factGroups.length > 0 ? { facts: factGroups } : {}),
     ...(ruleDateView !== undefined ? { ruleDate: ruleDateView } : {}),
     ...(movedNotes !== undefined ? { movedNotes } : {}),
-    caveatSeat,
+    captionPinned,
     ruleSpoken,
     ...(styleOnlyPair !== null ? { styleOnly: styleOnlyPair } : {}),
     ...(styleAndOther ? { styleAndOther: true } : {}),
@@ -3278,7 +3275,6 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
     charts,
     chart,
     ...(odds !== undefined ? { odds } : {}),
-    caveat: CAVEAT,
   }
 }
 

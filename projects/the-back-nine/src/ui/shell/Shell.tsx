@@ -91,7 +91,7 @@ import type { MemoryModel, MemoryModelSnapshot, ModelAnswer } from '@store/memor
 import type { KeptWhatIfV6, LedgerYearRow, RecommendationGoal, SavedRecommendationV3, SimulationResult, WhatIfLeverKind, WhatIfLeverV6 } from '@shared/model'
 import { freshStableId, idsInUse } from '@shared/stableIds'
 import type { SavedRecommendationStatus } from '@store/savedRecommendation'
-import { Button, Caveat, SubNav, cn } from '../kit'
+import { Button, SubNav, cn } from '../kit'
 import { copy, slots } from '../copy'
 import { appModel } from '../appModel'
 import { planClockAnchor } from '../bandAnnotations'
@@ -109,7 +109,6 @@ import { workingPrice } from '../headlineWords'
 import { pairedColumnsFor, policyWords, railOffers, recommendationBundle, refusalWords, rothWords, workingWhatIfName } from '../workbench/railChrome'
 import { committedPlanRows, type CommittedPlanRows } from '../rothLinePlan'
 import { composeVerdictStateNote, type CopayHelp, type CopayHelpReach } from '../stateTaxDisclosure'
-import { staticDisclosures } from '../entryCopy'
 import { canonicalIdentityToken } from '@shared/model'
 import { CashFlows, type PinnedIntroWords } from '../screens/retirement/CashFlows'
 import { cashFlowsView, planSelect, type AccountsTable, type CashFlowsPick, type CashFlowsTab, type RunRows, type SummaryDrill } from '../screens/retirement/cashFlowsView'
@@ -466,8 +465,6 @@ function useCopayShare(answer: ModelAnswer, seed: number | undefined, bundle: re
   return run !== null && run.kind === 'run' && got !== null && got.key === run.key ? got.share : null
 }
 
-/** Cash Flows' R13 caveat, inside its panel (plan 4.0), as Probability's and Snapshot's. */
-const CASH_FLOWS_CAVEAT = [staticDisclosures.honestLimitsScope, staticDisclosures.honestLimitsValidate] as const
 
 /** No levers: a slot shown nothing asks nothing (one array, so the slot's key never moves on a re-render). */
 const NO_LEVERS: readonly WhatIfLeverV6[] = []
@@ -1492,12 +1489,12 @@ export default function Shell({
   }, [trayTab, analysisTab, prob, committedAnswer, snapshot.draft, rightBundle, snapshot.draft.startCalendarYear, snapshot.refiguring, run, results, pairResults, headlineSide, leftLever, rightLever, ruleResults, analysisFuture, right.view, whatIf.shown, whatIf.view, display.timeAxis, notes.statePricedNote, readOnly, planFans, recommendation])
   const rdView = runsInput !== null && screen === 'retirement-details' ? retirementDetailsView({ ...runsInput, chart: rdChart }) : null
   // The panel takes the page's one R13 caveat from Analysis, which owns it (`Analysis.tsx`'s `runs`).
-  const runsPanel = ((): ((caveat: ReactNode) => ReactNode) | undefined => {
+  const runsPanel = ((): (() => ReactNode) | undefined => {
     if (runsInput === null) return undefined
     const future = { future: analysisFuture, onFuture: setAnalysisFuture }
     if (screen === 'comparisons') {
       const view = comparisonsView({ ...runsInput, chart: cmpChart })
-      return (caveat) => <ComparisonsPanel view={view} onChart={setCmpChart} caveat={caveat} {...future} />
+      return () => <ComparisonsPanel view={view} onChart={setCmpChart} {...future} />
     }
     if (screen === 'retirement-details' && rdView !== null) {
       // A side's rule chart picked from the menu opens on the rough market where its rule never acts on the steady one
@@ -1507,10 +1504,10 @@ export default function Shell({
         setRdChart(c)
         if (ruleChartOpensRough(runsInput, c)) setAnalysisFuture('rough')
       }
-      return (caveat) => <RetirementDetailsPanel view={rdView} onChart={onRdChart} caveat={caveat} {...future} />
+      return () => <RetirementDetailsPanel view={rdView} onChart={onRdChart} {...future} />
     }
     const view = savingsView({ ...runsInput, chart: savChart, working: committedAnswer?.kind === 'date' })
-    return (caveat) => <SavingsPanel view={view} onChart={setSavChart} caveat={caveat} {...future} />
+    return () => <SavingsPanel view={view} onChart={setSavChart} {...future} />
   })()
 
   // ── Tax → Tax Strategies (RC8): the folder tab, the held picks, the re-pick door, Comparison's and Details' picks ──
@@ -1575,7 +1572,6 @@ export default function Shell({
   // The rule stripped on both: Tax Strategies shows the solver's pick, ranked on the plan as entered (R23, KTD10).
   const taxWinnerRun = useSlotRun({ snapshot, shown: taxRuns && bundles !== null ? bundles.winner : NO_LEVERS, tag: 'tax-winner', balancesYear: balancesAsOf, keepRule: false })
   const taxBaselineRun = useSlotRun({ snapshot, shown: taxRuns && bundles !== null && bundles.baseline !== 'plan' ? bundles.baseline : NO_LEVERS, tag: 'tax-baseline', balancesYear: balancesAsOf, keepRule: false })
-  const taxCaveat = <Caveat lines={CASH_FLOWS_CAVEAT} />
   // THE PAGE WORDS of a figured page with no table (Social Security, Health Care, Stress Test, Calibration) where it has
   // no answer to read, never Cash Flows' table words: a failed answer points to Analysis's Try again; a plan missing facts (or with
   // nothing figured yet) prints the pinned answer words, which name what is missing; a run the plan withholds says why in
@@ -1634,7 +1630,6 @@ export default function Shell({
       onYear={setCalYear}
       estimate={yieldEstimateFlags(committedAnswer.draft, readOnly)}
       onOpenDoor={openLiveDoor}
-      caveat={taxCaveat}
     />
   ) : calWaiting !== null ? (
     // No committed answer to read (U11): a failed answer, a plan missing facts or nothing figured yet says so, as Health
@@ -1647,7 +1642,6 @@ export default function Shell({
           {calWaiting.words}
         </p>
       )}
-      {taxCaveat}
     </div>
   ) : null
   const taxStateClause = committedAnswer !== null ? composeVerdictStateNote(pricedStateForRun(committedAnswer.draft), false) : null
@@ -1656,7 +1650,7 @@ export default function Shell({
     const toStrategies = () => setTaxTab('strategies')
     const summary =
       taxTab === 'summary' ? (
-        <SummaryPanel view={summaryView(snapshot, strategiesRuleScope(snapshot.answer), strat.record !== undefined)} caveat={taxCaveat} onStrategies={toStrategies} />
+        <SummaryPanel view={summaryView(snapshot, strategiesRuleScope(snapshot.answer), strat.record !== undefined)} onStrategies={toStrategies} />
       ) : null
     if (taxTab !== 'comparison' && taxTab !== 'details') return { summary, comparison: null, details: null }
     // Nothing to run year by year unless the Strategies tab shows an active Winner card: its own words instead.
@@ -1671,7 +1665,6 @@ export default function Shell({
               </Button>
             ) : null}
           </div>
-          {taxCaveat}
         </div>
       )
       return { summary, comparison: taxTab === 'comparison' ? waiting : null, details: taxTab === 'details' ? waiting : null }
@@ -1687,7 +1680,6 @@ export default function Shell({
           onChart={setTaxChart}
           future={taxFuture}
           onFuture={setTaxFuture}
-          caveat={taxCaveat}
         />
       ) : null
     const details =
@@ -1709,7 +1701,6 @@ export default function Shell({
           onPick={setDetailsPick}
           future={taxFuture}
           onFuture={setTaxFuture}
-          caveat={taxCaveat}
           onOpenDoor={openLiveDoor}
         />
       ) : null
@@ -1909,7 +1900,7 @@ export default function Shell({
     screen === 'health-care'
   // Net Worth prints the invested accounts' total (RC13a), so it carries the caveat in its frame, as the Investment pages do;
   // Blueprint too (RC15: its Net Worth headline, and the work-optional date on its Goals timeline).
-  const inFrameCaveat =
+  const figuredPage =
     figured ||
     screen === 'balance-sheet' ||
     screen === 'asset-allocation' ||
@@ -2191,12 +2182,10 @@ export default function Shell({
         className={screen === 'settings' ? 'hidden' : 'hidden wide:block'}
       />
       <main
-        className={inFrameCaveat ? 'result flex flex-1 flex-col bg-bg pb-10' : 'result flex flex-1 flex-col pb-10'}
+        className={figuredPage ? 'result flex flex-1 flex-col bg-bg pb-10' : 'result flex flex-1 flex-col pb-10'}
         data-shell-screen={screen}
         data-answer-tier={answerTier}
         data-answer-refiguring={snapshot.refiguring ? true : undefined}
-        // A figured page carries its own R13 caveat inside its frame, so theme.css hides App.tsx's trailing mount (plan 4.0).
-        data-inframe-disclaimer={inFrameCaveat ? true : undefined}
       >
         <div ref={announcer.ref} className="sr-only" role="status" aria-live="polite" aria-atomic="true" />
         {/* A failed save speaks on insertion (the save slot's alert arm); its sentence is also first in the lock menu. */}
@@ -2259,7 +2248,6 @@ export default function Shell({
               strategies={strat}
               tab={taxTab}
               onTab={setTaxTab}
-              caveat={CASH_FLOWS_CAVEAT}
               summary={taxPanels.summary}
               calibration={calibration}
               comparison={taxPanels.comparison}
@@ -2288,7 +2276,6 @@ export default function Shell({
               onChart={setClaimsChart}
               onPickA={setClaimsA}
               onPickB={setClaimsB}
-              caveat={CASH_FLOWS_CAVEAT}
               trayOpen={claimsTray}
               onTrayOpen={setClaimsTray}
               onDisplay={openDisplay}
@@ -2307,7 +2294,6 @@ export default function Shell({
               onPending={stress.setPending}
               onRefresh={stress.refresh}
               onReset={stress.reset}
-              caveat={CASH_FLOWS_CAVEAT}
               trayOpen={stressTrayOpen}
               onTrayOpen={setStressTrayOpen}
               onOpenFact={openLiveDoor}
@@ -2323,7 +2309,6 @@ export default function Shell({
               onTab={setAssetTab}
               onScope={setAssetScope}
               onTryMix={() => tryLever('mix')}
-              caveat={CASH_FLOWS_CAVEAT}
             />
           </>
         ) : balancePage !== null ? (
@@ -2336,14 +2321,13 @@ export default function Shell({
               onTab={setBalanceTab}
               detailsOpen={balanceDetailsOpen}
               onDetailsOpen={setBalanceDetailsOpen}
-              caveat={CASH_FLOWS_CAVEAT}
               accounts={doorTo('profile-net-worth')}
             />
           </>
         ) : taxAllocPage !== null ? (
           <>
             {leave}
-            <TaxAllocation headingRef={headingRef} view={taxAllocPage} onPick={setTaxPick} caveat={CASH_FLOWS_CAVEAT} />
+            <TaxAllocation headingRef={headingRef} view={taxAllocPage} onPick={setTaxPick} />
           </>
         ) : healthPage !== null ? (
           <>
@@ -2353,7 +2337,6 @@ export default function Shell({
               headingRef={headingRef}
               view={healthPage}
               {...(healthTray !== undefined ? { tray: healthTray } : {})}
-              caveat={CASH_FLOWS_CAVEAT}
               trayOpen={healthTrayOpen}
               onTrayOpen={setHealthTrayOpen}
               onTryLever={tryLever}
@@ -2373,7 +2356,6 @@ export default function Shell({
               headingRef={headingRef}
               agedBalancesYear={agedBalancesYear}
               {...(balancesYear !== undefined ? { balancesYear } : {})}
-              caveat={CASH_FLOWS_CAVEAT}
               answer={snapshot.answer}
               refiguring={snapshot.refiguring}
               anchor={anchor}
@@ -2397,7 +2379,6 @@ export default function Shell({
               headingRef={headingRef}
               intro={cfIntro}
               onOpenFact={openLiveDoor}
-              caveat={CASH_FLOWS_CAVEAT}
               onTab={(tab) => {
                 setCfTab(tab)
                 setCfDrill(null)

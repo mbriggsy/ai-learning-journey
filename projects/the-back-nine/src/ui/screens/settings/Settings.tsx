@@ -140,6 +140,7 @@ export function Settings({ view, headingRef, onTab, onDoor, onReview }: Settings
             )}
           </div>
           {view.footnote !== undefined ? <p className="text-label text-stone-600">{view.footnote}</p> : null}
+          {view.about !== undefined ? <p className="text-label text-stone-600">{view.about}</p> : null}
           {view.footnote !== undefined && onReview !== undefined ? (
             <div>
               <Button variant="secondary" size="sm" onClick={onReview} data-settings-rewalk="">

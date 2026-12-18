@@ -10,8 +10,7 @@
  * darker fill and `aria-current` (never colour alone). Right: the shown kind's strip ("Investment: $X", "Loans: ($Y)")
  * and its rows (an account: its name, treatment and owner, mix and balance; a loan: its name, whose it is and the month
  * its balance was read, its last payment's year and its balance in parentheses), each opening its drawer. Under them,
- * the balances as entered and the two stopgap lines. The R13 caveat closes the page: the band prints a figure, tied to
- * the caveat by `aria-describedby` (plan 4.0's R13 rule).
+ * the balances as entered and the two stopgap lines.0's R13 rule).
  *
  * WHICH KIND SHOWS (U7). Investment on open, unless the plan has no invested account and a loan (`opensOn`). A record
  * just added selects its kind in the same render (a new loan selects Loans, a new account Investment), so its row is on
@@ -19,9 +18,8 @@
  * kinds list shows only while a loan exists (with one kind it would repeat the strip below it).
  */
 import { useState, type Ref } from 'react'
-import { AddMenu, Caveat, PageFrame, cn } from '../../kit'
+import { AddMenu, PageFrame, cn } from '../../kit'
 import { copy } from '../../copy'
-import { verdictDescribedBy } from '../../disclaimerId'
 import { addEntries } from './CardsPage'
 import { ProfileIcon } from './profileIcons'
 import type { DrawerTarget, NetWorthCategoryId, NetWorthCategoryView, NetWorthView } from './profileView'
@@ -46,16 +44,13 @@ export interface NetWorthProps {
   readonly view: NetWorthView
   readonly selected: string | null
   readonly onOpen: (target: DrawerTarget) => void
-  /** The R13 caveat's lines; absent on the first-run stepper's Net Worth step (Act 6 · RC14), which is outside the shell
-   *  and keeps the app's trailing mount (plan 4.0: every screen outside the shell does). */
-  readonly caveat?: readonly string[]
   /** The page title (the stepper's "Step 4 – …"); Profile's own by default. */
   readonly title?: string
   /** The page's screen id (`data-screen`). */
   readonly screen?: string
 }
 
-export function NetWorth({ headingRef, view, selected, onOpen, caveat, title = copy.shellPageNetWorth, screen = 'profile-net-worth' }: NetWorthProps) {
+export function NetWorth({ headingRef, view, selected, onOpen, title = copy.shellPageNetWorth, screen = 'profile-net-worth' }: NetWorthProps) {
   const [shownId, setShown] = useShownKind(view)
   const kinds: readonly NetWorthCategoryView[] = [view.investment, view.loans]
   const shown = shownId === 'loans' ? view.loans : view.investment
@@ -67,13 +62,12 @@ export function NetWorth({ headingRef, view, selected, onOpen, caveat, title = c
         headingRef={headingRef}
         intro={view.intro}
         {...(view.add !== null ? { headAction: <AddMenu label={view.add.label} items={addEntries(view.add, onOpen)} /> } : {})}
-        {...(caveat !== undefined ? { caveat: <Caveat lines={caveat} /> } : {})}
       >
         <div className="flex flex-col gap-8 laptop:grid laptop:grid-cols-[minmax(0,35fr)_minmax(0,65fr)] laptop:items-start" data-networth="">
           <div className="flex flex-col gap-3">
             <p className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 bg-plum px-6 py-5 text-intro font-semibold text-bg" data-networth-band="">
               <span>{view.bandLabel}</span>
-              <span className="tabular-nums" aria-describedby={caveat !== undefined ? verdictDescribedBy() : undefined} data-networth-total="">
+              <span className="tabular-nums" data-networth-total="">
                 {view.total}
               </span>
             </p>

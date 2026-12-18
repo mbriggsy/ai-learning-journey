@@ -2326,7 +2326,6 @@ async function logFrame(page: Page, who: string): Promise<void> {
       captions: [...document.querySelectorAll('[data-rule-caption]')].map(b),
       barTitles: [...document.querySelectorAll('[data-bar-title]')].map((e) => Math.round(e.getBoundingClientRect().height * 10) / 10),
       difference: b(document.querySelector('[data-difference]')),
-      caveat: b(document.querySelector('main.result [data-caveat]')),
       ruleDate: b(document.querySelector('[data-rule-date]')),
       sharedNotes: b(document.querySelector('[data-shared-notes]')),
       halves: Math.max(0, ...[...document.querySelectorAll('[data-half]')].map((h) => h.getBoundingClientRect().bottom)),
@@ -2560,7 +2559,6 @@ const roughFrame = (page: Page) =>
       scrollY: window.scrollY,
       panel: b(document.querySelector('[data-analysis-panel]')),
       metrics: b(document.querySelector('[data-analysis-panel] [data-metrics]')),
-      caveat: b(document.querySelector('main.result [data-caveat]')),
       handle: b(document.querySelector('main.result [aria-controls="b9-action-items"]')),
       described: ids,
       caption: caption?.textContent ?? null,
@@ -2735,7 +2733,7 @@ async function dSnapshotFrame(page: Page, who: string): Promise<void> {
         const el = document.querySelector(sel)
         return el === null ? null : Math.round(el.getBoundingClientRect().bottom * 10) / 10
       }
-      return { caveat: b('main.result [data-caveat]'), ring: b('[data-ring-card]'), stats: b('[data-card="stats"]') }
+      return { ring: b('[data-ring-card]'), stats: b('[data-card="stats"]') }
     })
   const after = await read()
   const words = await page.evaluate(() => ({
@@ -2868,7 +2866,7 @@ for (const size of SIZES) {
           const el = document.querySelector(sel)
           return el === null ? null : Math.round(el.getBoundingClientRect().bottom * 10) / 10
         }
-        return { metrics: b('[data-analysis-panel] [data-metrics]'), caveat: b('main.result [data-caveat]'), handle: b('main.result [aria-controls="b9-action-items"]') }
+        return { metrics: b('[data-analysis-panel] [data-metrics]'), handle: b('main.result [aria-controls="b9-action-items"]') }
       })
       console.log(`[rc-look ${UNIT} D comparisons frame] ${size.tag}: ${JSON.stringify(cmpFrame)}`)
       await shot(page, findings, 'd-comparisons-rec', seed, size.tag)
@@ -2921,7 +2919,7 @@ for (const size of SIZES) {
           const el = document.querySelector(sel)
           return el === null ? null : Math.round(el.getBoundingClientRect().bottom * 10) / 10
         }
-        return { metrics: b('[data-analysis-panel] [data-metrics]'), caveat: b('main.result [data-caveat]'), handle: b('main.result [aria-controls="b9-action-items"]') }
+        return { metrics: b('[data-analysis-panel] [data-metrics]'), handle: b('main.result [aria-controls="b9-action-items"]') }
       })
       console.log(`[rc-look ${UNIT} D comparisons frame BEFORE] ${size.tag}: ${JSON.stringify(cmpBefore)}`)
       console.log(`[rc-look ${UNIT} D rec ${size.tag}] ${JSON.stringify(findings)}`)
@@ -3080,7 +3078,7 @@ async function r3Frame(page: Page, who: string): Promise<void> {
         const el = document.querySelector(sel)
         return el === null ? null : Math.round(el.getBoundingClientRect().bottom * 10) / 10
       }
-      return { scrollY: window.scrollY, panel: b('[data-analysis-panel]'), metrics: b('[data-analysis-panel] [data-metrics]'), caveat: b('main.result [data-caveat]'), handle: b('main.result [aria-controls="b9-action-items"]') }
+      return { scrollY: window.scrollY, panel: b('[data-analysis-panel]'), metrics: b('[data-analysis-panel] [data-metrics]'), handle: b('main.result [aria-controls="b9-action-items"]') }
     })
   const after = await read()
   const words = await page.evaluate(() => [...document.querySelectorAll('[data-analysis-panel] [data-analysis-metric], [data-analysis-panel] [data-analysis-note], [data-analysis-panel] [data-analysis-words] p')].map((p) => p.textContent))
@@ -3280,7 +3278,7 @@ async function r3bFrame(page: Page, who: string): Promise<void> {
         return el === null ? null : Math.round(el.getBoundingClientRect().bottom * 10) / 10
       }
       const wide = [...document.querySelectorAll('[data-analysis-panel] div')].some((d) => d.classList.contains('laptop:grid-cols-[2fr_3fr]'))
-      return { wide, caveat: b('main.result [data-caveat]'), handle: b('main.result [aria-controls="b9-action-items"]') }
+      return { wide, handle: b('main.result [aria-controls="b9-action-items"]') }
     })
   const shipped = await read()
   let narrow: Awaited<ReturnType<typeof read>> | null = null
@@ -3408,7 +3406,6 @@ async function d3Frame(page: Page, who: string): Promise<void> {
     }
     const leaf = [...document.querySelectorAll('main.result *')].find((el) => el.children.length === 0 && (el.textContent ?? '').includes('uses spending as entered, without'))
     return {
-      caveat: b('main.result [data-caveat]'),
       handle: b('main.result [aria-controls="b9-action-items"]'),
       ring: b('[data-card="ring"]'),
       stats: Math.max(0, ...[...document.querySelectorAll('[data-stat]')].map((el) => Math.round(el.getBoundingClientRect().bottom * 10) / 10)),

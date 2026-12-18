@@ -40,8 +40,6 @@ export interface ProfilePagesProps {
   /** The year the balances on screen were entered and whether that is now (`balancesYearFor`; absent before any save): an
    *  inheritance or gift's card, tile and drawer read it (gap 5's U4, R15, R17). */
   readonly balancesYear?: BalancesYear
-  /** Net Worth's and Blueprint's R13 caveat (each prints a figure). */
-  readonly caveat: readonly string[]
   /** Blueprint's Goals timeline: a working household's stop year is the committed answer's (`blueprintView.ts`). */
   readonly answer: ModelAnswer
   readonly refiguring: boolean
@@ -60,7 +58,7 @@ export interface ProfilePagesProps {
 
 const NO_HIDDEN: Readonly<Record<BlueprintTab, readonly string[]>> = { 'net-worth': [], goals: [], ise: [] }
 
-export function ProfilePages({ screen, draft, model, readOnly, headingRef, agedBalancesYear, balancesYear, caveat, answer, refiguring, anchor, answerBanner, leaveAsk, onDrawerOpen, startRateNow }: ProfilePagesProps) {
+export function ProfilePages({ screen, draft, model, readOnly, headingRef, agedBalancesYear, balancesYear, answer, refiguring, anchor, answerBanner, leaveAsk, onDrawerOpen, startRateNow }: ProfilePagesProps) {
   const heading = useCallback(() => headingRef.current, [headingRef])
   const host = useDrawerHost(heading)
   const drawerOpen = host.isOpen
@@ -95,7 +93,7 @@ export function ProfilePages({ screen, draft, model, readOnly, headingRef, agedB
   return (
     <>
       {worth !== null ? (
-        <NetWorth headingRef={headingRef} view={worth} selected={host.selected} onOpen={host.open} caveat={caveat} />
+        <NetWorth headingRef={headingRef} view={worth} selected={host.selected} onOpen={host.open} />
       ) : blueprint !== null ? (
         <Blueprint
           headingRef={headingRef}
@@ -107,7 +105,6 @@ export function ProfilePages({ screen, draft, model, readOnly, headingRef, agedB
           onHidden={(id, hide) =>
             setBpHidden((cur) => ({ ...cur, [bpTab]: hide ? [...cur[bpTab].filter((x) => x !== id), id] : cur[bpTab].filter((x) => x !== id) }))
           }
-          caveat={caveat}
           {...(blueprint.answerShown && answerBanner !== undefined ? { banner: answerBanner } : {})}
         />
       ) : view !== null ? (

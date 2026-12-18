@@ -13,10 +13,9 @@
  * The balance bar and the odds chart ride Highcharts' lazy chunk (Snapshot's rule): jsdom and the shell's other pages
  * never evaluate it.
  */
-import { lazy, Suspense, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
+import { lazy, Suspense, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import { ArrowUpRight, SquarePen } from 'lucide-react'
 import { Button, ChartTitle, LoadingVeil, Ring, Select } from '../../kit'
-import { verdictDescribedBy } from '../../disclaimerId'
 import { copy, slots } from '../../copy'
 import { MissingFactLines } from '../MissingFactLines'
 import type { DrawerTarget } from '../profile/profileView'
@@ -40,9 +39,6 @@ export interface ProbabilityPanelProps {
   readonly onChart: (chart: ProbabilityChart) => void
   /** The door the record note's words name (the Tax Strategies page). */
   readonly strategies: { readonly href: string; readonly onOpen: () => void }
-  /** The page's one R13 caveat, handed in where it closes the key-metric column (`view.caveatSeat === 'metrics'`, gap 9's
-   *  U7); absent, it sits at the panel's foot (`Analysis.tsx`). */
-  readonly caveat?: ReactNode
 }
 
 /** The bars' one visible title (measured ruling 5, b9-100; the chair's rounds 2 and 3): one line over both halves, where
@@ -235,7 +231,7 @@ function FactsGroup({ group }: { readonly group: RuleFactsGroup }) {
 }
 
 /** Still working, what your plan's style does (`RuleDateView`): its caption, and over it, where the style was not worked out,
- *  the line that says so. Described by the R13 caveat, as the plan ring is. Nothing is held hidden: its words change only when
+ *  the line that says so. Nothing is held hidden: its words change only when
  *  the plan's own answer does, never at a what-if's landing. */
 function RuleDateBlock({ rule }: { readonly rule: RuleDateView }) {
   return (
@@ -243,7 +239,7 @@ function RuleDateBlock({ rule }: { readonly rule: RuleDateView }) {
       id={rule.id}
       role="group"
       aria-label={rule.label}
-      aria-describedby={verdictDescribedBy()}
+     
       className="flex flex-col gap-0.5 text-left"
       data-rule-date={rule.state}
       {...(rule.provisional ? { 'data-rule-date-provisional': '' } : {})}
@@ -295,7 +291,7 @@ function Half({
   const rowId = half.rows.find((r) => r.kind === 'rule')?.rule?.id
   const ids = [rowId, rowId !== undefined ? sharedCaptionId : undefined, half.side === 'compared' ? ruleDateId : undefined].filter((id) => id !== undefined)
   const ruleIds = ids.length === 0 ? undefined : ids.join(' ')
-  const describedBy = half.side === 'compared' ? verdictDescribedBy(ruleIds) : ruleIds
+  const describedBy = ruleIds
   return (
     // Compact mode's gaps a step tighter (the frame's whitespace rung, U10's fix round 2: 2 px a gap, so a styled pair's
     // rule captions close inside his window with the bars' title over the halves).
@@ -424,13 +420,11 @@ function Metrics({
   seat,
   captionRef,
   metricsRef,
-  caveat,
 }: {
   readonly view: ReadingView
   readonly seat: CaptionSeat
   readonly captionRef: RefObject<HTMLParagraphElement | null>
   readonly metricsRef: RefObject<HTMLDivElement | null>
-  readonly caveat?: ReactNode
 }) {
   const m = view.metrics
   // The first line is the answer's own (the spend clause, the date's odds, the nearest any year came), drawn in the column's
@@ -487,9 +481,6 @@ function Metrics({
           {n}
         </p>
       ))}
-      {/* A styled plan or side (gap 9's U7, the ruled seat): the R13 caveat closes the column, as on Confidence, inside
-          the first frame at his window, where the panel's foot under the open facts is not. */}
-      {caveat !== undefined ? <div className="mt-3 compact:mt-1">{caveat}</div> : null}
     </div>
   )
 }
@@ -512,7 +503,7 @@ function OpenLink({ door, words }: { readonly door: { readonly href: string; rea
 }
 
 /** The panel's body for a reading. */
-export function ProbabilityPanel({ view, onPick, onPickCompared, onOpenPlanList, onChart, strategies, caveat }: ProbabilityPanelProps) {
+export function ProbabilityPanel({ view, onPick, onPickCompared, onOpenPlanList, onChart, strategies }: ProbabilityPanelProps) {
   const { alternative, compared } = view.halves
   // Odds by stop year's own measure of its width (null until it has one): its legend sits above the plot exactly where the
   // chart is narrow, and the key line goes with it. The viewport's tier and the chart's width part between about 768 and
@@ -557,7 +548,7 @@ export function ProbabilityPanel({ view, onPick, onPickCompared, onOpenPlanList,
   const leftRef = useRef<HTMLDivElement>(null)
   const metricsRef = useRef<HTMLDivElement>(null)
   const captionRef = useRef<HTMLParagraphElement>(null)
-  const seat = useCaptionSeat(gridRef, leftRef, metricsRef, captionRef, view.caveatSeat === 'metrics')
+  const seat = useCaptionSeat(gridRef, leftRef, metricsRef, captionRef, view.captionPinned)
   const sharedId = view.sharedRule?.id ?? view.sharedPrice?.id
   return (
     <div className="flex flex-col gap-4 compact:gap-3" data-probability={view.route}>
@@ -587,7 +578,7 @@ export function ProbabilityPanel({ view, onPick, onPickCompared, onOpenPlanList,
               scroll inside the chart (`oddsByStopYearOptions.ts` has the layout's reasons). */}
           {/* The chart is this view's answer, so it names the R13 caveat as its description (the plan's 4.0 R13 rule), as
               the rings view's plan ring does. */}
-          <div role="group" aria-label={view.odds.labels.words.title} aria-describedby={verdictDescribedBy()} data-odds-frame="">
+          <div role="group" aria-label={view.odds.labels.words.title} data-odds-frame="">
             <ChartBoundary fallback={<p className="text-body text-stone-600">{copy.chartLoadFailed}</p>}>
               <Suspense fallback={<div aria-hidden="true" className="h-85" />}>
                 <OddsByStopYear series={view.odds.series} barRung={view.odds.barRung} labels={view.odds.labels} onNarrow={setOddsNarrow} />
@@ -666,7 +657,7 @@ export function ProbabilityPanel({ view, onPick, onPickCompared, onOpenPlanList,
                 bars' caption seat never counts them; on the phone they read after the caption and before the metrics. */}
             {view.facts !== undefined ? <FactsBlock groups={view.facts} /> : null}
           </div>
-          <Metrics view={view} seat={seat} captionRef={captionRef} metricsRef={metricsRef} {...(caveat !== undefined ? { caveat } : {})} />
+          <Metrics view={view} seat={seat} captionRef={captionRef} metricsRef={metricsRef} />
         </div>
       )}
       {view.recordNote !== undefined ? (

@@ -5,17 +5,16 @@
  * LAYOUT, as RightCapital draws its summary: the title and intro; one folder tab, Cost Analysis (Medicare Options and
  * Preferences are left out: their tick-and-cross matrix needs answers B9 does not ask); inside the panel the chart's
  * title, then the four small charts in a two-by-two grid on the left (each part's name and its legend's one item over
- * it) with the key-metric column on the right, then the R13 caveat. The first frame at his window holds those (plan 4.0:
+ * it) with the key-metric column on the right. The first frame at his window holds those (plan 4.0:
  * the caveat inside the REAL frame on every figured page). Under them the sheet's own words for each part and the page's
  * notes, ported whole (insight 170), which run past the frame; the ACTION ITEMS handle closes the panel and opens B9's
  * health inputs under it. On the phone the same order: charts, column, caveat, notes, handle. The charts ride Highcharts'
  * lazy chunk.
  */
 import { lazy, Suspense, type Ref } from 'react'
-import { Button, Caveat, cn, LoadingVeil, PageFrame, Tray, useWide } from '../../kit'
+import { Button, cn, LoadingVeil, PageFrame, Tray, useWide } from '../../kit'
 import { copy, slots } from '../../copy'
 import { DisplayDoor } from '../settings/DisplayDrawer'
-import { verdictDescribedBy } from '../../disclaimerId'
 import type { HealthFact } from '../../healthSheetChrome'
 import type { DrawerTarget } from '../profile/profileView'
 import type { WhatIfLeverKind } from '@shared/model'
@@ -46,7 +45,6 @@ export interface HealthCareProps {
   readonly view: HealthCareView
   /** The Action Items tray's view; absent where the page has no figure (no handle then). */
   readonly tray?: HealthTrayView
-  readonly caveat: readonly string[]
   readonly trayOpen: boolean
   readonly onTrayOpen: (open: boolean) => void
   /** The subsidy rules row: open Analysis with the tray at that lever's row (the what-if is tried there). */
@@ -76,7 +74,7 @@ function Fact({ fact, onOpenFact }: { readonly fact: HealthFact; readonly onOpen
   )
 }
 
-function Charts({ view, caveat, onOpenFact }: { readonly view: HealthChartsView; readonly caveat: readonly string[]; readonly onOpenFact: (door: DrawerTarget) => void }) {
+function Charts({ view, onOpenFact }: { readonly view: HealthChartsView; readonly onOpenFact: (door: DrawerTarget) => void }) {
   const wide = useWide()
   return (
     <div className="flex flex-col gap-3 compact:gap-2" data-health-route={view.route}>
@@ -89,7 +87,7 @@ function Charts({ view, caveat, onOpenFact }: { readonly view: HealthChartsView;
       </div>
       <LoadingVeil loading={view.updating} label={view.updatingLabel}>
         <div className="flex flex-col gap-6 laptop:grid laptop:grid-cols-[7fr_3fr] laptop:items-center laptop:gap-10">
-          <div role="group" aria-label={view.title} aria-describedby={verdictDescribedBy()} className="grid min-w-0 grid-cols-1 gap-x-6 gap-y-2 laptop:grid-cols-2" data-health-charts="">
+          <div role="group" aria-label={view.title} className="grid min-w-0 grid-cols-1 gap-x-6 gap-y-2 laptop:grid-cols-2" data-health-charts="">
             {view.parts.map((part) => (
               <div key={part.id} className="flex min-w-0 flex-col" data-health-part={part.id}>
                 <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
@@ -142,9 +140,6 @@ function Charts({ view, caveat, onOpenFact }: { readonly view: HealthChartsView;
           </div>
         </div>
       </LoadingVeil>
-      {/* The R13 caveat directly under the charts and the column, inside the first frame at his window (plan 4.0: the
-          caveat in the REAL frame on every figured page); the sheet's words and the page's notes follow it. */}
-      <Caveat lines={caveat} className="mt-3 compact:mt-1" />
       {/* Under the veil's fade too while the answer is figured again (their figures are the old answer's); the veil's one
           spoken status line rides the charts above. */}
       <div aria-busy={view.updating || undefined} className={cn('transition-opacity duration-200 ease-settle', view.updating && 'opacity-40')}>
@@ -222,7 +217,7 @@ function TrayBody({ tray, onTryLever, onOpenFact }: { readonly tray: HealthTrayV
   )
 }
 
-export function HealthCare({ headingRef, view, tray, caveat, trayOpen, onTrayOpen, onTryLever, onOpenFact, onDisplay }: HealthCareProps) {
+export function HealthCare({ headingRef, view, tray, trayOpen, onTrayOpen, onTryLever, onOpenFact, onDisplay }: HealthCareProps) {
   const charts = view.kind === 'charts'
   return (
     <div className="flex w-full flex-1 flex-col bg-bg" data-screen="health-care">
@@ -232,8 +227,6 @@ export function HealthCare({ headingRef, view, tray, caveat, trayOpen, onTrayOpe
         intro={copy.healthIntro}
         valuesNote={<DisplayDoor onOpen={onDisplay} />}
         tabs={{ label: copy.healthTabsLabel, items: TABS, value: 'cost', onValueChange: () => {} }}
-        // The words view keeps the frame's own caveat (the panel's last line); the charts mount theirs under the charts.
-        {...(charts ? {} : { caveat: <Caveat lines={caveat} /> })}
         {...(charts && tray !== undefined
           ? {
               handle: { label: copy.trayHandle, open: trayOpen, onOpenChange: onTrayOpen, controls: TRAY_ID },
@@ -254,7 +247,7 @@ export function HealthCare({ headingRef, view, tray, caveat, trayOpen, onTrayOpe
             </p>
           )
         ) : (
-          <Charts view={view} caveat={caveat} onOpenFact={onOpenFact} />
+          <Charts view={view} onOpenFact={onOpenFact} />
         )}
       </PageFrame>
     </div>

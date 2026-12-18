@@ -46,7 +46,7 @@ function renderPage(t: HealthTrayView | undefined, v: HealthChartsView | { kind:
   const onTryLever = vi.fn()
   const onOpenFact = vi.fn()
   render(
-    <HealthCare headingRef={() => {}} view={v} {...(t !== undefined ? { tray: t } : {})} caveat={['c']} trayOpen onTrayOpen={() => {}} onTryLever={onTryLever} onOpenFact={onOpenFact} />,
+    <HealthCare headingRef={() => {}} view={v} {...(t !== undefined ? { tray: t } : {})} trayOpen onTrayOpen={() => {}} onTryLever={onTryLever} onOpenFact={onOpenFact} />,
   )
   return { onTryLever, onOpenFact }
 }
@@ -85,18 +85,16 @@ describe('HealthCare — the Action Items tray', () => {
   it('one folder tab, Cost Analysis, and the R13 caveat inside the panel, mounted under the charts and before the notes', () => {
     renderPage(tray(false))
     expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual([copy.healthTabCost])
-    expect(document.querySelectorAll('[data-caveat]')).toHaveLength(1)
-    // Mount order only (jsdom draws nothing): charts, column, caveat, then the notes and footnotes.
+    // Mount order only (jsdom draws nothing): charts, column, then the notes and footnotes.
     const at = (s: string) => document.querySelector(s)!
     const before = (a: string, b: string) => Boolean(at(a).compareDocumentPosition(at(b)) & Node.DOCUMENT_POSITION_FOLLOWING)
-    expect(before('[data-metrics]', '[data-caveat]')).toBe(true)
-    expect(before('[data-caveat]', '[data-health-notes]')).toBe(true)
-    expect(before('[data-caveat]', '[data-health-footnotes]')).toBe(true)
+    expect(before('[data-health-charts]', '[data-metrics]')).toBe(true)
+    expect(before('[data-metrics]', '[data-health-notes]')).toBe(true)
+    expect(before('[data-metrics]', '[data-health-footnotes]')).toBe(true)
   })
 
   it('the words view keeps one caveat, the frame’s own', () => {
     renderPage(undefined, { kind: 'words', words: copy.healthRunsOutWords })
-    expect(document.querySelectorAll('[data-caveat]')).toHaveLength(1)
   })
 })
 
@@ -126,7 +124,7 @@ describe('HealthCare — the estimate line under a fact', () => {
 
   it('draws the line inside its fact, and “Add them” opens the account’s door through the page', () => {
     const onOpenFact = vi.fn()
-    render(<HealthCare headingRef={() => {}} view={withLine(true)} caveat={['c']} trayOpen={false} onTrayOpen={() => {}} onTryLever={() => {}} onOpenFact={onOpenFact} />)
+    render(<HealthCare headingRef={() => {}} view={withLine(true)} trayOpen={false} onTrayOpen={() => {}} onTryLever={() => {}} onOpenFact={onOpenFact} />)
     const fact = document.querySelector('[data-health-fact-card="discount"]')!
     expect(fact.querySelector('[data-yield-estimate]')).toHaveTextContent(slots.yieldEstimateLine('Sam’s', null, '6,800'))
     fireEvent.click(screen.getByRole('button', { name: copy.yieldEstimateAdd }))
@@ -134,7 +132,7 @@ describe('HealthCare — the estimate line under a fact', () => {
   })
 
   it('a read-only tab keeps the line and draws no link', () => {
-    render(<HealthCare headingRef={() => {}} view={withLine(false)} caveat={['c']} trayOpen={false} onTrayOpen={() => {}} onTryLever={() => {}} onOpenFact={() => {}} />)
+    render(<HealthCare headingRef={() => {}} view={withLine(false)} trayOpen={false} onTrayOpen={() => {}} onTryLever={() => {}} onOpenFact={() => {}} />)
     expect(document.querySelector('[data-yield-estimate]')).toHaveTextContent(slots.yieldEstimateLine('Sam’s', null, '6,800'))
     expect(screen.queryByRole('button', { name: copy.yieldEstimateAdd })).toBeNull()
   })

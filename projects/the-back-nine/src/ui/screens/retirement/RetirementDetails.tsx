@@ -14,7 +14,6 @@
 import { lazy, type ReactNode } from 'react'
 import { useWide } from '../../kit'
 import { copy, slots } from '../../copy'
-import { verdictDescribedBy } from '../../disclaimerId'
 import { chartWords } from '../dashboard/snapshotView'
 import { PATTERN_IDS, type PatternKind } from '@viz/charts/patterns'
 import { RULE_CHECK_COLOR_INDEX } from '@viz/charts/ruleChartsOptions'
@@ -90,7 +89,7 @@ function RuleGroup({
 }) {
   const headingId = `rd-rule-${id}-heading`
   return (
-    <div role="group" aria-labelledby={headingId} aria-describedby={verdictDescribedBy(describedBy)} className="flex min-w-0 flex-col gap-2 compact:gap-1.5" data-rd-rule-group={id}>
+    <div role="group" aria-labelledby={headingId} aria-describedby={describedBy} className="flex min-w-0 flex-col gap-2 compact:gap-1.5" data-rd-rule-group={id}>
       <h3 id={headingId} className="text-center text-body font-semibold text-stone-900">
         {title}
       </h3>
@@ -113,14 +112,11 @@ export function RetirementDetailsPanel({
   onChart,
   future,
   onFuture,
-  caveat,
 }: {
   readonly view: RetirementDetailsView
   readonly onChart: (c: RetirementDetailsChart) => void
   readonly future: AnalysisFuture
   readonly onFuture: (f: AnalysisFuture) => void
-  /** The page's one R13 caveat (`Analysis.tsx`), carried under the chart by the frame. */
-  readonly caveat: ReactNode
 }) {
   const wide = useWide()
   const height = wide ? RUNS_CHART_HEIGHT : RUNS_PHONE_HEIGHT
@@ -325,7 +321,6 @@ export function RetirementDetailsPanel({
       onChart={onChart}
       future={future}
       onFuture={onFuture}
-      caveat={caveat}
       body={body}
       {...(view.kind === 'words' ? { words: view.words } : {})}
       {...(lead !== undefined ? { lead } : {})}

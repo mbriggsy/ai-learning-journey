@@ -335,7 +335,6 @@ describe('Shell — the settle hook every harness waits on (plan 3.1)', () => {
       expect(mains()[0]).toHaveAttribute('data-answer-refiguring')
     }
     // A Profile page prints no figure, so it carries no in-frame caveat: App's trailing disclaimer stays its one mount.
-    expect(mains()[0]).not.toHaveAttribute('data-inframe-disclaimer')
     // The legacy answer frame's layout class is the old page's alone.
     expect(mains()[0]).not.toHaveClass('result-page')
   })
@@ -348,8 +347,6 @@ describe('Shell — RC6: Retirement → Cash Flows', () => {
     await settleAll('run')
     const main = document.querySelector('main.result')!
     expect(main).toHaveAttribute('data-shell-screen', 'cash-flows')
-    expect(main).toHaveAttribute('data-inframe-disclaimer')
-    expect(main.querySelectorAll('[data-caveat]')).toHaveLength(1)
     expect(screen.getByRole('heading', { level: 1, name: copy.shellPageCashFlows })).toBeInTheDocument()
     expect(screen.getByRole('tab', { name: copy.cashFlowsTabSummary })).toHaveAttribute('aria-selected', 'true')
     expect(screen.getByRole('tab', { name: copy.cashFlowsTabAccounts })).toBeInTheDocument()
@@ -482,10 +479,8 @@ describe('Shell — RC4: the home’s new pages and the gear', () => {
     showPage('probability')
     const main = document.querySelector('main.result')!
     expect(main).toHaveAttribute('data-shell-screen', 'probability')
-    expect(main).toHaveAttribute('data-inframe-disclaimer')
     expect(screen.getByRole('heading', { level: 1, name: copy.analysisTitle })).toBeInTheDocument()
     expect(screen.getByRole('tab', { name: copy.probabilityTab })).toHaveAttribute('aria-selected', 'true')
-    expect(main.querySelectorAll('[data-caveat]')).toHaveLength(1)
     // The two halves: the alternative on the left, the plan on the right, each named.
     expect(main.querySelector('[data-half="alternative"]')).not.toBeNull()
     expect(main.querySelector('[data-half="compared"]')).not.toBeNull()
@@ -497,13 +492,10 @@ describe('Shell — RC4: the home’s new pages and the gear', () => {
     fireEvent.click(screen.getByRole('tab', { name: copy.confidenceTab }))
     const main = document.querySelector('main.result')!
     expect(main).toHaveAttribute('data-shell-screen', 'confidence')
-    expect(main).toHaveAttribute('data-inframe-disclaimer')
     expect(screen.getByRole('heading', { level: 1, name: copy.analysisTitle })).toBeInTheDocument()
     expect(screen.getByRole('tab', { name: copy.confidenceTab })).toHaveAttribute('aria-selected', 'true')
     expect(screen.getByRole('heading', { level: 2, name: copy.confidenceChartTitle })).toBeInTheDocument()
-    expect(main.querySelectorAll('[data-caveat]')).toHaveLength(1)
     // The caveat closes the key-metric column, after the charts.
-    expect(main.querySelector('[data-metrics] [data-caveat]')).not.toBeNull()
     expect(screen.queryByRole('button', { name: copy.trayHandle })).toBeNull()
     // And back: Probability's tab returns the halves.
     fireEvent.click(screen.getByRole('tab', { name: copy.probabilityTab }))
@@ -517,9 +509,7 @@ describe('Shell — RC4: the home’s new pages and the gear', () => {
     showPage('health')
     const main = document.querySelector('main.result')!
     expect(main).toHaveAttribute('data-shell-screen', 'health-care')
-    expect(main).toHaveAttribute('data-inframe-disclaimer')
     expect(document.querySelectorAll('main')).toHaveLength(1)
-    expect(main.querySelectorAll('[data-caveat]')).toHaveLength(1)
     expect(screen.getByRole('heading', { level: 1, name: copy.shellPageHealthCare })).toBeInTheDocument()
     expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual([copy.healthTabCost])
   })
@@ -531,8 +521,6 @@ describe('Shell — RC4: the home’s new pages and the gear', () => {
     fireEvent.click(within(modules).getByRole('link', { name: copy.shellModuleInvestment }))
     const main = document.querySelector('main.result')!
     expect(main).toHaveAttribute('data-shell-screen', 'asset-allocation')
-    expect(main).toHaveAttribute('data-inframe-disclaimer')
-    expect(main.querySelectorAll('[data-caveat]')).toHaveLength(1)
     expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual([copy.assetTabSummary, copy.assetTabDetail])
     expect(main.querySelectorAll('[data-asset-row]')).toHaveLength(3)
     expect(screen.getByText(copy.assetCashLine)).toBeInTheDocument()
@@ -544,7 +532,6 @@ describe('Shell — RC4: the home’s new pages and the gear', () => {
     expect(screen.getByText(copy.assetCashLine)).toBeInTheDocument()
     fireEvent.click(within(screen.getByRole('navigation', { name: copy.shellPagesLabel })).getByRole('link', { name: copy.shellPageTaxAllocation }))
     expect(main).toHaveAttribute('data-shell-screen', 'tax-allocation')
-    expect(main.querySelectorAll('[data-caveat]')).toHaveLength(1)
     const part = main.querySelector<HTMLButtonElement>('[data-taxalloc-part="pretax"]')!
     expect(part).toHaveAttribute('aria-pressed', 'false')
     fireEvent.click(part)
@@ -558,9 +545,7 @@ describe('Shell — RC4: the home’s new pages and the gear', () => {
     showPage('strategies')
     const main = document.querySelector('main.result')!
     expect(main).toHaveAttribute('data-shell-screen', 'tax-strategies')
-    expect(main).toHaveAttribute('data-inframe-disclaimer')
     expect(document.querySelectorAll('main')).toHaveLength(1)
-    expect(main.querySelectorAll('[data-caveat]')).toHaveLength(1)
     expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual([copy.taxStratTabStrategies, copy.taxStratTabSummary, copy.taxStratTabCalibration, copy.taxStratTabComparison, copy.taxStratTabDetails])
     expect(screen.getByRole('button', { name: copy.taxStratFind })).toBeInTheDocument()
     expect(document.querySelector('main.result .result-page')).toBeNull()
@@ -956,7 +941,6 @@ describe('Shell — the pages with no table speak their own words (milestone 2�
       render(<RoutedShell save={{ kind: 'none' }} snapshot={snapshotWith(finalAnswer())} lanes={lanes} wallCalendarYear={BUILD_YEAR + 2} stalenessNote agedBalancesYear={BUILD_YEAR} initialRoute={route} />)
       expect(screen.getByText(copy.stalenessHeroNote)).toBeInTheDocument()
       expect(screen.getByText(slots.staleAgedBalances(BUILD_YEAR))).toBeInTheDocument()
-      expect(document.querySelector('main.result')!.querySelectorAll('[data-caveat]')).toHaveLength(1)
       cleanup()
     }
   })

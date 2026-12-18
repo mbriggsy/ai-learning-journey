@@ -241,17 +241,6 @@
   }
 }
 
-/* R13, THE TWO-MOUNT SWAP (council 2026-07-08 and 2026-09-10; was `app.css`'s): exactly ONE caveat is ever visible. A
-   figured shell page carries its own Caveat in its frame and its `main.result` stamps `data-inframe-disclaimer`, which
-   hides App.tsx's trailing mount (`.disclaimer`, a later sibling of `main.result`) at every width; a page that prints no
-   figure stamps none, so the trailing mount stays its one caveat. The trailing mount carries no display utility (a
-   utility would beat this layer). e2e/rc-screens.spec.ts's `assertOneVisibleCaveat` reads it in a real browser. */
-@layer kit {
-  main.result[data-inframe-disclaimer] ~ .disclaimer {
-    display: none;
-  }
-}
-
 /* A standing note drawn as a block (`NotePartsBlock`; council `wf_22858e04-f7a`, U11 walk 6): W's stale line (its
    segments' `<dl>` and its door) and the typed-below line's runs (an `<ol>` and its closing paragraph; the walk-8 form
    council's KD7 and KD8). Its hosts are the StaleBanner, the re-entry gate and the W drawer's left-over seat. The parts

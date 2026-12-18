@@ -133,7 +133,6 @@ const CROP_TARGETS = [
   { name: 'drawer', selector: '[role="dialog"]' },
   { name: 'left-over-seat', selector: '[role="dialog"] [data-left-over-seat]', cvd: true },
   // R13's caveat: the page's own in its frame, else App's trailing mount (exactly one is visible).
-  { name: 'caveat', selector: '[data-caveat]:visible' },
   // The Action Items tray while open: at his window it opens below Probability's card, under the pinned above-fold frame.
   { name: 'tray', selector: '#b9-action-items' },
   // Gap 6's Calibration (U8): its readout beside the chart; the tray's line picker while open (a portaled listbox).
@@ -197,7 +196,6 @@ const FOLD_TARGETS = [
   '[data-ring-half="compared"]',
   '[data-calculating]',
   '[data-winner]',
-  '[data-caveat]',
   '[role="dialog"]',
   '.reentry-notes',
   '.reentry-actions',
@@ -1338,7 +1336,6 @@ async function walkSpendingRule(page: Page, outDir: string, key: string, w: Spen
       }
       return {
         block: doc('[data-rule-date]'),
-        caveat: doc('main.result [data-caveat]'),
         facts: doc('[data-rule-facts]'),
         handle: doc('[aria-controls="b9-action-items"]'),
         words: document.querySelector('[data-rule-date]')?.textContent ?? '',
@@ -2227,7 +2224,7 @@ const roughWorking = (working: boolean, stops: number, where: 'tab' | 'page'): s
     dropYear: NaN,
     dropLandsOn: NaN,
     where,
-    stops: Array.from({ length: stops }, () => ({ name: stops > 1 ? NAME_MARK : null, stop: { kind: 'meets' as const, stopYear: NaN, history: NaN, drop: 'after' as const } })),
+    stops: Array.from({ length: stops }, () => ({ name: stops > 1 ? NAME_MARK : null, stop: { kind: 'meets' as const, stopYear: NaN, lastOfTwo: false, history: NaN, drop: 'after' as const } })),
   })
 /** Its clause where every run shown still works when history's first year lands. */
 const ROUGH_STILL_WORKING = addedPart(roughWorking(false, 1, 'tab'), roughWorking(true, 1, 'tab')).replace(/^[\s,]+|[\s,]+$/g, '')

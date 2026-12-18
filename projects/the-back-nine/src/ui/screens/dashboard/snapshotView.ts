@@ -10,7 +10,7 @@
  *   working, the ring stops in the style's year, and the date, its price and its notes stand over it; under it, the count
  *   without the style and its price only where the date's sentence gives neither. Everywhere else the ring reads the ONE
  *   plan reading (`planReadingFor`). Every answer state per plan 4.0; the page's one state clause; the
- *   line on the page's other figures; the R13 caveat;
+ *   line on the page's other figures;
  * - two stat rings from the plan's steady-future ledger rows (`tableRunFor`), each figure on exactly the population its
  *   label names (insight 141): retired, income tax summed over every row ("Lifetime"); working, over the rows after
  *   work stops (no `workingYear` and at or past the run's own stop offset), "after you stop working"; the withdrawal
@@ -57,7 +57,6 @@ import { selectElevatedAnswer } from '../../answerView'
 import { planClockAnchor, type BandPlanClockAnchor } from '../../bandAnnotations'
 import { copy, slots, type CopyKey } from '../../copy'
 import { missingFactsView, type MissingFactsView } from '../../missingFactDoors'
-import { staticDisclosures } from '../../entryCopy'
 import { headlineWords, notesUnderDate, type HeadlineWords, type HostWords } from '../../headlineWords'
 import { bandTrackNote, fanNoDateWords, fanPremise, type FanPremise } from '../../fanNotes'
 import { formatEnteredDollar, formatMmDollar, mmAxisFormatterFor } from '../../money'
@@ -217,8 +216,6 @@ export interface SnapshotView {
   /** `valuesLine`: what the y axis counts, printed over the chart (the chart draws no axis title). */
   readonly fan: { readonly title: string; readonly valuesLine: string; readonly view: FanCardView }
   readonly rec: { readonly title: string; readonly view: RecCardView }
-  /** The R13 caveat's lines (the kit's `Caveat`). */
-  readonly caveat: readonly string[]
 }
 
 const REFUSAL_WORDS = {
@@ -567,6 +564,5 @@ export function snapshotView(input: SnapshotInput): SnapshotView {
     invested: investedView(snapshot.draft, agedBalancesYear),
     fan: { title: copy.snapshotFanTitle, valuesLine: copy.bandYAxis, view: fanView(snapshot, elevated, anchor, agedBalancesYear, readOnly, timeAxis) },
     rec: { title: copy.snapshotRecTitle, view: recView(snapshot, recommendation, readOnly, wallCalendarYear) },
-    caveat: [staticDisclosures.honestLimitsScope, staticDisclosures.honestLimitsValidate],
   }
 }

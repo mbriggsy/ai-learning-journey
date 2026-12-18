@@ -14,7 +14,7 @@
  * RC17's tabs hand their panel in as `runs`, drawn over a reading.
  */
 import type { ReactNode, Ref } from 'react'
-import { Caveat, PageFrame, type PageFrameHandle } from '../../kit'
+import { PageFrame, type PageFrameHandle } from '../../kit'
 import { copy } from '../../copy'
 import type { DrawerTarget } from '../profile/profileView'
 import { DisplayDoor } from '../settings/DisplayDrawer'
@@ -25,7 +25,7 @@ import type { ProbabilityView } from './probabilityView'
 
 export type AnalysisTab = 'probability' | 'confidence' | 'comparisons' | 'analysis-savings' | 'retirement-details'
 
-export interface AnalysisProps extends Omit<ProbabilityPanelProps, 'view' | 'caveat'> {
+export interface AnalysisProps extends Omit<ProbabilityPanelProps, 'view'> {
   /** "Today's dollars" beside the folder tabs opens the Display drawer (RC18); absent, the plain words. */
   readonly onDisplay?: () => void
   readonly view: ProbabilityView
@@ -42,7 +42,7 @@ export interface AnalysisProps extends Omit<ProbabilityPanelProps, 'view' | 'cav
   readonly tray?: ReactNode
   /** RC17's tabs: the panel the shell composes (Comparisons, Savings or Retirement Details), drawn over a reading. It
    *  takes the page's one R13 caveat and carries it beside its chart (`AnalysisRunsFrame`), as Confidence's panel does. */
-  readonly runs?: (caveat: ReactNode) => ReactNode
+  readonly runs?: () => ReactNode
   /** A still-needed fact's door (the page with no answer names each fact it waits for): its drawer, opened over this page. */
   readonly onOpenFact: (door: DrawerTarget) => void
 }
@@ -102,13 +102,8 @@ export function Analysis({ view, headingRef, tab, onTab, confidence, onReconfirm
       </div>
     ) : undefined
   const handled = view.kind === 'reading' && tab !== 'confidence'
-  const caveat = <Caveat lines={view.caveat} />
-  // On Confidence the caveat closes the key-metric column (`Confidence.tsx`), and on RC17's tabs it sits under the chart
-  // (`AnalysisRunsFrame`), each inside the frame; on Probability with a styled plan or side it closes Probability's
-  // key-metric column (gap 9's U7, the ruled seat); everywhere else the panel's foot.
   const onConfidence = view.kind === 'reading' && tab === 'confidence' && confidence !== undefined
   const onRuns = view.kind === 'reading' && !onConfidence && runs !== undefined && tab !== 'probability' && tab !== 'confidence'
-  const inProbabilityMetrics = view.kind === 'reading' && !onConfidence && !onRuns && view.caveatSeat === 'metrics'
   // ON THE FOLDER TABS' ROW, beside "Today's dollars", an all-retired plan that holds a spending style gives what it costs, the
   // same on all five tabs (still working the price is under the date, above); where no price is owed, where to read what the
   // style does, or why it was not worked out. The row's height is the tabs' own, so nothing is held hidden here.
@@ -164,18 +159,17 @@ export function Analysis({ view, headingRef, tab, onTab, confidence, onReconfirm
             <DisplayDoor onOpen={onDisplay} />
           )
         }
-        {...(onConfidence || onRuns || inProbabilityMetrics ? {} : { caveat })}
         {...(handled && handle !== undefined ? { handle } : {})}
         {...(handled && tray !== undefined ? { tray } : {})}
       >
         {view.kind !== 'reading' ? (
           <ProbabilityWaiting view={view} onOpenFact={onOpenFact} />
         ) : onConfidence ? (
-          <ConfidencePanel view={confidence} caveat={caveat} onReconfirm={onReconfirm} />
+          <ConfidencePanel view={confidence} onReconfirm={onReconfirm} />
         ) : onRuns ? (
-          runs!(caveat)
+          runs!()
         ) : (
-          <ProbabilityPanel view={view} {...panel} {...(inProbabilityMetrics ? { caveat } : {})} />
+          <ProbabilityPanel view={view} {...panel} />
         )}
       </PageFrame>
     </div>

@@ -3,6 +3,7 @@
  * row on some tab), each row's line following its value, each editable row's door to its one home, and the read-only
  * face with no door anywhere (plan 4.0).
  */
+import { staticDisclosures } from '../../../entryCopy'
 import { describe, expect, it } from 'vitest'
 import type { ScenarioDraft } from '@store/memoryModel'
 import type { LedgerLoopRow, RothConversionLinePlan } from '@shared/model'
@@ -324,6 +325,12 @@ describe('read-only (plan 4.0)', () => {
       expect(ro.map((r) => r.values)).toEqual(allRows(d).map((r) => r.values))
       expect(ro.filter((r) => r.door !== undefined)).toEqual([])
     }
+  })
+
+  it('carries the app’s one honest-limits line, on the Methodology tab alone', () => {
+    const aboutOn = (tab: (typeof SETTINGS_TABS)[number]) => settingsView({ draft: RETIRED, tab, readOnly: false, anchor: anchorOf(RETIRED), trayDraft: RETIRED }).about
+    expect(SETTINGS_TABS.filter((t) => aboutOn(t) !== undefined)).toEqual(['methodology'])
+    expect(aboutOn('methodology')).toBe(`${staticDisclosures.honestLimitsScope} ${staticDisclosures.honestLimitsValidate}`)
   })
 
   it('its intro says it changes nothing', () => {

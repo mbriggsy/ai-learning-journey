@@ -47,7 +47,7 @@ export interface VaultPageProps {
   readonly className?: string
 }
 
-/** The stone page a card is centred on. It grows to fill the window above the trailing caveat. */
+/** The stone page a card is centred on. It grows to fill the window. */
 export function VaultPage({ children, as = 'main', className }: VaultPageProps) {
   const Root = as
   return (

@@ -5,10 +5,9 @@
  * chart with the key-metric column beside it; the withdrawals are two stacks side by side on one scale. A scrolling
  * page. The charts ride Highcharts' lazy chunk.
  */
-import { lazy, Suspense, useId, type ReactNode } from 'react'
+import { lazy, Suspense, useId } from 'react'
 import { ChartTitle, LoadingVeil, Select } from '../../kit'
 import { copy } from '../../copy'
-import { verdictDescribedBy } from '../../disclaimerId'
 import { ChartBoundary } from '../ChartBoundary'
 import { chartWords } from '../dashboard/snapshotView'
 import { chartFigure, COMPARISON_CHARTS, type ComparisonChart, type ComparisonView, type TaxFuture } from './taxRunsView'
@@ -36,14 +35,12 @@ export function ComparisonPanel({
   onChart,
   future,
   onFuture,
-  caveat,
 }: {
   readonly view: ComparisonView
   readonly chart: ComparisonChart
   readonly onChart: (c: ComparisonChart) => void
   readonly future: TaxFuture
   readonly onFuture: (f: TaxFuture) => void
-  readonly caveat: ReactNode
 }) {
   const title = view.kind === 'pair' || view.kind === 'stacks' ? view.title : undefined
   // The rough market's caption among the notes: the Market picker is described by it (the council of 2026-12-14's item 3).
@@ -73,7 +70,7 @@ export function ComparisonPanel({
       ) : view.kind === 'pair' ? (
         <LoadingVeil loading={view.updating} label={copy.taxStratRunsWaiting}>
           <div className="flex flex-col gap-6 laptop:grid laptop:grid-cols-[7fr_3fr] laptop:items-center laptop:gap-10">
-            <div role="group" aria-label={view.title} aria-describedby={verdictDescribedBy()} className="min-w-0" data-comparison-pair="">
+            <div role="group" aria-label={view.title} className="min-w-0" data-comparison-pair="">
               <ChartBoundary fallback={<p className="py-8 text-body text-stone-600">{copy.chartLoadFailed}</p>}>
                 <Suspense fallback={<div aria-hidden="true" className="h-80" />}>
                   <PairAreas
@@ -108,7 +105,7 @@ export function ComparisonPanel({
           <div className="flex flex-col gap-6">
             <div className="flex flex-col gap-8 laptop:grid laptop:grid-cols-2 laptop:gap-10">
               {view.stacks.map((s, i) => (
-                <div key={s.title} role="group" aria-label={`${view.title}: ${s.title}`} aria-describedby={verdictDescribedBy()} className="flex min-w-0 flex-col gap-2" data-comparison-stack={i === 0 ? 'recommended' : 'plan'}>
+                <div key={s.title} role="group" aria-label={`${view.title}: ${s.title}`} className="flex min-w-0 flex-col gap-2" data-comparison-stack={i === 0 ? 'recommended' : 'plan'}>
                   <h3 className="text-center text-body font-semibold text-stone-900">{s.title}</h3>
                   <ChartBoundary fallback={<p className="py-8 text-body text-stone-600">{copy.chartLoadFailed}</p>}>
                     <Suspense fallback={<div aria-hidden="true" className="h-70" />}>
@@ -137,7 +134,6 @@ export function ComparisonPanel({
           </div>
         </LoadingVeil>
       )}
-      {caveat}
     </div>
   )
 }

@@ -10,13 +10,12 @@
  * deviation lines (no engine output stands behind them). Detail: the same scope picker (its Current column reads the
  * accounts shown), then a table of each part (what the run grows it as, what it is held as, current, what-if) beside
  * diverging bars centred on 0. Under either: the one-mix line (under a scope narrower than all accounts: the run grows
- * every account at the household's one blend), the one-split note and the cash line, then the R13 caveat closing the panel. The charts ride Highcharts'
+ * every account at the household's one blend), the one-split note and the cash line. The charts ride Highcharts'
  * lazy chunk.
  */
 import { lazy, Suspense, type Ref } from 'react'
-import { Button, Caveat, PageFrame, Select, useWide } from '../../kit'
+import { Button, PageFrame, Select, useWide } from '../../kit'
 import { copy, slots } from '../../copy'
-import { verdictDescribedBy } from '../../disclaimerId'
 import { ChartBoundary } from '../ChartBoundary'
 import { chartWords } from '../dashboard/snapshotView'
 import { Swatch } from './Swatch'
@@ -43,7 +42,6 @@ export interface AssetAllocationProps {
   readonly onScope: (scope: MixScope) => void
   /** The door where there is no what-if mix: Analysis with its Action Items open at the mix. */
   readonly onTryMix: () => void
-  readonly caveat: readonly string[]
 }
 
 function Centre({ donut }: { readonly donut: MixDonut }) {
@@ -59,7 +57,7 @@ function MixDonutChart({ id, donut, description }: { readonly id: string; readon
   const size = wide ? MIX_DONUT_SIZE : MIX_PHONE_SIZE
   const title = id === 'mix-current' ? copy.assetCurrentTitle : copy.assetWhatIfTitle
   return (
-    <div role="group" aria-label={title} aria-describedby={verdictDescribedBy()} className="flex flex-col items-center gap-2" data-asset-donut={id}>
+    <div role="group" aria-label={title} className="flex flex-col items-center gap-2" data-asset-donut={id}>
       <ChartBoundary fallback={<p className="py-8 text-body text-stone-600">{copy.chartLoadFailed}</p>}>
         <Suspense fallback={<div aria-hidden="true" className={wide ? 'h-54 w-50' : 'h-59 w-55'} />}>
           <Donut
@@ -233,7 +231,7 @@ function Detail({ view, onScope, onTryMix }: { readonly view: AssetMixView; read
           </tbody>
         </table>
         {withWhatIf && view.detail.axisMax !== null ? (
-          <div role="group" aria-label={copy.assetShiftTitle} aria-describedby={verdictDescribedBy()} className="min-w-0" data-asset-shift="">
+          <div role="group" aria-label={copy.assetShiftTitle} className="min-w-0" data-asset-shift="">
             <ChartBoundary fallback={<p className="py-8 text-body text-stone-600">{copy.chartLoadFailed}</p>}>
               <Suspense fallback={<div aria-hidden="true" className="h-55" />}>
                 <MixShift
@@ -264,14 +262,13 @@ function Detail({ view, onScope, onTryMix }: { readonly view: AssetMixView; read
   )
 }
 
-export function AssetAllocation({ headingRef, view, tab, onTab, onScope, onTryMix, caveat }: AssetAllocationProps) {
+export function AssetAllocation({ headingRef, view, tab, onTab, onScope, onTryMix }: AssetAllocationProps) {
   return (
     <div className="flex w-full flex-1 flex-col bg-bg" data-screen="asset-allocation">
       <PageFrame
         title={copy.shellPageAssetAllocation}
         headingRef={headingRef}
         intro={copy.assetIntro}
-        caveat={<Caveat lines={caveat} />}
         {...(view.kind === 'mix' ? { tabs: { label: copy.assetTabsLabel, items: TABS, value: tab, onValueChange: onTab } } : {})}
       >
         {view.kind === 'words' ? (

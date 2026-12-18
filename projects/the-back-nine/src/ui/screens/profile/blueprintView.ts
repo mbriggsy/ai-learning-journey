@@ -93,7 +93,7 @@ export interface BlueprintTile {
   readonly name: string
   readonly value?: string
   readonly note?: string
-  /** The answer's own work-optional date (the crown); its sentence is tied to the R13 caveat. */
+  /** The answer's own work-optional date (the crown). */
   readonly crowned?: boolean
   /** What the household's spending style costs, under a stop tile that reads the style, in regular weight; once per stop
    *  year (two working people stop in one year, and the first tile carries it). */
@@ -157,7 +157,7 @@ export interface BlueprintView {
   readonly legendLabel: string
   readonly legend: readonly LegendItem[]
   readonly headline: string
-  /** The headline prints a figure (Net Worth's total): tied to the R13 caveat. */
+  /** The headline prints a figure (Net Worth's total). */
   readonly headlineFigure: boolean
   /** Lines under the headline (Net Worth's stopgaps; the hidden categories). */
   readonly notes: readonly string[]

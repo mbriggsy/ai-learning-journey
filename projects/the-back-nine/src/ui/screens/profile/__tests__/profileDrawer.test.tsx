@@ -33,7 +33,7 @@ function Host({ model, screen: s, readOnly = false, leaveAsk }: { readonly model
       readOnly={readOnly}
       headingRef={headingRef}
       agedBalancesYear={undefined}
-      caveat={['Caveat.']}
+     
       answer={snap.answer}
       refiguring={snap.refiguring}
       anchor={{ startCalendarYear: snap.draft.startCalendarYear, yearsSincePlanBuilt: 0 }}

@@ -18,9 +18,8 @@
 import { lazy, Suspense, useState, type Ref } from 'react'
 import { Undo2 } from 'lucide-react'
 import type { SizedStressId, StressId } from '@intake/stress'
-import { Button, Caveat, Checkbox, Drawer, DrawerFields, LoadingVeil, PageFrame, Slider, Tray, TrayRefresh, useWide } from '../../kit'
+import { Button, Checkbox, Drawer, DrawerFields, LoadingVeil, PageFrame, Slider, Tray, TrayRefresh, useWide } from '../../kit'
 import { copy } from '../../copy'
-import { verdictDescribedBy } from '../../disclaimerId'
 import { ChartBoundary } from '../ChartBoundary'
 import { MissingFactsWords } from '../MissingFactLines'
 import type { DrawerTarget } from '../profile/profileView'
@@ -49,14 +48,13 @@ export interface StressTestProps {
   readonly onPending: (next: StressSettings) => void
   readonly onRefresh: () => void
   readonly onReset: () => void
-  readonly caveat: readonly string[]
   readonly trayOpen: boolean
   readonly onTrayOpen: (open: boolean) => void
   /** A still-needed fact's door in the page's words: its drawer, opened over this page. */
   readonly onOpenFact: (door: DrawerTarget) => void
 }
 
-function Bars({ view, caveat }: { readonly view: Extract<StressPageView, { kind: 'bars' }>; readonly caveat: readonly string[] }) {
+function Bars({ view }: { readonly view: Extract<StressPageView, { kind: 'bars' }> }) {
   const wide = useWide()
   // On the phone the lines that read the counts together lead the chart (`StressPageView.lead`): the bars lie a row each
   // there, so the first screen held only the single bars, and the line that qualifies them sat two screens down. At his
@@ -89,7 +87,7 @@ function Bars({ view, caveat }: { readonly view: Extract<StressPageView, { kind:
         </div>
       ) : null}
       <LoadingVeil loading={view.loading} label={copy.probabilityLoading}>
-        <div role="group" aria-label={view.title} aria-describedby={verdictDescribedBy()} className="min-w-0" data-stress-chart="">
+        <div role="group" aria-label={view.title} className="min-w-0" data-stress-chart="">
           <ChartBoundary fallback={<p className="py-8 text-body text-stone-600">{copy.chartLoadFailed}</p>}>
             {/* The placeholder holds the chart's own height, so the page never jumps when the chart lands (a CSSOM write). */}
             <Suspense fallback={<div aria-hidden="true" style={{ height: wide ? STRESS_CHART_HEIGHT : stressPhoneHeight(view.bars.length) }} />}>
@@ -106,8 +104,6 @@ function Bars({ view, caveat }: { readonly view: Extract<StressPageView, { kind:
           </ChartBoundary>
         </div>
       </LoadingVeil>
-      {/* The R13 caveat directly under the chart, inside the first frame at his window whatever the notes' count. */}
-      <Caveat lines={caveat} />
       {/* Three columns at his window (a note never splits), a step below the caveat so the two read apart. */}
       <div className="mt-2 laptop:columns-3 laptop:gap-x-8" data-stress-notes="">
         {under.map((l) => (
@@ -221,7 +217,7 @@ function TrayBody({ tray, pending, onPending }: { readonly tray: StressTrayView;
   )
 }
 
-export function StressTest({ headingRef, view, tray, pending, onPending, onRefresh, onReset, caveat, trayOpen, onTrayOpen, onOpenFact }: StressTestProps) {
+export function StressTest({ headingRef, view, tray, pending, onPending, onRefresh, onReset, trayOpen, onTrayOpen, onOpenFact }: StressTestProps) {
   const [editOpen, setEditOpen] = useState(false)
   const bars = view.kind === 'bars'
   const footer =
@@ -245,8 +241,6 @@ export function StressTest({ headingRef, view, tray, pending, onPending, onRefre
         title={copy.shellPageStressTest}
         headingRef={headingRef}
         intro={view.kind === 'bars' ? view.intro : copy.stressIntro}
-        // The words view keeps the frame's own caveat (the panel's last line); the bars mount theirs under the chart.
-        {...(bars ? {} : { caveat: <Caveat lines={caveat} /> })}
         {...(bars && tray !== undefined
           ? {
               handle: { label: copy.trayHandle, open: trayOpen, onOpenChange: onTrayOpen, controls: TRAY_ID },
@@ -267,7 +261,7 @@ export function StressTest({ headingRef, view, tray, pending, onPending, onRefre
             </p>
           )
         ) : (
-          <Bars view={view} caveat={caveat} />
+          <Bars view={view} />
         )}
       </PageFrame>
       {tray !== undefined ? (

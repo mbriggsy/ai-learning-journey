@@ -7,16 +7,15 @@
  * (each tier toggles; with the ranges hidden the axis zooms to the median, `fanOptions.ts`). B9 adds, under the fan on
  * the retired route, the small run-out chart on the same age axis (its plot margins handed over from the fan as it
  * draws, so a year sits under the same year; until the fan has drawn once the run-out chart's seat is held empty), and
- * the key-metric column beside the charts, stacked under them below the 68rem seam, with the R13 caveat closing it. No
+ * the key-metric column beside the charts, stacked under them below the 68rem seam. No
  * ACTION ITEMS handle on this tab: the fan reads your plan only (a what-if run carries no fan), so a what-if edited here
  * would change nothing on it.
  *
  * Both charts ride Highcharts' lazy chunk (Snapshot's rule): jsdom and the shell's other pages never evaluate it.
  */
-import { lazy, Suspense, useCallback, useState, type ReactNode } from 'react'
+import { lazy, Suspense, useCallback, useState } from 'react'
 import type { PlotBox } from '@viz/charts/fanOptions'
 import { ChartTitle } from '../../kit'
-import { verdictDescribedBy } from '../../disclaimerId'
 import { copy } from '../../copy'
 import type { ConfidenceView } from './confidenceView'
 import { ChartBoundary } from '../ChartBoundary'
@@ -31,7 +30,7 @@ export const CONFIDENCE_RUN_OUT_HEIGHT = 110
 
 const TITLE = [{ id: 'fan', label: copy.confidenceChartTitle }] as const
 
-function Notes({ view, caveat, onReconfirm }: { readonly view: ConfidenceView; readonly caveat: ReactNode; readonly onReconfirm?: (() => void) | undefined }) {
+function Notes({ view, onReconfirm }: { readonly view: ConfidenceView; readonly onReconfirm?: (() => void) | undefined }) {
   const lead = view.kind === 'chart' && view.runOut !== undefined
   return (
     <div className="flex flex-col gap-3 text-left compact:gap-2" data-metrics="">
@@ -46,14 +45,11 @@ function Notes({ view, caveat, onReconfirm }: { readonly view: ConfidenceView; r
           {n}
         </p>
       ))}
-      {/* The R13 caveat closes the column: last in the reading order (after the charts and the notes), and inside the
-          one frame at his window, where the panel's foot under two charts is not. */}
-      <div className="mt-3 compact:mt-1">{caveat}</div>
     </div>
   )
 }
 
-export function ConfidencePanel({ view, caveat, onReconfirm }: { readonly view: ConfidenceView; readonly caveat: ReactNode; readonly onReconfirm?: (() => void) | undefined }) {
+export function ConfidencePanel({ view, onReconfirm }: { readonly view: ConfidenceView; readonly onReconfirm?: (() => void) | undefined }) {
   const [box, setBox] = useState<PlotBox | null>(null)
   const onPlotBox = useCallback((next: PlotBox) => setBox((prev) => (prev !== null && prev.left === next.left && prev.right === next.right ? prev : next)), [])
   return (
@@ -67,7 +63,7 @@ export function ConfidencePanel({ view, caveat, onReconfirm }: { readonly view: 
         <div className="flex min-w-0 flex-col gap-2 compact:gap-1">
           {view.kind === 'chart' ? (
             <>
-              <div role="group" aria-label={view.title} aria-describedby={verdictDescribedBy()} className="min-w-0" data-fan="">
+              <div role="group" aria-label={view.title} className="min-w-0" data-fan="">
                 <ChartBoundary fallback={<p className="py-8 text-body text-stone-600">{copy.chartLoadFailed}</p>}>
                   <Suspense fallback={<div aria-hidden="true" className="h-67.5" />}>
                     <FanChart fan={view.fan} moments={view.moments} labels={view.labels} height={CONFIDENCE_FAN_HEIGHT} onPlotBox={onPlotBox} />
@@ -110,7 +106,7 @@ export function ConfidencePanel({ view, caveat, onReconfirm }: { readonly view: 
             </p>
           )}
         </div>
-        <Notes view={view} caveat={caveat} onReconfirm={onReconfirm} />
+        <Notes view={view} onReconfirm={onReconfirm} />
       </div>
     </div>
   )

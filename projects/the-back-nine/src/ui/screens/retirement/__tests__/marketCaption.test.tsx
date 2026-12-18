@@ -53,7 +53,7 @@ describe('Analysis’s frame: the Market picker described by the caption its not
         notes={notes}
         {...(caption !== undefined ? { caption } : {})}
         updating={false}
-        caveat={<p>caveat</p>}
+       
       />,
     )
 

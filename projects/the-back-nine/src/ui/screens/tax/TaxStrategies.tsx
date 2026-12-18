@@ -8,7 +8,7 @@
  * solve runs on the all-retired route only), and Calibration, which needs no solve (gap 6's KTD9).
  */
 import type { ReactNode, Ref } from 'react'
-import { Caveat, PageFrame } from '../../kit'
+import { PageFrame } from '../../kit'
 import { copy } from '../../copy'
 import { DisplayDoor } from '../settings/DisplayDrawer'
 import { StrategiesPanel, type StrategiesPanelProps } from './Strategies'
@@ -26,14 +26,13 @@ const ALL_TABS = [
 
 const WORKING_TABS = [ALL_TABS[0], ALL_TABS[2]] as const
 
-export interface TaxStrategiesProps extends Omit<StrategiesPanelProps, 'view' | 'caveat'> {
+export interface TaxStrategiesProps extends Omit<StrategiesPanelProps, 'view'> {
   /** "Today's dollars" beside the folder tabs opens the Display drawer (RC18); absent, the plain words. */
   readonly onDisplay?: () => void
   readonly headingRef: Ref<HTMLHeadingElement>
   readonly strategies: StrategiesView
   readonly tab: TaxTab
   readonly onTab: (tab: TaxTab) => void
-  readonly caveat: readonly string[]
   /** The other tabs' panels, drawn by the shell (each reads its own composer). */
   readonly summary: ReactNode
   readonly calibration: ReactNode
@@ -41,10 +40,9 @@ export interface TaxStrategiesProps extends Omit<StrategiesPanelProps, 'view' | 
   readonly details: ReactNode
 }
 
-export function TaxStrategies({ headingRef, strategies, tab, onTab, caveat, summary, calibration, comparison, details, onDisplay, ...panel }: TaxStrategiesProps) {
+export function TaxStrategies({ headingRef, strategies, tab, onTab, summary, calibration, comparison, details, onDisplay, ...panel }: TaxStrategiesProps) {
   const working = strategies.kind === 'working-route'
   const shown: TaxTab = working && tab !== 'calibration' ? 'strategies' : tab
-  const caveatNode = <Caveat lines={caveat} />
   return (
     <div className="flex w-full flex-1 flex-col bg-bg" data-screen="tax-strategies" data-tax-tab={shown}>
       <PageFrame
@@ -60,10 +58,9 @@ export function TaxStrategies({ headingRef, strategies, tab, onTab, caveat, summ
             <p className="py-8 text-center text-body text-stone-900" data-working-route="">
               {strategies.words}
             </p>
-            {caveatNode}
           </div>
         ) : shown === 'strategies' ? (
-          <StrategiesPanel view={strategies} caveat={caveatNode} {...panel} />
+          <StrategiesPanel view={strategies} {...panel} />
         ) : shown === 'summary' ? (
           summary
         ) : shown === 'comparison' ? (

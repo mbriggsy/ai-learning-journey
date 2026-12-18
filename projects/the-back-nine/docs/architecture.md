@@ -589,7 +589,7 @@ CSS gives it (the viewBox scaling that once forced every word into HTML does not
   tier and binds `--laptop-fit-height` to `e2e/reviewSurface.ts`'s `REAL.height`.
 - **One frame is promised only at his window on the laptop tier**: `REAL`, 1440×731 at DPR 2, in compact mode. The
   default decision (plan section 4.0): a single-chart page holds one frame from the top bar down to the ACTION ITEMS
-  handle with the tray closed, the R13 caveat inside it; a page of cards, a table or a form scrolls, and its first frame
+  handle with the tray closed; a page of cards, a table or a form scrolls, and its first frame
   holds its title, its intro and its first row. On a landed what-if the frame binds to the caveat and the handle may sit
   just below it, never at the cost of a line (content over layout). **With a spending style, Probability's frame binds
   to the lead, each rule row with its figure, the key-metric column and the caveat closing it; the facts follow by
@@ -626,12 +626,9 @@ CSS gives it (the viewBox scaling that once forced every word into HTML does not
   (`assertCaveatReachable`; insight 124: `scrollIntoView` scrolls a clipped ancestor too, so it "reaches" a caveat no
   reader could). No page scrolls sideways (`noSidewaysScroll`). **No proximity ratio**: a distance is recorded, never
   asserted (a chosen bound is not a measured one, insight 065).
-- **Exactly one R13 caveat is ever visible** (councils 2026-07-08 and 2026-09-10). A figured page carries the kit's
-  `Caveat` (`src/ui/kit/Caveat.tsx`, id `IN_FRAME_DISCLAIMER_ID`) in its frame, and its `main.result` stamps
-  `data-inframe-disclaimer`, which hides `App.tsx`'s trailing mount at every width (`theme.css`'s kit layer); a page
-  with no figure keeps the trailing mount. The page's figures name the caveat through `aria-describedby`
-  (`verdictDescribedBy`). `assertOneVisibleCaveat` asserts one visible mount, the tie, and the caveat inside the first
-  frame where the page's decision puts it there.
+- **No page carries the R13 honest-limits line** (Briggsy, 2026-12-18). Its one home is the foot of Settings → Methodology
+  (`SettingsView.about`). The kit's `Caveat`, its in-frame id and the `aria-describedby` tie every figure carried are deleted, and
+  so are the fit gate's arms that read them; older records that measure a frame "to the caveat" describe the page before that.
 - **Nothing moves under a finger.** A reading that lands (the spend lane's figure, a what-if's run, the tray's Refresh)
   moves no tap target, and the tap checks hit-test each control at its centre (`assertSheetTapsReach` for the phone's
   tray sheet, `assertPageTapsReach` for a page's controls), because the overlap audits pass a control running under

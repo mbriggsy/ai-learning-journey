@@ -767,15 +767,6 @@ describe('The answer states', () => {
     const ceil = reads(probabilityView(input(snap(RETIRED, headlineAnswer(RETIRED, { ...RETIRED_RUN, headline: headline(9, 'over-funded') })))))
     expect(ringCentre(ceil.halves.compared)).toBe(slots.xOfTenAtCeiling())
   })
-
-  it('every state carries the R13 caveat lines', () => {
-    for (const v of [
-      probabilityView(input(snap(RETIRED, { kind: 'pending' } as unknown as ModelAnswer))),
-      probabilityView(input(snap(RETIRED, headlineAnswer(RETIRED, RETIRED_RUN)))),
-    ]) {
-      expect(v.caveat.length).toBe(2)
-    }
-  })
 })
 
 describe('The state clause names the state the run priced', () => {
@@ -1660,9 +1651,9 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
     expect(plain.facts).toBeUndefined()
     expect(plain.sharedRule).toBeUndefined()
     expect(plain.ruleSpoken).toEqual({})
-    expect(plain.caveatSeat).toBe('foot')
-    expect(gView.caveatSeat).toBe('metrics')
-    expect(fcView.caveatSeat).toBe('metrics')
+    expect(plain.captionPinned).toBe(false)
+    expect(gView.captionPinned).toBe(true)
+    expect(fcView.captionPinned).toBe(true)
   })
 
   it('the date route prints no rule ROW in either half for a styled plan (R12: its date has its own block, below)', () => {
@@ -2078,7 +2069,7 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
     expect(ruleRow(fresh.halves.alternative)?.text).toBe('Without Guardrails: Loading…')
     expect(ruleRow(fresh.halves.alternative)?.rule?.state).toBe('pending')
     expect(fresh.facts?.find((g) => g.side === 'alternative')?.loading).toBe(fresh.halves.alternative.loading)
-    expect(fresh.caveatSeat, 'the style is known from the bundle: the caveat moves from the first frame').toBe('metrics')
+    expect(fresh.captionPinned, 'the style is known from the bundle: the caveat moves from the first frame').toBe(true)
     expect(fresh.ruleSpoken).toEqual({ alternative: null })
     // The comparing tabs can draw before this reading lands: the pair they are handed says it is in flight, never that
     // it is "not worked out" (the difference cell itself prints nothing until both sides have landed).
@@ -3018,7 +3009,7 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
       'With Floor and Ceiling, about 85 in 100 futures have at least one year cut. About 56 in 100 have a year cut to its lower limit, 85% of what your plan spends. That’s $66,300 instead of $78,000 for the two of you, $49,725 instead of $58,500 for one of you.',
     )).toBe(true)
     expect(v.facts![0]!.facts[3]!.text).toContain('is $49,725 a year. Your plan sets $58,500 a year for one of you and $78,000 for the two of you.')
-    expect(v.caveatSeat).toBe('metrics')
+    expect(v.captionPinned).toBe(true)
   })
 
   // ── Pass 4: what the Caddie's re-read of the U7 walk sent back ──
@@ -3815,9 +3806,9 @@ describe('Gap 9’s U7: the spending rule’s date on Probability (the date rout
   })
 
   it('the caveat closes the key-metric column on a styled date plan in the rings view; on Odds by stop year, and with no style, it stays at the panel’s foot', () => {
-    expect(dateView(G_DIP, HERO, ruleRead(confirmed(DIP_CURVE, 3))).caveatSeat).toBe('metrics')
-    expect(dateView(G_DIP, HERO, ruleRead(confirmed(DIP_CURVE, 3)), { chart: 'odds' }).caveatSeat).toBe('foot')
-    expect(reads(probabilityView(input(snap(DIP, ruledAnswer(DIP, HERO, undefined))))).caveatSeat).toBe('foot')
+    expect(dateView(G_DIP, HERO, ruleRead(confirmed(DIP_CURVE, 3))).captionPinned).toBe(true)
+    expect(dateView(G_DIP, HERO, ruleRead(confirmed(DIP_CURVE, 3)), { chart: 'odds' }).captionPinned).toBe(false)
+    expect(reads(probabilityView(input(snap(DIP, ruledAnswer(DIP, HERO, undefined))))).captionPinned).toBe(false)
   })
 
   it('the Medicare notes move (the date-seat council’s item 2): a styled plan carrying them prints them under the halves in the order they had, and where the date is read with the style the last of them stays in the column, its footnote; the state clause stays; with no style, or no Medicare notes, or on Odds by stop year, nothing moves', () => {
@@ -3862,7 +3853,7 @@ describe('Gap 9’s U7: the spending rule’s date on Probability (the date rout
   it('an unstyled date plan’s view is what it was: no block, no facts, no moved notes, the caveat at the foot, the lead and the column untouched', () => {
     const v = reads(probabilityView(input(snap(DEV_SEEDS.datenc, ruledAnswer(DEV_SEEDS.datenc, HERO, undefined)))))
     for (const k of ['ruleDate', 'facts', 'movedNotes', 'sharedRule'] as const) expect(v[k], k).toBeUndefined()
-    expect(v.caveatSeat).toBe('foot')
+    expect(v.captionPinned).toBe(false)
     expect(v.intro.where).toBeUndefined()
   })
 

@@ -11,8 +11,7 @@
  */
 import { lazy, Suspense, type Ref } from 'react'
 import { ArrowUpRight } from 'lucide-react'
-import { Button, Card, Caveat, Ring, TickDial, cn } from '../../kit'
-import { verdictDescribedBy } from '../../disclaimerId'
+import { Button, Card, Ring, TickDial, cn } from '../../kit'
 import { copy } from '../../copy'
 import type { SnapshotView, StatFigure } from './snapshotView'
 import { ChartBoundary } from '../ChartBoundary'
@@ -101,7 +100,7 @@ export function Snapshot({ view, headingRef, doors, strategies, onKeep, onTry, o
         </h1>
       </header>
       <div className="grid grid-cols-1 gap-6 laptop:grid-cols-2">
-        {/* The ring card: the answer's own card, the R13 caveat inside it. */}
+        {/* The ring card: the answer's own card inside it. */}
         <Card title={ring.title} action={<OpenLink door={doors.analysis} words={copy.snapshotRingOpen} />} className={cn('laptop:col-start-1 laptop:row-start-1', ring.dateWithStyle && 'gap-3')} name="ring">
           <div className={cn('flex flex-col items-center gap-4 text-center', ring.dateWithStyle && 'gap-3')} data-ring-card="">
             {r.kind === 'reading' || r.kind === 'no-reading' ? (
@@ -132,7 +131,7 @@ export function Snapshot({ view, headingRef, doors, strategies, onKeep, onTry, o
                       </p>
                     ))
                   : null}
-                <div role="group" aria-label={ring.title} aria-describedby={verdictDescribedBy(ring.price !== null ? RING_PRICE_ID : undefined)} className="flex flex-col items-center gap-2" data-ring-reading="">
+                <div role="group" aria-label={ring.title} aria-describedby={ring.price !== null ? RING_PRICE_ID : undefined} className="flex flex-col items-center gap-2" data-ring-reading="">
                   <Ring
                     value={r.kind === 'reading' ? r.face.arc : undefined}
                     {...(r.kind === 'reading' && r.face.centre !== undefined ? { centre: r.face.centre } : {})}
@@ -192,7 +191,6 @@ export function Snapshot({ view, headingRef, doors, strategies, onKeep, onTry, o
               </p>
             ) : null}
           </div>
-          <Caveat lines={view.caveat} />
         </Card>
 
         {/* The two stat rings, side by side on top of the right column. */}

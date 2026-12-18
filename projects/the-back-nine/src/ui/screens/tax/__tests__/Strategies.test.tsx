@@ -50,7 +50,7 @@ function handlers() {
 
 function mount(view: StrategiesView) {
   const h = handlers()
-  const utils = render(<StrategiesPanel view={solve(view)} caveat={<footer data-caveat="" />} {...h} />)
+  const utils = render(<StrategiesPanel view={solve(view)} {...h} />)
   return { ...utils, h }
 }
 
@@ -109,7 +109,7 @@ describe('the empty state', () => {
   it('the steer note renders for a household with no pre-tax money, and its landing is spoken once', () => {
     const idle = mount(strategiesView(input()))
     const blocked = strategiesView(input({ snapshot: snap(RETIRED, headlineAnswer(RETIRED), { kind: 'blocked', gap: 'no-pretax', label: 'no-pretax' }) }))
-    idle.rerender(<StrategiesPanel view={solve(blocked)} caveat={null} {...idle.h} />)
+    idle.rerender(<StrategiesPanel view={solve(blocked)} {...idle.h} />)
     expect(screen.getByText(copy.recommendNoPretaxNote)).toBeInTheDocument()
     expect(idle.h.announce).toHaveBeenCalledWith(copy.recommendNoPretaxNote)
   })
@@ -130,11 +130,11 @@ describe('the empty state', () => {
     const first = mount(strategiesView(input()))
     expect(first.h.announce).not.toHaveBeenCalled()
     const pending = strategiesView(input({ snapshot: snap(RETIRED, headlineAnswer(RETIRED), { kind: 'pending', label: 'solving', fingerprint: 'fp' as never }) }))
-    first.rerender(<StrategiesPanel view={solve(pending)} caveat={null} {...first.h} />)
+    first.rerender(<StrategiesPanel view={solve(pending)} {...first.h} />)
     expect(first.h.announce).toHaveBeenCalledWith(copy.recommendPendingLabel)
     expect(screen.getByText(copy.taxStratCalculating)).toBeInTheDocument()
     expect(document.querySelector('[data-calculating]')).toHaveAttribute('aria-busy', 'true')
-    first.rerender(<StrategiesPanel view={solve(pending)} caveat={null} {...first.h} />)
+    first.rerender(<StrategiesPanel view={solve(pending)} {...first.h} />)
     expect(first.h.announce).toHaveBeenCalledTimes(1)
   })
 })

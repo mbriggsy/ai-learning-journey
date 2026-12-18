@@ -14,9 +14,8 @@
  */
 import { lazy, Suspense, type Ref } from 'react'
 import { ArrowUpRight } from 'lucide-react'
-import { Caveat, PageFrame, Tray, useWide } from '../../kit'
+import { PageFrame, Tray, useWide } from '../../kit'
 import { copy } from '../../copy'
-import { verdictDescribedBy } from '../../disclaimerId'
 import { ChartBoundary } from '../ChartBoundary'
 import { chartWords } from './snapshotView'
 import type { BalanceLoans, BalanceSheetView, BalanceTab } from './balanceSheetView'
@@ -42,7 +41,6 @@ export interface BalanceSheetProps {
   readonly onTab: (tab: BalanceTab) => void
   readonly detailsOpen: boolean
   readonly onDetailsOpen: (open: boolean) => void
-  readonly caveat: readonly string[]
   /** Profile → Net Worth; drawn only where the view offers its door (a tab that can write). */
   readonly accounts: { readonly href: string; readonly onOpen: () => void }
 }
@@ -108,7 +106,7 @@ function Current({ view }: { readonly view: KindsView }) {
   const wide = useWide()
   return (
     <div className="flex flex-col gap-3 compact:gap-2" data-balance-tab="current">
-      <h2 className="flex flex-wrap items-baseline justify-center gap-x-2 text-center text-chart-title font-regular text-plum" aria-describedby={verdictDescribedBy()} data-balance-headline="">
+      <h2 className="flex flex-wrap items-baseline justify-center gap-x-2 text-center text-chart-title font-regular text-plum" data-balance-headline="">
         <span className="tabular-nums">{view.headline}</span>
         <span className="text-label text-stone-600" data-balance-as-entered="">
           {view.asEntered}
@@ -119,7 +117,7 @@ function Current({ view }: { readonly view: KindsView }) {
           {view.zeroWords}
         </p>
       ) : (
-        <div role="group" aria-label={view.chart.title} aria-describedby={verdictDescribedBy()} className="min-w-0 laptop:mx-auto laptop:w-[56rem]" data-balance-chart="">
+        <div role="group" aria-label={view.chart.title} className="min-w-0 laptop:mx-auto laptop:w-[56rem]" data-balance-chart="">
           <ChartBoundary fallback={<p className="py-8 text-body text-stone-600">{copy.chartLoadFailed}</p>}>
             <Suspense fallback={<div aria-hidden="true" className={wide ? 'h-65' : 'h-75'} />}>
               <KindBars
@@ -142,7 +140,7 @@ function Details({ view }: { readonly view: KindsView }) {
   return (
     <div className="flex flex-col gap-6" data-balance-tab="details">
       <h2 className="text-center text-chart-title font-regular text-plum">{view.details.title}</h2>
-      <div className="grid gap-x-12 gap-y-8 laptop:grid-cols-2" aria-describedby={verdictDescribedBy()} data-balance-groups="">
+      <div className="grid gap-x-12 gap-y-8 laptop:grid-cols-2" data-balance-groups="">
         {view.details.groups.map((g) => (
           <section key={g.id} aria-labelledby={`b9-balance-group-${g.id}`} data-balance-group={g.id}>
             <h3 id={`b9-balance-group-${g.id}`} className="flex justify-between gap-4 border-b border-stone-300 pb-2 text-body font-semibold text-stone-900">
@@ -202,12 +200,12 @@ function Breakdown({ view }: { readonly view: KindsView }) {
   )
 }
 
-export function BalanceSheet({ headingRef, view, tab, onTab, detailsOpen, onDetailsOpen, caveat, accounts }: BalanceSheetProps) {
+export function BalanceSheet({ headingRef, view, tab, onTab, detailsOpen, onDetailsOpen, accounts }: BalanceSheetProps) {
   const door = view.door === null ? undefined : <Door label={view.door.label} accounts={accounts} />
   if (view.kind === 'empty') {
     return (
       <div className="flex w-full flex-1 flex-col bg-bg" data-screen="balance-sheet">
-        <PageFrame title={copy.shellPageBalanceSheet} headingRef={headingRef} intro={view.intro} headAction={door} caveat={<Caveat lines={caveat} />}>
+        <PageFrame title={copy.shellPageBalanceSheet} headingRef={headingRef} intro={view.intro} headAction={door}>
           <div className="flex flex-col gap-3 py-12 text-center" data-balance-page="empty">
             <p className="text-body text-stone-900">{view.words}</p>
             {view.loans !== null ? (
@@ -234,7 +232,6 @@ export function BalanceSheet({ headingRef, view, tab, onTab, detailsOpen, onDeta
         intro={view.intro}
         headAction={door}
         tabs={{ label: copy.balanceSheetTabsLabel, items: TABS, value: tab, onValueChange: onTab }}
-        caveat={<Caveat lines={caveat} />}
         {...(current
           ? {
               handle: { label: copy.balanceSheetHandle, open: detailsOpen, onOpenChange: onDetailsOpen, controls: TRAY_ID },

@@ -35,7 +35,7 @@ function renderPanel(view: DetailsView) {
       onPick={() => {}}
       future="steady"
       onFuture={() => {}}
-      caveat={null}
+     
       onOpenDoor={onOpenDoor}
     />,
   )

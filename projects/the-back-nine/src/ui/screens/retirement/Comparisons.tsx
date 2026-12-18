@@ -7,7 +7,6 @@
 import { lazy, Suspense, type ReactNode } from 'react'
 import { useWide } from '../../kit'
 import { copy } from '../../copy'
-import { verdictDescribedBy } from '../../disclaimerId'
 import { ChartBoundary } from '../ChartBoundary'
 import { chartWords } from '../dashboard/snapshotView'
 import type { AnalysisFuture } from './analysisRuns'
@@ -23,12 +22,12 @@ const KindBars = lazy(() => import('@viz/charts/KindBars').then((m) => ({ defaul
 export type SeatHeight = 236 | 244 | 280 | 360 | 156 | 140
 const SEAT_RESERVE: Readonly<Record<SeatHeight, string>> = { 236: 'h-[236px]', 244: 'h-[244px]', 280: 'h-[280px]', 360: 'h-[360px]', 156: 'h-[156px]', 140: 'h-[140px]' }
 
-/** A chart's seat: named, tied to the R13 caveat (the page's figures name it, plan 4.0), a fallback if it fails to load.
+/** A chart's seat: named, a fallback if it fails to load.
  *  `height`: the chart's real height, held while its code loads (map gap 9's U8, the plan's step 7), so a cold load moves
  *  nothing under it; a seat that names none keeps the old fixed box. */
 export function ChartSeat({ title, height, children }: { readonly title: string; readonly height?: SeatHeight; readonly children: ReactNode }) {
   return (
-    <div role="group" aria-label={title} aria-describedby={verdictDescribedBy()} className="min-w-0" data-analysis-seat="">
+    <div role="group" aria-label={title} className="min-w-0" data-analysis-seat="">
       <ChartLoad {...(height !== undefined ? { height } : {})}>{children}</ChartLoad>
     </div>
   )
@@ -48,14 +47,11 @@ export function ComparisonsPanel({
   onChart,
   future,
   onFuture,
-  caveat,
 }: {
   readonly view: ComparisonsView
   readonly onChart: (c: ComparisonsChart) => void
   readonly future: AnalysisFuture
   readonly onFuture: (f: AnalysisFuture) => void
-  /** The page's one R13 caveat (`Analysis.tsx`), carried under the chart by the frame. */
-  readonly caveat: ReactNode
 }) {
   const wide = useWide()
   const height = wide ? RUNS_CHART_HEIGHT : RUNS_PHONE_HEIGHT
@@ -95,7 +91,6 @@ export function ComparisonsPanel({
       onChart={onChart}
       future={future}
       onFuture={onFuture}
-      caveat={caveat}
       body={body}
       {...(view.kind === 'words' ? { words: view.words } : {})}
       {...(view.kind === 'pair' && view.lead !== undefined ? { lead: view.lead } : {})}

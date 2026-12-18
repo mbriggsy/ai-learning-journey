@@ -4,7 +4,7 @@
  * account (Balance Sheet's look and its sideways phone rule), the working years' deposits, share of pay or left over as
  * columns, or the view's words where a chart has nothing honest to draw. The charts ride Highcharts' lazy chunk.
  */
-import { lazy, type ReactNode } from 'react'
+import { lazy } from 'react'
 import { useWide } from '../../kit'
 import { slots } from '../../copy'
 import { chartWords } from '../dashboard/snapshotView'
@@ -23,14 +23,11 @@ export function SavingsPanel({
   onChart,
   future,
   onFuture,
-  caveat,
 }: {
   readonly view: SavingsView
   readonly onChart: (c: SavingsChart) => void
   readonly future: AnalysisFuture
   readonly onFuture: (f: AnalysisFuture) => void
-  /** The page's one R13 caveat (`Analysis.tsx`), carried under the chart by the frame. */
-  readonly caveat: ReactNode
 }) {
   const wide = useWide()
   const height = wide ? RUNS_CHART_HEIGHT : RUNS_PHONE_HEIGHT
@@ -63,7 +60,6 @@ export function SavingsPanel({
       onChart={onChart}
       future={future}
       onFuture={onFuture}
-      caveat={caveat}
       body={body}
       {...(view.kind === 'words' ? { words: view.words } : {})}
       metrics={view.kind === 'bars' || view.kind === 'years' || view.kind === 'words' ? view.metrics : []}

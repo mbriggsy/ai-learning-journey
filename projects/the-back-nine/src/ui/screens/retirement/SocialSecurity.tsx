@@ -5,16 +5,14 @@
  * LAYOUT, as RightCapital draws it: the title and intro; the folder tabs Comparison and Summary; on Comparison the chart
  * title (a menu of the two charts) with the two pickers and "vs" at the right, B9's stopgap line under them, the chart on
  * the left with the key metric (a big figure over its sentence) on the right; on Summary the title over one bar per
- * strategy with the key metric beside. The R13 caveat closes the panel, and the ACTION ITEMS handle opens the filing
- * instructions under it (instructions here, as RightCapital's are). One frame at his window per tab. The charts ride
+ * strategy with the key metric beside. One frame at his window per tab. The charts ride
  * Highcharts' lazy chunk.
  */
 import { lazy, Suspense, type ReactNode, type Ref } from 'react'
-import { Caveat, ChartTitle, LoadingVeil, PageFrame, PickerPair, Select, Tray, useWide } from '../../kit'
+import { ChartTitle, LoadingVeil, PageFrame, PickerPair, Select, Tray, useWide } from '../../kit'
 import { copy, slots } from '../../copy'
 import { DisplayDoor } from '../settings/DisplayDrawer'
 import { formatDeltaDollar } from '../../money'
-import { verdictDescribedBy } from '../../disclaimerId'
 import { ChartBoundary } from '../ChartBoundary'
 import { MissingFactsWords } from '../MissingFactLines'
 import type { PageWords } from '../../missingFactDoors'
@@ -66,7 +64,6 @@ export interface SocialSecurityProps {
   readonly onChart: (chart: ClaimsChart) => void
   readonly onPickA: (id: StrategyId) => void
   readonly onPickB: (id: StrategyId) => void
-  readonly caveat: readonly string[]
   readonly trayOpen: boolean
   readonly onTrayOpen: (open: boolean) => void
   /** A still-needed fact's door in the page's words: its drawer, opened over this page. */
@@ -138,7 +135,7 @@ function ComparisonBody({ view, chart, onChart, onPickA, onPickB }: { readonly v
       ) : (
         <LoadingVeil loading={view.updating} label={copy.claimsRunsWaiting}>
           <div className="flex flex-col gap-6 laptop:grid laptop:grid-cols-[7fr_3fr] laptop:items-center laptop:gap-10">
-            <div role="group" aria-label={view.title} aria-describedby={verdictDescribedBy()} className="min-w-0" data-claims-pair="">
+            <div role="group" aria-label={view.title} className="min-w-0" data-claims-pair="">
               <ChartBoundary fallback={<p className="py-8 text-body text-stone-600">{copy.chartLoadFailed}</p>}>
                 <Suspense fallback={<div aria-hidden="true" className="h-53" />}>
                   <ClaimPair
@@ -184,7 +181,7 @@ function SummaryBody({ view }: { readonly view: ClaimsSummaryView }) {
       <h2 className="text-center text-chart-title font-regular text-plum">{view.title}</h2>
       <LoadingVeil loading={view.updating} label={copy.claimsRunsWaiting}>
         <div className="flex flex-col gap-6 laptop:grid laptop:grid-cols-[7fr_3fr] laptop:items-center laptop:gap-10">
-          <div role="group" aria-label={view.title} aria-describedby={verdictDescribedBy()} className="min-w-0" data-claims-bars="">
+          <div role="group" aria-label={view.title} className="min-w-0" data-claims-bars="">
             <ChartBoundary fallback={<p className="py-8 text-body text-stone-600">{copy.chartLoadFailed}</p>}>
               <Suspense fallback={<div aria-hidden="true" className="h-60" />}>
                 <ClaimSummaryBars
@@ -244,9 +241,8 @@ function Steps({ steps }: { readonly steps: ClaimsSteps }) {
   )
 }
 
-export function SocialSecurity({ headingRef, page, tab, onTab, chart, onChart, onPickA, onPickB, caveat, trayOpen, onTrayOpen, onDisplay, onOpenFact }: SocialSecurityProps) {
+export function SocialSecurity({ headingRef, page, tab, onTab, chart, onChart, onPickA, onPickB, trayOpen, onTrayOpen, onDisplay, onOpenFact }: SocialSecurityProps) {
   const choices = page.kind === 'choices'
-  const caveatNode = <Caveat lines={caveat} />
   const body =
     page.kind === 'words' ? (
       page.missing !== undefined ? (
@@ -257,7 +253,7 @@ export function SocialSecurity({ headingRef, page, tab, onTab, chart, onChart, o
         </p>
       )
     ) : page.kind === 'settled' ? (
-      <div className="flex flex-col gap-2 py-8 text-center" aria-describedby={verdictDescribedBy()} data-claims-page="settled">
+      <div className="flex flex-col gap-2 py-8 text-center" data-claims-page="settled">
         {page.view.lines.map((l, i) => (
           <p key={l} className={i === 0 ? 'text-body font-semibold text-stone-900' : 'text-body text-stone-900'} data-claims-settled="">
             {l}
@@ -280,7 +276,6 @@ export function SocialSecurity({ headingRef, page, tab, onTab, chart, onChart, o
         intro={copy.claimsIntro}
         valuesNote={<DisplayDoor onOpen={onDisplay} />}
         {...(choices ? { tabs: { label: copy.claimsTabsLabel, items: TABS, value: tab, onValueChange: onTab } } : {})}
-        caveat={caveatNode}
         {...(choices
           ? {
               handle: { label: copy.trayHandle, open: trayOpen, onOpenChange: onTrayOpen, controls: TRAY_ID },

@@ -25,6 +25,25 @@ one-way doors, framing-level forks, or genuine pilot doubt — reason logged) ·
 
 ---
 
+## 2026-12-17 and 18 (b9-125, b9-126, b9-127) — the headline on the spending style (its U11): the ring, the headline and the date read with the household's own style, read cold twice, fixed in three parts and four councils — walks `temp/caddie/b9-125-u11/lower-*` (a short read: seven still-working and four retired households) and b9-126's `lower:budgetguardrails-seeded`, `vault:recbudgetguardrails` and `lower:dateguardrails` (a full panel, seven seats each; those bundles were deleted after the read, and the four clerk tables keep every quote), REAL+PHONE; the chair's ruled list `b9-126-u11\chair-merged.md` (132 rows) in the session folders
+
+**surface:** the ring and Probability's lead, price and facts, the comparison cell, Odds by stop year, Snapshot's ring card and dials, Retirement Details' rule notes, the tray and speech, on `nc`, `offtracktypical` at 4%, `healthgap` at 6%, `surplus` at 5%, `budgetguardrails` and its saved recommendation (all retired) and `dateshort`, `dateborder` at 6%, `datesavedrisen`, `dateloan`, `datemixed`, `datencguardrails`, `tablewidest`, `dateguardrails` (still working).
+
+**What the reads settled:**
+- The ruling's two flips fire on no household: no seat read "Well on track" as covered or as room to spend, and no only-with reader took the last-year table as their own life. The ruled forms stand.
+- `dateguardrails`' own test passed: 4 of 4 named 2033 as their date, and 2 of 2 who reached the table named 2035 as its year.
+- "Is Recommended better or worse" has no answer yet: the vault plant's record is a hand-built stub, not the solver's pick (the fix round's part E mints a real one, then one spouse seat reads it).
+
+**toneVerdict:** HARD-FLAG on six rows that questioned whether a figure or a claim holds, each since built: B2 (the tax tabs beside a saved strategy) and W7/D10 (the ceiling bar at 9) in `ca5a2fdff`; W11 (the cause on a household that saves nothing), W16 (the tray's "already counted") and D7 (a stop-year what-if's run-outs, measured through the engine first: 2,305 against 1,631 of 16,000) in `0477df95e`; R4 (a typed start's due cut) all retired in `26860d1db`, its still-working half split by future and filed. No casino tell, no celebration, no promise.
+
+**Built from the chair's list (parts A to C):** the odds chart's key and its place at every width, Recommended's own name, the named on-track line, S8's date rule, Snapshot's dials, the survivor line's style and the step-down's two ends from the run, the tray's year, and four speech rows (the full price, an unstyled landing, the year, the provisional tag). **Councils:** four sittings on the chair's C1 to C9 (`docs/decisions/spending-rule-council-u11-read.md`, each 7 of 10, no abstentions); their builds are parts F1 to F3. **Still to build:** part D (the other pages, and Stress Test's second, false reason under its real one), part E, parts F1 to F3. **Filed:** the balance bars without the style, three charts leaning on shade alone, the four council rulings, Income sources' steady comfort, `nc`'s raise cause, the cut tallied in a run-out year, the working typed start, the ring caption's subject, the survivor line's medical and S9's unstyled twin; riders on fifteen open entries.
+
+**disposition:** PILOT-CLEARED. The six held rows are built; everything else ships. The pre-existing held re-finds (R3, W20, W30, W31, B1, B31) ride their own register entries. **Released with it:** gap 9's U10 card (2026-12-14, below).
+
+**prediction:** on his own plan he reads his style's date and price first, then asks how often the style raises spending; council P's raise sentence answers that once part F3 builds it.
+
+---
+
 ## 2026-12-16 (b9-111) — where the chosen spending rule lowers the count: the headline's second half, read cold three times with a rewording after each of the first two — walks `temp/caddie/b9-111-lower`, `-lower-2`, `-lower-3` (the walker's `lower:<key>`), REAL+PHONE; the full panel `wf_5a461404-ec5` (three households, six seats each, refuters), then nine short seats twice (`wf_7daaefe5-6f9`, `wf_a48c593c-bf6`), Opus xhigh, de-authored, 0 errors
 
 **surface:** the shared Analysis lead on every tab and over Cash Flows, its pointer, and Snapshot's ring card, on `budgetguardrails` saved with a typed 8% start (7 of 10, then 4), `healthss` at 8% and 6% (better than 9 in 10, then 9 of 10) and `healthgap` at 7% (6 of 10, then 5).
@@ -144,6 +163,8 @@ one-way doors, framing-level forks, or genuine pilot doubt — reason logged) ·
 **prediction:** he opens the drawer, picks Guardrails and asks what a cut means in dollars: the $5,960 answers it. He types a starting share and reads the new line twice. On Probability he reads the caption against the facts and they agree; he asks what "your other income pays" comes to and the page cannot tell him. On the rule chart he reads a bar correctly and pushes on why the lines stop at 80. On his own still-working plan he asks why the charts start at a different year than the date Probability gives him with the rule. He does not read Methodology's opened rows.
 
 **disposition:** HARD-FLAG — HELD FOR THE ORACLE, on the three open rows (one left since 2026-12-16: the still-working rule charts). Everything else is PILOT-CLEARED and ships: each finding that survived its refuters over three reads was built, measured through the engine and found to hold, or filed by title. Round 3's words were read by the chair on a re-walked bundle (20 walks, 580 state folders, 152 changed and 6 new against round 2's captures, every proof's words present, no console error; a word-for-word diff of each changed state) and by the unit pins and fit arms, not by a fourth panel. Not walked: the run-out line's "the plan runs to…" on a retired seed's rough plain charts (the still-working seeds show the same clause).
+
+**Released 2026-12-18 (b9-127): PILOT-CLEARED.** Its last open row, the still-working rule charts drawn at the date as entered, was built by the headline build's U9 (`60c1e76a2`), which draws them at the rule's own date with their year named; U11's full panel on `dateguardrails` confirms each page names its year (its row D1).
 
 **evidence:** the four walks above; the panels' digests, every clerk table, the chairs' merged lists, the builders' reports, the councils' whole outputs and each measurement outside the repo under `b9-99-u10\`, `b9-100-u10-chair\`, `b9-101-u10-read\`, `b9-102-u10-fix2\` and `b9-103-u10-small-read\`; corpus rules 1, 2, 3, 5, 6, 8, 13, 17, 30, 37, 38 and E16, E20; the walkers in `e2e/caddie-walk.spec.ts`.
 

@@ -7,35 +7,14 @@
 > **How a session starts:** read this file, then send one helper to read the code for the next step (the global `CLAUDE.md`, *Session
 > Protocol*). Open only the lines its map names.
 
-▶ **START HERE (2026-12-18):** the work is [the finish plan](docs/plans/finish-plan.md), nine steps to version 1, in order. **ON THE CLOCK:** the weekly `engine:identity` with the test-count retype, due Mon 12-21 (the *Dated* row). **Next: finish step 5’s U6, the marketplace beside pay** ([its plan](docs/plans/features/separate-stops-build-spec.md)). It is built and sits uncommitted in the tree; the close block below lists what is left. Then U7, one fresh reader over the whole build. **Step 3, Briggsy’s sit-down, waits on his 30 minutes**: he sets up his real plan on a copy of the app and saves nothing. Remake that copy from the newest commit first. Check there that no year draws from a retirement account before 59½. His figures never go in the repo. Step 4 can’t start before January 1. End every session by telling him which step we’re on and what’s left.
+▶ **START HERE (2026-12-18):** the work is [the finish plan](docs/plans/finish-plan.md), nine steps to version 1, in order. **ON THE CLOCK:** the weekly `engine:identity` with the test-count retype, due Mon 12-21 (the *Dated* row). **Next: step 5’s U7, one fresh reader over the whole separate-stops build** ([its plan](docs/plans/features/separate-stops-build-spec.md)); U1 to U6 are in. Fix what the reader confirms, with no second round, then close both register entries the plan names. **Step 3, Briggsy’s sit-down, waits on his 30 minutes**: he sets up his real plan on a copy of the app and saves nothing. Remake that copy from the newest commit first. Check there that no year draws from a retirement account before 59½. His figures never go in the repo. Step 4 can’t start before January 1. End every session by telling him which step we’re on and what’s left.
 
-**SESSION 2026-12-18 (b9-135: U6 built, not committed; the start of a session made small):**
+**SESSION 2026-12-18 (b9-136: U6 committed, `6479e4b22`; U7’s reader sent):**
 
-U6, done in the tree:
-- A later job with no cover for both now gets a date. `coverOffset` (`src/engine/healthcareStreams.ts`) opens the premiums and Medicare at the first stop, and `marketplaceIncome` (`src/engine/healthOverlay.ts`) counts the year’s pay and investment income in the discount.
-- The three refusals are lifted: `laterStopRefusal`, intake’s missing fact, and `validateParams`’ arm, which still refuses a run with no investment figure.
-- In a year with pay, an income on the 100% poverty line with no root pays the full premium. Neither measured seed reached it.
-- Measured at the final tier, cover for both against none, first stop in years: `dip` $15,000 for 3 years, 3 to 4; `dip` $30,000 for 5 years, 1 to 4; `dateborder` $15,000 for 3 years, 9 and 9; `dateborder` $30,000 for 3 years, 8 to 9. The probe is in the record folder `b9-135-u6\`.
-
-U6, left to do:
-1. Make the unit tests green. Typecheck and lint pass. The wide run had 15 reds in 8 files (its output is `b9-135-u6\wide-test-run.txt`), none looked at yet but one:
-   - `laterStop.test.ts`: the death between the two stops. Alex must die in year 3 at 65, since the sampler draws no death before 65. Fix the test, or the engine if the test is right.
-   - `taxOverlay.test.ts` (2): the old refusals of a deposit, and of pay, in a priced year. Expected: both now price where the year carries its pay. Keep an arm where it does not.
-   - `acaProbeInertness.test.ts`: the census of who reads the marketplace table. Check the new read is the only change.
-   - `copyGuard.test.ts`, `workingYearLeftOver.test.ts` (6), `workingCostDrawer.test.tsx` (2): pins on the four sentences U6 reworded in `copy.ts`.
-   - `roughSequence.test.ts`: red on CI too, since U5 and not from U6. The new seed `datetwostops` is run there without the working-year rules, and `validateParams` refuses it: "person laterPay needs the accumulation construct". The test must build that seed as the app does.
-   - `verify-doc-stats.test.ts`: the citations, step 4.
-2. Look at the two changed screens at 1440×731 and 390×844. Load `?seed=datetwostops`, open Profile → Income → *After the first of you stops*, press No, save, then read Cash Flows’ line for the years between. No browser arm covers either.
-3. Docs: add the table above to the plan and mark U6 done there and on the finish plan’s step 5 row; an **[AMENDED]** note on §3b of `docs/decisions/accumulation-fuck-off-date.md` (it says a priced year with pay is refused).
-4. Re-anchor the citations last (`docs/landmines.md`, *Citations and the doc gates*): the gate names eight that U6 shifted. Then commit by path, with `engine identity: predicts none`.
-
-- **CI is red on main, from before U6** (runs `50396498921` and `50398408709`; their logs are in `b9-135-u6\\`): `verify-unit` on `roughSequence.test.ts` above, and `verify-fit-3` on `e2e/rc-screens.spec.ts`:
-  - Retirement Details’ rule charts, `dateguardrails` and `datencguardrails`, both sizes. One check expects "the warning ends the lead". U5 or the disclaimer’s removal changed what follows it.
-  - `dateguardrails`’ Snapshot ring at 1440×731.
-  - The first-run stepper on the phone, in the newer run only, so most likely the disclaimer’s removal.
-  - One arm expects "if you stop in undefined": the spec reads a stop year off something U5 moved, and the page itself says 2033.
-- **Check at start:** CI on the context fix: `gh run view 50406217918` (quick) and `50406217914` (suite and browsers).
-- **Prediction lines since `755e40bb2`, for Monday’s identity run:** `0477df95e` none; `26860d1db` two new keys (`incomeBeforeStepMonthlyReal`, `incomeAfterStepMonthlyReal`), no value moves; `bab4ef73f` the styled keys’ rule-facts arms only (`yearAbovePlanFutures`, `yearsAbovePlanMedian`): `provisional.rule`, `final.rule` and `deep.ruleSummary` on the date route, `spine.ruleSummary` on the spine route; `7964400f8` the same arms (`futuresAtOrBelowBelowPlan`). Every other commit through `d23ae557d` predicts none; `datetwostops` is a new key.
+- **U7’s reader** reads `70e830d08..6479e4b22`. If its findings are not in this block, it did not finish: send one fresh reader again (Opus, xhigh), with the plan and that range and no conclusions of ours.
+- **Check at start:** CI on `6479e4b22`: `gh run view 50411263399` (quick) and `50411263367` (suite and browsers). Main was red before it; the six browser arms and the unit test behind that are fixed in it and pass on this laptop.
+- **`pnpm typecheck` never reads `e2e/`.** A changed type reached CI as six browser reds. After changing a type the specs use, check `e2e/` too.
+- **Prediction lines since `755e40bb2`, for Monday’s identity run:** `0477df95e` none; `26860d1db` two new keys (`incomeBeforeStepMonthlyReal`, `incomeAfterStepMonthlyReal`), no value moves; `bab4ef73f` the styled keys’ rule-facts arms only (`yearAbovePlanFutures`, `yearsAbovePlanMedian`): `provisional.rule`, `final.rule` and `deep.ruleSummary` on the date route, `spine.ruleSummary` on the spine route; `7964400f8` the same arms (`futuresAtOrBelowBelowPlan`). Every other commit through `6479e4b22` predicts none; `datetwostops` is a new key.
 
 **LANDMINES for the next step:**
 - **`stopYear` is the first stop.** A page that counts retired years reads `firstRetiredYear(meta)`; a sentence that names a stop takes `stopTimesOf(meta)`, never the bare year.

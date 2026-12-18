@@ -844,7 +844,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     ladderMarkAria: slots.ladderMarkAria(6, slots.xOfTen(9), 'crown', false),
     ladderCaveatAgedBalances: slots.ladderCaveatAgedBalances(2024),
     noDateHowClose: slots.noDateHowClose(slots.xOfTen(7)),
-    dateFloorCovered: slots.dateFloorCovered(4, slots.withOdds(slots.xOfTen(9)), true),
+    dateFloorCovered: [slots.dateFloorCovered(4, slots.withOdds(slots.xOfTen(9)), true), slots.dateFloorCovered(1, slots.withOddsAtCeiling(), false), slots.dateFloorCovered(0, slots.withOdds(slots.xOfTen(9)), false)].join(' '),
     budgetAnchorLead: slots.budgetAnchorLead('78,000'),
     budgetLinesTarget: slots.budgetLinesTarget('71,500'),
     budgetAnchorLeadFirstYear: slots.budgetAnchorLeadFirstYear('118,000'),
@@ -1211,9 +1211,10 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     dateInYearsPast: slots.dateInYearsPast(2031),
     dateInYearsNow: slots.dateInYearsNow(2026),
     // The floor line's anchored/arrived arms (ultramode 2026-07-09 — one screen, one time base).
-    dateFloorCoveredAnchored: slots.dateFloorCoveredAnchored(4, 2031, 'about 8 of 10 odds', true),
-    dateFloorCoveredPast: slots.dateFloorCoveredPast(2031, 'about 8 of 10 odds', false),
-    dateFloorCoveredNow: slots.dateFloorCoveredNow(2026, 'about 8 of 10 odds', false),
+    // At the ceiling's odds, the widest a crowned floor prints; each arrived arm hedged at the window's edge and not.
+    dateFloorCoveredAnchored: slots.dateFloorCoveredAnchored(2036, slots.withOddsAtCeiling(), true),
+    dateFloorCoveredPast: [slots.dateFloorCoveredPast(2036, slots.withOddsAtCeiling(), true), slots.dateFloorCoveredPast(2031, slots.withOddsAtCeiling(), false)].join(' '),
+    dateFloorCoveredNow: [slots.dateFloorCoveredNow(2036, slots.withOddsAtCeiling(), true), slots.dateFloorCoveredNow(2026, slots.withOddsAtCeiling(), false)].join(' '),
     // Act-4 · U16 §S3 — the delta-as-hero + skew + state-cert slots (control-swept by their prefixes;
     // the require-hedge control sweep below reaches these rendered samples). Figures pre-formatted.
     recDeltaLeaveMore: slots.recDeltaLeaveMore('48,000'),
@@ -3092,6 +3093,12 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
       copy.bandPricesEssentialsNote,
       copy.dateFloorInversionNote, // R27's inversion disclosure — the floor can land LATER
       slots.dateFloorCovered(0, slots.withOdds(slots.xOfTen(9)), false),
+      slots.dateFloorCovered(3, slots.withOdds(slots.xOfTen(9)), true),
+      slots.dateFloorCoveredAnchored(2028, slots.withOdds(slots.xOfTen(9)), false),
+      slots.dateFloorCoveredNow(2026, slots.withOddsAtCeiling(), false),
+      slots.dateFloorCoveredNow(2036, slots.withOddsAtCeiling(), true),
+      slots.dateFloorCoveredPast(2026, slots.withOdds(slots.xOfTen(9)), true),
+      slots.dateFloorCoveredPast(2031, slots.withOddsAtCeiling(), false),
       slots.dateFloorNotWithin(11),
       slots.dateFloorNotWithinRefiguring(11),
     ]

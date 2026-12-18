@@ -10,7 +10,8 @@
  * THE CLAIM ASSIGNMENT (the council's Q3 ruling — the live answerView.ts:292-293 fix): the
  * "work-optional / fuck-off" claim attaches ONLY to the FULL-LIFESTYLE track — the hero
  * lead, odds, tradeoff, disclosures, and the odds ladder all read `lifestyle`. The floor
- * is "essentials covered by ~year X", NEVER "work-optional by ~X" — presenting the easier
+ * is the essentials-alone line ("If you cut your spending to the essentials alone for good,
+ * stopping around X would have…"), NEVER "work-optional by ~X" — presenting the easier
  * essentials date as the fuck-off date is the calm-but-wrong sin this module exists to
  * prevent (it was the shipped v1 behavior; U9b kills it).
  *

@@ -781,7 +781,7 @@ describe('dev seeds reach a worded (engine-accepted) answer', () => {
   }, 120_000)
 
   // The U9b 'datemixed' seed exists to cold-read the MIXED arm (floor dated, lifestyle not within
-  // the window — the words + how-close hero with the "essentials covered" beat). The R27 INVERSION
+  // the window — the words + how-close hero with the essentials-alone beat). The R27 INVERSION
   // (the datemixed band-pairing arm is added below — see 'the FLOOR-KEYED FALLBACK')
   // seed ('dateinvert') does NOT exist YET — and is now OWED rather than unreachable. ⚠️ CORRECTED
   // 2026-08-01 (086: the twin comment in devSeeds.ts moved in the same commit): this used to read

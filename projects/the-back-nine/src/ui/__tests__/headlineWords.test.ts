@@ -336,9 +336,9 @@ describe('the answer stays as entered', () => {
       expect(lead('essentials', host)).toEqual({
         kind: 'entered',
         lead: 'No fuck-off date within the next 10 years, with your Guardrails or without it.',
-        essentials: 'The essentials alone are covered about 7 years out — around 2033 — about 9 of 10 odds.',
+        essentials: 'If you cut your spending to the essentials alone for good, stopping around 2033 would have about 9 of 10 odds.',
         why: null,
-        spoken: 'No fuck-off date within the next 10 years, with your Guardrails or without it. The essentials alone are covered about 7 years out — around 2033 — about 9 of 10 odds.',
+        spoken: 'No fuck-off date within the next 10 years, with your Guardrails or without it. If you cut your spending to the essentials alone for good, stopping around 2033 would have about 9 of 10 odds.',
       })
     }
   })

@@ -62,36 +62,70 @@ describe('floorLineText — the SAME anchor as the hero (ultramode 2026-07-09: o
   // never a re-typed odds string.
   const odds = () => dateOddsText(0.8)
 
-  it('un-anchored (the preview harness): the legacy relative framing, unchanged', () => {
+  // Council E's Q2 (U11): the condition first, so the year never reads as a second stop date in the hero's grammar; no
+  // dollar, no style's name, "would have" keeping it hypothetical; the arrived arms the plan's own year.
+  const IF = 'If you cut your spending to the essentials alone for good,'
+
+  it('un-anchored (the preview harness): years from the plan’s start, "a year" for one', () => {
+    expect(floorLineText(split(5), 30)).toBe(`${IF} stopping in about 5 years would have about 8 of 10 odds.`)
+    expect(floorLineText(split(1), 30)).toBe(`${IF} stopping in about a year would have about 8 of 10 odds.`)
     expect(floorLineText(split(5), 30)).toBe(slots.dateFloorCovered(5, odds(), false))
   })
 
-  it('anchored at elapsed 0 (every fresh session): count unchanged, calendar label rides along', () => {
-    expect(floorLineText(split(5), 30, { startCalendarYear: 2026, yearsSincePlanBuilt: 0 })).toBe(
-      slots.dateFloorCoveredAnchored(5, 2031, odds(), false),
-    )
+  it('anchored at elapsed 0 (every fresh session): the calendar year, no count', () => {
+    expect(floorLineText(split(5), 30, { startCalendarYear: 2026, yearsSincePlanBuilt: 0 })).toBe(`${IF} stopping around 2031 would have about 8 of 10 odds.`)
   })
 
-  it('anchored on an AGED vault: the count re-derives from TODAY while the calendar label holds', () => {
-    expect(floorLineText(split(5), 30, { startCalendarYear: 2026, yearsSincePlanBuilt: 3 })).toBe(
-      slots.dateFloorCoveredAnchored(2, 2031, odds(), false),
-    )
+  it('anchored on an AGED vault: the same calendar year, so nothing re-derives', () => {
+    expect(floorLineText(split(5), 30, { startCalendarYear: 2026, yearsSincePlanBuilt: 3 })).toBe(`${IF} stopping around 2031 would have about 8 of 10 odds.`)
   })
 
-  it('the arrived arms are STRICT (U17 §S2.5 rewrote this pin): AT the clock "about now"; PAST it "already behind you"', () => {
+  it('the arrived arms are STRICT (U17 §S2.5 rewrote this pin): AT the clock "about now"; PAST it "come and gone"', () => {
     // Mirrors heroLead's rewritten pin — one idiom per screen, each line naming its own date.
     expect(floorLineText(split(5), 30, { startCalendarYear: 2026, yearsSincePlanBuilt: 5 })).toBe(
-      slots.dateFloorCoveredNow(2031, odds(), false),
+      `${IF} your plan penciled stopping around 2031 at about 8 of 10 odds. By the calendar, that’s about now.`,
     )
     expect(floorLineText(split(5), 30, { startCalendarYear: 2026, yearsSincePlanBuilt: 8 })).toBe(
-      slots.dateFloorCoveredPast(2031, odds(), false),
+      `${IF} your plan penciled stopping around 2031 at about 8 of 10 odds. That year has already come and gone.`,
     )
   })
 
-  it('offset 0 keeps the covered-from-today claim under any anchor (covered from the plan start ⇒ still covered now)', () => {
-    expect(floorLineText(split(0), 30, { startCalendarYear: 2026, yearsSincePlanBuilt: 4 })).toBe(
-      slots.dateFloorCovered(0, odds(), false),
+  it('offset 0 keeps "stopping today" under any anchor (the essentials clear from the plan start and every later year)', () => {
+    expect(floorLineText(split(0), 30, { startCalendarYear: 2026, yearsSincePlanBuilt: 4 })).toBe(`${IF} stopping today would have about 8 of 10 odds.`)
+  })
+
+  // The window-edge hedge (council E2): its own sentence after the three arms still ahead or "today"; inside the arrival
+  // sentence on the two arrived arms ("That year, never confirmed, …"), so those hold one line on the Analysis lead; and
+  // neither where the floor's year is confirmed.
+  const HEDGE = ' That sits at the edge of what this window can confirm.'
+  const floorAt = (unconfirmed: boolean) => (offsetYears: number, yearsSincePlanBuilt?: number) =>
+    floorLineText(
+      { ...split(offsetYears), floor: { kind: 'covered', offsetYears, quantizedLowerBound: 0.8, unconfirmed } } as unknown as Extract<DateSplitView, { kind: 'split' }>,
+      30,
+      yearsSincePlanBuilt === undefined ? undefined : { startCalendarYear: 2026, yearsSincePlanBuilt },
     )
+
+  it('the window-edge hedge: its own sentence after the three arms not yet arrived (no clock, today, a year ahead)', () => {
+    const edge = floorAt(true)
+    expect(edge(5)).toBe(`${IF} stopping in about 5 years would have about 8 of 10 odds.${HEDGE}`)
+    expect(edge(0, 4)).toBe(`${IF} stopping today would have about 8 of 10 odds.${HEDGE}`)
+    expect(edge(5, 0)).toBe(`${IF} stopping around 2031 would have about 8 of 10 odds.${HEDGE}`)
+    expect(edge(5, 3)).toBe(`${IF} stopping around 2031 would have about 8 of 10 odds.${HEDGE}`)
+  })
+
+  it('the window-edge hedge on the two arrived arms: inside the arrival sentence, "never confirmed", and no edge sentence after it', () => {
+    const edge = floorAt(true)
+    expect(edge(5, 5)).toBe(`${IF} your plan penciled stopping around 2031 at about 8 of 10 odds. That year, never confirmed, is about now.`)
+    expect(edge(5, 8)).toBe(`${IF} your plan penciled stopping around 2031 at about 8 of 10 odds. That year, never confirmed, has come and gone.`)
+    for (const line of [edge(5, 5), edge(5, 8)]) expect(line).not.toContain(HEDGE.trim())
+  })
+
+  it('a confirmed floor year carries neither the edge sentence nor "never confirmed", on any arm', () => {
+    const plain = floorAt(false)
+    for (const line of [plain(5), plain(0, 4), plain(5, 0), plain(5, 3), plain(5, 5), plain(5, 8)]) {
+      expect(line).not.toContain(HEDGE.trim())
+      expect(line).not.toContain('never confirmed')
+    }
   })
 
   it('the no-date arms are anchor-independent (they name the window, not a count)', () => {

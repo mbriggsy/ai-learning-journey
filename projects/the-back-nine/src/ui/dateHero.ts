@@ -47,10 +47,11 @@ export function datePhrase(offsetYears: number, anchor: Pick<BandPlanClockAnchor
   return offsetYears === 0 ? copy.probabilityRuleDateToday : slots.probabilityRuleDateAround(anchor.startCalendarYear + offsetYears)
 }
 
-/** The subordinate essentials line (split only) — the floor's claim in its own register.
- *  Anchored EXACTLY like `heroLead` (ultramode 2026-07-09): both lines share one screen, so
- *  an aged plan must never show a wall-time-corrected hero beside a floor replaying its
- *  build-day count — two time bases can even invert the true floor<lifestyle ordering.
+/** The subordinate essentials line (split only) — the floor's claim in its own register, its
+ *  condition first (council E's Q2). Anchored EXACTLY like `heroLead` (ultramode 2026-07-09):
+ *  both lines share one screen, so an aged plan must never show a wall-time-corrected hero beside
+ *  a floor replaying its build-day count — two time bases can even invert the true
+ *  floor<lifestyle ordering.
  *  Exported for the anchor battery (the heroLead precedent). `refiguring`: heroLead's tail rule. */
 export function floorLineText(
   split: Extract<DateSplitView, { kind: 'split' }>,
@@ -67,8 +68,9 @@ export function floorLineText(
     return refiguring ? slots.dateFloorNotWithinRefiguring(windowTopYears) : slots.dateFloorNotWithin(windowTopYears)
   }
   const odds = dateOddsText(fl.quantizedLowerBound)
-  // Offset 0 mirrors heroLead's free-today precedence: "covered from today" holds under any
-  // anchor (covered from the plan's own start ⇒ still covered now — no arithmetic to do).
+  // Offset 0 mirrors heroLead's free-today precedence: "stopping today" holds under any anchor
+  // (the essentials clear from the plan's own start and every later year ⇒ still now — no
+  // arithmetic to do).
   if (anchor === undefined || fl.offsetYears === 0) {
     return slots.dateFloorCovered(fl.offsetYears, odds, fl.unconfirmed)
   }
@@ -81,5 +83,5 @@ export function floorLineText(
   if (fl.offsetYears === anchor.yearsSincePlanBuilt) {
     return slots.dateFloorCoveredNow(calendarYear, odds, fl.unconfirmed)
   }
-  return slots.dateFloorCoveredAnchored(fl.offsetYears - anchor.yearsSincePlanBuilt, calendarYear, odds, fl.unconfirmed)
+  return slots.dateFloorCoveredAnchored(calendarYear, odds, fl.unconfirmed)
 }

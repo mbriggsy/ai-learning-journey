@@ -112,7 +112,7 @@ describe('on a plan that holds a spending style', () => {
     const DATE = 'Your fuck-off date is about 7 years out — around 2033, with your Guardrails (about 9 of 10 odds). Without it, around 2035.'
     const COST =
       'The cost is less spending: typically 86% of your plan when Alex is 90; about 26 in 100 fall to your essentials, typically for 11 years. Stopping in 2033 without Guardrails: about 8 of 10 odds.'
-    const ESSENTIALS = 'The essentials alone are covered about 2 years out — around 2028 — about 9 of 10 odds.'
+    const ESSENTIALS = 'If you cut your spending to the essentials alone for good, stopping around 2028 would have about 9 of 10 odds.'
     expect(pinnedLines(snap, 2026)).toEqual({ lead: DATE, price: COST, spoken: `${DATE} ${COST}`, second: ESSENTIALS })
     expect(pinnedPageWords(snap, 2026, false)).toEqual({ words: `${DATE} ${COST} ${ESSENTIALS}` })
     const reserve = reserveForms(snap, 2026)

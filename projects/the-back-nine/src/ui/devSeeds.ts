@@ -550,7 +550,7 @@ const retiredBudget: ScenarioDraft = {
  * provisional-tier reading, and it is `window-edge-unconfirmed`: during entry the hedge RENDERS and
  * then WITHDRAWS when final lands. That transient has never been cold-read.
  * The hero stays the LIFESTYLE date, the floor rides the
- * subordinate "essentials covered by ~year X" line, no inversion note. Reconciled: Σlines@0
+ * subordinate essentials-alone line ("…stopping around X would have…"), no inversion note. Reconciled: Σlines@0
  * (66,000) + M (8,000) = 74,000 (the same full total `dateborder` proved borderline-dated).
  *
  * PRE-65 ⇒ the extras field is DELIBERATELY ABSENT (the intake never asks a household with no
@@ -596,7 +596,7 @@ const dateSplitSeed: ScenarioDraft = {
  * The MIXED date case (U9b Q3 — floor dated, lifestyle NOT within the window): the same
  * couple wanting a much richer retirement (heavy discretionary). The essentials floor crowns while
  * the full lifestyle never clears inside the 10-year window — the hero renders the words + how-close
- * line, the floor line still gives the honest "essentials covered" beat. NOT the R27
+ * line, the floor line still gives the honest essentials-alone beat. NOT the R27
  * inversion (floor earlier = the expected ordering; no disclosure note). Reconciled:
  * Σlines@0 (90,000) + M (8,000) = 98,000.
  * ⚑ CORRECTED 2026-10-30 (U10's measurement, at `DEV_CRN_SEED`): the floor crowns at offset 7,
@@ -3113,7 +3113,7 @@ export function doctorYearlyReturnRecord(s: CurrentScenario, todayEpochDay: numb
  *  2026-07-31; the "≈1 / ≈8 at design time" this line used to carry was stale and matched nothing
  *  the engine returns at either tier), the only
  *  live route to the floor's ARRIVED arm (`dateFloorCoveredPast`: elapsed 2 ≥ the floor
- *  offset — "penciled as covered … that's about now") beside a RE-DERIVED aged hero count
+ *  offset — "your plan penciled stopping around … that’s about now") beside a RE-DERIVED aged hero count
  *  (`dateInYearsAnchored` with n = offset − elapsed). The hero's own arrived arm
  *  (`dateInYearsPast`) needs elapsed > the lifestyle crown, which THIS base cannot reach:
  *  `datesplit` crowns lifestyle at 10 **at the PROVISIONAL tier** (2 for the floor), and the FINAL

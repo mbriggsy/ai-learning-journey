@@ -1268,7 +1268,7 @@ export const WORKING_SAID: Record<keyof typeof STYLED_WORKING, { readonly lead: 
     lead: 'Your fuck-off date is about 8 years out — around 2034, with your Guardrails (about 9 of 10 odds). Without it, none within the next 10 years.',
     line: 'The cost is less spending: typically 63% of plan in 2058; about 61 in 100 fall to your essentials, typically for 14 years.',
     after: 'Stopping in 2034 without Guardrails: about 4 of 10 odds.',
-    essentials: 'The essentials alone are covered about 7 years out — around 2033 — about 9 of 10 odds.',
+    essentials: 'If you cut your spending to the essentials alone for good, stopping around 2033 would have about 9 of 10 odds.',
   },
   noneWith: { lead: 'No fuck-off date within the next 10 years with your Guardrails. Without it, around 2036.', line: null, after: null },
   noneWithGap: { lead: 'No fuck-off date within the next 10 years with your Guardrails. Without it, around 2035.', line: null, after: null },

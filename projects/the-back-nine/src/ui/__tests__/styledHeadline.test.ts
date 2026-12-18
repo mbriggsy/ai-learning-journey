@@ -371,7 +371,7 @@ describe('still working, the style read: one date on every host, and the ring in
   })
 
   it('on a split budget with both dates found, the essentials’ line stays: under the tabs and in the pinned answer, and not on Snapshot', () => {
-    const LINE = 'The essentials alone are covered about 2 years out — around 2028 — about 9 of 10 odds.'
+    const LINE = 'If you cut your spending to the essentials alone for good, stopping around 2028 would have about 9 of 10 odds.'
     for (const f of [STYLED_WORKING.sooner, STYLED_WORKING.soonerFloorCeiling]) {
       const h = hosts(f.answer)
       expect([h.intro.lines, h.pinned.second], f.name).toEqual([{ here: [LINE], elsewhere: [LINE] }, LINE])
@@ -457,7 +457,7 @@ describe('still working, Probability’s key-metric column: what the lead and it
     expect([edge.intro.lines, edge.card.view.kind === 'reading' && edge.card.view.lines, edge.pinned.second]).toEqual([{ here: [strip], elsewhere: [strip] }, [full], full])
     const split = hosts(STYLED_WORKING.soonerEarlier.answer)
     expect(split.intro.lines.here).toEqual([
-      'A date needs its year and every later one to read 9 of 10 or better. Stopping in 2026 and 2027 reads 9 of 10 or better with your Guardrails; stopping in 2028 to 2030 doesn’t. Stopping in 2026 comes with less spending: about 69 in 100 have a year below plan; about 50 in 100 take a cut. Without Guardrails it reads 9 of 10. The essentials alone are covered from today — about 9 of 10 odds.',
+      'A date needs its year and every later one to read 9 of 10 or better. Stopping in 2026 and 2027 reads 9 of 10 or better with your Guardrails; stopping in 2028 to 2030 doesn’t. Stopping in 2026 comes with less spending: about 69 in 100 have a year below plan; about 50 in 100 take a cut. Without Guardrails it reads 9 of 10. If you cut your spending to the essentials alone for good, stopping today would have about 9 of 10 odds.',
     ])
   })
 
@@ -474,7 +474,7 @@ describe('still working, Probability’s key-metric column: what the lead and it
     for (const a of [STYLED_RETIRED.higher.answer, UNSTYLED.retired, UNSTYLED.working]) expect(hosts(a).card.dateWithStyle).toBe(false)
     const v = probability(UNSTYLED.working)
     expect(column(v)).toEqual(['Stopping then: about 9 of 10 odds.', SAME, 'Or about a year sooner, the odds are nearer 8 of 10.', NO_STATE_TAX])
-    expect(v.intro.lines.here).toEqual(['The essentials alone are covered about 2 years out — around 2028 — about 9 of 10 odds.'])
+    expect(v.intro.lines.here).toEqual(['If you cut your spending to the essentials alone for good, stopping around 2028 would have about 9 of 10 odds.'])
     expect([v.ruleDate, v.movedNotes, v.facts]).toEqual([undefined, undefined, undefined])
   })
 })
@@ -500,7 +500,7 @@ describe('still working, the answer as entered: the style not worked out, or the
     const f = STYLED_ENTERED.essentials
     const h = hosts(f.answer)
     const LEAD = 'No fuck-off date within the next 10 years, with your Guardrails or without it.'
-    const LINE = 'The essentials alone are covered about 7 years out — around 2033 — about 9 of 10 odds.'
+    const LINE = 'If you cut your spending to the essentials alone for good, stopping around 2033 would have about 9 of 10 odds.'
     expect(h.ring).toEqual({ arc: 9, centre: f.expect.count, caption: 'if you stop in 2033', note: 'These odds use essentials-only spending, not your full budget.' })
     if (h.card.view.kind !== 'reading') throw new Error('[test setup]')
     expect([h.card.view.lead, h.card.view.lines, h.intro.lead, h.intro.lines.here, h.intro.lines.elsewhere]).toEqual([LEAD, [LINE], LEAD, [LINE], [LINE]])
@@ -570,7 +570,7 @@ describe('the plan’s acceptance examples, typed by hand', () => {
   it('AE4 (R8, R11), datemixed at a 4% start: 2034 on the full budget, no essentials-only note on the ring, then the essentials’ own date', () => {
     const h = hosts(STYLED_WORKING.onlyWithEssentials.answer)
     expect(h.ring).toEqual({ arc: 9, centre: '9 of 10', caption: 'if you stop in 2034' })
-    const LINE = 'The essentials alone are covered about 7 years out — around 2033 — about 9 of 10 odds.'
+    const LINE = 'If you cut your spending to the essentials alone for good, stopping around 2033 would have about 9 of 10 odds.'
     expect([h.card.view.kind === 'reading' && h.card.view.lines, h.intro.lines.here, h.pinned.second]).toEqual([[LINE], [LINE], LINE])
   })
 

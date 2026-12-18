@@ -132,8 +132,8 @@ export function reserveForms(
       slots.dateFloorNotWithinEither(top),
       slots.dateFloorNotWithin(top),
       slots.dateFloorNotWithinRefiguring(top),
-      slots.dateFloorCoveredAnchored(ahead, topYear, slots.withOddsAtCeiling(), true),
-      slots.dateFloorCoveredAnchored(ahead, topYear, slots.withOdds(slots.xOfTen(9)), true),
+      slots.dateFloorCoveredAnchored(topYear, slots.withOddsAtCeiling(), true),
+      slots.dateFloorCoveredAnchored(topYear, slots.withOdds(slots.xOfTen(9)), true),
       ...(anchor.yearsSincePlanBuilt > 0
         ? [
             slots.dateFloorCoveredPast(topYear, slots.withOddsAtCeiling(), true),

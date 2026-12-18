@@ -98,7 +98,7 @@ describe('still working, the price is drawn right under the date it buys', () =>
   const LEAD = 'Your fuck-off date is about 7 years out — around 2033, with your Guardrails. Without it, around 2035.'
   const COST = `The cost is less spending: typically 86% of your plan when Alex is 90; about 26 in 100 fall to your essentials, typically for 11 years. ${WITHOUT}`
   const LINE = `The cost is less spending: typically 86% of plan in 2058; about 26 in 100 fall to your essentials, typically for 11 years. ${WITHOUT}`
-  const ESSENTIALS = 'The essentials alone are covered about 2 years out — around 2028 — about 9 of 10 odds.'
+  const ESSENTIALS = 'If you cut your spending to the essentials alone for good, stopping around 2028 would have about 9 of 10 odds.'
 
   it('Snapshot: between the date and the ring, which stops in that year and is read out with it', () => {
     open(PAGES.snapshot, working)

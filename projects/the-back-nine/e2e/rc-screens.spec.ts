@@ -10712,6 +10712,49 @@ test.describe(`Council N's Q2 · the ceiling crown without the style on the phon
   })
 })
 
+// Council E2 (U11): the essentials-alone line's three widest forms, each with the window-edge hedge and the ceiling's odds
+// at the window's top year: no clock ("in about 10 years", the edge sentence after it), and the two arrived arms ("That
+// year, never confirmed, …"). No seed draws them (an arrived arm carries the hedge only where the essentials' year sits at
+// the window's top and the plan has aged to it), so each is rendered from the real slots and planted on `datemixed`'s
+// Probability lead, whose ACTION ITEMS handle has the least room of the three date hosts. Each must hold one line, and the
+// handle stays in the first frame. Each right edge is logged as `[u11-essentials]`, so CI's log carries ubuntu's widths.
+test.describe(`Council E2 · the essentials-alone line’s widest forms at his window (${REAL.width}×${REAL.height} @ ${REAL_DPR}dpr)`, () => {
+  test.use({ viewport: REAL, deviceScaleFactor: REAL_DPR })
+
+  test('?seed=datemixed: the no-clock, past and now forms with the window-edge hedge, each planted on Probability’s lead: one line, the ACTION ITEMS handle in the first frame', async ({ page }) => {
+    test.setTimeout(FINAL_TIER_MS + 90_000)
+    await enterProbability(page, 'datemixed')
+    const line = page.locator('[data-analysis-intro] > p').filter({ hasText: /^If you cut your spending to the essentials alone for good/ })
+    await expect(line, '[test setup] datemixed’s lead prints the essentials line once').toHaveCount(1)
+    const year = pinnedYear(page) + 10
+    const forms = {
+      noClock: slots.dateFloorCovered(10, slots.withOddsAtCeiling(), true),
+      past: slots.dateFloorCoveredPast(year, slots.withOddsAtCeiling(), true),
+      now: slots.dateFloorCoveredNow(year, slots.withOddsAtCeiling(), true),
+    }
+    for (const [name, text] of Object.entries(forms)) {
+      await line.evaluate((el, t) => {
+        el.textContent = t
+      }, text)
+      await settleLayout(page)
+      const r = await line.evaluate((el) => {
+        const range = document.createRange()
+        range.selectNodeContents(el)
+        const tops = new Set([...range.getClientRects()].filter((b) => b.width > 0.5).map((b) => Math.round(b.top)))
+        return {
+          lines: tops.size,
+          right: Math.round(range.getBoundingClientRect().right * 10) / 10,
+          handle: Math.round(document.querySelector('[aria-controls="b9-action-items"]')!.getBoundingClientRect().bottom * 10) / 10,
+        }
+      })
+      console.log(`[u11-essentials] datemixed REAL ${name}: ${JSON.stringify(r)}`)
+      expect(r.lines, `${name}: "${text}" holds one line on the lead`).toBe(1)
+      expect(r.handle, `${name}: the ACTION ITEMS handle in the first frame`).toBeLessThanOrEqual(REAL.height)
+    }
+    await noSidewaysScroll(page, 'datemixed REAL Probability, the essentials line planted')
+  })
+})
+
 // Gap 9's U9, part B (R24): Settings → Methodology on the two all-retired rule seeds shows the three spending-style seats,
 // the plan's own rule's row first, every line visible and unclipped, at his window and on the phone; `retired` shows
 // none. Settings scrolls, so no frame assert. Rows 2 and 3 fold under their names (round 2, the app's native <details>

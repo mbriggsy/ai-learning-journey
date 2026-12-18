@@ -123,7 +123,7 @@ describe('the re-figuring line’s seat past the phone tier', () => {
     expect(held!.getAttribute('aria-hidden')).toBe('true')
     expect(classesOf(held!)).toEqual(expect.arrayContaining(['invisible', 'hidden', 'wide:block']))
     expect(held!.textContent!.length).toBeGreaterThanOrEqual(shown!.textContent!.length)
-    expect(price!.nextElementSibling?.textContent, 'then the essentials’ line').toBe('The essentials alone are covered about 2 years out — around 2028 — about 9 of 10 odds.')
+    expect(price!.nextElementSibling?.textContent, 'then the essentials’ line').toBe('If you cut your spending to the essentials alone for good, stopping around 2028 would have about 9 of 10 odds.')
     expect(rowOf(container).querySelector('[data-intro-price], [data-intro-where]')).toBeNull()
   })
 

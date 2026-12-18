@@ -993,8 +993,9 @@ export const copy = {
   //     "date"-prefixed → verdict-scoped (free-numeral + superlative): year counts + odds ride
   //     slots.dateFloorCovered / dateOddsText, never a bare numeral. The essentials line NEVER says
   //     "work-optional" — that claim belongs to the full-lifestyle track alone (presenting the easier
-  //     essentials date as the fuck-off date is the calm-but-wrong sin U9b closes). FIRST-DRAFT
-  //     wording — the N=1 cold-read's call. ---
+  //     essentials date as the fuck-off date is the calm-but-wrong sin U9b closes). Council E's Q2
+  //     (U11) ruled its words: the condition first, so the year never reads as a second stop date;
+  //     council E2 its two arrived arms at the window's edge. ---
   // (The floor's two no-date arms moved to SLOTS — dateFloorNotWithin / dateFloorNotWithinEither —
   //  so "this window" names its own years, the noDateInWindow precedent; Sonnet-5 audit 2026-07-03.)
   // The R27 floor>lifestyle inversion disclosure (100%-FPL/PTC — correct, surprising engine output
@@ -1411,9 +1412,10 @@ export const copy = {
    *     under a NEW NAME. `grep -c "work-optional date"` over the rendered landing copy = 0 — the
    *     reader has never met the term. The product says FUCK-OFF DATE (`dateRegionLabel`).
    *   - "it needs one on the board first" is FALSE ON ITS FACE here: the board carries a plotted,
-   *     labelled "Essentials date" (aria: "…ages 65 and 66") and the prose dates it — "The
-   *     essentials alone are covered about 7 years out — around 2033". A date IS on the board; the
-   *     one this comparison wants is a different date, and the old sentence never said which.
+   *     labelled "Essentials date" (aria: "…ages 65 and 66") and the prose dates it — "If you cut
+   *     your spending to the essentials alone for good, stopping around 2033 would have…". A date
+   *     IS on the board; the one this comparison wants is a different date, and the old sentence
+   *     never said which.
    * The replacement names the product's own date, and states the true absence rather than an empty
    * board. It is also SHORTER than what it replaces (131 vs 137 chars) — deliberate: the same
    * batch's panel-raw list flagged this string clipping mid-sentence at the phone sheet edge.
@@ -4958,6 +4960,14 @@ const noDateClaim = (windowYears: number): string => `No fuck-off date within th
 const floorNotWithinClaim = (windowYears: number): string =>
   `Covering just the essentials doesn’t clear within the next ${windowYears} years`
 const ENTERED_SO_FAR_TAIL = ' — with what you’ve entered so far.'
+/** The essentials line's opening (council E's Q2): the condition first, in the household's own act, so the year after it
+ *  reads as what that condition buys and never as a second stop date in the hero's grammar. No dollar and no style's name:
+ *  the essentials-only pass is read without one, and a style cannot lower its spending. */
+const ESSENTIALS_FOR_GOOD = 'If you cut your spending to the essentials alone for good'
+/** The essentials line's window-edge hedge, after the sentence on every arm with a year still ahead or "today". The two
+ *  arrived arms carry it inside their own sentence instead ("That year, never confirmed, …": council E2), so the line holds
+ *  one line on the Analysis lead. */
+const essentialsEdge = (unconfirmed: boolean): string => (unconfirmed ? ' That sits at the edge of what this window can confirm.' : '')
 
 /** Settings → Methodology's reading row for Guardrails, by its title: the row's own name and every pointer to it (U10's
  *  second read, A-W2 (2): "the Guardrails row" named a label no row carries). */
@@ -6402,19 +6412,14 @@ export const slots = {
    *  pickable above-the-line dot. The odds ride slots.xOfTen. Cold-read's call. */
   noDateHowClose: (oddsText: string): string =>
     `The nearest any year came was about ${oddsText} — short of holding all the way through.`,
-  /** U9b — the split reading's subordinate essentials line ("essentials covered by ~X", NEVER
-   *  "work-optional by ~X" — the claim assignment, council 2026-07-02). `oddsText` arrives
-   *  pre-composed (dateOddsText — the same conservative lower-bound register as the hero);
-   *  `unconfirmed` folds the floor's own window-edge hedge into the sentence. */
+  /** U9b — the split reading's subordinate essentials line (NEVER "work-optional by ~X" — the claim assignment, council
+   *  2026-07-02), in council E's Q2 words: the condition first, then the stop and its odds, "would have" keeping it
+   *  hypothetical. With no plan clock the stop counts years from the plan's start ("today" at 0). `oddsText` arrives
+   *  pre-composed (dateOddsText — the same conservative lower-bound register as the hero); `unconfirmed` adds the floor's
+   *  own window-edge hedge after the sentence. */
   dateFloorCovered: (years: number, oddsText: string, unconfirmed: boolean): string => {
-    const when =
-      years === 0
-        ? 'The essentials alone are covered from today'
-        : years === 1
-          ? 'The essentials alone are covered about a year out'
-          : `The essentials alone are covered about ${years} years out`
-    const edge = unconfirmed ? ' That sits at the edge of what this window can confirm.' : ''
-    return `${when} — ${oddsText}.${edge}`
+    const when = years === 0 ? 'today' : years === 1 ? 'in about a year' : `in about ${years} years`
+    return `${ESSENTIALS_FOR_GOOD}, stopping ${when} would have ${oddsText}.${essentialsEdge(unconfirmed)}`
   },
   /** The catch-up step-down disclosure names its year (D1). */
   stepDownNote: (calendarYear: number): string =>
@@ -8462,29 +8467,25 @@ export const slots = {
   dateInYearsPast: (calendarYear: number): string =>
     `Your plan penciled the fuck-off date around ${calendarYear} — that year has already come and gone`,
   /** The floor line's ANCHORED arm (ultramode 2026-07-09 — the hero and the floor share one
-   *  screen, so they must share one time base): count re-derived from TODAY, calendar label
-   *  wall-time-stable, the same odds + window-edge hedge as the un-anchored line. */
-  dateFloorCoveredAnchored: (n: number, calendarYear: number, oddsText: string, unconfirmed: boolean): string => {
-    const when =
-      n === 1
-        ? `The essentials alone are covered about a year out — around ${calendarYear}`
-        : `The essentials alone are covered about ${n} years out — around ${calendarYear}`
-    const edge = unconfirmed ? ' That sits at the edge of what this window can confirm.' : ''
-    return `${when} — ${oddsText}.${edge}`
-  },
+   *  screen, so they must share one time base): the wall-time-stable calendar year alone (council
+   *  E's Q2 names no count of years, which the hero's line beside it gives), the same odds +
+   *  window-edge hedge as the un-anchored line. */
+  dateFloorCoveredAnchored: (calendarYear: number, oddsText: string, unconfirmed: boolean): string =>
+    `${ESSENTIALS_FOR_GOOD}, stopping around ${calendarYear} would have ${oddsText}.${essentialsEdge(unconfirmed)}`,
   /** The floor's ARRIVED-THIS-YEAR arm (mirrors dateInYearsNow — U17 §S2.5): the essentials
-   *  date is exactly this year by the calendar — state the plan's own year, never a fresh verdict. */
-  dateFloorCoveredNow: (calendarYear: number, oddsText: string, unconfirmed: boolean): string => {
-    const edge = unconfirmed ? ' That sits at the edge of what this window can confirm.' : ''
-    return `The essentials alone were penciled as covered around ${calendarYear} — by the calendar, that’s about now — ${oddsText}.${edge}`
-  },
+   *  date is exactly this year by the calendar — state the plan's own year, never a fresh verdict.
+   *  Where that year sat at the window's edge (`unconfirmed`), the hedge rides inside the arrival
+   *  sentence, on the year and not the odds (council E2): "never confirmed" is the engine's own
+   *  disclosure for a crown with no later year behind it, and it cannot be rounded up into
+   *  "confirmed". */
+  dateFloorCoveredNow: (calendarYear: number, oddsText: string, unconfirmed: boolean): string =>
+    `${ESSENTIALS_FOR_GOOD}, your plan penciled stopping around ${calendarYear} at ${oddsText}. ${unconfirmed ? 'That year, never confirmed, is about now.' : 'By the calendar, that’s about now.'}`,
   /** The floor's STRICTLY-PAST arm (mirrors dateInYearsPast — U17 §S2.5): the essentials year
    *  is genuinely behind the wall clock; the odds quoted are the plan's own read, never a fresh
-   *  verdict about today. */
-  dateFloorCoveredPast: (calendarYear: number, oddsText: string, unconfirmed: boolean): string => {
-    const edge = unconfirmed ? ' That sits at the edge of what this window can confirm.' : ''
-    return `The essentials alone were penciled as covered around ${calendarYear} — a year already behind you — ${oddsText}.${edge}`
-  },
+   *  verdict about today. The window-edge hedge rides inside the arrival sentence, as on the
+   *  arm above (council E2). */
+  dateFloorCoveredPast: (calendarYear: number, oddsText: string, unconfirmed: boolean): string =>
+    `${ESSENTIALS_FOR_GOOD}, your plan penciled stopping around ${calendarYear} at ${oddsText}. ${unconfirmed ? 'That year, never confirmed, has come and gone.' : 'That year has already come and gone.'}`,
 
   // --- Act-4 · U16 §S3 — the delta-as-hero + skew + state-cert SLOTS (the numeric channel; every
   //     figure arrives PRE-FORMATTED by money.ts, so the template carries no hardcoded numeral). All

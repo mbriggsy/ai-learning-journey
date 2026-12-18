@@ -1,6 +1,6 @@
 # The Back Nine — Open Backlog
 
-> The complete open register *(this header is GATED — `pnpm verify:doc-stats` reds when its numbers disagree with the body below or when any other doc re-types the count)*: **394 open items** (529 entries, 135 closed and kept as records; two entries are half-closed and counted open — the runner-up, and the unwitnessable household whose mechanism shipped while its sentence stays open) consolidated
+> The complete open register *(this header is GATED — `pnpm verify:doc-stats` reds when its numbers disagree with the body below or when any other doc re-types the count)*: **395 open items** (532 entries, 137 closed and kept as records; two entries are half-closed and counted open — the runner-up, and the unwitnessable household whose mechanism shipped while its sentence stays open) consolidated
 > from **136 raw obligations** (a source audit of the shipped code + a salvage sweep of the 246 KB
 > `TODO.md` archive it replaced). Every raw obligation is accounted for — the `ids` on each entry are its
 > provenance.
@@ -3569,7 +3569,7 @@ the real engine), the slot's `copyGuard` samples. Re-walked in Chromium at REAL 
 - **Prescription.** Build section N; one fit reading draws the ceiling crown on both styles at REAL and PHONE; plant the cell's clause at 1440×731, on the phone and on ubuntu (past 731, back to council for its placement). The next cold read re-reads `surplus`'s pair and `tablewidest`'s two crowns.
 - ⚑ NEGATIVE: never split the style's name; never a crown name without "without"; never cut the clause or the count to fit; neither ring's word changes.
 
-### On a calculated start the Guardrails chart opens on the one future where the rule never acts, and its larger lines read as "Guardrails costs nothing" — council G's ruling is unbuilt
+### ✅ CLOSED 2026-12-18 — On a calculated start the Guardrails chart opens on the one future where the rule never acts, and its larger lines read as "Guardrails costs nothing" — council G's ruling is unbuilt
 
 `M` · **pilot** (build council G's ruling) · filed 2026-12-18 (b9-127) from U11's chair, council item C8 (row B14) · **Tier 1** (every figure is true of that one future; the default flatters the plan)
 
@@ -3577,6 +3577,7 @@ the real engine), the slot's `copyGuard` samples. Re-walked in Chromium at REAL 
 - **Ruled (council G, `wf_db2c3c58-4ae`, 7/10, executes; ⚑ the rough opening, a departure from RightCapital's Baseline default, for his review after it lands; `docs/decisions/spending-rule-council-u11-read.md`, section G).** Picking a rule chart sets the shared future to Rough (Guardrails on a calculated start, Floor and Ceiling on any start), its lead opening "This rough market is one history, not a forecast, and markets can do worse."; a typed start never flips. The steady view leads with the never-acts fact and folds its equal totals into one scoped line. The Cut mark's colour-blind fix ships in the same unit.
 - **Prescription.** Build section G; re-measure the rule-pair and Floor and Ceiling fit arms on Windows; insight 160's full read; the next Caddie walk checks whether rough reads as a floor or a forecast (its dissent's flip).
 - ⚑ NEGATIVE: never word the empty steady view as relief or "on plan"; never a rough lead without "markets can do worse" in the frame.
+- **✅ CLOSED 2026-12-18 (b9-128, U11's council builds part F2, `44f40195f`): section G is built.** Picking a rule chart sets the shared future to Rough where that side's rough rows are not refused (`ruleChartOpensRough`, `src/ui/screens/retirement/retirementDetailsView.ts`); a typed start stays Steady. Every rule chart in the rough future opens on "This rough market is one history, not a forecast, and markets can do worse. Probability shows what Guardrails costs across many futures."; on a steady market from a calculated start the lead opens on the rule never moving spending there, and the key metrics fold where the lane's facts make the fold true. The dissent's flip did not fire: at 1440×731 on Windows the rough lead and both plots hold the frame on every Guardrails seed (plots end at 591.9 to 681.1), and CI read it green on ubuntu. Still owed and carried: the next Caddie walk checks whether rough reads as a floor or a forecast, now on Comparisons and Savings too, which turn rough after a rule-chart pick; Floor and Ceiling's steady totals were not folded (the ruling asked only its lead: *Floor and Ceiling's steady view prints its equal totals twice…*, Tier 4). Record: `b9-126-u11\builder-F2.txt`, in the session folders.
 
 ### Retirement Details opens on Income sources in the steady future, whose "no year runs out of money" reads as comfort on a plan that reads 7 of 10
 
@@ -6313,6 +6314,14 @@ tenth there (`health`'s full solve 56 → 62 minutes beside five others).
 - **Direction.** Gloomy (a cut Recommended does not make), and a sighted and a blind reader hear different figures.
 - **Prescription.** Say the Recommended half's price against its own spending ("of what Recommended spends", or council P's `likeForLike` form if the part F3 build reaches this lead), with one date form; point "Four facts below" at where they start or drop the count's place. Check the live region's words beside the pinned answer on every pair host.
 
+### On a plan aged past its window, the no-date hero still says "within the next 10 years" and its edge note says the math "can confirm", in the present
+
+`XS`–`S` · **pilot** (the words) · filed 2026-12-18 (b9-128) by council E2's chair (`b9-128-council-E2\verdict.json`, FILE), on U11's essentials-alone line · **Tier 1** (the ladder's step 2: the count holds; the words' time does not)
+
+- **The gap (read in code, not rendered: no seed draws it).** A plan reopened after its ten-year window has passed keeps the no-date hero's "within the next 10 years" and the hero edge note's present-tense "That sits at the edge of what the math can confirm.", while the essentials-alone line beside them now speaks in plan tense on its arrived arms ("your plan penciled stopping around 2036… That year, never confirmed, has come and gone.", `f713074a0`). One hero, two tenses.
+- **Direction.** Rosy at the margin: "within the next 10 years" reads as a window still open.
+- **Prescription.** Measure which states reach it (an aged plant past the window's top, as `?vault=datestale` ages a plan), then put the hero's no-date line and its edge note in plan tense on an aged plan, as U17 §S2.5 does for the arrived arms; plant every host at 1440×731 and 390×844.
+
 ## Tier 2 — what breaks on someone else’s device or household
 
 ### ✅ CLOSED 2026-12-10 — The still-needed line names a fact and opens no door to it — "Still needed: Pre-retirement living expenses" stands where the answer would be, and nothing on the page says where that is entered
@@ -7668,7 +7677,7 @@ re-clear it from this list.
 - **Prescription.** Draw the below-medical note from the held `shown` (`src/intake/gestureHold.ts` already holds the face through a press), and hold the box's refusal until the hold lets go. The second is a change to the shared kit input, so every host of it is re-read. Gate it with an e2e coordinate tap: type a W below the medical figure, tap "Spent, or kept as cash", and see the answer land.
 - **Precedent.** The CLOSED *On a screen taller than his laptop's, a tap on "Each month"…*.
 
-### The rule charts' Cut mark is the faintest without colour and a Skipped raise covers part of it, and neither chart tells a screen reader the year the money ran out
+### ✅ CLOSED 2026-12-18 — The rule charts' Cut mark is the faintest without colour and a Skipped raise covers part of it, and neither chart tells a screen reader the year the money ran out
 
 `S` · **pilot** · filed 2026-12-16 (b9-110) by the after-run-out plan's U8, from its cold read (the colour-blind seat, medium and nit, neither sent to a refuter; read in code and in the captures before filing) · **Tier 2** (the ladder's step 2: every fact is in the words under the charts; what is lost is the mark for a reader without colour, and the year for a screen-reader user on the chart itself)
 
@@ -7678,6 +7687,15 @@ re-clear it from this list.
 - **Direction.** None on a figure.
 - **Prescription.** (a) Lift a stacked mark by its own height in pixels, or at least enough that the two never overlap on the phone's shorter plot, and give Cut and Raise a darker fill or outline that reads 3 to 1 on white; then the new pairings' `RC_PAIRS` rows, read in the grayscale captures. (b) Add the run-out line the page already prints (`slots.rdRuleRanOut`, `slots.rdRuleLimitsRanOut`) to each chart's spoken description.
 - ⚑ NEGATIVE: never tell the three marks apart by colour; the three shapes stay.
+
+### `datemixed`'s Comparisons ACTION ITEMS handle sits at 733.2, below his 1440×731 window, with no build in the tree moving it
+
+`S` (measure, then one fix per cause) · **pilot** · filed 2026-12-18 (b9-128) by U11's council builds part F1b's HEAD read (`b9-126-u11\builder-F1b\head\head.json`), pre-existing · **Tier 2** (the one-frame law on a page the fit gate does not read on this seed)
+
+- **The gap (measured, the dev server at 1440×731 @2 on Windows, a fresh goto per tab, the clock pinned to the gate day).** On `datemixed` Retirement → Comparisons the handle's bottom is 733.2 at HEAD `15b1a5b53` and the same after F1b. The closed *Comparisons' ACTION ITEMS handle sits below his 1440×731 window on nine spine seeds…* (2026-12-10) fixed its causes on the spine seeds; `datemixed` is a date seed it never read, and no fit arm reads its Comparisons.
+- **Direction.** None on a figure: the handle is 2.2 px under the fold.
+- **Prescription.** Read Comparisons on every date seed at 1440×731 (that entry's Range-rect method), name each cause, fix each without cutting words, and add `datemixed` to the arm that reads Comparisons' frame.
+- **✅ CLOSED 2026-12-18 (b9-128, U11's council builds part F2, `44f40195f`): both halves built.** (a) The Cut and Raise triangles keep their fills and wear an edge in a darker step of their own hue, in place of the page-coloured ring (`RC_HUES.orangeInk` #bd7500 at 3.68 to 1, `greenInk` #46957d at 3.59 to 1, `src/viz/palette.ts`, measured on the live chart); a darker fill was tried first and refused, since a 3-to-1 orange sits on the dashed line's sand and the run-out band's red under the simulations. A Cut and a Skipped raise in one year stand apart (`RULE_MARK_STACK`, the spend axis raised a step where a pair needs it): `budgetguardrails` 2034 went from -2.4 px at 1440 and -5.4 on the phone to +12.5 and +4.9, and a new fit check ("two marks of one year stand apart") went red on a planted fault. (b) was built by `58e378d56`; a unit test now pins the run-out year in both rules' spoken descriptions. Seen, not a fault: without the white ring a Cut triangle on the check chart looks as if it touches its bar's tip on the phone; a 1.25 px gap holds. Record: `b9-126-u11\builder-F2.txt` and the grayscale and deuteranopia pictures in `builder-F2\look3\`, in the session folders.
 
 ## Tier 3 — Briggsy’s call (taste, scope, one-way doors)
 
@@ -8998,3 +9016,10 @@ legend-deviation session, 8/10 — `docs/council-log.md`)
 - **The subsidy-rules stress is offered on today’s ages, not on marketplace years at the plan’s stop** (`src/intake/stress.ts`, gated through `healthcarePriced`, which keys on an age under 65 today). A working plan whose stop year falls after both turn 65, or whose pre-65 years are on an employer plan, can draw a subsidy bar equal to Baseline: true at that stop year, never wrong; the module comment now says so. Prescription, if it ever matters: gate on the built candidate at the plan’s offset pricing a pre-65 marketplace year. Since the engine-stresses plan’s U3 the offer gates read the copy’s built params (`StressPlanFacts`, `planFacts` in `src/intake/stress.ts`, decided before any request), so this gate needs one more fact on that record, not a new seam.
 - **Cash Flows’ table carries no R13 tie** (milestone 1’s surface): no element of its figures names the caveat through `aria-describedby`, and the kit’s `DataTable` takes no description prop. `e2e/rc-screens.spec.ts` gates the new tie check off on that arm (commented). Prescription: give `DataTable` a `describedBy` prop, pass `verdictDescribedBy()`, and drop the gate.
 - **`sequencingDelta` and copyGuard’s delta-hedge arm guard nothing live**: the slot has no reader outside `copy.ts` and copyGuard, and it is the only entry in that arm’s `deltaSlots`. Delete the slot, its `SLOT_RENDER` row and the arm together at RC21’s sweep.
+
+### Floor and Ceiling's steady view prints its equal totals twice ($1,970,000 on `floorceiling`) under the sentence that says the rule never moves spending there
+
+`XS` · **pilot** · filed 2026-12-18 (b9-128) by U11's council builds part F2's builder (`b9-126-u11\builder-F2.txt`, item 4) · **Tier 4** (no figure is wrong; the same figure twice)
+
+- **The gap.** Council G's item 4 moved Floor and Ceiling's steady sentence to the head of its lead and asked nothing of its metrics, so on `floorceiling`'s steady view the totals pair still prints "$1,970,000" for the rule and for the spending entered, and its two run-out lines stay apart, under "On a steady market Floor and Ceiling never moves spending, for any plan…". Guardrails' steady view folds both (`steadyFold`, `src/ui/screens/retirement/ruleChartView.ts`).
+- **Prescription.** Fold Floor and Ceiling's steady totals and run-out lines the way `steadyFold` folds Guardrails', only where the lane's facts make the folded line true; re-read the Floor and Ceiling fit arm.

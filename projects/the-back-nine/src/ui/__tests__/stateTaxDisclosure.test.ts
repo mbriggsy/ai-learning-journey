@@ -50,22 +50,20 @@ describe('S5 — composeVerdictMedicareResidual (the verdict home, clause swaps 
     expect(fl).not.toContain('isn’t priced yet')
   })
 
-  it('his 2026-10-16 words, pinned LITERALLY: the answer carries Medicare and the state tax ON TOP of the spending (a paraphrase must red here)', () => {
+  it('the answer carries Medicare and the state tax ON TOP of the spending, and the list of what Medicare’s premiums are never follows "your spending" (there it read as part of the spending)', () => {
     expect(copy.verdictMedicarePriced).toBe(
-      'Medicare’s premiums for the two of you — Part B, its income surcharge, and extra coverage like a drug plan, a supplement plan, or Medicare Advantage — are already counted in this answer, on top of your spending.',
+      'Medicare’s premiums are Part B, its income surcharge, and extra coverage like a drug plan, supplement plan or Medicare Advantage. For the two of you, they’re already counted in this answer, on top of your spending.',
     )
     expect(copy.verdictResidualStateNC).toBe('Your North Carolina state income tax is already counted in this answer, on top of your spending')
-    // Pennsylvania: what he ruled is the binding to the answer and "on top" (the tail the North Carolina clause shares).
-    // The aside between the dashes is the pilot's, shortened 2026-12-10 so the clause runs three lines in Comparisons'
-    // notes column (`copy.ts`); the whole string stays pinned so a paraphrase of either part reds here.
+    // Pennsylvania: the binding to the answer and "on top" first, in the North Carolina clause's own words; then its size.
     expect(copy.verdictResidualStatePA).toBe(
-      'Your Pennsylvania state income tax — usually small, as most retirement income is untaxed there — is already counted in this answer, on top of your spending',
+      'Your Pennsylvania state income tax is already counted in this answer, on top of your spending. It’s usually small, as most retirement income is untaxed there',
     )
-    expect(copy.verdictResidualStatePA.endsWith(' — is already counted in this answer, on top of your spending')).toBe(true)
-    // The residual's lead (his 2026-10-16 b9-1 ruling — "Medicare" scopes it; the drift pin above carries it into the monolith).
+    expect(copy.verdictResidualStatePA).toContain(copy.verdictResidualStateNC.replace('North Carolina', 'Pennsylvania'))
+    // The residual's lead ("Medicare" scopes it; the drift pin above carries it into the monolith).
     expect(copy.verdictResidualLead).toBe('Those are the Medicare pieces this tool adds by itself. The rare Part A premium belongs in the spending you gave us.')
     // The composed residual reads one sentence per fact: the clause, then the Tail’s period graft.
-    expect(composeVerdictMedicareResidual('PA')).toContain('on top of your spending. The extra-coverage premiums are held flat')
+    expect(composeVerdictMedicareResidual('PA')).toContain('is untaxed there. The extra-coverage premiums are held flat')
   })
 
   it('the affirmation NEVER renders alone — every priced variant ships WITH the narrowed residual (the still-flat clause)', () => {

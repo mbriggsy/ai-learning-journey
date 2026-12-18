@@ -47,7 +47,7 @@ export { staticDisclosures } from './entryCopy'
  * hedge vocabulary (rule 36).
  */
 export const MEDICARE_PART_D_HOLD_CONSEQUENCE =
-  'so a conversion that trips it far in the future could look a shade easier here than in real life.'
+  'A conversion that trips the surcharge far in the future could look a shade easier here than in real life.'
 
 /** The steady caption's head, the one future it draws: `copy.analysisSteadyWhat` closes it with "Never a forecast.", and
  *  where Comparisons' middle line joins it, "Neither is a forecast." closes both (`slots.analysisSteadyBesideMiddle`). */
@@ -1559,7 +1559,7 @@ export const copy = {
    *  the more it costs" is how people describe the Part B late-enrollment PENALTY, which the app does not model),
    *  "even in today’s dollars … keep rising" = faster than prices in plain words, no "each year" (the deflated V.E2
    *  path is flat 2026→2027), "likely" the catalog hedge ("expected" is not one). */
-  irmaaStepEraTrendNote: 'Even in today’s dollars, each person’s Part B premium is likely to keep rising, so the later years when you’re both on Medicare cost more per person than the earlier years when only one of you is.',
+  irmaaStepEraTrendNote: 'Even in today’s dollars, each person’s Part B premium is likely to keep rising. So the later years, with both of you on Medicare, cost more per person than the years with only one.',
   /** The ONE-figure cards' trend clause (Briggsy 2026-10-16, b9-toronto3 — "I like the reco wording", then
    *  "yep that was it" once told the drug and supplement plans sit IN ADDITION to the figure): the FIRST clause of
    *  his 2026-09-24 basis clause above, verbatim (a test pins the prefix). A one-figure card's "start at" read as
@@ -1594,11 +1594,11 @@ export const copy = {
    *  `irmaaSurchargeP50` is the combined Part B + Part D IRMAA), so the carve-out names the plan premiums the figure
    *  leaves out, not a coverage the figure partly bills (review 2026-09-13 late). */
   irmaaStepExtrasNone:
-    'Neither figure counts what you’d pay for drug and supplement plans — you answered about nothing for them, so the lines below add none.',
+    'Neither figure counts what you’d pay for drug and supplement plans. You answered about nothing for them, so the lines below add none.',
   /** The singular twin for every ONE-figure card — the no-era arm, and the degenerate arm since 2026-10-15
    *  (review 2026-09-13 late — "neither" presupposed a second figure the reader could not find). */
   irmaaStepExtrasNoneOne:
-    'That figure doesn’t count what you’d pay for drug and supplement plans — you answered about nothing for them, so the lines below add none.',
+    'That figure doesn’t count what you’d pay for drug and supplement plans. You answered about nothing for them, so the lines below add none.',
   // ⚠️ "the benchmark premium itself" WAS IN BOTH LISTS AND WAS FALSE — struck 2026-08-03.
   // The benchmark (SLCSP) is not merely counted, it is the ANCHOR of the whole credit:
   // `intakeMap.ts:900` builds `slcsp` into the overlay params, `taxOverlay.ts:351` calls it "the
@@ -1637,9 +1637,9 @@ export const copy = {
   // none" would be false. A MECHANISM pointer at this block — no amount, no forecast — so this family (the lead's
   // reasoning above: not control-scoped, the universal gates still apply); copyGuard pins it figure-free.
   medicareExtrasPointerOne:
-    'That figure doesn’t count what you’d pay for drug and supplement plans — the lines below give the amount for each of you.',
+    'That figure doesn’t count what you’d pay for drug and supplement plans. The lines below give the amount for each of you.',
   medicareExtrasPointer:
-    'Neither figure counts what you’d pay for drug and supplement plans — the lines below give the amount for each of you.',
+    'Neither figure counts what you’d pay for drug and supplement plans. The lines below give the amount for each of you.',
   // The extras block's held-flat line — Briggsy's ruled sentence, VERBATIM from `verdictResidualTail`
   // minus its period graft (never reworded; healthSheetChrome.test drift-pins Tail ≡ ". " + this
   // key, so the two homes cannot diverge). The engine charges the extras REAL-FLAT (no sourced trend
@@ -1676,7 +1676,7 @@ export const copy = {
   // bi-directional sentence (slots.medicareExtrasTypical*) appended INSIDE the residual
   // paragraph — same block, no new frame row (the one-frame fit law's tallest composite). The list rides INSIDE the subject as a dash apposition (Briggsy 2026-10-16, b9-1): placed after "your spending" it read as part of the spending. Its subject says "premiums" (his 2026-10-19 ruling, b9-2): "costs … like a drug, supplement, or Medicare Advantage plan" let a $0-premium Medicare Advantage couple read its copays and prescriptions as counted on top (raised by the 2026-10-19 walk's readers on the budget, pa and datenc landings; two refuters held it at medium).
   verdictMedicarePriced:
-    'Medicare’s premiums for the two of you — Part B, its income surcharge, and extra coverage like a drug plan, a supplement plan, or Medicare Advantage — are already counted in this answer, on top of your spending.',
+    'Medicare’s premiums are Part B, its income surcharge, and extra coverage like a drug plan, supplement plan or Medicare Advantage. For the two of you, they’re already counted in this answer, on top of your spending.',
   // Reworded 2026-07-17 (council wf_d3666133-c34, O14 sweep): (1) the old "isn’t counted" was the
   // family's lone outlier — one lexeme, two referents against intake's "keep that bill inside this
   // figure so it still counts" (a compliant taxed-state household read its kept-inside bill as
@@ -1721,10 +1721,10 @@ export const copy = {
   // Comparisons' 502 px notes column the clause ran four lines, its last holding two words, and put the ACTION ITEMS
   // handle on his window's edge on seven Pennsylvania seeds (731.2 of 731). The same claim in fewer words runs three,
   // with 73 px to spare on the last (measured live before the edit; "usually small, since Pennsylvania …" still ran
-  // four, and three other wordings left 9 px). The ruled part, "is already counted in this answer, on top of your
-  // spending" (2026-10-16), is untouched.
+  // four, and three other wordings left 9 px). Since the rewrite pass (2026-12-18) the binding comes
+  // first and the size is a sentence of its own.
   verdictResidualStatePA:
-    'Your Pennsylvania state income tax — usually small, as most retirement income is untaxed there — is already counted in this answer, on top of your spending',
+    'Your Pennsylvania state income tax is already counted in this answer, on top of your spending. It’s usually small, as most retirement income is untaxed there',
   verdictResidualStateFL: 'Florida has no state income tax, so there’s no state bill on your withdrawals',
   // Card 4 (the four-faces Caddie walk, 2026-09-11) — the STANDALONE state clause for the household
   // whose residual is WITHHELD (a pre-65 member ⇒ the Healthcare door carries the Medicare residual;
@@ -1765,7 +1765,7 @@ export const copy = {
     // surcharge's drug-plan piece" now binds the decomposition possessively, killing the
     // cross-surface polysemy with the landing's "a drug plan" (an extra-coverage PREMIUM —
     // the O14 one-lexeme-two-referents class). ONE verb, one owner, same hedges.
-    `The income surcharge a conversion can trip two years later is now part of these numbers, priced to climb the way Medicare’s own projections read — its drug-plan piece included. A modeling choice: past those projections’ 2035 edge the surcharge’s drug-plan piece holds at its last level, ${MEDICARE_PART_D_HOLD_CONSEQUENCE}`,
+    `The income surcharge a conversion can trip two years later is now part of these numbers. It’s priced to climb the way Medicare’s own projections read, its drug-plan piece included. A modeling choice: past those projections’ 2035 edge, the surcharge’s drug-plan piece holds at its last level. ${MEDICARE_PART_D_HOLD_CONSEQUENCE}`,
 
   // --- P3·U12 — the AssumptionPanel (the R7 escape hatch; council wf_dff75c2f-9e3). PREFIX
   // LAW: `assumption*` is the panel's CHROME prefix — labels, values, provenance lines,
@@ -1835,7 +1835,7 @@ export const copy = {
   // applies to the rest" would be untrue for a budgeted reader.
   // PILOT-DRAFTED, KEPT as shipped by Briggsy 2026-10-12 (the council’s yours-to-close, closed).
   assumptionSurvivorRatioHelp:
-    'Research on surviving spouses lands around three-quarters of a couple’s spending. The tool deliberately keeps any out-of-pocket health costs you entered whole rather than scaling them by this share — the cautious choice. Set it lower and the later years can read easier than they may prove.',
+    'Research on surviving spouses lands around three-quarters of a couple’s spending. The tool keeps any out-of-pocket health costs you entered whole, instead of scaling them by this share. That’s the cautious choice. Set it lower and the later years can read easier than they may prove.',
   errSurvivorRatioBlank:
     'Survivor spending needs a share to run on — three-quarters is the researched default.',
   // The assumed heir bracket — leave-more ONLY (it ranks nothing under pay-less-tax). The help
@@ -1884,7 +1884,7 @@ export const copy = {
   // table ends at 2035); "Medicare's income surcharge" named in-row (no antecedent otherwise);
   // "the tool makes" (whose choice). The direction words are pinned in order by that test.
   assumptionConversionTaxValue:
-    `Tax on a Roth conversion comes out of the year’s withdrawals in the same order as everything else. Paying it that way makes converting look a little less worthwhile than it might really be, so this part of the answer leans against converting, not for it. One other choice the tool makes can lean the other way: Medicare’s own year-by-year figures stop at 2035, and past that the drug-plan piece of Medicare’s income surcharge is held at its last level, ${MEDICARE_PART_D_HOLD_CONSEQUENCE}`,
+    `Tax on a Roth conversion comes out of the year’s withdrawals in the same order as everything else. Paying it that way makes converting look a little less worthwhile than it might really be. So this part of the answer leans against converting, not for it. One other choice the tool makes can lean the other way. Medicare’s own year-by-year figures stop at 2035. Past that, the drug-plan piece of Medicare’s income surcharge is held at its last level. ${MEDICARE_PART_D_HOLD_CONSEQUENCE}`,
   // The working-year tax row (R13 — the working-year tax floor, 2026-10-20,
   // `docs/plans/features/working-year-tax-floor-build-spec.md` U7; council wf_ef6cf7c5-a2b, 7/10: the
   // disclosure ships in the SAME commit as the engine change). What it describes: in a §7-CLAMPED year

@@ -17,8 +17,8 @@ import { METHODOLOGY_DISCLOSURES } from '@ui/assumptionRegistry'
  * scales HOLD their edge-year real level, so a far-out conversion's own surcharge is priced a shade
  * easier than it will likely be. One such lean anywhere makes "never oversold" false; and because the
  * sheet is ABSENT for a pre-65 household, the row was that household's only disclosure — a
- * self-assured lie with no counter-disclosure anywhere. SWAPPED 2026-09-23 on Briggsy's cold ruling
- * of the words (re-ruled the same session after the 153-agent review: the hold's lean is stated as
+ * self-assured lie with no counter-disclosure anywhere. SWAPPED 2026-09-23
+ * (and again the same session after the 153-agent review: the hold's lean is stated as
  * CONDITIONAL — it under-prices post-edge surcharges in BOTH arms of the comparison, so only the
  * conversion's OWN far-out bill is the proven direction).
  *
@@ -52,7 +52,7 @@ const tableEdgeYear = trend.anchorYear + trend.premiums.length
 /** The t-index of the edge year in a schedule anchored at `trend.anchorYear`. */
 const edge = tableEdgeYear - trend.anchorYear
 
-/** The RULED direction phrases (Briggsy, 2026-09-23). The direction IS the defect this entry
+/** The direction phrases. The direction IS the defect this entry
  *  fixes, so these lexemes are pinned on purpose — see LEXEME DISCIPLINE above. */
 const RULED_FUNDING_LEAN = /\bleans against converting\b/i
 const RULED_HOLD_LEADIN = /\bcan lean the other way\b/i

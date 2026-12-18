@@ -777,16 +777,16 @@ describe('the two-figure premium card — the era-loud frame (council 2026-09-13
     // presupposed a second figure the reader could not find — review 2026-09-13 late). Both slots are the
     // composer's own producers, so a slot-built expectation cannot see a reworded string; these can.
     expect(copy.irmaaStepExtrasNoneOne).toBe(
-      'That figure doesn’t count what you’d pay for drug and supplement plans — you answered about nothing for them, so the lines below add none.',
+      'That figure doesn’t count what you’d pay for drug and supplement plans. You answered about nothing for them, so the lines below add none.',
     )
     expect(copy.irmaaStepExtrasNone).toBe(
-      'Neither figure counts what you’d pay for drug and supplement plans — you answered about nothing for them, so the lines below add none.',
+      'Neither figure counts what you’d pay for drug and supplement plans. You answered about nothing for them, so the lines below add none.',
     )
     expect(copy.medicareExtrasPointerOne).toBe(
-      'That figure doesn’t count what you’d pay for drug and supplement plans — the lines below give the amount for each of you.',
+      'That figure doesn’t count what you’d pay for drug and supplement plans. The lines below give the amount for each of you.',
     )
     expect(copy.medicareExtrasPointer).toBe(
-      'Neither figure counts what you’d pay for drug and supplement plans — the lines below give the amount for each of you.',
+      'Neither figure counts what you’d pay for drug and supplement plans. The lines below give the amount for each of you.',
     )
     expect(slots.irmaaStepExtrasAddOne('5,900')).toBe(
       'That figure doesn’t count what you’d pay for drug and supplement plans. The lines below add those, at about ~$5,900 a year.',
@@ -914,11 +914,11 @@ describe('the two-figure premium card — the era-loud frame (council 2026-09-13
     const f = medicareFact(twoFigure({}, {}))
     expect(f.lines[3]).toBe(copy.irmaaStepEraTrendNote)
     expect(f.lines[2]).toMatch(/^Before that, /)
-    // The ONE-figure cards' clause (Briggsy 2026-10-16) is his 2026-09-24 sentence's FIRST clause, VERBATIM — the
+    // The ONE-figure cards' clause is the pair note's FIRST sentence, VERBATIM — the
     // pair's second clause ("…than the earlier years when only one of you is") is false on one figure — and it
     // keeps the same negatives: no figure, no percentage, no arrow, a catalog hedge.
     expect(copy.irmaaStepTrendNoteOne).toBe('Even in today’s dollars, each person’s Part B premium is likely to keep rising.')
-    expect(copy.irmaaStepEraTrendNote.startsWith(copy.irmaaStepTrendNoteOne.replace(/\.$/, ','))).toBe(true)
+    expect(copy.irmaaStepEraTrendNote.startsWith(copy.irmaaStepTrendNoteOne)).toBe(true)
     expect(copy.irmaaStepTrendNoteOne).not.toMatch(/[\d%→↑↓]/)
     expect(copy.irmaaStepTrendNoteOne).toMatch(/\b(likely|tends?|often|usually|could|may|might)\b/)
     // The era arm never wears it (it has the whole pair sentence), and neither clause appears twice on a card.

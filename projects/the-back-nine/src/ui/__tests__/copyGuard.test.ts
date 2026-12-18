@@ -465,7 +465,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     expect(working, 'the stopped member’s Medicare is the tool’s').toMatch(/If one of you has already stopped and is on Medicare, it adds those premiums too/)
     // The survivor-ratio help names the held-whole medical and claims nothing about "the rest" (a
     // budget's sticky lines do not take the share either).
-    expect(copy.assumptionSurvivorRatioHelp).toMatch(/The tool deliberately keeps any out-of-pocket health costs you entered whole/)
+    expect(copy.assumptionSurvivorRatioHelp).toMatch(/The tool keeps any out-of-pocket health costs you entered whole/)
     expect(copy.assumptionSurvivorRatioHelp, 'never the passive research-voiced draft').not.toMatch(/are held whole/)
     expect(copy.assumptionSurvivorRatioHelp).not.toMatch(/\bthe rest\b/i)
     // The M > S note is a NOTE: no directive, no figure in the template, both quoted figures annual.

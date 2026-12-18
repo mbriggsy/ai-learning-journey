@@ -216,7 +216,7 @@ Answers in short. Q1: the date and its figure are one block. Where the key-metri
 
 5. Q3. A CI red is fixed in the next commit and never tolerated (Test cadence; insight 097). A caveat out of the frame is Briggsy's (council file :26, :57; council-log :84). Hiding the rule's date would hide bad news in R12's 'later' state, which is calm-but-wrong. Calling it unread would be false (spec R16, :101). A measurement deciding whether an honesty line shows is a design smell on top. That leaves the ladder, then a revert of the date route's display commit only, back to the page main shows today. The builder is never blocked: the retired route, the component, the words, the reserve, the hook and the seed all land.
 
-6. CSP and tokens. The seat is a JSX branch plus a data attribute, with no style attribute. Spacing comes from the scale (gap-1, mt-0). Every digit is already tabular globally (theme.css:171-182). The seam is the 68rem kit tier (theme.css:142).
+6. CSP and tokens. The seat is a JSX branch plus a data attribute, with no style attribute. Spacing comes from the scale (gap-1, mt-0). Every digit is already tabular globally (theme.css:173-184). The seam is the 68rem kit tier (theme.css:144).
 
 **Optimizing for:** Implementation craft: one shared measuring hook rather than a forked second one, one DOM per seat with a real reading order, the date and its figure built as one block, reserve-stacked heights so nothing moves at a landing, spacing tokens rather than magic numbers, a CSP-clean data-attribute seat, and fit arms that hold the seeds they name.
 

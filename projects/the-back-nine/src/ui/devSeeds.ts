@@ -39,6 +39,7 @@ import {
 import { solverAssumedHeirBracket } from '@engine/constants'
 import { medicareExtrasTypical } from '@engine/constants/health'
 import type { SolveArm, SolveRecommendation } from '@engine/solver/solve'
+import type { GradeResult } from '@engine/validation/gradeCalibration'
 import { SOLVER_CODE_VERSION } from '@engine/solver/solverCodeVersion'
 import { FIRST_UNAMBIGUOUS_SAVE_DAY } from '@engine/pricingVersion'
 import { solverRunFingerprint } from '@engine/validation/solverRunFingerprint'
@@ -50,6 +51,7 @@ import { floorCeilingAtDefaults, guardrailsAtDefaults } from '@intake/spendingRu
 import { mintSavedRecommendation } from '@store/savedRecommendationMint'
 import { deriveSavedRecommendationStatus } from '@store/savedRecommendation'
 import { decodeScenario, encodeScenario, validateSavedRecommendation } from '@shared/scenarioCodec'
+import { BUDGET_GUARDRAILS_SOLVE } from './devSeedsRecordedSolve'
 import { draftFromScenario } from './draftFromScenario'
 import { scenarioFromDraft, currentEpochDay } from './scenarioFromDraft'
 import { exposureForDraft } from './stalenessExposure'
@@ -2268,6 +2270,7 @@ const dipKept: ScenarioDraft = {
  *   medical (`heldMedicalReal`, KTD3). `?vault=recbudgetguardrails` ({@link AGED_PLANTS}) is the same household with a
  *   saved recommendation that holds, as `recbudget` is `budget`'s, so Probability lands on the Recommended pick: the
  *   record's fingerprint is minted over the styled draft, and it equals `recbudget`'s (the solve is the plan as entered).
+ *   Unlike `recbudget`'s stub, its record is the solver's own pick, recorded ({@link doctorRecordedSolveHolds}).
  * - `floorceiling`: `retired`'s couple, no budget, on Floor and Ceiling, with a hold figure of 60% of its spending (the
  *   figure U4's measurement held every no-budget seed to, `scripts/measure-spending-rule.ts`' `HOLD_SHARE`). It has no
  *   out-of-pocket medical figure, so the hold figure is above it (KTD13).
@@ -2747,13 +2750,16 @@ export function doctorArrivedVault(s: CurrentScenario, todayEpochDay: number): C
 // plant's OWN hydrated draft. The mint then runs the SAME `validateSavedRecommendation` the decode
 // path runs, so a malformed fixture fails at the plant, loudly, instead of vanishing at unlock.
 //
-// WHAT IS STILL DEV-AUTHORED, AND WHY IT MUST BE: the RANKING facts (the winning arm's id/policy,
+// WHAT IS STILL DEV-AUTHORED ON MOST OF THEM, AND WHY: the RANKING facts (the winning arm's id/policy,
 // the grade word, the two verdict flags). Only a real solve can produce those, and a live solve takes
 // from about 30 s to about 3 min (`e2e/rc-screens.spec.ts`'s `WINNER_MS` note; 80–200 s when the deleted
-// `vertical-fit.spec.ts` measured it), so a plant that ran one would never land.
-// They are the same tier of dev-authored fact as every household number in this file — and the card
-// quotes NONE of them (`savedRecordCardView` reads only `mintedAt`; the standing comes from the
-// store's trichotomy), so no fabricated figure can reach a screen through this seam.
+// `vertical-fit.spec.ts` measured it), so a plant that ran one would never land. The record card
+// quotes none of them (`savedRecordCardView` reads only `mintedAt`; the standing comes from the
+// store's trichotomy), but the winner's levers DO reach the pages: the tray names its withdrawal order
+// and Roth plan, and Probability, Cash Flows, Comparisons and Retirement Details run them as the
+// Recommended side. So the stub's levers ({@link devRecommendationPayload}) stand only on the plants that
+// test the record card's gates, and `?vault=recbudgetguardrails`, the plant a reader reads Recommended
+// on, mints a RECORDED real solve instead ({@link doctorRecordedSolveHolds}, `devSeedsRecordedSolve.ts`).
 
 /** The goal the planted run ranked for. A saved recommendation only exists for a household that
  *  PICKED one (`buildSolveRequest` refuses 'spine-unready' without it), and `chosenGoal` is a
@@ -2840,16 +2846,18 @@ function recordFingerprintFor(s: CurrentScenario, todayEpochDay: number): string
   })
 }
 
-/** Put a freshly-minted record on a built scenario. `chosenGoal` lands FIRST — the fingerprint is
- *  computed over the draft that carries it, which is the draft the app hydrates. */
-function withMintedRecord(s: CurrentScenario, mintedAt: number, solverCodeVersion: number, todayEpochDay: number): CurrentScenario {
-  const goaled: CurrentScenario = { ...s, chosenGoal: RECORD_GOAL }
-  const minted = mintSavedRecommendation(
-    devRecommendationPayload(solverCodeVersion),
-    recordFingerprintFor(goaled, todayEpochDay),
-    false,
-    mintedAt,
-  )
+/** Put a freshly-minted record of `payload` on a built scenario. `chosenGoal` (the goal the payload ranked for) lands
+ *  FIRST — the fingerprint is computed over the draft that carries it, which is the draft the app hydrates.
+ *  `noDollarRegister` is the one fact the Keep gesture adds from the composed view (the mint's own note). */
+function withMintedRecord(
+  s: CurrentScenario,
+  mintedAt: number,
+  payload: SolveRecommendation,
+  noDollarRegister: boolean,
+  todayEpochDay: number,
+): CurrentScenario {
+  const goaled: CurrentScenario = { ...s, chosenGoal: payload.goal }
+  const minted = mintSavedRecommendation(payload, recordFingerprintFor(goaled, todayEpochDay), noDollarRegister, mintedAt)
   // The mint runs the codec's OWN validator, so this arm is the fixture's fail-loud: a dev record
   // the vault would silently drop never reaches disk.
   if (!minted.ok) throw new Error(`the dev record fixture is invalid — the codec refused it: ${minted.detail}`)
@@ -2864,7 +2872,63 @@ function withMintedRecord(s: CurrentScenario, mintedAt: number, solverCodeVersio
  * the re-open door).
  */
 export function doctorRecordHolds(s: CurrentScenario, todayEpochDay: number): CurrentScenario {
-  return withMintedRecord(s, todayEpochDay, SOLVER_CODE_VERSION, todayEpochDay)
+  return withMintedRecord(s, todayEpochDay, devRecommendationPayload(SOLVER_CODE_VERSION), false, todayEpochDay)
+}
+
+/** One real solve, recorded by `scripts/record-dev-solve.mjs` (the file it writes says how): the fields of the committed
+ *  payload the mint copies onto a record, the solver's ranking of every candidate by id, best first, the no-dollar
+ *  register the Keep gesture copies from the composed view, and a SHA-256 digest of the run's fingerprint. `household`
+ *  and the digest are for the test (`devSeedsRecordedSolve.test.ts`): they prove the plant's household is still the one
+ *  that was solved, since a plant computes its fingerprint afresh. No figure the run computed (no dollars, odds or
+ *  scores) and not its named driver: a saved record keeps none of them. */
+export interface RecordedSolve {
+  readonly household: DevSeedKey
+  readonly goal: RecommendationGoal
+  readonly solverCodeVersion: number
+  readonly rankedIds: readonly string[]
+  readonly winner: Pick<SolveArm, 'id' | 'policy' | 'drawdownOrder' | 'conversion'>
+  /** Absent where the run withheld its grade (the mint then writes neither half of the pair). */
+  readonly grade?: Pick<GradeResult, 'grade' | 'subTenthCollapse'>
+  readonly noChange: boolean
+  readonly surplusRegime: boolean
+  readonly noDollarRegister: boolean
+  readonly fingerprintSha256: string
+}
+
+/** The payload a recorded solve mints from: the stub ({@link devRecommendationPayload}) with every field the mint copies
+ *  replaced by the recording's (the goal, the winner's id, policy, order and conversion, the grade and its qualifier,
+ *  the two verdict flags, the solver version) and its ranked ids. The stub's other fields (the runner-up, the baseline,
+ *  the seeds, the named driver, the empty samples) never reach the record: the mint reads none of them. */
+function recordedSolvePayload(r: RecordedSolve): SolveRecommendation {
+  return {
+    ...devRecommendationPayload(r.solverCodeVersion),
+    goal: r.goal,
+    winner: {
+      ...devSolveArm(r.winner.id, r.winner.policy),
+      conversion: r.winner.conversion,
+      ...(r.winner.drawdownOrder !== undefined ? { drawdownOrder: r.winner.drawdownOrder } : {}),
+    },
+    runnerUp: undefined,
+    rankedIds: r.rankedIds,
+    grade: r.grade === undefined ? undefined : { grade: r.grade.grade, subTenthCollapse: r.grade.subTenthCollapse, memberMargins: [], demotionFired: false },
+    noChange: r.noChange,
+    surplusRegime: r.surplusRegime,
+  }
+}
+
+/** The recorded solve `?vault=recbudgetguardrails` mints, typed here so the generated file needs no import. */
+export const RECORDED_BUDGET_GUARDRAILS_SOLVE: RecordedSolve = BUDGET_GUARDRAILS_SOLVE
+
+/**
+ * `?vault=recbudgetguardrails` — {@link doctorRecordHolds}' memory that still holds, but of the solver's OWN pick for
+ * `budgetguardrails` on "Leave more behind" ({@link RECORDED_BUDGET_GUARDRAILS_SOLVE}), not the stub's: the plant a
+ * reader reads Recommended on, so its levers, grade and flags are a real run's. Minted today at the recorded solver
+ * version, so a solver version bump reads `solver-changed` on the page (and reds the recording's test) until the solve is
+ * re-recorded. Its fingerprint is computed afresh like every plant's; the recording's test pins it to the solved run's.
+ */
+export function doctorRecordedSolveHolds(s: CurrentScenario, todayEpochDay: number): CurrentScenario {
+  const r = RECORDED_BUDGET_GUARDRAILS_SOLVE
+  return withMintedRecord(s, todayEpochDay, recordedSolvePayload(r), r.noDollarRegister, todayEpochDay)
 }
 
 /**
@@ -2889,7 +2953,7 @@ export function doctorRecordHolds(s: CurrentScenario, todayEpochDay: number): Cu
  * Minted ~400 days back, so this plant is ALSO the live route to the card's `Saved in <year>` slot.
  */
 export function doctorRecordSuperseded(s: CurrentScenario, todayEpochDay: number): CurrentScenario {
-  const withRecord = withMintedRecord(s, todayEpochDay - RECORD_AGED_DAYS, SOLVER_CODE_VERSION + 1, todayEpochDay)
+  const withRecord = withMintedRecord(s, todayEpochDay - RECORD_AGED_DAYS, devRecommendationPayload(SOLVER_CODE_VERSION + 1), false, todayEpochDay)
   const edited: CurrentScenario = { ...withRecord, annualSpendingReal: withRecord.annualSpendingReal + RECORD_SPEND_EDIT }
   // NEVER A SILENT NO-OP (the `agedStateProfile` law): if the edit did not actually move the run
   // identity, `inputs-changed` could not fire and this plant would quietly become a one-cause
@@ -3016,7 +3080,7 @@ export function doctorYearlyReturnRecord(s: CurrentScenario, todayEpochDay: numb
   const aged = doctorYearlyReturn(s, todayEpochDay)
   const savedAt = aged.savedAt
   if (savedAt === undefined) throw new Error('doctorYearlyReturnRecord: the yearly return stamped no save day')
-  const minted = withMintedRecord(aged, savedAt, SOLVER_CODE_VERSION, todayEpochDay)
+  const minted = withMintedRecord(aged, savedAt, devRecommendationPayload(SOLVER_CODE_VERSION), false, todayEpochDay)
   const fresh = minted.savedRecommendation
   if (fresh === undefined) throw new Error('doctorYearlyReturnRecord: the mint put no record on the plan')
   const record: SavedRecommendationV3 = { ...fresh, era: eraOfScenario(aged) }
@@ -3192,8 +3256,9 @@ export const AGED_PLANTS: Readonly<Partial<Record<string, AgedPlant>>> = {
   // it and the record card together; this one does. Its first readings are the seat plan's variant describe's.
   recbudget: { base: 'budget', doctor: doctorRecordHolds },
   // Map gap 9's U5: `recbudget` on Guardrails (the rule seeds' block above `budgetGuardrails`), for U7's measurement of
-  // the household's own landing, the Recommended pick beside the plan.
-  recbudgetguardrails: { base: 'budgetguardrails', doctor: doctorRecordHolds },
+  // the household's own landing, the Recommended pick beside the plan. Its record is the solver's own pick for this
+  // household, recorded (`doctorRecordedSolveHolds`), so Recommended is read on a real recommendation.
+  recbudgetguardrails: { base: 'budgetguardrails', doctor: doctorRecordedSolveHolds },
 }
 
 async function runPlantDevVault(key: string): Promise<PlantResult> {

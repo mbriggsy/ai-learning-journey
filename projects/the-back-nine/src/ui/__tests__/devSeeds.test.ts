@@ -3,6 +3,7 @@ import {
   DEV_SEEDS,
   doctorArrivedVault,
   doctorRecordHolds,
+  doctorRecordedSolveHolds,
   doctorRecordSuperseded,
   doctorStaleVault,
   doctorStateStaleVault,
@@ -3217,7 +3218,7 @@ describe('map gap 9’s rule seeds (U5 step 5): each its base household with a s
   }, 240_000)
 
   it("'recbudgetguardrails' holds a record that still holds, and its fingerprint is recbudget’s: choosing a style never marks a saved recommendation out of date (KTD10)", () => {
-    expect(AGED_PLANTS.recbudgetguardrails).toEqual({ base: 'budgetguardrails', doctor: doctorRecordHolds })
+    expect(AGED_PLANTS.recbudgetguardrails).toEqual({ base: 'budgetguardrails', doctor: doctorRecordedSolveHolds })
     const plant = (key: 'recbudgetguardrails' | 'recbudget') => {
       const entry = AGED_PLANTS[key]!
       const built = scenarioFromDraft(DEV_SEEDS[entry.base])

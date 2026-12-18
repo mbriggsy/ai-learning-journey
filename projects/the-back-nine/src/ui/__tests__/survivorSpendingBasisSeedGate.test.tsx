@@ -38,6 +38,7 @@ import {
   AGED_PLANTS,
   DEV_SEEDS,
   doctorRecordHolds,
+  doctorRecordedSolveHolds,
   doctorRecordSuperseded,
   doctorStaleVault,
   doctorStateStaleVault,
@@ -79,7 +80,7 @@ const PLANTS = {
   yearparecone: ['paone', doctorYearlyReturnRecord],
   yearpafailingone: ['pafailingone', doctorYearlyReturn],
   recbudget: ['budget', doctorRecordHolds],
-  recbudgetguardrails: ['budgetguardrails', doctorRecordHolds],
+  recbudgetguardrails: ['budgetguardrails', doctorRecordedSolveHolds],
 } as const satisfies Record<string, readonly [DevSeedKey, (s: CurrentScenario, today: number) => CurrentScenario]>
 
 const plantDraft = (key: keyof typeof PLANTS): ScenarioDraft => {

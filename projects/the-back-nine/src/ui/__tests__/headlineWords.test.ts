@@ -220,6 +220,16 @@ describe('still working: the date lead, the element under it, and speech', () =>
   })
 })
 
+describe('which count of cuts the price prints', () => {
+  it('every future that takes a cut, the ones first cut after a death among them, never the smaller count from before one', () => {
+    // `paofftrackone`'s own run, of 2,000 futures: 746 take a cut at any time (37.3, about 37), 697 of them before a death
+    // (34.9, about 35). The fixture's row records the first count alone, so the second is set here by hand.
+    const { draft, ...pair } = pairOf(STYLED_RETIRED.higherHalfRanOut)
+    const price = stylePrice({ ...pair, dateGained: false, facts: { ...pair.facts, cutFutures: 697, afterDeathCutFutures: 96 } }, draft, 'full')
+    expect(price).toBe('The cost is less spending: about 85 in 100 have a year below your plan; about 37 in 100 take a cut.')
+  })
+})
+
 describe('earlier years that clear with the style (S8)', () => {
   const CAUSE = 'With more years of saving, more futures run out after Guardrails raises their spending above your plan.'
   // W11 of the U11 cold read: where the working years put nothing into the accounts (`dateborder`: no deposit, no match,

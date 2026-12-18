@@ -247,6 +247,18 @@ describe('survivorIncomeStepDownMonthlyReal (U7 e1b — the counterfactual, exte
     expect([two.beforeMonthlyReal, two.afterMonthlyReal]).toEqual([3_500, 1_750])
     expect(survivorIncomeStepMonthlyReal([[12, 12]], 30, STEP_PARAMS, STEP_OFFSETS, 0)).toEqual({ dropMonthlyReal: 0, beforeMonthlyReal: 0, afterMonthlyReal: 0 })
   })
+  it('the “before” end is the median path’s own, where paths read different incomes with both alive', () => {
+    // A (24k) claims now, B (18k) in year 10. Both alive, year 10 pays 42k. A path whose survivor dies before year 10 is read
+    // before B has claimed, so both alive pays A's 24k alone.
+    const offsets: readonly PersonOffsets[] = [STEP_OFFSETS[0]!, { ...STEP_OFFSETS[1]!, claim: 10 }]
+    const early = [8, 5] // read in year 7: 24k, less survivor A's 24k = a drop of 0
+    const bFirst = [20, 5] // read in year 10: 42k, less survivor A's 24k = 18k
+    const aFirst = [5, 20] // read in year 10: 42k, less survivor B's 18k = 24k
+    // Odd: the middle drop is bFirst's, so 42k/12 = 3,500 down 1,500 to 2,000; never the smallest drop's 24k/12 = 2,000.
+    expect(survivorIncomeStepMonthlyReal([aFirst, early, bFirst], 30, STEP_PARAMS, offsets, 0)).toEqual({ dropMonthlyReal: 1_500, beforeMonthlyReal: 3_500, afterMonthlyReal: 2_000 })
+    // Even: both middle paths count. Before: (24k + 42k) / 2 / 12 = 2,750; the drop: (0 + 18k) / 2 / 12 = 750.
+    expect(survivorIncomeStepMonthlyReal([bFirst, early], 30, STEP_PARAMS, offsets, 0)).toEqual({ dropMonthlyReal: 750, beforeMonthlyReal: 2_750, afterMonthlyReal: 2_000 })
+  })
   it('IMMEDIATE widowhood (first death at year 0) is INCLUDED — the counterfactual works at fd=0', () => {
     // A dead at 0; both-alive-at-0 42k − survivor B 18k = 24k/yr = 2,000/mo. (A raw fd−1 diff could not measure this.)
     expect(survivorIncomeStepDownMonthlyReal([[0, 12]], 30, STEP_PARAMS, STEP_OFFSETS, 0)).toBeCloseTo(2_000, 6)

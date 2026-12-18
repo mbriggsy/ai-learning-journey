@@ -70,7 +70,7 @@ import { composeVerdictStateNote } from '../../stateTaxDisclosure'
 import { styleName } from '../../spendingStyleName'
 import { recommendationBundle } from '../../workbench/railChrome'
 import { startTotal, withdrawn } from '../retirement/analysisRuns'
-import type { RuleLaneMeta, TableMeta } from '../../workbench/tableRun'
+import { firstRetiredYear, type RuleLaneMeta, type TableMeta } from '../../workbench/tableRun'
 import { hostReadingFor, planReadingFor } from '../../workbench/whatIfRun'
 
 /** The plan's steady-future rows as the shell holds them for the shown answer: the table's, or where the answer reads the
@@ -232,13 +232,14 @@ const REFUSAL_WORDS = {
 /** The rows after work stops, on the run's own grain: no pay-check lines, and at or past the run's stop offset (a
  *  working year the household priced no pay check for carries no `workingYear`, so the offset is the bound that holds
  *  on every run). On the spine every row is a retired row. */
-export function retiredRows(rows: readonly LedgerYearRow[], meta: Pick<TableMeta, 'route' | 'stopYear' | 'startCalendarYear'>): readonly LedgerYearRow[] {
-  const stopOffset = meta.route === 'spine' || meta.stopYear === undefined ? undefined : meta.stopYear - meta.startCalendarYear
+export function retiredRows(rows: readonly LedgerYearRow[], meta: Pick<TableMeta, 'route' | 'stopYear' | 'lastStopYear' | 'startCalendarYear'>): readonly LedgerYearRow[] {
+  const from = firstRetiredYear(meta)
+  const stopOffset = from === undefined ? undefined : from - meta.startCalendarYear
   return rows.filter((r) => r.workingYear === undefined && (stopOffset === undefined || r.t >= stopOffset))
 }
 
 /** The two steady-future figures, each on the population its label names. */
-export function steadyStats(rows: readonly LedgerYearRow[], meta: Pick<TableMeta, 'route' | 'stopYear' | 'startCalendarYear'>): {
+export function steadyStats(rows: readonly LedgerYearRow[], meta: Pick<TableMeta, 'route' | 'stopYear' | 'lastStopYear' | 'startCalendarYear'>): {
   readonly taxPaid: number
   /** How many of the years it counts were paid (0: the money ran out first, so the dial prints no figure). */
   readonly taxPaidYears: number
@@ -283,7 +284,7 @@ function statsView(steady: SteadyRows, working: boolean, rule: string | null, st
     // ring beside doesn't read: with no date in the window, its top year (`buildTableBase`), which the ring names ("if you
     // stop in 2036"); and on the style's lane, the year the ring reads with the style, which may not be the date as entered,
     // with the style named, whose rows they are (W14 and D18 of the U11 cold read).
-    const namedYear = steady.kind === 'lane' || steady.meta.route === 'no-date' ? steady.meta.stopYear : undefined
+    const namedYear = steady.kind === 'lane' || steady.meta.route === 'no-date' ? firstRetiredYear(steady.meta) : undefined
     const laneRule = steady.kind === 'lane' ? rule : null
     const taxLabel =
       s.ranOutYear !== undefined && s.taxPaidYears > 0

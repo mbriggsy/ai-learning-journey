@@ -14,7 +14,7 @@
  * (`ranOut`) records what the year ASKED for, forfeits its deposits, closes at zero and does not reconcile: no figure
  * here counts its flows as paid, and the rows (and every axis) end there, which the tabs say.
  *
- * THE FIRST RETIRED YEAR is the run's own stop year (`TableMeta.stopYear`, which a what-if's stop-year lever moves), or
+ * THE FIRST RETIRED YEAR is the run's own first year with nobody working (`firstRetiredYear`, which a what-if's stop-year lever moves), or
  * row one on the all-retired route. "What a side holds as retirement begins" is that row's OPENING (`start`): what the
  * household retires with, before the year's first withdrawal.
  *
@@ -23,7 +23,7 @@
  */
 import { ledgerRowEndTotal, ledgerRowOpeningSavings, ledgerRowWatchedDollars } from '@engine/sequencing'
 import type { BandFanYear, LedgerYearRow } from '@shared/model'
-import { answerOnEssentials, enteredStopWords, type TableMeta } from '../../workbench/tableRun'
+import { answerOnEssentials, enteredStopWords, firstRetiredYear, type TableMeta } from '../../workbench/tableRun'
 import { copy, slots, type EnteredStopPlace, type PlanRunsTo, type RoughStopWords, type SpendPair } from '../../copy'
 import { styleName } from '../../spendingStyleName'
 import type { TimeAxis } from '../../displaySettings'
@@ -202,10 +202,11 @@ export function survivorIn(meta: TableMeta, r: LedgerYearRow): TableMeta['people
   return living.length === 1 && living[0]!.i !== 0 ? living[0]!.p : undefined
 }
 
-/** The first retired row's t: the run's stop year, or row one on the all-retired route. */
+/** The first retired row's t: the run's first year with nobody working (`firstRetiredYear`), or row one on the all-retired
+ *  route. */
 export function firstRetiredT(meta: TableMeta): number {
-  if (meta.route === 'spine' || meta.stopYear === undefined) return 0
-  return Math.max(0, meta.stopYear - meta.startCalendarYear)
+  const year = firstRetiredYear(meta)
+  return year === undefined ? 0 : Math.max(0, year - meta.startCalendarYear)
 }
 
 /**

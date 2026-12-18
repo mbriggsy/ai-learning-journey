@@ -42,7 +42,7 @@ import { copy, slots, type RuleEnteredFigure, type RuleEnteredOut, type RuleLate
 import { styleName } from '../../spendingStyleName'
 import { addableDollarBlock, deltaDollarBlock, deltaDollarUnder, formatDeltaDollar, formatEnteredDollar, mmAxisFormatterFor, subtractableDollarBlock } from '../../money'
 import type { EnteredWhy, PartView, RuleYield } from '../../workbench/whatIfRun'
-import type { RuleLaneMeta, RuleLineEnd, TableMeta } from '../../workbench/tableRun'
+import { firstRetiredYear, type RuleLaneMeta, type RuleLineEnd, type TableMeta } from '../../workbench/tableRun'
 import type { ComparisonAxis } from '../tax/taxRunsView'
 import { agesIn, endTotal, firstRetiredT, pctWords, planRunsTo, roughPlacement, startTotal, yearOf, type RoughYears } from './analysisRuns'
 
@@ -919,7 +919,7 @@ function roughLeadOf(input: RuleChartInput): RuleRoughLead | null {
  *  finds none (`RuleLaneMeta.yearFromStyle`). A window's last year the style did not pick says itself in the notes. */
 const atOwnDate = (input: RuleChartInput, from: number): boolean => {
   const { meta } = input.rows
-  return input.working && (meta.route === 'dated' || meta.yearFromStyle) && meta.stopYear !== undefined && meta.stopFrom !== 'lever' && meta.stopYear === from
+  return input.working && (meta.route === 'dated' || meta.yearFromStyle) && meta.stopFrom !== 'lever' && firstRetiredYear(meta) === from
 }
 
 /** A still-working plan's lead sentence (RULE CHARTS): the chart's first year and whose it is, off the lane's own facts. Your

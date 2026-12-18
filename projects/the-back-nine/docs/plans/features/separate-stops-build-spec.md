@@ -98,6 +98,22 @@ Sizes are full-speed days. The step's size is 3 to 6 days, and it stops for a cu
 | U6 | **The marketplace beside pay.** The discount's income gains the year's pay and investment income, and the refusal lifts only where those are carried. The premium is drawn from savings, as Medicare's is. | 1.5 | Form 8962 worked by hand on both sides of the 400% line; today's refused household gets a date |
 | U7 | **One fresh reader**, once, over the whole build. Fix what it confirms, then close both register entries. | 0.5 | |
 
+## U5, as far as it is built
+
+**Built:** `firstRetiredYear` (`src/ui/workbench/tableRun.ts`) is the one read of the first year nobody works, off the run's own
+people (`TableMeta.lastStopYear`, absent where they stop together). Comparisons, Savings, Retirement Details, the rule charts and a
+budget line's last year read it. `stopYear` stays the date's year. The banner line from U4 says who works on.
+
+**Left:**
+
+- The headline and the ring name the last stop beside the first (D1). Today only the banner line says someone works on.
+- The sentences that say work stops in `stopYear` where one person works on: Cash Flows' heading (`cashFlowsView.ts`), Health
+  Care, Social Security, Analysis' notes and the tray's slot headings.
+- Stress Test's market drop "at retirement" lands at the first stop (`stressRun.ts`, `planFacts`). Decide which stop it means.
+- The years between get their own line under the money picture: what they bring in, and what savings pay.
+- A future that runs out with money still held says so, and how much is held (D7).
+- A dev seed with two stops, and the screens at 1440×731 and on the phone.
+
 ## What must not happen
 
 - Never save N as a working person's `retirementAge`. The saved plan refuses one by design.

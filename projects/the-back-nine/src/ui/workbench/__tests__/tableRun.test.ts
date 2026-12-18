@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { styleLaneFor, tableRequestsOn, tableRunFor } from '../tableRun'
+import { firstRetiredYear, styleLaneFor, tableRequestsOn, tableRunFor } from '../tableRun'
+import { retiredRows } from '../../screens/dashboard/snapshotView'
+import { firstRetiredT } from '../../screens/retirement/analysisRuns'
 import { hostReadingFor } from '../whatIfRun'
-import { steadyFuture } from '@engine/simulate'
+import { simulate, steadyFuture } from '@engine/simulate'
 import { roughFuture } from '@engine/reference/roughSequence'
 import { buildDateInput, buildSpineParams, buildTableBase, isDateRoute } from '@intake/intakeMap'
 import { DEV_SEEDS } from '../../devSeeds'
@@ -39,6 +41,48 @@ describe('tableRunFor — each view asks for its own future', () => {
     expect(run.views.steady.request.options?.namedFuture).toEqual(steadyFuture(params))
     expect(run.views.rough.request.options?.namedFuture).toEqual(rough.future)
     expect(run.views.rough.request.options?.namedFuture).not.toEqual(steadyFuture(params))
+  })
+})
+
+describe('the first year nobody works, where one of them keeps working past the stop year (the separate-stops build’s U5)', () => {
+  const runAt = (draft: ScenarioDraft, offset: number) => {
+    const run = tableRunFor(dated(draft, offset))
+    if (run.kind !== 'run' || run.views.steady.kind !== 'run') throw new Error('[test setup] no table run')
+    const { params, options } = run.views.steady.request
+    const out = simulate(params, 1, options)
+    if (out.indeterminate || out.infeasible) throw new Error(`[test setup] ${out.reason}`)
+    return { meta: run.meta, rows: out.distribution.ledgerRows! }
+  }
+  const later: ScenarioDraft = { ...DEV_SEEDS.dip, laterStop: { personIndex: 1, years: 4, payReal: 20_000, coversBoth: true } }
+
+  it('the date names the first stop, and every count of retired years starts at the last one', () => {
+    const { meta, rows } = runAt(later, 3)
+    const start = meta.startCalendarYear
+    expect([meta.stopYear, meta.lastStopYear, firstRetiredYear(meta)]).toEqual([start + 3, start + 7, start + 7])
+    expect(rows.slice(3, 7).every((r) => r.workingYear !== undefined), 'the years between are working years').toBe(true)
+    expect(firstRetiredT(meta)).toBe(7)
+    expect(retiredRows(rows, meta)[0]!.t).toBe(7)
+  })
+
+  it('where they stop together the meta carries no second year, and the two are one', () => {
+    const { meta } = runAt(DEV_SEEDS.dip, 3)
+    expect('lastStopYear' in meta).toBe(false)
+    expect(firstRetiredYear(meta)).toBe(meta.stopYear)
+    expect(firstRetiredT(meta)).toBe(3)
+  })
+
+  it('a budget line’s last year counts from the last stop, where the budget starts', () => {
+    const endOf = (d: ScenarioDraft) => {
+      const run = tableRunFor(dated(d, 3))
+      if (run.kind !== 'run' || run.rule === undefined) throw new Error('[test setup] no rule lane')
+      return run.rule.lineEnds.map((l) => l.lastYear)
+    }
+    const line = { id: 'line-test', category: 'travel', label: 'Trips', annualAmountReal: 1_000, tier: 'discretionary', startYear: 0, endYear: 5 } as const
+    const base = DEV_SEEDS.dateguardrails
+    const both = { ...base, budget: [...(base.budget ?? []), line] }
+    const { laterStop } = later
+    expect(endOf({ ...both, laterStop: laterStop! }).at(-1)).toBe(base.startCalendarYear + 3 + 4 + 5)
+    expect(endOf(both).at(-1)).toBe(base.startCalendarYear + 3 + 5)
   })
 })
 

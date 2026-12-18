@@ -64,6 +64,12 @@ export interface TableInherited {
   readonly accountId?: string
 }
 
+/** The run's first retired year: the first year NOBODY works (the separate-stops build's U5), or undefined on the
+ *  all-retired route. `stopYear` is the first stop, the date's year; a page that counts retired years, or a budget, reads
+ *  this one instead. The two are one year where they stop together. */
+export const firstRetiredYear = (meta: Pick<TableMeta, 'route' | 'stopYear' | 'lastStopYear'>): number | undefined =>
+  meta.route === 'spine' ? undefined : (meta.lastStopYear ?? meta.stopYear)
+
 /** What the composer and the heading need beside the rows, all captured from the run's own compile. */
 export interface TableMeta {
   readonly sources: AccountSources
@@ -82,6 +88,9 @@ export interface TableMeta {
   readonly firstDeathHalfway?: number
   /** The date route: the calendar year work stops in this table's run. */
   readonly stopYear?: number
+  /** Beside `stopYear`, where one of them keeps working past it: the first year nobody works, read off the run's own
+   *  people. ABSENT where they stop together. Read through {@link firstRetiredYear}, never compared by hand. */
+  readonly lastStopYear?: number
   /** Beside `stopYear`: the answer's own stop (the band's, or the window top) or a what-if's stop-year lever
    *  (`buildTableBase`'s `stopFrom`), so the heading names a lever's year as the what-if's, never the answer's date. */
   readonly stopFrom?: 'answer' | 'lever'
@@ -517,6 +526,8 @@ export function tableRequestsOn(
   const ruleParams = base.params.spendingRule !== undefined ? { ...base.params, paths: 1 } : undefined
   const ruleOptions = (namedFuture: NamedFuture) => ({ namedFuture, ledgerRows: true, ledgerTrack: 'rule' as const })
   const ages = lastAges(steady, params.people)
+  // The last stop of anyone in the run, in years from its first: the run's own people, never the draft's answer (insight 132).
+  const lastStopOffset = Math.max(...params.people.map((p) => p.retirementAge - p.currentAge))
   const accumulation = params.overlay?.accumulation
   const state = params.overlay?.retirementState
   const saved = accumulation?.workingYearLeftOverSavedReal
@@ -545,6 +556,7 @@ export function tableRequestsOn(
         return t === undefined ? {} : { firstDeathHalfway: draft.startCalendarYear + t }
       })(),
       ...(base.stopOffsetYears !== undefined ? { stopYear: draft.startCalendarYear + base.stopOffsetYears, stopFrom: base.stopFrom ?? 'answer' } : {}),
+      ...(base.stopOffsetYears !== undefined && lastStopOffset > base.stopOffsetYears ? { lastStopYear: draft.startCalendarYear + lastStopOffset } : {}),
       stateTaxReading: workingYearStateTaxReading(draft),
       statePriced: state !== undefined && isPricedState(state),
       leftOverState,
@@ -573,7 +585,7 @@ export function tableRequestsOn(
                 : (draft.budget ?? []).flatMap((line) =>
                     line.endYear === undefined || line.everyYears !== undefined
                       ? []
-                      : [{ name: lineDisplayName(line), lastYear: draft.startCalendarYear + (base.stopOffsetYears ?? 0) + line.endYear }],
+                      : [{ name: lineDisplayName(line), lastYear: draft.startCalendarYear + (base.stopOffsetYears === undefined ? 0 : Math.max(base.stopOffsetYears, lastStopOffset)) + line.endYear }],
                   ),
             holdsStocks: ruleParams.stockWeight > 0,
             oneTimeYears: oneTimeYearsOf(ruleParams, ages),

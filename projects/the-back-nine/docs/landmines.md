@@ -683,6 +683,12 @@ reports `innerHeight` 862 (870 on the first step) against a 844 `visualViewport`
 - **(2026-09-08)** WebKit has no
 `navigator.storage.persist()` — record, never assert
 - **(2026-09-08)** taps and hovers land in VIEWPORT coordinates — on a 390-tall viewport scroll the target into view first
+- **(2026-12-17, b9-126)** a phone arm still has a MOUSE: the helpers' `click()`s park one where the last click landed, and
+  Chromium hovers it again 10 ms after a tap's own click (measured). A chart bar under it then takes the tooltip from the
+  tapped bar, whichever wins the race (U10's phone arm went red on CI and green on Windows). `hover()` the target before
+  its `tap()`, as a phone's pointer sits under the finger; never a wait, and never a park in the gutter (the pointer
+  leaving the bar hides its tooltip 500 ms later: Highcharts 13's `Series.onMouseOut`, the default `hideDelay`, read
+  in its source, not run)
 - **(2026-09-07/08)** `e2e/` is outside `tsconfig.json`'s include — nothing typechecks the specs,
 so every new audit field needs a non-vacuity pin. Ink px differ
 by rasterizer — 45.0 Windows / 42.0 Linux for the same glyphs (insight 118): pin structure by TEXT, floor ink

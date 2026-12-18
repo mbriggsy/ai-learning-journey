@@ -10535,6 +10535,11 @@ test.describe(`U10 · both curves on Odds by stop year on the phone (${PHONE.wid
     await assertOddsMarks(page, 'dateguardrails PHONE odds')
     const crown = page.locator('[data-chart="odds"] .highcharts-series-0 .b9-odds-crown')
     await crown.scrollIntoViewIfNeeded()
+    // A phone has no mouse, but the helpers' clicks leave this page one, parked where the last click landed, and Chromium
+    // hovers it again right after a tap (10 ms after the tap's click, measured): a bar under it takes the tooltip from the
+    // tapped one. On CI the menu's click parked it at 195,20, over 2030's essentials once the crown scrolled into view
+    // (b9-126). After a real tap the pointer is where the finger landed, so put it there first.
+    await crown.hover()
     await crown.tap()
     const tip = page.locator('[data-chart="odds"] .highcharts-tooltip')
     await expect(tip).toBeVisible()

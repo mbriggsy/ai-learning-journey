@@ -73,14 +73,19 @@ export function compactDollars(dollars: number): string {
 }
 
 /** `ruleClause`: R23's line (gap 9's U9), where the plan holds a spending style (the solve ranks on your plan with spending
- *  as entered, KTD10); the bars' footnotes' last line. */
-export function summaryView(snapshot: MemoryModelSnapshot, ruleClause: string | null = null): SummaryView {
+ *  as entered, KTD10); the bars' footnotes' last line. `saved`: the plan holds a saved strategy (the Strategies tab shows
+ *  its card), whose record carries none of the bars' figures, so with no strategy worked out the tab says it waits for it. */
+export function summaryView(snapshot: MemoryModelSnapshot, ruleClause: string | null, saved: boolean): SummaryView {
   const solve = snapshot.solve
-  if (solve.kind !== 'committed' || solve.payload.kind !== 'recommended') return { kind: 'waiting', words: copy.taxStratWaiting, action: copy.taxStratToStrategies }
+  // The saved strategy's words only where nothing was worked out in this visit, as `taxRunsGate` does: after a solve that
+  // recommends nothing, "once the Strategies tab works it out again" would be false.
+  const waiting: SummaryView = { kind: 'waiting', words: copy.taxStratWaiting, action: copy.taxStratToStrategies }
+  if (solve.kind !== 'committed') return saved ? { ...waiting, words: copy.taxStratWaitingSaved } : waiting
+  if (solve.payload.kind !== 'recommended') return waiting
   const healthcarePriced = spineMedicarePriced(snapshot.draft)
   const pricedState = pricedStateForRun(snapshot.draft)
   const view = recommendationView(solve, { pricedState, healthcarePriced, inheritedHeld: spineInheritedHeld(snapshot.draft) })
-  if (view.kind !== 'recommended') return { kind: 'waiting', words: copy.taxStratWaiting, action: copy.taxStratToStrategies }
+  if (view.kind !== 'recommended') return waiting
   if (view.bars === undefined) return { kind: 'words', words: view.grade.heroLine }
   const { hero, average } = heroWords(view, healthcarePriced)
   const speaksState = view.disclosures.some((d) => d.id === 'state-tax')

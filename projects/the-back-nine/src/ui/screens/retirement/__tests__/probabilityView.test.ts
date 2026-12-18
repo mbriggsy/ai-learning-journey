@@ -3744,6 +3744,8 @@ describe('Gap 9’s U9: R23’s lines on Probability', () => {
     const plain = reads(probabilityView(input(snap(DIP, dateAnswer(DIP, LIFESTYLE, LIFESTYLE, { offsetYears: 5, track: 'lifestyle' })), { chart: 'odds' })))
     expect(plain.odds!.notes).not.toContain(NOTE)
     expect(plain.odds!.labels.description).toBe(copy.oddsChartDescription)
+    // Neither chart draws the style's curve, so neither has a key line to lift above the plot on the phone.
+    expect([v.odds!.key, plain.odds!.key]).toEqual([undefined, undefined])
   })
 
   it('a plan dated only on the essentials (`datemixed` on Guardrails): no line beside a ring calls its count “with spending as entered”, and the odds line says only what is true of both series', () => {
@@ -3841,9 +3843,12 @@ describe('U10 · Odds by stop year draws the style’s own curve where the answe
       ['hero', 'hatch', `Odds without ${rule}`],
       ...(split ? [['floor', 'dots', 'Odds on the essentials alone']] : []),
     ])
-    // The note names each pattern and says which bars are without the style; R23's older line is gone.
-    const note = `Solid bars are your plan with your ${rule}; hatched bars are your plan without ${rule}${split ? `; dotted bars are the essentials alone, without ${rule}` : ''}.`
+    // The key line says only what the legend cannot: on three series that the essentials are without the style, and on
+    // every styled chart what a paler bar means; it is the chart's key (above the plot on the phone). R23's older line is gone.
+    const note = `${split ? `Dotted bars are the essentials alone, without ${rule}. ` : ''}Paler bars are below the line or don’t hold.`
     expect(v.odds!.notes).toContain(note)
+    expect(v.odds!.key).toBe(note)
+    expect(v.odds!.notes.some((n) => n.startsWith('Solid bars')), 'the legend names the series, so no line repeats it').toBe(false)
     expect(v.odds!.notes.some((n) => n.startsWith('Each bar is that stop year’s odds'))).toBe(false)
     expect(v.odds!.labels.description).toBe(`${copy.oddsChartDescription} ${note}`)
     // Every bar of each series prints its count; none says "10 of 10".

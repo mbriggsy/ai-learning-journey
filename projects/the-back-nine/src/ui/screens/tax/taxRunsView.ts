@@ -81,12 +81,15 @@ export type TaxRunsGate = { readonly kind: 'run' } | { readonly kind: 'words'; r
 
 /** Whether Comparison and Details run the two strategies year by year: only beside an ACTIVE Winner card. Anywhere
  *  else they say the Strategies tab's own words for that state, never a chart of "the recommended strategy" the
- *  Strategies tab does not stand behind: before a solve, the waiting words; the no-dollar register, the same-as-plan
+ *  Strategies tab does not stand behind: before a solve, the waiting words (on a plan holding a saved strategy, that its
+ *  figures wait for the Strategies tab to work it out again: the record keeps none); the no-dollar register, the same-as-plan
  *  words where the winner IS the plan (`noChange`) and the card's own hero line where it is not (a seed-B inversion,
  *  a delta that rounds to $0: the crowned plan differs, so "your plan as it stands" would be false); a payload the
  *  render guard refused (Q6), the Strategies tab's unavailable words. */
 export function taxRunsGate(strat: StrategiesView, payload: SolveRecommendation | null): TaxRunsGate {
-  if (payload === null || strat.kind !== 'solve') return { kind: 'words', words: copy.taxStratWaiting, toStrategies: true }
+  if (payload === null || strat.kind !== 'solve') {
+    return { kind: 'words', words: strat.kind === 'solve' && strat.record !== undefined ? copy.taxStratWaitingSaved : copy.taxStratWaiting, toStrategies: true }
+  }
   const w = strat.winner
   if (w?.mode === 'active') return { kind: 'run' }
   if (w !== undefined) return { kind: 'words', words: payload.noChange ? copy.taxStratSameAsPlan : w.hero, toStrategies: false }

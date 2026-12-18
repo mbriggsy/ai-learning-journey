@@ -9,6 +9,7 @@ import { recommendationView, type RecommendedView } from '../../../recommendatio
 import { armFigure, goalLeadPremiseHolds, heroWords, rankedList, strategiesView, DEFAULT_HEIR_BRACKET, type StrategiesInput, type StrategiesView, type WinnerView } from '../strategiesView'
 import { compactDollars, summaryView } from '../summaryView'
 import type { GradeResult } from '@engine/validation/gradeCalibration'
+import type { SolveRecommendation } from '@engine/solver/solve'
 import { armFor, committed, demotedGrade, grade, headlineAnswer, leaveMoreRec, payLessRec, record, snap } from './fixtures'
 
 /**
@@ -227,7 +228,7 @@ describe('Strategies: every state renders its copy, and no bars or list where th
     expect(w.average).toBeUndefined()
     expect(w.list).toBeUndefined()
     expect(w.chips).toEqual([])
-    expect(summaryView(snap(RETIRED, headlineAnswer(RETIRED), committed(p)))).toEqual({ kind: 'words', words: copy.recComposeAlready })
+    expect(summaryView(snap(RETIRED, headlineAnswer(RETIRED), committed(p)), null, false)).toEqual({ kind: 'words', words: copy.recComposeAlready })
   })
 
   it('a seed-B display inversion (the winner shows behind the baseline) routes to the same reassurance: no dollar, no list, no bars', () => {
@@ -239,7 +240,7 @@ describe('Strategies: every state renders its copy, and no bars or list where th
     const w = winnerOf(strategiesView(solved(q)))
     expect(w.mode).toBe('no-change')
     expect(w.list).toBeUndefined()
-    expect(summaryView(snap(RETIRED, headlineAnswer(RETIRED), committed(q))).kind).toBe('words')
+    expect(summaryView(snap(RETIRED, headlineAnswer(RETIRED), committed(q)), null, false).kind).toBe('words')
   })
 
   it('the surplus regime still renders the card (its copy is the hero’s)', () => {
@@ -288,7 +289,7 @@ describe('Strategies: every state renders its copy, and no bars or list where th
     const v = solveView(strategiesView(solved(payLessRec(), { picked: { goal: 'pay-less-tax', heirBracket: DEFAULT_HEIR_BRACKET } })))
     expect(v.winner!.hero).toBe(slots.taxStratHeroPayLessTax(formatDeltaDollar(15_000)))
     expect(v.disclosures.map((d) => d.id)).toContain('all-in-scope')
-    const s = summaryView(snap(RETIRED, headlineAnswer(RETIRED), committed(payLessRec())))
+    const s = summaryView(snap(RETIRED, headlineAnswer(RETIRED), committed(payLessRec())), null, false)
     if (s.kind !== 'bars') throw new Error(s.kind)
     expect(s.category).toBe(copy.taxStratMetricPayLessTax)
     expect(s.hero).toBe(v.winner!.hero)
@@ -300,8 +301,8 @@ describe('Strategies: every state renders its copy, and no bars or list where th
     const styled = solveView(strategiesView(solved(leaveMoreRec(), { ruleClause: line })))
     expect(styled.footnotes).toEqual([...plain.footnotes, line])
     expect(solveView(strategiesView(base({ ruleClause: line }))).footnotes, 'no Winner card, no record: no figure, no line').toEqual([copy.verdictStateUnpricedNote])
-    const s = summaryView(snap(RETIRED, headlineAnswer(RETIRED), committed(payLessRec())), line)
-    const s0 = summaryView(snap(RETIRED, headlineAnswer(RETIRED), committed(payLessRec())))
+    const s = summaryView(snap(RETIRED, headlineAnswer(RETIRED), committed(payLessRec())), line, false)
+    const s0 = summaryView(snap(RETIRED, headlineAnswer(RETIRED), committed(payLessRec())), null, false)
     if (s.kind !== 'bars' || s0.kind !== 'bars') throw new Error(s.kind)
     expect(s.footnotes).toEqual([...s0.footnotes, line])
   })
@@ -457,7 +458,7 @@ describe('Strategies: the record card and the working route', () => {
 describe('Summary reads the hero’s own statistic (insight 099)', () => {
   it('the bars are the winner’s and the baseline’s seed-B figures, printed as the ranked list prints them, and the hero is the Winner card’s', () => {
     const p = leaveMoreRec()
-    const s = summaryView(snap(RETIRED, headlineAnswer(RETIRED), committed(p)))
+    const s = summaryView(snap(RETIRED, headlineAnswer(RETIRED), committed(p)), null, false)
     if (s.kind !== 'bars') throw new Error(s.kind)
     expect(s.winner.statistic).toBe(p.winner.headlineStatisticB)
     expect(s.baseline.statistic).toBe(p.noActionBaseline.headlineStatisticB)
@@ -470,7 +471,7 @@ describe('Summary reads the hero’s own statistic (insight 099)', () => {
   })
 
   it('pay less tax draws the bars too, the recommendation’s the lower, under the goal’s own metric name', () => {
-    const s = summaryView(snap(RETIRED, headlineAnswer(RETIRED), committed(payLessRec())))
+    const s = summaryView(snap(RETIRED, headlineAnswer(RETIRED), committed(payLessRec())), null, false)
     if (s.kind !== 'bars') throw new Error(s.kind)
     expect(s.winner.statistic).toBeLessThan(s.baseline.statistic)
     expect(s.category).toBe(copy.taxStratMetricPayLessTax)
@@ -487,7 +488,7 @@ describe('Summary reads the hero’s own statistic (insight 099)', () => {
     const w = v.winner!
     expect(w.qualifier, 'the fixture must light the qualifier').toBeDefined()
     expect(w.skew, 'the fixture must light the skew line').toBeDefined()
-    const s = summaryView(snap(RETIRED, headlineAnswer(RETIRED), committed(q)))
+    const s = summaryView(snap(RETIRED, headlineAnswer(RETIRED), committed(q)), null, false)
     if (s.kind !== 'bars') throw new Error(s.kind)
     expect(s.qualifier).toBe(w.qualifier)
     expect(s.skew).toBe(w.skew)
@@ -495,7 +496,7 @@ describe('Summary reads the hero’s own statistic (insight 099)', () => {
     expect(s.footnotes).toEqual(v.disclosures.map((d) => d.text))
     // A priced state: no state-tax disclosure, so the state's own clause rides the footnote row.
     const nc = DEV_SEEDS.nc
-    const priced = summaryView(snap(nc, headlineAnswer(nc), committed(p)))
+    const priced = summaryView(snap(nc, headlineAnswer(nc), committed(p)), null, false)
     if (priced.kind !== 'bars') throw new Error(priced.kind)
     expect(priced.footnotes).not.toContain(copy.recDiscStateTax)
     expect(priced.footnotes.at(-1)).toBe(composeVerdictStateNote('NC', false))
@@ -506,11 +507,21 @@ describe('Summary reads the hero’s own statistic (insight 099)', () => {
     expect(compactDollars(4_950_000)).toBe('4.95mm')
     expect(compactDollars(625_400)).toBe('625k')
     expect(compactDollars(48_250)).toBe(formatDeltaDollar(48_250))
-    const s = summaryView(snap(RETIRED, headlineAnswer(RETIRED), committed(leaveMoreRec())))
+    const s = summaryView(snap(RETIRED, headlineAnswer(RETIRED), committed(leaveMoreRec())), null, false)
     expect(s.kind === 'bars' && s.winner.compactFigure).toBe(slots.taxStratValue(compactDollars(leaveMoreRec().winner.headlineStatisticB)))
   })
 
   it('before a solve: the words and a door to Strategies, no bars', () => {
-    expect(summaryView(snap(RETIRED, headlineAnswer(RETIRED)))).toEqual({ kind: 'waiting', words: copy.taxStratWaiting, action: copy.taxStratToStrategies })
+    expect(summaryView(snap(RETIRED, headlineAnswer(RETIRED)), null, false)).toEqual({ kind: 'waiting', words: copy.taxStratWaiting, action: copy.taxStratToStrategies })
+  })
+
+  it('a return with a saved strategy and none worked out in this visit: its figures wait for the Strategies tab, with the same door', () => {
+    expect(summaryView(snap(RETIRED, headlineAnswer(RETIRED)), null, true)).toEqual({ kind: 'waiting', words: copy.taxStratWaitingSaved, action: copy.taxStratToStrategies })
+    // A live solve draws the bars whether or not a record is saved.
+    expect(summaryView(snap(RETIRED, headlineAnswer(RETIRED), committed(payLessRec())), null, true).kind).toBe('bars')
+    // A solve worked out in this visit that recommends nothing: "once the Strategies tab works it out again" would be
+    // false (it just did), so the plain words, as `taxRunsGate` gives (only the payload's kind is read on this path).
+    const refused = { ...payLessRec(), kind: 'refused' } as unknown as SolveRecommendation
+    expect(summaryView(snap(RETIRED, headlineAnswer(RETIRED), committed(refused)), null, true)).toEqual({ kind: 'waiting', words: copy.taxStratWaiting, action: copy.taxStratToStrategies })
   })
 })

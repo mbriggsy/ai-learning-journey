@@ -1396,7 +1396,8 @@ async function walkSpendingRule(page: Page, outDir: string, key: string, w: Spen
 
   if (w.odds === true) {
     // Every walk that opens this chart is still working with its style read, so the style's own curve is drawn beside the
-    // plan without it (U10), and a plan with a budget draws the essentials' odds too: the note names each pattern.
+    // plan without it (U10), and a plan with a budget draws the essentials' odds too: the legend names each series, and
+    // the key line says the essentials are without the style and what a paler bar means.
     const oddsNote = slots.styledOddsNote(ruleName, (DEV_SEEDS as unknown as Record<string, { budget?: unknown } | undefined>)[key]?.budget !== undefined)
     const pickChart = async (from: string, to: string) => {
       await page.locator('main.result').getByRole('button', { name: from }).click()
@@ -1409,7 +1410,7 @@ async function walkSpendingRule(page: Page, outDir: string, key: string, w: Spen
       await page.waitForTimeout(800)
     }
     await pickChart(copy.probabilityChartRings, copy.probabilityChartOdds)
-    await captureProved(page, path.join(outDir, '11-probability-odds'), 'Odds by stop year: the style’s own curve solid, the plan without it hatched, the essentials dotted, each named in the note (U10)', [oddsNote])
+    await captureProved(page, path.join(outDir, '11-probability-odds'), 'Odds by stop year: the style’s own curve solid, the plan without it hatched, the essentials dotted, each named in the legend, the key line beside it (U10)', [oddsNote])
     if (w.seam === true && !phone) {
       await page.setViewportSize(SEAM_1088)
       await page.waitForTimeout(800)
@@ -1677,8 +1678,9 @@ async function saveCashFlowsCsv(page: Page, dir: string): Promise<string> {
 /**
  * Tax → Tax Strategies, each tab the page offers, one state a tab (`<first>-tax-<n>-<tab>`). Calibration proves R23's
  * line; on the other tabs the strategies form of the line is proved where `strategiesLine` says it is owed (a plan with a
- * saved strategy) and the tab draws more than its waiting words (`copy.taxStratWaiting`: Summary, Comparison and Details
- * fill in only once a Find has run in this session), and otherwise only recorded (`observed.r23`).
+ * saved strategy) and the tab draws more than its waiting words (`copy.taxStratWaiting`, or `copy.taxStratWaitingSaved` on a
+ * plan holding a saved strategy: Summary, Comparison and Details fill in only once a Find has run in this session), and
+ * otherwise only recorded (`observed.r23`).
  */
 async function walkTaxTabs(page: Page, outDir: string, first: number, rule: string, strategiesLine: boolean): Promise<void> {
   await showPage(page, hashOf('tax-strategies'), 'tax-strategies')
@@ -1694,8 +1696,11 @@ async function walkTaxTabs(page: Page, outDir: string, first: number, rule: stri
     }
     const dir = path.join(outDir, `${first}-tax-${i + 1}-${slugify(tab)}`)
     const calibration = tab === copy.taxStratTabCalibration
-    const waiting = (await page.locator('main.result').getByText(copy.taxStratWaiting, { exact: true }).count()) > 0
-    const owed = calibration ? [scopePlanLine(rule)] : waiting ? [copy.taxStratWaiting] : strategiesLine ? [strategies] : []
+    const waitingWords = [copy.taxStratWaiting, copy.taxStratWaitingSaved]
+    const shown = await Promise.all(waitingWords.map(async (w) => (await page.locator('main.result').getByText(w, { exact: true }).count()) > 0))
+    const waitingWord = waitingWords.find((_, i) => shown[i])
+    const waiting = waitingWord !== undefined
+    const owed = calibration ? [scopePlanLine(rule)] : waitingWord !== undefined ? [waitingWord] : strategiesLine ? [strategies] : []
     const r23 = (await page.locator('main.result').innerText()).replace(/[\s\u200b]+/g, ' ').includes(strategies.replace(/[\s\u200b]+/g, ' '))
     await captureProved(page, dir, `Tax Strategies → ${tab}${calibration ? ', R23’s line' : ''}`, [tab, ...owed], page.locator('main.result'), calibration ? undefined : { r23, waiting })
   }

@@ -39,9 +39,11 @@ export function OddsByStopYear(props: Omit<OddsChartInput, 'remPx' | 'narrow'>) 
   if (held.current === null || held.current.key !== key || held.current.labels !== props.labels) {
     held.current = { key, labels: props.labels, options: oddsByStopYearOptions({ ...props, remPx, narrow }) }
   }
-  // A new set of series (the style's own curve arriving or leaving, the essentials' track) builds a new chart: its container
-  // class and its legend's keys are the chart's own options, and an update in place is not trusted to carry them (insight
-  // 169: rebuild a Highcharts chart when its shape changes).
-  const shape = props.series.map((s) => s.id).join(' ')
+  // A new set of series (the style's own curve arriving or leaving, the essentials' track), or a width that moves the
+  // styled chart's legend above or below the plot, builds a new chart: its container class and its legend's keys and place
+  // are the chart's own options, and an update in place is not trusted to carry them (insight 169: rebuild a Highcharts
+  // chart when its shape changes).
+  const ids = props.series.map((s) => s.id)
+  const shape = ids.includes('style') ? `${ids.join(' ')} ${narrow ? 'narrow' : 'wide'}` : ids.join(' ')
   return <div ref={box}>{width === null ? null : <Chart key={shape} options={held.current.options} chartId="odds" className="b9-odds" />}</div>
 }

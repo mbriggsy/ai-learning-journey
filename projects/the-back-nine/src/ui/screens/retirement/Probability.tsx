@@ -569,6 +569,13 @@ export function ProbabilityPanel({ view, onPick, onPickCompared, onOpenPlanList,
               {view.odds.price}
             </p>
           ) : null}
+          {/* The chart's key line, where the style's curve is drawn: on the phone above the plot, beside the legend that
+              sits there too, since the bars run to about 2,000 px; past the phone it keeps its place among the notes. */}
+          {view.odds.key !== undefined ? (
+            <p className="text-label text-stone-600 wide:hidden" data-odds-key="">
+              {view.odds.key}
+            </p>
+          ) : null}
           {/* Years down the side, so every stop year and every label reads whole at the phone's width too: no sideways
               scroll inside the chart (`oddsByStopYearOptions.ts` has the layout's reasons). */}
           {/* The chart is this view's answer, so it names the R13 caveat as its description (the plan's 4.0 R13 rule), as
@@ -584,7 +591,7 @@ export function ProbabilityPanel({ view, onPick, onPickCompared, onOpenPlanList,
               notes (the date-seat council's item 4). */}
           {view.ruleDate !== undefined ? <RuleDateBlock rule={view.ruleDate} /> : null}
           {view.odds.notes.map((n) => (
-            <p key={n} className="text-label text-stone-600">
+            <p key={n} className={n === view.odds?.key ? 'hidden text-label text-stone-600 wide:block' : 'text-label text-stone-600'}>
               {n}
             </p>
           ))}

@@ -14,7 +14,7 @@ import type { RunRows } from '../../retirement/cashFlowsView'
 import type { SolveRecommendation } from '@engine/solver/solve'
 import { armBundle, COMPARISON_CHARTS, comparisonView, detailsView, taxBundles, taxRunsGate } from '../taxRunsView'
 import { DEFAULT_HEIR_BRACKET, strategiesView } from '../strategiesView'
-import { armFor, committed, grade, headlineAnswer, leaveMoreRec, snap } from './fixtures'
+import { armFor, committed, grade, headlineAnswer, leaveMoreRec, record, snap } from './fixtures'
 import { yieldEstimateFlags } from '../../../yieldEstimateFlag'
 
 /** The year the balances are as of, the clock every `applyBundle` host takes (the dev seeds' first year). */
@@ -135,6 +135,14 @@ describe('Comparison and Details run only beside an active Winner card', () => {
   it('before a solve: the waiting words and the door to Strategies', () => {
     const v = strategiesView({ snapshot: snap(RETIRED, answer), picked: { goal: 'leave-more', heirBracket: DEFAULT_HEIR_BRACKET }, save: { kind: 'none' }, readOnly: false, todayEpochDay: 20_400, wallCalendarYear: RETIRED.startCalendarYear, repick: false })
     expect(taxRunsGate(v, null)).toEqual({ kind: 'words', words: copy.taxStratWaiting, toStrategies: true })
+  })
+
+  it('a return with a saved strategy and none worked out in this visit: its figures wait for the Strategies tab, never "none found" beside its card', () => {
+    for (const current of [true, false]) {
+      const v = strategiesView({ snapshot: snap(RETIRED, answer), picked: { goal: 'leave-more', heirBracket: DEFAULT_HEIR_BRACKET }, save: { kind: 'none' }, record: record(current), readOnly: false, todayEpochDay: 20_400, wallCalendarYear: RETIRED.startCalendarYear, repick: false })
+      expect(v.kind === 'solve' && v.record !== undefined, '[test setup] the Strategies tab shows the saved card').toBe(true)
+      expect(taxRunsGate(v, null)).toEqual({ kind: 'words', words: copy.taxStratWaitingSaved, toStrategies: true })
+    }
   })
 })
 

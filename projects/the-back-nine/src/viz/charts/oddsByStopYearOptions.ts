@@ -23,13 +23,18 @@
  * - the on-track line is drawn at `barRung` (the curve's own `BAR_RUNG`, 8.5, the true midpoint between the highest
  *   failing count 8 and the lowest clearing count 9), so clearing reads by POSITION, never by hue;
  * - a dipped year (`isDip`) wears its worded mark in its printed label and a quieter, outlined bar;
- * - a year at the ceiling prints the composer's ceiling words ("better than 9 in 10"), never "10 of 10";
+ * - a year at the ceiling prints the composer's ceiling words ("better than 9 in 10"), never "10 of 10", and its bar
+ *   stands at 9 (`oddsBarLength`), the ring's ceiling arc and Stress Test's: a bar to the full 10 would read as certain.
+ *   It stands level with a "9 of 10" bar and reads higher by its words, the ring's own law;
  * - a crowned year's word sits on the curve's durable year (`isCrown`), never on the longest bar, and its bar carries a
  *   heavy outline as the second cue. On a plan read with its style the outlines of the crown and the dip win over a
  *   pattern's own (`ODDS_CLASSES.styled`, `chartTheme.css`).
- * The count axis runs linear from 0 with ticks below the ceiling only (no "10 of 10" tick: the headroom past 10 is the
- * "never certain" signal, as on the old ladder). Colour is never the only signal: each series' pattern and its name in
- * the legend, every bar's count printed, the crown worded.
+ * The count axis runs linear from 0 with ticks below the ceiling only (no "10 of 10" tick), and the plot runs on half a
+ * step past 10 with no bar in it. Colour is never the only signal: each series' pattern and its name in the legend, every
+ * bar's count printed, the crown worded.
+ *
+ * THE KEY, where the style's curve is drawn: the legend names each series; on a narrow chart it sits above the plot (on the
+ * phone the bars run to about 2,000 px, and a key after them is met last), on a wide one under it.
  */
 import type { Options, PointOptionsObject, SeriesColumnOptions } from 'highcharts/highcharts.src'
 import { chartWordsOptions, type ChartWords } from './chartA11y'
@@ -38,7 +43,8 @@ import { chartWordsOptions, type ChartWords } from './chartA11y'
 export interface OddsColumn {
   /** The calendar year you would stop (the row and its tick). */
   readonly year: number
-  /** The published X-of-10 count (`round(quantizedLowerBound·10)`), plotted as the bar's length. */
+  /** The published X-of-10 count (`round(quantizedLowerBound·10)`), plotted as the bar's length, a ceiling year's (10) at
+   *  9 ({@link oddsBarLength}). */
   readonly rung: number
   /** The bar's printed words on a narrow chart, one line each, top to bottom (the crown's word, the count, the dip's
    *  word, or the ceiling's words broken before the count), already worded. */
@@ -112,8 +118,13 @@ const patternClass = (p: OddsPattern): string | undefined => (p === 'hatch' ? OD
  *  tilted their words to fit). */
 export const ODDS_Y_TICKS = [0, 3, 5, 7] as const
 export const ODDS_Y_TICKS_NARROW = [0, 5] as const
-/** The plot's end on the count axis: a little past the ceiling (10), the "never certain" headroom. */
+/** The plot's end on the count axis: a little past the ceiling (10), where no bar reaches. */
 export const ODDS_AXIS_END = 10.5
+/** The longest a bar is drawn: the ring's ceiling arc (`CEILING_ARC`, `src/ui/ringReading.ts`), to which Stress Test's bars
+ *  stand too. A year at the ceiling (a count of 10, printed "better than 9 in 10") stops here, never at 10. */
+const ODDS_BAR_CEILING = 9
+/** A bar's drawn length: its count, a ceiling year's at {@link ODDS_BAR_CEILING}. */
+export const oddsBarLength = (rung: number): number => Math.min(rung, ODDS_BAR_CEILING)
 /** Below this chart width (in rem) the labels stack onto lines. */
 export const ODDS_NARROW_REM = 40
 
@@ -134,6 +145,8 @@ const POINT_PADDING = 0.06
 /** A legend key's size where the style's curve is drawn: wide enough to show each pattern's run (three diagonals, three
  *  dots across), as tall as a label line's type. */
 const LEGEND_KEY_REM = { width: 1.75, height: 0.875 } as const
+/** The chart's top spacing where the legend sits above the plot: the legend's own margin holds the line's word. */
+const LEGEND_ABOVE_SPACING_REM = 0.5
 
 /** The longest line, in characters, of a styled chart's tooltip: about 28 rem of the label face on a wide chart, about 17
  *  on a narrow one (the phone's chart is about 20 rem wide). A reader's larger font past that is wrapped again by
@@ -178,6 +191,8 @@ export function oddsByStopYearOptions({ series, barRung, labels, remPx, narrow }
   const years = [...new Set(series.flatMap((s) => s.columns.map((c) => c.year)))].sort((a, b) => a - b)
   const spoken = chartWordsOptions({ ...labels.words, description: labels.description })
   const styled = series.some((s) => s.id === 'style')
+  // The key above the plot: a styled chart on a narrow screen (THE KEY, above).
+  const keyAbove = styled && narrow
   const describeOf = (point: { options?: { custom?: unknown } }): string => {
     const custom = point.options?.custom as { describe?: string } | undefined
     return custom?.describe ?? ''
@@ -196,7 +211,7 @@ export function oddsByStopYearOptions({ series, barRung, labels, remPx, narrow }
       legendIndex: i,
       dataLabels: { enabled: false },
       data: s.columns.map(
-        (c): PointOptionsObject => ({ x: c.year, y: c.rung, className: columnClass(c), custom: { describe: c.describe } }),
+        (c): PointOptionsObject => ({ x: c.year, y: oddsBarLength(c.rung), className: columnClass(c), custom: { describe: c.describe } }),
       ),
     }),
   )
@@ -229,7 +244,7 @@ export function oddsByStopYearOptions({ series, barRung, labels, remPx, narrow }
         },
       },
       data: s.columns.map(
-        (c): PointOptionsObject => ({ x: c.year, y: ODDS_AXIS_END - c.rung, custom: { lines: c.lines, inline: c.inline } satisfies SpacerCustom }),
+        (c): PointOptionsObject => ({ x: c.year, y: ODDS_AXIS_END - oddsBarLength(c.rung), custom: { lines: c.lines, inline: c.inline } satisfies SpacerCustom }),
       ),
     }),
   )
@@ -240,8 +255,8 @@ export function oddsByStopYearOptions({ series, barRung, labels, remPx, narrow }
       ...(styled ? { className: ODDS_CLASSES.styled } : {}),
       height: oddsChartHeight(series, years.length, remPx, narrow),
       marginRight: Math.round(remPx * (narrow ? GUTTER_NARROW_REM : labels.wideCrown ? GUTTER_WIDE_REM.wideCrown : GUTTER_WIDE_REM.plain)),
-      // Room above the plot for the on-track line's word.
-      spacingTop: Math.round(remPx * 2),
+      // Room above the plot for the on-track line's word; with the key above the plot, the legend's margin holds it.
+      spacingTop: Math.round(remPx * (keyAbove ? LEGEND_ABOVE_SPACING_REM : 2)),
     },
     title: { text: undefined },
     lang: spoken.lang,
@@ -252,7 +267,9 @@ export function oddsByStopYearOptions({ series, barRung, labels, remPx, narrow }
     legend: {
       enabled: series.length > 1,
       align: 'center',
-      verticalAlign: 'bottom',
+      verticalAlign: keyAbove ? 'top' : 'bottom',
+      // Above the plot, the gap down to it holds the on-track line's word.
+      ...(keyAbove ? { margin: Math.round(remPx * 2) } : {}),
       // Where the style's curve is drawn the legend tells three patterns apart, so each key is a wide bar: the default round
       // key showed two dots of the essentials' pattern and read as a face. Sized in rem, as every size here is.
       ...(styled ? { squareSymbol: false, symbolWidth: Math.round(remPx * LEGEND_KEY_REM.width), symbolHeight: Math.round(remPx * LEGEND_KEY_REM.height), symbolRadius: 2 } : {}),

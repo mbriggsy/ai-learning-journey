@@ -370,6 +370,9 @@ export interface OddsChartView {
   /** The lines under the chart: the no-date explanation, the window-edge tell, the dip note, the plan caveat, what the
    *  bars are where the plan holds a spending style, the aged balances clause. */
   readonly notes: readonly string[]
+  /** Where the style's curve is drawn, the chart's key line (one of {@link notes}): on the phone it is printed above the
+   *  plot, with the legend, in place of its place among the notes (`Probability.tsx`). */
+  readonly key?: string
   readonly labels: {
     readonly wideCrown: boolean
     readonly barLabel: string
@@ -3195,6 +3198,7 @@ export function oddsChartView(
     ...(tag !== undefined ? { tag } : {}),
     ...(price !== null ? { price } : {}),
     notes,
+    ...(working !== null && note !== null ? { key: note } : {}),
     labels: note === null ? ODDS_LABELS : oddsLabelsFor(note),
   }
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Options, SeriesColumnOptions } from 'highcharts/highcharts.src'
-import { ODDS_CLASSES, oddsByStopYearOptions, type OddsColumn, type OddsLabels, type OddsPattern, type OddsSeries } from '../oddsByStopYearOptions'
+import { ODDS_AXIS_END, ODDS_CLASSES, oddsByStopYearOptions, type OddsColumn, type OddsLabels, type OddsPattern, type OddsSeries } from '../oddsByStopYearOptions'
 
 /**
  * Odds by stop year's options (U10): each series' pattern reaches the chart as its class, the style's curve leads, and only
@@ -20,7 +20,7 @@ const LABELS: OddsLabels = {
 const column = (year: number, rung: number): OddsColumn => ({ year, rung, lines: [`${rung}`], inline: `${rung}`, describe: `${year}`, isCrown: false, isDip: false, clears: rung >= 9 })
 const series = (id: OddsSeries['id'], pattern: OddsPattern): OddsSeries => ({ id, name: id, pattern, columns: [column(2030, 8), column(2031, 9)] })
 
-const optionsOf = (s: readonly OddsSeries[]) => oddsByStopYearOptions({ series: s, barRung: 8.5, labels: LABELS, remPx: 16, narrow: false })
+const optionsOf = (s: readonly OddsSeries[], narrow = false) => oddsByStopYearOptions({ series: s, barRung: 8.5, labels: LABELS, remPx: 16, narrow })
 const bars = (o: Options) => (o.series as SeriesColumnOptions[]).filter((x) => x.className !== ODDS_CLASSES.spacer)
 
 describe('Odds by stop year: patterns, the order, and what only the style’s curve brings', () => {
@@ -42,6 +42,26 @@ describe('Odds by stop year: patterns, the order, and what only the style’s cu
     for (const plain of [optionsOf([series('hero', 'solid'), series('floor', 'hatch')]), optionsOf([series('hero', 'solid')])]) {
       expect(plain.chart).not.toHaveProperty('className')
       expect(Object.keys(plain.legend ?? {})).toEqual(['enabled', 'align', 'verticalAlign'])
+    }
+  })
+
+  it('a year at the ceiling (a count of 10) is drawn at 9, the ring’s ceiling, level with a 9; its words still at the plot’s end', () => {
+    const s: OddsSeries = { id: 'hero', name: 'hero', pattern: 'solid', columns: [column(2030, 8), column(2031, 9), column(2032, 10)] }
+    const all = optionsOf([s]).series as SeriesColumnOptions[]
+    const ys = (id: string) => (all.find((x) => x.id === id)!.data as { y: number }[]).map((d) => d.y)
+    expect(ys('odds-hero')).toEqual([8, 9, 9])
+    // Each bar's spacer runs from its end to the plot's end, so every label sits in one column.
+    expect(ys('odds-hero-words')).toEqual([ODDS_AXIS_END - 8, ODDS_AXIS_END - 9, ODDS_AXIS_END - 9])
+  })
+
+  it('the key above the plot on a narrow styled chart, the line’s word in the gap under it; under the plot everywhere else', () => {
+    const styled = [series('style', 'solid'), series('hero', 'hatch')]
+    expect(optionsOf(styled, true).legend).toMatchObject({ verticalAlign: 'top', margin: 32 })
+    expect(optionsOf(styled, true).chart?.spacingTop).toBe(8)
+    for (const o of [optionsOf(styled), optionsOf([series('hero', 'solid'), series('floor', 'hatch')], true)]) {
+      expect(o.legend?.verticalAlign).toBe('bottom')
+      expect(o.legend).not.toHaveProperty('margin')
+      expect(o.chart?.spacingTop).toBe(32)
     }
   })
 })

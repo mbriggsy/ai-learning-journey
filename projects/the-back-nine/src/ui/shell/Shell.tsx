@@ -1623,7 +1623,7 @@ export default function Shell({
     const toStrategies = () => setTaxTab('strategies')
     const summary =
       taxTab === 'summary' ? (
-        <SummaryPanel view={summaryView(snapshot, strategiesRuleScope(snapshot.answer))} caveat={taxCaveat} onStrategies={toStrategies} />
+        <SummaryPanel view={summaryView(snapshot, strategiesRuleScope(snapshot.answer), strat.record !== undefined)} caveat={taxCaveat} onStrategies={toStrategies} />
       ) : null
     if (taxTab !== 'comparison' && taxTab !== 'details') return { summary, comparison: null, details: null }
     // Nothing to run year by year unless the Strategies tab shows an active Winner card: its own words instead.

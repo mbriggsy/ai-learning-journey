@@ -3990,6 +3990,10 @@ export const copy = {
   taxStratMetricPayLessTaxUnpriced: 'Lifetime income tax',
   taxStratListCaption: 'The recommended strategy, the runner-up and your plan today, each with its average across futures.',
   taxStratWaiting: 'This view fills in once the Strategies tab has found a strategy.',
+  /** The same tabs on a plan that holds a saved strategy with none worked out in this visit: the saved record keeps no
+   *  figures (no remembered dollars, `SavedRecommendationV3`), so the tabs wait for the Strategies tab to work it out again,
+   *  and never say that no strategy has been found beside the saved one's card. */
+  taxStratWaitingSaved: 'Your saved strategy’s figures fill in here once the Strategies tab works it out again.',
   taxStratToStrategies: 'Go to Strategies',
   taxStratSameAsPlan: 'The recommended strategy is your plan as it stands, so there is nothing to compare year by year.',
   taxStratSummaryTitle: 'Summary of the recommendation',
@@ -10355,10 +10359,12 @@ export const slots = {
             : ' — below the line'
     return `Stopping in ${year} ${side} ${rule}: ${odds}${tail}.`
   },
-  /** The note under that chart and its spoken description (U10, R23): each pattern named, so a bar is never told apart by
-   *  its colour, and which bars are without the style. `essentials`: the essentials' series is drawn too. */
+  /** That chart's key line, in its notes and its spoken description, saying only what the legend cannot (the legend names
+   *  each series): where the essentials are drawn too (`essentials`), that they are without the style; and once, what a
+   *  paler bar means. A bar is paler below the line, and paler where it clears the line but the later years don't hold
+   *  (`chartTheme.css`), so the line names both. */
   styledOddsNote: (rule: string, essentials: boolean): string =>
-    `Solid bars are your plan with your ${rule}; hatched bars are your plan without ${rule}${essentials ? `; dotted bars are the essentials alone, without ${rule}` : ''}.`,
+    `${essentials ? `Dotted bars are the essentials alone, without ${rule}. ` : ''}Paler bars are below the line or don’t hold.`,
   // --- Retirement → Analysis → Confidence (Act 6 · RC7; `confidenceView.ts`). `n` is a whole count from 1 to 99 (the
   // kinds outside it have their own words: fewer than 1 (none reads so too), more than 99, every). `plural` follows the
   // share's own noun ("about 6 in 100 futures have", "every future has"). ---

@@ -700,7 +700,7 @@ test.describe(`RC4 · the home and Probability at his window (${REAL.width}×${R
     expect(Math.min(...ticks), 'no passed stop year is plotted').toBeGreaterThanOrEqual(pinnedYear(page))
   })
 
-  test('?vault=rec: Snapshot’s "Try it in the plan" opens Probability with Recommended on the left; Tax Strategies carries the record card', async ({ page }) => {
+  test('?vault=rec: Snapshot’s "Try it in the plan" opens Probability with Recommended on the left; Tax Strategies carries the record card, and its Summary, Comparison and Details say the saved strategy’s figures wait for it, never that none was found', async ({ page }) => {
     test.setTimeout(FINAL_TIER_MS + 90_000)
     await gotoVaultFinal(page, 'rec')
     await expect(page.locator('main.result[data-shell-screen="snapshot"]')).toBeAttached({ timeout: 30_000 })
@@ -712,6 +712,13 @@ test.describe(`RC4 · the home and Probability at his window (${REAL.width}×${R
     await expect(page.locator('[data-half="alternative"] [data-ring-half]'), 'the recommendation’s side drew its ring').toBeVisible({ timeout: 60_000 })
     await page.getByRole('navigation', { name: copy.shellModulesLabel }).getByRole('link', { name: copy.shellModuleTax, exact: true }).click()
     await expect(page.locator('main.result[data-shell-screen="tax-strategies"] [data-record]'), 'the record card on Tax Strategies').toBeVisible()
+    // No strategy has been worked out in this visit, and the record keeps no figures: each tab says so, with its door.
+    for (const tab of [copy.taxStratTabSummary, copy.taxStratTabComparison, copy.taxStratTabDetails]) {
+      await page.getByRole('tab', { name: tab }).click()
+      await expect(page.locator('main.result').getByText(copy.taxStratWaitingSaved, { exact: true }), `${tab}: the saved strategy’s words`).toBeVisible()
+      await expect(page.locator('main.result').getByText(copy.taxStratWaiting, { exact: true }), `${tab}: never “has found a strategy”`).toHaveCount(0)
+      await expect(page.locator('main.result').getByRole('button', { name: copy.taxStratToStrategies }), `${tab}: the door to Strategies`).toBeVisible()
+    }
   })
 })
 
@@ -10407,8 +10414,9 @@ test.describe(`Gap 9's U9 · R23's line at his window (${REAL.width}×${REAL.hei
     await toProbability(page, 'dateguardrails')
     await openOdds(page)
     // U10: the style's own curve leads, its date yours; the plan without it marks the date as entered; the essentials have
-    // their own date, so all three series are drawn and the note names each pattern and which bars are without the style.
-    await assertRuleLineShown(page, page.locator('main.result').getByText(slots.styledOddsNote(copy.spendStyleGuardrails, true), { exact: true }), 'dateguardrails odds notes')
+    // their own date, so all three series are drawn, and the key line under the chart says the essentials are without the
+    // style and what a paler bar means (its phone copy above the plot is hidden here).
+    await assertRuleLineShown(page, page.locator('main.result').getByText(slots.styledOddsNote(copy.spendStyleGuardrails, true), { exact: true }).filter({ visible: true }), 'dateguardrails odds notes')
     const printed = (await page.locator('[data-chart="odds"] .highcharts-data-label').allTextContents()).map((t) => t.trim())
     expect(printed.filter((t) => t.startsWith(copy.ladderCrownEntered)), 'the plan without the style marks the date as entered, whole').toEqual([`${copy.ladderCrownEntered} · 9 of 10`])
     expect(printed.filter((t) => t.startsWith(copy.ladderCrownLabel)), 'one year is yours, the style’s').toEqual([`${copy.ladderCrownLabel} · 9 of 10`])
@@ -10434,8 +10442,10 @@ test.describe(`Gap 9's U9 · R23's line at his window (${REAL.width}×${REAL.hei
 // On `dateguardrails` (Guardrails dated 2033, without it 2035, the essentials alone 2028): the style's curve leads, solid,
 // "Your date" on 2033 alone; the plan without it hatched with "Date as entered" on 2035; the essentials dotted. Every word
 // and mark audited at his window and on the phone with all three series; each of the style's bars says its own year and,
-// the date's own, the price printed under the lead; the tooltip wraps inside the chart. And the grayscale look, measured:
-// the three patterns told apart in luminance alone (`oddsPatternFailures`), planted once with two patterns made the same.
+// the date's own, the price printed under the lead; the tooltip wraps inside the chart. The essentials' ceiling years
+// ("better than 9 in 10") stand level with a 9, never to 10. The key (the legend and the key line) sits under the plot at his
+// window and above it on the phone. And the grayscale look, measured: the three patterns told apart in luminance alone
+// (`oddsPatternFailures`), planted once with two patterns made the same.
 const U10_LEGEND = [slots.oddsSeriesWith(copy.spendStyleGuardrails), slots.oddsSeriesWithout(copy.spendStyleGuardrails), copy.oddsSeriesFloorAlone]
 
 /** The odds chart's tooltip inside the chart's width. Highcharts sets a box that meets the chart's edge 2 px past it, its own
@@ -10449,10 +10459,30 @@ async function assertTipInside(page: Page): Promise<void> {
 /** The style's bars' spoken words, top to bottom (series 0, the solid one). */
 const styleBarWords = (page: Page) => page.locator('[data-chart="odds"] .highcharts-series-0 .highcharts-point').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label') ?? ''))
 
+/** Where the odds chart's key sits (page y, px): the legend, the plot, the on-track line's word, and the key line's two
+ *  copies, the one above the frame (`[data-odds-key]`, the phone's) and the one among the notes, each with whether it shows. */
+async function oddsKeyPlace(page: Page, note: string) {
+  return page.evaluate((note) => {
+    const y = (el: Element | null) => (el === null ? null : { top: el.getBoundingClientRect().top + scrollY, bottom: el.getBoundingClientRect().bottom + scrollY })
+    const shown = (el: Element | null) => el !== null && getComputedStyle(el).display !== 'none'
+    const chart = document.querySelector('[data-chart="odds"]')!
+    const above = document.querySelector('[data-odds-key]')
+    const among = [...document.querySelectorAll('[data-odds-chart] > p:not([data-odds-key])')].find((p) => p.textContent === note) ?? null
+    return {
+      legend: y(chart.querySelector('.highcharts-legend')),
+      plot: y(chart.querySelector('.highcharts-plot-background')),
+      lineWord: y(chart.querySelector('.highcharts-plot-line-label')),
+      frame: y(document.querySelector('[data-odds-frame]')),
+      above: { text: above?.textContent ?? null, shown: shown(above), at: y(above) },
+      among: { shown: shown(among), at: y(among) },
+    }
+  }, note)
+}
+
 test.describe(`U10 · both curves on Odds by stop year at his window (${REAL.width}×${REAL.height} @ ${REAL_DPR}dpr)`, () => {
   test.use({ viewport: REAL, deviceScaleFactor: REAL_DPR })
 
-  test('?seed=dateguardrails: three series, each named; one bar says “Your date”, at 2033; every word and mark audited; each of the style’s bars says its year, the date’s own the price under the lead; the tooltip wraps inside the chart', async ({ page }) => {
+  test('?seed=dateguardrails: three series, each named; one bar says “Your date”, at 2033; every word and mark audited; the ceiling years level with a 9; the key under the plot; each of the style’s bars says its year, the date’s own the price under the lead; the tooltip wraps inside the chart', async ({ page }) => {
     test.setTimeout(STYLED_DATE_FINAL_MS + 120_000)
     await enterStyledDateProbability(page, 'dateguardrails')
     const leadPrice = (await page.locator('[data-intro-price] > span:not([aria-hidden="true"])').first().innerText()).trim()
@@ -10468,6 +10498,23 @@ test.describe(`U10 · both curves on Odds by stop year at his window (${REAL.wid
     const floor = await hcFloorPx(page)
     assertHcText(await hcAudit(page, '[data-chart="odds"]', '[data-odds-chart]'), floor, { texts: [copy.ladderBarLabel, ...U10_LEGEND, `${copy.ladderCrownLabel} · 9 of 10`, `${copy.ladderCrownEntered} · 9 of 10`], counts: { 'data-label': 33, 'axis-label': 15, 'legend-item': 3 } }, 'dateguardrails REAL odds')
     await assertOddsMarks(page, 'dateguardrails REAL odds')
+    // The essentials' ceiling years (2030 on, "better than 9 in 10") stand level with the 9 of 10 crown, never past it to 10.
+    const ends = await page.locator('[data-chart="odds"] .highcharts-series-group .highcharts-series:not(.b9-odds-spacer) .highcharts-point').evaluateAll((els) =>
+      els.map((e) => ({ right: e.getBoundingClientRect().right, crown: e.classList.contains('b9-odds-crown'), words: e.getAttribute('aria-label') ?? '' })),
+    )
+    const nine = ends.find((e) => e.crown)!.right
+    const ceiling = ends.filter((e) => /better than 9 in 10/.test(e.words))
+    expect(ceiling.length, '[test setup] the essentials have ceiling years').toBeGreaterThan(0)
+    for (const e of ceiling) expect(Math.abs(e.right - nine), `a ceiling bar ends level with a 9: ${e.words.slice(0, 40)}`).toBeLessThanOrEqual(0.5)
+    expect(Math.max(...ends.map((e) => e.right)), 'no bar runs past 9').toBeLessThanOrEqual(nine + 0.5)
+    // The key: the legend under the plot, the key line among the notes under the chart, its phone copy hidden; no line
+    // repeats the legend's names.
+    const note = slots.styledOddsNote(copy.spendStyleGuardrails, true)
+    const key = await oddsKeyPlace(page, note)
+    expect(key.legend!.top, 'the legend under the plot').toBeGreaterThan(key.plot!.bottom)
+    expect([key.above.text, key.above.shown, key.among.shown], 'the key line among the notes').toEqual([note, false, true])
+    expect(key.among.at!.top, 'the key line under the chart').toBeGreaterThan(key.frame!.bottom)
+    await expect(page.locator('[data-odds-chart]').getByText(/^Solid bars/)).toHaveCount(0)
     // Each of the style's bars says its own year with the style; the date's own repeats the price under the lead, and no
     // other year's bar carries that price.
     const words = await styleBarWords(page)
@@ -10520,7 +10567,7 @@ test.describe(`U10 · both curves on Odds by stop year at his window (${REAL.wid
 test.describe(`U10 · both curves on Odds by stop year on the phone (${PHONE.width}×${PHONE.height} @ ${PHONE_DPR}dpr)`, () => {
   test.use({ viewport: PHONE, deviceScaleFactor: PHONE_DPR, isMobile: true, hasTouch: true })
 
-  test('?seed=dateguardrails: every word and mark of the three series whole, one bar says “Your date”, the legend unpaged, nothing sideways; a tapped bar’s words wrap inside the chart', async ({ page }) => {
+  test('?seed=dateguardrails: every word and mark of the three series whole, one bar says “Your date”, the legend unpaged and the key above the plot, nothing sideways; a tapped bar’s words wrap inside the chart', async ({ page }) => {
     test.setTimeout(STYLED_DATE_FINAL_MS + 120_000)
     await enterStyledDateProbability(page, 'dateguardrails')
     await openOdds(page)
@@ -10533,6 +10580,14 @@ test.describe(`U10 · both curves on Odds by stop year on the phone (${PHONE.wid
     const failures = hcTextFailures(await hcAudit(page, '[data-chart="odds"]', '[data-odds-chart]'), floor, { texts: [copy.ladderBarLabel, ...U10_LEGEND], counts: { 'data-label': 33, 'legend-item': 3 } })
     expect(failures, 'dateguardrails PHONE odds: the chart’s text').toEqual([])
     await assertOddsMarks(page, 'dateguardrails PHONE odds')
+    // The key above the plot, not after about 2,000 px of bars: the key line over the frame, the legend over the plot with
+    // the on-track line's word between them; the key line's copy among the notes hidden.
+    const note = slots.styledOddsNote(copy.spendStyleGuardrails, true)
+    const key = await oddsKeyPlace(page, note)
+    expect([key.above.text, key.above.shown, key.among.shown], 'the key line above the plot').toEqual([note, true, false])
+    expect(key.above.at!.bottom, 'the key line over the chart').toBeLessThanOrEqual(key.frame!.top)
+    expect(key.legend!.bottom, 'the legend over the line’s word').toBeLessThanOrEqual(key.lineWord!.top)
+    expect(key.lineWord!.bottom, 'the line’s word over the plot').toBeLessThanOrEqual(key.plot!.top)
     const crown = page.locator('[data-chart="odds"] .highcharts-series-0 .b9-odds-crown')
     await crown.scrollIntoViewIfNeeded()
     // A phone has no mouse, but the helpers' clicks leave this page one, parked where the last click landed, and Chromium

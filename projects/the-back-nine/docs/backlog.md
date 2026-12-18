@@ -1,6 +1,6 @@
 # The Back Nine — Open Backlog
 
-> The complete open register *(this header is GATED — `pnpm verify:doc-stats` reds when its numbers disagree with the body below or when any other doc re-types the count)*: **394 open items** (534 entries, 140 closed and kept as records; two entries are half-closed and counted open — the runner-up, and the unwitnessable household whose mechanism shipped while its sentence stays open) consolidated
+> The complete open register *(this header is GATED — `pnpm verify:doc-stats` reds when its numbers disagree with the body below or when any other doc re-types the count)*: **395 open items** (535 entries, 140 closed and kept as records; two entries are half-closed and counted open — the runner-up, and the unwitnessable household whose mechanism shipped while its sentence stays open) consolidated
 > from **136 raw obligations** (a source audit of the shipped code + a salvage sweep of the 246 KB
 > `TODO.md` archive it replaced). Every raw obligation is accounted for — the `ids` on each entry are its
 > provenance.
@@ -6339,6 +6339,16 @@ tenth there (`health`'s full solve 56 → 62 minutes beside five others).
 - **Why not built.** F3 found no engine-held share for it (`b9-126-u11\builder-F3.txt`), so by the ruling none was built.
 - **Prescription.** Find or add the one engine-held share the ruling asks for; then add it to the like-for-like form on the pair and measure the pair's frame at 1440×731, at 390 and on ubuntu. `/council` only if the words fork.
 - ⚑ NEGATIVE: never a share worked out on the screen from two printed dollars (section P: only an engine-held share joins), and it joins the form; it never replaces the nested count or its years.
+
+### Fact 1's above-plan sentence where the typical share is under 100%
+
+`S` · **pilot** (`/council`, then the words) · filed 2026-12-18 (b9-128) by U12 round 1's flatter seat and its adversary (`b9-128-u12\flatter\findings.txt` [1], `adversary\verdicts.txt` [1], `chair-merged.md`'s COUNCIL Q1, in the session folders) · **Tier 1** (held: since `8ce3f09ce` the case prints nothing; what it should say is a council's)
+
+- **The gap.** Council P built the above-plan sentence (`slots.probabilityRuleFactAbove`, `fab85558c`) on one condition: back to council if it would read "more than 99 in 100" or "every future" on a plan whose typical share is under 100% (`docs/decisions/spending-rule-council-u11-read.md`, section P). F3's 14-household probe ran no typed start; five do fire it, each with Guardrails at its defaults: `budgetguardrails~G6` (7 / 7 with and without, typically 13 years above, typical share 94.67%, printed "95%"), `~G7` (5 / 7, 18 years, 87%), `~G8` (4 / 7, 17 years, 36.7%, not printed), `healthgap~G8` (3 / 6, 26 years, 28.4%, not printed), `borderline~G8` (5 / 7, 17 years, 38.9%, not printed). The mechanism is council P's attack 5: a typed start scales spending by the typed rate over the plan's own (`src/engine/spendingRule.ts`), so the first year runs above the plan in every future.
+- **Held (`8ce3f09ce`).** `aboveOf` (`src/ui/screens/retirement/probabilityView.ts`) prints no sentence where the share reads "more than 99 in 100" or "every future" and the raw drift ratio is under 1 or absent; fact 1 ends as before F3. Controls that still print: `budgetguardrails` (about 17 in 100, 10 years, 85%), `~G5` (about 51 in 100, 12 years, 89%), `surplus~G5` (every future, 26 years, 161%), `healthgap~G6` (about 73 in 100, 28 years, 77%).
+- **Direction.** Rosy where it printed: "every future has a year that spends more than your plan" beside a typical share under 100% reads as a plan that runs above its spending.
+- **Prescription.** `/council`: what fact 1 says about years above the plan on such a plan, and where: nothing (the hold), or a ruled form that says the typed start puts the first year above the plan in every future; and whether the gate stays at "more than 99 or every" or reaches the typed-start "about" counts too. The chair's optional second question for the same sitting: whether two settings of one style on the working pair take council P's like-for-like form (`dateguardrails` at 2033 beside Guardrails at 8%). Figures: `b9-128-u12\flatter\adversary\out-p1.txt`.
+- ⚑ NEGATIVE: never a stand-in sentence in the held case before a council rules; never the old "every future" form beside a typical share under 100%.
 
 ## Tier 2 — what breaks on someone else’s device or household
 

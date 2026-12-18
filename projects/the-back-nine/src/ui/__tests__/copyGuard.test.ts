@@ -464,7 +464,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     }
     expect(copy.oopHelpWorkingBudget, 'no unconditional "added on top" on the date route').not.toMatch(/Premiums are added on top by the tool/)
     expect(copy.oopHelpWorkingBudget.startsWith(working.slice(0, working.indexOf('Out-of-pocket costs should'))), 'the working premiums sentence is shared').toBe(true)
-    expect(working, 'working-year premiums have a home').toMatch(/Premiums paid while either of you still works belong in what a working year costs/)
+    expect(working, 'working-year premiums have a home').toMatch(/The premiums you pay today belong in what a working year costs/)
     expect(working, 'the stopped member’s Medicare is the tool’s').toMatch(/If one of you has already stopped and is on Medicare, the tool adds that person’s Medicare premiums too/)
     // The survivor-ratio help names the held-whole medical and claims nothing about "the rest" (a
     // budget's sticky lines do not take the share either).
@@ -1609,7 +1609,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     oddsCeilingLines: slots.oddsCeilingLines().join(' '),
     snapshotRingLastStop: slots.snapshotRingLastStop('Sam', 2033),
     stillHeldAtRunOut: [slots.stillHeldAtRunOut('600,000'), slots.stillHeldAtRunOut('600,000', 'Your plan')].join(' '),
-    cashFlowsBetweenStops: [slots.cashFlowsBetweenStops(2031, 2032, ['28,000', '30,000'], ['8,000', '8,000']), slots.cashFlowsBetweenStops(2031, 2031, ['90,000', '90,000'], ['0', '0'])].join(' '),
+    cashFlowsBetweenStops: [slots.cashFlowsBetweenStops(2031, 2032, ['28,000', '30,000'], ['8,000', '8,000'], true), slots.cashFlowsBetweenStops(2031, 2031, ['90,000', '90,000'], ['0', '0'], false)].join(' '),
     staleLaterStop: `${slots.staleLaterStop('Sam', 4, '20,000')} ${slots.staleLaterStop('Alex', 1, null)}`,
     staleAgedBalances: slots.staleAgedBalances(2025),
     probabilityDateOdds: slots.probabilityDateOdds('about 9 of 10 odds'),

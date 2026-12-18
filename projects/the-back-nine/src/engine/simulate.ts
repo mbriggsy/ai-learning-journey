@@ -1857,14 +1857,16 @@ export function validateParams(params: SimulationParams): string | null {
         return 'accumulation requires a non-zero starting balance — enter at least one account balance'
       // §6 empty-overlap (run-level conservative arm; the overlay throw is the per-path mirror): a
       // priced ACA year (finite enrolled > 0, any person pre-65 that year — entered ages, the
-      // all-alive conservative reading) carrying ANY entered contribution is incoherent v1 input —
-      // contributions occupy working years, ACA pricing the retired pre-65 window (R31 + R33).
+      // all-alive conservative reading) carrying ANY entered contribution is incoherent input where nobody works.
+      // A year someone works may carry both since the separate-stops build's U6 (a later job that goes on saving and
+      // gives no cover for both): the discount's income holds the pay after its own pre-tax deposits.
       if (o.healthcareEnabled) {
         const enrolled = o.enrolledPremium ?? []
         for (let t = 0; t < enrolled.length; t++) {
           const e = enrolled[t]
           if (e === undefined || !Number.isFinite(e) || e <= 0) continue
           if (!params.people.some((pp) => pp.currentAge + t < 65)) continue
+          if (params.people.some((pp) => t < pp.retirementAge - pp.currentAge)) continue
           const anyContribution = acc.contributionsByPerson.some((pc) =>
             [pc.taxable, pc.pretax, pc.roth, pc.hsa, pc.employerMatch].some((s) => (s?.[t] ?? 0) > 0),
           )
@@ -1985,12 +1987,11 @@ export function validateParams(params: SimulationParams): string | null {
       // MagiComponents has no wage term) — wage-blind in BOTH directions, OPTIMISTIC in the subsidy
       // band (wages shrink the net withdrawal → computed MAGI ≈ withdrawals only → phantom near-max
       // PTC → understated cost), conservative only below the 100%-FPL floor — so the year is
-      // UNPRICEABLE, not one-directionally boundable: rejection beats disclosure. Unreachable in both
-      // v1 routes by construction (healthcareStreams zeroes premiums while anyone works; an
-      // all-retired household has no bridge years) — this guards a direct caller / the deferred
-      // per-person-asymmetry feature (whose retired-on-ACA + working-spouse household is the
-      // canonical instance and is pinned blocked on this arm).
-      {
+      // UNPRICEABLE, not one-directionally boundable: rejection beats disclosure.
+      // PRICED since the separate-stops build's U6 where the run carries BOTH halves of that income: the accumulation
+      // construct (a working year's pay, after its own pre-tax deposits, rides the floor's entry) and each person's
+      // investment income, an entered 0 included. A run missing either is still refused, never read as $0.
+      if (o.accumulation?.workingYearInvestmentByPerson === undefined) {
         const enrolledStream = o.enrolledPremium ?? []
         for (let t = 0; t < enrolledStream.length; t++) {
           const e = enrolledStream[t]

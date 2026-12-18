@@ -46,7 +46,7 @@ export function lineYearsInRun(params: SimulationParams | null, line: Conversion
  *    ever billed): the plan's own "no year of this plan has that line" says it, with nothing more to add;
  *  - `working`: the marketplace limit, in a year nobody is priced on the marketplace, someone is not yet on Medicare and
  *    someone still works: the household's working window (`buildHealthcareStreams` zeroes the marketplace premium until
- *    the last worker stops; a member past 65 still working is not enrolled, `medicareOnsetForPerson`). Per person,
+ *    the last cover from work ends; a member past 65 still working is not enrolled, `medicareOnsetForPerson`). Per person,
  *    `working` (each to their own stop, `retirementAge − currentAge`, the offset the run prices their pay and the window
  *    on) and `onMedicare` (the engine's own enrolment that year), so the words can say who is covered how;
  *  - `unpriced`: the marketplace limit, in a year nobody works, someone is under 65 and the marketplace still prices

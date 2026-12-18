@@ -181,7 +181,7 @@ describe('healthOverlay — M3 Slice 2: solveAcaFundedGross (bisection + cliff b
   it('under-cliff: nets the benchmark credit and funds baseNet + the net premium (the clean fixture)', () => {
     // MAGI 52,875 = 250% FPL, 8.44% → contribution 4,462.65; SLCSP=enrolled=24,000 → PTC 19,537.35,
     // net premium 4,462.65 (externally derived; the under-cliff-clean fixture).
-    const r = solveAcaFundedGross(40_000, 24_000, 24_000, FPL2, REVERTED, flatMagi(52_875))
+    const r = solveAcaFundedGross(40_000, 24_000, 24_000, FPL2, REVERTED, flatMagi(52_875), 0)
     expect(r.overCliff).toBe(false)
     expect(r.belowFloor).toBe(false)
     expect(r.ptc).toBeCloseTo(19_537.35, 4)
@@ -194,14 +194,14 @@ describe('healthOverlay — M3 Slice 2: solveAcaFundedGross (bisection + cliff b
 
   it('interpolation through the solver: 175% FPL nets the interpolated 5.395% contribution', () => {
     // MAGI 37,012.50 = 175% FPL → 5.395% → contribution 1,996.824375 (the interpolation fixture).
-    const r = solveAcaFundedGross(30_000, 20_000, 20_000, FPL2, REVERTED, flatMagi(37_012.5))
+    const r = solveAcaFundedGross(30_000, 20_000, 20_000, FPL2, REVERTED, flatMagi(37_012.5), 0)
     expect(r.netPremium).toBeCloseTo(1_996.824375, 4)
     expect(r.ptc).toBeCloseTo(18_003.175625, 4)
   })
 
   it('probe-at-0 short-circuit: a household already over the cliff at zero premium funds the FULL premium (PTC=0)', () => {
     // MAGI 90,000 > 84,600 cliff at every premium → no feasible under-cliff → over-cliff solve.
-    const r = solveAcaFundedGross(40_000, 24_000, 24_000, FPL2, REVERTED, flatMagi(90_000))
+    const r = solveAcaFundedGross(40_000, 24_000, 24_000, FPL2, REVERTED, flatMagi(90_000), 0)
     expect(r.overCliff).toBe(true)
     expect(r.ptc).toBe(0)
     expect(r.netPremium).toBe(24_000)
@@ -212,7 +212,7 @@ describe('healthOverlay — M3 Slice 2: solveAcaFundedGross (bisection + cliff b
     // MAGI = baseNet + net premium. At baseNet 84,000 the zero-premium MAGI (84,000) is UNDER the
     // 84,600 cliff, but the self-consistent under-cliff solution pushes MAGI over it → the post-
     // bisection feasibility check (a raw compare since gap 6's U12) catches it and falls to the over-cliff solve.
-    const r = solveAcaFundedGross(84_000, 24_000, 24_000, FPL2, REVERTED, linearMagi(0, 1))
+    const r = solveAcaFundedGross(84_000, 24_000, 24_000, FPL2, REVERTED, linearMagi(0, 1), 0)
     expect(r.overCliff).toBe(true)
     expect(r.ptc).toBe(0)
     expect(r.netPremium).toBe(24_000)
@@ -221,7 +221,7 @@ describe('healthOverlay — M3 Slice 2: solveAcaFundedGross (bisection + cliff b
 
   it('below 100% FPL: conservative PTC=0 + the belowFloor disclosure flag (never an optimistic phantom credit)', () => {
     // MAGI 18,000 = 85% FPL → Medicaid territory → PTC 0, full premium, belowFloor flagged.
-    const r = solveAcaFundedGross(10_000, 24_000, 24_000, FPL2, REVERTED, flatMagi(18_000))
+    const r = solveAcaFundedGross(10_000, 24_000, 24_000, FPL2, REVERTED, flatMagi(18_000), 0)
     expect(r.belowFloor).toBe(true)
     expect(r.overCliff).toBe(false)
     expect(r.ptc).toBe(0)
@@ -232,7 +232,7 @@ describe('healthOverlay — M3 Slice 2: solveAcaFundedGross (bisection + cliff b
   it('the ENHANCED regime has NO cliff: a 946%-FPL household still gets a credit capped at 8.5%', () => {
     // MAGI 200,000 = 946% FPL; enhanced open band 8.5% → contribution 17,000; SLCSP=enrolled=30,000
     // → PTC 13,000, net premium 17,000. Over 400% FPL yet subsidised — the toggle's whole point.
-    const r = solveAcaFundedGross(50_000, 30_000, 30_000, FPL2, ENHANCED, flatMagi(200_000))
+    const r = solveAcaFundedGross(50_000, 30_000, 30_000, FPL2, ENHANCED, flatMagi(200_000), 0)
     expect(r.overCliff).toBe(false)
     expect(r.belowFloor).toBe(false)
     expect(r.ptc).toBeCloseTo(13_000, 4)
@@ -242,12 +242,41 @@ describe('healthOverlay — M3 Slice 2: solveAcaFundedGross (bisection + cliff b
 
   it('R19: non-finite inputs + a non-finite MAGI fail LOUD (insight 010 — finiteness before any compare)', () => {
     const good = flatMagi(52_875)
-    expect(() => solveAcaFundedGross(NaN, 24_000, 24_000, FPL2, REVERTED, good)).toThrow(/baseNet/)
-    expect(() => solveAcaFundedGross(40_000, NaN, 24_000, FPL2, REVERTED, good)).toThrow(/slcsp/)
-    expect(() => solveAcaFundedGross(40_000, 24_000, Infinity, FPL2, REVERTED, good)).toThrow(/enrolledPremium/)
-    expect(() => solveAcaFundedGross(40_000, 24_000, 24_000, 0, REVERTED, good)).toThrow(/fplDollar/)
+    expect(() => solveAcaFundedGross(NaN, 24_000, 24_000, FPL2, REVERTED, good, 0)).toThrow(/baseNet/)
+    expect(() => solveAcaFundedGross(40_000, NaN, 24_000, FPL2, REVERTED, good, 0)).toThrow(/slcsp/)
+    expect(() => solveAcaFundedGross(40_000, 24_000, Infinity, FPL2, REVERTED, good, 0)).toThrow(/enrolledPremium/)
+    expect(() => solveAcaFundedGross(40_000, 24_000, 24_000, 0, REVERTED, good, 0)).toThrow(/fplDollar/)
     // A NaN MAGI from the inner gross-up must throw, never sail through `magi > cliff` as "under".
-    expect(() => solveAcaFundedGross(40_000, 24_000, 24_000, FPL2, REVERTED, flatMagi(NaN))).toThrow(/non-finite ACA-MAGI/)
+    expect(() => solveAcaFundedGross(40_000, 24_000, 24_000, FPL2, REVERTED, flatMagi(NaN), 0)).toThrow(/non-finite ACA-MAGI/)
+  })
+
+  // The separate-stops build's U6: pay and investment income sit in the discount's income, and no withdrawal brings them.
+  // Worked on Form 8962's lines from the primaries: the 2025 poverty line for two, $21,150 (line 4), and Rev. Proc.
+  // 2025-25's 6.60% at exactly 200% of it (line 7): $42,300 × 6.60% = $2,791.80 is the household's own part (line 8a).
+  it('outside income counts in full: $12,300 from savings and $30,000 of pay is a $42,300 year, at 200% of the line', () => {
+    const r = solveAcaFundedGross(40_000, 24_000, 24_000, FPL2, REVERTED, flatMagi(12_300), 30_000)
+    expect(r.magi).toBe(42_300)
+    expect(r.netPremium).toBeCloseTo(2_791.8, 4)
+    expect(solveAcaFundedGross(40_000, 24_000, 24_000, FPL2, REVERTED, flatMagi(12_300), 0).belowFloor, 'without the pay the same year reads as under the line').toBe(true)
+  })
+
+  it('the 400% limit is the year’s whole income: $84,600 keeps the discount, a dollar more of pay loses all of it', () => {
+    const at = (pay: number) => solveAcaFundedGross(40_000, 24_000, 24_000, FPL2, REVERTED, flatMagi(50_000), pay)
+    expect(at(34_600)).toMatchObject({ overCliff: false, netPremium: expect.closeTo(8_426.16, 4) as number }) // 9.96% × 84,600
+    expect(at(34_601)).toMatchObject({ overCliff: true, netPremium: 24_000, ptc: 0 })
+  })
+
+  it('on the 100% line with no root, a year with pay pays and funds the full premium', () => {
+    // Income is 40% of what savings fund plus $1,000 of pay: $18,600 with no premium to fund, under $21,150, so the full
+    // $19,200 is owed; funding that puts it at $26,280, over the line, where 2.10% is owed and $2,951.88 is left to pay;
+    // and funding only that falls back under the line.
+    const r = solveAcaFundedGross(44_000, 16_800, 19_200, FPL2, REVERTED, linearMagi(0, 0.4), 1_000)
+    expect(r).toMatchObject({ netPremium: 19_200, ptc: 0, overCliff: false, gross: 63_200 })
+  })
+
+  it('outside income is checked like every other input', () => {
+    expect(() => solveAcaFundedGross(40_000, 24_000, 24_000, FPL2, REVERTED, flatMagi(50_000), Number.NaN)).toThrow(/outsideIncome/)
+    expect(() => solveAcaFundedGross(40_000, 24_000, 24_000, FPL2, REVERTED, flatMagi(50_000), -1)).toThrow(/outsideIncome/)
   })
 
   // U3-exit code-review pilot (correctness-1): the reverted table's applicable % JUMPS at 133% FPL
@@ -262,7 +291,7 @@ describe('healthOverlay — M3 Slice 2: solveAcaFundedGross (bisection + cliff b
     //   UNDER-133% root (2.10%): P = 0.021×(27,400+P)/(1) ⇒ 0.979P = 575.40 ⇒ P = 587.7426, MAGI = 27,987.7426.
     //   OVER-133% root (≈3.14%+ interp): a SEPARATE, more expensive self-consistent equilibrium (~888) —
     //   what the un-segmented single bisection converged to. The cheapest feasible is the under-133% one.
-    const r = solveAcaFundedGross(27_400, 4_000, 4_000, FPL2, REVERTED, linearMagi(0, 1))
+    const r = solveAcaFundedGross(27_400, 4_000, 4_000, FPL2, REVERTED, linearMagi(0, 1), 0)
     expect(r.overCliff).toBe(false)
     expect(r.belowFloor).toBe(false)
     // THE regression assertion: the converged MAGI is on the CHEAP (under-133%) side. The prior single
@@ -384,12 +413,12 @@ describe('gap 6’s U12 — the poverty line and the contribution table keyed by
     const table = acaTableForCoverageYear(false, 2027)
     const under = LIMIT_2_2027 - 0.5 // ≈ 83,875.47: a ceil rounds it to 83,876, over the ≈ 83,875.97 limit
     expect(Math.ceil(under)).toBeGreaterThan(LIMIT_2_2027)
-    const kept = solveAcaFundedGross(40_000, 24_000, 24_000, fpl2, table, flatMagi(under))
+    const kept = solveAcaFundedGross(40_000, 24_000, 24_000, fpl2, table, flatMagi(under), 0)
     expect(kept.overCliff).toBe(false)
     // Just under 400% of the poverty line: the flat top band, 10.22% × MAGI (Rev. Proc. 2026-26 §3.01).
     expect(kept.ptc).toBeCloseTo(24_000 - 0.1022 * under, 4) // ≈ $15,427.93
     expect(kept.netPremium).toBeCloseTo(0.1022 * under, 4)
-    const lost = solveAcaFundedGross(40_000, 24_000, 24_000, fpl2, table, flatMagi(LIMIT_2_2027 + 0.5))
+    const lost = solveAcaFundedGross(40_000, 24_000, 24_000, fpl2, table, flatMagi(LIMIT_2_2027 + 0.5), 0)
     expect(lost.overCliff).toBe(true)
     expect(lost.ptc).toBe(0)
     expect(lost.netPremium).toBe(24_000)

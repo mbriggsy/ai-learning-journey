@@ -110,8 +110,9 @@ export interface TableMeta {
   readonly stopYear?: number
   /** Beside `stopYear`, where one of them keeps working past it: who (an index into `people`), and the first year nobody
    *  works, read off the run's own people. ABSENT where they stop together. Read through {@link firstRetiredYear} and
-   *  {@link stopTimesOf}, never by hand. */
-  readonly lastStop?: { readonly person: number; readonly year: number }
+   *  {@link stopTimesOf}, never by hand. `medicareFrom`: the year the run starts charging that person Medicare while they
+   *  still work (a later job with no cover for both, U6), read off the run's own onsets. PRESENT only where there is one. */
+  readonly lastStop?: { readonly person: number; readonly year: number; readonly medicareFrom?: number }
   /** Beside `stopYear`: the answer's own stop (the band's, or the window top) or a what-if's stop-year lever
    *  (`buildTableBase`'s `stopFrom`), so the heading names a lever's year as the what-if's, never the answer's date. */
   readonly stopFrom?: 'answer' | 'lever'
@@ -550,6 +551,8 @@ export function tableRequestsOn(
   // The last stop of anyone in the run, in years from its first: the run's own people, never the draft's answer (insight 132).
   const stopOffsets = params.people.map((p) => p.retirementAge - p.currentAge)
   const lastStopOffset = Math.max(...stopOffsets)
+  const lastStopper = stopOffsets.indexOf(lastStopOffset)
+  const lastStopperMedicare = params.overlay?.medicareOnsetSimYear?.[lastStopper]
   const accumulation = params.overlay?.accumulation
   const state = params.overlay?.retirementState
   const saved = accumulation?.workingYearLeftOverSavedReal
@@ -578,7 +581,7 @@ export function tableRequestsOn(
         return t === undefined ? {} : { firstDeathHalfway: draft.startCalendarYear + t }
       })(),
       ...(base.stopOffsetYears !== undefined ? { stopYear: draft.startCalendarYear + base.stopOffsetYears, stopFrom: base.stopFrom ?? 'answer' } : {}),
-      ...(base.stopOffsetYears !== undefined && lastStopOffset > base.stopOffsetYears ? { lastStop: { person: stopOffsets.indexOf(lastStopOffset), year: draft.startCalendarYear + lastStopOffset } } : {}),
+      ...(base.stopOffsetYears !== undefined && lastStopOffset > base.stopOffsetYears ? { lastStop: { person: lastStopper, year: draft.startCalendarYear + lastStopOffset, ...(lastStopperMedicare !== undefined && lastStopperMedicare < lastStopOffset ? { medicareFrom: draft.startCalendarYear + Math.max(0, lastStopperMedicare) } : {}) } } : {}),
       stateTaxReading: workingYearStateTaxReading(draft),
       statePriced: state !== undefined && isPricedState(state),
       leftOverState,

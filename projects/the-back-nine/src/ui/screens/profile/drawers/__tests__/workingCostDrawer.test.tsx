@@ -198,7 +198,7 @@ describe('the W question — the quote, the gate and "yes" (KTD3, KTD5)', () => 
     // The premium entered on Goals, in both units, after the count list and before the leave-out list.
     const premium = screen.getByText(PREMIUM_LINE)
     expect(premium).toHaveTextContent('The tool hasn’t added the $1,100 a month ($13,200 a year) under “Health care before Medicare” to this figure.')
-    expect(premium).toHaveTextContent('It adds that premium only once the last of you stops working, for anyone not on Medicare yet. If you pay it today, this figure should hold it.')
+    expect(premium).toHaveTextContent('It adds that premium only once cover from work ends, for anyone not on Medicare yet. If you pay it today, this figure should hold it.')
     const countLead = screen.getByText(copy.workingCostHelpCountLead)
     const leaveOutLead = screen.getByText(copy.workingCostHelpLeaveOutLead)
     expect(countLead.compareDocumentPosition(premium) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
@@ -321,7 +321,7 @@ describe('the W question — the quote, the gate and "yes" (KTD3, KTD5)', () => 
       'city wage tax or earned-income tax',
       'state disability or family-leave',
       'Medicare premiums for anyone still working',
-      'only once that person stops',
+      'only once that person’s cover from work ends',
     ]) {
       expect(counted, named).toContain(named)
     }

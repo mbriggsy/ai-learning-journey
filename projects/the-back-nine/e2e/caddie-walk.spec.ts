@@ -2252,11 +2252,11 @@ const ROUGH_RETIREE = slots
  *  lead's placement sentence up to its years, the stop year's savings pair, Guardrails' check clause (a starting share
  *  worked out, as every rule seed holds) and the stopgap. */
 const ruleRoughWorking = (rule: string): string[] => [
-  addedPart(slots.rdRuleStartYear(NaN, rule, true, { kind: 'style' }), slots.rdRuleStartYear(NaN, rule, true, { kind: 'style' }, { kind: 'first', dropYear: NaN, meets: NaN })).split('NaN')[0]!.trim(),
-  slots.rdRuleStopSavings(NaN, 'NaN', 'NaN').split('NaN')[1]!.replace(/^[\s,]+/, ''),
+  addedPart(slots.rdRuleStartYear({ year: NaN }, rule, true, { kind: 'style' }), slots.rdRuleStartYear({ year: NaN }, rule, true, { kind: 'style' }, { kind: 'first', dropYear: NaN, meets: NaN })).split('NaN')[0]!.trim(),
+  slots.rdRuleStopSavings({ year: NaN }, 'NaN', 'NaN').split('NaN')[1]!.replace(/^[\s,]+/, ''),
   slots.rdRuleStopSavingsCheck(rule, 'NaN', NaN).split('NaN')[0]!.trim(),
   // Stress Test's bars stay at the date without the style, 2035, so the stopgap names that year.
-  slots.rdRuleStressStopgap(rule, 'full', 2035),
+  slots.rdRuleStressStopgap(rule, 'full', { year: 2035 }),
 ]
 
 /** Section A (A-W4): beside a typed start, this year's own share against the raise's level line, up to its figure. */

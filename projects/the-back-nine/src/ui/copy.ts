@@ -84,7 +84,7 @@ const SPEND_HELP_CLOSE = 'The whole household, not just the bills that feel like
  *  list): its twins say the figure goes on top of the lines. */
 const OOP_HELP_LEAD = 'A rough yearly figure is plenty.'
 const OOP_HELP_WORKING_PREMIUMS =
-  'The tool adds health premiums once you’ve both stopped working. If one of you has already stopped and is on Medicare, the tool adds that person’s Medicare premiums too. Premiums paid while either of you still works belong in what a working year costs, which has its own question.'
+  'The tool adds health premiums once cover from work ends. If one of you has already stopped and is on Medicare, the tool adds that person’s Medicare premiums too. The premiums you pay today belong in what a working year costs, which has its own question.'
 const OOP_HELP_ON_BUDGET = 'top of your budget’s lines, so give these costs no line there.'
 const OOP_HELP_TWO_JOBS =
   'If you have an HSA, the tool uses this to size its tax-free draw. If one of you is on your own later, the tool keeps this amount whole, a deliberately cautious choice. It doesn’t scale it down.'
@@ -179,7 +179,7 @@ export const copy = {
     // STAYS INSIDE the figure until the filed state-tax engine unit prices it for real.
     // The pre-Medicare premium's sentence (2026-12-09, the register's *The spending help names only Medicare premiums to
     // leave out…*, decided with the Tier 0 premium entry: one home for a pre-65 premium). The run adds the entered
-    // premium on top once the last worker stops (`windowGate`), and that premium is a required fact for every household
+    // premium on top once cover from work ends (`windowGate`), and that premium is a required fact for every household
     // with someone under 65 (`missingRequiredFacts`), so one kept inside this figure counted twice (gloomy). Both twins
     // carry it, inside the shared prefix. A premium paid while someone still works is the working-year figure's.
     // "Under 65", the run's own gate, never "not yet on Medicare": a worker past 65 is not on Medicare in the run and is
@@ -627,7 +627,7 @@ export const copy = {
   workingCostHelpCountPremiums:
     'health premiums you pay today for anyone not on Medicare yet, taken from pay or paid yourself',
   workingCostHelpCountMedicare:
-    'Medicare premiums for anyone still working (the tool starts charging them only once that person stops)',
+    'Medicare premiums for anyone still working (the tool starts charging them only once that person’s cover from work ends)',
   workingCostHelpCountLocalTax: 'any local tax on pay, like a city wage tax or earned-income tax',
   workingCostHelpCountStateDeduction: 'any state disability or family-leave deduction from pay',
   // The count list's state item, on the W row's help and the Result door's list alike (`workingCostHelpCountItems`;
@@ -703,7 +703,7 @@ export const copy = {
   // sits inside "left over". Measured through the app's own date search (b9-59, `premium2.mts`): on `datesaved`, "All of
   // it" at $84,000 read 7 years, and 8 to 9 years once $600 to $1,200 a month of premium was in the figure. The state
   // line's form (`workingLedgerCostStatePayInW`): where the cost belongs, and that the tool does not add it.
-  workingLedgerCostPremiumsInW: 'Health premiums for anyone still working, or covered by a plan at their work, belong in this figure: the tool doesn’t add them.',
+  workingLedgerCostPremiumsInW: 'Health premiums for anyone still working, or covered by a plan at their work, belong in this figure: the tool doesn’t add them while cover from work lasts.',
   // Gap 4's U12 (KTD8): the year's loan payments, their own line beside the figure for a working year, never inside it.
   // Its detail names the loans (`slots.workingLedgerLoanOn`).
   workingLedgerLoanPayments: 'Loan payments',
@@ -869,7 +869,6 @@ export const copy = {
     'This is a limit of the tool, not something missing from your answers. There is nothing here for you to add.',
   // The two unrepresentable fact names. Each has to read as the object of `answerCannotPrice`.
   employerCoverageUnpriced: 'Coverage bought on your own while the other one still works',
-  laterStopCoverUnpriced: 'A later job whose health plan doesn’t cover you both',
   kindHsaBothSpouses: 'Two HSAs, one for each of you',
   // An inherited IRA's facts, as the missing-fact lists name them (the Act 5 plan's U13; `inheritedFactsProblems` in
   // `src/intake/inheritedIra.ts`). The first eight follow "Still needed:" (the household can give them); the last four
@@ -1604,8 +1603,8 @@ export const copy = {
     'That figure doesn’t count what you’d pay for drug and supplement plans. You answered about nothing for them, so the lines below add none.',
   // ⚠️ "the benchmark premium itself" WAS IN BOTH LISTS AND WAS FALSE — struck 2026-08-03.
   // The benchmark (SLCSP) is not merely counted, it is the ANCHOR of the whole credit:
-  // `intakeMap.ts:912` builds `slcsp` into the overlay params, `taxOverlay.ts:353` calls it "the
-  // §36B PTC basis", and `slidingScalePtc` (healthOverlay.ts:277-287) computes
+  // `intakeMap.ts:908` builds `slcsp` into the overlay params, `taxOverlay.ts:353` calls it "the
+  // §36B PTC basis", and `slidingScalePtc` (healthOverlay.ts:289-299) computes
   // `max(0, slcsp − applicable% × MAGI)` FROM it. Telling the reader the tool ignores the one
   // figure the discount is calculated from is the same false-negation shape O16 fixed on the Roth
   // strings (`rothOmissionsNoteAcaPriced` above) — a "not counted" claim about something that is.
@@ -1613,7 +1612,7 @@ export const copy = {
   // STRUCK, NOT REPLACED WITH AN AFFIRMATION, and that is deliberate. The O16 house pattern is
   // affirm-with-residual, but these two strings are gated on `statePriced` ALONE
   // (`stateTaxDisclosure.ts:203`) — they carry no ACA-priced axis, so the identical sentence also
-  // ships to a Medicare-only household (`intakeMap.ts:917-920`) that has no benchmark at all.
+  // ships to a Medicare-only household (`intakeMap.ts:913-916`) that has no benchmark at all.
   // "The benchmark is already in these numbers" would be a NEW false claim for that population.
   // Affirming here needs the three-state gate the Roth strings have; until then, silence is true.
   //
@@ -4581,7 +4580,10 @@ export const copy = {
   laterStopCoversYes: 'Yes',
   laterStopCoversNo: 'No',
   laterStopCoversNeeded: 'Choose yes or no.',
-  laterStopCoversNoNote: 'The tool can’t price that yet, so it won’t show a date.',
+  // The separate-stops build's U6. The last sentence is the double count the run carries: the working-year figure holds the
+  // premiums paid today, and the marketplace premium is charged on top of it.
+  laterStopCoversNoNote:
+    'The tool adds marketplace cover for whoever is under 65, from the year the first of you stops. Anyone 65 or older starts Medicare then. Savings pay that premium, and its discount counts the job’s pay. Premiums already in your working-year figure stay counted too, which leans cautious.',
   laterStopRowWho: 'Keeps working',
   laterStopRowYears: 'For',
   laterStopRowCovers: 'Health plan covers both',
@@ -7116,7 +7118,7 @@ export const slots = {
    *  so it is never called what the household pays now (insight 163), and the tool never adds it to this figure itself
    *  (the entry's ⚑ NEGATIVE). */
   workingCostEnteredPremiumLater: (premiumMonthlyFormatted: string, premiumYearlyFormatted: string): string =>
-    `The tool hasn’t added the $${premiumMonthlyFormatted} a month ($${premiumYearlyFormatted} a year) under “${copy.profileHealthName}” to this figure. It adds that premium only once the last of you stops working, for anyone not on Medicare yet. If you pay it today, this figure should hold it.`,
+    `The tool hasn’t added the $${premiumMonthlyFormatted} a month ($${premiumYearlyFormatted} a year) under “${copy.profileHealthName}” to this figure. It adds that premium only once cover from work ends, for anyone not on Medicare yet. If you pay it today, this figure should hold it.`,
   /** The picture's lead (KTD12, the plan clock): an aged plan says it shows its first year as entered. */
   workingLedgerLead: (year: number): string =>
     `Your plan’s first year, ${year}, with the pay and figures you entered, in today’s dollars.`,
@@ -8924,8 +8926,8 @@ export const slots = {
   cashFlowsPremiumsNote: (amount: string, year: number, top: { readonly amount: string; readonly year: number } | null, where: string): string =>
     `Health premiums are paid on top of Spending: ~$${amount} in ${year}${top === null ? '' : ` and ~$${top.amount} in ${top.year}, their highest`}. ${where}`,
   /** The year note on the first working year whose premiums are paid (U10's second read, D-W8, riding D-H2): a member
-   *  working past 65 is charged no Medicare (`taxOverlay.ts`, `medicareChargeForYear`'s gate), so the one charged is the
-   *  one who has stopped, and the bill is drawn from savings (`fundingNet`), never from the pay's left over. */
+   *  working past 65 under a plan at work is charged no Medicare (`taxOverlay.ts`, `medicareChargeForYear`'s gate), so the
+   *  one charged is the one who has stopped (where the worker is charged too, no note shows), and the bill is drawn from savings (`fundingNet`), never from the pay's left over. */
   cashFlowsRowMedicareWhileWorking: (possessive: string, workerMid: string, workerYou: boolean, amount: string): string =>
     `From this year, ${upperFirst(possessive)} Medicare premiums are paid from savings while ${workerMid} still ${workerYou ? 'work' : 'works'}: about ~$${amount} this year.`,
   /** Whose stop year a table's rows run at, by run, where it isn't the one line over the whole table: a what-if's
@@ -8980,11 +8982,12 @@ export const slots = {
   mapsApproxNote: (startYear: number): string =>
     `A figure marked ~ is worked out by the tool. ${startYear}’s pay and spending show as you entered them.`,
   /** The years between the two stops, off the table's own rows (the separate-stops build's U5): what comes in after taxes,
-   *  and what savings pay. A figure that moves across the years gives both ends. */
-  cashFlowsBetweenStops: (from: number, through: number, comesIn: readonly [string, string], savings: readonly [string, string]): string => {
+   *  and what savings pay. A figure that moves across the years gives both ends. `premiums`: a health premium is in what
+   *  savings pay (U6: a later job with no cover, or Medicare for the one who stopped). */
+  cashFlowsBetweenStops: (from: number, through: number, comesIn: readonly [string, string], savings: readonly [string, string], premiums: boolean): string => {
     const span = ([low, high]: readonly [string, string]) => (low === high ? `about $${low}` : `about $${low} to $${high}`)
     const each = from === through ? '' : ' a year'
-    const paid = savings[1] === '0' ? 'Savings pay nothing then.' : `Savings pay ${span(savings)}${each}.`
+    const paid = savings[1] === '0' ? 'Savings pay nothing then.' : `Savings pay ${span(savings)}${each}${premiums ? ', health premiums included' : ''}.`
     return `${fromThrough(from, through)}, pay and other income bring in ${span(comesIn)}${each} after taxes. ${paid}`
   },
   mapsStopsIn: (at: StopTimes): string => `In these figures, ${stopsIn(at)}, the year your answer’s date gives.${thenLastStop(at)}`,

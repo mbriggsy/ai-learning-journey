@@ -120,6 +120,16 @@ export function acaMagi(c: MagiComponents): number {
 }
 
 /**
+ * The year's income for the marketplace discount: {@link acaMagi} of what the portfolio and Social Security bring, plus the
+ * income no withdrawal brings (`outsideIncome`: a working year's pay and investment income, 0 in a year nobody works). The
+ * ONE sum the solve, the rails, the line search and every readout judge the limit by, so none can add it in another order
+ * (insight 146).
+ */
+export function marketplaceIncome(c: MagiComponents, outsideIncome: number): number {
+  return acaMagi(c) + outsideIncome
+}
+
+/**
  * IRMAA-MAGI (post-65 Medicare Part B/D surcharge basis): `AGI + tax-exempt interest`,
  * with NO Social-Security add-back — so only the TAXABLE portion of SS (already in AGI) counts.
  * Distinct from {@link acaMagi} by exactly the non-taxable SS portion; the IRMAA bill keys off
@@ -189,6 +199,8 @@ export interface AcaSolution {
 // was the M3 assumption the U3-exit code-review pilot corrected — the 133% kink was previously unhandled.)
 const ACA_MAX_PASSES = 64
 const ACA_EPSILON = 1e-6 // dollars (net-premium / bracket-width precision)
+/** A kept probe funds the premium it charges to well under a cent at every real root; past this it is no root. */
+const ACA_ROOT_TOLERANCE = 0.01
 
 /** The row a coverage year reads from a table keyed by coverage year (`CoverageYearRow`, ascending): its own year's
  *  row, the newest row for a year past it, the oldest for a year before it (an aged plan built before 2026 reads the
@@ -330,6 +342,15 @@ function applicablePctDiscontinuityFractions(table: AcaApplicablePercentageTable
  *
  * Enhanced regime (`cliffFplFraction === null`): no cliff branch — the bisection's sliding scale
  * already includes the flat-8.5% open top band above 400% FPL, so it is always feasible.
+ *
+ * `outsideIncome` (the separate-stops build's U6): the year's marketplace income that no withdrawal brings, a working
+ * year's pay and investment income ({@link marketplaceIncome}). REQUIRED, 0 in a year nobody works: left out, a year with
+ * pay reads a near-full discount, the rosy side.
+ *
+ * NO ROOT AT THE 100%-FPL FLOOR, in a year with pay: small pay can put the year's income on the line, where the discounted
+ * premium lands under it and the full one over it. Such a year pays the FULL premium, and funds it (the cautious reading).
+ * A year with no pay keeps the older reading, which returns the probe (the register's Tier 0 *The ACA solve finds no root
+ * at the 100 %-FPL line…*).
  */
 export function solveAcaFundedGross(
   baseNet: number,
@@ -338,6 +359,7 @@ export function solveAcaFundedGross(
   fplDollar: number,
   table: AcaApplicablePercentageTable,
   fundNet: FundNet,
+  outsideIncome: number,
 ): AcaSolution {
   // (1) R19 backstop — finiteness FIRST (a NaN sails through every relational guard; insight 010).
   // validateParams shields `simulate`; this is the engine's own fail-loud backstop for a direct
@@ -346,26 +368,29 @@ export function solveAcaFundedGross(
   if (!Number.isFinite(slcsp) || slcsp < 0) throw new Error(`[healthOverlay] slcsp must be finite ≥ 0 (got ${slcsp})`)
   if (!Number.isFinite(enrolled) || enrolled < 0) throw new Error(`[healthOverlay] enrolledPremium must be finite ≥ 0 (got ${enrolled})`)
   if (!Number.isFinite(fplDollar) || fplDollar <= 0) throw new Error(`[healthOverlay] fplDollar must be finite > 0 (got ${fplDollar})`)
+  if (!Number.isFinite(outsideIncome) || outsideIncome < 0) throw new Error(`[healthOverlay] outsideIncome must be finite ≥ 0 (got ${outsideIncome})`)
 
   const cliffMagi = table.cliffFplFraction !== null ? table.cliffFplFraction * fplDollar : null
 
   // Evaluate the cliff-removed self-consistent quantities at a candidate net premium P.
   const probeAt = (p: number) => {
     const sol = fundNet(baseNet + p)
-    const magi = acaMagi(sol.components)
+    const magi = marketplaceIncome(sol.components, outsideIncome)
     if (!Number.isFinite(magi)) throw new Error('[healthOverlay] non-finite ACA-MAGI in the ACA solve (insight 010 — finiteness before any compare)')
     const ptc = slidingScalePtc(magi, slcsp, fplDollar, table)
     const netPremium = Math.max(0, enrolled - Math.min(ptc, enrolled))
     return { sol, magi, ptc, netPremium }
   }
 
-  // The over-cliff / no-subsidy candidate: PTC = 0, the full enrolled premium funded (one call).
-  const overCliffSolution = (): AcaSolution => {
+  // The no-subsidy candidate: PTC = 0, the full enrolled premium funded (one call). Over the cliff, or (in a year with
+  // pay) on the 100%-FPL line with no root.
+  const fullPremiumSolution = (overCliff: boolean): AcaSolution => {
     const sol = fundNet(baseNet + enrolled)
-    const magi = acaMagi(sol.components)
+    const magi = marketplaceIncome(sol.components, outsideIncome)
     if (!Number.isFinite(magi)) throw new Error('[healthOverlay] non-finite ACA-MAGI (over-cliff solve, insight 010)')
-    return { gross: sol.gross, netPremium: enrolled, ptc: 0, magi, components: sol.components, belowFloor: false, overCliff: true }
+    return { gross: sol.gross, netPremium: enrolled, ptc: 0, magi, components: sol.components, belowFloor: false, overCliff }
   }
+  const overCliffSolution = (): AcaSolution => fullPremiumSolution(true)
 
   // Solve the cliff-removed residual r(P) = netPremium(P) − P over a SINGLE monotone segment [lo, hi]
   // (r is strictly decreasing there). Returns the converged probe, or null when r has the same sign at both
@@ -469,6 +494,8 @@ export function solveAcaFundedGross(
   // (6) Feasible (or enhanced/no-cliff). Below the 100%-FPL floor the PTC was forced to 0 inside
   // slidingScalePtc (conservative); surface the disclosure flag.
   const belowFloor = best.magi / fplDollar < table.eligibilityFloorFplFraction
+  // A year with pay whose income sits on the 100%-FPL line with no root: what the kept probe charges is not what it funds.
+  if (outsideIncome > 0 && Math.abs(best.sol.gross - fundNet(baseNet + best.netPremium).gross) > ACA_ROOT_TOLERANCE) return fullPremiumSolution(false)
   return {
     gross: best.sol.gross,
     netPremium: best.netPremium,

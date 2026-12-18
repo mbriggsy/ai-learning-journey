@@ -203,7 +203,7 @@ function WorkingCostFace({ draft, rootRef, readOnly, onWrite, onPeriodTap, onPer
     .join(' ')
   const medical = draft.health.oopMedicalAnnual
   // The premium entered on Goals → Health care before Medicare: named under the count list, since the tool adds it only
-  // once the last worker stops (the Tier 0 premium entry). Only where that card shows (someone under 65,
+  // once cover from work ends (the Tier 0 premium entry). Only where that card shows (someone under 65,
   // `anyPre65OrUnknown`): an all-65 household's leftover figure is charged by no run and its card is hidden.
   const enteredPremium = anyPre65OrUnknown(draft) ? draft.health.enrolledPremiumMonthlyToday : undefined
   // Keep (rulings 21, 34): a typed figure always; a held yes, or a figure kept from one, only where its figure is not

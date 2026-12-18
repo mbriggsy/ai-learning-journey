@@ -23,8 +23,8 @@ import {
 // The §3a different-currentAge couple (the same-age fixture is BANNED as vacuous — a
 // household-age bug is invisible when both ages coincide). A 55yo and a 58yo, both still
 // working with retire offset 4 (the sweep's Y = 4 candidate).
-const A55: HealthStreamPerson = { currentAge: 55, retireOffset: 4 }
-const B58: HealthStreamPerson = { currentAge: 58, retireOffset: 4 }
+const A55: HealthStreamPerson = { currentAge: 55, retireOffset: 4, coverOffset: 4 }
+const B58: HealthStreamPerson = { currentAge: 58, retireOffset: 4, coverOffset: 4 }
 
 describe('window-gating (§3b: healthcare-on at the tested date is STREAM construction)', () => {
   it('zeroes the working window [0, windowStart) EXPLICITLY and passes the retired window through verbatim', () => {
@@ -45,7 +45,7 @@ describe('window-gating (§3b: healthcare-on at the tested date is STREAM constr
   it('is AGE-ANCHORED: two candidate windows price the same absolute sim-year at the same entered value', () => {
     const enrolled = [10_000, 10_100, 10_200, 10_300, 10_400, 10_500]
     const y2 = buildHealthcareStreams(
-      [{ ...A55, retireOffset: 2 }, { ...B58, retireOffset: 2 }],
+      [{ ...A55, retireOffset: 2, coverOffset: 2 }, { ...B58, retireOffset: 2, coverOffset: 2 }],
       { enrolledPremium: enrolled },
     )
     const y4 = buildHealthcareStreams([A55, B58], { enrolledPremium: enrolled })
@@ -66,8 +66,8 @@ describe('window-gating (§3b: healthcare-on at the tested date is STREAM constr
     // (employer family coverage), even though the retiree is pre-Medicare... here the retiree
     // is 66 (Medicare-side), so use a retired 65−x case below for the ACA reading; the gate
     // itself is person-agnostic — max over offsets.
-    const retired66: HealthStreamPerson = { currentAge: 66, retireOffset: -2 }
-    const working58: HealthStreamPerson = { currentAge: 58, retireOffset: 3 }
+    const retired66: HealthStreamPerson = { currentAge: 66, retireOffset: -2, coverOffset: -2 }
+    const working58: HealthStreamPerson = { currentAge: 58, retireOffset: 3, coverOffset: 3 }
     const built = buildHealthcareStreams([retired66, working58], {
       enrolledPremium: [1_000, 1_000, 1_000, 1_000, 1_000],
     })
@@ -75,8 +75,8 @@ describe('window-gating (§3b: healthcare-on at the tested date is STREAM constr
   })
 
   it('an ALL-RETIRED household window-gates nothing (windowStart 0 — the spine route consumes entered streams verbatim)', () => {
-    const retiredA: HealthStreamPerson = { currentAge: 62, retireOffset: -1 }
-    const retiredB: HealthStreamPerson = { currentAge: 60, retireOffset: 0 }
+    const retiredA: HealthStreamPerson = { currentAge: 62, retireOffset: -1, coverOffset: -1 }
+    const retiredB: HealthStreamPerson = { currentAge: 60, retireOffset: 0, coverOffset: 0 }
     const enrolled = [12_000, 12_100, 12_200]
     const built = buildHealthcareStreams([retiredA, retiredB], { enrolledPremium: enrolled })
     expect(built.enrolledPremium).toEqual(enrolled)
@@ -85,7 +85,7 @@ describe('window-gating (§3b: healthcare-on at the tested date is STREAM constr
   it('preserves HOLES in the retired window (absent ≠ 0 — the coverage arm distinguishes them)', () => {
     const enrolled: number[] = [10_000]
     enrolled[3] = 10_300 // sim-years 1 and 2 are HOLES (no marketplace figure entered)
-    const built = buildHealthcareStreams([{ ...A55, retireOffset: 1 }, { ...B58, retireOffset: 1 }], {
+    const built = buildHealthcareStreams([{ ...A55, retireOffset: 1, coverOffset: 1 }, { ...B58, retireOffset: 1, coverOffset: 1 }], {
       enrolledPremium: enrolled,
     })
     expect(built.enrolledPremium?.[0]).toBe(0) // gated working year — explicit 0
@@ -134,8 +134,8 @@ describe('the working-year IRMAA-MAGI override (§3b: ADDITIVE into history; bui
   })
 
   it('a mixed household sums ONLY the still-working member (per-person windows, not a household scalar)', () => {
-    const retired: HealthStreamPerson = { currentAge: 66, retireOffset: -2 }
-    const working: HealthStreamPerson = { currentAge: 58, retireOffset: 3 }
+    const retired: HealthStreamPerson = { currentAge: 66, retireOffset: -2, coverOffset: -2 }
+    const working: HealthStreamPerson = { currentAge: 58, retireOffset: 3, coverOffset: 3 }
     const built = buildHealthcareStreams([retired, working], {
       workingYearIrmaaMagiByPerson: [70_000, 90_000],
     })
@@ -145,8 +145,8 @@ describe('the working-year IRMAA-MAGI override (§3b: ADDITIVE into history; bui
   })
 
   it('staggered stops: each member drops out of the sum at THEIR OWN work stop', () => {
-    const early: HealthStreamPerson = { currentAge: 55, retireOffset: 2 }
-    const late: HealthStreamPerson = { currentAge: 58, retireOffset: 5 }
+    const early: HealthStreamPerson = { currentAge: 55, retireOffset: 2, coverOffset: 2 }
+    const late: HealthStreamPerson = { currentAge: 58, retireOffset: 5, coverOffset: 5 }
     const built = buildHealthcareStreams([early, late], {
       workingYearIrmaaMagiByPerson: [100_000, 60_000],
     })
@@ -155,7 +155,7 @@ describe('the working-year IRMAA-MAGI override (§3b: ADDITIVE into history; bui
 
   it('an all-retired household has NO override (no working years to cover)', () => {
     const built = buildHealthcareStreams(
-      [{ currentAge: 66, retireOffset: -2 }],
+      [{ currentAge: 66, retireOffset: -2, coverOffset: -2 }],
       { workingYearIrmaaMagiByPerson: [70_000] },
     )
     expect(built.irmaaMagiOverride).toBeUndefined()
@@ -170,8 +170,8 @@ describe('the working-year IRMAA-MAGI override (§3b: ADDITIVE into history; bui
 
 describe('structural misuse fails loud (builder inputs are buildCandidateParams arithmetic, not user streams)', () => {
   it('rejects a non-finite currentAge / retireOffset (a NaN offset silently mis-windows every stream — insight 010)', () => {
-    expect(() => buildHealthcareStreams([{ currentAge: Number.NaN, retireOffset: 4 }], {})).toThrow()
-    expect(() => buildHealthcareStreams([{ currentAge: 55, retireOffset: Number.NaN }], {})).toThrow()
+    expect(() => buildHealthcareStreams([{ currentAge: Number.NaN, retireOffset: 4, coverOffset: 4 }], {})).toThrow()
+    expect(() => buildHealthcareStreams([{ currentAge: 55, retireOffset: Number.NaN, coverOffset: Number.NaN }], {})).toThrow()
   })
 
   it('rejects a FRACTIONAL currentAge / retireOffset with the descriptive throw — never a bare RangeError or a silent mis-window', () => {
@@ -180,12 +180,24 @@ describe('structural misuse fails loud (builder inputs are buildCandidateParams 
     // windowStart silently corrupted every `t < windowStart` gate (un-gating working years).
     // These are sim-year indices/whole-year ages by contract — reject both shapes loudly.
     expect(() =>
-      buildHealthcareStreams([{ currentAge: 55, retireOffset: 5.5 }], { workingYearIrmaaMagiByPerson: [90_000] }),
+      buildHealthcareStreams([{ currentAge: 55, retireOffset: 5.5, coverOffset: 5.5 }], { workingYearIrmaaMagiByPerson: [90_000] }),
     ).toThrow(/whole-year/)
-    expect(() => buildHealthcareStreams([{ currentAge: 55.5, retireOffset: 5 }], {})).toThrow(/whole-year/)
+    expect(() => buildHealthcareStreams([{ currentAge: 55.5, retireOffset: 5, coverOffset: 5 }], {})).toThrow(/whole-year/)
   })
 
   it('rejects an empty household', () => {
     expect(() => buildHealthcareStreams([], {})).toThrow()
+  })
+
+  it('cover can end before the job (the separate-stops build’s U6): premiums and Medicare follow the cover, the rest the job', () => {
+    const built = buildHealthcareStreams(
+      [{ currentAge: 63, retireOffset: 4, coverOffset: 1 }, { currentAge: 58, retireOffset: 1, coverOffset: 1 }],
+      { enrolledPremium: [9, 9, 9, 9, 9, 9], slcsp: [8, 8, 8, 8, 8, 8], oopMedical: [7, 7, 7, 7, 7, 7], workingYearIrmaaMagiByPerson: [10, 20] },
+    )
+    expect(built.enrolledPremium).toEqual([0, 9, 9, 9, 9, 9])
+    expect(built.slcsp).toEqual([0, 8, 8, 8, 8, 8])
+    expect(built.medicareOnsetSimYear).toEqual([2, 7]) // 65 in years 2 and 7, not the stop in year 4
+    expect(built.oopMedical).toEqual([0, 0, 0, 0, 7, 7])
+    expect(built.irmaaMagiOverride).toEqual([30, 10, 10, 10])
   })
 })

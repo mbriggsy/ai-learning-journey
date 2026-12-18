@@ -842,12 +842,12 @@ const acaKeyedProbes = (years: readonly number[], yearFor: YearFor = OWN_YEAR): 
     for (const n of [1, 2, 3]) out.push([`keyed fplForHousehold ${n} ${coverageYear}`, fplForHousehold(n, y, 0)])
     const fpl2 = fplForHousehold(2, y, 0)
     for (const f of [1.2, 1.4, 2.3, 3.6]) out.push([`keyed PTC ${f}×FPL ${coverageYear}`, slidingScalePtc(f * fpl2, 24_700, fpl2, table)])
-    const s = solveAcaFundedGross(40_000, 22_000, 18_000, fpl2, table, syntheticFundNet(24_000))
+    const s = solveAcaFundedGross(40_000, 22_000, 18_000, fpl2, table, syntheticFundNet(24_000), 0)
     out.push([`keyed ACA solve gross ${coverageYear}`, s.gross], [`keyed ACA solve netPremium ${coverageYear}`, s.netPremium])
     const limit = 4 * fpl2
     for (const side of [-0.5, 0.5]) {
       const flat: FundNet = (net) => ({ gross: net, components: { nonSSordinary: limit + side, realizedGain: 0, ssBenefitFull: 0, ssBenefitTaxable: 0, taxFreeInterest: 0 } })
-      const r = solveAcaFundedGross(30_000, 26_000, 26_000, fpl2, table, flat)
+      const r = solveAcaFundedGross(30_000, 26_000, 26_000, fpl2, table, flat, 0)
       out.push([`keyed limit ${side} netPremium ${coverageYear}`, r.netPremium], [`keyed limit ${side} flags ${coverageYear}`, r.overCliff ? 2 : 0])
     }
   }
@@ -862,7 +862,7 @@ const acaYieldProbes = (g: YieldGrid, yieldFor: YieldFor = SAME_YIELD): Probed =
     out.push([`acaMagi ${yieldLabel(y)}`, acaMagi({ nonSSordinary: 40_013.37 + r.ordinary, realizedGain: r.longTerm, ssBenefitFull: 24_007.11, ssBenefitTaxable: 0, taxFreeInterest: r.taxFree })])
     for (const [name, table] of TABLES) {
       for (const baseNet of [20_000, 52_000]) {
-        const s = solveAcaFundedGross(baseNet, 22_000, 18_000, fpl2, table, syntheticFundNetTaxFree(r.taxFree))
+        const s = solveAcaFundedGross(baseNet, 22_000, 18_000, fpl2, table, syntheticFundNetTaxFree(r.taxFree), 0)
         const at = `${name} net ${baseNet} ${yieldLabel(y)}`
         out.push([`yield ACA solve gross ${at}`, s.gross], [`yield ACA solve netPremium ${at}`, s.netPremium], [`yield ACA solve magi ${at}`, s.magi])
         out.push([`yield ACA solve flags ${at}`, (s.overCliff ? 2 : 0) + (s.belowFloor ? 1 : 0)])
@@ -896,7 +896,7 @@ const ACA: FamilyProbe<AcaGrid> = {
       for (const baseNet of g.baseNets) {
         for (const enrolled of g.enrolleds) {
           for (const ss of g.ssFull) {
-            const s = solveAcaFundedGross(baseNet, 22_000, enrolled, fpl2, table, syntheticFundNet(ss))
+            const s = solveAcaFundedGross(baseNet, 22_000, enrolled, fpl2, table, syntheticFundNet(ss), 0)
             const at = `${name} net ${baseNet} enrolled ${enrolled} ss ${ss}`
             out.push([`ACA solve gross ${at}`, s.gross])
             out.push([`ACA solve netPremium ${at}`, s.netPremium])

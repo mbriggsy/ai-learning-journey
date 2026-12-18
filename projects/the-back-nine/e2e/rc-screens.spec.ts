@@ -7054,7 +7054,7 @@ for (const size of RC12_SIZES) {
   test.describe(`RC14 · the first-run stepper ${size.title}`, () => {
     test.use(size.use)
 
-    test(`a fresh plan: "Start a new plan" names itself; the bar and the title${size.phone ? '' : ' in the first frame'}; every step change at its own top, focus on its title; nothing sideways; one disclaimer`, async ({ page }) => {
+    test(`a fresh plan: "Start a new plan" names itself; the bar and the title${size.phone ? '' : ' in the first frame'}; every step change at its own top, focus on its title; nothing sideways`, async ({ page }) => {
       test.setTimeout(120_000)
       await startFreshPlan(page, size.phone)
       const frame = await page.evaluate(() => ({
@@ -7065,15 +7065,17 @@ for (const size of RC12_SIZES) {
       expect(frame.bar, 'the stepper bar in the first frame').toBeLessThanOrEqual(frame.vh)
       expect(frame.title, 'the step’s title in the first frame').toBeLessThanOrEqual(frame.vh)
       await noSidewaysScroll(page, 'Family')
+      let steps = 0
       for (let i = 1; i < SETUP_ORDER.length; i += 1) {
         const who = SETUP_ORDER[i]!
-        // Carry a scroll into the press (what the page can take; a short step may take none at his window).
-        const carried = await page.evaluate(() => {
+        // Carry a scroll into the press: all the page can take, which on a short step is none.
+        const { carried, room } = await page.evaluate(() => {
           const s = document.scrollingElement!
           s.scrollTop = 120
-          return s.scrollTop
+          return { carried: s.scrollTop, room: s.scrollHeight - window.innerHeight }
         })
-        if (size.phone) expect(carried, `${who}: the pre-press scroll never landed (the reset arm would be vacuous)`).toBeGreaterThan(0)
+        expect(Math.abs(carried - Math.min(120, Math.max(0, room))), `${who}: the pre-press scroll landed (carried ${carried}px of ${room}px)`).toBeLessThanOrEqual(1)
+        if (carried > 0) steps += 1
         await pressNext(page)
         await expect(setupHeading(page), `${who}: Next advanced`).toHaveText(who)
         await page.waitForTimeout(250)
@@ -7088,6 +7090,7 @@ for (const size of RC12_SIZES) {
         expect(at.titleBottom, `${who}: the title in the first frame`).toBeLessThanOrEqual(at.vh)
         await noSidewaysScroll(page, who)
       }
+      if (size.phone) expect(steps, 'some step carried a scroll (the reset arm would be vacuous)').toBeGreaterThan(0)
       await expect(page.getByRole('button', { name: copy.setupComplete }), 'the last step ends with Complete').toBeVisible()
     })
 
@@ -7225,7 +7228,7 @@ for (const size of RC12_SIZES) {
     test.use(size.use)
     // `mortgage` since gap 4's U13: the loan tiles' category word, Loan, read against the legend on Net Worth and Goals.
     for (const seed of ['budget', 'date', 'retired', 'mortgage'] as const) {
-      test(`?seed=${seed}: each folder tab${size.phone ? '' : ', the first frame'}; every tile names its category; no joint column; a tile opens its card's drawer, named; nothing sideways; one disclaimer`, async ({ page }) => {
+      test(`?seed=${seed}: each folder tab${size.phone ? '' : ', the first frame'}; every tile names its category; no joint column; a tile opens its card's drawer, named; nothing sideways`, async ({ page }) => {
         test.setTimeout(FINAL_TIER_MS + 120_000)
         await gotoSeedFinal(page, seed)
         await expect(page.locator(SETTLED_RESULT)).toBeAttached({ timeout: FINAL_TIER_MS })
@@ -8029,7 +8032,7 @@ function assertRuleCheckPicture(p: Awaited<ReturnType<typeof ruleCheckPicture>>,
  *  sentence stand there. */
 const STILL_WORKING_PAIR = new RegExp(
   `${slots
-    .rdRuleStartYear(9999, copy.spendStyleGuardrails, true, { kind: 'style' })
+    .rdRuleStartYear({ year: 9999 }, copy.spendStyleGuardrails, true, { kind: 'style' })
     .replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
     .replace('9999', '\\d{4}')}(?: In this rough market, [^.]*\\.)?$`,
 )
@@ -10026,8 +10029,8 @@ test.describe(`Gap 9's U9 · R23's line at his window (${REAL.width}×${REAL.hei
     await expect(page.locator('[data-ring-card] [data-rule-scope]')).toHaveCount(0)
     const dials = page.locator('[data-stat]')
     await expect(dials.first(), 'the withdrawal rate is the style’s, at 2033').toContainText('~7.0%', { timeout: 60_000 })
-    await expect(dials.first()).toContainText(slots.snapshotStatRateYearLabel(2033, 'Guardrails'))
-    await expect(dials.nth(1)).toContainText(slots.snapshotStatTaxYearLabel(2033, 'Guardrails'))
+    await expect(dials.first()).toContainText(slots.snapshotStatRateYearLabel({ year: 2033 }, 'Guardrails'))
+    await expect(dials.nth(1)).toContainText(slots.snapshotStatTaxYearLabel({ year: 2033 }, 'Guardrails'))
     const card = page.locator('[data-ring-card]')
     await expect(card.locator('[data-ring-lead]')).toHaveText('Your fuck-off date is about 7 years out — around 2033, with your Guardrails. Without it, around 2035.')
     await assertRuleLineShown(page, card.locator('[data-ring-price]'), 'dateguardrails Snapshot, the price')

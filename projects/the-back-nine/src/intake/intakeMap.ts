@@ -334,20 +334,16 @@ export function missingRequiredFacts(d: ScenarioDraft): readonly MissingFact[] {
   // already-retired pre-65 member at $0 premiums AND $0 out-of-pocket for every year the other
   // one keeps working — honest ONLY under employer family coverage. Two arms, two kinds:
   //   ABSENT      — not asked yet; entering it clears the block ("still needed" is true).
-  //   FALSE       — answered, and the v1 engine cannot price it. `simulate.ts`'s wage-blind arm
-  //                 refuses a positive premium on a bridge year (ACA-MAGI has no wage term, so a
-  //                 priced year invents a phantom near-max subsidy), and its own comment names
-  //                 this household as the canonical blocked instance. Nothing the reader types
+  //   FALSE       — answered, and the engine cannot price it: nothing opens the premiums for the one who
+  //                 has stopped while a plan at work still covers the other (`buildHealthcareStreams` opens
+  //                 them for the household, when the last cover ends). The discount itself can read a
+  //                 worker's pay since the separate-stops build's U6. Nothing the reader types
   //                 clears this, so it must NOT wear the "still needed" frame.
   if (anyRetiredPre65WhileAnotherWorks(d)) {
     const covered = d.health.employerPlanCoversRetiredMember
     if (covered === undefined) out.push({ labelKey: 'employerCoverageLegend' })
     else if (!covered) out.push({ labelKey: 'employerCoverageUnpriced', kind: 'unrepresentable' })
   }
-
-  // A later job whose health plan doesn't cover them both (the separate-stops build's one open question): answered, and the
-  // engine cannot price it until the marketplace discount can see pay (U6).
-  if (laterStopFor(d)?.coversBoth === false) out.push({ labelKey: 'laterStopCoverUnpriced', kind: 'unrepresentable' })
 
   // The IRMAA seed: the engine fail-louds without it when a member is
   // Medicare-enrolled inside the 2-year lookback.
@@ -1166,7 +1162,7 @@ function acaPricedOverlayArm(o: OverlayParams | undefined): boolean {
  *  This is the read that makes the all-65+ household honest: it takes `buildOverlay`'s
  *  Medicare-only branch (`intakeMap.ts:683-686` — "healthcareEnabled with NO ACA quote pair"),
  *  so `enrolledPremium` is absent, the engine's per-year ACA gate
- *  (`taxOverlay.ts:3726-3731`) can never open, and this correctly reads FALSE. `buildSpineParams`
+ *  (`taxOverlay.ts:3740-3745`) can never open, and this correctly reads FALSE. `buildSpineParams`
  *  returns null on the date route ⇒ false there (the caller handles that route separately —
  *  reading false as "unpriced" off-route would be the insight-080 shortcut, not a fact). */
 export function spineAcaPriced(d: ScenarioDraft): boolean {
@@ -1179,7 +1175,7 @@ export function spineAcaPriced(d: ScenarioDraft): boolean {
  *  BOTH DIRECTIONS, AND WHERE EACH IS VALID:
  *    · FALSE is EXACT everywhere. `buildCandidateParams` derives each candidate's ACA stream
  *      from this one through `buildHealthcareStreams`, which only WINDOW-GATES an entered
- *      stream and never synthesizes one (`healthcareStreams.ts:204-206`), so gating can only
+ *      stream and never synthesizes one (`healthcareStreams.ts:213-215`), so gating can only
  *      SHRINK positives: no base stream ⇒ no candidate offset can price ACA ⇒ the household is
  *      PROVEN unexposed (`date65`, the all-65+ still-working seed, is the witness). That is the
  *      arm the staleness silence rides, and it cannot lie.
@@ -1207,7 +1203,7 @@ export function dateBaseAcaPriced(d: ScenarioDraft): boolean {
 }
 
 /** "Did the DATE route's run price Medicare?" — `dateSearch` forces `healthcareEnabled: true` on
- *  EVERY candidate (`dateSearch.ts:312`), so the only question left is whether a run exists at
+ *  EVERY candidate (`dateSearch.ts:314`), so the only question left is whether a run exists at
  *  all: `buildDateInput` returns null off-route / on missing facts, and an overlay-less
  *  household (the degenerate early-return) prices no healthcare whatever the sweep forces —
  *  `buildCandidateParams` throws on it and `runDateSearch` pre-rejects it calmly. Reading the
@@ -1259,7 +1255,7 @@ export function spendingRuleBuildForRun(d: ScenarioDraft): SpendingRuleBuild | u
  *  BASE overlay, U17 §S4's exposure read for the contribution-limit clock.
  *
  *  READ THE BASE, NOT A CANDIDATE. `buildCandidateParams` sets `accumulation` on EVERY date
- *  candidate unconditionally (`dateSearch.ts:313` — its presence keys the §7 working-year
+ *  candidate unconditionally (`dateSearch.ts:315` — its presence keys the §7 working-year
  *  zero-withdrawal clamp), so a candidate's `accumulation !== undefined` is a constant `true`
  *  and discriminates nothing. What it actually carries is this base overlay's streams,
  *  TRUNCATED (`truncateStreams(enteredContributions?.[i] ?? {}, Y)`) — and `buildOverlay` spreads
@@ -1419,8 +1415,8 @@ export function spendHelpKeyFor(d: ScenarioDraft): 'spendHelp' | 'spendHelpState
 
 /** The out-of-pocket question's help variant — the same two input surfaces and the same draft-keyed
  *  doctrine as {@link spendHelpKeyFor}. Anyone still working (the date route) gets the twin that says
- *  premiums paid in a working year belong in W: the run adds none of the entered premium until the
- *  last worker stops (`healthcareStreams.ts` `windowGate`), so the all-retired line's "Premiums are
+ *  premiums paid today belong in W: the run adds none of the entered premium until cover from
+ *  work ends (`healthcareStreams.ts` `windowGate`), so the all-retired line's "Premiums are
  *  added on top by the tool" would be false in every one of those years. */
 export function oopHelpKeyFor(d: ScenarioDraft): 'oopHelp' | 'oopHelpWorking' | 'oopHelpBudget' | 'oopHelpWorkingBudget' {
   // A governing budget carries the figure ON TOP of its lines (`compileBudget`'s medical injection), so "should already

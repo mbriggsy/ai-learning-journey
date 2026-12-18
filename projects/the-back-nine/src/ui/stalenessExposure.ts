@@ -39,7 +39,7 @@
  * disagree on any reachable household. There is no "accounts but no marketplace quote pair"
  * witness — the pair is a REQUIRED fact for any household with a pre-65 member
  * (`intakeMap.ts:324-330`), and an all-65+ household takes the Medicare-only branch, which sets
- * `healthcareEnabled: true` with no quote pair at all (`intakeMap.ts:920`). So for every draft this
+ * `healthcareEnabled: true` with no quote pair at all (`intakeMap.ts:916`). So for every draft this
  * function actually evaluates (the missing-facts arm has already returned), an overlay exists IFF
  * healthcare is on. **The two predicates are perfectly correlated today.**
  *
@@ -87,7 +87,7 @@ const read = (priced: boolean): ExposureRead => (priced ? 'priced' : 'unpriced')
  * `spineMedicarePriced` is the shipped precedent (`healthSheetChrome`'s Medicare disclosure
  * rides it); `spineAcaPriced` is its sibling over the same overlay.
  *
- * DATE. Medicare is EXACT: `dateSearch.ts:312` forces `healthcareEnabled: true` on every
+ * DATE. Medicare is EXACT: `dateSearch.ts:314` forces `healthcareEnabled: true` on every
  * candidate, so the only question is whether the run built an overlay at all. ACA reads the
  * PRE-SWEEP BASE overlay (`dateBaseAcaPriced`) — and that is the right producer HERE, at a
  * surface taken ONCE at unlock, BEFORE any date search dispatches: there is no crowned run for
@@ -128,14 +128,14 @@ const read = (priced: boolean): ExposureRead => (priced ? 'priced' : 'unpriced')
  * silent stale on the more consequential clock. That is precisely the trade the paragraph above
  * says was rejected, and precisely insight 103's shape (a rule written to kill an over-alarm must
  * be checked in the SILENCING direction). `acaPricedForRun` already exists and is exported
- * (`intakeMap.ts:1403`) — the predicate was never the missing piece.
+ * (`intakeMap.ts:1399`) — the predicate was never the missing piece.
  *
  * THE ACTUAL FIX — AND ONE OF ITS TWO ARMS IS ALSO A TRAP (corrected 2026-08-02, the second time
  * this comment's own prescription has had to be withdrawn).
  *
  * ✗ "Re-derive the exposure against the CROWNED offset" — DO NOT. It is the same insight-103 shape a
- *   third time. The date route SWEEPS every offset (`dateSearch.ts:720/450/457`) and candidate Y=0
- *   carries the base ACA stream UNGATED (`healthcareStreams.ts:185` → `windowStart = 0`, so
+ *   third time. The date route SWEEPS every offset (`dateSearch.ts:722/450/457`) and candidate Y=0
+ *   carries the base ACA stream UNGATED (`healthcareStreams.ts:192` → `windowStart = 0`, so
  *   `windowGate` is a pass-through). So `exposure.aca === 'priced'` PROVES the ACA tables were
  *   consumed somewhere in the sweep — it is not an over-read. Re-deriving against the crown alone
  *   would silence the ACA line for a household whose crown sits at 65+ *precisely because* a subsidy

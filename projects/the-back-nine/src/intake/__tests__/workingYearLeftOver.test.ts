@@ -840,7 +840,7 @@ describe('workingYearCostStaleDoor — the act and each host’s door', () => {
   // wherever the help asks the household to ADD its state's tax (unpriced — every witness here — and class-based, PA).
   const ITEMS = (stateTax: boolean) => [
     'health premiums you pay today for anyone not on Medicare yet, taken from pay or paid yourself',
-    'Medicare premiums for anyone still working (the tool starts charging them only once that person stops)',
+    'Medicare premiums for anyone still working (the tool starts charging them only once that person’s cover from work ends)',
     'any local tax on pay, like a city wage tax or earned-income tax',
     ...(stateTax ? ['any state income tax on pay'] : []),
     'any state disability or family-leave deduction from pay',

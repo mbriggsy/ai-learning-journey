@@ -1049,6 +1049,13 @@ describe('cashFlowsView — health premiums under the Summary and a working year
       const r = cashFlowsView(input({ plan: ready([working(0), working(1, over)]) }))
       expect(r.yearNotes.join(' '), why).not.toContain('Medicare premiums are paid from savings')
     }
+    // U6: the one at work is charged Medicare too once their job gives no cover, so the figure holds two people's bills.
+    const withWorkerFrom = (medicareFrom: number) => cashFlowsView(input({ plan: ready(rows, { ...META, lastStop: { person: 0, year: 2032, medicareFrom } }) })).yearNotes.join(' ')
+    expect(withWorkerFrom(2028), 'both are charged').not.toContain('Medicare premiums are paid from savings')
+    expect(withWorkerFrom(2029), 'only the one who stopped, yet').toContain(note)
+    // A year priced on the Marketplace whose discount pays the whole premium is still one.
+    const free = cashFlowsView(input({ plan: ready([working(0), working(1, { ...sam, premiums: premiums(5_000), acaIncome: 40_000 })]) }))
+    expect(free.yearNotes.join(' ')).not.toContain('Medicare premiums are paid from savings')
     // A retired year's premiums are no working year's note.
     const { workingYear: _gone, ...retiredRow } = distinctRow(0)
     expect(cashFlowsView(input({ plan: ready([{ ...retiredRow, payByPerson: [0, 0], premiums: premiums(5_000) }]) })).yearNotes.join(' ')).not.toContain('Medicare premiums are paid from savings')

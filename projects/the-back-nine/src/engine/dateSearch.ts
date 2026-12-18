@@ -127,13 +127,12 @@ export interface DateSearchInput {
 }
 
 /** Why a later stop cannot be built on these people, or null when it can. Every clause is a misuse the intake never
- *  writes, but for the last: a job with no cover for both is a real answer this engine cannot price yet. */
+ *  writes. */
 export function laterStopRefusal(later: LaterStop, people: readonly PersonInputs[]): string | null {
   const person = people[later.personIndex]
   if (person === undefined || person.retirementAge <= person.currentAge) return 'the one who keeps working must be working today'
   if (!Number.isInteger(later.years) || later.years < 1) return `the extra years must be a whole number of 1 or more (got ${later.years})`
   if (later.payReal !== undefined && !(Number.isFinite(later.payReal) && later.payReal > 0)) return `a smaller job pays above $0 (got ${later.payReal})`
-  if (!later.coversBoth) return 'a later job whose health plan does not cover both cannot be priced yet: the marketplace discount does not see pay'
   return null
 }
 
@@ -199,8 +198,9 @@ function medicareIncomeByYear(figure: number, person: PersonInputs | undefined):
  *
  * WITH A LATER STOP (`input.laterStop`, the separate-stops build): `Y` is the FIRST stop, the year the main jobs end. The one
  * who keeps working gets `Y + years`, at the smaller job's pay from `Y` where one is given, and everything above follows each
- * person's own stop: deposits (D4), the health window (open at the LAST stop, the plan at work covering both until then)
- * and Medicare's start. The years between stay §7 working years, priced on W (D2).
+ * person's own stop: deposits (D4), the health window and Medicare's start. Both of those follow the cover (D5): they open at
+ * the LAST stop where the later job's plan covers them both, and at `Y` where it does not, so the years between buy
+ * marketplace cover beside their pay (U6). The years between stay §7 working years, priced on W (D2).
  *
  * Throws on STRUCTURAL misuse (no overlay / tax off) — `runDateSearch` pre-rejects both
  * with the calm input-failure grammar, so the throw guards only a direct caller.
@@ -250,6 +250,8 @@ export function buildCandidateParams(
       : p,
   )
   const retireOffsets = people.map((p) => p.retirementAge - p.currentAge)
+  // Cover at work ends with the job, but for a later job whose plan does not cover them both: theirs ends at Y (D5).
+  const coverEndsAt = (i: number): number => (later !== undefined && !later.coversBoth && i === later.personIndex ? offsetYears : (retireOffsets[i] ?? 0))
 
   // (3) The per-candidate healthcare streams + onset + override (window-gate, never reshape).
   const figures = input.workingYearIrmaaMagiByPerson
@@ -260,7 +262,7 @@ export function buildCandidateParams(
     ...(figures ? { workingYearIrmaaMagiByPerson: figures.map((f, i) => medicareIncomeByYear(f, people[i])) } : {}),
   }
   const streams = buildHealthcareStreams(
-    people.map((p, i) => ({ currentAge: p.currentAge, retireOffset: retireOffsets[i] ?? 0 })),
+    people.map((p, i) => ({ currentAge: p.currentAge, retireOffset: retireOffsets[i] ?? 0, coverOffset: coverEndsAt(i) })),
     entered,
   )
 

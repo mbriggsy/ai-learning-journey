@@ -1,7 +1,7 @@
 ---
 title: "Separate stop years, a smaller job, and no retirement money before 59½ (the finish plan's step 5)"
 doc-type: plan
-status: building (U1 to U5 landed 2026-12-18)
+status: building (U1 to U6 landed 2026-12-18)
 created: 2026-12-18
 ---
 
@@ -80,9 +80,8 @@ The session decides these (the finish plan: no councils). Each takes the more ca
 
 ## The one open question, answered
 
-**Would the smaller job come with health insurance for both?** Briggsy, 2026-12-18: build for no. **So U6 is in.** Today the
-engine refuses a year that has both pay and a marketplace premium, because the marketplace discount cannot see the pay. Until U6
-ships, "no" is refused in plain words, as the app already does for a retired spouse who buys their own cover.
+**Would the smaller job come with health insurance for both?** Briggsy, 2026-12-18: build for no. **So U6 is in**, and "no"
+now gets a date. A spouse who has already stopped and buys their own cover while the other works is still refused.
 
 ## The units, in order
 
@@ -95,7 +94,7 @@ Sizes are full-speed days. The step's size is 3 to 6 days, and it stops for a cu
 | U3 | **The 59½ hold.** D6 and D7 in the withdrawal split, the gross-up and the per-owner ledger. | 1, **done** | A hand-worked couple aged 57 and 61; every withdrawal order; no row before 60 draws held money; absent, the bits are today's |
 | U4 | **The save and the asks.** Schema 15 to 16, naming 16 literally, with the version floor raised in the next commit (insight 151). Income has *After the first of you stops*, asked while both work. Goals has *Retirement accounts before 59½*, asked while either is under 60. A line above every page with figures says both, so no page shows the first stop alone before U5. | 1, **done** | Round trip; a frozen version-15 save opens whole; switching the later worker to retired clears the answer |
 | U5 | **The pages.** Every reader of a run's stop year is sorted into "the date" (Y) or "the first year nobody works" (Y + N), by type and not by eye. The headline shows both years. The years between get their own line under the money picture: what they bring in, and what savings pay. | 1, **done** | Screens at 1440×731 and on the phone; a seed with two stops; the arms that read the date |
-| U6 | **The marketplace beside pay.** The discount's income gains the year's pay and investment income, and the refusal lifts only where those are carried. The premium is drawn from savings, as Medicare's is. | 1.5 | Form 8962 worked by hand on both sides of the 400% line; today's refused household gets a date |
+| U6 | **The marketplace beside pay.** The discount's income gains the year's pay and investment income, and the refusal lifts only where those are carried. The premium is drawn from savings, as Medicare's is. | 1.5, **done** | Form 8962 worked by hand on both sides of the 400% line; today's refused household gets a date |
 | U7 | **One fresh reader**, once, over the whole build. Fix what it confirms, then close both register entries. | 0.5 | |
 
 ## U5, as built
@@ -115,6 +114,26 @@ Sizes are full-speed days. The step's size is 3 to 6 days, and it stops for a cu
   printed count was the same in all twelve. Pennsylvania's line on pay now reads the last stop, since someone works until then.
 - **The seed:** `datetwostops`, the first smaller-job row of the second table.
 - **Deleted:** the old rail's `composeReadings` and its three stop headings. No screen drew them.
+
+## U6, as built
+
+- **Cover has its own end date.** `coverOffset` (`src/engine/healthcareStreams.ts`) is a person's own stop, or the first stop where the
+  later job does not cover both. The premiums and each person's Medicare start from it. Out-of-pocket medical still waits for the last stop.
+- **One sum for the discount's income.** `marketplaceIncome` (`src/engine/healthOverlay.ts`) adds the year's pay, after pre-tax deposits, and
+  its investment income. The premium solve, the limit and every readout use it.
+- **No settled answer on the 100% poverty line:** a year with pay is charged the full premium. Neither seed below reached it.
+- **A run with no investment figure is still refused**, never read as $0.
+- **Cash Flows' Medicare note** stays silent once the worker is charged Medicare too (`lastStop.medicareFrom`), since one figure would hold
+  two people's bills.
+- **The premium can be counted twice.** The working-year figure may already hold today's premiums. The drawer says so; it leans cautious.
+- **Measured at the final tier**, the first stop in years from today:
+
+| Seed | The smaller job | Covers both | Covers neither |
+|---|---|---|---|
+| `dip` | $15,000 for 3 years | 3 | 4 |
+| `dip` | $30,000 for 5 years | 1 | 4 |
+| `dateborder` | $15,000 for 3 years | 9 | 9 |
+| `dateborder` | $30,000 for 3 years | 8 | 9 |
 
 ## What must not happen
 

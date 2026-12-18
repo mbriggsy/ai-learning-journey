@@ -67,6 +67,13 @@ describe('the first year nobody works, where one of them keeps working past the 
     expect(retiredRows(rows, meta)[0]!.t).toBe(7)
   })
 
+  it('a later job with no cover names the year its worker is charged Medicare; with cover, or while under 65, nothing is named', () => {
+    const medicareFrom = (coversBoth: boolean, years: number) => runAt({ ...later, laterStop: { personIndex: 1, years, payReal: 20_000, coversBoth } }, 3).meta.lastStop!.medicareFrom
+    const { startCalendarYear } = runAt(later, 3).meta
+    // Sam is 57, so 65 comes in year 8: past a stop in year 7, inside one in year 10.
+    expect([medicareFrom(false, 7), medicareFrom(false, 4), medicareFrom(true, 7)]).toEqual([startCalendarYear + 8, undefined, undefined])
+  })
+
   it('where they stop together the meta carries no second year, and the two are one', () => {
     const { meta } = runAt(DEV_SEEDS.dip, 3)
     expect('lastStop' in meta).toBe(false)

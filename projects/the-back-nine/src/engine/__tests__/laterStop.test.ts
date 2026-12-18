@@ -10,7 +10,8 @@
 import { describe, expect, it } from 'vitest'
 import { DATE_OFFSET_WINDOW_TOP, buildCandidateParams, laterStopRefusal, runDateSearch, type DateSearchInput } from '@engine/dateSearch'
 import { earningsTestSchedule } from '@engine/earningsTest'
-import { cashTermsForYear, personOffsetsFor, simulate, validateParams } from '@engine/simulate'
+import { cashTermsForYear, personOffsetsFor, simulate, steadyFuture, validateParams } from '@engine/simulate'
+import { sampleDeathYearOffset } from '@engine/longevity'
 import type { WorkingYearCashLines } from '@engine/taxOverlay'
 import { validationMarket } from '@engine/reference/methodology'
 import type { LaterStop, PersonInputs, SimulationParams } from '@shared/model'
@@ -55,6 +56,7 @@ const inputWith = (laterStop?: LaterStop): DateSearchInput => ({
 })
 const SMALLER: LaterStop = { personIndex: 0, years: 4, payReal: 20_000, coversBoth: true }
 const SAME_JOB: LaterStop = { personIndex: 0, years: 4, coversBoth: true }
+const NO_COVER: LaterStop = { ...SMALLER, coversBoth: false }
 const depositYears = (p: SimulationParams): (number | undefined)[] => {
   const [alex, sam] = p.overlay!.accumulation!.contributionsByPerson
   return [alex!.pretax?.length, alex!.employerMatch?.length, sam!.roth?.length]
@@ -134,6 +136,81 @@ describe('the years between, in the run', () => {
   })
 })
 
+describe('a later job with no cover for both (U6)', () => {
+  it('marketplace cover and Medicare start at the first stop; pay, deposits and Medicare’s income do not move', () => {
+    const c = buildCandidateParams(inputWith(NO_COVER), 3, 2)
+    const covered = buildCandidateParams(inputWith(SMALLER), 3, 2)
+    expect(c.overlay!.enrolledPremium).toEqual([0, 0, 0, 24_000, 24_000, 24_000, 24_000, 24_000])
+    expect(c.overlay!.slcsp).toEqual(c.overlay!.enrolledPremium)
+    const far = { ...NO_COVER, years: 10 }
+    expect(buildCandidateParams(inputWith(far), 3, 2).overlay!.medicareOnsetSimYear).toEqual([8, 5]) // her 65th, not her stop in 13
+    expect(c.people).toEqual(covered.people)
+    expect(c.overlay!.accumulation).toEqual(covered.overlay!.accumulation)
+    expect(c.overlay!.irmaaMagiOverride).toEqual(covered.overlay!.irmaaMagiOverride)
+    expect(validateParams(c)).toBeNull()
+  })
+
+  /** Year by year with the first stop today, in the steady market: 2026, at that year's own lines. */
+  const rowsAt = (later: LaterStop, edit: (i: DateSearchInput) => DateSearchInput = (i) => i, lifespans?: readonly [number, number]) => {
+    const built = { ...buildCandidateParams(edit(inputWith(later)), 0, 1), paths: 1 }
+    const p: SimulationParams = lifespans === undefined ? built : { ...built, longevityMode: 'sampled' }
+    const out = simulate(p, 7, { namedFuture: { ...steadyFuture(p), ...(lifespans !== undefined ? { longevityU: lifespans } : {}) }, ledgerRows: true })
+    if (out.indeterminate || out.infeasible) throw new Error(out.reason)
+    return out.distribution.ledgerRows!
+  }
+  // All the savings in Roth: no draw is income, so the year's income is the pay and the investment income alone.
+  const allRoth = (i: DateSearchInput): DateSearchInput => ({ ...i, params: { ...i.params, overlay: { ...i.params.overlay!, buckets: { taxable: 0, pretax: 0, roth: 1_000_000 }, pretaxByPerson: [0, 0] } } })
+
+  // Form 8962 by hand: the 2025 poverty line for two is $21,150, and Rev. Proc. 2025-25 gives 6.60% at 200% of it and 9.96%
+  // from 300% to 400%. The benchmark is the plan's own price, $24,000, so what is left to pay is the household's own part.
+  it.each<[string, LaterStop, readonly [number, number], number, number]>([
+    ['200% of the line: $32,300 of pay and $10,000 of investment income', { ...NO_COVER, payReal: 32_300 }, [10_000, 0], 42_300, 2_791.8],
+    ['the same income, all of it pay', { ...NO_COVER, payReal: 42_300 }, [0, 0], 42_300, 2_791.8],
+    ['the 400% limit to the dollar', { ...NO_COVER, payReal: 74_600 }, [10_000, 0], 84_600, 8_426.16],
+    ['a dollar past the limit', { ...NO_COVER, payReal: 74_601 }, [10_000, 0], 84_601, 24_000],
+    ['the same job, still saving: her $8,000 pre-tax deposit is out of the income', { personIndex: 0, years: 4, coversBoth: false }, [10_000, 0], 77_000, 7_669.2],
+  ])('%s', (_name, later, investment, income, premium) => {
+    const r = rowsAt(later, (i) => ({ ...allRoth(i), workingYearInvestmentByPerson: investment, workingYearIrmaaMagiByPerson: [75_000 + investment[0], 35_000] }))[0]!
+    expect(cents(r.acaIncome!)).toBe(cents(income))
+    expect(cents(r.premiums.acaNet)).toBe(cents(premium))
+    // Savings pay the year's shortfall and the premium, and nothing else is drawn.
+    expect(cents(r.draw.roth)).toBe(cents(r.workingYear!.shortfall + premium + r.taxPaid))
+    expect(cents(r.taxPaid)).toBe(0)
+  })
+
+  it('a pre-tax draw that pays the premium is income too: the year settles where the form and the draw agree', () => {
+    const pretax = (i: DateSearchInput): DateSearchInput => ({ ...i, params: { ...i.params, overlay: { ...i.params.overlay!, buckets: { taxable: 0, pretax: 1_000_000, roth: 0 } } } })
+    const atCost = (workingYearCostReal: number) => rowsAt(NO_COVER, (i) => ({ ...pretax(i), workingYearCostReal }))[0]!
+    const [under, past] = [atCost(50_000), atCost(60_000)]
+    for (const r of [under, past]) {
+      expect(cents(r.acaIncome!)).toBe(cents(30_000 + r.draw.pretax))
+      expect(cents(r.draw.pretax)).toBe(cents(r.workingYear!.shortfall + r.premiums.acaNet + r.taxPaid))
+    }
+    // Over 300% of the line and under 400%, so 9.96% of the whole income is the household's part.
+    expect([under.acaIncome! / 21_150 > 3, under.acaIncome! <= 84_600]).toEqual([true, true])
+    expect(cents(under.premiums.acaNet)).toBe(cents(0.0996 * under.acaIncome!))
+    // $10,000 more of need, drawn pre-tax, carries the year past the limit: the whole premium.
+    expect([past.acaIncome! > 84_600, past.premiums.acaNet]).toEqual([true, 24_000])
+  })
+
+  it('a death between the two stops: the year after it has no pay in its income, and one person’s lines', () => {
+    // The first death the sampler draws is at 66, so here Alex is 62 and dies in year 4; Sam, 57, buys cover until year 8.
+    const [older, younger] = [{ ...ALEX, currentAge: 62, birthYear: 1964, retirementAge: 63 }, { ...SAM, currentAge: 57, birthYear: 1969, retirementAge: 58 }]
+    const score = Array.from({ length: 999 }, (_, k) => (k + 1) / 1_000).find((u) => sampleDeathYearOffset(older, u) === 4)!
+    const rows = rowsAt({ ...NO_COVER, years: 5, payReal: 42_300 }, (i) => ({ ...allRoth(i), workingYearInvestmentByPerson: [0, 0], params: { ...allRoth(i).params, people: [older, younger] } }), [score, 0.5])
+    expect([rows[3]!.alive, rows[4]!.alive]).toEqual([[true, true], [false, true]])
+    expect([rows[3]!.workingYear !== undefined, cents(rows[3]!.acaIncome!)]).toEqual([true, 4_230_000])
+    expect([rows[4]!.workingYear, rows[4]!.acaIncome]).toEqual([undefined, 0])
+    expect(rows[4]!.premiums.acaNet, 'no income reads as under the poverty line: the full premium').toBe(24_000)
+  })
+
+  it('a run that leaves out the investment income is still refused, never read as $0', () => {
+    const c = buildCandidateParams(inputWith(NO_COVER), 3, 2)
+    const { workingYearInvestmentByPerson: _gone, ...accumulation } = c.overlay!.accumulation!
+    expect(validateParams({ ...c, overlay: { ...c.overlay!, accumulation } })).toMatch(/BRIDGE year/)
+  })
+})
+
 describe('what is refused', () => {
   it.each<[string, LaterStop, RegExp]>([
     ['someone already retired', { ...SMALLER, personIndex: 1 }, /must be working today/],
@@ -141,14 +218,13 @@ describe('what is refused', () => {
     ['part of a year', { ...SMALLER, years: 1.5 }, /whole number of 1 or more/],
     ['a job that pays nothing', { ...SMALLER, payReal: 0 }, /pays above \$0/],
     ['a pay that is not a number', { ...SMALLER, payReal: Number.NaN }, /pays above \$0/],
-    ['a job that does not cover both', { ...SMALLER, coversBoth: false }, /does not cover both/],
   ])('%s', (_name, later, reason) => {
     expect(laterStopRefusal(later, [ALEX, { ...SAM, retirementAge: 60 }])).toMatch(reason)
   })
 
   it('the search answers with the reason, never a date', async () => {
-    const out = await runDateSearch(inputWith({ ...SMALLER, coversBoth: false }), 7, { tier: 'provisional' })
-    expect(out).toMatchObject({ kind: 'input-failure', reason: expect.stringMatching(/does not cover both/) as string })
+    const out = await runDateSearch(inputWith({ ...SMALLER, years: 0 }), 7, { tier: 'provisional' })
+    expect(out).toMatchObject({ kind: 'input-failure', reason: expect.stringMatching(/whole number of 1 or more/) as string })
   })
 
   it('the horizon must clear the last stop of the latest first stop, not the first stop alone', async () => {

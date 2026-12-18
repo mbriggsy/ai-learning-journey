@@ -28,11 +28,12 @@ describe('who keeps working after the first stop', () => {
     expect(laterStopFor({ ...oneRetired, laterStop: SMALLER })).toBeUndefined()
   })
 
-  it('a job whose plan doesn’t cover both is named as outside what the tool can price, and no run is built', () => {
+  it('a job whose plan doesn’t cover both owes nothing more, and its years buy marketplace cover from the first stop (U6)', () => {
     const uncovered: ScenarioDraft = { ...dip, laterStop: { ...SMALLER, coversBoth: false } }
-    expect(missingRequiredFacts(uncovered)).toEqual([{ labelKey: 'laterStopCoverUnpriced', kind: 'unrepresentable' }])
-    expect(buildDateInput(uncovered)).toBeNull()
-    expect(missingRequiredFacts({ ...dip, laterStop: SMALLER })).toEqual([])
+    expect(missingRequiredFacts(uncovered)).toEqual([])
+    const premiumYears = (d: ScenarioDraft) => buildCandidateParams(buildDateInput(d)!, 2, 50).overlay!.enrolledPremium!.map((x, t) => (x > 0 ? t : -1)).filter((t) => t >= 0)
+    expect(premiumYears(uncovered).slice(0, 4)).toEqual([2, 3, 4, 5])
+    expect(premiumYears({ ...dip, laterStop: SMALLER })[0]).toBe(5)
   })
 
   it('cleared, the key is gone and the rest of the plan is the same object’s fields', () => {

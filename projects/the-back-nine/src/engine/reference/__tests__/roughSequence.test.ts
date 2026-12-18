@@ -14,7 +14,7 @@ import { shillerJointZSeries } from '@engine/validation/blockBootstrap'
 import { productionMarket } from '@engine/reference/methodology'
 import { ENGINE_MAX_HORIZON_YEARS } from '@engine/engineDomain'
 import { simulate, steadyFuture } from '@engine/simulate'
-import { buildCandidateParams } from '@engine/dateSearch'
+import { buildCandidateParams, type DateSearchInput } from '@engine/dateSearch'
 import { buildDateInput, buildSpineParams } from '@intake/intakeMap'
 import { DEV_SEEDS } from '@ui/devSeeds'
 import type { NamedFuture, PersonInputs, SimulationParams } from '@shared/model'
@@ -108,12 +108,14 @@ describe('the scores', () => {
 })
 
 describe('the rough path sits below the steady one on every seed (KTD3’s premise)', () => {
-  /** Each seed's own stock share, portfolio, people and market, on the spine: no overlay, a flat draw. */
+  /** Each seed's own stock share, portfolio, people and market, on the spine: no overlay, a flat draw. So nobody works on
+   *  past the first stop here: the spine has no working-year rules to price a later job by. */
+  const firstStopOnly = ({ laterStop: _later, ...rest }: DateSearchInput): DateSearchInput => rest
   const seedSpines = (): { key: string; base: SimulationParams }[] =>
     Object.entries(DEV_SEEDS).flatMap(([key, d]) => {
       const spine = buildSpineParams(d)
       const input = spine === null ? buildDateInput(d) : null
-      const p = spine ?? (input !== null ? buildCandidateParams(input, 0, 1) : null)
+      const p = spine ?? (input !== null ? buildCandidateParams(firstStopOnly(input), 0, 1) : null)
       return p === null ? [] : [{ key, base: p }]
     })
 

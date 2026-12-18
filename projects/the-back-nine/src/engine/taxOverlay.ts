@@ -147,7 +147,7 @@ import {
   type CommittedYearIncome,
   type LineFrame,
 } from '@engine/magiLandscape'
-import { solveAcaFundedGross, fplForHousehold, withinCopayHelp, acaTableForCoverageYear, medicareAnnualCharge, acaMagi, irmaaMagi, irmaaScheduleAsCompared, boundPartBPricingSchedule, hsaQualifiedSpend, type GrossUpSolution, type MagiComponents, type PartBYearPricing } from '@engine/healthOverlay'
+import { solveAcaFundedGross, fplForHousehold, withinCopayHelp, acaTableForCoverageYear, medicareAnnualCharge, marketplaceIncome, irmaaMagi, irmaaScheduleAsCompared, boundPartBPricingSchedule, hsaQualifiedSpend, type GrossUpSolution, type MagiComponents, type PartBYearPricing } from '@engine/healthOverlay'
 import { payrollTaxForYear, type PayrollTaxYear } from '@engine/payrollTax'
 import { workingYearBottomLine, workingYearCredit } from '@engine/moneyGrain'
 import { ENGINE_MAX_DOLLAR } from '@engine/engineDomain'
@@ -1504,7 +1504,14 @@ interface YearBeforeSettle {
   /** The cash the year must fund (spending + Medicare + extras − the HSA spend + a pay-check shortfall). */
   readonly fundingNet: number
   /** Present exactly when the year is priced on the marketplace (the year loop's `acaPricedThisYear`). */
-  readonly aca: { readonly enrolled: number; readonly table: AcaApplicablePercentageTable } | undefined
+  readonly aca:
+    | {
+        readonly enrolled: number
+        readonly table: AcaApplicablePercentageTable
+        /** The year's marketplace income no withdrawal brings ({@link marketplaceOutsideIncome}): 0 in a year nobody works. */
+        readonly outsideIncome: number
+      }
+    | undefined
   /** The §7-clamped year's floor, as prepared once (absent in every unclamped year). */
   readonly workingYear: GrossUpContext['workingYear']
 }
@@ -1545,6 +1552,12 @@ function bracketLineIncome(
       : comp.nonSSordinary + comp.ssBenefitTaxable + outside.ordinaryBase + outside.investmentIncome
   return ordinaryTaxableIncome(ordinary, comp.realizedGain, year.filing, year.count65, year.calendarYear, year.priceShift)
 }
+
+/** A working year's income for the marketplace beyond what the portfolio brings (the separate-stops build's U6): the pay
+ *  after its own pre-tax deposits and the ongoing taxable income (B), plus the entered investment income (I). Both count in
+ *  full: I has no tax character on the wire, and every kind of it sits in this income. 0 in a year nobody works. */
+const marketplaceOutsideIncome = (outside: WorkingYearOutsideIncome | undefined): number =>
+  outside === undefined ? 0 : outside.ordinaryBase + outside.investmentIncome
 
 /** One settled trial of a line year (gap 6's KTD4, KTD5): the conversion tried, the settled year, the line's yes/no
  *  answer ("at or under the line's aim") and the line's settled income the secant steers on. */
@@ -2318,7 +2331,7 @@ export interface SettledYearReading {
   /** The IRMAA income the year records ({@link recordedIrmaaIncome}: the history write's own sum, written when
    *  healthcare is on). */
   readonly irmaaIncome: number
-  /** The ACA income (`acaMagi` of the components): the marketplace limit's metric. */
+  /** The marketplace income (`marketplaceIncome` of the components and the year's pay): the marketplace limit's metric. */
   readonly acaIncome: number
   /** The ACA solve's own over-the-limit flag (insight 012, its one producer) — present only in a year priced on the
    *  marketplace. */
@@ -2665,6 +2678,7 @@ function priceRunOutTail(inputs: RunOutTailInputs): RunOutTailEntry[] {
           fplForHousehold(regime.livingCount, regime.calendarYear, regime.priceShift),
           acaTableFor(regime.calendarYear),
           (netTotal) => solveGrossWithdrawal(netTotal, ctx),
+          0, // nobody works in a priced tail year (a clamped one is walked above, never priced)
         ).netPremium
       }
       premiums = { acaNet, medicare: charge.cost, irmaaSurcharge: charge.surcharge, medicareExtras: charge.extras }
@@ -3768,7 +3782,10 @@ export function runTaxAwareDecumulation(
         // deduction, so the year would be priced WRONG, not conservatively). FAIL LOUD — this is
         // the falsifiable structural guard that replaces the vacuous date==date comparison (§6);
         // the "may be slightly earlier" one-directional reading is D2's disclosure copy, not code.
-        if (contributionTotal > 0) {
+        // A WORKING year may carry both (the separate-stops build's U6): its pay sits in the discount's income after the
+        // worker's own pre-tax deposits, so only an HSA deposit's deduction is left out, which overstates the income.
+        const payCarried = workingYearOutsideIncome[t] !== undefined
+        if (contributionTotal > 0 && !payCarried) {
           throw new Error(
             '[taxOverlay] a priced ACA year cannot carry a contribution inflow — contributions and ACA pricing are temporally disjoint in the v1 model (C2 §6; the HSA-contribution MAGI deduction is unmodeled, so the year would price wrong)',
           )
@@ -3780,7 +3797,9 @@ export function runTaxAwareDecumulation(
         // phantom near-max PTC → understated cost), so the year is UNPRICEABLE, not boundable —
         // rejection beats disclosure. validateParams' sibling arm shields `simulate`; this is the
         // mask-conditional direct-caller backstop (recorded limitation, §3b).
-        if (bridgeYearMask[t] === true) {
+        // Since the separate-stops build's U6 a year that carries its pay and investment income (the floor's entry) is
+        // priced on them, so the refusal stands only where they are missing.
+        if (bridgeYearMask[t] === true && !payCarried) {
           throw new Error(
             `[taxOverlay] a priced ACA year cannot land on BRIDGE year ${t} — ACA-MAGI is wage-blind ` +
               `(phantom near-max PTC in the subsidy band, the cost-understating direction), so the year is ` +
@@ -3791,8 +3810,8 @@ export function runTaxAwareDecumulation(
 
       // The working-year tax floor (2026-10-20), prepared ONCE per clamped year (the pay check's KTD7):
       // every baseline is year-constant — never a function of the gross — so one preparation per pass is
-      // exact, and every gross-up solve this year reads it (each ACA probe too, for a direct caller with no
-      // bridge mask; under simulate a clamped year never prices ACA), as does the year's pay check below.
+      // exact, and every gross-up solve this year reads it (each ACA probe too, in a working year that buys
+      // marketplace cover), as does the year's pay check below.
       // Presence-keyed on this year's entry: a hole (every unclamped year) prepares nothing, and the
       // gross-up takes its literal pre-floor branch.
       const workingYearOutsideThisYear = workingYearOutsideIncome[t]
@@ -3879,7 +3898,9 @@ export function runTaxAwareDecumulation(
         household: config.household,
         fundingNet,
         // The priced year's own coverage-year table (gap 6's U12), read only when the year is priced.
-        aca: acaPricedThisYear ? { enrolled: enrolledThisYear, table: acaTableFor(regime.calendarYear) } : undefined,
+        aca: acaPricedThisYear
+          ? { enrolled: enrolledThisYear, table: acaTableFor(regime.calendarYear), outsideIncome: marketplaceOutsideIncome(workingYearOutsideThisYear) }
+          : undefined,
         workingYear,
       }
     }
@@ -4000,6 +4021,7 @@ export function runTaxAwareDecumulation(
           fplForHousehold(before.regime.livingCount, before.regime.calendarYear, before.regime.priceShift),
           before.aca.table,
           fundNet,
+          before.aca.outsideIncome,
         )
         solved = { grossUpCtx, components: aca.components, aca: { netPremium: aca.netPremium, overCliff: aca.overCliff } }
         grossWithdrawal = aca.gross
@@ -4059,8 +4081,11 @@ export function runTaxAwareDecumulation(
       // The closed form on committed income. The marketplace fill lands where the SOLVE's own sum reads it at or under
       // the limit (`acaCliffFillLanded` over `magiLandscape.acaMagiAtFill`, the solve's producers in the solve's order,
       // with no gain from a later draw: the closed form's own premise).
+      // In a working year the pay uses up that much of the limit (0 in a year nobody works, which moves no bit).
+      const outsideIncome = beforeSettle?.aca?.outsideIncome ?? 0
+      const marketplaceAtFill = (f: number): number => acaMagiAtFill(committed, f) + outsideIncome
       let ceiling = bracketEdgeFillHeadroom(committed)
-      if (cliff !== null) ceiling = Math.min(ceiling, acaCliffFillLanded(committed, cliff, (f) => acaMagiAtFill(committed, f)))
+      if (cliff !== null) ceiling = Math.min(ceiling, acaCliffFillLanded(committed, cliff, marketplaceAtFill))
       if (railSchedule !== null) ceiling = Math.min(ceiling, irmaaStepFillHeadroom(committed, railSchedule))
       const first = settleAt(c, drawPool, ceiling)
       const firstSolved = first.solved
@@ -4093,7 +4118,7 @@ export function runTaxAwareDecumulation(
         let e = Number.NEGATIVE_INFINITY
         if (lines.edge !== null) e = Math.max(e, bracketIncomeOf(comp) - lines.edge)
         if (lines.aim !== null) e = Math.max(e, irmaaMagi(comp) - lines.aim)
-        if (lines.cliff !== null) e = Math.max(e, acaMagi(comp) - lines.cliff)
+        if (lines.cliff !== null) e = Math.max(e, marketplaceIncome(comp, outsideIncome) - lines.cliff)
         return e
       }
       const committedEdge = nextBracketEdgeAbove(taxableIncomeAtFill(committed, 0), filing)
@@ -4117,7 +4142,7 @@ export function runTaxAwareDecumulation(
       const lines: RailLines = { edge: nextBracketEdgeAbove(bracketIncomeOf(rmdSolved.components), filing), aim, cliff }
       // The fill to those lines with no gain: an upper bound on the fill wanted.
       let hi = lines.edge === null ? Number.POSITIVE_INFINITY : bracketEdgeFillTo(committed, lines.edge)
-      if (cliff !== null) hi = Math.min(hi, acaCliffFillLanded(committed, cliff, (f) => acaMagiAtFill(committed, f)))
+      if (cliff !== null) hi = Math.min(hi, acaCliffFillLanded(committed, cliff, marketplaceAtFill))
       if (aim !== null) hi = Math.min(hi, irmaaStepFillTo(committed, aim))
       if (hi <= rmd) return atRmd
       const atHi = hi === ceiling ? first : settleAt(c, drawPool, hi)
@@ -4194,7 +4219,7 @@ export function runTaxAwareDecumulation(
             before.regime.priceShift,
           ),
           irmaaIncome: recordedIrmaaIncome(irmaaMagiOverride[t], solved.components, ongoingTaxableIrmaaOnly[t]),
-          acaIncome: acaMagi(solved.components),
+          acaIncome: marketplaceIncome(solved.components, before.aca?.outsideIncome ?? 0),
           ...(solved.aca !== undefined ? { acaOverLimit: solved.aca.overCliff } : {}),
         })
       }
@@ -4263,7 +4288,7 @@ export function runTaxAwareDecumulation(
           // The marketplace limit: the ACA solve's own over-the-limit flag decides (insight 012, its one producer); the
           // secant steers on its converged income.
           if (solved.aca === undefined) throw new Error('[taxOverlay] a marketplace-limit trial settled with no marketplace solve — a defect')
-          return { c, settled: s, yes: !solved.aca.overCliff, metric: acaMagi(comp) }
+          return { c, settled: s, yes: !solved.aca.overCliff, metric: marketplaceIncome(comp, before.aca?.outsideIncome ?? 0) }
         }
         // KTD4 step 1: the room to the chosen line with no conversion committed bounds c above (the settled income is
         // never below the committed one at the same c). The room is a FILL above the RMD (`max(f, rmd)`), so the
@@ -4300,7 +4325,7 @@ export function runTaxAwareDecumulation(
       // P3·U11 — the readout's empirical MAGI anchors, read off the SAME converged floored
       // components both calculators contract on (never a raw-gain ledger — the sign-inversion).
       if (healthOut) {
-        acaMagiThisYear = acaMagi(magiComponentsThisYear)
+        acaMagiThisYear = marketplaceIncome(magiComponentsThisYear, before.aca?.outsideIncome ?? 0)
         irmaaMagiThisYear = irmaaMagi(magiComponentsThisYear)
         ssBenefitThisYear = magiComponentsThisYear.ssBenefitFull
         // The surtax build's U4 (KTD9): the investment income the year's surtax was charged on — the converged gain
@@ -4321,7 +4346,7 @@ export function runTaxAwareDecumulation(
         }
       }
       // The year-by-year sink's ACA income: the cliff's own reading, only in a year the ACA is priced.
-      if (ledgerOut && before.aca !== undefined) ledgerAcaIncome = acaMagi(magiComponentsThisYear)
+      if (ledgerOut && before.aca !== undefined) ledgerAcaIncome = marketplaceIncome(magiComponentsThisYear, before.aca.outsideIncome)
       // Gap 6's U6 (R11): the sink's bracket income, the figure a bracket-top line search compares, read through the
       // search's own producer on the kept year's components with the same outside income and frame (KTD5).
       if (ledgerOut) ledgerBracketIncome = bracketLineIncome(magiComponentsThisYear, before.workingYear?.outside, before.regime)

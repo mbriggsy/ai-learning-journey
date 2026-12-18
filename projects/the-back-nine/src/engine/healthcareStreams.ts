@@ -15,9 +15,11 @@
  *     `windowStart` — values are NEVER time-shifted, so two candidate windows price the same
  *     absolute sim-year at the same entered value, and CRN comparability across candidates
  *     holds on the value axis too.
- *   - `windowStart = max(0, max_i retireOffset_i)` — the window opens when the LAST worker
- *     stops (the §0 household-level R33 reading: employer family coverage while anyone works;
- *     a mixed household's retired pre-65 spouse is unpriced during `[0, Y)`).
+ *   - `windowStart = max(0, max_i coverOffset_i)` — the window opens when the LAST plan at work ends
+ *     (the §0 household-level R33 reading: employer family coverage while anyone holds it;
+ *     a mixed household's retired pre-65 spouse is unpriced during `[0, Y)`). That is the last worker's
+ *     stop, but for a later job whose plan does not cover them both (the separate-stops build's U6): there it
+ *     is the first stop, and the working years after it are priced on the marketplace beside their pay.
  *     ⚠️ THE PREMISE IS NOW ASKED, NOT ASSUMED. This gate is honest ONLY when a plan at work
  *     really does cover the retired member, and it zeroes `oopMedical` as well as the premiums —
  *     so the understatement compounds and pulls the date EARLIER, the optimistic direction, on
@@ -37,12 +39,13 @@
  *     healthcare-blind date), while the wage-blind arm rejects only POSITIVE premiums in
  *     bridge years. Explicit 0s satisfy both. Holes in the RETIRED window pass through as
  *     holes (the coverage arm's job is to catch them).
- *   - `oopMedical` rides the SAME gate (the §6 guard's sibling: no working year may carry a
- *     nonzero HSA-qualified spend — the salary pays working-year medical).
+ *   - `oopMedical` is gated on WORK, never on cover: 0 until the last worker stops (the §6 guard's
+ *     sibling: no working year may carry a nonzero HSA-qualified spend — what a working year costs
+ *     already holds its medical).
  *   - The IRMAA-MAGI SEED is Y-INVARIANT (pre-sim actual tax returns no candidate can move) —
  *     this builder never touches it.
  *
- * PER-PERSON MEDICARE ONSET (§3b): `onset_i = max(65 − currentAge_i, retireOffset_i)` in
+ * PER-PERSON MEDICARE ONSET (§3b): `onset_i = max(65 − currentAge_i, coverOffset_i)` in
  * sim-year terms — employer coverage past 65 DELAYS Medicare enrollment (the correct
  * real-world model, and the only off-switch for a member working past 65, since no premium
  * stream gates IRMAA); an already-retired person collapses to their 65th sim-year (a retired
@@ -64,7 +67,7 @@
  * PURE: a function of its arguments only — no clock/entropy/environment (engine-purity lint).
  * Death truncation is deliberately ABSENT here: streams are per-CANDIDATE, not per-path (one
  * transform cannot see per-path deaths). THE DEATH-PATH RESIDUAL, as modeled: on a path where the
- * household's LAST worker dies at `d < windowStart`, the clamp stops at `d` (`simulate.ts`'s
+ * household's LAST worker dies at `d < windowStart` (their job covering both), the clamp stops at `d` (`simulate.ts`'s
  * `cashTermsForYear` is death-aware) but every stream here keeps its working-window value through
  * `windowStart` — so in `[d, windowStart)`:
  *   - a retired pre-65 survivor's coverage is still $0 (`enrolledPremium` / `slcsp` gated to 0: the
@@ -94,6 +97,10 @@ import { payInYear, type PayByYear } from '@engine/benefitYear'
 export interface HealthStreamPerson {
   readonly currentAge: number
   readonly retireOffset: number
+  /** When this person's cover at work ends, in sim-years: their own stop, but `Y` where their later job gives no cover for
+   *  them both (the separate-stops build's D5: Medicare follows the cover, not the job). REQUIRED: read as the stop, it
+   *  would drop years of premiums. */
+  readonly coverOffset: number
 }
 
 /** The ENTERED, age-anchored schedules + per-person working-year income figures (D1 collects
@@ -125,9 +132,9 @@ export interface BuiltHealthStreams {
   readonly irmaaMagiOverride?: readonly number[]
 }
 
-/** `onset_i = max(65 − currentAge_i, retireOffset_i)` (§3b) — see the module doc. */
-export function medicareOnsetForPerson(currentAge: number, retireOffset: number): number {
-  return Math.max(65 - currentAge, retireOffset)
+/** `onset_i = max(65 − currentAge_i, coverOffset_i)` (§3b) — see the module doc. */
+export function medicareOnsetForPerson(currentAge: number, coverOffset: number): number {
+  return Math.max(65 - currentAge, coverOffset)
 }
 
 /** Window-gate one age-anchored schedule: explicit 0 in `[0, windowStart)`, verbatim
@@ -167,9 +174,9 @@ export function buildHealthcareStreams(
     // silent — `new Array(windowStart)` below throws an undescriptive RangeError when figures
     // are supplied, and with NO figures the fractional windowStart silently corrupts every
     // `t < windowStart` window gate instead (un-gating working years). Reject both here.
-    if (!Number.isInteger(p.currentAge) || !Number.isInteger(p.retireOffset)) {
+    if (!Number.isInteger(p.currentAge) || !Number.isInteger(p.retireOffset) || !Number.isInteger(p.coverOffset)) {
       throw new Error(
-        '[healthcareStreams] currentAge/retireOffset must be whole-year integers — a NaN/fractional offset silently mis-windows every stream (insight 010)',
+        '[healthcareStreams] currentAge/retireOffset/coverOffset must be whole-year integers — a NaN/fractional offset silently mis-windows every stream (insight 010)',
       )
     }
   }
@@ -183,8 +190,10 @@ export function buildHealthcareStreams(
   // The household working window: open until the LAST worker stops (§0's household-level
   // R33 reading). All-retired ⇒ 0 ⇒ every gate below is a verbatim pass-through.
   const windowStart = Math.max(0, ...people.map((p) => p.retireOffset))
+  // The premiums open when the last plan at work ends: the same year, but for a later job with no cover for both.
+  const coverEnds = Math.max(0, ...people.map((p) => p.coverOffset))
 
-  const medicareOnsetSimYear = people.map((p) => medicareOnsetForPerson(p.currentAge, p.retireOffset))
+  const medicareOnsetSimYear = people.map((p) => medicareOnsetForPerson(p.currentAge, p.coverOffset))
 
   // The override: per working year, the sum of the still-working members' figures (each
   // member's window is their OWN `[0, retireOffset_i)` — a retired member contributes never).
@@ -201,8 +210,8 @@ export function buildHealthcareStreams(
   }
 
   return {
-    ...(entered.enrolledPremium ? { enrolledPremium: windowGate(entered.enrolledPremium, windowStart) } : {}),
-    ...(entered.slcsp ? { slcsp: windowGate(entered.slcsp, windowStart) } : {}),
+    ...(entered.enrolledPremium ? { enrolledPremium: windowGate(entered.enrolledPremium, coverEnds) } : {}),
+    ...(entered.slcsp ? { slcsp: windowGate(entered.slcsp, coverEnds) } : {}),
     ...(entered.oopMedical ? { oopMedical: windowGate(entered.oopMedical, windowStart) } : {}),
     medicareOnsetSimYear,
     ...(irmaaMagiOverride ? { irmaaMagiOverride } : {}),

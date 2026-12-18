@@ -5890,9 +5890,10 @@ describe('the pay check’s A5 — the year context and the Medicare charge, one
 // The pay check's A6 (docs/plans/features/working-year-pay-check-build-spec.md, KTD7): the three items the A5
 // review (wf_0e3d95d9-ae0) filed against the hoisted floor and the year context, each pinned here.
 describe('the pay check’s A6 — the A5 review’s filed items on the hoisted floor and the year context', () => {
-  describe('(i) a floored AND ACA-priced year fails on the ACA guards before any floor arithmetic', () => {
+  describe('(i) an ACA-priced year that carries no pay fails on the ACA guards before any floor arithmetic; one that carries it prices', () => {
     // The review's repro: a start year (2025) before the state's first rate step, so preparing the floor's
-    // state half would throw `[stateTax] no rate step…`. Both guards must speak first, as before A5.
+    // state half would throw `[stateTax] no rate step…`. Both guards speak only where the year's pay is missing: since the
+    // separate-stops build's U6 a year that carries it is priced on it, and goes on to the floor.
     const H4 = 4
     const run = (state: 'NC' | 'PA', inputs: TaxYearInputs) =>
       runTaxAwareDecumulation(
@@ -5914,20 +5915,27 @@ describe('the pay check’s A6 — the A5 review’s filed items on the hoisted 
       )
     const contribution = { taxableByPerson: [2_000], pretaxByPerson: [0], rothByPerson: [0], hsaByPerson: [0] }
 
+    const noPay: TaxYearInputs['workingYearOutsideIncome'] = []
+
     it('a contribution in the priced year: the §6 guard, for NC and for PA', () => {
       for (const state of ['NC', 'PA'] as const) {
-        expect(() => run(state, { contributions: [contribution] }), state).toThrow(/a priced ACA year cannot carry a contribution inflow/)
+        expect(() => run(state, { contributions: [contribution], workingYearOutsideIncome: noPay }), state).toThrow(/a priced ACA year cannot carry a contribution inflow/)
       }
     })
 
     it('the priced year on the bridge mask: the wage-blind guard', () => {
-      expect(() => run('NC', { contributions: [], bridgeYearMask: [true, false, false, false], irmaaMagiOverride: [50_000] })).toThrow(
+      expect(() => run('NC', { bridgeYearMask: [true, false, false, false], irmaaMagiOverride: [50_000], workingYearOutsideIncome: noPay })).toThrow(
         /a priced ACA year cannot land on BRIDGE year 0/,
       )
     })
 
     it('the control: with neither guard tripped, the floor’s own refusal is what speaks', () => {
       expect(() => run('NC', { contributions: [] })).toThrow(/\[stateTax\] no rate step covers tax year 2025/)
+    })
+
+    it('the same two years with their pay carried pass both guards: the floor speaks', () => {
+      expect(() => run('NC', { contributions: [contribution] })).toThrow(/\[stateTax\] no rate step covers tax year 2025/)
+      expect(() => run('NC', { contributions: [], bridgeYearMask: [true, false, false, false], irmaaMagiOverride: [50_000] })).toThrow(/\[stateTax\] no rate step covers tax year 2025/)
     })
   })
 

@@ -130,8 +130,9 @@ export interface LaterStop {
   /** A smaller job's yearly pay in today's dollars, above $0. Absent: the same job goes on at the same pay, deposits and
    *  employer match included. With it, that person's deposits and match end at the first stop (D4). */
   readonly payReal?: number
-  /** Whether that job's health plan covers them both. `false` is refused until the marketplace can price a year with pay
-   *  in it (the build's U6). */
+  /** Whether that job's health plan covers them both. `false`: their cover at work ends at the first stop, so whoever is
+   *  under 65 buys marketplace cover from then, its discount counting the pay, and whoever is 65 starts Medicare (the
+   *  build's U6). */
   readonly coversBoth: boolean
 }
 
@@ -2443,7 +2444,7 @@ export interface TaxAwareDistribution {
    *  concentrates in the pre-65 ACA years and may barely move the portfolio median. */
   readonly lifetimeNetPremiumReal: readonly number[]
   /** Σ Medicare cost actually paid across the path's funded years (real $; base Part B + IRMAA +
-   *  the Part D / Medigap / MA extras, per enrolled person — `taxOverlay.ts:4527`; P3·U11), an
+   *  the Part D / Medigap / MA extras, per enrolled person — `taxOverlay.ts:4552`; P3·U11), an
    *  addend of the pay-less-tax all-in cost. Same accrual rule as its siblings. */
   readonly lifetimeMedicareCostReal: readonly number[]
   /** The inherited IRAs' summed balance at the path's horizon end (real $; the Act 5 plan's U12) — counted

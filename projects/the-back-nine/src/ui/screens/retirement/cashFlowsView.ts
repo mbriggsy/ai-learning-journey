@@ -667,7 +667,7 @@ function betweenStopsLine(meta: TableMeta, rows: readonly LedgerYearRow[]): stri
   if (from === undefined || until === undefined) return ''
   const between = rows.flatMap((r) => {
     const year = meta.startCalendarYear + r.t
-    return r.workingYear !== undefined && !r.ranOut && year >= from && year < until ? [{ year, w: r.workingYear, savings: withdrawn(r) }] : []
+    return r.workingYear !== undefined && !r.ranOut && year >= from && year < until ? [{ year, w: r.workingYear, savings: withdrawn(r), premiums: paysPremiums(r) }] : []
   })
   if (between.length === 0) return ''
   const ends = (figures: readonly number[]): readonly [string, string] => [formatDeltaDollar(Math.min(...figures)), formatDeltaDollar(Math.max(...figures))]
@@ -676,6 +676,7 @@ function betweenStopsLine(meta: TableMeta, rows: readonly LedgerYearRow[]): stri
     between.at(-1)!.year,
     ends(between.map(({ w }) => w.pay + w.socialSecurity + w.otherIncome - w.payrollTax - w.taxOnOutsideIncome)),
     ends(between.map((b) => b.savings)),
+    between.some((b) => b.premiums),
   )
 }
 
@@ -821,12 +822,14 @@ function premiumsNote(meta: TableMeta, rows: readonly LedgerYearRow[]): { readon
 }
 
 /** The first working year that pays a premium, with its note (U10's second read, D-W8): one of a couple still works, the
- *  other has stopped and is charged Medicare (a member working past 65 is charged none), and savings pay it. Null where
- *  no such year is, or where its year doesn't read that way (a Marketplace premium, more than one worker or none stopped,
- *  a year the money runs out). */
+ *  other has stopped and is charged Medicare, and savings pay it. Null where no such year is, or where its year doesn't
+ *  read that way: a year priced on the Marketplace, more than one worker or none stopped, a year the money runs out, or a
+ *  worker charged Medicare too (U6: a later job with no cover), whose bill is in the same figure. */
 function medicareWhileWorking(meta: TableMeta, rows: readonly LedgerYearRow[]): { readonly t: number; readonly note: string } | null {
   const r = rows.find((row) => row.workingYear !== undefined && paysPremiums(row))
-  if (r === undefined || r.ranOut || r.premiums.acaNet !== 0) return null
+  if (r === undefined || r.ranOut || r.premiums.acaNet !== 0 || r.acaIncome !== undefined) return null
+  const workerCharged = meta.lastStop?.medicareFrom
+  if (workerCharged !== undefined && meta.startCalendarYear + r.t >= workerCharged) return null
   const works = (i: number) => (r.payByPerson[i] ?? 0) > 0
   const workers = meta.people.filter((_, i) => works(i))
   const stopped = meta.people.filter((_, i) => r.alive[i] === true && !works(i))

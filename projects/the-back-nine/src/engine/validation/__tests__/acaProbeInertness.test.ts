@@ -177,8 +177,8 @@ describe('the census — every read of the regime and of the ACA table contents,
       'acaTableFor(regime.calendarYear),',
       // The priced ACA year's own coverage-year table (gap 6's U12), handed to `settleYear`'s solveAcaFundedGross (gap
       // 6's U1, KTD3: the year's fixed part, `beforeSettle`, which sits above `settleYear` in the loop) — only when
-      // `acaPricedThisYear`, whose conjuncts carry `enrolledThisYear > 0`.
-      'aca: acaPricedThisYear ? { enrolled: enrolledThisYear, table: acaTableFor(regime.calendarYear) } : undefined,',
+      // `acaPricedThisYear` (the line above it), whose conjuncts carry `enrolledThisYear > 0`.
+      '? { enrolled: enrolledThisYear, table: acaTableFor(regime.calendarYear), outsideIncome: marketplaceOutsideIncome(workingYearOutsideThisYear) }',
       // The cliff rail (`settleOnRails`, the conditional's `enrolledForRail > 0 &&` conjunct); the enhanced regime's
       // table carries no cliff, so no rail.
       '? cliffMagiFor(acaTableFor(yearRegime.calendarYear), fplForHousehold(yearRegime.livingCount, yearRegime.calendarYear, yearRegime.priceShift))',
@@ -186,6 +186,7 @@ describe('the census — every read of the regime and of the ACA table contents,
     // …and every gate carries the positive-premium conjunct the rule mirrors.
     expect(src).toContain('enrolledForRail > 0 &&')
     expect(src).toContain('enrolledThisYear > 0 &&')
+    expect(src).toMatch(/aca: acaPricedThisYear\s+\? \{ enrolled: enrolledThisYear, table: acaTableFor/)
     expect(src).toContain('Number.isFinite(enrolled) && enrolled > 0 &&')
   })
 })

@@ -2550,7 +2550,8 @@ async function walkStyledReading(page: Page, target: string, outDir: string, sty
 
 /**
  * A still-working styled plan's two what-ifs through the tray (U11): the other style tried (`lower-8`, the RIVAL STYLE line
- * in the difference cell), then the plan's own style back with the stop year a year later (`lower-9`, STOP LEVER's pair: the
+ * in the difference cell), then the plan's own style back with the stop year a year later, or a year earlier where the plan
+ * already stops in the window's last year (`lower-9`, STOP LEVER's pair: the
  * tray, Probability, and Cash Flows' "Your plan beside the what-if" with its file). A plan the tray offers no other
  * style is walked to the stop year alone.
  */
@@ -2571,19 +2572,32 @@ async function walkWorkingLevers(page: Page, target: string, outDir: string, sty
     await openTray(page)
     await pickTrayStyle(page, G)
   } else console.log(`[caddie] ${target}: the tray offers no Retirement spending row`)
-  const stop = trayOf(page).locator('[data-tray-row="stop-year"] input[inputmode="numeric"]')
+  // The row's window is its slider's own range (the tray refuses a year outside it, `workbenchRailRefusedStopWindow`, and
+  // holds Refresh on the refusal). A plan whose date is this year sits on the window's first year (`dateloan-4`,
+  // `datencguardrails`: 2026); one with no date inside the window sits on its last (`dateshort`, `dateborder-6`: 2036,
+  // "the window's last year"), where a year later is refused, so that plan's what-if stops a year earlier.
+  const stopRow = trayOf(page).locator('[data-tray-row="stop-year"]')
+  const stop = stopRow.locator('input[inputmode="numeric"]')
+  const range = stopRow.locator('input[type="range"]')
   await stop.scrollIntoViewIfNeeded()
   const was = Number(await stop.inputValue())
-  expect(was, '[walk setup] the stop year reads').toBeGreaterThan(SEED_BUILD_YEAR)
-  await stop.fill(String(was + 1))
+  const first = Number(await range.getAttribute('min'))
+  const last = Number(await range.getAttribute('max'))
+  expect(first, '[walk setup] the stop year window opens this year or later').toBeGreaterThanOrEqual(SEED_BUILD_YEAR)
+  expect(last, '[walk setup] the stop year window holds more than one year').toBeGreaterThan(first)
+  expect(was, '[walk setup] the stop year reads a year inside its window').toBeGreaterThanOrEqual(first)
+  expect(was, '[walk setup] the stop year reads a year inside its window').toBeLessThanOrEqual(last)
+  const to = was < last ? was + 1 : was - 1
+  const moved = to > was ? 'a year later' : 'a year earlier (your plan stops in the window’s last year)'
+  await stop.fill(String(to))
   await stop.press('Enter')
-  await refreshTray(page, `${target}: the stop year a year later`, () => workingHalfLanded(page))
-  await trayOf(page).locator('[data-tray-row="stop-year"]').scrollIntoViewIfNeeded()
+  await refreshTray(page, `${target}: the stop year ${moved}`, () => workingHalfLanded(page))
+  await stopRow.scrollIntoViewIfNeeded()
   await page.waitForTimeout(400)
-  await captureProved(page, path.join(outDir, 'lower-9-tray-stop-year'), `${target}: the tray after Refresh, the stop year moved from ${was} to ${was + 1}`, [copy.workbenchRailApply], trayOf(page), { stopYear: { plan: was, whatIf: was + 1 } })
+  await captureProved(page, path.join(outDir, 'lower-9-tray-stop-year'), `${target}: the tray after Refresh, the stop year moved from ${was} to ${to}`, [copy.workbenchRailApply], trayOf(page), { stopYear: { plan: was, whatIf: to } })
   await shutTray(page)
   leads['stop-lever'] = await leadOf(page)
-  await captureProved(page, path.join(outDir, 'lower-9a-probability-stop-year'), `${target}: Probability, the stop year a year later beside your plan`, [G], main)
+  await captureProved(page, path.join(outDir, 'lower-9a-probability-stop-year'), `${target}: Probability, the stop year ${moved} beside your plan`, [G], main)
   await showCashFlows(page, copy.cashFlowsPickPaired)
   const paired = path.join(outDir, 'lower-9b-cash-flows-paired')
   await captureProved(page, paired, `${target}: Cash Flows, your plan beside the stop-year what-if (its file saved beside it)`, [copy.cashFlowsPickPaired], page.locator('body'))

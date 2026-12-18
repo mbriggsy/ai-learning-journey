@@ -1673,11 +1673,19 @@ function lostSavedOf(facts: SpendingRuleFacts, rule: string, self: string, extra
 
 /** Council P's Q1 (U11), with its leading space: after fact 1, its own sentence counting the futures with a funded year
  *  above the side's own spending, with their typical years ({@link slots.probabilityRuleFactAbove}). '' where no future has
- *  one (the engine then leaves the years out). */
+ *  one (the engine then leaves the years out).
+ *
+ *  HELD ('') where the count reads "more than 99 in 100" or "every future" while the typical share is under 100% or not
+ *  read (`drift` absent, or its raw ratio under 1: a 99.6% share prints "just under 100%"). Council P ruled the sentence
+ *  back to council in exactly that case (`docs/decisions/spending-rule-council-u11-read.md`, Q1), and a typed start reaches
+ *  it: it scales the first year above the plan in every future (`budgetguardrails` at 6% prints a typical 95%). Until the
+ *  register's COUNCIL entry "Fact 1's above-plan sentence where the typical share is under 100%" is ruled, fact 1 ends
+ *  there with no words in its place, on every route, style and half; every other count still prints. */
 function aboveOf(facts: SpendingRuleFacts, rule: string, self: string): string {
   const m = facts.yearsAbovePlanMedian
   if (facts.yearAbovePlanFutures === 0 || m === undefined) return ''
   const above = futuresOf(facts.yearAbovePlanFutures, facts.futures)
+  if ((above.kind === 'more' || above.kind === 'every') && (facts.drift === undefined || facts.drift.ratio < 1)) return ''
   return ` ${slots.probabilityRuleFactAbove(rule, self === copy.probabilityRuleSelfPlan, self, above.words, above.plural, Math.max(1, Math.round(m)))}`
 }
 

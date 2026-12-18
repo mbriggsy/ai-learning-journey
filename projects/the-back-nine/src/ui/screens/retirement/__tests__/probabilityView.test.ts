@@ -30,7 +30,7 @@ import { lintCopy } from '../../../copyGuard'
 import { copy, slots } from '../../../copy'
 import { dateOddsText } from '../../../dateOdds'
 import { DEV_SEEDS } from '../../../devSeeds'
-import { STYLED_ENTERED, STYLED_WORKING, UNSTYLED, WORKING_SAID } from '../../../__tests__/styledAnswers'
+import { STYLED_ENTERED, STYLED_RETIRED, STYLED_WORKING, UNSTYLED, WORKING_SAID } from '../../../__tests__/styledAnswers'
 import { gainsDate, stopYearPrice, stylePriceForm } from '../../../headlineWords'
 import { essentialLinesAtYearZero } from '@intake/budgetForm'
 import { budgetGoverns } from '@budget/budgetModel'
@@ -2682,14 +2682,14 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
     }
   })
 
-  it('council P’s Q1: fact 1 closes on the futures with a year above the side’s own spending and their typical years, its own sentence with no count below the plan in it; none where no future has one; “every future has” where all do; every form inside its reserve', () => {
+  it('council P’s Q1: fact 1 closes on the futures with a year above the side’s own spending and their typical years, its own sentence with no count below the plan in it; none where no future has one; “every future has” where all do beside a typical share of 100% or more; every form inside its reserve', () => {
     const group = (facts: SpendingRuleFacts) => view(G_PLAN, runWith(headline(7, 'borderline'), read(facts, headline(9)))).facts![0]!
     const g = group(G_FACTS)
     expect(g.facts[0]!.text.endsWith(G_ABOVE_PLAN)).toBe(true)
-    // `surplus` at a typed 5%: all 2,000 of its futures, typically for 26 years (the probe, b9-126-u11 builder-F3); its typical
-    // share is 161%, so "every future" is no false saturation (the council's gate).
+    // `surplus` at a typed 5%: all 2,000 of its futures, typically for 26 years, beside the typical share its own run reads
+    // (1.6088843: 161%), so "every future" is no false saturation (the council's gate).
     const EVERY = ' With your Guardrails, every future has a year that spends more than your plan, typically for 26 years.'
-    const every = group({ ...G_FACTS, yearAbovePlanFutures: 2000, yearsAbovePlanMedian: 26 })
+    const every = group({ ...G_FACTS, drift: { ...G_FACTS.drift!, ratio: 1.6088843 }, yearAbovePlanFutures: 2000, yearsAbovePlanMedian: 26 })
     expect(every.facts[0]!.text.endsWith(EVERY)).toBe(true)
     // A median of two middles ends in .5 and rounds up; one year is said as one.
     expect(group({ ...G_FACTS, yearAbovePlanFutures: 342, yearsAbovePlanMedian: 1.5 }).facts[0]!.text).toContain('typically for 2 years.')
@@ -2700,6 +2700,34 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
     // Its own sentence: no count below the plan in it (attack 2: two any-year counts share a unit but not a reach).
     expect(G_ABOVE_PLAN).not.toMatch(/below|cut/)
     for (const text of [g.facts[0]!.text, every.facts[0]!.text]) expect(Math.max(...g.reserve.map((r) => r.facts[0]!.text.length))).toBeGreaterThanOrEqual(text.length)
+  })
+
+  it('the hold on council P’s gate: “more than 99 in 100” or “every future” beside a typical share under 100% (its raw figure) or none read prints no sentence above the plan and nothing in its place; the “about” and “fewer than 1 in 100” counts still print beside any share', () => {
+    const group = (draft: ScenarioDraft, facts: SpendingRuleFacts) => view(draft, runWith(headline(7, 'borderline'), read(facts, headline(7, 'borderline')))).facts![0]!
+    // `budgetguardrails` at a typed 6% (`STYLED_RETIRED.sameMore`: `budget` on the same style is the same household), as its
+    // own run reads it: all 2,000 futures have a year above the plan, typically 13, beside a typical 94.67% ("95%"). Its
+    // row records no count above the plan, so the run's own is typed here.
+    const bg = STYLED_RETIRED.sameMore.answer
+    if (bg.kind !== 'headline' || bg.result.ruleSummary?.kind !== 'read') throw new Error('[test setup] no recorded rule facts')
+    const bgFacts: SpendingRuleFacts = { ...bg.result.ruleSummary.facts, yearAbovePlanFutures: 2_000, yearsAbovePlanMedian: 13 }
+    const BG_FACT1 =
+      'When Alex is 90, the typical future spends 95% of what your plan spends that year. That reads the futures with at least one of you still living then (about 58 in 100 futures). In about 12 in 100 futures, at least one of you is still living then and the money had already run out; each of those counts at what it spent that year.'
+    const AT_ALL = ' With your Guardrails, every future has a year that spends more than your plan, typically for 13 years.'
+    const held = group(bg.draft, bgFacts)
+    expect(held.facts[0]!.text, 'fact 1 ends as it did before the sentence').toBe(BG_FACT1)
+    expect(Math.max(...held.reserve.map((r) => r.facts[0]!.text.length)), 'the reserve still holds the sentence').toBeGreaterThanOrEqual(`${BG_FACT1}${AT_ALL}`.length)
+    // "More than 99 in 100" is held the same; so is a raw 99.6%, which prints "just under 100%".
+    expect(group(bg.draft, { ...bgFacts, yearAbovePlanFutures: 1_995 }).facts[0]!.text).toBe(BG_FACT1)
+    expect(group(bg.draft, { ...bgFacts, drift: { ...bgFacts.drift!, ratio: 0.996 } }).facts[0]!.text).not.toContain('more than your plan')
+    // No typical share read: held. At 100% it prints.
+    expect(group(bg.draft, { ...bgFacts, drift: undefined }).facts[0]!.text).not.toContain('more than your plan')
+    expect(group(bg.draft, { ...bgFacts, drift: { ...bgFacts.drift!, ratio: 1 } }).facts[0]!.text.endsWith(AT_ALL)).toBe(true)
+    // `healthgap` at a typed 6%, as its own run reads it: about 73 in 100 (1,468 of 2,000), typically 28 years, beside a
+    // typical 77%: an "about" count never meets the gate, so it prints.
+    const healthgap: SpendingRuleFacts = { ...G_FACTS, drift: { person: 1, age: 85, year: 45, ratio: 0.7709995, living: 1293, ranOutBy: 226 }, yearAbovePlanFutures: 1_468, yearsAbovePlanMedian: 28 }
+    expect(group(G_PLAN, healthgap).facts[0]!.text.endsWith(' With your Guardrails, about 73 in 100 futures have a year that spends more than your plan, typically for 28 years.')).toBe(true)
+    // Nor does "fewer than 1 in 100".
+    expect(group(bg.draft, { ...bgFacts, yearAbovePlanFutures: 4, yearsAbovePlanMedian: 2 }).facts[0]!.text.endsWith(' With your Guardrails, fewer than 1 in 100 futures have a year that spends more than your plan, typically for 2 years.')).toBe(true)
   })
 
   it('the year after a run-out’s U6: fact 1 names how many of its futures had run out by then (none: no count) with no hedge; from half on it prints no share, the count, and a pointer to fact 3’s figure where there is one; the caption’s drift never stands in for a fact 1 that prints no share; every form inside its reserve', () => {

@@ -476,8 +476,8 @@ export const STYLED_RETIRED = {
       facts: [826, 1_101, 62, 6, 1.0883839, 15, [0.5912335, 'none', 200, 95], 120, 113, 113, 103],
     }),
     expect: {
-      state: 'same', count: '9 of 10', without: '9 of 10', year: null, enteredYear: null, form: 'below-low',
-      price: 'The cost is less spending: about 41 in 100 have a year below your plan, 10 of them at 59% or less.',
+      state: 'same', count: '9 of 10', without: '9 of 10', year: null, enteredYear: null, form: 'below',
+      price: 'The cost is less spending: about 41 in 100 have a year below your plan.',
     },
   },
   sameFewer: {
@@ -654,7 +654,7 @@ export const RETIRED_SAID: Record<keyof typeof STYLED_RETIRED, { readonly lead: 
   },
   sameUnderOne: {
     lead: 'On track with your Guardrails: the money lasts in 9 of 10 futures, the same count as without it.',
-    row: 'Less spending: about 41 in 100 have a year below plan, 10 of them at 59% or less.',
+    row: 'Less spending: about 41 in 100 have a year below plan.',
   },
   sameFewer: {
     lead: 'On track with your Guardrails: the money lasts in 9 of 10 futures, as without it, but about 10 in 100 fewer run out.',

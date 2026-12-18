@@ -226,8 +226,10 @@ describe('earlier years that clear with the style (S8)', () => {
   // and its left-over pay not kept), "more years of saving" is false, and the cause names the later stop alone.
   const CAUSE_STOP = 'With a later stop, more futures run out after Guardrails raises their spending above your plan.'
   const SAID = {
+    // 2026's price stands alone: of that year's tenth, 1,351 of 16,000 futures have a year below the plan, about 8 in 100,
+    // so "10 of them" would claim futures the first count never held.
     later:
-      'A date needs its year and every later one to read 9 of 10 or better. Stopping in 2026 and 2027 reads 9 of 10 or better with your Guardrails; stopping in 2028 to 2031 doesn’t. Stopping in 2026 comes with less spending: about 53 in 100 have a year below your plan, 10 of them at 62% or less. Without Guardrails it reads 9 of 10.',
+      'A date needs its year and every later one to read 9 of 10 or better. Stopping in 2026 and 2027 reads 9 of 10 or better with your Guardrails; stopping in 2028 to 2031 doesn’t. Stopping in 2026 comes with less spending: about 53 in 100 have a year below your plan. Without Guardrails it reads 9 of 10.',
     noneWith:
       'A date needs its year and every later one to read 9 of 10 or better. Stopping in 2029 to 2034 reads 9 of 10 or better with your Guardrails; stopping in 2035 or 2036 doesn’t. Stopping in 2029 comes with less spending: typically 81% of your plan when Alex is 90; about 21 in 100 fall to what has to hold, typically for 5 years. Without Guardrails it reads 4 of 10.',
     noneWithGap:
@@ -410,6 +412,21 @@ describe('the price: one gate, one function', () => {
     // run-outs.
     const facts = { ...r.facts, yearBelowPlanFutures: 16, runOuts: 186, deepest: { ratio: 0.9741593, year: 20, ruleLiving: 33_121, planLiving: 34_000, futuresAtOrBelow: 200, futuresAtOrBelowBelowPlan: 14, atLimit: 'none', alone: false, limit: undefined } as const }
     expect(stylePrice({ ...r, facts, dateGained: true }, r.draft, 'full')).toBe('The cost is less spending: about 1 in 100 have a year below your plan.')
+  })
+
+  it('“10 of them” only where the tenth’s futures with a year below the plan print as the part: `health` at 8% drops it, at 6% keeps it', () => {
+    const r = pairOf(STYLED_RETIRED.sameUnderOne)
+    const at = (rate: number, facts: SpendingRuleFacts) => {
+      const draft = { ...r.draft, spendingStyle: { ...r.draft.spendingStyle!, startingRate: rate } } as typeof r.draft
+      return stylePrice({ ...r, facts, dateGained: false }, draft, 'full')
+    }
+    // Recorded through the app's own calls (buildSpineParams, simulate, summarize). At 8%: 200 at or below 59%, and 95 of
+    // them have a year below the plan (105 of the run-outs never went below it), about 5 in 100 against the part's 10.
+    const g8 = { ...r.facts, futures: 2_000, yearBelowPlanFutures: 826, yearOnLimitFutures: 62, runOuts: 120, drift: { person: 1, age: 90, year: 31, ratio: 1.0883839, living: 1_141, ranOutBy: 15 } as const, deepest: { ratio: 0.5912335, year: 28, ruleLiving: 32_813, planLiving: 55_500, futuresAtOrBelow: 200, futuresAtOrBelowBelowPlan: 95, atLimit: 'none', alone: true, limit: undefined } as const }
+    expect(at(0.08, g8)).toBe('The cost is less spending: about 41 in 100 have a year below your plan.')
+    // At 6%: 201 at or below 61%, and 193 of them have a year below the plan, about 10 in 100: the part holds.
+    const g6 = { ...r.facts, futures: 2_000, yearBelowPlanFutures: 1_500, yearOnLimitFutures: 97, runOuts: 11, drift: { person: 1, age: 90, year: 31, ratio: 1.0090814, living: 1_141, ranOutBy: 0 } as const, deepest: { ratio: 0.6145918, year: 21, ruleLiving: 34_110, planLiving: 55_500, futuresAtOrBelow: 201, futuresAtOrBelowBelowPlan: 193, atLimit: 'none', alone: true, limit: undefined } as const }
+    expect(at(0.06, g6)).toBe('The cost is less spending: about 75 in 100 have a year below your plan, 10 of them at 61% or less.')
   })
 
   it('a low year a hair under the plan is no level: the count of futures below it stands alone', () => {

@@ -196,14 +196,17 @@ const lowShareOf = (facts: SpendingRuleFacts, d: Extract<NonNullable<SpendingRul
   lowYearTie(d, facts.futures) ?? futuresOf(Math.ceil(facts.futures / 10), facts.futures)
 
 /** Guardrails' count below the plan with the 1-in-10 low year as a part of it, else that count alone. "10 of them" is true
- *  only where the first count holds them: a future that ran out counts in the tenth, with or without a year below the plan
- *  behind it. And a level a hair under the plan prints "just under 100%", which says less than the count before it. A pick
- *  that ran out, or that stands at the essentials, has no low year to give. */
+ *  only where the first count holds them, so the part prints only where the futures at or below the low year that also
+ *  have a funded year below the plan (`futuresAtOrBelowBelowPlan`) read as the same count as the part: the tenth holds
+ *  every future that ran out, with or without a year below the plan behind it, and a part read off the tenth alone would
+ *  claim futures the first count never held. And a level a hair under the plan prints "just under 100%", which says less
+ *  than the count before it. A pick that ran out, or that stands at the essentials, has no low year to give. */
 function belowLow(facts: SpendingRuleFacts, d: NonNullable<SpendingRuleFacts['deepest']>, belowCount: RunOutShare): StyledPriceForm {
   const below = asShare(belowCount)
   if (d.ranOut === true || d.atLimit !== 'none') return { form: 'below', below }
   const low = lowShareOf(facts, d)
-  return printedShare(low) <= printedShare(belowCount) && Math.round(d.ratio * 100) < 100 ? { form: 'below-low', below, low: asShare(low), level: shareOfPlan(d.ratio) } : { form: 'below', below }
+  const nested = futuresOf(d.futuresAtOrBelowBelowPlan, facts.futures)
+  return nested.words === low.words && Math.round(d.ratio * 100) < 100 ? { form: 'below-low', below, low: asShare(low), level: shareOfPlan(d.ratio) } : { form: 'below', below }
 }
 
 function limitOf(facts: SpendingRuleFacts, draft: PricedDraft): StyledLimit {

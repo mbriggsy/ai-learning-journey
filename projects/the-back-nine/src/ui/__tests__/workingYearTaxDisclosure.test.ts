@@ -127,10 +127,10 @@ describe('the working-year tax disclosure row (R13 — the working-year tax floo
     expect(readings).toMatch(/mix, your real tax could still be higher or lower/i)
     // Investment income counts only for a working member; a retired member's is never asked for.
     expect(out).toMatch(/counts only for whoever is still working/i)
-    expect(out).toMatch(/doesn’t ask someone who has stopped for it/i)
+    expect(out).toMatch(/doesn’t ask for it once someone has stopped/i)
     // HIS NIIT clause (recDiscNiit, 2026-10-05) left with the surtax build's U5 (the surtax is charged): the Omissions
     // paragraph is its first sentence alone, never a reword of his.
-    expect(out).toBe('The investment income you enter for a working year counts only for whoever is still working. The tool doesn’t ask someone who has stopped for it.')
+    expect(out).toBe('The investment income you enter for a working year counts only for whoever is still working. The tool doesn’t ask for it once someone has stopped.')
   })
 
   // Rev. Proc. 2025-32 (irs.gov/pub/irs-drop/rp-25-32.pdf, read 2026-10-20), MFJ: §4.01 Table 1 — 10 %
@@ -355,22 +355,22 @@ describe('the pay check’s arm of the working-year row (U9, R17)', () => {
     }
     // KTD11's two fixed frames: "saved" states the at-most-year-0 frame; "not asked" says nothing is added
     // where the first working year has none.
-    expect(copy.assumptionWorkingYearCheckLeftOverSaved).toMatch(/The most added is the amount your first working year has left over/)
+    expect(copy.assumptionWorkingYearCheckLeftOverSaved).toMatch(/No year adds more than your first working year has left over/)
     // U11 walk 7's R8 (a): never "figure" for the left over, beside "your figure for a working year" (the cap read as W).
     for (const k of ['assumptionWorkingYearCheckLeftOverSaved', 'assumptionWorkingYearCheckLeftOverSavedMoved'] as const) {
       expect(copy[k], k).not.toMatch(/working year’s figure|two figures/)
     }
     // …and its positive twin on the moved line (the round review's L3 F9: only the saved line had one).
-    expect(copy.assumptionWorkingYearCheckLeftOverSavedMoved).toMatch(/the smaller of the two amounts\./)
+    expect(copy.assumptionWorkingYearCheckLeftOverSavedMoved).toMatch(/the smaller of the two amounts, then and now\./)
     expect(copy.assumptionWorkingYearCheckLeftOverNotAsked).toMatch(/only when two things are true\. Your first working year shows some left over/)
   })
 
   it('U11 walk 8’s W8-R5 (b): the two "saved" lines name what was saved — "all the money left over in a working year", never the bare "all of it", which had no referent in the sheet — typed by hand', () => {
     expect(copy.assumptionWorkingYearCheckLeftOverSaved).toBe(
-      'You said all the money left over in a working year is saved. So in each working year you’re both alive, what’s left over is added to your savings. The most added is the amount your first working year has left over. The left over is only as real as your figure for a working year. If that figure is too low, the plan adds money that isn’t really left over.',
+      'You said all the money left over in a working year is saved. So in each working year you’re both alive, what’s left over is added to your savings. No year adds more than your first working year has left over. The left over is only as real as your figure for a working year. If that figure is too low, the plan adds money that isn’t really left over.',
     )
     expect(copy.assumptionWorkingYearCheckLeftOverSavedMoved).toBe(
-      'You said all the money left over in a working year is saved. Your first working year’s left over has changed since then. So each working year adds at most the smaller of the two amounts. The left over is only as real as your figure for a working year. If that figure is too low, the plan adds money that isn’t really left over.',
+      'You said all the money left over in a working year is saved. Your first working year’s left over has changed since then. So each working year adds at most the smaller of the two amounts, then and now. The left over is only as real as your figure for a working year. If that figure is too low, the plan adds money that isn’t really left over.',
     )
   })
 
@@ -454,7 +454,7 @@ describe('the pay check’s arm of the working-year row (U9, R17)', () => {
     for (const k of better) expect(copy[k], k).toMatch(/better than (it|they) really (is|are)/)
     expect(copy.assumptionWorkingYearCheckSteadyPay).toMatch(/better than it really is\. If it rises, the answer looks a little worse/)
     expect(copy.assumptionWorkingYearCheckWorkState).toMatch(/either way/)
-    expect(copy.assumptionWorkingYearCheckWageFigures).toMatch(/taxed a little low\. [^.]*more of an early benefit is held back/)
+    expect(copy.assumptionWorkingYearCheckWageFigures).toMatch(/taxed a little low\. [^.]*holds back a little more of an early benefit/)
     for (const k of worse) {
       expect(copy[k], k).toMatch(/a little worse than (it|they) really (is|are)|read a little low/)
       expect(copy[k], k).not.toMatch(/better than/)

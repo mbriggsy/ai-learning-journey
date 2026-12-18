@@ -1297,7 +1297,7 @@ describe('ReEntry — the surface', () => {
       {
         label: '2029 through 2032, while you’re still working',
         sentences: [
-          'At your spending, each working year you’re both alive comes up short. The shortfall is $4,015 in 2029 through 2030 and $3,652 in 2031 through 2032. Each shortfall would be taken from your savings, and the answer at that spending would add nothing.',
+          'At your spending, each working year you’re both alive comes up short. Each year’s shortfall is $4,015 in 2029 through 2030 and $3,652 in 2031 through 2032. Each shortfall would be taken from your savings, and the answer at that spending would add nothing.',
           'Your figure leaves those shortfalls out of your answer. Your answer adds at most $16,985 a year.',
           'At your spending, that’s at most $21,000 less in your savings in 2029 through 2030 and $20,637 less in 2031 through 2032. Income tax and Medicare’s income surcharge can still differ between the two answers.',
         ],

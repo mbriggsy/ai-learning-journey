@@ -829,7 +829,7 @@ describe('U10’s fix round, section B, on the seeds’ own rule rows', () => {
     expect(v.metrics).toEqual([
       // The key figure's council (2026-12-16): the plan as entered's figure is what it PAID, $1,142,447 (in full through
       // 2043, part of 2044, then what its other income left), never the $1,373,700 it asked for.
-      'In this future, with Guardrails, living spending adds up to about $1,117,000 from 2026 to 2049. With the spending you entered, living spending adds up to about $1,142,000 over the same years: the money runs out in 2044, and after that it comes from your other income once tax, health costs and any loan payments are paid: about $12,000 in 2049, where your plan has $51,500 for one of you.',
+      'In this future, with Guardrails, living spending adds up to about $1,117,000 from 2026 to 2049. With the spending you entered, living spending adds up to about $1,142,000 over the same years. The money runs out in 2044. After that, living spending comes from your other income once tax, health costs and any loan payments are paid: about $12,000 in 2049, where your plan has $51,500 for one of you.',
       expect.stringMatching(/^It cut spending in /),
       // The rough relief line carries the rule's own end balance (U10's second read, B-O1): the last row's $120,841.
       'With Guardrails, no year runs out of money in the rough market: about $120,000 of savings is left at the end of 2049, in today’s dollars.',
@@ -1089,7 +1089,7 @@ describe('U10’s fix round 3, section B3', () => {
 
   it('CH-H2: the lead’s steady path starts where the rule starts (`spendingRule.ts`’ own definition), on a retired plan and a still-working one', () => {
     expect(copy.rdRuleExplainerLead).toBe(
-      'In the rule’s yearly check, each bar compares your spending, as a share of what you entered, with your savings, as a share of where a steady market would have left them since the rule started, with the spending you entered.',
+      'In the rule’s yearly check, each bar compares two shares. One is your spending, as a share of what you entered. The other is your savings, as a share of where a steady market would have left them. That steady path uses the spending you entered, from the year the rule started.',
     )
     // On the steady market the rule never acts on, the explainer follows that fact (council G); in the rough one, the scope.
     for (const [key, working] of [['budgetguardrails', false], ['datencguardrails', true]] as const) {
@@ -1101,7 +1101,7 @@ describe('U10’s fix round 3, section B3', () => {
   it('CH-W1: the stop note says why the check has nothing to follow', () => {
     const v = guard(chart(lane('budgetguardrails'), 'rough'))
     expect(v.checkNotes).toContain(
-      'From 2044 the rule makes no check: in this future the spending you entered would already have used up your savings, and the check’s steady-market path follows the withdrawals that spending makes, so it has none left to follow. It makes no more cuts or raises.',
+      'From 2044 the rule makes no check. In this future the spending you entered would already have used up your savings. The check’s steady-market path follows the withdrawals that spending makes, so it has none left to follow. The rule makes no more cuts or raises.',
     )
   })
 
@@ -1486,7 +1486,7 @@ describe('U11’s part B: the rule charts', () => {
   it('B4: Floor and Ceiling after the plan as entered runs out says why spending stops moving', () => {
     const rows = [ROW(0, {}), ROW(1, {}), ROW(2, { ranOutAsEntered: true }), ROW(3, { ranOutAsEntered: true })]
     const v = floorCeilingChart(inputOf(FC, fixtureRows(rows), 'rough'))!
-    const s = `After ${year(2)} the rule has no steady-market path to follow, so it keeps spending at the share of the spending as entered it last set.`
+    const s = `After ${year(2)} the rule has no steady-market path to follow. So it keeps the last share it set of the spending as entered.`
     expect(v.notes).toContain(s)
     expect(v.spend.description).toContain(s)
     expect(floorCeilingChart(inputOf(FC, fixtureRows(rows.slice(0, 2)), 'rough'))!.notes.some((n) => n.includes('no steady-market path'))).toBe(false)
@@ -1952,10 +1952,10 @@ describe('a future where the plan as entered runs out (the key figure’s counci
     const lane = (enteredOut: number, living: readonly number[]) => ({ ...fixtureRows(drawn), enteredRanOut: both(year(enteredOut)), enteredLivingPaid: both({ fromYear: year(0), living }) })
     // $60,000 + $25,400 + $10,000 = $95,400, on $1,000: 95,000. It asked for $180,000.
     expect(key(guard(inputOf(GUARDRAILS, lane(1, [60_000, 25_400, 10_000]), 'steady')))).toEqual([
-      `In this future, with Guardrails, living spending adds up to about $190,000 from ${year(0)} to ${year(2)}. With the spending you entered, living spending adds up to about $95,000 over the same years: the money runs out in ${year(1)}, and after that it comes from your other income once tax, health costs and any loan payments are paid: about $10,000 in ${year(2)}, where your plan has $60,000 for living.`,
+      `In this future, with Guardrails, living spending adds up to about $190,000 from ${year(0)} to ${year(2)}. With the spending you entered, living spending adds up to about $95,000 over the same years. The money runs out in ${year(1)}. After that, living spending comes from your other income once tax, health costs and any loan payments are paid: about $10,000 in ${year(2)}, where your plan has $60,000 for living.`,
     ])
     // Out in the last year itself: no year follows, so no clause about one.
-    expect(key(guard(inputOf(GUARDRAILS, lane(2, [60_000, 60_000, 25_000]), 'steady')))[0]).toMatch(new RegExp(` With the spending you entered, living spending adds up to about \\$145,000 over the same years: the money runs out in ${year(2)}\\.$`))
+    expect(key(guard(inputOf(GUARDRAILS, lane(2, [60_000, 60_000, 25_000]), 'steady')))[0]).toMatch(new RegExp(` With the spending you entered, living spending adds up to about \\$145,000 over the same years. The money runs out in ${year(2)}\\.$`))
     // A last year that leaves nothing says so by this side's name, with why: with Guardrails that year has its $70,000.
     expect(key(guard(inputOf(GUARDRAILS, lane(1, [60_000, 25_400, 0]), 'steady')))[0]!.split(' any loan payments are paid')[1]).toBe(
       `. With the spending you entered nothing is left for living in ${year(2)}, where your plan calls for $60,000 for living. In a year that leaves nothing, your other income is no more than that year’s tax, health costs and any loan payments, and what the year falls short by isn’t worked out here.`,
@@ -2067,7 +2067,7 @@ describe('the plan as entered runs out on the chart: the dashed line draws what 
     // Floor and Ceiling's rows carry the engine's record of that run-out from its year on.
     const recorded = drawn.map((r) => (r.t < 2 ? r : ({ ...r, ruleYear: { ...r.ruleYear, ranOutAsEntered: true } }) as LedgerYearRow))
     const rows = { ...paidLane(2, [60_000, 60_000, 25_400, 12_300]), steady: recorded, rough: recorded }
-    const note = `From ${year(2)} the dashed line shows what each year paid for living, no longer the spending you entered: with that spending, the money runs out in ${year(2)} (the round mark).`
+    const note = `From ${year(2)} the dashed line shows what each year paid for living, no longer the spending you entered. With that spending, the money runs out in ${year(2)} (the round mark).`
     const g = guard(inputOf(GUARDRAILS, rows, 'steady'))
     const fc = floorCeilingChart(inputOf(FC, rows, 'steady'))!
     for (const v of [g, fc]) {
@@ -2221,7 +2221,7 @@ describe('the plan as entered runs out on the chart: the dashed line draws what 
       expect(runOutMark(v)).toEqual([
         { id: 'entered-out', name: 'Money ran out, as entered', points: [{ year: year(at), value: 25_000, point: `Year ${year(at)}: with the spending you entered, the money ran out. From here the dashed line shows what each year paid for living.` }] },
       ])
-      const note = `From ${year(at)} the dashed line shows what each year paid for living, no longer the spending you entered: with that spending, the money runs out in ${year(at)} (the round mark).`
+      const note = `From ${year(at)} the dashed line shows what each year paid for living, no longer the spending you entered. With that spending, the money runs out in ${year(at)} (the round mark).`
       expect(v.spendNotes).toContain(note)
       expect(v.spend.description).toContain(note)
     }
@@ -2259,7 +2259,7 @@ describe('the plan as entered runs out on the chart: the dashed line draws what 
       // Floor and Ceiling's two notes keyed on that year: the share the rule keeps is of what was entered, and the line
       // of that name no longer draws it, so the second note covers the first (the last review, 2026-12-16).
       if ('notes' in v && key === 'floorceiling') {
-        expect(v.notes).toContain('After 2051 the rule has no steady-market path to follow, so it keeps spending at the share of the spending as entered it last set.')
+        expect(v.notes).toContain('After 2051 the rule has no steady-market path to follow. So it keeps the last share it set of the spending as entered.')
         expect(v.notes.find((n) => n.startsWith('From 2051 the dashed line'))).toMatch(/ The two limits, and the share the rule keeps, still go by the spending you entered\.$/)
       }
       // The page's key figure and its picture are one sum.
@@ -2729,7 +2729,7 @@ describe('the rule charts draw every year to the plan’s last', () => {
   it('Floor and Ceiling: “as entered” is said to the run-out and no further, in print and in the description, steady and rough', () => {
     const v = draw(mortgage(floorCeilingAtDefaults()), 'steady') as NonNullable<ReturnType<typeof floorCeilingChart>>
     // Council G: the steady sentence leads the lead, with the can't-show clause and the pointer.
-    const STEADY = 'On a steady market Floor and Ceiling never moves spending, for any plan, so spending stays as entered until the money runs out and this view can’t show what it costs. The Rough market view shows it at work, and Probability shows what it costs across many futures.'
+    const STEADY = 'On a steady market Floor and Ceiling never moves spending, for any plan. So spending stays as entered until the money runs out, and this view can’t show what it costs. The Rough market view shows it at work, and Probability shows what it costs across many futures.'
     expect(v.lead.startsWith(`${STEADY} `)).toBe(true)
     expect(v.notes.some((n) => n.includes('never moves spending'))).toBe(false)
     const rough = floorCeilingChart(inputOf(FC, { ...fixtureRows([...drawn, out(3)]), ...laneAfter(3, 3) }, 'rough'))!
@@ -2878,7 +2878,7 @@ describe('council G: the rough lead, the steady lead and its folded key metrics,
     const v = seedGuard('budgetguardrails', 'steady')
     const fact = slots.rdRuleSteadyNeverActs(copy.probabilityRuleSelfPlan, G, true)
     expect(fact).toBe(
-      'On a steady market Guardrails never moves spending off what you entered, for any plan, when it starts from what your plan draws from savings in its first year under the rule, so every bar here reads 100% and this view can’t show what it costs. The Rough market view shows it at work, and Probability shows what it costs across many futures.',
+      'On a steady market Guardrails never moves spending off what you entered, for any plan. That’s so when it starts from what your plan draws from savings in its first year under the rule. So every bar here reads 100%, and this view can’t show what it costs. The Rough market view shows it at work, and Probability shows what it costs across many futures.',
     )
     expect(v.lead.startsWith(`${fact} ${copy.rdRuleExplainerLead}`)).toBe(true)
     // The equal sums, read off the rows the old line printed: one figure on the key figure's own grain.
@@ -2904,7 +2904,7 @@ describe('council G: the rough lead, the steady lead and its folded key metrics,
     const v = seedGuard('budgetguardrails', 'steady', { ...rows, rough: null })
     expect(v.lead.startsWith(`${slots.rdRuleSteadyNeverActs(copy.probabilityRuleSelfPlan, G, false)} ${copy.rdRuleExplainerLead}`)).toBe(true)
     expect(v.lead).not.toContain(copy.workbenchViewRough)
-    expect(slots.rdRuleSteadyNeverActs('your plan', G, false).endsWith('so every bar here reads 100% and this view can’t show what it costs. Probability shows what it costs across many futures.')).toBe(true)
+    expect(slots.rdRuleSteadyNeverActs('your plan', G, false).endsWith('So every bar here reads 100%, and this view can’t show what it costs. Probability shows what it costs across many futures.')).toBe(true)
     const l = lane('floorceiling')
     const fc = floorCeilingChart(inputOf(l.settings, { ...readyOf(l.rows), rough: null }, 'steady'))!
     expect(fc.lead).toBe(`${slots.rdRuleFloorCeilingSteady(false, false)} ${copy.rdFloorCeilingLead}`)

@@ -462,7 +462,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     expect(copy.oopHelpWorkingBudget, 'no unconditional "added on top" on the date route').not.toMatch(/Premiums are added on top by the tool/)
     expect(copy.oopHelpWorkingBudget.startsWith(working.slice(0, working.indexOf('Out-of-pocket costs should'))), 'the working premiums sentence is shared').toBe(true)
     expect(working, 'working-year premiums have a home').toMatch(/Premiums paid while either of you still works belong in what a working year costs/)
-    expect(working, 'the stopped member’s Medicare is the tool’s').toMatch(/If one of you has already stopped and is on Medicare, it adds those premiums too/)
+    expect(working, 'the stopped member’s Medicare is the tool’s').toMatch(/If one of you has already stopped and is on Medicare, the tool adds that person’s Medicare premiums too/)
     // The survivor-ratio help names the held-whole medical and claims nothing about "the rest" (a
     // budget's sticky lines do not take the share either).
     expect(copy.assumptionSurvivorRatioHelp).toMatch(/The tool keeps any out-of-pocket health costs you entered whole/)
@@ -2942,7 +2942,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     )
     expect(copy.workInvestmentNone).toBe('Enter 0 if you have none.')
     expect(copy.workIncomeDisclosure).toBe(
-      'Once work stops, the tool leaves this income out. So the marketplace discount, Medicare costs and tax can look better than they will be. Pay is held as one steady figure too, and Medicare’s surcharge rises in steps. One high-income year, like a bonus year, can add hundreds or thousands of dollars per person to a year’s premiums. It counts from two years before Medicare on.',
+      'Once work stops, the tool leaves this income out. So the marketplace discount, Medicare costs and tax can look better than they will be. Pay is held as one steady figure too, and Medicare’s surcharge rises in steps. One high-income year, like a bonus year, can add hundreds or thousands of dollars per person to a year’s premiums. That’s true of any year from two years before Medicare on.',
     )
     for (const v of [copy.workIncomeIntro, copy.workInvestmentInclude, copy.workInvestmentLeaveOut, copy.workIncomeDisclosure]) {
       expect(v).not.toMatch(/accounts you’ve entered|your entered accounts|entered earlier|separately later|\bpays\b|\bpay\b(?= what)/)
@@ -3337,7 +3337,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     expect(slots.workingCostTypedBelowSpanAtQuoteAdds(off(true, false, false), { kind: 'one', figure: '5,985' })).toBe('Each working year, the answer at your spending of $105,000 a year would add at most $5,985 a year.')
     expect(slots.workingCostTypedBelowSpanAtQuoteAdds(off(true, false, true), { kind: 'one', figure: '5,985' })).toBe('Each working year, the answer at your spending would add at most $5,985 a year.')
     expect(slots.workingCostTypedBelowSpanShort(off(false, false, true), twoShort)).toBe(
-      'At your spending, each working year comes up short. The shortfall is $4,015 in 2029 through 2030 and $3,652 in 2031 through 2032. Each shortfall would be taken from your savings.',
+      'At your spending, each working year comes up short. Each year’s shortfall is $4,015 in 2029 through 2030 and $3,652 in 2031 through 2032. Each shortfall would be taken from your savings.',
     )
     expect(slots.workingCostTypedBelowSpanShort(off(false, true, true), { kind: 'one', figure: '4,015' })).toBe('At your spending, that working year comes up $4,015 short. That shortfall would be taken from your savings.')
     expect(slots.workingCostTypedBelowSpanLessTwin(off(true, false, true), { kind: 'one', figure: '6,000' }, null)).toBe(
@@ -3347,7 +3347,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     const on = (opener: boolean, oneYear: boolean, quoteNamed: boolean): TypedBelowSpanFrame => ({ ...off(opener, oneYear, quoteNamed), bothAlive: true })
     expect(slots.workingCostTypedBelowSpanAtQuoteAdds(on(true, false, true), { kind: 'one', figure: '5,985' })).toBe('Each working year you’re both alive, the answer at your spending would add at most $5,985 a year.')
     expect(slots.workingCostTypedBelowSpanShort(on(false, false, true), twoShort)).toBe(
-      'At your spending, each working year you’re both alive comes up short. The shortfall is $4,015 in 2029 through 2030 and $3,652 in 2031 through 2032. Each shortfall would be taken from your savings.',
+      'At your spending, each working year you’re both alive comes up short. Each year’s shortfall is $4,015 in 2029 through 2030 and $3,652 in 2031 through 2032. Each shortfall would be taken from your savings.',
     )
     expect(slots.workingCostTypedBelowSpanShort(on(false, true, true), { kind: 'one', figure: '4,015' })).toBe('At your spending, that working year, if you’re both alive, comes up $4,015 short. That shortfall would be taken from your savings.')
     expect(slots.workingCostTypedBelowSpanAtQuoteAdds(on(false, false, true), { kind: 'one', figure: '5,985' }), 'a run’s credit sentence takes its scope from the lead').toBe('The answer at your spending would add at most $5,985 a year.')

@@ -316,7 +316,7 @@ describe('the W question — the quote, the gate and "yes" (KTD3, KTD5)', () => 
       'what you spend',
       'health premiums',
       'from pay',
-      'a worker’s own plan',
+      'taken from pay or paid yourself',
       'anyone not on Medicare yet',
       'city wage tax or earned-income tax',
       'state disability or family-leave',

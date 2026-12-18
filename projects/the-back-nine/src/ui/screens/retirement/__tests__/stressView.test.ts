@@ -633,7 +633,7 @@ describe('stressView — a plan that holds a spending style: every count is the 
   })
 
   it('where no bar tests your date with your style, R23’s line is the scope alone, nothing after it: the line above is the real reason (the headline ruling’s form for Snapshot with the style not worked out)', () => {
-    const REASONED = 'Every figure on this page uses spending as entered, without Guardrails, because a reading with Guardrails needs its costs beside it: how much it cuts your spending, how often, and how often a future runs out. POINTER'
+    const REASONED = 'Every figure on this page uses spending as entered, without Guardrails. That’s because a reading with Guardrails needs its costs beside it: how much it cuts your spending, how often, and how often a future runs out. POINTER'
     const ALONE = slots.ruleScopePlanAlone('Guardrails', 'full')
     expect(ALONE).toBe('Every figure on this page uses spending as entered, without Guardrails.')
     const at = (kind: 'without' | 'only-with' | 'essentials', styleDatedElsewhere: boolean) =>

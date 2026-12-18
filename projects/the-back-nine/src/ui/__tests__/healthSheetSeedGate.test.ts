@@ -191,7 +191,7 @@ describe('the Medicare premium card on the shipped seeds, through the real engin
     // reworded slot would pass a slot-built expectation; these cannot.
     const lines = factOf(view, 'medicare')!.lines
     expect(lines[1]).toBe(
-      'About three years from now, around 2029, you’re both on Medicare. Part B premiums and any income surcharge then start at about ~$5,200 a year for your household.',
+      'About three years from now, around 2029, you’re both on Medicare. For the two of you, Part B premiums and any income surcharge start at about ~$5,200 a year.',
     )
     expect(lines[2]).toBe('That would be the base rate, with no income surcharge on the middle-of-the-road path.')
     expect(lines[3]).toBe('Even in today’s dollars, each person’s Part B premium is likely to keep rising.')

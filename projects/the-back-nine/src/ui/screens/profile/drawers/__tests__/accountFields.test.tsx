@@ -815,7 +815,7 @@ describe('the drawer’s dollar sentence', () => {
     expect(words).toBe(
       slots.accountYieldEstimate({ balance: '900,000', amount: hundreds(900_000 * rate), rate: formatPercent(rate), mix: { stock: '60', bond: '40', cash: '0' }, own: false, date: DATE }),
     )
-    expect(words).toContain('not this account’s own mix. That mix is about 60% stocks, 40% bonds and 0% cash.')
+    expect(words).toContain('not this account’s own mix. Together, your accounts hold about 60% stocks, 40% bonds and 0% cash.')
     expect(words).toContain('It reads low for an account holding foreign-stock funds, funds that pay out gains, or more bonds and cash than your other accounts. It reads high for one holding less of them')
   })
 

@@ -534,7 +534,7 @@ describe('U11 walk 6’s R1 — the typed-below line through Result', () => {
     [
       '2029 through 2032, while you’re still working',
       [
-        'At your spending, each working year you’re both alive comes up short. The shortfall is $4,015 in 2029 through 2030 and $3,652 in 2031 through 2032. Each shortfall would be taken from your savings, and the answer at that spending would add nothing.',
+        'At your spending, each working year you’re both alive comes up short. Each year’s shortfall is $4,015 in 2029 through 2030 and $3,652 in 2031 through 2032. Each shortfall would be taken from your savings, and the answer at that spending would add nothing.',
         'Your figure leaves those shortfalls out of this answer. This answer adds at most $16,985 a year.',
         'At your spending, that’s at most $21,000 less in your savings in 2029 through 2030 and $20,637 less in 2031 through 2032. Income tax and Medicare’s income surcharge can still differ between the two answers.',
       ],
@@ -614,7 +614,7 @@ describe('U11 walk 6’s R1 — the typed-below line through Result', () => {
       ],
       [
         '2029 through 2032, while you’re still working',
-        'At your budget, each working year you’re both alive comes up short. The shortfall is $4,015 in 2029 through 2030 and $3,652 in 2031 through 2032. Each shortfall would be taken from your savings, and the answer at that budget would add nothing.',
+        'At your budget, each working year you’re both alive comes up short. Each year’s shortfall is $4,015 in 2029 through 2030 and $3,652 in 2031 through 2032. Each shortfall would be taken from your savings, and the answer at that budget would add nothing.',
         'Your figure leaves those shortfalls out of this answer. This answer adds at most $5,985 a year.',
         'At your budget, that’s at most $10,000 less in your savings in 2029 through 2030 and $9,637 less in 2031 through 2032. Income tax and Medicare’s income surcharge can still differ between the two answers.',
       ],

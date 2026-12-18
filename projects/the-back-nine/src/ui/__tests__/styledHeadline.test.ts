@@ -226,8 +226,8 @@ describe('all retired, the style read: one answer on every host', () => {
       if (s !== h.file) expect(s).not.toMatch(/(^|[.:] )Every figure on this page/)
     }
     expect(h.card.ruleClause?.startsWith(`Every other figure on this page uses spending as entered, without ${rule}.`), h.card.ruleClause ?? '').toBe(true)
-    expect(h.cashFlows?.startsWith(`Apart from the answer pinned at the top, every figure on this page uses spending as entered, without ${rule}, because `), h.cashFlows ?? '').toBe(true)
-    expect(h.file?.startsWith(`Every figure on this page uses spending as entered, without ${rule}, because `), 'no answer is pinned over the file').toBe(true)
+    expect(h.cashFlows?.startsWith(`Apart from the answer pinned at the top, every figure on this page uses spending as entered, without ${rule}. That’s because `), h.cashFlows ?? '').toBe(true)
+    expect(h.file?.startsWith(`Every figure on this page uses spending as entered, without ${rule}. That’s because `), 'no answer is pinned over the file').toBe(true)
   })
 
   it('the top grade: “Well on track” on each host that prints a grade, where the same count on a plan with no style says “More than covered”', () => {
@@ -258,7 +258,7 @@ describe('all retired, the style not worked out: the plan as entered on every ho
     expect(said(h).filter((s) => PRICE.test(s))).toEqual([])
     expect(h.card.unread?.startsWith(`${rule} isn’t worked out`), h.card.unread ?? 'no reason').toBe(true)
     expect(h.card.ruleClause).toBe(`Every figure on this page uses spending as entered, without ${rule}.`)
-    expect(h.cashFlows?.startsWith(`Every figure on this page uses spending as entered, without ${rule}, because `)).toBe(true)
+    expect(h.cashFlows?.startsWith(`Every figure on this page uses spending as entered, without ${rule}. That’s because `)).toBe(true)
     expect(h.intro.where).toEqual({ here: 'Why is under your plan’s ring.', elsewhere: 'Why is on the Probability tab.' })
   })
 })
@@ -320,7 +320,7 @@ describe('still working, the style read: one date on every host, and the ring in
     // S13: the dials read the style too, and the fan names itself, so Snapshot has no line on its figures.
     expect(h.card.ruleClause).toBeNull()
     const essentialsOnly = key === 'onlyWithEssentials'
-    const basis = `on this page ${essentialsOnly ? 'is' : 'uses spending as entered,'} without ${rule}, because `
+    const basis = `on this page ${essentialsOnly ? 'is' : 'uses spending as entered,'} without ${rule}. That’s because `
     expect(h.cashFlows?.startsWith(`Apart from the answer pinned at the top, every figure ${basis}`), h.cashFlows ?? '').toBe(true)
     expect(h.file?.startsWith(`Every figure ${basis}`), 'no answer is pinned over the file').toBe(true)
   })
@@ -491,7 +491,7 @@ describe('still working, the answer as entered: the style not worked out, or the
     expect(h.intro.where).toEqual({ here: 'Why is on this tab.', elsewhere: 'Why is on the Probability tab.' })
     expect([h.card.unread, h.card.ruleClause]).toEqual(['Guardrails isn’t worked out in this run.', 'Every figure on this page uses spending as entered, without Guardrails.'])
     expect(h.reserve.leads.every((l) => l.endsWith(UNREAD)) && h.reserve.leads.length > 2, 'each of today’s forms, with that sentence').toBe(true)
-    expect(h.cashFlows?.startsWith('Every figure on this page uses spending as entered, without Guardrails, because ')).toBe(true)
+    expect(h.cashFlows?.startsWith('Every figure on this page uses spending as entered, without Guardrails. That’s because ')).toBe(true)
     expect([h.card.price, h.card.row, h.pinned.price, h.intro.price, h.reserve.prices]).toEqual([null, null, null, null, []])
     expect(said(h).filter((s) => PRICE.test(s))).toEqual([])
   })
@@ -507,9 +507,9 @@ describe('still working, the answer as entered: the style not worked out, or the
     expect([h.pinned.lead, h.pinned.second, h.pinned.spoken, h.reserve.leads]).toEqual([LEAD, LINE, `${LEAD} ${LINE}`, [LEAD]])
     expect([h.card.price, h.card.row, h.card.unread, h.pinned.price, h.intro.price, h.intro.where]).toEqual([null, null, null, null, null, undefined])
     expect(h.card.ruleClause).toBe(
-      'Every figure on this page is without Guardrails, because a reading with Guardrails needs its costs beside it: how much it cuts your spending, how often, and how often a future runs out. With Guardrails, your plan has no date either (on Retirement → Analysis → Probability).',
+      'Every figure on this page is without Guardrails. That’s because a reading with Guardrails needs its costs beside it: how much it cuts your spending, how often, and how often a future runs out. With Guardrails, your plan has no date either (on Retirement → Analysis → Probability).',
     )
-    expect(h.cashFlows?.startsWith('Every figure on this page is without Guardrails, because ')).toBe(true)
+    expect(h.cashFlows?.startsWith('Every figure on this page is without Guardrails. That’s because ')).toBe(true)
   })
 })
 

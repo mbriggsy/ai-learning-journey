@@ -654,7 +654,7 @@ describe('workingYearCostStaleNote and workingYearCostStaleLine — W’s stale 
         {
           label: 'If a working year costs $105,000',
           sentences: [
-            'From 2026 through 2032, each working year you’re both alive comes up short. The shortfall is $4,015 in 2026 through 2030 and $3,652 in 2031 through 2032. Your $84,000 figure leaves those shortfalls out of this answer. ' +
+            'From 2026 through 2032, each working year you’re both alive comes up short. Each year’s shortfall is $4,015 in 2026 through 2030 and $3,652 in 2031 through 2032. Your $84,000 figure leaves those shortfalls out of this answer. ' +
               'Each year’s shortfall would be taken from your savings, plus any income tax on taking it out. ' +
               'A working year almost always costs at least what you spend. Updating your figure to $105,000 or more brings none of the $16,985 back. At that cost, your first working year, 2026, comes up short.',
             LOWER_COUNTS,
@@ -674,7 +674,7 @@ describe('workingYearCostStaleNote and workingYearCostStaleLine — W’s stale 
               'A working year almost always costs at least what you spend. Updating your figure to $105,000 or more adds at most $5,985 a year to your savings. That’s in each working year that doesn’t come up short.',
             'Those are 2026 through 2028, and any working year from 2033 on.',
             'Each dollar you add above $105,000 comes off that $5,985.',
-            'From 2029 through 2032, each working year you’re both alive comes up short. The shortfall is $4,015 in 2029 through 2030 and $3,652 in 2031 through 2032. ' +
+            'From 2029 through 2032, each working year you’re both alive comes up short. Each year’s shortfall is $4,015 in 2029 through 2030 and $3,652 in 2031 through 2032. ' +
               'Each year’s shortfall would be taken from your savings, plus any income tax on taking it out. ' +
               'Your $84,000 figure makes those years look cheaper. ' +
               'The money those shortfalls would take is still counted in your savings for every year after. ' +
@@ -839,7 +839,7 @@ describe('workingYearCostStaleDoor — the act and each host’s door', () => {
   // The W help's count items past "what you spend", in its own words; "any state income tax on pay" after the local tax
   // wherever the help asks the household to ADD its state's tax (unpriced — every witness here — and class-based, PA).
   const ITEMS = (stateTax: boolean) => [
-    'health premiums you pay today for anyone not on Medicare yet, from pay or for a worker’s own plan',
+    'health premiums you pay today for anyone not on Medicare yet, taken from pay or paid yourself',
     'Medicare premiums for anyone still working (the tool starts charging them only once that person stops)',
     'any local tax on pay, like a city wage tax or earned-income tax',
     ...(stateTax ? ['any state income tax on pay'] : []),
@@ -1060,7 +1060,7 @@ describe('workingYearLeftOverWaitingWords — R3, the seat and the methodology l
   // walk-9 form council's call (1), flip (iii)): each shortfall beside its own years.
   const B_SHORT_SEAT =
     'Your figure for a working year needs an update, above. No money left over is added to your savings. ' +
-    'At $105,000 a year, from 2026 through 2032, each working year you’re both alive comes up short. The shortfall is $4,015 in 2026 through 2030 and $3,652 in 2031 through 2032. ' +
+    'At $105,000 a year, from 2026 through 2032, each working year you’re both alive comes up short. Each year’s shortfall is $4,015 in 2026 through 2030 and $3,652 in 2031 through 2032. ' +
     'Your $84,000 figure leaves those shortfalls out, so this answer can look better than it really is. ' +
     'Updating to $105,000 or more puts those shortfalls in. Even then, no money left over is added, because your first working year, 2026, comes up short at that cost. ' +
     SEAT_SURVIVOR_105
@@ -1068,7 +1068,7 @@ describe('workingYearLeftOverWaitingWords — R3, the seat and the methodology l
    *  page's words, then the survivor part. */
   const C_LATER_SEAT =
     'This question waits until you update your figure for a working year, above. Until then, no money left over is added to your savings. ' +
-    'At $105,000 a year, from 2029 through 2032, each working year you’re both alive comes up short. The shortfall is $4,015 in 2029 through 2030 and $3,652 in 2031 through 2032. ' +
+    'At $105,000 a year, from 2029 through 2032, each working year you’re both alive comes up short. Each year’s shortfall is $4,015 in 2029 through 2030 and $3,652 in 2031 through 2032. ' +
     'Your $84,000 figure leaves those shortfalls out. So those years pull this answer toward looking better than it really is. ' +
     SEAT_SURVIVOR_105
   it('B (`datesavedrisenshort`, first short) reads `updateShort`, first none ($100,985) `updateNone` (U11 walk 7\'s R5), C and F (a later run short at the quote) `updateLaterShort` (walk 8\'s W8-R10 (a)); A, the whole arm and every other stale W read the act', () => {
@@ -1196,7 +1196,7 @@ const TM_RUNS = (answer: 'This' | 'Your', typedFirst = false): readonly NoteSegm
     {
       label: '2029 through 2032, while you’re still working',
       sentences: [
-        'At your spending, each working year you’re both alive comes up short. The shortfall is $4,015 in 2029 through 2030 and $3,652 in 2031 through 2032. Each shortfall would be taken from your savings, and the answer at that spending would add nothing.',
+        'At your spending, each working year you’re both alive comes up short. Each year’s shortfall is $4,015 in 2029 through 2030 and $3,652 in 2031 through 2032. Each shortfall would be taken from your savings, and the answer at that spending would add nothing.',
         `Your figure${typedFirst ? ' of $84,000 a year' : ''} leaves those shortfalls out of ${answer.toLowerCase()} answer. ${answer} answer adds at most $16,985 a year.`,
         `At your spending, that’s at most $21,000 less in your savings in 2029 through 2030 and $20,637 less in 2031 through 2032${RIDER}`,
       ],
@@ -1344,7 +1344,7 @@ describe('workingYearCostTypedBelowLine and its door — R1 over the whole worki
           {
             label: label('2029 through 2032'),
             sentences: [
-              'At your budget, each working year you’re both alive comes up short. The shortfall is $4,015 in 2029 through 2030 and $3,652 in 2031 through 2032. Each shortfall would be taken from your savings, and the answer at that budget would add nothing.',
+              'At your budget, each working year you’re both alive comes up short. Each year’s shortfall is $4,015 in 2029 through 2030 and $3,652 in 2031 through 2032. Each shortfall would be taken from your savings, and the answer at that budget would add nothing.',
               'Your figure leaves those shortfalls out of this answer. This answer adds at most $5,985 a year.',
               `At your budget, that’s at most $10,000 less in your savings in 2029 through 2030 and $9,637 less in 2031 through 2032${RIDER}`,
             ],
@@ -1722,8 +1722,8 @@ describe('workingYearCostTypedBelowLine and its door — R1 over the whole worki
           {
             label: label('2029 through 2032'),
             sentences: [
-              'At your spending, each working year you’re both alive comes up short. The shortfall is $4,015 in 2029 through 2030 and $3,652 in 2031 through 2032. Each shortfall would be taken from your savings.',
-              'At your figure, each working year you’re both alive still comes up short. The shortfall is $4,015 in 2029 through 2030 and $3,652 in 2031 through 2032. Each shortfall would be taken from your savings, and this answer adds nothing.',
+              'At your spending, each working year you’re both alive comes up short. Each year’s shortfall is $4,015 in 2029 through 2030 and $3,652 in 2031 through 2032. Each shortfall would be taken from your savings.',
+              'At your figure, each working year you’re both alive still comes up short. Each year’s shortfall is $4,015 in 2029 through 2030 and $3,652 in 2031 through 2032. Each shortfall would be taken from your savings, and this answer adds nothing.',
               `At your spending, that’s at most $1 a year less in your savings${RIDER}`,
             ],
           },
@@ -1947,7 +1947,7 @@ describe('workingYearCostTypedBelowLine and its door — R1 over the whole worki
         .replace(new RegExp(String.raw`^${CLOSE_AT[source]}, that’s (?:at most )?${LESS_AMOUNT}`), '')
         .replace(BASE, '')
         .replace(new RegExp(String.raw`comes up ${SHORT_AMOUNT}`, 'g'), '')
-        .replace(new RegExp(String.raw`^The shortfall is ${CREDIT_AMOUNT}`), '')
+        .replace(new RegExp(String.raw`^Each year’s shortfall is ${CREDIT_AMOUNT}`), '')
         .replace(new RegExp(String.raw`at most ${CREDIT_AMOUNT}`, 'g'), '')
     if (all.some((s) => /\$\d/.test(unclaimed(s)))) return D_FIGURES
     return null
@@ -2369,7 +2369,7 @@ describe('workingYearCostTypedBelowLine and its door — R1 over the whole worki
     expect(densityLaw('bothCredit', [cPair.replace('at most $5,985', '$5,985'), cClose], 'spending', 'list'), 'a credit without "at most"').toBe(D_FIGURES)
     expect(densityLaw('bothCredit', [cPair.replace('$16,985 a year.', '$16,985 a year, $11,000 a year less.'), cClose], 'spending', 'list'), 'the difference in the pair (it rides the close alone)').toBe(D_FIGURES)
     expect(
-      densityLaw('shortLeftOverAtTyped', [s1.replace('comes up short. The shortfall is $4,015 in 2029 through 2030 and $3,652 in 2031 through 2032.', 'comes up $3,652 to $4,015 short.'), s2, s3], 'spending', 'list'),
+      densityLaw('shortLeftOverAtTyped', [s1.replace('comes up short. Each year’s shortfall is $4,015 in 2029 through 2030 and $3,652 in 2031 through 2032.', 'comes up $3,652 to $4,015 short.'), s2, s3], 'spending', 'list'),
       'walk 8’s range form (flip (iii): every figure beside its own years)',
     ).toBe(D_FIGURES)
 
@@ -2526,28 +2526,28 @@ describe('workingYearCostTypedBelowLine and its door — R1 over the whole worki
   const KD10: Readonly<Record<string, Readonly<Record<'result' | 'resultHosted' | 'gate' | 'gateHosted' | 'sheet', readonly [words: number, figures: number]>>>> = {
     a: { result: [188, 12], resultHosted: [188, 12], gate: [188, 12], gateHosted: [188, 12], sheet: [156, 10] },
     pa: { result: [248, 16], resultHosted: [188, 12], gate: [248, 16], gateHosted: [188, 12], sheet: [156, 10] },
-    tm: { result: [426, 25], resultHosted: [366, 21], gate: [426, 25], gateHosted: [366, 21], sheet: [338, 20] },
+    tm: { result: [427, 25], resultHosted: [367, 21], gate: [427, 25], gateHosted: [367, 21], sheet: [339, 20] },
     tm95: { result: [426, 26], resultHosted: [366, 22], gate: [426, 26], gateHosted: [366, 22], sheet: [334, 20] },
     drift: { result: [270, 18], resultHosted: [270, 18], gate: [270, 18], gateHosted: [270, 18], sheet: [238, 16] },
     pension: { result: [534, 31], resultHosted: [474, 27], gate: [534, 31], gateHosted: [474, 27], sheet: [446, 26] },
-    c110985: { result: [416, 21], resultHosted: [356, 17], gate: [416, 21], gateHosted: [356, 17], sheet: [328, 16] },
-    bRetyped: { result: [309, 16], resultHosted: [309, 16], gate: [309, 16], gateHosted: [309, 16], sheet: [281, 15] },
+    c110985: { result: [417, 21], resultHosted: [357, 17], gate: [417, 21], gateHosted: [357, 17], sheet: [329, 16] },
+    bRetyped: { result: [310, 16], resultHosted: [310, 16], gate: [310, 16], gateHosted: [310, 16], sheet: [282, 15] },
     c101000: { result: [495, 26], resultHosted: [435, 22], gate: [495, 26], gateHosted: [435, 22], sheet: [407, 21] },
     c100985: { result: [483, 25], resultHosted: [423, 21], gate: [483, 25], gateHosted: [423, 21], sheet: [395, 20] },
     whole: { result: [371, 20], resultHosted: [311, 16], gate: [371, 20], gateHosted: [311, 16], sheet: [279, 14] },
-    cMonth874999: { result: [403, 21], resultHosted: [343, 17], gate: [403, 21], gateHosted: [343, 17], sheet: [315, 16] },
+    cMonth874999: { result: [405, 21], resultHosted: [345, 17], gate: [405, 21], gateHosted: [345, 17], sheet: [317, 16] },
     cMonth791667: { result: [504, 26], resultHosted: [444, 22], gate: [504, 26], gateHosted: [444, 22], sheet: [416, 21] },
     date6000Month: { result: [232, 14], resultHosted: [172, 10], gate: [232, 14], gateHosted: [172, 10], sheet: [140, 8] },
-    crowned: { result: [426, 25], resultHosted: [366, 21], gate: [426, 25], gateHosted: [366, 21], sheet: [338, 20] },
+    crowned: { result: [427, 25], resultHosted: [367, 21], gate: [427, 25], gateHosted: [367, 21], sheet: [339, 20] },
     sam56: { result: [125, 7], resultHosted: [125, 7], gate: [125, 7], gateHosted: [125, 7], sheet: [93, 5] },
     sam57: { result: [188, 12], resultHosted: [188, 12], gate: [188, 12], gateHosted: [188, 12], sheet: [156, 10] },
     youngerNonWorker: { result: [125, 7], resultHosted: [125, 7], gate: [125, 7], gateHosted: [125, 7], sheet: [93, 5] },
     bothWorking: { result: [232, 14], resultHosted: [172, 10], gate: [232, 14], gateHosted: [172, 10], sheet: [140, 8] },
-    c100: { result: [374, 17], resultHosted: [314, 13], gate: [374, 17], gateHosted: [314, 13], sheet: [279, 12] },
-    c90: { result: [376, 19], resultHosted: [316, 15], gate: [376, 19], gateHosted: [316, 15], sheet: [281, 14] },
-    c80: { result: [376, 19], resultHosted: [316, 15], gate: [376, 19], gateHosted: [316, 15], sheet: [281, 14] },
+    c100: { result: [375, 17], resultHosted: [315, 13], gate: [375, 17], gateHosted: [315, 13], sheet: [280, 12] },
+    c90: { result: [377, 19], resultHosted: [317, 15], gate: [377, 19], gateHosted: [317, 15], sheet: [282, 14] },
+    c80: { result: [377, 19], resultHosted: [317, 15], gate: [377, 19], gateHosted: [317, 15], sheet: [282, 14] },
     c100at101000: { result: [443, 18], resultHosted: [383, 14], gate: [443, 18], gateHosted: [383, 14], sheet: [348, 13] },
-    tmBudget: { result: [429, 23], resultHosted: [369, 19], gate: [429, 23], gateHosted: [369, 19], sheet: [334, 18] },
+    tmBudget: { result: [430, 23], resultHosted: [370, 19], gate: [430, 23], gateHosted: [370, 19], sheet: [335, 18] },
     pensionBudget: { result: [537, 29], resultHosted: [477, 25], gate: [537, 29], gateHosted: [477, 25], sheet: [442, 24] },
     nearline: { result: [527, 24], resultHosted: [467, 20], gate: [527, 24], gateHosted: [467, 20], sheet: [439, 19] },
   }

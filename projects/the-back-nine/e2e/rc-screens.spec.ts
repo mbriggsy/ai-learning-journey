@@ -988,7 +988,7 @@ test.describe(`Gap 9's U7 · the spending rule on Probability at his window (${R
         // dollars, never "1 in 10" and never "or less".
         const caption = (await page.locator('[data-rule-caption] > span').first().textContent()) ?? ''
         // Led by its count of futures with any year cut (U10's second read, B-H5).
-        expect(caption, 'floorceiling: the pinned form').toMatch(/^With Floor and Ceiling, about \d+ in 100 futures have at least one year cut, and about \d+ in 100 have at least one year cut to its lower limit, 85% of what your plan spends: \$[\d,]+ instead of \$[\d,]+ for the two of you, \$[\d,]+ instead of \$[\d,]+ for one of you\./)
+        expect(caption, 'floorceiling: the pinned form').toMatch(/^With Floor and Ceiling, about \d+ in 100 futures have at least one year cut\. About \d+ in 100 have a year cut to its lower limit, 85% of what your plan spends\. That’s \$[\d,]+ instead of \$[\d,]+ for the two of you, \$[\d,]+ instead of \$[\d,]+ for one of you\./)
         expect(caption).not.toMatch(/1 in 10|or less/)
       }
       await noSidewaysScroll(page, `${seed} REAL Probability, styled`)
@@ -1043,7 +1043,7 @@ test.describe(`Gap 9's U7 · the spending rule on Probability at his window (${R
       /^With Guardrails, about \d+ in 100 futures have at least one of its cuts, not counting the years it skips the raise for inflation\. In the worst 1 in 10 futures, /,
     )
     // Its count of futures with any year cut leads its count on a limit (U10's second read, B-H5).
-    expect(rightCaption, 'Floor and Ceiling: its pinned form').toMatch(/^With Floor and Ceiling, about \d+ in 100 futures have at least one year cut, and about \d+ in 100 have at least one year cut to its lower limit, /)
+    expect(rightCaption, 'Floor and Ceiling: its pinned form').toMatch(/^With Floor and Ceiling, about \d+ in 100 futures have at least one year cut\. About \d+ in 100 have a year cut to its lower limit, /)
     for (const c of [leftCaption, rightCaption]) expect(c, 'never a rank written as a count').not.toMatch(/about 10 in 100|typical future/)
     await expect(page.locator('[data-rule-facts-group="alternative"] h2')).toHaveText(slots.probabilityRuleFactsHeading(copy.probabilityPickNew, copy.spendStyleGuardrails, slots.xOfTenAtCeiling()))
     await expect(page.locator('[data-rule-facts-group="compared"] h2')).toHaveText(slots.probabilityRuleFactsHeading(copy.probabilityPlanTitle, copy.spendStyleFloorCeiling, slots.xOfTenAtCeiling()))
@@ -8643,7 +8643,7 @@ for (const size of [
             // market the rule never acts on that fact), the explainer naming the check, then the warning; the check's group
             // takes it as its description; neither sentence is left among the check's notes.
             const opening = future === 'rough' ? slots.rdRuleRoughLead(copy.spendStyleGuardrails) : slots.rdRuleSteadyNeverActs(copy.probabilityRuleSelfPlan, copy.spendStyleGuardrails, true)
-            expect(f.lead?.text.startsWith(`${opening} In the rule’s yearly check, each bar compares your spending`), `${who}: the lead opens on the future’s first sentences, then the check it explains`).toBe(true)
+            expect(f.lead?.text.startsWith(`${opening} In the rule’s yearly check, each bar compares two shares`), `${who}: the lead opens on the future’s first sentences, then the check it explains`).toBe(true)
             // The warning (the council of 2026-12-13, wf_94381d87-c55; every U8 seed starts from its worked-out share, so
             // its bars rest at 100%) ends the lead; a still-working plan's adds the date the pair is drawn at (U10's B-H5).
             const warning = slots.rdRuleBarDoesntShow('100', null)
@@ -8746,7 +8746,7 @@ test.describe(`Gap 9's U8 · a rule's chart beside an unstyled plan at his windo
     // The what-if's own words: its rows, never your plan's (its sentences read "this what-if"). Its Guardrails starts from
     // its worked-out share, so the pick opened the rough market (council G).
     await expect(page.locator('[data-analysis-panel]').getByRole('combobox', { name: copy.taxStratMarketLabel })).toHaveText(copy.workbenchViewRough)
-    await expect(page.locator('[data-rd-rule-lead]')).toHaveText(new RegExp(`^${slots.rdRuleRoughLead(copy.spendStyleGuardrails).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} In the rule’s yearly check, each bar compares your spending`))
+    await expect(page.locator('[data-rd-rule-lead]')).toHaveText(new RegExp(`^${slots.rdRuleRoughLead(copy.spendStyleGuardrails).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} In the rule’s yearly check, each bar compares two shares`))
     const f = await ruleFrame(page)
     console.log(`[u8-fit] budget two sides window: ${JSON.stringify({ lead: f.lead?.bottom, check: f.check, spend: f.spend, checkPlot: f.checkPlot, spendPlot: f.spendPlot, checkPlotBottom: f.checkPlotBottom, spendPlotBottom: f.spendPlotBottom, caveat: f.caveat })}`)
     console.log(`[u8-words] budget two sides rough window: ${JSON.stringify({ lead: f.lead?.text, check: f.checkNotes.map((n) => n.text), spend: f.spendNotes.map((n) => n.text), metrics: f.metrics.map((n) => n.text) })}`)
@@ -9470,7 +9470,7 @@ const typedMovedLine = (noun: TypedBelowNoun, middle: string | null): string =>
     tmShortRun(
       noun,
       '2029 through 2032',
-      'short. The shortfall is $4,015 in 2029 through 2030 and $3,652 in 2031 through 2032',
+      'short. Each year’s shortfall is $4,015 in 2029 through 2030 and $3,652 in 2031 through 2032',
       '$21,000 less in your savings in 2029 through 2030 and $20,637 less in 2031 through 2032',
     ),
     tmCreditRun(noun, '2033 through 2035', '$5,985 a year', '$11,000 a year less in your savings', false),

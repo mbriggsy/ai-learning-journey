@@ -86,7 +86,7 @@ const between = (s: string, before: string, after: string): string => {
 /** A shortfall's amount: in its subject's sentence ("comes up $4,015 short."), or, where two groups print, in the sentence after
  *  it, which says "shortfall" once for both figures, so each reads back here with the noun it stands under. */
 const shortfallOf = (s: string): string => {
-  const own = ' comes up short. The shortfall is '
+  const own = ' comes up short. Each year’s shortfall is '
   return s.includes(own) ? between(s, own, '.').replace(/ in /g, ' short in ') : between(s, ' comes up ', '.')
 }
 const SLOT_READINGS: readonly (readonly [string, (a: TypedBelowAmount, years: readonly TypedBelowYearFigure[]) => string, { readonly first: string; readonly later: string }, boolean])[] = [

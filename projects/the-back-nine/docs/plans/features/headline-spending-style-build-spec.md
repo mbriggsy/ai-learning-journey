@@ -584,6 +584,19 @@ Every screen unit loads `back-nine-design`; U10 also loads `dataviz`. Each unit 
   - No ruled date: the tray's note and the pair name the window's last year.
 - **Verification:** every page read on `dateguardrails`, `datencguardrails` and an unstyled date seed, with U1's crawler; the date seeds match U1's baseline; the Tier 0 hold on the still-working charts (the rider under *A household that chose a spending rule reads Stress Test…*) is met and struck in the same commit.
 
+**As built (b9-124).** The rule charts, Snapshot's dials, Health Care, Goals' stop tile, the tray's stop row and the plan side of a stop-year pair read the headline year, and no page still says a what-if is never read with a spending rule. 284 states of six plans with no style or all retired read word for word and picture for picture as before, and `budgetguardrails` 43 of 43. Every sentence before and after, the inventory and every frame are in `b9-124-u9\report.txt` in the session folders; the words it had to settle are in the ruling, after U13's.
+
+- **One lane, one year:** `tableRunFor` builds the lane with `styleLaneFor(answer, 'headline')`. The Shell asks for it on Retirement Details as before, and on Snapshot and Health Care only where the answer reads the style while someone works. The weekly recorder reads `tableRequestsOn` at the entered base, so nothing it records moved.
+- **Each page reads its own run:** the dials and Health Care read the lane's steady rows under the lane's own meta, labelled with their year, and print the waiting words until those rows land. Goals' tile reads the composer over `hostReadingFor`. The pair's plan side is the headline base's own rows only where the two years or tracks differ (`headlineSideFor`), else the table's.
+- **Retired with the rule charts' lead:** `planRuleDateApart`, `planRuleDateKind`, `ruleDateElsewhere`, `slots.probabilityRuleDateWhere`, `rdRuleStillWorking`, and every still-working "no what-if is read with a spending rule" line.
+- **The lead where the answer is not read with the style** carries why (`enteredWhyOf`, the reading's own `why`). The old second sentence, "The Probability tab reads your date with Guardrails", named a date that does not exist on the essentials' own date or with the style not worked out.
+- **The two deciders of a read style agree on every real answer.** `headlineReadingFor` reads a style unread where the engine has no facts at its year, which `stopYears` does not test; but the date search pushes each candidate's curve point and its facts together, and one unread candidate voids the whole rule outcome (`src/engine/dateSearch.ts`), so that branch is defensive.
+- **Frames, Windows:** every Snapshot caveat is inside 731; `dateborder~G6` and `date65~G8` went from 742.9 to 670.0. Health Care's price ends at 946.6 and Goals' at 741.6, each in its date's own footnote or tile on a page that scrolls. KTD11 binds the caveat, the rings, their rows and their prices, so neither is a stop. Floor and Ceiling's working chart keeps 244 px: 268 would leave 4.5 px to spare.
+- **For U10:** nothing of the odds chart moved; the U9 `dateguardrails` arm in `rc-screens.spec.ts` still holds the odds half.
+- **For U11's cold read:** S22 in the tray, "Its spending here is without Guardrails.", under a ring that reads Guardrails in 2036; the rule charts' two new forms where the answer is not read with the style.
+- **For U12:** `composeReadings` and `slots.workbenchRailStopsPlan` (`src/ui/workbench/railChrome.ts`) have had only a test reader since before this build.
+- **Not looked at in a browser:** a style not worked out; Recommended or a kept what-if with a lever on the right.
+
 ### U10. Both curves on Odds by stop year
 
 - **Goal:** the chart shows why the date is where it is, with the style's curve leading.

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { styleLaneFor, tableRequestsOn, tableRunFor } from '../tableRun'
+import { hostReadingFor } from '../whatIfRun'
 import { steadyFuture } from '@engine/simulate'
 import { roughFuture } from '@engine/reference/roughSequence'
 import { buildDateInput, buildSpineParams, buildTableBase, isDateRoute } from '@intake/intakeMap'
@@ -255,10 +256,13 @@ describe('styleLaneFor — the style’s lane at either of the plan’s two stop
     expect(lane.lineEnds).toEqual([{ name: 'Travel', lastYear: 2036 }])
     expect(lane.oneTimeYears).toEqual([2034])
     expect(lane.ages, 'Alex at 65, Sam at 66').toEqual([65, 66])
+    expect(lane.meta.yearFromStyle, 'the year came off the style’s own date').toBe(true)
     const table = tableOf(WALKED)
     expect(table.meta).toMatchObject({ stopYear: 2035, route: 'dated', track: 'full', enteredStop: WITHOUT })
-    expect(table.rule.lineEnds).toEqual([{ name: 'Travel', lastYear: 2038 }])
-    expect(table.rule.oneTimeYears).toEqual([2034])
+    // KTD6: the table's own lane is the headline year's, the table staying at the entered year.
+    expect(table.rule).toEqual(styleLaneFor(dateAnswer(WALKED), 'headline'))
+    // At the entered year the same line ends two years later.
+    expect(laneOf(WALKED, 'entered').lineEnds).toEqual([{ name: 'Travel', lastYear: 2038 }])
   })
 
   it('`datemixed` at a typed 4% start: the lane says the full budget and a date found, the table the essentials', () => {
@@ -273,11 +277,21 @@ describe('styleLaneFor — the style’s lane at either of the plan’s two stop
     for (const which of ['headline', 'entered'] as const) expect(laneOf(STYLED_ENTERED.essentials.answer, which).meta, which).toMatchObject({ stopYear: 2033, route: 'dated', track: 'floor' })
   })
 
-  it('the table’s own lane is the one at the entered year, and says all the table says of that year', () => {
+  it('the table’s own lane is the one at the headline year (KTD6): its year off the style wherever the answer reads it, else the table’s own year and facts', () => {
     for (const { name, answer } of Object.values(STYLED_WORKING)) {
       const table = tableOf(answer)
-      expect(table.rule, name).toEqual(styleLaneFor(dateAnswer(answer), 'entered'))
-      expect(table.rule.meta, name).toEqual(table.meta)
+      expect(table.rule, name).toEqual(styleLaneFor(dateAnswer(answer), 'headline'))
+      expect(table.rule.meta.yearFromStyle, name).toBe(hostReadingFor(answer).kind === 'working')
+      expect(table.rule.meta.enteredStop, name).toBeUndefined()
+    }
+    // Not read with the style (not worked out, the essentials' own date): the table's year, track and facts, bar the reason
+    // it stops there, which only the table says.
+    for (const { name, answer } of [STYLED_ENTERED.dateFailed, STYLED_ENTERED.essentials]) {
+      const table = tableOf(answer)
+      const { yearFromStyle, ...facts } = table.rule.meta
+      const { enteredStop: _why, ...own } = table.meta
+      expect(yearFromStyle, name).toBe(false)
+      expect(facts, name).toEqual(own)
     }
   })
 

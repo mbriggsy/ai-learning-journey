@@ -90,9 +90,6 @@ const TRAY_NEEDS_HOLD_HEAD =
   'Guardrails and Floor and Ceiling need to know how much of your spending has to hold. Living expenses asks it, under Profile → Expenses, once you pick one of them there, which puts that style on your plan.'
 /** Snapshot's tax dial on a still-working plan: the years its total adds up (U10's second read, D-W7). */
 const TAX_AFTER_STOP = 'Income tax over all the years after you stop working'
-/** What the tray, Cash Flows and the comparing tabs say of a what-if's spending rule while someone still works. Probability's
- *  rings do read one (`whatIfRun.ts`, `headlineReadingFor`), so it is false of them, and no seat there prints it. */
-const NO_WHAT_IF_RULE_WORKING = 'While you’re still working, no what-if is read with a spending rule.'
 /** The empty out-of-pocket field's reference figure, shared by `slots.oopHint` and its budget twin. */
 const oopHintLead = (amountFormatted: string, averageFormatted: string): string =>
   `Around $${amountFormatted} a year is a reasonable figure for a couple — a bit under the federal average of about $${averageFormatted} (Bureau of Labor Statistics, 2023).`
@@ -2807,8 +2804,8 @@ export const copy = {
   snapshotStatTaxRetiredLabel: 'Lifetime income tax, in the steady future',
   // The figure is the sum over every year after work stops (`snapshotView.ts`' `taxPaid`), and "~$146k Income tax" read
   // as a yearly bill: "Total" (U10's walk, D-W10) still left a first look asking "per year or over all of retirement?",
-  // so it says the years and that they are added up (U10's second read, D-W7). Its no-date twin is
-  // `slots.snapshotStatTaxNoDateLabel`, its run-out twin `slots.snapshotStatTaxThroughLabel`.
+  // so it says the years and that they are added up (U10's second read, D-W7). Its twin that names the stop year (no date,
+  // or the style's own rows) is `slots.snapshotStatTaxYearLabel`, its run-out twin `slots.snapshotStatTaxThroughLabel`.
   snapshotStatTaxWorkingLabel: `${TAX_AFTER_STOP}, added up, in the steady future`,
   snapshotStatWaiting: 'Being worked out from the steady future…',
   snapshotStatError: 'The steady future couldn’t be worked out, so these figures wait.',
@@ -3207,17 +3204,6 @@ export const copy = {
   // templated forms are `slots.probabilityRuleDate*`. ---
   /** A date at the plan's own start, inside a sentence (the date lead's "today"). */
   probabilityRuleDateToday: 'today',
-  /** Where the rule's date sits, for KTD16's line on the tabs that compare the two sides from table lanes. */
-  probabilityRuleDateAtTab: 'on the Probability tab',
-  /** Gap 9's U9: the place {@link slots.probabilityRuleDateWhere} names on a page off the Analysis tabs (Snapshot, still
-   *  working): the full path, so the date sentence is said exactly as the Analysis tabs say it. */
-  ruleScopeAtProbability: 'on Retirement → Analysis → Probability',
-  /** Gap 9's U9, Cash Flows' paired form still working, where the what-if holds a style and your plan holds one too. On a
-   *  plan with none: {@link ruleScopeWorkingNoStyle}. */
-  ruleScopeWorkingWhatIf: 'While you’re still working, a spending rule is read only on your plan, not on a what-if.',
-  /** The same where your plan holds no style (U11 round 1, D3; C-W6 and D-H1 judged "read only on your plan" false on a
-   *  plan holding none): the no-what-if words the tray prints there. */
-  ruleScopeWorkingNoStyle: NO_WHAT_IF_RULE_WORKING,
   /** The rings view's pointer to the four facts (on the phone and by ear the facts come before the key-metric column, so
    *  "below" would be false there; Odds by stop year keeps "below", where they do follow). */
   probabilityRuleDateFactsUnderCouple: 'Four facts under the rings, one for when one of you is on your own.',
@@ -3424,11 +3410,6 @@ export const copy = {
   // (`expensesFields.ts`' `withStyle`: Keeps pace with inflation removes the style and keeps the hold figure; the tray then
   // offers both rules, `railOffers`' `rulesOffered`).
   trayStyleNeedsHold: `${TRAY_NEEDS_HOLD_HEAD} Switch back to Keeps pace with inflation and the figure stays, so both can then be tried here.`,
-  // U10's second read (D-H1): still working, a rule picked here is never read (`whatIfRun.ts`' `keep` is false on the date
-  // route, so the what-if runs as entered), so "both can then be tried here" was false there: the row's one note ends on
-  // what is true instead, and a plan with no style never hears "read only on your plan" (no rule is read at all).
-  trayStyleNeedsHoldWorking: `${TRAY_NEEDS_HOLD_HEAD} ${NO_WHAT_IF_RULE_WORKING}`,
-  trayStyleWorkingNoStyle: NO_WHAT_IF_RULE_WORKING,
   // One-time money (the one-time what-if plan's U4, KTD7; RightCapital's "Existing asset sales"). The pilot's drafts,
   // shipped flagged for Briggsy's read. No word says leaving an item out or moving it helps or costs (R4).
   traySectionOneTime: 'One-time money',
@@ -5013,6 +4994,8 @@ const ENTERED_STOP_PLACES = {
   charts: { stops: 'In these charts, work stops in', has: 'these charts have work stopping in' },
   claims: { stops: 'Each strategy here has work stopping in', has: 'each strategy here has work stopping in' },
   stress: { stops: 'Every bar reads your odds', has: 'every bar reads your odds' },
+  /** The tray's Roth row, where it names the years a line plan converts in, read off the plan's table. */
+  conversions: { stops: 'These conversion years are read with work stopping in', has: 'these conversion years are read with work stopping in' },
 } as const
 export type EnteredStopPlace = keyof typeof ENTERED_STOP_PLACES
 /** The entered year by what it is: only the answer's own year is ever called "your date". */
@@ -5040,16 +5023,14 @@ const apartOf = (spends: SpendTrack | SpendPair): string | null => (typeof spend
  *  its own track, in the runs' order. */
 export type RanOutScope = { readonly rule: string } | { readonly tracks: readonly SpendTrack[] }
 
-/** Where a spending style shows, single-sourced for Settings' row 1 and the Living drawer (U10's small read, L-H2).
- *  All retired, the rule and never a list of pages, which a later page would make false (the headline rulings' S24). The
- *  words know only the style's name and whether anyone works, so where the style was not worked out is said, not computed.
- *  `working`: the plan is still working, whose headline does not read the style yet. The other figures there are never
- *  called "with spending as entered": on a plan dated only on the essentials they count the essentials alone, and on any
- *  plan with a budget the essentials have their own date and odds. Every one of them is without the rule, which is what the
- *  line says. */
+/** Where a spending style shows, single-sourced for Settings' row 1 and the Living drawer (U10's small read, L-H2): the
+ *  rule and never a list of pages, which a later page would make false (the headline rulings' S24). The words know only
+ *  the style's name and whether anyone works, so where the style was not worked out, or the only date is the essentials',
+ *  is said, not computed. The other figures are never called "with spending as entered": on a plan dated only on the
+ *  essentials they count the essentials alone. Every one of them is without the rule, which is what the line says. */
 const styleShownWords = (rule: string, working: boolean): string =>
   working
-    ? `${rule} is shown in two places: on Retirement → Analysis → Probability, where your plan with ${rule} sits beside your plan without it, and in its charts on Retirement Details. Every other figure in B9, including those on Stress Test, is your plan without ${rule}.`
+    ? `With ${rule}, the rings and the answer at the top of the page read your plan with ${rule}: its date, what it costs, and the date without it beside it. Retirement Details draws its years. Every page that reads your plan without ${rule} says so, and so does the answer where ${rule} isn’t worked out or your plan’s only date is for the essentials alone.`
     : `With ${rule}, the rings and the answer at the top of the page read your plan with ${rule}, with the count without it beside them. Probability gives what it costs, and Retirement Details draws its years. Every page that reads your plan without ${rule} says so, and so does the answer where ${rule} isn’t worked out.`
 /** A trigger's distance from the steady market's savings while the spending share stands at 100% (`TriggerGap`). */
 const gapWords = (g: TriggerGap): string =>
@@ -5252,16 +5233,13 @@ export type StyledDateWithout = { readonly kind: 'same' } | { readonly kind: 'ot
  *  as a what-if's and Recommended's always do. The downloaded file has no pinned answer and keeps the plain opening. */
 const pinnedRuleEvery = (pinnedRule: boolean): string => (pinnedRule ? 'Apart from the answer pinned at the top, every figure' : 'Every figure')
 
-/** The kinds of your plan's date with its rule on the date route ({@link slots.probabilityRuleDateWhere}):
- *  found (sooner, the same or only with the rule), later, missing, missing with the date as entered too, or not worked out. */
-export type RuleDateWhereKind = 'date' | 'later' | 'none' | 'neither' | 'unread'
-
 /** Where R23's line after its reason points (U10's small read, O-W5; {@link slots.ruleScopeCostsWhere}): your plan's
  *  reading on Retirement → Analysis (under Probability, and Retirement Details where the plan's style builds a rule), with
- *  `costs` where the rule's costs are read there; or, Snapshot still working, the date said as the Analysis tabs say it. */
+ *  `costs` where the rule's costs are read there; or, on Snapshot while someone works and no ring reads the style, why
+ *  there is no date with it: the essentials' own date is the only one (`neither`), or the style is not worked out. */
 export type RuleScopePlace =
   | { readonly kind: 'reading'; readonly details: boolean; readonly costs: boolean }
-  | { readonly kind: 'date'; readonly date: RuleDateWhereKind }
+  | { readonly kind: 'date'; readonly date: 'neither' | 'unread' }
 
 /** Why Cash Flows' year table leaves a spending rule out (U10's second read, C-W7 fork (b)): the plan's own reason for a
  *  table, the register's Tier 0 entry *Cash Flows' year table and the Analysis tabs' charts draw a plan that holds a
@@ -6037,7 +6015,7 @@ const anyCutHead = (rule: string | null, any: RuleAnyCut | null, futures: string
 }
 
 /** Where the rough market's history falls against a still-working plan's rule charts (section B of U10's fix round 2,
- *  the council's item 2: the `rdRuleStillWorking` lead says it), from `roughPlacement` (`analysisRuns.ts`): the charts
+ *  the council's item 2: the `rdRuleStartYear` lead says it), from `roughPlacement` (`analysisRuns.ts`): the charts
  *  start at the stop year, so the lead says where the window's stock market drop falls against that start. `after`: the
  *  drop lands on two working years, before the charts; `first` / `second`: the charts start in one of its two years;
  *  `before`: the charts start in an earlier history year and the drop lands after work stops; `past`: the window's years
@@ -8835,6 +8813,11 @@ export const slots = {
   cashFlowsRunStopsNoDate: (run: string, year: number): string =>
     `${run}: your answer found no date in its window, so work stops in ${year}, the window’s last year.`,
   cashFlowsRunStopsLever: (run: string, year: number): string => `${run}: work stops in ${year}, the year this what-if sets.`,
+  /** Your plan's side of a pair whose what-if holds a stop-year lever (STOP LEVER with S15, S22; KTD7): its rows stop at the
+   *  year your plan's rings read, without the style. `found`: that year is your date with the style; else the window's
+   *  last year, where the style finds none. The tray's stop row says the same of your plan's year where it is no date. */
+  cashFlowsRunStopsHeadline: (run: string, year: number, rule: string, found: boolean): string =>
+    `${run}: work stops in ${year}, ${found ? 'the year your answer’s date gives' : 'the window’s last year'}. Its spending here is without ${rule}.`,
   /** Where work stops in what a page draws, on a plan whose spending style puts the answer's date elsewhere
    *  (`TableMeta.enteredStop`): the year and why it is that one, in the place's own frame. `at`: the year, or on Stress Test
    *  the ring's caption that holds it. */
@@ -9109,13 +9092,14 @@ export const slots = {
   // --- Act 6 · RC3, Snapshot (`snapshotView.ts`, `ringReading.ts`) ---
   /** The ring's caption on the date route: the stop year the reading is taken at. */
   snapshotRingStopIn: (year: number): string => `if you stop in ${year}`,
-  /** The two dials' labels with no date in the window: their rows stop work at the window's top year, the one the ring
-   *  names (round 3 of the milestone-1 review, the no-date dials). */
-  snapshotStatRateNoDateLabel: (year: number): string => `Withdrawal rate in your first retired year if you stop in ${year}, in the steady future`,
-  snapshotStatTaxNoDateLabel: (year: number): string => `${TAX_AFTER_STOP}, if you stop in ${year}, added up, in the steady future`,
+  /** The two dials' labels that name the year their rows stop work in, the one the ring names: with no date in the window,
+   *  its top year (round 3 of the milestone-1 review, the no-date dials); and wherever the dials read the style's own rows,
+   *  the year your plan's rings read with it (the headline plan's KTD6). */
+  snapshotStatRateYearLabel: (year: number): string => `Withdrawal rate in your first retired year if you stop in ${year}, in the steady future`,
+  snapshotStatTaxYearLabel: (year: number): string => `${TAX_AFTER_STOP}, if you stop in ${year}, added up, in the steady future`,
   /** Snapshot's tax dial where the steady run's money runs out: the total stops the year before, and the label says so
    *  (round 3 of milestone 4's review; insight 175). `stop` is the route's lead: an already-retired couple's, a working
-   *  household's, or the no-date window's top year. */
+   *  household's, or the stop year the label names (the no-date window's top year, or the year of the style's own rows). */
   snapshotStatTaxThroughLabel: (stop: 'retired' | 'working' | number, ranOutYear: number): string =>
     `${stop === 'retired' ? 'Total income tax' : stop === 'working' ? `${TAX_AFTER_STOP}, added up,` : `${TAX_AFTER_STOP}, if you stop in ${stop}, added up,`} through ${ranOutYear - 1}, when the money runs out in ${ranOutYear}, in the steady future`,
   /** An aged plan whose stop year has passed (`offsetHasPassed`, the odds chart's own test): the count is the plan's own
@@ -9712,19 +9696,6 @@ export const slots = {
   /** The same where the style finds no date: the stop year the answer is read at, said for what it is (S11). */
   probabilityRuleDateFactsHeadingLastYear: (rule: string, year: number, odds: string): string => `Stopping in ${year} with ${rule}, the window’s last year: ${odds}`,
   probabilityRuleDateFactsHeadingNone: (rule: string, windowYears: number): string => `Your plan, with ${rule}: no date within the next ${windowYears} years`,
-  /** Where your plan's date with its style is read, for a page that draws the plan without it: the comparing tabs' KTD16 line,
-   *  and Snapshot's on the essentials' own date. `later` and `none` disclose the direction: the date as entered is the
-   *  sooner one. `at`: {@link copy.probabilityRuleDateAtTab} or {@link copy.ruleScopeAtProbability}. */
-  probabilityRuleDateWhere: (rule: string, kind: RuleDateWhereKind, at: string): string =>
-    kind === 'date'
-      ? `Your plan’s date with ${rule} is ${at}.`
-      : kind === 'later'
-        ? `With ${rule}, your plan’s date is later (${at}).`
-        : kind === 'none'
-          ? `With ${rule}, your plan has no date this soon (${at}).`
-          : kind === 'neither'
-            ? `With ${rule}, your plan has no date either (${at}).`
-            : `Your plan’s date with ${rule} isn’t worked out (${at}).`,
   /** The date route's key-metric odds line where your plan holds a style that was not worked out: the entered date's odds,
    *  said to be without the style, over the block that says why, and naming its calendar year. Where the answer is read with
    *  the style neither this line nor the tradeoff stands: the lead and the line under it say both dates and their odds. */
@@ -9866,27 +9837,22 @@ export const slots = {
    *  plan's reading, so the line names Retirement → Analysis once. Only where those costs are read there (`costs`; on the
    *  date route wherever the answer is read with the style, whose facts Probability reads at that answer's stop year); where
    *  they are not (a style that builds no rule, R16's unread words, or the essentials' own date, where the facts have no stop
-   *  year), the plain pointer alone, as {@link ruleScopePlanWhere} and {@link probabilityRuleDateWhere} say it.
-   *  `later` keeps the direction the Analysis tabs disclose (the date as entered is the sooner one). */
+   *  year), the plain pointer alone, as {@link ruleScopePlanWhere} says it. `date`: Snapshot while someone works and no ring
+   *  reads the style, where Probability says why it has no date with it, the full path given. */
   ruleScopeCostsWhere: (rule: string, place: RuleScopePlace): string => {
     if (place.kind === 'reading') {
       return place.costs
         ? `Those costs, and your plan’s reading with ${rule}, are on Retirement → Analysis, under ${place.details ? 'Probability and Retirement Details' : 'Probability'}.`
         : slots.ruleScopePlanWhere(rule, place.details)
     }
-    switch (place.date) {
-      case 'date':
-        return `Those costs, and your plan’s date with ${rule}, are on Retirement → Analysis → Probability.`
-      case 'later':
-        return `With ${rule}, your plan’s date is later. Those costs, and that date, are on Retirement → Analysis → Probability.`
-      default:
-        return slots.probabilityRuleDateWhere(rule, place.date, copy.ruleScopeAtProbability)
-    }
+    return place.date === 'neither'
+      ? `With ${rule}, your plan has no date either (on Retirement → Analysis → Probability).`
+      : `Your plan’s date with ${rule} isn’t worked out (on Retirement → Analysis → Probability).`
   },
   /** R23's line on a page that draws your plan's own run (Snapshot, Cash Flows on your plan, Social Security, Stress Test,
-   *  Health Care, Tax → Calibration, Blueprint → Goals): every figure on the page uses spending as entered, without the
-   *  rule, then where your plan's reading is (`where`: {@link ruleScopePlanWhere}, or on the date route the Analysis tabs'
-   *  own {@link probabilityRuleDateWhere} at Probability, so a later, missing or unread date is said as there). No
+   *  Health Care, Tax → Calibration, Blueprint → Goals; while someone works and the answer reads the style, not Snapshot,
+   *  Health Care or Goals, which read it too): every figure on the page uses spending as entered, without the rule, then
+   *  where your plan's reading is (`where`: {@link ruleScopePlanWhere}, or {@link ruleScopeCostsWhere}'s). No
    *  direction. Measured (b9-98, the builder's step 2): "uses" in place of the brief's "is your plan with" keeps a line on
    *  Snapshot and Stress Test at the longer rule name at his window (3 lines to 2, 4 to 3), and is truer on the pages
    *  whose figures are other runs of your plan (Social Security's claim strategies, Stress Test's stresses, Calibration's
@@ -9922,14 +9888,14 @@ export const slots = {
   ruleScopeStrategies: (rule: string, where: string): string =>
     `Every figure on this page is read on your plan with spending as entered, without ${rule}. ${NEVER_RANKS_UNDER_A_RULE} ${where}`,
   /** Cash Flows with a what-if picked (the working one or a kept one): the run drawn is the what-if, the rule its copy
-   *  holds; its own reading is its ring on Probability, once it is open there (all retired), or, still working, a
-   *  rule is read only on your plan ({@link ruleScopeWorkingWhatIf}), or on a plan with no style at all, no what-if is
-   *  read with one ({@link ruleScopeWorkingNoStyle}; U11 round 1, D3). The answer pinned over Cash Flows reads your plan,
-   *  so "every figure" excepts it (U10's walk, C-W1). `file`: the form that closes the downloaded file, which has no
-   *  answer pinned over it and is no page (U11 round 1, D6; the steady sentence's file form, `workbenchSteadyWhatFile`,
-   *  is the same move). `track`: {@link ruleScopePlan}'s, on the plan's own track (a what-if runs on it). */
-  ruleScopeWhatIf: (rule: string, retired: boolean, planStyled: boolean, file = false, track: SpendTrack = 'full'): string =>
-    `${file ? 'Every figure in this file is this what-if' : 'Apart from the answer pinned at the top, which reads your plan, every figure on this page is this what-if'}${track === 'floor' ? '' : ` ${spendingOn('full')},`} without ${rule}, because ${tableReason(rule)}. ${retired ? readingOnceOpen(rule) : planStyled ? copy.ruleScopeWorkingWhatIf : copy.ruleScopeWorkingNoStyle}`,
+   *  holds; its own reading is its ring on Probability, once it is open there (`ring`), on either route (S21). Where your
+   *  plan's only date is the essentials' own, every ring is read on the essentials without a style (S20), so the line
+   *  points at no ring. The answer pinned over Cash Flows reads your plan, so "every figure" excepts it (U10's walk, C-W1).
+   *  `file`: the form that closes the downloaded file, which has no answer pinned over it and is no page (U11 round 1, D6;
+   *  the steady sentence's file form, `workbenchSteadyWhatFile`, is the same move). `track`: {@link ruleScopePlan}'s, on
+   *  the plan's own track (a what-if runs on it). */
+  ruleScopeWhatIf: (rule: string, ring: boolean, file = false, track: SpendTrack = 'full'): string =>
+    `${file ? 'Every figure in this file is this what-if' : 'Apart from the answer pinned at the top, which reads your plan, every figure on this page is this what-if'}${track === 'floor' ? '' : ` ${spendingOn('full')},`} without ${rule}, because ${tableReason(rule)}.${ring ? ` ${readingOnceOpen(rule)}` : ''}`,
   /** Cash Flows with Recommended picked: its table leaves the rule out for the table's own reason, as a what-if's does; its
    *  reading with the rule is where a what-if's is; and its ranking leaves the rule out too. The answer pinned over the page
    *  reads your plan and never the pick, so the line leaves it out as {@link ruleScopeWhatIf}'s does. `file`: the form that
@@ -9939,13 +9905,13 @@ export const slots = {
   /** Cash Flows' "Your plan beside the what-if" where either side holds a style: both tables are drawn with spending as
    *  entered. `styleOnly`: the two differ only in their spending style, so the two tables are identical by construction,
    *  said so (KTD16's family, {@link analysisStyleOnly}). `rule` null where the two hold different rules. `where`: where
-   *  the readings are (the rings on the Probability tab, all retired; still working, only your plan's). The page draws
+   *  the readings are (the rings on the Probability tab, on either route; nothing where no ring reads a style). The page draws
    *  ONE table, its rows paired by side, so "both sides of this table" (U10's walk, C-W1: "both tables" named a second).
    *  `recommended`: the other side is Recommended, so the line closes on its ranking, which leaves the rule out too. */
   ruleScopePaired: (whatIf: string, rule: string | null, styleOnly: boolean, where: string, recommended = false, track: SpendTrack = 'full'): string =>
-    `${styleOnly ? `Your plan and ${whatIf} differ only in how spending reacts to the markets. Both sides of this table are drawn ${spendingOn(track)}, so no difference shows here: ${tableReason(rule)}.` : `Both sides of this table are drawn ${spendingOn(track)}, ${rule === null ? 'without either side’s spending rule' : `without ${rule}`}, because ${tableReason(rule)}.`} ${where}${recommended ? ` ${NEVER_RANKS_UNDER_A_RULE}` : ''}`,
-  /** The paired form's "where", all retired: each side that holds a rule is read with it by its own ring on Probability.
-   *  `one`: the only side that holds one, its name as it reads inside a sentence. */
+    `${styleOnly ? `Your plan and ${whatIf} differ only in how spending reacts to the markets. Both sides of this table are drawn ${spendingOn(track)}, so no difference shows here: ${tableReason(rule)}.` : `Both sides of this table are drawn ${spendingOn(track)}, ${rule === null ? 'without either side’s spending rule' : `without ${rule}`}, because ${tableReason(rule)}.`}${where === '' ? '' : ` ${where}`}${recommended ? ` ${NEVER_RANKS_UNDER_A_RULE}` : ''}`,
+  /** The paired form's "where", on either route: each side that holds a rule is read with it by its own ring on
+   *  Probability. `one`: the only side that holds one, its name as it reads inside a sentence. */
   ruleScopePairedWhere: (one: { readonly rule: string; readonly side: string } | null): string =>
     one === null
       ? 'Each side’s reading with its rule is its ring on Retirement → Analysis → Probability.'
@@ -9960,19 +9926,19 @@ export const slots = {
    *  spending's, each series named for its own spending, so the line says only what is true of every bar. */
   probabilityRuleOddsNote: (rule: string, both = false): string => `Each bar is that stop year’s odds${both ? '' : ` ${spendingOn('full')}`}, without ${rule}.`,
   /** The comparing tabs (Comparisons, Savings, Retirement Details): a what-if or Recommended side that holds a style says
-   *  its charts are drawn with spending as entered. `where`: its reading is its ring (all retired), that no what-if is
-   *  read with a rule (still working), or, for Recommended, its ring and that B9 never ranks strategies with a rule. */
-  analysisStyleSide: (side: string, rule: string, where: 'ring' | 'working' | 'recommended', track: SpendTrack = 'full'): string =>
-    `${side}’s charts are drawn ${spendingOn(track)}, without ${rule}. ${where === 'working' ? 'While you’re still working, no what-if is read with a spending rule.' : `Its reading with ${rule} is its ring on the Probability tab.`}${where === 'recommended' ? ` ${NEVER_RANKS_UNDER_A_RULE}` : ''}`,
+   *  its charts are drawn with spending as entered. `where`: its reading is its ring (on either route, S21), or, for
+   *  Recommended, its ring and that B9 never ranks strategies with a rule; `none` where no ring reads a style (your plan's
+   *  only date is the essentials' own, S20). */
+  analysisStyleSide: (side: string, rule: string, where: 'ring' | 'none' | 'recommended', track: SpendTrack = 'full'): string =>
+    `${side}’s charts are drawn ${spendingOn(track)}, without ${rule}.${where === 'none' ? '' : ` Its reading with ${rule} is its ring on the Probability tab.`}${where === 'recommended' ? ` ${NEVER_RANKS_UNDER_A_RULE}` : ''}`,
   /** The same where your plan's side holds that rule too (U10's second read, C-W4: naming only the what-if's basis read
    *  your plan's line as drawn with the rule, its "Money ran out in 2058" as the rule's, where with it no year runs out).
-   *  Both sides named; all retired each reading is its ring; still working, your plan's reading is on the
-   *  Probability tab ("reading", R23's word for a date found, later, missing or not worked out). `recommended`: the other
+   *  Both sides named; each reading is its ring, on either route (S21), or `none` where no ring reads a style (S20). `recommended`: the other
    *  side is Recommended, which takes your plan's rule: each reading is its ring, and the line closes on its ranking,
    *  which leaves the rule out (U11 round 1, D1: Recommended's line alone read your plan's lines as drawn with the rule, on
    *  `recbudgetguardrails`' landing). */
-  analysisStyleBoth: (rule: string, where: 'ring' | 'working' | 'recommended', spends: SpendTrack | SpendPair = 'full'): string =>
-    `Both sides’ charts are drawn ${apartOf(spends) === null ? `${spendingOn(trackOfPair(spends))}, without ${rule}` : `without ${rule}, ${apartOf(spends)}`}. ${where === 'working' ? `While you’re still working, no what-if is read with a spending rule; your plan’s reading with ${rule} is on the Probability tab.` : `Each side’s reading with ${rule} is its ring on the Probability tab.`}${where === 'recommended' ? ` ${NEVER_RANKS_UNDER_A_RULE}` : ''}`,
+  analysisStyleBoth: (rule: string, where: 'ring' | 'none' | 'recommended', spends: SpendTrack | SpendPair = 'full'): string =>
+    `Both sides’ charts are drawn ${apartOf(spends) === null ? `${spendingOn(trackOfPair(spends))}, without ${rule}` : `without ${rule}, ${apartOf(spends)}`}.${where === 'none' ? '' : ` Each side’s reading with ${rule} is its ring on the Probability tab.`}${where === 'recommended' ? ` ${NEVER_RANKS_UNDER_A_RULE}` : ''}`,
   /** The same for your plan shown alone (U10's small read, R-H3): the shared lead over the tabs speaks of the count or the
    *  date only, so a chart of your plan's own years read flat spending and "runs out in 2058" as the rule's own fate (with
    *  Guardrails, on `dateguardrails`' rough future, no year runs out). It speaks of the one chart it sits under (the
@@ -9987,8 +9953,8 @@ export const slots = {
   confidenceStylePlan: (rule: string): string => `These charts draw your plan ${spendingOn('full')}, without ${rule}.`,
   /** The comparing tabs: a pair that differs in its spending style AND another lever. The change of style shows no
    *  difference on these charts (both drawn with spending as entered); `where` as {@link analysisStyleSide}'s, for the
-   *  pair: each side's ring, the one rule's, or that no what-if is read with a rule. */
-  analysisStylePair: (a: string, b: string, where: { readonly kind: 'each' } | { readonly kind: 'one'; readonly rule: string; readonly side: string } | { readonly kind: 'working' } | { readonly kind: 'none' }, spends: SpendTrack | SpendPair = 'full'): string => {
+   *  pair: each side's ring, the one rule's, or nothing where no ring reads a style. */
+  analysisStylePair: (a: string, b: string, where: { readonly kind: 'each' } | { readonly kind: 'one'; readonly rule: string; readonly side: string } | { readonly kind: 'none' }, spends: SpendTrack | SpendPair = 'full'): string => {
     // U10's second read, C-H5: "shows no difference here" read as "doesn't matter"; with each side's rule the order can flip.
     const head = `${a} and ${b} also differ in how spending reacts to the markets. These charts draw ${apartOf(spends) ?? `both ${spendingOn(trackOfPair(spends))}`}, so they leave that change out.`
     switch (where.kind) {
@@ -9996,8 +9962,6 @@ export const slots = {
         return `${head} Each side’s reading with its rule is its ring on the Probability tab.`
       case 'one':
         return `${head} The reading with ${where.rule} is ${ringAt(where.side)} on the Probability tab.`
-      case 'working':
-        return `${head} While you’re still working, no what-if is read with a spending rule.`
       case 'none':
         return head
     }
@@ -10834,9 +10798,15 @@ export const slots = {
   healthMedicareOneLeft: (axis: string, age: number, year: number): string =>
     `From ${axis} ${age}, in ${year}, the Medicare bars count one of you, not both: in more than half of the futures, one of you has died by then. In the futures where you both live on, both of you are still counted.`,
   /** When work stops in the steady rows the page charts (Cash Flows' `workbenchStopsIn` / `workbenchNoDate`, worded for a
-   *  page of charts). */
+   *  page of charts). On a plan that holds a style, only where the answer is not read with it (not worked out, or the
+   *  essentials' own date), where the answer's date is the one as entered. */
   healthStopsIn: (year: number): string => `On this page, work stops in ${year}, the year your answer’s date gives.`,
   healthNoDate: (year: number): string => `Your answer found no date in its window, so this page has work stopping in ${year}, the window’s last year.`,
+  /** The same where the page reads the style's own rows (HEALTH CARE): the year your plan's rings read, your date with your
+   *  style, or with none the window's last year. The price follows where S1 asks. */
+  healthStopsStyle: (year: number, rule: string): string => `On this page, work stops in ${year}, your date with your ${rule}.`,
+  healthNoDateStyle: (year: number, rule: string): string =>
+    `With your ${rule}, your plan has no date in its window, so this page has work stopping in ${year}, the window’s last year.`,
   // --- Retirement → Stress Test (Act 6 · RC11). Each stress's size is a percent of an input (never odds: the counts ride
   // the X-of-10 slots); the stop year rides the ring's own caption ("if you stop in 2031"). ---
   stressPctLess: (pct: number): string => `${pct}% less`,
@@ -11448,11 +11418,8 @@ export const slots = {
    *  WHERE (`where`), in Probability's own words for the place (insight 206: a pointer names where it lands, and only
    *  what is there): each side's ring, the one ring, the row that says why none is worked out, or that it is still being
    *  worked out (these tabs can draw before a rule's reading lands: a reading in flight is never called "not worked
-   *  out"); nothing at all where no side shows a rule row (`unshown`). On the date route no what-if is read with a rule
-   *  (R12), said as that scope and never as a reading your plan has, and only where a what-if side holds a rule
-   *  (`whatIfRule`; with none it would be about nothing): then R23's own clause for the other tabs (`where`, which says
-   *  whether your plan's date with the rule is found, later, missing or not worked out), or, where your plan holds no
-   *  style, that only a rule your plan itself holds is read.
+   *  out"); nothing at all where no side shows a rule row (`unshown`), the essentials' own date included, where no ring
+   *  reads a style (S20). The same on either route: each side's ring reads its own style while someone works too (S21).
    *  `a` opens the sentence as its picker shows it; `b` is the other side's name inside one. */
   analysisStyleOnly: (
     a: string,
@@ -11462,9 +11429,7 @@ export const slots = {
       | { readonly kind: 'one'; readonly rule: string; readonly side: string }
       | { readonly kind: 'unread'; readonly rule: string; readonly side: string }
       | { readonly kind: 'pending' }
-      | { readonly kind: 'unshown' }
-      | { readonly kind: 'date-plan'; readonly where: string; readonly whatIfRule: boolean }
-      | { readonly kind: 'date-what-if' },
+      | { readonly kind: 'unshown' },
     why:
       | { readonly kind: 'charts'; readonly track: SpendTrack }
       | { readonly kind: 'today'; readonly fig: string }
@@ -11492,10 +11457,6 @@ export const slots = {
         return `${head} The reading with the spending rule is still being worked out, on the Probability tab.`
       case 'unshown':
         return head
-      case 'date-plan':
-        return where.whatIfRule ? `${head} While you’re still working, no what-if is read with a spending rule. ${where.where}` : `${head} ${where.where}`
-      case 'date-what-if':
-        return `${head} While you’re still working, no what-if is read with a spending rule: only a rule your plan itself holds is.`
     }
   },
   /** The steady path beside the many futures (the register's *Three "middle" end balances for one plan…*), on Comparisons'
@@ -11753,18 +11714,28 @@ export const slots = {
    *  it": on the phone the two stack. */
   rdRuleBarDoesntShow: (level: string, restartYear: number | null): string =>
     `A bar near ${level}%${restartYear === null ? '' : ` before ${restartYear}, or near 100% from ${restartYear + 1},`} doesn’t show whether both fell: when they fall together the bar barely moves. The living spending chart shows your spending.`,
-  /** A still-working plan's rule chart (U10's B-H5): it is drawn at the plan's date with spending as entered, never the
-   *  rule's own date (the build spec's U8 as built). `pair`: Guardrails' two charts, else Floor and Ceiling's one. Its
-   *  second sentence points at the tab without saying a date exists there (with the rule the plan can have none this
-   *  soon, `probabilityRuleDateWhere`'s other kinds). `ruleDate` (U10's small read, CH-H3): your plan's date with the rule
-   *  as Probability names it in short ("around 2033", `datePhrase`), only where that date is found and differs from the
-   *  date as entered (`planRuleDateApart`), so the lead names both years; null keeps the words without it. `track`: the date
-   *  the charts start at is your plan's with spending as entered, or, where it has only the essentials' one, that one (the
-   *  rule's own lane spends what you entered from there all the same). */
-  rdRuleStillWorking: (year: number, rule: string, pair: boolean, rough: RuleRoughLead | null = null, ruleDate: string | null = null, track: SpendTrack = 'full'): string => {
-    const these = pair ? 'these charts' : 'this chart'
+  /** A still-working plan's rule charts (RULE CHARTS, with S15's dashed line): they start in the year your plan's rings
+   *  read. `at`: `style`, your date with your style; `last`, the style finds no date, so the window's last year; `entered`,
+   *  the answer is not read with the style there, so the year is your date as entered, on its `track` (the rule's own lane
+   *  spends what you entered from there all the same), and `why` is the headline reading's own reason (`whatIfRun.ts`'
+   *  `enteredWhyOf`): `essentials`, with the style the plan has no date in its window and only the essentials have one, so
+   *  every ring reads the essentials without the style (S20); `unread`, the style's date isn't worked out, and the
+   *  Probability tab's ring says why. Neither says the tab reads a date with the style: there it has none. `pair`:
+   *  Guardrails' two charts, else Floor and Ceiling's one. In the rough future, where history falls against that start
+   *  (section B of U10's fix round 2). */
+  rdRuleStartYear: (year: number, rule: string, pair: boolean, at: { readonly kind: 'style' | 'last' } | { readonly kind: 'entered'; readonly track: SpendTrack; readonly why: 'essentials' | 'unread' }, rough: RuleRoughLead | null = null): string => {
     const start = pair ? `Both charts start in ${year}` : `This chart starts in ${year}`
-    return `${start}, your date ${spendingOn(track)}.${rough === null ? '' : ` ${ruleRoughLeadSentence(rough, pair)}`} The Probability tab reads your date with ${rule}${ruleDate === null ? '' : `, ${ruleDate}`}; ${these} ${pair ? 'do' : 'does'} not move to it.`
+    const history = rough === null ? '' : ` ${ruleRoughLeadSentence(rough, pair)}`
+    switch (at.kind) {
+      case 'style':
+        return `${start}, your date with your ${rule}. The dashed line is your plan without ${rule} from that same year.${history}`
+      case 'last':
+        return `${start}, the window’s last year: with your ${rule}, your plan has no date in it.${history}`
+      case 'entered':
+        return at.why === 'essentials'
+          ? `${start}, your date ${spendingOn(at.track)}: with your ${rule}, your plan has no date in its window.${history}`
+          : `${start}, your date ${spendingOn(at.track)}: your date with your ${rule} isn’t worked out, and the Probability tab says why.${history}`
+    }
   },
   /** The rule's charts on a plan still working, in the rough future (section B of U10's fix round 2; the council of
    *  2026-12-14, `wf_fda96909-e52`, item 2): under the tally, the stop year's savings in this future and in the steady
@@ -11784,9 +11755,11 @@ export const slots = {
    *  Stress Test's drop at retirement runs on the plan as entered, its rule stripped (`stressRun.ts`' `stressRunFor` asks
    *  `copyRunFor` with `keepRule` false, which runs `planAsEntered`), so no page shows the rule meeting that fall. Printed
    *  only where that stress is offered (a stop after this year and some stocks, `src/intake/stress.ts`' `stressOffer`).
-   *  `track` `floor`: every stress reads the essentials-only pass there (`whatIfReading`), never the plan as entered. */
-  rdRuleStressStopgap: (rule: string, track: SpendTrack = 'full'): string =>
-    `${copy.shellPageStressTest}’s “${copy.stressDropAtRetirement}” tests a fall in the year work stops ${track === 'floor' ? `with your plan ${spendingOn(track)}` : 'on your plan as entered'}, without ${rule}; no page yet shows that test with ${rule}.`,
+   *  `track` `floor`: every stress reads the essentials-only pass there (`whatIfReading`), never the plan as entered; the
+   *  track of Stress Test's own run. `year`: Stress Test's stop year where it is not the year these charts start in (its
+   *  bars stay at the date without the style), so the year it names is that page's own. */
+  rdRuleStressStopgap: (rule: string, track: SpendTrack = 'full', year: number | null = null): string =>
+    `${copy.shellPageStressTest}’s “${copy.stressDropAtRetirement}” tests a fall in ${year === null ? 'the year work stops' : `${year}, the year work stops there,`} ${track === 'floor' ? `with your plan ${spendingOn(track)}` : 'on your plan as entered'}, without ${rule}; no page yet shows that test with ${rule}.`,
   /** The first death's year (a row with the reset flag). `checksAfter`: a tested year follows it in this future; where
    *  none does (the rule makes no more checks), the last sentence would promise a reading the chart never draws. */
   rdRuleRestart: (year: number, checksAfter: boolean): string =>

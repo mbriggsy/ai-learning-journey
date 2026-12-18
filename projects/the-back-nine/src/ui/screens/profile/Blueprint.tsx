@@ -106,6 +106,11 @@ function Tile({ tile, selected, onOpen, edge = 'left' }: TileProps) {
           {tile.value}
         </span>
       ) : null}
+      {tile.price !== undefined ? (
+        <span className="text-body break-words text-pretty text-stone-900 tabular-nums" data-bp-price="">
+          {tile.price}
+        </span>
+      ) : null}
       {tile.note !== undefined ? <span className="text-label break-words text-stone-600">{tile.note}</span> : null}
     </button>
   )

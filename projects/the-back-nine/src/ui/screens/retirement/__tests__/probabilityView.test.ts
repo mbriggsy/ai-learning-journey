@@ -3589,17 +3589,20 @@ describe('Gap 9’s U7: the spending rule’s date on Probability (the date rout
   const planOf = (k: number): WhatIfReading => ({ kind: 'offset', reading: DIP_CURVE[k]!, track: 'full' })
   const styleLever = (style: 'none' | 'guardrails' | 'floor-and-ceiling') =>
     ({ kind: 'spending-style', choice: style === 'none' ? { kind: 'none' } : { kind: 'rule', rule: style === 'guardrails' ? guardrailsAtDefaults() : floorCeilingAtDefaults() } }) as unknown as ProbabilityInput['whatIf']['bundle'][number]
-  it('a style-only pair, for the tabs that compare the two sides from table lanes: whether a what-if holds a rule at all, and where your plan’s date with its own is', () => {
+  it('a style-only pair, for the tabs that compare the two sides from table lanes: each ring that reads its rule, as all retired (S21), whatever your plan’s date is; none read, no ring named', () => {
     const pair = (draft: ScenarioDraft, hero: DateTrackOutcome, rule: DateRuleOutcome | undefined, style: 'none' | 'guardrails' | 'floor-and-ceiling') =>
       dateView(draft, hero, rule, { whatIf: { pick: 'new', bundle: [styleLever(style)], view: readyView(planOf(5), planOf(5)) } }).styleOnly
-    const AT = (words: string, whatIfRule = true) => ({ kind: 'date-plan', where: words, whatIfRule })
-    expect(pair(G_DIP, HERO, ruleRead(confirmed(DIP_CURVE, 3)), 'floor-and-ceiling')).toEqual(AT('Your plan’s date with Guardrails is on the Probability tab.'))
-    expect(pair(G_DIP, HERO, ruleRead(confirmed(DIP_CURVE, 3)), 'none'), 'a what-if that keeps pace holds no rule').toEqual(AT('Your plan’s date with Guardrails is on the Probability tab.', false))
-    expect(pair(G_DIP, HERO, ruleRead(confirmed(DIP_CURVE, 7)), 'floor-and-ceiling')).toEqual(AT('With Guardrails, your plan’s date is later (on the Probability tab).'))
-    expect(pair(G_DIP, HERO, ruleRead(noDate()), 'floor-and-ceiling')).toEqual(AT('With Guardrails, your plan has no date this soon (on the Probability tab).'))
-    expect(pair(G_DIP, noDate(), ruleRead(noDate()), 'floor-and-ceiling')).toEqual(AT('With Guardrails, your plan has no date either (on the Probability tab).'))
-    expect(pair(G_DIP, HERO, { kind: 'unread', style: 'guardrails', reason: 'x' }, 'floor-and-ceiling')).toEqual(AT('Your plan’s date with Guardrails isn’t worked out (on the Probability tab).'))
-    expect(pair(DIP, HERO, undefined, 'guardrails'), 'your plan holds none').toEqual({ kind: 'date-what-if' })
+    // Your plan's ring reads its Guardrails at its own year, the date sooner, later, missing or neither; the what-if's run here
+    // carries no reading with its rule, so the one ring named is your plan's.
+    const PLAN_RING = { kind: 'one', rule: 'Guardrails', side: 'Your plan' }
+    expect(pair(G_DIP, HERO, ruleRead(confirmed(DIP_CURVE, 3)), 'floor-and-ceiling')).toEqual(PLAN_RING)
+    expect(pair(G_DIP, HERO, ruleRead(confirmed(DIP_CURVE, 3)), 'none'), 'a what-if that keeps pace holds no rule').toEqual(PLAN_RING)
+    expect(pair(G_DIP, HERO, ruleRead(confirmed(DIP_CURVE, 7)), 'floor-and-ceiling'), 'later').toEqual(PLAN_RING)
+    expect(pair(G_DIP, HERO, ruleRead(noDate()), 'floor-and-ceiling'), 'none with the style').toEqual(PLAN_RING)
+    expect(pair(G_DIP, noDate(), ruleRead(noDate()), 'floor-and-ceiling'), 'neither').toEqual(PLAN_RING)
+    // No ring reads a rule: your plan's not worked out, or your plan holds none and the what-if's carries none here.
+    expect(pair(G_DIP, HERO, { kind: 'unread', style: 'guardrails', reason: 'x' }, 'floor-and-ceiling')).toEqual({ kind: 'unshown' })
+    expect(pair(DIP, HERO, undefined, 'guardrails'), 'your plan holds none').toEqual({ kind: 'unshown' })
     const spend = dateView(G_DIP, HERO, ruleRead(confirmed(DIP_CURVE, 3)), { whatIf: { pick: 'new', bundle: SPEND_LEVER, view: readyView(planOf(5), planOf(5)) } })
     expect(spend.styleOnly, 'a pair that differs in another lever is no style-only pair').toBeUndefined()
   })

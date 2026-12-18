@@ -83,7 +83,7 @@ const retired = DEV_SEEDS.retired
 const ANCHOR = planClockAnchor(dip.startCalendarYear, dip.startCalendarYear)
 
 function input(draft: ScenarioDraft, over: Partial<TrayInput> = {}): TrayInput {
-  const planStop = draft.people.some((p) => p.workStatus === 'working') ? draft.startCalendarYear + 5 : undefined
+  const planStop = draft.people.some((p) => p.workStatus === 'working') ? { year: draft.startCalendarYear + 5 } : undefined
   return {
     draft,
     balancesYear: BALANCES_YEAR,
@@ -108,7 +108,7 @@ describe('the column groups (ref 2.8’s table)', () => {
     expect(stop.control).toMatchObject({ kind: 'stop', value: dip.startCalendarYear + 5, min: dip.startCalendarYear, max: dip.startCalendarYear + DATE_OFFSET_WINDOW_TOP })
     expect(stop.compared).toBe(String(dip.startCalendarYear + 5))
     // Two earners: "both of you" stop together (KTD15), and the stop year can be tried, never applied.
-    expect(stop.notes).toEqual([stopWords(dip, railOffers(dip, dip.startCalendarYear + 5).stop!.working, dip.startCalendarYear + 5), copy.workbenchRailStopNote])
+    expect(stop.notes).toEqual([stopWords(dip, railOffers(dip, { year: dip.startCalendarYear + 5 }).stop!.working, dip.startCalendarYear + 5), copy.workbenchRailStopNote])
     // What a deposit change means rides the Savings group.
     expect(v.left.find((s) => s.id === 'savings')!.notes).toEqual([copy.workbenchRailDepositsSpent])
   })
@@ -125,7 +125,7 @@ describe('the column groups (ref 2.8’s table)', () => {
     const group = row(v, 'claim-age')!
     expect(group).toMatchObject({ label: copy.traySocialSecurity, control: { kind: 'group' }, compared: '' })
     const claims = rowsOf(v).filter((r) => r.lever === 'claim-age' && r.control.kind === 'claim')
-    expect(claims.length).toBe(railOffers(dip, dip.startCalendarYear + 5).claims.length)
+    expect(claims.length).toBe(railOffers(dip, { year: dip.startCalendarYear + 5 }).claims.length)
     for (const c of claims) {
       expect(c.indent).toBe(true)
       expect(c.compared).toMatch(/^Age \d+$/)
@@ -248,7 +248,7 @@ describe('pending until Refresh: the changed marks and the pending compare', () 
 })
 
 describe('deposits (D7; the plan’s U15): the employer figure at a lower deposit', () => {
-  const offers = railOffers(dip, dip.startCalendarYear + 5)
+  const offers = railOffers(dip, { year: dip.startCalendarYear + 5 })
   const withEmployer = offers.deposits.find((d) => d.employer !== undefined)!
 
   it('[test setup] the working seed has an account carrying an employer dollar', () => {
@@ -289,7 +289,7 @@ describe('deposits (D7; the plan’s U15): the employer figure at a lower deposi
 
 describe('the other levers’ commits', () => {
   it('a claim age outside the window is refused with words; the plan’s own age is no lever', () => {
-    const claim = railOffers(dip, dip.startCalendarYear + 5).claims[0]!
+    const claim = railOffers(dip, { year: dip.startCalendarYear + 5 }).claims[0]!
     const from = Math.max(62, claim.currentAge)
     expect(claimCommit(claim, from - 1)).toEqual({ error: slots.workbenchRailClaimRange(from) })
     expect(claimCommit(claim, 71)).toEqual({ error: slots.workbenchRailClaimRange(from) })
@@ -1475,32 +1475,30 @@ describe('the spending style row (map gap 9, the reacting-spending plan’s U6; 
     expect(trayApply({ draft: { ...retired, holdFigureReal: 0 }, balancesYear: BALANCES_YEAR, committed: [kept], pendingDiffers: false, current: true, readOnly: false })).toEqual({ kind: 'open' })
   })
 
-  it('U10’s walk, C-O5: still working, the row says a what-if’s spending style is never read with its rule (R12); all retired it says nothing of it', () => {
-    expect(styleRow(trayView(input(DEV_SEEDS.dateguardrails))).notes).toEqual([copy.ruleScopeWorkingWhatIf])
+  it('S21: still working, a style picked here is read by the what-if’s own ring, so the row says nothing of it, with a style or without, as all retired', () => {
     expect(dip.spendingStyle, 'the premise: dip holds no style').toBeUndefined()
-    // U10's second read (D-H1): on a plan with no style no rule is read at all, so never "read only on your plan".
-    expect(styleRow(trayView(input(dip))).notes, 'still working on a plan with no style too: a rule picked here is not read').toEqual([copy.trayStyleWorkingNoStyle])
-    expect(styleRow(trayView(input(styled))).notes).toEqual([])
+    for (const d of [DEV_SEEDS.dateguardrails, dip, styled]) {
+      const notes = styleRow(trayView(input(d))).notes
+      expect(notes, d === dip ? 'dip' : d === styled ? 'styled' : 'dateguardrails').toEqual([])
+    }
   })
 
-  it('U10’s second read, D-H1: the hold note never says “both can then be tried here” while you still work, where no what-if is read with a rule; all retired it does', () => {
+  it('the hold note says where the figure is asked and that both can then be tried here, on either route: a style picked here is read on either', () => {
     const working = { ...DEV_SEEDS.date, budget: undefined, holdFigureReal: undefined, spendingStyle: undefined }
     expect(isDateRoute(working), 'the premise: still working').toBe(true)
     const row = styleRow(trayView(input(working)))
     expect(choicesOf(row).map((c) => c.value), 'no budget, no hold figure: no rule offered').toEqual(['none'])
-    expect(row.notes, 'one note, not the hold note plus the scope note').toEqual([copy.trayStyleNeedsHoldWorking])
-    const said = row.notes.join(' ')
-    expect(said).not.toContain('both can then be tried here')
-    expect(said).not.toContain('read only on your plan')
-    expect(said).toContain('While you’re still working, no what-if is read with a spending rule.')
+    expect(row.notes, 'one note').toEqual([copy.trayStyleNeedsHold])
+    for (const line of row.notes) {
+      expect(line).not.toContain('no what-if is read')
+      expect(line).not.toContain('read only on your plan')
+    }
     // A kept what-if holding a rule on that plan: the same one note.
     const kept = styleCommit(undefined, 'guardrails')!
-    expect(styleRow(trayView(input(working, { pending: [kept] }))).notes).toEqual([copy.trayStyleNeedsHoldWorking])
-    // All retired, the pair's other half: unchanged, and true there (a switch back offers both rules, read as each what-if's).
+    expect(styleRow(trayView(input(working, { pending: [kept] }))).notes).toEqual([copy.trayStyleNeedsHold])
+    // All retired, the same.
     expect(styleRow(trayView(input(retired))).notes).toEqual([copy.trayStyleNeedsHold])
     expect(copy.trayStyleNeedsHold).toContain('both can then be tried here')
-    // The two forms share their head word for word.
-    expect(copy.trayStyleNeedsHoldWorking.slice(0, copy.trayStyleNeedsHoldWorking.indexOf(' While'))).toBe(copy.trayStyleNeedsHold.slice(0, copy.trayStyleNeedsHold.indexOf(' Switch back')))
   })
 
   it('hiding the row drops its lever (the Edit drawer’s Save)', () => {
@@ -1556,5 +1554,26 @@ describe('Recommended beside Apply, where it reads lower than your plan with the
     expect(trayApply({ ...ask, current: true, readOnly: false })).toEqual({ kind: 'open', words: LOWER })
     expect(trayApply({ ...ask, current: false, readOnly: false })).toEqual({ kind: 'shut', words: copy.workbenchRailApplyWaiting })
     expect(trayApply({ ...ask, current: true, readOnly: true })).toEqual({ kind: 'hidden', words: copy.workbenchRailApplyReadOnly })
+  })
+})
+
+describe('U9: the Roth row’s line years beside a stop row that names the year your plan’s rings read', () => {
+  const plan: RothConversionLinePlan = { line: 'marketplace-limit', startYearOffset: 0, years: 8 }
+  const d: ScenarioDraft = { ...DEV_SEEDS.dip, filing: 'mfj', rothConversion: plan }
+  const rows = [{ t: 9, lineFill: { kind: 'marketplace-limit', target: 100_000 }, conversion: 5_000 }] as unknown as LedgerLoopRow[]
+  const committedRows = { plan, rows, startCalendarYear: d.startCalendarYear }
+  const rothOf = (over: Partial<TrayInput>) => trayView(input(d, { committedRows, ...over })).right.flatMap((s) => s.rows).find((r) => r.id === 'roth')!
+
+  it('says which year they are read with where the table stops elsewhere; says nothing where it stops in the stop row’s own year', () => {
+    const at = d.startCalendarYear + 9
+    expect(rothOf({ committedStop: { year: at, stop: { kind: 'without', rule: 'Guardrails' } } }).notes[0]).toBe(
+      `These conversion years are read with work stopping in ${at}, the date without your Guardrails.`,
+    )
+    expect(rothOf({ committedStop: { year: at, stop: { kind: 'only-with', rule: 'Guardrails' } } }).notes[0]).toBe(
+      `Without your Guardrails, your plan has no date in its window, so these conversion years are read with work stopping in ${at}, the window’s last year.`,
+    )
+    expect(rothOf({}).notes.join(' ')).not.toContain('These conversion years')
+    // A plan whose rows name no year of its line: no years to read, so nothing to say of them.
+    expect(rothOf({ committedRows: { ...committedRows, rows: [] }, committedStop: { year: at, stop: { kind: 'without', rule: 'Guardrails' } } }).notes.join(' ')).not.toContain('These conversion years')
   })
 })

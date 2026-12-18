@@ -667,6 +667,46 @@ describe('Shell — a working plan whose spending style puts its date elsewhere:
     expect(plain.text()).toContain('Every bar reads your odds if you stop in 2035, the stop year your plan’s answer uses.')
     expect(plain.text()).toContain('so the bars compare with each other and with your plan as it stands.')
   })
+
+  it('Snapshot’s dials, Health Care and Goals’ stop tile, where the answer reads the style: the style’s own rows and words at 2033, with its price, never the date as entered', async () => {
+    const answer = STYLED_WORKING.sooner.answer
+    if (answer.kind !== 'date') throw new Error('[test setup] a date answer')
+    const PRICE = 'The cost is less spending: typically 86% of your plan when Alex is 90; about 26 in 100 fall to your essentials, typically for 11 years.'
+    const room = (route: Route) => {
+      const table = heldLanes()
+      const rule = heldLanes()
+      const { container } = render(
+        <RoutedShell save={{ kind: 'none' }} snapshot={dateSnapshot(answer.draft, answer)} lanes={table.lanes} ruleLanes={rule.lanes} wallCalendarYear={BUILD_YEAR} initialRoute={route} />,
+      )
+      return { table, rule, text: () => container.textContent ?? '' }
+    }
+    // Snapshot: before the style's rows land, the dials wait; then the withdrawal rate is the style's 7.0%, named for 2033.
+    const snap = room({ module: 'dashboard', page: 'snapshot' })
+    await snap.table.settleAll('run')
+    expect(snap.text()).toContain(copy.snapshotStatWaiting)
+    expect(snap.text(), 'never the table’s 3.0% at 2035').not.toContain('~3.0%')
+    await snap.rule.settleAll('run')
+    expect(snap.text()).toContain('~7.0%')
+    expect(snap.text()).toContain(slots.snapshotStatRateYearLabel(2033))
+    expect(snap.text()).toContain(slots.snapshotStatTaxYearLabel(2033))
+    expect(snap.text(), 'S13: no line on the page’s figures').not.toContain('Every other figure on this page')
+    cleanup()
+    // Health Care: the style's rows, its own stop line with the price, and no page line.
+    const health = room({ module: 'retirement', page: 'health-care' })
+    await health.table.settleAll('run')
+    await health.rule.settleAll('run')
+    expect(health.text()).toContain(`On this page, work stops in 2033, your date with your Guardrails. ${PRICE}`)
+    expect(health.text()).not.toContain('the year your answer’s date gives')
+    expect(health.text()).not.toContain('Every figure on this page')
+    cleanup()
+    // Goals: the tile at 2033 with the style's odds after its name, then its price once, and no page line.
+    const goals = room({ module: 'profile', page: 'blueprint' })
+    fireEvent.click(screen.getByRole('tab', { name: copy.shellPageGoals }))
+    const tiles = [...document.querySelectorAll('[data-profile-card^="retirement-"]')].map((t) => t.textContent ?? '')
+    expect(tiles.filter((t) => t.includes('around 2033, with your Guardrails (about 9 of 10 odds). Without it, around 2035.'))).toHaveLength(2)
+    expect(tiles.filter((t) => t.includes(PRICE))).toHaveLength(1)
+    expect(goals.text()).not.toContain('Every figure on this page')
+  })
 })
 
 describe('Shell — the pages with no table speak their own words (milestone 2’s fix round)', () => {

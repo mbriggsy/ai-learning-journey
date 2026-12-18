@@ -20,10 +20,13 @@
  * - THE TIMELINE'S CALENDAR (insight 167): a budget line's years count from the household's work stop (year 0 = the
  *   first retirement year; the engine's anchor, `simulate.ts`, is the latest planned retirement offset). An all-retired
  *   household's anchor is the plan's first year (`startCalendarYear`, the drawer's own help says so). A working
- *   household's anchor IS the answer: the crowned date's offset, from the answer's own build year (`heroLead`'s
- *   calendar claim). So the stop tile and the budget lines take calendar years only from a SETTLED answer (the final
- *   tier, not re-figuring, a date crowned); otherwise they sit in "After work stops", placed by years after it. A
- *   calendar year is never faked, and a provisional date is never printed here at all;
+ *   household's anchor IS the answer: its date's offset, from the answer's own build year (`heroLead`'s calendar claim),
+ *   and where the answer reads the household's spending style, the style's own date, the year its rings read (the headline
+ *   plan's R10), with the lines read at the year they then start in. So the stop tile and the budget lines take calendar
+ *   years only from a SETTLED answer (the final tier, not re-figuring, a date found); otherwise they sit in "After work
+ *   stops", placed by years after it. A calendar year is never faked, and a provisional date is never printed here at all;
+ * - THE STOP TILE'S WORDS are the main answer's composer's (`headlineWords.ts`, no ring of its own): with the style read,
+ *   its date with the style's odds, the date without it, and once per stop year the price, in the full voice;
  * - decisions read from the answer, never from ages (insight 132): the work-optional date is the answer's sentence;
  *   Medicare is worded as eligibility ("Eligible at 65"), and for a member still working as what the engine prices
  *   (from 65, or from the stop if later), never as an enrollment asserted from an age;
@@ -46,6 +49,8 @@ import { copy, slots } from '../../copy'
 import type { BandPlanClockAnchor } from '../../bandAnnotations'
 import { heroLead } from '../../dateHero'
 import { composeDateSplit } from '../../dateSplit'
+import { headlineWords } from '../../headlineWords'
+import { hostReadingFor } from '../../workbench/whatIfRun'
 import type { BalancesYear } from '../../resultSave'
 import { oneTimeMixOf, tablePerson } from '../../workbench/tableRun'
 import { loanEndWords, monthYearWords } from './drawers/loanFields'
@@ -90,6 +95,9 @@ export interface BlueprintTile {
   readonly note?: string
   /** The answer's own work-optional date (the crown); its sentence is tied to the R13 caveat. */
   readonly crowned?: boolean
+  /** What the household's spending style costs, under a stop tile that reads the style, in regular weight; once per stop
+   *  year (two working people stop in one year, and the first tile carries it). */
+  readonly price?: string
   /** A budget line that repeats (gap 4's U8): a repeat mark beside its name, its words saying how often. */
   readonly repeats?: boolean
   readonly target: DrawerTarget
@@ -181,7 +189,8 @@ export interface BlueprintInput {
   /** Legend ids Edit has hidden on this tab. */
   readonly hidden?: ReadonlySet<string>
   /** R23's line (gap 9's U9), where the answered plan holds a spending style: printed on Goals while the stop tile shows
-   *  the answer's date lead (still working), which reads the date with spending as entered. Null or absent with none. */
+   *  the answer's date lead (still working) and that lead is not read with the style (not worked out, or the essentials'
+   *  own date); where it is, the tile and the lines read the style and no such line prints (S13). Null or absent with none. */
   readonly ruleClause?: string | null
 }
 
@@ -316,15 +325,18 @@ const GOALS_LEGEND: readonly LegendItem[] = [
 ]
 const goalsLegend = (id: string): LegendItem => GOALS_LEGEND.find((l) => l.id === id)!
 
-/** Where the household's work stop sits: a calendar year (settled), or only words (the answer still to come). */
+/** Where the household's work stop sits: a calendar year (settled), or only words (the answer still to come). `ruled`: the
+ *  words are the answer read with the household's spending style, and `price` what that costs, where S1 asks. */
 export type StopAnchor =
-  | { readonly kind: 'calendar'; readonly year: number; readonly lead?: string; readonly edge?: boolean }
-  | { readonly kind: 'unknown'; readonly lead?: string }
+  | { readonly kind: 'calendar'; readonly year: number; readonly lead?: string; readonly edge?: boolean; readonly ruled?: true; readonly price?: string }
+  | { readonly kind: 'unknown'; readonly lead?: string; readonly ruled?: true }
 
 /**
  * The year 0 of the budget's frame. An all-retired household: the plan's first year. A working household: the answer's
- * crowned date (its own build year plus its offset), only when the answer is SETTLED (final, not re-figuring, dated);
- * a no-date answer keeps its sentence and no year. Read from the answer, never from ages (insight 132).
+ * date (its own build year plus its offset), only when the answer is SETTLED (final, not re-figuring, dated); a no-date
+ * answer keeps its sentence and no year. Where the answer reads the household's spending style, that answer's own date
+ * (the style's) and the composer's words: its lead with the style's odds, and the price. Read from the answer, never from
+ * ages (insight 132).
  */
 export function stopAnchor(d: ScenarioDraft, answer: ModelAnswer, refiguring: boolean, anchor: BandPlanClockAnchor, dateRoute: boolean): StopAnchor {
   if (!dateRoute) return { kind: 'calendar', year: d.startCalendarYear }
@@ -332,7 +344,23 @@ export function stopAnchor(d: ScenarioDraft, answer: ModelAnswer, refiguring: bo
   const split = composeDateSplit(answer.outcome.floor, answer.outcome.lifestyle)
   const hero: DateTrackOutcome = split.kind === 'single' ? split.track : split.lifestyle
   // The answer's own calendar (heroLead's claim): its build year, with the plan clock that ages it.
-  const lead = heroLead(hero, answer.outcome.windowTopYears, { ...anchor, startCalendarYear: answer.draft.startCalendarYear })
+  const today = heroLead(hero, answer.outcome.windowTopYears, { ...anchor, startCalendarYear: answer.draft.startCalendarYear })
+  const reading = hostReadingFor(answer)
+  const words = headlineWords(reading, { host: { kind: 'ringless' }, planClockYears: anchor.yearsSincePlanBuilt }, { lead: today })
+  if (words.kind === 'ruled' && reading.kind === 'working') {
+    // The style's own stop year, as the rings read it: with no date with the style, the sentence and no year.
+    if (!reading.stop.found) return { kind: 'unknown', lead: words.ruledLead, ruled: true }
+    return {
+      kind: 'calendar',
+      year: answer.draft.startCalendarYear + reading.stop.offsetYears,
+      lead: words.ruledLead,
+      edge: reading.edge,
+      ruled: true,
+      ...(words.price !== null ? { price: words.price } : {}),
+    }
+  }
+  // As entered: the style not read (its reason said after the lead), or none held.
+  const lead = words.kind === 'entered' ? words.lead : today
   if (hero.kind === 'no-date-in-window') return { kind: 'unknown', lead }
   return { kind: 'calendar', year: answer.draft.startCalendarYear + hero.offsetYears, lead, edge: hero.kind === 'window-edge-unconfirmed' }
 }
@@ -405,11 +433,14 @@ function goalsBody(d: ScenarioDraft, stop: StopAnchor): { body: BlueprintBody; l
     const stopBase = { id: `retirement-${i}`, legend: retirement.id, category: retirement.label, tone: retirement.tone, name: slots.profileRetirementOf(who.possessive), target: { kind: 'person', index: i } } as const
     if (p.workStatus === 'working') {
       if (stop.kind === 'calendar') {
+        // Everyone still working stops in the one year, so the price stands once, on the first of them.
+        const first = d.people.findIndex((q) => q.workStatus === 'working') === i
         placed.push({
           tile: {
             ...stopBase,
             value: stop.lead ?? copy.profileFindsDate,
             ...(stop.edge === true ? { note: copy.dateWindowEdgeNote } : {}),
+            ...(stop.price !== undefined && first ? { price: stop.price } : {}),
             crowned: true,
           },
           at: { kind: 'year', year: stop.year },
@@ -682,7 +713,7 @@ export function blueprintView(input: BlueprintInput): BlueprintView {
     const goals = goalsBody(d, stop)
     body = goals.body
     lines = goals.lines
-    if (dateRoute && answerShown && input.ruleClause != null) notes = [input.ruleClause]
+    if (dateRoute && answerShown && stop.ruled !== true && input.ruleClause != null) notes = [input.ruleClause]
   } else {
     headline = copy.blueprintTabIse
     body = iseBody(d, readOnly, input.balancesYear)

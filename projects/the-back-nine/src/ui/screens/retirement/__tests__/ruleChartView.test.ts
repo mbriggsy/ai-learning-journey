@@ -14,10 +14,10 @@ import { DEV_SEEDS } from '../../../devSeeds'
 import { copy, slots } from '../../../copy'
 import { formatDeltaDollar } from '../../../money'
 import { tableRunFor, type RuleLaneMeta, type RuleLineEnd, type TableView } from '../../../workbench/tableRun'
-import { createWhatIfSlot, ruleYieldOf, whatIfSlotView, type PartView, type RuleYield } from '../../../workbench/whatIfRun'
+import { createWhatIfSlot, enteredWhyOf, ruleYieldOf, whatIfSlotView, type EnteredWhy, type PartView, type RuleYield } from '../../../workbench/whatIfRun'
 import { headlineAnswer } from '../../tax/__tests__/fixtures'
+import { STYLED_ENTERED, STYLED_WORKING } from '../../../__tests__/styledAnswers'
 import { endTotal, startTotal, type AnalysisInput, type RunSide } from '../analysisRuns'
-import { planRuleDateApart } from '../probabilityView'
 import { detailsMenu, retirementDetailsView } from '../retirementDetailsView'
 import { comparisonAxis } from '../../tax/taxRunsView'
 import {
@@ -61,7 +61,7 @@ function dated(draft: ScenarioDraft, offset: number): ModelAnswer {
 const answerOf = (key: string): ModelAnswer => (key === 'dateguardrails' ? dated(S[key]!, 7) : key === 'datencguardrails' ? dated(S[key]!, 0) : headlineAnswer(S[key]!))
 
 /** A seed's rule lane run through the engine, both futures, as the Shell reads it. */
-function ruleLaneOf(key: string, plant?: 'throw'): { readonly settings: SpendingRule; readonly rows: RuleRows; readonly meta: RuleLaneMeta; readonly answerKey: string; readonly lineEnds: readonly RuleLineEnd[]; readonly holdsStocks: boolean; readonly oneTimeYears: readonly number[]; readonly medicalBlank: boolean } {
+function ruleLaneOf(key: string, plant?: 'throw'): { readonly settings: SpendingRule; readonly rows: RuleRows; readonly meta: RuleLaneMeta; readonly answerKey: string; readonly lineEnds: readonly RuleLineEnd[]; readonly holdsStocks: boolean; readonly oneTimeYears: readonly number[]; readonly medicalBlank: boolean; readonly enteredWhy: EnteredWhy | null } {
   return laneFor(answerOf(key), key, plant)
 }
 
@@ -77,7 +77,7 @@ function laneFor(answer: ModelAnswer, key: string, plant?: 'throw'): ReturnType<
     const y = ruleYieldOf({ kind: 'ok', value: simulate(params, ask.request.seed, ask.request.options) as never }, run.rule.meta)
     parts[v] = y === null ? { kind: 'error' } : { kind: 'ready', value: y, answerKey: run.key, updating: false }
   }
-  return { settings: run.rule.settings, rows: ruleRowsOf(parts.steady!, parts.rough!, false), meta: run.rule.meta, answerKey: run.key, lineEnds: run.rule.lineEnds, holdsStocks: run.rule.holdsStocks, oneTimeYears: run.rule.oneTimeYears, medicalBlank: run.rule.medicalBlank }
+  return { settings: run.rule.settings, rows: ruleRowsOf(parts.steady!, parts.rough!, false), meta: run.rule.meta, answerKey: run.key, lineEnds: run.rule.lineEnds, holdsStocks: run.rule.holdsStocks, oneTimeYears: run.rule.oneTimeYears, medicalBlank: run.rule.medicalBlank, enteredWhy: enteredWhyOf(answer) }
 }
 
 const LANES = new Map<string, ReturnType<typeof ruleLaneOf>>()
@@ -92,7 +92,7 @@ const readyOf = (rows: RuleRows): Extract<RuleRows, { kind: 'ready' }> => {
   if (rows.kind !== 'ready') throw new Error(`[test setup] the rule rows are ${rows.kind}`)
   return rows
 }
-const inputOf = (settings: SpendingRule, rows: Extract<RuleRows, { kind: 'ready' }>, future: 'steady' | 'rough', working = false): RuleChartInput => ({
+const inputOf = (settings: SpendingRule, rows: Extract<RuleRows, { kind: 'ready' }>, future: 'steady' | 'rough', working = false, enteredWhy: EnteredWhy | null = null): RuleChartInput => ({
   settings,
   rows,
   future,
@@ -103,11 +103,14 @@ const inputOf = (settings: SpendingRule, rows: Extract<RuleRows, { kind: 'ready'
   medicalApart: false,
   medicalBlank: false,
   working,
+  // The headline reading's own reason, as the Shell reads it off the answer (`enteredWhyOf`); null on a hand fixture.
+  enteredWhy,
   lineEnds: [],
   holdsStocks: true,
   oneTimeYears: [],
   roughYears: ROUGH_YEARS,
-  ruleDate: null,
+  // Stress Test's run, here the lane's own year and spending (a lane with no style read stops where the table does).
+  stress: { ...(rows.meta.stopYear !== undefined ? { stopYear: rows.meta.stopYear } : {}), track: rows.meta.track },
 })
 const guard = (i: RuleChartInput): GuardrailsChartView => {
   const v = guardrailsChart(i)
@@ -569,6 +572,8 @@ const analysisInput = (compared: RunSide, alternative: RunSide | null): Analysis
   readOnly: false,
   planFan: null,
   styleOnly: null,
+  ringsReadStyle: true,
+  enteredWhy: null,
 })
 
 describe('the chart menu offers a rule’s chart only by each side’s own style', () => {
@@ -788,7 +793,7 @@ describe('the spending chart’s options draw the rows', () => {
 describe('U10’s fix round, section B, on the seeds’ own rule rows', () => {
   const g = (key: string, future: 'steady' | 'rough', working = false) => {
     const l = lane(key)
-    return guard(inputOf(l.settings, readyOf(l.rows), future, working))
+    return guard(inputOf(l.settings, readyOf(l.rows), future, working, l.enteredWhy))
   }
 
   it('budgetguardrails’ rough future: the rule’s own run lasts, and as entered the plan ran out by 2044 (measured ruling 3)', () => {
@@ -829,9 +834,10 @@ describe('U10’s fix round, section B, on the seeds’ own rule rows', () => {
     expect(v.checkNotes.some((n) => /^(In|Each year).* a cut was due and moved no spending\.$/.test(n)), 'no held cut left without its cause').toBe(false)
   })
 
-  it('a still-working plan’s lead says the pair is drawn at its date with spending as entered (datencguardrails: 2026)', () => {
+  it('a still-working plan’s lead, its style not read (a search with no reading of it), says the pair is drawn at its date with spending as entered (datencguardrails: 2026)', () => {
     const v = g('datencguardrails', 'steady', true)
-    expect(v.lead.endsWith(slots.rdRuleStillWorking(2026, copy.spendStyleGuardrails, true))).toBe(true)
+    expect(lane('datencguardrails').enteredWhy).toBe('unread')
+    expect(v.lead.endsWith(slots.rdRuleStartYear(2026, copy.spendStyleGuardrails, true, { kind: 'entered', track: 'full', why: 'unread' }))).toBe(true)
     // An already-retired plan's lead carries none.
     expect(g('budgetguardrails', 'steady', true).lead).not.toContain('your date with spending as entered')
   })
@@ -873,7 +879,7 @@ describe('U10’s fix round, section B, on the seeds’ own rule rows', () => {
 // ── U10's fix round 2, section B (b9-102): the rule charts' second-read rows, on the seeds' own rule rows ─────────────
 describe('U10’s fix round 2, section B', () => {
   const chart = (l: ReturnType<typeof ruleLaneOf>, future: 'steady' | 'rough', working = false): RuleChartInput => ({
-    ...inputOf(l.settings, readyOf(l.rows), future, working),
+    ...inputOf(l.settings, readyOf(l.rows), future, working, l.enteredWhy),
     lineEnds: l.lineEnds,
     holdsStocks: l.holdsStocks,
   })
@@ -948,7 +954,7 @@ describe('U10’s fix round 2, section B', () => {
     it('at its date (2035, history’s 1975): the lead says the drop lands while still working; under the tally, the stop year’s savings in both futures, the check’s start and the stopgap', () => {
       const l = at(9)
       const v = guard(chart(l, 'rough', true))
-      expect(v.lead.endsWith(slots.rdRuleStillWorking(2035, copy.spendStyleGuardrails, true, { kind: 'after', dropYear: 1973, dropLandsOn: [2033, 2034] }))).toBe(true)
+      expect(v.lead.endsWith(slots.rdRuleStartYear(2035, copy.spendStyleGuardrails, true, { kind: 'entered', track: 'full', why: 'unread' }, { kind: 'after', dropYear: 1973, dropLandsOn: [2033, 2034] }))).toBe(true)
       expect(v.lead).toContain('In this rough market, history’s 1973–74 stock market drop lands on 2033 and 2034, while you’re still working, before these charts start.')
       const rows = readyOf(l.rows)
       const k = 9
@@ -967,7 +973,7 @@ describe('U10’s fix round 2, section B', () => {
       expect(v.metrics).toContain(slots.rdRuleAsEnteredRanOut(2058))
       // The steady future carries none of it.
       const s = guard(chart(l, 'steady', true))
-      expect(s.lead.endsWith(slots.rdRuleStillWorking(2035, copy.spendStyleGuardrails, true))).toBe(true)
+      expect(s.lead.endsWith(slots.rdRuleStartYear(2035, copy.spendStyleGuardrails, true, { kind: 'entered', track: 'full', why: 'unread' }))).toBe(true)
       expect(s.metrics.some((m) => m.startsWith('In 2035, the year work stops'))).toBe(false)
     })
 
@@ -988,8 +994,8 @@ describe('U10’s fix round 2, section B', () => {
     it('a plan dated only on the essentials: the lead names that date for what it is, and the stopgap the spending Stress Test reads there', () => {
       const l = at(9)
       const i = chart(l, 'rough', true)
-      const v = guard({ ...i, rows: { ...i.rows, meta: { ...i.rows.meta, track: 'floor' } } })
-      expect(v.lead).toContain('Both charts start in 2035, your date on the essentials alone.')
+      const v = guard({ ...i, rows: { ...i.rows, meta: { ...i.rows.meta, track: 'floor' } }, stress: { ...i.stress, track: 'floor' } })
+      expect(v.lead).toContain('Both charts start in 2035, your date on the essentials alone: your date with your Guardrails isn’t worked out, and the Probability tab says why.')
       expect(v.metrics).toContain('Stress Test’s “Market drop at retirement” tests a fall in the year work stops with your plan on the essentials alone, without Guardrails; no page yet shows that test with Guardrails.')
       expect(JSON.stringify([v.lead, v.metrics])).not.toMatch(/as entered, without|spending as entered/)
     })
@@ -1012,7 +1018,7 @@ describe('U10’s fix round 2, section B', () => {
 // ── U10's fix round 3, section B3 (b9-103, the small read): the rule charts' rows, on the seeds' own rule rows ─────────
 describe('U10’s fix round 3, section B3', () => {
   const chart = (l: ReturnType<typeof ruleLaneOf>, future: 'steady' | 'rough', working = false): RuleChartInput => ({
-    ...inputOf(l.settings, readyOf(l.rows), future, working),
+    ...inputOf(l.settings, readyOf(l.rows), future, working, l.enteredWhy),
     lineEnds: l.lineEnds,
     holdsStocks: l.holdsStocks,
   })
@@ -1123,75 +1129,95 @@ describe('U10’s fix round 3, section B3', () => {
     expect(slots.rdRuleAtLimit('upper', [2031])).toBe('In 2031 spending stood at the upper limit.')
   })
 
-  describe('CH-H3: a still-working lead names your plan’s date with the rule beside the charts’ own', () => {
-    const at9 = () => laneFor(dated(S.dateguardrails!, 9), 'dateguardrails@9')
+  describe('RULE CHARTS, with S15: still working, the charts start in the year your plan’s rings read, and the lead says whose year it is', () => {
+    const lead = (answer: ModelAnswer, future: 'steady' | 'rough' = 'steady') => guard(chart(laneFor(answer, 'styled'), future, true)).lead
 
-    it('the lead names both years where the date with the rule is apart; without one, today’s words', () => {
-      const l = at9()
-      const v = guard({ ...chart(l, 'rough', true), ruleDate: 'around 2033' })
-      expect(v.lead.endsWith(slots.rdRuleStillWorking(2035, copy.spendStyleGuardrails, true, { kind: 'after', dropYear: 1973, dropLandsOn: [2033, 2034] }, 'around 2033'))).toBe(true)
-      expect(v.lead).toContain('Both charts start in 2035, your date with spending as entered.')
-      expect(v.lead.endsWith('The Probability tab reads your date with Guardrails, around 2033; these charts do not move to it.')).toBe(true)
-      expect(guard(chart(l, 'steady', true)).lead.endsWith('The Probability tab reads your date with Guardrails; these charts do not move to it.')).toBe(true)
-      // A retired plan carries no still-working lead, whatever is handed.
-      expect(guard({ ...chart(lane('budgetguardrails'), 'steady'), ruleDate: 'around 2033' }).lead).not.toContain('around 2033')
+    it('dateguardrails as shipped: the lane is the style’s own, at 2033, and the lead says so with the dashed line’s year; the table stays at 2035', () => {
+      const answer = STYLED_WORKING.sooner.answer
+      const run = tableRunFor(answer)
+      if (run.kind !== 'run' || run.rule === undefined) throw new Error('[test setup] no lane')
+      expect(run.meta.stopYear).toBe(2035)
+      expect(run.rule.meta).toMatchObject({ stopYear: 2033, route: 'dated', track: 'full', yearFromStyle: true })
+      expect(run.rule.meta.enteredStop, 'the headline year is the answer’s own: no reason it stops elsewhere').toBeUndefined()
+      const steady = lead(answer)
+      expect(steady.endsWith('Both charts start in 2033, your date with your Guardrails. The dashed line is your plan without Guardrails from that same year.')).toBe(true)
+      expect(steady, 'never the date as entered').not.toContain('2035')
+      // In the rough future 2033 meets history's 1973, the first year of its drop: said after the dashed line's sentence.
+      expect(lead(answer, 'rough').endsWith(
+        'Both charts start in 2033, your date with your Guardrails. The dashed line is your plan without Guardrails from that same year. In this rough market, these charts start in history’s 1973, the first year of its 1973–74 stock market drop.',
+      )).toBe(true)
     })
 
-    it('Retirement Details hands it to your plan’s own chart only, and only beside the rows of the answer it rode', () => {
-      const l = at9()
-      const rows = readyOf(l.rows)
-      const side = (plan: boolean): RunSide => ({
-        id: 'compared',
-        title: 'Your plan',
-        mid: 'your plan',
-        rows: { kind: 'ready', rows: rows.steady, meta: rows.meta, updating: false, answerKey: rows.answerKey },
-        ...(plan ? { plan: true } : {}),
-        rule: { settings: l.settings, rows: l.rows, lineEnds: l.lineEnds, holdsStocks: l.holdsStocks, oneTimeYears: l.oneTimeYears, medicalBlank: l.medicalBlank },
-      })
-      const lead = (plan: boolean, key: string): string => {
-        const view = retirementDetailsView({ ...analysisInput(side(plan), null), working: true, planRuleDate: { answerKey: key, when: 'around 2033' }, chart: 'rule:compared' })
+    it('Floor and Ceiling’s one chart: the same words for one chart (datefloorceiling, 2034)', () => {
+      const l = laneFor(STYLED_WORKING.soonerFloorCeiling.answer, 'datefloorceiling')
+      const v = floorCeilingChart(chart(l, 'steady', true))!
+      expect(v.lead.endsWith('This chart starts in 2034, your date with your Floor and Ceiling. The dashed line is your plan without Floor and Ceiling from that same year.')).toBe(true)
+      expect(v.working).toBe(true)
+    })
+
+    it('no date with the style: the window’s last year, said for what it is; no note under the charts says it again', () => {
+      for (const f of [STYLED_WORKING.noneWith, STYLED_WORKING.neither]) {
+        const l = laneFor(f.answer, f.name)
+        expect(l.meta, f.name).toMatchObject({ route: 'no-date', yearFromStyle: true })
+        const year = l.meta.stopYear!
+        expect(guard(chart(l, 'steady', true)).lead.endsWith(`Both charts start in ${year}, the window’s last year: with your Guardrails, your plan has no date in it.`), f.name).toBe(true)
+        const rows = readyOf(l.rows)
+        const view = retirementDetailsView({
+          ...analysisInput({ id: 'compared', title: 'Your plan', mid: 'your plan', rows: { kind: 'ready', rows: rows.steady, meta: rows.meta, updating: false, answerKey: rows.answerKey }, plan: true, rule: { settings: l.settings, rows: l.rows, lineEnds: l.lineEnds, holdsStocks: l.holdsStocks, oneTimeYears: l.oneTimeYears, medicalBlank: l.medicalBlank } }, null),
+          working: true,
+          chart: 'rule:compared',
+        })
         if (view.kind !== 'guardrails') throw new Error(`[test setup] the view is ${view.kind}`)
-        return view.lead
+        expect(view.spendNotes.join(' ') + view.checkNotes.join(' '), f.name).not.toContain('found no date in its window')
       }
-      expect(lead(true, rows.answerKey)).toContain('reads your date with Guardrails, around 2033;')
-      expect(lead(true, 'another answer'), 'rows of another answer').not.toContain('around 2033')
-      expect(lead(false, rows.answerKey), 'a side that is not your plan').not.toContain('around 2033')
     })
 
-    it('the date is Probability’s own, in short, only where it is apart from the date as entered (`planRuleDateApart`)', () => {
-      const curve = Array.from({ length: 11 }, (_, i) => ({ offsetYears: i, survivalFraction: 0.5 + i * 0.05, quantizedLowerBound: 0.5 + i * 0.05, clears: 0.5 + i * 0.05 >= 0.85 }))
-      const track = (offsetYears: number) => ({ kind: 'confirmed-date', offsetYears, grade: { quantizedLowerBound: 0.9, survivalFraction: 0.9, marginAboveBar: 0.01 }, nonMonotoneOffsets: [], curve })
-      const draft = S.dateguardrails!
-      const facts = Object.fromEntries(Array.from({ length: 11 }, (_, i) => [i, { lostFuturesAbovePlan: 0 }]))
-      const answer = (rule: { kind: 'read'; offset: number } | { kind: 'unread' }) =>
-        ({
-          kind: 'date',
-          tier: 'final',
-          draft,
-          inputKey: 'k',
-          outcome: {
-            kind: 'dates',
-            tier: 'final',
-            floor: track(5),
-            lifestyle: track(5),
-            windowTopYears: DATE_OFFSET_WINDOW_TOP,
-            seed: 1,
-            band: { offsetYears: 5, track: 'lifestyle' },
-            rule: rule.kind === 'read' ? { kind: 'read', style: 'guardrails', track: track(rule.offset), facts } : { kind: 'unread', style: 'guardrails' },
-          } as unknown as DateSearchOutcome,
-        }) as unknown as ModelAnswer
-      const clock = { startCalendarYear: draft.startCalendarYear, yearsSincePlanBuilt: 0 }
-      expect(planRuleDateApart(answer({ kind: 'read', offset: 7 }), clock), 'later').toBe(`around ${draft.startCalendarYear + 7}`)
-      expect(planRuleDateApart(answer({ kind: 'read', offset: 5 }), clock), 'the same date').toBeNull()
-      expect(planRuleDateApart(answer({ kind: 'unread' }), clock), 'unread').toBeNull()
-      expect(planRuleDateApart(headlineAnswer(S.budgetguardrails!), clock), 'an already-retired plan').toBeNull()
+    it('on the essentials’ own date the style is not read: the lane is the table’s year and track, and the lead says that with the style the plan has no date (Probability’s ring reads the essentials too, S20)', () => {
+      const answer = STYLED_ENTERED.essentials.answer
+      const l = laneFor(answer, 'datemixed on Guardrails')
+      expect(l.meta).toMatchObject({ track: 'floor', yearFromStyle: false })
+      expect(l.enteredWhy, 'the headline reading’s own reason').toBe('essentials')
+      const first = `Both charts start in ${l.meta.stopYear}, your date on the essentials alone: with your Guardrails, your plan has no date in its window.`
+      expect(lead(answer).endsWith(first)).toBe(true)
+      // In the rough future history's sentence follows it, where it sat before.
+      const rough = lead(answer, 'rough')
+      expect(rough).toContain(`${first} In this rough market, `)
+      for (const v of [lead(answer), rough]) expect(v, 'there the tab reads no date with the style').not.toMatch(/reads your date with|move to it/)
+    })
+
+    it('its style’s date not worked out: the lead says so at the date as entered and sends the reader to Probability for why, never that the tab reads a date with the style (dateguardrails, 2035)', () => {
+      const answer = STYLED_ENTERED.dateFailed.answer
+      const l = laneFor(answer, 'dateguardrails, its style’s date not read')
+      expect(l.meta).toMatchObject({ stopYear: 2035, track: 'full', yearFromStyle: false })
+      expect(l.enteredWhy, 'the headline reading’s own reason').toBe('unread')
+      const first = 'Both charts start in 2035, your date with spending as entered: your date with your Guardrails isn’t worked out, and the Probability tab says why.'
+      expect(lead(answer).endsWith(first)).toBe(true)
+      expect(lead(answer, 'rough').endsWith(`${first} In this rough market, history’s 1973–74 stock market drop lands on 2033 and 2034, while you’re still working, before these charts start.`)).toBe(true)
+      for (const v of [lead(answer), lead(answer, 'rough')]) expect(v, 'there is no reading with the style to read').not.toMatch(/reads your date with|move to it/)
+    })
+
+    it('a lane at the date as entered whose reading gives no reason (an older answer’s rows under the veil) carries no lead: no reason is guessed', () => {
+      const l = laneFor(STYLED_ENTERED.dateFailed.answer, 'dateguardrails, its style’s date not read')
+      const v = guard({ ...chart(l, 'steady', true), enteredWhy: null })
+      expect(v.lead).not.toMatch(/Both charts start in/)
+    })
+
+    it('the stopgap names Stress Test’s own year where it is not the charts’ (its bars stay at the date without the style)', () => {
+      const l = laneFor(STYLED_WORKING.sooner.answer, 'dateguardrails')
+      const v = guard({ ...chart(l, 'rough', true), stress: { stopYear: 2035, track: 'full' } })
+      expect(v.metrics).toContain(slots.rdRuleStressStopgap(copy.spendStyleGuardrails, 'full', 2035))
+      expect(slots.rdRuleStressStopgap(copy.spendStyleGuardrails, 'full', 2035)).toBe(
+        'Stress Test’s “Market drop at retirement” tests a fall in 2035, the year work stops there, on your plan as entered, without Guardrails; no page yet shows that test with Guardrails.',
+      )
+      // And its savings line is the style's own stop year's.
+      expect(v.metrics.some((m) => m.startsWith('In 2033, the year work stops, savings are about $'))).toBe(true)
     })
   })
 })
 
 describe('U11’s H2: the rule chart’s run-out line names the year the plan runs to', () => {
   const chart = (l: ReturnType<typeof ruleLaneOf>, future: 'steady' | 'rough'): RuleChartInput => ({
-    ...inputOf(l.settings, readyOf(l.rows), future),
+    ...inputOf(l.settings, readyOf(l.rows), future, false, l.enteredWhy),
     lineEnds: l.lineEnds,
     holdsStocks: l.holdsStocks,
   })
@@ -1232,7 +1258,7 @@ describe('U11’s H2: the rule chart’s run-out line names the year the plan ru
 // ── U11's fix round 1, part B (b9-105): the rule charts ─────────────────────────────────────────────────────────────
 describe('U11’s part B: the rule charts', () => {
   const chart = (l: ReturnType<typeof ruleLaneOf>, future: 'steady' | 'rough'): RuleChartInput => ({
-    ...inputOf(l.settings, readyOf(l.rows), future),
+    ...inputOf(l.settings, readyOf(l.rows), future, false, l.enteredWhy),
     lineEnds: l.lineEnds,
     holdsStocks: l.holdsStocks,
   })
@@ -1524,21 +1550,6 @@ describe('U11’s part B: the rule charts', () => {
         expect(said.some((n) => n === slots.rdRuleSteadyNeverActs(copy.probabilityRuleSelfWhatIf) || n === slots.rdRuleOddsPointer(copy.probabilityRuleSelfWhatIf)), future).toBe(true)
         expect(JSON.stringify(said), future).not.toContain(copy.probabilityRuleSelfPlan)
       }
-    })
-
-    it('planRuleDateApart’s sooner case: a date with the rule before the date as entered is named too', () => {
-      const curve = Array.from({ length: 11 }, (_, i) => ({ offsetYears: i, survivalFraction: 0.5 + i * 0.05, quantizedLowerBound: 0.5 + i * 0.05, clears: 0.5 + i * 0.05 >= 0.85 }))
-      const track = (offsetYears: number) => ({ kind: 'confirmed-date', offsetYears, grade: { quantizedLowerBound: 0.9, survivalFraction: 0.9, marginAboveBar: 0.01 }, nonMonotoneOffsets: [], curve })
-      const draft = S.dateguardrails!
-      const facts = Object.fromEntries(Array.from({ length: 11 }, (_, i) => [i, { lostFuturesAbovePlan: 0 }]))
-      const answer = {
-        kind: 'date',
-        tier: 'final',
-        draft,
-        inputKey: 'k',
-        outcome: { kind: 'dates', tier: 'final', floor: track(5), lifestyle: track(5), windowTopYears: DATE_OFFSET_WINDOW_TOP, seed: 1, band: { offsetYears: 5, track: 'lifestyle' }, rule: { kind: 'read', style: 'guardrails', track: track(3), facts } },
-      } as unknown as ModelAnswer
-      expect(planRuleDateApart(answer, { startCalendarYear: draft.startCalendarYear, yearsSincePlanBuilt: 0 })).toBe(`around ${draft.startCalendarYear + 3}`)
     })
   })
 })

@@ -263,13 +263,9 @@ function spendNote(rows: readonly LedgerYearRow[]): string {
 }
 
 /** A side as its rule lane ran it, for the notes under its rule chart: the lane's own facts in place of the table's. Never
- *  the essentials-only level's note: the lane runs the rule's own pass, not the floor track. Nor why the run stops in its
- *  year, which the chart's lead says where that year is a date; with no date without the style the lead says nothing of it,
- *  so the note does. */
-const laneSide = (side: ReadySide, meta: RuleLaneMeta): ReadySide => ({
-  ...side,
-  meta: { ...meta, track: 'full', enteredStop: meta.enteredStop?.kind === 'only-with' ? meta.enteredStop : undefined },
-})
+ *  the essentials-only level's note: the lane runs the rule's own pass, not the floor track. Your plan's lane stops at the
+ *  year its rings read, the answer's own, so its facts carry no reason it stops elsewhere (`TableMeta.enteredStop`). */
+const laneSide = (side: ReadySide, meta: RuleLaneMeta): ReadySide => ({ ...side, meta: { ...meta, track: 'full' } })
 
 /** A side's rule chart (U8), from its rule lane's rows. */
 function ruleView(
@@ -290,23 +286,28 @@ function ruleView(
   const name = styleName(rule.settings.style)
   if (rows.kind === 'unread') return { ...menu, kind: 'words', words: slots.probabilityRuleUnreadFailed(name) }
   const ran = laneSide(side, rows.meta)
+  // A still-working lead names the chart's start year and why (RULE CHARTS): the window's last year the style picked is
+  // said there, so no note says it again.
+  const leadNamesYear = input.working === true && rows.meta.yearFromStyle && rows.meta.route === 'no-date'
   const ruleInput = {
     settings: rule.settings,
     rows,
     future: input.future,
     axis: comparisonAxis(rows.meta, input.timeAxis),
     self: side.plan === true ? copy.probabilityRuleSelfPlan : copy.probabilityRuleSelfWhatIf,
-    tail: futureNotes(input, [ran], false, undefined, false, rule.settings.style === 'guardrails' ? 'charts' : 'chart'),
+    tail: futureNotes(input, [ran], false, undefined, false, rule.settings.style === 'guardrails' ? 'charts' : 'chart', !leadNamesYear),
     updating: updating || rows.updating,
     medicalApart: rule.medicalApart === true,
     medicalBlank: rule.medicalBlank,
     working: input.working === true,
+    // The reading's reason is your plan's: a what-if's lane never starts at a date of its own (`copyRunFor`).
+    enteredWhy: side.plan === true ? input.enteredWhy : null,
     lineEnds: rule.lineEnds ?? [],
     holdsStocks: rule.holdsStocks === true,
     oneTimeYears: rule.oneTimeYears,
     roughYears: input.roughYears,
-    // Your plan's own side only, and only where its rows are the answer the date rode (U10's small read, CH-H3).
-    ruleDate: side.plan === true && input.planRuleDate !== undefined && input.planRuleDate.answerKey === rows.answerKey ? input.planRuleDate.when : null,
+    // Stress Test reads the side's table run, at its year and on its spending.
+    stress: { ...(side.meta.stopYear !== undefined ? { stopYear: side.meta.stopYear } : {}), track: side.meta.track },
   }
   const view = rule.settings.style === 'guardrails' ? guardrailsChart(ruleInput) : floorCeilingChart(ruleInput)
   // No chart: a rule whose money ran out before its first retired year says so (U11's B3), else the plain words.

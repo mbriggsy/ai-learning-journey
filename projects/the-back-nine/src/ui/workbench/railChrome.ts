@@ -189,6 +189,8 @@ export interface RailOffers {
     readonly planYear: number
     /** The people still working, in order: every one of them stops in the lever's year (KTD15). */
     readonly working: readonly number[]
+    /** The plan's style, by name, where `planYear` is the window's last year read with it: the style finds no date (S22). */
+    readonly lastYearWith?: string
   }
   /** Lines by id (a household with a budget), or the one-figure total (one without). */
   readonly spending:
@@ -220,18 +222,27 @@ export function rothDoorOpen(draft: ScenarioDraft): boolean {
   return draft.filing === 'mfj' && (draftPretaxTotal(draft) > 0 || draft.rothConversion !== undefined)
 }
 
+/** The plan's own stop year as the tray's stop row offers it (the date route): the year its rings read, the one the
+ *  what-if's own run and Apply read (`whatIfRun.ts`' `planRunOffset`), and the style's name where that year is the window's
+ *  last read with it (S22). */
+export interface PlanStop {
+  readonly year: number
+  readonly lastYearWith?: string
+}
+
 /**
- * What the rail offers for a committed draft. `planStopYear` is the plan's stop year as the table's run carries it (the
- * date route), never re-derived (insight 132).
+ * What the rail offers for a committed draft. `planStop` is the plan's stop year as its rings read it (the date route),
+ * never re-derived (insight 132).
  */
-export function railOffers(draft: ScenarioDraft, planStopYear: number | undefined): RailOffers {
+export function railOffers(draft: ScenarioDraft, planStop: PlanStop | undefined): RailOffers {
   const working = draft.people.flatMap((p, i) => (p.workStatus === 'working' ? [i] : []))
   const stop =
-    isDateRoute(draft) && planStopYear !== undefined
+    isDateRoute(draft) && planStop !== undefined
       ? {
           years: Array.from({ length: DATE_OFFSET_WINDOW_TOP + 1 }, (_, k) => draft.startCalendarYear + k),
-          planYear: planStopYear,
+          planYear: planStop.year,
           working,
+          ...(planStop.lastYearWith !== undefined ? { lastYearWith: planStop.lastYearWith } : {}),
         }
       : undefined
   const budget = draft.budget

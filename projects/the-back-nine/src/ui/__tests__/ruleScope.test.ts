@@ -6,7 +6,7 @@ import type { ModelAnswer, ScenarioDraft } from '@store/memoryModel'
 import type { DateSearchOutcome, DateTrackOutcome, Headline, SimulationResult, SpendingRuleSummary, WhatIfLeverV6 } from '@shared/model'
 import { DATE_OFFSET_WINDOW_TOP } from '@engine/dateSearch'
 import { floorCeilingAtDefaults, guardrailsAtDefaults } from '@intake/spendingRuleDefaults'
-import { copy, slots } from '../copy'
+import { slots } from '../copy'
 import { DEV_SEEDS } from '../devSeeds'
 import { cashFlowsRuleScope, planRuleScope, snapshotRuleScope, strategiesRuleScope } from '../ruleScope'
 import { bundleRuleName, planRuleName, styleName, styleOfBundle } from '../spendingStyleName'
@@ -166,15 +166,9 @@ describe('Gap 9’s U9: R23’s line for each host (ruleScope)', () => {
         } as unknown as DateSearchOutcome,
       }) as unknown as ModelAnswer
     const lead = `Every figure on this page uses spending as entered, without Guardrails, ${WHY_G}`
-    // Snapshot's ring reads the date with the style, so its line speaks of every other figure. Where a price stands, under
-    // the date (sooner) or with no date under the ring (neither), it says nothing more; where none is owed (a lower count, a
-    // date or none) it says where what the style does is read.
-    const EVERY_OTHER = 'Every other figure on this page uses spending as entered, without Guardrails.'
-    expect(snapshotRuleScope(STYLED_WORKING.sooner.answer)).toBe(EVERY_OTHER)
-    expect(snapshotRuleScope(STYLED_WORKING.neither.answer)).toBe(EVERY_OTHER)
-    for (const f of [STYLED_WORKING.later, STYLED_WORKING.neitherLower, STYLED_WORKING.noneWith]) expect(snapshotRuleScope(f.answer), f.name).toBe(
-      `${EVERY_OTHER} How much Guardrails changes your spending, how often it cuts, and how often a future runs out are on Retirement → Analysis, under Probability and Retirement Details.`,
-    )
+    // S13: Snapshot's ring, its dials and its fan's own note all say what they read while the answer reads the style, so the
+    // page has no line, priced or not, dated or not.
+    for (const f of Object.values(STYLED_WORKING)) expect(snapshotRuleScope(f.answer), f.name).toBeNull()
     // Not worked out: the ring is as entered too, and the reason stands right above, so no second one follows.
     expect(snapshotRuleScope(STYLED_ENTERED.dateFailed.answer)).toBe('Every figure on this page uses spending as entered, without Guardrails.')
     // The other pages' pointer on the same route: the costs wherever the answer is read with the style.
@@ -191,14 +185,13 @@ describe('Gap 9’s U9: R23’s line for each host (ruleScope)', () => {
     expect(snapshotRuleScope(failed)).toBe(`${lead} ${WHERE_G}`)
   })
 
-  it('U10’s small read, O-W5: after the reason, every form names Retirement → Analysis once, and a found date carries the costs', () => {
-    expect(slots.ruleScopeCostsWhere('Guardrails', { kind: 'date', date: 'date' })).toBe('Those costs, and your plan’s date with Guardrails, are on Retirement → Analysis → Probability.')
+  it('U10’s small read, O-W5: after the reason, every form names Retirement → Analysis once', () => {
     expect(slots.ruleScopeCostsWhere('Floor and Ceiling', { kind: 'reading', details: false, costs: true })).toBe(
       'Those costs, and your plan’s reading with Floor and Ceiling, are on Retirement → Analysis, under Probability.',
     )
     const places = [
       ...([true, false] as const).flatMap((details) => ([true, false] as const).map((costs) => ({ kind: 'reading' as const, details, costs }))),
-      ...(['date', 'later', 'none', 'neither', 'unread'] as const).map((date) => ({ kind: 'date' as const, date })),
+      ...(['neither', 'unread'] as const).map((date) => ({ kind: 'date' as const, date })),
     ]
     for (const r of ['Guardrails', 'Floor and Ceiling']) {
       for (const place of places) {
@@ -225,12 +218,12 @@ describe('Gap 9’s U9: R23’s line for each host (ruleScope)', () => {
     expect(snapshotRuleScope(unread)).toBe('Every figure on this page is without Guardrails. Your plan’s date with Guardrails isn’t worked out (on Retirement → Analysis → Probability).')
     expect(planRuleScope(a)).toBe(`Every figure on this page is without Guardrails, ${WHY_G} ${WHERE_G}`)
     expect(cashFlowsRuleScope(a, { kind: 'plan' })).toBe(`Every figure on this page is without Guardrails, ${TABLE_G} ${WHERE_G}`)
-    const ONLY_PLAN = 'While you’re still working, a spending rule is read only on your plan, not on a what-if.'
+    // Every ring is read on the essentials without a style here (S20): no line sends a what-if's reading to its ring.
     expect(cashFlowsRuleScope(a, { kind: 'what-if', bundle: [styleLever(G)] })).toBe(
-      `Apart from the answer pinned at the top, which reads your plan, every figure on this page is this what-if without Guardrails, ${TABLE_G} ${ONLY_PLAN}`,
+      `Apart from the answer pinned at the top, which reads your plan, every figure on this page is this what-if without Guardrails, ${TABLE_G}`,
     )
     expect(cashFlowsRuleScope(a, { kind: 'paired', bundle: [styleLever(G)], whatIfName: 'new what-if', styleOnly: false, recommended: false })).toBe(
-      `Both sides of this table are drawn on the essentials alone, without Guardrails, ${TABLE_G} ${WHERE_G} ${ONLY_PLAN}`,
+      `Both sides of this table are drawn on the essentials alone, without Guardrails, ${TABLE_G} ${WHERE_G}`,
     )
     // Blueprint prints the date line and no run's figure, and that line reads the full spending.
     expect(planRuleScope(a, true, true)).toBe(`Every figure on this page uses spending as entered, without Guardrails, ${WHY_G} ${WHERE_G}`)
@@ -276,25 +269,36 @@ describe('Gap 9’s U9: R23’s line for each host (ruleScope)', () => {
     )
   })
 
-  it('U11 round 1, D3: still working, a what-if’s line says a rule is read only on your plan where your plan holds one, and that no what-if is read with one where it holds none (both on Cash Flows’ what-if and its pair)', () => {
-    const working = (draft: ScenarioDraft) => ({ kind: 'date', tier: 'final', draft, inputKey: 'k', outcome: { kind: 'input-failure', reason: 'x' } }) as unknown as ModelAnswer
-    const ONLY_PLAN = 'While you’re still working, a spending rule is read only on your plan, not on a what-if.'
-    const NO_WHAT_IF = 'While you’re still working, no what-if is read with a spending rule.'
+  it('S21: still working, a what-if’s line sends its reading with a style to its ring, as all retired, whether or not your plan holds one (Cash Flows’ what-if and its pair); none says no what-if is read with a rule', () => {
+    const RING_G = 'Its reading with Guardrails is its ring on Retirement → Analysis → Probability, once it is open there.'
     const bare = { ...DEV_SEEDS.dip } as ScenarioDraft
     expect(bare.spendingStyle, '[test setup] dip holds no style').toBeUndefined()
     const styled = { ...DEV_SEEDS.dateguardrails } as ScenarioDraft
+    const working = (draft: ScenarioDraft) => (draft === styled ? STYLED_WORKING.sooner.answer : ({ kind: 'date', tier: 'final', draft, inputKey: 'k', outcome: { kind: 'input-failure', reason: 'x' } } as unknown as ModelAnswer))
     const whatIf = (d: ScenarioDraft) => cashFlowsRuleScope(working(d), { kind: 'what-if', bundle: [styleLever(G)] })!
     const paired = (d: ScenarioDraft) => cashFlowsRuleScope(working(d), { kind: 'paired', bundle: [styleLever(FC)], whatIfName: 'new what-if', styleOnly: false, recommended: false })!
-    for (const line of [whatIf(bare), paired(bare)]) {
-      expect(line.endsWith(NO_WHAT_IF), line).toBe(true)
+    expect(whatIf(bare).endsWith(RING_G), whatIf(bare)).toBe(true)
+    expect(whatIf(styled).endsWith(RING_G), whatIf(styled)).toBe(true)
+    expect(paired(bare).endsWith('The reading with Floor and Ceiling is new what-if’s ring on Retirement → Analysis → Probability.'), paired(bare)).toBe(true)
+    expect(paired(styled).endsWith('Each side’s reading with its rule is its ring on Retirement → Analysis → Probability.'), paired(styled)).toBe(true)
+    for (const line of [whatIf(bare), paired(bare), whatIf(styled), paired(styled)]) {
+      expect(line, line).not.toContain('no what-if is read')
       expect(line, line).not.toContain('read only on your plan')
     }
-    expect(whatIf(styled).endsWith(ONLY_PLAN), whatIf(styled)).toBe(true)
-    expect(paired(styled).endsWith(ONLY_PLAN), paired(styled)).toBe(true)
   })
 })
 
-describe('Gap 9’s U9: no R23 line claims a direction, bar Snapshot’s still-working date', () => {
+describe('U9: beside a stop-year lever, the pair on the spending both its sides stop on', () => {
+  it('`datemixed` at a 4% start: the table spends the essentials alone, but with a lever both sides are on the full budget, and the line says so', () => {
+    const a = STYLED_WORKING.onlyWithEssentials.answer
+    const lever: WhatIfLeverV6 = { kind: 'stop-year', calendarYear: 2035 }
+    const paired = (bundle: readonly WhatIfLeverV6[]) => cashFlowsRuleScope(a, { kind: 'paired', bundle, whatIfName: 'new what-if', styleOnly: false, recommended: false })!
+    expect(paired([lever]).startsWith('Both sides of this table are drawn with spending as entered, without Guardrails, ')).toBe(true)
+    expect(paired([{ kind: 'claim-age', personIndex: 0, claimAge: 70 }]).startsWith('Both sides of this table are drawn on the essentials alone, without Guardrails, ')).toBe(true)
+  })
+})
+
+describe('Gap 9’s U9: no R23 line claims a direction', () => {
   const DIRECTION = /\b(lower|higher|better|worse|safer|sooner|later)\b/i
   const BANNED = [/\bsafer\b/i, /only the markets/i, /RightCapital would/i, /(?<![a-z] )\bfloor\b(?! and ceiling)/i]
   const rules = ['Guardrails', 'Floor and Ceiling']
@@ -308,12 +312,11 @@ describe('Gap 9’s U9: no R23 line claims a direction, bar Snapshot’s still-w
     slots.ruleScopeRecommended(r, true),
     ...(['priced', 'unpriced', 'unread'] as const).map((style) => slots.ruleScopeSnapshot(r, style)),
     slots.ruleScopeStrategies(r, slots.ruleScopePlanWhere(r, true)),
-    ...([true, false] as const).flatMap((retired) => ([true, false] as const).flatMap((styled) => [slots.ruleScopeWhatIf(r, retired, styled), slots.ruleScopeWhatIf(r, retired, styled, true)])),
+    ...([true, false] as const).flatMap((ring) => [slots.ruleScopeWhatIf(r, ring), slots.ruleScopeWhatIf(r, ring, true)]),
     slots.ruleScopePaired('recommended', r, false, slots.ruleScopePairedWhere(null), true),
     slots.ruleScopeRecommended(r),
     slots.ruleScopePaired('new what-if', r, true, slots.ruleScopePairedWhere({ rule: r, side: 'new what-if' })),
     slots.ruleScopePaired('new what-if', null, false, slots.ruleScopePairedWhere(null)),
-    slots.ruleScopePaired('new what-if', r, false, copy.ruleScopeWorkingWhatIf),
     slots.savedPickRankedWithout(r),
     slots.styledEssentialsRow(r),
     slots.styledEssentialsCell(r),
@@ -321,19 +324,21 @@ describe('Gap 9’s U9: no R23 line claims a direction, bar Snapshot’s still-w
     slots.probabilityRuleOddsNote(r),
     slots.probabilityRuleOddsNote(r, true),
     slots.ruleScopePlan(r, slots.ruleScopePlanWhere(r, true), true, false, 'floor'),
-    slots.ruleScopeWhatIf(r, false, true, false, 'floor'),
-    slots.ruleScopePaired('new what-if', r, false, copy.ruleScopeWorkingWhatIf, false, 'floor'),
-    slots.analysisStyleSide('New what-if', r, 'working', 'floor'),
+    slots.ruleScopeWhatIf(r, false, false, 'floor'),
+    slots.ruleScopePaired('new what-if', r, false, slots.ruleScopePlanWhere(r, true), false, 'floor'),
+    slots.analysisStyleSide('New what-if', r, 'none', 'floor'),
     slots.analysisStylePlan(r, 'floor'),
-    slots.analysisStyleBoth(r, 'working', 'floor'),
+    slots.analysisStyleBoth(r, 'none', 'floor'),
     slots.analysisStylePair('New what-if', 'your plan', { kind: 'none' }, 'floor'),
-    ...(['ring', 'working', 'recommended'] as const).map((w) => slots.analysisStyleSide('New what-if', r, w)),
+    ...(['ring', 'none', 'recommended'] as const).map((w) => slots.analysisStyleSide('New what-if', r, w)),
     slots.analysisStylePlan(r),
     slots.confidenceStylePlan(r),
-    ...(['ring', 'working', 'recommended'] as const).map((w) => slots.analysisStyleBoth(r, w)),
-    ...([{ kind: 'each' }, { kind: 'one', rule: r, side: 'Retire at 62' }, { kind: 'working' }, { kind: 'none' }] as const).map((w) =>
+    ...(['ring', 'none', 'recommended'] as const).map((w) => slots.analysisStyleBoth(r, w)),
+    ...([{ kind: 'each' }, { kind: 'one', rule: r, side: 'Retire at 62' }, { kind: 'none' }] as const).map((w) =>
       slots.analysisStylePair('New what-if', 'your plan', w),
     ),
+    // Snapshot's two forms while someone works and no ring reads the style: why there is no date with it, no direction.
+    ...(['neither', 'unread'] as const).map((date) => slots.ruleScopePlan(r, slots.ruleScopeCostsWhere(r, { kind: 'date', date }), true)),
   ])
 
   it('no line says how many more futures run out: the main answer does, with both its counts', () => {
@@ -347,14 +352,4 @@ describe('Gap 9’s U9: no R23 line claims a direction, bar Snapshot’s still-w
     }
   })
 
-  it('only the ring card’s still-working form says a direction: the Analysis tabs’ own date sentence', () => {
-    const ring = rules.flatMap((r) =>
-      (['date', 'later', 'none', 'neither', 'unread'] as const).map((date) => slots.ruleScopePlan(r, slots.ruleScopeCostsWhere(r, { kind: 'date', date }), true)),
-    )
-    for (const line of ring) {
-      const words = line.match(new RegExp(DIRECTION, 'gi')) ?? []
-      expect(words.every((w) => w.toLowerCase() === 'later'), line).toBe(true)
-      for (const b of BANNED) expect(line, line).not.toMatch(b)
-    }
-  })
 })

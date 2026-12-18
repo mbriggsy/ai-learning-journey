@@ -207,7 +207,7 @@ describe('Snapshot: the stat rings read the steady future, each on the populatio
     // (U10's walk, D-W10, then U10's second read, D-W7: "~$146k Income tax" read as a yearly bill, and "Total" still left
     // "per year or over all of retirement?"). Typed by hand, its no-date and ran-out twins too.
     expect(view.stats.tax.label).toBe('Income tax over all the years after you stop working, added up, in the steady future')
-    expect(slots.snapshotStatTaxNoDateLabel(2036)).toBe('Income tax over all the years after you stop working, if you stop in 2036, added up, in the steady future')
+    expect(slots.snapshotStatTaxYearLabel(2036)).toBe('Income tax over all the years after you stop working, if you stop in 2036, added up, in the steady future')
     expect(slots.snapshotStatTaxThroughLabel('working', 2049)).toBe(
       'Income tax over all the years after you stop working, added up, through 2048, when the money runs out in 2049, in the steady future',
     )
@@ -408,8 +408,8 @@ describe('Snapshot on a floor-keyed answer (`datemixed`: the floor dated at 7, t
     const noDate = { ...meta, route: 'no-date', stopYear: meta.startCalendarYear + 10 } as const
     const stats = snapshotView(input(s, { steady: { kind: 'rows', rows, meta: noDate } })).stats
     if (stats.kind !== 'figures') throw new Error(`[test] ${stats.kind}`)
-    expect(stats.rate.label).toBe(slots.snapshotStatRateNoDateLabel(noDate.stopYear))
-    expect(stats.tax.label).toBe(slots.snapshotStatTaxNoDateLabel(noDate.stopYear))
+    expect(stats.rate.label).toBe(slots.snapshotStatRateYearLabel(noDate.stopYear))
+    expect(stats.tax.label).toBe(slots.snapshotStatTaxYearLabel(noDate.stopYear))
     const dated = snapshotView(input(s, { steady: { kind: 'rows', rows, meta } })).stats
     if (dated.kind !== 'figures') throw new Error(`[test] ${dated.kind}`)
     expect(dated.rate.label).toBe(copy.snapshotStatRateLabel)

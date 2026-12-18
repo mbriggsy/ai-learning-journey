@@ -599,14 +599,14 @@ describe('the spending style’s methodology seat (gap 9’s U9, part B, R24)', 
     for (const [id, line] of table) expect(g.split('\n'), id).toContain(line)
   })
 
-  it('where the style shows (S24): all retired, the main answer and the rings read it, and every page that does not says so; a plan still working keeps the two places its headline leaves out', () => {
+  it('where the style shows (S24): the main answer and the rings read it, and every page that does not says so, on either route, the working words naming the date and the essentials’ own date', () => {
     const scope = (d: ScenarioDraft) => seat(d, 'spending-rule').lines.map(lineText)[0]
     const READ = (rule: string) =>
       `With ${rule}, the rings and the answer at the top of the page read your plan with ${rule}, with the count without it beside them. Probability gives what it costs, and Retirement Details draws its years. Every page that reads your plan without ${rule} says so, and so does the answer where ${rule} isn’t worked out.`
     expect(scope(G_SEED)).toBe(READ('Guardrails'))
     expect(scope(FC_SEED)).toBe(READ('Floor and Ceiling'))
     expect(scope(WORKING_G)).toBe(
-      'Guardrails is shown in two places: on Retirement → Analysis → Probability, where your plan with Guardrails sits beside your plan without it, and in its charts on Retirement Details. Every other figure in B9, including those on Stress Test, is your plan without Guardrails.',
+      'With Guardrails, the rings and the answer at the top of the page read your plan with Guardrails: its date, what it costs, and the date without it beside it. Retirement Details draws its years. Every page that reads your plan without Guardrails says so, and so does the answer where Guardrails isn’t worked out or your plan’s only date is for the essentials alone.',
     )
   })
 
@@ -809,7 +809,7 @@ describe('the spending style’s methodology seat (gap 9’s U9, part B, R24)', 
         return i
       }
       const order = [
-        at((l) => l.includes(d === WORKING_G ? 'is shown in two places' : 'the rings and the answer at the top of the page'), 'scope'),
+        at((l) => l.includes('the rings and the answer at the top of the page'), 'scope'),
         at((l) => l.includes('is not free'), 'not free'),
         at((l) => l.startsWith('What it does'), 'what it does'),
         // What "a steady market" means, right after its first use (U10's second read, A-W2 (1)).

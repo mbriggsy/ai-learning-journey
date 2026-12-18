@@ -63,7 +63,7 @@ import {
   type TrayRowView,
 } from './trayView'
 import type { CopayHelp } from '../../stateTaxDisclosure'
-import type { DiscountEnds } from './trayView'
+import type { DiscountEnds, TrayInput } from './trayView'
 import type { CommittedPlanRows } from '../../rothLinePlan'
 
 export interface TrayFocus {
@@ -90,6 +90,8 @@ export interface ActionItemsTrayProps {
   readonly crownedOffset?: number
   /** The committed answer's rows (gap 6's KTD11): the Roth row names the years a line plan fills to its line. */
   readonly committedRows?: CommittedPlanRows | null
+  /** Where those rows stop work apart from the stop row's year (`TrayInput.committedStop`). */
+  readonly committedStop?: TrayInput['committedStop']
   /** The date route's offset the what-if's own run is built at (`whatIfRun.planRunOffset`, gap 6's U7). */
   readonly runOffset?: number
   /** Whether a conversion could cost help with copays and deductibles (`copayHelpReach` over the runs without one). */
@@ -195,6 +197,7 @@ export function ActionItemsTray(props: ActionItemsTrayProps) {
     anchor,
     ...(crownedOffset !== undefined ? { crownedOffset } : {}),
     committedRows: committedRows ?? null,
+    ...(props.committedStop !== undefined ? { committedStop: props.committedStop } : {}),
     ...(runOffset !== undefined ? { runOffset } : {}),
     ...(props.copayHelp !== undefined ? { copayHelp: props.copayHelp } : {}),
     ...(props.discountEnds !== undefined ? { discountEnds: props.discountEnds } : {}),

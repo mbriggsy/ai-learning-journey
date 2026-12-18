@@ -206,6 +206,16 @@ export function stylePriceReserve(style: SpendingStyleKind, draft: PricedDraft, 
   return longest((state === 'any' ? widestForms : neverBelowForms)(style, draft, seat).map((form) => slots.styledPrice(form, seat, base)))
 }
 
+/**
+ * The price your plan's answer owes while someone works, in the full voice (S1, S2), at the headline year: the same words
+ * every host prints for it, in every date state (under the date, or with no date under the ring). Null where none is owed,
+ * and where the answer is not read with the style. For a page with no ring of its own that draws the style's year with no
+ * answer pinned above it: Health Care's stop line, and the downloaded pair's plan side.
+ */
+export function workingPrice(reading: HeadlineReading): string | null {
+  return reading.kind === 'working' ? priceText({ ...reading, dateGained: gainsDate(reading.state) }, reading.draft, 'full', 'own') : null
+}
+
 // ── The composer ────────────────────────────────────────────────────────────────────────────────────────────────
 
 /** `own`: the reading's own figures. `widest`: the same sentences with every figure at its widest. */

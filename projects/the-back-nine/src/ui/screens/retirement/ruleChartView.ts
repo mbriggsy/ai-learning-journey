@@ -41,8 +41,8 @@ import type { GuardrailsSettings, LedgerRuleYear, LedgerYearRow, RuleHeldRecord,
 import { copy, slots, type RuleEnteredFigure, type RuleEnteredOut, type RuleLaterFacts, type RulePlanNothing, type RuleRoughLead, type RuleSkipMoved, type RuleSkipNext, type RuleSmallFigure } from '../../copy'
 import { styleName } from '../../spendingStyleName'
 import { addableDollarBlock, deltaDollarBlock, deltaDollarUnder, formatDeltaDollar, formatEnteredDollar, mmAxisFormatterFor, subtractableDollarBlock } from '../../money'
-import type { PartView, RuleYield } from '../../workbench/whatIfRun'
-import type { RuleLaneMeta, RuleLineEnd } from '../../workbench/tableRun'
+import type { EnteredWhy, PartView, RuleYield } from '../../workbench/whatIfRun'
+import type { RuleLaneMeta, RuleLineEnd, TableMeta } from '../../workbench/tableRun'
 import type { ComparisonAxis } from '../tax/taxRunsView'
 import { agesIn, endTotal, firstRetiredT, pctWords, planRunsTo, roughPlacement, startTotal, yearOf, type RoughYears } from './analysisRuns'
 
@@ -279,9 +279,13 @@ export interface RuleChartInput {
   readonly medicalApart: boolean
   /** The out-of-pocket medical card is blank ({@link SideRule.medicalBlank}). */
   readonly medicalBlank: boolean
-  /** Still working (the date route, `AnalysisInput.working`): the chart is drawn at the plan's own date, the one without its
-   *  rule, and its lead says so (U10's B-H5). */
+  /** Still working (the date route, `AnalysisInput.working`): the chart starts in the year your plan's rings read, and its
+   *  lead says which year that is and why (RULE CHARTS). */
   readonly working: boolean
+  /** Why your plan's answer stays as entered with its style (`AnalysisInput.enteredWhy`, the headline reading's own
+   *  reason), null on every other reading and on a what-if's side: the lead's `entered` arm says it. Required, so a lead
+   *  can never say the tab reads a date with the style where there is none. */
+  readonly enteredWhy: EnteredWhy | null
   /** The side's budget lines that end inside the run ({@link SideRule.lineEnds}); empty for none. */
   readonly lineEnds: readonly RuleLineEnd[]
   /** The lane's params hold some stocks ({@link SideRule.holdsStocks}). */
@@ -291,11 +295,9 @@ export interface RuleChartInput {
   /** The rough window's years (`AnalysisInput.roughYears`): on a still-working plan in the rough future the charts say
    *  where history falls against their start (section B of U10's fix round 2, `roughPlacement`). */
   readonly roughYears: RoughYears
-  /** Your plan's date with its rule as Probability names it in short ("around 2033"), where that date is found and
-   *  differs from the date as entered and these rows are the answer's it rode (`AnalysisInput.planRuleDate`, handed only
-   *  to your plan's own side); null otherwise. A still-working lead names it beside the charts' own start (U10's small
-   *  read, CH-H3). */
-  readonly ruleDate: string | null
+  /** Where Stress Test's bars stop work and on what spending: your plan's table run, the one Stress Test reads (its stop
+   *  year stays at the date without the style), so the stopgap that names its year names that page's own. */
+  readonly stress: Pick<TableMeta, 'stopYear' | 'track'>
 }
 
 // ── Reading the rows ───────────────────────────────────────────────────────────────────────────────────────────────
@@ -858,28 +860,37 @@ function roughLeadOf(input: RuleChartInput): RuleRoughLead | null {
   }
 }
 
-/** The chart is drawn at a still-working plan's own date (U10's B-H5): the date route, the lane's own `stopYear` (its
- *  answer's stop, never a what-if lever's), the chart's first year. */
+/** The chart starts in a still-working plan's own stop year (U10's B-H5): the lane's own `stopYear` (its answer's, never a
+ *  what-if lever's) is the chart's first year, and it is a date, or the window's last year where the style was read and
+ *  finds none (`RuleLaneMeta.yearFromStyle`). A window's last year the style did not pick says itself in the notes. */
 const atOwnDate = (input: RuleChartInput, from: number): boolean => {
   const { meta } = input.rows
-  return input.working && meta.route === 'dated' && meta.stopYear !== undefined && meta.stopFrom !== 'lever' && meta.stopYear === from
+  return input.working && (meta.route === 'dated' || meta.yearFromStyle) && meta.stopYear !== undefined && meta.stopFrom !== 'lever' && meta.stopYear === from
 }
 
-/** A still-working plan's lead sentence (U10's B-H5): the chart's first year, where it is the plan's own date; in the
- *  rough future it also says where history's stock market drop falls against that start (section B of U10's fix round 2,
- *  the council's item 2), and, where your plan's date with the rule is found apart from it, that date (U10's small read,
- *  CH-H3); null on every other route. Whose date that is, by the plan's own track: the date with spending as entered, or
- *  the essentials' one where that is the only date it has (`RuleLaneMeta.track`; the rule's lane spends what was entered from
- *  there either way). */
+/** A still-working plan's lead sentence (RULE CHARTS): the chart's first year and whose it is, off the lane's own facts. Your
+ *  date with your style, or the window's last year where the style finds none; where the answer is not read with the style
+ *  your date as entered, on the lane's own track, with the headline reading's own reason ({@link RuleChartInput.enteredWhy}:
+ *  not worked out, or the essentials' own date). In the rough future it also says where history's stock market drop falls
+ *  against that start (section B of U10's fix round 2, the council's item 2). Null on every other route, and where the lane
+ *  says as entered but the reading gives no reason (rows an older answer left, under the updating veil): no reason is
+ *  guessed. */
 function stillWorkingLead(input: RuleChartInput, from: number, rule: string, pair: boolean): string | null {
-  return atOwnDate(input, from) ? slots.rdRuleStillWorking(from, rule, pair, roughLeadOf(input), input.ruleDate, input.rows.meta.track) : null
+  if (!atOwnDate(input, from)) return null
+  const { meta } = input.rows
+  if (!meta.yearFromStyle) {
+    if (input.enteredWhy === null) return null
+    return slots.rdRuleStartYear(from, rule, pair, { kind: 'entered', track: meta.track, why: input.enteredWhy }, roughLeadOf(input))
+  }
+  return slots.rdRuleStartYear(from, rule, pair, meta.route === 'dated' ? { kind: 'style' } : { kind: 'last' }, roughLeadOf(input))
 }
 
 /** A still-working plan's lines under the tally in the rough future (section B of U10's fix round 2, the council of
  *  2026-12-14, item 2): the stop year's savings in this future and in the steady one, each the rule lane's own row at
  *  t = k (`ledgerRowOpeningSavings`); Guardrails on a starting share worked out for you says it starts its check from
  *  those savings (never on a typed share, whose check is scaled by typed ÷ own: a smaller pot can cut in its start
- *  year); and, where Stress Test offers its drop at retirement, that it runs without the rule. Empty anywhere else. */
+ *  year); and, where Stress Test offers its drop at retirement, that it runs without the rule, naming Stress Test's own
+ *  stop year and spending where they are not these charts' (`RuleChartInput.stress`). Empty anywhere else. */
 function stopYearLines(input: RuleChartInput, from: number, rule: string): string[] {
   if (input.future !== 'rough' || input.rows.rough === null || !atOwnDate(input, from)) return []
   const k = firstRetiredT(input.rows.meta)
@@ -892,7 +903,7 @@ function stopYearLines(input: RuleChartInput, from: number, rule: string): strin
   return [
     slots.rdRuleStopSavings(from, formatDeltaDollar(startTotal(rough)), formatDeltaDollar(startTotal(steady))),
     ...(calculated ? [slots.rdRuleStopSavingsCheck(rule, input.self, from)] : []),
-    ...(input.holdsStocks ? [slots.rdRuleStressStopgap(rule, input.rows.meta.track)] : []),
+    ...(input.holdsStocks ? [slots.rdRuleStressStopgap(rule, input.stress.track, input.stress.stopYear !== undefined && input.stress.stopYear !== from ? input.stress.stopYear : null)] : []),
   ]
 }
 

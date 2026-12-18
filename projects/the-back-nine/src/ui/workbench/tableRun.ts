@@ -17,7 +17,7 @@
  */
 import { buildTableBase, workingYearLeftOverShownState, type AccountSources, type TableBase } from '@intake/intakeMap'
 import { workingYearStateTaxReading } from '@intake/workingYearQuote'
-import { enteredStopOf, type EnteredStop, type StopYearWhich } from '@intake/stopYears'
+import { enteredStopOf, stopYearsOf, type EnteredStop, type StopYearWhich } from '@intake/stopYears'
 import { LEFT_OVER_CARRIES, type LeftOverShownState } from '@intake/workingYearLeftOverState'
 import { steadyFuture } from '@engine/simulate'
 import { roughFuture } from '@engine/reference/roughSequence'
@@ -90,6 +90,10 @@ export interface TableMeta {
    *  that drops the style, or tries another, still stops at the plan's entered year. PRESENT only then, so an unstyled
    *  plan's meta is what it was; absent on a stop-year lever, whose own sentence names its year. */
   readonly enteredStop?: PlanEnteredStop
+  /** Your plan's side of a pair whose what-if holds a stop-year lever, built at the year the answer gives with the plan's
+   *  style (KTD7: {@link headlineSideFor}): its rows are your plan without the style in that year, and the style named here
+   *  is the one they leave out. PRESENT only on that run, so every other meta is what it was. */
+  readonly atHeadline?: { readonly style: SpendingStyleKind }
   /** The W step's state-tax reading (`workingYearStateTaxReading`, the money picture's own): what the pay check's
    *  income tax holds, and whether the state's tax on pay sits in the household's figure for a working year. */
   readonly stateTaxReading: WorkingYearStateTaxReading
@@ -235,14 +239,22 @@ declare const ruleLaneFacts: unique symbol
  * A type of its own, so a reader of the lane's rows that is handed the table's meta does not compile: while someone works the
  * two can stop in different years, on different spending. Made by {@link ruleLaneOn} alone.
  */
-export type RuleLaneMeta = TableMeta & { readonly [ruleLaneFacts]: true }
+export type RuleLaneMeta = TableMeta & {
+  readonly [ruleLaneFacts]: true
+  /** The lane's stop year was picked off the style's own reading (`stopYears.ts`' headline year, its rules 2 and 4): the
+   *  style's date, or with none the window's last year. False on every other lane: all retired, a style not worked out,
+   *  the essentials' own date, and a what-if's. */
+  readonly yearFromStyle: boolean
+}
 
 /**
  * A carried side's RULE LANE (map gap 9's U8; KTD8, KTD10): the same two named futures as the table's own views, on the
- * `'rule'` ledger track, on params that KEEP the spending rule, read only by Retirement Details' two rule charts (R20,
- * R21), so no surface pairs rule-track rows with the plan as entered (insight 056). `settings` is the rule the lane runs,
- * as its params carry it: the chart menu offers the rule's chart from it before the rows land, and the chart's words read
- * its ages, starting rate and shares. ABSENT wherever the side's params carry no rule (R26).
+ * `'rule'` ledger track, on params that KEEP the spending rule. Read by Retirement Details' two rule charts (R20, R21), and,
+ * your plan's while someone works and the answer reads its style, by Snapshot's two dials and Health Care (the headline
+ * plan's KTD6), each with the lane's own facts: no surface pairs rule-track rows with the plan as entered (insight 056).
+ * `settings` is the rule the lane runs, as its params carry it: the chart menu offers the rule's chart from it before the
+ * rows land, and the chart's words read its ages, starting rate and shares. ABSENT wherever the side's params carry no
+ * rule (R26).
  */
 export interface RuleLane {
   /** What its rows are read with: its stop year, its route, its spending track, who is in it. Every other fact below comes
@@ -381,8 +393,18 @@ function oneTimeYearsOf(params: SimulationParams, ages: readonly number[]): read
 }
 
 /** A rule lane as {@link tableRequestsOn} builds it, with the facts of its own base put on it: that function's whole meta for
- *  the same base. Put on here, never there: the weekly identity recorder reads that function's output whole. */
-export const ruleLaneOn = (lane: Omit<RuleLane, 'meta'>, meta: TableMeta): RuleLane => ({ ...lane, meta: meta as RuleLaneMeta })
+ *  the same base, and whether its year came off the style's reading ({@link RuleLaneMeta.yearFromStyle}). Put on here, never
+ *  there: the weekly identity recorder reads that function's output whole. */
+export const ruleLaneOn = (lane: Omit<RuleLane, 'meta'>, meta: TableMeta, yearFromStyle: boolean): RuleLane => ({ ...lane, meta: { ...meta, yearFromStyle } as RuleLaneMeta })
+
+/** Whether a date answer's headline year was picked off its style's own reading (`stopYears.ts`' rules 2 and 4): the style
+ *  was read, and the year is on the full budget, its date or with none the window's last year. Rule 1 (a style not read)
+ *  and rule 3 (the essentials' own date) keep the entered year. */
+function headlineFromStyle(outcome: Extract<ModelAnswer, { kind: 'date' }>['outcome']): boolean {
+  if (outcome.kind !== 'dates' || outcome.rule === undefined || outcome.rule.kind === 'unread') return false
+  const years = stopYearsOf(outcome)
+  return years.kind === 'years' && years.headline.track === 'full'
+}
 
 /**
  * Your plan's rule lane at one of its two stop years (`stopYears.ts`), its own facts on it: undefined where the plan holds
@@ -397,10 +419,17 @@ export function styleLaneFor(answer: Extract<ModelAnswer, { kind: 'headline' | '
   const base = buildTableBase(draft, answer.kind === 'date' ? answer.outcome : undefined, which)
   if (base.kind === 'withheld') return undefined
   const { meta, rule } = tableRequestsOn(draft, base, draft)
-  return rule === undefined ? undefined : ruleLaneOn(rule, which === 'entered' ? withEnteredStop(meta, answer) : meta)
+  if (rule === undefined) return undefined
+  const fromStyle = which === 'headline' && answer.kind === 'date' && headlineFromStyle(answer.outcome)
+  return ruleLaneOn(rule, which === 'entered' ? withEnteredStop(meta, answer) : meta, fromStyle)
 }
 
-/** The table's runs for the store's current answer. */
+/**
+ * The table's runs for the store's current answer. The table stops at the entered year; your plan's rule lane at the
+ * headline year (KTD6), the year its rings read: the style's date, or with none the window's last year, and the entered
+ * year wherever the answer is not read with the style. All retired the two are one run. The weekly identity recorder reads
+ * {@link tableRequestsOn} at the entered year directly, so the lane's year moves nothing it records.
+ */
 export function tableRunFor(answer: ModelAnswer): TableRun {
   if (answer.kind === 'compute-error') return { kind: 'answer-error' }
   if (answer.kind === 'inputs-incomplete') return { kind: 'withheld', reason: 'no-run' }
@@ -410,8 +439,34 @@ export function tableRunFor(answer: ModelAnswer): TableRun {
   const base = buildTableBase(draft, answer.kind === 'date' ? answer.outcome : undefined, 'entered')
   if (base.kind === 'withheld') return { kind: 'withheld', reason: base.reason }
   const { meta, views } = tableRequestsOn(draft, base, draft)
-  const rule = styleLaneFor(answer, 'entered')
+  const rule = styleLaneFor(answer, 'headline')
   return { kind: 'run', key: answerKey(answer), meta: withEnteredStop(meta, answer), views, ...(rule !== undefined ? { rule } : {}) }
+}
+
+/**
+ * YOUR PLAN'S SIDE OF A PAIR WITH A STOP-YEAR LEVER (KTD7): your plan's own rows at the headline year, as entered. A lever
+ * moves a what-if's ring and its tables to one year; set beside your plan's table at the entered year, a lever between the
+ * two years would work longer than your plan on Probability and shorter on Comparisons and Cash Flows. So that side is
+ * drawn at the year your plan's rings read, on that year's spending track, without the style (the tables never pair a
+ * rule's spending with the plan's balances, insight 056), and says so ({@link TableMeta.atHeadline}).
+ *
+ * Only where the answer's year came off its style's reading (its date, or with none the window's last year); undefined
+ * elsewhere, where the table's own rows and words are your plan's side. `ownRun`: the year or the track is not the table's,
+ * so the side needs runs of its own; where they are the same the table's rows are this side's, its facts these. Keyed on
+ * the answer, so a pair still pairs only on one answer.
+ */
+export function headlineSideFor(answer: ModelAnswer): { readonly run: Extract<TableRun, { kind: 'run' }>; readonly ownRun: boolean } | undefined {
+  if (answer.kind !== 'date' || answer.tier !== 'final' || answer.outcome.kind !== 'dates' || !headlineFromStyle(answer.outcome)) return undefined
+  const style = answer.draft.spendingStyle?.style
+  const years = stopYearsOf(answer.outcome)
+  if (style === undefined || years.kind !== 'years') return undefined
+  const base = buildTableBase(answer.draft, answer.outcome, 'headline')
+  if (base.kind === 'withheld') return undefined
+  const { meta, views } = tableRequestsOn(answer.draft, base, answer.draft)
+  return {
+    run: { kind: 'run', key: answerKey(answer), meta: { ...meta, atHeadline: { style } }, views },
+    ownRun: years.headline.offsetYears !== years.entered.offsetYears || years.headline.track !== years.entered.track,
+  }
 }
 
 /**

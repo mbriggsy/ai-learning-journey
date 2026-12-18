@@ -13,8 +13,15 @@ import { savingsView } from '../screens/retirement/savingsView'
 import { claimsComparisonView, claimsSettledView, claimStrategies } from '../screens/retirement/socialSecurityView'
 import { healthCareView } from '../screens/retirement/healthCareView'
 import { stressView, type StressPageView } from '../screens/retirement/stressView'
-import { styleLaneFor, tableRunFor, type RuleLane, type TableMeta, type ViewRequest } from '../workbench/tableRun'
-import { planReadingFor, ruleYieldOf, whatIfRunFor, type PartView, type RuleYield } from '../workbench/whatIfRun'
+import { headlineSideFor, styleLaneFor, tableRunFor, type RuleLane, type TableMeta, type ViewRequest } from '../workbench/tableRun'
+import { enteredWhyOf, hostReadingFor, planReadingFor, ringsReadStyles, ruleYieldOf, whatIfRunFor, type PartView, type RuleYield } from '../workbench/whatIfRun'
+import { workingPrice } from '../headlineWords'
+import { planClockAnchor } from '../bandAnnotations'
+import { slots } from '../copy'
+import { railOffers } from '../workbench/railChrome'
+import { trayView } from '../screens/retirement/trayView'
+import { blueprintView } from '../screens/profile/blueprintView'
+import { snapshotView } from '../screens/dashboard/snapshotView'
 import { STYLED_ENTERED, STYLED_WORKING, UNSTYLED } from './styledAnswers'
 
 /**
@@ -76,6 +83,7 @@ const cashFlows = (plan: Drawn, over: Partial<CashFlowsInput> = {}) =>
     roughYears: ROUGH_YEARS,
     wallCalendarYear: 2026,
     stateClause: null,
+    planPrice: null,
     ...over,
   })
 
@@ -104,6 +112,8 @@ function tabs(answer: ModelAnswer, plan: Drawn, whatIf?: Drawn, whatIfRule?: str
     planFan: null,
     styleOnly: null,
     working: true,
+    ringsReadStyle: ringsReadStyles(answer),
+    enteredWhy: enteredWhyOf(answer),
     ...(rule !== null ? { planRule: rule } : {}),
   }
 }
@@ -433,14 +443,19 @@ describe('the style’s own chart (Retirement Details), whose lead says where it
     return JSON.stringify(viewOf(answer, run.kind === 'run' ? run.rule : undefined))
   }
 
-  it('names the plan’s entered year only where the plan has no date without the style, in place of "your answer found no date"', () => {
-    expect(chartOf(STYLED_WORKING.neither.answer)).toContain('Your answer found no date in its window, so this page has work stopping in 2036, the window’s last year.')
+  it('starts in the year your plan’s rings read, the lead saying whose it is, and no note under the charts says the year again', () => {
+    // No date either way: the window's last year, read with the style.
+    const neither = chartOf(STYLED_WORKING.neither.answer)
+    expect(neither).toContain('Both charts start in 2036, the window’s last year: with your Guardrails, your plan has no date in it.')
+    expect(neither).not.toContain('Your answer found no date')
+    // Only with the style: its own date, never the window's last year as entered.
     const only = chartOf(STYLED_WORKING.onlyWith.answer)
-    // Guardrails draws two charts, Floor and Ceiling one.
-    expect(only).toContain('Without your Guardrails, your plan has no date in its window, so these charts have work stopping in 2036, the window’s last year.')
-    expect(only).not.toContain('Your answer found no date')
-    expect(chartOf(STYLED_WORKING.onlyWithEdge.answer)).toContain('Without your Floor and Ceiling, your plan has no date in its window, so this chart has work stopping in 2036, the window’s last year.')
-    for (const { answer } of [STYLED_WORKING.sooner, STYLED_WORKING.onlyWithEssentials]) expect(chartOf(answer)).not.toMatch(/In th(is|ese) charts?, work stops|without your Guardrails/)
+    expect(only).toMatch(/Both charts start in \d{4}, your date with your Guardrails\. The dashed line is your plan without Guardrails from that same year\./)
+    expect(only).not.toContain('the window’s last year')
+    // Floor and Ceiling draws one chart.
+    expect(chartOf(STYLED_WORKING.onlyWithEdge.answer)).toMatch(/This chart starts in \d{4}, your date with your Floor and Ceiling\./)
+    // The entered year's reason is never said of the style's own year.
+    for (const { answer } of [STYLED_WORKING.sooner, STYLED_WORKING.onlyWith, STYLED_WORKING.onlyWithEssentials]) expect(chartOf(answer)).not.toMatch(/In th(is|ese) charts?, work stops|the date without your Guardrails|has work stopping in/)
   })
 
   it('off the lane at the headline year, its window, its market’s years and its line’s last year are that year’s, never those of the rows beside it', () => {
@@ -455,9 +470,149 @@ describe('the style’s own chart (Retirement Details), whose lead says where it
       expect(said).not.toContain('2035')
     }
     expect(rough.metrics.join(' ')).toContain('In 2033, the year work stops, savings are')
-    // `dip`'s Go-go line runs four years from the stop: 2033 as entered, 2031 with the style.
+    // `dip`'s Go-go line runs four years from the stop: 2033 as entered, 2031 with the style. The shell's lane is the style's.
     const dip = STYLED_WORKING.soonerEarlier.answer
-    expect(chartOf(dip)).toContain('Your “Go-go years” line ends after 2036')
-    expect(JSON.stringify(viewOf(dip, styleLaneFor(dip as Extract<ModelAnswer, { kind: 'date' }>, 'headline')))).toContain('Your “Go-go years” line ends after 2034')
+    expect(chartOf(dip)).toContain('Your “Go-go years” line ends after 2034')
+    expect(JSON.stringify(viewOf(dip, styleLaneFor(dip as Extract<ModelAnswer, { kind: 'date' }>, 'entered')))).toContain('Your “Go-go years” line ends after 2036')
+  })
+})
+
+describe('the pages that follow the date (U9): the style’s own year where the answer reads it, beside the table’s own', () => {
+  const stopAt = (calendarYear: number): WhatIfLeverV6 => ({ kind: 'stop-year', calendarYear })
+  const PRICE = 'The cost is less spending: typically 86% of your plan when Alex is 90; about 26 in 100 fall to your essentials, typically for 11 years.'
+  /** Your plan's side beside a lever, as the shell hands it over: its own run where its year or track is not the table's. */
+  const sideOf = (answer: ModelAnswer): Drawn => {
+    const held = headlineSideFor(answer)
+    if (held === undefined) throw new Error('[test setup] no side at the headline year')
+    const table = tableRunFor(answer)
+    if (table.kind !== 'run') throw new Error('[test setup] no table')
+    return { rows: rowsOf((held.ownRun ? held.run : table).views.steady), meta: held.run.meta }
+  }
+
+  it('KTD7, `dateguardrails` with a lever at 2034: your plan’s side at 2033, the what-if at 2034, each named; the file names 2033 with its price', () => {
+    const answer = STYLED_WORKING.sooner.answer
+    const side = sideOf(answer)
+    expect(side.meta).toMatchObject({ stopYear: 2033, route: 'dated', track: 'full', atHeadline: { style: 'guardrails' } })
+    expect(side.meta.enteredStop, 'no reason it stops elsewhere: it is the answer’s own year').toBeUndefined()
+    expect(headlineSideFor(answer)!.ownRun, '2033 is not the table’s year: runs of its own').toBe(true)
+    const whatIf = whatIfOf(answer, [stopAt(2034)])
+    const v = cashFlows(side, { pick: 'paired', other: ready(whatIf), otherName: 'New what-if', planPrice: workingPrice(hostReadingFor(answer)) })
+    const PLAN = 'Your plan: work stops in 2033, the year your answer’s date gives. Its spending here is without Guardrails.'
+    expect(v.lines.filter((l) => l.includes('work stops in'))).toEqual([PLAN, 'New what-if: work stops in 2034, the year this what-if sets.'])
+    expect(v.lines.join(' '), 'the page’s line has the pinned answer above it').not.toContain(PRICE)
+    expect(v.csv).toContain(`"${PLAN} ${PRICE}"`)
+    // The comparing tabs say the same of it.
+    const stops = notesOf(comparisons(tabs(answer, side, whatIf, 'Guardrails'), 'assets')).filter((n) => /work stop/.test(n))
+    expect(stops).toEqual(['New what-if: work stops in 2034, the year this what-if sets.', PLAN])
+  })
+
+  it('KTD7, `datemixed` at a 4% start with a lever at 2035: both sides on the full budget', () => {
+    const answer = STYLED_WORKING.onlyWithEssentials.answer
+    expect(planOf(answer).meta.track, '[test setup] the table spends the essentials alone').toBe('floor')
+    expect(sideOf(answer).meta).toMatchObject({ stopYear: 2034, track: 'full' })
+    expect(whatIfOf(answer, [stopAt(2035)]).meta).toMatchObject({ stopYear: 2035, track: 'full', stopFrom: 'lever' })
+  })
+
+  it('S22, no date with the style (`dateshort`, `dateborder` at 6%): your plan’s side and the tray’s stop row name the window’s last year, and its spending as without the style', () => {
+    for (const f of [STYLED_WORKING.neither, STYLED_WORKING.noneWith]) {
+      const side = sideOf(f.answer)
+      expect(side.meta, f.name).toMatchObject({ stopYear: 2036, route: 'no-date', atHeadline: { style: 'guardrails' } })
+      const LAST = 'Your plan: work stops in 2036, the window’s last year. Its spending here is without Guardrails.'
+      const v = cashFlows(side, { pick: 'paired', other: ready(whatIfOf(f.answer, [stopAt(2034)])), otherName: 'New what-if', planPrice: null })
+      expect(v.lines, f.name).toContain(LAST)
+      const draft = draftOf(f.answer)
+      const tray = trayView({ draft, balancesYear: 2026, offers: railOffers(draft, { year: 2036, lastYearWith: 'Guardrails' }), pending: [], committed: [], hidden: new Set(), awaitingEmployer: new Map(), anchor: planClockAnchor(2026, 2026) })
+      const stopRow = [...tray.left, ...tray.right].flatMap((g) => g.rows).find((r) => r.id === 'stop-year')!
+      expect([stopRow.compared, stopRow.notes[1]], f.name).toEqual(['2036', LAST])
+    }
+    // With the style's date the row keeps its note: your plan's year is the answer's date.
+    const draft = draftOf(STYLED_WORKING.sooner.answer)
+    const tray = trayView({ draft, balancesYear: 2026, offers: railOffers(draft, { year: 2033 }), pending: [], committed: [], hidden: new Set(), awaitingEmployer: new Map(), anchor: planClockAnchor(2026, 2026) })
+    const row = [...tray.left, ...tray.right].flatMap((g) => g.rows).find((r) => r.id === 'stop-year')!
+    expect([row.compared, row.notes[1]]).toEqual(['2033', 'A stop year can be tried here but not applied: your plan’s stop year is your answer’s date, which the tool works out.'])
+  })
+
+  it('no side of its own where the answer is not read with the style, or the plan holds none', () => {
+    for (const a of [STYLED_ENTERED.dateFailed.answer, STYLED_ENTERED.essentials.answer, UNSTYLED.working]) expect(headlineSideFor(a)).toBeUndefined()
+    // Where the style's year is the table's (one date both ways), the table's rows are the side's, under its words.
+    expect(headlineSideFor(STYLED_WORKING.sameAlike.answer)?.ownRun).toBe(false)
+  })
+
+  it('Goals: one price where both stop in one year; none on a plan with no style; with no date the sentence, no year and no dated line', () => {
+    const goalsOf = (answer: ModelAnswer) => {
+      const draft = draftOf(answer)
+      const v = blueprintView({ draft, tab: 'goals', readOnly: false, agedBalancesYear: undefined, answer, refiguring: false, anchor: planClockAnchor(2026, 2026) })
+      if (v.body.kind !== 'goals') throw new Error('[test setup] not Goals')
+      return v.body
+    }
+    const tiles = (b: ReturnType<typeof goalsOf>) => [...b.groups.flatMap((g) => g.tiles), ...(b.after?.groups.flatMap((g) => g.tiles) ?? [])].filter((t) => t.id.startsWith('retirement-'))
+    const walked = goalsOf(STYLED_WORKING.sooner.answer)
+    expect(tiles(walked).map((t) => t.price ?? null)).toEqual([`${PRICE} Stopping in 2033 without Guardrails: about 8 of 10 odds.`, null])
+    expect(walked.groups.find((g) => g.label === '2033')?.tiles.filter((t) => t.id.startsWith('retirement-'))).toHaveLength(2)
+    // The budget lines start from 2033: the first line's tile sits in 2033 or later, never before.
+    const lineYears = walked.groups.filter((g) => g.tiles.some((t) => t.id.startsWith('bp-line-'))).map((g) => Number(g.label))
+    expect(Math.min(...lineYears)).toBe(2033)
+    expect(tiles(goalsOf(UNSTYLED.working)).every((t) => t.price === undefined), 'no style, no price').toBe(true)
+    const short = goalsOf(STYLED_WORKING.neither.answer)
+    const LEAD = 'No fuck-off date within the next 10 years, with your Guardrails or without it.'
+    expect(tiles(short).every((t) => t.price === undefined)).toBe(true)
+    expect(short.groups.some((g) => g.tiles.some((t) => t.value === LEAD)), 'no year for a working person’s stop').toBe(false)
+    expect(short.after?.groups.some((g) => g.tiles.some((t) => t.value === LEAD)), 'the sentence, after work stops').toBe(true)
+    expect(short.groups.some((g) => g.tiles.some((t) => t.id.startsWith('bp-line-'))), 'no dated line').toBe(false)
+  })
+
+  it('Snapshot’s dials and Health Care off the style’s lane: the year named, and no essentials-only note where the lane spends the full budget (`datemixed` at a 4% start)', () => {
+    const answer = STYLED_WORKING.onlyWithEssentials.answer
+    const lane = styleLaneFor(answer as Extract<ModelAnswer, { kind: 'date' }>, 'headline')!
+    const rows = rowsOf(lane.views.steady)
+    expect(lane.meta.track, 'the style’s date is on the full budget').toBe('full')
+    const stats = snapshotView({
+      snapshot: { draft: draftOf(answer), answer, solve: { kind: 'idle' }, spend: { kind: 'idle' }, refiguring: false, runningInWorker: false },
+      wallCalendarYear: 2026,
+      readOnly: false,
+      onRetry: () => {},
+      steady: { kind: 'lane', rows, meta: lane.meta },
+      recommendation: { solve: { kind: 'idle' }, save: { kind: 'none' }, todayEpochDay: 20_454 },
+      timeAxis: 'ages',
+    }).stats
+    if (stats.kind !== 'figures') throw new Error('[test setup] no figures')
+    expect([stats.rate.label, stats.tax.label]).toEqual([slots.snapshotStatRateYearLabel(2034), slots.snapshotStatTaxYearLabel(2034)])
+    expect(stats.trackNote, 'no essentials-only note').toBeUndefined()
+    const health = healthCareView({
+      answer: { kind: 'date', draft: draftOf(answer) },
+      steady: { kind: 'lane', rows, meta: lane.meta, updating: false, rule: 'Guardrails', price: null },
+      todayEpochDay: 20_454,
+      sincePlanBuilt: 0,
+      refiguring: false,
+      timeAxis: 'ages',
+      estimate: [],
+      conversionCounter: { kind: 'none' },
+      ruleClause: 'A PAGE LINE',
+    })
+    if (health.kind !== 'charts') throw new Error('[test setup] no charts')
+    expect(health.footnotes).toContain('On this page, work stops in 2034, your date with your Guardrails.')
+    expect(health.footnotes.join(' ')).not.toMatch(/essentials-only|A PAGE LINE/)
+  })
+
+  it('a typed 6% start (`dateborder`): the tax dial off the style’s lane is the style’s own, not the one as entered', () => {
+    const answer = STYLED_WORKING.noneWith.answer
+    const lane = styleLaneFor(answer as Extract<ModelAnswer, { kind: 'date' }>, 'headline')!
+    const snap = (steady: Parameters<typeof snapshotView>[0]['steady']) =>
+      snapshotView({
+        snapshot: { draft: draftOf(answer), answer, solve: { kind: 'idle' }, spend: { kind: 'idle' }, refiguring: false, runningInWorker: false },
+        wallCalendarYear: 2026,
+        readOnly: false,
+        onRetry: () => {},
+        steady,
+        recommendation: { solve: { kind: 'idle' }, save: { kind: 'none' }, todayEpochDay: 20_454 },
+        timeAxis: 'ages',
+      }).stats
+    const styled = snap({ kind: 'lane', rows: rowsOf(lane.views.steady), meta: lane.meta })
+    // The plan as entered at the same year, the rows the lane would be without the style.
+    const table = sideOf(answer)
+    const entered = snap({ kind: 'rows', rows: table.rows, meta: table.meta })
+    if (styled.kind !== 'figures' || entered.kind !== 'figures') throw new Error('[test setup] no figures')
+    expect(styled.tax.value).not.toBe(entered.tax.value)
+    expect(styled.tax.label).toBe(entered.tax.label)
   })
 })

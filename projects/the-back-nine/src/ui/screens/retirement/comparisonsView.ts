@@ -491,8 +491,9 @@ export function comparisonsView(input: AnalysisInput & { readonly chart: Compari
  * same year and says which way it falls, with the figure. A COMPUTED claim, never a blanket sentence: a one-asset plan
  * has no gain from the mix, and its middle can sit below.
  *
- * - Your plan's own rows only (a side with `plan`), and its fan only where it rode the same answer (`answerKey`): a
- *   what-if's steady path beside your plan's fan would compare two plans.
+ * - Your plan's own rows only (a side with `plan`), and its fan only where it rode the same answer (`answerKey`) and stops
+ *   work in the same year (`PlanFan.stopYear`): a what-if's steady path beside your plan's fan would compare two plans, and
+ *   so would your plan's side of a pair drawn at another stop year than the fan's.
  * - The same year on both: row t is the end of sim-year t, and the fan's `yearsFromNow` k is the end of sim-year k − 1,
  *   so row t meets k = t + 1 (insight 129: read the integer grid at the producer seam).
  * - The same people: the fan's year is read only where the drawn fan reaches it (`COHORT_FADE.full`, the cut Snapshot's
@@ -514,7 +515,9 @@ export function steadyBesideMiddle(
   rule: string | null = null,
 ): { readonly line: string; readonly dir: 'more' | 'less'; readonly notFloor: boolean; readonly low?: string } | undefined {
   const plan = sides.find((s) => s.plan === true)
-  if (fan === null || plan === undefined || plan.answerKey !== fan.answerKey) return undefined
+  // The same answer and the same stop year: your plan's side beside a stop-year lever stops at the year its rings read
+  // (KTD7), where the fan, the date answer's band, stops at the date as entered.
+  if (fan === null || plan === undefined || plan.answerKey !== fan.answerKey || plan.meta.stopYear !== fan.stopYear) return undefined
   const last = plan.rows.at(-1)
   if (last === undefined) return undefined
   const at = fan.byYear.find((y) => y.yearsFromNow === last.t + 1)

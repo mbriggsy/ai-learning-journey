@@ -26,6 +26,7 @@
 import { ledgerRowEndTotal } from '@engine/sequencing'
 import type { LedgerYearRow } from '@shared/model'
 import { copy, slots } from '../../copy'
+import { styleName } from '../../spendingStyleName'
 import { answerOnEssentials, enteredStopWords, oneTimeItemName, oneTimeWords, type TableMeta, type TableView } from '../../workbench/tableRun'
 import { composeYearTable, inheritedYearNotes, lifespansLine, payCheckNotes, tableFigure, type SourceKeyEntry, type TableLine } from '../../workbench/yearTableChrome'
 import { composePaired, orderPairedColumns, type PairedColumnId, type PairedFigure } from '../../workbench/railChrome'
@@ -189,6 +190,11 @@ export interface CashFlowsInput {
   /** R23's line in the form that closes the CSV (the what-if's names no answer pinned over the page, which a file has no
    *  place for: U11 round 1, D6); absent, the file closes on `ruleClause`. */
   readonly ruleClauseFile?: string | null
+  /** What your plan's answer costs with its spending style while someone works, in the full voice, where S1 asks (the
+   *  composer's `workingPrice`); null where none is owed or the answer is not read with a style. The page pins that answer
+   *  and its price above the table; the downloaded file has no such place, so where your plan's side of a pair names the
+   *  style's year (`TableMeta.atHeadline`) its line there ends with this (S22). */
+  readonly planPrice: string | null
   /** Recommended is drawn (picked, or beside your plan) and its saved record ranked on "Leave more behind" (U10's second
    *  read, D-H4): a table that shows balances says they count pre-tax money before the heirs' tax. */
   readonly recommendedHeirs?: boolean
@@ -642,6 +648,8 @@ const stateBody = (rows: Exclude<RunRows, { kind: 'ready' }>): CfBody =>
 function stopLine(meta: TableMeta, run: string, named: 'plan' | 'what-if' | null, maps = false): string {
   if (meta.stopYear === undefined || meta.route === 'spine') return ''
   if (meta.stopFrom === 'lever') return slots.cashFlowsRunStopsLever(run, meta.stopYear)
+  // Your plan's side beside a stop-year lever, at the year its rings read (KTD7): named whatever the other side's year.
+  if (meta.atHeadline !== undefined) return slots.cashFlowsRunStopsHeadline(run, meta.stopYear, styleName(meta.atHeadline.style), meta.route === 'dated')
   const stop = enteredStopWords(meta.enteredStop)
   if (stop !== null) return named !== null ? slots.enteredStopOfRun(run, named === 'plan', meta.stopYear, stop) : slots.enteredStop(maps ? 'figures' : 'table', meta.stopYear, stop)
   if (meta.route === 'dated') return named !== null ? slots.cashFlowsRunStopsDated(run, meta.stopYear) : maps ? slots.mapsStopsIn(meta.stopYear) : slots.workbenchStopsIn(meta.stopYear)
@@ -905,10 +913,14 @@ export function cashFlowsView(input: CashFlowsInput): CashFlowsView {
     const busy = input.plan.updating || other.updating
     // One stop line over both runs where they stop in the same year; each run's, named, where they differ.
     const planMeta = input.plan.meta
-    const stops =
-      planMeta.stopYear === other.meta.stopYear
-        ? [stopLine(planMeta, copy.workbenchRailPlanLabel, null)]
-        : [stopLine(planMeta, copy.workbenchRailPlanLabel, 'plan'), stopLine(other.meta, whatIfName, 'what-if')]
+    const named = planMeta.stopYear !== other.meta.stopYear
+    const planStop = stopLine(planMeta, copy.workbenchRailPlanLabel, named ? 'plan' : null)
+    const stops = named ? [planStop, stopLine(other.meta, whatIfName, 'what-if')] : [planStop]
+    // The file has no answer pinned over it, so your plan's own line there, where it names the year the answer gives with
+    // its style (drawn at that year, or the date as entered where the two are one: no reason it stops elsewhere), ends with
+    // that answer's price (S22). `planPrice` is null wherever the answer is not read with a style.
+    const namesStyleYear = named && planMeta.stopFrom !== 'lever' && planMeta.enteredStop === undefined
+    const fileStops = namesStyleYear && input.planPrice !== null ? [`${planStop} ${input.planPrice}`, ...stops.slice(1)] : stops
     // The notes ride beside the columns they explain, as under one run's table (`singleFootnotes`).
     const kept = new Set<string>(table.columns.map((c) => c.id))
     // Either of the pay check's two taxes brings its notes (a pair can owe payroll tax and no income tax on pay, and
@@ -937,6 +949,7 @@ export function cashFlowsView(input: CashFlowsInput): CashFlowsView {
       { name: whatIfName, meta: other.meta },
     ]
     const lines = aboutLines(planMeta, future, input, stops, false, runs, false)
+    const fileLines = aboutLines(planMeta, future, input, fileStops, false, runs, false)
     const yearNotes = table.rows.flatMap((r) => r.notes.map((n) => slots.cashFlowsYearNote(r.year, n)))
     return {
       ...base,
@@ -950,7 +963,7 @@ export function cashFlowsView(input: CashFlowsInput): CashFlowsView {
       tableNotes: [],
       footnotes,
       sourceKey: [],
-      csv: busy ? null : cashFlowsCsv(columns, rows, csvClosing(input, runs, { about: lines.slice(1), tableNotes: [], yearNotes, sourceKey: [], footnotes })),
+      csv: busy ? null : cashFlowsCsv(columns, rows, csvClosing(input, runs, { about: fileLines.slice(1), tableNotes: [], yearNotes, sourceKey: [], footnotes })),
       csvName: nameFor(false),
     }
   }

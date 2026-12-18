@@ -1,14 +1,15 @@
 // @vitest-environment jsdom
 /**
  * Gap 9's U8, Retirement Details' rule chart through the real shell over held lanes (the cross-builder test's and the
- * rule announcement's pattern): your plan's RULE LANE is asked only on Retirement Details, once per committed answer,
- * both futures on the rule track; the side's style rides to the chart menu from the Shell before any rule row lands; the
- * landed rows draw the Guardrails pair's words; and a planted throw in the lane's rule pass (the engine's own test-only
+ * rule announcement's pattern): your plan's RULE LANE is asked once per committed answer, both futures on the rule track,
+ * on Retirement Details, and on Snapshot and Health Care only while someone works and the answer reads the style (the
+ * headline plan's KTD6); the side's style rides to the chart menu from the Shell before any rule row lands; the landed rows
+ * draw the Guardrails pair's words; and a planted throw in the lane's rule pass (the engine's own test-only
  * `_spendingRulePlant`, held to test callers by `spendingRulePass.test.ts`' consumer pin) shows R16's unread words and
  * never the nothing-fired sentence. The engine runs on the test's thread here, on each lane's own request.
  *
  * The lane's rows are tagged with the lane's own facts, so a lane that stops in another year than the table beside it is
- * drawn at its own. The table's run asks for its lane at the entered year; `lane.which` has it asked at the headline year.
+ * drawn at its own: the headline year, where the answer reads the style.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import '@testing-library/jest-dom/vitest'
@@ -23,24 +24,13 @@ import type { TableLanes } from '../Shell'
 import { RoutedShell } from './routedShell'
 import { appModel } from '../../appModel'
 import { DEV_SEEDS } from '../../devSeeds'
-import { STYLED_WORKING } from '../../__tests__/styledAnswers'
+import { STYLED_ENTERED, STYLED_WORKING, UNSTYLED } from '../../__tests__/styledAnswers'
 import { copy, slots } from '../../copy'
-
-const lane = vi.hoisted(() => ({ which: 'entered' as 'entered' | 'headline' }))
-vi.mock('../../workbench/tableRun', async (importOriginal) => {
-  const real = await importOriginal<typeof import('../../workbench/tableRun')>()
-  const tableRunFor: typeof real.tableRunFor = (answer) => {
-    const run = real.tableRunFor(answer)
-    const rule = answer.kind === 'date' && lane.which === 'headline' ? real.styleLaneFor(answer, 'headline') : undefined
-    return run.kind === 'run' && rule !== undefined ? { ...run, rule } : run
-  }
-  return { ...real, tableRunFor }
-})
+import type { Route } from '../routes'
 
 vi.spyOn(appModel, 'recompute').mockResolvedValue(true)
 vi.spyOn(appModel, 'dispatchSolve').mockResolvedValue(undefined)
 afterEach(() => {
-  lane.which = 'entered'
   cleanup()
 })
 
@@ -71,11 +61,19 @@ const spine = (draft: ScenarioDraft): ModelAnswer =>
     result: { headline: { xOfTen: { value: 7, marginToEdge: 0.1 }, outcomeState: 'borderline', stateMarginToEdge: 0.1 }, seed: SEED, distribution: { terminalValuesReal: [] } },
   }) as unknown as ModelAnswer
 
-function Room(props: { readonly table: TableLanes; readonly rule: TableLanes; readonly route: 'probability' | 'retirement-details'; readonly answer: ModelAnswer }) {
+type Page = 'probability' | 'retirement-details' | 'snapshot' | 'health-care'
+const ROUTE: Readonly<Record<Page, Route>> = {
+  probability: { module: 'retirement', page: 'analysis', tab: 'probability' },
+  'retirement-details': { module: 'retirement', page: 'analysis', tab: 'retirement-details' },
+  snapshot: { module: 'dashboard', page: 'snapshot' },
+  'health-care': { module: 'retirement', page: 'health-care' },
+}
+
+function Room(props: { readonly table: TableLanes; readonly rule: TableLanes; readonly route: Page; readonly answer: ModelAnswer }) {
   const snap = useSyncExternalStore(appModel.subscribe, appModel.getSnapshot)
   return (
     <RoutedShell
-      initialRoute={{ module: 'retirement', page: 'analysis', tab: props.route }}
+      initialRoute={ROUTE[props.route]}
       save={{ kind: 'clean' }}
       snapshot={{ ...snap, answer: props.answer }}
       model={appModel}
@@ -91,7 +89,7 @@ const draftOf = (answer: ModelAnswer): ScenarioDraft => {
   return answer.draft
 }
 
-function mount(route: 'probability' | 'retirement-details', answer: ModelAnswer = spine(PLAN)) {
+function mount(route: Page, answer: ModelAnswer = spine(PLAN)) {
   act(() => appModel.update(() => draftOf(answer)))
   const steady = heldLane()
   const rough = heldLane()
@@ -159,11 +157,26 @@ describe('Gap 9’s U8: your plan’s rule lane and its chart, through the real 
     expect(screen.queryByText(copy.rdRuleNothingFired)).toBeNull()
   })
 
-  it.each([
-    ['entered', 2035],
-    ['headline', 2033],
-  ] as const)('still working, the lane at the %s year: both charts start in %i, beside a table that stops in 2035', async (which, starts) => {
-    lane.which = which
+  it('Snapshot and Health Care ask the lane only while someone works and the answer reads the style; every other answer asks what it did', async () => {
+    const asked = async (route: Page, answer: ModelAnswer): Promise<number> => {
+      const l = mount(route, answer)
+      await landTable(l)
+      await new Promise((r) => setTimeout(r, 20))
+      const n = l.ruleSteady.request.mock.calls.length + l.ruleRough.request.mock.calls.length
+      cleanup()
+      return n
+    }
+    for (const route of ['snapshot', 'health-care'] as const) {
+      expect(await asked(route, STYLED_WORKING.sooner.answer), `${route}, dateguardrails: both futures, once`).toBe(2)
+      expect(await asked(route, UNSTYLED.working as ModelAnswer), `${route}, no style`).toBe(0)
+      expect(await asked(route, STYLED_ENTERED.essentials.answer), `${route}, the essentials’ own date: the style is not read`).toBe(0)
+      expect(await asked(route, STYLED_ENTERED.dateFailed.answer), `${route}, a style not worked out`).toBe(0)
+      expect(await asked(route, spine(PLAN)), `${route}, all retired`).toBe(0)
+    }
+    expect(await asked('probability', STYLED_WORKING.sooner.answer), 'Probability asks none').toBe(0)
+  })
+
+  it('still working, the lane at the headline year: both charts start in 2033, your date with your Guardrails, beside a table that stops in 2035', async () => {
     const l = mount('retirement-details', STYLED_WORKING.sooner.answer)
     await landTable(l)
     expect(l.steady.request.mock.calls[0]![0].params.people.map((p) => p.retirementAge), 'the table stops in 2035, Alex 67 and Sam 68').toEqual([67, 68])
@@ -172,8 +185,11 @@ describe('Gap 9’s U8: your plan’s rule lane and its chart, through the real 
     await act(async () => {
       for (const held of [l.ruleSteady, l.ruleRough]) for (const w of held.waiting.splice(0)) w.resolve(run(w.req))
     })
+    expect(l.ruleSteady.request.mock.calls[0]![0].params.people.map((p) => p.retirementAge), 'the lane stops in 2033, Alex 65 and Sam 66').toEqual([65, 66])
     await waitFor(() => expect(screen.getByRole('heading', { name: copy.rdRuleCheckTitle })).toBeInTheDocument())
-    expect(screen.getByText((_, el) => el?.hasAttribute('data-rd-rule-lead') === true)).toHaveTextContent(`Both charts start in ${starts},`)
+    expect(screen.getByText((_, el) => el?.hasAttribute('data-rd-rule-lead') === true)).toHaveTextContent(
+      'Both charts start in 2033, your date with your Guardrails. The dashed line is your plan without Guardrails from that same year.',
+    )
   })
 
   it('a planted throw in the lane’s rule pass shows R16’s unread words, never "nothing fired"', async () => {

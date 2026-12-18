@@ -527,6 +527,27 @@ export function hostReadingFor(answer: ModelAnswer): HeadlineReading {
   return headlineReadingFor(answer) ?? { kind: 'today' }
 }
 
+/** Why an answer stays as entered with a style it holds: {@link hostReadingFor}'s own `entered` reason. */
+export type EnteredWhy = Extract<HeadlineReading, { readonly kind: 'entered' }>['why']
+
+/** {@link hostReadingFor}'s reason where the answer stays as entered with a style it holds, null on every other reading.
+ *  The still-working rule charts' lead says it (`rdRuleStartYear`'s `entered`): read here, never re-derived from a lane. */
+export function enteredWhyOf(answer: ModelAnswer): EnteredWhy | null {
+  const reading = hostReadingFor(answer)
+  return reading.kind === 'entered' ? reading.why : null
+}
+
+/**
+ * Whether the rings on Probability read each side's spending style: false only where your plan's headline year is on the
+ * essentials (`stopYears.ts`' headline track), where every ring, your plan's and a what-if's, is read on the essentials
+ * without a style (S20). The pages that point at a side's ring for its reading with a style say so only where it is true.
+ */
+export function ringsReadStyles(answer: ModelAnswer): boolean {
+  if (answer.kind !== 'date' || answer.outcome.kind !== 'dates') return true
+  const years = stopYearsOf(answer.outcome)
+  return years.kind !== 'years' || years.headline.track === 'full'
+}
+
 /**
  * THE RETIRED ROUTE'S EXTRA READINGS (Act 6 · RC4, Probability's halves): beside the count, a spine run carries the
  * survivor reading (present iff the run opted into the survivor surface and a survivor phase occurred), the essentials
@@ -767,7 +788,8 @@ export function copyRunFor<R extends { readonly kind: string }>(
     meta,
     views,
     ...(planHealth !== undefined ? { health: planHealth } : {}),
-    ...(rule !== undefined ? { rule: ruleLaneOn(rule, meta) } : {}),
+    // A copy's lane runs only where its tables keep the style, all retired: no year of its comes off a date.
+    ...(rule !== undefined ? { rule: ruleLaneOn(rule, meta, false) } : {}),
   }
 }
 

@@ -34,7 +34,7 @@ import { isMedicareLine, isRothLinePlan, MARKETPLACE_LIMIT_LINE, sameRothConvers
 import type { BudgetLineItem, ConversionLine, BudgetTier, DrawdownOrderKey, DrawdownPolicy, InheritedPace, RothConversionLinePlan, RothConversionPlan, SpendingStyleV15, WhatIfBudgetLineV6, WhatIfLeverKind, WhatIfLeverV6 } from '@shared/model'
 import { canonicalIdentityToken } from '@shared/model'
 import { floorCeilingAtDefaults, guardrailsAtDefaults } from '@intake/spendingRuleDefaults'
-import { copy, slots, type LineAbsentRun } from '../../copy'
+import { copy, slots, type EnteredStopWords, type LineAbsentRun } from '../../copy'
 import { rothPlanStartFor, type BandPlanClockAnchor } from '../../bandAnnotations'
 import { showMedicarePricedNote, yearSpanWords } from '../../healthSheetChrome'
 import { marketplaceCrossing, marketplaceGap } from '../../marketplaceCrossing'
@@ -65,7 +65,7 @@ import { tablePerson } from '../../workbench/tableRun'
 import { headlineReadingFor, type WhatIfReading, type WhatIfSlotView } from '../../workbench/whatIfRun'
 import { readingCount, readingText } from '../../readingCount'
 import { styleName } from '../../spendingStyleName'
-import { conversionLineChoice, conversionLineDetail, conversionLineName, heldLineWindow, lineAbsentRuns, linePlanOf, type CommittedPlanRows } from '../../rothLinePlan'
+import { conversionLineChoice, conversionLineDetail, conversionLineName, heldLineWindow, lineAbsentRuns, linePlanOf, lineYears, type CommittedPlanRows } from '../../rothLinePlan'
 import { yieldEstimateFlags } from '../../yieldEstimateFlag'
 
 // ── Rows ──────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -178,6 +178,10 @@ export interface TrayInput {
   /** The committed answer's rows (gap 6's KTD11): the Roth row's compared value names the years the plan's line plan
    *  fills to its line. Absent or null: the line alone. */
   readonly committedRows?: CommittedPlanRows | null
+  /** Where those rows stop work in another year, or on other spending, than the stop row's own year (the plan's table,
+   *  at the date without its style, `TableMeta.enteredStop`): that year and why, so the Roth row says which year its
+   *  conversion years are read with. Absent where the two are one. */
+  readonly committedStop?: { readonly year: number; readonly stop: EnteredStopWords }
   /** The date route's offset the what-if's own run is built at (`whatIfRun.planRunOffset`: the band's, or the window
    *  top), which the line picker's offers, the Roth row's wait words and `applyBundle`'s line check read (gap 6's U7), so
    *  the row and Apply agree. Absent on the spine. */
@@ -472,7 +476,12 @@ export function trayView(input: TrayInput): TrayView {
         label: copy.workbenchRailStopLabel,
         compared: String(stop.planYear),
         changed: lever !== undefined,
-        notes: [stopWords(draft, stop.working, year), copy.workbenchRailStopNote],
+        // Your plan's year is the answer's date, or where the style finds none, the window's last year, said as the pair's
+        // plan side says it (S22).
+        notes: [
+          stopWords(draft, stop.working, year),
+          stop.lastYearWith === undefined ? copy.workbenchRailStopNote : slots.cashFlowsRunStopsHeadline(copy.workbenchRailPlanLabel, stop.planYear, stop.lastYearWith, false),
+        ],
         control: { kind: 'stop', value: year, min: stop.years[0]!, max: stop.years[stop.years.length - 1]! },
       })
     }
@@ -664,6 +673,11 @@ export function trayView(input: TrayInput): TrayView {
         // Whenever either column holds a conversion plan: the what-if's own, or the plan's (its column still holds one
         // when the what-if sets none). A line plan's own lines first (gap 6's U7).
         notes: [
+          // The years the plan's line plan converts in are read off its table, at the date without its style: said where the
+          // stop row above names another year.
+          ...(input.committedStop !== undefined && plan !== undefined && isRothLinePlan(plan) && (lineYears(plan, input.committedRows)?.fills.length ?? 0) > 0
+            ? [slots.enteredStop('conversions', input.committedStop.year, input.committedStop.stop)]
+            : []),
           ...rothLineNotes(
             draft,
             runOffset,
@@ -727,17 +741,9 @@ export function trayView(input: TrayInput): TrayView {
     // each column holds with its way back (the withdrawal-order row's `offered` rule; the kit has no disabled option).
     const offered = STYLE_CHOICES.filter((c) => c === 'none' || rulesOffered || c === planChoice || c === value)
     const needsHold = offered.length < STYLE_CHOICES.length
-    // Still working, the row says a what-if's spending style is not read with its rule, as the stop-year and mix rows carry
-    // their own notes (U10's walk, C-O5). Probability's ring does read it (`whatIfRun.ts`, `headlineReadingFor`), so the note
-    // is owed new words. It is ONE note (U10's second read, D-H1): the hold note's "both can then be tried here" is false there, and "read only on your plan"
-    // is false on a plan with no style, which has no rule read at all.
-    const notes = !isDateRoute(draft)
-      ? needsHold
-        ? [copy.trayStyleNeedsHold]
-        : []
-      : needsHold
-        ? [copy.trayStyleNeedsHoldWorking]
-        : [plan === undefined ? copy.trayStyleWorkingNoStyle : copy.ruleScopeWorkingWhatIf]
+    // A style picked here is read by the what-if's own ring on either route (S21), so the row says only where the hold figure
+    // is asked, on a plan that offers no rule.
+    const notes = needsHold ? [copy.trayStyleNeedsHold] : []
     strategies.push({
       id: 'spending-style',
       lever: 'spending-style',

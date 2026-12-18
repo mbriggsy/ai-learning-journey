@@ -1287,8 +1287,6 @@ const leadReads = (rule: string): string => slots.styledLead('', rule, 'NaN', { 
 /** How a price opens, whatever its figures: in full (Snapshot's ring, the pinned answer), and beside the folder tabs. */
 const priceOpens = (seat: 'full' | 'row'): string => slots.styledPrice({ form: 'below', below: { kind: 'every' } }, seat).split(':')[0]!
 const [COSTS_SPENDING, LESS_SPENDING] = [priceOpens('full'), priceOpens('row')]
-/** R23's line's opening on a page that draws your plan's own run. */
-const scopeLead = (rule: string): string => slots.ruleScopePlan(rule, '', false).trim().replace(/\.$/, '')
 /** R23's whole line on a page that draws your plan's own run, where your plan's style builds a rule, with R23's reason and
  *  its one pointer carrying the rule's costs (U10's small read, O-W5). Every styled dev seed reads those costs on
  *  Retirement → Analysis: the two retired ones build a rule, and `dateguardrails` and `datencguardrails` find a rule date
@@ -1871,7 +1869,7 @@ async function walkBudgetGuardrails(page: Page, outDir: string): Promise<void> {
     probability: [slots.styledRow(G, ''), copy.probabilityPickNew],
     tabs: [ringSide],
     paired: [pairedOpens(G), slots.ruleScopePairedWhere(null)],
-    alone: [slots.ruleScopeWhatIf(G, true, true)],
+    alone: [slots.ruleScopeWhatIf(G, true)],
   })
 
   // A9: the same what-if, its Retirement spending row moved to Floor and Ceiling (a style AND another lever).
@@ -1884,7 +1882,7 @@ async function walkBudgetGuardrails(page: Page, outDir: string): Promise<void> {
     probability: [slots.styledRow(FC, ''), slots.styledRow(G, '')],
     tabs: [stylePairHead()],
     paired: [pairedOpens(null), slots.ruleScopePairedWhere(null)],
-    alone: [slots.ruleScopeWhatIf(FC, true, true)],
+    alone: [slots.ruleScopeWhatIf(FC, true)],
   })
 
   // A10, LAST (it changes the plan): a fresh load, a typed starting rate and the skip off, saved through the drawer.
@@ -1955,7 +1953,7 @@ async function walkBudgetExtras(page: Page, outDir: string): Promise<void> {
   expect(items, 'an unstyled plan beside a Guardrails what-if: one rule item, the what-if’s').toHaveLength(1)
   await captureRuleCharts(page, outDir, 44, 'guardrails-whatif', items[0]!, 'guardrails')
   await showCashFlows(page, copy.probabilityPickNew)
-  await captureProved(page, path.join(outDir, '47-cash-flows-whatif'), 'Cash Flows on the Guardrails what-if alone', [slots.ruleScopeWhatIf(G, true, true)], page.locator('main.result'))
+  await captureProved(page, path.join(outDir, '47-cash-flows-whatif'), 'Cash Flows on the Guardrails what-if alone', [slots.ruleScopeWhatIf(G, true)], page.locator('main.result'))
   // U10's fix round 2 (C-W7): your plan beside it, a style-only pair, its line's words after the colon.
   await showCashFlows(page, copy.cashFlowsPickPaired)
   const drawnAsEntered = slots.ruleScopePaired(copy.probabilityPickNew, null, true, '').split('. ')[1]!.split(':')[0]!
@@ -1963,8 +1961,8 @@ async function walkBudgetExtras(page: Page, outDir: string): Promise<void> {
 }
 
 /**
- * `?seed=dateguardrails` past U7's states (D2 to D4): Blueprint → Goals (R23's line in its notes), the Guardrails pair on
- * your plan in both futures, then U7's style-only what-if replaced by one that keeps Guardrails and lowers one line
+ * `?seed=dateguardrails` past U7's states (D2 to D4): Blueprint → Goals (its stop tile: the style's date with its odds and
+ * its price), the Guardrails pair on your plan in both futures, then U7's style-only what-if replaced by one that keeps Guardrails and lowers one line
  * (`61`–`65`): the still-working what-if's ring reads its own Guardrails, over the count without it and what it costs.
  */
 async function walkDateGuardrailsExtras(page: Page, outDir: string): Promise<void> {
@@ -1973,9 +1971,9 @@ async function walkDateGuardrailsExtras(page: Page, outDir: string): Promise<voi
   const plan = copy.probabilityPlanTitle.toLowerCase()
   await showPage(page, hashOf('profile-blueprint'), 'profile-blueprint')
   await pickTab(page, copy.shellPageGoals)
-  await captureProved(page, path.join(outDir, '50-blueprint-goals'), 'Profile → Blueprint → Goals, R23’s line in its notes', [scopeLead(G)], page.locator('main.result'))
+  await captureProved(page, path.join(outDir, '50-blueprint-goals'), 'Profile → Blueprint → Goals, the stop tile’s date with its odds and its price', [`with your ${G} (`, 'The cost is less spending: '], page.locator('main.result'))
   // U10's fix round 2, section B: in the rough market the lead says where history's drop falls, then the stop year's
-  // savings pair, Guardrails' check clause and the stopgap under the tally (this seed stops after its first year, k = 9).
+  // savings pair, Guardrails' check clause and the stopgap under the tally (the charts start in the style's 2033, k = 7).
   await captureRuleCharts(page, outDir, 52, 'guardrails', slots.rdGuardrailsOf(plan), 'guardrails', [], ruleRoughWorking(G))
   const line = trayLineOf(key)
   await showPage(page, hashOf('probability'), 'probability')
@@ -2000,9 +1998,9 @@ async function walkDateGuardrailsExtras(page: Page, outDir: string): Promise<voi
     {
       tray: [line, copy.workbenchRailApply],
       probability: [copy.probabilityPickNew, slots.styledRow(G, ''), COSTS_SPENDING],
-      // Your plan and the what-if hold the same rule: both sides' basis, and where your plan's reading is (C-W4).
-      tabs: [slots.analysisStyleBoth(G, 'working')],
-      paired: [pairedOpens(G), copy.ruleScopeWorkingWhatIf],
+      // Your plan and the what-if hold the same rule: both sides' basis, and each reading is its ring (C-W4, S21).
+      tabs: [slots.analysisStyleBoth(G, 'ring')],
+      paired: [pairedOpens(G), slots.ruleScopePairedWhere(null)],
     },
     false,
     true,
@@ -2244,10 +2242,11 @@ const ROUGH_RETIREE = slots
  *  lead's placement sentence up to its years, the stop year's savings pair, Guardrails' check clause (a starting share
  *  worked out, as every rule seed holds) and the stopgap. */
 const ruleRoughWorking = (rule: string): string[] => [
-  addedPart(slots.rdRuleStillWorking(NaN, rule, true), slots.rdRuleStillWorking(NaN, rule, true, { kind: 'past', years: NaN, windowEndsIn: NaN })).split('NaN')[0]!.trim(),
+  addedPart(slots.rdRuleStartYear(NaN, rule, true, { kind: 'style' }), slots.rdRuleStartYear(NaN, rule, true, { kind: 'style' }, { kind: 'first', dropYear: NaN, meets: NaN })).split('NaN')[0]!.trim(),
   slots.rdRuleStopSavings(NaN, 'NaN', 'NaN').split('NaN')[1]!.replace(/^[\s,]+/, ''),
   slots.rdRuleStopSavingsCheck(rule, 'NaN', NaN).split('NaN')[0]!.trim(),
-  slots.rdRuleStressStopgap(rule),
+  // Stress Test's bars stay at the date without the style, 2035, so the stopgap names that year.
+  slots.rdRuleStressStopgap(rule, 'full', 2035),
 ]
 
 /** Section A (A-W4): beside a typed start, this year's own share against the raise's level line, up to its figure. */

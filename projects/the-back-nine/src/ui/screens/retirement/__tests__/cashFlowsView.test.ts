@@ -186,6 +186,7 @@ const input = (over: Partial<CashFlowsInput> = {}): CashFlowsInput => ({
   roughYears: { start: 1966, end: 1995, years: ROUGH_WINDOW_YEARS, dropStart: 1973 },
   wallCalendarYear: 2026,
   stateClause: copy.verdictStateUnpricedNote,
+  planPrice: null,
   ...over,
 })
 
@@ -548,8 +549,8 @@ describe('cashFlowsView — the plan select and the paired form', () => {
     // U11 round 1, D6: the host's file form closes the file where it gives one (a what-if's line names no answer pinned
     // over the page and no page), the page's line staying on the folder tabs' row.
     const FILE_LINE = 'Every figure in this file is this what-if with spending as entered, without Guardrails, because each year’s spending with Guardrails and that year’s savings have to come from one run, and that table isn’t built yet. Its reading with Guardrails is its ring on Retirement → Analysis → Probability, once it is open there.'
-    expect(slots.ruleScopeWhatIf('Guardrails', true, true, true)).toBe(FILE_LINE)
-    const pageLine = slots.ruleScopeWhatIf('Guardrails', true, true)
+    expect(slots.ruleScopeWhatIf('Guardrails', true, true)).toBe(FILE_LINE)
+    const pageLine = slots.ruleScopeWhatIf('Guardrails', true)
     expect(pageLine, '[test setup] the page form names the answer pinned over it').toContain('pinned at the top')
     const filed = cashFlowsView(input({ offers, plan: ready(holds), ruleClause: pageLine, ruleClauseFile: FILE_LINE }))
     expect(filed.ruleScope, 'the page keeps its own line').toBe(pageLine)

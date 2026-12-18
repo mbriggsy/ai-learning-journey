@@ -77,6 +77,7 @@ const mapsInput = (run: Run, over: Partial<CashFlowsInput> = {}): CashFlowsInput
   roughYears: { start: 1966, end: 1995, years: ROUGH_WINDOW_YEARS, dropStart: 1973 },
   wallCalendarYear: run.meta.startCalendarYear + 1,
   stateClause: null,
+  planPrice: null,
   ...over,
 })
 
@@ -223,6 +224,7 @@ describe('mapsView — one source of truth: every leaf is the Summary’s own ce
         roughYears: { start: 1966, end: 1995, years: ROUGH_WINDOW_YEARS, dropStart: 1973 },
         wallCalendarYear: run.meta.startCalendarYear,
         stateClause: null,
+        planPrice: null,
       })
       // Every cell the Summary and its drills print, by column id and row.
       const cells = new Map<string, { text: string; value: number | null }>()
@@ -487,6 +489,7 @@ describe('cashFlowsView — Maps as the first folder tab', () => {
     roughYears: { start: 1966, end: 1995, years: ROUGH_WINDOW_YEARS, dropStart: 1973 },
     wallCalendarYear: retired!.meta.startCalendarYear,
     stateClause: copy.verdictStateUnpricedNote,
+    planPrice: null,
     ...over,
   })
 

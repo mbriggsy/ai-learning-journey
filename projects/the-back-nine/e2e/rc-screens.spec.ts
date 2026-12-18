@@ -1545,7 +1545,8 @@ test.describe(`Gap 9's U7 · the spending rule's date on Probability at his wind
     expect([dropped.caption, dropped.blockFirst], 'the caption is your plan’s, whatever the what-if holds').toEqual([f.caption, true])
     expect(dropped.caveat, 'the caveat inside the first frame after the landing').toBeLessThanOrEqual(REAL.height)
     expect([dropped.rows.map((r) => r.side), dropped.prices.map((p) => p.side)], 'your plan’s side alone holds a style, so it alone has a row and a price').toEqual([['compared'], ['compared']])
-    await assertStyleOnlyTabs(page, 'dateguardrails', { kind: 'date-plan', where: slots.probabilityRuleDateWhere(copy.spendStyleGuardrails, 'date', copy.probabilityRuleDateAtTab), whatIfRule: false }, 'date')
+    // S21: still working, the tabs send each reading with a style to its ring, as all retired: here your plan's alone.
+    await assertStyleOnlyTabs(page, 'dateguardrails', { kind: 'one', rule: copy.spendStyleGuardrails, side: copy.probabilityPlanTitle }, 'date')
   })
 
   test('?seed=datefloorceiling: the longest price and cell of the styled date seeds: the lead, its price, the rows, the block and the caveat inside the first frame, and the caveat still inside once Guardrails is tried', async ({ page }) => {
@@ -8260,18 +8261,15 @@ function assertRuleCheckPicture(p: Awaited<ReturnType<typeof ruleCheckPicture>>,
   }
 }
 
-/** A still-working plan's lead sentence (U10's B-H5), any year: the slot's own words with the year a pattern; in the rough
- *  future its sentence on where history's drop falls against the charts' start sits after the first (section B of U10's
- *  fix round 2), so the pattern lets one "In this rough market, …" sentence stand there; and where your plan's date with
- *  the rule is apart from the date as entered, the last sentence names it (U10's fix round 3, CH-H3), so the pattern
- *  lets that date phrase stand after the rule's name. */
+/** A still-working plan's lead sentence (RULE CHARTS, with S15), any year: the slot's own words with the year a pattern, the
+ *  charts starting in your date with your Guardrails; in the rough future its sentence on where history's drop falls
+ *  against that start closes the lead (section B of U10's fix round 2), so the pattern lets one "In this rough market, …"
+ *  sentence stand there. */
 const STILL_WORKING_PAIR = new RegExp(
   `${slots
-    .rdRuleStillWorking(9999, copy.spendStyleGuardrails, true, null, 'WHEN')
+    .rdRuleStartYear(9999, copy.spendStyleGuardrails, true, { kind: 'style' })
     .replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-    .replace('9999', '\\d{4}')
-    .replace(', WHEN;', '(?:, [^;.]+)?;')
-    .replace('as entered\\. ', 'as entered\\.(?: In this rough market, [^.]*\\.)? ')}$`,
+    .replace('9999', '\\d{4}')}(?: In this rough market, [^.]*\\.)?$`,
 )
 
 /** The check's PAINTED bar tops (U10's B-H2), read off the picture, never the shapes: a screenshot of the check, each bar's
@@ -8532,6 +8530,9 @@ for (const size of [
             const warning = slots.rdRuleBarDoesntShow('100', null)
             expect(f.lead?.text.endsWith(warning) || (s.date && STILL_WORKING_PAIR.test(f.lead?.text ?? '') && f.lead!.text.includes(`${warning} `)), `${who}: the warning ends the lead (a still-working plan's date after it)`).toBe(true)
             if (s.date) expect(f.lead?.text, `${who}: a still-working plan's lead names the date the pair is drawn at`).toMatch(STILL_WORKING_PAIR)
+            // Through the real shell, the style's own year (the headline plan's KTD6): `dateguardrails` starts in 2033, its
+            // date with Guardrails, never 2035, the date without it.
+            if (s.seed === 'dateguardrails') expect(f.lead?.text, `${who}: the charts start in the style's date`).toContain('Both charts start in 2033, your date with your Guardrails.')
             // On a plan still working when history's first year lands (`dateguardrails`, stopping in 2035), the rough lead
             // says where its drop falls against the charts' start (section B of U10's fix round 2); a stop this year
             // (`datencguardrails`) and the steady future say nothing of it.
@@ -10283,12 +10284,15 @@ test.describe(`Gap 9's U9 · R23's line at his window (${REAL.width}×${REAL.hei
     await expect(bar('compared'), 'your plan now holds the pick').toHaveText(picked!, { timeout: FINAL_TIER_MS })
   })
 
-  test('?seed=dateguardrails: Snapshot’s ring reads the date with the rule, its price over the ring, every other figure without it; Odds by stop year marks the date as entered and says each bar is without the rule; Blueprint → Goals carries the line', async ({ page }) => {
+  test('?seed=dateguardrails: Snapshot’s ring reads the date with the rule, its price over the ring, and its dials the style’s own rows at 2033 with no line on the page’s figures (S13); Odds by stop year marks the date as entered and says each bar is without the rule; Blueprint → Goals’ stop tile carries the style’s date, its odds and its price, and no line', async ({ page }) => {
     test.setTimeout(FINAL_TIER_MS + 150_000)
     await gotoSeedFinal(page, 'dateguardrails')
-    const snap = page.locator('[data-ring-card] [data-rule-scope]')
-    await assertRuleLineShown(page, snap, 'dateguardrails Snapshot')
-    await expect(snap).toHaveText('Every other figure on this page uses spending as entered, without Guardrails.')
+    // S13: the dials read the style's own rows, so no line says the page's other figures are without it.
+    await expect(page.locator('[data-ring-card] [data-rule-scope]')).toHaveCount(0)
+    const dials = page.locator('[data-stat]')
+    await expect(dials.first(), 'the withdrawal rate is the style’s, at 2033').toContainText('~7.0%', { timeout: 60_000 })
+    await expect(dials.first()).toContainText(slots.snapshotStatRateYearLabel(2033))
+    await expect(dials.nth(1)).toContainText(slots.snapshotStatTaxYearLabel(2033))
     const card = page.locator('[data-ring-card]')
     await expect(card.locator('[data-ring-lead]')).toHaveText('Your fuck-off date is about 7 years out — around 2033, with your Guardrails. Without it, around 2035.')
     await assertRuleLineShown(page, card.locator('[data-ring-price]'), 'dateguardrails Snapshot, the price')
@@ -10306,11 +10310,21 @@ test.describe(`Gap 9's U9 · R23's line at his window (${REAL.width}×${REAL.hei
     const printed = (await page.locator('[data-chart="odds"] .highcharts-data-label').allTextContents()).map((t) => t.trim())
     expect(printed.filter((t) => t.startsWith(copy.ladderCrownEntered)), 'the marked year is the date as entered, whole').toEqual([`${copy.ladderCrownEntered} · 9 of 10`])
     expect(printed.join(' '), 'and never yours').not.toContain(copy.ladderCrownLabel)
-    // Blueprint → Goals prints the answer's date lead in its stop tile: the line rides its notes (part B's carry-over).
+    // Blueprint → Goals: the stop tiles at 2033 print the composer's lead with the style's odds after its name (S7), the
+    // first its price in regular weight, and no line says the page is without the style (S13).
     await page.evaluate(() => (window.location.hash = '#/profile/blueprint'))
     await page.getByRole('tab', { name: copy.shellPageGoals }).click()
     await expect(page.locator('[data-bp-headline]'), 'Blueprint → Goals drew').toHaveText(copy.shellPageGoals, { timeout: 30_000 })
-    await assertRuleLineShown(page, page.locator('[data-bp-note]').filter({ hasText: 'Every figure on this page uses spending as entered, without Guardrails, because a reading with Guardrails needs its costs beside it: how much it cuts your spending, how often, and how often a future runs out.' }), 'dateguardrails Blueprint → Goals')
+    const LEAD = 'Your fuck-off date is about 7 years out — around 2033, with your Guardrails (about 9 of 10 odds). Without it, around 2035.'
+    await expect(page.locator('[data-profile-card^="retirement-"] [data-bp-value]')).toHaveText([LEAD, LEAD])
+    const price = page.locator('[data-bp-price]')
+    await expect(price).toHaveCount(1)
+    await assertRuleLineShown(page, price, 'dateguardrails Blueprint → Goals, the price')
+    await expect(price).toHaveText(
+      'The cost is less spending: typically 86% of your plan when Alex is 90; about 26 in 100 fall to your essentials, typically for 11 years. Stopping in 2033 without Guardrails: about 8 of 10 odds.',
+    )
+    expect(await price.evaluate((e) => getComputedStyle(e).fontWeight), 'regular weight').toBe('400')
+    await expect(page.locator('[data-bp-note]').filter({ hasText: 'Every figure on this page' })).toHaveCount(0)
   })
 })
 

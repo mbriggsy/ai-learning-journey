@@ -51,6 +51,7 @@ const view = (tab: CashFlowsTab, accounts: AccountsTable = 'end', drill: Summary
     roughYears: { start: 1966, end: 1995, years: 30, dropStart: 1973 },
     wallCalendarYear: draft.startCalendarYear,
     stateClause: null,
+    planPrice: null,
   } satisfies CashFlowsInput)
 
 const yearOf = (r: LedgerYearRow) => draft.startCalendarYear + r.t
@@ -234,6 +235,7 @@ describe('U17: an inherited IRA’s pace, tried beside the plan', () => {
       roughYears: { start: 1966, end: 1995, years: 30, dropStart: 1973 },
       wallCalendarYear: draft.startCalendarYear,
       stateClause: null,
+      planPrice: null,
     } satisfies CashFlowsInput)
     if (v.body.kind !== 'table') throw new Error(v.body.kind)
     const leaves = leavesOf(v.body.columns)

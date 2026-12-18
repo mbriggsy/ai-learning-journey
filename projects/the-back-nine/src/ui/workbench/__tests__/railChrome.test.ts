@@ -377,7 +377,7 @@ describe('the left-over note — a spending what-if on a plan with a confirmed w
 describe('railOffers — only the choices KTD15 calls open', () => {
   it('a working household: the stop year offers every year of the date window, the plan’s among them, and both stop', () => {
     const d = DEV_SEEDS.dip
-    const offers = railOffers(d, d.startCalendarYear + 5)
+    const offers = railOffers(d, { year: d.startCalendarYear + 5 })
     expect(offers.stop?.years).toEqual(Array.from({ length: DATE_OFFSET_WINDOW_TOP + 1 }, (_, k) => d.startCalendarYear + k))
     expect(offers.stop?.planYear).toBe(d.startCalendarYear + 5)
     expect(offers.stop?.working).toEqual(d.people.flatMap((p, i) => (p.workStatus === 'working' ? [i] : [])))

@@ -78,7 +78,7 @@ import { niceLattice, type DollarLattice } from '@viz/bandData'
 import type { OddsSeries } from '@viz/charts/oddsByStopYearOptions'
 import type { AnswerNotes } from '../../answerNotes'
 import { selectElevatedAnswer } from '../../answerView'
-import { copy, slots, type PriceBase, type RuleAfterRunOutWords, type RuleAnyCut, type RuleDateWhereKind, type RuleLimitFigures, type RulePinnedForm, type RuleYearsShare, type SpendTrack, type StyledRival, type StyledRivalPlan, type VerdictRules } from '../../copy'
+import { copy, slots, type PriceBase, type RuleAfterRunOutWords, type RuleAnyCut, type RuleLimitFigures, type RulePinnedForm, type RuleYearsShare, type SpendTrack, type StyledRival, type StyledRivalPlan, type VerdictRules } from '../../copy'
 import { missingFactsView, type MissingFactsView } from '../../missingFactDoors'
 import { dateOddsText } from '../../dateOdds'
 import { datePhrase, floorLineText, heroLead } from '../../dateHero'
@@ -99,7 +99,7 @@ import { floorRelief } from '../../twoTier'
 import { composeVerdictReading, reserveClauseFor, spendClauseFor, verdictReadingText } from '../../verdictSentence'
 import { floorUnread, recommendationBundle, refusalWords } from '../../workbench/railChrome'
 import type { TableRun } from '../../workbench/tableRun'
-import { headlineExtras, headlineReadingFor, hostReadingFor, planReadingFor, triesSubsidyRules, type HeadlineExtras, type HeadlineReading, type RuledOffset, type RuledPair, type WhatIfReading, type WhatIfSlotView, type WorkingHeadlineState } from '../../workbench/whatIfRun'
+import { headlineExtras, hostReadingFor, planReadingFor, triesSubsidyRules, type HeadlineExtras, type HeadlineReading, type RuledOffset, type RuledPair, type WhatIfReading, type WhatIfSlotView, type WorkingHeadlineState } from '../../workbench/whatIfRun'
 import type { LandedFigure } from '../../workbench/useWhatIf'
 import { chartWords } from '../dashboard/snapshotView'
 import { pickBelowPlan } from './trayView'
@@ -378,22 +378,18 @@ export interface OddsChartView {
 }
 
 /** A style-only pair (KTD16), by where the spending rule is read on Probability, as the tabs that compare the two sides from
- *  table lanes say it. The retired route: both sides' rings read their rule (`both`), one side's does (`one`: the rule and the side its ring stands under, the empty left half named as
- *  the ring that reads your plan, since its picker names the new what-if), or none (`unread`: the row that says why);
- *  and `pending` while a side's rule reading is still in flight (the tabs can draw before it lands), and `unshown` where neither side shows a rule row at all (a styled side's run
- *  failed): the tabs then claim no reading anywhere. The date route, where those tabs' lines speak of your plan's alone:
- *  your plan holds a style (`date-plan`, with R23's own clause for the other tabs, which says whether its date with the
- *  rule is found, later, missing or not worked out, and whether a what-if side holds a rule at all, `whatIfRule`: only
- *  then is "no what-if is read with a spending rule" about anything), or your plan holds none and the what-if's rule has
- *  no reading (`date-what-if`). */
+ *  table lanes say it, on either route (each ring reads its own side's style while someone works too, S21): both sides'
+ *  rings read their rule (`both`), one side's does (`one`: the rule and the side its ring stands under, the empty left
+ *  half named as the ring that reads your plan, since its picker names the new what-if), or none (`unread`: the row that
+ *  says why); `pending` while a side's rule reading is still in flight (the tabs can draw before it lands), and `unshown`
+ *  where neither side shows a rule row at all (a styled side's run failed, or your plan's only date is the essentials' own,
+ *  where no ring reads a style, S20): the tabs then claim no reading anywhere. */
 export type StyleOnlyPair =
   | { readonly kind: 'both' }
   | { readonly kind: 'one'; readonly rule: string; readonly side: string }
   | { readonly kind: 'unread'; readonly rule: string; readonly side: string }
   | { readonly kind: 'pending' }
   | { readonly kind: 'unshown' }
-  | { readonly kind: 'date-plan'; readonly where: string; readonly whatIfRule: boolean }
-  | { readonly kind: 'date-what-if' }
 
 export type ProbabilityView =
   | {
@@ -1978,37 +1974,6 @@ function ruleDateFactsGroup(r: StyledDateHeadline, ctx: RuleWordsContext): RuleF
   }
 }
 
-/** Where your plan's date with its rule is, for the comparing tabs' KTD16 line (R23): `later` and `none` say the direction
- *  (the date as entered is the sooner one). */
-const ruleDateElsewhere = (name: string, state: RuleDateState): string => slots.probabilityRuleDateWhere(name, ruleDateKind(state), copy.probabilityRuleDateAtTab)
-
-/** The state's kind where another page says where that date is. */
-const ruleDateKind = (state: RuleDateState): RuleDateWhereKind =>
-  state === 'later' ? 'later' : state === 'none-with' ? 'none' : state === 'neither' ? 'neither' : state === 'unread' ? 'unread' : 'date'
-
-/**
- * Gap 9's U9 (R23): your plan's date with its rule, by its kind (found, later, missing, neither, not worked out), for a
- * place off the Analysis tabs (Snapshot's line). One reading of the date answer with Probability's and every lead's, so they
- * can never part. The kind reads no clock (the state is the offsets'; only the words' date phrase reads one). Null where the
- * plan holds no style or the answer gives no reading.
- */
-export function planRuleDateKind(answer: MemoryModelSnapshot['answer']): RuleDateWhereKind | null {
-  const state = answer.kind === 'date' ? ruleDateStateOf(headlineReadingFor(answer)) : null
-  return state === null ? null : ruleDateKind(state)
-}
-
-/**
- * U10's small read (CH-H3): your plan's date with its rule where it stands apart from the date as entered (sooner or later),
- * named in short as the lead names the other one ("around 2033", `datePhrase`, the same anchor), from the same reading of the
- * date answer as the lead's, so the two can never part. Retirement Details' still-working rule charts are drawn at the date
- * as entered and name this one beside it. Null in every other state (the same date, none found, unread) and where the plan
- * holds no style.
- */
-export function planRuleDateApart(answer: MemoryModelSnapshot['answer'], planClock: ProbabilityInput['notes']['planClock']): string | null {
-  const r = headlineReadingFor(answer)
-  return r?.kind === 'working' && (r.state === 'sooner' || r.state === 'later') ? datePhrase(r.stop.offsetYears, planClock) : null
-}
-
 /** KTD16's two pair tokens, one home (gap 9's U9: Cash Flows' paired form reads the same test). The spending style a
  *  bundle's copy holds, as an identity token: its style lever's choice, else the plan's own. */
 export function effectiveStyleToken(bundle: readonly WhatIfLeverV6[], draft: Pick<ScenarioDraft, 'spendingStyle'>): string {
@@ -2527,10 +2492,6 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
   const cmpSpoken = spokenOf(rightName, cmpRule)
   const ruleSpoken = { ...(altSpoken !== undefined ? { alternative: altSpoken } : {}), ...(cmpSpoken !== undefined ? { compared: cmpSpoken } : {}) }
 
-  // Still working, what the comparing tabs say of a style-only pair (`StyleOnlyPair`): whether a what-if side holds a rule at
-  // all, and, where your plan holds a style, where its date with it is.
-  const whatIfRule = (alt.kind !== 'empty' && leftStyle !== undefined) || (rightRun !== null && rightStyle !== undefined)
-  const ruleDateWhere = styledDate === null || styledDateState === null ? null : ruleDateElsewhere(styleName(styledDate.style), styledDateState)
   // A side counts only where its rule is read; with none read, the line says the reading is not worked out (H10).
   // The pair as a fact (`StyleOnlyPair`), for the tabs that compare the two sides from table lanes
   // (`slots.analysisStyleOnly`): one pair test, one reading of where the rule is read. The left side is named as a place
@@ -2543,13 +2504,9 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
     if (c !== null) return { kind: 'unread', rule: styleName(styleOfSource(c.src)), side: rightName }
     return null
   }
-  const readPair: StyleOnlyPair | null = !styleOnly
-    ? null
-    : retired
-      ? styleOnlyPairFor(altRule, cmpRule)
-      : ruleDateWhere !== null
-        ? { kind: 'date-plan', where: ruleDateWhere, whatIfRule }
-        : { kind: 'date-what-if' }
+  // On either route: still working, each ring reads its own side's style too (S21), and on the essentials' own date no side
+  // has a rule reading at all, so the line points at nothing.
+  const readPair: StyleOnlyPair | null = !styleOnly ? null : styleOnlyPairFor(altRule, cmpRule)
   // What the tabs are handed. The difference cell prints only once both sides' readings have landed; the tabs print as
   // soon as their own table rows are ready, which can be while a side's rule reading is still in flight. A reading in
   // flight is never called "not worked out" there (`pending`). And a style-only pair with no rule row on either side (a
@@ -2557,7 +2514,7 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
   const ruleInFlight = (r: RuleSide | null): boolean => r !== null && (r.loading || r.src.kind === 'pending')
   const styleOnlyPair: StyleOnlyPair | null = !styleOnly
     ? null
-    : retired && (ruleInFlight(altRule) || ruleInFlight(cmpRule))
+    : ruleInFlight(altRule) || ruleInFlight(cmpRule)
       ? { kind: 'pending' }
       : (readPair ?? { kind: 'unshown' })
 

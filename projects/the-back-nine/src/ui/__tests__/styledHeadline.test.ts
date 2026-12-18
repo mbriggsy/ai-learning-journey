@@ -2,7 +2,9 @@
  * The main answer of a plan that holds a spending style, read on every host at once. One answer composes each of them:
  * Snapshot's ring card, the line over the Analysis tabs, the answer pinned over Cash Flows (its box, its page words, its
  * reserve), speech, Cash Flows' own line and its file's, and, all retired, the two pages that keep the count WITHOUT the
- * style, Stress Test's Baseline and Social Security's odds.
+ * style, Stress Test's Baseline and Social Security's odds. Still working, three more that draw the style's year with no
+ * ring of their own: Goals' stop tile, Health Care's stop line, and the plan-side line of the downloaded pair beside a
+ * stop-year lever.
  *
  * Then Probability's halves, on both routes: your plan's, on either side and held under a run in flight, and a what-if's, a
  * kept one's and Recommended's beside it, with the cell that compares the two. Each ring that reads a style stands over the
@@ -20,8 +22,17 @@ import { floorCeilingAtDefaults, guardrailsAtDefaults } from '@intake/spendingRu
 import type { Headline, KeptWhatIfV6, SavedRecommendationV3, SpendingStyleV15, WhatIfLeverV6 } from '@shared/model'
 import type { MemoryModelSnapshot, ModelAnswer } from '@store/memoryModel'
 import { composeAnswerNotes } from '../answerNotes'
-import { cashFlowsRuleScope, snapshotRuleScope } from '../ruleScope'
+import { simulate } from '@engine/simulate'
+import type { LedgerYearRow } from '@shared/model'
+import { planClockAnchor } from '../bandAnnotations'
+import { workingPrice } from '../headlineWords'
+import { cashFlowsRuleScope, planRuleScope, snapshotRuleScope } from '../ruleScope'
 import { snapshotView } from '../screens/dashboard/snapshotView'
+import { blueprintView } from '../screens/profile/blueprintView'
+import { cashFlowsView } from '../screens/retirement/cashFlowsView'
+import { healthCareView } from '../screens/retirement/healthCareView'
+import { headlineSideFor, styleLaneFor, tableRunFor, type TableRun, type ViewRequest } from '../workbench/tableRun'
+import { styleName } from '../spendingStyleName'
 import { probabilityView, type HalfView, type ProbabilityInput } from '../screens/retirement/probabilityView'
 import { oddsWords } from '../screens/retirement/socialSecurityView'
 import { stressView } from '../screens/retirement/stressView'
@@ -29,7 +40,7 @@ import { planRuleName } from '../spendingStyleName'
 import { pinnedLines, pinnedPageWords, reserveForms } from '../workbench/pinnedLines'
 import { START_SETTINGS } from '../workbench/useStress'
 import { recommendationBundle } from '../workbench/railChrome'
-import { headlineExtras, headlineReadingFor, planReadingFor, type RuledPair, type WhatIfSlotView } from '../workbench/whatIfRun'
+import { headlineExtras, headlineReadingFor, hostReadingFor, planReadingFor, type RuledPair, type WhatIfSlotView } from '../workbench/whatIfRun'
 import { RETIRED_SAID, STYLED_ENTERED, STYLED_RETIRED, STYLED_WORKING, UNSTYLED, WORKING_SAID, type StyledAnswer, type StyledEntered } from './styledAnswers'
 
 type Answered = Extract<ModelAnswer, { kind: 'headline' | 'date' }>
@@ -95,6 +106,68 @@ function hosts(given: ModelAnswer) {
     baseline: stress.bars.find((b) => b.role === 'baseline')?.count,
     socialSecurity: oddsWords(plan, year),
   }
+}
+
+/** One view's steady rows through the engine, as a lane hands them over. */
+const steadyRowsOf = (view: ViewRequest): readonly LedgerYearRow[] => {
+  if (view.kind !== 'run') throw new Error('[test setup] the steady view was refused')
+  const r = simulate(view.request.params, view.request.seed, view.request.options)
+  if (r.indeterminate || r.infeasible || r.distribution.ledgerRows === undefined) throw new Error('[test setup] no rows')
+  return r.distribution.ledgerRows
+}
+
+/** Still working, the three hosts that draw the style's year with no ring of their own, as the shell composes them. */
+function workingHosts(given: ModelAnswer) {
+  const answer = answered(given)
+  if (answer.kind !== 'date') throw new Error('[test setup] a still-working answer')
+  const { draft } = answer
+  const year = draft.startCalendarYear
+  const reading = hostReadingFor(answer)
+  // Goals' stop tiles: the first working person's carries the price, the second's never repeats it.
+  const goals = blueprintView({ draft, tab: 'goals', readOnly: false, agedBalancesYear: undefined, answer, refiguring: false, anchor: planClockAnchor(year, year), ruleClause: planRuleScope(answer, true, true) })
+  const tiles = goals.body.kind === 'goals' ? [...goals.body.groups.flatMap((g) => g.tiles), ...(goals.body.after?.groups.flatMap((g) => g.tiles) ?? [])] : []
+  const stopTiles = draft.people.flatMap((p, i) => (p.workStatus === 'working' ? tiles.filter((t) => t.id === `retirement-${i}`) : []))
+  // Health Care: the style's lane's steady rows, as the shell hands them over while the answer reads the style.
+  const lane = styleLaneFor(answer, 'headline')
+  if (lane === undefined) throw new Error('[test setup] no lane')
+  const health = healthCareView({
+    answer: { kind: 'date', draft },
+    steady: { kind: 'lane', rows: steadyRowsOf(lane.views.steady), meta: lane.meta, updating: false, rule: styleName(draft.spendingStyle!.style), price: workingPrice(reading) },
+    todayEpochDay: 20_454,
+    sincePlanBuilt: 0,
+    refiguring: false,
+    timeAxis: 'ages',
+    estimate: [],
+    conversionCounter: { kind: 'none' },
+    ruleClause: planRuleScope(answer),
+  })
+  // The downloaded pair beside a stop-year lever: your plan's side at the year its rings read (the table's rows, where that is
+  // the same year and track), the what-if's at a year of its own.
+  const table = tableRunFor(answer)
+  const held = headlineSideFor(answer)
+  if (table.kind !== 'run' || held === undefined) throw new Error('[test setup] no table, or no side at the headline year')
+  const side: Extract<TableRun, { kind: 'run' }> = held.run
+  const rows = steadyRowsOf((held.ownRun ? held.run : table).views.steady)
+  const leverYear = side.meta.stopYear! === year + 10 ? year + 9 : side.meta.stopYear! + 1
+  const ready = (meta: typeof side.meta) => ({ kind: 'ready' as const, rows, meta, updating: false, answerKey: side.key })
+  const pair = cashFlowsView({
+    tab: 'summary',
+    drill: null,
+    maps: { t: null, choice: 'flow' },
+    readOnly: false,
+    accounts: 'end',
+    future: 'steady',
+    pick: 'paired',
+    offers: { working: 'New what-if', kept: [], recommended: false, paired: 'New what-if' },
+    plan: ready(side.meta),
+    other: ready({ ...table.meta, stopYear: leverYear, stopFrom: 'lever' }),
+    otherName: 'New what-if',
+    roughYears: { start: 1966, end: 1995, years: 30, dropStart: 1973 },
+    wallCalendarYear: year,
+    stateClause: null,
+    planPrice: workingPrice(reading),
+  })
+  return { goals, stopTiles, health, pair }
 }
 
 /** Every sentence those hosts print or speak (not the two pages whose count leaves the style out). */
@@ -197,8 +270,6 @@ const ringed = (lead: string): string => lead.replace(/ \((about|better)[^)]*\)/
 /** Where nothing over Snapshot's ring gives the count without the style (S6): no odds in the date's words, or on one date the
  *  run-outs in their place. */
 const ROW_ON_SNAPSHOT: readonly string[] = ['later', 'laterEven', 'noneWith', 'noneWithGap', 'neither', 'neitherFloorCeiling', 'neitherEarlier', 'neitherLower', 'sameEveryFuture', 'sameFewer', 'sameMore'] satisfies WorkingKey[]
-/** Snapshot's line where no price stands with the ring's count: it says where what the style does is read. */
-const POINTS_ON: readonly string[] = ['later', 'noneWith', 'noneWithGap', 'neitherLower'] satisfies WorkingKey[]
 
 describe('still working, the style read: one date on every host, and the ring in its year', () => {
   it.each(Object.keys(STYLED_WORKING) as WorkingKey[])('%s', (key) => {
@@ -243,15 +314,44 @@ describe('still working, the style read: one date on every host, and the ring in
       expect(s, 'the style’s own dips are never put down to health costs').not.toContain('health costs before Medicare')
       if (s !== h.file) expect(s).not.toMatch(/(^|[.:] )Every figure on this page/)
     }
-    expect(h.card.ruleClause).toBe(
-      `Every other figure on this page uses spending as entered, without ${rule}.${
-        POINTS_ON.includes(key) ? ` How much ${rule} changes your spending, how often it cuts, and how often a future runs out are on Retirement → Analysis, under Probability and Retirement Details.` : ''
-      }`,
-    )
+    // S13: the dials read the style too, and the fan names itself, so Snapshot has no line on its figures.
+    expect(h.card.ruleClause).toBeNull()
     const essentialsOnly = key === 'onlyWithEssentials'
     const basis = `on this page ${essentialsOnly ? 'is' : 'uses spending as entered,'} without ${rule}, because `
     expect(h.cashFlows?.startsWith(`Apart from the answer pinned at the top, every figure ${basis}`), h.cashFlows ?? '').toBe(true)
     expect(h.file?.startsWith(`Every figure ${basis}`), 'no answer is pinned over the file').toBe(true)
+  })
+
+  it.each(Object.keys(STYLED_WORKING) as WorkingKey[])('%s: Goals’ stop tile, Health Care’s stop line and the downloaded pair’s plan side carry the price it is owed, or none', (key) => {
+    const f = WORKING[key]!
+    const { state, year, price } = f.expect
+    const { lead, after } = WORKING_SAID[key]
+    const rule = planRuleName(answered(f.answer).draft)!
+    const noDate = state === 'neither' || state === 'none-with'
+    const w = workingHosts(f.answer)
+    // Goals: the composer's lead with the date's odds after the style's name (S7), the pinned answer's own words; the price
+    // once, on the first stop tile; with no date, the lead, no year and no price.
+    const [first, ...rest] = w.stopTiles
+    expect(first?.value, 'Goals’ lead').toBe(lead)
+    expect(first?.price ?? null, 'Goals’ price').toBe(noDate ? null : joined(price, after))
+    for (const t of rest) expect([t.value, t.price], 'the second stop tile: the lead, never the price again').toEqual([lead, undefined])
+    const groups = w.goals.body.kind === 'goals' ? w.goals.body.groups : []
+    expect(groups.some((g) => g.label === String(year) && g.tiles.some((t) => t.id === first?.id)), 'a dated tile sits in its year').toBe(!noDate)
+    expect(w.goals.notes, 'no page line on Goals while its tile reads the style (S13)').toEqual([])
+    // Health Care: its stop line names the style's year, then the price where one is owed; no page line (S13).
+    if (w.health.kind !== 'charts') throw new Error('[test setup] Health Care drew no charts')
+    const stop = w.health.footnotes.find((n) => n.startsWith('On this page, work stops in') || n.startsWith(`With your ${rule}, your plan has no date`))
+    const line = noDate
+      ? `With your ${rule}, your plan has no date in its window, so this page has work stopping in ${year}, the window’s last year.`
+      : `On this page, work stops in ${year}, your date with your ${rule}.`
+    expect(stop, 'Health Care’s stop line').toBe(joined(line, price))
+    expect(w.health.footnotes.join(' '), 'never the year your answer’s date gives, nor a page line').not.toMatch(/the year your answer’s date gives|Every figure on this page/)
+    // The pair's file: your plan's line names the year its rings read and ends with the price where one is owed; the page
+    // keeps the line alone, under the answer pinned above it.
+    const planLine = w.pair.lines.find((l) => l.startsWith('Your plan: work stops in'))
+    expect(planLine?.startsWith(`Your plan: work stops in ${year}, `), planLine).toBe(true)
+    expect(PRICE.test(w.pair.lines.join(' ')), 'the page’s lines carry no price').toBe(false)
+    expect(w.pair.csv?.includes(price === null ? 'less spending' : `${planLine} ${price}`), 'the file’s').toBe(price !== null)
   })
 
   it('[non-vacuity] prices under a date, under a ring and none at all are each among them', () => {

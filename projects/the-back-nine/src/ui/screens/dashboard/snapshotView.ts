@@ -15,8 +15,11 @@
  *   label names (insight 141): retired, income tax summed over every row ("Lifetime"); working, over the rows after
  *   work stops (no `workingYear` and at or past the run's own stop offset), "after you stop working"; the withdrawal
  *   rate in the first of those rows (its draws, `draw` plus `hsaSpend`, over its start-of-year invested balance);
- *   every label says "in the steady future" (a one-path figure is never read as the odds); where those rows are the
- *   essentials-only pass (`TableMeta.track` 'floor': a floor-keyed band, the lifestyle track undated) a line under both
+ *   every label says "in the steady future" (a one-path figure is never read as the odds). While someone works and the
+ *   answer reads the household's style, the rows are the style's own lane at the year the ring reads (`tableRun.ts`'
+ *   `RuleLane`, the headline plan's KTD6), tagged with the lane's own facts, and each label names that year; until the
+ *   lane lands the dials wait, never showing the table's figures at the date as entered. Where the rows are the
+ *   essentials-only pass (their own `track` 'floor': a floor-keyed band, the lifestyle track undated) a line under both
  *   dials says so, since the rate and the tax then read essentials spending, not the full budget;
  * - Invested accounts, never "net worth" (B9 holds no home or bank accounts, and a loan is never netted out of it: the
  *   loans are listed on Net Worth and Balance Sheet, gap 4's U13): the entered balances by kind, their
@@ -64,12 +67,15 @@ import { axisNumberAt, type TimeAxis } from '../../displaySettings'
 import { composeVerdictStateNote } from '../../stateTaxDisclosure'
 import { recommendationBundle } from '../../workbench/railChrome'
 import { startTotal, withdrawn } from '../retirement/analysisRuns'
-import type { TableMeta } from '../../workbench/tableRun'
+import type { RuleLaneMeta, TableMeta } from '../../workbench/tableRun'
 import { hostReadingFor, planReadingFor } from '../../workbench/whatIfRun'
 
-/** The plan's steady-future rows as the shell holds them for the shown answer. */
+/** The plan's steady-future rows as the shell holds them for the shown answer: the table's, or where the answer reads the
+ *  household's style while someone works, the style's own lane, with the lane's own facts (a lane's rows handed the table's
+ *  meta do not compile). */
 export type SteadyRows =
   | { readonly kind: 'rows'; readonly rows: readonly LedgerYearRow[]; readonly meta: TableMeta }
+  | { readonly kind: 'lane'; readonly rows: readonly LedgerYearRow[]; readonly meta: RuleLaneMeta }
   | { readonly kind: 'waiting' }
   | { readonly kind: 'withheld'; readonly words: string }
   | { readonly kind: 'error' }
@@ -94,7 +100,8 @@ export interface SnapshotInput {
   /** The Display drawer's time axis (`displaySettings.ts`): the fan's x axis on the first person's age or the year. */
   readonly timeAxis: TimeAxis
   /** The one line on the page's figures (gap 9's U9, R23), where the shown answer's plan holds a spending style: the
-   *  host's (`snapshotRuleScope`). Null or absent with no style. */
+   *  host's (`snapshotRuleScope`). Null or absent with no style, and while someone works and the answer reads the style
+   *  (S13). */
   readonly ruleClause?: string | null
 }
 
@@ -261,16 +268,17 @@ export function steadyStats(rows: readonly LedgerYearRow[], meta: Pick<TableMeta
 function statsView(steady: SteadyRows, working: boolean): StatsView {
   const rateBase = { short: copy.snapshotStatRateShort, label: copy.snapshotStatRateLabel }
   const taxBase = { short: copy.snapshotStatTaxShort, label: working ? copy.snapshotStatTaxWorkingLabel : copy.snapshotStatTaxRetiredLabel }
-  if (steady.kind === 'rows') {
+  if (steady.kind === 'rows' || steady.kind === 'lane') {
     const s = steadyStats(steady.rows, steady.meta)
-    // With no date in the window the rows stop work at the window's top year (`buildTableBase`), which the ring beside
-    // names ("if you stop in 2036"): "after you stop working" alone would point at a date the answer doesn't have.
-    const noDateYear = steady.meta.route === 'no-date' ? steady.meta.stopYear : undefined
+    // The labels name the year the rows stop work in wherever "after you stop working" alone would point at a date the
+    // ring beside doesn't read: with no date in the window, its top year (`buildTableBase`), which the ring names ("if you
+    // stop in 2036"); and on the style's lane, the year the ring reads with the style, which may not be the date as entered.
+    const namedYear = steady.kind === 'lane' || steady.meta.route === 'no-date' ? steady.meta.stopYear : undefined
     const taxLabel =
       s.ranOutYear !== undefined && s.taxPaidYears > 0
-        ? slots.snapshotStatTaxThroughLabel(noDateYear ?? (s.working ? 'working' : 'retired'), s.ranOutYear)
-        : noDateYear !== undefined ? slots.snapshotStatTaxNoDateLabel(noDateYear) : s.working ? copy.snapshotStatTaxWorkingLabel : copy.snapshotStatTaxRetiredLabel
-    const rate = noDateYear !== undefined ? { ...rateBase, label: slots.snapshotStatRateNoDateLabel(noDateYear) } : rateBase
+        ? slots.snapshotStatTaxThroughLabel(namedYear ?? (s.working ? 'working' : 'retired'), s.ranOutYear)
+        : namedYear !== undefined ? slots.snapshotStatTaxYearLabel(namedYear) : s.working ? copy.snapshotStatTaxWorkingLabel : copy.snapshotStatTaxRetiredLabel
+    const rate = namedYear !== undefined ? { ...rateBase, label: slots.snapshotStatRateYearLabel(namedYear) } : rateBase
     return {
       kind: 'figures',
       rate: s.ratePercent === null ? { ...rate, note: copy.snapshotStatNoRate } : { ...rate, value: slots.snapshotRate(s.ratePercent) },

@@ -100,10 +100,11 @@ import { useSaveAnnouncer, type ResultSaveProp } from '../saveAnnouncer'
 import { oneTimeSaveYear, type BalancesYear } from '../resultSave'
 import type { PageWords } from '../missingFactDoors'
 import { pinnedLines, pinnedPageWords, reserveForms } from '../workbench/pinnedLines'
-import { answerKey, tableRunFor, type TableMeta, type TableRun, type TableView } from '../workbench/tableRun'
+import { answerKey, enteredStopWords, headlineSideFor, tableRunFor, type TableMeta, type TableRun, type TableView } from '../workbench/tableRun'
 import { conversionCounterRequest, type ConversionCounter } from '../healthSheetChrome'
 import { sourceKept, useSlotRun, useWhatIf, type RailRecommendation } from '../workbench/useWhatIf'
-import { hostReadingFor, planReadingFor, planRunOffset, ruleYieldOf, whatIfBundleKey, whatIfRunFor, type PartView, type RuleYield, type WhatIfSlotLanes, type WhatIfSlotView } from '../workbench/whatIfRun'
+import { enteredWhyOf, hostReadingFor, planReadingFor, planRunOffset, ringsReadStyles, ruleYieldOf, whatIfBundleKey, whatIfRunFor, type PartView, type RuleYield, type WhatIfSlotLanes, type WhatIfSlotView } from '../workbench/whatIfRun'
+import { workingPrice } from '../headlineWords'
 import { pairedColumnsFor, policyWords, railOffers, recommendationBundle, refusalWords, rothWords, workingWhatIfName } from '../workbench/railChrome'
 import { committedPlanRows, type CommittedPlanRows } from '../rothLinePlan'
 import { composeVerdictStateNote, type CopayHelp, type CopayHelpReach } from '../stateTaxDisclosure'
@@ -139,7 +140,7 @@ import {
   type StrategyId,
 } from '../screens/retirement/socialSecurityView'
 import { HealthCare } from '../screens/retirement/HealthCare'
-import { healthCareView, healthTrayView, type HealthCareView } from '../screens/retirement/healthCareView'
+import { healthCareView, healthTrayView, type HealthCareView, type HealthLaneRows } from '../screens/retirement/healthCareView'
 import { StressTest } from '../screens/retirement/StressTest'
 import { stressTrayView, stressView, type StressPageView } from '../screens/retirement/stressView'
 import { useStress } from '../workbench/useStress'
@@ -167,7 +168,7 @@ import { confidenceView } from '../screens/retirement/confidenceView'
 import { runOutShare } from '../runOutShare'
 import { ActionItemsTray, type TrayFocus } from '../screens/retirement/ActionItemsTray'
 import { acaCommit, copayHelpReach, discountEndsReach, pickReadsLower } from '../screens/retirement/trayView'
-import { effectiveStyleToken, keptIdOf, landingPick, nonStyleToken, planRuleDateApart, probabilityView, type LeftPick, type ProbabilityChart, type RightPick } from '../screens/retirement/probabilityView'
+import { effectiveStyleToken, keptIdOf, landingPick, nonStyleToken, probabilityView, type LeftPick, type ProbabilityChart, type RightPick } from '../screens/retirement/probabilityView'
 import { cashFlowsRuleScope, planRuleScope, snapshotRuleScope, strategiesRuleScope, type CashFlowsRuleRun } from '../ruleScope'
 import { bundleRuleName, planRuleName, styleName } from '../spendingStyleName'
 import { PlanListDrawer, type NameBox } from '../screens/retirement/PlanListDrawer'
@@ -232,9 +233,13 @@ export interface ShellProps {
   /** The unlock's read-only arm: no control that writes the plan or the vault. */
   readonly readOnly?: boolean
   readonly lanes?: TableLanes
-  /** Your plan's RULE LANE (map gap 9's U8): the two named futures on the rule track, asked only on Retirement Details
-   *  for a plan whose params carry a spending rule. A test's mount injects it, as `lanes`. */
+  /** Your plan's RULE LANE (map gap 9's U8): the two named futures on the rule track, for a plan whose params carry a
+   *  spending rule, asked on Retirement Details, and on Snapshot and Health Care while someone works and the answer reads
+   *  the style. A test's mount injects it, as `lanes`. */
   readonly ruleLanes?: TableLanes
+  /** Your plan's side of a pair beside a stop-year lever (KTD7: `headlineSideFor`): its two table views at the headline
+   *  year. A test's mount injects it, as `lanes`. */
+  readonly pairLanes?: TableLanes
   /** Health Care's conversion tile's second run (`conversionCounterRequest`): a test's mount injects it, as `lanes`. */
   readonly healthCounterLane?: Lane<EngineRunRequest, SimulationResult>
   readonly wallCalendarYear?: number
@@ -291,6 +296,17 @@ function planRule(run: TableRun, results: Partial<Record<TableView, RuleViewResu
 function slotRule(v: WhatIfSlotView | null, refiguring: boolean): SideRule | undefined {
   if (v === null || v.kind !== 'shown' || v.rule === undefined) return undefined
   return { settings: v.rule.settings, medicalApart: v.rule.medicalApart, medicalBlank: v.rule.medicalBlank, lineEnds: v.rule.lineEnds, holdsStocks: v.rule.holdsStocks, oneTimeYears: v.rule.oneTimeYears, rows: ruleRowsOf(v.rule.steady, v.rule.rough, refiguring) }
+}
+
+/** The style's lane's steady rows as Health Care reads them (the headline plan's KTD6): loading until they land, an error only
+ *  on the current answer, an older answer's rows marked as updating, as {@link planRows} reads the table's. */
+function laneRows(run: TableRun, result: RuleViewResult | undefined, refiguring: boolean, words: { readonly rule: string; readonly price: string | null }): RunRows | HealthLaneRows {
+  if (run.kind === 'answer-error') return { kind: 'withheld', words: copy.workbenchTableAnswerError }
+  if (run.kind === 'withheld') return { kind: 'withheld', words: WITHHELD_WORDS[run.reason] }
+  const current = run.kind === 'run' ? run.key : null
+  if (result === undefined) return { kind: 'loading' }
+  if (result.yield === null || result.yield.kind !== 'rows') return result.key === current ? { kind: 'error' } : { kind: 'loading' }
+  return { kind: 'lane', rows: result.yield.rows, meta: result.yield.meta, updating: result.key !== current || refiguring, ...words }
 }
 
 /** One view's newest delivered result, and the answer it belongs to. */
@@ -538,6 +554,7 @@ export default function Shell({
   readOnly = false,
   lanes: lanesProp,
   ruleLanes: ruleLanesProp,
+  pairLanes: pairLanesProp,
   healthCounterLane: counterLaneProp,
   wallCalendarYear = epochDayToCalendarYear(currentEpochDay()),
   recommendation,
@@ -619,12 +636,16 @@ export default function Shell({
     // One request pair per committed answer: `runKey` names it, and `run` is that answer's.
   }, [runKey, lanes])
 
-  // ── Your plan's rule lane (map gap 9's U8): both futures on the rule track, asked once per committed answer, and only
-  // while Retirement Details shows (the only reader: its rule chart), for a plan whose params carry a spending rule. ──
+  // ── Your plan's rule lane (map gap 9's U8; the headline plan's KTD6): both futures on the rule track, at the year your
+  // plan's rings read, asked once per committed answer, for a plan whose params carry a spending rule. Retirement Details'
+  // rule charts read it; while someone works and the answer reads the style, so do Snapshot's dials and Health Care, so it
+  // is asked on those two pages then too. ──
   const ruleLanes = useMemo<TableLanes>(() => ruleLanesProp ?? { steady: engineRunLane(), rough: engineRunLane() }, [ruleLanesProp])
   const [ruleResults, setRuleResults] = useState<Partial<Record<TableView, RuleViewResult>>>({})
   const ruleAsked = useRef<string | null>(null)
-  const wantsRule = screen === 'retirement-details' && run.kind === 'run' && run.rule !== undefined
+  const readsStyle = useMemo(() => hostReadingFor(snapshot.answer).kind === 'working', [snapshot.answer])
+  const wantsRule =
+    run.kind === 'run' && run.rule !== undefined && (screen === 'retirement-details' || (readsStyle && (screen === 'snapshot' || screen === 'health-care')))
   useEffect(() => {
     if (!wantsRule || run.kind !== 'run' || run.rule === undefined || ruleAsked.current === run.key) return
     ruleAsked.current = run.key
@@ -813,6 +834,15 @@ export default function Shell({
     if (r === undefined || r.key !== runKey) return { kind: 'waiting' }
     return r.kind === 'error' ? { kind: 'error' } : { kind: 'rows', rows: r.rows, meta: r.meta }
   }, [run, runKey, results.steady])
+  // Snapshot's dials, while someone works and the answer reads the style: the style's own lane at the year the ring reads
+  // (KTD6), with the lane's own facts. Until it lands for this answer, the waiting words, never the table's figures at the
+  // date as entered (the withdrawal rate would read 3.0% where the answer is 7.0%).
+  const dials = useMemo((): SteadyRows => {
+    if (!readsStyle || run.kind !== 'run' || run.rule === undefined) return steady
+    const r = ruleResults.steady
+    if (r === undefined || r.key !== runKey) return { kind: 'waiting' }
+    return r.yield !== null && r.yield.kind === 'rows' ? { kind: 'lane', rows: r.yield.rows, meta: r.yield.meta } : { kind: 'error' }
+  }, [readsStyle, run, runKey, ruleResults.steady, steady])
   // This year's share of savings drawn, for the Living drawer's Guardrails starting rate (the reacting-spending plan's
   // U6): the Snapshot ring's own figure (`steadyStats`, the engine's one watched rate), taken only on the all-retired
   // route, where the first retired year is this year. The steady rows are the plan as entered (the table lanes strip a
@@ -835,7 +865,7 @@ export default function Shell({
             wallCalendarYear,
             readOnly,
             onRetry: retryAnswer,
-            steady,
+            steady: dials,
             timeAxis: display.timeAxis,
             ruleClause: snapshotRuleScope(snapshot.answer),
             ...(agedBalancesYear !== undefined ? { agedBalancesYear } : {}),
@@ -847,7 +877,7 @@ export default function Shell({
             },
           })
         : null,
-    [screen, snapshot, wallCalendarYear, readOnly, retryAnswer, steady, display.timeAxis, agedBalancesYear, recSave?.view, recordCard, todayEpochDay],
+    [screen, snapshot, wallCalendarYear, readOnly, retryAnswer, dials, display.timeAxis, agedBalancesYear, recSave?.view, recordCard, todayEpochDay],
   )
   const doorTo = (screenId: ScreenId) => {
     const to = routeOfScreen(screenId)
@@ -994,6 +1024,47 @@ export default function Shell({
           ? slots.probabilityKeptChanged(leftKept.name)
           : leftKept.name
         : newName
+  // ── Your plan's side of a pair beside a stop-year lever (KTD7), where the answer reads the style: its own rows at the year
+  // its rings read, as entered, with words that say so. Asked once per committed answer, only where that year or its
+  // spending track is not the table's and a side shown holds a lever, on the pages that draw the pair from rows (Cash Flows'
+  // paired form and the comparing tabs); where they are the table's, the table's rows under that side's words. ──
+  const pairLanes = useMemo<TableLanes>(() => pairLanesProp ?? { steady: engineRunLane(), rough: engineRunLane() }, [pairLanesProp])
+  const headlineSide = useMemo(() => headlineSideFor(snapshot.answer), [snapshot.answer])
+  const holdsLever = (bundle: readonly WhatIfLeverV6[]): boolean => bundle.some((l) => l.kind === 'stop-year')
+  const leftLever = headlineSide !== undefined && holdsLever(whatIf.shown)
+  const rightLever = headlineSide !== undefined && rightPick !== 'plan' && holdsLever(rightBundle)
+  const pairScreen = screen === 'cash-flows' || screen === 'comparisons' || screen === 'analysis-savings' || screen === 'retirement-details'
+  const [pairResults, setPairResults] = useState<Partial<Record<TableView, ViewResult>>>({})
+  const pairAsked = useRef<string | null>(null)
+  const wantsPair = pairScreen && (leftLever || rightLever) && headlineSide?.ownRun === true
+  useEffect(() => {
+    if (!wantsPair || headlineSide === undefined || pairAsked.current === headlineSide.run.key) return
+    const side = headlineSide.run
+    pairAsked.current = side.key
+    for (const v of ['steady', 'rough'] as const) {
+      const deliver = (r: ViewResult) => setPairResults((prev) => ({ ...prev, [v]: r }))
+      const ask = side.views[v]
+      if (ask.kind === 'refused') {
+        deliver({ kind: 'error', key: side.key })
+        continue
+      }
+      void pairLanes[v].request(ask.request).then((res) => {
+        if (res.kind === 'superseded') return
+        const rows = res.kind === 'ok' ? res.value.distribution.ledgerRows : undefined
+        deliver(rows !== undefined && rows.length > 0 ? { kind: 'rows', key: side.key, rows, meta: side.meta } : { kind: 'error', key: side.key })
+      })
+    }
+    // Asked once per committed answer (`pairAsked` holds its key), as the rule lane is.
+  }, [wantsPair, headlineSide, pairLanes])
+  /** Your plan's rows in one future as a pair shows them: beside a stop-year lever (`lever`), at the headline year where the
+   *  answer reads the style; else the table's own. */
+  const pairPlanRows = (future: TableView, lever: boolean): RunRows => {
+    if (!lever || headlineSide === undefined) return planRows(run, results[future], snapshot.refiguring)
+    if (headlineSide.ownRun) return planRows(headlineSide.run, pairResults[future], snapshot.refiguring)
+    const rows = planRows(run, results[future], snapshot.refiguring)
+    return rows.kind === 'ready' ? { ...rows, meta: headlineSide.run.meta } : rows
+  }
+
   // The plan select (plan RC6): your plan; the working what-if where it holds a change no kept one names (a reopened
   // kept what-if, unchanged, is offered by its name); each kept what-if; Recommended where a current record can run; and
   // your plan beside the what-if open on Analysis (U15's paired form), where one is open.
@@ -1049,7 +1120,8 @@ export default function Shell({
       future: view,
       pick: cfPick,
       offers: cfOffers,
-      plan: planRows(run, results[view], snapshot.refiguring),
+      // In the paired form beside a stop-year lever, your plan's side at the year its rings read (KTD7).
+      plan: pairPlanRows(view, cfPick === 'paired' && leftLever),
       ...(cfPick !== 'plan' ? { other: slotRows(otherView, view, startCalendarYear, snapshot.refiguring), otherName } : {}),
       ...(cfPick === 'paired' && cfAnswer !== null ? { pairedColumns: pairedColumnsFor(whatIf.shown, cfAnswer.draft) } : {}),
       roughYears: years,
@@ -1059,11 +1131,14 @@ export default function Shell({
       ruleClause: cashFlowsRuleScope(snapshot.answer, cfRuleRun),
       // The same line closing the downloaded file, in its file form where it has one (U11 round 1, D6).
       ruleClauseFile: cashFlowsRuleScope(snapshot.answer, cfRuleRun, true),
+      // The price the pinned answer carries, for the file's plan-side line beside a stop-year lever, which has no answer
+      // pinned above it (S22).
+      planPrice: cfAnswer !== null ? workingPrice(hostReadingFor(cfAnswer)) : null,
       // U10's second read (D-H4): Recommended drawn (alone, or beside your plan) on a record ranked on Leave more behind.
       recommendedHeirs: (cfPick === 'recommended' || (cfPick === 'paired' && whatIf.mode === 'recommendation')) && recommendation?.record.goal === 'leave-more',
     })
     // `cfOffers`, `leftName` and `cfKept` are derived each render from the keys listed.
-  }, [screen, cfTab, cfDrill, cfAccounts, cfMapT, cfMapChoice, readOnly, view, cfPick, run, results, snapshot.refiguring, snapshot.draft.startCalendarYear, cfAnswer, whatIf.view, whatIf.shown, whatIf.own, whatIf.source, whatIf.mode, whatIf.changedFromKept, cfShares, cfOwn.view, kept, rightRec, wallCalendarYear, notes.statePricedNote, cfBundle, snapshot.answer, recommendation])
+  }, [screen, cfTab, cfDrill, cfAccounts, cfMapT, cfMapChoice, readOnly, view, cfPick, run, results, pairResults, headlineSide, leftLever, snapshot.refiguring, snapshot.draft.startCalendarYear, cfAnswer, whatIf.view, whatIf.shown, whatIf.own, whatIf.source, whatIf.mode, whatIf.changedFromKept, cfShares, cfOwn.view, kept, rightRec, wallCalendarYear, notes.statePricedNote, cfBundle, snapshot.answer, recommendation])
   const cfIntro = useMemo((): PinnedIntroWords | null => {
     if (screen !== 'cash-flows') return null
     const lines = pinnedLines(snapshot, wallCalendarYear)
@@ -1150,16 +1225,31 @@ export default function Shell({
     [counterAsk, counterKey, counterDone],
   )
 
-  const planMeta = useMemo(() => {
-    if (!trayTab) return undefined
-    // The meta alone is read, and it is the same either way; stripped, as every run that shows no rule reading (KTD10).
-    const r = whatIfRunFor(snapshot.answer, snapshot.draft.seed, [] as readonly WhatIfLeverV6[], balancesAsOf, false)
-    return r.kind === 'run' ? r.meta : undefined
+  // The offset the what-if's own run and Apply read on the date route (gap 6's U7), the headline's year: the tray's line
+  // offers, its wait words and its stop row read the same run, so the row and Apply agree.
+  const runOffset = useMemo(() => (committedAnswer !== null ? planRunOffset(committedAnswer) : undefined), [committedAnswer])
+  // Whether the what-if's own run can be asked (it needs the draft's seed, which a first answer's draft can lack): the stop
+  // row is offered only then. Stripped, as every run that shows no rule reading (KTD10).
+  const whatIfRuns = useMemo(() => {
+    if (!trayTab) return false
+    return whatIfRunFor(snapshot.answer, snapshot.draft.seed, [] as readonly WhatIfLeverV6[], balancesAsOf, false).kind === 'run'
   }, [trayTab, snapshot.answer, snapshot.draft.seed, balancesAsOf])
-  const offers = useMemo(
-    () => (trayTab && committedAnswer !== null ? railOffers(committedAnswer.draft, planMeta?.stopYear) : null),
-    [trayTab, committedAnswer, planMeta?.stopYear],
-  )
+  // Your plan's stop year as its rings read it, and where that is the window's last year read with the style, the style's
+  // name (S22).
+  const planStop = useMemo(() => {
+    if (!whatIfRuns || committedAnswer === null || runOffset === undefined) return undefined
+    const reading = hostReadingFor(committedAnswer)
+    const lastYearWith = reading.kind === 'working' && !reading.stop.found ? styleName(reading.style) : undefined
+    return { year: committedAnswer.draft.startCalendarYear + runOffset, ...(lastYearWith !== undefined ? { lastYearWith } : {}) }
+  }, [whatIfRuns, committedAnswer, runOffset])
+  const offers = useMemo(() => (trayTab && committedAnswer !== null ? railOffers(committedAnswer.draft, planStop) : null), [trayTab, committedAnswer, planStop])
+  // The plan's table rows stop work at the date without the style, where that is another year or spending than the stop
+  // row's: the Roth row says which year its conversion years are read with.
+  const committedStop = useMemo(() => {
+    if (steady.kind !== 'rows' || steady.meta.stopYear === undefined) return undefined
+    const stop = enteredStopWords(steady.meta.enteredStop)
+    return stop === null ? undefined : { year: steady.meta.stopYear, stop }
+  }, [steady])
   const whatIfMany = whatIf.view?.kind === 'shown' ? whatIf.view.many : undefined
   const whatIfCurrent = whatIfMany?.kind === 'ready' && !whatIfMany.updating && !snapshot.refiguring
   const recWords =
@@ -1180,10 +1270,6 @@ export default function Shell({
     committedAnswer?.kind === 'date' && committedAnswer.outcome.kind === 'dates' && 'offsetYears' in committedAnswer.outcome.lifestyle
       ? committedAnswer.outcome.lifestyle.offsetYears
       : undefined
-  // The offset the what-if's own run and Apply read on the date route (gap 6's U7), the headline's year: the tray's line
-  // offers and its wait words read the same run, so the row and Apply agree (a floor-crowned band has no lifestyle offset
-  // above).
-  const runOffset = useMemo(() => (committedAnswer !== null ? planRunOffset(committedAnswer) : undefined), [committedAnswer])
   // The Roth row's copay clause, gated on runs WITHOUT a conversion (the register's *The 2026-10-06 pre-land read's other
   // pre-existing findings…*, its D7 bullet; `copayHelpReach`): asked only on a tray tab while the row's note names the
   // clause (a pre-65 marketplace household, a conversion in either column). The plan's side is the plan's own rows where
@@ -1269,6 +1355,7 @@ export default function Shell({
         {...(crownedOffset !== undefined ? { crownedOffset } : {})}
         {...(runOffset !== undefined ? { runOffset } : {})}
         committedRows={committedRows}
+        {...(committedStop !== undefined ? { committedStop } : {})}
         copayHelp={copayHelpShown}
         discountEnds={discountEnds}
         wallCalendarYear={wallCalendarYear}
@@ -1311,15 +1398,17 @@ export default function Shell({
         ? null
         : { answerKey: answerKey(committedAnswer), byYear, ...(dist.depletionYears !== undefined ? { depletionYears: dist.depletionYears } : {}), ...(styled !== undefined ? { styled } : {}) }
     }
-    const byYear = committedAnswer.outcome.kind === 'dates' ? committedAnswer.outcome.band?.fan?.byYear : undefined
-    return byYear === undefined ? null : { answerKey: answerKey(committedAnswer), byYear }
+    const band = committedAnswer.outcome.kind === 'dates' ? committedAnswer.outcome.band : undefined
+    const byYear = band?.fan?.byYear
+    return byYear === undefined || band === undefined ? null : { answerKey: answerKey(committedAnswer), stopYear: committedAnswer.draft.startCalendarYear + band.offsetYears, byYear }
   }, [committedAnswer])
   const [planFans, setPlanFans] = useState<readonly PlanFan[]>([])
   if (finalFan !== null && planFans[0]?.answerKey !== finalFan.answerKey) setPlanFans([finalFan, ...planFans.filter((f) => f.answerKey !== finalFan.answerKey)].slice(0, 2))
   const runsInput = useMemo((): AnalysisInput | null => {
     if (!trayTab || analysisTab === 'probability' || prob === null || prob.kind !== 'reading') return null
     const start = committedAnswer?.draft.startCalendarYear ?? snapshot.draft.startCalendarYear
-    const planLane = planRows(run, results[analysisFuture], snapshot.refiguring)
+    // Your plan's side beside a stop-year lever on either side: its rows at the year its rings read (KTD7).
+    const planLane = pairPlanRows(analysisFuture, leftLever || rightLever)
     // The two sides as Probability resolved them (`analysisSides`: the left what-if's empty bundle IS your plan).
     const { compared, alternative } = analysisSides({
       rightPick: prob.comparedPicker.value,
@@ -1367,20 +1456,16 @@ export default function Shell({
       // Gap 9's U9 (D5): a pair that differs in its style and another lever; still working, these tabs have their own words.
       styleAndOther: prob.styleAndOther === true,
       working: committedAnswer?.kind === 'date',
+      enteredWhy: committedAnswer === null ? null : enteredWhyOf(committedAnswer),
+      ringsReadStyle: committedAnswer === null || ringsReadStyles(committedAnswer),
       ...(() => {
         const planRule = planRuleName(committedAnswer?.draft ?? snapshot.draft)
         return planRule === null ? {} : { planRule }
       })(),
-      // U10's small read (CH-H3): your plan's date with its rule, where Probability prints one apart from the date as
-      // entered, keyed to the answer it rode (the rule chart reads it only beside that answer's rows).
-      ...(() => {
-        const when = committedAnswer === null ? null : planRuleDateApart(committedAnswer, notes.planClock)
-        return when === null || committedAnswer === null ? {} : { planRuleDate: { answerKey: answerKey(committedAnswer), when } }
-      })(),
       // U10's second read (D-H4): a Recommended side whose record ranked on Leave more behind.
       recommendedHeirs: (prob.picker.value === 'recommended' || prob.comparedPicker.value === 'recommended') && recommendation?.record.goal === 'leave-more',
     }
-  }, [trayTab, analysisTab, prob, committedAnswer, snapshot.draft, rightBundle, snapshot.draft.startCalendarYear, snapshot.refiguring, run, results, ruleResults, analysisFuture, right.view, whatIf.shown, whatIf.view, display.timeAxis, notes.statePricedNote, notes.planClock, readOnly, planFans, recommendation])
+  }, [trayTab, analysisTab, prob, committedAnswer, snapshot.draft, rightBundle, snapshot.draft.startCalendarYear, snapshot.refiguring, run, results, pairResults, headlineSide, leftLever, rightLever, ruleResults, analysisFuture, right.view, whatIf.shown, whatIf.view, display.timeAxis, notes.statePricedNote, readOnly, planFans, recommendation])
   const rdView = runsInput !== null && screen === 'retirement-details' ? retirementDetailsView({ ...runsInput, chart: rdChart }) : null
   // The panel takes the page's one R13 caveat from Analysis, which owns it (`Analysis.tsx`'s `runs`).
   const runsPanel = ((): ((caveat: ReactNode) => ReactNode) | undefined => {
@@ -1663,8 +1748,9 @@ export default function Shell({
     // `claimOthers` is derived from `claimChoices`; the slot views are the runs' own.
   }, [onClaims, claimsAnswer, claimChoices, run, results.steady, snapshot.refiguring, snapshot.answer, taxStateClause, claimRun0.view, claimRun1.view, claimRun2.view, claimsChart, claimsA, claimsB, anchor.yearsSincePlanBuilt, noAnswerWords, display.timeAxis])
 
-  // ── Retirement → Health Care (RC10): the committed answer's readout (retired) or the steady market's rows (working); the
-  // tray's open state held here so a page move keeps it.
+  // ── Retirement → Health Care (RC10): the committed answer's readout (retired) or the steady market's rows (working): the
+  // table's, or while the answer reads the style the style's own lane (KTD6); the tray's open state held here so a page move
+  // keeps it.
   const onHealth = screen === 'health-care'
   const [healthTrayOpen, setHealthTrayOpen] = useState(false)
   const healthPage = useMemo((): HealthCareView | null => {
@@ -1682,7 +1768,12 @@ export default function Shell({
         dist !== null
           ? { kind: 'headline', draft: committedAnswer.draft, readout: dist.healthReadout, taxAware: dist.taxAware, depletionYears: dist.depletionYears }
           : { kind: 'date', draft: committedAnswer.draft },
-      steady: planRows(run, results.steady, snapshot.refiguring),
+      steady: (() => {
+        const reading = hostReadingFor(committedAnswer)
+        return reading.kind === 'working'
+          ? laneRows(run, ruleResults.steady, snapshot.refiguring, { rule: styleName(reading.style), price: workingPrice(reading) })
+          : planRows(run, results.steady, snapshot.refiguring)
+      })(),
       todayEpochDay,
       sincePlanBuilt: anchor.yearsSincePlanBuilt,
       refiguring: snapshot.refiguring,
@@ -1692,7 +1783,7 @@ export default function Shell({
       conversionCounter,
       ruleClause: planRuleScope(committedAnswer),
     })
-  }, [onHealth, committedAnswer, run, results.steady, snapshot.refiguring, todayEpochDay, anchor.yearsSincePlanBuilt, noAnswerWords, display.timeAxis, readOnly, conversionCounter])
+  }, [onHealth, committedAnswer, run, results.steady, ruleResults.steady, snapshot.refiguring, todayEpochDay, anchor.yearsSincePlanBuilt, noAnswerWords, display.timeAxis, readOnly, conversionCounter])
   // The tray's facts are the plan as it stands (the live draft, as the Profile cards print it): a door opens the fact's
   // Profile drawer over this page, so an edit's figures redraw here.
   const healthTray = useMemo(

@@ -37,7 +37,11 @@
  *
  * THE WORKING ROUTE has no readout (the date route emits none): the same four charts from the steady market's ledger
  * `premiums`, every title naming that one future, and one stopgap line (plan section 6: the working household's
- * readings at its date). No cliff share prints there: one path has no share.
+ * readings at its date). No cliff share prints there: one path has no share. Where the answer reads the household's style,
+ * the rows are the style's own lane at the year the rings read (`tableRun.ts`' `RuleLane`, the headline plan's KTD6), with
+ * the lane's own facts: its stop line says that year is your date with your style, or with none the window's last year,
+ * then what the style costs where S1 asks, and no line says the page is without the style (S13). Elsewhere the plan's own
+ * table rows, at the date as entered.
  */
 import { isDepleted, type DepletionYear, type HealthReadout, type HealthReadoutYear, type LedgerYearRow, type TaxAwareDistribution } from '@shared/model'
 import type { ScenarioDraft } from '@store/memoryModel'
@@ -53,7 +57,7 @@ import type { YieldEstimateFlag } from '../../yieldEstimateFlag'
 import { composeControlHealthOmissionsNote, composeVerdictMedicareResidual } from '../../stateTaxDisclosure'
 import { deltaDollarBlock, formatDeltaDollar, mmAxisFormatterFor } from '../../money'
 import { lifetimeHealthMedianReal, medianOf } from '../../workbench/whatIfRun'
-import { answerOnEssentials, tablePerson, type TableMeta } from '../../workbench/tableRun'
+import { answerOnEssentials, tablePerson, type RuleLaneMeta, type TableMeta } from '../../workbench/tableRun'
 import { committedPlanRows } from '../../rothLinePlan'
 import type { CardView, DrawerTarget } from '../profile/profileView'
 import { lifespansLine } from '../../workbench/yearTableChrome'
@@ -305,10 +309,23 @@ export type HealthAnswer =
     }
   | { readonly kind: 'date'; readonly draft: ScenarioDraft }
 
+/** The style's lane's steady rows (the headline plan's KTD6), where the answer reads the household's style while someone
+ *  works: the lane's own facts on them, and what the page's stop line says beside them. */
+export interface HealthLaneRows {
+  readonly kind: 'lane'
+  readonly rows: readonly LedgerYearRow[]
+  readonly meta: RuleLaneMeta
+  readonly updating: boolean
+  /** The style's name. */
+  readonly rule: string
+  /** What the style costs, in the full voice, where S1 asks (the composer's `workingPrice`); null where none is owed. */
+  readonly price: string | null
+}
+
 export interface HealthCareInput {
   readonly answer: HealthAnswer
-  /** The plan's steady-market rows (the working route's figures). */
-  readonly steady: RunRows
+  /** The plan's steady-market rows (the working route's figures): the table's, or the style's lane. */
+  readonly steady: RunRows | HealthLaneRows
   /** Today, as an epoch-day (the dated rules line's overdue check; this module reads no clock). */
   readonly todayEpochDay: number
   /** Calendar years since the plan was built (the Medicare card's distances count from today). */
@@ -326,7 +343,8 @@ export interface HealthCareInput {
    *  (the composer would fail closed to words, never to the marginal figure, but the block would never show). */
   readonly conversionCounter: ConversionCounter
   /** R23's line (gap 9's U9), where the plan holds a spending style: the lifetime cost and every chart read the run with
-   *  spending as entered. Null or absent with none; the footnotes' last line. */
+   *  spending as entered. Null or absent with none; the footnotes' last line. Never beside the style's lane, whose figures
+   *  read the style (S13). */
   readonly ruleClause?: string | null
 }
 
@@ -369,6 +387,7 @@ export function healthCareView(input: HealthCareInput): HealthCareView {
   // A plan that fills to the marketplace limit (gap 6's KTD13): the years from the plan's own steady rows (KTD11's one
   // helper), only while they are this answer's (rows still updating belong to the answer before it).
   const steady = input.steady
+  // Read on the all-retired route alone, where the rows are the table's.
   const committed = steady.kind === 'ready' && !steady.updating ? committedPlanRows(draft.rothConversion, steady.rows, steady.meta) : null
   const status = withYieldEstimate(
     composeHealthSheet(
@@ -458,15 +477,37 @@ export function healthCareView(input: HealthCareInput): HealthCareView {
     }
   }
 
-  // The working route: the steady market's own rows.
+  // The working route: the steady market's own rows, the table's or the style's lane.
   const rows = input.steady
   if (rows.kind === 'withheld') return { kind: 'words', words: rows.words }
   if (rows.kind === 'error') return { kind: 'words', words: copy.healthRowsError }
   if (rows.kind === 'loading') return { kind: 'words', words: copy.healthRowsWaiting }
-  return workingView(rows.rows, rows.meta, rows.updating, draft, acaLines, input.timeAxis, input.ruleClause ?? null)
+  if (rows.kind === 'lane') return workingView(rows.rows, rows.meta, rows.updating, draft, acaLines, input.timeAxis, null, { rule: rows.rule, price: rows.price })
+  return workingView(rows.rows, rows.meta, rows.updating, draft, acaLines, input.timeAxis, input.ruleClause ?? null, null)
 }
 
-function workingView(rows: readonly LedgerYearRow[], meta: TableMeta, updating: boolean, draft: ScenarioDraft, acaLines: readonly string[], timeAxis: TimeAxis, ruleClause: string | null): HealthCareView {
+/** The working view's stop line: off the table's rows, where its year is the answer's (`healthStopsIn`) or with no date the
+ *  window's last; off the style's lane (`style`), your date with your style or with none the window's last year, then the
+ *  price where one is owed, in the one footnote. */
+function stopLineOf(meta: TableMeta, style: { readonly rule: string; readonly price: string | null } | null): string[] {
+  if (meta.stopYear === undefined) return []
+  const noDate = meta.route === 'no-date'
+  if (style === null) return [noDate ? slots.healthNoDate(meta.stopYear) : slots.healthStopsIn(meta.stopYear)]
+  const line = noDate ? slots.healthNoDateStyle(meta.stopYear, style.rule) : slots.healthStopsStyle(meta.stopYear, style.rule)
+  return [style.price === null ? line : `${line} ${style.price}`]
+}
+
+function workingView(
+  rows: readonly LedgerYearRow[],
+  meta: TableMeta,
+  updating: boolean,
+  draft: ScenarioDraft,
+  acaLines: readonly string[],
+  timeAxis: TimeAxis,
+  ruleClause: string | null,
+  /** The style's lane's stop words: its name and its price; null on the table's rows. */
+  style: { readonly rule: string; readonly price: string | null } | null,
+): HealthCareView {
   const last = lastIndexOf(meta, rows)
   const years = ledgerYears(rows, last)
   if (years.length === 0) return { kind: 'words', words: copy.healthNone }
@@ -484,7 +525,7 @@ function workingView(rows: readonly LedgerYearRow[], meta: TableMeta, updating: 
   const end = rows[rows.length - 1]
   // The year the money runs out is the run's last row: the premiums after it are not in these rows.
   const ranOut = end !== undefined && end.ranOut ? [slots.healthRanOut(meta.startCalendarYear + end.t)] : []
-  const stop = meta.stopYear === undefined ? [] : [meta.route === 'no-date' ? slots.healthNoDate(meta.stopYear) : slots.healthStopsIn(meta.stopYear)]
+  const stop = stopLineOf(meta, style)
   // A floor-keyed band (`tableRun.ts` runs the steady rows on the essentials-only pass): less spending after the stop,
   // less income, a bigger discount and a smaller surcharge, so these premiums read lower than the full budget's. Said
   // in the hero and in a note (Snapshot's `snapshotStatFloorTrack`, Cash Flows' `workbenchFloorTrack`, for these rows).

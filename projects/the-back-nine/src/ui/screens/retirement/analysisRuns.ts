@@ -25,10 +25,12 @@ import { ledgerRowEndTotal, ledgerRowOpeningSavings, ledgerRowWatchedDollars } f
 import type { BandFanYear, LedgerYearRow } from '@shared/model'
 import { answerOnEssentials, enteredStopWords, type TableMeta } from '../../workbench/tableRun'
 import { copy, slots, type EnteredStopPlace, type PlanRunsTo, type RoughStopWords, type SpendPair } from '../../copy'
+import { styleName } from '../../spendingStyleName'
 import type { TimeAxis } from '../../displaySettings'
 import type { RunRows } from './cashFlowsView'
 import type { StyleOnlyPair } from './probabilityView'
 import type { SideRule } from './ruleChartView'
+import type { EnteredWhy } from '../../workbench/whatIfRun'
 
 export type AnalysisFuture = 'steady' | 'rough'
 export type SideId = 'alternative' | 'compared'
@@ -76,9 +78,12 @@ export interface ReadySide {
 
 /** Your plan's many-futures fan, keyed to the answer it rode (the spine's `bandFan`, or the date route's crowned band,
  *  the run `buildTableBase` builds the table at: the band's own offset and track). Read beside your plan's own steady
- *  rows only where the keys match, so a fan never meets rows from another answer. */
+ *  rows only where the keys match and the two stop work in one year, so a fan never meets rows from another answer, nor
+ *  the rows of your plan's side of a pair drawn at the headline year (`TableMeta.atHeadline`). */
 export interface PlanFan {
   readonly answerKey: string
+  /** The calendar year the fan's run stops work in, on the date route: the band's own; absent on the spine. */
+  readonly stopYear?: number
   readonly byYear: readonly BandFanYear[]
   /** The same run's per-future run-out years (`distribution.depletionYears`), on the all-retired route only: the date
    *  route's crowned band carries none. Comparisons' low line is followed by the whole plan's run-out share where any future runs out. */
@@ -114,15 +119,18 @@ export interface AnalysisInput {
   /** Gap 9's U9 (D5): the two sides differ in their spending style AND another lever (`ProbabilityView.styleAndOther`,
    *  the same pair tokens). Optional: false where absent. */
   readonly styleAndOther?: boolean
-  /** Still working (the date route): these tabs' lines about a spending style have their own words. Optional: false where absent. */
+  /** Still working (the date route): your plan's rule chart opens on the year it starts in. Optional: false where absent. */
   readonly working?: boolean
+  /** Why your plan's answer stays as entered with its style (`whatIfRun.ts`' `enteredWhyOf`, the headline reading's own
+   *  reason), null on every other reading: your plan's rule chart lead says it. Required: a lead without it would have to
+   *  guess. */
+  readonly enteredWhy: EnteredWhy | null
+  /** The rings on Probability read each side's own style (`whatIfRun.ts`' `ringsReadStyles`), so a line here may send a
+   *  side's reading with its style to its ring: false only where your plan's only date is the essentials' own, where
+   *  every ring is read on the essentials without a style (S20). */
+  readonly ringsReadStyle: boolean
   /** The spending style your plan holds, by name, whether or not your plan is a side shown. Optional: absent with none. */
   readonly planRule?: string
-  /** Your plan's date with its spending rule, where the date answer found it apart from the date as entered, named in
-   *  short as Probability names it ("around 2033", `planRuleDateApart`), keyed to the answer it rode. Retirement Details
-   *  reads it on your plan's own rule chart, only where that chart's rows are the same answer's: a still-working lead
-   *  names both years (U10's small read, CH-H3). Optional: absent where there is none. */
-  readonly planRuleDate?: { readonly answerKey: string; readonly when: string }
   /** A side shown is Recommended and its saved record ranked on "Leave more behind" (U10's second read, D-H4): the
    *  savings charts say their figures count pre-tax money before the heirs' tax. Optional: false where absent. */
   readonly recommendedHeirs?: boolean
@@ -435,6 +443,14 @@ export function stopNotes(sides: readonly ReadySide[], yearsShown: boolean, plac
   const noDate = (s: ReadySide) => s.meta.route === 'no-date' && s.meta.stopFrom === 'answer' && s.meta.stopYear !== undefined
   const lever = (s: ReadySide): string[] =>
     !yearsShown && s.meta.stopFrom === 'lever' && s.meta.stopYear !== undefined ? [slots.cashFlowsRunStopsLever(s.title, s.meta.stopYear)] : []
+  // Your plan's side beside a stop-year lever, drawn at the year its rings read (KTD7): always named, the chart's years or
+  // not, since a bar's year never says whose year it is or what it spends.
+  const atHeadline = sides.find((s) => s.meta.atHeadline !== undefined && s.meta.stopYear !== undefined)
+  if (atHeadline !== undefined) {
+    const { stopYear, route, atHeadline: held } = atHeadline.meta
+    const plan = slots.cashFlowsRunStopsHeadline(atHeadline.title, stopYear!, styleName(held!.style), route === 'dated')
+    return sides.flatMap((s) => (s === atHeadline ? [plan] : lever(s)))
+  }
   const oneYear = new Set(sides.map((s) => s.meta.stopYear)).size === 1
   const stop = sides.map((s) => enteredStopWords(s.meta.enteredStop)).find((w) => w !== null)
   if (stop != null) {
@@ -470,17 +486,26 @@ export const futureCaption = (input: Pick<AnalysisInput, 'future' | 'roughYears'
  *  b9-36's room). Where your plan alone says how it spends (`ruleScopeNotes`) and its style puts the answer's date
  *  elsewhere, that line carries the stop year, so no stop line stands beside it; with no date at all without the style the
  *  stop line follows it. `place` as {@link stopNotes}'. */
-export function futureNotes(input: AnalysisInput, sides: readonly ReadySide[], yearsShown = false, steadyCaption?: string, ruleScope = true, place: EnteredStopPlace = 'chart'): string[] {
+export function futureNotes(
+  input: AnalysisInput,
+  sides: readonly ReadySide[],
+  yearsShown = false,
+  steadyCaption?: string,
+  ruleScope = true,
+  place: EnteredStopPlace = 'chart',
+  /** False where the chart's own lead already says the year its rows stop work in and why (a rule chart's). */
+  stops = true,
+): string[] {
   const alone = ruleScope ? styledPlanAlone(sides) : undefined
   const stop = alone?.meta.enteredStop
   const floor = sides.filter((s) => s.meta.track === 'floor')
   return [
     futureCaption(input, sides, steadyCaption),
     ...(floor.length > 0 ? [floor.every((s) => answerOnEssentials(s.meta)) ? copy.analysisFloorTrack : copy.analysisFloorTrackAlone] : []),
-    ...(stop === undefined ? stopNotes(sides, yearsShown, place) : []),
+    ...(stops && stop === undefined ? stopNotes(sides, yearsShown, place) : []),
     ...(input.stateClause !== null ? [input.stateClause] : []),
     ...(ruleScope ? ruleScopeNotes(input, sides) : []),
-    ...(stop?.kind === 'only-with' ? stopNotes(sides, yearsShown, place) : []),
+    ...(stops && stop?.kind === 'only-with' ? stopNotes(sides, yearsShown, place) : []),
   ]
 }
 
@@ -502,8 +527,9 @@ function styledPlanAlone(sides: readonly ReadySide[]): (ReadySide & { readonly h
  * (`styleOnlyLine`). The caller turns this off (`futureNotes`' `ruleScope`) on a chart a rule cannot move: what each
  * side holds as retirement begins (R5a), Savings' working years, and the rule's own chart.
  */
-export function ruleScopeNotes(input: Pick<AnalysisInput, 'styleOnly' | 'styleAndOther' | 'working'>, sides: readonly ReadySide[]): string[] {
-  const working = input.working === true
+export function ruleScopeNotes(input: Pick<AnalysisInput, 'styleOnly' | 'styleAndOther' | 'ringsReadStyle'>, sides: readonly ReadySide[]): string[] {
+  // Where a side's reading with its style is: its ring, on either route (S21), wherever a ring reads one.
+  const ring = input.ringsReadStyle ? 'ring' : 'none'
   if (sides.length === 1 && sides[0]!.plan === true) {
     const alone = styledPlanAlone(sides)
     if (alone === undefined) return []
@@ -521,8 +547,8 @@ export function ruleScopeNotes(input: Pick<AnalysisInput, 'styleOnly' | 'styleAn
   const planHolds = sides.find((s) => s.plan === true)?.holds
   return sides.flatMap((s) => {
     if (s.holds === undefined || s.plan === true) return []
-    if (planHolds !== undefined && !planHolds.recommended && planHolds.rule === s.holds.rule) return [slots.analysisStyleBoth(s.holds.rule, s.holds.recommended ? 'recommended' : working ? 'working' : 'ring', spendPairOf(sides))]
-    return [slots.analysisStyleSide(s.title, s.holds.rule, s.holds.recommended ? 'recommended' : working ? 'working' : 'ring', s.meta.track)]
+    if (planHolds !== undefined && !planHolds.recommended && planHolds.rule === s.holds.rule) return [slots.analysisStyleBoth(s.holds.rule, s.holds.recommended ? 'recommended' : ring, spendPairOf(sides))]
+    return [slots.analysisStyleSide(s.title, s.holds.rule, s.holds.recommended ? 'recommended' : ring, s.meta.track)]
   })
 }
 
@@ -562,18 +588,16 @@ export const planAloneSplit = (sides: readonly ReadySide[], carries: boolean): {
  * side's rule). Undefined on every other pair, with one side, and where neither side's bundle holds a style. Every
  * composer that carries the comparing tabs' notes for two sides hands it to the frame as its `lead`.
  */
-export function ruleScopeLead(input: Pick<AnalysisInput, 'styleOnly' | 'styleAndOther' | 'working'>, sides: readonly ReadySide[]): string | undefined {
+export function ruleScopeLead(input: Pick<AnalysisInput, 'styleOnly' | 'styleAndOther' | 'ringsReadStyle'>, sides: readonly ReadySide[]): string | undefined {
   if (sides.length !== 2 || input.styleOnly !== null || input.styleAndOther !== true || !sides.some((s) => s.holds !== undefined)) return undefined
-  const working = input.working === true
   const [a, b] = sides as readonly [ReadySide, ReadySide]
-  // Where each side's reading is: the rings of the sides whose own run reads a rule; the left side on your plan's reading is
-  // named as the ring that reads your plan (its picker names the new what-if).
+  // Where each side's reading is: the rings of the sides whose own run reads a rule, on either route (S21); the left side on
+  // your plan's reading is named as the ring that reads your plan (its picker names the new what-if). Nowhere where no ring
+  // reads a style (S20).
   const read = sides.filter((s) => s.holds !== undefined)
   const place = (s: ReadySide): string => (s.id === 'alternative' && s.plan === true ? copy.probabilityRuleSideAsPlan : s.title)
-  const where: Parameters<typeof slots.analysisStylePair>[2] = working
-    ? read.some((s) => s.plan !== true)
-      ? { kind: 'working' }
-      : { kind: 'none' }
+  const where: Parameters<typeof slots.analysisStylePair>[2] = !input.ringsReadStyle
+    ? { kind: 'none' }
     : read.length === 2
       ? { kind: 'each' }
       : read.length === 1
@@ -583,7 +607,7 @@ export function ruleScopeLead(input: Pick<AnalysisInput, 'styleOnly' | 'styleAnd
 }
 
 /** {@link ruleScopeLead} as a view's optional `lead` field. */
-export const scopeLeadOf = (input: Pick<AnalysisInput, 'styleOnly' | 'styleAndOther' | 'working'>, sides: readonly ReadySide[]): { readonly lead?: string } => {
+export const scopeLeadOf = (input: Pick<AnalysisInput, 'styleOnly' | 'styleAndOther' | 'ringsReadStyle'>, sides: readonly ReadySide[]): { readonly lead?: string } => {
   const lead = ruleScopeLead(input, sides)
   return lead === undefined ? {} : { lead }
 }

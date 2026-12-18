@@ -110,7 +110,15 @@ describe('still working, the price is drawn right under the date it buys', () =>
     expect(price.compareDocumentPosition(group) & Node.DOCUMENT_POSITION_FOLLOWING, 'before the ring').toBeTruthy()
     expect(group.getAttribute('aria-describedby')?.split(' ')).toEqual([price.id, 'r13-caveat'])
     expect(document.querySelectorAll('[data-ring-basis], [data-ring-row], [data-ring-line], [data-ring-note]')).toHaveLength(0)
-    expect(document.querySelector('[data-rule-scope]')?.textContent).toBe('Every other figure on this page uses spending as entered, without Guardrails.')
+    // S13: the dials read the style's own rows too, and the fan names itself, so the page has no line on its figures.
+    expect(document.querySelector('[data-rule-scope]')).toBeNull()
+    // The style's lane has not landed (these lanes never answer): the dials wait, never the table's figures at 2035.
+    const dials = [...document.querySelectorAll('[data-stat]')].map((e) => e.textContent ?? '')
+    expect(dials).toHaveLength(2)
+    for (const d of dials) {
+      expect(d).toContain(copy.snapshotStatWaiting)
+      expect(d).not.toMatch(/~\d/)
+    }
   })
 
   it('Snapshot with no date: the count without the style under the ring, then the price, read out with it', () => {

@@ -214,7 +214,7 @@ Odds by stop year draws both curves where the answer reads the style while someo
 - **The price above the plot,** only where the lead carries none: "Stopping in 2036 comes with less spending: typically 82% of plan in 2053; about 84 in 100 have a year below plan."
 - **For the cold read:** whether the note naming the patterns is one line too many beside the legend; whether a price on a bar below the line reads as a lot for a year nobody would pick.
 
-**What U11's fix round settled (2026-12-18, b9-127; part B, `0477df95e`; part C, `26860d1db`)**
+**What U11's fix round settled (2026-12-18, b9-127; part B, `0477df95e`; part C, `26860d1db`; part D, `f1c4432b3`)**
 
 The cold read's chair (`b9-126-u11\chair-merged.md` in the session folders) ruled its BUILD list from the four clerk tables; part B built the rows that held the card and four speech rows. Where these and an older line of this file differ, these win. The four councils on the forks the chair could not settle are `docs/decisions/spending-rule-council-u11-read.md`: it amends S3 for the rival pair and U10's bars (council P), the crown's name and the label column (council N), the promise and the essentials-alone line (council E), and the rule charts' opening future (council G).
 
@@ -231,6 +231,10 @@ The cold read's chair (`b9-126-u11\chair-merged.md` in the session folders) rule
 - **Snapshot's dials (part C; amends U9's dial words):** "…if you stop in 2033 with your Guardrails, in the steady market"; all retired "Withdrawal rate this year, in the steady market"; a one-line definition of the steady market under the dials. Cash Flows' steady sentence: "One future, in a steady market, with stocks and bonds each at their own middle return every year."
 - **The survivor spending line and step-down (part C):** "…a month of spending on your own, without Guardrails (today: …)", once per page; the step-down gives both ends, "…steps down from about $3,460 to about $2,050 — as one…", from the run.
 - **The tray on a plan with no date (part C):** "In the year tables, its spending is without Guardrails."
+
+- **S16's bold line names its year (part D):** where every side's run stops work in one year, the year follows the basis: "With spending as entered and work stopping in 2035, your plan holds ~$960,000…"; on the essentials' track "On the essentials alone, with work stopping in 2033, your plan holds…". Its at-least share names its denominator: "Of the futures with at least one of you still living in 2049, at least 1 in 4 have nothing left invested."
+- **S14's floor note on the plain charts (part D):** one line where a style rides the essentials' track: "This chart draws your plan without Guardrails, on the essentials alone once work stops: the level your answer’s date is figured on." (with a full-budget date, "…once work stops in 2033.").
+- **The scope line with a real reason above it (part D):** on Stress Test, where "No bar here tests stopping at your date with your Guardrails." prints, and on Goals, the page ends "Every figure on this page uses spending as entered, without Guardrails." and nothing after it, as on Snapshot.
 
 ## The cold read owed before it is called done
 

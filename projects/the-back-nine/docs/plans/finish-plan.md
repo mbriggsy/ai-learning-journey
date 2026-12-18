@@ -21,7 +21,7 @@ Sizes are full-speed days, the pilot's guesses. A step that reaches double its s
 | Step | What | Size | Status |
 |---|---|---|---|
 | 1 | **Wrap up gap 9.** Build the last fix (B2) and its tests (part D), then the no-style proof, `pnpm build` and `pnpm verify:csp`. No rounds 2 and 3. | 1 day | **done 2026-12-18** (`71e8979b4`, `eef04ab22`) |
-| 2 | **Rewrite pass.** The screens print 901 different sentences on the plans read, and 270 run over 20 words. Those first, by the five word rules. | 1 to 2 days | written 2026-12-18 (`6b2499d25`, `a0dcd0633`); left: CI’s fit reading, a second read of the pages, one fresh reader |
+| 2 | **Rewrite pass.** The screens print 901 different sentences on the plans read, and 270 run over 20 words. Those first, by the five word rules. | 1 to 2 days | **done 2026-12-18** (`6b2499d25`, `a0dcd0633`, `f16c6be21`, `5a3d7b8d9`, `0da8f1d05`) |
 | 3 | **Briggsy's sit-down.** 30 minutes with his real numbers, nothing saved. The pilot writes down what looks wrong, confusing or missing, and checks that no year draws from a retirement account before 59½. | his 30 minutes | |
 | 4 | **2027 update.** From January 1: the yearly tax figures (the `annualRoll` tripwire reds that day), then the marketplace health insurance pass due by January 6. | 1 day | |
 | 5 | **Separate stop years and a smaller job.** The household says who works longer, for how many years, and what a smaller job pays. The date counts it. It can also say no retirement account is touched before 59½. Left blank, today's answer does not move. | 3 to 6 days | |

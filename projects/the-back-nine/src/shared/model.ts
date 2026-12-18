@@ -2016,6 +2016,11 @@ export interface RuleDeepestRanOut {
  *    share of 0.18). So where {@link SpendingRuleFacts.runOuts} is above 0, this count holds them, and the words that
  *    print it name the run-outs. Never `cutFutures`, which counts bound EVENTS. Off a limit it is at least the nearest
  *    rank (ties above it join): the tie's count form reads it.
+ *  - `futuresAtOrBelowBelowPlan`: of `futuresAtOrBelow`, the ones with a funded year a cent or more below the plan
+ *    (`SpendingRuleRead.yearBelowPlan`), so among the futures {@link SpendingRuleFacts.yearBelowPlanFutures} counts (the
+ *    first count's reach); never above either count. The run-outs `futuresAtOrBelow` holds include futures that ran out
+ *    without ever spending a funded year below the plan, so a sentence that names the futures at or below the level as
+ *    some of those with a year below the plan prints this count, never `futuresAtOrBelow`.
  *  - `atLimit`: what the representative's lowest year actually spent (`SpendingRuleRead.lowestAtLimit`): Floor and
  *    Ceiling's lower limit, the essentials, or neither.
  *  - `alone`: off a limit only, whether the representative's lowest year had one person living (set at fold time);
@@ -2034,6 +2039,7 @@ export interface RuleDeepestLevel {
   readonly ruleLiving: number
   readonly planLiving: number
   readonly futuresAtOrBelow: number
+  readonly futuresAtOrBelowBelowPlan: number
   readonly atLimit: 'lower' | 'essentials' | 'none'
   readonly alone: boolean | undefined
   readonly limit: RuleLimitsMet | undefined

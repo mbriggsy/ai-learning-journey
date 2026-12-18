@@ -406,13 +406,17 @@ describe('the price: one gate, one function', () => {
 
   it('“10 of them” only where the first count holds ten: run-outs fill the tenth on `healthss` at a 7% start (16 futures below the plan, 186 run out)', () => {
     const r = pairOf(STYLED_RETIRED.ceiling)
-    const facts = { ...r.facts, yearBelowPlanFutures: 16, runOuts: 186, deepest: { ratio: 0.9741593, year: 20, ruleLiving: 33_121, planLiving: 34_000, futuresAtOrBelow: 200, atLimit: 'none', alone: false, limit: undefined } as const }
+    // As that run reads it: of the 200 at or below, the 14 funded futures have a year below the plan, and none of the 186
+    // run-outs.
+    const facts = { ...r.facts, yearBelowPlanFutures: 16, runOuts: 186, deepest: { ratio: 0.9741593, year: 20, ruleLiving: 33_121, planLiving: 34_000, futuresAtOrBelow: 200, futuresAtOrBelowBelowPlan: 14, atLimit: 'none', alone: false, limit: undefined } as const }
     expect(stylePrice({ ...r, facts, dateGained: true }, r.draft, 'full')).toBe('The cost is less spending: about 1 in 100 have a year below your plan.')
   })
 
   it('a low year a hair under the plan is no level: the count of futures below it stands alone', () => {
     const r = pairOf(STYLED_RETIRED.sameUnderOne)
-    const facts = { ...r.facts, deepest: { ratio: 0.998, year: 20, ruleLiving: 55_389, planLiving: 55_500, futuresAtOrBelow: 200, atLimit: 'none', alone: false, limit: undefined } as const }
+    // By hand: the 200 at or below are the run's 120 run-outs and 80 funded futures; the funded ones and 15 of the run-outs
+    // (its own run's count) have a year below the plan, 95.
+    const facts = { ...r.facts, deepest: { ratio: 0.998, year: 20, ruleLiving: 55_389, planLiving: 55_500, futuresAtOrBelow: 200, futuresAtOrBelowBelowPlan: 95, atLimit: 'none', alone: false, limit: undefined } as const }
     expect(stylePrice({ ...r, facts, dateGained: false }, r.draft, 'full')).toBe('The cost is less spending: about 41 in 100 have a year below your plan.')
   })
 
@@ -425,7 +429,8 @@ describe('the price: one gate, one function', () => {
     // Every future below the plan: the part stands whole in its own words.
     expect(like({ yearBelowPlanFutures: 2_000, yearOnLimitFutures: 440, yearsOnLimitMedian: 9 })).toBe('The cost is less spending: every future has a year below your plan, about 22 in 100 fall to what has to hold, typically for 9 years.')
     // Under 1 in 100 at the essentials prints no count there: the low year as a part, where it is a level; else the count alone.
-    const level = { ratio: 0.72, year: 20, ruleLiving: 43_200, planLiving: 60_000, futuresAtOrBelow: 200, atLimit: 'none', alone: false, limit: undefined } as const
+    // By hand, the 200 at or below each with a year below the plan: every run-out on this run went below it first.
+    const level = { ratio: 0.72, year: 20, ruleLiving: 43_200, planLiving: 60_000, futuresAtOrBelow: 200, futuresAtOrBelowBelowPlan: 200, atLimit: 'none', alone: false, limit: undefined } as const
     expect(like({ yearBelowPlanFutures: 1_666, yearOnLimitFutures: 8, deepest: level })).toBe('The cost is less spending: about 83 in 100 have a year below your plan, 10 of them at 72% or less.')
     expect(like({ yearBelowPlanFutures: 1_666, yearOnLimitFutures: 0, deepest: { ranOut: true, limit: undefined } })).toBe('The cost is less spending: about 83 in 100 have a year below your plan.')
     for (const facts of [r.facts, { ...r.facts, yearOnLimitFutures: 0 }]) expect(['below-limit-part', 'below-low', 'below']).toContain(stylePriceForm(facts, r.draft, 'full', 'like-for-like').form)

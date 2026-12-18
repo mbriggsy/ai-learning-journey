@@ -2617,8 +2617,10 @@ describe('the reading, gathered future by future and reduced (KTD7)', () => {
       expect(fact2(b.f), `${runOuts} run-outs: every fact but fact 1, fact 4's share and fact 3's block`).toEqual(fact2(a.f))
     }
     // Fact 2 by hand. One run-out: the pick is the lowest funded future, at 70% in year 1 ($56,000 of $80,000), on no limit
-    // ($56,000 is above the $48,000 essentials), with everyone living; at or below it, the run-out and itself, 2.
-    expect(run(1, 'none').f.deepest).toEqual({ ratio: 0.7, year: 1, ruleLiving: 56_000, planLiving: 80_000, futuresAtOrBelow: 2, atLimit: 'none', alone: false, limit: undefined })
+    // ($56,000 is above the $48,000 essentials), with everyone living; at or below it, the run-out and itself, 2. Of those,
+    // with a funded year under the plan, itself alone, 1: the run-out's one funded year (year 0) spent the plan's $80,000,
+    // and its 80% came in its run-out year, which is never funded.
+    expect(run(1, 'none').f.deepest).toEqual({ ratio: 0.7, year: 1, ruleLiving: 56_000, planLiving: 80_000, futuresAtOrBelow: 2, futuresAtOrBelowBelowPlan: 1, atLimit: 'none', alone: false, limit: undefined })
     // Three run-outs: the pick is a run-out, so there is no level, and no year met a limit.
     expect(run(3, 'none').f.deepest).toEqual({ ranOut: true, limit: undefined })
   })

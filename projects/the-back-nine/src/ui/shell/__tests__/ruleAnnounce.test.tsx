@@ -60,7 +60,8 @@ const RULE: SpendingRuleSummary = {
     yearAbovePlanFutures: 340,
     yearsAbovePlanMedian: 10,
     limitsMet: undefined,
-    deepest: { ratio: 0.73, year: 27, ruleLiving: 43_000, planLiving: 60_000, futuresAtOrBelow: 200, atLimit: 'none', alone: false, limit: undefined },
+    // Every one of the 200 with a year below the plan: its run-outs each went below it first, as `budgetguardrails`' do.
+    deepest: { ratio: 0.73, year: 27, ruleLiving: 43_000, planLiving: 60_000, futuresAtOrBelow: 200, futuresAtOrBelowBelowPlan: 200, atLimit: 'none', alone: false, limit: undefined },
     runOuts: 170,
     runOutsPastCutAge: 170,
     afterDeathCutFutures: 50,
@@ -114,6 +115,8 @@ const PLAN_RULE: SpendingRuleSummary = {
       ruleLiving: 66_300,
       planLiving: 78_000,
       futuresAtOrBelow: 1125,
+      // Each with a year below the plan: its run-outs each went below it first, as `floorceiling`'s do.
+      futuresAtOrBelowBelowPlan: 1125,
       atLimit: 'lower',
       alone: undefined,
       limit: {

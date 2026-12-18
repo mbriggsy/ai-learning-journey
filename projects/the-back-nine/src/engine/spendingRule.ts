@@ -707,7 +707,9 @@ export type { SpendingRuleFacts } from '@shared/model'
  * (measured ruling 4, `SpendingRuleFacts.yearsOnLimitMedian`), as the typical count of funded years above the plan is over
  * the futures with one (council P's Q1, `SpendingRuleFacts.yearsAbovePlanMedian`). A future flagged on a limit with no count of years on one
  * throws: the fold writes the two together. So does a future flagged on a limit and not under its plan in any year
- * (`SpendingRuleFacts.yearBelowPlanFutures`, B-H5 of fix round 2): the words print that count as the larger one.
+ * (`SpendingRuleFacts.yearBelowPlanFutures`, B-H5 of fix round 2): the words print that count as the larger one. So does
+ * a 1-in-10 level whose count of futures with a year below the plan (`RuleDeepestLevel.futuresAtOrBelowBelowPlan`) is over
+ * either count it sits inside.
  */
 export function reduceRuleFacts(
   read: SpendingRuleRead,
@@ -837,9 +839,17 @@ export function reduceRuleFacts(
       const level = ratioOf(pick)
       // The council's item 3a: every future at or below the picked level, within the tolerance (a tie at a limit splits
       // by a float step), over all futures (the population the count's words name, insight 141): every future that ran
-      // out (each ranks below every funded level), and every funded future at or below the level.
+      // out (each ranks below every funded level), and every funded future at or below the level. Of those, the ones
+      // with a funded year below the plan (`yearBelowPlan`, the first count's reach): a run-out can join the count after
+      // spending at or above the plan in every funded year, so the two counts part wherever such a run-out falls in it.
       let futuresAtOrBelow = 0
-      for (let i = 0; i < futures; i++) if (ranOutAt(i) !== NEVER_DEPLETED || ratioOf(i) <= level + RULE_RATIO_TOLERANCE) futuresAtOrBelow++
+      let futuresAtOrBelowBelowPlan = 0
+      for (let i = 0; i < futures; i++) {
+        if (ranOutAt(i) !== NEVER_DEPLETED || ratioOf(i) <= level + RULE_RATIO_TOLERANCE) {
+          futuresAtOrBelow++
+          if (read.yearBelowPlan[i] === 1) futuresAtOrBelowBelowPlan++
+        }
+      }
       const rep = tieRepresentative(read, level, pick)
       const code = read.lowestAtLimit[rep]
       const atLimit = code === RULE_LIMIT.lower ? 'lower' : code === RULE_LIMIT.essentials ? 'essentials' : 'none'
@@ -849,11 +859,17 @@ export function reduceRuleFacts(
         ruleLiving: read.lowestRuleLiving[rep] ?? RULE_NO_VALUE,
         planLiving: read.lowestPlanLiving[rep] ?? RULE_NO_VALUE,
         futuresAtOrBelow,
+        futuresAtOrBelowBelowPlan,
         atLimit,
         alone: atLimit === 'none' ? read.lowestAlone[rep] === 1 : undefined,
         limit: atLimit === 'none' || !anyMet ? undefined : read.limitsMet,
       }
     }
+  }
+  // The level's futures with a year below the plan sit inside both counts by construction: a count over either would print
+  // a part larger than its whole, so it is a defect.
+  if (deepest !== undefined && deepest.ranOut !== true && (deepest.futuresAtOrBelowBelowPlan > deepest.futuresAtOrBelow || deepest.futuresAtOrBelowBelowPlan > belowPlan)) {
+    throw new Error(`[spendingRule] reduceRuleFacts: the 1-in-10 level's ${deepest.futuresAtOrBelowBelowPlan} futures with a year below the plan do not fit its ${deepest.futuresAtOrBelow} futures or the ${belowPlan} with a year below the plan — a defect`)
   }
   const metKinds = new Set([read.limitsMet.couple?.kind, read.limitsMet.alone?.kind].filter((k) => k !== undefined))
   const limitsMet = metKinds.size === 0 ? undefined : metKinds.size === 1 && !metKinds.has('both') ? [...metKinds][0] : 'both'

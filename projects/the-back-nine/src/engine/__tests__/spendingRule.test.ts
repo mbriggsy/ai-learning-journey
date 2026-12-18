@@ -2212,9 +2212,9 @@ describe('the reading, reduced to the four facts (R13, R14; KTD7)', () => {
     expect(reduceRuleFacts(read(), [60], ENTERED).deepest).toEqual({ ranOut: true, limit: G_MET })
     // The same five with every future funded: the tenth percentile, nearest rank, is the lowest one: future 1 at 0.62,
     // $49,600 against $80,000. That year stood at its essentials (the reading's flag), so the caption council's facts ride
-    // with it: one future at or below 0.62 (itself), no one-person flag on a limit, and what the counted years met in each
-    // base (pass 3c, the reading's run-level figures): Guardrails' essentials, $49,600 of $80,000 together and $37,200 of
-    // $60,000 for one; no lower limit.
+    // with it: one future at or below 0.62 (itself, with a funded year under the plan: `yearBelowPlan` 1), no one-person
+    // flag on a limit, and what the counted years met in each base (pass 3c, the reading's run-level figures): Guardrails'
+    // essentials, $49,600 of $80,000 together and $37,200 of $60,000 for one; no lower limit.
     const funded = read({ depletionYears: [NEVER_DEPLETED, NEVER_DEPLETED, NEVER_DEPLETED, NEVER_DEPLETED, NEVER_DEPLETED] })
     expect(reduceRuleFacts(funded, [60], ENTERED).deepest).toEqual({
       ratio: 0.62,
@@ -2222,6 +2222,7 @@ describe('the reading, reduced to the four facts (R13, R14; KTD7)', () => {
       ruleLiving: 49_600,
       planLiving: 80_000,
       futuresAtOrBelow: 1,
+      futuresAtOrBelowBelowPlan: 1,
       atLimit: 'essentials',
       alone: undefined,
       limit: {
@@ -2245,13 +2246,15 @@ describe('the reading, reduced to the four facts (R13, R14; KTD7)', () => {
       yearBelowPlan: many([1, 1, 0]),
       ranOutPastCutAge: many([0]),
     })
-    // Off a limit: futures at or below 0.7 are the two cut ones; the picked year had one person living.
+    // Off a limit: futures at or below 0.7 are the two cut ones, each with a year under the plan; the picked year had one
+    // person living.
     expect(reduceRuleFacts(twenty, [60], many([NEVER_DEPLETED])).deepest).toEqual({
       ratio: 0.7,
       year: 14,
       ruleLiving: 56_000,
       planLiving: 80_000,
       futuresAtOrBelow: 2,
+      futuresAtOrBelowBelowPlan: 2,
       atLimit: 'none',
       alone: true,
       limit: undefined,
@@ -2311,6 +2314,24 @@ describe('the reading, reduced to the four facts (R13, R14; KTD7)', () => {
       expect([d.ratio, d.futuresAtOrBelow, d.ruleLiving]).toEqual([0.7, 2, 56_000])
       // Without the run-out the rank-2 future is 0.75: the run-out moved the pick down a rank, never up.
       expect(lvl(reduceRuleFacts(twenty(RATIOS, N20), [60], N20)).ratio).toBe(0.75)
+    })
+
+    it('of the futures at or below the level, the ones with a funded year under the plan: a run-out that never went under it joins the first count and never the second', () => {
+      // Thirty futures, so the pick is the third in rank (⌈30 ÷ 10⌉ = 3). Future 0 runs out in year 20 after a funded year
+      // at 95% of the plan (`yearBelowPlan` 1); future 1 runs out in year 25 having never spent a funded year under it
+      // (its lowest ratio 1, `yearBelowPlan` 0). Both rank first, run-outs earliest first, so rank 3 is the lowest funded
+      // future: futures 2 and 3 at 70%, future 2 by index. Futures 4 and 5 (80% and 90%) sit above the level.
+      const n30 = Array.from({ length: 30 }, () => NEVER_DEPLETED)
+      const ratios = [0.95, 1, 0.7, 0.7, 0.8, 0.9, ...n30.slice(6).map(() => 1)]
+      const r = twenty(ratios, [20, 25, ...n30.slice(2)])
+      expect(r.yearBelowPlan.slice(0, 7), '[test setup] under the plan: futures 0, 2, 3, 4 and 5').toEqual([1, 0, 1, 1, 1, 1, 0])
+      const f = reduceRuleFacts(r, [60], n30)
+      const d = lvl(f)
+      // At or below 70%: both run-outs (each ranks below every funded level) and futures 2 and 3, 4. Of those, a funded
+      // year under the plan: future 0, and futures 2 and 3, 3. Never future 1, the run-out that stayed at its plan.
+      expect([d.ratio, d.futuresAtOrBelow, d.futuresAtOrBelowBelowPlan]).toEqual([0.7, 4, 3])
+      // Inside both counts it sits in: the 4 at or below, and the 5 futures with a year under the plan.
+      expect(f.yearBelowPlanFutures).toBe(5)
     })
 
     it('two run-outs of twenty: the pick ran out, so there is no level; the funded years’ limits ride along only where some funded year met one', () => {

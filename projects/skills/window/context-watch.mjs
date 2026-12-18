@@ -15,7 +15,7 @@
 // own line in front of Claude (additionalContext, which rides with that very
 // request) and on Briggsy's screen (systemMessage).
 //
-// Lines: WARN, NO_FANOUT and WRAP from core.mjs, then every 10 points past the
+// Lines: EARLY, WARN, NO_FANOUT and WRAP from core.mjs, then every 10 points past the
 // wrap line (70, 80, 90), because the unnoticed overruns ran to 78-84%.
 //
 // Judged one step ahead. The newest usage in the transcript is the input of
@@ -72,9 +72,9 @@
 
 import { readFileSync, writeFileSync, mkdirSync, openSync, readSync, fstatSync, closeSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { WARN, NO_FANOUT, WRAP, pctOf, contextLine, liveTotal, readLatest, TEST_LABEL } from "./core.mjs";
+import { EARLY, WARN, NO_FANOUT, WRAP, pctOf, contextLine, liveTotal, readLatest, TEST_LABEL } from "./core.mjs";
 
-const LINES = [WARN, NO_FANOUT, WRAP, WRAP + 10, WRAP + 20, WRAP + 30];
+const LINES = [EARLY, WARN, NO_FANOUT, WRAP, WRAP + 10, WRAP + 20, WRAP + 30];
 const EVENTS = new Set(["PostToolBatch", "UserPromptSubmit"]);
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const MARK = "Context watch (the window-law hook";

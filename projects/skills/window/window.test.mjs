@@ -10,7 +10,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, appendFileSync, ex
 import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { WARN, NO_FANOUT, WRAP, contextLine, pctOf, liveTotal, readLatest, TEST_LABEL } from "./core.mjs";
+import { EARLY, WARN, NO_FANOUT, WRAP, contextLine, pctOf, liveTotal, readLatest, TEST_LABEL } from "./core.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const HOOK = join(here, "context-watch.mjs");
@@ -78,6 +78,18 @@ function deliver(s, r) {
 const stateOf = (s) => (existsSync(s.state) ? JSON.parse(readFileSync(s.state, "utf8")) : undefined);
 
 // ---------------------------------------------------------------- core.mjs
+
+test("the reading check: 20%, spoken once, before the law's lines", () => {
+  assert.equal(EARLY, 20);
+  assert.match(contextLine(200_000), /= 20\.0% — past 20% — if nothing is edited yet, stop reading and send a helper for a map; 40\.0% to the 60% wrap line$/);
+  assert.match(contextLine(199_000), /= 19\.9% — plenty of room$/);
+  const s = session([call(200_000)]);
+  const r = hook(s);
+  assert.ok(r.json.hookSpecificOutput.additionalContext.includes("first reading past the 20% line"));
+  deliver(s, r);
+  assert.equal(hook(s).out, "");
+  assert.equal(stateOf(s).line, 20);
+});
 
 test("the law: 40 / 50 / 60, judged on the printed percent", () => {
   assert.deepEqual([WARN, NO_FANOUT, WRAP], [40, 50, 60]);
@@ -190,7 +202,7 @@ test("window.mjs live: two ids that disagree fail loudly; no id at all is labele
 // ------------------------------------------------------ context-watch.mjs
 
 test("hook: silent below the first line", () => {
-  const s = session([call(300_000)]);
+  const s = session([call(190_000)]); // 19.5% with the slack
   const r = hook(s);
   assert.equal(r.code, 0);
   assert.equal(r.out, "");
@@ -302,7 +314,7 @@ test("hook: a PDF counts 3,000 tokens a page, counted from the file, not its bas
       "latin1",
     ).toString("base64");
   const doc = (data) => [{ type: "text", text: "PDF file read" }, { type: "document", source: { type: "base64", media_type: "application/pdf", data } }];
-  const s = session([call(300_000, { tools: ["toolu_pdf"] })]);
+  const s = session([call(150_000, { tools: ["toolu_pdf"] })]);
   const r = hook(s, { calls: [{ tool_name: "Read", tool_use_id: "toolu_pdf", tool_response: doc(pdf(4)) }] });
   assert.equal(r.out, "", "a 1 MB, 4-page PDF is about 12,000 tokens, not 400,000");
   const t2 = session([call(380_000, { tools: ["toolu_pdf2"] })]);

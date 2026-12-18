@@ -3,7 +3,7 @@
 The mechanical traps that keep costing hours: tool quirks, harness traps, process traps. They are grouped by the area
 they bite, so a session about to touch an area reads that one section first. Engineering lessons live in
 [`insights/`](insights/) (one file per lesson, surfaced by `/brief`); a landmine that teaches a general lesson also goes
-on `TODO.md`'s `## Distill candidates` list, so `/distill` can write it up.
+on [`distill-candidates.md`](distill-candidates.md), so `/distill` can write it up.
 
 **How entries come and go.** A session that hits a new trap files it here, under the area it bites, never under the
 session that found it, except a trap that bites the next step, which the newest close block names until the next close
@@ -922,10 +922,6 @@ said squeaky clears `temp/` UNCONDITIONALLY; its step 4 now deletes only the clo
   far bare token by content after each run.
 - **(b9-1, 11-22; moved from TODO.md's review's gates, step 3) The re-anchor procedure for a commit that moves cited lines:** `pnpm doc:reanchor <base>` dry into a file, every move checked by CONTENT with `node scripts/check-reanchor-moves.mjs <dry file> <base>` from the project dir, BEFORE the apply (b9-2's, replacing the Dell's classifier: HEAD's line at the old number must equal the tree's at the new; a range spanning edited code and every SKIPPED line are checked by hand, and the REVIEW lines read one by one), then `--apply` once; refuse the moves of the quoted examples in `docs/landmines.md` (the "two new register entries shifted `docs/backlog.md:2284`…" lines) and in this bullet, by putting those lines back as HEAD has them (since 2026-12-15 the tool itself never scans `docs/council-log.md`, `e2e/held/fit-24px-measurements.md` or insight 136, `FROZEN_FILE` in `scripts/reanchor-citations.mjs`: until then they were restored by hand after the apply, and the seven commits of gap 9’s U11 fix round ran a bare `--apply` with no restores and rewrote 13 of their numbers, put back by `76f20a3fd`; a commit that adds a council-log row types its new citations right, since no later run moves them); then the positional pair-check, `node scripts/check-citation-pairs.mjs <base> <each moved code file>`, every line it prints judged (a frozen record stays; a missed bare token is fixed by content). The tool reads only files inside the project: a cited file outside it (`.github/workflows/verify-the-back-nine.yml`) is re-pointed by hand, by content (b9-1 met five).
 
-- **(b9-6, 11-21) TODO.md's start-of-file section runs at its 60,000-character cap** (59,993 at b9-5's close): a line added
-  above the first `## ` heading reds `verify:doc-stats`'s TODO arm AND its unit twin (`verify-doc-stats.test.ts`, "the REAL
-  TODO.md holds the shape"), so the full suite reds too. Pay for an addition in the same edit by moving a finished record
-  out (git holds it), never by cutting a live prescription; measure with the arm before the CI list, not after.
 - **(b9-6, 11-20) `pnpm doc:reanchor` moves frozen records unless they are restored or marked**: in four runs of the
   composites build it moved the held quote `e2e/held/fit-24px-measurements.md` and walked insight 136's two named
   historical citations (across sessions, `devSeeds.ts` 1079 → 1115 and `vertical-fit.spec.ts` 396-406 → 424-434) while

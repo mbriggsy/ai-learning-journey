@@ -12,6 +12,7 @@ import { openSync, readSync, fstatSync, closeSync } from "node:fs";
 // held). THIS FILE IS THE SINGLE SOURCE of the three numbers; every doc that
 // states them cites these constants. A law change edits here first, then
 // greps every method file for the OLD value.
+export const EARLY = 20; // the reading check (2026-12-18): a session that has edited nothing by here is reading too much
 export const WARN = 40; // say so out loud; shape the remaining work toward a clean milestone
 export const NO_FANOUT = 50; // no new fan-outs that cannot finish inside the remaining budget
 export const WRAP = 60; // wrap to a milestone, write the TODO, start a fresh terminal
@@ -31,6 +32,7 @@ export function headroomRead(pct) {
   if (pct >= WRAP) return `past the ${WRAP}% wrap line — wrap up with /squeaky-clean, which hands off to the next session in the chain (none live: start a fresh terminal)`;
   if (pct >= NO_FANOUT) return `past ${NO_FANOUT}% — no new fan-outs; ${toWrap}`;
   if (pct >= WARN) return `past the ${WARN}% warn line — steer toward a clean milestone; ${toWrap}`;
+  if (pct >= EARLY) return `past ${EARLY}% — if nothing is edited yet, stop reading and send a helper for a map; ${toWrap}`;
   return "plenty of room";
 }
 

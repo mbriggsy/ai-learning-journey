@@ -9,7 +9,12 @@ description: "Invoke to surface documented gotchas, root causes, and lessons
   defining signal: context-gathering BEFORE work, not performing work. Does
   NOT trigger when the user is asking you to actually perform the task (write
   code, build a feature, fix a bug, create docs) rather than first gathering
-  context."
+  context. Runs in its own helper's window and returns only the brief, so ALWAYS
+  pass the topic as arguments: it cannot see the conversation."
+context: fork
+background: false
+model: opus
+effort: high
 argument-hint: "[topic: the component, file, phase, or failure you're about to work on]"
 ---
 
@@ -21,7 +26,7 @@ Find the few documented lessons that bear on ONE topic, read them in full, check
 
 $ARGUMENTS
 
-If the Topic line above is empty, the topic is what the user said they are about to work on in this conversation: the component, file, phase, subsystem, or failure they named. If the conversation names nothing, ask one short question ("Brief on what?") rather than briefing on everything.
+You are a helper started for this one brief, and you can't see the conversation that asked for it (since 2026-12-18: five lessons read in full cost the main window about 20K tokens). If the Topic line above is empty, reply only "Brief on what? Pass the topic as arguments." rather than briefing on everything.
 
 ## Corpus card
 
@@ -50,7 +55,7 @@ Search with the Grep tool: case-insensitive, `files_with_matches`, path `docs/in
    - `CONFLICTS`: today's code or a later insight contradicts it. Say which is right. Present evidence outranks a past lesson.
    - `NO CODE CLAIM`: a process lesson with nothing to check.
 
-   When a `MOVED` or `CONFLICTS` lesson is the stale side, correct it before you write the brief, so the next brief doesn't trip on it again. Under the paragraph that holds the stale claim, add one note: `> **Out of date (corrected YYYY-MM-DD):** <what changed, and when, if you know>. The current <thing> lives in <file and symbol, or insight NNN>.` Point there, and never copy today's value into the lesson: a copied value goes stale the same way. Leave the stale sentence itself as it is; a lesson whose note points at a home that still holds is `CURRENT`. Leave the lesson alone, and say why under Before you start, when the code is the wrong side (it broke what the lesson guards), when you can't tell which side is right, or when `git diff HEAD -- <path>` shows any change to it (another session is working in that lesson). Otherwise commit that file alone: `git commit -m "<message>" -- <path>`. A helper agent (one another session started) edits nothing here: it names each correction in its report to the session that started it.
+   When a `MOVED` or `CONFLICTS` lesson is the stale side, correct it before you write the brief, so the next brief doesn't trip on it again. Under the paragraph that holds the stale claim, add one note: `> **Out of date (corrected YYYY-MM-DD):** <what changed, and when, if you know>. The current <thing> lives in <file and symbol, or insight NNN>.` Point there, and never copy today's value into the lesson: a copied value goes stale the same way. Leave the stale sentence itself as it is; a lesson whose note points at a home that still holds is `CURRENT`. Leave the lesson alone, and say why under Before you start, when the code is the wrong side (it broke what the lesson guards), when you can't tell which side is right, or when `git diff HEAD -- <path>` shows any change to it (another session is working in that lesson). Otherwise commit that file alone: `git commit -m "<message>" -- <path>`. Started by another helper, edit nothing here: name each correction in your report instead.
 6. **Write the brief** in the format below. Distill each lesson; never paste insight text.
 
 ## Output

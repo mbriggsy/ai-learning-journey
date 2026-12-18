@@ -492,12 +492,15 @@ export const TODO_SURFACE = 'TODO.md'
 export const START_HERE_MAX = 1500
 
 /** Everything above the first `## ` heading outside a fence is what a session reads at start: the header,
- *  START HERE, the live item's prescription, the close block and the ranked queue. 46,637 characters after
- *  the 2026-11-09 cleanup and its review's fix round (118,471 at `ec3514a7`, just before it); the cap leaves
- *  room for a larger prescription. The arm requires START HERE, the close block and its LANDMINES above that
+ *  START HERE and the close block. The 60,000 it was capped at from 2026-11-09 let the ranked queue ride in it; that
+ *  queue moved to docs/after-version-1.md on 2026-12-18, and the cap came down with it. The arm requires START HERE, the close block and its LANDMINES above that
  *  heading; text after them (the ranked D7 queue and the standing pointers) stays capped only while no `## `
  *  heading is put above it. */
-export const TODO_HEAD_MAX = 60_000
+export const TODO_HEAD_MAX = 12_000
+
+/** The WHOLE file. Measured 2026-12-18: b9-135 read 113,000 characters of a 150,000-character TODO at its start, about 50,000
+ *  tokens, to use 9,500 of them, because the head cap above never saw what sat below the first `## `. */
+export const TODO_FILE_MAX = 25_000
 
 export const DISTILL_HEADING = '## Distill candidates'
 
@@ -598,6 +601,11 @@ export function checkTodoShape(content: string): string[] {
   // Each line before the heading plus its "\n": the same span as the text before the heading's first character.
   const headEnd = firstH2 === -1 ? body.length : lines.slice(0, firstH2).reduce((n, l) => n + l.length + 1, 0)
   const head = body.slice(0, headEnd)
+  if (body.length > TODO_FILE_MAX) {
+    problems.push(
+      `the whole file runs ${body.length} characters (cap ${TODO_FILE_MAX}): a session reads all of it at start, so move what is not next to docs/after-version-1.md, docs/distill-candidates.md or docs/driving-the-app.md`,
+    )
+  }
   if (head.length > TODO_HEAD_MAX) {
     problems.push(
       `the start-of-file section (above the first "## " heading) runs ${head.length} characters (cap ${TODO_HEAD_MAX}): move finished phases, records and landmines out; never cut a live prescription to fit`,

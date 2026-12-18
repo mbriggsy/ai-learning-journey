@@ -21,7 +21,8 @@ The tail is a tiered read against the standing window law — a 40% warn line, a
 
 | Usage | Read |
 |---|---|
-| under 40% | `plenty of room` |
+| under 20% | `plenty of room` |
+| 20–40% | `past 20% — if nothing is edited yet, stop reading and send a helper for a map; N% to the 60% wrap line` |
 | 40–50% | `past the 40% warn line — steer toward a clean milestone; N% to the 60% wrap line` |
 | 50–60% | `past 50% — no new fan-outs; N% to the 60% wrap line` |
 | 60%+ | `past the 60% wrap line — wrap up with /squeaky-clean, which hands off to the next session in the chain (none live: start a fresh terminal)` |
@@ -83,7 +84,7 @@ Each time, it estimates how full the **next** request will be. The first time th
 
 | The next request crosses | What happens |
 |---|---|
-| 40%, 50%, 60% | the line, once per session per line |
+| 20%, 40%, 50%, 60% | the line, once per session per line |
 | 70%, 80%, 90% | the line again (it reads `past the 60% wrap line`), because the unnoticed overruns ran to 78–84% |
 | several lines in one step | one announcement, for the highest line reached |
 | a compaction | the watch resets: no number right after it, then each line announces again as the session climbs back |

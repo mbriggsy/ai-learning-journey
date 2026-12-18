@@ -26,6 +26,12 @@ Discovered through testing. The first was filed as [anthropics/claude-code#42250
 
 ## The Hooks
 
+### read-guard.mjs
+
+PreToolUse on `Read`. Refuses a Read over 20,000 characters of a text file in the main window, and says to open a line range or send
+a helper. Never blocks a helper's own reads, images, PDFs, or a Read with `allow_large: true`. A failure lets the Read through. Why:
+on 2026-12-18 a session had used 43% of its window before its first edit, nearly all of it reading.
+
 ### block-webfetch.sh
 
 | | |

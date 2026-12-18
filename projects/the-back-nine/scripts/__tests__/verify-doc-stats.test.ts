@@ -25,6 +25,7 @@ import {
   checkTodoShape,
   TODO_SURFACE,
   START_HERE_MAX,
+  TODO_FILE_MAX,
   TODO_HEAD_MAX,
   DISTILL_HEADING,
 } from '../verify-doc-stats'
@@ -511,6 +512,14 @@ describe('checkTodoShape — TODO.md stays a queue a session can read at every s
     expect(p[0]).toMatch(/never cut a live prescription/)
     // The same text below the first "## " heading is outside the read-at-start section.
     expect(checkTodoShape(ok() + '\n' + big + '\n')).toEqual([])
+  })
+
+  it('caps the whole file too, below the first "## " included: exactly at TODO_FILE_MAX passes, one more is flagged', () => {
+    const atCap = ok().padEnd(TODO_FILE_MAX, 'y')
+    expect(checkTodoShape(atCap)).toEqual([])
+    const over = checkTodoShape(atCap + 'y')
+    expect(over).toHaveLength(1)
+    expect(over[0]).toMatch(/the whole file runs 25001 characters/)
   })
 
   it('holds the start-of-file cap at exactly TODO_HEAD_MAX characters, and flags one more', () => {

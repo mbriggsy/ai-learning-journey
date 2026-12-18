@@ -15,7 +15,10 @@ This folder is the project's documentation. For the overview — what The Back N
 | Where the build stands — the four acts and the per-unit status table | [roadmap.md](roadmap.md) |
 | **What is being built now**: nine steps to version 1 | [plans/finish-plan.md](plans/finish-plan.md) |
 | The mandate since 2026-11-22: RightCapital's features against B9's, and the gaps in his order | [plans/rightcapital-map.md](plans/rightcapital-map.md) |
-| Everything still open — the full tiered register behind `TODO.md`'s ranked queue | [backlog.md](backlog.md) |
+| Everything still open — the full tiered register | [backlog.md](backlog.md) |
+| The ranked queue that waits until after version 1 | [after-version-1.md](after-version-1.md) |
+| Driving the app, the review's gates and the standing cadences | [driving-the-app.md](driving-the-app.md) |
+| Lessons owed to `/distill` | [distill-candidates.md](distill-candidates.md) |
 | How the engine works, and the invariants nobody may break | [architecture.md](architecture.md) |
 | The per-act build plans | [plans/1-engine.md](plans/1-engine.md) · [2-first-answer.md](plans/2-first-answer.md) · [3-controls.md](plans/3-controls.md) · [4-recommendation.md](plans/4-recommendation.md) — and the per-unit **build specs** (the executable shape of U7's survivor readout, U13–U17 and the later engine units, most of them council-ratified; the index says where the other units' shapes live) in [plans/features/](plans/features/README.md) |
 | A specific capability's design + decisions | Social Security: [decisions/ss-computation.md](decisions/ss-computation.md) · Other income (R40): [decisions/other-income-r40.md](decisions/other-income-r40.md) · Portfolio holdings: [decisions/portfolio-holdings.md](decisions/portfolio-holdings.md) — each capability's *build* narrative lives in [plans/1-engine.md](plans/1-engine.md) / [2-first-answer.md](plans/2-first-answer.md) |

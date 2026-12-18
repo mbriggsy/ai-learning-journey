@@ -3052,7 +3052,9 @@ function pageWords(key: string): ((screen: string, dir: string) => void) | null 
     comparisons: tab,
     'analysis-savings': tab,
     'retirement-details': tab,
-    'stress-test': [scopePlanLine(rule)],
+    // Still working where the style puts the answer's date elsewhere, the page's own line says no bar tests your date with
+    // your style, so R23's line is its scope alone; elsewhere its reason too. The words both forms open on.
+    'stress-test': [retired ? scopePlanLine(rule) : slots.ruleScopePlanAlone(rule, 'full').slice(0, -1)],
     // A household that already claims sees the settled view, whose figures are benefits no rule moves: no line there
     // (U10's walk, D-W5), its first line instead.
     'social-security': claimStrategies(DEV_SEEDS[key as keyof typeof DEV_SEEDS]).kind === 'all-claimed' ? [copy.claimsNoChoiceLeft] : [scopePlanLine(rule)],

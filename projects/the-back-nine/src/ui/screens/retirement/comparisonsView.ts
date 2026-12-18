@@ -315,7 +315,11 @@ export function comparisonsView(input: AnalysisInput & { readonly chart: Compari
     // picker's capital there, since "recommended has" reads as a verb.
     const basis = opensOnBasis(input, sides)
     const opened = (s: ReadySide): string => (basis && s.holds?.recommended !== true ? s.mid : s.title)
-    const based = (sentence: string): string => (basis ? slots.cmpSpending(cmp.meta.track, sentence) : sentence)
+    // The stop year beside the basis, where every side's run stops in the one year the plan's style moved off the answer's
+    // date (a stop-year lever's side carries no `enteredStop`, so a pair with one names no year here: its notes name each).
+    const stops = new Set(sides.map((s) => (s.meta.enteredStop === undefined ? undefined : s.meta.stopYear)))
+    const stopYear = stops.size === 1 ? ([...stops][0] ?? null) : null
+    const based = (sentence: string): string => (basis ? slots.cmpSpending(cmp.meta.track, sentence, stopYear) : sentence)
     // Your plan alone, run out at its last year: its close there is no balance, so the sentence says the money ran out,
     // never "holds ~$0" (as its line's end says).
     const metric = single
@@ -547,7 +551,7 @@ export function steadyBesideMiddle(
   // Where the tenth is $0, the highest of the fan's percentiles at $0 that year (U10's second read, D-H3): "at least 1 in
   // 10" understated a year whose 25th was $0 too.
   const atZero = at.p50 <= 0 ? 'half' : at.p25 <= 0 ? '1 in 4' : '1 in 10'
-  const low = dir === 'more' && notFloor ? slots.cmpSteadyLow(year, at.p10 <= 0 ? null : formatDeltaDollar(Math.max(at.p10, 10_000)), ranOut, atZero, rule, both) : undefined
+  const low = dir === 'more' && notFloor ? slots.cmpSteadyLow(year, plan.meta.people.length > 1, at.p10 <= 0 ? null : formatDeltaDollar(Math.max(at.p10, 10_000)), ranOut, atZero, rule, both) : undefined
   return { line: slots.cmpSteadyMiddle(year, fig, dir), dir, notFloor, ...(low !== undefined ? { low } : {}) }
 }
 

@@ -8,7 +8,7 @@ import { DATE_OFFSET_WINDOW_TOP } from '@engine/dateSearch'
 import { floorCeilingAtDefaults, guardrailsAtDefaults } from '@intake/spendingRuleDefaults'
 import { slots } from '../copy'
 import { DEV_SEEDS } from '../devSeeds'
-import { cashFlowsRuleScope, planRuleScope, snapshotRuleScope, strategiesRuleScope } from '../ruleScope'
+import { cashFlowsRuleScope, planRuleScope, planRuleScopeAlone, snapshotRuleScope, strategiesRuleScope } from '../ruleScope'
 import { bundleRuleName, planRuleName, styleName, styleOfBundle } from '../spendingStyleName'
 import { STYLED_ENTERED, STYLED_RETIRED, STYLED_WORKING } from './styledAnswers'
 
@@ -225,8 +225,10 @@ describe('Gap 9’s U9: R23’s line for each host (ruleScope)', () => {
     expect(cashFlowsRuleScope(a, { kind: 'paired', bundle: [styleLever(G)], whatIfName: 'new what-if', styleOnly: false, recommended: false })).toBe(
       `Both sides of this table are drawn on the essentials alone, without Guardrails, ${TABLE_G} ${WHERE_G}`,
     )
-    // Blueprint prints the date line and no run's figure, and that line reads the full spending.
-    expect(planRuleScope(a, true, true)).toBe(`Every figure on this page uses spending as entered, without Guardrails, ${WHY_G} ${WHERE_G}`)
+    // Blueprint prints the date line and no run's figure, and that line reads the full spending. The date line above says
+    // the style has no date (or isn't worked out), the real reason, so the line is the scope alone, nothing after it.
+    expect(planRuleScopeAlone(a, true)).toBe('Every figure on this page uses spending as entered, without Guardrails.')
+    expect(planRuleScopeAlone(a)).toBe('Every figure on this page is without Guardrails.')
     // A band on the full spending keeps today's words.
     expect(planRuleScope(answer('lifestyle'))).toBe(`Every figure on this page uses spending as entered, without Guardrails, ${WHY_G} ${WHERE_G}`)
     // And with no style, no line.

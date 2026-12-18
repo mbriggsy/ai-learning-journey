@@ -27,7 +27,7 @@ import type { LedgerYearRow } from '@shared/model'
 import { planClockAnchor } from '../bandAnnotations'
 import { workingPrice } from '../headlineWords'
 import { futuresOf } from '../ruleFigures'
-import { cashFlowsRuleScope, planRuleScope, snapshotRuleScope } from '../ruleScope'
+import { cashFlowsRuleScope, planRuleScope, planRuleScopeAlone, snapshotRuleScope } from '../ruleScope'
 import { snapshotView } from '../screens/dashboard/snapshotView'
 import { blueprintView } from '../screens/profile/blueprintView'
 import { cashFlowsView } from '../screens/retirement/cashFlowsView'
@@ -126,7 +126,7 @@ function workingHosts(given: ModelAnswer) {
   const year = draft.startCalendarYear
   const reading = hostReadingFor(answer)
   // Goals' stop tiles: the first working person's carries the price, the second's never repeats it.
-  const goals = blueprintView({ draft, tab: 'goals', readOnly: false, agedBalancesYear: undefined, answer, refiguring: false, anchor: planClockAnchor(year, year), ruleClause: planRuleScope(answer, true, true) })
+  const goals = blueprintView({ draft, tab: 'goals', readOnly: false, agedBalancesYear: undefined, answer, refiguring: false, anchor: planClockAnchor(year, year), ruleClause: planRuleScopeAlone(answer, true) })
   const tiles = goals.body.kind === 'goals' ? [...goals.body.groups.flatMap((g) => g.tiles), ...(goals.body.after?.groups.flatMap((g) => g.tiles) ?? [])] : []
   const stopTiles = draft.people.flatMap((p, i) => (p.workStatus === 'working' ? tiles.filter((t) => t.id === `retirement-${i}`) : []))
   // Health Care: the style's lane's steady rows, as the shell hands them over while the answer reads the style.
@@ -388,7 +388,7 @@ const column = (v: ReturnType<typeof probability>): readonly string[] => {
 }
 const SAME = 'No changes yet: this side reads your plan as it stands.'
 const NO_STATE_TAX = 'State income tax isn’t priced yet. In a taxing state, that’s a real yearly bill.'
-const EXTRA_COVERAGE = 'Extra coverage here is a typical figure — about $244 a month each, not your bills; real costs run higher or lower, including next to nothing on many Medicare Advantage plans.'
+const EXTRA_COVERAGE = 'Medicare’s extra coverage is a typical figure — about $244 a month each, not your bills; real costs run higher or lower, including next to nothing on many Medicare Advantage plans.'
 const GONE = 'Once a future’s money is gone, it spends only what’s left of your income.'
 const FACTS_AT = 'Four facts under the rings, one for when one of you is on your own.'
 

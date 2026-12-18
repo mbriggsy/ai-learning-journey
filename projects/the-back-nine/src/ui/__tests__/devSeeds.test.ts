@@ -484,7 +484,7 @@ describe("the widest plants (the frames-outside plan's U1)", () => {
       const note = composeMedicareExtrasTypicalNote(medicareExtrasDisclosureView(d))
       const figure = /about \$([\d,]+) a month/.exec(note ?? '')?.[1]
       expect(figure, `${key}: the typical figure`).toBeDefined()
-      expect(note, `${key}: the one-person sentence`).toBe(slots.medicareExtrasTypicalOne(name, figure!))
+      expect(note, `${key}: the one-person sentence`).toBe(slots.medicareExtrasTypicalOne(name, figure!, false))
     }
   })
 })

@@ -211,6 +211,9 @@ export interface StressViewInput {
   /** R23's line (gap 9's U9), where the plan holds a spending style: every bar is read with spending as entered (a count
    *  under a rule may not show without its four facts, which do not fit under each bar). Null or absent with none. */
   readonly ruleClause?: string | null
+  /** The same line's scope alone, nothing after it (`planRuleScopeAlone`): the page prints it in R23's line's place where
+   *  its own line says no bar tests your date with your style, the real reason. Null or absent with no style. */
+  readonly ruleScopeAlone?: string | null
 }
 
 export type StressPageView =
@@ -329,18 +332,32 @@ export function stressView(input: StressViewInput): StressPageView {
     })
   }
   const readsAt: string[] = []
+  /** The page says no bar tests your date with your style (the style's date is another year than the bars'). */
+  let noBarAtDate = false
   if (plan.kind === 'offset') {
     const caption = ringFace(plan, 'as-entered', startCalendarYear, input.planClockYears).caption
     const stop = enteredStopWords(input.enteredStop)
     readsAt.push(stop !== null ? slots.enteredStop('stress', caption, stop) : input.noDate ? slots.stressReadsAtNoDate(caption) : slots.stressReadsAt(caption))
-    if (stop !== null && input.enteredStop?.styleDatedElsewhere === true) readsAt.push(slots.stressNoBarAtDate(stop.rule))
+    if (stop !== null && input.enteredStop?.styleDatedElsewhere === true) {
+      readsAt.push(slots.stressNoBarAtDate(stop.rule))
+      noBarAtDate = true
+    }
     if (plan.track === 'floor') readsAt.push(copy.snapshotRingEssentialsNote)
   }
   /** The stresses this plan offers that the bars ran without (turned off in Edit). */
   const turnedOff = STRESS_IDS.filter((id) => input.offers[id] === null && !committed.on[id]).length
   const counts = loading ? [] : countNotes(baseline, counted, input.bars.has('combined'), [...input.bars.keys()].filter((id) => id !== 'combined').length, turnedOff)
   const rest = [...why, ...(input.stateClause !== null ? [input.stateClause] : [])]
-  const rule = input.ruleClause != null ? [input.ruleClause] : []
+  // Where a line above says why no bar reads the plan with its style (the date it tests is not the style's), R23's line
+  // is the scope alone: its "because" would be a second, false reason under the real one, as on Snapshot with the style
+  // not worked out (`docs/decisions/spending-rule-council-headline.md`, *Snapshot with the style not worked out*).
+  const scope = noBarAtDate && input.ruleScopeAlone != null ? input.ruleScopeAlone : input.ruleClause
+  const rule = scope != null ? [scope] : []
+  // How the chart draws Baseline and Combined, for its spoken description: a count of 0 draws no bar.
+  const drawnOf = (bar: StressChartBar | undefined): { readonly drawn: true } | { readonly drawn: false; readonly count: string } | null =>
+    bar === undefined || bar.height === null ? null : bar.height > 0 ? { drawn: true } : { drawn: false, count: bar.count }
+  const baselineDrawn = drawnOf(bars[0]) ?? { drawn: true }
+  const combinedDrawn = drawnOf(bars.find((b) => b.role === 'combined'))
   return {
     kind: 'bars',
     intro: named === null ? copy.stressIntro : slots.stressIntroWithout(named),
@@ -350,7 +367,7 @@ export function stressView(input: StressViewInput): StressPageView {
     bars,
     styledBaseline: named !== null && named.track === 'full',
     axisTitle: copy.stressAxisTitle,
-    description: named === null ? copy.stressDescription : slots.stressDescriptionWithout(named),
+    description: slots.stressDescription(named, baselineDrawn, combinedDrawn),
     loading,
     notes: [...counts, ...rest, ...rule],
     lead: counts.length,

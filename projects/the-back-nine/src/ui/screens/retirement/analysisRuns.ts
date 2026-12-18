@@ -478,7 +478,8 @@ export const futureCaption = (input: Pick<AnalysisInput, 'future' | 'roughYears'
         'tab',
       )
 
-/** The notes every tab's chart carries: which future, the essentials-only level where a run reads it, whose stop year
+/** The notes every tab's chart carries: which future, the essentials-only level where a run reads it (inside the style line
+ *  where that line speaks of your plan alone), whose stop year
  *  the rows run at on the no-date route (`stopNotes`), the state clause. `steadyCaption` stands in for the steady
  *  caption where Comparisons' assets chart puts the middle line inside it (`steadyBesideMiddle`,
  *  `slots.analysisSteadyBesideMiddle`): inside the paragraph it costs only its own words' lines, where a note of its own
@@ -499,9 +500,12 @@ export function futureNotes(
   const alone = ruleScope ? styledPlanAlone(sides) : undefined
   const stop = alone?.meta.enteredStop
   const floor = sides.filter((s) => s.meta.track === 'floor')
+  // Your plan alone on the essentials' track, said in its style line ({@link ruleScopeNotes}): that line says what the
+  // figures count once work stops, so this one would say it twice (the U11 cold read, W35).
+  const floorSaid = alone !== undefined && alone.meta.track === 'floor'
   return [
     futureCaption(input, sides, steadyCaption),
-    ...(floor.length > 0 ? [floor.every((s) => answerOnEssentials(s.meta)) ? copy.analysisFloorTrack : copy.analysisFloorTrackAlone] : []),
+    ...(floor.length > 0 && !floorSaid ? [floor.every((s) => answerOnEssentials(s.meta)) ? copy.analysisFloorTrack : copy.analysisFloorTrackAlone] : []),
     ...(stops && stop === undefined ? stopNotes(sides, yearsShown, place) : []),
     ...(input.stateClause !== null ? [input.stateClause] : []),
     ...(ruleScope ? ruleScopeNotes(input, sides) : []),
@@ -535,8 +539,10 @@ export function ruleScopeNotes(input: Pick<AnalysisInput, 'styleOnly' | 'styleAn
     if (alone === undefined) return []
     // The year its run stops, where that is a date but not the answer's own; a window's last year takes its own line, which
     // says it is no date (`futureNotes`).
+    // On the essentials' track it is also the line that says what the figures count once work stops (`futureNotes` drops
+    // its own then).
     const { enteredStop, stopYear, track } = alone.meta
-    return [slots.analysisStylePlan(alone.holds.rule, track, enteredStop !== undefined && enteredStop.kind !== 'only-with' ? (stopYear ?? null) : null)]
+    return [slots.analysisStylePlan(alone.holds.rule, track, enteredStop !== undefined && enteredStop.kind !== 'only-with' ? (stopYear ?? null) : null, answerOnEssentials(alone.meta))]
   }
   if (sides.length === 2 && input.styleOnly !== null) return []
   // A pair that differs in a style AND another lever says it FIRST, before the chart's comparison (`ruleScopeLead`).

@@ -930,7 +930,7 @@ describe('cashFlowsView — a loan (gap 4’s U10): the Expenses drill’s loan 
     const top = funded.find((r) => hundreds(r) === most)!
     expect(most, '[non-vacuity] a later year’s premiums print higher than the first’s on this seed').toBeGreaterThan(hundreds(r0))
     const fmt = (n: number) => (n * 100).toLocaleString('en-US')
-    const head = `Health premiums are paid on top of Spending: about ~$${fmt(hundreds(r0))} in 2026 and ~$${fmt(most)} in ${2026 + top.t}, their highest.`
+    const head = `Health premiums are paid on top of Spending: ~$${fmt(hundreds(r0))} in 2026 and ~$${fmt(most)} in ${2026 + top.t}, their highest.`
     const v = cashFlowsView(input({ plan: ready(rows) }))
     expect(v.tableNotes[0]).toBe(`${head} Press Expenses, above Spending, to see their columns.`)
     const file = v.csv!.split('\r\n')
@@ -965,14 +965,14 @@ describe('cashFlowsView — health premiums under the Summary and a working year
   it('the Summary’s line names the first year a premium is paid, on a $100 grain; never in a drill, on Accounts or in the pair; none where no year pays one', () => {
     const rows = [noPremiums(distinctRow(0)), noPremiums(distinctRow(1)), { ...distinctRow(2), premiums: premiums(4_869.6, 5_855.76) }, distinctRow(3)]
     const v = cashFlowsView(input({ plan: ready(rows) }))
-    expect(v.tableNotes[0]).toBe('Health premiums are paid on top of Spending: about ~$10,700 in 2028. Press Expenses, above Spending, to see their columns.')
+    expect(v.tableNotes[0]).toBe('Health premiums are paid on top of Spending: ~$10,700 in 2028. Press Expenses, above Spending, to see their columns.')
     expect(cashFlowsView(input({ plan: ready(rows), drill: 'expenses' })).tableNotes.join(' ')).not.toContain('Health premiums')
     expect(cashFlowsView(input({ plan: ready(rows), tab: 'accounts', accounts: 'end' })).tableNotes.join(' ')).not.toContain('Health premiums')
     const offers = { working: null, kept: [], recommended: false, paired: 'Work to 63' }
     expect(cashFlowsView(input({ offers, pick: 'paired', plan: ready(rows), other: ready(rows), otherName: 'Work to 63' })).tableNotes).toEqual([])
     expect(cashFlowsView(input({ plan: ready(rows.map(noPremiums)) })).tableNotes.join(' ')).not.toContain('Health premiums')
     // A premium under $50 rounds to $0 and is no year that pays one.
-    expect(cashFlowsView(input({ plan: ready([{ ...distinctRow(0), premiums: premiums(40) }, { ...distinctRow(1), premiums: premiums(900) }]) })).tableNotes[0]).toContain('about ~$900 in 2027.')
+    expect(cashFlowsView(input({ plan: ready([{ ...distinctRow(0), premiums: premiums(40) }, { ...distinctRow(1), premiums: premiums(900) }]) })).tableNotes[0]).toContain(': ~$900 in 2027.')
   })
 
   it('U10’s small read, O-W1 with R-H2: a later year whose premiums print higher is named too, its first such year, never the year the money runs out; the file’s form says it has no column for them', () => {
@@ -985,13 +985,15 @@ describe('cashFlowsView — health premiums under the Summary and a working year
     }
     // Rising, then two years tied at the most on the $100 grain (12,351 and 12,449 both print ~$12,400): the first of them.
     const rising = notes([at(0, 0), at(1, 5_717), at(2, 9_000), at(3, 12_351), at(4, 12_449), at(5, 6_300)])
-    expect(rising.page).toBe(`Health premiums are paid on top of Spending: about ~$5,700 in 2027 and ~$12,400 in 2029, their highest. ${PAGE}`)
-    expect(rising.file).toBe(`"Health premiums are paid on top of Spending: about ~$5,700 in 2027 and ~$12,400 in 2029, their highest. ${FILE}"`)
+    expect(rising.page).toBe(`Health premiums are paid on top of Spending: ~$5,700 in 2027 and ~$12,400 in 2029, their highest. ${PAGE}`)
+    expect(rising.file).toBe(`"Health premiums are paid on top of Spending: ~$5,700 in 2027 and ~$12,400 in 2029, their highest. ${FILE}"`)
+    // The U11 cold read, D21: "~" marks a worked-out figure, so never "about ~$" (one mark said twice).
+    for (const line of [rising.page, rising.file]) expect(line).not.toMatch(/about ~/)
     // A later year that prints the same as the first is no higher: the first year alone.
-    expect(notes([at(0, 7_480), at(1, 7_520), at(2, 7_000)]).page).toBe(`Health premiums are paid on top of Spending: about ~$7,500 in 2026. ${PAGE}`)
+    expect(notes([at(0, 7_480), at(1, 7_520), at(2, 7_000)]).page).toBe(`Health premiums are paid on top of Spending: ~$7,500 in 2026. ${PAGE}`)
     // The year the money runs out holds what the year asked for, not what was paid: never the highest.
     expect(notes([at(0, 7_500), at(1, 8_000), at(2, 20_000, { ranOut: true })]).page).toBe(
-      `Health premiums are paid on top of Spending: about ~$7,500 in 2026 and ~$8,000 in 2027, their highest. ${PAGE}`,
+      `Health premiums are paid on top of Spending: ~$7,500 in 2026 and ~$8,000 in 2027, their highest. ${PAGE}`,
     )
     // The figure is the drill's three columns, the surcharge inside Medicare counted once.
     expect(notes([at(0, 5_000), { ...distinctRow(1), premiums: { acaNet: 1_000, medicare: 6_000, irmaaSurcharge: 1_500, medicareExtras: 2_000 } }]).page).toContain('and ~$9,000 in 2027, their highest.')

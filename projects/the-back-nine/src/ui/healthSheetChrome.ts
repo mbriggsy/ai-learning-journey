@@ -1252,16 +1252,18 @@ export interface MedicareExtrasDisclosurePerson {
  *  bi-directional per-person disclosure, appended INSIDE the residual paragraph (same
  *  block — the tallest composite frame gains no new row). `undefined` when nobody is
  *  on-typical: an entered/affirmed household needs no typical caveat. BOTH-on-typical
- *  collapses to one sentence (the triple-note anaphora lesson, U13). */
+ *  collapses to one sentence (the triple-note anaphora lesson, U13). `apart`: the note stands away from the Medicare
+ *  paragraph it qualifies, so it opens on its subject (`slots.medicareExtrasTypicalBoth`). */
 export function composeMedicareExtrasTypicalNote(
   view: readonly MedicareExtrasDisclosurePerson[] | null,
+  apart = false,
 ): string | undefined {
   if (view === null) return undefined
   const typicals = view.filter((p) => p.provenance === 'typical')
   if (typicals.length === 0) return undefined
   const fig = formatMonthlyDollar(typicals[0]!.monthly)
-  if (typicals.length >= 2) return slots.medicareExtrasTypicalBoth(fig)
-  return slots.medicareExtrasTypicalOne(typicals[0]!.who, fig)
+  if (typicals.length >= 2) return slots.medicareExtrasTypicalBoth(fig, apart)
+  return slots.medicareExtrasTypicalOne(typicals[0]!.who, fig, apart)
 }
 
 /** The DOOR SHEET's extras block (F5, population B — the household whose verdict residual is

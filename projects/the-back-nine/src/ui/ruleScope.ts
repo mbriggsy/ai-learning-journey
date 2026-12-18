@@ -52,15 +52,27 @@ function planPlace(answer: Resolved): RuleScopePlace {
 }
 
 /** A page that draws your plan's own run (Cash Flows on your plan, Social Security, Stress Test, Health Care, Tax →
- *  Calibration, Blueprint → Goals). `why` `'table'` on Cash Flows' year table and Maps (`slots.ruleScopePlan`: R23's
- *  reason for counts and readings is not the plan's reason for a table; U10's second read, C-W7 fork (b)). After R23's
- *  reason, its one pointer carries the costs (`slots.ruleScopeCostsWhere`). `dateAlone`: the page prints the answer's date
- *  line and no run's figure (Blueprint → Goals), and that line reads the spending as entered on either track. */
-export function planRuleScope(answer: ModelAnswer, why: boolean | 'table' = true, dateAlone = false): string | null {
+ *  Calibration). `why` `'table'` on Cash Flows' year table and Maps (`slots.ruleScopePlan`: R23's reason for counts and
+ *  readings is not the plan's reason for a table; U10's second read, C-W7 fork (b)). After R23's reason, its one pointer
+ *  carries the costs (`slots.ruleScopeCostsWhere`). Where a line above it on the page already says the real reason, the
+ *  page takes {@link planRuleScopeAlone} instead. */
+export function planRuleScope(answer: ModelAnswer, why: boolean | 'table' = true): string | null {
   const a = resolved(answer)
   const rule = a === null ? null : planRuleName(a.draft)
   if (a === null || rule === null) return null
-  return slots.ruleScopePlan(rule, why === true ? slots.ruleScopeCostsWhere(rule, planPlace(a)) : planWhere(a, rule), why, false, dateAlone ? 'full' : answerTrack(a))
+  return slots.ruleScopePlan(rule, why === true ? slots.ruleScopeCostsWhere(rule, planPlace(a)) : planWhere(a, rule), why, false, answerTrack(a))
+}
+
+/** The same page's line where the page's own line above it already says the real reason no figure reads the style:
+ *  the scope alone, nothing after it (`slots.ruleScopePlanAlone`). Stress Test where no bar tests your date with your style;
+ *  Blueprint → Goals, whose date line says the date with the style isn't worked out or that the style has none, wherever
+ *  it prints this line. `dateAlone`: the page prints the answer's date line and no run's figure (Goals), and that line
+ *  reads the spending as entered on either track. Null with no style. */
+export function planRuleScopeAlone(answer: ModelAnswer, dateAlone = false): string | null {
+  const a = resolved(answer)
+  const rule = a === null ? null : planRuleName(a.draft)
+  if (a === null || rule === null) return null
+  return slots.ruleScopePlanAlone(rule, dateAlone ? 'full' : answerTrack(a))
 }
 
 /** Snapshot's ring card, for the whole page. All retired the ring above it reads the style, so the line speaks of every

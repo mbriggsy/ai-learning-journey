@@ -890,11 +890,11 @@ describe('the steady path beside the many futures (steadyBesideMiddle)', () => {
     const bareMetric = metricOf(at({ planFan: null }))!
     // On `retired` the tenth that year has run out (the engine's own fan), beside a steady figure of ~$570,000.
     expect(k.p10, '[test setup] the fan’s tenth has nothing left that year').toBe(0)
-    expect(metricOf(at({}))).toBe(`${bareMetric} At least 1 in 10 of your plan’s many futures have nothing left invested in ${START + LAST.t}.`)
+    expect(metricOf(at({}))).toBe(`${bareMetric} Of the futures with at least one of you still living in ${START + LAST.t}, at least 1 in 10 have nothing left invested.`)
     // A tenth with money left names it on the metric's grain, and a few thousand dollars never reads "less than ~$0".
     const withLow = (p10: number) => metricOf(at({ planFan: fanOf(BY_YEAR.map((y) => (y.yearsFromNow === LAST.t + 1 ? { ...y, p10 } : y))) }))
     expect(withLow(193_000)).toBe(`${bareMetric} 1 in 10 of your plan’s many futures hold less than ~$190,000 in ${START + LAST.t}.`)
-    expect(withLow(3_000)).toBe(`${bareMetric} ${slots.cmpSteadyLow(START + LAST.t, '10,000', null)}`)
+    expect(withLow(3_000)).toBe(`${bareMetric} ${slots.cmpSteadyLow(START + LAST.t, true, '10,000', null)}`)
     // Where the fan's low end that year does not sit under the steady path, neither "floor" nor the low line.
     expect(withLow(own), 'low end at the steady path: no low line').toBe(bareMetric)
     expect(steadyNote(at({ planFan: fanOf(BY_YEAR.map((y) => (y.yearsFromNow === LAST.t + 1 ? { ...y, p10: own } : y))) })), 'low end at the steady path').toMatch(/ Neither is a forecast\.$/)
@@ -922,32 +922,37 @@ describe('the steady path beside the many futures (steadyBesideMiddle)', () => {
     // The edges, worded as Confidence words them: 9 of 2,000 rounds under 1 (`surpluswidest`'s case), never "about 0".
     expect(metricOf(at({ planFan: lowFan(of2000(9)) }))).toBe(`${plain} Over the whole plan, fewer than 1 in 100 futures run out of money.`)
     expect(metricOf(at({ planFan: lowFan(of2000(1995)) }))).toBe(`${plain} Over the whole plan, more than 99 in 100 futures run out of money.`)
-    expect(slots.cmpSteadyLow(2058, '190,000', { words: copy.confidenceShareEvery, plural: false })).toBe('1 in 10 of your plan’s many futures hold less than ~$190,000 in 2058. Over the whole plan, every future runs out of money.')
+    expect(slots.cmpSteadyLow(2058, true, '190,000', { words: copy.confidenceShareEvery, plural: false })).toBe('1 in 10 of your plan’s many futures hold less than ~$190,000 in 2058. Over the whole plan, every future runs out of money.')
     expect(metricOf(at({ planFan: lowFan([NEVER_DEPLETED, NEVER_DEPLETED]) })), 'none run out').toBe(plain)
     expect(metricOf(at({ planFan: lowFan() })), 'no run-out years (the date route’s band)').toBe(plain)
     // The `$0` tenth's "at least 1 in 10" is a floor that understates (b9-100's measured ruling 8: 29 in 100 of the futures
     // still living in 2049 hold nothing on the walked plan, 30 in 100 run out over the whole plan), so it carries the whole
     // plan's sentence too, as the other arm does (it once dropped it as a double). Typed by hand.
     expect(metricOf(at({ planFan: { ...fanOf(BY_YEAR), depletionYears: [0] } }))).toBe(
-      `${bareMetric} At least 1 in 10 of your plan’s many futures have nothing left invested in ${START + LAST.t}. Over the whole plan, every future runs out of money.`,
+      `${bareMetric} Of the futures with at least one of you still living in ${START + LAST.t}, at least 1 in 10 have nothing left invested. Over the whole plan, every future runs out of money.`,
     )
-    expect(slots.cmpSteadyLow(2049, null, { words: 'about 30 in 100 futures', plural: true })).toBe(
-      'At least 1 in 10 of your plan’s many futures have nothing left invested in 2049. Over the whole plan, about 30 in 100 futures run out of money.',
+    expect(slots.cmpSteadyLow(2049, true, null, { words: 'about 30 in 100 futures', plural: true })).toBe(
+      'Of the futures with at least one of you still living in 2049, at least 1 in 10 have nothing left invested. Over the whole plan, about 30 in 100 futures run out of money.',
     )
     // U10's second read, D-H3 fork (a): the "at least" names the highest of the fan's percentiles at $0 that year. On the
     // walked plan the 25th was $0 too in 2049 (29 in 100 of the living futures held nothing), and "1 in 10" read as most
     // run-outs coming after it. Typed by hand.
     const zeroTo = (p25: number) => ({ ...fanOf(BY_YEAR.map((y) => (y.yearsFromNow === LAST.t + 1 ? { ...y, p10: 0, p25 } : y))), depletionYears: [0] })
     expect(metricOf(at({ planFan: zeroTo(0) }))).toBe(
-      `${bareMetric} At least 1 in 4 of your plan’s many futures have nothing left invested in ${START + LAST.t}. Over the whole plan, every future runs out of money.`,
+      `${bareMetric} Of the futures with at least one of you still living in ${START + LAST.t}, at least 1 in 4 have nothing left invested. Over the whole plan, every future runs out of money.`,
     )
     expect(metricOf(at({ planFan: zeroTo(40_000) })), 'only the tenth at $0').toBe(
-      `${bareMetric} At least 1 in 10 of your plan’s many futures have nothing left invested in ${START + LAST.t}. Over the whole plan, every future runs out of money.`,
+      `${bareMetric} Of the futures with at least one of you still living in ${START + LAST.t}, at least 1 in 10 have nothing left invested. Over the whole plan, every future runs out of money.`,
     )
-    expect(slots.cmpSteadyLow(2049, null, { words: 'about 30 in 100 futures', plural: true }, '1 in 4')).toBe(
-      'At least 1 in 4 of your plan’s many futures have nothing left invested in 2049. Over the whole plan, about 30 in 100 futures run out of money.',
+    expect(slots.cmpSteadyLow(2049, true, null, { words: 'about 30 in 100 futures', plural: true }, '1 in 4')).toBe(
+      'Of the futures with at least one of you still living in 2049, at least 1 in 4 have nothing left invested. Over the whole plan, about 30 in 100 futures run out of money.',
     )
-    expect(slots.cmpSteadyLow(2049, null, null, 'half')).toBe('At least half of your plan’s many futures have nothing left invested in 2049.')
+    expect(slots.cmpSteadyLow(2049, true, null, null, 'half')).toBe('Of the futures with at least one of you still living in 2049, at least half have nothing left invested.')
+    // The U11 cold read, B10: the share is of the futures with someone still living that year (the fan's own count), and it
+    // says so: read over every future, "at least 1 in 4 of your plan’s many futures" ran higher than Confidence's count of
+    // the futures run out by then. One person is "you".
+    expect(slots.cmpSteadyLow(2049, false, null, null, '1 in 4')).toBe('Of the futures with you still living in 2049, at least 1 in 4 have nothing left invested.')
+    for (const couple of [true, false]) expect(slots.cmpSteadyLow(2049, couple, null, null), 'never over every future').not.toMatch(/of your plan’s many futures have nothing/)
   })
 
   it('no line: another answer’s fan, no fan, a side that is not your plan, the rough market, the other two charts, and the other two tabs', () => {
@@ -977,7 +982,7 @@ describe('the steady path beside the many futures (steadyBesideMiddle)', () => {
     expect(metricOf(below), 'the rosy arm rides the metric').toBe(`${bareMetric} ${slots.cmpSteadyMiddle(START + LAST.t, formatDeltaDollar(own - 100_000), 'less')}`)
     expect(steadyNote(below), 'and leaves the caption bare').toBe(copy.analysisSteadyWhat)
     expect(metricOf(at({ planFan: fanOf(oneYear(0)) }))).toBe(`${bareMetric} ${slots.cmpSteadyMiddle(START + LAST.t, '0', 'less')}`)
-    expect(metricOf(at({})), 'the cautious arm adds only its low end to the metric').toBe(`${bareMetric} ${slots.cmpSteadyLow(START + LAST.t, null, null)}`)
+    expect(metricOf(at({})), 'the cautious arm adds only its low end to the metric').toBe(`${bareMetric} ${slots.cmpSteadyLow(START + LAST.t, true, null, null)}`)
     expect(slots.cmpSteadyMiddle(2059, '1,810,000', 'less')).toBe(
       'The middle of your plan’s many futures holds less in 2059, ~$1,810,000 (half above it, half below), as spending after a market drop takes a bigger bite.',
     )
@@ -1472,13 +1477,16 @@ describe('R23 on the comparing tabs (gap 9’s U9)', () => {
     const plan = (rows: readonly LedgerYearRow[], holds: RunSide['holds']): Partial<AnalysisInput> => ({ working: true, ringsReadStyle: false, compared: { ...side('compared', ready(rows, FLOOR)), plan: true, ...(holds !== undefined ? { holds } : {}) } })
     const said = (v: object): string => JSON.stringify(v)
     const ON = 'on the essentials alone'
+    const MERGED = 'This chart draws your plan without Guardrails, on the essentials alone once work stops: the level your answer’s date is figured on.'
     for (const chart of ['income:compared', 'rate:compared', 'spending:compared'] as const) {
       const lasts = retirementDetailsView({ ...input({ ...plan(RETIRED.rows, G), future: 'rough' }), chart })
       const out = retirementDetailsView({ ...input(plan(ranOutAt(RETIRED.rows, k), G)), chart })
       if (lasts.kind !== 'years' || out.kind !== 'years') throw new Error(chart)
       expect(lasts.metrics[1], chart).toBe('On the essentials alone, no year runs out of money in the rough market.')
       expect(out.metrics[1]!.startsWith(`In the steady market, ${ON}, the money runs out in ${START + k}, at `), out.metrics[1]).toBe(true)
-      expect(lasts.notes, chart).toContain(`This chart draws your plan ${ON}, without Guardrails.`)
+      // The style line says what the figures count once work stops, and no second note says the essentials (W35).
+      expect(lasts.notes, chart).toContain(MERGED)
+      expect(lasts.notes.filter((n) => n.includes('the essentials')), chart).toEqual([MERGED])
       for (const v of [lasts, out]) expect(said(v), chart).not.toContain('spending as entered')
       // With no style its sentence carries no scope, as before.
       const bare = retirementDetailsView({ ...input({ ...plan(RETIRED.rows, undefined), future: 'rough' }), chart })
@@ -1486,7 +1494,7 @@ describe('R23 on the comparing tabs (gap 9’s U9)', () => {
     }
     const gone = retirementDetailsView({ ...input(plan(ranOutAt(RETIRED.rows, 0), G)), chart: 'income:compared' })
     expect(gone.kind === 'words' && gone.words.startsWith(`In the steady market, ${ON}, the money runs out in ${START} on your plan`)).toBe(true)
-    expect(comparisonsView({ ...input(plan(RETIRED.rows, G)), chart: 'assets' })).toMatchObject({ notes: expect.arrayContaining([`This chart draws your plan ${ON}, without Guardrails.`]) })
+    expect(comparisonsView({ ...input(plan(RETIRED.rows, G)), chart: 'assets' })).toMatchObject({ notes: expect.arrayContaining([MERGED]) })
     // Two sides, both on that track: the what-if's line, both sides' line, the style-and-other lead, KTD16's line, the run-out note.
     const two = (alt: RunSide['holds'], x: Partial<AnalysisInput> = {}, rows = RETIRED.rows): Partial<AnalysisInput> => ({
       ...plan(RETIRED.rows, G),
@@ -1594,7 +1602,7 @@ describe('Comparisons’ invested assets on a plan that holds a spending style',
   const SHARE = 'over the whole plan, about 30 in 100 futures run out of money.'
 
   it('your plan’s style read: the share with it beside the one without it, whatever stands beside your plan, and where nobody runs out without the style and someone does with it', () => {
-    const low = `At least 1 in 10 of your plan’s many futures have nothing left invested in ${YEAR}.`
+    const low = `Of the futures with at least one of you still living in ${YEAR}, at least 1 in 10 have nothing left invested.`
     // `budgetguardrails`' own figures: 174 of 2,000 run out with Guardrails.
     const read: PlanFan = { ...fan, styled: { rule: 'Guardrails', runOuts: 174, futures: 2000 } }
     const PAIR = 'Over the whole plan, about 9 in 100 futures run out of money with your Guardrails, and about 30 in 100 without it.'
@@ -1615,7 +1623,7 @@ describe('Comparisons’ invested assets on a plan that holds a spending style',
 
   it('your plan alone, all retired, its style not worked out: the basis, then the figure; the share says it is without the style', () => {
     const holds = `your plan holds ${HOLDS} invested at Sam’s age 91 (${YEAR}, the chart’s last year), in the steady market.`
-    const low = `At least 1 in 10 of your plan’s many futures have nothing left invested in ${YEAR}.`
+    const low = `Of the futures with at least one of you still living in ${YEAR}, at least 1 in 10 have nothing left invested.`
     expect(metric({ compared: plan() })).toBe(`With spending as entered, ${holds}`)
     expect(metric({ compared: plan(), planFan: fan })).toBe(`With spending as entered, ${holds} ${low} Without Guardrails, ${SHARE}`)
     const out = metric({ compared: plan(RETIRED.meta, ranOutAt(RETIRED.rows, 12)) })
@@ -1629,6 +1637,21 @@ describe('Comparisons’ invested assets on a plan that holds a spending style',
   it('still working: the same, and on the essentials’ date the essentials alone', () => {
     expect(metric({ compared: plan(WORKING_META, withPay()), working: true }).startsWith('With spending as entered, your plan holds ~$')).toBe(true)
     expect(metric({ compared: plan({ ...WORKING_META, track: 'floor' }, withPay()), working: true }).startsWith('On the essentials alone, your plan holds ~$')).toBe(true)
+  })
+
+  it('still working, the plan’s style putting the answer’s date elsewhere: the bold figure names its stop year beside its basis (the U11 cold read, D2)', () => {
+    // `dateguardrails`: the answer reads 2033 with Guardrails, and the chart's run stops in 2035, the date without them.
+    const at2035: TableMeta = { ...WORKING_META, enteredStop: { kind: 'without', styleDatedElsewhere: true, style: 'guardrails' } }
+    const year = at2035.stopYear!
+    expect(metric({ compared: plan(at2035, withPay()), working: true }).startsWith(`With spending as entered and work stopping in ${year}, your plan holds ~$`)).toBe(true)
+    // The essentials' own date as entered, the style's date on the full budget: its own track, the same year.
+    const floor: TableMeta = { ...at2035, track: 'floor', enteredStop: { kind: 'essentials', styleDatedElsewhere: true, style: 'guardrails' } }
+    expect(metric({ compared: plan(floor, withPay()), working: true }).startsWith(`On the essentials alone, with work stopping in ${year}, your plan holds ~$`)).toBe(true)
+    // The year is the answer's own: no year (as before).
+    expect(metric({ compared: plan(WORKING_META, withPay()), working: true })).not.toContain('work stopping in')
+    // A what-if on the same entered year: both sides stop there, said once at the head.
+    const more = withPay().map((r) => ({ ...r, end: { ...r.end, taxable: r.end.taxable + 50_000 } }))
+    expect(metric({ compared: plan(at2035, withPay()), alternative: { ...side('alternative', ready(more, at2035)), holds: G }, working: true }).startsWith(`With spending as entered and work stopping in ${year}, new what-if has `)).toBe(true)
   })
 
   it('beside a what-if: said first where only a line under the chart says it; where the pair’s lead or its style-only line comes first, nothing is added', () => {

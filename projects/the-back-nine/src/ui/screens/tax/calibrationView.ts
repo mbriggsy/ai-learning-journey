@@ -358,9 +358,10 @@ function readLine(line: ConversionLine, income: number, frame: LineFrame, billYe
         }
       : { id: line, state: 'under', words: slots.calibrationUnderMarketplace(printedApart(shown, Math.round(value)), name, lineDollar(value)) }
   }
-  return atLine
-    ? { id: line, state: 'at', words: slots.calibrationAt(name, lineDollar(value)) }
-    : { id: line, state: 'under', words: slots.calibrationUnder(printedApart(shown, Math.round(value)), name, lineDollar(value)) }
+  if (atLine) return { id: line, state: 'at', words: slots.calibrationAt(name, lineDollar(value)) }
+  // A year whose taxable income prints $0 uses none of a bracket: its gap would be the top itself, one figure said twice.
+  if (shown === 0 && isBracketTopLine(line)) return { id: line, state: 'under', words: slots.calibrationBracketUnused(BRACKET_TOP_LINE_PERCENT[line], lineDollar(value)) }
+  return { id: line, state: 'under', words: slots.calibrationUnder(printedApart(shown, Math.round(value)), name, lineDollar(value)) }
 }
 
 /** The year's brokerage payouts as the run counts them (its `taxableYield`, every part: all of it is income for the

@@ -3134,13 +3134,16 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
   // Where the date is read with the style, the last of them stays in the column, just above the caveat: the price line under
   // the lead leaves the halves' column one note's height short, and the key-metric column has that room. Keyed to the answer,
   // which a landing what-if cannot change.
+  // The extras appendix kept there stands away from the Medicare paragraph it qualifies, so it opens on its subject (the U11
+  // cold read, W26: "Extra coverage here…" at the column's foot read as part of the answer, its "here" pointing at nothing).
   const medicare = notes.medicarePriced
   const moving = anyStyle && chart === 'rings' && medicare !== null ? [medicare.affirmation, ...residualNotes] : undefined
   const keepsLast = moving !== undefined && headline.kind === 'working'
   const movedNotes = keepsLast ? moving.slice(0, -1) : moving
   if (movedNotes === undefined) metricLines.push(...noteLines)
   else if (notes.stateNote !== null) metricLines.push(notes.stateNote)
-  const footnotes: readonly string[] = moving === undefined ? residualNotes : keepsLast ? moving.slice(-1) : []
+  const keptApart = notes.medicarePricedNote && notes.medicareExtrasTypicalApart !== undefined ? notes.medicareExtrasTypicalApart : moving?.at(-1)
+  const footnotes: readonly string[] = moving === undefined ? residualNotes : keepsLast && keptApart !== undefined ? [keptApart] : []
 
   // ── The pickers (RC5): the left offers the new what-if, each kept what-if and Recommended; the right your plan, each
   // kept what-if and Recommended. Neither offers the kept what-if (or the recommendation) the other side shows, so the

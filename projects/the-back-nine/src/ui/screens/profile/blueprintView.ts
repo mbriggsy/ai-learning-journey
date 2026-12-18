@@ -190,7 +190,8 @@ export interface BlueprintInput {
   readonly hidden?: ReadonlySet<string>
   /** R23's line (gap 9's U9), where the answered plan holds a spending style: printed on Goals while the stop tile shows
    *  the answer's date lead (still working) and that lead is not read with the style (not worked out, or the essentials'
-   *  own date); where it is, the tile and the lines read the style and no such line prints (S13). Null or absent with none. */
+   *  own date); where it is, the tile and the lines read the style and no such line prints (S13). The lead says which, the
+   *  real reason, so the line is the scope alone (`planRuleScopeAlone`). Null or absent with none. */
   readonly ruleClause?: string | null
 }
 

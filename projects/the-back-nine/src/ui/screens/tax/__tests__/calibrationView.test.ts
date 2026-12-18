@@ -185,6 +185,12 @@ describe('calibrationView: the chosen year’s readout (KTD11, R12)', () => {
             if (v.lines.every((drawn) => drawn.id !== l.id)) continue // off the shown chart: its income isn't printed
             // The figure first; the line (or, under a Medicare line, the aim the gap counts to) next.
             const [fig, line] = dollarsIn(l.words)
+            // A bracket a $0 year leaves unused prints its top alone, no gap to add up (B27).
+            if (l.state === 'under' && line === undefined) {
+              expect(income, `${key} ${chart} ${y.year}: ${l.words}`).toBe(0)
+              checked += 1
+              continue
+            }
             if (l.state === 'over') expect(line! + fig!, `${key} ${chart} ${y.year}: ${l.words}`).toBe(income)
             if (l.state === 'under') expect(line! - fig!, `${key} ${chart} ${y.year}: ${l.words}`).toBe(income)
             if (l.state === 'over' || l.state === 'under') checked += 1
@@ -689,5 +695,27 @@ describe('calibrationView: the first year one of them is on their own (the Tier 
   it('no note where the chart’s years never reach the first death (the marketplace years end at 65)', () => {
     const v = viewOf(seed('health'), 'marketplace')
     expect(v.chartNotes.filter((n) => n.includes('middle lifespans'))).toEqual([])
+  })
+})
+
+describe('calibrationView: a year with no taxable income (the U11 cold read, B27)', () => {
+  it('budgetguardrails: on a year whose taxable income prints $0 the bracket is unused, said once with its top, never "$24,800 under … ($24,800)"; a year with income keeps its gap', () => {
+    const d = seed('budgetguardrails')
+    const plan = rowsOf(d)
+    const zero = plan.rows.find((r) => printedIncome(r.bracketIncome) === 0)
+    if (zero === undefined) throw new Error('[test setup] a year whose taxable income prints $0')
+    const year = plan.meta.startCalendarYear + zero.t
+    const v = viewOf(d, 'brackets', { year })
+    expect(v.readout.income).toBe(slots.calibrationIncomeBrackets(year, '0'))
+    const ten = v.readout.lines.find((l) => l.id === 'bracket-10')
+    expect(ten?.words).toBe(slots.calibrationBracketUnused(10, usd(topOf(zero.filing, 10))))
+    expect(ten?.words).toBe(`None of the 10% tax bracket is used (its top is $${usd(topOf(zero.filing, 10))}).`)
+    expect(dollarsIn(ten!.words), 'the top said once').toEqual([topOf(zero.filing, 10)])
+    // A year with income under the 10% top keeps its gap, where the plan has one.
+    const paid = plan.rows.find((r) => printedIncome(r.bracketIncome) > 0 && printedIncome(r.bracketIncome) < topOf(r.filing, 10))
+    if (paid !== undefined) {
+      const w = viewOf(d, 'brackets', { year: plan.meta.startCalendarYear + paid.t }).readout.lines.find((l) => l.id === 'bracket-10')
+      expect(w?.words).toBe(slots.calibrationUnder(usd(Math.round(topOf(paid.filing, 10)) - printedIncome(paid.bracketIncome)), copy.conversionLineBracket10, usd(topOf(paid.filing, 10))))
+    }
   })
 })

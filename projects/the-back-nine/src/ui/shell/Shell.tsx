@@ -169,7 +169,7 @@ import { runOutShare } from '../runOutShare'
 import { ActionItemsTray, type TrayFocus } from '../screens/retirement/ActionItemsTray'
 import { acaCommit, copayHelpReach, discountEndsReach, pickReadsLower } from '../screens/retirement/trayView'
 import { effectiveStyleToken, keptIdOf, landingPick, nonStyleToken, probabilityView, type LeftPick, type ProbabilityChart, type RightPick } from '../screens/retirement/probabilityView'
-import { cashFlowsRuleScope, planRuleScope, snapshotRuleScope, strategiesRuleScope, type CashFlowsRuleRun } from '../ruleScope'
+import { cashFlowsRuleScope, planRuleScope, planRuleScopeAlone, snapshotRuleScope, strategiesRuleScope, type CashFlowsRuleRun } from '../ruleScope'
 import { bundleRuleName, planRuleName, styleName } from '../spendingStyleName'
 import { PlanListDrawer, type NameBox } from '../screens/retirement/PlanListDrawer'
 import { copyEdit, deleteEdit, keepEdit, listWrites, nameError, orderEdit, outcomeWords, planListView, renameEdit, type KeptEdit, type KeptWriteOutcome } from '../screens/retirement/planListView'
@@ -1833,6 +1833,7 @@ export default function Shell({
       enteredStop: run.kind === 'run' ? (run.meta.enteredStop ?? null) : null,
       rule: planRuleName(stressAnswer.draft),
       ruleClause: planRuleScope(stressAnswer),
+      ruleScopeAlone: planRuleScopeAlone(stressAnswer),
     })
   })()
   // Higher taxes' line reads the plan's own first-year tax off the answer's year-by-year rows (`firstYearTaxOf`), the

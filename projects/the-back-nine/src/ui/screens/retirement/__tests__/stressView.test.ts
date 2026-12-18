@@ -632,6 +632,61 @@ describe('stressView — a plan that holds a spending style: every count is the 
     expect(at('without', true, true)).toMatchObject({ tag: copy.answerRefiguringCaption, readsAt: at('without', true).readsAt })
   })
 
+  it('where no bar tests your date with your style, R23’s line is the scope alone, nothing after it: the line above is the real reason (the headline ruling’s form for Snapshot with the style not worked out)', () => {
+    const REASONED = 'Every figure on this page uses spending as entered, without Guardrails, because a reading with Guardrails needs its costs beside it: how much it cuts your spending, how often, and how often a future runs out. POINTER'
+    const ALONE = slots.ruleScopePlanAlone('Guardrails', 'full')
+    expect(ALONE).toBe('Every figure on this page uses spending as entered, without Guardrails.')
+    const at = (kind: 'without' | 'only-with' | 'essentials', styleDatedElsewhere: boolean) =>
+      barsOf(
+        stressView({
+          startCalendarYear: START,
+          plan: offset(0.86, 9),
+          planClockYears: 0,
+          offers: stressOffers(DEV_SEEDS.health),
+          committed: START_SETTINGS,
+          bars: new Map(),
+          stateClause: null,
+          refiguring: false,
+          noDate: kind === 'only-with',
+          enteredStop: { kind, styleDatedElsewhere, style: 'guardrails' },
+          rule: 'Guardrails',
+          ruleClause: REASONED,
+          ruleScopeAlone: ALONE,
+        }),
+      )
+    for (const kind of ['without', 'only-with', 'essentials'] as const) {
+      const v = at(kind, true)
+      expect(v.readsAt, kind).toContain('No bar here tests stopping at your date with your Guardrails.')
+      expect(v.notes.at(-1), `${kind}: the scope alone closes the notes`).toBe(ALONE)
+      expect(v.phone.lead.at(-1), `${kind}: and leads the chart on the phone`).toBe(ALONE)
+      expect(v.notes.join(' '), `${kind}: never the second reason`).not.toContain('because')
+    }
+    // No line says it: R23's line as it was, its reason and its pointer.
+    expect(at('without', false).notes.at(-1)).toBe(REASONED)
+    expect(barsOf(view(headline(8), [], undefined, null, G)).notes.join(' ')).not.toContain('Every figure')
+    // The floor track's scope: "is without", as R23's line words it there.
+    expect(slots.ruleScopePlanAlone('Guardrails', 'floor')).toBe('Every figure on this page is without Guardrails.')
+  })
+
+  it('the description says where a count of 0 draws no bar, in its own words with the printed count, and names no Combined bar where none is drawn (the U11 cold read, B35)', () => {
+    const OPEN = 'One bar per stress on a scale from 0 to 10: how many of 10 futures your money lasts in.'
+    const zero = barsOf(view(headline(7), [['higher-taxes', ready(headline(6))], ['combined', ready(headline(0, 'already-failing'))]]))
+    const combined = zero.bars.find((b) => b.role === 'combined')!
+    expect([combined.count, combined.height], '[test setup] Combined prints 0 of 10 and draws nothing').toEqual(['0 of 10', 0])
+    expect(zero.description).toBe(`${OPEN} Your plan as it stands is the outlined bar first, all of the stresses at once last, at 0 of 10 with no bar drawn, and every count is printed.`)
+    expect(zero.description).not.toContain('cross-hatched')
+    // Baseline at 0 of 10 draws no outline either.
+    const base0 = barsOf(view(headline(0, 'already-failing'), [['higher-taxes', ready(headline(0, 'already-failing'))], ['combined', ready(headline(0, 'already-failing'))]], undefined, null, G))
+    expect(base0.description).toBe(
+      `${OPEN} Your plan without Guardrails is first, at 0 of 10 with no bar drawn, all of the stresses at once last, at 0 of 10 with no bar drawn, and every count is printed.`,
+    )
+    // No Combined bar on the chart: none named.
+    const single = barsOf(view(headline(7), [['higher-taxes', ready(headline(6))]]))
+    expect(single.description).toBe(`${OPEN} Your plan as it stands is the outlined bar first, and each bar prints its count.`)
+    // Both drawn: as it was.
+    expect(barsOf(view(headline(7), bars(7))).description).toBe(`${OPEN} Your plan as it stands is the outlined bar first, all of the stresses at once the cross-hatched bar last, and each bar prints its count.`)
+  })
+
   it('the tray: a drop at retirement on a plan that stops in its first year names the page’s year, never the answer’s, where the two differ', () => {
     const offers = { ...stressOffers(DEV_SEEDS.retired), 'drop-at-retirement': { kind: 'stops-this-year' } } as StressOffers
     const line = (answersYear?: boolean) => stressTrayView(START_SETTINGS, START_SETTINGS, offers, undefined, undefined, answersYear).refusals[0]

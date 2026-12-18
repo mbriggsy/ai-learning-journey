@@ -17,7 +17,7 @@ import { expensesView, familyView, goalsView, incomeView, netWorthView, profileP
 import { useDrawerHost } from './drawerHost'
 import type { DrawerLeaveAsk } from './drawers/ProfileDrawer'
 import type { BalancesYear } from '../../resultSave'
-import { planRuleScope } from '../../ruleScope'
+import { planRuleScopeAlone } from '../../ruleScope'
 
 export const PROFILE_SCREENS: readonly ProfileScreenId[] = [
   'profile-net-worth',
@@ -87,7 +87,7 @@ export function ProfilePages({ screen, draft, model, readOnly, headingRef, agedB
   const blueprint = useMemo(
     () =>
       screen === 'profile-blueprint'
-        ? blueprintView({ draft, tab: bpTab, readOnly, agedBalancesYear, balancesYear, answer, refiguring, anchor, hidden: hiddenSet, ruleClause: planRuleScope(answer, true, true) })
+        ? blueprintView({ draft, tab: bpTab, readOnly, agedBalancesYear, balancesYear, answer, refiguring, anchor, hidden: hiddenSet, ruleClause: planRuleScopeAlone(answer, true) })
         : null,
     [screen, draft, bpTab, readOnly, agedBalancesYear, balancesYear, answer, refiguring, anchor, hiddenSet],
   )

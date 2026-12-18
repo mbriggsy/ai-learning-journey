@@ -646,7 +646,8 @@ describe('Shell — a working plan whose spending style puts its date elsewhere:
     cleanup()
     const cmp = styledRoom(STYLED_WORKING.sooner.answer, { module: 'retirement', page: 'analysis', tab: 'comparisons' })
     await cmp.settleAll('run')
-    expect(cmp.text()).toContain('With spending as entered, your plan holds ~$')
+    // The bold figure names its stop year beside its basis (the U11 cold read, D2).
+    expect(cmp.text()).toContain('With spending as entered and work stopping in 2035, your plan holds ~$')
     expect(cmp.text()).toContain('This chart draws your plan with spending as entered, without Guardrails, with work stopping in 2035.')
   })
 
@@ -656,6 +657,9 @@ describe('Shell — a working plan whose spending style puts its date elsewhere:
     expect(sooner.text()).toContain('Every bar reads your odds if you stop in 2035, the date without your Guardrails.')
     expect(sooner.text()).toContain('No bar here tests stopping at your date with your Guardrails.')
     expect(sooner.text()).toContain('so the bars compare with each other and with your plan without Guardrails.')
+    // That line is the real reason, so R23's line is the scope alone, with no second reason under it.
+    expect(sooner.text()).toContain('Every figure on this page uses spending as entered, without Guardrails.')
+    expect(sooner.text()).not.toContain('needs its costs beside it')
     cleanup()
     // `date65` at an 8% start: 2026 as entered, the plan's first year, and 2032 with the style.
     const later = styledRoom(STYLED_WORKING.later.answer, STRESS)

@@ -402,6 +402,14 @@ describe('Probability, the working route (hand-built curves on `dip`)', () => {
     expect(v.halves.compared.rows).toEqual([])
   })
 
+  it('every working-route stopgap says the build is missing, never a life event the household waits on (the U11 cold read, D22)', () => {
+    const stopgaps = [copy.probabilitySurvivorStopgap, copy.confidenceRunOutStopgap, copy.confidenceRunOutStopgapYear, copy.taxStratWorkingRoute, copy.healthWorkingStopgap]
+    for (const s of stopgaps) {
+      expect(s, s).not.toMatch(/stopped working|you stop working|once everyone|once your plan is read|once B9 reads/)
+      expect(s, s).toMatch(/isn’t built yet|doesn’t yet work out/)
+    }
+  })
+
   it('a stop-year what-if’s ring names its own year', () => {
     const plan: WhatIfReading = { kind: 'offset', reading: DIP_CURVE[5]!, track: 'full' }
     const w = reads(probabilityView(input(s, { whatIf: { pick: 'new', bundle: SPEND_LEVER, view: readyView({ kind: 'offset', reading: DIP_CURVE[8]!, track: 'full' }, plan) } })))
@@ -3688,7 +3696,11 @@ describe('Gap 9’s U7: the spending rule’s date on Probability (the date rout
     const medicare = [priced.affirmation, ...plain.footnotes]
     expect(plain.footnotes.length, '[test setup] the residual and its appendix').toBe(2)
     expect(styled.movedNotes).toEqual(medicare.slice(0, -1))
-    expect(styled.footnotes).toEqual(medicare.slice(-1))
+    // The appendix kept in the column stands away from the paragraph it qualifies, so it opens on its subject (the U11
+    // cold read, W26): never "here", which pointed at nothing in that column.
+    expect(styled.footnotes).toEqual([inp.notes.medicareExtrasTypicalApart])
+    expect(styled.footnotes[0]).toBe(medicare.at(-1)!.replace('Extra coverage here is', 'Medicare’s extra coverage is'))
+    expect(styled.footnotes[0]).not.toContain('here')
     // The column's lines are the state clause alone, where the answer carries one standalone.
     expect(styled.metrics.lines).toEqual(plain.metrics.lines.slice(1).filter((l) => l !== priced.affirmation))
     // The style not worked out: the date stays as entered, and every note moves, as under a plan with no style beside a

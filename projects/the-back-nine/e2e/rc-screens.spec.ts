@@ -1562,7 +1562,7 @@ test.describe(`Gap 9's U7 · the spending rule's date on Probability at his wind
     expect(f.caption_, 'the caption inside the first frame').toBeLessThanOrEqual(REAL.height)
     expect(f.movedNotes, 'the affirmation and the residual moved under the halves').toBe(2)
     expect(f.metricsText, 'the affirmation is not in the key-metric column').not.toContain(MEDICARE_AFFIRMATION)
-    expect(f.footnotes, 'the last Medicare note alone stays in the column').toEqual([expect.stringMatching(/^Extra coverage here is a typical figure /)])
+    expect(f.footnotes, 'the last Medicare note alone stays in the column, opened on its subject (W26)').toEqual([expect.stringMatching(/^Medicare’s extra coverage is a typical figure /)])
     expect(f.notes, 'the moved notes inside the first frame').toBeLessThanOrEqual(REAL.height)
     expect(f.caveat, 'the caveat inside the first frame').toBeLessThanOrEqual(REAL.height)
     expect(f.caveatLast, 'the caveat closes the key-metric column').toBe(true)
@@ -8083,7 +8083,7 @@ test.describe(`RC17 · Comparisons, Savings and Retirement Details at his window
     await assertRc17Frame(page, 'healthnc comparisons')
     await assertOneVisibleCaveat(page, REAL.height)
     // The header's "9 of 10" (lifetime, rounded) beside 2058's tenth: 123 of the run's 2,000 futures run out over the whole plan.
-    const low = slots.cmpSteadyLow(9999, '8,888', { words: slots.confidenceShareAbout(77), plural: true }).replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace('9999', '\\d{4}').replace('8,888', '[\\d,]+').replace('77', '\\d{1,2}')
+    const low = slots.cmpSteadyLow(9999, true, '8,888', { words: slots.confidenceShareAbout(77), plural: true }).replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace('9999', '\\d{4}').replace('8,888', '[\\d,]+').replace('77', '\\d{1,2}')
     expect((await rc17Metrics(page))[0], 'healthnc: the low end and its run-outs, last in the bold metric').toMatch(new RegExp(` in the steady market\\. ${low}$`))
   })
 

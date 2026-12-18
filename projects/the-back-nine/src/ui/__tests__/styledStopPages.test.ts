@@ -198,8 +198,9 @@ interface Expected {
   readonly chart: string
   /** The plain charts of your plan alone: their last lines. */
   readonly alone: readonly string[]
-  /** Only where the run spends the essentials alone: Cash Flows', Maps', the Analysis tabs', Social Security's, Health Care's. */
-  readonly essentials?: readonly [string, string, string, string, string]
+  /** Only where the run spends the essentials alone: Cash Flows', Maps', the Analysis tabs', Social Security's, Health Care's.
+   *  Null on the Analysis tabs where your plan alone holds a style: its style line says it (`alone`; the U11 cold read, W35). */
+  readonly essentials?: readonly [string, string, string | null, string, string]
 }
 
 const HOUSEHOLDS: Readonly<Record<string, Expected>> = {
@@ -285,11 +286,11 @@ const HOUSEHOLDS: Readonly<Record<string, Expected>> = {
       'These odds use essentials-only spending, not your full budget.',
     ],
     chart: 'In this chart, work stops in 2033, the date for the essentials alone, without your Guardrails.',
-    alone: ['This chart draws your plan on the essentials alone, without Guardrails, with work stopping in 2033.'],
+    alone: ['This chart draws your plan without Guardrails, on the essentials alone once work stops in 2033.'],
     essentials: [
       'Once work stops, this table shows essentials-only spending.',
       'Once work stops, these figures show essentials-only spending.',
-      'Once work stops, these figures count only the essentials.',
+      null,
       'Once work stops, these year-by-year figures use essentials-only spending, not your full budget. Each year’s Social Security doesn’t depend on spending, but on your full budget the money could run out sooner.',
       'Once work stops, these figures use essentials-only spending, not your full budget. Less spending can mean less income, and so lower premiums than your full budget would bring.',
     ],
@@ -341,7 +342,9 @@ describe('where the two years agree, every page prints what it printed before', 
     for (const notes of [p.begins, p.savings, p.assets, p.income]) expect(notes.some((n) => /work stop(s|ping) in/.test(n))).toBe(false)
     expect(p.cashFlows.includes('Once work stops, this table shows essentials-only spending: your answer’s date is figured on that level.')).toBe(essentials)
     expect(p.maps.includes('Once work stops, these figures show essentials-only spending: your answer’s date is figured on that level.')).toBe(essentials)
-    expect(p.assets.includes('Once work stops, these figures count only the essentials, the level your answer’s date is figured on.')).toBe(essentials)
+    // Your plan alone holds a style here, so its style line says what the figures count (the U11 cold read, W35: never twice).
+    expect(p.assets.includes('This chart draws your plan without Guardrails, on the essentials alone once work stops: the level your answer’s date is figured on.')).toBe(essentials)
+    expect(p.assets.filter((n) => n.includes('the essentials')).length, 'the essentials said once').toBe(essentials ? 1 : 0)
   })
 
   it('no date either way (`dateshort`): today’s no-date words', () => {

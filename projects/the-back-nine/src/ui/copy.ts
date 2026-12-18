@@ -106,7 +106,6 @@ const MEDICAL_STILL_TO_PAY = 'Any medical costs you counted in your spending fig
 const STRESS_INTRO_HEAD =
   'What happens to your odds when things go worse than your plan assumes. Each bar runs your plan again with one thing made worse, on the same futures as your plan, so the bars compare with each other and with '
 const STRESS_DESCRIPTION_HEAD = 'One bar per stress on a scale from 0 to 10: how many of 10 futures your money lasts in. '
-const STRESS_DESCRIPTION_TAIL = ' the outlined bar first, all of the stresses at once the cross-hatched bar last, and each bar prints its count.'
 
 /** The line a stop year's odds must reach to count toward a date, in words, one home wherever a page names it (W5 and D8 of
  *  the U11 cold read: "on track" carried no number). It is the odds chart's `BAR_RUNG`, 8.5, between the highest count
@@ -3116,7 +3115,10 @@ export const copy = {
   probabilityNoChanges: 'No changes yet: this side reads your plan as it stands.',
   probabilityWaitingFinal: 'This side waits until your answer’s final reading lands.',
   probabilityLoading: 'Loading…',
-  probabilitySurvivorStopgap: 'The survivor reading shows once everyone has stopped working.',
+  // The working route's stopgaps say the build is missing, never a life event the household waits on (the U11 cold read,
+  // D22: "…once everyone has stopped working" read as their own future). The build is the register's *The working
+  // household's readings at its date…*.
+  probabilitySurvivorStopgap: 'The survivor reading isn’t built yet for a plan with someone still working.',
   probabilityBarLabel: 'Savings left when the second of you dies, in the middle future',
   /** The bars' one visible title over both halves where a side shown holds a spending style (measured ruling 5, b9-100,
    *  U10's C-H2: the label and the scope reached a screen reader only, and two equal bars read as "both rules leave the
@@ -3365,8 +3367,7 @@ export const copy = {
   probabilityBarOwnScales: 'Each bar is drawn on its own scale here, so their heights don’t compare: read the figures above them.',
   // Confidence's run-out chart on the calendar-year axis: its words say "year" where the age axis's say "age".
   confidenceRunOutNameYear: 'Futures run out by this year',
-  confidenceRunOutStopgapYear:
-    'How many futures run out of money by each year will show here once your plan is read in full at the year you stop working.',
+  confidenceRunOutStopgapYear: 'The count of futures that run out of money by each year isn’t built yet for a plan with someone still working.',
   // --- Act 6 · RC4b, the Action Items tray (`trayView.ts`, `ActionItemsTray.tsx`) ---
   trayHandle: 'Action items',
   trayClose: 'Close the action items',
@@ -3913,8 +3914,7 @@ export const copy = {
   confidenceTab: 'Confidence',
   confidenceChartTitle: 'Range of balances, your plan',
   confidenceRunOutName: 'Futures run out by this age',
-  confidenceRunOutStopgap:
-    'How many futures run out of money by each age will show here once your plan is read in full at the year you stop working.',
+  confidenceRunOutStopgap: 'The count of futures that run out of money by each age isn’t built yet for a plan with someone still working.',
   // The share words with no count in them (`RunOutShareKind`); the counted kinds are slots (the numeric channel). A share
   // of none is never "no future" (a sample's zero is a bound, the false certainty the 10-of-10 clamp refuses): it reads
   // as `confidenceShareFewer`, true of any sample with none run out.
@@ -3977,8 +3977,7 @@ export const copy = {
   // The working route's stopgap (plan RC8): the solve runs on the all-retired route only (`solveDispatch.ts`), so a plan
   // with working years ahead gets this line and no goal picker or Find button, and of the other tabs only Calibration
   // (gap 6's U8: it reads the plan, not a solve). Snapshot's card reads it too.
-  taxStratWorkingRoute:
-    'B9 works out a withdrawal and Roth strategy once everyone in the plan has stopped working; that build comes next.',
+  taxStratWorkingRoute: 'B9 doesn’t yet work out a withdrawal and Roth strategy for a plan with someone still working; that build comes next.',
   taxStratTopTitle: 'Top strategies',
   taxStratAsk:
     'Pick a goal, and B9 compares withdrawal orders and Roth conversion plans to find the strategy that does the most for it.',
@@ -4173,8 +4172,7 @@ export const copy = {
     'The counts under the marketplace chart: about how many of 10 of the futures that buy marketplace cover that year have income past the line, so that year’s discount disappears entirely.',
   healthIrmaaStopgap:
     'A middle cost of $0 means fewer than half the futures pay a surcharge that year. How many do pay one isn’t shown here yet.',
-  healthWorkingStopgap:
-    'These are the steady market’s figures alone. The spread across all the futures comes once B9 reads a working plan at its date the way it reads a retired one.',
+  healthWorkingStopgap: 'These are the steady market’s figures alone. The spread across all the futures isn’t built yet for a plan with someone still working.',
   healthTrayTry: 'Try a change',
   healthTrayTryAca: 'Try the other rules on Analysis',
   healthTrayFacts: 'What your plan uses',
@@ -4187,7 +4185,6 @@ export const copy = {
   stressIntro: `${STRESS_INTRO_HEAD}your plan as it stands.`,
   stressTitle: 'Stress test: odds of success',
   stressAxisTitle: 'Futures out of 10',
-  stressDescription: `${STRESS_DESCRIPTION_HEAD}Your plan as it stands is${STRESS_DESCRIPTION_TAIL}`,
   stressBaseline: 'Baseline',
   stressCombined: 'Combined',
   stressCombinedSub: 'all of these at once',
@@ -8369,11 +8366,14 @@ export const slots = {
   /** The hero's on-typical disclosure, ONE person (bi-directional + mechanism-named, corpus
    *  rule 37; `who` = the person's name or the You/Your-spouse fallback). Appended inside the
    *  residual paragraph — no new block on the tallest frame. */
-  medicareExtrasTypicalOne: (who: string, monthlyFormatted: string): string =>
-    `${who} — extra coverage here is a typical figure, about $${monthlyFormatted} a month, not an actual bill; real costs run higher or lower, including next to nothing on many Medicare Advantage plans.`,
-  /** BOTH on-typical, collapsed to one sentence (the triple-note anaphora lesson). */
-  medicareExtrasTypicalBoth: (monthlyFormatted: string): string =>
-    `Extra coverage here is a typical figure — about $${monthlyFormatted} a month each, not your bills; real costs run higher or lower, including next to nothing on many Medicare Advantage plans.`,
+  /** `apart`: the note stands away from the Medicare paragraph it qualifies (Probability's key-metric column, where the
+   *  paragraph moved under the halves), so it opens on its subject: "here" pointed at nothing in that column, and the note
+   *  read as part of the answer (the U11 cold read, W26). Beside the paragraph, "here" is that paragraph's. */
+  medicareExtrasTypicalOne: (who: string, monthlyFormatted: string, apart: boolean): string =>
+    `${who} — ${apart ? 'Medicare’s extra coverage' : 'extra coverage here'} is a typical figure, about $${monthlyFormatted} a month, not an actual bill; real costs run higher or lower, including next to nothing on many Medicare Advantage plans.`,
+  /** BOTH on-typical, collapsed to one sentence (the triple-note anaphora lesson). `apart` as above. */
+  medicareExtrasTypicalBoth: (monthlyFormatted: string, apart: boolean): string =>
+    `${apart ? 'Medicare’s extra coverage' : 'Extra coverage here'} is a typical figure — about $${monthlyFormatted} a month each, not your bills; real costs run higher or lower, including next to nothing on many Medicare Advantage plans.`,
   // --- The door sheet's extras fact lines (per person — the F5 door home; provenance is the
   //     load-bearing content: whose number, entered vs affirmed vs typical). ---
   medicareExtrasFactEntered: (who: string, monthlyFormatted: string): string =>
@@ -8832,13 +8832,14 @@ export const slots = {
    *  money out on top of Spending (`taxOverlay.ts`' `fundingNet` adds the Medicare bill and the extras to the year's need,
    *  `premiums` holds the Marketplace premium after its credit), and their columns sit only in the Expenses drill, so each
    *  row's money in ran about that much above what it listed going out. The first year the run pays one, on a $100 grain,
-   *  "about" (the drill's own cells are to the dollar).
+   *  marked "~" (the drill's own cells are to the dollar), never "about ~$" (the U11 cold read, D21: the two marks said the
+   *  same thing twice).
    *  U10's small read (O-W1 with R-H2, fork (a)): `top`, where a later year's premiums print higher than the first's, the
    *  first year they are at their highest and that figure, read off the same drill fields the same way (no cause named:
    *  no field says why). `where`: the channel's own pointer, {@link copy.cashFlowsPremiumsWherePage} under the page's
    *  table or {@link copy.cashFlowsPremiumsWhereFile} closing the download, which has no column for them. */
   cashFlowsPremiumsNote: (amount: string, year: number, top: { readonly amount: string; readonly year: number } | null, where: string): string =>
-    `Health premiums are paid on top of Spending: about ~$${amount} in ${year}${top === null ? '' : ` and ~$${top.amount} in ${top.year}, their highest`}. ${where}`,
+    `Health premiums are paid on top of Spending: ~$${amount} in ${year}${top === null ? '' : ` and ~$${top.amount} in ${top.year}, their highest`}. ${where}`,
   /** The year note on the first working year whose premiums are paid (U10's second read, D-W8, riding D-H2): a member
    *  working past 65 is charged no Medicare (`taxOverlay.ts`, `medicareChargeForYear`'s gate), so the one charged is the
    *  one who has stopped, and the bill is drawn from savings (`fundingNet`), never from the pay's left over. */
@@ -9943,6 +9944,12 @@ export const slots = {
    *  of every figure, that none of them has the rule in it, and the page's own note says what the runs count. */
   ruleScopePlan: (rule: string, where: string, why: boolean | 'table', pinnedRule = false, track: SpendTrack = 'full'): string =>
     `${pinnedRuleEvery(pinnedRule)} on this page ${track === 'floor' ? 'is' : `uses ${SPENDS.full},`} without ${rule}${why === 'table' ? `, because ${tableReason(rule)}` : why ? `, because ${ruleScopeReason(rule)}` : ''}. ${where}`,
+  /** The same line's scope alone, nothing after it, on a page whose own line above says the real reason no figure reads the
+   *  style (Stress Test's {@link slots.stressNoBarAtDate}; Blueprint → Goals' date line, which says the date with the style
+   *  isn't worked out or that the style has none): R23's "because" would be a second, false reason under the real one, as
+   *  the headline ruling took off Snapshot with the style not worked out (`docs/decisions/spending-rule-council-headline.md`),
+   *  and the pointer after it a third line on the one fact. `track` as {@link ruleScopePlan}'s. */
+  ruleScopePlanAlone: (rule: string, track: SpendTrack): string => `Every figure on this page ${track === 'floor' ? 'is' : `uses ${SPENDS.full},`} without ${rule}.`,
   /** Cash Flows' and Maps' pointer where the answer pinned over them reads the style (S23): the count and its price are in
    *  that answer, so what is left to read is what the style does to spending, future by future. */
   ruleScopeSpendingWhere: (rule: string): string => `What ${rule} does to your spending is on Retirement → Analysis, under Probability.`,
@@ -10018,9 +10025,15 @@ export const slots = {
    *  Guardrails, on `dateguardrails`' rough future, no year runs out). It speaks of the one chart it sits under (the
    *  chair's R3b ruling): "your plan's charts here" read as the whole tab, the rule's own chart included. */
   /** `stopYear`: the year the chart's run stops work, where it is a date but not the answer's own
-   *  (`TableMeta.enteredStop`): one line then says how the plan spends and when it stops. */
-  analysisStylePlan: (rule: string, track: SpendTrack = 'full', stopYear: number | null = null): string =>
-    `This chart draws your plan ${spendingOn(track)}, without ${rule}${stopYear === null ? '' : `, with work stopping in ${stopYear}`}.`,
+   *  (`TableMeta.enteredStop`): one line then says how the plan spends and when it stops.
+   *  On the essentials' track the line is also the one that says what the figures count once work stops, so the chart
+   *  carries no {@link copy.analysisFloorTrack} beside it (`futureNotes`): two notes saying the essentials twice, with two
+   *  others between them, read as "one fact said twice" (the U11 cold read, W35). `answerOnIt`: the answer's date is
+   *  figured on the essentials too (`answerOnEssentials`), said as that note says it; else the year work stops. */
+  analysisStylePlan: (rule: string, track: SpendTrack = 'full', stopYear: number | null = null, answerOnIt = false): string =>
+    track === 'floor'
+      ? `This chart draws your plan without ${rule}, on the essentials alone once work stops${answerOnIt ? ': the level your answer’s date is figured on' : stopYear === null ? '' : ` in ${stopYear}`}.`
+      : `This chart draws your plan ${spendingOn(track)}, without ${rule}${stopYear === null ? '' : `, with work stopping in ${stopYear}`}.`,
   /** The same over Confidence's two charts of your plan, the fan and the run-out share under it (U11 round 1, D2), which
    *  stand under a lead whose count is read with the rule. The working route draws the fan alone, whose own note
    *  says it ({@link fanWithoutStyle}), so this one is never on the essentials' track. */
@@ -10523,6 +10536,10 @@ export const slots = {
   calibrationIncomeMarketplace: (year: number, fig: string): string => `Income for the marketplace in ${year}: $${fig}.`,
   /** A gap under a line, in that line's income (R12): never an amount to add or convert. Both endpoints ride with it. */
   calibrationUnder: (fig: string, line: string, value: string): string => `$${fig} under ${line} ($${value}).`,
+  /** A bracket's top on a year whose taxable income prints $0: the gap is the top itself, so "$24,800 under the top of the
+   *  10% tax bracket ($24,800)" said one figure twice (the U11 cold read, B27). The bracket is unused, said once, with its
+   *  top. `pct`: the bracket's rate. */
+  calibrationBracketUnused: (pct: number, value: string): string => `None of the ${pct}% tax bracket is used (its top is $${value}).`,
   calibrationAt: (line: string, value: string): string => `At ${line} ($${value}).`,
   /** At the marketplace limit (council `wf_02dc59f7-de3`, step 2): the year's income counts an estimate of the brokerage
    *  account's payouts that every simulated future knows to the dollar and a household does not, so the year's own
@@ -11032,7 +11049,24 @@ export const slots = {
   /** The page's intro and the chart's spoken description where the plan holds a spending style: the bars beside Baseline are
    *  compared with that plan, never with "your plan as it stands", which holds the style. */
   stressIntroWithout: (plan: NonNullable<BaselinePlan>): string => `${STRESS_INTRO_HEAD}${baselineName(plan)}.`,
-  stressDescriptionWithout: (plan: NonNullable<BaselinePlan>): string => `${STRESS_DESCRIPTION_HEAD}${upperFirst(baselineName(plan))} ${baselineMany(plan) ? 'are' : 'is'}${STRESS_DESCRIPTION_TAIL}`,
+  /** The chart's spoken description: what Baseline is (`plan`: {@link baselineName}'s, or "your plan as it stands" with no
+   *  style), its outline first and Combined's cross-hatch last, each as the chart draws it. A count of 0 draws no bar, so
+   *  there the description says so in its own words, with the bar's printed count (the U11 cold read, B35: "the
+   *  cross-hatched bar last" over a "0 of 10" Combined with nothing drawn). Words, not a hairline: a hairline is too thin to
+   *  carry the cross-hatch that names Combined apart from colour, so it would mark the bar by colour alone and still not be
+   *  the cross-hatched bar the words promise, and a mark at 0 reads as a length the count does not have. `combined` null:
+   *  no Combined bar on the chart (fewer than two stresses on, or no count yet), so the description names none. */
+  stressDescription: (
+    plan: BaselinePlan,
+    baseline: { readonly drawn: true } | { readonly drawn: false; readonly count: string },
+    combined: { readonly drawn: true } | { readonly drawn: false; readonly count: string } | null,
+  ): string => {
+    const who = plan === null ? 'Your plan as it stands is' : `${upperFirst(baselineName(plan))} ${baselineMany(plan) ? 'are' : 'is'}`
+    const first = baseline.drawn ? ' the outlined bar first' : ` first, at ${baseline.count} with no bar drawn`
+    const last = combined === null ? '' : combined.drawn ? ', all of the stresses at once the cross-hatched bar last' : `, all of the stresses at once last, at ${combined.count} with no bar drawn`
+    const counts = baseline.drawn && (combined === null || combined.drawn) ? 'each bar prints its count' : 'every count is printed'
+    return `${STRESS_DESCRIPTION_HEAD}${who}${first}${last}, and ${counts}.`
+  },
   /** A run that failed or that the engine refused (the engine-stresses plan's R11): every such failure repeats for the same
    *  request (the engine is pure), so these words never offer Refresh or waiting. A failed run's words name no cause: the
    *  same arm holds an engine failure, a reading with no number and a stopped engine worker, which fails every bar at once
@@ -11502,8 +11536,12 @@ export const slots = {
       : `${a} has ~$${fig} ${dir} invested at ${ages} (${when}) than ${b}, in the ${steady ? 'steady' : 'rough'} market.`,
   /** The assets chart's bold sentence with how its lines spend said first, on a plan that holds a spending style: a figure
    *  read before its basis is taken for the plan with the style. `sentence` opens on the side's name as it reads inside a
-   *  sentence. */
-  cmpSpending: (track: SpendTrack, sentence: string): string => `${upperFirst(spendingOn(track))}, ${sentence}`,
+   *  sentence. `stopYear`: the year every side's run stops work, where the plan's style puts the answer's date elsewhere
+   *  (`TableMeta.enteredStop`), so the figure names its year beside its basis: under "around 2033, with your Guardrails" a
+   *  bold ~$960,000 from a 2035 stop read as the plan at 2033, with its year six lines down and under the fold on the phone
+   *  (the U11 cold read, D2). Null where the year is the answer's own, or the sides stop in different years. */
+  cmpSpending: (track: SpendTrack, sentence: string, stopYear: number | null): string =>
+    `${upperFirst(spendingOn(track))}${stopYear === null ? '' : track === 'floor' ? `, with work stopping in ${stopYear}` : ` and work stopping in ${stopYear}`}, ${sentence}`,
   cmpOneAt: (a: string, fig: string, ages: string, when: string, steady: boolean): string =>
     `${a} holds ~$${fig} invested at ${ages} (${when}), in the ${steady ? 'steady' : 'rough'} market.`,
   cmpBothRanOut: (a: string, b: string, ages: string, when: string, steady: boolean): string =>
@@ -11627,8 +11665,16 @@ export const slots = {
   //  names the largest share the fan itself shows holding nothing ("At least 1 in 4" where the 25th is $0 too; on the
   //  walked plan "1 in 10" beside 29 in 100 read as most run-outs coming after 91). Never a by-year count over every
   //  future (b9-63's history above).
+  //  The "at least" arm names its own denominator, the futures with at least one of you still living that year (the
+  //  U11 cold read, B10): read over every future, "At least 1 in 4 of your plan’s many futures" was higher than the 19 in
+  //  100 Confidence counts as run out by then, which names its own. Its room, measured in the live page: no frame moved on
+  //  the retired seeds that print it (the tightest, `nc` and the Pennsylvania seeds, hold at 726.9 of 731); on the styled
+  //  working ones the bold sentence takes a third line, which the column holds (the handle at 720.8 on `dateguardrails`),
+  //  and on `datemixed` at a 4% start only with the one style line in place of two essentials notes (743.2 with both).
+  //  `couple`: two people in the plan ("at least one of you"), else one ("you"). The tenth's arm is unchanged.
   cmpSteadyLow: (
     year: number,
+    couple: boolean,
     fig: string | null,
     whole: { readonly words: string; readonly plural: boolean } | null,
     atZero: '1 in 10' | '1 in 4' | 'half' = '1 in 10',
@@ -11638,7 +11684,10 @@ export const slots = {
      *  was read and anyone runs out either way: it takes the place of `whole`. */
     both: string | null = null,
   ): string => {
-    const low = fig === null ? `At least ${atZero} of your plan’s many futures have nothing left invested in ${year}.` : `1 in 10 of your plan’s many futures hold less than ~$${fig} in ${year}.`
+    const low =
+      fig === null
+        ? `Of the futures with ${couple ? 'at least one of you' : 'you'} still living in ${year}, at least ${atZero} have nothing left invested.`
+        : `1 in 10 of your plan’s many futures hold less than ~$${fig} in ${year}.`
     const runOuts = both ?? (whole === null ? null : openedWithout(rule, `Over the whole plan, ${whole.words} ${whole.plural ? 'run' : 'runs'} out of money.`))
     return runOuts === null ? low : `${low} ${runOuts}`
   },

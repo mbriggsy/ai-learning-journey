@@ -134,6 +134,15 @@ Walk shapes:
   harness reads no answer cache, and a styled date seed's final answer can run past the default 150 s. A
   full `dateguardrails` walk runs past one 10-minute tool call: split it, `CADDIE_NO_EXTRAS=1` (home, pages,
   door) then `CADDIE_EXTRAS_ONLY=1`, into the same `CADDIE_RUN`.
+- `lower:<key>`, `lower:<key>-<share>` or `lower:<key>-seeded` — a household read with its spending style, on either
+  route (the headline build's U11): a seed with no style saved on Guardrails at its defaults or at the typed starting share,
+  a styled seed (or `-seeded`) as it opens. Snapshot, Probability, the Analysis tabs, Stress Test, Retirement Details' first
+  chart and the rule's own, Cash Flows (`lower-1` to `lower-7`), each lead's words in `lead.json`; all retired, the style
+  turned off through the tray (`lower-8`); still working, Odds by stop year, Goals, Health Care, the other style tried
+  (`lower-8`) and the stop year a year later with Cash Flows' paired file (`lower-9`). A styled date seed needs
+  `--workers=1` and `CADDIE_FINAL_MS=480000`, as above.
+- Every walk writes `spoken.json`: each text a live region received, in order (what a screen reader hears, the
+  headline's spoken string among it). `CADDIE_VIEWPORTS=real` (or `phone`) walks one size alone.
 - `CADDIE_SOLVE_MS` widens a `solve:` walk's lockup on a slow box (a 4-core cloud box runs a
   full-precision solve past the default 300 s; CI budgets the same solve 1,500 s).
 - Retired at RC21 with the surfaces they drove: `intake:fork`, `paycheck`, `leftover`, `kept`,

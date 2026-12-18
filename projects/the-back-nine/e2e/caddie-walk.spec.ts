@@ -70,9 +70,16 @@ import { claimStrategies } from '../src/ui/screens/retirement/socialSecurityView
  *  - `calibration:<key>` — Tax → Tax Strategies → Calibration (the fill-to-a-line plan's U8, walked by its U9): the chart
  *    it opens on and each other chart its switcher offers (`calibration-<chart>`), then the Medicare chart three years on
  *    (`calibration-medicare-later`); `charts.json` lists what was offered.
- *  - `lower:<key>` — a retired household saved on Guardrails with a typed starting share that makes its money last in fewer
- *    futures (the lower-count council, 2026-12-16; `LOWER_START` holds each one's share): every surface that gives that
- *    count or points past it (`lower-…`), and `lead.json`, the lead's words and the lines it takes on each Analysis tab.
+ *  - `lower:<key>`, `lower:<key>-<share>` or `lower:<key>-seeded` — a household read with its spending style (the headline build's U11 cold
+ *    read, 2026-12-17; first built for the lower-count council, 2026-12-16): a seed that holds no style is saved on
+ *    Guardrails at its defaults, or at the typed starting share the key names (`LOWER_START` holds the measured lower-count
+ *    shares, whose lead's own words are proved); a styled seed with no share, or `-seeded`, opens as it is. Every surface that gives the
+ *    headline or points past it (`lower-…`), on either route, and `lead.json`, the lead's words and the lines it takes. A
+ *    still-working household adds the odds chart, Goals' stop tile, Health Care, the other style tried in the tray (the
+ *    RIVAL STYLE line) and then its stop year moved a year later (the STOP LEVER pair, with Cash Flows' paired file).
+ *
+ * Every target also writes `spoken.json`: each text a live region received, in order (the headline's spoken string is
+ * the one a screen reader hears when the answer lands). `CADDIE_VIEWPORTS=real` (or `phone`) walks one size alone.
  */
 
 interface Target {
@@ -2346,29 +2353,72 @@ async function walkLostFuture(page: Page, outDir: string): Promise<void> {
  *  9 in 10 to 9 of 10, the typical future about three and a half times the plan), and one whose count drops one step while most of
  *  the futures that last spend under the plan (6 of 10 to 5). */
 const LOWER_START: Readonly<Record<string, string>> = { budgetguardrails: '8', healthss: '8', healthgap: '7' }
-/** A `lower:` key and its share: `healthss` (its own in `LOWER_START`) or `healthss-6` (another share typed). */
+/** A `lower:` key and its share: `healthss` (its own in `LOWER_START`), `healthss-6` (another share typed), or a key with
+ *  no share at all (`dateshort`: Guardrails at its defaults; `dateguardrails`: the seed's own style as it opens;
+ *  `budgetguardrails-seeded`: a `LOWER_START` seed as it ships, no share typed). */
 const lowerOf = (key: string): { seed: string; share: string | undefined } => {
+  const seeded = /^(.+)-seeded$/.exec(key)
+  if (seeded !== null) return { seed: seeded[1]!, share: undefined }
   const typed = /^(.+)-(\d+)$/.exec(key)
   return typed === null ? { seed: key, share: LOWER_START[key] } : { seed: typed[1]!, share: typed[2]! }
 }
 
-/** `lower:<key>`: the plan saved on Guardrails at that share, then Snapshot, Probability, Savings, Retirement Details on its
- *  first chart and on the rule's own, and Cash Flows, each proved by the words it owes. A lower count owes no price, so
- *  beside the tabs stands where to read what Guardrails does to spending. */
+/** A seed loaded to its final answer at the walk's own budget (a styled date seed's final search runs past
+ *  `FINAL_TIER_MS`, which `gotoSeedFinal` waits). */
+async function gotoSeedSettled(page: Page, key: string): Promise<void> {
+  await page.goto(`/?seed=${key}`)
+  await expect(page.locator(SETTLED_RESULT), `?seed=${key}: the final answer never landed`).toBeAttached({ timeout: SEED_FINAL_MS })
+  await settleLayout(page)
+}
+
+/** A still-working what-if's half landed: busy and fading gone, a reading drawn. */
+async function workingHalfLanded(page: Page): Promise<void> {
+  const half = page.locator('[data-half="alternative"]')
+  await half.locator('[aria-busy="true"], .opacity-40').first().waitFor({ state: 'attached', timeout: 15_000 }).catch(() => {})
+  await expect(half.locator('[aria-busy="true"]'), 'the what-if never landed').toHaveCount(0, { timeout: 300_000 })
+  await expect(half.locator('.opacity-40'), 'the what-if half still fades').toHaveCount(0, { timeout: 300_000 })
+  // Rendered words only: a ring's held rows keep every form the row can take, "Loading…" among them, hidden for height.
+  await expect(half, 'the what-if half drew no reading').not.toContainText(copy.probabilityLoading, { timeout: 300_000, useInnerText: true })
+}
+
+/**
+ * `lower:<key>`: the plan read with its style (saved on Guardrails where the seed holds none, or at a typed share), then
+ * Snapshot, Probability, Confidence, Comparisons, Savings, Retirement Details on its first chart and on the rule's own, and
+ * Cash Flows. A measured lower count (`LOWER_START`'s own share, retired) proves the lower lead's words; any other reading
+ * proves the style's name on each page and records what the lead says (`lead.json`), since the state it lands in is
+ * what the read is for. A still-working plan adds Odds by stop year, Goals' stop tile and Health Care, then two what-ifs
+ * through the tray: the other style (the RIVAL STYLE line), then its own style back with the stop year a year later
+ * (STOP LEVER's pair, on Probability and Cash Flows, the paired file saved beside it).
+ */
 async function walkLowerCount(page: Page, target: string, outDir: string): Promise<void> {
-  const G = copy.spendStyleGuardrails
   const self = copy.probabilityPlanTitle.toLowerCase()
   const { seed: key, share } = lowerOf(target)
-  if (share === undefined) throw new Error(`lower:${key}: no typed share known to lower its count (LOWER_START)`)
-  await gotoSeedFinal(page, key)
-  await showPage(page, hashOf('profile-expenses'), 'profile-expenses')
-  const dialog = await openLivingDrawer(page)
-  await pickLivingGuardrails(dialog)
-  // A plan with no budget is asked what has to hold: six tenths of its spending, as the measurement held.
-  const draft = DEV_SEEDS[key as keyof typeof DEV_SEEDS] as { annualSpendingReal?: number; budget?: unknown }
-  if (draft.budget === undefined) await answerLivingHold(dialog, 0.6 * draft.annualSpendingReal!)
-  await typeLivingStart(dialog, share)
-  await saveLivingDrawer(page, dialog, SEED_FINAL_MS)
+  const own = seedRule(key)
+  const style: RuleStyle = own ?? 'guardrails'
+  const G = RULE_NAME[style]
+  const retired = isRetired(key)
+  const measuredLower = retired && share !== undefined && LOWER_START[key] === share
+  if (own !== undefined && own !== 'guardrails' && share !== undefined) throw new Error(`lower:${target}: a typed share is a Guardrails setting, and ${key} holds ${G}`)
+  if (own === undefined || share !== undefined) {
+    await gotoSeedSettled(page, key)
+    await showPage(page, hashOf('profile-expenses'), 'profile-expenses')
+    const dialog = await openLivingDrawer(page)
+    if (own === undefined) {
+      await pickLivingGuardrails(dialog)
+      // A plan with no budget is asked what has to hold: six tenths of its spending, as the measurement held.
+      const draft = DEV_SEEDS[key as keyof typeof DEV_SEEDS] as { annualSpendingReal?: number; budget?: unknown }
+      if (draft.budget === undefined) await answerLivingHold(dialog, 0.6 * draft.annualSpendingReal!)
+    }
+    if (share !== undefined) await typeLivingStart(dialog, share)
+    await saveLivingDrawer(page, dialog, SEED_FINAL_MS)
+  } else await gotoSeedSettled(page, key)
+  // A still-working answer's rule date lands with the final tier; the block's provisional mark is the last to clear.
+  if (!retired) await expect(page.locator('[data-rule-date-provisional]'), `lower:${target}: the rule’s date is still provisional`).toHaveCount(0, { timeout: SEED_FINAL_MS })
+
+  if (!measuredLower) {
+    await walkStyledReading(page, target, outDir, style, retired)
+    return
+  }
 
   const main = page.locator('main.result')
   const leads: Record<string, unknown> = {}
@@ -2409,6 +2459,135 @@ async function walkLowerCount(page: Page, target: string, outDir: string): Promi
   await captureProved(page, path.join(outDir, 'lower-6-cash-flows'), 'Cash Flows: the pinned lead with the rule’s count over a table drawn without it', [reads, scopeReadTableLine(G)], page.locator('body'))
   fs.writeFileSync(path.join(outDir, 'lead.json'), JSON.stringify(leads, null, 2))
   console.log(`[caddie] lower:${key} ${JSON.stringify(leads)}`)
+}
+
+/** The lead as drawn on the page (its shown form), with the "where" line beside the tabs; '' where a page draws none. */
+async function leadOf(page: Page): Promise<{ words: string; where: string }> {
+  const lead = page.locator('[data-intro-lead]')
+  if ((await lead.count()) === 0) return { words: '', where: '' }
+  return lead.first().evaluate((p) => ({ words: ((p.children[0] ?? p) as HTMLElement).innerText, where: document.querySelector('[data-intro-where]')?.textContent ?? '' }))
+}
+
+/**
+ * The general half of `lower:`, for any reading with a style (the headline build's U11): each page that gives the headline,
+ * its price or a figure beside it, proved by the style's name and captured as it lands; the words each lead printed go to
+ * `lead.json`. Numbered in user order (`lower-1` to `lower-9`), so a panel bundle copies them as they stand. All retired, the
+ * style turned off through the tray (`lower-8`, where a what-if can read "More than covered" beside "Well on track").
+ */
+async function walkStyledReading(page: Page, target: string, outDir: string, style: RuleStyle, retired: boolean): Promise<void> {
+  const G = RULE_NAME[style]
+  const self = copy.probabilityPlanTitle.toLowerCase()
+  const main = page.locator('main.result')
+  const leads: Record<string, { words: string; where: string }> = {}
+  const shot = async (state: string, what: string, at: string) => {
+    leads[at] = await leadOf(page)
+    await captureProved(page, path.join(outDir, state), `${target}: ${what}`, [G], main)
+  }
+  const busyGone = () => expect(page.locator('main.result [aria-busy="true"]'), `${target}: a part of the page stayed busy`).toHaveCount(0, { timeout: PAGE_RUNS_MS })
+
+  await showPage(page, hashOf('snapshot'), 'snapshot')
+  await shot('lower-1-snapshot', 'Snapshot, the ring card read with the style', 'snapshot')
+  await showPage(page, hashOf('probability'), 'probability')
+  if (retired) await ruleRowsRead(page, target)
+  await shot('lower-2-probability', 'Probability: the lead, the rings and their rows', 'probability')
+  if (!retired) {
+    await page.locator('main.result').getByRole('button', { name: copy.probabilityChartRings }).click()
+    await page.getByRole('menuitemradio', { name: copy.probabilityChartOdds }).click({ timeout: 15_000 })
+    await expect(page.locator('[data-chart="odds"] .highcharts-series-group'), `${target}: the odds chart never drew`).toBeAttached({ timeout: 30_000 })
+    await page.mouse.move(1, 1)
+    await page.waitForTimeout(800)
+    await captureProved(page, path.join(outDir, 'lower-2a-probability-odds'), `${target}: Odds by stop year`, [copy.probabilityChartOdds], main)
+    await page.locator('main.result').getByRole('button', { name: copy.probabilityChartOdds }).click()
+    await page.getByRole('menuitemradio', { name: copy.probabilityChartRings }).click({ timeout: 15_000 })
+    await expect(page.locator('[data-ring-half="compared"]'), 'the rings never drew').toBeVisible({ timeout: 30_000 })
+  }
+  for (const [n, screen] of [['3', 'confidence'], ['4', 'comparisons'], ['5', 'analysis-savings']] as const) {
+    await showPage(page, hashOf(screen), screen)
+    await busyGone()
+    await shot(`lower-${n}-${screen}`, `Analysis → ${screen}, the lead over its first chart`, screen)
+  }
+  // Stress Test's Baseline, the count without the style (U3's "keeps your plan without Guardrails at 7 of 10").
+  await showPage(page, hashOf('stress-test'), 'stress-test')
+  await busyGone()
+  await captureProved(page, path.join(outDir, 'lower-5a-stress-test'), `${target}: Stress Test, Baseline read without the style`, [G], main, undefined, true)
+  await showPage(page, hashOf('retirement-details'), 'retirement-details')
+  await busyGone()
+  await shot('lower-6-details', 'Retirement Details on its first chart', 'retirement-details')
+  const ruleChart = (await ruleChartItems(page)).find((t) => t.endsWith(self))
+  if (ruleChart !== undefined) {
+    await showAnalysisChart(page, 'retirement-details', ruleChart)
+    await settleLayout(page)
+    await shot('lower-6a-details-rule', `Retirement Details on “${ruleChart}”, the steady future`, 'rule-chart')
+  } else console.log(`[caddie] ${target}: Retirement Details offers no rule chart on your plan`)
+  await showCashFlows(page, copy.workbenchRailPlanLabel)
+  leads['cash-flows'] = await leadOf(page)
+  await captureProved(page, path.join(outDir, 'lower-7-cash-flows'), `${target}: Cash Flows, the pinned answer over the year table`, [G], page.locator('body'))
+  if (retired) {
+    // The ruling's last question: a what-if with the style off reads its own top word ("More than covered" where it is
+    // over-funded) beside your plan's "Well on track". Your plan with the style off, through the tray (`lower-8`).
+    await showPage(page, hashOf('probability'), 'probability')
+    await openTray(page)
+    if ((await trayOf(page).locator('[data-tray-row="spending-style"]').count()) > 0) {
+      await pickTrayStyle(page, copy.spendStyleNone)
+      await refreshTray(page, `${target}: the style off`, () => workingHalfLanded(page))
+      await captureProved(page, path.join(outDir, 'lower-8-tray-style-off'), `${target}: the tray after Refresh, the style off`, [copy.spendStyleNone], trayOf(page))
+      await shutTray(page)
+      leads['style-off'] = await leadOf(page)
+      await captureProved(page, path.join(outDir, 'lower-8a-probability-style-off'), `${target}: Probability, your plan with ${G} beside the same plan without it`, [G], main)
+    } else console.log(`[caddie] ${target}: the tray offers no Retirement spending row`)
+  } else {
+    await showPage(page, hashOf('profile-blueprint'), 'profile-blueprint')
+    await pickTab(page, copy.shellPageGoals)
+    await captureProved(page, path.join(outDir, 'lower-7a-goals'), `${target}: Blueprint → Goals, the stop tile`, [G], main)
+    await showPage(page, hashOf('health-care'), 'health-care')
+    await busyGone()
+    await captureProved(page, path.join(outDir, 'lower-7b-health-care'), `${target}: Health Care, its still-working view`, [G], main)
+    await walkWorkingLevers(page, target, outDir, style, leads)
+  }
+  fs.writeFileSync(path.join(outDir, 'lead.json'), JSON.stringify(leads, null, 2))
+  console.log(`[caddie] lower:${target} ${JSON.stringify(leads)}`)
+}
+
+/**
+ * A still-working styled plan's two what-ifs through the tray (U11): the other style tried (`lower-8`, the RIVAL STYLE line
+ * in the difference cell), then the plan's own style back with the stop year a year later (`lower-9`, STOP LEVER's pair: the
+ * tray, Probability, and Cash Flows' "Your plan beside the what-if" with its file). A plan the tray offers no other
+ * style is walked to the stop year alone.
+ */
+async function walkWorkingLevers(page: Page, target: string, outDir: string, style: RuleStyle, leads: Record<string, { words: string; where: string }>): Promise<void> {
+  const G = RULE_NAME[style]
+  const other = RULE_NAME[OTHER_RULE[style]]
+  const main = page.locator('main.result')
+  await showPage(page, hashOf('probability'), 'probability')
+  await openTray(page)
+  const styleRow = trayOf(page).locator('[data-tray-row="spending-style"]')
+  if ((await styleRow.count()) > 0) {
+    await pickTrayStyle(page, other)
+    await refreshTray(page, `${target}: ${other} tried`, () => workingHalfLanded(page))
+    await captureProved(page, path.join(outDir, 'lower-8-tray-rival'), `${target}: the tray after Refresh, ${other} tried`, [other], trayOf(page))
+    await shutTray(page)
+    leads['rival'] = await leadOf(page)
+    await captureProved(page, path.join(outDir, 'lower-8a-probability-rival'), `${target}: Probability, your plan on ${G} beside a what-if on ${other}`, [other], main)
+    await openTray(page)
+    await pickTrayStyle(page, G)
+  } else console.log(`[caddie] ${target}: the tray offers no Retirement spending row`)
+  const stop = trayOf(page).locator('[data-tray-row="stop-year"] input[inputmode="numeric"]')
+  await stop.scrollIntoViewIfNeeded()
+  const was = Number(await stop.inputValue())
+  expect(was, '[walk setup] the stop year reads').toBeGreaterThan(SEED_BUILD_YEAR)
+  await stop.fill(String(was + 1))
+  await stop.press('Enter')
+  await refreshTray(page, `${target}: the stop year a year later`, () => workingHalfLanded(page))
+  await trayOf(page).locator('[data-tray-row="stop-year"]').scrollIntoViewIfNeeded()
+  await page.waitForTimeout(400)
+  await captureProved(page, path.join(outDir, 'lower-9-tray-stop-year'), `${target}: the tray after Refresh, the stop year moved from ${was} to ${was + 1}`, [copy.workbenchRailApply], trayOf(page), { stopYear: { plan: was, whatIf: was + 1 } })
+  await shutTray(page)
+  leads['stop-lever'] = await leadOf(page)
+  await captureProved(page, path.join(outDir, 'lower-9a-probability-stop-year'), `${target}: Probability, the stop year a year later beside your plan`, [G], main)
+  await showCashFlows(page, copy.cashFlowsPickPaired)
+  const paired = path.join(outDir, 'lower-9b-cash-flows-paired')
+  await captureProved(page, paired, `${target}: Cash Flows, your plan beside the stop-year what-if (its file saved beside it)`, [copy.cashFlowsPickPaired], page.locator('body'))
+  await saveCashFlowsCsv(page, paired)
 }
 
 /** The open drawer shut by Cancel, its changes dropped. */
@@ -3090,15 +3269,41 @@ const VIEWPORTS = [
   { name: 'phone', viewport: PHONE, dpr: PHONE_DPR, touch: true },
 ] as const
 
+/** `CADDIE_VIEWPORTS=real` (or `phone`, or both comma-listed): the sizes walked; default both. */
+const VIEWPORTS_ON = (process.env.CADDIE_VIEWPORTS ?? 'real,phone').split(',').map((s) => s.trim())
+const unknownSize = VIEWPORTS_ON.filter((n) => !VIEWPORTS.some((v) => v.name === n))
+if (unknownSize.length > 0) throw new Error(`CADDIE_VIEWPORTS names no size: ${unknownSize.join(', ')} (real, phone)`)
+
+/** Every text a live region receives, in order, kept in the tab's sessionStorage so a fresh load mid-walk keeps what came
+ *  before (`spoken.json`): what a screen reader hears, the headline's spoken string among it. */
+async function recordSpoken(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    const KEY = '__caddieSpoken'
+    const seen = new WeakMap<Element, string>()
+    const read = () => {
+      for (const el of document.querySelectorAll('[aria-live]')) {
+        const text = (el.textContent ?? '').trim()
+        if (text === '' || seen.get(el) === text) continue
+        seen.set(el, text)
+        const heard = JSON.parse(sessionStorage.getItem(KEY) ?? '[]') as Array<{ at: string; text: string }>
+        heard.push({ at: location.hash, text })
+        sessionStorage.setItem(KEY, JSON.stringify(heard))
+      }
+    }
+    new MutationObserver(read).observe(document, { subtree: true, childList: true, characterData: true })
+  })
+}
+
 for (const target of TARGETS) {
   const targetSlug = `${target.kind}-${target.key}`
-  for (const v of VIEWPORTS) {
+  for (const v of VIEWPORTS.filter((vp) => VIEWPORTS_ON.includes(vp.name))) {
     test.describe(`caddie walk — ${target.kind}:${target.key} at ${v.name.toUpperCase()} (${v.viewport.width}×${v.viewport.height} @ ${v.dpr}dpr)`, () => {
       test.use({ viewport: v.viewport, deviceScaleFactor: v.dpr, hasTouch: v.touch, isMobile: v.touch })
       test('walk', async ({ page }) => {
-        // A seed walk visits every page (each waits out its own runs); a solve adds the full-precision pooled solve.
+        // A seed walk visits every page (each waits out its own runs); a solve adds the full-precision pooled solve; a
+        // `lower:` walk may wait out two final answers (the seed's, then the saved style's) and two what-ifs.
         // A seed or vault with heavy extras (gap 9's U10 walk) adds its measured room (`EXTRAS_MS`); `CADDIE_TEST_MS` overrides.
-        const base = target.kind === 'solve' ? SOLVE_TEST_MS : target.kind === 'seed' ? SEED_FINAL_MS + 20 * 60_000 : FINAL_TIER_MS + 180_000
+        const base = target.kind === 'solve' ? SOLVE_TEST_MS : target.kind === 'seed' ? SEED_FINAL_MS + 20 * 60_000 : target.kind === 'lower' ? 2 * SEED_FINAL_MS + 25 * 60_000 : FINAL_TIER_MS + 180_000
         test.setTimeout(Number(process.env.CADDIE_TEST_MS ?? base + (EXTRAS_MS[`${target.kind}:${target.key}`] ?? 0)))
         const consoleLog = hookConsole(page)
         // The harness's pinned clock freezes every Highcharts redraw at its first frame, so a chart redrawn after new data
@@ -3106,6 +3311,7 @@ for (const target of TARGETS) {
         // live browser drew 57 px against 111 px). Reduced motion, set before the first page builds a chart, draws each
         // redraw at once; the final frame is the same with motion on or off (`docs/landmines.md`, the pinned page clock).
         await page.emulateMedia({ reducedMotion: 'reduce' })
+        await recordSpoken(page)
         const outDir = path.join(OUT_ROOT, targetSlug, v.name)
         if (target.kind === 'vault') await walkVaultReturn(page, target.key, outDir)
         else if (target.kind === 'intake') await (target.key === 'working' ? walkIntakeWorking(page, outDir) : walkIntakeNew(page, outDir))
@@ -3116,6 +3322,8 @@ for (const target of TARGETS) {
         // A walk split in two (`CADDIE_NO_EXTRAS`, then `CADDIE_EXTRAS_ONLY`) keeps each half's console apart.
         const consoleFile = target.kind !== 'seed' ? 'console.json' : EXTRAS_ONLY ? 'console-extras.json' : NO_EXTRAS ? 'console-pages.json' : 'console.json'
         fs.writeFileSync(path.join(outDir, consoleFile), JSON.stringify(consoleLog, null, 2))
+        const spoken = await page.evaluate(() => sessionStorage.getItem('__caddieSpoken')).catch(() => null)
+        fs.writeFileSync(path.join(outDir, consoleFile.replace('console', 'spoken')), JSON.stringify(spoken === null ? [] : JSON.parse(spoken), null, 2))
         console.log(`caddie bundle → ${outDir}`)
       })
     })

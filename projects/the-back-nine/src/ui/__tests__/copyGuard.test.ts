@@ -1767,6 +1767,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
         ),
       )
       .join(' '),
+    styledCellWordsApart: [slots.styledCellWordsApart('Your plan', 'Guardrails'), slots.styledCellWordsApart('New what-if', 'Floor and Ceiling')].join(' '),
     styledRival: (
       [
         [{ date: { kind: 'dated', year: 2033, past: false }, style: { kind: 'read', rule: 'Guardrails', settings: false } }, [{ kind: 'style', rule: 'Floor and Ceiling' }]],
@@ -1824,6 +1825,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
       slots.probabilityRuleNeverAsksRange('Floor and Ceiling', 'your essentials', '23,600', '41,600', true, null, '6,000'),
       slots.probabilityRuleNeverAsksRange('Guardrails', 'your essentials', '23,600', '41,600', false, null, null),
     ].join(' '),
+    probabilityRulePromiseAfter: [slots.probabilityRulePromiseAfter('alone', '11,400'), slots.probabilityRulePromiseAfter('couple', '21,100'), slots.probabilityRulePromiseAfter(null, null)].join(' '),
     probabilityRuleNeverAsksFigure: [
       slots.probabilityRuleNeverAsksFigure('Guardrails', 'the part of your spending that has to hold', '48,000', true, null),
       slots.probabilityRuleNeverAsksFigure('Floor and Ceiling', 'your essentials', '41,600', false, '6,000'),
@@ -2091,9 +2093,11 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     ].join(' '),
     oddsSeriesWith: slots.oddsSeriesWith('Guardrails'),
     oddsSeriesWithout: slots.oddsSeriesWithout('Floor and Ceiling'),
+    ladderCrownWithout: [...slots.ladderCrownWithout('Guardrails'), ...slots.ladderCrownWithout('Floor and Ceiling')].join(' '),
     oddsPointStyled: [
       slots.oddsPointStyled(2033, 'Guardrails', 'with', '9 of 10', 'crown', false),
-      slots.oddsPointStyled(2035, 'Guardrails', 'without', '9 of 10', 'crown-entered', false),
+      slots.oddsPointStyled(2035, 'Guardrails', 'without', '9 of 10', 'crown-without', false),
+      slots.oddsPointStyled(2026, 'Floor and Ceiling', 'without', 'better than 9 in 10', 'crown-without', true),
       slots.oddsPointStyled(2029, 'Guardrails', 'with', '9 of 10', 'dip', false),
       slots.oddsPointStyled(2029, 'Guardrails', 'without', '9 of 10', 'dip', false),
       slots.oddsPointStyled(2036, 'Floor and Ceiling', 'with', 'better than 9 in 10', 'clears', true),

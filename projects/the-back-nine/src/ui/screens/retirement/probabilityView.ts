@@ -75,7 +75,7 @@ import { lineDisplayName } from '@intake/budgetLines'
 import { loansBesideSpending } from '@intake/loanSchedule'
 import { BAR_RUNG, agedLadderMarks, curveMarks, offsetHasPassed, type CurveMark } from '@viz/curveMarks'
 import { niceLattice, type DollarLattice } from '@viz/bandData'
-import type { OddsSeries } from '@viz/charts/oddsByStopYearOptions'
+import { ODDS_GUTTER_PLAIN, type OddsGutter, type OddsSeries } from '@viz/charts/oddsByStopYearOptions'
 import type { AnswerNotes } from '../../answerNotes'
 import { selectElevatedAnswer } from '../../answerView'
 import { copy, slots, type PriceBase, type RuleAfterRunOutWords, type RuleAnyCut, type RuleLimitFigures, type RulePinnedForm, type RuleYearsShare, type SpendTrack, type StyledRival, type StyledRivalPlan, type StyledStopApart, type VerdictRules } from '../../copy'
@@ -88,7 +88,7 @@ import { staticDisclosures } from '../../entryCopy'
 import { gainsDate, headlineReserve, headlineWords, notesUnderDate, runOutsApart, stopYearPrice, stylePrice, stylePriceReserve, type HeadlineContext, type HeadlineWords } from '../../headlineWords'
 import { deltaDollarBlock, formatEnteredDollar, formatMmDollar, formatMmDollarFine, mmAxisFormatterFor } from '../../money'
 import { countWords, readingCount, readingText } from '../../readingCount'
-import { OUTCOME_PRESENTATION, type ReadWith } from '../../outcomeStates'
+import { OUTCOME_PRESENTATION, outcomeWord, type ReadWith } from '../../outcomeStates'
 import { ringFace, type RingFace } from '../../ringReading'
 import { driftBelowPlan, driftShares, driftWhen, futuresOf, halfRanOut, lowerShareOf, lowYearTie, settingShare, shareOfPlan, unbuiltCauseOf, unreadSentences, yearsLimitOf, type RuleDeepest, type UnreadCause, type YearsLimit } from '../../ruleFigures'
 import { runOutShare } from '../../runOutShare'
@@ -381,7 +381,7 @@ export interface OddsChartView {
    *  chart's own measure). */
   readonly key?: string
   readonly labels: {
-    readonly wideCrown: boolean
+    readonly gutter: OddsGutter
     readonly barLabel: string
     readonly xAxisTitle: string
     readonly yTick: (rung: number) => string
@@ -1117,17 +1117,38 @@ function promiseRangeOf(d: ScenarioDraft | null, facts: SpendingRuleFacts): Para
   return [styleName(facts.style), floor.words, floorDollars(ce.low), floorDollars(ce.high), floor.alone, alone, medical]
 }
 
+/** COUNCIL E'S Q1: after the promise's dollars, what a year after the money has run out typically spends on living, so the
+ *  floor's dollars never stand as the bottom. Fact 3's own figure ({@link afterRunOutBase}: the engine's median, its grain):
+ *  one of you on your own where the reading holds those years, else its one base; a household of one's sit in the first
+ *  base, said with no base words. Null where it holds none. */
+function promiseAfterOf(facts: SpendingRuleFacts, ctx: RuleWordsContext): string | null {
+  const a = facts.afterRunOut
+  const at = !ctx.couple
+    ? a?.couple !== undefined
+      ? { b: a.couple, base: null }
+      : null
+    : a?.alone !== undefined
+      ? { b: a.alone, base: 'alone' as const }
+      : a?.couple !== undefined
+        ? { b: a.couple, base: 'couple' as const }
+        : null
+  return at === null ? null : slots.probabilityRulePromiseAfter(at.base, afterRunOutBase(at.b, at.base, facts.futures, floorWordsOf(ctx)).paid)
+}
+
 /** R9's line for a side: its figures where {@link promiseOf} has them, its range where the floor moves with the year
  *  ({@link promiseRangeOf}), else today's words; on Floor and Ceiling, its lower limit placed above the floor where
- *  {@link lowerAboveOf} can say so. */
+ *  {@link lowerAboveOf} can say so. The figure and range forms end on what a year after a run-out spends
+ *  ({@link promiseAfterOf}); today's words, with no dollars, do not. */
 function neverAsksOf(style: SpendingStyleKind, d: ScenarioDraft | null, ctx: RuleWordsContext, facts: SpendingRuleFacts, self: string): string {
   const name = styleName(style)
+  const after = promiseAfterOf(facts, ctx)
+  const withAfter = (line: string): string => (after === null ? line : `${line} ${after}`)
   const p = promiseOf(d, facts)
   if (p === null) {
     const r = promiseRangeOf(d, facts)
-    return r === null ? slots.probabilityRuleNeverAsks(name, ctx.essentials) : slots.probabilityRuleNeverAsksRange(...r)
+    return r === null ? slots.probabilityRuleNeverAsks(name, ctx.essentials) : withAfter(slots.probabilityRuleNeverAsksRange(...r))
   }
-  return slots.probabilityRuleNeverAsksFigure(name, p.words, p.couple, p.steps, p.medical === null ? null : formatEnteredDollar(Math.round(p.medical)), p.alone, lowerAboveOf(facts, ctx, self, d))
+  return withAfter(slots.probabilityRuleNeverAsksFigure(name, p.words, p.couple, p.steps, p.medical === null ? null : formatEnteredDollar(Math.round(p.medical)), p.alone, lowerAboveOf(facts, ctx, self, d)))
 }
 
 /** Floor and Ceiling's lower limit above R9's floor (U10's walk, C-W2): only where every counted year met the lower limit
@@ -1780,11 +1801,15 @@ function neverAsksReserve(style: SpendingStyleKind, plan: ScenarioDraft, ctx: Ru
         ...(ctx.couple ? [slots.probabilityRuleNeverAsksRange(name, words, WIDE_EXACT, WIDE_EXACT, true, wide, medical ? WIDE_EXACT : null)] : []),
       ]
     : []
+  // The after-run-out sentence on every figure and range form (any reading can run out), at its widest base and dollars.
+  const after = ` ${slots.probabilityRulePromiseAfter(ctx.couple ? 'alone' : null, WIDE_DOLLARS)}`
   return longest([
     plain,
-    slots.probabilityRuleNeverAsksFigure(name, words, WIDE_EXACT, ctx.couple, medical ? WIDE_EXACT : null, null, above),
-    slots.probabilityRuleNeverAsksFigure(name, words, WIDE_EXACT, ctx.couple, medical ? WIDE_EXACT : null, ctx.couple ? WIDE_EXACT : null, above),
-    ...ranges,
+    ...[
+      slots.probabilityRuleNeverAsksFigure(name, words, WIDE_EXACT, ctx.couple, medical ? WIDE_EXACT : null, null, above),
+      slots.probabilityRuleNeverAsksFigure(name, words, WIDE_EXACT, ctx.couple, medical ? WIDE_EXACT : null, ctx.couple ? WIDE_EXACT : null, above),
+      ...ranges,
+    ].map((line) => `${line}${after}`),
   ])
 }
 
@@ -2827,6 +2852,22 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
     )
   })()
   const withRival = (line: string): string => (rival === null ? line : `${line} ${rival}`)
+  // COUNCIL N'S Q1: all retired, with exactly one side holding a style, the two rings can print one count under two words: the
+  // styled side's "Well on track" (its reading is taken with the style) and the other's "More than covered". After the cell
+  // the line says why, read off each half's own word (`outcomeWord` on the reading its ring prints, the ring's own call),
+  // never off the counts. The reserve holds it on every such pair from the first frame.
+  const oneStyled = retired && (leftStyle === undefined) !== (rightStyle === undefined)
+  const ringWord = (s: CellSide): string | null => {
+    const { reading, readWith } = halfReading(s.entered ?? null, s.rule)
+    return reading?.kind === 'headline' ? outcomeWord(reading.headline.outcomeState, readWith) : null
+  }
+  const apartOf = (s: CellSide): string | null => (s.style === undefined ? null : slots.styledCellWordsApart(s.title, styleName(s.style)))
+  const wordsApart = ((): string | null => {
+    if (!oneStyled) return null
+    const [held, other] = leftSide.style !== undefined ? [leftSide, rightSide] : [rightSide, leftSide]
+    return ringWord(held) === copy.styledTopWord && ringWord(other) === copy.outcomeOverFunded ? apartOf(held) : null
+  })()
+  const withApart = (line: string): string => (wordsApart === null ? line : `${line} ${wordsApart}`)
   // On the essentials' own date a pair that parts by its style alone is one run drawn twice: the one style in play is named,
   // two are "either side's".
   const heldStyles = new Set([leftStyle, rightStyle].filter((s): s is SpendingStyleKind => s !== undefined))
@@ -2841,7 +2882,7 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
     if (styledCell && [leftSide, rightSide].every((s) => s.style === undefined || ruleRead(s.rule))) {
       if (pickBelow !== undefined) return slots.styledCellPickLower(pickBelow.rule, pickBelow.its, pickBelow.yours)
       const [first, second] = [ringCount(cellFirst), ringCount(cellSecond)]
-      if (first !== null && second !== null) return withRival(opened(cellOf(first, second, stopApart())))
+      if (first !== null && second !== null) return withRival(withApart(opened(cellOf(first, second, stopApart()))))
     }
     if (styledCell && styleOnly && unreadWords !== null) return withRival(opened(unreadWords))
     if (essentialsCell !== null) return essentialsCell
@@ -2911,6 +2952,7 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
     const runOuts = retired && styleAndOther && leftStyle !== undefined && rightStyle !== undefined ? ` ${slots.probabilityRuleRunOutsPair(leftMid, widestPart, rightMid, widestPart)}` : ''
     return [
       ...[cellOf(ceiling, nine), cellOf(nine, ceiling), cellOf(ceiling, ceiling, stopPair === null ? null : { year: stopPair.year, n: 99, more: false })].map((line) => `${opened(line)}${runOuts}`),
+      ...(oneStyled ? [`${opened(cellOf(ceiling, ceiling))} ${longest([leftSide, rightSide].flatMap((s) => apartOf(s) ?? []))}`] : []),
       ...(planStyle !== undefined && (pick === 'recommended' || rightPick === 'recommended') ? [slots.styledCellPickLower(styleName(planStyle), nine, ceiling)] : []),
       ...(styleOnly ? held.map(opened) : styleAndOther ? held.map((words) => slots.probabilityDifferencePointed(enteredReserve, words)) : [enteredReserve]),
     ].map(withRival)
@@ -3162,11 +3204,11 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
 
   // ── The charts: Odds by stop year on the working route ──
   // Where the answer reads the style (U10, council B's Q5), the style's own curve leads, its date "Your date", beside the
-  // plan without it, whose date is "Date as entered". Where the plan holds a style the answer does not read (unread, or the
+  // plan without it, whose date is "Date without" the style. Where the plan holds a style the answer does not read (unread, or the
   // essentials' own date), every bar is the plan without it, as gap 9's U9 left it (R23).
   const odds =
     elevated.kind === 'date' && elevated.view.kind === 'dates'
-      ? oddsChartView(elevated.view, startCalendarYear, planClockYears, notes.agedBalancesYear, planStyle === undefined ? undefined : { rule: styleName(planStyle), working: headline.kind === 'working' ? headline : null })
+      ? oddsChartView(elevated.view, startCalendarYear, planClockYears, notes.agedBalancesYear, planStyle === undefined ? undefined : { kind: planStyle, rule: styleName(planStyle), working: headline.kind === 'working' ? headline : null })
       : undefined
   const charts: { id: ProbabilityChart; label: string }[] = [{ id: 'rings', label: copy.probabilityChartRings }]
   if (odds !== undefined) charts.push({ id: 'odds', label: copy.probabilityChartOdds })
@@ -3213,16 +3255,16 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
 /** A mark's non-colour state where no crown is drawn on it (dip > clears > below, the old ladder's order under the crown). */
 const uncrownedState = (m: CurveMark): 'dip' | 'clears' | 'below' => (m.isDip ? 'dip' : m.clears ? 'clears' : 'below')
 
-/** What a crowned year is called, printed and spoken: your date (`crown`), or the date as entered on the plan without its
- *  style, beside the style's own (`crown-entered`). */
-type CrownState = 'crown' | 'crown-entered'
+/** What a crowned year is called, printed and spoken: your date (`crown`), or the date without the style on the plan without
+ *  it, beside the style's own (`crown-without`). `lines`: its printed words, a line each on a narrow chart. */
+type CrownState = 'crown' | 'crown-without'
 interface OddsCrown<S extends CrownState> {
-  readonly word: string
+  readonly lines: readonly string[]
   readonly state: S
 }
 
 /** One bar as its sentence is written: its stop year, its plan offset, its printed count and its drawn state. A track's
- *  crown can only be told in its own words, so a series named for its spending is never handed the date as entered. */
+ *  crown can only be told in its own words, so a series named for its spending is never handed the date without a style. */
 interface OddsPoint<S extends CrownState> {
   readonly year: number
   readonly planOffsetYears: number
@@ -3245,9 +3287,9 @@ export function oddsColumns<S extends CrownState>(track: DateTrackOutcome, start
     // and is never a dip, so its undrawn state is "clears".
     const state = crowned ? crown.state : uncrownedState(m)
     // Narrow: the ceiling's words broken before the count, a dipped year's word on a line of its own.
-    const lines = [...(crowned ? [crown.word] : []), ...(m.atCeiling ? slots.oddsCeilingLines() : [count]), ...(m.isDip ? [copy.oddsDipWord] : [])]
+    const lines = [...(crowned ? crown.lines : []), ...(m.atCeiling ? slots.oddsCeilingLines() : [count]), ...(m.isDip ? [copy.oddsDipWord] : [])]
     // Wide: the same words on one line.
-    const inline = slots.oddsInline([...(crowned ? [crown.word] : []), m.atCeiling ? slots.oddsCeilingLines().join(' ') : count, ...(m.isDip ? [copy.oddsDipWord] : [])])
+    const inline = slots.oddsInline([...(crowned ? [crown.lines.join(' ')] : []), m.atCeiling ? slots.oddsCeilingLines().join(' ') : count, ...(m.isDip ? [copy.oddsDipWord] : [])])
     return {
       year,
       rung: m.rung,
@@ -3276,9 +3318,9 @@ function nearestYearLine(track: DateTrackOutcome, planClockYears: number, rule: 
   return rule === undefined ? slots.noDateHowClose(slots.xOfTen(rung)) : slots.styledNearest(rule, rung)
 }
 
-/** Your plan's spending style on the chart: its name, and the headline's own reading where the page's answer reads it while
- *  someone works (whose curve the chart then draws), else null. */
-type OddsStyle = { readonly rule: string; readonly working: Extract<HeadlineReading, { kind: 'working' }> | null }
+/** Your plan's spending style on the chart: its kind, its name, and the headline's own reading where the page's answer reads
+ *  it while someone works (whose curve the chart then draws), else null. */
+type OddsStyle = { readonly kind: SpendingStyleKind; readonly rule: string; readonly working: Extract<HeadlineReading, { kind: 'working' }> | null }
 
 /**
  * The style's own bars (U10, council B's Q5, S25): solid, leading, "Your date" on the headline year where the style has a
@@ -3291,7 +3333,7 @@ type OddsStyle = { readonly rule: string; readonly working: Extract<HeadlineRead
  */
 function styleColumns(w: NonNullable<OddsStyle['working']>, rule: string, startCalendarYear: number, planClockYears: number) {
   const passed = w.track.kind !== 'no-date-in-window' && offsetHasPassed(w.track.offsetYears, planClockYears)
-  const crown: OddsCrown<'crown'> | null = passed ? null : { word: copy.ladderCrownLabel, state: 'crown' }
+  const crown: OddsCrown<'crown'> | null = passed ? null : { lines: [copy.ladderCrownLabel], state: 'crown' }
   const at = new Map(w.curve.map((y) => [y.offsetYears, y]))
   const yearOf = (offset: number): number => w.draft.startCalendarYear + offset
   const earlierLine = w.earlier === null ? null : slots.styledEarlier(slots.styledYearList(w.earlier.clear.map(yearOf), 'and'), slots.styledYearList(w.earlier.miss.map(yearOf), 'or'), rule)
@@ -3309,7 +3351,7 @@ function styleColumns(w: NonNullable<OddsStyle['working']>, rule: string, startC
  *  track, hatched and named), the bar at `BAR_RUNG`, the crown's word on the hero's crowned year only (never on a
  *  no-date track, never on a crown that has passed), and every honesty line under it. Where the answer reads the style
  *  while someone works, the style's own track leads ({@link styleColumns}), the hero track is the plan without it, hatched,
- *  its crown "Date as entered", and the essentials take dots. */
+ *  its crown "Date without" the style, and the essentials take dots. */
 export function oddsChartView(
   v: Extract<ReturnType<typeof selectElevatedAnswer>, { kind: 'date' }>['view'] & { kind: 'dates' },
   startCalendarYear: number,
@@ -3328,17 +3370,17 @@ export function oddsChartView(
   const crownPassed = hero.kind !== 'no-date-in-window' && offsetHasPassed(hero.offsetYears, planClockYears)
   const series: OddsSeries[] = []
   if (working !== null && rule !== undefined) {
-    const entered: OddsCrown<'crown-entered'> | null = crownPassed ? null : { word: copy.ladderCrownEntered, state: 'crown-entered' }
+    const without: OddsCrown<'crown-without'> | null = crownPassed ? null : { lines: slots.ladderCrownWithout(rule), state: 'crown-without' }
     series.push({ id: 'style', name: slots.oddsSeriesWith(rule), pattern: 'solid', columns: styleColumns(working, rule, startCalendarYear, planClockYears) })
     series.push({
       id: 'hero',
       name: slots.oddsSeriesWithout(rule),
       pattern: 'hatch',
-      columns: oddsColumns(hero, startCalendarYear, planClockYears, entered, (p) => slots.oddsPointStyled(p.year, rule, 'without', p.count, p.state, p.atCeiling)),
+      columns: oddsColumns(hero, startCalendarYear, planClockYears, without, (p) => slots.oddsPointStyled(p.year, rule, 'without', p.count, p.state, p.atCeiling)),
     })
     if (split.kind === 'split') series.push({ id: 'floor', name: copy.oddsSeriesFloorAlone, pattern: 'dots', columns: oddsColumns<'crown'>(v.floor, startCalendarYear, planClockYears, null, namedPoint(copy.oddsSeriesFloorAlone)) })
   } else {
-    const crown: OddsCrown<'crown'> | null = crownPassed ? null : { word: copy.ladderCrownLabel, state: 'crown' }
+    const crown: OddsCrown<'crown'> | null = crownPassed ? null : { lines: [copy.ladderCrownLabel], state: 'crown' }
     const heroName = split.kind === 'split' ? copy.oddsSeriesHero : copy.oddsSeriesSingle
     series.push({ id: 'hero', name: heroName, pattern: 'solid', columns: oddsColumns(hero, startCalendarYear, planClockYears, crown, namedPoint(heroName)) })
     if (split.kind === 'split') series.push({ id: 'floor', name: copy.oddsSeriesFloor, pattern: 'hatch', columns: oddsColumns<'crown'>(v.floor, startCalendarYear, planClockYears, null, namedPoint(copy.oddsSeriesFloor)) })
@@ -3367,14 +3409,14 @@ export function oddsChartView(
     ...(price !== null ? { price } : {}),
     notes,
     ...(working !== null && note !== null ? { key: note } : {}),
-    labels: note === null ? ODDS_LABELS : oddsLabelsFor(note),
+    labels: note === null || style === undefined ? ODDS_LABELS : oddsLabelsFor(style.kind, note),
   }
 }
 
 /** One labels object for the life of the page, so a re-render hands the chart the same words (its options rebuild only
  *  when the picture or its words change, `OddsByStopYear.tsx`). */
 const ODDS_LABELS: OddsChartView['labels'] = {
-  wideCrown: false,
+  gutter: ODDS_GUTTER_PLAIN,
   barLabel: copy.ladderBarLabel,
   // Calendar years on either time axis (`displaySettings.ts`): the rows ARE stop years, the answer's own unit.
   xAxisTitle: copy.oddsAxisYear,
@@ -3384,13 +3426,26 @@ const ODDS_LABELS: OddsChartView['labels'] = {
   words: chartWords(copy.probabilityChartOdds),
 }
 
-/** The same labels on a styled plan, one object per note (each rule, whether its curve is drawn, whether the essentials'
- *  odds are drawn too) for the life of the page: the spoken description carries the note's own sentence (gap 9's U9, R23). */
+/** The label column on a plan that holds a spending style (council N's Q2), whose crown on the plan without it reads "Date
+ *  without" the style's name: each wide column holds its style's widest label, "Date without Guardrails · better than 9 in
+ *  10" and "Date without Floor and Ceiling · better than 9 in 10", with room to spare for another system's font; on a narrow
+ *  chart "Floor and Ceiling" stands on a line of its own. Each switch moves up with its column (its 7rem of chrome and a
+ *  plot of at least 17rem beside it). Keyed on the plan holding the style, never on whether its reading has landed, so the
+ *  plot never reflows when it lands. */
+const ODDS_GUTTER_STYLED: Record<SpendingStyleKind, OddsGutter> = {
+  guardrails: { wide: 19, narrow: 7.5, narrowBelow: 43 },
+  'floor-and-ceiling': { wide: 22, narrow: 8, narrowBelow: 46 },
+}
+
+/** The same labels on a styled plan, one object per style and note (whether its curve is drawn, whether the essentials' odds
+ *  are drawn too) for the life of the page: the spoken description carries the note's own sentence (gap 9's U9, R23), and
+ *  the label column is the style's own. Keyed on both: a two-series chart's note names no style. */
 const ODDS_LABELS_BY_RULE = new Map<string, OddsChartView['labels']>()
-function oddsLabelsFor(note: string): OddsChartView['labels'] {
-  const hit = ODDS_LABELS_BY_RULE.get(note)
+function oddsLabelsFor(style: SpendingStyleKind, note: string): OddsChartView['labels'] {
+  const key = `${style} ${note}`
+  const hit = ODDS_LABELS_BY_RULE.get(key)
   if (hit !== undefined) return hit
-  const made = { ...ODDS_LABELS, wideCrown: true, description: `${copy.oddsChartDescription} ${note}` }
-  ODDS_LABELS_BY_RULE.set(note, made)
+  const made = { ...ODDS_LABELS, gutter: ODDS_GUTTER_STYLED[style], description: `${copy.oddsChartDescription} ${note}` }
+  ODDS_LABELS_BY_RULE.set(key, made)
   return made
 }

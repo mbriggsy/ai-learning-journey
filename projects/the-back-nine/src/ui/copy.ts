@@ -1102,9 +1102,6 @@ export const copy = {
   /** The on-track line's word on Odds by stop year, with the count it stands for ({@link ON_TRACK_LINE}). */
   ladderBarLabel: `on track: ${ON_TRACK_LINE}`,
   ladderCrownLabel: 'Your date',
-  /** The same mark on the plan without its spending style, where your plan's answer reads the style: only the style's own
-   *  year is ever called your date (Odds by stop year draws both). */
-  ladderCrownEntered: 'Date as entered',
   ladderXAxis: 'Years from now you stop',
   ladderPlanCaveat:
     'These odds assume today’s draw-down plan; a different withdrawal order or conversion approach can move them.',
@@ -9543,6 +9540,12 @@ export const slots = {
         : ' while you are both living, depending on the year, and less once one of you is on your own, as the rest of your spending is'
     return `${rule} never asks you to spend less than ${essentials}: $${low} to $${high} a year in today’s dollars${bases}.${medical !== null ? ` Your out-of-pocket medical ($${medical} a year) is on top of that, and ${rule} never cuts it.` : ''} A future can still run out of money.`
   },
+  /** R9's figure and range forms, after "A future can still run out of money." (council E's Q1): what a year after the money
+   *  has run out typically spends on living, the engine's own figure from fact 3's base and on its grain, with no count and
+   *  no cause. `base`: one of a couple on their own (`alone`, where the reading holds those years), else the years with both
+   *  living (`couple`), or a household of one's years (null). `paid`: null where such a year typically spends nothing. */
+  probabilityRulePromiseAfter: (base: 'couple' | 'alone' | null, paid: string | null): string =>
+    `After that, ${base === 'alone' ? 'once one of you is on your own, ' : base === 'couple' ? 'while you are both living, ' : ''}a year typically spends ${paid === null ? 'nothing' : `about $${paid}`} on living.`,
   /** Floor and Ceiling's lower limit placed above R9's floor, right after it (U10's walk, C-W2 merged into table A): where
    *  every counted year met the lower limit, each base's limit is one figure and sits above that base's floor, its own
    *  figures from the reading's pinned form (`deepest.limit`, never the by-year arrays: 5007's NEGATIVE). Living spending,
@@ -9815,6 +9818,12 @@ export const slots = {
     const [held, none] = a.rule !== null ? [a, b] : [b, a]
     return even ? `Both read ${held.count}, ${held.mid} with ${held.rule} and ${none.mid} without it.` : `${held.title} reads ${held.count} with ${held.rule}; ${none.mid} reads ${none.count} without it.`
   },
+  /** All retired, after the cell, where one ring's word is the top word read with a style and the other's the top word as
+   *  entered (council N's Q1): why the two words differ at one count. `title`: the side read with the style. It says why the
+   *  top word as entered cannot apply to a reading with the style, and claims nothing about coverage or which side is
+   *  safer. Both words are the ring's own copy, never retyped. */
+  styledCellWordsApart: (title: string, rule: string): string =>
+    `${title} says “${copy.styledTopWord}”, not “${copy.outcomeOverFunded}”, because a reading with ${rule} isn’t held to the spending you entered.`,
   /** The cell where Recommended reads lower than your plan with the household's style (S19). Why it can is the row under
    *  Recommended's ring ({@link savedPickRankedWithout}). */
   styledCellPickLower: (rule: string, its: string, plan: string): string => `With your ${rule}, Recommended reads lower than your plan: ${its} against ${plan}.`,
@@ -10420,14 +10429,21 @@ export const slots = {
    *  style's own curve, and your plan without it. The essentials' series is {@link copy.oddsSeriesFloorAlone}. */
   oddsSeriesWith: (rule: string): string => `Odds with your ${rule}`,
   oddsSeriesWithout: (rule: string): string => `Odds without ${rule}`,
+  /** The crowned year's mark on your plan without its style, beside the style's own curve (council N's Q2, S15's name): only
+   *  the style's own year is ever called your date. The lines a narrow chart prints, top to bottom, the style's name whole on
+   *  a line of its own; a wide chart joins them on one line. */
+  ladderCrownWithout: (rule: string): readonly string[] => ['Date without', rule],
   /** A bar's sentence and tooltip on that chart (S25): the stop year, whether the bar is read with the style or without it,
    *  its odds, then its mark. A style's bar that clears and then doesn't hold says so, and the earlier years' line (S8)
-   *  follows it with the years; a bar without the style keeps the dip's own words. */
-  oddsPointStyled: (year: number, rule: string, side: 'with' | 'without', count: string, state: 'crown' | 'crown-entered' | 'dip' | 'clears' | 'below', atCeiling: boolean): string => {
+   *  follows it with the years; a bar without the style keeps the dip's own words. The crowned year without the style
+   *  (`crown-without`) names its mark first, as the printed label does, so "without" the style is said once. */
+  oddsPointStyled: (year: number, rule: string, side: 'with' | 'without', count: string, state: 'crown' | 'crown-without' | 'dip' | 'clears' | 'below', atCeiling: boolean): string => {
     const odds = `${atCeiling ? count : `about ${count}`} odds`
+    const first = ', the first year the odds clear the line and stay above it for every later year'
+    if (state === 'crown-without') return `Stopping in ${year}, the date without your ${rule}: ${odds}${first}.`
     const tail =
-      state === 'crown' || state === 'crown-entered'
-        ? `, ${state === 'crown' ? 'your date' : 'the date as entered'}, the first year the odds clear the line and stay above it for every later year`
+      state === 'crown'
+        ? `, your date${first}`
         : state === 'dip'
           ? side === 'with'
             ? ' — clears the line, but doesn’t hold'

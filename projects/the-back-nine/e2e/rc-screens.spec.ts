@@ -10392,7 +10392,7 @@ test.describe(`Gap 9's U9 · R23's line at his window (${REAL.width}×${REAL.hei
     await expect(bar('compared'), 'your plan now holds the pick').toHaveText(picked!, { timeout: FINAL_TIER_MS })
   })
 
-  test('?seed=dateguardrails: Snapshot’s ring reads the date with the rule, its price over the ring, and its dials the style’s own rows at 2033 with no line on the page’s figures (S13); Odds by stop year marks the style’s date as yours and the date as entered on the plan without it; Blueprint → Goals’ stop tile carries the style’s date, its odds and its price, and no line', async ({ page }) => {
+  test('?seed=dateguardrails: Snapshot’s ring reads the date with the rule, its price over the ring, and its dials the style’s own rows at 2033 with no line on the page’s figures (S13); Odds by stop year marks the style’s date as yours and the date without it on the plan without it; Blueprint → Goals’ stop tile carries the style’s date, its odds and its price, and no line', async ({ page }) => {
     test.setTimeout(FINAL_TIER_MS + 150_000)
     await gotoSeedFinal(page, 'dateguardrails')
     // S13: the dials read the style's own rows, so no line says the page's other figures are without it.
@@ -10413,12 +10413,12 @@ test.describe(`Gap 9's U9 · R23's line at his window (${REAL.width}×${REAL.hei
     await assertOneVisibleCaveat(page, REAL.height)
     await toProbability(page, 'dateguardrails')
     await openOdds(page)
-    // U10: the style's own curve leads, its date yours; the plan without it marks the date as entered; the essentials have
+    // U10: the style's own curve leads, its date yours; the plan without it marks "Date without Guardrails"; the essentials have
     // their own date, so all three series are drawn, and the key line under the chart says the essentials are without the
     // style and what a paler bar means (its phone copy above the plot is hidden here).
     await assertRuleLineShown(page, page.locator('main.result').getByText(slots.styledOddsNote(copy.spendStyleGuardrails, true), { exact: true }).filter({ visible: true }), 'dateguardrails odds notes')
     const printed = (await page.locator('[data-chart="odds"] .highcharts-data-label').allTextContents()).map((t) => t.trim())
-    expect(printed.filter((t) => t.startsWith(copy.ladderCrownEntered)), 'the plan without the style marks the date as entered, whole').toEqual([`${copy.ladderCrownEntered} · 9 of 10`])
+    expect(printed.filter((t) => t.startsWith(U10_WITHOUT)), 'the plan without the style marks the date without it, whole').toEqual([`${U10_WITHOUT} · 9 of 10`])
     expect(printed.filter((t) => t.startsWith(copy.ladderCrownLabel)), 'one year is yours, the style’s').toEqual([`${copy.ladderCrownLabel} · 9 of 10`])
     // Blueprint → Goals: the stop tiles at 2033 print the composer's lead with the style's odds after its name (S7), the
     // first its price in regular weight, and no line says the page is without the style (S13).
@@ -10440,13 +10440,15 @@ test.describe(`Gap 9's U9 · R23's line at his window (${REAL.width}×${REAL.hei
 
 // ── U10 · both curves on Odds by stop year (the headline plan's U10; council B's Q5, S25) ──────────────────────────────
 // On `dateguardrails` (Guardrails dated 2033, without it 2035, the essentials alone 2028): the style's curve leads, solid,
-// "Your date" on 2033 alone; the plan without it hatched with "Date as entered" on 2035; the essentials dotted. Every word
+// "Your date" on 2033 alone; the plan without it hatched with "Date without Guardrails" on 2035; the essentials dotted. Every word
 // and mark audited at his window and on the phone with all three series; each of the style's bars says its own year and,
 // the date's own, the price printed under the lead; the tooltip wraps inside the chart. The essentials' ceiling years
 // ("better than 9 in 10") stand level with a 9, never to 10. The key (the legend and the key line) sits under the plot at his
 // window and above it on the phone. And the grayscale look, measured: the three patterns told apart in luminance alone
 // (`oddsPatternFailures`), planted once with two patterns made the same.
 const U10_LEGEND = [slots.oddsSeriesWith(copy.spendStyleGuardrails), slots.oddsSeriesWithout(copy.spendStyleGuardrails), copy.oddsSeriesFloorAlone]
+/** The crown on the plan without the style, on a wide chart (council N's Q2, S15's name). */
+const U10_WITHOUT = slots.ladderCrownWithout(copy.spendStyleGuardrails).join(' ')
 
 /** The odds chart's tooltip inside the chart's width. Highcharts sets a box that meets the chart's edge 2 px past it, its own
  *  1 px stroke and the callout's pixel (measured on the phone: the box 254 px wide at 72 of a 324 px chart), so that much is
@@ -10491,12 +10493,12 @@ test.describe(`U10 · both curves on Odds by stop year at his window (${REAL.wid
     await expect(page.locator('[data-chart="odds"] .highcharts-legend-navigation:visible'), 'the legend is never paged').toHaveCount(0)
     const printed = (await page.locator('[data-chart="odds"] .highcharts-data-label').allTextContents()).map((t) => t.trim())
     expect(printed.filter((t) => t.startsWith(copy.ladderCrownLabel)), 'one year is yours').toEqual([`${copy.ladderCrownLabel} · 9 of 10`])
-    expect(printed.filter((t) => t.startsWith(copy.ladderCrownEntered)), 'one is the date as entered').toEqual([`${copy.ladderCrownEntered} · 9 of 10`])
+    expect(printed.filter((t) => t.startsWith(U10_WITHOUT)), 'one is the date without the style').toEqual([`${U10_WITHOUT} · 9 of 10`])
     expect(printed.join(' '), 'never "10 of 10"').not.toContain('10 of 10')
     await expect(page.locator('[data-chart="odds"] .b9-odds-crown'), 'two crowned bars, each outlined').toHaveCount(2)
     await expect(page.locator('[data-odds-price]'), 'the lead gives the date, so no price over the plot').toHaveCount(0)
     const floor = await hcFloorPx(page)
-    assertHcText(await hcAudit(page, '[data-chart="odds"]', '[data-odds-chart]'), floor, { texts: [copy.ladderBarLabel, ...U10_LEGEND, `${copy.ladderCrownLabel} · 9 of 10`, `${copy.ladderCrownEntered} · 9 of 10`], counts: { 'data-label': 33, 'axis-label': 15, 'legend-item': 3 } }, 'dateguardrails REAL odds')
+    assertHcText(await hcAudit(page, '[data-chart="odds"]', '[data-odds-chart]'), floor, { texts: [copy.ladderBarLabel, ...U10_LEGEND, `${copy.ladderCrownLabel} · 9 of 10`, `${U10_WITHOUT} · 9 of 10`], counts: { 'data-label': 33, 'axis-label': 15, 'legend-item': 3 } }, 'dateguardrails REAL odds')
     await assertOddsMarks(page, 'dateguardrails REAL odds')
     // The essentials' ceiling years (2030 on, "better than 9 in 10") stand level with the 9 of 10 crown, never past it to 10.
     const ends = await page.locator('[data-chart="odds"] .highcharts-series-group .highcharts-series:not(.b9-odds-spacer) .highcharts-point').evaluateAll((els) =>
@@ -10600,6 +10602,92 @@ test.describe(`U10 · both curves on Odds by stop year on the phone (${PHONE.wid
     await expect(tip).toBeVisible()
     await expect(tip).toContainText('your date')
     await assertTipInside(page)
+  })
+})
+
+// Council N's Q2 (U11): the crown on the plan without the style at its widest, "Date without Floor and Ceiling · better than 9
+// in 10", which no seed draws: a crown without the style lands at the ceiling only where that plan already clears better
+// than 9 in 10 from today. So these arms plant each style on `atceiling` (the ceiling crown's household, crowned at 0), the
+// way the look scripts plant a style, and audit the chart on each: every word whole and inside the chart, no label over a
+// mark or another label, at his window and on the phone, so a run on ubuntu reads the widest form against its column.
+const CEILING_STYLES = [
+  { style: copy.spendStyleGuardrails, from: 'dateguardrails' },
+  { style: copy.spendStyleFloorCeiling, from: 'datefloorceiling' },
+] as const
+
+/** `atceiling` with the spending style of `from` (a styled date seed), its hold figure 60% of its spending, planted in the dev
+ *  seeds module as the page loads it. */
+async function plantCeilingStyle(page: Page, from: string): Promise<void> {
+  await page.route(/\/src\/ui\/devSeeds\.ts/, async (route) => {
+    const res = await route.fetch()
+    const body = await res.text()
+    const line = `\n;{ const d = DEV_SEEDS.atceiling; DEV_SEEDS.atceiling = { ...d, spendingStyle: DEV_SEEDS.${from}.spendingStyle, holdFigureReal: Math.round(0.6 * d.annualSpendingReal) } }\n`
+    const at = body.lastIndexOf('//# sourceMappingURL')
+    await route.fulfill({ response: res, body: at < 0 ? body + line : body.slice(0, at) + line })
+  })
+}
+
+/** The crown labels' printed lines (one on a wide chart), and the rightmost label's distance in from
+ *  the chart's right edge, logged so each run says what it read. */
+async function crownReading(page: Page, who: string) {
+  const r = await page.evaluate(() => {
+    const chart = document.querySelector('[data-chart="odds"]')!
+    const right = chart.querySelector('.highcharts-container')!.getBoundingClientRect().right
+    const labels = [...chart.querySelectorAll('.highcharts-data-label text')]
+    // Highcharts puts a zero-width space at each line's break.
+    const lines = (t: Element) => (t.textContent ?? '').split('\u200b').map((x) => x.trim()).filter((x) => x !== '')
+    const crowns = labels.filter((t) => /^(Your date|Date without)/.test((t.textContent ?? '').trim()))
+    return { crowns: crowns.map(lines), spare: Math.round(Math.min(...labels.map((t) => right - t.getBoundingClientRect().right)) * 10) / 10 }
+  })
+  console.log(`[u11-crown] ${who}: ${JSON.stringify(r)}`)
+  return r
+}
+
+test.describe(`Council N's Q2 · the ceiling crown without the style at his window (${REAL.width}×${REAL.height} @ ${REAL_DPR}dpr)`, () => {
+  test.use({ viewport: REAL, deviceScaleFactor: REAL_DPR })
+
+  test('?seed=atceiling with Guardrails, then with Floor and Ceiling: “Date without <style> · better than 9 in 10” whole on one line inside the chart; every word and mark audited', async ({ page }) => {
+    test.setTimeout(2 * STYLED_DATE_FINAL_MS + 120_000)
+    for (const { style, from } of CEILING_STYLES) {
+      await page.unrouteAll({ behavior: 'wait' })
+      await plantCeilingStyle(page, from)
+      await enterStyledDateProbability(page, 'atceiling')
+      await openOdds(page)
+      const legend = [slots.oddsSeriesWith(style), slots.oddsSeriesWithout(style)]
+      await expect(page.locator('[data-chart="odds"] .highcharts-legend-item text'), `${style}: [test setup] the style's curve is drawn`).toHaveText(legend)
+      const widest = `${slots.ladderCrownWithout(style).join(' ')} · ${slots.xOfTenAtCeiling()}`
+      const { crowns } = await crownReading(page, `${style} REAL`)
+      expect(crowns, `${style}: both crowns at the ceiling, each on one line`).toEqual([[`${copy.ladderCrownLabel} · ${slots.xOfTenAtCeiling()}`], [widest]])
+      const floor = await hcFloorPx(page)
+      assertHcText(await hcAudit(page, '[data-chart="odds"]', '[data-odds-chart]'), floor, { texts: [copy.ladderBarLabel, ...legend, widest], counts: { 'data-label': 22, 'legend-item': 2 } }, `atceiling with ${style} REAL odds`)
+      await assertOddsMarks(page, `atceiling with ${style} REAL odds`)
+    }
+  })
+})
+
+test.describe(`Council N's Q2 · the ceiling crown without the style on the phone (${PHONE.width}×${PHONE.height} @ ${PHONE_DPR}dpr)`, () => {
+  test.use({ viewport: PHONE, deviceScaleFactor: PHONE_DPR, isMobile: true, hasTouch: true })
+
+  test('?seed=atceiling with Guardrails, then with Floor and Ceiling: the crown without the style over its lines, the style’s name whole on one; every word and mark audited; nothing sideways', async ({ page }) => {
+    test.setTimeout(2 * STYLED_DATE_FINAL_MS + 120_000)
+    for (const { style, from } of CEILING_STYLES) {
+      await page.unrouteAll({ behavior: 'wait' })
+      await plantCeilingStyle(page, from)
+      await enterStyledDateProbability(page, 'atceiling')
+      await openOdds(page)
+      await noSidewaysScroll(page, `atceiling with ${style} PHONE odds`)
+      const legend = [slots.oddsSeriesWith(style), slots.oddsSeriesWithout(style)]
+      await expect(page.locator('[data-chart="odds"] .highcharts-legend-item text'), `${style}: [test setup] the style's curve is drawn`).toHaveText(legend)
+      const { crowns } = await crownReading(page, `${style} PHONE`)
+      expect(crowns, `${style}: both crowns at the ceiling, a line each`).toEqual([
+        [copy.ladderCrownLabel, ...slots.oddsCeilingLines()],
+        [...slots.ladderCrownWithout(style), ...slots.oddsCeilingLines()],
+      ])
+      const floor = await hcFloorPx(page)
+      const failures = hcTextFailures(await hcAudit(page, '[data-chart="odds"]', '[data-odds-chart]'), floor, { texts: [copy.ladderBarLabel, ...legend], counts: { 'data-label': 22, 'legend-item': 2 } })
+      expect(failures, `atceiling with ${style} PHONE odds: the chart’s text`).toEqual([])
+      await assertOddsMarks(page, `atceiling with ${style} PHONE odds`)
+    }
   })
 })
 

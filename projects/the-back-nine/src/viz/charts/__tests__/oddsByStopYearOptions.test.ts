@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Options, SeriesColumnOptions } from 'highcharts/highcharts.src'
-import { ODDS_AXIS_END, ODDS_CLASSES, oddsByStopYearOptions, type OddsColumn, type OddsLabels, type OddsPattern, type OddsSeries } from '../oddsByStopYearOptions'
+import { ODDS_AXIS_END, ODDS_CLASSES, ODDS_GUTTER_PLAIN, oddsByStopYearOptions, type OddsColumn, type OddsLabels, type OddsPattern, type OddsSeries } from '../oddsByStopYearOptions'
 
 /**
  * Odds by stop year's options (U10): each series' pattern reaches the chart as its class, the style's curve leads, and only
@@ -8,7 +8,7 @@ import { ODDS_AXIS_END, ODDS_CLASSES, oddsByStopYearOptions, type OddsColumn, ty
  * and the wide legend keys. Every word here is a stand-in: the words are the composer's, pinned in `probabilityView.test.ts`.
  */
 const LABELS: OddsLabels = {
-  wideCrown: false,
+  gutter: ODDS_GUTTER_PLAIN,
   barLabel: 'line',
   xAxisTitle: 'year',
   yTick: (r) => `${r}`,
@@ -52,6 +52,12 @@ describe('Odds by stop year: patterns, the order, and what only the style’s cu
     expect(ys('odds-hero')).toEqual([8, 9, 9])
     // Each bar's spacer runs from its end to the plot's end, so every label sits in one column.
     expect(ys('odds-hero-words')).toEqual([ODDS_AXIS_END - 8, ODDS_AXIS_END - 9, ODDS_AXIS_END - 9])
+  })
+
+  it('the label column is the gutter the composer passes: its wide width on a wide chart, its narrow one on a narrow chart', () => {
+    const wideStyle = { ...LABELS, gutter: { wide: 22, narrow: 8, narrowBelow: 46 } }
+    const of = (labels: OddsLabels, narrow: boolean) => oddsByStopYearOptions({ series: [series('style', 'solid'), series('hero', 'hatch')], barRung: 8.5, labels, remPx: 16, narrow }).chart?.marginRight
+    expect([of(LABELS, false), of(LABELS, true), of(wideStyle, false), of(wideStyle, true)]).toEqual([13 * 16, 7.5 * 16, 22 * 16, 8 * 16])
   })
 
   it('the key above the plot on a narrow styled chart, the line’s word in the gap under it; under the plot everywhere else', () => {

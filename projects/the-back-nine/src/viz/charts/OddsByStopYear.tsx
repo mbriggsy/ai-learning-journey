@@ -8,7 +8,7 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import type { Options } from 'highcharts/highcharts.src'
 import { Chart } from './Chart'
-import { ODDS_NARROW_REM, oddsByStopYearOptions, type OddsChartInput } from './oddsByStopYearOptions'
+import { oddsByStopYearOptions, type OddsChartInput } from './oddsByStopYearOptions'
 
 /** The root font size in px: the reader's browser default (16 unless they raised it). */
 function rootFontPx(): number {
@@ -35,7 +35,8 @@ export function OddsByStopYear({ onNarrow, ...props }: Omit<OddsChartInput, 'rem
     return () => watch.disconnect()
   }, [])
   const remPx = rootFontPx()
-  const narrow = width !== null && width < ODDS_NARROW_REM * remPx
+  // The switch is the plan's own (its gutter): a wider label column moves it up with the column, so the plot keeps its width.
+  const narrow = width !== null && width < props.labels.gutter.narrowBelow * remPx
   const measured = width !== null
   useLayoutEffect(() => {
     if (measured) onNarrow(narrow)

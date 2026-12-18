@@ -9,9 +9,11 @@
  * width; standing columns could not do that (at his 1440 px window a year's slot is about 100 px for two columns of
  * about 45 px each, and "doesn't hold" alone is about 78 px). The labels' column is anchored by an invisible spacer
  * stacked on each bar out to the plot's end, so it lines up with its bar's row whatever the grouping does. On a
- * narrow chart (`narrow`, under `ODDS_NARROW_REM` wide, measured by the component) the labels stack onto lines and the
- * rows grow to hold the tallest stack; on a wide one they print on one line. Every size is in root-font units
- * (`remPx`), so a reader who raises their browser font gets taller rows and a wider label column, never clipped words.
+ * narrow chart (`narrow`, under the gutter's `narrowBelow` wide, measured by the component) the labels stack onto lines
+ * and the rows grow to hold the tallest stack; on a wide one they print on one line. The label column's width and that
+ * switch arrive with the labels (`OddsGutter`): the composer sizes them for the widest label the plan can print, so the
+ * column never moves when a reading lands. Every size is in root-font units (`remPx`), so a reader who raises their
+ * browser font gets taller rows and a wider label column, never clipped words.
  *
  * THE SERIES: the plan's own curve, and beside it, on a split household, the essentials'. Where your plan's answer reads its
  * spending style while someone works, the style's own curve leads (`style`), the plan without it follows (`hero`), then
@@ -72,10 +74,19 @@ export interface OddsSeries {
   readonly columns: readonly OddsColumn[]
 }
 
+/** The label column's width, in rem, on a wide chart (`wide`) and a narrow one (`narrow`), and the chart width under which
+ *  it is narrow (`narrowBelow`). {@link ODDS_GUTTER_PLAIN} holds a plan's widest label; a plan with a spending style has a
+ *  longer crown and passes its own column, its switch moved up with it so a wide chart's plot never narrows past 17rem
+ *  (the chart's 7rem of chrome beside the column). */
+export interface OddsGutter {
+  readonly wide: number
+  readonly narrow: number
+  readonly narrowBelow: number
+}
+
 export interface OddsLabels {
-  /** The plan holds a spending style, whose crowned bar can read the longer "Date as entered": a wide chart's label column is
-   *  wider there, whichever mark shows. */
-  readonly wideCrown: boolean
+  /** The label column and the narrow switch for the widest label this plan can print, whichever mark shows. */
+  readonly gutter: OddsGutter
   /** The on-track line's word. */
   readonly barLabel: string
   readonly xAxisTitle: string
@@ -93,7 +104,7 @@ export interface OddsChartInput {
   readonly labels: OddsLabels
   /** The root font size in px (the reader's browser default), every size here is a multiple of it. */
   readonly remPx: number
-  /** The chart is narrower than `ODDS_NARROW_REM` (the component measures its own width). */
+  /** The chart is narrower than its gutter's `narrowBelow` (the component measures its own width). */
   readonly narrow: boolean
 }
 
@@ -125,19 +136,17 @@ export const ODDS_AXIS_END = 10.5
 const ODDS_BAR_CEILING = 9
 /** A bar's drawn length: its count, a ceiling year's at {@link ODDS_BAR_CEILING}. */
 export const oddsBarLength = (rung: number): number => Math.min(rung, ODDS_BAR_CEILING)
-/** Below this chart width (in rem) the labels stack onto lines. */
-export const ODDS_NARROW_REM = 40
+/** The label column on a plan with no spending style: it holds the widest label, "9 of 10 · doesn't hold" wide and "doesn't
+ *  hold" narrow; under 40rem the labels stack onto lines (a 13rem column and the 7rem of chrome leave a 20rem plot). */
+export const ODDS_GUTTER_PLAIN: OddsGutter = { wide: 13, narrow: 7.5, narrowBelow: 40 }
 
 // Sizes, in rem. A label line is the label face (`--text-label`, 0.875rem) at Highcharts' 1.2 line height; each bar's
 // slot holds its label's lines plus a gap, so two labels in one year, and the last of one year and the first of the
-// next, never touch. The label column holds the widest label ("9 of 10 · doesn't hold" wide, "doesn't hold" narrow; on a
-// plan with a spending style "Date as entered · better than 9 in 10" wide, "Date as entered" narrow).
+// next, never touch.
 const LABEL_LINE_REM = 0.875 * 1.2
 // The gap between two stacks: measured on the phone, 0.4rem left a two-line stack's last line touching the next
 // stack's first; one-line labels on a wide chart need less.
 const LABEL_GAP_REM = { wide: 0.6, narrow: 1 } as const
-const GUTTER_WIDE_REM = { plain: 13, wideCrown: 16 } as const
-const GUTTER_NARROW_REM = 7.5
 const CHROME_WIDE_REM = 7
 const CHROME_NARROW_REM = 9.5
 const GROUP_PADDING = { wide: 0.14, narrow: 0.08 } as const
@@ -254,7 +263,7 @@ export function oddsByStopYearOptions({ series, barRung, labels, remPx, narrow }
       inverted: true,
       ...(styled ? { className: ODDS_CLASSES.styled } : {}),
       height: oddsChartHeight(series, years.length, remPx, narrow),
-      marginRight: Math.round(remPx * (narrow ? GUTTER_NARROW_REM : labels.wideCrown ? GUTTER_WIDE_REM.wideCrown : GUTTER_WIDE_REM.plain)),
+      marginRight: Math.round(remPx * (narrow ? labels.gutter.narrow : labels.gutter.wide)),
       // Room above the plot for the on-track line's word; with the key above the plot, the legend's margin holds it.
       spacingTop: Math.round(remPx * (keyAbove ? LEGEND_ABOVE_SPACING_REM : 2)),
     },

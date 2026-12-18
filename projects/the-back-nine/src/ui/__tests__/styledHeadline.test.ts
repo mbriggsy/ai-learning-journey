@@ -22,6 +22,7 @@ import { floorCeilingAtDefaults, guardrailsAtDefaults } from '@intake/spendingRu
 import type { Headline, KeptWhatIfV6, SavedRecommendationV3, SpendingStyleV15, WhatIfLeverV6 } from '@shared/model'
 import type { MemoryModelSnapshot, ModelAnswer } from '@store/memoryModel'
 import { composeAnswerNotes } from '../answerNotes'
+import { slots } from '../copy'
 import { simulate } from '@engine/simulate'
 import type { LedgerYearRow } from '@shared/model'
 import { planClockAnchor } from '../bandAnnotations'
@@ -723,8 +724,10 @@ describe('Probability’s halves, all retired: each ring reads its own side’s 
     // no cut, and only there; nowhere where none is owed.
     if (price === null) expect(tried.price).toBeNull()
     else expect(tried.price, tried.caption ?? 'no caption').toBe(NAMES_CUT.test(tried.caption!) ? null : price)
+    // Both at the top count, the two rings print two words, and the cell says why (council N's Q1).
+    const apart = count === without && count === slots.xOfTenAtCeiling() ? ` ${slots.styledCellWordsApart('New what-if', rule)}` : ''
     expect(v.metrics.difference, 'the pair parts by its style alone, and the cell says so first').toBe(
-      `These differ only in how spending reacts to the markets. ${count === without ? `Both read ${count}, new what-if with ${rule} and your plan without it.` : `New what-if reads ${count} with ${rule}; your plan reads ${without} without it.`}`,
+      `These differ only in how spending reacts to the markets. ${count === without ? `Both read ${count}, new what-if with ${rule} and your plan without it.${apart}` : `New what-if reads ${count} with ${rule}; your plan reads ${without} without it.`}`,
     )
   })
 

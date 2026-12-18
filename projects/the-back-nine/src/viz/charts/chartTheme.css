@@ -300,7 +300,7 @@
     stroke: var(--color-stone-900);
     stroke-width: 2.5;
   }
-  /* Where the style's curve is drawn (U10), the plan without it is hatched and carries "Date as entered" and its dips, so
+  /* Where the style's curve is drawn (U10), the plan without it is hatched and carries "Date without Guardrails" (or the plan's other style) and its dips, so
      the crown's and the dip's outlines must win over the pattern's blue one above (equal weight, later in the file). On a
      plan with no style nothing here applies. */
   .b9-odds-styled .highcharts-point.b9-odds-dip {

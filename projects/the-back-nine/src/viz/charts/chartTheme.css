@@ -321,6 +321,12 @@
     fill: none;
     stroke: none;
   }
+  /* A bar the keyboard has reached (council P's Q3): the page's 2 px blue-ink focus ring. `highcharts.css` sets the ring's
+     width and no stroke, which drew nothing in styled mode. */
+  .b9-odds .highcharts-focus-border {
+    stroke: var(--color-blue-ink);
+    stroke-width: 2px;
+  }
 
   /* ── Tax Strategies (RC8). The Summary's grouped bars ride `.b9-bar` above (the hatch ink, the printed values); the
      group's name under it in body ink. Comparison's pair: the recommendation a solid green area under a solid line,

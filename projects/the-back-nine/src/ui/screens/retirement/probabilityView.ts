@@ -75,7 +75,7 @@ import { lineDisplayName } from '@intake/budgetLines'
 import { loansBesideSpending } from '@intake/loanSchedule'
 import { BAR_RUNG, agedLadderMarks, curveMarks, offsetHasPassed, type CurveMark } from '@viz/curveMarks'
 import { niceLattice, type DollarLattice } from '@viz/bandData'
-import { ODDS_GUTTER_PLAIN, type OddsGutter, type OddsSeries } from '@viz/charts/oddsByStopYearOptions'
+import { ODDS_GUTTER_PLAIN, type OddsColumn, type OddsGutter, type OddsSeries } from '@viz/charts/oddsByStopYearOptions'
 import type { AnswerNotes } from '../../answerNotes'
 import { selectElevatedAnswer } from '../../answerView'
 import { copy, slots, type PriceBase, type RuleAfterRunOutWords, type RuleAnyCut, type RuleLimitFigures, type RulePinnedForm, type RuleYearsShare, type SpendTrack, type StyledRival, type StyledRivalPlan, type StyledStopApart, type VerdictRules } from '../../copy'
@@ -85,7 +85,7 @@ import { datePhrase, floorLineText, heroLead } from '../../dateHero'
 import { composeDateSplit } from '../../dateSplit'
 import { dateTradeoffPoint } from '../../dateTradeoff'
 import { staticDisclosures } from '../../entryCopy'
-import { gainsDate, headlineReserve, headlineWords, notesUnderDate, runOutsApart, stopYearPrice, stylePrice, stylePriceReserve, type HeadlineContext, type HeadlineWords } from '../../headlineWords'
+import { gainsDate, headlineReserve, headlineWords, notesUnderDate, runOutsApart, stopYearPrice, stylePrice, stylePriceReserve, type HeadlineContext, type HeadlineWords, type PriceFormPick } from '../../headlineWords'
 import { deltaDollarBlock, formatEnteredDollar, formatMmDollar, formatMmDollarFine, mmAxisFormatterFor } from '../../money'
 import { countWords, readingCount, readingText } from '../../readingCount'
 import { OUTCOME_PRESENTATION, outcomeWord, type ReadWith } from '../../outcomeStates'
@@ -370,9 +370,14 @@ export interface OddsChartView {
   /** The provisional tag over a provisional curve (or the re-figuring line), shown with the chart's title. */
   readonly tag?: string
   /** What your plan's style costs, over the plot, where the page's lead gives no date for it to stand with (the style's
-   *  curve drawn, no date with it, S1 owing one): named by the stop year the answer reads, the window's last. Absent
+   *  curve drawn, no date with it, S1 owing one): the stop year's bar's own price, named by that year, the window's last;
+   *  where every bar prints the same odds and the two ends' prices differ, both ends' (council P's Q3(b)). Absent
    *  everywhere else: the price line under the lead says it. */
   readonly price?: string
+  /** Every style bar's own price where one is owed, in year order, always open under the chart (council P's Q3(c)): the
+   *  one value each bar's tooltip and spoken sentence say (`OddsColumn.price`), so a sighted reader needs no hover. Absent
+   *  where no bar owes one. */
+  readonly prices?: { readonly label: string; readonly items: readonly string[] }
   /** The lines under the chart: the no-date explanation, the window-edge tell, the dip note, the plan caveat, what the
    *  bars are where the plan holds a spending style, the aged balances clause. */
   readonly notes: readonly string[]
@@ -1267,9 +1272,9 @@ const captionNamesNoCut = (pair: RuledPair): boolean => captionRanOutLed(pair) |
  * their count of cuts, so neither prints one. `stylePrice` holds S1's own gate (a count no lower than the one without the
  * style, and some future below the plan). Never asked for your plan's own reading.
  */
-function halfPrice(src: RuleSource, pair: boolean, draft: ScenarioDraft, base: PriceBase): string | null {
+function halfPrice(src: RuleSource, pair: boolean, draft: ScenarioDraft, base: PriceBase, pick: PriceFormPick): string | null {
   if (src.kind !== 'read' || (!isStopYear(src.pair) && (pair || !captionNamesNoCut(src.pair)))) return null
-  return stylePrice({ ...src.pair, dateGained: false }, draft, 'full', base)
+  return stylePrice({ ...src.pair, dateGained: false }, draft, 'full', base, pick)
 }
 
 /** What a price under a what-if's ring is a share of: the what-if's own spending where it changes the spending, else your
@@ -1666,6 +1671,16 @@ function lostSavedOf(facts: SpendingRuleFacts, rule: string, self: string, extra
   ].join(' ')
 }
 
+/** Council P's Q1 (U11), with its leading space: after fact 1, its own sentence counting the futures with a funded year
+ *  above the side's own spending, with their typical years ({@link slots.probabilityRuleFactAbove}). '' where no future has
+ *  one (the engine then leaves the years out). */
+function aboveOf(facts: SpendingRuleFacts, rule: string, self: string): string {
+  const m = facts.yearsAbovePlanMedian
+  if (facts.yearAbovePlanFutures === 0 || m === undefined) return ''
+  const above = futuresOf(facts.yearAbovePlanFutures, facts.futures)
+  return ` ${slots.probabilityRuleFactAbove(rule, self === copy.probabilityRuleSelfPlan, self, above.words, above.plural, Math.max(1, Math.round(m)))}`
+}
+
 /** R13's four facts for a read reading, each label naming the futures it counts (insight 141: each figure from the
  *  futures its label names; insight 176: an emptied group prints "Not read", never a value). Fact 2 prints the one count
  *  once (the caption council's item 6): on a limit its low year IS the count of futures with a year on a limit (pass 3:
@@ -1686,13 +1701,13 @@ function factsOf(facts: SpendingRuleFacts, ctx: RuleWordsContext, self: string, 
     // U6, R7: the futures read then (`drift.living`), how many of them had already run out (`drift.ranOutBy`), both in
     // the page's share words over every future. None: the share alone. Under half: the share with that count. Half or
     // more: no share (`halfRanOut`), the count, and where fact 3 has its figure, a pointer to it.
-    text: ((): string => {
+    text: `${((): string => {
       if (drift === undefined || when === undefined) return slots.probabilityRuleFactDriftNone(whose)
       const living = futuresOf(drift.living, n)
       const ran = futuresOf(drift.ranOutBy, n).words
       if (!driftShares(drift)) return slots.probabilityRuleFactDriftRanOut(when, living.words, living.plural, ran, self, ctx.couple, afterFigure !== '')
       return slots.probabilityRuleFactDrift(when, shareOfPlan(drift.ratio), self, living.words, ctx.couple, drift.ranOutBy > 0 ? ran : null)
-    })(),
+    })()}${aboveOf(facts, name, self)}`,
   })
   const d = facts.deepest
   // A pick that ran out with no funded year on a limit has no low year: fact 2 ends after its count (the run-out
@@ -1851,12 +1866,14 @@ function factsReserve(sideName: string, style: SpendingStyleKind, ctx: RuleWords
       label: copy.probabilityRuleFactDriftLabel,
       // Its three forms by how many had run out (U6, R7) at their widest words: with the count, without a share and with
       // the pointer, or not read.
-      text: each((self) =>
-        longest([
-          slots.probabilityRuleFactDrift(when, copy.probabilityRuleJustUnder, self, WIDE_FUTURES, ctx.couple, WIDE_FUTURES),
-          slots.probabilityRuleFactDriftRanOut(when, WIDE_FUTURES, true, WIDE_FUTURES, self, ctx.couple, true),
-          slots.probabilityRuleFactDriftNone(whose),
-        ]),
+      // Then the futures above the side's own spending at their widest (council P's Q1).
+      text: each(
+        (self) =>
+          `${longest([
+            slots.probabilityRuleFactDrift(when, copy.probabilityRuleJustUnder, self, WIDE_FUTURES, ctx.couple, WIDE_FUTURES),
+            slots.probabilityRuleFactDriftRanOut(when, WIDE_FUTURES, true, WIDE_FUTURES, self, ctx.couple, true),
+            slots.probabilityRuleFactDriftNone(whose),
+          ])} ${slots.probabilityRuleFactAbove(name, self === copy.probabilityRuleSelfPlan, self, WIDE_FUTURES, true, 99)}`,
       ),
     },
     style === 'guardrails'
@@ -2309,6 +2326,11 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
   const leftStyle = styleOfBundle(whatIf.bundle)
   const rightStyle = rightRun === null ? planStyle : styleOfBundle(rightRun)
   const pairForm = retired && leftStyle !== undefined && rightStyle !== undefined && leftStyle !== rightStyle
+  // Council P's Q2 (U11): still working, two different styles side by side price Guardrails' half on Floor and Ceiling's own
+  // measure, the futures below the plan with the ones at the essentials as a part of them, in print and in speech alike. The
+  // all-retired pair keeps its captions' law (the U7 chair's item 7).
+  const workingRival = !retired && leftStyle !== undefined && rightStyle !== undefined && leftStyle !== rightStyle
+  const halfPick = (style: SpendingStyleKind): PriceFormPick => (workingRival && style === 'guardrails' ? 'like-for-like' : 'first')
   const ruleCtx = ruleWordsContextOf(answer.draft, anyStyle, pairForm)
   const balancesYear = input.balancesYear ?? oneTimeSaveYear(snapshot.draft, undefined)
   /** R16's second cause: why a copy (the plan's own draft for an empty bundle) that holds a style built no rule, read
@@ -2358,7 +2380,7 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
       // Beside any what-if, whose own ring prices its style, so neither side looks free; and with no date, where the lead
       // gives no count for the price to stand with (S1). Else the price is under the lead.
       const alone = whatIf.bundle.length === 0 && rightRun === null
-      const price = alone && headline.stop.found ? null : stylePrice({ ...headline, dateGained: gainsDate(headline.state) }, answer.draft, 'full')
+      const price = alone && headline.stop.found ? null : stylePrice({ ...headline, dateGained: gainsDate(headline.state) }, answer.draft, 'full', 'plan', halfPick(headline.style))
       return ofPlan({ kind: 'read', style: headline.style, pair: headline }, price)
     }
     if (plan?.kind !== 'headline') return null
@@ -2415,8 +2437,8 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
         isPlan: false,
         recommended,
         loading,
-        price: halfPrice(src, pairForm, priced, base),
-        spokenPrice: src.kind === 'read' ? stylePrice({ ...src.pair, dateGained: false }, priced, 'full', base) : null,
+        price: halfPrice(src, pairForm, priced, base, halfPick(src.style)),
+        spokenPrice: src.kind === 'read' ? stylePrice({ ...src.pair, dateGained: false }, priced, 'full', base, halfPick(src.style)) : null,
         skip: skipOf(c),
         lowerShare: lowerShareOf(c),
         // Off the copy the reading ran on; a reading held in flight is another bundle's or answer's, so where that copy holds a
@@ -3275,8 +3297,17 @@ interface OddsPoint<S extends CrownState> {
 
 /** One track's columns: the curve's own marks (`curveMarks`), re-based on an aged plan (`agedLadderMarks`: a passed
  *  stop year is not plotted), each printed through the X-of-10 slots (the ceiling's words, never "10 of 10"). `say`: each
- *  bar's sentence, its screen-reader description and its tooltip. */
-export function oddsColumns<S extends CrownState>(track: DateTrackOutcome, startCalendarYear: number, planClockYears: number, crown: OddsCrown<S> | null, say: (p: OddsPoint<S>) => string) {
+ *  bar's sentence, its screen-reader description and its tooltip, handed the bar's price. `priceOf`: a bar's own year-named
+ *  price where one is owed (the style's bars alone), worked out once per bar: its sentence, its tooltip and the list under
+ *  the chart all read that one value (`OddsColumn.price`, council P's Q3). */
+export function oddsColumns<S extends CrownState>(
+  track: DateTrackOutcome,
+  startCalendarYear: number,
+  planClockYears: number,
+  crown: OddsCrown<S> | null,
+  say: (p: OddsPoint<S>, price: string | null) => string,
+  priceOf: ((p: OddsPoint<S>) => string | null) | null = null,
+): OddsColumn[] {
   return agedLadderMarks(curveMarks(track), planClockYears).map((m) => {
     const count = slots.xOfTen(m.rung)
     const year = startCalendarYear + m.planOffsetYears
@@ -3290,12 +3321,15 @@ export function oddsColumns<S extends CrownState>(track: DateTrackOutcome, start
     const lines = [...(crowned ? crown.lines : []), ...(m.atCeiling ? slots.oddsCeilingLines() : [count]), ...(m.isDip ? [copy.oddsDipWord] : [])]
     // Wide: the same words on one line.
     const inline = slots.oddsInline([...(crowned ? [crown.lines.join(' ')] : []), m.atCeiling ? slots.oddsCeilingLines().join(' ') : count, ...(m.isDip ? [copy.oddsDipWord] : [])])
+    const point: OddsPoint<S> = { year, planOffsetYears: m.planOffsetYears, count, state, atCeiling: m.atCeiling }
+    const price = priceOf === null ? null : priceOf(point)
     return {
       year,
       rung: m.rung,
       lines,
       inline,
-      describe: say({ year, planOffsetYears: m.planOffsetYears, count, state, atCeiling: m.atCeiling }),
+      describe: say(point, price),
+      price,
       isCrown: crowned,
       isDip: m.isDip,
       clears: m.clears,
@@ -3324,27 +3358,35 @@ type OddsStyle = { readonly kind: SpendingStyleKind; readonly rule: string; read
 
 /**
  * The style's own bars (U10, council B's Q5, S25): solid, leading, "Your date" on the headline year where the style has a
- * date (never one that has passed). Each bar says its year with the style, its odds and its mark, then its OWN year's price
- * (that year's facts through the composer's one price function, behind S1's gate per bar: none where its count with the
- * style is lower than without, or no future has a year below the plan), in the Analysis tabs' voice, the line under the
- * lead's own, so the headline year's bar repeats that line's price word for word. A year that clears and then doesn't hold
- * carries S8's line (the earlier years that clear and the ones that miss), never the as-entered dip's "health costs before
- * Medicare".
+ * date (never one that has passed). Each bar says its year with the style, its odds and its mark, then its OWN year's price,
+ * named by its year (that year's facts through the composer's one price function, behind S1's gate per bar: none where its
+ * count with the style is lower than without, or no future has a year below the plan), in the Analysis tabs' voice. A
+ * Guardrails bar takes the like-for-like form (council P's Q3, which amends U10's word-for-word date bar by name: the date's
+ * bar reads the lead's own facts object, in that form), so every bar down the curve counts the same things and a count read
+ * against the next bar's is read on one measure. A year that clears and then doesn't hold carries S8's line (the earlier
+ * years that clear and the ones that miss), never the as-entered dip's "health costs before Medicare".
  */
-function styleColumns(w: NonNullable<OddsStyle['working']>, rule: string, startCalendarYear: number, planClockYears: number) {
+function styleColumns(w: NonNullable<OddsStyle['working']>, rule: string, startCalendarYear: number, planClockYears: number): OddsColumn[] {
   const passed = w.track.kind !== 'no-date-in-window' && offsetHasPassed(w.track.offsetYears, planClockYears)
   const crown: OddsCrown<'crown'> | null = passed ? null : { lines: [copy.ladderCrownLabel], state: 'crown' }
   const at = new Map(w.curve.map((y) => [y.offsetYears, y]))
   const yearOf = (offset: number): number => w.draft.startCalendarYear + offset
   const earlierLine = w.earlier === null ? null : slots.styledEarlier(slots.styledYearList(w.earlier.clear.map(yearOf), 'and'), slots.styledYearList(w.earlier.miss.map(yearOf), 'or'), rule)
-  return oddsColumns(w.track, startCalendarYear, planClockYears, crown, (p) => {
-    const pair = at.get(p.planOffsetYears)
-    if (pair === undefined) throw new Error('probabilityView: a style bar with no reading at its stop year')
-    // Only the date's own year is a date the style gains (S1): every other bar is owed a price by its counts alone.
-    const dated = w.stop.found && p.planOffsetYears === w.stop.offsetYears
-    const price = stylePrice({ ...pair, dateGained: dated && gainsDate(w.state) }, w.draft, 'line')
-    return [slots.oddsPointStyled(p.year, rule, 'with', p.count, p.state, p.atCeiling), p.state === 'dip' ? earlierLine : null, price].filter((x): x is string => x !== null).join(' ')
-  })
+  const pick: PriceFormPick = w.style === 'guardrails' ? 'like-for-like' : 'first'
+  return oddsColumns(
+    w.track,
+    startCalendarYear,
+    planClockYears,
+    crown,
+    (p, price) => [slots.oddsPointStyled(p.year, rule, 'with', p.count, p.state, p.atCeiling), p.state === 'dip' ? earlierLine : null, price].filter((x): x is string => x !== null).join(' '),
+    (p) => {
+      const pair = at.get(p.planOffsetYears)
+      if (pair === undefined) throw new Error('probabilityView: a style bar with no reading at its stop year')
+      // Only the date's own year is a date the style gains (S1): every other bar is owed a price by its counts alone.
+      const dated = w.stop.found && p.planOffsetYears === w.stop.offsetYears
+      return stopYearPrice({ ...pair, dateGained: dated && gainsDate(w.state) }, w.draft, p.year, 'line', pick)
+    },
+  )
 }
 
 /** The chart's view: the tracks the old ladder drew (the hero track; beside it, on a split household, the essentials
@@ -3399,18 +3441,36 @@ export function oddsChartView(
   if (note !== null) notes.push(note)
   if (agedBalancesYear !== undefined) notes.push(slots.ladderCaveatAgedBalances(agedBalancesYear))
   const tag = v.refiguring === true ? copy.answerRefiguringCaption : v.provisional === true ? copy.answerProvisionalTag : undefined
-  // With no date for the lead to give, the price that stands with the count (S1) stands over the plot, named by its year.
-  const price =
-    working === null || working.stop.found ? null : stopYearPrice({ ...working, dateGained: false }, working.draft, working.draft.startCalendarYear + working.stop.offsetYears, 'line')
+  // The style's bars and their prices, each the one value its tooltip says (`OddsColumn.price`).
+  const styleBars = series.find((s) => s.id === 'style')?.columns ?? []
+  const priced = styleBars.flatMap((c) => (c.price === null ? [] : [c.price]))
   return {
     series,
     barRung: BAR_RUNG,
     ...(tag !== undefined ? { tag } : {}),
-    ...(price !== null ? { price } : {}),
+    ...priceAbovePlot(working, styleBars),
+    ...(priced.length > 0 && rule !== undefined ? { prices: { label: slots.oddsPricesLabel(rule), items: priced } } : {}),
     notes,
     ...(working !== null && note !== null ? { key: note } : {}),
     labels: note === null || style === undefined ? ODDS_LABELS : oddsLabelsFor(style.kind, note),
   }
+}
+
+/**
+ * The price over the plot, where the lead gives no date for the price that stands with its count to stand with (S1): the
+ * stop year's own bar's price, word for word, named by its year. Where every style bar prints the same odds and the two
+ * ends' prices differ (council P's Q3(b), only after its (a): the bars' one form), the soonest and the last years' prices
+ * both, soonest first, so no reader takes one year's cost for every year's. Nothing where the lead carries the price.
+ */
+function priceAbovePlot(working: OddsStyle['working'], bars: readonly OddsColumn[]): { readonly price?: string } {
+  if (working === null || working.stop.found) return {}
+  const stopYear = working.draft.startCalendarYear + working.stop.offsetYears
+  const own = bars.find((c) => c.year === stopYear)?.price ?? null
+  const first = bars[0]
+  const last = bars.at(-1)
+  const level = first !== undefined && bars.every((c) => c.rung === first.rung)
+  if (level && first !== undefined && last !== undefined && first.price !== null && last.price !== null && first.price !== last.price) return { price: `${first.price} ${last.price}` }
+  return own === null ? {} : { price: own }
 }
 
 /** One labels object for the life of the page, so a re-render hands the chart the same words (its options rebuild only

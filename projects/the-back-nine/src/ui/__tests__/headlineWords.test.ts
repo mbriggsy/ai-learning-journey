@@ -8,6 +8,7 @@ import { describe, expect, it } from 'vitest'
 import { carriedWorkingYearLeftOver, workingYearsContribute } from '@intake/intakeMap'
 import { stopYearsOf } from '@intake/stopYears'
 import type { ModelAnswer } from '@store/memoryModel'
+import type { SpendingRuleFacts } from '@shared/model'
 import { headlineReserve, headlineWords, priceOwed, stylePrice, stylePriceForm, stylePriceReserve, type HeadlineHost, type RuledWords } from '../headlineWords'
 import { outcomeWord } from '../outcomeStates'
 import { readingCount } from '../readingCount'
@@ -413,6 +414,26 @@ describe('the price: one gate, one function', () => {
     const r = pairOf(STYLED_RETIRED.sameUnderOne)
     const facts = { ...r.facts, deepest: { ratio: 0.998, year: 20, ruleLiving: 55_389, planLiving: 55_500, futuresAtOrBelow: 200, atLimit: 'none', alone: false, limit: undefined } as const }
     expect(stylePrice({ ...r, facts, dateGained: false }, r.draft, 'full')).toBe('The cost is less spending: about 41 in 100 have a year below your plan.')
+  })
+
+  it('council P’s like-for-like form: the futures below the plan lead, the ones at the essentials a part of them; with none at the essentials the 1-in-10 low year, then the count alone; never a typical share or a count of cuts; Floor and Ceiling’s form unchanged', () => {
+    const r = pairOf(STYLED_RETIRED.higherAllCut)
+    const like = (over: Partial<SpendingRuleFacts>) => stylePrice({ ...r, dateGained: true, facts: { ...r.facts, ...over } }, r.draft, 'full', 'plan', 'like-for-like')
+    // The nested form, its part "N of them" beside an "about", one as "1 of them falls".
+    expect(like({ yearBelowPlanFutures: 1_666, yearOnLimitFutures: 520, yearsOnLimitMedian: 11 })).toBe('The cost is less spending: about 83 in 100 have a year below your plan, 26 of them fall to what has to hold, typically for 11 years.')
+    expect(like({ yearBelowPlanFutures: 680, yearOnLimitFutures: 22, yearsOnLimitMedian: 6 })).toBe('The cost is less spending: about 34 in 100 have a year below your plan, 1 of them falls to what has to hold, typically for 6 years.')
+    // Every future below the plan: the part stands whole in its own words.
+    expect(like({ yearBelowPlanFutures: 2_000, yearOnLimitFutures: 440, yearsOnLimitMedian: 9 })).toBe('The cost is less spending: every future has a year below your plan, about 22 in 100 fall to what has to hold, typically for 9 years.')
+    // Under 1 in 100 at the essentials prints no count there: the low year as a part, where it is a level; else the count alone.
+    const level = { ratio: 0.72, year: 20, ruleLiving: 43_200, planLiving: 60_000, futuresAtOrBelow: 200, atLimit: 'none', alone: false, limit: undefined } as const
+    expect(like({ yearBelowPlanFutures: 1_666, yearOnLimitFutures: 8, deepest: level })).toBe('The cost is less spending: about 83 in 100 have a year below your plan, 10 of them at 72% or less.')
+    expect(like({ yearBelowPlanFutures: 1_666, yearOnLimitFutures: 0, deepest: { ranOut: true, limit: undefined } })).toBe('The cost is less spending: about 83 in 100 have a year below your plan.')
+    for (const facts of [r.facts, { ...r.facts, yearOnLimitFutures: 0 }]) expect(['below-limit-part', 'below-low', 'below']).toContain(stylePriceForm(facts, r.draft, 'full', 'like-for-like').form)
+    // Floor and Ceiling counts the same way under both picks.
+    const fc = pairOf(STYLED_RETIRED.higherFloorCeiling)
+    expect(stylePriceForm(fc.facts, fc.draft, 'full', 'like-for-like')).toEqual(stylePriceForm(fc.facts, fc.draft, 'full'))
+    // The reserve holds it.
+    expect(stylePriceReserve('guardrails', r.draft, 'full').length).toBeGreaterThanOrEqual(like({ yearBelowPlanFutures: 1_999, yearOnLimitFutures: 1_998, yearsOnLimitMedian: 99 })!.length)
   })
 
   it('an unnamed household: “when you are 90”, and the second person “your spouse”', () => {

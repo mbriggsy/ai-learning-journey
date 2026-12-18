@@ -1863,6 +1863,10 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
       ]),
     ].join(' '),
     probabilityRuleFactDriftNone: [slots.probabilityRuleFactDriftNone(null), slots.probabilityRuleFactDriftNone('Alex’s')].join(' '),
+    probabilityRuleFactAbove: [
+      slots.probabilityRuleFactAbove('Guardrails', true, 'your plan', 'about 54 in 100 futures', true, 16),
+      slots.probabilityRuleFactAbove('Floor and Ceiling', false, 'this what-if', 'every future', false, 1),
+    ].join(' '),
     probabilityRuleFactCuts: [slots.probabilityRuleFactCuts('about 25 in 100 futures', true, true, true, true), slots.probabilityRuleFactCuts('about 25 in 100 futures', true, true, true, false), slots.probabilityRuleFactCuts('about 25 in 100 futures', true, true, false, true)].join(' '),
     probabilityRuleFactLimitAny: [
       slots.probabilityRuleFactLimitAny('fewer than 1 in 100 futures', true, 'the part of your spending that has to hold', undefined),
@@ -2105,6 +2109,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
       slots.oddsPointStyled(2027, 'Guardrails', 'without', '6 of 10', 'below', false),
     ].join(' '),
     styledOddsNote: [slots.styledOddsNote('Guardrails', true), slots.styledOddsNote('Floor and Ceiling', false)].join(' '),
+    oddsPricesLabel: [slots.oddsPricesLabel('Guardrails'), slots.oddsPricesLabel('Floor and Ceiling')].join(' '),
     confidenceShareAbout: slots.confidenceShareAbout(6),
     confidenceShareFewer: slots.confidenceShareFewer(),
     confidenceShareMore: slots.confidenceShareMore(),

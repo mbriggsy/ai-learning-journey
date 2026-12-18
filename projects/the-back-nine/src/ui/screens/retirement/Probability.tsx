@@ -594,6 +594,15 @@ export function ProbabilityPanel({ view, onPick, onPickCompared, onOpenPlanList,
               </Suspense>
             </ChartBoundary>
           </div>
+          {/* Every style bar's price, always open (council P's Q3(c)): the words its tooltip says, so no reader has to hover,
+              and a phone, which has no hover, shows them too. */}
+          {view.odds.prices !== undefined ? (
+            <ol aria-label={view.odds.prices.label} className="flex flex-col gap-2 text-label text-stone-900 tabular-nums" data-odds-prices="">
+              {view.odds.prices.items.map((p) => (
+                <li key={p}>{p}</li>
+              ))}
+            </ol>
+          ) : null}
           {/* What your plan's style does: this view has no key-metric column, so the block sits under the chart, before its
               notes (the date-seat council's item 4). */}
           {view.ruleDate !== undefined ? <RuleDateBlock rule={view.ruleDate} /> : null}

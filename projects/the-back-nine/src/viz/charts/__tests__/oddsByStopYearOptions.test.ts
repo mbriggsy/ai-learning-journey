@@ -17,7 +17,7 @@ const LABELS: OddsLabels = {
   words: { title: 'Odds' } as OddsLabels['words'],
 }
 
-const column = (year: number, rung: number): OddsColumn => ({ year, rung, lines: [`${rung}`], inline: `${rung}`, describe: `${year}`, isCrown: false, isDip: false, clears: rung >= 9 })
+const column = (year: number, rung: number): OddsColumn => ({ year, rung, lines: [`${rung}`], inline: `${rung}`, describe: `${year}`, price: null, isCrown: false, isDip: false, clears: rung >= 9 })
 const series = (id: OddsSeries['id'], pattern: OddsPattern): OddsSeries => ({ id, name: id, pattern, columns: [column(2030, 8), column(2031, 9)] })
 
 const optionsOf = (s: readonly OddsSeries[], narrow = false) => oddsByStopYearOptions({ series: s, barRung: 8.5, labels: LABELS, remPx: 16, narrow })
@@ -68,6 +68,12 @@ describe('Odds by stop year: patterns, the order, and what only the style’s cu
       expect(o.legend?.verticalAlign).toBe('bottom')
       expect(o.legend).not.toHaveProperty('margin')
       expect(o.chart?.spacingTop).toBe(32)
+    }
+  })
+
+  it('council P’s Q3: the tooltip appears with no motion and stays open while the pointer moves onto it, on every chart, styled or not, wide or narrow', () => {
+    for (const o of [optionsOf([series('style', 'solid'), series('hero', 'hatch')]), optionsOf([series('style', 'solid')], true), optionsOf([series('hero', 'solid')])]) {
+      expect(o.tooltip).toMatchObject({ animation: false, stickOnContact: true })
     }
   })
 })

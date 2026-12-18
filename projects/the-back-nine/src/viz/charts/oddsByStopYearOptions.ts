@@ -37,6 +37,11 @@
  *
  * THE KEY, where the style's curve is drawn: the legend names each series; on a narrow chart it sits above the plot (on the
  * phone the bars run to about 2,000 px, and a key after them is met last), on a wide one under it.
+ *
+ * THE PRICES: a style bar's price is in its tooltip and its spoken sentence (`OddsColumn.describe`), and the screen prints
+ * the same words, every bar's, in an always-open list under the chart (`OddsColumn.price`), never in the label column. The
+ * tooltip appears without motion and stays open while the pointer moves onto it; a focused bar wears the 2 px blue-ink
+ * ring (`chartTheme.css`, `.b9-odds .highcharts-focus-border`).
  */
 import type { Options, PointOptionsObject, SeriesColumnOptions } from 'highcharts/highcharts.src'
 import { chartWordsOptions, type ChartWords } from './chartA11y'
@@ -55,6 +60,10 @@ export interface OddsColumn {
   readonly inline: string
   /** The bar's one sentence: its screen-reader description and its tooltip. */
   readonly describe: string
+  /** The bar's own year-named price where one is owed (the style's bars alone), else null: the one value its sentence says
+   *  and the list under the chart prints (council P's Q3(c)). Never printed in the label column, which would crush the
+   *  plot. */
+  readonly price: string | null
   readonly isCrown: boolean
   readonly isDip: boolean
   readonly clears: boolean
@@ -284,6 +293,10 @@ export function oddsByStopYearOptions({ series, barRung, labels, remPx, narrow }
       ...(styled ? { squareSymbol: false, symbolWidth: Math.round(remPx * LEGEND_KEY_REM.width), symbolHeight: Math.round(remPx * LEGEND_KEY_REM.height), symbolRadius: 2 } : {}),
     },
     tooltip: {
+      // A bar's tooltip can hold two or three sentences: it appears at once, never sliding in, and stays open while the
+      // pointer moves onto it to read it (council P's Q3; WCAG 1.4.13, content on hover stays hoverable).
+      animation: false,
+      stickOnContact: true,
       formatter: function () {
         const ctx = this as unknown as { readonly point?: { readonly options?: { readonly custom?: unknown } } }
         const d = ctx.point === undefined ? '' : describeOf(ctx.point)

@@ -10505,7 +10505,7 @@ async function oddsKeyPlace(page: Page, note: string) {
 test.describe(`U10 · both curves on Odds by stop year at his window (${REAL.width}×${REAL.height} @ ${REAL_DPR}dpr)`, () => {
   test.use({ viewport: REAL, deviceScaleFactor: REAL_DPR })
 
-  test('?seed=dateguardrails: three series, each named; one bar says “Your date”, at 2033; every word and mark audited; the ceiling years level with a 9; the key under the plot; each of the style’s bars says its year, the date’s own the price under the lead; the tooltip wraps inside the chart', async ({ page }) => {
+  test('?seed=dateguardrails: three series, each named; one bar says “Your date”, at 2033; every word and mark audited; the ceiling years level with a 9; the key under the plot; each of the style’s bars says its year and its own year’s price in the like-for-like form, every one in the open list under the chart; the tooltip wraps inside the chart, appears with no motion and stays open on contact; a focused bar wears the 2 px blue-ink ring', async ({ page }) => {
     test.setTimeout(STYLED_DATE_FINAL_MS + 120_000)
     await enterStyledDateProbability(page, 'dateguardrails')
     const leadPrice = (await page.locator('[data-intro-price] > span:not([aria-hidden="true"])').first().innerText()).trim()
@@ -10538,14 +10538,27 @@ test.describe(`U10 · both curves on Odds by stop year at his window (${REAL.wid
     expect([key.above.text, key.above.shown, key.among.shown], 'the key line among the notes').toEqual([note, false, true])
     expect(key.among.at!.top, 'the key line under the chart').toBeGreaterThan(key.frame!.bottom)
     await expect(page.locator('[data-odds-chart]').getByText(/^Solid bars/)).toHaveCount(0)
-    // Each of the style's bars says its own year with the style; the date's own repeats the price under the lead, and no
-    // other year's bar carries that price.
+    // Each of the style's bars says its own year with the style, then its own year's price in the like-for-like form (council
+    // P's Q3, which amends U10's word-for-word date bar by name): the futures below the plan, the ones at the essentials a part
+    // of them. The lead keeps its first form, which no bar repeats. 2033's figures off the engine's own per-future arrays (the
+    // probe, b9-126-u11 builder-F3): 13,331 of 16,000 below the plan (83.3), 4,140 at the essentials (25.9), 11 years.
     const words = await styleBarWords(page)
     expect(words.map((w) => /Stopping in (\d{4}) with Guardrails: /.exec(w)?.[1])).toEqual(Array.from({ length: 11 }, (_, i) => `${2026 + i}`))
-    const price = leadPrice.split(' Stopping in ')[0]!
-    expect(price, '[test setup] the lead’s price').toMatch(/^The cost is less spending: /)
-    expect(words.filter((w) => w.includes(price)).map((w) => /Stopping in (\d{4})/.exec(w)?.[1]), 'the headline’s price on its own year alone').toEqual(['2033'])
-    expect(words.find((w) => w.includes('Stopping in 2033'))).toContain('your date')
+    const leadOwn = leadPrice.split(' Stopping in ')[0]!
+    expect(leadOwn, '[test setup] the lead’s price').toMatch(/^The cost is less spending: typically /)
+    expect(words.filter((w) => w.includes(leadOwn)), 'the lead’s first form is on no bar').toEqual([])
+    const price = 'Stopping in 2033 comes with less spending: about 83 in 100 have a year below plan, 26 of them fall to your essentials, typically for 11 years.'
+    const dateWords = words.find((w) => w.includes('Stopping in 2033 with'))!
+    expect(dateWords).toContain('your date')
+    expect(dateWords.endsWith(` ${price}`), 'the date’s bar ends on its own year’s price').toBe(true)
+    // Every bar's price, the same words, in the always-open list under the chart, in year order (council P's Q3(c)).
+    const items = (await page.locator('[data-odds-prices] li').allTextContents()).map((t) => t.trim())
+    const barPrices = words.flatMap((w) => /(Stopping in \d{4} comes with less spending: .*)$/.exec(w)?.[1] ?? [])
+    expect(items, 'the list holds each bar’s own price').toEqual(barPrices)
+    expect(items, 'the date’s among them').toContain(price)
+    const listBox = await page.locator('[data-odds-prices]').boundingBox()
+    const frameBox = await page.locator('[data-odds-frame]').boundingBox()
+    expect(listBox!.y, 'the list under the chart').toBeGreaterThanOrEqual(frameBox!.y + frameBox!.height)
     // The tooltip of the date's own bar: its words whole, wrapped inside the chart.
     const crown = page.locator('[data-chart="odds"] .highcharts-series-0 .b9-odds-crown')
     await crown.scrollIntoViewIfNeeded()
@@ -10558,7 +10571,29 @@ test.describe(`U10 · both curves on Odds by stop year at his window (${REAL.wid
     expect(bare((await tip.textContent()) ?? ''), 'the tooltip carries the date’s price').toContain(bare(price))
     expect((await tip.locator('tspan').count()) > 1, 'the tooltip’s words break onto lines').toBe(true)
     await assertTipInside(page)
+    // Stays open while the pointer moves onto it to read it (`stickOnContact`; WCAG 1.4.13).
+    const tipBox = (await tip.boundingBox())!
+    await page.mouse.move(tipBox.x + tipBox.width / 2, tipBox.y + tipBox.height / 2, { steps: 4 })
+    await page.waitForTimeout(700)
+    await expect(tip, 'the tooltip stays open under the pointer').toBeVisible()
     await page.mouse.move(1, 1)
+    // A bar the keyboard reaches wears the page's 2 px blue-ink ring: Tab from the chart's switch into the chart, then an
+    // arrow key (Highcharts draws the ring on the bar its keyboard navigation reaches; a script's focus() draws none).
+    await page.getByRole('button', { name: copy.probabilityChartOdds }).focus()
+    for (let i = 0; i < 40 && !(await page.evaluate(() => document.activeElement?.closest('[data-chart="odds"]') != null)); i++) await page.keyboard.press('Tab')
+    await page.keyboard.press('ArrowRight')
+    const ring = page.locator('[data-chart="odds"] .highcharts-focus-border')
+    await expect(ring, 'the focus ring is drawn').toHaveCount(1)
+    const drawn = await ring.evaluate((e) => ({ stroke: getComputedStyle(e).stroke, width: getComputedStyle(e).strokeWidth }))
+    const ink = await page.evaluate(() => {
+      const probe = document.createElement('span')
+      probe.style.setProperty('color', 'var(--color-blue-ink)')
+      document.body.append(probe)
+      const c = getComputedStyle(probe).color
+      probe.remove()
+      return c
+    })
+    expect(drawn, 'the ring is blue ink, 2 px').toEqual({ stroke: ink, width: '2px' })
   })
 
   // A new kind of check, so it is planted once: the essentials' bars filled with the hatch must go red on the hatch-and-dots

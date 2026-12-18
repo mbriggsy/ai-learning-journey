@@ -143,9 +143,18 @@ const printedShare = (s: RunOutShare): number => (s.kind === 'fewer' ? 0 : s.kin
 
 const asShare = (s: RunOutShare): StyledShare => (s.n === undefined ? { kind: s.kind } : { kind: s.kind, n: s.n })
 
-/** S3: the form a price takes, the first that applies. Guardrails' limit is the essentials; Floor and Ceiling's is the one
- *  its futures met. */
-export function stylePriceForm(facts: SpendingRuleFacts, draft: PricedDraft, seat: PriceSeat): StyledPriceForm {
+/**
+ * Which of S3's forms a price takes. `first`: the first that applies (S3). `like-for-like` (council P's Q2 and Q3, U11;
+ * it amends S3, the U7 chair's rejection of the shared below-plan count and U10's word-for-word date bar, by name): where
+ * a Guardrails price stands beside another style still working, or on each Guardrails bar of Odds by stop year, it counts
+ * what Floor and Ceiling's form counts, so the two read on one measure: the futures below the plan, then the ones at the
+ * essentials as a part of them ({@link stylePriceForm}). Floor and Ceiling's own form is the same under both.
+ */
+export type PriceFormPick = 'first' | 'like-for-like'
+
+/** S3: the form a price takes, the first that applies, or the like-for-like form ({@link PriceFormPick}). Guardrails' limit
+ *  is the essentials; Floor and Ceiling's is the one its futures met. */
+export function stylePriceForm(facts: SpendingRuleFacts, draft: PricedDraft, seat: PriceSeat, pick: PriceFormPick = 'first'): StyledPriceForm {
   const of = (count: number): RunOutShare => futuresOf(count, facts.futures)
   const belowCount = of(facts.yearBelowPlanFutures)
   const below = asShare(belowCount)
@@ -157,20 +166,20 @@ export function stylePriceForm(facts: SpendingRuleFacts, draft: PricedDraft, sea
     return facts.yearOnLimitFutures > 0 ? { form: 'cut-limit', cut: below, ...limited } : { form: 'below', below }
   }
   const d = facts.deepest
+  // The like-for-like form: the futures below the plan lead, the ones at the essentials follow as a part of them (the
+  // engine nests the two, `reduceRuleFacts`), with no typical share and no count of cuts beside them. Where no count at the
+  // essentials prints (none, or under 1 in 100), the 1-in-10 low year as a part instead, then the count below alone.
+  if (pick === 'like-for-like') {
+    if (facts.yearOnLimitFutures > 0 && limitCount.kind !== 'fewer') return { form: 'below-limit-part', below, ...limited }
+    return d !== undefined ? belowLow(facts, d, belowCount) : { form: 'below', below }
+  }
   // The 1-in-10 future never went below the plan.
   if (d === undefined) return { form: 'below', below }
   const drift = driftBelowPlan(facts.drift)
   const typical = drift === null ? null : { share: shareOfPlan(drift.ratio), when: whenOf(draft, drift, seat) }
   if (d.ranOut !== true && d.atLimit === 'none') {
-    // The tenth, or where many futures share that low year their measured count, always "in 100": "1 in 10" right after
-    // "lasts in 9 of 10 futures" reads as the tenth that fails.
-    const low = lowYearTie(d, facts.futures) ?? of(Math.ceil(facts.futures / 10))
-    const level = shareOfPlan(d.ratio)
-    if (typical !== null) return { form: 'typical-low', ...typical, low: asShare(low), level }
-    // "10 of them" is true only where the first count holds them: a future that ran out counts in the tenth, with or
-    // without a year below the plan behind it. And a level a hair under the plan prints "just under 100%", which says less
-    // than the count before it.
-    return printedShare(low) <= printedShare(belowCount) && Math.round(d.ratio * 100) < 100 ? { form: 'below-low', below, low: asShare(low), level } : { form: 'below', below }
+    if (typical !== null) return { form: 'typical-low', ...typical, low: asShare(lowShareOf(facts, d)), level: shareOfPlan(d.ratio) }
+    return belowLow(facts, d, belowCount)
   }
   const reachesLimit = printedShare(limitCount) >= 10
   if (typical !== null) return reachesLimit ? { form: 'typical-limit', ...typical, ...limited } : { form: 'typical-below', ...typical, below }
@@ -179,6 +188,22 @@ export function stylePriceForm(facts: SpendingRuleFacts, draft: PricedDraft, sea
   const cut = of(facts.anyCutFutures ?? facts.cutFutures)
   if (printedShare(cut) <= printedShare(belowCount)) return { form: 'below-cut', below, cut: asShare(cut) }
   return reachesLimit && seat !== 'row' ? { form: 'below-limit', below, ...limited } : { form: 'below', below }
+}
+
+/** The 1-in-10 low year's count: the tenth, or where many futures share that low year their measured count, always "in
+ *  100": "1 in 10" right after "lasts in 9 of 10 futures" reads as the tenth that fails. */
+const lowShareOf = (facts: SpendingRuleFacts, d: Extract<NonNullable<SpendingRuleFacts['deepest']>, { ratio: number }>): RunOutShare =>
+  lowYearTie(d, facts.futures) ?? futuresOf(Math.ceil(facts.futures / 10), facts.futures)
+
+/** Guardrails' count below the plan with the 1-in-10 low year as a part of it, else that count alone. "10 of them" is true
+ *  only where the first count holds them: a future that ran out counts in the tenth, with or without a year below the plan
+ *  behind it. And a level a hair under the plan prints "just under 100%", which says less than the count before it. A pick
+ *  that ran out, or that stands at the essentials, has no low year to give. */
+function belowLow(facts: SpendingRuleFacts, d: NonNullable<SpendingRuleFacts['deepest']>, belowCount: RunOutShare): StyledPriceForm {
+  const below = asShare(belowCount)
+  if (d.ranOut === true || d.atLimit !== 'none') return { form: 'below', below }
+  const low = lowShareOf(facts, d)
+  return printedShare(low) <= printedShare(belowCount) && Math.round(d.ratio * 100) < 100 ? { form: 'below-low', below, low: asShare(low), level: shareOfPlan(d.ratio) } : { form: 'below', below }
 }
 
 function limitOf(facts: SpendingRuleFacts, draft: PricedDraft): StyledLimit {
@@ -196,14 +221,14 @@ const whenOf = (draft: PricedDraft, d: NonNullable<SpendingRuleFacts['drift']>, 
 /** THE PRICE, its own sentence, or null where none is owed (S1). One function for every seat: under the lead, beside the
  *  tabs, under a ring, and under a what-if's half (S27), off that half's own run and its own copy of the plan. `base`: what
  *  its shares are shares of, which is the what-if's own spending where the what-if changes it. */
-export function stylePrice(p: PricedReading, draft: PricedDraft, seat: PriceSeat, base: PriceBase = 'plan'): string | null {
-  return priceText(p, draft, seat, 'own', base)
+export function stylePrice(p: PricedReading, draft: PricedDraft, seat: PriceSeat, base: PriceBase = 'plan', pick: PriceFormPick = 'first'): string | null {
+  return priceText(p, draft, seat, 'own', base, pick)
 }
 
 /** The same price named by its stop year ("Stopping in 2036 comes with less spending: …", S8's form), or null where none is
  *  owed: for a seat that shows many stop years, where the year is what tells the reader which one it costs. */
-export function stopYearPrice(p: PricedReading, draft: PricedDraft, year: number, seat: PriceSeat): string | null {
-  return priceOwed(p) ? slots.styledEarlierPrice(year, stylePriceForm(p.facts, draft, seat), seat) : null
+export function stopYearPrice(p: PricedReading, draft: PricedDraft, year: number, seat: PriceSeat, pick: PriceFormPick): string | null {
+  return priceOwed(p) ? slots.styledEarlierPrice(year, stylePriceForm(p.facts, draft, seat, pick), seat) : null
 }
 
 /** The widest a style's price can print on a plan, for a seat that holds it hidden (a half's row, before its run lands).
@@ -456,13 +481,13 @@ const oddsText = (r: WhatIfReading): string => (r.kind === 'offset' ? dateOddsTe
 
 const rowText = (entered: WhatIfReading, rule: string, figures: Figures): string => slots.styledRow(rule, figures === 'widest' ? slots.xOfTenAtCeiling() : countText(entered))
 
-const priceText = (p: PricedReading, draft: PricedDraft, seat: PriceSeat, figures: Figures, base: PriceBase = 'plan'): string | null =>
-  priceOwed(p) ? slots.styledPrice(priceForm(p.facts, draft, seat, figures), seat, base) : null
+const priceText = (p: PricedReading, draft: PricedDraft, seat: PriceSeat, figures: Figures, base: PriceBase = 'plan', pick: PriceFormPick = 'first'): string | null =>
+  priceOwed(p) ? slots.styledPrice(priceForm(p.facts, draft, seat, figures, pick), seat, base) : null
 
 /** A price's form at the figures asked for. Widest keeps the reading's own form: the longest form there is would hold a
  *  second line under every date, blank on every plan measured. */
-function priceForm(facts: SpendingRuleFacts, draft: PricedDraft, seat: PriceSeat, figures: Figures): StyledPriceForm {
-  const p = stylePriceForm(facts, draft, seat)
+function priceForm(facts: SpendingRuleFacts, draft: PricedDraft, seat: PriceSeat, figures: Figures, pick: PriceFormPick = 'first'): StyledPriceForm {
+  const p = stylePriceForm(facts, draft, seat, pick)
   if (figures === 'own') return p
   const wide = (s: StyledShare): StyledShare => (s.kind === 'about' ? { kind: 'about', n: 99 } : s)
   const share = shareOfPlan(0.99)
@@ -479,6 +504,7 @@ function priceForm(facts: SpendingRuleFacts, draft: PricedDraft, seat: PriceSeat
     case 'below-cut':
       return { ...p, below: wide(p.below), cut: wide(p.cut) }
     case 'below-limit':
+    case 'below-limit-part':
       return { ...p, below: wide(p.below), atLimit: wide(p.atLimit), years }
     case 'below':
       return { ...p, below: wide(p.below) }
@@ -513,6 +539,9 @@ function widestForms(style: SpendingStyleKind, draft: PricedDraft, seat: PriceSe
     { form: 'below-low', below: most, low: most, level: typical.share },
     { form: 'below-cut', below: most, cut: most },
     { form: 'below-limit', below: most, ...limited },
+    // The like-for-like form (council P's Q2): never wider than `below-limit` (its part is "N of them" only beside an
+    // "about"), held here so a reserve can never lose it.
+    { form: 'below-limit-part', below: most, ...limited },
   ]
 }
 

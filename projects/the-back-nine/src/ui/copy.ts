@@ -5137,7 +5137,11 @@ export type StyledLimit =
   | { readonly kind: 'either'; readonly budget: boolean }
 
 /** A price's forms (S3; `headlineWords.ts`'s `stylePriceForm` picks the first that applies). `typical-*` open on the
- *  typical share; `below-*` on the futures with any year below the plan; `cut-limit` is Floor and Ceiling's. */
+ *  typical share; `below-*` on the futures with any year below the plan; `cut-limit` is Floor and Ceiling's.
+ *  `below-limit-part` is Guardrails' like-for-like form (council P's Q2 and Q3, U11): the futures below the plan, then the
+ *  ones at the essentials read as a part of them (the engine nests the two: every year at a limit is a year under the
+ *  plan), so it counts what Floor and Ceiling's `cut-limit` counts. Only where two styles stand side by side still working,
+ *  and on every Guardrails bar of Odds by stop year. */
 export type StyledPriceForm =
   | { readonly form: 'typical-low'; readonly share: string; readonly when: string; readonly low: StyledShare; readonly level: string }
   | { readonly form: 'typical-limit'; readonly share: string; readonly when: string; readonly atLimit: StyledShare; readonly limit: StyledLimit; readonly years: number }
@@ -5145,6 +5149,7 @@ export type StyledPriceForm =
   | { readonly form: 'below-low'; readonly below: StyledShare; readonly low: StyledShare; readonly level: string }
   | { readonly form: 'below-cut'; readonly below: StyledShare; readonly cut: StyledShare }
   | { readonly form: 'below-limit'; readonly below: StyledShare; readonly atLimit: StyledShare; readonly limit: StyledLimit; readonly years: number }
+  | { readonly form: 'below-limit-part'; readonly below: StyledShare; readonly atLimit: StyledShare; readonly limit: StyledLimit; readonly years: number }
   | { readonly form: 'below'; readonly below: StyledShare }
   | { readonly form: 'cut-limit'; readonly cut: StyledShare; readonly atLimit: StyledShare; readonly limit: StyledLimit; readonly years: number }
 
@@ -5172,6 +5177,9 @@ const styledYears = (years: number, seat: PriceSeat): string => (seat === 'row' 
 /** A second count read inside the first ("about 85 in 100 are cut, 56 of them to …"). It is said as a part only where both
  *  are an "about N"; after "every future", or where the part is under 1 in 100, it stands whole. */
 const styledPart = (whole: StyledShare, part: StyledShare, seat: PriceSeat): string => (whole.kind === 'about' && part.kind === 'about' ? `${part.n ?? 0} of them` : styledShare(part, seat))
+/** The verb after {@link styledPart}: one where the part reads as one ("1 of them falls", "every future falls"). */
+const styledPartVerb = (whole: StyledShare, part: StyledShare, plural: string, singular: string): string =>
+  whole.kind === 'about' && part.kind === 'about' ? (part.n === 1 ? singular : plural) : styledVerb(part, plural, singular)
 
 /** A price's words after its opening, with no capital and no period. */
 function styledPriceWords(p: StyledPriceForm, seat: PriceSeat, base: PriceBase = 'plan'): string {
@@ -5192,6 +5200,8 @@ function styledPriceWords(p: StyledPriceForm, seat: PriceSeat, base: PriceBase =
       return `${below(p.below)}; ${say(p.cut)} ${styledVerb(p.cut, 'take', 'takes')} a cut`
     case 'below-limit':
       return `${below(p.below)}; ${atLimit(p.atLimit, p.limit, p.years)}`
+    case 'below-limit-part':
+      return `${below(p.below)}, ${styledPart(p.below, p.atLimit, seat)} ${styledPartVerb(p.below, p.atLimit, 'fall', 'falls')} to ${styledLimit(p.limit, seat, base)}${styledYears(p.years, seat)}`
     case 'below':
       return below(p.below)
     case 'cut-limit':
@@ -9588,6 +9598,15 @@ export const slots = {
    *  `drift.person`). */
   probabilityRuleFactDriftNone: (whose: string | null): string =>
     `Not read: this run has no year ${whose === null ? 'with the younger of you at' : `at ${whose}`} 80, 85 or 90 in which at least half the futures still have ${whose === null ? 'one of you' : 'you'} living.`,
+  /** Council P's Q1 (U11), after fact 1 as its own sentence: the futures with a funded year that spent a cent or more above
+   *  the side's own spending (`SpendingRuleFacts.yearAbovePlanFutures`: a Guardrails raise in force, or a Floor and Ceiling
+   *  year over its plan), in the page's share words over every future, and their typical years there
+   *  (`yearsAbovePlanMedian`, rounded to whole years). It names its years and stands alone: never in one sentence with a
+   *  count of futures below the plan (the two share a unit but not a reach, the council's attack 2), and no word says the
+   *  style raised spending, which on a typed starting share follows the setting, not the markets. `own`: the side is your
+   *  plan, whose style is "your" style. `plural`: the share words name more than one future ("every future has"). */
+  probabilityRuleFactAbove: (rule: string, own: boolean, self: string, futures: string, plural: boolean, years: number): string =>
+    `With ${own ? `your ${rule}` : rule}, ${futures} ${plural ? 'have' : 'has'} a year that spends more than ${self}, typically for ${years === 1 ? 'one year' : `${years} years`}.`,
   /** Fact 2, Guardrails: futures with one of the rule's own cuts, outside fact 4's window (a couple only has that window);
    *  a skipped inflation raise is not one of its cuts (it shows in fact 1's drift), said only where the side's Guardrails
    *  skips the raise (`skip`, pass 5: with the skip off the sentence described something that never happens). A couple's
@@ -10466,6 +10485,9 @@ export const slots = {
    *  (`chartTheme.css`), so the line names both. */
   styledOddsNote: (rule: string, essentials: boolean): string =>
     `${essentials ? `Dotted bars are the essentials alone, without ${rule}. ` : ''}Paler bars are below the line or don’t hold.`,
+  /** The always-open list of each stop year's price under that chart (council P's Q3(c), U11): its name for assistive tech.
+   *  Each item is the bar's own year-named price ({@link slots.styledEarlierPrice}), the one its tooltip says. */
+  oddsPricesLabel: (rule: string): string => `What each stop year costs with your ${rule}`,
   // --- Retirement → Analysis → Confidence (Act 6 · RC7; `confidenceView.ts`). `n` is a whole count from 1 to 99 (the
   // kinds outside it have their own words: fewer than 1 (none reads so too), more than 99, every). `plural` follows the
   // share's own noun ("about 6 in 100 futures have", "every future has"). ---

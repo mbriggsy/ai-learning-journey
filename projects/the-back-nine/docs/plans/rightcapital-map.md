@@ -1,7 +1,7 @@
 ---
 title: "RightCapital against The Back Nine: the feature map"
 doc-type: plan
-status: ruled 2026-11-22 (the flow and the order); gaps 1 to 8 built, gap 9 closing; since 2026-12-18 finish-plan.md comes first and gaps 10 to 12 wait until after version 1
+status: ruled 2026-11-22 (the flow and the order); gaps 1 to 9 built; since 2026-12-18 finish-plan.md comes first and gaps 10 to 12 wait until after version 1
 created: 2026-11-22
 ---
 
@@ -175,7 +175,7 @@ business planning; stock plans; insurance-needs analysis; estate flowcharts and 
    built (2026-12-13 to 2026-12-15). **The headline on the style** (Briggsy's rulings of 2026-12-16; [its plan](features/headline-spending-style-build-spec.md),
    U1 to U10 and U13 built 2026-12-17, `5dc33380e` to `13b339923`): the ring, the headline and the still-working date read the
    household's style, with its price and the answer without it, and while someone works the rule charts, Snapshot's dials,
-   Health Care and Goals follow the style's own stop year; its cold read (U11) is under way and its review (U12) owed.
+   Health Care and Goals follow the style's own stop year; its cold read (U11) and its review (U12, one round) are done (2026-12-18), so gap 9 is finished.
    Left for later: the plan's *Deferred to Follow-Up Work* and the headline plan's *Scope Boundaries* (among them the rule
    under each Stress Test bar, the year views on the rule's own track, and an Income Lab style if/then card).*
 10. **Per-year tax detail**, then a 1040-style year, and Tax Strategies → Calibration's "Key tax components" and "Capital gains bracket" charts (gap 6 left them here). *The 3.8% surtax (built under item 12) rides inside federal tax and has no dollars of its own on any screen; it gets its own figure when this gap splits federal, state and payroll (the surtax plan's Key Decisions). The yearly yield

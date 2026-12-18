@@ -140,7 +140,7 @@ describe('stressView — the bars', () => {
     const blank = stressOffers(DEV_SEEDS.retired)
     expect(blank['out-of-pocket']).toEqual({ kind: 'no-out-of-pocket' })
     expect(offerWords(blank['out-of-pocket']!)).toBe(
-      'Out-of-pocket medical: your spending figure is meant to include these costs, but the tool doesn’t know how much of it they are, so it can’t raise just that part. Adding that figure under Profile → Expenses runs this stress too, and leaves your spending as it is.',
+      'Out-of-pocket medical: your spending figure is meant to include these costs. The tool doesn’t know how much of it they are, so it can’t raise just that part. Adding that figure under Profile → Expenses runs this stress too, and leaves your spending as it is.',
     )
     // Under a budget a blank card never reaches this page: the answer waits for the figure, so every budget seed carries one.
     for (const [key, d] of Object.entries(DEV_SEEDS) as [string, ScenarioDraft][]) {
@@ -423,20 +423,20 @@ describe('stressView — the bars', () => {
         ['combined', ready(headline(5))],
       ]),
     )
-    const above = v.notes.filter((n) => /above your plan:/.test(n))
+    const above = v.notes.filter((n) => /above your plan\. /.test(n))
     expect(above).toEqual([
       slots.stressAboveSmallerSavings([copy.stressDropNow, copy.stressDropAtRetirement, copy.stressHigherTaxes, copy.stressLowerReturns]),
       slots.stressAboveSocialSecurity([copy.stressSocialSecurity]),
     ])
     expect(above[0]).toBe(
-      'Market drop now, Market drop at retirement, Higher taxes and Lower returns read above your plan: smaller savings mean smaller required withdrawals and investment income, and less income can drop under the marketplace discount’s limit or a step of Medicare’s income surcharge.',
+      'Market drop now, Market drop at retirement, Higher taxes and Lower returns read above your plan. Smaller savings mean smaller required withdrawals and investment income. Less income can drop under the marketplace discount’s limit or a step of Medicare’s income surcharge.',
     )
     // One sentence each, with one name the words Briggsy read at U1 and U2.
     expect(slots.stressAboveSocialSecurity([copy.stressSocialSecurity])).toBe(
-      'Social Security reads above your plan: less income can drop under the marketplace discount’s limit or a step of Medicare’s income surcharge, saving more than the benefit lost.',
+      'Social Security reads above your plan. Less income can drop under the marketplace discount’s limit or a step of Medicare’s income surcharge. That can save more than the benefit lost.',
     )
     expect(slots.stressAboveSmallerSavings([copy.stressLowerReturns])).toBe(
-      'Lower returns reads above your plan: smaller savings mean smaller required withdrawals and investment income, and less income can drop under the marketplace discount’s limit or a step of Medicare’s income surcharge.',
+      'Lower returns reads above your plan. Smaller savings mean smaller required withdrawals and investment income. Less income can drop under the marketplace discount’s limit or a step of Medicare’s income surcharge.',
     )
     expect(v.notes).toContain(slots.stressCombinedHolds([copy.stressDropNow, copy.stressDropAtRetirement, copy.stressHigherTaxes, copy.stressSocialSecurity, copy.stressLowerReturns]))
   })
@@ -578,10 +578,10 @@ describe('stressView — a plan that holds a spending style: every count is the 
     expect(v.notes[0]).toBe('These keep your plan without Guardrails at 7 of 10: Higher taxes and Combined. Each can still lower your odds.')
     expect(v.notes).toEqual(
       expect.arrayContaining([
-        'Market drop now and Market drop at retirement read above your plan without Guardrails: smaller savings mean smaller required withdrawals and investment income, and less income can drop under the marketplace discount’s limit or a step of Medicare’s income surcharge.',
-        'Social Security reads above your plan without Guardrails: less income can drop under the marketplace discount’s limit or a step of Medicare’s income surcharge, saving more than the benefit lost.',
-        'Longer life reads above your plan without Guardrails: when both of you live longer, more of the years are lived as a couple, with two Social Security checks and joint tax brackets, which can cost your savings less than years alone.',
-        'Higher inflation reads above your plan without Guardrails: a cost fixed in dollars, like a payment that stays the same amount, costs less in today’s dollars when prices rise faster, and less income can drop under the marketplace discount’s limit or a step of Medicare’s income surcharge.',
+        'Market drop now and Market drop at retirement read above your plan without Guardrails. Smaller savings mean smaller required withdrawals and investment income. Less income can drop under the marketplace discount’s limit or a step of Medicare’s income surcharge.',
+        'Social Security reads above your plan without Guardrails. Less income can drop under the marketplace discount’s limit or a step of Medicare’s income surcharge. That can save more than the benefit lost.',
+        'Longer life reads above your plan without Guardrails. When both of you live longer, more years are lived as a couple. Those years have two Social Security checks and joint tax brackets, and can cost your savings less than years alone.',
+        'Higher inflation reads above your plan without Guardrails. A cost fixed in dollars, like a loan payment, costs less in today’s dollars when prices rise faster. Less income can also drop under the marketplace discount’s limit or a step of Medicare’s income surcharge.',
         'Combined includes Market drop now, Market drop at retirement, Social Security, Longer life and Higher inflation, whose own bars read above your plan without Guardrails.',
       ]),
     )
@@ -596,7 +596,7 @@ describe('stressView — a plan that holds a spending style: every count is the 
     expect(v.description).toContain('The essentials alone are the outlined bar first, all of the stresses at once the cross-hatched bar last')
     expect(v.notes[0]).toBe('Higher taxes keeps the essentials alone at 7 of 10. It can still lower your odds. Together the stresses make each other worse: Combined reads 4 of 10.')
     expect(v.notes).toContain(
-      'Longer life reads above the essentials alone: when both of you live longer, more of the years are lived as a couple, with two Social Security checks and joint tax brackets, which can cost your savings less than years alone.',
+      'Longer life reads above the essentials alone. When both of you live longer, more years are lived as a couple. Those years have two Social Security checks and joint tax brackets, and can cost your savings less than years alone.',
     )
     expect(v.notes).toContain('Combined includes Longer life, whose own bar reads above the essentials alone.')
     expect(v.readsAt.at(-1), 'the ring’s own line still says which spending').toBe('These odds use essentials-only spending, not your full budget.')
@@ -840,7 +840,7 @@ describe('stressTrayView — the sentence rows', () => {
     expect(health.rows.find((r) => r.id === 'longer-life')).toMatchObject({ label: 'Everyone in your plan lives longer than the life tables expect', value: '5 years longer', slider: { min: 1, max: 10, step: 1, value: 5 } })
     expect(slots.stressYearsLonger(1)).toBe('1 year longer')
     expect(slots.stressAboveCoupleYears([copy.stressLongerLife])).toBe(
-      'Longer life reads above your plan: when both of you live longer, more of the years are lived as a couple, with two Social Security checks and joint tax brackets, which can cost your savings less than years alone.',
+      'Longer life reads above your plan. When both of you live longer, more years are lived as a couple. Those years have two Social Security checks and joint tax brackets, and can cost your savings less than years alone.',
     )
     // Market drop now, a percent of the stocks held, from its 20% start; the tray's sentence says when.
     expect(health.rows[0]).toMatchObject({ id: 'drop-now', label: 'Stocks fall right away, at the start of your plan', value: '20% stock drop', slider: { min: 5, max: 50, step: 5, value: 20 } })
@@ -885,15 +885,15 @@ describe('sizeBase — what each size is a share of, in the plan’s own figures
     // $28,000 and $22,000 a year, spoken a month; $4,000 a year out of pocket; the market's 5%, 1% and 3%.
     expect(DEV_SEEDS.health.enteredAccounts.reduce((sum, a) => sum + a.valueToday, 0)).toBe(1_950_000)
     expect(sizeBase('drop-now', 20, health)).toBe(
-      'About $1,185,000 of the $1,950,000 in your invested accounts is in stocks. A 20% drop in stocks takes about $237,000, and stocks earn nothing more that year, not even enough to keep up with prices.',
+      'About $1,185,000 of the $1,950,000 in your invested accounts is in stocks. A 20% drop in stocks takes about $237,000. Stocks then earn nothing more that year, not even enough to keep up with prices.',
     )
     // No middle future drawn for a stop year (the spine has none): today's stocks, said as that.
     expect(sizeBase('drop-at-retirement', 20, health)).toBe(
-      'Nobody can know what your stocks will be worth that year. On the stocks your plan starts with, about $1,185,000, a 20% drop would take about $237,000, and stocks would earn nothing more that year, not even enough to keep up with prices.',
+      'Nobody can know what your stocks will be worth that year. On the stocks your plan starts with, about $1,185,000, a 20% drop would take about $237,000. Stocks would then earn nothing more that year, not even enough to keep up with prices.',
     )
     // The answer's own middle future for the stop year: $2,400,000 of savings at the plan's stock share (1,185 of 1,950).
     expect(sizeBase('drop-at-retirement', 20, { ...health, stopYearSavings: 2_400_000 })).toBe(
-      'In the middle future your stocks are worth about $1,458,000 that year, in today’s dollars. A 20% drop takes about $292,000, and stocks earn nothing more that year, not even enough to keep up with prices.',
+      'In the middle future your stocks are worth about $1,458,000 that year, in today’s dollars. A 20% drop takes about $292,000. Stocks then earn nothing more that year, not even enough to keep up with prices.',
     )
     // $1,458,462 of stocks and a $291,692 fall, each "about" on the block's $1,000 grain.
     expect(Math.round((2_400_000 * 1_185_000) / 1_950_000)).toBe(1_458_462)
@@ -1145,6 +1145,6 @@ describe('sizeBase — what each size is a share of, in the plan’s own figures
     // The slider moved, not yet run: the line follows the tray, the bars' own sizes stay the committed ones.
     const moved = { ...START_SETTINGS, size: { ...START_SETTINGS.size, 'drop-now': 35 } }
     const row = stressTrayView(moved, START_SETTINGS, offers, undefined, health).rows.find((r) => r.id === 'drop-now')
-    expect(row).toMatchObject({ value: '35% stock drop', base: 'About $1,185,000 of the $1,950,000 in your invested accounts is in stocks. A 35% drop in stocks takes about $415,000, and stocks earn nothing more that year, not even enough to keep up with prices.' })
+    expect(row).toMatchObject({ value: '35% stock drop', base: 'About $1,185,000 of the $1,950,000 in your invested accounts is in stocks. A 35% drop in stocks takes about $415,000. Stocks then earn nothing more that year, not even enough to keep up with prices.' })
   })
 })

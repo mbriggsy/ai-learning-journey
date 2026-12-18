@@ -344,16 +344,16 @@ describe('the left-over note — a spending what-if on a plan with a confirmed w
       expect(workingYearLeftOverShownState(applied.draft), '[test setup] the applied plan waits on W').toBe('waiting-on-w')
       return workingYearLeftOverWaitingWords(applied.draft)
     }
-    const LEAD = 'Applying this moves your spending, so your figure for a working year stays as you gave it and '
+    const LEAD = 'Applying this moves your spending. Your figure for a working year stays as you gave it, so it '
     // Spending falls: the figure's row offers Keep, so "confirm" is its act.
     expect(wordsAt(78_000)).toBe('confirmOrChange')
     expect(noteAt(78_000)).toBe(
-      `${LEAD}needs confirming again. Until you confirm it, your answer counts none of the left over from pay as saved, so it can differ from this comparison.`,
+      `${LEAD}needs confirming again. Until you confirm it, your answer counts none of the left over from pay as saved. So it can differ from this comparison.`,
     )
     // Spending rises and the first working year still has money left over: the act is "update".
     expect(['update', 'updateLaterShort']).toContain(wordsAt(90_000))
     expect(noteAt(90_000)).toBe(
-      `${LEAD}needs an update. Until you update it, your answer counts none of the left over from pay as saved, so it can differ from this comparison.`,
+      `${LEAD}needs an update. Until you update it, your answer counts none of the left over from pay as saved. So it can differ from this comparison.`,
     )
     // $16,985 was left over at $84,000; at $105,000 the first working year is $4,015 short, so no update brings it back.
     expect(wordsAt(105_000)).toBe('updateShort')

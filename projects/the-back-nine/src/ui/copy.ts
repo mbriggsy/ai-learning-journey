@@ -65,15 +65,15 @@ const STEADY_MARKET_ONE = 'One future, in a steady market, with stocks and bonds
 const LEAVE_OUT_MEDICARE_SET = 'Medicare premiums the tool prices itself: Part B, its income surcharge, and any Part D, Medigap, or Medicare Advantage premium'
 /** Part A is carved OUT of the leave-out set on both faces: the run prices no Part A premium for anyone (Card 10(b)). */
 const leaveOutPartAKept = (keepIt: string): string =>
-  `Part A is the exception: almost nobody pays a premium for it, but if you do, ${keepIt} — the tool doesn’t price it.`
-const LEAVE_OUT_PRE_65_FACT = 'it has its own question, and the tool adds it on top, less any income-based discount it works out, for the years after work stops.'
+  `Part A is the exception: almost nobody pays a premium for it. If you do pay a Part A premium, ${keepIt}. The tool doesn’t price it.`
+const LEAVE_OUT_PRE_65_FACT = 'it has its own question. The tool adds it on top for the years after work stops, less any income-based discount it works out.'
 const LEAVE_OUT_FEDERAL_FACT = 'the tool works that out from your withdrawals itself.'
 /** An unpriced state's tax is a KEEP-IN on both faces (the run charges none), never a leave-out. */
 const stateTaxUnpricedKept = (keepIt: string): string =>
-  `State income tax isn’t priced yet — if your state taxes retirement income, ${keepIt} so it still counts.`
+  `State income tax isn’t priced yet. If your state taxes retirement income, ${keepIt} so it still counts.`
 /** The one figure's help up to its state sentence: the twins share it whole. */
 const SPEND_HELP_SHARED =
-  `Everything — housing, food, fun, and the medical costs you pay out of pocket. Leave out the ${LEAVE_OUT_MEDICARE_SET} — the tool handles those separately and adds them on top itself. ${leaveOutPartAKept('keep that premium inside this figure')} Leave out the health-plan premium for anyone under 65 too: ${LEAVE_OUT_PRE_65_FACT} Leave out federal income tax: ${LEAVE_OUT_FEDERAL_FACT}`
+  `Everything — housing, food, fun, and the medical costs you pay out of pocket. Leave out the ${LEAVE_OUT_MEDICARE_SET}. The tool adds them on top itself. ${leaveOutPartAKept('keep it inside this figure')} Leave out the health-plan premium for anyone under 65 too: ${LEAVE_OUT_PRE_65_FACT} Leave out federal income tax: ${LEAVE_OUT_FEDERAL_FACT}`
 const SPEND_HELP_CLOSE = 'The whole household, not just the bills that feel like retirement.'
 
 /** THE OUT-OF-POCKET HELP'S PARTS (`copy.oopHelp` and its three twins, chosen by `oopHelpKeyFor`): the route sets what
@@ -87,7 +87,7 @@ const OOP_HELP_WORKING_PREMIUMS =
   'The app adds health premiums once you’ve both stopped working. If one of you has already stopped and is on Medicare, it adds those premiums too. Premiums paid while either of you still works belong in what a working year costs, which has its own question.'
 const OOP_HELP_ON_BUDGET = 'top of your budget’s lines, so give these costs no line there.'
 const OOP_HELP_TWO_JOBS =
-  'If you have an HSA, the tool uses this to size its tax-free draw. And if one of you is on your own later, the tool keeps this amount whole rather than scaling it down — a deliberately cautious choice.'
+  'If you have an HSA, the tool uses this to size its tax-free draw. If one of you is on your own later, the tool keeps this amount whole, a deliberately cautious choice. It doesn’t scale it down.'
 /** The tray's spending-style row, a plan that offers no rule: where the hold figure is asked, and what picking there does. */
 const TRAY_NEEDS_HOLD_HEAD =
   'Guardrails and Floor and Ceiling need to know how much of your spending has to hold. Living expenses asks it, under Profile → Expenses, once you pick one of them there, which puts that style on your plan.'
@@ -95,7 +95,7 @@ const TRAY_NEEDS_HOLD_HEAD =
 const TAX_AFTER_STOP = 'Total income tax in the years after you stop working'
 /** The empty out-of-pocket field's reference figure, shared by `slots.oopHint` and its budget twin. */
 const oopHintLead = (amountFormatted: string, averageFormatted: string): string =>
-  `Around $${amountFormatted} a year is a reasonable figure for a couple — a bit under the federal average of about $${averageFormatted} (Bureau of Labor Statistics, 2023).`
+  `Around $${amountFormatted} a year is a reasonable figure for a couple. That’s a bit under the federal average of about $${averageFormatted} (Bureau of Labor Statistics, 2023).`
 
 /** Where the out-of-pocket medical card is blank, nothing is held for medical, so what a year after a run-out leaves for living
  *  still has any medical to pay out of it: Probability's fact 3 and Retirement Details' rule charts, one sentence. */
@@ -154,7 +154,7 @@ export const copy = {
   //     honest that only a few states are priced so far and that nothing is assumed for an unpriced
   //     one. This is the ONLY state-tax disclosure copy S3 owns (S5 owns verdict/omission/spendHelp). ---
   stateResidenceLead:
-    'Where you settle sets the state income tax on the money you take from savings each year — some states tax it, some don’t. A best guess is fine; you can change it whenever your plans firm up.',
+    'Where you settle sets the state income tax on the money you take from savings each year. Some states tax it, some don’t. A best guess is fine; you can change it whenever your plans firm up.',
   // Tense-neutral (council F3, 2026-07-17): the old "Where you’ll retire" stayed future-tense for
   // an ALREADY-retired household while the heading above route-swaps — and the legend IS the
   // fieldset's accessible name. Preserved dissent (⚑ digest): route-swap it like the heading if
@@ -165,7 +165,7 @@ export const copy = {
   stateOptionFL: 'Florida',
   stateOptionElsewhere: 'Somewhere else — not priced yet',
   stateResidenceHelp:
-    'So far the tool prices a few states in full. If yours isn’t here yet, pick “Somewhere else” — its state tax stays out of these numbers for now, and nothing is assumed in its place.',
+    'So far the tool prices a few states in full. If yours isn’t here yet, pick “Somewhere else”. Its state tax stays out of these numbers for now, and nothing is assumed in its place.',
   spendLabel: 'Household spending, all in',
   // The ask-for-Medicare-extras BOUNDARY FLIP (F4, fund-first — this wording ships in the same
   // commit as the engine funding, never ahead of it): Part D / Medigap / MA premiums moved OUT
@@ -200,14 +200,14 @@ export const copy = {
   // never "your state's income tax"/"that bill" — Florida households have NO such tax or bill,
   // and the old wording told them to leave out a bill that doesn't exist.
   spendHelpStatePriced:
-    `${SPEND_HELP_SHARED} State income tax is priced by the tool too — leave it out of this figure, the same as the federal one. ${SPEND_HELP_CLOSE}`,
+    `${SPEND_HELP_SHARED} State income tax is priced by the tool too. Leave it out of this figure, the same as the federal one. ${SPEND_HELP_CLOSE}`,
   periodMonth: 'Each month',
   periodYear: 'Each year',
   periodLegend: 'That figure is…',
   // (U12: the spatial "below" was dropped — the same prompt now also renders in the
   //  AssumptionPanel, where the period control sits ABOVE the spend field.)
   periodConfirmPrompt:
-    'That number could be dollars each month or dollars each year — tap “Each month” or “Each year” so it’s read the way you meant it.',
+    'That number could be dollars each month or dollars each year. Tap “Each month” or “Each year” so it’s read the way you meant it.',
   // --- U9b: the budget builder (the deepening of the single-total answer — R8: reached from the
   //     answer, never an intake gate). Calm plain language; quantities ride slots.
   //     Council 2026-07-03 (wf_67fa22e5-fbb): the invite/title/intro carry the AXIS (what must
@@ -229,7 +229,7 @@ export const copy = {
   // the lines. The item sends those costs to the card (an ask, D7), never a bare "leave out": with the card unanswered
   // the run would add nothing, so since 2026-12-10 the answer waits for the card (`budgetOopOwed`). PILOT-DRAFTED.
   budgetLeaveOutLead: 'Leave these out of your lines. The tool adds each one on top itself, so a line for one counts it twice:',
-  budgetLeaveOutMedicare: `The ${LEAVE_OUT_MEDICARE_SET}. ${leaveOutPartAKept('give that premium a line here')}`,
+  budgetLeaveOutMedicare: `The ${LEAVE_OUT_MEDICARE_SET}. ${leaveOutPartAKept('give it a line here')}`,
   budgetLeaveOutPre65: `The health-plan premium for anyone under 65: ${LEAVE_OUT_PRE_65_FACT}`,
   budgetLeaveOutMedical:
     'The medical costs you pay out of pocket: give them on the “Out-of-pocket medical” card instead. The tool adds the figure you give there on top of your lines.',
@@ -285,9 +285,9 @@ export const copy = {
   // loan's payment never rises, so the loan advice is wrong under "Goes up by", which takes the first sentence alone
   // (`budgetDateRouteEndNoteRate`; b9-56, the loan half's review).
   budgetDateRouteEndNote:
-    'The tool tries different years for you to stop working, and this line’s last year moves with each one, so a payment that ends in a set calendar year can end too soon here. Add it as a loan on Net Worth instead, so it ends in its own year whatever year you stop.',
+    'The tool tries different years for you to stop working, and this line’s last year moves with each one. So a payment that ends in a set calendar year can end too soon here. Add it as a loan on Net Worth instead, so it ends in its own year whatever year you stop.',
   budgetDateRouteEndNoteRate:
-    'The tool tries different years for you to stop working, and this line’s last year moves with each one, so a cost that ends in a set calendar year can end too soon here.',
+    'The tool tries different years for you to stop working, and this line’s last year moves with each one. So a cost that ends in a set calendar year can end too soon here.',
   // `slots.workingCostStaleAfterWork`'s budget arm where a line that changes at its own rate is on in year 0 (the line
   // half's review, round 2): the typed year-0 total is not what the first year after work stops costs there, and the
   // stale line has no stop year to price it at, so it names the budget and no figure (the fan note prices that year).
@@ -303,7 +303,7 @@ export const copy = {
   // through to a silent close. Deliberately NOT budgetApplyBlocked — "a line needs attention"
   // names a line that does not exist, which is the calm-but-wrong sin one level down.
   budgetApplyEmpty:
-    'There are no lines yet, so there is nothing to use — add a line, or Cancel to keep the single figure.',
+    'There are no lines yet, so there is nothing to use. Add a line, or Cancel to keep the single figure.',
   enrolledPremiumLabel: 'Your household’s combined monthly premium',
   slcspLabel: 'Benchmark Silver plan, monthly (whole household)',
   healthQuoteHelp:
@@ -332,7 +332,7 @@ export const copy = {
   // b9-3 review's catch: "adds no health cost of its own" had no end). What the plan costs from pay is
   // the household's to put in W, asked a few steps on (date route only, like this step).
   employerCoverageHelp:
-    'While one of you is still working, the tool adds no health cost of its own for the one who has already stopped, until their Medicare starts. That only holds if a plan at work covers you both. Once their Medicare starts, the tool adds it, paid from savings. What the plan at work costs from pay belongs in your figure for a working year, which has its own question under Expenses.',
+    'While one of you still works, the tool adds no health cost of its own for whoever has stopped. This lasts until their Medicare starts. It’s only right if a plan at work covers you both. Once their Medicare starts, the tool adds it, paid from savings. What the plan at work costs from pay belongs in your figure for a working year. That has its own question under Expenses.',
   oopLabel: 'A typical year, out of pocket',
   // The containment contrast stays VERBATIM ("should already be inside your spending figure" — the
   // dedicated question must never invite double-exclusion). Since the 2026-10-08 survivor-medical
@@ -346,7 +346,7 @@ export const copy = {
   oopHelp:
     `${OOP_HELP_LEAD} Premiums are added on top by the tool, and out-of-pocket costs should already be inside your spending figure. ${OOP_HELP_TWO_JOBS}`,
   // The budget twin (2026-12-10): a governing budget carries this figure on top of its lines, never inside them.
-  oopHelpBudget: `${OOP_HELP_LEAD} Premiums are added on top by the tool, and so is this figure: it goes on ${OOP_HELP_ON_BUDGET} ${OOP_HELP_TWO_JOBS}`,
+  oopHelpBudget: `${OOP_HELP_LEAD} Premiums are added on top by the tool, and so is this figure. It goes on ${OOP_HELP_ON_BUDGET} ${OOP_HELP_TWO_JOBS}`,
   // The DATE route's twin (`oopHelpKeyFor` — a draft read, like `spendHelpKeyFor`), b9-7's U10 Caddie
   // card: "Premiums are added on top by the tool" is false in every working year there. The run zeroes
   // the entered premium, the benchmark and out-of-pocket until the LAST worker stops
@@ -384,17 +384,17 @@ export const copy = {
   // disclosure carries the M2 stopgap (the figure counts only while this person works: `buildDateInput`'s per-person
   // slot) and the steady-pay note sized in words, never a figure (M14: no household's step, nothing typed from a table).
   workIncomeIntro:
-    'Each year while working, the tool taxes this income on top of pay. Medicare also sets its premiums from your income two years earlier, so any working year from two years before Medicare on counts there too. Pay comes from the salary card, and a brokerage account’s interest and dividends are counted with the account, under Net Worth.',
+    'Each year while working, the tool taxes this income on top of pay. Medicare also sets its premiums from your income two years earlier. So any working year from two years before Medicare on counts there too. Pay comes from the salary card. A brokerage account’s interest and dividends are counted with the account, under Net Worth.',
   workInvestmentLabel: 'Other investment income each year',
   workInvestmentIncludeLabel: 'Include:',
   workInvestmentInclude:
-    'interest and dividends, a year’s total in today’s dollars, from money you won’t enter as an account in this tool, such as a bank account or CDs. A joint account’s interest goes in once, in full, for whichever of you stops working last, since the tool drops it the year that person stops.',
+    'interest and dividends from money you won’t enter as an account here, such as a bank account or CDs. Use a year’s total, in today’s dollars. A joint account’s interest goes in once, in full, for whichever of you stops working last. The tool drops it the year that person stops.',
   workInvestmentLeaveOutLabel: 'Leave out:',
   workInvestmentLeaveOut:
-    'a brokerage account’s interest and dividends (enter the account under Net Worth instead), and a pension, rental, annuity or alimony (each goes on its own card with Add income).',
+    'a brokerage account’s interest and dividends (enter the account under Net Worth instead). Also leave out a pension, rental, annuity or alimony: each goes on its own card with Add income.',
   workInvestmentNone: 'Enter 0 if you have none.',
   workIncomeDisclosure:
-    'Once work stops, the tool leaves this income out, so the marketplace discount, Medicare costs and tax can look better than they will be. Pay is held as one steady figure too, and Medicare’s surcharge rises in steps: one high-income year from two years before Medicare on, such as a bonus year, can raise a year of premiums by hundreds or thousands of dollars per person.',
+    'Once work stops, the tool leaves this income out. So the marketplace discount, Medicare costs and tax can look better than they will be. Pay is held as one steady figure too, and Medicare’s surcharge rises in steps. One high-income year, like a bonus year, can add hundreds or thousands of dollars per person to a year’s premiums. It counts from two years before Medicare on.',
   qIrmaaSeedHeading: 'Your last two tax returns',
   irmaaSeedTwoBackLabel: 'Income, two years back',
   irmaaSeedOneBackLabel: 'Income, last year',
@@ -407,13 +407,13 @@ export const copy = {
   // plurality lands honestly on an AFFIRMED $0. The fork starts with NOTHING selected —
   // never pre-filled with the high anchor. ---
   medicareExtrasIntro:
-    'The tool adds the Part B premium and its income surcharge by itself. Most people also pay something for extra coverage — a Part D drug plan, a Medigap supplement plan, or a Medicare Advantage plan. Tell it what each of you pays a month for those and it adds that on top too — so keep it out of your spending figure.',
+    'The tool adds the Part B premium and its income surcharge by itself. Most people also pay something for extra coverage: a Part D drug plan, a Medigap supplement plan, or Medicare Advantage. Enter what each of you pays a month for those, and the tool adds that on top too. Keep it out of your spending figure.',
   medicareExtrasForkLegend: 'Beyond Part B, this is…',
   medicareExtrasForkNone: 'About nothing beyond Part B (common on Medicare Advantage)',
   medicareExtrasForkEntered: 'A monthly premium — entered below',
   medicareExtrasAmountLabel: 'Monthly premium, all in',
   medicareExtrasAmountHelp:
-    'Everything this person pays each month for coverage beyond Part B — drug plan, supplement plan, or Medicare Advantage premium, added together.',
+    'Everything this person pays each month for coverage beyond Part B, added together. That’s a drug plan, a supplement plan, or a Medicare Advantage premium.',
   medicareExtrasTypicalPicked:
     'A typical figure, not a bill — it assumes the pricier supplement-plus-drug-plan path. Real costs sit higher or lower, including next to nothing on many Medicare Advantage plans. Swap in your own number any time.',
   // --- the account loop (D1 — variable-length, single entry pass) ---
@@ -429,7 +429,7 @@ export const copy = {
   accountValueLabel: 'Balance today',
   accountBasisLabel: 'Cost basis',
   accountBasisHelp:
-    'From the statement’s cost-basis line — what was paid in, before growth. When this account is drawn down later, only the growth above what you paid is taxed — the rest was already taxed going in, so the tool needs the paid-in figure to avoid taxing the same dollars twice. Only a brokerage account needs this.',
+    'From the statement’s cost-basis line — what was paid in, before growth. When this account is drawn down later, only the growth above what you paid is taxed. The rest was already taxed going in. This figure keeps the tool from taxing those dollars twice. Only a brokerage account needs it.',
   accountContributionLabel: 'Going in each year',
   accountMatchLabel: 'Employer match each year',
   accountHsaEmployerLabel: 'Employer contribution each year',
@@ -508,7 +508,7 @@ export const copy = {
   incomeAlimonyPre2019: 'On or before Dec 31, 2018',
   incomeAlimonyPost2018: 'In 2019 or later',
   incomeAlimonyDateHelp:
-    'The date matters for tax: an agreement from 2019 on isn’t taxed to the person receiving it, and an older one is. There’s no safe guess, so the tool asks.',
+    'The date matters for tax. An agreement from 2019 on isn’t taxed to the person receiving it, and an older one is. There’s no safe guess, so the tool asks.',
   incomeAlimonyModifiedLegend: 'Was it changed to follow the newer tax rules?',
   incomeAlimonyModifiedYes: 'Yes, expressly',
   incomeAlimonyModifiedNo: 'No',
@@ -527,7 +527,7 @@ export const copy = {
     'Blank means it pays for life. Set an age only if it ends earlier — a term-certain annuity, say.',
   incomeTaxableLabel: 'The taxable part each year',
   incomeTaxableHelp:
-    'Leave blank to treat it as fully taxable (the safe default). Lower it only if part of it is a tax-free return of what was paid in — the tool holds that share steady for life, which reads a little better than reality once the paid-in amount would have been recovered.',
+    'Leave blank to treat it as fully taxable (the safe default). Lower it only if part of it is a tax-free return of what was paid in. The tool holds that share steady for life. That reads a little better than reality once the paid-in amount would have been recovered.',
   // The session-only "nothing saved yet" affordance — reserved slot, neutral
   // text + icon, never a red badge (color is never the only signal — insight 035).
   notSavedYet: 'Nothing’s saved to this device yet — that happens when you save your plan.',
@@ -550,7 +550,7 @@ export const copy = {
   errIncomeAnnuityKindRequired: 'Still need the kind of annuity.',
   errIncomeExclusionRequired: 'Still need the tax-free part of the annuity.',
   // The end age under the age it starts (milestone 3's review, X8): a stream paying now starts at the owner's age today.
-  errIncomeEndBeforeStart: 'The age it stops can’t be before the age it starts paying, or before the owner’s age today if it’s paying now.',
+  errIncomeEndBeforeStart: 'The age it stops can’t be before the age it starts paying. If it’s paying now, it can’t be before the owner’s age today.',
   // An inheritance or gift's form (gap 5's U3; `buildOneTimeInflow` in `src/intake/oneTimeInflow.ts`, the one decision
   // tree), in the drawer's field order. The year's range rides a slot (`slots.errOneTimeYearRange`). Shipped flagged for
   // Briggsy's later read (his 2026-11-22 rulings: the words ship).
@@ -580,14 +580,14 @@ export const copy = {
   // rule; the home-sale half's whole-file review).
   errOneTimeSoldForZeroClosed: 'What the home sold for is more than $0. Keep this sale on your plan even though it has closed: the tax on its gain still counts.',
   // The short form of R4's price paid (the basis the law reads: Pub 523's increases and decreases).
-  errOneTimePaidRequired: 'Still need what you paid for the home, plus buying costs and improvements, less any tax credits or rolled-over gain on it.',
+  errOneTimePaidRequired: 'Still need what you paid for the home. Add buying costs and improvements, and take off any tax credits or rolled-over gain on it.',
   errOneTimeKeptRequired: 'Still need how much of the money you’d keep to invest.',
   // An unanswered main-home question is a fact still owed, never a "yes" (a yes leaves part of the gain untaxed).
-  errOneTimeMainHomeRequired: 'Still need whether it will have been the main home of everyone in your household for at least 2 of the 5 years before the sale.',
+  errOneTimeMainHomeRequired: 'Still need whether it will have been everyone’s main home for at least 2 of the 5 years before the sale.',
   errOneTimeRentedRequired: 'Still need whether any part of the home was ever rented out or used for work.',
   // R4's last question answered yes: such a sale's gain is partly taxed in ways the form can't capture (R4, the non-goals).
   errOneTimeRentedYes:
-    'This tool can’t work out the tax on this sale yet. Part of the gain on a home that was ever rented out, had wear and tear written off on a tax return (a home office counts), or was a rental or second home after 2008 before it became the main home is taxed in ways these questions can’t capture.',
+    'This tool can’t work out the tax on this sale yet. On some homes, part of the gain is taxed in ways these questions can’t capture. One is a home that was ever rented out, or had wear and tear written off on a tax return (a home office counts). Another is a home that was a rental or second home after 2008, before it became the main home.',
   // --- THE PAY CHECK'S W STEP, ITS MONEY PICTURE AND THE PANEL'S W ROW (U8;
   //     `docs/plans/features/working-year-pay-check-build-spec.md` KTD3, KTD5, KTD12, KTD17, KTD18,
   //     KTD21). Date route only, asked after the other-income loop: W is what a year costs while
@@ -655,10 +655,10 @@ export const copy = {
   // below the quote draws a "can look better" warning, and "leave it out" was read as "out of the spending answer".
   // Each of those makes the answer rosy; leaving the bill in costs under one point of odds on the cautious side.
   workingCostHelpStateUnpriced:
-    'State income tax isn’t priced for your state. If your state taxes pay, add that tax to this figure: it’s taken from pay, so it isn’t part of what you spend. If you counted a state tax bill in your spending, that bill is for the years after work stops: it doesn’t cover the tax on pay, which this figure still needs. With that bill left in this figure too, a working year can count some state tax twice, which leans the answer cautious.',
+    'State income tax isn’t priced for your state. If your state taxes pay, add that tax to this figure. It’s taken from pay, so it isn’t part of what you spend. If you counted a state tax bill in your spending, that bill is for the years after work stops. It doesn’t cover the tax on pay, which this figure still needs. With that bill left in this figure too, a working year can count some state tax twice. That leans the answer cautious.',
   workingCostHelpStateAgiDerived: 'Leave out state income tax as well — the tool works out your state’s tax on pay too.',
   workingCostHelpStateClassBased:
-    'Add your state’s income tax on pay to this figure: the tool doesn’t work that tax out for working years, and your spending figure leaves state income tax out.',
+    'Add your state’s income tax on pay to this figure. The tool doesn’t work that tax out for working years, and your spending figure leaves state income tax out.',
   workingCostHelpStateNone: 'Your state has no income tax, so there’s no state tax to count.',
   // The W gate (KTD3; one message for absent and stale — the stale note, role="note", already says
   // what moved). Shown only after a blocked Continue, through the shared FieldError.
@@ -866,7 +866,7 @@ export const copy = {
   answerWithheldLead: 'We can’t answer this one honestly, so we won’t guess at it.',
   answerCannotPrice: 'Outside what this version can price:',
   answerCannotPriceTail:
-    'This is a limit of the tool, not something missing from your answers — there is nothing here for you to add.',
+    'This is a limit of the tool, not something missing from your answers. There is nothing here for you to add.',
   // The two unrepresentable fact names. Each has to read as the object of `answerCannotPrice`.
   employerCoverageUnpriced: 'Coverage bought on your own while the other one still works',
   kindHsaBothSpouses: 'Two HSAs, one for each of you',
@@ -889,7 +889,7 @@ export const copy = {
   // names it for a stored record that reaches the codec past the drawer.
   inheritedRefusedDeathAfterAsked: 'An inherited IRA whose year of death is later than the year its figures are for',
   inheritedRefusedFigureMismatch:
-    'An inherited IRA whose required withdrawal doesn’t match its heir’s age: the custodian may be using another person’s life, which this version can’t price, or the birth year in Family is a year off',
+    'An inherited IRA whose required withdrawal doesn’t match its heir’s age. The custodian may be using another person’s life, which this version can’t price, or the birth year in Family is a year off',
   // An inheritance or gift whose year fell outside the plan's years after it was saved (gap 5's U3; KTD11: a birth year
   // moved in Family moves the plan's last year), as the missing-fact lists name it after "Still needed:".
   oneTimeYearLabel: 'Inheritance or gift: the year it comes in, within this plan’s years',
@@ -903,9 +903,9 @@ export const copy = {
   inheritedHeirLabel: 'Who inherited it',
   // KTD17: no after-tax basis from the person who left it, which reads the tax high, never low.
   inheritedNoBasisNote:
-    'The tool counts every dollar that comes out of it as taxable income. If the person who left it had put in money that was already taxed, part of each withdrawal is tax-free in real life, so the tax shown here can read high, never low.',
+    'The tool counts every dollar that comes out of it as taxable income. The person who left it may have put in money that was already taxed. Then part of each withdrawal is tax-free in real life, so the tax here can read high, never low.',
   inheritedTreatmentLegend: 'Was it a traditional IRA or a Roth IRA?',
-  inheritedHeldLegend: 'When the person who left it died, was the money in their own IRA, or still in their job’s retirement plan?',
+  inheritedHeldLegend: 'When the person who left it died, was the money in their own IRA or still in their job’s plan?',
   // KTD17: what decides is where the money sat at the death, never where it came from.
   inheritedHeldHelp: 'Money they had moved from a job’s plan into their own IRA before they died counts as their own IRA.',
   inheritedHeldOwnIra: 'In their own IRA',
@@ -916,16 +916,16 @@ export const copy = {
   inheritedOwnerInheritedHelp: 'If their husband or wife had left it to them and they made it their own IRA, answer No.',
   // KTD17: an heir who came to it through a will, an estate or a trust has no designated beneficiary's schedule.
   inheritedNamedHelp:
-    'Named means listed on the account’s own beneficiary form, or picked by the account’s own rules when no form was filled in. Money that went to the estate first came through an estate.',
+    'Named means listed on the account’s own beneficiary form. It also means picked by the account’s own rules when no form was filled in. Money that went to the estate first came through an estate.',
   inheritedNamedYes: 'Named on the account',
   inheritedNamedWithEntity: 'Named on the account beside an estate, a trust or a charity',
   inheritedNamedEstate: 'Through a will, an estate or a trust',
   // An account opened after the death: the December 31 balance was still in the dead owner's IRA, and the law reads it.
-  inheritedDecemberHelp: 'If it was still in the name of the person who left it then, use that balance, or only this account’s share of it if it was split.',
+  inheritedDecemberHelp: 'If it was still in the name of the person who left it then, use that balance. If it was split, use only this account’s share.',
   // F1 (gap 3's review, round 3): money moved in since last December 31.
   inheritedMovedInHelp: 'From an IRA of the person who left it, or from another IRA you inherited from them. An account opened after the death counts as Yes.',
   inheritedDecemberAllHelp:
-    'Add up what all of the money now in this account held on that date, in every account it was in then, even one still in the name of the person who left it.',
+    'Add up what all of the money now in this account held on that date. Count every account it was in then, even one still in the name of the person who left it.',
   // KTD25: a late make-up still leaves the year's own minimum missed (refused), and "taken so far" must not hold it.
   inheritedMinimumsHelp: 'A withdrawal made up after that date counts as No.',
   // The two years under one heading, so the boxes sit level (a two-line label beside a one-line one did not).
@@ -940,26 +940,26 @@ export const copy = {
   errInheritedAnswerRequired: 'Still need this answer.',
   inheritedDiedBeforeBorn: 'The year they died can’t be before the year they were born.',
   inheritedRefuseRoth: 'An inherited Roth IRA follows rules this version can’t plan yet, so it can’t be added here.',
-  inheritedRefuseSpouse: 'An IRA inherited from a husband or wife follows other rules, which this version can’t plan yet, so it can’t be added here.',
+  inheritedRefuseSpouse: 'An IRA inherited from a husband or wife follows other rules. This version can’t plan those yet, so this IRA can’t be added here.',
   inheritedRefuseJobPlan:
-    'Money still in a job’s plan when its owner died keeps that plan’s rules, which this version can’t plan yet, so it can’t be added here.',
+    'Money still in a job’s plan when its owner died keeps that plan’s rules. This version can’t plan those yet, so this account can’t be added here.',
   inheritedRefuseSuccessor:
-    'An IRA inherited a second time keeps the first owner’s schedule, which this version can’t plan yet, so it can’t be added here.',
+    'An IRA inherited a second time keeps the first owner’s schedule. This version can’t plan that yet, so this IRA can’t be added here.',
   inheritedRefuseEstate:
-    'An IRA that came through a will, an estate or a trust follows other rules (some must be emptied within five years), which this version can’t plan yet, so it can’t be added here.',
+    'An IRA that came through a will, an estate or a trust follows other rules. Some must be emptied within five years. This version can’t plan those rules yet, so this IRA can’t be added here.',
   inheritedRefuseWithEntity:
-    'An IRA whose beneficiary form also named an estate, a trust or a charity can follow other rules (some must be emptied within five years), which this version can’t plan yet, so it can’t be added here.',
-  inheritedRefusePre2020: 'An IRA left by someone who died before 2020 follows the older rules, which this version can’t plan, so it can’t be added here.',
+    'An IRA whose beneficiary form also named an estate, a trust or a charity can follow other rules. Some must be emptied within five years. This version can’t plan those rules yet, so this IRA can’t be added here.',
+  inheritedRefusePre2020: 'An IRA left by someone who died before 2020 follows the older rules. This version can’t plan those, so this IRA can’t be added here.',
   inheritedRefuseEligibleAge:
-    'Someone not more than ten years younger than the person who left it can spread withdrawals over a lifetime, which this version can’t plan yet, so it can’t be added here.',
+    'Someone not more than ten years younger than the person who left it can spread withdrawals over a lifetime. This version can’t plan that yet, so this IRA can’t be added here.',
   inheritedRefuseDisabled:
-    'Someone disabled or chronically ill when the owner died can spread withdrawals over a lifetime, which this version can’t plan yet, so it can’t be added here.',
+    'Someone disabled or chronically ill when the owner died can spread withdrawals over a lifetime. This version can’t plan that yet, so this IRA can’t be added here.',
   inheritedRefuseChild:
-    'The owner’s child under 21 at the death follows other rules until 21, which this version can’t plan yet, so it can’t be added here.',
+    'The owner’s child under 21 at the death follows other rules until 21. This version can’t plan those yet, so this IRA can’t be added here.',
   inheritedRefuseMissedMinimum:
-    'A required withdrawal that wasn’t taken can owe a make-up and a penalty, which this version doesn’t charge, so the plan would read too well. It can’t be added here.',
+    'A required withdrawal that wasn’t taken can owe a make-up and a penalty. This version doesn’t charge those, so the plan would read too well. This IRA can’t be added here.',
   inheritedRefuseDeathYearLate:
-    'A required withdrawal not taken out by its deadline can owe a penalty, which this version doesn’t charge, so the plan would read too well. It can’t be added here.',
+    'A required withdrawal not taken out by its deadline can owe a penalty. This version doesn’t charge it, so the plan would read too well. This IRA can’t be added here.',
   answerPending: 'Working it out…',
   answerProvisionalTag: 'Provisional — with what you’ve entered so far',
   // --- W9-R7 (`docs/plans/features/answered-draft-build-spec.md`, KTD6): THE RE-FIGURING TELL. An
@@ -1257,11 +1257,11 @@ export const copy = {
   // NOT verified memory — so the framing is durability + estate handoff, never "you're covered".
   recoveryHeading: 'Set a recovery word',
   recoveryIntro:
-    'If your passphrase is ever lost — or someone needs to open this after you’re gone — your recovery word is the way back in, and it’s what unlocks your backup file. Pick something you and your spouse will both remember.',
+    'Your recovery word is the way back in if your passphrase is ever lost. It also lets someone open this after you’re gone, and it unlocks your backup file. Pick something you and your spouse will both remember.',
   recoveryIntroSolo:
-    'If your passphrase is ever lost — or someone needs to open this after you’re gone — your recovery word is the way back in, and it’s what unlocks your backup file. Pick something memorable, and keep a record of it where the person who settles your affairs could find it.',
+    'Your recovery word is the way back in if your passphrase is ever lost. It also lets someone open this after you’re gone, and it unlocks your backup file. Pick something memorable, and keep a record of it where the person who settles your affairs could find it.',
   recoverySteer:
-    'Make it different from your passphrase, and steer clear of anything someone could look up — a birthday, an anniversary, a hometown. A few unexpected words you share hold up best, because anyone with your backup file and a good guess at your word could open your plan.',
+    'Make it different from your passphrase. Steer clear of anything someone could look up: a birthday, an anniversary, a hometown. A few unexpected words you share hold up best. Anyone with your backup file and a good guess at your word could open your plan.',
   recoveryLabel: 'Recovery word',
   recoveryConfirmLabel: 'Type it again',
   // The recovery step's own too-short line: the shared floor (12 characters, `PASSPHRASE_MIN_LENGTH` in kdf.ts) refuses a
@@ -1283,7 +1283,7 @@ export const copy = {
   exportEntropyNote:
     'This file is only as protected as your recovery word — it isn’t unbreakable. Keep it somewhere private, and don’t store it alongside a note that says what the word is.',
   exportEstateNote:
-    'For someone to open this after you’re gone, they’ll need this file and your recovery word — kept where they can find them, with your important papers or somewhere you’ve told them. Without both, no one can open it, not even us.',
+    'For someone to open this after you’re gone, they’ll need this file and your recovery word. Keep each where they can find it: with your important papers, or somewhere you’ve told them. Without both, no one can open it, not even us.',
   exportDownload: 'Download backup',
   exportCopy: 'Copy to clipboard',
   exportShowText: 'Show the text',
@@ -1341,7 +1341,7 @@ export const copy = {
   // ANOTHER copy of the export — never "it's gone", never a bare "corrupt".
   restoreHeading: 'Restore from your backup',
   restoreIntro:
-    'The saved plan on this device couldn’t be read — it looks damaged. Your backup file and recovery word can bring it back: pick the file, enter your word, and set a new passphrase.',
+    'The saved plan on this device couldn’t be read — it looks damaged. Your backup file and recovery word can bring it back. Pick the file, enter your word, and set a new passphrase.',
   // The cold-entry intro variant: opened from ColdStart, the restore door serves a wiped/evicted
   // NO-vault device — there is no damaged plan on disk, so the damaged-framed restoreIntro above
   // would misread ("the saved plan on this device… looks damaged" when there is none). Same steps,
@@ -3401,7 +3401,7 @@ export const copy = {
   trayRothLineLabel: 'Up to which line',
   trayRothNeedsLine: 'Roth conversions wait for a line to fill up to.',
   trayRothMedicareLineNote:
-    'A Medicare surcharge line for a year’s income is set only after that year, once prices are known. So a fill to one stops at the line already published when that year’s money moves, about a year’s rise below the line the year is judged against, and the year stays under it unless prices fall. For years further out, even that published line is still a forecast here, so if prices barely rise, a filled year could land a little over its line.',
+    'A Medicare surcharge line for a year’s income is set only after that year, once prices are known. So a fill to one stops at the line already published when that year’s money moves. That’s about a year’s rise below the line the year is judged against. The year stays under it unless prices fall. For years further out, even that published line is still a forecast here. So if prices barely rise, a filled year could land a little over its line.',
   trayRothNeedsStart: 'Roth conversions wait for a first year.',
   trayRothNeedsYears: 'Roth conversions wait for how many years.',
   // The inherited-IRA pace (the Act 5 plan's U17, KTD21). The pilot's drafts, shipped flagged for Briggsy's read. No
@@ -3767,11 +3767,11 @@ export const copy = {
   workbenchRailUpdating: 'Updating: this is from before your latest change.',
   workbenchRailNoCount: 'No reading: a fact it needs is missing.',
   workbenchRailFloorUnread:
-    'Your answer’s date is figured on essentials-only spending, and this what-if changes only extra lines, so its odds can’t move from your plan’s.',
+    'Your answer’s date is figured on essentials-only spending. This what-if changes only extra lines, so its odds can’t move from your plan’s.',
   workbenchRailPlanValueNone: 'Your plan: none',
   // The stop year.
   workbenchRailStopLabel: 'The year work stops',
-  workbenchRailStopNote: 'A stop year can be tried here but not applied: your plan’s stop year is your answer’s date, which the tool works out.',
+  workbenchRailStopNote: 'A stop year can be tried here but not applied. Your plan’s stop year is your answer’s date, which the tool works out.',
   // Spending.
   workbenchRailSpendTitle: 'Spending',
   workbenchRailSpendTotalLabel: 'Spending, dollars a year',
@@ -3790,7 +3790,7 @@ export const copy = {
   workbenchRailMixNeedsAll: 'Stocks, bonds and cash each need a figure.',
   workbenchRailMixPartRange: 'Each part has to be from 0 to 100.',
   workbenchRailMixNote:
-    'A mix can be tried here but not applied: each account’s own mix is set on Profile’s Net Worth page, and your plan runs on their blend.',
+    'A mix can be tried here but not applied. Each account’s own mix is set on Profile’s Net Worth page, and your plan runs on their blend.',
   // Roth conversions.
   workbenchRailRothTitle: 'Roth conversions',
   workbenchRailRothNone: 'None',
@@ -3838,30 +3838,30 @@ export const copy = {
   // (`trayStyleNeedsHold`), where it is asked, and the way back. Its own line, never that notes line again: the style's
   // row already prints it in the same tray.
   workbenchRailApplyWithheldStyle:
-    'Apply waits: this what-if holds a spending style that can’t run on your plan yet, because your plan doesn’t say how much of your spending has to hold. Pick the style in Living expenses, under Profile → Expenses, which asks that. Or put the spending style back to the plan and the rest applies exactly as compared.',
+    'Apply waits. This what-if holds a spending style that can’t run on your plan yet. Your plan doesn’t say how much of your spending has to hold. Pick the style in Living expenses, under Profile → Expenses, which asks that. Or put the spending style back to the plan and the rest applies exactly as compared.',
   // "Differ", never which way (build 2's whole-file review, round 1, F3): R16 bans naming the credit's direction, and the
   // plan's note asked only that the answer differs from the comparison.
   workbenchRailApplyLeftOver:
-    'Applying this moves your spending, so your figure for a working year stays as you gave it and needs confirming again. Until you confirm it, your answer counts none of the left over from pay as saved, so it can differ from this comparison.',
+    'Applying this moves your spending. Your figure for a working year stays as you gave it, so it needs confirming again. Until you confirm it, your answer counts none of the left over from pay as saved. So it can differ from this comparison.',
   // The same note by what the applied plan's figure can still do (`LEFT_OVER_STOPS_NOTE`, railChrome.ts; build 2's
   // whole-file review, round 3). Spending ROSE: the figure's row offers no confirm, so the act is "update" (his
   // 2026-11-09 ruling)…
   workbenchRailApplyLeftOverUpdate:
-    'Applying this moves your spending, so your figure for a working year stays as you gave it and needs an update. Until you update it, your answer counts none of the left over from pay as saved, so it can differ from this comparison.',
+    'Applying this moves your spending. Your figure for a working year stays as you gave it, so it needs an update. Until you update it, your answer counts none of the left over from pay as saved. So it can differ from this comparison.',
   // …and where the new spending leaves the first working year short, or with exactly nothing over, no "until": an update
   // brings none of the left over back. The second sentence on is the waiting line's own
   // (`assumptionWorkingYearCheckLeftOverWaitingUpdateShort` / `…UpdateNone`), so the tray and Settings say one thing.
   workbenchRailApplyLeftOverUpdateShort:
-    'Applying this moves your spending, so your figure for a working year stays as you gave it and needs an update. Your answer then counts none of the left over from pay as saved. Updating your figure to what your spending figures come to, or more, won’t change that. At that cost your first working year comes up short. So your answer can differ from this comparison.',
+    'Applying this moves your spending. Your figure for a working year stays as you gave it, so it needs an update. Your answer then counts none of the left over from pay as saved. Updating your figure to what your spending figures come to, or more, won’t change that. At that cost your first working year comes up short. So your answer can differ from this comparison.',
   workbenchRailApplyLeftOverUpdateNone:
-    'Applying this moves your spending, so your figure for a working year stays as you gave it and needs an update. Your answer then counts none of the left over from pay as saved. Updating your figure to what your spending figures come to, or more, won’t change that. At that cost your first working year has nothing left over. So your answer can differ from this comparison.',
+    'Applying this moves your spending. Your figure for a working year stays as you gave it, so it needs an update. Your answer then counts none of the left over from pay as saved. Updating your figure to what your spending figures come to, or more, won’t change that. At that cost your first working year has nothing left over. So your answer can differ from this comparison.',
   // The other direction (build 2's whole-file review, round 2): the plan counts none today though "All of it" is stored
   // (its question was hidden), a what-if carries only the PLAN's credit (U14), and this bundle leaves an applied plan that
   // does count it. "Differ", never which way (R16). True beside Apply and after the press, where it rides Apply's own
   // words. Where the cause is a working-year figure the what-if makes current again, the note names that figure instead
   // (`slots.workbenchRailApplyLeftOverStartsCurrent`, U10's walk, D-W1).
   workbenchRailApplyLeftOverStarts:
-    'This comparison counts none of the left over from pay as saved. Once this is applied, your answer does count it, because you said all of it is saved, so your answer can differ from this comparison.',
+    'This comparison counts none of the left over from pay as saved. Once this is applied, your answer does count it, because you said all of it is saved. So your answer can differ from this comparison.',
   workbenchRailApplyReadOnly: 'This tab can try changes but not apply them.',
   // The saved recommendation's row (R22).
   workbenchRailRecLeave: 'Back to my own changes',
@@ -3869,7 +3869,7 @@ export const copy = {
   workbenchRailRecStale:
     'Your plan or the rules have changed since this recommendation was saved, so it isn’t tried here. A fresh one can be found on the Tax Strategies page.',
   workbenchRailRecOld:
-    'This recommendation was saved before the tool kept its Roth conversion plan, so it can’t be tried here as it was recommended. A fresh one can be found on the Tax Strategies page.',
+    'This recommendation was saved before the tool kept its Roth conversion plan. So it can’t be tried here as it was recommended. A fresh one can be found on the Tax Strategies page.',
   workbenchRailRecRothNone: 'none',
   // Refusals, by name.
   workbenchRailRefusedDuplicate: 'This what-if changes one thing twice, so it isn’t run.',
@@ -3880,7 +3880,7 @@ export const copy = {
     'A spending line this what-if changes now repeats on a different schedule in your plan, so it isn’t run.',
   // Gap 4's review, leftover (a): a repeating line's plan start moved after the what-if was kept, so its charge years would shift.
   workbenchRailRefusedLineStart:
-    'A spending line this what-if changes repeats, and it now starts in a different year in your plan, so the years it’s charged would shift. It isn’t run.',
+    'A spending line this what-if changes repeats, and it now starts in a different year in your plan. The years it’s charged would shift, so this what-if isn’t run.',
   workbenchRailRefusedLineThere: 'A line this what-if adds is already in your plan, so it isn’t run.',
   workbenchRailRefusedNoBudget: 'Your plan has no budget lines, so a line can’t be added or changed here; the one spending figure can.',
   workbenchRailRefusedTotalOnBudget: 'Your plan’s spending is set by its budget lines, so the one figure can’t be changed here; the lines can.',
@@ -3891,7 +3891,7 @@ export const copy = {
   workbenchRailRefusedEmployerField: 'An employer figure doesn’t apply to that account, so this what-if isn’t run.',
   workbenchRailRefusedTakesNoDeposits: 'That account can’t take new deposits, so this what-if isn’t run.',
   workbenchRailRefusedPaceNotInherited: 'That account isn’t an inherited IRA, so this what-if isn’t run.',
-  workbenchRailRefusedPaceYear: 'The chosen last year falls outside this year to the year the law says the inherited IRA must be empty, so this what-if isn’t run.',
+  workbenchRailRefusedPaceYear: 'The chosen last year is before this year, or after the law says the inherited IRA must be empty. So this what-if isn’t run.',
   workbenchRailRefusedOverLimit:
     'These deposits go over the yearly limit for one person’s accounts together, so the tool would trim them. Lower one of them to try it.',
   workbenchRailRefusedPersonGone: 'A person this what-if changes is no longer in your plan, so it isn’t run.',
@@ -3902,7 +3902,7 @@ export const copy = {
   /** The one-time what-if plan's KTD6: a one-time lever on an item no longer in the plan (R6). Names no item (it is gone;
    *  the lever keeps only its id). U4's draft with "a" before "gift" and "home sale": copyGuard reads a clause that opens
    *  on "gift" as the directive verb. Shipped flagged for Briggsy's read. */
-  workbenchRailRefusedOneTimeGone: 'An inheritance, a gift or a home sale this what-if changes is no longer in your plan, so it isn’t run.',
+  workbenchRailRefusedOneTimeGone: 'This what-if changes an inheritance, a gift or a home sale that’s no longer in your plan. So it isn’t run.',
   // The paired form.
   workbenchPairToRoth: 'Moved to Roth',
   workbenchPairRequired: 'Required withdrawal',
@@ -4217,7 +4217,7 @@ export const copy = {
    *  spending and never raises it (with no budget, `writeOopMedical` leaves the spending alone): the fresh read could
    *  not tell, beside the budget card's "on top". */
   stressRefusedNoOop:
-    'Out-of-pocket medical: your spending figure is meant to include these costs, but the tool doesn’t know how much of it they are, so it can’t raise just that part. Adding that figure under Profile → Expenses runs this stress too, and leaves your spending as it is.',
+    'Out-of-pocket medical: your spending figure is meant to include these costs. The tool doesn’t know how much of it they are, so it can’t raise just that part. Adding that figure under Profile → Expenses runs this stress too, and leaves your spending as it is.',
   /** The household answered $0 for these costs: its own answer, so the stress truly has nothing to act on. It names
    *  where to change the answer: "nothing to raise" alone backed up a careless 0 (the fresh read). */
   stressRefusedZeroOop: 'Out-of-pocket medical: you entered $0 for these costs, so there is nothing to raise. If that isn’t right, change it under Profile → Expenses.',
@@ -4226,7 +4226,7 @@ export const copy = {
   stressNotRunNoOop: 'Out-of-pocket medical isn’t run. Your spending figure is meant to include these costs, but the tool doesn’t know how much of it they are.',
   stressRefusedNoMarketplace: 'Marketplace discount: nobody in your plan buys health insurance on the marketplace before 65, so the discount never applies.',
   stressRefusedCurrentLaw:
-    'Marketplace discount: your plan already uses current law’s smaller discount, the cautious case, so the only switch, to the bigger discount, could only help. It isn’t a stress for your plan.',
+    'Marketplace discount: your plan already uses current law’s smaller discount, the cautious case. The only switch is to the bigger discount, which could only help. So it isn’t a stress for your plan.',
   stressTraySs: 'Social Security pays less than your statements say, from the start',
   stressTrayOop: 'Out-of-pocket medical costs run higher than your figure',
   stressTrayAca: 'The marketplace discount drops back to current law',
@@ -4250,7 +4250,7 @@ export const copy = {
   // price, and Pennsylvania's tax on pay, which the working years leave to the household's own figure.
   stressTaxesStateUnpriced: 'Higher taxes doesn’t raise state income tax, which isn’t priced yet.',
   stressTaxesPennsylvaniaPay: 'Higher taxes doesn’t raise Pennsylvania’s tax on your pay in your working years.',
-  stressTrayNote: 'Each stress is a copy of your plan with one input made worse, run on the same futures as your plan. Nothing here changes your plan.',
+  stressTrayNote: 'Each stress is your plan with one input made worse, run on the same futures. Nothing here changes your plan.',
   stressTrayOff: 'Off',
   stressEditTitle: 'Choose the stresses',
   stressEditSection: 'Stresses',
@@ -4375,12 +4375,12 @@ export const copy = {
   oneTimeArrivedLegendNow: 'Has this money already come in?',
   oneTimeArrivedYesNow: 'Yes, it has',
   // R15's in-year flag in that same case: the balances are this year's, so no year is named.
-  oneTimeFlagInYearNow: 'If this money has already come in, your account balances hold it, and it counts twice until this item is deleted.',
+  oneTimeFlagInYearNow: 'If this money has already come in, your account balances hold it. It then counts twice until this item is deleted.',
   oneTimeAmountLabel: 'Amount, in today’s dollars',
   // R3: what belongs in the amount, and the kinds that don't (taxed as money comes out; the giver's cost kept; a home
   // sale, whose gain can be taxed, until the plan's home-sale half is built: the gift half's review, round 1).
   oneTimeAmountHelp:
-    'The cash or investments you expect to receive, after any estate or inheritance tax, or a gift of cash. An IRA, 401(k), 403(b) or annuity doesn’t go here, because it’s taxed as money comes out of it, and neither do shares given by someone living, which keep the giver’s cost. Money from selling a home goes in a home sale instead, under Add income, where the tax on its gain is counted.',
+    'The cash or investments you expect to receive, after any estate or inheritance tax, or a gift of cash. An IRA, 401(k), 403(b) or annuity doesn’t go here, because it’s taxed as money comes out of it. Shares given by someone living don’t go here either: they keep the giver’s cost. Money from selling a home goes in a home sale instead, under Add income. The tax on its gain is counted there.',
   oneTimeWhoseLegend: 'Who is it coming to?',
   oneTimeLeftToNo: 'No, it would go to someone else',
   // R14 with D7's one unknowable: the household's own year and amount are counted as entered.
@@ -4403,31 +4403,31 @@ export const copy = {
   homeSaleClosedYes: 'Yes, it had',
   homeSaleClosedYesNow: 'Yes, it has',
   homeSaleClosedNo: 'No, not yet',
-  homeSaleClosedHelp: 'If it had, the answer adds none of its money, counting only what those balances hold, and still counts the tax on its gain.',
-  homeSaleClosedHelpNow: 'If it has, the answer adds none of its money, counting only what your balances hold, and still counts the tax on its gain.',
+  homeSaleClosedHelp: 'If it had, the answer adds none of its money and counts only what those balances hold. It still counts the tax on the gain.',
+  homeSaleClosedHelpNow: 'If it has, the answer adds none of its money and counts only what your balances hold. It still counts the tax on the gain.',
   homeSaleSoldForLabel: 'What it would sell for, in today’s dollars',
   homeSaleSoldForHelp: 'What it would bring now, after agent fees and closing costs. The answer grows it with prices to the year it closes.',
   // R4's price paid in full (U10's review): the basis the law reads, in the dollars actually paid, never re-priced.
   homeSalePaidLabel: 'What you paid for it, in the dollars you paid',
   homeSalePaidHelp:
-    'The price, plus the closing costs you paid when buying it and what any improvements cost, each in the dollars actually paid back then, never adjusted for prices since. Less any home energy tax credit claimed on the home or its improvements, any insurance money for damage (or casualty loss deducted) not spent on repairs, and any gain rolled into it from a home sold before May 1997.',
+    'The price, plus the closing costs you paid when buying it and what any improvements cost. Use the dollars actually paid back then, never adjusted for prices since. Take off any home energy tax credit claimed on the home or its improvements. Take off any insurance money for damage (or casualty loss deducted) not spent on repairs. Take off any gain rolled into it from a home sold before May 1997.',
   homeSaleKeptLabel: 'Kept to invest, in today’s dollars',
   homeSaleKeptHelp: 'What’s left after paying off any loan on it and buying the next home, before any income tax on the sale. $0 if nothing is left.',
   // R4: the law's joint test, §121(b)(2)(A): everyone lived in it, either of them owned it (a home only one of them lived
   // in answers no: the gloomy side, the plan's non-goals). "Owned and lived in" by everyone (U11 as built) sent a couple
   // with one name on the deed to "no" and $0 left out (U11's Caddie pre-walk, 2026-11-28).
-  homeSaleMainHomeLegend: 'For at least 2 of the 5 years before the sale, will you have owned it and lived in it as your main home?',
-  homeSaleMainHomeLegendCouple: 'For at least 2 of the 5 years before the sale, will both of you have lived in it as your main home, with at least one of you owning it?',
+  homeSaleMainHomeLegend: 'Think of the 5 years before the sale. Will you have owned it and lived in it as your main home for at least 2 of them?',
+  homeSaleMainHomeLegendCouple: 'Think of the 5 years before the sale. For at least 2 of them, will both of you have lived in it as your main home? And will at least one of you have owned it for at least 2 of them?',
   homeSaleMainHomeHelp: 'And no gain on another main home left out of tax in the 2 years before it. If so, part of this gain is left out of tax.',
   homeSaleRentedLegend:
-    'Was any part of it ever rented out or used for work, such as a home office, or was it a rental or second home after 2008 before it became the main home?',
+    'Was any part of it ever rented out or used for work, such as a home office? Or was it a rental or second home after 2008, before it became the main home?',
   // R14 with D7's one unknowable for a sale.
   homeSaleEstimateNote:
     'What a home will sell for, nobody can know ahead of time. The year and figures are your own estimate, and the answer counts them as you enter them.',
   homeSaleKeptNone: 'With nothing kept to invest, the answer adds no money from this sale. The tax on its gain still counts.',
   // R11's state lines: the plan's one state is read for the whole plan (the plan's Scope Boundaries).
   homeSaleStateUnpriced: 'State income tax on the gain isn’t counted: the tool doesn’t work out this plan’s state yet.',
-  homeSaleOtherStateNote: 'If the home is in another state, that state can tax this gain too, and that tax isn’t counted, so the sale year’s tax may read low.',
+  homeSaleOtherStateNote: 'If the home is in another state, that state can tax this gain too. That tax isn’t counted, so the sale year’s tax may read low.',
   // The card (R17): a closed sale says it closed and that its gain's tax counts, never "Adds $0".
   profileRowKept: 'Kept to invest',
   profileRowClosed: 'Closed',
@@ -4435,7 +4435,7 @@ export const copy = {
   homeSaleTileClosed: 'Closed; its tax still counts',
   // R15 on a sale's card with money kept, dated the save year while the balances are this session's (the gift's
   // `oneTimeFlagInYearNow` arm): no year named. Never "delete" (U10's review).
-  homeSaleFlagOpenInYearNow: 'If this sale has already closed, open it and say so: its money then counts once, and its tax still counts.',
+  homeSaleFlagOpenInYearNow: 'If this sale has already closed, open it and say so. Its money then counts once, and its tax still counts.',
   // Blueprint's Goals legend on a plan holding both kinds (each tile still prints its own kind's word).
   blueprintCatOneTimeBoth: 'One-time money',
   profileSalaryStopgap:
@@ -4472,11 +4472,11 @@ export const copy = {
   loanSaveCheckPrompt: 'Check the payoff month below against your statement, then Save again.',
   loanPayoffLabel: 'Year it’s paid off early (optional)',
   loanPayoffHelp:
-    'The year you plan to pay off what’s left all at once: one payment of what’s left that year, not extra payments along the way. Leave it blank if it’s paid on schedule.',
+    'The year you plan to pay off what’s left, all in one payment. It isn’t for extra payments along the way. Leave it blank if it’s paid on schedule.',
   // KTD10: the payment is charged on its own, so it is left out of every figure that could already hold it. A household
   // with nobody working has no working-year cost, so its words name only the spending (an undefined referent is a bug).
   loanLeaveOutWorking:
-    'This payment is counted on its own. Leave it out of your spending figure or your list of living expenses, and out of what a working year costs, or it counts twice.',
+    'This payment is counted on its own. Leave it out of your spending figure or your list of living expenses. Leave it out of what a working year costs too, or it counts twice.',
   loanLeaveOutRetired: 'This payment is counted on its own. Leave it out of your spending figure or your list of living expenses, or it counts twice.',
   // D7's can't-know lines: future rates on a loan whose rate can change, and the pace of prices against a fixed payment.
   loanVariableRate: 'If your rate can change, this uses today’s payment for every year: nobody can know what future rates will be.',
@@ -4602,15 +4602,15 @@ export const copy = {
   spendStyleNone: 'Keeps pace with inflation',
   spendStyleGuardrails: 'Guardrails',
   spendStyleFloorCeiling: 'Floor and Ceiling',
-  spendStyleGuardrailsLegend: 'Guardrails: a cut when your savings fall further behind a steady market than your spending has come down, a raise when they run further ahead',
+  spendStyleGuardrailsLegend: 'Guardrails: a cut or a raise when your spending and your savings get out of step',
   // Gap 9's U8 ("Step 3 as ruled", item 11): the trigger words say the check's own comparison, both shares, so they stay
   // exact after the first cut or skip (the old savings-only words were exact only before it).
   spendStyleGuardrailsHelp:
-    'Each year the tool compares your spending, as a share of what you entered, with your savings, as a share of where a steady market would have left them, and checks the cut and the raise below.',
+    'Each year the tool compares two shares. The spending share is your spending against what you entered. The savings share is your savings against where a steady market would have left them. It then checks the cut and the raise below.',
   /** What "a steady market" means, after each rule's help (U10's walk, A-W3): the first two sentences of Settings'
    *  `settingsSpendRuleSteady`, which b9-98's three fact-checks cleared, said of the drawer alone. */
   spendStyleSteady:
-    'A steady market here means stocks and bonds each earning their own middle return every year (the return that half of years beat and half fall short of), on the dollars your plan draws as entered. It is a yardstick, never a forecast.',
+    'A steady market here means stocks and bonds each earn their own middle return every year. Half of years beat that return and half fall short of it. It’s read on the dollars your plan draws as entered. It is a yardstick, never a forecast.',
   spendStyleEssentialsBudget: 'A cut never asks you to spend less than the lines you marked essential.',
   spendStyleEssentialsHold: 'A cut never asks you to spend less than the amount you say has to hold, below.',
   spendStyleCutLegend: 'The cut',
@@ -4633,7 +4633,7 @@ export const copy = {
    *  never takes a dollar off the plan's spending. Two sentences, not the clerk's one: the guard reads "no future … run
    *  out" in one sentence as a survival claim, and "a future can run out sooner" is the opposite of one. */
   spendStyleLowerZero:
-    'At 0%, spending never goes below the plan’s, so this style can only raise it: no future lasts longer than it would keeping pace with inflation. A future can run out sooner.',
+    'At 0%, spending never goes below the plan’s, so this style can only raise it. No future lasts longer than it would keeping pace with inflation. A future can run out sooner.',
   spendStyleStartLegend: 'Where the rule starts: the share of your savings you draw in a year',
   spendStyleStartWorkedOut: 'Worked out in each future from its first year with no one working',
   spendStyleStartOwn: 'A share you choose',
@@ -4645,7 +4645,7 @@ export const copy = {
     'A share above what your plan really draws means fewer cuts and earlier raises, and fewer futures that last. A share below it means cuts sooner, in any market. If one of you is later on your own, the rule starts again from that year’s own share.',
   spendStyleFloorCeilingLegend: 'Floor and Ceiling: your spending follows your savings, between a lower and an upper limit',
   spendStyleFloorCeilingHelp:
-    'Each year your spending moves with how your savings compare with where a steady market would have left them, kept within the two limits below.',
+    'Each year your spending follows how your savings compare with where a steady market would have left them. It stays within the two limits below.',
   spendStyleLowerLabel: 'Your spending can go this far below the plan’s spending for that year',
   spendStyleUpperLabel: 'Your spending can go this far above the plan’s spending for that year',
   errSpendStyleHoldBlank: 'Still need how much has to hold. A spending style isn’t saved without it.',
@@ -4674,7 +4674,7 @@ export const copy = {
   setupHeadExpenses: 'Spending',
   setupHeadGoals: 'Retirement and health care',
   setupIntroFamily:
-    'Start with the two of you: the year each of you was born, whether you still work, and the state you live in. Pick a card to fill it in.',
+    'Start with the two of you: when you were born, whether you still work, and your retirement state. Pick a card to fill it in.',
   setupIntroIncome:
     'Pay while you work, Social Security, and any other income, such as a pension, rent or an annuity. Pick a card to fill it in, and add other income with Add income.',
   setupIntroSavings:
@@ -4684,7 +4684,7 @@ export const copy = {
   setupIntroNetWorth: 'Every account the two of you hold today: what is in it, and how it is invested. Add each one with Add account, and any mortgage or other loan the same way.',
   setupIntroExpenses: 'What the two of you spend in a year, and the medical costs you pay yourselves. Pick a card to fill it in.',
   setupIntroExpensesWorking:
-    'What the two of you spend in a year in retirement, the medical costs you pay yourselves, and what a year costs while either of you still works. Pick a card to fill it in.',
+    'What the two of you spend in a year in retirement, and the medical costs you pay yourselves. Also what a year costs while either of you still works. Pick a card to fill it in.',
   setupIntroGoals:
     'When each of you stops working, and what health care costs before Medicare and on it. Pick a card to fill it in; Complete then opens your plan.',
   setupMissingLead: 'Your answer is still waiting on a few facts.',
@@ -6058,7 +6058,7 @@ const anyCutHead = (rule: string | null, any: RuleAnyCut | null, futures: string
   const head = rule === null ? `${lead.charAt(0).toUpperCase()}${lead.slice(1)}` : `With ${rule}, ${lead}`
   if (any === null) return `${head} ${has(plural)}`
   const second = any.futures.endsWith(' futures') && futures.endsWith(' futures') ? futures.slice(0, -' futures'.length) : futures
-  return `${head} ${has(any.plural)} at least one year cut, and ${second} ${has(plural)}`
+  return `${head} ${has(any.plural)} at least one year cut. ${upperFirst(second)} ${has(plural)}`
 }
 
 /** Where the rough market's history falls against a still-working plan's rule charts (section B of U10's fix round 2,
@@ -6455,7 +6455,7 @@ export const slots = {
    *  SCOPE since 2026-12-10: the household with NO budget, where B3's "optional" still holds (the spending figure is
    *  asked all in, so a blank is the breakdown missing). A budgeted reader no longer sees this line: `oopHintBudget`. */
   oopHint: (amountFormatted: string, averageFormatted: string): string =>
-    `${oopHintLead(amountFormatted, averageFormatted)} If you leave it blank, the tool sizes no HSA tax-free draw from it, and keeps no out-of-pocket figure whole if one of you is on your own later.`,
+    `${oopHintLead(amountFormatted, averageFormatted)} If you leave it blank, the tool sizes no HSA tax-free draw from it. It also keeps no out-of-pocket figure whole if one of you is on your own later.`,
   /** The BUDGET twin (2026-12-10; the register's *A budget household that leaves the out-of-pocket card blank…*). Under a
    *  governing budget a blank is no longer something the run carries: the budget's help sends these costs here, off the
    *  lines, and the compile adds this figure on top, so the answer waits for it (`missingRequiredFacts`) and the blank
@@ -6467,7 +6467,7 @@ export const slots = {
    *  opposite sense (the build's review, finding 3). B3's "optional" (council wf_7eb3303c-7f3) rested on these costs sitting inside the spending the
    *  household gave; since the budget's help moved them off the lines (`oopHelpBudget`), it holds with no budget only. */
   oopHintBudget: (amountFormatted: string, averageFormatted: string): string =>
-    `${oopHintLead(amountFormatted, averageFormatted)} With a budget, your plan’s answer waits for this figure: left blank, the tool would add nothing for these costs. If you pay nothing out of pocket, or one of your budget’s lines already holds these costs, enter 0.`,
+    `${oopHintLead(amountFormatted, averageFormatted)} With a budget, your plan’s answer waits for this figure. Left blank, the tool would add nothing for these costs. If you pay nothing out of pocket, or one of your budget’s lines already holds these costs, enter 0.`,
   /** The BUDGETLESS M > S note (council 2026-10-08, B2 — the engine clamps m = min(M, S) and never
    *  refuses; this is the calm, NON-BLOCKING note when the household itself entered an out-of-pocket
    *  figure above its whole spending figure). Mirrors the budget builder's F10 line
@@ -6508,12 +6508,12 @@ export const slots = {
    *  year. Named as that year, as Blueprint's tile does ("at its 2026 price"): under a lead that no longer names a year,
    *  the old "first-year price" had no year to point at (the line half's review, round 2). */
   workingCostQuoteRatedNoteAt: (buildYear: number): string =>
-    `A line that doesn’t go up with prices counts here at its ${buildYear} price, since this is one figure for every working year.`,
+    `A line that doesn’t go up with prices counts here at its ${buildYear} price. This is one figure for every working year.`,
   /** The lines the quote left out (KTD5) — at most three names, then the rest counted. */
   workingCostLeftOut: (names: string): string =>
-    `That leaves out extras that end or start in a later year, since those read as plans for after work: ${names}.`,
+    `That leaves out extras that end or start in a later year: ${names}. The tool reads those as plans for after work.`,
   workingCostLeftOutMore: (names: string, more: number): string =>
-    `That leaves out extras that end or start in a later year, since those read as plans for after work: ${names}, and ${more} more.`,
+    `That leaves out extras that end or start in a later year: ${names}, and ${more} more. The tool reads those as plans for after work.`,
   /** A repeating line inside the budget quote (gap 4's U3, KTD5): counted at its yearly average, since W is one flat
    *  figure for every working year. One sentence per line, at most three, then the rest counted. */
   workingCostQuoteRepeat: (label: string, amountFormatted: string, everyYears: string, averageFormatted: string): string =>
@@ -6742,8 +6742,8 @@ export const slots = {
     bothAlive: boolean,
   ): string =>
     firstYear === lastYear
-      ? `At $${quoteFormatted} a year, the working year ${firstYear}${bothAlive ? ', if you’re both alive,' : ''} ${comesUpShort(short)} Your $${heldFormatted} figure leaves that shortfall out, so that year pulls this answer toward looking better than it really is.`
-      : `At $${quoteFormatted} a year, ${lowerFirst(shortRunHead(firstYear, lastYear, bothAlive))} ${comesUpShort(short)} Your $${heldFormatted} figure leaves those shortfalls out, so those years pull this answer toward looking better than it really is.`,
+      ? `At $${quoteFormatted} a year, the working year ${firstYear}${bothAlive ? ', if you’re both alive,' : ''} ${comesUpShort(short)} Your $${heldFormatted} figure leaves that shortfall out. So that year pulls this answer toward looking better than it really is.`
+      : `At $${quoteFormatted} a year, ${lowerFirst(shortRunHead(firstYear, lastYear, bothAlive))} ${comesUpShort(short)} Your $${heldFormatted} figure leaves those shortfalls out. So those years pull this answer toward looking better than it really is.`,
   // THE DOOR (council `wf_7fa86902-35c`: "define the act once per surface by what the figure holds, naming the sheet's
   // buttons"; its FORM since council `wf_22858e04-f7a`), said only where the tab can save (a read-only tab draws no
   // door, so it is told no buttons to press). Its heading names the act and the held figure — the gate's h3 and the
@@ -6807,21 +6807,21 @@ export const slots = {
   // described-by, inside the stale note), so "listed below" still points past the button (the pilot's call, flagged
   // for walk 9).
   workingCostKeepConditionUpTo: (keepLabel: string, moreFormatted: string, quoteFormatted: string): string =>
-    `If you pay none of the costs listed below besides what you spend, choose “${copy.workingCostYes}”. Choose “${keepLabel}” only if you pay some of them and they come to $${moreFormatted} a year or less on top of your $${quoteFormatted} of spending.`,
+    `If you pay none of the costs listed below besides what you spend, choose “${copy.workingCostYes}”. Choose “${keepLabel}” only if you pay some of them, and they come to $${moreFormatted} a year or less. That’s on top of your $${quoteFormatted} of spending.`,
   workingCostKeepConditionCovers: (keepLabel: string, keepFormatted: string, keepMonthly: boolean): string =>
     `Choose “${keepLabel}” only if ${keepFigure(keepFormatted, keepMonthly)} covers your spending plus the costs listed below.`,
   workingCostStaleQuoteGone: (lastFormatted: string): string =>
-    `You said yes to $${lastFormatted} a year, but your spending figures have changed since, and there’s no spending figure to offer now.`,
+    `You said yes to $${lastFormatted} a year, but your spending figures have changed since. There’s no spending figure to offer now.`,
   workingCostStaleStateConfirmed: (lastFormatted: string): string =>
-    `You said yes to $${lastFormatted} a year before your state answer changed, and that changes which state income tax this figure should hold.`,
+    `You said yes to $${lastFormatted} a year before your state answer changed. That changes which state income tax this figure should hold.`,
   workingCostStaleStateEntered: (lastFormatted: string): string =>
-    `You entered $${lastFormatted} a year before your state answer changed, and that changes which state income tax this figure should hold.`,
+    `You entered $${lastFormatted} a year before your state answer changed. That changes which state income tax this figure should hold.`,
   // Both causes: "and the state changes which state income tax…" misparsed on the Result (the U11 walk's (ac),
   // refuter at medium): the clause names the new state ANSWER as the subject, and the tax as that state's.
   workingCostStaleBoth: (lastFormatted: string, nowFormatted: string): string =>
-    `You said yes to $${lastFormatted} a year, but your spending figures and your state answer have changed since. Your spending now comes to $${nowFormatted} a year, and your new state answer changes which state’s income tax this figure should hold.`,
+    `You said yes to $${lastFormatted} a year, but your spending figures and your state answer have changed since. Your spending now comes to $${nowFormatted} a year. Your new state answer changes which state’s income tax this figure should hold.`,
   workingCostStaleBothGone: (lastFormatted: string): string =>
-    `You said yes to $${lastFormatted} a year, but your spending figures and your state answer have changed since, and there’s no spending figure to offer now.`,
+    `You said yes to $${lastFormatted} a year, but your spending figures and your state answer have changed since. There’s no spending figure to offer now.`,
   /** A KEPT figure's stale note (build 2's KTD10, R13): a yes kept through the "Keep $X a year" door,
    *  so "You kept", never "You entered" (the household never typed it) and never "You said yes" (the
    *  yes no longer follows the quote). A kept figure stales on the spending only once the spending
@@ -6831,9 +6831,9 @@ export const slots = {
   workingCostStaleKeptQuote: (keptFormatted: string, nowFormatted: string): string =>
     `You kept $${keptFormatted} a year. Your spending figures have changed since then, and now come to $${nowFormatted} a year.`,
   workingCostStaleStateKept: (keptFormatted: string): string =>
-    `You kept $${keptFormatted} a year before your state answer changed, and that changes which state income tax this figure should hold.`,
+    `You kept $${keptFormatted} a year before your state answer changed. That changes which state income tax this figure should hold.`,
   workingCostStaleKeptBoth: (keptFormatted: string, nowFormatted: string): string =>
-    `You kept $${keptFormatted} a year, but your spending figures and your state answer have changed since. Your spending now comes to $${nowFormatted} a year, and your new state answer changes which state’s income tax this figure should hold.`,
+    `You kept $${keptFormatted} a year, but your spending figures and your state answer have changed since. Your spending now comes to $${nowFormatted} a year. Your new state answer changes which state’s income tax this figure should hold.`,
   /** The stale ENTERED answer's re-confirm (KTD21: committing it unchanged re-stamps it). */
   workingCostKeepMonthly: (amountFormatted: string): string => `Keep $${amountFormatted} a month`,
   workingCostKeepYearly: (amountFormatted: string): string => `Keep $${amountFormatted} a year`,
@@ -6841,14 +6841,14 @@ export const slots = {
    *  today's quote: both yearly figures, and the two ways out on screen — "Yes" at today's figure (the fork's
    *  own label, quoted) or a retype. PILOT-DRAFTED from the walk's prescription, for walk 2. */
   errWorkingCostStaleBelowQuote: (heldFormatted: string, quoteFormatted: string): string =>
-    `Your $${heldFormatted} a year is below your spending now: choose “${copy.workingCostYes}” to use $${quoteFormatted} a year, or type a new figure.`,
+    `Your $${heldFormatted} a year is below your spending now. Choose “${copy.workingCostYes}” to use $${quoteFormatted} a year, or type a new figure.`,
   /** …and where the note's Keep door shows (a figure stale on the state alone, or typed): the door by its own
    *  words, or a retype. */
   errWorkingCostStaleKeep: (keepLabel: string): string => `To go on, choose “${keepLabel}” above, or type a new figure.`,
   /** KTD17's W-below-M note — calm, non-blocking, both figures in-sentence (the `oopExceedsSpend`
    *  precedent); the engine uses W as given. */
   workingCostBelowMedical: (costFormatted: string, medicalFormatted: string): string =>
-    `Your figure for a working year, $${costFormatted} a year, is less than the $${medicalFormatted} a year you said you pay out of pocket for medical costs. Out-of-pocket costs belong inside it, so one of the two may be worth a second look — the tool uses your figure as given.`,
+    `Your figure for a working year is $${costFormatted} a year. That’s less than the $${medicalFormatted} a year you said you pay out of pocket for medical costs. Out-of-pocket costs belong inside it, so one of the two may be worth a second look. The tool uses your figure as given.`,
   /** The Tier 0 register entry *A figure typed below today's spending clears W's stale line for good…*, prescription
    *  (1), the minimum: a calm, non-blocking note under the W row and on the step wherever a TYPED figure sits below
    *  today's quote (`workingYearCostTypedBelowQuote`), both figures yearly and the lean (a working year almost never
@@ -7037,11 +7037,11 @@ export const slots = {
     const facts =
       `The tool has added no health premium to that $${quoteFormatted}, and none of the other costs in the “Count everything” list above. ` +
       (source === 'budget'
-        ? 'Health premiums for anyone still working, or covered by a plan at their work, are usually missing from a budget: one taken from pay never reaches your bank account, and the list above your budget’s lines asks you to leave out one you pay yourself. '
-        : 'Health premiums for anyone still working, or covered by a plan at their work, are usually missing from a spending figure: one taken from pay never reaches your bank account, and the spending question asks you to leave out one you pay yourself. ') +
+        ? 'Health premiums for anyone still working, or covered by a plan at their work, are usually missing from a budget. One taken from pay never reaches your bank account. The list above your budget’s lines asks you to leave out one you pay yourself. '
+        : 'Health premiums for anyone still working, or covered by a plan at their work, are usually missing from a spending figure. One taken from pay never reaches your bank account. The spending question asks you to leave out one you pay yourself. ') +
       'The tool counts them in a working year only if this figure holds them.'
     return canAct
-      ? `${facts} If yours are missing, or you pay another cost from that list, choose “${copy.workingCostDifferent}” and enter one figure for all of it: what you spend plus what those cost, both by the month or both by the year. Choose “${copy.workingCostYes}” only if $${quoteFormatted} a year already covers all of it.`
+      ? `${facts} If yours are missing, or you pay another cost from that list, choose “${copy.workingCostDifferent}”. Then enter one figure for all of it: what you spend plus what those cost, both by the month or both by the year. Choose “${copy.workingCostYes}” only if $${quoteFormatted} a year already covers all of it.`
       : facts
   },
   /** Under the count list, where the household entered a premium on Goals → Health care before Medicare and that card
@@ -7172,13 +7172,13 @@ export const slots = {
   // (R6: the text above the group is the same under every answer), so the partial saver's reply lives in the lines
   // below the group: walk 4 found a partial-saver sentence here contradicting the moved line's own way out.
   workingLedgerLeftOverCheck: (leftOverFormatted: string, depositsFormatted: string, totalFormatted: string): string =>
-    `Choose “All of it” only if all of this $${leftOverFormatted} goes into your savings or investments each year, on top of the $${depositsFormatted} of your pay you already put in. That’s about $${totalFormatted} of your pay a year in all. Check the $${totalFormatted} against your account statements, not your budget: count what went in over a year, less anything you took back out, even for a car or a roof. Market gains, interest and dividends don’t count toward it: the plan already figures those in, in good years and bad. Neither does anything your employer adds.`,
+    `Choose “All of it” only if all of this $${leftOverFormatted} goes into your savings or investments each year. That’s on top of the $${depositsFormatted} of your pay you already put in. It comes to about $${totalFormatted} of your pay a year in all. Check the $${totalFormatted} against your account statements, not your budget. Count what went in over a year, less anything you took back out, even for a car or a roof. Market gains, interest and dividends don’t count toward it: the plan already figures those in, in good years and bad. Neither does anything your employer adds.`,
   workingLedgerLeftOverCheckNoDeposits: (leftOverFormatted: string): string =>
-    `Choose “All of it” only if all of this $${leftOverFormatted} of your pay goes into your savings or investments each year. Check the $${leftOverFormatted} against your account statements, not your budget: count what went in over a year, less anything you took back out, even for a car or a roof. Market gains, interest and dividends don’t count toward it: the plan already figures those in, in good years and bad. Neither does anything your employer adds.`,
+    `Choose “All of it” only if all of this $${leftOverFormatted} of your pay goes into your savings or investments each year. Check the $${leftOverFormatted} against your account statements, not your budget. Count what went in over a year, less anything you took back out, even for a car or a roof. Market gains, interest and dividends don’t count toward it: the plan already figures those in, in good years and bad. Neither does anything your employer adds.`,
   // The cap's reason is the household's own answer (walk 3: "the figure you chose “All of it” at" read as choosing a
   // figure, when the reader chose a reply).
   workingLedgerLeftOverSavedLine: (amountFormatted: string): string =>
-    `You said all of this $${amountFormatted} goes into your savings, so each working year adds at most $${amountFormatted} of its left over to your savings. A later year above that shows more left over still adds only $${amountFormatted}: that’s the amount you said goes in.`,
+    `You said all of this $${amountFormatted} goes into your savings. So each working year adds at most $${amountFormatted} of its left over to your savings. A later year above that shows more left over still adds only $${amountFormatted}: that’s the amount you said goes in.`,
   // Its door asks the check's question at today's figure (b9-6's walk 2: "Choose “All of it” again to use $X" read as
   // a refresh, and never asked whether the raise is saved). Split by direction (walk 3): where the left over ROSE, the
   // stored figure is the one credited, so the door says what a re-tap on the checked reply counts (the copy-law seat:
@@ -7208,11 +7208,11 @@ export const slots = {
   // The partial saver's reply, and its zero, before the pick (walks 3 and 4: the zero showed only after it, so an
   // honest partial saver met it too late, and "All of it" was the only way to count anything).
   workingLedgerLeftOverAbsentLine: (amountFormatted: string): string =>
-    `Until you pick one, none of this $${amountFormatted} is added to your savings, and no later year’s left over is either. If only part of it goes in, “Some of it, or not sure” adds none of it for now: the tool doesn’t ask how much yet.`,
+    `Until you pick one, none of this $${amountFormatted} is added to your savings. No later year’s left over is either. If only part of it goes in, “Some of it, or not sure” adds none of it for now. The tool doesn’t ask how much yet.`,
   workingLedgerLeftOverSpentLine: (amountFormatted: string): string =>
     `None of this $${amountFormatted} is added to your savings, and no later year’s left over is either.`,
   workingLedgerLeftOverNotSureLine: (amountFormatted: string): string =>
-    `The tool doesn’t ask how much yet, so none of this $${amountFormatted} is added to your savings, and no later year’s left over is either.`,
+    `The tool doesn’t ask how much yet. So none of this $${amountFormatted} is added to your savings, and no later year’s left over is either.`,
   workingLedgerEventClaim: (who: string): string => `Social Security starts for ${who}.`,
   workingLedgerEventSpousalStart: (who: string): string => `A spousal benefit starts for ${who}.`,
   workingLedgerEventMedicareStarts: (who: string): string => `Medicare starts for ${who}, paid from savings.`,
@@ -7270,7 +7270,7 @@ export const slots = {
    *  that state and names the contradiction plainly, BOTH dollars quoted in-sentence
    *  (dont-make-users-think). FIRST-DRAFT craftsman's-lead wording — a cold-read subject. */
   budgetMedicalExceedsTotal: (medicalFormatted: string, totalFormatted: string): string =>
-    `The out-of-pocket medical alone — about $${medicalFormatted} a year — is already more than the total your answer uses, about $${totalFormatted} a year. One of the two may be worth a second look.`,
+    `The out-of-pocket medical alone is about $${medicalFormatted} a year. That’s already more than the total your answer uses, about $${totalFormatted} a year. One of the two may be worth a second look.`,
   /** The running first-year total of the typed lines (year-0 actives, both tiers). */
   budgetRunningTotal: (totalFormatted: string): string =>
     `Your lines add up to about $${totalFormatted} a year.`,
@@ -7298,10 +7298,10 @@ export const slots = {
    *  worded as a price, and whether that is slower or faster than prices. `oneEach`: a repeating line's amount is one
    *  occurrence's. */
   budgetRateReadBack: (pace: 'slower' | 'faster' | 'same', year: number, amountFormatted: string, oneEach: boolean): string =>
-    `That’s ${pace === 'slower' ? 'slower than' : pace === 'faster' ? 'faster than' : 'about as fast as'} prices are expected to rise, so in ${year} ${oneEach ? 'one' : 'a year of it'} would cost about $${amountFormatted} in today’s dollars.`,
+    `That’s ${pace === 'slower' ? 'slower than' : pace === 'faster' ? 'faster than' : 'about as fast as'} prices are expected to rise. So in ${year} ${oneEach ? 'one' : 'a year of it'} would cost about $${amountFormatted} in today’s dollars.`,
   /** Back to one figure from a budget whose lines repeat or change at their own rate: the figure it keeps, every year. */
   budgetBackToSingleKeeps: (totalFormatted: string): string =>
-    `Your first year’s $${totalFormatted} becomes the figure for every year, so lines that repeat or change at their own rate no longer count on their own.`,
+    `Your first year’s $${totalFormatted} becomes the figure for every year. Lines that repeat or change at their own rate no longer count on their own.`,
   /** The remove-line control's accessible name (icon-only button). */
   budgetRemoveLine: (label: string): string => `Remove ${label}`,
   // --- R19 ceiling errors (F10) — the calm error grammar, QUOTING the statutory limit ----------
@@ -7313,11 +7313,11 @@ export const slots = {
   /** The C1 contribution ceiling, with the actual age-dependent limit named in-sentence (the
    *  dont-make-users-think law — a reader who knows the limit dollar can ACT on it). */
   errContributionCeiling: (limitFormatted: string): string =>
-    `That’s more than this year’s legal contribution limit for this account type at this age — $${limitFormatted}, combined across accounts of the same kind.`,
+    `That’s more than this year’s legal contribution limit for this account type at this age: $${limitFormatted}. The limit is combined across accounts of the same kind.`,
   /** The §415(c) annual-additions ceiling, limit named (the catch-up band sits ON TOP of the
    *  bare cap — annualAdditionsCeilingFor owns that composition, never this template). */
   errAdditionsCeiling: (limitFormatted: string): string =>
-    `Together, the contribution and employer match are above what one plan can legally receive in a year — $${limitFormatted} at this age.`,
+    `Together, the contribution and employer match are above what one plan can legally receive in a year. The limit is $${limitFormatted} at this age.`,
   /** U17 §S1 — the Roth start field's past-year refusal (the write side of the calendar-year
    *  ruling). The earliest startable year is QUOTED in-sentence (the dont-make-users-think law);
    *  it arrives as a param from the ONE plan-clock anchor, never a template-typed year (which
@@ -7360,14 +7360,14 @@ export const slots = {
   oneTimeReadBack: (amount: string, year: number, nominal: string | null, heirMid: string | null, heirIsYou: boolean): string =>
     // R6: a future where both people died first never reaches the year (the plan ends at the last death), so the clause
     // names who must be living, the heir or either of them (the gift half's review, round 1).
-    `The answer adds $${amount} to your taxable account at the end of ${year}${nominal === null ? '' : `, about $${nominal} in ${year}’s dollars`}, in every future where your savings last through ${year} and ${heirMid === null ? 'one of you is' : `${heirMid} ${heirIsYou ? 'are' : 'is'}`} living that year. It joins at the end of the year, so none of it pays that year’s costs.`,
+    `The answer adds $${amount} to your taxable account at the end of ${year}${nominal === null ? '' : `, about $${nominal} in ${year}’s dollars`}. That’s in every future where your savings last through ${year} and ${heirMid === null ? 'one of you is' : `${heirMid} ${heirIsYou ? 'are' : 'is'}`} living that year. It joins at the end of the year, so none of it pays that year’s costs.`,
   /** R15 on the card and in the drawer: an item dated before the year the balances were last saved (the plan's first
    *  year if never saved) … */
   oneTimeFlagBefore: (saveYear: number): string =>
     `Your account balances are from ${saveYear}, after this money’s year. If it came, those balances already hold it, and it counts twice until this item is deleted.`,
   /** …and one dated in that year. */
   oneTimeFlagInYear: (saveYear: number): string =>
-    `Your account balances are from ${saveYear}, this money’s year. If it came in before you entered them, they already hold it, and it counts twice until this item is deleted.`,
+    `Your account balances are from ${saveYear}, this money’s year. If it came in before you entered them, they already hold it. It then counts twice until this item is deleted.`,
   // --- A home sale (gap 5's U11): its card, its drawer's read-back (R11) and its flags (R15). Every figure arrives
   //     pre-formatted: the read-back's from the engine's own `homeSaleTaxableGain`, the exclusion's from its constant. ---
   /** The card of a sale that had closed by the save (R17): it says the sale closed in its year, never "Adds $0". */
@@ -7380,12 +7380,12 @@ export const slots = {
   /** R11: the money kept, added at the end of its year (the gift's read-back with the sale's own tax named among the
    *  year's costs it does not pay: U9 found the sale's tax drawn from savings before the money lands). */
   homeSaleReadBackKept: (amount: string, year: number, nominal: string | null): string =>
-    `The answer adds $${amount} to your taxable account at the end of ${year}${nominal === null ? '' : `, about $${nominal} in ${year}’s dollars`}, in every future where your savings last through ${year} and one of you is living that year. It joins at the end of the year, so none of it pays that year’s costs, the tax on this sale included: those come out of your other savings that year.`,
+    `The answer adds $${amount} to your taxable account at the end of ${year}${nominal === null ? '' : `, about $${nominal} in ${year}’s dollars`}. That’s in every future where your savings last through ${year} and one of you is living that year. It joins at the end of the year, so none of it pays that year’s costs, the tax on this sale included. Those come out of your other savings that year.`,
   /** R17's closed sale: its money is in the balances; its tax still counts (`now`: the balances were entered this session). */
   homeSaleReadBackClosed: (year: number, now: boolean): string =>
     now
-      ? `This sale has already closed, so the answer adds none of its money: it counts only what your account balances hold. The tax on its gain still counts, in ${year}.`
-      : `This sale had closed by the time your account balances were entered, so the answer adds none of its money: it counts only what those balances hold. The tax on its gain still counts, in ${year}.`,
+      ? `This sale has already closed, so the answer adds none of its money. It counts only what your account balances hold. The tax on its gain still counts, in ${year}.`
+      : `This sale had closed by the time your account balances were entered, so the answer adds none of its money. It counts only what those balances hold. The tax on its gain still counts, in ${year}.`,
   /** R11: what it brings in its year (exact where the year's dollars are today's) and the gain over what was paid; `gain`
    *  null when there is none. A closed sale (R17) speaks in the past tense. */
   homeSaleGainLine: (year: number, soldFor: string, exact: boolean, paid: string, gain: string | null, closed = false): string =>
@@ -7395,19 +7395,19 @@ export const slots = {
    *  (U11's Caddie pre-walk: $497,700 in the drawer beside ~$438,785 on Cash Flows read as two different gains). */
   homeSaleLeftOutLine: (excluded: string, taxed: string | null, year: number, taxedToday: string | null = null): string =>
     taxed === null
-      ? 'Because it was your main home, all of the gain is left out of tax, so none of it is taxed.'
-      : `Because it was your main home, $${excluded} of the gain is left out of tax, and about $${taxed} is taxed as a long-term capital gain in ${year}${taxedToday === null ? '' : `, about $${taxedToday} in today’s dollars`}.`,
+      ? 'Because it was your main home, all of the gain is left out of tax. None of it is taxed.'
+      : `Because it was your main home, $${excluded} of the gain is left out of tax. About $${taxed} is taxed as a long-term capital gain in ${year}${taxedToday === null ? '' : `, about $${taxedToday} in today’s dollars`}.`,
   /** …a couple's survivor two or more years on (KTD6's single amount): on their own by the year before the sale (the
    *  first year on one's own takes the couple's amount). Calm survivor words, never the catastrophe lexicon. It says
    *  which way it errs: the law can keep the couple's amount for a sale up to 2 years after a death and resets the late
    *  spouse's half of the home, neither counted (KTD6, the plan's Scope Boundaries). */
   homeSaleSurvivorLine: (aloneByYear: number, excluded: string, taxed: string): string =>
-    `In a future where one of you is on your own by ${aloneByYear}, $${excluded} is left out and about $${taxed} is taxed. That can read high: the law can leave out more for a survivor than this tool counts.`,
+    `In a future where one of you is on your own by ${aloneByYear}, $${excluded} is left out. About $${taxed} is taxed. That can read high: the law can leave out more for a survivor than this tool counts.`,
   /** …a sale that leaves nothing out: not the main home, or another main-home sale on the plan within 2 years before it. */
   homeSaleNotMainLine: (taxed: string, year: number, taxedToday: string | null = null): string =>
-    `It wasn’t your main home, so none of the gain is left out of tax: about $${taxed} is taxed as a long-term capital gain in ${year}${taxedToday === null ? '' : `, about $${taxedToday} in today’s dollars`}.`,
+    `It wasn’t your main home, so none of the gain is left out of tax. About $${taxed} is taxed as a long-term capital gain in ${year}${taxedToday === null ? '' : `, about $${taxedToday} in today’s dollars`}.`,
   homeSaleTwoYearLine: (taxed: string, year: number, taxedToday: string | null = null): string =>
-    `Another main-home sale on this plan closes the same year or within 2 years before it, so none of this gain is left out of tax: about $${taxed} is taxed as a long-term capital gain in ${year}${taxedToday === null ? '' : `, about $${taxedToday} in today’s dollars`}.`,
+    `Another main-home sale on this plan closes the same year or within 2 years before it. So none of this gain is left out of tax. About $${taxed} is taxed as a long-term capital gain in ${year}${taxedToday === null ? '' : `, about $${taxedToday} in today’s dollars`}.`,
   /** R11's state line, by the plan's priced state (R9). */
   homeSaleStateSamePart: (state: string): string => `${state}, this plan’s state, taxes the part the federal tax does.`,
   homeSaleStateNoneOfMainHome: (state: string): string => `${state}, this plan’s state, taxes none of a main home’s gain.`,
@@ -7434,29 +7434,29 @@ export const slots = {
       payoffNames.length === names.length
         ? names.length > 1 ? 'one of them is' : 'it’s'
         : payoffNames.length > 1 ? `one of ${quoted(payoffNames)} is` : `${quoted(payoffNames)} is`
-    return `${head}: if ${who} on this home, set its early payoff year there to ${year === null ? 'the year it closes' : year}, and it’s paid once that year, from that year’s income first and then your savings, before the sale’s money arrives at the year’s end. ${tail}`
+    return `${head}. If ${who} on this home, set its early payoff year there to ${year === null ? 'the year it closes' : year}. It’s then paid once that year, from that year’s income first and then your savings. That comes before the sale’s money arrives at the year’s end. ${tail}`
   },
   /** The sale drawer's read-back for a loan whose last payment comes after the sale year (b9-56, the loan half's review). */
   homeSaleLoanRunsPast: (name: string, year: number): string =>
-    `“${name}” still has payments after ${year}. If it’s on this home, set its early payoff year to ${year} on Net Worth, or they keep coming after the sale.`,
+    `“${name}” still has payments after ${year}. If it’s on this home, set its early payoff year to ${year} on Net Worth. Otherwise its payments keep coming after the sale.`,
   /** R11's housing sentence, by route (`year` null until the drawer has one); gap 4's `budgetDateRouteEndNote` the pattern. */
   homeSaleHousingLine: (year: number | null, dateRoute: boolean): string =>
-    `Selling a home can end some housing costs, such as property tax or home insurance, and start others, such as rent or a retirement community’s monthly fee. The answer doesn’t change your spending when the home sells: change those costs, or add new ones, in Expenses.${
+    `Selling a home can end some housing costs, such as property tax or home insurance. It can start others, such as rent or a retirement community’s monthly fee. The answer doesn’t change your spending when the home sells. Change those costs, or add new ones, in Expenses.${
       dateRoute
-        ? ` A spending line’s years count from when work stops, so a line can’t yet be set to start or end in ${year === null ? 'the year it closes' : year}, and it may start or end in a different year on each stop the answer tries.`
+        ? ` A spending line’s years count from when work stops. So a line can’t yet be set to start or end in ${year === null ? 'the year it closes' : year}. It may start or end in a different year on each stop the answer tries.`
         : ''
     }`,
   /** R15 on a sale's card (`OneTimeFlagKind` in `src/store/staleness.ts`): never "delete" (U10's review). With money kept,
    *  dated before the save year… */
   homeSaleFlagOpenBefore: (saveYear: number): string =>
-    `Your account balances are from ${saveYear}, after this sale’s year. If it had closed by then, open it and say so: its money then counts once, and its tax still counts.`,
+    `Your account balances are from ${saveYear}, after this sale’s year. If it had closed by then, open it and say so. Its money then counts once, and its tax still counts.`,
   /** …dated in the save year (balances entered then)… */
   homeSaleFlagOpenInYear: (saveYear: number): string =>
-    `Your account balances are from ${saveYear}, this sale’s year. If it closed before you entered them, open it and say so: its money then counts once, and its tax still counts.`,
+    `Your account balances are from ${saveYear}, this sale’s year. If it closed before you entered them, open it and say so. Its money then counts once, and its tax still counts.`,
   /** …and counting $0 kept, dated before the save year: only its tax can count twice (no remedy yet: the register's
    *  *A closed home sale whose tax was paid…*). The drawer shows it too. */
   homeSaleFlagTax: (saveYear: number): string =>
-    `Your account balances are from ${saveYear}, after this sale’s year. If you entered them after paying the tax on this sale, they already hold that payment, and the plan counts that tax twice.`,
+    `Your account balances are from ${saveYear}, after this sale’s year. If you entered them after paying the tax on this sale, they already hold that payment. The plan then counts that tax twice.`,
   /** Settings' sale line (R14; the plan's U11 step 5), the exclusion's two amounts from `homeSaleExclusion`. */
   settingsOneTimeSaleLine: (joint: string, single: string): string =>
     `A home sale’s gain is what it sells for less what you paid. For a main home this tool leaves part of it out of tax. That’s $${joint} while you’re both living and in the first year one of you is on your own. After that it’s $${single}. The rest is taxed in the sale’s year as a long-term capital gain. Those amounts and what you paid are fixed dollars, so as prices rise they leave out less. For a survivor the law can leave out $${joint} for a sale up to 2 years after a death. It also resets the late spouse’s half of the home to its value at that time. This tool does neither, so a survivor’s taxed gain can read high.`,
@@ -7482,7 +7482,7 @@ export const slots = {
   yieldFormBalanceLabel: (year: number): string => `This account’s balance on December 31, ${year}`,
   /** The help under the December balance box (the U6 fix round, M13): where the figure is found and what it is for. */
   yieldFormBalanceHelp: (year: number): string =>
-    `From your December ${year} statement; the 1099 forms don’t show it. The tool divides each box above by it to get a yearly rate, then applies that rate to this account’s balance each year.`,
+    `From your December ${year} statement; the 1099 forms don’t show it. The tool divides each box above by it to get a yearly rate. It then applies that rate to this account’s balance each year.`,
   /** Save's refusal of a December balance under the floor every rate divides by (`YIELD_FORM_MIN_DECEMBER_BALANCE`, the
    *  codec's own), the floor pre-formatted bare of "$". */
   errYieldFormBalanceUnder: (floor: string): string => `Each figure above is read against this balance, so it needs to be at least $${floor}.`,
@@ -7499,7 +7499,7 @@ export const slots = {
     readonly own: boolean
     readonly date: string
   }): string =>
-    `At today’s balance of $${p.balance}, this account would pay about $${p.amount} a year in interest and dividends, about ${p.rate}% of the balance. That’s an estimate from the mix across all your accounts together, about ${p.mix.stock}% stocks, ${p.mix.bond}% bonds and ${p.mix.cash}% cash${p.own ? ', the same as this account’s own mix' : ', not this account’s own mix'}, at what a U.S. stock fund, a bond fund and a money-market fund paid in the year to ${p.date}. It can be off either way: ${p.own ? 'low if this account holds foreign-stock funds or funds that pay out gains, high if its funds pay less than those three' : 'low for an account holding foreign-stock funds, funds that pay out gains, or more of your bonds and cash than your other accounts do; high for one holding less of them'}. Adding this account’s year-end tax forms below would use its own figures instead.`,
+    `At today’s balance of $${p.balance}, this account would pay about $${p.amount} a year in interest and dividends. That’s about ${p.rate}% of the balance. It’s an estimate from the mix across all your accounts together${p.own ? ', the same as this account’s own mix' : ', not this account’s own mix'}. That mix is about ${p.mix.stock}% stocks, ${p.mix.bond}% bonds and ${p.mix.cash}% cash. The estimate uses what a U.S. stock fund, a bond fund and a money-market fund paid in the year to ${p.date}. It can be off either way. ${p.own ? 'It reads low if this account holds foreign-stock funds or funds that pay out gains. It reads high if its funds pay less than those three' : 'It reads low for an account holding foreign-stock funds, funds that pay out gains, or more bonds and cash than your other accounts. It reads high for one holding less of them'}. Adding this account’s year-end tax forms below would use its own figures instead.`,
   /** The drawer's dollar sentence on a complete form (M11): what the forms show paid, each part above $0 (`parts`, the
    *  `yieldPart*` slots), on the December balance, scaled to today's. `total` is the forms' rates times the December
    *  balance (box 1a holds 1b, so 1b is never added twice); `amount`, the producer's figure at today's balance. */
@@ -7525,9 +7525,9 @@ export const slots = {
    *  balance); a saved form being re-edited, those saved forms (`saved`, their year and amount), with the estimate a
    *  blank form would use beside it (`estimate`, null where the mix does not resolve). */
   accountYieldPartialEstimate: (amount: string): string =>
-    `Until every box is filled in and saved, this account stays on the estimate: about $${amount} a year at today’s balance.`,
+    `Until every box is filled in and saved, this account stays on the estimate. That’s about $${amount} a year at today’s balance.`,
   accountYieldPartialSaved: (year: number, saved: string, estimate: string | null): string =>
-    `Until every box is filled in and saved, the plan keeps your saved ${year} forms: about $${saved} a year at today’s balance.${estimate === null ? '' : ` With every box left blank, it would use the estimate instead: about $${estimate} a year.`}`,
+    `Until every box is filled in and saved, the plan keeps your saved ${year} forms. They come to about $${saved} a year at today’s balance.${estimate === null ? '' : ` With every box left blank, it would use the estimate instead: about $${estimate} a year.`}`,
   /** The estimate line (KTD11) on the marketplace fact, the Medicare step card and Tax → Details' Medicare note, beside its
    *  link (`copy.yieldEstimateAdd`): `whose` is the account owner's possessive ("your", "Sam’s"); `holding`, the account's
    *  balance today, pre-formatted bare of "$", where that owner holds more than one brokerage account (null otherwise), so
@@ -8439,25 +8439,25 @@ export const slots = {
    *  (`report.oneTimeMoney.atOrBeforeSave`), named with its amount and year so two items never read alike. */
   stalenessOneTimeLine: (name: string, amount: string, year: number, saveYear: number, inSaveYear: boolean): string =>
     inSaveYear
-      ? `“${name}”, $${amount} in ${year}, is dated the year your balances were saved. If that money came in before the save, those balances already hold it, and it counts twice until the item is deleted on the Income page.`
-      : `“${name}”, $${amount} in ${year}, is dated before your balances were saved in ${saveYear}. If that money came, those balances already hold it, and it counts twice until the item is deleted on the Income page.`,
+      ? `“${name}”, $${amount} in ${year}, is dated the year your balances were saved. If that money came in before the save, those balances already hold it. It then counts twice until the item is deleted on the Income page.`
+      : `“${name}”, $${amount} in ${year}, is dated before your balances were saved in ${saveYear}. If that money came, those balances already hold it. It then counts twice until the item is deleted on the Income page.`,
   /** Gap 5's U10 (and its review, wf_efe2d165-3c0), R15 of a home sale counting $0 kept (saved closed, or open with $0
    *  kept) and dated before the year the balances were saved: only its tax can count twice, and only if those balances
    *  were entered after it was paid (the tax on a year's gain is paid after that year ends). No delete advice: deleting
    *  the sale would drop a tax that may still be owed. */
   stalenessOneTimeClosedLine: (name: string, year: number, saveYear: number): string =>
-    `“${name}”, a home sale that closed in ${year}, is dated before your balances were saved in ${saveYear}. If you entered those balances after paying the tax on that sale, they already hold that payment, and the plan counts that tax twice.`,
+    `“${name}”, a home sale that closed in ${year}, is dated before your balances were saved in ${saveYear}. If you entered those balances after paying the tax on that sale, they already hold that payment. The plan then counts that tax twice.`,
   /** …the same for a sale saved open with $0 kept: nobody said it closed, so the line never says it did (the home-sale
    *  half's whole-file review). */
   stalenessSaleKeptNoneLine: (name: string, year: number, saveYear: number): string =>
-    `“${name}”, a home sale in ${year} keeping nothing to invest, is dated before your balances were saved in ${saveYear}. If you entered those balances after paying the tax on that sale, they already hold that payment, and the plan counts that tax twice.`,
+    `“${name}”, a home sale in ${year} keeping nothing to invest, is dated before your balances were saved in ${saveYear}. If you entered those balances after paying the tax on that sale, they already hold that payment. The plan then counts that tax twice.`,
   /** …a home sale with money kept, dated the year the balances were saved: it may have closed before the save. Saying so
    *  on the item (R17) counts its money once and keeps its tax. Never "delete". */
   stalenessSaleOpenInYearLine: (name: string, kept: string, year: number): string =>
-    `“${name}”, a home sale in ${year} keeping $${kept} to invest, is dated the year your balances were saved. If it had closed by then, open it on the Income page and say so: its money then counts once, and its tax still counts.`,
+    `“${name}”, a home sale in ${year} keeping $${kept} to invest, is dated the year your balances were saved. If it had closed by then, open it on the Income page and say so. Its money then counts once, and its tax still counts.`,
   /** …and the same dated before that year. */
   stalenessSaleOpenBeforeLine: (name: string, kept: string, year: number, saveYear: number): string =>
-    `“${name}”, a home sale in ${year} keeping $${kept} to invest, is dated before your balances were saved in ${saveYear}. If it had closed by then, open it on the Income page and say so: its money then counts once, and its tax still counts.`,
+    `“${name}”, a home sale in ${year} keeping $${kept} to invest, is dated before your balances were saved in ${saveYear}. If it had closed by then, open it on the Income page and say so. Its money then counts once, and its tax still counts.`,
   /** The engine-method line (see `copy.stalenessPricing*`): ONE sentence naming only the families
    *  the household's run priced, Medicare last (its phrase carries its own trailing clause). */
   stalenessPricing: (families: string): string =>
@@ -8699,7 +8699,7 @@ export const slots = {
     `Count their ${firstYear} required withdrawal too, if any of it was not taken by April 1, ${firstYear + 1}.`,
   // An inherited IRA takes no new money, so $0 then beside money today is the wrong balance (`december-zero`).
   inheritedDecemberZero: (year: number): string =>
-    `It can’t have held $0 on December 31, ${year} and hold money today. Use the balance it had then wherever it was held, even if that was still in the name of the person who left it.`,
+    `It can’t have held $0 on December 31, ${year} and hold money today. Use the balance it had then, wherever it was held. That counts even if it was still in the name of the person who left it.`,
   inheritedHasFigureLegend: (year: number): string => `Do you have the custodian’s figure for its required withdrawal in ${year}?`,
   inheritedCustodianFigureLabel: (year: number): string => `The custodian’s required withdrawal for ${year}`,
   // The split's deadline (December 31 of the year after the death) can still be ahead in the asked year: then the
@@ -8713,20 +8713,20 @@ export const slots = {
   // this year counts against it and this year's own minimum together (`inheritedLedgerParams`, the engine's open row).
   inheritedHasDeathYearLegend: (year: number, atYearEnd: boolean): string =>
     atYearEnd
-      ? `Do you have the custodian’s figure for how much of their ${year} required withdrawal had not come out by December 31, ${year}?`
+      ? `Do you have the custodian’s figure for what was left of their ${year} required withdrawal on December 31, ${year}?`
       : `Do you have the custodian’s figure for how much of their ${year} required withdrawal is still to come out?`,
   // A death last year: the figure as it stood at that year's end. A make-up taken this year is never taken off it here (it
   // goes in the taken-so-far box, which the engine counts against the two together), or it would count twice, rosy.
   inheritedHasDeathYearHelp: (year: number, atYearEnd: boolean, firstYear?: number): string =>
     (atYearEnd
-      ? `The custodian is the firm that holds the account. Use what was left on December 31, ${year}: anything taken out in ${year + 1} goes under “Taken out so far in ${year + 1}”, not here. If all of it had come out by then, answer Yes and enter $0.`
+      ? `The custodian is the firm that holds the account. Use what was left on December 31, ${year}. Anything taken out in ${year + 1} goes under “Taken out so far in ${year + 1}”, not here. If all of it had come out by then, answer Yes and enter $0.`
       : 'The custodian is the firm that holds the account. If all of it has already come out, answer Yes and enter $0.') +
     (firstYear !== undefined ? ` Count their ${firstYear} required withdrawal too, if any of it was not taken by April 1, ${firstYear + 1}.` : ''),
   inheritedDeathYearLabel: (year: number, atYearEnd: boolean): string =>
     atYearEnd ? `Not taken out of their ${year} required withdrawal by December 31, ${year}` : `Still to come out of their ${year} required withdrawal`,
   // The "No" on the death-year figure question, naming the figure that question asked.
   inheritedRefuseDeathYearUnknown: (year: number, atYearEnd: boolean): string =>
-    `Only the custodian knows how much of their ${year} required withdrawal ${atYearEnd ? `was left on December 31, ${year}` : 'is still to come out'}, and this version can’t plan it without that figure, so it can’t be added here.`,
+    `Only the custodian knows how much of their ${year} required withdrawal ${atYearEnd ? `was left on December 31, ${year}` : 'is still to come out'}. This version can’t plan it without that figure, so this IRA can’t be added here.`,
   inheritedTakenLabel: (year: number): string => `Taken out so far in ${year}`,
   inheritedMinimumsLegend: (from: number, to: number): string =>
     from === to
@@ -8744,15 +8744,15 @@ export const slots = {
   // The custodian's figure off the heir's own divisor (KTD25's cross-check): the figure the heir's age gives, quoted, and
   // every cause the predicate covers (a typed figure, the birth year on Family, another person's life).
   inheritedRefuseFigureMismatch: (computed: string, possessive: string): string =>
-    `That figure doesn’t match the $${computed} that ${possessive} age gives for that balance. If both figures and the birth year on Family are right, the custodian may be using another person’s life, which this version can’t plan, so it can’t be added here.`,
+    `That figure doesn’t match the $${computed} that ${possessive} age gives for that balance. If both figures and the birth year on Family are right, the custodian may be using another person’s life. This version can’t plan that, so this IRA can’t be added here.`,
   // A shared account (KTD25): past its split deadline it stays figured on the other heir's age; before it, splitting in
   // time still lifts that, so the words say when.
   inheritedRefuseShared: (by: number, asked: number): string =>
     by < asked
-      ? 'An IRA shared with another heir and not split in time may be figured on the other heir’s age, which this version can’t plan yet, so it can’t be added here.'
-      : `An IRA shared with another heir may be figured on the other heir’s age unless it is split into separate accounts by December 31, ${by}. This version can’t plan that yet, so it can’t be added here until it is split.`,
+      ? 'An IRA shared with another heir and not split in time may be figured on the other heir’s age. This version can’t plan that yet, so this IRA can’t be added here.'
+      : `An IRA shared with another heir may be figured on the other heir’s age. Splitting it into separate accounts by December 31, ${by} avoids that. This version can’t plan a shared one yet, so it can’t be added here until it is split.`,
   inheritedRefuseSplit: (other: string): string =>
-    `An account split between ${other} and someone else is something this version can’t plan yet, so it can’t be added here.`,
+    `This version can’t plan an account split between ${other} and someone else yet, so it can’t be added here.`,
   inheritedBirthYearRange: (from: number, to: number): string => `That year has to be from ${from} to ${to}.`,
   inheritedDiedAfterAsked: (year: number): string => `The year they died can’t be later than ${year}.`,
   inheritedPaceYearOutside: (paceYear: number, from: number, to: number): string =>
@@ -9032,25 +9032,25 @@ export const slots = {
     `${oneTimePickYear(first, last)} ${oneTimeInBalances(year, balancesYear)}`,
   /** A gift R15's rule flags at its own year (R9): leave-out only. */
   trayOneTimeFlaggedGiftNote: (name: string, year: number, balancesYear: number): string =>
-    `The inheritance or gift “${name}” is dated ${year}, and your balances are as of ${balancesYear}, so its money may be in them already: it can be left out here, but not moved.`,
+    `The inheritance or gift “${name}” is dated ${year}, and your balances are as of ${balancesYear}. Its money may be in them already. So it can be left out here, but not moved.`,
   /** A home sale R17 would ask about (R9): no change. */
   trayOneTimeUnsettledSaleNote: (name: string, year: number, balancesYear: number): string =>
-    `The home sale “${name}” is dated ${year}, and your balances are as of ${balancesYear}, so it may have closed already and can’t be changed here. Say on the Income page whether it has closed; if not, give it the year you now expect there.`,
+    `The home sale “${name}” is dated ${year}, and your balances are as of ${balancesYear}. It may have closed already, so it can’t be changed here. Say on the Income page whether it has closed; if not, give it the year you now expect there.`,
   /** A main-home sale beside another (R13): no change. */
   trayOneTimeMainHomesNote: (name: string, other: string): string =>
-    `Another main-home sale, “${other}”, is on your plan, and each one’s tax depends on the other’s year, so “${name}” can’t be changed here. Change either on the Income page.`,
+    `Another main-home sale, “${other}”, is on your plan, and each one’s tax depends on the other’s year. So “${name}” can’t be changed here. Change either on the Income page.`,
   /** A home sale's row, left out (R3), with what it keeps in dollars (`kept`: formatted, the household's own figure). */
   trayOneTimeSaleLeftOut: (kept: string): string => `Leaving the sale out leaves out its tax as well as the ${kept} you keep.`,
   /** A home sale's row, moved (R3). Only a sale answered as the main home assumes the household lives there until then. */
   trayOneTimeSaleMoved: (newYear: number, year: number, mainHome: boolean, kept: string): string =>
     mainHome
-      ? `This assumes you live there as your main home until ${newYear}. If you move out years before the sale, more of its gain can be taxed than shown. Its tax is worked out for ${newYear}, and the ${kept} you keep stays the figure you gave for ${year}, in today’s dollars, likely low for a later sale.`
-      : `Its tax is worked out for ${newYear}, and the ${kept} you keep stays the figure you gave for ${year}, in today’s dollars, likely low for a later sale.`,
+      ? `This assumes you live there as your main home until ${newYear}. If you move out years before the sale, more of its gain can be taxed than shown. Its tax is worked out for ${newYear}. The ${kept} you keep stays the figure you gave for ${year}, in today’s dollars, likely low for a later sale.`
+      : `Its tax is worked out for ${newYear}. The ${kept} you keep stays the figure you gave for ${year}, in today’s dollars, likely low for a later sale.`,
   /** A home sale's row, left out or moved, on a plan with spending lines (R3): a line timed to the sale's year stays
    *  there, and the way it leans (U5's card: the old words asked the couple to recall their own setup and named no
    *  direction; a one-figure plan has no line to time, so it gets none). */
   trayOneTimeSaleHousing: (year: number): string =>
-    `Your spending lines on Expenses don’t follow it: a line you set to end or start in ${year} still does, so if a cost of the house ends then, this what-if can read better than it should.`,
+    `Your spending lines on Expenses don’t follow it. A line you set to end or start in ${year} still does. So if a cost of the house ends then, this what-if can read better than it should.`,
   /** An inheritance or gift's row, left out (U5's card: the row quoted no dollars). */
   trayOneTimeGiftLeftOut: (amount: string): string => `This what-if runs without its ${amount}.`,
   /** …moved: its amount is asked in today's dollars, so a set sum moved later is worth less than it says, by the tool's own
@@ -9113,19 +9113,19 @@ export const slots = {
   // this year's, `balancesYearFor`); never when the balances were entered or saved; each says the what-if isn't run.
   /** A home sale saved as closed (R9). */
   workbenchRailRefusedOneTimeClosed: (name: string): string =>
-    `The home sale “${name}” has closed, so a what-if can’t leave it out or move it, and this one isn’t run.`,
+    `The home sale “${name}” has closed, so a what-if can’t leave it out or move it. This one isn’t run.`,
   /** A move of a gift whose own year R15's rule flags (R9): its money may already be in the balances. */
   workbenchRailRefusedOneTimeUnsettledGift: (name: string, year: number, balancesYear: number): string =>
-    `The inheritance or gift “${name}” is dated ${year}, and your balances are as of ${balancesYear}, so its money may be in them already and this what-if isn’t run. If it has come in, delete it on the Income page; if not, give it the year you now expect there.`,
+    `The inheritance or gift “${name}” is dated ${year}, and your balances are as of ${balancesYear}. Its money may be in them already, so this what-if isn’t run. If it has come in, delete it on the Income page. If not, give it the year you now expect there.`,
   /** Any change to a home sale R17 would ask about, dated in or before the balances' year (R9). */
   workbenchRailRefusedOneTimeUnsettledSale: (name: string, year: number, balancesYear: number): string =>
-    `The home sale “${name}” is dated ${year}, and your balances are as of ${balancesYear}, so this what-if can’t change it and isn’t run. Say on the Income page whether it has closed; if not, give it the year you now expect there.`,
+    `The home sale “${name}” is dated ${year}, and your balances are as of ${balancesYear}. So this what-if can’t change it and isn’t run. Say on the Income page whether it has closed; if not, give it the year you now expect there.`,
   /** A home sale moved to a year before its own (R14). */
   workbenchRailRefusedOneTimeSaleEarlier: (name: string, saleYear: number): string =>
     `The home sale “${name}” moves only to a year after ${saleYear} here, so this what-if isn’t run.`,
   /** Any change to a main-home sale while another main-home sale is on the plan (R13), naming both. */
   workbenchRailRefusedOneTimeMainHomes: (name: string, other: string): string =>
-    `The home sale “${name}” can’t be changed here while another main-home sale, “${other}”, is on your plan, because each one’s tax depends on the other’s year, so this what-if isn’t run. Change either on the Income page.`,
+    `The home sale “${name}” can’t be changed here while another main-home sale, “${other}”, is on your plan. Each one’s tax depends on the other’s year, so this what-if isn’t run. Change either on the Income page.`,
   /** A gift moved outside the plan's years (R10): the item in quotes ahead of the tray's range words. `last` is undefined
    *  while an age is unknown; a first year past the last means no year is open to it. */
   workbenchRailRefusedOneTimeYearOutsideGift: (name: string, year: number, first: number, last: number | undefined): string =>
@@ -9277,7 +9277,7 @@ export const slots = {
    *  run out; the engine ranks each below every funded level (`reduceRuleFacts`), so the 1 in 10 counts them, and the
    *  words name them ("run out of money or have"). The pinned form never says it: its count is of funded years. */
   probabilityRuleDeepest: (rule: string, share: string, self: string, ruleDollars: string, planDollars: string, base: 'couple' | 'alone' | null = null, medical = false, runOuts = false): string =>
-    `With ${rule}, 1 in 10 futures ${runOuts ? 'run out of money or have' : 'have'} a year’s spending${medical ? ', not counting medical,' : ''} at ${share} of what ${self} spends, or less: about $${ruleDollars} a year instead of about $${planDollars}${base === 'couple' ? ' for the two of you' : base === 'alone' ? ' for one of you' : ''}.`,
+    `With ${rule}, 1 in 10 futures ${runOuts ? 'run out of money or have' : 'have'} a year at ${share} or less of what ${self} spends. That’s about $${ruleDollars} a year instead of about $${planDollars}${base === 'couple' ? ' for the two of you' : base === 'alone' ? ' for one of you' : ''}${medical ? ', not counting medical' : ''}.`,
   /** The 1-in-10 low year OFF a limit where its level is a tie (pass 3, the review's blocker 4): the futures at or below
    *  that level (`futures`, Confidence's share words) are not about 1 in 10, so the measured count stands in place of
    *  "1 in 10". The share is true of every tied future, whatever its base; the dollar pair is one representative's (the
@@ -9297,7 +9297,7 @@ export const slots = {
     medical = false,
     runOuts = false,
   ): string =>
-    `${rule === null ? `${futures.charAt(0).toUpperCase()}${futures.slice(1)}` : `With ${rule}, ${futures}`} ${runOuts ? (plural ? 'run out of money or have' : 'runs out of money or has') : plural ? 'have' : 'has'} a year’s spending${medical ? ', not counting medical,' : ''} at ${share} of what ${self} spends, or less: about $${ruleDollars} a year instead of about $${planDollars}${base === 'couple' ? ' for the two of you' : base === 'alone' ? ' for one of you' : ''}.`,
+    `${rule === null ? `${futures.charAt(0).toUpperCase()}${futures.slice(1)}` : `With ${rule}, ${futures}`} ${runOuts ? (plural ? 'run out of money or have' : 'runs out of money or has') : plural ? 'have' : 'has'} a year at ${share} or less of what ${self} spends. That’s about $${ruleDollars} a year instead of about $${planDollars}${base === 'couple' ? ' for the two of you' : base === 'alone' ? ' for one of you' : ''}${medical ? ', not counting medical' : ''}.`,
   /** The price figure where the 1-in-10 low year sits ON a limit (the caption council's item 2, which AMENDS the seat
    *  council's item 2, "never a count of futures"; pass 3): never "1 in 10", never "or less" and never "or further" (no
    *  year is cut below a limit). `futures` is the engine's count of futures with ANY year on a limit (Confidence's share
@@ -9333,7 +9333,7 @@ export const slots = {
       const parts = entries.map((e, i) => `${limitOf(e.f)}${i === 0 ? ' a year' : ''}${label(e.who)}`).join(', ')
       return ranged ? `${parts}, depending on the year` : parts
     }
-    const bases = entries.length > 0 ? `${med}: ${dollars()}` : ''
+    const bases = entries.length > 0 ? `. That’s ${dollars()}${med}` : ''
     const lead = form.lead
     switch (lead.kind) {
       case 'lower':
@@ -9341,7 +9341,7 @@ export const slots = {
       case 'essentials':
         return `${subject} ${lead.cut ? 'cut to' : 'at'} ${lead.essentials}${bases}.`
       case 'either':
-        return `${subject} cut as far as it can cut: to its lower limit${lead.share !== null ? `, ${lead.share} of what ${lead.self} spends${lead.thatYear ? ' that year' : ''},` : ''} or to ${lead.essentials}, whichever is higher${bases}.`
+        return `${subject} cut as far as it can cut. The most it can cut is to its lower limit${lead.share !== null ? `, ${lead.share} of what ${lead.self} spends${lead.thatYear ? ' that year' : ''},` : ''} or to ${lead.essentials}, whichever is higher${bases}.`
     }
   },
   /** Fact 2 after a pinned sentence whose limit's dollars move with the year (pass 3b): its range, said once more as the
@@ -9389,7 +9389,7 @@ export const slots = {
    *  ({@link probabilityRuleDeepest}'s law). `runOuts`: as {@link probabilityRuleDeepest}'s (the run-out population
    *  council: "the money runs out or"). */
   probabilityRulePairWorst: (share: string, self: string, ruleDollars: string, planDollars: string, base: 'couple' | 'alone' | null = null, medical = false, runOuts = false): string =>
-    `In the worst 1 in 10 futures, ${runOuts ? 'the money runs out or ' : ''}a year’s spending${medical ? ', not counting medical,' : ''} is ${share} of what ${self} spends, or less: about $${ruleDollars} a year instead of about $${planDollars}${base === 'couple' ? ' for the two of you' : base === 'alone' ? ' for one of you' : ''}.`,
+    `In the worst 1 in 10 futures, ${runOuts ? 'the money runs out or ' : ''}a year is at ${share} or less of what ${self} spends. That’s about $${ruleDollars} a year instead of about $${planDollars}${base === 'couple' ? ' for the two of you' : base === 'alone' ? ' for one of you' : ''}${medical ? ', not counting medical' : ''}.`,
   /** U10's second read, C-H4 fork (b): on a pair that differs in its style AND another lever, once both sides' rule
    *  readings land, each side's fact 3 count of futures that run out with its own rule, after the basis sentence, naming
    *  no winner (the basis reads the what-if ahead as entered; with each side's rule `budgetguardrails`' two-change
@@ -9413,7 +9413,7 @@ export const slots = {
     const ran =
       sides.length === 0
         ? ''
-        : ` In ${sides.map((s, i) => `${s.part}${i === 0 ? ' futures' : ''} with ${s.rule}`).join(' and ')}, ${couple ? 'at least one of you is' : 'you are'} still living then and the money had already run out; each of those counts at what it spent that year.`
+        : ` In ${sides.map((s, i) => `${s.part}${i === 0 ? ' futures' : ''} with ${s.rule}`).join(' and ')}, ${couple ? 'at least one of you is' : 'you are'} still living then and the money had already run out. Each of those counts at what it spent that year.`
     return `${when.charAt(0).toUpperCase()}${when.slice(1)}, the typical future spends ${shareA} of what its side spends with ${ruleA}, and ${shareB} with ${ruleB}.${ran}`
   },
   /** Guardrails' stop (the second rails council, "what the row must carry"): its cuts and raises stop at the ages the
@@ -9426,7 +9426,7 @@ export const slots = {
     const firstAge = first === '' ? 'your age' : `${first}’s age`
     const whose =
       second === null ? `, by ${firstAge}` : `, by ${firstAge} (by ${second === '' ? 'the other’s' : `${second}’s`}, once ${second === '' ? 'the other is' : `${second} is`} the one left on their own)`
-    const where = door ? `; you can change ${cutAge === raiseAge ? 'that age' : 'those ages'} in Living expenses, under Profile → Expenses` : ''
+    const where = door ? `. You can change ${cutAge === raiseAge ? 'that age' : 'those ages'} in Living expenses, under Profile → Expenses` : ''
     return `${ages}${whose}${where}.${skip ? ' It keeps skipping the raise for inflation after a losing year, at any age.' : ''}`
   },
   /** Fact 3 for Guardrails (the second rails council): the run-outs, led by their total (pass 4, the Caddie's re-read:
@@ -9437,7 +9437,7 @@ export const slots = {
    *  figures that disagree): the share that lasts, the total's complement in its own share words, and the facts heading's
    *  count as it prints there, so the two are tied as one statistic; null where the heading prints no count. */
   probabilityRuleFactRunOutsSplit: (total: string, plural: boolean, before: string, after: string, rule: string, last: { readonly share: string; readonly heading: string } | null = null): string =>
-    `${total.charAt(0).toUpperCase()}${total.slice(1)} ${plural ? 'run' : 'runs'} out of money with ${rule}: ${before} before its cuts stop, ${after} after${last === null ? '' : `, so ${last.share} last: the heading’s ${last.heading}`}.`,
+    `${total.charAt(0).toUpperCase()}${total.slice(1)} ${plural ? 'run' : 'runs'} out of money with ${rule}: ${before} before its cuts stop, ${after} after${last === null ? '' : `. So ${last.share} last: the heading’s ${last.heading}`}.`,
   /** One part of fact 3's split, in Confidence's share kinds, "futures" left to the total before it. */
   probabilityRuleRunOutsPart: (kind: 'fewer' | 'about' | 'more' | 'every', n: number | undefined): string =>
     kind === 'fewer' ? 'fewer than 1 in 100' : kind === 'more' ? 'more than 99 in 100' : kind === 'every' ? 'all of them' : `about ${n ?? 0} in 100`,
@@ -9475,13 +9475,13 @@ export const slots = {
    *  (a skip lowers the multiplier with no cut, R5j, and a year it brings to the essentials counts here), so a count
    *  above fact 2's count of cuts never reads as a data bug. `essentials`: the plan's own words for them. */
   probabilityRuleSkipToEssentials: (essentials: string): string =>
-    `A skipped raise for inflation can bring a year to ${essentials} with no cut, so this count can be above the count of its cuts.`,
+    `A skipped raise for inflation can bring a year to ${essentials} with no cut. So this count can be above the count of its cuts.`,
   /** R14, the lower count naming no cause (this run's lost futures never spent above the side's own spending). */
   probabilityRuleLowerNoCause: (rule: string, self: string): string => `With ${rule}, the count is lower than ${self} reads without it.`,
   /** R14, the lower count where this run's own lost futures spent above it (a Guardrails raise, a Floor and Ceiling year
    *  above it): the raises cost odds, said as what happened, never as "the raises cost odds". */
   probabilityRuleLowerRaises: (rule: string, self: string): string =>
-    `With ${rule}, the count is lower than ${self} reads without it: some futures that last without it run out after it raised spending above what ${self} spends.`,
+    `With ${rule}, the count is lower than ${self} reads without it. Some futures that last without it run out after it raised spending above what ${self} spends.`,
   /** A share of the plan as a whole percent (the engine's medians and shares, `shareOfPlan`). */
   probabilityRulePercent: (n: number): string => `${n}%`,
   /** A SETTING the household typed, as its entry box shows it (`formatPercent`'s string, up to two decimals: U11 round 1,
@@ -9491,7 +9491,7 @@ export const slots = {
   probabilityRuleUnreadFailed: (rule: string): string => `${rule} isn’t worked out in this run.`,
   /** R16, a style the run could not build, no budget and a blank hold figure: the first sentence. */
   probabilityRuleUnreadHold: (rule: string): string =>
-    `${rule} isn’t worked out: with no budget, it needs to know how much of your spending has to hold, and that isn’t answered yet.`,
+    `${rule} isn’t worked out. With no budget, it needs to know how much of your spending has to hold, and that isn’t answered yet.`,
   /** R16, a style the run could not build, no savings (no tax overlay): the first sentence. */
   probabilityRuleUnreadNoSavings: (rule: string): string => `${rule} isn’t worked out: this plan has no savings for it to work on.`,
   /** R16's last sentence, every cause: the ring stands as entered. */
@@ -9540,7 +9540,7 @@ export const slots = {
    *  (`SpendingRuleFacts.survivorEssentials`, the year loop's essentials for one person), where it holds one figure over
    *  the rule's years; null where it moves, and the step-down is said in words. */
   probabilityRuleNeverAsksFigure: (rule: string, essentials: string, dollars: string, alone: boolean, medical: string | null, aloneDollars: string | null = null, above: string | null = null): string =>
-    `${rule} never asks you to spend less than ${essentials}: $${dollars} a year in today’s dollars${alone ? (aloneDollars !== null ? ` while you are both living, and $${aloneDollars} once one of you is on your own` : ' while you are both living, and less once one of you is on your own, as the rest of your spending is') : ''}.${above !== null ? ` ${above}` : ''}${medical !== null ? ` Your out-of-pocket medical ($${medical} a year) is on top of that, and ${rule} never cuts it.` : ''} A future can still run out of money.`,
+    `${rule} never asks you to spend less than ${essentials}. That’s $${dollars} a year in today’s dollars${alone ? (aloneDollars !== null ? ` while you are both living. Once one of you is on your own, it’s $${aloneDollars}` : ' while you are both living. Once one of you is on your own it’s less, as the rest of your spending is') : ''}.${above !== null ? ` ${above}` : ''}${medical !== null ? ` Your out-of-pocket medical ($${medical} a year) is on top of that, and ${rule} never cuts it.` : ''} A future can still run out of money.`,
   /** R9 where the floor's dollars move with the year (U10's second read, B-W11: a budget whose essential lines end or
    *  start, where the line carried no dollars at all): the engine's own floor with everyone living, its lowest and highest
    *  over the rule's years (`SpendingRuleFacts.coupleEssentials`), and, where it steps down once one of a couple is on
@@ -9559,9 +9559,9 @@ export const slots = {
     const bases = !alone
       ? ', depending on the year'
       : aloneWords !== null
-        ? ` while you are both living, and ${aloneWords} once one of you is on your own, depending on the year`
-        : ' while you are both living, depending on the year, and less once one of you is on your own, as the rest of your spending is'
-    return `${rule} never asks you to spend less than ${essentials}: $${low} to $${high} a year in today’s dollars${bases}.${medical !== null ? ` Your out-of-pocket medical ($${medical} a year) is on top of that, and ${rule} never cuts it.` : ''} A future can still run out of money.`
+        ? ` while you are both living, depending on the year. Once one of you is on your own, it’s ${aloneWords}`
+        : ' while you are both living, depending on the year. Once one of you is on your own it’s less, as the rest of your spending is'
+    return `${rule} never asks you to spend less than ${essentials}. That’s $${low} to $${high} a year in today’s dollars${bases}.${medical !== null ? ` Your out-of-pocket medical ($${medical} a year) is on top of that, and ${rule} never cuts it.` : ''} A future can still run out of money.`
   },
   /** R9's figure and range forms, after "A future can still run out of money." (council E's Q1): what a year after the money
    *  has run out typically spends on living, the engine's own figure from fact 3's base and on its grain, with no count and
@@ -9574,7 +9574,7 @@ export const slots = {
    *  figures from the reading's pinned form (`deepest.limit`, never the by-year arrays: 5007's NEGATIVE). Living spending,
    *  the medical apart, as the floor beside it. `alone` null for a household of one or a base not printed. */
   probabilityRuleLowerAbove: (share: string, self: string, couple: string, alone: string | null, twoPeople: boolean): string =>
-    `Its lower limit sits above that: ${share} of what ${self} spends, $${couple} a year${twoPeople ? ' for the two of you' : ''}${alone !== null ? ` and $${alone} for one of you` : ''}.`,
+    `Its lower limit sits above that: ${share} of what ${self} spends. That’s $${couple} a year${twoPeople ? ' for the two of you' : ''}${alone !== null ? ` and $${alone} for one of you` : ''}.`,
   /** Floor and Ceiling's ceiling, at the end of fact 2 (U10's walk, C-W2): `openRuleYear` holds the multiplier at or under
    *  `1 + upper`, so living spending never goes above that share of the side's own. Then whose figures the two shares are:
    *  the tool's starting figures where the side's copy holds the defaults, else the side's own; `door` (your plan only)
@@ -9582,7 +9582,7 @@ export const slots = {
    *  drawer reads 15 and 20 where this read 85 and 120, and a saved 0 read back as 100). `below` and `above` are those
    *  two shares as the boxes show them; every share here is a setting, printed at the box's grain (U11 round 1, C4). */
   probabilityRuleCeiling: (high: string, self: string, low: string, isDefault: boolean, door: boolean, below: string, above: string): string =>
-    `It never raises living spending above ${high}% of what ${self} spends. ${low}% and ${high}% are ${isDefault ? 'the tool’s starting figures' : `the figures ${self} holds`}${door ? `, set in Living expenses as ${below}% below and ${above}% above; you can change them there, under Profile → Expenses` : ''}.`,
+    `It never raises living spending above ${high}% of what ${self} spends. ${low}% and ${high}% are ${isDefault ? 'the tool’s starting figures' : `the figures ${self} holds`}${door ? `. They’re set in Living expenses as ${below}% below and ${above}% above. You can change them there, under Profile → Expenses` : ''}.`,
   /** Fact 1 (R13): the median over the futures with someone living at the named age. `ran` (the year after a run-out's
    *  U6, R7): how many of those had already run out by then, in the page's share words over every future
    *  (`drift.ranOutBy`), the figure's population note (insight 141); null where none had. Each such future counts at
@@ -9590,7 +9590,7 @@ export const slots = {
    *  share can only be lower" is false since U4. Under half of them only: from half on the median is no typical spending,
    *  and {@link probabilityRuleFactDriftRanOut} prints in its place. */
   probabilityRuleFactDrift: (when: string, share: string, self: string, futures: string, couple: boolean, ran: string | null = null): string =>
-    `${when.charAt(0).toUpperCase()}${when.slice(1)}, the typical future spends ${share} of what ${self} spends that year. That reads the futures with ${couple ? 'at least one of you' : 'you'} still living then (${futures}).${ran === null ? '' : ` In ${ran}, ${couple ? 'at least one of you is' : 'you are'} still living then and the money had already run out; each of those counts at what it spent that year.`}`,
+    `${when.charAt(0).toUpperCase()}${when.slice(1)}, the typical future spends ${share} of what ${self} spends that year. That reads the futures with ${couple ? 'at least one of you' : 'you'} still living then (${futures}).${ran === null ? '' : ` In ${ran}, ${couple ? 'at least one of you is' : 'you are'} still living then and the money had already run out. Each of those counts at what it spent that year.`}`,
   /** Fact 1 where half or more of the futures read at that age had already run out (U6, R7; fact 4's
    *  {@link probabilityRuleFactSurvivorRanOut} is its twin): a median over such a population is no typical spending (a
    *  capped paid share can sit above a funded one, and at exactly half the median averages the two), and printed as a
@@ -9598,7 +9598,7 @@ export const slots = {
    *  in the page's share words. `pointer`: fact 3 prints a figure of what such a year spends (a base of
    *  `afterRunOut`), so the sentence says where; false where fact 3 has none to point at. */
   probabilityRuleFactDriftRanOut: (when: string, futures: string, plural: boolean, ran: string, self: string, couple: boolean, pointer: boolean): string =>
-    `${when.charAt(0).toUpperCase()}${when.slice(1)}, ${futures} ${plural ? 'have' : 'has'} ${couple ? 'at least one of you' : 'you'} still living. In ${ran}, ${couple ? 'at least one of you is' : 'you are'} still living then and the money had already run out, so no typical share of what ${self} spends is given here.${pointer ? ` What such a year spends is under “${copy.probabilityRuleFactRunOutsLabel}”, below.` : ''}`,
+    `${when.charAt(0).toUpperCase()}${when.slice(1)}, ${futures} ${plural ? 'have' : 'has'} ${couple ? 'at least one of you' : 'you'} still living. In ${ran}, ${couple ? 'at least one of you is' : 'you are'} still living then and the money had already run out. So no typical share of what ${self} spends is given here.${pointer ? ` What such a year spends is under “${copy.probabilityRuleFactRunOutsLabel}”, below.` : ''}`,
   /** Fact 1 (and fact 4) where no such year falls inside the run. `whose`: a household of one's person; null for a couple,
    *  where the younger person has none (the engine then reads no one else's, and names whose only with a year:
    *  `drift.person`). */
@@ -9622,7 +9622,7 @@ export const slots = {
    *  its typical share, so the skipped raises show there; where it prints none the pointer led to nothing (the U8 walk's
    *  panel, [8], [12]) and only the first half stays. */
   probabilityRuleFactCuts: (futures: string, plural: boolean, couple: boolean, skip: boolean, shown: boolean): string =>
-    `${couple ? `Outside the year one of you is left on your own and the three years after (below), ${futures}` : `${futures.charAt(0).toUpperCase()}${futures.slice(1)}`} ${plural ? 'have' : 'has'} at least one of its cuts.${skip ? ` Years it skips the raise for inflation are not counted here${shown ? '; they show in the typical spending above' : ''}.` : ''}`,
+    `${futures.charAt(0).toUpperCase()}${futures.slice(1)} ${plural ? 'have' : 'has'} at least one of its cuts.${couple ? ' That leaves out the year one of you is left on your own and the three years after, counted below.' : ''}${skip ? ` Years it skips the raise for inflation are not counted here${shown ? '; they show in the typical spending above' : ''}.` : ''}`,
   /** Fact 2, Floor and Ceiling off a limit (pass 3b, the six-lens review's engine-facts S2): futures with a year that SPENT
    *  at one of its limits, read at the cent (`yearOnLimitFutures`), never its bound events, which fire where nothing is
    *  cuttable and the year spends at the plan. `met` (pass 3c, the 3b verification's sentences N4): the limits those years
@@ -9634,14 +9634,14 @@ export const slots = {
       ? `${subject} to its lower limit.`
       : met === 'essentials'
         ? `${subject} to ${essentials}.`
-        : `${subject} as far as it can cut: to its lower limit or to ${essentials}, whichever is higher.`
+        : `${subject} as far as it can cut. The most it can cut is to its lower limit or to ${essentials}, whichever is higher.`
   },
   /** Fact 3, and the caption's lead where the 1-in-10 pick ran out (the ran-out caption council, wf_8992970e-325).
    *  Never "still" (the second sitting, wf_bb695dec-cde: measured false, futures that last as entered can run out with
    *  the rule). `last` (U10's second read, C-O4): Floor and Ceiling's tie to the facts heading, as Guardrails' split
    *  carries it ({@link probabilityRuleFactRunOutsSplit}); null in the caption and where the heading prints no count. */
   probabilityRuleFactRunOuts: (futures: string, plural: boolean, rule: string, last: { readonly share: string; readonly heading: string } | null = null): string =>
-    `${futures.charAt(0).toUpperCase()}${futures.slice(1)} ${plural ? 'run' : 'runs'} out of money with ${rule}${last === null ? '' : `, so ${last.share} last: the heading’s ${last.heading}`}.`,
+    `${futures.charAt(0).toUpperCase()}${futures.slice(1)} ${plural ? 'run' : 'runs'} out of money with ${rule}${last === null ? '' : `. So ${last.share} last: the heading’s ${last.heading}`}.`,
   /** Fact 3's figure (the year after a run-out's U6, R9, in place of the run-out population council's stopgap "Once a
    *  future’s money is gone, it spends only what your other income pays."): {@link copy.probabilityRuleAfterRunOutHead},
    *  then one sentence per base the engine's block holds, in the parent plan's R9 two-base order (the two of you, then one
@@ -9659,7 +9659,7 @@ export const slots = {
     if (bases.length === 0) return ''
     const yearsShare = (s: RuleYearsShare): string => (s.kind === 'every' ? 'every one' : slots.probabilityRuleRunOutsPart(s.kind, s.n))
     const enteredOut = (s: RuleYearsShare, whole = ''): string =>
-      ` ${date === null ? 'Without' : `Stopping in ${date} without`} ${rule}, ${self}’s money has run out in ${yearsShare(s)} of those years too${whole}.`
+      ` ${date === null ? 'Without' : `Stopping in ${date} without`} ${rule}, ${self}’s money has run out in ${yearsShare(s)} of those years too.${whole}`
     // Every year of both bases: said once, after the second.
     const everyYear = bases.length > 1 && bases.every((b) => b.enteredOut?.kind === 'every')
     const one = (b: RuleAfterRunOutWords): string => {
@@ -9672,14 +9672,14 @@ export const slots = {
           ? ''
           : b.nothing.kind === 'every'
             ? ' Every one of those years leaves nothing for living.'
-            : ` ${b.nothing.futures.charAt(0).toUpperCase()}${b.nothing.futures.slice(1)} ${b.nothing.plural ? 'have' : 'has'} at least one such year that leaves nothing for living (${yearsShare(b.nothing)} of all such years).`
+            : ` ${b.nothing.futures.charAt(0).toUpperCase()}${b.nothing.futures.slice(1)} ${b.nothing.plural ? 'have' : 'has'} at least one such year that leaves nothing for living. That’s ${yearsShare(b.nothing)} of all such years.`
       // The dollars before the words they measure (the U8 review): after them, "not counting your out-of-pocket medical
       // ($29,100)" read as the medical bill.
-      const under = b.under === null ? '' : `, under ${b.under.low === b.under.high ? `$${b.under.low}` : `$${b.under.low} to $${b.under.high} depending on the year`}, ${b.under.essentials}`
-      return `${who} a year ${spends}${under}, where ${self} has about $${b.plan}${whose}; ${b.futures} ${b.plural ? 'have' : 'has'} such a year.${out}${part}`
+      const under = b.under === null ? '' : `. That’s under ${b.under.low === b.under.high ? `$${b.under.low}` : `$${b.under.low} to $${b.under.high} depending on the year`}, ${b.under.essentials}`
+      return `${who} a year ${spends}${under}. ${upperFirst(self)} has about $${b.plan}${whose}. ${upperFirst(b.futures)} ${b.plural ? 'have' : 'has'} such a year.${out}${part}`
     }
     const head = medicalBlank ? copy.probabilityRuleAfterRunOutHeadMedicalBlank : copy.probabilityRuleAfterRunOutHead
-    return `${head} ${bases.map(one).join(' ')}${everyYear ? enteredOut({ kind: 'every', n: undefined }, ', whether you are both living or one of you is on your own') : ''}`
+    return `${head} ${bases.map(one).join(' ')}${everyYear ? enteredOut({ kind: 'every', n: undefined }, ' That’s so whether you are both living or one of you is on your own.') : ''}`
   },
   /** Fact 3's two counts after its after-run-out line (the second sitting, wf_bb695dec-cde, items 1b and 1c): the futures
    *  that last as entered and run out with the rule (`SpendingRuleFacts.lostFutures`), then the futures that run out as
@@ -9691,14 +9691,14 @@ export const slots = {
    *  [13], [21]): the divisor is every future, so "about 31 in 100 futures that last on your plan … run out with it"
    *  named the wrong group (the share of those that last was 44). */
   probabilityRuleLost: (futures: string, rule: string, self: string, cause: boolean, date: number | null): string =>
-    `${date === null ? 'In' : `Stopping in ${date}, in`} ${futures}${date === null ? ',' : ''} ${self} lasts without ${rule} and runs out of money with it${cause ? `, after it raised spending above what ${self} spends` : ''}.`,
+    `${date === null ? 'In' : `Stopping in ${date}, in`} ${futures}${date === null ? ',' : ''} ${self} lasts without ${rule} and runs out of money with it.${cause ? ` That’s after it raised spending above what ${self} spends.` : ''}`,
   /** The saved futures' sentence ({@link probabilityRuleLost}'s mirror). `cause`, only where every saved future spent under
    *  the plan in a year (`savedBelowPlan`) and the count is not none, by what can put a year under the plan on THIS side
    *  (the chair's call after the replay, 2026-12-14): `cut` where only a cut can (Floor and Ceiling, or Guardrails with
    *  its skip off); `cut-or-skip` where a skipped raise for inflation can too (Guardrails with the skip on: on
    *  `budgetguardrails` 183 of its 424 saved futures went under the plan through skips alone, with no cut). */
   probabilityRuleSaved: (futures: string, rule: string, self: string, cause: 'cut' | 'cut-or-skip' | null, date: number | null): string =>
-    `${date === null ? 'In' : `Stopping in ${date}, in`} ${futures}${date === null ? ',' : ''} ${self} runs out of money without ${rule} and lasts with it${cause === 'cut' ? `, after it cut spending below what ${self} spends` : cause === 'cut-or-skip' ? `, after a cut or a skipped raise took spending below what ${self} spends` : ''}.`,
+    `${date === null ? 'In' : `Stopping in ${date}, in`} ${futures}${date === null ? ',' : ''} ${self} runs out of money without ${rule} and lasts with it.${cause === 'cut' ? ` That’s after it cut spending below what ${self} spends.` : cause === 'cut-or-skip' ? ` That’s after a cut or a skipped raise took spending below what ${self} spends.` : ''}`,
   /** The steady-market half of the rails' carry, moved into fact 3 as its closing sentence wherever the side's caption
    *  leads with a run-out count and closes on {@link copy.probabilityRuleReactsShort} (the ran-out caption council: next to
    *  a run-out count the clause read as this plan's cause). */
@@ -9716,7 +9716,7 @@ export const slots = {
    *  Caddie's re-read): readers added fact 2's count to this one and read the caption's every-cut count as a bug, so it
    *  says a future can sit in both. */
   probabilityRuleFactSurvivorCuts: (futures: string, plural: boolean): string =>
-    `${futures.charAt(0).toUpperCase()}${futures.slice(1)} ${plural ? 'have' : 'has'} a cut in the year one of you is left on your own or in the three years after. Those cuts are counted here, not in the cuts above; a future can have both kinds.`,
+    `${futures.charAt(0).toUpperCase()}${futures.slice(1)} ${plural ? 'have' : 'has'} a cut in the year one of you is left on your own or in the three years after. Those cuts are counted here, not in the cuts above. A future can have both kinds.`,
   /** Fact 4, Guardrails, a couple (the plan's U7 step 8): after a first death with spending above the plan, the rule can
    *  cut in a year the markets did not fall, so "it reacts to the markets" never reads as every cut being the markets'.
    *  "In a year the markets did not fall", never "on a steady market" (U10's walk, C-W4: that named the steady FUTURE
@@ -9724,7 +9724,7 @@ export const slots = {
    *  multiplier as it stands and the steady savings to the year's opening; the steady path then steps on the entered
    *  pass's dollars, so spending above the plan draws savings below it with no fall in the markets. */
   probabilityRuleFactSurvivorSteady: (self: string): string =>
-    `After one of you is left on your own, it can also cut in a year the markets did not fall, where spending had risen above what ${self} spends.`,
+    `After one of you is left on your own, it can also cut in a year the markets did not fall. That’s where spending had risen above what ${self} spends.`,
   /** Fact 4, Floor and Ceiling: the survivor years' typical spending against the side's own, with how many futures. `ran`
    *  (U11 round 2, item P1): how many of those had already run out by then, in the page's share words over every future
    *  (`survivorDrift.ranOutBy`); null where none had, which keeps the first two sentences alone. Each such future sits in
@@ -9732,25 +9732,25 @@ export const slots = {
    *  U6, R7: "counts at what it last spent … the true share can only be lower" is false since U4). Under half of them
    *  only: from half on {@link probabilityRuleFactSurvivorRanOut} prints in its place. */
   probabilityRuleFactSurvivorDrift: (when: string, share: string, self: string, futures: string, ran: string | null = null): string =>
-    `${when.charAt(0).toUpperCase()}${when.slice(1)}, the typical future with one of you on your own spends ${share} of what ${self} has for one person that year. That reads the futures with one of you on your own then (${futures}).${ran === null ? '' : ` In ${ran}, one of you is on your own and the money had already run out by then; each of those counts at what it spent that year.`}`,
+    `${when.charAt(0).toUpperCase()}${when.slice(1)}, the typical future with one of you on your own spends ${share} of what ${self} has for one person that year. That reads the futures with one of you on your own then (${futures}).${ran === null ? '' : ` In ${ran}, one of you is on your own and the money had already run out by then. Each of those counts at what it spent that year.`}`,
   /** Fact 4 where half or more of the futures with one of you on your own had already run out by then (U11 round 2, item
    *  P1, the chair's words): a median over such a population is no typical spending (fact 1's
    *  {@link probabilityRuleFactDriftRanOut} says why), so no share is given. Both counts are of every future, in the
    *  page's share words. The old stopgap clause left with U6 (R9); `pointer` sends the reader up to fact 3's figure of
    *  what such a year spends, where fact 3 prints one. */
   probabilityRuleFactSurvivorRanOut: (when: string, futures: string, plural: boolean, ran: string, self: string, pointer = false): string =>
-    `${when.charAt(0).toUpperCase()}${when.slice(1)}, ${futures} ${plural ? 'have' : 'has'} one of you on your own. In ${ran}, one of you is on your own and the money has already run out by then, so no typical share of what ${self} has for one person is given here.${pointer ? ` What such a year spends is under “${copy.probabilityRuleFactRunOutsLabel}”, above.` : ''}`,
+    `${when.charAt(0).toUpperCase()}${when.slice(1)}, ${futures} ${plural ? 'have' : 'has'} one of you on your own. In ${ran}, one of you is on your own and the money has already run out by then. So no typical share of what ${self} has for one person is given here.${pointer ? ` What such a year spends is under “${copy.probabilityRuleFactRunOutsLabel}”, above.` : ''}`,
   probabilityRuleFactSurvivorNone: (when: string): string => `Not read: no future in this run has one of you on your own ${when}.`,
   /** Fact 4's three dollar figures (the Honesty Hawk's condition on R5e's bounds): plan figures, exact to the dollar (a
    *  rounded limit could print above itself, the calm direction), never a fixed share of the couple's spending. */
   probabilityRuleFactSurvivorLimit: (lowest: string, alone: string, both: string, self: string): string =>
-    `The lowest it can take living spending then, for one of you on your own, is $${lowest} a year, where ${self} has $${alone} for one of you and $${both} for the two of you.`,
+    `The lowest it can take living spending then, for one of you on your own, is $${lowest} a year. ${upperFirst(self)} has $${alone} for one of you and $${both} for the two of you.`,
   /** The survivor share named as B9's default for the costs that step down, and only as that (never the survivor's share
    *  of the couple's spending, which a budget moves). `isDefault`: the plan holds B9's figure. */
   probabilityRuleFactSurvivorShare: (share: string, defaultShare: string, isDefault: boolean, self: string): string =>
     isDefault
-      ? `When one of you is on your own, the costs that step down in ${self} fall to ${share} of what the two of you spend on them. ${share} is the tool’s starting figure; you can change it in Living expenses, under Profile → Expenses.`
-      : `When one of you is on your own, the costs that step down in ${self} fall to ${share} of what the two of you spend on them. The tool starts it at ${defaultShare}; you can change it in Living expenses, under Profile → Expenses.`,
+      ? `When one of you is on your own, some costs in ${self} step down. They fall to ${share} of what the two of you spend on them. ${share} is the tool’s starting figure; you can change it in Living expenses, under Profile → Expenses.`
+      : `When one of you is on your own, some costs in ${self} step down. They fall to ${share} of what the two of you spend on them. The tool starts it at ${defaultShare}; you can change it in Living expenses, under Profile → Expenses.`,
   /** A side of the pair whose style was not worked out, and where its reason is. */
   probabilityRuleUnreadUnder: (rule: string, side: string): string => `The reading with ${rule} under ${side} is not worked out; its row says why.`,
   /** The one polite announcement when a side's rule reading lands (the Shell's status region): the side, while someone works
@@ -10207,18 +10207,18 @@ export const slots = {
               : 'A share far above it can make a raise from the first year.'
           : open.cut && open.raise
             ? first.move === 'none'
-              ? `At ${rate}%, the first year’s check makes no cut or raise; on your plan a cut can come in the first year only at a share under about ${first.cutBelow}%, and a raise only at one over about ${first.raiseAbove}%.`
+              ? `At ${rate}%, the first year’s check makes no cut or raise. On your plan, a first-year cut needs a share under about ${first.cutBelow}%. A first-year raise needs one over about ${first.raiseAbove}%.`
               : first.move === 'cut'
-                ? `At ${rate}%, the first year’s check can make a cut: on your plan a share under about ${first.cutBelow}% can, and one over about ${first.raiseAbove}% can make a raise.`
-                : `At ${rate}%, the first year’s check can make a raise: on your plan a share over about ${first.raiseAbove}% can, and one under about ${first.cutBelow}% can make a cut.`
+                ? `At ${rate}%, the first year’s check can make a cut. On your plan, a share under about ${first.cutBelow}% can do that. One over about ${first.raiseAbove}% can make a raise.`
+                : `At ${rate}%, the first year’s check can make a raise. On your plan, a share over about ${first.raiseAbove}% can do that. One under about ${first.cutBelow}% can make a cut.`
             : open.cut
               ? first.move === 'cut'
                 ? `At ${rate}%, the first year’s check can make a cut: on your plan a share under about ${first.cutBelow}% can.`
-                : `At ${rate}%, the first year’s check makes no cut; on your plan a cut can come in the first year only at a share under about ${first.cutBelow}%.`
+                : `At ${rate}%, the first year’s check makes no cut. On your plan, a first-year cut needs a share under about ${first.cutBelow}%.`
               : first.move === 'raise'
                 ? `At ${rate}%, the first year’s check can make a raise: on your plan a share over about ${first.raiseAbove}% can.`
-                : `At ${rate}%, the first year’s check makes no raise; on your plan a raise can come in the first year only at a share over about ${first.raiseAbove}%.`
-    return `The rule starts from a share of your savings you chose: ${rate}%.${planNow === null ? '' : ` This year your plan draws about ${planNow}%.`} A share above what your plan draws means fewer cuts and earlier raises, and fewer futures that last; a share below it means cuts sooner, in any market.${firstYear === null ? '' : ` ${firstYear}`} ${upperFirst(GUARDRAILS_READS_ROW)} says how.`
+                : `At ${rate}%, the first year’s check makes no raise. On your plan, a first-year raise needs a share over about ${first.raiseAbove}%.`
+    return `The rule starts from a share of your savings you chose: ${rate}%.${planNow === null ? '' : ` This year your plan draws about ${planNow}%.`} A share above what your plan draws means fewer cuts and earlier raises, and fewer futures that last. A share below it means cuts sooner, in any market.${firstYear === null ? '' : ` ${firstYear}`} ${upperFirst(GUARDRAILS_READS_ROW)} says how.`
   },
   /** 1.3, the start worked out on a plan already retired (U10's second read, A-W1): this year's own share where the shell's
    *  run has it (`steadyStats`' first retired year, the Living drawer's own figure), as the typed form prints it. */
@@ -11009,16 +11009,16 @@ export const slots = {
    *  that year's dollars, so it does not keep up with prices either (the 2026-12-10 Caddie walk: beside rows that quote
    *  returns "after inflation", a bare "earn nothing more" read as the milder shock the engine rejected). */
   stressBaseDropNow: (stocks: string, savings: string, pct: number, falls: string): string =>
-    `About $${stocks} of the $${savings} in your invested accounts is in stocks. A ${pct}% drop in stocks takes about $${falls}, and stocks earn nothing more that year, not even enough to keep up with prices.`,
+    `About $${stocks} of the $${savings} in your invested accounts is in stocks. A ${pct}% drop in stocks takes about $${falls}. Stocks then earn nothing more that year, not even enough to keep up with prices.`,
   /** A drop in the stop year, on the plan's own middle-future savings for that year (the answer's fan; the review: sized
    *  on today's stocks it read low on a plan still adding to its savings, and matched Market drop now's dollars). */
   stressBaseDropAtRetirementMiddle: (stocks: string, pct: number, falls: string): string =>
-    `In the middle future your stocks are worth about $${stocks} that year, in today’s dollars. A ${pct}% drop takes about $${falls}, and stocks earn nothing more that year, not even enough to keep up with prices.`,
+    `In the middle future your stocks are worth about $${stocks} that year, in today’s dollars. A ${pct}% drop takes about $${falls}. Stocks then earn nothing more that year, not even enough to keep up with prices.`,
   /** The same where the answer drew no middle future for the stop year: what the stocks are worth then depends on the
    *  markets until then (D7's "nobody can know"), so the dollars are the plan's opening ones, said as that (never "you
    *  hold now": a plan reopened in a later year opens on the balances as entered). */
   stressBaseDropAtRetirement: (stocks: string, pct: number, falls: string): string =>
-    `Nobody can know what your stocks will be worth that year. On the stocks your plan starts with, about $${stocks}, a ${pct}% drop would take about $${falls}, and stocks would earn nothing more that year, not even enough to keep up with prices.`,
+    `Nobody can know what your stocks will be worth that year. On the stocks your plan starts with, about $${stocks}, a ${pct}% drop would take about $${falls}. Stocks would then earn nothing more that year, not even enough to keep up with prices.`,
   /** Higher taxes: RightCapital's own worked example, at the slider's size. The stopgap while the plan's yearly rows are
    *  still on their way, and for a plan whose first year charges no tax. */
   stressBaseTaxes: (pct: number, after: string): string => `${pct}% higher turns each $1,000 of tax into $${after}.`,
@@ -11064,21 +11064,21 @@ export const slots = {
   /** R9's line for a longer life (`src/intake/stress.ts`' docblock: only a couple's can rise, so "both of you" holds for every
    *  plan that reaches it). A fixed sentence, never a reason read off this plan. */
   stressAboveCoupleYears: (names: readonly string[], plan: BaselinePlan = null): string =>
-    `${andList(names)} ${names.length === 1 ? 'reads' : 'read'} above ${baselineName(plan)}: when both of you live longer, more of the years are lived as a couple, with two Social Security checks and joint tax brackets, which can cost your savings less than years alone.`,
+    `${andList(names)} ${names.length === 1 ? 'reads' : 'read'} above ${baselineName(plan)}. When both of you live longer, more years are lived as a couple. Those years have two Social Security checks and joint tax brackets, and can cost your savings less than years alone.`,
   /** The engine-stresses plan's R9: why the Social Security bar can stand above Baseline (`src/intake/stress.ts`' docblock).
    *  A fixed sentence, never a reason read off this plan; `names` is only ever Social Security. */
   stressAboveSocialSecurity: (names: readonly string[], plan: BaselinePlan = null): string =>
-    `${andList(names)} ${names.length === 1 ? 'reads' : 'read'} above ${baselineName(plan)}: less income can drop under the marketplace discount’s limit or a step of Medicare’s income surcharge, saving more than the benefit lost.`,
+    `${andList(names)} ${names.length === 1 ? 'reads' : 'read'} above ${baselineName(plan)}. Less income can drop under the marketplace discount’s limit or a step of Medicare’s income surcharge. That can save more than the benefit lost.`,
   /** R9's one line for every stress that shrinks the savings (lower returns, the market drops, higher taxes; `src/intake/stress.ts`'
    *  docblock: smaller savings pay smaller required withdrawals and less investment income), naming each bar above
    *  Baseline for that reason. A fixed sentence, never a reason read off this plan. */
   stressAboveSmallerSavings: (names: readonly string[], plan: BaselinePlan = null): string =>
-    `${andList(names)} ${names.length === 1 ? 'reads' : 'read'} above ${baselineName(plan)}: smaller savings mean smaller required withdrawals and investment income, and less income can drop under the marketplace discount’s limit or a step of Medicare’s income surcharge.`,
+    `${andList(names)} ${names.length === 1 ? 'reads' : 'read'} above ${baselineName(plan)}. Smaller savings mean smaller required withdrawals and investment income. Less income can drop under the marketplace discount’s limit or a step of Medicare’s income surcharge.`,
   /** R9's line for higher inflation (`src/intake/stress.ts`' docblock: a cost fixed in dollars shrinks in today's dollars, and
    *  smaller savings and a pension losing value faster mean less income). A fixed sentence, never a reason read off this
    *  plan; `names` is only ever Higher inflation. */
   stressAboveFixedDollars: (names: readonly string[], plan: BaselinePlan = null): string =>
-    `${andList(names)} ${names.length === 1 ? 'reads' : 'read'} above ${baselineName(plan)}: a cost fixed in dollars, like a payment that stays the same amount, costs less in today’s dollars when prices rise faster, and less income can drop under the marketplace discount’s limit or a step of Medicare’s income surcharge.`,
+    `${andList(names)} ${names.length === 1 ? 'reads' : 'read'} above ${baselineName(plan)}. A cost fixed in dollars, like a loan payment, costs less in today’s dollars when prices rise faster. Less income can also drop under the marketplace discount’s limit or a step of Medicare’s income surcharge.`,
   /** A market drop on a run holding no stocks: no entered savings, a $0 total, or every account in bonds and cash (the
    *  run's stock share is 0 in each), so the drop has nothing to act on. */
   stressRefusedNoStocks: (name: string): string => `${name}: your plan holds no stocks, so there is nothing to drop.`,
@@ -11328,7 +11328,7 @@ export const slots = {
     // U10's small read, L-H1 fork (a): a one-figure couple whose medical card is blank (Settings' 1.6 says the same).
     if (!budget)
       return couple
-        ? `${copy.spendStyleEssentialsHold} Once one of you is on your own, that amount steps down the way the rest of your spending does.${medicalBlank ? ` ${MEDICAL_CARD_BLANK}` : ''}${runOut}`
+        ? `${copy.spendStyleEssentialsHold} Once one of you is on your own, that amount steps down as the rest of your spending does.${medicalBlank ? ` ${MEDICAL_CARD_BLANK}` : ''}${runOut}`
         : `${copy.spendStyleEssentialsHold}${runOut}`
     const lead = essentials === null ? copy.spendStyleEssentialsBudget : `A cut never asks you to spend less than the lines you marked essential: $${essentials} a year.`
     return `${lead}${couple && stepsDown ? ` ${ESSENTIALS_STEP_DOWN}` : ''}${runOut}`
@@ -11366,8 +11366,8 @@ export const slots = {
     now: { readonly percent: string; readonly above: boolean } | null = null,
   ): string =>
     trigger === null
-      ? 'A raise also waits until the share of your savings you draw in a year is that same percent below where it started.'
-      : `A raise also waits until the share of your savings you draw in a year is ${trigger}% below where it started${
+      ? 'A raise also waits on the share of your savings you draw in a year. It has to be that same percent below where it started.'
+      : `A raise also waits on the share of your savings you draw in a year. It has to be ${trigger}% below where it started${
           start === null ? '.' : `: under ${aboutIf(start.lineAbout)}${start.line}%, when it starts at ${aboutIf(start.startAbout)}${start.percent}%.`
         }${now === null ? '' : ` This year your plan draws about ${now.percent}%, ${now.above ? 'above' : 'under'} that line.`}`,
   /** Under each trigger box, its multiple (U10's walk, A-W1, Settings' own words): the cut needs the spending share MORE
@@ -11451,7 +11451,7 @@ export const slots = {
     const head = `That’s ${aboutIf(r.about)}$${r.low} a ${r.period}${both}`
     if (s === null) return `${head}.`
     return s.above
-      ? `${head}. The amount that has to hold, $${s.dollars} a ${r.period}, is more, so the rule never asks you to spend less than that.`
+      ? `${head}. The amount that has to hold is more: $${s.dollars} a ${r.period}. So the rule never asks you to spend less than that.`
       : `${head}, above the $${s.dollars} that has to hold, so this limit is what stops a cut.`
   },
   /** The hold question's label, in the period the spending figure is typed in (KTD13). */
@@ -11464,7 +11464,7 @@ export const slots = {
    *  larger of the hold and the medical (`src/engine/simulate.ts`), and `ruleDelta` takes no more than those. */
   spendStyleHoldHelp: (medicalYear: string | null, medicalMonth: string | null): string => {
     const medical = medicalYear === null ? 'any out-of-pocket medical' : `your out-of-pocket medical, $${medicalYear} a year${medicalMonth === null ? '' : ` ($${medicalMonth} a month)`}`
-    return `This is the part of your spending that isn’t yours to cut: what you could not go without (housing, food and other bills you can’t skip), ${medical}, and any health premium or tax your spending figure already holds. A raise lifts a premium or tax inside your figure too. A blank isn’t $0: a style isn’t saved without this figure.`
+    return `This is the part of your spending that isn’t yours to cut. It’s what you could not go without: housing, food and other bills you can’t skip. It includes ${medical}, and any health premium or tax your spending figure already holds. A raise lifts a premium or tax inside your figure too. A blank isn’t $0: a style isn’t saved without this figure.`
   },
   errSpendStyleHoldAbove: (spending: string, period: 'month' | 'year'): string =>
     `That’s more than your spending, $${spending} a ${period}. What has to hold can be all of it, but no more.`,
@@ -11478,7 +11478,7 @@ export const slots = {
    *  figure, where a style needs how much has to hold; the worksheet face has no hold box (its period is the escape's
    *  "Each year", never the box's), so the Save is refused under the lines and names the two ways on. */
   errSpendStyleEscapeNoHold: (rule: string): string =>
-    `With every line gone, your plan goes back to one spending figure, and ${rule} isn’t saved without how much of that spending has to hold. Choose One figure above to answer it, or add a line.`,
+    `With every line gone, your plan goes back to one spending figure. Saving ${rule} needs how much of that spending has to hold. Choose One figure above to answer it, or add a line.`,
   // Act 6 · RC15, Profile → Blueprint.
   bpAge: (age: number): string => `Age ${age}`,
   bpAgeOf: (label: string, age: number): string => `${label} ${age}`,

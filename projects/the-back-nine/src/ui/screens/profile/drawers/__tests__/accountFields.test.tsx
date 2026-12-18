@@ -659,7 +659,7 @@ describe('the 1099 form in the account drawer (the yearly yield build’s U5)', 
     const balanceHelp = within(dialog).getByText(slots.yieldFormBalanceHelp(Y - 1))
     expect(within(dialog).getByLabelText(label('decemberBalance')).getAttribute('aria-describedby') ?? '').toContain(balanceHelp.id)
     expect(slots.yieldFormBalanceHelp(2025)).toBe(
-      'From your December 2025 statement; the 1099 forms don’t show it. The tool divides each box above by it to get a yearly rate, then applies that rate to this account’s balance each year.',
+      'From your December 2025 statement; the 1099 forms don’t show it. The tool divides each box above by it to get a yearly rate. It then applies that rate to this account’s balance each year.',
     )
   })
 
@@ -799,7 +799,7 @@ describe('the drawer’s dollar sentence', () => {
       slots.accountYieldEstimate({ balance: '900,000', amount: hundreds(900_000 * rate), rate: formatPercent(rate), mix: { stock: '60', bond: '35', cash: '5' }, own: true, date: DATE }),
     )
     expect(sentenceOf()).toContain('the same as this account’s own mix')
-    expect(sentenceOf()).toMatch(/It can be off either way: low if .* high if /)
+    expect(sentenceOf()).toMatch(/It can be off either way\. It reads low if .* It reads high if /)
     // The shipped table (2026-12-01) puts it near R22's measured $20,724 for this mix (a sanity bound, not the pin).
     expect(900_000 * rate).toBeGreaterThan(15_000)
     expect(900_000 * rate).toBeLessThan(30_000)
@@ -815,8 +815,8 @@ describe('the drawer’s dollar sentence', () => {
     expect(words).toBe(
       slots.accountYieldEstimate({ balance: '900,000', amount: hundreds(900_000 * rate), rate: formatPercent(rate), mix: { stock: '60', bond: '40', cash: '0' }, own: false, date: DATE }),
     )
-    expect(words).toContain('about 60% stocks, 40% bonds and 0% cash, not this account’s own mix')
-    expect(words).toContain('low for an account holding foreign-stock funds, funds that pay out gains, or more of your bonds and cash than your other accounts do; high for one holding less of them')
+    expect(words).toContain('not this account’s own mix. That mix is about 60% stocks, 40% bonds and 0% cash.')
+    expect(words).toContain('It reads low for an account holding foreign-stock funds, funds that pay out gains, or more bonds and cash than your other accounts. It reads high for one holding less of them')
   })
 
   it('on the household’s own forms (M11): what was paid, each part above $0, box 1b inside 1a, the December balance and the scaling (AE4: 2.725% × $480,000 = $13,080)', () => {
@@ -861,15 +861,15 @@ describe('the drawer’s dollar sentence', () => {
     expect(words).toBe(slots.accountYieldPartialSaved(2025, '13,100', hundreds(480_000 * rate535)))
     expect(words).not.toMatch(/stays on the estimate|plan uses the estimate/)
     expect(slots.accountYieldPartialSaved(2025, '25,100', '20,400')).toBe(
-      'Until every box is filled in and saved, the plan keeps your saved 2025 forms: about $25,100 a year at today’s balance. With every box left blank, it would use the estimate instead: about $20,400 a year.',
+      'Until every box is filled in and saved, the plan keeps your saved 2025 forms. They come to about $25,100 a year at today’s balance. With every box left blank, it would use the estimate instead: about $20,400 a year.',
     )
-    expect(slots.accountYieldPartialEstimate('20,400')).toBe('Until every box is filled in and saved, this account stays on the estimate: about $20,400 a year at today’s balance.')
+    expect(slots.accountYieldPartialEstimate('20,400')).toBe('Until every box is filled in and saved, this account stays on the estimate. That’s about $20,400 a year at today’s balance.')
   })
 
   it('M12 in the drawer: the figure stays on screen through the refused Save', () => {
     const r = renderDrawer({ kind: 'account', index: 0, facet: 'holdings' }, typedAt61)
     type(within(r.dialog).getByLabelText(plain(yieldBoxLabel('interest', 2025))), '')
-    expect(sentenceOf()).toMatch(/^Until every box is filled in and saved, the plan keeps your saved 2025 forms: about \$13,100 a year/)
+    expect(sentenceOf()).toMatch(/^Until every box is filled in and saved, the plan keeps your saved 2025 forms\. They come to about \$13,100 a year/)
     fireEvent.click(within(r.dialog).getByRole('button', { name: copy.profileDrawerSave }))
     expect(within(r.dialog).getByRole('alert')).toHaveTextContent(copy.errYieldFormBoxBlank)
     expect(sentenceOf()).toMatch(/^Until every box is filled in and saved, the plan keeps your saved 2025 forms/)

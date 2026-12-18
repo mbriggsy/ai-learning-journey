@@ -187,9 +187,9 @@ describe('the W question — the quote, the gate and "yes" (KTD3, KTD5)', () => 
     const group = fork()
     const words = forkWords()
     expect(words).toHaveTextContent('The tool has added no health premium to that $84,000, and none of the other costs in the “Count everything” list above.')
-    expect(words).toHaveTextContent('are usually missing from a spending figure: one taken from pay never reaches your bank account, and the spending question asks you to leave out one you pay yourself.')
+    expect(words).toHaveTextContent('are usually missing from a spending figure. One taken from pay never reaches your bank account. The spending question asks you to leave out one you pay yourself.')
     // The act names no figure to add to and no unit of its own (a premium named by the month was added once to a yearly figure).
-    expect(words).toHaveTextContent(`choose “${copy.workingCostDifferent}” and enter one figure for all of it: what you spend plus what those cost, both by the month or both by the year.`)
+    expect(words).toHaveTextContent(`choose “${copy.workingCostDifferent}”. Then enter one figure for all of it: what you spend plus what those cost, both by the month or both by the year.`)
     expect(words.textContent).not.toMatch(/enter \$/)
     expect(words).toHaveTextContent(`Choose “${copy.workingCostYes}” only if $84,000 a year already covers all of it.`)
     expect(group).toHaveAccessibleDescription(expect.stringContaining(words.textContent ?? '§'))
@@ -213,7 +213,7 @@ describe('the W question — the quote, the gate and "yes" (KTD3, KTD5)', () => 
     expect(words).toHaveTextContent('The tool has added no health premium to that $74,000, and none of the other costs in the “Count everything” list above.')
     // Since 2026-12-10 the budget's leave-out list asks for the under-65 premium to be left out, so the budget arm gives
     // that second reason too, naming the list by where it sits and never a spending question a budget household was not asked.
-    expect(words).toHaveTextContent('are usually missing from a budget: one taken from pay never reaches your bank account, and the list above your budget’s lines asks you to leave out one you pay yourself. The tool counts them in a working year only if this figure holds them.')
+    expect(words).toHaveTextContent('are usually missing from a budget. One taken from pay never reaches your bank account. The list above your budget’s lines asks you to leave out one you pay yourself. The tool counts them in a working year only if this figure holds them.')
     expect(words.textContent).not.toMatch(/nothing added|spending question/)
   })
 
@@ -344,10 +344,10 @@ describe('the W question — the quote, the gate and "yes" (KTD3, KTD5)', () => 
     expect(copy.spendHelp).toContain('keep that bill inside this figure')
     expect(copy.budgetKeepInStateUnpriced).toContain('give that bill a line here')
     const sentence = copy.workingCostHelpStateUnpriced
-    expect(sentence).toContain('If you counted a state tax bill in your spending, that bill is for the years after work stops: it doesn’t cover the tax on pay, which this figure still needs.')
+    expect(sentence).toContain('If you counted a state tax bill in your spending, that bill is for the years after work stops. It doesn’t cover the tax on pay, which this figure still needs.')
     // The bill stays in, with its lean named. Taking it out is the rosy side four ways (the docblock on the key), so no
     // wording of that act may come back.
-    expect(sentence).toContain('With that bill left in this figure too, a working year can count some state tax twice, which leans the answer cautious.')
+    expect(sentence).toContain('With that bill left in this figure too, a working year can count some state tax twice. That leans the answer cautious.')
     expect(sentence).not.toMatch(/\b(leave|take|took|taking|drop|remove|subtract)\b[^.]*\b(bill|line)\b[^.]*\bout\b|\bless that bill\b|\bminus\b/i)
     // One sentence for both faces of the spending answer, drawn once in each household's drawer.
     for (const d of [{ ...dateNoW(), retirementState: 'elsewhere' as const }, { ...DEV_SEEDS.datesplit, retirementState: 'elsewhere' as const }]) {
@@ -883,7 +883,7 @@ describe('the W question — Keep’s condition, and a typed figure below today�
     openW(DEV_SEEDS.datesavedstale)
     const keep = screen.getByRole('button', { name: 'Keep $84,000 a year' })
     const condition =
-      'If you pay none of the costs listed below besides what you spend, choose “Yes, that’s about right”. Choose “Keep $84,000 a year” only if you pay some of them and they come to $6,000 a year or less on top of your $78,000 of spending.'
+      'If you pay none of the costs listed below besides what you spend, choose “Yes, that’s about right”. Choose “Keep $84,000 a year” only if you pay some of them, and they come to $6,000 a year or less. That’s on top of your $78,000 of spending.'
     expect(keep).toHaveAccessibleDescription(condition)
     const conditionEl = screen.getByText(condition)
     expect(conditionEl.compareDocumentPosition(keep) & Node.DOCUMENT_POSITION_FOLLOWING, 'the condition comes first').toBeTruthy()

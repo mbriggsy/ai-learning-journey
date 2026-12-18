@@ -220,7 +220,7 @@ describe('the read-back (R11)', () => {
     expect(dialog.querySelector('[data-home-sale-state]')).toBeNull()
     cleanup()
     dialog = open(profileStore(withItems(HOMESALE, [sale({ mainHome: false })])).model, { kind: 'home-sale', index: 0 })
-    expect(texts(dialog, '[data-home-sale-gain]')[1]).toMatch(/^It wasn’t your main home, so none of the gain is left out of tax: about \$[\d,]+ is taxed as a long-term capital gain in \d{4}, about \$[\d,]+ in today’s dollars\.$/)
+    expect(texts(dialog, '[data-home-sale-gain]')[1]).toMatch(/^It wasn’t your main home, so none of the gain is left out of tax\. About \$[\d,]+ is taxed as a long-term capital gain in \d{4}, about \$[\d,]+ in today’s dollars\.$/)
     expect(dialog.querySelector('[data-home-sale-state]'), 'a taxed gain names the state').not.toBeNull()
   })
 
@@ -392,7 +392,7 @@ describe('a loan on the plan (b9-56, the loan half’s review): the payoff is co
     const words = homeSaleLoanWords(MORTGAGE, Y + 4)
     expect(words.keptHelp).toBe(slots.homeSaleKeptHelpLoans(['Mortgage'], ['Mortgage'], Y + 4))
     expect(words.keptHelp).toBe(
-      `What’s left after buying the next home, before any income tax on the sale. Don’t take off “Mortgage”, entered on Net Worth: if it’s on this home, set its early payoff year there to ${Y + 4}, and it’s paid once that year, from that year’s income first and then your savings, before the sale’s money arrives at the year’s end. Take off any other loan on it. $0 if nothing is left.`,
+      `What’s left after buying the next home, before any income tax on the sale. Don’t take off “Mortgage”, entered on Net Worth. If it’s on this home, set its early payoff year there to ${Y + 4}. It’s then paid once that year, from that year’s income first and then your savings. That comes before the sale’s money arrives at the year’s end. Take off any other loan on it. $0 if nothing is left.`,
     )
     expect(words.loans).toEqual([slots.homeSaleLoanRunsPast('Mortgage', Y + 4)])
     expect(homeSaleLoanWords(MORTGAGE, Y + 28).loans, 'its last year, Y + 29, is after a Y + 28 sale').toHaveLength(1)
@@ -410,9 +410,9 @@ describe('a loan on the plan (b9-56, the loan half’s review): the payoff is co
     expect(slots.homeSaleKeptHelpLoans(['Mortgage'], ['Mortgage'], null)).toContain('to the year it closes')
     // Two loans, the car loan ending before Y + 4: both named not to take off, only the mortgage told the sale year.
     const two: ScenarioDraft = { ...MORTGAGE, loans: [loan, { ...loan, id: 'loan-car', name: 'Car loan', balance: 20_000, monthlyPayment: 500 }] }
-    expect(homeSaleLoanWords(two, Y + 4).keptHelp).toContain(`Don’t take off “Mortgage” and “Car loan”, entered on Net Worth: if “Mortgage” is on this home, set its early payoff year there to ${Y + 4}`)
+    expect(homeSaleLoanWords(two, Y + 4).keptHelp).toContain(`Don’t take off “Mortgage” and “Car loan”, entered on Net Worth. If “Mortgage” is on this home, set its early payoff year there to ${Y + 4}`)
     expect(homeSaleLoanWords(two, Y + 4).loans, 'the car loan ends before Y + 4').toEqual([slots.homeSaleLoanRunsPast('Mortgage', Y + 4)])
-    expect(homeSaleLoanWords(two, undefined).keptHelp, 'no year yet: both told').toContain('if one of them is on this home, set its early payoff year there to the year it closes')
+    expect(homeSaleLoanWords(two, undefined).keptHelp, 'no year yet: both told').toContain('If one of them is on this home, set its early payoff year there to the year it closes')
   })
   it('a date-route plan whose working-year cost is still owed says what the answer it will show does: the payoff comes out of savings', () => {
     // The drawer opens while the cost is owed (council wf_4e81f0de-84e: it is a missing fact, so no answer shows until it is
@@ -422,7 +422,7 @@ describe('a loan on the plan (b9-56, the loan half’s review): the payoff is co
     const words = homeSaleLoanWords(noW, Y + 1)
     expect(words.keptHelp).toBe(slots.homeSaleKeptHelpLoans(['Car loan'], ['Car loan'], Y + 1))
     expect(words.keptHelp).toBe(
-      `What’s left after buying the next home, before any income tax on the sale. Don’t take off “Car loan”, entered on Net Worth: if it’s on this home, set its early payoff year there to ${Y + 1}, and it’s paid once that year, from that year’s income first and then your savings, before the sale’s money arrives at the year’s end. Take off any other loan on it. $0 if nothing is left.`,
+      `What’s left after buying the next home, before any income tax on the sale. Don’t take off “Car loan”, entered on Net Worth. If it’s on this home, set its early payoff year there to ${Y + 1}. It’s then paid once that year, from that year’s income first and then your savings. That comes before the sale’s money arrives at the year’s end. Take off any other loan on it. $0 if nothing is left.`,
     )
     expect(homeSaleLoanWords(DEV_SEEDS.dateloan, Y + 1).keptHelp, 'W carried: the same words').toBe(words.keptHelp)
   })

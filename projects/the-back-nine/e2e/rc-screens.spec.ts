@@ -1034,7 +1034,7 @@ test.describe(`Gap 9's U7 · the spending rule on Probability at his window (${R
     // where above none (`floorceiling`: 2 of the Guardrails what-if's and 7 of its own, both fewer than 1 in 100; the U5
     // record's T2), in place of pass 3's "counts at what it last spent", false since U4.
     expect(difference, 'then both rules’ typical spending, one sentence, then how many had run out by then (U6)').toMatch(
-      /the typical future spends \d+% of what its side spends with Guardrails, and \d+% with Floor and Ceiling\.( In (fewer than 1|about \d+) in 100 futures with (Guardrails|Floor and Ceiling)( and (fewer than 1|about \d+) in 100 with Floor and Ceiling)?, at least one of you is still living then and the money had already run out; each of those counts at what it spent that year\.)?$/,
+      /the typical future spends \d+% of what its side spends with Guardrails, and \d+% with Floor and Ceiling\.( In (fewer than 1|about \d+) in 100 futures with (Guardrails|Floor and Ceiling)( and (fewer than 1|about \d+) in 100 with Floor and Ceiling)?, at least one of you is still living then and the money had already run out\. Each of those counts at what it spent that year\.)?$/,
     )
     expect(difference, 'never the old hedge').not.toMatch(/last spent|true share/)
     const leftCaption = (await page.locator('#probability-rule-alternative [data-rule-caption] > span').first().textContent()) ?? ''
@@ -1413,7 +1413,7 @@ test.describe(`Gap 9's U7 · the spending rule on Probability on the phone (${PH
 // the block nor the caveat; the handle may follow. `dateguardrails` (no Medicare notes) and `datefloorceiling` (the longest
 // price and cell): the same, and the caveat inside 731 once a what-if on another style lands. On the phone: the reading order,
 // nothing sideways, the block and the facts reachable. Plans with no style (RC4's arms) are unchanged.
-const MEDICARE_AFFIRMATION = 'are already counted in this answer, on top of your spending'
+const MEDICARE_AFFIRMATION = 'they’re already counted in this answer, on top of your spending'
 /** The block's caption, word for word but for its run-out share: the stop year, the rule, your plan; no price. */
 const ruleDateCaption = (year: number, rule: string, share: string): string =>
   `Stopping in ${year} with ${rule}, ${share} of your plan’s futures run out of money. Once a future’s money is gone, it spends only what’s left of your income. ${rule} reacts to the markets. Four facts under the rings, one for when one of you is on your own.`
@@ -2453,7 +2453,7 @@ test.describe(`RC4 ported · the date route’s order contract on Probability ($
     test.setTimeout(FINAL_TIER_MS + 90_000)
     await enterProbability(page, 'date65')
     await assertDateRouteOrder(page, 'date65')
-    await expect(page.getByText('are already counted in this answer, on top of your spending').first(), 'date65: the priced-Medicare affirmation').toBeVisible()
+    await expect(page.getByText('they’re already counted in this answer, on top of your spending').first(), 'date65: the priced-Medicare affirmation').toBeVisible()
     await expect(page.getByText('could run higher than shown').first(), 'date65: the narrowed residual ships WITH the affirmation').toBeVisible()
   })
 
@@ -2758,7 +2758,7 @@ async function affirmToEchoedHome(page: Page, key: string, affirm: ReturnType<Pa
   else await assertOneVisibleCaveat(page, REAL.height)
 }
 
-const MEDICARE_PRICED = 'are already counted in this answer, on top of your spending'
+const MEDICARE_PRICED = 'they’re already counted in this answer, on top of your spending'
 const TYPICAL_EXTRAS = 'Extra coverage here is a typical figure'
 
 test.describe(`RC4 ported · the vault returns: the gate, then the echoed answer on the home (${REAL.width}×${REAL.height} @ ${REAL_DPR}dpr)`, () => {
@@ -4165,7 +4165,7 @@ test.describe(`RC7 · Confidence at his window (${REAL.width}×${REAL.height} @ 
     expect(metrics[0], 'the lead metric: the share by the last year drawn').toMatch(/^By ages \d+ and \d+, (about \d+ in 100 futures have|fewer than 1 in 100 futures have)/)
     // `retired`'s fan is cut at the thinning cohort (year 27 of 47): the whole plan's share names the longer span and
     // why the charts stop, and the right-hand moment says where the range ends, never "Plan horizon".
-    expect(metrics[1], 'the whole plan’s share, worded as the longer span').toMatch(/^The charts stop at ages \d+ and \d+: past them, .*Over the whole plan, (about \d+ in 100 futures run|fewer than 1 in 100 futures run)/)
+    expect(metrics[1], 'the whole plan’s share, worded as the longer span').toMatch(/^The charts stop at ages \d+ and \d+\. Past them, .*Over the whole plan, (about \d+ in 100 futures run|fewer than 1 in 100 futures run)/)
     await expect(page.locator(`${CONF[0]} .highcharts-plot-line-label`, { hasText: copy.bandClockCutLabel }), 'the cut edge named').toHaveCount(1)
     await expect(page.locator(`${CONF[0]} .highcharts-plot-line-label`, { hasText: copy.bandClockHorizonLabel })).toHaveCount(0)
     await auditConfidence(page, 'retired REAL')
@@ -4981,7 +4981,7 @@ function sameCountLine(bars: readonly { readonly id: string; readonly count: str
   const flat = (t: string) => t.replace(/\s+/g, ' ')
   const baseline = flat(bars.find((b) => b.id === 'baseline')!.count)
   const drawn = bars.filter((b) => b.id !== 'baseline' && flat(b.count) === baseline).map((b) => barName(b.id as StressBarId))
-  const ordered = printed.startsWith('Roughly worst first: ')
+  const ordered = printed.includes(', roughly worst first: ')
   const same = ordered ? [...drawn].sort((a, b) => printed.indexOf(a) - printed.indexOf(b)) : drawn
   const sameText = same.length === 0 ? null : baseline === slots.xOfTen(0) ? slots.stressSameCountAtFloor(same) : slots.stressSameCount(same, baseline, ordered)
   const combined = bars.find((b) => b.id === 'combined')
@@ -5055,8 +5055,8 @@ test.describe(`RC11 · Stress Test at his window (${REAL.width}×${REAL.height} 
         // Which weigh most: seven bars at "9 of 10" run from about 87% to 94% (measured 2026-12-10), so the line names
         // them from the heaviest and says so. Its last three stand about 2 points apart, and held those places on every
         // plan seed measured; the table's own order would end on Lower returns, so this reds if the order is lost.
-        expect(same, 'health: the same-count line names its bars from the heaviest, and says so').toMatch(/^Roughly worst first: /)
-        expect(same, 'health: the lightest three close the line, in their order').toContain(`, ${copy.stressLongerLife}, ${copy.stressOutOfPocket} and ${copy.stressHigherTaxes} keep your plan at ${slots.xOfTen(9)}, though each can still lower your odds.`)
+        expect(same, 'health: the same-count line names its bars from the heaviest, and says so').toMatch(/^These keep your plan at 9 of 10, roughly worst first: /)
+        expect(same, 'health: the lightest three close the line, in their order').toContain(`, ${copy.stressLongerLife}, ${copy.stressOutOfPocket} and ${copy.stressHigherTaxes}. Each can still lower your odds.`)
       }
       // Combined below every stress alone says the stresses compound (U7's Caddie walk): on every seed here but `surplus`,
       // whose bars all print the ceiling, so this arm is never vacuous.
@@ -6196,7 +6196,7 @@ for (const size of RC12_SIZES) {
       await rate.press('Tab')
       await expect(row.getByText(slots.budgetRepeatYears([0, 5], false, false), { exact: true })).toBeVisible()
       await expect(row.getByRole('textbox', { name: copy.budgetAmountLabelEach })).toBeVisible()
-      await expect(row.locator('[data-budget-rate-readback]')).toHaveText(/^That’s faster than prices are expected to rise, so in 2036 one would cost about \$[\d,]+ in today’s dollars\.$/)
+      await expect(row.locator('[data-budget-rate-readback]')).toHaveText(/^That’s faster than prices are expected to rise\. So in 2036 one would cost about \$[\d,]+ in today’s dollars\.$/)
       // Under "Goes up by" the note's first sentence alone (b9-56: a loan's payment never rises, so no loan advice).
       await expect(row.locator('[data-budget-end-note]')).toHaveText(copy.budgetDateRouteEndNoteRate)
       await row.locator('[data-budget-end-note]').scrollIntoViewIfNeeded()
@@ -6432,7 +6432,7 @@ for (const size of RC12_SIZES) {
       await dialog.getByText(copy.oneTimeArrivedNo, { exact: true }).click()
       await dialog.getByText('Sam', { exact: true }).click()
       await dialog.getByText(copy.oneTimeLeftToNo, { exact: true }).click()
-      await expect(dialog.locator('[data-one-time-readback]')).toHaveText(/^The answer adds \$250,000 to your taxable account at the end of \d{4}, in every future where your savings last through \d{4} and Sam is living that year\. It joins at the end of the year, so none of it pays that year’s costs\.$/)
+      await expect(dialog.locator('[data-one-time-readback]')).toHaveText(/^The answer adds \$250,000 to your taxable account at the end of \d{4}\. That’s in every future where your savings last through \d{4} and Sam is living that year\. It joins at the end of the year, so none of it pays that year’s costs\.$/)
       await dialog.locator('[data-one-time-estimate]').scrollIntoViewIfNeeded()
       await settleLayout(page)
       const body = dialog.locator('[data-profile-drawer-body]')
@@ -9370,7 +9370,7 @@ const tbCounts = (noun: TypedBelowNoun, quote: string): string =>
 /** The lean, its own sentence after the counts sentence (and after the moved clause where the host carries it), naming
  *  the quote in dollars and the host's answer: the one home for the quote's dollars on the line. */
 const tbLean = (noun: TypedBelowNoun, quote: string): string =>
-  `A working year almost always costs at least your spending of $${quote} a year, so ${noun === 'This' ? 'this' : 'your'} answer can look better than it really is.`
+  `A working year almost always costs at least your spending of $${quote} a year. So ${noun === 'This' ? 'this' : 'your'} answer can look better than it really is.`
 /** The cap sentence (KD5): year 0 at the spending leaves less over than the stored $16,985, so that is the answer there's
  *  cap. The lean above names the quote's dollars, so the cap says "At your spending" alone, with no floor aside (W8-R8's
  *  aside retired by the walk-9 form council's call (2)). */

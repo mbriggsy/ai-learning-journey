@@ -306,7 +306,7 @@ describe('a home sale’s form and its one decision tree (R4)', () => {
       'no paid figure',
       { paidDollars: undefined },
       'paidDollars',
-      'Still need what you paid for the home, plus buying costs and improvements, less any tax credits or rolled-over gain on it.',
+      'Still need what you paid for the home. Add buying costs and improvements, and take off any tax credits or rolled-over gain on it.',
     ],
     ['no kept figure', { amountReal: undefined }, 'amountReal', 'Still need how much of the money you’d keep to invest.'],
     ['kept above sold-for', { amountReal: 900_001 }, 'amountReal', 'What you’d keep can’t be more than the $900,000 the home would sell for.'],
@@ -314,14 +314,14 @@ describe('a home sale’s form and its one decision tree (R4)', () => {
       'the main-home question unanswered (never a yes)',
       { mainHome: undefined },
       'mainHome',
-      'Still need whether it will have been the main home of everyone in your household for at least 2 of the 5 years before the sale.',
+      'Still need whether it will have been everyone’s main home for at least 2 of the 5 years before the sale.',
     ],
     ['the rented-or-depreciated question unanswered', { rentedOrDepreciated: undefined }, 'rentedOrDepreciated', 'Still need whether any part of the home was ever rented out or used for work.'],
     [
       'a yes to rented out or depreciated',
       { rentedOrDepreciated: true },
       'rentedOrDepreciated',
-      'This tool can’t work out the tax on this sale yet. Part of the gain on a home that was ever rented out, had wear and tear written off on a tax return (a home office counts), or was a rental or second home after 2008 before it became the main home is taxed in ways these questions can’t capture.',
+      'This tool can’t work out the tax on this sale yet. On some homes, part of the gain is taxed in ways these questions can’t capture. One is a home that was ever rented out, or had wear and tear written off on a tax return (a home office counts). Another is a home that was a rental or second home after 2008, before it became the main home.',
     ],
   ])('%s is refused in words, under its own field', (_, change, field, words) => {
     expect(saleRefusal({ ...saleForm, ...change })).toEqual({ field, words })

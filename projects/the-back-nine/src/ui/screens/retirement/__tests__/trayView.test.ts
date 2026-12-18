@@ -1342,7 +1342,7 @@ describe('one-time money (the one-time what-if plan’s U4, KTD5 and KTD7)', () 
     const linesKept = control(row(trayView(input(linesSale)), SALE)).offer.amount
     const linesLeft = row(trayView(input(linesSale, { pending: [{ kind: 'one-time-inflow', itemId: 'sale-home', op: 'leave-out' }] })), SALE)!
     expect(linesLeft.notes).toEqual([`${slots.trayOneTimeSaleLeftOut(dollars(linesKept))} ${slots.trayOneTimeSaleHousing(2030)}`])
-    expect(slots.trayOneTimeSaleHousing(2030)).toContain('a line you set to end or start in 2030 still does, so if a cost of the house ends then, this what-if can read better than it should.')
+    expect(slots.trayOneTimeSaleHousing(2030)).toContain('A line you set to end or start in 2030 still does. So if a cost of the house ends then, this what-if can read better than it should.')
     const giftLeft = row(trayView(input(dateinherit, { pending: [{ kind: 'one-time-inflow', itemId: 'gift-estate', op: 'leave-out' }] })), GIFT)!
     expect(giftLeft.notes).toEqual([slots.trayOneTimeGiftLeftOut('$250,000')])
     expect(giftLeft.notes[0]).toBe('This what-if runs without its $250,000.')

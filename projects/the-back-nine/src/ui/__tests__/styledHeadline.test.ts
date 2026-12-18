@@ -682,7 +682,7 @@ const half = (h: HalfView) => {
 }
 /** A caption that names what the style takes from spending: a share of it, or a count of cuts. Two name none: the one that
  *  opens on the futures that run out, and "at least 9 in 10 futures never spend below…", which says what most keep. */
-const NAMES_CUT = /the typical future spends|a year’s spending|at least one year cut|at least one of its cuts|at least one year at/
+const NAMES_CUT = /the typical future spends|a year (?:is )?at [^.]* or less of what|at least one year cut|at least one of its cuts|at least one year at/
 /** The grade the engine gives a count, as a reading with a style prints it. */
 const WORD: Readonly<Record<string, string>> = { 'better than 9 in 10': 'Well on track', '9 of 10': 'On track', '8 of 10': 'On the line', '7 of 10': 'On the line', '4 of 10': 'Off track', '3 of 10': 'Off track', '0 of 10': 'Already short' }
 

@@ -740,7 +740,7 @@ describe('the spending style’s methodology seat (gap 9’s U9, part B, R24)', 
     expect(text(WORKING_G)).toContain(slots.settingsSpendRuleStarts(true))
     expect(text(G_SEED)).toContain(slots.settingsSpendRuleStarts(false))
     expect(text(gWith({ startingRate: 0.045 }))).toContain(
-      'The rule starts from a share of your savings you chose: 4.5%. A share above what your plan draws means fewer cuts and earlier raises, and fewer futures that last; a share below it means cuts sooner, in any market. A share far from it can make a cut or a raise from the first year. The row “Guardrails: how B9 reads it” says how.',
+      'The rule starts from a share of your savings you chose: 4.5%. A share above what your plan draws means fewer cuts and earlier raises, and fewer futures that last. A share below it means cuts sooner, in any market. A share far from it can make a cut or a raise from the first year. The row “Guardrails: how B9 reads it” says how.',
     )
     const zero = text(gWith({ cutSize: 0, raiseSize: 0 }))
     expect(zero).toContain('Your plan’s Guardrails makes no cut.')
@@ -833,7 +833,7 @@ describe('the spending style’s methodology seat (gap 9’s U9, part B, R24)', 
     const typed = gWith({ startingRate: 0.05 })
     const withNow = settingsRows(typed, false, anchorOf(typed), typed, null, 0.0419674).methodology.find((r) => r.seat === 'spending-rule')!
     expect(withNow.lines.map(lineText)).toContain(
-      'The rule starts from a share of your savings you chose: 5%. This year your plan draws about 4.2%. A share above what your plan draws means fewer cuts and earlier raises, and fewer futures that last; a share below it means cuts sooner, in any market. At 5%, the first year’s check makes no cut or raise; on your plan a cut can come in the first year only at a share under about 3.5%, and a raise only at one over about 5.25%. The row “Guardrails: how B9 reads it” says how.',
+      'The rule starts from a share of your savings you chose: 5%. This year your plan draws about 4.2%. A share above what your plan draws means fewer cuts and earlier raises, and fewer futures that last. A share below it means cuts sooner, in any market. At 5%, the first year’s check makes no cut or raise. On your plan, a first-year cut needs a share under about 3.5%. A first-year raise needs one over about 5.25%. The row “Guardrails: how B9 reads it” says how.',
     )
     // U10's small read, L-H4: a typed start scales both share lines by 5 ÷ 4.19674 (the settle's anchor), so the box's 1.2
     // and 0.8 never print: 1.2 × 1.1914 = 1.43 times, savings at 1 ÷ 1.43 = 69.9% of the steady path's, about 30% behind;
@@ -856,8 +856,8 @@ describe('the spending style’s methodology seat (gap 9’s U9, part B, R24)', 
         .methodology.find((r) => r.seat === 'spending-rule')!
         .lines.map(lineText)
         .join(' ')
-    expect(at(0.03)).toContain('At 3%, the first year’s check can make a cut: on your plan a share under about 3.5% can, and one over about 5.25% can make a raise.')
-    expect(at(0.06)).toContain('At 6%, the first year’s check can make a raise: on your plan a share over about 5.25% can, and one under about 3.5% can make a cut.')
+    expect(at(0.03)).toContain('At 3%, the first year’s check can make a cut. On your plan, a share under about 3.5% can do that. One over about 5.25% can make a raise.')
+    expect(at(0.06)).toContain('At 6%, the first year’s check can make a raise. On your plan, a share over about 5.25% can do that. One under about 3.5% can make a cut.')
     // A typed start's level line is exact (A-W5): 0.8 × 5% = 4%.
     expect(withNow.lines.map(lineText).join(' ')).toContain('is also 20% below where it started: under 4%, when it starts at 5%.')
     // A move that cannot come in the first year (a cut of 0): the sentence names the raise alone (round 2's S2).
@@ -866,7 +866,7 @@ describe('the spending style’s methodology seat (gap 9’s U9, part B, R24)', 
         .methodology.find((r) => r.seat === 'spending-rule')!
         .lines.map(lineText)
         .join(' '),
-    ).toContain('At 5%, the first year’s check makes no raise; on your plan a raise can come in the first year only at a share over about 5.25%.')
+    ).toContain('At 5%, the first year’s check makes no raise. On your plan, a first-year raise needs a share over about 5.25%.')
     // A plan still working has no one first-year share: the sentence is left out even where a figure is handed down.
     const working = { ...WORKING_G, spendingStyle: { ...WORKING_G.spendingStyle!, startingRate: 0.05 } } as ScenarioDraft
     const w = settingsRows(working, false, anchorOf(working), working, null, 0.0419674).methodology.find((r) => r.seat === 'spending-rule')!
@@ -1058,31 +1058,31 @@ describe('the spending style’s methodology seat (gap 9’s U9, part B, R24)', 
     }
     const NOW = 0.0419674
     const HEAD = (rate: string) =>
-      `The rule starts from a share of your savings you chose: ${rate}%. This year your plan draws about 4.2%. A share above what your plan draws means fewer cuts and earlier raises, and fewer futures that last; a share below it means cuts sooner, in any market.`
+      `The rule starts from a share of your savings you chose: ${rate}%. This year your plan draws about 4.2%. A share above what your plan draws means fewer cuts and earlier raises, and fewer futures that last. A share below it means cuts sooner, in any market.`
     const TAIL = 'The row “Guardrails: how B9 reads it” says how.'
     // The raise's age passed (60), the cut open (80).
     expect(typedLine({ startingRate: 0.05, raiseBeforeAge: 60 }, NOW)).toBe(
-      `${HEAD('5')} At 5%, the first year’s check makes no cut; on your plan a cut can come in the first year only at a share under about 3.5%. ${TAIL}`,
+      `${HEAD('5')} At 5%, the first year’s check makes no cut. On your plan, a first-year cut needs a share under about 3.5%. ${TAIL}`,
     )
     expect(typedLine({ startingRate: 0.03, raiseBeforeAge: 60 }, NOW)).toBe(`${HEAD('3')} At 3%, the first year’s check can make a cut: on your plan a share under about 3.5% can. ${TAIL}`)
     // At 6% a raise would be due, but its age is past: no raise is named.
     expect(typedLine({ startingRate: 0.06, raiseBeforeAge: 60 }, NOW)).toBe(
-      `${HEAD('6')} At 6%, the first year’s check makes no cut; on your plan a cut can come in the first year only at a share under about 3.5%. ${TAIL}`,
+      `${HEAD('6')} At 6%, the first year’s check makes no cut. On your plan, a first-year cut needs a share under about 3.5%. ${TAIL}`,
     )
     // The cut's age passed (60), the raise open.
     expect(typedLine({ startingRate: 0.05, cutBeforeAge: 60 }, NOW)).toBe(
-      `${HEAD('5')} At 5%, the first year’s check makes no raise; on your plan a raise can come in the first year only at a share over about 5.25%. ${TAIL}`,
+      `${HEAD('5')} At 5%, the first year’s check makes no raise. On your plan, a first-year raise needs a share over about 5.25%. ${TAIL}`,
     )
     expect(typedLine({ startingRate: 0.06, cutBeforeAge: 60 }, NOW)).toBe(`${HEAD('6')} At 6%, the first year’s check can make a raise: on your plan a share over about 5.25% can. ${TAIL}`)
     expect(typedLine({ startingRate: 0.03, cutBeforeAge: 60 }, NOW), 'a cut would be due at 3%, but its age is past').toBe(
-      `${HEAD('3')} At 3%, the first year’s check makes no raise; on your plan a raise can come in the first year only at a share over about 5.25%. ${TAIL}`,
+      `${HEAD('3')} At 3%, the first year’s check makes no raise. On your plan, a first-year raise needs a share over about 5.25%. ${TAIL}`,
     )
     // Neither can come (both ages passed, or both sizes 0): no first-year sentence at all.
     expect(typedLine({ startingRate: 0.05, cutBeforeAge: 60, raiseBeforeAge: 68 }, NOW)).toBe(`${HEAD('5')} ${TAIL}`)
     expect(typedLine({ startingRate: 0.05, cutSize: 0, raiseSize: 0 }, NOW)).toBe(`${HEAD('5')} ${TAIL}`)
     // This year's share not yet known: the open move alone, in words.
     const noNow = (rate: string) =>
-      `The rule starts from a share of your savings you chose: ${rate}%. A share above what your plan draws means fewer cuts and earlier raises, and fewer futures that last; a share below it means cuts sooner, in any market.`
+      `The rule starts from a share of your savings you chose: ${rate}%. A share above what your plan draws means fewer cuts and earlier raises, and fewer futures that last. A share below it means cuts sooner, in any market.`
     expect(typedLine({ startingRate: 0.05, raiseBeforeAge: 60 })).toBe(`${noNow('5')} A share far below it can make a cut from the first year. ${TAIL}`)
     expect(typedLine({ startingRate: 0.05, cutBeforeAge: 60 })).toBe(`${noNow('5')} A share far above it can make a raise from the first year. ${TAIL}`)
     expect(typedLine({ startingRate: 0.05, cutBeforeAge: 60, raiseBeforeAge: 60 })).toBe(`${noNow('5')} ${TAIL}`)

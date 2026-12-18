@@ -465,7 +465,7 @@ describe('whatIfRunFor — the left-over rule: the plan’s own credit, never on
     }
     const PLAN_KEEPS_NONE = ' was left over from pay. A what-if keeps a left over only where your plan keeps one, and your plan keeps none right now, so the tool doesn’t keep this. The same each year through 2030.'
     const STARTS =
-      'This comparison counts none of the left over from pay as saved. Once this is applied, your answer does count it, because you said all of it is saved, so your answer can differ from this comparison.'
+      'This comparison counts none of the left over from pay as saved. Once this is applied, your answer does count it, because you said all of it is saved. So your answer can differ from this comparison.'
 
     it('the plan’s question is hidden (year 0 short after a deposit) and the what-if takes the deposit out: the row names the plan, and Apply says the answer then counts it', () => {
       expect(workingYearLeftOverShownState(withBrokerage), '[test setup]').toBe('not-asked')

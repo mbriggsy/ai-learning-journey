@@ -216,10 +216,10 @@ describe('choosing Guardrails', () => {
     const level = () => dialog.querySelector('[data-spend-style-level-line]')!.textContent
     // 8.0%, and 80% of it: 6.4% (hand arithmetic).
     expect(within(dialog).getByRole('radio', { name: 'Worked out from this year’s own figures: about 8.0% of your savings' }), 'a style picked is no spending edit').toBeChecked()
-    expect(level()).toBe('A raise also waits until the share of your savings you draw in a year is 20% below where it started: under about 6.4%, when it starts at about 8.0%.')
+    expect(level()).toBe('A raise also waits on the share of your savings you draw in a year. It has to be 20% below where it started: under about 6.4%, when it starts at about 8.0%.')
     type(box(dialog, copy.spendLabel), '7,800') // the seed's $6,500 a month, 20% higher
     expect(within(dialog).getByRole('radio', { name: 'Worked out from this year’s own figures' })).toBeChecked()
-    expect(level()).toBe('A raise also waits until the share of your savings you draw in a year is 20% below where it started.')
+    expect(level()).toBe('A raise also waits on the share of your savings you draw in a year. It has to be 20% below where it started.')
     expect(dialog.textContent).not.toContain('8.0%')
     type(box(dialog, copy.spendLabel), '6,500')
     expect(within(dialog).getByRole('radio', { name: 'Worked out from this year’s own figures: about 8.0% of your savings' })).toBeChecked()
@@ -244,7 +244,7 @@ describe('choosing Guardrails', () => {
     expect(describedBy(box(rule, copy.spendStyleRaiseTriggerLabel))).toContain(
       'The 5% you chose moves this line: where it is above what your plan draws this year, a raise comes sooner; where it is below, later.',
     )
-    expect(level()).toBe('A raise also waits until the share of your savings you draw in a year is 20% below where it started: under 4%, when it starts at 5%.')
+    expect(level()).toBe('A raise also waits on the share of your savings you draw in a year. It has to be 20% below where it started: under 4%, when it starts at 5%.')
     expect(dialog.textContent).not.toContain('4.2%')
     type(amount, saved)
     expect(level()).toContain('This year your plan draws about 4.2%, above that line.')
@@ -404,7 +404,7 @@ describe('U10’s walk: what the drawer says beside each rule', () => {
     const { model } = profileStore(DEV_SEEDS.budgetguardrails)
     const dialog = openLiving(model, { startRateNow: 0.0419674 })
     const help = dialog.querySelector('[data-spend-style-help]')!.textContent!
-    expect(help).toContain(`${copy.spendStyleGuardrailsHelp} A steady market here means stocks and bonds each earning their own middle return every year`)
+    expect(help).toContain(`${copy.spendStyleGuardrailsHelp} A steady market here means stocks and bonds each earn their own middle return every year.`)
     // U10's second read: the level budget's essential lines in dollars (A-W1 fork (a): the seed's Mortgage & taxes $18,000 +
     // utilities $4,800 + Groceries $9,600 + getting around $4,800 + Everything else $4,400 = $41,600), which ones step down
     // (A-W6), and a bill the household gave a budget line is living spending to the rule (A-H2), each its own paragraph and
@@ -428,7 +428,7 @@ describe('U10’s walk: what the drawer says beside each rule', () => {
     )
     // This year's 4.2% (4.19674%), and 80% of it: 3.357… prints 3.4.
     expect(describedBy(box(rule, copy.spendStyleRaiseTriggerLabel))).toBe(
-      'A raise also waits until the share of your savings you draw in a year is 20% below where it started: under about 3.4%, when it starts at about 4.2%. That’s less than 0.8 times it. While the spending share is at 100%, as it starts, that is savings more than 25% ahead of where a steady market would have left them.',
+      'A raise also waits on the share of your savings you draw in a year. It has to be 20% below where it started: under about 3.4%, when it starts at about 4.2%. That’s less than 0.8 times it. While the spending share is at 100%, as it starts, that is savings more than 25% ahead of where a steady market would have left them.',
     )
     // The cut in dollars from the level budget's full lines: 10% of $59,600 is $5,960, under the $18,000 of extras.
     expect(describedBy(box(rule, copy.spendStyleCutSizeLabel))).toBe('From your full $59,600 a year of lines while you are both living, that is $5,960 a year.')
@@ -440,7 +440,7 @@ describe('U10’s walk: what the drawer says beside each rule', () => {
     pick(dialog, copy.spendStyleStartOwn)
     type(box(dialog, copy.spendStyleStartOwnLabel), '5')
     expect(dialog.querySelector('[data-spend-style-level-line]')!.textContent).toBe(
-      'A raise also waits until the share of your savings you draw in a year is 20% below where it started: under 4%, when it starts at 5%. This year your plan draws about 4.2%, above that line.',
+      'A raise also waits on the share of your savings you draw in a year. It has to be 20% below where it started: under 4%, when it starts at 5%. This year your plan draws about 4.2%, above that line.',
     )
     expect(describedBy(box(rule, copy.spendStyleCutTriggerLabel))).toBe(
       'Because the rule starts from 5% and your plan draws about 4.2% this year, a cut needs the spending share to be more than about 1.43 times the savings share, not 1.2 times. While the spending share is at 100%, as it starts, that is savings more than about 30% behind where a steady market would have left them.',
@@ -460,7 +460,7 @@ describe('U10’s walk: what the drawer says beside each rule', () => {
     // A blank trigger box: the line keeps its own words, and the box no multiple.
     type(box(rule, copy.spendStyleRaiseTriggerLabel), '')
     expect(dialog.querySelector('[data-spend-style-level-line]')!.textContent).toBe(
-      'A raise also waits until the share of your savings you draw in a year is that same percent below where it started.',
+      'A raise also waits on the share of your savings you draw in a year. It has to be that same percent below where it started.',
     )
   })
 
@@ -468,7 +468,7 @@ describe('U10’s walk: what the drawer says beside each rule', () => {
     const { model } = profileStore(DEV_SEEDS.datencguardrails)
     const dialog = openLiving(model, { startRateNow: 0.0419674 })
     expect(dialog.querySelector('[data-spend-style-level-line]')!.textContent).toBe(
-      'A raise also waits until the share of your savings you draw in a year is 20% below where it started.',
+      'A raise also waits on the share of your savings you draw in a year. It has to be 20% below where it started.',
     )
     // U10's small read, L-H4: each future's own first-year share sets its own scale there, so no multiple prints.
     const rule = within(dialog).getByRole('group', { name: copy.spendStyleGuardrailsLegend })
@@ -493,18 +493,18 @@ describe('U10’s walk: what the drawer says beside each rule', () => {
     expect(help).toContain(`${copy.spendStyleFloorCeilingHelp} ${copy.spendStyleSteady}`)
     // The seed's medical card is blank (U10's small read, L-H1): any medical inside the figure steps down too.
     expect(help).toContain(
-      'Once one of you is on your own, that amount steps down the way the rest of your spending does. Your out-of-pocket medical card is blank, so any medical inside your spending figure steps down too; give that cost on the card as well and the tool keeps it whole. A future can still run out of money.',
+      'Once one of you is on your own, that amount steps down as the rest of your spending does. Your out-of-pocket medical card is blank, so any medical inside your spending figure steps down too; give that cost on the card as well and the tool keeps it whole. A future can still run out of money.',
     )
     expect(help).not.toContain('The rule cuts and raises your living spending only.')
     const hold = box(dialog, slots.spendStyleHoldLabel('month'))
-    expect(describedBy(hold)).toContain('This is the part of your spending that isn’t yours to cut: what you could not go without (housing, food and other bills you can’t skip), any out-of-pocket medical, and any health premium or tax')
+    expect(describedBy(hold)).toContain('This is the part of your spending that isn’t yours to cut. It’s what you could not go without: housing, food and other bills you can’t skip. It includes any out-of-pocket medical, and any health premium or tax')
     // $6,500 a month, no medical: 85% is $5,525 a month, exact (A-W7 fork (a)), above the seed's $3,900 hold (A-H3 (1)).
     const lower = box(dialog, copy.spendStyleLowerLabel)
     expect(describedBy(lower)).toBe('That’s $5,525 a month while you are both living, above the $3,900 that has to hold, so this limit is what stops a cut.')
     // The upper limit in dollars too (U10's small read, L-W2): 120% of $6,500 a month is $7,800.
     expect(describedBy(box(dialog, copy.spendStyleUpperLabel))).toBe('That’s $7,800 a month while you are both living.')
     type(hold, '6,000')
-    expect(describedBy(lower)).toBe('That’s $5,525 a month while you are both living. The amount that has to hold, $6,000 a month, is more, so the rule never asks you to spend less than that.')
+    expect(describedBy(lower)).toBe('That’s $5,525 a month while you are both living. The amount that has to hold is more: $6,000 a month. So the rule never asks you to spend less than that.')
     type(lower, '10')
     // 90% of $6,500 is $5,850, still under the $6,000 hold.
     expect(describedBy(lower)).toContain('That’s $5,850 a month')

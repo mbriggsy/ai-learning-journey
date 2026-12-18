@@ -170,7 +170,7 @@ describe('out-of-pocket medical', () => {
 
   it('under a budget the empty field says the answer waits for the figure and that 0 is an answer; a typed 0 saves as the answer and nothing is owed', () => {
     const budgetHint = slots.oopHintBudget(formatMoney(OOP_MEDICAL_TYPICAL_HOUSEHOLD.annual), formatMoney(OOP_MEDICAL_TYPICAL_HOUSEHOLD.federalAverageApproxAnnual))
-    expect(budgetHint).toContain('With a budget, your plan’s answer waits for this figure: left blank, the tool would add nothing for these costs. If you pay nothing out of pocket, or one of your budget’s lines already holds these costs, enter 0.')
+    expect(budgetHint).toContain('With a budget, your plan’s answer waits for this figure. Left blank, the tool would add nothing for these costs. If you pay nothing out of pocket, or one of your budget’s lines already holds these costs, enter 0.')
     const blank = writeOopMedical(DEV_SEEDS.budget, undefined)
     expect(missingRequiredFacts(blank).map((m) => m.labelKey), '[non-vacuity] the blank card is owed').toEqual(['profileMedicalName'])
     const d = open({ kind: 'medical' }, blank)
@@ -262,12 +262,12 @@ describe('the budget’s leave-out list: what the tool adds on top never gets a 
   const split = DEV_SEEDS.datesplit // two workers of 58 and 59 on a budget, $8,000 of out-of-pocket medical, no state picked
   const LEAD = 'Leave these out of your lines. The tool adds each one on top itself, so a line for one counts it twice:'
   const MEDICARE =
-    'The Medicare premiums the tool prices itself: Part B, its income surcharge, and any Part D, Medigap, or Medicare Advantage premium. Part A is the exception: almost nobody pays a premium for it, but if you do, give that premium a line here — the tool doesn’t price it.'
+    'The Medicare premiums the tool prices itself: Part B, its income surcharge, and any Part D, Medigap, or Medicare Advantage premium. Part A is the exception: almost nobody pays a premium for it. If you do pay a Part A premium, give it a line here. The tool doesn’t price it.'
   const PRE_65 =
-    'The health-plan premium for anyone under 65: it has its own question, and the tool adds it on top, less any income-based discount it works out, for the years after work stops.'
+    'The health-plan premium for anyone under 65: it has its own question. The tool adds it on top for the years after work stops, less any income-based discount it works out.'
   const MEDICAL = 'The medical costs you pay out of pocket: give them on the “Out-of-pocket medical” card instead. The tool adds the figure you give there on top of your lines.'
   const FEDERAL = 'Federal income tax: the tool works that out from your withdrawals itself.'
-  const KEEP_STATE = 'State income tax isn’t priced yet — if your state taxes retirement income, give that bill a line here so it still counts.'
+  const KEEP_STATE = 'State income tax isn’t priced yet. If your state taxes retirement income, give that bill a line here so it still counts.'
   const items = (dialog: HTMLElement) => [...dialog.querySelectorAll('[data-budget-leave-out] li')].map((li) => li.textContent)
 
   it('an unpriced or unanswered state: the costs to leave out, and the state’s tax is the one to keep as a line', () => {
@@ -331,7 +331,7 @@ describe('the budget’s leave-out list: what the tool adds on top never gets a 
       cleanup()
       return text
     }
-    expect(helpOf(budget)).toContain(`Premiums are added on top by the tool, and so is this figure: it goes on ${ON_BUDGET}`)
+    expect(helpOf(budget)).toContain(`Premiums are added on top by the tool, and so is this figure. It goes on ${ON_BUDGET}`)
     expect(helpOf(budget)).not.toMatch(INSIDE)
     expect(helpOf(split)).toContain(`which has its own question. The tool adds this figure on ${ON_BUDGET}`)
     expect(helpOf(split)).not.toMatch(INSIDE)

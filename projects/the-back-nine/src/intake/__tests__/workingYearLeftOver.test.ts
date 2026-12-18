@@ -991,7 +991,7 @@ describe('workingYearCostStaleDoor — the act and each host’s door', () => {
   it('the Keep condition: on `datesavedstale` the room the $84,000 leaves over $78,000; on a kept figure equal to the quote, the figure’s own terms in its own unit; null with no W', () => {
     // W8-R12 (c): the none choice first, then Keep's own condition.
     expect(workingYearCostKeepCondition(DEV_SEEDS.datesavedstale)).toBe(
-      'If you pay none of the costs listed below besides what you spend, choose “Yes, that’s about right”. Choose “Keep $84,000 a year” only if you pay some of them and they come to $6,000 a year or less on top of your $78,000 of spending.',
+      'If you pay none of the costs listed below besides what you spend, choose “Yes, that’s about right”. Choose “Keep $84,000 a year” only if you pay some of them, and they come to $6,000 a year or less. That’s on top of your $78,000 of spending.',
     )
     expect(workingYearCostKeepCondition(monthlyMoved)).toBe(
       'Choose “Keep $7,000 a month” only if $7,000 a month covers your spending plus the costs listed below.',
@@ -1069,7 +1069,7 @@ describe('workingYearLeftOverWaitingWords — R3, the seat and the methodology l
   const C_LATER_SEAT =
     'This question waits until you update your figure for a working year, above. Until then, no money left over is added to your savings. ' +
     'At $105,000 a year, from 2029 through 2032, each working year you’re both alive comes up short. The shortfall is $4,015 in 2029 through 2030 and $3,652 in 2031 through 2032. ' +
-    'Your $84,000 figure leaves those shortfalls out, so those years pull this answer toward looking better than it really is. ' +
+    'Your $84,000 figure leaves those shortfalls out. So those years pull this answer toward looking better than it really is. ' +
     SEAT_SURVIVOR_105
   it('B (`datesavedrisenshort`, first short) reads `updateShort`, first none ($100,985) `updateNone` (U11 walk 7\'s R5), C and F (a later run short at the quote) `updateLaterShort` (walk 8\'s W8-R10 (a)); A, the whole arm and every other stale W read the act', () => {
     expect(workingYearLeftOverWaitingWords(DEV_SEEDS.datesavedrisenshort)).toBe('updateShort')

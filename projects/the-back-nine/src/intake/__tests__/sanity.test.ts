@@ -572,7 +572,7 @@ describe('sanity — the pay check’s W rules (KTD3, KTD17)', () => {
 
   it('the stale-figure messages, typed by hand as the step renders them', () => {
     expect(fieldErrorText({ messageKey: 'errWorkingCostStaleBelowQuote', params: { heldFormatted: '84,000', quoteFormatted: '90,000' } })).toBe(
-      'Your $84,000 a year is below your spending now: choose “Yes, that’s about right” to use $90,000 a year, or type a new figure.',
+      'Your $84,000 a year is below your spending now. Choose “Yes, that’s about right” to use $90,000 a year, or type a new figure.',
     )
     expect(fieldErrorText({ messageKey: 'errWorkingCostStaleKeep', params: { keepLabel: 'Keep $7,000 a month' } })).toBe(
       'To go on, choose “Keep $7,000 a month” above, or type a new figure.',

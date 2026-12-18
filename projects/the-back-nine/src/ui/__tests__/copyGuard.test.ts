@@ -217,7 +217,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     // The pre-Medicare premium's sentence (2026-12-09): in BOTH twins, inside the shared prefix, so deleting it from both
     // cannot pass (the drift-pin above sees only a removal from one). "Under 65" is the run's own gate.
     const PRE_65_PREMIUM =
-      'Leave out the health-plan premium for anyone under 65 too: it has its own question, and the tool adds it on top, less any income-based discount it works out, for the years after work stops.'
+      'Leave out the health-plan premium for anyone under 65 too: it has its own question. The tool adds it on top for the years after work stops, less any income-based discount it works out.'
     expect(sharedPrefix, 'the shared prefix carries the pre-Medicare premium sentence').toContain(PRE_65_PREMIUM)
     expect(sharedPrefix, 'never the wider "not yet on Medicare"').not.toContain('not yet on Medicare')
     // THE BUDGET'S LEAVE-OUT LIST (2026-12-10, the Tier 0 *The budget view never says what to leave out…*): the other face
@@ -225,19 +225,19 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     // item, so a reword of one face alone reds here (insight 086: two faces of one instruction agree by construction).
     for (const [key, fact] of [
       ['budgetLeaveOutMedicare', 'Medicare premiums the tool prices itself: Part B, its income surcharge, and any Part D, Medigap, or Medicare Advantage premium'],
-      ['budgetLeaveOutMedicare', 'Part A is the exception: almost nobody pays a premium for it, but if you do, '],
-      ['budgetLeaveOutMedicare', ' — the tool doesn’t price it.'],
-      ['budgetLeaveOutPre65', 'it has its own question, and the tool adds it on top, less any income-based discount it works out, for the years after work stops.'],
+      ['budgetLeaveOutMedicare', 'Part A is the exception: almost nobody pays a premium for it. If you do pay a Part A premium, '],
+      ['budgetLeaveOutMedicare', '. The tool doesn’t price it.'],
+      ['budgetLeaveOutPre65', 'it has its own question. The tool adds it on top for the years after work stops, less any income-based discount it works out.'],
       ['budgetLeaveOutFederal', 'the tool works that out from your withdrawals itself.'],
     ] as const) {
       expect(copy[key], `${key} carries the fact`).toContain(fact)
       expect(sharedPrefix, `the one figure's help carries ${key}'s fact`).toContain(fact)
     }
     // Part A and an unpriced state's tax are the two KEPT costs on both faces: a line there, inside the figure here.
-    expect(copy.budgetLeaveOutMedicare, 'Part A gets a line: the run prices none').toMatch(/Part A[^.]*\bgive that premium a line here\b/)
+    expect(copy.budgetLeaveOutMedicare, 'Part A gets a line: the run prices none').toMatch(/Part A[^.]*\bgive it a line here\b/)
     expect(copy.budgetLeaveOutPre65.startsWith('The health-plan premium for anyone under 65: '), 'the run’s own gate, under 65').toBe(true)
-    expect(copy.budgetKeepInStateUnpriced).toBe('State income tax isn’t priced yet — if your state taxes retirement income, give that bill a line here so it still counts.')
-    expect(stateUnpriced).toBe('State income tax isn’t priced yet — if your state taxes retirement income, keep that bill inside this figure so it still counts. ')
+    expect(copy.budgetKeepInStateUnpriced).toBe('State income tax isn’t priced yet. If your state taxes retirement income, give that bill a line here so it still counts.')
+    expect(stateUnpriced).toBe('State income tax isn’t priced yet. If your state taxes retirement income, keep that bill inside this figure so it still counts. ')
     // The lead's claim ("counts it twice") is true only of a cost the run adds, so no item may be a keep-in in disguise.
     // Out-of-pocket medical is SENT to its card, never just left out: with the card unanswered the run adds nothing.
     expect(copy.budgetLeaveOutMedical).toContain(`give them on the “${copy.profileKindMedical}” card instead`)
@@ -2932,17 +2932,17 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     // Add income cards on the same step (M20, M23), never use "pay" as a verb beside the noun (M22), and they send a
     // brokerage account's payouts to its own entry (U5's review). The U6 fix round's words, pinned whole.
     expect(copy.workIncomeIntro).toBe(
-      'Each year while working, the tool taxes this income on top of pay. Medicare also sets its premiums from your income two years earlier, so any working year from two years before Medicare on counts there too. Pay comes from the salary card, and a brokerage account’s interest and dividends are counted with the account, under Net Worth.',
+      'Each year while working, the tool taxes this income on top of pay. Medicare also sets its premiums from your income two years earlier. So any working year from two years before Medicare on counts there too. Pay comes from the salary card. A brokerage account’s interest and dividends are counted with the account, under Net Worth.',
     )
     expect(copy.workInvestmentInclude).toBe(
-      'interest and dividends, a year’s total in today’s dollars, from money you won’t enter as an account in this tool, such as a bank account or CDs. A joint account’s interest goes in once, in full, for whichever of you stops working last, since the tool drops it the year that person stops.',
+      'interest and dividends from money you won’t enter as an account here, such as a bank account or CDs. Use a year’s total, in today’s dollars. A joint account’s interest goes in once, in full, for whichever of you stops working last. The tool drops it the year that person stops.',
     )
     expect(copy.workInvestmentLeaveOut).toBe(
-      'a brokerage account’s interest and dividends (enter the account under Net Worth instead), and a pension, rental, annuity or alimony (each goes on its own card with Add income).',
+      'a brokerage account’s interest and dividends (enter the account under Net Worth instead). Also leave out a pension, rental, annuity or alimony: each goes on its own card with Add income.',
     )
     expect(copy.workInvestmentNone).toBe('Enter 0 if you have none.')
     expect(copy.workIncomeDisclosure).toBe(
-      'Once work stops, the tool leaves this income out, so the marketplace discount, Medicare costs and tax can look better than they will be. Pay is held as one steady figure too, and Medicare’s surcharge rises in steps: one high-income year from two years before Medicare on, such as a bonus year, can raise a year of premiums by hundreds or thousands of dollars per person.',
+      'Once work stops, the tool leaves this income out. So the marketplace discount, Medicare costs and tax can look better than they will be. Pay is held as one steady figure too, and Medicare’s surcharge rises in steps. One high-income year, like a bonus year, can add hundreds or thousands of dollars per person to a year’s premiums. It counts from two years before Medicare on.',
     )
     for (const v of [copy.workIncomeIntro, copy.workInvestmentInclude, copy.workInvestmentLeaveOut, copy.workIncomeDisclosure]) {
       expect(v).not.toMatch(/accounts you’ve entered|your entered accounts|entered earlier|separately later|\bpays\b|\bpay\b(?= what)/)

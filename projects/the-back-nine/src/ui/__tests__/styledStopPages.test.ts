@@ -535,7 +535,7 @@ describe('the pages that follow the date (U9): the style’s own year where the 
     const draft = draftOf(STYLED_WORKING.sooner.answer)
     const tray = trayView({ draft, balancesYear: 2026, offers: railOffers(draft, { year: 2033 }), pending: [], committed: [], hidden: new Set(), awaitingEmployer: new Map(), anchor: planClockAnchor(2026, 2026) })
     const row = [...tray.left, ...tray.right].flatMap((g) => g.rows).find((r) => r.id === 'stop-year')!
-    expect([row.compared, row.notes[1]]).toEqual(['2033', 'A stop year can be tried here but not applied: your plan’s stop year is your answer’s date, which the tool works out.'])
+    expect([row.compared, row.notes[1]]).toEqual(['2033', 'A stop year can be tried here but not applied. Your plan’s stop year is your answer’s date, which the tool works out.'])
   })
 
   it('no side of its own where the answer is not read with the style, or the plan holds none', () => {

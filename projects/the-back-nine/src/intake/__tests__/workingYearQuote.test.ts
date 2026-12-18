@@ -666,12 +666,12 @@ describe('the keep stamp: a kept yes goes stale when the spending rises past it 
     )
     expect(workingYearCostStaleNote(at(90_000, kept84, { retirementState: 'PA' }))).toBe(
       'You kept $84,000 a year, but your spending figures and your state answer have changed since. Your spending now comes ' +
-        'to $90,000 a year, and your new state answer changes which state’s income tax this figure should hold. ' +
+        'to $90,000 a year. Your new state answer changes which state’s income tax this figure should hold. ' +
         'Your spending alone now comes to more than $84,000, so this answer can look better than it really is.',
     )
     expect(workingYearCostStaleNote(at(90_000, yes84, { retirementState: 'PA' }))).toBe(
       'You said yes to $84,000 a year, but your spending figures and your state answer have changed since. Your spending ' +
-        'now comes to $90,000 a year, and your new state answer changes which state’s income tax this figure should hold. ' +
+        'now comes to $90,000 a year. Your new state answer changes which state’s income tax this figure should hold. ' +
         'Your spending alone now comes to more than $84,000, so this answer can look better than it really is.',
     )
   })

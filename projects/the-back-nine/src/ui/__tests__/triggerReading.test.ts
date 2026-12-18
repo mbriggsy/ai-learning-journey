@@ -157,7 +157,7 @@ describe('a typed start’s trigger figures are the engine’s own lines (L-H4)'
     expect(first((OWN / 0.8) * (1 + 1e-6))).toBe(RULE_EVENT.raise)
     expect(first((OWN / 0.8) * (1 - 1e-6))).toBe(0)
     expect(slots.settingsSpendRuleStartTyped('5', '4.2', f)).toContain(
-      'At 5%, the first year’s check makes no cut or raise; on your plan a cut can come in the first year only at a share under about 3.5%, and a raise only at one over about 5.25%.',
+      'At 5%, the first year’s check makes no cut or raise. On your plan, a first-year cut needs a share under about 3.5%. A first-year raise needs one over about 5.25%.',
     )
     // U11 round 2, S2: a move that cannot come in the first year is never named, nor its share given. At 6% a raise would
     // be due (own ÷ 6% = 0.70, under 0.8), at 3% a cut (1.40, over 1.2); with that move closed the check makes none.

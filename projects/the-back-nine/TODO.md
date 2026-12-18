@@ -23,13 +23,18 @@ U6, left to do:
    - `taxOverlay.test.ts` (2): the old refusals of a deposit, and of pay, in a priced year. Expected: both now price where the year carries its pay. Keep an arm where it does not.
    - `acaProbeInertness.test.ts`: the census of who reads the marketplace table. Check the new read is the only change.
    - `copyGuard.test.ts`, `workingYearLeftOver.test.ts` (6), `workingCostDrawer.test.tsx` (2): pins on the four sentences U6 reworded in `copy.ts`.
-   - `roughSequence.test.ts`: not expected from U6. Run it alone first; it may be a slow test under load.
+   - `roughSequence.test.ts`: red on CI too, since U5 and not from U6. The new seed `datetwostops` is run there without the working-year rules, and `validateParams` refuses it: "person laterPay needs the accumulation construct". The test must build that seed as the app does.
    - `verify-doc-stats.test.ts`: the citations, step 4.
 2. Look at the two changed screens at 1440×731 and 390×844. Load `?seed=datetwostops`, open Profile → Income → *After the first of you stops*, press No, save, then read Cash Flows’ line for the years between. No browser arm covers either.
 3. Docs: add the table above to the plan and mark U6 done there and on the finish plan’s step 5 row; an **[AMENDED]** note on §3b of `docs/decisions/accumulation-fuck-off-date.md` (it says a priced year with pay is refused).
 4. Re-anchor the citations last (`docs/landmines.md`, *Citations and the doc gates*): the gate names eight that U6 shifted. Then commit by path, with `engine identity: predicts none`.
 
-- **Check at start:** CI on the last two code commits: `gh run view 50396498921` and `50398408709`.
+- **CI is red on main, from before U6** (runs `50396498921` and `50398408709`; their logs are in `b9-135-u6\\`): `verify-unit` on `roughSequence.test.ts` above, and `verify-fit-3` on `e2e/rc-screens.spec.ts`:
+  - Retirement Details’ rule charts, `dateguardrails` and `datencguardrails`, both sizes. One check expects "the warning ends the lead". U5 or the disclaimer’s removal changed what follows it.
+  - `dateguardrails`’ Snapshot ring at 1440×731.
+  - The first-run stepper on the phone, in the newer run only, so most likely the disclaimer’s removal.
+  - One arm expects "if you stop in undefined": the spec reads a stop year off something U5 moved, and the page itself says 2033.
+- **Check at start:** CI on the context fix: `gh run view 50406217918` (quick) and `50406217914` (suite and browsers).
 - **Prediction lines since `755e40bb2`, for Monday’s identity run:** `0477df95e` none; `26860d1db` two new keys (`incomeBeforeStepMonthlyReal`, `incomeAfterStepMonthlyReal`), no value moves; `bab4ef73f` the styled keys’ rule-facts arms only (`yearAbovePlanFutures`, `yearsAbovePlanMedian`): `provisional.rule`, `final.rule` and `deep.ruleSummary` on the date route, `spine.ruleSummary` on the spine route; `7964400f8` the same arms (`futuresAtOrBelowBelowPlan`). Every other commit through `d23ae557d` predicts none; `datetwostops` is a new key.
 
 **LANDMINES for the next step:**

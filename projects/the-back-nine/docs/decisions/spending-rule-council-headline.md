@@ -214,6 +214,17 @@ Odds by stop year draws both curves where the answer reads the style while someo
 - **The price above the plot,** only where the lead carries none: "Stopping in 2036 comes with less spending: typically 82% of plan in 2053; about 84 in 100 have a year below plan."
 - **For the cold read:** whether the note naming the patterns is one line too many beside the legend; whether a price on a bar below the line reads as a lot for a year nobody would pick.
 
+**What U11's fix round settled (2026-12-18, b9-127; part B, `0477df95e`)**
+
+The cold read's chair (`b9-126-u11\chair-merged.md` in the session folders) ruled its BUILD list from the four clerk tables; part B built the rows that held the card and four speech rows. Where these and an older line of this file differ, these win. The four councils on the forks the chair could not settle are `docs/decisions/spending-rule-council-u11-read.md`: it amends S3 for the rival pair and U10's bars (council P), the crown's name and the label column (council N), the promise and the essentials-alone line (council E), and the rule charts' opening future (council G).
+
+- **S6 in the comparison cell, a stop-year what-if (D7).** Beside your plan, a what-if that moves only the stop year, on the same style and settings, says how many more or fewer futures run out, by the two printed run-out shares: "Both read 9 of 10 with Guardrails; stopping in 2034, about 4 in 100 fewer run out." (an earlier year: "…about 2 in 100 more run out."). Where the shares print alike, no difference. Other levers keep "Both read …" (the register's *The TwoFutures even line swallows a lever's harm…*, its 2026-12-18 rider).
+- **S8's cause has two forms (W11):** "With more years of saving, more futures run out after Guardrails raises their spending above your plan." where the working years put money into the accounts; "With a later stop, more futures run out…" where they put in none (`dateborder`).
+- **The tray's lost-discount line (W16):** where the answer reads the style at another year than the table its figures come from, it names that year ("In these figures, work stops in 2031, the date without your Guardrails.") in place of "already counted in your plan's answer".
+- **Retirement Details' typed-start note (R4 and W12, its Details half):** it says where the start year's check put the bar: "…so the bars start at 270%, not at 100%, over the cut line: a cut is due whatever the market does." (under the raise line, a raise). Never "only the markets fire a cut". Probability's "It reacts to the markets" on such a plan is the fix round's part C.
+- **Speech, when a what-if's reading lands** (amends the U6 and U8 lines above): the count, the count without the style, then the price in the full voice wherever S1 owes one, printed or not, else the caption's first sentence (B5). While someone works the side names its year in the ring's caption: "New what-if, if you stop in 2034: 9 of 10 with Guardrails. …" (D17). A what-if with no style beside a side with one speaks the cell's words as it lands (B6). A provisional answer is said with the pinned box's tag first, and the final after it again, untagged (D16).
+- **The odds chart's key** sits where the legend sits, by the chart's own width, not the viewport's tier: above the plot on a narrow chart.
+
 ## The cold read owed before it is called done
 
 A's five questions, with one reader given the spoken string alone: which number is yours, what do you give up for it, could you spend more than

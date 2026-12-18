@@ -57,6 +57,8 @@ const RULE: SpendingRuleSummary = {
     anyCutFutures: 540,
     yearOnLimitFutures: 0,
     yearBelowPlanFutures: 1800,
+    yearAbovePlanFutures: 340,
+    yearsAbovePlanMedian: 10,
     limitsMet: undefined,
     deepest: { ratio: 0.73, year: 27, ruleLiving: 43_000, planLiving: 60_000, futuresAtOrBelow: 200, atLimit: 'none', alone: false, limit: undefined },
     runOuts: 170,
@@ -103,6 +105,8 @@ const PLAN_RULE: SpendingRuleSummary = {
     anyCutFutures: undefined,
     yearOnLimitFutures: 1125,
     yearBelowPlanFutures: 1702,
+    yearAbovePlanFutures: 1461,
+    yearsAbovePlanMedian: 8,
     limitsMet: 'lower',
     deepest: {
       ratio: 0.85,

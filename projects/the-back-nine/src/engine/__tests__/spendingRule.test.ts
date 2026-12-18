@@ -2368,6 +2368,21 @@ describe('the reading, reduced to the four facts (R13, R14; KTD7)', () => {
       // words print this count as the larger of the two.
       expect(() => reduceRuleFacts(twenty(RATIOS, N20, { yearOnLimit: [1, ...z(19)], yearsOnLimit: [3, ...z(19)], yearBelowPlan: z(20) }), [60], N20)).toThrow(/no year under its plan/)
     })
+
+    it('council P’s Q1: the futures with a funded year above the plan are counted from the fold’s own count of such years, with their median years (an even count averages the two middles), both rules; none above reads 0 and no median key', () => {
+      const z = (n: number) => Array.from({ length: n }, () => 0)
+      // Futures 0, 2 and 5 spent above the plan in 12, 3 and 7 funded years. Future 0 also ran out (year 20) and had years
+      // under the plan: a future can count above and below both, and a run-out future counts above by its funded years.
+      const r = twenty(RATIOS, [20, ...N20.slice(1)], { yearsAbovePlan: [12, 0, 3, 0, 0, 7, ...z(14)], yearBelowPlan: [1, 1, 0, 1, 1, 1, 0, 0, ...z(12)] })
+      const f = reduceRuleFacts(r, [60], N20)
+      expect([f.yearAbovePlanFutures, f.yearsAbovePlanMedian, f.yearBelowPlanFutures]).toEqual([3, 7, 5])
+      expect(reduceRuleFacts({ ...r, style: 'floor-and-ceiling' }, [60], N20).yearAbovePlanFutures).toBe(3)
+      expect(reduceRuleFacts(twenty(RATIOS, N20, { yearsAbovePlan: [2, 3, ...z(18)] }), [60], N20).yearsAbovePlanMedian).toBe(2.5)
+      // None above: 0, never absent, and the median's key is left out, never a key holding `undefined`.
+      const none = reduceRuleFacts(twenty(RATIOS, N20, { yearsAbovePlan: z(20) }), [60], N20)
+      expect(none.yearAbovePlanFutures).toBe(0)
+      expect('yearsAbovePlanMedian' in none).toBe(false)
+    })
   })
 
   describe('the caption council’s facts (2026-12-12, item 3): the count at or below the pick, the limit it sits on, its dollars on one basis, the one-person flag', () => {

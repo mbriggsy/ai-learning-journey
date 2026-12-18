@@ -66,7 +66,7 @@ function factsOf(style: SpendingStyleKind, futures: number, read: ReadAt, limits
   const [person, age, year, living] = read
   const kind = style === 'guardrails' ? 'essentials' : (limits?.[0] ?? 'lower')
   // The low year itself and its dollars are stand-ins: the record keeps its share of the plan, and no headline word prints
-  // the rest.
+  // the rest. So is the count above the plan: the rows record none (none above, so no typical years either).
   const limit = limits === undefined || atLimit === 0 ? undefined : { couple: base(kind, limits[1]), alone: base(kind, limits[2]), lowerRatio: kind === 'lower' ? lowerRatio : undefined }
   return {
     style,
@@ -77,6 +77,7 @@ function factsOf(style: SpendingStyleKind, futures: number, read: ReadAt, limits
     yearOnLimitFutures: atLimit,
     ...(limitYears === null ? {} : { yearsOnLimitMedian: limitYears }),
     yearBelowPlanFutures: below,
+    yearAbovePlanFutures: 0,
     limitsMet: atLimit === 0 ? undefined : kind,
     deepest:
       low === null

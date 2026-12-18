@@ -1672,6 +1672,13 @@ describe('summarize tags the rule’s reading for the screens (`ruleSummary`: it
     const wired = fromWire(runEngine(p, 21))
     if (!wired.ok) throw new Error('[test] the wire did not resolve')
     expect(wired.result.ruleSummary).toEqual(summarize(out, p, 21).ruleSummary)
+    // Council P's Q1: the count above the plan and its typical years ride inside the facts, through a real structured clone
+    // (the worker's postMessage), on a run where some future spent above the plan (so the two are compared, not absent).
+    const cloned = fromWire(structuredClone(runEngine(p, 21)))
+    if (!cloned.ok || cloned.result.ruleSummary?.kind !== 'read') throw new Error('[test] the cloned wire did not resolve to a read summary')
+    const facts = cloned.result.ruleSummary.facts
+    expect(facts.yearAbovePlanFutures).toBeGreaterThan(0)
+    expect([facts.yearAbovePlanFutures, facts.yearsAbovePlanMedian]).toEqual([reading.yearsAbovePlan.filter((n) => n > 0).length, reduceRuleFacts(reading, p.people.map((x) => x.currentAge), direct.depletionYears).yearsAbovePlanMedian])
 
     const bare = seed('retired', 60)
     const bareOut = simulate(bare, 21)
@@ -2300,6 +2307,13 @@ describe('the reading, gathered future by future and reduced (KTD7)', () => {
     // the in-repo per-future replay of the same counts is `spendingRuleRanges.test.ts` (it recounts every future's years
     // under and above the plan from the fold's own tally and terms, then R14's pair from the two run-out arrays).
     expect([f.lostFutures, f.lostFuturesAbovePlan, f.savedFutures, f.savedBelowPlan]).toEqual([478, 478, 1_723, 1_723])
+    // Council P's Q1, on this same run (its probe, b9-126-u11 builder-F3 probe-working-1.txt, read the per-future arrays
+    // with no engine change): 8,561 futures with a funded year above the plan, typically 16 years each; 5,928 of them
+    // also had a year under it. Recounted here from the reading's own per-future years above the plan.
+    const above = r.yearsAbovePlan.filter((n) => n > 0).sort((x, y) => x - y)
+    expect([f.yearAbovePlanFutures, f.yearsAbovePlanMedian]).toEqual([above.length, (above[(above.length - 1) >> 1]! + above[above.length >> 1]!) / 2])
+    expect([f.yearAbovePlanFutures, f.yearsAbovePlanMedian]).toEqual([8_561, 16])
+    expect(r.yearsAbovePlan.filter((n, i) => n > 0 && r.yearBelowPlan[i] === 1).length).toBe(5_928)
     // Slow for a real reason, so it says so (`vite.config.ts`, `testTimeout`): one 16,000-future run with the rule's pass. It
     // took 21 s on CI's shared runner beside the suite and timed out at the 20 s hang guard (run 49252930386).
   }, 120_000)

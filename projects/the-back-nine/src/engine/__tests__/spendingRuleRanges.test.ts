@@ -264,6 +264,8 @@ describe('pass 3c, on real runs: every printed end is a figure some counted year
       // 2) whether any of those years spent a cent or more under its plan, on a limit or not.
       const years: number[] = []
       let underCount = 0
+      // Council P's Q1: each future's funded years above its plan, where it has any, replayed from its own terms.
+      const aboveYears: number[] = []
       for (const f of record.futures) {
         let onLimit = 0
         let under = 0
@@ -286,6 +288,7 @@ describe('pass 3c, on real runs: every printed end is a figure some counted year
         expect(read.yearsOnLimit[f.p], `${label}: future ${f.p}'s years on a limit`).toBe(onLimit)
         expect(read.yearBelowPlan[f.p], `${label}: future ${f.p}'s funded year under its plan`).toBe(under)
         expect(read.yearsAbovePlan[f.p], `${label}: future ${f.p}'s funded years above its plan`).toBe(above)
+        if (above > 0) aboveYears.push(above)
         underCount += under
       }
       // R14's pair and its mirror, from the two passes' run-out years and the counts above (section E part 2).
@@ -305,6 +308,12 @@ describe('pass 3c, on real runs: every printed end is a figure some counted year
       const mid = sorted.length >> 1
       const typical = sorted.length === 0 ? undefined : sorted.length % 2 === 1 ? sorted[mid] : (sorted[mid - 1]! + sorted[mid]!) / 2
       expect(facts.yearsOnLimitMedian, `${label}: the typical years on a limit`).toBe(typical)
+      // Council P's Q1: the futures above the plan and their typical years, by the same middle (absent where none).
+      const aboveSorted = [...aboveYears].sort((a, b) => a - b)
+      const aboveMid = aboveSorted.length >> 1
+      const aboveTypical = aboveSorted.length === 0 ? undefined : aboveSorted.length % 2 === 1 ? aboveSorted[aboveMid] : (aboveSorted[aboveMid - 1]! + aboveSorted[aboveMid]!) / 2
+      expect([facts.yearAbovePlanFutures, facts.yearsAbovePlanMedian], `${label}: the futures above the plan and their typical years`).toEqual([aboveSorted.length, aboveTypical])
+      expect('yearsAbovePlanMedian' in facts, `${label}: the median's key only where some future is above`).toBe(aboveSorted.length > 0)
       // U11 round 1, item E1: the drift's run-out count, recounted from each future's own horizon and run-out year: among
       // the futures with someone living in the drift's year, those whose run-out year is at or before it.
       const drift = facts.drift

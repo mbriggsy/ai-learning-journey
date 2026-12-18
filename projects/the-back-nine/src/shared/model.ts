@@ -1901,6 +1901,17 @@ export interface SpendingRuleFacts {
    *  - Guardrails: a year under its plan follows a cut OR a skipped raise for inflation still in force (a skip alone does
    *    it, in today's dollars), so this is NOT a count of cuts: {@link cutFutures} and {@link anyCutFutures} are. */
   readonly yearBelowPlanFutures: number
+  /** Council P's Q1 (U11, 2026-12-18), both rules: futures with ANY funded year that spent a cent or more ABOVE its plan
+   *  (`SpendingRuleRead.yearsAbovePlan` over 0: a Guardrails raise in force, or a Floor and Ceiling year with its
+   *  multiplier over 1). Funded years only, as {@link yearBelowPlanFutures} counts: a run-out year (the rule's ask, never
+   *  paid) never counts. A future can count here and there both, so the two never print in one sentence (the council's
+   *  attack 2: two any-year counts share a unit but not a reach); it prints only with {@link yearsAbovePlanMedian}. */
+  readonly yearAbovePlanFutures: number
+  /** The typical number of funded years above the plan among the futures {@link yearAbovePlanFutures} counts: the MEDIAN,
+   *  over exactly those futures, of each one's `SpendingRuleRead.yearsAbovePlan`, by the engine's one median convention
+   *  (as {@link yearsOnLimitMedian}: a whole number of years at least 1, or a half). ABSENT (never a key holding
+   *  `undefined`) exactly where {@link yearAbovePlanFutures} is 0. */
+  readonly yearsAbovePlanMedian?: number
   /** Pass 3c (the 3b verification's sentences N4): which limits the years {@link yearOnLimitFutures} counts met, over both
    *  bases (`SpendingRuleRead.limitsMet`'s kinds); `undefined` where no year met one. Read on and off a limit, so Floor and
    *  Ceiling's fact 2 off a limit names only the limits met. */

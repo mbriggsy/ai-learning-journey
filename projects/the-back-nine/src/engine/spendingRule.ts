@@ -704,7 +704,8 @@ export type { SpendingRuleFacts } from '@shared/model'
  *
  * The 1-in-10 pick ranks a future that ran out below every funded level (the run-out population council, 2026-12-13;
  * `SpendingRuleFacts.deepest`), and the typical count of years on a limit is the median over the futures with one
- * (measured ruling 4, `SpendingRuleFacts.yearsOnLimitMedian`). A future flagged on a limit with no count of years on one
+ * (measured ruling 4, `SpendingRuleFacts.yearsOnLimitMedian`), as the typical count of funded years above the plan is over
+ * the futures with one (council P's Q1, `SpendingRuleFacts.yearsAbovePlanMedian`). A future flagged on a limit with no count of years on one
  * throws: the fold writes the two together. So does a future flagged on a limit and not under its plan in any year
  * (`SpendingRuleFacts.yearBelowPlanFutures`, B-H5 of fix round 2): the words print that count as the larger one.
  */
@@ -762,9 +763,13 @@ export function reduceRuleFacts(
   // Measured ruling 4: each counted future's number of funded years on a limit, for its median (the futures `onLimit`
   // counts, exactly: the fold keeps `yearOnLimit` 1 where, and only where, this count is above 0).
   const yearsOnLimit: number[] = []
+  // Council P's Q1: each future's number of funded years above its plan, where it has any, for the count and its median.
+  const yearsAbove: number[] = []
   for (let i = 0; i < futures; i++) {
     // B-H5 (fix round 2): any funded year under its plan at the cent, over the same funded years.
     if (read.yearBelowPlan[i] === 1) belowPlan++
+    const above = read.yearsAbovePlan[i] ?? 0
+    if (above > 0) yearsAbove.push(above)
     if (read.yearOnLimit[i] === 1) {
       onLimit++
       const years = read.yearsOnLimit[i] ?? 0
@@ -891,6 +896,8 @@ export function reduceRuleFacts(
     yearOnLimitFutures: onLimit,
     ...(yearsOnLimit.length > 0 ? { yearsOnLimitMedian: median(yearsOnLimit.sort((a, b) => a - b)) } : {}),
     yearBelowPlanFutures: belowPlan,
+    yearAbovePlanFutures: yearsAbove.length,
+    ...(yearsAbove.length > 0 ? { yearsAbovePlanMedian: median(yearsAbove.sort((a, b) => a - b)) } : {}),
     limitsMet,
     deepest,
     runOuts,

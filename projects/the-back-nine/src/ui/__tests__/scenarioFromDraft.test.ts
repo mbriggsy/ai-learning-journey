@@ -32,7 +32,7 @@ describe('scenarioFromDraft — Save completeness + field-fidelity gate', () => 
     const r = scenarioFromDraft(DEV_SEEDS.date)
     if (!r.ready) throw new Error(r.detail)
     const onDisk = JSON.parse(new TextDecoder().decode(encodeScenario(r.scenario))) as { schemaVersion: unknown }
-    expect(onDisk.schemaVersion).toBe(15)
+    expect(onDisk.schemaVersion).toBe(16)
   })
 
   it.each([

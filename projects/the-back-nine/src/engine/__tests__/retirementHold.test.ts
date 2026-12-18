@@ -111,6 +111,22 @@ describe('a year before the younger owner turns 60', () => {
     expect(year0.pretaxDrawByPerson![0]).toBe(0)
     expect(year0.draw.roth).toBe(0)
   })
+
+  it('a conversion shuts a pot that was open: the Roth is all Sam’s until Alex’s money lands in it', () => {
+    const sams = { rothOwners: [false, true] }
+    const open = rowsOf(paramsOf({ hold: sams }))
+    const shut = rowsOf(paramsOf({ hold: sams, overlay: { conversions: [12_000] } }))
+    for (const t of [0, 1, 2]) {
+      expect(open[t]!.draw.roth, `no conversion, year ${t}`).toBeGreaterThan(0)
+      expect(shut[t]!.draw.roth, `converted in year 0, year ${t}`).toBe(0)
+    }
+    expect(shut[3]!.draw.roth, 'the year Alex turns 60').toBeGreaterThan(0)
+  })
+
+  it('a conversion of Sam’s money alone leaves Sam’s pot open', () => {
+    const rows = rowsOf(paramsOf({ hold: { rothOwners: [false, true] }, pretax: [0, 400_000], overlay: { conversions: [12_000] } }))
+    for (const t of [0, 1, 2]) expect(rows[t]!.draw.roth, `year ${t}`).toBeGreaterThan(0)
+  })
 })
 
 describe('when the open money is not enough', () => {

@@ -119,6 +119,9 @@ export const DRAFT_FACTS: Record<keyof ScenarioDraft, FactDisposition> = {
   // picked (R8).
   spendingStyle: shown('living'),
   holdFigureReal: shown('living'),
+  // The separate-stops build's U4: Income's card while both work, and Goals' card while either is under 60.
+  laterStop: shown('later-stop'),
+  retirementAccountsHeld: shown('retirement-hold'),
 }
 
 export const PERSON_FACTS: Record<keyof PersonDraft, FactDisposition> = {

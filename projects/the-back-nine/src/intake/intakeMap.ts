@@ -66,6 +66,7 @@ import type { ScenarioDraft } from '@store/memoryModel'
 import type { ExposureRead } from '@store/staleness'
 import { budgetGoverns } from '@budget/budgetModel'
 import { budgetOopOwed, compileBudget } from '@budget/budgetToSpending'
+import { laterStopFor } from './laterStop'
 import { nominalDeflator, ratedLineFactors } from './priceFrame'
 import { loanSchedule } from './loanSchedule'
 import { annualAdditionsCeilingFor, contributionCeilingFor, contributionCeilingInYear, depositCeilingOf, isEmployerPlanKind } from './sanity'
@@ -343,6 +344,10 @@ export function missingRequiredFacts(d: ScenarioDraft): readonly MissingFact[] {
     if (covered === undefined) out.push({ labelKey: 'employerCoverageLegend' })
     else if (!covered) out.push({ labelKey: 'employerCoverageUnpriced', kind: 'unrepresentable' })
   }
+
+  // A later job whose health plan doesn't cover them both (the separate-stops build's one open question): answered, and the
+  // engine cannot price it until the marketplace discount can see pay (U6).
+  if (laterStopFor(d)?.coversBoth === false) out.push({ labelKey: 'laterStopCoverUnpriced', kind: 'unrepresentable' })
 
   // The IRMAA seed: the engine fail-louds without it when a member is
   // Medicare-enrolled inside the 2-year lookback.
@@ -870,6 +875,12 @@ function buildOverlay(d: ScenarioDraft, horizonYears: number, priceShift: PriceS
   // excess, deposits, the left-over credit, one-time money), and that money carries the estimate. The accounts the
   // producer lists on the estimate never ride the params. Carried since U3; charged from U4.
   const { pool, built } = taxableYieldProfile(d)
+  // The 59½ rule (the separate-stops build's D6): PRESENCE-keyed, so a plan without it builds the run it always did. It
+  // names who has a Roth account; the engine adds whoever a conversion moves pre-tax money for.
+  const hold =
+    d.retirementAccountsHeld === true
+      ? { rothOwners: d.people.map((_, i) => accounts.some((a) => a.ownerIndex === i && KIND_TO_BUCKET[a.kind] === 'roth')) }
+      : undefined
 
   return {
     taxEnabled: true,
@@ -882,6 +893,7 @@ function buildOverlay(d: ScenarioDraft, horizonYears: number, priceShift: PriceS
       ...(hsa > 0 ? { hsa } : {}),
     },
     pretaxByPerson,
+    ...(hold !== undefined ? { retirementHold: hold } : {}),
     ...(taxable > 0 ? { initialTaxableBasis: basis } : {}),
     filing: d.filing,
     // The household's retirement state (the state-tax unit) — PRESENCE-KEYED: an absent draft
@@ -1154,7 +1166,7 @@ function acaPricedOverlayArm(o: OverlayParams | undefined): boolean {
  *  This is the read that makes the all-65+ household honest: it takes `buildOverlay`'s
  *  Medicare-only branch (`intakeMap.ts:683-686` — "healthcareEnabled with NO ACA quote pair"),
  *  so `enrolledPremium` is absent, the engine's per-year ACA gate
- *  (`taxOverlay.ts:3723-3728`) can never open, and this correctly reads FALSE. `buildSpineParams`
+ *  (`taxOverlay.ts:3726-3731`) can never open, and this correctly reads FALSE. `buildSpineParams`
  *  returns null on the date route ⇒ false there (the caller handles that route separately —
  *  reading false as "unpriced" off-route would be the insight-080 shortcut, not a fact). */
 export function spineAcaPriced(d: ScenarioDraft): boolean {
@@ -1704,8 +1716,10 @@ function buildDateInputBeforeLeftOver(d: ScenarioDraft, priceShift: PriceShift):
   // The working-year tax floor (2026-10-20, KTD11): the RAW per-person investment figure rides beside
   // the override under the SAME completeness gate, so `override − earnedIncomeReal === investment`
   // holds for every working member (a retired member's slot is 0 in both — they never work a year).
+  const laterStop = laterStopFor(d)
   return {
     params,
+    ...(laterStop !== undefined ? { laterStop } : {}),
     ...(complete
       ? {
           workingYearIrmaaMagiByPerson: d.people.map((p, i) =>

@@ -210,7 +210,7 @@ describe('Expenses and Goals (RC13b)', () => {
     const d = DEV_SEEDS.date
     expect(ids(expensesView(d).cards)).toEqual(['living', 'medical', 'working-cost'])
     const goals = goalsView(d)
-    expect(ids(goals.cards)).toEqual(['retirement-0', 'retirement-1', 'health', 'medicare', 'money-picture'])
+    expect(ids(goals.cards)).toEqual(['retirement-0', 'retirement-1', 'retirement-hold', 'health', 'medicare', 'money-picture'])
     expect(goals.cards[0]!.rows[0]!.value).toBe(copy.profileFindsDate)
     expect(goals.cards.find((c) => c.id === 'health')!.rows.map((r) => r.label)).toEqual([copy.profileRowPremium, copy.profileRowBenchmark, copy.profileRowCoverage])
     const picture = goals.cards.find((c) => c.id === 'money-picture')!

@@ -34,6 +34,7 @@ import {
   workingYearLeftOverShownState,
   workingYearLedgerForRun,
 } from '@intake/intakeMap'
+import { anyUnder60, bothWork } from '@intake/laterStop'
 import { budgetTierSplitAtZero, governedSpendNotes, intakeStepIds } from '@intake/steps'
 import { workingCostValueLine } from '@intake/assumptionLines'
 import { workingYearCostStaleNote, workingYearLeftOverWaitingWords } from '@intake/workingYearLeftOver'
@@ -107,6 +108,9 @@ export type DrawerTarget =
   /** Goals (RC13b): the marketplace quote and who covers a retired member while the other works; Medicare. */
   | { readonly kind: 'health' }
   | { readonly kind: 'medicare' }
+  /** The separate-stops build's U4: who keeps working after the first stop (Income), and the 59½ rule (Goals). */
+  | { readonly kind: 'later-stop' }
+  | { readonly kind: 'retirement-hold' }
 
 /** Which drawing a card's band carries (the page maps each to its line icon). */
 export type CardIcon =
@@ -355,6 +359,25 @@ export function incomeView(d: ScenarioDraft, readOnly: boolean, balances?: Balan
       name: slots.profileSalaryOf(person(d, i).possessive),
       rows: [{ label: copy.profileRowYearlyPay, value: pay === undefined ? copy.profileNotAnswered : dollars(pay) }],
       target: { kind: 'salary', index: i },
+    })
+  }
+  if (bothWork(d)) {
+    const later = d.laterStop
+    cards.push({
+      id: 'later-stop',
+      kind: copy.profileKindSalary,
+      icon: 'salary',
+      name: copy.laterStopName,
+      rows:
+        later === undefined
+          ? [{ label: copy.laterStopRowWho, value: copy.laterStopNobody }]
+          : [
+              { label: copy.laterStopRowWho, value: person(d, later.personIndex).label },
+              { label: copy.laterStopRowYears, value: slots.laterStopYearsValue(later.years) },
+              { label: copy.profileRowYearlyPay, value: later.payReal === undefined ? copy.laterStopSamePay : dollars(later.payReal) },
+              { label: copy.laterStopRowCovers, value: later.coversBoth ? copy.profileYes : copy.profileNo },
+            ],
+      target: { kind: 'later-stop' },
     })
   }
   for (const i of BOTH) {
@@ -720,6 +743,17 @@ export function goalsView(d: ScenarioDraft): CardsPageView {
     rows: [{ label: copy.profileRowWork, value: d.people[i].workStatus === 'working' ? copy.profileFindsDate : workValue(d, i) }],
     target: { kind: 'person', index: i },
   }))
+  // The 59½ rule, while either of them is under it; a saved one stays in view after that.
+  if (anyUnder60(d) || d.retirementAccountsHeld === true) {
+    cards.push({
+      id: 'retirement-hold',
+      kind: copy.profileKindRetirement,
+      icon: 'retirement',
+      name: copy.retirementHoldName,
+      rows: [{ label: copy.retirementHoldRow, value: d.retirementAccountsHeld === true ? copy.retirementHoldRowYes : copy.retirementHoldRowNo }],
+      target: { kind: 'retirement-hold' },
+    })
+  }
   // Health care before Medicare: asked while anyone is under 65 (the walk's own gate, `intakeStepIds`).
   if (anyPre65OrUnknown(d)) {
     const v = d.health.employerPlanCoversRetiredMember
@@ -881,6 +915,8 @@ export function cardIdOf(target: DrawerTarget, newIndex?: number): string | null
     case 'working-cost':
     case 'health':
     case 'medicare':
+    case 'later-stop':
+    case 'retirement-hold':
       return target.kind
   }
 }

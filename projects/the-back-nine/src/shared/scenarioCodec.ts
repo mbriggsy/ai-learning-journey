@@ -12,7 +12,7 @@
  * SEMANTICS (ranges, sums, age ordering) and remains in the path of every decoded
  * scenario before an answer renders — the codec never re-implements a domain rule,
  * so the two gates cannot disagree. It moves no field, and it changes the parsed object in
- * exactly two ways: it relabels a version-3, -4, -5, -6, -7, -8, -9, -10, -11, -12, -13 or -14 plan (the steps below), and it deletes a
+ * exactly two ways: it relabels a version-3, -4, -5, -6, -7, -8, -9, -10, -11, -12, -13, -14 or -15 plan (the steps below), and it deletes a
  * savedRecommendation that fails its checks — the one tolerated atom, reported on
  * `droppedAtoms` (the bottom of `checkV3Fields`, and the 5 → 6 step). Anything else it returns is the disk's.
  *
@@ -74,8 +74,11 @@
  *     `spending-style` lever kind in a kept what-if), LABEL ONLY: it refuses first a plan whose disk label is 3 to 14 and
  *     that carries either field, or 6 to 14 and that carries the lever kind (a writer bug, named; labels 3 to 5 meet the
  *     5 → 6 step's kept-what-ifs refusal first), then relabels to its LITERAL successor, 15, and reads version 14 forever.
+ *   · 15 → 16 (the separate-stops build's U4: who keeps working after the first stop, `laterStop`, and the 59½ rule,
+ *     `retirementAccountsHeld`), LABEL ONLY: it refuses first a plan whose disk label is 3 to 15 and that carries either (a
+ *     writer bug, named), then relabels to its LITERAL successor, 16, and reads version 15 forever.
  *   · {@link CURRENT_SCHEMA_VERSION} runs the field checks (`checkV3Fields` — they name the v3
- *     field GENERATION, which versions 4 to 15 carry, plus the fields versions 5 to 15 added).
+ *     field GENERATION, which versions 4 to 16 carry, plus the fields versions 5 to 16 added).
  * A non-integer version, or one below 1, is corruption, not a branch.
  *
  * TOLERANT READER: unknown extra fields pass through untouched — the additive-within-
@@ -131,7 +134,7 @@ import {
   type WhatIfSpendingOp,
   type WhatIfOneTimeOp,
 } from './model'
-import { COLA_PCT_MAX, COLA_PCT_MIN, colaRateInRange } from './incomeBounds'
+import { COLA_PCT_MAX, COLA_PCT_MIN, LATER_STOP_YEARS_MAX, LATER_STOP_YEARS_MIN, colaRateInRange, laterStopYearsInRange } from './incomeBounds'
 import {
   EVERY_YEARS_MAX,
   EVERY_YEARS_MIN,
@@ -758,6 +761,25 @@ function checkLoanV14(v: unknown, peopleCount: number, path: string): string {
     }
   }
   return id
+}
+
+/** Who keeps working after the first stop (schema version 16): each figure in its own range. Never judged against the two
+ *  people's work status: a legal edit elsewhere must never make a plan unsaveable, and intake runs the answer only while
+ *  both work. */
+function checkLaterStopV16(v: unknown, peopleCount: number, path: string): void {
+  needObject(v, path)
+  needInteger(v, 'personIndex', path)
+  const person = v.personIndex as number
+  if (person < 0 || person >= peopleCount) throw new Corrupt(`${path}.personIndex: expected one of the plan's people`)
+  needInteger(v, 'years', path)
+  if (!laterStopYearsInRange(v.years as number)) {
+    throw new Corrupt(`${path}.years: expected whole years in [${LATER_STOP_YEARS_MIN.value}, ${LATER_STOP_YEARS_MAX.value}]`)
+  }
+  if (v.payReal !== undefined) {
+    needDollar(v, 'payReal', path)
+    if ((v.payReal as number) <= 0) throw new Corrupt(`${path}.payReal: a smaller job pays above $0 (the same job writes no pay)`)
+  }
+  needBoolean(v, 'coversBoth', path)
 }
 
 /** Each style's own settings (the extras biconditional idiom: the other style's are refused, a writer bug). */
@@ -1683,6 +1705,12 @@ function checkV3Fields(o: Obj): string[] {
   // beside a budget: a legal edit elsewhere (the spending lowered, a budget taken) must never make a plan unsaveable.
   if (o.spendingStyle !== undefined) checkSpendingStyleV15(o.spendingStyle, 'scenario.spendingStyle')
   if (o.holdFigureReal !== undefined) needDollar(o, 'holdFigureReal', 'scenario')
+  // Who keeps working after the first stop, and the 59½ rule (schema version 16; the separate-stops build's D8), each
+  // optional. The rule is `true` or absent: a `false` would be a second spelling of no rule.
+  if (o.laterStop !== undefined) checkLaterStopV16(o.laterStop, peopleCount, 'scenario.laterStop')
+  if (o.retirementAccountsHeld !== undefined && o.retirementAccountsHeld !== true) {
+    throw new Corrupt('scenario.retirementAccountsHeld: expected true, or no field at all')
+  }
   // ─────────────────────────────────────────────────────────────────────────────────────────
   // Act-4 · U17 — the saved-recommendation record: THE FIRST AND ONLY TOLERATED DROP IN THIS
   // CODEC, a DELIBERATE, spec-named divergence from the file's loud-over-silent discipline
@@ -1892,6 +1920,13 @@ function versionFifteenFieldIn(o: Obj): string | undefined {
     if (j !== -1) return `keptWhatIfs[${k}].levers[${j}].kind`
   }
   return undefined
+}
+
+/** The path of the first field only version 16 writes (who keeps working after the first stop, or the 59½ rule) —
+ *  `undefined` when the plan carries neither. Read by the 15 → 16 step BEFORE any field is checked. */
+function versionSixteenFieldIn(o: Obj): string | undefined {
+  if (o.laterStop !== undefined) return 'scenario.laterStop'
+  return o.retirementAccountsHeld !== undefined ? 'scenario.retirementAccountsHeld' : undefined
 }
 
 /**
@@ -2132,6 +2167,22 @@ export function decodeScenario(bytes: Uint8Array): ScenarioDecode {
       }
       parsed.schemaVersion = 15
       version = 15
+    }
+    // 15 → 16, LABEL ONLY (the separate-stops build's U4): version 16 adds two optional top-level fields, who keeps working
+    // after the first stop (`laterStop`) and the 59½ rule (`retirementAccountsHeld`), so a version-15 plan is a version-16
+    // plan holding neither, and the step writes nothing into it. Before the relabel, a plan whose DISK label is 3 to 15 and
+    // that carries either is refused: no build writing those labels writes them, and a copy at those labels would stop both
+    // people together and spend held accounts (§7.3's rule (a)), so such a plan is a writer bug, named. The LITERAL
+    // successor again, never `CURRENT_SCHEMA_VERSION` (the 3 → 4 note above). Read forever.
+    if (version === 15) {
+      const newer = versionSixteenFieldIn(parsed)
+      if (newer !== undefined) {
+        throw new Corrupt(
+          `${newer}: a plan saved as version ${onDisk} cannot carry it — no build that writes version ${onDisk} writes it (writer bug)`,
+        )
+      }
+      parsed.schemaVersion = 16
+      version = 16
     }
     if (version === CURRENT_SCHEMA_VERSION) {
       const droppedAtoms = [...stepDrops, ...checkV3Fields(parsed)]

@@ -762,3 +762,30 @@ describe('the what-if rules line (b9-cloud-29: the bigger discount applied, ever
     expect(screen.queryByRole('button')).toBeNull()
   })
 })
+
+describe('the plan’s two rules a page cannot be read without (the separate-stops build’s U4)', () => {
+  const none = { stalenessNote: false, stalenessClause: undefined, standing: undefined, agedBalancesYear: undefined } as unknown as AnswerNotes
+  const linesOf = (d: ScenarioDraft) => composeStaleLines(none, false, undefined, d)
+  const later = { personIndex: 1, years: 4, payReal: 20_000, coversBoth: true } as const
+
+  it('says the stop year is the first stop, who works on, for how long and at what pay', () => {
+    const { payReal: _pay, ...sameJob } = later
+    expect(linesOf({ ...DEV_SEEDS.dip, laterStop: later })).toEqual([
+      { kind: 'later-stop', text: 'Each stop year here is when the first of you stops. Sam will work 4 more years after that, for $20,000 a year.' },
+    ])
+    expect(linesOf({ ...DEV_SEEDS.dip, laterStop: { ...sameJob, years: 1 } })).toEqual([
+      { kind: 'later-stop', text: 'Each stop year here is when the first of you stops. Sam will work 1 more year after that, at the same pay.' },
+    ])
+  })
+
+  it('says the 59½ rule while it can bite, and nothing on a plan with neither', () => {
+    expect(linesOf({ ...DEV_SEEDS.dip, retirementAccountsHeld: true })).toEqual([{ kind: 'hold', text: copy.staleRetirementHold }])
+    expect(linesOf({ ...DEV_SEEDS.retired, retirementAccountsHeld: true })).toEqual([])
+    expect(linesOf(DEV_SEEDS.dip)).toEqual([])
+  })
+
+  it('draws both above the page', () => {
+    const { container } = render(<StaleBannerStack lines={linesOf({ ...DEV_SEEDS.dip, laterStop: later, retirementAccountsHeld: true })} onOpenSeat={() => {}} />)
+    expect([...container.querySelectorAll('.cs-plan-rule-note')].map((p) => p.textContent)).toEqual([slots.staleLaterStop('Sam', 4, '20,000'), copy.staleRetirementHold])
+  })
+})

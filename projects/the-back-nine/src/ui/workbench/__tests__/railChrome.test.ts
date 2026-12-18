@@ -458,6 +458,7 @@ describe('the bundle the rail holds', () => {
 
   it('the stop-year words: both earners stop together; one earner by name', () => {
     expect(stopWords(DEV_SEEDS.dip, [0, 1], 2033)).toBe(slots.workbenchRailStopBoth(2033))
+    expect(stopWords({ ...DEV_SEEDS.dip, laterStop: { personIndex: 1, years: 4, coversBoth: true } }, [0, 1], 2033)).toBe(slots.workbenchRailStopFirst(2033))
     expect(stopWords({ ...DEV_SEEDS.dip, people: [{ ...DEV_SEEDS.dip.people[0], name: 'Sam' }, DEV_SEEDS.dip.people[1]] }, [0], 2033)).toBe(slots.workbenchRailStopOne('Sam', false, 2033))
   })
 
@@ -690,6 +691,7 @@ describe('the rail’s words never lean (R20)', () => {
       slots.workbenchRailStopsPlanNoDate(2036),
       slots.workbenchRailStopsWhatIf(2033),
       slots.workbenchRailStopBoth(2033),
+      slots.workbenchRailStopFirst(2033),
       slots.workbenchRailStopOne('Sam', false, 2033),
       slots.workbenchRailPlanValue('$1 a year'),
       slots.workbenchRailBackName('Spending'),

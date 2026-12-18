@@ -337,7 +337,7 @@ export interface TaxYearInputs {
    *  M1–M6a path, byte-identical. Read only when the overlay is active (tax or RMD on); with
    *  the EXHAUSTIVE OFF condition the aggregate path runs and reduce-to-spine is untouched. */
   readonly initialPretaxByPerson?: readonly number[]
-  /** The 59½ hold (`OverlayParams.retirementHold`): which owners' Roth money the pot holds. Needs the per-person split. */
+  /** The 59½ hold (`OverlayParams.retirementHold`): who has a Roth account. Needs the per-person split. */
   readonly retirementHold?: { readonly rothOwners: readonly boolean[] }
   // --- U3 · M3 Slice 4: the pre-65 ACA premium-funding streams. ABSENT / `healthcareEnabled` false
   //     ⇒ the healthcare-blind path (byte-identical to the M6b overlay). ACA is structurally coupled
@@ -3355,6 +3355,9 @@ export function runTaxAwareDecumulation(
   if (retirementHold !== undefined && (pretaxLedger === null || retirementHold.rothOwners.length !== people.length)) {
     throw new Error('[taxOverlay] retirementHold needs the per-person pre-tax split and one rothOwners entry per person (burned/062)')
   }
+  // Whose money the Roth pot holds, by year: the owners named at the start, then each person a conversion moves money for
+  // (below), so a conversion the solver or a what-if tries is held as the plan's own is.
+  const rothOwnersNow = retirementHold === undefined ? undefined : [...retirementHold.rothOwners]
 
   // The Act 5 plan's U12: one ledger per inherited IRA (KTD21 to KTD25), each with its schedule and rows from the
   // one producer (`inheritedRmd.ts`, where the calendar-to-row translation happens once). Needs tax on and the
@@ -3929,8 +3932,8 @@ export function runTaxAwareDecumulation(
     // split and the run-out test below all read it, so they can never disagree on what is open. A conversion still moves
     // held money (it is not a withdrawal), and what it moves stays held in the Roth pot. Nothing held ⇒ the pool itself.
     const heldThisYear =
-      retirementHold !== undefined && alive !== null && household
-        ? retirementHeldAt(people, alive, retirementHold.rothOwners, household.startCalendarYear, t)
+      rothOwnersNow !== undefined && alive !== null && household
+        ? retirementHeldAt(people, alive, rothOwnersNow, household.startCalendarYear, t)
         : undefined
     const holdLedger = pretaxLedger
     const holdRmd = perRmd
@@ -3938,7 +3941,8 @@ export function runTaxAwareDecumulation(
       if (heldThisYear === undefined || holdLedger === null || holdRmd === null) return pool
       const { drawPretax } = splitPerPersonPretax(holdLedger, holdRmd, c, 0)
       const open = drawPretax.reduce((sum, dp, i) => (heldThisYear.owners[i] === true ? sum : sum + dp), 0)
-      return { taxable: pool.taxable, pretax: Math.min(pool.pretax, open), roth: heldThisYear.roth ? 0 : pool.roth, hsa: pool.hsa }
+      const convertsHeld = drawPretax.some((dp, i) => heldThisYear.owners[i] === true && dp < holdLedger[i]!)
+      return { taxable: pool.taxable, pretax: Math.min(pool.pretax, open), roth: heldThisYear.roth || convertsHeld ? 0 : pool.roth, hsa: pool.hsa }
     }
 
     const settleAt = (c: number, drawPool: AccountBuckets, bracketFillCeiling: number): SettledYear => {
@@ -4645,6 +4649,10 @@ export function runTaxAwareDecumulation(
         // (by balance) pro-rata across living holders, relocate each spouse's own RMD excess, and grow
         // survivors by the shared factor. The aggregate forced excess is the per-person SUM, and the
         // aggregate pre-tax IS the ledger sum — kept exactly reconciled (no parallel-ledger drift).
+        if (rothOwnersNow !== undefined && conversion > 0) {
+          const { drawPretax } = splitPerPersonPretax(pretaxLedger, perRmd, conversion, 0)
+          for (let i = 0; i < drawPretax.length; i++) if (drawPretax[i]! < pretaxLedger[i]!) rothOwnersNow[i] = true
+        }
         forcedExcess = advancePerPersonLedger(pretaxLedger, perRmd, conversion, alloc.pretax, scale, heldThisYear?.owners)
         // C2 §2c: credit each person's pretax contribution (incl. match) to THEIR OWN ledger slot,
         // AFTER the growth scale, at face value — `buckets.pretax` is DEFINED as the ledger sum

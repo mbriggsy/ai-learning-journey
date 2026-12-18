@@ -57,6 +57,7 @@ import {
   SPENDING_STYLE_KINDS,
   SPENDING_STYLE_CHOICE_KINDS,
   type EnteredAccount,
+  type LaterStop,
   type LoanRecord,
   type RothConversionLinePlan,
   type SavedRecommendationV3,
@@ -404,6 +405,11 @@ const WITH_V15: CurrentScenario = {
   ],
 }
 
+/** Schema version 16 (the separate-stops build's U4): the second person keeps a smaller job for four years after the first
+ *  stop, its health plan covering both, and no retirement account is touched before 59½. Made up. */
+const LATER_STOP: LaterStop = { personIndex: 1, years: 4, payReal: 20_000, coversBoth: true }
+const WITH_V16: CurrentScenario = { ...WITH_V15, laterStop: LATER_STOP, retirementAccountsHeld: true }
+
 /** Encode, surgically mutate the JSON, return the re-encoded bytes. */
 function mutated(base: Scenario | ScenarioV2 | CurrentScenario, mutate: (obj: Obj) => void): Uint8Array {
   const obj = JSON.parse(new TextDecoder().decode(encodeScenario(base))) as Obj
@@ -507,6 +513,10 @@ const FROZEN_V4 = [
   { file: 'scenario-v4-maximal.json', household: 'the maximal version-4 plan', w: 'entered-kept', record: true },
 ] as const
 
+/** Real version-15 plans, frozen from `5c463e7fb`, the last build that writes version 15, through its own save path
+ *  (`fixtures/mint-v15.mts` holds the provenance and the re-derive steps). Read RAW, as above. */
+const FROZEN_V15 = ['scenario-v15-date.json', 'scenario-v15-maximal.json'] as const
+
 /** What a raw plan's W holds, in `FROZEN_V4`'s words. */
 const wShape = (plan: Obj): string | null => {
   const w = plan.workingYearCost as Obj | undefined
@@ -585,9 +595,27 @@ describe('versions 3 to 5 relabel to their successors; the ladder stays honest f
     expect({ ...decoded.scenario, schemaVersion: 4 }).toEqual(onDisk)
   })
 
-  it('the maximal version-4 plan holds every top-level field this build knows except those a later version added (the version-5 answer, the version-6 kept what-ifs, the version-9 one-time money, the version-14 loans, the version-15 spending style and hold figure), and every account kind but the version-7 one — a sample of the surface a version-4 build could write, never the §7.3 rule', () => {
+  it.each(FROZEN_V15)('the real version-15 plan %s opens whole: every field but the label unchanged, nothing dropped, neither version-16 answer written', (file) => {
+    const bytes = frozenBytes(file)
+    const onDisk = JSON.parse(new TextDecoder().decode(bytes)) as Obj
+    expect(onDisk.schemaVersion, 'the frozen file is a version-15 save').toBe(15)
+    const decoded = decodeScenario(bytes)
+    expect(decoded.ok).toBe(true)
+    if (!decoded.ok) return
+    expect(decoded.droppedAtoms).toEqual([])
+    expect(decoded.scenario.schemaVersion).toBe(CURRENT_SCHEMA_VERSION)
+    expect({ ...decoded.scenario, schemaVersion: 15 }).toEqual(onDisk)
+  })
+
+  it('the maximal version-15 plan holds every top-level field a version-15 build could write', () => {
+    const onDisk = JSON.parse(new TextDecoder().decode(frozenBytes('scenario-v15-maximal.json'))) as Obj
+    const laterFields: readonly string[] = ['laterStop', 'retirementAccountsHeld']
+    expect(Object.keys(onDisk).sort()).toEqual(SCENARIO_V3_FIELDS.filter((k) => !laterFields.includes(k)).sort())
+  })
+
+  it('the maximal version-4 plan holds every top-level field this build knows except those a later version added (the version-5 answer, the version-6 kept what-ifs, the version-9 one-time money, the version-14 loans, the version-15 spending style and hold figure, the version-16 later stop and 59½ rule), and every account kind but the version-7 one — a sample of the surface a version-4 build could write, never the §7.3 rule', () => {
     const onDisk = JSON.parse(new TextDecoder().decode(frozenBytes('scenario-v4-maximal.json'))) as Obj
-    const laterFields: readonly string[] = ['workingYearLeftOver', 'keptWhatIfs', 'oneTimeInflows', 'loans', 'spendingStyle', 'holdFigureReal']
+    const laterFields: readonly string[] = ['workingYearLeftOver', 'keptWhatIfs', 'oneTimeInflows', 'loans', 'spendingStyle', 'holdFigureReal', 'laterStop', 'retirementAccountsHeld']
     expect(Object.keys(onDisk).sort()).toEqual(SCENARIO_V3_FIELDS.filter((k) => !laterFields.includes(k)).sort())
     const arms = (onDisk.incomeStreams as Obj[]).map((x) => `${String(x.type)}${x.type === 'annuity' ? (x.qualified === true ? '-q' : '-nq') : ''}`)
     expect(arms.sort(), 'every income-stream arm').toEqual(['alimony', 'annuity-nq', 'annuity-q', 'other', 'pension', 'rental'])
@@ -720,13 +748,78 @@ describe('versions 3 to 5 relabel to their successors; the ladder stays honest f
 
   // The schema-v15 bump's own literal (the reacting-spending plan's U5). Under a reverted constant (14) every save fails
   // its round trip and the floor test reds on its own message once the follow-up commit raises FLOOR to 15.
-  it('THE ABSOLUTE PIN AT 15: a plan labeled with the literal 15 decodes as version 15 (the schema-v15 bump’s one typed literal here — every derived pin moves with the constant, so a reverted constant reds this pin)', () => {
+  it('THE ABSOLUTE PIN AT 15: a plan labeled with the literal 15 decodes as the current version — a version-15 save opens in this build and in every later one (the schema-v15 bump’s typed literal; it stays)', () => {
     const decoded = decodeScenario(asVersion(WITH_V15, 15))
     expect(decoded.ok, 'a version-15 save must open in this build and in every later one').toBe(true)
     if (!decoded.ok) return
-    expect(decoded.scenario.schemaVersion).toBe(15)
+    expect(decoded.scenario.schemaVersion).toBe(CURRENT_SCHEMA_VERSION)
     expect(decoded.droppedAtoms).toEqual([])
     expect(decoded.scenario, 'every step from 15 up writes nothing into the plan: it comes through field for field').toEqual(WITH_V15)
+  })
+
+  // The schema-v16 bump's own literal (the separate-stops build's U4). Under a reverted constant (15) every save fails its
+  // round trip and the floor test reds on its own message once the follow-up commit raises FLOOR to 16.
+  it('THE ABSOLUTE PIN AT 16: a plan labeled with the literal 16 decodes as version 16 (the schema-v16 bump’s one typed literal here — every derived pin moves with the constant, so a reverted constant reds this pin)', () => {
+    const decoded = decodeScenario(asVersion(WITH_V16, 16))
+    expect(decoded.ok, 'a version-16 save must open in this build and in every later one').toBe(true)
+    if (!decoded.ok) return
+    expect(decoded.scenario.schemaVersion).toBe(16)
+    expect(decoded.droppedAtoms).toEqual([])
+    expect(decoded.scenario, 'every step from 16 up writes nothing into the plan: it comes through field for field').toEqual(WITH_V16)
+  })
+
+  it('a plan whose DISK label is 3 to 15 and that carries the later stop or the 59½ rule is refused as a writer bug naming the field — its version-16 twin opens, so the version clause alone refuses it (insight 152)', () => {
+    // On the current fixture, which carries no field of versions 5 to 15, so at every label only the 15 → 16 step can refuse.
+    const alone: ReadonlyArray<readonly [string, CurrentScenario]> = [
+      ['scenario.laterStop', { ...CURRENT, laterStop: LATER_STOP }],
+      ['scenario.retirementAccountsHeld', { ...CURRENT, retirementAccountsHeld: true }],
+    ]
+    for (const [field, plan] of alone) {
+      expect(decodeScenario(asVersion(plan, 16)).ok, `${field}: the version-16 twin opens`).toBe(true)
+      for (const label of [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]) {
+        expect(decodeScenario(asVersion(plan, label)), `${field}, labeled ${label}`).toEqual({
+          ok: false,
+          reason: 'corrupt',
+          detail: `${field}: a plan saved as version ${label} cannot carry it — no build that writes version ${label} writes it (writer bug)`,
+        })
+      }
+    }
+  })
+
+  it('a version-15 plan with neither answer saves as version 16 with its bytes unchanged but the label (D8)', () => {
+    const atFifteen = new TextDecoder().decode(asVersion(WITH_V15, 15))
+    expect(atFifteen.startsWith('{"schemaVersion":15,'), '[test setup] the label-15 bytes').toBe(true)
+    const decoded = decodeScenario(new TextEncoder().encode(atFifteen))
+    expect(decoded.ok).toBe(true)
+    if (!decoded.ok) return
+    expect(new TextDecoder().decode(encodeScenario(decoded.scenario))).toBe(`{"schemaVersion":16,${atFifteen.slice('{"schemaVersion":15,'.length)}`)
+  })
+
+  it('a later stop opens at each edge of its ranges and is refused just past it, naming the field', () => {
+    const withLater = (later: Obj) => mutated(WITH_V16, (o) => { o.laterStop = { ...(o.laterStop as Obj), ...later } })
+    const { payReal: _pay, ...sameJob } = LATER_STOP
+    for (const good of [{ years: 1 }, { years: 20 }, { payReal: 0.01 }, { coversBoth: false }, { personIndex: 0 }]) {
+      expect(decodeScenario(withLater(good)).ok, JSON.stringify(good)).toBe(true)
+    }
+    expect(decodeScenario(encodeScenario({ ...WITH_V16, laterStop: sameJob })).ok, 'the same job writes no pay').toBe(true)
+    const bad: ReadonlyArray<readonly [Obj, string]> = [
+      [{ years: 0 }, 'years'], [{ years: 21 }, 'years'], [{ years: 2.5 }, 'years'], [{ years: null }, 'years'],
+      [{ payReal: 0 }, 'payReal'], [{ payReal: -1 }, 'payReal'], [{ payReal: null }, 'payReal'],
+      [{ coversBoth: 'yes' }, 'coversBoth'], [{ coversBoth: undefined }, 'coversBoth'],
+      [{ personIndex: 2 }, 'personIndex'], [{ personIndex: -1 }, 'personIndex'], [{ personIndex: 0.5 }, 'personIndex'],
+    ]
+    for (const [edit, field] of bad) {
+      const decoded = decodeScenario(withLater(edit))
+      expect(decoded.ok, JSON.stringify(edit)).toBe(false)
+      if (!decoded.ok && decoded.reason === 'corrupt') expect(decoded.detail, JSON.stringify(edit)).toContain(`scenario.laterStop.${field}`)
+    }
+  })
+
+  it('the 59½ rule is true or absent, never a second spelling of no rule', () => {
+    for (const bad of [false, null, 1, 'yes']) {
+      const decoded = decodeScenario(mutated(WITH_V16, (o) => { o.retirementAccountsHeld = bad }))
+      expect(decoded, String(bad)).toMatchObject({ ok: false, reason: 'corrupt', detail: expect.stringContaining('retirementAccountsHeld') })
+    }
   })
 
   it('a plan whose DISK label is 3 to 14 and that carries the spending style or the hold figure, or 6 to 14 and that carries a style lever, is refused as a writer bug naming the field — its version-15 twin opens, so the version clause alone refuses it (insight 152)', () => {
@@ -765,15 +858,14 @@ describe('versions 3 to 5 relabel to their successors; the ladder stays honest f
     }
   })
 
-  it('a version-14 plan with no style, no hold figure and no style lever loads as version 15 and saves as version 15, its bytes unchanged but the label (nothing is written for a plan that has neither field, R3)', () => {
+  it('a version-14 plan with no style, no hold figure and no style lever loads and saves as the current version, its bytes unchanged but the label (nothing is written for a plan that has neither field, R3)', () => {
     const atFourteen = new TextDecoder().decode(asVersion(WITH_V14, 14))
     expect(atFourteen.startsWith('{"schemaVersion":14,'), '[test setup] the label-14 bytes').toBe(true)
     const decoded = decodeScenario(new TextEncoder().encode(atFourteen))
     expect(decoded.ok).toBe(true)
     if (!decoded.ok) return
     const saved = new TextDecoder().decode(encodeScenario(decoded.scenario))
-    expect((JSON.parse(saved) as Obj).schemaVersion).toBe(15)
-    expect(saved).toBe(`{"schemaVersion":15,${atFourteen.slice('{"schemaVersion":14,'.length)}`)
+    expect(saved).toBe(`{"schemaVersion":${CURRENT_SCHEMA_VERSION},${atFourteen.slice('{"schemaVersion":14,'.length)}`)
   })
 
   it('a plan whose DISK label is 3 to 12 and that carries a line plan in any of the Roth plan’s three homes is refused as a writer bug naming the home — its version-13 twin opens, so the version clause alone refuses it (insight 152)', () => {
@@ -1018,7 +1110,7 @@ describe('versions 3 to 5 relabel to their successors; the ladder stays honest f
     expect(start, '[test setup] decodeScenario is in the codec').toBeGreaterThan(-1)
     const body = source.slice(start, source.indexOf('\n}\n', start))
     const steps = [...body.matchAll(/if \(version === (\d+)\) \{([\s\S]*?)\n {4}\}/g)].filter(([, , block]) => block!.includes('version ='))
-    expect(steps.map(([, n]) => Number(n)), 'the label-only steps, in ladder order').toEqual([3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14])
+    expect(steps.map(([, n]) => Number(n)), 'the label-only steps, in ladder order').toEqual([3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15])
     for (const [, n, block] of steps) {
       const next = Number(n) + 1
       expect([...block!.matchAll(/parsed\.schemaVersion = ([^\n]+)/g)].map((m) => m[1]!.trim()), `step ${n}: the label it writes`).toEqual([String(next)])
@@ -2188,8 +2280,8 @@ describe('the current shape — the v3 field set (U8, the first v3 writer), writ
 
   it('a NON-Corrupt throw from INSIDE a validator ESCAPES decodeScenario — a programming defect is never laundered into a calm dropped atom', () => {
     // THE TWO RE-THROWS THIS COVERS, and they CHAIN, so one arm holds both:
-    //   `scenarioCodec.ts:1729`  `if (!(e instanceof Corrupt)) throw e`  (the record's try/catch)
-    //   `scenarioCodec.ts:2142`  `throw e`                              (decodeScenario's outer catch)
+    //   `scenarioCodec.ts:1757`  `if (!(e instanceof Corrupt)) throw e`  (the record's try/catch)
+    //   `scenarioCodec.ts:2193`  `throw e`                              (decodeScenario's outer catch)
     // Both were UNEXERCISED. They were filed as "correct-by-inspection but SEAM-LESS" on the
     // reasoning that decodeScenario builds its input from `JSON.parse` — data properties only,
     // no getters — and that no validator here recurses or calls a method on an unchecked value.

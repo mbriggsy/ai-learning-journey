@@ -1959,9 +1959,9 @@ export default function Shell({
   const staleLines = useMemo(
     () =>
       figured || screen === 'profile-blueprint'
-        ? composeStaleLines(notes, !readOnly && onReview !== undefined, rulesWhatIf ? { door: !readOnly } : undefined)
+        ? composeStaleLines(notes, !readOnly && onReview !== undefined, rulesWhatIf ? { door: !readOnly } : undefined, committedAnswer?.draft)
         : [],
-    [figured, screen, notes, readOnly, onReview, rulesWhatIf],
+    [figured, screen, notes, readOnly, onReview, rulesWhatIf, committedAnswer],
   )
 
   // ── Settings (RC18): its folder tab held here, so a page move keeps it ──

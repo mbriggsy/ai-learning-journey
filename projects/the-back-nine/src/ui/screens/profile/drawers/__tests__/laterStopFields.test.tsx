@@ -1,0 +1,92 @@
+// @vitest-environment jsdom
+import { afterEach, describe, expect, it } from 'vitest'
+import '@testing-library/jest-dom/vitest'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import type { LaterStop } from '@shared/model'
+import type { ScenarioDraft } from '@store/memoryModel'
+import { DEV_SEEDS } from '../../../../devSeeds'
+import { copy, slots } from '../../../../copy'
+import { profileStore } from '../../__tests__/profileStore'
+import { DrawerFor } from '../../drawerHost'
+import { goalsView, incomeView } from '../../profileView'
+import { buildPerson, personFormFrom } from '../familyFields'
+import { buildHold, buildLaterStop, holdFormFrom, laterStopFormFrom, type LaterStopForm } from '../laterStopFields'
+
+/** The two drawers of the separate-stops build's U4: what each saves, what it refuses, and when its card shows. */
+afterEach(cleanup)
+
+const dip = DEV_SEEDS.dip // Alex and Sam both work
+const SMALLER: LaterStop = { personIndex: 1, years: 4, payReal: 20_000, coversBoth: true }
+const saved: ScenarioDraft = { ...dip, laterStop: SMALLER }
+const build = (d: ScenarioDraft, p: Partial<LaterStopForm>) => buildLaterStop(d, laterStopFormFrom(d), { ...laterStopFormFrom(d), ...p })
+
+describe('the later stop', () => {
+  it('a whole answer is saved as the engine reads it; the same job writes no pay, even after one was typed', () => {
+    const smaller = { who: 1, years: 4, job: 'smaller', pay: 20_000, covers: true } as const
+    expect(build(dip, smaller)).toEqual({ ok: true, draft: saved })
+    expect(build(dip, { ...smaller, job: 'same' })).toEqual({ ok: true, draft: { ...dip, laterStop: { personIndex: 1, years: 4, coversBoth: true } } })
+  })
+
+  it('what is saved reads back into the same form, and an untouched Save returns the same plan', () => {
+    expect(laterStopFormFrom(saved)).toEqual({ who: 1, years: 4, job: 'smaller', pay: 20_000, covers: true })
+    expect(build(saved, {})).toEqual({ ok: true, draft: saved })
+  })
+
+  it('nobody clears the key', () => {
+    expect(build(saved, { who: 'nobody' })).toEqual({ ok: true, draft: dip })
+  })
+
+  it('a half answer is refused, each gap under its own field', () => {
+    const range = slots.laterStopYearsRange(1, 20)
+    expect(build(dip, { who: 0 })).toEqual({ ok: false, fields: { years: range, job: copy.laterStopJobNeeded, covers: copy.laterStopCoversNeeded } })
+    for (const years of [0, 21]) expect(build(saved, { years }), String(years)).toEqual({ ok: false, fields: { years: range } })
+    for (const pay of [undefined, 0]) expect(build(saved, { pay }), String(pay)).toEqual({ ok: false, fields: { pay: copy.laterStopPayNeeded } })
+  })
+
+  it.each([0, 1] as const)('person %i moved to retired clears it, whoever was to keep working', (i) => {
+    const seed = personFormFrom(saved, i)
+    const moved = buildPerson(saved, i, seed, { ...seed, workStatus: 'retired', retirementAge: 60 })
+    expect(moved.ok && 'laterStop' in moved.draft).toBe(false)
+    const renamed = buildPerson(saved, i, seed, { ...seed, name: 'Lee' })
+    expect(renamed.ok && renamed.draft.laterStop, 'another edit keeps it').toEqual(SMALLER)
+  })
+
+  it('its card shows while both work, and says each answer', () => {
+    const card = (d: ScenarioDraft) => incomeView(d, false).cards.find((c) => c.id === 'later-stop')
+    expect(card(dip)!.rows).toEqual([{ label: copy.laterStopRowWho, value: copy.laterStopNobody }])
+    expect(card(saved)!.rows.map((r) => r.value)).toEqual(['Sam', '4 more years', '$20,000', copy.profileYes])
+    expect(card({ ...saved, people: [{ ...dip.people[0], workStatus: 'retired' }, dip.people[1]] })).toBeUndefined()
+  })
+
+  it('in the drawer: choosing a person asks the rest, and Save with nothing else answered saves nothing', () => {
+    const { model, recompute } = profileStore(dip)
+    render(<DrawerFor target={{ kind: 'later-stop' }} model={model} open readOnly={false} onClose={() => {}} onClosed={() => {}} finalFocus={() => null} />)
+    expect(screen.getByRole('radio', { name: copy.laterStopNobody })).toBeChecked()
+    expect(screen.queryByText(copy.laterStopJobLegend)).toBeNull()
+    fireEvent.click(screen.getByRole('radio', { name: 'Sam' }))
+    expect(screen.getByText(copy.laterStopJobLegend)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('radio', { name: copy.laterStopJobSmaller }))
+    expect(screen.getByLabelText(copy.laterStopPayLabel)).toBeInTheDocument()
+    fireEvent.click(screen.getAllByRole('button', { name: copy.profileDrawerSave })[0]!)
+    expect(screen.getByText(copy.laterStopPayNeeded)).toBeInTheDocument()
+    expect(recompute).not.toHaveBeenCalled()
+    expect(model.getSnapshot().draft).toEqual(dip)
+  })
+})
+
+describe('the 59½ rule', () => {
+  it('yes writes true, no removes the key', () => {
+    const on = buildHold(dip, holdFormFrom(dip), { held: true })
+    expect(on).toEqual({ ok: true, draft: { ...dip, retirementAccountsHeld: true } })
+    if (!on.ok) return
+    expect(buildHold(on.draft, holdFormFrom(on.draft), { held: false })).toEqual({ ok: true, draft: dip })
+  })
+
+  it('its card shows while either is under 60, and stays once the rule is on', () => {
+    const at = (d: ScenarioDraft, a: number, b: number): ScenarioDraft => ({ ...d, people: [{ ...d.people[0], currentAge: a }, { ...d.people[1], currentAge: b }] })
+    const card = (d: ScenarioDraft) => goalsView(d).cards.find((c) => c.id === 'retirement-hold')?.rows[0]!.value
+    expect(card(at(dip, 61, 59))).toBe(copy.retirementHoldRowNo)
+    expect(card(at(dip, 61, 62))).toBeUndefined()
+    expect(card(at({ ...dip, retirementAccountsHeld: true }, 61, 62))).toBe(copy.retirementHoldRowYes)
+  })
+})

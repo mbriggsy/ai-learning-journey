@@ -211,6 +211,10 @@ export interface ScenarioDraft
       // pace, and never read as `?? 0` (KTD14).
       | 'spendingStyle'
       | 'holdFigureReal'
+      // Who keeps working after the first stop, and the 59½ rule (schema version 16; the separate-stops build's D8; ABSENT
+      // = they stop together, and no rule). USER FACTS carried via `...draft` at Save, never seeded and never re-stamped.
+      | 'laterStop'
+      | 'retirementAccountsHeld'
       // Act-4 · U17 — the saved-recommendation record (additive-optional; ABSENT = never saved
       // one). A USER FACT carried via `...draft` at Save (the chosenGoal/retirementState
       // precedent), MINTED ONCE by the S5 save gesture and NEVER re-stamped: putting it in

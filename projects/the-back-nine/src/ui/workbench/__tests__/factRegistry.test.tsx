@@ -4,6 +4,7 @@ import '@testing-library/jest-dom/vitest'
 import { cleanup, render } from '@testing-library/react'
 import { missingRequiredFacts } from '@intake/intakeMap'
 import type { ScenarioDraft } from '@store/memoryModel'
+import { DEV_SEEDS } from '../../devSeeds'
 import { DrawerFor } from '../../screens/profile/drawerHost'
 import { expensesView, familyView, goalsView, incomeView, netWorthView, savingsView, type AddItem, type CardsPageView, type DrawerTarget } from '../../screens/profile/profileView'
 import { profileStore } from '../../screens/profile/__tests__/profileStore'
@@ -26,6 +27,7 @@ const ALL_DRAWERS: readonly FactDrawerId[] = [
   'person', 'state', 'salary', 'social-security', 'work-invest', 'income', 'new-income', 'account', 'new-account',
   'living', 'medical', 'working-cost', 'health', 'medicare', 'one-time', 'new-one-time', 'home-sale', 'new-home-sale',
   'loan', 'new-loan',
+  'later-stop', 'retirement-hold',
 ]
 
 const addTargets = (items: readonly AddItem[]): DrawerTarget[] =>
@@ -48,6 +50,9 @@ function drawerTargets(d: ScenarioDraft): readonly DrawerTarget[] {
     return true
   })
 }
+
+/** A couple who both work, the one household Income asks who keeps working after the first stop. */
+const BOTH_WORK: ScenarioDraft = { ...DEV_SEEDS.dip, laterStop: { personIndex: 1, years: 4, payReal: 20_000, coversBoth: true } }
 
 /** Open each drawer alone over `d` and read its stamps, each with the drawer it sits in. */
 function stampsOf(d: ScenarioDraft): Map<string, Set<FactDrawerId>> {
@@ -75,13 +80,13 @@ describe('the field walk: every saved fact has a drawer home (R14, R15)', () => 
   })
 
   it('the made-up households open every kind of drawer, so none goes unread (non-vacuity)', () => {
-    const kinds = new Set([FULL, GOVERNED].flatMap((d) => drawerTargets(d).map((t) => t.kind)))
+    const kinds = new Set([FULL, GOVERNED, BOTH_WORK].flatMap((d) => drawerTargets(d).map((t) => t.kind)))
     expect([...kinds].sort()).toEqual([...ALL_DRAWERS].sort())
   })
 
   it('every shown field is stamped in a drawer the registry names for it; no unknown stamp', () => {
     const seen = new Map<string, Set<FactDrawerId>>()
-    for (const draft of [FULL, GOVERNED]) {
+    for (const draft of [FULL, GOVERNED, BOTH_WORK]) {
       for (const [stamp, drawers] of stampsOf(draft)) {
         const all = seen.get(stamp) ?? new Set<FactDrawerId>()
         for (const d of drawers) all.add(d)
@@ -138,14 +143,14 @@ describe('the field walk: every saved fact has a drawer home (R14, R15)', () => 
     ]
     expect(FULL.keptWhatIfs?.length, '[non-vacuity] the made-up household keeps a what-if').toBeGreaterThan(0)
     expect(GOVERNED.budget?.every((l) => l.id !== undefined), '[non-vacuity] every line carries an id').toBe(true)
-    for (const draft of [FULL, GOVERNED]) {
+    for (const draft of [FULL, GOVERNED, BOTH_WORK]) {
       const seen = stampsOf(draft)
       for (const key of nonFacts) expect(seen.has(key), key).toBe(false)
     }
   })
 
   it('a fact reads exactly on its card: no value on a Profile card wears "~" or "about" (R11), the tool’s own extras figure included', () => {
-    const values = [FULL, GOVERNED].flatMap((d) =>
+    const values = [FULL, GOVERNED, BOTH_WORK].flatMap((d) =>
       [familyView(d), incomeView(d, false), savingsView(d, false), expensesView(d), goalsView(d)].flatMap((p) => p.cards.flatMap((c) => c.rows.map((r) => r.value))),
     )
     expect(values.length).toBeGreaterThan(30)

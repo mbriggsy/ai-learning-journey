@@ -869,6 +869,7 @@ export const copy = {
     'This is a limit of the tool, not something missing from your answers. There is nothing here for you to add.',
   // The two unrepresentable fact names. Each has to read as the object of `answerCannotPrice`.
   employerCoverageUnpriced: 'Coverage bought on your own while the other one still works',
+  laterStopCoverUnpriced: 'A later job whose health plan doesn’t cover you both',
   kindHsaBothSpouses: 'Two HSAs, one for each of you',
   // An inherited IRA's facts, as the missing-fact lists name them (the Act 5 plan's U13; `inheritedFactsProblems` in
   // `src/intake/inheritedIra.ts`). The first eight follow "Still needed:" (the household can give them); the last four
@@ -1601,7 +1602,7 @@ export const copy = {
     'That figure doesn’t count what you’d pay for drug and supplement plans. You answered about nothing for them, so the lines below add none.',
   // ⚠️ "the benchmark premium itself" WAS IN BOTH LISTS AND WAS FALSE — struck 2026-08-03.
   // The benchmark (SLCSP) is not merely counted, it is the ANCHOR of the whole credit:
-  // `intakeMap.ts:900` builds `slcsp` into the overlay params, `taxOverlay.ts:353` calls it "the
+  // `intakeMap.ts:912` builds `slcsp` into the overlay params, `taxOverlay.ts:353` calls it "the
   // §36B PTC basis", and `slidingScalePtc` (healthOverlay.ts:277-287) computes
   // `max(0, slcsp − applicable% × MAGI)` FROM it. Telling the reader the tool ignores the one
   // figure the discount is calculated from is the same false-negation shape O16 fixed on the Roth
@@ -1610,7 +1611,7 @@ export const copy = {
   // STRUCK, NOT REPLACED WITH AN AFFIRMATION, and that is deliberate. The O16 house pattern is
   // affirm-with-residual, but these two strings are gated on `statePriced` ALONE
   // (`stateTaxDisclosure.ts:203`) — they carry no ACA-priced axis, so the identical sentence also
-  // ships to a Medicare-only household (`intakeMap.ts:905-908`) that has no benchmark at all.
+  // ships to a Medicare-only household (`intakeMap.ts:917-920`) that has no benchmark at all.
   // "The benchmark is already in these numbers" would be a NEW false claim for that population.
   // Affirming here needs the three-state gate the Roth strings have; until then, silence is true.
   //
@@ -2311,7 +2312,7 @@ export const copy = {
   // the gesture returns before `appModel.update` and before the write, so on BOTH routes nothing
   // reached the device. The obligation as originally filed — "we saved your plan, we could not save
   // the recommendation" — was drafted for a save-proceeds-then-drops-the-atom flow that
-  // scenarioCodec.ts:1349-1353 instructs S5 to make UNREACHABLE. Shipping that sentence would have
+  // scenarioCodec.ts:1371-1375 instructs S5 to make UNREACHABLE. Shipping that sentence would have
   // been the cardinal sin pointed the other way: a save reported that never happened.
   // R1 AND R2, both named BEFORE the tap. The no-vault route escalates a "keep this" tap into vault
   // setup, and the write is whole-plan either way (`session.save()` commits the entire scenario) —
@@ -2448,6 +2449,7 @@ export const copy = {
   // again: "health cover can cost more than shown" named no figure on Probability or Snapshot (they show odds, not
   // premiums), so the direction now covers every figure the page shows; and "discount returns" read as investment
   // returns. "Can": a household too high-income for either discount reads the same under both rules.
+  staleRetirementHold: 'This plan spends nothing from retirement accounts before 59½. A future that runs out of other money first counts as run out.',
   staleRulesWhatIf: 'Your plan assumes the bigger marketplace discount comes back, which isn’t current law. Under current law, these figures can read worse.',
   /** Its door names what its landing shows. Until b9-cloud-30 it named its place ("Open the discount rules in the action
    *  items"), because "Try current law" promised current law's answer and the landing (the tray at the subsidy row,
@@ -4439,7 +4441,7 @@ export const copy = {
   // Blueprint's Goals legend on a plan holding both kinds (each tile still prints its own kind's word).
   blueprintCatOneTimeBoth: 'One-time money',
   profileSalaryStopgap:
-    'B9 holds pay as one steady yearly figure in today’s dollars until work stops. Raises and part-time years come with a later build.',
+    'B9 holds pay as one steady yearly figure in today’s dollars until work stops. Raises come with a later build.',
   profileNetWorthInvestment: 'Investment',
   profileNetWorthNoAccounts: 'No accounts yet. Add one with Add account.',
   profileNetWorthCategoriesLabel: 'Kinds of account',
@@ -4554,6 +4556,39 @@ export const copy = {
   profileRowPremium: 'Your premium',
   profileRowBenchmark: 'Benchmark plan',
   profileRowCoverage: 'While the other works',
+  // --- Who keeps working after the first stop, and the 59½ rule (the separate-stops build's U4; D1 to D7). ---
+  laterStopName: 'After the first of you stops',
+  laterStopWhoLegend: 'Who keeps working?',
+  laterStopNobody: 'Nobody: you stop in the same year',
+  laterStopYearsLabel: 'For how many more years?',
+  laterStopYearsHelp: 'Count from the year the first of you stops.',
+  laterStopYearsInvalid: 'Enter a whole number of years.',
+  laterStopJobLegend: 'At which job?',
+  laterStopJobSame: 'The same job, at the same pay',
+  laterStopJobSmaller: 'A smaller job',
+  laterStopJobNeeded: 'Choose which job.',
+  laterStopPayLabel: 'What the smaller job pays a year',
+  laterStopPayHelp: 'Before taxes, in today’s dollars. Deposits from pay and the employer match stop when the main job does.',
+  laterStopPayNeeded: 'Enter the yearly pay, above $0.',
+  laterStopCoversLegend: 'Will that job’s health plan cover you both?',
+  laterStopCoversYes: 'Yes',
+  laterStopCoversNo: 'No',
+  laterStopCoversNeeded: 'Choose yes or no.',
+  laterStopCoversNoNote: 'The tool can’t price that yet, so it won’t show a date.',
+  laterStopRowWho: 'Keeps working',
+  laterStopRowYears: 'For',
+  laterStopRowCovers: 'Health plan covers both',
+  laterStopSamePay: 'The same as now',
+  retirementHoldName: 'Retirement accounts before 59½',
+  retirementHoldLegend: 'Can the plan spend from them before then?',
+  retirementHoldYes: 'No: leave them alone until 59½',
+  retirementHoldNo: 'Yes: use them when the plan needs them',
+  retirementHoldHelp:
+    'The tool counts ages in whole years. So each person’s accounts open in the year they turn 60. If your other money runs out first, that future counts as run out.',
+  retirementHoldLeavesOut: 'You can still convert to Roth. An HSA and an inherited IRA can still be used.',
+  retirementHoldRow: 'Before 59½',
+  retirementHoldRowYes: 'Left alone',
+  retirementHoldRowNo: 'Used when needed',
   profileKindMedicare: 'Medicare',
   profileMedicareName: 'Medicare',
   profileKindMoneyPicture: 'Working years',
@@ -9082,8 +9117,9 @@ export const slots = {
   workbenchRailStopsPlanNoDate: (year: number): string =>
     `If work stops in ${year}: your answer found no date in its window, so this reads its last year`,
   workbenchRailStopsWhatIf: (year: number): string => `If work stops in ${year}`,
-  /** The stop-year lever's sentence (KTD15): two earners stop together, flagged for Briggsy's read. */
+  /** The stop-year lever's sentence (KTD15): two earners stop together, or the first of them where one works on. */
   workbenchRailStopBoth: (year: number): string => `In this what-if, both of you stop work in ${year}.`,
+  workbenchRailStopFirst: (year: number): string => `In this what-if, the first of you stops work in ${year}.`,
   workbenchRailStopOne: (mid: string, you: boolean, year: number): string =>
     `In this what-if, ${mid} ${you ? 'stop' : 'stops'} work in ${year}.`,
   workbenchRailStopOption: (year: number, plan: boolean): string => (plan ? `${year}, your plan` : String(year)),
@@ -10442,6 +10478,9 @@ export const slots = {
   /** The key-metric column's line for the date's own odds (the odds clause, `dateOddsText`, given its subject). */
   probabilityDateOdds: (odds: string): string => `Stopping then: ${odds}.`,
   /** The StaleBanner's aged-balances line (`agedBalancesYearFor`): the save's own year, never the build year. */
+  /** Someone keeps working after the first stop (the separate-stops build's U4). `pay`: a smaller job's, or null for the same. */
+  staleLaterStop: (who: string, years: number, pay: string | null): string =>
+    `Each stop year here is when the first of you stops. ${who} will work ${years} more ${years === 1 ? 'year' : 'years'} after that, ${pay === null ? 'at the same pay' : `for $${pay} a year`}.`,
   staleAgedBalances: (savedCalendarYear: number): string =>
     `These answers read your account balances as you entered them in ${savedCalendarYear}; what you hold now may differ.`,
   /** A column's screen-reader sentence and tooltip: the year, the series, the count and its state. */
@@ -11293,6 +11332,9 @@ export const slots = {
     `This year’s legal limit for ${owner}: ${limit} across ${family}.`,
   profileLimitAdditions: (limit: string): string => `Deposits and the employer’s match into this plan together: up to ${limit}.`,
   profileLimitFamilyPlan: (): string => 'every 401(k), 403(b) and Roth 401(k)',
+  /** The later stop's years (the separate-stops build's U4): the card's row, and the drawer's refusal. */
+  laterStopYearsValue: (years: number): string => `${years} more ${years === 1 ? 'year' : 'years'}`,
+  laterStopYearsRange: (min: number, max: number): string => `Enter a whole number of years, ${min} to ${max}.`,
   profileLimitFamilyIra: (): string => 'every traditional and Roth IRA',
   profileLimitFamilyHsa: (): string => 'every HSA, the employer’s money included',
   profileLimitNone: (): string => 'A taxable account has no legal limit on deposits.',

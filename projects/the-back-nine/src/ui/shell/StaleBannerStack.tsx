@@ -67,6 +67,7 @@ export function StaleBannerStack({ lines, onOpenSeat, onReconfirm, onTryRules, i
           )
         }
         if (line.kind === 'staleness') return <StaleBanner key={line.kind} message={<p className="cs-staleness-note">{line.text}</p>} />
+        if (line.kind === 'later-stop' || line.kind === 'hold') return <StaleBanner key={line.kind} message={<p className="cs-plan-rule-note">{line.text}</p>} />
         if (line.kind === 'rules') {
           return (
             <StaleBanner

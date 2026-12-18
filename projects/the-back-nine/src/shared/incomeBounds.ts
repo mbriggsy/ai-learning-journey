@@ -28,6 +28,26 @@ export interface CitedBound {
   readonly citation: string
 }
 
+// ── How long one person keeps working after the first stop (schema version 16; the separate-stops build's D1) ─────────
+
+/** The least: 1 year. 0 is stopping together, which is written as the answer's absence (D8). */
+export const LATER_STOP_YEARS_MIN: CitedBound = {
+  value: 1,
+  citation: "The separate-stops build's D8: 0 would be a second spelling of stopping together, which is the field absent.",
+}
+
+/** The most: 20 years. The rosy side is MORE years of pay, and no bound can tell a real answer from a mis-entry there, so
+ *  the drawer reads the years back; this only catches a typed calendar year or age. */
+export const LATER_STOP_YEARS_MAX: CitedBound = {
+  value: 20,
+  citation:
+    "The separate-stops build's U4: a plausibility ceiling, longer than the gap between the two stops of a couple 20 years apart in age. It catches a calendar year or an age typed as a count of years.",
+}
+
+/** A whole number of years within [LATER_STOP_YEARS_MIN, LATER_STOP_YEARS_MAX]. False for a fraction, a NaN or an infinity. */
+export const laterStopYearsInRange = (v: number): boolean =>
+  Number.isInteger(v) && v >= LATER_STOP_YEARS_MIN.value && v <= LATER_STOP_YEARS_MAX.value
+
 /**
  * Max sustained fixed-pct nominal COLA. WRITTEN AS THE LITERAL `0.05` so `parsePercent('5') === 0.05`
  * exactly (moneyFormat.ts:50, `5/100` is the same IEEE-754 double as the literal) — a real 5% annuity

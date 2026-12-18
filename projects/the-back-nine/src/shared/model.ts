@@ -741,7 +741,8 @@ export interface OverlayParams {
   readonly pretaxByPerson?: readonly number[]
   /** No retirement account pays for anything before its owner turns 60 (the separate-stops build's D6 and D7: the household's
    *  own rule, "nothing before 59½", read on whole-year ages). Pre-tax money opens owner by owner, so it needs
-   *  {@link pretaxByPerson}. The Roth pot has no per-owner ledger, so it opens when every living owner named here is 60.
+   *  {@link pretaxByPerson}. The Roth pot has no per-owner ledger, so it opens when every living owner of it is 60: each
+   *  person named here (they have a Roth account), and each person a conversion has moved pre-tax money for.
    *  A year whose open money cannot pay its need counts as savings running out. The HSA and an inherited IRA are never
    *  held. ABSENT ⇒ nothing is held, byte-identical. */
   readonly retirementHold?: { readonly rothOwners: readonly boolean[] }
@@ -2438,7 +2439,7 @@ export interface TaxAwareDistribution {
    *  concentrates in the pre-65 ACA years and may barely move the portfolio median. */
   readonly lifetimeNetPremiumReal: readonly number[]
   /** Σ Medicare cost actually paid across the path's funded years (real $; base Part B + IRMAA +
-   *  the Part D / Medigap / MA extras, per enrolled person — `taxOverlay.ts:4520`; P3·U11), an
+   *  the Part D / Medigap / MA extras, per enrolled person — `taxOverlay.ts:4524`; P3·U11), an
    *  addend of the pay-less-tax all-in cost. Same accrual rule as its siblings. */
   readonly lifetimeMedicareCostReal: readonly number[]
   /** The inherited IRAs' summed balance at the path's horizon end (real $; the Act 5 plan's U12) — counted
@@ -4027,7 +4028,7 @@ export type SpendingStyleChoiceV15 = { readonly kind: 'none' } | { readonly kind
  * The version every save writes — the ONE home of the current `schemaVersion` (the schema-v4
  * plan's KTD1). The mint (`scenarioFromDraft`), the codec's top arm and its "newer" threshold,
  * and the hydrate gate (`IntakeApp`) all read it; no production file re-types it, except the
- * codec's label-only steps (3 → 4, 4 → 5, 5 → 6, 6 → 7, 7 → 8, 8 → 9, 9 → 10, 10 → 11, 11 → 12, 12 → 13, 13 → 14 and 14 → 15), each of which names its LITERAL successor (a
+ * codec's label-only steps (3 → 4, 4 → 5, 5 → 6, 6 → 7, 7 → 8, 8 → 9, 9 → 10, 10 → 11, 11 → 12, 12 → 13, 13 → 14, 14 → 15 and 15 → 16), each of which names its LITERAL successor (a
  * step that jumps to "current" would carry an old plan past whatever step a later bump adds), and
  * their refusals of an older-labeled plan carrying a field only a later version writes. Declared here, above the type
  * it discriminates, as {@link BACKUP_FORMAT_VERSION} is: `model.ts` is the only home without an
@@ -4038,16 +4039,16 @@ export type SpendingStyleChoiceV15 = { readonly kind: 'none' } | { readonly kind
  * this constant after a real save — roll forward (`docs/architecture.md` §7.3). Each bump raises
  * the version-floor test in its own follow-up commit.
  */
-export const CURRENT_SCHEMA_VERSION = 15
+export const CURRENT_SCHEMA_VERSION = 16
 
 /** The current plaintext scenario: the account-level intake truth, written as
- *  {@link CURRENT_SCHEMA_VERSION} (versions 3 to 14 carry the same fields less the optional ones a
+ *  {@link CURRENT_SCHEMA_VERSION} (versions 3 to 15 carry the same fields less the optional ones a
  *  later version added — the left-over answer at 5; the ids, the kept what-ifs and the record's
  *  Roth plan at 6; the inherited-IRA kind, its facts and its pace lever at 7; a budget line's repeat
  *  and rate at 8; the one-time money list at 9; its home-sale kind at 10; the one-time lever kind at
  *  11; a brokerage account's 1099 figures and the yield table's stamp at 12; the Roth plan's line arm
- *  at 13; the loans list at 14; the spending style, the hold figure and the style lever kind at 15 — and relabel at
- *  decode).
+ *  at 13; the loans list at 14; the spending style, the hold figure and the style lever kind at 15; who
+ *  keeps working after the first stop and the 59½ rule at 16 — and relabel at decode).
  *  See the section comment above for the label history, the define-now/write-at-U8 contract
  *  and the deliberate fidelity-over-duplication shape change vs v2. */
 export interface CurrentScenario {
@@ -4295,6 +4296,15 @@ export interface CurrentScenario {
    *  $0 or more, under the dollar ceiling), never against the spending or beside a budget (KTD11: a legal edit elsewhere
    *  must never make a plan unsaveable). TOP-LEVEL, beside the spending figure in both registries. */
   readonly holdFigureReal?: number
+  /** Who keeps working after the first of them stops, for how long, at what pay, and whether that job's health plan covers
+   *  them both (schema version 16; the separate-stops build's D1 to D5). The engine's own input type, saved as it is.
+   *  OPTIONAL, and ABSENT means they stop in the same year: 0 years is never written (D8). A USER FACT carried through
+   *  `...draft` at Save. Intake runs it only while both people work (`laterStopFor`), and a move to retired clears it. */
+  readonly laterStop?: LaterStop
+  /** The household's own rule that no retirement account pays for anything before its owner turns 60, "nothing before
+   *  59½" (schema version 16; the separate-stops build's D6 and D7). `true` or ABSENT, never `false`: a plan with no rule
+   *  writes no key (D8). A USER FACT carried through `...draft` at Save. */
+  readonly retirementAccountsHeld?: true
   /** Act-4 · U17 — the SAVED RECOMMENDATION record (the spec's Q5 payload). ADDITIVE-OPTIONAL
    *  within schemaVersion 3 (the chosenGoal/rothConversion/savedAt tolerant-reader precedent —
    *  a pre-U17 vault lacks the field and decodes unchanged; NO schemaVersion bump). ABSENCE IS
@@ -4375,7 +4385,7 @@ export interface SavedRecommendationV3 {
    *  2026-09-03 edit-time kill the pending arm does too; produced by the private `fingerprintOf` at
    *  `:698`) — the identity of the run this record actually describes — and NEVER from a fresh
    *  recompute taken at save time. The trichotomy's `freshFingerprint` is the OTHER operand,
-   *  `MemoryModel.currentDraftFingerprint()` (`memoryModel.ts:733`): what the draft WOULD solve
+   *  `MemoryModel.currentDraftFingerprint()` (`memoryModel.ts:737`): what the draft WOULD solve
    *  now. The two are equal at the mint and diverge afterwards, and that divergence IS the mechanism
    *  — so minting from the fresh side instead would stamp the record with inputs the recommendation
    *  was never computed against, which on a stale draft is a calm-but-wrong memory rather than a
@@ -5006,6 +5016,8 @@ export const SCENARIO_V3_FIELDS = [
   'loans',
   'spendingStyle',
   'holdFigureReal',
+  'laterStop',
+  'retirementAccountsHeld',
   'savedRecommendation',
 ] as const
 

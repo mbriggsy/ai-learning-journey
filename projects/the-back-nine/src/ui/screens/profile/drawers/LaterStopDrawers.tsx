@@ -1,0 +1,161 @@
+/**
+ * src/ui/screens/profile/drawers/LaterStopDrawers.tsx: Income's "After the first of you stops" and Goals' "Retirement
+ * accounts before 59½" (the separate-stops build's U4). Each opens on what the plan does today: they stop in the same year,
+ * and the accounts can be used. The pure half is `laterStopFields.ts`.
+ */
+import { useState } from 'react'
+import { ChoiceGroup, DrawerFields, MoneyInput, WholeInput } from '../../../kit'
+import { copy } from '../../../copy'
+import { tablePerson } from '../../../workbench/tableRun'
+import { ProfileIcon } from '../profileIcons'
+import { saveEdit } from './drawerSave'
+import type { DrawerBodyProps } from './drawerProps'
+import { Fact } from './Fact'
+import { buildHold, buildLaterStop, holdFormFrom, laterStopFormFrom, type HoldField, type HoldForm, type LaterStopField, type LaterStopForm } from './laterStopFields'
+import { ProfileDrawer } from './ProfileDrawer'
+import { useDrawerEdit } from './useDrawerBuffer'
+
+const ownNothing = (): null => null
+
+const JOB_ITEMS = [
+  { value: 'same', label: copy.laterStopJobSame },
+  { value: 'smaller', label: copy.laterStopJobSmaller },
+] as const satisfies readonly { value: 'same' | 'smaller'; label: string }[]
+
+const COVER_ITEMS = [
+  { value: 'yes', label: copy.laterStopCoversYes },
+  { value: 'no', label: copy.laterStopCoversNo },
+] as const satisfies readonly { value: 'yes' | 'no'; label: string }[]
+
+const HOLD_ITEMS = [
+  { value: 'held', label: copy.retirementHoldYes },
+  { value: 'open', label: copy.retirementHoldNo },
+] as const satisfies readonly { value: 'held' | 'open'; label: string }[]
+
+export function LaterStopDrawer({ model, open, readOnly, leaveAsk, onClose, onClosed, finalFocus }: DrawerBodyProps) {
+  const draft = model.getSnapshot().draft
+  const [seed] = useState<LaterStopForm>(() => laterStopFormFrom(draft))
+  const edit = useDrawerEdit<LaterStopForm, LaterStopField>(seed, open)
+  const { form, check, set } = edit
+  const whoItems = [
+    { value: 'nobody', label: copy.laterStopNobody },
+    { value: '0', label: tablePerson(draft, 0, 0, 0).label },
+    { value: '1', label: tablePerson(draft, 1, 0, 0).label },
+  ] as const satisfies readonly { value: 'nobody' | '0' | '1'; label: string }[]
+  return (
+    <ProfileDrawer
+      open={open}
+      title={copy.laterStopName}
+      icon={<ProfileIcon icon="salary" />}
+      readOnly={readOnly}
+      isDirty={edit.isDirty}
+      onSave={() => {
+        const res = saveEdit(model, (d) => buildLaterStop(d, seed, edit.read()), ownNothing)
+        if (!res.saved) edit.setCheck(res.check)
+        return res.saved
+      }}
+      onClose={() => onClose()}
+      onClosed={onClosed}
+      finalFocus={finalFocus}
+      {...(leaveAsk !== undefined ? { leaveAsk } : {})}
+      errors={check.elsewhere}
+    >
+      <Fact stamp="laterStop">
+        <ChoiceGroup<'nobody' | '0' | '1'>
+          legend={copy.laterStopWhoLegend}
+          name="later-stop-who"
+          vertical
+          items={whoItems}
+          value={form.who === 'nobody' ? 'nobody' : form.who === 0 ? '0' : '1'}
+          disabled={readOnly}
+          onValueChange={(v) => set('who', { who: v === 'nobody' ? 'nobody' : v === '0' ? 0 : 1 })}
+        />
+        {form.who === 'nobody' ? null : (
+          <>
+            <DrawerFields>
+              <WholeInput
+                label={copy.laterStopYearsLabel}
+                description={copy.laterStopYearsHelp}
+                value={form.years}
+                invalidMessage={copy.laterStopYearsInvalid}
+                readOnly={readOnly}
+                {...(check.fields.years !== undefined ? { error: check.fields.years } : {})}
+                onCommit={(years) => set('years', { years })}
+              />
+            </DrawerFields>
+            <ChoiceGroup<'same' | 'smaller'>
+              legend={copy.laterStopJobLegend}
+              name="later-stop-job"
+              vertical
+              items={JOB_ITEMS}
+              value={form.job ?? null}
+              disabled={readOnly}
+              {...(check.fields.job !== undefined ? { error: check.fields.job } : {})}
+              onValueChange={(v) => set('job', { job: v })}
+            />
+            {form.job === 'smaller' ? (
+              <MoneyInput
+                label={copy.laterStopPayLabel}
+                description={copy.laterStopPayHelp}
+                value={form.pay}
+                invalidMessage={copy.profileInvalidMoney}
+                readOnly={readOnly}
+                {...(check.fields.pay !== undefined ? { error: check.fields.pay } : {})}
+                onCommit={(pay) => set('pay', { pay })}
+              />
+            ) : null}
+            <ChoiceGroup<'yes' | 'no'>
+              legend={copy.laterStopCoversLegend}
+              name="later-stop-covers"
+              vertical
+              items={COVER_ITEMS}
+              value={form.covers === undefined ? null : form.covers ? 'yes' : 'no'}
+              disabled={readOnly}
+              {...(check.fields.covers !== undefined ? { error: check.fields.covers } : {})}
+              onValueChange={(v) => set('covers', { covers: v === 'yes' })}
+            />
+            {form.covers === false ? <p className="text-label text-stone-600">{copy.laterStopCoversNoNote}</p> : null}
+          </>
+        )}
+      </Fact>
+    </ProfileDrawer>
+  )
+}
+
+export function RetirementHoldDrawer({ model, open, readOnly, leaveAsk, onClose, onClosed, finalFocus }: DrawerBodyProps) {
+  const [seed] = useState<HoldForm>(() => holdFormFrom(model.getSnapshot().draft))
+  const edit = useDrawerEdit<HoldForm, HoldField>(seed, open)
+  return (
+    <ProfileDrawer
+      open={open}
+      title={copy.retirementHoldName}
+      icon={<ProfileIcon icon="retirement" />}
+      readOnly={readOnly}
+      isDirty={edit.isDirty}
+      onSave={() => {
+        const res = saveEdit(model, (d) => buildHold(d, seed, edit.read()), ownNothing)
+        if (!res.saved) edit.setCheck(res.check)
+        return res.saved
+      }}
+      onClose={() => onClose()}
+      onClosed={onClosed}
+      finalFocus={finalFocus}
+      {...(leaveAsk !== undefined ? { leaveAsk } : {})}
+      errors={edit.check.elsewhere}
+    >
+      <Fact stamp="retirementAccountsHeld">
+        <ChoiceGroup<'held' | 'open'>
+          legend={copy.retirementHoldLegend}
+          name="retirement-hold"
+          vertical
+          items={HOLD_ITEMS}
+          value={edit.form.held ? 'held' : 'open'}
+          disabled={readOnly}
+          onValueChange={(v) => edit.set('held', { held: v === 'held' })}
+        />
+      </Fact>
+      <p className="text-label text-stone-600">{copy.retirementHoldHelp}</p>
+      <p className="text-label text-stone-600">{copy.retirementHoldLeavesOut}</p>
+    </ProfileDrawer>
+  )
+}

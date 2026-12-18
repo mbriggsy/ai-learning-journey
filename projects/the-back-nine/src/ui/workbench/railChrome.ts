@@ -41,6 +41,7 @@ import { isWorkingYearCostStale, workingYearCostFigure } from '@intake/workingYe
 import { workingYearLeftOverWaitingWords } from '@intake/workingYearLeftOver'
 import { lineDisplayName } from '@intake/budgetLines'
 import { budgetGoverns } from '@budget/budgetModel'
+import { laterStopFor } from '@intake/laterStop'
 import { holdFigureAnswered } from '@intake/spendingStyle'
 import { kindLabel } from '@intake/accountKinds'
 import { formatMoney } from '@intake/moneyFormat'
@@ -846,9 +847,9 @@ export function composePaired(input: {
 // ---------------------------------------------------------------------------
 
 /** The stop-year lever's sentence: every person still working stops in the lever's year (KTD15). Two earners: "both of
- *  you" (shipped flagged for Briggsy's read); one: that person by name. */
+ *  you", or the first of you where one keeps working after it (the separate-stops build's D1); one: that person by name. */
 export function stopWords(draft: ScenarioDraft, working: readonly number[], year: number): string {
-  if (working.length >= 2) return slots.workbenchRailStopBoth(year)
+  if (working.length >= 2) return laterStopFor(draft) === undefined ? slots.workbenchRailStopBoth(year) : slots.workbenchRailStopFirst(year)
   const i = working[0] ?? 0
   const p = tablePerson(draft, i, 0, 0)
   return slots.workbenchRailStopOne(p.mid, p.you, year)

@@ -121,6 +121,8 @@ export const DRAFT_DISPOSITIONS: Record<keyof ScenarioDraft, AssumptionDispositi
   // The reacting-spending plan's U5 saves both; its U6 builds their section in the Living expenses drawer.
   spendingStyle: { kind: 'profile', why: 'How spending reacts to the markets, and each of its settings: Profile → Expenses → Living expenses.' },
   holdFigureReal: { kind: 'profile', why: 'How much of the spending figure has to hold under a spending style: Profile → Expenses → Living expenses.' },
+  laterStop: { kind: 'profile', why: 'Who keeps working after the first of them stops, and at what job: Profile → Income.' },
+  retirementAccountsHeld: { kind: 'profile', why: 'Whether retirement accounts stay shut before 59½: Profile → Goals.' },
   tickerClassifications: {
     kind: 'internal',
     why: 'Rides the accounts: a per-ticker classification is edited where its account is edited (its Profile drawer), never as a free-floating row.',

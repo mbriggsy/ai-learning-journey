@@ -1,7 +1,7 @@
 ---
 title: "RightCapital against The Back Nine: the feature map"
 doc-type: plan
-status: ruled 2026-11-22 (the flow and the order); building in that order
+status: ruled 2026-11-22 (the flow and the order); gaps 1 to 8 built, gap 9 closing; since 2026-12-18 finish-plan.md comes first and gaps 10 to 12 wait until after version 1
 created: 2026-11-22
 ---
 

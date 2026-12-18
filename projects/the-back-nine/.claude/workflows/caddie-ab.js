@@ -1,7 +1,7 @@
 export const meta = {
   name: 'caddie-ab',
   description: 'The Caddie reader panel, DUAL-PANEL A/B edition (Briggsy\'s 2026-07-23 ratification): every PERCEPTION seat runs twice — an Opus panel and a Sonnet-5 panel — over the same bundle; the FALSE-PASS hunter and every refuter stay big-model (Opus). The chair diffs the two panels seat-by-seat and the tape scores BOTH; a clean diff on this walk is the evidence for flipping perception seats to Sonnet. A raw panel output is never a clearance.',
-  whenToUse: 'Invoked by the /caddie skill for the ratified Sonnet-5 dual-panel A/B walk. Pass { runDir, targets: [{ dir, firstState?, note? }], focus? } in args — the same contract as caddie.js.',
+  whenToUse: 'RETIRED 2026-12-18 (the finish plan: one fresh reader per feature, no panels). Do not run. It was invoked by the /caddie skill for the ratified Sonnet-5 dual-panel A/B walk. Pass { runDir, targets: [{ dir, firstState?, note? }], focus? } in args — the same contract as caddie.js.',
   phases: [
     { title: 'Read', detail: 'six lenses per target × two panels (perception seats duplicated; hunter Opus-only)' },
     { title: 'Refute', detail: 'copy-law + blocker/high findings checked against the full bundle, per panel, Opus' },

@@ -7,8 +7,8 @@
 >
 > **Owner tags and words (Briggsy, 2026-12-09: "stop waiting on me for minor verbiage").** An entry whose owner line or
 > body says "briggsy (the words)", "(the question's words)", "(any words)", "read in the plain-words sitting" or
-> "⚑ His to read" is the PILOT's: write the words, ship them, and convene `/council` only on a fork the pilot cannot
-> settle. No entry parks on his read. A "briggsy" tag still binds where it names money, a public or irreversible
+> "⚑ His to read" is the PILOT's: write the words and ship them. A "council" tag is the pilot's too (councils ended 2026-12-18).
+> **Frozen 2026-12-18 ([the finish plan](plans/finish-plan.md)):** file an entry only if it can change his own answer or a screen he uses. No entry parks on his read. A "briggsy" tag still binds where it names money, a public or irreversible
 > step, a policy or scope call, or one of his own dated rulings.
 >
 > **Re-anchored 2026-08-02** by a 17-agent audit that opened every cited line rather than trusting it.

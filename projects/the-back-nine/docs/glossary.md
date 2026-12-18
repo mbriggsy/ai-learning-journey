@@ -44,7 +44,7 @@ Sorted alphabetically; `§` and number-prefixed statutory terms are grouped at t
 
 **copyGuard** — the lint enforcing calm, honest language: a **ban-list** (certainty verbs, catastrophe lexicon) plus the **require-the-hedge** positive lint, both reading one single-sourced token catalog. → [product.md §6](product.md), [plans/3-controls.md](plans/3-controls.md) (U10)
 
-**Council of Elders** — the `/council` mechanism: diverse expert agents debate a non-trivial judgment call in fresh context windows, are adversarially verified, and a chair returns a confidence-graded, tier-classified recommendation — convened instead of parking the call on Briggsy. The **Honesty Hawk** seat (calm-but-wrong is the sin) sits on every council and holds a **veto**. → [council-log.md](council-log.md), [.claude/skills/council/SKILL.md](../.claude/skills/council/SKILL.md)
+**Council of Elders** — retired 2026-12-18 ([the finish plan](plans/finish-plan.md)): expert helpers debated a judgment call in separate windows and a chair ruled, so the call never parked on Briggsy. The **Honesty Hawk** seat (calm-but-wrong is the sin) held a **veto**. Its rulings still hold. → [council-log.md](council-log.md), [the archived skill](../../archive/skills/council/README.md)
 
 **CRN (Common Random Numbers)** — every candidate strategy, date-offset, and arm sees **identical** market draws, so a difference between them is signal, not RNG luck. The load-bearing determinism contract that lets the solver rank candidates honestly. → [architecture.md §2–§3](architecture.md)
 

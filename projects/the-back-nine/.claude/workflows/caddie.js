@@ -1,7 +1,7 @@
 export const meta = {
   name: 'caddie',
   description: 'The Caddie reader panel — fresh-context, de-authored lenses cold-read a walk bundle (viewport frames, verbatim DOM copy, aria, CVD arms) and every copy-law, blocker, high or HOLDS finding is adversarially refuted before the chair sees it (one refuter each; a HOLDS finding or a blocker gets two or three, a HOLDS one through the engine). The chair (the pilot, in-session) verifies and files the card — a raw panel output is never a clearance.',
-  whenToUse: 'Invoked by the /caddie skill after `pnpm caddie:walk` lands a bundle. Pass { runDir, targets: [{ dir, firstState?, note? }], focus?, project? } in args (project: the the-back-nine root where it is not the laptop path, as on a cloud box). runDir is the run-stamped bundle root (temp/caddie/<run>); each target dir sits under it with real/ + phone/ viewport subdirs.',
+  whenToUse: 'RETIRED 2026-12-18 (the finish plan: one fresh reader per feature, no panels). Do not run. It was invoked by the /caddie skill after `pnpm caddie:walk` lands a bundle. Pass { runDir, targets: [{ dir, firstState?, note? }], focus?, project? } in args (project: the the-back-nine root where it is not the laptop path, as on a cloud box). runDir is the run-stamped bundle root (temp/caddie/<run>); each target dir sits under it with real/ + phone/ viewport subdirs.',
   phases: [
     { title: 'Read', detail: 'six lenses per target, fresh contexts, de-authored', model: 'opus' },
     { title: 'Refute', detail: 'copy-law + blocker/high/HOLDS findings checked against the full bundle (HOLDS + blockers: 2-3 refuters)', model: 'opus' },

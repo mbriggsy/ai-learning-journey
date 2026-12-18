@@ -23,7 +23,7 @@ Words used here: **the style** is Guardrails or Floor and Ceiling. **Ruled** mea
 - **Means:** one composer writes the lead, its price and the ring's line for every host (KTD1, KTD2), from a headline reading that stands beside the plan as entered (KTD1), at a stop year of its own (KTD4).
 - **Authority:** Briggsy's rulings of 2026-12-16 and the project `CLAUDE.md` outrank everything here. The ruling outranks this plan on words and on which year a page is drawn at. The R-IDs win on product behavior, the KTDs on mechanism, and a unit overrides neither.
 - **Execution profile:** commits on `main`, one or more per unit, in the order of *Sequencing*, each pushed when it is built. A route that is half turned over between U5 and U6, or from U8 to U9, is expected; the next unit closes it. A unit that outgrows one builder's window may split, but these steps stay in one commit, so no ruled count ever lands without its price: U2's 2, 3 and 4; U5's 1, 2, 3 and 5; U6's 1, 2, 3 and 6; U8's 1 to 4. In U9 the dials go with S13's line, and Health Care with its own line and price. This repo ships no pull requests and nothing deploys from `main`.
-- **Who finishes:** the pilot builds every unit, runs the cold read, the whole-file review and `/distill`. Nothing waits on Briggsy; a wording fork goes to `/council`.
+- **Who finishes:** the pilot builds every unit, runs the cold read, the whole-file review and `/distill`. Nothing waits on Briggsy; the pilot decides a wording fork.
 - **The clock:** the Monday `engine:identity` run comes first when due. U1 changes the recorder it uses (KTD13).
 - **Stop conditions:**
   1. A host would print a higher, even or sooner ruled reading without its price. That is the Honesty Hawk's veto, back. Stop and fix the composer's gate, never the host.
@@ -674,7 +674,7 @@ Every screen unit loads `back-nine-design`; U10 also loads `dataviz`. Each unit 
 - **Requirements:** all.
 - **Dependencies:** U11.
 - **Files:** what the review finds.
-- **Approach:** `ultramode-code-review` over every file U1 to U10 touched, an adversary behind each seat and one over its fixes, with the last build's briefs as the pattern. Give one seat the single question "which screen flatters this household?". Then `/distill` over this build's candidates and the ones `TODO.md` holds.
+- **Cut short (2026-12-18, [the finish plan](../finish-plan.md)):** round 1 and its fix round are the whole review. Rounds 2 and 3, the council on fact 1's above-plan sentence (its hold, `8ce3f09ce`, stands as the answer) and a separate `/distill` pass are not run. **Approach as planned:** `ultramode-code-review` over every file U1 to U10 touched, an adversary behind each seat and one over its fixes, with the last build's briefs as the pattern. Give one seat the single question "which screen flatters this household?". Then `/distill` over this build's candidates and the ones `TODO.md` holds.
 - **Test expectation:** each confirmed finding lands with the test that would have caught it, or a line saying why none would.
 - **Verification:** the review's list is closed or filed, and the distill commit exists.
 

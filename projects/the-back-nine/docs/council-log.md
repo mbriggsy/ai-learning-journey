@@ -1,12 +1,12 @@
 # Council Log — the digest
 
-Every Council of Elders verdict lands here, newest first. This is Briggsy's **after-the-fact review surface** under maximum-autonomy: scan it to see what the council decided and acted on without stopping you.
+**Closed 2026-12-18: the council was retired ([the finish plan](plans/finish-plan.md)). No new rows; the rulings below still hold.** Every Council of Elders verdict landed here, newest first. This is Briggsy's **after-the-fact review surface** under maximum-autonomy: scan it to see what the council decided and acted on without stopping you.
 
 - **⚑** = executed at `yours-to-close` (a taste / direction call acted on at high confidence) — the ones you're most likely to want to eyeball or reverse.
 - **action**: `executed` (council resolved it, pilot acted) · `surfaced` (brought to Briggsy — low confidence, veto, or hard-stop; or forced by the workflow: an unattacked consensus whose red-team seat crashed, or a structural refusal — a crashed clerk, hawk or chair seat, or an issue the clerk could not ground; the digest line names why).
 - Reverse anything: it's all reversible by design (hard-stops never auto-execute).
 
-How it's run: `/council <issue>`, or the pilot auto-convenes whenever it would otherwise park a non-trivial judgment call. Mechanism: `.claude/skills/council/SKILL.md` (the playbook) → `.claude/workflows/council.js` (the debate engine, and the single home of every elder charter — its `CHARTERS` block).
+How it ran: `/council <issue>`. The skill and its workflow are archived at [projects/archive/skills/council/](../../archive/skills/council/README.md).
 
 | Date | Issue | Tier | Recommendation | Conf. | Action |
 |---|---|---|---|---|---|

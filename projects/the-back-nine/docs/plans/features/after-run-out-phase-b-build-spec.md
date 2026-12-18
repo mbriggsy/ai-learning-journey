@@ -11,7 +11,7 @@ execution: code
 
 # The plan's own years after a run-out - Plan
 
-**Target repo:** `projects/the-back-nine` (every path below is relative to it). Phase A is [after-run-out-build-spec.md](after-run-out-build-spec.md); units here number on from its U11, and "Phase A's KTD2" always names that file.
+**Target repo:** `projects/the-back-nine` (every path below is relative to it). Phase A is [after-run-out-build-spec.md](after-run-out-build-spec.md); units here number on from its U11, and "Phase A's KTD2" always names that file. **Parked until after version 1 (2026-12-18, [the finish plan](../finish-plan.md)):** U12 to U14 are built and stay; U15a to U18 wait, and are built only if Briggsy misses them.
 
 ---
 
@@ -21,14 +21,14 @@ execution: code
 - **Means:** the rule charts draw the later years they already hold (KTD1), the engine writes the plan's own later years beside its year table (KTD6, KTD7), and Cash Flows prints them (KTD9).
 - **Authority:** the project `CLAUDE.md` and `docs/architecture.md` outrank this plan. The key figure's ruling (`docs/decisions/spending-rule-council-u8-key-figure.md`) and the register's ⚑ NEGATIVEs outrank the R-IDs. The R-IDs win on product behavior, the KTDs on mechanism, and a unit overrides neither.
 - **Execution profile:** commits on `main`, one or more per unit, in the order of *Sequencing*. This repo ships no pull requests and nothing deploys from `main`.
-- **Who finishes:** the pilot builds every unit, runs the whole-file review and `/distill`. Nothing waits on Briggsy; a wording fork goes to `/council`.
+- **Who finishes:** the pilot builds every unit, runs the whole-file review and `/distill`. Nothing waits on Briggsy; the pilot decides a wording fork.
 - **The clock:** the Monday `engine:identity` run (2026-12-21, from `755e40bb2`) comes first when due. It reads U14's prediction line if U14 has landed.
 - **Stop conditions:**
   1. A hand fixture disagrees with the engine. Fix the engine or the derivation; never re-pin to the engine's number.
   2. `ledgerRows`, or any other recorded figure of a run as entered, differs with the new field in place. (Two observe-only tests go red on the added key alone; U14 names both and their edit, and that is not this stop.)
-  3. A rule chart of 30 or more years cannot keep its required words unclipped, its run-out label whole, or a change of level after the run-out visible on the phone. Take the seat to `/council`; never drop years to fit. Marks in neighbouring years overlap there today (a mark is 12 px, a year 7 to 10) and are not a stop.
+  3. A rule chart of 30 or more years cannot keep its required words unclipped, its run-out label whole, or a change of level after the run-out visible on the phone. The pilot picks another seat; never drop years to fit. Marks in neighbouring years overlap there today (a mark is 12 px, a year 7 to 10) and are not a stop.
   4. Retirement Details' pointer, on its own line under the plot (U16), still pushes a first frame past 731 px. Seat it with the notes below the frame.
-  5. The cold read still finds a reader counting a long run of short years as a few, or giving the plan's last year as the level of an earlier year after the run-out. Take the drawing to `/council`, never to a rewording.
+  5. The cold read still finds a reader counting a long run of short years as a few, or giving the plan's last year as the level of an earlier year after the run-out. Change the drawing, never only the words.
 
 ---
 

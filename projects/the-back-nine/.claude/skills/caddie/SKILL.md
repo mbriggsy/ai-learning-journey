@@ -1,24 +1,24 @@
 ---
 name: caddie
 description: >-
-  The Caddie — the Briggsy-proxy cold reader. Walks the REAL rendered UI (capture harness at
-  his exact 1440×731@2dpr laptop window + phone), fans out fresh-context readers calibrated on his
-  taste corpus, adversarially hunts the calm-but-wrong reading, and files a chaired verdict
-  card that ships — his eye audits the tape at product cadence instead of walking pixels per
-  surface. Use BEFORE calling any new or changed user-facing surface
-  shipped (pre-walk every U-batch), whenever a tone/comprehension/trust judgment of a rendered
-  surface is needed, or as `/caddie consult "<question>"` for an expert-depth UI/UX/tone
-  question. THE BATCHED-ORACLE LAW (Briggsy's 2026-07-11 grant): a chaired card SHIPS —
-  PILOT-CLEARED is the default disposition, no per-surface park; his eye audits at product
-  cadence (any-time reads + the pre-exposure Briggsy-bar gauntlet) and always supersedes. The
-  mechanism can FLAG and BLOCK-until-fixed; one-way doors and framing-level forks still park.
-  Not for correctness questions (tests/gates/oracle own those) and never a substitute for his
-  N=1 read — the tape still scores every prediction against his eye.
+  RETIRED as a reader panel 2026-12-18 (Briggsy's finish plan: one review
+  per feature, by one fresh reader, no panels; the project CLAUDE.md,
+  The finish plan). Never fan out readers, hunters or refuters from
+  this skill, never file a card, and never hold a ship
+  on one. Three things in it still serve. (1) The capture
+  harness, `pnpm caddie:walk`: real screenshots of the running app at his
+  exact 1440×731@2dpr laptop window and the phone; use it to look
+  at a screen you changed. (2) The taste corpus, `taste-corpus.md`: what
+  he has liked and flagged, for whoever writes or reads a
+  screen. (3) `/caddie consult "<question>"`: a UI, UX or tone question,
+  answered by the session itself with one recommendation. His own eye
+  always outranks all three. Not for correctness questions, which the tests
+  and the engine own.
 ---
 
 # The Caddie
 
-*A caddie walks the course ahead, reads the green, hands the player the read — and never takes
+**⚑ The panels are retired (2026-12-18; the description says what still serves). Below, the readers, hunters, refuters, chair, card and tape are the record of how it ran, not steps to take.** *A caddie walks the course ahead, reads the green, hands the player the read — and never takes
 the shot.*
 
 **Why it exists.** The N=1 cold read is the project's tone oracle. The Caddie pre-walks every
@@ -232,8 +232,8 @@ of an open register entry (`docs/backlog.md`) without a refuter.
 2. **Route:** `correctness` findings → filed to the oracle (a test/gate/build task), never
    reported as tone. `tone` findings → the card. `both` (a comprehension hole that is also an
    honesty defect) → BOTH, and the card can never read clean. A genuine tone JUDGMENT CALL
-   (not a defect — a fork of taste) → convene the existing council (`/council`) with the bundle
-   in context; the council's verdict rides the card.
+   (not a defect — a fork of taste) → the session decides, with the bundle in front of it
+   (councils ended 2026-12-18).
 
    **⚑ THE HOLDS RULE.** A surviving finding that questions whether a RENDERED figure, a
    date or duration, a sufficiency claim, or the state of the household's plan actually HOLDS is
@@ -281,10 +281,10 @@ were Briggsy's own decisions made over the tape, never a mechanism earned by a s
 
 ## Consult mode
 
-`/caddie consult "<question>"` — an expert-depth UI/UX/tone answer, no surface review. Convene
-the EXISTING council (`Workflow({name:'council'})`, unchanged) with the question framed as the
-issue and `taste-corpus.md` + the design-skill precedence (back-nine-design > emil-design-eng >
-frontend-design > web-design-guidelines) named in the context. If the question names a live
+`/caddie consult "<question>"` — an expert-depth UI/UX/tone answer, no surface review. The
+session answers it itself (councils ended 2026-12-18), reading
+`taste-corpus.md` + the design-skill precedence (back-nine-design > emil-design-eng >
+frontend-design > web-design-guidelines) first. If the question names a live
 surface, run the Walk first so the answer is grounded in the real render. Output follows his
 presentation law: ONE educated recommendation, his frame, jargon-free close. Consult answers
 are advisory, touch no tape, and carry no PASS.

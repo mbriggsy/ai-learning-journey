@@ -1605,6 +1605,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     probabilityBarPoint: slots.probabilityBarPoint('Your plan', '~$2.1mm'),
     oddsYearTick: slots.oddsYearTick(2031),
     oddsCeilingLines: slots.oddsCeilingLines().join(' '),
+    snapshotRingLastStop: slots.snapshotRingLastStop('Sam', 2033),
     staleLaterStop: `${slots.staleLaterStop('Sam', 4, '20,000')} ${slots.staleLaterStop('Alex', 1, null)}`,
     staleAgedBalances: slots.staleAgedBalances(2025),
     probabilityDateOdds: slots.probabilityDateOdds('about 9 of 10 odds'),

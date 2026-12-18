@@ -9188,6 +9188,8 @@ export const slots = {
   // --- Act 6 · RC3, Snapshot (`snapshotView.ts`, `ringReading.ts`) ---
   /** The ring's caption on the date route: the stop year the reading is taken at. */
   snapshotRingStopIn: (year: number): string => `if you stop in ${year}`,
+  /** Under it, where one of them keeps working past that year (the separate-stops build's D1). */
+  snapshotRingLastStop: (who: string, year: number): string => `${who} will stop in ${year}.`,
   /** The answer as the Shell's live region says it while the answer is provisional: the pinned box's tag first, so the
    *  final that follows is heard as the settled one. */
   answerSpokenProvisional: (spoken: string): string => `${copy.answerProvisionalTag}. ${spoken}`,

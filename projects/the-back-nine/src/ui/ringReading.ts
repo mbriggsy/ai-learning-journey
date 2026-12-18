@@ -18,7 +18,8 @@
  *   ring alike, plan and what-if, so a floor count never reads as the full budget's (under the ring, since its caption
  *   box holds two lines: a third ran into the arc, measured on `datemixed`).
  */
-import type { MemoryModelSnapshot } from '@store/memoryModel'
+import { laterStopFor } from '@intake/laterStop'
+import type { MemoryModelSnapshot, ScenarioDraft } from '@store/memoryModel'
 import { offsetHasPassed } from '@viz/curveMarks'
 import type { ElevatedAnswer } from './answerView'
 import type { BandPlanClockAnchor } from './bandAnnotations'
@@ -27,6 +28,7 @@ import { floorLineText, heroLead } from './dateHero'
 import { composeDateSplit } from './dateSplit'
 import { outcomeWord, type ReadWith } from './outcomeStates'
 import { verdictReadingText } from './verdictSentence'
+import { tablePerson } from './workbench/tableRun'
 import type { WhatIfReading } from './workbench/whatIfRun'
 
 /** The highest count the X-of-10 frame prints as a count; a reading at or past 10 is the ceiling. */
@@ -42,8 +44,20 @@ export interface RingFace {
   readonly centre: string | undefined
   /** The words under them: the outcome word, or the stop year on the date route. */
   readonly caption: string
-  /** The line under the ring where the reading is the essentials-only pass (`track` 'floor'). */
+  /** The lines under the ring: the reading is the essentials-only pass (`track` 'floor'), and who stops after the first
+   *  stop the caption names, in which year ({@link LastStopper}). */
   readonly note?: string
+}
+
+/** Who keeps working past the first stop, and for how many years (the separate-stops build's D1: the last stop is part of the
+ *  answer). Read off the shown answer's own draft. */
+export interface LastStopper {
+  readonly who: string
+  readonly years: number
+}
+export function lastStopperOf(draft: ScenarioDraft): LastStopper | undefined {
+  const later = laterStopFor(draft)
+  return later === undefined ? undefined : { who: tablePerson(draft, later.personIndex, 0, 0).label, years: later.years }
 }
 
 /**
@@ -52,7 +66,7 @@ export interface RingFace {
  * year; an offset is years from it); without it the caption falls back to the no-reading words, never a guessed year.
  * `planClockYears` is the plan's age in years (`yearsSincePlanBuilt`): a stop year it has passed reads in the past.
  */
-export function ringFace(reading: WhatIfReading, readWith: ReadWith, startCalendarYear?: number, planClockYears = 0): RingFace {
+export function ringFace(reading: WhatIfReading, readWith: ReadWith, startCalendarYear?: number, planClockYears = 0, last?: LastStopper): RingFace {
   if (reading.kind === 'headline') {
     const { outcomeState, xOfTen } = reading.headline
     const word = outcomeWord(outcomeState, readWith)
@@ -68,6 +82,12 @@ export function ringFace(reading: WhatIfReading, readWith: ReadWith, startCalend
   // The same mapping the odds ladder and the date hero's odds read (curveMarks.ts): one number, plot ≡ text.
   const rung = Math.round(quantizedLowerBound * 10)
   const atCeiling = rung >= CEILING_RUNG
+  const note = [
+    ...(reading.track === 'floor' ? [copy.snapshotRingEssentialsNote] : []),
+    ...(last !== undefined && startCalendarYear !== undefined && !offsetHasPassed(offsetYears + last.years, planClockYears)
+      ? [slots.snapshotRingLastStop(last.who, startCalendarYear + offsetYears + last.years)]
+      : []),
+  ].join(' ')
   return {
     arc: atCeiling ? CEILING_ARC : Math.max(0, rung),
     centre: atCeiling ? slots.xOfTenAtCeiling() : slots.xOfTen(Math.max(0, rung)),
@@ -77,7 +97,7 @@ export function ringFace(reading: WhatIfReading, readWith: ReadWith, startCalend
         : offsetHasPassed(offsetYears, planClockYears)
           ? slots.snapshotRingStoppedIn(startCalendarYear + offsetYears)
           : slots.snapshotRingStopIn(startCalendarYear + offsetYears),
-    ...(reading.track === 'floor' ? { note: copy.snapshotRingEssentialsNote } : {}),
+    ...(note !== '' ? { note } : {}),
   }
 }
 
@@ -142,7 +162,8 @@ export function ringReading(
     const start = snapshot.answer.kind === 'date' ? snapshot.answer.draft.startCalendarYear : anchor.startCalendarYear
     if (plan === null || plan.kind !== 'offset') return { kind: 'no-reading', ...extra }
     const lines = plan.track === 'floor' && split.kind === 'split' ? [floorLineText(split, view.windowTopYears, anchor, refiguring)] : []
-    return { kind: 'reading', face: ringFace(plan, readWith, start, anchor.yearsSincePlanBuilt), ...extra, ...(lines.length > 0 ? { lines } : {}) }
+    const last = snapshot.answer.kind === 'date' ? lastStopperOf(snapshot.answer.draft) : undefined
+    return { kind: 'reading', face: ringFace(plan, readWith, start, anchor.yearsSincePlanBuilt, last), ...extra, ...(lines.length > 0 ? { lines } : {}) }
   }
   return { kind: 'fallback' }
 }

@@ -102,11 +102,11 @@ Sizes are full-speed days. The step's size is 3 to 6 days, and it stops for a cu
 
 **Built:** `firstRetiredYear` (`src/ui/workbench/tableRun.ts`) is the one read of the first year nobody works, off the run's own
 people (`TableMeta.lastStopYear`, absent where they stop together). Comparisons, Savings, Retirement Details, the rule charts and a
-budget line's last year read it. `stopYear` stays the date's year. The banner line from U4 says who works on.
+budget line's last year read it. `stopYear` stays the date's year. The banner line from U4 says who works on. Under the ring on
+Snapshot and Analysis, "Sam will stop in 2033" names the last stop (D1; `lastStopperOf`, `src/ui/ringReading.ts`).
 
 **Left:**
 
-- The headline and the ring name the last stop beside the first (D1). Today only the banner line says someone works on.
 - The sentences that say work stops in `stopYear` where one person works on: Cash Flows' heading (`cashFlowsView.ts`), Health
   Care, Social Security, Analysis' notes and the tray's slot headings.
 - Stress Test's market drop "at retirement" lands at the first stop (`stressRun.ts`, `planFacts`). Decide which stop it means.

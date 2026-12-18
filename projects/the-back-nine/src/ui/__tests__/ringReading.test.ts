@@ -3,7 +3,8 @@ import type { DateOffsetReading, Headline, OutcomeState } from '@shared/model'
 import type { ElevatedAnswer } from '../answerView'
 import { planClockAnchor } from '../bandAnnotations'
 import { copy, slots } from '../copy'
-import { ringFace, ringReading } from '../ringReading'
+import { lastStopperOf, ringFace, ringReading } from '../ringReading'
+import { DEV_SEEDS } from '../devSeeds'
 import type { WhatIfReading } from '../workbench/whatIfRun'
 
 /**
@@ -48,6 +49,18 @@ describe('ringFace: one reading, one face', () => {
   it('a date curve entry of 0.86 reads 9, captioned with the stop year from its own offset', () => {
     const face = ringFace(offset(6, 0.86), 'as-entered', 2026)
     expect(face).toEqual({ arc: 9, centre: slots.xOfTen(9), caption: slots.snapshotRingStopIn(2032) })
+  })
+
+  it('where one of them works on, the year they stop sits under the first stop, after any essentials line, and is gone once it has passed', () => {
+    const sam = { who: 'Sam', years: 4 }
+    const year = slots.snapshotRingLastStop('Sam', 2036)
+    expect(ringFace(offset(6, 0.86), 'as-entered', 2026, 0, sam)).toMatchObject({ caption: slots.snapshotRingStopIn(2032), note: year })
+    expect(ringFace(offset(6, 0.86, 'floor'), 'as-entered', 2026, 0, sam).note).toBe(`${copy.snapshotRingEssentialsNote} ${year}`)
+    expect(ringFace(offset(6, 0.86), 'as-entered', 2026, 10, sam).note, 'in that year it still stands').toBe(year)
+    expect(ringFace(offset(6, 0.86), 'as-entered', 2026, 11, sam).note).toBeUndefined()
+    const later = { personIndex: 1, years: 4, coversBoth: true } as const
+    expect(lastStopperOf({ ...DEV_SEEDS.dip, laterStop: later })).toEqual(sam)
+    expect(lastStopperOf(DEV_SEEDS.dip)).toBeUndefined()
   })
 
   it('a reading of the essentials-only pass says so under the ring: the floor count never reads as the full budget’s', () => {

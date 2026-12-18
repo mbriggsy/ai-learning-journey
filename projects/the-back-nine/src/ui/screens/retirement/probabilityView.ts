@@ -90,7 +90,7 @@ import { earlierLine, gainsDate, headlineReserve, headlineWords, notesUnderDate,
 import { deltaDollarBlock, formatEnteredDollar, formatMmDollar, formatMmDollarFine, mmAxisFormatterFor } from '../../money'
 import { countWords, readingCount, readingText } from '../../readingCount'
 import { OUTCOME_PRESENTATION, outcomeWord, type ReadWith } from '../../outcomeStates'
-import { ringFace, type RingFace } from '../../ringReading'
+import { lastStopperOf, ringFace, type LastStopper, type RingFace } from '../../ringReading'
 import { driftBelowPlan, driftShares, driftWhen, futuresOf, halfRanOut, lowerShareOf, lowYearTie, settingShare, shareOfPlan, unbuiltCauseOf, unreadSentences, yearsLimitOf, type RuleDeepest, type UnreadCause, type YearsLimit } from '../../ruleFigures'
 import { runOutShare } from '../../runOutShare'
 import { marketplaceDiscountShown } from '../../stateTaxDisclosure'
@@ -2175,9 +2175,9 @@ function headlineRows(
 
 /** The ring for a half's reading ({@link halfReading}), on its route (the caption names the pass it reads and a stop year the
  *  plan has passed). */
-function ringOf({ reading, readWith }: ReturnType<typeof halfReading>, startCalendarYear: number, planClockYears: number): RingSlot {
+function ringOf({ reading, readWith }: ReturnType<typeof halfReading>, startCalendarYear: number, planClockYears: number, last: LastStopper | undefined): RingSlot {
   if (reading === null) return { kind: 'empty', caption: copy.snapshotRingNoReading }
-  return { kind: 'face', face: ringFace(reading, readWith, startCalendarYear, planClockYears) }
+  return { kind: 'face', face: ringFace(reading, readWith, startCalendarYear, planClockYears, last) }
 }
 
 type AltState =
@@ -2273,6 +2273,7 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
     return { kind: 'pending', words: copy.answerPending, caveat: CAVEAT }
   }
   const startCalendarYear = answer.draft.startCalendarYear
+  const last = lastStopperOf(answer.draft)
   const planClockYears = notes.planClock.yearsSincePlanBuilt
   // Your plan's main answer, read with the style it holds: the page's lead and your plan's ring.
   const headline = hostReadingFor(answer)
@@ -2532,7 +2533,7 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
   const planHalf: HalfView = {
     side: 'compared',
     title: copy.probabilityPlanTitle,
-    ring: ringOf(halfReading(plan, planRule), startCalendarYear, planClockYears),
+    ring: ringOf(halfReading(plan, planRule), startCalendarYear, planClockYears, last),
     loading: false,
     rows: planRowsFor('compared'),
     ...(answer.kind === 'date' ? { stopgap: copy.probabilitySurvivorStopgap } : {}),
@@ -2568,7 +2569,7 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
           const rows = landed.pair.whatIf.kind === 'headline' && extras !== undefined ? headlineRows(landed.pair.whatIf.headline, extras, planClockYears, leadRows, survivorLine) : seatRows(landed.pair.whatIf)
           return {
             ...base,
-            ring: ringOf(halfReading(landed.pair.whatIf, rule), startCalendarYear, planClockYears),
+            ring: ringOf(halfReading(landed.pair.whatIf, rule), startCalendarYear, planClockYears, last),
             loading: true,
             rows,
             ...(extras?.terminalMedianReal !== undefined ? { barMedian: extras.terminalMedianReal } : {}),
@@ -2585,7 +2586,7 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
         const rows = state.reading.kind === 'headline' && state.extras !== undefined ? headlineRows(state.reading.headline, state.extras, planClockYears, leadRows, survivorLine) : seatRows(state.reading)
         return {
           ...base,
-          ring: ringOf(halfReading(state.reading, rule), startCalendarYear, planClockYears),
+          ring: ringOf(halfReading(state.reading, rule), startCalendarYear, planClockYears, last),
           loading: state.updating,
           rows,
           ...(state.updating ? { status: copy.workbenchRailUpdating } : {}),

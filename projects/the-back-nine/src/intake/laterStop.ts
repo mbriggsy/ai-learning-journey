@@ -11,7 +11,7 @@ import type { ScenarioDraft } from '@store/memoryModel'
 export const bothWork = (d: Pick<ScenarioDraft, 'people'>): boolean => d.people.every((p) => p.workStatus === 'working')
 
 /** The later stop this plan runs with, or undefined: they stop in the same year. */
-export const laterStopFor = (d: Pick<ScenarioDraft, 'people' | 'laterStop'>): LaterStop | undefined => (bothWork(d) ? d.laterStop : undefined)
+export const laterStopFor = (d: Pick<ScenarioDraft, 'people' | 'laterStop'>): LaterStop | undefined => (d.laterStop !== undefined && bothWork(d) ? d.laterStop : undefined)
 
 /** The plan with no later stop: the key gone, never a stored "no" (D8). */
 export function withoutLaterStop(d: ScenarioDraft): ScenarioDraft {

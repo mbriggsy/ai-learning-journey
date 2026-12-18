@@ -76,7 +76,7 @@ const SLOT_WORDS: Readonly<Record<string, string>> = {
   rdRuleStopSavingsCheck: slots.rdRuleStopSavingsCheck('Guardrails', 'your plan', 2035),
   rdRuleStressStopgap: [slots.rdRuleStressStopgap('Guardrails'), slots.rdRuleStressStopgap('Floor and Ceiling'), slots.rdRuleStressStopgap('Guardrails', 'floor'), slots.rdRuleStressStopgap('Guardrails', 'full', 2035), slots.rdRuleStressStopgap('Floor and Ceiling', 'floor', 2035)].join(' '),
   rdRuleBudgetLineEnds: [slots.rdRuleBudgetLineEnds(['Mortgage & taxes'], 2034, '41,600'), slots.rdRuleBudgetLineEnds(['Mortgage & taxes', 'Travel'], 2034, '27,600'), slots.rdRuleBudgetLineEnds(['Mortgage & taxes'], 2046, '41,600', true)].join(' '),
-  rdRuleFloorCeilingSteady: [slots.rdRuleFloorCeilingSteady('your plan'), slots.rdRuleFloorCeilingSteady('your plan', true)].join(' '),
+  rdRuleFloorCeilingSteady: [slots.rdRuleFloorCeilingSteady(false, true), slots.rdRuleFloorCeilingSteady(true, true), slots.rdRuleFloorCeilingSteady(false, false)].join(' '),
   rdRuleOddsPointer: slots.rdRuleOddsPointer('this what-if'),
   rdRuleTriggerPart: [slots.rdRuleTriggerPart('80'), slots.rdRuleTriggerPart('75')].join(' '),
   rdRuleHeldWhy: (['cut', 'skip'] as const)
@@ -102,7 +102,10 @@ const SLOT_WORDS: Readonly<Record<string, string>> = {
   rdRuleAsEnteredLastsRuleOut: [slots.rdRuleAsEnteredLastsRuleOut('Guardrails', true), slots.rdRuleAsEnteredLastsRuleOut('Floor and Ceiling', false)].join(' '),
   rdRuleSurvivorStep: [slots.rdRuleSurvivorStep(2043, 'your plan', '51,500'), slots.rdRuleSurvivorStep(2046, 'this what-if', '58,500'), slots.rdRuleSurvivorStep(2043, 'your plan', '53,700', { fig: { kind: 'about', fig: '18,000' }, by: 'dashed' }), slots.rdRuleSurvivorStep(2046, 'this what-if', '51,500', { fig: { kind: 'nothing' }, by: 'dashed' }), slots.rdRuleSurvivorStep(2043, 'your plan', '51,500', { fig: { kind: 'about', fig: '12,000' }, by: { rule: 'Guardrails' } })].join(' '),
   rdRuleRestart: [slots.rdRuleRestart(2043, true), slots.rdRuleRestart(2043, false)].join(' '),
-  rdRuleSteadyNeverActs: slots.rdRuleSteadyNeverActs('your plan'),
+  rdRuleSteadyNeverActs: [slots.rdRuleSteadyNeverActs('your plan', 'Guardrails', true), slots.rdRuleSteadyNeverActs('this what-if', 'Guardrails', false)].join(' '),
+  rdRuleRoughLead: [slots.rdRuleRoughLead('Guardrails'), slots.rdRuleRoughLead('Floor and Ceiling')].join(' '),
+  rdRuleSteadySame: [slots.rdRuleSteadySame('Guardrails', '1,370,000', 2026, 2049), slots.rdRuleSteadySame('Guardrails', '60,000', 2026, 2026)].join(' '),
+  rdRuleSteadyOut: [slots.rdRuleSteadyOut('Guardrails', null), slots.rdRuleSteadyOut('Guardrails', { year: 2043, ages: 'ages 85 and 83', runsTo: null }), slots.rdRuleSteadyOut('Guardrails', { year: 2043, ages: 'ages 85 and 83', runsTo: { ages: 'Alex’s age 91', year: 2049 } })].join(' '),
   rdRuleFired: [
     ...(['cut', 'raise', 'skip'] as const).flatMap((k) => [slots.rdRuleFired(k, true, [2034], '10'), slots.rdRuleFired(k, false, [2030, 2031, 2032, 2034], '15')]),
     ...(['raise', 'cut', 'entered', 'part', 'ran-out'] as const).map((next) => slots.rdRuleFired('skip', false, [2030, 2034], '', [{ next, years: [2034] }])),

@@ -68,6 +68,8 @@
   --color-sky: #5ebaf3; /* stat-ring dashes, insurance tiles */
   --color-umber: #863806; /* the inherited IRA's tiles and legend dash: palette.ts's RC_HUES.umber, series slot 13 (U13) */
   --color-sand-ink: #a8822f; /* Calibration's 22% top and first Medicare line: palette.ts's RC_HUES.sandInk (3.56:1), never text */
+  --color-orange-ink: #bd7500; /* the rule charts' Cut mark edge: palette.ts's RC_HUES.orangeInk (3.68:1; the orange is 2.18:1), never text */
+  --color-green-ink: #46957d; /* the rule charts' Raise mark edge: palette.ts's RC_HUES.greenInk (3.59:1; the green is 2.93:1), never text */
   --color-mint: #eef6f4;
   --color-blush: #fdeff0;
   --color-sand-tint: #fdf3e7;

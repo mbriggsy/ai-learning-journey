@@ -114,6 +114,15 @@ async function pickChart(label: string): Promise<void> {
   await user.click(await screen.findByRole('menuitemradio', { name: label }))
 }
 
+/** The panel's Market select, set to one future. */
+async function pickFuture(label: string): Promise<void> {
+  const user = userEvent.setup()
+  await user.click(screen.getByRole('combobox', { name: copy.taxStratMarketLabel }))
+  await user.click(await screen.findByRole('option', { name: label }))
+}
+
+const shownFuture = (): string => screen.getByRole('combobox', { name: copy.taxStratMarketLabel }).textContent ?? ''
+
 describe('Gap 9’s U8: your plan’s rule lane and its chart, through the real shell', () => {
   it('the rule lane is asked only on Retirement Details, once, both futures on the rule track keeping the plan’s rule', async () => {
     const l = mount('probability')
@@ -145,15 +154,21 @@ describe('Gap 9’s U8: your plan’s rule lane and its chart, through the real 
     await waitFor(() => expect(screen.getByRole('heading', { name: copy.rdRuleCheckTitle })).toBeInTheDocument())
     expect(screen.getByRole('group', { name: copy.rdRuleCheckTitle })).toBeInTheDocument()
     expect(screen.getByRole('group', { name: copy.rdRuleTakenGuardrails })).toBeInTheDocument()
-    // The pair's one lead paragraph above both charts: the explainer naming the check, then the warning; the check's group
-    // takes it as its description.
-    const lead = screen.getByText((_, el) => el?.hasAttribute('data-rd-rule-lead') === true)
-    expect(lead.textContent?.startsWith(copy.rdRuleExplainerLead)).toBe(true)
+    // The pick, made while the rows were in flight, opened the shared future on the rough market (council G: a calculated
+    // start, its rough market not refused by its request). The pair's one lead paragraph above both charts: the rough
+    // market's scope, the explainer naming the check, then the warning; the check's group takes it as its description.
+    const leadOf = () => screen.getByText((_, el) => el?.hasAttribute('data-rd-rule-lead') === true)
+    expect(screen.getByRole('combobox', { name: copy.taxStratMarketLabel })).toHaveTextContent(copy.workbenchViewRough)
+    expect(leadOf().textContent?.startsWith(`${slots.rdRuleRoughLead(copy.spendStyleGuardrails)} ${copy.rdRuleExplainerLead}`)).toBe(true)
     // A calculated start: the bars rest at 100% (the council of 2026-12-13, wf_94381d87-c55).
-    expect(lead.textContent?.endsWith(slots.rdRuleBarDoesntShow('100', null))).toBe(true)
+    expect(leadOf().textContent?.endsWith(slots.rdRuleBarDoesntShow('100', null))).toBe(true)
     expect(screen.getByRole('group', { name: copy.rdRuleCheckTitle })).toHaveAccessibleDescription(expect.stringContaining(slots.rdRuleBarDoesntShow('100', null)))
-    // The steady future: the rule never acts on a steady market (a calculated starting rate).
-    expect(screen.getByText(slots.rdRuleSteadyNeverActs(copy.probabilityRuleSelfPlan))).toBeInTheDocument()
+    // The steady market, picked: the lead opens on the fact that the rule never acts there (a calculated starting rate),
+    // and the group hears it as its description.
+    await pickFuture(copy.workbenchViewSteady)
+    const steady = slots.rdRuleSteadyNeverActs(copy.probabilityRuleSelfPlan, copy.spendStyleGuardrails, true)
+    await waitFor(() => expect(leadOf().textContent?.startsWith(`${steady} ${copy.rdRuleExplainerLead}`)).toBe(true))
+    expect(screen.getByRole('group', { name: copy.rdRuleCheckTitle })).toHaveAccessibleDescription(expect.stringContaining(steady))
     expect(screen.queryByText(copy.rdRuleNothingFired)).toBeNull()
   })
 
@@ -204,5 +219,47 @@ describe('Gap 9’s U8: your plan’s rule lane and its chart, through the real 
     await waitFor(() => expect(screen.getByText(slots.probabilityRuleUnreadFailed(copy.spendStyleGuardrails))).toBeInTheDocument())
     expect(screen.queryByText(copy.rdRuleNothingFired)).toBeNull()
     expect(screen.queryByRole('heading', { name: copy.rdRuleCheckTitle })).toBeNull()
+  })
+})
+
+describe('Council G: a rule chart picked from the menu opens on the rough market, through the one shared future', () => {
+  const GUARDRAILS_OF = slots.rdGuardrailsOf(copy.probabilityPlanTitle.toLowerCase())
+  const INCOME_OF = slots.rdIncomeSourcesOf(copy.probabilityPlanTitle.toLowerCase())
+  const landRule = async (l: ReturnType<typeof mount>): Promise<void> => {
+    await waitFor(() => expect(l.ruleSteady.request).toHaveBeenCalled())
+    await act(async () => {
+      for (const lane of [l.ruleSteady, l.ruleRough]) for (const w of lane.waiting.splice(0)) w.resolve(run(w.req))
+    })
+  }
+
+  it('a calculated start, the rows landed: the pick moves the future to Rough; a Steady pick holds until the next pick from the menu, which moves it again', async () => {
+    const l = mount('retirement-details')
+    await landTable(l)
+    await landRule(l)
+    expect(shownFuture(), 'the tab opens on the steady market').toContain(copy.workbenchViewSteady)
+    await pickChart(GUARDRAILS_OF)
+    await waitFor(() => expect(shownFuture()).toContain(copy.workbenchViewRough))
+    await pickFuture(copy.workbenchViewSteady)
+    await waitFor(() => expect(shownFuture()).toContain(copy.workbenchViewSteady))
+    // Nothing moves it back on its own: the rule chart stays on the steady market, its lead the never-acts fact.
+    await new Promise((r) => setTimeout(r, 20))
+    expect(shownFuture()).toContain(copy.workbenchViewSteady)
+    expect(screen.getByText((_, el) => el?.hasAttribute('data-rd-rule-lead') === true).textContent?.startsWith(slots.rdRuleSteadyNeverActs(copy.probabilityRuleSelfPlan, copy.spendStyleGuardrails, true))).toBe(true)
+    // A pick of another chart leaves the future as it is; the next pick of the rule chart moves it again.
+    await pickChart(INCOME_OF)
+    expect(shownFuture()).toContain(copy.workbenchViewSteady)
+    await pickChart(GUARDRAILS_OF)
+    await waitFor(() => expect(shownFuture()).toContain(copy.workbenchViewRough))
+  })
+
+  it('a typed start never moves the future: its chart opens on the steady market, where only a typed share can act', async () => {
+    const typed: ScenarioDraft = { ...PLAN, spendingStyle: { ...PLAN.spendingStyle!, startingRate: 0.08 } as ScenarioDraft['spendingStyle'] }
+    const l = mount('retirement-details', spine(typed))
+    await landTable(l)
+    await landRule(l)
+    await pickChart(GUARDRAILS_OF)
+    await waitFor(() => expect(screen.getByRole('heading', { name: copy.rdRuleCheckTitle })).toBeInTheDocument())
+    expect(shownFuture()).toContain(copy.workbenchViewSteady)
+    expect(screen.getByText((_, el) => el?.hasAttribute('data-rd-rule-lead') === true).textContent).not.toContain('never moves spending')
   })
 })

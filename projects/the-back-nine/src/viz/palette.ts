@@ -115,6 +115,15 @@ export const RC_HUES = {
   umber: '#863806',
   /** The 22% bracket line's stroke: sand itself is 1.79:1 on white, this is 3.56:1 (plan 2.2). Not a series slot. */
   sandInk: '#a8822f',
+  /** The rule charts' Cut mark's edge (council G, `docs/decisions/spending-rule-council-u11-read.md` section G, item 6):
+   *  orange's own hue (oklch h 68) a step darker (L 0.62), 3.68:1 on white, where the orange fill is 2.18:1, under the
+   *  3:1 a graphic needs without colour. Only an edge: a fill this dark sits within 0.03 of sand-ink and 0.08 of red under
+   *  the simulations (the dashed line and the run-out band the mark stands beside), so the fill stays orange and every
+   *  RC_PAIRS row keeps it. Not a series slot; `colorblind.test.tsx` holds it equal to theme.css's `--color-orange-ink`. */
+  orangeInk: '#bd7500',
+  /** The Raise mark's edge, the same way: green's own hue (h 171) at L 0.61, 3.59:1 on white, where the green fill is
+   *  2.93:1. Not a series slot; held equal to theme.css's `--color-green-ink`. */
+  greenInk: '#46957d',
   /** The chrome's sky (`theme.css`'s `--color-sky`, ref's `--sky`: RightCapital's stat-ring dashes and its sky tiles),
    *  which Blueprint's sky tiles draw. Not a series slot: listed so RC_PAIRS measures the hex Blueprint draws, never the
    *  series sky beside it; `colorblind.test.tsx` holds it equal to the token. */

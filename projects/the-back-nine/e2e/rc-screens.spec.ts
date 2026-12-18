@@ -8305,6 +8305,12 @@ async function auditRuleCharts(page: Page, seed: string, who: string, marked: re
     if (marked.includes(c.id)) expect(drawn, `${who} ${c.id}: the audits read the drawn marks`).toBeGreaterThan(0)
     for (const m of rule.marks)
       expect(m.left >= rule.plot.left - 0.5 && m.right <= rule.plot.right + 0.5 && m.top >= rule.plot.top - 0.5 && m.bottom <= rule.plot.bottom + 0.5, `${who} ${c.id}: the mark “${m.who.slice(0, 50)}” inside its plot`).toBe(true)
+    // Two marks of one year stand apart, their rings included (council G's item 6: a stacked skip covered the top of a cut
+    // and left a chevron no legend names). A shape's box is its geometry, so the gap holds the two half rings, 1.5 px.
+    for (const [i, a] of rule.marks.entries())
+      for (const z of rule.marks.slice(i + 1))
+        if (Math.abs(a.left + a.right - z.left - z.right) / 2 <= 1)
+          expect(Math.max(a.top, z.top) - Math.min(a.bottom, z.bottom), `${who} ${c.id}: “${a.who.slice(0, 40)}” and “${z.who.slice(0, 40)}” stand apart`).toBeGreaterThanOrEqual(1.5)
     const cut = (await page.locator(`${chart} svg text`).allTextContents()).filter((t) => t.includes('…'))
     expect(cut, `${who} ${c.id}: no chart word cut short`).toEqual([])
     await assertChartTextApart(page, chart, `${who} ${c.id}`)
@@ -8604,9 +8610,12 @@ for (const size of [
         await openRuleChart(page, s)
         const style = u8Words(s.seed).style
         const sizeName = size.phone ? 'phone' : 'window'
-        let steadyLines: { readonly cut: string | undefined; readonly raise: string | undefined; readonly ticks: readonly number[] } | null = null
-        for (const future of ['steady', 'rough'] as const) {
-          if (future === 'rough') await pickRc17Future(page, copy.workbenchViewRough)
+        let firstLines: { readonly cut: string | undefined; readonly raise: string | undefined; readonly ticks: readonly number[] } | null = null
+        // Council G: every U8 seed's rule starts from its worked-out share (or is Floor and Ceiling), so the pick opened the
+        // shared future on the rough market; the steady one is picked after it.
+        for (const future of ['rough', 'steady'] as const) {
+          if (future === 'rough') await expect(page.locator('[data-analysis-panel]').getByRole('combobox', { name: copy.taxStratMarketLabel }), `${s.seed}: the pick opened the rough market`).toHaveText(copy.workbenchViewRough)
+          else await pickRc17Future(page, copy.workbenchViewSteady)
           for (const c of u8Words(s.seed).charts) await expect(page.locator(`[data-chart="${c.id}"] .highcharts-series-group`)).toBeAttached({ timeout: 60_000 })
           await settleLayout(page)
           const who = `${s.seed} ${future} ${sizeName}`
@@ -8628,11 +8637,13 @@ for (const size of [
             expect(xTicks[1], `${who}: the spending chart ticks the check's ages`).toEqual(xTicks[0])
             // The lines and the axis hold still across a change of future (each side's top is one figure across both).
             const now = { cut: pic.cut?.d, raise: pic.raise?.d, ticks: pic.ticks }
-            if (steadyLines === null) steadyLines = now
-            else expect(now, `${who}: the lines and the axis moved with the future`).toEqual(steadyLines)
-            // The pair's one lead paragraph: the explainer naming the check, then the warning; the check's group takes it as
-            // its description; neither sentence is left among the check's notes.
-            expect(f.lead?.text, `${who}: the lead opens on the check it explains`).toMatch(/^In the rule’s yearly check, each bar compares your spending/)
+            if (firstLines === null) firstLines = now
+            else expect(now, `${who}: the lines and the axis moved with the future`).toEqual(firstLines)
+            // The pair's one lead paragraph: the future's opening (council G: the rough market's scope, or on the steady
+            // market the rule never acts on that fact), the explainer naming the check, then the warning; the check's group
+            // takes it as its description; neither sentence is left among the check's notes.
+            const opening = future === 'rough' ? slots.rdRuleRoughLead(copy.spendStyleGuardrails) : slots.rdRuleSteadyNeverActs(copy.probabilityRuleSelfPlan, copy.spendStyleGuardrails, true)
+            expect(f.lead?.text.startsWith(`${opening} In the rule’s yearly check, each bar compares your spending`), `${who}: the lead opens on the future’s first sentences, then the check it explains`).toBe(true)
             // The warning (the council of 2026-12-13, wf_94381d87-c55; every U8 seed starts from its worked-out share, so
             // its bars rest at 100%) ends the lead; a still-working plan's adds the date the pair is drawn at (U10's B-H5).
             const warning = slots.rdRuleBarDoesntShow('100', null)
@@ -8653,7 +8664,9 @@ for (const size of [
               // The frame binds to the lead and both PLOTS (U10's fix round, amended by measurement: a still-working plan's
               // lead names the date the pair is drawn at, a line more, so on `dateguardrails` the chart boxes, their
               // legends at the foot, end at 744.2 of 731 on Windows, 723.9 before on CI; the legends, the notes, the
-              // metrics, the caveat and the handle follow by scroll, never at the cost of a line).
+              // metrics, the caveat and the handle follow by scroll, never at the cost of a line). Council G's leads (the
+              // rough market's scope, the steady market's never-acts fact) put `dateguardrails`' plots at 660.8 (rough) and
+              // 681.1 (steady), its chart boxes at 788.8 and 809.1 (Windows, 2026-12-18).
               expect(Math.max(f.checkPlotBottom!, f.spendPlotBottom!), `${who}: both plots inside the first frame`).toBeLessThanOrEqual(REAL.height)
             }
           } else if (!size.phone) {
@@ -8661,7 +8674,9 @@ for (const size of [
             // line, the steady market's own sentence, the first death's step and the as-entered run-out moved the caveat
             // from 673.6 on CI to 742.5 of 731 on Windows); the notes, the caveat and the handle follow by scroll.
             expect(f.scrollY).toBe(0)
-            expect(f.lead?.text, `${who}: the lead says what moves spending between the limits`).toMatch(new RegExp(`^${copy.rdFloorCeilingLead.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`))
+            // Its lead opens on the future's first sentences (council G), then says what moves spending between the limits.
+            const opening = future === 'rough' ? slots.rdRuleRoughLead(copy.spendStyleFloorCeiling) : slots.rdRuleFloorCeilingSteady(false, true)
+            expect(f.lead?.text.startsWith(`${opening} ${copy.rdFloorCeilingLead}`), `${who}: the lead opens on the future’s first sentences, then what moves spending`).toBe(true)
             expect(f.lead!.bottom, `${who}: the lead line inside the first frame`).toBeLessThanOrEqual(REAL.height)
             expect(f.limits!, `${who}: the chart inside the first frame`).toBeLessThanOrEqual(REAL.height)
             await assertCaveatReachable(page, who)
@@ -8725,18 +8740,24 @@ test.describe(`Gap 9's U8 · a rule's chart beside an unstyled plan at his windo
     await pickRc17Chart(page, rules[0]!)
     await expect(page.locator('[data-chart="rd-rule-check"] .highcharts-series-group')).toBeAttached({ timeout: 90_000 })
     await settleLayout(page)
-    await auditRuleCharts(page, 'budgetguardrails', 'budget two sides', ['rd-rule-check'])
+    // The pick opened the rough market (council G), where the what-if's plan as entered runs out (the round mark).
+    await auditRuleCharts(page, 'budgetguardrails', 'budget two sides rough ', ['rd-rule-check'])
     assertRuleCheckPicture(await ruleCheckPicture(page), 'budget two sides')
-    // The what-if's own words: its rows, never your plan's (its sentences read "this what-if").
-    await expect(page.locator('[data-rd-rule-lead]')).toHaveText(/^In the rule’s yearly check, each bar compares your spending/)
+    // The what-if's own words: its rows, never your plan's (its sentences read "this what-if"). Its Guardrails starts from
+    // its worked-out share, so the pick opened the rough market (council G).
+    await expect(page.locator('[data-analysis-panel]').getByRole('combobox', { name: copy.taxStratMarketLabel })).toHaveText(copy.workbenchViewRough)
+    await expect(page.locator('[data-rd-rule-lead]')).toHaveText(new RegExp(`^${slots.rdRuleRoughLead(copy.spendStyleGuardrails).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} In the rule’s yearly check, each bar compares your spending`))
     const f = await ruleFrame(page)
-    console.log(`[u8-fit] budget two sides window: ${JSON.stringify({ lead: f.lead?.bottom, check: f.check, spend: f.spend, checkPlot: f.checkPlot, spendPlot: f.spendPlot, caveat: f.caveat })}`)
-    console.log(`[u8-words] budget two sides steady window: ${JSON.stringify({ lead: f.lead?.text, check: f.checkNotes.map((n) => n.text), spend: f.spendNotes.map((n) => n.text), metrics: f.metrics.map((n) => n.text) })}`)
-    // The sentence that names the side is the what-if's (U11's B11): its steady quiet line or its odds pointer.
+    console.log(`[u8-fit] budget two sides window: ${JSON.stringify({ lead: f.lead?.bottom, check: f.check, spend: f.spend, checkPlot: f.checkPlot, spendPlot: f.spendPlot, checkPlotBottom: f.checkPlotBottom, spendPlotBottom: f.spendPlotBottom, caveat: f.caveat })}`)
+    console.log(`[u8-words] budget two sides rough window: ${JSON.stringify({ lead: f.lead?.text, check: f.checkNotes.map((n) => n.text), spend: f.spendNotes.map((n) => n.text), metrics: f.metrics.map((n) => n.text) })}`)
+    // The sentence that names the side is the what-if's (U11's B11): its odds pointer.
     const named = [...f.checkNotes, ...f.metrics].map((n) => n.text)
-    expect(named.some((t) => t === slots.rdRuleSteadyNeverActs(copy.probabilityRuleSelfWhatIf) || t === slots.rdRuleOddsPointer(copy.probabilityRuleSelfWhatIf)), 'budget two sides: a sentence names “this what-if”').toBe(true)
+    expect(named.some((t) => t === slots.rdRuleOddsPointer(copy.probabilityRuleSelfWhatIf)), 'budget two sides: a sentence names “this what-if”').toBe(true)
     expect(f.lead!.bottom, 'budget two sides: the lead paragraph inside the first frame').toBeLessThanOrEqual(REAL.height)
-    expect(Math.max(f.check!, f.spend!), 'budget two sides: both plots inside the first frame').toBeLessThanOrEqual(REAL.height)
+    // The pair's frame law, as the U8 arms' (U10's fix round, amended by measurement): the lead and both PLOTS; the legends
+    // follow by scroll. This arm read the chart boxes under the plots' name, and the rough lead (council G) puts them a line
+    // lower (719.9 of 731 on Windows, 2026-12-18).
+    expect(Math.max(f.checkPlotBottom!, f.spendPlotBottom!), 'budget two sides: both plots inside the first frame').toBeLessThanOrEqual(REAL.height)
   })
 })
 

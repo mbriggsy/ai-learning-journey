@@ -215,6 +215,23 @@ export function detailsMenu(sides: readonly { readonly id: SideId; readonly mid:
     : [...per('income'), ...per('rate'), ...spending]
 }
 
+/**
+ * Whether a pick of this chart from the menu moves the shared future to the rough market (council G,
+ * `docs/decisions/spending-rule-council-u11-read.md` section G, item 1; a departure from RightCapital's Baseline default,
+ * for Briggsy's review): a side's rule chart, Guardrails on a starting share worked out for you or Floor and Ceiling on
+ * any, where that side's rough market is not refused. On the steady market such a rule never acts, so its chart there
+ * cannot show what it does; a typed share can act on a steady market, and only that market shows the run-out a typed
+ * share alone can cause, so a typed start never moves it. The Shell's chart handler reads this on the pick alone (no
+ * effect, no future for this chart only): a Steady pick afterwards holds until the next pick from the menu.
+ */
+export function ruleChartOpensRough(input: Pick<AnalysisInput, 'compared' | 'alternative'>, chart: RetirementDetailsChart): boolean {
+  if (chart !== 'rule:compared' && chart !== 'rule:alternative') return false
+  const rule = (chart === 'rule:compared' ? input.compared : input.alternative)?.rule
+  if (rule === undefined || rule.roughRefused) return false
+  const s = rule.settings
+  return s.style === 'floor-and-ceiling' || (s.style === 'guardrails' && s.startingRate === 'calculated')
+}
+
 /** The chart shown: the one asked for where the menu offers it, else that kind on your plan's side, else the first. */
 export function shownDetailsChart(asked: RetirementDetailsChart, menu: readonly MenuItem[]): RetirementDetailsChart {
   if (menu.some((m) => m.id === asked)) return asked

@@ -6065,6 +6065,12 @@ const ruleRoughLeadSentence = (r: RuleRoughLead, pair: boolean): string => {
   }
 }
 
+/** The pointer that closes a rule chart's steady lead (council G, section G, items 3 and 4): where the rule is seen at
+ *  work, by the Market menu's own option name, and where its cost is read. `roughShown` false: the side's rough market is
+ *  refused by name, so the menu has no rough view of this rule to point at. */
+const ruleSteadyPointer = (roughShown: boolean): string =>
+  `${roughShown ? `The ${copy.workbenchViewRough} view shows it at work, and Probability` : 'Probability'} shows what it costs across many futures.`
+
 /** A run's stop against the rough market's history (`RoughStopWords`), as a sentence. `dropLandsOn`: the calendar year
  *  the drop's first year lands on. A stop before the drop says where the drop lands against it in the rule chart lead's
  *  own ruled words (`ruleRoughLeadSentence`'s `before`; U10's small read, R-W2 fork (b)): "before the drop" alone read as
@@ -11945,18 +11951,39 @@ export const slots = {
    *  none does (the rule makes no more checks), the last sentence would promise a reading the chart never draws. */
   rdRuleRestart: (year: number, checksAfter: boolean): string =>
     `In ${year} one of you is on your own and the rule starts over. It makes no check that year.${checksAfter ? ` From ${year + 1}, 100% means your spending and your savings have moved together since ${year}.` : ''}`,
-  /** A steady market with a calculated starting rate, nothing fired and every bar printing 100% (the red team's fifth
-   *  attack: a fact about every plan, never relief). Scoped to this future and the worked-out share (U10's C-W4: a typed
-   *  share can act on a steady market). The starting share in words (U10's second read, B-W3 with C-W8: "starting share"
-   *  was never defined here): the share of savings the side draws in the rule's first year (`settleRuleYear`'s anchor,
-   *  `startingRate = rate`, the start year's own watched rate; "its first year under the rule", `rdRuleBlocked`'s words). */
-  rdRuleSteadyNeverActs: (self: string): string =>
-    `On this steady market this rule never acts when it starts from the share of savings ${self} draws in its first year under the rule, so every bar reads 100%. Probability shows whether ${self} lasts.`,
+  /** The first sentences of every rule chart's lead in the rough future (council G, `docs/decisions/spending-rule-council-u11-read.md`
+   *  section G, item 2): the one replay of history the rule survives must never read as a floor or a forecast, so its
+   *  scope stands inside the frame, before the bold metrics, and the pointer names where the rule's cost is read. */
+  rdRuleRoughLead: (rule: string): string =>
+    `This rough market is one history, not a forecast, and markets can do worse. Probability shows what ${rule} costs across many futures.`,
+  /** Guardrails on a steady market with a calculated starting rate, nothing fired and every bar printing 100%: the first
+   *  sentences of the pair's lead (council G, section G, item 3; before it the last of the check's notes, where it came
+   *  after the equal totals and read as "Guardrails costs nothing"). A fact about every plan, never relief (the U8 red
+   *  team's fifth attack), scoped to the worked-out share (U10's C-W4: a typed share can act on a steady market); the
+   *  starting share in words is what the side draws from savings in the rule's first year (`settleRuleYear`'s anchor,
+   *  `startingRate = rate`). `roughShown`: the side's rough market is not refused, so the menu's Rough option can show the
+   *  rule at work; where it is refused that clause goes ({@link ruleSteadyPointer}). */
+  rdRuleSteadyNeverActs: (self: string, rule: string, roughShown: boolean): string =>
+    `On a steady market ${rule} never moves spending off what you entered, for any plan, when it starts from what ${self} draws from savings in its first year under the rule, so every bar here reads 100% and this view can’t show what it costs. ${ruleSteadyPointer(roughShown)}`,
   /** Floor and Ceiling's steady future that moved no year (U10's B-H4): `openRuleYear` reads savings against the steady
-   *  path itself, so on a steady market its multiplier is 1 for every plan. Never relief. `ranOut`: the rule's money runs
-   *  out in this future, so "in every year" would be false of the years from then on, which pay less than was entered. */
-  rdRuleFloorCeilingSteady: (self: string, ranOut = false): string =>
-    `On a steady market Floor and Ceiling never moves spending, for any plan, so spending stays as entered ${ranOut ? 'until the money runs out' : 'in every year'}. Probability shows whether ${self} lasts.`,
+   *  path itself, so on a steady market its multiplier is 1 for every plan. Never relief. Since council G (section G,
+   *  item 4) it leads the chart's lead, with Guardrails' can't-show clause and pointer. `ranOut`: the rule's money runs
+   *  out in this future, so "in every year" would be false of the years from then on, which pay less than was entered.
+   *  `roughShown`: as {@link rdRuleSteadyNeverActs}'. */
+  rdRuleFloorCeilingSteady: (ranOut: boolean, roughShown: boolean): string =>
+    `On a steady market Floor and Ceiling never moves spending, for any plan, so spending stays as entered ${ranOut ? 'until the money runs out' : 'in every year'} and this view can’t show what it costs. ${ruleSteadyPointer(roughShown)}`,
+  /** Guardrails' key figure on the steady market its lead says it never acts on (council G, section G, item 3): the two
+   *  equal totals and the counts of no cut, no raise and no skip folded into one line that carries its scope at its head.
+   *  Printed only where the two sums print the same figure; `fig` is that figure, on the key figure's own grain. */
+  rdRuleSteadySame: (rule: string, fig: string, from: number, through: number): string =>
+    `Because ${rule} never acts here, living spending with ${rule} and with the spending you entered is the same: about $${fig} ${from === through ? `in ${from}` : `from ${from} to ${through}`}.`,
+  /** The same steady market's two run-out lines (the rule's own and the plan as entered's) folded into one, printed only
+   *  where the lane's two facts agree: both last (`out` null), or both run out in the same year, which it names with the
+   *  rule's run-out line's own facts (`rdRuleRanOut`: the ages, the hatched year, the years after it). */
+  rdRuleSteadyOut: (rule: string, out: { readonly year: number; readonly ages: string; readonly runsTo: PlanRunsTo | null } | null): string =>
+    out === null
+      ? `With or without ${rule}, no year runs out of money in this steady market.`
+      : `With or without ${rule}, the money runs out in ${out.year}, at ${out.ages}, in this steady market: that year is hatched on both charts${out.runsTo === null ? ', and the spending chart shows what it paid for living' : `. From then on the spending chart shows what each year paid for living; ${planRunsToClause(out.runsTo)}`}.`,
   /** The pointer to the side's odds (U10's B-O3), on a chart where no other line already gives it. */
   rdRuleOddsPointer: (self: string): string => `Probability shows whether ${self} lasts.`,
   /** What fired, from the RULE_FIRED bits on present rows: the first sentence names the rule, the next ones say "It".

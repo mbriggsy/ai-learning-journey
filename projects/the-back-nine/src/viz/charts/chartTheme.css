@@ -664,7 +664,8 @@
      Ceiling's two limits stone-600, the lower dash-dot, the upper short dashes. The marks three shapes (`RULE_MARKS`:
      a cut a triangle pointing down in orange, a raise one pointing up in green, a skipped raise a diamond in deep indigo),
      and on the dashed line a circle in its own sand-ink where the plan as entered runs out (never the hatched band, the
-     rule's own run-out), each ringed in the page's colour. Every pairing is an RC_PAIRS row (`palette.ts`). Butt caps: a round cap would close
+     rule's own run-out), the diamond and the circle ringed in the page's colour, the two triangles edged in a darker step
+     of their own hue (below). Every pairing is an RC_PAIRS row (`palette.ts`). Butt caps: a round cap would close
      a short dash's gap and the dash would read as a solid line. ── */
   .b9-rule-check .b9-year-part .highcharts-point {
     stroke: var(--color-bg);
@@ -722,6 +723,19 @@
   .b9-rule-mark--entered-out .highcharts-point,
   .highcharts-legend-item.b9-rule-mark--entered-out .highcharts-point {
     fill: var(--color-sand-ink);
+  }
+  /* The Cut and Raise triangles wear an edge in a darker step of their own hue in place of the page-coloured ring (council
+     G; the register's Tier 2 entry on the rule charts' Cut mark): without colour the orange fill reads 2.18:1 on the page
+     and the green 2.93:1, under the 3:1 a graphic needs, and each edge reads above it (`palette.ts`' `orangeInk`,
+     `greenInk`). The fills stay RightCapital's, so every RC_PAIRS row still holds; the diamond (8.73:1) and the round mark
+     (3.56:1) clear it in their fills and keep the ring. */
+  .b9-rule-mark--cut .highcharts-point,
+  .highcharts-legend-item.b9-rule-mark--cut .highcharts-point {
+    stroke: var(--color-orange-ink);
+  }
+  .b9-rule-mark--raise .highcharts-point,
+  .highcharts-legend-item.b9-rule-mark--raise .highcharts-point {
+    stroke: var(--color-green-ink);
   }
   /* A scatter's legend symbol is Highcharts' line-and-marker, so each mark's key drew a 2 px line through it that the plot
      never draws (U11's B7, design-law [4]). `display: none`, never `stroke: none`: `highcharts.css` paints a hidden item's

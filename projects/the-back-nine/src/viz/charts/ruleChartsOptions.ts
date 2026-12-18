@@ -18,8 +18,8 @@
  *
  * Colour is never the only signal (`back-nine-design`): each line has its own dash (`chartTheme.css`, on the line AND its
  * legend item: styled mode drops a dash set here) and its worded legend item; the cut, raise, skip and run-out marks are
- * four shapes (a triangle pointing down, one pointing up, a diamond, a circle), each named in the legend; every pairing is an `RC_PAIRS`
- * row. Every series sets `animation: false`; the chart's 250 ms morph on a change of future moves the area, and the marks
+ * four shapes (a triangle pointing down, one pointing up, a diamond, a circle), each named in the legend and each reading 3:1
+ * on the page without colour; every pairing is an `RC_PAIRS` row. Every series sets `animation: false`; the chart's 250 ms morph on a change of future moves the area, and the marks
  * are placed at once (measured with motion on; the register's *On the Guardrails pair, the cut, raise and skipped-raise
  * marks jump to place…*).
  */
@@ -47,8 +47,9 @@ export interface RuleMarkInput {
 }
 
 /** The marks' shapes and colour slots (`palette.ts`' RC_PAIRS rows): a cut a triangle pointing down in orange, a raise one
- *  pointing up in green, a skipped raise a diamond in deep indigo, the plan as entered's run-out a circle in its own dashed
- *  line's sand-ink (no series slot holds that ink: `chartTheme.css` paints it over the sand slot named here). */
+ *  pointing up in green, each edged in a darker step of its own hue so it reads 3:1 on the page without colour
+ *  (`chartTheme.css`, council G), a skipped raise a diamond in deep indigo, the plan as entered's run-out a circle in its
+ *  own dashed line's sand-ink (no series slot holds that ink: `chartTheme.css` paints it over the sand slot named here). */
 export const RULE_MARKS = {
   cut: { symbol: 'triangle-down', colorIndex: 2 },
   raise: { symbol: 'triangle', colorIndex: 1 },

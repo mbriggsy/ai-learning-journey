@@ -161,7 +161,7 @@ import { ruleRowsOf, type SideRule } from '../screens/retirement/ruleChartView'
 import { ComparisonsPanel } from '../screens/retirement/Comparisons'
 import { comparisonsView, type ComparisonsChart } from '../screens/retirement/comparisonsView'
 import { RetirementDetailsPanel } from '../screens/retirement/RetirementDetails'
-import { retirementDetailsView, type RetirementDetailsChart } from '../screens/retirement/retirementDetailsView'
+import { retirementDetailsView, ruleChartOpensRough, type RetirementDetailsChart } from '../screens/retirement/retirementDetailsView'
 import { SavingsPanel } from '../screens/retirement/Savings'
 import { savingsView, type SavingsChart } from '../screens/retirement/savingsView'
 import { confidenceView } from '../screens/retirement/confidenceView'
@@ -288,6 +288,7 @@ function planRule(run: TableRun, results: Partial<Record<TableView, RuleViewResu
     lineEnds: run.rule.lineEnds,
     holdsStocks: run.rule.holdsStocks,
     oneTimeYears: run.rule.oneTimeYears,
+    roughRefused: run.rule.views.rough.kind === 'refused',
     rows: ruleRowsOf(rulePart(results.steady, run.key), rulePart(results.rough, run.key), refiguring),
   }
 }
@@ -295,7 +296,7 @@ function planRule(run: TableRun, results: Partial<Record<TableView, RuleViewResu
 /** A slot's side's rule (U8), from its view: undefined where its run carries none (or nothing is shown). */
 function slotRule(v: WhatIfSlotView | null, refiguring: boolean): SideRule | undefined {
   if (v === null || v.kind !== 'shown' || v.rule === undefined) return undefined
-  return { settings: v.rule.settings, medicalApart: v.rule.medicalApart, medicalBlank: v.rule.medicalBlank, lineEnds: v.rule.lineEnds, holdsStocks: v.rule.holdsStocks, oneTimeYears: v.rule.oneTimeYears, rows: ruleRowsOf(v.rule.steady, v.rule.rough, refiguring) }
+  return { settings: v.rule.settings, medicalApart: v.rule.medicalApart, medicalBlank: v.rule.medicalBlank, lineEnds: v.rule.lineEnds, holdsStocks: v.rule.holdsStocks, oneTimeYears: v.rule.oneTimeYears, roughRefused: v.rule.roughRefused, rows: ruleRowsOf(v.rule.steady, v.rule.rough, refiguring) }
 }
 
 /** The style's lane's steady rows as Health Care reads them (the headline plan's KTD6): loading until they land, an error only
@@ -1486,7 +1487,16 @@ export default function Shell({
       const view = comparisonsView({ ...runsInput, chart: cmpChart })
       return (caveat) => <ComparisonsPanel view={view} onChart={setCmpChart} caveat={caveat} {...future} />
     }
-    if (screen === 'retirement-details' && rdView !== null) return (caveat) => <RetirementDetailsPanel view={rdView} onChart={setRdChart} caveat={caveat} {...future} />
+    if (screen === 'retirement-details' && rdView !== null) {
+      // A side's rule chart picked from the menu opens on the rough market where its rule never acts on the steady one
+      // (council G, `ruleChartOpensRough`): on the pick alone, through the one shared future, so every tab's select and
+      // caption name it; a Steady pick afterwards holds until the next pick from the menu.
+      const onRdChart = (c: RetirementDetailsChart): void => {
+        setRdChart(c)
+        if (ruleChartOpensRough(runsInput, c)) setAnalysisFuture('rough')
+      }
+      return (caveat) => <RetirementDetailsPanel view={rdView} onChart={onRdChart} caveat={caveat} {...future} />
+    }
     const view = savingsView({ ...runsInput, chart: savChart, working: committedAnswer?.kind === 'date' })
     return (caveat) => <SavingsPanel view={view} onChart={setSavChart} caveat={caveat} {...future} />
   })()

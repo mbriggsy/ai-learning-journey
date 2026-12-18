@@ -43,11 +43,13 @@ export const LIMITS_PHONE_HEIGHT = 360
  *  `dateguardrails`' household on Floor and Ceiling (the `datefloorceiling` seed): with the lead in the chart's column the
  *  chart ended at 754.8 (steady) and 775.1 (rough) of 731; with the lead across the panel at 714.2 and 734.5. What the
  *  style costs is a line of its own under the date on this route, 24.3 px on every tab, so the chart gives up that much
- *  more: 702.5 and 722.8, measured on Windows. The phone scrolls, at its own height. */
+ *  more: 702.5 and 722.8, measured on Windows. Council G's steady lead, the never-moves fact before it, ends the chart at
+ *  722.8 in both futures (Windows, 2026-12-18). The phone scrolls, at its own height. */
 export const LIMITS_WORKING_HEIGHT = 244
 /** The Guardrails pair's two charts (round 2). Their lead paragraph sits above them, across the panel, so at his window
- *  the plots take the room the explainer took under them; the height is the largest at which the lead and both chart
- *  boxes end inside 731 on all three Guardrails seeds in both futures, with a few px to spare (measured: the report). */
+ *  the plots take the room the explainer took under them. The frame binds the lead and both PLOTS (U10's fix round,
+ *  amended by measurement; the legends follow by scroll): with council G's longer leads both plots end at 591.9 to 681.1
+ *  of 731 on the Guardrails seeds in both futures, the chart boxes at 719.9 to 809.1 (Windows, 2026-12-18). */
 export const RULE_PAIR_HEIGHT = 280
 export const RULE_PAIR_PHONE_HEIGHT = 280
 /** The pair's lead paragraph: the check's group takes it as its description. */

@@ -773,7 +773,7 @@ describe('Probability’s halves, all retired: each ring reads its own side’s 
     if (lane === undefined || landed.kind !== 'shown') throw new Error('[test setup] no lane')
     const withLane: WhatIfSlotView = {
       ...landed,
-      rule: { settings: lane.settings, medicalApart: lane.medicalApart, medicalBlank: lane.medicalBlank, lineEnds: lane.lineEnds, holdsStocks: lane.holdsStocks, oneTimeYears: lane.oneTimeYears, steady: { kind: 'ready', value: { kind: 'rows', rows: steadyRowsOf(lane.views.steady), meta: lane.meta }, answerKey: 'a', updating: false }, rough: { kind: 'loading' } },
+      rule: { settings: lane.settings, medicalApart: lane.medicalApart, medicalBlank: lane.medicalBlank, lineEnds: lane.lineEnds, holdsStocks: lane.holdsStocks, oneTimeYears: lane.oneTimeYears, roughRefused: lane.views.rough.kind === 'refused', steady: { kind: 'ready', value: { kind: 'rows', rows: steadyRowsOf(lane.views.steady), meta: lane.meta }, answerKey: 'a', updating: false }, rough: { kind: 'loading' } },
     }
     const v = probability({ ...answered(f.answer), draft: bare } as ModelAnswer, { whatIf: { pick: 'new', bundle: [lever(spendingStyle!)], view: withLane } })
     const Y = bare.startCalendarYear

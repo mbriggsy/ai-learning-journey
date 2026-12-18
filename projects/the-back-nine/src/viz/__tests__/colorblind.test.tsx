@@ -381,6 +381,56 @@ describe('CVD self-test — the rule charts’ lines and marks over the spending
   it('PLANTED: the series blue as a line over its own pale area drops under the floor somewhere (the arm is not vacuous)', () => {
     expect(weakest(RC_HUES.blue, blend(RC_HUES.blue, 0.9)).d).toBeLessThan(CVD_MIN_OKLAB)
   })
+
+  it('the Cut and Raise marks’ edges clear the 0.10 floor over the area’s pale fill too (council G)', () => {
+    for (const ink of [RC_HUES.orangeInk, RC_HUES.greenInk]) expect(weakest(ink, pale).d, ink).toBeGreaterThanOrEqual(CVD_MIN_OKLAB)
+  })
+})
+
+/**
+ * Council G (`docs/decisions/spending-rule-council-u11-read.md` section G, item 6; the register's Tier 2 entry on the rule
+ * charts' Cut mark): every rule mark reads at least 3:1 on the page without colour, the WCAG floor for a graphic. The Cut and
+ * Raise fills are RightCapital's orange and green (2.18:1 and 2.93:1), so each triangle wears an edge in a darker step of
+ * its own hue, read here from `chartTheme.css` and `theme.css`, never re-typed; the diamond and the round mark clear it in
+ * their fills. A planted orange edge fails.
+ */
+describe('the rule charts’ marks read 3:1 on the page without colour (council G)', () => {
+  const here = dirname(fileURLToPath(import.meta.url))
+  const css = readFileSync(join(here, '..', 'charts', 'chartTheme.css'), 'utf8')
+  const edge = (kind: 'cut' | 'raise'): string => {
+    const m = css.match(new RegExp(`\\.b9-rule-mark--${kind} \\.highcharts-point,[^{]*\\{\\s*stroke: var\\((--[a-z0-9-]+)\\);`))
+    if (m === null) throw new Error(`the ${kind} mark's edge is not in chartTheme.css`)
+    return readThemeToken(m[1]!).toLowerCase()
+  }
+  const onPage = (color: string): number => {
+    const [a, z] = [wcagY(color), wcagY(readThemeToken('--color-bg'))]
+    return (Math.max(a, z) + 0.05) / (Math.min(a, z) + 0.05)
+  }
+
+  it('the edges are the palette’s two inks, as theme.css types them', () => {
+    expect([edge('cut'), edge('raise')]).toEqual([RC_HUES.orangeInk, RC_HUES.greenInk])
+    expect(readThemeToken('--color-orange-ink').toLowerCase()).toBe(RC_HUES.orangeInk)
+    expect(readThemeToken('--color-green-ink').toLowerCase()).toBe(RC_HUES.greenInk)
+  })
+
+  it('each triangle’s edge reads 3:1 or more on the page where its fill does not; the diamond and the round mark in their fills', () => {
+    expect(onPage(edge('cut')), 'the Cut edge').toBeGreaterThanOrEqual(3)
+    expect(onPage(edge('raise')), 'the Raise edge').toBeGreaterThanOrEqual(3)
+    expect(onPage(RC_SERIES[2]!), 'the Cut fill alone (why it wears an edge)').toBeLessThan(3)
+    expect(onPage(RC_SERIES[1]!), 'the Raise fill alone').toBeLessThan(3)
+    expect(onPage(RC_SERIES[9]!), 'the Skipped raise fill').toBeGreaterThanOrEqual(3)
+    expect(onPage(RC_HUES.sandInk), 'the round mark’s fill').toBeGreaterThanOrEqual(3)
+    // Each edge keeps its own hue (within 3° in oklch, the derived-shade law) and is darker than its fill.
+    const lch = converter('oklch')
+    for (const [ink, fill] of [[RC_HUES.orangeInk, RC_HUES.orange], [RC_HUES.greenInk, RC_HUES.green]] as const) {
+      expect(Math.abs(lch(mustParse(ink)).h! - lch(mustParse(fill)).h!), ink).toBeLessThanOrEqual(3)
+      expect(wcagY(ink), ink).toBeLessThan(wcagY(fill))
+    }
+  })
+
+  it('PLANTED: the orange itself as the Cut edge reads under 3:1 (the arm is not vacuous)', () => {
+    expect(onPage(RC_HUES.orange)).toBeLessThan(3)
+  })
 })
 
 /**

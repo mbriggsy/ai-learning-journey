@@ -434,9 +434,9 @@ describe('the style’s own chart (Retirement Details), whose lead says where it
   /** The chart off a lane of the style, as the shell hands it over: beside your plan's own rows, which stop in the entered year. */
   const viewOf = (answer: ModelAnswer, lane: RuleLane | undefined, future: 'steady' | 'rough' = 'steady') => {
     if (lane === undefined) throw new Error('[test setup] no lane for the style')
-    const { views: _views, meta: _meta, ...facts } = lane
+    const { views, meta: _meta, ...facts } = lane
     const input = tabs(answer, planOf(answer))
-    const rule = { ...facts, rows: ruleRowsOf(partOf(lane, 'steady'), partOf(lane, 'rough'), false) }
+    const rule = { ...facts, roughRefused: views.rough.kind === 'refused', rows: ruleRowsOf(partOf(lane, 'steady'), partOf(lane, 'rough'), false) }
     const v = retirementDetailsView({ ...input, future, compared: { ...input.compared, rule }, chart: 'rule:compared' })
     if (v.kind !== 'guardrails' && v.kind !== 'floor-ceiling') throw new Error(`[test setup] ${JSON.stringify(v)}`)
     return v

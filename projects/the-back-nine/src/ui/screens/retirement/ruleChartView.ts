@@ -103,6 +103,11 @@ export interface SideRule {
   /** The years one-time money arrives in (`RuleLane.oneTimeYears`), empty for none. Required: it alone tells the
    *  reader that one side's totals hold money the other's leave out, so a hand-off that drops it must not compile. */
   readonly oneTimeYears: readonly number[]
+  /** The side's rough market is refused by name (a correlated market), read off its rule lane's rough REQUEST
+   *  (`RuleLane.views.rough`), so it is known before any row lands. A pick of the rule's chart moves the shared future to
+   *  the rough market only where it is not (council G, `retirementDetailsView.ts`' `ruleChartOpensRough`). Required: read
+   *  as offered, a pick would move every tab to a market this side's chart cannot draw. */
+  readonly roughRefused: boolean
   readonly rows: RuleRows
 }
 
@@ -210,9 +215,10 @@ export interface GuardrailsChartView extends ComparisonAxis {
   /** The axis's years, the first drawn and the plan's last (both charts share them). */
   readonly years: { readonly from: number; readonly through: number }
   readonly ranOut?: RuleRanOut
-  /** The pair's one lead paragraph, across the panel above both charts: the explainer (it names the check it explains),
-   *  the warning that a bar near its resting level doesn't show whether both fell, and on a still-working plan the date
-   *  the pair is drawn at. The check's group takes it as its description. */
+  /** The pair's one lead paragraph, across the panel above both charts: in the rough future the market's scope first, and
+   *  on the steady market the rule never acts on that fact first (council G); then the explainer (it names the check it
+   *  explains), the warning that a bar near its resting level doesn't show whether both fell, and on a still-working plan
+   *  the date the pair is drawn at. The check's group takes it as its description. */
   readonly lead: string
   /** Each chart's other visible sentences, under its own plot. */
   readonly checkNotes: readonly string[]
@@ -224,8 +230,9 @@ export interface GuardrailsChartView extends ComparisonAxis {
 
 export interface FloorCeilingChartView extends ComparisonAxis {
   readonly kind: 'floor-ceiling'
-  /** The chart's lead line, above it (U10's B-W6): what moves spending between the limits, and on a still-working plan
-   *  the date the chart is drawn at. */
+  /** The chart's lead line, above it (U10's B-W6): in the rough future the market's scope first, and on the steady market
+   *  the fact that the rule moves no year there first (council G); then what moves spending between the limits, and on a
+   *  still-working plan the date the chart is drawn at. */
   readonly lead: string
   /** The lead carries a still-working plan's date sentence (U10's B-H5): the chart takes its shorter height there (U11's
    *  B12, `RetirementDetails.tsx`' `LIMITS_WORKING_HEIGHT`). */
@@ -238,12 +245,21 @@ export interface FloorCeilingChartView extends ComparisonAxis {
   readonly updating: boolean
 }
 
-/** Where a mark sits above its year's top (a share of the chart's top), and the room the top keeps above every figure
- *  for two marks stacked (a cut and a skip in one year): the plot never clips a triangle (the ruling's "room for a
- *  triangle"; a planted `x` of 2.6 stays inside the frame). */
+/** Where a mark sits above its year's top (a share of the chart's top): the plot never clips a triangle (the ruling's
+ *  "room for a triangle"; a planted `x` of 2.6 stays inside the frame). */
 export const RULE_MARK_LIFT = 0.07
-/** The spending chart's room above its highest figure, a share of its top (two marks stacked over it). */
+/** The spending chart's room above its highest figure, a share of its top: a mark over it and the mark's own room. A year
+ *  with two marks stacked raises the top further ({@link spendAxis}). */
 export const RULE_TOP_ROOM = 0.8
+/** How far a second mark in one year (a skip over a cut or a raise) sits above the first, a share of the spending chart's
+ *  top: a mark's 12 px, its two rings' 0.75 px and a pixel between them, on the shortest spending plot drawn, the phone's
+ *  82 px under a legend of all six items (`budgetguardrails` at a typed 8% start, rough: 14.5 / 82 is 0.177). Council G's
+ *  item 6 and the register's Tier 2 entry on the rule charts' Cut mark: at 7% of the top, 9 px at his window and 6.6 px on
+ *  the phone's 94 px plot, the diamond covered the triangle's top and left a chevron that matched no legend shape. */
+export const RULE_MARK_STACK = 0.18
+/** A spending mark's own room above its centre, a share of the top: its 6 px radius and 1.5 px ring on that 82 px plot
+ *  (7.5 / 82 is 0.091). */
+export const RULE_SPEND_MARK_ROOM = 0.1
 /** The check's floor for its top: 200%, so the lines never sit high on a calm chart (item 2). */
 export const RULE_CHECK_MIN_TOP = 2
 /** A check mark's own room above its centre, a share of the top: its 6 px radius and 1.5 px ring (7.5 px) on the shortest
@@ -259,6 +275,21 @@ export function checkAxis(highestX: number, markedX: readonly number[]): RuleTic
     const ticks = checkTicks(want)
     const top = ticks.at(-1)!.value
     if (markedX.every((x) => x + top * (RULE_MARK_LIFT + RULE_MARK_ROOM) <= top)) return ticks
+    // The next nice top up (`niceLattice` never returns one under what it is asked to cover).
+    want = top * 1.0001
+  }
+}
+
+/** The spending chart's axis: `dollarTicks` over its highest figure and the room {@link RULE_TOP_ROOM} keeps, raised a
+ *  nice step at a time until every year with two marks stacked holds both inside it (`stacked`: the figure each such
+ *  year's marks stand over, either future's), so a stacked skip never leaves the plot and a chart with none keeps its
+ *  scale. */
+export function spendAxis(highest: number, stacked: readonly number[]): RuleTick[] {
+  let want = highest / RULE_TOP_ROOM
+  for (;;) {
+    const ticks = dollarTicks(want)
+    const top = ticks.at(-1)!.value
+    if (stacked.every((v) => v + top * (RULE_MARK_LIFT + RULE_MARK_STACK + RULE_SPEND_MARK_ROOM) <= top)) return ticks
     // The next nice top up (`niceLattice` never returns one under what it is asked to cover).
     want = top * 1.0001
   }
@@ -951,8 +982,16 @@ function dollarTicks(top: number): RuleTick[] {
 }
 
 /** The ran-out band and its metric for the shown future (the band only where the year falls in the drawn range). A run
- *  that lasts says so of the RULE's run by name (U10's B-H1: the plan as entered can run out in the same future). */
-function ranOutOf(input: RuleChartInput, shown: readonly LedgerYearRow[], drawn: readonly LedgerYearRow[], pair: boolean, rule: string): { readonly band?: RuleRanOut; readonly line: string } {
+ *  that lasts says so of the RULE's run by name (U10's B-H1: the plan as entered can run out in the same future). `at`:
+ *  with the band, the facts its line names (the year, the ages, the plan's last year where it comes later), which
+ *  Guardrails' steady fold names too ({@link steadyFold}). */
+function ranOutOf(
+  input: RuleChartInput,
+  shown: readonly LedgerYearRow[],
+  drawn: readonly LedgerYearRow[],
+  pair: boolean,
+  rule: string,
+): { readonly band?: RuleRanOut; readonly line: string; readonly at?: { readonly year: number; readonly ages: string; readonly runsTo: ReturnType<typeof planRunsTo> } } {
   const steady = input.future === 'steady'
   const last = shown.at(-1)
   if (last === undefined || !last.ranOut) {
@@ -973,7 +1012,47 @@ function ranOutOf(input: RuleChartInput, shown: readonly LedgerYearRow[], drawn:
   if (drawn.length === 0 || last.t < firstRetiredT(input.rows.meta)) return { line: slots.analysisRanOut([{ name: input.self, year }], steady, null, true, false, runsTo, [], { rule }) }
   const ages = agesIn(input.rows.meta, last)
   // Each rule chart's own run-out slot names the rule (b9-106's follow-up): the plain charts keep `rdShortRanOut`.
-  return { band: { year, label: copy.rdRanOutBand }, line: pair ? slots.rdRuleRanOut(year, ages, steady, rule, runsTo) : slots.rdRuleLimitsRanOut(year, ages, steady, rule, runsTo) }
+  return {
+    band: { year, label: copy.rdRanOutBand },
+    line: pair ? slots.rdRuleRanOut(year, ages, steady, rule, runsTo) : slots.rdRuleLimitsRanOut(year, ages, steady, rule, runsTo),
+    at: { year, ages, runsTo },
+  }
+}
+
+/**
+ * Guardrails' key figure and run-out lines on the steady market its lead says it never acts on (council G,
+ * `docs/decisions/spending-rule-council-u11-read.md` section G, item 3): the equal totals and the counts fold into one line
+ * that carries its scope at its head (`same`), and the rule's run-out line and the plan as entered's fold into one (`out`).
+ * Each folds only where the lane's own facts make the folded words true, and is null otherwise, so the caller keeps the
+ * lines it would print: `same` where neither side runs out and the two sums print one figure on the key figure's grain
+ * (`totalLines`' own, with no price between them); `out` where both last (the rule's last row funded, the lane's entered
+ * fact null) or both run out in the same year with no drawn row recording the plan as entered's run-out first. A lane
+ * that carries no entered fact folds nothing: what the plan as entered did is never guessed.
+ */
+function steadyFold(
+  input: RuleChartInput,
+  shown: readonly LedgerYearRow[],
+  drawn: readonly LedgerYearRow[],
+  later: RuleLater | null,
+  at: ReturnType<typeof ranOutOf>['at'],
+  rule: string,
+): { readonly same: string | null; readonly out: string | null } {
+  const { meta } = input.rows
+  const enteredOut = input.rows.enteredRanOut?.[input.future]
+  const ruleOut = shown.at(-1)?.ranOut === true ? yearOf(meta, shown.at(-1)!) : null
+  const recorded = drawn.some((r) => ry(r).ranOutAsEntered === true || ry(r).noRailsCause === 'ran-out-as-entered')
+  const out =
+    recorded || enteredOut === undefined
+      ? null
+      : ruleOut === null && enteredOut === null
+        ? slots.rdRuleSteadyOut(rule, null)
+        : ruleOut !== null && enteredOut === ruleOut && at !== undefined
+          ? slots.rdRuleSteadyOut(rule, at)
+          : null
+  const sums = livingSums(drawn)
+  const fig = sums === null ? null : formatDeltaDollar(sums.taken)
+  const same = later === null && enteredOut === null && sums !== null && fig === formatDeltaDollar(sums.entered) ? slots.rdRuleSteadySame(rule, fig, yearOf(meta, sums.first), yearOf(meta, sums.last)) : null
+  return { same, out }
 }
 
 /** A rule whose money ran out before any year its charts draw (U11's B3, adv-charts [4]: a styled plan that cannot pay for
@@ -1158,9 +1237,12 @@ export function guardrailsChart(input: RuleChartInput): GuardrailsChartView | nu
   const xs = allDrawn.flatMap((r) => (ry(r).test !== undefined && Number.isFinite(ry(r).test!.x) ? [ry(r)] : []))
   const ticks = checkAxis(Math.max(0, ...xs.map((y) => y.test!.x)), xs.filter((y) => (y.events & (RULE_EVENT.cut | RULE_EVENT.raise)) !== 0).map((y) => y.test!.x))
   const top = ticks.at(-1)!.value
-  // ── The spending's top, the same way, over both futures' taken and entered, the years after a run-out as drawn ──
+  // ── The spending's top, the same way, over both futures' taken and entered, the years after a run-out as drawn, and room
+  // for each year either future marks twice (a skip with a cut or a raise), over the higher of its two figures (the dashed
+  // line there is the spending entered or, after the plan as entered runs out, what it paid, never more) ──
   const maxSpend = Math.max(0, laterTop(input.rows), ...allDrawn.flatMap((r) => [ry(r).livingTaken ?? 0, ry(r).livingEntered ?? 0]))
-  const spendTicks = dollarTicks(maxSpend / RULE_TOP_ROOM)
+  const stackedAt = allDrawn.filter((r) => has(r, RULE_EVENT.skip) && (has(r, RULE_EVENT.cut) || has(r, RULE_EVENT.raise))).map((r) => Math.max(ry(r).livingTaken ?? 0, ry(r).livingEntered ?? 0))
+  const spendTicks = spendAxis(maxSpend, stackedAt)
   const spendTop = spendTicks.at(-1)!.value
 
   // ── The lines, both futures' records together, cut at the last year the shown future's check can read: the lines hold
@@ -1316,10 +1398,14 @@ export function guardrailsChart(input: RuleChartInput): GuardrailsChartView | nu
   const steps = enteredSteps(input, shown, drawn, later, dashed, rule)
 
   const working = stillWorkingLead(input, yearOf(meta, first), rule, true)
-  const lead = [explainer, slots.rdRuleBarDoesntShow(level, restartScope), ...(working !== null ? [working] : [])].join(' ')
-  // The held sentences sit before the line-ends notes (the council's same-commit list). The steady sentence comes LAST
-  // (U10's second read, B-L1 fork (a)): the restart and the lines' ends say why a slot is blank and the lines stop short,
-  // which the frame's first notes must carry; "every bar reads 100%" after them.
+  // The lead's first sentences by future (council G, `docs/decisions/spending-rule-council-u11-read.md` section G, items 2
+  // and 3): the rough market's scope, that it is one history and never a forecast or a floor; or, on the steady market the
+  // rule never acts on, that fact, before the explainer and above the equal totals it scopes (it was the check's last note,
+  // read after them). Where the side's rough market is refused, the steady lead points at Probability alone.
+  const opening =
+    input.future === 'rough' ? [slots.rdRuleRoughLead(rule)] : steadyQuiet ? [slots.rdRuleSteadyNeverActs(input.self, rule, input.rows.rough !== null)] : []
+  const lead = [...opening, explainer, slots.rdRuleBarDoesntShow(level, restartScope), ...(working !== null ? [working] : [])].join(' ')
+  // The held sentences sit before the line-ends notes (the council's same-commit list).
   const checkNotes = [
     ...blanks.sentences,
     ...heldCut.sentences,
@@ -1327,7 +1413,6 @@ export function guardrailsChart(input: RuleChartInput): GuardrailsChartView | nu
     ...(cutLine.note !== null ? [cutLine.note] : []),
     ...(raiseLine.note !== null ? [raiseLine.note] : []),
     ...blockedSentences,
-    ...(steadyQuiet ? [slots.rdRuleSteadyNeverActs(input.self)] : []),
   ]
   const spendNotes = [...(fired.length > 0 ? fired : steadyQuiet ? [] : [nothingFired]), ...essentialsSentence, ...heldSkip.sentences, ...steps]
 
@@ -1368,11 +1453,12 @@ export function guardrailsChart(input: RuleChartInput): GuardrailsChartView | nu
       ...heldCut.sentences,
       ...heldRaise,
       ...blockedSentences,
-      ...(steadyQuiet ? [slots.rdRuleSteadyNeverActs(input.self)] : fired.length === 0 ? [nothingFired] : []),
+      // On the steady market the rule never acts on, the lead says so, and the lead is the check group's description.
+      ...(fired.length === 0 && !steadyQuiet ? [nothingFired] : []),
     ].join(' '),
   }
 
-  // ── The spending chart: the marks sit over the year's higher figure, a second mark in one year over the first ──
+  // ── The spending chart: the marks sit over the year's higher figure, a second mark in one year over the first, clear of it ──
   const above = (r: LedgerYearRow) => Math.max(ry(r).livingTaken ?? 0, dashedIn(r))
   const spendMark = (kind: 'cut' | 'raise' | 'skip', bit: number, name: string): RuleMarkView => ({
     id: kind,
@@ -1380,9 +1466,9 @@ export function guardrailsChart(input: RuleChartInput): GuardrailsChartView | nu
     points: living
       .filter((r) => has(r, bit))
       .map((r) => {
-        // A skip stacks over a cut or a raise in the same year.
-        const stack = kind === 'skip' && (has(r, RULE_EVENT.cut) || has(r, RULE_EVENT.raise)) ? 2 : 1
-        return { year: yearOf(meta, r), value: above(r) + spendTop * RULE_MARK_LIFT * stack, point: slots.rdRuleMarkPoint(n(r), kind, markNext(kind, yearOf(meta, r))) }
+        // A skip stacks over a cut or a raise in the same year, a mark's height and a pixel above it ({@link RULE_MARK_STACK}).
+        const stacked = kind === 'skip' && (has(r, RULE_EVENT.cut) || has(r, RULE_EVENT.raise))
+        return { year: yearOf(meta, r), value: above(r) + spendTop * (RULE_MARK_LIFT + (stacked ? RULE_MARK_STACK : 0)), point: slots.rdRuleMarkPoint(n(r), kind, markNext(kind, yearOf(meta, r))) }
       }),
   })
   const enteredLine: RuleLineView = {
@@ -1406,7 +1492,9 @@ export function guardrailsChart(input: RuleChartInput): GuardrailsChartView | nu
     marks: [spendMark('cut', RULE_EVENT.cut, copy.rdRuleCut), spendMark('raise', RULE_EVENT.raise, copy.rdRuleRaise), spendMark('skip', RULE_EVENT.skip, copy.rdRuleSkip), ...dashed.mark],
     ticks: spendTicks,
     top: spendTop,
-    description: [...(fired.length > 0 ? fired : [nothingFired]), ...essentialsSentence, ...heldSkip.sentences, ...ranOutLine, ...steps].join(' '),
+    // The spending chart's notes, then its run-out line (council G's item 5: on the steady market the rule never acts on,
+    // no nothing-fired sentence, as the notes print none).
+    description: [...(fired.length > 0 ? fired : steadyQuiet ? [] : [nothingFired]), ...essentialsSentence, ...heldSkip.sentences, ...ranOutLine, ...steps].join(' '),
   }
 
   const { totals, asEntered } = keyFigures(input, shown, drawn, later, rule)
@@ -1416,6 +1504,9 @@ export function guardrailsChart(input: RuleChartInput): GuardrailsChartView | nu
     g.skipInflationAfterLoss ? yearsWith(meta, drawn, RULE_EVENT.skip).length : null,
   )
   const stopLines = stopYearLines(input, yearOf(meta, first), rule)
+  // On the steady market the rule never acts on, the counts go (the lead says it never acts, and every count is none) and
+  // the equal totals and the two run-out lines fold where the lane's facts allow ({@link steadyFold}).
+  const fold = steadyQuiet ? steadyFold(input, shown, drawn, later, short.at, rule) : { same: null, out: null }
   return {
     kind: 'guardrails',
     ...input.axis,
@@ -1426,15 +1517,15 @@ export function guardrailsChart(input: RuleChartInput): GuardrailsChartView | nu
     lead,
     checkNotes,
     spendNotes,
-    // The pointer to the side's odds where no line above already gives it (the steady sentence does).
-    // Under the tally, a still-working plan's stop-year lines in the rough future (section B of U10's fix round 2).
+    // Under the tally, a still-working plan's stop-year lines in the rough future (section B of U10's fix round 2). Last, the
+    // pointer to the side's odds, which no other line gives: the leads point at Probability for what the rule costs, and
+    // no line here says whether the plan lasts across many futures.
     metrics: [
-      ...totals,
-      counts,
+      ...(fold.same !== null ? [fold.same] : totals),
+      ...(steadyQuiet ? [] : [counts]),
       ...stopLines,
-      short.line,
-      ...(asEntered !== null ? [asEntered] : []),
-      ...(steadyQuiet ? [] : [slots.rdRuleOddsPointer(input.self)]),
+      ...(fold.out !== null ? [fold.out] : [short.line, ...(asEntered !== null ? [asEntered] : [])]),
+      slots.rdRuleOddsPointer(input.self),
     ],
     notes: input.tail,
     updating: input.updating,
@@ -1489,7 +1580,8 @@ export function floorCeilingChart(input: RuleChartInput): FloorCeilingChartView 
   const keptRows = drawn.filter((r) => has(r, RULE_EVENT.heldAtEssentials))
   const moved = living.some(floorCeilingMoved)
   // On a steady market the rule reads savings against the steady path itself (`openRuleYear`), so it moves no year for
-  // any plan: said as that fact, never as relief (U10's B-H4); a rough future that moved nothing keeps its own words.
+  // any plan: said as that fact, never as relief (U10's B-H4), at the head of the lead (council G, section G, item 4); a
+  // rough future that moved nothing keeps its own words among the notes.
   const steadyNever = !moved && input.future === 'steady'
   const kept = (() => {
     if (keptRows.length === 0) return []
@@ -1506,7 +1598,7 @@ export function floorCeilingChart(input: RuleChartInput): FloorCeilingChartView 
     ...(atUpper.length > 0 ? [slots.rdRuleAtLimit('upper', atUpper)] : []),
     ...kept,
     ...(frozenRow !== undefined ? [slots.rdRuleFloorCeilingAfterRanOut(yearOf(meta, frozenRow), shown.at(-1)?.ranOut === true ? yearOf(meta, shown.at(-1)!) : null)] : []),
-    ...(moved ? [] : [steadyNever ? slots.rdRuleFloorCeilingSteady(input.self, later !== null) : later !== null ? copy.rdFloorCeilingNothingMovedRanOut : copy.rdFloorCeilingNothingMoved]),
+    ...(moved || steadyNever ? [] : [later !== null ? copy.rdFloorCeilingNothingMovedRanOut : copy.rdFloorCeilingNothingMoved]),
     ...steps,
   ]
   const short = ranOutOf(input, shown, drawn, false, rule)
@@ -1539,22 +1631,18 @@ export function floorCeilingChart(input: RuleChartInput): FloorCeilingChartView 
   const { totals, asEntered } = keyFigures(input, shown, drawn, later, rule)
   const working = stillWorkingLead(input, yearOf(meta, first), rule, false)
   const stopLines = stopYearLines(input, yearOf(meta, first), rule)
+  // The lead's first sentences by future, as Guardrails' (council G, section G, items 2 and 4).
+  const opening = input.future === 'rough' ? [slots.rdRuleRoughLead(rule)] : steadyNever ? [slots.rdRuleFloorCeilingSteady(later !== null, input.rows.rough !== null)] : []
   return {
     kind: 'floor-ceiling',
     ...input.axis,
-    lead: [copy.rdFloorCeilingLead, ...(working !== null ? [working] : [])].join(' '),
+    lead: [...opening, copy.rdFloorCeilingLead, ...(working !== null ? [working] : [])].join(' '),
     working: working !== null,
     spend,
     years: { from: yearOf(meta, first), through: later?.through ?? yearOf(meta, last) },
     ...(short.band !== undefined ? { ranOut: short.band } : {}),
-    // The pointer to the side's odds where no line already gives it (the steady sentence does).
-    metrics: [
-      ...totals,
-      ...stopLines,
-      short.line,
-      ...(asEntered !== null ? [asEntered] : []),
-      ...(steadyNever ? [] : [slots.rdRuleOddsPointer(input.self)]),
-    ],
+    // Last, the pointer to the side's odds, which no other line gives (the leads point at Probability for the rule's cost).
+    metrics: [...totals, ...stopLines, short.line, ...(asEntered !== null ? [asEntered] : []), slots.rdRuleOddsPointer(input.self)],
     notes: [...sentences, ...input.tail],
     updating: input.updating,
   }

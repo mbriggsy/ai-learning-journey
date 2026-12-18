@@ -1073,6 +1073,8 @@ export type CopySlotView<R> =
         readonly lineEnds: RuleLane['lineEnds']
         readonly holdsStocks: boolean
         readonly oneTimeYears: RuleLane['oneTimeYears']
+        /** The copy's rough market is refused by name, off its rule lane's rough request (`SideRule.roughRefused`). */
+        readonly roughRefused: boolean
         readonly steady: PartView<RuleYield>
         readonly rough: PartView<RuleYield>
       }
@@ -1105,7 +1107,7 @@ export function whatIfSlotView<R>(s: CopySlotSnapshot<R>): CopySlotView<R> {
     rough: view(s.rough),
     planHealth: view(s.planHealth),
     ...(rule !== undefined
-      ? { rule: { settings: rule.settings, medicalApart: rule.medicalApart, medicalBlank: rule.medicalBlank, lineEnds: rule.lineEnds, holdsStocks: rule.holdsStocks, oneTimeYears: rule.oneTimeYears, steady: view(s.ruleSteady), rough: view(s.ruleRough) } }
+      ? { rule: { settings: rule.settings, medicalApart: rule.medicalApart, medicalBlank: rule.medicalBlank, lineEnds: rule.lineEnds, holdsStocks: rule.holdsStocks, oneTimeYears: rule.oneTimeYears, roughRefused: rule.views.rough.kind === 'refused', steady: view(s.ruleSteady), rough: view(s.ruleRough) } }
       : {}),
   }
 }

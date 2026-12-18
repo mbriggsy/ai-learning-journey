@@ -5191,6 +5191,14 @@ export interface StyledCellSide {
   readonly rule: string | null
 }
 
+/** A what-if that moves only the stop year, beside your plan on the same style: its year, and how many more (or fewer)
+ *  futures in 100 run out there than at your plan's year, by the two printed run-out shares (S6; never 0). */
+export interface StyledStopApart {
+  readonly year: number
+  readonly n: number
+  readonly more: boolean
+}
+
 /** How a count read with a style stands against the count without it (S6, A's LEAD): a different count; the same one, with
  *  no difference in run-outs that prints; the same one with `n` in 100 more or fewer futures running out; and the fall from
  *  "better than 9 in 10" to 9 of 10, the two nearest counts the app can print, which gives how many more run out (`n` null:
@@ -9098,6 +9106,9 @@ export const slots = {
   // --- Act 6 · RC3, Snapshot (`snapshotView.ts`, `ringReading.ts`) ---
   /** The ring's caption on the date route: the stop year the reading is taken at. */
   snapshotRingStopIn: (year: number): string => `if you stop in ${year}`,
+  /** The answer as the Shell's live region says it while the answer is provisional: the pinned box's tag first, so the
+   *  final that follows is heard as the settled one. */
+  answerSpokenProvisional: (spoken: string): string => `${copy.answerProvisionalTag}. ${spoken}`,
   /** The two dials' labels that name the year their rows stop work in, the one the ring names: with no date in the window,
    *  its top year (round 3 of the milestone-1 review, the no-date dials); and wherever the dials read the style's own rows,
    *  the year your plan's rings read with it (the headline plan's KTD6). */
@@ -9667,13 +9678,15 @@ export const slots = {
       : `When one of you is on your own, the costs that step down in ${self} fall to ${share} of what the two of you spend on them. The tool starts it at ${defaultShare}; you can change it in Living expenses, under Profile → Expenses.`,
   /** A side of the pair whose style was not worked out, and where its reason is. */
   probabilityRuleUnreadUnder: (rule: string, side: string): string => `The reading with ${rule} under ${side} is not worked out; its row says why.`,
-  /** The one polite announcement when a side's rule reading lands (the Shell's status region): the side, its ring's count and
-   *  the style it was read with, the count without it, then what it costs (`then`: the price where one stands under that
-   *  ring, else its caption's first sentence; null where neither stands). The page's own order, ring first: the row alone
-   *  gives the other count. */
-  probabilityRuleSpoken: (side: string, rule: string, count: string, without: string, then: string | null): string => `${side}: ${count} with ${rule}. Without it, ${without}.${then === null ? '' : ` ${then}`}`,
-  /** The same where the style was not worked out: the side, its row, then the reason. */
-  probabilityRuleSpokenUnread: (side: string, row: string, first: string): string => `${side}: ${row}. ${first}`,
+  /** The one polite announcement when a side's rule reading lands (the Shell's status region): the side, while someone works
+   *  the year its ring reads in, in the ring's own caption (`stop`, "if you stop in 2034"; null all retired), its ring's
+   *  count and the style it was read with, the count without it, then what it costs (`then`: the price in the full voice
+   *  wherever one is owed, else its caption's first sentence; null where neither stands). The page's own order, ring
+   *  first: the row alone gives the other count. */
+  probabilityRuleSpoken: (side: string, stop: string | null, rule: string, count: string, without: string, then: string | null): string =>
+    `${side}${stop === null ? '' : `, ${stop}`}: ${count} with ${rule}. Without it, ${without}.${then === null ? '' : ` ${then}`}`,
+  /** The same where the style was not worked out: the side, the year as above, its row, then the reason. */
+  probabilityRuleSpokenUnread: (side: string, stop: string | null, row: string, first: string): string => `${side}${stop === null ? '' : `, ${stop}`}: ${row}. ${first}`,
   // --- Gap 9's U7, the date route's templated forms (the flat forms and their laws sit beside `probabilityRuleDateToday`). ---
   /** A date named inside a sentence (`datePhrase`): its calendar year alone. */
   probabilityRuleDateAround: (year: number): string => `around ${year}`,
@@ -9745,13 +9758,17 @@ export const slots = {
   /** THE COMPARISON CELL, where either side holds a spending style and each one held was read: the two counts the rings
    *  print, each with its own side's style. `a`: your plan where it is one of the two, else the right side. `same`:
    *  one style on one set of settings; a kept what-if can hold the same style on others, and the cell then says each reads
-   *  its own. Where one side holds none, the side with the style comes first, so "without it" follows the style's name. */
-  styledCell: (a: StyledCellSide, b: StyledCellSide, same: boolean): string => {
+   *  its own. Where one side holds none, the side with the style comes first, so "without it" follows the style's name.
+   *  `stop`: beside your plan, a what-if that moves only the stop year, on one style and one set of settings, where the two
+   *  run-out shares print apart (S6's form; null where they print alike, which is never a difference): one count read
+   *  alike hid about 4 in 100 fewer futures running out a year later on `dateguardrails`. */
+  styledCell: (a: StyledCellSide, b: StyledCellSide, same: boolean, stop: StyledStopApart | null): string => {
     const even = a.count === b.count
     if (a.rule !== null && b.rule !== null && a.rule !== b.rule) {
       return even ? `Both read ${a.count}, each with its own spending style.` : `${a.title} reads ${a.count} with ${a.rule}; ${b.mid} reads ${b.count} with ${b.rule}.`
     }
     if (a.rule !== null && b.rule !== null) {
+      if (even && same && stop !== null) return `Both read ${a.count} with ${a.rule}; stopping in ${stop.year}, about ${stop.n} in 100 ${stop.more ? 'more' : 'fewer'} run out.`
       if (even) return same ? `Both read ${a.count} with ${a.rule}.` : `Both read ${a.count}, each with its own ${a.rule} settings.`
       return `With ${a.rule}, ${same ? '' : 'each on its own settings, '}${a.mid} reads ${a.count} and ${b.mid} reads ${b.count}.`
     }
@@ -9819,8 +9836,11 @@ export const slots = {
   styledEarlier: (clear: string, miss: string, rule: string): string => `Stopping in ${clear} reads ${slots.xOfTen(9)} or better with your ${rule}; stopping in ${miss} doesn’t.`,
   /** S8's second half: the first of those years without the style. `year`: named where no price names it just before. */
   styledEarlierWithout: (rule: string, count: string, year: number | null): string => (year === null ? `Without ${rule} it reads ${count}.` : `Stopping in ${year} without ${rule} reads ${count}.`),
-  /** S8's cause, where the run's own count of futures lost after a year above the plan rises at the first year that misses. */
-  styledEarlierCause: (rule: string): string => `With more years of saving, more futures run out after ${rule} raises their spending above your plan.`,
+  /** S8's cause, where the run's own count of futures lost after a year above the plan rises at the first year that misses.
+   *  `adds`: what the later stop adds, more years of saving where the working years put money into the accounts, else the
+   *  later stop alone, which is true either way (`dateborder` saves nothing while anyone works). */
+  styledEarlierCause: (rule: string, adds: 'saving' | 'stop'): string =>
+    `${adds === 'saving' ? 'With more years of saving' : 'With a later stop'}, more futures run out after ${rule} raises their spending above your plan.`,
   /** Stop years as they fall: three or more in a row as a span ("2029 to 2034"), the rest one by one ("2031, 2032 and
    *  2034"). */
   styledYearList: (years: readonly number[], last: 'and' | 'or'): string => {
@@ -10563,7 +10583,8 @@ export const slots = {
    *  it as money lost) and named federal where the state is unpriced (`federalOnly`), the tax only where it rounds to a
    *  dollar (the discount always); a conversion off the marketplace is named as outside the figures (`outside`); the
    *  limit in dollars, its first crossing year's (`limit`: the ban is on a year's income without the conversions and on
-   *  a room, never the limit itself); then what is already counted, by name ("All of this" read as the copay help too),
+   *  a room, never the limit itself); then what is already counted, by name ("All of this" read as the copay help too), or,
+   *  where the answer reads the style at another year than the table these figures come from (`readAt`), that year instead,
    *  and the row's own two controls as the comparator: None where the what-if doesn't hold it (`showNone`), and the fill
    *  up to the limit where the row offers it and neither column already fills to it (`fill`), with the app's own
    *  one-dollar guard (a fill sits on the limit to the dollar), for "how much could we convert and keep it?", never a
@@ -10603,6 +10624,7 @@ export const slots = {
       outside: { years: string; one: boolean } | null
     },
     controls: { fill: boolean; showNone: boolean },
+    readAt: { readonly year: number; readonly stop: EnteredStopWords } | null,
   ): string => {
     const lead = `The discount on your marketplace premium stops entirely past its own income limit ($${figures.limit.value} in ${figures.limit.year}), which is higher than where help with copays and deductibles ends.`
     const crosses = (ends: string, one: boolean) => `your plan’s conversions take your income past that limit ${ends}; without them, ${one ? 'that year' : 'those years'} would stay under`
@@ -10639,7 +10661,15 @@ export const slots = {
       f.outside === null
         ? ''
         : ` Your ${f.outside.one ? 'conversion' : 'conversions'} ${f.outside.years} ${f.outside.one ? 'isn’t' : 'aren’t'} in these figures: you’re not on the marketplace then.`
-    const counted = f.tax === null ? ' The lost discount is already counted in your plan’s answer.' : ` The lost discount and the ${taxName} are already counted in your plan’s answer.`
+    // Where the answer reads the style at another year than the plan's table these figures come from (`readAt`, the table's
+    // own entered stop), they are not the answer's: the year they are read at, in the words every such page uses, in place of
+    // "already counted in your plan's answer" (on `dateloan` the answer stops in 2026, its table in 2031).
+    const counted =
+      readAt !== null
+        ? ` ${enteredStopSentence('figures', readAt.year, readAt.stop)}`
+        : f.tax === null
+          ? ' The lost discount is already counted in your plan’s answer.'
+          : ` The lost discount and the ${taxName} are already counted in your plan’s answer.`
     const none = 'To see your plan without them, choose None here'
     const fill = 'to convert only up to that limit in each year it applies, and nothing in other years, choose Fill up to a line, then the income limit for the marketplace discount under Up to which line'
     const guard = ' A year at the limit keeps its discount, but it leaves no room for a fund payout or a sale your plan doesn’t count: one dollar over loses the whole year’s discount.'
@@ -11736,11 +11766,17 @@ export const slots = {
    *  a whole percent, worked out once from the start-year row: never the first tested bar; the council of 2026-12-13,
    *  wf_94381d87-c55). Under 100 (a typed share above the plan's own) a cut needs savings further behind: the clause says
    *  so only there. `drew` null: the start year drew nothing, so the engine keeps the scale at 1 and the typed share sets
-   *  only the raise's second test (its level line). */
-  rdRuleTypedStart: (typed: string, startYear: number, self: string, drew: string | null, level: string): string =>
-    drew === null
-      ? `You typed the rule’s starting share, ${typed}%. In ${startYear} ${self} drew nothing from savings, so the share you typed sets only when a raise can come, and 100% means the two match.`
-      : `You typed the rule’s starting share, ${typed}%. In ${startYear} ${self} drew ${drew}% of savings, so the bars start at ${level}%${level === '100' ? '' : ', not at 100%'}${Number(level) < 100 ? ', and savings must fall further behind before a bar reaches the cut line' : ''}.`,
+   *  only the raise's second test (its level line). `sits`: where the start year's own check put its bar (R4 and W12 of the
+   *  U11 cold read): over the cut line with a cut still open, a cut is due whatever the market does (`offtrack` at 4%
+   *  against an 11% draw cut every year from 2026 to 2030 in the steady future); under the raise line with a raise open,
+   *  a raise is (`dateborder` at 6%). The rule's first check reads the bar before any market move, so the market can't
+   *  stop it; never "only the markets fire a cut". */
+  rdRuleTypedStart: (typed: string, startYear: number, self: string, drew: string | null, level: string, sits: 'cut' | 'raise' | 'between'): string => {
+    if (drew === null) return `You typed the rule’s starting share, ${typed}%. In ${startYear} ${self} drew nothing from savings, so the share you typed sets only when a raise can come, and 100% means the two match.`
+    const further = Number(level) < 100 ? ', and savings must fall further behind before a bar reaches the cut line' : ''
+    const due = sits === 'cut' ? ', over the cut line: a cut is due whatever the market does' : sits === 'raise' ? ', under the raise line: a raise is due whatever the market does' : ''
+    return `You typed the rule’s starting share, ${typed}%. In ${startYear} ${self} drew ${drew}% of savings, so the bars start at ${level}%${level === '100' ? '' : ', not at 100%'}${due}${further}.`
+  },
   /** Always after the explainer, in the same lead paragraph (the red team's first attack: a bar near 100% while both have
    *  fallen; the council of 2026-12-13, wf_94381d87-c55, in place of "100% is not on plan."). `level` is the resting level
    *  worked out once from the rule's start-year row ('100' for a calculated start, or a start year that drew nothing).

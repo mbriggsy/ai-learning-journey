@@ -1574,6 +1574,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     workbenchPairRequiredOf: slots.workbenchPairRequiredOf('Alex’s IRA inherited in 2023'),
     workbenchPairRanOut: slots.workbenchPairRanOut('This what-if', 2049),
     snapshotRingStopIn: slots.snapshotRingStopIn(2031),
+    answerSpokenProvisional: slots.answerSpokenProvisional('Your fuck-off date is in about 7 years — around 2033, with your Guardrails (about 9 of 10 odds). Without it, around 2036.'),
     snapshotStatRateYearLabel: slots.snapshotStatRateYearLabel(2036),
     snapshotStatTaxYearLabel: slots.snapshotStatTaxYearLabel(2036),
     snapshotStatTaxThroughLabel: slots.snapshotStatTaxThroughLabel('working', 2044),
@@ -1757,7 +1758,11 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     )
       .flatMap(([a, b]) =>
         ([['9 of 10', '7 of 10'], [slots.xOfTenAtCeiling(), slots.xOfTenAtCeiling()]] as const).flatMap(([x, y]) =>
-          [true, false].map((same) => slots.styledCell({ title: 'Your plan', mid: 'your plan', count: x, rule: a }, { title: 'New what-if', mid: 'new what-if', count: y, rule: b }, same)),
+          [true, false].flatMap((same) =>
+            [null, { year: 2034, n: 4, more: false }, { year: 2032, n: 1, more: true }].map((stop) =>
+              slots.styledCell({ title: 'Your plan', mid: 'your plan', count: x, rule: a }, { title: 'New what-if', mid: 'new what-if', count: y, rule: b }, same, stop),
+            ),
+          ),
         ),
       )
       .join(' '),
@@ -1803,7 +1808,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     styledRunOutsWithout: [slots.styledRunOutsWithout('Guardrails', 7, true), slots.styledRunOutsWithout('Floor and Ceiling', 1, false)].join(' '),
     styledEarlier: slots.styledEarlier('2029 to 2034', '2035 or 2036', 'Guardrails'),
     styledEarlierWithout: [slots.styledEarlierWithout('Guardrails', '4 of 10', null), slots.styledEarlierWithout('Guardrails', slots.xOfTenAtCeiling(), 2026)].join(' '),
-    styledEarlierCause: slots.styledEarlierCause('Floor and Ceiling'),
+    styledEarlierCause: [slots.styledEarlierCause('Floor and Ceiling', 'saving'), slots.styledEarlierCause('Guardrails', 'stop')].join(' '),
     styledYearList: [slots.styledYearList([2031, 2032, 2034], 'and'), slots.styledYearList([2029, 2030, 2031, 2032, 2034], 'or')].join(' '),
     probabilityRuleSpendingWhere: (['elsewhere', 'noHalf', 'noHalfHere'] as const).map((at) => slots.probabilityRuleSpendingWhere('Floor and Ceiling', at)).join(' '),
     probabilityRuleWhereNoHalf: [slots.probabilityRuleWhereNoHalf('Guardrails', true), slots.probabilityRuleWhereNoHalf('Floor and Ceiling', false)].join(' '),
@@ -1891,10 +1896,13 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     probabilityRuleFactSurvivorLimit: slots.probabilityRuleFactSurvivorLimit('49,725', '58,500', '78,000', 'your plan'),
     probabilityRuleFactSurvivorShare: slots.probabilityRuleFactSurvivorShare('75%', '75%', true, 'your plan'),
     probabilityRuleSpoken: [
-      slots.probabilityRuleSpoken('New what-if', 'Floor and Ceiling', 'better than 9 in 10', '9 of 10', 'With Floor and Ceiling, 1 in 10 futures have a year’s spending at 85% of what this what-if spends that year, or less.'),
-      slots.probabilityRuleSpoken('New what-if', 'Guardrails', '8 of 10', '9 of 10', null),
+      slots.probabilityRuleSpoken('New what-if', null, 'Floor and Ceiling', 'better than 9 in 10', '9 of 10', 'With Floor and Ceiling, 1 in 10 futures have a year’s spending at 85% of what this what-if spends that year, or less.'),
+      slots.probabilityRuleSpoken('New what-if', slots.snapshotRingStopIn(2034), 'Guardrails', '8 of 10', '9 of 10', null),
     ].join(' '),
-    probabilityRuleSpokenUnread: slots.probabilityRuleSpokenUnread('New what-if', slots.probabilityRuleRowUnread('Guardrails'), slots.probabilityRuleUnreadFailed('Guardrails')),
+    probabilityRuleSpokenUnread: [
+      slots.probabilityRuleSpokenUnread('New what-if', null, slots.probabilityRuleRowUnread('Guardrails'), slots.probabilityRuleUnreadFailed('Guardrails')),
+      slots.probabilityRuleSpokenUnread('New what-if', slots.snapshotRingStopIn(2034), slots.probabilityRuleRowUnread('Guardrails'), slots.probabilityRuleUnreadFailed('Guardrails')),
+    ].join(' '),
     probabilityRuleDateAround: slots.probabilityRuleDateAround(2033),
     probabilityRuleDateUnread: slots.probabilityRuleDateUnread('Guardrails'),
     probabilityRuleDateLaterNoCause: slots.probabilityRuleDateLaterNoCause('Guardrails'),
@@ -2355,10 +2363,12 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     rdRuleLineEnds: [slots.rdRuleLineEnds('cut', { endsAfter: 2037 }, 80), slots.rdRuleLineEnds('raise', { endsAfter: 2037 }, 80), slots.rdRuleLineEnds('cut', { endsAfter: 2040 }, 80, true), slots.rdRuleLineEnds('cut', { startsIn: 2036, endsAfter: 2039 }, 80, true), slots.rdRuleLineEnds('raise', { startsIn: 2036 }, 80, true), slots.rdRuleLineEnds('cut', { gaps: [{ stopsAfter: 2029, comesBack: 2040 }] }, 80, true), slots.rdRuleLineEnds('cut', { startsIn: 2028, gaps: [{ stopsAfter: 2029, comesBack: 2040 }], endsAfter: 2041 }, 80, true)].join(' '),
     rdRuleLineNone: [slots.rdRuleLineNone('cut', 80), slots.rdRuleLineNone('raise', 75)].join(' '),
     rdRuleTypedStart: [
-      slots.rdRuleTypedStart('4.0', 2033, 'your plan', '5.1', '127'),
-      slots.rdRuleTypedStart('5.1', 2033, 'this what-if', '5.1', '100'),
-      slots.rdRuleTypedStart('5.0', 2026, 'your plan', '4.2', '84'),
-      slots.rdRuleTypedStart('5.0', 2026, 'your plan', null, '100'),
+      slots.rdRuleTypedStart('4.0', 2033, 'your plan', '5.1', '127', 'cut'),
+      slots.rdRuleTypedStart('4.0', 2033, 'your plan', '4.4', '110', 'between'),
+      slots.rdRuleTypedStart('5.1', 2033, 'this what-if', '5.1', '100', 'between'),
+      slots.rdRuleTypedStart('5.0', 2026, 'your plan', '4.2', '84', 'between'),
+      slots.rdRuleTypedStart('6.0', 2036, 'your plan', '3.4', '57', 'raise'),
+      slots.rdRuleTypedStart('5.0', 2026, 'your plan', null, '100', 'between'),
     ].join(' '),
     rdRuleBarDoesntShow: [slots.rdRuleBarDoesntShow('100', null), slots.rdRuleBarDoesntShow('84', 2043)].join(' '),
     rdRuleStartYear: [
@@ -2564,6 +2574,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
         { year: 2028, gap: '700', limit: '83,102', market: 'rough' },
         { market: 'steady', limit: { value: '84,600', year: 2026 }, span: 'from 2026 to 2029', one: false, discount: '43,000', tax: '15,000', federalOnly: false, outside: null },
         { fill: true, showNone: true },
+        null,
       ),
       slots.rothDiscountEnds(
         { ends: 'in 2026', one: true, shrinks: null },
@@ -2571,6 +2582,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
         null,
         { market: 'steady', limit: { value: '84,600', year: 2026 }, span: 'in 2026', one: true, discount: '10,300', tax: null, federalOnly: false, outside: null },
         { fill: false, showNone: true },
+        null,
       ),
       slots.rothDiscountEnds(
         { ends: 'in 2027 and 2028', one: false, shrinks: 'in 2026' },
@@ -2578,6 +2590,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
         { year: 2026, gap: '500', limit: '84,600', market: null },
         { market: 'steady', limit: { value: '83,876', year: 2027 }, span: 'from 2026 to 2028', one: false, discount: '25,000', tax: '14,000', federalOnly: true, outside: { years: 'in 2029', one: true } },
         { fill: true, showNone: false },
+        { year: 2031, stop: { kind: 'without', rule: 'Guardrails' } },
       ),
       slots.rothDiscountEnds(
         { ends: null, one: false, shrinks: null },
@@ -2585,6 +2598,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
         { year: 2032, gap: null, limit: '82,400', market: 'rough' },
         { market: 'rough', limit: { value: '83,876', year: 2031 }, span: 'from 2030 to 2033', one: false, discount: '12,000', tax: '9,000', federalOnly: false, outside: { years: 'in 2034 and 2035', one: false } },
         { fill: false, showNone: false },
+        { year: 2036, stop: { kind: 'only-with', rule: 'Floor and Ceiling' } },
       ),
     ].join(' '),
     calibrationOnTheirOwn: [

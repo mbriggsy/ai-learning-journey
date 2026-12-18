@@ -278,11 +278,14 @@ export function discountEndsReach(plan: readonly RunRows[], without: readonly Ru
 
 /** How the Roth row frames its discount line: the run prices the household's state (`statePriced`: the tax is federal
  *  and state, else federal alone); the row offers a fill up to the marketplace limit that the plan and the what-if don't
- *  already hold (`fill`); the what-if doesn't already hold None (`showNone`). */
+ *  already hold (`fill`); the what-if doesn't already hold None (`showNone`); and the year the plan's table stops work in,
+ *  where the answer reads the style at another (`readAt`, {@link TrayInput.committedStop}: the line's figures come from
+ *  that table, so they are not the answer's), else null. */
 export interface DiscountEndsFrame {
   readonly statePriced: boolean
   readonly fill: boolean
   readonly showNone: boolean
+  readonly readAt: { readonly year: number; readonly stop: EnteredStopWords } | null
 }
 
 /** The Roth row's discount line ({@link slots.rothDiscountEnds}), or null where neither market has a crossing year. The
@@ -325,7 +328,7 @@ export function discountEndsWords(d: DiscountEnds | null | undefined, frame: Dis
     tax: f.tax >= 1 ? formatCeilingDollar(f.tax) : null,
     federalOnly: !frame.statePriced,
     outside: f.outsideYears.length === 0 ? null : { years: yearSpanWords(f.outsideYears), one: f.outsideYears.length === 1 },
-  }, { fill: frame.fill, showNone: frame.showNone })
+  }, { fill: frame.fill, showNone: frame.showNone }, frame.readAt)
 }
 
 /**
@@ -366,7 +369,7 @@ export function rothNotes(
   committed: readonly WhatIfLeverV6[] = [],
   copayHelp: CopayHelp = 'maybe',
   discountEnds: DiscountEnds | null = null,
-  controls: Omit<DiscountEndsFrame, 'statePriced'> = { fill: false, showNone: true },
+  controls: Omit<DiscountEndsFrame, 'statePriced'> = { fill: false, showNone: true, readAt: null },
 ): readonly string[] {
   const medicarePriced = isDateRoute(draft) || spineMedicarePriced(draft)
   // The discount the numbers carry: the plan's rules, and the what-if's where its run (the committed bundle) tries others.
@@ -698,6 +701,7 @@ export function trayView(input: TrayInput): TrayView {
             ? rothNotes(draft, crownedOffset, committed, input.copayHelp, input.discountEnds ?? null, {
                 fill: lineChoices.some((o) => o.line === MARKETPLACE_LIMIT_LINE) && planLine?.line !== MARKETPLACE_LIMIT_LINE && heldLine?.line !== MARKETPLACE_LIMIT_LINE,
                 showNone: held !== 'none',
+                readAt: input.committedStop ?? null,
               })
             : []),
         ],

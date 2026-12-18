@@ -514,6 +514,12 @@ function OpenLink({ door, words }: { readonly door: { readonly href: string; rea
 /** The panel's body for a reading. */
 export function ProbabilityPanel({ view, onPick, onPickCompared, onOpenPlanList, onChart, strategies, caveat }: ProbabilityPanelProps) {
   const { alternative, compared } = view.halves
+  // Odds by stop year's own measure of its width (null until it has one): its legend sits above the plot exactly where the
+  // chart is narrow, and the key line goes with it. The viewport's tier and the chart's width part between about 768 and
+  // 786 px, where the legend sat above the plot and the key line under about 2,000 px of bars (U11's part B look).
+  const [oddsNarrow, setOddsNarrow] = useState<boolean | null>(null)
+  const keyAbove = oddsNarrow === null ? 'wide:hidden' : oddsNarrow ? '' : 'hidden'
+  const keyAmong = oddsNarrow === null ? 'hidden wide:block' : oddsNarrow ? 'hidden' : ''
   const picker = (
     <Select<LeftPick>
       label={view.picker.label}
@@ -569,10 +575,11 @@ export function ProbabilityPanel({ view, onPick, onPickCompared, onOpenPlanList,
               {view.odds.price}
             </p>
           ) : null}
-          {/* The chart's key line, where the style's curve is drawn: on the phone above the plot, beside the legend that
-              sits there too, since the bars run to about 2,000 px; past the phone it keeps its place among the notes. */}
+          {/* The chart's key line, where the style's curve is drawn: above the plot wherever the chart is narrow, beside the
+              legend that sits there too, since the bars run to about 2,000 px; elsewhere it keeps its place among the notes.
+              Before the chart has measured itself, the phone's tier stands in for its width. */}
           {view.odds.key !== undefined ? (
-            <p className="text-label text-stone-600 wide:hidden" data-odds-key="">
+            <p className={`text-label text-stone-600 ${keyAbove}`} data-odds-key="">
               {view.odds.key}
             </p>
           ) : null}
@@ -583,7 +590,7 @@ export function ProbabilityPanel({ view, onPick, onPickCompared, onOpenPlanList,
           <div role="group" aria-label={view.odds.labels.words.title} aria-describedby={verdictDescribedBy()} data-odds-frame="">
             <ChartBoundary fallback={<p className="text-body text-stone-600">{copy.chartLoadFailed}</p>}>
               <Suspense fallback={<div aria-hidden="true" className="h-85" />}>
-                <OddsByStopYear series={view.odds.series} barRung={view.odds.barRung} labels={view.odds.labels} />
+                <OddsByStopYear series={view.odds.series} barRung={view.odds.barRung} labels={view.odds.labels} onNarrow={setOddsNarrow} />
               </Suspense>
             </ChartBoundary>
           </div>
@@ -591,7 +598,7 @@ export function ProbabilityPanel({ view, onPick, onPickCompared, onOpenPlanList,
               notes (the date-seat council's item 4). */}
           {view.ruleDate !== undefined ? <RuleDateBlock rule={view.ruleDate} /> : null}
           {view.odds.notes.map((n) => (
-            <p key={n} className={n === view.odds?.key ? 'hidden text-label text-stone-600 wide:block' : 'text-label text-stone-600'}>
+            <p key={n} className={n === view.odds?.key ? `text-label text-stone-600 ${keyAmong}` : 'text-label text-stone-600'}>
               {n}
             </p>
           ))}

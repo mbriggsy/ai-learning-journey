@@ -1630,7 +1630,12 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
       ])
       expect(half.rows[0]!.notes, side).toEqual([CAPTION])
       expect(v.facts!.find((g) => g.side === side)!.heading, side).toBe('Recommended, with Guardrails: 8 of 10')
-      expect(v.ruleSpoken[side], `${side}: spoken once as it lands`).toBe('Recommended: 8 of 10 with Guardrails. Without it, 6 of 10. With Guardrails, the typical future spends 85% of what this what-if spends when Alex is 90.')
+      // B5 of the U11 cold read: the caption names a cut, so no price prints under the ring, but one is owed (S1), and its
+      // landing speaks it whole: the caption's first sentence alone gave the typical share and dropped its other half.
+      expect(v.ruleSpoken[side], `${side}: spoken once as it lands`).toBe(
+        'Recommended: 8 of 10 with Guardrails. Without it, 6 of 10. The cost is less spending: typically 85% of your plan when Alex is 90; about 10 in 100 have a year at 73% or less.',
+      )
+      expect(v.ruleSpoken[side]).not.toContain(CAPTION.split('. ')[0]!)
       // S19: the cell says the pick reads lower than your plan, and the row under its ring why it can.
       expect(v.metrics.difference, side).toBe('With your Guardrails, Recommended reads lower than your plan: 8 of 10 against 9 of 10.')
       expect(v.metrics.differenceReserve.length, side).toBeGreaterThanOrEqual(v.metrics.difference!.length)
@@ -1695,7 +1700,8 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
     expect(v.metrics.differenceReserve.length).toBeGreaterThanOrEqual(v.metrics.difference!.length)
     expect(v.styleOnly).toEqual({ kind: 'both' })
     // The what-if's alone: your plan's reading is the main answer's, spoken with it.
-    expect(v.ruleSpoken).toEqual({ alternative: `New what-if: better than 9 in 10 with Floor and Ceiling. Without it, 7 of 10. ${FC_LOW('this what-if')}` })
+    // Its price in the full voice, owed by S1 though two styles side by side print none under a ring (B5).
+    expect(v.ruleSpoken).toEqual({ alternative: 'New what-if: better than 9 in 10 with Floor and Ceiling. Without it, 7 of 10. The cost is less spending: about 85 in 100 are cut, 56 of them to 85% of your plan, typically for one year.' })
     // The pair is decided from the two bundles, never from a landing: with the Floor and Ceiling side still in flight its
     // reserve already holds the pair forms, and your plan's caption is already in its pair form.
     const flight = view(G_PLAN, G_RUN, { whatIf: { pick: 'new', bundle: [styleLever('floor-and-ceiling')], view: null } })
@@ -3179,7 +3185,7 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
     expect(lower.facts![0]!.facts[2]!.text).not.toContain('steady market')
   })
 
-  it('the ran-out caption council on the pair: each half leads with its own rule’s cut count, then the run-out lead, then the short tail; spoken the same', () => {
+  it('the ran-out caption council on the pair: each half leads with its own rule’s cut count, then the run-out lead, then the short tail; its price is spoken', () => {
     // Your plan's typed Guardrails (the skip off: no skip clause) beside a Floor and Ceiling what-if whose pick also ran out.
     const fcRan: SpendingRuleFacts = { ...FC_FACTS, deepest: { ranOut: true, limit: undefined }, runOuts: 400 }
     const fcExtras = { ...headlineExtras(G_RUN), rule: read(fcRan, headline(8)) }
@@ -3188,10 +3194,10 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
     const G_CUTS = 'With Guardrails, about 26 in 100 futures have at least one of its cuts.'
     expect(ruleRow(v.halves.compared)!.notes).toEqual([`${G_CUTS} ${RAN_LEAD} ${SHORT_TAIL}`])
     const FC_LEAD = 'About 20 in 100 futures run out of money with Floor and Ceiling. Once a future’s money is gone, it spends only what’s left of your income.'
-    // The what-if's spoken string: the side, its ring's count and the one without the style, then the caption's first words
-    // (the run-out lead among them): two styles side by side open on their cuts, so no price stands.
+    // Two styles side by side open on their cuts, so no price stands under the ring; the what-if's spoken string is the side,
+    // its ring's count and the one without the style, then the price S1 owes it in the full voice (B5 of the U11 cold read).
     expect([ruleRow(v.halves.alternative)!.rule!.price, ruleRow(v.halves.alternative)!.rule!.priceReserve]).toEqual([null, []])
-    expect(v.ruleSpoken).toEqual({ alternative: `New what-if: 8 of 10 with Floor and Ceiling. Without it, 8 of 10. ${FC_ANY()} about 56 in 100 have at least one year at its lowest spending. ${FC_LEAD}` })
+    expect(v.ruleSpoken).toEqual({ alternative: 'New what-if: 8 of 10 with Floor and Ceiling. Without it, 8 of 10. The cost is less spending: about 85 in 100 are cut, 56 of them to 85% of your plan, typically for one year.' })
     expect(ruleRow(v.halves.alternative)!.notes).toEqual([`${FC_ANY()} about 56 in 100 have at least one year at its lowest spending. ${FC_LEAD} ${SHORT_TAIL}`])
     for (const side of ['alternative', 'compared'] as const) {
       const row = ruleRow(v.halves[side])!

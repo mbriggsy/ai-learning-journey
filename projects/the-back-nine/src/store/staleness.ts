@@ -895,7 +895,7 @@ export function deriveStaleness(
   // forced construct is filled from the BASE overlay's streams and `contributionStreamsFor`
   // returns `{}` for a non-working owner (`intakeMap.ts:642-645`). A 66/retired + 62/working couple
   // whose accounts all belong to the retired spouse is on the date route with EMPTY streams:
-  // `anyContributions` is false (`intakeMap.ts:827-833`), no `accumulation` reaches the base
+  // `workingYearsContribute` is false (`intakeMap.ts`), no `accumulation` reaches the base
   // overlay, and the limit tables' only pricing read (the §415(c) match trim) never runs.
   //
   // The blend clock never NAMES itself on either route (see `date.blendMoved`'s own note): the

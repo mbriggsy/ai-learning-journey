@@ -670,14 +670,18 @@ export default function Shell({
   // The new answer's words, spoken when they change and the answer is not being worked out again (the date route's
   // final lands with no refiguring edge, so the words are the key; the U8 review's C12). `spoken`, never the lead alone: on
   // a plan whose count is read with a spending style the price is said with it, and a new price under the same count is a
-  // new answer.
+  // new answer. A provisional answer is said as one, the pinned box's own tag first (D16 of the U11 cold read: on
+  // `dateguardrails` the provisional "Without it, around 2036" and then the final's 2035 were heard with nothing between),
+  // so the final that follows is heard as the settled one; it is said even where its words match the provisional's.
   const { spoken } = pinnedLines(snapshot, wallCalendarYear)
-  const prevSpoken = useRef(spoken)
+  const provisional = (snapshot.answer.kind === 'date' || snapshot.answer.kind === 'headline') && snapshot.answer.tier === 'provisional'
+  const said = provisional ? slots.answerSpokenProvisional(spoken) : spoken
+  const prevSpoken = useRef(said)
   useEffect(() => {
-    if (snapshot.refiguring || spoken === prevSpoken.current) return
-    prevSpoken.current = spoken
-    announcer.announce(spoken)
-  }, [spoken, snapshot.refiguring, announcer])
+    if (snapshot.refiguring || said === prevSpoken.current) return
+    prevSpoken.current = said
+    announcer.announce(said)
+  }, [said, snapshot.refiguring, announcer])
 
   // ── The plan's facts as they stand (the live draft) ────────────────────────────────────────────────────────────
   const { draft } = snapshot
@@ -985,11 +989,12 @@ export default function Shell({
     prevSpendState.current = spendState
     if (screen === 'probability' && prev === 'pending' && spendState === 'sized' && spendLine !== undefined) announcer.announce(spendLine)
   }, [spendState, spendLine, screen, announcer])
-  // The spending rule's reading, spoken once as it lands (gap 9's U7, R11): per side, only the side whose OWN reading went
-  // from in flight (null) to landed (its ring's count, the one without the style, and what the style costs), on the
-  // Probability tab; never a reading already there on arrival, never the other side's, never again on a re-render. These are
-  // the what-ifs' alone, on both routes: your plan's own reading, its date with the style included, is the main answer's, which
-  // the announcer above speaks with its price.
+  // A what-if's reading, spoken once as it lands (gap 9's U7, R11): per side, only the side whose OWN reading went from in
+  // flight (null) to landed (its ring's count, the one without the style, and what the style costs; or, on a side with no
+  // style beside one with a style, the comparison cell's words: B6 of the U11 cold read), on the Probability tab; never a
+  // reading already there on arrival, never the other side's, never again on a re-render. These are the what-ifs' alone, on
+  // both routes: your plan's own reading, its date with the style included, is the main answer's, which the announcer above
+  // speaks with its price.
   const altRuleSpoken = prob?.kind === 'reading' ? prob.ruleSpoken.alternative : undefined
   const cmpRuleSpoken = prob?.kind === 'reading' ? prob.ruleSpoken.compared : undefined
   const prevRuleSpoken = useRef({ alternative: altRuleSpoken, compared: cmpRuleSpoken })

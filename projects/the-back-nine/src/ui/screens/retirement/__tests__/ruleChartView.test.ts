@@ -458,13 +458,14 @@ describe('fired is a RULE_FIRED bit on a present row, never events === 0', () =>
 
 describe('a typed starting rate and a first death take their own words', () => {
   // The share typed prints at its entry box's grain ("4", "4.25"; U11's B6), the share drawn as the engine's figure ("5.1").
-  const typedLead = (typed: string, own: string | null, level: string, restart: number | null, startT = 0): string =>
-    `${[copy.rdRuleExplainerLead, slots.rdRuleTypedStart(typed, year(startT), copy.probabilityRuleSelfPlan, own, level), copy.rdRuleExplainerHigher].join(' ')} ${slots.rdRuleBarDoesntShow(level, restart)}`
+  const typedLead = (typed: string, own: string | null, level: string, restart: number | null, sits: 'cut' | 'raise' | 'between' = 'between', startT = 0): string =>
+    `${[copy.rdRuleExplainerLead, slots.rdRuleTypedStart(typed, year(startT), copy.probabilityRuleSelfPlan, own, level, sits), copy.rdRuleExplainerHigher].join(' ')} ${slots.rdRuleBarDoesntShow(level, restart)}`
 
   it('typed: the share typed, the share the side drew in the start year, and the level own ÷ typed (5.08 ÷ 4.0: 127%)', () => {
     const rows = [ROW(0, { test: TEST(1.27), watchedRate: 0.0508 }), ROW(1, { test: TEST(1.1) })]
     const v = guard(inputOf({ ...GUARDRAILS, startingRate: 0.04 }, fixtureRows(rows), 'steady'))
-    expect(v.lead).toBe(typedLead('4', '5.1', '127', null))
+    // 127% is over the 120% cut line in the start year's own check: a cut is due whatever the market does.
+    expect(v.lead).toBe(typedLead('4', '5.1', '127', null, 'cut'))
     expect(v.lead).not.toContain(copy.rdRuleExplainerMatch)
     // Above 100 a cut comes sooner, not later: never the cut-line clause.
     expect(v.lead).not.toContain('further behind')
@@ -476,7 +477,7 @@ describe('a typed starting rate and a first death take their own words', () => {
     const rows = [ROW(0, { test: TEST(0.84), watchedRate: 0.042 }), ROW(1, { test: TEST(0.86) })]
     const v = guard(inputOf({ ...GUARDRAILS, startingRate: 0.05 }, fixtureRows(rows), 'steady'))
     expect(v.lead).toBe(typedLead('5', '4.2', '84', null))
-    expect(slots.rdRuleTypedStart('5.0', 2026, 'your plan', '4.2', '84')).toBe(
+    expect(slots.rdRuleTypedStart('5.0', 2026, 'your plan', '4.2', '84', 'between')).toBe(
       'You typed the rule’s starting share, 5.0%. In 2026 your plan drew 4.2% of savings, so the bars start at 84%, not at 100%, and savings must fall further behind before a bar reaches the cut line.',
     )
   })
@@ -525,7 +526,30 @@ describe('a typed starting rate and a first death take their own words', () => {
   })
 
   it('a first bar that prints 100% ends at "so the bars start at 100%."', () => {
-    expect(slots.rdRuleTypedStart('4.0', 2033, 'your plan', '4.0', '100')).toMatch(/so the bars start at 100%\.$/)
+    expect(slots.rdRuleTypedStart('4.0', 2033, 'your plan', '4.0', '100', 'between')).toMatch(/so the bars start at 100%\.$/)
+  })
+
+  // R4 and W12 of the U11 cold read: a typed share can put the start year's own check over the cut line (offtrack at 4%
+  // against an 11% draw, 275%) or under the raise line (dateborder at 6% against 3.4%, 57%), and that check reads the bar
+  // before any market move. The note says so there, keyed on the engine's own record of that check, and only there.
+  it('typed, the start year’s check over the cut line or under the raise line: a move is due whatever the market does', () => {
+    const over = [ROW(0, { test: TEST(2.75), watchedRate: 0.11 }), ROW(1, { test: TEST(2.4) })]
+    const o = guard(inputOf({ ...GUARDRAILS, startingRate: 0.04 }, fixtureRows(over), 'steady'))
+    expect(o.lead).toBe(typedLead('4', '11', '275', null, 'cut'))
+    expect(slots.rdRuleTypedStart('4', 2026, 'your plan', '11', '275', 'cut')).toBe(
+      'You typed the rule’s starting share, 4%. In 2026 your plan drew 11% of savings, so the bars start at 275%, not at 100%, over the cut line: a cut is due whatever the market does.',
+    )
+    const under = [ROW(0, { test: TEST(0.57), watchedRate: 0.034 }), ROW(1, { test: TEST(0.6) })]
+    const u = guard(inputOf({ ...GUARDRAILS, startingRate: 0.06 }, fixtureRows(under), 'steady'))
+    expect(u.lead).toBe(typedLead('6', '3.4', '57', null, 'raise'))
+    expect(slots.rdRuleTypedStart('6', 2036, 'your plan', '3.4', '57', 'raise')).toBe(
+      'You typed the rule’s starting share, 6%. In 2036 your plan drew 3.4% of savings, so the bars start at 57%, not at 100%, under the raise line: a raise is due whatever the market does, and savings must fall further behind before a bar reaches the cut line.',
+    )
+    // A move no longer open by age is never said to be due; nor is any between the lines (84%).
+    const closed = [ROW(0, { test: TEST(2.75, { cutOpen: false }), watchedRate: 0.11 }), ROW(1, { test: TEST(2.4, { cutOpen: false }) })]
+    expect(guard(inputOf({ ...GUARDRAILS, startingRate: 0.04 }, fixtureRows(closed), 'steady')).lead).toBe(typedLead('4', '11', '275', null))
+    const between = [ROW(0, { test: TEST(0.84), watchedRate: 0.042 }), ROW(1, { test: TEST(0.86) })]
+    expect(guard(inputOf({ ...GUARDRAILS, startingRate: 0.05 }, fixtureRows(between), 'steady')).lead).not.toMatch(/is due whatever/)
   })
 })
 

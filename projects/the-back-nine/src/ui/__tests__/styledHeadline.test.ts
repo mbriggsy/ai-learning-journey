@@ -26,6 +26,7 @@ import { simulate } from '@engine/simulate'
 import type { LedgerYearRow } from '@shared/model'
 import { planClockAnchor } from '../bandAnnotations'
 import { workingPrice } from '../headlineWords'
+import { futuresOf } from '../ruleFigures'
 import { cashFlowsRuleScope, planRuleScope, snapshotRuleScope } from '../ruleScope'
 import { snapshotView } from '../screens/dashboard/snapshotView'
 import { blueprintView } from '../screens/profile/blueprintView'
@@ -577,7 +578,8 @@ describe('the plan’s acceptance examples, typed by hand', () => {
     const FULL = years('your plan when Alex is 90')
     expect([h.card.view.kind === 'reading' && h.card.view.lines, h.pinned.second]).toEqual([[FULL], FULL])
     const STRIP = years('plan in 2058')
-    expect(h.intro.lines).toEqual({ here: [`${STRIP} With more years of saving, more futures run out after Guardrails raises their spending above your plan.`], elsewhere: [STRIP] })
+    // W11 of the U11 cold read: dateborder's working years put nothing into the accounts, so the cause names the later stop.
+    expect(h.intro.lines).toEqual({ here: [`${STRIP} With a later stop, more futures run out after Guardrails raises their spending above your plan.`], elsewhere: [STRIP] })
     expect(h.pinned.spoken, 'never spoken').toBe('No fuck-off date within the next 10 years with your Guardrails. Without it, around 2036.')
   })
 
@@ -828,7 +830,8 @@ describe('Probability’s halves, still working: each ring stops in the headline
     expect(half(tried.halves.compared)).toEqual(beside)
     expect(tried.sharedPrice, 'never said twice').toBeUndefined()
     expect(tried.metrics.difference).toBe(`Both read ${count} with ${rule}.`)
-    expect(tried.ruleSpoken.alternative).toBe(`New what-if: ${count} with ${rule}. Without it, ${without}.${price === null ? '' : ` ${price}`}`)
+    // D17 of the U11 cold read: the landing says the year its ring reads in, in the ring's own words.
+    expect(tried.ruleSpoken.alternative).toBe(`New what-if, if you stop in ${year}: ${count} with ${rule}. Without it, ${without}.${price === null ? '' : ` ${price}`}`)
     // Its room is held from the press.
     const pressed = probability(f.answer, { whatIf: { pick: 'new', bundle: [CLAIM], view: null } })
     const reserve = (v: typeof tried) => v.halves.alternative.rows.find((r) => r.kind === 'rule')!.rule!
@@ -870,7 +873,7 @@ describe('Probability’s halves, still working: each ring stops in the headline
     })
     // The pair as entered, both at the ring's year: your plan reads 8 of 10 there without it, not the 9 of 10 of its own 2035.
     expect(v.metrics.difference).toBe('Both read about 8 of 10 odds with spending as entered.')
-    expect(v.ruleSpoken.alternative).toBe('New what-if: With Guardrails: not worked out. Guardrails isn’t worked out in this run.')
+    expect(v.ruleSpoken.alternative).toBe('New what-if, if you stop in 2033: With Guardrails: not worked out. Guardrails isn’t worked out in this run.')
   })
 
   it('your plan’s style not worked out: its ring stays as entered with no row, and a what-if that reads one keeps its own', () => {
@@ -907,6 +910,89 @@ describe('Probability’s halves, still working: each ring stops in the headline
       [],
       'These differ only in how spending reacts to the markets. Both rings read the essentials alone, without Guardrails, so no difference shows here.',
     ])
+  })
+})
+
+// ── U11's fix round, part B (the cold read's chair, items 31, 7, 8 and 9) ─────────────────────────────────────────────
+describe('U11’s fix round, part B: the stop-year cell’s run-outs, and what a what-if’s landing says', () => {
+  /** A stop-year what-if at `year` as its slot hands it over: the household's own two curves and the style's facts there,
+   *  read off the recorded search, never typed. */
+  const stopAt = (answer: ModelAnswer, year: number, facts?: (f: RuledPair['facts']) => RuledPair['facts']): Pick<ProbabilityInput['whatIf'], 'bundle' | 'view'> => {
+    const a = answered(answer)
+    if (a.kind !== 'date' || a.outcome.kind !== 'dates' || a.outcome.rule?.kind !== 'read') throw new Error('[test setup] a styled date answer')
+    const at = year - a.draft.startCalendarYear
+    const own = a.outcome.rule.facts[at]!
+    return {
+      bundle: [{ kind: 'stop-year', calendarYear: year }],
+      view: landedPair({
+        ruled: { kind: 'offset', reading: a.outcome.rule.track.curve[at]!, track: 'full' },
+        entered: { kind: 'offset', reading: a.outcome.lifestyle.curve[at]!, track: 'full' },
+        facts: facts === undefined ? own : facts(own),
+      }),
+    }
+  }
+  const cellAt = (answer: ModelAnswer, year: number, facts?: (f: RuledPair['facts']) => RuledPair['facts'], extra: readonly WhatIfLeverV6[] = []) => {
+    const w = stopAt(answer, year, facts)
+    return probability(answer, { whatIf: { pick: 'new', bundle: [...w.bundle, ...extra], view: w.view } })
+  }
+
+  // D7: on `dateguardrails` both years read 9 of 10 with Guardrails, while 2,305 of 16,000 futures run out at 2033 and 1,631
+  // at 2034 (R/b9-126-u11/engine/row7.txt, re-run at c349be472): about 14 and about 10 in 100 as each share prints.
+  it('D7: one style, the counts alike, the run-out shares apart: the cell says by how many, S6’s way, with the year', () => {
+    const sooner = STYLED_WORKING.sooner.answer
+    const v = cellAt(sooner, 2034)
+    expect(v.metrics.difference).toBe('Both read 9 of 10 with Guardrails; stopping in 2034, about 4 in 100 fewer run out.')
+    expect(v.metrics.differenceReserve.length, 'held from the first frame').toBeGreaterThanOrEqual(v.metrics.difference!.length)
+    // The same difference the two printed shares give, read off the app's own share words for each side's facts.
+    const a = answered(sooner)
+    const rule = a.kind === 'date' && a.outcome.kind === 'dates' ? a.outcome.rule : undefined
+    if (rule?.kind !== 'read') throw new Error('[test setup]')
+    expect([7, 8].map((t) => [rule.facts[t]!.runOuts, rule.facts[t]!.futures])).toEqual([[2_305, 16_000], [1_631, 16_000]])
+    expect([7, 8].map((t) => futuresOf(rule.facts[t]!.runOuts, rule.facts[t]!.futures).words)).toEqual(['about 14 in 100 futures', 'about 10 in 100 futures'])
+    // An earlier year, on `dip` with Guardrails (9 of 10 at 2031): 2027 also reads 9 of 10, and more run out there.
+    expect(cellAt(STYLED_WORKING.sameFewer.answer, 2027).metrics.difference).toBe('Both read 9 of 10 with Guardrails; stopping in 2027, about 2 in 100 more run out.')
+  })
+
+  it('D7’s NEGATIVEs: no difference where the two shares print alike, nor where the counts part, nor for a what-if that moves more than the stop year', () => {
+    const sooner = STYLED_WORKING.sooner.answer
+    // 2,300 of 16,000 prints "about 14 in 100", as 2,305 does: a true tie in print is never a difference.
+    expect(cellAt(sooner, 2034, (f) => ({ ...f, runOuts: 2_300 })).metrics.difference).toBe('Both read 9 of 10 with Guardrails.')
+    // 2032 reads 8 of 10 with Guardrails: the two counts already part.
+    expect(cellAt(sooner, 2032).metrics.difference).toBe('With Guardrails, your plan reads 9 of 10 and new what-if reads 8 of 10.')
+    // A stop year and a claim age: "stopping in 2034" would name only part of what moved.
+    expect(cellAt(sooner, 2034, undefined, [{ kind: 'claim-age', personIndex: 0, claimAge: 62 }]).metrics.difference).toBe('Both read 9 of 10 with Guardrails.')
+  })
+
+  // D17: the ring's own caption says the year; its landing said none.
+  it('D17: a stop-year what-if’s landing says its ring’s year in the ring’s own words', () => {
+    const v = cellAt(STYLED_WORKING.sooner.answer, 2034)
+    const ring = v.halves.alternative.ring
+    expect(ring.kind === 'face' && ring.face.caption).toBe('if you stop in 2034')
+    expect(v.ruleSpoken.alternative).toBe(
+      'New what-if, if you stop in 2034: 9 of 10 with Guardrails. Without it, 8 of 10. The cost is less spending: typically 87% of your plan when Alex is 90; about 25 in 100 fall to your essentials, typically for 11 years.',
+    )
+  })
+
+  // B6: a what-if with the style turned off has no rule reading of its own, and landed silent.
+  it('B6: a what-if with no style, beside your plan’s, lands with the cell’s words; nothing while in flight, nothing on a plan with no style', () => {
+    const sooner = STYLED_WORKING.sooner.answer
+    const off = [lever(null)]
+    const landed = probability(sooner, { whatIf: { pick: 'new', bundle: off, view: landedPair(pairOf(sooner), 'none') } })
+    expect(landed.metrics.difference).toBe('These differ only in how spending reacts to the markets. Your plan reads 9 of 10 with Guardrails; new what-if reads 8 of 10 without it.')
+    expect(landed.ruleSpoken).toEqual({ alternative: landed.metrics.difference })
+    expect(probability(sooner, { whatIf: { pick: 'new', bundle: off, view: null } }).ruleSpoken, 'in flight').toEqual({ alternative: null })
+    // All retired too: the same plan with the style off, its run carrying no rule.
+    const ret = answered(STYLED_RETIRED.higher.answer)
+    if (ret.kind !== 'headline') throw new Error('[test setup]')
+    const plain = planReadingFor(ret)!
+    const { rule: _rule, ...noRule } = headlineExtras(ret.result)
+    const many: Landed = { kind: 'ready', value: { plan: plain, whatIf: plain, extras: noRule }, answerKey: 'a', updating: false }
+    const r = probability(ret, { whatIf: { pick: 'new', bundle: off, view: { kind: 'shown', many, steady: { kind: 'loading' }, rough: { kind: 'loading' }, planHealth: { kind: 'loading' } } } })
+    expect(r.metrics.difference).toMatch(/ without it\.$/)
+    expect(r.ruleSpoken, 'retired').toEqual({ alternative: r.metrics.difference })
+    // No style on either side: every what-if landing is silent, as before.
+    const unstyled = probability(UNSTYLED.working, { whatIf: { pick: 'new', bundle: [CLAIM], view: landedPair(pairOf(sooner), 'none') } })
+    expect(unstyled.ruleSpoken).toEqual({})
   })
 })
 

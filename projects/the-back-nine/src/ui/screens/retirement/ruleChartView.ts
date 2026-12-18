@@ -1208,9 +1208,14 @@ export function guardrailsChart(input: RuleChartInput): GuardrailsChartView | nu
   const ownStart = startRow === undefined ? 0 : ry(startRow).watchedRate
   const typedShare = calculated ? null : (g.startingRate as number)
   const level = typedShare === null || !(ownStart > 0) ? '100' : pctOfX(ownStart / typedShare)
+  // Where that year's own check put its bar, read off the engine's record of it (its bar and both lines, and whether each
+  // move was still open by age), never worked out here: the start year's check reads the bar before any market move.
+  const startTest = startRow === undefined ? undefined : ry(startRow).test
+  const sits: 'cut' | 'raise' | 'between' =
+    startTest === undefined ? 'between' : startTest.cutOpen && startTest.x > startTest.cutLine ? 'cut' : startTest.raiseOpen && startTest.x < startTest.raiseLine ? 'raise' : 'between'
   const typed =
     typedShare !== null && startRow !== undefined
-      ? slots.rdRuleTypedStart(settingPct(typedShare), yearOf(meta, startRow), input.self, ownStart > 0 ? pctWords(ownStart) : null, level)
+      ? slots.rdRuleTypedStart(settingPct(typedShare), yearOf(meta, startRow), input.self, ownStart > 0 ? pctWords(ownStart) : null, level, sits)
       : null
   const explainer = [copy.rdRuleExplainerLead, typed ?? copy.rdRuleExplainerMatch, copy.rdRuleExplainerHigher].join(' ')
   // The first death's restart (the reset flag): from it the bars rest at 100% whatever the start (`centreScale = m`).

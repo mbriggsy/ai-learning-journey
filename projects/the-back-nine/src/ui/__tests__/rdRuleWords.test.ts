@@ -28,6 +28,8 @@ const BANNED: readonly RegExp[] = [
   /on track/i,
   /on plan/i,
   /typical future/i,
+  // R4's NEGATIVE (the U11 cold read): a typed share can move spending whatever the markets do.
+  /only the markets?\b/i,
 ]
 
 /** Every new key's words: the static keys by their names, each slot through each branch. */
@@ -40,10 +42,12 @@ const SLOT_WORDS: Readonly<Record<string, string>> = {
   rdRuleLineEnds: [slots.rdRuleLineEnds('cut', { endsAfter: 2037 }, 80), slots.rdRuleLineEnds('raise', { endsAfter: 2037 }, 80), slots.rdRuleLineEnds('cut', { endsAfter: 2040 }, 80, true), slots.rdRuleLineEnds('cut', { startsIn: 2036, endsAfter: 2039 }, 80, true), slots.rdRuleLineEnds('raise', { startsIn: 2036 }, 80, true), slots.rdRuleLineEnds('cut', { gaps: [{ stopsAfter: 2029, comesBack: 2040 }] }, 80, true), slots.rdRuleLineEnds('cut', { startsIn: 2028, gaps: [{ stopsAfter: 2029, comesBack: 2040 }], endsAfter: 2041 }, 80, true)].join(' '),
   rdRuleLineNone: [slots.rdRuleLineNone('cut', 80), slots.rdRuleLineNone('raise', 80)].join(' '),
   rdRuleTypedStart: [
-    slots.rdRuleTypedStart('4.0', 2033, 'your plan', '5.1', '127'),
-    slots.rdRuleTypedStart('4.0', 2033, 'this what-if', '4.0', '100'),
-    slots.rdRuleTypedStart('5.0', 2026, 'your plan', '4.2', '84'),
-    slots.rdRuleTypedStart('5.0', 2026, 'your plan', null, '100'),
+    slots.rdRuleTypedStart('4.0', 2033, 'your plan', '5.1', '127', 'cut'),
+    slots.rdRuleTypedStart('4.0', 2033, 'your plan', '4.4', '110', 'between'),
+    slots.rdRuleTypedStart('4.0', 2033, 'this what-if', '4.0', '100', 'between'),
+    slots.rdRuleTypedStart('5.0', 2026, 'your plan', '4.2', '84', 'between'),
+    slots.rdRuleTypedStart('6.0', 2036, 'your plan', '3.4', '57', 'raise'),
+    slots.rdRuleTypedStart('5.0', 2026, 'your plan', null, '100', 'between'),
   ].join(' '),
   rdRuleBarDoesntShow: [
     slots.rdRuleBarDoesntShow('100', null),

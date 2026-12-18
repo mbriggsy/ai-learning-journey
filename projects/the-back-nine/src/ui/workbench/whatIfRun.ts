@@ -58,7 +58,7 @@
  * bundle fix both.
  */
 import { applyBundle, type WhatIfRefusal } from '@intake/whatIf'
-import { buildTableBase, carriedWorkingYearLeftOver, type TableBase } from '@intake/intakeMap'
+import { buildTableBase, carriedWorkingYearLeftOver, workingYearsContribute, type TableBase } from '@intake/intakeMap'
 import { datedOffset, stopYearsOf, type StopYear, type StopYearWhich } from '@intake/stopYears'
 import { DATE_SEARCH_PATHS, offsetReading } from '@engine/dateSearch'
 import { engineRunLane, type EngineRunRequest, type Lane, type LaneResult } from '@store/runLanes'
@@ -405,9 +405,18 @@ export interface EarlierStopYears {
   readonly first: StopYearPair
   /** The cause may be said: the style's date is later or not found, and more of the futures only the style loses had spent
    *  above the plan at the first year that misses than at the year before it (the engine's `lostFuturesAbovePlan`). Where
-   *  the date is as soon or sooner another cause can be the one at work (health costs before Medicare, on `dip`). */
-  readonly cause: boolean
+   *  the date is as soon or sooner another cause can be the one at work (health costs before Medicare, on `dip`). Null
+   *  where it may not. Its words name what a later stop adds: more years of saving where the working years put money into
+   *  the accounts (`saving`), else only the later stop (`stop`): on `dateborder` nothing goes in while anyone works. */
+  readonly cause: EarlierCause | null
 }
+
+/** What a later stop adds, in the run's own working years: deposits into the accounts, or none. */
+export type EarlierCause = 'saving' | 'stop'
+
+/** The run's working years put money into the accounts: a working owner's own deposit, an employer's dollar, or the left-over
+ *  pay the run carries as saved (`buildDateInput`'s own two reads, so the words and the run can never disagree). */
+const workingYearsSave = (draft: ScenarioDraft): boolean => workingYearsContribute(draft) || carriedWorkingYearLeftOver(draft) !== undefined
 
 /**
  * THE HEADLINE'S READING: your plan's main answer, read with the spending style the household chose, beside the plan as
@@ -473,7 +482,12 @@ function pairAt(outcome: Extract<DateSearchOutcome, { kind: 'dates' }>, rule: Ex
 
 /** S8's years, or null where no earlier year clears with the style; `unread` where the engine handed no facts for the
  *  first of them. */
-function earlierStopYears(outcome: Extract<DateSearchOutcome, { kind: 'dates' }>, rule: Extract<DateRuleOutcome, { kind: 'read' }>, state: WorkingHeadlineState): EarlierStopYears | null | 'unread' {
+function earlierStopYears(
+  outcome: Extract<DateSearchOutcome, { kind: 'dates' }>,
+  rule: Extract<DateRuleOutcome, { kind: 'read' }>,
+  state: WorkingHeadlineState,
+  draft: ScenarioDraft,
+): EarlierStopYears | null | 'unread' {
   const { curve, nonMonotoneOffsets: clear } = rule.track
   const from = clear[0]
   if (from === undefined) return null
@@ -485,7 +499,8 @@ function earlierStopYears(outcome: Extract<DateSearchOutcome, { kind: 'dates' }>
   const atMiss = gone === undefined ? undefined : rule.facts[gone]
   const yearBefore = gone === undefined ? undefined : rule.facts[gone - 1]
   const rises = atMiss !== undefined && yearBefore !== undefined && atMiss.lostFuturesAbovePlan > yearBefore.lostFuturesAbovePlan
-  return { clear, miss, first: { ...first, offsetYears: from }, cause: rises && (state === 'later' || state === 'none-with' || state === 'neither') }
+  const said = rises && (state === 'later' || state === 'none-with' || state === 'neither')
+  return { clear, miss, first: { ...first, offsetYears: from }, cause: !said ? null : workingYearsSave(draft) ? 'saving' : 'stop' }
 }
 
 /**
@@ -523,7 +538,7 @@ export function headlineReadingFor(answer: ModelAnswer): HeadlineReading | null 
   const enteredOffset = datedOffset(outcome.lifestyle)
   const state = workingState(datedOffset(rule.track), enteredOffset)
   const pair = pairAt(outcome, rule, stop.offsetYears)
-  const earlier = earlierStopYears(outcome, rule, state)
+  const earlier = earlierStopYears(outcome, rule, state, draft)
   const curve = rule.track.curve.map((r) => {
     const at = pairAt(outcome, rule, r.offsetYears)
     return at === null ? null : { ...at, offsetYears: r.offsetYears }

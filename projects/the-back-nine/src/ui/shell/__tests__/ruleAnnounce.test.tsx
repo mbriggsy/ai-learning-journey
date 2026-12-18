@@ -24,7 +24,7 @@ import { PAGES, RoutedShell } from './routedShell'
 import type { WhatIfSlotLanes } from '../../workbench/whatIfRun'
 import { appModel } from '../../appModel'
 import { DEV_SEEDS } from '../../devSeeds'
-import { copy } from '../../copy'
+import { copy, slots } from '../../copy'
 import { STYLED_RETIRED, STYLED_WORKING } from '../../__tests__/styledAnswers'
 
 vi.spyOn(appModel, 'recompute').mockResolvedValue(true)
@@ -208,13 +208,11 @@ describe('Gap 9’s U7: the rule reading’s one announcement', () => {
       for (const w of right.many.waiting.splice(0)) w.resolve(landedWithRule(w.req))
       for (const l of [right.steady, right.rough]) for (const w of l.waiting.splice(0)) w.resolve(noRows())
     })
-    // The kept what-if's own words: its side, its ring's count with the style, the count without it, then its caption's
-    // price figure (naming its own side, never "your
-    // plan"). Your plan holds Floor and Ceiling, so the pair law gives Guardrails its measured cut count (every future with a
-    // cut, 540 of 2,000: about 27 in 100, pass 3), the skipped raises it leaves out (its Guardrails skips them, pass 4) and its
-    // worst 1 in 10 (the caption council's item 7), whose dollars name their base beside them (pass 4).
+    // The kept what-if's own words: its side, its ring's count with the style, the count without it, then what the style
+    // costs in the full voice (B5 of the U11 cold read: wherever S1 owes a price it is spoken, though two styles side by
+    // side print none under the ring, where each caption opens on its own count of cuts).
     const words =
-      'With rails: 9 of 10 with Guardrails. Without it, 7 of 10. With Guardrails, about 27 in 100 futures have at least one of its cuts, not counting the years it skips the raise for inflation. In the worst 1 in 10 futures, the money runs out or a year’s spending is 73% of what this what-if spends, or less: about $43,000 a year instead of about $60,000 for the two of you.'
+      'With rails: 9 of 10 with Guardrails. Without it, 7 of 10. The cost is less spending: typically 85% of your plan when Alex is 90; about 10 in 100 have a year at 73% or less.'
     await waitFor(() => expect(rec.spoken, `spoken: ${JSON.stringify(rec.spoken)}`).toContain(words))
     expect(document.querySelector('#probability-rule-compared > p > span')).toHaveTextContent('Without Guardrails: 7 of 10')
     expect(document.querySelector('[data-half="compared"] [data-ring-centre]')).toHaveTextContent('9 of 10')
@@ -319,6 +317,29 @@ describe('still working on a plan that holds a style: the date is spoken once, w
     expect(rec.spoken, `spoken: ${JSON.stringify(rec.spoken)}`).toEqual([words])
   })
 
+  // D16 of the U11 cold read: on `dateguardrails` a screen reader heard "Without it, around 2036" and then, word for word
+  // otherwise, "around 2035", with nothing to say the first was provisional.
+  it('a provisional answer is said as one, the box’s tag first; the final after it is said without it, even in the same words', async () => {
+    act(() => appModel.update(() => DATE_PLAN))
+    const lanes = { many: heldLane(), steady: heldLane(), rough: heldLane() }
+    const lanesOf = (s: typeof lanes): WhatIfSlotLanes => ({ many: s.many.lane, steady: s.steady.lane, rough: s.rough.lane })
+    const table = heldLane()
+    const element = (answer: ModelAnswer) => <Room answer={answer} left={lanesOf(lanes)} right={lanesOf(lanes)} table={{ steady: table.lane, rough: table.lane }} />
+    const view = render(element(dated(1, 'provisional')))
+    await waitFor(() => expect(document.querySelector('[data-rule-date]')).not.toBeNull())
+    const rec = armRecorder()
+    view.rerender(element(dated(0, 'provisional')))
+    await new Promise((r) => setTimeout(r, 50))
+    view.rerender(element(dated(0, 'final')))
+    await waitFor(() => expect(document.querySelector('[data-rule-date-provisional]')).toBeNull())
+    await new Promise((r) => setTimeout(r, 50))
+    rec.stop()
+    const words =
+      'Your fuck-off date is today, by this math, with your Guardrails (better than 9 in 10 odds) or without it. The cost is less spending: typically 85% of your plan when Alex is 90; about 10 in 100 have a year at 73% or less. Stopping in 2026 without Guardrails: better than 9 in 10 odds.'
+    expect(rec.spoken, `spoken: ${JSON.stringify(rec.spoken)}`).toEqual([`Provisional — with what you’ve entered so far. ${words}`, words])
+    expect(slots.answerSpokenProvisional(words)).toBe(`${copy.answerProvisionalTag}. ${words}`)
+  })
+
   it('a what-if’s landing on this route speaks its ring’s count, the one without the style and the price, and never your plan’s date again', async () => {
     const { answer } = STYLED_WORKING.sooner
     if (answer.kind !== 'date') throw new Error('[test setup]')
@@ -345,7 +366,7 @@ describe('still working on a plan that holds a style: the date is spoken once, w
     await new Promise((r) => setTimeout(r, 50))
     rec.stop()
     expect(rec.spoken.filter(isRuleWords), `spoken: ${JSON.stringify(rec.spoken)}`).toEqual([
-      'With rails: 9 of 10 with Guardrails. Without it, 7 of 10. The cost is less spending: typically 85% of your plan when Alex is 90; about 10 in 100 have a year at 73% or less.',
+      'With rails, if you stop in 2033: 9 of 10 with Guardrails. Without it, 7 of 10. The cost is less spending: typically 85% of your plan when Alex is 90; about 10 in 100 have a year at 73% or less.',
     ])
     expect(document.querySelector('#probability-rule-compared > p > span')).toHaveTextContent('Without Guardrails: 7 of 10')
     expect(document.querySelectorAll('[data-rule-caption]'), 'no caption under a ring on this route, nor an empty line for one').toHaveLength(0)

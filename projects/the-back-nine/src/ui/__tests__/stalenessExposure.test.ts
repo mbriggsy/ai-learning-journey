@@ -210,7 +210,7 @@ describe('exposureForDraft — the DATE route', () => {
     // constant `true` and discriminates nothing. What it carries is the BASE overlay's streams,
     // and `buildOverlay` spreads `accumulation` only when some WORKING owner actually
     // contributes. Strip the working owner's contribution dollars and the construct disappears
-    // while the route does not: `anyContributions` is the discriminator.
+    // while the route does not: `workingYearsContribute` is the discriminator.
     const contributing = DEV_SEEDS.date
     expect(isDateRoute(contributing)).toBe(true)
     expect(exposureForDraft(contributing).contributions, 'the contributing household is exposed').toBe('priced')

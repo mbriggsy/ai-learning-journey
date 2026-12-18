@@ -5,6 +5,7 @@
  * is built by calling a slot or the composer.
  */
 import { describe, expect, it } from 'vitest'
+import { carriedWorkingYearLeftOver, workingYearsContribute } from '@intake/intakeMap'
 import { stopYearsOf } from '@intake/stopYears'
 import type { ModelAnswer } from '@store/memoryModel'
 import { headlineReserve, headlineWords, priceOwed, stylePrice, stylePriceForm, stylePriceReserve, type HeadlineHost, type RuledWords } from '../headlineWords'
@@ -220,6 +221,9 @@ describe('still working: the date lead, the element under it, and speech', () =>
 
 describe('earlier years that clear with the style (S8)', () => {
   const CAUSE = 'With more years of saving, more futures run out after Guardrails raises their spending above your plan.'
+  // W11 of the U11 cold read: where the working years put nothing into the accounts (`dateborder`: no deposit, no match,
+  // and its left-over pay not kept), "more years of saving" is false, and the cause names the later stop alone.
+  const CAUSE_STOP = 'With a later stop, more futures run out after Guardrails raises their spending above your plan.'
   const SAID = {
     later:
       'Stopping in 2026 and 2027 reads 9 of 10 or better with your Guardrails; stopping in 2028 to 2031 doesn’t. Stopping in 2026 comes with less spending: about 53 in 100 have a year below your plan, 10 of them at 62% or less. Without Guardrails it reads 9 of 10.',
@@ -252,12 +256,17 @@ describe('earlier years that clear with the style (S8)', () => {
   it('the cause only on Probability, and only where the style’s date is later or missing: `dip`’s years dip for another reason', () => {
     const strip = (key: keyof typeof STYLED_WORKING, host: HeadlineHost) => ruled(STYLED_WORKING[key], host).earlier!
     expect(strip('noneWith', PROBABILITY)).toBe(
-      `Stopping in 2029 to 2034 reads 9 of 10 or better with your Guardrails; stopping in 2035 or 2036 doesn’t. Stopping in 2029 comes with less spending: typically 81% of plan in 2058; about 21 in 100 fall to what has to hold, typically for 5 years. Without Guardrails it reads 4 of 10. ${CAUSE}`,
+      `Stopping in 2029 to 2034 reads 9 of 10 or better with your Guardrails; stopping in 2035 or 2036 doesn’t. Stopping in 2029 comes with less spending: typically 81% of plan in 2058; about 21 in 100 fall to what has to hold, typically for 5 years. Without Guardrails it reads 4 of 10. ${CAUSE_STOP}`,
     )
     for (const key of ['later', 'noneWithGap', 'neitherEarlier', 'neitherLower'] as const) expect(strip(key, PROBABILITY).endsWith(` ${CAUSE}`), key).toBe(true)
+    // Keyed on the run's own two deposit reads (`buildDateInput`'s): every household above but `dateborder` puts money in.
+    for (const key of ['later', 'noneWithGap', 'neitherEarlier', 'neitherLower', 'noneWith'] as const) {
+      const { draft: d } = reading(STYLED_WORKING[key].answer) as Extract<HeadlineReading, { kind: 'working' }>
+      expect(workingYearsContribute(d) || carriedWorkingYearLeftOver(d) !== undefined, key).toBe(key !== 'noneWith')
+    }
     // The run's own gate is open on three of these (more of the lost futures had spent above the plan), and still none says it.
-    for (const key of ['soonerEarlier', 'onlyWithEarlier', 'sameFewer', 'sameMore'] as const) expect(strip(key, PROBABILITY), key).not.toContain('With more years of saving')
-    for (const key of Object.keys(SAID) as (keyof typeof SAID)[]) expect(strip(key, OTHER_TAB), key).not.toContain('With more years of saving')
+    for (const key of ['soonerEarlier', 'onlyWithEarlier', 'sameFewer', 'sameMore'] as const) expect(strip(key, PROBABILITY), key).not.toMatch(/With (more years of saving|a later stop)/)
+    for (const key of Object.keys(SAID) as (keyof typeof SAID)[]) expect(strip(key, OTHER_TAB), key).not.toMatch(/With (more years of saving|a later stop)/)
   })
 
   it('no price at that first year, its count lower with the style: the year is named in its own sentence', () => {

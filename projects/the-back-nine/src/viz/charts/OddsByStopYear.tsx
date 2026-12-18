@@ -17,7 +17,9 @@ function rootFontPx(): number {
   return Number.isFinite(px) && px > 0 ? px : 16
 }
 
-export function OddsByStopYear(props: Omit<OddsChartInput, 'remPx' | 'narrow'>) {
+/** `onNarrow`: told the chart's narrow flag each time it is measured or flips, so the page can put the key line where the
+ *  legend is (above the plot on a narrow chart): the viewport's tier is not this chart's width. */
+export function OddsByStopYear({ onNarrow, ...props }: Omit<OddsChartInput, 'remPx' | 'narrow'> & { readonly onNarrow: (narrow: boolean) => void }) {
   const box = useRef<HTMLDivElement>(null)
   const [width, setWidth] = useState<number | null>(null)
   useLayoutEffect(() => {
@@ -34,6 +36,10 @@ export function OddsByStopYear(props: Omit<OddsChartInput, 'remPx' | 'narrow'>) 
   }, [])
   const remPx = rootFontPx()
   const narrow = width !== null && width < ODDS_NARROW_REM * remPx
+  const measured = width !== null
+  useLayoutEffect(() => {
+    if (measured) onNarrow(narrow)
+  }, [measured, narrow, onNarrow])
   const key = JSON.stringify([props.series, props.barRung, remPx, narrow])
   const held = useRef<{ readonly key: string; readonly labels: OddsChartInput['labels']; readonly options: Options } | null>(null)
   if (held.current === null || held.current.key !== key || held.current.labels !== props.labels) {

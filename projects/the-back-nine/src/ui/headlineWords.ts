@@ -416,7 +416,7 @@ function earlierNote(r: Working, rule: string, seat: PriceSeat, withCause: boole
     slots.styledEarlier(slots.styledYearList(clear.map(yearOf), 'and'), slots.styledYearList(miss.map(yearOf), 'or'), rule),
     priced ? slots.styledEarlierPrice(at, priceForm(first.facts, r.draft, seat, figures), seat) : null,
     slots.styledEarlierWithout(rule, figures === 'widest' ? slots.xOfTenAtCeiling() : countText(first.entered), priced ? null : at),
-    cause && withCause ? slots.styledEarlierCause(rule) : null,
+    cause !== null && withCause ? slots.styledEarlierCause(rule, cause) : null,
   )
 }
 
@@ -427,8 +427,15 @@ const isProbability = (host: HeadlineHost): boolean => host.kind === 'tabs' && h
 /** The answered plan's own clock: its build year, and how far today is past it. */
 const clockOf = (draft: ScenarioDraft, planClockYears: number) => ({ startCalendarYear: draft.startCalendarYear, yearsSincePlanBuilt: planClockYears })
 
+/** A count of futures that run out, in 100, as its share prints. */
+const printedRunOuts = (runOuts: number, futures: number): number => printedShare(futuresOf(runOuts, futures))
+
 /** How many more futures in 100 run out with the style than without it (fewer, where negative), as the two shares print. */
-const runOutGap = (f: SpendingRuleFacts): number => printedShare(futuresOf(f.runOuts, f.futures)) - printedShare(futuresOf(f.runOuts - f.lostFutures + f.savedFutures, f.futures))
+const runOutGap = (f: SpendingRuleFacts): number => printedRunOuts(f.runOuts, f.futures) - printedRunOuts(f.runOuts - f.lostFutures + f.savedFutures, f.futures)
+
+/** The same difference between two readings with the style (S6's arithmetic): how many more futures in 100 run out on `b`
+ *  than on `a` (fewer, where negative), as each one's run-out share prints, so it agrees with both. */
+export const runOutsApart = (a: SpendingRuleFacts, b: SpendingRuleFacts): number => printedRunOuts(b.runOuts, b.futures) - printedRunOuts(a.runOuts, a.futures)
 
 function ruledWord(r: Retired): string {
   const word = r.ruled.kind === 'headline' ? outcomeWord(r.ruled.headline.outcomeState, 'style') : null

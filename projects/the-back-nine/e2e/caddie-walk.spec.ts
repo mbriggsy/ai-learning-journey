@@ -1929,7 +1929,7 @@ async function walkBudgetGuardrails(page: Page, outDir: string): Promise<void> {
   await showPage(page, hashOf('probability'), 'probability')
   await ruleRowsRead(page, 'the saved plan')
   await captureProved(page, path.join(outDir, '81-saved-probability'), 'Probability on the saved plan (typed rate, skip off)', [slots.styledRow(G, '')], page.locator('main.result'))
-  const typedLead = slotHead((m) => slots.rdRuleTypedStart(m, 0, '', '', ''))
+  const typedLead = slotHead((m) => slots.rdRuleTypedStart(m, 0, '', '', '', 'between'))
   await captureRuleCharts(page, outDir, 82, 'guardrails-saved', slots.rdGuardrailsOf(plan), 'guardrails', [typedLead])
   await walkMethodology(page, outDir, 'guardrails', 84, 'saved-methodology', [copy.settingsSpendRuleSkipOff, slotHead((m) => slots.settingsSpendRuleStartTyped(m, null))])
 }
@@ -2338,7 +2338,7 @@ async function walkLostFuture(page: Page, outDir: string): Promise<void> {
     [slots.styledRow(G, ''), noShare, copy.probabilityRuleAfterRunOutHead],
     page.locator('main.result'),
   )
-  const lead = fixedRuns(slots.rdRuleTypedStart(LOST_START, NaN, self, 'NaN', 'NaN')).slice(0, 3)
+  const lead = fixedRuns(slots.rdRuleTypedStart(LOST_START, NaN, self, 'NaN', 'NaN', 'between')).slice(0, 3)
   const about = { kind: 'about', fig: 'NaN' } as const
   // In 2049, the plan's last year, one of the two is living: the figure is the plan's for one person. No year from a
   // run-out on prints under that one or leaves nothing on this household, so the close gives no lowest figure and no reason;

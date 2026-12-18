@@ -3089,7 +3089,7 @@ export function doctorYearlyReturnRecord(s: CurrentScenario, todayEpochDay: numb
  *  {@link DEV_SEEDS}) — a doctor keyed on `datedip` resolves to null and renders nothing, the
  *  same broken-gate symptom the `datesplit` slip below costs. NOT `datesplit`:
  *  `stillWorkingBorderline` carries no `annualContribution`/`employerMatchAnnual`/`hsaEmployerAnnual`
- *  on either account and `dateSplitSeed` overrides only `valueToday`, so `anyContributions` is
+ *  on either account and `dateSplitSeed` overrides only `valueToday`, so `workingYearsContribute` is
  *  false, no `accumulation` reaches the base overlay, and `contributionsPricedForRun` reads false.
  *  A doctor built on THAT plant renders nothing and reads as a broken gate. (An earlier draft of
  *  this note named `datesplit`; a reviewer caught it — a prescription that names the wrong fixture

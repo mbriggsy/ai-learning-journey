@@ -764,6 +764,17 @@ export function oneTimeYearRange(d: ScenarioDraft): OneTimeYearRange {
   return { first: d.startCalendarYear, last: agesKnown ? d.startCalendarYear + horizonFor(d) - 1 : undefined }
 }
 
+/** Some working owner's account takes money while they work (their own deposit, an employer's match, or an employer's HSA
+ *  dollar): the accumulation construct's presence key, and the one read for any word that says the working years save. */
+export const workingYearsContribute = (d: ScenarioDraft): boolean =>
+  d.enteredAccounts.some(
+    (a) =>
+      isWorkingOwner(d, a.ownerIndex) &&
+      ((a.annualContribution ?? 0) > 0 ||
+        (a.employerMatchAnnual ?? 0) > 0 ||
+        (a.hsaEmployerAnnual ?? 0) > 0),
+  )
+
 function buildOverlay(d: ScenarioDraft, horizonYears: number, priceShift: PriceShift): OverlayParams | undefined {
   const accounts = d.enteredAccounts
   // R40 — compile the ongoing other-income streams ONCE here (income is Y-invariant, KTD-8a: the
@@ -824,14 +835,7 @@ function buildOverlay(d: ScenarioDraft, horizonYears: number, priceShift: PriceS
   // fold 2026-07-10 — the enablement/disclosure "never drift" claim was false at the early return).
   const medicareOnly = medicareOnlyPriced(d)
 
-  const anyContributions = accounts.some(
-    (a) =>
-      isWorkingOwner(d, a.ownerIndex) &&
-      ((a.annualContribution ?? 0) > 0 ||
-        (a.employerMatchAnnual ?? 0) > 0 ||
-        (a.hsaEmployerAnnual ?? 0) > 0),
-  )
-  const accumulation = anyContributions
+  const accumulation = workingYearsContribute(d)
     ? { contributionsByPerson: d.people.map((_, i) => contributionStreamsFor(d, i, horizonYears, priceShift)) }
     : undefined
 
@@ -1247,8 +1251,8 @@ export function spendingRuleBuildForRun(d: ScenarioDraft): SpendingRuleBuild | u
  *  zero-withdrawal clamp), so a candidate's `accumulation !== undefined` is a constant `true`
  *  and discriminates nothing. What it actually carries is this base overlay's streams,
  *  TRUNCATED (`truncateStreams(enteredContributions?.[i] ?? {}, Y)`) — and `buildOverlay` spreads
- *  `accumulation` only when `anyContributions` holds: some WORKING owner's account carries a
- *  positive contribution, match, or employer-HSA dollar (`intakeMap.ts:620-626`). A 66/retired +
+ *  `accumulation` only when {@link workingYearsContribute} holds: some WORKING owner's account carries a
+ *  positive contribution, match, or employer-HSA dollar. A 66/retired +
  *  62/working couple whose accounts all belong to the retired spouse therefore sweeps candidates
  *  with `{}` streams and reads no limit: `consumedConstants.ts:147` gates the `contributions.`
  *  family on the construct, and the limits' only pricing read is `annualAdditionsCeilingFor`'s

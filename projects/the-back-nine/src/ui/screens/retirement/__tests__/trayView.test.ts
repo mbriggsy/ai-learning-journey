@@ -833,7 +833,7 @@ describe('the copay clause’s D7 gate (`copayHelpReach`; the register’s *The 
       limit: years.length === 0 ? null : { year: years[0]!, value: 84_600 },
     })
     const NONE = futureOf([], [], [], 0, 0)
-    const FULL = { statePriced: true, fill: true, showNone: true }
+    const FULL = { statePriced: true, fill: true, showNone: true, readAt: null }
 
     it('healthnc: 2026 to 2029 in the steady market, 2026 alone in the rough one (which shrinks the rest), the limit in dollars, two facts priced', () => {
       // The oracle for the first year's limit, outside the helper: coverage year 2026 reads HHS' 2025 guidelines, $21,150
@@ -877,7 +877,7 @@ describe('the copay clause’s D7 gate (`copayHelpReach`; the register’s *The 
       // card's "about $32,800 in 2027 and 2028" left about $6,300 out (Health Care's middle future reads ~$38,400).
       expect(Math.round(d.steady.tax)).toBe(13_556)
       expect(Math.round(d.steady.discount)).toBe(24_765)
-      const words = discountEndsWords(d, { statePriced: false, fill: true, showNone: true })!
+      const words = discountEndsWords(d, { statePriced: false, fill: true, showNone: true, readAt: null })!
       expect(words).toContain(`past its own income limit ($${Math.round(d.steady.limit!.value).toLocaleString('en-US')} in 2027)`)
       expect(words).toContain('In the steady market, your plan’s conversions take your income past that limit in 2027 and 2028; without them, those years would stay under. They also shrink the discount in 2026.')
       expect(words).toContain('In the rough market, they take no year’s income past it, but they shrink the discount from 2026 to 2028.')
@@ -929,14 +929,32 @@ describe('the copay clause’s D7 gate (`copayHelpReach`; the register’s *The 
     it('the controls: the fill (with the one-dollar guard) only where offered, None only where the what-if doesn’t hold it', () => {
       const d = { steady: futureOf([2026], [], [2026], 4_000, 10_000), rough: NONE }
       expect(discountEndsWords(d, FULL)).toContain('Press Refresh to see either. A year at the limit keeps its discount, but it leaves no room for a fund payout or a sale your plan doesn’t count: one dollar over loses the whole year’s discount.')
-      const plain = discountEndsWords(d, { statePriced: true, fill: false, showNone: true })!
+      const plain = discountEndsWords(d, { statePriced: true, fill: false, showNone: true, readAt: null })!
       expect(plain).toContain('To see your plan without them, choose None here, then press Refresh.')
       expect(plain).not.toContain('Fill up to a line')
       expect(plain, 'no fill, no guard').not.toContain('one dollar over')
-      const fillOnly = discountEndsWords(d, { statePriced: true, fill: true, showNone: false })!
+      const fillOnly = discountEndsWords(d, { statePriced: true, fill: true, showNone: false, readAt: null })!
       expect(fillOnly).not.toContain('choose None')
       expect(fillOnly).toContain('one dollar over loses the whole year’s discount')
-      expect(discountEndsWords(d, { statePriced: true, fill: false, showNone: false })).toMatch(/already counted in your plan’s answer\.$/)
+      expect(discountEndsWords(d, { statePriced: true, fill: false, showNone: false, readAt: null })).toMatch(/already counted in your plan’s answer\.$/)
+    })
+
+    // W16 of the U11 cold read: on `dateloan` the answer stops in 2026 with Guardrails while the plan's table, which these
+    // figures come from, stops in 2031, the date without it. There the line names that year in the words every such page
+    // uses, and never says the figures are counted in the answer.
+    it('where the answer reads the style at another year, the line names the year its figures are read at, never "already counted"', () => {
+      const d = { steady: futureOf([2031], [], [2030, 2031], 4_000, 10_000, [2029]), rough: NONE }
+      const at = { year: 2031, stop: { kind: 'without', rule: 'Guardrails' } } as const
+      const words = discountEndsWords(d, { ...FULL, readAt: at })!
+      expect(words).toContain(`Your conversion in 2029 isn’t in these figures: you’re not on the marketplace then. ${slots.enteredStop('figures', 2031, at.stop)} To see your plan without them`)
+      expect(slots.enteredStop('figures', 2031, at.stop)).toBe('In these figures, work stops in 2031, the date without your Guardrails.')
+      expect(words).not.toContain('already counted')
+      // Everything else is the line as before.
+      expect(words.replace(` ${slots.enteredStop('figures', 2031, at.stop)}`, ' The lost discount and the income tax are already counted in your plan’s answer.')).toBe(discountEndsWords(d, FULL))
+      // The row carries the table's own stop to the line.
+      const held: WhatIfLeverV6 = { kind: 'roth', conversion: { kind: 'plan', plan: { annualAmountReal: 20_000, startYearOffset: 0, years: 4 } } }
+      const notes = row(trayView(input(healthnc, { pending: [held], copayHelp: 'above', discountEnds: reach(healthnc)!, committedStop: at })), 'roth')!.notes
+      expect(notes.some((n) => n.includes(slots.enteredStop('figures', 2031, at.stop)) && !n.includes('already counted'))).toBe(true)
     })
 
     it('the bigger discount has no limit, so nothing crosses and the row adds no line; a fill to the limit sits at it, never past', () => {
@@ -967,10 +985,10 @@ describe('the copay clause’s D7 gate (`copayHelpReach`; the register’s *The 
       expect(v.notes.indexOf(discountEndsWords(d, FULL)!), 'right after the omissions note').toBe(v.notes.indexOf(omissions) + 1)
       const fillHeld: WhatIfLeverV6 = { kind: 'roth', conversion: { kind: 'plan', plan: { line: 'marketplace-limit', startYearOffset: 0, years: 4 } } }
       const filling = row(trayView(input(healthnc, { pending: [fillHeld], copayHelp: 'above', discountEnds: d })), 'roth')!.notes
-      expect(filling).toContain(discountEndsWords(d, { statePriced: true, fill: false, showNone: true }))
+      expect(filling).toContain(discountEndsWords(d, { statePriced: true, fill: false, showNone: true, readAt: null }))
       const noneHeld: WhatIfLeverV6 = { kind: 'roth', conversion: { kind: 'none' } }
       expect(row(trayView(input(healthnc, { pending: [noneHeld], copayHelp: 'above', discountEnds: d })), 'roth')!.notes).toContain(
-        discountEndsWords(d, { statePriced: true, fill: true, showNone: false }),
+        discountEndsWords(d, { statePriced: true, fill: true, showNone: false, readAt: null }),
       )
       const none = { steady: NONE, rough: NONE }
       expect(row(trayView(input(healthnc, { pending: [held], copayHelp: 'above', discountEnds: none })), 'roth')!.notes).toEqual(

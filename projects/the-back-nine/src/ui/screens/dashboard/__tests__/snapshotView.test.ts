@@ -170,10 +170,15 @@ describe('Snapshot: Invested accounts, never net worth', () => {
 })
 
 describe('Snapshot: the stat rings read the steady future, each on the population its label names', () => {
-  it('both labels say "in the steady future"', () => {
+  it('both labels say "in the steady market", the Analysis tabs’ name for it; all retired the rate is this year’s, or its year by name once the plan has aged (D18 and B28 of the U11 cold read)', () => {
     const view = snapshotView(input(snap(RETIRED, headlineAnswer(RETIRED)), { steady: { kind: 'rows', ...steadyFor(headlineAnswer(RETIRED)) } }))
-    expect(view.stats.rate.label).toMatch(/in the steady future/)
-    expect(view.stats.tax.label).toMatch(/in the steady future/)
+    expect(view.stats.rate.label).toMatch(/in the steady market$/)
+    expect(view.stats.tax.label).toMatch(/in the steady market$/)
+    expect(`${view.stats.rate.label} ${view.stats.tax.label}`).not.toMatch(/steady future|first retired year/)
+    expect(view.stats.rate.label).toBe('Withdrawal rate this year, in the steady market')
+    // A year on: the row is the plan's first year, no longer this one.
+    const aged = snapshotView(input(snap(RETIRED, headlineAnswer(RETIRED)), { wallCalendarYear: RETIRED.startCalendarYear + 1, steady: { kind: 'rows', ...steadyFor(headlineAnswer(RETIRED)) } }))
+    expect(aged.stats.rate.label).toBe(`Withdrawal rate in ${RETIRED.startCalendarYear}, in the steady market`)
   })
 
   it('retired: the tax ring is the sum of taxPaid over EVERY paid row, labelled lifetime', () => {
@@ -206,15 +211,18 @@ describe('Snapshot: the stat rings read the steady future, each on the populatio
     // The figure is the sum over every year after work stops, so the label says which years and that they are added up
     // (U10's walk, D-W10, then U10's second read, D-W7: "~$146k Income tax" read as a yearly bill, and "Total" still left
     // "per year or over all of retirement?"). Typed by hand, its no-date and ran-out twins too.
-    expect(view.stats.tax.label).toBe('Income tax over all the years after you stop working, added up, in the steady future')
-    expect(slots.snapshotStatTaxYearLabel(2036)).toBe('Income tax over all the years after you stop working, if you stop in 2036, added up, in the steady future')
-    expect(slots.snapshotStatTaxThroughLabel('working', 2049)).toBe(
-      'Income tax over all the years after you stop working, added up, through 2048, when the money runs out in 2049, in the steady future',
+    expect(view.stats.tax.label).toBe('Income tax over all the years after you stop working, added up, in the steady market')
+    expect(slots.snapshotStatTaxYearLabel(2036, null)).toBe('Income tax over all the years after you stop working, if you stop in 2036, added up, in the steady market')
+    // Read off the style's own rows (W14 and D18 of the U11 cold read), the label names the style.
+    expect(slots.snapshotStatTaxYearLabel(2033, 'Guardrails')).toBe('Income tax over all the years after you stop working, if you stop in 2033 with your Guardrails, added up, in the steady market')
+    expect(slots.snapshotStatRateYearLabel(2033, 'Guardrails')).toBe('Withdrawal rate in your first retired year if you stop in 2033 with your Guardrails, in the steady market')
+    expect(slots.snapshotStatTaxThroughLabel('working', 2049, null)).toBe(
+      'Income tax over all the years after you stop working, added up, through 2048, when the money runs out in 2049, in the steady market',
     )
-    expect(slots.snapshotStatTaxThroughLabel(2036, 2049)).toBe(
-      'Income tax over all the years after you stop working, if you stop in 2036, added up, through 2048, when the money runs out in 2049, in the steady future',
+    expect(slots.snapshotStatTaxThroughLabel(2036, 2049, 'Floor and Ceiling')).toBe(
+      'Income tax over all the years after you stop working, if you stop in 2036 with your Floor and Ceiling, added up, through 2048, when the money runs out in 2049, in the steady market',
     )
-    expect(slots.snapshotStatTaxThroughLabel('retired', 2049)).toBe('Total income tax through 2048, when the money runs out in 2049, in the steady future')
+    expect(slots.snapshotStatTaxThroughLabel('retired', 2049, null)).toBe('Total income tax through 2048, when the money runs out in 2049, in the steady market')
     // The rate is read in the first year after work stops, never a working year.
     const first = after[0]!
     const rate = ((first.draw.taxable + first.draw.pretax + first.draw.roth + first.hsaSpend) / (first.start.taxable + first.start.pretax + first.start.roth + first.start.hsa)) * 100
@@ -241,7 +249,7 @@ describe('Snapshot: the stat rings read the steady future, each on the populatio
     if (view.stats.kind !== 'figures') throw new Error(view.stats.kind)
     expect(view.stats.tax.value).toBe(slots.snapshotApprox(formatMmDollar(paid)))
     // The total stops the year before the money runs out, and the label names that cut (round 3 of milestone 4's review).
-    expect(view.stats.tax.label).toBe(slots.snapshotStatTaxThroughLabel('retired', meta.startCalendarYear + out.t))
+    expect(view.stats.tax.label).toBe(slots.snapshotStatTaxThroughLabel('retired', meta.startCalendarYear + out.t, null))
     // Run out in its first year: no year it counts was paid, so the dial prints no figure and says why, never "~$0".
     const first = [{ ...rows[0]!, ranOut: true }]
     const none = snapshotView(input(snap(draft, answer), { steady: { kind: 'rows', rows: first, meta } }))
@@ -408,8 +416,9 @@ describe('Snapshot on a floor-keyed answer (`datemixed`: the floor dated at 7, t
     const noDate = { ...meta, route: 'no-date', stopYear: meta.startCalendarYear + 10 } as const
     const stats = snapshotView(input(s, { steady: { kind: 'rows', rows, meta: noDate } })).stats
     if (stats.kind !== 'figures') throw new Error(`[test] ${stats.kind}`)
-    expect(stats.rate.label).toBe(slots.snapshotStatRateYearLabel(noDate.stopYear))
-    expect(stats.tax.label).toBe(slots.snapshotStatTaxYearLabel(noDate.stopYear))
+    // The table's rows, as entered: no style to name.
+    expect(stats.rate.label).toBe(slots.snapshotStatRateYearLabel(noDate.stopYear, null))
+    expect(stats.tax.label).toBe(slots.snapshotStatTaxYearLabel(noDate.stopYear, null))
     const dated = snapshotView(input(s, { steady: { kind: 'rows', rows, meta } })).stats
     if (dated.kind !== 'figures') throw new Error(`[test] ${dated.kind}`)
     expect(dated.rate.label).toBe(copy.snapshotStatRateLabel)

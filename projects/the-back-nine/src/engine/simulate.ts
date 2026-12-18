@@ -2400,13 +2400,32 @@ export function survivorIncomeStepDownMonthlyReal(
   offsets: readonly PersonOffsets[],
   higherClaimOffset: number,
 ): number {
+  return survivorIncomeStepMonthlyReal(deathOffsetsByPath, maxHorizonYears, params, offsets, higherClaimOffset).dropMonthlyReal
+}
+
+/**
+ * The step-down with its two ends (B26 of the U11 cold read: the card gave the drop alone, with no before or after). The
+ * drop is {@link survivorIncomeStepDownMonthlyReal}'s, the same median of the same per-path drops, to the bit. `before` is the
+ * household's income with both alive at the median path's measurement year (the mean of the two middle paths' on an even
+ * count, the paths ordered by their drop, ties in path order), and `after` is `before` less the median drop, so the two ends
+ * print a step the drop agrees with. On an odd count of paths whose middle drop was not floored, `after` is that path's
+ * survivor income exactly. Real $/month, pre-tax, as the drop is. All three 0 on the unreachable no-survivor-phase input.
+ * An OBSERVATION: the pure cash function only, zero draws, so every other byte of the run stays as it was.
+ */
+export function survivorIncomeStepMonthlyReal(
+  deathOffsetsByPath: readonly (readonly number[])[],
+  maxHorizonYears: number,
+  params: SimulationParams,
+  offsets: readonly PersonOffsets[],
+  higherClaimOffset: number,
+): { readonly dropMonthlyReal: number; readonly beforeMonthlyReal: number; readonly afterMonthlyReal: number } {
   // `claimYear` = the later of the two SS-claim offsets — the first year BOTH would-be retirement
   // benefits are in pay status (negative for an already-claiming spouse; the per-path max(fd, …) below
   // floors it at fd, so an already-claiming household measures at the death itself).
   let claimYear = offsets.length > 0 ? offsets[0]!.claim : 0
   for (let i = 1; i < offsets.length; i++) if (offsets[i]!.claim > claimYear) claimYear = offsets[i]!.claim
   const withEarningsTest = params.overlay?.accumulation?.workingYearCostReal !== undefined
-  const annualDrops: number[] = []
+  const steps: { readonly drop: number; readonly both: number }[] = []
   for (let p = 0; p < deathOffsetsByPath.length; p++) {
     const deaths = deathOffsetsByPath[p]!
     if (!isSurvivorPhasePath(deaths, maxHorizonYears)) continue
@@ -2428,14 +2447,16 @@ export function survivorIncomeStepDownMonthlyReal(
         : undefined
     const incomeBothAlive = cashTermsForYear(tStar, params, offsets, bothAlive, higherClaimOffset, scheduleFor(bothAlive)).nonPortfolioIncomeReal
     const incomeSurvivor = cashTermsForYear(tStar, params, offsets, deaths, higherClaimOffset, scheduleFor(deaths)).nonPortfolioIncomeReal
-    annualDrops.push(Math.max(0, incomeBothAlive - incomeSurvivor))
+    steps.push({ drop: Math.max(0, incomeBothAlive - incomeSurvivor), both: incomeBothAlive })
   }
-  if (annualDrops.length === 0) return 0
-  annualDrops.sort((a, b) => a - b)
-  const mid = Math.floor(annualDrops.length / 2)
-  const medianAnnual =
-    annualDrops.length % 2 === 1 ? annualDrops[mid]! : (annualDrops[mid - 1]! + annualDrops[mid]!) / 2
-  return medianAnnual / 12
+  if (steps.length === 0) return { dropMonthlyReal: 0, beforeMonthlyReal: 0, afterMonthlyReal: 0 }
+  // A stable sort (ES2019), so a tie in the drop keeps path order and the ends are a pure function of the run.
+  steps.sort((a, b) => a.drop - b.drop)
+  const mid = Math.floor(steps.length / 2)
+  const odd = steps.length % 2 === 1
+  const medianAnnual = odd ? steps[mid]!.drop : (steps[mid - 1]!.drop + steps[mid]!.drop) / 2
+  const beforeAnnual = odd ? steps[mid]!.both : (steps[mid - 1]!.both + steps[mid]!.both) / 2
+  return { dropMonthlyReal: medianAnnual / 12, beforeMonthlyReal: beforeAnnual / 12, afterMonthlyReal: (beforeAnnual - medianAnnual) / 12 }
 }
 
 /**
@@ -3460,17 +3481,15 @@ export function simulate(
   // The spending basis (ruled 2026-10-14) rides the same way: the pure cash function at year 0 (and, for
   // its steady gate, across the horizon) in this post-loop reduction — zero draws, so every field above
   // and below stays byte-identical.
+  const step = survivorTrio && survivorDeathOffsets ? survivorIncomeStepMonthlyReal(survivorDeathOffsets, maxHorizon, params, offsets, higherClaimOffset) : null
   const survivorConditioned: SurvivorConditioned | null =
-    survivorTrio && survivorDeathOffsets
+    survivorTrio && survivorDeathOffsets && step
       ? {
           ...survivorTrio,
-          incomeStepDownMonthlyReal: survivorIncomeStepDownMonthlyReal(
-            survivorDeathOffsets,
-            maxHorizon,
-            params,
-            offsets,
-            higherClaimOffset,
-          ),
+          incomeStepDownMonthlyReal: step.dropMonthlyReal,
+          // The step's two ends (B26 of the U11 cold read), from the same median path.
+          incomeBeforeStepMonthlyReal: step.beforeMonthlyReal,
+          incomeAfterStepMonthlyReal: step.afterMonthlyReal,
           // Under W the basis takes the no-death timeline's schedule (its output reads only the spend —
           // see its docblock); absent W, none.
           spendingBasis: survivorSpendingBasis(

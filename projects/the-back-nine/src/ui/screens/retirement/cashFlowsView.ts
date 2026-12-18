@@ -649,7 +649,7 @@ function stopLine(meta: TableMeta, run: string, named: 'plan' | 'what-if' | null
   if (meta.stopYear === undefined || meta.route === 'spine') return ''
   if (meta.stopFrom === 'lever') return slots.cashFlowsRunStopsLever(run, meta.stopYear)
   // Your plan's side beside a stop-year lever, at the year its rings read (KTD7): named whatever the other side's year.
-  if (meta.atHeadline !== undefined) return slots.cashFlowsRunStopsHeadline(run, meta.stopYear, styleName(meta.atHeadline.style), meta.route === 'dated')
+  if (meta.atHeadline !== undefined) return slots.cashFlowsRunStopsHeadline(run, meta.stopYear, styleName(meta.atHeadline.style), meta.route === 'dated', 'table')
   const stop = enteredStopWords(meta.enteredStop)
   if (stop !== null) return named !== null ? slots.enteredStopOfRun(run, named === 'plan', meta.stopYear, stop) : slots.enteredStop(maps ? 'figures' : 'table', meta.stopYear, stop)
   if (meta.route === 'dated') return named !== null ? slots.cashFlowsRunStopsDated(run, meta.stopYear) : maps ? slots.mapsStopsIn(meta.stopYear) : slots.workbenchStopsIn(meta.stopYear)

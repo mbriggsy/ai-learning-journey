@@ -483,7 +483,7 @@ export function trayView(input: TrayInput): TrayView {
         // plan side says it (S22).
         notes: [
           stopWords(draft, stop.working, year),
-          stop.lastYearWith === undefined ? copy.workbenchRailStopNote : slots.cashFlowsRunStopsHeadline(copy.workbenchRailPlanLabel, stop.planYear, stop.lastYearWith, false),
+          stop.lastYearWith === undefined ? copy.workbenchRailStopNote : slots.cashFlowsRunStopsHeadline(copy.workbenchRailPlanLabel, stop.planYear, stop.lastYearWith, false, 'tray'),
         ],
         control: { kind: 'stop', value: year, min: stop.years[0]!, max: stop.years[stop.years.length - 1]! },
       })

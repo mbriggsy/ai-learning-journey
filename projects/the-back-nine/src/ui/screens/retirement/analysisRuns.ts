@@ -448,7 +448,7 @@ export function stopNotes(sides: readonly ReadySide[], yearsShown: boolean, plac
   const atHeadline = sides.find((s) => s.meta.atHeadline !== undefined && s.meta.stopYear !== undefined)
   if (atHeadline !== undefined) {
     const { stopYear, route, atHeadline: held } = atHeadline.meta
-    const plan = slots.cashFlowsRunStopsHeadline(atHeadline.title, stopYear!, styleName(held!.style), route === 'dated')
+    const plan = slots.cashFlowsRunStopsHeadline(atHeadline.title, stopYear!, styleName(held!.style), route === 'dated', 'table')
     return sides.flatMap((s) => (s === atHeadline ? [plan] : lever(s)))
   }
   const oneYear = new Set(sides.map((s) => s.meta.stopYear)).size === 1

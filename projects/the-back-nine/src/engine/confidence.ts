@@ -164,6 +164,8 @@ function buildSurvivorReading(distribution: Distribution): SurvivorReading | und
     xOfTen: { value: xOfTen, marginToEdge: marginToXOfTenEdge(quantized) },
     outcomeState: state,
     incomeStepDownMonthlyReal: sc.incomeStepDownMonthlyReal,
+    incomeBeforeStepMonthlyReal: sc.incomeBeforeStepMonthlyReal,
+    incomeAfterStepMonthlyReal: sc.incomeAfterStepMonthlyReal,
     spendingBasis: sc.spendingBasis,
   }
 }

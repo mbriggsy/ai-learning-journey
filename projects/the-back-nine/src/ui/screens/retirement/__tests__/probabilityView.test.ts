@@ -18,6 +18,8 @@ import {
   type SimulationResult,
   type RuleDeepestLevel, type RuleLimitBase, type SpendingRuleFacts, type SpendingRuleRead,
   type SpendingRuleSummary,
+  type LedgerYearRow,
+  type SpendingRule,
 } from '@shared/model'
 import { floorCeilingAtDefaults, guardrailsAtDefaults } from '@intake/spendingRuleDefaults'
 import { BAR_RUNG } from '@viz/curveMarks'
@@ -35,10 +37,12 @@ import { spendingBasisLine } from '../../../survivorLines'
 import { verdictReadingText } from '../../../verdictSentence'
 import { deltaDollarBlock, formatPerMonth, mmAxisFormatterFor } from '../../../money'
 import { recommendationBundle, workingWhatIfName } from '../../../workbench/railChrome'
-import { createWhatIfSlot, headlineExtras, whatIfSlotView, type WhatIfReading, type WhatIfSlotLanes, type WhatIfSlotView } from '../../../workbench/whatIfRun'
+import { createWhatIfSlot, headlineExtras, ruleYieldOf, whatIfSlotView, type PartView, type RuleYield, type WhatIfReading, type WhatIfSlotLanes, type WhatIfSlotView } from '../../../workbench/whatIfRun'
+import { styleLaneFor, type RuleLaneMeta } from '../../../workbench/tableRun'
 import { runOutShare } from '../../../runOutShare'
 import { buildLiving, livingFormFrom, stagedShare } from '../../profile/drawers/expensesFields'
 import { landingPick, probabilityView, recommendedOffer, shareRowNotes, type HalfView, type ProbabilityInput, type ProbabilityView } from '../probabilityView'
+import { ruleStartOf } from '../ruleChartView'
 
 /** The year the balances are as of, the clock every `applyBundle` host takes (the dev seeds' first year). */
 const BALANCES_YEAR = 2026
@@ -59,6 +63,18 @@ function realRun(draft: ScenarioDraft): SimulationResult {
   const decoded = fromWire(runEngine(params, draft.seed!, { bandFan: true, survivorConditioned: true }))
   if (!decoded.ok) throw new Error(decoded.reason)
   return decoded.result
+}
+
+/** An all-retired plan's rule lane, its steady future, as the Shell asks it on Probability (`styleLaneFor` at the headline
+ *  year, run through the worker's own call): the record a typed start's caption reads where its start sits. */
+function realRuleSteady(draft: ScenarioDraft): PartView<RuleYield> {
+  const lane = styleLaneFor({ kind: 'headline', tier: 'final', draft, inputKey: 'k' } as unknown as Extract<ModelAnswer, { kind: 'headline' }>, 'headline')
+  if (lane === undefined || lane.views.steady.kind !== 'run') throw new Error('[test] no rule lane')
+  const { params, seed, options } = lane.views.steady.request
+  const decoded = fromWire(runEngine(params, seed, options))
+  const value = ruleYieldOf(decoded.ok ? { kind: 'ok', value: decoded.result } : { kind: 'error', reason: decoded.reason }, lane.meta)
+  if (value === null) throw new Error('[test] the rule lane yielded nothing')
+  return { kind: 'ready', value, answerKey: 'k', updating: false }
 }
 const RETIRED_RUN = realRun(RETIRED)
 
@@ -127,6 +143,7 @@ function input(snapshot: MemoryModelSnapshot, over: Partial<ProbabilityInput> = 
     wallCalendarYear,
     readOnly: false,
     onRetry: () => {},
+    planRuleSteady: null,
     notes: composeAnswerNotes(snapshot, { readOnly: false, stalenessNote: false, leftOverClauseHost: false, wallCalendarYear }),
     whatIf: { pick: 'new', bundle: [], view: null },
     chart: 'rings',
@@ -176,7 +193,7 @@ describe('Probability, the retired route (`retired`, a real engine run)', () => 
   it('the survivor row prints the survivor reading’s own count, never the headline’s, and its spending basis is said once under both halves', () => {
     const sr = RETIRED_RUN.survivorReading
     if (sr === undefined) throw new Error('[test] the retired seed is a couple: its run carries a survivor reading')
-    const basis = spendingBasisLine(sr.spendingBasis)
+    const basis = spendingBasisLine(sr.spendingBasis, null)
     // The retired seed's basis is steady, so the line is drawn (the e2e retired frame arm reads it on the page too).
     expect(basis?.startsWith('This assumes about $')).toBe(true)
     const planted = { ...RETIRED_RUN, headline: headline(5, 'borderline'), survivorReading: { ...sr, outcomeState: 'on-track' as const, xOfTen: { ...sr.xOfTen, value: 8 } } }
@@ -189,18 +206,21 @@ describe('Probability, the retired route (`retired`, a real engine run)', () => 
     expect(w.sharedNotes).toContain(basis)
   })
 
-  const stepDownLine = (drop: string) =>
-    `If one of you is on your own later, the household’s monthly income steps down about ~$${drop} — as one Social Security benefit ends. Taxes also move to a single filer’s brackets.`
+  /** B26 of the U11 cold read: the step's two ends, one hedge each, through the app's $/month formatter. */
+  const stepDownLine = (before: number, after: number) =>
+    `If one of you is on your own later, the household’s monthly income steps down from about $${formatPerMonth(before)} to about $${formatPerMonth(after)} — as one Social Security benefit ends. Taxes also move to a single filer’s brackets.`
 
   it('the survivor row carries the income step-down after its basis (the old survivor card’s context), said once under both halves when both match', () => {
     const sr = RETIRED_RUN.survivorReading
     if (sr === undefined) throw new Error('[test] the retired seed is a couple: its run carries a survivor reading')
     const drop = formatPerMonth(sr.incomeStepDownMonthlyReal)
     expect(drop, '[test setup] the retired couple’s income steps down').not.toBe('0')
-    expect(v.sharedNotes).toEqual([spendingBasisLine(sr.spendingBasis), stepDownLine(drop)])
+    expect(v.sharedNotes).toEqual([spendingBasisLine(sr.spendingBasis, null), stepDownLine(sr.incomeBeforeStepMonthlyReal, sr.incomeAfterStepMonthlyReal)])
+    // The two ends the engine read differ by its median drop, so the step and the gap agree.
+    expect(sr.incomeBeforeStepMonthlyReal - sr.incomeAfterStepMonthlyReal).toBeCloseTo(sr.incomeStepDownMonthlyReal, 6)
     // A drop that rounds to $0 prints no step-down line, never "about $0".
     const flat = reads(probabilityView(input(snap(RETIRED, headlineAnswer(RETIRED, { ...RETIRED_RUN, survivorReading: { ...sr, incomeStepDownMonthlyReal: 0.2 } })))))
-    expect(flat.sharedNotes).toEqual([spendingBasisLine(sr.spendingBasis)])
+    expect(flat.sharedNotes).toEqual([spendingBasisLine(sr.spendingBasis, null)])
     expect(JSON.stringify(flat)).not.toContain('steps down')
   })
 
@@ -208,13 +228,13 @@ describe('Probability, the retired route (`retired`, a real engine run)', () => 
     const sr = RETIRED_RUN.survivorReading
     if (sr === undefined) throw new Error('[test] the retired seed is a couple: its run carries a survivor reading')
     const planExtras = headlineExtras(RETIRED_RUN)
-    const whatIfExtras = { ...planExtras, survivorReading: { ...sr, incomeStepDownMonthlyReal: sr.incomeStepDownMonthlyReal + 500 } }
+    const whatIfExtras = { ...planExtras, survivorReading: { ...sr, incomeStepDownMonthlyReal: sr.incomeStepDownMonthlyReal + 500, incomeAfterStepMonthlyReal: sr.incomeAfterStepMonthlyReal - 500 } }
     const plan: WhatIfReading = { kind: 'headline', headline: RETIRED_RUN.headline }
     const w = reads(probabilityView(input(s, { whatIf: { pick: 'new', bundle: SPEND_LEVER, view: readyView(plan, plan, whatIfExtras) } })))
     const survivorNotes = (side: 'alternative' | 'compared') => w.halves[side].rows.find((r) => r.text.startsWith('As the survivor'))?.notes
-    expect(survivorNotes('compared')).toEqual([stepDownLine(formatPerMonth(sr.incomeStepDownMonthlyReal))])
-    expect(survivorNotes('alternative')).toEqual([stepDownLine(formatPerMonth(sr.incomeStepDownMonthlyReal + 500))])
-    expect(w.sharedNotes).toEqual([spendingBasisLine(sr.spendingBasis)])
+    expect(survivorNotes('compared')).toEqual([stepDownLine(sr.incomeBeforeStepMonthlyReal, sr.incomeAfterStepMonthlyReal)])
+    expect(survivorNotes('alternative')).toEqual([stepDownLine(sr.incomeBeforeStepMonthlyReal, sr.incomeAfterStepMonthlyReal - 500)])
+    expect(w.sharedNotes).toEqual([spendingBasisLine(sr.spendingBasis, null)])
   })
 
   it('the essentials row appears only when the floor reading differs from the headline (the relief gate)', () => {
@@ -1241,8 +1261,16 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
   }
   const read = (facts: SpendingRuleFacts, h: Headline): SpendingRuleSummary => ({ kind: 'read', style: facts.style, headline: h, facts })
   const runWith = (plan: Headline, rule?: SpendingRuleSummary): SimulationResult => ({ ...RETIRED_RUN, headline: plan, ...(rule !== undefined ? { ruleSummary: rule } : {}) })
+  /** Each typed-start plan's own rule lane, run once: the Shell asks it on Probability, so a view of such a plan reads it. */
+  const lanes = new Map<ScenarioDraft, PartView<RuleYield>>()
+  const laneFor = (d: ScenarioDraft): PartView<RuleYield> | null => {
+    if (d.spendingStyle?.style !== 'guardrails' || d.spendingStyle.startingRate === 'calculated') return null
+    const got = lanes.get(d) ?? realRuleSteady(d)
+    lanes.set(d, got)
+    return got
+  }
   const view = (draft: ScenarioDraft, result: SimulationResult, over: Partial<ProbabilityInput> = {}) =>
-    reads(probabilityView(input(snap(draft, headlineAnswer(draft, result)), { balancesYear: BALANCES_YEAR, ...over })))
+    reads(probabilityView(input(snap(draft, headlineAnswer(draft, result)), { balancesYear: BALANCES_YEAR, planRuleSteady: laneFor(draft), ...over })))
   const ruleRow = (h: HalfView) => h.rows.find((r) => r.kind === 'rule')
   /** What a half's ring prints: its count and its word. */
   const ringOf = (h: HalfView) => (h.ring.kind === 'face' ? [h.ring.face.centre, h.ring.face.caption] : [null, h.ring.caption])
@@ -1318,6 +1346,70 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
     expect(gView.sharedRule?.id).toBe('probability-rule-caption-shared')
     // The reserve holds the caption it shows, so the landing moves nothing.
     expect(Math.max(...gView.sharedRule!.reserve.map((r) => r.length))).toBeGreaterThanOrEqual(gView.sharedRule!.caption.length)
+  })
+
+  it('R4 and W12 of the U11 cold read: a typed starting share says where the rule starts, off its rule lane’s start record; "It reacts to the markets" only between the lines', () => {
+    const TYPED: ScenarioDraft = { ...G_PLAN, spendingStyle: { ...guardrailsAtDefaults(), startingRate: 0.04 } }
+    const Y = TYPED.startCalendarYear
+    /** One future's rule-lane rows whose start row records the given bar (the cut line at 1.2 and the raise line at 0.8, the
+     *  defaults' triggers), current or an older answer's. */
+    const lane = (x: number, open = true, updating = false): PartView<RuleYield> => ({
+      kind: 'ready',
+      answerKey: 'a',
+      updating,
+      value: {
+        kind: 'rows',
+        meta: { startCalendarYear: Y } as unknown as RuleLaneMeta,
+        rows: [{ t: 0, ruleYear: { events: 0, watchedRate: 0.04 * x, test: { x, cutLine: 1.2, raiseLine: 0.8, levelLine: 0.032, cutOpen: open, raiseOpen: open, raiseBlockedByLevel: false } } }] as unknown as LedgerYearRow[],
+      },
+    })
+    const typedView = (planRuleSteady: PartView<RuleYield> | null) => view(TYPED, runWith(headline(7, 'borderline'), read(G_FACTS, headline(9))), { planRuleSteady })
+    const STEADY = ', and it can’t repair a plan that runs out on a steady market.'
+    // `offtracktypical` at 4%: its start year drew 11% of savings, so the bar starts at 270%, over the cut line.
+    expect(typedView(lane(2.7)).sharedRule?.caption).toBe(`${G_DRIFT_PLAN} At the starting share you typed, it has a cut due in ${Y} whatever the market does${STEADY} ${POINTER}`)
+    // `surplus` at 5%: the bar starts at 46%, under the raise line.
+    expect(typedView(lane(0.46)).sharedRule?.caption).toBe(`${G_DRIFT_PLAN} At the starting share you typed, it has a raise due in ${Y} whatever the market does${STEADY} ${POINTER}`)
+    // Between the lines, and over a line with that move closed by age: the clause as ruled.
+    expect(typedView(lane(0.9)).sharedRule?.caption).toBe(`${G_DRIFT_PLAN} ${REACTS} ${POINTER}`)
+    expect(typedView(lane(2.7, false)).sharedRule?.caption).toBe(`${G_DRIFT_PLAN} ${REACTS} ${POINTER}`)
+    // Not landed, or an older answer's rows: the clause is held, never guessed.
+    for (const held of [null, { kind: 'loading' } as const, lane(2.7, true, true)]) {
+      const c = typedView(held).sharedRule?.caption
+      expect(c, JSON.stringify(held)).toBe(`${G_DRIFT_PLAN} ${POINTER}`)
+    }
+    // Never "only the markets fire a cut".
+    for (const x of [2.7, 0.46, 0.9]) expect(typedView(lane(x)).sharedRule?.caption).not.toMatch(/only the markets?/)
+    // The reserve holds both moves' forms from the first frame, at the widest; a calculated start's holds neither.
+    const reserve = typedView(null).sharedRule!.reserve
+    for (const move of ['cut', 'raise']) expect(reserve.some((r) => r.includes(`it has a ${move} due in ${Y} whatever the market does`)), move).toBe(true)
+    expect(Math.max(...reserve.map((r) => r.length))).toBeGreaterThanOrEqual(typedView(lane(2.7)).sharedRule!.caption.length)
+    expect(gView.sharedRule!.reserve.some((r) => r.includes('whatever the market does'))).toBe(false)
+    // A calculated start never asks: its bar starts at 100%, between the lines, with or without the lane.
+    expect(view(G_PLAN, runWith(headline(7, 'borderline'), read(G_FACTS, headline(9))), { planRuleSteady: lane(2.7) }).sharedRule?.caption).toBe(`${G_DRIFT_PLAN} ${REACTS} ${POINTER}`)
+  })
+
+  it('R4 on a what-if side: its own slot’s rule lane says where its start sits', () => {
+    const TYPED: ScenarioDraft = { ...G_PLAN, spendingStyle: { ...guardrailsAtDefaults(), startingRate: 0.04 } }
+    const Y = TYPED.startCalendarYear
+    const steady: PartView<RuleYield> = {
+      kind: 'ready',
+      answerKey: 'a',
+      updating: false,
+      value: {
+        kind: 'rows',
+        meta: { startCalendarYear: Y } as unknown as RuleLaneMeta,
+        rows: [{ t: 0, ruleYear: { events: 0, watchedRate: 0.108, test: { x: 2.7, cutLine: 1.2, raiseLine: 0.8, levelLine: 0.032, cutOpen: true, raiseOpen: true, raiseBlockedByLevel: false } } }] as unknown as LedgerYearRow[],
+      },
+    }
+    const base = readyView(G_READING, G_READING, { ...headlineExtras(G_RUN), rule: read(G_FACTS, headline(8)) })
+    if (base.kind !== 'shown') throw new Error('[test] a shown view')
+    const withLane: WhatIfSlotView = { ...base, rule: { settings: { ...guardrailsAtDefaults(), startingRate: 0.04 } as unknown as SpendingRule, medicalApart: false, medicalBlank: true, lineEnds: [], holdsStocks: true, oneTimeYears: [], steady, rough: { kind: 'loading' } } }
+    const v = view(TYPED, G_RUN, { whatIf: { pick: 'new', bundle: SPEND_LEVER, view: withLane } })
+    expect(ruleRow(v.halves.alternative)!.notes[0]).toContain(`At the starting share you typed, it has a cut due in ${Y} whatever the market does, and it can’t repair a plan that runs out on a steady market.`)
+    expect(ruleRow(v.halves.alternative)!.notes[0]).not.toContain('It reacts to the markets')
+    // Its lane not landed: held.
+    const held = view(TYPED, G_RUN, { whatIf: { pick: 'new', bundle: SPEND_LEVER, view: { ...withLane, rule: { ...withLane.rule!, steady: { kind: 'loading' } } } } })
+    expect(ruleRow(held.halves.alternative)!.notes[0]).not.toMatch(/It reacts to the markets|whatever the market does/)
   })
 
   it('Guardrails: the four facts, whole and open, one group for your plan (both halves read it), each label naming its futures', () => {
@@ -1617,7 +1709,8 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
     // The plan reads 7 of 10, and 9 with Guardrails; the pick 6 of 10 as entered, and 8 with Guardrails.
     const pickReading: WhatIfReading = { kind: 'headline', headline: headline(6, 'off-track') }
     const landed = readyView(pickReading, G_READING, { ...headlineExtras(G_RUN), rule: read(G_FACTS, headline(8)) })
-    const CAPTION = `With Guardrails, the typical future spends 85% of what this what-if spends when Alex is 90. ${REACTS} ${POINTER}`
+    // B4 of the U11 cold read: its own sentences name it as its picker does, never "this what-if".
+    const CAPTION = `With Guardrails, the typical future spends 85% of what Recommended spends when Alex is 90. ${REACTS} ${POINTER}`
     for (const side of ['alternative', 'compared'] as const) {
       const pick = { pick: 'recommended', bundle, view: landed } as const
       const v = view(G_PLAN, G_RUN, { record, ...(side === 'alternative' ? { whatIf: pick } : { compared: pick }) })
@@ -1630,6 +1723,12 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
       ])
       expect(half.rows[0]!.notes, side).toEqual([CAPTION])
       expect(v.facts!.find((g) => g.side === side)!.heading, side).toBe('Recommended, with Guardrails: 8 of 10')
+      const group = v.facts!.find((g) => g.side === side)!
+      const shown = [half.rows[0]!.text, ...half.rows[0]!.notes, group.intro ?? '', ...group.facts.map((f) => f.text)].join(' ')
+      expect(shown, `${side}: one name for it`).not.toContain('this what-if')
+      expect(group.facts[0]!.text, side).toContain('85% of what Recommended spends that year')
+      // Its reserve holds the name it may print.
+      expect(half.rows[0]!.rule!.captionReserve.some((r) => r.includes('what Recommended spends')), side).toBe(true)
       // B5 of the U11 cold read: the caption names a cut, so no price prints under the ring, but one is owed (S1), and its
       // landing speaks it whole: the caption's first sentence alone gave the typical share and dropped its other half.
       expect(v.ruleSpoken[side], `${side}: spoken once as it lands`).toBe(
@@ -1661,7 +1760,9 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
     expect(v.sharedRule).toBeUndefined()
     expect(ruleRow(v.halves.compared)!.notes).toEqual([`${G_DRIFT_PLAN} ${REACTS} ${POINTER}`])
     const sr = RETIRED_RUN.survivorReading!
-    expect(v.sharedNotes).toContain(spendingBasisLine(sr.spendingBasis))
+    // R8 and B16 of the U11 cold read: the line names the style both survivor counts are read without, so the keeps-pace
+    // side, which holds none, shares it.
+    expect(v.sharedNotes).toContain(spendingBasisLine(sr.spendingBasis, { rule: 'Guardrails' }))
     expect(v.halves.alternative.rows.map((r) => r.kind)).toEqual(v.halves.compared.rows.filter((r) => r.kind !== 'rule').map((r) => r.kind))
     expect(v.metrics.difference).toBe('These differ only in how spending reacts to the markets. Your plan reads 9 of 10 with Guardrails; new what-if reads 7 of 10 without it.')
     // The same pair, as the fact the comparing tabs word (`AnalysisInput.styleOnly`).
@@ -1677,6 +1778,9 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
     expect(ruleRow(v.halves.compared)?.text).toBe('Without Guardrails: 7 of 10')
     expect([ringOf(v.halves.alternative)[0], ringOf(v.halves.compared)[0]]).toEqual(['better than 9 in 10', '9 of 10'])
     expect(v.sharedRule).toBeUndefined()
+    // R8 and B16 of the U11 cold read: the survivor's spending basis, read once for the page, so the two styles' halves still
+    // share one line (a line per half took a row at the landing on `floorceiling`'s style-only pair).
+    expect(v.sharedNotes).toContain(spendingBasisLine(RETIRED_RUN.survivorReading!.spendingBasis, 'either'))
     expect(ruleRow(v.halves.alternative)!.notes).toEqual([`${FC_LOW('this what-if')} ${REACTS} ${POINTER}`])
     // Guardrails: its measured cut count, every future with a cut (534 of 2,000, the after-death window included: pass 3;
     // fact 2's 499 leaves that window out and says so), then its worst 1 in 10 in percentile words; never its drift here,
@@ -3255,6 +3359,10 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
     // Fact 3's block on that state (U4's engine), as the fixture `RAN` carries it.
     expect(f?.afterRunOut).toEqual(RAN.afterRunOut)
     const v = view(saved.draft, run)
+    // R4 of the U11 cold read: that state's start year draws about 4.2% of savings against the 5% typed, a bar at 84%,
+    // between the lines (its own rule lane, as the Shell asks it), so the short tail keeps "It reacts to the markets."
+    const lane = realRuleSteady(saved.draft)
+    expect(lane.kind === 'ready' && lane.value.kind === 'rows' ? ruleStartOf(lane.value.rows)?.sits : null).toBe('between')
     expect(v.sharedRule!.caption).toBe(`${RAN_LEAD} ${SHORT_TAIL}`)
     expect(v.facts![0]!.facts[1]!.text).toContain(PINNED_05)
     expect(v.facts![0]!.facts[2]!.text).toBe(RAN_FACT3)
@@ -3269,6 +3377,21 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
         .replace('under $35,100, the part of your spending that has to hold, ', 'under $38,000, your essentials, '),
     )
     // Two 2,000-future runs with the rule's pass: their own budget.
+  }, 120_000)
+
+  it('R4 of the U11 cold read on the real engine: `budgetguardrails` at the walk’s typed 8% starts under the raise line, so its caption says a raise is due whatever the market does, never "It reacts to the markets"', () => {
+    const d = DEV_SEEDS.budgetguardrails
+    const form0 = livingFormFrom(d)
+    if (form0.style !== 'guardrails') throw new Error('[test setup] budgetguardrails is not on Guardrails')
+    const saved = buildLiving(d, form0, { ...form0, guardrails: { ...form0.guardrails, start: 'typed', typedRate: stagedShare(0.08) } })
+    if (!saved.ok) throw new Error('[test setup] the drawer refused the save')
+    const lane = realRuleSteady(saved.draft)
+    // Its start year draws about 4.2% of savings against the 8% typed: a bar at about 52%, under the raise line at 80%.
+    const start = lane.kind === 'ready' && lane.value.kind === 'rows' ? ruleStartOf(lane.value.rows) : undefined
+    expect(start?.sits).toBe('raise')
+    const caption = view(saved.draft, realRun(saved.draft)).sharedRule!.caption
+    expect(caption).toContain(`At the starting share you typed, it has a raise due in ${d.startCalendarYear} whatever the market does`)
+    expect(caption).not.toContain('It reacts to the markets')
   }, 120_000)
 })
 
@@ -3371,7 +3494,7 @@ describe('Gap 9’s U7: the spending rule’s date on Probability (the date rout
   const caption = (y: number, pointer = UNDER_RINGS, rule = 'Guardrails', share = `about ${5 + y} in 100`) =>
     `Stopping in ${Y0 + y} with ${rule}, ${share} of your plan’s futures run out of money. Once a future’s money is gone, it spends only what’s left of your income. ${rule} reacts to the markets. ${pointer}`
   /** The nearest any year came without the style, off `noDate`'s flat curve (0.6). */
-  const NEAREST = 'Without Guardrails, the nearest any year came was about 6 of 10, short of holding all the way through.'
+  const NEAREST = 'Without Guardrails, the nearest any year came was about 6 of 10, short of the 9 of 10 or better a date needs.'
   const HERO = confirmed(DIP_CURVE, 5, [2])
   const GATES = ['false-certainty', 'advice-verb', 'survival-claim', 'superlative'] as const
   const voiceOf = (texts: readonly string[]) => texts.flatMap((t) => lintCopy(t, GATES).map((v) => `${v.gate}: ${v.match} in “${t}”`))
@@ -3432,7 +3555,7 @@ describe('Gap 9’s U7: the spending rule’s date on Probability (the date rout
     expect([only.ruleDate?.state, only.ruleDate?.line, only.ruleDate?.caption]).toEqual(['only-with', null, caption(4)])
     expect(only.metrics.lines[0]).toBe(NEAREST)
     expect(only.metrics.noClause).toBeUndefined()
-    expect(dateView(G_DIP, noDate(0.97), ruleRead(confirmed(DIP_CURVE, 4))).metrics.lines[0]).toBe('Without Guardrails, the nearest any year came was better than 9 in 10, short of holding all the way through.')
+    expect(dateView(G_DIP, noDate(0.97), ruleRead(confirmed(DIP_CURVE, 4))).metrics.lines[0]).toBe('Without Guardrails, the nearest any year came was better than 9 in 10, but a later year falls back under 9 of 10.')
     // Odds by stop year's notes say it in the same words; with no style, today's.
     expect(dateView(G_DIP, noDate(), ruleRead(confirmed(DIP_CURVE, 4)), { chart: 'odds' }).odds!.notes[0]).toBe(NEAREST)
     const plain = (chart: 'rings' | 'odds') => reads(probabilityView(input(snap(DIP, ruledAnswer(DIP, noDate(), undefined)), { chart })))
@@ -3923,7 +4046,7 @@ describe('U10 · Odds by stop year draws the style’s own curve where the answe
     const dip = v.odds!.series[0]!.columns.find((c) => c.year === 2029)!
     expect([dip.isDip, dip.inline]).toEqual([true, '9 of 10 · doesn’t hold'])
     expect(dip.describe).toBe(
-      'Stopping in 2029 with Guardrails: about 9 of 10 odds — clears the line, but doesn’t hold. Stopping in 2029 to 2034 reads 9 of 10 or better with your Guardrails; stopping in 2035 or 2036 doesn’t. The cost is less spending: typically 81% of plan in 2058; about 21 in 100 fall to what has to hold, typically for 5 years.',
+      'Stopping in 2029 with Guardrails: about 9 of 10 odds — clears the line, but doesn’t hold. A date needs its year and every later one to read 9 of 10 or better. Stopping in 2029 to 2034 reads 9 of 10 or better with your Guardrails; stopping in 2035 or 2036 doesn’t. The cost is less spending: typically 81% of plan in 2058; about 21 in 100 fall to what has to hold, typically for 5 years.',
     )
     for (const [, f] of ALL) for (const c of viewOf(f.answer).odds!.series[0]!.columns) expect(c.describe, `${f.name} ${c.year}`).not.toContain('health costs before Medicare')
     const enteredDip = viewOf(STYLED_WORKING.sameFewer.answer).odds!.series[1]!.columns.find((c) => c.isDip)!
@@ -3967,5 +4090,19 @@ describe('U10 · Odds by stop year draws the style’s own curve where the answe
       expect(o.price).toBeUndefined()
       expect(o.notes.some((n) => n.startsWith('Solid bars'))).toBe(false)
     }
+  })
+})
+
+describe('U11’s fix round, part C: the line a date needs, named (W5, D8 and W10 of the U11 cold read)', () => {
+  it('S9 says what the nearest year fell short of, never "short of holding all the way through"; the on-track line carries its count; S8 opens on the date rule', () => {
+    expect(slots.styledNearest('Guardrails', 7)).toBe('Without Guardrails, the nearest any year came was about 7 of 10, short of the 9 of 10 or better a date needs.')
+    // A year that reached the line with none after it holding (with no date, the window's last year never clears).
+    expect(slots.styledNearest('Guardrails', 9)).toBe('Without Guardrails, the nearest any year came was about 9 of 10, but a later year falls back under 9 of 10.')
+    expect(slots.styledNearest('Floor and Ceiling', 10)).toBe('Without Floor and Ceiling, the nearest any year came was better than 9 in 10, but a later year falls back under 9 of 10.')
+    for (const n of [0, 5, 8, 9, 10]) expect(slots.styledNearest('Guardrails', n)).not.toContain('short of holding')
+    expect(copy.ladderBarLabel).toBe('on track: 9 of 10 or better')
+    expect(slots.styledEarlier('2029 to 2034', '2035 or 2036', 'Guardrails')).toBe(
+      'A date needs its year and every later one to read 9 of 10 or better. Stopping in 2029 to 2034 reads 9 of 10 or better with your Guardrails; stopping in 2035 or 2036 doesn’t.',
+    )
   })
 })

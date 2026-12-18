@@ -48,6 +48,7 @@ import {
 import { scenarioFromDraft } from '../scenarioFromDraft'
 import { draftFromScenario } from '../draftFromScenario'
 import { spendingBasisLine } from '../survivorLines'
+import { styleName } from '../spendingStyleName'
 
 afterEach(cleanup)
 
@@ -301,8 +302,12 @@ describe('the survivor card’s spending-basis line on every household that rend
         steady: row.steady ?? true,
       })
       // Since Act 6 · RC4 the survivor row on Probability reads its basis line from this one producer (the old card
-      // went with the answer page): the line it prints is the line pinned here.
-      expect(spendingBasisLine(reading.spendingBasis), row.key).toBe(row.rendered)
+      // went with the answer page): the line it prints is the line pinned here, naming the style the plan's survivor count
+      // is read without where it holds one (R8 and B16 of the U11 cold read).
+      const d = row.draft()
+      const without = d.spendingStyle === undefined ? null : { rule: styleName(d.spendingStyle.style) }
+      const printed = row.rendered === null || without === null ? row.rendered : row.rendered.replace(' (today:', `, without ${without.rule} (today:`)
+      expect(spendingBasisLine(reading.spendingBasis, without), row.key).toBe(printed)
     })
   }
 })

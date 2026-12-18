@@ -226,23 +226,23 @@ describe('earlier years that clear with the style (S8)', () => {
   const CAUSE_STOP = 'With a later stop, more futures run out after Guardrails raises their spending above your plan.'
   const SAID = {
     later:
-      'Stopping in 2026 and 2027 reads 9 of 10 or better with your Guardrails; stopping in 2028 to 2031 doesn’t. Stopping in 2026 comes with less spending: about 53 in 100 have a year below your plan, 10 of them at 62% or less. Without Guardrails it reads 9 of 10.',
+      'A date needs its year and every later one to read 9 of 10 or better. Stopping in 2026 and 2027 reads 9 of 10 or better with your Guardrails; stopping in 2028 to 2031 doesn’t. Stopping in 2026 comes with less spending: about 53 in 100 have a year below your plan, 10 of them at 62% or less. Without Guardrails it reads 9 of 10.',
     noneWith:
-      'Stopping in 2029 to 2034 reads 9 of 10 or better with your Guardrails; stopping in 2035 or 2036 doesn’t. Stopping in 2029 comes with less spending: typically 81% of your plan when Alex is 90; about 21 in 100 fall to what has to hold, typically for 5 years. Without Guardrails it reads 4 of 10.',
+      'A date needs its year and every later one to read 9 of 10 or better. Stopping in 2029 to 2034 reads 9 of 10 or better with your Guardrails; stopping in 2035 or 2036 doesn’t. Stopping in 2029 comes with less spending: typically 81% of your plan when Alex is 90; about 21 in 100 fall to what has to hold, typically for 5 years. Without Guardrails it reads 4 of 10.',
     noneWithGap:
-      'Stopping in 2031, 2032 and 2034 reads 9 of 10 or better with your Guardrails; stopping in 2033, 2035 or 2036 doesn’t. Stopping in 2031 comes with less spending: typically 89% of your plan when Alex is 90; about 21 in 100 fall to what has to hold, typically for 13 years. Without Guardrails it reads 7 of 10.',
+      'A date needs its year and every later one to read 9 of 10 or better. Stopping in 2031, 2032 and 2034 reads 9 of 10 or better with your Guardrails; stopping in 2033, 2035 or 2036 doesn’t. Stopping in 2031 comes with less spending: typically 89% of your plan when Alex is 90; about 21 in 100 fall to what has to hold, typically for 13 years. Without Guardrails it reads 7 of 10.',
     neitherEarlier:
-      'Stopping in 2032 to 2034 reads 9 of 10 or better with your Guardrails; stopping in 2035 or 2036 doesn’t. Stopping in 2032 comes with less spending: typically 74% of your plan when Alex is 90; about 39 in 100 fall to what has to hold, typically for 12 years. Without Guardrails it reads 6 of 10.',
+      'A date needs its year and every later one to read 9 of 10 or better. Stopping in 2032 to 2034 reads 9 of 10 or better with your Guardrails; stopping in 2035 or 2036 doesn’t. Stopping in 2032 comes with less spending: typically 74% of your plan when Alex is 90; about 39 in 100 fall to what has to hold, typically for 12 years. Without Guardrails it reads 6 of 10.',
     neitherLower:
-      'Stopping in 2032 reads 9 of 10 or better with your Guardrails; stopping in 2033 to 2036 doesn’t. Stopping in 2032 comes with less spending: typically 90% of your plan when Alex is 90; about 21 in 100 fall to what has to hold, typically for 12 years. Without Guardrails it reads 7 of 10.',
+      'A date needs its year and every later one to read 9 of 10 or better. Stopping in 2032 reads 9 of 10 or better with your Guardrails; stopping in 2033 to 2036 doesn’t. Stopping in 2032 comes with less spending: typically 90% of your plan when Alex is 90; about 21 in 100 fall to what has to hold, typically for 12 years. Without Guardrails it reads 7 of 10.',
     onlyWithEarlier:
-      'Stopping in 2031 to 2034 reads 9 of 10 or better with your Guardrails; stopping in 2035 doesn’t. Stopping in 2031 comes with less spending: typically 75% of your plan when Alex is 90; about 39 in 100 fall to what has to hold, typically for 13 years. Without Guardrails it reads 5 of 10.',
+      'A date needs its year and every later one to read 9 of 10 or better. Stopping in 2031 to 2034 reads 9 of 10 or better with your Guardrails; stopping in 2035 doesn’t. Stopping in 2031 comes with less spending: typically 75% of your plan when Alex is 90; about 39 in 100 fall to what has to hold, typically for 13 years. Without Guardrails it reads 5 of 10.',
     soonerEarlier:
-      'Stopping in 2026 and 2027 reads 9 of 10 or better with your Guardrails; stopping in 2028 to 2030 doesn’t. Stopping in 2026 comes with less spending: about 69 in 100 have a year below your plan; about 50 in 100 take a cut. Without Guardrails it reads 9 of 10.',
+      'A date needs its year and every later one to read 9 of 10 or better. Stopping in 2026 and 2027 reads 9 of 10 or better with your Guardrails; stopping in 2028 to 2030 doesn’t. Stopping in 2026 comes with less spending: about 69 in 100 have a year below your plan; about 50 in 100 take a cut. Without Guardrails it reads 9 of 10.',
     sameFewer:
-      'Stopping in 2026 and 2027 reads 9 of 10 or better with your Guardrails; stopping in 2028 to 2030 doesn’t. Stopping in 2026 comes with less spending: about 69 in 100 have a year below your plan; about 50 in 100 take a cut. Without Guardrails it reads 9 of 10.',
+      'A date needs its year and every later one to read 9 of 10 or better. Stopping in 2026 and 2027 reads 9 of 10 or better with your Guardrails; stopping in 2028 to 2030 doesn’t. Stopping in 2026 comes with less spending: about 69 in 100 have a year below your plan; about 50 in 100 take a cut. Without Guardrails it reads 9 of 10.',
     sameMore:
-      'Stopping in 2026 to 2029 reads 9 of 10 or better with your Floor and Ceiling; stopping in 2030 doesn’t. Stopping in 2026 comes with less spending: about 68 in 100 are cut, 38 of them to 85% of your plan, typically for 2 years. Without Floor and Ceiling it reads 9 of 10.',
+      'A date needs its year and every later one to read 9 of 10 or better. Stopping in 2026 to 2029 reads 9 of 10 or better with your Floor and Ceiling; stopping in 2030 doesn’t. Stopping in 2026 comes with less spending: about 68 in 100 are cut, 38 of them to 85% of your plan, typically for 2 years. Without Floor and Ceiling it reads 9 of 10.',
   } satisfies Partial<Record<keyof typeof STYLED_WORKING, string>>
 
   it('names the years that clear, the ones that miss, and the first one’s price and count without it, on every host', () => {
@@ -256,7 +256,7 @@ describe('earlier years that clear with the style (S8)', () => {
   it('the cause only on Probability, and only where the style’s date is later or missing: `dip`’s years dip for another reason', () => {
     const strip = (key: keyof typeof STYLED_WORKING, host: HeadlineHost) => ruled(STYLED_WORKING[key], host).earlier!
     expect(strip('noneWith', PROBABILITY)).toBe(
-      `Stopping in 2029 to 2034 reads 9 of 10 or better with your Guardrails; stopping in 2035 or 2036 doesn’t. Stopping in 2029 comes with less spending: typically 81% of plan in 2058; about 21 in 100 fall to what has to hold, typically for 5 years. Without Guardrails it reads 4 of 10. ${CAUSE_STOP}`,
+      `A date needs its year and every later one to read 9 of 10 or better. Stopping in 2029 to 2034 reads 9 of 10 or better with your Guardrails; stopping in 2035 or 2036 doesn’t. Stopping in 2029 comes with less spending: typically 81% of plan in 2058; about 21 in 100 fall to what has to hold, typically for 5 years. Without Guardrails it reads 4 of 10. ${CAUSE_STOP}`,
     )
     for (const key of ['later', 'noneWithGap', 'neitherEarlier', 'neitherLower'] as const) expect(strip(key, PROBABILITY).endsWith(` ${CAUSE}`), key).toBe(true)
     // Keyed on the run's own two deposit reads (`buildDateInput`'s): every household above but `dateborder` puts money in.
@@ -275,7 +275,7 @@ describe('earlier years that clear with the style (S8)', () => {
     // By hand: that year's count without the style set above the count with it.
     const top: WhatIfReading = { kind: 'offset', track: 'full', reading: { offsetYears: 3, survivalFraction: 0.99, quantizedLowerBound: 0.99, clears: true } }
     const w = headlineWords({ ...r, earlier: { ...r.earlier, first: { ...r.earlier.first, entered: top } } }, { host: SNAPSHOT, planClockYears: 0 }, TODAY)
-    expect(w.kind === 'ruled' && w.earlier).toBe('Stopping in 2029 to 2034 reads 9 of 10 or better with your Guardrails; stopping in 2035 or 2036 doesn’t. Stopping in 2029 without Guardrails reads better than 9 in 10.')
+    expect(w.kind === 'ruled' && w.earlier).toBe('A date needs its year and every later one to read 9 of 10 or better. Stopping in 2029 to 2034 reads 9 of 10 or better with your Guardrails; stopping in 2035 or 2036 doesn’t. Stopping in 2029 without Guardrails reads better than 9 in 10.')
   })
 })
 

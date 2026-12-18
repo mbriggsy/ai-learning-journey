@@ -57,6 +57,7 @@ function hosts(given: ModelAnswer) {
   const year = draft.startCalendarYear
   const snapshot: MemoryModelSnapshot = { draft, answer, solve: { kind: 'idle' }, spend: { kind: 'idle' }, refiguring: false, runningInWorker: false }
   const analysis = probabilityView({
+    planRuleSteady: null,
     snapshot,
     wallCalendarYear: year,
     readOnly: false,
@@ -396,9 +397,9 @@ describe('still working, Probability’s key-metric column: what the lead and it
     ['sooner', [`Stopping in 2033 with Guardrails, about 14 in 100 of your plan’s futures run out of money. ${GONE} Guardrails reacts to the markets. ${FACTS_AT}`, SAME, NO_STATE_TAX]],
     ['sameToday', [`Stopping in 2026 with Guardrails, fewer than 1 in 100 of your plan’s futures run out of money. ${GONE} Guardrails reacts to the markets. ${FACTS_AT}`, SAME, EXTRA_COVERAGE]],
     ['later', [`Stopping in 2032 with Guardrails, about 15 in 100 of your plan’s futures run out of money. ${GONE} Guardrails reacts to the markets. ${FACTS_AT}`, SAME, EXTRA_COVERAGE]],
-    ['onlyWithEdge', ['Without Floor and Ceiling, the nearest any year came was about 8 of 10, short of holding all the way through.', `Stopping in 2036 with Floor and Ceiling, about 14 in 100 of your plan’s futures run out of money. ${GONE} Floor and Ceiling reacts to the markets. ${FACTS_AT}`, SAME, NO_STATE_TAX]],
+    ['onlyWithEdge', ['Without Floor and Ceiling, the nearest any year came was about 8 of 10, short of the 9 of 10 or better a date needs.', `Stopping in 2036 with Floor and Ceiling, about 14 in 100 of your plan’s futures run out of money. ${GONE} Floor and Ceiling reacts to the markets. ${FACTS_AT}`, SAME, NO_STATE_TAX]],
     ['noneWith', [`Stopping in 2036 with Guardrails, about 15 in 100 of your plan’s futures run out of money. ${GONE} Guardrails reacts to the markets. ${FACTS_AT}`, SAME, NO_STATE_TAX]],
-    ['neither', ['Without Guardrails, the nearest any year came was about 7 of 10, short of holding all the way through.', `Stopping in 2036 with Guardrails, about 19 in 100 of your plan’s futures run out of money. ${GONE} Guardrails reacts to the markets. ${FACTS_AT}`, SAME, NO_STATE_TAX]],
+    ['neither', ['Without Guardrails, the nearest any year came was about 7 of 10, short of the 9 of 10 or better a date needs.', `Stopping in 2036 with Guardrails, about 19 in 100 of your plan’s futures run out of money. ${GONE} Guardrails reacts to the markets. ${FACTS_AT}`, SAME, NO_STATE_TAX]],
   ] as const satisfies readonly (readonly [WorkingKey, readonly string[]])[])('%s, whole', (key, want) => {
     expect(column(probability(WORKING[key]!.answer))).toEqual(want)
   })
@@ -413,7 +414,7 @@ describe('still working, Probability’s key-metric column: what the lead and it
       NO_STATE_TAX,
     ])
     const v = probability(STYLED_ENTERED.essentials.answer)
-    expect(column(v)).toEqual(['Without Guardrails, the nearest any year came was about 5 of 10, short of holding all the way through.', 'Guardrails reacts to the markets, and it can’t repair a plan that runs out on a steady market.', SAME, NO_STATE_TAX])
+    expect(column(v)).toEqual(['Without Guardrails, the nearest any year came was about 5 of 10, short of the 9 of 10 or better a date needs.', 'Guardrails reacts to the markets, and it can’t repair a plan that runs out on a steady market.', SAME, NO_STATE_TAX])
     expect(v.facts).toMatchObject([{ heading: 'Your plan, with Guardrails: no date within the next 10 years', facts: [], words: 'The four facts for Guardrails need a stop year, and with it your plan has none.' }])
   })
 
@@ -424,7 +425,8 @@ describe('still working, Probability’s key-metric column: what the lead and it
     const noDate = state === 'neither' || state === 'none-with'
     const v = probability(f.answer)
     const words = column(v).join(' ')
-    expect(words).not.toMatch(/less spending|typically|%|\baround\b|sooner|later than|today|\bdate\b|Not final/)
+    // The rule that makes a date (S8's first sentence, S9's line) names no date of the plan's own.
+    expect(words.replace(/A date needs its year and every later one|a date needs/g, '')).not.toMatch(/less spending|typically|%|\baround\b|sooner|later than|today|\bdate\b|Not final/)
     expect(words.match(/Stopping in \d{4}/g), 'the ring’s year and no other').toEqual([`Stopping in ${year}`])
     expect(words.match(/of your plan’s futures run out of money/g)).toHaveLength(1)
     expect(words.match(/run out of money/g)).toHaveLength(1)
@@ -448,13 +450,13 @@ describe('still working, Probability’s key-metric column: what the lead and it
   it('the notes joined, on each host in its own voice: the edge, then the earlier years; the earlier years, then the essentials', () => {
     const EDGE = 'This is as far out as the window reaches — it sits at the edge of what the math can confirm.'
     const years = (plan: string) =>
-      `Stopping in 2031 to 2034 reads 9 of 10 or better with your Guardrails; stopping in 2035 doesn’t. Stopping in 2031 comes with less spending: typically 75% of ${plan}; about 39 in 100 fall to what has to hold, typically for 13 years. Without Guardrails it reads 5 of 10.`
+      `A date needs its year and every later one to read 9 of 10 or better. Stopping in 2031 to 2034 reads 9 of 10 or better with your Guardrails; stopping in 2035 doesn’t. Stopping in 2031 comes with less spending: typically 75% of ${plan}; about 39 in 100 fall to what has to hold, typically for 13 years. Without Guardrails it reads 5 of 10.`
     const edge = hosts(STYLED_WORKING.onlyWithEarlier.answer)
     const [strip, full] = [`${EDGE} ${years('plan in 2058')}`, `${EDGE} ${years('your plan when Alex is 90')}`]
     expect([edge.intro.lines, edge.card.view.kind === 'reading' && edge.card.view.lines, edge.pinned.second]).toEqual([{ here: [strip], elsewhere: [strip] }, [full], full])
     const split = hosts(STYLED_WORKING.soonerEarlier.answer)
     expect(split.intro.lines.here).toEqual([
-      'Stopping in 2026 and 2027 reads 9 of 10 or better with your Guardrails; stopping in 2028 to 2030 doesn’t. Stopping in 2026 comes with less spending: about 69 in 100 have a year below plan; about 50 in 100 take a cut. Without Guardrails it reads 9 of 10. The essentials alone are covered from today — about 9 of 10 odds.',
+      'A date needs its year and every later one to read 9 of 10 or better. Stopping in 2026 and 2027 reads 9 of 10 or better with your Guardrails; stopping in 2028 to 2030 doesn’t. Stopping in 2026 comes with less spending: about 69 in 100 have a year below plan; about 50 in 100 take a cut. Without Guardrails it reads 9 of 10. The essentials alone are covered from today — about 9 of 10 odds.',
     ])
   })
 
@@ -574,7 +576,7 @@ describe('the plan’s acceptance examples, typed by hand', () => {
   it('AE6 (R12), dateborder at a 6% start: no date with Guardrails, and the years from 2029 to 2034 that read 9 of 10 are named, with their cost; why only on Probability', () => {
     const h = hosts(STYLED_WORKING.noneWith.answer)
     const years = (plan: string) =>
-      `Stopping in 2029 to 2034 reads 9 of 10 or better with your Guardrails; stopping in 2035 or 2036 doesn’t. Stopping in 2029 comes with less spending: typically 81% of ${plan}; about 21 in 100 fall to what has to hold, typically for 5 years. Without Guardrails it reads 4 of 10.`
+      `A date needs its year and every later one to read 9 of 10 or better. Stopping in 2029 to 2034 reads 9 of 10 or better with your Guardrails; stopping in 2035 or 2036 doesn’t. Stopping in 2029 comes with less spending: typically 81% of ${plan}; about 21 in 100 fall to what has to hold, typically for 5 years. Without Guardrails it reads 4 of 10.`
     const FULL = years('your plan when Alex is 90')
     expect([h.card.view.kind === 'reading' && h.card.view.lines, h.pinned.second]).toEqual([[FULL], FULL])
     const STRIP = years('plan in 2058')
@@ -656,6 +658,7 @@ function probability(given: ModelAnswer, over: Partial<ProbabilityInput> = {}, k
   const year = draft.startCalendarYear
   const snapshot: MemoryModelSnapshot = { draft, answer, solve: { kind: 'idle' }, spend: { kind: 'idle' }, refiguring: false, runningInWorker: false }
   const v = probabilityView({
+    planRuleSteady: null,
     snapshot,
     wallCalendarYear: year,
     readOnly: false,
@@ -760,8 +763,21 @@ describe('Probability’s halves, all retired: each ring reads its own side’s 
   it('`surplus`, no style on the plan, Guardrails at a 5% start tried: “never spend below” names no cut, so the price stands over it, is spoken, and is held at that state’s own width', () => {
     const f = STYLED_RETIRED.sameNeverBelow
     const { spendingStyle, ...bare } = answered(f.answer).draft
-    const v = probability({ ...answered(f.answer), draft: bare } as ModelAnswer, { whatIf: { pick: 'new', bundle: [lever(spendingStyle!)], view: landedOn(f.answer) } })
-    const tail = 'It reacts to the markets, and it can’t repair a plan that runs out on a steady market. Four facts below, one for when one of you is on your own.'
+    // The what-if's own rule lane, as its slot asks it: the typed 5% start draws about 2.3% of savings, a bar at 46%, under
+    // the raise line (R4 and W12 of the U11 cold read), so its caption says a raise is due, never "It reacts to the markets".
+    const landed = landedOn(f.answer)
+    const lane = styleLaneFor(answered(f.answer), 'headline')
+    if (lane === undefined || landed.kind !== 'shown') throw new Error('[test setup] no lane')
+    const withLane: WhatIfSlotView = {
+      ...landed,
+      rule: { settings: lane.settings, medicalApart: lane.medicalApart, medicalBlank: lane.medicalBlank, lineEnds: lane.lineEnds, holdsStocks: lane.holdsStocks, oneTimeYears: lane.oneTimeYears, steady: { kind: 'ready', value: { kind: 'rows', rows: steadyRowsOf(lane.views.steady), meta: lane.meta }, answerKey: 'a', updating: false }, rough: { kind: 'loading' } },
+    }
+    const v = probability({ ...answered(f.answer), draft: bare } as ModelAnswer, { whatIf: { pick: 'new', bundle: [lever(spendingStyle!)], view: withLane } })
+    const Y = bare.startCalendarYear
+    const POINTER = 'Four facts below, one for when one of you is on your own.'
+    const STEADY = 'and it can’t repair a plan that runs out on a steady market.'
+    const tail = `At the starting share you typed, it has a raise due in ${Y} whatever the market does, ${STEADY} ${POINTER}`
+    const tails = [`It reacts to the markets, ${STEADY} ${POINTER}`, ...['cut', 'raise'].map((move) => `At the starting share you typed, it has a ${move} due in ${Y} whatever the market does, ${STEADY} ${POINTER}`)]
     const PRICE = 'The cost is less spending: about 8 in 100 have a year below your plan.'
     expect(half(v.halves.alternative)).toEqual({
       ring: ['better than 9 in 10', 'Well on track'],
@@ -770,12 +786,17 @@ describe('Probability’s halves, all retired: each ring reads its own side’s 
       caption: `With Guardrails, at least 9 in 10 futures never spend below what this what-if spends. ${tail}`,
     })
     expect(v.ruleSpoken.alternative).toBe(`New what-if: better than 9 in 10 with Guardrails. Without it, better than 9 in 10. ${PRICE}`)
+    expect(half(v.halves.alternative).caption).not.toContain('It reacts to the markets')
     const held = v.halves.alternative.rows.find((r) => r.kind === 'rule')!.rule!.priceReserve
-    expect(held.slice(1)).toEqual(
-      ['your plan', 'this what-if'].map((self) => ({
-        price: 'The cost is less spending: fewer than 1 in 100 have a year below your plan.',
-        caption: `With Guardrails, at least 9 in 10 futures last and never spend below what ${self} spends. ${tail}`,
-      })),
+    // Each caption form held under its widest price: the run-out lead's three tails, then each side's never-below sentence
+    // with each tail the typed share can take.
+    expect(held.slice(3)).toEqual(
+      ['your plan', 'this what-if'].flatMap((self) =>
+        tails.map((t) => ({
+          price: 'The cost is less spending: fewer than 1 in 100 have a year below your plan.',
+          caption: `With Guardrails, at least 9 in 10 futures last and never spend below what ${self} spends. ${t}`,
+        })),
+      ),
     )
   })
 
@@ -1047,6 +1068,7 @@ describe('the comparison cell, still working: the two counts, then whose year th
     const snapshot: MemoryModelSnapshot = { draft: a.draft, answer: a, solve: { kind: 'idle' }, spend: { kind: 'idle' }, refiguring: false, runningInWorker: false }
     const at = (wallCalendarYear: number) => {
       const v = probabilityView({
+        planRuleSteady: null,
         snapshot,
         wallCalendarYear,
         readOnly: false,
@@ -1164,6 +1186,7 @@ describe('the plan’s own clauses beside a ring that reads its style', () => {
     const spend = sized === undefined ? { kind: 'pending' } : { kind: 'resolved', outcome: { kind: 'sized', direction, monthlyReal: sized[0], failedAtMonthlyReal: sized[1] } }
     const snapshot = { draft: a.draft, answer, solve: { kind: 'idle' }, spend, refiguring: false, runningInWorker: false } as unknown as MemoryModelSnapshot
     const v = probabilityView({
+      planRuleSteady: null,
       snapshot,
       wallCalendarYear: year,
       readOnly: false,

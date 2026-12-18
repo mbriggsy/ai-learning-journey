@@ -939,10 +939,10 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     })(),
     verdictRethinkClause: slots.verdictRethinkClause(),
     verdictHoldClause: [slots.verdictHoldClause(), slots.verdictHoldClause('as-entered'), slots.verdictHoldClause({ without: 'Floor and Ceiling' })].join(' '),
-    verdictSurvivorStepDown: slots.verdictSurvivorStepDown('1,200'),
+    verdictSurvivorStepDown: slots.verdictSurvivorStepDown('3,460', '2,050'),
     // The survivor card's spending-basis line (ruled 2026-10-14, b9-toronto1) — sampled at the health seeds'
     // figures ($4,958.33 → "4,960" on your own, $6,500 together).
-    verdictSurvivorSpendBasis: slots.verdictSurvivorSpendBasis('4,960', '6,500'),
+    verdictSurvivorSpendBasis: [slots.verdictSurvivorSpendBasis('4,960', '6,500', null), slots.verdictSurvivorSpendBasis('4,960', '6,500', { rule: 'Guardrails' }), slots.verdictSurvivorSpendBasis('4,960', '6,500', 'either')].join(' '),
     // The ask-for-Medicare-extras unit — the fork label + the bi-directional disclosures.
     medicareExtrasForkTypical: slots.medicareExtrasForkTypical('203'),
     medicareExtrasPanelStanding: slots.medicareExtrasPanelStanding('203'),
@@ -1494,7 +1494,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     cashFlowsRunStopsDated: slots.cashFlowsRunStopsDated('Your plan', 2031),
     cashFlowsRunStopsNoDate: slots.cashFlowsRunStopsNoDate('Your plan', 2041),
     cashFlowsRunStopsLever: slots.cashFlowsRunStopsLever('Work to 63', 2033),
-    cashFlowsRunStopsHeadline: [slots.cashFlowsRunStopsHeadline('Your plan', 2033, 'Guardrails', true), slots.cashFlowsRunStopsHeadline('Your plan', 2036, 'Floor and Ceiling', false)].join(' '),
+    cashFlowsRunStopsHeadline: [slots.cashFlowsRunStopsHeadline('Your plan', 2033, 'Guardrails', true, 'table'), slots.cashFlowsRunStopsHeadline('Your plan', 2036, 'Floor and Ceiling', false, 'tray')].join(' '),
     // Cash Flows → Maps (Act 6 · RC20).
     mapsYear: slots.mapsYear(2031, '65/63', 'working'),
     mapsKey: slots.mapsKey(2031, '~$118,402', '~$118,400', true),
@@ -1575,9 +1575,10 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     workbenchPairRanOut: slots.workbenchPairRanOut('This what-if', 2049),
     snapshotRingStopIn: slots.snapshotRingStopIn(2031),
     answerSpokenProvisional: slots.answerSpokenProvisional('Your fuck-off date is in about 7 years — around 2033, with your Guardrails (about 9 of 10 odds). Without it, around 2036.'),
-    snapshotStatRateYearLabel: slots.snapshotStatRateYearLabel(2036),
-    snapshotStatTaxYearLabel: slots.snapshotStatTaxYearLabel(2036),
-    snapshotStatTaxThroughLabel: slots.snapshotStatTaxThroughLabel('working', 2044),
+    snapshotStatRateYearLabel: [slots.snapshotStatRateYearLabel(2036, null), slots.snapshotStatRateYearLabel(2033, 'Guardrails')].join(' '),
+    snapshotStatTaxYearLabel: [slots.snapshotStatTaxYearLabel(2036, null), slots.snapshotStatTaxYearLabel(2033, 'Floor and Ceiling')].join(' '),
+    snapshotStatRateRetiredLabel: [slots.snapshotStatRateRetiredLabel(null), slots.snapshotStatRateRetiredLabel(2026)].join(' '),
+    snapshotStatTaxThroughLabel: [slots.snapshotStatTaxThroughLabel('working', 2044, null), slots.snapshotStatTaxThroughLabel(2033, 2044, 'Guardrails')].join(' '),
     snapshotRingStoppedIn: slots.snapshotRingStoppedIn(2025),
     snapshotInvestedAsEnteredIn: slots.snapshotInvestedAsEnteredIn(2025),
     balanceSheetTotal: slots.balanceSheetTotal('$1,240,000'),
@@ -1881,6 +1882,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
       slots.probabilityRuleSaved('fewer than 1 in 100 futures', 'Floor and Ceiling', 'your plan', null, null),
     ].join(' '),
     probabilityRuleSteady: [slots.probabilityRuleSteady('Guardrails'), slots.probabilityRuleSteady('Floor and Ceiling')].join(' '),
+    probabilityRuleStartDue: [slots.probabilityRuleStartDue('cut', 2026, true), slots.probabilityRuleStartDue('raise', 2026, false)].join(' '),
     probabilityRuleFactSurvivorCuts: slots.probabilityRuleFactSurvivorCuts('about 2 in 100 futures', true),
     probabilityRuleFactSurvivorSteady: slots.probabilityRuleFactSurvivorSteady('your plan'),
     probabilityRuleFactSurvivorDrift: [
@@ -2806,8 +2808,10 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
       slots.verdictRoomSurvivorShort(S),
       slots.verdictTrimLead(S),
       slots.verdictTrimSized(S, S),
-      slots.verdictSurvivorStepDown(S),
-      slots.verdictSurvivorSpendBasis(S, S),
+      slots.verdictSurvivorStepDown(S, S),
+      slots.verdictSurvivorSpendBasis(S, S, null),
+      slots.verdictSurvivorSpendBasis(S, S, { rule: 'Floor and Ceiling' }),
+      slots.verdictSurvivorSpendBasis(S, S, 'either'),
     ]) {
       expect(lintCopy(rendered, ['free-numeral']), rendered).toEqual([])
     }
@@ -2818,21 +2822,30 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
   it('the survivor card’s spending-basis line is HIS sentence, survivor-scoped, and never implies premiums are inside it or names a share (ruled 2026-10-14)', () => {
     // The register's Tier 1 *The survivor card's "still covers you" never says what spending it assumes…*,
     // RULED by Briggsy 2026-10-14 (b9-toronto1, "All three recs"): exactly these words, both figures slotted.
-    expect(slots.verdictSurvivorSpendBasis('4,960', '6,500')).toBe(
+    expect(slots.verdictSurvivorSpendBasis('4,960', '6,500', null)).toBe(
       'This assumes about $4,960 a month of spending on your own (today: $6,500 together).',
+    )
+    // U11's cold read: the basis the survivor row reads (R8 and B16), by name.
+    expect(slots.verdictSurvivorSpendBasis('4,790', '5,470', { rule: 'Guardrails' })).toBe(
+      'This assumes about $4,790 a month of spending on your own, without Guardrails (today: $5,470 together).',
+    )
+    expect(slots.verdictSurvivorSpendBasis('4,790', '5,470', 'either')).toBe(
+      'This assumes about $4,790 a month of spending on your own, without either side’s spending rule (today: $5,470 together).',
     )
     // Scope: the survivor family (catastrophe lexicon) AND the verdict surface (free-numeral + superlative).
     expect(isMortalityKey('verdictSurvivorSpendBasis')).toBe(true)
     expect(isVerdictKey('verdictSurvivorSpendBasis')).toBe(true)
-    const rendered = slots.verdictSurvivorSpendBasis('§§§', '§§§')
-    expect(lintCopy(rendered, ['catastrophe', 'free-numeral', 'superlative', 'false-certainty', 'advice-verb', 'survival-claim'])).toEqual([])
-    // The ⚑ NEGATIVES on the entry: premiums (ACA / Medicare / IRMAA) are charged ON TOP of both figures,
-    // so the line never reads as all-in; and the share is never named (75 % is false on `budget`: 87.7 %).
-    expect(rendered).not.toMatch(/premium|insurance|medicare|all[- ]in|everything|includ|covers? (all|every)/i)
-    expect(rendered).not.toMatch(/three[- ]quarters|quarter|percent|%|ratio|share/i)
-    // Never a claim that the survivor verdict covers TODAY's spend (the entry's second NEGATIVE): "today"
-    // scopes the couple's figure, and the survivor figure is the one the verdict assumes.
-    expect(rendered.indexOf('on your own')).toBeLessThan(rendered.indexOf('today'))
+    for (const without of [null, { rule: 'Guardrails' }, { rule: 'Floor and Ceiling' }, 'either'] as const) {
+      const rendered = slots.verdictSurvivorSpendBasis('§§§', '§§§', without)
+      expect(lintCopy(rendered, ['catastrophe', 'free-numeral', 'superlative', 'false-certainty', 'advice-verb', 'survival-claim'])).toEqual([])
+      // The ⚑ NEGATIVES on the entry: premiums (ACA / Medicare / IRMAA) are charged ON TOP of both figures,
+      // so the line never reads as all-in; and the share is never named (75 % is false on `budget`: 87.7 %).
+      expect(rendered).not.toMatch(/premium|insurance|medicare|all[- ]in|everything|includ|covers? (all|every)/i)
+      expect(rendered).not.toMatch(/three[- ]quarters|quarter|percent|%|ratio|share/i)
+      // Never a claim that the survivor verdict covers TODAY's spend (the entry's second NEGATIVE): "today"
+      // scopes the couple's figure, and the survivor figure is the one the verdict assumes.
+      expect(rendered.indexOf('on your own')).toBeLessThan(rendered.indexOf('today'))
+    }
   })
 
   it('the F10 slotted messages hardcode no numeral in the template (digit-free — the limit/figures ride the slot args)', () => {

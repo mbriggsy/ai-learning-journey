@@ -75,6 +75,7 @@ describe('the room sentence on `steer` — the lane found no room to quote, and 
       runningInWorker: true,
     }
     const page = probabilityView({
+      planRuleSteady: null,
       snapshot: shown,
       wallCalendarYear: draft.startCalendarYear,
       readOnly: false,

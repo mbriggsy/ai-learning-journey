@@ -44,6 +44,9 @@ function outWithSurvivor(
       survivorSurvivors: Math.round(survivorFraction * 100),
       survivalFraction: survivorFraction,
       incomeStepDownMonthlyReal,
+      // The step's two ends (B26 of the U11 cold read): hand values the reading passes through, $5,000 down by the drop.
+      incomeBeforeStepMonthlyReal: 5_000,
+      incomeAfterStepMonthlyReal: 5_000 - incomeStepDownMonthlyReal,
       // The survivor card's spending basis (ruled 2026-10-14) — a hand value; the reading passes it through.
       spendingBasis: { survivorMonthlyReal: 4_875, coupleMonthlyReal: 6_500, steady: true },
     },
@@ -241,6 +244,8 @@ describe('the survivor reading (U7 e1c — the "as the survivor" grammar)', () =
     expect(r.survivorReading!.xOfTen.value).toBe(7) // round(0.72 × 10) = 7
     expect(r.survivorReading!.outcomeState).toBe('borderline') // 0.72 ∈ [0.65, 0.85)
     expect(r.survivorReading!.incomeStepDownMonthlyReal).toBe(1250) // passed straight through
+    // the step's two ends too (B26 of the U11 cold read)
+    expect([r.survivorReading!.incomeBeforeStepMonthlyReal, r.survivorReading!.incomeAfterStepMonthlyReal]).toEqual([5_000, 5_000 - 1250])
     // the spending basis (ruled 2026-10-14) passes straight through too — the SAME object, never re-derived
     expect(r.survivorReading!.spendingBasis).toEqual({ survivorMonthlyReal: 4_875, coupleMonthlyReal: 6_500, steady: true })
   })

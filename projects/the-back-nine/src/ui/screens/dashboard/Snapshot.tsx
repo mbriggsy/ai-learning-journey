@@ -204,6 +204,12 @@ export function Snapshot({ view, headingRef, doors, strategies, onKeep, onTry, o
               {stats.trackNote}
             </p>
           ) : null}
+          {/* What "the steady market" in both labels is, in the Analysis tabs' own words (B28 of the U11 cold read: it was
+              defined nowhere on this page). At his window the column sits beside the taller ring card, so the line takes
+              room the row already has. */}
+          <p className="text-label text-stone-600 wide:col-span-2" data-stat-steady="">
+            {copy.analysisSteadyOne}
+          </p>
           <div className="flex justify-end wide:col-span-2">
             <OpenLink door={doors.cashFlows} words={copy.snapshotStatOpen} />
           </div>

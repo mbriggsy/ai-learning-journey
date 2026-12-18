@@ -123,7 +123,7 @@ describe('on a plan that holds a spending style', () => {
     expect(Math.max(...reserve.seconds.map((s) => s.length))).toBeGreaterThanOrEqual(ESSENTIALS.length)
     // The earlier years that clear and the essentials' line are one run of words; a plan that parts no budget and has no such
     // year holds no line for either.
-    expect(pinnedLines(snapOf(STYLED_WORKING.noneWith.answer), 2026).second).toMatch(/^Stopping in 2029 to 2034 reads 9 of 10 or better with your Guardrails; .* Without Guardrails it reads 4 of 10\.$/)
+    expect(pinnedLines(snapOf(STYLED_WORKING.noneWith.answer), 2026).second).toMatch(/^A date needs its year and every later one to read 9 of 10 or better\. Stopping in 2029 to 2034 reads 9 of 10 or better with your Guardrails; .* Without Guardrails it reads 4 of 10\.$/)
     expect(reserveForms(snapOf(STYLED_WORKING.onlyWith.answer), 2026).seconds).toEqual([])
   })
 

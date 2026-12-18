@@ -500,11 +500,13 @@ describe('on the wire — an OBSERVATION on the survivor surface (zero draws, pr
     }
   })
 
-  it('the surface gains exactly ONE key — the four existing fields keep their names and meaning', () => {
+  it('the surface’s keys: the basis, then (B26 of the U11 cold read) the step-down’s two ends; the four older fields keep their names and meaning', () => {
     const sc = resolved(simulate(couple(), SEED, { survivorConditioned: true })).distribution.survivorConditioned!
     expect(Object.keys(sc).sort()).toEqual(
-      ['incomeStepDownMonthlyReal', 'spendingBasis', 'survivalFraction', 'survivorPhasePaths', 'survivorSurvivors'].sort(),
+      ['incomeAfterStepMonthlyReal', 'incomeBeforeStepMonthlyReal', 'incomeStepDownMonthlyReal', 'spendingBasis', 'survivalFraction', 'survivorPhasePaths', 'survivorSurvivors'].sort(),
     )
+    // The two ends print a step the drop agrees with.
+    expect(sc.incomeBeforeStepMonthlyReal - sc.incomeAfterStepMonthlyReal).toBeCloseTo(sc.incomeStepDownMonthlyReal, 9)
     expect(sc.survivalFraction).toBe(sc.survivorSurvivors / sc.survivorPhasePaths)
   })
 

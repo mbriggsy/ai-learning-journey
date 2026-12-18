@@ -639,13 +639,18 @@ export default function Shell({
   // ── Your plan's rule lane (map gap 9's U8; the headline plan's KTD6): both futures on the rule track, at the year your
   // plan's rings read, asked once per committed answer, for a plan whose params carry a spending rule. Retirement Details'
   // rule charts read it; while someone works and the answer reads the style, so do Snapshot's dials and Health Care, so it
-  // is asked on those two pages then too. ──
+  // is asked on those two pages then too; all retired with a typed starting share, Probability's caption reads where its
+  // start sits off the steady future (R4 and W12 of the U11 cold read), so it is asked there too. ──
   const ruleLanes = useMemo<TableLanes>(() => ruleLanesProp ?? { steady: engineRunLane(), rough: engineRunLane() }, [ruleLanesProp])
   const [ruleResults, setRuleResults] = useState<Partial<Record<TableView, RuleViewResult>>>({})
   const ruleAsked = useRef<string | null>(null)
   const readsStyle = useMemo(() => hostReadingFor(snapshot.answer).kind === 'working', [snapshot.answer])
+  const typedStartRetired =
+    run.kind === 'run' && run.rule !== undefined && snapshot.answer.kind === 'headline' && run.rule.settings.style === 'guardrails' && typeof run.rule.settings.startingRate === 'number'
   const wantsRule =
-    run.kind === 'run' && run.rule !== undefined && (screen === 'retirement-details' || (readsStyle && (screen === 'snapshot' || screen === 'health-care')))
+    run.kind === 'run' &&
+    run.rule !== undefined &&
+    (screen === 'retirement-details' || (readsStyle && (screen === 'snapshot' || screen === 'health-care')) || (typedStartRetired && screen === 'probability'))
   useEffect(() => {
     if (!wantsRule || run.kind !== 'run' || run.rule === undefined || ruleAsked.current === run.key) return
     ruleAsked.current = run.key
@@ -973,9 +978,10 @@ export default function Shell({
             chart,
             sameScale: display.sameScale,
             balancesYear: balancesAsOf,
+            planRuleSteady: run.kind === 'run' && run.rule !== undefined ? rulePart(ruleResults.steady, run.key) : null,
           })
         : null,
-    [analysisTab, snapshot, wallCalendarYear, readOnly, retryAnswer, notes, whatIf.mode, whatIf.source, whatIf.shown, whatIf.view, whatIf.landed, whatIf.heldRules, whatIf.changedFromKept, whatIf.pending, whatIf.own, newName, rightPick, rightBundle, right.view, right.landed, right.heldRules, recordCard, chart, display.sameScale, balancesAsOf],
+    [analysisTab, snapshot, wallCalendarYear, readOnly, retryAnswer, notes, whatIf.mode, whatIf.source, whatIf.shown, whatIf.view, whatIf.landed, whatIf.heldRules, whatIf.changedFromKept, whatIf.pending, whatIf.own, newName, rightPick, rightBundle, right.view, right.landed, right.heldRules, recordCard, chart, display.sameScale, balancesAsOf, run, ruleResults.steady],
   )
   // Probability's spend figure, spoken once as it lands (the register's *Probability's spend figure lands with no word to
   // a screen reader…*): the clause swaps from its lead alone to the sized figure 4.7–23 s after the page draws, and the

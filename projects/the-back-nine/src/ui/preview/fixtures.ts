@@ -148,6 +148,9 @@ const survivorReading = (
   xOfTen: { value: xOfTen, marginToEdge: 0 },
   outcomeState,
   incomeStepDownMonthlyReal,
+  // The step's two ends, as illustrative as the drop: a $3,500 month with both of you, less the drop.
+  incomeBeforeStepMonthlyReal: 3_500,
+  incomeAfterStepMonthlyReal: 3_500 - incomeStepDownMonthlyReal,
   ...(spendingBasis !== undefined ? { spendingBasis } : {}),
 })
 

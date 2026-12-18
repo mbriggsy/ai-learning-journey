@@ -523,7 +523,10 @@ describe('the pages that follow the date (U9): the style’s own year where the 
       const draft = draftOf(f.answer)
       const tray = trayView({ draft, balancesYear: 2026, offers: railOffers(draft, { year: 2036, lastYearWith: 'Guardrails' }), pending: [], committed: [], hidden: new Set(), awaitingEmployer: new Map(), anchor: planClockAnchor(2026, 2026) })
       const stopRow = [...tray.left, ...tray.right].flatMap((g) => g.rows).find((r) => r.id === 'stop-year')!
-      expect([stopRow.compared, stopRow.notes[1]], f.name).toEqual(['2036', LAST])
+      // W13 of the U11 cold read: in the tray "here" named nothing and read against the ring above it, which reads the style,
+      // so the row says where its spending is without the style; over the table it stays "here".
+      expect([stopRow.compared, stopRow.notes[1]], f.name).toEqual(['2036', 'Your plan: work stops in 2036, the window’s last year. In the year tables, its spending is without Guardrails.'])
+      expect(stopRow.notes.join(' '), f.name).not.toContain('here is without')
     }
     // With the style's date the row keeps its note: your plan's year is the answer's date.
     const draft = draftOf(STYLED_WORKING.sooner.answer)
@@ -576,7 +579,7 @@ describe('the pages that follow the date (U9): the style’s own year where the 
       timeAxis: 'ages',
     }).stats
     if (stats.kind !== 'figures') throw new Error('[test setup] no figures')
-    expect([stats.rate.label, stats.tax.label]).toEqual([slots.snapshotStatRateYearLabel(2034), slots.snapshotStatTaxYearLabel(2034)])
+    expect([stats.rate.label, stats.tax.label]).toEqual([slots.snapshotStatRateYearLabel(2034, 'Guardrails'), slots.snapshotStatTaxYearLabel(2034, 'Guardrails')])
     expect(stats.trackNote, 'no essentials-only note').toBeUndefined()
     const health = healthCareView({
       answer: { kind: 'date', draft: draftOf(answer) },
@@ -613,6 +616,8 @@ describe('the pages that follow the date (U9): the style’s own year where the 
     const entered = snap({ kind: 'rows', rows: table.rows, meta: table.meta })
     if (styled.kind !== 'figures' || entered.kind !== 'figures') throw new Error('[test setup] no figures')
     expect(styled.tax.value).not.toBe(entered.tax.value)
-    expect(styled.tax.label).toBe(entered.tax.label)
+    // W14 of the U11 cold read: the two figures differ, so the labels do too; the style's names whose rows it reads.
+    expect(styled.tax.label).toBe('Income tax over all the years after you stop working, if you stop in 2036 with your Guardrails, added up, in the steady market')
+    expect(entered.tax.label).toBe('Income tax over all the years after you stop working, if you stop in 2036, added up, in the steady market')
   })
 })

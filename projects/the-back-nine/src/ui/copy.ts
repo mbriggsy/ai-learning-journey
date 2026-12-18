@@ -52,6 +52,9 @@ export const MEDICARE_PART_D_HOLD_CONSEQUENCE =
 /** The steady caption's head, the one future it draws: `copy.analysisSteadyWhat` closes it with "Never a forecast.", and
  *  where Comparisons' middle line joins it, "Neither is a forecast." closes both (`slots.analysisSteadyBesideMiddle`). */
 const STEADY_ONE = 'One future: a steady market, with stocks and bonds each at their own middle return every year, and middle lifespans.'
+/** Cash Flows' steady view, in the Analysis tabs' words for the market ({@link STEADY_ONE}): "stocks and bonds each earn the
+ *  same return every year" read as stocks earning what bonds earn (B28 of the U11 cold read). */
+const STEADY_MARKET_ONE = 'One future, in a steady market, with stocks and bonds each at their own middle return every year.'
 
 /** WHAT TO LEAVE OUT OF A SPENDING ANSWER, ONE HOME (2026-12-10, the register's *The budget view never says what to leave
  *  out…*). The household gives its spending as one figure or as a budget, and the run adds the same costs on top of
@@ -104,6 +107,11 @@ const STRESS_INTRO_HEAD =
   'What happens to your odds when things go worse than your plan assumes. Each bar runs your plan again with one thing made worse, on the same futures as your plan, so the bars compare with each other and with '
 const STRESS_DESCRIPTION_HEAD = 'One bar per stress on a scale from 0 to 10: how many of 10 futures your money lasts in. '
 const STRESS_DESCRIPTION_TAIL = ' the outlined bar first, all of the stresses at once the cross-hatched bar last, and each bar prints its count.'
+
+/** The line a stop year's odds must reach to count toward a date, in words, one home wherever a page names it (W5 and D8 of
+ *  the U11 cold read: "on track" carried no number). It is the odds chart's `BAR_RUNG`, 8.5, between the highest count
+ *  that fails, 8, and the lowest that clears, 9; S8's first sentence says the same ("reads 9 of 10 or better"). */
+const ON_TRACK_LINE = '9 of 10 or better'
 
 /** The product voice catalog — copyGuard's enumeration surface (U7). */
 export const copy = {
@@ -1092,7 +1100,8 @@ export const copy = {
   ladderDisclosure: 'How your odds shift by when you stop',
   ladderCaption:
     'How your chances of staying work-optional shift by the year you stop — each year read against the on-track line.',
-  ladderBarLabel: 'on track',
+  /** The on-track line's word on Odds by stop year, with the count it stands for ({@link ON_TRACK_LINE}). */
+  ladderBarLabel: `on track: ${ON_TRACK_LINE}`,
   ladderCrownLabel: 'Your date',
   /** The same mark on the plan without its spending style, where your plan's answer reads the style: only the style's own
    *  year is ever called your date (Odds by stop year draws both). */
@@ -2799,16 +2808,19 @@ export const copy = {
   snapshotRingNoReading: 'Not enough to read yet',
   snapshotRingOpen: 'Open the Analysis page',
   snapshotStatRateShort: 'Withdrawal rate',
-  snapshotStatRateLabel: 'Withdrawal rate in your first retired year, in the steady future',
+  // "In the steady market", the Analysis tabs' name for the same future (D18 and B28 of the U11 cold read: Snapshot said
+  // "the steady future" where every other page says "the steady market"). All retired, the rate's year is
+  // `slots.snapshotStatRateRetiredLabel`'s.
+  snapshotStatRateLabel: 'Withdrawal rate in your first retired year, in the steady market',
   snapshotStatTaxShort: 'Income tax',
-  snapshotStatTaxRetiredLabel: 'Lifetime income tax, in the steady future',
+  snapshotStatTaxRetiredLabel: 'Lifetime income tax, in the steady market',
   // The figure is the sum over every year after work stops (`snapshotView.ts`' `taxPaid`), and "~$146k Income tax" read
   // as a yearly bill: "Total" (U10's walk, D-W10) still left a first look asking "per year or over all of retirement?",
   // so it says the years and that they are added up (U10's second read, D-W7). Its twin that names the stop year (no date,
   // or the style's own rows) is `slots.snapshotStatTaxYearLabel`, its run-out twin `slots.snapshotStatTaxThroughLabel`.
-  snapshotStatTaxWorkingLabel: `${TAX_AFTER_STOP}, added up, in the steady future`,
-  snapshotStatWaiting: 'Being worked out from the steady future…',
-  snapshotStatError: 'The steady future couldn’t be worked out, so these figures wait.',
+  snapshotStatTaxWorkingLabel: `${TAX_AFTER_STOP}, added up, in the steady market`,
+  snapshotStatWaiting: 'Being worked out in the steady market…',
+  snapshotStatError: 'The steady market’s figures couldn’t be worked out, so these wait.',
   snapshotStatNoRate: 'No invested money at the start of that year, so there’s no rate to show.',
   // The tax dial where no year it counts is paid: the money runs out first (its ran-out year's tax was only asked for, never
   // paid; milestone 4's review, A3), so the dial prints no figure rather than ~$0.
@@ -3148,9 +3160,12 @@ export const copy = {
   /** Where the four facts are, naming the after-a-death fact in the survivor lexicon ("on your own"). */
   probabilityRuleFactsBelowCouple: 'Four facts below, one for when one of you is on your own.',
   probabilityRuleFactsBelowSingle: 'Its facts are below.',
-  /** The side a rule sentence compares with: your plan's own reading, or a what-if's own run as entered. */
+  /** The side a rule sentence compares with: your plan's own reading, or a what-if's own run as entered, or the saved
+   *  recommendation's, by the name its picker shows (B4 of the U11 cold read: "this what-if" under Recommended named one
+   *  thing twice). Recommended keeps its capital mid-sentence, as in every form since U4. */
   probabilityRuleSelfPlan: 'your plan',
   probabilityRuleSelfWhatIf: 'this what-if',
+  probabilityRuleSelfRecommended: 'Recommended',
   /** R16's hold cause, its middle sentence: where the missing answer is asked. */
   probabilityRuleUnreadHoldWhere: 'Living expenses asks it, under Profile → Expenses.',
   /** The essentials the rule never asks below (R9), by the plan's frame: a budget's essential lines, or the hold figure. */
@@ -3504,11 +3519,10 @@ export const copy = {
   workbenchViewLegend: 'This future’s market',
   workbenchViewSteady: 'Steady market',
   workbenchViewRough: 'Rough market',
-  workbenchSteadyWhat:
-    'One future, in a steady market: stocks and bonds each earn the same return every year. It is one future among many, never a forecast; the answer pinned here reads all of them.',
+  workbenchSteadyWhat: `${STEADY_MARKET_ONE} It is one future among many, never a forecast; the answer pinned here reads all of them.`,
   /** The same sentence closing Cash Flows' CSV (U10's walk, D-H3), without the pointer at the answer pinned over the page,
    *  which a file has no place for. */
-  workbenchSteadyWhatFile: 'One future, in a steady market: stocks and bonds each earn the same return every year. It is one future among many, never a forecast.',
+  workbenchSteadyWhatFile: `${STEADY_MARKET_ONE} It is one future among many, never a forecast.`,
   workbenchApproxNote: 'A figure marked ~ is worked out by the tool. This year’s pay and spending show as you entered them.',
   workbenchMatchNote: 'What’s put into each account includes any employer match.',
   // The pay check's income tax line holds the tax on everything that comes in outside savings, not only pay (the U7
@@ -3693,8 +3707,7 @@ export const copy = {
   cashFlowsPremiumsWhereFile: 'This file has no column for them; on the Cash Flows page they open under Expenses.',
   /** The steady sentence over a table that isn't your plan alone (a what-if's, or the paired form): the answer pinned
    *  above is your plan's, never this table's run. */
-  cashFlowsSteadyWhatOther:
-    'One future, in a steady market: stocks and bonds each earn the same return every year. It is one future among many, never a forecast; the answer pinned here reads your plan across all of them.',
+  cashFlowsSteadyWhatOther: `${STEADY_MARKET_ONE} It is one future among many, never a forecast; the answer pinned here reads your plan across all of them.`,
   // --- Retirement → Cash Flows → Maps (Act 6 · RC20): one year of the shown run's rows as a flow of money in and out
   // (RightCapital's Sankey) or as tiles (its Breakdown). Every amount is a figure the Summary prints for that year, or a
   // sum of those, named; the employer's deposits and the moves inside savings stay off the map, said so. ---
@@ -6083,6 +6096,9 @@ const roughStopSentence = (name: string | null, s: RoughStopWords, years: number
  * non-claim numeric; the `~$X` / `~N years` / "X of 10" slots land with the
  * answer surface (their first consumer).
  */
+/** " with your Guardrails" after a stop year on a figure read with the style, or nothing. */
+const withYour = (rule: string | null): string => (rule === null ? '' : ` with your ${rule}`)
+
 export const slots = {
   /** The derived-age echo under the SS claim-YEAR field — the year the user
    *  enters maps to this whole-year age (a fact echo, so they can sanity-check
@@ -7667,9 +7683,12 @@ export const slots = {
    *  median-scoped for v1 (the representative retired household; $X also covers any lost
    *  pension/earned income, the minority case). D2 shipped 2026-06-28 and the revisit never ran —
    *  it is an OPEN register entry ("The survivor step-down attribution"); a household whose cliff is
-   *  mostly a lost pension reads this sentence wrong until it lands. */
-  verdictSurvivorStepDown: (perMonthDropFormatted: string): string =>
-    `If one of you is on your own later, the household’s monthly income steps down about ~$${perMonthDropFormatted} — as one Social Security benefit ends. Taxes also move to a single filer’s brackets.`,
+   *  mostly a lost pension reads this sentence wrong until it lands. Since U11's cold read (B26) it gives the step's two ends,
+   *  each with one hedge, in place of the gap alone with a doubled one ("about ~$1,400"): the engine's own ends
+   *  (`SurvivorReading.incomeBeforeStepMonthlyReal` and its after, the median path's, which differ by exactly the median
+   *  drop), pre-formatted by `formatPerMonth`. Probability's survivor row prints it (SurvivorReadout left at RC4). */
+  verdictSurvivorStepDown: (beforeFormatted: string, afterFormatted: string): string =>
+    `If one of you is on your own later, the household’s monthly income steps down from about $${beforeFormatted} to about $${afterFormatted} — as one Social Security benefit ends. Taxes also move to a single filer’s brackets.`,
   /** The survivor card's SPENDING BASIS — HIS sentence, RULED by Briggsy 2026-10-14 (b9-toronto1, "All three
    *  recs") on the register's Tier 1 *The survivor card's "still covers you" never says what spending it
    *  assumes…* (filed by the 2026-10-09 survivor-medical Caddie walk, wf_c275da70-4d8; measured
@@ -7680,10 +7699,14 @@ export const slots = {
    *  on `budget`). NEITHER figure includes health-insurance premiums (ACA, Medicare, IRMAA are priced on
    *  top — `spendHelp` tells the household to leave them out), so this line must never grow an "all in" /
    *  "everything" / "including" word. "today" scopes the COUPLE'S figure (year 0); the survivor's is the
-   *  spend the verdict assumes. Consumed by SurvivorReadout, directly after the coverage reading it
-   *  qualifies ("This" binds to it). Never reword without his read. */
-  verdictSurvivorSpendBasis: (survivorPerMonthFormatted: string, couplePerMonthFormatted: string): string =>
-    `This assumes about $${survivorPerMonthFormatted} a month of spending on your own (today: $${couplePerMonthFormatted} together).`,
+   *  spend the verdict assumes. Probability's survivor row prints it (SurvivorReadout left at RC4), right under the
+   *  coverage reading it qualifies ("This" binds to it), and where both halves carry it, once under both, after the rule's
+   *  caption. `without` (R8 and B16 of U11's cold read; the words are the pilot's, Briggsy's ruling of 2026-12-09): the
+   *  survivor row reads the plan without the household's spending style, so beside a rule's caption the line names that
+   *  basis, "…on your own, without Guardrails"; `either` where the two halves hold two different styles (the line is said
+   *  once under both, in the words the bars' scope uses); null where no side holds one. */
+  verdictSurvivorSpendBasis: (survivorPerMonthFormatted: string, couplePerMonthFormatted: string, without: { readonly rule: string } | 'either' | null): string =>
+    `This assumes about $${survivorPerMonthFormatted} a month of spending on your own${without === null ? '' : `, without ${without === 'either' ? 'either side’s spending rule' : without.rule}`} (today: $${couplePerMonthFormatted} together).`,
 
   // --- P3·U10 — the two-futures delta readouts (R10/R12: the survivor's number, natural-frequency
   // FIRST, the "~N years" a hedged secondary, N ≤ 0 a calm in-frame state — never suppressed and
@@ -8829,9 +8852,11 @@ export const slots = {
   cashFlowsRunStopsLever: (run: string, year: number): string => `${run}: work stops in ${year}, the year this what-if sets.`,
   /** Your plan's side of a pair whose what-if holds a stop-year lever (STOP LEVER with S15, S22; KTD7): its rows stop at the
    *  year your plan's rings read, without the style. `found`: that year is your date with the style; else the window's
-   *  last year, where the style finds none. The tray's stop row says the same of your plan's year where it is no date. */
-  cashFlowsRunStopsHeadline: (run: string, year: number, rule: string, found: boolean): string =>
-    `${run}: work stops in ${year}, ${found ? 'the year your answer’s date gives' : 'the window’s last year'}. Its spending here is without ${rule}.`,
+   *  last year, where the style finds none. The tray's stop row says the same of your plan's year where it is no date, and
+   *  names where its spending is without the style (`seat` 'tray', W13 of the U11 cold read: in the tray "here" named
+   *  nothing, and two of two readers took it against the ring above it, which reads the style); over a table, "here" is it. */
+  cashFlowsRunStopsHeadline: (run: string, year: number, rule: string, found: boolean, seat: 'table' | 'tray'): string =>
+    `${run}: work stops in ${year}, ${found ? 'the year your answer’s date gives' : 'the window’s last year'}. ${seat === 'tray' ? `In the year tables, its spending is without ${rule}.` : `Its spending here is without ${rule}.`}`,
   /** Where work stops in what a page draws, on a plan whose spending style puts the answer's date elsewhere
    *  (`TableMeta.enteredStop`): the year and why it is that one, in the place's own frame. `at`: the year, or on Stress Test
    *  the ring's caption that holds it. */
@@ -9111,14 +9136,20 @@ export const slots = {
   answerSpokenProvisional: (spoken: string): string => `${copy.answerProvisionalTag}. ${spoken}`,
   /** The two dials' labels that name the year their rows stop work in, the one the ring names: with no date in the window,
    *  its top year (round 3 of the milestone-1 review, the no-date dials); and wherever the dials read the style's own rows,
-   *  the year your plan's rings read with it (the headline plan's KTD6). */
-  snapshotStatRateYearLabel: (year: number): string => `Withdrawal rate in your first retired year if you stop in ${year}, in the steady future`,
-  snapshotStatTaxYearLabel: (year: number): string => `${TAX_AFTER_STOP}, if you stop in ${year}, added up, in the steady future`,
+   *  the year your plan's rings read with it (the headline plan's KTD6), with the style named (`rule`; W14 and D18 of the
+   *  U11 cold read: a reader took the dials for the plan without the style, and the tax dial reads more than Cash Flows'
+   *  column does), null where the rows are the plan's as entered. */
+  snapshotStatRateYearLabel: (year: number, rule: string | null): string => `Withdrawal rate in your first retired year if you stop in ${year}${withYour(rule)}, in the steady market`,
+  snapshotStatTaxYearLabel: (year: number, rule: string | null): string => `${TAX_AFTER_STOP}, if you stop in ${year}${withYour(rule)}, added up, in the steady market`,
+  /** The rate dial all retired (B28 of the U11 cold read: a couple retired for years has no "first retired year"): its row is
+   *  the plan's first year, this year on a plan built this year, else that year by name (`year`, null for this year). */
+  snapshotStatRateRetiredLabel: (year: number | null): string => `Withdrawal rate ${year === null ? 'this year' : `in ${year}`}, in the steady market`,
   /** Snapshot's tax dial where the steady run's money runs out: the total stops the year before, and the label says so
    *  (round 3 of milestone 4's review; insight 175). `stop` is the route's lead: an already-retired couple's, a working
-   *  household's, or the stop year the label names (the no-date window's top year, or the year of the style's own rows). */
-  snapshotStatTaxThroughLabel: (stop: 'retired' | 'working' | number, ranOutYear: number): string =>
-    `${stop === 'retired' ? 'Total income tax' : stop === 'working' ? `${TAX_AFTER_STOP}, added up,` : `${TAX_AFTER_STOP}, if you stop in ${stop}, added up,`} through ${ranOutYear - 1}, when the money runs out in ${ranOutYear}, in the steady future`,
+   *  household's, or the stop year the label names (the no-date window's top year, or the year of the style's own rows, with
+   *  the style named: `rule`, null elsewhere). */
+  snapshotStatTaxThroughLabel: (stop: 'retired' | 'working' | number, ranOutYear: number, rule: string | null): string =>
+    `${stop === 'retired' ? 'Total income tax' : stop === 'working' ? `${TAX_AFTER_STOP}, added up,` : `${TAX_AFTER_STOP}, if you stop in ${stop}${withYour(rule)}, added up,`} through ${ranOutYear - 1}, when the money runs out in ${ranOutYear}, in the steady market`,
   /** An aged plan whose stop year has passed (`offsetHasPassed`, the odds chart's own test): the count is the plan's own
    *  reading for that year, kept, and the caption speaks of it in the past rather than offering it as a choice. */
   snapshotRingStoppedIn: (year: number): string => `if you’d stopped in ${year}`,
@@ -9636,6 +9667,14 @@ export const slots = {
    *  leads with a run-out count and closes on {@link copy.probabilityRuleReactsShort} (the ran-out caption council: next to
    *  a run-out count the clause read as this plan's cause). */
   probabilityRuleSteady: (rule: string): string => `${rule} can’t repair a plan that runs out on a steady market.`,
+  /** The rails' first clause, all retired, where a typed starting share puts the rule's start-year check over the cut line
+   *  (or under the raise line), in place of {@link copy.probabilityRuleReacts} (R4 and W12 of the U11 cold read; `offtrack` at
+   *  4%: the start year drew 11% of savings, so its bar starts at 270%). That check reads the year's draw over the share
+   *  typed before any market move, so the move is due whatever the market does, in Retirement Details' words
+   *  (`rdRuleTypedStart`); later years still read the markets. Never "only the markets fire a cut". `steady`: the rails'
+   *  second clause follows as ruled; false where the caption leads with a run-out count and the steady half is fact 3's. */
+  probabilityRuleStartDue: (move: 'cut' | 'raise', year: number, steady: boolean): string =>
+    `At the starting share you typed, it has a ${move} due in ${year} whatever the market does${steady ? ', and it can’t repair a plan that runs out on a steady market.' : '.'}`,
   /** Fact 4, Guardrails: cuts landing in the year one of you is left on your own or the three after (the council,
    *  2026-12-11), counted apart. The survivor lexicon: never a word for the death itself. Its last clause (pass 4, the
    *  Caddie's re-read): readers added fact 2's count to this one and read the caption's every-cut count as a bug, so it
@@ -9796,8 +9835,11 @@ export const slots = {
   styledEssentialsCell: (rule: string | null): string => `Both rings read ${SPENDS.floor}, without ${rule ?? 'either side’s spending rule'}, so no difference shows here.`,
   /** {@link noDateHowClose} on a plan that holds a style (S9): the count is the side without it, the only one it speaks for
    *  (the style's own stands in a ring or over the facts, beside its cost). `n`: the count out of 10; at the top of the scale
-   *  the bound stands with no "about" before it. */
-  styledNearest: (rule: string, n: number): string => `Without ${rule}, the nearest any year came was ${n >= 10 ? XOFTEN_CEILING : `about ${slots.xOfTen(n)}`}, short of holding all the way through.`,
+   *  the bound stands with no "about" before it. It names the line a date needs (W5 and D8 of the U11 cold read: "short of
+   *  holding all the way through" was read as needing 10 of 10): under 9, the count falls short of it; at 9 or the top, that
+   *  year cleared it and a later one fell back under it (with no date, the window's last year never clears). */
+  styledNearest: (rule: string, n: number): string =>
+    `Without ${rule}, the nearest any year came was ${n >= 10 ? XOFTEN_CEILING : `about ${slots.xOfTen(n)}`}, ${n >= 9 ? `but a later year falls back under ${slots.xOfTen(9)}` : `short of the ${ON_TRACK_LINE} a date needs`}.`,
   /** Odds by stop year, still working on a plan whose answer reads its style: the hatched bars are the odds without it, so
    *  the two notes about the date those bars mark say whose it is, and which year (`year` null: the bars mark none). Never
    *  of the style's own curve, whose earlier years are S8's line. */
@@ -9832,8 +9874,11 @@ export const slots = {
   styledRunOutsWithout: (rule: string, n: number, more: boolean): string => `Without ${rule}, about ${n} in 100 ${more ? 'more' : 'fewer'} run out.`,
   /** S8: the earlier stop years that read at the line or above with the style, and the ones after the first of them that
    *  don't. "9 of 10" is the count the line a date must clear prints as (`BANDS.onTrack`): "clears the line" was explained
-   *  nowhere on those pages. */
-  styledEarlier: (clear: string, miss: string, rule: string): string => `Stopping in ${clear} reads ${slots.xOfTen(9)} or better with your ${rule}; stopping in ${miss} doesn’t.`,
+   *  nowhere on those pages. It opens on the rule that makes a date (W10 of the U11 cold read: on `dateborder` no line a
+   *  sighted reader saw said why years that read 9 of 10 are no date): the date rule is the first year that clears AND keeps
+   *  clearing, so the years after the first that clears and that miss are why there is none, or why it is later. */
+  styledEarlier: (clear: string, miss: string, rule: string): string =>
+    `A date needs its year and every later one to read ${ON_TRACK_LINE}. Stopping in ${clear} reads ${ON_TRACK_LINE} with your ${rule}; stopping in ${miss} doesn’t.`,
   /** S8's second half: the first of those years without the style. `year`: named where no price names it just before. */
   styledEarlierWithout: (rule: string, count: string, year: number | null): string => (year === null ? `Without ${rule} it reads ${count}.` : `Stopping in ${year} without ${rule} reads ${count}.`),
   /** S8's cause, where the run's own count of futures lost after a year above the plan rises at the first year that misses.

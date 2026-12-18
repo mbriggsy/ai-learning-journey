@@ -44,6 +44,7 @@ function viewOf(refiguring: boolean, given: ModelAnswer = FC_ANSWER): Probabilit
   const snapshot: MemoryModelSnapshot = { draft, answer, solve: { kind: 'idle' }, spend: { kind: 'idle' }, refiguring, runningInWorker: false }
   const wallCalendarYear = draft.startCalendarYear
   return probabilityView({
+    planRuleSteady: null,
     snapshot,
     wallCalendarYear,
     readOnly: false,

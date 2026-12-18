@@ -2279,6 +2279,9 @@ export interface SurvivorReading {
   readonly outcomeState: OutcomeState
   /** Pass-through of {@link SurvivorConditioned.incomeStepDownMonthlyReal} — the $/month income cliff. */
   readonly incomeStepDownMonthlyReal: number
+  /** Pass-through of {@link SurvivorConditioned.incomeBeforeStepMonthlyReal} and its after: the cliff's two ends. */
+  readonly incomeBeforeStepMonthlyReal: number
+  readonly incomeAfterStepMonthlyReal: number
   /** Pass-through of {@link SurvivorConditioned.spendingBasis} — the spend the survivor verdict assumes,
    *  beside the couple's (the card's "This assumes about $X a month of spending on your own (today: $Y
    *  together)." line; ruled 2026-10-14). Carried VERBATIM by `confidence.ts` `buildSurvivorReading`,
@@ -2584,6 +2587,13 @@ export interface SurvivorConditioned {
    *  UNAMBIGUOUS pre-tax income cliff and let `verdictSurvivorStepDown` flag the bracket shift as a
    *  SEPARATE qualitative consequence — never an ambiguous tax delta baked into $X. The copy's $X reads this. */
   readonly incomeStepDownMonthlyReal: number
+  /** The step-down's two ends (B26 of the U11 cold read), real $/month, pre-tax like the drop: the household's
+   *  non-portfolio income with both alive at the median path's measurement year (the mean of the two middle paths' on an
+   *  even count, paths ordered by their drop), and that less the median drop, so the two ends and
+   *  {@link incomeStepDownMonthlyReal} always agree. An OBSERVATION from the same pure cash function, zero draws
+   *  (`simulate.ts` `survivorIncomeStepMonthlyReal`). */
+  readonly incomeBeforeStepMonthlyReal: number
+  readonly incomeAfterStepMonthlyReal: number
   /** The spend the survivor fraction above ASSUMES, beside the couple's — see {@link SurvivorSpendingBasis}
    *  (ruled 2026-10-14). An OBSERVATION like the step-down: `survivorSpendingBasis` re-runs the draw-free
    *  `cashTermsForYear` at year 0 in the post-loop reduction, so it consumes ZERO draws and moves no other

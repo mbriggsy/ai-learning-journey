@@ -318,6 +318,29 @@ export function ruleDrawnRows(meta: RuleLaneMeta, rows: readonly LedgerYearRow[]
   return rows.filter((r) => r.t >= from && !r.ranOut)
 }
 
+/** Where the rule's START-year check put its bar against its two lines (R4 and W12 of the U11 cold read): `cut`, over the
+ *  cut line with a cut still open by age, so a cut is due whatever the market does; `raise`, under the raise line with a
+ *  raise open; `between` otherwise, a start row with no test included. */
+export type RuleStartSits = 'cut' | 'raise' | 'between'
+
+/**
+ * The rule's START-year row in one future's rows and where its check sits, read off the engine's record of that check (its
+ * bar and both lines, and whether each move was still open by age), never worked out here. The start row is the future's
+ * first row the rule's own settle wrote (a test, or any flag); its watched rate is the very rate the engine scales the check
+ * by (`settleRuleYear`'s `centreScale = typed ÷ own`), so the bar reads that year's draw over the share typed, before any
+ * market move. Undefined where no row is the rule's. Retirement Details' typed-share note reads it, and so does
+ * Probability's caption: all retired the start year is the plan's first, which every future opens on the entered savings
+ * with everyone living (no lifespan ends before year 1), so its check is the same in every future and one future's row
+ * speaks for all of them. While someone still works it is not: each future reaches the stop year with its own savings.
+ */
+export function ruleStartOf(rows: readonly LedgerYearRow[]): { readonly row: LedgerYearRow; readonly sits: RuleStartSits } | undefined {
+  const row = rows.find((r) => ry(r).test !== undefined || ry(r).events !== 0)
+  if (row === undefined) return undefined
+  const test = ry(row).test
+  const sits: RuleStartSits = test === undefined ? 'between' : test.cutOpen && test.x > test.cutLine ? 'cut' : test.raiseOpen && test.x < test.raiseLine ? 'raise' : 'between'
+  return { row, sits }
+}
+
 /** The years after the drawn rows where the rule's own money runs out, from that year to the plan's last: what the rule
  *  paid for living in each, and what the plan asks for. */
 interface RuleLater {
@@ -1203,16 +1226,14 @@ export function guardrailsChart(input: RuleChartInput): GuardrailsChartView | nu
   // The rule's START-year row: the future's first row the rule's own settle wrote (a test, or any flag). Its watched rate
   // is the very rate `settleRuleYear` anchored on, so the level the bars rest at while spending and savings move together
   // is own ÷ typed (`centreScale = typed ÷ own`, kept at 1 where the own rate is 0), worked out ONCE from it, never from
-  // the first tested bar (the council of 2026-12-13, wf_94381d87-c55: a start year with no test is not the first bar).
-  const startRow = shown.find((r) => ry(r).test !== undefined || ry(r).events !== 0)
+  // the first tested bar (the council of 2026-12-13, wf_94381d87-c55: a start year with no test is not the first bar). The
+  // same row says where that year's own check put its bar ({@link ruleStartOf}).
+  const start = ruleStartOf(shown)
+  const startRow = start?.row
   const ownStart = startRow === undefined ? 0 : ry(startRow).watchedRate
   const typedShare = calculated ? null : (g.startingRate as number)
   const level = typedShare === null || !(ownStart > 0) ? '100' : pctOfX(ownStart / typedShare)
-  // Where that year's own check put its bar, read off the engine's record of it (its bar and both lines, and whether each
-  // move was still open by age), never worked out here: the start year's check reads the bar before any market move.
-  const startTest = startRow === undefined ? undefined : ry(startRow).test
-  const sits: 'cut' | 'raise' | 'between' =
-    startTest === undefined ? 'between' : startTest.cutOpen && startTest.x > startTest.cutLine ? 'cut' : startTest.raiseOpen && startTest.x < startTest.raiseLine ? 'raise' : 'between'
+  const sits: RuleStartSits = start?.sits ?? 'between'
   const typed =
     typedShare !== null && startRow !== undefined
       ? slots.rdRuleTypedStart(settingPct(typedShare), yearOf(meta, startRow), input.self, ownStart > 0 ? pctWords(ownStart) : null, level, sits)

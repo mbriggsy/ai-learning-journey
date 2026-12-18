@@ -687,8 +687,8 @@ describe('Shell — a working plan whose spending style puts its date elsewhere:
     expect(snap.text(), 'never the table’s 3.0% at 2035').not.toContain('~3.0%')
     await snap.rule.settleAll('run')
     expect(snap.text()).toContain('~7.0%')
-    expect(snap.text()).toContain(slots.snapshotStatRateYearLabel(2033))
-    expect(snap.text()).toContain(slots.snapshotStatTaxYearLabel(2033))
+    expect(snap.text()).toContain(slots.snapshotStatRateYearLabel(2033, 'Guardrails'))
+    expect(snap.text()).toContain(slots.snapshotStatTaxYearLabel(2033, 'Guardrails'))
     expect(snap.text(), 'S13: no line on the page’s figures').not.toContain('Every other figure on this page')
     cleanup()
     // Health Care: the style's rows, its own stop line with the price, and no page line.

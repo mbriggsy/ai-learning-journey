@@ -4,6 +4,7 @@ import {
   isSurvivorPhasePath,
   buildSurvivorConditioned,
   survivorIncomeStepDownMonthlyReal,
+  survivorIncomeStepMonthlyReal,
   cashTermsForYear,
   type SimOutput,
   type PersonOffsets,
@@ -232,6 +233,19 @@ describe('survivorIncomeStepDownMonthlyReal (U7 e1b — the counterfactual, exte
     expect(survivorIncomeStepDownMonthlyReal([[12, 5], [5, 12]], 30, STEP_PARAMS, STEP_OFFSETS, 0)).toBeCloseTo(1_750, 6)
     // {18k, 18k, 24k} ⇒ median 18k/yr = 1,500/mo (mean would be 1,666 — proves it is the median).
     expect(survivorIncomeStepDownMonthlyReal([[12, 5], [12, 5], [5, 12]], 30, STEP_PARAMS, STEP_OFFSETS, 0)).toBeCloseTo(1_500, 6)
+  })
+  it('the step’s two ends (B26 of the U11 cold read), externally derived: both alive 42k/yr = 3,500/mo, then less the median drop', () => {
+    // One path, B (18k) first: 3,500 down to A’s own 24k/yr = 2,000/mo; the drop is the same 1,500 to the bit.
+    const one = survivorIncomeStepMonthlyReal([[12, 5]], 30, STEP_PARAMS, STEP_OFFSETS, 0)
+    expect([one.beforeMonthlyReal, one.afterMonthlyReal]).toEqual([3_500, 2_000])
+    expect(one.dropMonthlyReal).toBe(survivorIncomeStepDownMonthlyReal([[12, 5]], 30, STEP_PARAMS, STEP_OFFSETS, 0))
+    // Three paths, drops {18k, 18k, 24k}: the middle path (B first) gives 3,500 to 2,000, never a mean of the ends.
+    const three = survivorIncomeStepMonthlyReal([[5, 12], [12, 5], [12, 5]], 30, STEP_PARAMS, STEP_OFFSETS, 0)
+    expect([three.beforeMonthlyReal, three.afterMonthlyReal, three.dropMonthlyReal]).toEqual([3_500, 2_000, 1_500])
+    // Two paths, drops {18k, 24k}: the two middle paths' mean, 3,500 less the 1,750 median: 1,750.
+    const two = survivorIncomeStepMonthlyReal([[12, 5], [5, 12]], 30, STEP_PARAMS, STEP_OFFSETS, 0)
+    expect([two.beforeMonthlyReal, two.afterMonthlyReal]).toEqual([3_500, 1_750])
+    expect(survivorIncomeStepMonthlyReal([[12, 12]], 30, STEP_PARAMS, STEP_OFFSETS, 0)).toEqual({ dropMonthlyReal: 0, beforeMonthlyReal: 0, afterMonthlyReal: 0 })
   })
   it('IMMEDIATE widowhood (first death at year 0) is INCLUDED — the counterfactual works at fd=0', () => {
     // A dead at 0; both-alive-at-0 42k − survivor B 18k = 24k/yr = 2,000/mo. (A raw fd−1 diff could not measure this.)

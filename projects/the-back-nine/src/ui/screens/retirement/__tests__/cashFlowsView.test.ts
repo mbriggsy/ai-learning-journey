@@ -525,7 +525,7 @@ describe('cashFlowsView — the plan select and the paired form', () => {
     // The file closes with the page's own lines after one empty row (U10's walk, D-H3: it once closed with R23's line
     // alone, so its "Income tax" read as the whole bill): which future, the state clause, the kinds line, then R23's
     // line. Typed by hand, each with its commas quoted.
-    const STEADY = '"One future, in a steady market: stocks and bonds each earn the same return every year. It is one future among many, never a forecast."'
+    const STEADY = '"One future, in a steady market, with stocks and bonds each at their own middle return every year. It is one future among many, never a forecast."'
     const STATE = '"State income tax isn’t priced yet. In a taxing state, that’s a real yearly bill."'
     const KINDS = 'Bank accounts aren’t in this table yet: the tool doesn’t take them so far.'
     // After the first line, every line the page prints around its table closes the file too (U10's second read, D-W2):

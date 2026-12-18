@@ -15,9 +15,11 @@
  *   label names (insight 141): retired, income tax summed over every row ("Lifetime"); working, over the rows after
  *   work stops (no `workingYear` and at or past the run's own stop offset), "after you stop working"; the withdrawal
  *   rate in the first of those rows (its draws, `draw` plus `hsaSpend`, over its start-of-year invested balance);
- *   every label says "in the steady future" (a one-path figure is never read as the odds). While someone works and the
- *   answer reads the household's style, the rows are the style's own lane at the year the ring reads (`tableRun.ts`'
- *   `RuleLane`, the headline plan's KTD6), tagged with the lane's own facts, and each label names that year; until the
+ *   every label says "in the steady market", the Analysis tabs' name for the same future (a one-path figure is never
+ *   read as the odds); all retired, the rate dial's year is "this year", or the plan's first year by name once the plan
+ *   has aged. While someone works and the answer reads the household's style, the rows are the style's own lane at the
+ *   year the ring reads (`tableRun.ts`' `RuleLane`, the headline plan's KTD6), tagged with the lane's own facts, and each
+ *   label names that year and the style; until the
  *   lane lands the dials wait, never showing the table's figures at the date as entered. Where the rows are the
  *   essentials-only pass (their own `track` 'floor': a floor-keyed band, the lifestyle track undated) a line under both
  *   dials says so, since the rate and the tax then read essentials spending, not the full budget;
@@ -65,6 +67,7 @@ import { ringReading, type RingView } from '../../ringReading'
 import { rankedLine, SAVED_RECORD_COPY } from '../../savedRecordCopy'
 import { axisNumberAt, type TimeAxis } from '../../displaySettings'
 import { composeVerdictStateNote } from '../../stateTaxDisclosure'
+import { styleName } from '../../spendingStyleName'
 import { recommendationBundle } from '../../workbench/railChrome'
 import { startTotal, withdrawn } from '../retirement/analysisRuns'
 import type { RuleLaneMeta, TableMeta } from '../../workbench/tableRun'
@@ -110,7 +113,7 @@ export interface StatFigure {
   readonly value?: string
   /** The dial's short caption. */
   readonly short: string
-  /** The full label under the dial: the population and "in the steady future". */
+  /** The full label under the dial: the population and "in the steady market". */
   readonly label: string
   readonly note?: string
 }
@@ -265,20 +268,28 @@ export function steadyStats(rows: readonly LedgerYearRow[], meta: Pick<TableMeta
   return { taxPaid, taxPaidYears: after.filter((r) => !r.ranOut).length, ratePercent, working, ...(ranOutYear !== undefined ? { ranOutYear } : {}) }
 }
 
-function statsView(steady: SteadyRows, working: boolean): StatsView {
-  const rateBase = { short: copy.snapshotStatRateShort, label: copy.snapshotStatRateLabel }
+/** The dials' view. `rule`: the style the plan's answer reads while someone works, which the style's lane's rows are read
+ *  with (null where they are not); `planClockYears`: how far today is past the plan's first year, which an all-retired rate
+ *  dial reads (its row is that first year: "this year" on a plan built this year, else the year by name). */
+function statsView(steady: SteadyRows, working: boolean, rule: string | null, startCalendarYear: number, planClockYears: number): StatsView {
+  const rateBase = {
+    short: copy.snapshotStatRateShort,
+    label: working ? copy.snapshotStatRateLabel : slots.snapshotStatRateRetiredLabel(planClockYears > 0 ? startCalendarYear : null),
+  }
   const taxBase = { short: copy.snapshotStatTaxShort, label: working ? copy.snapshotStatTaxWorkingLabel : copy.snapshotStatTaxRetiredLabel }
   if (steady.kind === 'rows' || steady.kind === 'lane') {
     const s = steadyStats(steady.rows, steady.meta)
     // The labels name the year the rows stop work in wherever "after you stop working" alone would point at a date the
     // ring beside doesn't read: with no date in the window, its top year (`buildTableBase`), which the ring names ("if you
-    // stop in 2036"); and on the style's lane, the year the ring reads with the style, which may not be the date as entered.
+    // stop in 2036"); and on the style's lane, the year the ring reads with the style, which may not be the date as entered,
+    // with the style named, whose rows they are (W14 and D18 of the U11 cold read).
     const namedYear = steady.kind === 'lane' || steady.meta.route === 'no-date' ? steady.meta.stopYear : undefined
+    const laneRule = steady.kind === 'lane' ? rule : null
     const taxLabel =
       s.ranOutYear !== undefined && s.taxPaidYears > 0
-        ? slots.snapshotStatTaxThroughLabel(namedYear ?? (s.working ? 'working' : 'retired'), s.ranOutYear)
-        : namedYear !== undefined ? slots.snapshotStatTaxYearLabel(namedYear) : s.working ? copy.snapshotStatTaxWorkingLabel : copy.snapshotStatTaxRetiredLabel
-    const rate = namedYear !== undefined ? { ...rateBase, label: slots.snapshotStatRateYearLabel(namedYear) } : rateBase
+        ? slots.snapshotStatTaxThroughLabel(namedYear ?? (s.working ? 'working' : 'retired'), s.ranOutYear, laneRule)
+        : namedYear !== undefined ? slots.snapshotStatTaxYearLabel(namedYear, laneRule) : s.working ? copy.snapshotStatTaxWorkingLabel : copy.snapshotStatTaxRetiredLabel
+    const rate = namedYear !== undefined ? { ...rateBase, label: slots.snapshotStatRateYearLabel(namedYear, laneRule) } : rateBase
     return {
       kind: 'figures',
       rate: s.ratePercent === null ? { ...rate, note: copy.snapshotStatNoRate } : { ...rate, value: slots.snapshotRate(s.ratePercent) },
@@ -550,7 +561,7 @@ export function snapshotView(input: SnapshotInput): SnapshotView {
       ruleClause,
       closeToLine,
     },
-    stats: statsView(steady, isDateRoute(shown?.draft ?? snapshot.draft)),
+    stats: statsView(steady, isDateRoute(shown?.draft ?? snapshot.draft), headline.kind === 'working' ? styleName(headline.style) : null, anchor.startCalendarYear, anchor.yearsSincePlanBuilt),
     invested: investedView(snapshot.draft, agedBalancesYear),
     fan: { title: copy.snapshotFanTitle, valuesLine: copy.bandYAxis, view: fanView(snapshot, elevated, anchor, agedBalancesYear, readOnly, timeAxis) },
     rec: { title: copy.snapshotRecTitle, view: recView(snapshot, recommendation, readOnly, wallCalendarYear) },

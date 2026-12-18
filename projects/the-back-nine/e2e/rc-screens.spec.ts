@@ -626,7 +626,7 @@ test.describe(`RC4 · the home and Probability at his window (${REAL.width}×${R
         // `retired`'s basis is steady, so the line is drawn (`probabilityView.test.ts` pins the same on its real run).
         if (seed === 'retired') {
           await expect(page.locator('[data-shared-notes]'), `${seed}: the survivor’s spending basis`).toContainText('This assumes about $')
-          await expect(page.locator('[data-shared-notes]'), `${seed}: the survivor’s income step-down, said once under both halves`).toContainText('the household’s monthly income steps down about ~$')
+          await expect(page.locator('[data-shared-notes]'), `${seed}: the survivor’s income step-down, said once under both halves`).toContainText('the household’s monthly income steps down from about $')
         }
         const floor = await hcFloorPx(page)
         assertHcText(await hcAudit(page, '[data-bar="compared"] [data-chart="bar-compared"]', '[data-half="compared"]'), floor, { texts: [], counts: { 'data-label': 1, 'axis-label': 2 } }, `${seed} REAL bar`)
@@ -10399,8 +10399,8 @@ test.describe(`Gap 9's U9 · R23's line at his window (${REAL.width}×${REAL.hei
     await expect(page.locator('[data-ring-card] [data-rule-scope]')).toHaveCount(0)
     const dials = page.locator('[data-stat]')
     await expect(dials.first(), 'the withdrawal rate is the style’s, at 2033').toContainText('~7.0%', { timeout: 60_000 })
-    await expect(dials.first()).toContainText(slots.snapshotStatRateYearLabel(2033))
-    await expect(dials.nth(1)).toContainText(slots.snapshotStatTaxYearLabel(2033))
+    await expect(dials.first()).toContainText(slots.snapshotStatRateYearLabel(2033, 'Guardrails'))
+    await expect(dials.nth(1)).toContainText(slots.snapshotStatTaxYearLabel(2033, 'Guardrails'))
     const card = page.locator('[data-ring-card]')
     await expect(card.locator('[data-ring-lead]')).toHaveText('Your fuck-off date is about 7 years out — around 2033, with your Guardrails. Without it, around 2035.')
     await assertRuleLineShown(page, card.locator('[data-ring-price]'), 'dateguardrails Snapshot, the price')

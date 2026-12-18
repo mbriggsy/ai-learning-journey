@@ -65,7 +65,9 @@
    have…". Now: "If you cut your spending to the essentials alone for good, your plan penciled stopping around 2026 at
    about 9 of 10 odds. By the calendar, that’s about now." Past: the same, ending "That year has already come and gone."
    The edge hedge, the not-within and refiguring arms and the R27 note stay. Update `SLOT_RENDER` and `reserveForms`; drop
-   the FIRST-DRAFT tag.
+   the FIRST-DRAFT tag. **Amended by council E2 (b9-128) on the two hedged arrived arms:** "…your plan penciled
+   stopping around 2036 at better than 9 in 10 odds. That year, never confirmed, has come and gone." and "…That year,
+   never confirmed, is about now." (the section *Council E2* at the end of this file, whole).
 5. **Before landing:** plant the promise groups (`budgetguardrails`, `healthgap~G6`, `nc~G`, `dateguardrails`, one pair
    half) and Q2's widest past arm on all three hosts, at 1440×731, 390×844 and on ubuntu. Any overflow returns to council,
    never trimmed. The Caddie pre-walk checks that 2028 does not read as a second stop date.
@@ -538,3 +540,93 @@ C8 (7/10): Guardrails (calculated start) and Floor and Ceiling open on Rough wit
 - **couldBreakConsensus:** true
 
 - **reason:** These attacks don't overturn the unanimous part: the steady view must lead with the never-acts fact, and Floor and Ceiling follows. They do break the consensus as written. The hawk's error-direction premise is mis-signed, because the rough default is optimistic about the rule's protection. The advocate's and fiduciary's typed-start rule hides a run-out the setting causes. Their rough-lead words fail the hawk's own veto. If rough opens at all, it needs: calculated starts only, words in the lead that it is not a floor, a survival line that carries its own scope, the colour-blind fix in the same unit, and a per-chart future. A cold read should confirm it first.
+
+## Council E2 (b9-128, 2026-12-18): the essentials-alone line's hedged arrived arms, the chair's verdict, whole
+
+> A light council (the clerk, the Honesty Hawk, the craftsman, the advocate, the minimalist, the red team, the chair; run
+> as Agent seats, each in its own window, with no workflow; no abstentions) on council E's own overflow clause: part F1
+> built Q2 word for word and its hedged past and now arms wrapped at 1440x731 (`b9-126-u11\builder-F1.txt`, ITEM 4). It
+> amends section E's item 4 on those two arms alone. Its dossier, openings and red team are whole in `b9-128-council-E2\`
+> in the session folders.
+
+### recommendation
+
+WORDS. Change only the two hedged arrived arms (fl.unconfirmed on Now and Past). Put the hedge inside the arrival sentence and drop the appended edge sentence on these two arms only. The condition and the core stay as council E ruled them.
+- PAST + hedge: `${ESSENTIALS_FOR_GOOD}, your plan penciled stopping around ${calendarYear} at ${oddsText}. That year, never confirmed, has come and gone.` At its widest: "If you cut your spending to the essentials alone for good, your plan penciled stopping around 2036 at better than 9 in 10 odds. That year, never confirmed, has come and gone." (1096.0 px of 1152)
+- NOW + hedge: "…at better than 9 in 10 odds. That year, never confirmed, is about now." (1054.0)
+- Every other arm stays as council E ruled it (the unhedged Now and Past, ahead, no anchor, offset 0 with its edge sentence, not-within, refiguring, R27). reserveForms' code stays as it is; it reads the slots. Update the SLOT_RENDER samples at the ceiling odds. Re-pin the edge test: the edge sentence goes on the three non-arrived dated arms, "never confirmed" on the two hedged arrived arms, and neither on the unhedged ones.
+
+PROOF. (1) Windows, hosts.mjs with both holes fixed: a fresh goto per tab, and HEAD read first on the same page. Plant the three widest forms: no-anchor+hedge (1103.8), PAST and NOW. Hosts: the five Analysis tabs on datemixed, dateguardrails and datesplit; Snapshot on datemixed and datesplit; Cash Flows on ?vault=datestale (no plant: its aged reserve draws the real forms). Read each at 1440x731@2 and 390x844@3. Pass at 1440: the line is one line box on every Analysis tab, every frame reading equals HEAD's ±0.5 px, Snapshot has no more lines than at HEAD, and Cash Flows' box is no taller than at HEAD. Pass at 390: whole, unclipped, nothing scrolls sideways. (2) Keep one rc-screens REAL arm on datemixed Probability. It renders the three forms from the real slots, asserts one line and the handle at or under 731, and logs each right edge. Watch it go red once on council E's 1375-px form. It counts as proven only once the CI run carrying it is green on ubuntu.
+
+HEAD ALREADY OVER on a host: that bound becomes after == before. File it in the register; do not trim, do not block.
+
+WRAPS anywhere: apply both fallbacks together and re-prove: (a) the non-arrived edge sentence becomes "That sits at the edge of what the math can confirm." (the hero's words; widest 1084.7); (b) PAST + hedge becomes "…stopping around 2036, unconfirmed, at better than 9 in 10 odds. That year has come and gone." (1073.4). If anything still wraps, stop, revert and return to council with the readings.
+
+FILE (do not build): on a plan aged past its window, the no-date hero's "within the next 10 years" and the hero edge note's present-tense "can confirm".
+
+### rationale
+
+Shape: all five seats, the red team included, agree the arrived fact and the hedge must share one sentence. The condition (356.1 px) plus council E's core (437.5) is fixed at 793.6, and the ruled pair of sentences costs 582 (dossier facts 13-14). Council E's own seats wrote arrived arms as one sentence before (fact 3).
+
+Words. The red team's first attack lands, and I checked its evidence. Cold-read (bn) (docs/caddie/cold-read-log.md:1043) found that 'checked' made silence read as 'my figure passed'. The app teaches 'the tool checks each working year' as a test (copy.ts:665, :1957). So 'the last it could check' (hawk, advocate) keeps the cause, drops the consequence and fails binding constraint 1. Its PAST form also has the thinnest margin (21.2 px). The craftsman's dash pair keeps the shipped vocabulary but trades 'come and gone' for 'now past' (§S2.5), and its NOW has 34 px of room. The minimalist's ', unconfirmed,' fits widest, but it floats grammatically and reads as an open task beside 'Re-confirm your numbers' (copy.ts:1150). Re-saving never clears it (resultSave.ts:172). 'That year, never confirmed,' states the engine's own disclosure (model.ts:2964-2967) and cannot be rounded up into 'confirmed' (insight 162). It answers 'penciled' (pencil, never inked), sits on the year and not the odds, keeps both strict idioms, and takes the last-call edge off NOW (attack 2). I ran lintCopy on it: the only flag is free-numeral, and in the build the numbers ride slots. Widths are from the clerk's harness (scratchpad e2chair/out.json).
+
+What the reader loses, and why it is safe. 'Already': 'come and gone' still says the year is past. 'By the calendar' on the hedged NOW: the printed year carries the calendar. On these two arms only, the hedge's cause (the window's edge): the consequence is what model.ts requires, it errs cautious, and in states (a) and (c) the hero's lines name the window.
+
+Frame (attack 5). These words change only the line's own box. One line on every host means each real state's frame equals HEAD's, so no synthetic state is owed, and an overflow HEAD already has is HEAD's to file. No abstentions.
+
+### confidence
+
+- **level:** medium
+- **score:** 7
+- **reason:** Seven, not eight. On the plus side, every seat agreed on the shape. The red team's hit on 'check' is honoured with its cold-read evidence. The winning forms measure 56 and 98 px under 1152 on Windows, against an ubuntu drift estimate of about 22 px, and the widest form after the change is council E's own no-anchor arm (1103.8). On the minus side, the winning words came from the red team itself, and on a light council with no rebuttal no seat attacked them. No seed renders the arrived state, and ubuntu has not been read.
+
+### tier
+
+council-decided
+
+### split
+
+none: wording, fit proof and fallbacks are all reversible, internal and council-decided (words never wait on Briggsy)
+
+### dissent
+
+- **position:** Craftsman, with the hawk and advocate on the principle: name the limit in the vocabulary the app already ships for this state, not a bare state word. 'Edge' and 'confirm' stay, so the hedge still reads as a hedge: '…stopping around 2036 — the edge of what it could confirm, now past — at better than 9 in 10 odds.' One evidence state then speaks one vocabulary beside the hero's 'edge of what the math can confirm', and nothing reads as a step for the reader.
+- **who:** craftsman (form); honesty-hawk and advocate (limit-not-state principle; their 'the last it could check' wording was broken by the red team)
+- **whatWouldFlipIt:** Council E already owes a Caddie read; it reads the builder's planted PAST and NOW screenshots beside the aged band. If a seat takes 'never confirmed' as a step that 'Re-confirm your numbers' would clear, or as 'the odds were never worked out', the craftsman's forms ship under the same proof: PAST 1108.4, and NOW '…2036 — about now, the edge of what it could confirm — at…' 1117.8. 'Now past' is then accepted as the floor's past mirror, as HEAD's 'a year already behind you' was.
+
+### honestyHawkVeto
+
+- **fired:** False
+- **falseBelief:** None. The hawk named three vetoes in advance: dropping the hedge, dropping the arrived fact or the odds, and any truncation or clamp. The ruled forms keep all four parts, nothing is clamped, and the fallbacks keep them too.
+
+### hardStop
+
+- **is:** False
+- **reason:** App copy and tests only: no money, nothing public, nothing irreversible.
+
+### action
+
+execute
+
+### digestLine
+
+council-E2 (b9-128): the hedged arrived essentials arms fold the hedge into the arrival sentence: 'That year, never confirmed, has come and gone.' / '...is about now.' (1096/1054 of 1152 px); other arms as council E ruled; proof = Windows plant on every host + a kept CI arm on datemixed read on ubuntu; HEAD overflow = after==before + file; pre-ruled fallback 'the math' + ', unconfirmed,'; 7/10 execute.
+
+### abstentions
+
+(none)
+
+## Council E2: the red team's attacks, whole
+
+- **The hawk's and advocate's lead words on both arrived arms: 'That year, the last it could check, ...'** (high): The new words keep the hedge's cause (the date is the window's last year) and drop its consequence (the date is unconfirmed), and they say it with the app's own pass/fail verb. A scared reader hears 'it checked 2036 and got better than 9 in 10', which is the unconfirmed-optimistic crown model.ts forbids. The council still claims the hedge's meaning is kept (binding constraint 1). The meaning is gone. *Evidence:* model.ts:2964-2967: a window-top crown has ZERO later years of keeps-holding evidence and is 'never silently crowned'. cold-read-log.md:1042, walk 5's (bn): 'checked' made silence 'read as my figure passed'. The app teaches 'the tool checks each working year' as a test (copy.ts:665, :1957). 'Could' here means ability, not doubt. The hawk rejected 'confirm' on this same ground.
+- **The NOW arm 'That year, the last it could check, is about now.' (and its PAST mirror)** (high): 'The last ... is about now' reads as a last call: the plan vouches for stopping this year and for nothing after it. On a split, the band's 'Essentials date' marker sits at today in this state, so the line reads as a checked stop-now cue on an unconfirmed date. That is the act that cannot be undone, and stopping it is why the condition comes first. The PAST mirror, 'the last ... has come and gone', reads as 'the chance is gone', which errs pessimistic-false. *Evidence:* Council E's red team found the line read as an earlier, safer stop, and quitting cannot be undone (u11-read.md:260-268). copy.ts:1146 and the U17 note above it: on a split the band follows the essentials track. copy.ts:8454: 'about now' agrees with 'stopping today'. model.ts:2967: never folded into no-date. Insight 162: readers act on what a sentence pairs.
+- **The whole arrived state (insight 160): what the new line renders beside** (medium): State (a) is the likelier one: an essentials date that needs the whole window leaves the full plan little room. There the hero says 'No fuck-off date within the next 10 years' (the window ahead) directly above 'the last it could check, has come and gone' (the window behind). The consensus ships a contradiction that both of its authors saw and filed out of scope. In state (c) the hero's edge note hedges the same year as 'what the math can confirm' while the floor line says 'could check'. Two vocabularies for one evidence state make the essentials date read firmer. *Evidence:* dateHero.ts:27: the no-date lead is unanchored ('within the next 10 years'). The hawk's worriedAbout and the advocate's worriedAbout (4) both file it out of scope. probabilityView.ts:3125-3132: the hero's dateWindowEdgeNote (copy.ts:986-987) prints as its own line beside the essentials line. dateSplit.ts:117-141: two tracks both at 10 with different odds stay a split.
+- **The fit claim and the 'pre-ruled fallback' for the hawk's and advocate's PAST form (1130.8 px)** (medium): 21.2 px of Windows margin is the thinnest of any seat's form, and no one has read it on ubuntu. The two 'pre-ruled' fallbacks disagree. The hawk's ('has passed.' / 'is this year.') also break U17 §S2.5's strict idiom, so a CI wrap goes back to council anyway. The same string also widens Cash Flows' hidden reserve on every aged date-route plan. *Evidence:* Re-measured in the clerk's harness: hawk past 1130.8, now 1088.7; craftsman 1108.4/1117.8; minimalist 1073.4/1097.2. One table read 1,143 px on Windows and 1,133 on ubuntu (landmines.md:578); one wrap flipped wider on ubuntu (:598-601). 0.12 px per glyph over 182 glyphs is 21.8. pinnedLines.ts:137-140, bandAnnotations.ts:99: from 2027-01-01 the reserve goes 1123.4 to 1130.8.
+- **The proof plan of the advocate, craftsman and minimalist: a text swap into datemixed Probability** (medium): The swap proves the line's width, not the frame. No state that draws the arm looks like datemixed, because each one adds lines to the same lead: the R27 note, the hero's edge note, or the no-date lead and its nearest-year line. So 'the frame holds at 1440x731' is unproven in every state that draws the arm. Only the hawk's page.route plant reads a real state, and no seat ruled what happens if that real state already overflows at HEAD. *Evidence:* My measure: the R27 note (copy.ts:1002-1003) is 1512.1 px, two lines, +40.6 px; the hero's edge note is 570.6 px, +20.3. Both print as their own lines in the lead (probabilityView.ts:3125-3132). datemixed had 8.7 px of room (dossier facts 15-16). Insight 192: measure on the same seed and page; a bound borrowed onto another seed may never have held.
+- **The minority folds: the craftsman's 'now past' dash pair and the minimalist's ', unconfirmed,'** (medium): The craftsman's PAST form swaps 'come and gone' for 'now past', which breaks the strict idiom the hero speaks on the same screen. The minimalist's bare 'unconfirmed' reads as a to-do beside the aged band's 'Re-confirm your numbers'. Re-saving never moves the build year, so the word is still there after the reader re-confirms. The minimalist's claim that 'the re-walk refreshes the plan, so the arm goes away' has no support in the code. *Evidence:* U17 spec :213-218: strictly past speaks 'come and gone' (binding constraint 5). copy.ts:1150: 'Re-confirm your numbers'. resultSave.ts:172: startCalendarYear 'survives every re-save untouched'. Dossier fact 10: the re-entry affirm does not move the start year. lintCopy, run rather than read: all eight forms, fallbacks included, pass the certainty, advice, superlative, survival and catastrophe gates.
+
+- **mostDangerousCalmButWrongRisk:** The NOW arm. In the year the stop decision is live, the line says the plan penciled stopping now at better than 9 in 10 odds and that this year is 'the last it could check'. 'Check' is the app's own pass/fail verb (walk 5's (bn)). 'Could' here means ability, not doubt. 'The last ... is about now' reads as a last call, and the band's Essentials-date marker sits at today beside it. The hedge should say the date was never confirmed; it reads as a stamp that it was: the unconfirmed-optimistic crown, on an act that cannot be undone.
+
+- **couldBreakConsensus:** true
+
+- **reason:** The fold survives. A one-sentence arrived arm is the only shape that fits, and no form trips a copy gate: I ran lintCopy over all eight forms. The free-numeral gate flags the bare year and odds in every form alike, and in the build those ride slots. The lead wording breaks. 'The last it could check' keeps the hedge's cause, drops its consequence, and uses a verb readers take as 'passed', so binding constraint 1 is not met, and its PAST form has the thinnest margin of any seat's. Width does not force the consequence out. In the clerk's harness, 'That year, never confirmed, has come and gone.' measures 1096.0 px and '...never confirmed, is about now.' 1054.0. Both keep the strict idioms and say 'confirm' in plan tense, and both pass the same gates. That wording carries its own risk: it may read harsher than HEAD's hedge, so a Caddie read should judge it. Whatever words win, the proof must route a real state with a page.route plant, not a text swap, and the council must rule in advance what happens if that state already overflows at HEAD. Measures and lint scripts: C:/Users/brigg/AppData/Local/Temp/claude/s/101087968657/scratchpad/e2red/ (out.json, out2.json, out3.json, lint.mts, lint2.mts).

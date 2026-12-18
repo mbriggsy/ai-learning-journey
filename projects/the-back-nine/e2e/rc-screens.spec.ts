@@ -472,6 +472,107 @@ async function assertOddsMarks(page: Page, label: string): Promise<void> {
 /** Every printed word of the odds chart, read off its SVG. */
 const oddsWords = (page: Page) => page.locator('[data-chart="odds"] svg text').allTextContents()
 
+/** One odds series' drawn bars in grayscale (U10's look, insight 038): its pixels' Rec. 709 luminance inside each bar, the
+ *  outline and the on-track line left out, pooled by the bar's strength (`full`: clears or crowned; `quiet`: below the line
+ *  or dipped, drawn at under full strength). `std`: how far the luminance spreads inside the bars, near 0 for a solid
+ *  fill. `along`/`across`: the mean luminance change between two pixels 2 px apart along the rising diagonal and along the
+ *  falling one; a diagonal hatch changes little along its own lines, so its `across` is several times its `along`, where
+ *  dots change alike both ways. */
+type PatternRead = { readonly series: number; readonly strength: 'full' | 'quiet'; readonly pixels: number; readonly mean: number; readonly std: number; readonly along: number; readonly across: number }
+
+/** Every odds series' bars read in grayscale off a screenshot of the chart, decoded in the page (no image library). */
+async function oddsPatterns(page: Page): Promise<{ readonly reads: readonly PatternRead[]; readonly png: Buffer }> {
+  const chart = page.locator('[data-chart="odds"]')
+  await page.mouse.move(1, 1)
+  const geo = await chart.evaluate((c) => {
+    const box = c.getBoundingClientRect()
+    const line = c.querySelector('.highcharts-plot-line')!.getBoundingClientRect()
+    const bars = [...c.querySelectorAll('.highcharts-series:not(.b9-odds-spacer) .highcharts-point')]
+      .map((el) => {
+        const r = el.getBoundingClientRect()
+        const series = Number(/highcharts-series-(\d+)/.exec(el.closest('.highcharts-series')!.getAttribute('class') ?? '')?.[1] ?? -1)
+        const cls = el.getAttribute('class') ?? ''
+        return { series, strength: /b9-odds-below|b9-odds-dip/.test(cls) ? 'quiet' : 'full', left: r.left - box.left, right: r.right - box.left, top: r.top - box.top, bottom: r.bottom - box.top }
+      })
+      .filter((b) => b.right - b.left > 8 && b.bottom - b.top > 8)
+    return { width: box.width, line: { left: line.left - box.left - 3, right: line.right - box.left + 3 }, bars }
+  })
+  const png = await chart.screenshot({ animations: 'disabled', caret: 'hide' })
+  const reads = await page.evaluate(
+    async ({ b64, g }) => {
+      const img = new Image()
+      img.src = `data:image/png;base64,${b64}`
+      await img.decode()
+      const canvas = document.createElement('canvas')
+      canvas.width = img.naturalWidth
+      canvas.height = img.naturalHeight
+      const ctx = canvas.getContext('2d')!
+      ctx.drawImage(img, 0, 0)
+      const data = ctx.getImageData(0, 0, canvas.width, canvas.height).data
+      const scale = img.naturalWidth / g.width
+      const lin = (v: number) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4)
+      const Y = (x: number, y: number) => {
+        const i = (y * canvas.width + x) * 4
+        return 0.2126 * lin(data[i]!) + 0.7152 * lin(data[i + 1]!) + 0.0722 * lin(data[i + 2]!)
+      }
+      const k = Math.round(2 * scale)
+      const pools = new Map<string, { series: number; strength: string; ys: number[]; along: number[]; across: number[] }>()
+      for (const b of g.bars) {
+        const key = `${b.series}/${b.strength}`
+        const pool = pools.get(key) ?? { series: b.series, strength: b.strength, ys: [], along: [], across: [] }
+        pools.set(key, pool)
+        // 3 px in from every edge, past the heaviest outline (the crown's 2.5 px stroke).
+        const x0 = Math.ceil((b.left + 3) * scale)
+        const x1 = Math.floor((b.right - 3) * scale) - k
+        const y0 = Math.ceil((b.top + 3) * scale) + k
+        const y1 = Math.floor((b.bottom - 3) * scale) - k
+        for (let y = y0; y <= y1; y++)
+          for (let x = x0; x <= x1; x++) {
+            if (x / scale >= g.line.left && x / scale <= g.line.right) continue
+            if ((x + k) / scale >= g.line.left && (x + k) / scale <= g.line.right) continue
+            const here = Y(x, y)
+            pool.ys.push(here)
+            pool.along.push(Math.abs(here - Y(x + k, y - k)))
+            pool.across.push(Math.abs(here - Y(x + k, y + k)))
+          }
+      }
+      const mean = (v: number[]) => v.reduce((a, b) => a + b, 0) / Math.max(1, v.length)
+      return [...pools.values()].map((p) => {
+        const m = mean(p.ys)
+        return { series: p.series, strength: p.strength, pixels: p.ys.length, mean: m, std: Math.sqrt(mean(p.ys.map((y) => (y - m) ** 2))), along: mean(p.along), across: mean(p.across) }
+      })
+    },
+    { b64: png.toString('base64'), g: geo },
+  )
+  return { reads: reads as PatternRead[], png }
+}
+
+/** Where a grayscale look could not tell two of the three series apart, worded so a plant names the pair it trips. Series 0
+ *  is the style's solid curve, 1 the plan without it (the hatch), 2 the essentials (dots).
+ *  - The solid fill against either pattern: by MEAN luminance at each strength (the solid fill is several times darker, at
+ *    least 0.2 apart) and by its flatness (its spread under a third of the pattern's).
+ *  - The hatch against the dots, by the pattern's own STRUCTURE: their means sit close (about 0.78 against 0.9 at full
+ *    strength, closer on a quieter bar), so the mean alone is no proof; the hatch changes several times more across its
+ *    lines than along them, and dots change alike both ways, so the two ratios must stand at least twice apart. */
+function oddsPatternFailures(reads: readonly PatternRead[]): string[] {
+  const out: string[] = []
+  const at = (series: number, strength: 'full' | 'quiet') => reads.find((r) => r.series === series && r.strength === strength)
+  for (const strength of ['full', 'quiet'] as const) {
+    const [solid, hatch, dots] = [0, 1, 2].map((n) => at(n, strength))
+    if (solid === undefined || hatch === undefined || dots === undefined) {
+      out.push(`missing: no ${strength} bars read for every series`)
+      continue
+    }
+    for (const [name, p] of [['the hatch', hatch], ['the dots', dots]] as const) {
+      if (Math.abs(p.mean - solid.mean) < 0.2) out.push(`alike: the solid fill and ${name} (${strength}) by mean luminance, ${solid.mean.toFixed(3)} against ${p.mean.toFixed(3)}`)
+      if (solid.std * 3 > p.std) out.push(`alike: the solid fill and ${name} (${strength}) by texture, spread ${solid.std.toFixed(3)} against ${p.std.toFixed(3)}`)
+    }
+    const ratio = (p: PatternRead) => p.across / Math.max(1e-6, p.along)
+    if (ratio(hatch) < 2 * ratio(dots)) out.push(`alike: the hatch and the dots (${strength}) by structure, across/along ${ratio(hatch).toFixed(2)} against ${ratio(dots).toFixed(2)}`)
+  }
+  return out
+}
+
 test.describe(`RC4 · the home and Probability at his window (${REAL.width}×${REAL.height} @ ${REAL_DPR}dpr, compact mode)`, () => {
   test.use({ viewport: REAL, deviceScaleFactor: REAL_DPR })
 
@@ -10284,7 +10385,7 @@ test.describe(`Gap 9's U9 · R23's line at his window (${REAL.width}×${REAL.hei
     await expect(bar('compared'), 'your plan now holds the pick').toHaveText(picked!, { timeout: FINAL_TIER_MS })
   })
 
-  test('?seed=dateguardrails: Snapshot’s ring reads the date with the rule, its price over the ring, and its dials the style’s own rows at 2033 with no line on the page’s figures (S13); Odds by stop year marks the date as entered and says each bar is without the rule; Blueprint → Goals’ stop tile carries the style’s date, its odds and its price, and no line', async ({ page }) => {
+  test('?seed=dateguardrails: Snapshot’s ring reads the date with the rule, its price over the ring, and its dials the style’s own rows at 2033 with no line on the page’s figures (S13); Odds by stop year marks the style’s date as yours and the date as entered on the plan without it; Blueprint → Goals’ stop tile carries the style’s date, its odds and its price, and no line', async ({ page }) => {
     test.setTimeout(FINAL_TIER_MS + 150_000)
     await gotoSeedFinal(page, 'dateguardrails')
     // S13: the dials read the style's own rows, so no line says the page's other figures are without it.
@@ -10305,11 +10406,12 @@ test.describe(`Gap 9's U9 · R23's line at his window (${REAL.width}×${REAL.hei
     await assertOneVisibleCaveat(page, REAL.height)
     await toProbability(page, 'dateguardrails')
     await openOdds(page)
-    // Its essentials have their own date, so the chart draws both series and the note says what is true of either.
-    await assertRuleLineShown(page, page.locator('main.result').getByText(slots.probabilityRuleOddsNote(copy.spendStyleGuardrails, true), { exact: true }), 'dateguardrails odds notes')
+    // U10: the style's own curve leads, its date yours; the plan without it marks the date as entered; the essentials have
+    // their own date, so all three series are drawn and the note names each pattern and which bars are without the style.
+    await assertRuleLineShown(page, page.locator('main.result').getByText(slots.styledOddsNote(copy.spendStyleGuardrails, true), { exact: true }), 'dateguardrails odds notes')
     const printed = (await page.locator('[data-chart="odds"] .highcharts-data-label').allTextContents()).map((t) => t.trim())
-    expect(printed.filter((t) => t.startsWith(copy.ladderCrownEntered)), 'the marked year is the date as entered, whole').toEqual([`${copy.ladderCrownEntered} · 9 of 10`])
-    expect(printed.join(' '), 'and never yours').not.toContain(copy.ladderCrownLabel)
+    expect(printed.filter((t) => t.startsWith(copy.ladderCrownEntered)), 'the plan without the style marks the date as entered, whole').toEqual([`${copy.ladderCrownEntered} · 9 of 10`])
+    expect(printed.filter((t) => t.startsWith(copy.ladderCrownLabel)), 'one year is yours, the style’s').toEqual([`${copy.ladderCrownLabel} · 9 of 10`])
     // Blueprint → Goals: the stop tiles at 2033 print the composer's lead with the style's odds after its name (S7), the
     // first its price in regular weight, and no line says the page is without the style (S13).
     await page.evaluate(() => (window.location.hash = '#/profile/blueprint'))
@@ -10325,6 +10427,119 @@ test.describe(`Gap 9's U9 · R23's line at his window (${REAL.width}×${REAL.hei
     )
     expect(await price.evaluate((e) => getComputedStyle(e).fontWeight), 'regular weight').toBe('400')
     await expect(page.locator('[data-bp-note]').filter({ hasText: 'Every figure on this page' })).toHaveCount(0)
+  })
+})
+
+// ── U10 · both curves on Odds by stop year (the headline plan's U10; council B's Q5, S25) ──────────────────────────────
+// On `dateguardrails` (Guardrails dated 2033, without it 2035, the essentials alone 2028): the style's curve leads, solid,
+// "Your date" on 2033 alone; the plan without it hatched with "Date as entered" on 2035; the essentials dotted. Every word
+// and mark audited at his window and on the phone with all three series; each of the style's bars says its own year and,
+// the date's own, the price printed under the lead; the tooltip wraps inside the chart. And the grayscale look, measured:
+// the three patterns told apart in luminance alone (`oddsPatternFailures`), planted once with two patterns made the same.
+const U10_LEGEND = [slots.oddsSeriesWith(copy.spendStyleGuardrails), slots.oddsSeriesWithout(copy.spendStyleGuardrails), copy.oddsSeriesFloorAlone]
+
+/** The odds chart's tooltip inside the chart's width. Highcharts sets a box that meets the chart's edge 2 px past it, its own
+ *  1 px stroke and the callout's pixel (measured on the phone: the box 254 px wide at 72 of a 324 px chart), so that much is
+ *  allowed; the defect this guards ran 23 px past on the phone and 360 px at his window, its words cut by the chart. */
+async function assertTipInside(page: Page): Promise<void> {
+  const [t, c] = await Promise.all([page.locator('[data-chart="odds"] .highcharts-tooltip').boundingBox(), page.locator('[data-chart="odds"] .highcharts-container').boundingBox()])
+  expect(t!.x >= c!.x - 3 && t!.x + t!.width <= c!.x + c!.width + 3, `the tooltip inside the chart: ${JSON.stringify([t, c])}`).toBe(true)
+}
+
+/** The style's bars' spoken words, top to bottom (series 0, the solid one). */
+const styleBarWords = (page: Page) => page.locator('[data-chart="odds"] .highcharts-series-0 .highcharts-point').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label') ?? ''))
+
+test.describe(`U10 · both curves on Odds by stop year at his window (${REAL.width}×${REAL.height} @ ${REAL_DPR}dpr)`, () => {
+  test.use({ viewport: REAL, deviceScaleFactor: REAL_DPR })
+
+  test('?seed=dateguardrails: three series, each named; one bar says “Your date”, at 2033; every word and mark audited; each of the style’s bars says its year, the date’s own the price under the lead; the tooltip wraps inside the chart', async ({ page }) => {
+    test.setTimeout(STYLED_DATE_FINAL_MS + 120_000)
+    await enterStyledDateProbability(page, 'dateguardrails')
+    const leadPrice = (await page.locator('[data-intro-price] > span:not([aria-hidden="true"])').first().innerText()).trim()
+    await openOdds(page)
+    await expect(page.locator('[data-chart="odds"] .highcharts-legend-item text')).toHaveText(U10_LEGEND)
+    await expect(page.locator('[data-chart="odds"] .highcharts-legend-navigation:visible'), 'the legend is never paged').toHaveCount(0)
+    const printed = (await page.locator('[data-chart="odds"] .highcharts-data-label').allTextContents()).map((t) => t.trim())
+    expect(printed.filter((t) => t.startsWith(copy.ladderCrownLabel)), 'one year is yours').toEqual([`${copy.ladderCrownLabel} · 9 of 10`])
+    expect(printed.filter((t) => t.startsWith(copy.ladderCrownEntered)), 'one is the date as entered').toEqual([`${copy.ladderCrownEntered} · 9 of 10`])
+    expect(printed.join(' '), 'never "10 of 10"').not.toContain('10 of 10')
+    await expect(page.locator('[data-chart="odds"] .b9-odds-crown'), 'two crowned bars, each outlined').toHaveCount(2)
+    await expect(page.locator('[data-odds-price]'), 'the lead gives the date, so no price over the plot').toHaveCount(0)
+    const floor = await hcFloorPx(page)
+    assertHcText(await hcAudit(page, '[data-chart="odds"]', '[data-odds-chart]'), floor, { texts: [copy.ladderBarLabel, ...U10_LEGEND, `${copy.ladderCrownLabel} · 9 of 10`, `${copy.ladderCrownEntered} · 9 of 10`], counts: { 'data-label': 33, 'axis-label': 15, 'legend-item': 3 } }, 'dateguardrails REAL odds')
+    await assertOddsMarks(page, 'dateguardrails REAL odds')
+    // Each of the style's bars says its own year with the style; the date's own repeats the price under the lead, and no
+    // other year's bar carries that price.
+    const words = await styleBarWords(page)
+    expect(words.map((w) => /Stopping in (\d{4}) with Guardrails: /.exec(w)?.[1])).toEqual(Array.from({ length: 11 }, (_, i) => `${2026 + i}`))
+    const price = leadPrice.split(' Stopping in ')[0]!
+    expect(price, '[test setup] the lead’s price').toMatch(/^The cost is less spending: /)
+    expect(words.filter((w) => w.includes(price)).map((w) => /Stopping in (\d{4})/.exec(w)?.[1]), 'the headline’s price on its own year alone').toEqual(['2033'])
+    expect(words.find((w) => w.includes('Stopping in 2033'))).toContain('your date')
+    // The tooltip of the date's own bar: its words whole, wrapped inside the chart.
+    const crown = page.locator('[data-chart="odds"] .highcharts-series-0 .b9-odds-crown')
+    await crown.scrollIntoViewIfNeeded()
+    await crown.hover()
+    const tip = page.locator('[data-chart="odds"] .highcharts-tooltip')
+    await expect(tip).toBeVisible()
+    // Its lines break at spaces, which the drawn text drops (Highcharts puts a zero-width space on each line): compare
+    // with no spaces at all.
+    const bare = (x: string) => x.replace(/[\s\u200b]+/g, '')
+    expect(bare((await tip.textContent()) ?? ''), 'the tooltip carries the date’s price').toContain(bare(price))
+    expect((await tip.locator('tspan').count()) > 1, 'the tooltip’s words break onto lines').toBe(true)
+    await assertTipInside(page)
+    await page.mouse.move(1, 1)
+  })
+
+  // A new kind of check, so it is planted once: the essentials' bars filled with the hatch must go red on the hatch-and-dots
+  // pair, and the picture put back must read byte for byte as before.
+  test('?seed=dateguardrails: in grayscale the three patterns read apart, measured off the drawn pixels; planted with two patterns made the same, the look goes red', async ({ page }) => {
+    test.setTimeout(STYLED_DATE_FINAL_MS + 120_000)
+    await enterStyledDateProbability(page, 'dateguardrails')
+    await openOdds(page)
+    const clean = await oddsPatterns(page)
+    console.log(`[u10-gray] ${JSON.stringify(clean.reads.map((r) => ({ ...r, mean: +r.mean.toFixed(3), std: +r.std.toFixed(3), along: +r.along.toFixed(4), across: +r.across.toFixed(4) })))}`)
+    expect(clean.reads.filter((r) => r.pixels > 500).length, 'every series read at both strengths').toBe(6)
+    expect(oddsPatternFailures(clean.reads), 'the three patterns in grayscale').toEqual([])
+    const plant = (on: boolean) =>
+      page.locator('[data-chart="odds"] .highcharts-series-2 .highcharts-point').evaluateAll((els, put) => {
+        for (const e of els) {
+          if (put) (e as SVGElement).style.setProperty('fill', 'url(#b9-hatch)')
+          else (e as SVGElement).style.removeProperty('fill')
+        }
+      }, on)
+    await plant(true)
+    const planted = oddsPatternFailures((await oddsPatterns(page)).reads)
+    expect(planted.some((f) => f.startsWith('alike: the hatch and the dots')), `the plant is caught: ${JSON.stringify(planted)}`).toBe(true)
+    await plant(false)
+    const back = await oddsPatterns(page)
+    expect(back.png.equals(clean.png), 'the picture put back is the same, byte for byte').toBe(true)
+  })
+})
+
+test.describe(`U10 · both curves on Odds by stop year on the phone (${PHONE.width}×${PHONE.height} @ ${PHONE_DPR}dpr)`, () => {
+  test.use({ viewport: PHONE, deviceScaleFactor: PHONE_DPR, isMobile: true, hasTouch: true })
+
+  test('?seed=dateguardrails: every word and mark of the three series whole, one bar says “Your date”, the legend unpaged, nothing sideways; a tapped bar’s words wrap inside the chart', async ({ page }) => {
+    test.setTimeout(STYLED_DATE_FINAL_MS + 120_000)
+    await enterStyledDateProbability(page, 'dateguardrails')
+    await openOdds(page)
+    await noSidewaysScroll(page, 'dateguardrails PHONE odds')
+    await expect(page.locator('[data-chart="odds"] .highcharts-legend-item text')).toHaveText(U10_LEGEND)
+    await expect(page.locator('[data-chart="odds"] .highcharts-legend-navigation:visible'), 'the legend is never paged').toHaveCount(0)
+    const printed = (await page.locator('[data-chart="odds"] .highcharts-data-label').allTextContents()).map((t) => t.trim())
+    expect(printed.filter((t) => t.startsWith(copy.ladderCrownLabel)), 'one year is yours').toHaveLength(1)
+    const floor = await hcFloorPx(page)
+    const failures = hcTextFailures(await hcAudit(page, '[data-chart="odds"]', '[data-odds-chart]'), floor, { texts: [copy.ladderBarLabel, ...U10_LEGEND], counts: { 'data-label': 33, 'legend-item': 3 } })
+    expect(failures, 'dateguardrails PHONE odds: the chart’s text').toEqual([])
+    await assertOddsMarks(page, 'dateguardrails PHONE odds')
+    const crown = page.locator('[data-chart="odds"] .highcharts-series-0 .b9-odds-crown')
+    await crown.scrollIntoViewIfNeeded()
+    await crown.tap()
+    const tip = page.locator('[data-chart="odds"] .highcharts-tooltip')
+    await expect(tip).toBeVisible()
+    await expect(tip).toContainText('your date')
+    await assertTipInside(page)
   })
 })
 

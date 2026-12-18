@@ -200,6 +200,12 @@ export function stylePrice(p: PricedReading, draft: PricedDraft, seat: PriceSeat
   return priceText(p, draft, seat, 'own', base)
 }
 
+/** The same price named by its stop year ("Stopping in 2036 comes with less spending: …", S8's form), or null where none is
+ *  owed: for a seat that shows many stop years, where the year is what tells the reader which one it costs. */
+export function stopYearPrice(p: PricedReading, draft: PricedDraft, year: number, seat: PriceSeat): string | null {
+  return priceOwed(p) ? slots.styledEarlierPrice(year, stylePriceForm(p.facts, draft, seat), seat) : null
+}
+
 /** The widest a style's price can print on a plan, for a seat that holds it hidden (a half's row, before its run lands).
  *  `state`: the widest of any state, or of the one where the 1-in-10 future never goes below the plan. */
 export function stylePriceReserve(style: SpendingStyleKind, draft: PricedDraft, seat: PriceSeat, base: PriceBase = 'plan', state: 'any' | 'never-below' = 'any'): string {

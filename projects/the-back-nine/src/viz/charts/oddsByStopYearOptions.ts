@@ -13,16 +13,23 @@
  * rows grow to hold the tallest stack; on a wide one they print on one line. Every size is in root-font units
  * (`remPx`), so a reader who raises their browser font gets taller rows and a wider label column, never clipped words.
  *
- * THE FOUR HONESTY RULES (each an acceptance check in the e2e arms):
+ * THE SERIES: the plan's own curve, and beside it, on a split household, the essentials'. Where your plan's answer reads its
+ * spending style while someone works, the style's own curve leads (`style`), the plan without it follows (`hero`), then
+ * the essentials (`floor`). Each wears its own pattern (`OddsSeries.pattern`): solid, the compared plan's diagonal hatch,
+ * dots. All three are the one series blue, so a reader tells them apart by the pattern, never by a colour, and each is
+ * named in the legend.
+ *
+ * THE FOUR HONESTY RULES (each an acceptance check in the e2e arms), on every series:
  * - the on-track line is drawn at `barRung` (the curve's own `BAR_RUNG`, 8.5, the true midpoint between the highest
  *   failing count 8 and the lowest clearing count 9), so clearing reads by POSITION, never by hue;
  * - a dipped year (`isDip`) wears its worded mark in its printed label and a quieter, outlined bar;
  * - a year at the ceiling prints the composer's ceiling words ("better than 9 in 10"), never "10 of 10";
- * - the crown's word sits on the crowned durable year (`isCrown`), never on the longest bar, and its bar carries a
- *   heavy outline as the second cue.
+ * - a crowned year's word sits on the curve's durable year (`isCrown`), never on the longest bar, and its bar carries a
+ *   heavy outline as the second cue. On a plan read with its style the outlines of the crown and the dip win over a
+ *   pattern's own (`ODDS_CLASSES.styled`, `chartTheme.css`).
  * The count axis runs linear from 0 with ticks below the ceiling only (no "10 of 10" tick: the headroom past 10 is the
- * "never certain" signal, as on the old ladder). Colour is never the only signal: the essentials track is hatched and
- * named in the legend, every bar's count is printed, the crown is worded.
+ * "never certain" signal, as on the old ladder). Colour is never the only signal: each series' pattern and its name in
+ * the legend, every bar's count printed, the crown worded.
  */
 import type { Options, PointOptionsObject, SeriesColumnOptions } from 'highcharts/highcharts.src'
 import { chartWordsOptions, type ChartWords } from './chartA11y'
@@ -45,11 +52,17 @@ export interface OddsColumn {
   readonly clears: boolean
 }
 
+/** How a series' bars are filled: `solid` (the plan's own curve, or the style's where the answer reads it); `hatch`, the
+ *  compared plan's diagonal hatch (the essentials beside the plan; the plan without its style beside the style's curve);
+ *  `dots` (the essentials beside both). */
+export type OddsPattern = 'solid' | 'hatch' | 'dots'
+
 export interface OddsSeries {
-  readonly id: 'hero' | 'floor'
+  /** `style`: the style's own curve; `hero`: the plan's curve (without its style, where the style's is drawn too); `floor`:
+   *  the essentials'. */
+  readonly id: 'style' | 'hero' | 'floor'
   readonly name: string
-  /** The essentials track: hatched, so it reads apart from the full-spending track without its colour. */
-  readonly hatched: boolean
+  readonly pattern: OddsPattern
   readonly columns: readonly OddsColumn[]
 }
 
@@ -86,8 +99,14 @@ export const ODDS_CLASSES = {
   below: 'b9-odds-below',
   clears: 'b9-odds-clears',
   hatch: 'b9-hatch',
+  dots: 'b9-dots',
   spacer: 'b9-odds-spacer',
+  /** On the chart's container where the style's curve is drawn: the crown's and the dip's outlines win over a pattern's. */
+  styled: 'b9-odds-styled',
 } as const
+
+/** A series' class: its pattern's, none for a solid fill. */
+const patternClass = (p: OddsPattern): string | undefined => (p === 'hatch' ? ODDS_CLASSES.hatch : p === 'dots' ? ODDS_CLASSES.dots : undefined)
 
 /** The count ticks: below the ceiling only, so no tick can read as certainty. A narrow chart's plot holds two (four
  *  tilted their words to fit). */
@@ -112,6 +131,26 @@ const CHROME_WIDE_REM = 7
 const CHROME_NARROW_REM = 9.5
 const GROUP_PADDING = { wide: 0.14, narrow: 0.08 } as const
 const POINT_PADDING = 0.06
+/** A legend key's size where the style's curve is drawn: wide enough to show each pattern's run (three diagonals, three
+ *  dots across), as tall as a label line's type. */
+const LEGEND_KEY_REM = { width: 1.75, height: 0.875 } as const
+
+/** The longest line, in characters, of a styled chart's tooltip: about 28 rem of the label face on a wide chart, about 17
+ *  on a narrow one (the phone's chart is about 20 rem wide). A reader's larger font past that is wrapped again by
+ *  Highcharts at the chart's own width. */
+const TOOLTIP_LINE_CHARS = { wide: 64, narrow: 38 } as const
+
+/** A tooltip's words broken into lines at spaces, none past `chars` unless one word is. The words are the composer's own,
+ *  which hold no markup. */
+function tooltipLines(words: string, chars: number): string {
+  const lines: string[] = []
+  for (const word of words.split(' ')) {
+    const last = lines.at(-1)
+    if (last !== undefined && last.length + 1 + word.length <= chars) lines[lines.length - 1] = `${last} ${word}`
+    else lines.push(word)
+  }
+  return lines.join('<br>')
+}
 
 /** A bar's state class: crown, then dip, then clears or below (the old ladder's emphasis order). */
 export function columnClass(c: Pick<OddsColumn, 'isCrown' | 'isDip' | 'clears'>): string {
@@ -138,6 +177,7 @@ export function oddsChartHeight(series: readonly OddsSeries[], years: number, re
 export function oddsByStopYearOptions({ series, barRung, labels, remPx, narrow }: OddsChartInput): Options {
   const years = [...new Set(series.flatMap((s) => s.columns.map((c) => c.year)))].sort((a, b) => a - b)
   const spoken = chartWordsOptions({ ...labels.words, description: labels.description })
+  const styled = series.some((s) => s.id === 'style')
   const describeOf = (point: { options?: { custom?: unknown } }): string => {
     const custom = point.options?.custom as { describe?: string } | undefined
     return custom?.describe ?? ''
@@ -149,7 +189,7 @@ export function oddsByStopYearOptions({ series, barRung, labels, remPx, narrow }
       name: s.name,
       stack: s.id,
       colorIndex: 0,
-      className: s.hatched ? ODDS_CLASSES.hatch : undefined,
+      className: patternClass(s.pattern),
       // No entrance growth (`balanceBarOptions.ts` has the measured reason: a re-render mid-growth left bars flat).
       animation: false,
       index: i,
@@ -197,6 +237,7 @@ export function oddsByStopYearOptions({ series, barRung, labels, remPx, narrow }
     chart: {
       type: 'column',
       inverted: true,
+      ...(styled ? { className: ODDS_CLASSES.styled } : {}),
       height: oddsChartHeight(series, years.length, remPx, narrow),
       marginRight: Math.round(remPx * (narrow ? GUTTER_NARROW_REM : labels.wideCrown ? GUTTER_WIDE_REM.wideCrown : GUTTER_WIDE_REM.plain)),
       // Room above the plot for the on-track line's word.
@@ -208,12 +249,23 @@ export function oddsByStopYearOptions({ series, barRung, labels, remPx, narrow }
       ...spoken.accessibility,
       point: { descriptionFormatter: (point) => describeOf(point) },
     },
-    legend: { enabled: series.length > 1, align: 'center', verticalAlign: 'bottom' },
+    legend: {
+      enabled: series.length > 1,
+      align: 'center',
+      verticalAlign: 'bottom',
+      // Where the style's curve is drawn the legend tells three patterns apart, so each key is a wide bar: the default round
+      // key showed two dots of the essentials' pattern and read as a face. Sized in rem, as every size here is.
+      ...(styled ? { squareSymbol: false, symbolWidth: Math.round(remPx * LEGEND_KEY_REM.width), symbolHeight: Math.round(remPx * LEGEND_KEY_REM.height), symbolRadius: 2 } : {}),
+    },
     tooltip: {
       formatter: function () {
         const ctx = this as unknown as { readonly point?: { readonly options?: { readonly custom?: unknown } } }
         const d = ctx.point === undefined ? '' : describeOf(ctx.point)
-        return d === '' ? false : d
+        if (d === '') return false
+        // A bar of the style's chart says its price too, two or three sentences, broken into lines of its own. In styled
+        // mode the box is otherwise as wide as the chart, and Highcharts placed it with its far end past the chart's edge,
+        // where the SVG cuts it (measured: at his window by 360 px, on the phone by 23 px).
+        return styled ? tooltipLines(d, narrow ? TOOLTIP_LINE_CHARS.narrow : TOOLTIP_LINE_CHARS.wide) : d
       },
     },
     xAxis: {

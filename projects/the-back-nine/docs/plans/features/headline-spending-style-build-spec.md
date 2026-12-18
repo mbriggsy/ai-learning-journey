@@ -611,6 +611,17 @@ Every screen unit loads `back-nine-design`; U10 also loads `dataviz`. Each unit 
   - No style: the chart's options are unchanged.
 - **Verification:** the page scrolls as today's two-series chart does, so height is not a fail. It fails if the text or marks audit reds at his window or on the phone, or if a grayscale look cannot tell the three patterns apart. Then ship the as-entered bars alone with no mark for the style, which U8 already left true, and file the second curve.
 
+**As built (b9-124).** Built whole; the fallback was not needed. Where the answer reads the style while someone works, the style's curve leads in solid bars with "Your date" on the headline year alone, the curve without it is hatched with "Date as entered", and the essentials are dotted; everything else draws as before. The chart's options and words for 104 unstyled and unread plan variants are byte-equal to HEAD's; 284 states of six plans with no style or all retired read word for word and picture for picture as before, and `budgetguardrails` 43 of 43. Every sentence before and after, the measurement and the frames are in `b9-124-u10\report.txt` in the session folders; the words it had to settle are in the ruling, after U9's.
+
+- **One colour, three patterns:** all three series wear the one series blue, so the pattern and the legend's words tell them apart. Measured on the drawn pixels in grayscale: solid against either pattern by mean luminance and flatness, hatch against dots by the direction of their lines (104 against 1.0). A permanent arm plants the dots as hatch and reds.
+- **Each ruled bar's own year:** `headlineReadingFor` carries the style's whole curve with each year's facts (`curve`), and each style bar speaks S25's words with that year's own price through S1's gate per bar. The headline year's bar repeats the price under the lead word for word. A plant handing every bar the headline's facts redded 23 tests.
+- **The price above the plot** prints only where the lead carries none (no date with the style), named by its year.
+- **Tooltips break into lines** (64 characters at his window, 38 on a narrow chart): in styled mode the box is as wide as the chart, and the long words ran 360 px past its edge. `docs/landmines.md` holds it.
+- **A reading with any year lacking its facts is unread,** as the headline year's already was; the date search pushes every year with its facts or voids the whole outcome, so no real answer moves.
+- **Frames:** the chart grows from 919 to 1322 px at his window and from 1451 to 2101 on the phone, and the page scrolls as before. The text and marks audits pass at both sizes with all three series.
+- **For U11's cold read:** whether the note naming the patterns reads as one line too many beside the legend; the price over the plot names no style (the lead above it does); a style bar's tooltip runs about 4 lines at his window and 7 on the phone; bars below the line carry a price where S1 asks; "Odds on the essentials alone" for the old "Odds on just the essentials".
+- **Not looked at in a browser:** a reader's 20 px font, an aged or provisional styled chart, Floor and Ceiling's own dips, motion on.
+
 ### U11. The cold read, the docs and the register
 
 - **Goal:** readers who know nothing of the build answer the ruling's questions right, and every document says what the app does.

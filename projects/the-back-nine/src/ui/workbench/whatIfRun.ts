@@ -71,6 +71,7 @@ import {
   type DateOffsetReading,
   type DateRuleOutcome,
   type DateSearchOutcome,
+  type DateTrackOutcome,
   type Headline,
   type LedgerYearRow,
   type SimulationParams,
@@ -390,6 +391,9 @@ export interface RuledPair {
   readonly facts: SpendingRuleFacts
 }
 
+/** A stop year read both ways, with its offset from the plan's first year. */
+export type StopYearPair = RuledPair & { readonly offsetYears: number }
+
 /** The earlier stop years that clear with the style, before its date, or anywhere in the window where it has none (the
  *  headline rulings' S8). Every year is an offset from the plan's first. */
 export interface EarlierStopYears {
@@ -398,7 +402,7 @@ export interface EarlierStopYears {
   /** The years after the first of them, and before the date (or through the window's last year), that don't. */
   readonly miss: readonly number[]
   /** The first year that clears, read both ways: the price S8 prints is this year's. */
-  readonly first: RuledPair & { readonly offsetYears: number }
+  readonly first: StopYearPair
   /** The cause may be said: the style's date is later or not found, and more of the futures only the style loses had spent
    *  above the plan at the first year that misses than at the year before it (the engine's `lostFuturesAbovePlan`). Where
    *  the date is as soon or sooner another cause can be the one at work (health costs before Medicare, on `dip`). */
@@ -437,6 +441,12 @@ export type HeadlineReading =
       readonly earlier: EarlierStopYears | null
       /** The only date as entered is the essentials' own, which the lead then names after the style's. */
       readonly essentials: DateSplit | null
+      /** The style's own curve over the window as the engine decided it (its date, the years that clear and then don't),
+       *  which Odds by stop year draws. */
+      readonly track: DateTrackOutcome
+      /** Every stop year of that curve read both ways on the same futures, with that year's own facts, in offset order: each
+       *  of its bars' count, and its price (never the headline year's on another year's bar). */
+      readonly curve: readonly StopYearPair[]
     } & RuledPair)
 
 type ReadCount = NonNullable<ReturnType<typeof readingCount>>
@@ -514,9 +524,27 @@ export function headlineReadingFor(answer: ModelAnswer): HeadlineReading | null 
   const state = workingState(datedOffset(rule.track), enteredOffset)
   const pair = pairAt(outcome, rule, stop.offsetYears)
   const earlier = earlierStopYears(outcome, rule, state)
+  const curve = rule.track.curve.map((r) => {
+    const at = pairAt(outcome, rule, r.offsetYears)
+    return at === null ? null : { ...at, offsetYears: r.offsetYears }
+  })
   // The engine publishes one candidate's facts per offset; a reading without its own facts is not read.
-  if (pair === null || earlier === 'unread') return unread('failed')
-  return { kind: 'working', state, style, draft, stop, edge: rule.track.kind === 'window-edge-unconfirmed', enteredOffset, windowYears: outcome.windowTopYears, earlier, essentials, ...pair }
+  if (pair === null || earlier === 'unread' || !curve.every((y) => y !== null)) return unread('failed')
+  return {
+    kind: 'working',
+    state,
+    style,
+    draft,
+    stop,
+    edge: rule.track.kind === 'window-edge-unconfirmed',
+    enteredOffset,
+    windowYears: outcome.windowTopYears,
+    earlier,
+    essentials,
+    track: rule.track,
+    curve,
+    ...pair,
+  }
 }
 
 /**

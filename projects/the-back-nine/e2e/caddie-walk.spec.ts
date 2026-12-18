@@ -1388,8 +1388,9 @@ async function walkSpendingRule(page: Page, outDir: string, key: string, w: Spen
   }
 
   if (w.odds === true) {
-    // A plan with a budget draws the essentials' odds beside the full spending's, so its note says only what both are.
-    const oddsNote = slots.probabilityRuleOddsNote(ruleName, (DEV_SEEDS as unknown as Record<string, { budget?: unknown } | undefined>)[key]?.budget !== undefined)
+    // Every walk that opens this chart is still working with its style read, so the style's own curve is drawn beside the
+    // plan without it (U10), and a plan with a budget draws the essentials' odds too: the note names each pattern.
+    const oddsNote = slots.styledOddsNote(ruleName, (DEV_SEEDS as unknown as Record<string, { budget?: unknown } | undefined>)[key]?.budget !== undefined)
     const pickChart = async (from: string, to: string) => {
       await page.locator('main.result').getByRole('button', { name: from }).click()
       await page.getByRole('menuitemradio', { name: to }).click({ timeout: 15_000 })
@@ -1401,7 +1402,7 @@ async function walkSpendingRule(page: Page, outDir: string, key: string, w: Spen
       await page.waitForTimeout(800)
     }
     await pickChart(copy.probabilityChartRings, copy.probabilityChartOdds)
-    await captureProved(page, path.join(outDir, '11-probability-odds'), 'Odds by stop year, its notes saying each bar is without the rule (U9)', [oddsNote])
+    await captureProved(page, path.join(outDir, '11-probability-odds'), 'Odds by stop year: the style’s own curve solid, the plan without it hatched, the essentials dotted, each named in the note (U10)', [oddsNote])
     if (w.seam === true && !phone) {
       await page.setViewportSize(SEAM_1088)
       await page.waitForTimeout(800)

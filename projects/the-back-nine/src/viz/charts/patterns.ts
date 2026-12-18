@@ -8,7 +8,9 @@
  * each KIND's ink from its own variable (`--b9-ink-hatch`, `--b9-ink-dots`, `--b9-ink-lines`, `--b9-ink-cross`, `--b9-ink-vlines`, `--b9-ink-zigzag`, falling
  * back to `--b9-pattern-ink`), which a chart sets on its container to the patterned series' own colour, so two patterned
  * series in one chart keep their colour difference (RC3); the ground from the chart surface. Highcharts' AST allows no `patternTransform`, so the diagonals are drawn as diagonal paths in the tile.
- * Kinds and uses (ref 3.2): `b9-hatch` (diagonal) the compared plan's bars and pre-tax; `b9-dots` Roth; `b9-lines`
+ * Kinds and uses (ref 3.2): `b9-hatch` (diagonal) the compared plan's bars and pre-tax, and on Odds by stop year the
+ * essentials (or, beside a spending style's own curve, the plan without it); `b9-dots` Roth, and the essentials on Odds
+ * by stop year beside a spending style's curve (U10); `b9-lines`
  * (horizontal) HSA; `b9-cross` a shortfall, the money-ran-out band and the stress test's Combined bar; `b9-vlines`
  * (vertical) other income beside Social Security (RC17); `b9-zigzag` the inherited IRA, wherever it is drawn (U13: never
  * `b9-hatch`, which pre-tax wears beside it; its rows climb and fall so they never read as a diagonal hatch, a cross or a

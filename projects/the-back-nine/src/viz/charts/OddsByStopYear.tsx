@@ -2,7 +2,8 @@
  * src/viz/charts/OddsByStopYear.tsx: the "Odds by stop year" chart (plan docs/plans/6-rightcapital-ui-plan.md, RC4,
  * critique 3): `oddsByStopYearOptions.ts`'s options through the one `Chart`. Its rows and its labels' column are sized
  * in the reader's root font, and its labels stack onto lines when its own box is narrow; both are read here (the
- * options builder stays pure). The chart waits for its first measurement, so it never draws at one size, then another.
+ * options builder stays pure). The chart waits for its first measurement, so it never draws at one size, then another,
+ * and a new set of series builds a new chart.
  */
 import { useLayoutEffect, useRef, useState } from 'react'
 import type { Options } from 'highcharts/highcharts.src'
@@ -38,5 +39,9 @@ export function OddsByStopYear(props: Omit<OddsChartInput, 'remPx' | 'narrow'>) 
   if (held.current === null || held.current.key !== key || held.current.labels !== props.labels) {
     held.current = { key, labels: props.labels, options: oddsByStopYearOptions({ ...props, remPx, narrow }) }
   }
-  return <div ref={box}>{width === null ? null : <Chart options={held.current.options} chartId="odds" className="b9-odds" />}</div>
+  // A new set of series (the style's own curve arriving or leaving, the essentials' track) builds a new chart: its container
+  // class and its legend's keys are the chart's own options, and an update in place is not trusted to carry them (insight
+  // 169: rebuild a Highcharts chart when its shape changes).
+  const shape = props.series.map((s) => s.id).join(' ')
+  return <div ref={box}>{width === null ? null : <Chart key={shape} options={held.current.options} chartId="odds" className="b9-odds" />}</div>
 }

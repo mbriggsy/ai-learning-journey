@@ -1435,6 +1435,11 @@ chair; chair from a digest script, never the raw result, and expect the window t
 
 ## Probes and measurement
 
+- **(b9-124, 12-17) Node's `fetch` refuses port 4190, the fit harness's port**: it is on the fetch standard's list of
+  blocked ports, so a probe that fetches the fit server's pages from Node fails before any request leaves. Use
+  `node:http` there, or a browser page. And a Highcharts text compare must strip U+200B: Highcharts puts one in each
+  `tspan` it draws, so a word read off the SVG never equals the copy's string until it is removed.
+
 - **(b9-90, 12-12) The ruled seat's plants run in a fixed order, and `ruled.mjs` holds it** (`b9-90-u7-ruled\`, in the record folder TODO's item 1 names; it imports b9-89's `lib.mjs`, `plant.mjs` and `words.mjs` from `b9-89-u7-seat\`). The caveat is moved into the key-metric column BEFORE `applyPlant`, so the bars' caption is re-seated with the caveat in its column; the facts block is appended AFTER it, so that arithmetic never sees the facts (the ruling); and the restore runs `restorePlant` first, then puts the caveat back, since the caveat's wrapper is not a plant node and a plant removal must never take the real caveat with it. The dev server is b9-89's `serve.mjs` on port 5197: start it tracked, and end it by its printed PID when done (a stopped shell can leave the server holding the port).
 - **(b9-85, 12-11) T-L's trace is four modes of `scripts/measure-spending-rule.ts`, and one chain runs them** (`b9-85-tl\all.sh <label>`, in the record folder TODO's item 1 names): `--tl-plant-spec` prints the hook (two anchors in `rulePassNet`, the same text in the tree and in the frozen copy of the rule as built), `--tl-lists` builds the population with controls from the saved readings, `--u4 --tl-spec` dumps each listed future run alone, `--tl-print` prints the proofs, kinds and replays. A one-future run takes about a millisecond (2,116 runs in 2 seconds a tree), so nothing here needs a background job; the minutes of a `--u4` walk are its own replay, not the engine. The chain copies today's script over the frozen copy's, since one writer must make both dumps: today's script loads there because its engine imports all exist at `cd7cc91f7`, and a later import that does not will fail at load, loudly. A write of the multiplier lands at a year's open (`[future, year, value]`), a write of the scale too (`[future, year, value, "scale"]`).
 - **(b9-85, 12-11) `--ev-compare --ev-mode=h1p` takes `--ev-drop-no-rails`**, which leaves out a first difference whose year has no rails on either side and prints the left-out count; without it the counter's totals line gives the first reading's direction table cell for cell. Quote H1p from a run with the switch on: a plan with a kind switched off can draw nothing as entered, and its side then cannot be tested.
@@ -1729,6 +1734,11 @@ refusal witness), so `gotoSeedFinal` times out on it — anchor on `main.result`
 - **(2026-09-27, b9-sotd)** `gh run list --commit <short sha>` returns nothing (it wants the full sha) — a watcher on an empty id "completes" having watched nothing; select by `headSha | startswith`
 
 ## UI and product
+
+- **(b9-124, 12-17) In styled mode a Highcharts tooltip is as wide as its chart, and the chart's SVG cuts what passes
+  its edge.** On Odds by stop year a long bar sentence put the box 360 px past the chart's right edge at 1440 and 23 px
+  on the phone, the words cut. The chart breaks its tooltip words onto lines itself (64 characters wide, 38 narrow,
+  `oddsByStopYearOptions.ts`); a chart that gains long tooltip words needs the same, checked with a hovered capture.
 
 - **(b9-101, 12-14) A fix read on one route ships a false sentence on the other.** Round 1’s tray note ("so both can then be tried here") was checked on the retired route and is false on the date route. Each changed line is read on a retired seed and a still-working one, with a style and without, with a what-if and without.
 - **(b9-65, moved from its close by b9-66) Higher taxes' line on Stress Test reads the plan's first-year tax off the answer's steady rows** (`firstYearTaxOf`): a fix that moves the first year's spending moves that figure, and its unit pins (`health` $5,377) with it.

@@ -383,6 +383,66 @@ describe('CVD self-test — the rule charts’ lines and marks over the spending
   })
 })
 
+/**
+ * U10, Odds by stop year where the style's curve is drawn: three series in the one series blue, told apart by pattern
+ * (solid, the diagonal hatch, dots; the grayscale arm in `e2e/rc-screens.spec.ts` measures that), each drawn over the white
+ * page. Each pattern's ink composited over its ground, at full strength and at the quieter strength of a bar below the line
+ * or dipped, must clear the 0.10 floor against that ground with normal vision and under all three simulations, or a
+ * quieter bar's pattern would vanish into the page. The crown's and the dip's ink outlines must clear the solid fill they
+ * sit on. Every value is read from `chartTheme.css` and the palette, never re-typed.
+ */
+describe('CVD self-test — the odds chart’s three patterns over the page (U10, the composite)', () => {
+  const here = dirname(fileURLToPath(import.meta.url))
+  const css = readFileSync(join(here, '..', 'charts', 'chartTheme.css'), 'utf8')
+  const varHex = (name: string): string => {
+    const slot = name.match(/^--highcharts-color-(\d+)$/)
+    if (slot !== null) return RC_SERIES[Number(slot[1])]!
+    return readThemeToken(name)
+  }
+  const toRgb = converter('rgb')
+  const BG = readThemeToken('--color-bg')
+  const blend = (color: string, alpha: number): string => {
+    const f = toRgb(mustParse(color))
+    const b = toRgb(mustParse(BG))
+    return hexOf(formatHex({ mode: 'rgb', r: f.r * alpha + b.r * (1 - alpha), g: f.g * alpha + b.g * (1 - alpha), b: f.b * alpha + b.b * (1 - alpha) })!)
+  }
+  const hatch = css.match(/\.b9-bar,\s*\.b9-odds \{\s*--b9-ink-hatch: var\((--[a-z0-9-]+)\);/)
+  const dots = css.match(/\.b9-odds \{\s*--b9-ink-dots: var\((--[a-z0-9-]+)\);/)
+  const quiet = css.match(/\.b9-odds \.b9-odds-below,\s*\.b9-odds \.b9-odds-dip \{\s*fill-opacity: ([\d.]+);/)
+  const crown = css.match(/\.b9-odds-styled \.highcharts-point\.b9-odds-crown \{\s*stroke: var\((--[a-z0-9-]+)\);/)
+  const dip = css.match(/\.b9-odds-styled \.highcharts-point\.b9-odds-dip \{\s*stroke: var\((--[a-z0-9-]+)\);/)
+  if (hatch === null || dots === null || quiet === null || crown === null || dip === null) throw new Error('the odds chart’s pattern rules are not in chartTheme.css — the composite probe cannot run')
+  // The solid series is Highcharts' colour slot 0 (`colorIndex: 0`, `oddsByStopYearOptions.ts`).
+  const inks: readonly (readonly [string, string])[] = [
+    ['the style’s solid fill', RC_SERIES[0]!],
+    ['the hatch’s ink', varHex(hatch[1]!)],
+    ['the dots’ ink', varHex(dots[1]!)],
+  ]
+  const alpha = Number(quiet[1])
+
+  it('reads every series as the series blue, and the quieter bars at under full strength (none silently missing)', () => {
+    expect(inks.map(([, ink]) => ink)).toEqual([RC_HUES.blue, RC_HUES.blue, RC_HUES.blue])
+    expect(alpha).toBeGreaterThan(0)
+    expect(alpha).toBeLessThan(1)
+  })
+
+  it.each(inks)('%s clears the 0.10 floor against the page, at full strength and as a quieter bar', (_name, ink) => {
+    expect(weakest(ink, BG).d).toBeGreaterThanOrEqual(CVD_MIN_OKLAB)
+    expect(weakest(blend(ink, alpha), BG).d).toBeGreaterThanOrEqual(CVD_MIN_OKLAB)
+  })
+
+  it('the crown’s and the dip’s outlines clear the solid fill at both strengths', () => {
+    for (const stroke of [varHex(crown[1]!), varHex(dip[1]!)]) {
+      expect(weakest(stroke, RC_SERIES[0]!).d).toBeGreaterThanOrEqual(CVD_MIN_OKLAB)
+      expect(weakest(stroke, blend(RC_SERIES[0]!, alpha)).d).toBeGreaterThanOrEqual(CVD_MIN_OKLAB)
+    }
+  })
+
+  it('PLANTED: the same ink at a tenth of the quieter strength drops under the floor against the page (the arm is not vacuous)', () => {
+    expect(weakest(blend(RC_HUES.blue, alpha / 10), BG).d).toBeLessThan(CVD_MIN_OKLAB)
+  })
+})
+
 describe('CVD self-test — the clone’s band (RC_BAND: B9’s lightness law at hue about 272)', () => {
   const P = Array.from({ length: 21 }, (_, i) => i / 20)
   const css = P.map((p) => rcBandStopCss(p))

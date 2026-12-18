@@ -27,7 +27,8 @@ import { lintCopy } from '../../../copyGuard'
 import { copy, slots } from '../../../copy'
 import { dateOddsText } from '../../../dateOdds'
 import { DEV_SEEDS } from '../../../devSeeds'
-import { STYLED_ENTERED, STYLED_WORKING, UNSTYLED } from '../../../__tests__/styledAnswers'
+import { STYLED_ENTERED, STYLED_WORKING, UNSTYLED, WORKING_SAID } from '../../../__tests__/styledAnswers'
+import { stylePrice } from '../../../headlineWords'
 import { essentialLinesAtYearZero } from '@intake/budgetForm'
 import { budgetGoverns } from '@budget/budgetModel'
 import { spendingBasisLine } from '../../../survivorLines'
@@ -557,9 +558,9 @@ describe('Odds by stop year: the four honesty rules, and the lines under the cha
     const floorCurve = curveOf([0.86, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9])
     const floor = confirmed(floorCurve, 0)
     const o = reads(probabilityView(input(snap(DIP, dateAnswer(DIP, floor, LIFESTYLE, { offsetYears: 5, track: 'lifestyle' })), { chart: 'odds' }))).odds!
-    expect(o.series.map((x) => [x.id, x.hatched])).toEqual([
-      ['hero', false],
-      ['floor', true],
+    expect(o.series.map((x) => [x.id, x.pattern])).toEqual([
+      ['hero', 'solid'],
+      ['floor', 'hatch'],
     ])
     for (const c of o.series[1]!.columns) expect(c.lines.length).toBeGreaterThan(0)
     expect(o.series[1]!.name).toBe(copy.oddsSeriesFloor)
@@ -3776,25 +3777,25 @@ describe('Gap 9’s U9: R23’s lines on Probability', () => {
     expect(of(mixed, [FOOD]).metrics.difference).toBe(`Both read ${dateOddsText(curve[1]!.quantizedLowerBound)}.`)
   })
 
-  it('Odds by stop year where the answer reads the style: the marked year is the date as entered, never yours, printed, spoken and in the notes; the labels have room for it', () => {
+  it('Odds by stop year where the answer reads the style: the plan without it marks the date as entered, printed, spoken and in the notes; the labels have room for it', () => {
     const { sooner, sameFewer, noneWith } = STYLED_WORKING
     const oddsOf = (answer: ModelAnswer) => {
       if (answer.kind !== 'date') throw new Error('[test setup]')
       return reads(probabilityView(input(snap(answer.draft, answer), { chart: 'odds' }))).odds!
     }
-    const crownOf = (o: ReturnType<typeof oddsOf>) => o.series[0]!.columns.find((c) => c.isCrown)!
+    const crownOf = (o: ReturnType<typeof oddsOf>, id: 'style' | 'hero') => o.series.find((x) => x.id === id)!.columns.find((c) => c.isCrown)!
     const o = oddsOf(sooner.answer)
-    expect([crownOf(o).year, crownOf(o).lines, crownOf(o).inline]).toEqual([2035, ['Date as entered', '9 of 10'], 'Date as entered · 9 of 10'])
-    expect(crownOf(o).describe).toBe('Stopping in 2035, odds with your full spending: about 9 of 10 — the date as entered, the first year the odds clear the line and stay above it for every later year.')
-    expect(JSON.stringify(o)).not.toMatch(/your date/i)
+    expect([crownOf(o, 'hero').year, crownOf(o, 'hero').lines, crownOf(o, 'hero').inline]).toEqual([2035, ['Date as entered', '9 of 10'], 'Date as entered · 9 of 10'])
+    expect(crownOf(o, 'hero').describe).toBe('Stopping in 2035 without Guardrails: about 9 of 10 odds, the date as entered, the first year the odds clear the line and stay above it for every later year.')
     expect(o.labels.wideCrown).toBe(true)
     // The two notes about that date, each naming its year and whose it is.
     expect(oddsOf(sameFewer.answer).notes).toContain('Without Guardrails, an earlier year or two can look like it clears, then fall behind again before 2031 finally holds — health costs before Medicare are the usual reason.')
     expect(oddsOf(noneWith.answer).notes).toContain('Without Guardrails, 2036 is as far out as the window reaches — it sits at the edge of what the math can confirm.')
     // Not worked out, and no style at all: the date is yours, in today's words; only a plan that holds a style takes the room.
     for (const [answer, wide] of [[STYLED_ENTERED.dateFailed.answer, true], [UNSTYLED.working, false]] as const) {
-      expect([crownOf(oddsOf(answer)).lines[0], oddsOf(answer).labels.wideCrown]).toEqual(['Your date', wide])
-      expect(crownOf(oddsOf(answer)).describe).toContain(' — your date, the first year')
+      expect([crownOf(oddsOf(answer), 'hero').lines[0], oddsOf(answer).labels.wideCrown]).toEqual(['Your date', wide])
+      expect(crownOf(oddsOf(answer), 'hero').describe).toContain(' — your date, the first year')
+      expect(oddsOf(answer).series.map((x) => x.id)).not.toContain('style')
     }
   })
 
@@ -3806,5 +3807,154 @@ describe('Gap 9’s U9: R23’s lines on Probability', () => {
     expect(of([lever('floor-and-ceiling')]), 'style-only').toBeUndefined()
     expect(of([TOTAL]), 'alike in style').toBeUndefined()
     expect(of([lever('guardrails'), TOTAL]), 'the plan’s own style again: alike').toBeUndefined()
+  })
+})
+
+// ── U10: both curves on Odds by stop year (council B's Q5, S25; the headline plan's U10) ──────────────────────────────
+// Over every still-working fixture, each read from a real recorded search whose two curves part: the style's curve leads,
+// solid; the plan without it is hatched and marks the date as entered; the essentials, where drawn, are dotted. Every bar of
+// the style's curve says its own year, its own count and, behind S1's gate at that year, its own year's price.
+describe('U10 · Odds by stop year draws the style’s own curve where the answer reads it', () => {
+  type Fixture = (typeof STYLED_WORKING)[keyof typeof STYLED_WORKING]
+  const dated = (a: ModelAnswer) => {
+    if (a.kind !== 'date' || a.outcome.kind !== 'dates' || a.outcome.rule?.kind !== 'read') throw new Error('[test setup] a styled date answer')
+    return { draft: a.draft, outcome: a.outcome, rule: a.outcome.rule }
+  }
+  const viewOf = (a: ModelAnswer, wallCalendarYear?: number) => {
+    if (a.kind !== 'date') throw new Error('[test setup] a date answer')
+    const s = snap(a.draft, a)
+    const wall = wallCalendarYear ?? a.draft.startCalendarYear
+    const notes = composeAnswerNotes(s, { readOnly: false, stalenessNote: false, leftOverClauseHost: false, wallCalendarYear: wall })
+    return reads(probabilityView(input(s, { chart: 'odds', wallCalendarYear: wall, notes })))
+  }
+  const ruleName = (f: Fixture) => (dated(f.answer).draft.spendingStyle!.style === 'guardrails' ? 'Guardrails' : 'Floor and Ceiling')
+  const ALL = Object.entries(STYLED_WORKING) as [keyof typeof STYLED_WORKING, Fixture][]
+  const HAS_DATE = new Set(['sooner', 'same', 'later', 'only-with'])
+
+  it.each(ALL)('%s: the style leads solid, the plan without it hatched, the essentials dotted; each named', (_k, f) => {
+    const v = viewOf(f.answer)
+    const rule = ruleName(f)
+    const split = dated(f.answer).outcome.floor !== dated(f.answer).outcome.lifestyle
+    const series = v.odds!.series
+    expect(series.map((x) => [x.id, x.pattern, x.name])).toEqual([
+      ['style', 'solid', `Odds with your ${rule}`],
+      ['hero', 'hatch', `Odds without ${rule}`],
+      ...(split ? [['floor', 'dots', 'Odds on the essentials alone']] : []),
+    ])
+    // The note names each pattern and says which bars are without the style; R23's older line is gone.
+    const note = `Solid bars are your plan with your ${rule}; hatched bars are your plan without ${rule}${split ? `; dotted bars are the essentials alone, without ${rule}` : ''}.`
+    expect(v.odds!.notes).toContain(note)
+    expect(v.odds!.notes.some((n) => n.startsWith('Each bar is that stop year’s odds'))).toBe(false)
+    expect(v.odds!.labels.description).toBe(`${copy.oddsChartDescription} ${note}`)
+    // Every bar of each series prints its count; none says "10 of 10".
+    for (const x of series) for (const c of x.columns) expect(c.inline).toContain(c.rung >= 10 ? 'better than 9 in 10' : `${c.rung} of 10`)
+    expect(JSON.stringify(series)).not.toContain('10 of 10')
+  })
+
+  it.each(ALL)('%s: exactly one bar says “your date”, the style’s at the headline year; none where the style has no date', (_k, f) => {
+    const v = viewOf(f.answer)
+    const said = v.odds!.series.flatMap((x) => x.columns.filter((c) => c.lines.includes(copy.ladderCrownLabel)).map((c) => [x.id, c.year]))
+    const spoken = v.odds!.series.flatMap((x) => x.columns.filter((c) => /your date/.test(c.describe)).map((c) => [x.id, c.year]))
+    const want = HAS_DATE.has(f.expect.state) ? [['style', f.expect.year]] : []
+    expect(said, f.name).toEqual(want)
+    expect(spoken, f.name).toEqual(want)
+    // The date as entered, where the plan without the style has one: on its own hatched bar, never the style's.
+    const entered = v.odds!.series.flatMap((x) => x.columns.filter((c) => c.lines.includes(copy.ladderCrownEntered)).map((c) => [x.id, c.year]))
+    expect(entered, f.name).toEqual(f.expect.enteredYear === null || f.expect.state === 'only-with' || f.expect.state === 'neither' ? [] : [['hero', f.expect.enteredYear]])
+  })
+
+  it.each(ALL)('%s: each bar of the style’s curve names its own year and count, and its own year’s price wherever S1 owes one', (_k, f) => {
+    const { draft, outcome, rule } = dated(f.answer)
+    const name = ruleName(f)
+    const style = viewOf(f.answer).odds!.series[0]!
+    expect(style.columns).toHaveLength(rule.track.curve.length)
+    for (const c of style.columns) {
+      const at = c.year - draft.startCalendarYear
+      const withIt = Math.round(rule.track.curve[at]!.quantizedLowerBound * 10)
+      const without = Math.round(outcome.lifestyle.curve[at]!.quantizedLowerBound * 10)
+      expect(c.rung, `${f.name} ${c.year}`).toBe(withIt)
+      expect(c.describe.startsWith(`Stopping in ${c.year} with ${name}: ${withIt >= 10 ? 'better than 9 in 10' : `about ${withIt} of 10`} odds`), `${f.name} ${c.year}: ${c.describe}`).toBe(true)
+      // That year's own facts, read off the engine's answer at that offset (never the headline's), through the one price.
+      const gained = c.isCrown && (f.expect.state === 'sooner' || f.expect.state === 'only-with')
+      const pair = {
+        ruled: { kind: 'offset', reading: rule.track.curve[at]!, track: 'full' },
+        entered: { kind: 'offset', reading: outcome.lifestyle.curve[at]!, track: 'full' },
+        facts: rule.facts[at]!,
+        dateGained: gained,
+      } as const
+      const price = stylePrice(pair, draft, 'line')
+      const owed = rule.facts[at]!.yearBelowPlanFutures > 0 && (gained || withIt >= without)
+      expect(price !== null, `${f.name} ${c.year}: S1’s gate`).toBe(owed)
+      if (price === null) expect(c.describe, `${f.name} ${c.year}: no price where none is owed`).not.toContain('less spending')
+      else expect(c.describe.endsWith(` ${price}`), `${f.name} ${c.year}: its own price`).toBe(true)
+    }
+  })
+
+  it.each(ALL.filter(([k]) => WORKING_SAID[k].line !== null && HAS_DATE.has(STYLED_WORKING[k].expect.state)))('%s: the date’s own bar repeats the price under the lead word for word', (k, f) => {
+    const v = viewOf(f.answer)
+    const crown = v.odds!.series[0]!.columns.find((c) => c.isCrown)!
+    expect(crown.describe.endsWith(` ${WORKING_SAID[k].line}`), crown.describe).toBe(true)
+    expect(v.intro.price?.startsWith(WORKING_SAID[k].line!)).toBe(true)
+  })
+
+  it('dateguardrails, word for word: the date’s bar, a bar two years before it at its own price, and the plan without the style beside it', () => {
+    const style = viewOf(STYLED_WORKING.sooner.answer).odds!.series[0]!
+    const at = (year: number) => style.columns.find((c) => c.year === year)!
+    expect(at(2033).describe).toBe(
+      'Stopping in 2033 with Guardrails: about 9 of 10 odds, your date, the first year the odds clear the line and stay above it for every later year. The cost is less spending: typically 86% of plan in 2058; about 26 in 100 fall to your essentials, typically for 11 years.',
+    )
+    expect(at(2031).describe).toBe('Stopping in 2031 with Guardrails: about 7 of 10 odds — below the line. The cost is less spending: typically 82% of plan in 2058; about 27 in 100 fall to your essentials, typically for 11 years.')
+    expect([at(2033).inline, at(2031).inline]).toEqual(['Your date · 9 of 10', '7 of 10'])
+  })
+
+  it('a style’s year that clears and then doesn’t hold carries S8’s years, never “health costs before Medicare”; the plan without it keeps the dip’s own words', () => {
+    const v = viewOf(STYLED_WORKING.noneWith.answer)
+    const dip = v.odds!.series[0]!.columns.find((c) => c.year === 2029)!
+    expect([dip.isDip, dip.inline]).toEqual([true, '9 of 10 · doesn’t hold'])
+    expect(dip.describe).toBe(
+      'Stopping in 2029 with Guardrails: about 9 of 10 odds — clears the line, but doesn’t hold. Stopping in 2029 to 2034 reads 9 of 10 or better with your Guardrails; stopping in 2035 or 2036 doesn’t. The cost is less spending: typically 81% of plan in 2058; about 21 in 100 fall to what has to hold, typically for 5 years.',
+    )
+    for (const [, f] of ALL) for (const c of viewOf(f.answer).odds!.series[0]!.columns) expect(c.describe, `${f.name} ${c.year}`).not.toContain('health costs before Medicare')
+    const enteredDip = viewOf(STYLED_WORKING.sameFewer.answer).odds!.series[1]!.columns.find((c) => c.isDip)!
+    expect(enteredDip.describe).toBe(`Stopping in ${enteredDip.year} without Guardrails: about 9 of 10 odds at first — but the odds slip below the line in the years after, so it doesn’t last.`)
+  })
+
+  it.each(ALL)('%s: a price over the plot only where the lead has no date for it, named by its year, and only where S1 owes one', (_k, f) => {
+    const v = viewOf(f.answer)
+    const noDate = f.expect.state === 'neither' || f.expect.state === 'none-with'
+    expect(v.intro.price === null || !noDate, `${f.name}: the lead carries no price with no date`).toBe(true)
+    if (!noDate || f.expect.price === null) expect(v.odds!.price, f.name).toBeUndefined()
+    else {
+      const last = v.odds!.series[0]!.columns.at(-1)!
+      expect(v.odds!.price, f.name).toMatch(new RegExp(`^Stopping in ${last.year} comes with less spending: `))
+      // The same facts as that year's bar, whose own words end on them.
+      expect(last.describe.endsWith(v.odds!.price!.replace(`Stopping in ${last.year} comes with less spending: `, 'The cost is less spending: ')), f.name).toBe(true)
+    }
+  })
+
+  it('dateshort (neither): the price over the plot, word for word', () => {
+    expect(viewOf(STYLED_WORKING.neither.answer).odds!.price).toBe('Stopping in 2036 comes with less spending: typically 82% of plan in 2053; about 84 in 100 have a year below plan.')
+  })
+
+  it('a date that has passed draws no bar and so no “your date”; the provisional answer keeps its tag', () => {
+    const f = STYLED_WORKING.sooner
+    const late = viewOf(f.answer, 2034)
+    expect(late.odds!.series[0]!.columns.map((c) => c.year)).toEqual([2034, 2035, 2036])
+    expect(JSON.stringify(late.odds!.series)).not.toMatch(/your date/i)
+    const a = f.answer
+    if (a.kind !== 'date' || a.outcome.kind !== 'dates') throw new Error('[test setup]')
+    const prov = viewOf({ ...a, tier: 'provisional', outcome: { ...a.outcome, tier: 'provisional' } } as ModelAnswer)
+    expect(prov.odds!.tag).toBe(copy.answerProvisionalTag)
+    expect(prov.odds!.series.map((x) => x.id)).toEqual(['style', 'hero', 'floor'])
+  })
+
+  it('every other plan draws as before: no style, the style not worked out, the essentials’ own date', () => {
+    for (const a of [UNSTYLED.working, STYLED_ENTERED.dateFailed.answer, STYLED_ENTERED.essentials.answer]) {
+      const o = viewOf(a).odds!
+      expect(o.series.map((x) => x.id)).not.toContain('style')
+      expect(o.series.map((x) => x.pattern)).toEqual(o.series.length === 2 ? ['solid', 'hatch'] : ['solid'])
+      expect(o.price).toBeUndefined()
+      expect(o.notes.some((n) => n.startsWith('Solid bars'))).toBe(false)
+    }
   })
 })

@@ -1094,8 +1094,8 @@ export const copy = {
     'How your chances of staying work-optional shift by the year you stop — each year read against the on-track line.',
   ladderBarLabel: 'on track',
   ladderCrownLabel: 'Your date',
-  /** The same mark where your plan's answer reads its spending style: the bars are the odds without it, and only the style's
-   *  year is ever called your date. */
+  /** The same mark on the plan without its spending style, where your plan's answer reads the style: only the style's own
+   *  year is ever called your date (Odds by stop year draws both). */
   ladderCrownEntered: 'Date as entered',
   ladderXAxis: 'Years from now you stop',
   ladderPlanCaveat:
@@ -3487,6 +3487,8 @@ export const copy = {
   oddsSeriesHero: 'Odds with your full spending',
   oddsSeriesFloor: 'Odds on just the essentials',
   oddsSeriesSingle: 'Your odds',
+  /** The essentials' series beside your plan's style and your plan without it (U10, S15's name for the essentials). */
+  oddsSeriesFloorAlone: 'Odds on the essentials alone',
   oddsDipWord: 'doesn’t hold',
   // A chart whose picture failed to load (its own boundary, `ChartBoundary.tsx`): the page's words stand without it.
   chartLoadFailed: 'This chart didn’t load. The figures in words on this page still stand.',
@@ -9723,7 +9725,8 @@ export const slots = {
   styledLeadUnread: (word: string, reading: string, rule: string): string => `${word}: ${reading} futures your plan covers with spending as entered. ${rule} isn’t worked out.`,
   /** What the style costs in spending (S2, S3). `base`: what its shares are shares of, under a what-if's ring. */
   styledPrice: (form: StyledPriceForm, seat: PriceSeat, base: PriceBase = 'plan'): string => `${seat === 'row' ? 'Less spending' : 'The cost is less spending'}: ${styledPriceWords(form, seat, base)}.`,
-  /** The same price at an earlier stop year that clears with the style (S8). */
+  /** The same price named by its stop year: at an earlier stop year that clears with the style (S8), and over Odds by stop
+   *  year where the lead gives no date for the price to stand with (U10). */
   styledEarlierPrice: (year: number, form: StyledPriceForm, seat: PriceSeat): string => `Stopping in ${year} comes with less spending: ${styledPriceWords(form, seat)}.`,
   /** When the typical share is read, in the strip voice (S2). */
   styledInYear: (year: number): string => `in ${year}`,
@@ -9774,8 +9777,9 @@ export const slots = {
    *  (the style's own stands in a ring or over the facts, beside its cost). `n`: the count out of 10; at the top of the scale
    *  the bound stands with no "about" before it. */
   styledNearest: (rule: string, n: number): string => `Without ${rule}, the nearest any year came was ${n >= 10 ? XOFTEN_CEILING : `about ${slots.xOfTen(n)}`}, short of holding all the way through.`,
-  /** Odds by stop year, still working on a plan whose answer reads its style: the chart's bars are the odds without it, so the
-   *  two notes about the date those bars mark say whose it is, and which year (`year` null: the bars mark none). */
+  /** Odds by stop year, still working on a plan whose answer reads its style: the hatched bars are the odds without it, so
+   *  the two notes about the date those bars mark say whose it is, and which year (`year` null: the bars mark none). Never
+   *  of the style's own curve, whose earlier years are S8's line. */
   styledOddsEdge: (rule: string, year: number): string => `Without ${rule}, ${year} is as far out as the window reaches — it sits at the edge of what the math can confirm.`,
   styledOddsDip: (rule: string, year: number | null): string =>
     `Without ${rule}, an earlier year or two can look like it clears, then fall behind again${year === null ? '' : ` before ${year} finally holds`} — health costs before Medicare are the usual reason.`,
@@ -9921,9 +9925,10 @@ export const slots = {
    *  since they move the count (the walk's state 05 on `budgetguardrails`: a typed 5% with the skip off read 7 of 10 where
    *  the usual settings read 9, and no word on the page named a setting). */
   probabilityRuleOwnSettings: (rule: string): string => `This reading uses your own ${rule} settings, not the usual ones; they are on Settings → Methodology.`,
-  /** Odds by stop year's notes and spoken description, where your plan holds a style: each bar is the entered odds (the
-   *  chart draws the rule's own date year at those odds too). `both`: the essentials' odds are drawn beside the full
-   *  spending's, each series named for its own spending, so the line says only what is true of every bar. */
+  /** Odds by stop year's notes and spoken description, where your plan holds a style the answer does not read (not worked
+   *  out, or the essentials' own date): each bar is the entered odds. `both`: the essentials' odds are drawn beside the full
+   *  spending's, each series named for its own spending, so the line says only what is true of every bar. Where the answer
+   *  reads the style the chart draws its own curve too, and the note is {@link slots.styledOddsNote}. */
   probabilityRuleOddsNote: (rule: string, both = false): string => `Each bar is that stop year’s odds${both ? '' : ` ${spendingOn('full')}`}, without ${rule}.`,
   /** The comparing tabs (Comparisons, Savings, Retirement Details): a what-if or Recommended side that holds a style says
    *  its charts are drawn with spending as entered. `where`: its reading is its ring (on either route, S21), or, for
@@ -10317,12 +10322,11 @@ export const slots = {
   staleAgedBalances: (savedCalendarYear: number): string =>
     `These answers read your account balances as you entered them in ${savedCalendarYear}; what you hold now may differ.`,
   /** A column's screen-reader sentence and tooltip: the year, the series, the count and its state. */
-  /** `crown-entered`: the crown on bars read without the spending style your plan's date reads. */
-  oddsPoint: (year: number, series: string, count: string, state: 'crown' | 'crown-entered' | 'dip' | 'clears' | 'below', atCeiling: boolean): string => {
+  oddsPoint: (year: number, series: string, count: string, state: 'crown' | 'dip' | 'clears' | 'below', atCeiling: boolean): string => {
     const odds = atCeiling ? count : `about ${count}`
     const tail =
-      state === 'crown' || state === 'crown-entered'
-        ? ` — ${state === 'crown' ? 'your date' : 'the date as entered'}, the first year the odds clear the line and stay above it for every later year`
+      state === 'crown'
+        ? ' — your date, the first year the odds clear the line and stay above it for every later year'
         : state === 'dip'
           ? ' at first — but the odds slip below the line in the years after, so it doesn’t last'
           : state === 'clears'
@@ -10330,6 +10334,31 @@ export const slots = {
             : ' — below the line'
     return `Stopping in ${year}, ${series.toLowerCase()}: ${odds}${tail}.`
   },
+  /** Odds by stop year's series where your plan's answer reads its spending style while someone works (U10, S15): the
+   *  style's own curve, and your plan without it. The essentials' series is {@link copy.oddsSeriesFloorAlone}. */
+  oddsSeriesWith: (rule: string): string => `Odds with your ${rule}`,
+  oddsSeriesWithout: (rule: string): string => `Odds without ${rule}`,
+  /** A bar's sentence and tooltip on that chart (S25): the stop year, whether the bar is read with the style or without it,
+   *  its odds, then its mark. A style's bar that clears and then doesn't hold says so, and the earlier years' line (S8)
+   *  follows it with the years; a bar without the style keeps the dip's own words. */
+  oddsPointStyled: (year: number, rule: string, side: 'with' | 'without', count: string, state: 'crown' | 'crown-entered' | 'dip' | 'clears' | 'below', atCeiling: boolean): string => {
+    const odds = `${atCeiling ? count : `about ${count}`} odds`
+    const tail =
+      state === 'crown' || state === 'crown-entered'
+        ? `, ${state === 'crown' ? 'your date' : 'the date as entered'}, the first year the odds clear the line and stay above it for every later year`
+        : state === 'dip'
+          ? side === 'with'
+            ? ' — clears the line, but doesn’t hold'
+            : ' at first — but the odds slip below the line in the years after, so it doesn’t last'
+          : state === 'clears'
+            ? ' — clears the line'
+            : ' — below the line'
+    return `Stopping in ${year} ${side} ${rule}: ${odds}${tail}.`
+  },
+  /** The note under that chart and its spoken description (U10, R23): each pattern named, so a bar is never told apart by
+   *  its colour, and which bars are without the style. `essentials`: the essentials' series is drawn too. */
+  styledOddsNote: (rule: string, essentials: boolean): string =>
+    `Solid bars are your plan with your ${rule}; hatched bars are your plan without ${rule}${essentials ? `; dotted bars are the essentials alone, without ${rule}` : ''}.`,
   // --- Retirement → Analysis → Confidence (Act 6 · RC7; `confidenceView.ts`). `n` is a whole count from 1 to 99 (the
   // kinds outside it have their own words: fewer than 1 (none reads so too), more than 99, every). `plural` follows the
   // share's own noun ("about 6 in 100 futures have", "every future has"). ---

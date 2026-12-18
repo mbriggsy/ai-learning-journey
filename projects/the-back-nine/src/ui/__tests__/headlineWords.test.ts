@@ -98,6 +98,24 @@ describe('headlineReadingFor: one state, decided once', () => {
     const short = { ...a, outcome: { ...a.outcome, rule: { ...a.outcome.rule, facts: a.outcome.rule.facts.slice(0, 7) } } }
     expect(reading(short)).toMatchObject({ kind: 'entered', why: 'unread', cause: 'failed' })
   })
+
+  it('still working, the reading carries the style’s whole curve, each stop year with its own facts; one year with none leaves the style unread', () => {
+    const a = STYLED_WORKING.sooner.answer
+    if (a.kind !== 'date' || a.outcome.kind !== 'dates' || a.outcome.rule?.kind !== 'read') throw new Error('[test setup]')
+    const rule = a.outcome.rule
+    const r = pairOf(STYLED_WORKING.sooner)
+    if (r.kind !== 'working') throw new Error('[test setup]')
+    expect(r.track).toBe(rule.track)
+    expect(r.curve.map((y) => y.offsetYears)).toEqual(rule.track.curve.map((c) => c.offsetYears))
+    r.curve.forEach((y, i) => {
+      expect(y.facts, `offset ${i}`).toBe(rule.facts[i])
+      expect(y.ruled).toMatchObject({ kind: 'offset', reading: rule.track.curve[i] })
+      expect(y.entered).toMatchObject({ kind: 'offset', reading: a.outcome.kind === 'dates' ? a.outcome.lifestyle.curve[i] : undefined })
+    })
+    // The headline year (2033, offset 7) keeps its facts; the window's last year has none.
+    const last = { ...a, outcome: { ...a.outcome, rule: { ...rule, facts: rule.facts.slice(0, -1) } } }
+    expect(reading(last)).toMatchObject({ kind: 'entered', why: 'unread', cause: 'failed' })
+  })
 })
 
 describe('all retired: the lead, its price, the row under the ring, and speech', () => {

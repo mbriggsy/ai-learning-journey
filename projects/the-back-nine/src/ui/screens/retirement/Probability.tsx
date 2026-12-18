@@ -563,6 +563,12 @@ export function ProbabilityPanel({ view, onPick, onPickCompared, onOpenPlanList,
       {view.chart === 'odds' && view.odds !== undefined ? (
         <div className="flex flex-col gap-3" data-odds-chart="">
           {view.odds.tag !== undefined ? <p className="text-label font-semibold text-stone-900">{view.odds.tag}</p> : null}
+          {/* What the style costs, over the plot, where the lead above gives no date for the price to stand with. */}
+          {view.odds.price !== undefined ? (
+            <p className="text-label text-stone-900" data-odds-price="">
+              {view.odds.price}
+            </p>
+          ) : null}
           {/* Years down the side, so every stop year and every label reads whole at the phone's width too: no sideways
               scroll inside the chart (`oddsByStopYearOptions.ts` has the layout's reasons). */}
           {/* The chart is this view's answer, so it names the R13 caveat as its description (the plan's 4.0 R13 rule), as

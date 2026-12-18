@@ -267,8 +267,14 @@
   .b9-odds {
     --b9-ink-hatch: var(--highcharts-color-0);
   }
+  /* The essentials' dots on Odds by stop year where the style's curve is drawn (U10): the same blue, so the three series
+     part by pattern alone (solid, hatched, dotted), each outlined in that blue so its extent shows. */
+  .b9-odds {
+    --b9-ink-dots: var(--highcharts-color-0);
+  }
   .b9-bar-compared .highcharts-point,
-  .b9-odds .b9-hatch .highcharts-point {
+  .b9-odds .b9-hatch .highcharts-point,
+  .b9-odds .b9-dots .highcharts-point {
     stroke: var(--highcharts-color-0);
     stroke-width: 1.5;
   }
@@ -291,6 +297,18 @@
     stroke-dasharray: 3 2;
   }
   .b9-odds .b9-odds-crown {
+    stroke: var(--color-stone-900);
+    stroke-width: 2.5;
+  }
+  /* Where the style's curve is drawn (U10), the plan without it is hatched and carries "Date as entered" and its dips, so
+     the crown's and the dip's outlines must win over the pattern's blue one above (equal weight, later in the file). On a
+     plan with no style nothing here applies. */
+  .b9-odds-styled .highcharts-point.b9-odds-dip {
+    stroke: var(--color-stone-900);
+    stroke-width: 1.5;
+    stroke-dasharray: 3 2;
+  }
+  .b9-odds-styled .highcharts-point.b9-odds-crown {
     stroke: var(--color-stone-900);
     stroke-width: 2.5;
   }

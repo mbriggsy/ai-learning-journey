@@ -111,7 +111,7 @@ describe('stressView — the bars', () => {
       expect(barsOf(view(headline(8), [], offers, 'STATE')).notes).toEqual([...notRunLine(offers), 'STATE'])
     }
     expect(notRunLine(stressOffers(DEV_SEEDS.retired))).toEqual([`${slots.stressNotRun([copy.stressDropAtRetirement, copy.stressSubsidyRules])} ${copy.stressNotRunNoOop}`])
-    expect(copy.stressNotRunNoOop).toBe('Out-of-pocket medical isn’t run: your spending figure is meant to include these costs, but the tool doesn’t know how much of it they are.')
+    expect(copy.stressNotRunNoOop).toBe('Out-of-pocket medical isn’t run. Your spending figure is meant to include these costs, but the tool doesn’t know how much of it they are.')
     expect(slots.stressNotRun([copy.stressOutOfPocket, copy.stressSubsidyRules])).toBe('Not run on your plan: Out-of-pocket medical and Marketplace discount. Action items says why for each.')
     expect(slots.stressNotRun([copy.stressSubsidyRules])).toBe('Not run on your plan: Marketplace discount. Action items says why.')
     // A stress the tray has turned off is the reader's choice, never "not run on your plan".
@@ -152,14 +152,14 @@ describe('stressView — the bars', () => {
     const same = barsOf(view(headline(9), [['social-security', ready(headline(9))], ['out-of-pocket', ready(headline(9))], ['combined', ready(headline(9))]]))
     expect(same.notes.slice(0, 1)).toEqual([slots.stressSameCount([copy.stressSocialSecurity, copy.stressOutOfPocket, copy.stressCombined], slots.xOfTen(9), false)])
     expect(slots.stressSameCount([copy.stressSocialSecurity, copy.stressOutOfPocket, copy.stressCombined], slots.xOfTen(9), false)).toBe(
-      'Social Security, Out-of-pocket medical and Combined keep your plan at 9 of 10, though each can still lower your odds.',
+      'These keep your plan at 9 of 10: Social Security, Out-of-pocket medical and Combined. Each can still lower your odds.',
     )
     // No size and no "by a whole step" (round 2 of the whole-file review: the spine's "9 of 10" runs 85% to 97%).
     expect(slots.stressSameCount([copy.stressSocialSecurity], slots.xOfTen(9), false)).not.toMatch(/whole step|one future in 10|a little/)
     // Two of three at Baseline's count: exactly those two, by name.
     const two = barsOf(view(headline(9), [['social-security', ready(headline(9))], ['out-of-pocket', ready(headline(8))], ['combined', ready(headline(9))]]))
     expect(two.notes).toContain(slots.stressSameCount([copy.stressSocialSecurity, copy.stressCombined], slots.xOfTen(9), false))
-    expect(slots.stressSameCount([copy.stressSocialSecurity], slots.xOfTen(9), false)).toBe('Social Security keeps your plan at 9 of 10, though it can still lower your odds.')
+    expect(slots.stressSameCount([copy.stressSocialSecurity], slots.xOfTen(9), false)).toBe('Social Security keeps your plan at 9 of 10. It can still lower your odds.')
     // A failed bar is never "the same": the line names the two with numbers, and the failure says why on its own line.
     const failed = barsOf(view(headline(9), [['social-security', ready(headline(9))], ['out-of-pocket', ready(headline(9))], ['combined', { kind: 'error' }]]))
     expect(failed.notes).toContain(slots.stressSameCount([copy.stressSocialSecurity, copy.stressOutOfPocket], slots.xOfTen(9), false))
@@ -192,7 +192,7 @@ describe('stressView — the bars', () => {
     const heaviestFirst = [copy.stressDropNow, copy.stressHigherInflation, copy.stressLowerReturns, copy.stressSocialSecurity, copy.stressLongerLife, copy.stressOutOfPocket, copy.stressHigherTaxes]
     expect(names(health)).toBe(`${slots.stressSameCount(heaviestFirst, slots.xOfTen(9), true)} ${slots.stressCombinedLowerAfterSame(slots.xOfTen(3))}`)
     expect(names(health)).toBe(
-      'Roughly worst first: Market drop now, Higher inflation, Lower returns, Social Security, Longer life, Out-of-pocket medical and Higher taxes keep your plan at 9 of 10, though each can still lower your odds. Together the stresses make each other worse: Combined reads 3 of 10.',
+      'These keep your plan at 9 of 10, roughly worst first: Market drop now, Higher inflation, Lower returns, Social Security, Longer life, Out-of-pocket medical and Higher taxes. Each can still lower your odds. Together the stresses make each other worse: Combined reads 3 of 10.',
     )
     // The chart keeps the table's order: only the line's names move.
     expect(health.bars.map((b) => b.id)).toEqual(['baseline', 'drop-now', 'higher-taxes', 'social-security', 'longer-life', 'higher-inflation', 'out-of-pocket', 'lower-returns', 'combined'])
@@ -203,7 +203,7 @@ describe('stressView — the bars', () => {
     expect(names(tie)).toContain(slots.stressSameCount([copy.stressSocialSecurity, copy.stressLowerReturns, copy.stressOutOfPocket], slots.xOfTen(9), true))
     // Combined is ordered by its own run with the rest.
     const pair = barsOf(view(rated(9, 0.945), [['social-security', ready(rated(9, 0.93))], ['lower-returns', ready(rated(9, 0.91))], ['combined', ready(rated(9, 0.89))]]))
-    expect(names(pair)).toBe('Roughly worst first: Combined, Lower returns and Social Security keep your plan at 9 of 10, though each can still lower your odds.')
+    expect(names(pair)).toBe('These keep your plan at 9 of 10, roughly worst first: Combined, Lower returns and Social Security. Each can still lower your odds.')
     // The working route orders on the figure its count reads, the quantized lower bound.
     const working = barsOf(view(offset(0.93), [['social-security', ready(offset(0.9))], ['lower-returns', ready(offset(0.88))], ['combined', ready(offset(0.6))]]))
     expect(working.bars.slice(0, 3).map((b) => b.count)).toEqual([slots.xOfTen(9), slots.xOfTen(9), slots.xOfTen(9)])
@@ -244,14 +244,14 @@ describe('stressView — the bars', () => {
         ['combined', ready(rated(2, 0.2))],
       ]),
     )
-    expect(dip.notes[0]).toMatch(/^Higher taxes and Longer life keep your plan at 9 of 10, though each can still lower your odds\./)
+    expect(dip.notes[0]).toMatch(/^These keep your plan at 9 of 10: Higher taxes and Longer life\. Each can still lower your odds\./)
     expect(dip.notes.join(' ')).not.toMatch(/worst|roughly/i)
     // `health`'s shape keeps its order: every single at Baseline's count, Combined alone below it.
     const health = barsOf(view(rated(9, 0.945), [['social-security', ready(rated(9, 0.886))], ['lower-returns', ready(rated(9, 0.8785))], ['combined', ready(rated(3, 0.2895))]]))
-    expect(health.notes[0]).toMatch(/^Roughly worst first: Lower returns and Social Security keep your plan at 9 of 10/)
+    expect(health.notes[0]).toMatch(/^These keep your plan at 9 of 10, roughly worst first: Lower returns and Social Security\./)
     // A single bar ABOVE Baseline says nothing about "worst": the order stands.
     const above = barsOf(view(rated(8, 0.84), [['social-security', ready(rated(8, 0.8))], ['lower-returns', ready(rated(8, 0.83))], ['higher-taxes', ready(rated(9, 0.9))]]))
-    expect(above.notes[0]).toMatch(/^Roughly worst first: Social Security and Lower returns keep your plan at 8 of 10/)
+    expect(above.notes[0]).toMatch(/^These keep your plan at 8 of 10, roughly worst first: Social Security and Lower returns\./)
   })
 
   it('U10’s walk, D-W2 (fork a): on the phone R23’s line rides with the count lines above the chart; at his window it closes the notes', () => {
@@ -331,12 +331,12 @@ describe('stressView — the bars', () => {
     // The same-count line already says each stress can still lower the odds (U7's fix read, moved there by round 2 of the
     // whole-file review), so Combined's line after it says only that they compound.
     expect(v.notes[0]).toBe(
-      'Social Security and Out-of-pocket medical keep your plan at 9 of 10, though each can still lower your odds. Together the stresses make each other worse: Combined reads 3 of 10.',
+      'These keep your plan at 9 of 10: Social Security and Out-of-pocket medical. Each can still lower your odds. Together the stresses make each other worse: Combined reads 3 of 10.',
     )
     const one = barsOf(view(headline(9), [['social-security', ready(headline(9))], ['out-of-pocket', ready(headline(7))], ['combined', ready(headline(2))]]))
     expect(one.notes[0]).toBe(`${slots.stressSameCount([copy.stressSocialSecurity], slots.xOfTen(9), false)} ${slots.stressCombinedLowerAfterSame(slots.xOfTen(2))}`)
-    expect(one.notes[0]).toContain('though it can still lower your odds')
-    expect(slots.stressCombinedLower(slots.xOfTen(3))).toBe('Combined reads 3 of 10, lower than any stress on its own: each stress lands on a plan the others have already made weaker.')
+    expect(one.notes[0]).toContain('It can still lower your odds')
+    expect(slots.stressCombinedLower(slots.xOfTen(3))).toBe('Combined reads 3 of 10, lower than any stress on its own. Each stress lands on a plan the others have already made weaker.')
     // No bar at Baseline's count: the line stands alone, first.
     const alone = barsOf(view(headline(9), [['social-security', ready(headline(7))], ['out-of-pocket', ready(headline(8))], ['combined', ready(headline(5))]]))
     expect(alone.notes[0]).toBe(slots.stressCombinedLower(slots.xOfTen(5)))
@@ -378,7 +378,7 @@ describe('stressView — the bars', () => {
     const v = barsOf(view(headline(0, 'already-failing'), [['social-security', ready(headline(0, 'already-failing'))], ['combined', ready(headline(0, 'already-failing'))]]))
     expect(v.bars[0]!.count).toBe(slots.xOfTen(0))
     expect(v.notes[0]).toBe(slots.stressSameCountAtFloor([copy.stressSocialSecurity, copy.stressCombined]))
-    expect(v.notes[0]).toBe('Your plan already reads 0 of 10, so no stress can read lower: Social Security and Combined read 0 of 10 too.')
+    expect(v.notes[0]).toBe('Your plan already reads 0 of 10, so no stress can read lower. Social Security and Combined read 0 of 10 too.')
     expect(v.notes.some((n) => /keeps? your plan at/.test(n))).toBe(false)
     expect(barsOf(view(offset(0.03), [['social-security', ready(offset(0.02))]])).notes[0]).toBe(slots.stressSameCountAtFloor([copy.stressSocialSecurity]))
   })
@@ -570,12 +570,12 @@ describe('stressView — a plan that holds a spending style: every count is the 
     expect(v.bars[0]).toMatchObject({ name: 'Baseline', detail: 'your plan without Guardrails', point: 'Baseline, your plan without Guardrails: 7 of 10' })
     expect(v.styledBaseline, 'the long name: the phone’s column widens for it').toBe(true)
     expect(v.intro).toBe(
-      'What happens to your odds when things go worse than your plan assumes. Each bar runs your plan again with one thing made worse, on the same futures as your plan, so the bars compare with each other and with your plan without Guardrails.',
+      'What happens to your odds when things go worse than your plan assumes. Each bar runs your plan again with one thing made worse, on the same futures as your plan. So the bars compare with each other and with your plan without Guardrails.',
     )
     expect(v.description).toBe(
-      'One bar per stress on a scale from 0 to 10: how many of 10 futures your money lasts in. Your plan without Guardrails is the outlined bar first, all of the stresses at once the cross-hatched bar last, and each bar prints its count.',
+      'One bar per stress on a scale from 0 to 10: how many of 10 futures your money lasts in. Your plan without Guardrails is the outlined bar first, all of the stresses at once the cross-hatched bar last. Each bar prints its count.',
     )
-    expect(v.notes[0]).toBe('Higher taxes and Combined keep your plan without Guardrails at 7 of 10, though each can still lower your odds.')
+    expect(v.notes[0]).toBe('These keep your plan without Guardrails at 7 of 10: Higher taxes and Combined. Each can still lower your odds.')
     expect(v.notes).toEqual(
       expect.arrayContaining([
         'Market drop now and Market drop at retirement read above your plan without Guardrails: smaller savings mean smaller required withdrawals and investment income, and less income can drop under the marketplace discount’s limit or a step of Medicare’s income surcharge.',
@@ -592,9 +592,9 @@ describe('stressView — a plan that holds a spending style: every count is the 
   it('on the essentials’ date the count is the essentials’, so the name is, in a whole sentence each', () => {
     const v = barsOf(view(offset(0.72, 7, 'floor'), [['higher-taxes', ready(offset(0.71, 7, 'floor'))], ['longer-life', ready(offset(0.83, 7, 'floor'))], ['combined', ready(offset(0.4, 7, 'floor'))]], undefined, null, G))
     expect(v.bars[0]).toMatchObject({ detail: 'the essentials alone', point: 'Baseline, the essentials alone: 7 of 10' })
-    expect(v.intro.endsWith('so the bars compare with each other and with the essentials alone.')).toBe(true)
+    expect(v.intro.endsWith('So the bars compare with each other and with the essentials alone.')).toBe(true)
     expect(v.description).toContain('The essentials alone are the outlined bar first, all of the stresses at once the cross-hatched bar last')
-    expect(v.notes[0]).toBe('Higher taxes keeps the essentials alone at 7 of 10, though it can still lower your odds. Together the stresses make each other worse: Combined reads 4 of 10.')
+    expect(v.notes[0]).toBe('Higher taxes keeps the essentials alone at 7 of 10. It can still lower your odds. Together the stresses make each other worse: Combined reads 4 of 10.')
     expect(v.notes).toContain(
       'Longer life reads above the essentials alone: when both of you live longer, more of the years are lived as a couple, with two Social Security checks and joint tax brackets, which can cost your savings less than years alone.',
     )
@@ -604,9 +604,9 @@ describe('stressView — a plan that holds a spending style: every count is the 
 
   it('at 0 of 10', () => {
     const at0 = (plan: WhatIfReading, rule?: string) => barsOf(view(plan, [['higher-taxes', ready(headline(0, 'already-failing'))]], undefined, null, rule === undefined ? {} : { rule })).notes[0]
-    expect(at0(headline(0, 'already-failing'), 'Floor and Ceiling')).toBe('Your plan without Floor and Ceiling already reads 0 of 10, so no stress can read lower: Higher taxes reads 0 of 10 too.')
-    expect(at0(offset(0.01, 7, 'floor'), 'Guardrails')).toBe('The essentials alone already read 0 of 10, so no stress can read lower: Higher taxes reads 0 of 10 too.')
-    expect(at0(headline(0, 'already-failing')), 'no style: as it was').toBe('Your plan already reads 0 of 10, so no stress can read lower: Higher taxes reads 0 of 10 too.')
+    expect(at0(headline(0, 'already-failing'), 'Floor and Ceiling')).toBe('Your plan without Floor and Ceiling already reads 0 of 10, so no stress can read lower. Higher taxes reads 0 of 10 too.')
+    expect(at0(offset(0.01, 7, 'floor'), 'Guardrails')).toBe('The essentials alone already read 0 of 10, so no stress can read lower. Higher taxes reads 0 of 10 too.')
+    expect(at0(headline(0, 'already-failing')), 'no style: as it was').toBe('Your plan already reads 0 of 10, so no stress can read lower. Higher taxes reads 0 of 10 too.')
   })
 
   it('no style: every line as it was', () => {
@@ -616,7 +616,7 @@ describe('stressView — a plan that holds a spending style: every count is the 
     expect(v.intro).toBe(copy.stressIntro)
     expect(v.intro.endsWith('with each other and with your plan as it stands.')).toBe(true)
     expect(v.description).toContain('Your plan as it stands is the outlined bar first')
-    expect(v.notes[0]).toBe('Higher taxes and Combined keep your plan at 7 of 10, though each can still lower your odds.')
+    expect(v.notes[0]).toBe('These keep your plan at 7 of 10: Higher taxes and Combined. Each can still lower your odds.')
     expect(v.notes).toContain('Combined includes Market drop now, Market drop at retirement, Social Security, Longer life and Higher inflation, whose own bars read above your plan.')
   })
 
@@ -673,18 +673,18 @@ describe('stressView — a plan that holds a spending style: every count is the 
     const zero = barsOf(view(headline(7), [['higher-taxes', ready(headline(6))], ['combined', ready(headline(0, 'already-failing'))]]))
     const combined = zero.bars.find((b) => b.role === 'combined')!
     expect([combined.count, combined.height], '[test setup] Combined prints 0 of 10 and draws nothing').toEqual(['0 of 10', 0])
-    expect(zero.description).toBe(`${OPEN} Your plan as it stands is the outlined bar first, all of the stresses at once last, at 0 of 10 with no bar drawn, and every count is printed.`)
+    expect(zero.description).toBe(`${OPEN} Your plan as it stands is the outlined bar first, all of the stresses at once last, at 0 of 10 with no bar drawn. Every count is printed.`)
     expect(zero.description).not.toContain('cross-hatched')
     // Baseline at 0 of 10 draws no outline either.
     const base0 = barsOf(view(headline(0, 'already-failing'), [['higher-taxes', ready(headline(0, 'already-failing'))], ['combined', ready(headline(0, 'already-failing'))]], undefined, null, G))
     expect(base0.description).toBe(
-      `${OPEN} Your plan without Guardrails is first, at 0 of 10 with no bar drawn, all of the stresses at once last, at 0 of 10 with no bar drawn, and every count is printed.`,
+      `${OPEN} Your plan without Guardrails is first, at 0 of 10 with no bar drawn, all of the stresses at once last, at 0 of 10 with no bar drawn. Every count is printed.`,
     )
     // No Combined bar on the chart: none named.
     const single = barsOf(view(headline(7), [['higher-taxes', ready(headline(6))]]))
-    expect(single.description).toBe(`${OPEN} Your plan as it stands is the outlined bar first, and each bar prints its count.`)
+    expect(single.description).toBe(`${OPEN} Your plan as it stands is the outlined bar first. Each bar prints its count.`)
     // Both drawn: as it was.
-    expect(barsOf(view(headline(7), bars(7))).description).toBe(`${OPEN} Your plan as it stands is the outlined bar first, all of the stresses at once the cross-hatched bar last, and each bar prints its count.`)
+    expect(barsOf(view(headline(7), bars(7))).description).toBe(`${OPEN} Your plan as it stands is the outlined bar first, all of the stresses at once the cross-hatched bar last. Each bar prints its count.`)
   })
 
   it('the tray: a drop at retirement on a plan that stops in its first year names the page’s year, never the answer’s, where the two differ', () => {

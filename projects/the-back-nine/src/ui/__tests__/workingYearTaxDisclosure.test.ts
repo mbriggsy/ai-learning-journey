@@ -106,7 +106,7 @@ describe('the working-year tax disclosure row (R13 — the working-year tax floo
     // investment income's own tax is never drawn from savings — R3), and the yearly contributions.
     expect(value).toMatch(/still working/i)
     expect(value).toMatch(
-      /pay as covering your living costs, the tax on your pay and investment income, and what you put into savings each year/i,
+      /pay as covering three things each year\. They are your living costs, the tax on your pay and investment income, and what you put into savings/i,
     )
     // The clamp's one-way cost, named (§7's owed disclosure): pay is never checked against that whole
     // load, and a shortfall makes the answer read better than it is.
@@ -115,22 +115,22 @@ describe('the working-year tax disclosure row (R13 — the working-year tax floo
     // What savings still produces in those years — taxable income, never "money out" (a conversion
     // moves money inside savings) — its tax figured ON TOP of pay + investment income (KTD1) and paid
     // from savings.
-    expect(value).toMatch(/create taxable income[^.]*Roth conversion[^.]*required withdrawal[^.]*Medicare/i)
+    expect(value).toMatch(/create taxable income[^.]*\. [^.]*Roth conversion[^.]*required withdrawal[^.]*Medicare/i)
     expect(value).toMatch(/on top of your pay and investment income[^.]*paid from savings/i)
     // No known tax character, so the costliest of a few ways — which can still sit above or below the
     // household's real tax (the REFERENT arms below prove both directions).
     // The U6 fix round (M34): the unknown split is named as the typed working-year figure's, and a brokerage account's split
     // is its forms' or the estimate's, never part of the guess.
-    expect(readings).toMatch(/other investment income you enter for a working year.*doesn’t ask how it splits/i)
-    expect(readings).toMatch(/brokerage account’s interest and dividends aren’t part of that guess: their split comes from the account’s forms or the estimate/)
+    expect(readings).toMatch(/other investment income in a working year.*doesn’t ask how it splits/i)
+    expect(readings).toMatch(/brokerage account’s interest and dividends aren’t part of that guess. Their split comes from the account’s forms or the estimate/)
     expect(readings).toMatch(/a few ways and uses whichever comes out highest/i)
     expect(readings).toMatch(/mix, your real tax could still be higher or lower/i)
     // Investment income counts only for a working member; a retired member's is never asked for.
     expect(out).toMatch(/counts only for whoever is still working/i)
-    expect(out).toMatch(/doesn’t ask for it from someone who has stopped/i)
+    expect(out).toMatch(/doesn’t ask someone who has stopped for it/i)
     // HIS NIIT clause (recDiscNiit, 2026-10-05) left with the surtax build's U5 (the surtax is charged): the Omissions
     // paragraph is its first sentence alone, never a reword of his.
-    expect(out).toBe('The investment income you enter for a working year counts only for whoever is still working; the tool doesn’t ask for it from someone who has stopped.')
+    expect(out).toBe('The investment income you enter for a working year counts only for whoever is still working. The tool doesn’t ask someone who has stopped for it.')
   })
 
   // Rev. Proc. 2025-32 (irs.gov/pub/irs-drop/rp-25-32.pdf, read 2026-10-20), MFJ: §4.01 Table 1 — 10 %
@@ -321,10 +321,10 @@ describe('the pay check’s arm of the working-year row (U9, R17)', () => {
     // U11 walk 9's R9 (1)–(2): reworded in place, R14 holding — the figure and the act named (no "it"), the cost once and
     // then "that cost", what updating counts, and no answer noun beside the list's "the answer".
     expect(copy.assumptionWorkingYearCheckLeftOverWaitingUpdateShort, 'B’s form: no "until", and why updating brings nothing back').toBe(
-      'Your figure for a working year needs an update. No money left over is added to your savings. Updating your figure to what your spending figures come to, or more, won’t change that, because at that cost your first working year comes up short. Updating does count the shortfall of each working year that comes up short at that cost.',
+      'Your figure for a working year needs an update. No money left over is added to your savings. Updating your figure to what your spending figures come to, or more, won’t change that. At that cost your first working year comes up short. Updating does count the shortfall of each working year that comes up short at that cost.',
     )
     expect(copy.assumptionWorkingYearCheckLeftOverWaitingUpdateLaterShort, 'C’s form: the later short years named, no dollars, no direction').toBe(
-      'Until you update your figure for a working year, no money left over is added to your savings. Updating your figure to what your spending figures come to also counts the shortfall of each later working year that comes up short at that cost.',
+      'Until you update your figure for a working year, no money left over is added to your savings. Updating your figure to what your spending figures come to also counts any shortfall in each later working year.',
     )
     for (const k of ['assumptionWorkingYearCheckLeftOverWaitingUpdateShort', 'assumptionWorkingYearCheckLeftOverWaitingUpdateLaterShort', 'assumptionWorkingYearCheckLeftOverWaitingUpdateNone'] as const) {
       expect(copy[k], `${k}: walk 9's R9, no pronoun "it" and no answer noun`).not.toMatch(/\b(it|its)\b|\banswer\b/i)
@@ -333,7 +333,7 @@ describe('the pay check’s arm of the working-year row (U9, R17)', () => {
       expect(copy[k], `${k}: R14, no dollars`).not.toMatch(/\$|\d/)
     }
     expect(copy.assumptionWorkingYearCheckLeftOverWaitingUpdateNone, 'B at exactly $0: the old words, the update clause B’s').toBe(
-      'Your figure for a working year needs an update. No money left over is added to your savings. Updating your figure to what your spending figures come to, or more, won’t change that, because at that cost your first working year has nothing left over.',
+      'Your figure for a working year needs an update. No money left over is added to your savings. Updating your figure to what your spending figures come to, or more, won’t change that. At that cost your first working year has nothing left over.',
     )
     // The selector without the shown state fails to compile (KTD11: REQUIRED, never defaulted).
     // Compile-time arms only, never called (the selector reads the act's Record, which an absent argument cannot index).
@@ -355,22 +355,22 @@ describe('the pay check’s arm of the working-year row (U9, R17)', () => {
     }
     // KTD11's two fixed frames: "saved" states the at-most-year-0 frame; "not asked" says nothing is added
     // where the first working year has none.
-    expect(copy.assumptionWorkingYearCheckLeftOverSaved).toMatch(/up to the amount your first working year has left over/)
+    expect(copy.assumptionWorkingYearCheckLeftOverSaved).toMatch(/The most added is the amount your first working year has left over/)
     // U11 walk 7's R8 (a): never "figure" for the left over, beside "your figure for a working year" (the cap read as W).
     for (const k of ['assumptionWorkingYearCheckLeftOverSaved', 'assumptionWorkingYearCheckLeftOverSavedMoved'] as const) {
       expect(copy[k], k).not.toMatch(/working year’s figure|two figures/)
     }
     // …and its positive twin on the moved line (the round review's L3 F9: only the saved line had one).
-    expect(copy.assumptionWorkingYearCheckLeftOverSavedMoved).toMatch(/the smaller of the two amounts, then and now\./)
-    expect(copy.assumptionWorkingYearCheckLeftOverNotAsked).toMatch(/only when your first working year shows some left over/)
+    expect(copy.assumptionWorkingYearCheckLeftOverSavedMoved).toMatch(/the smaller of the two amounts\./)
+    expect(copy.assumptionWorkingYearCheckLeftOverNotAsked).toMatch(/only when two things are true\. Your first working year shows some left over/)
   })
 
   it('U11 walk 8’s W8-R5 (b): the two "saved" lines name what was saved — "all the money left over in a working year", never the bare "all of it", which had no referent in the sheet — typed by hand', () => {
     expect(copy.assumptionWorkingYearCheckLeftOverSaved).toBe(
-      'You said all the money left over in a working year is saved, so in each working year you’re both alive, what’s left over is added to your savings, up to the amount your first working year has left over. The left over is only as real as your figure for a working year: if that figure is too low, the plan adds money that isn’t really left over.',
+      'You said all the money left over in a working year is saved. So in each working year you’re both alive, what’s left over is added to your savings. The most added is the amount your first working year has left over. The left over is only as real as your figure for a working year. If that figure is too low, the plan adds money that isn’t really left over.',
     )
     expect(copy.assumptionWorkingYearCheckLeftOverSavedMoved).toBe(
-      'You said all the money left over in a working year is saved, but your first working year’s left over has changed since, so each working year adds at most the smaller of the two amounts, then and now. The left over is only as real as your figure for a working year: if that figure is too low, the plan adds money that isn’t really left over.',
+      'You said all the money left over in a working year is saved. Your first working year’s left over has changed since then. So each working year adds at most the smaller of the two amounts. The left over is only as real as your figure for a working year. If that figure is too low, the plan adds money that isn’t really left over.',
     )
   })
 
@@ -432,7 +432,7 @@ describe('the pay check’s arm of the working-year row (U9, R17)', () => {
     expect(rewrite.endsWith(carried), 'sentences 3–4 carry over verbatim').toBe(true)
     expect(rewrite).not.toMatch(/doesn’t check that your pay/i)
     expect(rewrite).toMatch(/checks each year’s pay against what you said a working year costs/i)
-    expect(rewrite).toMatch(/payroll tax[^.;]*the income tax the tool works out on that income[^.;]*what you put into savings[^.;]*your working-year figure/i)
+    expect(rewrite).toMatch(/payroll tax, and income tax on that income and your investment income\. [^.]*what you put into savings, and your working-year figure/i)
     expect(rewrite).toMatch(/comes up short[^.]*comes out of savings/i)
   })
 
@@ -452,9 +452,9 @@ describe('the pay check’s arm of the working-year row (U9, R17)', () => {
       'assumptionWorkingYearCheckSpouseMedicare',
     ] as const
     for (const k of better) expect(copy[k], k).toMatch(/better than (it|they) really (is|are)/)
-    expect(copy.assumptionWorkingYearCheckSteadyPay).toMatch(/better than it really is[^.]*worse/)
+    expect(copy.assumptionWorkingYearCheckSteadyPay).toMatch(/better than it really is\. If it rises, the answer looks a little worse/)
     expect(copy.assumptionWorkingYearCheckWorkState).toMatch(/either way/)
-    expect(copy.assumptionWorkingYearCheckWageFigures).toMatch(/taxed a little low[^.]*more of an early benefit is held back/)
+    expect(copy.assumptionWorkingYearCheckWageFigures).toMatch(/taxed a little low\. [^.]*more of an early benefit is held back/)
     for (const k of worse) {
       expect(copy[k], k).toMatch(/a little worse than (it|they) really (is|are)|read a little low/)
       expect(copy[k], k).not.toMatch(/better than/)

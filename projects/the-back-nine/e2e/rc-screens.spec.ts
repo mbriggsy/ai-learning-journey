@@ -8068,7 +8068,7 @@ test.describe(`RC17 · Comparisons, Savings and Retirement Details at his window
     const below = await page.evaluate(() => [...document.querySelectorAll('[data-chart="sav-years"] .highcharts-yaxis-labels text')].some((t) => (t.textContent ?? '').startsWith('(')))
     expect(below, 'dateshort: the axis runs below $0 for the short years').toBe(true)
     // Every working year short: no left-over line, only what the short years draw from savings.
-    expect((await rc17Metrics(page))[0]).toMatch(/the working years that run short draw ~\$[\d,]+ from your savings in all, in the steady market\.$/)
+    expect((await rc17Metrics(page))[0]).toMatch(/working years that run short draw ~\$[\d,]+ from your savings in all, in the steady market\.$/)
     await pickRc17Chart(page, slots.savPerYearOf(copy.probabilityPlanTitle))
     await auditRc17Text(page, 'dateshort per year', { 'axis-label': 4 })
     await toAnalysisTab(page, 'dateshort', RC17_TABS[2])

@@ -1101,12 +1101,12 @@ describe('workingYearLeftOverWaitingWords — R3, the seat and the methodology l
     // W8-R10 (b)'s method line in build 2's R14 form: its referents named in words, no dollars and no direction.
     // U11 walk 9's R9 (1)–(2), reworded in place: the figure and the act named, never "it".
     expect(copy[LEFT_OVER_WAITING_COPY.updateShort.method]).toBe(
-      'Your figure for a working year needs an update. No money left over is added to your savings. Updating your figure to what your spending figures come to, or more, won’t change that, because at that cost your first working year comes up short. Updating does count the shortfall of each working year that comes up short at that cost.',
+      'Your figure for a working year needs an update. No money left over is added to your savings. Updating your figure to what your spending figures come to, or more, won’t change that. At that cost your first working year comes up short. Updating does count the shortfall of each working year that comes up short at that cost.',
     )
     expect(copy[LEFT_OVER_WAITING_COPY.updateLaterShort.method]).toBe(
-      'Until you update your figure for a working year, no money left over is added to your savings. Updating your figure to what your spending figures come to also counts the shortfall of each later working year that comes up short at that cost.',
+      'Until you update your figure for a working year, no money left over is added to your savings. Updating your figure to what your spending figures come to also counts any shortfall in each later working year.',
     )
-    const none = 'Updating your figure to what your spending figures come to, or more, won’t change that, because at that cost your first working year has nothing left over.'
+    const none = 'Updating your figure to what your spending figures come to, or more, won’t change that. At that cost your first working year has nothing left over.'
     expect(workingYearLeftOverWaitingSeat(RISEN_NONE)).toBe(`Your figure for a working year needs an update, above. No money left over is added to your savings. ${none}`)
     expect(copy[LEFT_OVER_WAITING_COPY.updateNone.method]).toBe(`Your figure for a working year needs an update. No money left over is added to your savings. ${none}`)
     // The one-year run: Sam's alimony from 61 leaves only 2026 short at $105,000. Year 0 alone carries no scope (no one

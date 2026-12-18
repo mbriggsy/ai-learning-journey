@@ -335,7 +335,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     // tail differs (the spendHelp-twins idiom): the base face conditions on the kept-inside
     // spending figure; the governed face names the BUDGET-LINE mechanism (rule 37) and its tail
     // contradicts the spend row's "all in" completeness prime in the conservative direction.
-    const prefixEnd = 'that’s a real yearly bill: '
+    const prefixEnd = 'that’s a real yearly bill. '
     const cut = base.indexOf(prefixEnd)
     expect(cut, 'the real-bill clause anchors the shared prefix').toBeGreaterThan(0)
     expect(budget.startsWith(base.slice(0, cut + prefixEnd.length)), 'the twins share the whole prefix verbatim').toBe(true)
@@ -462,7 +462,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     expect(copy.oopHelpWorkingBudget, 'no unconditional "added on top" on the date route').not.toMatch(/Premiums are added on top by the tool/)
     expect(copy.oopHelpWorkingBudget.startsWith(working.slice(0, working.indexOf('Out-of-pocket costs should'))), 'the working premiums sentence is shared').toBe(true)
     expect(working, 'working-year premiums have a home').toMatch(/Premiums paid while either of you still works belong in what a working year costs/)
-    expect(working, 'the stopped member’s Medicare is the tool’s').toMatch(/Medicare premiums for anyone on Medicare who has already stopped/)
+    expect(working, 'the stopped member’s Medicare is the tool’s').toMatch(/If one of you has already stopped and is on Medicare, it adds those premiums too/)
     // The survivor-ratio help names the held-whole medical and claims nothing about "the rest" (a
     // budget's sticky lines do not take the share either).
     expect(copy.assumptionSurvivorRatioHelp).toMatch(/The tool deliberately keeps any out-of-pocket health costs you entered whole/)

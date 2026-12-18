@@ -179,8 +179,8 @@ describe('each line follows its value', () => {
     const owed = row(noW as ScenarioDraft, 'working-year-tax').lines
     expect(withW[0]).toBe(copy.assumptionWorkingYearCheckValue)
     expect(owed[0], 'never “this answer looks better than it really is” beside an answer that waits').toBe(copy.assumptionWorkingYearCheckValue)
-    expect(owed.join(' ')).not.toContain('if it falls short, this answer looks better than it really is')
-    expect(copy.assumptionWorkingYearTaxValue, '[test setup] the words the arm keeps away').toContain('if it falls short, this answer looks better than it really is')
+    expect(owed.join(' ')).not.toContain('If it falls short, this answer looks better than it really is')
+    expect(copy.assumptionWorkingYearTaxValue, '[test setup] the words the arm keeps away').toContain('If it falls short, this answer looks better than it really is')
     expect(row(RETIRED, 'working-year-tax').lines[0]).toBe(copy.assumptionWorkingYearTaxValue)
   })
 
@@ -368,7 +368,7 @@ describe('the surtax on investment income (the surtax build’s U5, KTD11)', () 
     expect(r.name).toBe(copy.assumptionInvestmentTaxName)
     expect(r.values).toEqual([])
     expect(r.lines).toEqual([slots.assumptionInvestmentTaxLine('3.8', '250,000', '200,000')])
-    expect(r.lines[0]).toContain('Federal tax includes the 3.8% tax on investment income once your income for the year passes $250,000 for the two of you together (one line for the couple, not one each), or $200,000 once one of you is on your own.')
+    expect(r.lines[0]).toContain('Federal tax includes the 3.8% tax on investment income once your income for the year passes a line. The line is $250,000 for the two of you together, not one each. It’s $200,000 once one of you is on your own.')
   })
 })
 
@@ -389,7 +389,7 @@ describe('interest and dividends (the yearly yield build’s U5, R17)', () => {
     expect(r.values).toEqual([])
     expect(r.lines).toEqual([slots.assumptionYieldLine('December 1, 2026', { stock: '60', bond: '30', cash: '10' }, { stock: '1.08', bond: '4.2', cash: '3.66' })])
     expect(r.lines[0]).toBe(
-      'Each year the tool counts the interest and dividends your brokerage accounts pay, taxes them that year, and adds them back to the account as if reinvested. Where you’ve added an account’s 1099 forms, it uses those figures. Otherwise it estimates them from the mix across all your accounts together, today about 60% stocks, 30% bonds and 10% cash, not each account’s own mix, at what three funds paid in the year to December 1, 2026: about 1.08% a year for a U.S. stock fund, 4.2% for a bond fund and 3.66% for a money-market fund. That estimate can be off either way: low for an account holding foreign-stock funds, funds that pay out gains, or more of your bonds and cash than your other accounts do; high for one holding less of them. It holds those funds’ yields and your mix where they are today for the whole plan; which way yields will go can’t be known. An account’s forms are held too, as a share of its balance, so a one-time payout in their year counts again every year and the income reads high. Money the plan itself moves into a brokerage account, such as required withdrawals you don’t spend, is estimated the same way. Tax-exempt interest isn’t taxed, but it does raise the income that sets the marketplace discount, the Medicare surcharge and how much of Social Security is taxed. The tool sees it only from an account’s forms; without them, the estimate treats all bond interest as taxed.',
+      'Each year the tool counts the interest and dividends your brokerage accounts pay. It taxes them that year, and adds them back to the account as if reinvested. Where you’ve added an account’s 1099 forms, it uses those figures. Otherwise it estimates them from the mix across all your accounts together, today about 60% stocks, 30% bonds and 10% cash, not each account’s own mix. It uses what three funds paid in the year to December 1, 2026: about 1.08% a year for a U.S. stock fund, 4.2% for a bond fund and 3.66% for a money-market fund. That estimate can be off either way. It reads low for an account holding foreign-stock funds, funds that pay out gains, or more bonds and cash than your other accounts. It reads high for one holding less of them. It holds those funds’ yields and your mix where they are today for the whole plan. Which way yields will go can’t be known. An account’s forms are held too, as a share of its balance. So a one-time payout in their year counts again every year and the income reads high. Money the plan itself moves into a brokerage account, such as required withdrawals you don’t spend, is estimated the same way. Tax-exempt interest isn’t taxed, but it still counts as income in three places. They’re the marketplace discount, the Medicare surcharge and how much of Social Security is taxed. The tool sees it only from an account’s forms; without them, the estimate treats all bond interest as taxed.',
     )
     // No account yet: no mix to name, and the words say what the estimate reads instead.
     expect(row({ ...RETIRED, enteredAccounts: [] }, 'taxable-yield').lines[0]).toContain(
@@ -399,12 +399,12 @@ describe('interest and dividends (the yearly yield build’s U5, R17)', () => {
 
   it('the surtax row’s list names the yield after a taxable account’s sold gains', () => {
     expect(row(RETIRED, 'investment-income-tax').lines[0]).toContain(
-      'Investment income here means gains on what’s sold from a taxable account, the interest and dividends your brokerage accounts pay each year, the taxed part of a home sale’s gain,',
+      'Investment income here means gains on what’s sold from a taxable account, and the interest and dividends your brokerage accounts pay. It also means rent, the taxed part of a home sale’s gain,',
     )
   })
 
   it('the working-year row names the yield in what savings can still create, in both arms (the pay check’s, and today’s all retired)', () => {
-    const item = 'like a Roth conversion, a required withdrawal, the interest and dividends a brokerage account pays, or money taken out for Medicare costs.'
+    const item = 'That can be a Roth conversion, a required withdrawal, a brokerage account’s interest and dividends, or money taken out for Medicare costs.'
     expect(row(SAVED, 'working-year-tax').lines[0]).toBe(copy.assumptionWorkingYearCheckValue)
     expect(row(RETIRED, 'working-year-tax').lines[0]).toBe(copy.assumptionWorkingYearTaxValue)
     expect(copy.assumptionWorkingYearCheckValue).toContain(item)

@@ -882,7 +882,7 @@ describe('the steady path beside the many futures (steadyBesideMiddle)', () => {
     // between the one future and the many futures' figure (b9-37's re-readers took that figure for the forecast); and
     // neither a floor, where the fan's low end sits under the steady path (b9-42's cold read took it for one).
     expect(steadyNote(at({}))).toBe(
-      `One future: a steady market, with stocks and bonds each at their own middle return every year, and middle lifespans. The middle of your plan’s many futures holds more in ${START + LAST.t}, ~$${formatDeltaDollar(k.p50)} (half above it, half below): each middle return already counts what its swings cost, and stocks and bonds together lose less to swings than each alone. Neither is a forecast or a floor.`,
+      `One future: a steady market, with stocks and bonds each at their own middle return every year, and middle lifespans. The middle of your plan’s many futures holds more in ${START + LAST.t}, ~$${formatDeltaDollar(k.p50)} (half above it, half below). Each middle return already counts what its swings cost. Stocks and bonds together lose less to swings than each alone. Neither is a forecast or a floor.`,
     )
     // Beside the bold steady figure, its low end: the fan's tenth that year, on the metric's grain (b9-42's cold read took
     // the lower steady figure for the cautious case).
@@ -984,7 +984,7 @@ describe('the steady path beside the many futures (steadyBesideMiddle)', () => {
     expect(metricOf(at({ planFan: fanOf(oneYear(0)) }))).toBe(`${bareMetric} ${slots.cmpSteadyMiddle(START + LAST.t, '0', 'less')}`)
     expect(metricOf(at({})), 'the cautious arm adds only its low end to the metric').toBe(`${bareMetric} ${slots.cmpSteadyLow(START + LAST.t, true, null, null)}`)
     expect(slots.cmpSteadyMiddle(2059, '1,810,000', 'less')).toBe(
-      'The middle of your plan’s many futures holds less in 2059, ~$1,810,000 (half above it, half below), as spending after a market drop takes a bigger bite.',
+      'The middle of your plan’s many futures holds less in 2059, ~$1,810,000 (half above it, half below). Spending after a market drop takes a bigger bite.',
     )
     expect(steadyNote(at({ planFan: fanOf(oneYear(own + 200_000, 0.49)) })), 'past the drawn fan').toBe(copy.analysisSteadyWhat)
   })

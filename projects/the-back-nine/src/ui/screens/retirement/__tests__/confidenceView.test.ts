@@ -237,7 +237,7 @@ describe('Confidence on the retired route (`retired`, a real engine run)', () =>
     const b = RETIRED.people[1]!.currentAge! + last
     // Two charts drawn (the fan and the run-out chart): the plural (U11 round 2's C5).
     expect(w.metrics.slice(0, 2)).toEqual([slots.confidenceRunOutWhole(slots.confidenceShareFewer(), true), slots.confidenceCutNote(a, b, 2)])
-    expect(w.metrics[1]).toBe(`The charts stop at ages ${a} and ${b}, the last age at which at least half of the futures still have one of you living. The plan runs on past it.`)
+    expect(w.metrics[1]).toBe(`The charts stop at ages ${a} and ${b}. Past them, fewer than half of the futures still have one of you living. The plan runs on past them.`)
   })
 
   it('the time axis (Act 6 · RC18): ages by default, as before; on the years axis both charts tick on the calendar year and their words say "year"', () => {
@@ -366,7 +366,7 @@ describe('Confidence on a plan that holds a spending style (U11 round 1, D2)', (
     const v = chart(view(snap(styled, headlineAnswer(styled, readWith(RETIRED_RUN, 174)))))
     expect(v.metrics.slice(0, 3)).toEqual([
       'Without Guardrails, by ages 93 and 92, about 8 in 100 futures have run out of money.',
-      'The charts stop at ages 93 and 92: past them, fewer than half of the futures still have one of you living. Over the whole plan, about 9 in 100 futures run out of money with your Guardrails, and about 12 in 100 without it.',
+      'The charts stop at ages 93 and 92. Past them, fewer than half of the futures still have one of you living. Over the whole plan, about 9 in 100 futures run out of money with your Guardrails, and about 12 in 100 without it.',
       'These charts draw your plan with spending as entered, without Guardrails.',
     ])
   })
@@ -385,11 +385,11 @@ describe('Confidence on a plan that holds a spending style (U11 round 1, D2)', (
     // With no reading of the style to set beside it, each share says what it leaves out before its count.
     expect(v.metrics.slice(0, 2)).toEqual([
       'Without Guardrails, by ages 93 and 92, about 8 in 100 futures have run out of money.',
-      'The charts stop at ages 93 and 92: past them, fewer than half of the futures still have one of you living. Without Guardrails, over the whole plan, about 12 in 100 futures run out of money.',
+      'The charts stop at ages 93 and 92. Past them, fewer than half of the futures still have one of you living. Without Guardrails, over the whole plan, about 12 in 100 futures run out of money.',
     ])
     expect(plain.metrics.slice(0, 2), 'no style: as they were').toEqual([
       'By ages 93 and 92, about 8 in 100 futures have run out of money.',
-      'The charts stop at ages 93 and 92: past them, fewer than half of the futures still have one of you living. Over the whole plan, about 12 in 100 futures run out of money.',
+      'The charts stop at ages 93 and 92. Past them, fewer than half of the futures still have one of you living. Over the whole plan, about 12 in 100 futures run out of money.',
     ])
     expect(v.metrics[2]).toBe(line)
     expect(v.metrics.slice(3)).toEqual(plain.metrics.slice(2))
@@ -445,7 +445,7 @@ describe('Confidence on a plan that holds a spending style (U11 round 1, D2)', (
     const w = chart(view(snap(DIP, answer(DIP))))
     // The working route draws the fan alone: one chart, so the singular (U11 round 2's C5).
     const cut = slots.confidenceCutNote(DIP.people[0]!.currentAge! + 20, DIP.people[1]!.currentAge! + 20, 1)
-    expect(cut).toBe(`The chart stops at ages ${DIP.people[0]!.currentAge! + 20} and ${DIP.people[1]!.currentAge! + 20}, the last age at which at least half of the futures still have one of you living. The plan runs on past it.`)
+    expect(cut).toBe(`The chart stops at ages ${DIP.people[0]!.currentAge! + 20} and ${DIP.people[1]!.currentAge! + 20}. Past them, fewer than half of the futures still have one of you living. The plan runs on past them.`)
     expect(w.metrics[0], '[test setup] the cut line leads').toBe(cut)
     expect(v.metrics).toEqual(w.metrics)
     const levels = 'This range prices your full budget — about $78,000 a year to start. Your essentials alone, medical included, would be about $36,000.'

@@ -314,7 +314,7 @@ describe('a plan whose spending style puts its date elsewhere: each page names i
     }
     const { file: _file, health, ...said } = p
     // Health Care's own stop line is today's until the page follows the headline.
-    expect(health.some((l) => /^(On this page, work stops in|Your answer found no date in its window, so this page has)/.test(l)), 'Health Care’s stop line').toBe(true)
+    expect(health.some((l) => /^(On this page, work stops in|Your answer found no date in its window. So this page has)/.test(l)), 'Health Care’s stop line').toBe(true)
     for (const [page, lines] of Object.entries(said)) {
       const all = lines.join(' ')
       expect(all, `${page}: never credited to the answer`).not.toMatch(/your answer’s date|Your answer found no date|your plan’s answer uses/)
@@ -349,11 +349,11 @@ describe('where the two years agree, every page prints what it printed before', 
 
   it('no date either way (`dateshort`): today’s no-date words', () => {
     const p = pages(STYLED_WORKING.neither.answer)
-    expect(p.cashFlows).toContain('Your answer found no date in its window, so this table has work stopping in 2036, the window’s last year.')
-    expect(p.maps).toContain('Your answer found no date in its window, so these figures have work stopping in 2036, the window’s last year.')
-    expect(p.claims).toContain('Your answer found no date in its window, so each strategy here has work stopping in 2036, the window’s last year.')
-    expect(p.stress).toEqual(['Your answer found no date in its window, so every bar reads your odds if you stop in 2036, the window’s last year.'])
-    for (const notes of [p.begins, p.savings, p.assets, p.income]) expect(notes).toContain('Your answer found no date in its window, so this page has work stopping in 2036, the window’s last year.')
+    expect(p.cashFlows).toContain('Your answer found no date in its window. So this table has work stopping in 2036, the window’s last year.')
+    expect(p.maps).toContain('Your answer found no date in its window. So these figures have work stopping in 2036, the window’s last year.')
+    expect(p.claims).toContain('Your answer found no date in its window. So each strategy here has work stopping in 2036, the window’s last year.')
+    expect(p.stress).toEqual(['Your answer found no date in its window. So every bar reads your odds if you stop in 2036, the window’s last year.'])
+    for (const notes of [p.begins, p.savings, p.assets, p.income]) expect(notes).toContain('Your answer found no date in its window. So this page has work stopping in 2036, the window’s last year.')
   })
 })
 

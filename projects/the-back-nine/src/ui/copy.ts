@@ -84,7 +84,7 @@ const SPEND_HELP_CLOSE = 'The whole household, not just the bills that feel like
  *  list): its twins say the figure goes on top of the lines. */
 const OOP_HELP_LEAD = 'A rough yearly figure is plenty.'
 const OOP_HELP_WORKING_PREMIUMS =
-  'The tool adds health premiums on top from the year the last of you stops working, and Medicare premiums for anyone on Medicare who has already stopped. Premiums paid while either of you still works belong in what a working year costs, which has its own question.'
+  'The app adds health premiums once you’ve both stopped working. If one of you has already stopped and is on Medicare, it adds those premiums too. Premiums paid while either of you still works belong in what a working year costs, which has its own question.'
 const OOP_HELP_ON_BUDGET = 'top of your budget’s lines, so give these costs no line there.'
 const OOP_HELP_TWO_JOBS =
   'If you have an HSA, the tool uses this to size its tax-free draw. And if one of you is on your own later, the tool keeps this amount whole rather than scaling it down — a deliberately cautious choice.'
@@ -104,7 +104,7 @@ const MEDICAL_STILL_TO_PAY = 'Any medical costs you counted in your spending fig
 /** Stress Test's intro and its chart's spoken description, around the one thing that differs on a plan with a spending style:
  *  what the bars are compared with (`baselineName`). */
 const STRESS_INTRO_HEAD =
-  'What happens to your odds when things go worse than your plan assumes. Each bar runs your plan again with one thing made worse, on the same futures as your plan, so the bars compare with each other and with '
+  'What happens to your odds when things go worse than your plan assumes. Each bar runs your plan again with one thing made worse, on the same futures as your plan. So the bars compare with each other and with '
 const STRESS_DESCRIPTION_HEAD = 'One bar per stress on a scale from 0 to 10: how many of 10 futures your money lasts in. '
 
 /** The line a stop year's odds must reach to count toward a date, in words, one home wherever a page names it (W5 and D8 of
@@ -260,7 +260,7 @@ export const copy = {
     'Counted from the first retirement year — year 0. Leave “through” blank for always.',
   // The ramped-budget anchor disclosure (shared: the sheet readout + the governed spend step).
   budgetAnchorRampNote:
-    'With lines that start later, end, repeat or don’t go up with prices, the first-year figure is an anchor for the math — not every year’s spending.',
+    'Some lines start later, end, repeat or don’t go up with prices. So the first-year figure is an anchor for the math, not every year’s spending.',
   // R19 line errors — calm advisor voice, blocking (validate-before-mutate), one per defect kind.
   errBudgetAmountNonFinite: 'That amount didn’t read as a number — mind checking it?',
   errBudgetAmountNegative: 'An amount below zero can’t work here.',
@@ -739,7 +739,7 @@ export const copy = {
   // (`slots.workingLedgerLeftOverWaitingShort`). Its update clause is the method line's twin's (walk 9's R9 (1): "Updating
   // it" read after "your savings", so the figure is named).
   workingLedgerLeftOverWaitingUpdateNone:
-    'Your figure for a working year needs an update, above. No money left over is added to your savings. Updating your figure to what your spending figures come to, or more, won’t change that, because at that cost your first working year has nothing left over.',
+    'Your figure for a working year needs an update, above. No money left over is added to your savings. Updating your figure to what your spending figures come to, or more, won’t change that. At that cost your first working year has nothing left over.',
   // The typed-below line's lead over two or more runs (the walk-8 form council's words, `wf_98d8bc0e-e0a`): "each answer",
   // since every run states both. The seat (in the working-cost drawer, the `sheet` host) draws it wherever it has two or
   // more runs; the Result and the gate only under the survivor scope, below (where they drew no lead before, none now).
@@ -1812,7 +1812,7 @@ export const copy = {
    *  "prices" joins the family's frame (the O14 counts/counted polysemy stays dead). The rule-37
    *  real-bill rider survives. */
   assumptionStateUnsetNote:
-    'Not set yet — the plan prices no state income tax until you pick one. If your state taxes retirement income, that’s a real yearly bill: it’s in these numbers only if you kept it inside your spending figure.',
+    'Not set yet — the plan prices no state income tax until you pick one. If your state taxes retirement income, that’s a real yearly bill. It’s in these numbers only if you kept it inside your spending figure.',
   /** The BUDGET-GOVERNED twin (the O16 pre-walk's one surviving finding, chair fix 2026-07-17):
    *  on the governed face the spend row reads "all in — set by your budget" (a completeness
    *  claim) and the OOP row's same construction is legitimately auto-satisfied — together they
@@ -1824,7 +1824,7 @@ export const copy = {
    *  "— most budgets don’t", went 2026-12-10: the budget's face now tells a household with no priced
    *  state to give that bill a line (`copy.budgetKeepInStateUnpriced`), so the tail had no basis. */
   assumptionStateUnsetNoteBudget:
-    'Not set yet — the plan prices no state income tax until you pick one. If your state taxes retirement income, that’s a real yearly bill: it’s in these numbers only if you gave it a budget line yourself.',
+    'Not set yet — the plan prices no state income tax until you pick one. If your state taxes retirement income, that’s a real yearly bill. It’s in these numbers only if you gave it a budget line yourself.',
   // The ONE real R7-editable methodology knob (the F1/F3 ruling). Its UNSAFE direction is
   // disclosed in the help — too LOW understates the survivor's need (methodology.ts).
   assumptionSurvivorRatioLabel: 'Spending if one of you is on your own, as a share of today’s',
@@ -1857,13 +1857,13 @@ export const copy = {
     'Part of the range around your answer is the market itself — randomness an honest projection carries rather than removes.',
   assumptionLongevityName: 'How long the plan runs',
   assumptionLongevityValue:
-    'Survival odds from the Social Security Administration’s cohort life tables (2024 Trustees Report), taken per person by sex — the plan runs on odds, never one fixed end age.',
+    'Survival odds from the Social Security Administration’s cohort life tables (2024 Trustees Report), taken per person by sex. The plan runs on odds, never one fixed end age.',
   assumptionSurvivorSsName: 'Social Security if one of you is on your own',
   assumptionSurvivorSsValue:
-    'Figured by federal law’s own survivor-benefit rule (Section 202 of the Social Security Act) — law the plan applies, not a setting it exposes.',
+    'Figured by federal law’s own survivor-benefit rule (Section 202 of the Social Security Act). It’s law the plan applies, not a setting you can change.',
   assumptionOutliveName: 'Who outlives whom',
   assumptionOutliveValue:
-    'Never one fixed guess: every simulated future draws each person’s span from the same survival tables, so both orderings are weighed at their real odds.',
+    'Never one fixed guess. Every simulated future draws each person’s span from the same survival tables. So both orderings are weighed at their real odds.',
   assumptionConversionTaxName: 'How a conversion’s tax is paid',
   // The v1 per-policy funding rule + its CONSERVATIVE direction, disclosed (roth.ts:33-41;
   // the taxable-first slice is the filed R7-editable upgrade). SWAPPED 2026-09-23 (the register's
@@ -1923,13 +1923,13 @@ export const copy = {
   // stays as written (his, flagged in `docs/council-log.md` 2026-10-20).
   assumptionWorkingYearTaxName: 'Tax while either of you is still working',
   assumptionWorkingYearTaxValue:
-    'While either of you is still working, the tool treats your pay as covering your living costs, the tax on your pay and investment income, and what you put into savings each year. It doesn’t check that your pay really covers all of that, so if it falls short, this answer looks better than it really is. Savings can still create taxable income in those years, like a Roth conversion, a required withdrawal, the interest and dividends a brokerage account pays, or money taken out for Medicare costs. That income is taxed on top of your pay and investment income, and the tax is paid from savings.',
+    'While either of you is still working, the tool treats your pay as covering three things each year. They are your living costs, the tax on your pay and investment income, and what you put into savings. It doesn’t check that your pay really covers all of that. If it falls short, this answer looks better than it really is. Savings can still create taxable income in those years. That can be a Roth conversion, a required withdrawal, a brokerage account’s interest and dividends, or money taken out for Medicare costs. That income is taxed on top of your pay and investment income, and the tax is paid from savings.',
   // The U6 fix round (M34): the unknown split is only the typed working-year figure's; a brokerage account's split is
   // its forms' box 1b or the estimate's qualified share, never part of the guess.
   assumptionWorkingYearTaxReadings:
-    'The other investment income you enter for a working year can be taxed like pay or at the lower rate for dividends and gains, and the tool doesn’t ask how it splits. So it figures the tax on income from savings a few ways and uses whichever comes out highest. Depending on your mix, your real tax could still be higher or lower. A brokerage account’s interest and dividends aren’t part of that guess: their split comes from the account’s forms or the estimate.',
+    'Other investment income in a working year can be taxed like pay, or at the lower rate for dividends and gains. The tool doesn’t ask how it splits. So it figures the tax on income from savings a few ways and uses whichever comes out highest. Depending on your mix, your real tax could still be higher or lower. A brokerage account’s interest and dividends aren’t part of that guess. Their split comes from the account’s forms or the estimate.',
   assumptionWorkingYearTaxOmissions:
-    'The investment income you enter for a working year counts only for whoever is still working; the tool doesn’t ask for it from someone who has stopped.',
+    'The investment income you enter for a working year counts only for whoever is still working. The tool doesn’t ask someone who has stopped for it.',
   // The surtax build's U5 (KTD11): Settings → Tax Assumptions' row on the 3.8% tax on investment income, after the
   // working-year row. Its name carries no figure; its body is `slots.assumptionInvestmentTaxLine`, fed from `niit.value`.
   // PILOT-DRAFTED, shipped flagged (the plan's U5 step 3).
@@ -1956,37 +1956,37 @@ export const copy = {
   // only through the short year. The words are unchanged at the go-live.
   // The Hawk's narrowed ban binds every one; PILOT-DRAFTED, shipped flagged (KTD19).
   assumptionWorkingYearCheckValue:
-    'While either of you is still working, the tool checks each year’s pay against what you said a working year costs. It adds your pay, any Social Security actually paid, and any other income, then takes out payroll tax, the income tax the tool works out on that income and on your investment income, what you put into savings, and your working-year figure; if a year comes up short, the difference comes out of savings like any other withdrawal. Savings can still create taxable income in those years, like a Roth conversion, a required withdrawal, the interest and dividends a brokerage account pays, or money taken out for Medicare costs. That income is taxed on top of your pay and investment income, and the tax is paid from savings.',
+    'While either of you still works, the tool checks each year’s pay against what you said a working year costs. It adds your pay, any Social Security actually paid, and any other income. Then it takes out payroll tax, and income tax on that income and your investment income. It also takes out what you put into savings, and your working-year figure. If a year comes up short, the difference comes out of savings like any other withdrawal. Savings can still create taxable income in those years. That can be a Roth conversion, a required withdrawal, a brokerage account’s interest and dividends, or money taken out for Medicare costs. That income is taxed on top of your pay and investment income, and the tax is paid from savings.',
   // Leans better than real (K1–K5).
   assumptionWorkingYearCheckEarlyCharge:
-    'A short year covered from a retirement account before age 59½ isn’t charged the 10% early-withdrawal penalty here, so that year looks a little better than it really is.',
+    'A short year covered from a retirement account before age 59½ isn’t charged the 10% early-withdrawal penalty here. So that year looks a little better than it really is.',
   assumptionWorkingYearCheckSelfEmployed:
-    'Someone who works for themselves pays both halves of Social Security and Medicare tax; the tool counts only an employee’s half, so the answer can look better than it really is.',
+    'Someone who works for themselves pays both halves of Social Security and Medicare tax. The tool counts only an employee’s half, so the answer can look better than it really is.',
   assumptionWorkingYearCheckIraDeduction:
-    'Every traditional IRA deposit is treated as tax-deductible, even where a plan at work and higher pay would limit the deduction, so the answer can look a little better than it really is.',
+    'Every traditional IRA deposit is treated as tax-deductible, even where a plan at work and higher pay would limit the deduction. So the answer can look a little better than it really is.',
   assumptionWorkingYearCheckRothCatchUp:
-    'Catch-up deposits the law now requires higher earners to make as Roth, after tax, are treated here as going in before tax, so the answer can look a little better than it really is.',
+    'The law now makes higher earners put catch-up deposits in as Roth, after tax. The tool treats them as going in before tax, so the answer can look a little better than it really is.',
   assumptionWorkingYearCheckFullYearClaim:
-    'A Social Security benefit that starts at full retirement age is counted for that whole year, though checks begin in the birth month, and the same goes for a widow’s or widower’s benefit that starts that year. Until the tool asks your birth month, that year can look a little better than it really is.',
+    'A Social Security benefit that starts at full retirement age is counted for that whole year. Checks really begin in the birth month. The same goes for a widow’s or widower’s benefit that starts that year. Until the tool asks your birth month, that year can look a little better than it really is.',
   // K7 by the W answer's state reading (the whole-file review, 2026-10-30; `methodologyLines` picks ONE of
   // the three per household). A state with no income tax charges a working year none, the least any
   // state can — so working somewhere that taxes pay can only flatter the answer through a short year: the
   // rosy group (for a "saved" answer, the untaxed pay can also move the credited left over, an unmeasured
   // reach: the arm's block comment above).
   assumptionWorkingYearCheckWorkStateNoTax:
-    'Your working years are taxed by the state you said you’ll live in once you stop, which has no income tax, not the state you work in now. If the state you work in taxes pay, the answer looks better than it really is.',
+    'Your working years are taxed by your retirement state, which has no income tax, not the state you work in now. If the state you work in taxes pay, the answer looks better than it really is.',
   // PA (its tax on pay isn't priced for working years) and an unpriced state: the run charges no state
   // tax on pay, so it counts only where the household added it to W (the W step's help asks it to). A
   // "yes" to the spending quote leaves it out, since spending figures leave state income tax out.
   assumptionWorkingYearCheckStateTaxInW:
-    'If your state taxes pay, the tool doesn’t work that tax out for your working years: it counts only if you added it to your figure for a working year, and if you didn’t, the answer looks better than it really is.',
+    'If your state taxes pay, the tool doesn’t work that tax out for your working years. It counts only if you added it to your figure for a working year. If you didn’t, the answer looks better than it really is.',
   // Could go either way (K6–K8).
   assumptionWorkingYearCheckSteadyPay:
-    'Pay is one steady figure, in today’s dollars, all the way to the stop date. If your pay falls before you stop, the answer looks better than it really is; if it rises, a little worse.',
+    'Pay is one steady figure, in today’s dollars, all the way to the stop date. If your pay falls before you stop, the answer looks better than it really is. If it rises, the answer looks a little worse.',
   assumptionWorkingYearCheckWorkState:
-    'Your working years are taxed by the state you said you’ll live in once you stop, not the state you work in now, which could go either way.',
+    'Your working years are taxed by your retirement state, not the state you work in now. That could go either way.',
   assumptionWorkingYearCheckWageFigures:
-    'Two Social Security figures that rise with wages each year are held at today’s level: the most of your pay that Social Security tax applies to, and the earnings limit that decides how much of an early benefit is held back. So pay above that most is taxed a little low, and a little more of an early benefit is held back than the law would.',
+    'Two Social Security figures that rise with wages each year are held at today’s level. One is the most pay that Social Security tax applies to. The other is the earnings limit, which decides how much of an early benefit is held back. So pay above the first is taxed a little low. And a little more of an early benefit is held back than the law would.',
   // BUILD 2's left-over family (`docs/plans/features/working-year-surplus-build-spec.md` KTD11, R14, R16): it
   // replaced K9 ("pay left over isn't added… a little worse"), which the left-over question closed. ONE static
   // line per shown state (R3) — the household reads its own state's line, chosen by the one selector
@@ -1997,7 +1997,7 @@ export const copy = {
   // in words (U8), and so does the moved line, which credits too (b9-6's walk found it silent). PILOT-DRAFTED,
   // shipped flagged for the Caddie walk.
   assumptionWorkingYearCheckLeftOverNotAsked:
-    'A working year’s money left over is added to your savings only when your first working year shows some left over and you say all of it is saved.',
+    'A working year’s money left over is added to your savings only when two things are true. Your first working year shows some left over, and you say all of it is saved.',
   // Waiting on W, in the act's verb with the reader acting (U11 walk 5's (bn); `WORKING_COST_ACT_COPY` picks one).
   assumptionWorkingYearCheckLeftOverWaitingUpdate:
     'Until you update your figure for a working year, no money left over is added to your savings.',
@@ -2024,14 +2024,14 @@ export const copy = {
   // "the answer" stands alone. The exactly-$0 twin below and its seat (`workingLedgerLeftOverWaitingUpdateNone`) share
   // the clause, so they move with it (insight 086). Flagged for walk 10.
   assumptionWorkingYearCheckLeftOverWaitingUpdateShort:
-    'Your figure for a working year needs an update. No money left over is added to your savings. Updating your figure to what your spending figures come to, or more, won’t change that, because at that cost your first working year comes up short. Updating does count the shortfall of each working year that comes up short at that cost.',
+    'Your figure for a working year needs an update. No money left over is added to your savings. Updating your figure to what your spending figures come to, or more, won’t change that. At that cost your first working year comes up short. Updating does count the shortfall of each working year that comes up short at that cost.',
   // …and C's (W8-R10 (a)): where year 0 at the quote leaves money over but a LATER working year there comes up short, the
   // sheet said S's words and never named the short years. R14's form, as B's above: the years by what they are, no
   // dollars and no direction (the seat carries both, `workingYearLeftOverWaitingSeat`). Reworded with B's (walk 9's R9 (2)).
   assumptionWorkingYearCheckLeftOverWaitingUpdateLaterShort:
-    'Until you update your figure for a working year, no money left over is added to your savings. Updating your figure to what your spending figures come to also counts the shortfall of each later working year that comes up short at that cost.',
+    'Until you update your figure for a working year, no money left over is added to your savings. Updating your figure to what your spending figures come to also counts any shortfall in each later working year.',
   assumptionWorkingYearCheckLeftOverWaitingUpdateNone:
-    'Your figure for a working year needs an update. No money left over is added to your savings. Updating your figure to what your spending figures come to, or more, won’t change that, because at that cost your first working year has nothing left over.',
+    'Your figure for a working year needs an update. No money left over is added to your savings. Updating your figure to what your spending figures come to, or more, won’t change that. At that cost your first working year has nothing left over.',
   assumptionWorkingYearCheckLeftOverAbsent:
     'Money left over in a working year isn’t added to your savings until you say what happens to it.',
   // U11 walk 7's R8 (a): "figure" here meant the left over, beside "your figure for a working year" (the $84,000) in the
@@ -2039,24 +2039,24 @@ export const copy = {
   // U11 walk 8's W8-R5 (b) (the form spec's U2): "all of it" had no referent in the sheet, so the row names its noun,
   // here and in its moved twin below.
   assumptionWorkingYearCheckLeftOverSaved:
-    'You said all the money left over in a working year is saved, so in each working year you’re both alive, what’s left over is added to your savings, up to the amount your first working year has left over. The left over is only as real as your figure for a working year: if that figure is too low, the plan adds money that isn’t really left over.',
+    'You said all the money left over in a working year is saved. So in each working year you’re both alive, what’s left over is added to your savings. The most added is the amount your first working year has left over. The left over is only as real as your figure for a working year. If that figure is too low, the plan adds money that isn’t really left over.',
   assumptionWorkingYearCheckLeftOverSavedMoved:
-    'You said all the money left over in a working year is saved, but your first working year’s left over has changed since, so each working year adds at most the smaller of the two amounts, then and now. The left over is only as real as your figure for a working year: if that figure is too low, the plan adds money that isn’t really left over.',
+    'You said all the money left over in a working year is saved. Your first working year’s left over has changed since then. So each working year adds at most the smaller of the two amounts. The left over is only as real as your figure for a working year. If that figure is too low, the plan adds money that isn’t really left over.',
   assumptionWorkingYearCheckLeftOverSpent:
     'You said it’s spent or kept as cash, so no working year’s left over is added to your savings.',
   assumptionWorkingYearCheckLeftOverNotSure:
     'You weren’t sure, or save only some of it. The tool doesn’t ask how much yet, so no working year’s left over is added to your savings.',
   // Leans a little worse than real (K10–K13, K15).
   assumptionWorkingYearCheckBirthMonth:
-    'In the year you reach full retirement age, the tool holds back the most Social Security that year could and counts no later raise for it, because it doesn’t know your birth month, so that year and the benefit after it can look a little worse than they really are.',
+    'The tool doesn’t know your birth month. So in the year you reach full retirement age, it holds back the most Social Security that year could. It counts no later raise for it either. That year and the benefit after it can look a little worse than they really are.',
   assumptionWorkingYearCheckPreTaxBenefits:
-    'Health premiums and health savings account money taken from pay before tax are treated as taxed, so the tax on pay reads a little high and the answer a little worse than it really is.',
+    'Health premiums and health savings account money taken from pay before tax are treated as taxed. So the tax on pay reads a little high, and the answer a little worse than it really is.',
   assumptionWorkingYearCheckNoSocialSecurityJob:
-    'A job that doesn’t pay into Social Security, like some government jobs, is still charged Social Security tax here, so the answer can look a little worse than it really is.',
+    'A job that doesn’t pay into Social Security, like some government jobs, is still charged Social Security tax here. So the answer can look a little worse than it really is.',
   assumptionWorkingYearCheckEarlierHeldBack:
-    'If Social Security has already held back some of your checks because of your pay, before this plan starts, those months aren’t credited back later, so your later benefit can read a little low.',
+    'Social Security may have held back some of your checks because of your pay before this plan starts. Those months aren’t credited back later, so your later benefit can read a little low.',
   assumptionWorkingYearCheckSpouseMedicare:
-    'If one of you is on the other’s plan at work and starts Medicare while the other still works, your working-year figure keeps paying for that plan after Medicare starts, so those years can look a little worse than they really are.',
+    'One of you may be on the other’s plan at work and start Medicare while the other still works. Your working-year figure keeps paying for that plan after Medicare starts. So those years can look a little worse than they really are.',
   // --- P3·U13 — the re-entry gate + the staleness notes ---------------------------------
   // LAW: `reentry*` / `staleness*` are chrome/note prefixes (the `assumption*` precedent) —
   // factual read-back labels + calm drift disclosures, hedge-EXEMPT and verdict-EXEMPT
@@ -2899,7 +2899,7 @@ export const copy = {
   // --- Act 6 · RC18, Settings (`settingsView.ts`, `Settings.tsx`; ref 2.20) ---
   settingsTitle: 'Settings',
   settingsIntro:
-    'How your plan is figured, and the choices it runs on. Under each setting, a line says what it means for your answer; to change one, its button opens the place where it’s changed.',
+    'How your plan is figured, and the choices it runs on. Under each setting, a line says what it means for your answer. To change one, its button opens the place where it’s changed.',
   settingsIntroReadOnly:
     'How your plan is figured, and the choices it runs on. This tab is read-only: it shows each setting and changes nothing.',
   settingsTabsLabel: 'Groups of settings',
@@ -2914,9 +2914,9 @@ export const copy = {
   settingsHeadHealth: 'How health costs are figured',
   settingsHeadOther: 'Lifespans and Social Security',
   settingsRothNoneLine:
-    'No money moves from pre-tax savings to Roth. A conversion pays some tax now so less is taxed later: try one in the action items, and apply it there if it helps.',
+    'No money moves from pre-tax savings to Roth. A conversion pays some tax now so less is taxed later. Try one in the action items, and apply it there if it helps.',
   settingsRothNoneLineReadOnly:
-    'No money moves from pre-tax savings to Roth. A conversion pays some tax now so less is taxed later: try one in the action items.',
+    'No money moves from pre-tax savings to Roth. A conversion pays some tax now so less is taxed later. Try one in the action items.',
   // No reading yet, so no action items to try one in (milestone 3's review, round 2).
   settingsRothNoneLineNoTray: 'No money moves from pre-tax savings to Roth. A conversion pays some tax now so less is taxed later.',
   settingsRothNoneNoPretax: 'No money moves to Roth: a conversion moves pre-tax savings, and the plan holds no pre-tax savings today.',
@@ -3059,7 +3059,7 @@ export const copy = {
   settingsLeftOverChangeDoor: 'Change it in Pre-retirement living expenses',
   settingsStateDoor: 'Change your retirement state',
   settingsStateLine:
-    'The plan prices this state’s income tax on your retirement income where B9 knows the state’s rules; each figured page’s state line says whether it does.',
+    'The plan prices this state’s income tax on your retirement income where B9 knows the state’s rules. Each figured page’s state line says whether it does.',
   settingsHeirDoor: 'Change it on Tax Strategies',
   settingsAcaDoor: 'Try the other rules in the action items',
   // The inherited-IRA pace row (U17): one row, one line per account, its door the tray's pace rows.
@@ -3072,7 +3072,7 @@ export const copy = {
   // "adds nothing to any tax" is a gift's alone (a home sale's gain is taxed).
   settingsOneTimeLine:
     'Each is your own estimate, counted as you entered it. Its money joins your taxable savings at the end of its year, so none of it pays that year’s bills. In a future where your savings run out by its year, none of it is counted.',
-  settingsOneTimeGiftLine: 'An inheritance or gift adds nothing to any tax, and none of the amount itself is taxed when it’s taken out later.',
+  settingsOneTimeGiftLine: 'An inheritance or gift adds nothing to any tax. None of the amount itself is taxed when it’s taken out later.',
   settingsOneTimeSaleUnknowable: 'What a home will sell for, nobody can know ahead of time.',
   settingsOneTimeHeirLine:
     'One that comes to one of you counts only in futures where that person is living in its year, unless you said it would still come to the other.',
@@ -3532,19 +3532,19 @@ export const copy = {
   // the yearly yield build's U4 a working year's yield is taxed in the portfolio's increment (`taxPaid`, AE12), never in
   // the pay check's line, so the column's second sentence names it (U5's review; the Maps pair below says the same).
   workbenchPayCheckNoteFederal:
-    'In a working year, the pay check’s income tax is the federal income tax on your pay, Social Security, other income and any investment income you entered. The income tax column holds what your savings add: what drawing on them adds, money moved to Roth included, and the tax on what a brokerage account pays.',
+    'In a working year, the pay check’s income tax is the federal income tax on income from outside your savings. That’s your pay, Social Security, other income and any investment income you entered. The income tax column holds what your savings add. That’s the tax from drawing on them, money moved to Roth included, and the tax on what a brokerage account pays.',
   workbenchPayCheckNoteFederalState:
-    'In a working year, the pay check’s income tax is the federal and state income tax on your pay, Social Security, other income and any investment income you entered. The income tax column holds what your savings add: what drawing on them adds, money moved to Roth included, and the tax on what a brokerage account pays.',
+    'In a working year, the pay check’s income tax is the federal and state income tax on income from outside your savings. That’s your pay, Social Security, other income and any investment income you entered. The income tax column holds what your savings add. That’s the tax from drawing on them, money moved to Roth included, and the tax on what a brokerage account pays.',
   workbenchPayCheckStateInW:
-    'If your state taxes pay, that tax isn’t in the pay check’s income tax: it belongs in your figure for a working year, which shows under Spending.',
+    'If your state taxes pay, that tax isn’t in the pay check’s income tax. It belongs in your figure for a working year, which shows under Spending.',
   workbenchPayCheckStatePayInW:
-    'Your state’s tax on pay isn’t in the pay check’s income tax: it belongs in your figure for a working year, which shows under Spending.',
+    'Your state’s tax on pay isn’t in the pay check’s income tax. It belongs in your figure for a working year, which shows under Spending.',
   // The same two under Cash Flows' "Your plan beside the what-if" where the pair draws no Spending column (U10's small
   // read, R-W3): Spending is a column of one run's table, so the sentence says where it shows.
   workbenchPayCheckStateInWPaired:
-    'If your state taxes pay, that tax isn’t in the pay check’s income tax: it belongs in your figure for a working year, which shows under Spending when one plan is shown.',
+    'If your state taxes pay, that tax isn’t in the pay check’s income tax. It belongs in your figure for a working year, which shows under Spending when one plan is shown.',
   workbenchPayCheckStatePayInWPaired:
-    'Your state’s tax on pay isn’t in the pay check’s income tax: it belongs in your figure for a working year, which shows under Spending when one plan is shown.',
+    'Your state’s tax on pay isn’t in the pay check’s income tax. It belongs in your figure for a working year, which shows under Spending when one plan is shown.',
   // "Required" sits in Pre-tax moves beside Put in and To Roth, but it is not a move of its own (the U7 review's W7).
   workbenchRequiredNote:
     'Required is the least that must come out of pre-tax savings in a year. It’s paid through what’s taken out, not on top of it; any part the year doesn’t need moves to taxable, and the row says so.',
@@ -3665,27 +3665,27 @@ export const copy = {
   cashFlowsColOneTimeKept: 'Inheritances and gifts, kept in taxable',
   cashFlowsColOneTimeTaxable: 'Taxable, from inheritances and gifts',
   cashFlowsOneTimeNote:
-    'An inheritance or gift is counted as you entered it, at the end of its year: none of it pays that year’s bills. It goes into your taxable savings, so on the Summary it also shows under Planned saving, kept in taxable. In a future where your savings run out first, none of it is counted.',
+    'An inheritance or gift is counted as you entered it, at the end of its year. None of it pays that year’s bills. It goes into your taxable savings, so on the Summary it also shows under Planned saving, kept in taxable. In a future where your savings run out first, none of it is counted.',
   // The same columns and note on a plan holding a home sale (gap 5's U11): named by the kinds the plan holds, so a sale's
   // kept money is never called a gift (`oneTimeMixOf` in `tableRun.ts` picks the set).
   cashFlowsColOneTimeSale: 'Kept from home sales',
   cashFlowsColOneTimeKeptSale: 'Kept from home sales, in taxable',
   cashFlowsColOneTimeTaxableSale: 'Taxable, kept from home sales',
   cashFlowsOneTimeNoteSale:
-    'Money kept from a home sale is counted as you entered it, at the end of its year: none of it pays that year’s bills, not even the tax on the sale. It goes into your taxable savings, so on the Summary it also shows under Planned saving, kept in taxable. In a future where your savings run out first, none of it is counted.',
+    'Money kept from a home sale is counted as you entered it, at the end of its year. None of it pays that year’s bills, not even the tax on the sale. It goes into your taxable savings, so on the Summary it also shows under Planned saving, kept in taxable. In a future where your savings run out first, none of it is counted.',
   cashFlowsColOneTimeBoth: 'Inheritances, gifts and home sales',
   cashFlowsColOneTimeKeptBoth: 'Inheritances, gifts and home sales, kept in taxable',
   cashFlowsColOneTimeTaxableBoth: 'Taxable, from inheritances, gifts and home sales',
   cashFlowsOneTimeNoteBoth:
-    'An inheritance, a gift or money kept from a home sale is counted as you entered it, at the end of its year: none of it pays that year’s bills. It goes into your taxable savings, so on the Summary it also shows under Planned saving, kept in taxable. In a future where your savings run out first, none of it is counted.',
+    'An inheritance, a gift or money kept from a home sale is counted as you entered it, at the end of its year. None of it pays that year’s bills. It goes into your taxable savings, so on the Summary it also shows under Planned saving, kept in taxable. In a future where your savings run out first, none of it is counted.',
   // The same three notes under "Your plan beside the what-if", whose table has no Planned saving column to point at
   // (the one-time what-if plan's U5 card).
   cashFlowsOneTimeNotePaired:
-    'An inheritance or gift is counted as you entered it, at the end of its year: none of it pays that year’s bills. It goes into your taxable savings. In a future where your savings run out first, none of it is counted.',
+    'An inheritance or gift is counted as you entered it, at the end of its year. None of it pays that year’s bills. It goes into your taxable savings. In a future where your savings run out first, none of it is counted.',
   cashFlowsOneTimeNotePairedSale:
-    'Money kept from a home sale is counted as you entered it, at the end of its year: none of it pays that year’s bills, not even the tax on the sale. It goes into your taxable savings. In a future where your savings run out first, none of it is counted.',
+    'Money kept from a home sale is counted as you entered it, at the end of its year. None of it pays that year’s bills, not even the tax on the sale. It goes into your taxable savings. In a future where your savings run out first, none of it is counted.',
   cashFlowsOneTimeNotePairedBoth:
-    'An inheritance, a gift or money kept from a home sale is counted as you entered it, at the end of its year: none of it pays that year’s bills. It goes into your taxable savings. In a future where your savings run out first, none of it is counted.',
+    'An inheritance, a gift or money kept from a home sale is counted as you entered it, at the end of its year. None of it pays that year’s bills. It goes into your taxable savings. In a future where your savings run out first, none of it is counted.',
   // A home sale's taxed slice in the Income drill (KTD9): income with no money moved, its tax inside Income tax.
   cashFlowsHomeSaleTaxed: 'Home sale gain counted for tax',
   cashFlowsHomeSaleTaxedNote:
@@ -3725,7 +3725,7 @@ export const copy = {
     'This year’s money in and money out don’t match. The difference shows as “Not explained by the year’s figures” rather than being hidden.',
   mapsRoundingNote: 'Each figure is rounded down to the dollar, so the two totals can differ by a few dollars.',
   mapsEmployerNote:
-    'Into savings is your own money put away. Any deposits from your employer go straight into the accounts and aren’t your cash, so the map leaves them out; the Accounts tab’s Additions to accounts shows each account’s whole deposit.',
+    'Into savings is your own money put away. Any deposits from your employer go straight into the accounts and aren’t your cash, so the map leaves them out. The Accounts tab’s Additions to accounts shows each account’s whole deposit.',
   mapsRmdOff: 'The part of the required withdrawal that moved to taxable stays inside your savings, so it isn’t on the map.',
   // A Sankey narrower than the laptop tier can't print its names beside its flows without them meeting (the RC20 review
   // measured collisions at 820 and 900 px): below it the same figures show as tiles.
@@ -3744,9 +3744,9 @@ export const copy = {
     'An inheritance, a gift or money kept from a home sale arrives at the end of its year, so none of it pays this year’s bills. It goes into your savings, so the map shows it going out again, kept in taxable.',
   mapsKindsMissing: 'Bank accounts aren’t in these figures yet: the tool doesn’t take them so far.',
   mapsPayCheckNoteFederal:
-    'In a working year, the pay check’s income tax is the federal income tax on your pay, Social Security, other income and any investment income you entered. The Income tax figure holds what your savings add: what drawing on them adds, money moved to Roth included, and the tax on what a brokerage account pays.',
+    'In a working year, the pay check’s income tax is the federal income tax on income from outside your savings. That’s your pay, Social Security, other income and any investment income you entered. The Income tax figure holds what your savings add. That’s the tax from drawing on them, money moved to Roth included, and the tax on what a brokerage account pays.',
   mapsPayCheckNoteFederalState:
-    'In a working year, the pay check’s income tax is the federal and state income tax on your pay, Social Security, other income and any investment income you entered. The Income tax figure holds what your savings add: what drawing on them adds, money moved to Roth included, and the tax on what a brokerage account pays.',
+    'In a working year, the pay check’s income tax is the federal and state income tax on income from outside your savings. That’s your pay, Social Security, other income and any investment income you entered. The Income tax figure holds what your savings add. That’s the tax from drawing on them, money moved to Roth included, and the tax on what a brokerage account pays.',
   mapsUpdating: 'Updating: these figures are from before your latest change.',
   mapsSourcesHeading: 'What each savings source holds',
   // --- A fact's words where a Profile card or Health Care's tray prints it (Act 5, U8's facts page, which RC13b retired;
@@ -3852,9 +3852,9 @@ export const copy = {
   // brings none of the left over back. The second sentence on is the waiting line's own
   // (`assumptionWorkingYearCheckLeftOverWaitingUpdateShort` / `…UpdateNone`), so the tray and Settings say one thing.
   workbenchRailApplyLeftOverUpdateShort:
-    'Applying this moves your spending, so your figure for a working year stays as you gave it and needs an update. Your answer then counts none of the left over from pay as saved. Updating your figure to what your spending figures come to, or more, won’t change that, because at that cost your first working year comes up short. So your answer can differ from this comparison.',
+    'Applying this moves your spending, so your figure for a working year stays as you gave it and needs an update. Your answer then counts none of the left over from pay as saved. Updating your figure to what your spending figures come to, or more, won’t change that. At that cost your first working year comes up short. So your answer can differ from this comparison.',
   workbenchRailApplyLeftOverUpdateNone:
-    'Applying this moves your spending, so your figure for a working year stays as you gave it and needs an update. Your answer then counts none of the left over from pay as saved. Updating your figure to what your spending figures come to, or more, won’t change that, because at that cost your first working year has nothing left over. So your answer can differ from this comparison.',
+    'Applying this moves your spending, so your figure for a working year stays as you gave it and needs an update. Your answer then counts none of the left over from pay as saved. Updating your figure to what your spending figures come to, or more, won’t change that. At that cost your first working year has nothing left over. So your answer can differ from this comparison.',
   // The other direction (build 2's whole-file review, round 2): the plan counts none today though "All of it" is stored
   // (its question was hidden), a what-if carries only the PLAN's credit (U14), and this bundle leaves an applied plan that
   // does count it. "Differ", never which way (R16). True beside Apply and after the press, where it rides Apply's own
@@ -4085,7 +4085,7 @@ export const copy = {
   claimsPhraseFra: 'claiming at full retirement age',
   claimsPhraseSeventy: 'claiming at 70',
   claimsStopgap:
-    'B9 doesn’t yet search every claiming age for the ones that do the most for your plan, so these are fixed choices to compare.',
+    'B9 doesn’t yet search every claiming age for the ones that do the most for your plan. So these are fixed choices to compare.',
   claimsSummaryTitle: 'Lifetime Social Security by strategy',
   claimsBarsOther: 'The other strategies',
   claimsOddsNote: 'Under each bar: your plan’s odds with those ages, read across its many futures as Analysis reads them.',
@@ -4100,17 +4100,17 @@ export const copy = {
   /** The steady rows on a floor-keyed band (the lifestyle track undated) are the essentials-only pass once work stops:
    *  the ran-out lines and "No lifetime total" come from it (Health Care's and Cash Flows' words, with no table). */
   claimsFloorTrack:
-    'Once work stops, these year-by-year figures use essentials-only spending, not your full budget: your answer’s date is figured on that level. Each year’s Social Security doesn’t depend on spending, but on your full budget the money could run out sooner.',
+    'Once work stops, these year-by-year figures use essentials-only spending, not your full budget. Your answer’s date is figured on that level. Each year’s Social Security doesn’t depend on spending, but on your full budget the money could run out sooner.',
   /** {@link copy.analysisFloorTrackAlone}'s case. */
   claimsFloorTrackAlone:
     'Once work stops, these year-by-year figures use essentials-only spending, not your full budget. Each year’s Social Security doesn’t depend on spending, but on your full budget the money could run out sooner.',
   claimsNoBreakEven: 'No break-even',
   claimsAnnualDescription:
-    'Paired bars, one pair per year: the first strategy solid, the one it is compared with hatched, each the Social Security paid that year in the steady market.',
+    'Paired bars, one pair per year, each the Social Security paid that year in the steady market. The first strategy is solid, and the one it is compared with is hatched.',
   claimsCumulativeDescription:
-    'Two lines of Social Security added up year by year in the steady market: the first strategy solid, the one it is compared with dashed, a ring where the lead changes for good.',
+    'Two lines of Social Security added up year by year in the steady market. The first strategy is solid, and the one it is compared with is dashed. A ring marks where the lead changes for good.',
   claimsBarsDescription:
-    'One bar per strategy, with its lifetime Social Security in the steady market printed beside it and your plan’s odds with those ages under it. Your plan’s own ages are hatched.',
+    'One bar per strategy, with its lifetime Social Security in the steady market printed beside it. Your plan’s odds with those ages are under it. Your plan’s own ages are hatched.',
   claimsStepsNote: 'B9 files nothing for you. These are the ages this strategy uses; filing is done with Social Security itself.',
   // --- The words a figured page with no table prints while it has no answer to read (Social Security, Health Care,
   // Stress Test). Cash Flows keeps its own table words (`workbenchWithheld*`). ---
@@ -4149,7 +4149,7 @@ export const copy = {
   /** A floor-keyed band (the lifestyle track undated): the steady rows are the essentials-only pass once work stops. */
   healthHeroLineSteadyEssentials: 'in health premiums over your lifetimes in the steady market, on top of essentials-only spending once work stops',
   healthFloorTrack:
-    'Once work stops, these figures use essentials-only spending, not your full budget: your answer’s date is figured on that level. Less spending can mean less income, and so lower premiums than your full budget would bring.',
+    'Once work stops, these figures use essentials-only spending, not your full budget. Your answer’s date is figured on that level. Less spending can mean less income, and so lower premiums than your full budget would bring.',
   /** {@link copy.analysisFloorTrackAlone}'s case. */
   healthFloorTrackAlone:
     'Once work stops, these figures use essentials-only spending, not your full budget. Less spending can mean less income, and so lower premiums than your full budget would bring.',
@@ -4223,7 +4223,7 @@ export const copy = {
   stressRefusedZeroOop: 'Out-of-pocket medical: you entered $0 for these costs, so there is nothing to raise. If that isn’t right, change it under Profile → Expenses.',
   /** The not-run note's own sentence for a blank out-of-pocket card (U7's Caddie walk): a missing figure, never a stress
    *  that doesn't apply, so it leaves the not-run list. An answered $0 stays in that list: it is the household's answer. */
-  stressNotRunNoOop: 'Out-of-pocket medical isn’t run: your spending figure is meant to include these costs, but the tool doesn’t know how much of it they are.',
+  stressNotRunNoOop: 'Out-of-pocket medical isn’t run. Your spending figure is meant to include these costs, but the tool doesn’t know how much of it they are.',
   stressRefusedNoMarketplace: 'Marketplace discount: nobody in your plan buys health insurance on the marketplace before 65, so the discount never applies.',
   stressRefusedCurrentLaw:
     'Marketplace discount: your plan already uses current law’s smaller discount, the cautious case, so the only switch, to the bigger discount, could only help. It isn’t a stress for your plan.',
@@ -4534,7 +4534,7 @@ export const copy = {
   shellPageExpenses: 'Expenses',
   profileExpensesIntro: 'What the two of you spend, and the medical costs you pay yourself. Pick a card to change it.',
   profileExpensesIntroWorking:
-    'What the two of you spend, the medical costs you pay yourself, and what a year costs while either of you still works. Pick a card to change it.',
+    'What you both spend, the medical costs you pay yourself, and what a year costs while either of you works. Pick a card to change it.',
   profileGoalsIntro: 'When each of you stops working, and what health care costs before and on Medicare. Pick a card to change it.',
   profileKindLiving: 'Living expenses',
   profileLivingName: 'Household spending',
@@ -6173,7 +6173,7 @@ export const slots = {
    *  how many charts the tab draws, the fan and the run-out chart (2) or the fan alone (1: the working route, and a
    *  retired plan with no run-out chart), so the line never names two charts over one (U11 round 2's C5). */
   confidenceCutNote: (ageA: number, ageB: number, charts: 1 | 2): string =>
-    `${charts === 2 ? 'The charts stop' : 'The chart stops'} at ages ${ageA} and ${ageB}, the last age at which at least half of the futures still have one of you living. The plan runs on past it.`,
+    `${charts === 2 ? 'The charts stop' : 'The chart stops'} at ages ${ageA} and ${ageB}. Past them, fewer than half of the futures still have one of you living. The plan runs on past them.`,
   /** The aged-plan "Plan built" year-0 endpoint's accessible sentence (the U13 one-time-base
    *  law applied to the chart — see `bandClockBuiltLabel`). Names the BUILD YEAR and the ages
    *  the household entered then — NEVER the save (U17 §S0.2: the save is `savedAt` and a
@@ -7459,7 +7459,7 @@ export const slots = {
     `Your account balances are from ${saveYear}, after this sale’s year. If you entered them after paying the tax on this sale, they already hold that payment, and the plan counts that tax twice.`,
   /** Settings' sale line (R14; the plan's U11 step 5), the exclusion's two amounts from `homeSaleExclusion`. */
   settingsOneTimeSaleLine: (joint: string, single: string): string =>
-    `A home sale’s gain is what it sells for less what you paid. For a main home this tool leaves part of it out of tax: $${joint} while you’re both living and in the first year one of you is on your own, and $${single} after that. The rest is taxed in the sale’s year as a long-term capital gain. Those amounts and what you paid are fixed dollars, so as prices rise they leave out less. For a survivor the law can leave out $${joint} for a sale up to 2 years after a death, and it resets the late spouse’s half of the home to its value at that time; this tool does neither, so a survivor’s taxed gain can read high.`,
+    `A home sale’s gain is what it sells for less what you paid. For a main home this tool leaves part of it out of tax. That’s $${joint} while you’re both living and in the first year one of you is on your own. After that it’s $${single}. The rest is taxed in the sale’s year as a long-term capital gain. Those amounts and what you paid are fixed dollars, so as prices rise they leave out less. For a survivor the law can leave out $${joint} for a sale up to 2 years after a death. It also resets the late spouse’s half of the home to its value at that time. This tool does neither, so a survivor’s taxed gain can read high.`,
   /** Settings → Tax Assumptions' surtax row (the surtax build's U5, KTD11): the rate and the two statute lines read from
    *  `niit.value` by the caller, never typed here (the shape gate's inlined-values list leaves these figures out as too
    *  common, so nothing else would catch a drift). A sentence saying when dividends or interest are taxed was withdrawn on
@@ -7467,7 +7467,7 @@ export const slots = {
    *  entry); since the yearly yield build's U4 the yield is charged each year, and its U5 names it in the list here, with
    *  the "Interest and dividends" row below saying how it is figured. */
   assumptionInvestmentTaxLine: (rate: string, joint: string, single: string): string =>
-    `Federal tax includes the ${rate}% tax on investment income once your income for the year passes $${joint} for the two of you together (one line for the couple, not one each), or $${single} once one of you is on your own. That income is everything taxed in the year, before deductions: pay, pensions, the taxed part of Social Security and of money taken from retirement accounts (conversions to a Roth included), investment income, and any other taxed income. The tax is charged on whichever is smaller: your investment income, or how far your income goes past that line. Those two lines are set by law and don’t rise with prices, so in today’s dollars they fall a little each year. Investment income here means gains on what’s sold from a taxable account, the interest and dividends your brokerage accounts pay each year, the taxed part of a home sale’s gain, rent, the taxed part of an annuity bought with after-tax money, the investment income you enter for a working year, and any income entered as “Other”. The tool doesn’t ask what “Other” income is, so if it isn’t investment income, this tax can read high. Money taken from retirement accounts is never investment income.`,
+    `Federal tax includes the ${rate}% tax on investment income once your income for the year passes a line. The line is $${joint} for the two of you together, not one each. It’s $${single} once one of you is on your own. That income is everything taxed in the year, before deductions. It counts pay, pensions, investment income, the taxed part of Social Security, and any other taxed income. It also counts the taxed part of money taken from retirement accounts, conversions to a Roth included. The tax is charged on whichever is smaller: your investment income, or how far your income goes past that line. Those two lines are set by law and don’t rise with prices. So in today’s dollars they fall a little each year. Investment income here means gains on what’s sold from a taxable account, and the interest and dividends your brokerage accounts pay. It also means rent, the taxed part of a home sale’s gain, and the taxed part of an annuity bought with after-tax money. The investment income you enter for a working year counts too, and so does any income entered as “Other”. The tool doesn’t ask what “Other” income is, so if it isn’t investment income, this tax can read high. Money taken from retirement accounts is never investment income.`,
   /** Settings → Tax Assumptions' "Interest and dividends" row (the yearly yield build's U5, R17), after the surtax row: how
    *  the yield is figured and that its rates and the mix are held. `date` is the yield table's as-of date, read from the
    *  table by the caller, never typed here. PILOT-DRAFTED, shipped flagged. The U6 fix round: `mix`, the blend the estimate
@@ -7475,7 +7475,7 @@ export const slots = {
    *  three yields (M4, M5, M30); which way the estimate and the hold cut (M4, M31); what tax-exempt interest counts toward
    *  (M33). */
   assumptionYieldLine: (date: string, mix: YieldMixWords | null, rates: YieldMixWords): string =>
-    `Each year the tool counts the interest and dividends your brokerage accounts pay, taxes them that year, and adds them back to the account as if reinvested. Where you’ve added an account’s 1099 forms, it uses those figures. Otherwise it estimates them from the mix across all your accounts together${mix === null ? ' (until every account’s mix is entered, it reads all of it as bonds)' : `, today about ${mix.stock}% stocks, ${mix.bond}% bonds and ${mix.cash}% cash`}, not each account’s own mix, at what three funds paid in the year to ${date}: about ${rates.stock}% a year for a U.S. stock fund, ${rates.bond}% for a bond fund and ${rates.cash}% for a money-market fund. That estimate can be off either way: low for an account holding foreign-stock funds, funds that pay out gains, or more of your bonds and cash than your other accounts do; high for one holding less of them. It holds those funds’ yields and your mix where they are today for the whole plan; which way yields will go can’t be known. An account’s forms are held too, as a share of its balance, so a one-time payout in their year counts again every year and the income reads high. Money the plan itself moves into a brokerage account, such as required withdrawals you don’t spend, is estimated the same way. Tax-exempt interest isn’t taxed, but it does raise the income that sets the marketplace discount, the Medicare surcharge and how much of Social Security is taxed. The tool sees it only from an account’s forms; without them, the estimate treats all bond interest as taxed.`,
+    `Each year the tool counts the interest and dividends your brokerage accounts pay. It taxes them that year, and adds them back to the account as if reinvested. Where you’ve added an account’s 1099 forms, it uses those figures. Otherwise it estimates them from the mix across all your accounts together${mix === null ? ' (until every account’s mix is entered, it reads all of it as bonds)' : `, today about ${mix.stock}% stocks, ${mix.bond}% bonds and ${mix.cash}% cash`}, not each account’s own mix. It uses what three funds paid in the year to ${date}: about ${rates.stock}% a year for a U.S. stock fund, ${rates.bond}% for a bond fund and ${rates.cash}% for a money-market fund. That estimate can be off either way. It reads low for an account holding foreign-stock funds, funds that pay out gains, or more bonds and cash than your other accounts. It reads high for one holding less of them. It holds those funds’ yields and your mix where they are today for the whole plan. Which way yields will go can’t be known. An account’s forms are held too, as a share of its balance. So a one-time payout in their year counts again every year and the income reads high. Money the plan itself moves into a brokerage account, such as required withdrawals you don’t spend, is estimated the same way. Tax-exempt interest isn’t taxed, but it still counts as income in three places. They’re the marketplace discount, the Medicare surcharge and how much of Social Security is taxed. The tool sees it only from an account’s forms; without them, the estimate treats all bond interest as taxed.`,
   /** The account drawer's 1099 section (the yearly yield build's U5, R14): its heading and the December balance's label,
    *  each naming the forms' tax year (a choice of the two before the year the balances are entered). */
   yieldFormHeading: (year: number): string => `From your ${year} 1099 forms (optional)`,
@@ -8664,7 +8664,7 @@ export const slots = {
    *  case). */
   workbenchFloorTrack: (dateOnIt: boolean): string => `Once work stops, this table shows essentials-only spending${dateOnIt ? ': your answer’s date is figured on that level' : ''}.`,
   workbenchNoDate: (year: number): string =>
-    `Your answer found no date in its window, so this table has work stopping in ${year}, the window’s last year.`,
+    `Your answer found no date in its window. So this table has work stopping in ${year}, the window’s last year.`,
   // Row one's year claims nothing about when the balances were entered (a re-saver entered them later: the build year
   // survives every save, U17 §S0.3's law, `bandAgedPremiseFresh`'s words); the StaleBanner's aged line says that cause,
   // from the save's own year (round 3 of the milestone-1 review).
@@ -8790,7 +8790,7 @@ export const slots = {
   workbenchRowNotKeptNoCredit: (amount: string): string =>
     `~$${amount} was left over from pay. Your answer on the left over doesn’t count it as saved, so the tool doesn’t keep it.`,
   workbenchRowNotKeptUnsaid: (amount: string): string =>
-    `~$${amount} was left over from pay. The tool keeps a left over only when your first working year has one and you say it’s saved, so it doesn’t keep this.`,
+    `~$${amount} was left over from pay. The tool keeps a left over only when your first working year has one and you say it’s saved. So it doesn’t keep this.`,
   /** Where the question is asked and not yet answered (the shown state `absent`, whose face is the question,
    *  `LEFT_OVER_FACE`), the line names the question and where it is (U10's second read, D-W11: it named no place): once
    *  per table, after the first such note (`composeYearTable`), and on Maps' one year. Never in the states that draw no
@@ -8811,7 +8811,7 @@ export const slots = {
   workbenchRowNotKeptWaiting: (amount: string): string =>
     `~$${amount} was left over from pay. The tool doesn’t keep any left over while your figure for a working year is out of date.`,
   workbenchRowNotKeptAboveCap: (amount: string): string =>
-    `~$${amount} of the left over is above what you said goes into savings each year, so the tool doesn’t keep it.`,
+    `~$${amount} of the left over is above what you said goes into savings each year. The tool doesn’t keep it.`,
   workbenchRowNotKeptAboveFirstYear: (amount: string): string =>
     `~$${amount} of the left over is above what your first working year has left over, the most the tool keeps in a year, so it doesn’t keep it.`,
   workbenchRowNotKeptAfterDeath: (amount: string): string =>
@@ -8917,7 +8917,7 @@ export const slots = {
     `A figure marked ~ is worked out by the tool. ${startYear}’s pay and spending show as you entered them.`,
   mapsStopsIn: (year: number): string => `In these figures, work stops in ${year}, the year your answer’s date gives.`,
   mapsNoDate: (year: number): string =>
-    `Your answer found no date in its window, so these figures have work stopping in ${year}, the window’s last year.`,
+    `Your answer found no date in its window. So these figures have work stopping in ${year}, the window’s last year.`,
   mapsAged: (year: number): string => `The first year shown is ${year}, the year this plan was built; the years since are modeled, not records.`,
   /** `dateOnIt` as {@link workbenchFloorTrack}'s. */
   mapsFloorTrack: (dateOnIt: boolean): string => `Once work stops, these figures show essentials-only spending${dateOnIt ? ': your answer’s date is figured on that level' : ''}.`,
@@ -10885,7 +10885,7 @@ export const slots = {
   // composer where it opens a sentence; `you` makes the verb agree with "You". Figures arrive in the delta dialect. ---
   claimsCoincideOne: (mid: string, phrases: string, age: number, n: number): string =>
     `For ${mid}, ${phrases} ${n === 2 ? 'are both' : 'all come to'} ${age}, so they show once.`,
-  claimsCoincideMany: (phrases: string, who: string): string => `${phrases} come to the same ages, ${who}, so they show once.`,
+  claimsCoincideMany: (phrases: string, who: string): string => `${phrases} come to the same ages: ${who}. So they show once.`,
   claimsPersonAt: (mid: string, age: number): string => `${mid} at ${age}`,
   claimsFixed: (mid: string, you: boolean, possessive: string, fig: string): string =>
     `${mid} already ${you ? 'receive' : 'receives'} Social Security, about ~$${fig} a year, so ${possessive} age stays as it is in every strategy.`,
@@ -10899,22 +10899,22 @@ export const slots = {
   claimsAgeAxis: (possessive: string): string => `${possessive} age`,
   claimsWorkStops: (year: number): string => `Each strategy here has work stopping in ${year}, the year your answer’s date gives.`,
   claimsWorkStopsNoDate: (year: number): string =>
-    `Your answer found no date in its window, so each strategy here has work stopping in ${year}, the window’s last year.`,
+    `Your answer found no date in its window. So each strategy here has work stopping in ${year}, the window’s last year.`,
   claimsMoreHero: (fig: string, dir: 'more' | 'less'): string => `~$${fig} ${dir}`,
   claimsMoreLine: (a: string, b: string): string => `from ${a} than from ${b}, over your lifetimes in the steady market`,
   claimsSameLine: (a: string, b: string): string => `from ${a} and from ${b}, over your lifetimes in the steady market`,
   claimsSamePaid: (a: string, b: string): string => `${a} and ${b} pay the same each year in the steady market`,
   claimsBreakEvenAge: (age: number): string => `Age ${age}`,
   claimsBreakEvenLine: (possessive: string, year: number, leader: string, other: string): string =>
-    `${possessive} age in ${year}: from then on, the total paid from ${leader} stays ahead of the total from ${other}, in the steady market`,
+    `${possessive} age in ${year}. From then on, the total paid from ${leader} stays ahead of ${other}, in the steady market`,
   claimsNoBreakEvenLine: (year: number, possessive: string, age: number, leader: string, other: string): string =>
-    `Through ${year}, ${possessive} age ${age} and the steady market’s last year, the total paid from ${leader} stays ahead of the total from ${other}`,
+    `The total paid from ${leader} stays ahead of ${other}. That’s through ${year}, ${possessive} age ${age} and the steady market’s last year`,
   /** No break-even, and the two running totals print the same in the last year read: no side leads there (a tie at the
    *  printed grain is no lead), as the yearly view's "About the same" says of the same two totals. */
   claimsLevelByLine: (year: number, possessive: string, age: number, a: string, b: string): string =>
     `By ${year}, ${possessive} age ${age} and the steady market’s last year, the totals paid from ${a} and from ${b} come out about the same`,
   claimsRanOut: (label: string, year: number): string =>
-    `With ${label.toLowerCase()}, the money runs out in ${year} in the steady market and its year-by-year rows stop there, so its lifetime Social Security isn’t totalled here.`,
+    `With ${label.toLowerCase()}, the money runs out in ${year} in the steady market. Its year-by-year rows stop there, so its lifetime Social Security isn’t totalled here.`,
   claimsFigure: (fig: string): string => `~$${fig}`,
   /** `rule` (here and in the Summary's odds below): the style your plan holds, which these odds leave out. */
   claimsBarPoint: (name: string, figure: string, odds: string, rule: string | null = null): string =>
@@ -10979,7 +10979,7 @@ export const slots = {
    *  page of charts). On a plan that holds a style, only where the answer is not read with it (not worked out, or the
    *  essentials' own date), where the answer's date is the one as entered. */
   healthStopsIn: (year: number): string => `On this page, work stops in ${year}, the year your answer’s date gives.`,
-  healthNoDate: (year: number): string => `Your answer found no date in its window, so this page has work stopping in ${year}, the window’s last year.`,
+  healthNoDate: (year: number): string => `Your answer found no date in its window. So this page has work stopping in ${year}, the window’s last year.`,
   /** The same where the page reads the style's own rows (HEALTH CARE): the year your plan's rings read, your date with your
    *  style, or with none the window's last year. The price follows where S1 asks. */
   healthStopsStyle: (year: number, rule: string): string => `On this page, work stops in ${year}, your date with your ${rule}.`,
@@ -11092,7 +11092,7 @@ export const slots = {
     `${atRetirement}: ${answers ? 'the stop year your plan’s answer uses' : 'the year this page has work stopping'} is your plan’s first year, where ${now} already falls.`,
   stressBarPoint: (name: string, detail: string, odds: string): string => `${name}, ${detail}: ${odds}`,
   stressReadsAt: (caption: string): string => `Every bar reads your odds ${caption}, the stop year your plan’s answer uses.`,
-  stressReadsAtNoDate: (caption: string): string => `Your answer found no date in its window, so every bar reads your odds ${caption}, the window’s last year.`,
+  stressReadsAtNoDate: (caption: string): string => `Your answer found no date in its window. So every bar reads your odds ${caption}, the window’s last year.`,
   /** After the stop line, where the style's date is another year than the one every bar reads. */
   stressNoBarAtDate: (rule: string): string => `No bar here tests stopping at your date with your ${rule}.`,
   /** Baseline's line under its name and in its spoken point. */
@@ -11116,7 +11116,7 @@ export const slots = {
     const first = baseline.drawn ? ' the outlined bar first' : ` first, at ${baseline.count} with no bar drawn`
     const last = combined === null ? '' : combined.drawn ? ', all of the stresses at once the cross-hatched bar last' : `, all of the stresses at once last, at ${combined.count} with no bar drawn`
     const counts = baseline.drawn && (combined === null || combined.drawn) ? 'each bar prints its count' : 'every count is printed'
-    return `${STRESS_DESCRIPTION_HEAD}${who}${first}${last}, and ${counts}.`
+    return `${STRESS_DESCRIPTION_HEAD}${who}${first}${last}. ${upperFirst(counts)}.`
   },
   /** A run that failed or that the engine refused (the engine-stresses plan's R11): every such failure repeats for the same
    *  request (the engine is pure), so these words never offer Refresh or waiting. A failed run's words name no cause: the
@@ -11141,10 +11141,12 @@ export const slots = {
    *  order; in front of the names the words can only mean the names that follow. All three readers then picked the
    *  first two or three, and guessed right that the last two together still read "9 of 10". */
   stressSameCount: (names: readonly string[], count: string, ordered: boolean, plan: BaselinePlan = null): string =>
-    `${ordered ? 'Roughly worst first: ' : ''}${andList(names)} ${names.length === 1 ? 'keeps' : 'keep'} ${baselineName(plan)} at ${count}, though ${names.length === 1 ? 'it' : 'each'} can still lower your odds.`,
+    names.length === 1
+      ? `${andList(names)} keeps ${baselineName(plan)} at ${count}. It can still lower your odds.`
+      : `These keep ${baselineName(plan)} at ${count}${ordered ? ', roughly worst first' : ''}: ${andList(names)}. Each can still lower your odds.`,
   /** R9's grouped line where Baseline already prints "0 of 10": no stress can read lower, never "your plan held". */
   stressSameCountAtFloor: (names: readonly string[], plan: BaselinePlan = null): string =>
-    `${upperFirst(baselineName(plan))} already ${baselineMany(plan) ? 'read' : 'reads'} ${slots.xOfTen(0)}, so no stress can read lower: ${andList(names)} ${names.length === 1 ? 'reads' : 'read'} ${slots.xOfTen(0)} too.`,
+    `${upperFirst(baselineName(plan))} already ${baselineMany(plan) ? 'read' : 'reads'} ${slots.xOfTen(0)}, so no stress can read lower. ${andList(names)} ${names.length === 1 ? 'reads' : 'read'} ${slots.xOfTen(0)} too.`,
   /** Under the chart, every stress this plan can't run, by name in one line (the engine-stresses plan's U9: each one's
    *  own reason is in the tray, so eleven bars and their notes hold one frame at his window). */
   stressNotRun: (names: readonly string[]): string => `Not run on your plan: ${andList(names)}. Action items says why${names.length === 1 ? '' : ' for each'}.`,
@@ -11152,7 +11154,7 @@ export const slots = {
   stressCombinedHolds: (names: readonly string[], plan: BaselinePlan = null): string => `Combined includes ${andList(names)}, whose own bar${names.length === 1 ? ' reads' : 's read'} above ${baselineName(plan)}.`,
   /** Where Combined reads below every stress on its own (U7's Caddie walk): the stresses compound, so the ones that don't
    *  move the count alone still count together. Rides the same note as the same-count line where there is one. */
-  stressCombinedLower: (count: string): string => `Combined reads ${count}, lower than any stress on its own: each stress lands on a plan the others have already made weaker.`,
+  stressCombinedLower: (count: string): string => `Combined reads ${count}, lower than any stress on its own. Each stress lands on a plan the others have already made weaker.`,
   /** The same, after the same-count line, which already says each stress can still lower the odds (U7's fix read, moved
    *  into that line by round 2 of the whole-file review). U7's first words, "less than one future in 10", were false at the
    *  top of a count: the spine's "9 of 10" runs from 85% to 97% (`xOfTenClamp` under the ceiling's 98%). */
@@ -11212,7 +11214,7 @@ export const slots = {
   /** The chart's printed title and its accessible name on a plan that holds a spending style: its count is without it. */
   confidenceRunOutWithout: (title: string, rule: string): string => `${title}, without ${rule}`,
   confidenceRunOutDescription: (unit: 'age' | 'year' = 'age'): string =>
-    `How many futures in every 100 have used up their savings by each ${unit}, out of every future the plan ran.`,
+    `How many of every 100 futures the plan ran have used up their savings by each ${unit}.`,
   confidenceRunOutTip: (share: string): string => `Run out by then: ${share}`,
   confidenceRunOutPoint: (ages: string, share: string): string => `${ages}. Run out by then: ${share}.`,
   /** `rule` (the three run-out sentences): the style the plan holds, which the count leaves out, said before the count. */
@@ -11522,7 +11524,7 @@ export const slots = {
    *  it never reads as a second answer to the chart's question. `both`: the share with the plan's style beside the one
    *  without it ({@link styledRunOutsWhole}), in the share's place. */
   confidenceRunOutWholePast: (ageA: number, ageB: number, share: string, plural: boolean, rule: string | null = null, both: string | null = null): string =>
-    `The charts stop at ages ${ageA} and ${ageB}: past them, fewer than half of the futures still have one of you living. ${both ?? openedWithout(rule, `Over the whole plan, ${share} ${plural ? 'run' : 'runs'} out of money.`)}`,
+    `The charts stop at ages ${ageA} and ${ageB}. Past them, fewer than half of the futures still have one of you living. ${both ?? openedWithout(rule, `Over the whole plan, ${share} ${plural ? 'run' : 'runs'} out of money.`)}`,
   // --- Act 6 · RC17, Analysis's Comparisons, Savings and Retirement Details tabs. A side's `title` opens a sentence as
   // its picker shows it; `mid` is its name inside one (a built-in name in lower case, a kept what-if's as typed). Every
   // figure arrives in the delta dialect, every share as a whole percent; each window is named in the sentence (insight
@@ -11684,10 +11686,10 @@ export const slots = {
    *  "0" middle can be a few thousand dollars, so "at least half have no money left" could be false. */
   cmpSteadyMiddle: (year: number, fig: string, dir: 'more' | 'less'): string =>
     dir === 'more'
-      ? `The middle of your plan’s many futures holds more in ${year}, ~$${fig} (half above it, half below): each middle return already counts what its swings cost, and stocks and bonds together lose less to swings than each alone.`
+      ? `The middle of your plan’s many futures holds more in ${year}, ~$${fig} (half above it, half below). Each middle return already counts what its swings cost. Stocks and bonds together lose less to swings than each alone.`
       : fig === '0'
         ? `In ${year}, the middle of your plan’s many futures has no money left, as spending after a market drop takes a bigger bite.`
-        : `The middle of your plan’s many futures holds less in ${year}, ~$${fig} (half above it, half below), as spending after a market drop takes a bigger bite.`,
+        : `The middle of your plan’s many futures holds less in ${year}, ~$${fig} (half above it, half below). Spending after a market drop takes a bigger bite.`,
   /** The steady path's low end, beside its bold figure where that figure runs under the middle (the `more` arm) and the
    *  fan's low end that year sits under it (b9-42's cold read: the lower "steady" figure read as the cautious case, a
    *  floor, and on `healthnc` 1 in 10 futures end 2058 under ~$190,000 against the steady ~$1,190,000). At the figure's
@@ -11801,17 +11803,17 @@ export const slots = {
    *  (`taxOverlay.ts`'s `stateTaxOnOutsideIncome`); `maybe-in-w` where the tool doesn't price the state (milestone 4's
    *  review, round 3's P3). `years` arrives as `analysisYears` prints it. */
   cmpTaxWorkingCounted: (years: string, stateOnPay: 'counted' | 'in-w' | 'maybe-in-w'): string =>
-    `In ${years}, before work stops in either plan, each line shows the pay check’s income tax plus the income tax savings add. ${
+    `Before work stops in either plan, in ${years}, each line adds two taxes. They’re the pay check’s income tax and the income tax savings add. ${
       {
         counted: 'Payroll tax is never in it.',
-        'in-w': 'Payroll tax is never in it, and neither is your state’s tax on pay: that belongs in your figure for a working year.',
-        'maybe-in-w': 'Payroll tax is never in it, nor any state tax on pay: if your state taxes pay, that belongs in your figure for a working year.',
+        'in-w': 'Payroll tax is never in it, and neither is your state’s tax on pay. That belongs in your figure for a working year.',
+        'maybe-in-w': 'Payroll tax is never in it, nor any state tax on pay. If your state taxes pay, that belongs in your figure for a working year.',
       }[stateOnPay]
     }`,
   /** Your plan alone: the income tax its savings add in its working years, which its total (the years after work) leaves
    *  out. */
   cmpTaxOneWorkingSavings: (a: string, fig: string, years: string, steady: boolean): string =>
-    `In the ${steady ? 'steady' : 'rough'} market ${a} also pays ~$${fig} in income tax on its savings while still working, in ${years}. Cash Flows’ “Income tax” column shows it; this total leaves it out.`,
+    `${upperFirst(a)} also pays ~$${fig} in income tax on its savings while still working. That’s in ${years}, in the ${steady ? 'steady' : 'rough'} market. Cash Flows’ “Income tax” column shows it; this total leaves it out.`,
   cmpAtRetirement: (a: string, fig: string, dir: 'more' | 'less', b: string, steady: boolean): string =>
     `${a} has ~$${fig} ${dir} invested as retirement begins than ${b}, in the ${steady ? 'steady' : 'rough'} market.`,
   /** Both bars the same (insight 174: bars that all read equal look broken, so the line says nothing moved). */
@@ -12543,9 +12545,9 @@ export const slots = {
   /** The left over and the short years stated apart, never netted (the engine credits only a year with money left,
    *  `workingYearCredit`): the years with some left, then what the plan keeps of it, then what the short years draw. */
   savLeftOver: (fig: string, from: number, through: number, steady: boolean): string =>
-    `${fromThrough(from, through)}, the working years with money left over have ~$${fig} left over in all, in the ${steady ? 'steady' : 'rough'} market.`,
+    `${fromThrough(from, through)}, working years with money left over add up to ~$${fig}, in the ${steady ? 'steady' : 'rough'} market.`,
   savShortDrawn: (fig: string, from: number, through: number, steady: boolean): string =>
-    `${fromThrough(from, through)}, the working years that run short draw ~$${fig} from your savings in all, in the ${steady ? 'steady' : 'rough'} market.`,
+    `${fromThrough(from, through)}, working years that run short draw ~$${fig} from your savings in all, in the ${steady ? 'steady' : 'rough'} market.`,
   savEven: (from: number, through: number, steady: boolean): string =>
     `${fromThrough(from, through)}, your working years come out about even, in the ${steady ? 'steady' : 'rough'} market.`,
   /** `name` is the side's in-sentence name (milestone 4's review, X3: each chart credits its own side). */

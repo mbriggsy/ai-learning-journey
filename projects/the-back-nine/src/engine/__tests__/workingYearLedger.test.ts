@@ -1557,16 +1557,21 @@ describe('the producer throws on a run it cannot describe', () => {
     expect(() => ledgerOf({ ...noW, paths: 0 })).toThrow(/not computable/)
   })
 
-  it('a run whose workers stop in different years: the picture describes one household stop, so it refuses rather than hide a stop', () => {
-    // Two workers on the window-top candidate, then one of them moved to stop after three years: no event names
-    // a stop, so the year his pay ends would drop unnamed.
+  it('a run whose workers stop in different years, or where a smaller job follows: the picture ends where the first main job does, so no stop or pay cut goes unnamed', () => {
+    // Two workers on the window-top candidate, then one of them moved to stop after three years, or onto a smaller
+    // job after two: the picture is the shared years alone, figure for figure the ones the two-worker run reads.
     const both = candidateOf({
       people: [worker({ currentAge: 55, earnedIncomeReal: 70_000 }), worker({ sex: 'female', currentAge: 55, earnedIncomeReal: 70_000 })],
       W: 50_000,
       acaZeros: true, // the one who stops at 58 is a retired member under 65 from then on
     })
     const staggered: SimulationParams = { ...both, people: [both.people[0]!, { ...both.people[1]!, retirementAge: 58 }] }
-    expect(() => ledgerOf(staggered)).toThrow(/stop in different years/)
+    const whole = ledgerOf(both)
+    expect(ledgerOf(staggered).workingYears.map((y) => y.yearsIn)).toEqual([0, 1, 2])
+    expect(ledgerOf(staggered).workingYears).toEqual(whole.workingYears.slice(0, 3))
+    expect(ledgerOf(staggered).year0).toEqual(whole.year0)
+    const smallerJob: SimulationParams = { ...both, people: [both.people[0]!, { ...both.people[1]!, laterPay: { fromAge: 57, payReal: 20_000 } }] }
+    expect(ledgerOf(smallerJob).workingYears).toEqual(whole.workingYears.slice(0, 2))
   })
 })
 

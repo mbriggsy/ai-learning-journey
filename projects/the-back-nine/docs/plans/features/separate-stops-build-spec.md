@@ -1,7 +1,7 @@
 ---
 title: "Separate stop years, a smaller job, and no retirement money before 59½ (the finish plan's step 5)"
 doc-type: plan
-status: planned
+status: building (U1 and U2 landed 2026-12-18, dark)
 created: 2026-12-18
 ---
 
@@ -30,11 +30,24 @@ stop, then of the last.
 
 - **Each extra year moves the first stop about a year earlier.** The last stop moves by a year at most.
 - **So today's one date is close to the year the last one stops.** Read as the first stop, it is late by up to N years.
-- **Every one of these has one pay that covers the working year or nearly does.** `dip` costs $36,000 a year and Sam earns $35,000.
-  `dateborder` costs $74,000 against $85,000. A smaller job below that cost is not measured: the engine holds one pay figure per
-  person until U1. U2 measures it before anything is wired to a screen.
 
-The probe and its output are in the record folder `b9-132-step5\` (`gap.mts`, `final-*.json`).
+Then the smaller job, through the app's own date search once U2 landed. Alex takes it in both. Today's date is offset 5 on `dip`
+and 10 on `dateborder`. The table gives the first stop, then the last.
+
+| Alex's smaller job | `dip` (a working year costs $36,000) | `dateborder` ($74,000) |
+|---|---|---|
+| 3 years at $15,000 | 3, 6 | 9, 12 |
+| 5 years at $15,000 | 1, 6 | 8, 13 |
+| 3 years at $30,000 | 2, 5 | 8, 11 |
+| 5 years at $30,000 | 1, 6 | 8, 13 |
+
+- **A smaller job still moves the first stop 1 to 4 years earlier.** It does so even where the pay falls far short of the
+  year's cost and savings make up the rest.
+- **The last stop moves later, by up to 3 years.** So a page that shows only the first stop would read better than the plan is.
+  D1's second year is part of the answer, never a footnote.
+
+The probes and their output are in the record folder `b9-132-step5\` (`gap.mts` with `final-*.json`, `smaller.mts` with
+`smaller-*.json`). At the same pay, the app's search equals the probe's rows on all four arms checked.
 
 ## Decisions
 
@@ -73,11 +86,11 @@ Sizes are full-speed days. The step's size is 3 to 6 days, and it stops for a cu
 
 | Unit | What | Size | Proof |
 |---|---|---|---|
-| U1 | **Pay by year.** D3's function, with every reader moved to it. No behaviour changes. | 0.5 | Typecheck clean; the reached engine tests unchanged; the commit predicts no identity move |
-| U2 | **The later stop in the engine.** The input carries who, N, the later pay and the cover answer. `buildCandidateParams` sets each person's stop, deposits, health window and Medicare start from it (D1, D4, D5). The money picture gains a "pay ends" event and a "pay drops" event, and its refusal of two stop years goes in the same commit. | 1 to 1.5 | Curves equal `gap.mts`' rows at the same pay; a hand-worked smaller-job year; a death between the two stops; each new field tested where investment income, state and savings are zero (insight 197) |
+| U1 | **Pay by year.** D3's function, with every reader moved to it. No behaviour changes. | 0.5, **done** (`357c076d2`) | Typecheck clean; the reached engine tests unchanged; the commit predicts no identity move |
+| U2 | **The later stop in the engine.** The input carries who, N, the later pay and the cover answer. `buildCandidateParams` sets each person's stop, deposits, health window and Medicare start from it (D1, D4, D5). The money picture ends where the first main job does, so no stop falls inside it and its refusal of two stop years goes. | 1 to 1.5, **done** | Curves equal `gap.mts`' rows at the same pay; a hand-worked smaller-job year; a death between the two stops; each new field tested where investment income, state and savings are zero (insight 197) |
 | U3 | **The 59½ hold.** D6 and D7 in the withdrawal split, the gross-up and the per-owner ledger. | 1 | A hand-worked couple aged 57 and 61; every withdrawal order; no row before 60 draws held money; absent, the bits are today's |
 | U4 | **The save and the asks.** Schema 15 to 16, naming 16 literally, with the version floor raised in the next commit (insight 151). The questions sit on the Income and Goals drawers. | 1 | Round trip; a frozen version-15 save opens whole; switching the later worker to retired clears the answer |
-| U5 | **The pages.** Every reader of a run's stop year is sorted into "the date" (Y) or "the first year nobody works" (Y + N), by type and not by eye. The headline shows both years. | 1 | Screens at 1440×731 and on the phone; a seed with two stops; the arms that read the date |
+| U5 | **The pages.** Every reader of a run's stop year is sorted into "the date" (Y) or "the first year nobody works" (Y + N), by type and not by eye. The headline shows both years. The years between get their own line under the money picture: what they bring in, and what savings pay. | 1 | Screens at 1440×731 and on the phone; a seed with two stops; the arms that read the date |
 | U6 | **The marketplace beside pay.** The discount's income gains the year's pay and investment income, and the refusal lifts only where those are carried. The premium is drawn from savings, as Medicare's is. | 1.5 | Form 8962 worked by hand on both sides of the 400% line; today's refused household gets a date |
 | U7 | **One fresh reader**, once, over the whole build. Fix what it confirms, then close both register entries. | 0.5 | |
 

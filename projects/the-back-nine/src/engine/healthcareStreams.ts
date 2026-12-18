@@ -85,9 +85,12 @@
  * the 2026-08-14 correction above found never shipped.)
  */
 
+import { payInYear, type PayByYear } from '@engine/benefitYear'
+
 /** One household member, in the builder's vocabulary: their whole-year age at sim year 0 and
  *  their work-stop offset in sim-years (`retirementAge − currentAge`; ≤ 0 = already retired).
- *  In the date sweep every still-working person's offset IS the candidate `Y` (§0). */
+ *  In the date sweep every still-working person's offset IS the candidate `Y` (§0), except the one
+ *  who keeps working after it (`LaterStop`), whose offset is `Y` plus their own extra years. */
 export interface HealthStreamPerson {
   readonly currentAge: number
   readonly retireOffset: number
@@ -103,8 +106,9 @@ export interface EnteredHealthSchedules {
   /** Per-year out-of-pocket qualified medical (real $; B1's HSA cap consumes it). */
   readonly oopMedical?: readonly number[]
   /** Per-person conservatively-high working-year IRMAA-MAGI figures (real $, from entered
-   *  working-year income), aligned by index to the builder's `people`. */
-  readonly workingYearIrmaaMagiByPerson?: readonly number[]
+   *  working-year income), aligned by index to the builder's `people`. A figure that changes once
+   *  is a person whose smaller job follows the main one: each year records that year's own pay. */
+  readonly workingYearIrmaaMagiByPerson?: readonly PayByYear[]
 }
 
 /** The built per-candidate streams, ready to land on `OverlayParams` (the engine consumes
@@ -190,7 +194,7 @@ export function buildHealthcareStreams(
     for (let u = 0; u < windowStart; u++) {
       let sum = 0
       for (let i = 0; i < people.length; i++) {
-        if (u < (people[i]?.retireOffset ?? 0)) sum += figures[i] ?? 0
+        if (u < (people[i]?.retireOffset ?? 0)) sum += payInYear(figures[i] ?? 0, u)
       }
       irmaaMagiOverride[u] = sum
     }

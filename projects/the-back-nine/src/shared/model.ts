@@ -119,6 +119,22 @@ export interface PersonInputs {
   readonly socialSecurityClaimAge: number
 }
 
+/** Who keeps working after the household's main jobs end, and for how long (the separate-stops build's D1 to D5). The date
+ *  search still tests one stop Y, the year the main jobs end; this person stops at Y + `years`. Absent: everyone who works
+ *  stops together, byte-identical to every run before it. */
+export interface LaterStop {
+  /** The one who keeps working, an index into the household's people. They must be working today. */
+  readonly personIndex: 0 | 1
+  /** Whole years past the first stop, 1 or more. */
+  readonly years: number
+  /** A smaller job's yearly pay in today's dollars, above $0. Absent: the same job goes on at the same pay, deposits and
+   *  employer match included. With it, that person's deposits and match end at the first stop (D4). */
+  readonly payReal?: number
+  /** Whether that job's health plan covers them both. `false` is refused until the marketplace can price a year with pay
+   *  in it (the build's U6). */
+  readonly coversBoth: boolean
+}
+
 /** The FROZEN v1/v2 persisted person shape — carries the pre-swap, already-claim-adjusted
  *  `socialSecurityReal` scalar (NOT `pia`, NOT `birthYear`: a v1/v2 blob never had them). The live
  *  {@link PersonInputs} now carries `pia` + `birthYear`; `Scenario`(v1) and {@link ScenarioV2}

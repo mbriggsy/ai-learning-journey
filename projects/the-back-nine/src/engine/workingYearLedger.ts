@@ -12,8 +12,9 @@
  * the overlay's own recorded year 0.
  *
  * THE TIMELINE. Nobody dies (the no-death timeline), and the run's own working window is the picture's: on the
- * date route the caller passes the window-top candidate, whose every worker stops at the same offset, so the
- * working years are 0..top − 1 and year t's lines are the same for every candidate that still works in year t
+ * date route the caller passes the window-top candidate, whose main jobs all end at the same offset, so the
+ * working years are 0..top − 1 (a later stop's extra years are not in the picture: it ends where the first
+ * main job does) and year t's lines are the same for every candidate that still works in year t
  * (the deposits are cut at the stop, the onset of a worker's Medicare sits at or past it, and the earnings
  * test's figure for a year reads only that year and the ones before it). The picture never reads a crown.
  *
@@ -59,8 +60,8 @@
  * `moneyGrain.ts` (build 2 KTD4), the one home the tax overlay reads too; the largest remainder stays here.
  *
  * PURE: no clock, entropy or environment; draw-free. Finite fields only (DND 009). THROWS on a run it cannot
- * describe — one `validateParams` refuses, one without W, one in which nobody works in year 0, or one whose
- * workers stop in different years (no event names a stop: the picture describes one household stop) — and on a
+ * describe — one `validateParams` refuses, one without W, or one in which nobody holds their main job in year 0 —
+ * and on a
  * malformed draft event; the intake read U6b builds (`intakeMap.workingYearLedgerForRun`) will catch to `'unknown'`.
  */
 import type {
@@ -268,15 +269,18 @@ export function workingYearLedger(input: WorkingYearLedgerInput): WorkingYearLed
   const people = params.people
   const { offsets, higherClaimOffset } = personOffsetsFor(people)
 
-  // The no-death timeline over the run's working window (the run's horizon caps it). The picture describes ONE
-  // household stop — the date route's window-top candidate, whose every worker stops at the same offset — so a
-  // run whose workers stop in different years (a stop no event names) is refused, never described wrongly.
-  let lastStop = 0
-  for (const o of offsets) lastStop = Math.max(lastStop, o.retire)
-  if (new Set(offsets.filter((o) => o.retire > 0).map((o) => o.retire)).size > 1) {
-    throw new Error('[workingYearLedger] the workers stop in different years — the money picture describes one household stop (the window-top candidate)')
+  // The no-death timeline over the years everyone who works still holds their main job (the run's horizon caps it). It
+  // ends at the FIRST change: the first stop, or the year a smaller job takes over (the separate-stops build). So no
+  // stop and no pay cut ever falls inside the picture, and no event has to name one. With one shared stop it is the
+  // whole working window, as it always was.
+  let span = params.maxHorizonYears
+  let anyoneWorks = false
+  for (const o of offsets) {
+    if (o.retire <= 0) continue
+    anyoneWorks = true
+    span = Math.min(span, o.retire, typeof o.earnedIncomeReal === 'number' ? o.retire : o.earnedIncomeReal.from)
   }
-  const span = Math.min(lastStop, params.maxHorizonYears)
+  if (!anyoneWorks) span = 0
   if (span < 1) throw new Error('[workingYearLedger] nobody works in year 0 — the money picture has no working year to show')
   const noDeath = people.map(() => params.maxHorizonYears)
   const schedule = earningsTestSchedule({ people, offsets, deathOffsets: noDeath, higherClaimOffset, horizonYears: span })

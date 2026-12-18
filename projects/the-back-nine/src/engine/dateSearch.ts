@@ -47,6 +47,7 @@ import { rmdStartAgeForBirthYear } from '@engine/rmd'
 import { inheritedLastYear } from '@engine/inheritedRmd'
 import { BANDS, quantizeSurvival, summarize } from '@engine/confidence'
 import { buildHealthcareStreams, type EnteredHealthSchedules } from '@engine/healthcareStreams'
+import type { PayByYear } from '@engine/benefitYear'
 import { reduceRuleFacts } from '@engine/spendingRule'
 import { conversionRequested, planAsEntered } from '@shared/model'
 import type {
@@ -56,8 +57,10 @@ import type {
   DateSearchOutcome,
   DateSearchTier,
   DateTrackOutcome,
+  LaterStop,
   OverlayParams,
   PersonContributionStreams,
+  PersonInputs,
   SimulationParams,
   SpendingRuleFacts,
 } from '@shared/model'
@@ -117,6 +120,21 @@ export interface DateSearchInput {
    *  construct (`AccumulationParams.workingYearLeftOverSavedReal`). Absent ⇒ every candidate is byte-identical
    *  to the run without it. */
   readonly workingYearLeftOverSavedReal?: number
+  /** The one who keeps working after the tested stop (the separate-stops build's D1). Y-INVARIANT: the extra years and
+   *  the later pay are the household's own answer, laid on top of every tested Y, never a second thing to search.
+   *  Absent ⇒ every candidate is byte-identical to the run without it. */
+  readonly laterStop?: LaterStop
+}
+
+/** Why a later stop cannot be built on these people, or null when it can. Every clause is a misuse the intake never
+ *  writes, but for the last: a job with no cover for both is a real answer this engine cannot price yet. */
+export function laterStopRefusal(later: LaterStop, people: readonly PersonInputs[]): string | null {
+  const person = people[later.personIndex]
+  if (person === undefined || person.retirementAge <= person.currentAge) return 'the one who keeps working must be working today'
+  if (!Number.isInteger(later.years) || later.years < 1) return `the extra years must be a whole number of 1 or more (got ${later.years})`
+  if (later.payReal !== undefined && !(Number.isFinite(later.payReal) && later.payReal > 0)) return `a smaller job pays above $0 (got ${later.payReal})`
+  if (!later.coversBoth) return 'a later job whose health plan does not cover both cannot be priced yet: the marketplace discount does not see pay'
+  return null
 }
 
 /** Sweep options: the compute tier + the cooperative-cancellation gate (awaited between
@@ -142,6 +160,13 @@ function truncateStreams(pc: PersonContributionStreams, offsetYears: number): Pe
     ...(hsa ? { hsa } : {}),
     ...(employerMatch ? { employerMatch } : {}),
   }
+}
+
+/** A person's working-year income for Medicare, by year: the entered figure (pay plus investment income, so taking the pay
+ *  out leaves the investment income), re-based on the smaller job's pay from the year it starts. */
+function medicareIncomeByYear(figure: number, person: PersonInputs | undefined): PayByYear {
+  if (person?.laterPay === undefined) return figure
+  return { before: figure, from: person.laterPay.fromAge - person.currentAge, after: figure - person.earnedIncomeReal + person.laterPay.payReal }
 }
 
 /**
@@ -172,6 +197,11 @@ function truncateStreams(pc: PersonContributionStreams, offsetYears: number): Pe
  *      actual returns no candidate can move).
  *   4. `paths` = the tier's pinned count (the entered headline count is replaced).
  *
+ * WITH A LATER STOP (`input.laterStop`, the separate-stops build): `Y` is the FIRST stop, the year the main jobs end. The one
+ * who keeps working gets `Y + years`, at the smaller job's pay from `Y` where one is given, and everything above follows each
+ * person's own stop: deposits (D4), the health window (open at the LAST stop, the plan at work covering both until then)
+ * and Medicare's start. The years between stay §7 working years, priced on W (D2).
+ *
  * Throws on STRUCTURAL misuse (no overlay / tax off) — `runDateSearch` pre-rejects both
  * with the calm input-failure grammar, so the throw guards only a direct caller.
  */
@@ -199,9 +229,25 @@ export function buildCandidateParams(
     throw new Error(`[dateSearch] paths must be a positive integer (got ${paths})`)
   }
 
-  // (1) Per-person retirement overrides — still-working → currentAge + Y; retired verbatim.
-  const people = params.people.map((p) =>
-    p.retirementAge > p.currentAge ? { ...p, retirementAge: p.currentAge + offsetYears } : p,
+  const later = input.laterStop
+  if (later !== undefined) {
+    const refusal = laterStopRefusal(later, params.people)
+    if (refusal !== null) throw new Error(`[dateSearch] laterStop: ${refusal}`)
+  }
+  // The one who keeps working stops `years` after the tested Y (D1); everyone else who works stops at Y.
+  const stopOf = (i: number): number => (later !== undefined && i === later.personIndex ? offsetYears + later.years : offsetYears)
+  // Deposits and the match end with the main job where a smaller one follows it (D4), and run on where the same job does.
+  const depositsEnd = (i: number): number => (later?.payReal !== undefined ? offsetYears : stopOf(i))
+
+  // (1) Per-person retirement overrides — still-working → currentAge + their stop; retired verbatim.
+  const people = params.people.map((p, i) =>
+    p.retirementAge > p.currentAge
+      ? {
+          ...p,
+          retirementAge: p.currentAge + stopOf(i),
+          ...(later?.payReal !== undefined && i === later.personIndex ? { laterPay: { fromAge: p.currentAge + offsetYears, payReal: later.payReal } } : {}),
+        }
+      : p,
   )
   const retireOffsets = people.map((p) => p.retirementAge - p.currentAge)
 
@@ -211,7 +257,7 @@ export function buildCandidateParams(
     ...(overlay.enrolledPremium ? { enrolledPremium: overlay.enrolledPremium } : {}),
     ...(overlay.slcsp ? { slcsp: overlay.slcsp } : {}),
     ...(overlay.oopMedical ? { oopMedical: overlay.oopMedical } : {}),
-    ...(figures ? { workingYearIrmaaMagiByPerson: figures } : {}),
+    ...(figures ? { workingYearIrmaaMagiByPerson: figures.map((f, i) => medicareIncomeByYear(f, people[i])) } : {}),
   }
   const streams = buildHealthcareStreams(
     people.map((p, i) => ({ currentAge: p.currentAge, retireOffset: retireOffsets[i] ?? 0 })),
@@ -220,7 +266,7 @@ export function buildCandidateParams(
 
   // (2) Contributions truncated to [0, Y); the construct ALWAYS present (the §7 clamp key).
   const enteredContributions = overlay.accumulation?.contributionsByPerson
-  const contributionsByPerson = people.map((_, i) => truncateStreams(enteredContributions?.[i] ?? {}, offsetYears))
+  const contributionsByPerson = people.map((_, i) => truncateStreams(enteredContributions?.[i] ?? {}, depositsEnd(i)))
 
   // The transform AUTHORITATIVELY owns every Y-dependent overlay field: the gated streams,
   // the onset, and the override replace any entered values (the entered schedules are the
@@ -257,7 +303,7 @@ export function buildCandidateParams(
   // exactly as they are. The input's per-person alignment is kept as given — validateParams refuses a
   // misaligned vector rather than this transform silently re-indexing it.
   const workingYearCost = input.workingYearCostReal
-  const employerHsa = input.employerHsaByPerson?.map((s) => s.slice(0, offsetYears))
+  const employerHsa = input.employerHsaByPerson?.map((s, i) => s.slice(0, depositsEnd(i)))
   // Build 2 (KTD2): the saved left over rides the construct as entered, beside W (Y-invariant; the engine reads
   // it only in a clamped year, so the candidate's own window decides which years it can credit — none at Y = 0).
   const savedLeftOver = input.workingYearLeftOverSavedReal
@@ -660,10 +706,12 @@ export async function runDateSearch(
   // longevity-derived (30–50yr), so the shallow geometry is reachable only by pathological
   // input. Accepted + pinned by a boundary test; D1's input shaping owns any user-facing
   // floor above this engine minimum.
-  if (params.maxHorizonYears <= DATE_OFFSET_WINDOW_TOP) {
+  // A later stop pushes the top candidate's first retired year out by its own years, so the horizon must clear both.
+  const lastStopYears = DATE_OFFSET_WINDOW_TOP + (input.laterStop?.years ?? 0)
+  if (params.maxHorizonYears <= lastStopYears) {
     return {
       kind: 'input-failure',
-      reason: `maxHorizonYears must exceed the ${DATE_OFFSET_WINDOW_TOP}-year window top (a top candidate needs retirement years to grade honestly)`,
+      reason: `maxHorizonYears must exceed the ${lastStopYears}-year window top (a top candidate needs retirement years to grade honestly)`,
     }
   }
 

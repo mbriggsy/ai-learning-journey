@@ -84,7 +84,7 @@ test("the law: 40 / 50 / 60, judged on the printed percent", () => {
   assert.equal(pctOf(399_549), 40);
   assert.match(contextLine(399_549), /= 40\.0% — past the 40% warn line — steer toward a clean milestone; 20\.0% to the 60% wrap line$/);
   assert.match(contextLine(500_000), /= 50\.0% — past 50% — no new fan-outs; 10\.0% to the 60% wrap line$/);
-  assert.match(contextLine(599_950), /= 60\.0% — past the 60% wrap line — wrap up and start a fresh terminal$/);
+  assert.match(contextLine(599_950), /= 60\.0% — past the 60% wrap line — wrap up with \/squeaky-clean, which hands off to the next session in the chain \(none live: start a fresh terminal\)$/);
   assert.match(contextLine(120_000), /= 12\.0% — plenty of room$/);
 });
 

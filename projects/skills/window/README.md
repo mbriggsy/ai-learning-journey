@@ -17,14 +17,14 @@ One line. Nothing else:
 Context: 114,599 / 1M = 11.5% — plenty of room
 ```
 
-The tail is a tiered read against the standing window law — a 40% warn line, a 50% no-new-fan-outs line, and the 60% wrap line (the point where it's time to wrap up and start a fresh terminal):
+The tail is a tiered read against the standing window law — a 40% warn line, a 50% no-new-fan-outs line, and the 60% wrap line (the point where it's time to wrap up with /squeaky-clean, which hands off to the next session in the chain (none live: start a fresh terminal)):
 
 | Usage | Read |
 |---|---|
 | under 40% | `plenty of room` |
 | 40–50% | `past the 40% warn line — steer toward a clean milestone; N% to the 60% wrap line` |
 | 50–60% | `past 50% — no new fan-outs; N% to the 60% wrap line` |
-| 60%+ | `past the 60% wrap line — wrap up and start a fresh terminal` |
+| 60%+ | `past the 60% wrap line — wrap up with /squeaky-clean, which hands off to the next session in the chain (none live: start a fresh terminal)` |
 
 `core.mjs` is the **single source** of the three numbers — the `WARN` / `NO_FANOUT` / `WRAP` constants at its top — and of the line's wording. Both `window.mjs` and the watcher hook below import it, so the two can never disagree. Change the law there, then update this table. The tier is judged on the percentage as printed (rounded to 0.1), so the number and the words never disagree: 39.96% prints as `40.0%` and reads as past the warn line.
 

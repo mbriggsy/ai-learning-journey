@@ -28,7 +28,7 @@ export function pctOf(total) {
 // The tail of the one line.
 export function headroomRead(pct) {
   const toWrap = `${(WRAP - pct).toFixed(1)}% to the ${WRAP}% wrap line`;
-  if (pct >= WRAP) return `past the ${WRAP}% wrap line — wrap up and start a fresh terminal`;
+  if (pct >= WRAP) return `past the ${WRAP}% wrap line — wrap up with /squeaky-clean, which hands off to the next session in the chain (none live: start a fresh terminal)`;
   if (pct >= NO_FANOUT) return `past ${NO_FANOUT}% — no new fan-outs; ${toWrap}`;
   if (pct >= WARN) return `past the ${WARN}% warn line — steer toward a clean milestone; ${toWrap}`;
   return "plenty of room";

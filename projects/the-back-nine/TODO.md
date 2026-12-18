@@ -25,7 +25,7 @@ about markets, lifespans and future law. A gap is a build item, never a note wri
 in words he reads without a PhD, and show the household how we got to the answer, in their own numbers. The queue below is
 ranked under that rule.
 
-▶ **START HERE (2026-12-18):** the work is [the finish plan](docs/plans/finish-plan.md), nine steps to version 1, in order. It outranks everything below. **ON THE CLOCK:** the weekly `engine:identity` with the test-count retype, due Mon 12-21 (the *Dated* row). **Step 1 is done: gap 9 is finished. Now: step 2, the rewrite pass** (1 to 2 days), by the five word rules in the project `CLAUDE.md`. The list is `finish-plan-step2\longlines.json` in the session folders: the 270 sentences over 20 words the screens really print, by page (its README says what it leaves out). Take the screens Briggsy opens first: Snapshot, Probability, Retirement Details, Health Care. One writer; each line checked once against the code that prints it; one fresh reader at the end. He already picked one, the premiums help (`src/ui/copy.ts`, "The tool adds health premiums on top…"): "The app adds health premiums once you’ve both stopped working. If one of you has already stopped and is on Medicare, it adds those premiums too." It still needs that check. **Then step 3:** ask him for his 30 minutes. End every session by telling him which step we're on and what's left.
+▶ **START HERE (2026-12-18):** the work is [the finish plan](docs/plans/finish-plan.md), nine steps to version 1, in order. It outranks everything below. **ON THE CLOCK:** the weekly `engine:identity` with the test-count retype, due Mon 12-21 (the *Dated* row). **Step 2, the rewrite pass, is written; what is left is its check.** The 270 long sentences are worked through (`6b2499d25`, `a0dcd0633`). **Next, in order:** (1) read CI on the last code commit, `a0dcd0633`, by full sha: the new words take a different number of lines, so a fit arm can red; fix it by the words, never by cutting a fact. (2) Read the pages again (`b9-118-u1\baseline.mjs`, then `finish-plan-step2\longlines.py`) and fix what still runs over 20 words, but for the ruled lines in the close block. (3) One fresh reader over the changed sentences, in the app’s own pages; fix what it confirms; no second round. **Then step 3:** ask him for his 30 minutes. End every session by telling him which step we’re on and what’s left.
 
 **Everything from here down is reference for step 1, or waits until after version 1.** A line below that sends a call to a council, or says a council or a Caddie read is owed, means the session decides (the project `CLAUDE.md`, *The finish plan*).
 
@@ -54,15 +54,17 @@ ranked under that rule.
 **Nothing parks.** Every new string is drafted and ships flagged; the saved shapes are the pilot's until Briggsy saves his first
 real plan.
 
-**SESSION 2026-12-18 (the finish plan opened: the council archived, step 1 done; next: step 2, the rewrite pass):**
+**SESSION 2026-12-18 (step 2, the rewrite pass, written; next: its check, then step 3):**
 
 State at close:
-- Code on main, pushed: `71e8979b4` (a plan opened in a later year never offers or prices a stop year that has passed), `eef04ab22` (two test pins). Docs: `c27931888` (the finish plan), `e014f8838` (citations), `9a8e39c8b` (step 1 done), `16822f80b` (nine steps: the withdrawal strategy is step 7).
-- Checks: typecheck, lint, the docs gate, the production build and `pnpm verify:csp` (22 passed, 1 skipped) all green. The no-style check read 74 plans, 3,472 page views, against the build’s baseline: every changed word is a ruled move (three were missing from stop condition 2’s list and are added there). Seven pages differ in picture alone, words identical, all of it the browser’s rounding: three matched the baseline again on a second read, and the other four, compared pixel by pixel with the old code, differ in 11 to 17 pixels by one step of 255. Results: `finish-plan-step1\` in the session folders.
-- **Check at start:** CI read green, both workflows, on the last code commit (`eef04ab22`); everything after it is docs. The identity run is due Mon 12-21 from `755e40bb2`; prediction lines since b9-126's close: `0477df95e` none; `26860d1db` the survivor reading's two new keys (`incomeBeforeStepMonthlyReal`, `incomeAfterStepMonthlyReal`), no existing value moves; `bab4ef73f` the styled keys' rule-facts arms only (`yearAbovePlanFutures`, `yearsAbovePlanMedian`): `provisional.rule`, `final.rule` and `deep.ruleSummary` on the date route, `spine.ruleSummary` on the spine route; `7964400f8` the same arms (`futuresAtOrBelowBelowPlan`); every other commit none owed (no engine or `intakeMap` code; `94c10e466` touched `devSeeds.ts` and predicts none, the identity record reading each plant's own plan). Today's `71e8979b4` (no engine or `intakeMap` code) and `eef04ab22` (tests) predict none.
+- Code on main, pushed: `6b2499d25` (Snapshot, Probability, Retirement Details, Health Care), `a0dcd0633` (the other Analysis tabs, Stress Test, Social Security, Cash Flows, Expenses, Settings; his premiums help, word for word). The docs commit after them holds the one re-anchor for both.
+- Checks: typecheck, lint, the docs gate and every reached unit test green; both edited browser specs typecheck. **Not run:** any browser fit arm, and no page was looked at in the running app.
+- **Check at start:** CI on `a0dcd0633`, both workflows, by full sha. The identity run is due Mon 12-21 from `755e40bb2`; prediction lines since b9-126's close: `0477df95e` none; `26860d1db` the survivor reading's two new keys (`incomeBeforeStepMonthlyReal`, `incomeAfterStepMonthlyReal`), no existing value moves; `bab4ef73f` the styled keys' rule-facts arms only (`yearAbovePlanFutures`, `yearsAbovePlanMedian`): `provisional.rule`, `final.rule` and `deep.ruleSummary` on the date route, `spine.ruleSummary` on the spine route; `7964400f8` the same arms (`futuresAtOrBelowBelowPlan`); every other commit none owed (no engine or `intakeMap` code; `94c10e466` touched `devSeeds.ts` and predicts none, the identity record reading each plant's own plan). Also none: `71e8979b4`, `eef04ab22`, `6b2499d25` and `a0dcd0633` (words, tests and one `devSeeds.ts` comment).
+- **Left over 20 words on purpose:** his own or ruled words (`verdictMedicarePriced`, the Pennsylvania line’s ending, the “you answered about nothing for them” lines and their “the lines below give the amount” twins, the Part B note, the Roth conversion tax paragraph, the survivor spending note), and a few lines that are nearly all figures or names. Shorten one only if he says so.
+- Not covered by the list, so not read yet: Tax Strategies, plans with a spending style, drawers, setup, the vault screens, the phone.
 - Landmines for the next step:
-  - **A sentence's words are pinned in more places than its test.** Before changing one, search `src`, `e2e/` and `scripts/` for the old words; typecheck skips `e2e/`.
-  - **Most of `copy.ts` never shows on an ordinary plan.** Work from the list of printed sentences, never down the file.
+  - **A sentence’s words are pinned in more places than its test.** Before changing one, search `src`, `e2e/` and `scripts/` for the old words; typecheck skips `e2e/`.
+  - **Before a bulk rewrite, read the comment above every slot it touches for a ruling of his** (`finish-plan-step2\rulings.py`): today’s first pass reworded his 10-16 Medicare sentence and retyped the pin that guards it; that test’s second check caught it.
   - **The page reader serves the live tree** (`b9-118-u1\baseline.mjs`): never edit the project while it runs.
 - **Waiting on Briggsy:** nothing.
 
@@ -283,7 +285,7 @@ schedule the July pass, or the first thing that tells you is a blocked build.
    (`copy.ts:1330`, `:1335, :1387, :1341, :1349, :1351` — selected by `composeRothOmissionsNote`'s 2×3 matrix, whose
    ACA-priced arm already AFFIRMS the subsidy is counted, so a trend sentence must reconcile with that
    affirmation, not append to it) + the two health-control siblings (`copy.ts:1501`, `:1510`), which CANNOT take it
-   (gated on `statePriced` alone — `copy.ts:1493-1495`). Unfiled: `shadowRateHeadroom` (`copy.ts:6758`)
+   (gated on `statePriced` alone — `copy.ts:1493-1495`). Unfiled: `shadowRateHeadroom` (`copy.ts:6764`)
    quotes cliff headroom against an SLCSP that never trends — the headroom figure inherits the held-price
    optimism; and there is NO ACA cost-trend constant at all (`health.ts` carries only `medicareCostTrend`)
    — ACA premiums are the one health channel with no trend, no clause AND no disclosure, in the
@@ -536,7 +538,7 @@ schedule the July pass, or the first thing that tells you is a blocked build.
     copy" and both nearest register entries — *The aged surface — every 2026 plan changes wording on 2027-01-01, unreviewed* and *Unscored Caddie tape rows plus the four aged-surface tone calls due before 2027-01-01* — are owned **briggsy**; neither is a copy fix; the "three arms with
     corrected costs" existed NOWHERE — they are now written, with sizes, under the register's "The aged
     surface" entry. A shipped copy defect on the SAME cohort WAS pilot and is FIXED (2026-09-04: the singular arm ships at
-    `copy.ts:6665-6667` under the NUMBER AGREEMENT post-mortem at `copy.ts:6651`, covered by `copyGuard.test.ts:1305`):
+    `copy.ts:6671-6673` under the NUMBER AGREEMENT post-mortem at `copy.ts:6657`, covered by `copyGuard.test.ts:1305`):
     `rothPlanRanked` hardcoded the plural "Those years are counted from…" after a correctly-singular "for 1 year" —
     live for any at/past-RMD household on an aged vault (the 1-year clamp, `solveAnchor.ts:308-309`) — and no test
     covered `years: 1, passed: true`. (b) THE LADDER is register `L` · **pilot**, and the v2→v3 ALGORITHM IS
@@ -637,7 +639,7 @@ schedule the July pass, or the first thing that tells you is a blocked build.
     page and the codified G.S. page both still show the struck "after 2025 — 3.99%", so they read as
     CONTRADICTING the pinned record until they recompile — **session law wins, do not "correct" the
     engine table back to a flat 3.99%.** Comment-only; typecheck · lint · 3289 tests · state-tax gate
-    all green. (`copy.ts:7213` and `caseStateCompanions.ts` were already correct — swept 2026-08-02.)
+    all green. (`copy.ts:7219` and `caseStateCompanions.ts` were already correct — swept 2026-08-02.)
     ⚑ **The CVD half of this cluster is PARKED, not owed — do not re-propose it.** The filed gap ("the CVD
     crops prove PRESENCE only") is real, and a `verify:cvd` pixel-regression gate was designed for it on
     2026-08-02. **Briggsy declined it on the only authority that can:** *"I'm pretty color blind and I think
@@ -745,6 +747,7 @@ or *Extend* amends that insight instead of adding a new one.
 - **A council's return condition must be swept over the states a typed setting reaches, not only the shipped seeds** (b9-128, `8ce3f09ce`; *Extend* insight 103 or 214, with b9-116's entry above). F3's probe gate held on 14 households and the sentence shipped; U12's flatter seat built five typed-start households (`budgetguardrails~G6`, ~G7, ~G8, `healthgap~G8`, `borderline~G8`) where council P's condition fired and the code printed "every future has a year that spends more than your plan" beside a 95% typical share. A gate's probe runs the walk's `~G<n>` forms at the edges, or it proves only the seeds.
 - **A council's bound that quotes HEAD must be read at HEAD, never from a builder's built tree** (b9-128, council E2; *Extend* insight 105 or 148). E2's dossier took builder F1's built ahead arm (673.7) as HEAD's Snapshot reading, so its "no more lines than at HEAD" bound failed council E's own unhedged arm on the real HEAD; builder F1b's fresh HEAD read caught it and the pilot ruled the bound by the frame it served.
 - **A missed re-anchor is invisible to the citation gate: re-anchor after every code commit, from its parent** (b9-128, `ae180e527`; *Extend* insight 148 or new). Part E moved `devSeeds.ts` by 67 lines and no re-anchor ran; every old citation still resolved (the line existed), so `verify:doc-stats` passed while TODO's "`AGED_PLANTS` at `devSeeds.ts:3116`" pointed into another function. `pnpm doc:reanchor` also edits citations inside source comments, so a run limited to the files one commit moved (a filtered copy of the tool) is the way to re-anchor while a builder works in the tree.
+- **A bulk retype of pins also retypes the pin that guards a ruled sentence** (`6b2499d25`; *Extend* insight 029 or 105). A script replaced old words with new in the copy and in every test, his literally pinned 2026-10-16 sentence among them, so that pin agreed with the paraphrase; only a second assertion in the same test, on the sentence’s ending, went red. List the slots a bulk edit touches and read each one’s comment for a ruling first; a literal pin protects nothing from a tool that rewrites both sides.
 
 ## Driving the app
 

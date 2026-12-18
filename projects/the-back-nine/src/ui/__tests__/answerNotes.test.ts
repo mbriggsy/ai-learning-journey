@@ -141,7 +141,7 @@ describe('the ONE standing line (KTD21, R12, U11 walk 6’s R1)', () => {
     const n = notesAt(DEV_SEEDS.datesavedtyped)
     expect(n.standing?.cause).toBe('w-typed-below')
     expect(n.standing?.seat).toBe('working-year-cost')
-    expect(text(n)).toMatch(/^This answer counts a working year at your own figure of \$84,000 a year, below your spending of \$90,000 a year\. /)
+    expect(text(n)).toMatch(/^This answer counts a working year at your own figure of \$84,000 a year. That’s below your spending of \$90,000 a year\. /)
   })
 
   it('TM (the left over ALSO moved): the typed-below line carries the moved clause, unless a rules line hosts it, which then says it', () => {

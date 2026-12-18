@@ -209,7 +209,7 @@ describe('Probability, the retired route (`retired`, a real engine run)', () => 
 
   /** B26 of the U11 cold read: the step's two ends, one hedge each, through the app's $/month formatter. */
   const stepDownLine = (before: number, after: number) =>
-    `If one of you is on your own later, the household’s monthly income steps down from about $${formatPerMonth(before)} to about $${formatPerMonth(after)} — as one Social Security benefit ends. Taxes also move to a single filer’s brackets.`
+    `If one of you is on your own later, monthly income steps down from about $${formatPerMonth(before)} to about $${formatPerMonth(after)}. One Social Security benefit ends then. Taxes also move to a single filer’s brackets.`
 
   it('the survivor row carries the income step-down after its basis (the old survivor card’s context), said once under both halves when both match', () => {
     const sr = RETIRED_RUN.survivorReading
@@ -600,7 +600,7 @@ describe('Odds by stop year: the four honesty rules, and the lines under the cha
     // The essentials track is dated at offset 0 (`curveMarks` crowns it), but the chart draws the crown on the hero only.
     const floorCurve = curveOf([0.86, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9])
     const o = reads(probabilityView(input(snap(DIP, dateAnswer(DIP, confirmed(floorCurve, 0), LIFESTYLE, { offsetYears: 5, track: 'lifestyle' })), { chart: 'odds' }))).odds!
-    const yourDate = '— your date'
+    const yourDate = 'That’s your date'
     const floorCols = o.series[1]!.columns
     expect(floorCols.some((c) => c.describe.includes(yourDate))).toBe(false)
     // The undrawn crown reads as the year it is: clearing the line.
@@ -1931,7 +1931,7 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
 
   it('the U7 walk’s fix 1: where a side shown holds a style the bars’ caption and description say the bars read spending as entered, without the rule (named where one rule is in play, “either side’s” where two differ); a plan with no style prints them as before, byte for byte', () => {
     const NOTE = 'Savings left when the second of you dies, in the middle future. Or at the plan’s last year, if that comes first. In today’s dollars.'
-    const DESCRIPTION = 'Each side’s savings when the second of you dies, or at the plan’s last year if that comes first, in the middle future, in today’s dollars.'
+    const DESCRIPTION = 'Each side’s savings when the second of you dies, in the middle future, in today’s dollars. If the plan’s last year comes first, the savings are read then.'
     expect(gView.bars?.caption).toBe(`${NOTE} The bars are drawn with spending as entered, without Guardrails.`)
     expect(gView.bars?.description).toBe(`${DESCRIPTION} The bars are drawn with spending as entered, without Guardrails.`)
     expect(fcView.bars?.scope).toBe('The bars are drawn with spending as entered, without Floor and Ceiling.')
@@ -4070,15 +4070,15 @@ describe('Gap 9’s U9: R23’s lines on Probability', () => {
     expect(crownOf(o, 'hero').describe).toBe('Stopping in 2035, the date without your Guardrails: about 9 of 10 odds, the first year the odds clear the line and stay above it for every later year.')
     expect(o.labels.gutter, 'Guardrails’ own label column (council N’s Q2)').toEqual({ wide: 19, narrow: 7.5, narrowBelow: 43 })
     // The two notes about that date, each naming its year and whose it is.
-    expect(oddsOf(sameFewer.answer).notes).toContain('Without Guardrails, an earlier year or two can look like it clears, then fall behind again before 2031 finally holds — health costs before Medicare are the usual reason.')
-    expect(oddsOf(noneWith.answer).notes).toContain('Without Guardrails, 2036 is as far out as the window reaches — it sits at the edge of what the math can confirm.')
+    expect(oddsOf(sameFewer.answer).notes).toContain('Without Guardrails, an earlier year or two can look like it clears, then fall behind again before 2031 finally holds. Health costs before Medicare are the usual reason.')
+    expect(oddsOf(noneWith.answer).notes).toContain('Without Guardrails, 2036 is as far out as the window reaches, at the edge of what the math can confirm.')
     // Not worked out, and no style at all: the date is yours, in today's words; only a plan that holds a style takes the room.
     for (const [answer, gutter] of [
       [STYLED_ENTERED.dateFailed.answer, { wide: 19, narrow: 7.5, narrowBelow: 43 }],
       [UNSTYLED.working, ODDS_GUTTER_PLAIN],
     ] as const) {
       expect([crownOf(oddsOf(answer), 'hero').lines, oddsOf(answer).labels.gutter]).toEqual([['Your date', '9 of 10'], gutter])
-      expect(crownOf(oddsOf(answer), 'hero').describe).toContain(' — your date, the first year')
+      expect(crownOf(oddsOf(answer), 'hero').describe).toContain('That’s your date: the first year')
       expect(oddsOf(answer).series.map((x) => x.id)).not.toContain('style')
     }
   })

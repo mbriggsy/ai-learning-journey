@@ -103,7 +103,7 @@ describe('Shell — the table’s three states', () => {
     const steadyRow = lastRow()
     await user.click(screen.getByRole('combobox', { name: copy.workbenchViewLegend }))
     await user.click(await screen.findByRole('option', { name: copy.workbenchViewRough }))
-    expect(screen.getByText(/One future, in a rough market, with middle lifespans: the market runs as history did from 1966 to 1995/)).toBeInTheDocument()
+    expect(screen.getByText(/One future, in a rough market, with middle lifespans. The market runs as history did from 1966 to 1995/)).toBeInTheDocument()
     expect(screen.getByRole('table')).toBeInTheDocument()
     expect(lane.request).toHaveBeenCalledTimes(2)
     // The rows are the rough run's own, not the steady rows under the rough words (the U7 review's T1): the last

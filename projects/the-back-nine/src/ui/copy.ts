@@ -92,7 +92,7 @@ const OOP_HELP_TWO_JOBS =
 const TRAY_NEEDS_HOLD_HEAD =
   'Guardrails and Floor and Ceiling need to know how much of your spending has to hold. Living expenses asks it, under Profile → Expenses, once you pick one of them there, which puts that style on your plan.'
 /** Snapshot's tax dial on a still-working plan: the years its total adds up (U10's second read, D-W7). */
-const TAX_AFTER_STOP = 'Income tax over all the years after you stop working'
+const TAX_AFTER_STOP = 'Total income tax in the years after you stop working'
 /** The empty out-of-pocket field's reference figure, shared by `slots.oopHint` and its budget twin. */
 const oopHintLead = (amountFormatted: string, averageFormatted: string): string =>
   `Around $${amountFormatted} a year is a reasonable figure for a couple — a bit under the federal average of about $${averageFormatted} (Bureau of Labor Statistics, 2023).`
@@ -625,9 +625,9 @@ export const copy = {
   workingCostHelpCountLead: 'Count everything a year costs while either of you still works:',
   workingCostHelpCountSpend: 'what you spend',
   workingCostHelpCountPremiums:
-    'the health premiums you pay today for anyone not on Medicare yet, whether taken from pay or for a plan someone still working buys on their own',
+    'health premiums you pay today for anyone not on Medicare yet, from pay or for a worker’s own plan',
   workingCostHelpCountMedicare:
-    'the Medicare premiums of anyone on Medicare who is still working (the tool starts charging someone’s Medicare only once they stop working)',
+    'Medicare premiums for anyone still working (the tool starts charging them only once that person stops)',
   workingCostHelpCountLocalTax: 'any local tax on pay, like a city wage tax or earned-income tax',
   workingCostHelpCountStateDeduction: 'any state disability or family-leave deduction from pay',
   // The count list's state item, on the W row's help and the Result door's list alike (`workingCostHelpCountItems`;
@@ -778,7 +778,7 @@ export const copy = {
   // S's form: no direction, constraint 3) — after "…until you confirm or change your figure." The risen arms say it
   // with the quote (`slots.workingCostStaleNoSmallerAmount`).
   workingCostStaleNoGuess:
-    'It doesn’t guess at an amount either, because what’s left over depends on what a working year costs you now, and only you can say that.',
+    'It doesn’t guess at an amount either. What’s left over depends on what a working year costs you now, and only you can say that.',
   // What a figure BELOW today's quote does, where the at-most sentence has no single cap to name (U11 walk 6's R4, the B
   // and C form): the paragraph priced only the honest figure. It prices dollars, never the answer, so the either-way
   // lead stands. A's form names its cap (`slots.workingCostStaleLowerAddsMore`). B's arms only since U11 walk 7's R6 (b):
@@ -791,7 +791,7 @@ export const copy = {
   // this; the confirm arm's lead is the hold sentence, which ends on the list.
   workingCostStaleDoorCounted: 'The tool counts them in a working year only if you add them.',
   workingCostStaleDoorHold:
-    'Your figure for a working year should also hold any of these you pay, since the tool counts them in a working year only if you add them:',
+    'The tool counts these costs in a working year only if you add them. Your figure should hold any you pay:',
   // What this answer does with the stored figure today is a slot in the act's verb since U11 walk 5's (bh)
   // (`slots.workingCostStaleLeftOverNoneUpdate` / `…Confirm`): with no reason, "adds none of it" read as a bug.
   workingLedgerHeldBackNote:
@@ -984,11 +984,11 @@ export const copy = {
   // provisional strip). The crowned date IS the window top — no later evidence — so it's reported
   // honestly as the edge of the window, never silently presented as confirmed.
   dateWindowEdgeNote:
-    'This is as far out as the window reaches — it sits at the edge of what the math can confirm.',
+    'This is as far out as the window reaches, at the edge of what the math can confirm.',
   // The non-monotone-region disclosure (the ACA-cliff signature: an earlier window clears, then dips
   // below the line before the date holds). D2 owns the string; the C3 result carries the flags.
   dateNonMonotoneNote:
-    'An earlier year or two can look like it clears, then fall behind again before this date finally holds — health costs before Medicare are the usual reason.',
+    'An earlier year or two can look like it clears, then fall behind again before this date finally holds. Health costs before Medicare are the usual reason.',
   // --- U9b date-route floor/lifestyle split (the budget's two-date reading — council 2026-07-02).
   //     "date"-prefixed → verdict-scoped (free-numeral + superlative): year counts + odds ride
   //     slots.dateFloorCovered / dateOddsText, never a bare numeral. The essentials line NEVER says
@@ -1544,7 +1544,7 @@ export const copy = {
   // The gloss leads (2026-09-14, his eyebrow ruling): the naive-spouse seat met "Part B" in the hero
   // sentence with no home for it — this is the one line every Medicare arm renders first.
   irmaaStepStory:
-    'Part B is Medicare’s monthly premium for doctor and outpatient care. Medicare premiums look back two years at your income — money converted at 63 can show up in the premium bill at 65. Each step is sharp: one dollar over it and the higher charge applies for that whole year.',
+    'Part B is Medicare’s monthly premium for doctor and outpatient care. Medicare premiums look back two years at your income. Money converted at 63 can show up in the premium bill at 65. Each step is sharp: one dollar over it and the higher charge applies for that whole year.',
   // --- The two-figure premium card (council 2026-09-13, 8/10 — the era-loud frame): the surcharge
   //     clause binds PER QUOTED YEAR, never one predicate spanning two years. These are the
   //     digit-free arms; the figure-carrying arms are `slots.irmaaStep*` below. ---
@@ -1619,13 +1619,13 @@ export const copy = {
   // Roth strings, NOT smuggled in here as a vaguer version of a claim that was already wrong.
   // The surtax build's U5 (KTD11): the net-investment-income tax left both arms once U3 charged it.
   controlHealthOmissionsNote:
-    'Not counted here: state income tax, differences in plan cost-sharing, state-level subsidy top-ups, and a surviving spouse’s chance to have the Medicare surcharge rechecked sooner — each could move this picture.',
+    'Not counted here: state income tax, differences in plan cost-sharing, state-level subsidy top-ups, and an early recheck of a surviving spouse’s Medicare surcharge. Each could move this picture.',
   // S5.2 — the state-priced twin (the state-tax unit), gated INDEPENDENTLY of the other homes
   // (insight 078 — different population, own chrome): the state-tax item DROPS for a priced
   // household. Everything else (cost-sharing, top-ups, the survivor recheck) stays.
   // 'control' prefix ⇒ require-hedge-swept: keeps "could move this picture".
   controlHealthOmissionsNoteStatePriced:
-    'Not counted here: differences in plan cost-sharing, state-level subsidy top-ups, and a surviving spouse’s chance to have the Medicare surcharge rechecked sooner — each could move this picture.',
+    'Not counted here: differences in plan cost-sharing, state-level subsidy top-ups, and an early recheck of a surviving spouse’s Medicare surcharge. Each could move this picture.',
   // The extras block's lead (the ask-for-Medicare-extras unit, F5's door home). Deliberately
   // NOT a control* key (the require-hedge sweep is for plan-moving readouts; this is a
   // mechanism disclosure — the universal gates still apply). Mechanism-named (rule 37):
@@ -1654,9 +1654,9 @@ export const copy = {
   medicareExtrasSheetHeldFlat:
     'The extra-coverage premiums are held flat in today’s dollars, so their true cost could run higher than shown.',
   controlHealthSurvivorNote:
-    'If one of you is on your own later, the same income can trip these lines sooner — the discount disappears right away, and the Medicare step follows about two years behind.',
+    'If one of you is on your own later, the same income can trip these lines sooner. The discount disappears right away, and the Medicare step follows about two years behind.',
   controlHealthHsaNote:
-    'Your HSA can pay medical bills tax-free at any age, and Medicare premiums once its owner is 65 — but usually not your coverage costs before then. Once Medicare starts, new contributions stop counting.',
+    'Your HSA can pay medical bills tax-free at any age, and Medicare premiums once its owner is 65. It usually can’t pay your coverage costs before then. Once Medicare starts, new contributions stop counting.',
   // The post-65 PRICED-Medicare disclosure (the Medicare-pricing unit, 2026-07-10 — supersedes the
   // retired age-keyed "unpriced" note). An all-65+ household reaches no ACA door, so these two lines
   // are its ONLY Medicare honesty surface: the AFFIRMATION that base Part B + the income surcharge
@@ -2816,7 +2816,7 @@ export const copy = {
   // as a yearly bill: "Total" (U10's walk, D-W10) still left a first look asking "per year or over all of retirement?",
   // so it says the years and that they are added up (U10's second read, D-W7). Its twin that names the stop year (no date,
   // or the style's own rows) is `slots.snapshotStatTaxYearLabel`, its run-out twin `slots.snapshotStatTaxThroughLabel`.
-  snapshotStatTaxWorkingLabel: `${TAX_AFTER_STOP}, added up, in the steady market`,
+  snapshotStatTaxWorkingLabel: `${TAX_AFTER_STOP}, in the steady market`,
   snapshotStatWaiting: 'Being worked out in the steady market…',
   snapshotStatError: 'The steady market’s figures couldn’t be worked out, so these wait.',
   snapshotStatNoRate: 'No invested money at the start of that year, so there’s no rate to show.',
@@ -2870,7 +2870,7 @@ export const copy = {
   snapshotFanOuterWords: 'Eight in ten',
   snapshotFanInnerWords: 'Middle half',
   snapshotFanDescription:
-    'Your savings in today’s dollars, year by year: the middle of your futures (half above it, half below), the middle half of futures, and the range eight in ten futures fall inside.',
+    'Your savings in today’s dollars, year by year. The middle line has half your futures above it and half below. The bands around it hold the middle half of futures, and eight in ten.',
   snapshotFanNone: 'There’s no range to draw: your plan holds no invested money to chart.',
   snapshotFanAgeAxisYou: 'Age',
   snapshotFanNoDate: 'Your answer has no date yet, so there’s no range to draw.',
@@ -3134,9 +3134,9 @@ export const copy = {
     'These figures count pre-tax money at its full balance, before your heirs’ tax. Leave more behind ranks strategies on what your heirs keep after it.',
   // Both medians are $0: half or more of the futures have used up their savings by then, so there is no bar to draw.
   probabilityBarNone:
-    'In the middle future, the savings are used up before the second of you dies, so there is no balance to show.',
+    'In the middle future, the savings are used up before the second of you dies. So there is no balance to show.',
   probabilityBarDescription:
-    'Each side’s savings when the second of you dies, or at the plan’s last year if that comes first, in the middle future, in today’s dollars.',
+    'Each side’s savings when the second of you dies, in the middle future, in today’s dollars. If the plan’s last year comes first, the savings are read then.',
   probabilityTodaysDollars: 'Today’s dollars',
   probabilityOpenStrategies: 'Open the Tax Strategies page',
   // --- Gap 9's U7, the spending rule's row and its four facts on Probability (the retired route;
@@ -3289,7 +3289,7 @@ export const copy = {
   rdRanOutBand: 'Money ran out this year',
   rdRateName: 'Withdrawal rate',
   rdRateNote:
-    'The withdrawal rate is what a year takes from your accounts toward its spending, tax and premiums, HSA spending included, over what they held as the year began. Roth conversions and any withdrawal moved to taxable are left out.',
+    'The withdrawal rate is what a year takes from your accounts, divided by what they held as the year began. It counts spending, tax and premiums, HSA spending included. Roth conversions and any withdrawal moved to taxable are left out.',
   rdSpendSpending: 'Spending',
   rdSpendTax: 'Income tax',
   rdSpendPremiums: 'Health premiums',
@@ -3301,7 +3301,7 @@ export const copy = {
     'Spending is your budget, out-of-pocket medical included, plus your loan payments. Health premiums are the marketplace premium after its credit, Medicare with its surcharge, and the extras you entered. Income tax is the tax on the year’s Social Security, other income, withdrawals and any Roth conversion together.',
   // The share leaves out income the tool doesn't keep; the columns draw every dollar paid (never a scaled Social Security
   // figure nobody was paid). Printed only where a shown year has some.
-  rdNotKeptNote: 'The share above leaves out income past what a year spends, which the tool doesn’t keep; the columns show every dollar paid.',
+  rdNotKeptNote: 'The share above leaves out income past what a year spends, which the tool doesn’t keep. The columns show every dollar paid.',
   rdNotKeptShares: 'The shares leave out income past what a year spends, which the tool doesn’t keep.',
   rdNotWithdrawal: 'In the middle: what isn’t a withdrawal',
   // --- Gap 9's U8, Retirement Details' two rule charts (the reacting-spending plan's U8, "Step 3 as ruled"; the council's
@@ -3951,7 +3951,7 @@ export const copy = {
    *  Medicare gap $150,000 away), else after its last gap under a Medicare aim. "Even part of that": the runs cross at
    *  72% to 98% of the printed gap (round 3). Shipped flagged for Briggsy's read. */
   calibrationGapGuard:
-    'That is income, not an amount to convert: the tax on a conversion is paid from savings that can count as income too, so converting even part of that can put the year over.',
+    'That is income, not an amount to convert. The tax on a conversion is paid from savings that can count as income too. So converting even part of that can put the year over.',
   calibrationError: 'Your plan’s years couldn’t be worked out just now.',
   calibrationWithoutFailed: 'The run without your conversions couldn’t be worked out just now, so only your plan is drawn.',
   calibrationTrayRoth: 'Your action items hold a Roth change that isn’t applied. This page draws your plan as it stands.',
@@ -4123,7 +4123,7 @@ export const copy = {
   // middle total, and the surcharge's middle cost reads $0 in any year fewer than half the futures pay it. The readout is
   // the household's together, never per person, so the words say "the two of you together", never who is on Medicare. ---
   healthIntro:
-    'What your health coverage costs each year, on top of your spending: marketplace cover before Medicare, then Medicare and the coverage beyond it.',
+    'What your health coverage costs each year, on top of your spending. It’s marketplace cover before Medicare, then Medicare and the coverage beyond it.',
   healthTabsLabel: 'Health Care views',
   healthTabCost: 'Cost Analysis',
   healthChartTitle: 'Health premiums each year, for the two of you together',
@@ -4134,16 +4134,16 @@ export const copy = {
   healthLegendMiddle: 'Middle cost each year',
   healthLegendSteady: 'Cost each year in the steady market',
   healthDescription:
-    'Four small bar charts on one dollar scale, one for each part of your health premiums: each bar is that part’s middle cost that year across the futures. The parts are never stacked.',
+    'Four small bar charts on one dollar scale, one for each part of your health premiums. Each bar is that part’s middle cost that year across the futures. The parts are never stacked.',
   healthDescriptionSteady:
-    'Four small bar charts on one dollar scale, one for each part of your health premiums: each bar is that part’s cost that year in the steady market. The parts are never stacked.',
+    'Four small bar charts on one dollar scale, one for each part of your health premiums. Each bar is that part’s cost that year in the steady market. The parts are never stacked.',
   healthWaiting: 'This page fills in once your plan’s answer is worked out.',
   healthRowsWaiting: 'Working out the steady market year by year…',
   healthRowsError: 'The steady market’s year-by-year run couldn’t be worked out just now.',
   healthNone: 'Your plan prices no health premiums of its own, so there is nothing to chart here.',
   /** The readout prices a year only for the futures that can still pay for it: where most futures' money runs out before
    *  the first year the page can chart, it charts nothing rather than a flat $0 (its medians over no future). */
-  healthRunsOutWords: 'In most futures your plan’s money runs out before this page has a year it can chart, so there are no health premiums to show here.',
+  healthRunsOutWords: 'In most futures your plan’s money runs out before this page has a year it can chart. So there are no health premiums to show here.',
   healthHeroLine: 'in health premiums over your lifetimes in the middle future, on top of your spending',
   healthHeroLineSteady: 'in health premiums over your lifetimes in the steady market, on top of your spending',
   /** A floor-keyed band (the lifestyle track undated): the steady rows are the essentials-only pass once work stops. */
@@ -4153,22 +4153,22 @@ export const copy = {
   /** {@link copy.analysisFloorTrackAlone}'s case. */
   healthFloorTrackAlone:
     'Once work stops, these figures use essentials-only spending, not your full budget. Less spending can mean less income, and so lower premiums than your full budget would bring.',
-  healthLifetimeEachOwn: 'Each figure is the middle of its own spread of futures, so the parts need not add up to the total.',
+  healthLifetimeEachOwn: 'Each figure is the middle of its own spread of futures. So the parts need not add up to the total.',
   /** Each future's lifetime sums accrue only the years it could pay for (the rosy direction where money runs out). */
-  healthLifetimeStopsAtRunOut: 'In a future where the money runs out, these lifetime figures stop the year it runs out: no premiums after that are counted, so they can read low.',
+  healthLifetimeStopsAtRunOut: 'In a future where the money runs out, these lifetime figures stop that year. No premiums after that are counted, so they can read low.',
   /** The survivor and omissions notes for a household with no marketplace years (everyone 65 or older): the Medicare
    *  items alone (the marketplace ones speak of a discount and cost-sharing it never buys). */
   /** The survivor note under the bigger discount (b9-cloud-29's pre-walk): those rules have no line where the discount
    *  disappears, so `controlHealthSurvivorNote`'s "the discount disappears right away" was false there. One person's
    *  poverty line is lower, so the same income earns a smaller discount, never none by a line. */
   healthSurvivorNoteEnhanced:
-    'If one of you is on your own later, the same income can earn a smaller marketplace discount and trip the Medicare surcharge sooner; the surcharge shows up about two years later, since Medicare looks back two years at income.',
+    'If one of you is on your own later, the same income can earn a smaller marketplace discount and trip the Medicare surcharge sooner. The surcharge shows up about two years later, since Medicare looks back two years at income.',
   healthSurvivorNoteMedicare:
-    'If one of you is on your own later, the same income can trip the Medicare surcharge sooner; it shows up about two years later, since Medicare looks back two years at income.',
+    'If one of you is on your own later, the same income can trip the Medicare surcharge sooner. It shows up about two years later, since Medicare looks back two years at income.',
   healthOmissionsNoteMedicare:
-    'Not counted here: a surviving spouse’s chance to have the Medicare surcharge rechecked sooner — it could move this picture.',
+    'Not counted here: an early recheck of a surviving spouse’s Medicare surcharge. It could move this picture.',
   healthCliffKey:
-    'The counts under the marketplace chart: about how many of 10 of the futures that buy marketplace cover that year have income past the line, so that year’s discount disappears entirely.',
+    'The counts under the marketplace chart are out of 10 futures that buy marketplace cover that year. They say about how many have income past the line, so that year’s discount disappears entirely.',
   healthIrmaaStopgap:
     'A middle cost of $0 means fewer than half the futures pay a surcharge that year. How many do pay one isn’t shown here yet.',
   healthWorkingStopgap: 'These are the steady market’s figures alone. The spread across all the futures isn’t built yet for a plan with someone still working.',
@@ -5389,13 +5389,13 @@ const asEnteredHead = (sentence: string, rule: string | undefined): string => (r
  *  or more adds none", and with no floor "$105,000 or more" pulled toward a lower figure — so B's "This answer now"
  *  ends on what is true today, and this sentence carries A's and C's reason and says the money doesn't come back. */
 const addsNoneBecause = (quoteFormatted: string, storedFormatted: string, year0: string): string =>
-  `${SINCE_AT_LEAST_SPENDING}, updating your figure to $${quoteFormatted} or more brings none of the $${storedFormatted} back, because ${year0} at that cost.`
+  `${AT_LEAST_SPENDING} Updating your figure to $${quoteFormatted} or more brings none of the $${storedFormatted} back. At that cost, ${year0}.`
 
 /** The at-most sentence's floor (U11 walk 5's (bm), the refuter's words): "updating your figure to $90,000 or more
  *  adds at most $10,985" beside the dated $16,985 read as a dial the update turns down, and invited the retype; the
  *  reason the cap sits where it does is the spending, which a working year almost never costs less than
  *  (`heldYesBelowQuote`'s premise, ruling 34). */
-const SINCE_AT_LEAST_SPENDING = 'Since a working year almost always costs at least what you spend'
+const AT_LEAST_SPENDING = 'A working year almost always costs at least what you spend.'
 
 /** The typed-below note's lean (`slots.workingCostBelowSpending` / `…Budget`): the whole answer where it holds, else
  *  the year-level fact in the stale note's own words (`workingCostStaleLeftOverYearsCheaper`). The typed-below LINE's
@@ -5403,8 +5403,8 @@ const SINCE_AT_LEAST_SPENDING = 'Since a working year almost always costs at lea
  *  this one keeps serving the W step's and the panel W row's notes, which carry no comparison. */
 const belowLean = (typedFormatted: string, answerLean: boolean): string =>
   answerLean
-    ? 'A working year almost always costs at least what you spend, so this answer can look better than it really is.'
-    : `A working year almost always costs at least what you spend, so your $${typedFormatted} figure makes any working year your pay doesn’t cover look cheaper than it really is.`
+    ? 'A working year almost always costs at least what you spend. So this answer can look better than it really is.'
+    : `A working year almost always costs at least what you spend. So your $${typedFormatted} figure makes any working year your pay doesn’t cover look cheaper than it really is.`
 
 /** Which answer the typed-below line names (`slots.workingCostTypedBelowCounts`): "This" on the Result, beside the
  *  answer; "Your" on the re-entry gate, which shows no answer yet — the pair W's own leads keep
@@ -5490,6 +5490,12 @@ const amountWords = (a: TypedBelowAmount, perYear: boolean, noun: AmountNoun): s
 /** A run of short years' shortfall, as W's stale line, its waiting seat and the typed-below line say it ("comes up …"):
  *  the one amount rule, "short" after each figure, never "a year". */
 const shortWords = (a: TypedBelowAmount): string => amountWords(a, false, SHORT_NOUN)
+/** A run's shortfall closing its subject's sentence ("comes up $S short."); where two groups print, the figures take a
+ *  sentence of their own, each still beside its own years (one sentence ran 24 words: the rewrite pass, 2026-12-18). */
+const comesUpShort = (a: TypedBelowAmount): string =>
+  a.kind === 'two' ? `comes up short. The shortfall is ${amountWords(a, false, CREDIT_NOUN)}.` : `comes up ${shortWords(a)}.`
+/** Where the typed-below line says a shortfall would come from, opening the sentence after it. */
+const takenFromSavings = (oneYear: boolean): string => `${oneYear ? 'That' : 'Each'} shortfall would be taken from your savings`
 /** A credit's words: "a year" except on a one-year run. */
 const creditWords = (a: TypedBelowAmount, f: TypedBelowSpanFrame): string => amountWords(a, !f.oneYear, CREDIT_NOUN)
 /** The quote by its source (R9): "your spending of $Q a year", or the budget twin (an exhaustive Record, insight 147). The
@@ -5794,7 +5800,7 @@ const lineAbsentSentence = ({ years, reason }: LineAbsentRun): string => {
     case 'turning-65': {
       const turns = reason.who === 'both' ? 'you both turn 65' : reason.who === 'one-of-two' ? 'one of you turns 65' : 'you turn 65'
       const income = years.length === 1 ? `${years[0]!}’s` : 'that year’s'
-      return `${lead} ${turns}. The tool counts that whole year on Medicare, so there’s no limit to fill up to then, though the months before the birthday are still marketplace cover, judged on ${income} income against the limit.`
+      return `${lead} ${turns}. The tool counts that whole year on Medicare, so there’s no limit to fill up to then. The months before the birthday are still marketplace cover, judged on ${income} income against the limit.`
     }
     case 'on-medicare':
       return reason.living === 'both'
@@ -5853,8 +5859,8 @@ const spanShortfalls = (f: TypedBelowSpanFrame): string => (f.oneYear ? 'that sh
  *  part's (the tax rider build, `docs/plans/features/typed-below-tax-rider-build-spec.md`, KD1, KD2, KTD1; council
  *  `wf_33aa98fe-a26`'s words; "between the two answers" and the retirement of "plus" are the walk-8 form council's KD1 and
  *  KD2, `wf_98d8bc0e-e0a`). Walk 9 fired the Hawk's flip (i) (`docs/plans/features/typed-below-walk9-form-build-spec.md`):
- *  ", except for any difference between the two answers in…", never "plus" and never the old "not including", which
- *  read beside "the same in your savings" as "the same, not counting tax". Its scope is the WHOLE difference in
+ *  never "plus" and never the old "not including", which read beside "the same in your savings" as "the same, not counting
+ *  tax"; a sentence of its own since the finish plan's rewrite pass. Its scope is the WHOLE difference in
  *  income tax and Medicare's income surcharge between the two answers in a year, never the tax on one draw: the engine
  *  pays one joint tax a year and never splits it, the credit's full-basis money shifts the tax on every later draw, and
  *  a short year's larger draw at the quote can cross a Medicare surcharge line two years on (the plan's U1 and U1b prove
@@ -5862,18 +5868,18 @@ const spanShortfalls = (f: TypedBelowSpanFrame): string => (f.oneYear ? 'that sh
  *  the surcharge is named). It names no direction (the difference runs either way) and no figure (the register's
  *  NEGATIVE). One home, so the same costs are said one way on every host; no word test imports it: every pin types it by
  *  hand. */
-const COMPARISON_RIDER = ', except for any difference between the two answers in income tax and Medicare’s income surcharge.'
-/** The gloss on a line's FIRST rider only, inside its period (the walk-8 form council's KD3; its words the walk-9 form
- *  council's call (5): a comma, never brackets, which are not voiced; no figure — "high" is the stopgap of the register
- *  entry *The rider's gloss names the Medicare surcharge line in dollars*, D7): what the surcharge is and when it is
- *  charged. `lookbackYears` is the engine's own look-back (`irmaa.value.magiLookbackYears`, passed by the composer, since
- *  the catalog imports no engine), spelled, never typed ("a year" at 1). */
+const COMPARISON_RIDER = ' Income tax and Medicare’s income surcharge can still differ between the two answers.'
+/** The gloss on a line's FIRST rider only, a sentence after it (the walk-8 form council's KD3; no figure — "high" is the
+ *  stopgap of the register entry *The rider's gloss names the Medicare surcharge line in dollars*, D7): what the surcharge
+ *  is and when it is charged. `lookbackYears` is the engine's own look-back (`irmaa.value.magiLookbackYears`, passed by the
+ *  composer, since the catalog imports no engine), spelled, never typed ("a year" at 1). */
 const riderGloss = (lookbackYears: number): string =>
-  `, the extra Medicare premium you pay when your income ${lookbackYears === 1 ? 'a year' : `${countWord(lookbackYears)} years`} before was high`
-/** A comparison's clause, closed on {@link COMPARISON_RIDER}: the one helper every rider-bearing slot ends through, the
- *  gloss inside its period where `glossYears` is given (the line's first rider; `null` on every later one). */
+  ` That surcharge is an extra Medicare premium you pay when your income ${lookbackYears === 1 ? 'a year' : `${countWord(lookbackYears)} years`} before was high.`
+/** A comparison's clause as its own sentence, then {@link COMPARISON_RIDER}: the one helper every rider-bearing slot ends
+ *  through, the gloss after it where `glossYears` is given (the line's first rider; `null` on every later one). Three
+ *  sentences since the finish plan's rewrite pass (2026-12-18): as one, the line ran 45 words. */
 const withRider = (clause: string, glossYears: number | null): string =>
-  glossYears === null ? `${clause}${COMPARISON_RIDER}` : `${clause}${COMPARISON_RIDER.slice(0, -1)}${riderGloss(glossYears)}.`
+  `${clause}.${COMPARISON_RIDER}${glossYears === null ? '' : riderGloss(glossYears)}`
 
 /** How the typed-below line's survivor part is said (the survivor-path build's KTD5–KTD7, council `wf_dfb7949b-4a7`; its
  *  form the walk-8 council's KD7): `typed` and `quote` — the typed-below pair exactly as the runs print it; `source` —
@@ -5893,8 +5899,8 @@ export interface TypedBelowSurvivorFrame {
  *  the "can look better" half. */
 export type TypedBelowLeanForm = 'your' | 'this' | 'bare'
 const LEAN_TAIL: Readonly<Record<TypedBelowLeanForm, string>> = {
-  your: ', so your answer can look better than it really is',
-  this: ', so this answer can look better than it really is',
+  your: '. So your answer can look better than it really is',
+  this: '. So this answer can look better than it really is',
   bare: '',
 }
 /** The two survivor charges, each pre-formatted (to the cent wherever a whole-dollar pair would print one figure for two,
@@ -5915,9 +5921,9 @@ const lessClose = (source: TypedBelowQuoteSource, less: string, atMost: boolean,
 const leftOverNow = (liveFormatted: string, typedFormatted: string | null): string =>
   typedFormatted === null ? `It’s $${liveFormatted} now` : `At your figure of $${typedFormatted} a year, it’s $${liveFormatted} now`
 const leftOverRoseLine = (storedFormatted: string, liveFormatted: string, typedFormatted: string | null): string =>
-  `You chose this when the left over was $${storedFormatted}. ${leftOverNow(liveFormatted, typedFormatted)}, so each working year adds at most $${storedFormatted} of its left over to your savings, the smaller of the two. If all of this $${liveFormatted} now goes into your savings or investments each year, on top of what you already put in, choose “All of it” once more. Each working year then adds at most $${liveFormatted}. If at least $${storedFormatted} of the $${liveFormatted} still goes in, but not all of it, leave this as it is: each working year still adds at most the $${storedFormatted} you said goes in. If less than $${storedFormatted} of it goes in, choose “Some of it, or not sure”, which adds none of it for now.`
+  `You chose this when the left over was $${storedFormatted}. ${leftOverNow(liveFormatted, typedFormatted)}. So each working year adds at most $${storedFormatted} of its left over to your savings, the smaller of the two. If all of this $${liveFormatted} now goes into your savings or investments each year, on top of what you already put in, choose “All of it” once more. Each working year then adds at most $${liveFormatted}. If at least $${storedFormatted} of the $${liveFormatted} still goes in, but not all of it, leave this as it is: each working year still adds at most the $${storedFormatted} you said goes in. If less than $${storedFormatted} of it goes in, choose “Some of it, or not sure”, which adds none of it for now.`
 const leftOverFellLine = (storedFormatted: string, liveFormatted: string, typedFormatted: string | null): string =>
-  `You chose this when the left over was $${storedFormatted}. ${leftOverNow(liveFormatted, typedFormatted)}, so each working year adds at most $${liveFormatted} of its left over to your savings, the smaller of the two. If all of this $${liveFormatted} still goes into your savings or investments each year, on top of what you already put in, choose “All of it” once more. If less of it goes in, choose “Some of it, or not sure”, which adds none of it for now.`
+  `You chose this when the left over was $${storedFormatted}. ${leftOverNow(liveFormatted, typedFormatted)}. So each working year adds at most $${liveFormatted} of its left over to your savings, the smaller of the two. If all of this $${liveFormatted} still goes into your savings or investments each year, on top of what you already put in, choose “All of it” once more. If less of it goes in, choose “Some of it, or not sure”, which adds none of it for now.`
 
 /** The Keep door's figure in the label's own unit: "$84,000", or "$7,000 a month" beside "Keep $7,000 a month". */
 const keepFigure = (keepFormatted: string, keepMonthly: boolean): string => `$${keepFormatted}${keepMonthly ? ' a month' : ''}`
@@ -5944,7 +5950,7 @@ const gateScope = (actVerb: string, heldFormatted: string, leftOverToo: boolean)
  *  most $5,985 a year" read as every year, and two cold readers netted one year of gain against four short
  *  years. Every working year credits at most year 0's print (R8, `taxOverlay.ts`) and a short year credits
  *  nothing, so this is true by mechanism, with no year's figure assumed. */
-const atMostReach = (laterShort: boolean): string => (laterShort ? ', in each working year that doesn’t come up short' : '')
+const atMostReach = (laterShort: boolean): string => (laterShort ? ' That’s in each working year that doesn’t come up short.' : '')
 
 /** The Medicare income surcharge a conversion block's conversions raise (the yearly yield build's U8 review): the amount,
  *  pre-formatted, and the years it is billed in, as the composer's span phrase ("in 2028", "from 2028 to 2031"). */
@@ -6241,7 +6247,7 @@ export const slots = {
   /** `rule`: the style the plan holds. Its date may then be measured with the style, so the note ends on what the range
    *  leaves out, never on the date. */
   bandCountsWorkingYearsNote: (figureFormatted: string, quoteFormatted: string, last: boolean, rule: string | null = null): string =>
-    `This range counts each working year at your ${last ? 'last' : 'own'} figure of $${figureFormatted} a year, and your spending of $${quoteFormatted} a year once you’ve both stopped working${rule === null ? '. That is the same life your date is measured against' : `, without ${rule}`}.`,
+    `This range counts each working year at your ${last ? 'last' : 'own'} figure of $${figureFormatted} a year. Once you’ve both stopped working, it counts your spending of $${quoteFormatted} a year${rule === null ? '. That is the same life your date is measured against' : `, without ${rule}`}.`,
   /** {@link copy.bandPricesFullBudgetNote} on a plan that holds a spending style, for the same reason. */
   bandPricesFullBudgetWithout: (rule: string): string => `This range prices your full budget, without ${rule}.`,
   /** What opens the note under a working plan's fan where the plan holds a spending style: the fan is the plan as entered, at
@@ -6400,7 +6406,7 @@ export const slots = {
     // that every later stop-year's odds also clear the line, and now it says exactly that).
     const tail =
       state === 'crown'
-        ? ' — your date, the first year the odds clear the line and stay above it for every later start'
+        ? '. That’s your date: the first year the odds clear the line and stay above it for every later start'
         : state === 'dip'
           ? ' at first — but the odds slip below the line in the years after, so it doesn’t last'
           : state === 'clears'
@@ -6570,14 +6576,14 @@ export const slots = {
   // of it to your savings" read as "a bug? a penalty?", and the comparison after it backwards). The answer stays the
   // actor ((bb)); the held figure is the cause.
   workingCostStaleLeftOverNoneUpdate: (storedFormatted: string, heldFormatted: string): string =>
-    `Because that $${storedFormatted} depends on your $${heldFormatted} figure, this answer adds none of it to your savings until you update your figure.`,
+    `That $${storedFormatted} depends on your $${heldFormatted} figure. So this answer adds none of it to your savings until you update your figure.`,
   workingCostStaleLeftOverNoneConfirm: (storedFormatted: string, heldFormatted: string): string =>
-    `Because that $${storedFormatted} depends on your $${heldFormatted} figure, this answer adds none of it to your savings until you confirm or change your figure.`,
+    `That $${storedFormatted} depends on your $${heldFormatted} figure. So this answer adds none of it to your savings until you confirm or change your figure.`,
   // …where year 0 at today's quote leaves nothing over (`firstShort` / `firstNone`, B): no "until" — updating to the
   // quote or more brings none of it back, so "until you update" promised what the next part takes away (U11 walk 6's
   // R3: "It already adds none. So updating changes nothing?"). It ends on what is true today.
   workingCostStaleLeftOverNoneNow: (storedFormatted: string, heldFormatted: string): string =>
-    `Because that $${storedFormatted} depends on your $${heldFormatted} figure, this answer adds none of it to your savings.`,
+    `That $${storedFormatted} depends on your $${heldFormatted} figure. So this answer adds none of it to your savings.`,
   // …and why it counts no SMALLER amount either, on the risen arms where a check adds some (U11 walk 6's F6: the zero
   // read as a penalty, 5 of 5; A's probe: "with one sentence on why it's playing safe, I'd call it a sensible rule").
   // The zero is honest — the at-quote figure is a ceiling, since a working year can cost more than the spending (a
@@ -6585,7 +6591,7 @@ export const slots = {
   // figure "If a working year costs $X" names is said once there, with F7's sentence, and no forward pointer rides the
   // gate (council `wf_22858e04-f7a`: its copy never says above or below).
   workingCostStaleNoSmallerAmount: (quoteFormatted: string): string =>
-    `It doesn’t count a smaller amount either, because a working year can cost more than your $${quoteFormatted} of spending, and only you can say how much more.`,
+    `It doesn’t count a smaller amount either. A working year can cost more than your $${quoteFormatted} of spending, and only you can say how much more.`,
   // …and, first under "This answer now:" on every arm where the spending moved (U11 walk 5's (bl): on the risen arms
   // the spouse and two cold looks could not tell whether retirement runs on $84,000; walk 4's (bf) the same on the
   // fallen one): after work the answer uses the spending figure, door 1's own anchor (`budgetAnchorLead`, the draft's
@@ -6615,7 +6621,7 @@ export const slots = {
   // `atMostReach`), and year 0 is named by its calendar year ((aw)).
   workingCostStaleLabelIf: (quoteFormatted: string): string => `If a working year costs $${quoteFormatted}`,
   workingCostStaleLeftOverIfCapped: (leftOverFormatted: string, year: number, quoteFormatted: string, laterShort: boolean): string =>
-    `Your first working year, ${year}, has $${leftOverFormatted} left over. ${SINCE_AT_LEAST_SPENDING}, updating your figure to $${quoteFormatted} or more adds at most $${leftOverFormatted} a year to your savings${atMostReach(laterShort)}.`,
+    `Your first working year, ${year}, has $${leftOverFormatted} left over. ${AT_LEAST_SPENDING} Updating your figure to $${quoteFormatted} or more adds at most $${leftOverFormatted} a year to your savings.${atMostReach(laterShort)}`,
   workingCostStaleLeftOverIfWhole: (
     leftOverFormatted: string,
     year: number,
@@ -6623,7 +6629,7 @@ export const slots = {
     storedFormatted: string,
     laterShort: boolean,
   ): string =>
-    `Your first working year, ${year}, has $${leftOverFormatted} left over. ${SINCE_AT_LEAST_SPENDING}, updating your figure to $${quoteFormatted} or more adds at most that $${storedFormatted} a year to your savings${atMostReach(laterShort)}.`,
+    `Your first working year, ${year}, has $${leftOverFormatted} left over. ${AT_LEAST_SPENDING} Updating your figure to $${quoteFormatted} or more adds at most that $${storedFormatted} a year to your savings.${atMostReach(laterShort)}`,
   // …and which years those are, where a later run prints short (U11 walk 4, (be): two readers had to infer them,
   // and "2026 through 2028" alone is false where a working year after the run has money left over again). Read off
   // the ledger's rows (`WorkingYearLaterShort.resumesFrom`): the years before the run, and every working year from
@@ -6679,7 +6685,7 @@ export const slots = {
     storedFormatted: string,
     bothAlive: boolean,
   ): string =>
-    `${shortRunHead(firstYear, lastYear, bothAlive)} comes up ${shortWords(short)}, and your $${heldFormatted} figure leaves those shortfalls out of this answer. ${SHORTFALL_EACH} ${addsNoneBecause(quoteFormatted, storedFormatted, `your first working year, ${firstYear}, comes up short`)}`,
+    `${shortRunHead(firstYear, lastYear, bothAlive)} ${comesUpShort(short)} Your $${heldFormatted} figure leaves those shortfalls out of this answer. ${SHORTFALL_EACH} ${addsNoneBecause(quoteFormatted, storedFormatted, `your first working year, ${firstYear}, comes up short`)}`,
   // First none: one sentence, since the reason names year 0 at that cost (its old "has nothing left over." before it
   // said the same fact twice once (bp)'s reason joined).
   workingCostStaleLeftOverIfFirstNone: (year: number, quoteFormatted: string, storedFormatted: string): string =>
@@ -6715,7 +6721,7 @@ export const slots = {
   workingCostStaleShortLaterYear: (year: number, shortFormatted: string, heldFormatted: string, bothAlive: boolean): string =>
     `The working year ${year}${bothAlive ? ', if you’re both alive,' : ''} comes up $${shortFormatted} short. ${SHORTFALL_ONE} Your $${heldFormatted} figure makes that year look cheaper. The money that shortfall would take is still counted in your savings for every year after. So that year pulls this answer toward looking better than it really is.`,
   workingCostStaleShortLaterYears: (firstYear: number, lastYear: number, short: TypedBelowAmount, heldFormatted: string, bothAlive: boolean): string =>
-    `${shortRunHead(firstYear, lastYear, bothAlive)} comes up ${shortWords(short)}. ${SHORTFALL_EACH} Your $${heldFormatted} figure makes those years look cheaper. The money those shortfalls would take is still counted in your savings for every year after. So those years pull this answer toward looking better than it really is.`,
+    `${shortRunHead(firstYear, lastYear, bothAlive)} ${comesUpShort(short)} ${SHORTFALL_EACH} Your $${heldFormatted} figure makes those years look cheaper. The money those shortfalls would take is still counted in your savings for every year after. So those years pull this answer toward looking better than it really is.`,
   // THE WAITING SEAT'S LEANS (U11 walk 8's W8-R10; the walk-8 form spec's U4): the left-over seat's "waiting on W" face, in
   // the sheet over the answer page, said the run of short years at the quote with no lean (B) or said nothing of them
   // at all (C and F: S's words, where the answer page names the run and its lean). Each lean is W's, never the credit's,
@@ -6736,8 +6742,8 @@ export const slots = {
     bothAlive: boolean,
   ): string =>
     firstYear === lastYear
-      ? `At $${quoteFormatted} a year, the working year ${firstYear}${bothAlive ? ', if you’re both alive,' : ''} comes up ${shortWords(short)}. Your $${heldFormatted} figure leaves that shortfall out, so that year pulls this answer toward looking better than it really is.`
-      : `At $${quoteFormatted} a year, ${lowerFirst(shortRunHead(firstYear, lastYear, bothAlive))} comes up ${shortWords(short)}. Your $${heldFormatted} figure leaves those shortfalls out, so those years pull this answer toward looking better than it really is.`,
+      ? `At $${quoteFormatted} a year, the working year ${firstYear}${bothAlive ? ', if you’re both alive,' : ''} ${comesUpShort(short)} Your $${heldFormatted} figure leaves that shortfall out, so that year pulls this answer toward looking better than it really is.`
+      : `At $${quoteFormatted} a year, ${lowerFirst(shortRunHead(firstYear, lastYear, bothAlive))} ${comesUpShort(short)} Your $${heldFormatted} figure leaves those shortfalls out, so those years pull this answer toward looking better than it really is.`,
   // THE DOOR (council `wf_7fa86902-35c`: "define the act once per surface by what the figure holds, naming the sheet's
   // buttons"; its FORM since council `wf_22858e04-f7a`), said only where the tab can save (a read-only tab draws no
   // door, so it is told no buttons to press). Its heading names the act and the held figure — the gate's h3 and the
@@ -6766,7 +6772,7 @@ export const slots = {
   workingCostStaleResultDoorConfirm: (buttonLabel: string): string => `To confirm or change it, press “${buttonLabel}” below.`,
   // The update arm (risen): the condition first, then "No", ending on the list it names.
   workingCostStaleDoorIfUpdate: (enterFormatted: string, enterMonthly: boolean): string =>
-    `There, if a working year also costs you any of these, choose “${copy.workingCostDifferent}” and enter ${enterFigure(enterFormatted, enterMonthly)} plus them:`,
+    `There, check whether a working year also costs you any of these. If it does, choose “${copy.workingCostDifferent}” and enter ${enterFigure(enterFormatted, enterMonthly)} plus them:`,
   // "Yes" after its condition, on both arms (F11's words): "Yes" first read as the default.
   workingCostStaleDoorYes: (quoteFormatted: string): string =>
     `If you have none of them, choose “${copy.workingCostYes}” to use $${quoteFormatted} a year.`,
@@ -6875,9 +6881,9 @@ export const slots = {
    *  The walk-9 form council's call (2) (`wf_9f28e691-1dc`): the counts sentence lost its lean, which is its own slot
    *  now ({@link slots.workingCostTypedBelowLean}), drawn after any moved clause and before the cap sentence. */
   workingCostTypedBelowCounts: (answer: TypedBelowAnswer, typedFormatted: string, quoteFormatted: string): string =>
-    `${answer} answer counts a working year at your own figure of $${typedFormatted} a year, below your spending of $${quoteFormatted} a year.`,
+    `${answer} answer counts a working year at your own figure of $${typedFormatted} a year. That’s below your spending of $${quoteFormatted} a year.`,
   workingCostTypedBelowCountsBudget: (answer: TypedBelowAnswer, typedFormatted: string, quoteFormatted: string, averaged = false): string =>
-    `${answer} answer counts a working year at your own figure of $${typedFormatted} a year, below ${budgetQuoteNamed(quoteFormatted, averaged)}.`,
+    `${answer} answer counts a working year at your own figure of $${typedFormatted} a year. That’s below ${budgetQuoteNamed(quoteFormatted, averaged)}.`,
   /** THE LEAN (the walk-9 form council's call (2)): the floor a working year almost never costs less than, in the quote's
    *  own dollars ({@link SPAN_QUOTE}: its one home on the line, so no run reprints them), then the whole-answer lean in the
    *  host's noun (KD9) — or, in the details sheet, the floor alone ({@link TypedBelowLeanForm}). The composer keys the form
@@ -6931,18 +6937,18 @@ export const slots = {
    *  spending in its own name), with "the answer at that spending would add nothing" where the typed figure leaves some
    *  over (`shortLeftOverAtTyped`). */
   workingCostTypedBelowSpanShortNothing: (f: TypedBelowSpanFrame, shortAtQuote: TypedBelowAmount): string =>
-    `${atQuote(f)} ${spanYears(f)} comes up ${shortWords(shortAtQuote)}, which would be taken from your savings, and ${SAME_ANSWER[f.source]} would add nothing.`,
+    `${atQuote(f)} ${spanYears(f)} ${comesUpShort(shortAtQuote)} ${takenFromSavings(f.oneYear)}, and ${SAME_ANSWER[f.source]} would add nothing.`,
   /** …and alone where the typed figure is short or even too (`shortStillShortAtTyped`, `shortEvenAtTyped`). */
   workingCostTypedBelowSpanShort: (f: TypedBelowSpanFrame, shortAtQuote: TypedBelowAmount): string =>
-    `${atQuote(f)} ${spanYears(f)} comes up ${shortWords(shortAtQuote)}, which would be taken from your savings.`,
+    `${atQuote(f)} ${spanYears(f)} ${comesUpShort(shortAtQuote)} ${takenFromSavings(f.oneYear)}.`,
   /** `shortLeftOverAtTyped`'s typed side, in council `wf_7fa86902-35c`'s ruled clause ("leaves those shortfalls out of
    *  this answer"; "takes none of those shortfalls" stays struck), and this answer's credit, with NL's third limit where it
    *  holds (`allLeftOver`). */
   workingCostTypedBelowSpanShortOut: (f: TypedBelowSpanFrame, credit: TypedBelowAmount, allLeftOver: boolean): string =>
-    `${upperFirst(typedFigure(f))} leaves ${spanShortfalls(f)} out of ${spanAnswer(f)}, which adds at most ${creditWords(credit, f)}${toSavings(f)}${allLeftOverTail(allLeftOver, f)}.`,
+    `${upperFirst(typedFigure(f))} leaves ${spanShortfalls(f)} out of ${spanAnswer(f)}. ${f.answer} answer adds at most ${creditWords(credit, f)}${toSavings(f)}${allLeftOverTail(allLeftOver, f)}.`,
   /** `shortStillShortAtTyped`'s typed side: short there too. */
   workingCostTypedBelowSpanStillShort: (f: TypedBelowSpanFrame, shortAtTyped: TypedBelowAmount): string =>
-    `At ${typedFigure(f)}, ${spanYears(f)} still comes up ${shortWords(shortAtTyped)}, which would be taken from your savings, and ${spanAnswer(f)} adds nothing.`,
+    `At ${typedFigure(f)}, ${spanYears(f)} still ${comesUpShort(shortAtTyped)} ${takenFromSavings(f.oneYear)}, and ${spanAnswer(f)} adds nothing.`,
   /** `shortEvenAtTyped`'s typed side: exactly $0 there. */
   workingCostTypedBelowSpanEven: (f: TypedBelowSpanFrame): string => `At ${typedFigure(f)}, ${spanYears(f)} leaves nothing over and nothing short.`,
   /** The close on every kind but `same`: the difference from the spending side, "at most" where the kind's figure is a
@@ -6973,14 +6979,14 @@ export const slots = {
   // `TypedBelowQuoteCap`.
   /** Year 0 at the spending leaves less over than the stored figure: that is its cap. */
   workingCostTypedBelowCapLeftOver: (source: TypedBelowQuoteSource, leftOverFormatted: string): string =>
-    `${CLOSE_AT[source]}, your first working year would have $${leftOverFormatted} left over, so ${SAME_ANSWER[source]} would add at most $${leftOverFormatted} in any working year.`,
+    `${CLOSE_AT[source]}, your first working year would have $${leftOverFormatted} left over. So ${SAME_ANSWER[source]} would add at most $${leftOverFormatted} in any working year.`,
   /** Year 0 at the spending comes up short: the answer there is never asked (R5's gate), so it adds nothing. */
   workingCostTypedBelowCapShort: (source: TypedBelowQuoteSource, shortFormatted: string): string =>
-    `${CLOSE_AT[source]}, your first working year would come up $${shortFormatted} short, so ${SAME_ANSWER[source]} would add nothing in any working year.`,
+    `${CLOSE_AT[source]}, your first working year would come up $${shortFormatted} short. So ${SAME_ANSWER[source]} would add nothing in any working year.`,
   /** Year 0 at the spending has exactly nothing left over (the council named two states; this third is the same rule's,
    *  worded alike): never asked, so it adds nothing. */
   workingCostTypedBelowCapNone: (source: TypedBelowQuoteSource): string =>
-    `${CLOSE_AT[source]}, your first working year would have nothing left over, so ${SAME_ANSWER[source]} would add nothing in any working year.`,
+    `${CLOSE_AT[source]}, your first working year would have nothing left over. So ${SAME_ANSWER[source]} would add nothing in any working year.`,
   // THE SURVIVOR PART (the survivor-path build, council `wf_dfb7949b-4a7`; its form the walk-8 council's KD7): every run
   // above is the ALL-ALIVE picture's. Where the engine can draw a working year with one of you dead and the other still
   // working, it credits nothing there and counts the working cost by its survivor rule, so the two answers differ by the
@@ -7094,9 +7100,9 @@ export const slots = {
   // goes: b9-6's walk found "adds at most the smaller of the two" made the reader pick it, with no object, so a
   // skim stopping at today's figure read that one as added.
   stalenessLeftOverMoved: (storedFormatted: string, liveFormatted: string, smallerFormatted: string): string =>
-    `You said all of it goes into your savings when it was $${storedFormatted}. It’s $${liveFormatted} now, so each working year adds at most $${smallerFormatted} of its left over to your savings, the smaller of the two.`,
+    `You said all of it goes into your savings when it was $${storedFormatted}. It’s $${liveFormatted} now. So each working year adds at most $${smallerFormatted} of its left over to your savings, the smaller of the two.`,
   stalenessLeftOverClause: (storedFormatted: string, liveFormatted: string, smallerFormatted: string): string =>
-    `The money left over in your first working year is $${liveFormatted} now, not the $${storedFormatted} you answered at, so each working year adds at most $${smallerFormatted} of its left over to your savings, the smaller of the two.`,
+    `The money left over in your first working year is $${liveFormatted} now, not the $${storedFormatted} you answered at. So each working year adds at most $${smallerFormatted} of its left over to your savings, the smaller of the two.`,
   // …and their twins where a fresh TYPED figure sits below today's spending (the walk-6 round review's L3-3 / L1-5 /
   // L2-5): today's figure is year 0 at the typed figure, while the typed-below line beside it (R1's) names figures at
   // today's spending (since the whole-window rebuild, its spans: "At your spending of $105,000 a year, it would add at most
@@ -7105,12 +7111,12 @@ export const slots = {
   // typed figure comes first, in the spans' own "At your … a year" shape, so the pair reads as the contrast it is. `typedFormatted` is yearly (the line's
   // counts sentence names it so). The composer picks: `workingYearLeftOverMovedText` / `…Clause`.
   stalenessLeftOverMovedAt: (typedFormatted: string, storedFormatted: string, liveFormatted: string, smallerFormatted: string): string =>
-    `You said all of it goes into your savings when it was $${storedFormatted}. At your figure of $${typedFormatted} a year, it’s $${liveFormatted} now, so each working year adds at most $${smallerFormatted} of its left over to your savings, the smaller of the two.`,
+    `You said all of it goes into your savings when it was $${storedFormatted}. At your figure of $${typedFormatted} a year, it’s $${liveFormatted} now. So each working year adds at most $${smallerFormatted} of its left over to your savings, the smaller of the two.`,
   // The clause in the moved line's own three-sentence form since U11 walk 7's R3 (a): one sentence carried four figures
   // ("three reads"), and the Result was the one surface that never said what the couple answered. It stands without the
   // moved line's lead, so its first sentence names the year.
   stalenessLeftOverClauseAt: (typedFormatted: string, storedFormatted: string, liveFormatted: string, smallerFormatted: string): string =>
-    `You said all the money left over in a working year goes into your savings, when your first working year had $${storedFormatted} left over. At your figure of $${typedFormatted} a year, it has $${liveFormatted} left over now. So each working year adds at most $${smallerFormatted} of its left over to your savings, the smaller of the two.`,
+    `You said all the money left over in a working year goes into your savings. When you said it, your first working year had $${storedFormatted} left over. At your figure of $${typedFormatted} a year, it has $${liveFormatted} left over now. So each working year adds at most $${smallerFormatted} of its left over to your savings, the smaller of the two.`,
   // Build 2's left-over question: its figure (a described-by line above the group), then the one line in
   // dollars below it, by shown state (R6). None says which way the answer moves (R16).
   workingLedgerLeftOverFigure: (amountFormatted: string): string =>
@@ -7137,9 +7143,9 @@ export const slots = {
   workingLedgerLeftOverWaitingShort: (quoteFormatted: string, firstYear: number, lastYear: number, short: TypedBelowAmount, bothAlive: boolean): string => {
     const run =
       firstYear === lastYear
-        ? `your first working year, ${firstYear}, comes up ${shortWords(short)}`
-        : `${lowerFirst(shortRunHead(firstYear, lastYear, bothAlive))} comes up ${shortWords(short)}`
-    return `Your figure for a working year needs an update, above. No money left over is added to your savings. At $${quoteFormatted} a year, ${run}.`
+        ? `your first working year, ${firstYear}, ${comesUpShort(short)}`
+        : `${lowerFirst(shortRunHead(firstYear, lastYear, bothAlive))} ${comesUpShort(short)}`
+    return `Your figure for a working year needs an update, above. No money left over is added to your savings. At $${quoteFormatted} a year, ${run}`
   },
   /** …then what updating does, the gain first: it puts the shortfalls in, and adds no money left over, year 0 at that cost
    *  the reason (the whole-window rebuild's R10). U11 walk 9's R9 (3a) (the walk-9 form spec's U3): B's two pronouns, "puts
@@ -7703,7 +7709,7 @@ export const slots = {
    *  (`SurvivorReading.incomeBeforeStepMonthlyReal` and its after, the median path's, which differ by exactly the median
    *  drop), pre-formatted by `formatPerMonth`. Probability's survivor row prints it (SurvivorReadout left at RC4). */
   verdictSurvivorStepDown: (beforeFormatted: string, afterFormatted: string): string =>
-    `If one of you is on your own later, the household’s monthly income steps down from about $${beforeFormatted} to about $${afterFormatted} — as one Social Security benefit ends. Taxes also move to a single filer’s brackets.`,
+    `If one of you is on your own later, monthly income steps down from about $${beforeFormatted} to about $${afterFormatted}. One Social Security benefit ends then. Taxes also move to a single filer’s brackets.`,
   /** The survivor card's SPENDING BASIS — HIS sentence, RULED by Briggsy 2026-10-14 (b9-toronto1, "All three
    *  recs") on the register's Tier 1 *The survivor card's "still covers you" never says what spending it
    *  assumes…* (filed by the 2026-10-09 survivor-medical Caddie walk, wf_c275da70-4d8; measured
@@ -7949,7 +7955,7 @@ export const slots = {
    *  sentence says it climbs (the U6 re-walk, b9-7: "~$19,200 a year" read as every year's price). Each PERSON'S price:
    *  the household's falls the year one of them moves to Medicare (its review's F7). One hedge, as `acaCostNet`. */
   acaCostNetFull: (amountFormatted: string): string =>
-    `Before Medicare, the health plan you entered could run your household ~$${amountFormatted} a year. That’s its full price, with no income-based discount: on the middle-of-the-road path your income is past the line where the discount stops. Each person’s price climbs a little each year with age until Medicare.`,
+    `Before Medicare, the health plan you entered could run your household ~$${amountFormatted} a year. That’s its full price, with no income-based discount. On the middle-of-the-road path, your income is past the line where the discount stops. Each person’s price climbs a little each year with age until Medicare.`,
   /** The over-cliff frequency (a per-year FRACTION of futures, never a mean — insight 062).
    *  Takes the UNCLAMPED count: at ≥ 10 the frequency renders the valence-neutral
    *  {@link XOFTEN_CEILING_ADVERSE} via {@link adverseOddsPhrase} — the good-news "better than"
@@ -7987,8 +7993,8 @@ export const slots = {
    *  dated ({@link blockCostAllTold}); without it the words are the ones before it, byte for byte. */
   shadowRateBlock: (convertedFormatted: string, calendarYear: number, costFormatted: string, taxFormatted: string, discountFormatted: string, surcharge?: ConversionSurchargeWords): string =>
     surcharge === undefined
-      ? `Roth conversions work against that discount: every converted dollar counts as income, and more income means a smaller discount. Your plan’s ~$${convertedFormatted} conversion in ${calendarYear} is what takes that year past the line; without it, the year would stay under. So that conversion could cost about ~$${costFormatted} in ${calendarYear}: about ~$${taxFormatted} more income tax, and the year’s whole discount, about ~$${discountFormatted}.`
-      : `Roth conversions work against that discount: every converted dollar counts as income, and more income means a smaller discount. Your plan’s ~$${convertedFormatted} conversion in ${calendarYear} is what takes that year past the line; without it, the year would stay under. ${blockCostAllTold('that conversion', costFormatted, `in ${calendarYear}`, `about ~$${taxFormatted} more income tax and the year’s whole discount, about ~$${discountFormatted}`, surcharge)}`,
+      ? `Roth conversions work against that discount: every converted dollar counts as income, and more income means a smaller discount. Your plan’s ~$${convertedFormatted} conversion in ${calendarYear} is what takes that year past the line. Without it, the year would stay under. So that conversion could cost about ~$${costFormatted} in ${calendarYear}. That’s about ~$${taxFormatted} more income tax, and the year’s whole discount, about ~$${discountFormatted}.`
+      : `Roth conversions work against that discount: every converted dollar counts as income, and more income means a smaller discount. Your plan’s ~$${convertedFormatted} conversion in ${calendarYear} is what takes that year past the line. Without it, the year would stay under. ${blockCostAllTold('that conversion', costFormatted, `in ${calendarYear}`, `about ~$${taxFormatted} more income tax and the year’s whole discount, about ~$${discountFormatted}`, surcharge)}`,
   /** The block where the plan converts in MORE than one marketplace year and, year by year in the middle future, each of
    *  those years' conversion is what takes that year past the line (the U6 re-walk, b9-7: `health` converts $20,000 a year
    *  in 2026 to 2029 and the one-year block priced 2026's alone, ~$13,300 under "in those years", against ~$54,900 for the
@@ -8001,8 +8007,8 @@ export const slots = {
    *  `surcharge`: as on {@link slots.shadowRateBlock}. */
   shadowRateBlockYears: (convertedFormatted: string, span: string, costFormatted: string, taxFormatted: string, discountFormatted: string, firstYear: number, firstCostFormatted: string, surcharge?: ConversionSurchargeWords): string =>
     surcharge === undefined
-      ? `Roth conversions work against that discount: every converted dollar counts as income, and more income means a smaller discount. Your plan converts ~$${convertedFormatted} ${span}, and year by year, in the middle future, each year’s conversion is what takes that year past the line; without them, those years would stay under. So those conversions could cost about ~$${costFormatted} ${span}: about ~$${taxFormatted} more income tax and about ~$${discountFormatted} of lost discount. In ${firstYear} alone, the conversion could cost about ~$${firstCostFormatted}, tax and lost discount together.`
-      : `Roth conversions work against that discount: every converted dollar counts as income, and more income means a smaller discount. Your plan converts ~$${convertedFormatted} ${span}, and year by year, in the middle future, each year’s conversion is what takes that year past the line; without them, those years would stay under. ${blockCostAllTold('those conversions', costFormatted, span, `about ~$${taxFormatted} more income tax and about ~$${discountFormatted} of lost discount`, surcharge)} In ${firstYear} alone, the conversion could cost about ~$${firstCostFormatted}, tax and lost discount together.`,
+      ? `Roth conversions work against that discount: every converted dollar counts as income, and more income means a smaller discount. Your plan converts ~$${convertedFormatted} ${span}. In the middle future, each year’s conversion is what takes that year past the line. Without them, those years would stay under. So those conversions could cost about ~$${costFormatted} ${span}. That’s about ~$${taxFormatted} more income tax and about ~$${discountFormatted} of lost discount. In ${firstYear} alone, the conversion could cost about ~$${firstCostFormatted}, tax and lost discount together.`
+      : `Roth conversions work against that discount: every converted dollar counts as income, and more income means a smaller discount. Your plan converts ~$${convertedFormatted} ${span}. In the middle future, each year’s conversion is what takes that year past the line. Without them, those years would stay under. ${blockCostAllTold('those conversions', costFormatted, span, `about ~$${taxFormatted} more income tax and about ~$${discountFormatted} of lost discount`, surcharge)} In ${firstYear} alone, the conversion could cost about ~$${firstCostFormatted}, tax and lost discount together.`,
   /** The block where the plan converts in more than one marketplace year but only SOME of those conversions take their
    *  year past the line in the middle future (`crossingYears` names them: "2027 to 2029", "2026 and 2028"): the same sum,
    *  the discount named as discount lost (in a year that stays under, it is the drag inside the room), never "each year's
@@ -8010,9 +8016,9 @@ export const slots = {
    *  start a year later, read the per-dollar tile while the later conversions crossed). `surcharge`: as on
    *  {@link slots.shadowRateBlock}. */
   shadowRateBlockYearsSome: (convertedFormatted: string, span: string, crossingYears: string, oneCrossing: boolean, costFormatted: string, taxFormatted: string, discountFormatted: string, surcharge?: ConversionSurchargeWords): string =>
-    `Roth conversions work against that discount: every converted dollar counts as income, and more income means a smaller discount. Your plan converts ~$${convertedFormatted} ${span}, and year by year, in the middle future, ${oneCrossing ? `its conversion in ${crossingYears} is what takes that year past the line; without it, that year would stay under` : `its conversions in ${crossingYears} are what take those years past the line; without them, those years would stay under`}. ${
+    `Roth conversions work against that discount: every converted dollar counts as income, and more income means a smaller discount. Your plan converts ~$${convertedFormatted} ${span}. In the middle future, ${oneCrossing ? `its conversion in ${crossingYears} is what takes that year past the line. Without it, that year would stay under` : `its conversions in ${crossingYears} are what take those years past the line. Without them, those years would stay under`}. ${
       surcharge === undefined
-        ? `So those conversions could cost about ~$${costFormatted} ${span}: about ~$${taxFormatted} more income tax and about ~$${discountFormatted} of lost discount.`
+        ? `So those conversions could cost about ~$${costFormatted} ${span}. That’s about ~$${taxFormatted} more income tax and about ~$${discountFormatted} of lost discount.`
         : blockCostAllTold('those conversions', costFormatted, span, `about ~$${taxFormatted} more income tax and about ~$${discountFormatted} of lost discount`, surcharge)
     }`,
   /** The block where NONE of the plan's marketplace-year conversions takes its year past the line in the middle future (the
@@ -8045,13 +8051,13 @@ export const slots = {
     ])
     const where = pastAnyway
       ? many
-        ? 'year by year, in the middle future, those years are past the line even without their conversions, so there’s no discount left to lose'
-        : 'in the middle future, that year is past the line even without its conversion, so there’s no discount left to lose'
+        ? 'In the middle future, those years are past the line even without their conversions. So there’s no discount left to lose'
+        : 'In the middle future, that year is past the line even without its conversion. So there’s no discount left to lose'
       : many
-        ? 'year by year, in the middle future, none of those conversions takes its year past the line'
-        : 'in the middle future, that conversion doesn’t take the year past the line'
-    return `Roth conversions work against that discount: every converted dollar counts as income, and more income means a smaller discount. Your plan converts ~$${convertedFormatted} ${span}, and ${where}. ${
-      surcharge === undefined ? `So ${subject} could cost about ~$${costFormatted} ${span}: ${inYear}.` : blockCostAllTold(subject, costFormatted, span, inYear, surcharge)
+        ? 'In the middle future, none of those conversions takes its year past the line'
+        : 'In the middle future, that conversion doesn’t take the year past the line'
+    return `Roth conversions work against that discount: every converted dollar counts as income, and more income means a smaller discount. Your plan converts ~$${convertedFormatted} ${span}. ${where}. ${
+      surcharge === undefined ? `So ${subject} could cost about ~$${costFormatted} ${span}. That’s ${inYear}.` : blockCostAllTold(subject, costFormatted, span, inYear, surcharge)
     }`
   },
   /** The second line on the conversion block where a year it prices as crossing does so in fewer than 9.5 of 10 futures
@@ -8059,8 +8065,8 @@ export const slots = {
    *  figure that adds each year's middle future says nothing of the futures where a year stays under). */
   healthConversionCrossOdds: (many: boolean): string =>
     many
-      ? `That’s the middle future, year by year. The counts under the chart show how often each year’s income tips past the line; in a future where a year stays under, that year’s conversion costs much less.`
-      : `That’s the middle future. The counts under the chart show how often that year’s income tips past the line; in a future where it stays under, the conversion costs much less.`,
+      ? `That’s the middle future, year by year. The counts under the chart show how often each year’s income tips past the line. In a future where a year stays under, that year’s conversion costs much less.`
+      : `That’s the middle future. The counts under the chart show how often that year’s income tips past the line. In a future where it stays under, the conversion costs much less.`,
   /** The odds line's twin on the no-crossing block ({@link slots.shadowRateBlockNone}; the round-2 review): where any of
    *  those years is past the line in 1 to 9 of 10 futures, with its conversion or without it (the round-3 harm gate added
    *  a year past the line both ways in the middle future but not in every future), the middle future's sum says nothing of
@@ -8068,8 +8074,8 @@ export const slots = {
    *  line with futures it is past even without it, where the conversion costs only the tax. */
   healthConversionNoneOdds: (many: boolean): string =>
     many
-      ? `That’s the middle future, year by year. The counts under the chart show how often each year’s income tips past the line; in a future where a year does, its conversion can cost much more.`
-      : `That’s the middle future. The counts under the chart show how often that year’s income tips past the line; in a future where it does, the conversion can cost much more.`,
+      ? `That’s the middle future, year by year. The counts under the chart show how often each year’s income tips past the line. In a future where a year does, its conversion can cost much more.`
+      : `That’s the middle future. The counts under the chart show how often that year’s income tips past the line. In a future where it does, the conversion can cost much more.`,
   /** The cliff headroom at the empirical anchor — carries its OWN context (cold-read
    *  2026-07-03: "What is my income, and what is the cliff?"): the income figure IS the plan's
    *  middle-of-the-road counted income at the anchor, and the cutoff IS the all-at-once end of
@@ -8107,9 +8113,9 @@ export const slots = {
    *  "from 2030 to 2050"); `many` is false for a one-year stretch, which needs no which-year clause. Shipped flagged for
    *  Briggsy's read. */
   acaCostMixedRoom: (span: string, many: boolean, year: number, magiFormatted: string, cliffFormatted: string, roomFormatted: string): string =>
-    `${span.charAt(0).toUpperCase()}${span.slice(1)}, one of you is on Medicare while the other still buys marketplace cover, so ${
+    `${span.charAt(0).toUpperCase()}${span.slice(1)}, one of you is on Medicare while the other still buys marketplace cover. So ${
       many ? 'each of those years’' : 'that year’s'
-    } income is still judged against a limit for the discount. ${many ? `The least room is in ${year}: the plan expects` : 'The plan expects'} about ~$${magiFormatted} of income that year, and above about ~$${cliffFormatted} the discount disappears entirely, so there’s roughly ~$${roomFormatted} of room.`,
+    } income is still judged against a limit for the discount. ${many ? `The least room is in ${year}, when the plan expects` : 'The plan expects'} about ~$${magiFormatted} of income${many ? '' : ' that year'}. Above about ~$${cliffFormatted} the discount disappears entirely, so there’s roughly ~$${roomFormatted} of room.`,
   /** The room arm's odds line: the printed year's own share of futures past its limit (a per-year FRACTION, never a mean:
    *  insight 062), on the adverse ceiling at 10 like {@link slots.acaCostCliff}. */
   acaCostMixedOdds: (year: number, ofTen: number): string =>
@@ -8120,7 +8126,7 @@ export const slots = {
    *  print apart), then counts the years most futures are past it (`pastCount` 0 drops that sentence). Shipped flagged for
    *  Briggsy's read. */
   acaCostMixedPast: (span: string, many: boolean, cliffLowFormatted: string, cliffHighFormatted: string, pastCount: number, count: number): string =>
-    `${span.charAt(0).toUpperCase()}${span.slice(1)}, one of you is on Medicare while the other still buys marketplace cover, so ${
+    `${span.charAt(0).toUpperCase()}${span.slice(1)}, one of you is on Medicare while the other still buys marketplace cover. So ${
       many ? 'each of those years’' : 'that year’s'
     } income is still judged against a limit for the discount, about ~$${cliffLowFormatted}${
       cliffLowFormatted === cliffHighFormatted ? '' : ` to ~$${cliffHighFormatted}, depending on the year`
@@ -8128,7 +8134,7 @@ export const slots = {
       pastCount === 0
         ? ''
         : many
-        ? ` In ${pastCount} of those ${count} years, the income in more than half of futures is already past it, so in those futures the year’s discount disappears entirely.`
+        ? ` In ${pastCount} of those ${count} years, the income in more than half of futures is already past it. In those futures the year’s discount disappears entirely.`
         : ' In more than half of futures, that year’s income is already past it, and its discount disappears entirely.'
     }`,
   /** What Medicare costs BEFORE any next step — the anchor the step line is measured from
@@ -8181,7 +8187,7 @@ export const slots = {
   //     the END of 2032 — "about"/"around" carry the half-year). A distance ≤ 0 (an aged vault whose
   //     era has arrived) keeps the year alone.
   irmaaStepEraStart: (totalFormatted: string, yearsFromNow: number, calendarYear: number): string =>
-    `${yearsFromNow <= 0 ? `Around ${calendarYear}` : `About ${yearsFromNowPhrase(yearsFromNow)}, around ${calendarYear}`}, while you’re both on Medicare, Part B premiums and any income surcharge start at about ~$${totalFormatted} a year for your household.`,
+    `${yearsFromNow <= 0 ? `Around ${calendarYear}` : `About ${yearsFromNowPhrase(yearsFromNow)}, around ${calendarYear}`}, you’re both on Medicare. Part B premiums and any income surcharge then start at about ~$${totalFormatted} a year for your household.`,
   /** The on-ramp years with their ORIGIN and their SPAN. The span is the on-ramp's LENGTH (the era
    *  year minus the anchor year); the origin is the anchor year's own distance (`medicareAnchor`'s
    *  `yearsFromNow` — "starting now" when someone is already enrolled today). Neither bounds the
@@ -8192,10 +8198,10 @@ export const slots = {
    *  every figure (a 2026-09-14 seat read the bare "~$2,700." as a two-year total). */
   irmaaStepOnRampSpan: (spanYears: number, totalFormatted: string, anchorYearsFromNow: number, anchorCalendarYear: number): string => {
     // The origin pairs its distance with the calendar year too (2026-09-24); "starting now" at ≤ 0.
-    const origin = anchorYearsFromNow <= 0 ? 'starting now' : `starting about ${yearsFromNowPhrase(anchorYearsFromNow)}, around ${anchorCalendarYear},`
+    const start = anchorYearsFromNow <= 0 ? 'now' : `about ${yearsFromNowPhrase(anchorYearsFromNow)}, around ${anchorCalendarYear}`
     return spanYears === 1
-      ? `Before that, ${origin} and for about a year, only one of you is on Medicare and the premiums run about ~$${totalFormatted} a year.`
-      : `Before that, ${origin} and for about ${countWord(spanYears)} years, only one of you is on Medicare and the premiums start at about ~$${totalFormatted} a year.`
+      ? `Before that, for about a year, only one of you is on Medicare. That year starts ${start}. The premiums run about ~$${totalFormatted} a year.`
+      : `Before that, for about ${countWord(spanYears)} years, only one of you is on Medicare. Those years start ${start}. The premiums then start at about ~$${totalFormatted} a year.`
   },
   /** The no-era arm's on-ramp figure: the frame stated, the era NOT invented
    *  (`copy.irmaaStepNoEraYear` follows it). */
@@ -8224,14 +8230,14 @@ export const slots = {
    *  PLANS themselves — what you'd pay for them — never "coverage beyond Part B" (the figures
    *  carry the Part D income surcharge). */
   irmaaStepExtrasAdd: (extrasFormatted: string): string =>
-    `Neither figure counts what you’d pay for drug and supplement plans, which the lines below add at about ~$${extrasFormatted} a year.`,
+    `Neither figure counts what you’d pay for drug and supplement plans. The lines below add those, at about ~$${extrasFormatted} a year.`,
   irmaaStepExtrasAddBoth: (eraExtrasFormatted: string, onRampExtrasFormatted: string): string =>
-    `Neither figure counts what you’d pay for drug and supplement plans — the lines below add about ~$${eraExtrasFormatted} a year while you’re both on Medicare, and about ~$${onRampExtrasFormatted} a year while only one of you is.`,
+    `Neither figure counts what you’d pay for drug and supplement plans. The lines below add about ~$${eraExtrasFormatted} a year with both of you on Medicare, and about ~$${onRampExtrasFormatted} with one.`,
   irmaaStepExtrasAddEraOnly: (eraExtrasFormatted: string): string =>
-    `Neither figure counts what you’d pay for drug and supplement plans — the lines below add about ~$${eraExtrasFormatted} a year while you’re both on Medicare, and nothing while only one of you is.`,
+    `Neither figure counts what you’d pay for drug and supplement plans. The lines below add about ~$${eraExtrasFormatted} a year with both of you on Medicare, and nothing with one.`,
   /** The singular twin for every ONE-figure card — the no-era arm, and the degenerate arm since 2026-10-15. */
   irmaaStepExtrasAddOne: (extrasFormatted: string): string =>
-    `That figure doesn’t count what you’d pay for drug and supplement plans, which the lines below add at about ~$${extrasFormatted} a year.`,
+    `That figure doesn’t count what you’d pay for drug and supplement plans. The lines below add those, at about ~$${extrasFormatted} a year.`,
   /** The next IRMAA line NAMED in dollars (cold-read 2026-07-03: "What is the line?") with the
    *  anchor income QUOTED in the same breath and the step cost spoken as the household's own
    *  number ("don't force the user to think — just tell them", Briggsy's law, same day):
@@ -8290,7 +8296,7 @@ export const slots = {
     bothEnrolled: boolean,
     billYear: number | null = null,
   ): string =>
-    `In ${incomeYear} your household still buys marketplace cover in most futures, so that year’s income meets the discount’s limit first, at about ~$${limitFormatted}: past it, that year’s discount disappears entirely.` +
+    `In ${incomeYear} your household still buys marketplace cover in most futures. So that year’s income meets the discount’s limit first, at about ~$${limitFormatted}. Past it, that year’s discount disappears entirely.` +
     (pastOfTen === null ? '' : ` In ${adverseOddsPhrase(pastOfTen)} futures, ${incomeYear}’s income is already past it.`) +
     (pointsToMixed ? ` That year’s room is under “${copy.healthFactMixed}”.` : '') +
     (billYear === null ? '' : ` ${irmaaStepBillLooksBack(billYear, incomeYear)}`) +
@@ -8316,7 +8322,7 @@ export const slots = {
     bothEnrolled: boolean,
     billYear: number | null = null,
   ): string =>
-    `In ${incomeYear} your household still buys marketplace cover in most futures, and under the bigger discount’s rules, a what-if and not current law, more income that year means a smaller discount: income added that year shrinks it, and enough can end it altogether.` +
+    `In ${incomeYear} your household still buys marketplace cover in most futures. Under the bigger discount’s rules, a what-if and not current law, more income that year means a smaller discount. Income added that year shrinks it, and enough can end it altogether.` +
     (billYear === null ? '' : ` ${irmaaStepBillLooksBack(billYear, incomeYear)}`) +
     ` The next Medicare step, the surcharge line ${incomeYear}’s income is judged against, sits at about ~$${thresholdFormatted}. ` +
     (bothEnrolled
@@ -8341,7 +8347,7 @@ export const slots = {
         ? `You entered $${income.formatted} of income for ${incomeYear}. Medicare looks back to it`
         : `On the middle-of-the-road path, the plan expects about ~$${income.formatted} of income in ${incomeYear}. Medicare looks back to it`) +
     `, so the bills in ${billYear} carry a surcharge of about ~$${surchargeFormatted} that year${
-      moreYears === 0 ? '.' : moreYears === 1 ? ', and 1 later year carries one too.' : `, and ${moreYears} later years carry one too.`
+      moreYears === 0 ? '.' : moreYears === 1 ? '. One later year carries one too.' : `. Another ${moreYears} later years carry one too.`
     }`,
   // --- The fact-readout figure ANCHORS (aria-hidden in render — every figure also lives in a
   //     hedged body sentence, so AT hears it once; the ~ carries the humane-precision hedge). ---
@@ -8369,7 +8375,7 @@ export const slots = {
    *  the years it fills to the limit (`years`, "2026 to 2031"), one more dollar of income costs the year's whole discount:
    *  the middle future's, from its lowest year to its highest (one figure where they round alike). */
   healthConversionLineDiscount: (years: string, many: boolean, low: string, high: string): string =>
-    `In ${many ? 'each of ' : ''}${years}, one more dollar of income would cost that year’s whole marketplace discount: about ~$${low}${low === high ? '' : ` to ~$${high}, depending on the year`}, in the middle future.`,
+    `In ${many ? 'each of ' : ''}${years}, one more dollar of income would cost that year’s whole marketplace discount. In the middle future that’s about ~$${low}${low === high ? '' : ` to ~$${high}, depending on the year`}.`,
   // --- The ask-for-Medicare-extras figures (templates carry NO digit — the slot law; the
   //     dollar is the single-sourced constant, medicareExtrasTypicalMonthly(), pre-formatted). ---
   /** The intake fork's typical-arm label. */
@@ -8388,10 +8394,10 @@ export const slots = {
    *  paragraph moved under the halves), so it opens on its subject: "here" pointed at nothing in that column, and the note
    *  read as part of the answer (the U11 cold read, W26). Beside the paragraph, "here" is that paragraph's. */
   medicareExtrasTypicalOne: (who: string, monthlyFormatted: string, apart: boolean): string =>
-    `${who} — ${apart ? 'Medicare’s extra coverage' : 'extra coverage here'} is a typical figure, about $${monthlyFormatted} a month, not an actual bill; real costs run higher or lower, including next to nothing on many Medicare Advantage plans.`,
+    `${who} — ${apart ? 'Medicare’s extra coverage' : 'extra coverage here'} is a typical figure, about $${monthlyFormatted} a month, not an actual bill. Real costs run higher or lower, including next to nothing on many Medicare Advantage plans.`,
   /** BOTH on-typical, collapsed to one sentence (the triple-note anaphora lesson). `apart` as above. */
   medicareExtrasTypicalBoth: (monthlyFormatted: string, apart: boolean): string =>
-    `${apart ? 'Medicare’s extra coverage' : 'Extra coverage here'} is a typical figure — about $${monthlyFormatted} a month each, not your bills; real costs run higher or lower, including next to nothing on many Medicare Advantage plans.`,
+    `${apart ? 'Medicare’s extra coverage' : 'Extra coverage here'} is a typical figure — about $${monthlyFormatted} a month each, not your bills. Real costs run higher or lower, including next to nothing on many Medicare Advantage plans.`,
   // --- The door sheet's extras fact lines (per person — the F5 door home; provenance is the
   //     load-bearing content: whose number, entered vs affirmed vs typical). ---
   medicareExtrasFactEntered: (who: string, monthlyFormatted: string): string =>
@@ -8399,7 +8405,7 @@ export const slots = {
   medicareExtrasFactNone: (who: string): string =>
     `${who} — about nothing beyond Part B, as you answered.`,
   medicareExtrasFactTypical: (who: string, monthlyFormatted: string): string =>
-    `${who} — a typical figure of about $${monthlyFormatted} a month, not an actual bill; real costs sit higher or lower, including next to nothing on Medicare Advantage.`,
+    `${who} — a typical figure of about $${monthlyFormatted} a month, not an actual bill. Real costs sit higher or lower, including next to nothing on Medicare Advantage.`,
   healthFigCents: (cents: number): string => `${cents}¢ on each dollar converted`,
   healthFigStepAdd: (amountFormatted: string): string => `+~$${amountFormatted} a year`,
   /** The step card's hero on the EACH-OF-YOU arm wears its unit (the Caddie read of both
@@ -8613,7 +8619,7 @@ export const slots = {
    *  lifespans are the steady future's middle ones (`roughSequence.ts`: "the rough market and the steady future's
    *  lifespans"), said so a step at a first death reads as one (U10's B-W1). */
   workbenchRoughWhat: (startYear: number, endYear: number, years: number): string =>
-    `One future, in a rough market, with middle lifespans: the market runs as history did from ${startYear} to ${endYear}, the worst ${years}-year start for a retiree with half in stocks, scaled to your plan’s own market. Markets can do worse. After those ${years} years it is steady.`,
+    `One future, in a rough market, with middle lifespans. The market runs as history did from ${startYear} to ${endYear}, scaled to your plan’s own market. That was the worst ${years}-year start for a retiree with half in stocks. Markets can do worse. After those ${years} years it is steady.`,
   /** The rough view's market where history's first year lands while a run shown still works (section R of U10's fix
    *  round 2; the council of 2026-12-14, `wf_fda96909-e52`, its option (b): the words change, never the engine). The run
    *  reads history from its own first year (`roughMarketScores` fills index t from the window's year t, and `simulate`
@@ -8625,12 +8631,12 @@ export const slots = {
    *  the steady clause stay (§5.2's floor law and §5.4). */
   workbenchRoughWhatWorking: (w: RoughWorkingWords): string =>
     [
-      `One future, in a rough market, with middle lifespans: the market runs as history did from ${w.startYear} to ${w.endYear}, scaled to your plan’s own market.`,
+      `One future, in a rough market, with middle lifespans. The market runs as history did from ${w.startYear} to ${w.endYear}, scaled to your plan’s own market.`,
       `History’s ${w.startYear} lands on ${w.landsOn}${w.working ? ', while you’re still working,' : ''} and its ${historySpan(w.dropYear)} stock market drop on ${w.dropLandsOn} and ${w.dropLandsOn + 1}.`,
       ...w.stops.map((s) => roughStopSentence(s.name, s.stop, w.years, w.dropLandsOn)),
       ...(w.stops.length > 1
         ? [
-            `Part of any gap between the two here comes from where this one history’s drop lands against each stop; ${w.where === 'tab' ? 'the Probability tab’s odds' : 'the odds on Retirement → Analysis → Probability'} compare the two stop years across many futures.`,
+            `Part of any gap between the two here comes from where this one history’s drop lands against each stop. ${w.where === 'tab' ? 'The Probability tab’s odds' : 'The odds on Retirement → Analysis → Probability'} compare the two stop years across many futures.`,
           ]
         : []),
       `Markets can do worse. After those ${w.years} years it is steady.`,
@@ -8638,7 +8644,7 @@ export const slots = {
   // U10's second read (D-W13): "In both markets" read wrong on a page that shows one market at a time; the two are named.
   //  On a page that shows the steady future alone (Social Security, Health Care: `bothMarkets` false) no market is named.
   workbenchLivesOne: (mid: string, you: boolean, possessive: string, age: number, bothMarkets = true): string =>
-    upperFirst(`${bothMarkets ? 'In the steady market and the rough one, ' : ''}${mid} ${you ? 'live' : 'lives'} to ${age}, the age about half of people of ${possessive} age and sex reach.`),
+    upperFirst(`${bothMarkets ? 'In the steady market and the rough one, ' : ''}${mid} ${you ? 'live' : 'lives'} to ${age}. About half of people of ${possessive} age and sex reach that age.`),
   workbenchLivesTwo: (
     firstMid: string,
     firstYou: boolean,
@@ -8649,7 +8655,7 @@ export const slots = {
     bothMarkets = true,
   ): string =>
     upperFirst(
-      `${bothMarkets ? 'In the steady market and the rough one, ' : ''}${firstMid} ${firstYou ? 'live' : 'lives'} to ${firstAge}, the age about half of people of ${firstPossessive} age and sex reach, and ${survivorMid} to ${survivorAge}, the age by which the chance that either of you is still alive falls to about a half.`,
+      `${bothMarkets ? 'In the steady market and the rough one, ' : ''}${firstMid} ${firstYou ? 'live' : 'lives'} to ${firstAge} and ${survivorMid} to ${survivorAge}. The first age is one about half of people of ${firstPossessive} age and sex reach. The second is when the chance that either of you is still alive falls to about a half.`,
     ),
   workbenchStopsIn: (year: number): string => `In this table, work stops in ${year}, the year your answer’s date gives.`,
   // Only once work stops: a working year's Spending is the household's figure for a working year, on either track
@@ -9155,7 +9161,7 @@ export const slots = {
    *  U11 cold read: a reader took the dials for the plan without the style, and the tax dial reads more than Cash Flows'
    *  column does), null where the rows are the plan's as entered. */
   snapshotStatRateYearLabel: (year: number, rule: string | null): string => `Withdrawal rate in your first retired year if you stop in ${year}${withYour(rule)}, in the steady market`,
-  snapshotStatTaxYearLabel: (year: number, rule: string | null): string => `${TAX_AFTER_STOP}, if you stop in ${year}${withYour(rule)}, added up, in the steady market`,
+  snapshotStatTaxYearLabel: (year: number, rule: string | null): string => `${TAX_AFTER_STOP}, if you stop in ${year}${withYour(rule)}, in the steady market`,
   /** The rate dial all retired (B28 of the U11 cold read: a couple retired for years has no "first retired year"): its row is
    *  the plan's first year, this year on a plan built this year, else that year by name (`year`, null for this year). */
   snapshotStatRateRetiredLabel: (year: number | null): string => `Withdrawal rate ${year === null ? 'this year' : `in ${year}`}, in the steady market`,
@@ -9164,7 +9170,7 @@ export const slots = {
    *  household's, or the stop year the label names (the no-date window's top year, or the year of the style's own rows, with
    *  the style named: `rule`, null elsewhere). */
   snapshotStatTaxThroughLabel: (stop: 'retired' | 'working' | number, ranOutYear: number, rule: string | null): string =>
-    `${stop === 'retired' ? 'Total income tax' : stop === 'working' ? `${TAX_AFTER_STOP}, added up,` : `${TAX_AFTER_STOP}, if you stop in ${stop}${withYour(rule)}, added up,`} through ${ranOutYear - 1}, when the money runs out in ${ranOutYear}, in the steady market`,
+    `${stop === 'retired' ? 'Total income tax' : stop === 'working' ? `${TAX_AFTER_STOP},` : `${TAX_AFTER_STOP}, if you stop in ${stop}${withYour(rule)},`} through ${ranOutYear - 1}, when the money runs out in ${ranOutYear}, in the steady market`,
   /** An aged plan whose stop year has passed (`offsetHasPassed`, the odds chart's own test): the count is the plan's own
    *  reading for that year, kept, and the caption speaks of it in the past rather than offering it as a choice. */
   snapshotRingStoppedIn: (year: number): string => `if you’d stopped in ${year}`,
@@ -9879,9 +9885,9 @@ export const slots = {
   /** Odds by stop year, still working on a plan whose answer reads its style: the hatched bars are the odds without it, so
    *  the two notes about the date those bars mark say whose it is, and which year (`year` null: the bars mark none). Never
    *  of the style's own curve, whose earlier years are S8's line. */
-  styledOddsEdge: (rule: string, year: number): string => `Without ${rule}, ${year} is as far out as the window reaches — it sits at the edge of what the math can confirm.`,
+  styledOddsEdge: (rule: string, year: number): string => `Without ${rule}, ${year} is as far out as the window reaches, at the edge of what the math can confirm.`,
   styledOddsDip: (rule: string, year: number | null): string =>
-    `Without ${rule}, an earlier year or two can look like it clears, then fall behind again${year === null ? '' : ` before ${year} finally holds`} — health costs before Medicare are the usual reason.`,
+    `Without ${rule}, an earlier year or two can look like it clears, then fall behind again${year === null ? '' : ` before ${year} finally holds`}. Health costs before Medicare are the usual reason.`,
   /** The whole plan's share of futures that run out, with the style and then without it (Confidence, and Comparisons' low
    *  line): one sentence wherever anyone runs out either way. Two shares that print alike are said once. */
   styledRunOutsWhole: (rule: string, withIt: StyledShare, without: StyledShare): string => {
@@ -10443,7 +10449,7 @@ export const slots = {
     const odds = atCeiling ? count : `about ${count}`
     const tail =
       state === 'crown'
-        ? ' — your date, the first year the odds clear the line and stay above it for every later year'
+        ? '. That’s your date: the first year the odds clear the line and stay above it for every later year'
         : state === 'dip'
           ? ' at first — but the odds slip below the line in the years after, so it doesn’t last'
           : state === 'clears'
@@ -10758,7 +10764,7 @@ export const slots = {
           } that year’s limit ($${closest.limit}; the limit changes each year). ${
             closest.gap === null
               ? 'One dollar more, such as a fund payout or a sale your plan doesn’t count, would end its whole discount.'
-              : 'That gap is income, not an amount to convert: the tax on a conversion is paid from savings that can count as income too, so converting even part of it can put the year over and end its whole discount. So can a fund payout or a sale your plan doesn’t count.'
+              : 'That gap is income, not an amount to convert. The tax on a conversion is paid from savings that can count as income too. So converting even part of it can put the year over and end its whole discount. So can a fund payout or a sale your plan doesn’t count.'
           }`
     const f = figures
     const taxName = f.federalOnly ? 'federal income tax' : 'income tax'
@@ -10952,9 +10958,9 @@ export const slots = {
    *  move to a view that can (back-nine-design). `by` is the axis in the sentence's own case ("Alex’s age", "year");
    *  each stretch is its range on that axis and its bare count, in order. */
   healthCliffCaption: (by: string, runs: readonly { readonly from: number; readonly to: number; readonly label: string }[]): string =>
-    `About how many of 10 futures that buy marketplace cover lose the whole discount, by ${by}: ${runs
-      .map((r) => `${r.from === r.to ? r.from : `${r.from} to ${r.to}`}, ${r.label}`)
-      .join('; ')}. A bracket over the bars marks each stretch.`,
+    `About how many of 10 futures that buy marketplace cover lose the whole discount, by ${by}. ${runs
+      .map((r) => `${r.from === r.to ? r.from : `${r.from} to ${r.to}`}: ${r.label}`)
+      .join('. ')}. A bracket over the bars marks each stretch.`,
   healthCliffPoint: (fromAge: number, toAge: number, axis: string, ofTen: number): string =>
     `${axis} ${fromAge === toAge ? fromAge : `${fromAge} to ${toAge}`}: in ${adverseOddsPhrase(ofTen)} of the futures that buy marketplace cover that year, the year’s income passes the line and its discount disappears entirely.`,
   healthRanOut: (year: number): string => `In the steady market the money runs out in ${year}, and its year-by-year rows stop there.`,
@@ -10968,7 +10974,7 @@ export const slots = {
    *  seats, who took the halving for the tool's rule ("it stops charging the second of us at 83"): the bars are the middle
    *  of the futures, and a future where both live on still counts both. */
   healthMedicareOneLeft: (axis: string, age: number, year: number): string =>
-    `From ${axis} ${age}, in ${year}, the Medicare bars count one of you, not both: in more than half of the futures, one of you has died by then. In the futures where you both live on, both of you are still counted.`,
+    `From ${axis} ${age}, in ${year}, the Medicare bars count one of you, not both. In more than half of the futures, one of you has died by then. In the futures where you both live on, both of you are still counted.`,
   /** When work stops in the steady rows the page charts (Cash Flows' `workbenchStopsIn` / `workbenchNoDate`, worded for a
    *  page of charts). On a plan that holds a style, only where the answer is not read with it (not worked out, or the
    *  essentials' own date), where the answer's date is the one as entered. */
@@ -11556,7 +11562,7 @@ export const slots = {
     const apart = scope !== null && 'tracks' in scope && alike === null ? scope.tracks : null
     const sorted = runs.map((r, i) => (apart === null ? r : { ...r, name: `${r.name} (${spendingOn(apart[i]!)})` })).sort((a, b) => a.year - b.year)
     const market = `In the ${steady ? 'steady' : 'rough'} market${alike === null ? '' : `, ${alike},`}`
-    const stop = years ? `, and the years shown stop there${runsTo !== null && sorted.length === 1 && through === null ? `; ${planRunsToClause(runsTo)}` : ''}` : ''
+    const stop = years ? `. The years shown stop there${runsTo !== null && sorted.length === 1 && through === null ? `. ${upperFirst(planRunsToClause(runsTo))}` : ''}` : ''
     const head =
       sorted.length === 2 && sorted[0]!.year === sorted[1]!.year
         ? `${market} the money runs out in ${sorted[0]!.year} on both ${sorted[0]!.name} and ${sorted[1]!.name}${stop}`
@@ -11567,8 +11573,8 @@ export const slots = {
     // reach" said two different years for one sentence across the tabs.
     if (through === null) return `${head}.${on}`
     return paid
-      ? `${head}, so the figures here count the years through ${through}, the last year before either runs out.${on}`
-      : `${head}, so the figures here count the years through ${through}, which both reach.${on}`
+      ? `${head}. The figures here count the years through ${through}, the last year before either runs out.${on}`
+      : `${head}. The figures here count the years through ${through}, which both reach.${on}`
   },
   /** The brackets after the assets sentence's ages: the year, and where the ages are a survivor's on an age axis that
    *  counts the first person's, where that year sits on the chart (`onChart`), so the reader never works out one age from
@@ -11596,7 +11602,7 @@ export const slots = {
   cmpOneRanOut: (a: string, ages: string, when: string, steady: boolean, runsTo: PlanRunsTo | null = null): string =>
     runsTo === null
       ? `${a} runs out of money at ${ages} (${when}), in the ${steady ? 'steady' : 'rough'} market.`
-      : `${a} runs out of money at ${ages} (${when}), in the ${steady ? 'steady' : 'rough'} market, so the chart stops there; ${planRunsToClause(runsTo)}.`,
+      : `${a} runs out of money at ${ages} (${when}), in the ${steady ? 'steady' : 'rough'} market. The chart stops there. ${upperFirst(planRunsToClause(runsTo))}.`,
   /** KTD16 on the tabs that compare the two sides from table lanes (Comparisons, Retirement Details; gap 9's U7): the two
    *  differ only in their spending style (`StyleOnlyPair`, Probability's own pair test). No table lane carries a spending
    *  rule, so the two sides are one run drawn twice, and "hold about the same", "pay about the same", "spend about the
@@ -11829,7 +11835,7 @@ export const slots = {
   rdRateOf: (title: string): string => `Withdrawal rate of ${title}`,
   rdSpendingOf: (title: string): string => `Retirement spending of ${title}`,
   rdShare: (share: string, from: number, through: number, steady: boolean): string =>
-    `${fromThrough(from, through)}, about ${share}% of what the retired years live on comes from Social Security and other income rather than withdrawals, in the ${steady ? 'steady' : 'rough'} market.`,
+    `About ${share}% of what the retired years live on isn’t a withdrawal: it’s Social Security and other income. That’s ${lowerFirst(fromThrough(from, through))}, in the ${steady ? 'steady' : 'rough'} market.`,
   rdShareNone: (steady: boolean): string => `There are no retired years to show here in the ${steady ? 'steady' : 'rough'} market.`,
   /** Each side has retired years, but none in common (mirrors `cmpTaxNoShared`). */
   rdShareNoneShared: (steady: boolean): string => `In the ${steady ? 'steady' : 'rough'} market the two share no retired year, so they aren’t totalled side by side.`,
@@ -11848,19 +11854,19 @@ export const slots = {
   /** `runsTo` (U10's small read, R-H1): where the money runs out before the plan's last year, that year named, so the
    *  chart's end never reads as the plan's. */
   rdShortRanOut: (year: number, ages: string, steady: boolean, runsTo: PlanRunsTo | null = null, spends: SpendTrack | null = null): string =>
-    `In the ${steady ? 'steady' : 'rough'} market${spends === null ? '' : `, ${spendingOn(spends)},`} the money runs out in ${year}, at ${ages}: that year is drawn hatched, with no figure, and the chart ends there${runsTo === null ? '' : `, though ${planRunsToClause(runsTo)}`}.`,
+    `In the ${steady ? 'steady' : 'rough'} market${spends === null ? '' : `, ${spendingOn(spends)},`} the money runs out in ${year}, at ${ages}. That year is drawn hatched, with no figure, and the chart ends there.${runsTo === null ? '' : ` ${upperFirst(planRunsToClause(runsTo))}.`}`,
   rdRate: (first: string, from: number, high: string, highYear: number, steady: boolean): string =>
     highYear === from
       ? `In ${from}, its highest year, the withdrawal rate is about ${first}%, in the ${steady ? 'steady' : 'rough'} market.`
-      : `In ${from} the withdrawal rate is about ${first}%; at its highest it is about ${high}%, in ${highYear}, in the ${steady ? 'steady' : 'rough'} market.`,
+      : `In the ${steady ? 'steady' : 'rough'} market, the withdrawal rate is about ${first}% in ${from}. At its highest it is about ${high}%, in ${highYear}.`,
   rdSpending: (fig: string, from: number, through: number, steady: boolean): string =>
     `${fromThrough(from, through)}, the retired years spend ~$${fig} in all, tax and premiums included, in the ${steady ? 'steady' : 'rough'} market.`,
   rdIncomeComparison: (a: string, aShare: string, b: string, bShare: string, from: number, through: number, steady: boolean): string =>
-    `${fromThrough(from, through)}, the share of retired income that isn’t a withdrawal is about ${aShare}% on ${a} and about ${bShare}% on ${b}, in the ${steady ? 'steady' : 'rough'} market.`,
+    `The share here is retired income that isn’t a withdrawal, ${lowerFirst(fromThrough(from, through))}, in the ${steady ? 'steady' : 'rough'} market. It’s about ${aShare}% on ${a} and about ${bShare}% on ${b}.`,
   rdSpendingComparison: (a: string, fig: string, dir: 'more' | 'less' | 'same', b: string, from: number, through: number, steady: boolean): string =>
     dir === 'same'
-      ? `${fromThrough(from, through)}, ${a} and ${b} spend about the same in all, tax and premiums included, in the ${steady ? 'steady' : 'rough'} market.`
-      : `${fromThrough(from, through)}, ${a} spends ~$${fig} ${dir} in all than ${b}, tax and premiums included, in the ${steady ? 'steady' : 'rough'} market.`,
+      ? `${fromThrough(from, through)}, in the ${steady ? 'steady' : 'rough'} market, ${a} and ${b} spend about the same in all. That includes tax and premiums.`
+      : `${fromThrough(from, through)}, in the ${steady ? 'steady' : 'rough'} market, ${a} spends ~$${fig} ${dir} in all than ${b}. That includes tax and premiums.`,
   rdWindowNote: (from: number, through: number): string =>
     from === through ? `Both are counted over the same retired year, ${from}.` : `Both are counted over the same retired years, ${from} through ${through}.`,
   rdSlicePoint: (name: string, pct: string): string => `${name}: about ${pct}%`,

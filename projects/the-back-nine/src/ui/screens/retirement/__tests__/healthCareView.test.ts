@@ -157,7 +157,7 @@ describe('the marketplace cliff share', () => {
   it('names its base: the futures that buy marketplace cover that year', () => {
     const v = charts(retired())
     for (const r of v.parts[0]!.cliff) expect(r.point).toContain('of the futures that buy marketplace cover that year')
-    expect(copy.healthCliffKey).toContain('of the futures that buy marketplace cover that year')
+    expect(copy.healthCliffKey).toContain('out of 10 futures that buy marketplace cover that year')
     expect(v.notes.find((g) => g.id === 'aca')!.lines).toContain(copy.healthCliffKey)
   })
 
@@ -173,7 +173,7 @@ describe('the marketplace cliff share', () => {
     expect(aca.cliff.length, '[test setup] the retired draft draws a bracket').toBeGreaterThan(0)
     // Pinned once in words: the counts print here, never over the brackets (2026-12-02).
     expect(aca.cliffKey).toBe(
-      'About how many of 10 futures that buy marketplace cover lose the whole discount, by Alex’s age: 62 to 63, 2 of 10; 65, more than 9 in 10. A bracket over the bars marks each stretch.',
+      'About how many of 10 futures that buy marketplace cover lose the whole discount, by Alex’s age. 62 to 63: 2 of 10. 65: more than 9 in 10. A bracket over the bars marks each stretch.',
     )
     for (const r of aca.cliff) expect(aca.cliffKey).toContain(r.label)
     for (const p of v.parts.filter((x) => x.id !== 'aca')) expect(p.cliffKey).toBeUndefined()
@@ -470,7 +470,7 @@ describe('the time axis: the first person’s age by default, the calendar year 
         { from: start + 4, to: start + 4, label: 'more than 9 in 10' },
       ]),
     )
-    expect(v.parts[0]!.cliffKey).toContain(`by year: ${start + 1} to ${start + 2}, 2 of 10;`)
+    expect(v.parts[0]!.cliffKey).toContain(`by year. ${start + 1} to ${start + 2}: 2 of 10.`)
     const d = drawn(v, 'aca')
     expect(d.bars).toEqual(Array.from({ length: 8 }, (_, i) => start + i))
     expect([d.x.min, d.x.max]).toEqual([start - 0.5, start + 7 + 0.5])

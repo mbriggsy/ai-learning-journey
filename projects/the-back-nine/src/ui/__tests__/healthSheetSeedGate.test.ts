@@ -191,12 +191,12 @@ describe('the Medicare premium card on the shipped seeds, through the real engin
     // reworded slot would pass a slot-built expectation; these cannot.
     const lines = factOf(view, 'medicare')!.lines
     expect(lines[1]).toBe(
-      'About three years from now, around 2029, while you’re both on Medicare, Part B premiums and any income surcharge start at about ~$5,200 a year for your household.',
+      'About three years from now, around 2029, you’re both on Medicare. Part B premiums and any income surcharge then start at about ~$5,200 a year for your household.',
     )
     expect(lines[2]).toBe('That would be the base rate, with no income surcharge on the middle-of-the-road path.')
     expect(lines[3]).toBe('Even in today’s dollars, each person’s Part B premium is likely to keep rising.')
     expect(lines[4]).toBe(
-      'That figure doesn’t count what you’d pay for drug and supplement plans, which the lines below add at about ~$5,900 a year.',
+      'That figure doesn’t count what you’d pay for drug and supplement plans. The lines below add those, at about ~$5,900 a year.',
     )
     // THE DEFECT, pinned on the engine's own run: the anchor year is the two-of-you era's CHEAPEST quotable
     // year — every later two-of-you year on the median path bills at least as much (the sourced real Part B

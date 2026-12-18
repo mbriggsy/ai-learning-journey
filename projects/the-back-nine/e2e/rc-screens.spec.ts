@@ -626,7 +626,7 @@ test.describe(`RC4 · the home and Probability at his window (${REAL.width}×${R
         // `retired`'s basis is steady, so the line is drawn (`probabilityView.test.ts` pins the same on its real run).
         if (seed === 'retired') {
           await expect(page.locator('[data-shared-notes]'), `${seed}: the survivor’s spending basis`).toContainText('This assumes about $')
-          await expect(page.locator('[data-shared-notes]'), `${seed}: the survivor’s income step-down, said once under both halves`).toContainText('the household’s monthly income steps down from about $')
+          await expect(page.locator('[data-shared-notes]'), `${seed}: the survivor’s income step-down, said once under both halves`).toContainText('monthly income steps down from about $')
         }
         const floor = await hcFloorPx(page)
         assertHcText(await hcAudit(page, '[data-bar="compared"] [data-chart="bar-compared"]', '[data-half="compared"]'), floor, { texts: [], counts: { 'data-label': 1, 'axis-label': 2 } }, `${seed} REAL bar`)
@@ -4776,9 +4776,9 @@ test.describe(`RC10 · Health Care at his window (${REAL.width}×${REAL.height} 
         const lead = 'About how many of 10 futures that buy marketplace cover lose the whole discount, by '
         const tail = '. A bracket over the bars marks each stretch.'
         expect(words.startsWith(lead) && words.endsWith(tail), `${seed}: the caption names its base: ${words}`).toBe(true)
-        const counts = words.slice(words.indexOf(': ') + 2, words.length - tail.length).split('; ')
+        const counts = words.slice(words.indexOf('. ') + 2, words.length - tail.length).split('. ')
         expect(counts.length, `${seed}: one count per bracket (${words})`).toBe(brackets)
-        for (const c of counts) expect(c, `${seed}: a cliff count in the sheet’s words`).toMatch(/^\d{2,4}( to \d{2,4})?, (\d of 10|more than 9 in 10)$/)
+        for (const c of counts) expect(c, `${seed}: a cliff count in the sheet’s words`).toMatch(/^\d{2,4}( to \d{2,4})?: (\d of 10|more than 9 in 10)$/)
         const keyBottom = await key.evaluate((el) => el.getBoundingClientRect().bottom)
         expect(keyBottom, `${seed}: the caption inside the first frame`).toBeLessThanOrEqual(REAL.height)
       }
@@ -9110,10 +9110,10 @@ test.describe('RC20 · Cash Flows → Maps between the phone and the laptop tier
  *  one-run close, the scoped lead and the short kinds' year subject carry "you’re both alive", and the survivor part
  *  closes every line. `noun` — "This" on the Result, "Your" on the gate (KD9). */
 type TypedBelowNoun = 'This' | 'Your'
-/** The rider (the walk-9 form council's words: "except for any difference …"), and the gloss its first use on a line
- *  carries inside its period, after a comma, no brackets (KD3, reworded). */
-const TB_RIDER = ', except for any difference between the two answers in income tax and Medicare’s income surcharge'
-const TB_GLOSS = ', the extra Medicare premium you pay when your income two years before was high'
+/** The rider, and the gloss the first one on a line carries after it (KD3): each a sentence of its own since the finish
+ *  plan's rewrite pass. */
+const TB_RIDER = '. Income tax and Medicare’s income surcharge can still differ between the two answers.'
+const TB_GLOSS = ' That surcharge is an extra Medicare premium you pay when your income two years before was high.'
 
 // ── the pay check's standing line (U8), at his window and the phone ──────────────────────────────────────────────────
 const PAY_CHECK_VIEWPORTS = [
@@ -9366,7 +9366,7 @@ const FOUR_BUCKET_READBACK = [
  *  closes every line. `noun` — "This" on the Result, "Your" on the gate (KD9). */
 /** The counts sentence, naming the host's answer (KD9), at the typed $84,000 — no lean in it now (call (2)). */
 const tbCounts = (noun: TypedBelowNoun, quote: string): string =>
-  `${noun} answer counts a working year at your own figure of $84,000 a year, below your spending of $${quote} a year.`
+  `${noun} answer counts a working year at your own figure of $84,000 a year. That’s below your spending of $${quote} a year.`
 /** The lean, its own sentence after the counts sentence (and after the moved clause where the host carries it), naming
  *  the quote in dollars and the host's answer: the one home for the quote's dollars on the line. */
 const tbLean = (noun: TypedBelowNoun, quote: string): string =>
@@ -9375,7 +9375,7 @@ const tbLean = (noun: TypedBelowNoun, quote: string): string =>
  *  cap. The lean above names the quote's dollars, so the cap says "At your spending" alone, with no floor aside (W8-R8's
  *  aside retired by the walk-9 form council's call (2)). */
 const tbCap = (leftOver: string): string =>
-  `At your spending, your first working year would have $${leftOver} left over, so the answer at that spending would add at most $${leftOver} in any working year.`
+  `At your spending, your first working year would have $${leftOver} left over. So the answer at that spending would add at most $${leftOver} in any working year.`
 /** The scoped lead over two or more runs, on every host under the survivor gate ("each answer": every run states both). */
 const TB_LEAD = 'What each answer adds to your savings in each working year you’re both alive:'
 /** A run's label: its years, then ", while you’re still working", on EVERY run (the walk-9 form council's call (3)). */
@@ -9389,7 +9389,7 @@ const tbRun = (years: string, paras: readonly string[]): string => [tbLabel(year
 const tmCreditRun = (noun: TypedBelowNoun, years: string, atQuote: string, less: string, glossed: boolean): string =>
   tbRun(years, [
     `The answer at your spending would add at most ${atQuote}. ${noun} answer adds at most $16,985 a year.`,
-    `At your spending, that’s ${less}${TB_RIDER}${glossed ? TB_GLOSS : ''}.`,
+    `At your spending, that’s ${less}${TB_RIDER}${glossed ? TB_GLOSS : ''}`,
   ])
 /** A `shortLeftOverAtTyped` run at the typed $84,000 under the $105,000 spending, several years: three paragraphs — the
  *  shortfall the spending takes from savings and its nothing, the ruled clause ("Your figure", its dollars said once
@@ -9397,17 +9397,17 @@ const tmCreditRun = (noun: TypedBelowNoun, years: string, atQuote: string, less:
  *  one amount rule. */
 const tmShortRun = (noun: TypedBelowNoun, years: string, short: string, less: string): string =>
   tbRun(years, [
-    `At your spending, each working year you’re both alive comes up ${short}, which would be taken from your savings, and the answer at that spending would add nothing.`,
-    `Your figure leaves those shortfalls out of ${noun === 'This' ? 'this' : 'your'} answer, which adds at most $16,985 a year.`,
-    `At your spending, that’s at most ${less}${TB_RIDER}.`,
+    `At your spending, each working year you’re both alive comes up ${short}. Each shortfall would be taken from your savings, and the answer at that spending would add nothing.`,
+    `Your figure leaves those shortfalls out of ${noun === 'This' ? 'this' : 'your'} answer. ${noun} answer adds at most $16,985 a year.`,
+    `At your spending, that’s at most ${less}${TB_RIDER}`,
   ])
 /** …and one year: "that working year, if you’re both alive,", "that shortfall", no "a year" on its credit or difference
  *  (W8-R5 (c)). */
 const tmShortYear = (noun: TypedBelowNoun, year: number, short: string, less: string): string =>
   tbRun(`${year}`, [
-    `At your spending, that working year, if you’re both alive, comes up $${short} short, which would be taken from your savings, and the answer at that spending would add nothing.`,
-    `Your figure leaves that shortfall out of ${noun === 'This' ? 'this' : 'your'} answer, which adds at most $16,985.`,
-    `At your spending, that’s at most $${less} less in your savings${TB_RIDER}.`,
+    `At your spending, that working year, if you’re both alive, comes up $${short} short. That shortfall would be taken from your savings, and the answer at that spending would add nothing.`,
+    `Your figure leaves that shortfall out of ${noun === 'This' ? 'this' : 'your'} answer. ${noun} answer adds at most $16,985.`,
+    `At your spending, that’s at most $${less} less in your savings${TB_RIDER}`,
   ])
 /** The survivor part (the survivor-path build's KTD5; its form the walk-8 council's KD7): after the runs' list (or
  *  closing the one paragraph of a one-run line), the two survivor charges, then the close with X, "at most". Each seed's
@@ -9420,10 +9420,10 @@ const tmShortYear = (noun: TypedBelowNoun, year: number, short: string, less: st
  *  names no answer beside its figures (`names: 'none'`: the runs above already named each). */
 const SURVIVOR_A =
   'In a working year with only one of you alive, that year’s costs count as $63,000 at your figure of $84,000 a year and $67,500 at your spending of $90,000 a year. ' +
-  `At your spending, that’s at most $4,500 a year less in your savings${TB_RIDER}.`
+  `At your spending, that’s at most $4,500 a year less in your savings${TB_RIDER}`
 const SURVIVOR_TM =
   'In a working year with only one of you alive, that year’s costs count as $63,000 at your figure of $84,000 a year and $78,750 at your spending of $105,000 a year. ' +
-  `At your spending, that’s at most $15,750 a year less in your savings${TB_RIDER}.`
+  `At your spending, that’s at most $15,750 a year less in your savings${TB_RIDER}`
 /** U11 walk 6's R1 on `datesavedtyped` (`datesavedrisen` with its old $84,000 TYPED back in, fresh): the typed-below
  *  line, "Your" on the gate and "This" on the Result — the counts sentence, the lean ($90,000), the cap sentence (year 0
  *  at $90,000 leaves $10,985), then its ONE run over the whole window (A: $16,985 against $10,985 in every year,
@@ -9437,7 +9437,7 @@ const typedBelowLine = (noun: TypedBelowNoun): string =>
     tbLean(noun, '90,000'),
     tbCap('10,985'),
     `${noun} answer adds at most $16,985 a year to your savings.`,
-    `At your spending, that’s $6,000 less in your savings in each working year you’re both alive${TB_RIDER}${TB_GLOSS}.`,
+    `At your spending, that’s $6,000 less in your savings in each working year you’re both alive${TB_RIDER}${TB_GLOSS}`,
     SURVIVOR_A,
   ].join(' ')
 /** A run's shape in the runs' ordered list: its label, and how many paragraphs follow it — two for a credit run (its
@@ -9470,7 +9470,7 @@ const typedMovedLine = (noun: TypedBelowNoun, middle: string | null): string =>
     tmShortRun(
       noun,
       '2029 through 2032',
-      '$4,015 short in 2029 through 2030 and $3,652 short in 2031 through 2032',
+      'short. The shortfall is $4,015 in 2029 through 2030 and $3,652 in 2031 through 2032',
       '$21,000 less in your savings in 2029 through 2030 and $20,637 less in 2031 through 2032',
     ),
     tmCreditRun(noun, '2033 through 2035', '$5,985 a year', '$11,000 a year less in your savings', false),
@@ -9508,7 +9508,7 @@ const typedPensionLine = (noun: TypedBelowNoun, middle: string | null): string =
  *  line hosts it on either vault), in W8-R5 (b)'s words: "all the money left over in a working year", never the
  *  referent-less "all of it". */
 const TYPED_MOVED_CLAUSE =
-  'You said all the money left over in a working year goes into your savings, when your first working year had $16,985 left over. At your figure of $84,000 a year, it has $26,985 left over now. So each working year adds at most $16,985 of its left over to your savings, the smaller of the two.'
+  'You said all the money left over in a working year goes into your savings. When you said it, your first working year had $16,985 left over. At your figure of $84,000 a year, it has $26,985 left over now. So each working year adds at most $16,985 of its left over to your savings, the smaller of the two.'
 /** The moved note's own three parts as the gate WOULD draw them were the clause not carried (its lead, its sentence, its
  *  door sentence), read off the live copy so the negative aims at live words (insight 086): on TM and the pension
  *  vault none of them may be drawn — the line carries the fact, one cause, one line. */

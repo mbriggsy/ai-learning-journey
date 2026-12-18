@@ -1234,13 +1234,13 @@ describe('ReEntry — the surface', () => {
   // and the close carrying the both-alive scope and the line's one gloss; the survivor part's two sentences close the one
   // paragraph (0.75 of each figure, $63,000 and $67,500, X $4,500) — the paragraph keeps its shape, a <p>.
   const TYPED_GATE_LINE =
-    'Your answer counts a working year at your own figure of $84,000 a year, below your spending of $90,000 a year. ' +
-    'A working year almost always costs at least your spending of $90,000 a year, so your answer can look better than it really is. ' +
-    'At your spending, your first working year would have $10,985 left over, so the answer at that spending would add at most $10,985 in any working year. ' +
+    'Your answer counts a working year at your own figure of $84,000 a year. That’s below your spending of $90,000 a year. ' +
+    'A working year almost always costs at least your spending of $90,000 a year. So your answer can look better than it really is. ' +
+    'At your spending, your first working year would have $10,985 left over. So the answer at that spending would add at most $10,985 in any working year. ' +
     'Your answer adds at most $16,985 a year to your savings. ' +
-    'At your spending, that’s $6,000 less in your savings in each working year you’re both alive, except for any difference between the two answers in income tax and Medicare’s income surcharge, the extra Medicare premium you pay when your income two years before was high. ' +
+    'At your spending, that’s $6,000 less in your savings in each working year you’re both alive. Income tax and Medicare’s income surcharge can still differ between the two answers. That surcharge is an extra Medicare premium you pay when your income two years before was high. ' +
     'In a working year with only one of you alive, that year’s costs count as $63,000 at your figure of $84,000 a year and $67,500 at your spending of $90,000 a year. ' +
-    'At your spending, that’s at most $4,500 a year less in your savings, except for any difference between the two answers in income tax and Medicare’s income surcharge.'
+    'At your spending, that’s at most $4,500 a year less in your savings. Income tax and Medicare’s income surcharge can still differ between the two answers.'
   const TYPED_GATE_NOTE = { text: TYPED_GATE_LINE, parts: { opening: TYPED_GATE_LINE, segments: [], door: null } }
   const UPDATE_DOOR = {
     heading: 'To update your $84,000 figure',
@@ -1277,13 +1277,13 @@ describe('ReEntry — the surface', () => {
   // figures each beside its own years (flip (iii)); every label "…, while you’re still working" (call (3)).
   const TM_LEAD = 'What each answer adds to your savings in each working year you’re both alive:'
   const TM_CLAUSE =
-    'You said all the money left over in a working year goes into your savings, when your first working year had $16,985 left over. ' +
+    'You said all the money left over in a working year goes into your savings. When you said it, your first working year had $16,985 left over. ' +
     'At your figure of $84,000 a year, it has $26,985 left over now. ' +
     'So each working year adds at most $16,985 of its left over to your savings, the smaller of the two.'
-  const TM_COUNTS = 'Your answer counts a working year at your own figure of $84,000 a year, below your spending of $105,000 a year.'
+  const TM_COUNTS = 'Your answer counts a working year at your own figure of $84,000 a year. That’s below your spending of $105,000 a year.'
   const TM_AFTER_CLAUSE =
-    'A working year almost always costs at least your spending of $105,000 a year, so your answer can look better than it really is. ' +
-    'At your spending, your first working year would have $5,985 left over, so the answer at that spending would add at most $5,985 in any working year. ' +
+    'A working year almost always costs at least your spending of $105,000 a year. So your answer can look better than it really is. ' +
+    'At your spending, your first working year would have $5,985 left over. So the answer at that spending would add at most $5,985 in any working year. ' +
     TM_LEAD
   const TM_RUNS: NonNullable<NoteParts['runs']> = {
     items: [
@@ -1291,28 +1291,28 @@ describe('ReEntry — the surface', () => {
         label: '2026 through 2028, while you’re still working',
         sentences: [
           'The answer at your spending would add at most $5,985 a year. Your answer adds at most $16,985 a year.',
-          'At your spending, that’s $11,000 a year less in your savings, except for any difference between the two answers in income tax and Medicare’s income surcharge, the extra Medicare premium you pay when your income two years before was high.',
+          'At your spending, that’s $11,000 a year less in your savings. Income tax and Medicare’s income surcharge can still differ between the two answers. That surcharge is an extra Medicare premium you pay when your income two years before was high.',
         ],
       },
       {
         label: '2029 through 2032, while you’re still working',
         sentences: [
-          'At your spending, each working year you’re both alive comes up $4,015 short in 2029 through 2030 and $3,652 short in 2031 through 2032, which would be taken from your savings, and the answer at that spending would add nothing.',
-          'Your figure leaves those shortfalls out of your answer, which adds at most $16,985 a year.',
-          'At your spending, that’s at most $21,000 less in your savings in 2029 through 2030 and $20,637 less in 2031 through 2032, except for any difference between the two answers in income tax and Medicare’s income surcharge.',
+          'At your spending, each working year you’re both alive comes up short. The shortfall is $4,015 in 2029 through 2030 and $3,652 in 2031 through 2032. Each shortfall would be taken from your savings, and the answer at that spending would add nothing.',
+          'Your figure leaves those shortfalls out of your answer. Your answer adds at most $16,985 a year.',
+          'At your spending, that’s at most $21,000 less in your savings in 2029 through 2030 and $20,637 less in 2031 through 2032. Income tax and Medicare’s income surcharge can still differ between the two answers.',
         ],
       },
       {
         label: '2033 through 2035, while you’re still working',
         sentences: [
           'The answer at your spending would add at most $5,985 a year. Your answer adds at most $16,985 a year.',
-          'At your spending, that’s $11,000 a year less in your savings, except for any difference between the two answers in income tax and Medicare’s income surcharge.',
+          'At your spending, that’s $11,000 a year less in your savings. Income tax and Medicare’s income surcharge can still differ between the two answers.',
         ],
       },
     ],
     closing: [
       'In a working year with only one of you alive, that year’s costs count as $63,000 at your figure of $84,000 a year and $78,750 at your spending of $105,000 a year.',
-      'At your spending, that’s at most $15,750 a year less in your savings, except for any difference between the two answers in income tax and Medicare’s income surcharge.',
+      'At your spending, that’s at most $15,750 a year less in your savings. Income tax and Medicare’s income surcharge can still differ between the two answers.',
     ],
   }
   /** TM's line, with the moved clause after its counts sentence where it carries it, else without. */
@@ -1323,7 +1323,7 @@ describe('ReEntry — the surface', () => {
     runs: TM_RUNS,
   })
   /** The moved left over's own note on TM, the figure it rests on named (the walk-6 round review's L3-3). */
-  const TM_MOVED_NOTE = `${copy.stalenessLeftOverNote} You said all of it goes into your savings when it was $16,985. At your figure of $84,000 a year, it’s $26,985 now, so each working year adds at most $16,985 of its left over to your savings, the smaller of the two. ${copy.stalenessLeftOverGateDoor}`
+  const TM_MOVED_NOTE = `${copy.stalenessLeftOverNote} You said all of it goes into your savings when it was $16,985. At your figure of $84,000 a year, it’s $26,985 now. So each working year adds at most $16,985 of its left over to your savings, the smaller of the two. ${copy.stalenessLeftOverGateDoor}`
 
   // THE MOVED FACT'S HOST (the walk-9 form council `wf_9f28e691-1dc`, call (1a)), decided once in `composeReentry` as an
   // exhaustive Record over `rulesLine | typedBelowLine | ownNote`, pinned on all three arms with real drafts — TM, the moved
@@ -1383,7 +1383,7 @@ describe('ReEntry — the surface', () => {
     const view = typedBelowView(d)
     expect(view.leftOverClauseHost).toBe(false)
     expect(view.noteLines).toEqual([
-      `${copy.stalenessLeftOverNote} You said all of it goes into your savings when it was $16,985. It’s $27,537 now, so each working year adds at most $16,985 of its left over to your savings, the smaller of the two. ${copy.stalenessLeftOverGateDoor}`,
+      `${copy.stalenessLeftOverNote} You said all of it goes into your savings when it was $16,985. It’s $27,537 now. So each working year adds at most $16,985 of its left over to your savings, the smaller of the two. ${copy.stalenessLeftOverGateDoor}`,
     ])
     expect(view.door, 'no W door: a yes that is fresh').toBeNull()
   })

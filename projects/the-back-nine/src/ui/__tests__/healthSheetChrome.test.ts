@@ -402,7 +402,7 @@ describe('composeHealthSheet', () => {
     expect(linesOf([anchor, later(5, 0, 622_545), later(7, 16_949), later(9, 3_100), later(12, 3_100)])).toEqual([room, slots.irmaaStepCrossedLater(2030, { formatted: '622,500', entered: false }, 2032, '16,900', 2)])
     // The income row missing from the readout: the year is named without a figure.
     expect(linesOf([anchor, later(7, 16_949)])).toEqual([room, slots.irmaaStepCrossedLater(2030, null, 2032, '16,900', 0)])
-    expect(slots.irmaaStepCrossedLater(2030, { formatted: '622,500', entered: false }, 2032, '16,900', 1)).toContain(', and 1 later year carries one too.')
+    expect(slots.irmaaStepCrossedLater(2030, { formatted: '622,500', entered: false }, 2032, '16,900', 1)).toContain('. One later year carries one too.')
     // None later: the room stands alone, as before.
     expect(linesOf([anchor, later(2, 0), later(8, 49)])).toEqual([room])
   })
@@ -549,7 +549,7 @@ describe('the two-figure premium card — the era-loud frame (council 2026-09-13
   })
 
   it('the on-ramp span reads "for about a year" (run) at one year and a count word above it; ten and up stay digits; the unit "a year" rides every figure', () => {
-    expect(slots.irmaaStepOnRampSpan(1, '2,700', 4, 2030)).toContain('and for about a year, only one of you')
+    expect(slots.irmaaStepOnRampSpan(1, '2,700', 4, 2030)).toContain('for about a year, only one of you')
     expect(slots.irmaaStepOnRampSpan(1, '2,700', 4, 2030)).toContain('run about ~$2,700 a year')
     expect(slots.irmaaStepOnRampSpan(3, '2,700', 4, 2030)).toContain('for about three years')
     expect(slots.irmaaStepOnRampSpan(25, '2,700', 4, 2030)).toContain('for about 25 years')
@@ -557,18 +557,18 @@ describe('the two-figure premium card — the era-loud frame (council 2026-09-13
   })
 
   it('both eras are DATED from the wire (the Caddie read 2026-09-14) AND paired with their CALENDAR year (Briggsy’s eye 2026-09-24, "years out — from what?"): "about N years from now, around YYYY"; "starting now" at an anchor of zero; "a year from now" at one, never "one years"; a distance ≤ 0 keeps the year alone', () => {
-    expect(slots.irmaaStepEraStart('8,100', 25, 2051)).toMatch(/^About 25 years from now, around 2051, while you’re both on Medicare/)
+    expect(slots.irmaaStepEraStart('8,100', 25, 2051)).toMatch(/^About 25 years from now, around 2051, you’re both on Medicare/)
     expect(slots.irmaaStepEraStart('5,800', 6, 2032)).toMatch(/^About six years from now, around 2032, /)
     expect(slots.irmaaStepEraStart('5,800', 1, 2027)).toMatch(/^About a year from now, around 2027, /)
-    expect(slots.irmaaStepEraStart('5,800', 0, 2026), 'an aged vault whose era has arrived keeps the year alone').toMatch(/^Around 2026, while you’re both on Medicare/)
-    expect(slots.irmaaStepOnRampSpan(21, '2,700', 4, 2030)).toMatch(/^Before that, starting about four years from now, around 2030, and for about 21 years, only one of you is on Medicare/)
-    expect(slots.irmaaStepOnRampSpan(6, '2,700', 0, 2026)).toMatch(/^Before that, starting now and for about six years, /)
-    expect(slots.irmaaStepOnRampSpan(2, '2,700', 1, 2027)).toMatch(/^Before that, starting about a year from now, around 2027, and for about two years, /)
+    expect(slots.irmaaStepEraStart('5,800', 0, 2026), 'an aged vault whose era has arrived keeps the year alone').toMatch(/^Around 2026, you’re both on Medicare/)
+    expect(slots.irmaaStepOnRampSpan(21, '2,700', 4, 2030)).toMatch(/^Before that, for about 21 years, only one of you is on Medicare\. Those years start about four years from now, around 2030\. /)
+    expect(slots.irmaaStepOnRampSpan(6, '2,700', 0, 2026)).toMatch(/^Before that, for about six years, only one of you is on Medicare\. Those years start now\. /)
+    expect(slots.irmaaStepOnRampSpan(2, '2,700', 1, 2027)).toMatch(/^Before that, for about two years, only one of you is on Medicare\. Those years start about a year from now, around 2027\. /)
     // The composer feeds the wire's own rows: on the healthnc fixture the era is row 7, the anchor row 5 — spoken as
     // sim-years 6 / 4 (row k = the END of sim-year k−1, the C4 clock the step card dates by) with 2032 / 2030.
     const f = factOf(composeHealthSheet(healthncReadout(), draft({ ages: [61, 59] }), FRESH, undefined), 'medicare')!
     expect(f.lines[1]).toMatch(/^About six years from now, around 2032, /)
-    expect(f.lines[2]).toMatch(/^Before that, starting about four years from now, around 2030, and for about two years, /)
+    expect(f.lines[2]).toMatch(/^Before that, for about two years, only one of you is on Medicare\. Those years start about four years from now, around 2030\. /)
   })
 
   it('the each-of-you arm carries BOTH counts and its hero wears its unit (the Caddie read 2026-09-14): one enrolled at the bill → "+~$1,600 a year each" over a sentence that ALSO quotes the two-of-you figure under the era; the two-of-you arm is byte-untouched', () => {
@@ -763,7 +763,7 @@ describe('the two-figure premium card — the era-loud frame (council 2026-09-13
       copy.irmaaStepTrendNoteOne,
       slots.irmaaStepExtrasAddOne('5,900'),
     ])
-    expect(ss.lines[1]).toMatch(/^About three years from now, around 2029, while you’re both on Medicare, .* start at about ~\$5,200 a year/)
+    expect(ss.lines[1]).toMatch(/^About three years from now, around 2029, you’re both on Medicare\. .* start at about ~\$5,200 a year/)
     expect(ss.lines).not.toContain(slots.irmaaStepNowBase('5,200'))
     // The plan clock (2026-09-24): an aged vault counts from TODAY — two years in, the same row is a year out;
     // four years in, the first bill has arrived and the year stands alone. The calendar year never moves.
@@ -771,7 +771,7 @@ describe('the two-figure premium card — the era-loud frame (council 2026-09-13
       slots.irmaaStepEraStart('5,200', 1, 2029),
     )
     expect(factOf(composeHealthSheet(sameYear, draft({ ages: [62, 62] }), FRESH, undefined, 4), 'medicare')!.lines[1]).toMatch(
-      /^Around 2029, while you’re both on Medicare/,
+      /^Around 2029, you’re both on Medicare/,
     )
     // The WORDS, not only the slot: the singular presupposition is why these strings exist ("Neither figure"
     // presupposed a second figure the reader could not find — review 2026-09-13 late). Both slots are the
@@ -789,7 +789,7 @@ describe('the two-figure premium card — the era-loud frame (council 2026-09-13
       'Neither figure counts what you’d pay for drug and supplement plans — the lines below give the amount for each of you.',
     )
     expect(slots.irmaaStepExtrasAddOne('5,900')).toBe(
-      'That figure doesn’t count what you’d pay for drug and supplement plans, which the lines below add at about ~$5,900 a year.',
+      'That figure doesn’t count what you’d pay for drug and supplement plans. The lines below add those, at about ~$5,900 a year.',
     )
     // A surcharged anchor quotes its split on the single-year surcharge line (the no-era arm's own form),
     // the carve-out after it — and NO trend clause: a look-back surcharge can make the first year the era's
@@ -887,12 +887,12 @@ describe('the two-figure premium card — the era-loud frame (council 2026-09-13
     expect(two.lines[1]).toBe(slots.irmaaStepEraStart('5,800', 4, 2032))
     expect(two.lines[1]).toMatch(/^About four years from now, around 2032, /)
     expect(two.lines[2]).toBe(slots.irmaaStepOnRampSpan(2, '2,700', 2, 2030))
-    expect(two.lines[2]).toMatch(/^Before that, starting about two years from now, around 2030, and for about two years, /)
+    expect(two.lines[2]).toMatch(/^Before that, for about two years, only one of you is on Medicare\. Those years start about two years from now, around 2030\. /)
     const six = factOf(composeHealthSheet(healthncReadout(), draft({ ages: [61, 59] }), FRESH, undefined, 6), 'medicare')!
     expect(six.lines[1]).toBe(slots.irmaaStepEraStart('5,800', 0, 2032))
-    expect(six.lines[1]).toMatch(/^Around 2032, while you’re both on Medicare/)
+    expect(six.lines[1]).toMatch(/^Around 2032, you’re both on Medicare/)
     expect(six.lines[2]).toBe(slots.irmaaStepOnRampSpan(2, '2,700', -2, 2030))
-    expect(six.lines[2]).toMatch(/^Before that, starting now and for about two years, /)
+    expect(six.lines[2]).toMatch(/^Before that, for about two years, only one of you is on Medicare\. Those years start now\. /)
   })
 
   it('the step card’s year counts from TODAY too (the register’s Tier 0 *The Medicare step card dates its years on the plan clock…*): reopened two years in, 2028 is still ahead, unmoved; three years in, the card prints 2029’s income and the 2031 bill it meets, never a year already lived', () => {
@@ -1324,7 +1324,7 @@ describe('the conversion tile past the line (M1)', () => {
       lines: [slots.shadowRateBlockNone('20,000', 'in 2026', false, '3,000', '3,000', null, undefined, true)],
     })
     expect(v?.lines).toEqual([
-      `${INTRO} Your plan converts ~$20,000 in 2026, and in the middle future, that year is past the line even without its conversion, so there’s no discount left to lose. So that conversion could cost about ~$3,000 in 2026: about ~$3,000 more income tax.`,
+      `${INTRO} Your plan converts ~$20,000 in 2026. In the middle future, that year is past the line even without its conversion. So there’s no discount left to lose. So that conversion could cost about ~$3,000 in 2026. That’s about ~$3,000 more income tax.`,
     ])
     expect(tile(past({ conversionP50: 0 }), { kind: 'none' })).toEqual(taxOnly)
   })
@@ -1495,7 +1495,7 @@ describe('the conversion tile past the line (M1)', () => {
     expect(v).toEqual(block('15,000', '60,000', slots.shadowRateBlockNone('60,000', 'from 2026 to 2029', true, '15,000', '9,600', '5,400')))
     // The words as a reader meets them (a slot-built expectation cannot catch a reworded slot).
     expect(v?.lines).toEqual([
-      `${INTRO} Your plan converts ~$60,000 from 2026 to 2029, and year by year, in the middle future, none of those conversions takes its year past the line. So those conversions could cost about ~$15,000 from 2026 to 2029: about ~$9,600 more income tax and about ~$5,400 of lost discount.`,
+      `${INTRO} Your plan converts ~$60,000 from 2026 to 2029. In the middle future, none of those conversions takes its year past the line. So those conversions could cost about ~$15,000 from 2026 to 2029. That’s about ~$9,600 more income tax and about ~$5,400 of lost discount.`,
     ])
     expect(v?.lines.join(' ')).not.toMatch(/no discount left to lose|is what takes|are what take/)
   })
@@ -1517,7 +1517,7 @@ describe('the conversion tile past the line (M1)', () => {
     const v = tile(one, { kind: 'ready', readout: { byYear: spikeWithout().byYear.slice(0, 2) } })
     expect(v).toEqual(block('4,200', '15,000', slots.shadowRateBlockNone('15,000', 'in 2027', false, '4,200', '2,400', '1,800')))
     expect(v?.lines).toEqual([
-      `${INTRO} Your plan converts ~$15,000 in 2027, and in the middle future, that conversion doesn’t take the year past the line. So that conversion could cost about ~$4,200 in 2027: about ~$2,400 more income tax and about ~$1,800 of lost discount.`,
+      `${INTRO} Your plan converts ~$15,000 in 2027. In the middle future, that conversion doesn’t take the year past the line. So that conversion could cost about ~$4,200 in 2027. That’s about ~$2,400 more income tax and about ~$1,800 of lost discount.`,
     ])
   })
 
@@ -1558,7 +1558,7 @@ describe('the conversion tile past the line (M1)', () => {
     const v = tile(w, { kind: 'ready', readout: wo })
     expect(v).toEqual(block('9,900', '45,000', slots.shadowRateBlockNone('45,000', 'from 2027 to 2029', true, '9,900', '9,900', null, undefined, true)))
     expect(v?.lines).toEqual([
-      `${INTRO} Your plan converts ~$45,000 from 2027 to 2029, and year by year, in the middle future, those years are past the line even without their conversions, so there’s no discount left to lose. So those conversions could cost about ~$9,900 from 2027 to 2029: about ~$9,900 more income tax.`,
+      `${INTRO} Your plan converts ~$45,000 from 2027 to 2029. In the middle future, those years are past the line even without their conversions. So there’s no discount left to lose. So those conversions could cost about ~$9,900 from 2027 to 2029. That’s about ~$9,900 more income tax.`,
     ])
     // Past the line in every future both ways (10 of 10 with and without): no odds line.
     expect(v?.lines, 'no odds line').toHaveLength(1)
@@ -1569,7 +1569,7 @@ describe('the conversion tile past the line (M1)', () => {
     for (const share of [0.95, 0.98]) {
       const nearly = pastAnyway(1, share)
       expect(tile(nearly.w, { kind: 'ready', readout: nearly.wo })?.lines, `${share} without is not every future`).toEqual([
-        `${INTRO} Your plan converts ~$45,000 from 2027 to 2029, and year by year, in the middle future, none of those conversions takes its year past the line. So those conversions could cost about ~$9,900 from 2027 to 2029: about ~$9,900 more income tax.`,
+        `${INTRO} Your plan converts ~$45,000 from 2027 to 2029. In the middle future, none of those conversions takes its year past the line. So those conversions could cost about ~$9,900 from 2027 to 2029. That’s about ~$9,900 more income tax.`,
       ])
     }
     // Round 2 pinned these words, with no odds line, at 6 of 10 futures past the line WITH the conversions and 10 of 10
@@ -1598,8 +1598,8 @@ describe('the conversion tile past the line (M1)', () => {
     // The words as a reader meets them (a slot-built expectation cannot catch a reworded slot).
     const half = pastAnyway(1, 0.5)
     expect(tile(half.w, { kind: 'ready', readout: half.wo })?.lines).toEqual([
-      `${INTRO} Your plan converts ~$45,000 from 2027 to 2029, and year by year, in the middle future, none of those conversions takes its year past the line. So those conversions could cost about ~$9,900 from 2027 to 2029: about ~$9,900 more income tax.`,
-      'That’s the middle future, year by year. The counts under the chart show how often each year’s income tips past the line; in a future where a year does, its conversion can cost much more.',
+      `${INTRO} Your plan converts ~$45,000 from 2027 to 2029. In the middle future, none of those conversions takes its year past the line. So those conversions could cost about ~$9,900 from 2027 to 2029. That’s about ~$9,900 more income tax.`,
+      'That’s the middle future, year by year. The counts under the chart show how often each year’s income tips past the line. In a future where a year does, its conversion can cost much more.',
     ])
     // One year of the three short of every future (2028 at 6 of 10 without): the past-anyway words need every year.
     const oneShort = pastAnyway(1, (t) => (t === 2 ? 0.6 : 1))
@@ -1612,8 +1612,8 @@ describe('the conversion tile past the line (M1)', () => {
       block('3,000', '20,000', slots.shadowRateBlockNone('20,000', 'in 2026', false, '3,000', '3,000', null), slots.healthConversionNoneOdds(false)),
     )
     expect(single?.lines).toEqual([
-      `${INTRO} Your plan converts ~$20,000 in 2026, and in the middle future, that conversion doesn’t take the year past the line. So that conversion could cost about ~$3,000 in 2026: about ~$3,000 more income tax.`,
-      'That’s the middle future. The counts under the chart show how often that year’s income tips past the line; in a future where it does, the conversion can cost much more.',
+      `${INTRO} Your plan converts ~$20,000 in 2026. In the middle future, that conversion doesn’t take the year past the line. So that conversion could cost about ~$3,000 in 2026. That’s about ~$3,000 more income tax.`,
+      'That’s the middle future. The counts under the chart show how often that year’s income tips past the line. In a future where it does, the conversion can cost much more.',
     ])
   })
 
@@ -1630,7 +1630,7 @@ describe('the conversion tile past the line (M1)', () => {
     const one = tile(billedOn(past(), { 3: 2_400 }, 3), { kind: 'ready', readout: billedOn(without(), {}, 3) })
     expect(one).toEqual(block('15,700', '20,000', slots.shadowRateBlock('20,000', 2026, '15,700', '3,000', '10,300', s('2,400', 'in 2028'))))
     expect(one?.lines).toEqual([
-      `${INTRO} Your plan’s ~$20,000 conversion in 2026 is what takes that year past the line; without it, the year would stay under. So that conversion could cost about ~$15,700 all told: in 2026, about ~$3,000 more income tax and the year’s whole discount, about ~$10,300; and about ~$2,400 more in Medicare’s income surcharge, billed in 2028.`,
+      `${INTRO} Your plan’s ~$20,000 conversion in 2026 is what takes that year past the line. Without it, the year would stay under. So that conversion could cost about ~$15,700 all told: in 2026, about ~$3,000 more income tax and the year’s whole discount, about ~$10,300; and about ~$2,400 more in Medicare’s income surcharge, billed in 2028.`,
     ])
     // Four years crossing, billed 2028 to 2031 (the last conversion year + the look-back): 12,000 + 44,200 + 2,400 = 58,600.
     const bills = { 3: 600, 4: 600, 5: 600, 6: 600 }
@@ -1639,7 +1639,7 @@ describe('the conversion tile past the line (M1)', () => {
       block('58,600', '80,000', slots.shadowRateBlockYears('80,000', 'from 2026 to 2029', '58,600', '12,000', '44,200', 2026, '13,300', s('2,400', 'from 2028 to 2031'))),
     )
     expect(four?.lines).toEqual([
-      `${INTRO} Your plan converts ~$80,000 from 2026 to 2029, and year by year, in the middle future, each year’s conversion is what takes that year past the line; without them, those years would stay under. So those conversions could cost about ~$58,600 all told: from 2026 to 2029, about ~$12,000 more income tax and about ~$44,200 of lost discount; and about ~$2,400 more in Medicare’s income surcharge, billed from 2028 to 2031. In 2026 alone, the conversion could cost about ~$13,300, tax and lost discount together.`,
+      `${INTRO} Your plan converts ~$80,000 from 2026 to 2029. In the middle future, each year’s conversion is what takes that year past the line. Without them, those years would stay under. So those conversions could cost about ~$58,600 all told: from 2026 to 2029, about ~$12,000 more income tax and about ~$44,200 of lost discount; and about ~$2,400 more in Medicare’s income surcharge, billed from 2028 to 2031. In 2026 alone, the conversion could cost about ~$13,300, tax and lost discount together.`,
     ])
     // Some years crossing (2029 under): 12,000 + 33,400 + 2,400 = 47,800.
     expect(tile(billedOn(fourWith((t) => (t === 3 ? under : {})), bills, 6), { kind: 'ready', readout: billedOn(fourWithout(), {}, 6) })).toEqual(
@@ -1655,14 +1655,14 @@ describe('the conversion tile past the line (M1)', () => {
     const v = tile(billedOn(spikeWith(), { 3: 1_200, 4: 1_200 }, 6), { kind: 'ready', readout: billedOn(spikeWithout(), {}, 6) })
     expect(v).toEqual(block('17,400', '60,000', slots.shadowRateBlockNone('60,000', 'from 2026 to 2029', true, '17,400', '9,600', '5,400', s('2,400', 'in 2028 and 2029'))))
     expect(v?.lines).toEqual([
-      `${INTRO} Your plan converts ~$60,000 from 2026 to 2029, and year by year, in the middle future, none of those conversions takes its year past the line. So those conversions could cost about ~$17,400 all told: from 2026 to 2029, about ~$9,600 more income tax and about ~$5,400 of lost discount; and about ~$2,400 more in Medicare’s income surcharge, billed in 2028 and 2029.`,
+      `${INTRO} Your plan converts ~$60,000 from 2026 to 2029. In the middle future, none of those conversions takes its year past the line. So those conversions could cost about ~$17,400 all told: from 2026 to 2029, about ~$9,600 more income tax and about ~$5,400 of lost discount; and about ~$2,400 more in Medicare’s income surcharge, billed in 2028 and 2029.`,
     ])
     // Every year past without its conversion, a surcharge billed in 2029: the past-anyway words, the discount part left out.
     const { w, wo } = pastAnyway()
     const p = tile(billedOn(w, { 4: 1_500 }, 6), { kind: 'ready', readout: billedOn(wo, {}, 6) })
     expect(p).toEqual(block('11,400', '45,000', slots.shadowRateBlockNone('45,000', 'from 2027 to 2029', true, '11,400', '9,900', null, s('1,500', 'in 2029'), true)))
     expect(p?.lines).toEqual([
-      `${INTRO} Your plan converts ~$45,000 from 2027 to 2029, and year by year, in the middle future, those years are past the line even without their conversions, so there’s no discount left to lose. So those conversions could cost about ~$11,400 all told: from 2027 to 2029, about ~$9,900 more income tax; and about ~$1,500 more in Medicare’s income surcharge, billed in 2029.`,
+      `${INTRO} Your plan converts ~$45,000 from 2027 to 2029. In the middle future, those years are past the line even without their conversions. So there’s no discount left to lose. So those conversions could cost about ~$11,400 all told: from 2027 to 2029, about ~$9,900 more income tax; and about ~$1,500 more in Medicare’s income surcharge, billed in 2029.`,
     ])
   })
 
@@ -1680,12 +1680,12 @@ describe('the conversion tile past the line (M1)', () => {
     const v = tile(shaky, { kind: 'ready', readout: spikeWithout() })
     expect(v).toEqual(block('15,000', '60,000', slots.shadowRateBlockNone('60,000', 'from 2026 to 2029', true, '15,000', '9,600', '5,400'), slots.healthConversionNoneOdds(true)))
     expect(v?.lines[1]).toBe(
-      'That’s the middle future, year by year. The counts under the chart show how often each year’s income tips past the line; in a future where a year does, its conversion can cost much more.',
+      'That’s the middle future, year by year. The counts under the chart show how often each year’s income tips past the line. In a future where a year does, its conversion can cost much more.',
     )
     // One conversion year (2027, from 2026's anchor past the line with none): the one-year words.
     const one: HealthReadout = { byYear: spikeWith(0, (t) => (t > 0 ? { overCliffFraction: 0.4 } : {})).byYear.slice(0, 2) }
     expect(tile(one, { kind: 'ready', readout: { byYear: spikeWithout().byYear.slice(0, 2) } })?.lines[1]).toBe(
-      'That’s the middle future. The counts under the chart show how often that year’s income tips past the line; in a future where it does, the conversion can cost much more.',
+      'That’s the middle future. The counts under the chart show how often that year’s income tips past the line. In a future where it does, the conversion can cost much more.',
     )
     // At 0 of 10 (the fixtures above) and at 10 of 10, no line.
     expect(tile(spikeWith(), { kind: 'ready', readout: spikeWithout() })?.lines, '0 of 10').toHaveLength(1)
@@ -1701,13 +1701,13 @@ describe('the conversion tile past the line (M1)', () => {
     )
     // The words the slots spoke before the surcharge, as literals (a slot-built expectation cannot see a reworded slot).
     expect(slots.shadowRateBlock('20,000', 2026, '13,300', '3,000', '10,300')).toBe(
-      `${INTRO} Your plan’s ~$20,000 conversion in 2026 is what takes that year past the line; without it, the year would stay under. So that conversion could cost about ~$13,300 in 2026: about ~$3,000 more income tax, and the year’s whole discount, about ~$10,300.`,
+      `${INTRO} Your plan’s ~$20,000 conversion in 2026 is what takes that year past the line. Without it, the year would stay under. So that conversion could cost about ~$13,300 in 2026. That’s about ~$3,000 more income tax, and the year’s whole discount, about ~$10,300.`,
     )
     expect(slots.shadowRateBlockYears('80,000', 'from 2026 to 2029', '54,900', '11,200', '43,700', 2026, '13,300')).toBe(
-      `${INTRO} Your plan converts ~$80,000 from 2026 to 2029, and year by year, in the middle future, each year’s conversion is what takes that year past the line; without them, those years would stay under. So those conversions could cost about ~$54,900 from 2026 to 2029: about ~$11,200 more income tax and about ~$43,700 of lost discount. In 2026 alone, the conversion could cost about ~$13,300, tax and lost discount together.`,
+      `${INTRO} Your plan converts ~$80,000 from 2026 to 2029. In the middle future, each year’s conversion is what takes that year past the line. Without them, those years would stay under. So those conversions could cost about ~$54,900 from 2026 to 2029. That’s about ~$11,200 more income tax and about ~$43,700 of lost discount. In 2026 alone, the conversion could cost about ~$13,300, tax and lost discount together.`,
     )
     expect(slots.shadowRateBlockYearsSome('60,000', 'from 2026 to 2028', '2028', true, '29,100', '12,700', '16,400')).toBe(
-      `${INTRO} Your plan converts ~$60,000 from 2026 to 2028, and year by year, in the middle future, its conversion in 2028 is what takes that year past the line; without it, that year would stay under. So those conversions could cost about ~$29,100 from 2026 to 2028: about ~$12,700 more income tax and about ~$16,400 of lost discount.`,
+      `${INTRO} Your plan converts ~$60,000 from 2026 to 2028. In the middle future, its conversion in 2028 is what takes that year past the line. Without it, that year would stay under. So those conversions could cost about ~$29,100 from 2026 to 2028. That’s about ~$12,700 more income tax and about ~$16,400 of lost discount.`,
     )
   })
 
@@ -1903,7 +1903,7 @@ describe('the mixed years: the marketplace limit, not the Medicare step, is the 
     const step = factOf(view, 'step')!.lines[0]!
     expect(step).toBe(slots.irmaaStepNextDiscountShrinks(2028, '232,900', '1,600', '3,300', false, 2030))
     expect(step).not.toContain('under it')
-    expect(step).toMatch(/^In 2028 your household still buys marketplace cover in most futures, and under the bigger discount’s rules, a what-if and not current law, more income that year means a smaller discount: .* Medicare’s premium bill in 2030 looks back to 2028’s income\. The next Medicare step/)
+    expect(step).toMatch(/^In 2028 your household still buys marketplace cover in most futures\. Under the bigger discount’s rules, a what-if and not current law, more income that year means a smaller discount\. .* Medicare’s premium bill in 2030 looks back to 2028’s income\. The next Medicare step/)
     // 2028 priced on the marketplace in fewer than half the futures: no marketplace year, so the room prints, and the guard
     // follows it in the same pair of sentences (a room is income, not an amount to convert).
     const off = factOf(sheet(mixedRows({ 3: { acaPricedFraction: 0.4 } }), true), 'step')!.lines[0]!

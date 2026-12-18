@@ -215,7 +215,7 @@ describe('still working: the date lead, the element under it, and speech', () =>
 
   it('the style’s date at the window’s last year says no later year confirms it; no other state does', () => {
     for (const [key, f] of Object.entries(WORKING)) {
-      expect(ruled(f, SNAPSHOT).edge, f.name).toBe(key === 'onlyWithEdge' || key === 'onlyWithEarlier' ? 'This is as far out as the window reaches — it sits at the edge of what the math can confirm.' : null)
+      expect(ruled(f, SNAPSHOT).edge, f.name).toBe(key === 'onlyWithEdge' || key === 'onlyWithEarlier' ? 'This is as far out as the window reaches, at the edge of what the math can confirm.' : null)
     }
   })
 })

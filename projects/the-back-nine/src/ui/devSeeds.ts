@@ -2120,8 +2120,8 @@ const dateSavedTypedCrownedWitness: ScenarioDraft = {
  * through 2032 comes up short at the $105,000 quote, year 0 among them; in 2029–2032 the typed answer's recorded
  * Medicare income sits under the first joint line and the quote's over it, so Sam, on Medicare from 2031, pays the first
  * income surcharge at the quote alone in 2031–2034: the household whose comparisons leave out a real surcharge
- * difference (the rider's "except for any difference between the two answers in income tax and Medicare’s income
- * surcharge", walk 9's flip (i)). Built here, never by importing the test witness (that file imports `DEV_SEEDS`); `devSeeds.test.ts` pins
+ * difference (the rider's "Income tax and Medicare’s income surcharge can still differ between
+ * the two answers"). Built here, never by importing the test witness (that file imports `DEV_SEEDS`); `devSeeds.test.ts` pins
  * it equal to `TM_NEAR_IRMAA_LINE`.
  */
 const dateSavedTypedNearLineWitness: ScenarioDraft = {

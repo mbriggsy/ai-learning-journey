@@ -1477,7 +1477,7 @@ describe('U11’s part B: the rule charts', () => {
         expect(v.kind, s.style).toBe('words')
         // Alex is 68 in 2026 and lives to 91: the plan runs to 2049 (2026 + 23).
         expect(v.kind === 'words' && v.words, s.style).toBe(
-          `In the steady market, with ${s.style === 'guardrails' ? 'Guardrails' : 'Floor and Ceiling'}, the money runs out in ${year(0)} on your plan, and the years shown stop there; the plan runs to Alex’s age 91, in 2049. With the spending you entered, this future would have used up your savings in the same year, ${year(0)}.`,
+          `In the steady market, with ${s.style === 'guardrails' ? 'Guardrails' : 'Floor and Ceiling'}, the money runs out in ${year(0)} on your plan. The years shown stop there. The plan runs to Alex’s age 91, in 2049. With the spending you entered, this future would have used up your savings in the same year, ${year(0)}.`,
         )
       }
     })
@@ -1832,7 +1832,7 @@ describe('a lost future’s key figure goes on past the rule’s run-out, and th
     expect(fc.metrics.some((m) => m.startsWith(`In the steady market, with Floor and Ceiling, the money runs out in ${year(1)}, at `) && m.includes(': that year is hatched. From then on the chart shows what each year paid for living, and the two limits end there; '))).toBe(true)
     // The plain charts' slot, byte for byte as before.
     expect(slots.rdShortRanOut(2047, 'Sam’s age 86', true, { ages: 'Sam’s age 91', year: 2052 })).toBe(
-      'In the steady market the money runs out in 2047, at Sam’s age 86: that year is drawn hatched, with no figure, and the chart ends there, though the plan runs to Sam’s age 91, in 2052.',
+      'In the steady market the money runs out in 2047, at Sam’s age 86. That year is drawn hatched, with no figure, and the chart ends there. The plan runs to Sam’s age 91, in 2052.',
     )
   })
 

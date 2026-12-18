@@ -315,14 +315,13 @@ describe('the W question — the quote, the gate and "yes" (KTD3, KTD5)', () => 
     for (const named of [
       'what you spend',
       'health premiums',
-      'taken from pay',
-      'buys on their own',
-      'someone still working',
+      'from pay',
+      'a worker’s own plan',
       'anyone not on Medicare yet',
       'city wage tax or earned-income tax',
       'state disability or family-leave',
-      'Medicare premiums of anyone on Medicare who is still working',
-      'only once they stop working',
+      'Medicare premiums for anyone still working',
+      'only once that person stops',
     ]) {
       expect(counted, named).toContain(named)
     }
@@ -907,7 +906,7 @@ describe('the W question — Keep’s condition, and a typed figure below today�
 
   it('the calm note shows under a typed $84,000 below `datesavedrisen`’s $90,000 spending and nowhere for a figure at it; the fork asks about $90,000', () => {
     const NOTE =
-      'Your $84,000 a year is below your spending figure of $90,000 a year. A working year almost always costs at least what you spend, so this answer can look better than it really is.'
+      'Your $84,000 a year is below your spending figure of $90,000 a year. A working year almost always costs at least what you spend. So this answer can look better than it really is.'
     const yes = DEV_SEEDS.datesavedrisen.workingYearCost
     if (yes?.kind !== 'confirmed') throw new Error('[test setup] datesavedrisen holds a yes')
     const typed = (amountReal: number): ScenarioDraft => ({
@@ -1225,8 +1224,8 @@ describe('the left-over question (build 2’s U7; R5, R6, KTD8)', () => {
  *  note, so the seat opens on the bare lean and names the answer "Your" (`TYPED_BELOW_NOUN`); the walk's step opened on
  *  the counts sentence. The figures are the walk's hand derivation, unchanged. */
 describe('the left-over question — a typed figure below the spending (the rebuild’s KTD6)', () => {
-  const RIDER = 'except for any difference between the two answers in income tax and Medicare’s income surcharge'
-  const GLOSS = ', the extra Medicare premium you pay when your income two years before was high'
+  const RIDER = 'Income tax and Medicare’s income surcharge can still differ between the two answers.'
+  const GLOSS = ' That surcharge is an extra Medicare premium you pay when your income two years before was high.'
 
   it('on `datesavedtypedmoved` unanswered ($84,000 typed under $105,000): "All of it" draws the lean, the cap sentence, the lead, the runs and the survivor part as a block BELOW the group, in that reading order; "Spent" takes it away; the text above stays put', () => {
     const { model } = openAll(withLeftOver(DEV_SEEDS.datesavedtypedmoved, undefined))
@@ -1243,31 +1242,31 @@ describe('the left-over question — a typed figure below the spending (the rebu
     // Year 0 at $105,000 leaves $5,985 (the cap); 2029–2032 split at 2031 (the quote's shortfall $4,015 then $3,652, the
     // credit $16,985 then $17,348); the survivor part at 0.75: $63,000 and $78,750, X $15,750.
     expect(block!.querySelector(':scope > p.note-parts__opening')?.textContent).toBe(
-      'A working year almost always costs at least your spending of $105,000 a year. At your spending, your first working year would have $5,985 left over, so the answer at that spending would add at most $5,985 in any working year. What each answer adds to your savings in each working year you’re both alive:',
+      'A working year almost always costs at least your spending of $105,000 a year. At your spending, your first working year would have $5,985 left over. So the answer at that spending would add at most $5,985 in any working year. What each answer adds to your savings in each working year you’re both alive:',
     )
     const credit = (gloss: string): readonly string[] => [
       'The answer at your spending would add at most $5,985 a year. Your answer adds at most $26,985 a year.',
-      `At your spending, that’s $21,000 a year less in your savings, ${RIDER}${gloss}.`,
+      `At your spending, that’s $21,000 a year less in your savings. ${RIDER}${gloss}`,
     ]
     expect([...block!.querySelectorAll(':scope > ol.note-parts__runs > li.note-parts__run')].map((li) => [...li.children].map((p) => p.textContent))).toEqual([
       ['2026 through 2028, while you’re still working', ...credit(GLOSS)],
       [
         '2029 through 2030, while you’re still working',
-        'At your spending, each working year you’re both alive comes up $4,015 short, which would be taken from your savings, and the answer at that spending would add nothing.',
-        'Your figure of $84,000 a year leaves those shortfalls out of your answer, which adds at most $16,985 a year, all that’s left over at your figure in those years.',
-        `At your spending, that’s at most $21,000 a year less in your savings, ${RIDER}.`,
+        'At your spending, each working year you’re both alive comes up $4,015 short. Each shortfall would be taken from your savings, and the answer at that spending would add nothing.',
+        'Your figure of $84,000 a year leaves those shortfalls out of your answer. Your answer adds at most $16,985 a year, all that’s left over at your figure in those years.',
+        `At your spending, that’s at most $21,000 a year less in your savings. ${RIDER}`,
       ],
       [
         '2031 through 2032, while you’re still working',
-        'At your spending, each working year you’re both alive comes up $3,652 short, which would be taken from your savings, and the answer at that spending would add nothing.',
-        'Your figure leaves those shortfalls out of your answer, which adds at most $17,348 a year, all that’s left over at your figure in those years.',
-        `At your spending, that’s at most $21,000 a year less in your savings, ${RIDER}.`,
+        'At your spending, each working year you’re both alive comes up $3,652 short. Each shortfall would be taken from your savings, and the answer at that spending would add nothing.',
+        'Your figure leaves those shortfalls out of your answer. Your answer adds at most $17,348 a year, all that’s left over at your figure in those years.',
+        `At your spending, that’s at most $21,000 a year less in your savings. ${RIDER}`,
       ],
       ['2033 through 2035, while you’re still working', ...credit('')],
     ])
     expect(block!.querySelector(':scope > p.note-parts__closing')?.textContent).toBe(
       'In a working year with only one of you alive, that year’s costs count as $63,000 at your figure of $84,000 a year and $78,750 at your spending of $105,000 a year. ' +
-        `At your spending, that’s at most $15,750 a year less in your savings, ${RIDER}.`,
+        `At your spending, that’s at most $15,750 a year less in your savings. ${RIDER}`,
     )
     expect([...block!.children].map((c) => `${c.tagName} ${c.className}`)).toEqual(['P note-parts__opening', 'OL note-parts__runs', 'P note-parts__closing'])
     expect(block!.querySelector('ol')?.getAttribute('role'), 'a list in the accessibility tree').toBe('list')
@@ -1287,11 +1286,11 @@ describe('the left-over question — a typed figure below the spending (the rebu
     expect(p?.tagName, 'one run is a paragraph').toBe('P')
     expect(p?.textContent).toBe(
       'A working year almost always costs at least your spending of $90,000 a year. ' +
-        'At your spending, your first working year would have $10,985 left over, so the answer at that spending would add at most $10,985 in any working year. ' +
+        'At your spending, your first working year would have $10,985 left over. So the answer at that spending would add at most $10,985 in any working year. ' +
         'Your answer adds at most $16,985 a year to your savings. ' +
-        `At your spending, that’s $6,000 less in your savings in each working year you’re both alive, ${RIDER}${GLOSS}. ` +
+        `At your spending, that’s $6,000 less in your savings in each working year you’re both alive. ${RIDER}${GLOSS} ` +
         'In a working year with only one of you alive, that year’s costs count as $63,000 at your figure of $84,000 a year and $67,500 at your spending of $90,000 a year. ' +
-        `At your spending, that’s at most $4,500 a year less in your savings, ${RIDER}.`,
+        `At your spending, that’s at most $4,500 a year less in your savings. ${RIDER}`,
     )
     expect(leftOverGroup().compareDocumentPosition(p!) & Node.DOCUMENT_POSITION_FOLLOWING, 'below the group').not.toBe(0)
   })
@@ -1304,12 +1303,12 @@ describe('the left-over question — a typed figure below the spending (the rebu
     openAll(DEV_SEEDS.datesavedtypedmoved)
     // min($16,985 stored, $26,985 live at $84,000) = $16,985.
     expect(movedLine()).toBe(slots.workingLedgerLeftOverRoseLineAt('84,000', '16,985', '26,985'))
-    expect(movedLine()).toContain('At your figure of $84,000 a year, it’s $26,985 now, so each working year adds at most $16,985')
+    expect(movedLine()).toContain('At your figure of $84,000 a year, it’s $26,985 now. So each working year adds at most $16,985')
   })
 
   it('`datesavedrisen` with $86,000 typed ("All of it" at $16,985; $16,985 − $2,000 = $14,985 now): the line names the figure, and today’s smaller $14,985 as the most a year adds', () => {
     openAll(writeEnteredWorkingYearCost(DEV_SEEDS.datesavedrisen, 86_000, 'year'))
     expect(movedLine()).toBe(slots.workingLedgerLeftOverFellLineAt('86,000', '16,985', '14,985'))
-    expect(movedLine()).toContain('At your figure of $86,000 a year, it’s $14,985 now, so each working year adds at most $14,985')
+    expect(movedLine()).toContain('At your figure of $86,000 a year, it’s $14,985 now. So each working year adds at most $14,985')
   })
 })

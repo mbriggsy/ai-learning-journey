@@ -762,7 +762,7 @@ describe('the fan of a plan that holds a spending style', () => {
     const unstyledFan = { style: 'floor-and-ceiling', stopYear: 2032 } as const
     expect(bandTrackNote({ band, unstyledFan })).toBe(`${opens} This range prices your full budget, without Floor and Ceiling.`)
     const workingYearFigure = { figure: '84,000', quote: '90,000', last: false }
-    const counted = 'This range counts each working year at your own figure of $84,000 a year, and your spending of $90,000 a year once you’ve both stopped working'
+    const counted = 'This range counts each working year at your own figure of $84,000 a year. Once you’ve both stopped working, it counts your spending of $90,000 a year'
     expect(bandTrackNote({ band, unstyledFan, workingYearFigure })).toBe(`${opens} ${counted}, without Floor and Ceiling.`)
     expect(bandTrackNote({ band, workingYearFigure }), 'no style: as it was').toBe(`${counted}. That is the same life your date is measured against.`)
     expect(bandTrackNote({ band })).toBe('This range prices your full budget — the same life your date is measured against.')

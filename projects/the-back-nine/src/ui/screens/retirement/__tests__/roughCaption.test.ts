@@ -23,8 +23,8 @@ const spine = (start = 2026): TableMeta => ({ ...BASE, route: 'spine', startCale
 const dated = (stopYear: number, start = 2026, stopFrom: 'answer' | 'lever' = 'answer'): TableMeta => ({ ...BASE, route: 'dated', startCalendarYear: start, stopYear, stopFrom }) as TableMeta
 
 const TODAY =
-  'One future, in a rough market, with middle lifespans: the market runs as history did from 1966 to 1995, the worst 30-year start for a retiree with half in stocks, scaled to your plan’s own market. Markets can do worse. After those 30 years it is steady.'
-const HEAD = 'One future, in a rough market, with middle lifespans: the market runs as history did from 1966 to 1995, scaled to your plan’s own market.'
+  'One future, in a rough market, with middle lifespans. The market runs as history did from 1966 to 1995, scaled to your plan’s own market. That was the worst 30-year start for a retiree with half in stocks. Markets can do worse. After those 30 years it is steady.'
+const HEAD = 'One future, in a rough market, with middle lifespans. The market runs as history did from 1966 to 1995, scaled to your plan’s own market.'
 const TAIL = 'Markets can do worse. After those 30 years it is steady.'
 
 describe('the rough window’s drop, from the committed series', () => {
@@ -104,9 +104,9 @@ describe('roughCaption, a plan still working (k > 0)', () => {
       { name: 'Your plan', meta: dated(2035) },
     ]
     expect(roughCaption(apart, YEARS, 'tab')).toBe(
-      `${HEAD} History’s 1966 lands on 2026, while you’re still working, and its 1973–74 stock market drop on 2033 and 2034. New what-if: work stops in 2033, which meets history’s 1973, the drop’s first year. Your plan: work stops in 2035, which meets history’s 1975, after the drop. Part of any gap between the two here comes from where this one history’s drop lands against each stop; the Probability tab’s odds compare the two stop years across many futures. ${TAIL}`,
+      `${HEAD} History’s 1966 lands on 2026, while you’re still working, and its 1973–74 stock market drop on 2033 and 2034. New what-if: work stops in 2033, which meets history’s 1973, the drop’s first year. Your plan: work stops in 2035, which meets history’s 1975, after the drop. Part of any gap between the two here comes from where this one history’s drop lands against each stop. The Probability tab’s odds compare the two stop years across many futures. ${TAIL}`,
     )
-    expect(roughCaption(apart, YEARS, 'page')).toContain('; the odds on Retirement → Analysis → Probability compare the two stop years across many futures.')
+    expect(roughCaption(apart, YEARS, 'page')).toContain('. The odds on Retirement → Analysis → Probability compare the two stop years across many futures.')
     // One side stopping this year: history's 1966 is not a working year on it, so "while you're still working" goes.
     expect(
       roughCaption(
@@ -118,7 +118,7 @@ describe('roughCaption, a plan still working (k > 0)', () => {
         'page',
       ),
     ).toBe(
-      `${HEAD} History’s 1966 lands on 2026 and its 1973–74 stock market drop on 2033 and 2034. Your plan: work stops in 2035, which meets history’s 1975, after the drop. Stop now: work stops in 2026, which meets history’s 1966, so the drop lands on 2033 and 2034, after work stops. Part of any gap between the two here comes from where this one history’s drop lands against each stop; the odds on Retirement → Analysis → Probability compare the two stop years across many futures. ${TAIL}`,
+      `${HEAD} History’s 1966 lands on 2026 and its 1973–74 stock market drop on 2033 and 2034. Your plan: work stops in 2035, which meets history’s 1975, after the drop. Stop now: work stops in 2026, which meets history’s 1966, so the drop lands on 2033 and 2034, after work stops. Part of any gap between the two here comes from where this one history’s drop lands against each stop. The odds on Retirement → Analysis → Probability compare the two stop years across many futures. ${TAIL}`,
     )
   })
 

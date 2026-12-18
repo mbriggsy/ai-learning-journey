@@ -2723,7 +2723,7 @@ for (const size of SIZES) {
 //    Filter: `-g "section D's words"`; run with `RC_UNIT=u10-fix2/D`. ─────────────────────────────────────────────────────
 const D_REASON_NEW = 'needs its costs beside it: how much it cuts your spending, how often, and how often a future runs out. Those are on Retirement → Analysis'
 const D_REASON_OLD = 'needs its costs beside it, and those are on Retirement → Analysis'
-const D_TAX_NEW = 'Income tax over all the years after you stop working, added up,'
+const D_TAX_NEW = 'Total income tax in the years after you stop working,'
 const D_TAX_OLD = 'Total income tax after you stop working,'
 
 /** Snapshot's frame law: the ring card's caveat and the stat tiles, as drawn and with the old words put back. */

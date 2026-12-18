@@ -389,7 +389,7 @@ const column = (v: ReturnType<typeof probability>): readonly string[] => {
 }
 const SAME = 'No changes yet: this side reads your plan as it stands.'
 const NO_STATE_TAX = 'State income tax isn’t priced yet. In a taxing state, that’s a real yearly bill.'
-const EXTRA_COVERAGE = 'Medicare’s extra coverage is a typical figure — about $244 a month each, not your bills; real costs run higher or lower, including next to nothing on many Medicare Advantage plans.'
+const EXTRA_COVERAGE = 'Medicare’s extra coverage is a typical figure — about $244 a month each, not your bills. Real costs run higher or lower, including next to nothing on many Medicare Advantage plans.'
 const GONE = 'Once a future’s money is gone, it spends only what’s left of your income.'
 const FACTS_AT = 'Four facts under the rings, one for when one of you is on your own.'
 
@@ -449,7 +449,7 @@ describe('still working, Probability’s key-metric column: what the lead and it
   })
 
   it('the notes joined, on each host in its own voice: the edge, then the earlier years; the earlier years, then the essentials', () => {
-    const EDGE = 'This is as far out as the window reaches — it sits at the edge of what the math can confirm.'
+    const EDGE = 'This is as far out as the window reaches, at the edge of what the math can confirm.'
     const years = (plan: string) =>
       `A date needs its year and every later one to read 9 of 10 or better. Stopping in 2031 to 2034 reads 9 of 10 or better with your Guardrails; stopping in 2035 doesn’t. Stopping in 2031 comes with less spending: typically 75% of ${plan}; about 39 in 100 fall to what has to hold, typically for 13 years. Without Guardrails it reads 5 of 10.`
     const edge = hosts(STYLED_WORKING.onlyWithEarlier.answer)

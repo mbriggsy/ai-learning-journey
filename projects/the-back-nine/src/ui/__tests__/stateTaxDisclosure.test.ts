@@ -252,7 +252,7 @@ describe('S5 — the omission-list homes (state-tax item drops when priced, gate
     expect(composeControlHealthOmissionsNote(false)).not.toContain('net-investment-income tax')
     expect(priced, 'the cost-sharing/top-ups/survivor items stay').toContain('plan cost-sharing')
     expect(priced).toContain('state-level subsidy top-ups')
-    expect(priced).toContain('rechecked sooner')
+    expect(priced).toContain('an early recheck of a surviving spouse’s Medicare surcharge')
     // NEITHER list may claim the benchmark premium is uncounted — it is the §36B PTC basis
     // (`taxOverlay.ts:351`) and `slidingScalePtc` computes the credit FROM it. This arm pinned the
     // FALSE claim until 2026-08-03, which is how it survived; it now pins the correction on both

@@ -557,7 +557,7 @@ describe('cashFlowsView — the plan select and the paired form', () => {
     expect(closing(filed).slice(-3)).toEqual([STATE, KINDS, `"${FILE_LINE}"`])
     expect(filed.csv, 'the page’s line is not in the file').not.toContain('pinned at the top')
     expect(slots.workbenchRoughWhat(1966, 1995, 30)).toBe(
-      'One future, in a rough market, with middle lifespans: the market runs as history did from 1966 to 1995, the worst 30-year start for a retiree with half in stocks, scaled to your plan’s own market. Markets can do worse. After those 30 years it is steady.',
+      'One future, in a rough market, with middle lifespans. The market runs as history did from 1966 to 1995, scaled to your plan’s own market. That was the worst 30-year start for a retiree with half in stocks. Markets can do worse. After those 30 years it is steady.',
     )
   })
 })
@@ -648,7 +648,7 @@ describe('cashFlowsView — the sentences around the table', () => {
   })
 
   it('the rough market on a plan still working (section R of U10’s fix round 2): the first line says where history’s years fall for the run shown, the file closes on the same words, and the market select’s caption is that line; the pair names each run where they stop apart', () => {
-    const HEAD = 'One future, in a rough market, with middle lifespans: the market runs as history did from 1966 to 1995, scaled to your plan’s own market.'
+    const HEAD = 'One future, in a rough market, with middle lifespans. The market runs as history did from 1966 to 1995, scaled to your plan’s own market.'
     const LANDS = 'History’s 1966 lands on 2026, while you’re still working, and its 1973–74 stock market drop on 2033 and 2034.'
     const TAIL = 'Markets can do worse. After those 30 years it is steady.'
     const at = (year: number, from: 'answer' | 'lever' = 'answer'): TableMeta => ({ ...META, route: 'dated', stopYear: year, stopFrom: from })
@@ -665,7 +665,7 @@ describe('cashFlowsView — the sentences around the table', () => {
     expect(other.lines[0]).toBe(`${HEAD} ${LANDS} Work stops in 2033, which meets history’s 1973, the drop’s first year. ${TAIL}`)
     // Your plan beside a what-if that stops two years sooner: each run named, the gap line, the odds' place named whole.
     const paired = cashFlowsView(input({ future: 'rough', pick: 'paired', offers: { working: null, kept: [], recommended: false, paired: 'Stop sooner' }, plan: ready(ROWS, at(2035)), other: ready(ROWS, at(2033, 'lever')), otherName: 'Stop sooner', pairedColumns: ['income-tax', 'end-total'] }))
-    const pairWords = `${HEAD} ${LANDS} Your plan: work stops in 2035, which meets history’s 1975, after the drop. Stop sooner: work stops in 2033, which meets history’s 1973, the drop’s first year. Part of any gap between the two here comes from where this one history’s drop lands against each stop; the odds on Retirement → Analysis → Probability compare the two stop years across many futures. ${TAIL}`
+    const pairWords = `${HEAD} ${LANDS} Your plan: work stops in 2035, which meets history’s 1975, after the drop. Stop sooner: work stops in 2033, which meets history’s 1973, the drop’s first year. Part of any gap between the two here comes from where this one history’s drop lands against each stop. The odds on Retirement → Analysis → Probability compare the two stop years across many futures. ${TAIL}`
     expect(paired.lines[0]).toBe(pairWords)
     expect(paired.caption).toBe(pairWords)
     expect(paired.csv!.split('\r\n')).toContain(`"${pairWords}"`)

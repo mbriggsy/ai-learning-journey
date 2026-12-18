@@ -3337,22 +3337,22 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     expect(slots.workingCostTypedBelowSpanAtQuoteAdds(off(true, false, false), { kind: 'one', figure: '5,985' })).toBe('Each working year, the answer at your spending of $105,000 a year would add at most $5,985 a year.')
     expect(slots.workingCostTypedBelowSpanAtQuoteAdds(off(true, false, true), { kind: 'one', figure: '5,985' })).toBe('Each working year, the answer at your spending would add at most $5,985 a year.')
     expect(slots.workingCostTypedBelowSpanShort(off(false, false, true), twoShort)).toBe(
-      'At your spending, each working year comes up $4,015 short in 2029 through 2030 and $3,652 short in 2031 through 2032, which would be taken from your savings.',
+      'At your spending, each working year comes up short. The shortfall is $4,015 in 2029 through 2030 and $3,652 in 2031 through 2032. Each shortfall would be taken from your savings.',
     )
-    expect(slots.workingCostTypedBelowSpanShort(off(false, true, true), { kind: 'one', figure: '4,015' })).toBe('At your spending, that working year comes up $4,015 short, which would be taken from your savings.')
+    expect(slots.workingCostTypedBelowSpanShort(off(false, true, true), { kind: 'one', figure: '4,015' })).toBe('At your spending, that working year comes up $4,015 short. That shortfall would be taken from your savings.')
     expect(slots.workingCostTypedBelowSpanLessTwin(off(true, false, true), { kind: 'one', figure: '6,000' }, null)).toBe(
-      'At your spending, that’s $6,000 a year less in your savings, except for any difference between the two answers in income tax and Medicare’s income surcharge.',
+      'At your spending, that’s $6,000 a year less in your savings. Income tax and Medicare’s income surcharge can still differ between the two answers.',
     )
     // …and the scope, typed by hand, where it is on.
     const on = (opener: boolean, oneYear: boolean, quoteNamed: boolean): TypedBelowSpanFrame => ({ ...off(opener, oneYear, quoteNamed), bothAlive: true })
     expect(slots.workingCostTypedBelowSpanAtQuoteAdds(on(true, false, true), { kind: 'one', figure: '5,985' })).toBe('Each working year you’re both alive, the answer at your spending would add at most $5,985 a year.')
     expect(slots.workingCostTypedBelowSpanShort(on(false, false, true), twoShort)).toBe(
-      'At your spending, each working year you’re both alive comes up $4,015 short in 2029 through 2030 and $3,652 short in 2031 through 2032, which would be taken from your savings.',
+      'At your spending, each working year you’re both alive comes up short. The shortfall is $4,015 in 2029 through 2030 and $3,652 in 2031 through 2032. Each shortfall would be taken from your savings.',
     )
-    expect(slots.workingCostTypedBelowSpanShort(on(false, true, true), { kind: 'one', figure: '4,015' })).toBe('At your spending, that working year, if you’re both alive, comes up $4,015 short, which would be taken from your savings.')
+    expect(slots.workingCostTypedBelowSpanShort(on(false, true, true), { kind: 'one', figure: '4,015' })).toBe('At your spending, that working year, if you’re both alive, comes up $4,015 short. That shortfall would be taken from your savings.')
     expect(slots.workingCostTypedBelowSpanAtQuoteAdds(on(false, false, true), { kind: 'one', figure: '5,985' }), 'a run’s credit sentence takes its scope from the lead').toBe('The answer at your spending would add at most $5,985 a year.')
     expect(slots.workingCostTypedBelowSpanLessTwin(on(true, false, true), { kind: 'one', figure: '6,000' }, 2), 'T’s twin: the scope on the close’s own claim').toBe(
-      'At your spending, that’s $6,000 less in your savings in each working year you’re both alive, except for any difference between the two answers in income tax and Medicare’s income surcharge, the extra Medicare premium you pay when your income two years before was high.',
+      'At your spending, that’s $6,000 less in your savings in each working year you’re both alive. Income tax and Medicare’s income surcharge can still differ between the two answers. That surcharge is an extra Medicare premium you pay when your income two years before was high.',
     )
   })
 
@@ -3581,7 +3581,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     // your …, that’s at most $X a year less in your savings, except for…"): every run's close carries the same rider, so
     // the rider alone would count a reading whose survivor part lost it (the tax rider build's mutant pass, R3).
     const SURVIVOR_RIDER =
-      /\bIn a working year with only one of you alive, that year’s costs (?:count as|still count in full:) .*? a year\. At your (?:spending|budget), that’s at most \$[\d,]+ a year less in your savings, except for any difference between the two answers in income tax and Medicare’s income surcharge\./
+      /\bIn a working year with only one of you alive, that year’s costs (?:count as|still count in full:) .*? a year\. At your (?:spending|budget), that’s at most \$[\d,]+ a year less in your savings\. Income tax and Medicare’s income surcharge can still differ between the two answers\./
     expect(strings.filter(([, text]) => SURVIVOR_RIDER.test(text)).length, 'the survivor part is swept').toBeGreaterThanOrEqual(
       (Object.keys(TYPED_BELOW_SWEPT).length - TYPED_BELOW_GATE_OFF.length) * READINGS,
     )

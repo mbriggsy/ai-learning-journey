@@ -274,13 +274,13 @@ describe('IntakeApp — build 2’s moved left over reaches the re-entry gate fr
   }
   // The clause in W8-R5 (b)'s words ("all the money left over in a working year"), one text on both of its hosts.
   const MOVED_AT_TYPED_CLAUSE =
-    'You said all the money left over in a working year goes into your savings, when your first working year had $16,985 left over. At your figure of $84,000 a year, it has $26,985 left over now. So each working year adds at most $16,985 of its left over to your savings, the smaller of the two.'
+    'You said all the money left over in a working year goes into your savings. When you said it, your first working year had $16,985 left over. At your figure of $84,000 a year, it has $26,985 left over now. So each working year adds at most $16,985 of its left over to your savings, the smaller of the two.'
   /** R1's opening on the gate around the clause (call (1a)'s order): the counts sentence before it; the lean, the cap
    *  sentence and the scoped lead after it. */
-  const TYPED_COUNTS = 'Your answer counts a working year at your own figure of $84,000 a year, below your spending of $105,000 a year.'
+  const TYPED_COUNTS = 'Your answer counts a working year at your own figure of $84,000 a year. That’s below your spending of $105,000 a year.'
   const TYPED_AFTER_CLAUSE =
-    'A working year almost always costs at least your spending of $105,000 a year, so your answer can look better than it really is. ' +
-    'At your spending, your first working year would have $5,985 left over, so the answer at that spending would add at most $5,985 in any working year. ' +
+    'A working year almost always costs at least your spending of $105,000 a year. So your answer can look better than it really is. ' +
+    'At your spending, your first working year would have $5,985 left over. So the answer at that spending would add at most $5,985 in any working year. ' +
     'What each answer adds to your savings in each working year you’re both alive:'
   /** The typed-below door's route under the buttons, the same on both scope forms. */
   const TYPED_ROUTE =

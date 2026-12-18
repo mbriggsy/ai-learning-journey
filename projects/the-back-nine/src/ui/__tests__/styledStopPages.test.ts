@@ -620,7 +620,7 @@ describe('the pages that follow the date (U9): the style’s own year where the 
     if (styled.kind !== 'figures' || entered.kind !== 'figures') throw new Error('[test setup] no figures')
     expect(styled.tax.value).not.toBe(entered.tax.value)
     // W14 of the U11 cold read: the two figures differ, so the labels do too; the style's names whose rows it reads.
-    expect(styled.tax.label).toBe('Income tax over all the years after you stop working, if you stop in 2036 with your Guardrails, added up, in the steady market')
-    expect(entered.tax.label).toBe('Income tax over all the years after you stop working, if you stop in 2036, added up, in the steady market')
+    expect(styled.tax.label).toBe('Total income tax in the years after you stop working, if you stop in 2036 with your Guardrails, in the steady market')
+    expect(entered.tax.label).toBe('Total income tax in the years after you stop working, if you stop in 2036, in the steady market')
   })
 })

@@ -833,14 +833,14 @@ describe('workingYearCostTypedBelowQuote — a typed figure below today’s quot
     expect(workingYearCostTypedBelowQuote(typed(84_000, 'month')), 'a monthly figure is named by its yearly money').toEqual({ typed: '84,000', quote: '90,000', source: 'spending', averaged: false })
     expect(isWorkingYearCostStale(typed(84_000)), 'the retype clears the stale line: why the note exists').toBe(false)
     expect(slots.workingCostBelowSpending('84,000', '90,000', true)).toBe(
-      'Your $84,000 a year is below your spending figure of $90,000 a year. A working year almost always costs at least what you spend, so this answer can look better than it really is.',
+      'Your $84,000 a year is below your spending figure of $90,000 a year. A working year almost always costs at least what you spend. So this answer can look better than it really is.',
     )
     // The year-level lean, for a "saved" answer waiting on W (no whole-answer lean holds there: the round review).
     expect(slots.workingCostBelowSpending('84,000', '90,000', false)).toBe(
-      'Your $84,000 a year is below your spending figure of $90,000 a year. A working year almost always costs at least what you spend, so your $84,000 figure makes any working year your pay doesn’t cover look cheaper than it really is.',
+      'Your $84,000 a year is below your spending figure of $90,000 a year. A working year almost always costs at least what you spend. So your $84,000 figure makes any working year your pay doesn’t cover look cheaper than it really is.',
     )
     expect(slots.workingCostBelowBudget('84,000', '90,000', false)).toBe(
-      'Your $84,000 a year is below your budget’s first year after work stops, which comes to $90,000 a year. A working year almost always costs at least what you spend, so your $84,000 figure makes any working year your pay doesn’t cover look cheaper than it really is.',
+      'Your $84,000 a year is below your budget’s first year after work stops, which comes to $90,000 a year. A working year almost always costs at least what you spend. So your $84,000 figure makes any working year your pay doesn’t cover look cheaper than it really is.',
     )
   })
   it('compared at the cent the quote is stored at (the round review’s P0): $7,083.33 a month typed for both the spending and W is not below — 12 × 7,083.33 drifts a hair under the quote’s snapped cents — and a cent a month less is, both figures to the cent', () => {

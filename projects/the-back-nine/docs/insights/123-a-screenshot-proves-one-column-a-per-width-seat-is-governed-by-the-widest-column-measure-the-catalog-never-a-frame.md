@@ -40,6 +40,10 @@ The honest lever back is the composition, never the room (architecture §12). Fo
 re-derived every arm's headroom from `0.075 × figureWidth` before trusting the run, and the three surfaces now
 carry the derivation and the near-miss framing.
 
+> **Out of date (corrected 2026-12-17):** `src/viz/chartText.tsx`, `readoutSeat`, `measureReadoutInk` and the old
+> svg charts they served left with Act 6 RC10 (`0b0443357`). The charts are Highcharts now; their text and marks are
+> audited by `e2e/hcTextAudit.ts` and the frames by `e2e/rc-screens.spec.ts` (`docs/architecture.md` §12).
+
 ## Key Insight
 
 A frame is evidence about one sample; a per-width decision needs the whole catalog. Before reading a cold-read

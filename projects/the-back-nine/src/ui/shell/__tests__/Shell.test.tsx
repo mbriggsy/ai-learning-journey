@@ -9,16 +9,18 @@ import { pinnedLines } from '../../workbench/pinnedLines'
 import { formatTableDollars, tableDollars } from '../../workbench/yearTableChrome'
 import userEvent from '@testing-library/user-event'
 import { simulate } from '@engine/simulate'
-import { buildCandidateParams, DATE_OFFSET_WINDOW_TOP, DATE_SEARCH_PATHS } from '@engine/dateSearch'
+import { buildCandidateParams, DATE_OFFSET_WINDOW_TOP, DATE_SEARCH_PATHS, runDateSearch } from '@engine/dateSearch'
 import { buildDateInput } from '@intake/intakeMap'
 import { guardrailsAtDefaults } from '@intake/spendingRuleDefaults'
 import { DEV_SEEDS } from '../../devSeeds'
-import { STYLED_WORKING, UNSTYLED } from '../../__tests__/styledAnswers'
+import { STYLED_ENTERED, STYLED_WORKING, UNSTYLED } from '../../__tests__/styledAnswers'
+import { workingPrice } from '../../headlineWords'
+import { hostReadingFor } from '../../workbench/whatIfRun'
 import type { Route } from '../routes'
 import { copy, slots } from '../../copy'
 import type { EngineRunRequest, LaneResult } from '@store/runLanes'
 import type { MemoryModelSnapshot, ModelAnswer, ScenarioDraft } from '@store/memoryModel'
-import type { DateSearchOutcome, DateTrackOutcome, SimulationResult } from '@shared/model'
+import type { DateSearchOutcome, DateTrackOutcome, KeptWhatIfV6, SimulationResult } from '@shared/model'
 
 /**
  * The shell's Retirement → Cash Flows page (Act 6 · RC6, over the workbench plan U7's runs): its three named states
@@ -710,6 +712,141 @@ describe('Shell — a working plan whose spending style puts its date elsewhere:
     expect(tiles.filter((t) => t.includes('around 2033, with your Guardrails (about 9 of 10 odds). Without it, around 2035.'))).toHaveLength(2)
     expect(tiles.filter((t) => t.includes(PRICE))).toHaveLength(1)
     expect(goals.text()).not.toContain('Every figure on this page')
+  })
+
+  /** Health Care's stop line, off the style's lane: the year the lane's rows stop at and the words beside it. */
+  const healthStop = (rule: string, year: number, price: string | null) => {
+    const line = slots.healthStopsStyle(year, rule)
+    return price === null ? line : `${line} ${price}`
+  }
+
+  it(
+    'Health Care, while an edit’s provisional answer is worked out to its final: the faded rows the last answer left keep that answer’s year AND its price, never the new answer’s price beside the old year',
+    async () => {
+      // `dateguardrails` final: the style's lane stops in 2033.
+      const before = STYLED_WORKING.sooner.answer
+      if (before.kind !== 'date') throw new Error('[test setup] a date answer')
+      const priceBefore = workingPrice(hostReadingFor(before))
+      expect(priceBefore, '[test setup] 2033 owes a price').not.toBeNull()
+      // Then Travel from $14,000 to $22,000, and that edit's real provisional search (the store commits it with nothing
+      // being figured again: its inputs are the newest).
+      const travel = before.draft.budget!.find((l) => l.category === 'travel')!
+      expect(travel.annualAmountReal, '[test setup] the shipped Travel line').toBe(14_000)
+      const edited: ScenarioDraft = {
+        ...before.draft,
+        annualSpendingReal: before.draft.annualSpendingReal! + 22_000 - travel.annualAmountReal,
+        budget: before.draft.budget!.map((l) => (l === travel ? { ...l, annualAmountReal: 22_000 } : l)),
+      }
+      const outcome = await runDateSearch(buildDateInput(edited)!, edited.seed!, { tier: 'provisional' })
+      const after = { kind: 'date', tier: 'provisional', draft: edited, inputKey: 'k2', outcome } as ModelAnswer
+      const reading = hostReadingFor(after)
+      if (reading.kind !== 'working') throw new Error('[test setup] the edit’s answer reads the style')
+      expect(BUILD_YEAR + reading.stop.offsetYears, '[test setup] its date moves to 2035').toBe(2035)
+      const priceAfter = workingPrice(reading)
+      expect(priceAfter, '[test setup] its price is not 2033’s').not.toBe(priceBefore)
+
+      const table = heldLanes()
+      const rule = heldLanes()
+      const health = (answer: ModelAnswer) => (
+        <RoutedShell save={{ kind: 'none' }} snapshot={dateSnapshot(answer.kind === 'date' ? answer.draft : DRAFT, answer)} lanes={table.lanes} ruleLanes={rule.lanes} wallCalendarYear={BUILD_YEAR} />
+      )
+      const view = render(health(before))
+      showPage('health')
+      await table.settleAll('run')
+      await rule.settleAll('run')
+      // The page's own body, never the pinned answer above it (which says the new answer's date and price, as it should).
+      const text = () => document.querySelector('[data-health-route]')?.textContent ?? ''
+      expect(text()).toContain(healthStop('Guardrails', 2033, priceBefore))
+      // The provisional answer lands: no lane is asked for it (no run until the final), and 2033's rows stay, faded, with
+      // 2033's own words.
+      view.rerender(health(after))
+      expect(document.querySelector('[data-health-charts]'), 'the rows stay').not.toBeNull()
+      expect(text()).toContain(healthStop('Guardrails', 2033, priceBefore))
+      expect(text()).not.toContain(priceAfter!)
+    },
+    240_000,
+  )
+
+  it('Health Care over a lane asked under an answer not read with the style (unread, or on the essentials): it waits for the new answer’s own lane, and never calls that lane’s year your date with its price', async () => {
+    const DETAILS = { module: 'retirement', page: 'analysis', tab: 'retirement-details' } as const
+    for (const f of [STYLED_ENTERED.dateFailed, STYLED_ENTERED.essentials]) {
+      const asked = f.answer
+      if (asked.kind !== 'date') throw new Error('[test setup] a date answer')
+      expect(hostReadingFor(asked).kind, `${f.name}: [test setup] not read with the style`).toBe('entered')
+      // The read answer, committed after it (its own key), its lane asked and not yet landed.
+      const read = { ...STYLED_WORKING.sooner.answer, inputKey: 'k2' } as ModelAnswer
+      if (read.kind !== 'date') throw new Error('[test setup] a date answer')
+      const table = heldLanes()
+      const rule = heldLanes()
+      const room = (answer: ModelAnswer, draft: ScenarioDraft) => (
+        <RoutedShell save={{ kind: 'none' }} snapshot={dateSnapshot(draft, answer)} lanes={table.lanes} ruleLanes={rule.lanes} wallCalendarYear={BUILD_YEAR} initialRoute={DETAILS} />
+      )
+      // Retirement Details asks the lane on any answer: here at the year the answer stops at without the style.
+      const view = render(room(asked, asked.draft))
+      expect(rule.lane.request, `${f.name}: [test setup] Retirement Details asked the lane`).toHaveBeenCalled()
+      await table.settleAll('run')
+      await rule.settleAll('run')
+      view.rerender(room(read, read.draft))
+      showPage('health')
+      await table.settleAll('run')
+      expect(document.querySelector('[data-health-page="words"]'), `${f.name}: the waiting words`).toHaveTextContent(copy.healthRowsWaiting)
+      expect(document.querySelector('[data-health-route]'), `${f.name}: no rows, and no stop line`).toBeNull()
+      // Its own lane lands: its own year and its own words.
+      await rule.settleAll('run')
+      expect(document.querySelector('[data-health-route]')?.textContent, f.name).toContain(healthStop('Guardrails', 2033, workingPrice(hostReadingFor(read))))
+      cleanup()
+    }
+  })
+
+  it('the downloaded file beside a stop-year what-if: your plan’s line names 2033 and ends with the price the pinned answer carries (S22)', async () => {
+    const recorded = STYLED_WORKING.sooner.answer
+    if (recorded.kind !== 'date' || recorded.outcome.kind !== 'dates') throw new Error('[test setup] a date answer')
+    // On the live draft's seed, as every committed answer is (a what-if on other futures is refused by name).
+    const answer = { ...recorded, outcome: { ...recorded.outcome, seed: recorded.draft.seed! } }
+    const price = workingPrice(hostReadingFor(answer))
+    expect(price, '[test setup] 2033 owes a price').not.toBeNull()
+    const KEPT: KeptWhatIfV6 = { id: 'kept-2034', name: 'Stop in 2034', levers: [{ kind: 'stop-year', calendarYear: 2034 }] }
+    const table = heldLanes()
+    const pair = heldLanes()
+    const slot = heldLanes()
+    // The what-if's count (its ring), which the file never reads: answered at once.
+    const many = {
+      request: vi.fn(async (req: EngineRunRequest): Promise<LaneResult<SimulationResult>> => ({
+        kind: 'ok',
+        value: { headline: { outcomeState: 'on-track', xOfTen: { value: 9, marginToEdge: 0.1 }, stateMarginToEdge: 0.1 }, seed: req.seed, distribution: { survivalFraction: 0.9 } } as unknown as SimulationResult,
+      })),
+    }
+    render(
+      <RoutedShell
+        save={{ kind: 'none' }}
+        snapshot={dateSnapshot({ ...answer.draft, keptWhatIfs: [KEPT] }, answer)}
+        lanes={table.lanes}
+        pairLanes={pair.lanes}
+        ruleLanes={heldLanes().lanes}
+        whatIfLanes={{ many, steady: slot.lane, rough: slot.lane }}
+        resumeKept={KEPT.id}
+        wallCalendarYear={BUILD_YEAR}
+      />,
+    )
+    await table.settleAll('run')
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('combobox', { name: copy.cashFlowsPlanLabel }))
+    await user.click(await screen.findByRole('option', { name: copy.cashFlowsPickPaired }))
+    await slot.settleAll('run')
+    await pair.settleAll('run')
+    const download = () => screen.getByRole('button', { name: copy.cashFlowsDownloadLabel })
+    await waitFor(() => expect(download()).not.toHaveAttribute('aria-disabled', 'true'))
+    const blobs: Blob[] = []
+    Object.assign(URL, { createObjectURL: vi.fn((b: Blob) => (blobs.push(b), 'blob:cash-flows')), revokeObjectURL: vi.fn() })
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+    fireEvent.click(download())
+    const lines = (await blobs[0]!.text()).split('\r\n').map((l) => l.replace(/^"|"$/g, ''))
+    click.mockRestore()
+    const plan = lines.filter((l) => l.startsWith(`${copy.workbenchRailPlanLabel}: work stops in`))
+    expect(plan, 'one line for your plan, at the year its rings read').toHaveLength(1)
+    expect(plan[0]).toContain('work stops in 2033')
+    expect(plan[0]!.endsWith(` ${price}`), `the plan’s line: ${plan[0]}`).toBe(true)
+    expect(lines.some((l) => l.includes('work stops in 2034, the year this what-if sets')), 'the what-if’s own line').toBe(true)
   })
 })
 

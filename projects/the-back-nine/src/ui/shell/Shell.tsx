@@ -266,9 +266,14 @@ export interface ShellProps {
   readonly compareLanes?: WhatIfSlotLanes
 }
 
-/** One rule-lane future's newest delivered result (U8): what it yielded (`ruleYieldOf`; null for a calm error), and the
- *  answer it belongs to. */
-type RuleViewResult = { readonly key: string; readonly yield: RuleYield | null }
+/** What Health Care's stop line says beside the style's lane: the style's name, and its price in the full voice where S1
+ *  asks (the composer's `workingPrice`; null where none is owed). */
+type LaneWords = { readonly rule: string; readonly price: string | null }
+
+/** One rule-lane future's newest delivered result (U8): what it yielded (`ruleYieldOf`; null for a calm error), the
+ *  answer it belongs to, and that answer's own words for its rows (null where that answer is not read with the style), so
+ *  rows an older answer left never stand beside a newer answer's price. */
+type RuleViewResult = { readonly key: string; readonly yield: RuleYield | null; readonly words: LaneWords | null }
 
 /** A rule-lane future's result as the slot's one-key rule renders a part (`whatIfSlotView`): loading until it lands, an
  *  error only on the current answer, an older answer's rows marked as updating. */
@@ -300,14 +305,17 @@ function slotRule(v: WhatIfSlotView | null, refiguring: boolean): SideRule | und
 }
 
 /** The style's lane's steady rows as Health Care reads them (the headline plan's KTD6): loading until they land, an error only
- *  on the current answer, an older answer's rows marked as updating, as {@link planRows} reads the table's. */
-function laneRows(run: TableRun, result: RuleViewResult | undefined, refiguring: boolean, words: { readonly rule: string; readonly price: string | null }): RunRows | HealthLaneRows {
+ *  on the current answer, an older answer's rows marked as updating, as {@link planRows} reads the table's, each with the
+ *  words of the answer they were asked under. Rows asked under an answer not read with the style have no such words (its
+ *  lane stops at another year, and no price was owed there), so the page waits for the current answer's own. */
+function laneRows(run: TableRun, result: RuleViewResult | undefined, refiguring: boolean): RunRows | HealthLaneRows {
   if (run.kind === 'answer-error') return { kind: 'withheld', words: copy.workbenchTableAnswerError }
   if (run.kind === 'withheld') return { kind: 'withheld', words: WITHHELD_WORDS[run.reason] }
   const current = run.kind === 'run' ? run.key : null
   if (result === undefined) return { kind: 'loading' }
   if (result.yield === null || result.yield.kind !== 'rows') return result.key === current ? { kind: 'error' } : { kind: 'loading' }
-  return { kind: 'lane', rows: result.yield.rows, meta: result.yield.meta, updating: result.key !== current || refiguring, ...words }
+  if (result.words === null) return { kind: 'loading' }
+  return { kind: 'lane', rows: result.yield.rows, meta: result.yield.meta, updating: result.key !== current || refiguring, ...result.words }
 }
 
 /** One view's newest delivered result, and the answer it belongs to. */
@@ -645,7 +653,8 @@ export default function Shell({
   const ruleLanes = useMemo<TableLanes>(() => ruleLanesProp ?? { steady: engineRunLane(), rough: engineRunLane() }, [ruleLanesProp])
   const [ruleResults, setRuleResults] = useState<Partial<Record<TableView, RuleViewResult>>>({})
   const ruleAsked = useRef<string | null>(null)
-  const readsStyle = useMemo(() => hostReadingFor(snapshot.answer).kind === 'working', [snapshot.answer])
+  const hostReading = useMemo(() => hostReadingFor(snapshot.answer), [snapshot.answer])
+  const readsStyle = hostReading.kind === 'working'
   const typedStartRetired =
     run.kind === 'run' && run.rule !== undefined && snapshot.answer.kind === 'headline' && run.rule.settings.style === 'guardrails' && typeof run.rule.settings.startingRate === 'number'
   const wantsRule =
@@ -658,16 +667,18 @@ export default function Shell({
     const key = run.key
     // The lane's own facts, never the table's: its rows can stop in another year, on other spending.
     const { meta } = run.rule
+    // And the words of the answer it is asked under (`run` is that answer's), which ride with its rows to the page.
+    const words: LaneWords | null = hostReading.kind === 'working' ? { rule: styleName(hostReading.style), price: workingPrice(hostReading) } : null
     for (const v of ['steady', 'rough'] as const) {
       const ask = run.rule.views[v]
       const deliver = (r: RuleViewResult) => setRuleResults((prev) => ({ ...prev, [v]: r }))
       if (ask.kind === 'refused') {
-        deliver({ key, yield: { kind: 'refused' } })
+        deliver({ key, yield: { kind: 'refused' }, words })
         continue
       }
       void ruleLanes[v].request(ask.request).then((res) => {
         if (res.kind === 'superseded') return
-        deliver({ key, yield: ruleYieldOf(res, meta) })
+        deliver({ key, yield: ruleYieldOf(res, meta), words })
       })
     }
     // Asked once per committed answer (`ruleAsked` holds its key), so a page move back here does not ask again.
@@ -1789,12 +1800,8 @@ export default function Shell({
         dist !== null
           ? { kind: 'headline', draft: committedAnswer.draft, readout: dist.healthReadout, taxAware: dist.taxAware, depletionYears: dist.depletionYears }
           : { kind: 'date', draft: committedAnswer.draft },
-      steady: (() => {
-        const reading = hostReadingFor(committedAnswer)
-        return reading.kind === 'working'
-          ? laneRows(run, ruleResults.steady, snapshot.refiguring, { rule: styleName(reading.style), price: workingPrice(reading) })
-          : planRows(run, results.steady, snapshot.refiguring)
-      })(),
+      // The lane's rows bring their own words (`RuleViewResult.words`): the current answer only picks lane or table.
+      steady: hostReadingFor(committedAnswer).kind === 'working' ? laneRows(run, ruleResults.steady, snapshot.refiguring) : planRows(run, results.steady, snapshot.refiguring),
       todayEpochDay,
       sincePlanBuilt: anchor.yearsSincePlanBuilt,
       refiguring: snapshot.refiguring,

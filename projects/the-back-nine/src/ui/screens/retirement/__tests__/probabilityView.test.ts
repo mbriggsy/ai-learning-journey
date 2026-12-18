@@ -4207,6 +4207,14 @@ describe('U10 · Odds by stop year draws the style’s own curve where the answe
     if (h.style === 'floor-and-ceiling') expect(crown.price!.replace(`Stopping in ${year} comes with less spending: `, 'The cost is less spending: '), f.name).toBe(WORKING_SAID[k].line)
   })
 
+  it('a dipped bar never names a stop year that has passed: `dip` built 2026, opened in 2027', () => {
+    const bars = viewOf(STYLED_WORKING.sameFewer.answer, 2027).odds!.series[0]!.columns
+    expect(bars.filter((c) => c.isDip).map((c) => c.year)).toEqual([2027])
+    expect(bars[0]!.describe).toBe(
+      'Stopping in 2027 with Guardrails: about 9 of 10 odds — clears the line, but doesn’t hold. A date needs its year and every later one to read 9 of 10 or better. Stopping in 2027 reads 9 of 10 or better with your Guardrails; stopping in 2028 to 2030 doesn’t. Stopping in 2027 comes with less spending: about 68 in 100 have a year below plan.',
+    )
+  })
+
   it('dateguardrails, word for word: the date’s bar, a bar two years before it at its own price, and the plan without the style beside it', () => {
     const style = viewOf(STYLED_WORKING.sooner.answer).odds!.series[0]!
     const at = (year: number) => style.columns.find((c) => c.year === year)!

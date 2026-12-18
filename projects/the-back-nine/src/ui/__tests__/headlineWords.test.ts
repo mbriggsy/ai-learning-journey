@@ -277,12 +277,22 @@ describe('earlier years that clear with the style (S8)', () => {
     if (r.kind !== 'working' || r.earlier === null) throw new Error('[test setup]')
     // By hand: that year's count without the style set above the count with it.
     const top: WhatIfReading = { kind: 'offset', track: 'full', reading: { offsetYears: 3, survivalFraction: 0.99, quantizedLowerBound: 0.99, clears: true } }
-    const w = headlineWords({ ...r, earlier: { ...r.earlier, first: { ...r.earlier.first, entered: top } } }, { host: SNAPSHOT, planClockYears: 0 }, TODAY)
+    const w = headlineWords({ ...r, curve: r.curve.map((y) => (y.offsetYears === 3 ? { ...y, entered: top } : y)) }, { host: SNAPSHOT, planClockYears: 0 }, TODAY)
     expect(w.kind === 'ruled' && w.earlier).toBe('A date needs its year and every later one to read 9 of 10 or better. Stopping in 2029 to 2034 reads 9 of 10 or better with your Guardrails; stopping in 2035 or 2036 doesn’t. Stopping in 2029 without Guardrails reads better than 9 in 10.')
   })
 })
 
 describe('a plan opened years after it was built (S12)', () => {
+  it('S8 leaves out a stop year that has passed: the next one gives its own price, and with none left no line stands', () => {
+    // `dip` on Guardrails, built 2026: 2026 and 2027 clear, 2028 to 2030 miss, the date is 2031. Opened in 2027, that year
+    // still counts, at its own figures: 10,807 of 16,000 below the plan (67.5, about 68) and 7,863 cut (49.1, about 49).
+    expect(ruled(STYLED_WORKING.sameFewer, SNAPSHOT, 1).earlier).toBe(
+      'A date needs its year and every later one to read 9 of 10 or better. Stopping in 2027 reads 9 of 10 or better with your Guardrails; stopping in 2028 to 2030 doesn’t. Stopping in 2027 comes with less spending: about 68 in 100 have a year below your plan; about 49 in 100 take a cut. Without Guardrails it reads 9 of 10.',
+    )
+    // Opened in 2028 none is left. `later` says nothing then either: its early years did clear, so "take longer" is false.
+    for (const key of ['sameFewer', 'later'] as const) for (const host of HOSTS) expect(ruled(STYLED_WORKING[key], host, 2).earlier, key).toBeNull()
+  })
+
   it('this year: the style stays on the date, never on the passing', () => {
     expect(ruled(STYLED_WORKING.sooner, SNAPSHOT, 7).ruledLead).toBe('Your fuck-off date with your Guardrails is around 2033, and by the calendar that’s about now. Without it, around 2035.')
     expect(ruled(STYLED_WORKING.sooner, RINGLESS, 7).ruledLead).toBe('Your fuck-off date with your Guardrails (about 9 of 10 odds) is around 2033, and by the calendar that’s about now. Without it, around 2035.')
@@ -484,10 +494,11 @@ describe('the hidden copy a host holds', () => {
   const textsOf = (w: RuledWords) => [w.ruledLead, w.price, w.edge, w.earlier, w.essentials, w.ring.row, w.ring.price]
 
   it('takes the same arms as the shown words and never runs shorter; beside the folder tabs it holds no price', () => {
-    for (const f of [...Object.values(RETIRED), ...Object.values(WORKING)]) {
+    // Clocks 1 and 4: the earlier years left out as they pass, so another year's price stands in the held copy too.
+    for (const [f, planClockYears] of [...Object.values(RETIRED), ...Object.values(WORKING)].flatMap((f) => [0, 1, 4].map((clock) => [f, clock] as const))) {
       for (const host of HOSTS) {
-        const shown = ruled(f, host)
-        const held = headlineReserve(reading(f.answer), { host, planClockYears: 0 }, TODAY)
+        const shown = ruled(f, host, planClockYears)
+        const held = headlineReserve(reading(f.answer), { host, planClockYears }, TODAY)
         if (held.kind !== 'ruled') throw new Error(f.name)
         const inRow = host.kind === 'tabs' && f.answer.kind === 'headline'
         const pairs = textsOf(shown).map((t, i) => [t, textsOf(held)[i]!] as const)

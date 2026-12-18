@@ -58,7 +58,7 @@
  * bundle fix both.
  */
 import { applyBundle, type WhatIfRefusal } from '@intake/whatIf'
-import { buildTableBase, carriedWorkingYearLeftOver, workingYearsContribute, type TableBase } from '@intake/intakeMap'
+import { buildTableBase, carriedWorkingYearLeftOver, type TableBase } from '@intake/intakeMap'
 import { datedOffset, stopYearsOf, type StopYear, type StopYearWhich } from '@intake/stopYears'
 import { DATE_SEARCH_PATHS, offsetReading } from '@engine/dateSearch'
 import { engineRunLane, type EngineRunRequest, type Lane, type LaneResult } from '@store/runLanes'
@@ -85,6 +85,7 @@ import {
   type WhatIfLeverV6,
 } from '@shared/model'
 import { composeDateSplit, type DateSplitView } from '../dateSplit'
+import { earlierStopYears, type EarlierStopYears } from '../earlierStopYears'
 import { readingCount } from '../readingCount'
 import { unbuiltCauseOf, type UnreadCause } from '../ruleFigures'
 import { answerKey, ruleLaneOn, tableRequestsOn, withEnteredStop, type RuleLane, type RuleLaneMeta, type TableMeta, type TableRun, type TableView, type ViewRequest } from './tableRun'
@@ -394,30 +395,6 @@ export interface RuledPair {
 /** A stop year read both ways, with its offset from the plan's first year. */
 export type StopYearPair = RuledPair & { readonly offsetYears: number }
 
-/** The earlier stop years that clear with the style, before its date, or anywhere in the window where it has none (the
- *  headline rulings' S8). Every year is an offset from the plan's first. */
-export interface EarlierStopYears {
-  /** The years that clear, as they fall; never empty. */
-  readonly clear: readonly number[]
-  /** The years after the first of them, and before the date (or through the window's last year), that don't. */
-  readonly miss: readonly number[]
-  /** The first year that clears, read both ways: the price S8 prints is this year's. */
-  readonly first: StopYearPair
-  /** The cause may be said: the style's date is later or not found, and more of the futures only the style loses had spent
-   *  above the plan at the first year that misses than at the year before it (the engine's `lostFuturesAbovePlan`). Where
-   *  the date is as soon or sooner another cause can be the one at work (health costs before Medicare, on `dip`). Null
-   *  where it may not. Its words name what a later stop adds: more years of saving where the working years put money into
-   *  the accounts (`saving`), else only the later stop (`stop`): on `dateborder` nothing goes in while anyone works. */
-  readonly cause: EarlierCause | null
-}
-
-/** What a later stop adds, in the run's own working years: deposits into the accounts, or none. */
-export type EarlierCause = 'saving' | 'stop'
-
-/** The run's working years put money into the accounts: a working owner's own deposit, an employer's dollar, or the left-over
- *  pay the run carries as saved (`buildDateInput`'s own two reads, so the words and the run can never disagree). */
-const workingYearsSave = (draft: ScenarioDraft): boolean => workingYearsContribute(draft) || carriedWorkingYearLeftOver(draft) !== undefined
-
 /**
  * THE HEADLINE'S READING: your plan's main answer, read with the spending style the household chose, beside the plan as
  * entered (the headline plan's KTD1). It holds no words and works out no count or grade: both are the engine's. The state is
@@ -447,6 +424,7 @@ export type HeadlineReading =
       /** The date as entered on the full budget, years from the plan's first; null where there is none. */
       readonly enteredOffset: number | null
       readonly windowYears: number
+      /** S8's years at the plan's own first year. A host's words ask again at its own clock ({@link earlierStopYears}). */
       readonly earlier: EarlierStopYears | null
       /** The only date as entered is the essentials' own, which the lead then names after the style's. */
       readonly essentials: DateSplit | null
@@ -478,29 +456,6 @@ function pairAt(outcome: Extract<DateSearchOutcome, { kind: 'dates' }>, rule: Ex
   const facts = rule.facts[offsetYears]
   if (ruled === undefined || entered === undefined || facts === undefined) return null
   return { ruled: { kind: 'offset', reading: ruled, track: 'full' }, entered: { kind: 'offset', reading: entered, track: 'full' }, facts }
-}
-
-/** S8's years, or null where no earlier year clears with the style; `unread` where the engine handed no facts for the
- *  first of them. */
-function earlierStopYears(
-  outcome: Extract<DateSearchOutcome, { kind: 'dates' }>,
-  rule: Extract<DateRuleOutcome, { kind: 'read' }>,
-  state: WorkingHeadlineState,
-  draft: ScenarioDraft,
-): EarlierStopYears | null | 'unread' {
-  const { curve, nonMonotoneOffsets: clear } = rule.track
-  const from = clear[0]
-  if (from === undefined) return null
-  const first = pairAt(outcome, rule, from)
-  if (first === null) return 'unread'
-  const until = datedOffset(rule.track) ?? curve.length
-  const miss = curve.filter((r) => r.offsetYears > from && r.offsetYears < until && !r.clears).map((r) => r.offsetYears)
-  const [gone] = miss
-  const atMiss = gone === undefined ? undefined : rule.facts[gone]
-  const yearBefore = gone === undefined ? undefined : rule.facts[gone - 1]
-  const rises = atMiss !== undefined && yearBefore !== undefined && atMiss.lostFuturesAbovePlan > yearBefore.lostFuturesAbovePlan
-  const said = rises && (state === 'later' || state === 'none-with' || state === 'neither')
-  return { clear, miss, first: { ...first, offsetYears: from }, cause: !said ? null : workingYearsSave(draft) ? 'saving' : 'stop' }
 }
 
 /**
@@ -538,13 +493,12 @@ export function headlineReadingFor(answer: ModelAnswer): HeadlineReading | null 
   const enteredOffset = datedOffset(outcome.lifestyle)
   const state = workingState(datedOffset(rule.track), enteredOffset)
   const pair = pairAt(outcome, rule, stop.offsetYears)
-  const earlier = earlierStopYears(outcome, rule, state, draft)
   const curve = rule.track.curve.map((r) => {
     const at = pairAt(outcome, rule, r.offsetYears)
     return at === null ? null : { ...at, offsetYears: r.offsetYears }
   })
   // The engine publishes one candidate's facts per offset; a reading without its own facts is not read.
-  if (pair === null || earlier === 'unread' || !curve.every((y) => y !== null)) return unread('failed')
+  if (pair === null || !curve.every((y) => y !== null)) return unread('failed')
   return {
     kind: 'working',
     state,
@@ -554,7 +508,7 @@ export function headlineReadingFor(answer: ModelAnswer): HeadlineReading | null 
     edge: rule.track.kind === 'window-edge-unconfirmed',
     enteredOffset,
     windowYears: outcome.windowTopYears,
-    earlier,
+    earlier: earlierStopYears({ state, draft, track: rule.track, curve }, 0),
     essentials,
     track: rule.track,
     curve,

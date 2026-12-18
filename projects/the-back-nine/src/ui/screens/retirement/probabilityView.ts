@@ -84,8 +84,9 @@ import { dateOddsText } from '../../dateOdds'
 import { datePhrase, floorLineText, heroLead } from '../../dateHero'
 import { composeDateSplit } from '../../dateSplit'
 import { dateTradeoffPoint } from '../../dateTradeoff'
+import { earlierStopYears } from '../../earlierStopYears'
 import { staticDisclosures } from '../../entryCopy'
-import { gainsDate, headlineReserve, headlineWords, notesUnderDate, runOutsApart, stopYearPrice, stylePrice, stylePriceReserve, type HeadlineContext, type HeadlineWords, type PriceFormPick } from '../../headlineWords'
+import { earlierLine, gainsDate, headlineReserve, headlineWords, notesUnderDate, runOutsApart, stopYearPrice, stylePrice, stylePriceReserve, type HeadlineContext, type HeadlineWords, type PriceFormPick } from '../../headlineWords'
 import { deltaDollarBlock, formatEnteredDollar, formatMmDollar, formatMmDollarFine, mmAxisFormatterFor } from '../../money'
 import { countWords, readingCount, readingText } from '../../readingCount'
 import { OUTCOME_PRESENTATION, outcomeWord, type ReadWith } from '../../outcomeStates'
@@ -3372,21 +3373,21 @@ type OddsStyle = { readonly kind: SpendingStyleKind; readonly rule: string; read
  * Guardrails bar takes the like-for-like form (council P's Q3, which amends U10's word-for-word date bar by name: the date's
  * bar reads the lead's own facts object, in that form), so every bar down the curve counts the same things and a count read
  * against the next bar's is read on one measure. A year that clears and then doesn't hold carries S8's line (the earlier
- * years that clear and the ones that miss), never the as-entered dip's "health costs before Medicare".
+ * years that clear and the ones that miss, none of them passed), never the as-entered dip's "health costs before Medicare".
  */
 function styleColumns(w: NonNullable<OddsStyle['working']>, rule: string, startCalendarYear: number, planClockYears: number): OddsColumn[] {
   const passed = w.track.kind !== 'no-date-in-window' && offsetHasPassed(w.track.offsetYears, planClockYears)
   const crown: OddsCrown<'crown'> | null = passed ? null : { lines: [copy.ladderCrownLabel], state: 'crown' }
   const at = new Map(w.curve.map((y) => [y.offsetYears, y]))
-  const yearOf = (offset: number): number => w.draft.startCalendarYear + offset
-  const earlierLine = w.earlier === null ? null : slots.styledEarlier(slots.styledYearList(w.earlier.clear.map(yearOf), 'and'), slots.styledYearList(w.earlier.miss.map(yearOf), 'or'), rule)
+  const years = earlierStopYears(w, planClockYears)
+  const dipLine = years === null ? null : earlierLine(w.draft, years, rule)
   const pick: PriceFormPick = w.style === 'guardrails' ? 'like-for-like' : 'first'
   return oddsColumns(
     w.track,
     startCalendarYear,
     planClockYears,
     crown,
-    (p, price) => [slots.oddsPointStyled(p.year, rule, 'with', p.count, p.state, p.atCeiling), p.state === 'dip' ? earlierLine : null, price].filter((x): x is string => x !== null).join(' '),
+    (p, price) => [slots.oddsPointStyled(p.year, rule, 'with', p.count, p.state, p.atCeiling), p.state === 'dip' ? dipLine : null, price].filter((x): x is string => x !== null).join(' '),
     (p) => {
       const pair = at.get(p.planOffsetYears)
       if (pair === undefined) throw new Error('probabilityView: a style bar with no reading at its stop year')

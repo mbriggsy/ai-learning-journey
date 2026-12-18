@@ -23,6 +23,7 @@ import { offsetHasPassed } from '@viz/curveMarks'
 import { copy, slots, type PriceBase, type PriceSeat, type StyledAgainst, type StyledDateClaim, type StyledDateWithout, type StyledLimit, type StyledPriceForm, type StyledShare } from './copy'
 import { datePhrase, floorLineText } from './dateHero'
 import { dateOddsText } from './dateOdds'
+import { earlierStopYears, type EarlierStopYears } from './earlierStopYears'
 import { outcomeWord } from './outcomeStates'
 import { countWords, readingCount } from './readingCount'
 import { driftBelowPlan, driftNamesOf, driftWhen, futuresOf, lowerShareOf, lowYearTie, settingShare, shareOfPlan, unreadSentences, yearsLimitOf } from './ruleFigures'
@@ -231,8 +232,11 @@ export function stylePrice(p: PricedReading, draft: PricedDraft, seat: PriceSeat
 /** The same price named by its stop year ("Stopping in 2036 comes with less spending: …", S8's form), or null where none is
  *  owed: for a seat that shows many stop years, where the year is what tells the reader which one it costs. */
 export function stopYearPrice(p: PricedReading, draft: PricedDraft, year: number, seat: PriceSeat, pick: PriceFormPick): string | null {
-  return priceOwed(p) ? slots.styledEarlierPrice(year, stylePriceForm(p.facts, draft, seat, pick), seat) : null
+  return yearPrice(p, draft, year, seat, 'own', pick)
 }
+
+const yearPrice = (p: PricedReading, draft: PricedDraft, year: number, seat: PriceSeat, figures: Figures, pick: PriceFormPick = 'first'): string | null =>
+  priceOwed(p) ? slots.styledEarlierPrice(year, priceForm(p.facts, draft, seat, figures, pick), seat) : null
 
 /** The widest a style's price can print on a plan, for a seat that holds it hidden (a half's row, before its run lands).
  *  `state`: the widest of any state, or of the one where the 1-in-10 future never goes below the plan. */
@@ -381,7 +385,7 @@ function workingWords(r: Working, { host, planClockYears }: HeadlineContext, fig
     price: under.text,
     pointer: null,
     edge: r.edge ? copy.dateWindowEdgeNote : null,
-    earlier: earlierNote(r, rule, seat, isProbability(host), figures),
+    earlier: earlierNote(r, rule, seat, planClockYears, isProbability(host), figures),
     essentials,
     ring: {
       row: row ? rowText(r.entered, rule, figures) : null,
@@ -432,18 +436,28 @@ function underDate(r: Working, rule: string, seat: PriceSeat, figures: Figures):
   return { text: sentences(price, without), givesRunOuts }
 }
 
+/** S8's opening sentence, for its two homes (the note under the date, and a dipped bar on Odds by stop year): the stop
+ *  years that clear with the style, and the ones after them that don't. `years`: read at the host's own plan clock. */
+export function earlierLine(draft: PricedDraft, years: EarlierStopYears, rule: string): string {
+  const yearOf = (offset: number): number => draft.startCalendarYear + offset
+  return slots.styledEarlier(slots.styledYearList(years.clear.map(yearOf), 'and'), slots.styledYearList(years.miss.map(yearOf), 'or'), rule)
+}
+
 /** S8: the earlier years that clear with the style, what the first of them costs and what it reads without the style, and
- *  on Probability why later years miss. With none, a later or missing date keeps the sentence that its odds take longer. */
-function earlierNote(r: Working, rule: string, seat: PriceSeat, withCause: boolean, figures: Figures): string | null {
+ *  on Probability why later years miss. With none, a later or missing date keeps the sentence that its odds take longer. On
+ *  a plan opened in a later year the years that have passed are left out, and where none is left nothing is said: the years
+ *  did clear, so "take longer" would be false. */
+function earlierNote(r: Working, rule: string, seat: PriceSeat, planClockYears: number, withCause: boolean, figures: Figures): string | null {
   if (r.earlier === null) return r.state === 'later' ? slots.probabilityRuleDateLaterNoCause(rule) : r.state === 'none-with' ? slots.probabilityRuleDateNoneNoCause(rule, r.windowYears) : null
-  const { clear, miss, first, cause } = r.earlier
-  const yearOf = (offset: number): number => r.draft.startCalendarYear + offset
-  const at = yearOf(first.offsetYears)
-  const priced = priceOwed({ ...first, dateGained: false })
+  const years = earlierStopYears(r, planClockYears)
+  if (years === null) return null
+  const { first, cause } = years
+  const at = r.draft.startCalendarYear + first.offsetYears
+  const price = yearPrice({ ...first, dateGained: false }, r.draft, at, seat, figures)
   return sentences(
-    slots.styledEarlier(slots.styledYearList(clear.map(yearOf), 'and'), slots.styledYearList(miss.map(yearOf), 'or'), rule),
-    priced ? slots.styledEarlierPrice(at, priceForm(first.facts, r.draft, seat, figures), seat) : null,
-    slots.styledEarlierWithout(rule, figures === 'widest' ? slots.xOfTenAtCeiling() : countText(first.entered), priced ? null : at),
+    earlierLine(r.draft, years, rule),
+    price,
+    slots.styledEarlierWithout(rule, figures === 'widest' ? slots.xOfTenAtCeiling() : countText(first.entered), price === null ? at : null),
     cause !== null && withCause ? slots.styledEarlierCause(rule, cause) : null,
   )
 }

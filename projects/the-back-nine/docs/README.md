@@ -13,7 +13,7 @@ This folder is the project's documentation. For the overview — what The Back N
 |---|---|
 | The why, the what, and the full requirements ledger | [product.md](product.md) |
 | Where the build stands — the four acts and the per-unit status table | [roadmap.md](roadmap.md) |
-| **What is being built now**: seven sized steps to version 1 | [plans/finish-plan.md](plans/finish-plan.md) |
+| **What is being built now**: nine steps to version 1 | [plans/finish-plan.md](plans/finish-plan.md) |
 | The mandate since 2026-11-22: RightCapital's features against B9's, and the gaps in his order | [plans/rightcapital-map.md](plans/rightcapital-map.md) |
 | Everything still open — the full tiered register behind `TODO.md`'s ranked queue | [backlog.md](backlog.md) |
 | How the engine works, and the invariants nobody may break | [architecture.md](architecture.md) |

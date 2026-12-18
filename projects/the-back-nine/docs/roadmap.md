@@ -242,7 +242,7 @@ Solver-blocking gates (Act 4 — LIVE since U14, 2026-07-18; `solve()` takes the
 
 ## What is next
 
-**Since 2026-12-18 the next work is [the finish plan](plans/finish-plan.md): seven sized steps to version 1. What follows is how the work was ordered before it.** **Since 2026-11-22 the next work is units again: the RightCapital mandate’s gaps, in Briggsy’s order ([plans/rightcapital-map.md](plans/rightcapital-map.md); the mandate’s table above carries their status).** The paragraphs below are the pre-mandate framing of the open register, kept because the register they point at is still open; judge each item against the mandate when it is reached.
+**Since 2026-12-18 the next work is [the finish plan](plans/finish-plan.md): nine steps to version 1. What follows is how the work was ordered before it.** **Since 2026-11-22 the next work is units again: the RightCapital mandate’s gaps, in Briggsy’s order ([plans/rightcapital-map.md](plans/rightcapital-map.md); the mandate’s table above carries their status).** The paragraphs below are the pre-mandate framing of the open register, kept because the register they point at is still open; judge each item against the mandate when it is reached.
 
 **ALL FOUR ACTS ARE BUILT.** Act 1 closed 2026-06-11, Act 2 2026-07-02, Act 3 2026-07-10, and Act 4 2026-07-27 at **U17·S6** — S7 DEFERRED by Briggsy's ruling (close U17 at S6, re-file Q7a as its own unit). Per-unit truth is the You-Are-Here table above, which is the authority; this section says only what comes next.
 

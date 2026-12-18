@@ -5,10 +5,12 @@ status: building (Briggsy's go, 2026-12-18)
 created: 2026-12-18
 ---
 
-# The finish plan: version 1 (aiming for Friday, 2027-01-29)
+# The finish plan: version 1
 
 **Done means:** Briggsy's real plan runs in its permanent home on his laptop, with 2027 tax numbers, and no known error that
-changes his answer. It can also answer "what if one of you stops and the other keeps working?"
+changes his answer. It says when each of them can stop, and what to do with the money after that.
+
+There is no target date until step 7 is sized (his ruling, 2026-12-18: "less worried about dates. Just that we have a plan to finish").
 
 The rules this plan runs under are in the project `CLAUDE.md`, *The finish plan*. This page holds the steps.
 
@@ -22,15 +24,38 @@ Sizes are full-speed days, the pilot's guesses. A step that reaches double its s
 | 2 | **Rewrite pass.** The screens print 901 different sentences on the plans read, and 270 run over 20 words. Those first, by the five word rules. | 1 to 2 days | next |
 | 3 | **Briggsy's sit-down.** 30 minutes with his real numbers, nothing saved. The pilot writes down what looks wrong, confusing or missing, and checks that no year draws from a retirement account before 59½. | his 30 minutes | |
 | 4 | **2027 update.** From January 1: the yearly tax figures (the `annualRoll` tripwire reds that day), then the marketplace health insurance pass due by January 6. | 1 day | |
-| 5 | **Separate stop years and a smaller job.** The household says who works longer, for how many years, and what a smaller job pays. The date counts it. Left blank, today's answer does not move. | 3 to 5 days | |
-| 6 | **The must-fix list**, below. | 2 to 4 days | |
-| 7 | **Ship.** Build the permanent home, put version 1 in it, and he saves his real plan. | 1 to 2 days | |
+| 5 | **Separate stop years and a smaller job.** The household says who works longer, for how many years, and what a smaller job pays. The date counts it. It can also say no retirement account is touched before 59½. Left blank, today's answer does not move. | 3 to 6 days | |
+| 6 | **The readings a working couple is missing.** How the survivor would fare, how many futures run out at each age, and the range of health costs. Retired couples have all three. | 1 to 3 days | |
+| 7 | **The withdrawal strategy for a working couple**, below. | sized at its start | |
+| 8 | **The must-fix list**, below. | 2 to 4 days | |
+| 9 | **Ship.** Build the permanent home, put version 1 in it, and he saves his real plan. | 1 to 2 days | |
 
 **Where each step's detail lives.** Step 1: `TODO.md`'s START HERE. Step 4: `TODO.md`'s *Dated* table. Step 5: the register's
 *Two working spouses always stop work in the same year…* and *Pay is one steady figure all the way to the stop date…* (one
-build). Step 7: U24 in [5-workbench-plan.md](5-workbench-plan.md).
+build). Step 6: the register's *The working household's readings at its date…* and *The date route never shows how a survivor would
+fare…*. Step 9: U24 in [5-workbench-plan.md](5-workbench-plan.md).
 
-## The must-fix list (step 6)
+## The withdrawal strategy (step 7)
+
+Added by Briggsy on 2026-12-18: "we need a withdrawal strategy." The app recommends which accounts to draw from and when to
+convert to Roth, for a household where someone still works. His goals for it:
+
+- **60 to 65:** keep taxable income low enough to get help with health insurance.
+- **65 to 75:** get ahead of required withdrawals, if they would be a problem.
+- **Throughout:** pay the least tax overall.
+
+It is designed when it is reached, not before ("you don't have to solve for the strategy now"). The step opens with a short design
+and a size, and he sees both before any building. What is known today:
+
+- It builds on the search all-retired households have. That search tries one withdrawal order for life and one Roth window, so
+  changing the approach by age is new work. Its register entries: *Date-route recommend-second parity…*, *The date route's
+  Tier-1 key is unruled…*, *The solver never proposes a line plan…*, *The Roth plan holds one window…*.
+- It comes after step 5, because it has to know when each of them stops.
+- Measured 2026-12-18 at the final tier: the withdrawal order alone moves a stop year's odds by 1.7 points at most on two working
+  seeds (`tablewidest`, `datesavedfourbuckets`, four orders each), where one more working year adds about 3 to 6 around 2032. Roth
+  conversions and tax paid were not measured.
+
+## The must-fix list (step 8)
 
 The sit-down adds to it. Already on it, by register title:
 

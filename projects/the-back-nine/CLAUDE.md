@@ -146,7 +146,7 @@ Precedence on conflict: back-nine-design (project law) > emil-design-eng (motion
 
 ## The finish plan (Briggsy, 2026-12-18: "kill the councils", "go")
 
-The work is [`docs/plans/finish-plan.md`](docs/plans/finish-plan.md): seven sized steps to version 1, in order. He wants a tool he can use, not an experiment: "Our current strategy had us spinning forever." These rules outrank the map's order, the D7 queue, the `ultramode-code-review` and `caddie` skills' cadence, and every build plan's own review, cold-read and council steps.
+The work is [`docs/plans/finish-plan.md`](docs/plans/finish-plan.md): nine steps to version 1, in order. He wants a tool he can use, not an experiment: "Our current strategy had us spinning forever." These rules outrank the map's order, the D7 queue, the `ultramode-code-review` and `caddie` skills' cadence, and every build plan's own review, cold-read and council steps.
 
 - **The list is closed.** A new idea or find waits until after version 1, unless it makes his answer wrong or he says it goes in.
 - **A step that reaches double its size stops.** Bring him a cut, never another round.

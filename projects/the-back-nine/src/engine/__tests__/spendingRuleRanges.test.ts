@@ -71,7 +71,7 @@ const ess = () => bg.budget!.filter((l) => l.tier === 'essentials')
 const line = (category: string, annualAmountReal: number, more: Record<string, unknown> = {}) =>
   ({ id: `line-${category}`, category, label: category, annualAmountReal, tier: 'discretionary', startYear: 0, ...more }) as BudgetLineItem
 /** `budgetguardrails` saved through the Living drawer with the typed box at 5% and the skip off (the U10 walk's typed
- *  household, whose R14 pair the Pass goldens pin at 2,000 futures: 101 lost, 126 saved; this file replays it per future). */
+ *  household, whose R14 pair the Pass goldens pin at 2,000 futures: 228 lost, 65 saved; this file replays it per future). */
 const bgTyped = ((): ScenarioDraft => {
   const form0 = livingFormFrom(bg)
   if (form0.style !== 'guardrails') throw new Error('[test] budgetguardrails is not on Guardrails')

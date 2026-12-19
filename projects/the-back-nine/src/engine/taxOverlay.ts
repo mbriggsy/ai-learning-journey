@@ -147,7 +147,7 @@ import {
   type CommittedYearIncome,
   type LineFrame,
 } from '@engine/magiLandscape'
-import { solveAcaFundedGross, fplForHousehold, withinCopayHelp, acaTableForCoverageYear, medicareAnnualCharge, marketplaceIncome, irmaaMagi, irmaaScheduleAsCompared, boundPartBPricingSchedule, hsaQualifiedSpend, type GrossUpSolution, type MagiComponents, type PartBYearPricing } from '@engine/healthOverlay'
+import { solveAcaFundedGross, fplForHousehold, withinCopayHelp, acaTableForCoverageYear, medicareAnnualCharge, medicareExtrasGrowth, marketplaceIncome, irmaaMagi, irmaaScheduleAsCompared, boundPartBPricingSchedule, hsaQualifiedSpend, type GrossUpSolution, type MagiComponents, type PartBYearPricing } from '@engine/healthOverlay'
 import { payrollTaxForYear, type PayrollTaxYear } from '@engine/payrollTax'
 import { workingYearBottomLine, workingYearCredit } from '@engine/moneyGrain'
 import { ENGINE_MAX_DOLLAR } from '@engine/engineDomain'
@@ -390,7 +390,7 @@ export interface TaxYearInputs {
    *  extras[idx] × 12`, so each person's own premium ends at THEIR death and the surviving
    *  high-premium spouse keeps their FULL premium (count×avg is the forbidden shape — it
    *  reproduces the optimistic survivor under-charge). Gated by the SAME predicate as base Part B
-   *  (healthcare on + ≥1 living member enrolled); REAL-FLAT (no sourced trend exists; disclosed);
+   *  (healthcare on + ≥1 living member enrolled); grown each year ({@link medicareExtrasGrowth});
    *  EXCLUDED from the HSA qualified-spend `medicareCost` arg (Pub 969 — Medigap is not a qualified
    *  premium) while still joining the funding need. ABSENT / all-zero ⇒ byte-identical (Σ 0). */
   readonly medicareExtrasMonthly?: readonly number[]
@@ -1152,7 +1152,7 @@ const NO_MEDICARE_YEAR_CHARGE: MedicareYearCharge = Object.freeze({ cost: 0, sur
  * MAGI year's price frame, at the filing status of that lagged year (so the survivor MFJ→single flip is
  * itself lagged). The extras are each enrolled member's OWN premium, by canonical index, so a person's
  * extras end at their death (count × average is the forbidden shape — it under-charges the surviving
- * high-premium spouse), held real-flat (no sourced trend; the disclosed residual names it).
+ * high-premium spouse), grown from today's figure to the year billed ({@link medicareExtrasGrowth}).
  *
  * THROWS (burned/062, insight 010) when the lagged read lands on a bridge year with no finite working-
  * year override (a clamped year's computed MAGI is ≈$0 — a silent lowest tier), or when the MAGI it
@@ -1211,7 +1211,8 @@ export function medicareChargeForYear(inputs: MedicareChargeInputs): MedicareYea
   )
   let extras = 0
   if (inputs.medicareExtrasMonthly !== undefined) {
-    for (const idx of year.medicareEnrolledIndices) extras += (inputs.medicareExtrasMonthly[idx] ?? 0) * 12
+    const growth = medicareExtrasGrowth(household.startCalendarYear, household.startCalendarYear + t)
+    for (const idx of year.medicareEnrolledIndices) extras += (inputs.medicareExtrasMonthly[idx] ?? 0) * 12 * growth
   }
   return { cost: bill.cost, surcharge: bill.surcharge, extras }
 }

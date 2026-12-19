@@ -1609,7 +1609,7 @@ export const copy = {
   // ⚠️ "the benchmark premium itself" WAS IN BOTH LISTS AND WAS FALSE — struck 2026-08-03.
   // The benchmark (SLCSP) is not merely counted, it is the ANCHOR of the whole credit:
   // `intakeMap.ts:926` builds `slcsp` into the overlay params, `taxOverlay.ts:353` calls it "the
-  // §36B PTC basis", and `slidingScalePtc` (healthOverlay.ts:357-367) computes
+  // §36B PTC basis", and `slidingScalePtc` (healthOverlay.ts:427-437) computes
   // `max(0, slcsp − applicable% × MAGI)` FROM it. Telling the reader the tool ignores the one
   // figure the discount is calculated from is the same false-negation shape O16 fixed on the Roth
   // strings (`rothOmissionsNoteAcaPriced` above) — a "not counted" claim about something that is.
@@ -1635,7 +1635,7 @@ export const copy = {
   // mechanism disclosure — the universal gates still apply). Mechanism-named (rule 37):
   // WHO adds WHAT, the reader's entries as supporting context in the per-person lines.
   medicareExtrasSheetLead:
-    'Coverage beyond Part B — the tool adds each person’s premium on top of your spending:',
+    'Coverage beyond Part B — the tool adds each person’s premium, shown here at today’s price, on top of your spending:',
   // The Medicare card's $0-arm POINTER twins (Briggsy, 2026-10-16): the quoted years round to $0 while someone is
   // priced above it (a later enrollee on a wide-gap no-era card, a tiny entry), so the ruled none form's "add
   // none" would be false. A MECHANISM pointer at this block — no amount, no forecast — so this family (the lead's
@@ -1646,17 +1646,16 @@ export const copy = {
     'Neither figure counts what you’d pay for drug and supplement plans. The lines below give the amount for each of you.',
   // The extras block's held-flat line — Briggsy's ruled sentence, VERBATIM from `verdictResidualTail`
   // minus its period graft (never reworded; healthSheetChrome.test drift-pins Tail ≡ ". " + this
-  // key, so the two homes cannot diverge). The engine charges the extras REAL-FLAT (no sourced trend
+  // key, so the two homes cannot diverge). The engine grows the extras each year (`personalMedicalTrend`; no official supplement forecast
   // exists) and the all-65+ verdict says so; a door household's verdict residual is WITHHELD
   // (`showMedicarePricedNote`), so this sheet is its one home, and the line sits in the extras block
   // DIRECTLY UNDER the per-person dollars "than shown" refers to (`composeMedicareExtrasHeldFlat` —
   // present whenever the block is, $0 included, as the Tail is). Deliberately NOT in the "Not counted
   // here" omissions list: the extras ARE priced, only possibly understated — a different category
   // (the register's NEGATIVE). NOT a control* key (a mechanism disclosure — the lead's reasoning
-  // above). Closes the register's Tier 0 "A pre-65 household is never told its Medicare
-  // extra-coverage premiums are held flat".
+  // above). Until 2026-12-19 it said the premiums were held flat; the key keeps its old name.
   medicareExtrasSheetHeldFlat:
-    'The extra-coverage premiums are held flat in today’s dollars, so their true cost could run higher than shown.',
+    'The extra-coverage premiums grow each year, faster than other prices. That growth is an estimate: supplement plans have no official forecast.',
   controlHealthSurvivorNote:
     'If one of you is on your own later, the same income can trip these lines sooner. The discount disappears right away, and the Medicare step follows about two years behind.',
   controlHealthHsaNote:
@@ -1692,7 +1691,7 @@ export const copy = {
   // bill stays "a real yearly bill", never a rounding hedge. Final sentence swapped 2026-07-19
   // (the trend unit — see the Tail's note; the drift-pin keeps monolith ≡ Lead…Tail). First sentence scoped 2026-10-16 (b9-1, his ruling): "Those are the Medicare pieces" — the Medicare line's list no longer ends right above it.
   verdictMedicareResidual:
-    'Those are the Medicare pieces this tool adds by itself. The rare Part A premium belongs in the spending you gave us. State income tax isn’t priced yet. In a taxing state, that’s a real yearly bill. The extra-coverage premiums are held flat in today’s dollars, so their true cost could run higher than shown.',
+    'Those are the Medicare pieces this tool adds by itself. The rare Part A premium belongs in the spending you gave us. State income tax isn’t priced yet. In a taxing state, that’s a real yearly bill. The extra-coverage premiums grow each year, faster than other prices. That growth is an estimate: supplement plans have no official forecast.',
   // S5.2/S5.3 — the verdict residual SPLIT into clause-parts (the monolith above stays as the
   // UNPRICED render, verbatim). For a state-PRICED household the embedded "state income tax isn’t
   // counted" clause DIES and is REPLACED by the outcome-scoped affirmation naming the state,
@@ -1719,7 +1718,7 @@ export const copy = {
   // 1px past the fold on CI ALONE (the burned/055 class) — this shorter truth restores the
   // one-line class the fold law measured.
   verdictResidualTail:
-    '. The extra-coverage premiums are held flat in today’s dollars, so their true cost could run higher than shown.',
+    '. The extra-coverage premiums grow each year, faster than other prices. That growth is an estimate: supplement plans have no official forecast.',
   verdictResidualStateNC: 'Your North Carolina state income tax is already counted in this answer, on top of your spending',
   // The aside was "usually a small piece, since Pennsylvania leaves most retirement income untaxed" until 2026-12-10: on
   // Comparisons' 502 px notes column the clause ran four lines, its last holding two words, and put the ACTION ITEMS
@@ -3310,11 +3309,11 @@ export const copy = {
   rdSpendTax: 'Income tax',
   rdSpendPremiums: 'Health premiums',
   rdSpendNote:
-    'Spending is your budget, out-of-pocket medical included. Health premiums are the marketplace premium after its credit, Medicare with its surcharge, and the extras you entered. Income tax is the tax on the year’s Social Security, other income, withdrawals and any Roth conversion together.',
+    'Spending is your budget, out-of-pocket medical included. Any out-of-pocket medical you entered grows each year, faster than other prices. Health premiums are the marketplace premium after its credit, Medicare with its surcharge, and the extras you entered. Income tax is the tax on the year’s Social Security, other income, withdrawals and any Roth conversion together.',
   // Where a shown year charges a loan (its row's `loanPayments`): the Spending bars hold the payments (the row's
   // `spending` does), so the first sentence says so (b9-56, the loan half's review). The rest as `rdSpendNote`.
   rdSpendNoteLoans:
-    'Spending is your budget, out-of-pocket medical included, plus your loan payments. Health premiums are the marketplace premium after its credit, Medicare with its surcharge, and the extras you entered. Income tax is the tax on the year’s Social Security, other income, withdrawals and any Roth conversion together.',
+    'Spending is your budget, out-of-pocket medical included, plus your loan payments. Any out-of-pocket medical you entered grows each year, faster than other prices. Health premiums are the marketplace premium after its credit, Medicare with its surcharge, and the extras you entered. Income tax is the tax on the year’s Social Security, other income, withdrawals and any Roth conversion together.',
   // The share leaves out income the tool doesn't keep; the columns draw every dollar paid (never a scaled Social Security
   // figure nobody was paid). Printed only where a shown year has some.
   rdNotKeptNote: 'The share above leaves out income past what a year spends, which the tool doesn’t keep. The columns show every dollar paid.',
@@ -4676,7 +4675,7 @@ export const copy = {
   profileRowSpendStyle: 'Spending style',
   spendStyleLegend: 'How your spending moves with the markets',
   spendStyleHelp:
-    'Keeping pace with inflation means the same spending in today’s dollars, whatever the markets do. Guardrails and Floor and Ceiling let your spending move down or up after bad and good years.',
+    'Keeping pace with inflation means the same living spending in today’s dollars, whatever the markets do. Guardrails and Floor and Ceiling let your spending move down or up after bad and good years.',
   spendStyleNone: 'Keeps pace with inflation',
   spendStyleGuardrails: 'Guardrails',
   spendStyleFloorCeiling: 'Floor and Ceiling',
@@ -7365,7 +7364,7 @@ export const slots = {
     `Your lines come to about $${totalFormatted} ${firstYear ? 'in your first year' : 'a year'}. Your answer waits for the medical costs you pay yourself, which the tool adds on top.`,
   budgetLinesTargetFirstYear: (targetFormatted: string): string => `About $${targetFormatted} of your first year goes into your lines.`,
   budgetMedicalCarried: (medicalFormatted: string): string =>
-    `About $${medicalFormatted} a year of out-of-pocket medical is carried automatically — it needs no line here.`,
+    `About $${medicalFormatted} a year of out-of-pocket medical is carried automatically, and it grows each year — it needs no line here.`,
   /** The M>S honesty branch (F10): the OOP-medical figure ALONE exceeds the total the answer
    *  uses, so the lines-target would read "about $0 into the lines below" beside "about $M
    *  carried automatically" — internally contradictory. This line REPLACES the lines-target in
@@ -7403,7 +7402,7 @@ export const slots = {
     `That’s ${pace === 'slower' ? 'slower than' : pace === 'faster' ? 'faster than' : 'about as fast as'} prices are expected to rise. So in ${year} ${oneEach ? 'one' : 'a year of it'} would cost about $${amountFormatted} in today’s dollars.`,
   /** Back to one figure from a budget whose lines repeat or change at their own rate: the figure it keeps, every year. */
   budgetBackToSingleKeeps: (totalFormatted: string): string =>
-    `Your first year’s $${totalFormatted} becomes the figure for every year. Lines that repeat or change at their own rate no longer count on their own.`,
+    `Your first year’s $${totalFormatted} becomes your one spending figure. Lines that repeat or change at their own rate no longer count on their own.`,
   /** The remove-line control's accessible name (icon-only button). */
   budgetRemoveLine: (label: string): string => `Remove ${label}`,
   // --- R19 ceiling errors (F10) — the calm error grammar, QUOTING the statutory limit ----------
@@ -7829,7 +7828,7 @@ export const slots = {
    *  basis, "…on your own, without Guardrails"; `either` where the two halves hold two different styles (the line is said
    *  once under both, in the words the bars' scope uses); null where no side holds one. */
   verdictSurvivorSpendBasis: (survivorPerMonthFormatted: string, couplePerMonthFormatted: string, without: { readonly rule: string } | 'either' | null, working = false): string =>
-    `This assumes about $${survivorPerMonthFormatted} a month of spending on your own${without === null ? '' : `, without ${without === 'either' ? 'either side’s spending rule' : without.rule}`} (${working ? `the two of you: $${couplePerMonthFormatted}` : `today: $${couplePerMonthFormatted} together`}).`,
+    `This starts from about $${survivorPerMonthFormatted} a month of spending on your own${without === null ? '' : `, without ${without === 'either' ? 'either side’s spending rule' : without.rule}`} (${working ? `the two of you: $${couplePerMonthFormatted}` : `today: $${couplePerMonthFormatted} together`}).`,
 
   // --- P3·U10 — the two-futures delta readouts (R10/R12: the survivor's number, natural-frequency
   // FIRST, the "~N years" a hedged secondary, N ≤ 0 a calm in-frame state — never suppressed and
@@ -8335,14 +8334,14 @@ export const slots = {
    *  PLANS themselves — what you'd pay for them — never "coverage beyond Part B" (the figures
    *  carry the Part D income surcharge). */
   irmaaStepExtrasAdd: (extrasFormatted: string): string =>
-    `Neither figure counts what you’d pay for drug and supplement plans. The lines below add those, at about ~$${extrasFormatted} a year.`,
+    `Neither figure counts what you’d pay for drug and supplement plans. The lines below add those, starting at about ~$${extrasFormatted} a year.`,
   irmaaStepExtrasAddBoth: (eraExtrasFormatted: string, onRampExtrasFormatted: string): string =>
-    `Neither figure counts what you’d pay for drug and supplement plans. The lines below add about ~$${eraExtrasFormatted} a year with both of you on Medicare, and about ~$${onRampExtrasFormatted} with one.`,
+    `Neither figure counts what you’d pay for drug and supplement plans. The lines below add those, starting at about ~$${eraExtrasFormatted} a year with both of you on Medicare, and about ~$${onRampExtrasFormatted} with one.`,
   irmaaStepExtrasAddEraOnly: (eraExtrasFormatted: string): string =>
-    `Neither figure counts what you’d pay for drug and supplement plans. The lines below add about ~$${eraExtrasFormatted} a year with both of you on Medicare, and nothing with one.`,
+    `Neither figure counts what you’d pay for drug and supplement plans. The lines below add those, starting at about ~$${eraExtrasFormatted} a year with both of you on Medicare, and nothing with one.`,
   /** The singular twin for every ONE-figure card — the no-era arm, and the degenerate arm since 2026-10-15. */
   irmaaStepExtrasAddOne: (extrasFormatted: string): string =>
-    `That figure doesn’t count what you’d pay for drug and supplement plans. The lines below add those, at about ~$${extrasFormatted} a year.`,
+    `That figure doesn’t count what you’d pay for drug and supplement plans. The lines below add those, starting at about ~$${extrasFormatted} a year.`,
   /** The next IRMAA line NAMED in dollars (cold-read 2026-07-03: "What is the line?") with the
    *  anchor income QUOTED in the same breath and the step cost spoken as the household's own
    *  number ("don't force the user to think — just tell them", Briggsy's law, same day):
@@ -8497,10 +8496,10 @@ export const slots = {
    *  residual paragraph — no new block on the tallest frame. */
   /** It always follows the Medicare paragraph it qualifies: its "here" is that paragraph's (the U11 cold read, W26). */
   medicareExtrasTypicalOne: (who: string, monthlyFormatted: string): string =>
-    `${who} — extra coverage here is a typical figure, about $${monthlyFormatted} a month, not an actual bill. Real costs run higher or lower, including next to nothing on many Medicare Advantage plans.`,
+    `${who} — extra coverage here is a typical figure, about $${monthlyFormatted} a month today, not an actual bill. Real costs run higher or lower, including next to nothing on many Medicare Advantage plans.`,
   /** BOTH on-typical, collapsed to one sentence (the triple-note anaphora lesson). */
   medicareExtrasTypicalBoth: (monthlyFormatted: string): string =>
-    `Extra coverage here is a typical figure — about $${monthlyFormatted} a month each, not your bills. Real costs run higher or lower, including next to nothing on many Medicare Advantage plans.`,
+    `Extra coverage here is a typical figure — about $${monthlyFormatted} a month each today, not your bills. Real costs run higher or lower, including next to nothing on many Medicare Advantage plans.`,
   // --- The door sheet's extras fact lines (per person — the F5 door home; provenance is the
   //     load-bearing content: whose number, entered vs affirmed vs typical). ---
   medicareExtrasFactEntered: (who: string, monthlyFormatted: string): string =>
@@ -9569,7 +9568,7 @@ export const slots = {
     kind === 'fewer' ? 'fewer than 1 in 100' : kind === 'more' ? 'more than 99 in 100' : kind === 'every' ? 'all of them' : `about ${n ?? 0} in 100`,
   /** Fact 2's medical, where R9's line in the same group did not already name it (its figure form names it): the figures
    *  leave the out-of-pocket medical out, and the rule never cuts it. Said once per group. */
-  probabilityRuleMedicalApart: (rule: string, dollars: string): string => `These figures leave out your out-of-pocket medical ($${dollars} a year), which ${rule} never cuts.`,
+  probabilityRuleMedicalApart: (rule: string, dollars: string): string => `These figures leave out your out-of-pocket medical ($${dollars} a year today), which ${rule} never cuts.`,
   /** The not-lower caption where neither fact 1's drift nor the 1-in-10 low year sits below the side's own spending (the
    *  ruling's "say plainly", never an invented figure): the 1-in-10 future never went below it, so at least 9 in 10 did not.
    *  The run-out population council (wf_a4311f41-1e3, 2026-12-13) dropped pass 3b's "while their money lasts": every
@@ -9666,7 +9665,7 @@ export const slots = {
    *  (`SpendingRuleFacts.survivorEssentials`, the year loop's essentials for one person), where it holds one figure over
    *  the rule's years; null where it moves, and the step-down is said in words. */
   probabilityRuleNeverAsksFigure: (rule: string, essentials: string, dollars: string, alone: boolean, medical: string | null, aloneDollars: string | null = null, above: string | null = null): string =>
-    `${rule} never asks you to spend less than ${essentials}. That’s $${dollars} a year in today’s dollars${alone ? (aloneDollars !== null ? ` while you are both living. Once one of you is on your own, it’s $${aloneDollars}` : ' while you are both living. Once one of you is on your own it’s less, as the rest of your spending is') : ''}.${above !== null ? ` ${above}` : ''}${medical !== null ? ` Your out-of-pocket medical ($${medical} a year) is on top of that, and ${rule} never cuts it.` : ''} A future can still run out of money.`,
+    `${rule} never asks you to spend less than ${essentials}. That’s $${dollars} a year in today’s dollars${alone ? (aloneDollars !== null ? ` while you are both living. Once one of you is on your own, it’s $${aloneDollars}` : ' while you are both living. Once one of you is on your own it’s less, as the rest of your spending is') : ''}.${above !== null ? ` ${above}` : ''}${medical !== null ? ` Your out-of-pocket medical ($${medical} a year today) is on top of that, and ${rule} never cuts it.` : ''} A future can still run out of money.`,
   /** R9 where the floor's dollars move with the year (U10's second read, B-W11: a budget whose essential lines end or
    *  start, where the line carried no dollars at all): the engine's own floor with everyone living, its lowest and highest
    *  over the rule's years (`SpendingRuleFacts.coupleEssentials`), and, where it steps down once one of a couple is on
@@ -9687,7 +9686,7 @@ export const slots = {
       : aloneWords !== null
         ? ` while you are both living, depending on the year. Once one of you is on your own, it’s ${aloneWords}`
         : ' while you are both living, depending on the year. Once one of you is on your own it’s less, as the rest of your spending is'
-    return `${rule} never asks you to spend less than ${essentials}. That’s $${low} to $${high} a year in today’s dollars${bases}.${medical !== null ? ` Your out-of-pocket medical ($${medical} a year) is on top of that, and ${rule} never cuts it.` : ''} A future can still run out of money.`
+    return `${rule} never asks you to spend less than ${essentials}. That’s $${low} to $${high} a year in today’s dollars${bases}.${medical !== null ? ` Your out-of-pocket medical ($${medical} a year today) is on top of that, and ${rule} never cuts it.` : ''} A future can still run out of money.`
   },
   /** R9's figure and range forms, after "A future can still run out of money." (council E's Q1): what a year after the money
    *  has run out typically spends on living, the engine's own figure from fact 3's base and on its grain, with no count and
@@ -10165,7 +10164,7 @@ export const slots = {
       : `The reading with ${one.rule} is ${one.side}’s ring on Retirement → Analysis → Probability.`,
   /** U10's walk, C-W9 fork (a), with measured ruling 2 (b9-100): a side whose Guardrails settings are not the usual ones
    *  (a typed starting share, the skip off, other triggers, sizes or ages) says its reading uses them, in its rule block,
-   *  since they move the count (the walk's state 05 on `budgetguardrails`: a typed 5% with the skip off read 7 of 10 where
+   *  since they move the count (the walk's state 05 on `budgetguardrails`, measured 2026-12-12: a typed 5% with the skip off read 7 of 10 where
    *  the usual settings read 9, and no word on the page named a setting). */
   probabilityRuleOwnSettings: (rule: string): string => `This reading uses your own ${rule} settings, not the usual ones; they are on Settings → Methodology.`,
   /** Odds by stop year's notes and spoken description, where your plan holds a style the answer does not read (not worked
@@ -11204,7 +11203,7 @@ export const slots = {
    *  spending, insight 173; a working plan's figure for a working year rises by the same dollars). */
   stressBaseOop: (was: string, now: string, rise: string, working: boolean, approx: boolean): string => {
     const about = approx ? 'about ' : ''
-    return `Your figure of $${was} a year becomes ${about}$${now}, so your yearly spending rises by ${about}$${rise}${working ? ', and so does your figure for a working year' : ''}.`
+    return `Your figure of $${was} a year becomes ${about}$${now}, so your yearly spending rises by ${about}$${rise} at first${working ? ', and so does your figure for a working year' : ''}.`
   },
   /** Lower returns: the plan's own average returns after inflation (Settings' return assumptions) and the stressed ones. */
   stressBaseReturns: (stockWas: string, stockNow: string, bondWas: string, bondNow: string): string =>

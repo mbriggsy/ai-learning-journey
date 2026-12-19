@@ -671,13 +671,13 @@ describe('Shell — a working plan whose spending style puts its date elsewhere:
       )
       return { table, rule, text: () => container.textContent ?? '' }
     }
-    // Snapshot: before the style's rows land, the dials wait; then the withdrawal rate is the style's 7.0%, named for 2033.
+    // Snapshot: before the style's rows land, the dials wait; then the withdrawal rate is the style's 6.1%, named for 2033.
     const snap = room({ module: 'dashboard', page: 'snapshot' })
     await snap.table.settleAll('run')
     expect(snap.text()).toContain(copy.snapshotStatWaiting)
-    expect(snap.text(), 'never the table’s 3.0% at 2035').not.toContain('~3.0%')
+    expect(snap.text(), 'never the table’s 2.8% at 2035').not.toContain('~2.8%')
     await snap.rule.settleAll('run')
-    expect(snap.text()).toContain('~7.0%')
+    expect(snap.text()).toContain('~6.1%')
     expect(snap.text()).toContain(slots.snapshotStatRateYearLabel({ year: 2033 }, 'Guardrails'))
     expect(snap.text()).toContain(slots.snapshotStatTaxYearLabel({ year: 2033 }, 'Guardrails'))
     expect(snap.text(), 'S13: no line on the page’s figures').not.toContain('Every other figure on this page')

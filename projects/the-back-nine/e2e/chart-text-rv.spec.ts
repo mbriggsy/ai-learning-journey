@@ -149,7 +149,8 @@ for (const arm of ARMS) {
  * `grid:bracket-fill:15335`, tied for second at the 2026-12-02 crown read, swapped), so the branch was the runner-up
  * form; since solver 27 (b9-cloud-24: the bracket-fill rails count the post-fill draw's gain, so that candidate's
  * marketplace years keep the discount the old rail lost) `grid:bracket-fill:15335` is the runner-up again and the
- * no-conversion plan ranks third, so the branch is the other-order form, ranked (the winner's twin below it). No other
+ * no-conversion plan ranks third, so the branch was the other-order form, ranked (the winner's twin below it). Since solver 31 (2026-12-19, medical costs
+ * outgrow prices) the form is the same and the plan that converts nothing is the low-tax-room one (`grid:bracket-fill:0`). No other
  * arm reads it: RC8's Winner-card fit arm drives `surplus`, where no demotion fires, and the first build of this line
  * pushed the card 8 px past the first frame unseen. The arm pins the branch's words through the shipped slot, the
  * line inside its card, and the whole card inside the first frame (the one-frame law).
@@ -163,7 +164,8 @@ test.describe(`Recommendation chart text — the no-conversion hinge on ?seed=he
     await gotoWinner(page, 'health')
     const grade = page.locator('[data-winner-grade]')
     await expect(grade.locator('p').first(), 'the grade word').toContainText(copy.recommendGradeCoinFlip)
-    const hinge = slots.recGradeNoteHingeNoConversionOtherOrderRanked(copy.leverPolicyProportional, copy.leverPolicyTaxableFirst)
+    const hinge = slots.recGradeNoteHingeNoConversionOtherOrderRanked(copy.leverPolicyBracketFill, copy.leverPolicyTaxableFirst)
+    console.log(`[rv-hinge] health: the grade block reads ${JSON.stringify(await grade.locator('p').allTextContents())}`)
     await expect(grade.getByText(hinge, { exact: true }), 'the other-order hinge branch, ranked, word for word').toBeVisible()
     const boxes = await page.locator('[data-winner]').evaluate((card, text) => {
       const line = [...card.querySelectorAll('[data-winner-grade] p')].find((p) => (p.textContent ?? '').trim() === text)!

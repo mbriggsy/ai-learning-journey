@@ -54,8 +54,9 @@ export function typedBelowPensionHousehold(): ScenarioDraft {
   return typedAt({ ...c, incomeStreams: [...(c.incomeStreams ?? []), SAM_PENSION_64_65] }, 84_000)
 }
 
-/** Alex's 401(k) in the crowned household (the probe that picked it: `research/wit/u3-crown.out.txt`). */
-export const CROWNED_401K = 1_600_000
+/** Alex's 401(k) in the crowned household (re-picked 2026-12-19, when medical costs began to outgrow
+ *  prices: from $1,600,000 the crown moved a year later; $1,700,000 to $1,740,000 crown offset 7 on both tiers). */
+export const CROWNED_401K = 1_720_000
 
 /** THE CROWNED HOUSEHOLD (the plan's Assumptions): TM's household (`datesavedtypedmoved`) with Alex's 401(k) raised to
  *  {@link CROWNED_401K}, so the date route crowns a stop inside the window, before the 2033–2035 span. Savings never

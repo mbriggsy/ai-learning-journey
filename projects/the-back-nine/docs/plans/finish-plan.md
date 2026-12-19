@@ -61,7 +61,7 @@ The sit-down adds to it. Its order, sizes and sources: [health-cost-growth-build
 2026-12-19: ✅ the price path ran 3.2% a year to 2035 where the Trustees' own index runs 2.41% (it made every answer wrong, so it goes in). Then, by register title:
 
 - ✅ *Pre-65 health insurance is priced with no cost growth…* (done 2026-12-19)
-- *Out-of-pocket medical costs and Medicare's drug-plan and supplement premiums never grow…*
+- ✅ *Out-of-pocket medical costs and Medicare's drug-plan and supplement premiums never grow…* (done 2026-12-19)
 - *Tax brackets and the standard deduction keep their full 2026 value after inflation…*
 - ✅ *The Social Security statement's default figure assumes continued earnings…* (done 2026-12-19)
 

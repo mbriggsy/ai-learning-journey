@@ -67,7 +67,8 @@ describe('B1 — buildParams emits the field only for a budgetless draft with an
     const p = spine(DEV_SEEDS.health)
     expect(p.survivorOopMedicalReal).toBe(M)
     expect(p.budget).toBeUndefined()
-    expect(p.overlay?.oopMedical?.every((x) => x === M)).toBe(true)
+    expect(p.overlay?.oopMedical?.[0]).toBe(M)
+    p.overlay?.oopMedical?.forEach((x, t) => expect(x, `year ${t}`).toBeCloseTo(M + p.medicalGrowthReal![t]!, 9))
     expect(validateParams(p)).toBeNull()
   })
 

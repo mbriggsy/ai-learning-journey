@@ -8,6 +8,8 @@ import {
   fplForHousehold,
   acaTableForCoverageYear,
   marketplaceGrowthFactors,
+  medicareExtrasGrowth,
+  outOfPocketGrowthFactors,
   irmaaTierSurchargeMonthly,
   irmaaScheduleAsCompared,
   irmaaStatuteSingleLine,
@@ -461,6 +463,25 @@ describe('gap 6’s U12 — the poverty line and the contribution table keyed by
     // A plan built before the price path begins (2026) grows from 2026, as its other dollars do.
     expect(marketplaceGrowthFactors(2023, 5).slice(0, 4)).toEqual([1, 1, 1, 1])
     expect(marketplaceGrowthFactors(2023, 5)[4]).toBeCloseTo(step2027, 9)
+  })
+
+  it('the extras grow by parts: the drug plan on its printed premiums (the 2030 step), the supplement on Medicare’s cost sharing', () => {
+    // 2027 by hand: 41.33 ÷ 38.99 ÷ 1.0241 = 1.03507 on $38.99 of the $243.99, 1.017 on the other $205.
+    expect(medicareExtrasGrowth(2026, 2027)).toBeCloseTo((38.99 * (41.33 / 38.99 / 1.0241) + 205 * 1.017) / 243.99, 12)
+    // The later years worked apart from the engine (python, the same published rows).
+    for (const [year, factor] of [[2030, 1.15565], [2035, 1.23523], [2050, 1.70676], [2056, 1.86168]] as const) expect(medicareExtrasGrowth(2026, year), `${year}`).toBeCloseTo(factor, 5)
+    // Today's figure holds through the year it was typed: the plan's own year, or 2026 for an older plan.
+    expect([medicareExtrasGrowth(2026, 2026), medicareExtrasGrowth(2023, 2025), medicareExtrasGrowth(2030, 2030)]).toEqual([1, 1, 1])
+    expect(medicareExtrasGrowth(2030, 2031)).toBeCloseTo((38.99 * (71.27 / 68.93 / 1.0241) + 205 * 1.017) / 243.99, 12)
+  })
+
+  it('out-of-pocket medical grows on each person’s own age: 1.6% a year before 65, Medicare’s cost sharing from 65', () => {
+    const solo = outOfPocketGrowthFactors(2026, [60], 12)
+    expect(solo[0]).toBe(1)
+    expect(solo[4]).toBeCloseTo(1.016 ** 4, 12) // 64 in 2030
+    expect(solo[5]).toBeCloseTo(1.016 ** 4 * 1.017, 12) // 65 in 2031
+    expect(solo[10]).toBeCloseTo(1.016 ** 4 * 1.017 ** 5 * 1.023, 12) // 2036, the second rate
+    expect(outOfPocketGrowthFactors(2026, [60, 66], 2)[1]).toBeCloseTo((1.016 + 1.017) / 2, 12)
   })
 
   it('the enhanced regime’s table is statutory and never keyed; its poverty-line denominator is', () => {

@@ -15,6 +15,7 @@ import {
   type IrmaaSchedule,
   type MarketplaceCostTrendTable,
   type MedicareCostTrendTable,
+  type PersonalMedicalTrendTable,
 } from './types'
 import type { HealthcareVintageV3 } from '@shared/model'
 
@@ -428,7 +429,43 @@ export const medicareExtrasTypical = sourced(
       'Part D: CMS fact sheet "2026 Medicare Part D Bid Information and Part D Premium Stabilization Demonstration Parameters" (2025-07-28; re-fetched + Medicare.gov LEP-page second-sourced 2026-07-18): "For 2026, the base beneficiary premium will be $38.99." Medigap G: 2026-vintage typical anchor $205/mo at 65 — NO government/actuarial national average exists (CMS/KFF publish none); anchored to the 2026 sourced central band ~$150–$220 (MoneyGeek 2026 age-65 avg ~$220, per-carrier $196–$306; other 2026 cites ~$166–$189) and the prior KFF 2023 book average $164 grown by the Telos Actuarial 2026 filing increases +12–26% across six named carriers (CBS News / KFF Health News; CSG Actuarial corroborates 11.7%/12.7%) → $184–$207. Researched + adversarially second-sourced 2026-07-18 (U14 S0), zero source disagreements.',
     directionalUntilPinned: false,
     pinTo: 'a future official national Medigap Plan G average if one is ever published (none exists today — the 2026 pin is the multi-source anchor above); the Part D component is CMS-primary-pinned',
-    note: 'Conservative-HIGH by REGIME CHOICE (the Medigap+PartD path; roughly half of enrollees pay ~$0 extra on Medicare Advantage). $205 sits at the top of the Telos-implied refresh ($164 × 1.26 ≈ $207) and mid-high in the 2026 central band — extras-too-LOW is the optimistic sin for a funded budget, so the anchor errs high, never inflated past the sourced band. Consumed by the intakeMap fork resolution (absent / unanswered / typical arms all FUND this — never a silent $0), the intake fork label, and the assumption-panel seat. Real-flat (Part B now trends; no sourced extras trend exists — disclosed). Combined ≈ $244/mo/person. The vintage bump (extras-2026a → extras-2026b) deliberately fires the U13 staleness clock on vaults that adopted the old figure.',
+    note: 'Conservative-HIGH by REGIME CHOICE (the Medigap+PartD path; roughly half of enrollees pay ~$0 extra on Medicare Advantage). $205 sits at the top of the Telos-implied refresh ($164 × 1.26 ≈ $207) and mid-high in the 2026 central band — extras-too-LOW is the optimistic sin for a funded budget, so the anchor errs high, never inflated past the sourced band. Consumed by the intakeMap fork resolution (absent / unanswered / typical arms all FUND this — never a silent $0), the intake fork label, and the assumption-panel seat. A later year’s cost grows from it by `personalMedicalTrend`. Combined ≈ $244/mo/person. The vintage bump (extras-2026a → extras-2026b) deliberately fires the U13 staleness clock on vaults that adopted the old figure.',
+  },
+)
+
+/**
+ * How the costs Medicare's own bill leaves out grow (the finish plan's step 8, item 2, 2026-12-19; the register's
+ * *Out-of-pocket medical costs and Medicare's drug-plan and supplement premiums never grow*). Read through
+ * `healthOverlay.medicareExtrasGrowth` (the drug plan and the supplement) and `healthOverlay.outOfPocketGrowthFactors`.
+ * Every figure and where it was read: `docs/research/health-cost-growth.md`, sections 2 to 5.
+ */
+export const personalMedicalTrend = sourced<PersonalMedicalTrendTable>(
+  {
+    partDBase: [
+      { calendarYear: 2027, nominalMonthly: 41.33 },
+      { calendarYear: 2028, nominalMonthly: 43.81 },
+      { calendarYear: 2029, nominalMonthly: 46.44 },
+      { calendarYear: 2030, nominalMonthly: 68.93 },
+      { calendarYear: 2031, nominalMonthly: 71.27 },
+      { calendarYear: 2032, nominalMonthly: 71.59 },
+      { calendarYear: 2033, nominalMonthly: 74.01 },
+      { calendarYear: 2034, nominalMonthly: 75.48 },
+      { calendarYear: 2035, nominalMonthly: 77.81 },
+    ],
+    partDAfter: 0.017,
+    costSharing: [
+      { throughYear: 2035, overPrices: 0.017 },
+      { throughYear: 2050, overPrices: 0.023 },
+      { throughYear: null, overPrices: 0.014 },
+    ],
+    outOfPocketBefore65: 0.016,
+  },
+  {
+    citation:
+      'Read 2026-12-19. partDBase: the 2026 Medicare Trustees Report, Table V.E2 p.207, base beneficiary premium, verbatim (the 2030 step is the law’s own: p.148, “projected to result in a substantial premium increase from $46.44 in 2029 to $68.93 in 2030”). partDAfter: the same report p.17, Part D per person 4.1% a year by 2050, over its 2.4% prices. costSharing: the same report’s Figure II.F2 data (total out-of-pocket less premium, 2025 dollars a month): $295.0 in 2026, $344.5 in 2035, $485.6 in 2050, $636.0 in 2070, so 1.7%, 2.3% and 1.4% a year over prices. outOfPocketBefore65: CMS, National Health Expenditure projections 2025–2034, Table 3, out-of-pocket per person $1,826 in 2026 to $2,512 in 2034, 4.07% a year over its 2.41% CPI-U',
+    directionalUntilPinned: false,
+    pinTo: 'the next Medicare Trustees Report (Table V.E2, Figure II.F2, p.17) + CMS’s next National Health Expenditure projections',
+    note: 'DERIVATION CHOICES: NO official forecast of Medicare supplement premiums exists, so the supplement grows as Medicare’s cost sharing does, the official measure closest to what it pays for (a stand-in, and the app says so). It leaves out one person’s own ageing. partDAfter holds the 2050 rate for every later year; the report eases it to about 1.5% by 2100, so the hold leans cautious. KNOWN LEAN, the rosy side: what a working year costs is one flat figure, so out-of-pocket growth is charged only from the year nobody works. A change to these figures ships with an ENGINE_PRICING_LEDGER row on `medicare` and `spending` (no vintage stamp dates them).',
   },
 )
 
@@ -606,6 +643,7 @@ export const healthConstants = {
   medicareCostTrend,
   partA2026,
   medicareExtrasTypical,
+  personalMedicalTrend,
   magiDefinitions,
   hsaFourthBucketRules,
   obbbaHsa2026,

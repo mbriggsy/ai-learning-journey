@@ -309,6 +309,21 @@ describe('canonical constants — shape & provenance (contract #6)', () => {
     expect(Number.isFinite(t.perAdditionalPerson) && t.perAdditionalPerson > 0).toBe(true)
   })
 
+  it('the drug plan, the supplement and out-of-pocket growth, typed from docs/research/health-cost-growth.md (DND 012)', () => {
+    const t = healthConstants.personalMedicalTrend.value
+    // Table V.E2 p.207, verbatim, 2027 to 2035.
+    expect(t.partDBase.map((r) => [r.calendarYear, r.nominalMonthly])).toEqual([
+      [2027, 41.33], [2028, 43.81], [2029, 46.44], [2030, 68.93], [2031, 71.27], [2032, 71.59], [2033, 74.01], [2034, 75.48], [2035, 77.81],
+    ])
+    expect(t.partDAfter).toBeCloseTo(1.041 / 1.024 - 1, 3)
+    // Figure II.F2, 2025 dollars a month: 295.0 (2026), 344.5 (2035), 485.6 (2050), 636.0 (2070).
+    expect(t.costSharing.map((r) => r.throughYear)).toEqual([2035, 2050, null])
+    const published = [(344.5 / 295) ** (1 / 9), (485.6 / 344.5) ** (1 / 15), (636 / 485.6) ** (1 / 20)]
+    t.costSharing.forEach((r, i) => expect(r.overPrices).toBeCloseTo(published[i]! - 1, 3))
+    // CMS, out-of-pocket per person, $1,826 (2026) to $2,512 (2034), over its 2.41% CPI-U.
+    expect(t.outOfPocketBefore65).toBeCloseTo((2_512 / 1_826) ** (1 / 8) / 1.0241 - 1, 3)
+  })
+
   it('marketplace growth, typed from docs/research/health-cost-growth.md (DND 012): the published step and the three pins', () => {
     const t = healthConstants.marketplaceCostTrend
     expect(t.directionalUntilPinned).toBe(false)

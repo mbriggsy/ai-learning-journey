@@ -6,7 +6,7 @@
  * cards open the Family person drawer (one home per fact).
  */
 import { useState } from 'react'
-import { medicareExtrasTypicalMonthly } from '@engine/constants/health'
+import { typicalExtrasMonthlyFor } from '@intake/intakeMap'
 import { anyRetiredPre65WhileAnotherWorks } from '@intake/intakeMap'
 import { EXTERNAL_LINKS } from '@intake/links'
 import { formatMoney } from '@intake/moneyFormat'
@@ -127,7 +127,7 @@ export function MedicareDrawer({ model, open, readOnly, leaveAsk, onClose, onClo
   // The look-back income is asked where the walk asks it (anyone 64 or older); the extras of every household.
   const asksSeed = intakeStepIds(draft).includes('irmaa-seed')
   const inSetup = useSetupPeriod() !== null
-  const typical = formatMoney(Math.round(medicareExtrasTypicalMonthly()))
+  const typical = formatMoney(Math.round(typicalExtrasMonthlyFor(draft.startCalendarYear)))
   const extrasItems = [
     { value: 'none', label: copy.medicareExtrasForkNone },
     { value: 'entered', label: copy.medicareExtrasForkEntered },

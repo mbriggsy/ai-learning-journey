@@ -789,7 +789,7 @@ describe('the two-figure premium card — the era-loud frame (council 2026-09-13
       'Neither figure counts what you’d pay for drug and supplement plans. The lines below give the amount for each of you.',
     )
     expect(slots.irmaaStepExtrasAddOne('5,900')).toBe(
-      'That figure doesn’t count what you’d pay for drug and supplement plans. The lines below add those, at about ~$5,900 a year.',
+      'That figure doesn’t count what you’d pay for drug and supplement plans. The lines below add those, starting at about ~$5,900 a year.',
     )
     // A surcharged anchor quotes its split on the single-year surcharge line (the no-era arm's own form),
     // the carve-out after it — and NO trend clause: a look-back surcharge can make the first year the era's
@@ -1234,12 +1234,12 @@ describe('composeMedicareExtrasTypicalNote — the hero on-typical appendix (F5,
 })
 
 // ===========================================================================
-// The held-flat sentence's two homes (closes the register's Tier 0 "A pre-65 household is never told its Medicare
-// extra-coverage premiums are held flat"). The engine charges the extras REAL-FLAT. The all-65+ verdict says so in
+// The extra-coverage sentence's two homes (it said the premiums were held flat until 2026-12-19). The engine grows the
+// extras each year, and the sentence says that growth is an estimate. The all-65+ verdict says so in
 // `verdictResidualTail`; since Act 6 · RC10 Retirement → Health Care prints that residual for every household it charts
-// (`healthCareView.test.ts` pins it there), in place of the old sheet's own held-flat line. The words stay one.
+// (`healthCareView.test.ts` pins it there), in place of the old sheet's own line. The words stay one.
 // ===========================================================================
-describe('the held-flat sentence (F5)', () => {
+describe('the extra-coverage growth sentence (F5)', () => {
   it('the words are HIS, lifted from the verdict tail — the two homes can never diverge (drift-pin)', () => {
     expect(copy.verdictResidualTail).toBe(`. ${copy.medicareExtrasSheetHeldFlat}`)
   })

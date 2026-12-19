@@ -107,6 +107,8 @@ import {
   irmaaTierSurchargeMonthly,
   irmaaMagi,
   medicareAnnualCost,
+  medicareExtrasGrowth,
+  outOfPocketGrowthFactors,
   slidingScalePtc,
   solveAcaFundedGross,
   type FundNet,
@@ -791,7 +793,7 @@ const MEDICARE: FamilyProbe<MedicareGrid> = {
         }
       }
     }
-    return [...out, ...medicareYieldProbes(YIELD_GRID), ...medicareAimProbes(AIM_GRID)]
+    return [...out, ...medicareYieldProbes(YIELD_GRID), ...medicareAimProbes(AIM_GRID), ...grownMedicalProbes('extras')]
   },
   perturb: (g) => ({ ...g, costMagis: g.costMagis.map((m) => (m === 230_000 ? 290_000 : m)) }),
 }
@@ -850,6 +852,16 @@ const acaKeyedProbes = (years: readonly number[], yearFor: YearFor = OWN_YEAR): 
       const r = solveAcaFundedGross(30_000, 26_000, 26_000, fpl2, table, flat, 0)
       out.push([`keyed limit ${side} netPremium ${coverageYear}`, r.netPremium], [`keyed limit ${side} flags ${coverageYear}`, r.overCliff ? 2 : 0])
     }
+  }
+  return out
+}
+/** `medicare` and `spending`: the grown slices (ledger v26) — the typical extras' yearly cost, and an entered out-of-pocket
+ *  figure's growth, by calendar year, for a plan built in 2026 and one built in 2029. */
+const grownMedicalProbes = (what: 'extras' | 'out-of-pocket'): Probed => {
+  const out: Array<readonly [string, number]> = []
+  for (const built of [2026, 2029]) {
+    if (what === 'extras') for (const t of [0, 1, 3, 4, 5, 9, 15, 24, 30]) out.push([`grown extras built ${built} t${t}`, 2_927.88 * medicareExtrasGrowth(built, built + t)])
+    else outOfPocketGrowthFactors(built, [58, 66], 31).forEach((f, t) => out.push([`grown out-of-pocket built ${built} t${t}`, 6_000 * f]))
   }
   return out
 }
@@ -1021,7 +1033,7 @@ const SPENDING: FamilyProbe<SpendingGrid> = {
         }
       }
     }
-    return out
+    return [...out, ...grownMedicalProbes('out-of-pocket')]
   },
   // An M nudge: a probe grid that never read M (the v11 composition removed) would leave it unmoved.
   perturb: (g) => ({ ...g, oops: g.oops.map((m) => (m === 4_003.07 ? 4_503.07 : m)) }),
@@ -1163,13 +1175,15 @@ const PINNED: Readonly<Record<PricingFamily, WitnessPin>> = {
   // keyed probes past 2027 read the grown percentage table; every probe at coverage 2026 and 2027 is unmoved, so the pre-keyed
   // pins hold. `tax`, `stateTax` and `medicare` are re-stamped, grids and digests unchanged: their moves come through the year
   // loop (a dearer year draws more), which the pricer-level grids cannot reach.
-  tax: { atVersion: 25, digest: 3_382_746_661 },
-  stateTax: { atVersion: 25, digest: 2_203_913_764 },
-  medicare: { atVersion: 25, digest: 3_499_661_650 },
-  aca: { atVersion: 25, digest: 2_650_335_491 },
+  tax: { atVersion: 26, digest: 3_382_746_661 },
+  stateTax: { atVersion: 26, digest: 2_203_913_764 },
+  // v26 (the extras and out-of-pocket medical grow, 2026-12-19): the `medicare` and `spending` grids GREW (the grown slices);
+  // every earlier probe is unmoved, so the earlier-slice pins hold. `tax`, `stateTax` and `aca` are re-stamped, digests unchanged.
+  medicare: { atVersion: 26, digest: 1_422_263_536 },
+  aca: { atVersion: 26, digest: 2_650_335_491 },
   contributions: { atVersion: 24, digest: 3_730_701_017 },
   // NEW at ledger v11 (the survivor-medical lean) — the family's first pin, so no prior digest.
-  spending: { atVersion: 11, digest: 3_410_359_151 },
+  spending: { atVersion: 26, digest: 616_035_958 },
 }
 
 /** The `tax` / `stateTax` pins as they stood before ledger v12 — the digest of each family's LEGACY
@@ -1328,7 +1342,7 @@ describe('the working-year tax floor’s probes (ledger v12, 2026-10-20) — add
   })
 
   it('against the SHIPPED ledger the pre-v12 pins read `row-unpinned` for BOTH families — v12 declared tax AND stateTax (and v13 tax again), so neither pin could have stayed', () => {
-    const newest = { tax: /v25 declares/, stateTax: /v25 declares/ } as const
+    const newest = { tax: /v26 declares/, stateTax: /v26 declares/ } as const
     for (const family of ['tax', 'stateTax'] as const) {
       const old = PRE_FLOOR_PINS[family]
       const v = checkWitness(family, old.digest, old, ENGINE_PRICING_LEDGER)
@@ -1428,7 +1442,7 @@ describe('the 3.8% surtax’s probes (ledger v13, 2026-11-29) — seen, not blin
     expect(v.ok).toBe(false)
     if (v.ok) return
     expect(v.reason).toBe('row-unpinned')
-    expect(v.message).toMatch(/v25 declares/)
+    expect(v.message).toMatch(/v26 declares/)
   })
 })
 
@@ -1464,7 +1478,7 @@ describe('the basis probes (ledger v14, 2026-12-02) — additive to the pricers,
       expect(v.ok, family).toBe(false)
       if (v.ok) continue
       expect(v.reason, family).toBe('row-unpinned')
-      expect(v.message, family).toMatch(/v25 declares/)
+      expect(v.message, family).toMatch(/v26 declares/)
     }
   })
 })
@@ -1473,7 +1487,7 @@ describe('the yield probes (ledger v15, 2026-12-02) — additive to the pricers,
   const PRE_YIELD_SLICES = {
     tax: () => [...taxLegacyProbes(TAX.grid), ...taxFloorProbes(TAX.grid.floor), ...taxSurtaxProbes(TAX.grid.surtax), ...taxBasisProbes(BASIS_GRID)],
     stateTax: () => [...stateLegacyProbes(STATE_TAX.grid), ...stateWageProbes(STATE_TAX.grid), ...stateBasisProbes(BASIS_GRID)],
-    medicare: () => MEDICARE.run(MEDICARE.grid).filter(([label]) => !label.startsWith('yield ') && !label.startsWith('aim ')),
+    medicare: () => MEDICARE.run(MEDICARE.grid).filter(([label]) => !label.startsWith('yield ') && !label.startsWith('aim ') && !label.startsWith('grown ')),
     aca: () => ACA.run(ACA.grid).filter(([label]) => !label.startsWith('yield ') && !label.startsWith('acaMagi ') && !label.startsWith('keyed ') && !label.startsWith('aim ') && !label.startsWith('grown ')),
   } as const
 
@@ -1506,7 +1520,7 @@ describe('the yield probes (ledger v15, 2026-12-02) — additive to the pricers,
   it('against the SHIPPED ledger the pre-v15 pins read `row-unpinned` for all four families — v15 declares tax, stateTax, aca and medicare', () => {
     // The newest row declaring each family: v15 for two, v16 for `aca` (the marketplace limit by coverage year), v17 for
     // `medicare` (the surcharge lines in the statute's form).
-    const newest = { tax: /v25 declares/, stateTax: /v25 declares/, medicare: /v25 declares/, aca: /v25 declares/ } as const
+    const newest = { tax: /v26 declares/, stateTax: /v26 declares/, medicare: /v26 declares/, aca: /v26 declares/ } as const
     for (const family of ['tax', 'stateTax', 'medicare', 'aca'] as const) {
       const pin = PRE_YIELD_PINS[family]
       const v = checkWitness(family, pin.digest, pin, ENGINE_PRICING_LEDGER)
@@ -1543,7 +1557,7 @@ describe('the keyed probes (ledger v16, gap 6’s U12) — coverage 2026 unmoved
     expect(v.ok).toBe(false)
     if (v.ok) return
     expect(v.reason).toBe('row-unpinned')
-    expect(v.message).toMatch(/v25 declares/)
+    expect(v.message).toMatch(/v26 declares/)
   })
 })
 
@@ -1553,7 +1567,7 @@ describe('the statute-form lines (ledger v17, gap 6’s U5 step (2)) — the mov
     expect(v.ok).toBe(false)
     if (v.ok) return
     expect(v.reason).toBe('row-unpinned')
-    expect(v.message).toMatch(/v25 declares/)
+    expect(v.message).toMatch(/v26 declares/)
   })
 
   it('the grid sees the move: MAGI 2025’s tier-3 line is CMS’s printed $177,000 single / $354,000 joint (the compounded form read $176,000)', () => {
@@ -1567,7 +1581,7 @@ describe('the aim probes (ledger v18, gap 6’s U5 step (4)) — additive to the
   const PRE_AIM_SLICES = {
     tax: () => withoutAim(TAX.run(TAX.grid)),
     stateTax: () => withoutAim(STATE_TAX.run(STATE_TAX.grid)),
-    medicare: () => withoutAim(MEDICARE.run(MEDICARE.grid)),
+    medicare: () => withoutAim(MEDICARE.run(MEDICARE.grid)).filter(([label]) => !label.startsWith('grown ')),
     aca: () => withoutAim(ACA.run(ACA.grid)).filter(([label]) => !label.startsWith('grown ')),
   } as const
 
@@ -1605,7 +1619,7 @@ describe('the aim probes (ledger v18, gap 6’s U5 step (4)) — additive to the
       expect(v.ok, family).toBe(false)
       if (v.ok) continue
       expect(v.reason, family).toBe('row-unpinned')
-      expect(v.message, family).toMatch(/v25 declares/)
+      expect(v.message, family).toMatch(/v26 declares/)
     }
   })
 })
@@ -1682,7 +1696,7 @@ describe('checkWitness — planted failures, both ways (the checker itself is un
     // `aca` was declared by no row before v15 (the yearly yield): the ledger as it stood then reads 0.
     const beforeV15 = ENGINE_PRICING_LEDGER.filter((r) => r.version < 15)
     expect(latestVersionDeclaring('aca', beforeV15)).toBe(0)
-    expect(latestVersionDeclaring('aca', ENGINE_PRICING_LEDGER)).toBe(25) // v25: marketplace premiums outgrow prices, and the required share grows with them (v24 prices rise 2.41% a year to 2035 (v23 a year on the poverty line pays the full premium (v22 the bracket-fill rails count the post-fill draw’s gain; v21 the marketplace rail’s committed-over branch gives the RMD’s free fill; v20 the inherited split’s shortfall read from the balances; v19 the bracket-fill marketplace rail landed in the solve’s own sum)
+    expect(latestVersionDeclaring('aca', ENGINE_PRICING_LEDGER)).toBe(26) // v26: the extras and out-of-pocket medical grow (v25: marketplace premiums outgrow prices, and the required share grows with them (v24 prices rise 2.41% a year to 2035 (v23 a year on the poverty line pays the full premium (v22 the bracket-fill rails count the post-fill draw’s gain; v21 the marketplace rail’s committed-over branch gives the RMD’s free fill; v20 the inherited split’s shortfall read from the balances; v19 the bracket-fill marketplace rail landed in the solve’s own sum)
     expect(latestVersionDeclaring('aca', withNewRow('aca'))).toBe(ENGINE_PRICING_LEDGER.length + 1)
     expect(latestVersionDeclaring('tax', withNewRow('aca'))).toBe(latest)
   })

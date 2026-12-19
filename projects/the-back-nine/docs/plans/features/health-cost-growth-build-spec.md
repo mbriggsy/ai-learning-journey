@@ -22,8 +22,8 @@ Done: item 4 (the Social Security statement), `2f192d2b7`.
 - Next year's published rise is ADDED to `publishedSteps`; never replace an earlier one.
 - Lean, the cautious side: a quote typed late in 2026, or updated in a later year, grows from the plan's build year.
 
-## 2. Out-of-pocket, drug plan and supplement (register: *Out-of-pocket medical costs and Medicare's drug-plan...*)
-- **Built 2026-12-19, not yet committed: `TODO.md` has the steps left.** One sourced table, `personalMedicalTrend`.
+## 2. ✅ Out-of-pocket, drug plan and supplement (done 2026-12-19; register: *Out-of-pocket medical costs and Medicare's drug-plan...*)
+- Built as one sourced table, `personalMedicalTrend`.
 - Drug plan and supplement: one factor a year on each person's figure (`medicareExtrasGrowth`), weighed as the typical $243.99 is made up ($38.99 of
   drug plan). The drug plan follows the Trustees' base premium by year, its 2030 jump included; the supplement follows Medicare's cost sharing per
   person, a stand-in, and the app says it is an estimate. The typical figure reads 16% higher by 2030, 24% by 2035 and 71% by 2050.

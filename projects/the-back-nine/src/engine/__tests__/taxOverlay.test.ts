@@ -5828,10 +5828,10 @@ describe('the pay check’s A5 — the year context and the Medicare charge, one
       expect(medicareChargeForYear(inputs(0, { household: h, medicareExtrasMonthly: extras })).extras).toBe(150 * 12 + 40 * 12)
       // He has died: only her premium is charged.
       const years: HouseholdYear[] = [{ living: [h.owner, h.spouse!] }, { living: [h.spouse!] }]
-      expect(medicareChargeForYear(inputs(1, { household: h, householdYears: years, medicareExtrasMonthly: extras })).extras).toBe(40 * 12)
+      expect(medicareChargeForYear(inputs(1, { household: h, householdYears: years, medicareExtrasMonthly: extras })).extras).toBeCloseTo(40 * 12 * ((38.99 * (41.33 / 38.99 / 1.0241) + 205 * 1.017) / 243.99), 9) // 2027's price
       // She enrolls at sim year 5: until then only he is billed, base and extras alike.
       const late = medicareChargeForYear(inputs(1, { household: h, medicareOnsetSimYear: [0, 5], medicareExtrasMonthly: extras }))
-      expect(late.extras).toBe(150 * 12)
+      expect(late.extras).toBeCloseTo(150 * 12 * ((38.99 * (41.33 / 38.99 / 1.0241) + 205 * 1.017) / 243.99), 9)
       expect(late.cost).toBeCloseTo(medicareAnnualReal(1, null, 2027), 6)
       // The bill never carries the extras.
       expect(medicareChargeForYear(inputs(0, { household: h, medicareExtrasMonthly: extras })).cost).toBeCloseTo(medicareAnnualReal(2, null, 2026), 6)

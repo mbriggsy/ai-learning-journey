@@ -96,6 +96,7 @@ import type { ModelAnswer } from '@store/memoryModel'
 import { tableRunFor } from '../workbench/tableRun'
 import { composeYearTable } from '../workbench/yearTableChrome'
 import {
+  CROWNED_401K,
   councilBudgetHousehold,
   TM_NEAR_IRMAA_LINE,
   typedBelowCrownedHousehold,
@@ -588,11 +589,12 @@ describe('dev seeds reach a worded (engine-accepted) answer', () => {
   })
 
   // The U9b 'budget' seed exists to cold-read the TWO-TIER relief line (council 2026-07-02 Q2).
-  // Pin the ARM against the real engine: the full track must stay a scared-but-honest borderline
-  // while the essentials floor clears over-funded — the widest relief spread. If a constants or
+  // Pin the ARM against the real engine: the full track must stay a scared-but-honest borderline 7 of 10
+  // while the essentials floor reads on track at 9 of 10 (over-funded until 2026-12-19, when medical costs
+  // began to outgrow prices; the line needs two different readings, never that one). If a constants or
   // engine change moves either reading, the seed no longer drives the surface it exists for, and
   // this test says so (re-tune the lines, don't loosen the pin).
-  it("'budget' lands the two-tier relief through the real engine (borderline full track, over-funded floor)", () => {
+  it("'budget' lands the two-tier relief through the real engine (borderline full track, on-track floor)", () => {
     const d = DEV_SEEDS.budget
     const params = buildSpineParams(d)
     expect(params, 'budget: buildSpineParams').not.toBeNull()
@@ -600,8 +602,8 @@ describe('dev seeds reach a worded (engine-accepted) answer', () => {
     expect(wire.kind, 'budget: a feasible, resolved run').toBe('resolved')
     if (wire.kind !== 'resolved') return
     expect(wire.floorReading, 'a budget run must carry the floor reading').toBeDefined()
-    expect(wire.headline.outcomeState, 'the full track: scared-but-honest').toBe('borderline')
-    expect(wire.floorReading!.outcomeState, 'the essentials floor: the relief').toBe('over-funded')
+    expect([wire.headline.outcomeState, wire.headline.xOfTen.value], 'the full track: scared-but-honest').toEqual(['borderline', 7])
+    expect([wire.floorReading!.outcomeState, wire.floorReading!.xOfTen.value], 'the essentials floor: the relief').toEqual(['on-track', 9])
     expect(
       floorRelief(wire.headline, wire.floorReading, 0),
       'the relief gate must EARN the subordinate line (no degenerate collapse)',
@@ -1079,7 +1081,7 @@ describe('the state-tax seed faces (the state-carrying seed increment)', () => {
 //
 // WHY THE LIGHT DOCTOR (the bug this shape supersedes): routing `statestale` through the FULL
 // doctorStaleVault aged `startCalendarYear` −2 (→ 2024), and the engine's priced-state lower bound
-// (simulate.ts:1630-1633) correctly REFUSES a priced-NC household whose year-0 precedes NC's earliest
+// (simulate.ts:1642-1645) correctly REFUSES a priced-NC household whose year-0 precedes NC's earliest
 // rate row (2026) → the affirm recompute demoted to the R19 calm indeterminate (S2's live drive
 // caught it). The engine-acceptance arm below is the pin that would have caught it up front.
 // ===========================================================================
@@ -2229,7 +2231,7 @@ describe('the arrived aged plant (the first live route to the hero\'s dateInYear
   })
 
   // Arm 5 — THE STATELESS REQUIREMENT IS ENFORCED, not merely documented. A priced-state base
-  // rejects at any depth ≥1 on the engine's priced-state year bound (simulate.ts:1630-1633), which is
+  // rejects at any depth ≥1 on the engine's priced-state year bound (simulate.ts:1642-1645), which is
   // insight 085's own origin story — so the doctor fail-louds at the plant instead of shipping a
   // fixture that renders the R19 calm indeterminate and reads as a broken feature.
   it('REFUSES a priced-state base (the insight-085 bound), rather than minting an R19 fixture', () => {
@@ -2256,9 +2258,9 @@ describe('the arrived aged plant (the first live route to the hero\'s dateInYear
 //   (age 61 in year 4 ⇒ no §63(f) addition, no senior bonus); no SS (both claim at 62 = year 5); no
 //   RMD (born 1969); no ACA (a clamped working year carries no priced premium); no state; no taxable
 //   bucket (the draw realizes no gain).
-//   Year 4 OPENS at pre-tax 704,000 + 4 × (8,000 deferral + 4,000 match) = 752,000, Roth 299,000 (the
-//   contributions credit end-of-year). The 34,000 conversion leaves 718,000 / 333,000, so the
-//   proportional draw g is s = 718,000 / 1,051,000 = 718/1051 pre-tax (ordinary income) and the rest
+//   Year 4 OPENS at pre-tax 784,000 + 4 × (8,000 deferral + 4,000 match) = 832,000, Roth 299,000 (the
+//   contributions credit end-of-year). The 34,000 conversion leaves 798,000 / 333,000, so the
+//   proportional draw g is s = 798,000 / 1,131,000 = 798/1131 pre-tax (ordinary income) and the rest
 //   Roth (tax-free).
 //   B = (75,000 − 8,000) + (35,000 − 0) = 102,000 (the match is not Alex's pay) → taxable 69,800 →
 //   T = 10 % × 24,800 + 12 % × 45,000 = 2,480 + 5,400 = 7,880.
@@ -2274,15 +2276,15 @@ describe('the arrived aged plant (the first live route to the hero\'s dateInYear
 //   Every s·g lands inside the 22 % bracket (113,800 + s·g ≪ 211,400), so the closed form holds.
 //   I = 0 ⇒ only the excluded reading: g = 4,380 / (1 − 0.22·s). B = I = 0 ⇒ today's wage-blind
 //   figure: 34,000 + s·g − 32,200 = 1,800 + s·g, all at 10 % ⇒ g = 180 / (1 − 0.10·s).
-//   Terminal: 1,003,000 + 5 × 12,000 of contributions − g = 1,063,000 − g (the conversion moves dollars
+//   Terminal: 1,083,000 + 5 × 12,000 of contributions − g = 1,143,000 − g (the conversion moves dollars
 //   between buckets; nothing else leaves).
 // ===========================================================================
 describe('the working-year tax floor — `dip`’s year-4 conversion priced on top of its pay (U3 integration, hand-derived)', () => {
-  const S = 718_000 / 1_051_000 // = 718/1051, the year-4 draw's pre-tax share
-  const G_I_ON = 5_880 / (1 - 0.22 * S) // ≈ 6,920.0484 — the preferential reading
-  const G_I_OFF = 4_380 / (1 - 0.22 * S) // ≈ 5,154.7299 — the excluded reading alone (the plan's figure)
-  const G_WAGE_BLIND = 180 / (1 - 0.1 * S) // ≈ 193.1985 — today's figure (the plan's floor-absent arm)
-  const END = 1_003_000 + 5 * 12_000 // 1,063,000
+  const S = 798_000 / 1_131_000 // = 798/1131, the year-4 draw's pre-tax share
+  const G_I_ON = 5_880 / (1 - 0.22 * S) // ≈ 6,960.4371 — the preferential reading
+  const G_I_OFF = 4_380 / (1 - 0.22 * S) // ≈ 5,184.8154 — the excluded reading alone (the plan's figure)
+  const G_WAGE_BLIND = 180 / (1 - 0.1 * S) // ≈ 193.6644 — today's figure (the plan's floor-absent arm)
+  const END = 1_083_000 + 5 * 12_000 // 1,143,000
 
   const zeroMarket = (p: SimulationParams): SimulationParams => ({
     ...p,
@@ -2321,7 +2323,7 @@ describe('the working-year tax floor — `dip`’s year-4 conversion priced on t
     expect(o.filing).toBe('mfj')
     expect(o.startCalendarYear, 'year 4 is calendar 2030').toBe(2026)
     expect(o.retirementState, 'no state priced').toBeUndefined()
-    expect(o.buckets).toEqual({ taxable: 0, pretax: 704_000, roth: 299_000 })
+    expect(o.buckets).toEqual({ taxable: 0, pretax: 784_000, roth: 299_000 })
     expect(o.conversions?.slice(0, 5), 'the absolute-year conversion: year 4 only inside the horizon').toEqual([
       0, 0, 0, 0, 34_000,
     ])
@@ -2345,24 +2347,24 @@ describe('the working-year tax floor — `dip`’s year-4 conversion priced on t
     expect(p.budget, 'a budget ⇒ the essentials-floor pass runs (the floor-track arm below)').toBeDefined()
   })
 
-  it('I = 10,000 (the built input): the PREFERENTIAL reading prices year 4 — lifetime tax = 5,880 / (1 − 0.22·s), terminal = 1,063,000 − g, buckets split by s', () => {
+  it('I = 10,000 (the built input): the PREFERENTIAL reading prices year 4 — lifetime tax = 5,880 / (1 − 0.22·s), terminal = 1,143,000 − g, buckets split by s', () => {
     const d = run(candidate(builtInput()))
     const tax = d.taxAware!.lifetimeTaxPaidReal[0]!
     // Lifetime = year 4's tax alone: years 0–3 carry no portfolio income, so their charge is exactly 0.
     expect(tax).toBeCloseTo(G_I_ON, 6)
     expect(d.terminalValuesReal[0]).toBeCloseTo(END - G_I_ON, 6)
-    // Per bucket: pre-tax 718,000 − s·g + the year-4 12,000 credit; Roth 333,000 − (1 − s)·g; no taxable.
-    expect(d.taxAware!.terminalPretaxReal[0]).toBeCloseTo(718_000 + 12_000 - S * G_I_ON, 6)
+    // Per bucket: pre-tax 798,000 − s·g + the year-4 12,000 credit; Roth 333,000 − (1 − s)·g; no taxable.
+    expect(d.taxAware!.terminalPretaxReal[0]).toBeCloseTo(798_000 + 12_000 - S * G_I_ON, 6)
     expect(d.taxAware!.terminalRothReal[0]).toBeCloseTo(333_000 - (1 - S) * G_I_ON, 6)
     expect(d.taxAware!.terminalTaxableReal[0]).toBe(0)
   })
 
-  it('I = 0 (the built input with the investment vector stripped): the excluded reading alone — 4,380 / (1 − 0.22·s) = 5,154.7299…; I-on and I-off differ', () => {
+  it('I = 0 (the built input with the investment vector stripped): the excluded reading alone — 4,380 / (1 − 0.22·s) = 5,184.8154…; I-on and I-off differ', () => {
     const { workingYearInvestmentByPerson: _stripped, ...withoutI } = builtInput()
     const off = run(candidate(withoutI))
     const offTax = off.taxAware!.lifetimeTaxPaidReal[0]!
     expect(offTax).toBeCloseTo(G_I_OFF, 6)
-    expect(offTax, 'the plan’s figure').toBeCloseTo(5_154.7299, 4)
+    expect(offTax, 'the plan’s figure').toBeCloseTo(5_184.8154, 4)
     expect(off.terminalValuesReal[0]).toBeCloseTo(END - G_I_OFF, 6)
     const onTax = run(candidate(builtInput())).taxAware!.lifetimeTaxPaidReal[0]!
     expect(onTax, 'I is live: the 10,000 moves the year-4 tax').not.toBe(offTax)
@@ -2370,7 +2372,7 @@ describe('the working-year tax floor — `dip`’s year-4 conversion priced on t
     expect(onTax - offTax).toBeCloseTo(1_500 / (1 - 0.22 * S), 6)
   })
 
-  it('a ZERO-VALUED stream (no pay, no investment ⇒ B = I = 0) passes R8 and prices exactly the wage-blind figure — 180 / (1 − 0.10·s) = 193.1985…', () => {
+  it('a ZERO-VALUED stream (no pay, no investment ⇒ B = I = 0) passes R8 and prices exactly the wage-blind figure — 180 / (1 − 0.10·s) = 193.6644…', () => {
     const p = candidate(builtInput())
     const zeroValued: SimulationParams = {
       ...p,
@@ -2381,23 +2383,23 @@ describe('the working-year tax floor — `dip`’s year-4 conversion priced on t
     const d = run(zeroValued) // resolves ⇒ the present-but-zero entries pass the R8 cross-check
     const tax = d.taxAware!.lifetimeTaxPaidReal[0]!
     expect(tax).toBeCloseTo(G_WAGE_BLIND, 6)
-    expect(tax, 'the plan’s floor-absent figure').toBeCloseTo(193.1985, 4)
+    expect(tax, 'the plan’s floor-absent figure').toBeCloseTo(193.6644, 4)
     expect(d.terminalValuesReal[0]).toBeCloseTo(END - G_WAGE_BLIND, 6)
   })
 
   it('the ESSENTIALS-FLOOR pass inherits the same outside income: its year-4 end balance equals the full pass’s terminal exactly', () => {
     // `simulate` surfaces no floor-pass TAX (taxAware is full-track only), but the floor pass's BALANCES
     // are observable through the floor-track band fan. Every year here is clamped, so the floor pass's
-    // net is 0 too and its year-4 end balance is 1,063,000 − (its own year-4 tax): equal by Object.is to
+    // net is 0 too and its year-4 end balance is 1,143,000 − (its own year-4 tax): equal by Object.is to
     // the full pass's terminal ⇒ both passes priced year 4 identically. A floor pass that lost the
     // stream would throw the R8 cross-check (the mask rides with it); one that lost both would price
-    // the wage-blind 193.20 and end ~6,727 higher.
+    // the wage-blind 193.66 and end ~6,767 higher.
     const d = run(candidate(builtInput()))
     expect(d.floor, 'the floor pass ran').toBeDefined()
     const fan = d.bandFan!.byYear
     expect(fan.map((y) => y.yearsFromNow)).toEqual([0, 1, 2, 3, 4, 5])
     for (let k = 1; k <= 4; k++) {
-      expect(fan[k]!.p50, `end of year ${k - 1}: the contributions alone — no tax, no draw`).toBeCloseTo(1_003_000 + 12_000 * k, 6)
+      expect(fan[k]!.p50, `end of year ${k - 1}: the contributions alone — no tax, no draw`).toBeCloseTo(1_083_000 + 12_000 * k, 6)
     }
     expect(Object.is(fan[5]!.p50, d.terminalValuesReal[0]), 'floor pass year-4 end ≡ full pass terminal').toBe(true)
     expect(fan[5]!.p50).toBeCloseTo(END - G_I_ON, 6)
@@ -2849,7 +2851,7 @@ describe('the pay check’s W on the seeds (U8, U10, U13)', () => {
   it('the whole-window rebuild’s seeds: `datesavedtypedpension` and `datesavedtypedcrowned` ARE the U3 witness builders’ households — fresh, moved to $26,985 at the typed $84,000, and each plants as a vault with its answer', () => {
     expect(DEV_SEEDS.datesavedtypedpension).toEqual(typedBelowPensionHousehold())
     expect(DEV_SEEDS.datesavedtypedcrowned).toEqual(typedBelowCrownedHousehold())
-    expect(DEV_SEEDS.datesavedtypedcrowned.enteredAccounts[0], 'only Alex’s 401(k) differs from TM’s').toMatchObject({ kind: '401k', valueToday: 1_600_000 })
+    expect(DEV_SEEDS.datesavedtypedcrowned.enteredAccounts[0], 'only Alex’s 401(k) differs from TM’s').toMatchObject({ kind: '401k', valueToday: CROWNED_401K })
     expect(DEV_SEEDS.datesavedtypedcrowned.enteredAccounts.slice(1)).toEqual(DEV_SEEDS.datesavedtypedmoved.enteredAccounts.slice(1))
     for (const key of ['datesavedtypedpension', 'datesavedtypedcrowned'] as const) {
       const d = DEV_SEEDS[key]
@@ -3122,6 +3124,12 @@ describe('the seeds carry literal stable ids (schema version 6)', () => {
 describe('map gap 9’s rule seeds (U5 step 5): each its base household with a style, engine-accepted, carrying its rule', () => {
   const BASE = { budgetguardrails: 'budget', floorceiling: 'retired', dateguardrails: 'datesplit', datencguardrails: 'datenc', datefloorceiling: 'datesplit' } as const
   type RuleSeed = keyof typeof BASE
+  /** The base household. `floorceiling` alone holds its own balance (2026-12-19, so its count with the style still reads "better
+   *  than 9 in 10"), stated here, so every other field is still checked against `retired`. */
+  const baseOf = (key: RuleSeed): ScenarioDraft => {
+    const base = DEV_SEEDS[BASE[key]]
+    return key === 'floorceiling' ? { ...base, enteredAccounts: base.enteredAccounts!.map((x) => ({ ...x, valueToday: 1_170_000 })) } : base
+  }
   const STYLE: Record<RuleSeed, ScenarioDraft['spendingStyle']> = {
     budgetguardrails: guardrailsAtDefaults(),
     floorceiling: floorCeilingAtDefaults(),
@@ -3146,14 +3154,14 @@ describe('map gap 9’s rule seeds (U5 step 5): each its base household with a s
   const ruleOf = (key: RuleSeed): SpendingRule => {
     const d = DEV_SEEDS[key]
     return NO_BUDGET.includes(key)
-      ? { ...STYLE[key]!, holdFigureReal: 0.6 * DEV_SEEDS[BASE[key]].annualSpendingReal! }
+      ? { ...STYLE[key]!, holdFigureReal: 0.6 * baseOf(key).annualSpendingReal! }
       : { ...STYLE[key]!, heldMedicalReal: d.health.oopMedicalAnnual! }
   }
 
   it('each is its base seed with the defaults record’s style, a hold figure only where there is no budget, and nothing else changed', () => {
     for (const key of Object.keys(BASE) as RuleSeed[]) {
       const seed = DEV_SEEDS[key]
-      const base = DEV_SEEDS[BASE[key]]
+      const base = baseOf(key)
       expect(seed.spendingStyle, `${key}: the defaults record’s style`).toEqual(STYLE[key])
       const { spendingStyle: _s, holdFigureReal: hold, ...rest } = seed
       expect(rest, `${key}: every other field is ${BASE[key]}’s, its W included (minted on its own draft, which the style does not move)`).toEqual(base)
@@ -3175,7 +3183,7 @@ describe('map gap 9’s rule seeds (U5 step 5): each its base household with a s
       const wire = runEngine(params, draft.seed!)
       if (wire.kind !== 'resolved') throw new Error(`${key}: a resolved run, never the R19 indeterminate: ${wire.kind}`)
       expect(wire.rule !== undefined && !('unread' in wire.rule), `${key}: the rule’s reading is read, not unread`).toBe(true)
-      const base = runEngine(buildSpineParams(DEV_SEEDS[BASE[key]])!, DEV_SEEDS[BASE[key]].seed!)
+      const base = runEngine(buildSpineParams(baseOf(key))!, baseOf(key).seed!)
       if (base.kind !== 'resolved') throw new Error(`[test setup] ${BASE[key]} resolves`)
       expect(wire.headline, `${key}: the headline is the plan as entered, ${BASE[key]}’s own`).toEqual(base.headline)
       const AS_FOUND: Record<typeof key, string> = { budgetguardrails: 'borderline', floorceiling: 'on-track' }

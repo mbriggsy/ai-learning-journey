@@ -48,7 +48,9 @@ import {
   irmaa,
   marketplaceCostTrend,
   medicareCostTrend,
+  medicareExtrasTypical,
   partB2026,
+  personalMedicalTrend,
   type AcaApplicablePercentageTable,
   type CoverageYearRow,
   type IrmaaSchedule,
@@ -284,6 +286,74 @@ export function marketplaceGrowthFactors(startCalendarYear: number, horizonYears
           : 1 + marketplaceRates(year).premiumOverPrices
     }
     factors.push(factor)
+  }
+  return factors
+}
+
+/** Medicare's cost sharing per person: one calendar year's step over prices (`personalMedicalTrend.costSharing`). */
+function costSharingRate(calendarYear: number): number {
+  for (const row of personalMedicalTrend.value.costSharing) if (row.throughYear === null || calendarYear <= row.throughYear) return row.overPrices
+  throw new Error(`[healthOverlay] no cost-sharing rate serves ${calendarYear} (burned/062)`)
+}
+
+/** The drug plan's step over prices into `calendarYear`: the printed premium over the year before's, less the year's price
+ *  rise; past the printed years the sourced rate. */
+function partDRealStep(calendarYear: number): number {
+  const { partDBase, partDAfter } = personalMedicalTrend.value
+  const printed = (year: number): number | undefined =>
+    year === medicareCostTrend.value.anchorYear
+      ? medicareExtrasTypical.value.partDBaseBeneficiaryMonthly
+      : partDBase.find((r) => r.calendarYear === year)?.nominalMonthly
+  const now = printed(calendarYear)
+  if (now === undefined) return 1 + partDAfter
+  const before = printed(calendarYear - 1)
+  if (before === undefined) throw new Error(`[healthOverlay] the drug plan's printed premiums have a gap before ${calendarYear} (burned/062)`)
+  return now / before / cpiGrowth(calendarYear - 1, calendarYear, 0)
+}
+
+/** {@link medicareExtrasGrowth} by the year the figure was typed, then by calendar year: a cache of a pure function (the
+ *  year loop asks per enrolled year, per path). */
+const extrasGrowth = new Map<number, Map<number, number>>()
+
+/** How far the premiums beyond Part B (the drug plan and the supplement) have outgrown prices by `calendarYear`, as a factor
+ *  on the monthly figure the household gave or the typical one: 1 through the year it was typed ({@link priceFrameBase}).
+ *  The figure is one lump, so each part grows on its own path and the two are weighed as the sourced typical figure is made
+ *  up ($38.99 of drug plan in $243.99). A higher-inflation run leaves it alone, as it does Part B. */
+export function medicareExtrasGrowth(startCalendarYear: number, calendarYear: number): number {
+  const base = priceFrameBase(startCalendarYear)
+  if (calendarYear <= base) return 1
+  let byYear = extrasGrowth.get(base)
+  if (byYear === undefined) extrasGrowth.set(base, (byYear = new Map()))
+  const cached = byYear.get(calendarYear)
+  if (cached !== undefined) return cached
+  let drugPlan = 1
+  let supplement = 1
+  for (let y = base + 1; y <= calendarYear; y += 1) {
+    drugPlan *= partDRealStep(y)
+    supplement *= 1 + costSharingRate(y)
+  }
+  const { partDBaseBeneficiaryMonthly: d, medigapPlanGNationalAvgMonthly: g } = medicareExtrasTypical.value
+  const factor = (d * drugPlan + g * supplement) / (d + g)
+  byYear.set(calendarYear, factor)
+  return factor
+}
+
+/** How far a household's out-of-pocket medical costs have outgrown prices by each sim year, as a factor on the yearly figure
+ *  it gave: 1 through the year it was typed. The figure is the household's, so each person carries an equal share of it, on
+ *  the path for their own age: the all-ages rate before 65, Medicare's cost sharing from 65. */
+export function outOfPocketGrowthFactors(startCalendarYear: number, ages: readonly number[], horizonYears: number): readonly number[] {
+  if (ages.length === 0) throw new Error('[healthOverlay] outOfPocketGrowthFactors needs at least one age')
+  const base = priceFrameBase(startCalendarYear)
+  const shares = ages.map(() => 1)
+  const factors: number[] = []
+  for (let t = 0; t < horizonYears; t += 1) {
+    const year = startCalendarYear + t
+    if (year > base) {
+      ages.forEach((age, i) => {
+        shares[i]! *= 1 + (age + t >= 65 ? costSharingRate(year) : personalMedicalTrend.value.outOfPocketBefore65)
+      })
+    }
+    factors.push(shares.reduce((s, x) => s + x, 0) / shares.length)
   }
   return factors
 }

@@ -902,7 +902,7 @@ describe('sizeBase — what each size is a share of, in the plan’s own figures
     expect(sizeBase('social-security', 20, health)).toBe(
       'Your statement figures at full retirement age, $2,333 and $1,833 a month, become about $1,867 and $1,467. Every check figured from them is 20% smaller.',
     )
-    expect(sizeBase('out-of-pocket', 50, health)).toBe('Your figure of $4,000 a year becomes $6,000, so your yearly spending rises by $2,000.')
+    expect(sizeBase('out-of-pocket', 50, health)).toBe('Your figure of $4,000 a year becomes $6,000, so your yearly spending rises by $2,000 at first.')
     expect(sizeBase('lower-returns', 1, health)).toBe('Your plan has stocks averaging about 5% a year after inflation, and bonds about 1%. Here stocks average about 4% and bonds about 0%.')
     expect(sizeBase('higher-inflation', 1, health)).toBe(
       'Here prices rise 1 percentage point a year faster than in your plan. After inflation, that leaves stocks averaging about 4% a year, down from about 5%, and bonds about 0%, down from about 1%. Anything fixed in dollars, like a pension with no yearly raise, loses value faster too.',
@@ -1117,10 +1117,10 @@ describe('sizeBase — what each size is a share of, in the plan’s own figures
     )
     expect(sizeBase('social-security', 20, { ...health, statementFigures: [] })).toBeNull()
     expect(sizeBase('out-of-pocket', 50, { ...health, raisesWorkingYear: true })).toBe(
-      'Your figure of $4,000 a year becomes $6,000, so your yearly spending rises by $2,000, and so does your figure for a working year.',
+      'Your figure of $4,000 a year becomes $6,000, so your yearly spending rises by $2,000 at first, and so does your figure for a working year.',
     )
     // A figure with cents prints whole dollars as "about", and the rise is the printed figures' difference.
-    expect(sizeBase('out-of-pocket', 10, { ...health, outOfPocket: 4_005 })).toBe('Your figure of $4,005 a year becomes about $4,406, so your yearly spending rises by about $401.')
+    expect(sizeBase('out-of-pocket', 10, { ...health, outOfPocket: 4_005 })).toBe('Your figure of $4,005 a year becomes about $4,406, so your yearly spending rises by about $401 at first.')
     expect(sizeBase('out-of-pocket', 50, { ...health, outOfPocket: undefined })).toBeNull()
     expect(sizeBase('drop-now', 20, { ...health, stockWeight: 0 })).toBeNull()
     expect(sizeBase('drop-now', 20, { ...health, savings: 0 })).toBeNull()
@@ -1129,7 +1129,7 @@ describe('sizeBase — what each size is a share of, in the plan’s own figures
     // line never names it (the review: an all-retired draft can hold one).
     const storedW = { ...DEV_SEEDS.health, workingYearCost: DEV_SEEDS.dip.workingYearCost! }
     expect(basesOf(storedW).raisesWorkingYear).toBe(false)
-    expect(sizeBase('out-of-pocket', 50, basesOf(storedW))).toBe('Your figure of $4,000 a year becomes $6,000, so your yearly spending rises by $2,000.')
+    expect(sizeBase('out-of-pocket', 50, basesOf(storedW))).toBe('Your figure of $4,000 a year becomes $6,000, so your yearly spending rises by $2,000 at first.')
   })
 
   it('the tray’s rows carry the line at the size the tray holds, and none without the plan’s figures', () => {

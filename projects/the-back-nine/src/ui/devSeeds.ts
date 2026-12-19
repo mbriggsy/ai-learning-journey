@@ -328,7 +328,7 @@ const retiredBorderline: ScenarioDraft = {
       id: 'acct-0-traditional-ira',
       ownerIndex: 0,
       kind: 'traditional-ira',
-      valueToday: 800_000,
+      valueToday: 840_000,
       manualBlend: { kind: 'exact', stockPct: 55, bondPct: 35, cashPct: 10 },
     },
     {
@@ -515,14 +515,16 @@ const bline = (
  * is 0.03 but whose STATE margin is 0.00 — quantized exactly ON the 0.98 over-funded edge (the
  * review's catch; the pre-fix floor sat a full grid step over it). The IRA cannot lift the floor
  * without lifting the full track past 7 (800k → 8/10); a floor-only knob (the essentials lines) is
- * owed if a later change nudges the floor under — recorded, not hidden. The reconciliation invariant holds by construction:
+ * owed if a later change nudges the floor under — recorded, not hidden. MEDICAL GROWTH (2026-12-19): it did. The override is
+ * $830,000 (full 0.693, borderline-7) over an on-track-9 floor; the relief line needs two different readings, so the essentials
+ * lines stay. The reconciliation invariant holds by construction:
  * annualSpendingReal = Σlines@0 (59,600) + injected M (6,000) = 65,600. All lines
  * lifelong-at-0 (as probed — a window would change the engine evaluation the proof pinned).
  */
 const retiredBudget: ScenarioDraft = {
   ...retiredBorderline,
   enteredAccounts: retiredBorderline.enteredAccounts.map((a, i) =>
-    i === 0 ? { ...a, valueToday: 760_000 } : a,
+    i === 0 ? { ...a, valueToday: 830_000 } : a,
   ),
   budget: [
     bline('housing', 'Mortgage & taxes', 18_000, 'essentials'),
@@ -576,7 +578,7 @@ const retiredBudget: ScenarioDraft = {
 const dateSplitSeed: ScenarioDraft = {
   ...stillWorkingBorderline,
   enteredAccounts: [
-    { ...stillWorkingBorderline.enteredAccounts[0]!, valueToday: 930_000 },
+    { ...stillWorkingBorderline.enteredAccounts[0]!, valueToday: 1_130_000 },
     { ...stillWorkingBorderline.enteredAccounts[1]!, valueToday: 158_000 },
   ],
   budget: [
@@ -725,6 +727,10 @@ const dateMixedSeed: ScenarioDraft = {
  *
  * PREMIUM GROWTH (2026-12-19, ledger row v25): nm reads [0] at both tiers, the crown still at 5 and the floor monotone:
  * the two dipped years that cleared by the least now sit under the bar. The dip and the crown hold, so no re-tune.
+ *
+ * MEDICAL GROWTH (2026-12-19, ledger row v26): the crown moved to 6 and the dip went at both tiers, so the first account goes
+ * from $704,000 to $784,000: floor confirmed-date@0 with no dip, lifestyle confirmed-date@5 with nm [0], at both tiers. The
+ * same day `borderline` goes to $840,000, `budget` to $830,000 and `datesplit` to $1,130,000, each back in its own state.
  */
 const dateDipSeed: ScenarioDraft = {
   people: [
@@ -738,7 +744,7 @@ const dateDipSeed: ScenarioDraft = {
     },
   ],
   enteredAccounts: [
-    { id: 'acct-0-401k', ownerIndex: 0, kind: '401k', ticker: 'VTI', valueToday: 704_000, annualContribution: 8_000, employerMatchAnnual: 4_000 }, // 700,000 until 2026-12-19: prices at 2.41% a year dropped offset 2 out of the early dips
+    { id: 'acct-0-401k', ownerIndex: 0, kind: '401k', ticker: 'VTI', valueToday: 784_000, annualContribution: 8_000, employerMatchAnnual: 4_000 }, // 700,000 until 2026-12-19: prices at 2.41% a year dropped offset 2 out of the early dips
     { id: 'acct-1-roth-ira', ownerIndex: 1, kind: 'roth-ira', ticker: 'VFIFX', valueToday: 299_000 },
   ],
   incomeStreams: [],
@@ -1258,7 +1264,7 @@ const noPretaxSteer: ScenarioDraft = {
       id: 'acct-1-brokerage',
       ownerIndex: 1,
       kind: 'brokerage',
-      valueToday: 575_000,
+      valueToday: 610_000, // 575,000 until 2026-12-19: growing medical costs took the $6,500 off "room" ($595,000 to $620,000 read room within one step)
       basis: 460_000,
       manualBlend: { kind: 'exact', stockPct: 60, bondPct: 30, cashPct: 10 },
     },
@@ -2103,7 +2109,7 @@ const dateSavedTypedPensionWitness: ScenarioDraft = writeEnteredWorkingYearCost(
 /**
  * THE CROWNED RETYPE — `?seed=datesavedtypedcrowned`, and as a vault `?vault=datesavedtypedcrowned` (the whole-window
  * rebuild's crowned witness, walk 8's second added target): `datesavedtypedmoved`'s household with Alex's 401(k) raised
- * to $1,600,000, so the date route crowns a stop inside the window before its 2033–2035 span: 7 years out on both tiers
+ * to $1,720,000 ($1,600,000 until 2026-12-19, `CROWNED_401K`), so the date route crowns a stop inside the window before its 2033–2035 span: 7 years out on both tiers
  * (U3's probe, `u3-crown.out.txt`: the provisional at a 0.85 lower bound on the bar with no margin, the final at 0.86).
  * Savings never enter a working year's cash (no deposit moves, and no brokerage account, so no yearly yield is taxed),
  * so both money pictures, and so the spans, are TM's to the dollar: the one seed where a span is named past the
@@ -2112,7 +2118,7 @@ const dateSavedTypedPensionWitness: ScenarioDraft = writeEnteredWorkingYearCost(
  */
 const dateSavedTypedCrownedWitness: ScenarioDraft = {
   ...dateSavedTypedMovedWitness,
-  enteredAccounts: dateSavedTypedMovedWitness.enteredAccounts.map((a, i) => (i === 0 ? { ...a, valueToday: 1_600_000 } : a)),
+  enteredAccounts: dateSavedTypedMovedWitness.enteredAccounts.map((a, i) => (i === 0 ? { ...a, valueToday: 1_720_000 } : a)),
 }
 
 /**
@@ -2276,7 +2282,9 @@ const dipKept: ScenarioDraft = {
  *   Unlike `recbudget`'s stub, its record is the solver's own pick, recorded ({@link doctorRecordedSolveHolds}).
  * - `floorceiling`: `retired`'s couple, no budget, on Floor and Ceiling, with a hold figure of 60% of its spending (the
  *   figure U4's measurement held every no-budget seed to, `scripts/measure-spending-rule.ts`' `HOLD_SHARE`). It has no
- *   out-of-pocket medical figure, so the hold figure is above it (KTD13).
+ *   out-of-pocket medical figure, so the hold figure is above it (KTD13). It holds $1,170,000, not `retired`'s $1,120,000,
+ *   since 2026-12-19: growing medical costs took its count with the style off "better than 9 in 10", the one live seed that
+ *   reads it ($1,160,000 and up do).
  * - `dateguardrails`: `datesplit`'s working couple, with a budget, on Guardrails: the cheapest date seed with a budget whose
  *   entered dates are found in the window (the plan's Risks table, its cost row). Measured b9-88, 2026-12-12, each budget
  *   date seed's final date search once in node, one sitting: `datesavedtypedsticky` 52.5 s and `datemixed` 56.7 s find
@@ -2296,6 +2304,7 @@ const dipKept: ScenarioDraft = {
 const budgetGuardrails: ScenarioDraft = { ...retiredBudget, spendingStyle: guardrailsAtDefaults() }
 const floorCeilingRetired: ScenarioDraft = {
   ...retiredOnTrack,
+  enteredAccounts: retiredOnTrack.enteredAccounts.map((a) => ({ ...a, valueToday: 1_170_000 })),
   spendingStyle: floorCeilingAtDefaults(),
   holdFigureReal: 0.6 * (retiredOnTrack.annualSpendingReal ?? 0),
 }
@@ -2494,7 +2503,7 @@ export function plantDevVault(key: string): Promise<PlantResult> {
  *
  * NEVER wire a PRICED-STATE base to this doctor (the state-tax unit; F2 supersession 2026-07-16):
  * the −2y `startCalendarYear` aging (→ 2024) precedes NC/PA's earliest rate row (2026), and the
- * engine's priced-state lower bound (`simulate.ts:1630-1633`, the 2026-07-15 ultramode fold whose
+ * engine's priced-state lower bound (`simulate.ts:1642-1645`, the 2026-07-15 ultramode fold whose
  * comment names "an aged dev plant" as the exact anticipated caller) REFUSES it — the recompute
  * demotes to the R19 calm indeterminate and no verdict renders. A priced-state stale plant rides
  * {@link doctorStateStaleVault} (savedAt-only, startCalendarYear + all vintages UNTOUCHED, ONLY the
@@ -2507,7 +2516,7 @@ export function doctorStaleVault(s: CurrentScenario, todayEpochDay: number): Cur
     throw new Error(
       `doctorStaleVault must never take a priced-state base (got ${s.retirementState}): its -2y ` +
         `startCalendarYear aging precedes the state's earliest rate row, and the engine's ` +
-        `priced-state lower bound (simulate.ts:1630) demotes the recompute to the R19 calm ` +
+        `priced-state lower bound (simulate.ts:1642) demotes the recompute to the R19 calm ` +
         `indeterminate — no verdict renders. Use doctorStateStaleVault (the F2 supersession).`,
     )
   }
@@ -2578,7 +2587,7 @@ function agedStateProfile(state: PricedState): string {
  * profile one rate-step back ({@link agedStateProfile}). Everything else stays FRESH.
  *
  * WHY NOT {@link doctorStaleVault} (the whole reason this exists): that doctor ages `startCalendarYear`
- * −2 (→ 2024), and the engine's priced-state lower bound (`simulate.ts:1630-1633`) REFUSES a priced-NC
+ * −2 (→ 2024), and the engine's priced-state lower bound (`simulate.ts:1642-1645`) REFUSES a priced-NC
  * household whose year-0 precedes NC's earliest rate row (2026) — the recompute demotes to the R19
  * calm indeterminate and no verdict renders (S2's insight-033 live drive caught exactly this). It was
  * also organically impossible: `retirementState` shipped 2026-07-15, so no genuinely-old save could
@@ -2661,6 +2670,11 @@ export function agedWorkingYearsVintage(stamp: string): string {
  *  smallest depth that clears 5, which keeps the fabricated history as short as the face needs. */
 const ARRIVED_PLAN_YEARS = 6
 
+/** The first account of the arrived plan, in place of `dip`'s $784,000 (2026-12-19). Health costs start to outgrow prices after
+ *  2026, so a plan built in 2020 is charged less of that growth, and on `dip`'s own balance it could stop on day one: no past
+ *  date to show. From $684,000 to $704,000 it crowns year 5, with no year that dips, on both tiers. */
+const ARRIVED_FIRST_ACCOUNT = 700_000
+
 /** How recently `?vault=datearrived` was LAST SAVED. Deliberately RECENT and deliberately not the
  *  build clock: the whole point of this plant is the two-clock split U17 §S0 shipped
  *  (`startCalendarYear` is written once at BUILD and survives every re-save; `savedAt` is the LAST
@@ -2681,8 +2695,8 @@ const ARRIVED_SAVED_DAYS_AGO = 30
  * WHY `dip` AND NOT `datesplit` (the note above {@link AGED_PLANTS} carries the full measurement):
  * the hero's arrived arm needs `yearsSincePlanBuilt` to EXCEED the lifestyle crown, and `datesplit`
  * crowns at 10. `dip` crowns at 5 and HOLDS there under aging — it does not chase its own tail —
- * so depth 6 clears it. The base must also be STATELESS: a priced-state base rejects at any depth
- * ≥1 on the engine's priced-state year bound (`simulate.ts:1630-1633`), which is the real constraint
+ * so depth 6 clears it (on {@link ARRIVED_FIRST_ACCOUNT}). The base must also be STATELESS: a priced-state base rejects at any depth
+ * ≥1 on the engine's priced-state year bound (`simulate.ts:1642-1645`), which is the real constraint
  * the spec's `earliestPricedRateYear` probe was reaching for. `dip` carries no `retirementState`.
  *
  * IT AGES `birthYear` ALONGSIDE `startCalendarYear`, AND THAT IS LOAD-BEARING. `PersonInputs`
@@ -2714,7 +2728,7 @@ export function doctorArrivedVault(s: CurrentScenario, todayEpochDay: number): C
     throw new Error(
       `doctorArrivedVault must never take a priced-state base (got ${s.retirementState}): its ` +
         `-${ARRIVED_PLAN_YEARS}y startCalendarYear aging precedes the state's earliest rate row, and ` +
-        `the engine's priced-state lower bound (simulate.ts:1630) demotes the recompute to the R19 ` +
+        `the engine's priced-state lower bound (simulate.ts:1642) demotes the recompute to the R19 ` +
         `calm indeterminate — no verdict renders, and the arrived hero never draws.`,
     )
   }
@@ -2737,6 +2751,7 @@ export function doctorArrivedVault(s: CurrentScenario, todayEpochDay: number): C
     savedAt: todayEpochDay - ARRIVED_SAVED_DAYS_AGO,
     startCalendarYear: s.startCalendarYear - ARRIVED_PLAN_YEARS,
     people: s.people.map((p) => ({ ...p, birthYear: p.birthYear - ARRIVED_PLAN_YEARS })),
+    enteredAccounts: s.enteredAccounts.map((a, i) => (i === 0 ? { ...a, valueToday: ARRIVED_FIRST_ACCOUNT } : a)),
   }
 }
 
@@ -3142,7 +3157,7 @@ export function doctorYearlyReturnRecord(s: CurrentScenario, todayEpochDay: numb
  *  and it lights ONE arrived arm rather than two, because a floor crown of 0 short-circuits past
  *  the three-way split at `dateHero.ts:74`). The base must be STATELESS: `datenc` rejects at
  *  any depth ≥1 with "startCalendarYear precedes the priced state rate schedule"
- *  (`simulate.ts:1630-1633`), which is the real bound the S6 spec's `earliestPricedRateYear` probe
+ *  (`simulate.ts:1642-1645`), which is the real bound the S6 spec's `earliestPricedRateYear` probe
  *  was reaching for — and that probe is VACUOUS on a stateless base (the gate is `isPricedState`-
  *  gated), so the honest constructibility probe is the date search itself, which is what the
  *  `datearrived` engine-acceptance arm runs on every suite.
@@ -3194,7 +3209,7 @@ export const AGED_PLANTS: Readonly<Partial<Record<string, AgedPlant>>> = {
   // `controls.stateTaxMoved` clock is route-gated to the household's own priced state, so a stateless
   // base could never fire it; NC not FL because FL's constitutional $0 never stales. The full
   // doctorStaleVault's −2y aging (→ 2024) would trip the engine's priced-state year bound
-  // (simulate.ts:1630) → R19 indeterminate, so this plant rides `doctorStateStaleVault` (savedAt-only,
+  // (simulate.ts:1642) → R19 indeterminate, so this plant rides `doctorStateStaleVault` (savedAt-only,
   // startCalendarYear + all vintages fresh) → the `stalenessStateTax` gate note fires in ISOLATION.
   statestale: { base: 'nc', doctor: doctorStateStaleVault },
   // U17 §S5 — the two record-bearing plants, over the retired SPINE spine household (a saved

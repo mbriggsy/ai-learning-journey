@@ -63,7 +63,7 @@ describe('S5 — composeVerdictMedicareResidual (the verdict home, clause swaps 
     // The residual's lead ("Medicare" scopes it; the drift pin above carries it into the monolith).
     expect(copy.verdictResidualLead).toBe('Those are the Medicare pieces this tool adds by itself. The rare Part A premium belongs in the spending you gave us.')
     // The composed residual reads one sentence per fact: the clause, then the Tail’s period graft.
-    expect(composeVerdictMedicareResidual('PA')).toContain('is untaxed there. The extra-coverage premiums are held flat')
+    expect(composeVerdictMedicareResidual('PA')).toContain('is untaxed there. The extra-coverage premiums grow each year, faster than other prices.')
   })
 
   it('the affirmation NEVER renders alone — every priced variant ships WITH the narrowed residual (the still-flat clause)', () => {

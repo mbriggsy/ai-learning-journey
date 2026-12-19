@@ -32,8 +32,8 @@
  * AGE-ANCHORED as-if-retired; `healthcareStreams.ts` window-gates them per
  * candidate (never reshapes — its §3b contract).
  */
-import { marketplaceGrowthFactors } from '@engine/healthOverlay'
-import { priceShiftFor, priceShiftPoints, type PriceShift } from '@engine/priceIndex'
+import { marketplaceGrowthFactors, medicareExtrasGrowth, outOfPocketGrowthFactors } from '@engine/healthOverlay'
+import { cpiGrowth, priceFrameBase, priceShiftFor, priceShiftPoints, type PriceShift } from '@engine/priceIndex'
 import {
   expandRothConversion,
   type AccountKind,
@@ -60,7 +60,7 @@ import { survivorMedicalLeanMoves } from '@engine/simulate'
 import { workingYearLedger, type WorkingYearDraftEvent } from '@engine/workingYearLedger'
 import { productionMarket } from '@engine/reference/methodology'
 import { findBlendRow, stockWeightForBlend } from '@engine/reference/tickerBlend'
-import { acaAgeRatingCurve, medicareExtrasTypicalMonthly } from '@engine/constants/health'
+import { acaAgeRatingCurve, medicareCostTrend, medicareExtrasTypicalMonthly } from '@engine/constants/health'
 import { acaRegimeReachable } from '@engine/acaRegime'
 import { isPricedState, type PricedState } from '@engine/constants/stateTax'
 import type { ScenarioDraft } from '@store/memoryModel'
@@ -936,7 +936,7 @@ function buildOverlay(d: ScenarioDraft, horizonYears: number, priceShift: PriceS
     ...(seedComplete ? { irmaaMagiSeed: [seed![0]!, seed![1]!] } : {}),
     ...(medicareExtras !== undefined ? { medicareExtrasMonthly: medicareExtras } : {}),
     ...(oop !== undefined
-      ? { oopMedical: new Array<number>(horizonYears).fill(oop) }
+      ? { oopMedical: outOfPocketGrowthFactors(d.startCalendarYear, d.people.map((p) => p.currentAge!), horizonYears).map((f) => oop * f) }
       : {}),
     ...(hsaOwnerIndex !== undefined ? { hsaOwnerIndex } : {}),
     ...(accumulation !== undefined ? { accumulation } : {}),
@@ -1019,6 +1019,15 @@ function buildParams(d: ScenarioDraft, priceShift: PriceShift): SimulationParams
       : {}),
     // Gap 4's U6 (KTD2, KTD3, KTD8): the loans' real charges by sim year, PRESENCE-KEYED (no key for a plan with none
     // or an empty list, so every such run is the earlier run bit for bit).
+    // Out-of-pocket medical's growth over prices, above the entered figure the spending already holds; the overlay's stream
+    // (the HSA cap) carries the same growth from the same factors.
+    ...((d.health.oopMedicalAnnual ?? 0) > 0
+      ? {
+          medicalGrowthReal: outOfPocketGrowthFactors(d.startCalendarYear, d.people.map((p) => p.currentAge!), horizonYears).map(
+            (f) => d.health.oopMedicalAnnual! * (f - 1),
+          ),
+        }
+      : {}),
     ...(d.loans !== undefined && d.loans.length > 0 ? { loanPaymentsReal: loanPaymentsRealFor(d.loans, d.startCalendarYear, horizonYears, priceShift) } : {}),
     // Map gap 9's U5 (KTD1, KTD3, KTD14): the spending rule, PRESENCE-KEYED (no key for a plan with no style, or a style
     // that cannot build, so every such run is the earlier run bit for bit). Every downstream builder spreads these params
@@ -1180,7 +1189,7 @@ function acaPricedOverlayArm(o: OverlayParams | undefined): boolean {
  *  This is the read that makes the all-65+ household honest: it takes `buildOverlay`'s
  *  Medicare-only branch (`intakeMap.ts:683-686` — "healthcareEnabled with NO ACA quote pair"),
  *  so `enrolledPremium` is absent, the engine's per-year ACA gate
- *  (`taxOverlay.ts:3745-3750`) can never open, and this correctly reads FALSE. `buildSpineParams`
+ *  (`taxOverlay.ts:3746-3751`) can never open, and this correctly reads FALSE. `buildSpineParams`
  *  returns null on the date route ⇒ false there (the caller handles that route separately —
  *  reading false as "unpriced" off-route would be the insight-080 shortcut, not a fact). */
 export function spineAcaPriced(d: ScenarioDraft): boolean {
@@ -1443,6 +1452,16 @@ export function oopHelpKeyFor(d: ScenarioDraft): 'oopHelp' | 'oopHelpWorking' | 
   return isDateRoute(d) ? 'oopHelpWorking' : 'oopHelp'
 }
 
+/** The typical monthly extras in the dollars of the plan's own build year. The sourced figure is a 2026 price, so a plan built
+ *  later starts from it grown ({@link medicareExtrasGrowth}) and repriced to that year, as a figure typed that year would be.
+ *  A plan built in or before 2026 reads the sourced figure itself. */
+export function typicalExtrasMonthlyFor(startCalendarYear: number): number {
+  const sourced = medicareExtrasTypicalMonthly()
+  const from = medicareCostTrend.value.anchorYear
+  const to = priceFrameBase(startCalendarYear)
+  return to === from ? sourced : sourced * medicareExtrasGrowth(from, to) * cpiGrowth(from, to, 0)
+}
+
 /** Resolve the Medicare-extras payment fork to per-person MONTHLY dollars (the ask-for-
  *  Medicare-extras unit — the ONE fork→dollar owner; the engine never sees provenance):
  *  'entered' → the person's own dollar; 'none' → an AFFIRMED $0 (the Medicare-Advantage arm,
@@ -1456,9 +1475,9 @@ export function oopHelpKeyFor(d: ScenarioDraft): 'oopHelp' | 'oopHelpWorking' | 
  *  — an unfinished answer never zeroes a bill; the R19 sanity rule names the half-answered
  *  state at the field before Save can persist it). */
 export function resolveMedicareExtrasMonthly(
-  d: Pick<ScenarioDraft, 'medicareExtrasByPerson'> & { readonly people: ReadonlyArray<unknown> },
+  d: Pick<ScenarioDraft, 'medicareExtrasByPerson' | 'startCalendarYear'> & { readonly people: ReadonlyArray<unknown> },
 ): readonly number[] {
-  const typical = medicareExtrasTypicalMonthly()
+  const typical = typicalExtrasMonthlyFor(d.startCalendarYear)
   return d.people.map((_, i) => {
     const e = d.medicareExtrasByPerson?.[i]
     if (e === undefined) return typical

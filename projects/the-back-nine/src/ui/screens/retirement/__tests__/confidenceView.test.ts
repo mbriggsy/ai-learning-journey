@@ -378,11 +378,11 @@ describe('Confidence on a plan that holds a spending style (U11 round 1, D2)', (
   const plain = chart(view(snap(RETIRED, headlineAnswer(RETIRED, RETIRED_RUN))))
 
   it('all retired, the style read: the share by the charts’ last year stays without it, and the whole plan’s is given both ways, after why the charts stop', () => {
-    // `budgetguardrails`' 174 of 2,000 with the style, over this run's own 12 in 100 without it.
+    // `budgetguardrails`' 174 of 2,000 with the style, over this run's own 14 in 100 without it.
     const v = chart(view(snap(styled, headlineAnswer(styled, readWith(RETIRED_RUN, 174)))))
     expect(v.metrics.slice(0, 3)).toEqual([
-      'Without Guardrails, by ages 93 and 92, about 8 in 100 futures have run out of money.',
-      'The charts stop at ages 93 and 92. Past them, fewer than half of the futures still have one of you living. Over the whole plan, about 9 in 100 futures run out of money with your Guardrails, and about 12 in 100 without it.',
+      'Without Guardrails, by ages 93 and 92, about 9 in 100 futures have run out of money.',
+      'The charts stop at ages 93 and 92. Past them, fewer than half of the futures still have one of you living. Over the whole plan, about 9 in 100 futures run out of money with your Guardrails, and about 14 in 100 without it.',
       'These charts draw your plan with spending as entered, without Guardrails.',
     ])
   })
@@ -400,12 +400,12 @@ describe('Confidence on a plan that holds a spending style (U11 round 1, D2)', (
     const line = 'These charts draw your plan with spending as entered, without Guardrails.'
     // With no reading of the style to set beside it, each share says what it leaves out before its count.
     expect(v.metrics.slice(0, 2)).toEqual([
-      'Without Guardrails, by ages 93 and 92, about 8 in 100 futures have run out of money.',
-      'The charts stop at ages 93 and 92. Past them, fewer than half of the futures still have one of you living. Without Guardrails, over the whole plan, about 12 in 100 futures run out of money.',
+      'Without Guardrails, by ages 93 and 92, about 9 in 100 futures have run out of money.',
+      'The charts stop at ages 93 and 92. Past them, fewer than half of the futures still have one of you living. Without Guardrails, over the whole plan, about 14 in 100 futures run out of money.',
     ])
     expect(plain.metrics.slice(0, 2), 'no style: as they were').toEqual([
-      'By ages 93 and 92, about 8 in 100 futures have run out of money.',
-      'The charts stop at ages 93 and 92. Past them, fewer than half of the futures still have one of you living. Over the whole plan, about 12 in 100 futures run out of money.',
+      'By ages 93 and 92, about 9 in 100 futures have run out of money.',
+      'The charts stop at ages 93 and 92. Past them, fewer than half of the futures still have one of you living. Over the whole plan, about 14 in 100 futures run out of money.',
     ])
     expect(v.metrics[2]).toBe(line)
     expect(v.metrics.slice(3)).toEqual(plain.metrics.slice(2))

@@ -823,6 +823,15 @@ export function cashTermsForYear(
   // the pay check's terms below as that year's own cash line (gap 4's U12), and with no W it is charged nowhere (R8).
   // Absent, nothing below reads the series and `spending` is the same expression as before.
   let loanReal = 0
+  // Out-of-pocket medical's growth over prices (the finish plan's step 8, item 2): the entered figure is already inside the
+  // spending, so only the dollars above it are added, whole on both tracks and outside the survivor share and the spending
+  // rule (as the entered figure is held whole). A clamped working year lives on salary: its one flat cost holds the entered
+  // figure, ungrown.
+  if (params.medicalGrowthReal !== undefined && !clamped) {
+    const grown = params.medicalGrowthReal[t] ?? 0
+    essentialsSpending += grown
+    spending += grown
+  }
   if (params.loanPaymentsReal !== undefined && !clamped) {
     loanReal = params.loanPaymentsReal[t] ?? 0
     essentialsSpending += loanReal
@@ -1152,16 +1161,19 @@ export function survivorSpendingBasis(
   horizonYears: number,
   schedule?: EarningsTestSchedule,
 ): SurvivorSpendingBasis {
+  // The basis is the spending in today's dollars, so out-of-pocket medical's growth is left out: with it no two years would
+  // match, and a household with any medical figure would lose the line.
+  const { medicalGrowthReal: _growth, ...flat } = params
   // `t < death` is "alive at t", so a death offset of 1 is alive at year 0 and 0 is gone at year 0.
   const everyoneAlive = offsets.map(() => 1)
   const firstGoneAtYearZero = offsets.map((_, i) => (i === 0 ? 0 : 1))
-  const survivorAnnual = cashTermsForYear(0, params, offsets, firstGoneAtYearZero, higherClaimOffset, schedule).spendingReal
-  const coupleAnnual = cashTermsForYear(0, params, offsets, everyoneAlive, higherClaimOffset, schedule).spendingReal
+  const survivorAnnual = cashTermsForYear(0, flat, offsets, firstGoneAtYearZero, higherClaimOffset, schedule).spendingReal
+  const coupleAnnual = cashTermsForYear(0, flat, offsets, everyoneAlive, higherClaimOffset, schedule).spendingReal
   let steady = true
   for (let gone = 0; gone < offsets.length && steady; gone++) {
     const survivorThroughout = offsets.map((_, i) => (i === gone ? 0 : horizonYears + 1))
     for (let t = 0; t < horizonYears && steady; t++) {
-      steady = Object.is(cashTermsForYear(t, params, offsets, survivorThroughout, higherClaimOffset, schedule).spendingReal, survivorAnnual)
+      steady = Object.is(cashTermsForYear(t, flat, offsets, survivorThroughout, higherClaimOffset, schedule).spendingReal, survivorAnnual)
     }
   }
   return { survivorMonthlyReal: survivorAnnual / 12, coupleMonthlyReal: coupleAnnual / 12, steady }
@@ -2078,8 +2090,9 @@ export function validateParams(params: SimulationParams): string | null {
         const oop = oopStream[t] ?? 0
         if (oop <= 0) continue
         const k = Math.max(0, t - anchor)
-        const essentialsMin = (bud.sticky[k] ?? 0) + rMin * (bud.scalableEssentials[k] ?? 0)
-        if (essentialsMin < oop)
+        const essentialsMin = (bud.sticky[k] ?? 0) + rMin * (bud.scalableEssentials[k] ?? 0) + (params.medicalGrowthReal?.[t] ?? 0)
+        // A cent of slack: the two sides add the same growth to the same figure in a different order.
+        if (essentialsMin < oop - 0.01)
           return `budget floor-track essentials at sim-year ${t} is below the out-of-pocket medical the HSA cap is sized off — the floor cannot budget below qualified medical (the containment premise)`
       }
     }
@@ -2113,6 +2126,15 @@ export function validateParams(params: SimulationParams): string | null {
     for (let t = 0; t < params.maxHorizonYears; t++) {
       if (!finiteNonNeg(loanSeries[t] as number))
         return `loanPaymentsReal[${t}] invalid (the series must cover every sim year of the horizon, each entry a finite dollar ≥ 0)`
+    }
+  }
+  // Out-of-pocket medical's growth, the loans' rule: absent, or a finite dollar ≥ 0 for every sim year (a hole would drop
+  // that year's growth, the rosy side).
+  const medicalGrowth = params.medicalGrowthReal
+  if (medicalGrowth !== undefined) {
+    if (!Array.isArray(medicalGrowth)) return 'medicalGrowthReal invalid (absent with no out-of-pocket medical, else one entry per sim year)'
+    for (let t = 0; t < params.maxHorizonYears; t++) {
+      if (!finiteNonNeg(medicalGrowth[t] as number)) return `medicalGrowthReal[${t}] invalid (every sim year needs a finite dollar ≥ 0)`
     }
   }
   const laterYearsPlant: unknown = params._ledgerAfterRunOutPlant

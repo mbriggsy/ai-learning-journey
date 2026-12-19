@@ -83,6 +83,16 @@ const freshSink = (): HealthYearSink => ({
 //   extras (owner $200, spouse $0; owner dies):   (200+0)×12 ×2yr +   0×12 ×2yr = 4_800
 //   count×avg would charge BOTH orderings: 2×100×12 ×2yr + 1×100×12 ×2yr        = 7_200 (WRONG)
 // ===========================================================================
+/** Table V.E2's drug-plan premium, 2026 to 2035, and Medicare's cost sharing (1.7% a year over prices to 2035, then 2.3%): how far
+ *  the typical extras have outgrown prices by `year`, worked by hand, the drug plan being $38.99 of the $243.99. */
+const PART_D_PRINTED = [38.99, 41.33, 43.81, 46.44, 68.93, 71.27, 71.59, 74.01, 75.48, 77.81]
+const extrasGrowthByHand = (year: number): number => {
+  const n = year - 2026
+  const toEdge = Math.min(n, 9)
+  const drugPlan = (PART_D_PRINTED[toEdge]! / 38.99 / 1.0241 ** toEdge) * 1.017 ** (n - toEdge)
+  return (38.99 * drugPlan + 205 * 1.017 ** toEdge * 1.023 ** (n - toEdge)) / 243.99
+}
+
 describe('medicare extras — the asymmetric survivor golden (per-person vector, never count×avg)', () => {
   const household: Household = {
     startCalendarYear: 2026,
@@ -124,31 +134,31 @@ describe('medicare extras — the asymmetric survivor golden (per-person vector,
     const { res, sink } = run([0, 200])
     // Per-year extras, hand-derived: both-alive years charge the spouse's 200×12; the
     // survivor years STILL charge 200×12 — the dead $0 spouse's slot simply leaves the Σ.
-    // Extras are deliberately UN-trended (Medigap/Part D plan premiums have no sourced trend),
-    // so this vector is unchanged by the Part-B cost-trend unit.
-    expect(sink.medicareExtras).toEqual([2_400, 2_400, 2_400, 2_400])
+    // Each year's charge is grown to that year (2026 to 2029), by hand.
+    const extras = [2026, 2027, 2028, 2029].map((y) => 2_400 * extrasGrowthByHand(y))
+    sink.medicareExtras!.forEach((x, t) => expect(x, `year ${t}`).toBeCloseTo(extras[t]!, 6))
     // The base line is now per-YEAR trended (V.E2 deflated) — 2026 at the anchor, then 2027/2028/2029
     // stepping up — with counts 2/2/1/1 as the owner dies after year 1; extras never leaked into it
-    // (the split stays exact — extras are the SEPARATE un-trended sink line).
+    // (the split stays exact — extras are the SEPARATE sink line, on their own growth).
     const base = [baseAnnualAt(2, 2026), baseAnnualAt(2, 2027), baseAnnualAt(1, 2028), baseAnnualAt(1, 2029)]
     expect(sink.medicareBase).toEqual(base)
-    // The lifetime Medicare total = the trended base sum + extras (4 × 2_400 = 9_600).
-    expect(res.totalMedicareCostReal).toBeCloseTo(base.reduce((a, b) => a + b, 0) + 9_600, 6)
+    // The lifetime Medicare total = the trended base sum + the four grown extras.
+    expect(res.totalMedicareCostReal).toBeCloseTo([...base, ...extras].reduce((a, b) => a + b, 0), 6)
   })
 
   it('the survivor pays NOTHING when the $200 spouse dies first (extras [200, 0] — owner dies): the orderings genuinely differ', () => {
     const { res: high, sink } = run([200, 0])
-    expect(sink.medicareExtras).toEqual([2_400, 2_400, 0, 0])
+    ;[2_400, 2_400 * extrasGrowthByHand(2027), 0, 0].forEach((x, t) => expect(sink.medicareExtras![t], `year ${t}`).toBeCloseTo(x, 6))
     // Same counts (2/2/1/1 — owner dies after year 1) ⇒ the SAME trended base sum as the swapped
-    // ordering; the high-cost owner dying leaves the survivor with 0 extras (4_800 total).
+    // ordering; the high-cost owner dying leaves the survivor with 0 extras (two years' worth in all).
     const baseSum =
       baseAnnualAt(2, 2026) + baseAnnualAt(2, 2027) + baseAnnualAt(1, 2028) + baseAnnualAt(1, 2029)
-    expect(high.totalMedicareCostReal).toBeCloseTo(baseSum + 4_800, 6)
+    expect(high.totalMedicareCostReal).toBeCloseTo(baseSum + 2_400 + 2_400 * extrasGrowthByHand(2027), 6)
     // THE MUTANT KILLER: count×avg charges both orderings identically (avg 100/mo hides WHO
     // died). The per-person vector makes them differ by exactly the survivor-years' premium gap —
     // the base is byte-identical across the two runs (same counts), so it cancels cleanly.
     const { res: low } = run([0, 200])
-    expect(low.totalMedicareCostReal - high.totalMedicareCostReal).toBeCloseTo(4_800, 6)
+    expect(low.totalMedicareCostReal - high.totalMedicareCostReal).toBeCloseTo(2_400 * (extrasGrowthByHand(2028) + extrasGrowthByHand(2029)), 6)
   })
 })
 
@@ -208,13 +218,14 @@ describe('medicare extras — the 65-crossing charges the joiner from EXACTLY th
         healthOut: sink,
       },
     )
-    expect(sink.medicareExtras).toEqual([1_800, 1_800, 4_800, 4_800])
+    const extras = [1_800, 1_800, 4_800, 4_800].map((x, t) => x * extrasGrowthByHand(2026 + t))
+    sink.medicareExtras!.forEach((x, t) => expect(x, `year ${t}`).toBeCloseTo(extras[t]!, 6))
     // The base steps with the count (1 owner @ t=0,1 → 2 once the spouse joins at t=2) AND trends
     // with the year (2026 anchor → 2027/2028/2029): baseReal(y) rises even as the count doubles.
     const base = [baseAnnualAt(1, 2026), baseAnnualAt(1, 2027), baseAnnualAt(2, 2028), baseAnnualAt(2, 2029)]
     expect(sink.medicareBase).toEqual(base)
-    // Lifetime hand total: the per-YEAR trended base sum + extras (1_800+1_800+4_800+4_800 = 13_200).
-    expect(res.totalMedicareCostReal).toBeCloseTo(base.reduce((a, b) => a + b, 0) + 13_200, 6)
+    // Lifetime hand total: the per-YEAR trended base sum + the four grown extras.
+    expect(res.totalMedicareCostReal).toBeCloseTo([...base, ...extras].reduce((a, b) => a + b, 0), 6)
   })
 })
 

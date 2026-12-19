@@ -2285,10 +2285,10 @@ describe('the reading, gathered future by future and reduced (KTD7)', () => {
     expect(gr.limitsMet).toEqual({ couple: { kind: 'essentials', limitLow: 48_000, limitHigh: 48_000, planLow: 80_000, planHigh: 80_000, lower: undefined, essentials: { low: 48_000, high: 48_000 } }, alone: undefined, lowerRatio: undefined })
   })
 
-  it('measured ruling 4 on a real run: dateguardrails at its rule date (offset 7, the date route’s own call at 16,000 futures) counts 4,193 futures with a funded year on a limit, typically 11 years each; and (section E part 2) R14’s pair there: 474 lost, all 474 above the plan in a funded year, 1,713 saved, all 1,713 under it', () => {
-    // Every measured figure in this test was re-measured 2026-12-19 on the 2.41% price path and `datesplit`’s $930,000. A run-out year never counts
+  it('measured ruling 4 on a real run: dateguardrails at its rule date (offset 7, the date route’s own call at 16,000 futures) counts 4,260 futures with a funded year on a limit, typically 12 years each; and (section E part 2) R14’s pair there: 338 lost, all 338 above the plan in a funded year, 1,463 saved, all 1,463 under it', () => {
+    // Every measured figure in this test was re-measured 2026-12-19 with medical growth and `datesplit`’s $1,130,000. A run-out year never counts
     // (the run-out population council): a future whose only year on the essentials was its run-out year is not among the
-    // 4,193. Every figure is recounted here
+    // 4,260. Every figure is recounted here
     // from the reading's own per-future arrays (the fold writes the flag and the count together).
     const d = DEV_SEEDS.dateguardrails
     const input = buildDateInput(d)
@@ -2299,29 +2299,29 @@ describe('the reading, gathered future by future and reduced (KTD7)', () => {
     const f = reduceRuleFacts(r, params.people.map((x) => x.currentAge), out.depletionYears)
     const counted = r.yearsOnLimit.filter((n) => n > 0).sort((x, y) => x - y)
     expect(counted.length).toBe(r.yearOnLimit.filter((x) => x === 1).length)
-    expect([f.futures, f.yearOnLimitFutures, f.yearsOnLimitMedian]).toEqual([16_000, 4_193, 11])
-    expect(counted[(counted.length - 1) >> 1]! + counted[counted.length >> 1]!).toBe(22)
+    expect([f.futures, f.yearOnLimitFutures, f.yearsOnLimitMedian]).toEqual([16_000, 4_260, 12])
+    expect(counted[(counted.length - 1) >> 1]! + counted[counted.length >> 1]!).toBe(24)
     // Section E part 2 (council wf_bb695dec-cde, 1c), on this same run (m3's per-future ledger replay matched the old path's 478 and 1,723; it
-    // read none of these fields, b9-102 m3-ranout saved-report.txt), re-measured from the engine's run: 474 lost, every one a cent or more above the plan in a
-    // year BEFORE its run-out year; 1,713 saved, every one a cent or more under it in some year. These are regression pins;
+    // read none of these fields, b9-102 m3-ranout saved-report.txt), re-measured from the engine's run: 338 lost, every one a cent or more above the plan in a
+    // year BEFORE its run-out year; 1,463 saved, every one a cent or more under it in some year. These are regression pins;
     // the in-repo per-future replay of the same counts is `spendingRuleRanges.test.ts` (it recounts every future's years
     // under and above the plan from the fold's own tally and terms, then R14's pair from the two run-out arrays).
-    expect([f.lostFutures, f.lostFuturesAbovePlan, f.savedFutures, f.savedBelowPlan]).toEqual([474, 474, 1_713, 1_713])
+    expect([f.lostFutures, f.lostFuturesAbovePlan, f.savedFutures, f.savedBelowPlan]).toEqual([338, 338, 1_463, 1_463])
     // Council P's Q1, on this same run, re-measured from the engine's run (its probe, b9-126-u11 builder-F3 probe-working-1.txt, matched the old path's 8,561
-    // with no engine change): 8,584 futures now with a funded year above the plan, typically 16 years each; 5,949 of them
+    // with no engine change): 8,427 futures now with a funded year above the plan, typically 16 years each; 5,796 of them
     // also had a year under it. Recounted here from the reading's own per-future years above the plan.
     const above = r.yearsAbovePlan.filter((n) => n > 0).sort((x, y) => x - y)
     expect([f.yearAbovePlanFutures, f.yearsAbovePlanMedian]).toEqual([above.length, (above[(above.length - 1) >> 1]! + above[above.length >> 1]!) / 2])
-    expect([f.yearAbovePlanFutures, f.yearsAbovePlanMedian]).toEqual([8_584, 16])
-    expect(r.yearsAbovePlan.filter((n, i) => n > 0 && r.yearBelowPlan[i] === 1).length).toBe(5_949)
+    expect([f.yearAbovePlanFutures, f.yearsAbovePlanMedian]).toEqual([8_427, 16])
+    expect(r.yearsAbovePlan.filter((n, i) => n > 0 && r.yearBelowPlan[i] === 1).length).toBe(5_796)
     // Slow for a real reason, so it says so (`vite.config.ts`, `testTimeout`): one 16,000-future run with the rule's pass. It
     // took 21 s on CI's shared runner beside the suite and timed out at the 20 s hang guard (run 49252930386).
   }, 120_000)
 
-  it('section E part 2 on real runs: R14’s pair and its mirror on `budgetguardrails` as shipped (0 lost, 406 saved, all under the plan) and saved through the drawer with a typed 5% start and the skip off (100 lost, all above the plan before running out; 125 saved, all under it)', () => {
+  it('section E part 2 on real runs: R14’s pair and its mirror on `budgetguardrails` as shipped (0 lost, 378 saved, all under the plan) and saved through the drawer with a typed 5% start and the skip off (228 lost, all above the plan before running out; 65 saved, all under it)', () => {
     // The goldens of m3's per-future ledger replay, which read none of these fields (b9-102 m3-ranout saved-report.txt and
     // report.txt). The typed household is the walk's: the Living drawer's Save with the typed box at 5% and the skip off.
-    // Regression pins, re-measured 2026-12-19 on the 2.41% path: the in-repo replay is `spendingRuleRanges.test.ts`, which holds the typed household
+    // Regression pins, re-measured 2026-12-19 with medical growth and `budget`’s $830,000: the in-repo replay is `spendingRuleRanges.test.ts`, which holds the typed household
     // (`bgtyped5_noskip`, at its own 400 futures) and recounts R14's pair and its causes future by future.
     const d = DEV_SEEDS.budgetguardrails
     const form0 = livingFormFrom(d)
@@ -2339,12 +2339,12 @@ describe('the reading, gathered future by future and reduced (KTD7)', () => {
       expect(f.savedFutures).toBe(saved)
       return [f.futures, f.lostFutures, f.lostFuturesAbovePlan, f.savedFutures, f.savedBelowPlan]
     }
-    expect(pair(d)).toEqual([2000, 0, 0, 406, 406])
-    expect(pair(typed.draft)).toEqual([2000, 100, 100, 125, 125])
+    expect(pair(d)).toEqual([2000, 0, 0, 378, 378])
+    expect(pair(typed.draft)).toEqual([2000, 228, 228, 65, 65])
     // Two 2,000-future runs with the rule's pass, given their own budget (the CI red on 6a59bf48f).
   }, 120_000)
 
-  it('B-H5 (fix round 2) on real runs: `floorceiling` at its own 2,000 futures counts 1,701 with a funded year under its plan, against 1,124 on its lower limit; the walk’s Floor and Ceiling household 1,673, against 1,079 (re-measured 2026-12-19, the 2.41% path)', () => {
+  it('B-H5 (fix round 2) on real runs: `floorceiling` at its own 2,000 futures counts 1,707 with a funded year under its plan, against 1,131 on its lower limit; the walk’s Floor and Ceiling household 1,675, against 1,085 (re-measured 2026-12-19, medical growth)', () => {
     // `floorceiling` as the app runs it (its own futures and seed); then `budgetguardrails` saved on Floor and Ceiling through
     // the Living drawer with its first line ending after year 8 (the walk's F household, whose page counted 54 in 100 on the
     // limit). Each count is recounted from the reading's own per-future flags, and every future on a limit is among them.
@@ -2367,8 +2367,8 @@ describe('the reading, gathered future by future and reduced (KTD7)', () => {
       return [f.futures, f.yearBelowPlanFutures, f.yearOnLimitFutures, f.runOuts]
     })
     expect(counts).toEqual([
-      [2000, 1701, 1124, 48],
-      [2000, 1673, 1079, 13],
+      [2000, 1707, 1131, 43],
+      [2000, 1675, 1085, 33],
     ])
     // Two 2,000-future runs with the rule's pass: well under a second each here, given its own budget all the same (the CI
     // red on 6a59bf48f was a real run under the 20 s hang guard).

@@ -311,7 +311,7 @@ describe('the budget’s leave-out list: what the tool adds on top never gets a 
     expect(items(dialog)).toContain(MEDICAL)
     cleanup()
     const entered = open({ kind: 'living' }, budget).dialog
-    expect(entered.querySelector('[data-budget-readout]')?.textContent).toContain('About $6,000 a year of out-of-pocket medical is carried automatically — it needs no line here.')
+    expect(entered.querySelector('[data-budget-readout]')?.textContent).toContain('About $6,000 a year of out-of-pocket medical is carried automatically, and it grows each year — it needs no line here.')
   })
 
   it('the one figure’s face shows its own help and no list', () => {

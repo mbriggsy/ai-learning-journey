@@ -18,6 +18,13 @@ import { conversionLineChoice } from '../src/ui/rothLinePlan'
 import { dateOddsText } from '../src/ui/dateOdds'
 import { FAN, assertHcText, enterSnapshot, hcAudit, hcFloorPx, hcMarkFailures, hcMarks, hcTextFailures, hoverMedian } from './hcTextAudit'
 
+/** What the live `floorceiling` page prints. The recorded answer beside it (`styledAnswers.ts`) was read before 2026-12-19, when
+ *  medical costs began to outgrow prices and the seed went to $1,170,000: its counts were 56 and 7 years. */
+const FLOOR_CEILING_LIVE = {
+  said: { ...RETIRED_SAID.higherFloorCeiling, row: 'Less spending: about 85 in 100 are cut, 57 of them to 85% of plan.' },
+  price: 'The cost is less spending: about 85 in 100 are cut, 57 of them to 85% of your plan, typically for 8 years.',
+}
+
 /**
  * Act 6's screens, one unit's arms at a time (plan docs/plans/6-rightcapital-ui-plan.md, sections 4.0 and 5.2), on the
  * fit harness (`playwright.fit.config.ts`; `playwright.config.ts` denies it, `scripts/__tests__/playwright-harness-partition.test.ts`
@@ -562,7 +569,7 @@ test.describe(`RC4 · the home and Probability at his window (${REAL.width}×${R
         // The survivor's spending basis (the disclosure map's row), said once under both halves while no lever moves it.
         // `retired`'s basis is steady, so the line is drawn (`probabilityView.test.ts` pins the same on its real run).
         if (seed === 'retired') {
-          await expect(page.locator('[data-shared-notes]'), `${seed}: the survivor’s spending basis`).toContainText('This assumes about $')
+          await expect(page.locator('[data-shared-notes]'), `${seed}: the survivor’s spending basis`).toContainText('This starts from about $')
           await expect(page.locator('[data-shared-notes]'), `${seed}: the survivor’s income step-down, said once under both halves`).toContainText('monthly income steps down from about $')
         }
         const floor = await hcFloorPx(page)
@@ -940,11 +947,13 @@ test.describe(`Gap 9's U7 · the spending rule on Probability at his window (${R
     expect(Math.abs(landed.facts.bottom - inFlight.facts.bottom), 'the facts block’s bottom moved').toBeLessThanOrEqual(0.5)
     // Each ring reads its own side's style, and the cell says those two counts; then both rules' typical spending in one
     // sentence (the pair law, the caption council's item 7). Each caption leads with its own rule's measured cut count
-    // (Floor and Ceiling's pinned form is its count and depth at once), so no price line stands over either.
-    expect([await ringWords(page, 'alternative'), await ringWords(page, 'compared')], 'each ring reads its own style').toEqual([['9 of 10', 'On track'], ['better than 9 in 10', 'Well on track']])
+    // (Floor and Ceiling's pinned form is its count and depth at once), so no price line stands over either. Since 2026-12-19
+    // both styles reach the top count here, at every balance where Floor and Ceiling does; the cell's two-count form is read
+    // live by the style-off arm below.
+    expect([await ringWords(page, 'alternative'), await ringWords(page, 'compared')], 'each ring reads its own style').toEqual([['better than 9 in 10', 'Well on track'], ['better than 9 in 10', 'Well on track']])
     await expect(page.locator('[data-half-price]'), 'two styles side by side: no price line').toHaveCount(0)
     const difference = (await page.locator('[data-difference] > span').first().textContent()) ?? ''
-    expect(difference.startsWith('These differ only in how spending reacts to the markets. Your plan reads better than 9 in 10 with Floor and Ceiling; new what-if reads 9 of 10 with Guardrails. '), `the difference cell opens on the pair and its two counts, got “${difference}”`).toBe(true)
+    expect(difference.startsWith('These differ only in how spending reacts to the markets. Both read better than 9 in 10, each with its own spending style. '), `the difference cell opens on the pair and its shared count, got “${difference}”`).toBe(true)
     // Then, since the year after a run-out's U6 (R7), each side's count of the futures whose money had run out by then,
     // where above none (`floorceiling`: 2 of the Guardrails what-if's and 7 of its own, both fewer than 1 in 100; the U5
     // record's T2), in place of pass 3's "counts at what it last spent", false since U4.
@@ -960,7 +969,7 @@ test.describe(`Gap 9's U7 · the spending rule on Probability at his window (${R
     // Its count of futures with any year cut leads its count on a limit (U10's second read, B-H5).
     expect(rightCaption, 'Floor and Ceiling: its pinned form').toMatch(/^With Floor and Ceiling, about \d+ in 100 futures have at least one year cut\. About \d+ in 100 have a year cut to its lower limit, /)
     for (const c of [leftCaption, rightCaption]) expect(c, 'never a rank written as a count').not.toMatch(/about 10 in 100|typical future/)
-    await expect(page.locator('[data-rule-facts-group="alternative"] h2')).toHaveText(slots.probabilityRuleFactsHeading(copy.probabilityPickNew, copy.spendStyleGuardrails, '9 of 10'))
+    await expect(page.locator('[data-rule-facts-group="alternative"] h2')).toHaveText(slots.probabilityRuleFactsHeading(copy.probabilityPickNew, copy.spendStyleGuardrails, slots.xOfTenAtCeiling()))
     await expect(page.locator('[data-rule-facts-group="compared"] h2')).toHaveText(slots.probabilityRuleFactsHeading(copy.probabilityPlanTitle, copy.spendStyleFloorCeiling, slots.xOfTenAtCeiling()))
     await assertRuleFrameAfterLanding(page, 'floorceiling style-only')
     // The tabs that compare the two sides from table lanes, which carry no rule: both sides are one run drawn twice.
@@ -1070,7 +1079,7 @@ test.describe(`Gap 9's U7 · the spending rule on Probability at his window (${R
     await toProbability(page, 'floorceiling')
     const price = page.locator('[data-intro-price]').filter({ visible: true })
     const line = page.locator('[data-intro-eyebrow]').filter({ visible: true })
-    await expect(price, 'settled: the price stands once, on the row').toHaveText(RETIRED_SAID.higherFloorCeiling.row!)
+    await expect(price, 'settled: the price stands once, on the row').toHaveText(FLOOR_CEILING_LIVE.said.row)
     await expect(line, 'settled: no re-figuring line').toHaveCount(0)
     const read = () =>
       page.evaluate(() => {
@@ -1099,7 +1108,7 @@ test.describe(`Gap 9's U7 · the spending rule on Probability at his window (${R
     await expectStillHeld(page)
     await expect(line, 'the re-figuring line shows once').toHaveCount(1)
     await expect(line).toHaveText(copy.answerRefiguringVerdict)
-    await expect(price, 'the price stays visible for the length of the run').toHaveText(RETIRED_SAID.higherFloorCeiling.row!)
+    await expect(price, 'the price stays visible for the length of the run').toHaveText(FLOOR_CEILING_LIVE.said.row)
     const seat = refiguring.line!
     expect(seat.onRow, 'off the folder tabs’ row').toBe(false)
     expect(seat.lines, 'one line').toBe(1)
@@ -1257,7 +1266,7 @@ test.describe(`The headline on the spending style · its words in the Analysis t
       line.remove()
       return { own, widths, face: getComputedStyle(beside).fontFamily, restored: shown.textContent === own.lead && beside.textContent === own.row && Math.abs(row.getBoundingClientRect().height - rowHeight) < 0.5 }
     }, plants)
-    expect(read.own, 'the words this household’s page prints, as they were typed from its recorded run').toEqual(RETIRED_SAID.higherFloorCeiling)
+    expect(read.own, 'the words this household’s page prints, as they were typed from its run').toEqual(FLOOR_CEILING_LIVE.said)
     expect(read.face, 'measured in the page’s own face').toContain('Figtree')
     expect(read.restored, 'the page’s own words are back').toBe(true)
     const px = (n: number): string => n.toFixed(1)
@@ -1453,7 +1462,7 @@ test.describe(`Gap 9's U7 · the spending rule's date on Probability at his wind
     const f = await dateRuleFrame(page)
     console.log(`[u7-date-frame] datencguardrails: ${JSON.stringify({ ...f, metricsText: undefined })}`)
     expect(f.scrollY, 'no scroll at load').toBe(0)
-    expect([f.state, f.caption], 'the caption: the run-outs, whose they are, and no price').toEqual(['same', ruleDateCaption(SEED_BUILD_YEAR, copy.spendStyleGuardrails, 'fewer than 1 in 100')])
+    expect([f.state, f.caption], 'the caption: the run-outs, whose they are, and no price').toEqual(['same', ruleDateCaption(SEED_BUILD_YEAR, copy.spendStyleGuardrails, 'about 1 in 100')])
     expect(f.blockFirst, 'the block opens the column').toBe(true)
     // One date both ways, so the two years agree on this seed.
     expect([await ringStopYear(page), await enteredStopYear(page)]).toEqual([SEED_BUILD_YEAR, SEED_BUILD_YEAR])
@@ -1534,10 +1543,10 @@ test.describe(`Gap 9's U7 · the spending rule's date on Probability at his wind
     expect([await ringStopYear(page), await enteredStopYear(page)]).toEqual([2033, 2035])
     assertDatedHeadline(f, 'dateguardrails', {
       lead: 'Your fuck-off date is about 7 years out — around 2033, with your Guardrails. Without it, around 2035.',
-      price: 'The cost is less spending: typically 86% of plan in 2058; about 26 in 100 fall to your essentials, typically for 11 years. Stopping in 2033 without Guardrails: about 8 of 10 odds.',
+      price: 'The cost is less spending: typically 87% of plan in 2058; about 27 in 100 fall to your essentials, typically for 12 years. Stopping in 2033 without Guardrails: about 8 of 10 odds.',
       row: 'Without Guardrails: 8 of 10',
     })
-    expect([f.state, f.caption], 'the caption: the run-outs, whose they are, and no price').toEqual(['sooner', ruleDateCaption(2033, copy.spendStyleGuardrails, 'about 15 in 100')])
+    expect([f.state, f.caption], 'the caption: the run-outs, whose they are, and no price').toEqual(['sooner', ruleDateCaption(2033, copy.spendStyleGuardrails, 'about 14 in 100')])
     expect(f.blockFirst, 'the block opens the column').toBe(true)
     expect(f.block, 'the rule’s block inside the first frame').toBeLessThanOrEqual(REAL.height)
     expect(f.caption_, 'its caption inside the first frame').toBeLessThanOrEqual(REAL.height)
@@ -2318,7 +2327,7 @@ test.describe(`RC4 ported · the date route’s order contract on Probability ($
     await enterProbability(page, 'date65')
     await assertDateRouteOrder(page, 'date65')
     await expect(page.getByText('they’re already counted in this answer, on top of your spending').first(), 'date65: the priced-Medicare affirmation').toBeVisible()
-    await expect(page.getByText('could run higher than shown').first(), 'date65: the narrowed residual ships WITH the affirmation').toBeVisible()
+    await expect(page.getByText('That growth is an estimate').first(), 'date65: the narrowed residual ships WITH the affirmation').toBeVisible()
   })
 
   test('?seed=datenc: North Carolina named on the residual, once, never beside the unpriced clause', async ({ page }) => {
@@ -3938,8 +3947,8 @@ test.describe(`RC7 · Confidence at his window (${REAL.width}×${REAL.height} @ 
   // 730.3 of 731, the tightest here, its whole plan's run-outs given with the style and without it; past the window at
   // 803.5 with the narrow column; `floorceiling` 681.8).
   for (const [seed, rule, runOuts] of [
-    ['budgetguardrails', copy.spendStyleGuardrails, 'Over the whole plan, about 10 in 100 futures run out of money with your Guardrails, and about 30 in 100 without it.'],
-    ['floorceiling', copy.spendStyleFloorCeiling, 'Over the whole plan, about 2 in 100 futures run out of money with your Floor and Ceiling, and about 12 in 100 without it.'],
+    ['budgetguardrails', copy.spendStyleGuardrails, 'Over the whole plan, about 12 in 100 futures run out of money with your Guardrails, and about 31 in 100 without it.'],
+    ['floorceiling', copy.spendStyleFloorCeiling, 'Over the whole plan, about 2 in 100 futures run out of money with your Floor and Ceiling, and about 11 in 100 without it.'],
   ] as const) {
     test(`?seed=${seed}: the whole plan's run-outs with the style and without it, and the charts' basis line, in the key-metric column at the wider share; one frame to the run-out chart`, async ({ page }) => {
       test.setTimeout(FINAL_TIER_MS + 90_000)
@@ -4791,16 +4800,14 @@ test.describe(`RC11 · Stress Test at his window (${REAL.width}×${REAL.height} 
       expect(planted.handle, `${seed}: [non-vacuity] eight more notes move the handle past the first frame`).toBeGreaterThan(REAL.height)
       // The stopgap left with the last engine stress (the engine-stresses plan's U6, R12): no note promises a stress to come.
       await expect(page.locator('[data-stress-note]').filter({ hasText: /stress-test build/ })).toHaveCount(0)
-      // R9: the bars the page drew at Baseline's count, by name, the first note (on `health` every bar there: insight 174),
+      // R9: the bars the page drew at Baseline's count, by name, the first note (insight 174),
       // inside the one frame. A seed where none does draws no such line.
       const same = sameCountLine(await stressBars(page), (await page.locator('[data-stress-note]').first().innerText()).replace(/\s+/g, ' '))
       if (seed === 'health') {
-        expect(same, 'health: every bar reads Baseline’s count').not.toBeNull()
-        // Which weigh most: seven bars at "9 of 10" run from about 87% to 94% (measured 2026-12-10), so the line names
-        // them from the heaviest and says so. Its last three stand about 2 points apart, and held those places on every
-        // plan seed measured; the table's own order would end on Lower returns, so this reds if the order is lost.
-        expect(same, 'health: the same-count line names its bars from the heaviest, and says so').toMatch(/^These keep your plan at 9 of 10, roughly worst first: /)
-        expect(same, 'health: the lightest three close the line, in their order').toContain(`, ${copy.stressLongerLife}, ${copy.stressOutOfPocket} and ${copy.stressHigherTaxes}. Each can still lower your odds.`)
+        expect(same, 'health: some bars read Baseline’s count').not.toBeNull()
+        // Since 2026-12-19 (medical costs outgrow prices) four bars hold 9 of 10, where seven did, so the line names them in the
+        // chart's own order and claims no other. `stressView.test.ts` holds the "roughly worst first" form.
+        expect(same, 'health: the same-count line names the four, in the chart’s order').toMatch(/^These keep your plan at 9 of 10: Higher taxes, Social Security, Longer life and Out-of-pocket medical\. Each can still lower your odds\./)
       }
       // Combined below every stress alone says the stresses compound (U7's Caddie walk): on every seed here but `surplus`,
       // whose bars all print the ceiling, so this arm is never vacuous.
@@ -5027,7 +5034,7 @@ test.describe(`RC11 · Stress Test on the phone (${PHONE.width}×${PHONE.height}
       await auditStressText(page, `${seed} PHONE`, names)
       await assertStressHeights(page, `${seed} PHONE`, true)
       // The lines that read the counts together lead the chart, inside the first screen (b9-63). Before, the first screen
-      // held only the single bars (eight "9 of 10" on `health`), and Combined's "3 of 10" with its line sat under the fold.
+      // held only the single bars (eight "9 of 10" on `health` then), and Combined's count with its line sat under the fold.
       const lead = await page.evaluate(() => {
         const el = document.querySelector('[data-stress-lead]')
         const chart = document.querySelector('[data-stress-chart]')!.getBoundingClientRect()
@@ -5036,7 +5043,7 @@ test.describe(`RC11 · Stress Test on the phone (${PHONE.width}×${PHONE.height}
       })
       console.log(`[stress-lead] ${seed} PHONE: ${lead.lines.length} line(s), bottom ${lead.bottom?.toFixed(1) ?? 'none'}, chart top ${lead.chartTop.toFixed(1)} of ${PHONE.height}`)
       if (seed === 'health') {
-        expect(lead.lines[0], 'health PHONE: the same-count line and Combined’s fall lead the chart').toMatch(/keep your plan at 9 of 10.* Combined reads 3 of 10\.$/)
+        expect(lead.lines[0], 'health PHONE: the same-count line and Combined’s fall lead the chart').toMatch(/keep your plan at 9 of 10.* Combined reads 2 of 10\.$/)
         // How likely "all at once" is, straight after Combined's count, above the chart with it ((d)).
         expect(lead.lines[1], 'health PHONE: the how-likely note follows Combined’s count').toBe(slots.stressCombinedHowLikely(7))
       }
@@ -9743,9 +9750,9 @@ async function rulesRead(page: Page): Promise<{ clause: string; spend: string | 
 test.describe(`The what-if rules line at his window (${REAL.width}×${REAL.height} @ ${REAL_DPR}dpr, compact mode)`, () => {
   test.use({ viewport: REAL, deviceScaleFactor: REAL_DPR })
 
-  test('?seed=healthnc: current law draws no rules line; "If the bigger discount returns" applied puts it in the first frame of every figured page, none on Balance Sheet, and its door lands on current law beside the plan', async ({ page }) => {
+  test('?seed=health: current law draws no rules line; "If the bigger discount returns" applied puts it in the first frame of every figured page, none on Balance Sheet, and its door lands on current law beside the plan', async ({ page }) => {
     test.setTimeout(FINAL_TIER_MS * 2 + 360_000)
-    await gotoSeedFinal(page, 'healthnc')
+    await gotoSeedFinal(page, 'health')
     for (const p of RULES_PAGES) {
       await visitSettled(page, p.screen, p.hash)
       await expect(page.locator('.cs-rules-note'), `${p.screen}: current law draws no rules line`).toHaveCount(0)
@@ -9792,8 +9799,8 @@ test.describe(`The what-if rules line at his window (${REAL.width}×${REAL.heigh
     await door.click()
     await expect(page.locator('main.result[data-shell-screen="probability"]'), 'the door lands on Probability').toBeAttached({ timeout: 30_000 })
     await expect(tray(page), 'the door leaves the tray shut').toHaveCount(0)
-    // The plan's room is figured under the bigger discount it assumes, and current law's own room is lower ($6,800
-    // against $6,900, measured): beside current law the room sentence opens with the plan's rules (council
+    // The plan's room is figured under the bigger discount it assumes ($6,600 a month), and current law's own room is under one
+    // $100 step (measured 2026-12-19 on `health`; `healthnc`, driven until then, now sits on the line at current law): beside current law the room sentence opens with the plan's rules (council
     // wf_22c66859-ea9), on screen from the door's first frame, so current law's run landing moves nothing below it.
     await expect(page.locator('[data-half="alternative"] [aria-busy="true"]').first(), 'the door’s first frame must be caught with current law running (else the arm proves nothing)').toBeAttached()
     await settleLayout(page)
@@ -9883,7 +9890,7 @@ test.describe(`The what-if rules line at his window (${REAL.width}×${REAL.heigh
     const clauseTop = await page.locator(CLAUSE_SHOWN).evaluate((el) => el.getBoundingClientRect().top)
     expect(clauseTop, 'the room sentence above the difference line').toBeLessThan(phone.difference)
     expect(phone.difference, 'the difference line above the health line').toBeLessThan(phone.health)
-    await noSidewaysScroll(page, 'healthnc PHONE Probability beside current law')
+    await noSidewaysScroll(page, 'health PHONE Probability beside current law')
   })
 })
 
@@ -9941,8 +9948,7 @@ test.describe(`Gap 9's U9 · R23's line at his window (${REAL.width}×${REAL.hei
       // Flows' pinned answer has given the count and the price, so its pointer is what the rule does to spending.
       const costsWhere = slots.ruleScopeCostsWhere(rule, { kind: 'reading', details: true, costs: true })
       const household = { budgetguardrails: STYLED_RETIRED.higher, floorceiling: STYLED_RETIRED.higherFloorCeiling }[seed]
-      // The live page's own sentence: the recorded answer was read before 2026-12-19's price rate (18 in 100 then).
-      const costWords = seed === 'budgetguardrails' ? 'The cost is less spending: typically 85% of your plan when Alex is 90; about 17 in 100 fall to your essentials, typically for 9 years.' : household.expect.price
+      const costWords = seed === 'floorceiling' ? FLOOR_CEILING_LIVE.price : household.expect.price
       const card = page.locator('[data-ring-card]')
       await expect(card.locator('[data-ring-reading]'), `${seed}: the ring reads the count with ${rule}`).toContainText(household.expect.count === '9 of 10' ? copy.outcomeOnTrack : copy.styledTopWord)
       await assertRuleLineShown(page, card.locator('[data-ring-basis]'), `${seed} Snapshot, both counts`)
@@ -10016,10 +10022,11 @@ test.describe(`Gap 9's U9 · R23's line at his window (${REAL.width}×${REAL.hei
     const row = page.locator('[data-half="alternative"] [data-row-kind="rule-scope"]')
     await assertRuleLineShown(page, row, 'recbudgetguardrails Recommended half')
     await expect(row).toHaveText(slots.savedPickRankedWithout(copy.spendStyleGuardrails))
-    // Both rings read the household's Guardrails, and the cell says so; its caption names the cut, so no price line stands.
+    // Both rings read the household's Guardrails, and the cell says so; 12 in 100 of its futures run out since 2026-12-19, so
+    // its caption opens on those and names no cut, and the price stands under its ring (S27).
     expect([await ringWords(page, 'alternative'), await ringWords(page, 'compared')]).toEqual([['9 of 10', 'On track'], ['9 of 10', 'On track']])
     await expect(page.locator('[data-difference] > span').first()).toHaveText('Both read 9 of 10 with Guardrails.')
-    await expect(page.locator('[data-half-price]')).toHaveCount(0)
+    await expect(page.locator('[data-half-price]')).toHaveCount(1)
     await assertRuleFrameAfterLanding(page, 'recbudgetguardrails Recommended')
     // Apply: open on the landed reading, and the plan takes the pick (its own bar reads what the pick's read).
     const bar = (side: string) => page.locator(`[data-half="${side}"] .highcharts-data-label text`).first()
@@ -10039,14 +10046,14 @@ test.describe(`Gap 9's U9 · R23's line at his window (${REAL.width}×${REAL.hei
     // S13: the dials read the style's own rows, so no line says the page's other figures are without it.
     await expect(page.locator('[data-ring-card] [data-rule-scope]')).toHaveCount(0)
     const dials = page.locator('[data-stat]')
-    await expect(dials.first(), 'the withdrawal rate is the style’s, at 2033').toContainText('~7.0%', { timeout: 60_000 })
+    await expect(dials.first(), 'the withdrawal rate is the style’s, at 2033').toContainText('~6.1%', { timeout: 60_000 })
     await expect(dials.first()).toContainText(slots.snapshotStatRateYearLabel({ year: 2033 }, 'Guardrails'))
     await expect(dials.nth(1)).toContainText(slots.snapshotStatTaxYearLabel({ year: 2033 }, 'Guardrails'))
     const card = page.locator('[data-ring-card]')
     await expect(card.locator('[data-ring-lead]')).toHaveText('Your fuck-off date is about 7 years out — around 2033, with your Guardrails. Without it, around 2035.')
     await assertRuleLineShown(page, card.locator('[data-ring-price]'), 'dateguardrails Snapshot, the price')
     await expect(card.locator('[data-ring-price]')).toHaveText(
-      'The cost is less spending: typically 86% of your plan when Alex is 90; about 26 in 100 fall to your essentials, typically for 11 years. Stopping in 2033 without Guardrails: about 8 of 10 odds.',
+      'The cost is less spending: typically 87% of your plan when Alex is 90; about 27 in 100 fall to your essentials, typically for 12 years. Stopping in 2033 without Guardrails: about 8 of 10 odds.',
     )
     await expect(card.locator('[data-ring-reading]')).toContainText('if you stop in 2033')
     await page.evaluate(() => window.scrollTo(0, 0))
@@ -10071,7 +10078,7 @@ test.describe(`Gap 9's U9 · R23's line at his window (${REAL.width}×${REAL.hei
     await expect(price).toHaveCount(1)
     await assertRuleLineShown(page, price, 'dateguardrails Blueprint → Goals, the price')
     await expect(price).toHaveText(
-      'The cost is less spending: typically 86% of your plan when Alex is 90; about 26 in 100 fall to your essentials, typically for 11 years. Stopping in 2033 without Guardrails: about 8 of 10 odds.',
+      'The cost is less spending: typically 87% of your plan when Alex is 90; about 27 in 100 fall to your essentials, typically for 12 years. Stopping in 2033 without Guardrails: about 8 of 10 odds.',
     )
     expect(await price.evaluate((e) => getComputedStyle(e).fontWeight), 'regular weight').toBe('400')
     await expect(page.locator('[data-bp-note]').filter({ hasText: 'Every figure on this page' })).toHaveCount(0)
@@ -10160,13 +10167,13 @@ test.describe(`U10 · both curves on Odds by stop year at his window (${REAL.wid
     // Each of the style's bars says its own year with the style, then its own year's price in the like-for-like form (council
     // P's Q3, which amends U10's word-for-word date bar by name): the futures below the plan, the ones at the essentials a part
     // of them. The lead keeps its first form, which no bar repeats. 2033's figures off the engine's own per-future arrays (the
-    // probe, b9-126-u11 builder-F3): 13,331 of 16,000 below the plan (83.3), 4,140 at the essentials (25.9), 11 years.
+    // probe, b9-126-u11 builder-F3): 13,332 of 16,000 below the plan (83.3), 4,260 at the essentials (26.6), 12 years (re-measured 2026-12-19).
     const words = await styleBarWords(page)
     expect(words.map((w) => /Stopping in (\d{4}) with Guardrails: /.exec(w)?.[1])).toEqual(Array.from({ length: 11 }, (_, i) => `${2026 + i}`))
     const leadOwn = leadPrice.split(' Stopping in ')[0]!
     expect(leadOwn, '[test setup] the lead’s price').toMatch(/^The cost is less spending: typically /)
     expect(words.filter((w) => w.includes(leadOwn)), 'the lead’s first form is on no bar').toEqual([])
-    const price = 'Stopping in 2033 comes with less spending: about 83 in 100 have a year below plan, 26 of them fall to your essentials, typically for 11 years.'
+    const price = 'Stopping in 2033 comes with less spending: about 83 in 100 have a year below plan, 27 of them fall to your essentials, typically for 12 years.'
     const dateWords = words.find((w) => w.includes('Stopping in 2033 with'))!
     expect(dateWords).toContain('your date')
     expect(dateWords.endsWith(` ${price}`), 'the date’s bar ends on its own year’s price').toBe(true)

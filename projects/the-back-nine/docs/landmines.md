@@ -464,6 +464,9 @@ tests
 
 ## The fit gate and e2e
 
+- **Never edit the project while a browser check runs.** The dev server reloads the page it is measuring. Write the fix as a script,
+  try it on a copy of the file, and apply it when the run ends.
+- **The two browser harnesses share `test-results/`.** Starting one clears the other's saved pages. Copy a failure's page out first.
 - (b9-139, 12-19; step 7) **A page shows its notices above the title:** on `datesavedfourbuckets` the out-of-date notice pushes everything 780 px down, so a fit reading there measures the notice.
 - **(b9-128, 12-18; U11's parts F1 and F1b) Two arms read forms no seed draws, and each leans on a plant.** "Council N's Q2 · the ceiling crown without the style" (`e2e/rc-screens.spec.ts`, REAL and PHONE) plants Guardrails and then Floor and Ceiling on `atceiling` by a `page.route` over `/src/ui/devSeeds.ts`, so a rename of `DEV_SEEDS` or a change to its export's shape breaks them loudly, not silently. "Council E2 · the essentials-alone line’s widest forms at his window" renders the three widest forms from the real slots on `datemixed` Probability and logs `[u11-essentials]` right edges: read ubuntu's in the CI log before trusting a Windows margin. And a watched move: council E's own ahead arm takes `datemixed`'s Snapshot from one line to two (caveat 653.4 → 673.7 on Windows, ending 1.3 px short of its column's edge), so ubuntu's wider text can make it three (about 694, still inside 731); a copy change to that slot re-reads Snapshot on `datemixed`.
 - (b9-110, 12-15; from U5's, U6's and U7's reports) **Some of the after-run-out words are drawn on no shipped seed, so a green fit run says nothing of them.** (Since `862cba6e8` one fit arm draws a rule's run-out on both rule charts: `mortgage`, Guardrails at a typed 20% start, the rough market. It reads the drawing and the run-out sentence, not the paragraph.) (1) Retirement Details' key figure where the rule's own run runs out in the drawn future: the later years and the last year's figure (`slots.rdRuleTotal`), the line after them (`slots.rdRuleInAll`, "In all, from …"), and the one line where the plan as entered runs out too (`slots.rdRuleTotalBothOut`). After a change to any of them, run the held look, `RC_UNIT=after-run-out/U7 pnpm exec playwright test --config e2e/held/shots.config.ts rc-look -g "the lost future's key figure"`, which plants `budgetguardrails` with a typed 8% start (two key-figure lines in the steady market, one in the rough). Three more there are on no seed and no walk, so `ruleChartView.test.ts` is their only check: the one-time money line (`slots.rdRuleOneTimeApart`), a cut or a raise whose next year is the year the money runs out, and the lowest figure before the plan's last year with why a year leaves nothing (`ruleLowClause`, `ruleNothingWhy`: they need an income still ahead at the run-out, such as both claims at 70, or bills above the survivor's income; `b9-115-u13\look.mjs` plants three such households in a browser). (2) Probability's fact 1 where half or more of its futures had run out (it gives the count and no share): the same typed 8% start draws it, and the Caddie walker captures it as state 86 (`walkLostFuture`, `e2e/caddie-walk.spec.ts`; 87 and 88 are the rule charts of (1) in both markets). (3) Fact 4's half-or-more form, the two sides' typical spending where that sentence is dropped, and fact 3's sentence for years that leave nothing: no walk reaches them, so hand-built facts in `probabilityView.test.ts` are the only check on when each prints.
@@ -867,7 +870,7 @@ said squeaky clears `temp/` UNCONDITIONALLY; its step 4 now deletes only the clo
 
 - **(b9-3, 11-28) `doc:reanchor` misses a bare `:N` more than 60 characters past its file name, and `check-citation-pairs.mjs`
   never sees an en-dash range end.** At `b66b3f4a` the pair-check listed 27 UNMOVED continuations (taxOverlay 25, simulate
-  2) after one apply, and `:2917–2926` in `docs/backlog.md` came out half-moved (`:3219–3205`) with no line naming it. Move
+  2) after one apply, and `:2917–2926` in `docs/backlog.md` came out half-moved (`:3220–3206`) with no line naming it. Move
   each UNMOVED token through `git diff -U0 HEAD -- <code file>`'s line map (a line inside a changed hunk maps to nothing:
   judge it by content), then `git grep -n -E '<file>[^|]{0,200}:[0-9]+–[0-9]+'` and check each en-dash end by hand.
   (b9-7, 11-29: 32 more across the surtax build's U4 and U5, a fourth session paying for it. The fix is the tool's rule,
@@ -921,7 +924,7 @@ said squeaky clears `temp/` UNCONDITIONALLY; its step 4 now deletes only the clo
   ends within 60 characters before it on the same line** (`LAST_FILE`, `[^\n]{0,60}$`, `scripts/reanchor-citations.mjs`).
   Farther tokens are skipped silently and reported as "0 for hand review". On a long multi-citation line, re-check every
   far bare token by content after each run.
-- **(b9-1, 11-22; moved from TODO.md's review's gates, step 3) The re-anchor procedure for a commit that moves cited lines:** `pnpm doc:reanchor <base>` dry into a file, every move checked by CONTENT with `node scripts/check-reanchor-moves.mjs <dry file> <base>` from the project dir, BEFORE the apply (b9-2's, replacing the Dell's classifier: HEAD's line at the old number must equal the tree's at the new; a range spanning edited code and every SKIPPED line are checked by hand, and the REVIEW lines read one by one), then `--apply` once; refuse the moves of the quoted examples in `docs/landmines.md` (the "two new register entries shifted `docs/backlog.md:2284`…" lines) and in this bullet, by putting those lines back as HEAD has them (since 2026-12-15 the tool itself never scans `docs/council-log.md`, `e2e/held/fit-24px-measurements.md` or insight 136, `FROZEN_FILE` in `scripts/reanchor-citations.mjs`: until then they were restored by hand after the apply, and the seven commits of gap 9’s U11 fix round ran a bare `--apply` with no restores and rewrote 13 of their numbers, put back by `76f20a3fd`; a commit that adds a council-log row types its new citations right, since no later run moves them); then the positional pair-check, `node scripts/check-citation-pairs.mjs <base> <each moved code file>`, every line it prints judged (a frozen record stays; a missed bare token is fixed by content). The tool reads only files inside the project: a cited file outside it (`.github/workflows/verify-the-back-nine.yml`) is re-pointed by hand, by content (b9-1 met five).
+- **(b9-1, 11-22; moved from TODO.md's review's gates, step 3) The re-anchor procedure for a commit that moves cited lines:** `pnpm doc:reanchor <base>` dry into a file, every move checked by CONTENT with `node scripts/check-reanchor-moves.mjs <dry file> <base>` from the project dir, BEFORE the apply (b9-2's, replacing the Dell's classifier: HEAD's line at the old number must equal the tree's at the new; a range spanning edited code and every SKIPPED line are checked by hand, and the REVIEW lines read one by one), then `--apply` once; refuse the moves of the quoted examples in `docs/landmines.md` (the "two new register entries shifted `docs/backlog.md:2285`…" lines) and in this bullet, by putting those lines back as HEAD has them (since 2026-12-15 the tool itself never scans `docs/council-log.md`, `e2e/held/fit-24px-measurements.md` or insight 136, `FROZEN_FILE` in `scripts/reanchor-citations.mjs`: until then they were restored by hand after the apply, and the seven commits of gap 9’s U11 fix round ran a bare `--apply` with no restores and rewrote 13 of their numbers, put back by `76f20a3fd`; a commit that adds a council-log row types its new citations right, since no later run moves them); then the positional pair-check, `node scripts/check-citation-pairs.mjs <base> <each moved code file>`, every line it prints judged (a frozen record stays; a missed bare token is fixed by content). The tool reads only files inside the project: a cited file outside it (`.github/workflows/verify-the-back-nine.yml`) is re-pointed by hand, by content (b9-1 met five).
 
 - **(b9-6, 11-20) `pnpm doc:reanchor` moves frozen records unless they are restored or marked**: in four runs of the
   composites build it moved the held quote `e2e/held/fit-24px-measurements.md` and walked insight 136's two named
@@ -978,14 +981,14 @@ said squeaky clears `temp/` UNCONDITIONALLY; its step 4 now deletes only the clo
   double-shifts every token it already moved (its dry run proposed `solverCodeVersion.ts:154 → :255` for a citation
   already at the right line). Move the later ones by hand from content, then run `content-check.mjs` (the re-anchor
   tools folder) — every DIFF it prints must be a construct this change edited on purpose. It also rewrote a HISTORICAL
-  example inside a landmine below (the "two new register entries shifted `docs/backlog.md:2284`…" line) as if it were
+  example inside a landmine below (the "two new register entries shifted `docs/backlog.md:2285`…" line) as if it were
   live: reverted by hand; read its WOULD list for examples before `--apply`.
 
 - **(b9-10, 10-22) `pnpm doc:reanchor` skips `index.ts` too** (two are tracked: `src/engine/constants/index.ts` and
   `src/engine/reference/solver-cases/index.ts`), the ambiguous-basename class. Run `git grep -n "index\.ts:[0-9]"` and fix
   by content. Its missed-bare-token class recurred: backlog's `:401-407` sat ~90 characters after `simulate.ts:534-537`,
   and pair-check's DOCHUNK section caught it. It also never moves a doc's citations INTO ITSELF, and neither tool flagged
-  it: two new register entries shifted `docs/backlog.md:2284`, `:2581`, `:2658` (cited from inside the register) by +36.
+  it: two new register entries shifted `docs/backlog.md:2285`, `:2582`, `:2659` (cited from inside the register) by +36.
   After any edit that adds lines to a doc, run `git grep -n "<doc>:[0-9]"` across the repo, the doc itself included, and
   compare HEAD vs tree content at each shifted number.
 
@@ -1449,6 +1452,9 @@ chair; chair from a digest script, never the raw result, and expect the window t
 
 ## Probes and measurement
 
+- **One household can live in two files.** The crowned household is typed in `typedBelowWitnesses.ts` and in `devSeeds.ts`. Move both.
+- **A retune for one reading can break another.** $1,170,000 gave `floorceiling` its top count back and lifted the Guardrails what-if
+  beside it to the same count. Scan every reading the household's tests and browser checks need, then pick the balance.
 - **(b9-124, 12-17) Node's `fetch` refuses port 4190, the fit harness's port**: it is on the fetch standard's list of
   blocked ports, so a probe that fetches the fit server's pages from Node fails before any request leaves. Use
   `node:http` there, or a browser page. And a Highcharts text compare must strip U+200B: Highcharts puts one in each
@@ -1561,6 +1567,10 @@ chair; chair from a digest script, never the raw result, and expect the window t
 
 ## Engine and tax math
 
+- **Medicare's cost sharing has three steps over prices** (`personalMedicalTrend`): 1.7% a year to 2035, 2.3% to 2050, 1.4% after. A
+  hand figure past 2050 that stops at two reads high (b9-142: $10,213 by hand against the app's right $10,140 for 2051).
+- **Health costs outgrow prices only after 2026**, so a plan built in 2020 is charged less of that growth than one built today. An aged
+  plant built on a seed can need its own balance (`ARRIVED_FIRST_ACCOUNT`, `src/ui/devSeeds.ts`).
 - (b9-139, 12-19; step 7) **The 59½ hold names who has a Roth account at the start, and the engine adds whoever a conversion moves money for.** Never widen the list in intake.
 - (b9-139, 12-19; step 7) **A check of the pick’s dates runs on the store’s CURRENT epoch.** A new one sent to the worker cancels the plan’s own date run.
 - (b9-110, 12-15; from U10's report) **For the after-run-out plan's Phase B: a working year walked after a run-out carries no cost at all.** The tail's `working` entry is a bare marker (`RunOutWorkingEntry`, `src/shared/model.ts`). Where a member works past 65 with Medicare already on, the year loop would bill Medicare that year, and the marker says nothing of it; the same for a year a direct caller also prices on the marketplace. Nothing reads such a year today (the rule's reading counts it at the plan). A year view that prints one prices those costs first, or the year reads too cheap.

@@ -4,7 +4,7 @@
  * pipeline — buildSpineParams → runEngine with the app's own options → a structured clone (the worker
  * boundary) → fromWire → `spendingBasisLine` (since Act 6 · RC4, Probability's survivor row; the card left with the answer page). The register's Tier 1 *The survivor card's "still covers you"
  * never says what spending it assumes…*, RULED 2026-10-14 (b9-toronto1, "All three recs"): ONE line,
- * exactly "This assumes about $[survivor] a month of spending on your own (today: $[couple] together)."
+ * exactly "This starts from about $[survivor] a month of spending on your own (today: $[couple] together)."
  *
  * THE CENSUS (read): the card renders only on the SPINE route (`answerView.ts` carries `survivorReading`
  * on the spine view only; the date route's working member means no card), so its universe is every
@@ -97,7 +97,7 @@ const plantDraft = (key: keyof typeof PLANTS): ScenarioDraft => {
 }
 
 const line = (survivor: string, together: string) =>
-  `This assumes about $${survivor} a month of spending on your own (today: $${together} together).`
+  `This starts from about $${survivor} a month of spending on your own (today: $${together} together).`
 
 /** One row per household that renders the card. `annual` = the hand-derived year-0 pair (real $/yr). `steady` (true
  *  unless set) is whether the survivor spends that year-0 figure in every year; a row that is not prints no line
@@ -351,7 +351,8 @@ describe('the identity pin on every dev household with a survivor phase (pure �
       // No card-bearing household is ramped, so the year-0 figure is the spend of EVERY survivor year (measured
       // "constant across the horizon on every seed" — pinned here at the cash seam), and the engine says so.
       for (let t = 0; t < p.maxHorizonYears; t++) {
-        expect(Object.is(spend(t, [0, far]), basis.survivorMonthlyReal), `${row.key} t ${t}`).toBe(true)
+        // …less out-of-pocket medical's growth, which the line leaves out and the run charges on top.
+        expect(spend(t, [0, far]) - (p.medicalGrowthReal?.[t] ?? 0) / 12, `${row.key} t ${t}`).toBeCloseTo(basis.survivorMonthlyReal, 8)
       }
     })
   }

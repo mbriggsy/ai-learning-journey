@@ -750,16 +750,16 @@ describe('the Roth row carries the Roth sheet’s honesty lines while it holds a
 // `copayHelpReach`'s reading. `healthnc` holds a conversion, and without it every marketplace year sits above where the
 // help ends in both futures (`trayView.test.ts` measures it), so what the tool knows joins the clause once those rows land.
 describe('the Roth row’s copay clause reads the runs without a conversion (its D7 gate)', () => {
-  /** healthnc's count in the app's share words: 34 of its 2,000 futures without the conversion (re-measured 2026-12-19). */
-  const COUNTED_HEALTHNC = { kind: 'above', share: runOutShare(34, 2_000).words } as const
+  /** healthnc's count in the app's share words: 26 of its 2,000 futures without the conversion (re-measured 2026-12-19). */
+  const COUNTED_HEALTHNC = { kind: 'above', share: runOutShare(26, 2_000).words } as const
   it('healthnc: the clause stands while the rows are in flight, and what the tool knows joins it after them, the clause never leaving', async () => {
     openTray(DEV_SEEDS.healthnc!, { inWorker: true })
     const row = () => tray().querySelector('[data-tray-row="roth"]') as HTMLElement
     expect(within(row()).getByText(composeRothOmissionsNote(true, false, true)!), 'as shipped until the rows land').toBeInTheDocument()
     await waitFor(() => expect(row().textContent).toContain(copy.rothCopayHelpTooHigh), { timeout: 30_000 })
     expect(row().textContent, 'the clause stays').toContain('which a conversion’s extra income can cost you')
-    // Its D7 depth (b9-40): the plan's own 2,000 futures without the conversion, counted through the health readout (34 of
-    // them on healthnc, 2026-12-19), join after it once that many-futures run lands: "about 2 in 100 futures".
+    // Its D7 depth (b9-40): the plan's own 2,000 futures without the conversion, counted through the health readout (26 of
+    // them on healthnc, 2026-12-19), join after it once that many-futures run lands: "about 1 in 100 futures".
     await waitFor(() => expect(within(row()).getByText(composeRothOmissionsNote(true, false, true, 'current', COUNTED_HEALTHNC)!)).toBeInTheDocument(), {
       timeout: 30_000,
     })

@@ -169,6 +169,27 @@ const TYPICAL_EXTRAS = 12 * (medicareExtrasTypical.value.partDBaseBeneficiaryMon
 
 /** The federal marketplace age curve's factor (45 CFR 147.102(e)). */
 const ageFactor = (age: number): number => acaAgeRatingCurve.value.factors.find((r) => r.age === age)!.factor
+/** Table V.E2's drug-plan premium, 2026 to 2035, and Medicare's cost sharing (1.7% a year over prices to 2035, then 2.3%): how far
+ *  the typical extras have outgrown prices by `year`, worked by hand, the drug plan being $38.99 of the $243.99. */
+const PART_D_PRINTED = [38.99, 41.33, 43.81, 46.44, 68.93, 71.27, 71.59, 74.01, 75.48, 77.81]
+const extrasGrowthByHand = (year: number): number => {
+  const n = year - 2026
+  const toEdge = Math.min(n, 9)
+  const drugPlan = (PART_D_PRINTED[toEdge]! / 38.99 / 1.0241 ** toEdge) * 1.017 ** (n - toEdge)
+  return (38.99 * drugPlan + 205 * 1.017 ** toEdge * 1.023 ** (n - toEdge)) / 243.99
+}
+/** One person's typical extras in `year`, grown by hand. */
+const extrasIn = (year: number): number => TYPICAL_EXTRAS * extrasGrowthByHand(year)
+/** What out-of-pocket medical of `entered` a year adds to the spending by `year`, by hand: the household's one figure split
+ *  evenly, each share at 1.6% a year over prices before that person is 65 and Medicare's cost sharing from 65. */
+const medicalGrowthByHand = (entered: number, ages2026: readonly number[], year: number): number => {
+  const shares = ages2026.map((age) => {
+    let f = 1
+    for (let y = 2027; y <= year; y++) f *= age + y - 2026 < 65 ? 1.016 : y <= 2035 ? 1.017 : 1.023
+    return f
+  })
+  return entered * (shares.reduce((a, b) => a + b, 0) / shares.length - 1)
+}
 /** How far a 2026 marketplace quote has outgrown prices by `year` (2027 to 2036), by hand: KFF's $624 to $703 over the year's
  *  2.41% price rise, then CBO's 2.2% a year. */
 const premiumGrowth = (year: number): number => (703 / 624 / 1.0241) * 1.022 ** (year - 2027)
@@ -544,21 +565,22 @@ describe('planted households, each a shape no seed holds', () => {
     )
     expect(Y + lastRow(d).t, '[test setup] out of money in 2030').toBe(2030)
     const marketplace = ((12 * 1_600 * ageFactor(64)) / (ageFactor(61) + ageFactor(59))) * premiumGrowth(2031)
-    const bills = marketplace + standardPremium(2031) + TYPICAL_EXTRAS
-    expect([marketplace, standardPremium(2031), TYPICAL_EXTRAS, bills].map(cents)).toEqual([12_770.75, 2_898.66, 2_927.88, 18_597.29])
+    const bills = marketplace + standardPremium(2031) + extrasIn(2031)
+    const asked = 66_000 + medicalGrowthByHand(4_000, [61, 59], 2031)
+    expect([marketplace, standardPremium(2031), extrasIn(2031), bills].map(cents)).toEqual([12_770.75, 2_898.66, 3_435.57, 19_104.98])
     expectYear(retiredYear(d, 5), {
       kind: 'retired', t: 5, alive: [true, true], socialSecurity: 0, otherIncomeByPerson: [{ gross: 0, taxable: 0 }, { gross: 0, taxable: 0 }], taxBilled: 0,
-      premiums: { acaNet: marketplace, medicare: standardPremium(2031), irmaaSurcharge: 0, medicareExtras: TYPICAL_EXTRAS },
-      spendingAsked: 66_000, spendingPaid: 0, loanOwed: 0, loanPaid: 0, shortBy: 66_000 + bills, unpaidBills: bills, incomeLeft: 0,
+      premiums: { acaNet: marketplace, medicare: standardPremium(2031), irmaaSurcharge: 0, medicareExtras: extrasIn(2031) },
+      spendingAsked: asked, spendingPaid: 0, loanOwed: 0, loanPaid: 0, shortBy: asked + bills, unpaidBills: bills, incomeLeft: 0,
     }, 6, '2031')
     // 2032: Dana claims at 67, her full age. Both are on Medicare. Half her benefit is under §86's line, so no tax.
     const benefit = benefitByHand(28_000)
-    const two = 2 * (standardPremium(2032) + TYPICAL_EXTRAS)
-    expect([cents(benefit), worksheet1(benefit, 0, 'mfj', priceLevel(2032)), cents(two)]).toEqual([27_999.6, 0, 11_893.22])
+    const two = 2 * (standardPremium(2032) + extrasIn(2032))
+    expect([cents(benefit), worksheet1(benefit, 0, 'mfj', priceLevel(2032)), cents(two)]).toEqual([27_999.6, 0, 12_970.51])
     const next = retiredYear(d, 6)
     expect([next.socialSecurity, next.taxBilled, next.unpaidBills]).toEqual([expect.closeTo(benefit, 6), 0, 0])
     expect(next.spendingPaid).toBeCloseTo(benefit - two, 6)
-    expect(next.shortBy).toBeCloseTo(66_000 + two - benefit, 6)
+    expect(next.shortBy).toBeCloseTo(66_000 + medicalGrowthByHand(4_000, [61, 59], 2032) + two - benefit, 6)
   })
 
   it('A1: with no income the loan goes unpaid too, from the run-out year to 2035; in 2036 the first claim pays part of it', () => {
@@ -579,7 +601,7 @@ describe('planted households, each a shape no seed holds', () => {
     const first = runOutYear(d)
     expect([first.spendingPaid, first.loanPaid]).toEqual([0, 0])
     expect(first.loanOwed).toBeCloseTo(loan(2031), 6)
-    expect(first.spendingAsked).toBeCloseTo(64_000 + loan(2031), 6)
+    expect(first.spendingAsked).toBeCloseTo(64_000 + medicalGrowthByHand(4_000, [57, 56], 2031) + loan(2031), 6)
     expect(first.unpaidBills).toBeGreaterThan(0)
     for (const year of [2032, 2033, 2034, 2035]) {
       const y = retiredYear(d, year - Y)
@@ -587,17 +609,17 @@ describe('planted households, each a shape no seed holds', () => {
       expect(y.loanOwed, `${year}`).toBeCloseTo(loan(year), 6)
     }
     // 2034: Gwen, 65, is on Medicare; Neil, 64, pays the full marketplace premium. 2035: both are on Medicare.
-    const in2034 = ((12 * 1_300 * ageFactor(64)) / (ageFactor(57) + ageFactor(56))) * premiumGrowth(2034) + standardPremium(2034) + TYPICAL_EXTRAS
+    const in2034 = ((12 * 1_300 * ageFactor(64)) / (ageFactor(57) + ageFactor(56))) * premiumGrowth(2034) + standardPremium(2034) + extrasIn(2034)
     expect(retiredYear(d, 8).unpaidBills).toBeCloseTo(in2034, 6)
-    expect(retiredYear(d, 9).unpaidBills).toBeCloseTo(2 * (standardPremium(2035) + TYPICAL_EXTRAS), 6)
+    expect(retiredYear(d, 9).unpaidBills).toBeCloseTo(2 * (standardPremium(2035) + extrasIn(2035)), 6)
     // 2036: Gwen's $30,000 (untaxed: half of it is under §86's line) pays both Medicare bills first, and what is left,
-    // $17,063.92, goes to the loan, which asks for $21,280.53.
-    const bills = 2 * (standardPremium(2036) + TYPICAL_EXTRAS)
+    // $15,529.14, goes to the loan, which asks for $21,280.53.
+    const bills = 2 * (standardPremium(2036) + extrasIn(2036))
     const left = benefitByHand(30_000) - bills
     expect(worksheet1(30_000, 0, 'mfj', priceLevel(2036))).toBe(0)
-    expect([left, loan(2036)].map(cents)).toEqual([17_063.92, 21_280.53])
+    expect([left, loan(2036)].map(cents)).toEqual([15_529.14, 21_280.53])
     const y = retiredYear(d, 10)
-    expect([y.loanPaid, y.spendingPaid, y.loanOwed].map(cents)).toEqual([17_063.92, 17_063.92, 21_280.53])
+    expect([y.loanPaid, y.spendingPaid, y.loanOwed].map(cents)).toEqual([15_529.14, 15_529.14, 21_280.53])
     expect(y.unpaidBills).toBe(0)
   })
 
@@ -618,16 +640,17 @@ describe('planted households, each a shape no seed holds', () => {
     const hers = benefitByHand(18_000, 1.24)
     expect([his, hers].map(cents)).toEqual([29_760, 22_320])
     const taxIn = (year: number, benefits: number) => federalByHand(40_000 + worksheet1(benefits, 40_000, 'mfj', priceLevel(year)), 'mfj', 2, year)
-    const billsIn = (year: number) => 2 * (standardPremium(year) + TYPICAL_EXTRAS)
-    expect([taxIn(2035, his), taxIn(2036, his + hers), billsIn(2035), billsIn(2036)].map(cents)).toEqual([2_600.67, 3_810.26, 12_840.59, 12_936.08])
-    // 2035: $69,760 of income against $66,000 + $2,600.67 + $12,840.59: still $11,681.25 short.
+    const billsIn = (year: number) => 2 * (standardPremium(year) + extrasIn(year))
+    const askedIn = (year: number) => 66_000 + medicalGrowthByHand(4_000, [63, 60], year)
+    expect([taxIn(2035, his), taxIn(2036, his + hers), billsIn(2035), billsIn(2036)].map(cents)).toEqual([2_600.67, 3_810.26, 14_218.04, 14_470.86])
+    // 2035: $69,760 of income against $66,643.88 (the medical in it grown) + $2,600.67 + $14,218.04: still $13,702.59 short.
     const y35 = retiredYear(d, 9)
-    expect([y35.shortBy, y35.spendingPaid, y35.taxBilled].map(cents)).toEqual([11_681.25, 54_318.75, 2_600.67])
+    expect([y35.shortBy, y35.spendingPaid, y35.taxBilled].map(cents)).toEqual([13_702.59, 52_941.29, 2_600.67])
     expect(y35.incomeLeft).toBe(0)
-    // 2036: $92,080 against $66,000 + $3,810.26 + $12,936.08: paid in full, $9,333.65 left over.
+    // 2036: $92,080 against $66,750.69 + $3,810.26 + $14,470.86: paid in full, $7,048.19 left over.
     const y36 = retiredYear(d, 10)
-    expect([y36.shortBy, y36.spendingPaid, y36.unpaidBills]).toEqual([0, 66_000, 0])
-    expect(cents(y36.incomeLeft)).toBe(9_333.65)
+    expect([y36.shortBy, y36.spendingPaid, y36.unpaidBills]).toEqual([0, expect.closeTo(askedIn(2036), 6), 0])
+    expect(cents(y36.incomeLeft)).toBe(7_048.19)
     expect(y36.otherIncomeByPerson).toEqual([{ gross: 40_000, taxable: 40_000 }, { gross: 0, taxable: 0 }])
   })
 
@@ -660,7 +683,7 @@ describe('planted households, each a shape no seed holds', () => {
     const y = retiredYear(d, 8)
     expect(y.taxBilled).toBeCloseTo(federal + state, 6)
     expect(y.otherIncomeByPerson.map((o) => cents(o.gross))).toEqual([cents(pension), 9_000])
-    expect(y.spendingPaid).toBeCloseTo(benefits + pension + 9_000 - federal - state - 2 * (standardPremium(2034) + TYPICAL_EXTRAS), 5)
+    expect(y.spendingPaid).toBeCloseTo(benefits + pension + 9_000 - federal - state - 2 * (standardPremium(2034) + extrasIn(2034)), 5)
   })
 })
 
@@ -697,7 +720,7 @@ describe('a year someone still works (R12): its income and no cost figure', () =
     }
     // 2030: both on Medicare with the typical extra coverage, Social Security alone (half of it under §86's line).
     const first = retiredYear(d, STOP)
-    const bills = 2 * (standardPremium(2030) + TYPICAL_EXTRAS)
+    const bills = 2 * (standardPremium(2030) + extrasIn(2030))
     expect(first.socialSecurity).toBe(funded[STOP]!.socialSecurity)
     expect(worksheet1(first.socialSecurity, 0, 'mfj', priceLevel(2030))).toBe(0)
     expect([first.taxBilled, first.spendingAsked]).toEqual([0, 70_000])
@@ -820,7 +843,7 @@ describe('one arithmetic: what a year paid here is what the rule’s helper says
         for (const y of yearsOf(table(entered, futureOf(entered, view)))) {
           const living = paid.living[y.t - paid.fromT]
           if (y.kind === 'working' || living === undefined || !(living > 0)) continue
-          expect(y.spendingPaid - Math.min(draft.health.oopMedicalAnnual ?? 0, y.spendingAsked) - y.loanOwed, `${name}, ${view}, year ${y.t}`).toBeCloseTo(living, 6)
+          expect(y.spendingPaid - Math.min(draft.health.oopMedicalAnnual ?? 0, y.spendingAsked) - (ruled.medicalGrowthReal?.[y.t] ?? 0) - y.loanOwed, `${name}, ${view}, year ${y.t}`).toBeCloseTo(living, 6)
           compared++
         }
       }

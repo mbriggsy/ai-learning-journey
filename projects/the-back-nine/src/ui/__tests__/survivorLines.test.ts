@@ -11,7 +11,7 @@ import { spendingBasisLine, stepDownLine } from '../survivorLines'
  */
 
 const line = (survivor: string, together: string) =>
-  `This assumes about $${survivor} a month of spending on your own (today: $${together} together).`
+  `This starts from about $${survivor} a month of spending on your own (today: $${together} together).`
 
 describe('the survivor row’s spending-basis line (ruled 2026-10-14)', () => {
   it('names both figures in his sentence, each rounded to the nearest $10, half up', () => {
@@ -25,11 +25,11 @@ describe('the survivor row’s spending-basis line (ruled 2026-10-14)', () => {
   it('U11’s cold read: the basis the survivor count is read on, where the plan holds a style (R8 and B16)', () => {
     // `offtracktypical` at a typed 4%: the line followed the Guardrails caption, so "This" bound to the style's reading.
     expect(spendingBasisLine({ survivorMonthlyReal: 76_500 / 12, coupleMonthlyReal: 102_000 / 12, steady: true }, { rule: 'Guardrails' })).toBe(
-      'This assumes about $6,380 a month of spending on your own, without Guardrails (today: $8,500 together).',
+      'This starts from about $6,380 a month of spending on your own, without Guardrails (today: $8,500 together).',
     )
     // Two sides on two different styles: one line under both, naming neither alone.
     expect(spendingBasisLine({ survivorMonthlyReal: 58_500 / 12, coupleMonthlyReal: 78_000 / 12, steady: true }, 'either')).toBe(
-      'This assumes about $4,880 a month of spending on your own, without either side’s spending rule (today: $6,500 together).',
+      'This starts from about $4,880 a month of spending on your own, without either side’s spending rule (today: $6,500 together).',
     )
   })
 

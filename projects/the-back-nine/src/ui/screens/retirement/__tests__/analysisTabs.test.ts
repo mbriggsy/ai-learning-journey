@@ -977,7 +977,10 @@ describe('the steady path beside the many futures (steadyBesideMiddle)', () => {
     const own = endTotal(LAST)
     const metricOf = (v: ReturnType<typeof comparisonsView>) => (v.kind === 'words' ? undefined : v.metric)
     const bareMetric = metricOf(at({ planFan: null }))!
-    expect(steadyNote(at({ planFan: fanOf(oneYear(own + 4_000)) })), 'prints alike ($10,000 grain)').toBe(copy.analysisSteadyWhat)
+    // The printed figure itself: inside the metric's own $10,000 step wherever the seed's balance lands.
+    const printed = Math.round(own / 10_000) * 10_000
+    expect(printed, 'another figure than the side’s own').not.toBe(own)
+    expect(steadyNote(at({ planFan: fanOf(oneYear(printed)) })), 'prints alike ($10,000 grain)').toBe(copy.analysisSteadyWhat)
     const below = at({ planFan: fanOf(oneYear(own - 100_000)) })
     expect(metricOf(below), 'the rosy arm rides the metric').toBe(`${bareMetric} ${slots.cmpSteadyMiddle(START + LAST.t, formatDeltaDollar(own - 100_000), 'less')}`)
     expect(steadyNote(below), 'and leaves the caption bare').toBe(copy.analysisSteadyWhat)

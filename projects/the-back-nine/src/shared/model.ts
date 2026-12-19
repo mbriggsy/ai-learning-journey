@@ -2215,6 +2215,10 @@ export interface SimulationParams {
    *  list, writes no key. When present it covers every sim year of the horizon, each entry finite ≥ 0 within the dollar
    *  domain (`validateParams`; 0 in a year nothing is owed). */
   readonly loanPaymentsReal?: readonly number[]
+  /** Out-of-pocket medical's growth above the household's entered figure, by sim year, in today's dollars (the finish plan's
+   *  step 8, item 2). The entered figure is already inside the spending, so this carries only what is added to it, on both
+   *  tracks, in a year nobody works. PRESENCE-keyed: intake writes it only where the household entered a figure above 0. */
+  readonly medicalGrowthReal?: readonly number[]
   /** A spending rule that reacts to the markets (map gap 9; `docs/plans/features/reacting-spending-build-spec.md`,
    *  KTD1): Guardrails, or Floor and Ceiling, with every setting on it. The rule moves living spending only, as its
    *  own pass on the run's own futures; the plan as entered still runs, and stays the headline.
@@ -2447,7 +2451,7 @@ export interface TaxAwareDistribution {
    *  concentrates in the pre-65 ACA years and may barely move the portfolio median. */
   readonly lifetimeNetPremiumReal: readonly number[]
   /** Σ Medicare cost actually paid across the path's funded years (real $; base Part B + IRMAA +
-   *  the Part D / Medigap / MA extras, per enrolled person — `taxOverlay.ts:4569`; P3·U11), an
+   *  the Part D / Medigap / MA extras, per enrolled person — `taxOverlay.ts:4570`; P3·U11), an
    *  addend of the pay-less-tax all-in cost. Same accrual rule as its siblings. */
   readonly lifetimeMedicareCostReal: readonly number[]
   /** The inherited IRAs' summed balance at the path's horizon end (real $; the Act 5 plan's U12) — counted

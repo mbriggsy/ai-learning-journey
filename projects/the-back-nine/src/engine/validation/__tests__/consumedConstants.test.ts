@@ -266,6 +266,7 @@ const WITNESSES: ReadonlyArray<readonly [key: string, file: string, symbol: stri
   ['health.costSharingReductionCeiling', 'src/engine/healthOverlay.ts', 'costSharingReductionCeiling'],
   // The finish plan's step 8: how premiums and the household's required share grow, read by its two functions there.
   ['health.marketplaceCostTrend', 'src/engine/healthOverlay.ts', 'marketplaceCostTrend'],
+  ['health.personalMedicalTrend', 'src/engine/healthOverlay.ts', 'personalMedicalTrend'],
   ['health.irmaa', 'src/engine/taxOverlay.ts', 'irmaa'],
   // Gap 6's U5 step (2): the realized CPI-U windows the statute's line form indexes from, read by its one builder.
   ['health.cpiUAugustWindows', 'src/engine/healthOverlay.ts', 'cpiUAugustWindows'],

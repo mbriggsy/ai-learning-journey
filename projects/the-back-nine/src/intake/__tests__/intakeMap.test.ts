@@ -448,11 +448,18 @@ describe('aggregations (derived, never stored)', () => {
     expect(validateParams(params)).toBeNull()
   })
 
-  it('oopMedical fills the horizon FLAT (cap-only; never age-stepped, never stopped at 65)', () => {
+  it('out-of-pocket medical: the HSA stream carries the grown figure, the spending series only its growth, year for year', () => {
     const params = buildSpineParams(completeSpineDraft())!
     const oop = params.overlay!.oopMedical!
     expect(oop).toHaveLength(params.maxHorizonYears)
-    expect(new Set(oop)).toEqual(new Set([4_000]))
+    expect(oop[0]).toBe(4_000)
+    const growth = params.medicalGrowthReal!
+    expect(growth).toHaveLength(params.maxHorizonYears)
+    expect(growth[0]).toBe(0)
+    // One household figure, the same factors in both: what the spending adds is the stream less the figure entered.
+    oop.forEach((x, t) => expect(growth[t], `year ${t}`).toBeCloseTo(x - 4_000, 9))
+    for (let t = 1; t < oop.length; t++) expect(oop[t]! / oop[t - 1]!, `year ${t}`).toBeGreaterThan(1.013)
+    expect(validateParams(params)).toBeNull()
   })
 })
 

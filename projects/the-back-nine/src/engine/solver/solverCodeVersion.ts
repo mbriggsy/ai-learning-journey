@@ -332,5 +332,9 @@
  * VERSION 30 (2026-12-19): marketplace premiums grow faster than prices, and the household's required share grows with them
  * (`marketplaceCostTrend`). A SCORED pricing change: a candidate that keeps the discount in a later year keeps a larger one,
  * and one that loses it pays a larger premium. It appends `ENGINE_PRICING_LEDGER` row v25 recording this version.
+ *
+ * VERSION 31 (2026-12-19): the drug plan, the supplement and out-of-pocket medical grow faster than prices
+ * (`personalMedicalTrend`). A SCORED pricing change: every candidate's later years cost more, so what is left and the odds
+ * move. It appends `ENGINE_PRICING_LEDGER` row v26 recording this version.
  */
-export const SOLVER_CODE_VERSION = 30
+export const SOLVER_CODE_VERSION = 31

@@ -669,7 +669,7 @@ describe('the typed-below line’s whole-window read against the overlay’s own
       expect(out.floor.kind, `${tier}: the floor crowns a confirmed date`).toBe('confirmed-date')
       expect(out.lifestyle.kind, `${tier}: the lifestyle track crowns a confirmed date`).toBe('confirmed-date')
       if (!('offsetYears' in out.floor) || !('offsetYears' in out.lifestyle)) return
-      // At Alex's $1,600,000 (`CROWNED_401K`) both tracks crown offset 7 on both tiers (the provisional on the 0.85 bar with
+      // At Alex's $1,720,000 (`CROWNED_401K`) both tracks crown offset 7 on both tiers (the provisional on the 0.85 bar with
       // no margin, the final at 0.86): the household works 2026 through 2032, so the read's 2033–2035 span lies wholly
       // past the date.
       expect(out.floor.offsetYears, `${tier}: the floor's crown`).toBe(7)

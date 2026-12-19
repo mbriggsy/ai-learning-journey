@@ -1,7 +1,7 @@
 /**
  * THE SURVIVOR CARD'S SPENDING BASIS — the register's Tier 1 *The survivor card's "still covers you" never
  * says what spending it assumes…*, RULED 2026-10-14 (b9-toronto1, "All three recs"): the card adds ONE line,
- * "This assumes about $[survivor] a month of spending on your own (today: $[couple] together)." Both figures
+ * "This starts from about $[survivor] a month of spending on your own (today: $[couple] together)." Both figures
  * are the ENGINE'S OWN spend composition at year 0 (never a re-typed "75 %" — false on `budget`, 87.7 %):
  *
  *   - `survivorMonthlyReal` — the survivor-year spend at t = 0 (one spouse gone at year 0): the budgetless
@@ -303,6 +303,23 @@ describe('survivorSpendingBasis — hand-derived (DND 012)', () => {
     // …and the share is NOT a constant three-quarters: 57,500 / 65,600 = 87.65 % on the budget shape.
     const b = basisOf(couple({ annualSpendingReal: BUDGET_S, budget: flatBudget(33_200, 14_400, 18_000) }))
     expect(b.survivorMonthlyReal / b.coupleMonthlyReal).toBeCloseTo(0.8765, 4)
+  })
+})
+
+describe('out-of-pocket medical’s growth (the finish plan’s step 8, item 2)', () => {
+  const grown = couple({ survivorOopMedicalReal: 4_000, medicalGrowthReal: Array.from({ length: H }, (_, t) => 100 * t) })
+  const flat = couple({ survivorOopMedicalReal: 4_000 })
+
+  it('is added whole to each year’s spending, with both alive and with one gone (never the survivor’s share of it)', () => {
+    for (const t of [0, 1, 5]) {
+      expect(spendAt(t, grown, BOTH_ALIVE) - spendAt(t, flat, BOTH_ALIVE), `both, ${t}`).toBeCloseTo(100 * t, 9)
+      expect(spendAt(t, grown, SPOUSE_0_GONE) - spendAt(t, flat, SPOUSE_0_GONE), `one gone, ${t}`).toBeCloseTo(100 * t, 9)
+    }
+  })
+
+  it('leaves the survivor’s spending line in place: the same figures, still steady', () => {
+    expect(basisOf(grown)).toEqual(basisOf(flat))
+    expect(basisOf(grown).steady).toBe(true)
   })
 })
 

@@ -393,8 +393,8 @@ const NO_STATE_TAX = 'State income tax isn’t priced yet. In a taxing state, th
  *  room under the halves). */
 const MEDICARE_NOTES = [
   'Medicare’s premiums are Part B, its income surcharge, and extra coverage like a drug plan, supplement plan or Medicare Advantage. For the two of you, they’re already counted in this answer, on top of your spending.',
-  'Those are the Medicare pieces this tool adds by itself. The rare Part A premium belongs in the spending you gave us. State income tax isn’t priced yet. In a taxing state, that’s a real yearly bill. The extra-coverage premiums are held flat in today’s dollars, so their true cost could run higher than shown.',
-  'Extra coverage here is a typical figure — about $244 a month each, not your bills. Real costs run higher or lower, including next to nothing on many Medicare Advantage plans.',
+  'Those are the Medicare pieces this tool adds by itself. The rare Part A premium belongs in the spending you gave us. State income tax isn’t priced yet. In a taxing state, that’s a real yearly bill. The extra-coverage premiums grow each year, faster than other prices. That growth is an estimate: supplement plans have no official forecast.',
+  'Extra coverage here is a typical figure — about $244 a month each today, not your bills. Real costs run higher or lower, including next to nothing on many Medicare Advantage plans.',
 ] as const
 const GONE = 'Once a future’s money is gone, it spends only what’s left of your income.'
 const FACTS_AT = 'Four facts under the rings, one for when one of you is on your own.'

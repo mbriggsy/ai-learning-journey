@@ -415,11 +415,11 @@ describe('the rule lane’s two new records on the shipped rule seeds’ own two
     expect([...g.steady, ...g.rough].some((r) => r.ruleYear!.heldSkip !== undefined || r.ruleYear!.heldCut !== undefined), '[test setup] budgetguardrails holds a move back').toBe(true)
   })
 
-  it('step 4: a Floor and Ceiling row says the plan as entered has run out from that year on: 2050 in floorceiling’s rough future, never on budgetguardrails saved on Floor and Ceiling with its first line ending, never on a Guardrails row', () => {
+  it('step 4: a Floor and Ceiling row says the plan as entered has run out from that year on: 2051 in floorceiling’s rough future, never on budgetguardrails saved on Floor and Ceiling with its first line ending, never on a Guardrails row', () => {
     const fc = seed('floorceiling', 2000)
     const f = lane(fc)
     const first = (rows: typeof f.rough) => rows.find((r) => r.ruleYear!.ranOutAsEntered === true)
-    expect(first(f.rough) === undefined ? undefined : yearOf(fc, first(f.rough)!.t)).toBe(2050) // re-measured 2026-12-19 on the 2.41% path
+    expect(first(f.rough) === undefined ? undefined : yearOf(fc, first(f.rough)!.t)).toBe(2051) // re-measured 2026-12-19 with medical growth, on its own $1,170,000
     // From that year on, every row carries it; before it, none.
     const from = first(f.rough)!.t
     for (const r of f.rough) expect(r.ruleYear!.ranOutAsEntered === true, `t=${r.t}`).toBe(r.t >= from)
@@ -445,8 +445,10 @@ describe('the rule lane’s two new records on the shipped rule seeds’ own two
     expect(g.rough.some((r) => r.ruleYear!.noRailsCause === 'ran-out-as-entered'), '[test setup] budgetguardrails’ rough future runs out as entered').toBe(true)
   })
 
-  it('fix round 2, section E: where the first death falls in the very year the plan as entered runs out (dateguardrails stopped in 2033, its rough future: 2053), the first Guardrails row naming the run-out is that year, never 2054', () => {
-    const input = buildDateInput(DEV_SEEDS.dateguardrails)
+  it('fix round 2, section E: where the first death falls in the very year the plan as entered runs out (dateguardrails with $1,100,000 in its first account, stopped in 2033, its rough future: 2053), the first Guardrails row naming the run-out is that year, never 2054', () => {
+    // The seed's own $1,130,000 runs out a year after the first death. From $1,080,000 to $1,120,000 the two fall in one year.
+    const d = DEV_SEEDS.dateguardrails
+    const input = buildDateInput({ ...d, enteredAccounts: d.enteredAccounts!.map((a, i) => (i === 0 ? { ...a, valueToday: 1_100_000 } : a)) })
     if (input === null) throw new Error('[test] dateguardrails builds no date input')
     const p = buildCandidateParams(input, 7, 300)
     const rows = lane(p).rough

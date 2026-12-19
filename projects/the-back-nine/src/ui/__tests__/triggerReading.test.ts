@@ -62,8 +62,10 @@ function ratioOf(gap: { readonly percent: string; readonly side: 'behind' | 'ahe
 }
 
 describe('a typed start’s trigger figures are the engine’s own lines (L-H4)', () => {
-  // The walked seed's own first-year share (`budgetguardrails`, the run below reads it).
+  // A first-year share of about 4.2%: the walked seed's own until 2026-12-19, when its savings went from $830,000 to $900,000.
   const OWN = 0.041967421686747
+  /** The walked seed's own now (`budgetguardrails`, the run below reads it): the same $34,832.96 draw over $900,000. */
+  const SEED_OWN = 34_832.96 / 900_000
 
   it('5% typed: a cut at savings more than about 30% behind, 1.43 times; a raise at more than about 5% ahead, 0.95 times', () => {
     const cut = triggerReadingOf('cut', 0.2, 0.05, OWN, false)
@@ -193,7 +195,7 @@ describe('a typed start’s trigger figures are the engine’s own lines (L-H4)'
     // One own share, and the start year's x = own ÷ typed (the scale's inverse), in every future.
     for (const s of starts) expect(s).toEqual(starts[0])
     expect(starts[0]!.x).toBeCloseTo(starts[0]!.rate / 0.05, 12)
-    expect(starts[0]!.rate).toBeCloseTo(OWN, 14)
+    expect(starts[0]!.rate).toBeCloseTo(SEED_OWN, 14)
     // The share the shell hands down: the steady future's first retired year on the plan as entered (`Shell.tsx`).
     const { spendingRule: _r, ...entered } = one
     const out = simulate(entered, 11, { namedFuture: steady, ledgerRows: true })

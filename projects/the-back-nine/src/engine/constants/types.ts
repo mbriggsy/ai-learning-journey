@@ -492,6 +492,21 @@ export interface MarketplaceCostTrendTable {
   readonly pins: readonly MarketplaceGrowthPin[]
 }
 
+/** How a person's own medical costs grow (the finish plan's step 8, item 2): the drug plan's published premiums by year, and
+ *  yearly rates over prices for the supplement and for what a household pays out of pocket. */
+export interface PersonalMedicalTrendTable {
+  /** The drug plan's base premium, nominal dollars a month, ascending from the year after the anchor (2026's own figure is
+   *  `medicareExtrasTypical.partDBaseBeneficiaryMonthly`, one home per figure). */
+  readonly partDBase: readonly { readonly calendarYear: number; readonly nominalMonthly: number }[]
+  /** The drug plan past the printed years, over prices a year. */
+  readonly partDAfter: number
+  /** Medicare's cost sharing per person, over prices a year, by the last year each rate serves; the last row serves every
+   *  later year (`throughYear: null`). The supplement's stand-in, and out-of-pocket costs from 65. */
+  readonly costSharing: readonly { readonly throughYear: number | null; readonly overPrices: number }[]
+  /** Out-of-pocket costs before 65, over prices a year. */
+  readonly outOfPocketBefore65: number
+}
+
 // ---- Social Security value shapes (the PIA-driven benefit sub-engine) ---------
 
 /** A reduction/credit rate stated the SSA way: "numerator/denominator of 1% per

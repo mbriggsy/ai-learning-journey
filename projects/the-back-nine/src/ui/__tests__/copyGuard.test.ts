@@ -2869,14 +2869,14 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     // The register's Tier 1 *The survivor card's "still covers you" never says what spending it assumes…*,
     // RULED by Briggsy 2026-10-14 (b9-toronto1, "All three recs"): exactly these words, both figures slotted.
     expect(slots.verdictSurvivorSpendBasis('4,960', '6,500', null)).toBe(
-      'This assumes about $4,960 a month of spending on your own (today: $6,500 together).',
+      'This starts from about $4,960 a month of spending on your own (today: $6,500 together).',
     )
     // U11's cold read: the basis the survivor row reads (R8 and B16), by name.
     expect(slots.verdictSurvivorSpendBasis('4,790', '5,470', { rule: 'Guardrails' })).toBe(
-      'This assumes about $4,790 a month of spending on your own, without Guardrails (today: $5,470 together).',
+      'This starts from about $4,790 a month of spending on your own, without Guardrails (today: $5,470 together).',
     )
     expect(slots.verdictSurvivorSpendBasis('4,790', '5,470', 'either')).toBe(
-      'This assumes about $4,790 a month of spending on your own, without either side’s spending rule (today: $5,470 together).',
+      'This starts from about $4,790 a month of spending on your own, without either side’s spending rule (today: $5,470 together).',
     )
     // Scope: the survivor family (catastrophe lexicon) AND the verdict surface (free-numeral + superlative).
     expect(isMortalityKey('verdictSurvivorSpendBasis')).toBe(true)

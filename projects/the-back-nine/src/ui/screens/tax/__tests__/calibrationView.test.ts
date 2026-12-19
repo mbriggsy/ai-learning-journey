@@ -48,6 +48,12 @@ const withoutRoth = (d: ScenarioDraft): ScenarioDraft => {
 }
 
 const seed = (name: keyof typeof DEV_SEEDS): ScenarioDraft => DEV_SEEDS[name]
+/** `health` with $100,000 more in its brokerage account. Since medical costs outgrow prices (2026-12-19), `health` itself draws too
+ *  little late in life to pass the 12% top; from $20,000 more, a widowed year does, so the 22% top is drawn. */
+const healthPast12 = (): ScenarioDraft => {
+  const d = seed('health')
+  return { ...d, enteredAccounts: d.enteredAccounts!.map((a) => (a.kind === 'brokerage' ? { ...a, valueToday: a.valueToday! + 100_000 } : a)) }
+}
 const withPlan = (d: ScenarioDraft, plan: RothConversionPlan): ScenarioDraft => ({ ...d, rothConversion: plan })
 
 function viewOf(draft: ScenarioDraft, chart: CalibrationChart, over: Partial<CalibrationInput> = {}): Extract<CalibrationView, { kind: 'chart' }> {
@@ -74,8 +80,8 @@ const dollarsIn = (s: string): number[] => [...s.matchAll(/\$([\d,]+)/g)].map((m
 const usd = (n: number): string => n.toLocaleString('en-US')
 
 describe('calibrationView: the charts and their lines (KTD10, R13)', () => {
-  it('health: the bracket chart draws both areas and, judged in each year’s own frame, every line bounding its income, each named at its right end', () => {
-    const d = seed('health')
+  it('health with $100,000 more: the bracket chart draws both areas and, judged in each year’s own frame, every line bounding its income, each named at its right end', () => {
+    const d = healthPast12()
     const v = viewOf(d, 'brackets')
     expect(v.areas.map((a) => a.name)).toEqual([copy.calibrationWith, copy.calibrationWithout])
     expect(v.lines.map((l) => l.id)).toEqual(['bracket-10', 'bracket-12', 'bracket-22'])
@@ -269,8 +275,8 @@ describe('calibrationView: the chosen year’s readout (KTD11, R12)', () => {
     expect(at(value + 0.01)).toBe('over')
   })
 
-  it('the U9 card’s (h): the scale tops at the incomes and the line just over them, so a line’s far-off years run off the top (`health`: the 22% top at a couple’s $211,400)', () => {
-    const v = viewOf(seed('health'), 'brackets')
+  it('the U9 card’s (h): the scale tops at the incomes and the line just over them, so a line’s far-off years run off the top (`health` with $100,000 more: the 22% top at a couple’s $211,400)', () => {
+    const v = viewOf(healthPast12(), 'brackets')
     const top22 = v.lines.find((l) => l.id === 'bracket-22')!
     expect(top22.points[0]!.value, 'premise: a couple’s 22% top, far over any income').toBeGreaterThan(200_000)
     const incomes = v.areas.flatMap((a) => a.points.map((p) => p.value))
@@ -540,8 +546,8 @@ describe('calibrationView: the U11 review’s fixes (gap 6’s closing review, b
     }
   })
 
-  it('U11 round 3: a year past the first Medicare aim names its income for Medicare on the brackets chart ($391 under the line: healthss on pre-tax-first converting $128,500)', () => {
-    const d = { ...withPlan(seed('healthss'), { annualAmountReal: 128_500, startYearOffset: 0, years: 5 }), drawdownPolicy: 'pre-tax-first' } as ScenarioDraft
+  it('U11 round 3: a year past the first Medicare aim names its income for Medicare on the brackets chart ($414 under the line: healthss on pre-tax-first converting $127,300)', () => {
+    const d = { ...withPlan(seed('healthss'), { annualAmountReal: 127_300, startYearOffset: 0, years: 5 }), drawdownPolicy: 'pre-tax-first' } as ScenarioDraft
     const r = rowsOf(d).rows.find((x) => x.t === 2030 - 2026)!
     const twin = at(viewOf(d, 'brackets', { year: 2030 }), 'medicare-1')
     expect(twin?.state).toBe('past-aim')

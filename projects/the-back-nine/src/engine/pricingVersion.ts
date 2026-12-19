@@ -362,6 +362,16 @@ export const ENGINE_PRICING_LEDGER: readonly PricingLedgerRow[] = Object.freeze(
     commits: ['(marketplace premiums grow faster than prices, the finish plan’s step 8, item 1)'],
     what: 'Marketplace cover now costs more in each later year than its age curve alone says (the register’s *Pre-65 health insurance is priced with no cost growth*): the published 2027 rise (12.7%, 10.0% over prices), then 2.2% a year over prices to 2036, easing to 1.9% by 2050 and 1.7% by 2100 (`marketplaceCostTrend`). Both price lists grow, the plan’s own premium and the benchmark. The law’s other half moves with them: past the 2027 table the share of income a household pays itself grows by premiums over income per person, 0.94% a year to 2036 (10.22% becomes 11.0% in 2035), so the discount does not swallow the whole rise. Harsher wherever a year pays the full price; a year with the discount pays the larger share, and the gap between its own plan and the benchmark grows. A household with a plan far below the benchmark can read a little rosier: the discount grows faster than its own premium. The year draws more, so taxable savings realize more gain (federal tax, NC and PA tax), and later years move with the balances, the Medicare bills with them, so all four families are declared. SCORED: SOLVER_CODE_VERSION 29 → 30. No reach qualifier. Plus the header’s stale-PWA residual (1).',
   }),
+  row({
+    version: 26,
+    kind: 'reprice',
+    families: ['tax', 'stateTax', 'aca', 'medicare', 'spending'],
+    states: ['NC', 'PA'],
+    shippedOn: '2026-12-19',
+    solverCodeVersion: 31,
+    commits: ['(the drug plan, the supplement and out-of-pocket medical grow, the finish plan’s step 8, item 2)'],
+    what: 'The costs Medicare’s own bill leaves out now grow faster than prices (`personalMedicalTrend`; they were held flat in today’s dollars). The premiums beyond Part B: the drug plan on the Trustees’ printed premiums, its 2030 step included, and the supplement on Medicare’s cost sharing per person, so the typical $244 a month reads 16% higher by 2030, 24% by 2035 and 71% by 2050. Out-of-pocket medical: 1.6% a year over prices before 65, Medicare’s cost sharing from 65; only the growth above the entered figure is added to spending, whole for a survivor and outside a spending rule, from the first year nobody works (a working year’s one flat cost holds the entered figure). Harsher for every household. The years draw more, so federal tax, NC and PA tax and the marketplace discount move with the income, and all five families are declared. SCORED: SOLVER_CODE_VERSION 30 → 31. No reach qualifier. Plus the header’s stale-PWA residual (1).',
+  }),
 ])
 
 export const ENGINE_PRICING_VERSION: number = ENGINE_PRICING_LEDGER[ENGINE_PRICING_LEDGER.length - 1]!.version

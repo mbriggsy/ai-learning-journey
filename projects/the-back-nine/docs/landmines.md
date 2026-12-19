@@ -1567,6 +1567,10 @@ chair; chair from a digest script, never the raw result, and expect the window t
 
 ## Engine and tax math
 
+- **(b9-147, 12-19) A change inside the yearly loop owes a timing against its own parent commit.** No test times the engine. Scaling the brackets by year
+  (`279cf7104`) kept every figure right and made each simulated year 33 to 39% slower, and only browser timeouts on CI said so. Time the two versions in
+  turn on a quiet laptop (`b9-147-stock-fall/perf/` in the record folder: `bundle.mjs`, `bench.ts`, `identity.ts`). In that loop, find a per-year figure by
+  its place in an array, never through a keyed map.
 - **Medicare's cost sharing has three steps over prices** (`personalMedicalTrend`): 1.7% a year to 2035, 2.3% to 2050, 1.4% after. A
   hand figure past 2050 that stops at two reads high (b9-142: $10,213 by hand against the app's right $10,140 for 2051).
 - **Health costs outgrow prices only after 2026**, so a plan built in 2020 is charged less of that growth than one built today. An aged

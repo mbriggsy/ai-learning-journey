@@ -4,11 +4,13 @@
  * digits, so $411,000 reads ~$410,000.
  */
 import { describe, expect, it } from 'vitest'
+import type { MemoryModelSnapshot, ModelAnswer } from '@store/memoryModel'
 import type { SolveRecommendation } from '@engine/solver/solve'
 import { copy } from '../../../copy'
 import { recommendationView, type RecommendedView } from '../../../recommendationView'
+import { STYLED_WORKING } from '../../../__tests__/styledAnswers'
 import { planClockAnchor } from '../../../bandAnnotations'
-import { heroWords, rankedList } from '../strategiesView'
+import { askFor, heroWords, rankedList } from '../strategiesView'
 import { committed, demotedGrade, grade, leaveMoreRec, payLessRec, workingRec } from './fixtures'
 
 const viewOf = (p: SolveRecommendation): RecommendedView => {
@@ -87,5 +89,29 @@ describe('the ranked list and the levers', () => {
     const retired = viewOf(payLessRec())
     expect([scope(payLessRec()), retired.runnerUp!.why, retired.workingNotes]).toEqual([copy.recDiscAllInScope, copy.recRunnerUpWhy, undefined])
     expect(viewOf(workingRec()).runnerUp!.why).toBe(copy.recRunnerUpWhyWorking)
+  })
+})
+
+describe('Find, with someone still working: it runs at the year work stops, so it waits for that year', () => {
+  const { answer } = STYLED_WORKING.sooner
+  if (answer.kind !== 'date' || answer.outcome.kind !== 'dates') throw new Error('[test setup] a working couple’s final date')
+  const { draft, outcome } = answer
+  const heldFor = (over: Partial<MemoryModelSnapshot>) => {
+    const snapshot: MemoryModelSnapshot = { draft, answer, solve: { kind: 'idle' }, spend: { kind: 'idle' }, refiguring: false, heldDate: outcome, runningInWorker: true, ...over }
+    return askFor({ snapshot, picked: { goal: 'pay-less-tax', heirBracket: 0.22 }, save: { kind: 'none' }, readOnly: false, todayEpochDay: 20_000, wallCalendarYear: draft.startCalendarYear, repick: false })
+  }
+  const waiting = { kind: 'answer', words: copy.taxStratAnswerWaiting }
+
+  it('open on a settled final date; held while a new one, or the first, is being worked out', () => {
+    expect(heldFor({}).find.held).toBeUndefined()
+    expect(heldFor({ refiguring: true }).find.held, 'a new date in the works').toEqual(waiting)
+    expect(heldFor({ answer: { ...answer, tier: 'provisional' } }).find.held, 'a provisional date').toEqual(waiting)
+    const { heldDate: _none, ...first } = { draft, answer: { kind: 'pending' } as ModelAnswer, heldDate: undefined }
+    expect(askFor({ snapshot: { ...first, solve: { kind: 'idle' }, spend: { kind: 'idle' }, refiguring: false, runningInWorker: true }, picked: { goal: 'pay-less-tax', heirBracket: 0.22 }, save: { kind: 'none' }, readOnly: false, todayEpochDay: 20_000, wallCalendarYear: draft.startCalendarYear, repick: false }).find.held).toEqual(waiting)
+  })
+
+  it('no year left for Roth conversions: says that, and never that savings are missing', () => {
+    const ask = heldFor({ solve: { kind: 'blocked', gap: 'no-roth-years', label: 'no-roth-years' } })
+    expect([ask.find.held?.words, ask.steer?.words]).toEqual([copy.recommendNoRothYearsNote, copy.recommendNoRothYearsNote])
   })
 })

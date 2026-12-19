@@ -369,7 +369,8 @@ function recordFace(input: StrategiesInput): RecordFace | undefined {
   }
 }
 
-function askFor(input: StrategiesInput): StrategiesAsk {
+/** The empty state's picker and its Find button. Exported for its tests alone. */
+export function askFor(input: StrategiesInput): StrategiesAsk {
   const { snapshot, picked } = input
   const anchor = planClockAnchor(snapshot.draft.startCalendarYear, input.wallCalendarYear)
   const elevated = selectElevatedAnswer(snapshot, () => undefined, anchor)

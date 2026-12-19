@@ -47,7 +47,6 @@ import {
   isDateRoute,
   missingRequiredFacts,
   pricedStateForRun,
-  spineMedicarePriced,
   accountSources,
   KIND_BUCKETS,
   type KindBucket,
@@ -64,6 +63,7 @@ import { recommendationView } from '../../recommendationView'
 import { savedRecordCardView, type RecommendationSaveView, type SavedRecordStanding } from '../../recommendationSaveView'
 import { ringReading, type RingView } from '../../ringReading'
 import { rankedLine, savedRecordCopyFor } from '../../savedRecordCopy'
+import { solveFactsFor } from '../../solveFacts'
 import { axisNumberAt, type TimeAxis } from '../../displaySettings'
 import { composeVerdictStateNote } from '../../stateTaxDisclosure'
 import { styleName } from '../../spendingStyleName'
@@ -457,8 +457,7 @@ function recView(snapshot: MemoryModelSnapshot, rec: SnapshotRecommendationInput
   const solve = rec.solve
   if (solve.kind === 'committed' || solve.kind === 'stale' || solve.kind === 'compute-error' || solve.kind === 'pending') {
     const view = recommendationView(solve, {
-      pricedState: pricedStateForRun(snapshot.draft),
-      healthcarePriced: spineMedicarePriced(snapshot.draft),
+      ...solveFactsFor(snapshot.draft),
       planClock: planClockAnchor(snapshot.draft.startCalendarYear, wallCalendarYear),
     })
     switch (view.kind) {

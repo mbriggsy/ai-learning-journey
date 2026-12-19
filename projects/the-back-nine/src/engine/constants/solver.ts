@@ -28,7 +28,7 @@ import { sourced } from './types'
  * question, deliberately not reused). PRE-SPECIFIED 2026-07-18, before any B draw.
  *
  * LIVE STATUS (2026-10-06): the live solve's Tier-1 survival top set does NOT consume this z — it is
- * an exact `tieTolerance` 0 by ruling (`docs/decisions/survival-tie-tolerance.md`, council
+ * {@link solverWorkingOddsGive} for a household still working, and for a retired one an exact `tieTolerance` 0 by ruling (`docs/decisions/survival-tie-tolerance.md`, council
  * `wf_6e72eca9-c20`: the T_crn construction above crowned a repeated small survival loss on two dev
  * seeds). Today it is read by the Tier-2 shrinkage (`heldOutSeed.ts` `selectionTieTolerance`, fed the
  * goal vector by `select.ts`), the grade (`gradeCalibration.ts`) and the oracle token. A Tier-1
@@ -162,6 +162,23 @@ export const solverAmountsPerWindow = sourced(12, {
   directionalKind: 'methodology-substrate',
   note: 'The 12 reach about $250,000 a year or more on all six couples, so what is left out is the very large conversions. Applies only where a roster holds two windows.',
 })
+
+/**
+ * The odds a still-working household's pick may give up for its goal: a quarter of a point, 1 future in 400 (D1, Briggsy's
+ * ruling of 2026-12-18, the finish plan's step 7). Measured first on six working couples: it saved up to $102,000 in lifetime
+ * taxes and premiums over odds alone, and every pick kept better odds than the plan as entered; past half a point the middle
+ * future ended poorer. A retired household gives up nothing (`docs/decisions/survival-tie-tolerance.md`). Outside
+ * `solverConstants`, as {@link solverAssumedHeirBracket} is: a ranking rule, not a calibration threshold.
+ */
+export const solverWorkingOddsGive = sourced(0.0025, {
+  citation: 'docs/decisions/survival-tie-tolerance.md, the 2026-12-18 ruling; measured in docs/plans/features/working-strategy-build-spec.md',
+  directionalUntilPinned: false,
+  note: 'A share of futures. Compared through `workingTieTolerance`, never bare: survival shares are floats, and a bare 0.0025 refuses a plan exactly 40 futures of 16,000 behind at most counts.',
+})
+
+/** {@link solverWorkingOddsGive} as the tolerance a run of `paths` futures compares at: half a future over the ruled count, so
+ *  a plan exactly that many behind is always in and one more is always out, whatever the two shares round to. */
+export const workingTieTolerance = (paths: number): number => (solverWorkingOddsGive.value * paths + 0.5) / paths
 
 /** Finiteness-FIRST calibration check (insights 008/010/039): a NaN/Infinity/sentinel is
  *  detectably uncalibrated — it must never reach a `> ε` compare. */

@@ -310,8 +310,9 @@ export const CATASTROPHE_LEXICON: readonly RegExp[] = [
 ]
 
 /** Survival-claim lexicon — UNIVERSAL. No string may call or imply that a plan is safer, just as safe,
- *  or "survival-equivalent", or that it won on survival. The live solve's Tier-1 survival top set is
- *  tolerance 0 (`solveDispatch.ts` `tieTolerance`), so its crown is a max over ~60–100 noisy A-side
+ *  or "survival-equivalent", or that it won on survival. With someone still working the pick may hold lower odds than
+ *  another plan by rule (a quarter of a point, D1, 2026-12-18). With everyone retired the live solve's Tier-1 survival top
+ *  set is tolerance 0 (`solveDispatch.ts` `tieTolerance`), so its crown is a max over ~60–100 noisy A-side
  *  survival counts: it can hold LOWER true survival than a rival (the winner's curse — measured on
  *  `nc`, a 4-path edge that reverses across seed sets), and the loosenings that move `borderline` /
  *  `budget` (T_crn, P20) would crown a REPEATED small survival loss (27–28 of 28 seed sets). Neither

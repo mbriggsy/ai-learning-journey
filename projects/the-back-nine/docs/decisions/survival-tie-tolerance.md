@@ -12,7 +12,10 @@ sources: [src/intake/solveDispatch.ts, src/engine/solver/select.ts, src/engine/s
 ⚑ **A household still working has its own rule since 2026-12-18 (Briggsy's ruling, D1 in [`product.md`](../product.md)):** the
 cheapest plan within a quarter of a point of the best odds. Measured on six working couples, it saved up to $102,000 in lifetime
 taxes and premiums over odds alone, and every pick kept better odds than the plan as entered
-([the step 7 plan](../plans/features/working-strategy-build-spec.md)). Everything below is the all-retired rule, unchanged.
+([the step 7 plan](../plans/features/working-strategy-build-spec.md)). As built
+(`workingTieTolerance`, `src/engine/constants/solver.ts`): of 16,000 futures, a plan 40 behind the best is in and one 41 behind is
+out; it holds for both goals; and the goal ranks on its own figure with the shrinkage off, as it was measured. The payload carries
+what was traded (`oddsTrade.ts`), so the page can print the counts. Everything below is the all-retired rule, unchanged.
 
 ## What this record decides
 

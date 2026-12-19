@@ -319,5 +319,9 @@
  * pay has paid and funded the full premium there; now every year does (`healthOverlay.solveAcaFundedGross`). A SCORED
  * pricing change: a plan that steers income to the line was scored better than it is. No pick, runner-up or grade moved
  * on the four dev households whose searches reach it. It appends `ENGINE_PRICING_LEDGER` row v23 recording this version.
+ * The same version holds the search for a household still working, which no saved record predates: its Roth years open at
+ * the first stop and again once both are 65 (`solveAnchor.workingWindowsFor`), and its pick is the best plan for the goal
+ * within a quarter of a point of the best odds, ranked unshrunk (`constants/solver.workingTieTolerance`, `solve.ts`). A
+ * retired household's roster and rule are what they were.
  */
 export const SOLVER_CODE_VERSION = 28

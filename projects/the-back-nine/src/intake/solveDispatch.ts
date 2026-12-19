@@ -22,7 +22,9 @@
  *                     `solverAssumedHeirBracket` default for a leave-more solve (undefined for
  *                     pay-less-tax);
  *   - `seedA`       ← `draft.seed` (the ONE minted shared-draw CRN seed the spine beat already set);
- *   - `tieTolerance`← 0 — a SELECTION RULING, not only a calibration pin (`docs/decisions/
+ *   - `tieTolerance`← with someone still working, a quarter of a point (`workingTieTolerance`; D1, Briggsy's ruling of
+ *                     2026-12-18: the best plan for the goal within 1 future in 400 of the best odds).
+ *                     With everyone retired, 0 — a SELECTION RULING, not only a calibration pin (`docs/decisions/
  *                     survival-tie-tolerance.md`, council `wf_6e72eca9-c20`, 2026-10-06): every
  *                     loosening measured on v10 that moves `borderline` / `budget` (the pre-specified
  *                     CRN-paired `solverSelectionTieZ` test, gap-closed membership, a 20-path count)
@@ -68,7 +70,7 @@ import type { SolveRequest } from '@engine/solver/solveEntry'
 import type { SolverRunRanking } from '@engine/validation/solverRunFingerprint'
 import { enumerateSolveCandidates, workingWindowsFor } from '@engine/solver/solveAnchor'
 import { buildCandidateParams } from '@engine/dateSearch'
-import { solverAssumedHeirBracket, solverMinBPaths } from '@engine/constants'
+import { solverAssumedHeirBracket, solverMinBPaths, workingTieTolerance } from '@engine/constants'
 import { planAsEntered, type SimulationParams } from '@shared/model'
 import { buildDateInput, buildSpineParams, isDateRoute } from './intakeMap'
 import { stopYearsOf } from './stopYears'
@@ -157,7 +159,7 @@ export function buildSolveRequest(draft: ScenarioDraft, todayEpochDay: number, d
     candidates: set.candidates,
     seedA,
     ranking,
-    tieTolerance: 0,
+    tieTolerance: isDateRoute(draft) ? workingTieTolerance(base.paths) : 0,
     todayEpochDay,
   }
 }

@@ -71,17 +71,17 @@ The words are HIS. The build drafts options (§6) and ships none that Briggsy ha
 | 5 | `gradeCalibration.ts:348-356` pairedDecisionDiffs (read) | runner − winner over `lifetimeTaxPaidReal` (if-chain) | runner − winner over D1, refusing undefined; exhaustive switch; docblock `:247` |
 
 **Site 5 is the easy one to miss.** It feeds two things:
-- the surplus-regime grade: `gradeAxisFor` → `solve.ts:337-352, :434` (map);
-- the hero's skew qualifier `deltaSkewFor` (`solve.ts:492-504`), whose contract is mean(diffs) ≡ the displayed delta.
+- the surplus-regime grade: `gradeAxisFor` → `solve.ts:341-356, :438` (map);
+- the hero's skew qualifier `deltaSkewFor` (`solve.ts:496-508`), whose contract is mean(diffs) ≡ the displayed delta.
 
-The MEASURED probe substituted its vector before `adoptObservedOutcome`. The grade re-simulates fresh (`solve.ts:404-434`, map), so the probe never reached site 5. The grade and skew legs are UNMEASURED, and the built grade on surplus-regime runs may differ from the measured table. The probe script itself is unverified.
+The MEASURED probe substituted its vector before `adoptObservedOutcome`. The grade re-simulates fresh (`solve.ts:408-438`, map), so the probe never reached site 5. The grade and skew legs are UNMEASURED, and the built grade on surplus-regime runs may differ from the measured table. The probe script itself is unverified.
 
 **Follows automatically, no edit needed:**
 - `rankCandidates`;
-- `selectionScoreA` (`solve.ts:742`) and `armOfB` (`solve.ts:295-304`, the read at `:301`);
+- `selectionScoreA` (`solve.ts:750`) and `armOfB` (`solve.ts:299-308`, the read at `:305`);
 - `gradeStatistic` (`:604`);
 - `adoptObservedOutcome` and `collectCandidateOutcome`, which re-score via `scoreFromDistribution`;
-- `selectionTieTolerance` (`heldOutSeed.ts:139`), which is vector-generic;
+- `selectionTieTolerance` (`heldOutSeed.ts:140`), which is vector-generic;
 - `gradeAxisFor`: the axis label is keyed by goal, and `GradeStatistic 'pay-less-tax'` keeps its name;
 - `demotionAxisCalibrated` (`gradeCalibration.ts:190`) is unchanged.
 - ⚑ SKEPTIC (missing readers; each follows through sites 1-2, named so nothing is assumed): the hero delta itself (`recommendationView.ts:672-684` `winnerDisplaysAhead` / `deltaReal`, and the zero-collapse guard at `:683`, which decide dollar vs no-dollar); `runnerUpVizFor` (`recommendationView.ts line 879-880 at b69c28483`, leave-more gated today); `namedDriverProbe` / `namedDriverProbeSteps` (`gradeCalibration.ts:497-534`), which re-rank under `rankCandidates` and drive F2's `aca-enhanced-subsidies` driver and the coin-flip hinge `recGradeNoteHingeAca` (`copy.ts:2528-2529`). That sentence will now fire on PREMIUM-driven flips, so it joins the §8 Caddie read.
@@ -127,7 +127,7 @@ Result: the all-in vector equals the tax vector element by element, and its mean
 
 **Docblock only:**
 - ⚑ SKEPTIC (missing site): `src/shared/model.ts`'s docblock (pre-Phase-A wording, as of `b3284566`; as built the re-worded docblock is `model.ts:2444-2446` and the field `model.ts:2447`) documents `lifetimeMedicareCostReal` as "base Part B + the IRMAA surcharge", but `taxOverlay.ts:4629` accrues `medicareCostThisYear + medicareExtrasThisYear` (the Part D / Medigap / MA extras). Re-word it to "base Part B + IRMAA + the Part D / Medigap / MA extras (`taxOverlay.ts:4629`), an addend of the pay-less-tax all-in objective", and note at `model.ts:2410-2413` ("the P4 objective reads THESE") that pay-less-tax now ranks on tax + premium + Medicare. No type change; Phase A.
-- `solve.ts:251-261, :479-484` (deltaSkew wording).
+- `solve.ts:252-262, :483-488` (deltaSkew wording).
 - `stateTaxDisclosure.ts:210-214`: the priced-state layer reaches the hero through the tax addend; the logic is unchanged.
 - `recommendationView.ts line 102 at b1c27fe43` (the NIIT builder, removed by the surtax build's U5) and `line 719 at b69c28483`.
 - `copy.ts:2413` comment and `:7346`.
@@ -153,7 +153,7 @@ The viz suppression off leave-more stays correct, because all-in is still lower-
 - `nearTieInversion`.
 - `devSeeds` and its plants, which follow the bump.
 - the savedRecommendation store and mint.
-- `solveDispatch` `tieTolerance` (`solveDispatch.ts:160`).
+- `solveDispatch` `tieTolerance` (`solveDispatch.ts:162`).
 - `taxAware.lifetimeTaxPaidReal` meaning (`stateTaxDisclosure.ts:212` reads it as income tax).
 
 ## 3. Ordered steps, red first
@@ -173,7 +173,7 @@ The viz suppression off leave-more stays correct, because all-in is still lower-
    - a healthcare-off identity on a real engine run of caseConstantRate: `toBe` per element plus `Object.is` on the mean against `lifetimeTaxPaidReal`.
 3. Add `lifetimeAllInCostMeanReal` to CandidateScore. It is required, so the typecheck reds in `select.test.ts:54, :473` and `gradeCalibration.test.ts:60` (map). That is the intended failure; fix them.
 4. Add the D6 finiteness seam, with a mutant arm: a NaN premium routes the candidate infeasible.
-5. Add reduction arms OVER caseConstantRate and caseNoChange. ⚑ SKEPTIC: the arms live in the TEST files (`optimalityOracle.test.ts` or a new reduction test) and read the cases' outcomes; the case modules stay BYTE-UNCHANGED (they are `SOLVER_CASES` members run inside every live mint, `solveEntry.ts:176`, and goldens are never perturbed). They are green now and act as mutant guards:
+5. Add reduction arms OVER caseConstantRate and caseNoChange. ⚑ SKEPTIC: the arms live in the TEST files (`optimalityOracle.test.ts` or a new reduction test) and read the cases' outcomes; the case modules stay BYTE-UNCHANGED (they are `SOLVER_CASES` members run inside every live mint, `solveEntry.ts:177`, and goldens are never perturbed). They are green now and act as mutant guards:
    - every outcome's premium and Medicare vectors are exactly 0;
    - `lifetimeAllInCostMeanReal` `toBe` `lifetimeTaxMeanReal`;
    - the D1 vector `toBe` `lifetimeTaxPaidReal` element by element.
@@ -191,7 +191,7 @@ The viz suppression off leave-more stays correct, because all-in is still lower-
 **Phase B: the switch. ONE atomic commit, landed only after Briggsy has chosen the words.**
 
 9. RED, recorded locally and NEVER committed alone: add case vi (§5.1) to `SOLVER_CASES`, run `optimalityOracle.test` with the objective untouched, and record the wrong-best (expected [84k, 100k], engine [100k, 84k]).
-   - ⚑ `SOLVER_CASES` runs inside every live solve (`solveEntry.ts:176`, map). A red case committed alone mint-fails every household.
+   - ⚑ `SOLVER_CASES` runs inside every live solve (`solveEntry.ts:177`, map). A red case committed alone mint-fails every household.
 10. RED: the synthetic flip arms (§5.2) in objective, select, gradeCalibration and solve (deltaSkewFor); the cross-home pin; the premium-only plant.
 11. RED: the hl50 witness (§5.3). Today its income-tax diff has the opposite sign, and today's ranker crowns pre-tax-first:0.
 12. Move all five sites (D4) together. Add the source-bind test (§5.4). Re-point `objective.test.ts:162`. Un-skip the step 1 arms. Restart any dev server afterwards (burned/072).
@@ -293,7 +293,7 @@ Today's objective crowns $100k. All-in crowns $84k, by about $28k.
   - (c) A Medicare-ONLY flip.
   - Leave `:524-548` numerically alone (tolerance arms).
 - **gradeCalibration.test:** winner 200/50/10 vs runner 300/0/0 gives **+40** per path, not +100. Add a Medicare-only variant.
-- **solve.test `deltaSkewFor`:** the same pricing, plus the linearity identity mean(diffs) ≡ the all-in headline delta. ⚑ SKEPTIC: use `Object.is` ONLY on a zero-vol (identical-path) fixture and `toBeCloseTo` on a priced multi-path fixture (`solve.ts:484-488`: exact on zero-vol, float dust on a live world). The cross-home pin below keeps `Object.is`, because both sides are `mean()` over the SAME D1 vector.
+- **solve.test `deltaSkewFor`:** the same pricing, plus the linearity identity mean(diffs) ≡ the all-in headline delta. ⚑ SKEPTIC: use `Object.is` ONLY on a zero-vol (identical-path) fixture and `toBeCloseTo` on a priced multi-path fixture (`solve.ts:488-492`: exact on zero-vol, float dust on a live world). The cross-home pin below keeps `Object.is`, because both sides are `mean()` over the SAME D1 vector.
 - **Cross-home pin**, on one priced distribution, all with `Object.is`: `tier2` ≡ `goalHeadlineStatistic` ≡ `headlineStatisticFromDistribution` ≡ `mean(goalPerPathA)` ≡ `−mean(pairedDecisionDiffs vs a zero-cost arm)`.
 - **Premium-only plant:** a difference in premium alone moves all five sites.
 
@@ -413,7 +413,7 @@ Today's objective crowns $100k. All-in crowns $84k, by about $28k.
     - Focus: does the hero say what it counts? Can "premiums" be read as out-of-pocket or money kept? Do the gloss, hero, scope, NIIT and state lines agree?
     - Run it on his candidate words BEFORE the land. The card travels with the packet: it informs his choice and cannot clear his words. A framing-level hit parks for him.
 11. `pnpm verify:aca` and `verify:state-tax`: today is ≥ 10-05, and case vi now rests on the cliff premise.
-12. ⚑ SKEPTIC: case vi adds a healthcare-priced (ACA fixed-point) simulation to EVERY live mint (`solveEntry.ts:176`). Measure the oracle stage before and after (the 120 s idiom or the slow-state timing gate) and re-time `healthnc` (`e2e/held/solve-timing.spec.ts`), since "a few minutes" is at its edge. Name EVERY `expected()` premise (the cliff, the k tenth-point guard, the 22 %-band and exhaustion premises, an FPL guideline re-pin) in the `verify:aca` / `verify:state-tax` runbook note: a constants re-vintage that trips one mint-fails every household.
+12. ⚑ SKEPTIC: case vi adds a healthcare-priced (ACA fixed-point) simulation to EVERY live mint (`solveEntry.ts:177`). Measure the oracle stage before and after (the 120 s idiom or the slow-state timing gate) and re-time `healthnc` (`e2e/held/solve-timing.spec.ts`), since "a few minutes" is at its edge. Name EVERY `expected()` premise (the cliff, the k tenth-point guard, the 22 %-band and exhaustion premises, an FPL guideline re-pin) in the `verify:aca` / `verify:state-tax` runbook note: a constants re-vintage that trips one mint-fails every household.
 
 ## 9. Risks
 
@@ -432,7 +432,7 @@ Today's objective crowns $100k. All-in crowns $84k, by about $28k.
 
 ## 10. NEGATIVEs
 
-- ⚑ Never change `tieTolerance` (`solveDispatch.ts:160`) or the `select.test.ts:573-598` arms.
+- ⚑ Never change `tieTolerance` (`solveDispatch.ts:162`) or the `select.test.ts:573-598` arms.
 - ⚑ Never redefine `lifetimeTaxMeanReal`, `taxAware.lifetimeTaxPaidReal` or `totalTaxPaidReal`.
 - ⚑ Never add a Distribution, wire, accumulator or persisted field, or touch the accrual math.
 - ⚑ Never compute all-in as a sum of means.

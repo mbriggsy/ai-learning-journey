@@ -93,8 +93,8 @@ export interface SolverSearchInput {
    *  fractional seed would make `deriveSeedB` and `simulate` refuse downstream anyway). */
   readonly seedA: number
   readonly goal: OracleGoal
-  /** The A-side Tier-1 survival tie-tolerance the ranking runs at. Every shipped caller passes an exact 0:
-   *  the zero-vol oracle worlds, and the live solve by ruling (`docs/decisions/
+  /** The A-side Tier-1 survival tie-tolerance the ranking runs at. An exact 0 for the
+   *  zero-vol oracle worlds and a retired household, a quarter of a point for one still working (`docs/decisions/
    *  survival-tie-tolerance.md`). Never the goal-difference `selectionTieTolerance` — that SE feeds
    *  the Tier-2 shrinkage only. */
   readonly tieTolerance: number

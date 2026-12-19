@@ -15,7 +15,7 @@ import type { SolveArm } from '../solve'
 import { runOptimalityOracle } from '../../validation/optimalityOracle'
 import { runRankingStability } from '../../validation/rankingStability'
 import { mintOracleToken, epochDayFromIsoDate, type OracleClearedToken } from '../../validation/oracleToken'
-import { acaEnhancedSubsidyStatus, isUnsourced, medicareCostTrend } from '@engine/constants'
+import { acaEnhancedSubsidyStatus, isUnsourced, medicareCostTrend, workingTieTolerance } from '@engine/constants'
 import { deriveBFamilyMember, deriveSeedB } from '../../validation/heldOutSeed'
 import { evaluateCall, type EvalCall } from '../../validation/evalSteps'
 import { gradeOnFamily, pairedDecisionDiffs } from '../../validation/gradeCalibration'
@@ -103,6 +103,7 @@ const TODAY = epochDayFromIsoDate(acaEnhancedSubsidyStatus.value.verifiedOn) + 5
 function mintToken(
   candidates: readonly CandidateStrategy[] = CANDIDATES,
   candidateConversionAmounts: readonly (number | undefined)[] = [undefined, undefined, undefined, 20_000, 40_000],
+  tieTolerance = 0,
 ): OracleClearedToken {
   const oracleOut = runOptimalityOracle(SOLVER_CASES)
   if (!('report' in oracleOut)) throw new Error('the committed oracle roster must pass')
@@ -114,7 +115,7 @@ function mintToken(
     perturbIndex: 3, // the first conversion candidate
     siblingIndex: 0, // the conventional baseline
     ranking: RANKING,
-    tieTolerance: 0, // the run tolerance the fingerprint pins (matches solveInput's tieTolerance)
+    tieTolerance, // the run tolerance the fingerprint pins (matches solveInput's tieTolerance)
   })
   if (!('report' in stabilityOut)) {
     throw new Error(`stability must pass: ${(stabilityOut as { violations: readonly { text: string }[] }).violations.map((v) => v.text).join(' | ')}`)
@@ -128,7 +129,7 @@ function mintToken(
   })
   if (!('token' in mint)) throw new Error(`token must mint: ${JSON.stringify((mint as { withheld: unknown }).withheld)}`)
   // The fingerprint the token carries is over the WHOLE roster (what solve() re-checks).
-  expect(mint.token.mintedOver.fingerprint).toBe(solverRunFingerprint(BASE, candidates, RANKING, { seedA: SEED_A, tieTolerance: 0 }))
+  expect(mint.token.mintedOver.fingerprint).toBe(solverRunFingerprint(BASE, candidates, RANKING, { seedA: SEED_A, tieTolerance }))
   return mint.token
 }
 
@@ -159,6 +160,19 @@ describe('solve() — the gate (§S5 (1))', () => {
     expect(out.seedB).toBe(deriveSeedB(SEED_A))
     expect(out.solverCodeVersion).toBe(SOLVER_CODE_VERSION)
     expect(out.rankedIds.length).toBe(5) // the WHOLE field ranks — conversions included (the trend clause clear)
+    expect(out, 'a retired payload carries no trade').not.toHaveProperty('oddsTrade')
+  }, 120_000)
+
+  it('above a 0 tolerance (a household still working) the payload says what the rule gave up and bought, off the same arms', () => {
+    const tieTolerance = workingTieTolerance(BASE.paths)
+    const out = solve(mintToken(CANDIDATES, undefined, tieTolerance), solveInput({ tieTolerance }))
+    if (out.kind !== 'recommended') throw new Error('[test] no recommendation')
+    const trade = out.oddsTrade!
+    expect(trade.futures).toBe(BASE.paths)
+    for (const [plan, arm] of [[trade.pick, out.winner], [trade.today, out.noActionBaseline], [trade.runnerUp!, out.runnerUp!]] as const) {
+      expect([plan.id, plan.lasting]).toEqual([arm.id, Math.round(arm.survivalB * BASE.paths)])
+    }
+    expect(out.rankedIds).toContain(trade.bestOdds.id)
   }, 120_000)
 
   it('REFUSES a token minted over a DIFFERENT run — the fingerprint identity gate (the mutant-killer)', () => {

@@ -68,6 +68,7 @@ import {
 import { searchSteps, type CandidateEvaluation, type SolverSearchResult } from './search'
 import { bestNoConversionIndex, selectRecommendation } from './select'
 import { sameDecumulationPlan, solverCandidateId, type AnchoredRail, type CandidateStrategy } from './candidates'
+import { oddsTradeFor, type OddsTrade } from './oddsTrade'
 import { isBaselinePlan, type PlanTodayAnchor } from './planToday'
 import { SOLVER_CODE_VERSION } from './solverCodeVersion'
 import { abortRequested, solveAborted, type ShouldAbort, type SolveAborted } from './cancel'
@@ -91,8 +92,8 @@ export interface SolveInput {
    *  pins (§S0.2); a `leave-more` token can never bless a `pay-less-tax` solve. */
   readonly ranking: SolverRunRanking
   /** The A-side Tier-1 survival tie-tolerance the ranking runs at. Every shipped caller passes an
-   *  exact 0, the live solve by ruling (`buildSolveRequest`; `docs/decisions/
-   *  survival-tie-tolerance.md`). Never heldOutSeed's `selectionTieTolerance` — that goal-difference
+   *  exact 0 but one: a household still working, whose pick may give up a quarter of a point of odds (D1, Briggsy's ruling
+   *  of 2026-12-18; `buildSolveRequest`, `docs/decisions/survival-tie-tolerance.md`). Never heldOutSeed's `selectionTieTolerance` — that goal-difference
    *  SE feeds the Tier-2 shrinkage only. */
   readonly tieTolerance: number
   /** TEST-SEAM ONLY (insight 048): overrides the grade's live 16,000-path B-floor so the grade
@@ -278,6 +279,9 @@ export interface SolveRecommendation {
    *  read on every B-family member. Absent with no grade, on a dollar axis (no comparator applies), where the runner-up
    *  converts and no comparator was read, and where the comparator could not be read on some member. Never saved. */
   readonly noConversionComparator?: NoConversionComparator
+  /** What the quarter-point rule gave up and bought ({@link OddsTrade}). PRESENT ONLY where the run's tie-tolerance is above
+   *  0 (a household still working), so a retired payload is what it was. Never saved. */
+  readonly oddsTrade?: OddsTrade
   readonly solverCodeVersion: number
 }
 
@@ -680,7 +684,11 @@ export function* solveSteps(token: OracleClearedToken, input: SolveInput, should
   // rank live since 2026-07-19. Until 2026-08-03 a `leave-more` conversion winner reached a THROW that
   // landed as a generic "unavailable" card — the exact calm-but-wrong laundering the catch above warns
   // about. `select.ts`'s guard is goal-agnostic now; both arms return this structured state.
-  const selection = selectRecommendation(search)
+  // Above a 0 tolerance (a household still working) the goal ranks on its own figure, unshrunk: the ruled rule is the best
+  // plan for the goal within a quarter of a point of the best odds, and it was measured that way. Shrinkage would rank on
+  // the figure plus a noise margin, so "cost the least on average" could be false.
+  const selectOptions = tieTolerance > 0 ? ({ shrinkage: 'off' } as const) : undefined
+  const selection = selectRecommendation(search, selectOptions)
   if (selection.kind === 'withheld') {
     return {
       kind: 'withheld',
@@ -805,7 +813,7 @@ export function* solveSteps(token: OracleClearedToken, input: SolveInput, should
       tieTolerance,
       ...(heirBracket !== undefined ? { heirBracket } : {}),
     })
-    const sel = selectRecommendation(s)
+    const sel = selectRecommendation(s, selectOptions)
     return sel.kind === 'withheld' ? `withheld:${sel.reason}` : s.evaluations[sel.winnerIndex]!.id
   }
   const { driver: namedDriver } = yield* namedDriverProbeSteps({
@@ -859,6 +867,9 @@ export function* solveSteps(token: OracleClearedToken, input: SolveInput, should
     // methodology-substrate directional levels the token was minted over (never an empty default).
     disclosedDirectional: token.mintedOver.disclosedDirectional,
     ...(noConversionComparator !== undefined ? { noConversionComparator } : {}),
+    ...(tieTolerance > 0
+      ? { oddsTrade: oddsTradeFor({ evaluations: search.evaluations, goal, heirBracket, pick: winnerEval, runnerUp: runnerUpEval, today: displayedBaselineEval }) }
+      : {}),
     solverCodeVersion: SOLVER_CODE_VERSION,
   }
 }

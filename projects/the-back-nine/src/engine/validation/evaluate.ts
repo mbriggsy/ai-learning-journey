@@ -265,9 +265,9 @@ export function tier2(score: CandidateScore, goal: OracleGoal): number {
 
 /**
  * The REFERENCE ranking (plan contract #4): survival-equivalence is decided against the BEST
- * candidate's survival (within `tieTolerance` of the top — the caller supplies it; every shipped
- * caller passes an exact 0, the live solve by ruling, `docs/decisions/survival-tie-tolerance.md`;
- * a future loosening must stay CRN-difference-keyed); WITHIN the top set the
+ * candidate's survival (within `tieTolerance` of the top — the caller supplies it; an exact 0
+ * for a retired household, a quarter of a point for one still working, by two rulings,
+ * `docs/decisions/survival-tie-tolerance.md`; on the retired route a loosening must stay CRN-difference-keyed); WITHIN the top set the
  * goal statistic ranks; outside it, survival descending then the goal; typed-infeasible
  * candidates rank WORST as whole candidates. Ties break deterministically.
  */

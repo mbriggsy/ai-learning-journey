@@ -252,6 +252,12 @@ describe('buildSolveRequest — someone still working', () => {
     expect(buildSolveRequest(late, TODAY, stop(9))).toBe('no-roth-years')
   })
 
+  it('may give up a quarter of a point of odds for the goal: 40 futures of 16,000, and half of one so the floats never refuse the 40th (D1, 2026-12-18)', () => {
+    const req = buildSolveRequest(working, TODAY, dates({}))
+    if (typeof req === 'string') throw new Error(`refused: ${req}`)
+    expect(req.tieTolerance).toBe(40.5 / 16_000)
+  })
+
   it('refuses with no stop year to read: no date answer yet, or a date with no band', () => {
     expect(buildSolveRequest(working, TODAY)).toBe('spine-unready')
     expect(buildSolveRequest(working, TODAY, dates({ lifestyle: at(5) }))).toBe('spine-unready')

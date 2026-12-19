@@ -25,7 +25,8 @@
  *    would re-contaminate the held-out — the calibration battery carries the arm that
  *    demonstrates the over-declaration.
  *    LIVE STATUS (2026-10-06): the live solve's Tier-1 survival top set does NOT consume
- *    this tolerance — it is an exact `tieTolerance` 0 by ruling (council `wf_6e72eca9-c20`,
+ *    this tolerance — it is a ruled number, a quarter of a point for a household still working
+ *    (2026-12-18) and for a retired one an exact `tieTolerance` 0 (council `wf_6e72eca9-c20`,
  *    `docs/decisions/survival-tie-tolerance.md`: keyed on survival, this construction
  *    crowned a repeated small survival loss on two dev seeds). Its one live consumer is
  *    `select.ts`'s Tier-2 shrinkage, fed the per-path goal vector; a Tier-1 consumer must
@@ -123,7 +124,7 @@ export function decorrelationReportFor(seedA: number, seedB: number, paths = 200
 
 /** Per-path survival indicators (1 survived / 0 depleted) from a distribution — the paired
  *  raw material of the CRN-difference tolerance. Live consumer: the grade (`gradeCalibration.ts`);
- *  the live Tier-1 survival tolerance is an exact 0 by ruling (`docs/decisions/
+ *  the live Tier-1 survival tolerance is a ruled number, never this SE (`docs/decisions/
  *  survival-tie-tolerance.md`), so no selection reads them today. */
 export function survivalIndicators(dist: Distribution): readonly number[] {
   return dist.depletionYears.map((d) => (d === NEVER_DEPLETED ? 1 : 0))
@@ -134,7 +135,7 @@ export function survivalIndicators(dist: Distribution): readonly number[] {
  * The inputs are the two candidates' per-path indicators (or per-path goal statistics) on
  * SEED-SET A — CRN-paired by construction (same seed, same draws). NaN anywhere fails loud.
  * Live consumer: `select.ts`'s Tier-2 shrinkage, fed the per-path GOAL vector. It is never the
- * Tier-1 survival tolerance, which is an exact 0 by ruling (`docs/decisions/survival-tie-tolerance.md`).
+ * Tier-1 survival tolerance, which is a ruled number (`docs/decisions/survival-tie-tolerance.md`).
  */
 export function selectionTieTolerance(
   aCandidate: readonly number[],

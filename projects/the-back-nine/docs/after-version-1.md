@@ -243,7 +243,7 @@ review `be99027e` · 2026-09-25 — the frozen-nominal siblings + the per-person
    twin the 22%-top). Correction (a) is **half-stale** — the `state-certification-pending` WithheldReason
    (`oracleToken.ts:48`), its humane string (`recommendationView.ts:370-371`) and the whole *held* card
    still ship and are tested; only the **live trigger** is gone, so a new arm is an addition, not a build.
-   Correction (b) is **confirmed exact**: `mintOracleToken` has one live call site (`solveEntry.ts:237`),
+   Correction (b) is **confirmed exact**: `mintOracleToken` has one live call site (`solveEntry.ts:238`),
    reached only via `engineApi.runSolve`; `engineApi.run` (`engineProtocol.ts:535` — headline/confidence)
    and `runDateSearch` (`:458` — the date) mint **no token**.
    ⚑ **The no-income-tax premise is FALSE for 5 of the 8, and it adds 7, not 8** — the register entry
@@ -418,19 +418,19 @@ review `be99027e` · 2026-09-25 — the frozen-nominal siblings + the per-person
    swept 2026-09-04.
 
 9. **A modest-pre-tax household is refused a withdrawal-order answer the engine could compute.**
-    `solveDispatch.ts:146` returns `'no-pretax'` when no *conversion* candidate survives — but a
+    `solveDispatch.ts:148` returns `'no-pretax'` when no *conversion* candidate survives — but a
     conversion-free candidate survives for **every entry in `SEARCHED_POLICIES`** (`candidates.ts:776-781`),
-    and `solve.ts:650-655` already implements that exact partition for the trend-blocked case.
-    ⚑ **DOWN-RANKED — the filed fix is UNSHIPPABLE as written.** `solveEntry.ts:188-195` mint-fails the
+    and `solve.ts:654-659` already implements that exact partition for the trend-blocked case.
+    ⚑ **DOWN-RANKED — the filed fix is UNSHIPPABLE as written.** `solveEntry.ts:189-196` mint-fails the
     roster *before* `solve()` runs, and `rankingStability.ts:253-265` knows only a conversion-**amount**
     perturbation. So dispatching the sequencing-only field would surface `mint-failed{roster}` **live** —
-    the exact state `solveDispatch.ts:135` forbids in its own comment. Making it real needs a second
+    the exact state `solveDispatch.ts:137` forbids in its own comment. Making it real needs a second
     validation law (a sequencing perturbation) under every shipped recommendation, which is a one-way door
     on what "validated" means.
     ⚑⚑ **The "cheap copy fix" is itself a TRAP (found 2026-08-02)** — the register entry *Modest pre-tax
     household refused a withdrawal-order answer the engine could compute* carries the negative.
     **Briggsy's words, or ship the engine half first.**
-    ⚑ **2026-09-04 anchors:** the described arm is `solveDispatch.ts:146` (`:133` is the separate no-tax-overlay
+    ⚑ **2026-09-04 anchors:** the described arm is `solveDispatch.ts:148` (`:135` is the separate no-tax-overlay
     arm; `~:79` was mis-pointed at filing — the file is untouched since 2026-08-14); the refusal string is
     `copy.ts:2372-2373` with its three-rewrite comment `:2349-2371` (`line 2041-2045 at b69c28483` now holds an unrelated
     save-refusal block).

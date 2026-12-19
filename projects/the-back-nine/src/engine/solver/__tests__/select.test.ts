@@ -569,7 +569,7 @@ describe('§S4.5 the demotion refusal covers LEAVE-MORE too (the arm that used t
   })
 })
 
-describe('§S4/R21 Tier 1 is ABSOLUTE — a worse Tier-1 never wins on a better Tier-2', () => {
+describe('§S4/R21 nothing outside the tolerance wins on a better Tier-2 (a retired household’s is 0; one still working has a quarter of a point, oddsTrade.test.ts)', () => {
   // pay-less-tax ⇒ a LOWER tax is a BETTER Tier-2. C (conventional) survives 1.0 but pays the MOST
   // tax; X (grid) pays FAR less tax (a strictly better Tier-2) yet survives only 0.90 — a real Tier-1
   // gap. R21: Tier 1 (full-plan survival, the headline's own statistic — never the essentials floor,

@@ -46,9 +46,12 @@ beforeAll(async () => {
     server.once('exit', (code) => reject(new Error(`the server left with ${code}`)))
   })
 })
-afterAll(() => {
+afterAll(async () => {
+  // Gone before its folder is deleted: Windows keeps a folder a running program came from.
+  const left = new Promise((r) => server.once('exit', r))
   server.kill()
-  rmSync(home, { recursive: true, force: true })
+  await left
+  rmSync(home, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 })
 })
 
 describe('the permanent address', () => {

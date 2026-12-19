@@ -2322,7 +2322,7 @@ export const copy = {
   // the gesture returns before `appModel.update` and before the write, so on BOTH routes nothing
   // reached the device. The obligation as originally filed — "we saved your plan, we could not save
   // the recommendation" — was drafted for a save-proceeds-then-drops-the-atom flow that
-  // scenarioCodec.ts:1410-1414 instructs S5 to make UNREACHABLE. Shipping that sentence would have
+  // scenarioCodec.ts:1421-1425 instructs S5 to make UNREACHABLE. Shipping that sentence would have
   // been the cardinal sin pointed the other way: a save reported that never happened.
   // R1 AND R2, both named BEFORE the tap. The no-vault route escalates a "keep this" tap into vault
   // setup, and the write is whole-plan either way (`session.save()` commits the entire scenario) —
@@ -3458,6 +3458,14 @@ export const copy = {
   trayOneTimeOut: 'Leave it out',
   trayOneTimeOther: 'A different year',
   trayOneTimeYear: 'Year',
+  // Single stocks (U21, his sit-down's note 6). No word says how likely a fall is: the plan has one market and no way to
+  // know (R20's rule stands too: the counts say what it does).
+  traySectionStocks: 'Single stocks',
+  trayStockNone: 'No fall',
+  trayStockHalf: 'Falls by half',
+  trayStockZero: 'Falls to zero',
+  trayStockNote: 'Only that stock falls, and it falls today. The plan can’t say how likely that is.',
+  trayStockLoss: 'The plan counts no tax savings from selling it at a loss.',
   trayEditTitle: 'Add or remove action items',
   trayEditSections: 'The rows to show',
   trayEditSelectAll: 'Select all',
@@ -4329,6 +4337,7 @@ export const copy = {
   assetNoWhatIf: 'No what-if mix',
   assetNoWhatIfOpen: 'No what-if is open on Analysis.',
   assetNoWhatIfMix: 'The what-if open on Analysis keeps your plan’s mix.',
+  assetNoWhatIfFall: 'The what-if open on Analysis has a stock falling. This page shows your mix before that fall.',
   assetTryMix: 'Try a mix',
   assetOneSplitNote: 'B9 reads everything you hold as stocks, bonds or cash, so the mix has these three parts.',
   assetCashLine:
@@ -9167,6 +9176,13 @@ export const slots = {
   trayMixPlan: (pct: string): string => `About ${pct}% stocks`,
   /** An inherited IRA's pace in words (the tray's compared value, Settings' value): even amounts through a year. */
   trayPaceEven: (lastYear: number): string => `Even amounts through ${lastYear}`,
+  /** A single stock's row (U21), by the ticker the household typed. */
+  trayStockLabel: (ticker: string): string => `${ticker} stock`,
+  trayStockLost: (lost: string): string => `This takes ${lost} off your savings today.`,
+  trayStockNeedsBasis: (ticker: string): string => `To try a fall, first enter what you paid for ${ticker}. Its cost basis is on its account, under Profile → Net Worth.`,
+  trayStockEmpties: (ticker: string): string => `${ticker} is all your savings. The plan can’t look for a date to stop working with nothing saved, so a fall to zero can’t be tried.`,
+  /** All retired with a rule that starts today (U21): it takes the savings after the fall as its normal. */
+  trayStockRuleStarts: (rule: string): string => `${rule} starts from your savings after the fall. So it makes no cut for the fall itself.`,
   trayPaceEvenTo: (lastYear: number): string => `Even amounts, ending in ${lastYear}`,
   /** The year box's accessible name: the account's name rides with it (two accounts' boxes read apart). */
   trayPaceYearOf: (account: string): string => `${account}: last year`,
@@ -9295,6 +9311,18 @@ export const slots = {
    *  that year's words say it does. */
   workbenchRailRefusedOneTimeInBalances: (name: string, year: number, balancesYear: number): string =>
     `The inheritance or gift “${name}” can’t move to ${year} here. ${oneTimeInBalances(year, balancesYear)} This what-if isn’t run.`,
+  /** A single stock's fall the plan can't run (U21), each naming the stock. */
+  workbenchRailRefusedStockGone: (ticker: string): string => `Your plan no longer holds ${ticker} as a single stock, so this what-if isn’t run.`,
+  workbenchRailRefusedStockBasis: (ticker: string): string =>
+    `This what-if needs what you paid for ${ticker}, so it isn’t run. Enter its cost basis on its account, under Profile → Net Worth.`,
+  workbenchRailRefusedStockEmpties: (ticker: string): string =>
+    `With ${ticker} at zero, nothing is left saved. The plan can’t look for a date to stop working, so this what-if isn’t run.`,
+  /** Apply, held while the what-if has a stock falling (U21), alone or beside a stop year or a mix. */
+  workbenchRailApplyWithheldFall: (stop: boolean, mix: boolean, falls: number): string => {
+    const held = [...(stop ? ['a stop year'] : []), ...(mix ? ['a mix'] : []), falls === 1 ? 'a stock’s fall' : `${falls} stocks falling`]
+    const back = held.length === 1 && falls === 1 ? 'Put the stock back to the plan' : 'Put them back to the plan'
+    return `Apply waits. This what-if holds ${andList(held)}, which can be tried here but not applied. ${back} and the rest applies exactly as compared.`
+  },
   /** Gap 6's KTD12: a Roth plan that fills to a line no year of its window has in the what-if's own run (the subsidy rules
    *  with no marketplace limit, years with nobody on marketplace cover, years whose income no Medicare bill reads): it
    *  would convert nothing, so it is not run. The Roth row's wait words. `line` is `conversionLineName`'s. */

@@ -47,6 +47,8 @@ const LEVER_IDS: { readonly [K in WhatIfLeverKind]: (lever: Extract<WhatIfLeverV
   'one-time-inflow': (l) => [l.itemId],
   // The plan's style is one per plan and names no account, line or item (the reacting-spending plan's KTD11).
   'spending-style': () => [],
+  // A stock is named by its ticker, the household's own word for it, never by an id an Add could mint (U21).
+  'stock-fall': () => [],
 }
 
 /** Every id the plan holds or names: each account's, line's and one-time item's, each kept what-if's own,

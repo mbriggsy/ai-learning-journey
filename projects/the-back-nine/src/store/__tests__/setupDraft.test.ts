@@ -206,4 +206,24 @@ describe('nothing writes over entries it didn’t write or can’t read', () => 
     expect(read(18, own).kind).toBe('kept')
     expect(read(17, own).kind).toBe('unreadable')
   })
+
+  // U21: his entries sit at version 18, with a cost basis on each line and a single stock among them.
+  it('a half-typed setup kept at version 18 opens with every line and its own cost basis', () => {
+    const typed: ScenarioDraft = {
+      ...half,
+      enteredAccounts: [
+        {
+          id: 'acct-a',
+          ownerIndex: 0,
+          kind: 'brokerage',
+          name: 'Joint',
+          valueToday: 50_000,
+          basis: 31_000,
+          holdings: [{ kind: 'fund', ticker: 'VTI', valueToday: 35_000, basis: 20_000 }, { kind: 'fund', ticker: 'ZZZQX', valueToday: 10_000, basis: 6_000 }, { kind: 'cash', valueToday: 5_000 }],
+        },
+      ],
+      tickerClassifications: { ZZZQX: { kind: 'simple', choice: 'stocks' } },
+    }
+    expect(decodeSetupRecord({ schemaVersion: 18, token: 't', step: 'net-worth', completed: false, draft: typed })).toEqual({ kind: 'kept', kept: { draft: typed, step: 'net-worth', completed: false } })
+  })
 })

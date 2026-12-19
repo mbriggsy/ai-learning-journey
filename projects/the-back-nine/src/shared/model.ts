@@ -4101,7 +4101,7 @@ export type SpendingStyleChoiceV15 = { readonly kind: 'none' } | { readonly kind
  * The version every save writes — the ONE home of the current `schemaVersion` (the schema-v4
  * plan's KTD1). The mint (`scenarioFromDraft`), the codec's top arm and its "newer" threshold,
  * and the hydrate gate (`IntakeApp`) all read it; no production file re-types it, except the
- * codec's label-only steps (3 → 4, 4 → 5, 5 → 6, 6 → 7, 7 → 8, 8 → 9, 9 → 10, 10 → 11, 11 → 12, 12 → 13, 13 → 14, 14 → 15, 15 → 16, 16 → 17 and 17 → 18), each of which names its LITERAL successor (a
+ * codec's label-only steps (3 → 4, 4 → 5, 5 → 6, 6 → 7, 7 → 8, 8 → 9, 9 → 10, 10 → 11, 11 → 12, 12 → 13, 13 → 14, 14 → 15, 15 → 16, 16 → 17, 17 → 18 and 18 → 19), each of which names its LITERAL successor (a
  * step that jumps to "current" would carry an old plan past whatever step a later bump adds), and
  * their refusals of an older-labeled plan carrying a field only a later version writes. Declared here, above the type
  * it discriminates, as {@link BACKUP_FORMAT_VERSION} is: `model.ts` is the only home without an
@@ -4112,7 +4112,7 @@ export type SpendingStyleChoiceV15 = { readonly kind: 'none' } | { readonly kind
  * this constant after a real save — roll forward (`docs/architecture.md` §7.3). Each bump raises
  * the version-floor test in its own follow-up commit.
  */
-export const CURRENT_SCHEMA_VERSION = 18
+export const CURRENT_SCHEMA_VERSION = 19
 
 /** The current plaintext scenario: the account-level intake truth, written as
  *  {@link CURRENT_SCHEMA_VERSION} (versions 3 to 17 carry the same fields less the optional ones a
@@ -4735,9 +4735,9 @@ export type RothConversionChoiceV6 =
   | { readonly kind: 'none' }
   | { readonly kind: 'plan'; readonly plan: RothConversionPlan }
 
-/** The eleven lever kinds a kept what-if can hold (KTD15, KTD16; `inherited-pace` joined at schema
+/** The twelve lever kinds a kept what-if can hold (KTD15, KTD16; `inherited-pace` joined at schema
  *  version 7, U13; `one-time-inflow` at version 11, the one-time what-if build's U3; `spending-style` at version 15, the
- *  reacting-spending plan's U5): the choices still open. A CLOSED vocabulary — every home that chooses by kind
+ *  reacting-spending plan's U5; `stock-fall` at version 19, U21): the choices still open. A CLOSED vocabulary — every home that chooses by kind
  *  is an exhaustive `Record<WhatIfLeverKind, …>` (insight 147), so a kind added later fails to
  *  compile in each one. */
 export const WHAT_IF_LEVER_KINDS = [
@@ -4752,6 +4752,7 @@ export const WHAT_IF_LEVER_KINDS = [
   'inherited-pace',
   'one-time-inflow',
   'spending-style',
+  'stock-fall',
 ] as const
 export type WhatIfLeverKind = (typeof WHAT_IF_LEVER_KINDS)[number]
 
@@ -4765,6 +4766,11 @@ export type WhatIfSpendingOp = (typeof WHAT_IF_SPENDING_OPS)[number]
  *  real save carries them (§7.3's newer reader's half). */
 export const WHAT_IF_ONE_TIME_OPS = ['leave-out', 'move'] as const
 export type WhatIfOneTimeOp = (typeof WHAT_IF_ONE_TIME_OPS)[number]
+
+/** How far a single stock falls in a what-if (schema version 19, U21): by half, or to nothing. Persisted forever once a
+ *  real save carries them (§7.3's newer reader's half). */
+export const WHAT_IF_STOCK_FALLS = ['half', 'zero'] as const
+export type WhatIfStockFall = (typeof WHAT_IF_STOCK_FALLS)[number]
 
 /** A budget line inside a spending lever: `BudgetLineItem`'s own shape, years counted from the stop
  *  exactly as the plan's lines are (KTD18), so Apply writes it unchanged — which is why its id is
@@ -4806,6 +4812,9 @@ export type WhatIfWithdrawalOrderV6 =
  *  - `spending-style` (schema version 15, the reacting-spending plan's KTD11): the plan's spending style, a rule with
  *    every setting or the explicit none ({@link SpendingStyleChoiceV15}), the Roth lever's shape. One per plan. It never
  *    carries the hold figure, a fact of the plan the copy keeps as the plan has it (R19).
+ *  - `stock-fall` (schema version 19, U21): one company's stock, by its `ticker`, falls today by half or to zero, in
+ *    EVERY account that holds it (one company's fall reaches them all). Never a dollar figure or a line's place: the cut
+ *    is worked from what the plan holds when the what-if runs (insight 167). Kept and compared, never applied.
  */
 export interface WhatIfLeverFieldsV6 {
   readonly 'stop-year': { readonly calendarYear: number }
@@ -4829,6 +4838,7 @@ export interface WhatIfLeverFieldsV6 {
     | { readonly itemId: string; readonly op: 'leave-out' }
     | { readonly itemId: string; readonly op: 'move'; readonly year: number }
   readonly 'spending-style': { readonly choice: SpendingStyleChoiceV15 }
+  readonly 'stock-fall': { readonly ticker: string; readonly to: WhatIfStockFall }
 }
 
 // Compile-time: the table's keys ARE the kind vocabulary (both directions) — a kind added to the array

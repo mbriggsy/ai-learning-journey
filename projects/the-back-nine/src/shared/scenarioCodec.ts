@@ -83,8 +83,11 @@
  *   · 17 → 18 (his sit-down's note 8: a fund or stock line's own cost basis, `basis` on {@link HoldingV17}), LABEL ONLY:
  *     it refuses first a plan whose disk label is 3 to 17 and that carries one (a writer bug, named), then relabels to its
  *     LITERAL successor, 18, and reads version 17 forever.
+ *   · 18 → 19 (U21, the single-stock what-if: the `stock-fall` lever in a kept what-if), LABEL ONLY: it refuses first a
+ *     plan whose disk label is 3 to 18 and that carries one (a writer bug, named), then relabels to its LITERAL
+ *     successor, 19, and reads version 18 forever.
  *   · {@link CURRENT_SCHEMA_VERSION} runs the field checks (`checkV3Fields` — they name the v3
- *     field GENERATION, which versions 4 to 18 carry, plus the fields versions 5 to 18 added).
+ *     field GENERATION, which versions 4 to 19 carry, plus the fields versions 5 to 19 added).
  * A non-integer version, or one below 1, is corruption, not a branch.
  *
  * TOLERANT READER: unknown extra fields pass through untouched — the additive-within-
@@ -116,6 +119,7 @@ import {
   TICKER_CLASSIFICATION_CHOICES,
   WHAT_IF_LEVER_KINDS,
   WHAT_IF_SPENDING_OPS,
+  WHAT_IF_STOCK_FALLS,
   WHAT_IF_ONE_TIME_OPS,
   WORK_STATUSES,
   WORKING_YEAR_COST_KINDS,
@@ -1217,6 +1221,13 @@ const LEVER_ARMS: Record<WhatIfLeverKind, LeverArm> = {
     refuseFields(v, ['holdFigureReal'], p, 'a style lever never carries the hold figure, a fact of the plan')
     return 'household'
   },
+  // Schema version 19 (U21): per stock, by its ticker, how far it falls. Never that the plan still holds it (a kept
+  // what-if may outlive it, §7.3: the apply arm refuses it by name).
+  'stock-fall': (v, p) => {
+    const ticker = needId(v, 'ticker', p)
+    needVocab(v, 'to', WHAT_IF_STOCK_FALLS, p)
+    return `ticker:${ticker}`
+  },
 }
 
 /** One kept what-if ({@link KeptWhatIfV6}): a non-empty id (returned, for the caller's uniqueness
@@ -1994,6 +2005,19 @@ function versionEighteenFieldIn(o: Obj): string | undefined {
   return undefined
 }
 
+/** The path of the first field only version 19 writes (a `stock-fall` lever in a kept what-if) — `undefined` when the plan
+ *  carries none. Read by the 18 → 19 step BEFORE any field is checked, so every access is guarded. */
+function versionNineteenFieldIn(o: Obj): string | undefined {
+  if (!Array.isArray(o.keptWhatIfs)) return undefined
+  for (let k = 0; k < o.keptWhatIfs.length; k++) {
+    const kept: unknown = o.keptWhatIfs[k]
+    if (!isObj(kept) || !Array.isArray(kept.levers)) continue
+    const j = kept.levers.findIndex((l: unknown) => isObj(l) && l.kind === 'stock-fall')
+    if (j !== -1) return `keptWhatIfs[${k}].levers[${j}].kind`
+  }
+  return undefined
+}
+
 /** THE VERSION STEPS, 3 to the current version, one label at a time. A saved plan ({@link decodeScenario}) and a setup kept
  *  in the browser ({@link climbSetupDraft}) both climb them, so a change to the saved shape carries both forward and can't
  *  reach one without the other. Moves `parsed` in place; a label outside the ladder comes back as it was. */
@@ -2248,6 +2272,21 @@ function climbToCurrent(parsed: Obj, onDisk: number): { readonly version: number
     }
     parsed.schemaVersion = 18
     version = 18
+  }
+  // 18 → 19, LABEL ONLY (U21): version 19 adds one lever kind to a kept what-if, a single stock's fall, so a version-18
+  // plan is a version-19 plan holding none, and the step writes nothing into it. Before the relabel, a plan whose DISK
+  // label is 3 to 18 and that carries one is refused: no build writing those labels writes it, and a version-18 reader
+  // calls the unknown kind damaged (§7.3's rule (b)), so such a plan is a writer bug, named. The LITERAL successor again.
+  // Read forever.
+  if (version === 18) {
+    const newer = versionNineteenFieldIn(parsed)
+    if (newer !== undefined) {
+      throw new Corrupt(
+        `${newer}: a plan saved as version ${onDisk} cannot carry it — no build that writes version ${onDisk} writes it (writer bug)`,
+      )
+    }
+    parsed.schemaVersion = 19
+    version = 19
   }
   return { version, stepDrops }
 }

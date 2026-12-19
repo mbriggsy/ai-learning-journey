@@ -24,13 +24,14 @@
  * exception compares two counts the page prints: Recommended, where it reads lower than your plan with the household's
  * spending style ({@link pickReadsLower}), since its ranking was made without it.
  */
-import { applyBundle, oneTimeLeverChanges } from '@intake/whatIf'
+import { applyBundle, oneTimeLeverChanges, stockFall, type StockFallRefusal } from '@intake/whatIf'
 import { nominalDeflator } from '@intake/priceFrame'
-import { acaPricedForRun, buildControlPreviewParams, healthcarePriced, isDateRoute, KIND_TO_BUCKET, medicareOnlyPriced, pricedStateForRun, spineMedicarePriced } from '@intake/intakeMap'
+import { acaPricedForRun, buildControlPreviewParams, healthcarePriced, isDateRoute, KIND_TO_BUCKET, medicareOnlyPriced, pricedStateForRun, spendingRuleBuildForRun, spineMedicarePriced } from '@intake/intakeMap'
 import { linePlanHasLineYear, offeredConversionLines } from '@intake/conversionLines'
 import { rothPlanMissingField, rothPlanWindowMissingField } from '@intake/rothPlan'
 import type { ModelAnswer, ScenarioDraft } from '@store/memoryModel'
-import { isMedicareLine, isRothLinePlan, MARKETPLACE_LIMIT_LINE, sameRothConversionPlan } from '@shared/model'
+import { isMedicareLine, isRothLinePlan, MARKETPLACE_LIMIT_LINE, sameRothConversionPlan, WHAT_IF_STOCK_FALLS } from '@shared/model'
+import type { WhatIfStockFall } from '@shared/model'
 import type { BudgetLineItem, ConversionLine, BudgetTier, DrawdownOrderKey, DrawdownPolicy, InheritedPace, RothConversionLinePlan, RothConversionPlan, SpendingStyleV15, WhatIfBudgetLineV6, WhatIfLeverKind, WhatIfLeverV6 } from '@shared/model'
 import { canonicalIdentityToken } from '@shared/model'
 import { floorCeilingAtDefaults, guardrailsAtDefaults } from '@intake/spendingRuleDefaults'
@@ -57,6 +58,7 @@ import {
   stopWords,
   type ClaimOffer,
   type DepositOffer,
+  type FallOffer,
   type OneTimeOffer,
   type PaceOffer,
   type RailOffers,
@@ -101,6 +103,9 @@ export type TrayControl =
    *  with its way back; just "planned" draws the plan's year as text), the choice shown, and the year a move shows (the
    *  held move's, else the plan's). */
   | { readonly kind: 'one-time'; readonly offer: OneTimeOffer; readonly choices: readonly OneTimeChoice[]; readonly value: OneTimeChoice; readonly year: number }
+  /** A single stock's fall (U21): the choices the row draws (no fall, the falls that can run, and the held one even where
+   *  it no longer can, so the row always shows what the what-if holds), and the one shown. */
+  | { readonly kind: 'stock-fall'; readonly offer: FallOffer; readonly choices: readonly StockFallChoice[]; readonly value: StockFallChoice }
   /** A group's own row (Social Security over its people, the inherited IRAs' pace over its accounts): its name, no
    *  control. */
   | { readonly kind: 'group' }
@@ -129,11 +134,14 @@ export interface TrayRowView {
 /** A one-time row's three choices: the plan's own year, leave it out, or another year. */
 export type OneTimeChoice = 'planned' | 'out' | 'moved'
 
+/** A single stock's row: no fall (the plan's own), or one of the two falls. */
+export type StockFallChoice = 'none' | WhatIfStockFall
+
 /** The spending style row's three choices: keeps pace with inflation (no style), or one of the two rules. */
 export type StyleChoice = 'none' | SpendingStyleV15['style']
 
 export interface TraySectionView {
-  readonly id: 'goals' | 'savings' | 'expenses' | 'strategies' | 'one-time'
+  readonly id: 'goals' | 'savings' | 'expenses' | 'strategies' | 'one-time' | 'stocks'
   readonly title: string
   readonly rows: readonly TrayRowView[]
   /** Lines under the section's rows (what a deposit change means; why an old budget line can't be changed here). */
@@ -809,6 +817,34 @@ export function trayView(input: TrayInput): TrayView {
   }
   if (oneTimeItems.length > 0) edit.push({ title: copy.traySectionOneTime, items: oneTimeItems })
 
+  // ── Single stocks (U21): drawn only for a household that holds one ──
+  const stocks: TrayRowView[] = []
+  const stockItems: TrayEditItem[] = []
+  // A kept what-if can hold a stock the plan has since sold: its row still draws, at $0, with the way back to no fall (the
+  // footer says why it isn't run).
+  const sold = pending.flatMap((l): FallOffer[] =>
+    l.kind === 'stock-fall' && !offers.falls.some((o) => o.ticker === l.ticker) ? [{ ticker: l.ticker, dollars: 0, open: [], shut: { kind: 'stock-gone', ticker: l.ticker } }] : [],
+  )
+  const fallDraft = applied !== null && applied.ok ? applied.draft : draft
+  for (const offer of [...offers.falls, ...sold]) {
+    const id = `stock-fall:${offer.ticker}`
+    const label = slots.trayStockLabel(offer.ticker)
+    stockItems.push({ id, label })
+    if (!shows(id)) continue
+    const lever = find(pending, id)
+    const held = lever?.kind === 'stock-fall' ? lever.to : undefined
+    stocks.push({
+      id,
+      lever: 'stock-fall',
+      label,
+      compared: dollars(offer.dollars),
+      changed: held !== undefined,
+      notes: stockFallNotes(draft, offer, held, fallDraft),
+      control: { kind: 'stock-fall', offer, choices: ['none', ...WHAT_IF_STOCK_FALLS.filter((to) => offer.open.includes(to) || to === held)], value: held ?? 'none' },
+    })
+  }
+  if (stockItems.length > 0) edit.push({ title: copy.traySectionStocks, items: stockItems })
+
   const rothShown = strategies.some((r) => r.id === 'roth')
   const section = (id: TraySectionView['id'], title: string, rows: readonly TrayRowView[], notes: readonly string[] = []): TraySectionView[] =>
     rows.length > 0 ? [{ id, title, rows, notes }] : []
@@ -817,7 +853,7 @@ export function trayView(input: TrayInput): TrayView {
       ...section('goals', copy.traySectionGoals, goals), ...section('savings', copy.traySectionSavings, savings, [copy.workbenchRailDepositsSpent]),
       ...section('expenses', copy.traySectionExpenses, expenses, spending.kind === 'lines' && spending.unnamed > 0 ? [copy.workbenchRailSpendUnnamed] : []),
     ],
-    right: [...section('strategies', copy.traySectionStrategies, strategies), ...section('one-time', copy.traySectionOneTime, oneTime)],
+    right: [...section('strategies', copy.traySectionStrategies, strategies), ...section('one-time', copy.traySectionOneTime, oneTime), ...section('stocks', copy.traySectionStocks, stocks, [copy.trayStockNote])],
     editSections: edit,
     canAddLine: spending.kind === 'lines',
     pendingDiffers: canonicalIdentityToken(pending) !== canonicalIdentityToken(committed),
@@ -825,6 +861,34 @@ export function trayView(input: TrayInput): TrayView {
     // row is not drawn (no Roth offer, or the Edit drawer hid it), so the words are never lost.
     ...(applied !== null && !applied.ok && !(lineAbsent !== undefined && rothShown) ? { refusal: refusalWords(applied.refusal, draft.startCalendarYear) } : {}),
   }
+}
+
+/** Why a stock's row can't offer a fall, in words; a sold stock's is the footer's own refusal, never said twice. */
+const STOCK_SHUT_WORDS: Readonly<Record<StockFallRefusal['kind'], ((ticker: string) => string) | null>> = {
+  'stock-gone': null,
+  'stock-basis-blank': slots.trayStockNeedsBasis,
+  'stock-fall-empties': slots.trayStockEmpties,
+}
+
+/** A single stock's lines (U21): why a fall can't be tried, and for a held one that runs, the dollars it takes off today's
+ *  savings, that a loss on it lowers no tax, and that a spending rule starting today starts after the fall. `run` is the
+ *  what-if's own copy, so a style picked in the same what-if is the one named. */
+function stockFallNotes(draft: ScenarioDraft, offer: FallOffer, held: WhatIfStockFall | undefined, run: ScenarioDraft): string[] {
+  const words = offer.shut === undefined ? null : STOCK_SHUT_WORDS[offer.shut.kind]
+  const shut = words === null ? [] : [words(offer.ticker)]
+  const fall = held === undefined ? null : stockFall(draft, draft, offer.ticker, held)
+  if (fall === null || !fall.ok) return shut
+  // All retired, the rule starts today, from the savings the fall leaves, so it makes no cut for the fall (the review's
+  // finding 1). Guardrails with a starting share of the household's own does react. Someone still working: the rule starts
+  // at the stop, in the plan and in the what-if alike.
+  const style = run.spendingStyle
+  const startsAfter = style !== undefined && !isDateRoute(run) && (style.style === 'floor-and-ceiling' || style.startingRate === 'calculated')
+  return [
+    ...shut,
+    slots.trayStockLost(dollars(fall.lost)),
+    ...(fall.unusedLoss >= 1 ? [copy.trayStockLoss] : []),
+    ...(startsAfter && spendingRuleBuildForRun(run)?.kind === 'rule' ? [slots.trayStockRuleStarts(styleName(style.style))] : []),
+  ]
 }
 
 type OneTimeLever = Extract<WhatIfLeverV6, { readonly kind: 'one-time-inflow' }>
@@ -886,6 +950,11 @@ export function oneTimeCommit(
     return { kind: 'wait', words: slots.trayOneTimeGiftYearInBalances(offer.firstYear, last, year, offer.balancesYear) }
   }
   return { kind: 'wait', words: range }
+}
+
+/** A single stock's fall (U21); no fall is the plan's own, so no lever. */
+export function stockFallCommit(ticker: string, choice: StockFallChoice): WhatIfLeverV6 | null {
+  return choice === 'none' ? null : { kind: 'stock-fall', ticker, to: choice }
 }
 
 /** The stop year (every person still working stops then, KTD15); a year outside the window is not offered. */

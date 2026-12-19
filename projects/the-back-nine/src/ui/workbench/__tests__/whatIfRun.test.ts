@@ -832,11 +832,12 @@ describe('whatIfRunFor — keys and waiting states', () => {
       'inherited-pace': { kind: 'inherited-pace', accountId: 'acct-inherited', pace: { kind: 'even' } },
       'one-time-inflow': { kind: 'one-time-inflow', itemId: 'gift-1', op: 'leave-out' },
       'spending-style': { kind: 'spending-style', choice: { kind: 'rule', rule: { style: 'floor-and-ceiling', lowerShare: 0.15, upperShare: 0.2 } } },
+      'stock-fall': { kind: 'stock-fall', ticker: 'ZZZQX', to: 'half' },
     }
-    // The one kind that reads the balances' year (U3's), and the one that reads the committed draft (the reacting-spending
-    // plan's U5, its own test below); every other key stays byte for byte.
+    // The one kind that reads the balances' year (U3's), and the two that read the committed draft (the reacting-spending
+    // plan's U5 and U21, each its own test below); every other key stays byte for byte.
     const readsClock = (l: WhatIfLeverV6) => l.kind === 'one-time-inflow'
-    const readsDraft = (l: WhatIfLeverV6) => l.kind === 'spending-style'
+    const readsDraft = (l: WhatIfLeverV6) => l.kind === 'spending-style' || l.kind === 'stock-fall'
     const levers = Object.values(sample)
     const quiet = levers.filter((l) => !readsClock(l) && !readsDraft(l))
     const bundles: (readonly WhatIfLeverV6[])[] = [[], ...quiet.map((l) => [l]), quiet]
@@ -861,6 +862,22 @@ describe('whatIfRunFor — keys and waiting states', () => {
       // The run's own key agrees with the slot's (both read the same answer): the slot's current-view compare holds.
       expect(whatIfRunFor(settled, SEED, bundle, 2026, false).bundleKey).toBe(whatIfBundleKey(bundle, 2026, settled))
     }
+  })
+
+  it('the bundle key, a stock’s fall (U21): a stock re-marked as an all-stocks fund, and a cost basis moved between two lines, each re-ask though the plan’s own answer key stays', () => {
+    const holding = (ticker: string, basis: number) => ({ kind: 'fund', ticker, valueToday: 50_000, basis }) as const
+    const held = (vti: number, stock: number, exact = false) =>
+      ({
+        ...dip,
+        enteredAccounts: [...dip.enteredAccounts, { id: 'acct-b', ownerIndex: 0, kind: 'brokerage', valueToday: 100_000, basis: 60_000, holdings: [holding('VTI', vti), holding('ZZZQX', stock)] }],
+        tickerClassifications: { ZZZQX: exact ? { kind: 'exact', stockPct: 100, bondPct: 0, cashPct: 0 } : { kind: 'simple', choice: 'stocks' } },
+      }) as unknown as ScenarioDraft
+    const on = (draft: ScenarioDraft) => ({ ...(dated(dip, 5) as object), draft }) as unknown as ModelAnswer
+    const fall: WhatIfLeverV6 = { kind: 'stock-fall', ticker: 'ZZZQX', to: 'half' }
+    const key = whatIfBundleKey([fall], BALANCES_YEAR, on(held(20_000, 40_000)))
+    expect(whatIfBundleKey([fall], BALANCES_YEAR, on(held(20_000, 40_000)))).toBe(key)
+    expect(whatIfBundleKey([fall], BALANCES_YEAR, on(held(40_000, 20_000)))).not.toBe(key)
+    expect(whatIfBundleKey([fall], BALANCES_YEAR, on(held(20_000, 40_000, true)))).not.toBe(key)
   })
 
   it('the bundle key, the style lever (the reacting-spending plan’s U5): a hold figure the plan’s own run never reads moves the key under the same answer key, a style alone ignores the balances’ year, and a pending answer keys as the bare token', () => {

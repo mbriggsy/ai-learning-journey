@@ -48,6 +48,7 @@ import {
   ROTH_CONVERSION_CHOICE_KINDS,
   WHAT_IF_LEVER_KINDS,
   WHAT_IF_SPENDING_OPS,
+  WHAT_IF_STOCK_FALLS,
   WHAT_IF_ONE_TIME_OPS,
   INHERITED_ASKED_FIGURE_KINDS,
   INHERITED_LEFT_TO,
@@ -436,6 +437,16 @@ const withLineBasis = (base: CurrentScenario): CurrentScenario => ({
   ),
 })
 const WITH_V18: CurrentScenario = withLineBasis(WITH_V17)
+/** Version 19: a single stock's fall in a kept what-if (U21), both choices. */
+const WITH_V19: CurrentScenario = {
+  ...WITH_V18,
+  keptWhatIfs: [
+    ...WITH_V18.keptWhatIfs!,
+    { id: 'wi-stock-half', name: 'Half', levers: [{ kind: 'stock-fall', ticker: 'ZZZQX', to: 'half' }] },
+    { id: 'wi-stock-zero', name: 'Zero', levers: [{ kind: 'stock-fall', ticker: 'ZZZQX', to: 'zero' }, { kind: 'stock-fall', ticker: 'ZZZQY', to: 'half' }] },
+  ],
+}
+const FALL_AT = WITH_V18.keptWhatIfs!.length
 
 /** Encode, surgically mutate the JSON, return the re-encoded bytes. */
 function mutated(base: Scenario | ScenarioV2 | CurrentScenario, mutate: (obj: Obj) => void): Uint8Array {
@@ -860,11 +871,11 @@ describe('versions 3 to 5 relabel to their successors; the ladder stays honest f
   })
 
   // The schema-v18 bump's own literal (note 8). Under a reverted constant (17) every save fails its round trip.
-  it('THE ABSOLUTE PIN AT 18: a plan labeled with the literal 18 decodes as version 18 (the schema-v18 bump’s one typed literal here — every derived pin moves with the constant, so a reverted constant reds this pin)', () => {
+  it('THE ABSOLUTE PIN AT 18: a plan labeled with the literal 18 opens whole', () => {
     const decoded = decodeScenario(asVersion(WITH_V18, 18))
     expect(decoded.ok, 'a version-18 save must open in this build and in every later one').toBe(true)
     if (!decoded.ok) return
-    expect(decoded.scenario.schemaVersion).toBe(18)
+    expect(decoded.scenario.schemaVersion, 'relabeled by the step after it').toBe(CURRENT_SCHEMA_VERSION)
     expect(decoded.droppedAtoms).toEqual([])
     expect(decoded.scenario, 'every step from 18 up writes nothing into the plan: it comes through field for field').toEqual(WITH_V18)
   })
@@ -879,13 +890,55 @@ describe('versions 3 to 5 relabel to their successors; the ladder stays honest f
     expect(refusalOf(asVersion(WITH_V18, 16))).toContain('enteredAccounts[0].name: a plan saved as version 16')
   })
 
-  it('a version-17 plan with no line basis saves as version 18 with its bytes unchanged but the label (D8)', () => {
+  it('a version-17 plan with no line basis saves at the current version with its bytes unchanged but the label (D8)', () => {
     const atSeventeen = new TextDecoder().decode(asVersion(WITH_V17, 17))
     expect(atSeventeen.startsWith('{"schemaVersion":17,'), '[test setup] the label-17 bytes').toBe(true)
     const decoded = decodeScenario(new TextEncoder().encode(atSeventeen))
     expect(decoded.ok).toBe(true)
     if (!decoded.ok) return
-    expect(new TextDecoder().decode(encodeScenario(decoded.scenario))).toBe(`{"schemaVersion":18,${atSeventeen.slice('{"schemaVersion":17,'.length)}`)
+    expect(new TextDecoder().decode(encodeScenario(decoded.scenario))).toBe(`{"schemaVersion":${CURRENT_SCHEMA_VERSION},${atSeventeen.slice('{"schemaVersion":17,'.length)}`)
+  })
+
+  // The schema-v19 bump's own literal (U21). Under a reverted constant (18) every save fails its round trip.
+  it('THE ABSOLUTE PIN AT 19: a plan labeled with the literal 19 decodes as version 19 (the schema-v19 bump’s one typed literal here — every derived pin moves with the constant, so a reverted constant reds this pin)', () => {
+    const decoded = decodeScenario(asVersion(WITH_V19, 19))
+    expect(decoded.ok, 'a version-19 save must open in this build and in every later one').toBe(true)
+    if (!decoded.ok) return
+    expect(decoded.scenario.schemaVersion).toBe(19)
+    expect(decoded.droppedAtoms).toEqual([])
+    expect(decoded.scenario, 'every step from 19 up writes nothing into the plan: it comes through field for field').toEqual(WITH_V19)
+  })
+
+  it('a plan whose DISK label is 16, 17 or 18 and that carries a stock’s fall is refused as a writer bug naming the lever — its version-19 twin opens, so the version clause alone refuses it (insight 152)', () => {
+    const fallOnly = (base: CurrentScenario): CurrentScenario => ({ ...base, keptWhatIfs: [{ id: 'wi-fall', name: 'Fall', levers: [{ kind: 'stock-fall', ticker: 'ZZZQX', to: 'half' }] }] })
+    expect(decodeScenario(asVersion(WITH_V19, 19)).ok, 'the version-19 twin opens').toBe(true)
+    for (const [label, base] of [[18, WITH_V18], [17, WITH_V17], [16, WITH_V16]] as const) {
+      expect(decodeScenario(asVersion(fallOnly(base), label)), String(label)).toEqual({
+        ok: false,
+        reason: 'corrupt',
+        detail: `keptWhatIfs[0].levers[0].kind: a plan saved as version ${label} cannot carry it — no build that writes version ${label} writes it (writer bug)`,
+      })
+    }
+  })
+
+  it('a version-18 plan with no stock’s fall saves as version 19 with its bytes unchanged but the label (D8)', () => {
+    const atEighteen = new TextDecoder().decode(asVersion(WITH_V18, 18))
+    expect(atEighteen.startsWith('{"schemaVersion":18,'), '[test setup] the label-18 bytes').toBe(true)
+    const decoded = decodeScenario(new TextEncoder().encode(atEighteen))
+    expect(decoded.ok).toBe(true)
+    if (!decoded.ok) return
+    expect(new TextDecoder().decode(encodeScenario(decoded.scenario))).toBe(`{"schemaVersion":19,${atEighteen.slice('{"schemaVersion":18,'.length)}`)
+  })
+
+  it('a stock’s fall is refused by name with no ticker, an unknown fall, or twice on one stock; it opens when the plan no longer holds the stock', () => {
+    const lever = (edit: (l: Obj) => void) => mutated(WITH_V19, (o) => edit(((o.keptWhatIfs as Obj[])[FALL_AT]!.levers as Obj[])[0]!))
+    const at = `keptWhatIfs[${FALL_AT}].levers[0]`
+    expect(refusalOf(lever((l) => { delete l.ticker }))).toContain(`${at}.ticker`)
+    expect(refusalOf(lever((l) => { l.ticker = '' }))).toContain(`${at}.ticker`)
+    for (const to of [undefined, null, 'third', 0.5]) expect(refusalOf(lever((l) => { l.to = to })), String(to)).toContain(`${at}.to`)
+    const twice = mutated(WITH_V19, (o) => { ((o.keptWhatIfs as Obj[])[FALL_AT]!.levers as Obj[]).push({ kind: 'stock-fall', ticker: 'ZZZQX', to: 'zero' }) })
+    expect(refusalOf(twice)).toContain('a second stock-fall lever on the same target')
+    expect(decodeScenario(lever((l) => { l.ticker = 'SOLD' })).ok, 'a kept what-if may outlive its stock').toBe(true)
   })
 
   it('a line’s own cost basis opens at $0 and is refused by name when it is below zero or not a number, or sits on cash', () => {
@@ -1231,7 +1284,7 @@ describe('versions 3 to 5 relabel to their successors; the ladder stays honest f
     expect(start, '[test setup] the version steps are in the codec').toBeGreaterThan(-1)
     const body = source.slice(start, source.indexOf('\n}\n', start))
     const steps = [...body.matchAll(/if \(version === (\d+)\) \{([\s\S]*?)\n {2}\}/g)].filter(([, , block]) => block!.includes('version ='))
-    expect(steps.map(([, n]) => Number(n)), 'the label-only steps, in ladder order').toEqual([3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17])
+    expect(steps.map(([, n]) => Number(n)), 'the label-only steps, in ladder order').toEqual([3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18])
     for (const [, n, block] of steps) {
       const next = Number(n) + 1
       expect([...block!.matchAll(/parsed\.schemaVersion = ([^\n]+)/g)].map((m) => m[1]!.trim()), `step ${n}: the label it writes`).toEqual([String(next)])
@@ -1307,7 +1360,9 @@ describe('the schema surface — docs/architecture.md §7.3 rules (b) and (c), h
     // both recorded in the bump's own commit (§7.3 rule (b)).
     // `spending-style` joins at the schema-v15 bump (the reacting-spending plan's U5), with the two vocabularies below, all
     // recorded in the bump's own commit (§7.3 rule (b)).
-    WHAT_IF_LEVER_KINDS: ['stop-year', 'spending', 'deposits', 'mix', 'roth', 'withdrawal-order', 'claim-age', 'aca-subsidy', 'inherited-pace', 'one-time-inflow', 'spending-style'],
+    WHAT_IF_LEVER_KINDS: ['stop-year', 'spending', 'deposits', 'mix', 'roth', 'withdrawal-order', 'claim-age', 'aca-subsidy', 'inherited-pace', 'one-time-inflow', 'spending-style', 'stock-fall'],
+    // `stock-fall` and its two falls join at the schema-v19 bump (U21), recorded in the bump's own commit (§7.3 rule (b)).
+    WHAT_IF_STOCK_FALLS: ['half', 'zero'],
     WHAT_IF_SPENDING_OPS: ['add', 'replace', 'remove', 'total'],
     WHAT_IF_ONE_TIME_OPS: ['leave-out', 'move'],
     WORK_STATUSES: ['working', 'retired'],
@@ -1370,6 +1425,7 @@ describe('the schema surface — docs/architecture.md §7.3 rules (b) and (c), h
     TICKER_CLASSIFICATION_CHOICES,
     WHAT_IF_LEVER_KINDS,
     WHAT_IF_SPENDING_OPS,
+    WHAT_IF_STOCK_FALLS,
     WHAT_IF_ONE_TIME_OPS,
     WORK_STATUSES,
     WORKING_YEAR_COST_KINDS,
@@ -2402,8 +2458,8 @@ describe('the current shape — the v3 field set (U8, the first v3 writer), writ
 
   it('a NON-Corrupt throw from INSIDE a validator ESCAPES decodeScenario — a programming defect is never laundered into a calm dropped atom', () => {
     // THE TWO RE-THROWS THIS COVERS, and they CHAIN, so one arm holds both:
-    //   `scenarioCodec.ts:1796`  `if (!(e instanceof Corrupt)) throw e`  (the record's try/catch)
-    //   `scenarioCodec.ts:2315`  `throw e`                              (decodeScenario's outer catch)
+    //   `scenarioCodec.ts:1807`  `if (!(e instanceof Corrupt)) throw e`  (the record's try/catch)
+    //   `scenarioCodec.ts:2354`  `throw e`                              (decodeScenario's outer catch)
     // Both were UNEXERCISED. They were filed as "correct-by-inspection but SEAM-LESS" on the
     // reasoning that decodeScenario builds its input from `JSON.parse` — data properties only,
     // no getters — and that no validator here recurses or calls a method on an unchecked value.
@@ -3456,8 +3512,8 @@ describe('schema version 15 — the spending style, the hold figure and the styl
 })
 
 describe('schema version 6 — ids, the kept what-ifs and the record’s Roth plan (the workbench plan’s U9, KTD16, KTD18)', () => {
-  it('a plan holding every lever kind (the version-7 pace lever, the version-11 one-time lever and the version-15 style lever included), every spending op, both Roth choices, both one-time ops and both style choices round-trips byte for byte, nothing dropped', () => {
-    const levers = WITH_V15.keptWhatIfs!.flatMap((k) => k.levers)
+  it('a plan holding every lever kind (the version-7 pace lever, the version-11 one-time lever, the version-15 style lever and the version-19 stock fall included), every spending op, both Roth choices, both one-time ops and both style choices round-trips byte for byte, nothing dropped', () => {
+    const levers = WITH_V19.keptWhatIfs!.flatMap((k) => k.levers)
     expect([...new Set(levers.map((l) => l.kind))].sort(), '[non-vacuity] every lever kind is held').toEqual([...WHAT_IF_LEVER_KINDS].sort())
     const ops = new Set(levers.flatMap((l) => (l.kind === 'spending' ? [l.op] : [])))
     expect([...ops].sort(), '[non-vacuity] every spending op is held').toEqual([...WHAT_IF_SPENDING_OPS].sort())
@@ -3467,9 +3523,11 @@ describe('schema version 6 — ids, the kept what-ifs and the record’s Roth pl
     expect([...oneTimeOps].sort(), '[non-vacuity] both one-time ops are held').toEqual([...WHAT_IF_ONE_TIME_OPS].sort())
     const styleChoices = new Set(levers.flatMap((l) => (l.kind === 'spending-style' ? [l.choice.kind] : [])))
     expect([...styleChoices].sort(), '[non-vacuity] both style choices are held').toEqual([...SPENDING_STYLE_CHOICE_KINDS].sort())
-    const bytes = encodeScenario(WITH_V15)
+    const falls = new Set(levers.flatMap((l) => (l.kind === 'stock-fall' ? [l.to] : [])))
+    expect([...falls].sort(), '[non-vacuity] both falls are held').toEqual([...WHAT_IF_STOCK_FALLS].sort())
+    const bytes = encodeScenario(WITH_V19)
     const decoded = decodeScenario(bytes)
-    expect(decoded).toEqual({ ok: true, scenario: WITH_V15, droppedAtoms: [] })
+    expect(decoded).toEqual({ ok: true, scenario: WITH_V19, droppedAtoms: [] })
     if (decoded.ok) expect(Array.from(encodeScenario(decoded.scenario))).toEqual(Array.from(bytes))
   })
 

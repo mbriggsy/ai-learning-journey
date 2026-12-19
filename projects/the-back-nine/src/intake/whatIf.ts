@@ -46,6 +46,11 @@
  *    key for the explicit none. The hold figure is never written: it is a fact of the plan, kept on the copy as the plan
  *    has it (R19). Nothing is refused here: a copy holding a style it cannot build (no budget and no hold figure) is
  *    intake's to read, never the lever's (KTD14).
+ *  - stock fall (schema version 19, U21): one company's stock falls today, by half or to zero, in every account that
+ *    holds it ({@link stockFall}). The line's dollars, the account's balance and its cost basis move together: cutting the
+ *    line alone loses no money (a line only weighs the mix, insight 173), and cutting the balance alone leaves the mix too
+ *    heavy in stock. Refused by name: a stock the plan no longer holds, one whose cost basis is blank on a brokerage
+ *    account, and a fall that leaves a household still working with no savings to test.
  * A lever whose line or account is gone is refused by name, never re-targeted (R21). A bundle holding two levers of one
  * kind on one target is refused (the codec refuses it in a kept what-if; a live bundle is checked here).
  */
@@ -57,6 +62,7 @@ import type {
   DrawdownOrderKey,
   DrawdownPolicy,
   EnteredAccount,
+  HoldingV17,
   KeptWhatIfV6,
   OneTimeInflow,
   OneTimeInflowKind,
@@ -65,11 +71,13 @@ import type {
   SpendingStyleV15,
   WhatIfLeverKind,
   WhatIfLeverV6,
+  WhatIfStockFall,
 } from '@shared/model'
 import { oneTimeFlagged, oneTimeFlagKind } from '@store/staleness'
 import { isRothLinePlan } from '@shared/model'
 import { buildControlPreviewParams, isDateRoute, isWorkingOwner, oneTimeYearRange } from './intakeMap'
 import { linePlanHasLineYear } from './conversionLines'
+import { singleStockPositions } from './householdMix'
 import { asksSaleClosedBySave, inOneTimeYearRange } from './oneTimeInflow'
 import { inheritedOwnerOf, isInheritedAccount } from './inheritedIra'
 import { inheritedLastYear } from '@engine/inheritedRmd'
@@ -214,6 +222,17 @@ export type WhatIfRefusal =
    *  convert $0 in every year, so the what-if is refused by name rather than run as a plan that does nothing. `firstYear`
    *  and `lastYear` are the window's calendar years. */
   | { readonly kind: 'roth-line-absent'; readonly line: ConversionLine; readonly firstYear: number; readonly lastYear: number }
+  | StockFallRefusal
+
+/** Why a single stock's fall can't run (U21), each naming the stock. */
+export type StockFallRefusal =
+  /** No account holds it as a single stock any more (sold, or now answered as a fund). */
+  | { readonly kind: 'stock-gone'; readonly ticker: string }
+  /** A brokerage account holds it with no cost basis of its own: the gain left after the fall can't be worked out, and
+   *  the account's average is not that stock's. */
+  | { readonly kind: 'stock-basis-blank'; readonly ticker: string }
+  /** Someone still works and the fall takes every dollar saved: the date search needs savings to test. */
+  | { readonly kind: 'stock-fall-empties'; readonly ticker: string }
 
 /** An applied bundle: the copy, and the stop-year lever's offset (absent with no stop lever: the run uses the plan's
  *  own base offset). */
@@ -254,6 +273,7 @@ const TARGET: { readonly [K in WhatIfLeverKind]: (lever: LeverOf<K>) => string }
   'inherited-pace': (l) => `account:${l.accountId}`,
   'one-time-inflow': (l) => `item:${l.itemId}`,
   'spending-style': () => 'household',
+  'stock-fall': (l) => `ticker:${l.ticker}`,
 }
 
 /** The first calendar year a one-time item may move to (the one-time what-if plan's KTD5): the first year R15's rule
@@ -325,6 +345,72 @@ function oneTimeKindRefusal(w: Working, item: OneTimeInflow, lever: LeverOf<'one
     return { kind: 'one-time-sale-earlier', ...named, year: lever.year, saleYear: item.year }
   }
   return null
+}
+
+/** What is left of a dollar of the stock after each fall. */
+const STOCK_FALL_KEEPS: Readonly<Record<WhatIfStockFall, number>> = { half: 0.5, zero: 0 }
+
+/** A fall worked out: the accounts after it, what it took off the savings, and the part of the stock's cost basis it left
+ *  above the stock's new value (a loss on paper, which the plan never sets against another gain). */
+export type StockFallOutcome =
+  | { readonly ok: true; readonly accounts: readonly EnteredAccount[]; readonly lost: number; readonly unusedLoss: number }
+  | { readonly ok: false; readonly refusal: StockFallRefusal }
+
+/**
+ * One company's stock falls today, in every account of `copy` that holds it on `plan`. ONE rule: the arm runs it, the tray
+ * offers by it and the row's note reads its dollars, so the tray never offers a fall the arm refuses.
+ *
+ * The stock is found on `plan`, the plan's own draft, never on the copy: a mix lever earlier in the bundle takes the lines
+ * off the copy, and the order of a bundle's levers must not change the result. Its dollars come off the copy's balance,
+ * and off the copy's line where the copy still has one.
+ */
+export function stockFall(plan: ScenarioDraft, copy: ScenarioDraft, ticker: string, to: WhatIfStockFall): StockFallOutcome {
+  const keeps = STOCK_FALL_KEEPS[to]
+  const held = singleStockPositions(plan).filter((p) => p.ticker === ticker)
+  if (held.length === 0) return { ok: false, refusal: { kind: 'stock-gone', ticker } }
+  const accounts = [...copy.enteredAccounts]
+  let lost = 0
+  let unusedLoss = 0
+  for (const at of new Set(held.map((p) => p.accountIndex))) {
+    const from = plan.enteredAccounts[at]!
+    const isStock = (h: HoldingV17) => h.kind === 'fund' && h.ticker === ticker
+    // The stock's own paper loss in this account. The basis it keeps is capped at its new value: left whole, the loss
+    // would hide the other funds' gain, since the engine reads one basis for the account.
+    let loss = 0
+    if (from.kind === 'brokerage') {
+      for (const p of from.holdings?.filter(isStock) ?? [from]) {
+        const basis = p.kind === 'cash' ? undefined : p.basis
+        if (basis === undefined) return { ok: false, refusal: { kind: 'stock-basis-blank', ticker } }
+        loss += Math.max(0, basis - p.valueToday * keeps)
+      }
+    }
+    const cut = held.filter((p) => p.accountIndex === at).reduce((s, p) => s + p.dollars, 0) * (1 - keeps)
+    const { holdings, ...account } = accounts[at]!
+    const lines = holdings?.map((h): HoldingV17 => {
+      if (h.kind !== 'fund' || h.ticker !== ticker) return h
+      const valueToday = h.valueToday * keeps
+      return { ...h, valueToday, ...(h.basis !== undefined ? { basis: Math.min(h.basis, valueToday) } : {}) }
+    })
+    // Lines that all reach $0 give no mix to read, which would hold the whole what-if for a fact nobody owes: such an
+    // account goes on as the one stock, at $0.
+    const emptied = lines !== undefined && !lines.some((h) => h.valueToday > 0)
+    const valueToday = emptied ? 0 : Math.max(0, account.valueToday - cut)
+    // Typed 1099 figures become rates over their own December balance (`formRates`). Scaled with the account, they keep the
+    // dollars the form shows: the other funds go on paying theirs, and a fall never lowers the tax on dividends it didn't touch.
+    const form = account.yieldForm
+    accounts[at] = {
+      ...account,
+      ...(lines === undefined ? {} : emptied ? { ticker } : { holdings: lines }),
+      valueToday,
+      ...(account.basis !== undefined ? { basis: Math.max(0, account.basis - loss) } : {}),
+      ...(form !== undefined && valueToday > 0 ? { yieldForm: { ...form, decemberBalance: form.decemberBalance * (valueToday / account.valueToday) } } : {}),
+    }
+    lost += cut
+    unusedLoss += loss
+  }
+  // The date route has no answer on no savings (`missingFacts`' own rule): said here by name, never as a fact still owed.
+  if (isDateRoute(copy) && !(accounts.reduce((s, a) => s + a.valueToday, 0) >= 1)) return { ok: false, refusal: { kind: 'stock-fall-empties', ticker } }
+  return { ok: true, accounts, lost, unusedLoss }
 }
 
 const ARMS: { readonly [K in WhatIfLeverKind]: Arm<K> } = {
@@ -496,6 +582,13 @@ const ARMS: { readonly [K in WhatIfLeverKind]: Arm<K> } = {
   // Schema version 15 (the reacting-spending plan's KTD11): the lever's rule on the copy, or the key stripped for none.
   'spending-style': (w, l) => {
     w.draft = withSpendingStyle(w.draft, l.choice.kind === 'rule' ? l.choice.rule : undefined)
+    return null
+  },
+  // Schema version 19 (U21): one company's stock falls today, wherever the plan holds it.
+  'stock-fall': (w, l) => {
+    const out = stockFall(w.plan, w.draft, l.ticker, l.to)
+    if (!out.ok) return out.refusal
+    w.draft = { ...w.draft, enteredAccounts: out.accounts }
     return null
   },
 }

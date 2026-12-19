@@ -1016,6 +1016,8 @@ Every unit's tests live in the module's sibling `__tests__/` folder. Build 2's c
 
 #### U21. The single-company fall
 
+> ⚑ **Built 2026-12-19**, the last of the finish plan's step 8, at schema version 19. It differs from the text below in three places. The what-if goes by the stock's ticker and cuts it in **every** account that holds it, since one company's fall reaches them all. The stock's own cost basis is **capped at its new value**, so its loss never hides another fund's gain (the second scenario below let it). And a brokerage account with that stock's cost basis blank is refused by name. Apply is withheld: a fall is a question, never a change to the plan. The rule is `stockFall` (`src/intake/whatIf.ts`); [portfolio-holdings.md](../decisions/portfolio-holdings.md), *As built*, has the reasons.
+
 - **Goal.** The rail can show the plan with single-company positions fallen by half or to zero.
 - **Requirements.** R17.
 - **Dependencies.** U15, U20.

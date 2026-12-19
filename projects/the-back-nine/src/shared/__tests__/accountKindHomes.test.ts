@@ -135,6 +135,8 @@ const ALLOWED: Readonly<Record<string, { readonly reason: string; readonly count
     reason: 'safe: `sampleKind` picks one kind per deposit family (KTD20: by family, not by kind), never a new kind',
   },
   "src/intake/intakeMap.ts | conditional | family === 'hsa' ? 'hsa' : 'traditional-ira'": { reason: 'safe: the inner half of `sampleKind`\'s pick' },
+  "src/intake/whatIf.ts | compare | from.kind === 'brokerage'": { reason: 'safe: the brokerage-only basis (a falling stock needs its own cost basis only where gains are taxed)' },
+  "src/ui/screens/profile/drawers/accountFields.ts | compare | kind === 'brokerage'": { reason: 'safe: the brokerage-only basis (a holdings line asks its own cost basis on no other kind)' },
   "src/intake/whatIf.ts | compare | account.kind !== 'hsa'": { reason: 'safe: an HSA check (HSA employer money on any other kind is refused)' },
   "src/ui/workbench/railChrome.ts | compare | a.kind === 'hsa'": { reason: 'safe: an HSA check (which employer field a kind takes; a new kind takes none)' },
   "src/intake/accountForm.ts | compare | form.kind === 'hsa'": { reason: 'safe: an HSA check (the HSA employer field)' },
@@ -147,7 +149,6 @@ const ALLOWED: Readonly<Record<string, { readonly reason: string; readonly count
   "src/ui/screens/profile/drawers/accountFields.ts | compare | form.kind === 'hsa'": { reason: 'safe: an HSA check (the HSA employer field\'s error)' },
   "src/ui/screens/retirement/healthCareView.ts | compare | a.kind === 'hsa'": { reason: 'safe: an HSA check (the HSA note when the household holds one)' },
   "src/ui/screens/profile/drawers/AccountDrawer.tsx | compare | kind === 'hsa'": { reason: 'safe: HSA checks (the HSA icon and the HSA employer field)', count: 2 },
-  "src/ui/screens/profile/drawers/AccountDrawer.tsx | compare | kind === 'brokerage'": { reason: 'safe: the brokerage-only basis field' },
   // U13 (schema version 7): each singles out the inherited kind itself, so no other kind is decided by its absence.
   "src/intake/inheritedIra.ts | compare | a.kind === 'inherited-ira'": { reason: 'safe: the inherited-account guard (the kind itself, with its facts)' },
   "src/intake/intakeMap.ts | compare | a.kind !== 'inherited-ira'": { reason: 'safe: the missing-facts arm reads only inherited accounts' },

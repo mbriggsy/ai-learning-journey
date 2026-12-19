@@ -185,6 +185,10 @@ describe('Asset Allocation — the what-if side', () => {
     expect(none.detail.axisMax).toBeNull()
     const other = mixView(mixed, 'all', [{ kind: 'aca-subsidy', enhanced: false }])
     expect(other.whatIf).toEqual({ kind: 'none', words: copy.assetNoWhatIfMix })
+    // A stock's fall moves the mix, so "keeps your plan's mix" would be false; a mix beside it is what the page draws (U21).
+    const fall = { kind: 'stock-fall', ticker: 'ZZZQX', to: 'half' } as const
+    expect(mixView(mixed, 'all', [fall]).whatIf).toEqual({ kind: 'none', words: copy.assetNoWhatIfFall })
+    expect(mixView(mixed, 'all', [fall, { kind: 'mix', stockPct: 50, bondPct: 50, cashPct: 0 }]).whatIf.kind).toBe('mix')
   })
 
   it('the shifts are the printed figures’ own difference, on a symmetric scale of whole tens', () => {

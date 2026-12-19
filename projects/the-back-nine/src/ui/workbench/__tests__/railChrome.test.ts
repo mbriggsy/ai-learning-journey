@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   applyState,
   composePaired,
+  fallOffers,
   floorUnread,
   kindsOf,
   leftOverNoteFor,
@@ -169,6 +170,34 @@ describe('floorUnread — which spending what-ifs the floor pass never reads', (
   })
 })
 
+/** The dip household with $80,000 of a made-up single stock in a brokerage account, and $20,000 of it in an IRA. */
+const holdsStock: ScenarioDraft = {
+  ...DEV_SEEDS.dip,
+  enteredAccounts: [
+    ...DEV_SEEDS.dip.enteredAccounts,
+    { id: 'acct-b', ownerIndex: 0, kind: 'brokerage', valueToday: 180_000, basis: 110_000, holdings: [{ kind: 'fund', ticker: 'VTI', valueToday: 100_000, basis: 60_000 }, { kind: 'fund', ticker: 'ZZZQX', valueToday: 80_000, basis: 50_000 }] },
+    { id: 'acct-i', ownerIndex: 1, kind: 'traditional-ira', valueToday: 20_000, ticker: 'ZZZQX' },
+  ],
+  tickerClassifications: { ZZZQX: { kind: 'simple', choice: 'stocks' } },
+}
+
+describe('a single stock’s fall: what the tray offers (U21)', () => {
+  it('one offer per stock, its dollars in every account together; none for a household that holds no single stock', () => {
+    expect(fallOffers(holdsStock)).toEqual([{ ticker: 'ZZZQX', dollars: 100_000, open: ['half', 'zero'] }])
+    expect(railOffers(holdsStock, undefined).falls).toHaveLength(1)
+    expect(fallOffers(DEV_SEEDS.dip)).toEqual([])
+    // A fund the household said is all stocks is not one company.
+    expect(fallOffers({ ...holdsStock, tickerClassifications: { ZZZQX: { kind: 'exact', stockPct: 100, bondPct: 0, cashPct: 0 } } })).toEqual([])
+  })
+
+  it('what the arm refuses is never offered, and the offer says why', () => {
+    const blank = { ...holdsStock, enteredAccounts: holdsStock.enteredAccounts.map((a) => (a.id === 'acct-b' ? { ...a, holdings: [a.holdings![0]!, { kind: 'fund', ticker: 'ZZZQX', valueToday: 80_000 } as const] } : a)) }
+    expect(fallOffers(blank)).toEqual([{ ticker: 'ZZZQX', dollars: 100_000, open: [], shut: { kind: 'stock-basis-blank', ticker: 'ZZZQX' } }])
+    const only = { ...holdsStock, enteredAccounts: [holdsStock.enteredAccounts.at(-1)!] }
+    expect(fallOffers(only)).toEqual([{ ticker: 'ZZZQX', dollars: 20_000, open: ['half'], shut: { kind: 'stock-fall-empties', ticker: 'ZZZQX' } }])
+  })
+})
+
 describe('applyState — Apply is withheld for a stop year and the mix, with words (KTD15, the plan’s U15)', () => {
   const draft = DEV_SEEDS.dip
   const stop: WhatIfLeverV6 = { kind: 'stop-year', calendarYear: draft.startCalendarYear + 3 }
@@ -185,6 +214,20 @@ describe('applyState — Apply is withheld for a stop year and the mix, with wor
     for (const k of ['workbenchRailApplyWithheldStop', 'workbenchRailApplyWithheldMix', 'workbenchRailApplyWithheldBoth'] as const) {
       expect(copy[k]).toContain('the rest applies exactly as compared')
     }
+  })
+
+  it('a single stock’s fall is never applied, alone or beside a stop year or a mix: applied, it would write the fallen balance over what the household holds (U21)', () => {
+    const fall: WhatIfLeverV6 = { kind: 'stock-fall', ticker: 'ZZZQX', to: 'half' }
+    for (const [bundle, stopToo, mixToo] of [[[fall], false, false], [[fall, aca], false, false], [[stop, fall], true, false], [[fall, mix], false, true], [[stop, mix, fall], true, true]] as const) {
+      const out = applyState(holdsStock, bundle, BALANCES_YEAR, true)
+      expect(out).toEqual({ kind: 'withheld', words: slots.workbenchRailApplyWithheldFall(stopToo, mixToo, 1) })
+    }
+    expect(slots.workbenchRailApplyWithheldFall(true, true, 1)).toContain('a stop year, a mix and a stock’s fall')
+    // Two stocks falling: putting one back would leave Apply still held, so the words say both.
+    const two = applyState(holdsStock, [{ kind: 'stock-fall', ticker: 'ZZZQX', to: 'half' }, { kind: 'stock-fall', ticker: 'ZZZQY', to: 'zero' }], BALANCES_YEAR, true)
+    expect(two.kind === 'withheld' && two.words).toContain('2 stocks falling')
+    expect(two.kind === 'withheld' && two.words).toContain('Put them back to the plan')
+    expect(slots.workbenchRailApplyWithheldFall(false, false, 1)).toContain('the rest applies exactly as compared')
   })
 
   it('the rest of the bundle, once those are out: open on a current reading, waiting otherwise; empty says so', () => {
@@ -429,6 +472,9 @@ describe('the bundle the rail holds', () => {
       { kind: 'claim-age-in-the-past', personIndex: 0, claimAge: 60 },
       { kind: 'no-seed' },
       { kind: 'futures-differ', field: 'paths' },
+      { kind: 'stock-gone', ticker: 'ZZZQX' },
+      { kind: 'stock-basis-blank', ticker: 'ZZZQX' },
+      { kind: 'stock-fall-empties', ticker: 'ZZZQX' },
       ...ONE_TIME_REFUSALS,
     ] as const
     const words = kinds.map((r) => refusalWords(r, 2026))
@@ -598,6 +644,10 @@ describe('the paired form — an inherited IRA’s own columns (U17)', () => {
     expect(leverTarget({ kind: 'one-time-inflow', itemId: 'gift-a', op: 'leave-out' })).toBe('one-time-inflow:gift-a')
     expect(leverTarget({ kind: 'one-time-inflow', itemId: 'gift-a', op: 'move', year: 2030 })).toBe('one-time-inflow:gift-a')
     expect(leverTarget({ kind: 'one-time-inflow', itemId: 'gift-b', op: 'leave-out' })).toBe('one-time-inflow:gift-b')
+    // One per stock, whatever the fall, so a fall to zero replaces one by half (U21).
+    expect(leverTarget({ kind: 'stock-fall', ticker: 'ZZZQX', to: 'half' })).toBe('stock-fall:ZZZQX')
+    expect(leverTarget({ kind: 'stock-fall', ticker: 'ZZZQX', to: 'zero' })).toBe('stock-fall:ZZZQX')
+    expect(leverTarget({ kind: 'stock-fall', ticker: 'ZZZQY', to: 'half' })).toBe('stock-fall:ZZZQY')
     // One per plan, whatever it chooses, so the none replaces a rule (the reacting-spending plan's U5).
     expect(leverTarget({ kind: 'spending-style', choice: { kind: 'none' } })).toBe('spending-style')
     expect(leverTarget({ kind: 'spending-style', choice: { kind: 'rule', rule: { style: 'floor-and-ceiling', lowerShare: 0.15, upperShare: 0.2 } } })).toBe('spending-style')

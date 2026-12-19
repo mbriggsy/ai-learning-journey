@@ -286,7 +286,14 @@ export function assetAllocationView(input: AssetAllocationInput): AssetAllocatio
     whatIf:
       w !== null
         ? { kind: 'mix', donut: w, from: slots.assetWhatIfFrom(input.whatIf.name) }
-        : { kind: 'none', words: input.whatIf.levers.length === 0 ? copy.assetNoWhatIfOpen : copy.assetNoWhatIfMix },
+        : { kind: 'none', words:
+              input.whatIf.levers.length === 0
+                ? copy.assetNoWhatIfOpen
+                : // A fallen stock leaves less of the savings in stocks, so "keeps your plan's mix" would be false (U21).
+                  input.whatIf.levers.some((l) => l.kind === 'stock-fall')
+                  ? copy.assetNoWhatIfFall
+                  : copy.assetNoWhatIfMix,
+          },
     rows,
     detail: { rows: detailRows, axisMax: w === null ? null : Math.max(10, Math.ceil(biggest / 10) * 10) },
     notes: [...oneMix, ...singleStocks(d), copy.assetOneSplitNote, copy.assetCashLine],

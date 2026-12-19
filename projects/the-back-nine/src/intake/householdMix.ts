@@ -47,21 +47,35 @@ function sharesOf(parts: BlendParts): Mix | null {
  *  writer. */
 export const isSingleStock = (c: TickerClassification | undefined): boolean => c?.kind === 'simple' && c.choice === 'stocks'
 
-/** The dollars that ride on single companies: each such line of an account's holdings, and each account whose one ticker
- *  is such a stock. A ticker the fund table knows is a fund, whatever the plan once answered for it. */
-export function singleStockDollars(d: Pick<ScenarioDraft, 'enteredAccounts' | 'tickerClassifications'>): number {
+/** One single stock in one account: the account's place in the entered list, the ticker, and its dollars there. */
+export interface SingleStockPosition {
+  readonly accountIndex: number
+  readonly ticker: string
+  readonly dollars: number
+}
+
+/** Every single stock the household holds, account by account: each such line of an account's holdings, and each account
+ *  whose one ticker is such a stock. A ticker the fund table knows is a fund, whatever the plan once answered for it. ONE
+ *  home: the dollars Asset Allocation names, the stocks a what-if offers and the cut it makes all read it. */
+export function singleStockPositions(d: Pick<ScenarioDraft, 'enteredAccounts' | 'tickerClassifications'>): readonly SingleStockPosition[] {
   const single = (ticker: string): boolean => findBlendRow(ticker) === undefined && isSingleStock(d.tickerClassifications[ticker])
-  let dollars = 0
-  for (const a of d.enteredAccounts) {
+  const out: SingleStockPosition[] = []
+  d.enteredAccounts.forEach((a, accountIndex) => {
     if (a.holdings !== undefined) {
       // Each line's share of its account, over the lines' own sum, as the mix is read: a file whose lines miss its balance
       // never counts more than the account holds.
       const sum = a.holdings.reduce((s, h) => s + h.valueToday, 0)
-      for (const h of a.holdings) if (h.kind === 'fund' && single(h.ticker) && sum > 0) dollars += (h.valueToday / sum) * a.valueToday
-    } else if (a.ticker !== undefined && single(a.ticker)) dollars += a.valueToday
-  }
-  return dollars
+      for (const h of a.holdings) {
+        if (h.kind === 'fund' && single(h.ticker) && sum > 0) out.push({ accountIndex, ticker: h.ticker, dollars: (h.valueToday / sum) * a.valueToday })
+      }
+    } else if (a.ticker !== undefined && single(a.ticker)) out.push({ accountIndex, ticker: a.ticker, dollars: a.valueToday })
+  })
+  return out
 }
+
+/** The dollars that ride on single companies, all together. */
+export const singleStockDollars = (d: Pick<ScenarioDraft, 'enteredAccounts' | 'tickerClassifications'>): number =>
+  singleStockPositions(d).reduce((s, p) => s + p.dollars, 0)
 
 /** The balance-weighted mix of some accounts and their total, or null where the accounts hold nothing (an account with
  *  no mix is the caller's to have refused first). */

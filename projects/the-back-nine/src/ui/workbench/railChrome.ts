@@ -33,7 +33,8 @@ import {
   type KindBucket,
 } from '@intake/intakeMap'
 import { isEmployerPlanKind, takesDeposits } from '@intake/sanity'
-import { applyBundle, oneTimeLeverChanges, oneTimeMoveFirstYear, oneTimeShut, type OneTimeShut, type WhatIfRefusal } from '@intake/whatIf'
+import { applyBundle, oneTimeLeverChanges, oneTimeMoveFirstYear, oneTimeShut, stockFall, type OneTimeShut, type StockFallRefusal, type WhatIfRefusal } from '@intake/whatIf'
+import { singleStockPositions } from '@intake/householdMix'
 import { inheritedOwnerOf, isInheritedAccount } from '@intake/inheritedIra'
 import { inheritedLastYear } from '@engine/inheritedRmd'
 import { LEFT_OVER_CARRIES } from '@intake/workingYearLeftOverState'
@@ -59,8 +60,9 @@ import type {
   WhatIfBudgetLineV6,
   WhatIfLeverKind,
   WhatIfLeverV6,
+  WhatIfStockFall,
 } from '@shared/model'
-import { WHAT_IF_LEVER_KINDS, isRothLinePlan } from '@shared/model'
+import { WHAT_IF_LEVER_KINDS, WHAT_IF_STOCK_FALLS, isRothLinePlan } from '@shared/model'
 import { copy, slots, type CopyKey, type LeftOverWaitingWords } from '../copy'
 import type { BandPlanClockAnchor } from '../bandAnnotations'
 import { conversionLineName, lineYears, type CommittedPlanRows } from '../rothLinePlan'
@@ -181,6 +183,29 @@ export function oneTimeOffers(draft: ScenarioDraft, balancesYear: number): reado
   })
 }
 
+/** One single stock's fall (U21): its ticker, its dollars across every account that holds it, the falls that can run, and
+ *  why any can't. */
+export interface FallOffer {
+  readonly ticker: string
+  readonly dollars: number
+  readonly open: readonly WhatIfStockFall[]
+  /** The first reason a fall is shut, absent where both can run. */
+  readonly shut?: StockFallRefusal
+}
+
+/** Each single stock worth at least a dollar, once, in the order the plan first holds it. Which falls can run is the arm's
+ *  own answer ({@link stockFall}), so the tray never offers one it refuses. */
+export function fallOffers(draft: ScenarioDraft): readonly FallOffer[] {
+  const dollars = new Map<string, number>()
+  for (const p of singleStockPositions(draft)) dollars.set(p.ticker, (dollars.get(p.ticker) ?? 0) + p.dollars)
+  return [...dollars].flatMap(([ticker, held]): FallOffer[] => {
+    if (!(Math.round(held) >= 1)) return []
+    const runs = WHAT_IF_STOCK_FALLS.map((to) => ({ to, out: stockFall(draft, draft, ticker, to) }))
+    const shut = runs.flatMap((r) => (r.out.ok ? [] : [r.out.refusal]))[0]
+    return [{ ticker, dollars: held, open: runs.filter((r) => r.out.ok).map((r) => r.to), ...(shut !== undefined ? { shut } : {}) }]
+  })
+}
+
 export interface RailOffers {
   /** The date route only: every year the date window holds, the plan's own year among them, and who stops then. */
   readonly stop?: {
@@ -204,6 +229,8 @@ export interface RailOffers {
   readonly aca?: { readonly planEnhanced: boolean }
   /** Each inherited IRA's pace (U17), in the entered order. */
   readonly paces: readonly PaceOffer[]
+  /** Each single stock the plan holds (U21); empty where it holds none. */
+  readonly falls: readonly FallOffer[]
   /** The spending style (map gap 9, the reacting-spending plan's U6, R18, KTD14): the plan's own (absent: keeps pace with
    *  inflation), and whether the two rules are offered. A rule builds under a budget, or with no budget once the hold figure
    *  is answered (`spendingRuleBuild`'s own two tests, read through the ONE predicate `holdFigureAnswered`); on a plan with
@@ -286,6 +313,7 @@ export function railOffers(draft: ScenarioDraft, planStop: PlanStop | undefined)
     claims,
     ...(healthcarePriced(draft) ? { aca: { planEnhanced: draft.enhancedSubsidies === true } } : {}),
     paces: paceOffers(draft),
+    falls: fallOffers(draft),
     style: { plan: draft.spendingStyle, rulesOffered: budgetGoverns(draft.budget) || holdFigureAnswered(draft.holdFigureReal) },
   }
 }
@@ -309,6 +337,7 @@ const LEVER_TARGET: { readonly [K in WhatIfLeverKind]: (lever: Extract<WhatIfLev
   'one-time-inflow': (l) => `one-time-inflow:${l.itemId}`,
   // One per plan, as `applyBundle`'s target (the reacting-spending plan's KTD11); U6's tray row reads it.
   'spending-style': () => 'spending-style',
+  'stock-fall': (l) => `stock-fall:${l.ticker}`,
 }
 
 /** A lever's target inside a bundle (the rail holds at most one lever per target, as `applyBundle` requires). */
@@ -361,7 +390,7 @@ export function kindsOf(bundle: readonly WhatIfLeverV6[]): readonly WhatIfLeverK
 
 export type ApplyState =
   | { readonly kind: 'empty' }
-  /** A stop year or the mix is in the bundle (KTD15, the plan's U15), or a spending style Apply would write that builds
+  /** A stop year, the mix or a single stock's fall is in the bundle (KTD15, the plan's U15; U21), or a spending style Apply would write that builds
    *  no rule ({@link applyState}): the words say why and that taking those out lets the rest apply exactly as compared. */
   | { readonly kind: 'withheld'; readonly words: string }
   /** The what-if is not yet worked out on the answer it would be applied to: Apply waits. */
@@ -383,6 +412,10 @@ export function applyState(draft: ScenarioDraft, bundle: readonly WhatIfLeverV6[
   if (bundle.length === 0) return { kind: 'empty' }
   const stop = bundle.some((l) => l.kind === 'stop-year')
   const mix = bundle.some((l) => l.kind === 'mix')
+  // A fall is a question about the plan, never a change to it: applied, it would write the fallen balance over what the
+  // household holds (U21).
+  const falls = bundle.filter((l) => l.kind === 'stock-fall').length
+  if (falls > 0) return { kind: 'withheld', words: slots.workbenchRailApplyWithheldFall(stop, mix, falls) }
   if (stop || mix) {
     return { kind: 'withheld', words: stop && mix ? copy.workbenchRailApplyWithheldBoth : stop ? copy.workbenchRailApplyWithheldStop : copy.workbenchRailApplyWithheldMix }
   }
@@ -595,6 +628,8 @@ const KIND_COLUMNS: { readonly [K in WhatIfLeverKind]: (lever: Extract<WhatIfLev
   // and R23; the rule's own year-by-year view is a deferred build), so a spending column would show no change the style
   // makes. Income tax and the year's end total ride every set.
   'spending-style': () => [],
+  // None of its own: the fall comes off today's savings, and the year's end total already shows it (U21).
+  'stock-fall': () => [],
 }
 
 /** The paired column set for a bundle: the union of its kinds' own columns, then income tax and the year's end total,
@@ -792,6 +827,7 @@ type WordedRefusal =
   | 'one-time-year-outside'
   | 'one-time-year-in-balances'
   | 'roth-line-absent'
+  | StockFallRefusal['kind']
 
 const REFUSAL_KEYS: Readonly<Record<Exclude<WhatIfRunRefusal['kind'], WordedRefusal>, CopyKey>> = {
   'duplicate-target': 'workbenchRailRefusedDuplicate',
@@ -841,6 +877,9 @@ export function refusalWords(r: WhatIfRunRefusal | WhatIfRefusal, startCalendarY
   if (r.kind === 'one-time-year-outside') return ONE_TIME_YEAR_OUTSIDE_WORDS[r.itemKind](r)
   if (r.kind === 'one-time-year-in-balances') return slots.workbenchRailRefusedOneTimeInBalances(r.name, r.year, r.balancesYear)
   if (r.kind === 'roth-line-absent') return slots.workbenchRailRefusedRothLine(conversionLineName(r.line), r.firstYear, r.lastYear)
+  if (r.kind === 'stock-gone') return slots.workbenchRailRefusedStockGone(r.ticker)
+  if (r.kind === 'stock-basis-blank') return slots.workbenchRailRefusedStockBasis(r.ticker)
+  if (r.kind === 'stock-fall-empties') return slots.workbenchRailRefusedStockEmpties(r.ticker)
   return copy[REFUSAL_KEYS[r.kind]]
 }
 

@@ -43,6 +43,7 @@ import {
   mixCommit,
   moveBucket,
   oneTimeCommit,
+  stockFallCommit,
   orderCommit,
   paceCommit,
   policyLabel,
@@ -57,6 +58,7 @@ import {
   withoutHidden,
   awaitingWithoutHidden,
   type OneTimeChoice,
+  type StockFallChoice,
   type RothFields,
   type RothMode,
   type StyleChoice,
@@ -133,6 +135,9 @@ const LINE_BOX = 'w-full max-w-72'
  *  longest choice ("Keeps pace with inflation") sits on one line at his window and wraps inside the box at the 1088 seam
  *  instead of widening the shared control column for every row (insight 180's 2026-11-27 extension). */
 const STYLE_BOX = 'w-full max-w-60'
+
+/** A single stock's choices in words (U21). */
+const STOCK_FALL_LABEL: Readonly<Record<StockFallChoice, string>> = { none: copy.trayStockNone, half: copy.trayStockHalf, zero: copy.trayStockZero }
 /** The tray's short slider (ref 2.8's is about 140 px at RightCapital's wider tray; the row's name needs the room). */
 const SLIDER = 'w-24'
 
@@ -750,6 +755,30 @@ function Row({ row, set, draft, anchor, wallCalendarYear, pending, awaiting, onA
                 className={STYLE_BOX}
               />
             </>
+          }
+        />
+      )
+    case 'stock-fall':
+      return (
+        <TrayRow
+          {...(c.choices.length > 1 ? { back: back(() => set(row.id, null)) } : {})}
+          {...common}
+          {...withNotes(notes())}
+          control={
+            // Nothing to pick (its cost basis is still owed): the plan's own value as text, and the note says what is missing.
+            c.choices.length === 1 ? (
+              <span className="text-body text-stone-900">{STOCK_FALL_LABEL[c.value]}</span>
+            ) : (
+              <Select<StockFallChoice>
+                label={row.label}
+                hideLabel
+                items={c.choices.map((to) => ({ value: to, label: STOCK_FALL_LABEL[to] }))}
+                value={c.value}
+                changed={row.changed}
+                onValueChange={(to) => set(row.id, stockFallCommit(c.offer.ticker, to))}
+                className={PACE_BOX}
+              />
+            )
           }
         />
       )

@@ -68,7 +68,7 @@ The sit-down adds to it. Its order, sizes and sources: [health-cost-growth-build
 - ✅ His sit-down, note 7: setup keeps every entry, Next never stops him, and the app has one permanent address (done 2026-12-19; it was U24's first step, pulled forward from step 9)
 - ✅ His sit-down, note 1: Social Security asks the age you'll start, not the year (done 2026-12-19)
 - ✅ His sit-down, notes 2 to 6: an account lists its funds, stocks and cash, takes a name, and says what the plan does with dividends (done 2026-12-19)
-- His sit-down, note 6's what-if: cut one single stock by half or to zero (split off; the Act 5 plan's U21)
+- ✅ His sit-down, note 6's what-if: one single stock falls by half or to zero (done 2026-12-19; the Act 5 plan's U21)
 
 ## After version 1
 

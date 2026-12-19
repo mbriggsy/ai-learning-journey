@@ -56,6 +56,7 @@ import {
   discountEndsReach,
   discountEndsWords,
   rothNotes,
+  stockFallCommit,
   stopCommit,
   styleCommit,
   totalCommit,
@@ -1154,6 +1155,78 @@ describe('the inherited-IRA pace (U17, KTD21)', () => {
     const bundle: WhatIfLeverV6[] = [{ kind: 'inherited-pace', accountId: A, pace: { kind: 'even' } }, order, { kind: 'inherited-pace', accountId: B, pace: { kind: 'law-minimum' } }]
     expect(withoutHidden(bundle, new Set(['inherited-pace']))).toEqual([order])
     expect(withoutHidden(bundle, new Set(['claim-age']))).toEqual(bundle)
+  })
+})
+
+describe('single stocks (U21)', () => {
+  const brokerage = (paid: number | undefined) =>
+    ({ id: 'acct-b', ownerIndex: 0, kind: 'brokerage', valueToday: 180_000, basis: 110_000, holdings: [{ kind: 'fund', ticker: 'VTI', valueToday: 100_000, basis: 60_000 }, { kind: 'fund', ticker: 'ZZZQX', valueToday: 80_000, ...(paid !== undefined ? { basis: paid } : {}) }] }) as const
+  const holding = (paid: number | undefined): ScenarioDraft => ({
+    ...dip,
+    enteredAccounts: [...dip.enteredAccounts, brokerage(paid)],
+    tickerClassifications: { ZZZQX: { kind: 'simple', choice: 'stocks' } },
+  })
+  const ID = 'stock-fall:ZZZQX'
+  const fall = (to: 'half' | 'zero'): WhatIfLeverV6 => ({ kind: 'stock-fall', ticker: 'ZZZQX', to })
+  const stocksOf = (v: ReturnType<typeof trayView>) => v.right.find((s) => s.id === 'stocks')
+
+  it('a household that holds a single stock gets a row with its dollars, three choices and an Edit item; one that holds none gets no section', () => {
+    const v = trayView(input(holding(50_000)))
+    expect(stocksOf(v)).toMatchObject({ title: copy.traySectionStocks, notes: [copy.trayStockNote] })
+    expect(row(v, ID)).toMatchObject({ label: slots.trayStockLabel('ZZZQX'), compared: '$80,000', changed: false, notes: [], control: { choices: ['none', 'half', 'zero'], value: 'none' } })
+    expect(v.editSections.at(-1)).toEqual({ title: copy.traySectionStocks, items: [{ id: ID, label: slots.trayStockLabel('ZZZQX') }] })
+    const none = trayView(input(dip))
+    expect(stocksOf(none)).toBeUndefined()
+    expect(none.editSections.some((s) => s.title === copy.traySectionStocks)).toBe(false)
+  })
+
+  it('a held fall says what it takes off the savings, and that a loss lowers no tax only where the stock ends below what was paid', () => {
+    const held = (paid: number, to: 'half' | 'zero') => row(trayView(input(holding(paid), { pending: [fall(to)] })), ID)!
+    expect(held(50_000, 'half')).toMatchObject({ changed: true, notes: [slots.trayStockLost('$40,000'), copy.trayStockLoss], control: { value: 'half' } })
+    expect(held(10_000, 'half').notes).toEqual([slots.trayStockLost('$40,000')])
+    expect(held(10_000, 'zero').notes).toEqual([slots.trayStockLost('$80,000'), copy.trayStockLoss])
+  })
+
+  it('with its cost basis blank the row offers no fall and says what is missing; a held one stays shown, refused in words', () => {
+    const v = trayView(input(holding(undefined)))
+    expect(row(v, ID)).toMatchObject({ notes: [slots.trayStockNeedsBasis('ZZZQX')], control: { choices: ['none'], value: 'none' } })
+    const kept = trayView(input(holding(undefined), { pending: [fall('half')] }))
+    expect(row(kept, ID)).toMatchObject({ notes: [slots.trayStockNeedsBasis('ZZZQX')], control: { choices: ['none', 'half'], value: 'half' } })
+    expect(kept.refusal).toBe(slots.workbenchRailRefusedStockBasis('ZZZQX'))
+  })
+
+  it('a stock sold since the what-if was kept still has its row, at $0, so the way back to no fall is there and the other changes can stay', () => {
+    const order: WhatIfLeverV6 = { kind: 'withdrawal-order', policy: 'taxable-first' }
+    const v = trayView(input(dip, { pending: [fall('half'), order] }))
+    expect(row(v, ID)).toMatchObject({ compared: '$0', changed: true, notes: [], control: { choices: ['none', 'half'], value: 'half' } })
+    expect(v.refusal).toBe(slots.workbenchRailRefusedStockGone('ZZZQX'))
+    expect(trayView(input(dip, { pending: [order] })).refusal).toBeUndefined()
+    expect(stocksOf(trayView(input(dip, { pending: [order] })))).toBeUndefined()
+  })
+
+  it('all retired with a rule that starts today, the row says the rule makes no cut for the fall; not with a starting share of their own, nor while someone works', () => {
+    const styled = (base: ScenarioDraft, startingRate: 'calculated' | number): ScenarioDraft => ({
+      ...base,
+      enteredAccounts: [...base.enteredAccounts, brokerage(10_000)],
+      tickerClassifications: { ZZZQX: { kind: 'simple', choice: 'stocks' } },
+      holdFigureReal: 30_000,
+      spendingStyle: { ...guardrailsAtDefaults(), startingRate },
+    })
+    const said = (d: ScenarioDraft, ...more: WhatIfLeverV6[]) => row(trayView(input(d, { pending: [fall('half'), ...more] })), ID)!.notes
+    const words = slots.trayStockRuleStarts(copy.spendStyleGuardrails)
+    expect(said(styled(retired, 'calculated'))).toEqual([slots.trayStockLost('$40,000'), words])
+    expect(said(styled(retired, 0.05))).toEqual([slots.trayStockLost('$40,000')])
+    expect(said(styled(dip, 'calculated'))).not.toContain(words)
+    // The style the what-if itself picks is the one that runs, so the one named.
+    const floor: WhatIfLeverV6 = { kind: 'spending-style', choice: { kind: 'rule', rule: { style: 'floor-and-ceiling', lowerShare: 0.15, upperShare: 0.2 } } }
+    expect(said(styled(retired, 0.05), floor)).toContain(slots.trayStockRuleStarts(copy.spendStyleFloorCeiling))
+    expect(said(styled(retired, 'calculated'), { kind: 'spending-style', choice: { kind: 'none' } })).toEqual([slots.trayStockLost('$40,000')])
+  })
+
+  it('no fall is no lever, and hiding the row in the Edit drawer drops its lever', () => {
+    expect(stockFallCommit('ZZZQX', 'none')).toBeNull()
+    expect(stockFallCommit('ZZZQX', 'zero')).toEqual(fall('zero'))
+    expect(withoutHidden([fall('half'), { kind: 'withdrawal-order', policy: 'taxable-first' }], new Set([ID]))).toEqual([{ kind: 'withdrawal-order', policy: 'taxable-first' }])
   })
 })
 

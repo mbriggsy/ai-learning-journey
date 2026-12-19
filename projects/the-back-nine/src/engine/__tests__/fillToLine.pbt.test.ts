@@ -6,8 +6,9 @@
  * marketplace, a clamped working year and a year with an inherited IRA riding — reading the settled answer through the
  * `yearSettled` probe by running AMOUNT plans at chosen c, never by reaching into the loop. Beside it: the line search
  * lands on that turn (c* answers yes, c* + 1 answers no, or c* is the cap), and the second property: each line's income
- * never falls as c grows, except below the 100%-of-poverty floor (the engine's one known downward jump, where the
- * marketplace discount starts: `docs/architecture.md`'s open entry filed 2026-10-14), far below every offered line.
+ * never falls as c grows. ONE KIND OF YEAR IS LEFT OUT OF BOTH: a marketplace year on the poverty line, which pays the full
+ * premium because no premium fits its own income (solver 28, {@link onPovertyLine}). Funding it lifts the income over the
+ * line, and the next converted dollars start the discount and drop it again.
  */
 import { describe, it, expect } from 'vitest'
 import fc from 'fast-check'
@@ -134,6 +135,14 @@ const readAt = (k: Case, c: number): SettledYearReading => {
   const { readings } = run(k, c)
   expect(readings, 'an amount year settles exactly once').toHaveLength(1)
   return readings[0]!
+}
+
+/** Year 0 of a marketplace case converting `c` sits ON the poverty line: over it, under the limit, and paying the full
+ *  premium ($16,000; every other year between the two lines has a discount at this $13,000 benchmark). */
+const onPovertyLine = (k: Case, c: number): boolean => {
+  if (k.kind !== 'marketplace') return false
+  const r = readAt(k, c)
+  return r.acaOverLimit === false && r.acaIncome > fplForHousehold(k.spouseBirth === undefined ? 1 : 2, START, 0) && run(k, c).row.premiums.acaNet >= 16_000
 }
 
 /** The lines that exist in year 0 of the case (KTD6): every bracket top; the Medicare lines in a year billed on the path
@@ -275,7 +284,7 @@ describe('gap 6 · the line search’s premise (KTD4): each line’s yes/no answ
             for (const c of k.cs) grid.add(Math.floor((c / 1_000_000) * cap))
             for (const d of [-2, -1, 1, 2]) if (cStar + d >= 0 && cStar + d <= cap) grid.add(Math.floor(cStar) + d)
             const sorted = [...grid].filter((c) => c <= cap).sort((a, b) => a - b)
-            const all = sorted.map((c) => decisive(line, readAt(k, c), frame, filing))
+            const all = sorted.map((c) => (onPovertyLine(k, c) ? undefined : decisive(line, readAt(k, c), frame, filing)))
             const seq = all.filter((a): a is boolean => a !== undefined)
             if (seq.length < all.length) reached.onLine++
             // At most one turn among the decisive answers, and only from yes to no.
@@ -310,16 +319,15 @@ describe('gap 6 · the line search’s premise (KTD4): each line’s yes/no answ
   }
 })
 
-describe('gap 6 · the second property: each line’s settled income never falls as c grows, above the 100%-of-poverty floor', () => {
+describe('gap 6 · the second property: each line’s settled income never falls as c grows, a year on the poverty line aside', () => {
   for (const kind of KINDS) {
-    it(`${kind} year: the bracket, Medicare and marketplace incomes are non-decreasing in c (the marketplace income above 100% of poverty; under bracket-fill the bracket income only where no Medicare or marketplace rail can bind against a taxable draw at a gain)`, { timeout: 120_000 }, () => {
+    it(`${kind} year: the bracket, Medicare and marketplace incomes are non-decreasing in c (a year on the poverty line aside; under bracket-fill the bracket income only where no Medicare or marketplace rail can bind against a taxable draw at a gain)`, { timeout: 120_000 }, () => {
       fc.assert(
         fc.property(caseArb(kind), (k) => {
           const zeroRow = run(k, 0).row
           const cap = zeroRow.start.pretax - zeroRow.rmd
           const sorted = [...new Set([0, ...k.cs.map((c) => Math.floor((c / 1_000_000) * cap))])].sort((a, b) => a - b)
           const readings = sorted.map((c) => readAt(k, c))
-          const floor = fplForHousehold(k.spouseBirth === undefined ? 1 : 2, START, 0)
           const dust = k.policy === 'bracket-fill' ? RAIL_DUST : DUST
           // Under bracket-fill, while a Medicare or marketplace rail holds the year's income at its line and the taxable
           // draw after the fill realizes a gain, a converted dollar displaces MORE than a dollar of pre-tax draw (the
@@ -330,13 +338,12 @@ describe('gap 6 · the second property: each line’s settled income never falls
           for (let i = 1; i < readings.length; i++) {
             const a = readings[i - 1]!
             const b = readings[i]!
+            if (onPovertyLine(k, sorted[i - 1]!)) continue
             if (!magiRailCanBindOnAGain) {
               expect(b.bracketIncome, `bracket income from c = ${sorted[i - 1]} to ${sorted[i]}`).toBeGreaterThanOrEqual(a.bracketIncome - dust)
             }
             expect(b.irmaaIncome, `Medicare income from c = ${sorted[i - 1]} to ${sorted[i]}`).toBeGreaterThanOrEqual(a.irmaaIncome - dust)
-            if (a.acaIncome > floor) {
-              expect(b.acaIncome, `marketplace income from c = ${sorted[i - 1]} to ${sorted[i]}`).toBeGreaterThanOrEqual(a.acaIncome - dust)
-            }
+            expect(b.acaIncome, `marketplace income from c = ${sorted[i - 1]} to ${sorted[i]}`).toBeGreaterThanOrEqual(a.acaIncome - dust)
           }
         }),
         { numRuns: 100 },

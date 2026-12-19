@@ -2,7 +2,7 @@
  * THE RECORDED SOLVE behind `?vault=recbudgetguardrails` (`doctorRecordedSolveHolds`, `src/ui/devSeeds.ts`). GENERATED:
  * never edit it by hand; re-record it.
  *
- * HOW IT WAS MADE (2026-12-18, solver version 27): `node scripts/record-dev-solve.mjs` ran one real full-precision
+ * HOW IT WAS MADE (2026-12-19, solver version 28): `node scripts/record-dev-solve.mjs` ran one real full-precision
  * solve of the `budgetguardrails` household on "Leave more behind" through the app's own solve path: the dev server's
  * `?seed=budgetguardrails`, Tax → Tax Strategies, the goal, Find, the engine worker pool, the Winner card. It kept the
  * fields the saved record keeps (the winner's levers, the grade, the two verdict flags, the goal, the solver version),
@@ -19,7 +19,7 @@
 export const BUDGET_GUARDRAILS_SOLVE = {
   "household": "budgetguardrails",
   "goal": "leave-more",
-  "solverCodeVersion": 27,
+  "solverCodeVersion": 28,
   "rankedIds": [
     "grid:bracket-fill:0",
     "grid:bracket-fill:45089",

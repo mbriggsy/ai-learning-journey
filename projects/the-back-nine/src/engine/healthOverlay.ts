@@ -194,8 +194,8 @@ export interface AcaSolution {
 // segment solve THROWS (fail-loud, never a default, burned/062) — ⚑ EXCEPT at the 100%-FPL eligibility floor,
 // which is never split: where the subsidized premium's MAGI sits under the line and the full premium's over
 // it, r jumps DOWN there with no root, and bisectSegment returns its probe once `b - a < ACA_EPSILON`
-// with the residual still in the thousands (measured 2026-10-14, wf_11d1f63d-06b; the register's Tier 0
-// *The ACA solve finds no root at the 100 %-FPL line and returns a non-root silently…*). (Globally-unique-root
+// with the residual still in the thousands. solveAcaFundedGross's last step refuses that probe: the year pays the
+// FULL premium and funds it (the cautious reading; every year since solver 28). (Globally-unique-root
 // was the M3 assumption the U3-exit code-review pilot corrected — the 133% kink was previously unhandled.)
 const ACA_MAX_PASSES = 64
 const ACA_EPSILON = 1e-6 // dollars (net-premium / bracket-width precision)
@@ -347,10 +347,10 @@ function applicablePctDiscontinuityFractions(table: AcaApplicablePercentageTable
  * year's pay and investment income ({@link marketplaceIncome}). REQUIRED, 0 in a year nobody works: left out, a year with
  * pay reads a near-full discount, the rosy side.
  *
- * NO ROOT AT THE 100%-FPL FLOOR, in a year with pay: small pay can put the year's income on the line, where the discounted
- * premium lands under it and the full one over it. Such a year pays the FULL premium, and funds it (the cautious reading).
- * A year with no pay keeps the older reading, which returns the probe (the register's Tier 0 *The ACA solve finds no root
- * at the 100 %-FPL line…*).
+ * NO ROOT AT THE 100%-FPL FLOOR: a year's income can sit on the line, where funding the discounted premium lands it under
+ * and funding the full one lands it over, so no premium is the one its own income owes. Such a year pays the FULL premium
+ * and funds it (the cautious reading: no discount on income that only the full premium brings), with pay or without. The
+ * probe the bisection stops on is never returned: it funded thousands less than it charged, and the gap read as tax.
  */
 export function solveAcaFundedGross(
   baseNet: number,
@@ -382,8 +382,8 @@ export function solveAcaFundedGross(
     return { sol, magi, ptc, netPremium }
   }
 
-  // The no-subsidy candidate: PTC = 0, the full enrolled premium funded (one call). Over the cliff, or (in a year with
-  // pay) on the 100%-FPL line with no root.
+  // The no-subsidy candidate: PTC = 0, the full enrolled premium funded (one call). Over the cliff, or on the 100%-FPL
+  // line with no root.
   const fullPremiumSolution = (overCliff: boolean): AcaSolution => {
     const sol = fundNet(baseNet + enrolled)
     const magi = marketplaceIncome(sol.components, outsideIncome)
@@ -395,8 +395,8 @@ export function solveAcaFundedGross(
   // Solve the cliff-removed residual r(P) = netPremium(P) − P over a SINGLE monotone segment [lo, hi]
   // (r is strictly decreasing there). Returns the converged probe, or null when r has the same sign at both
   // ends (⇒ the root lives in another segment). ⚑ At the never-split 100%-FPL floor r can jump DOWN past zero
-  // with no root, and the `b - a < ACA_EPSILON` exit returns a NON-root probe (the register's Tier 0
-  // *The ACA solve finds no root at the 100 %-FPL line…*). Finiteness-gated (insight 010).
+  // with no root, and the `b - a < ACA_EPSILON` exit returns a NON-root probe, which the solve's last step
+  // replaces with the full premium. Finiteness-gated (insight 010).
   const bisectSegment = (lo: number, hi: number): ReturnType<typeof probeAt> | null => {
     const loProbe = probeAt(lo)
     const hiProbe = probeAt(hi)
@@ -494,8 +494,8 @@ export function solveAcaFundedGross(
   // (6) Feasible (or enhanced/no-cliff). Below the 100%-FPL floor the PTC was forced to 0 inside
   // slidingScalePtc (conservative); surface the disclosure flag.
   const belowFloor = best.magi / fplDollar < table.eligibilityFloorFplFraction
-  // A year with pay whose income sits on the 100%-FPL line with no root: what the kept probe charges is not what it funds.
-  if (outsideIncome > 0 && Math.abs(best.sol.gross - fundNet(baseNet + best.netPremium).gross) > ACA_ROOT_TOLERANCE) return fullPremiumSolution(false)
+  // A year whose income sits on the 100%-FPL line with no root: what the kept probe charges is not what it funds.
+  if (Math.abs(best.sol.gross - fundNet(baseNet + best.netPremium).gross) > ACA_ROOT_TOLERANCE) return fullPremiumSolution(false)
   return {
     gross: best.sol.gross,
     netPremium: best.netPremium,

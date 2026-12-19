@@ -312,5 +312,12 @@
  * the RMD's trial; every other year keeps the closed form bit for bit. A SCORED pricing change (a bracket-fill candidate
  * paid a premium, a surcharge or tax its own rail was there to avoid); `engine:identity` names what moved. It appends
  * `ENGINE_PRICING_LEDGER` row v22 recording this version.
+ *
+ * VERSION 28 (2026-12-19): a year on the 100% poverty line pays the full premium (the register's *The ACA solve finds no
+ * root at the 100 %-FPL line and returns a non-root silently…*). On the line no premium fits its own income, and the
+ * solve returned the last guess of its search, which funded thousands less than it charged. Since 2026-12-18 a year with
+ * pay has paid and funded the full premium there; now every year does (`healthOverlay.solveAcaFundedGross`). A SCORED
+ * pricing change: a plan that steers income to the line was scored better than it is. No pick, runner-up or grade moved
+ * on the four dev households whose searches reach it. It appends `ENGINE_PRICING_LEDGER` row v23 recording this version.
  */
-export const SOLVER_CODE_VERSION = 27
+export const SOLVER_CODE_VERSION = 28

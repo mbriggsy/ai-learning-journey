@@ -1609,6 +1609,9 @@ const RAIL_HALVING_MAX_PASSES = 48
  *  4. It ends on whole dollars: c* answers yes and c* + 1 answers no (or c* is the bound), and throws past
  *     {@link LINE_SEARCH_MAX_STEPS}.
  * Every metric is piecewise linear in c, so the search usually ends a few trials past the two ends.
+ * ONE YEAR IT CAN STOP SHORT IN: a marketplace year on the 100%-of-poverty line pays the full premium, and drawing that
+ * premium can carry the year over the top of the 10% bracket at a small c where a larger c, past the line and with the
+ * discount, sits under it again. The search may then keep the smaller c: less converted, every figure still the year's own.
  */
 function searchLineFill(trial: (c: number) => LineTrial, aim: number, bound: number): { readonly chosen: LineTrial; readonly trials: number } {
   let trials = 0
@@ -4378,8 +4381,8 @@ export function runTaxAwareDecumulation(
       // surface): the gross funds EXACTLY fundingNet + netAcaPremium + tax in both branches (the ACA
       // solve's gross is fundNet(fundingNet + P*).gross = that sum; the else branch is the P* = 0
       // case), so the difference IS the tax — no solver plumbing, no recompute (objective ≡ headline:
-      // a re-derived tax could drift from the converged one). Sub-cent residual (1e-6) only where a
-      // root EXISTS (the register's Tier 0 *The ACA solve finds no root at the 100 %-FPL line…*).
+      // a re-derived tax could drift from the converged one). Sub-cent residual in every year: one on the
+      // 100%-FPL line, where no root exists, funds the full premium it is charged (`solveAcaFundedGross`).
       // In a CLAMPED working year (the working-year tax floor) this is the PORTFOLIO-FUNDED tax — what
       // the portfolio's own income adds on top of the household's pay, plus SS's own tax — never the
       // household's whole return (the pay's own tax is funded outside the portfolio, the §7 law). Under

@@ -78,9 +78,9 @@ that, it stops and goes to him with a cut.
 
 ## Traps
 
-- **The marketplace floor.** At 100% of the poverty line the premium solve can return a wrong figure (the register's *The ACA solve
-  finds no root at the 100 %-FPL line…*), and a low-income plan steers that way. U2 measures how many futures of each finalist
-  land there before any pick is shown; if a finalist does, that entry is fixed first.
+- **The marketplace floor.** At 100% of the poverty line the premium solve could return a wrong figure (the register's *The ACA solve
+  finds no root at the 100 %-FPL line…*), and a low-income plan steers that way. Fixed and closed 2026-12-19 (solver 28): such a
+  year pays the full premium and funds it.
 - **Draws before 59½ carry no 10% charge in the engine** (*the early-withdrawal charge*, after version 1). His "leave retirement
   accounts alone" answer rides the search and covers it. Without that answer the pick can favour an early draw, so U5 says so.
 - **Two stops:** the search never looks for a second stop year. The window starts at the first stop.

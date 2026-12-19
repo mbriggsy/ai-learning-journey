@@ -274,6 +274,22 @@ describe('healthOverlay — M3 Slice 2: solveAcaFundedGross (bisection + cliff b
     expect(r).toMatchObject({ netPremium: 19_200, ptc: 0, overCliff: false, gross: 63_200 })
   })
 
+  // The closed register entry's four cases: a couple on $44,000 of essentials with a $19,200 premium and a $16,800
+  // benchmark, no pay, its income a fixed share of what savings fund. With the discount the year owes $2,400 plus 2.10%
+  // of its income (Rev. Proc. 2025-25, under 133% of the line); under $21,150 it owes the full $19,200.
+  it('with no pay, every year funds the premium it reports, on the 100% line or either side of it', () => {
+    const at = (share: number) => solveAcaFundedGross(44_000, 16_800, 19_200, FPL2, REVERTED, linearMagi(0, share), 0)
+    // 33.33%: even the full premium's $63,200 brings $21,064.56, under the line. The full premium, as before.
+    expect(at(0.3333)).toMatchObject({ netPremium: 19_200, ptc: 0, belowFloor: true, overCliff: false, gross: expect.closeTo(63_200, 2) as number })
+    // 40%: the full premium brings $25,280, over the line, where $2,793.06 is owed; funding only that brings $18,717,
+    // under it. 45%: $28,440, then $2,842.67 and $21,079. No premium fits its own income, so the full one is paid.
+    for (const share of [0.4, 0.45]) {
+      expect(at(share), `${share}`).toMatchObject({ netPremium: 19_200, ptc: 0, overCliff: false, gross: 63_200 })
+    }
+    // 49.55%: P = 2,400 + 2.10% × 49.55% × (44,000 + P), so P = 2,857.842 ÷ 0.9895945 = $2,887.89, and it funds it.
+    expect(at(0.4955)).toMatchObject({ netPremium: expect.closeTo(2_887.89, 2) as number, belowFloor: false, gross: expect.closeTo(46_887.89, 2) as number })
+  })
+
   it('outside income is checked like every other input', () => {
     expect(() => solveAcaFundedGross(40_000, 24_000, 24_000, FPL2, REVERTED, flatMagi(50_000), Number.NaN)).toThrow(/outsideIncome/)
     expect(() => solveAcaFundedGross(40_000, 24_000, 24_000, FPL2, REVERTED, flatMagi(50_000), -1)).toThrow(/outsideIncome/)

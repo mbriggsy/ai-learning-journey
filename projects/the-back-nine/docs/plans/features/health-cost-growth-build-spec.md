@@ -26,19 +26,22 @@ Done: item 4 (the Social Security statement), `2f192d2b7`.
   The second, larger adjustment (36B(b)(3)(A)(ii)(II)) stays off while the failsafe holds; the IRS says it holds for 2027.
 - Hook: the engine owns the ratio, intake multiplies it into the two yearly arrays (the map's D1). Fix `healthSheetChrome.ts:806`, which reads
   today's quote for a later year.
-- Size: 1 day.
+- Size: about 2 hours of session time.
 
 ## 2. Out-of-pocket, drug plan and supplement (register: *Out-of-pocket medical costs and Medicare's drug-plan...*)
 - Drug plan: the Trustees' base premium by year, with its 2030 jump. Supplement: no official forecast exists; the closest official measure is
   Medicare's cost sharing per person (+1.7% to 2035, +2.3% to 2050, +1.4% after). Say it is a stand-in.
 - Out-of-pocket: +1.6% before 65, the cost-sharing path from 65. Only the growth above today's level is added to spending.
 - Trap: a plan with out-of-pocket money must keep its survivor spending line (map, D3).
-- Size: 1 day.
+- Size: about 2 hours.
 
 ## 3. Brackets and the standard deduction (register: *Tax brackets and the standard deduction keep...*)
 - Measured: at a quarter point a year the odds fall 0.6 points at most, on 23 of 37 retired seeds.
 - The gap: 0.24 a year since 2000 (BLS, worked out from both indexes); Social Security's actuary uses about 0.3.
 - Re-measure on the corrected price path, then one ratio in `taxCore` for brackets, deduction with its age addition, and the gains lines.
-- Size: half a day.
+- Size: about 1 hour.
+
+The basis: section 0 was sized at half a day and took about an hour and a half on 2026-12-19, most of it three helpers redoing about 150 test
+figures side by side. Items 1 and 2 add a table and its readers to the same kind of test work.
 
 Stop rule: any item that reaches double its size gets a cut brought to him, not another round.

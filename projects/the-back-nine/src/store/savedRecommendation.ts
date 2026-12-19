@@ -85,10 +85,10 @@ export interface SavedRecommendationStatusInput {
    *  closed, and omitting it must be a compile error — the same structural-bind reasoning the
    *  era overlay below spells out.
    *
-   *  A SAVED RECOMMENDATION IS ALWAYS A SPINE-ROUTE HOUSEHOLD, verified in source:
-   *  `solveDispatch.ts:79-80` returns the typed refusal 'spine-unready' whenever
-   *  `buildSpineParams(draft)` is null, and it is null exactly on the date route
-   *  (`intakeMap.ts:1031-1037`) — so no record can exist for a date-route household. That is why no
+   *  A SAVED RECOMMENDATION IS ALWAYS A SPINE-ROUTE HOUSEHOLD, for now by the screens alone: the
+   *  solve can be built with someone still working (`solveDispatch.ts`'s `planAtStop`), but no screen
+   *  offers it on the date route, so no record is made there. Opening it means giving the date route
+   *  its own exposure read first (the working strategy's build spec). Until then that is why no
    *  crowned offset is needed here and insight 088's date trap cannot arise: `exposureForDraft`
    *  takes its spine arm, where both reads come from the SAME `buildSpineParams` the headline
    *  run uses and are therefore EXACT. */

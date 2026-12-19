@@ -418,19 +418,19 @@ review `be99027e` · 2026-09-25 — the frozen-nominal siblings + the per-person
    swept 2026-09-04.
 
 9. **A modest-pre-tax household is refused a withdrawal-order answer the engine could compute.**
-    `solveDispatch.ts:105` returns `'no-pretax'` when no *conversion* candidate survives — but a
+    `solveDispatch.ts:125` returns `'no-pretax'` when no *conversion* candidate survives — but a
     conversion-free candidate survives for **every entry in `SEARCHED_POLICIES`** (`candidates.ts:726-732`),
     and `solve.ts:650-655` already implements that exact partition for the trend-blocked case.
     ⚑ **DOWN-RANKED — the filed fix is UNSHIPPABLE as written.** `solveEntry.ts:188-195` mint-fails the
     roster *before* `solve()` runs, and `rankingStability.ts:253-265` knows only a conversion-**amount**
     perturbation. So dispatching the sequencing-only field would surface `mint-failed{roster}` **live** —
-    the exact state `solveDispatch.ts:94` forbids in its own comment. Making it real needs a second
+    the exact state `solveDispatch.ts:114` forbids in its own comment. Making it real needs a second
     validation law (a sequencing perturbation) under every shipped recommendation, which is a one-way door
     on what "validated" means.
     ⚑⚑ **The "cheap copy fix" is itself a TRAP (found 2026-08-02)** — the register entry *Modest pre-tax
     household refused a withdrawal-order answer the engine could compute* carries the negative.
     **Briggsy's words, or ship the engine half first.**
-    ⚑ **2026-09-04 anchors:** the described arm is `solveDispatch.ts:105` (`:92` is the separate no-tax-overlay
+    ⚑ **2026-09-04 anchors:** the described arm is `solveDispatch.ts:125` (`:112` is the separate no-tax-overlay
     arm; `~:79` was mis-pointed at filing — the file is untouched since 2026-08-14); the refusal string is
     `copy.ts:2372-2373` with its three-rewrite comment `:2349-2371` (`line 2041-2045 at b69c28483` now holds an unrelated
     save-refusal block).
@@ -505,7 +505,7 @@ review `be99027e` · 2026-09-25 — the frozen-nominal siblings + the per-person
     · **no document a friend reads** — the in-app honest-limits total is two sentences, and the app tells
     them to "validate with a professional" while handing that professional nothing readable · ✅ the solve
     lane's EDIT-TIME cancel shipped 2026-09-03 (`engineClient.ts:280 createResettableEngine` +
-    `memoryModel.ts:802-805`); what remains is the interactive tier and the MAIN-THREAD FALLBACK, which still
+    `memoryModel.ts:896-899`); what remains is the interactive tier and the MAIN-THREAD FALLBACK, which still
     freezes the tab for the whole solve and says nothing — its `reset` is a documented no-op
     (`engineClient.ts:51-63`; the old `:55` anchor named nothing about freezing).
     ⚑ **Folded 2026-09-06 from the superseded b9-3 plan (its item 8 — icons · WebKit arm · enlarged-text arm) — its 2026-09-04 re-verify clause, still live:** ✅ PWA icons DONE 2026-09-08 (his eye audits the silhouette sheet — path in the register's device entry) · ✅ WebKit e2e

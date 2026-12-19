@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from 'vitest'
 import {
   createMemoryModel,
+  dateStandingOf,
+  type DatesOutcome,
   type MemoryModel,
   type ModelAnswer,
   type ParamsBuilders,
@@ -1349,6 +1351,140 @@ describe('memoryModel — the resolve-time guard is the second derivation, drive
     await p // build #2 at resolve → tieTolerance 1 → moved → stale
     expect(model.getSnapshot().solve).toEqual({ kind: 'stale', label: 'inputs-changed' })
     expect(resets()).toBe(0) // nothing was killed — this is the resolve-time derivation alone
+  })
+})
+
+// ---------------------------------------------------------------------------
+// The solve with someone still working (docs/plans/features/working-strategy-build-spec.md): its stop year is read from
+// the date answer, so a date that moves must move the pick's standing too, with no edit behind it. Only a FINAL date
+// counts, and only this plan's own.
+// ---------------------------------------------------------------------------
+
+describe('memoryModel — the solve follows the date a working household stops at', () => {
+  const PLAN_SEED = 7
+  const datesAt = (offsetYears: number, tier: DateSearchTier): DatesOutcome =>
+    ({ kind: 'dates', tier, seed: PLAN_SEED, windowTopYears: 10, band: { offsetYears, track: 'lifestyle' } }) as unknown as DatesOutcome
+
+  /** The run moves with the stop year and with nothing else, and there is none without a date: the intake builder's own
+   *  contract (`solveDispatch.test.ts`). The spend moves the date search alone, as a spending style's does. */
+  function workingModel() {
+    const fake = fakeClient()
+    const builders: ParamsBuilders = {
+      ...solveBuilders(() => 'spine-unready'),
+      buildSolveDispatch: (_d, dates) => (dates === undefined ? 'spine-unready' : realRequest({ tieTolerance: dates.band!.offsetYears })),
+    }
+    const model = createMemoryModel({ client: fake.client, builders, mintSeed: () => PLAN_SEED })
+    model.update((d) => withGoal(workingDraft(d)))
+    const land = async (offsetYears: number, tier: DateSearchTier): Promise<void> => {
+      const run = model.recompute(tier)
+      fake.datePending.at(-1)!({ kind: 'date-search', outcome: datesAt(offsetYears, tier) })
+      await run
+    }
+    return { ...fake, model, land, solve: () => model.getSnapshot().solve }
+  }
+  async function committedAt(offsetYears: number) {
+    const m = workingModel()
+    await m.land(offsetYears, 'final')
+    const run = m.model.dispatchSolve()
+    m.solvePending[0]!(refusedWire)
+    await run
+    return m
+  }
+
+  it('a pick stands through a provisional date, and a FINAL date that moves the stop marks it out of date', async () => {
+    const { model, land, solve } = await committedAt(5)
+    expect(solve()).toMatchObject({ kind: 'committed', dateOutcome: datesAt(5, 'final') }) // the date it was solved at
+    model.update(spend(111))
+    await land(3, 'provisional')
+    expect(solve().kind, 'a provisional stop judges nothing').toBe('committed')
+    // No frame may pair the new date with the old pick.
+    const frames: string[] = []
+    model.subscribe(() => {
+      const s = model.getSnapshot()
+      if (s.answer.kind === 'date' && s.answer.tier === 'final') frames.push(s.solve.kind)
+    })
+    await land(3, 'final')
+    expect(frames).toEqual(['stale'])
+  })
+
+  it('a final date that leaves the stop where it was leaves the pick standing', async () => {
+    const { model, land, solve } = await committedAt(5)
+    model.update(spend(111))
+    await land(5, 'final')
+    expect(solve().kind).toBe('committed')
+  })
+
+  it('a PENDING solve goes out of date the same way: its late result is held, the engine is not reset, the next ask lands', async () => {
+    const { model, land, solve, solvePending, resets } = workingModel()
+    await land(5, 'final')
+    const old = model.dispatchSolve()
+    expect(solve()).toMatchObject({ kind: 'pending', dateOutcome: datesAt(5, 'final') })
+    model.update(spend(111))
+    await land(3, 'final')
+    expect(solve()).toEqual({ kind: 'stale', label: 'inputs-changed' })
+    expect(resets(), 'a reset would reject every what-if run in flight').toBe(0)
+    solvePending[0]!(refusedWire)
+    await old
+    expect(solve()).toEqual({ kind: 'stale', label: 'inputs-changed' })
+    const next = model.dispatchSolve()
+    solvePending[1]!(refusedWire)
+    await next
+    expect(solve()).toMatchObject({ kind: 'committed', dateOutcome: datesAt(3, 'final') })
+  })
+
+  it('a new solve waits for a final date on the inputs as they stand, and the refusal clears when it lands', async () => {
+    const { model, land, solve, calls } = workingModel()
+    const waiting = { kind: 'blocked', gap: 'spine-unready', label: 'spine-unready' }
+    await land(5, 'provisional')
+    await model.dispatchSolve()
+    expect(solve(), 'a provisional date').toEqual(waiting)
+    await land(5, 'final')
+    expect(solve()).toEqual({ kind: 'idle' })
+    // The held date is for the old inputs now: no new run on it.
+    model.update(spend(111))
+    await model.dispatchSolve()
+    expect(solve(), 'a date an edit has moved past').toEqual(waiting)
+    await land(3, 'final')
+    expect(solve()).toEqual({ kind: 'idle' })
+    expect(calls.filter((c) => c.method === 'runSolve')).toHaveLength(0) // the door reopens; nothing walks through it
+  })
+
+  it('another plan opened in this store never reads the first one’s date; one with the very same inputs takes over the answer on screen', async () => {
+    const { model, land } = workingModel()
+    await land(5, 'final')
+    expect(model.currentDraftFingerprint()).not.toBeNull()
+    model.update((d) => ({ ...d, seed: PLAN_SEED + 1 }))
+    expect(model.currentDraftFingerprint()).toBeNull()
+    expect(dateStandingOf(model.getSnapshot())).toBe('none')
+    await model.recompute('final') // the same built input: settled from the shown answer, with no run to hold a date
+    expect(model.currentDraftFingerprint()).not.toBeNull()
+    expect(dateStandingOf(model.getSnapshot())).toBe('settled')
+  })
+
+  it('dateStandingOf: none until the first final date, held while a new one is worked out, settled on the final; none once refused or retired', async () => {
+    const { model, land, datePending } = workingModel()
+    const standing = () => dateStandingOf(model.getSnapshot())
+    expect(standing()).toBe('none')
+    await land(5, 'provisional')
+    expect(standing()).toBe('none')
+    await land(5, 'final')
+    expect(standing()).toBe('settled')
+    model.update(spend(111))
+    const run = model.recompute('provisional')
+    expect(standing(), 'the old final date is on screen, its replacement in flight').toBe('held')
+    datePending.at(-1)!({ kind: 'date-search', outcome: datesAt(3, 'provisional') })
+    await run
+    expect(model.getSnapshot().refiguring).toBe(false)
+    expect(standing(), 'a provisional date sharpening').toBe('held')
+    const refused = model.recompute('final')
+    datePending.at(-1)!(inputFailureWire('x'))
+    await refused
+    expect(standing()).toBe('none')
+    model.update(spend(222))
+    await land(3, 'final')
+    expect(standing()).toBe('settled')
+    model.update(retiredDraft)
+    expect(standing()).toBe('none')
   })
 })
 

@@ -76,8 +76,8 @@ function recordFor(scenario: CurrentScenario, over: Partial<SavedRecommendationV
 }
 
 // U17 §S4 — the REAL exposure records for the two households this file drives. A saved
-// recommendation is ALWAYS a spine-route household (`solveDispatch.ts:79-80` refuses
-// 'spine-unready' whenever `buildSpineParams` is null, which is exactly the date route), so both
+// recommendation is ALWAYS a spine-route household today (no screen offers the solve with someone
+// still working; `SavedRecommendationStatusInput.exposure` in `savedRecommendation.ts`), so both
 // of these take `exposureForDraft`'s spine arm, where every read is exact.
 const EXPOSURE = exposureForDraft(DEV_SEEDS.retired)
 const NC_EXPOSURE = exposureForDraft(DEV_SEEDS.nc)

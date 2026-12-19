@@ -19,6 +19,6 @@ export const appModel = createMemoryModel({
     // layer reads `currentEpochDay()`), so the intake builder stays a deterministic function of the
     // draft + today, and the engine stays clock-free. `todayEpochDay` rides the ACA freshness clause
     // only; it is NOT in the run fingerprint, so a tick between build calls never spuriously invalidates.
-    buildSolveDispatch: (draft) => buildSolveRequest(draft, currentEpochDay()),
+    buildSolveDispatch: (draft, dateOutcome) => buildSolveRequest(draft, currentEpochDay(), dateOutcome),
   },
 })

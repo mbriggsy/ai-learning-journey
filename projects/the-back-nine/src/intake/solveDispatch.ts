@@ -8,10 +8,12 @@
  * `blocked{<the named reason>}`).
  *
  * EVERY FIELD FROM ITS CANONICAL PRODUCER (the fleet's ONE LAW):
- *   - `base`        ← `buildSpineParams` (the tax-aware all-retired params), with `paths` lifted to the
- *                     full-precision `solverMinBPaths` floor so the live solve runs the SEARCH and the
- *                     grade B-family at 16,000 paths (S5 deferred — no interactive down-sampling; a
- *                     below-floor base would yield a calm "couldn't grade it");
+ *   - `base`        ← `buildSpineParams` (the tax-aware all-retired params), or, with someone still
+ *                     working, the date search's own candidate at the year work stops as entered
+ *                     (`planAtStop`), with `paths` lifted to the full-precision `solverMinBPaths` floor
+ *                     so the live solve runs the SEARCH and the grade B-family at 16,000 paths (S5
+ *                     deferred — no interactive down-sampling; a below-floor base would yield a calm
+ *                     "couldn't grade it");
  *   - `candidates`  ← `enumerateSolveCandidates` (the shipped enumerator over the source-bound anchor
  *                     context — year 0's committed-income skeleton + every conversion-window year's own
  *                     committed frame, each rail judged in its year's frame — `solver/solveAnchor.ts`);
@@ -33,16 +35,17 @@
  *                     survival-equivalent (`copyGuard.ts` `SURVIVAL_CLAIMS`). §S0.1 also pinned the
  *                     fallback knobs at 0, the strictest regime;
  *   - `todayEpochDay` ← INJECTED by the ui composition layer (`appModel` reads `currentEpochDay()`), so
- *                     this builder stays a deterministic function of `(draft, todayEpochDay)` and the
- *                     engine stays clock-free.
+ *                     this builder stays a deterministic function of its arguments and the engine
+ *                     stays clock-free.
  *
  * THE TYPED REFUSAL (which arm names which reason):
  *   - `'spine-unready'` — the goal is unset (defensive; the store's `dispatchSolve` reads `chosenGoal`
  *     FIRST for the precise `goal-unset` gap, so the live pick never reaches here goal-unset), the
  *     seed has not been minted (the recommend-second gate requires a committed spine beat, which
- *     mints it), or `buildSpineParams` is null (a missing fact / the date route — v1 supports the
- *     all-retired route; the working-route recommend-second base is the crowned candidate, a
- *     follow-up increment). The strategy read FOLLOWS the main answer — its note says so, and it
+ *     mints it), the plan builder is null (a missing fact), or someone still works and there is no
+ *     stop year to read: no final date answer was handed over, or a track was dated with no band
+ *     (`stopYearsOf`). No date in the window is NOT a refusal: the stop is then the window's last year,
+ *     the one the rest of the app draws. The strategy read FOLLOWS the main answer — its note says so, and it
  *     must never claim an accounts problem on a facts-broken re-dispatch (the reachable arm: a
  *     committed rec goes `stale` on a fact-clearing edit, the stale card's re-open control survives,
  *     and the re-confirm lands here).
@@ -56,33 +59,50 @@
  * The oracle-cleared token is NOT this builder's concern — it is minted worker-side inside `runSolve`
  * (it is branded, it cannot cross the wire).
  */
-import type { ScenarioDraft, SolveBlockReason } from '@store/memoryModel'
+import type { DatesOutcome, ScenarioDraft, SolveBlockReason } from '@store/memoryModel'
 import type { SolveRequest } from '@engine/solver/solveEntry'
 import type { SolverRunRanking } from '@engine/validation/solverRunFingerprint'
 import { enumerateSolveCandidates } from '@engine/solver/solveAnchor'
+import { buildCandidateParams } from '@engine/dateSearch'
 import { solverAssumedHeirBracket, solverMinBPaths } from '@engine/constants'
-import { planAsEntered } from '@shared/model'
-import { buildSpineParams } from './intakeMap'
+import { planAsEntered, type SimulationParams } from '@shared/model'
+import { buildDateInput, buildSpineParams, isDateRoute } from './intakeMap'
+import { stopYearsOf } from './stopYears'
+
+/**
+ * A working household's plan at the year work stops, or null with no stop year to read. The ENTERED year, never the
+ * headline's: that one follows the spending style, and the solver ranks the plan as entered, so choosing a style must
+ * move neither the run nor its fingerprint. Two stops: this is the first one, and the candidate adds the later itself.
+ */
+function planAtStop(draft: ScenarioDraft, dateOutcome: DatesOutcome | undefined): SimulationParams | null {
+  const input = buildDateInput(draft)
+  if (input === null || dateOutcome === undefined) return null
+  const years = stopYearsOf(dateOutcome)
+  return years.kind === 'band-missing' ? null : buildCandidateParams(input, years.entered.offsetYears, solverMinBPaths.value)
+}
 
 /**
  * Build the live solve request from a completed draft + the injected today (epoch-day), or the
- * TYPED refusal naming which precondition failed (see the module header). Deterministic in its two
+ * TYPED refusal naming which precondition failed (see the module header). Deterministic in its
  * arguments — the ui layer injects the clock, so the fingerprint (which excludes `todayEpochDay`)
  * stays stable across ticks.
+ *
+ * `dateOutcome`: the FINAL date answer for this draft, read only with someone still working. Optional
+ * because an all-retired plan has none; left out for a working one, the request is refused.
  */
-export function buildSolveRequest(draft: ScenarioDraft, todayEpochDay: number): SolveRequest | SolveBlockReason {
+export function buildSolveRequest(draft: ScenarioDraft, todayEpochDay: number, dateOutcome?: DatesOutcome): SolveRequest | SolveBlockReason {
   const goal = draft.chosenGoal
   if (goal === undefined) return 'spine-unready' // the goal precedes the solve (defensive — the store gaps goal-unset first)
   const seedA = draft.seed
   if (seedA === undefined) return 'spine-unready' // the shared-draw CRN seed is minted by the spine beat first
 
-  const spine = buildSpineParams(draft)
-  if (spine === null) return 'spine-unready' // missing facts / date route (v1: the all-retired route)
+  const plan = isDateRoute(draft) ? planAtStop(draft, dateOutcome) : buildSpineParams(draft)
+  if (plan === null) return 'spine-unready' // a missing fact, or no stop year to read yet
 
   // Full precision (S5 deferred): the seed-A search AND the grade B-family run at `solverMinBPaths`. On the plan as
   // entered (map gap 9, KTD10, R10): the solver never ranks under a spending rule, and every fingerprint is built from
   // this base, so choosing a style never marks a saved recommendation out of date. With no rule it is the same object.
-  const base = { ...planAsEntered(spine), paths: solverMinBPaths.value }
+  const base = { ...planAsEntered(plan), paths: solverMinBPaths.value }
 
   // `draft.rothConversion` rides along so the injected user baseline is the household's WHOLE current
   // strategy — their withdrawal order AND their standing conversion. Passing only the order (through

@@ -25,7 +25,8 @@
 import { describe, expect, it } from 'vitest'
 import { buildSolveRequest } from '@intake/solveDispatch'
 import { buildSpineParams, buildDateInput, missingRequiredFacts, spineMedicarePriced } from '@intake/intakeMap'
-import { createMemoryModel, type ParamsBuilders, type ScenarioDraft } from '@store/memoryModel'
+import { buildCandidateParams } from '@engine/dateSearch'
+import { createMemoryModel, type DatesOutcome, type ParamsBuilders, type ScenarioDraft } from '@store/memoryModel'
 import type { EngineClient } from '@store/engineClient'
 import type { SolveWire } from '@engine/engineWire'
 import { engineApi } from '@engine/engineProtocol'
@@ -61,10 +62,6 @@ describe('buildSolveRequest — the typed-refusal convention', () => {
     const { seed: _s, ...noSeed } = withGoalSeed('fl', 'leave-more')
     void _s
     expect(buildSolveRequest(noSeed as ScenarioDraft, TODAY)).toBe('spine-unready')
-  })
-
-  it('spine-unready on the DATE route — buildSpineParams is null (v1 supports the all-retired route)', () => {
-    expect(buildSolveRequest(withGoalSeed('date', 'leave-more'), TODAY)).toBe('spine-unready')
   })
 
   it('builds a well-formed request from a retired draft; every field from its canonical producer', () => {
@@ -207,6 +204,43 @@ describe('buildSolveRequest — the built healthcare-priced predicate the all-in
       expect(spineMedicarePriced(draft), id).toBe(req.base.overlay?.healthcareEnabled === true)
     }
     expect(built, 'the identity ran over real requests').toBeGreaterThanOrEqual(3)
+  })
+})
+
+/**
+ * With someone still working the request is the plan at the year work stops, AS ENTERED. The date answers are built by
+ * hand, so each year below is typed here and never read back from the function under test; the runs are checked against
+ * the date search's own candidate at that year.
+ */
+describe('buildSolveRequest — someone still working', () => {
+  const working = withGoalSeed('date', 'pay-less-tax')
+  type Track = DatesOutcome['lifestyle']
+  const at = (offsetYears: number) => ({ kind: 'confirmed-date', offsetYears, nonMonotoneOffsets: [], curve: [] }) as unknown as Track
+  const NONE: Track = { kind: 'no-date-in-window', nonMonotoneOffsets: [], curve: [] }
+  const dates = (over: Record<string, unknown>): DatesOutcome =>
+    ({ kind: 'dates', tier: 'final', windowTopYears: 10, seed: 1, floor: NONE, lifestyle: NONE, ...over }) as unknown as DatesOutcome
+  const candidateAt = (y: number) => buildCandidateParams(buildDateInput(working)!, y, solverMinBPaths.value)
+  const baseOn = (outcome: DatesOutcome) => {
+    const req = buildSolveRequest(working, TODAY, outcome)
+    if (typeof req === 'string') throw new Error(`refused: ${req}`)
+    return req.base
+  }
+
+  it('runs on the date search’s own candidate at the entered date, and never at the year the spending style gives', () => {
+    const dated = { floor: at(2), lifestyle: at(5), band: { offsetYears: 5, track: 'lifestyle' } }
+    expect(baseOn(dates(dated))).toEqual(candidateAt(5))
+    expect(baseOn(dates({ ...dated, rule: { kind: 'read', style: 'guardrails', track: at(3), facts: [] } }))).toEqual(candidateAt(5))
+    expect(candidateAt(5), '[test setup] the year moves the run').not.toEqual(candidateAt(3))
+  })
+
+  it('only the essentials have a date: that year. No date at all: the window’s last year, never a refusal', () => {
+    expect(baseOn(dates({ floor: at(4), band: { offsetYears: 4, track: 'floor' } }))).toEqual(candidateAt(4))
+    expect(baseOn(dates({}))).toEqual(candidateAt(10))
+  })
+
+  it('refuses with no stop year to read: no date answer yet, or a date with no band', () => {
+    expect(buildSolveRequest(working, TODAY)).toBe('spine-unready')
+    expect(buildSolveRequest(working, TODAY, dates({ lifestyle: at(5) }))).toBe('spine-unready')
   })
 })
 

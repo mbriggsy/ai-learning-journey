@@ -153,7 +153,7 @@ The viz suppression off leave-more stays correct, because all-in is still lower-
 - `nearTieInversion`.
 - `devSeeds` and its plants, which follow the bump.
 - the savedRecommendation store and mint.
-- `solveDispatch` `tieTolerance` (`solveDispatch.ts:119`).
+- `solveDispatch` `tieTolerance` (`solveDispatch.ts:139`).
 - `taxAware.lifetimeTaxPaidReal` meaning (`stateTaxDisclosure.ts:212` reads it as income tax).
 
 ## 3. Ordered steps, red first
@@ -432,7 +432,7 @@ Today's objective crowns $100k. All-in crowns $84k, by about $28k.
 
 ## 10. NEGATIVEs
 
-- ⚑ Never change `tieTolerance` (`solveDispatch.ts:119`) or the `select.test.ts:573-598` arms.
+- ⚑ Never change `tieTolerance` (`solveDispatch.ts:139`) or the `select.test.ts:573-598` arms.
 - ⚑ Never redefine `lifetimeTaxMeanReal`, `taxAware.lifetimeTaxPaidReal` or `totalTaxPaidReal`.
 - ⚑ Never add a Distribution, wire, accumulator or persisted field, or touch the accrual math.
 - ⚑ Never compute all-in as a sum of means.

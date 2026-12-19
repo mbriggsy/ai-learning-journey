@@ -405,6 +405,21 @@ const ROWS: readonly Row[] = [
     },
   },
   {
+    run: 'the solve with someone still working, at the year the plan as entered stops, its fingerprint too',
+    carries: false,
+    requests: async () => {
+      const answer = dated(WORKING_BUDGET, 5)
+      if (answer.kind !== 'date' || answer.outcome.kind !== 'dates') throw new Error('[test setup] a date answer')
+      const styled = buildSolveRequest({ ...WORKING_BUDGET, chosenGoal: 'leave-more', seed: SEED }, TODAY, answer.outcome)
+      const plain = buildSolveRequest({ ...DEV_SEEDS.dip, chosenGoal: 'leave-more', seed: SEED }, TODAY, answer.outcome)
+      if (typeof styled === 'string' || typeof plain === 'string') throw new Error(`[test setup] the dip seed builds a solve request: ${String(styled)}`)
+      expect(JSON.stringify(styled), 'nothing of the style').not.toMatch(/spendingRule|spendingStyle|guardrails|floor-and-ceiling|holdFigure|heldMedical/i)
+      const fingerprint = (r: typeof plain) => solverRunFingerprint(r.base, r.candidates, r.ranking, { seedA: r.seedA, tieTolerance: r.tieTolerance })
+      expect(fingerprint(styled), 'the fingerprint is the unstyled plan’s').toBe(fingerprint(plain))
+      return [styled.base]
+    },
+  },
+  {
     run: 'Stress Test’s copies (one stress and combined, both routes)',
     carries: false,
     requests: async () =>

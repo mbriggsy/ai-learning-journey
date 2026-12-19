@@ -324,14 +324,18 @@ export type ModelAnswer =
  *   - `no-pretax`     — NOT ENOUGH pre-tax savings for a strategy to rank (no tax overlay at all,
  *                       or no anchored conversion candidate — which includes an entered-but-small
  *                       pre-tax pool below every rail; the honest bucket precondition);
- *   - `spine-unready` — the draft cannot build the spine base right now (a missing fact, the date
- *                       route, an unminted seed) — the strategy read follows the main answer. */
+ *   - `spine-unready` — the draft cannot build the run's base right now (a missing fact, an unminted
+ *                       seed, or, with someone still working, no final date for these inputs to read a
+ *                       stop year from) — the strategy read follows the main answer. */
 export type SolveBlockReason = 'no-pretax' | 'spine-unready'
 
 /** The precondition the solve was NOT dispatched on (§S5 (3)) — each a structured flag the U16
  *  surface routes (goal-unset ⇒ present the GoalPicker; no-pretax / spine-unready ⇒ their own calm
  *  named-reason notes). Never a fabricated recommendation on an unmet precondition (burned/062). */
 export type SolvePreconditionGap = 'goal-unset' | SolveBlockReason
+
+/** A date answer that found dates to read (or said there are none): the only arm a stop year can come from. */
+export type DatesOutcome = Extract<DateSearchOutcome, { readonly kind: 'dates' }>
 
 export type SolveAnswer =
   | { readonly kind: 'idle' } // no solve invited yet (the second beat not opened)
@@ -344,13 +348,16 @@ export type SolveAnswer =
   // wait's CHARACTER is deferred (profile.ts), so no copy rides here. `fingerprint` is WHAT IT IS
   // SOLVING ON — the edit-time kill in `update()` diffs a fresh fingerprint against it (the same
   // one home the committed arm uses; never a closure-side mirror, the §S1 forked-seam trap).
-  | { readonly kind: 'pending'; readonly label: 'solving'; readonly fingerprint: SolverRunFingerprint }
+  // `dateOutcome`, here and on the committed arm: with someone still working, the final date answer the
+  // run's stop year was read from, so a screen names the year this solve used and never the newest
+  // date's. ABSENT exactly when everyone is retired: such a run has no stop year.
+  | { readonly kind: 'pending'; readonly label: 'solving'; readonly fingerprint: SolverRunFingerprint; readonly dateOutcome?: DatesOutcome }
   // A solve committed — the reconstructed payload (recommended / refused / withheld /
   // token-withheld / mint-failed / unwitnessable; each its own structured flag via `payload.kind`). `fingerprint`
   // is the solver-run identity it was solved on (§S1) — the committed arm carries WHAT IT SOLVED
   // ON, so a later draft edit diffs a freshly-built fingerprint against it (source-bound to
   // solverRunFingerprint, never a bespoke mirror).
-  | { readonly kind: 'committed'; readonly payload: SolvePayload; readonly fingerprint: SolverRunFingerprint }
+  | { readonly kind: 'committed'; readonly payload: SolvePayload; readonly fingerprint: SolverRunFingerprint; readonly dateOutcome?: DatesOutcome }
   // §S1 INVALIDATION: a draft mutation changed a ranking-affecting input since this rec was found,
   // so the committed rec no longer describes the current household. Demoted to this structured
   // state — NEVER a stale rec rendered as current, and NEVER an auto-re-solve (re-solving is
@@ -391,7 +398,29 @@ export interface MemoryModelSnapshot {
    *  flag. A fact about the store, not about one answer: its default, false, can never recreate the
    *  shown-answer-names-new-inputs defect in a test that plants an answer. */
   readonly refiguring: boolean
+  /** With someone still working: the last FINAL date answer this plan had, held while an edit's new one is
+   *  worked out. Read it through {@link dateStandingOf}. Optional because its absence is the closed reading
+   *  (no final date yet), so a snapshot that forgets it withholds and never claims a date. */
+  readonly heldDate?: DatesOutcome
   readonly runningInWorker: boolean
+}
+
+/** Where a working household's date stands:
+ *   - `none`    — this plan has no final date to read: the first is still being worked out, or the search
+ *                 refused its inputs;
+ *   - `held`    — it had one, and the answer on screen is not a final one for the newest inputs;
+ *   - `settled` — the answer on screen is the final one, and nothing newer is in flight. */
+export type DateStanding = 'none' | 'held' | 'settled'
+
+/**
+ * The one reader of "is the date settled". A new solve needs `settled`: its stop year comes from the date. A saved
+ * strategy needs only that it is not `none`: it is judged at the held stop until the next final date (working it out
+ * again on every spending-style change must not hide it). The tier is read as well as `refiguring`, which is false
+ * while a provisional date sharpens into its own final. Everyone retired reads `none`: such a plan has no date.
+ */
+export function dateStandingOf(s: Pick<MemoryModelSnapshot, 'answer' | 'refiguring' | 'heldDate'>): DateStanding {
+  if (s.heldDate === undefined) return 'none'
+  return s.answer.kind === 'date' && s.answer.tier === 'final' && !s.refiguring ? 'settled' : 'held'
 }
 
 // ---------------------------------------------------------------------------
@@ -417,8 +446,11 @@ export interface ParamsBuilders {
    *  dispatches a solve (the U16 builder plugs in here; the P2/P3 surfaces don't carry it). The
    *  chosen-goal precondition is checked BEFORE this (memoryModel reads `draft.chosenGoal` directly
    *  for a precise `goal-unset` gap). The oracle-cleared token is NOT the builder's concern — it is
-   *  minted worker-side inside `runSolve` (it cannot cross the wire). */
-  readonly buildSolveDispatch?: (draft: ScenarioDraft) => SolveRequest | SolveBlockReason
+   *  minted worker-side inside `runSolve` (it cannot cross the wire).
+   *  `dateOutcome`: the final date answer a working household's stop year is read from. The store hands
+   *  the whole answer over because it may not import intake, which owns that read; undefined = no final
+   *  date to read, and the builder refuses a working household then. */
+  readonly buildSolveDispatch?: (draft: ScenarioDraft, dateOutcome?: DatesOutcome) => SolveRequest | SolveBlockReason
 }
 
 export interface MemoryModelDeps {
@@ -590,6 +622,25 @@ export function createMemoryModel(deps: MemoryModelDeps): MemoryModel {
   // (`recompute`'s builder-null branch says why).
   let everResolved = false
 
+  // The last FINAL date answer, the one a working household's solve reads its stop year from. Kept apart from `answer`,
+  // which every edit's provisional date replaces: a provisional stop can differ from the final one, and judging a pick
+  // at it would mark a good pick out of date and then take it back. `seed` is the plan's own (opening another plan
+  // replaces the draft in this same store, and one plan's stop year says nothing about the other's).
+  let settledDate: { readonly outcome: DatesOutcome; readonly inputKey: string; readonly seed: number | undefined } | null = null
+
+  /** This plan's held final date: judges a solve already made, while a new date may be in the works. Undefined with
+   *  none held, or with everyone retired. */
+  const heldDate = (): DatesOutcome | undefined =>
+    settledDate !== null && settledDate.seed === draft.seed && draft.people.some((p) => p.workStatus === 'working') ? settledDate.outcome : undefined
+
+  /** The held date only where it was figured on the draft's inputs as they stand now: what a NEW solve may run on. */
+  const currentDate = (): DatesOutcome | undefined => {
+    const held = heldDate()
+    if (held === undefined) return undefined
+    const input = deps.builders.buildDateInput(draft)
+    return input !== null && runKey('date', input) === settledDate!.inputKey ? held : undefined
+  }
+
   const listeners = new Set<() => void>()
   let snapshot: MemoryModelSnapshot = {
     draft,
@@ -601,12 +652,14 @@ export function createMemoryModel(deps: MemoryModelDeps): MemoryModel {
   }
 
   const notify = () => {
+    const held = heldDate()
     snapshot = {
       draft,
       answer,
       solve: solveAnswer,
       spend: spendAnswer,
       refiguring,
+      ...(held !== undefined ? { heldDate: held } : {}),
       runningInWorker: deps.client.runningInWorker,
     }
     for (const l of listeners) l()
@@ -678,6 +731,12 @@ export function createMemoryModel(deps: MemoryModelDeps): MemoryModel {
     // The flag re-derives INSIDE the commit, before its single notify (KTD4, the burned/017 rule): no listener sees the
     // new answer beside the old flag.
     refreshRefiguring()
+    // A final date can move the stop year with no edit behind it, so the solve is judged again here, before the single
+    // notify: no listener sees the old pick beside a date it was not solved at.
+    if (next.kind === 'date' && next.tier === 'final') {
+      settledDate = next.outcome.kind === 'dates' ? { outcome: next.outcome, inputKey: next.inputKey, seed: next.outcome.seed } : null
+      rejudgeSolve()
+    }
     notify()
   }
 
@@ -746,11 +805,12 @@ export function createMemoryModel(deps: MemoryModelDeps): MemoryModel {
   // The CURRENT draft's solve fingerprint, or null when the draft can no longer build a solve
   // request (a defaulted bucket / a removed required fact — itself an invalidation). Built through
   // the SAME injected builder dispatchSolve uses, so the fresh identity is never a bespoke
-  // re-derivation of the run.
+  // re-derivation of the run. With someone still working it is judged at the HELD stop year, so a
+  // pick stands while an edit's new date is worked out; the final date judges it again (`commit`).
   const currentDraftFingerprint = (): SolverRunFingerprint | null => {
     const build = deps.builders.buildSolveDispatch
     if (build === undefined) return null
-    const request = build(draft)
+    const request = build(draft, heldDate())
     return typeof request === 'string' ? null : fingerprintOf(request)
   }
 
@@ -774,6 +834,40 @@ export function createMemoryModel(deps: MemoryModelDeps): MemoryModel {
     if (!fingerprintMoved(solveAnswer.fingerprint)) return false
     solveAnswer = STALE_SOLVE
     return true
+  }
+
+  // The blocked BUILDER-REFUSAL states are SELF-HEALING (the steer-seed increment; insight-100 —
+  // both steer notes PROMISE "once fixed, this can run", and a promise without its mechanism is
+  // the F2 class): an edit, or a final date landing, re-derives the gap through the SAME injected
+  // builder, on the date a dispatch would use now. A now-buildable draft demotes blocked → idle (the
+  // invite door RETURNS structurally — never a dead note over a fixed household); a different refusal
+  // re-lands so the note tells the CURRENT truth (a facts-fix on a no-pretax household moves
+  // spine-unready → no-pretax, never a stale story). goal-unset stays (its steer is the invite door
+  // itself, and the goal is not a builder input). Direct mutation like invalidateStaleSolve — epochs
+  // untouched (the blocked commit already out-epochs any stale in-flight; a NEW dispatch mints
+  // higher); the caller owns the notify. NEVER an auto-re-solve.
+  const healBlockedSolve = (): void => {
+    if (solveAnswer.kind !== 'blocked' || solveAnswer.gap === 'goal-unset') return
+    const build = deps.builders.buildSolveDispatch
+    if (build === undefined) return
+    // Mirror dispatchSolve's own precedence: a cleared goal is the goal-unset gap (the invite
+    // + picker steer — invitable), never a builder reason for a question the builder doesn't own.
+    const fresh: SolveRequest | SolvePreconditionGap =
+      draft.chosenGoal === undefined ? 'goal-unset' : build(draft, currentDate())
+    if (typeof fresh !== 'string') solveAnswer = { kind: 'idle' }
+    else if (fresh !== solveAnswer.gap) solveAnswer = { kind: 'blocked', gap: fresh, label: fresh }
+  }
+
+  /** The solve judged again because the held date moved, not the draft; the caller owns the notify. A pending run
+   *  solving at a stop that has since moved goes stale by its epoch alone, which holds its late result. No engine reset
+   *  here: that would also reject every what-if run in flight, for a run nobody edited. The old run finishes unread. */
+  const rejudgeSolve = (): void => {
+    if (solveAnswer.kind === 'pending' && fingerprintMoved(solveAnswer.fingerprint)) {
+      solveCommittedEpoch = ++solveDispatchedEpoch
+      solveAnswer = STALE_SOLVE
+    }
+    invalidateStaleSolve()
+    healBlockedSolve()
   }
 
   return {
@@ -820,26 +914,7 @@ export function createMemoryModel(deps: MemoryModelDeps): MemoryModel {
       // recommendation to `stale` — never a stale rec rendered as current, and NEVER an auto-re-solve
       // (re-solving is invited, not stormed). A no-op for every non-committed solve state.
       invalidateStaleSolve()
-      // The blocked BUILDER-REFUSAL states are SELF-HEALING (the steer-seed increment; insight-100 —
-      // both steer notes PROMISE "once fixed, this can run", and a promise without its mechanism is
-      // the F2 class): an edit re-derives the gap through the SAME injected builder. A now-buildable
-      // draft demotes blocked → idle (the invite door RETURNS structurally — never a dead note over
-      // a fixed household); a different refusal re-lands so the note tells the CURRENT truth (a
-      // facts-fix on a no-pretax household moves spine-unready → no-pretax, never a stale story).
-      // goal-unset stays (its steer is the invite door itself, and the goal is not a builder input).
-      // Direct mutation like invalidateStaleSolve — epochs untouched (the blocked commit already
-      // out-epochs any stale in-flight; a NEW dispatch mints higher). NEVER an auto-re-solve.
-      if (solveAnswer.kind === 'blocked' && solveAnswer.gap !== 'goal-unset') {
-        const build = deps.builders.buildSolveDispatch
-        if (build !== undefined) {
-          // Mirror dispatchSolve's own precedence: a cleared goal is the goal-unset gap (the invite
-          // + picker steer — invitable), never a builder reason for a question the builder doesn't own.
-          const fresh: SolveRequest | SolvePreconditionGap =
-            draft.chosenGoal === undefined ? 'goal-unset' : build(draft)
-          if (typeof fresh !== 'string') solveAnswer = { kind: 'idle' }
-          else if (fresh !== solveAnswer.gap) solveAnswer = { kind: 'blocked', gap: fresh, label: fresh }
-        }
-      }
+      healBlockedSolve()
       notify()
     },
 
@@ -904,6 +979,12 @@ export function createMemoryModel(deps: MemoryModelDeps): MemoryModel {
         if (anyWorking && differentInFlight) void deps.client.engine.setLatestEpoch(epoch).catch(() => {})
         answer = { ...answer, draft: builtFrom }
         refreshRefiguring()
+        // The shown answer is this draft's from here on, so its held date is too: another plan opened with the very
+        // same inputs brings its own seed, and no run is coming to hold a date for it.
+        if (settledDate !== null && settledDate.inputKey === key && settledDate.seed !== draft.seed) {
+          settledDate = { ...settledDate, seed: draft.seed }
+          rejudgeSolve()
+        }
         notify()
         return true
       }
@@ -1022,7 +1103,10 @@ export function createMemoryModel(deps: MemoryModelDeps): MemoryModel {
       // precondition failed (`no-pretax` / `spine-unready`) instead of the old one-size null. An
       // unbuildable draft is a silent measurement, the calm-but-wrong shape — refuse with the TRUE
       // reason, never solve on it and never mis-name the gap.
-      const request = build(draft)
+      // With someone still working, the date it stops at must be final AND figured on these very inputs; a held date
+      // an edit has moved past is withheld, and the builder refuses without one.
+      const dateOutcome = currentDate()
+      const request = build(draft, dateOutcome)
       if (typeof request === 'string') {
         // Epoch-gated for the same reason as goal-unset above: mint + commit so a stale in-flight
         // resolve is discarded rather than rendered over this blocked state.
@@ -1053,7 +1137,8 @@ export function createMemoryModel(deps: MemoryModelDeps): MemoryModel {
       // runs beside it. Either way an in-flight spend solve yields to it (council wf_faa1af2d-052) —
       // the clause falls back to figure-less rather than delay the second beat.
       cancelSpend()
-      solveAnswer = { kind: 'pending', label: 'solving', fingerprint: dispatchedFingerprint }
+      const solvedAt = dateOutcome !== undefined ? { dateOutcome } : {}
+      solveAnswer = { kind: 'pending', label: 'solving', fingerprint: dispatchedFingerprint, ...solvedAt }
       notify()
       try {
         const wire = await deps.client.engine.runSolve(request)
@@ -1085,7 +1170,7 @@ export function createMemoryModel(deps: MemoryModelDeps): MemoryModel {
             epoch,
             fingerprintMoved(dispatchedFingerprint)
               ? STALE_SOLVE
-              : { kind: 'committed', payload: view.payload, fingerprint: dispatchedFingerprint },
+              : { kind: 'committed', payload: view.payload, fingerprint: dispatchedFingerprint, ...solvedAt },
           )
         } else {
           commitSolve(epoch, { kind: 'compute-error', reason: view.reason })

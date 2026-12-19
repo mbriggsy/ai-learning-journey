@@ -74,7 +74,7 @@ Nothing here changes the save file or the engine's year-by-year math.
 | U7 | How long Find takes on his laptop, then one fresh reader. | |
 
 **Built so far (2026-12-19, nothing on screen yet):** U1 (`27e52e712`), U2 (`e2b4699af`), the poverty-line premium
-(`cc42b5282`), and U3, the rule. The units are landing as nine commits; the order and every settled call are in the record folder
+(`cc42b5282`), and U3, the rule (`d53bd39a0`). The units are landing as nine commits; the order and every settled call are in the record folder
 `b9-137-step7/maps/build-order.md`.
 
 **Size:** seven units, like step 5. Step 5 was guessed at 3 to 6 days and took about four and a half hours of session time. At double

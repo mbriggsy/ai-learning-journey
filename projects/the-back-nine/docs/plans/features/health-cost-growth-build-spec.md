@@ -19,7 +19,11 @@ Done: item 4 (the Social Security statement), `2f192d2b7`.
 - After 2036: glide toward the Trustees' health-sector rate (+1.9% by 2050). One table, sourced.
 - THE LAW'S OTHER HALF: the household's required share rises by premium growth over income growth (26 USC 36B(b)(3)(A)(ii)). Grow it with the
   benchmark or the discount comes out too generous. Premiums outgrow GDP per person by 0.9% a year, 2027 to 2034 (CMS tables, derived).
-  Still to settle: the income measure the IRS uses now.
+  **Settled 2026-12-19: the income measure is GDP per person.** Rev. Proc. 2014-37 §4.02 names it, and Rev. Proc. 2026-26 §2 keeps that method,
+  changing only the premium measure (since 2026, HHS's, which counts individual-market premiums). Check: 9.5% x HHS's 2027 premium growth since
+  2013 ($8,919 / $4,715) over GDP per person's (CMS Table 1, $93,752 / $53,279) gives 10.21%, against the printed 10.22%; personal income gives 10.05%.
+  Going forward (CMS Tables 1 and 17, 2026 to 2034) premiums outgrow GDP per person by 0.94% a year, so the top share reaches about 11.0% in 2035.
+  The second, larger adjustment (36B(b)(3)(A)(ii)(II)) stays off while the failsafe holds; the IRS says it holds for 2027.
 - Hook: the engine owns the ratio, intake multiplies it into the two yearly arrays (the map's D1). Fix `healthSheetChrome.ts:806`, which reads
   today's quote for a later year.
 - Size: 1 day.

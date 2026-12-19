@@ -64,6 +64,8 @@ The sit-down adds to it. Its order, sizes and sources: [health-cost-growth-build
 - ✅ *Out-of-pocket medical costs and Medicare's drug-plan and supplement premiums never grow…* (done 2026-12-19)
 - *Tax brackets and the standard deduction keep their full 2026 value after inflation…*
 - ✅ *The Social Security statement's default figure assumes continued earnings…* (done 2026-12-19)
+- ✅ His sit-down, note 7: setup keeps every entry, Next never stops him, and the app has one permanent address (done 2026-12-19; it was U24's first step, pulled forward from step 9)
+- His sit-down, notes 1 to 6: the Social Security age, and the account build (several funds, stocks, cash, names, dividends)
 
 ## After version 1
 

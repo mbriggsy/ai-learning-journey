@@ -340,6 +340,20 @@ export type SolvePreconditionGap = 'goal-unset' | SolveBlockReason
 /** A date answer that found dates to read (or said there are none): the only arm a stop year can come from. */
 export type DatesOutcome = Extract<DateSearchOutcome, { readonly kind: 'dates' }>
 
+/** A finished solve's pick, as the solver names it: its withdrawal order and its Roth plan. */
+export type SolvedPick = Pick<Extract<SolvePayload, { readonly kind: 'recommended' }>['winner'], 'policy' | 'conversion' | 'drawdownOrder'>
+
+/**
+ * The dates run once more with the pick on the plan (someone still working): would taking it move the year work stops?
+ * `planKey` is the inputs of the plan's own final date it is to be compared with. Read it through {@link winnerDatesOf},
+ * which drops a check the plan's answer has since moved past.
+ */
+export type WinnerDates = { readonly planKey: string } & (
+  | { readonly state: 'checking' }
+  | { readonly state: 'checked'; readonly outcome: DatesOutcome }
+  | { readonly state: 'failed' }
+)
+
 export type SolveAnswer =
   | { readonly kind: 'idle' } // no solve invited yet (the second beat not opened)
   // A precondition blocked the dispatch — the solve was NEVER sent (no Tier-1-only tie-break
@@ -360,7 +374,7 @@ export type SolveAnswer =
   // is the solver-run identity it was solved on (§S1) — the committed arm carries WHAT IT SOLVED
   // ON, so a later draft edit diffs a freshly-built fingerprint against it (source-bound to
   // solverRunFingerprint, never a bespoke mirror).
-  | { readonly kind: 'committed'; readonly payload: SolvePayload; readonly fingerprint: SolverRunFingerprint; readonly dateOutcome?: DatesOutcome }
+  | { readonly kind: 'committed'; readonly payload: SolvePayload; readonly fingerprint: SolverRunFingerprint; readonly dateOutcome?: DatesOutcome; readonly winnerDates?: WinnerDates }
   // §S1 INVALIDATION: a draft mutation changed a ranking-affecting input since this rec was found,
   // so the committed rec no longer describes the current household. Demoted to this structured
   // state — NEVER a stale rec rendered as current, and NEVER an auto-re-solve (re-solving is
@@ -426,6 +440,13 @@ export function dateStandingOf(s: Pick<MemoryModelSnapshot, 'answer' | 'refiguri
   return s.answer.kind === 'date' && s.answer.tier === 'final' && !s.refiguring ? 'settled' : 'held'
 }
 
+/** The pick's own dates, only where they stand beside the answer on screen. Undefined reads "not checked", never "your
+ *  date stays": no check was sent (no worker to run it in), or the one held was for another answer. */
+export function winnerDatesOf(s: Pick<MemoryModelSnapshot, 'answer' | 'refiguring' | 'heldDate' | 'solve'>): WinnerDates | undefined {
+  if (dateStandingOf(s) !== 'settled' || s.answer.kind !== 'date' || s.solve.kind !== 'committed') return undefined
+  return s.solve.winnerDates?.planKey === s.answer.inputKey ? s.solve.winnerDates : undefined
+}
+
 // ---------------------------------------------------------------------------
 // The params-builder seam — intakeMap's exports (slice (e)) plug in here; tests
 // drive the orchestration mechanics through fakes. A builder returns null
@@ -454,6 +475,9 @@ export interface ParamsBuilders {
    *  the whole answer over because it may not import intake, which owns that read; undefined = no final
    *  date to read, and the builder refuses a working household then. */
   readonly buildSolveDispatch?: (draft: ScenarioDraft, dateOutcome?: DatesOutcome) => SolveRequest | SolveBlockReason
+  /** The date search on the draft as Apply would leave it with this pick, for {@link WinnerDates}. OPTIONAL: a model wired
+   *  without it never checks. Null = the draft with the pick on it can build no date search, so the check has failed. */
+  readonly buildWinnerDateInput?: (draft: ScenarioDraft, pick: SolvedPick) => DateSearchInput | null
 }
 
 export interface MemoryModelDeps {
@@ -701,6 +725,69 @@ export function createMemoryModel(deps: MemoryModelDeps): MemoryModel {
     newestSettled = settled
   }
 
+  /**
+   * Hold a check of the pick's own dates where one is owed: a finished pick beside this plan's settled final date, and no
+   * check held for that date yet. Mutates `solveAnswer`; returns the run to send, if one is needed. A pick that IS the
+   * plan today has the plan's own dates and needs none.
+   *
+   * It runs on the store's CURRENT epoch, never a new one: a new one sent to the worker would cancel the plan's own date
+   * run. The next real recompute raises the worker's epoch past it, and that is what stops it.
+   */
+  const holdWinnerDates = (): (() => Promise<void>) | undefined => {
+    const build = deps.builders.buildWinnerDateInput
+    // On the main thread half a minute of work would freeze the page, so there is no check there.
+    if (build === undefined || !deps.client.runningInWorker) return undefined
+    if (solveAnswer.kind !== 'committed' || solveAnswer.payload.kind !== 'recommended') return undefined
+    // An edit not yet sent to the engine leaves the old date on screen looking settled: `currentDate` sees past it.
+    const planDates = currentDate()
+    if (planDates === undefined || answer.kind !== 'date' || answer.tier !== 'final' || refiguring) return undefined
+    const planKey = answer.inputKey
+    if (solveAnswer.winnerDates?.planKey === planKey) return undefined
+    const input = build(draft, solveAnswer.payload.winner)
+    if (input === null) {
+      solveAnswer = { ...solveAnswer, winnerDates: { planKey, state: 'failed' } }
+      return undefined
+    }
+    if (runKey('date', input) === planKey) {
+      solveAnswer = { ...solveAnswer, winnerDates: { planKey, state: 'checked', outcome: planDates } }
+      return undefined
+    }
+    const held: WinnerDates = { planKey, state: 'checking' }
+    solveAnswer = { ...solveAnswer, winnerDates: held }
+    const seed = planDates.seed
+    const epoch = dispatchedEpoch
+    return async () => {
+      let landed: WinnerDates | null
+      try {
+        const res = dateSearchFromWire(await deps.client.engine.runDateSearch(input, seed, 'final', epoch))
+        if (res.ok && res.outcome.kind === 'cancelled') landed = null
+        else landed = res.ok && res.outcome.kind === 'dates' ? { planKey, state: 'checked', outcome: res.outcome } : { planKey, state: 'failed' }
+      } catch (e) {
+        landed = isEngineReset(e) ? null : { planKey, state: 'failed' }
+      }
+      // Only the check still held may land: a pick gone out of date, or a check for a newer answer, has replaced it.
+      if (solveAnswer.kind !== 'committed' || solveAnswer.winnerDates !== held) return
+      if (landed !== null) {
+        solveAnswer = { ...solveAnswer, winnerDates: landed }
+        notify()
+        return
+      }
+      // Stopped before it finished: forget it, and ask again if the plan's date still stands. If it does not, its next
+      // final date asks.
+      const { winnerDates: _stopped, ...unchecked } = solveAnswer
+      solveAnswer = unchecked
+      notifyAndCheck()
+    }
+  }
+
+  /** The notify of every place a pick can come to stand beside a settled date. The check is held before the screens hear,
+   *  so none shows the pick unchecked for a frame, and sent after, behind whatever runs they ask for. */
+  const notifyAndCheck = (): void => {
+    const send = holdWinnerDates()
+    notify()
+    void send?.()
+  }
+
   /** A run that returns HELD (a cancelled sweep, an engine reset) commits nothing; when it was the
    *  newest dispatch, nothing is in flight for the household's latest inputs any more, so the flag
    *  clears (KTD4). Notifies only when the flag moved. */
@@ -740,7 +827,7 @@ export function createMemoryModel(deps: MemoryModelDeps): MemoryModel {
       settledDate = next.outcome.kind === 'dates' ? { outcome: next.outcome, inputKey: next.inputKey, seed: next.outcome.seed } : null
       rejudgeSolve()
     }
-    notify()
+    notifyAndCheck()
   }
 
   /** Cancel an in-flight spend solve (worker-side, between probes). The spend solve always runs on the
@@ -792,7 +879,7 @@ export function createMemoryModel(deps: MemoryModelDeps): MemoryModel {
     if (!shouldCommitSolve(epoch, solveCommittedEpoch)) return
     solveCommittedEpoch = epoch
     solveAnswer = next
-    notify()
+    notifyAndCheck()
   }
 
   // U16 §S1 — the solve-run fingerprint of a dispatched request (its whole ranking-affecting input
@@ -988,7 +1075,7 @@ export function createMemoryModel(deps: MemoryModelDeps): MemoryModel {
           settledDate = { ...settledDate, seed: draft.seed }
           rejudgeSolve()
         }
-        notify()
+        notifyAndCheck()
         return true
       }
 

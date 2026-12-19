@@ -54,6 +54,29 @@ export function stopYearsOf(outcome: Extract<DateSearchOutcome, { kind: 'dates' 
   return { kind: 'years', entered, headline: entered.track === 'floor' ? entered : WINDOW_TOP }
 }
 
+/** One date on the plan as it stands and with the pick on it, in years from the plan's first; null = no date in the window. */
+export interface DatePair {
+  readonly plan: number | null
+  readonly pick: number | null
+}
+
+/** The year the household reads ({@link stopYearsOf}'s headline), and the two tracks it is read from. */
+export type DatePairs = Readonly<Record<'headline' | 'full' | 'essentials', DatePair>>
+
+/** Every date of a plan beside the same date with the recommended strategy on it. A pair moved where its two differ; the
+ *  headline can stand still while the essentials' date moves, so a page that says "no date moves" reads all three. */
+export function datePairsOf(plan: Extract<DateSearchOutcome, { kind: 'dates' }>, pick: Extract<DateSearchOutcome, { kind: 'dates' }>): DatePairs {
+  const headline = (o: typeof plan): number | null => {
+    const years = stopYearsOf(o)
+    return years.kind === 'years' && years.headline.found ? years.headline.offsetYears : null
+  }
+  return {
+    headline: { plan: headline(plan), pick: headline(pick) },
+    full: { plan: datedOffset(plan.lifestyle), pick: datedOffset(pick.lifestyle) },
+    essentials: { plan: datedOffset(plan.floor), pick: datedOffset(pick.floor) },
+  }
+}
+
 /** Why the entered year stands apart from the answer the household reads: one word for each thing a page can say of it. */
 export type EnteredStopKind =
   /** The full budget's date as entered; with the style the date is another year, or there is none. */

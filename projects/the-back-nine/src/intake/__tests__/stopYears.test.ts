@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { enteredStopOf, stopYearsOf, type EnteredStop, type StopYear } from '../stopYears'
+import { datePairsOf, enteredStopOf, stopYearsOf, type EnteredStop, type StopYear } from '../stopYears'
 import type { DateBand, DateRuleOutcome, DateSearchOutcome, DateTrackOutcome } from '@shared/model'
 
 /**
@@ -110,5 +110,24 @@ describe('enteredStopOf: what a page drawn at the entered year says of it', () =
   ]
   it.each(rows)('%s', (_state, o, want) => {
     expect(enteredStopOf(o)).toEqual(want)
+  })
+})
+
+describe('datePairsOf: the plan’s dates beside the same dates with the pick on it', () => {
+  it('reads all three dates on both sides, and null where a side has none', () => {
+    expect(datePairsOf(outcome(date(2), date(6)), outcome(date(3), date(6)))).toEqual({
+      headline: { plan: 6, pick: 6 }, // the year read stands still while the essentials’ date moves
+      full: { plan: 6, pick: 6 },
+      essentials: { plan: 2, pick: 3 },
+    })
+    expect(datePairsOf(outcome(none, none), outcome(date(9), none))).toEqual({
+      headline: { plan: null, pick: 9 },
+      full: { plan: null, pick: null },
+      essentials: { plan: null, pick: 9 },
+    })
+  })
+
+  it('the headline is the spending style’s year where there is one', () => {
+    expect(datePairsOf(outcome(date(2), date(6), read(date(4))), outcome(date(2), date(6), read(date(5)))).headline).toEqual({ plan: 4, pick: 5 })
   })
 })

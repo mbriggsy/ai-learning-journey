@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import {
   createMemoryModel,
   dateStandingOf,
+  winnerDatesOf,
   type DatesOutcome,
   type MemoryModel,
   type ModelAnswer,
@@ -1485,6 +1486,164 @@ describe('memoryModel — the solve follows the date a working household stops a
     expect(standing()).toBe('settled')
     model.update(retiredDraft)
     expect(standing()).toBe('none')
+  })
+})
+
+// ---------------------------------------------------------------------------
+// The winner's dates (the working couple's plan, commit 5): once a pick stands beside the plan's settled final date, the
+// dates run once more with the pick on the plan. The builder is a fake that marks the input, so a check is told from the
+// plan's own runs by that mark; what the real builder writes is pinned in solveDispatch.test.ts.
+// ---------------------------------------------------------------------------
+
+describe('memoryModel — the dates run once more with the pick on the plan', () => {
+  const PLAN_SEED = 7
+  const dates = (offsetYears: number, tier: DateSearchTier = 'final'): DatesOutcome =>
+    ({ kind: 'dates', tier, seed: PLAN_SEED, windowTopYears: 10, band: { offsetYears, track: 'lifestyle' } }) as unknown as DatesOutcome
+  const wire = (outcome: DatesOutcome): DateSearchWire => ({ kind: 'date-search', outcome })
+  const arm = { id: 'x', policy: 'bracket-fill', conversion: null, terminalValuesReal: new Float64Array([1]), depletionYears: new Float64Array([-1]), survivalFraction: 1, headlineStatisticB: 0, survivalB: 1 }
+  const picked = { kind: 'recommended', goal: 'leave-more', winner: arm, noActionBaseline: arm } as unknown as SolveWire
+  const tick = () => new Promise<void>((resolve) => setTimeout(resolve, 0))
+
+  function pickModel(opts?: { readonly samePlan?: boolean; readonly unbuildable?: boolean; readonly runningInWorker?: boolean }) {
+    const fake = fakeClient({ runningInWorker: opts?.runningInWorker ?? true })
+    const planInput = (d: ScenarioDraft) => ({ fake: true, spend: d.annualSpendingReal ?? null }) as unknown as DateSearchInput
+    const builders: ParamsBuilders = {
+      buildSpineParams: () => null,
+      buildDateInput: planInput,
+      buildSolveDispatch: (_d, held) => (held === undefined ? 'spine-unready' : realRequest({ tieTolerance: held.band!.offsetYears })),
+      buildWinnerDateInput: (d, pick) =>
+        opts?.unbuildable ? null : opts?.samePlan ? planInput(d) : ({ ...planInput(d), pick: pick.policy } as unknown as DateSearchInput),
+    }
+    const model = createMemoryModel({ client: fake.client, builders, mintSeed: () => PLAN_SEED })
+    model.update((d) => withGoal(workingDraft(d)))
+    const land = async (offsetYears: number, tier: DateSearchTier = 'final'): Promise<void> => {
+      const run = model.recompute(tier)
+      fake.datePending.at(-1)!(wire(dates(offsetYears, tier)))
+      await run
+    }
+    const solve = async (answer: SolveWire = picked): Promise<void> => {
+      const run = model.dispatchSolve()
+      fake.solvePending.at(-1)!(answer)
+      await run
+    }
+    const checks = () => fake.calls.filter((c) => c.method === 'runDateSearch' && (c.args[0] as { pick?: string }).pick !== undefined)
+    return { ...fake, model, land, solve, checks, held: () => winnerDatesOf(model.getSnapshot()) }
+  }
+
+  it('one final-tier check on the plan’s own seed and the epoch already in use, and its answer lands beside the pick', async () => {
+    const m = pickModel()
+    await m.land(5)
+    const cancels = cancelsOf(m.calls).length
+    const planEpoch = sweepsOf(m.calls)[0]!.args[3]
+    await m.solve()
+    expect(m.held()).toMatchObject({ state: 'checking' })
+    expect(m.checks().map((c) => c.args.slice(1))).toEqual([[PLAN_SEED, 'final', planEpoch]])
+    expect(cancelsOf(m.calls).length, 'a new epoch would cancel the plan’s own run').toBe(cancels)
+    m.datePending.at(-1)!(wire(dates(6)))
+    await tick()
+    expect(m.held()).toMatchObject({ state: 'checked', outcome: dates(6) })
+    expect(m.model.getSnapshot().answer, 'the plan’s own answer never moves').toMatchObject({ kind: 'date', outcome: dates(5) })
+    expect(m.checks()).toHaveLength(1)
+  })
+
+  it('no screen hears of the pick before its check is held', async () => {
+    const m = pickModel()
+    await m.land(5)
+    const frames: (string | undefined)[] = []
+    m.model.subscribe(() => {
+      if (m.model.getSnapshot().solve.kind === 'committed') frames.push(m.held()?.state)
+    })
+    await m.solve()
+    expect(frames).toEqual(['checking'])
+  })
+
+  it('no run where the pick is the plan itself: it has the plan’s dates', async () => {
+    const m = pickModel({ samePlan: true })
+    await m.land(5)
+    await m.solve()
+    expect(m.held()).toMatchObject({ state: 'checked', outcome: dates(5) })
+    expect(sweepsOf(m.calls)).toHaveLength(1)
+  })
+
+  it('nothing is checked without a pick, or on the main thread, where it would freeze the page', async () => {
+    const refused = pickModel()
+    await refused.land(5)
+    await refused.solve(refusedWire)
+    const mainThread = pickModel({ runningInWorker: false })
+    await mainThread.land(5)
+    await mainThread.solve()
+    for (const m of [refused, mainThread]) {
+      expect(m.model.getSnapshot().solve.kind).toBe('committed')
+      expect([m.held(), m.checks().length]).toEqual([undefined, 0])
+    }
+  })
+
+  it('a check that cannot run or is refused reads failed, and the pick stays', async () => {
+    const unbuildable = pickModel({ unbuildable: true })
+    await unbuildable.land(5)
+    await unbuildable.solve()
+    const refused = pickModel()
+    await refused.land(5)
+    await refused.solve()
+    refused.datePending.at(-1)!(inputFailureWire('x'))
+    await tick()
+    for (const m of [unbuildable, refused]) {
+      expect(m.held()).toMatchObject({ state: 'failed' })
+      expect(m.model.getSnapshot().solve).toMatchObject({ kind: 'committed', payload: { kind: 'recommended' } })
+    }
+  })
+
+  it('an edit that keeps the pick: the old check is not read while the new date is worked out, then one runs beside the new answer', async () => {
+    const m = pickModel()
+    await m.land(5)
+    await m.solve()
+    const stopped = m.datePending.at(-1)!
+    m.model.update(spend(111)) // moves the dates alone, as a spending style does
+    const final = m.model.recompute('final')
+    expect(m.held()).toBeUndefined()
+    stopped(cancelledWire)
+    await tick()
+    expect(m.checks(), 'no new check while the date is being worked out').toHaveLength(1)
+    m.datePending.at(-1)!(wire(dates(5)))
+    await final
+    expect(m.held()).toMatchObject({ state: 'checking' })
+    expect(m.checks()).toHaveLength(2)
+  })
+
+  it('an edit not yet sent to the engine starts no check, though the old date still looks settled', async () => {
+    const m = pickModel()
+    await m.land(5)
+    const run = m.model.dispatchSolve()
+    m.model.update(spend(111))
+    m.solvePending.at(-1)!(picked)
+    await run
+    expect(m.model.getSnapshot().solve.kind).toBe('committed')
+    expect(m.checks()).toHaveLength(0)
+  })
+
+  it('a check stopped while the plan’s date still stands is sent again; an engine reset is a stop too', async () => {
+    const m = pickModel()
+    await m.land(5)
+    await m.solve()
+    m.datePending.at(-1)!(cancelledWire)
+    await tick()
+    expect([m.held()?.state, m.checks().length]).toEqual(['checking', 2])
+    m.client.reset()
+    await tick()
+    expect([m.held()?.state, m.checks().length]).toEqual(['checking', 3])
+  })
+
+  it('a check whose pick went out of date lands nowhere', async () => {
+    const m = pickModel()
+    await m.land(5)
+    await m.solve()
+    const late = m.datePending.at(-1)!
+    m.model.update(spend(111))
+    await m.land(3)
+    expect(m.model.getSnapshot().solve).toEqual({ kind: 'stale', label: 'inputs-changed' })
+    late(wire(dates(6)))
+    await tick()
+    expect(m.model.getSnapshot().solve).toEqual({ kind: 'stale', label: 'inputs-changed' })
   })
 })
 

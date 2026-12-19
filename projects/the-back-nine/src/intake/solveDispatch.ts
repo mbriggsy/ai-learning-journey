@@ -65,15 +65,16 @@
  * The oracle-cleared token is NOT this builder's concern — it is minted worker-side inside `runSolve`
  * (it is branded, it cannot cross the wire).
  */
-import type { DatesOutcome, ScenarioDraft, SolveBlockReason } from '@store/memoryModel'
+import type { DatesOutcome, ScenarioDraft, SolveBlockReason, SolvedPick } from '@store/memoryModel'
 import type { SolveRequest } from '@engine/solver/solveEntry'
 import type { SolverRunRanking } from '@engine/validation/solverRunFingerprint'
 import { enumerateSolveCandidates, workingWindowsFor } from '@engine/solver/solveAnchor'
-import { buildCandidateParams } from '@engine/dateSearch'
+import { buildCandidateParams, type DateSearchInput } from '@engine/dateSearch'
 import { solverAssumedHeirBracket, solverMinBPaths, workingTieTolerance } from '@engine/constants'
 import { planAsEntered, type SimulationParams } from '@shared/model'
 import { buildDateInput, buildSpineParams, isDateRoute } from './intakeMap'
 import { stopYearsOf } from './stopYears'
+import { withDrawdownPolicy, withRothConversion } from './whatIf'
 
 /** The plan the solver ranks on and, with someone still working, the sim year of the first stop. */
 interface PlanToSolve {
@@ -162,4 +163,13 @@ export function buildSolveRequest(draft: ScenarioDraft, todayEpochDay: number, d
     tieTolerance: isDateRoute(draft) ? workingTieTolerance(base.paths) : 0,
     todayEpochDay,
   }
+}
+
+/**
+ * The date search on the draft as Apply would leave it with this pick: its order and its Roth plan, through the writers
+ * Apply's own levers use. The draft keeps its spending style, which the search for the pick leaves out: the year the
+ * household reads is the style's, so a check without it would miss a move in that year.
+ */
+export function buildWinnerDateInput(draft: ScenarioDraft, pick: SolvedPick): DateSearchInput | null {
+  return buildDateInput(withRothConversion(withDrawdownPolicy(draft, pick.policy, pick.drawdownOrder), pick.conversion ?? undefined))
 }

@@ -23,17 +23,20 @@
  * full 16k-path live solve is CI-tractable; the derivation under test is untouched.
  */
 import { describe, expect, it } from 'vitest'
-import { buildSolveRequest } from '@intake/solveDispatch'
+import { buildSolveRequest, buildWinnerDateInput } from '@intake/solveDispatch'
+import { applyBundle } from '@intake/whatIf'
 import { buildSpineParams, buildDateInput, missingRequiredFacts, spineMedicarePriced } from '@intake/intakeMap'
 import { buildCandidateParams } from '@engine/dateSearch'
-import { createMemoryModel, type DatesOutcome, type ParamsBuilders, type ScenarioDraft } from '@store/memoryModel'
+import { createMemoryModel, type DatesOutcome, type ParamsBuilders, type ScenarioDraft, type SolvedPick } from '@store/memoryModel'
 import type { EngineClient } from '@store/engineClient'
 import type { SolveWire } from '@engine/engineWire'
 import { engineApi } from '@engine/engineProtocol'
 import { solverRunFingerprint } from '@engine/validation/solverRunFingerprint'
 import { solverAssumedHeirBracket, solverMinBPaths, acaEnhancedSubsidyStatus } from '@engine/constants'
 import { epochDayFromIsoDate } from '@engine/validation/oracleToken'
+import type { SavedRecommendationV3 } from '@shared/model'
 import { DEV_SEEDS, doctorRecordHolds, resolveDevSeed } from '../devSeeds'
+import { recommendationBundle } from '../workbench/railChrome'
 import { scenarioFromDraft } from '../scenarioFromDraft'
 
 // Within the ACA freshness window so a clean household MINTS (the solveEntry.test convention).
@@ -261,6 +264,29 @@ describe('buildSolveRequest — someone still working', () => {
   it('refuses with no stop year to read: no date answer yet, or a date with no band', () => {
     expect(buildSolveRequest(working, TODAY)).toBe('spine-unready')
     expect(buildSolveRequest(working, TODAY, dates({ lifestyle: at(5) }))).toBe('spine-unready')
+  })
+})
+
+/** The check of the pick's dates must run what Apply would write, or the year it promises is another plan's. */
+describe('buildWinnerDateInput — the dates with the pick on the plan', () => {
+  const picks: readonly SolvedPick[] = [
+    { policy: 'bracket-fill', conversion: { annualAmountReal: 80_000, startYearOffset: 6, years: 5 } },
+    { policy: 'pre-tax-first', conversion: null },
+    { policy: 'custom', conversion: null, drawdownOrder: ['roth', 'taxable', 'pretax'] },
+  ]
+  it('is the date search of the draft Apply leaves, a spending style and a Roth plan of its own included', () => {
+    for (const id of ['date', 'dateguardrails', 'dip'] as const) {
+      const draft: ScenarioDraft = DEV_SEEDS[id]
+      for (const pick of picks) {
+        const rothConversion = pick.conversion === null ? { kind: 'none' } : { kind: 'plan', plan: pick.conversion }
+        const record = { action: { policy: pick.policy, rothConversion, ...(pick.drawdownOrder !== undefined ? { drawdownOrder: pick.drawdownOrder } : {}) } } as unknown as SavedRecommendationV3
+        const applied = applyBundle(draft, recommendationBundle(record)!, 2026)
+        if (!applied.ok) throw new Error(`[test setup] ${id}: ${JSON.stringify(applied.refusal)}`)
+        const input = buildWinnerDateInput(draft, pick)
+        expect(input, `${id} ${pick.policy}`).toEqual(buildDateInput(applied.draft))
+        expect(input, '[non-vacuity] the pick moves the run').not.toEqual(buildDateInput(draft))
+      }
+    }
   })
 })
 

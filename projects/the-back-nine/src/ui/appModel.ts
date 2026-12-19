@@ -7,7 +7,7 @@
 import { createMemoryModel } from '@store/memoryModel'
 import { engineClient } from '@store/engineClient'
 import { buildDateInput, buildSpineParams } from '@intake/intakeMap'
-import { buildSolveRequest } from '@intake/solveDispatch'
+import { buildSolveRequest, buildWinnerDateInput } from '@intake/solveDispatch'
 import { currentEpochDay } from './scenarioFromDraft'
 
 export const appModel = createMemoryModel({
@@ -20,5 +20,6 @@ export const appModel = createMemoryModel({
     // draft + today, and the engine stays clock-free. `todayEpochDay` rides the ACA freshness clause
     // only; it is NOT in the run fingerprint, so a tick between build calls never spuriously invalidates.
     buildSolveDispatch: (draft, dateOutcome) => buildSolveRequest(draft, currentEpochDay(), dateOutcome),
+    buildWinnerDateInput,
   },
 })

@@ -8,4 +8,5 @@ drop an entry once its insight is written. Each
 line keeps the facts `/distill` needs and cites its own shas, workflow ids or register entries. A line marked *Correct*
 or *Extend* amends that insight instead of adding a new one.
 
-None owed now.
+- **A guard that keeps a figure off the page is checked by what it hides** (b9-147, `4b8e450ed`; *Extend* insight 103 or 174). The finer count printed only where it matched its ring's own rounding exactly. It read as careful. Over 8,158 real pairs it silenced 320, and 34 of those were among the 48 widest gaps at equal counts (64 against 54 under "Both read 6 of 10."). Every one was a single point of rounding. Count what a guard silences, and sort that list by harm, before calling it safe.
+- **Two helpers' figures for one page disagreed, and the page itself settled it** (b9-147; *Extend* insight 163 or 214). The builder's run gave 88 against 85, the reader's 88 both times, and the pilot repeated each to Briggsy in turn. One printed line in the browser check gave 88 and 85. Where a test already stands on the page, have it print the figure.

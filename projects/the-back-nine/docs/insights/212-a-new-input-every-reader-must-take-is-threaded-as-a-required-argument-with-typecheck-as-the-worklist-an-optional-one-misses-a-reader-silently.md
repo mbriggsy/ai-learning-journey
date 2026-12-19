@@ -21,6 +21,10 @@ The day before, U5 (higher taxes, `4d3c361a`) had threaded its factor as an OPTI
 review leftovers…* (g)). No plan reaches it today, and typecheck could not flag it: leaving an optional argument out
 compiles.
 
+> **Out of date (corrected 2026-12-19):** the ledger takes the tax factor since `95d45f726` (2026-12-10). The current
+> hand-off lives in `src/engine/workingYearLedger.ts`, its `prepareWorkingYearFloor` call. The factor is still optional
+> at its three producers, so the lesson stands.
+
 ## Root Cause
 
 An optional argument that defaults to the neutral value (0, or a factor of 1) is silent at every caller that leaves it

@@ -1,7 +1,7 @@
 ---
 title: "The withdrawal strategy for a working couple (the finish plan's step 7)"
 doc-type: plan
-status: designed, waiting on Briggsy's go (2026-12-18)
+status: building (Briggsy's go, 2026-12-18)
 created: 2026-12-18
 ---
 
@@ -46,9 +46,9 @@ Three answers came out of it:
   the dates run once more to check the winner.
 - **Odds and tax pull apart only slightly.** Ranking on odds alone gives up real money for almost nothing (next section).
 
-## The rule for "best" (his call)
+## The rule for "best" (ruled by Briggsy, 2026-12-18)
 
-Today's rule, for retired couples, never trades any odds for money. For a working couple the recommendation is: **take the
+Today's rule, for retired couples, never trades any odds for money. For a working couple: **take the
 cheapest plan whose odds are within a quarter of a point of the best.** That is at most 1 future in 400.
 
 - Against the odds-only rule on the same plans, it saved between $1,000 and $102,000 in taxes and premiums on five couples, and
@@ -57,8 +57,7 @@ cheapest plan whose odds are within a quarter of a point of the best.** That is 
 - Every pick still had better odds than the plan as entered.
 - Past half a point it turns bad: on the $3.3M couple the cheapest plan within a point saved $249,000 in tax and left less.
 
-The page prints both counts and never says a cheaper plan is just as safe. If he says no, the odds-only rule stands and the page
-shows what the cheaper plan would have saved.
+The page prints both counts and never says a cheaper plan is just as safe.
 
 ## The build, in order
 

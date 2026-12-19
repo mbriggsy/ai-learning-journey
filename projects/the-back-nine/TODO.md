@@ -7,7 +7,7 @@
 > **How a session starts:** read this file, then send one helper to read the code for the next step (the global `CLAUDE.md`, *Session
 > Protocol*). Open only the lines its map names.
 
-▶ **START HERE (2026-12-18):** the work is [the finish plan](docs/plans/finish-plan.md), nine steps to version 1, in order. Steps 1, 2, 5 and 6 are done. **ON THE CLOCK:** the weekly `engine:identity` with the test-count retype, due Mon 12-21 (the *Dated* row). **Next: step 7, the withdrawal strategy for a working couple.** Its design is written ([its plan](docs/plans/features/working-strategy-build-spec.md)) and waits on Briggsy for two things: his go, and his answer on the rule for “best” (may the app give up at most a quarter of a point of odds, 1 future in 400, for lower taxes and premiums; recommended yes). On his go, build U1 to U7 in order. **Step 3, his sit-down, waits on his 30 minutes** and comes first the moment he has them: he sets up his real plan on a copy of the app and saves nothing. Check there that no year draws from a retirement account before 59½, and whether the one who stops first holds the investment income (the landmine below). His figures never go in the repo. Step 4 can’t start before January 1. End every session by telling him which step we’re on and what’s left.
+▶ **START HERE (2026-12-18):** the work is [the finish plan](docs/plans/finish-plan.md), nine steps to version 1, in order. Steps 1, 2, 5 and 6 are done. **ON THE CLOCK:** the weekly `engine:identity` with the test-count retype, due Mon 12-21 (the *Dated* row). **Next: step 7, the withdrawal strategy for a working couple.** Its design is written ([its plan](docs/plans/features/working-strategy-build-spec.md)) and Briggsy said go on 2026-12-18, the rule for “best” included: the cheapest plan within a quarter of a point of the best odds (1 future in 400). Build U1 to U7 in order. **Step 3, his sit-down, waits on his 30 minutes** and comes first the moment he has them: he sets up his real plan on a copy of the app and saves nothing. Check there that no year draws from a retirement account before 59½, and whether the one who stops first holds the investment income (the landmine below). His figures never go in the repo. Step 4 can’t start before January 1. End every session by telling him which step we’re on and what’s left.
 
 **SESSION 2026-12-18 (b9-137: step 6 done, step 7 measured and designed):**
 
@@ -28,7 +28,7 @@
 - **The sit-down copy is never served from the tree.** `git archive` the newest commit’s `projects/the-back-nine` into a new folder outside the repo, then `pnpm install --offline --frozen-lockfile` there.
 - **A browser walk clicks a radio with `evaluate((el) => el.click())`:** the kit draws a dot over the real input.
 
-**Waiting on Briggsy:** his go on step 7’s design with his answer on the rule for “best”, and his 30 minutes (step 3).
+**Waiting on Briggsy:** his 30 minutes (step 3). Nothing else.
 
 ## Dated — these fire on a clock
 

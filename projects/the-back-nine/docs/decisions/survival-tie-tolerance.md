@@ -9,6 +9,11 @@ sources: [src/intake/solveDispatch.ts, src/engine/solver/select.ts, src/engine/s
 
 # The survival tie-tolerance
 
+⚑ **A household still working has its own rule since 2026-12-18 (Briggsy's ruling, D1 in [`product.md`](../product.md)):** the
+cheapest plan within a quarter of a point of the best odds. Measured on six working couples, it saved up to $102,000 in lifetime
+taxes and premiums over odds alone, and every pick kept better odds than the plan as entered
+([the step 7 plan](../plans/features/working-strategy-build-spec.md)). Everything below is the all-retired rule, unchanged.
+
 ## What this record decides
 
 The live solve ranks candidates lexicographically (R21, [`product.md`](../product.md)): Tier 1 is survival,

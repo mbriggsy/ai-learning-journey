@@ -40,7 +40,54 @@ import type { FilingStatus } from '@shared/model'
 // Ordinary-income tax (M3) — the bracket schedule + the deduction stack.
 // =========================================================================
 
-const chainedShares = new Map<number, number>()
+/** One calendar year's chained-indexed federal figures for one filing status, in that year's real dollars. */
+interface FederalYear {
+  /** {@link chainedIndexShare}'s figure. */
+  readonly share: number
+  readonly brackets: readonly OrdinaryBracket[]
+  /** The same schedule as flat numbers, the open top band's edge as Infinity: what {@link progressiveOrdinaryTax} walks. */
+  readonly tops: Float64Array
+  readonly rates: Float64Array
+  /** The long-term gain's two ceilings. */
+  readonly zeroRateUpTo: number
+  readonly fifteenRateUpTo: number
+}
+
+/** Each filing status's years, by place: `[calendarYear - TAX_YEAR]`, filled in order so no slot is ever empty. A plain
+ *  array and flat numbers because the gross-up reads them several times per pass, per year, per future: keyed maps and a
+ *  fresh lookup per figure made every simulated year a third slower (measured 2026-12-19). */
+const federalYears: { readonly [K in FilingStatus]: FederalYear[] } = { mfj: [], single: [] }
+
+/** Fills the years up to `calendarYear` and returns its own. A year before the table's reads the table's. */
+function buildFederalYear(filing: FilingStatus, calendarYear: number): FederalYear {
+  if (!Number.isInteger(calendarYear)) {
+    throw new Error(`[taxCore] calendarYear must be an integer calendar year (got ${calendarYear})`)
+  }
+  const years = federalYears[filing]
+  const table = filing === 'mfj' ? ordinaryBracketsMFJ.value : ordinaryBracketsSingle.value
+  const gains = capitalGainsBreakpointsFor(filing)
+  const keep = 1 - chainedIndexGap.value.realShrinkPerYear
+  const at = Math.max(0, calendarYear - TAX_YEAR)
+  while (years.length <= at) {
+    const share = years.length === 0 ? 1 : years[years.length - 1]!.share * keep
+    const brackets =
+      years.length === 0 ? table : Object.freeze(table.map((band) => Object.freeze({ rate: band.rate, upTo: band.upTo === null ? null : band.upTo * share })))
+    years.push({
+      share,
+      brackets,
+      tops: Float64Array.from(brackets, (band) => band.upTo ?? Number.POSITIVE_INFINITY),
+      rates: Float64Array.from(brackets, (band) => band.rate),
+      zeroRateUpTo: gains.zeroRateUpTo * share,
+      fifteenRateUpTo: gains.fifteenRateUpTo * share,
+    })
+  }
+  return years[at]!
+}
+
+/** `calendarYear`'s figures for a filing status. Anything that is not a year already worked out (a later year, an earlier
+ *  one, a NaN) misses the array and goes to {@link buildFederalYear}, which throws on a non-integer. */
+const federalYear = (filing: FilingStatus, calendarYear: number): FederalYear =>
+  federalYears[filing][calendarYear - TAX_YEAR] ?? buildFederalYear(filing, calendarYear)
 
 /** The share of its {@link TAX_YEAR} value, after inflation, that a federal figure indexed by the CHAINED price index keeps
  *  in `calendarYear`: 1 through the table's own year, then {@link chainedIndexGap} less each year. The law raises the
@@ -48,50 +95,30 @@ const chainedShares = new Map<number, number>()
  *  prices, so holding them flat in today's dollars was the rosy direction, growing with the horizon.
  *  It takes no `priceShift`: the gap is a ratio between two price indexes, and a higher-inflation stress moves both. */
 export function chainedIndexShare(calendarYear: number): number {
-  if (!Number.isInteger(calendarYear)) {
-    throw new Error(`[taxCore] calendarYear must be an integer calendar year (got ${calendarYear})`)
-  }
-  if (calendarYear <= TAX_YEAR) return 1
-  const cached = chainedShares.get(calendarYear)
-  if (cached !== undefined) return cached
-  const keep = 1 - chainedIndexGap.value.realShrinkPerYear
-  let share = 1
-  for (let y = TAX_YEAR + 1; y <= calendarYear; y++) share *= keep
-  chainedShares.set(calendarYear, share)
-  return share
+  return federalYear('mfj', calendarYear).share
 }
-
-const bracketTables = { mfj: new Map<number, readonly OrdinaryBracket[]>(), single: new Map<number, readonly OrdinaryBracket[]>() }
 
 /** The filing status's ordinary bracket schedule in `calendarYear`'s real dollars: the canonical table (never inlined) with
- *  each top at {@link chainedIndexShare}; the rates never move. One table per year is kept, since the gross-up asks per
- *  pass, per year, per path. Exported for the U11 MAGI-landscape module (the bracket-edge rail + the marginal-rate
- *  readout read the same schedule the tax math uses — single producer, burned/063). */
+ *  each top at {@link chainedIndexShare}; the rates never move. Exported for the U11 MAGI-landscape module (the
+ *  bracket-edge rail + the marginal-rate readout read the same schedule the tax math uses — single producer, burned/063). */
 export function bracketsFor(filing: FilingStatus, calendarYear: number): readonly OrdinaryBracket[] {
-  const table = filing === 'mfj' ? ordinaryBracketsMFJ.value : ordinaryBracketsSingle.value
-  const share = chainedIndexShare(calendarYear)
-  if (share === 1) return table
-  const byYear = bracketTables[filing === 'mfj' ? 'mfj' : 'single']
-  let scaled = byYear.get(calendarYear)
-  if (scaled === undefined) {
-    scaled = Object.freeze(table.map((band) => Object.freeze({ rate: band.rate, upTo: band.upTo === null ? null : band.upTo * share })))
-    byYear.set(calendarYear, scaled)
-  }
-  return scaled
+  return federalYear(filing, calendarYear).brackets
 }
 
-/** The layered progressive tax on `taxableIncome` over a filing status's bracket schedule.
+/** The layered progressive tax on `taxableIncome` over a year's bracket schedule.
  *  Each band taxes the income that falls into `(prevEdge, upTo]` at its marginal rate; the
- *  open top band (`upTo === null`) taxes everything above the last edge. */
-export function progressiveOrdinaryTax(taxableIncome: number, brackets: readonly OrdinaryBracket[]): number {
+ *  open top band (its edge Infinity) taxes everything above the last edge. */
+function progressiveOrdinaryTax(taxableIncome: number, year: FederalYear): number {
   if (taxableIncome <= 0) return 0
+  const { tops, rates } = year
   let tax = 0
   let prevEdge = 0
-  for (const band of brackets) {
-    const top = band.upTo === null ? taxableIncome : Math.min(taxableIncome, band.upTo)
-    if (top > prevEdge) tax += (top - prevEdge) * band.rate
-    if (band.upTo === null || taxableIncome <= band.upTo) break
-    prevEdge = band.upTo
+  for (let i = 0; i < tops.length; i++) {
+    const upTo = tops[i]!
+    const top = Math.min(taxableIncome, upTo)
+    if (top > prevEdge) tax += (top - prevEdge) * rates[i]!
+    if (taxableIncome <= upTo) break
+    prevEdge = upTo
   }
   return tax
 }
@@ -184,7 +211,7 @@ export function ordinaryIncomeTax(
   priceShift: PriceShift,
 ): number {
   const taxable = Math.max(0, ordinaryIncome - deductionStack(filing, count65, ordinaryIncome, calendarYear, priceShift))
-  return progressiveOrdinaryTax(taxable, bracketsFor(filing, calendarYear))
+  return progressiveOrdinaryTax(taxable, federalYear(filing, calendarYear))
 }
 
 // =========================================================================
@@ -293,10 +320,7 @@ export function capitalGainsTax(
   const gain = Math.max(0, gainSubjectToTax)
   if (gain <= 0) return 0
   const base = Math.max(0, ordinaryTaxableIncome)
-  const breakpoints = capitalGainsBreakpointsFor(filing)
-  const share = chainedIndexShare(calendarYear)
-  const zeroRateUpTo = breakpoints.zeroRateUpTo * share
-  const fifteenRateUpTo = breakpoints.fifteenRateUpTo * share
+  const { zeroRateUpTo, fifteenRateUpTo } = federalYear(filing, calendarYear)
   const top = base + gain
   // The gain dollars sitting in each preferential band (stacked above ordinary taxable income).
   const at15 = Math.max(0, Math.min(top, fifteenRateUpTo) - Math.max(base, zeroRateUpTo))
@@ -404,7 +428,7 @@ export function ordinaryPlusCapitalGainsTax(
   const ordinaryTaxable = Math.max(0, ordinaryIncome - deduction)
   const leftoverDeduction = Math.max(0, deduction - ordinaryIncome)
   const gainTaxable = Math.max(0, gain - leftoverDeduction)
-  const regular = progressiveOrdinaryTax(ordinaryTaxable, bracketsFor(filing, calendarYear)) + capitalGainsTax(gainTaxable, ordinaryTaxable, filing, calendarYear)
+  const regular = progressiveOrdinaryTax(ordinaryTaxable, federalYear(filing, calendarYear)) + capitalGainsTax(gainTaxable, ordinaryTaxable, filing, calendarYear)
   const surtax = netInvestmentIncomeTax(investmentIncome, magi, filing, calendarYear, priceShift)
   const tax = surtax > 0 ? regular + surtax : regular
   return rateFactor === undefined ? tax : tax * rateFactor

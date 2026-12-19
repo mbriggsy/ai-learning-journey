@@ -29,8 +29,9 @@ import { copy, slots } from '../src/ui/copy'
  *    at `a5f15bac`, run 47082426432).
  *  - `health` (2026-12-03): its first CI run (`a5f15bac`) ran past the shared 360 s on both tries. Its first CI
  *    `[rv-lockup]` reading, 332.1 s (`bb717433`, run 47111131980), came beside `surplus`'s 115 s, a ratio of 2.9; on
- *    the slowest runner seen (`surplus` 218.7 s) that scales to about 630 s, so 1,500 s stays about 2× the worst. */
-const COMMITTED_LOCKUP_MS: Readonly<Record<string, number>> = { surplus: 360_000, health: 1_500_000 }
+ *    the slowest runner seen (`surplus` 218.7 s) that scales to about 630 s, so 1,500 s stays about 2× the worst.
+ *  - `tablewidest` (2026-12-19, someone still working): 155.3 s alone on the 20-thread laptop, not yet read on CI. */
+const COMMITTED_LOCKUP_MS: Readonly<Record<string, number>> = { surplus: 360_000, health: 1_500_000, tablewidest: 1_500_000 }
 const lockupMs = (seed: string): number => {
   const ms = COMMITTED_LOCKUP_MS[seed]
   if (ms === undefined) throw new Error(`?seed=${seed} has no measured lockup budget: measure its [rv-lockup] on CI first`)
@@ -42,8 +43,8 @@ const ARMS = [
   { name: 'REAL', use: { viewport: REAL, deviceScaleFactor: REAL_DPR } },
 ] as const
 
-/** A seed (default `?seed=surplus`) to its Winner card under "Leave more behind". */
-async function gotoWinner(page: Page, seed = 'surplus'): Promise<void> {
+/** A seed (default `?seed=surplus`) to its Winner card under a goal (default "Leave more behind"). */
+async function gotoWinner(page: Page, seed = 'surplus', goal: string = copy.goalLeaveMoreLabel): Promise<void> {
   await gotoSeedFinal(page, seed)
   const modules = page.getByRole('navigation', { name: copy.shellModulesLabel })
   if (await modules.isVisible()) await modules.getByRole('link', { name: copy.shellModuleTax, exact: true }).click()
@@ -54,7 +55,7 @@ async function gotoWinner(page: Page, seed = 'surplus'): Promise<void> {
     await expect(menu).toHaveCount(0)
   }
   await expect(page.locator('main.result[data-shell-screen="tax-strategies"]'), 'Tax Strategies never showed').toBeAttached()
-  const radio = page.getByRole('radio', { name: new RegExp(copy.goalLeaveMoreLabel) })
+  const radio = page.getByRole('radio', { name: new RegExp(goal) })
   await radio.check()
   await expect(radio, 'the goal radio did not commit').toBeChecked()
   await page.getByRole('button', { name: copy.taxStratFind, exact: true }).click()
@@ -172,5 +173,30 @@ test.describe(`Recommendation chart text — the no-conversion hinge on ?seed=he
     console.log(`[rv-hinge] health: the Winner card's bottom at ${boxes.cardBottom.toFixed(1)} of ${REAL.height}`)
     expect(boxes.lineInCard, 'the hinge line inside its card').toBe(true)
     expect(boxes.cardBottom, 'the whole Winner card inside the first frame').toBeLessThanOrEqual(REAL.height)
+  })
+})
+
+/**
+ * SOMEONE STILL WORKING, at his window. `?seed=tablewidest` (the longest names, a 13-year Roth plan that starts when work
+ * stops, the three-line strategy sentence and the two-line hinge) is the fullest card a working couple reads. Its first
+ * look ran 89 px past the frame. The one browser run of the pooled search, and of the dates run again with its pick, on a
+ * working plan.
+ */
+test.describe(`Recommendation chart text — someone still working, ?seed=tablewidest (${REAL.width}×${REAL.height})`, () => {
+  test.use({ viewport: REAL, deviceScaleFactor: REAL_DPR, reducedMotion: 'reduce' })
+
+  test('the search runs at the year work stops; the whole card stays in the first frame, before and after its dates are checked', async ({ page }) => {
+    test.setTimeout(lockupMs('tablewidest') + 600_000)
+    await gotoWinner(page, 'tablewidest', copy.goalPayLessTaxLabel)
+    const card = page.locator('[data-winner]')
+    const bottom = async (): Promise<number> => card.evaluate((el) => el.getBoundingClientRect().bottom)
+    await expect(card.locator('[data-winner-hero]')).toContainText(/^~\$[\d,]+ less in tax and health premiums/)
+    expect(await bottom(), 'the whole Winner card inside the first frame').toBeLessThanOrEqual(REAL.height)
+    await expect(page.locator('[data-footnotes]'), 'the year the figures stop work in').toContainText(/Each strategy here has work stopping in 20\d\d/)
+    await expect(card.locator('[data-winner-grade]'), 'the pick’s own dates land').toContainText(/With this strategy, /, { timeout: 480_000 })
+    await settleLayout(page)
+    const after = await bottom()
+    console.log(`[rv-working] tablewidest: the Winner card's bottom at ${after.toFixed(1)} of ${REAL.height}`)
+    expect(after, 'and after its dates are checked').toBeLessThanOrEqual(REAL.height)
   })
 })

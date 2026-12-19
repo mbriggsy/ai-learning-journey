@@ -272,7 +272,6 @@ function RecBody({
   readonly onTry?: () => void
 }) {
   switch (view.kind) {
-    case 'working-route':
     case 'pending':
     case 'unavailable':
       return <p className="text-body text-stone-900">{view.words}</p>
@@ -306,6 +305,11 @@ function RecBody({
         <div className="flex flex-col items-start gap-3">
           <p className="text-body font-semibold text-stone-900">{view.strategy}</p>
           <p className="text-body text-stone-900">{view.hero}</p>
+          {view.stop !== undefined ? (
+            <p className="text-label text-stone-600" data-rec-stop="">
+              {view.stop}
+            </p>
+          ) : null}
           {view.grade !== undefined ? <p className="text-label text-stone-600">{view.grade}</p> : null}
           {view.status !== undefined ? <p className="text-label font-semibold text-stone-900">{view.status}</p> : null}
           {view.refused !== undefined ? (

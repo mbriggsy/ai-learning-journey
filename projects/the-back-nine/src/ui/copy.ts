@@ -3129,9 +3129,6 @@ export const copy = {
   probabilityNoChanges: 'No changes yet: this side reads your plan as it stands.',
   probabilityWaitingFinal: 'This side waits until your answer’s final reading lands.',
   probabilityLoading: 'Loading…',
-  // The working route's stopgaps say the build is missing, never a life event the household waits on (the U11 cold read,
-  // D22: "…once everyone has stopped working" read as their own future). The build is the register's *The working
-  // household's readings at its date…*.
   probabilitySurvivorEssentials: 'This count is on your essentials alone, like the odds above it.',
   probabilityBarLabel: 'Savings left when the second of you dies, in the middle future',
   /** The bars' one visible title over both halves where a side shown holds a spending style (measured ruling 5, b9-100,
@@ -3995,10 +3992,6 @@ export const copy = {
   // Council `wf_02dc59f7-de3` step 2: shown where a year of the chart sits at the limit. Flagged for Briggsy's read.
   calibrationMarketplaceFillNote: 'Your plan fills a year to the limit as if that year’s income were known to the dollar.',
   calibrationLinesLabel: 'Where this year’s income sits',
-  // The working route's stopgap (plan RC8): the solve runs on the all-retired route only (`solveDispatch.ts`), so a plan
-  // with working years ahead gets this line and no goal picker or Find button, and of the other tabs only Calibration
-  // (gap 6's U8: it reads the plan, not a solve). Snapshot's card reads it too.
-  taxStratWorkingRoute: 'B9 doesn’t yet work out a withdrawal and Roth strategy for a plan with someone still working; that build comes next.',
   taxStratTopTitle: 'Top strategies',
   taxStratAsk:
     'Pick a goal, and B9 compares withdrawal orders and Roth conversion plans to find the strategy that does the most for it.',
@@ -4031,6 +4024,10 @@ export const copy = {
   taxStratListCaption: 'The recommended strategy, the runner-up and your plan today, each with its average across futures.',
   taxStratListCaptionMiddle: 'The recommended strategy, the runner-up and your plan today, each with its figure in the middle future.',
   taxStratWaiting: 'This view fills in once the Strategies tab has found a strategy.',
+  /** With someone still working, a saved strategy is judged at the date the answer gives: until the first one lands. */
+  savedStrategyWaiting: 'Your saved strategy shows here once your plan’s answer is worked out.',
+  /** Comparison's income tax chart, where its years include ones with pay (`taxPaid` is what savings add on top of pay). */
+  taxStratTaxWorkingNote: 'In years with pay, this leaves out the income tax on that pay.',
   /** The same tabs on a plan that holds a saved strategy with none worked out in this visit: the saved record keeps no
    *  figures (no remembered dollars, `SavedRecommendationV3`), so the tabs wait for the Strategies tab to work it out again,
    *  and never say that no strategy has been found beside the saved one's card. */
@@ -5090,6 +5087,9 @@ const stoppingIn = (s: StopTimes): string => `${s.last === undefined ? 'work' : 
 /** "Sam will stop in 2033." */
 const lastStopSentence = (who: string, year: number): string => `${who} will stop in ${year}.`
 /** The last stop as the sentence that follows the first one's; nothing where they stop together. */
+/** A pick's own date, read with the plan's spending style: that year is not the one its figures stop work in, so the style
+ *  is named beside it. */
+const withThePick = (rule: string | null): string => (rule === null ? 'With this strategy' : `With this strategy and your ${rule}`)
 const thenLastStop = (s: StopTimes): string => (s.last === undefined ? '' : ` ${lastStopSentence(s.last.who, s.last.year)}`)
 /** The last stop inside the first one's clause (" and Sam in 2033"); nothing where they stop together. */
 const andLastStop = (s: StopTimes): string => (s.last === undefined ? '' : ` and ${s.last.mid} in ${s.last.year}`)
@@ -7878,7 +7878,7 @@ export const slots = {
    *  their PLAN CONTAINS, which is true whenever the arm can render at all. The sibling
    *  `leverRothAlreadyApplied` below records the same trap on the same field. */
   rothPlanTakenOut: (theirAmountFormatted: string): string =>
-    `None. Your plan has a ~$${theirAmountFormatted} a year conversion in it, and this one takes that back out.`,
+    `Your plan has a ~$${theirAmountFormatted} a year conversion in it, and this one takes that back out.`,
 
   /** The winning-plan card's second conversion line when BOTH plans convert and the schedules differ.
    *  `applyCandidate` strips the base's conversions before installing the candidate's, so the crowned
@@ -7983,11 +7983,11 @@ export const slots = {
   /** `rothPlanTakenOut`'s line twin: the crowned plan converts nothing and the household's plan fills to a line. Years as
    *  `rothPlanEchoLine`'s. */
   rothPlanTakenOutLine: (line: string, years: readonly number[] | null): string => {
-    if (years === null) return `None. Your plan converts as much as can fit under ${line} in each year that has that line, and this one takes that back out.`
+    if (years === null) return `Your plan converts as much as can fit under ${line} in each year that has that line, and this one takes that back out.`
     if (years.length === 0) {
-      return `None. Your plan is set to convert as much as can fit under ${line}, which converts nothing in any year of this plan, and this one takes that setting back out.`
+      return `Your plan is set to convert as much as can fit under ${line}, which converts nothing in any year of this plan, and this one takes that setting back out.`
     }
-    return `None. Your plan converts as much as can fit under ${line} ${lineYearsPhrase(years)}, and this one takes that back out.`
+    return `Your plan converts as much as can fit under ${line} ${lineYearsPhrase(years)}, and this one takes that back out.`
   },
 
   /** U17 §S6 — THE APPLIED CONVERSION'S OWN PASSED START, STATED RATHER THAN REFUSED.
@@ -8905,9 +8905,9 @@ export const slots = {
   savedPickRankedWithout: (rule: string): string => `B9 ranked this without ${rule}.`,
   /** Beside Apply, where Recommended's printed count with the household's style is lower than your plan's with it: a pick
    *  ranked first without the rule can read lower with it. `its` and `plan`: the two counts as their rings print them. */
-  pickDatesSame: (at: StopTimes): string => `With this strategy, ${at.last === undefined ? 'work still stops' : 'the first of you still stops work'} in ${at.year}.`,
-  pickDatesMoved: (pick: StopTimes, plan: StopTimes): string => `With this strategy, ${stopsIn(pick)}. In your plan today, ${stopsIn(plan)}.`,
-  pickDatesGained: (pick: StopTimes): string => `With this strategy, ${stopsIn(pick)}. Your plan today has no date in its window.`,
+  pickDatesSame: (at: StopTimes, rule: string | null = null): string => `${withThePick(rule)}, ${at.last === undefined ? 'work still stops' : 'the first of you still stops work'} in ${at.year}.`,
+  pickDatesMoved: (pick: StopTimes, plan: StopTimes, rule: string | null = null): string => `${withThePick(rule)}, ${stopsIn(pick)}. In your plan today, ${stopsIn(plan)}.`,
+  pickDatesGained: (pick: StopTimes, rule: string | null = null): string => `${withThePick(rule)}, ${stopsIn(pick)}. Your plan today has no date in its window.`,
   pickDatesLost: (plan: StopTimes): string => `With this strategy, your plan has no date in its window. In your plan today, ${stopsIn(plan)}.`,
   /** A date under the year the household reads, where that year stands still and this one does not. */
   pickDatesUnder: (which: 'full' | 'essentials', plan: number | null, pick: number | null): string => {

@@ -255,8 +255,8 @@ describe('the doors: each editable row opens its one home', () => {
     expect(leftOverValue(absent)).toMatch(waits)
   })
 
-  it('the heirs’ bracket: never on the date route (Tax Strategies ranks nothing there); unchosen, it says the figure is the tool’s starting one', () => {
-    expect(allRows({ ...SAVED, chosenGoal: 'leave-more' }).map((r) => r.seat)).not.toContain('heir-bracket')
+  it('the heirs’ bracket: on a plan with someone still working too; unchosen, it says the figure is the tool’s starting one', () => {
+    expect(allRows({ ...SAVED, chosenGoal: 'leave-more' }).map((r) => r.seat)).toContain('heir-bracket')
     expect(row({ ...LEAVE_MORE, heirBracket: undefined }, 'heir-bracket').lines).toEqual([
       copy.assumptionHeirBracketHelp,
       slots.taxStratHeirDefault(formatBracketPercent(DEFAULT_HEIR_BRACKET)),

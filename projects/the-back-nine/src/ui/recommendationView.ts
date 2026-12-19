@@ -297,9 +297,10 @@ export interface RecommendedView {
    *  display inversion and a delta that formats to $0): the compose reassurance stands alone, never a fabricated
    *  two-bar delta of ~$0 and never a winner-ahead bar the ranking would contradict. */
   readonly bars: RecommendationBars | undefined
-  /** With someone still working: the counts of futures behind the pick and the rule it was chosen by (D1), in reading order.
-   *  Absent with everyone retired. Their figures are the middle future's ({@link shownFigures}), never an average. */
-  readonly workingNotes?: readonly string[]
+  /** With someone still working: the counts of futures behind the pick (D1). Absent with everyone retired. The figures beside
+   *  them are the middle future's ({@link shownFigures}), never an average. `card` is one line, so the Winner card keeps its
+   *  one frame; `scope` is the rule the pick was chosen by and whose futures these are, for the page's footnotes. */
+  readonly workingNotes?: { readonly card: string; readonly scope: readonly string[] }
 }
 
 /** Each shown plan's figure for the goal, in today's dollars: the middle future's with someone still working, which is what
@@ -315,16 +316,16 @@ export function shownFigures(payload: SolveRecommendation): { readonly winner: n
 const futuresCount = (n: number): string => n.toLocaleString('en-US')
 
 /** What the quarter-point rule gave up, in counts of futures: the X of 10 rounds every pair it can produce to one number. */
-function workingNotesFor(payload: SolveRecommendation): readonly string[] | undefined {
+function workingNotesFor(payload: SolveRecommendation): RecommendedView['workingNotes'] {
   const t = payload.oddsTrade
   if (t === undefined) return undefined
   const worse = payload.goal === 'pay-less-tax' ? t.bestOdds.middleReal > t.pick.middleReal : t.bestOdds.middleReal < t.pick.middleReal
-  return [
-    slots.taxStratCounts(futuresCount(t.pick.lasting), futuresCount(t.today.lasting), futuresCount(t.futures)),
-    ...(t.bestOdds.id !== t.pick.id && t.bestOdds.lasting > t.pick.lasting ? [slots.taxStratHigherCount(futuresCount(t.bestOdds.lasting), payload.goal, worse)] : []),
-    copy.taxStratRule,
-    copy.taxStratCountsScope,
-  ]
+  const counts = slots.taxStratCounts(futuresCount(t.pick.lasting), futuresCount(t.today.lasting), futuresCount(t.futures))
+  const higher = t.bestOdds.id !== t.pick.id && t.bestOdds.lasting > t.pick.lasting
+  return {
+    card: higher ? `${counts} ${slots.taxStratHigherCount(futuresCount(t.bestOdds.lasting), payload.goal, worse)}` : counts,
+    scope: [copy.taxStratRule, copy.taxStratCountsScope],
+  }
 }
 
 /** The full recommend-second view — every SolveAnswer shape resolved to humane copy + structured flags. */

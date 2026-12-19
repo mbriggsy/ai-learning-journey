@@ -3173,7 +3173,7 @@ async function walkSolve(page: Page, key: string, outDir: string): Promise<void>
   await showPage(page, '#/tax/strategies', 'tax-strategies')
   await captureState(page, path.join(outDir, 'landing'))
   const goal = page.getByRole('radio', { name: new RegExp(SOLVE_GOAL[key] ?? copy.goalPayLessTaxLabel) })
-  await expect(goal, `solve:${key}: Tax Strategies offers no goal to pick (a working plan shows its one line)`).toBeVisible({ timeout: 30_000 })
+  await expect(goal, `solve:${key}: Tax Strategies offers no goal to pick`).toBeVisible({ timeout: 30_000 })
   await goal.check()
   await page.getByRole('button', { name: copy.taxStratFind, exact: true }).click()
   const calculating = page.locator('[data-calculating]')

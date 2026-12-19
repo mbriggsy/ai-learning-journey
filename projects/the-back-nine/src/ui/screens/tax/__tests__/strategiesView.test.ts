@@ -15,7 +15,7 @@ import { armFor, committed, demotedGrade, grade, headlineAnswer, leaveMoreRec, p
 /**
  * Tax → Tax Strategies → Strategies' composer (Act 6 · RC8, the plan's test scenarios): the three-row list and its
  * pruned-figure rule, the shades and the near-tie words, the hero and its skew line, every state, the empty state's
- * blocks, Keep and Try, the working route, the record card's faces, and the goal picker's verdict-gated lead (ported
+ * blocks, Keep and Try, the record card's faces, and the goal picker's verdict-gated lead (ported
  * from the deleted `goalLeadGate.test.tsx` and `GoalPicker.test.tsx`).
  */
 
@@ -32,10 +32,7 @@ const base = (o: Partial<StrategiesInput> = {}): StrategiesInput => ({
   ...o,
 })
 const solved = (payload = leaveMoreRec(), o: Partial<StrategiesInput> = {}) => base({ snapshot: snap(RETIRED, headlineAnswer(RETIRED), committed(payload)), ...o })
-const solveView = (v: StrategiesView) => {
-  if (v.kind !== 'solve') throw new Error(`expected the solve page, got ${v.kind}`)
-  return v
-}
+const solveView = (v: StrategiesView) => v
 const winnerOf = (v: StrategiesView): WinnerView => {
   const w = solveView(v).winner
   if (w === undefined) throw new Error('no Winner card')
@@ -423,7 +420,7 @@ describe('Strategies: Keep and Try it in the plan', () => {
   })
 })
 
-describe('Strategies: the record card and the working route', () => {
+describe('Strategies: the record card', () => {
   it('a record that holds shows its face above the empty state; a superseded one names every cause in order and the mint year', () => {
     const holds = solveView(strategiesView(base({ record: record(true) }))).record!
     expect(holds.standing).toBe('holds')
@@ -446,12 +443,6 @@ describe('Strategies: the record card and the working route', () => {
 
   it('the record card stays beside a Winner card too (it is gated on its own data, never on the solve)', () => {
     expect(solveView(strategiesView(solved(leaveMoreRec(), { record: record(false) }))).record?.standing).toBe('superseded')
-  })
-
-  it('a working household (dip): the one stopgap line, and no picker, bracket, Find or other view', () => {
-    const dip = DEV_SEEDS.dip
-    const v = strategiesView(base({ snapshot: snap(dip, headlineAnswer(dip)) }))
-    expect(v).toEqual({ kind: 'working-route', words: copy.taxStratWorkingRoute })
   })
 })
 

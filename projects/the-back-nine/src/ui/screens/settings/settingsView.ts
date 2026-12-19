@@ -369,10 +369,9 @@ export function settingsRows(
     lines: [slots.assumptionYieldLine(yieldTableDateWords(), blend === null ? null : mixWords(blend.mix), yieldTableRateWords())],
   }
   const tax: SettingsRow[] = [stateRow, disclosureRow(d, 'conversion-tax'), disclosureRow(d, 'working-year-tax'), investmentTaxRow, yieldRow]
-  // The heirs' bracket ranks only the leave-more goal's strategies, and Tax Strategies ranks nothing on the date route
-  // (its working-route words): anywhere else a row would be a hollow door. Unchosen, the line says the figure is the
-  // tool's starting one (Tax Strategies' own words beside its picker).
-  if (d.chosenGoal === 'leave-more' && !dateRoute) {
+  // The heirs' bracket ranks only the leave-more goal's strategies: anywhere else a row would be a hollow door. Unchosen,
+  // the line says the figure is the tool's starting one (Tax Strategies' own words beside its picker).
+  if (d.chosenGoal === 'leave-more') {
     tax.push({
       seat: 'heir-bracket',
       name: copy.assumptionHeirBracketLabel,

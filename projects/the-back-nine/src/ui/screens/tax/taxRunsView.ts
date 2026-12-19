@@ -27,13 +27,13 @@ import { niceLattice, type DollarLattice } from '@viz/bandData'
 import type { PairSeries, StackSource, YearPoint } from '@viz/charts/stackedAreasOptions'
 import { sameRothConversionPlan, type LedgerYearRow, type RothConversionPlan, type WhatIfLeverV6 } from '@shared/model'
 import type { ScenarioDraft } from '@store/memoryModel'
-import type { TableMeta } from '../../workbench/tableRun'
+import { firstRetiredYear, type TableMeta } from '../../workbench/tableRun'
 import { copy, slots } from '../../copy'
 import { offsetFromYear, type TimeAxis } from '../../displaySettings'
 import { formatDeltaDollar, formatEnteredDollar, mmAxisFormatterFor } from '../../money'
 import type { RunRows } from '../retirement/cashFlowsView'
 import { roughCaption, type RoughYears } from '../retirement/analysisRuns'
-import type { StrategiesView } from './strategiesView'
+import { holdsSaved, type StrategiesView } from './strategiesView'
 import type { YieldEstimateFlag } from '../../yieldEstimateFlag'
 
 // ── The bundles ─────────────────────────────────────────────────────────────────────────────────────────────────
@@ -87,9 +87,7 @@ export type TaxRunsGate = { readonly kind: 'run' } | { readonly kind: 'words'; r
  *  a delta that rounds to $0: the crowned plan differs, so "your plan as it stands" would be false); a payload the
  *  render guard refused (Q6), the Strategies tab's unavailable words. */
 export function taxRunsGate(strat: StrategiesView, payload: SolveRecommendation | null): TaxRunsGate {
-  if (payload === null || strat.kind !== 'solve') {
-    return { kind: 'words', words: strat.kind === 'solve' && strat.record !== undefined ? copy.taxStratWaitingSaved : copy.taxStratWaiting, toStrategies: true }
-  }
+  if (payload === null) return { kind: 'words', words: holdsSaved(strat) ? copy.taxStratWaitingSaved : copy.taxStratWaiting, toStrategies: true }
   const w = strat.winner
   if (w?.mode === 'active') return { kind: 'run' }
   if (w !== undefined) return { kind: 'words', words: payload.noChange ? copy.taxStratSameAsPlan : w.hero, toStrategies: false }
@@ -122,6 +120,8 @@ export interface ComparisonInput {
   /** R23's line (gap 9's U9), where the plan holds a spending style: both runs are drawn on your plan with spending as
    *  entered (KTD10). The notes' last line; null or absent with none. */
   readonly ruleClause?: string | null
+  /** The year work stops in both runs, with someone still working (`workingPickLines`); absent with everyone retired. */
+  readonly stopLines?: readonly string[] | undefined
   /** The rough window's years: in the rough future the notes say which market the charts are drawn in, as Analysis's
    *  and Cash Flows' rough views do (`roughCaption`; the council of 2026-12-14 found this picker had none). */
   readonly roughYears: RoughYears
@@ -248,9 +248,8 @@ export function comparisonView(input: ComparisonInput): ComparisonView {
   const axis = comparisonAxis(baseline.meta, input.timeAxis)
 
   const out = ranOutWindow(winner, baseline, steady)
-  const scope = input.ruleClause != null ? [input.ruleClause] : []
-  // The rough market's words over both runs (each its own stop year; Tax Strategies runs on the all-retired route, so
-  // today's sentence word for word), before R23's line.
+  const scope = [...(input.stopLines ?? []), ...(input.ruleClause != null ? [input.ruleClause] : [])]
+  // The rough market's words over both runs (both stop work in the one year), before R23's line.
   const caption = steady
     ? undefined
     : roughCaption(
@@ -315,9 +314,10 @@ export function comparisonView(input: ComparisonInput): ComparisonView {
     metric = chart === 'tax' ? slots.taxStratCompareTax(d.fig, d.dir, steady, out?.through) : slots.taxStratCompareRmd(d.fig, d.dir, steady, out?.through)
   }
   const heldInherited = [winner, baseline].some((run) => run.rows.some((r) => (r.inherited?.length ?? 0) > 0))
+  const paidYears = (firstRetiredYear(baseline.meta) ?? 0) > baseline.meta.startCalendarYear
   const chartNotes =
-    chart === 'tax' && input.stateClause !== null
-      ? [input.stateClause]
+    chart === 'tax'
+      ? [...(paidYears ? [copy.taxStratTaxWorkingNote] : []), ...(input.stateClause !== null ? [input.stateClause] : [])]
       : chart === 'assets'
         ? [copy.taxStratAssetsNote]
         : chart === 'rmd' && heldInherited
@@ -405,6 +405,8 @@ export interface DetailsInput {
   /** R23's line (gap 9's U9), where the plan holds a spending style: both runs are drawn on your plan with spending as
    *  entered (KTD10). The notes' last line; null or absent with none. */
   readonly ruleClause?: string | null
+  /** As Comparison's: the year work stops in the run shown. */
+  readonly stopLines?: readonly string[] | undefined
 }
 
 export function detailsView(input: DetailsInput): DetailsView {
@@ -417,7 +419,7 @@ export function detailsView(input: DetailsInput): DetailsView {
   const lead = (r: LedgerYearRow) => ({ year: String(run.meta.startCalendarYear + r.t), age: ageText(run.meta, r) })
   const end = endOf(run)
   const ranOut = end.ranOut ? [slots.taxStratDetailsRanOut(end.year, future === 'steady')] : []
-  const scope = input.ruleClause != null ? [input.ruleClause] : []
+  const scope = [...(input.stopLines ?? []), ...(input.ruleClause != null ? [input.ruleClause] : [])]
   if (table === 'withdrawals') {
     // An inherited IRA's withdrawals and balance (gap 3's review), only where the run holds one, so a household without
     // one keeps its table.

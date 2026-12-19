@@ -84,7 +84,7 @@ The MEASURED probe substituted its vector before `adoptObservedOutcome`. The gra
 - `selectionTieTolerance` (`heldOutSeed.ts:140`), which is vector-generic;
 - `gradeAxisFor`: the axis label is keyed by goal, and `GradeStatistic 'pay-less-tax'` keeps its name;
 - `demotionAxisCalibrated` (`gradeCalibration.ts:190`) is unchanged.
-- ⚑ SKEPTIC (missing readers; each follows through sites 1-2, named so nothing is assumed): the hero delta itself (`recommendationView.ts:702-708` `winnerDisplaysAhead` / `deltaReal`, and the zero-collapse guard at `:715`, which decide dollar vs no-dollar); `runnerUpVizFor` (`recommendationView.ts line 879-880 at b69c28483`, leave-more gated today); `namedDriverProbe` / `namedDriverProbeSteps` (`gradeCalibration.ts:497-534`), which re-rank under `rankCandidates` and drive F2's `aca-enhanced-subsidies` driver and the coin-flip hinge `recGradeNoteHingeAca` (`copy.ts:2530-2531`). That sentence will now fire on PREMIUM-driven flips, so it joins the §8 Caddie read.
+- ⚑ SKEPTIC (missing readers; each follows through sites 1-2, named so nothing is assumed): the hero delta itself (`recommendationView.ts:703-709` `winnerDisplaysAhead` / `deltaReal`, and the zero-collapse guard at `:715`, which decide dollar vs no-dollar); `runnerUpVizFor` (`recommendationView.ts line 879-880 at b69c28483`, leave-more gated today); `namedDriverProbe` / `namedDriverProbeSteps` (`gradeCalibration.ts:497-534`), which re-rank under `rankCandidates` and drive F2's `aca-enhanced-subsidies` driver and the coin-flip hinge `recGradeNoteHingeAca` (`copy.ts:2530-2531`). That sentence will now fire on PREMIUM-driven flips, so it joins the §8 Caddie read.
 
 **D5 Byte-identity when healthcare is off.**
 - The premium and Medicare yearly values start at 0 (`taxOverlay.ts:3666-3672`, map).
@@ -135,7 +135,7 @@ Result: the all-in vector equals the tax vector element by element, and its mean
 
 The viz suppression off leave-more stays correct, because all-in is still lower-is-better.
 
-**Copy (HIS, §6):** `recDeltaPayLessTax` (`copy.ts:7680-7681`, read), `goalPayLessTaxGloss` (`:2478`), `recDiscNiit` (`:2638-2639`), `recDiscStateTax` (`:2708-2709`), the optional new `recDisc*`, and `recDeltaTypical*` (`src/ui/copy.ts:4568-4587`) only under a "$X less" hero.
+**Copy (HIS, §6):** `recDeltaPayLessTax` (`copy.ts:7680-7681`, read), `goalPayLessTaxGloss` (`:2478`), `recDiscNiit` (`:2638-2639`), `recDiscStateTax` (`:2708-2709`), the optional new `recDisc*`, and `recDeltaTypical*` (`src/ui/copy.ts:4565-4584`) only under a "$X less" hero.
 
 **Calibration:**
 - Add "an objective-statistic change" to the RE-MEASURE triggers at `fallback.ts:44, :58, :72` (map).
@@ -334,7 +334,7 @@ Today's objective crowns $100k. All-in crowns $84k, by about $28k.
 - A hedge ("about" / "could"); `recDelta*` and `recDisc*` are require-hedge swept (`copyGuard.ts:122-126`).
 - No superlative, no clause-leading directive verb (`:262`), no "pays off" or "better off" (`:251-252`), no em-dash apposition on the figure.
 - The hero stays one line (`recommendationView.ts:175-177`) and keeps "than today’s plan" (the userBaseline seam, `copy.ts:2479-2486`).
-- The slot keeps its one-arg signature, so `recommendationView.ts:742` and `copyGuard.test.ts:1113` need no wiring change.
+- The slot keeps its one-arg signature, so `recommendationView.ts:743` and `copyGuard.test.ts:1113` need no wiring change.
 - Rejected: "health costs" and "in your pocket". Out-of-pocket and cost-sharing are not counted, and funded-year accrual makes any wealth claim an overclaim. Also do not reuse the health sheet's "Lifetime health costs" lexeme: one lexeme with two referents is the O14 class.
 
 **Hero `recDeltaPayLessTax`.** Today: "Keeps about $X more out of your lifetime tax than today’s plan."

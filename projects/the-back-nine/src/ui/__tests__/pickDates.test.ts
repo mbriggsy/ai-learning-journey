@@ -37,6 +37,10 @@ describe('pickDateWords', () => {
     expect(words(still(3), still(3), still(3), { ...DEV_SEEDS.datetwostops, startCalendarYear: 2026 })).toBe('With this strategy, the first of you still stops work in 2029.')
   })
 
+  it('read with a spending style, the style is named: its year is not the one the figures stop work in', () => {
+    expect(pickDateWords({ kind: 'checked', pairs: { headline: still(7), full: still(9), essentials: still(2) }, rule: 'Guardrails' }, together, true)).toBe('With this strategy and your Guardrails, work still stops in 2033.')
+  })
+
   it('a check in flight, and none at all', () => {
     expect(pickDateWords({ kind: 'checking' }, together, true)).toBe('B9 is checking whether this strategy moves the year work stops.')
     expect(pickDateWords({ kind: 'unchecked' }, together, true)).toBe('B9 hasn’t checked whether this strategy moves the year work stops. Applying it works that year out again.')

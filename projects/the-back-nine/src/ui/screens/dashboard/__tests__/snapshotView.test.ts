@@ -9,6 +9,7 @@ import type { DateSearchOutcome, DateTrackOutcome, LedgerYearRow, SavedRecommend
 import { DEV_SEEDS } from '../../../devSeeds'
 import { STYLED_ENTERED, STYLED_RETIRED, STYLED_WORKING } from '../../../__tests__/styledAnswers'
 import { copy, slots } from '../../../copy'
+import { committed as committedSolve, workingRec } from '../../tax/__tests__/fixtures'
 import { formatMmDollar } from '../../../money'
 import { ringFace } from '../../../ringReading'
 import { tableRunFor, type TableMeta } from '../../../workbench/tableRun'
@@ -536,9 +537,17 @@ describe('Snapshot: the Recommendations card', () => {
     expect(v).toEqual({ kind: 'none', words: copy.snapshotRecNone, findOne: copy.snapshotRecFindOne })
   })
 
-  it('on a working household (dip): the working-route line and no link', () => {
+  it('with someone still working (dip): the way to find one; a saved strategy waiting for the first date; a pick with the year its figures stop work in', () => {
     const d = DEV_SEEDS.dip
-    expect(snapshotView(input(snap(d, dateAnswer(d, 6)))).rec.view).toEqual({ kind: 'working-route', words: copy.taxStratWorkingRoute })
+    const answer = dateAnswer(d, 6)
+    const rec = (solve: SolveAnswer, recordWaiting = false) =>
+      snapshotView(input(snap(d, answer, solve), { recommendation: { solve, save: { kind: 'none' }, recordWaiting, todayEpochDay: 20_000 } })).rec.view
+    expect(rec({ kind: 'idle' })).toEqual({ kind: 'none', words: copy.snapshotRecNone, findOne: copy.snapshotRecFindOne })
+    expect(rec({ kind: 'idle' }, true)).toEqual({ kind: 'pending', words: copy.savedStrategyWaiting })
+    if (answer.kind !== 'date' || answer.outcome.kind !== 'dates') throw new Error('[test setup] a date answer')
+    const solve = { ...committedSolve(workingRec()), dateOutcome: { ...answer.outcome, lifestyle: { kind: 'confirmed-date', offsetYears: 6, nonMonotoneOffsets: [], curve: [] } } } as unknown as SolveAnswer
+    const v = rec(solve)
+    expect(v.kind === 'recommended' && v.stop).toBe(`In these figures, work stops in ${d.startCalendarYear + 6}, the year your answer’s date gives.`)
   })
 
   it('no action anywhere is labelled Apply', () => {

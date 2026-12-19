@@ -850,8 +850,8 @@ describe('the record card with someone still working', () => {
   it('draws on a retired plan, and not on its working twin before a date has landed — one variable apart', async () => {
     /**
      * A record saved while everyone was retired, then one of them un-retires: the frame a working couple's record is
-     * reached by today. The record waits for that plan's first final date (`firstDateComing`), and the page shows the
-     * working route's one line (`strategiesView.ts`), so no card is drawn. The control runs the SAME helper over the SAME
+     * reached by today. The record waits for that plan's first final date (`firstDateComing`), and the page says the
+     * saved strategy is waiting (`strategiesView.ts`), with no card and no Find. The control runs the SAME helper over the SAME
      * record and differs in the route alone, which is what makes the absence attributable.
      */
     const record = diskRecord()
@@ -873,14 +873,15 @@ describe('the record card with someone still working', () => {
     expect(built.ready, "conjunct 4 holds: `scenarioFromDraft` is the memo's own `saveReady` producer").toBe(true)
     if (!built.ready) return
 
-    await mountReturning({ ...built.scenario, savedRecommendation: record })
+    // No search can have run before a date: the solve it was mounted with above is the retired plan's.
+    await mountReturning({ ...built.scenario, savedRecommendation: record }, { kind: 'idle' })
 
     // The surviving conjuncts, witnessed on THIS frame: the phase really is `result`…
     expect(document.querySelector('main.result'), 'conjunct 1: the result phase was reached').not.toBeNull()
     // …and the record really is live on the hydrated draft.
     expect(draftRecord(), 'conjunct 3: the vault carries a record').not.toBeUndefined()
-    // The page's own working-route line is in force (RC8: the solve runs on the all-retired route only).
-    expect(document.querySelector('[data-working-route]'), 'the page shows the working route’s one line').not.toBeNull()
+    expect(document.querySelector('[data-notice="waiting"]')?.textContent, 'the page says the saved strategy is waiting').toBe(copy.savedStrategyWaiting)
+    expect(document.querySelector('[data-find]'), 'and never invites a new search beside it').toBeNull()
 
     expect(savedRecordCard(), 'the crowned-date frame draws no record card').toBeNull()
   })

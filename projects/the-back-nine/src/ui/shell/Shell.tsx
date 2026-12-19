@@ -118,7 +118,7 @@ import { currentEpochDay } from '../scenarioFromDraft'
 import { epochDayToCalendarYear } from '@store/staleness'
 import { composeAnswerNotes } from '../answerNotes'
 import { TaxStrategies, type TaxTab } from '../screens/tax/TaxStrategies'
-import { DEFAULT_HEIR_BRACKET, strategiesView } from '../screens/tax/strategiesView'
+import { DEFAULT_HEIR_BRACKET, holdsSaved, strategiesView } from '../screens/tax/strategiesView'
 import { summaryView } from '../screens/tax/summaryView'
 import { SummaryPanel } from '../screens/tax/Summary'
 import { ComparisonPanel } from '../screens/tax/Comparison'
@@ -169,6 +169,7 @@ import { runOutShare } from '../runOutShare'
 import { ActionItemsTray, type TrayFocus } from '../screens/retirement/ActionItemsTray'
 import { acaCommit, copayHelpReach, discountEndsReach, pickReadsLower } from '../screens/retirement/trayView'
 import { pickDatesOf, pickDateWords } from '../pickDates'
+import { workingPickLines } from '../workingPickLines'
 import { effectiveStyleToken, keptIdOf, landingPick, nonStyleToken, probabilityView, type LeftPick, type ProbabilityChart, type RightPick } from '../screens/retirement/probabilityView'
 import { cashFlowsRuleScope, planRuleScope, planRuleScopeAlone, snapshotRuleScope, strategiesRuleScope, type CashFlowsRuleRun } from '../ruleScope'
 import { bundleRuleName, planRuleName, styleName } from '../spendingStyleName'
@@ -896,11 +897,12 @@ export default function Shell({
               solve: snapshot.solve,
               save: recSave?.view ?? { kind: 'none' },
               ...(recordCard !== undefined ? { record: recordCard } : {}),
+              recordWaiting,
               todayEpochDay,
             },
           })
         : null,
-    [screen, snapshot, wallCalendarYear, readOnly, retryAnswer, dials, display.timeAxis, agedBalancesYear, recSave?.view, recordCard, todayEpochDay],
+    [screen, snapshot, wallCalendarYear, readOnly, retryAnswer, dials, display.timeAxis, agedBalancesYear, recSave?.view, recordCard, recordWaiting, todayEpochDay],
   )
   const doorTo = (screenId: ScreenId) => {
     const to = routeOfScreen(screenId)
@@ -917,8 +919,8 @@ export default function Shell({
     // A record still waiting for its date would read as none, and the pick lands once a session: it waits with it.
     if (screen !== 'probability' || landedOnProbability.current || recordWaiting) return
     landedOnProbability.current = true
-    if (landingPick(snapshot.draft, recordCard) === 'recommended') whatIf.setMode('recommendation')
-  }, [screen, snapshot.draft, recordCard, recordWaiting, whatIf])
+    if (landingPick(recordCard) === 'recommended') whatIf.setMode('recommendation')
+  }, [screen, recordCard, recordWaiting, whatIf])
   /** The left picker (RC5): the recommendation is a mode (nothing dropped); a kept what-if or a new one REPLACES the
    *  working bundle, so over an unkept one it asks first. The same pick again returns to it. */
   const onPick = useCallback(
@@ -1550,6 +1552,7 @@ export default function Shell({
             picked: { goal: goalShown, heirBracket: bracketShown },
             save: recSave?.view ?? { kind: 'none' },
             ...(recordCard !== undefined ? { record: recordCard } : {}),
+            recordWaiting,
             readOnly,
             todayEpochDay,
             wallCalendarYear,
@@ -1558,7 +1561,7 @@ export default function Shell({
             ruleClause: strategiesRuleScope(snapshot.answer),
           })
         : null,
-    [onTaxScreen, snapshot, goalShown, bracketShown, recSave?.view, recordCard, readOnly, todayEpochDay, wallCalendarYear, repick, committedRows],
+    [onTaxScreen, snapshot, goalShown, bracketShown, recSave?.view, recordCard, recordWaiting, readOnly, todayEpochDay, wallCalendarYear, repick, committedRows],
   )
   /** Find: the held picks written to the plan (only what moved, so an untouched default adds nothing), then the solve. */
   const onFind = useCallback(() => {
@@ -1577,7 +1580,7 @@ export default function Shell({
   const taxPayload = snapshot.solve.kind === 'committed' && snapshot.solve.payload.kind === 'recommended' ? snapshot.solve.payload : null
   // Comparison and Details run only beside an ACTIVE Winner card (`taxRunsGate`): never in the no-dollar register, never
   // on a payload the render guard refused.
-  const taxGate = strat !== null && strat.kind === 'solve' ? taxRunsGate(strat, taxPayload) : null
+  const taxGate = strat !== null ? taxRunsGate(strat, taxPayload) : null
   const taxRuns = onTaxScreen && (taxTab === 'comparison' || taxTab === 'details') && committedAnswer !== null && taxGate?.kind === 'run'
   const bundles = useMemo(() => (taxPayload !== null && committedAnswer !== null ? taxBundles(taxPayload, committedAnswer.draft) : null), [taxPayload, committedAnswer])
   // The rule stripped on both: Tax Strategies shows the solver's pick, ranked on the plan as entered (R23, KTD10).
@@ -1657,11 +1660,11 @@ export default function Shell({
   ) : null
   const taxStateClause = committedAnswer !== null ? composeVerdictStateNote(pricedStateForRun(committedAnswer.draft), false) : null
   const taxPanels = ((): { readonly summary: ReactNode; readonly comparison: ReactNode; readonly details: ReactNode } => {
-    if (!onTaxScreen || strat === null || strat.kind === 'working-route') return { summary: null, comparison: null, details: null }
+    if (!onTaxScreen || strat === null) return { summary: null, comparison: null, details: null }
     const toStrategies = () => setTaxTab('strategies')
     const summary =
       taxTab === 'summary' ? (
-        <SummaryPanel view={summaryView(snapshot, strategiesRuleScope(snapshot.answer), strat.record !== undefined)} onStrategies={toStrategies} />
+        <SummaryPanel view={summaryView(snapshot, strategiesRuleScope(snapshot.answer), holdsSaved(strat))} onStrategies={toStrategies} />
       ) : null
     if (taxTab !== 'comparison' && taxTab !== 'details') return { summary, comparison: null, details: null }
     // Nothing to run year by year unless the Strategies tab shows an active Winner card: its own words instead.
@@ -1681,12 +1684,13 @@ export default function Shell({
       return { summary, comparison: taxTab === 'comparison' ? waiting : null, details: taxTab === 'details' ? waiting : null }
     }
     const start = committedAnswer?.draft.startCalendarYear ?? snapshot.draft.startCalendarYear
+    const stopLines = workingPickLines(snapshot)?.stop
     const winnerRows = slotRows(taxWinnerRun.view, taxFuture, start, snapshot.refiguring)
     const baselineRows = bundles?.baseline === 'plan' ? planRows(run, results[taxFuture], snapshot.refiguring) : slotRows(taxBaselineRun.view, taxFuture, start, snapshot.refiguring)
     const comparison =
       taxTab === 'comparison' ? (
         <ComparisonPanel
-          view={comparisonView({ chart: taxChart, future: taxFuture, winner: winnerRows, baseline: baselineRows, stateClause: taxStateClause, timeAxis: display.timeAxis, ruleClause: strategiesRuleScope(snapshot.answer), roughYears: roughWindowYears() })}
+          view={comparisonView({ chart: taxChart, future: taxFuture, winner: winnerRows, baseline: baselineRows, stateClause: taxStateClause, timeAxis: display.timeAxis, ruleClause: strategiesRuleScope(snapshot.answer), stopLines, roughYears: roughWindowYears() })}
           chart={taxChart}
           onChart={setTaxChart}
           future={taxFuture}
@@ -1705,6 +1709,7 @@ export default function Shell({
             // the Medicare incomes read.
             estimate: committedAnswer !== null ? yieldEstimateFlags(committedAnswer.draft, readOnly) : [],
             ruleClause: strategiesRuleScope(snapshot.answer),
+            stopLines,
           })}
           table={detailsTable}
           onTable={setDetailsTable}
@@ -1717,7 +1722,7 @@ export default function Shell({
       ) : null
     return { summary, comparison, details }
   })()
-  const taxKeep = strat?.kind === 'solve' ? strat.winner?.keep : undefined
+  const taxKeep = strat?.winner?.keep
   const onTaxKeep =
     taxKeep !== undefined && snapshot.solve.kind === 'committed' && recSave !== undefined
       ? (() => {

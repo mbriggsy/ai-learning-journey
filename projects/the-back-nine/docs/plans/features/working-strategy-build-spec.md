@@ -36,6 +36,9 @@ Six made-up couples with someone still working, about 310 plans each at 4,000 fu
 | $3.3M / $0.9M / $160,000 | 86.1 → 86.6 | $14,000 | $60,000 | $216,000 → $201,000 |
 | $0.9M / $0.06M / $105,000 | 53.1 → 53.6 | $18,000 | $24,000 | no change |
 
+The last couple has no date in its window. This table stopped its work in year 5. The app uses the window's last year, 2036:
+there the pick's odds go from 78.6 to 78.8 and it saves about $10,000 (the app's own search, 2026-12-19).
+
 Three answers came out of it:
 
 - **One Roth window is enough.** A plan that changes its Roth rule and its withdrawal order at 65 saved at most $21,000 more on

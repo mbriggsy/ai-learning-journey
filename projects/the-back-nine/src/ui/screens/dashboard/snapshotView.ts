@@ -33,7 +33,8 @@
  *   spending style) and, on an aged plan, the premise (`fanPremise`);
  * - Recommendations: a current saved record or this session's solve, in one sentence with its grade words. On an
  *   unsaved solve only "Keep this recommendation"; "Try it in the plan" only with a current saved record whose action
- *   builds a bundle (`recommendationBundle`); nothing labelled Apply. The working route shows its line and no link.
+ *   builds a bundle (`recommendationBundle`); nothing labelled Apply. With someone still working the
+ *   card names the year its figures stop work in, and a saved strategy waits for the plan's first date.
  *
  * READ-ONLY: a read-only view carries no write action (the Keep is the page's one write).
  */
@@ -64,6 +65,7 @@ import { savedRecordCardView, type RecommendationSaveView, type SavedRecordStand
 import { ringReading, type RingView } from '../../ringReading'
 import { rankedLine, savedRecordCopyFor } from '../../savedRecordCopy'
 import { solveFactsFor } from '../../solveFacts'
+import { strategyStopLines } from '../../workingPickLines'
 import { axisNumberAt, type TimeAxis } from '../../displaySettings'
 import { composeVerdictStateNote } from '../../stateTaxDisclosure'
 import { styleName } from '../../spendingStyleName'
@@ -88,6 +90,8 @@ export interface SnapshotRecommendationInput {
   readonly save: RecommendationSaveView
   /** The DISK's remembered recommendation and the store's verdict on it (IntakeApp's `recordCard`). */
   readonly record?: { readonly record: SavedRecommendationV3; readonly status: SavedRecommendationStatus }
+  /** The disk holds a saved strategy that can't be judged until a working couple's first date lands (`firstDateComing`). */
+  readonly recordWaiting?: boolean
   readonly todayEpochDay: number
 }
 
@@ -149,7 +153,6 @@ export type FanCardView =
   | { readonly kind: 'words'; readonly words: string }
 
 export type RecCardView =
-  | { readonly kind: 'working-route'; readonly words: string }
   | { readonly kind: 'none'; readonly words: string; readonly findOne: string }
   | { readonly kind: 'pending'; readonly words: string }
   | { readonly kind: 'stale'; readonly heading: string; readonly body: string }
@@ -160,6 +163,8 @@ export type RecCardView =
       readonly strategy: string
       readonly grade?: string
       readonly hero: string
+      /** The year work stops in the card's figures, with someone still working. */
+      readonly stop?: string
       /** Present only on an unsaved solve the tab can keep; `noDollarRegister` rides the save ticket (the record keeps
        *  which register the card spoke, `RecommendationSurface.tsx`'s ticket). */
       readonly keep?: { readonly label: string; readonly noDollarRegister: boolean }
@@ -451,7 +456,6 @@ function fanView(
 // ── Recommendations ─────────────────────────────────────────────────────────────────────────────────────────────
 
 function recView(snapshot: MemoryModelSnapshot, rec: SnapshotRecommendationInput, readOnly: boolean, wallCalendarYear: number): RecCardView {
-  if (isDateRoute(snapshot.draft)) return { kind: 'working-route', words: copy.taxStratWorkingRoute }
   const record = rec.record
   const tryIt = record !== undefined && record.status.current && recommendationBundle(record.record) !== null ? { label: copy.snapshotRecTry } : undefined
   const solve = rec.solve
@@ -475,11 +479,13 @@ function recView(snapshot: MemoryModelSnapshot, rec: SnapshotRecommendationInput
         const status =
           save.kind === 'saved' ? copy.recommendSaveSavedBadge : save.kind === 'saving' ? copy.recommendSavePending : undefined
         const refused = save.kind === 'refused' ? REFUSAL_WORDS[save.reason] : undefined
+        const stop = solve.kind === 'committed' && solve.dateOutcome !== undefined ? strategyStopLines(snapshot.draft, solve.dateOutcome, 'figures')?.[0] : undefined
         return {
           kind: 'recommended',
           strategy: copy[view.winnerStrategyKey],
           ...(view.grade.word !== undefined ? { grade: view.grade.word } : {}),
           hero: view.grade.heroLine,
+          ...(stop !== undefined ? { stop } : {}),
           ...(keep !== undefined ? { keep } : {}),
           ...(status !== undefined ? { status } : {}),
           ...(refused !== undefined ? { refused } : {}),
@@ -491,6 +497,7 @@ function recView(snapshot: MemoryModelSnapshot, rec: SnapshotRecommendationInput
         break
     }
   }
+  if (rec.recordWaiting === true) return { kind: 'pending', words: copy.savedStrategyWaiting }
   if (record !== undefined) {
     const card = savedRecordCardView(record.status, record.record, rec.todayEpochDay, savedRecordCopyFor(snapshot.draft))
     return {

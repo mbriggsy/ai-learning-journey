@@ -10,7 +10,9 @@ import { copy } from '../../../copy'
 import { recommendationView, type RecommendedView } from '../../../recommendationView'
 import { STYLED_WORKING } from '../../../__tests__/styledAnswers'
 import { planClockAnchor } from '../../../bandAnnotations'
-import { askFor, heroWords, rankedList } from '../strategiesView'
+import { askFor, heroWords, rankedList, strategiesView } from '../strategiesView'
+import { taxRunsGate } from '../taxRunsView'
+import { strategyStopLines } from '../../../workingPickLines'
 import { committed, demotedGrade, grade, leaveMoreRec, payLessRec, workingRec } from './fixtures'
 
 const viewOf = (p: SolveRecommendation): RecommendedView => {
@@ -43,17 +45,18 @@ describe('the pick’s headline, on the figures the page prints', () => {
 
 describe('the rule, in counts', () => {
   it('both counts, what the best odds would have cost, the rule and whose futures these are', () => {
-    expect(viewOf(workingRec()).workingNotes).toEqual([
-      'Your money lasts in 13,609 of 16,000 futures with this strategy, and in 13,503 with your plan today.',
-      'Another strategy lasts in 13,631, but it costs more.',
-      'B9 gives up at most 1 future in 400 from the highest count to do better on your goal.',
-      'B9 counts these on a second set of futures, so they can differ a little from your plan’s own odds.',
-    ])
+    expect(viewOf(workingRec()).workingNotes).toEqual({
+      card: 'Your money lasts in 13,609 of 16,000 futures with this strategy, and in 13,503 with your plan today. Another strategy lasts in 13,631, but it costs more.',
+      scope: [
+        'B9 gives up at most 1 future in 400 from the highest count to do better on your goal.',
+        'B9 counts these on a second set of futures, so they can differ a little from your plan’s own odds.',
+      ],
+    })
   })
 
   it('another strategy is named only where its count is higher here, and says so where it reads better on both', () => {
-    expect(viewOf(workingRec({ bestOdds: { lasting: 13_600 } })).workingNotes).toHaveLength(3)
-    expect(viewOf(workingRec({ bestOdds: { middleReal: 400_000 } })).workingNotes![1]).toBe('Another strategy lasts in 13,631 here. It did worse on your goal on the futures B9 chose with.')
+    expect(viewOf(workingRec({ bestOdds: { lasting: 13_600 } })).workingNotes!.card).not.toContain('Another strategy')
+    expect(viewOf(workingRec({ bestOdds: { middleReal: 400_000 } })).workingNotes!.card).toContain('Another strategy lasts in 13,631 here. It did worse on your goal on the futures B9 chose with.')
   })
 
   it('a close call names a cause it knows, and never chance: the rule itself picks inside that gap', () => {
@@ -108,6 +111,19 @@ describe('Find, with someone still working: it runs at the year work stops, so i
     expect(heldFor({ answer: { ...answer, tier: 'provisional' } }).find.held, 'a provisional date').toEqual(waiting)
     const { heldDate: _none, ...first } = { draft, answer: { kind: 'pending' } as ModelAnswer, heldDate: undefined }
     expect(askFor({ snapshot: { ...first, solve: { kind: 'idle' }, spend: { kind: 'idle' }, refiguring: false, runningInWorker: true }, picked: { goal: 'pay-less-tax', heirBracket: 0.22 }, save: { kind: 'none' }, readOnly: false, todayEpochDay: 20_000, wallCalendarYear: draft.startCalendarYear, repick: false }).find.held).toEqual(waiting)
+  })
+
+  it('the page before a search: the goals, Find, and the year it would run at; a saved strategy still waiting for the first date says so, with no Find', () => {
+    const page = (over: Partial<MemoryModelSnapshot>, recordWaiting = false) =>
+      strategiesView({ snapshot: { draft, answer, solve: { kind: 'idle' }, spend: { kind: 'idle' }, refiguring: false, heldDate: outcome, runningInWorker: true, ...over }, picked: { goal: 'pay-less-tax', heirBracket: 0.22 }, save: { kind: 'none' }, recordWaiting, readOnly: false, todayEpochDay: 20_000, wallCalendarYear: draft.startCalendarYear, repick: false })
+    const open = page({})
+    expect(open.ask?.goals).toHaveLength(2)
+    expect(open.footnotes[0]).toBe(strategyStopLines(draft, outcome)![0])
+    expect(page({ refiguring: true }).footnotes, 'no year is named while a new date is worked out').not.toContain(open.footnotes[0])
+    const waits = page({ refiguring: true }, true)
+    expect([waits.notice, waits.ask]).toEqual([{ kind: 'waiting', lines: [copy.savedStrategyWaiting] }, undefined])
+    // The other tabs speak of the saved strategy too, never "has found a strategy".
+    expect(taxRunsGate(waits, null)).toEqual({ kind: 'words', words: copy.taxStratWaitingSaved, toStrategies: true })
   })
 
   it('no year left for Roth conversions: says that, and never that savings are missing', () => {

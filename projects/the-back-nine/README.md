@@ -20,7 +20,7 @@ Built in order — this is the whole arc, beat by beat:
 2. **Then: here's what we'd do about it.** A recommended, confidence-graded strategy over two coupled tax controls — withdrawal **sequencing** and Roth **conversion** — that funds your budget the tax-smartest way. The full reasoning is always one tap down, never forced on you.
 3. **You stay the pilot.** Safety comes first and is never traded away. Above it, *you* pick the goal — leave more or pay less tax (a third, *live bigger now*, is specified but [not yet built](docs/backlog.md#the-third-goal--live-bigger-now-doesnt-exist)) — and every recommendation wears its own hedge on the headline.
 
-*v1 limits, named rather than hidden: beyond the unbuilt third goal, the recommendation reaches only households where everyone has already retired, so a still-working household gets its date but no strategy yet. Both are open entries in [the register](docs/backlog.md): "The third goal — 'live bigger now' doesn't exist" and "Date-route recommend-second parity — the working household gets no strategy at all".*
+*A v1 limit, named rather than hidden: the third goal is unbuilt. It is an open entry in [the register](docs/backlog.md): "The third goal — 'live bigger now' doesn't exist". A household where someone still works gets its date first, then a strategy worked out at that date.*
 
 ### What it tells you first depends on where you are
 

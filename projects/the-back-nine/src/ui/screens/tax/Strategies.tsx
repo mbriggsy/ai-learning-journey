@@ -24,7 +24,7 @@ import type { DrawerTarget } from '../profile/profileView'
 import type { RecordFace, StrategiesAsk, StrategiesList, StrategiesNotice, StrategiesView, StrategyRow, WinnerView } from './strategiesView'
 
 export interface StrategiesPanelProps {
-  readonly view: Extract<StrategiesView, { kind: 'solve' }>
+  readonly view: StrategiesView
   readonly onPickGoal: (goal: RecommendationGoal) => void
   readonly onBracket: (rate: number) => void
   readonly onFind: () => void
@@ -313,9 +313,10 @@ function Winner({ w, onKeep, onTry }: { readonly w: WinnerView } & Pick<Strategi
               </span>
               {w.average !== undefined ? <span className="text-label text-stone-600">{w.average}</span> : null}
             </p>
-            <p className="text-label text-stone-600" data-winner-nameplate="">
-              {w.nameplate}
-            </p>
+            <div className="flex flex-wrap gap-x-4 gap-y-1 text-label text-stone-600">
+              <p data-winner-nameplate="">{w.nameplate}</p>
+              <p data-winner-compared="">{w.compared}</p>
+            </div>
             {w.skew !== undefined ? (
               <p className="text-label text-stone-900" data-winner-skew="">
                 {w.skew}
@@ -326,9 +327,6 @@ function Winner({ w, onKeep, onTry }: { readonly w: WinnerView } & Pick<Strategi
                 {w.qualifier}
               </p>
             ) : null}
-            <p className="text-label text-stone-600" data-winner-compared="">
-              {w.compared}
-            </p>
           </div>
           {w.chips.length > 0 ? (
             <div className="flex flex-col gap-2">
@@ -429,7 +427,7 @@ export function StrategiesPanel({ view, onPickGoal, onBracket, onFind, onRepick,
   }, [calculating, steer, saving, view, announce])
 
   return (
-    <div className="flex flex-col gap-6" data-strategies="solve">
+    <div className="flex flex-col gap-6" data-strategies="">
       <h2 className="text-center text-chart-title font-regular text-plum">{view.title}</h2>
       {view.record !== undefined && view.winner === undefined ? <Record face={view.record} /> : null}
       {view.notice !== undefined ? <Notice notice={view.notice} /> : null}

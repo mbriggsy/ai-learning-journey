@@ -32,7 +32,8 @@
  *   (a household that kept one strategy and found another must still read whether the kept one holds; the old card's
  *   placement ruling, 2026-07-26: the card is gated on its own data, never on the solve).
  *
- * The working route gets one line and nothing else (plan RC8: `buildSolveRequest` refuses the date route).
+ * WITH SOMEONE STILL WORKING every strategy is worked out at the year the answer's date gives, so Find waits for the final
+ * date, the page names that year before and after a search, and a saved strategy waits for the plan's first one.
  */
 import { solverAssumedHeirBracket } from '@engine/constants'
 import { ordinaryBracketsMFJ } from '@engine/constants/tax'
@@ -58,7 +59,7 @@ import {
 import { savedRecordCardView, type RecommendationSaveRefusal, type RecommendationSaveView } from '../../recommendationSaveView'
 import { rankedLine, savedRecordCopyFor } from '../../savedRecordCopy'
 import { solveFactsFor } from '../../solveFacts'
-import { workingPickLines, type WorkingPickLines } from '../../workingPickLines'
+import { strategyStopLines, workingPickLines, type WorkingPickLines } from '../../workingPickLines'
 import { composeVerdictStateNote } from '../../stateTaxDisclosure'
 import { pinnedPageWords } from '../../workbench/pinnedLines'
 import type { MissingFactsView } from '../../missingFactDoors'
@@ -81,7 +82,7 @@ export interface RecordFace {
 }
 
 export interface StrategiesNotice {
-  readonly kind: 'stale' | 'unavailable' | 'held'
+  readonly kind: 'stale' | 'unavailable' | 'held' | 'waiting'
   readonly heading?: string
   readonly lines: readonly string[]
 }
@@ -169,22 +170,22 @@ export interface WinnerView {
   readonly list?: StrategiesList
 }
 
-export type StrategiesView =
-  | { readonly kind: 'working-route'; readonly words: string }
-  | {
-      readonly kind: 'solve'
-      readonly title: string
-      readonly record?: RecordFace
-      readonly notice?: StrategiesNotice
-      readonly calculating?: { readonly sentence: string; readonly label: string }
-      readonly winner?: WinnerView
-      readonly ask?: StrategiesAsk
-      /** The re-pick door beside a Winner card ("Aim at a different goal"), which shows the empty state again. */
-      readonly repick?: { readonly label: string }
-      readonly disclosures: readonly RecommendationDisclosure[]
-      /** The footnote row: the shape disclosure and, where no state-tax disclosure already speaks, the state clause. */
-      readonly footnotes: readonly string[]
-    }
+export interface StrategiesView {
+  readonly title: string
+  readonly record?: RecordFace
+  readonly notice?: StrategiesNotice
+  readonly calculating?: { readonly sentence: string; readonly label: string }
+  readonly winner?: WinnerView
+  readonly ask?: StrategiesAsk
+  /** The re-pick door beside a Winner card ("Aim at a different goal"), which shows the empty state again. */
+  readonly repick?: { readonly label: string }
+  readonly disclosures: readonly RecommendationDisclosure[]
+  /** The footnote row: the shape disclosure and, where no state-tax disclosure already speaks, the state clause. */
+  readonly footnotes: readonly string[]
+}
+
+/** The plan holds a saved strategy: its card is drawn, or it waits for a working couple's first date. */
+export const holdsSaved = (v: StrategiesView): boolean => v.record !== undefined || v.notice?.kind === 'waiting'
 
 export interface StrategiesInput {
   readonly snapshot: MemoryModelSnapshot
@@ -192,6 +193,8 @@ export interface StrategiesInput {
   readonly picked: { readonly goal: RecommendationGoal | undefined; readonly heirBracket: number }
   readonly save: RecommendationSaveView
   readonly record?: { readonly status: SavedRecommendationStatus; readonly record: SavedRecommendationV3 }
+  /** The disk holds a saved strategy that can't be judged until a working couple's first date lands (`firstDateComing`). */
+  readonly recordWaiting?: boolean
   readonly readOnly: boolean
   readonly todayEpochDay: number
   readonly wallCalendarYear: number
@@ -454,7 +457,7 @@ function winnerFor(input: StrategiesInput, view: RecommendedView, payload: Solve
     chips: action !== undefined ? armLevers(payload.winner, payload.winner.id === payload.noActionBaseline.id, input.snapshot.draft.startCalendarYear) : [],
     ...(sentence !== undefined && sentence !== '' ? { sentence } : {}),
     ...(g.word !== undefined ? { grade: { word: g.word, signal: g.signalState } } : {}),
-    notes: [...(lines?.stop ?? []), ...(lines?.dates !== undefined ? [lines.dates] : []), ...(view.workingNotes ?? []), g.hingeNote, g.ungradedNote].filter((s): s is string => s !== undefined),
+    notes: [lines?.dates, view.workingNotes?.card, g.hingeNote, g.ungradedNote].filter((s): s is string => s !== undefined),
     ...(view.withheldConversion !== undefined
       ? { withheld: { heading: copy.recommendWithheldConversionsHeading, reasons: view.withheldConversion.reasons, coupling: view.withheldConversion.coupling } }
       : {}),
@@ -472,7 +475,6 @@ function winnerFor(input: StrategiesInput, view: RecommendedView, payload: Solve
 export function strategiesView(input: StrategiesInput): StrategiesView {
   const { snapshot } = input
   const draft = snapshot.draft
-  if (isDateRoute(draft)) return { kind: 'working-route', words: copy.taxStratWorkingRoute }
   const { pricedState, healthcarePriced, inheritedHeld } = solveFactsFor(draft)
   const lines = workingPickLines(snapshot)
   const solve = snapshot.solve
@@ -483,7 +485,6 @@ export function strategiesView(input: StrategiesInput): StrategiesView {
 
   if (view.kind === 'pending') {
     return {
-      kind: 'solve',
       title: copy.taxStratTopTitle,
       ...(record !== undefined ? { record } : {}),
       calculating: { sentence: copy.recommendPendingLabel, label: copy.taxStratCalculating },
@@ -496,7 +497,6 @@ export function strategiesView(input: StrategiesInput): StrategiesView {
     const winner = winnerFor(input, view, solve.payload, healthcarePriced, lines)
     const speaksState = view.disclosures.some((d) => d.id === 'state-tax')
     return {
-      kind: 'solve',
       title: copy.taxStratTopTitle,
       ...(record !== undefined ? { record } : {}),
       winner,
@@ -504,11 +504,20 @@ export function strategiesView(input: StrategiesInput): StrategiesView {
       disclosures: view.disclosures,
       footnotes: [
         ...(view.grade.shapeNote !== undefined ? [view.grade.shapeNote] : []),
+        ...(lines?.stop ?? []),
+        ...(view.workingNotes?.scope ?? []),
         ...(lines?.earlyDraw !== undefined ? [lines.earlyDraw] : []),
         ...(!speaksState && stateClause !== null ? [stateClause] : []),
         ...(input.ruleClause != null ? [input.ruleClause] : []),
       ],
     }
+  }
+
+  // The year a search would run at, said before Find is pressed.
+  const stopAhead = dateStandingOf(snapshot) === 'settled' && snapshot.heldDate !== undefined ? (strategyStopLines(draft, snapshot.heldDate) ?? []) : []
+  // Never an invitation to Find beside a saved strategy that is only waiting to be judged.
+  if (input.recordWaiting === true) {
+    return { title: copy.taxStratTopTitle, notice: { kind: 'waiting', lines: [copy.savedStrategyWaiting] }, disclosures: [], footnotes: [] }
   }
 
   const notice: StrategiesNotice | undefined =
@@ -520,12 +529,11 @@ export function strategiesView(input: StrategiesInput): StrategiesView {
           ? { kind: 'held', heading: view.heading, lines: view.reasons }
           : undefined
   return {
-    kind: 'solve',
     title: copy.taxStratTopTitle,
     ...(record !== undefined ? { record } : {}),
     ...(notice !== undefined ? { notice } : {}),
     ask: askFor(input),
     disclosures: [],
-    footnotes: [...(stateClause !== null ? [stateClause] : []), ...(record !== undefined && input.ruleClause != null ? [input.ruleClause] : [])],
+    footnotes: [...stopAhead, ...(stateClause !== null ? [stateClause] : []), ...(record !== undefined && input.ruleClause != null ? [input.ruleClause] : [])],
   }
 }

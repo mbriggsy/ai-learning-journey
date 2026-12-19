@@ -25,6 +25,7 @@ import { formatDeltaDollar, mmAxisFormatterFor } from '../../money'
 import { recommendationView } from '../../recommendationView'
 import { composeVerdictStateNote } from '../../stateTaxDisclosure'
 import { solveFactsFor } from '../../solveFacts'
+import { workingPickLines } from '../../workingPickLines'
 import { armFigure, heroWords, metricWords } from './strategiesView'
 
 export interface SummaryBar {
@@ -113,6 +114,6 @@ export function summaryView(snapshot: MemoryModelSnapshot, ruleClause: string | 
     ...(view.grade.deltaQualifier !== undefined ? { qualifier: view.grade.deltaQualifier } : {}),
     ...(view.grade.shapeNote !== undefined ? { shapeNote: view.grade.shapeNote } : {}),
     description: view.workingNotes !== undefined ? copy.taxStratSummaryDescriptionMiddle : copy.taxStratSummaryDescription,
-    footnotes: [...view.disclosures.map((d) => d.text), ...(!speaksState && stateClause !== null ? [stateClause] : []), ...(ruleClause !== null ? [ruleClause] : [])],
+    footnotes: [...view.disclosures.map((d) => d.text), ...(workingPickLines(snapshot)?.stop ?? []), ...(!speaksState && stateClause !== null ? [stateClause] : []), ...(ruleClause !== null ? [ruleClause] : [])],
   }
 }

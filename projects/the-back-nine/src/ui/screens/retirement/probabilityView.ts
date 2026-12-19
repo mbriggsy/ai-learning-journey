@@ -7,8 +7,8 @@
  * reading, `planReadingFor`, plan 4.0); on the LEFT the alternative, its picker offering the new what-if (the one
  * what-if the shell keeps, `useWhatIf`; with no lever pulled it reads "No changes yet" beside the plan's own reading,
  * since the empty bundle IS the plan, U14) and the saved recommendation's own action (`recommendationBundle`), offered
- * ONLY while the store reads the record as current and never on the working route (the solve does not run there, so no
- * record exists to run; the rule is stated here, `recommendedOffer`, never left to a runtime null).
+ * ONLY while the store reads the record as current (the rule is stated here, `recommendedOffer`, never left to a
+ * runtime null). With someone still working a record is judged at the plan's date, so none is current before the first.
  *
  * RAW, EVERYWHERE A COUNT IS PRINTED (RC4's ruling, 2026-11-24): the rings, the intro sentence (`composeVerdictReading`
  * fed `rawDisplayed`) and the difference line read the engine's own quantized headline (the store's sticky seam, which
@@ -420,7 +420,7 @@ export type ProbabilityView =
       readonly comparedPicker: PickerView<RightPick>
       readonly planTitle: string
       readonly vs: string
-      /** Words in place of the Recommended pick (a stale record, one saved before version 6, the working route), with
+      /** Words in place of the Recommended pick (a stale record, one saved before version 6), with
        *  the door their words name. */
       readonly recordNote?: { readonly words: string; readonly door: 'tax-strategies' }
       readonly halves: { readonly alternative: HalfView; readonly compared: HalfView }
@@ -510,14 +510,10 @@ export type RecommendedOffer =
 /**
  * THE CURRENT-RECORD RULE, stated once: the Recommended pick runs the saved record's own action (its order and its
  * conversion plan) only while the store reads the record as current; a stale record or one saved before version 6 shows
- * words and runs nothing; the working route never offers it (the solve does not run there, so no record can be born
- * on it, and the store's `recordCard` is withheld there too).
+ * words and runs nothing.
  */
-export function recommendedOffer(
-  draft: MemoryModelSnapshot['draft'],
-  record: ProbabilityInput['record'],
-): RecommendedOffer {
-  if (isDateRoute(draft) || record === undefined) return { kind: 'none' }
+export function recommendedOffer(record: ProbabilityInput['record']): RecommendedOffer {
+  if (record === undefined) return { kind: 'none' }
   const bundle = recommendationBundle(record.record)
   if (bundle === null) return { kind: 'words', words: copy.workbenchRailRecOld }
   if (!record.status.current) return { kind: 'words', words: copy.workbenchRailRecStale }
@@ -525,8 +521,8 @@ export function recommendedOffer(
 }
 
 /** The left picker's pick on landing: Recommended where a current saved recommendation can run, else the new what-if. */
-export function landingPick(draft: MemoryModelSnapshot['draft'], record: ProbabilityInput['record']): LeftPick {
-  return recommendedOffer(draft, record).kind === 'runnable' ? 'recommended' : 'new'
+export function landingPick(record: ProbabilityInput['record']): LeftPick {
+  return recommendedOffer(record).kind === 'runnable' ? 'recommended' : 'new'
 }
 
 /** The halves, with each second line both halves carry (on the same row) said once, under both, at the full width of the
@@ -2297,7 +2293,7 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
   // How the rings' runs spend once work stops, your plan's and every what-if's alike (KTD12): the essentials alone where your
   // plan's answer is the essentials' own date, so no line beside a ring calls its count "with spending as entered" there.
   const ringTrack: SpendTrack = plan?.kind === 'offset' ? plan.track : 'full'
-  const offer = recommendedOffer(snapshot.draft, record)
+  const offer = recommendedOffer(record)
   const kept = snapshot.draft.keptWhatIfs ?? []
   const keptName = (pick: string): string | undefined => {
     const id = keptIdOf(pick)
@@ -2625,7 +2621,7 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
   // The two sides differ in their spending style AND in another lever (gap 9's U9, D5): the comparing tabs say the change
   // of style shows no difference on their charts. The same two tokens as the pair test above.
   const styleAndOther = nonStyle(whatIf.bundle) !== nonStyle(rightStyleBundle) && effectiveStyle(whatIf.bundle) !== effectiveStyle(rightStyleBundle)
-  // A half's `rule-scope` line, where its copy holds a style. Recommended (the all-retired route alone offers it): B9
+  // A half's `rule-scope` line, where its copy holds a style. Recommended: B9
   // ranked it without the rule, under a ring that reads it. Where your plan's one date is the essentials' own, a what-if: its
   // ring is read on the essentials without the rule, as your plan's is (S20), so a half with a rule row of its own (a reading
   // held from before such an answer) has none. Known from the bundle before its run lands, so it stands from the first frame.

@@ -2875,17 +2875,16 @@ test.describe(`RC8 · Tax Strategies at his window (${REAL.width}×${REAL.height
     expect(year, 'a record minted this calendar year suppresses the clause instead').toBeLessThan(pinnedYear(page))
   })
 
-  test('?seed=dip (working): the one stopgap line in the first frame; no goal picker, heirs’ bracket or Find; Strategies and Calibration alone', async ({ page }) => {
+  test('?seed=dip (working): every tab, the goals, and Find ready with the year it would run at, all in the first frame', async ({ page }) => {
     test.setTimeout(FINAL_TIER_MS + 60_000)
     await gotoSeedFinal(page, 'dip')
     await toTax(page)
-    await expect(page.locator('[data-working-route]')).toHaveText(copy.taxStratWorkingRoute)
-    expect(await bottomOf(page, '[data-working-route]'), 'the line inside the first frame').toBeLessThanOrEqual(REAL.height)
-    await expect(page.getByRole('radio')).toHaveCount(0)
-    await expect(page.locator('[data-heir-bracket]')).toHaveCount(0)
-    await expect(page.getByRole('button', { name: copy.taxStratFind })).toHaveCount(0)
-    // Gap 6's U8: the working route's Calibration tab beside Strategies (no Summary, Comparison or Details: no Winner card).
-    await expect(page.getByRole('tab')).toHaveText([copy.taxStratTabStrategies, copy.taxStratTabCalibration])
+    await expect(page.getByRole('tab')).toHaveText([copy.taxStratTabStrategies, copy.taxStratTabSummary, copy.taxStratTabCalibration, copy.taxStratTabComparison, copy.taxStratTabDetails])
+    await page.getByRole('radio', { name: new RegExp(copy.goalPayLessTaxLabel) }).check()
+    await expect(page.locator('[data-find]')).toBeVisible()
+    await expect(page.locator('[data-find-held]'), 'the final date is in, so nothing holds Find').toHaveCount(0)
+    await expect(page.locator('[data-footnotes]')).toContainText(/has work stopping in 20\d\d|the first of you stopping work in 20\d\d/)
+    expect(await bottomOf(page, '[data-footnotes] p'), 'the year inside the first frame').toBeLessThanOrEqual(REAL.height)
   })
 
   test('?vault=surplus: a full-precision solve; the Winner card in the first frame; three rows and no rank; Summary’s bars on one scale in one frame; Keep writes the record, its badge and Try; after a reload the record holds', async ({ page }) => {
@@ -2965,16 +2964,14 @@ test.describe(`RC8 · Tax Strategies on the phone (${PHONE.width}×${PHONE.heigh
         return {
           title: top('main.result h1'),
           tabs: top('[role="tablist"]'),
-          body: top('[data-ask], [data-working-route]'),
+          body: top('[data-ask]'),
         }
       })
       expect(order.title).toBeLessThan(order.tabs)
       expect(order.tabs).toBeLessThan(order.body)
-      if (seed === 'retired') {
-        const find = page.getByRole('button', { name: copy.taxStratFind, exact: true })
-        await find.scrollIntoViewIfNeeded()
-        await expect(find, 'Find is reachable').toBeInViewport()
-      }
+      const find = page.getByRole('button', { name: copy.taxStratFind, exact: true })
+      await find.scrollIntoViewIfNeeded()
+      await expect(find, 'Find is reachable').toBeInViewport()
       await noSidewaysScroll(page, `${seed} PHONE Tax Strategies`)
     })
   }

@@ -3,9 +3,6 @@
  * ref 2.17). The title, the folder tabs (Strategies, Summary, Calibration, Comparison, Details: the page's own state,
  * held by the shell, never routes), the one panel with the R13 caveat last inside it, named by the page's answer
  * (`verdictDescribedBy`). Calibration (gap 6's U8) reads the plan as it stands, not a solve.
- *
- * The working route shows Strategies, holding one stopgap line (no goal picker, no heirs' bracket, no Find: plan RC8; the
- * solve runs on the all-retired route only), and Calibration, which needs no solve (gap 6's KTD9).
  */
 import type { ReactNode, Ref } from 'react'
 import { PageFrame } from '../../kit'
@@ -24,8 +21,6 @@ const ALL_TABS = [
   { id: 'details', label: copy.taxStratTabDetails },
 ] as const
 
-const WORKING_TABS = [ALL_TABS[0], ALL_TABS[2]] as const
-
 export interface TaxStrategiesProps extends Omit<StrategiesPanelProps, 'view'> {
   /** "Today's dollars" beside the folder tabs opens the Display drawer (RC18); absent, the plain words. */
   readonly onDisplay?: () => void
@@ -41,29 +36,21 @@ export interface TaxStrategiesProps extends Omit<StrategiesPanelProps, 'view'> {
 }
 
 export function TaxStrategies({ headingRef, strategies, tab, onTab, summary, calibration, comparison, details, onDisplay, ...panel }: TaxStrategiesProps) {
-  const working = strategies.kind === 'working-route'
-  const shown: TaxTab = working && tab !== 'calibration' ? 'strategies' : tab
   return (
-    <div className="flex w-full flex-1 flex-col bg-bg" data-screen="tax-strategies" data-tax-tab={shown}>
+    <div className="flex w-full flex-1 flex-col bg-bg" data-screen="tax-strategies" data-tax-tab={tab}>
       <PageFrame
         title={copy.shellPageTaxStrategies}
         headingRef={headingRef}
-        tabs={{ label: copy.taxStratTabsLabel, items: working ? WORKING_TABS : ALL_TABS, value: shown, onValueChange: onTab }}
+        tabs={{ label: copy.taxStratTabsLabel, items: ALL_TABS, value: tab, onValueChange: onTab }}
         valuesNote={<DisplayDoor onOpen={onDisplay} />}
       >
-        {shown === 'calibration' ? (
+        {tab === 'calibration' ? (
           calibration
-        ) : strategies.kind === 'working-route' ? (
-          <div className="flex flex-col gap-6" data-strategies="working-route">
-            <p className="py-8 text-center text-body text-stone-900" data-working-route="">
-              {strategies.words}
-            </p>
-          </div>
-        ) : shown === 'strategies' ? (
+        ) : tab === 'strategies' ? (
           <StrategiesPanel view={strategies} {...panel} />
-        ) : shown === 'summary' ? (
+        ) : tab === 'summary' ? (
           summary
-        ) : shown === 'comparison' ? (
+        ) : tab === 'comparison' ? (
           comparison
         ) : (
           details

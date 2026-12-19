@@ -241,7 +241,7 @@ review `be99027e` · 2026-09-25 — the frozen-nominal siblings + the per-person
    Pricing is membership-keyed at `taxOverlay.ts:2446`; `PRICED_STATES` is `constants/stateTax.ts:50`; the
    flip is pinned live at `optimalityOracle.test.ts:299-310` (NC crowns the 12%-top anchor, the state-absent
    twin the 22%-top). Correction (a) is **half-stale** — the `state-certification-pending` WithheldReason
-   (`oracleToken.ts:48`), its humane string (`recommendationView.ts:398-399`) and the whole *held* card
+   (`oracleToken.ts:48`), its humane string (`recommendationView.ts:399-400`) and the whole *held* card
    still ship and are tested; only the **live trigger** is gone, so a new arm is an addition, not a build.
    Correction (b) is **confirmed exact**: `mintOracleToken` has one live call site (`solveEntry.ts:238`),
    reached only via `engineApi.runSolve`; `engineApi.run` (`engineProtocol.ts:535` — headline/confidence)
@@ -253,7 +253,7 @@ review `be99027e` · 2026-09-25 — the frozen-nominal siblings + the per-person
    `model.ts:486` STATE_ROSTER · a sourced(0) constants entry + profile · `copy.ts` `stateOption<X>` +
    `verdictResidualState<X>` (the THREE exhaustive switches at `stateTaxDisclosure.ts:52-63`,
    `stateTaxDisclosure.ts:94-105` (the standalone note, Card 4) and `stateTaxDisclosure.ts:231-240` fail
-   `tsc` until written) · `recommendationView.ts:378-382` · the intake picker **4 → 11 vertical arms**
+   `tsc` until written) · `recommendationView.ts:379-383` · the intake picker **4 → 11 vertical arms**
    against `verify:fit`. Engine cost is genuinely near-zero (`stateTax.ts:163` structural early return).
    ⚑ **The filed "every saved vault decodes Corrupt" blocker is FALSE — do not act on it, and do NOT loosen
    the compile tie.** `_V3FieldsCover` (`model.ts:5065-5071`) covers only `keyof CurrentScenario`;

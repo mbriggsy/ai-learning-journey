@@ -438,14 +438,6 @@ describe('Probability, the working route (hand-built curves on `dip`)', () => {
     expect(page.sharedNotes).toEqual([copy.probabilitySurvivorEssentials])
   })
 
-  it('every working-route stopgap says the build is missing, never a life event the household waits on (the U11 cold read, D22)', () => {
-    const stopgaps = [copy.taxStratWorkingRoute]
-    for (const s of stopgaps) {
-      expect(s, s).not.toMatch(/stopped working|you stop working|once everyone|once your plan is read|once B9 reads/)
-      expect(s, s).toMatch(/isn’t built yet|doesn’t yet work out/)
-    }
-  })
-
   it('a stop-year what-if’s ring names its own year', () => {
     const plan: WhatIfReading = { kind: 'offset', reading: DIP_CURVE[5]!, track: 'full' }
     const w = reads(probabilityView(input(s, { whatIf: { pick: 'new', bundle: SPEND_LEVER, view: readyView({ kind: 'offset', reading: DIP_CURVE[8]!, track: 'full' }, plan) } })))
@@ -459,7 +451,7 @@ describe('Probability, the working route (hand-built curves on `dip`)', () => {
     expect(nine.metrics.difference).toBe(slots.workbenchRailEven(dateOddsText(DIP_CURVE[5]!.quantizedLowerBound)))
   })
 
-  it('the intro is the hero date sentence; the dip note rides it; Recommended is never offered here', () => {
+  it('the intro is the hero date sentence; the dip note rides it; Recommended waits for a saved strategy', () => {
     for (const tab of ['here', 'elsewhere'] as const) expect(v.intro.lines[tab]).toContain(copy.dateNonMonotoneNote)
     expect(v.picker.items.map((i) => i.value)).toEqual(['new'])
     expect(v.charts.map((c) => c.id)).toEqual(['rings', 'odds'])
@@ -723,8 +715,8 @@ describe('The Recommended pick: the record’s own action, only while current', 
   const v5 = { action: { policy: 'proportional' } } as unknown as SavedRecommendationV3
 
   it('a current, runnable record is offered and is the landing pick; it runs the record’s own bundle', () => {
-    expect(recommendedOffer(RETIRED, { record: v6, status: current })).toEqual({ kind: 'runnable', bundle: recommendationBundle(v6) })
-    expect(landingPick(RETIRED, { record: v6, status: current })).toBe('recommended')
+    expect(recommendedOffer({ record: v6, status: current })).toEqual({ kind: 'runnable', bundle: recommendationBundle(v6) })
+    expect(landingPick({ record: v6, status: current })).toBe('recommended')
     const s = snap(RETIRED, headlineAnswer(RETIRED, RETIRED_RUN))
     const v = reads(probabilityView(input(s, { record: { record: v6, status: current }, whatIf: { pick: 'recommended', bundle: recommendationBundle(v6)!, view: null } })))
     expect(v.picker.items.map((i) => i.value)).toEqual(['new', 'recommended'])
@@ -739,7 +731,7 @@ describe('The Recommended pick: the record’s own action, only while current', 
     expect(st.picker.items.map((i) => i.value)).toEqual(['new'])
     const old = reads(probabilityView(input(s, { record: { record: v5, status: current } })))
     expect(old.recordNote?.words).toBe(copy.workbenchRailRecOld)
-    expect(landingPick(RETIRED, { record: v5, status: current })).toBe('new')
+    expect(landingPick({ record: v5, status: current })).toBe('new')
     // A pick of Recommended with no runnable record falls back to the new what-if (never a runtime null).
     const fallback = reads(probabilityView(input(s, { record: { record: v6, status: stale }, whatIf: { pick: 'recommended', bundle: [], view: null } })))
     expect(fallback.picker.value).toBe('new')
@@ -754,8 +746,11 @@ describe('The Recommended pick: the record’s own action, only while current', 
     expect(v.halves.compared.title).toBe(copy.probabilityPlanTitle)
   })
 
-  it('on the working route neither picker offers Recommended, whatever the disk holds', () => {
-    expect(recommendedOffer(DIP, { record: v6, status: current })).toEqual({ kind: 'none' })
+  it('with someone still working a current record is offered too; with none, only the new what-if', () => {
+    const s = snap(DIP, dateAnswer(DIP, LIFESTYLE, LIFESTYLE, { offsetYears: 5, track: 'lifestyle' }))
+    const picks = (o: Partial<ProbabilityInput>) => reads(probabilityView(input(s, o))).picker.items.map((i) => i.value)
+    expect(picks({ record: { record: v6, status: current } })).toContain('recommended')
+    expect(picks({})).toEqual(['new'])
   })
 
   it('U10’s second read, D-H4: with Recommended shown on a record ranked on Leave more behind, the bars say they count pre-tax money before the heirs’ tax; never on Pay less tax or without Recommended', () => {

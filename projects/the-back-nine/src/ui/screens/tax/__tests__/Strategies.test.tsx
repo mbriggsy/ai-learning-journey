@@ -30,10 +30,7 @@ const input = (o: Partial<StrategiesInput> = {}): StrategiesInput => ({
   repick: false,
   ...o,
 })
-const solve = (v: StrategiesView) => {
-  if (v.kind !== 'solve') throw new Error(v.kind)
-  return v
-}
+const solve = (v: StrategiesView) => v
 
 function handlers() {
   return {

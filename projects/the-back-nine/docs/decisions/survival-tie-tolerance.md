@@ -98,7 +98,7 @@ A loosening may be reconsidered only after a pre-registration on a **fresh A′ 
   on the retired route Tier 1 is full-plan survival, and the essentials floor is reported, never ranked.
   So "R21's essentials floor" above is now the reported reading, not R21's quantity, and this gate's
   premise ("not R21's essentials floor") is superseded; the D1 / R21 amendment is ⚑ RATIFIED by
-  Briggsy 2026-10-12. The date-route key is ruled with the working-route solve.
+  Briggsy 2026-10-12. With someone still working the rule is a quarter of a point (Briggsy, 2026-12-18).
 - **(b) A membership rule** where every admitted member passes the integer pairwise CRN test against the
   max-survival candidate, with **no level gap closure**, and a multiplicity-adjusted z.
 - **(c) A per-household crown seed-stability gate**, not only a zero-hazard count (the knife-edge `budget`

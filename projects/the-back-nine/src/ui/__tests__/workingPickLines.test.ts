@@ -41,6 +41,12 @@ describe('workingPickLines', () => {
     expect(workingPickLines(snapshot(styled, { spendingStyle: DEV_SEEDS.dateguardrails.spendingStyle! }))!.stop).toEqual(['Each strategy here has work stopping in 2032, the date without your Guardrails.'])
   })
 
+  it('with a spending style, the pick’s own year names the style it was read with', () => {
+    const styled = dates({ floor: at(2), lifestyle: at(9), band: { offsetYears: 9, track: 'lifestyle' }, rule: { kind: 'read', style: 'guardrails', track: at(7), facts: [] } })
+    const lines = workingPickLines(snapshot(styled, { spendingStyle: DEV_SEEDS.dateguardrails.spendingStyle! }, styled))!
+    expect([lines.dates, lines.stop[0]]).toEqual(['With this strategy and your Guardrails, work still stops in 2033.', 'Each strategy here has work stopping in 2035, the date without your Guardrails.'])
+  })
+
   it('the check of the pick’s own dates, and the Roth years that stay put', () => {
     const said = (check?: 'checking' | DatesOutcome) => workingPickLines(snapshot(full(6), {}, check))!.dates
     expect(said('checking')).toBe('B9 is checking whether this strategy moves the year work stops.')
@@ -48,13 +54,14 @@ describe('workingPickLines', () => {
     expect(said()).toContain('B9 hasn’t checked')
   })
 
-  it('the early-withdrawal line: only where someone is under 60 when work stops and no rule holds the accounts shut', () => {
+  it('the early-withdrawal line: only where someone is under 60 today (a working year can draw too) and no rule holds the accounts shut', () => {
     const people = (age: number) => DEV_SEEDS.date.people.map((p) => ({ ...p, currentAge: age })) as unknown as ScenarioDraft['people']
     const { retirementAccountsHeld: _held, ...open } = { ...DEV_SEEDS.date, people: people(50) }
     const said = (over: Partial<ScenarioDraft>) => workingPickLines(snapshot(full(6), over))!.earlyDraw
     expect(said(open)).toContain('before age 59½')
     expect(said({ ...open, retirementAccountsHeld: true })).toBeUndefined()
-    expect(said({ ...open, people: people(54) }), '60 in the year work stops').toBeUndefined()
+    expect(said({ ...open, people: people(56) }), '62 in the year work stops, 56 in this one').toContain('before age 59½')
+    expect(said({ ...open, people: people(60) })).toBeUndefined()
   })
 
   it('nothing with everyone retired', () => {

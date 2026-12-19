@@ -12,7 +12,7 @@ import { tableRunFor, type TableMeta } from '../../../workbench/tableRun'
 import { whatIfRunFor } from '../../../workbench/whatIfRun'
 import type { RunRows } from '../../retirement/cashFlowsView'
 import type { SolveRecommendation } from '@engine/solver/solve'
-import { armBundle, COMPARISON_CHARTS, comparisonView, detailsView, taxBundles, taxRunsGate } from '../taxRunsView'
+import { armBundle, COMPARISON_CHARTS, comparisonView, detailsView, taxBundles, taxRunsGate, type ComparisonChart } from '../taxRunsView'
 import { DEFAULT_HEIR_BRACKET, strategiesView } from '../strategiesView'
 import { armFor, committed, grade, headlineAnswer, leaveMoreRec, record, snap } from './fixtures'
 import { yieldEstimateFlags } from '../../../yieldEstimateFlag'
@@ -140,7 +140,7 @@ describe('Comparison and Details run only beside an active Winner card', () => {
   it('a return with a saved strategy and none worked out in this visit: its figures wait for the Strategies tab, never "none found" beside its card', () => {
     for (const current of [true, false]) {
       const v = strategiesView({ snapshot: snap(RETIRED, answer), picked: { goal: 'leave-more', heirBracket: DEFAULT_HEIR_BRACKET }, save: { kind: 'none' }, record: record(current), readOnly: false, todayEpochDay: 20_400, wallCalendarYear: RETIRED.startCalendarYear, repick: false })
-      expect(v.kind === 'solve' && v.record !== undefined, '[test setup] the Strategies tab shows the saved card').toBe(true)
+      expect(v.record !== undefined, '[test setup] the Strategies tab shows the saved card').toBe(true)
       expect(taxRunsGate(v, null)).toEqual({ kind: 'words', words: copy.taxStratWaitingSaved, toStrategies: true })
     }
   })
@@ -288,6 +288,20 @@ describe('Comparison', () => {
     expect(at('years', 'withdrawals')).toMatchObject({ axisTitle: copy.chartAxisYear, axisOffset: 0 })
     // The metric and the notes are the same words on either axis.
     expect(years.kind === 'pair' && years.metric).toBe(ages.metric)
+  })
+
+  it('with someone still working: the tax chart says the tax on pay is left out, and both tabs name the year work stops', () => {
+    const dated: RunRows = { ...(ready() as Extract<RunRows, { kind: 'ready' }>), meta: { ...steady.meta, route: 'dated', stopYear: steady.meta.startCalendarYear + 4 } }
+    const notes = (chart: ComparisonChart, run: RunRows, stopLines?: readonly string[]) => {
+      const v = comparisonView({ roughYears: ROUGH, timeAxis: 'ages', chart, future: 'steady', winner: run, baseline: run, stateClause: null, stopLines })
+      if (v.kind !== 'pair') throw new Error(v.kind)
+      return v.notes
+    }
+    expect(notes('tax', dated, ['STOPS'])).toEqual([copy.taxStratTaxWorkingNote, 'STOPS'])
+    expect(notes('assets', dated, ['STOPS'])).toEqual([copy.taxStratAssetsNote, 'STOPS'])
+    expect(notes('tax', ready())).toEqual([])
+    const d = detailsView({ table: 'withdrawals', pick: 'plan', future: 'steady', rows: dated, estimate: [], stopLines: ['STOPS'] })
+    expect(d.kind === 'table' && d.notes.at(-1)).toBe('STOPS')
   })
 
   it('a run still working, refused or failed shows words, never a half picture', () => {

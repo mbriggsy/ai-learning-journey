@@ -90,7 +90,9 @@ that, it stops and goes to him with a cut.
 - **Two stops:** the search never looks for a second stop year. The window starts at the first stop.
 - **A spending style:** the search ranks the plan as entered, as it does for retired couples, and the page says so.
 - **Print the middle future, never the average.** The richest futures pull the average up: lifetime taxes and premiums average
-  $3.2M on the $3.3M couple, and the middle is $1.9M. The search may still rank on the average, as it does today.
+  $3.2M on the $3.3M couple, and the middle is $1.9M. The search must rank on the middle too: as first built it ranks
+  on the average, and on the couple with no date its pick cost $11,000 more than the plan today in the middle future, with the same
+  odds (2026-12-19; the fix is first in `TODO.md`).
 
 ## Left out of version 1
 

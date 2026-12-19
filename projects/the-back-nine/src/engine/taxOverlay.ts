@@ -609,8 +609,8 @@ export interface HealthYearSink {
   /** The year's converged ACA-MAGI (full-SS calculator) — the readout's empirical anchor. In a
    *  §7-CLAMPED working year (the working-year tax floor) it is a MIXED figure: the portfolio's own
    *  income, plus a taxable SS computed on a provisional that also carries the household's pay and
-   *  investment income (which the components themselves exclude). Unread there: the readout is
-   *  spine-only, and the spine has no clamped year. */
+   *  investment income (which the components themselves exclude). The date's readout carries such
+   *  years (`DateReadings.health`) and no page reads this field off one (`healthCareView.ts`). */
   readonly acaMagi: number[]
   /** The year's IRMAA-MAGI (taxable-SS calculator) — the distinct second anchor (mixed in a clamped
    *  working year, exactly as `acaMagi` above). */
@@ -623,11 +623,11 @@ export interface HealthYearSink {
    *  components' `realizedGain` (the draw's realized gain plus a sale's taxed part) plus the year's ongoing investment
    *  part, the same `gain + ongoingInvestment` the gross-up hands `ordinaryPlusCapitalGainsTax`. In a §7-CLAMPED working
    *  year it is the portfolio's part alone (the outside income's investment part rides the floor; the ongoing vector
-   *  carries unclamped years only), unread there: the readout is spine-only. Observed, never consumed. */
+   *  carries unclamped years only), unread there: no page reads it off a date's readout. Observed, never consumed. */
   readonly investmentIncome: number[]
   /** The year's AGI (the yearly yield build's U4, KTD13): the converged components' `nonSSordinary + realizedGain +
    *  ssBenefitTaxable` — the Medicare income LESS tax-free interest, which the readout cannot recover from medians.
-   *  Observed, never consumed. */
+   *  In a clamped working year it leaves out pay, so no page reads it there. Observed, never consumed. */
   readonly agi: number[]
   /** The year's tax-free interest (U4, KTD13): the converged components' `taxFreeInterest` (0 in a year with none).
    *  Observed, never consumed. */

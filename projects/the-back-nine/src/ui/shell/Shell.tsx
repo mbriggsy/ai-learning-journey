@@ -1772,7 +1772,8 @@ export default function Shell({
     // `claimOthers` is derived from `claimChoices`; the slot views are the runs' own.
   }, [onClaims, claimsAnswer, claimChoices, run, results.steady, snapshot.refiguring, snapshot.answer, taxStateClause, claimRun0.view, claimRun1.view, claimRun2.view, claimsChart, claimsA, claimsB, anchor.yearsSincePlanBuilt, noAnswerWords, display.timeAxis])
 
-  // ── Retirement → Health Care (RC10): the committed answer's readout (retired) or the steady market's rows (working): the
+  // ── Retirement → Health Care (RC10): the committed answer's readout (retired), its date's own futures (a date on the full
+  // budget, the finish plan's step 6) or the steady market's rows (working, `healthCareView.ts` picks): the
   // table's, or while the answer reads the style the style's own lane (KTD6); the tray's open state held here so a page move
   // keeps it.
   const onHealth = screen === 'health-care'
@@ -1791,7 +1792,7 @@ export default function Shell({
       answer:
         dist !== null
           ? { kind: 'headline', draft: committedAnswer.draft, readout: dist.healthReadout, taxAware: dist.taxAware, depletionYears: dist.depletionYears }
-          : { kind: 'date', draft: committedAnswer.draft },
+          : { kind: 'date', draft: committedAnswer.draft, atDate: committedAnswer.kind === 'date' && committedAnswer.outcome.kind === 'dates' ? committedAnswer.outcome.atDate : undefined },
       // The lane's rows bring their own words (`RuleViewResult.words`): the current answer only picks lane or table.
       steady: hostReadingFor(committedAnswer).kind === 'working' ? laneRows(run, ruleResults.steady, snapshot.refiguring) : planRows(run, results.steady, snapshot.refiguring),
       todayEpochDay,

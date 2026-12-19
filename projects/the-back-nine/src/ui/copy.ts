@@ -112,6 +112,9 @@ const STRESS_DESCRIPTION_HEAD = 'One bar per stress on a scale from 0 to 10: how
  *  that fails, 8, and the lowest that clears, 9; S8's first sentence says the same ("reads 9 of 10 or better"). */
 const ON_TRACK_LINE = '9 of 10 or better'
 
+/** Health Care's line where someone still works and the page reads the steady market, before why (`healthSteadyAlone…`). */
+const HEALTH_STEADY_ALONE = 'These are the steady market’s figures alone.'
+
 /** The product voice catalog — copyGuard's enumeration surface (U7). */
 export const copy = {
   // THE ENTRY SLICE — `appTitle`, the update toast, the cold start and its three quote links, the passphrase reveal
@@ -4176,7 +4179,15 @@ export const copy = {
     'The counts under the marketplace chart are out of 10 futures that buy marketplace cover that year. They say about how many have income past the line, so that year’s discount disappears entirely.',
   healthIrmaaStopgap:
     'A middle cost of $0 means fewer than half the futures pay a surcharge that year. How many do pay one isn’t shown here yet.',
-  healthWorkingStopgap: 'These are the steady market’s figures alone. The spread across all the futures isn’t built yet for a plan with someone still working.',
+  /** Someone still works and the page reads the steady market: where the spread across the futures would show (no date, a
+   *  date on the essentials alone, a spending style), the bare line where none of those is why. */
+  healthSteadyAlone: HEALTH_STEADY_ALONE,
+  healthSteadyAloneNoDate: `${HEALTH_STEADY_ALONE} The spread across all the futures shows only where your answer has a date.`,
+  healthSteadyAloneEssentials: `${HEALTH_STEADY_ALONE} The spread across all the futures shows only for a date on your full budget.`,
+  healthSteadyAloneStyle: `${HEALTH_STEADY_ALONE} The spread across all the futures shows only for a plan without a spending style.`,
+  /** The date page's first years, where nobody buys marketplace cover or is on Medicare yet, so no bar draws
+   *  (`workingLedgerCostPremiumsInW` is where those premiums sit). */
+  healthCoverThroughWork: 'While health cover comes through work, its premiums sit in what a working year costs, not in these charts.',
   healthTrayTry: 'Try a change',
   healthTrayTryAca: 'Try the other rules on Analysis',
   healthTrayFacts: 'What your plan uses',

@@ -572,10 +572,13 @@ export function medianOf(values: readonly number[]): number | undefined {
   return sorted.length % 2 === 1 ? sorted[mid]! : (sorted[mid - 1]! + sorted[mid]!) / 2
 }
 
+/** The two per-future lifetime sums a run's health cost is read from (index-aligned: entry i is one future). */
+export type LifetimeHealth = Pick<TaxAwareDistribution, 'lifetimeNetPremiumReal' | 'lifetimeMedicareCostReal'>
+
 /** A run's lifetime health cost: the median of each future's own total (its net marketplace premiums plus its Medicare
  *  costs, summed per future first, in today's dollars), so the figure is one future's, never a sum of two medians.
  *  Undefined where the run carried no tax surfaces or an empty sample. Health Care's hero reads the same statistic. */
-export function lifetimeHealthMedianReal(ta: TaxAwareDistribution | undefined): number | undefined {
+export function lifetimeHealthMedianReal(ta: LifetimeHealth | undefined): number | undefined {
   if (ta === undefined || ta.lifetimeNetPremiumReal.length === 0) return undefined
   return medianOf(ta.lifetimeNetPremiumReal.map((premium, i) => premium + (ta.lifetimeMedicareCostReal[i] ?? 0)))
 }

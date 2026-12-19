@@ -35,30 +35,36 @@
  * household's together, never per person (insight 132: who is enrolled is the engine's decision on the wire, never an
  * age read here), so the chart title says "the two of you together".
  *
- * THE WORKING ROUTE has no readout (the date route emits none): the same four charts from the steady market's ledger
- * `premiums`, every title naming that one future, and one stopgap line (plan section 6: the working household's
- * readings at its date). No cliff share prints there: one path has no share. Where the answer reads the household's style,
+ * THE DATE ROUTE (the finish plan's step 6): a household still working whose full budget has a date reads the same page a
+ * retired one does, off that date's own futures (`DateReadings.health`, the fan's run), with the stop it is drawn at. It
+ * carries NO FACT CARDS: in a working year the readout's `agi` and `investmentIncome` leave out pay (`docs/landmines.md`,
+ * *The health sink's `agi` and `investmentIncome`…*), and every card reads a year's income. The charts, the cliff share
+ * and the lifetime figures read none of it.
+ *
+ * THE WORKING ROUTE is every other answer with someone still working (no date, a date on the essentials alone, a spending
+ * style): the same four charts from the steady market's ledger `premiums`, every title naming that one future, and one
+ * line saying where the spread shows. No cliff share prints there: one path has no share. Where the answer reads the household's style,
  * the rows are the style's own lane at the year the rings read (`tableRun.ts`' `RuleLane`, the headline plan's KTD6), with
  * the lane's own facts: its stop line says that year is your date with your style, or with none the window's last year,
  * then what the style costs where S1 asks, and no line says the page is without the style (S13). Elsewhere the plan's own
  * table rows, at the date as entered.
  */
 import { stillHeld } from './analysisRuns'
-import { isDepleted, type DepletionYear, type HealthReadout, type HealthReadoutYear, type LedgerYearRow, type TaxAwareDistribution } from '@shared/model'
+import { isDepleted, type DateReadings, type DepletionYear, type HealthReadout, type HealthReadoutYear, type LedgerYearRow, type TaxAwareDistribution } from '@shared/model'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { niceLattice, type DollarLattice } from '@viz/bandData'
 import { COHORT_FADE } from '@viz/cohort'
 import { healthcarePriced, medicareExtrasDisclosureView, pricedStateForRun } from '@intake/intakeMap'
 import type { WhatIfLeverKind } from '@shared/model'
-import { copy, slots } from '../../copy'
+import { copy, slots, type StopTimes } from '../../copy'
 import type { PageWords } from '../../missingFactDoors'
 import { offsetFromAge, type TimeAxis } from '../../displaySettings'
 import { composeHealthSheet, composeMedicareExtrasLines, composeMedicareExtrasTypicalNote, marketplaceLineFillFor, quotableYears, withYieldEstimate, type ConversionCounter, type HealthFact } from '../../healthSheetChrome'
 import type { YieldEstimateFlag } from '../../yieldEstimateFlag'
 import { composeControlHealthOmissionsNote, composeVerdictMedicareResidual } from '../../stateTaxDisclosure'
 import { deltaDollarBlock, formatDeltaDollar, mmAxisFormatterFor } from '../../money'
-import { lifetimeHealthMedianReal, medianOf } from '../../workbench/whatIfRun'
-import { answerOnEssentials, stopTimesOf, tablePerson, type RuleLaneMeta, type TableMeta } from '../../workbench/tableRun'
+import { lifetimeHealthMedianReal, medianOf, type LifetimeHealth } from '../../workbench/whatIfRun'
+import { answerOnEssentials, draftStopTimes, stopTimesOf, tablePerson, type RuleLaneMeta, type TableMeta } from '../../workbench/tableRun'
 import { committedPlanRows } from '../../rothLinePlan'
 import type { CardView, DrawerTarget } from '../profile/profileView'
 import { lifespansLine } from '../../workbench/yearTableChrome'
@@ -104,7 +110,7 @@ export interface HealthPartChart {
   /** The legend's one item: "Middle cost each year" (or the steady market's words on the working route). */
   readonly legend: string
   readonly bars: readonly HealthBar[]
-  /** The marketplace part only, the retired route only. */
+  /** The marketplace part only, and never on the working route (one path has no share). */
   readonly cliff: readonly CliffRun[]
   /** The caption printed under the chart inside its own box, every stretch's count in order: present exactly when a
    *  bracket draws, so a bracket is never read in the first frame without its count (the full key stays in the notes). */
@@ -123,7 +129,8 @@ export interface HealthNoteGroup {
 
 export interface HealthChartsView {
   readonly kind: 'charts'
-  readonly route: 'retired' | 'working'
+  /** `retired` and `date` read the many futures (`date`: at the stop year the answer gives); `working`, the steady market. */
+  readonly route: 'retired' | 'date' | 'working'
   readonly title: string
   readonly description: string
   /** The x axis's title: whose age it is, or "Year" on the years axis. */
@@ -141,11 +148,11 @@ export interface HealthChartsView {
   readonly metricLines: readonly string[]
   readonly notes: readonly HealthNoteGroup[]
   /** The page's own lines, after the groups: the Medicare affirmation and its residual, the typical-extras appendix,
-   *  the survivor and omissions notes, the HSA note, and on the working route its stopgap and the steady market's
-   *  lifespans. */
+   *  the survivor and omissions notes, the HSA note. Before them, on the date route when work stops, and on the working
+   *  route where the spread shows and the steady market's lifespans. */
   readonly footnotes: readonly string[]
   readonly updating: boolean
-  /** The veil's words while {@link updating}: the answer figured again (retired), the steady rows worked out (working). */
+  /** The veil's words while {@link updating}: the answer figured again (retired, date), the steady rows worked out (working). */
   readonly updatingLabel: string
 }
 
@@ -263,7 +270,7 @@ export function cliffRuns(readout: HealthReadout, firstAge: number, axis: CliffA
 /** The median of each future's own lifetime health premiums (net marketplace + Medicare, summed per future first), and
  *  each part's own median. Undefined where the run carried no tax-aware surfaces. The total is Analysis' own statistic
  *  (`lifetimeHealthMedianReal`, the subsidy-rules line's plan side), so the two pages cannot split. */
-export function lifetimeMedians(ta: TaxAwareDistribution | undefined): { readonly total: number; readonly aca: number; readonly medicare: number } | undefined {
+export function lifetimeMedians(ta: LifetimeHealth | undefined): { readonly total: number; readonly aca: number; readonly medicare: number } | undefined {
   if (ta === undefined || ta.lifetimeNetPremiumReal.length === 0) return undefined
   const total = lifetimeHealthMedianReal(ta)
   const aca = medianOf(ta.lifetimeNetPremiumReal)
@@ -308,7 +315,13 @@ export type HealthAnswer =
       /** Each future's depletion year (`Distribution.depletionYears`): which futures' premiums each readout year holds. */
       readonly depletionYears: readonly DepletionYear[]
     }
-  | { readonly kind: 'date'; readonly draft: ScenarioDraft }
+  | {
+      readonly kind: 'date'
+      readonly draft: ScenarioDraft
+      /** The readings at the answer's date (`DateSearchOutcome.atDate`); undefined with no date. REQUIRED, so a host that
+       *  forgot it cannot compile and show the steady market alone. */
+      readonly atDate: DateReadings | undefined
+    }
 
 /** The style's lane's steady rows (the headline plan's KTD6), where the answer reads the household's style while someone
  *  works: the lane's own facts on them, and what the page's stop line says beside them. */
@@ -405,77 +418,13 @@ export function healthCareView(input: HealthCareInput): HealthCareView {
   const acaLines = healthcarePriced(draft) ? [status.statusLine] : []
 
   if (answer.kind === 'headline') {
-    const readout = answer.readout
-    if (readout === undefined || quotableYears(readout).length === 0) return { kind: 'words', words: copy.healthNone }
-    // Only the years most futures can still pay for: past them the readout's medians run over few futures, then none ($0).
-    const charted = chartableYears(readout, answer.depletionYears)
-    if (charted.length === 0) return { kind: 'words', words: copy.healthRunsOutWords }
-    const years = readoutYears(charted)
-    const firstPerson = tablePerson(draft, 0, draft.people[0]?.currentAge ?? 0, draft.people[0]?.currentAge ?? 0)
-    const firstAge = firstPerson.currentAge
-    // Whose age: a bar's sentence names it on either axis (with its year), as does the line where the charts stop.
-    const axisTitle = slots.claimsAgeAxis(capitalize(firstPerson.possessive))
-    const axis = healthAxis(input.timeAxis, axisTitle, draft.startCalendarYear, firstAge)
-    const cliff = cliffRuns(readout, firstAge, axis, charted)
-    // The caption names each stretch on the page's own axis: the first person's age, or the calendar year.
-    const cliffKey =
-      cliff.length > 0
-        ? slots.healthCliffCaption(
-            input.timeAxis === 'years' ? copy.chartAxisYear.toLowerCase() : axisTitle,
-            cliff.map((c) => ({ from: c.fromAge + axis.offset, to: c.toAge + axis.offset, label: c.label })),
-          )
-        : undefined
-    const parts = partCharts(years, { age: firstAge, start: draft.startCalendarYear }, axisTitle, false, cliff, cliffKey)
-    const lattice = niceLattice(Math.max(1, ...parts.flatMap((p) => p.bars.map((b) => b.value))))
-    const life = lifetimeMedians(answer.taxAware)
-    // The hero and its two parts on one grain (the U6 card's M19).
-    const lifeFig = life === undefined ? formatDeltaDollar : deltaDollarBlock(life.total, life.aca, life.medicare)
-    // Each future's lifetime sums accrue only the years it could pay for (`taxOverlay.ts`), so where any future runs out
-    // they stop there: said under the figures (the rosy direction, the steady market's `healthRanOut` twin).
-    const ranOut = answer.depletionYears.some(isDepleted) ? [copy.healthLifetimeStopsAtRunOut] : []
-    // The funded cut dropped years the living-only gate would chart: say where and why the charts stop (a shorter axis
-    // alone reads as premiums stopping, or the plan ending, there).
-    const quotable = quotableYears(readout)
-    const firstCut = charted.length < quotable.length ? quotable[charted.length] : undefined
-    const chartsStop = firstCut !== undefined ? [slots.healthChartsStop(axisTitle, firstAge + firstCut.yearsFromNow - 1)] : []
-    // Where the Part B bars halve because most futures have lost one of the two, say so under them (row k: sim-year k − 1).
-    const oneLeft = medicareOneLeftYear(charted)
-    const oneLeftLine =
-      oneLeft === undefined ? [] : [slots.healthMedicareOneLeft(axisTitle, firstAge + oneLeft.yearsFromNow - 1, draft.startCalendarYear + oneLeft.yearsFromNow - 1)]
-    const facts = status.facts
-    const factsOf = (...ids: HealthFact['id'][]) => facts.filter((f) => ids.includes(f.id))
-    const groups: readonly HealthNoteGroup[] = [
-      { id: 'aca', title: PART_TITLE.aca, facts: factsOf('coverage', 'discount', 'conversion', 'mixed'), lines: [...(cliff.length > 0 ? [copy.healthCliffKey] : []), ...acaLines] },
-      // The extras rows sit directly under the Medicare premium card (Briggsy's ruling, 2026-10-16: the card's carve-out
-      // points at "the lines below").
-      // The one-left line after them, so the card's "the lines below" still lands on the extras.
-      { id: 'medicare', title: PART_TITLE.medicare, facts: factsOf('medicare'), lines: [...extrasBlock(draft), ...oneLeftLine] },
-      { id: 'irmaa', title: PART_TITLE.irmaa, facts: factsOf('step'), lines: [copy.healthIrmaaStopgap] },
-    ]
-    const notes = groups.filter((g) => g.facts.length > 0 || g.lines.length > 0)
-    return {
-      kind: 'charts',
-      route: 'retired',
-      title: copy.healthChartTitle,
-      description: copy.healthDescription,
-      axisTitle: axis.title,
-      axisOffset: axis.offset,
-      parts,
-      ages: { first: firstAge + years[0]!.t, last: firstAge + years.at(-1)!.t },
-      lattice,
-      axisDollar: mmAxisFormatterFor(lattice.ceiling),
-      hero: life === undefined ? '' : slots.healthFigure(lifeFig(life.total)),
-      heroLine: life === undefined ? '' : copy.healthHeroLine,
-      metricLines:
-        life === undefined
-          ? chartsStop
-          : [slots.healthLifetimeAca(lifeFig(life.aca)), slots.healthLifetimeMedicare(lifeFig(life.medicare)), copy.healthLifetimeEachOwn, ...ranOut, ...chartsStop],
-      notes,
-      footnotes: [...pageFootnotes(draft), ...(input.ruleClause != null ? [input.ruleClause] : [])],
-      // While the store figures the answer again the committed charts stay, veiled and saying so.
-      updating: input.refiguring,
-      updatingLabel: copy.answerRefiguringCaption,
-    }
+    return futuresView(input, { route: 'retired', readout: answer.readout, lifetime: answer.taxAware, depletionYears: answer.depletionYears }, status.facts, acaLines)
+  }
+  // A date on the full budget, with no style held: that date's own futures. The readings' health never watches the
+  // essentials' pass or a style's (`DateReadings.health`), so those two keep the steady market's page.
+  const at = answer.atDate
+  if (at?.health !== undefined && draft.spendingStyle === undefined) {
+    return futuresView(input, { route: 'date', readout: at.health.readout, lifetime: at.health, depletionYears: at.depletionYears, stop: draftStopTimes(draft, at.offsetYears) }, [], acaLines)
   }
 
   // The working route: the steady market's own rows, the table's or the style's lane.
@@ -485,6 +434,100 @@ export function healthCareView(input: HealthCareInput): HealthCareView {
   if (rows.kind === 'loading') return { kind: 'words', words: copy.healthRowsWaiting }
   if (rows.kind === 'lane') return workingView(rows.rows, rows.meta, rows.updating, draft, acaLines, input.timeAxis, null, { rule: rows.rule, price: rows.price })
   return workingView(rows.rows, rows.meta, rows.updating, draft, acaLines, input.timeAxis, input.ruleClause ?? null, null)
+}
+
+/** One run's health figures across its futures: a retired answer's own run, or a date's at its stop year. */
+type FuturesHealth = {
+  readonly readout: HealthReadout | undefined
+  readonly lifetime: LifetimeHealth | undefined
+  readonly depletionYears: readonly DepletionYear[]
+} & ({ readonly route: 'retired' } | { readonly route: 'date'; readonly stop: StopTimes })
+
+/** The page off the many futures, on both routes that have them. */
+function futuresView(input: HealthCareInput, futures: FuturesHealth, facts: readonly HealthFact[], acaLines: readonly string[]): HealthCareView {
+  const draft = input.answer.draft
+  const readout = futures.readout
+  if (readout === undefined || quotableYears(readout).length === 0) return { kind: 'words', words: copy.healthNone }
+  // Only the years most futures can still pay for: past them the readout's medians run over few futures, then none ($0).
+  const charted = chartableYears(readout, futures.depletionYears)
+  if (charted.length === 0) return { kind: 'words', words: copy.healthRunsOutWords }
+  const years = readoutYears(charted)
+  const firstPerson = tablePerson(draft, 0, draft.people[0]?.currentAge ?? 0, draft.people[0]?.currentAge ?? 0)
+  const firstAge = firstPerson.currentAge
+  // Whose age: a bar's sentence names it on either axis (with its year), as does the line where the charts stop.
+  const axisTitle = slots.claimsAgeAxis(capitalize(firstPerson.possessive))
+  const axis = healthAxis(input.timeAxis, axisTitle, draft.startCalendarYear, firstAge)
+  const cliff = cliffRuns(readout, firstAge, axis, charted)
+  // The caption names each stretch on the page's own axis: the first person's age, or the calendar year.
+  const cliffKey =
+    cliff.length > 0
+      ? slots.healthCliffCaption(
+          input.timeAxis === 'years' ? copy.chartAxisYear.toLowerCase() : axisTitle,
+          cliff.map((c) => ({ from: c.fromAge + axis.offset, to: c.toAge + axis.offset, label: c.label })),
+        )
+      : undefined
+  const parts = partCharts(years, { age: firstAge, start: draft.startCalendarYear }, axisTitle, false, cliff, cliffKey)
+  const lattice = niceLattice(Math.max(1, ...parts.flatMap((p) => p.bars.map((b) => b.value))))
+  const life = lifetimeMedians(futures.lifetime)
+  // The hero and its two parts on one grain (the U6 card's M19).
+  const lifeFig = life === undefined ? formatDeltaDollar : deltaDollarBlock(life.total, life.aca, life.medicare)
+  // Each future's lifetime sums accrue only the years it could pay for (`taxOverlay.ts`), so where any future runs out
+  // they stop there: said under the figures (the rosy direction, the steady market's `healthRanOut` twin).
+  const ranOut = futures.depletionYears.some(isDepleted) ? [copy.healthLifetimeStopsAtRunOut] : []
+  // The funded cut dropped years the living-only gate would chart: say where and why the charts stop (a shorter axis
+  // alone reads as premiums stopping, or the plan ending, there).
+  const quotable = quotableYears(readout)
+  const firstCut = charted.length < quotable.length ? quotable[charted.length] : undefined
+  const chartsStop = firstCut !== undefined ? [slots.healthChartsStop(axisTitle, firstAge + firstCut.yearsFromNow - 1)] : []
+  // Where the Part B bars halve because most futures have lost one of the two, say so under them (row k: sim-year k − 1).
+  const oneLeft = medicareOneLeftYear(charted)
+  const oneLeftLine =
+    oneLeft === undefined ? [] : [slots.healthMedicareOneLeft(axisTitle, firstAge + oneLeft.yearsFromNow - 1, draft.startCalendarYear + oneLeft.yearsFromNow - 1)]
+  const factsOf = (...ids: HealthFact['id'][]) => facts.filter((f) => ids.includes(f.id))
+  const groups: readonly HealthNoteGroup[] = [
+    { id: 'aca', title: PART_TITLE.aca, facts: factsOf('coverage', 'discount', 'conversion', 'mixed'), lines: [...(cliff.length > 0 ? [copy.healthCliffKey] : []), ...acaLines] },
+    // The extras rows sit directly under the Medicare premium card (Briggsy's ruling, 2026-10-16: the card's carve-out
+    // points at "the lines below").
+    // The one-left line after them, so the card's "the lines below" still lands on the extras.
+    { id: 'medicare', title: PART_TITLE.medicare, facts: factsOf('medicare'), lines: [...extrasBlock(draft), ...oneLeftLine] },
+    { id: 'irmaa', title: PART_TITLE.irmaa, facts: factsOf('step'), lines: [copy.healthIrmaaStopgap] },
+  ]
+  const notes = groups.filter((g) => g.facts.length > 0 || g.lines.length > 0)
+  // When work stops, and why the first years draw nothing: nobody priced on the marketplace or on Medicare yet (the
+  // readout's own year, so a later job that covers them both runs the blank years past the first stop).
+  const blankAtFirst = charted[0]!.acaPricedFraction < 0.5 && charted[0]!.medicareEnrolledP50 === 0
+  const stop = futures.route === 'date' ? [slots.healthStopsIn(futures.stop), ...(blankAtFirst ? [copy.healthCoverThroughWork] : [])] : []
+  return {
+    kind: 'charts',
+    route: futures.route,
+    title: copy.healthChartTitle,
+    description: copy.healthDescription,
+    axisTitle: axis.title,
+    axisOffset: axis.offset,
+    parts,
+    ages: { first: firstAge + years[0]!.t, last: firstAge + years.at(-1)!.t },
+    lattice,
+    axisDollar: mmAxisFormatterFor(lattice.ceiling),
+    hero: life === undefined ? '' : slots.healthFigure(lifeFig(life.total)),
+    heroLine: life === undefined ? '' : copy.healthHeroLine,
+    metricLines:
+      life === undefined
+        ? chartsStop
+        : [slots.healthLifetimeAca(lifeFig(life.aca)), slots.healthLifetimeMedicare(lifeFig(life.medicare)), copy.healthLifetimeEachOwn, ...ranOut, ...chartsStop],
+    notes,
+    footnotes: [...stop, ...pageFootnotes(draft), ...(input.ruleClause != null ? [input.ruleClause] : [])],
+    // While the store figures the answer again the committed charts stay, veiled and saying so.
+    updating: input.refiguring,
+    updatingLabel: copy.answerRefiguringCaption,
+  }
+}
+
+/** Why this answer reads the steady market alone, where the spread across the futures would show: a style held first (with
+ *  one, neither a date nor the full budget brings the spread), then no date, then a date on the essentials alone. */
+function steadyAloneLine(draft: ScenarioDraft, meta: TableMeta): string {
+  if (draft.spendingStyle !== undefined) return copy.healthSteadyAloneStyle
+  if (meta.route === 'no-date') return copy.healthSteadyAloneNoDate
+  return meta.track === 'floor' ? copy.healthSteadyAloneEssentials : copy.healthSteadyAlone
 }
 
 /** The working view's stop line: off the table's rows, where its year is the answer's (`healthStopsIn`) or with no date the
@@ -551,7 +594,7 @@ function workingView(
     heroLine: floor ? copy.healthHeroLineSteadyEssentials : copy.healthHeroLineSteady,
     metricLines: [slots.healthLifetimeAca(lifeFig(aca)), slots.healthLifetimeMedicare(lifeFig(medicare))],
     notes,
-    footnotes: [copy.healthWorkingStopgap, ...ranOut, lifespansLine(meta.people, false), ...stop, ...(floor ? [answerOnEssentials(meta) ? copy.healthFloorTrack : copy.healthFloorTrackAlone] : []), ...pageFootnotes(draft), ...(ruleClause !== null ? [ruleClause] : [])],
+    footnotes: [steadyAloneLine(draft, meta), ...ranOut, lifespansLine(meta.people, false), ...stop, ...(floor ? [answerOnEssentials(meta) ? copy.healthFloorTrack : copy.healthFloorTrackAlone] : []), ...pageFootnotes(draft), ...(ruleClause !== null ? [ruleClause] : [])],
     updating,
     updatingLabel: copy.healthRowsWaiting,
   }

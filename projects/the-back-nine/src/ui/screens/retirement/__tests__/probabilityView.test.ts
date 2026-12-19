@@ -439,7 +439,7 @@ describe('Probability, the working route (hand-built curves on `dip`)', () => {
   })
 
   it('every working-route stopgap says the build is missing, never a life event the household waits on (the U11 cold read, D22)', () => {
-    const stopgaps = [copy.taxStratWorkingRoute, copy.healthWorkingStopgap]
+    const stopgaps = [copy.taxStratWorkingRoute]
     for (const s of stopgaps) {
       expect(s, s).not.toMatch(/stopped working|you stop working|once everyone|once your plan is read|once B9 reads/)
       expect(s, s).toMatch(/isn’t built yet|doesn’t yet work out/)

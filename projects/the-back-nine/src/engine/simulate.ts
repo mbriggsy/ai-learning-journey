@@ -2272,7 +2272,7 @@ export function buildHealthReadout(agg: HealthAgg, paths: number): HealthReadout
       // `irmaaStepExtrasAdd*` / `irmaaStepExtrasNone*` / `medicareExtrasPointer*` lines) — spoken beside the base +
       // surcharge figure, never folded into it (provenance-mixed extras: a typical placeholder is
       // "not an actual bill"). The draft-side per-person disclosure (medicareExtrasDisclosureView)
-      // stays the separate channel that survives the date route, where this readout is absent.
+      // stays the separate channel where this readout is absent (a working plan with no full-budget date).
       medicareExtrasP50: median(agg.medicareExtras[t] ?? []),
       // The enrolled COUNT the base line was billed on (living ∩ enrolled, onset-aware) — the
       // health sheet's enrollment frame reads this off the wire (council 2026-09-13), never a

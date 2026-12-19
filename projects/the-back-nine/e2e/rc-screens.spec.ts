@@ -4403,7 +4403,9 @@ test.describe(`RC9 · Social Security on the phone (${PHONE.width}×${PHONE.heig
 
 // ── RC10 · Retirement → Health Care (plan 6, RC10's Verification) ──────────────────────────────────────────────────────
 // On `health` and `healthnc` (retired, pre-65: the readout, the marketplace years then Medicare), `healthgap` (the wide-gap
-// household whose marketplace years carry a cliff share) and `date65` (working, all-65+: the steady market's rows): the
+// household whose marketplace years carry a cliff share), `date65` (a date, all-65+) and `datetwostops` (a date with two
+// stops and marketplace years: each its date's own futures) and `datemixed` (a date on the essentials alone: the steady
+// market's rows): the
 // four small charts, the key-metric column and the R13 caveat under them hold the first frame at his window (plan 4.0: the
 // caveat in the REAL frame on every figured page; the old sheet's words follow it, reached by scrolling, then the ACTION
 // ITEMS handle, the one thing b9-7's amendment lets drop below the caveat); every printed label passes the text and
@@ -4486,7 +4488,9 @@ const HEALTH_SEEDS = [
   { seed: 'health', route: 'retired' },
   { seed: 'healthnc', route: 'retired' },
   { seed: 'healthgap', route: 'retired' },
-  { seed: 'date65', route: 'working' },
+  { seed: 'date65', route: 'date' },
+  { seed: 'datetwostops', route: 'date' },
+  { seed: 'datemixed', route: 'working' },
 ] as const
 
 test.describe(`RC10 · Health Care at his window (${REAL.width}×${REAL.height} @ ${REAL_DPR}dpr, compact mode)`, () => {
@@ -4508,8 +4512,8 @@ test.describe(`RC10 · Health Care at his window (${REAL.width}×${REAL.height} 
       expect(frame.charts, `${seed}: the four charts inside the first frame`).toBeLessThanOrEqual(REAL.height)
       expect(frame.metrics, `${seed}: the key-metric column inside the first frame`).toBeLessThanOrEqual(REAL.height)
       await expect(page.locator('[data-health-hero]')).toHaveText(/^~\$[\d,]+$/)
-      // Each legend: the middle cost (retired), the steady market's cost (working).
-      const legend = route === 'retired' ? copy.healthLegendMiddle : copy.healthLegendSteady
+      // Each legend: the middle cost (the many futures, retired or at a date), the steady market's cost (working).
+      const legend = route === 'working' ? copy.healthLegendSteady : copy.healthLegendMiddle
       await expect(page.locator('[data-health-legend]')).toHaveText([legend, legend, legend, legend])
       await auditHealthText(page, `${seed} REAL`)
       await assertOneHealthScale(page, `${seed} REAL`)
@@ -4548,9 +4552,15 @@ test.describe(`RC10 · Health Care at his window (${REAL.width}×${REAL.height} 
         await expect(conversion).toContainText('is what takes that year past the line')
       }
       if (route === 'working') expect(brackets, 'the working route draws no bracket').toBe(0)
-      // The stopgaps: the surcharge's (retired), the steady market's (working).
-      const stopgap = route === 'retired' ? copy.healthIrmaaStopgap : copy.healthWorkingStopgap
+      // The surcharge's stopgap (the many futures), or where the spread shows (the steady market, here on the essentials).
+      const stopgap = route === 'working' ? copy.healthSteadyAloneEssentials : copy.healthIrmaaStopgap
       await expect(page.locator('[data-health-note], [data-health-footnote]').filter({ hasText: stopgap })).toHaveCount(1)
+      // No fact card with someone still working: in a working year the readout's income leaves out pay (docs/landmines.md).
+      if (route !== 'retired') await expect(page.locator('[data-health-fact-card]')).toHaveCount(0)
+      if (seed === 'datetwostops') {
+        expect(brackets, 'datetwostops: its marketplace years carry a cliff share').toBeGreaterThan(0)
+        await expect(page.locator('[data-health-footnote]').filter({ hasText: copy.healthCoverThroughWork })).toHaveCount(1)
+      }
       // The charts, the caveat, then the notes and the footnotes (the Medicare affirmation among them).
       const order = await page.evaluate(() => {
         const top = (s: string) => document.querySelector(s)!.getBoundingClientRect().top
@@ -4562,7 +4572,7 @@ test.describe(`RC10 · Health Care at his window (${REAL.width}×${REAL.height} 
       // The tray: B9's health inputs, the subsidy rules a what-if where a marketplace year is priced.
       await page.getByRole('button', { name: copy.trayHandle, exact: true }).click()
       await expect(page.locator('[data-health-tray]')).toBeVisible()
-      await expect(page.locator('[data-health-tray-aca]')).toHaveCount(route === 'retired' ? 1 : 0)
+      await expect(page.locator('[data-health-tray-aca]')).toHaveCount(seed === 'date65' ? 0 : 1)
     })
   }
 })

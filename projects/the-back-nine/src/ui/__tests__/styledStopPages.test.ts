@@ -163,7 +163,7 @@ function pages(answer: ModelAnswer) {
         ? claimsSettledView(choices.people, ready(plan), null, 0)
         : { notes: [] }
   const health = healthCareView({
-    answer: { kind: 'date', draft },
+    answer: { kind: 'date', draft, atDate: undefined },
     steady: ready(plan),
     todayEpochDay: 20_454,
     sincePlanBuilt: 0,
@@ -585,7 +585,7 @@ describe('the pages that follow the date (U9): the style’s own year where the 
     expect([stats.rate.label, stats.tax.label]).toEqual([slots.snapshotStatRateYearLabel({ year: 2034 }, 'Guardrails'), slots.snapshotStatTaxYearLabel({ year: 2034 }, 'Guardrails')])
     expect(stats.trackNote, 'no essentials-only note').toBeUndefined()
     const health = healthCareView({
-      answer: { kind: 'date', draft: draftOf(answer) },
+      answer: { kind: 'date', draft: draftOf(answer), atDate: undefined },
       steady: { kind: 'lane', rows, meta: lane.meta, updating: false, rule: 'Guardrails', price: null },
       todayEpochDay: 20_454,
       sincePlanBuilt: 0,

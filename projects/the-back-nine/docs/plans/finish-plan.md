@@ -25,7 +25,7 @@ Sizes are full-speed days, the pilot's guesses. A step that reaches double its s
 | 3 | **Briggsy's sit-down.** 30 minutes with his real numbers, nothing saved. The pilot writes down what looks wrong, confusing or missing, and checks that no year draws from a retirement account before 59½. | his 30 minutes | |
 | 4 | **2027 update.** From January 1: the yearly tax figures (the `annualRoll` tripwire reds that day), then the marketplace health insurance pass due by January 6. | 1 day | |
 | 5 | **Separate stop years and a smaller job.** The household says who works longer, for how many years, and what a smaller job pays. The date counts it. It can also say no retirement account is touched before 59½. Left blank, today's answer does not move. | 3 to 6 days | **done 2026-12-18** |
-| 6 | **The readings a working couple is missing.** How the survivor would fare, how many futures run out at each age, and the range of health costs. Retired couples have all three. | 1 to 3 days | **building since 2026-12-18**: run-outs by age and the survivor reading are in; next is the range of health costs |
+| 6 | **The readings a working couple is missing.** How the survivor would fare, how many futures run out at each age, and the range of health costs. Retired couples have all three. | 1 to 3 days | **built 2026-12-18**: run-outs by age, the survivor reading and health costs are in; its one fresh reader is out |
 | 7 | **The withdrawal strategy for a working couple**, below. | sized at its start | |
 | 8 | **The must-fix list**, below. | 2 to 4 days | |
 | 9 | **Ship.** Build the permanent home, put version 1 in it, and he saves his real plan. | 1 to 2 days | |

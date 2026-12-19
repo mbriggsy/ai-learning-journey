@@ -916,6 +916,20 @@ describe('Shell — the pages with no table speak their own words (milestone 2�
     expect(words?.textContent ?? '').not.toMatch(/table/i)
   })
 
+  it('Health Care on a date with its own health readings: that date’s futures draw at once, before any steady row lands (the finish plan’s step 6)', () => {
+    const years = Array.from({ length: 6 }, (_, i) => ({
+      yearsFromNow: i + 1, acaNetPremiumP50: 0, medicareBaseP50: i < 3 ? 0 : 5_000, irmaaSurchargeP50: 0, medicareExtrasP50: 0, medicareEnrolledP50: i < 3 ? 0 : 2, acaMagiP50: 0,
+      irmaaMagiP50: 0, ssBenefitP50: 0, taxPaidP50: 0, conversionP50: 0, overCliffFraction: 0, acaPricedFraction: 0, cohortFraction: 1,
+    }))
+    const base = dateAnswer(WORKING, { offsetYears: 3, track: 'lifestyle' }) as Extract<ModelAnswer, { kind: 'date' }>
+    const atDate = { offsetYears: 3, track: 'lifestyle', depletionYears: [-1, -1], health: { readout: { byYear: years }, lifetimeNetPremiumReal: [0, 0], lifetimeMedicareCostReal: [90_000, 90_000] } }
+    const answer = { ...base, outcome: { ...base.outcome, atDate } } as unknown as ModelAnswer
+    render(<RoutedShell save={{ kind: 'none' }} snapshot={dateSnapshot(WORKING, answer)} lanes={heldLanes().lanes} wallCalendarYear={BUILD_YEAR} initialRoute={{ module: 'retirement', page: 'health-care' }} />)
+    expect(document.querySelector('[data-health-route="date"]')).not.toBeNull()
+    expect(document.querySelector('[data-health-hero]')).toHaveTextContent(slots.healthFigure('90,000'))
+    expect(document.querySelector('[data-health-footnote]')).toHaveTextContent(slots.healthStopsIn({ year: WORKING.startCalendarYear + 3 }))
+  })
+
   it('Health Care on an indeterminate answer: the ring’s "not enough to read yet", never "your plan prices no health premiums"', () => {
     const answer = { ...(finalAnswer() as object), result: { headline: { outcomeState: 'indeterminate', xOfTen: { value: 0, marginToEdge: 0 }, stateMarginToEdge: 0 }, distribution: {} } } as unknown as ModelAnswer
     render(<RoutedShell save={{ kind: 'none' }} snapshot={snapshotWith(answer)} lanes={heldLanes().lanes} wallCalendarYear={BUILD_YEAR} initialRoute={{ module: 'retirement', page: 'health-care' }} />)

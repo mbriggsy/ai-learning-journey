@@ -2,11 +2,12 @@
  * Retirement → Health Care's composers (plan RC10's Test scenarios): no part is ever a stack total; every part's legend
  * says "middle cost each year"; a year below the cohort bar draws nothing; the marketplace cliff share prints over a
  * year only where most futures buy marketplace cover, in the sheet's count words, naming its base; IRMAA's words are the
- * sheet composer's; the working route names the steady market and carries its stopgap; the lifetime figure is the
- * median of each future's own sum; the tray's facts open their drawers and the subsidy row is a what-if.
+ * sheet composer's; a date on the full budget reads that date's own futures, with no fact card; every other working answer
+ * names the steady market and says where the spread shows; the lifetime figure is the median of each future's own sum; the tray's facts open their drawers and the subsidy row is a what-if.
  */
 import { describe, expect, it } from 'vitest'
-import type { HealthReadout, HealthReadoutYear, LedgerYearRow, TaxAwareDistribution } from '@shared/model'
+import type { DateReadings, HealthReadout, HealthReadoutYear, LedgerYearRow, TaxAwareDistribution } from '@shared/model'
+import type { ScenarioDraft } from '@store/memoryModel'
 import { acaEnhancedSubsidyStatus } from '@engine/constants/health'
 import { epochDayFromIsoDate } from '@engine/validation/oracleToken'
 import { pricedStateForRun } from '@intake/intakeMap'
@@ -341,7 +342,7 @@ const meta = {
   ],
 } as unknown as TableMeta
 
-function working(over: Partial<TableMeta> = {}, timeAxis: TimeAxis = 'ages', ruleClause?: string) {
+function working(over: Partial<TableMeta> = {}, timeAxis: TimeAxis = 'ages', ruleClause?: string, workingDraft: ScenarioDraft = DEV_SEEDS.date65) {
   const rows = [
     row(0, { acaNet: 0, medicare: 3_000, irmaaSurcharge: 400, medicareExtras: 2_900 }),
     row(1, { acaNet: 0, medicare: 3_100, irmaaSurcharge: 0, medicareExtras: 2_900 }),
@@ -351,7 +352,7 @@ function working(over: Partial<TableMeta> = {}, timeAxis: TimeAxis = 'ages', rul
   ]
   return healthCareView({
     estimate: [], conversionCounter: { kind: 'none' as const },
-    answer: { kind: 'date', draft: DEV_SEEDS.date65 },
+    answer: { kind: 'date', draft: workingDraft, atDate: undefined },
     steady: { kind: 'ready', rows, meta: { ...meta, ...over }, updating: false, answerKey: 'k' } as never,
     todayEpochDay: FRESH,
     sincePlanBuilt: 0,
@@ -362,13 +363,25 @@ function working(over: Partial<TableMeta> = {}, timeAxis: TimeAxis = 'ages', rul
 }
 
 describe('the working route: the steady market’s own rows', () => {
-  it('names the steady market in the title and legend, and carries the stopgap line', () => {
+  it('names the steady market in the title and legend', () => {
     const v = charts(working())
     expect(v.route).toBe('working')
     expect(v.title).toBe(slots.healthInSteady(copy.healthChartTitle))
     for (const p of v.parts) expect(p.legend).toBe(copy.healthLegendSteady)
-    expect(v.footnotes[0]).toBe(copy.healthWorkingStopgap)
     expect(v.description).toBe(copy.healthDescriptionSteady)
+  })
+
+  it('its first footnote says where the spread across the futures shows, by the case it is missing in', () => {
+    const first = (v: ReturnType<typeof working>) => charts(v).footnotes[0]
+    expect(first(working({ route: 'no-date', track: 'full' }))).toBe(copy.healthSteadyAloneNoDate)
+    expect(first(working({ track: 'floor' }))).toBe(copy.healthSteadyAloneEssentials)
+    // A style held comes first: with one, neither a date nor the full budget brings the spread.
+    for (const over of [{ track: 'full' }, { track: 'floor' }, { route: 'no-date', track: 'full' }] as const)
+      expect(first(working(over, 'ages', undefined, DEV_SEEDS.dateguardrails))).toBe(copy.healthSteadyAloneStyle)
+    // A dated full budget with no readings names no cause it cannot know.
+    expect(first(working({ track: 'full' }))).toBe(copy.healthSteadyAlone)
+    for (const l of [copy.healthSteadyAlone, copy.healthSteadyAloneNoDate, copy.healthSteadyAloneEssentials, copy.healthSteadyAloneStyle])
+      expect(l).not.toMatch(/isn’t built|stopped working|you stop working|once everyone/)
   })
 
   it('splits the ledger’s Medicare bill into its base and its surcharge, and stops at the steady future’s second death', () => {
@@ -408,9 +421,77 @@ describe('the working route: the steady market’s own rows', () => {
   })
 
   it('waits for the steady rows, and says so when they fail', () => {
-    const at = (steady: never) => healthCareView({ estimate: [], conversionCounter: { kind: 'none' as const }, answer: { kind: 'date', draft: DEV_SEEDS.date65 }, steady, todayEpochDay: FRESH, sincePlanBuilt: 0, refiguring: false, timeAxis: 'ages' })
+    const at = (steady: never) => healthCareView({ estimate: [], conversionCounter: { kind: 'none' as const }, answer: { kind: 'date', draft: DEV_SEEDS.date65, atDate: undefined }, steady, todayEpochDay: FRESH, sincePlanBuilt: 0, refiguring: false, timeAxis: 'ages' })
     expect(at({ kind: 'loading' } as never)).toEqual({ kind: 'words', words: copy.healthRowsWaiting })
     expect(at({ kind: 'error' } as never)).toEqual({ kind: 'words', words: copy.healthRowsError })
+  })
+})
+
+// ── The date route (the finish plan's step 6) ───────────────────────────────────────────────────────────────────
+
+/** Two years of cover through work (nobody priced), then the retired readout's years from its third on. */
+const workFirst: HealthReadout = { byYear: readout.byYear.map((y) => (y.yearsFromNow <= 2 ? year(y.yearsFromNow) : y)) }
+
+const atDate = (over: Partial<DateReadings> = {}): DateReadings => ({
+  offsetYears: 2,
+  track: 'lifestyle',
+  depletionYears: [-1, -1, -1],
+  health: { readout: workFirst, lifetimeNetPremiumReal: taxAware.lifetimeNetPremiumReal, lifetimeMedicareCostReal: taxAware.lifetimeMedicareCostReal },
+  ...over,
+})
+
+const dated = (over: { atDate?: DateReadings; draft?: ScenarioDraft; refiguring?: boolean } = {}) =>
+  healthCareView({
+    ...retiredInput(),
+    answer: { kind: 'date', draft: over.draft ?? DEV_SEEDS.dip, atDate: over.atDate ?? atDate() },
+    refiguring: over.refiguring ?? false,
+  })
+
+describe('the date route: someone still works and the full budget has a date', () => {
+  it('reads that date’s own futures as the retired page does, without waiting for the steady rows', () => {
+    const v = charts(dated())
+    expect(v.route).toBe('date')
+    expect([v.title, v.description, v.heroLine]).toEqual([copy.healthChartTitle, copy.healthDescription, copy.healthHeroLine])
+    const twin = charts(retired({ readout: workFirst }))
+    expect(v.parts.map((p) => [p.legend, p.bars.map((b) => b.value), p.cliff.map((c) => c.label)])).toEqual(twin.parts.map((p) => [p.legend, p.bars.map((b) => b.value), p.cliff.map((c) => c.label)]))
+    expect(v.parts[0]!.cliff.length, '[non-vacuity] a cliff share draws').toBeGreaterThan(0)
+    // The lifetime figures: the median of each future's own sum (250k), and each part's own median.
+    expect(v.hero).toBe(slots.healthFigure('250,000'))
+    expect(v.metricLines).toEqual([slots.healthLifetimeAca('50,000'), slots.healthLifetimeMedicare('200,000'), copy.healthLifetimeEachOwn])
+  })
+
+  it('draws no fact card: in a working year the readout’s income leaves out pay (docs/landmines.md)', () => {
+    expect(charts(dated()).notes.flatMap((g) => g.facts)).toEqual([])
+    expect(charts(retired({ readout: workFirst })).notes.flatMap((g) => g.facts).length, '[non-vacuity] the same readout fills them, retired').toBeGreaterThan(0)
+  })
+
+  it('says when work stops, and where the premiums of the blank first years sit', () => {
+    const start = DEV_SEEDS.dip.startCalendarYear
+    expect(charts(dated()).footnotes.slice(0, 2)).toEqual([slots.healthStopsIn({ year: start + 2 }), copy.healthCoverThroughWork])
+    // Somebody is on the marketplace or Medicare from the first year: no blank years to explain.
+    const priced = charts(dated({ atDate: atDate({ offsetYears: 0, health: { ...atDate().health!, readout } }) }))
+    expect(priced.footnotes[0]).toBe(slots.healthStopsIn({ year: start }))
+    expect(priced.footnotes).not.toContain(copy.healthCoverThroughWork)
+  })
+
+  it('with two stops, names both', () => {
+    const line = charts(dated({ draft: DEV_SEEDS.datetwostops })).footnotes[0]!
+    const start = DEV_SEEDS.datetwostops.startCalendarYear
+    expect(line).toContain(`the first of you stops work in ${start + 2}`)
+    expect(line).toMatch(/ will stop in \d{4}\.$/)
+  })
+
+  it('stops the charts where most futures have run out, and veils them while the answer is figured again', () => {
+    const v = charts(dated({ atDate: atDate({ depletionYears: [4, 4, -1] }) }))
+    expect(v.ages.last - v.ages.first, 'sim-years 0 to 3').toBe(3)
+    expect(v.metricLines).toContain(copy.healthLifetimeStopsAtRunOut)
+    expect(charts(dated({ refiguring: true }))).toMatchObject({ updating: true, updatingLabel: copy.answerRefiguringCaption })
+  })
+
+  it('a date on the essentials alone (no health readings) or a held style keeps the steady market’s page', () => {
+    const waiting = { kind: 'words', words: copy.healthRowsWaiting }
+    expect(dated({ atDate: atDate({ track: 'floor', health: undefined }) })).toEqual(waiting)
+    expect(dated({ draft: DEV_SEEDS.dateguardrails })).toEqual(waiting)
   })
 })
 

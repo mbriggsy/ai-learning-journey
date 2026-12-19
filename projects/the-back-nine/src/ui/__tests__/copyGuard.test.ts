@@ -2675,6 +2675,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     claimsAgeAxis: slots.claimsAgeAxis('Alex’s'),
     claimsWorkStops: slots.claimsWorkStops({ year: 2031 }),
     claimsWorkStopsNoDate: slots.claimsWorkStopsNoDate({ year: 2040 }),
+    strategyNoFullDate: [slots.strategyNoFullDate('claims', { year: 2036 }, null), slots.strategyNoFullDate('figures', { year: 2036 }, 'Guardrails')].join(' '),
     claimsMoreHero: slots.claimsMoreHero('390,000', 'more'),
     claimsMoreLine: slots.claimsMoreLine('claiming at 70', 'your plan’s own ages'),
     claimsSameLine: slots.claimsSameLine('claiming at 70', 'your plan’s own ages'),

@@ -319,7 +319,7 @@ const futuresCount = (n: number): string => n.toLocaleString('en-US')
 function workingNotesFor(payload: SolveRecommendation): RecommendedView['workingNotes'] {
   const t = payload.oddsTrade
   if (t === undefined) return undefined
-  const worse = payload.goal === 'pay-less-tax' ? t.bestOdds.middleReal > t.pick.middleReal : t.bestOdds.middleReal < t.pick.middleReal
+  const worse = t.bestOdds.middleReal === t.pick.middleReal ? 'level' : payload.goal === 'pay-less-tax' ? t.bestOdds.middleReal > t.pick.middleReal : t.bestOdds.middleReal < t.pick.middleReal
   const counts = slots.taxStratCounts(futuresCount(t.pick.lasting), futuresCount(t.today.lasting), futuresCount(t.futures))
   const higher = t.bestOdds.id !== t.pick.id && t.bestOdds.lasting > t.pick.lasting
   return {
@@ -750,14 +750,16 @@ function recommendedView(payload: SolveRecommendation, opts: RecommendationViewO
   // the figure and its disclosure land TOGETHER (the hawk phasing law), never from an empty default.
   const directionalLevel = payload.disclosedDirectional.length > 0
 
+  const hinge = payload.grade?.grade === 'coin-flip' ? hingeNote(payload.grade, payload) : undefined
+  const closeWithRunnerUp = payload.oddsTrade !== undefined && payload.grade?.grade === 'coin-flip' && hinge === undefined && payload.runnerUp !== undefined
   const grade: RecommendationGradeView = {
-    word: gradeWord(payload.grade?.grade),
+    word: closeWithRunnerUp ? copy.recommendGradeCoinFlipRunnerUp : gradeWord(payload.grade?.grade),
     signalState: gradeSignalState(payload.grade?.grade),
     heroLine,
     deltaFigure,
     deltaQualifier: deltaQualifierFor(payload, deltaFigure),
     shapeNote: directionalLevel ? copy.recGradeNoteShape : undefined,
-    hingeNote: payload.grade?.grade === 'coin-flip' ? hingeNote(payload.grade, payload) : undefined,
+    hingeNote: hinge,
     ungradedNote: payload.grade === undefined ? copy.recGradeNoteUngraded : undefined,
   }
 

@@ -78,6 +78,16 @@ describe('the quarter point', () => {
     }
   })
 
+  it('plans level on the goal go to the better odds, never to list order: nothing is given up for nothing', () => {
+    // Every middle future leaves $0. EVEN is 20 futures behind and first in the list, and is the conventional plan.
+    const none = (c: CandidateStrategy, lasting: number) => outcome(c, lasting, FUTURES, [100, 100], [0, 0])
+    for (const list of [[none(EVEN, 5_459), none(FILL, 5_479)], [none(FILL, 5_479), none(EVEN, 5_459)]]) {
+      const conventionalIndex = list.findIndex((o) => o.candidate === EVEN)
+      const r = selectCore({ outcomesA: list, goal: 'leave-more', tieTolerance: tolerance, conventionalIndex, rankOn: 'middle', heirBracket: 0.24 })
+      expect(r.kind === 'selected' && list[r.winnerIndex]!.candidate).toBe(FILL)
+    }
+  })
+
   it('the middle ranks unshrunk: a small lead over the conventional plan stands', () => {
     // The lead is $1 in every future but one, where FILL costs far more, so the average's noise margin dwarfs it.
     const conventional = outcome(CONVENTIONAL, 90, 100, [100, 300, 1_000])

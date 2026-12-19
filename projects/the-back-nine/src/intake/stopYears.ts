@@ -19,6 +19,8 @@
 import { DATE_OFFSET_WINDOW_TOP } from '@engine/dateSearch'
 import type { DateSearchOutcome, DateTrackOutcome } from '@shared/model'
 
+type DatesOutcome = Extract<DateSearchOutcome, { kind: 'dates' }>
+
 /** Which of the two a caller wants. Required wherever a run is built (`buildTableBase`), so no caller can forget to say. */
 export type StopYearWhich = 'headline' | 'entered'
 
@@ -54,13 +56,28 @@ export function stopYearsOf(outcome: Extract<DateSearchOutcome, { kind: 'dates' 
   return { kind: 'years', entered, headline: entered.track === 'floor' ? entered : WINDOW_TOP }
 }
 
+/**
+ * The date answer a recommended strategy is worked out on. It spends the full budget, so a date for the essentials alone is
+ * no date for it: read there, the full budget would run at a year it cannot reach, and a pick tuned to that year can lose
+ * odds in the years it can. Such an answer comes back with no date, and the strategy runs at the window's last year, as any
+ * plan with no date does. Every other answer comes back as it is.
+ */
+export function strategyOutcomeOf(outcome: DatesOutcome): DatesOutcome {
+  const years = stopYearsOf(outcome)
+  if (years.kind === 'band-missing' || years.entered.track === 'full') return outcome
+  const { band: _essentials, rule: _rule, ...rest } = outcome
+  return { ...rest, floor: { kind: 'no-date-in-window', nonMonotoneOffsets: [], curve: [] } }
+}
+
 /** One date on the plan as it stands and with the pick on it, in years from the plan's first; null = no date in the window. */
 export interface DatePair {
   readonly plan: number | null
   readonly pick: number | null
 }
 
-/** The year the household reads ({@link stopYearsOf}'s headline), and the two tracks it is read from. */
+/** The year the household reads ({@link stopYearsOf}'s headline) where it is a date on the full budget, and the two tracks.
+ *  With the essentials' date alone there is no headline date: set beside a full-budget one, a lost date would read as an
+ *  earlier one. */
 export type DatePairs = Readonly<Record<'headline' | 'full' | 'essentials', DatePair>>
 
 /** Every date of a plan beside the same date with the recommended strategy on it. A pair moved where its two differ; the
@@ -68,7 +85,7 @@ export type DatePairs = Readonly<Record<'headline' | 'full' | 'essentials', Date
 export function datePairsOf(plan: Extract<DateSearchOutcome, { kind: 'dates' }>, pick: Extract<DateSearchOutcome, { kind: 'dates' }>): DatePairs {
   const headline = (o: typeof plan): number | null => {
     const years = stopYearsOf(o)
-    return years.kind === 'years' && years.headline.found ? years.headline.offsetYears : null
+    return years.kind === 'years' && years.headline.found && years.headline.track === 'full' ? years.headline.offsetYears : null
   }
   return {
     headline: { plan: headline(plan), pick: headline(pick) },

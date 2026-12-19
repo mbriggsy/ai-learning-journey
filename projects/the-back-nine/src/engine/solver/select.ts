@@ -304,6 +304,9 @@ export function selectCore(input: SelectCoreInput): SelectionResult {
     if (xTop !== yTop) return xTop ? -1 : 1
     if (xTop && yTop) {
       if (x.shrunkTier2 !== y.shrunkTier2) return x.shrunkTier2 - y.shrunkTier2
+      // Inside a tolerance the top set's odds differ, and odds are only given up for the goal: plans level on it (every
+      // middle future leaving $0, say) go to the better odds. With no tolerance the top set's odds are equal already.
+      if (x.survival !== y.survival) return y.survival - x.survival
       // A top collapse-tie DEFAULTS to the conventional prior (the incumbent wins even against a
       // lower-candidateTieBreak policy — the no-change default is not left to policy-enum luck).
       if (x.isConventional !== y.isConventional) return x.isConventional ? -1 : 1

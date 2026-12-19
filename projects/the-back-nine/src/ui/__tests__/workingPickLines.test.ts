@@ -31,8 +31,7 @@ describe('workingPickLines', () => {
     expect(stop(full(6))).toEqual(['Each strategy here has work stopping in 2032, the year your answer’s date gives.'])
     expect(stop(dates({}))).toEqual(['Your answer found no date in its window. So each strategy here has work stopping in 2036, the window’s last year.'])
     expect(stop(dates({ floor: at(4), band: { offsetYears: 4, track: 'floor' } }))).toEqual([
-      'Each strategy here has work stopping in 2030, the year your answer’s date gives.',
-      'Your answer’s date is for the essentials alone. These strategies spend your full budget.',
+      'Your answer found no date on your full budget. So each strategy here has work stopping in 2036, the window’s last year.',
     ])
   })
 
@@ -45,6 +44,15 @@ describe('workingPickLines', () => {
     const styled = dates({ floor: at(2), lifestyle: at(9), band: { offsetYears: 9, track: 'lifestyle' }, rule: { kind: 'read', style: 'guardrails', track: at(7), facts: [] } })
     const lines = workingPickLines(snapshot(styled, { spendingStyle: DEV_SEEDS.dateguardrails.spendingStyle! }, styled))!
     expect([lines.dates, lines.stop[0]]).toEqual(['With this strategy and your Guardrails, work still stops in 2033.', 'Each strategy here has work stopping in 2035, the date without your Guardrails.'])
+  })
+
+  it('a style added after the pick changes whose year it is, and not the year', () => {
+    const plain = dates({ floor: at(2), lifestyle: at(9), band: { offsetYears: 9, track: 'lifestyle' } })
+    const now = { ...plain, rule: { kind: 'read', style: 'guardrails', track: at(7), facts: [] } } as unknown as DatesOutcome
+    const s = { ...snapshot(plain, { spendingStyle: DEV_SEEDS.dateguardrails.spendingStyle! }), heldDate: now }
+    expect(workingPickLines(s)!.stop).toEqual(['Each strategy here has work stopping in 2035, the date without your Guardrails.'])
+    const essentials = { ...dates({ floor: at(2), band: { offsetYears: 2, track: 'floor' } }), rule: now.rule! } as DatesOutcome
+    expect(workingPickLines({ ...s, heldDate: essentials })!.stop).toEqual(['Without your Guardrails, your full budget has no date in its window. So each strategy here has work stopping in 2036, the window’s last year.'])
   })
 
   it('the check of the pick’s own dates, and the Roth years that stay put', () => {

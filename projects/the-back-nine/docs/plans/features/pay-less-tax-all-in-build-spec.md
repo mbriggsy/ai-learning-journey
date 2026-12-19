@@ -130,12 +130,12 @@ Result: the all-in vector equals the tax vector element by element, and its mean
 - `solve.ts:249-259, :480-485` (deltaSkew wording).
 - `stateTaxDisclosure.ts:210-214`: the priced-state layer reaches the hero through the tax addend; the logic is unchanged.
 - `recommendationView.ts line 102 at b1c27fe43` (the NIIT builder, removed by the surtax build's U5) and `line 719 at b69c28483`.
-- `copy.ts:2413` comment and `:7370`.
+- `copy.ts:2413` comment and `:7372`.
 - the `recommendationView.test.ts line 596 at b69c28483` comment.
 
 The viz suppression off leave-more stays correct, because all-in is still lower-is-better.
 
-**Copy (HIS, §6):** `recDeltaPayLessTax` (`copy.ts:7680-7681`, read), `goalPayLessTaxGloss` (`:2478`), `recDiscNiit` (`:2638-2639`), `recDiscStateTax` (`:2708-2709`), the optional new `recDisc*`, and `recDeltaTypical*` (`src/ui/copy.ts:4565-4584`) only under a "$X less" hero.
+**Copy (HIS, §6):** `recDeltaPayLessTax` (`copy.ts:7682-7683`, read), `goalPayLessTaxGloss` (`:2478`), `recDiscNiit` (`:2641-2642`), `recDiscStateTax` (`:2708-2709`), the optional new `recDisc*`, and `recDeltaTypical*` (`src/ui/copy.ts:4567-4586`) only under a "$X less" hero.
 
 **Calibration:**
 - Add "an objective-statistic change" to the RE-MEASURE triggers at `fallback.ts:44, :58, :72` (map).
@@ -153,7 +153,7 @@ The viz suppression off leave-more stays correct, because all-in is still lower-
 - `nearTieInversion`.
 - `devSeeds` and its plants, which follow the bump.
 - the savedRecommendation store and mint.
-- `solveDispatch` `tieTolerance` (`solveDispatch.ts:163`).
+- `solveDispatch` `tieTolerance` (`solveDispatch.ts:164`).
 - `taxAware.lifetimeTaxPaidReal` meaning (`stateTaxDisclosure.ts:212` reads it as income tax).
 
 ## 3. Ordered steps, red first
@@ -432,7 +432,7 @@ Today's objective crowns $100k. All-in crowns $84k, by about $28k.
 
 ## 10. NEGATIVEs
 
-- ⚑ Never change `tieTolerance` (`solveDispatch.ts:163`) or the `select.test.ts:573-598` arms.
+- ⚑ Never change `tieTolerance` (`solveDispatch.ts:164`) or the `select.test.ts:573-598` arms.
 - ⚑ Never redefine `lifetimeTaxMeanReal`, `taxAware.lifetimeTaxPaidReal` or `totalTaxPaidReal`.
 - ⚑ Never add a Distribution, wire, accumulator or persisted field, or touch the accrual math.
 - ⚑ Never compute all-in as a sum of means.

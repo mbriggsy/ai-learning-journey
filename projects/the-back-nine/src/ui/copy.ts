@@ -2425,7 +2425,7 @@ export const copy = {
   /** The same with someone still working: the run was made at the year work stops, and that year can move on its own. */
   recommendRecordSupersededInputsWorking: 'Your numbers, or the year work stops, have changed since then.',
   recommendRecordSupersededUnavailable:
-    'There isn’t enough in your plan right now to line it up against.',
+    'It can’t be lined up against your plan right now.',
   recommendRecordSupersededSolver: 'The way strategies are worked out has changed since then.',
   recommendRecordSupersededRules: 'The tax and health-cost rules have moved since then.',
   recommendRecordReopenCta: 'Work out the current strategy',
@@ -2592,6 +2592,9 @@ export const copy = {
   // just-do-it → a confident lean; coin-flip → a close call. Terse verdicts (recommend* = verdict-scoped).
   recommendGradeConfident: 'A confident lean',
   recommendGradeCoinFlip: 'A close call',
+  /** With someone still working, where no cause follows: the rule picks among plans close on the odds, so the call is close
+   *  with the runner-up, never with the plan today. */
+  recommendGradeCoinFlipRunnerUp: 'A close call with the runner-up',
   // The no-action baseline nameplate (Q7) — a STATIC label, NO number, the A↔B residual never rendered.
   //
   // ⚠️ THIS SENTENCE WAS FALSE UNTIL 2026-08-03, AND THE FIX WAS IN THE ENGINE, NOT HERE. `solve.ts`
@@ -2702,8 +2705,8 @@ export const copy = {
   /** With someone still working (D1, the quarter-point rule): why the pick leads, and what its counts are. */
   recRunnerUpWhyWorking:
     'B9 looks first at how often the money lasts. Among the strategies within 1 future in 400 of the highest count, this one looks likely to do the most for your goal.',
-  taxStratRule: 'B9 gives up at most 1 future in 400 from the highest count to do better on your goal.',
-  taxStratCountsScope: 'B9 counts these on a second set of futures, so they can differ a little from your plan’s own odds.',
+  taxStratRule: 'B9 chose on one set of futures. There it gave up at most 1 in 400 to do better on your goal.',
+  taxStratCountsScope: 'The counts here are from a second set, so the gap can be a little wider. They can also differ a little from what your other pages count.',
   recRunnerUpWhy:
     'The strategies are ranked on a separate set of futures, the odds the money lasts first and this goal’s figure only after that, so a hair’s difference in those odds, or the figure as it reads there, can be what puts this one ahead of the runner-up.',
 
@@ -4001,7 +4004,6 @@ export const copy = {
   taxStratWinner: 'Winner',
   taxStratHeroAverage: '(average across futures)',
   taxStratHeroMiddle: '(in the middle future)',
-  taxStratFullBudget: 'Your answer’s date is for the essentials alone. These strategies spend your full budget.',
   taxStratEarlyDraw:
     'A withdrawal from a retirement account before age 59½ isn’t charged the 10% early-withdrawal penalty here. So a strategy that makes one looks a little better than it really is.',
   /** Find's hold for a working couple whose every Roth year falls after required withdrawals begin. */
@@ -10665,8 +10667,10 @@ export const slots = {
     `Your money lasts in ${pick} of ${futures} futures with this strategy, and in ${today} with your plan today.`,
   /** The strategy with the best odds, where it is not the pick and its count is higher here. `worse`: its figure is worse
    *  here too; otherwise it was worse on the futures the pick was chosen with, which is why it was passed over. */
-  taxStratHigherCount: (lasting: string, goal: 'pay-less-tax' | 'leave-more', worse: boolean): string =>
-    worse
+  taxStratHigherCount: (lasting: string, goal: 'pay-less-tax' | 'leave-more', worse: boolean | 'level'): string =>
+    worse === 'level'
+      ? `Another strategy lasts in ${lasting} here.`
+      : worse
       ? `Another strategy lasts in ${lasting}, but it ${goal === 'pay-less-tax' ? 'costs more' : 'leaves less to your heirs'}.`
       : `Another strategy lasts in ${lasting} here. It did worse on your goal on the futures B9 chose with.`,
   recRunnerUpAheadHere: (higher: boolean): string =>
@@ -11039,6 +11043,9 @@ export const slots = {
   claimsInSteady: (title: string): string => `${title}, in the steady market`,
   claimsAgeAxis: (possessive: string): string => `${possessive} age`,
   claimsWorkStops: (at: StopTimes): string => `Each strategy here has ${stoppingIn(at)}, the year your answer’s date gives.${thenLastStop(at)}`,
+  /** No date on the full budget, where the essentials alone have one. `rule`: the style that does give the full budget a date. */
+  strategyNoFullDate: (place: 'claims' | 'figures', at: StopTimes, rule: string | null): string =>
+    `${rule === null ? 'Your answer found no date on your full budget. So' : `Without your ${rule}, your full budget has no date in its window. So`} ${ENTERED_STOP_PLACES[place].has(at)}, the window’s last year.${thenLastStop(at)}`,
   claimsWorkStopsNoDate: (at: StopTimes): string =>
     `Your answer found no date in its window. So each strategy here has ${stoppingIn(at)}, the window’s last year.${thenLastStop(at)}`,
   claimsMoreHero: (fig: string, dir: 'more' | 'less'): string => `~$${fig} ${dir}`,

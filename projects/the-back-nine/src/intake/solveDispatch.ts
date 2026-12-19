@@ -73,7 +73,7 @@ import { buildCandidateParams, type DateSearchInput } from '@engine/dateSearch'
 import { solverAssumedHeirBracket, solverMinBPaths, workingTieTolerance } from '@engine/constants'
 import { planAsEntered, type SimulationParams } from '@shared/model'
 import { buildDateInput, buildSpineParams, isDateRoute } from './intakeMap'
-import { stopYearsOf } from './stopYears'
+import { stopYearsOf, strategyOutcomeOf } from './stopYears'
 import { withDrawdownPolicy, withRothConversion } from './whatIf'
 
 /** The plan the solver ranks on and, with someone still working, the sim year of the first stop. */
@@ -90,13 +90,14 @@ function retiredPlan(draft: ScenarioDraft): PlanToSolve | null {
 /**
  * A working household's plan at the year work stops, or null with no stop year to read. The ENTERED year, never the
  * headline's: that one follows the spending style, and the solver ranks the plan as entered, so choosing a style must
- * move neither the run nor its fingerprint. Two stops: this is the first one, and the candidate adds the later itself.
+ * move neither the run nor its fingerprint. With a date for the essentials alone, the window's last year
+ * ({@link strategyOutcomeOf}). Two stops: this is the first one, and the candidate adds the later itself.
  * The year rides beside the plan because the params cannot tell it: at stop year 0 they look like a retired couple's.
  */
 function planAtStop(draft: ScenarioDraft, dateOutcome: DatesOutcome | undefined): PlanToSolve | null {
   const input = buildDateInput(draft)
   if (input === null || dateOutcome === undefined) return null
-  const years = stopYearsOf(dateOutcome)
+  const years = stopYearsOf(strategyOutcomeOf(dateOutcome))
   if (years.kind === 'band-missing') return null
   const firstStop = years.entered.offsetYears
   return { plan: buildCandidateParams(input, firstStop, solverMinBPaths.value), firstStop }

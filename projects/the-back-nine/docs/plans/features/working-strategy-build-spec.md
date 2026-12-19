@@ -39,6 +39,10 @@ Six made-up couples with someone still working, about 310 plans each at 4,000 fu
 The last couple has no date in its window. This table stopped its work in year 5. The app uses the window's last year, 2036:
 there the pick's odds go from 78.6 to 78.8 and it saves about $10,000 (the app's own search, 2026-12-19).
 
+**A date for the essentials alone counts as no date here** (2026-12-19, the fresh reader's find). The strategy spends the full
+budget, so it is worked out at the window's last year. Worked out at the essentials' date, one couple's pick gained 0.9 points
+in a year the full budget can't reach and lost 1.7 points in the last one it might.
+
 Three answers came out of it:
 
 - **One Roth window is enough.** A plan that changes its Roth rule and its withdrawal order at 65 saved at most $21,000 more on

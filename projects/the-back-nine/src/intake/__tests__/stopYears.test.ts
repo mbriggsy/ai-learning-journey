@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { datePairsOf, enteredStopOf, stopYearsOf, type EnteredStop, type StopYear } from '../stopYears'
+import { datePairsOf, enteredStopOf, stopYearsOf, strategyOutcomeOf, type EnteredStop, type StopYear } from '../stopYears'
 import type { DateBand, DateRuleOutcome, DateSearchOutcome, DateTrackOutcome } from '@shared/model'
 
 /**
@@ -113,6 +113,17 @@ describe('enteredStopOf: what a page drawn at the entered year says of it', () =
   })
 })
 
+describe('strategyOutcomeOf: the answer a recommended strategy is worked out on', () => {
+  it('a date for the essentials alone is no date for the full budget: the window’s last year', () => {
+    const entered = (o: Dates) => { const y = stopYearsOf(strategyOutcomeOf(o)); return y.kind === 'years' ? y.entered : y.kind }
+    expect(entered(outcome(date(2), none))).toEqual({ offsetYears: 10, track: 'full', found: false })
+    expect(entered(outcome(date(2), none, read(date(8)))), 'with a style that has a date, too').toEqual({ offsetYears: 10, track: 'full', found: false })
+    const full = outcome(date(2), date(6), read(date(4)))
+    expect(strategyOutcomeOf(full), 'a full-budget date: the answer itself').toBe(full)
+    expect(entered(outcome(date(2), date(6), undefined, false)), 'a missing band still withholds').toBe('band-missing')
+  })
+})
+
 describe('datePairsOf: the plan’s dates beside the same dates with the pick on it', () => {
   it('reads all three dates on both sides, and null where a side has none', () => {
     expect(datePairsOf(outcome(date(2), date(6)), outcome(date(3), date(6)))).toEqual({
@@ -121,10 +132,15 @@ describe('datePairsOf: the plan’s dates beside the same dates with the pick on
       essentials: { plan: 2, pick: 3 },
     })
     expect(datePairsOf(outcome(none, none), outcome(date(9), none))).toEqual({
-      headline: { plan: null, pick: 9 },
+      headline: { plan: null, pick: null }, // the essentials' date alone is no headline date
       full: { plan: null, pick: null },
       essentials: { plan: null, pick: 9 },
     })
+  })
+
+  it('a lost full-budget date reads as lost, and a found one as found, whatever date the essentials have', () => {
+    expect(datePairsOf(outcome(date(2), date(10)), outcome(date(2), none)).headline).toEqual({ plan: 10, pick: null })
+    expect(datePairsOf(outcome(date(2), none), outcome(date(2), date(9))).headline).toEqual({ plan: null, pick: 9 })
   })
 
   it('the headline is the spending style’s year where there is one', () => {

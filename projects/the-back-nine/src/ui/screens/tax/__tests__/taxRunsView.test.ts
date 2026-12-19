@@ -12,7 +12,7 @@ import { tableRunFor, type TableMeta } from '../../../workbench/tableRun'
 import { whatIfRunFor } from '../../../workbench/whatIfRun'
 import type { RunRows } from '../../retirement/cashFlowsView'
 import type { SolveRecommendation } from '@engine/solver/solve'
-import { armBundle, COMPARISON_CHARTS, comparisonView, detailsView, taxBundles, taxRunsGate, type ComparisonChart } from '../taxRunsView'
+import { armBundle, COMPARISON_CHARTS, comparisonView, detailsView, strategyAnswerOf, taxBundles, taxRunsGate, type ComparisonChart } from '../taxRunsView'
 import { DEFAULT_HEIR_BRACKET, strategiesView } from '../strategiesView'
 import { armFor, committed, grade, headlineAnswer, leaveMoreRec, record, snap } from './fixtures'
 import { yieldEstimateFlags } from '../../../yieldEstimateFlag'
@@ -288,6 +288,23 @@ describe('Comparison', () => {
     expect(at('years', 'withdrawals')).toMatchObject({ axisTitle: copy.chartAxisYear, axisOffset: 0 })
     // The metric and the notes are the same words on either axis.
     expect(years.kind === 'pair' && years.metric).toBe(ages.metric)
+  })
+
+  it('a date for the essentials alone: both runs are on the full budget at the window’s last year, the plan as it stands included', () => {
+    const d = DEV_SEEDS.datemixed
+    const curve = Array.from({ length: 11 }, () => ({ quantizedLowerBound: 0.6, survivalFraction: 0.6 }))
+    const noDate = { kind: 'no-date-in-window', nonMonotoneOffsets: [], curve }
+    const essentials = { kind: 'confirmed-date', offsetYears: 2, nonMonotoneOffsets: [], curve }
+    const answer = { kind: 'date', tier: 'final', draft: d, inputKey: 'k', outcome: { kind: 'dates', tier: 'final', windowTopYears: 10, seed: d.seed, floor: essentials, lifestyle: noDate, band: { offsetYears: 2, track: 'floor' } } } as unknown as ModelAnswer
+    const meta = (a: ModelAnswer) => {
+      const bundle = armBundle({ ...leaveMoreRec().noActionBaseline, policy: d.drawdownPolicy, conversion: null } as SolveRecommendation['winner'])
+      const run = whatIfRunFor(a, d.seed, bundle, d.startCalendarYear, false)
+      if (run.kind !== 'run') throw new Error(JSON.stringify(run))
+      return run.meta
+    }
+    expect(meta(answer), '[non-vacuity] the plan’s own reading').toMatchObject({ track: 'floor', stopYear: d.startCalendarYear + 2 })
+    expect(meta(strategyAnswerOf(answer))).toMatchObject({ track: 'full', stopYear: d.startCalendarYear + 10 })
+    expect(taxBundles(leaveMoreRec(), RETIRED, true).baseline, 'never the plan’s own rows there').not.toBe('plan')
   })
 
   it('with someone still working: the tax chart says the tax on pay is left out, and both tabs name the year work stops', () => {

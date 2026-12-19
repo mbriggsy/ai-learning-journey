@@ -126,7 +126,7 @@ import { CalibrationPanel } from '../screens/tax/Calibration'
 import { MissingFactsWords } from '../screens/MissingFactLines'
 import { calibrationView, yieldSourceOf, type CalibrationChart } from '../screens/tax/calibrationView'
 import { DetailsPanel } from '../screens/tax/Details'
-import { comparisonView, detailsView, taxBundles, taxRunsGate, type ComparisonChart, type DetailsPick, type DetailsTable, type TaxFuture } from '../screens/tax/taxRunsView'
+import { comparisonView, detailsView, strategyAnswerOf, taxBundles, taxRunsGate, type ComparisonChart, type DetailsPick, type DetailsTable, type TaxFuture } from '../screens/tax/taxRunsView'
 import { SocialSecurity, type ClaimsTab, type SocialSecurityPage } from '../screens/retirement/SocialSecurity'
 import {
   claimsComparisonView,
@@ -1582,10 +1582,15 @@ export default function Shell({
   // on a payload the render guard refused.
   const taxGate = strat !== null ? taxRunsGate(strat, taxPayload) : null
   const taxRuns = onTaxScreen && (taxTab === 'comparison' || taxTab === 'details') && committedAnswer !== null && taxGate?.kind === 'run'
-  const bundles = useMemo(() => (taxPayload !== null && committedAnswer !== null ? taxBundles(taxPayload, committedAnswer.draft) : null), [taxPayload, committedAnswer])
+  const taxAnswer = useMemo(() => strategyAnswerOf(snapshot.answer), [snapshot.answer])
+  const taxSnapshot = useMemo(() => (taxAnswer === snapshot.answer ? snapshot : { ...snapshot, answer: taxAnswer }), [snapshot, taxAnswer])
+  const bundles = useMemo(
+    () => (taxPayload !== null && committedAnswer !== null ? taxBundles(taxPayload, committedAnswer.draft, taxAnswer !== snapshot.answer) : null),
+    [taxPayload, committedAnswer, taxAnswer, snapshot.answer],
+  )
   // The rule stripped on both: Tax Strategies shows the solver's pick, ranked on the plan as entered (R23, KTD10).
-  const taxWinnerRun = useSlotRun({ snapshot, shown: taxRuns && bundles !== null ? bundles.winner : NO_LEVERS, tag: 'tax-winner', balancesYear: balancesAsOf, keepRule: false })
-  const taxBaselineRun = useSlotRun({ snapshot, shown: taxRuns && bundles !== null && bundles.baseline !== 'plan' ? bundles.baseline : NO_LEVERS, tag: 'tax-baseline', balancesYear: balancesAsOf, keepRule: false })
+  const taxWinnerRun = useSlotRun({ snapshot: taxSnapshot, shown: taxRuns && bundles !== null ? bundles.winner : NO_LEVERS, tag: 'tax-winner', balancesYear: balancesAsOf, keepRule: false })
+  const taxBaselineRun = useSlotRun({ snapshot: taxSnapshot, shown: taxRuns && bundles !== null && bundles.baseline !== 'plan' ? bundles.baseline : NO_LEVERS, tag: 'tax-baseline', balancesYear: balancesAsOf, keepRule: false })
   // THE PAGE WORDS of a figured page with no table (Social Security, Health Care, Stress Test, Calibration) where it has
   // no answer to read, never Cash Flows' table words: a failed answer points to Analysis's Try again; a plan missing facts (or with
   // nothing figured yet) prints the pinned answer words, which name what is missing; a run the plan withholds says why in

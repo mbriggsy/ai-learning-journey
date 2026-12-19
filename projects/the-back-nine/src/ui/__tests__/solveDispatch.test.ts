@@ -236,8 +236,8 @@ describe('buildSolveRequest — someone still working', () => {
     expect(candidateAt(5), '[test setup] the year moves the run').not.toEqual(candidateAt(3))
   })
 
-  it('only the essentials have a date: that year. No date at all: the window’s last year, never a refusal', () => {
-    expect(baseOn(dates({ floor: at(4), band: { offsetYears: 4, track: 'floor' } }))).toEqual(candidateAt(4))
+  it('only the essentials have a date, or nothing has: the window’s last year on the full budget, never a refusal', () => {
+    expect(baseOn(dates({ floor: at(4), band: { offsetYears: 4, track: 'floor' } }))).toEqual(candidateAt(10))
     expect(baseOn(dates({}))).toEqual(candidateAt(10))
   })
 

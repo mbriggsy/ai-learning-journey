@@ -387,7 +387,8 @@ export function askFor(input: StrategiesInput): StrategiesAsk {
   // With someone still working a solve runs at the year work stops, so it waits for the final date on these very inputs.
   const working = isDateRoute(snapshot.draft)
   const ready = working ? dateStandingOf(snapshot) === 'settled' : answerReady
-  const coming = working ? dateStandingOf(snapshot) === 'held' || firstDateComing(snapshot) : answerWorking
+  // A held date outlives a failed run and a cleared fact, where nothing is being worked out.
+  const coming = working ? firstDateComing(snapshot) || (dateStandingOf(snapshot) === 'held' && (snapshot.refiguring || answer.kind === 'date')) : answerWorking
   const blockedWords = solve.kind !== 'blocked' ? undefined : solve.gap === 'no-pretax' ? noPretaxWords : solve.gap === 'no-roth-years' ? copy.recommendNoRothYearsNote : undefined
   const held: StrategiesAsk['find']['held'] =
     picked.goal === undefined
@@ -457,7 +458,8 @@ function winnerFor(input: StrategiesInput, view: RecommendedView, payload: Solve
     chips: action !== undefined ? armLevers(payload.winner, payload.winner.id === payload.noActionBaseline.id, input.snapshot.draft.startCalendarYear) : [],
     ...(sentence !== undefined && sentence !== '' ? { sentence } : {}),
     ...(g.word !== undefined ? { grade: { word: g.word, signal: g.signalState } } : {}),
-    notes: [lines?.dates, view.workingNotes?.card, g.hingeNote, g.ungradedNote].filter((s): s is string => s !== undefined),
+    // The no-change card names no strategy, so nothing on it speaks of "this strategy".
+    notes: [...(view.mode === 'active' ? [lines?.dates, view.workingNotes?.card] : []), g.hingeNote, g.ungradedNote].filter((s): s is string => s !== undefined),
     ...(view.withheldConversion !== undefined
       ? { withheld: { heading: copy.recommendWithheldConversionsHeading, reasons: view.withheldConversion.reasons, coupling: view.withheldConversion.coupling } }
       : {}),
@@ -505,7 +507,7 @@ export function strategiesView(input: StrategiesInput): StrategiesView {
       footnotes: [
         ...(view.grade.shapeNote !== undefined ? [view.grade.shapeNote] : []),
         ...(lines?.stop ?? []),
-        ...(view.workingNotes?.scope ?? []),
+        ...(view.mode === 'active' ? (view.workingNotes?.scope ?? []) : []),
         ...(lines?.earlyDraw !== undefined ? [lines.earlyDraw] : []),
         ...(!speaksState && stateClause !== null ? [stateClause] : []),
         ...(input.ruleClause != null ? [input.ruleClause] : []),

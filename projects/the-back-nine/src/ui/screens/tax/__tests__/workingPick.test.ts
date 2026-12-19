@@ -44,12 +44,20 @@ describe('the pick’s headline, on the figures the page prints', () => {
 })
 
 describe('the rule, in counts', () => {
+  it('another strategy level on the goal is said with its count alone', () => {
+    expect(viewOf(workingRec({ bestOdds: { middleReal: 411_000 } })).workingNotes!.card).toMatch(/Another strategy lasts in 13,631 here\.$/)
+  })
+
+  it('a close call with no cause to name says who it is close with', () => {
+    expect(viewOf(workingRec({}, { grade: grade('coin-flip') })).grade.word).toBe('A close call with the runner-up')
+  })
+
   it('both counts, what the best odds would have cost, the rule and whose futures these are', () => {
     expect(viewOf(workingRec()).workingNotes).toEqual({
       card: 'Your money lasts in 13,609 of 16,000 futures with this strategy, and in 13,503 with your plan today. Another strategy lasts in 13,631, but it costs more.',
       scope: [
-        'B9 gives up at most 1 future in 400 from the highest count to do better on your goal.',
-        'B9 counts these on a second set of futures, so they can differ a little from your plan’s own odds.',
+        'B9 chose on one set of futures. There it gave up at most 1 in 400 to do better on your goal.',
+        'The counts here are from a second set, so the gap can be a little wider. They can also differ a little from what your other pages count.',
       ],
     })
   })
@@ -124,6 +132,12 @@ describe('Find, with someone still working: it runs at the year work stops, so i
     expect([waits.notice, waits.ask]).toEqual([{ kind: 'waiting', lines: [copy.savedStrategyWaiting] }, undefined])
     // The other tabs speak of the saved strategy too, never "has found a strategy".
     expect(taxRunsGate(waits, null)).toEqual({ kind: 'words', words: copy.taxStratWaitingSaved, toStrategies: true })
+  })
+
+  it('a held date outlives a failed run and a cleared fact: Find never says an answer is on its way when nothing runs', () => {
+    const failed = { kind: 'compute-error', message: 'x' } as unknown as ModelAnswer
+    expect(heldFor({ answer: failed }).find.held?.words).not.toBe(copy.taxStratAnswerWaiting)
+    expect(heldFor({ answer: failed, refiguring: true }).find.held, 'a retry is under way').toEqual(waiting)
   })
 
   it('no year left for Roth conversions: says that, and never that savings are missing', () => {

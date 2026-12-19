@@ -26,7 +26,8 @@ import { medicareLineValue } from '@engine/magiLandscape'
 import { niceLattice, type DollarLattice } from '@viz/bandData'
 import type { PairSeries, StackSource, YearPoint } from '@viz/charts/stackedAreasOptions'
 import { sameRothConversionPlan, type LedgerYearRow, type RothConversionPlan, type WhatIfLeverV6 } from '@shared/model'
-import type { ScenarioDraft } from '@store/memoryModel'
+import { strategyOutcomeOf } from '@intake/stopYears'
+import type { ModelAnswer, ScenarioDraft } from '@store/memoryModel'
 import { firstRetiredYear, type TableMeta } from '../../workbench/tableRun'
 import { copy, slots } from '../../copy'
 import { offsetFromYear, type TimeAxis } from '../../displaySettings'
@@ -65,14 +66,23 @@ export interface TaxBundles {
   readonly baseline: readonly WhatIfLeverV6[] | 'plan'
 }
 
-/** The two runs' bundles for a committed recommendation over the committed answer's draft. */
-export function taxBundles(payload: SolveRecommendation, draft: ScenarioDraft): TaxBundles {
+/** The two runs' bundles for a committed recommendation over the committed answer's draft. `ownRun`: the plan's own rows are
+ *  another year's or another budget's ({@link strategyAnswerOf}), so the plan as it stands runs too. */
+export function taxBundles(payload: SolveRecommendation, draft: ScenarioDraft, ownRun = false): TaxBundles {
   const b = payload.noActionBaseline
   const isPlan =
     b.policy === draft.drawdownPolicy &&
     (b.policy !== 'custom' || sameOrder(b.drawdownOrder, draft.drawdownOrder)) &&
     sameConversion(b.conversion, draft.rothConversion)
-  return { winner: armBundle(payload.winner), baseline: isPlan ? 'plan' : armBundle(b) }
+  return { winner: armBundle(payload.winner), baseline: isPlan && !ownRun ? 'plan' : armBundle(b) }
+}
+
+/** The answer both runs are built on: the search's own ({@link strategyOutcomeOf}), so a chart can't draw the essentials at
+ *  one year beside a pick worked out on the full budget at another. The answer itself wherever the two are the same. */
+export function strategyAnswerOf(answer: ModelAnswer): ModelAnswer {
+  if (answer.kind !== 'date' || answer.outcome.kind !== 'dates') return answer
+  const outcome = strategyOutcomeOf(answer.outcome)
+  return outcome === answer.outcome ? answer : { ...answer, outcome }
 }
 
 // ── The gate ────────────────────────────────────────────────────────────────────────────────────────────────────

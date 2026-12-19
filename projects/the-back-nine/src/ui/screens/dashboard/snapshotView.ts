@@ -65,7 +65,7 @@ import { savedRecordCardView, type RecommendationSaveView, type SavedRecordStand
 import { ringReading, type RingView } from '../../ringReading'
 import { rankedLine, savedRecordCopyFor } from '../../savedRecordCopy'
 import { solveFactsFor } from '../../solveFacts'
-import { strategyStopLines } from '../../workingPickLines'
+import { standingPickStop } from '../../workingPickLines'
 import { axisNumberAt, type TimeAxis } from '../../displaySettings'
 import { composeVerdictStateNote } from '../../stateTaxDisclosure'
 import { styleName } from '../../spendingStyleName'
@@ -479,7 +479,7 @@ function recView(snapshot: MemoryModelSnapshot, rec: SnapshotRecommendationInput
         const status =
           save.kind === 'saved' ? copy.recommendSaveSavedBadge : save.kind === 'saving' ? copy.recommendSavePending : undefined
         const refused = save.kind === 'refused' ? REFUSAL_WORDS[save.reason] : undefined
-        const stop = solve.kind === 'committed' && solve.dateOutcome !== undefined ? strategyStopLines(snapshot.draft, solve.dateOutcome, 'figures')?.[0] : undefined
+        const stop = standingPickStop(snapshot, 'figures')?.[0]
         return {
           kind: 'recommended',
           strategy: copy[view.winnerStrategyKey],

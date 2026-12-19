@@ -542,7 +542,7 @@ describe('planted households, each a shape no seed holds', () => {
     expect(Y + lastRow(d).t, '[test setup] out of money in 2030').toBe(2030)
     const marketplace = (12 * 1_600 * ageFactor(64)) / (ageFactor(61) + ageFactor(59))
     const bills = marketplace + standardPremium(2031) + TYPICAL_EXTRAS
-    expect([marketplace, standardPremium(2031), TYPICAL_EXTRAS, bills].map(cents)).toEqual([10_641.05, 2_789.4, 2_927.88, 16_358.33])
+    expect([marketplace, standardPremium(2031), TYPICAL_EXTRAS, bills].map(cents)).toEqual([10_641.05, 2_898.66, 2_927.88, 16_467.59])
     expectYear(retiredYear(d, 5), {
       kind: 'retired', t: 5, alive: [true, true], socialSecurity: 0, otherIncomeByPerson: [{ gross: 0, taxable: 0 }, { gross: 0, taxable: 0 }], taxBilled: 0,
       premiums: { acaNet: marketplace, medicare: standardPremium(2031), irmaaSurcharge: 0, medicareExtras: TYPICAL_EXTRAS },
@@ -551,7 +551,7 @@ describe('planted households, each a shape no seed holds', () => {
     // 2032: Dana claims at 67, her full age. Both are on Medicare. Half her benefit is under §86's line, so no tax.
     const benefit = benefitByHand(28_000)
     const two = 2 * (standardPremium(2032) + TYPICAL_EXTRAS)
-    expect([cents(benefit), worksheet1(benefit, 0, 'mfj', priceLevel(2032)), cents(two)]).toEqual([27_999.6, 0, 11_621.17])
+    expect([cents(benefit), worksheet1(benefit, 0, 'mfj', priceLevel(2032)), cents(two)]).toEqual([27_999.6, 0, 11_893.22])
     const next = retiredYear(d, 6)
     expect([next.socialSecurity, next.taxBilled, next.unpaidBills]).toEqual([expect.closeTo(benefit, 6), 0, 0])
     expect(next.spendingPaid).toBeCloseTo(benefit - two, 6)
@@ -588,13 +588,13 @@ describe('planted households, each a shape no seed holds', () => {
     expect(retiredYear(d, 8).unpaidBills).toBeCloseTo(in2034, 6)
     expect(retiredYear(d, 9).unpaidBills).toBeCloseTo(2 * (standardPremium(2035) + TYPICAL_EXTRAS), 6)
     // 2036: Gwen's $30,000 (untaxed: half of it is under §86's line) pays both Medicare bills first, and what is left,
-    // $17,537.05, goes to the loan, which asks for $19,858.50.
+    // $17,063.92, goes to the loan, which asks for $21,280.53.
     const bills = 2 * (standardPremium(2036) + TYPICAL_EXTRAS)
     const left = benefitByHand(30_000) - bills
     expect(worksheet1(30_000, 0, 'mfj', priceLevel(2036))).toBe(0)
-    expect([left, loan(2036)].map(cents)).toEqual([17_537.05, 19_858.5])
+    expect([left, loan(2036)].map(cents)).toEqual([17_063.92, 21_280.53])
     const y = retiredYear(d, 10)
-    expect([y.loanPaid, y.spendingPaid, y.loanOwed].map(cents)).toEqual([17_537.05, 17_537.05, 19_858.5])
+    expect([y.loanPaid, y.spendingPaid, y.loanOwed].map(cents)).toEqual([17_063.92, 17_063.92, 21_280.53])
     expect(y.unpaidBills).toBe(0)
   })
 
@@ -616,15 +616,15 @@ describe('planted households, each a shape no seed holds', () => {
     expect([his, hers].map(cents)).toEqual([29_760, 22_320])
     const taxIn = (year: number, benefits: number) => federalByHand(40_000 + worksheet1(benefits, 40_000, 'mfj', priceLevel(year)), 'mfj', 2, year)
     const billsIn = (year: number) => 2 * (standardPremium(year) + TYPICAL_EXTRAS)
-    expect([taxIn(2035, his), taxIn(2036, his + hers), billsIn(2035), billsIn(2036)].map(cents)).toEqual([2_803.88, 4_008.72, 12_373.84, 12_462.95])
-    // 2035: $69,760 of income against $66,000 + $2,803.88 + $12,373.84: still $11,417.72 short.
+    expect([taxIn(2035, his), taxIn(2036, his + hers), billsIn(2035), billsIn(2036)].map(cents)).toEqual([2_600.67, 3_810.26, 12_840.59, 12_936.08])
+    // 2035: $69,760 of income against $66,000 + $2,600.67 + $12,840.59: still $11,681.25 short.
     const y35 = retiredYear(d, 9)
-    expect([y35.shortBy, y35.spendingPaid, y35.taxBilled].map(cents)).toEqual([11_417.72, 54_582.28, 2_803.88])
+    expect([y35.shortBy, y35.spendingPaid, y35.taxBilled].map(cents)).toEqual([11_681.25, 54_318.75, 2_600.67])
     expect(y35.incomeLeft).toBe(0)
-    // 2036: $92,080 against $66,000 + $4,008.72 + $12,462.95: paid in full, $9,608.33 left over.
+    // 2036: $92,080 against $66,000 + $3,810.26 + $12,936.08: paid in full, $9,333.65 left over.
     const y36 = retiredYear(d, 10)
     expect([y36.shortBy, y36.spendingPaid, y36.unpaidBills]).toEqual([0, 66_000, 0])
-    expect(cents(y36.incomeLeft)).toBe(9_608.33)
+    expect(cents(y36.incomeLeft)).toBe(9_333.65)
     expect(y36.otherIncomeByPerson).toEqual([{ gross: 40_000, taxable: 40_000 }, { gross: 0, taxable: 0 }])
   })
 

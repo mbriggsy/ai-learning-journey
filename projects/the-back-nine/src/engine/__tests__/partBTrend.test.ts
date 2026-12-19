@@ -13,10 +13,10 @@
  *     and re-derives the deflation with `Math.pow` — the resolver deflates with an ITERATIVE
  *     cumulative multiply (`deflator *= 1+cpi`). Algebraically equal, operationally distinct (the
  *     historical.test blended-multiplier precedent).
- *   - the real-GROWTH plausibility arm ties the resolver's output to the packet's INDEPENDENTLY
- *     published real-CAGR figures (+2.8%/yr 2026–2031, +3.3% 2026→2035) — never the engine's own
- *     deflation (build-spec ruling #4). It EXCLUDES the two falsified alternatives (real-flat 0%,
- *     and the named trap of deflating the near decade by the 2.4% ULTIMATE CPI → ≥ +3.56%/yr).
+ *   - the real-GROWTH plausibility arm ties the resolver's output to real growth worked from two PRINTED
+ *     tables, V.E2's premiums over the Social Security Trustees' CPI index (+3.55%/yr 2026–2031, +4.09%
+ *     2026→2035) — never the engine's own deflation (build-spec ruling #4). It EXCLUDES the two
+ *     falsified alternatives (real-flat 0%, and the 3.2% path carried to 2026-12-19 → +2.76% / +3.29%).
  *   - the surcharge tie-out reads the pinned IRMAA constant; the cost-share identity arm re-derives
  *     it from the base × statutory-share (the DND-009 cross-axis the `irmaa` entry documents).
  *
@@ -50,7 +50,7 @@ const anchor = partB2026.value.standardPremiumMonthly
 /** The anchor-year Part D IRMAA add-ons per tier — the ONE home (`irmaa.tiers`); V.E4's 2026 row
  *  equals it to the cent (the Part D sourcing pass, 2026-07-19). */
 const partDAnchor = irmaa.value.tiers.map((t) => t.partDSurchargeMonthly)
-/** The near-term horizon-matched deflator base (Table II.D1, 3.2%/yr avg on the near decade). */
+/** The near-term horizon-matched deflator base (the SS Trustees' CPI index, 2.41%/yr avg to 2035). */
 const NEAR = 1 + trend.cpiNearTermAvg
 /** The derived ultimate REAL escalator (1+3.8% nominal)/(1+2.4% CPI-W) ≈ 1.0137 — the tail's
  *  per-year growth, C0-spliced onto the 2035 real value. Derived in the CONSUMER, never stored. */
@@ -82,43 +82,43 @@ describe('buildPartBPricingSchedule — shape (c): deflated V.E2, pre-anchor cla
     expect(sched[0]!.scales).toEqual({ partB: 1, partDByTier: [1, 1, 1, 1, 1] })
   })
 
-  it('ARM 2 — a mid-table year (calendar 2030, t=4): base_real = nominal(2030) ÷ 1.032^4, scale = base_real/anchor', () => {
+  it('ARM 2 — a mid-table year (calendar 2030, t=4): base_real = nominal(2030) ÷ 1.0241^4, scale = base_real/anchor', () => {
     // HAND DERIVATION (packet Table V.E2): nominal(2030) = $255.50.
-    //   1.032^4 = 1.134276120576  ⇒  base_real = 255.50 / 1.134276120576 ≈ $225.2538 (real 2026-$).
-    //   scale.partB = 225.2538 / 202.90 ≈ 1.11017 ; scale.partD held at 1 (disaggregated).
-    // Independent path: Math.pow(1.032, 4) vs the resolver's four iterated multiplies.
+    //   1.0241^4 = 1.099941187424  ⇒  base_real = 255.50 / 1.099941187424 ≈ $232.2851 (real 2026-$).
+    //   scale.partB = 232.2851 / 202.90 ≈ 1.14483 ; scale.partD held at 1 (disaggregated).
+    // Independent path: Math.pow(1.0241, 4) vs the resolver's four iterated multiplies.
     const expected2030 = realFor(2030) // nominal(2030) / Math.pow(NEAR, 4)
     expect(sched[4]!.baseMonthlyReal).toBeCloseTo(expected2030, 8)
     expect(sched[4]!.scales.partB).toBeCloseTo(expected2030 / anchor, 10)
     // Part D at 2030 — the FIRST post-cliff year (the Part D sourcing pass): V.E4(2030) =
-    // [51.70, 103.40, 155.10, 206.80, 224.00] nominal, deflated by the SAME 1.032^4, divided by
-    // the pinned anchor row [14.50, 37.50, 60.40, 83.30, 91.00]. HAND: tier 1 = 51.70/1.134276/14.50
-    // ≈ 3.1434; tier 5 = 224.00/1.134276/91.00 ≈ 2.1703 — the PER-TIER DIVERGENCE the scalar-scale
+    // [51.70, 103.40, 155.10, 206.80, 224.00] nominal, deflated by the SAME 1.0241^4, divided by
+    // the pinned anchor row [14.50, 37.50, 60.40, 83.30, 91.00]. HAND: tier 1 = 51.70/1.099941/14.50
+    // ≈ 3.2416; tier 5 = 224.00/1.099941/91.00 ≈ 2.2379 — the PER-TIER DIVERGENCE the scalar-scale
     // (and any base-premium-derived) design cannot represent.
     const vE4_2030 = trend.partDIrmaa.find((r) => r.calendarYear === 2030)!.addOnsMonthly
     vE4_2030.forEach((nom, k) => {
       expect(sched[4]!.scales.partDByTier[k]!, `partD tier ${k} @2030`).toBeCloseTo(nom / Math.pow(NEAR, 4) / partDAnchor[k]!, 10)
     })
-    expect(sched[4]!.scales.partDByTier[0]!).toBeGreaterThan(3) // tier-1 post-cliff ≈ 3.14×
-    expect(sched[4]!.scales.partDByTier[4]!).toBeLessThan(2.5) //  tier-5 post-cliff ≈ 2.17× — genuinely different
+    expect(sched[4]!.scales.partDByTier[0]!).toBeGreaterThan(3) // tier-1 post-cliff ≈ 3.24×
+    expect(sched[4]!.scales.partDByTier[4]!).toBeLessThan(2.5) //  tier-5 post-cliff ≈ 2.24× — genuinely different
     // Sanity: a mid-cliff-decade real premium sits well ABOVE the anchor (real growth is real).
     expect(sched[4]!.baseMonthlyReal).toBeGreaterThan(anchor)
   })
 
-  it('ARM 2b — the resolver output matches the packet\'s INDEPENDENT real-CAGR (build-spec #4; excludes real-flat AND the ultimate-CPI trap)', () => {
-    // The packet published, by a SEPARATE method (nominal CAGR ÷ horizon-matched CPI): real growth
-    // over CPI ≈ +2.8%/yr (2026→2031) and ≈ +3.3%/yr (2026→2035). Deflating the near decade by the
-    // 2.4% ULTIMATE CPI instead yields +3.56–4.10%/yr — "a horizon mismatch the cross-checker ruled
-    // against" (the named trap). This arm ties the resolver's OUTPUT to the packet's figures and
-    // fences the band so the trap (and real-flat 0%) fall outside — the genuine DND-012 oracle.
+  it('ARM 2b — the resolver output matches the INDEPENDENT real growth of the two printed tables (build-spec #4; excludes real-flat AND the old 3.2% path)', () => {
+    // Two printed tables, no engine rate: V.E2's premiums over the anchor, and the 2026 Social Security Trustees Report's
+    // CPI index (2026 = 100; 2028 = 104.92, then 2.4% a year, so 2031 = 104.92 × 1.024³; 2035 = 123.87). The old band fenced
+    // out the 2.4% path as a "horizon mismatch" on Table II.D1's 3.2% alone; the printed index itself rises 2.4% a year from
+    // 2028, so 2.4% is no trap. Real-flat (0%) and the 3.2% path (+2.757%, +3.293%) must fall outside: over 0.7 points under.
     // 2031 is at t=5, 2035 at t=9 in the 2026-anchored schedule; the implied real CAGR off the anchor.
     const cagr2031 = Math.pow(sched[5]!.baseMonthlyReal / anchor, 1 / (2031 - 2026)) - 1
     const cagr2035 = Math.pow(sched[9]!.baseMonthlyReal / anchor, 1 / (2035 - 2026)) - 1
-    // 2026→2031 ≈ +2.757% (packet ≈ +2.8%); 2026→2035 ≈ +3.293% (packet ≈ +3.3%).
-    expect(cagr2031).toBeGreaterThan(0.025)
-    expect(cagr2031).toBeLessThan(0.030)
-    expect(cagr2035).toBeGreaterThan(0.030) // > real-flat 0 AND above the low edge
-    expect(cagr2035).toBeLessThan(0.035) //   < the ultimate-CPI trap's +3.56% floor
+    const growth = (year: number, prices: number): number => Math.pow(nominalFor(year) / prices / anchor, 1 / (year - 2026)) - 1
+    for (const [got, year, index, printed] of [[cagr2031, 2031, 1.0492 * 1.024 ** 3, 0.03547], [cagr2035, 2035, 1.2387, 0.04093]] as const) {
+      expect(growth(year, index), `${year}: the printed growth`).toBeCloseTo(printed, 5)
+      expect(Math.abs(got - growth(year, index)), `${year}: the resolver’s, within 0.01 points`).toBeLessThan(0.0001)
+      for (const wrong of [0, growth(year, 1.032 ** (year - 2026))]) expect(got - wrong, `${year}: real-flat and 3.2% fall outside`).toBeGreaterThan(0.007)
+    }
   })
 
   it('ARM 3 — THE CLAMP (aged-vault domain, insights 076/085): start 2024 → 2024/2025/2026 all price the anchor; 2027 is the first deflated year', () => {
@@ -134,7 +134,7 @@ describe('buildPartBPricingSchedule — shape (c): deflated V.E2, pre-anchor cla
     expect(clamp[0]!.scales.partB).toBe(1)
     expect(clamp[1]!.scales.partB).toBe(1)
     expect(clamp[2]!.scales.partB).toBe(1)
-    // t=3 (2027) is the FIRST deflated table year: nominal(2027) $209.50 / 1.032^1 = $203.0039.
+    // t=3 (2027) is the FIRST deflated table year: nominal(2027) $209.50 / 1.0241^1 = $204.5699.
     const expected2027 = realFor(2027)
     expect(clamp[3]!.baseMonthlyReal).toBeCloseTo(expected2027, 8)
     expect(clamp[3]!.baseMonthlyReal).not.toBe(anchor) // the clamp releases at the anchor year
@@ -142,13 +142,13 @@ describe('buildPartBPricingSchedule — shape (c): deflated V.E2, pre-anchor cla
 
   it('ARM 4 — THE C0 SPLICE: 2035 = the in-table real value exactly; 2036 = 2035_real × (1.038/1.024); NO jump', () => {
     // The tail anchors at the EDGE's own real value (2035), never the anchor year. HAND DERIVATION:
-    //   real(2035) = nominal(2035) $360.60 / 1.032^9 (= 1.327752951) ≈ $271.59 (real 2026-$).
-    //   real(2036) = real(2035) × (1.038/1.024 ≈ 1.013672) ≈ $275.30 — C0-continuous by construction.
+    //   real(2035) = nominal(2035) $360.60 / 1.0241^9 (= 1.239028498) ≈ $291.03 (real 2026-$).
+    //   real(2036) = real(2035) × (1.038/1.024 ≈ 1.013672) ≈ $295.01 — C0-continuous by construction.
     //   ratio real(2036)/real(2035) = 1.038/1.024 EXACTLY (the splice has no discontinuity).
     const expected2035 = realFor(2035) // nominal(2035) / Math.pow(NEAR, 9)
     expect(sched[9]!.baseMonthlyReal).toBeCloseTo(expected2035, 8)
     // The ratio pins BOTH the escalator AND that the tail anchored at 2035, not the anchor year:
-    // had it anchored at $202.90 × realUltimate, 2036/2035 would read ≈ 205.67/271.59 ≈ 0.757, not 1.0137.
+    // had it anchored at $202.90 × realUltimate, 2036/2035 would read ≈ 205.67/291.03 ≈ 0.707, not 1.0137.
     const spliceRatio = sched[10]!.baseMonthlyReal / sched[9]!.baseMonthlyReal
     expect(spliceRatio).toBeCloseTo(realUltimate, 12)
     // And the value itself is the edge's real value escalated once — not the anchor's.
@@ -239,7 +239,7 @@ describe('buildPartBPricingSchedule — shape (c): deflated V.E2, pre-anchor cla
     it('the pre-cliff capped years ride ≈6%/yr NOMINAL per tier (the §11201 cap made visible), and the 2030 cliff BREAKS it', () => {
       // HAND (V.E4 verbatim / the pinned anchor row): 2027 nominal ratios per tier =
       // [15.40/14.50, 39.70/37.50, 64.00/60.40, 88.30/83.30, 96.40/91.00] ≈ 1.059–1.062 — the
-      // capped regime; real scale = nominal ratio / 1.032 ≈ 1.026–1.029. The 2029→2030 step is the
+      // capped regime; real scale = nominal ratio / 1.0241 ≈ 1.034–1.037. The 2029→2030 step is the
       // formula reset: tier-1 nominal 17.30→51.70 (≈2.99×) — no smooth model reproduces it, which
       // is WHY the table ships verbatim (never a fitted rate across the boundary; the researcher's
       // named trap #1).
@@ -252,7 +252,7 @@ describe('buildPartBPricingSchedule — shape (c): deflated V.E2, pre-anchor cla
       })
       const t1_2029 = sched[3]!.scales.partDByTier[0]!
       const t1_2030 = sched[4]!.scales.partDByTier[0]!
-      expect(t1_2030 / t1_2029).toBeGreaterThan(2.5) // the cliff (nominal ≈ 2.99×, real ≈ 2.90×)
+      expect(t1_2030 / t1_2029).toBeGreaterThan(2.5) // the cliff (nominal ≈ 2.99×, real ≈ 2.92×)
     })
 
     it('beyond the 2035 edge the Part D scales HOLD the edge-year real level (the printed horizon ends; Part B keeps escalating)', () => {
@@ -397,7 +397,7 @@ describe('irmaaBillScalesFor — the bill year’s scales for a compared schedul
     }
   }
 
-  it('MAGI 2026 (the `retired` step card) bills in 2028 — the 2028 V.E2 / V.E4 rows over 1.032², never the anchor’s identity', () => {
+  it('MAGI 2026 (the `retired` step card) bills in 2028 — the 2028 V.E2 / V.E4 rows over 1.0241², never the anchor’s identity', () => {
     const got = irmaaBillScalesFor(irmaaScheduleAsCompared(irmaa.value, 2026, 0))
     const want = handScalesForBillYear(2026 + lookback)
     expect(got.partB).toBeCloseTo(want.partB, 10)

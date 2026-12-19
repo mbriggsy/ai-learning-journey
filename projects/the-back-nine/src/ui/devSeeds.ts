@@ -571,12 +571,12 @@ const retiredBudget: ScenarioDraft = {
  * account moved 900k → 925k (probed 915 / 925 / 935 / 950 / 1,000k at provisional; 935k+ crowns the
  * provisional lifestyle at 9 CONFIRMED, killing the hedge-that-withdraws transient this seed also
  * exists to render): at 925k provisional reads floor 2 confirmed / lifestyle 10 unconfirmed and final
- * reads floor 2 / lifestyle 9 confirmed — the pinned shape at both tiers.
+ * reads floor 2 / lifestyle 9 confirmed — the pinned shape at both tiers. 930k since 2026-12-19 (prices at 2.41% a year).
  */
 const dateSplitSeed: ScenarioDraft = {
   ...stillWorkingBorderline,
   enteredAccounts: [
-    { ...stillWorkingBorderline.enteredAccounts[0]!, valueToday: 925_000 },
+    { ...stillWorkingBorderline.enteredAccounts[0]!, valueToday: 930_000 },
     { ...stillWorkingBorderline.enteredAccounts[1]!, valueToday: 158_000 },
   ],
   budget: [
@@ -735,7 +735,7 @@ const dateDipSeed: ScenarioDraft = {
     },
   ],
   enteredAccounts: [
-    { id: 'acct-0-401k', ownerIndex: 0, kind: '401k', ticker: 'VTI', valueToday: 700_000, annualContribution: 8_000, employerMatchAnnual: 4_000 },
+    { id: 'acct-0-401k', ownerIndex: 0, kind: '401k', ticker: 'VTI', valueToday: 704_000, annualContribution: 8_000, employerMatchAnnual: 4_000 }, // 700,000 until 2026-12-19: prices at 2.41% a year dropped offset 2 out of the early dips
     { id: 'acct-1-roth-ira', ownerIndex: 1, kind: 'roth-ira', ticker: 'VFIFX', valueToday: 299_000 },
   ],
   incomeStreams: [],
@@ -784,7 +784,7 @@ const dateRepeatSeed: ScenarioDraft = {
 /**
  * THE FIXED-DOLLAR WITNESS — `?seed=datefixed` (gap 4's U4): `dip`'s household with its $20,000 Home line marked "stays
  * the same dollar amount" (`growthRate: 0`, a fixed mortgage-like payment). The line rides its own rated track, so in a
- * later calendar year it costs $20,000 ÷ prices' growth since 2026 whatever stop the date search tests (about $14,710 in
+ * later calendar year it costs $20,000 ÷ prices' growth since 2026 whatever stop the date search tests (about $15,763 in
  * 2036, sim year 10). Nothing typed moves: the year-0 total is still $78,000 (the typed amounts) and the W quote still
  * $36,000 (it counts a rated line at its typed amount, KTD4). A date-route seed with a confirmed W minted on its own
  * draft, fact-complete.
@@ -796,8 +796,8 @@ const dateFixedSeed: ScenarioDraft = {
 
 /**
  * THE RISING-LINE WITNESS — `?seed=daterising` (gap 4's U4): `dip`'s household with its $16,000 Living line going up 5 %
- * a year in dollars (`growthRate: 0.05`, faster than the price index's 3.2 % then 2.4 %), so in 2036 it costs $16,000 ×
- * 1.05^10 ÷ prices' growth since 2026, about $19,169 in today's dollars, on every tested stop. Year-0 total $78,000 and
+ * a year in dollars (`growthRate: 0.05`, faster than the price index's 2.41 % then 2.4 %), so in 2036 it costs $16,000 ×
+ * 1.05^10 ÷ prices' growth since 2026, about $20,541 in today's dollars, on every tested stop. Year-0 total $78,000 and
  * W quote $36,000, as `dip`'s. A date-route seed with a confirmed W minted on its own draft, fact-complete.
  */
 const dateRisingSeed: ScenarioDraft = {
@@ -1644,7 +1644,7 @@ const dateNcSeed: ScenarioDraft = { ...stillWorkingAllMedicare, retirementState:
  * 2026-12-02 (the yearly yield build's U4): over the marketplace cliff at the anchor year like `health` (ACA-MAGI
  * median 92,261, from 66,032); its own conversion is what crosses, so since 2026-12-03 its conversion tile prices it as a
  * block, about $14,300 that year (the marginal tile read 16¢: 12 % federal + NC's 3.99 %), and since its re-walk (b9-7) its four
- * years' conversions together, about $58,300 (`healthgap`, the same plan, about $57,600); the Medicare step card's income rises to the engine's 66,895 (from 50,413), its line (232,700) and
+ * years' conversions together, about $57,900 (`healthgap`, the same plan, about $57,100); the Medicare step card's income rises to the engine's 66,895 (from 50,413), its line (230,700 since 2026-12-19) and
  * crossing price (1,700 / 3,400) unmoved.
  */
 const healthNcSeed: ScenarioDraft = { ...retiredHealth, retirementState: 'NC' }
@@ -1711,8 +1711,8 @@ const healthSsSeed: ScenarioDraft = {
  * engine puts that whole year on Medicare, so the plan's marketplace years are 2026 to 2031 (six) and 2032 and 2033 have
  * no limit and convert $0: the plan's line years are fewer than its window's (AE2's shape). Measured through the app's own
  * calls (2026-12-06, the steady future's rows): the line recorded in 2026 to 2031 only, each year converting about
- * $17,000 to $18,400. Health Care's tile prices one more dollar as the year's whole discount in 2026 to 2029 and 2031,
- * about $700 to $9,700 (AE6): 2031 carries Sam's cover alone (Alex is on Medicare), and 2030, Alex's 65th, is left out
+ * $18,100 to $19,900. Health Care's tile prices one more dollar as the year's whole discount in 2026 to 2029 and 2031,
+ * about $700 to $9,600 (AE6): 2031 carries Sam's cover alone (Alex is on Medicare), and 2030, Alex's 65th, is left out
  * (the engine prices his whole 65th year on Medicare, so its discount reads low). It serves AE6 (Health Care's tile), the tray's line picker and wait
  * words (its what-ifs reach the other lines), and U9's walk. Never doctored into a vault.
  */

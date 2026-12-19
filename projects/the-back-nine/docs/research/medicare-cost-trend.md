@@ -34,7 +34,7 @@ All verified byte-for-byte against `https://www.cms.gov/files/document/2026-medi
    (p.211–212), transcribed verbatim into `medicareCostTrend.partDIrmaa` by the same-day Part D
    sourcing pass.
 2. **CPI deflator (intermediate): ultimate 2.4%/yr** (CPI-W — the COLA index; §III.B, Table
-   III.B12); **near-term 2026–2035 average 3.2%** (Table II.D1), declining to the ultimate.
+   III.B12); **near-term 2026–2035 average 2.41%** (corrected 2026-12-19: the 2026 Social Security Trustees’ CPI index, 100.00 in 2026 to 123.87 in 2035, matched by this report’s Table V.D1 over Figure II.F2; Table II.D1’s 3.2% fits neither).
 3. **Ultimate per-beneficiary Part B cost growth: 3.8%/yr NOMINAL** (excl. demographics —
    the correct escalator basis for an age-modeled household; the report's "1.7% real" is
    **GDP-price-index**-deflated (implied deflator ≈2.06%), NOT CPI — importing it overstates
@@ -52,10 +52,10 @@ All verified byte-for-byte against `https://www.cms.gov/files/document/2026-medi
 - Nominal premium CAGR off Table V.E2: 2026→2035 **6.60%/yr** · 2026→2031 **6.05%/yr**
   (cross-checker reproduced by python; KFF/CRFB quote the same 6.6% — it is a derivation they
   also made, not a Trustees statement).
-- **Real premium growth over CPI:** near-term, deflated by the HORIZON-MATCHED 3.2% near-term
-  CPI: **≈ +2.8%/yr (2026–2031)**, ≈ +3.3% (2026→2035). (Deflating the near-term path by the
-  2.4% ULTIMATE CPI instead yields 3.56–4.10% — a horizon mismatch the cross-checker ruled
-  against; the disagreement is preserved, not averaged.)
+- **Real premium growth over CPI:** near-term, deflated by the near-term
+  CPI: **≈ +3.5%/yr (2026–2031)**, ≈ +4.1% (2026→2035). (Until 2026-12-19 this read +2.8% and +3.3%, on the 3.2%; the
+  2.4% reading, 3.56–4.10%, was called a horizon mismatch and ruled
+  against. It was the right one: the near-term path is 2.46% in 2027, then 2.4%.)
 - **Long-run structural real trend over CPI:** 3.8% nominal − 2.4% CPI ⇒ **≈ +1.4%/yr**
   (multiplicative 1.038/1.024−1 = 1.37%).
 - Realized historical anchor (CMS premium history 2006–2026 vs CPI-U): **≈ +1.6–1.9%/yr

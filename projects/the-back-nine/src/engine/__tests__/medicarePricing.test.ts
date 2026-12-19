@@ -302,12 +302,12 @@ describe('post-65 Medicare pricing — the tier-edge < / <= witness on the runti
 
   // THE PRICE FRAME, billed (2026-09-26): a plan starting 2028 bills year 0 on 2026 MAGI, compared against
   // the 2028 lines in real dollars — the Augusts COUNTED from the statute (insight 138): tier 1 carries
-  // August 2025 → August 2027, TWO years, MFJ = 2 × round1000(109,000 × 1.032²) = $232,000; the top
-  // re-indexes from August 2026, ONE year, = 1.5 × round1000(500,000 × 1.032) = $774,000 (index(2026) = 1;
+  // 1.3224 (CMS, August 2018 → August 2026) and ONE projected year, MFJ = 2 × round1000(85,000 × 1.3543) = $230,000; the
+  // top re-indexes from August 2026, ONE year, = 1.5 × round1000(500,000 × 1.0241) = $768,000 (index(2026) = 1;
   // hand arithmetic, the rate READ).
   const r = medicareCostTrend.value.cpiNearTermAvg
   const round1000 = (x: number) => Math.round(x / 1_000) * 1_000
-  const TIER1_MFJ_2028 = 2 * round1000(SCHED.tiers[0]!.singleMagiThreshold * (1 + r) ** 2) // the anchor READ (a gated figure)
+  const TIER1_MFJ_2028 = 2 * round1000((85_000 * Math.round(10_000 * 1.3224 * (1 + r))) / 10_000) // the statute's amount, its factor to four places
   const TOP_MFJ_2028 = 1.5 * round1000(500_000 * (1 + r))
   const START_2028: TaxOverlayConfig = {
     taxEnabled: true,
@@ -320,8 +320,8 @@ describe('post-65 Medicare pricing — the tier-edge < / <= witness on the runti
       irmaaMagiSeed: seed,
     })
 
-  it('bill year 2028: 2026 MAGI between the 2026 line ($218,000) and the 2028 line ($232,000) owes NOTHING — the law’s line has moved with prices, two Augusts of them', () => {
-    expect(TIER1_MFJ_2028).toBe(232_000)
+  it('bill year 2028: 2026 MAGI between the 2026 line ($218,000) and the 2028 line ($230,000) owes NOTHING — the law’s line has moved with prices, two Augusts of them', () => {
+    expect(TIER1_MFJ_2028).toBe(230_000)
     // Both 67 in 2028 ⇒ count 2. The oracle prices the 2028 bill on its own trend year.
     expect(run2028([220_000, 60_000]).totalMedicareCostReal, 'under the 2028 line ⇒ base only').toBeCloseTo(medicareAnnual(2, null, 2028), 4)
     // ⚑ The one-CPI-year-low frame (1c97f55d) billed tier 1 here — its line was $224,000.
@@ -330,8 +330,8 @@ describe('post-65 Medicare pricing — the tier-edge < / <= witness on the runti
     expect(run2028([TIER1_MFJ_2028 + 1, 60_000]).totalMedicareCostReal, 'one dollar over ⇒ tier 1').toBeCloseTo(medicareAnnual(2, 0, 2028), 4)
   })
 
-  it('bill year 2028: the re-indexed TOP line ($774,000) is where the 85 % tier starts — $773,999 bills tier 4', () => {
-    expect(TOP_MFJ_2028).toBe(774_000)
+  it('bill year 2028: the re-indexed TOP line ($768,000) is where the 85 % tier starts — $767,999 bills tier 4', () => {
+    expect(TOP_MFJ_2028).toBe(768_000)
     expect(run2028([TOP_MFJ_2028 - 1, 60_000]).totalMedicareCostReal, 'one dollar under ⇒ tier 4').toBeCloseTo(medicareAnnual(2, 3, 2028), 4)
     expect(run2028([TOP_MFJ_2028, 60_000]).totalMedicareCostReal, 'AT the inclusive line ⇒ the top tier').toBeCloseTo(medicareAnnual(2, 4, 2028), 4)
   })

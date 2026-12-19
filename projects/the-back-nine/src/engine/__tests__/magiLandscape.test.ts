@@ -55,16 +55,16 @@ const TIER1_SINGLE = irmaa.value.tiers[0]!.singleMagiThreshold // 109,000
 
 // THE PRICE FRAME (2026-09-26): every tier reader takes the schedule AS COMPARED for its MAGI year.
 // `ID` is the identity frame (MAGI 2024 → bill 2026, the pinned lines) for the readout-geometry arms;
-// a rail fixture passes its OWN year (`cmp(c)`). The ctx default MAGI year 2026 bills in 2028, whose
-// tiers-1–4 lines carry TWO Augusts of CPI past the pinned ones (their base is August 2025; bill 2028's
-// line carries August 2027 — COUNTED from the statute, never read off the index, insight 138) — hand-
-// derived here from the READ Trustees rate: tier 1 MFJ = 2 × round1000(109,000 × (1 + r)²) = 232,000 at
-// r = 3.2 % (§1395r(i)(5)(A)+(B)).
+// a rail fixture passes its OWN year (`cmp(c)`). The ctx default MAGI year 2026 bills in 2028. Tier 1 by the
+// statute's form (§1395r(i)(5)(A)+(B)), Augusts counted by hand (insight 138): $85,000 × the CPI-U rise since August 2018
+// (1.3224 to August 2026, CMS's 2027 table) × one Trustees year per later August, to four places, then rounded to $1,000.
+// Bill 2028 has ONE: 85,000 × 1.3543 = $115,000, $230,000 joint, at r = 2.41 % (compounding 2026's line misses: $228,000).
 const ID = irmaaScheduleAsCompared(irmaa.value, 2024, 0)
 const cmp = (c: CommittedYearIncome) => irmaaScheduleAsCompared(irmaa.value, c.calendarYear, 0)
 const CPI = medicareCostTrend.value.cpiNearTermAvg
 const round1000 = (x: number) => Math.round(x / 1_000) * 1_000
-const TIER1_MFJ_BILL2028 = 2 * round1000(TIER1_SINGLE * (1 + CPI) ** 2)
+const tier1Single = (projectedAugusts: number) => round1000((85_000 * Math.round(10_000 * 1.3224 * (1 + CPI) ** projectedAugusts)) / 10_000)
+const TIER1_MFJ_BILL2028 = 2 * tier1Single(1)
 // Gap 6's U5 (the published-line aim): MAGI 2026's aim is bill 2027's line, CMS's printed table ("2027 Medicare Parts A
 // & B Premiums and Deductibles", read 2026-12-04): $112,000 single, $224,000 joint — typed from CMS, never the engine.
 const AIM_TIER1_MFJ_2026 = 224_000
@@ -157,8 +157,8 @@ describe('acaCliffFillHeadroom (closed form — the linear full-SS metric)', () 
 })
 
 describe('irmaaStepFillHeadroom (bisection over the Pub-915-coupled metric)', () => {
-  it('hand fixture (85% cap bound), MAGI year 2026: baseline 174,000 → the AIM, CMS’s printed 2027 tier-1 MFJ line (224,000, bill 2027, printed the November of 2026) → headroom = 40,000 (rmd) + 50,000 = 90,000; the line that income meets (bill 2028, 232,000) sits $8,000 above', () => {
-    expect(TIER1_MFJ_BILL2028).toBe(232_000)
+  it('hand fixture (85% cap bound), MAGI year 2026: baseline 174,000 → the AIM, CMS’s printed 2027 tier-1 MFJ line (224,000, bill 2027, printed the November of 2026) → headroom = 40,000 (rmd) + 50,000 = 90,000; the line that income meets (bill 2028, 230,000) sits $6,000 above', () => {
+    expect(TIER1_MFJ_BILL2028).toBe(230_000)
     const c = ctx({ rmd: 40_000, conversion: 100_000, ssBenefit: 40_000 })
     const h = irmaaStepFillHeadroom(c, cmp(c))
     expect(h).toBeCloseTo(40_000 + (AIM_TIER1_MFJ_2026 - 174_000), 3)
@@ -166,21 +166,21 @@ describe('irmaaStepFillHeadroom (bisection over the Pub-915-coupled metric)', ()
     expect(irmaaTierStepLine(cmp(c), 0, MFJ).lastSafeMagi, 'the line the bill reads is unmoved').toBeCloseTo(TIER1_MFJ_BILL2028, 6)
   })
 
-  it('a far MAGI year (2030 → bill 2032): the rail stops at round1000(line × (1 + r)⁶) ÷ index(2030) — six Augusts past the August-2025 base over four years of price level: about two years of CPI above the pinned line', () => {
+  it('a far MAGI year (2030 → bill 2032): the line is round1000($85,000 × 1.3224 × (1 + r)⁵) ÷ index(2030) — five projected Augusts over four years of price level — and the rail stops at bill 2031’s, one August fewer', () => {
     const level = (y: number) => (1 + CPI) ** (y - 2026)
-    const augusts = 2032 - 1 - 2025
-    const line = (2 * round1000(TIER1_SINGLE * (1 + CPI) ** augusts)) / level(2030)
-    expect(line).toBeCloseTo(232_747.56, 1) // 2 × 132,000 ÷ 1.032⁴
+    const augusts = 2032 - 1 - 2026
+    const line = (2 * tier1Single(augusts)) / level(2030)
+    expect(line).toBeCloseTo(230_921.44, 1) // 2 × 127,000 ÷ 1.0241⁴
     const c = ctx({ conversion: 150_000, calendarYear: 2030 })
     expect(irmaaTierStepLine(cmp(c), 0, MFJ).lastSafeMagi, 'the line the bill reads').toBeCloseTo(line, 3)
     expect(line).toBeGreaterThan(TIER1_MFJ)
     // The AIM (gap 6's U5): bill 2031's line over 2030's level. The statute's form, counted by hand: $85,000 × the CPI-U
     // factor from August 2018 to August 2030 — 1.3224 realized to August 2026 (CMS's 2027 table), × four projected
-    // Augusts at the Trustees' rate, = 1.5000 to four places — rounded after: $128,000 single, $256,000 joint.
+    // Augusts at the Trustees' rate, = 1.4546 to four places — rounded after: $124,000 single, $248,000 joint.
     const factor = Math.round(10_000 * 1.3224 * (1 + CPI) ** 4) / 10_000
-    expect(factor).toBe(1.5)
+    expect(factor).toBe(1.4546)
     const aim = (2 * round1000(85_000 * factor)) / level(2030)
-    expect(aim).toBeCloseTo(225_694.6, 1) // 2 × 128,000 ÷ 1.032⁴
+    expect(aim).toBeCloseTo(225_466.6, 1) // 2 × 124,000 ÷ 1.0241⁴
     const h = irmaaStepFillHeadroom(c, cmp(c))
     expect(irmaaMagiAtFill(c, h)).toBeCloseTo(aim, 3)
   })
@@ -210,9 +210,9 @@ describe('irmaaStepFillHeadroom (bisection over the Pub-915-coupled metric)', ()
     )
   })
 
-  it('the top line at MAGI 2026: the line it meets is RE-INDEXED (bill 2028: 1.5 × round1000(500,000 × (1 + r)) = $774,000), but the AIM is bill 2027’s, still frozen (§1395r(i)(5)(C): 1.5 × $500,000 = $750,000) — the rail stops one NOMINAL dollar under the aim', () => {
+  it('the top line at MAGI 2026: the line it meets is RE-INDEXED (bill 2028: 1.5 × round1000(500,000 × (1 + r)) = $768,000), but the AIM is bill 2027’s, still frozen (§1395r(i)(5)(C): 1.5 × $500,000 = $750,000) — the rail stops one NOMINAL dollar under the aim', () => {
     const topLine = 1.5 * round1000(500_000 * (1 + CPI))
-    expect(topLine).toBe(774_000)
+    expect(topLine).toBe(768_000)
     const c = ctx({ conversion: 600_000 })
     expect(irmaaTierStepLine(cmp(c), 4, MFJ).threshold, 'the line the bill reads').toBeCloseTo(topLine, 6)
     const h = irmaaStepFillHeadroom(c, cmp(c))
@@ -229,7 +229,7 @@ describe('irmaaStepFillHeadroom (bisection over the Pub-915-coupled metric)', ()
   })
 
   it('baseline between the aim and the line (KTD7) ⇒ the rail stops at the free below-RMD zone, the same as AT the aim: no added income, never a fill toward the line, never $0', () => {
-    // ord(0) = the bill-2028 line itself: $8,000 past the aim, still under the line the bill reads.
+    // ord(0) = the bill-2028 line itself: $6,000 past the aim, still under the line the bill reads.
     const c = ctx({ rmd: 18_000, conversion: TIER1_MFJ_BILL2028 - 18_000 })
     // The rail is the bracket-fill order's pre-tax DRAW ceiling: $0 would refuse to spend the RMD's own cash and sell
     // the taxable account instead, whose gains raise the year over the line (b9-15, fillToLine.pbt's counterexample).
@@ -522,12 +522,12 @@ describe('gap 6 · the lines a conversion fills to: lineValueFor, lineAim, the r
     expect(lineFillRoom(pastLimit, 'marketplace-limit', frameOf({ irmaaSchedule: cmp(pastLimit) }))).toBe(0)
   })
 
-  it('the Medicare helper: tier 1’s last safe dollar for income year 2030 is round1000(line × (1 + r)⁶) ÷ index(2030), joint and single, irmaaTierStepLine’s own figure', () => {
-    // Bill 2032 carries six Augusts of CPI past the August-2025 base (§1395r(i)(5)(A)+(B)); the 2030 price level is four
+  it('the Medicare helper: tier 1’s last safe dollar for income year 2030 is round1000($85,000 × 1.3224 × (1 + r)⁵) ÷ index(2030), joint and single, irmaaTierStepLine’s own figure', () => {
+    // Bill 2032 carries five Augusts of CPI past the realized August 2026 (§1395r(i)(5)(A)+(B)); the 2030 price level is four
     // years of the Trustees’ rate. Tier 1 is EXCLUSIVE, so its last safe dollar is the line itself.
     const level2030 = (1 + CPI) ** 4
-    const single = round1000(TIER1_SINGLE * (1 + CPI) ** 6) / level2030
-    const joint = (2 * round1000(TIER1_SINGLE * (1 + CPI) ** 6)) / level2030
+    const single = tier1Single(5) / level2030
+    const joint = (2 * tier1Single(5)) / level2030
     const s2030 = irmaaScheduleAsCompared(irmaa.value, 2030, 0)
     expect(medicareLineValue('medicare-1', s2030, MFJ)).toBeCloseTo(joint, 6)
     expect(medicareLineValue('medicare-1', s2030, SINGLE)).toBeCloseTo(single, 6)
@@ -546,8 +546,8 @@ describe('gap 6 · the lines a conversion fills to: lineValueFor, lineAim, the r
 
   it('the marketplace helper reads the frame’s own coverage year (gap 6’s U12): 2027 and later read the 2026 guidelines in 2026 dollars', () => {
     // HHS 2026: $15,960 for one, $5,680 per added person; × 4.0 = $86,560 for two, $63,840 for one, nominal 2027 dollars,
-    // ÷ 2027's price level (one year of the Trustees' 3.2%). A year past the newest row holds it in real dollars.
-    const level2027 = 1 + 0.032
+    // ÷ 2027's price level (one year of the Trustees' 2.41%). A year past the newest row holds it in real dollars.
+    const level2027 = 1 + 0.0241
     for (const calendarYear of [2027, 2033]) {
       const frame = frameOf({ calendarYear, acaTable: acaTableForCoverageYear(false, calendarYear) })
       expect(lineValueFor('marketplace-limit', frame), `${calendarYear}`).toBeCloseTo(86_560 / level2027, 6)
@@ -568,7 +568,7 @@ describe('gap 6 · the lines a conversion fills to: lineValueFor, lineAim, the r
       }
     }
     // The frame's schedule is MAGI 2030's: the first joint line's aim is bill 2031's (the far-year fixture above).
-    expect(lineAim('medicare-1', frameOf())).toBeCloseTo(225_694.6, 1)
+    expect(lineAim('medicare-1', frameOf())).toBeCloseTo(225_466.6, 1)
   })
 
   it('lineFillRoom refuses a frame from another filing (one year’s frame)', () => {

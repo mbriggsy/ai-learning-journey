@@ -457,7 +457,7 @@ export interface MedicareCostTrendTable {
    *  contiguous (Table V.E4 verbatim; the anchor-year row lives in `irmaa.tiers`). Consumed
    *  per-tier — see {@link PartDIrmaaProjectionYear} for why a scalar scale is forbidden. */
   readonly partDIrmaa: readonly PartDIrmaaProjectionYear[]
-  /** Near-term CPI-W average over the table window (Table II.D1, 2026–2035: 3.2%/yr) —
+  /** Near-term CPI-W average over the table window (the Social Security Trustees' adjusted CPI index, 2026–2035: 2.41%/yr) —
    *  applied uniformly per-year within the table (the horizon-matched deflator; the
    *  uniform-application choice is a named derivation, see the entry note). */
   readonly cpiNearTermAvg: number

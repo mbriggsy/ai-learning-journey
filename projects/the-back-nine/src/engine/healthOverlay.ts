@@ -580,8 +580,8 @@ export interface PartBYearPricing {
  *   - anchor: `partBBaseMonthlyAnchor` verbatim (scale 1 by definition — V.E2's finalized 2026
  *     row IS `partB2026.standardPremiumMonthly`; the identity is test-pinned, one home).
  *   - table years (anchor+1 .. edge): nominal V.E2 verbatim ÷ (1 + cpiNearTermAvg)^(y − anchor)
- *     — the near-term deflator on the near decade, never the ultimate (the horizon mismatch
- *     the packet rules against).
+ *     — the near-term deflator on the near decade, the ultimate past the edge (2.41% and
+ *     2.4% a year since 2026-12-19).
  *   - beyond the table edge: real(edge) × realUltimate^(y − edge) where realUltimate =
  *     (1 + ultimateNominalGrowth)/(1 + cpiUltimate) — C0-continuous at the splice BY
  *     CONSTRUCTION (the tail anchors at the edge's own real value), pinned by test.

@@ -166,8 +166,8 @@ describe('deriveConversionAnchor — the income rails (the exact engine pricing 
     const anchor = deriveConversionAnchor(base)!
     // Both pre-65, standard (non-enhanced) regime ⇒ the cliff exists; wired to the shipped rail. Year 0 is 2027, so the
     // limit is coverage 2027's (gap 6's U12): 4 × $21,640 (HHS 2026, two people) = $86,560 nominal, ÷ 2027's price level
-    // (one year of the Trustees' 3.2%), ≈ $83,875.97 — typed from the published figures, never the helper.
-    expect(anchor.acaCliffMagi).toBeCloseTo((4 * 21_640) / (1 + 0.032), 6)
+    // (one year of the Trustees' 2.41%), ≈ $84,523.00 — typed from the published figures, never the helper.
+    expect(anchor.acaCliffMagi).toBeCloseTo((4 * 21_640) / (1 + 0.0241), 6)
     expect(anchor.acaCliffMagi).toBe(cliffMagiFor(acaTableForCoverageYear(false, 2027), fplForHousehold(2, 2027, 0)))
   })
 
@@ -192,7 +192,7 @@ describe('deriveConversionAnchor — the income rails (the exact engine pricing 
     expect(anchor.acaCliffMagi).toBeNull() // no enrolled premium / no pre-65 member
   })
 
-  it('THE RETIRED WITNESS (the council’s frame hit, DND 012): Social Security from 2027 moves the tier-1 window point ~$46k under the first-year point — both sized to the AIM (gap 6’s U5), the crossings read on the line', () => {
+  it('THE RETIRED WITNESS (the council’s frame hit, DND 012): Social Security from 2027 moves the tier-1 window point ~$45k under the first-year point — both sized to the AIM (gap 6’s U5), the crossings read on the line', () => {
     // `retired`’s household (devSeeds): Alex 66 (born 1960, PIA $30,000) and Sam 65 (born 1961, PIA
     // $24,000), both claiming at 67 — FRA for both, so factor 1: $0 in 2026, $30,000 in 2027 (Alex), $54,000
     // from 2028 (Sam's spousal half, $15,000, is under her own). The window: the first RMD age is 75
@@ -214,18 +214,18 @@ describe('deriveConversionAnchor — the income rails (the exact engine pricing 
     expect(deriveConversionAnchor(base)!.irmaa!.billedYears.map((f) => f.ssBenefit)).toEqual(
       [2026, 2027, 2028, 2029, 2030, 2031, 2032, 2033, 2034].map(ss),
     )
-    // Tier 1's MFJ line per the statute's algebra (§1395r(i)(3)(C): 2× the single line; (i)(5): × CPI from
-    // August 2025 to August of bill − 1, rounded to $1,000 on the single line) over the MAGI year's level.
-    // The pinned 2026 single figure and the Trustees near-term rate are READ (the constants gate); the
+    // Tier 1's MFJ line per the statute's algebra (§1395r(i)(3)(C): 2× the single line; (i)(5): $85,000 × CPI from
+    // August 2018 to August of bill − 1, to four places, rounded to $1,000 on the single line) over the MAGI
+    // year's level: CMS's 1.3224 through August 2026, then the Trustees rate (READ) per August after it; the
     // algebra is typed here (every year here sits inside the rate's table).
     const r = medicareCostTrend.value.cpiNearTermAvg
-    const single2026 = irmaa.value.tiers[0]!.singleMagiThreshold
-    const line1 = (y: number): number =>
-      (2 * Math.round((single2026 * (1 + r) ** (y + 1 - 2025)) / 1_000) * 1_000) / (1 + r) ** (y - 2026)
+    const bill1 = (augusts: number): number =>
+      2 * Math.round((85_000 * Math.round(10_000 * 1.3224 * (1 + r) ** augusts)) / 10_000 / 1_000) * 1_000
+    const line1 = (y: number): number => bill1(y + 1 - 2026) / (1 + r) ** (y - 2026)
     // THE AIM (gap 6's U5): bill y + 1's line, the one printed the November of y, over the same year's level — one
     // August fewer. MAGI 2026's is CMS's printed 2027 line, $224,000.
-    const aim1 = (y: number): number =>
-      (2 * Math.round((single2026 * (1 + r) ** (y - 2025)) / 1_000) * 1_000) / (1 + r) ** (y - 2026)
+    const aim1 = (y: number): number => bill1(y - 2026) / (1 + r) ** (y - 2026)
+    expect(aim1(2034)).toBeCloseTo(224_817.43, 2) // 2 × $136,000 ÷ 1.0241⁸
     expect(aim1(2026)).toBe(224_000)
     // Above the §86 base the inclusion is capped at 85 % (§86(a)(2)) — IRMAA-MAGI = conversion + 0.85 × SS.
     const room = (y: number): number => aim1(y) - 0.85 * ss(y)
@@ -235,8 +235,8 @@ describe('deriveConversionAnchor — the income rails (the exact engine pricing 
       expect(room(y) + 0.5 * ss(y) - 44_000, `§86 premise (${y})`).toBeGreaterThanOrEqual(ss(y))
       if (room(y) < room(tight)) tight = y
     }
-    expect(tight).toBe(2033) // the window's lowest tier-1 aim, with both benefits riding
-    expect(Math.floor(room(tight))).toBeGreaterThan(178_000) // the U5 twin's surplus anchor read 178,695 on the same aim
+    expect(tight).toBe(2034) // the window's lowest tier-1 aim, with both benefits riding
+    expect(Math.floor(room(tight))).toBeGreaterThan(178_000) // 224,817.43 − 0.85 × 54,000 = 178,917.43
     expect(Math.floor(room(tight))).toBeLessThan(179_000)
     const rails = enumerateSolveCandidates(base)!.candidates.flatMap((c) =>
       c.anchoredRail?.kind === 'irmaa-step' && c.anchoredRail.threshold < 250_000 && c.policy === 'proportional'
@@ -336,8 +336,8 @@ describe('deriveConversionAnchor — the income rails (the exact engine pricing 
     })
     const anchor = deriveConversionAnchor(base)!
     // Every priced year (2027 to 2031) reads coverage 2027's limit: 2027's own row, held flat in real dollars past it
-    // (gap 6's U12) — 4 × $21,640 ÷ 1.032 ≈ $83,875.97, typed from the published figures.
-    const cliff = (4 * 21_640) / (1 + 0.032)
+    // (gap 6's U12) — 4 × $21,640 ÷ 1.0241 ≈ $84,523.00, typed from the published figures.
+    const cliff = (4 * 21_640) / (1 + 0.0241)
     expect(anchor.acaCliffMagi).toBeCloseTo(cliff, 6)
     expect(anchor.window!.years).toHaveLength(13)
     expect(anchor.window!.acaPricedYears).toEqual([2027, 2028, 2029, 2030, 2031])
@@ -353,7 +353,7 @@ describe('deriveConversionAnchor — the income rails (the exact engine pricing 
     )
     expect(aca).toHaveLength(2)
     const first = aca.find((p) => p.rail.calendarYear === 2027)!
-    expect(first.amount).toBe(Math.floor(cliff)) // $83,875
+    expect(first.amount).toBe(Math.floor(cliff)) // $84,522
     expect(first.rail.firstCrossingYear).toBe(2028)
     const maxBenefit = Math.max(...priced.map((f) => f.ssBenefit))
     const windowPt = aca.find((p) => p.rail.firstCrossingYear === null)!

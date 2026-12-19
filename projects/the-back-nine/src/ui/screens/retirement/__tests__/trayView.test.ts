@@ -850,18 +850,18 @@ describe('the copay clause’s D7 gate (`copayHelpReach`; the register’s *The 
       expect(d.steady.limit, 'the first crossing year’s limit, the oracle’s $84,600').toEqual({ year: 2026, value: 84_600 })
       expect(d.rough.years, 'the rough market: only 2026 crosses').toEqual([2026])
       expect(d.rough.shrinkYears, 'the rough market: the later conversions still shrink the discount').toEqual([2027, 2028, 2029])
-      // The shrink years' distance (b9-40's measurement: $1,715, $762 and $1,570 under): the closest is 2028.
+      // The shrink years' distance (re-measured 2026-12-19: $2,705, $2,056 and $3,148 under): the closest is 2028.
       expect(d.steady.closestShrink).toBeNull()
       expect(d.rough.closestShrink?.year).toBe(2028)
-      expect(Math.round(d.rough.closestShrink!.gap)).toBe(762)
-      // The steady market's four years, measured through the app's own calls (b9-38): $14,880 of tax, $42,968 of discount
-      // (Health Care's block, the middle future across the many futures, reads ~$14,900 and ~$42,800 for the same years).
+      expect(Math.round(d.rough.closestShrink!.gap)).toBe(2_056)
+      // The steady market's four years, measured through the app's own calls (2026-12-19): $14,882 of tax, $43,146 of discount
+      // (Health Care's block, the middle future across the many futures, reads ~$14,900 and ~$43,000 for the same years).
       expect(d.steady.costYears).toEqual([2026, 2027, 2028, 2029])
       expect(d.steady.outsideYears).toEqual([])
-      expect(Math.round(d.steady.tax)).toBe(14_880)
-      expect(Math.round(d.steady.discount)).toBe(42_968)
+      expect(Math.round(d.steady.tax)).toBe(14_882)
+      expect(Math.round(d.steady.discount)).toBe(43_146)
       expect(discountEndsWords(d, FULL)).toBe(
-        'The discount on your marketplace premium stops entirely past its own income limit ($84,600 in 2026), which is higher than where help with copays and deductibles ends. In the steady market, your plan’s conversions take your income past that limit from 2026 to 2029; without them, those years would stay under. In the rough market, they take your income past it in 2026 only, and shrink the discount from 2027 to 2029. In the years they only shrink it, 2028 comes closest to losing it, in the rough market: your income sits about $700 under that year’s limit ($83,876; the limit changes each year). That gap is income, not an amount to convert. The tax on a conversion is paid from savings that can count as income too. So converting even part of it can put the year over and end its whole discount. So can a fund payout or a sale your plan doesn’t count. In the steady market, from 2026 to 2029, your plan’s conversions would lose about $43,000 of discount in all. They would also add about $15,000 of income tax, though the converted money won’t be taxed again when it comes out. The lost discount and the income tax are already counted in your plan’s answer. To see your plan without them, choose None here. Or, to convert only up to that limit in each year it applies, and nothing in other years, choose Fill up to a line, then the income limit for the marketplace discount under Up to which line. Press Refresh to see either. A year at the limit keeps its discount, but it leaves no room for a fund payout or a sale your plan doesn’t count: one dollar over loses the whole year’s discount.',
+        'The discount on your marketplace premium stops entirely past its own income limit ($84,600 in 2026), which is higher than where help with copays and deductibles ends. In the steady market, your plan’s conversions take your income past that limit from 2026 to 2029; without them, those years would stay under. In the rough market, they take your income past it in 2026 only, and shrink the discount from 2027 to 2029. In the years they only shrink it, 2028 comes closest to losing it, in the rough market: your income sits about $2,000 under that year’s limit ($84,523; the limit changes each year). That gap is income, not an amount to convert. The tax on a conversion is paid from savings that can count as income too. So converting even part of it can put the year over and end its whole discount. So can a fund payout or a sale your plan doesn’t count. In the steady market, from 2026 to 2029, your plan’s conversions would lose about $44,000 of discount in all. They would also add about $15,000 of income tax, though the converted money won’t be taxed again when it comes out. The lost discount and the income tax are already counted in your plan’s answer. To see your plan without them, choose None here. Or, to convert only up to that limit in each year it applies, and nothing in other years, choose Fill up to a line, then the income limit for the marketplace discount under Up to which line. Press Refresh to see either. A year at the limit keeps its discount, but it leaves no room for a fund payout or a sale your plan doesn’t count: one dollar over loses the whole year’s discount.',
       )
     })
 
@@ -873,10 +873,10 @@ describe('the copay clause’s D7 gate (`copayHelpReach`; the register’s *The 
       expect(d.steady.outsideYears, '2029 is a Medicare year: off the marketplace').toEqual([2029])
       expect(d.rough.years).toEqual([])
       expect(d.rough.shrinkYears).toEqual([2026, 2027, 2028])
-      // Measured (b9-38): 2026 adds $3,792 of tax and $2,499 of discount to the crossing years' $9,764 and $22,266, so the
-      // card's "about $32,800 in 2027 and 2028" left about $6,300 out (Health Care's middle future reads ~$38,400).
+      // Measured (2026-12-19): 2026 adds $3,792 of tax and $2,499 of discount to the crossing years' $9,764 and $22,386, so the
+      // card's "about $32,800 in 2027 and 2028" left about $6,300 out (Health Care's middle future reads ~$28,900: there 2027 sits $38 under).
       expect(Math.round(d.steady.tax)).toBe(13_556)
-      expect(Math.round(d.steady.discount)).toBe(24_765)
+      expect(Math.round(d.steady.discount)).toBe(24_885)
       const words = discountEndsWords(d, { statePriced: false, fill: true, showNone: true, readAt: null })!
       expect(words).toContain(`past its own income limit ($${Math.round(d.steady.limit!.value).toLocaleString('en-US')} in 2027)`)
       expect(words).toContain('In the steady market, your plan’s conversions take your income past that limit in 2027 and 2028; without them, those years would stay under. They also shrink the discount in 2026.')
@@ -911,12 +911,12 @@ describe('the copay clause’s D7 gate (`copayHelpReach`; the register’s *The 
 
     it('the shrink years’ distance: the smaller gap across the markets, its market named where the two differ, right at it under a dollar, nothing with no shrink year', () => {
       const crossing = (closest: { year: number; gap: number; limit: number } | null, shrink: number[]) => futureOf([2026], shrink, [2026, ...shrink], 4_000, 10_000, [], closest)
-      const both = discountEndsWords({ steady: crossing({ year: 2027, gap: 1_740, limit: 83_876 }, [2027]), rough: crossing({ year: 2028, gap: 762.4, limit: 83_102.4 }, [2028]) }, FULL)!
+      const both = discountEndsWords({ steady: crossing({ year: 2027, gap: 1_740, limit: 84_523 }, [2027]), rough: crossing({ year: 2028, gap: 762.4, limit: 83_102.4 }, [2028]) }, FULL)!
       expect(both).toContain('2028 comes closest to losing it, in the rough market: your income sits about $700 under that year’s limit ($83,102; the limit changes each year).')
       expect(both, 'the guard rides right after the figure').toContain('changes each year). That gap is income, not an amount to convert.')
       expect(both.match(/comes closest/g), 'one sentence, never one per market').toHaveLength(1)
-      const at = discountEndsWords({ steady: crossing({ year: 2027, gap: 0.4, limit: 83_876 }, [2027]), rough: NONE }, FULL)!
-      expect(at).toContain('2027 comes closest to losing it, in the steady market: your income sits right at that year’s limit ($83,876; the limit changes each year). One dollar more, such as a fund payout or a sale your plan doesn’t count, would end its whole discount.')
+      const at = discountEndsWords({ steady: crossing({ year: 2027, gap: 0.4, limit: 84_523 }, [2027]), rough: NONE }, FULL)!
+      expect(at).toContain('2027 comes closest to losing it, in the steady market: your income sits right at that year’s limit ($84,523; the limit changes each year). One dollar more, such as a fund payout or a sale your plan doesn’t count, would end its whole discount.')
       expect(at).not.toContain('$0 under')
       expect(discountEndsWords({ steady: crossing(null, []), rough: NONE }, FULL)).not.toContain('comes closest')
     })

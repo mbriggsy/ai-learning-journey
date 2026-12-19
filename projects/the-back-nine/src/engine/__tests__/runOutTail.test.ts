@@ -478,7 +478,7 @@ describe('the state’s tax after the run-out (KTD2 step 1)', () => {
 
   it('North Carolina: a taxable pension at the flat rate over the frozen deduction, Social Security exempt', () => {
     // $40,000 of Social Security and a $60,000 pension. NC exempts the benefit and taxes the pension over its joint
-    // deduction, frozen nominal, so over the price level: 2027 ≈ ($60,000 − $25,500 ÷ ≈1.032) × ≈0.035 ≈ $1,231.65.
+    // deduction, frozen nominal, so over the price level: 2027 ≈ ($60,000 − $25,500 ÷ ≈1.0241) × ≈0.035 ≈ $1,224.99.
     const { result, sink } = tinyPoolRun({ startCalendarYear: 2026, filing: 'mfj', owner, spouse, retirementState: 'NC' }, 3, {
       ssBenefits: flat(3, 40_000),
       ongoingTaxableGrossUp: flat(3, 60_000),
@@ -489,7 +489,7 @@ describe('the state’s tax after the run-out (KTD2 step 1)', () => {
       const hand = Math.max(0, 60_000 - stateStandardDeductionFor('NC', 'mfj') / priceLevel(year)) * stateRateForYear('NC', year)
       expect(retiredAt(sink, t).tax.state, `year ${t}`).toBeCloseTo(hand, 9)
     }
-    expect(retiredAt(sink, 1).tax.state).toBeCloseTo(1_231.65, 1)
+    expect(retiredAt(sink, 1).tax.state).toBeCloseTo(1_224.99, 1)
   })
 })
 
@@ -588,11 +588,11 @@ describe('the run-out year’s living paid comes from the depletion test’s own
     const paid = runOutYearPaid({ entry: runOutEntry(sink), terms: terms(30_000, 125_000), last: 1, runOutDelta: 0 })
     expect(paid.living).toBeCloseTo(104_916, 6)
     // After it, the HSA's $45,000 is forfeited (as today): a later year pays the held medical from income. Year 1 (2027,
-    // price level ≈1.032): Worksheet 1 on the deflated lines leaves 85% of the benefit taxable, $34,000; AGI $94,000;
-    // the bonus 2 × $6,000 ÷ ≈1.032; tax ≈$5,128.65. Living paid = $100,000 − $5,000 − the tax, never the HSA's money.
+    // price level ≈1.0241): Worksheet 1 on the deflated lines leaves 85% of the benefit taxable, $34,000; AGI $94,000;
+    // the bonus 2 × $6,000 ÷ ≈1.0241; tax ≈$5,117.89. Living paid = $100,000 − $5,000 − the tax, never the HSA's money.
     const lvl = priceLevel(2027)
     const taxY1 = federalByHand(60_000 + worksheet1(40_000, 60_000, 'mfj', lvl), 'mfj', 2, 2027, lvl)
-    expect(taxY1).toBeCloseTo(5_128.65, 2)
+    expect(taxY1).toBeCloseTo(5_117.89, 2)
     const e1 = retiredAt(sink, 1)
     expect(taxOf(e1)).toBeCloseTo(taxY1, 6)
     const later = runOutYearPaid({ entry: e1, terms: terms(30_000, 125_000), last: 1, runOutDelta: 0 })
@@ -1019,12 +1019,12 @@ describe('a year under 65 on the marketplace after the run-out pays the premium 
   it('a named coverage year: 2027 reads its own Rev. Proc. table and the 2026 guidelines over its price level, and 2028 holds them', () => {
     // A 2026 couple both born 1966 (61 and 62 in the tail), a $60,000 pension, the same premium and benchmark. D = 0.
     // THE POVERTY LINE: coverage year 2027 reads the guidelines HHS published in January 2026 (26 CFR 1.36B-1(h)), two
-    // people $15,960 + $5,680 = $21,640 nominal, over 2027's price level (≈1.032): ≈$20,968.99. Coverage year 2028, past
+    // people $15,960 + $5,680 = $21,640 nominal, over 2027's price level (≈1.0241): ≈$21,130.75. Coverage year 2028, past
     // the newest row, holds that real figure.
     // THE TABLE: Rev. Proc. 2026-26 §3.01 for 2027, and for 2028 (past the newest row) the same.
-    //   60,000 ÷ ≈20,968.99 ≈ 2.861 of the line, in the 250%-to-300% band, ≈0.723 of the way up it: the applicable
-    //   percentage ≈0.0866 + ≈0.723 × (≈0.1022 − ≈0.0866) ≈ 9.79%; the share ≈$5,872.49; the credit $12,000 − that ≈
-    //   $6,127.51; the premium after it ≈$8,872.49. (On 2026's table and guidelines the same income would read ≈2.837 of
+    //   60,000 ÷ ≈21,130.75 ≈ 2.839 of the line, in the 250%-to-300% band, ≈0.679 of the way up it: the applicable
+    //   percentage ≈0.0866 + ≈0.679 × (≈0.1022 − ≈0.0866) ≈ 9.72%; the share ≈$5,831.48; the credit $12,000 − that ≈
+    //   $6,168.52; the premium after it ≈$8,831.48. (On 2026's table and guidelines the same income would read ≈2.837 of
     //   the line and ≈9.46%, a different premium: the coverage year decides.)
     //   Tax: joint, nobody 65: $60,000 − $32,200 = $27,800: $2,480 + 12% of $3,000 = $2,840.
     const h66: Household = { startCalendarYear: 2026, filing: 'mfj', owner: { birthYear: 1966 }, spouse: { birthYear: 1966 } }
@@ -1037,7 +1037,7 @@ describe('a year under 65 on the marketplace after the run-out pays the premium 
     expect(fplForHousehold(2, 2027, 0)).toBeCloseTo(line, 9)
     expect(fplForHousehold(2, 2028, 0)).toBeCloseTo(line, 9)
     const net = netPremiumByHand(60_000, 12_000, 15_000, line, acaApplicablePercentage2027.value)
-    expect(net).toBeCloseTo(8_872.49, 1)
+    expect(net).toBeCloseTo(8_831.48, 1)
     expect(Math.abs(net - netPremiumByHand(60_000, 12_000, 15_000, G.base + G.perAdditionalPerson, TABLE))).toBeGreaterThan(100)
     for (const t of [1, 2]) {
       const e = retiredAt(sink, t)

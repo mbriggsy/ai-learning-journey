@@ -57,11 +57,11 @@ describe('cumulativePriceIndex — the engine’s one deterministic CPI path, by
     for (let y = ANCHOR + 1; y <= ANCHOR + 60; y++) {
       expect(cumulativePriceIndex(y, 0), `year ${y}`).toBeCloseTo(oracleIndex(y), 9)
     }
-    // Non-vacuous: the two rates genuinely differ, so a helper that used ONE rate throughout
-    // would miss the oracle past the edge (2.4 % vs 3.2 % compounds to ~2 % by year 3 past it).
-    expect(TREND.cpiNearTermAvg).not.toBeCloseTo(TREND.cpiUltimate, 3)
-    const oneRateOnly = Math.pow(1 + TREND.cpiNearTermAvg, TABLE_EDGE + 10 - ANCHOR)
-    expect(Math.abs(cumulativePriceIndex(TABLE_EDGE + 10, 0) - oneRateOnly)).toBeGreaterThan(0.05)
+    // Non-vacuous: the rates are a ten-thousandth apart (2.41 % and 2.4 %), and the loop above reads to 5e-10, so a switch
+    // one year off shows. By hand: one year EARLY misses the edge year by 1.0241⁸ × 0.0001, one year LATE (or ONE rate
+    // throughout) misses the year after it by 1.0241⁹ × 0.0001, each over 200,000 times that margin.
+    expect(cumulativePriceIndex(TABLE_EDGE, 0) - 1.0241 ** 8 * 1.024, 'the edge year still rides the near rate').toBeCloseTo(0.000120987, 9)
+    expect(1.0241 ** 10 - cumulativePriceIndex(TABLE_EDGE + 1, 0), 'the next year rides the ultimate one').toBeCloseTo(0.000123903, 9)
   })
 
   it('equals the Part B schedule’s own near-term deflator (nominal ÷ real) at EVERY table year — one index, not two', () => {
@@ -180,7 +180,7 @@ describe('taxableSocialSecurity — the frozen nominal thresholds fall in real t
     const y = ANCHOR + 20
     const idx = oracleIndex(y)
     // $30k other + ½ × $20k = $40k provisional. At the anchor: 50 % of ($40k − $32k) = $4,000.
-    // At year 20 the lines sit at $32k / idx and $44k / idx (≈ $18.6k / $25.5k at the sourced
+    // At year 20 the lines sit at $32k / idx and $44k / idx (≈ $19.9k / $27.4k at the sourced
     // rates), so the same $40k is deep in the 85 % tier.
     const expected = worksheet(30_000, 20_000, MFJ.fiftyPctOver / idx, MFJ.eightyFivePctOver / idx)
     expect(expected).toBeGreaterThan(4_000 * 3) // non-vacuous: the deflation moves this fixture by thousands

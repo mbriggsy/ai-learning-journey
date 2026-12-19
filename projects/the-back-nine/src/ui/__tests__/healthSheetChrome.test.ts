@@ -348,7 +348,7 @@ describe('composeHealthSheet', () => {
     expect(discount?.lines[0]).toBe(slots.shadowRateHeadroom(2026, '50,000', '84,600', '34,600'))
   })
 
-  it('the Medicare anchor composes the story + the era’s first year (dated, "start at") + the base-rate line + the singular extras carve-out (none priced → “about nothing”) + the next-step fact (tier-1 MFJ at a 150,000 anchor: step ~1,196 [99.66×12 — the 2028 bill’s price], headroom 82,000 under the line THAT year’s income meets)', () => {
+  it('the Medicare anchor composes the story + the era’s first year (dated, "start at") + the base-rate line + the singular extras carve-out (none priced → “about nothing”) + the next-step fact (tier-1 MFJ at a 150,000 anchor: step ~1,214 [101.21×12 — the 2028 bill’s price], headroom 80,000 under the line THAT year’s income meets)', () => {
     // Row 3 is the 2028 BILL the step card prices (council wf_5bb94d33-81d: its two-of-you fork reads the bill's own row).
     const readout: HealthReadout = {
       byYear: [
@@ -374,17 +374,17 @@ describe('composeHealthSheet', () => {
       ],
     })
     // THE PRICE FRAME (insight 134's clock): row 1's MAGI is sim-year 0's, calendar 2026, so it meets the
-    // 2028 bill's lines in 2026 dollars — tier-1 MFJ = 2 × round1000(109,000 × 1.032²) = 232,000 (TWO
-    // Augusts past the lines' August-2025 base, counted — insight 138; the Trustees' 3.2 %, index(2026) = 1;
+    // 2028 bill's lines in 2026 dollars — tier-1 MFJ = 2 × round1000(85,000 × 1.3224 × 1.0241 = 115,116) = 230,000 (the
+    // statute's base, August 2018's CPI-U to August 2026's, then ONE August at 2.41 % — insight 138; index(2026) = 1;
     // the 2026-pinned 218,000 is two years of CPI LOW, 1c97f55d's 224,000 one). The anchor
-    // income QUOTED (150,000); 232,000 − 150,000 = 82,000; both 66 → the two-of-you arm at the ×2
-    // household figure, priced at the bill that income meets (2028 — V.E2 224.5 / V.E4 16.3 over 1.032²: tier 1
-    // = 84.36 + 15.30 = 99.66/mo per person): 99.66 × 12 × 2 = 2,391.9 → '2,400'.
+    // income QUOTED (150,000); 230,000 − 150,000 = 80,000; both 66 → the two-of-you arm at the ×2
+    // household figure, priced at the bill that income meets (2028 — V.E2 224.5 / V.E4 16.3 over 1.0241²: tier 1
+    // = 85.67 + 15.54 = 101.21/mo per person): 101.21 × 12 × 2 = 2,429.0 → '2,400'.
     expect(factOf(view, 'step')).toEqual({
       id: 'step',
       eyebrow: copy.healthFactStep,
       figure: slots.healthFigStepAdd('2,400'),
-      lines: [slots.irmaaStepNext(2026, '232,000', '150,000', '82,000', '1,200', '2,400', true)],
+      lines: [slots.irmaaStepNext(2026, '230,000', '150,000', '80,000', '1,200', '2,400', true)],
     })
   })
 
@@ -392,7 +392,7 @@ describe('composeHealthSheet', () => {
     const anchor = year({ yearsFromNow: 1, medicareBaseP50: 4_870, medicareEnrolledP50: 2, irmaaMagiP50: 150_000 })
     const later = (k: number, surcharge: number, magi = 150_000) =>
       year({ yearsFromNow: k, medicareBaseP50: 4_870, medicareEnrolledP50: 2, irmaaMagiP50: magi, irmaaSurchargeP50: surcharge })
-    const room = slots.irmaaStepNext(2026, '232,000', '150,000', '82,000', '1,200', '2,400', true)
+    const room = slots.irmaaStepNext(2026, '230,000', '150,000', '80,000', '1,200', '2,400', true)
     // Every set carries row 3, the 2028 bill the step card prices (surcharge 0, so never one of the later surcharged bills).
     const linesOf = (byYear: HealthReadoutYear[]) =>
       factOf(composeHealthSheet({ byYear: [...byYear, later(3, 0)].sort((a, b) => a.yearsFromNow - b.yearsFromNow) }, draft({ ages: [66, 66], extras: NONE_BOTH }), FRESH, undefined), 'step')?.lines
@@ -416,7 +416,7 @@ describe('composeHealthSheet', () => {
     const d = { ...draft({ ages: [66, 66], extras: NONE_BOTH }), health: { slcspMonthlyToday: 1_000, irmaaMagiSeed: [80_000, 300_000] } }
     const lines = factOf(composeHealthSheet({ byYear: rows }, d, FRESH, undefined), 'step')!.lines
     expect(lines).toEqual([
-      slots.irmaaStepNext(2026, '232,000', '150,000', '82,000', '1,200', '2,400', true),
+      slots.irmaaStepNext(2026, '230,000', '150,000', '80,000', '1,200', '2,400', true),
       slots.irmaaStepCrossedLater(2025, { formatted: '300,000', entered: true }, 2027, '2,400', 0),
     ])
     expect(lines[1]).toBe('You entered $300,000 of income for 2025. Medicare looks back to it, so the bills in 2027 carry a surcharge of about ~$2,400 that year.')
@@ -429,8 +429,8 @@ describe('composeHealthSheet', () => {
 
   it('Medicare NEXT year (the anchor in the plan’s second year, 64/62): the printed year is clamped to the plan’s first (2026, never the entered 2025), the bill it meets is 2028, not the anchor’s 2027, and the fork reads that bill’s row (the review of wf_5bb94d33-81d: the one branch where the bill’s year and the anchor’s differ)', () => {
     // Row 2 (2027) is the anchor: its bill reads the income entered for 2025 (`irmaaMagiSeed[1]`), which the household can
-    // no longer change, so the card prints 2026, whose income meets the 2028 bill: the line 232,000 (2026's), the room
-    // 232,000 − 150,000 = 82,000, priced at the 2028 bill (99.66 × 12 = 1,196 → '1,200'; × 2 → '2,400'), one enrolled at
+    // no longer change, so the card prints 2026, whose income meets the 2028 bill: the line 230,000 (2026's), the room
+    // 230,000 − 150,000 = 80,000, priced at the 2028 bill (101.21 × 12 = 1,214 → '1,200'; × 2 → '2,400'), one enrolled at
     // that bill's row (row 3) → the each-of-you arm. The bill's sentence names 2028, never the anchor's 2027.
     const rows = [
       year({ yearsFromNow: 1, irmaaMagiP50: 150_000 }),
@@ -438,7 +438,7 @@ describe('composeHealthSheet', () => {
       year({ yearsFromNow: 3, medicareBaseP50: 2_435, medicareEnrolledP50: 1, irmaaMagiP50: 150_000 }),
     ]
     const step = factOf(composeHealthSheet({ byYear: rows }, draft({ ages: [64, 62] }), FRESH, undefined), 'step')!
-    expect(step.lines).toEqual([slots.irmaaStepNext(2026, '232,000', '150,000', '82,000', '1,200', '2,400', false, 2028)])
+    expect(step.lines).toEqual([slots.irmaaStepNext(2026, '230,000', '150,000', '80,000', '1,200', '2,400', false, 2028)])
     expect(step.lines[0]).toMatch(/^Medicare’s premium bill in 2028 looks back to 2026’s income\. /)
     expect(step.figure).toBe('+~$1,200 a year each')
   })
@@ -448,9 +448,9 @@ describe('composeHealthSheet', () => {
       byYear: [year({ yearsFromNow: 1, medicareBaseP50: 2_435, medicareEnrolledP50: 1, irmaaMagiP50: 150_000 })],
     }
     const view = composeHealthSheet(readout, draft({ ages: [66, 62] }), FRESH, undefined)
-    // ONE enrolled on the wire: per-person 99.66 × 12 = 1,196 → '1,200' (the 2028 bill), bothEnrolled=false (the 2026-MAGI line 232,000).
+    // ONE enrolled on the wire: per-person 101.21 × 12 = 1,214 → '1,200' (the 2028 bill), bothEnrolled=false (the 2026-MAGI line 230,000).
     expect(factOf(view, 'step')?.lines).toEqual([
-      slots.irmaaStepNext(2026, '232,000', '150,000', '82,000', '1,200', '2,400', false),
+      slots.irmaaStepNext(2026, '230,000', '150,000', '80,000', '1,200', '2,400', false),
     ])
   })
 
@@ -482,8 +482,8 @@ describe('composeHealthSheet', () => {
 
 describe('the two-figure premium card — the era-loud frame (council 2026-09-13; the 2026-09-13 sheets walk’s Card 8)', () => {
   /** `?seed=healthnc` as the app’s own pipeline renders it (measured 2026-09-13 through the real
-   *  engine — the SAME run `healthSheetSeedGate.test.ts` pins; re-run that gate to re-derive, never
-   *  hand-edit): a 61/59 household — the anchor is yearsFromNow 5 with ONE enrolled (base 2,703), the
+   *  engine, on that date's price path — `healthSheetSeedGate.test.ts` pins today's run; these rows are
+   *  this fixture's own inputs): a 61/59 household — the anchor is yearsFromNow 5 with ONE enrolled (base 2,703), the
    *  first all-enrolled quotable year is 7 (base 5,765 — the base TRENDS up across the on-ramp, so a
    *  flat ×2 = 5,406 is the WRONG number). The wire’s enrolled count is what the sheet reads; the ages
    *  are only the household’s count here. */
@@ -518,18 +518,18 @@ describe('the two-figure premium card — the era-loud frame (council 2026-09-13
     })
     // The anchor is UNMOVED (row 5, calendar 2030, insight 134's clock — the on-ramp line's own 2030), and the step card
     // prints the income ITS bill looks back to (council wf_5bb94d33-81d): 2030 − the look-back = 2028, row 3. Its line:
-    // bill 2030 carries FOUR Augusts past the lines' August-2025 base (counted — insight 138) = 2 × round1000(109,000 ×
-    // 1.032⁴ = 123,636) = 248,000 nominal, over index(2028) = 1.032² = 1.065024 → 232,859 → '232,900'; '232,900' less
-    // 66,080 → '66,100' = '166,800'. (The anchor's own frame read 2030's 46,020 under 2032's 232,748: '186,700', ~$20,000
+    // bill 2030 carries THREE Augusts past August 2026's 1.3224 (counted — insight 138) = 2 × round1000(85,000 × 1.3224 ×
+    // 1.0241³ = 120,728) = 242,000 nominal, over index(2028) = 1.0241² = 1.048781 → 230,744 → '230,700'; '230,700' less
+    // 66,080 → '66,100' = '164,600'. (The anchor's own frame would read 2030's 46,020 under 2032's 230,921: '184,900', ~$20,000
     // more room than the 2030 bill's income has.) ONE enrolled on the wire at the 2030 BILL's row → the each-of-you arm,
     // priced at the 2030 bill (past the IRA §11201 Part D reset: V.E2 255.5 / V.E4 51.7, Part B's tier 1 81.2 × 255.5 over
-    // the 2026 standard premium = 102.25, so 153.95 over 1.032⁴ = 135.73/mo) × 12 = 1,629 → '1,600'; × 2 = 3,257 → '3,300'. The bill's
+    // the 2026 standard premium = 102.25, so 153.95 over 1.0241⁴ = 139.96/mo) × 12 = 1,680 → '1,700'; × 2 = 3,359 → '3,400'. The bill's
     // sentence opens the card: 2028 comes before the first Medicare year.
     expect(factOf(view, 'step')).toEqual({
       id: 'step',
       eyebrow: copy.healthFactStep,
-      figure: slots.healthFigStepAddEach('1,600'),
-      lines: [slots.irmaaStepNext(2028, '232,900', '66,100', '166,800', '1,600', '3,300', false, 2030)],
+      figure: slots.healthFigStepAddEach('1,700'),
+      lines: [slots.irmaaStepNext(2028, '230,700', '66,100', '164,600', '1,700', '3,400', false, 2030)],
     })
     // The shipped sentence is GONE from this household: no line quotes the one-enrollee year as the era.
     expect(factOf(view, 'medicare')!.lines).not.toContain(slots.irmaaStepNowBase('2,700'))
@@ -571,12 +571,12 @@ describe('the two-figure premium card — the era-loud frame (council 2026-09-13
     expect(f.lines[2]).toMatch(/^Before that, for about two years, only one of you is on Medicare\. Those years start about four years from now, around 2030\. /)
   })
 
-  it('the each-of-you arm carries BOTH counts and its hero wears its unit (the Caddie read 2026-09-14): one enrolled at the bill → "+~$1,600 a year each" over a sentence that ALSO quotes the two-of-you figure under the era; the two-of-you arm is byte-untouched', () => {
+  it('the each-of-you arm carries BOTH counts and its hero wears its unit (the Caddie read 2026-09-14): one enrolled at the bill → "+~$1,700 a year each" over a sentence that ALSO quotes the two-of-you figure under the era; the two-of-you arm is byte-untouched', () => {
     const one = factOf(composeHealthSheet(healthncReadout(), draft({ ages: [61, 59] }), FRESH, undefined), 'step')!
-    expect(one.figure).toBe('+~$1,600 a year each')
-    // The 2030 bill (the income 2028's): 135.73 × 12 = 1,629 → '1,600'; ×2 = 3,257 → '3,300'.
-    expect(one.lines[0]).toContain('add about ~$1,600 a year for each of you on Medicare.')
-    expect(one.lines[0]).toContain('While you’re both on it, that’s about ~$3,300 a year.')
+    expect(one.figure).toBe('+~$1,700 a year each')
+    // The 2030 bill (the income 2028's): 139.96 × 12 = 1,680 → '1,700'; ×2 = 3,359 → '3,400'.
+    expect(one.lines[0]).toContain('add about ~$1,700 a year for each of you on Medicare.')
+    expect(one.lines[0]).toContain('While you’re both on it, that’s about ~$3,400 a year.')
     // FORMATTED ONCE from the product, never 2 × the rounded figure — the seeds' bill years round the same
     // either way, so the witness rides an aged vault (plan started 2024 → MAGI 2024 → the 2026 bill, the
     // anchor's 95.7): 95.7 × 12 = 1,148.4 → '1,100'; ×2 = 2,296.8 → '2,300', where 2 × '1,100' reads 2,200.
@@ -862,19 +862,19 @@ describe('the two-figure premium card — the era-loud frame (council 2026-09-13
 
   it('the step card’s two-of-you fork reads the WIRE, never the draft’s ages (a mutant restoring the age proxy reds both halves)', () => {
     // Ages say one enrolled (66/62); the wire says two at the 2028 bill (row 3, the bill the crossing is priced on) → the
-    // two-of-you arm at the ×2 figure (the 2026-MAGI line 232,000).
+    // two-of-you arm at the ×2 figure (the 2026-MAGI line 230,000).
     const wireTwo: HealthReadout = {
       byYear: [1, 2, 3].map((k) => year({ yearsFromNow: k, medicareBaseP50: 4_870, medicareEnrolledP50: 2, irmaaMagiP50: 150_000 })),
     }
     expect(factOf(composeHealthSheet(wireTwo, draft({ ages: [66, 62] }), FRESH, undefined), 'step')!.lines).toEqual([
-      slots.irmaaStepNext(2026, '232,000', '150,000', '82,000', '1,200', '2,400', true),
+      slots.irmaaStepNext(2026, '230,000', '150,000', '80,000', '1,200', '2,400', true),
     ])
     // Ages say both enrolled (66/66); the wire says one (a still-working spouse — onset-aware) → each-of-you.
     const wireOne: HealthReadout = {
       byYear: [1, 2, 3].map((k) => year({ yearsFromNow: k, medicareBaseP50: 2_435, medicareEnrolledP50: 1, irmaaMagiP50: 150_000 })),
     }
     expect(factOf(composeHealthSheet(wireOne, draft({ ages: [66, 66] }), FRESH, undefined), 'step')!.lines).toEqual([
-      slots.irmaaStepNext(2026, '232,000', '150,000', '82,000', '1,200', '2,400', false),
+      slots.irmaaStepNext(2026, '230,000', '150,000', '80,000', '1,200', '2,400', false),
     ])
   })
 
@@ -898,10 +898,10 @@ describe('the two-figure premium card — the era-loud frame (council 2026-09-13
   it('the step card’s year counts from TODAY too (the register’s Tier 0 *The Medicare step card dates its years on the plan clock…*): reopened two years in, 2028 is still ahead, unmoved; three years in, the card prints 2029’s income and the 2031 bill it meets, never a year already lived', () => {
     const stepAt = (since: number) => factOf(composeHealthSheet(healthncReadout(), draft({ ages: [61, 59] }), FRESH, undefined, since), 'step')!
     expect(stepAt(2).lines).toEqual(stepAt(0).lines)
-    // 2029 (row 4, 66,138 → '66,100') under 2029's line: 2 × round1000(109,000 × 1.032⁵ = 127,594) ÷ 1.032³ = 232,917 →
-    // '232,900', so '166,800' of room; priced at the 2031 bill (V.E2 272.1 / V.E4 53.5: 81.2 × 272.1 over the 2026 standard premium = 108.89, so
-    // 162.39 over 1.032⁵ = 138.72/mo) × 12 = 1,665 → '1,700', × 2 → '3,300'; one enrolled at the 2031 bill (row 6).
-    expect(stepAt(3).lines).toEqual([slots.irmaaStepNext(2029, '232,900', '66,100', '166,800', '1,700', '3,300', false, 2031)])
+    // 2029 (row 4, 66,138 → '66,100') under 2029's line: 2 × round1000(85,000 × 1.3224 × 1.0241⁴ = 123,638) ÷ 1.0241³ = 230,900 →
+    // '230,900', so '164,800' of room; priced at the 2031 bill (V.E2 272.1 / V.E4 53.5: 81.2 × 272.1 over the 2026 standard premium = 108.89, so
+    // 162.39 over 1.0241⁵ = 144.16/mo) × 12 = 1,730 → '1,700', × 2 = 3,460 → '3,500'; one enrolled at the 2031 bill (row 6).
+    expect(stepAt(3).lines).toEqual([slots.irmaaStepNext(2029, '230,900', '66,100', '164,800', '1,700', '3,500', false, 2031)])
     expect(stepAt(3).lines.join(' ')).not.toContain('2028')
   })
 
@@ -955,13 +955,13 @@ describe('the conversion tile counts the RUN’s priced state (the register’s 
     })
   })
 
-  it('NC: the rate is read at the ANCHOR’s calendar year — a 2027 anchor adds the stepped-down 3.49¢: 12 + 16.78 + 3.49 = 32.27 → 32¢ (a 2026-rate read would say 33)', () => {
+  it('NC: the rate is read at the ANCHOR’s calendar year — a 2027 anchor adds the stepped-down 3.49¢: 12 + 16.66 + 3.49 = 32.15 → 32¢ (a 2026-rate read would say 33)', () => {
     // Since gap 6's U12 a 2027 anchor also reads 2027's marketplace frame: the 2026 HHS guidelines, $21,640 nominal ÷
-    // 2027's price level 1.032 = F ≈ 20,968.99, and Rev. Proc. 2026-26's 2.5–3.0 × FPL row (8.66 → 10.22 %, linear:
-    // (0.86 + 3.12 × m ÷ F) % of m). At a MAGI of 53,000 (2.528 × F; 54,000 is 2.575 × F, one band) the drag across
-    // the $1,000 probe is 0.0086 + 0.0312 × 107,000 ÷ F = 16.78¢, the PTC live on the $12,000 benchmark (4,803 at
-    // 54,000). AGI 60,000 keeps the federal 12 %. So 12 + 16.78 + 3.49 = 32.27 → 32, and a 2026 NC rate would add
-    // 3.99: 32.77 → 33 (the flat-band 66,600 fixture no longer splits them: 25.71 and 26.21 both read 26).
+    // 2027's price level 1.0241 = F ≈ 21,130.75, and Rev. Proc. 2026-26's 2.5–3.0 × FPL row (8.66 → 10.22 %, linear:
+    // (0.86 + 3.12 × m ÷ F) % of m). At a MAGI of 53,000 (2.508 × F; 54,000 is 2.556 × F, one band) the drag across
+    // the $1,000 probe is 0.0086 + 0.0312 × 107,000 ÷ F = 16.66¢, the PTC live on the $12,000 benchmark (4,770 at
+    // 54,000). AGI 60,000 keeps the federal 12 %. So 12 + 16.66 + 3.49 = 32.15 → 32, and a 2026 NC rate would add
+    // 3.99: 32.65 → 33 (the flat-band 66,600 fixture no longer splits them: 25.71 and 26.21 both read 26).
     const at2027 = (yearsFromNow: number): HealthReadout => ({
       byYear: [year({ yearsFromNow, acaPricedFraction: 1, acaNetPremiumP50: 9_950, acaMagiP50: 53_000, irmaaMagiP50: 60_000, overCliffFraction: 0.31 })],
     })
@@ -1004,13 +1004,13 @@ describe('the conversion tile counts the RUN’s priced state (the register’s 
     expect(cents(fl)?.figure).toBe(slots.healthFigCents(22))
   })
 
-  it('the cents round ONCE, over the whole sum — a sliding-band drag makes a split rounding visible: 12 + 17.26 + 3.49 (NC 2027) = 32.75 → 33¢, where rounding federal + drag and the state apart says 29 + 3 = 32', () => {
+  it('the cents round ONCE, over the whole sum — a sliding-band drag makes a split rounding visible: 12 + 17.13 + 3.49 (NC 2027) = 32.62 → 33¢, where rounding federal + drag and the state apart says 29 + 3 = 32', () => {
     // Hand-derived (DND 012) from 2027's marketplace frame (gap 6's U12): Rev. Proc. 2026-26's 2.5–3.0 × FPL row
-    // (8.66 → 10.22 %, linear) over the 2026 HHS guidelines, F = $21,640 ÷ 1.032 ≈ 20,968.99. At a MAGI of m the
-    // contribution is (0.0086 + 0.0312 × m ÷ F) × m, so across the drag probe's $1,000 step 54,600 → 55,600 (2.604 →
-    // 2.652 × F, one band) it rises 0.0086 + 0.0312 × 110,200 ÷ F = 17.26¢ a dollar, the PTC live on the $12,000
-    // benchmark (5,078 at 55,600) and under the ≈ 83,875.97 limit. The AGI stays 60,000 (the 12 % band), so the
-    // unpriced figure is 12 + 17.26 = 29.26 → 29¢. (Before U12 the fixture read 2026's row at 53,000: 28¢ and 32¢.)
+    // (8.66 → 10.22 %, linear) over the 2026 HHS guidelines, F = $21,640 ÷ 1.0241 ≈ 21,130.75. At a MAGI of m the
+    // contribution is (0.0086 + 0.0312 × m ÷ F) × m, so across the drag probe's $1,000 step 54,600 → 55,600 (2.584 →
+    // 2.631 × F, one band) it rises 0.0086 + 0.0312 × 110,200 ÷ F = 17.13¢ a dollar, the PTC live on the $12,000
+    // benchmark (5,043 at 55,600) and under the ≈ 84,523.00 limit. The AGI stays 60,000 (the 12 % band), so the
+    // unpriced figure is 12 + 17.13 = 29.13 → 29¢. (Before U12 the fixture read 2026's row at 53,000: 28¢ and 32¢.)
     const sliding: HealthReadout = {
       byYear: [
         year({ yearsFromNow: 1, acaPricedFraction: 1, acaNetPremiumP50: 9_950, acaMagiP50: 54_600, irmaaMagiP50: 60_000, overCliffFraction: 0.31 }),
@@ -1732,8 +1732,8 @@ describe('the conversion tile past the line (M1)', () => {
     expect(conversionCounterYears(fourWith((t) => (t === 2 ? { acaPricedFraction: 0.3 } : {})), undefined, 2026), 'not a marketplace year for most futures').toEqual([0, 1, 3])
     expect(conversionCounterYears(fourWith((t) => (t === 3 ? { cohortFraction: 0.4 } : {})), undefined, 2026), 'a thin cohort is not quotable').toEqual([0, 1, 2])
     // Each year AT its own line (gap 6's U12: 2026 reads $84,600; 2027 on reads 4 × $21,640 = $86,560 nominal ÷ 2027's
-    // price level, 1.032 — about $83,875.97, held flat in real dollars past 2027). $84,600 in 2027 to 2029 is now past it.
-    const LINE_2027 = (4 * 21_640) / (1 + 0.032)
+    // price level, 1.0241 — about $84,523.00, held flat in real dollars past 2027). $84,600 in 2027 to 2029 is now past it.
+    const LINE_2027 = (4 * 21_640) / 1.0241
     expect(conversionCounterYears(fourWith((t) => ({ acaMagiP50: t === 0 ? 84_600 : LINE_2027 })), undefined, 2026), 'every year at its own line, none past it').toBeNull()
     expect(conversionCounterYears(fourWith(() => ({ acaMagiP50: 84_600 })), undefined, 2026), '$84,600 is past 2027’s lower line').toEqual([0, 1, 2, 3])
     expect(conversionCounterYears(past({ conversionP50: 0 }), undefined, 2026), 'no conversion at all').toBeNull()
@@ -1810,27 +1810,27 @@ describe('the mixed years: the marketplace limit, not the Medicare step, is the 
   })
   const sheet = (r: HealthReadout, enhanced?: true) => composeHealthSheet(r, draft({ ages: [61, 59], ...(enhanced ? { enhanced } : {}) }), FRESH, undefined)
 
-  it('RED FIRST: the step card never prints a room under the surcharge line for a year the marketplace limit binds (healthnc 2030 read ~$165,700 there; the limit leaves ~$16,900): the limit leads, in dollars, and the dated line, its price and the each-of-you fork stay', () => {
+  it('RED FIRST: the step card never prints a room under the surcharge line for a year the marketplace limit binds (healthnc 2030 read ~$165,700 there; the limit leaves ~$17,500): the limit leads, in dollars, and the dated line, its price and the each-of-you fork stay', () => {
     const step = factOf(sheet(mixedRows()), 'step')!
     // The PRINTED year is 2028, the income the 2030 bill (the anchor's) looks back to (council wf_5bb94d33-81d), a
-    // marketplace year: its own coverage-year limit for two ('83,900'), and its OWN odds, 0.65 past → about 7 in 10 (the
-    // anchor row's 0.09 would print none: a guard keyed on the anchor row reds here). The line is 2028's (232,859 →
-    // '232,900'), the price the 2030 bill's (135.73 × 12 → '1,600'), the fork the 2030 bill's row (one enrolled), and the
+    // marketplace year: its own coverage-year limit for two ('84,500'), and its OWN odds, 0.65 past → about 7 in 10 (the
+    // anchor row's 0.09 would print none: a guard keyed on the anchor row reds here). The line is 2028's (230,744 →
+    // '230,700'), the price the 2030 bill's (139.96 × 12 → '1,700'), the fork the 2030 bill's row (one enrolled), and the
     // bill's sentence sits just before the Medicare step.
-    expect(step.lines).toEqual([slots.irmaaStepNextLimitFirst(2028, '83,900', 7, false, '232,900', '1,600', '3,300', false, 2030)])
+    expect(step.lines).toEqual([slots.irmaaStepNextLimitFirst(2028, '84,500', 7, false, '230,700', '1,700', '3,400', false, 2030)])
     expect(step.lines[0]).not.toContain('under it')
     expect(step.lines[0]).toMatch(/already past it\. Medicare’s premium bill in 2030 looks back to 2028’s income\. The next Medicare step/)
-    expect(step.figure).toBe('+~$1,600 a year each')
+    expect(step.figure).toBe('+~$1,700 a year each')
   })
 
   it('the mixed card prints the year with the LEAST room in its own frame (2031: its marketplace income against its own limit), never the first year, the Medicare income, or the marketplace anchor; its hero wears the year; then that year’s odds and the gap guard', () => {
     expect(factOf(sheet(mixedRows()), 'mixed')).toEqual({
       id: 'mixed',
       eyebrow: copy.healthFactMixed,
-      // 83,900 − 67,300 = 16,600 (2030 leaves 16,900; the Medicare income 67,207 would print 16,700).
-      figure: slots.healthFigRoomIn('16,600', 2031),
+      // 84,500 − 67,300 = 17,200 (2030 leaves 17,500; the Medicare income 67,207 would print 17,300).
+      figure: slots.healthFigRoomIn('17,200', 2031),
       lines: [
-        slots.acaCostMixedRoom('in 2030 and 2031', true, 2031, '67,300', '83,900', '16,600'),
+        slots.acaCostMixedRoom('in 2030 and 2031', true, 2031, '67,300', '84,500', '17,200'),
         slots.acaCostMixedOdds(2031, 1),
         copy.calibrationGapGuard,
       ],
@@ -1839,16 +1839,16 @@ describe('the mixed years: the marketplace limit, not the Medicare step, is the 
 
   it('the least-room year follows the rows (a perturbation): made tightest, 2030 is printed; the step card, whose income year is 2028, does not point to it', () => {
     const view = sheet(mixedRows({ 5: { acaMagiP50: 68_000, irmaaMagiP50: 68_000 } }))
-    expect(factOf(view, 'mixed')!.figure).toBe(slots.healthFigRoomIn('15,900', 2030))
-    expect(factOf(view, 'mixed')!.lines[0]).toBe(slots.acaCostMixedRoom('in 2030 and 2031', true, 2030, '68,000', '83,900', '15,900'))
-    expect(factOf(view, 'step')!.lines[0]).toBe(slots.irmaaStepNextLimitFirst(2028, '83,900', 7, false, '232,900', '1,600', '3,300', false, 2030))
+    expect(factOf(view, 'mixed')!.figure).toBe(slots.healthFigRoomIn('16,500', 2030))
+    expect(factOf(view, 'mixed')!.lines[0]).toBe(slots.acaCostMixedRoom('in 2030 and 2031', true, 2030, '68,000', '84,500', '16,500'))
+    expect(factOf(view, 'step')!.lines[0]).toBe(slots.irmaaStepNextLimitFirst(2028, '84,500', 7, false, '230,700', '1,700', '3,400', false, 2030))
   })
 
   it('the step card points to the mixed card where its printed year IS the mixed card’s year: a Medicare anchor in the plan’s first year (65/63), whose printed year is the anchor itself (never before the plan), so no bill sentence', () => {
     // 2026 and 2027 mixed (one enrolled, every future still on the marketplace), 2028 both enrolled. 2026's limit for two is
     // the 2025 guidelines' (4 × 21,150 = 84,600); 2026 is made the tighter year (84,600 − 70,000 = 14,600 against 2027's
-    // ~16,900), so the mixed card prints 2026, and so does the step card. The bill is 2028 (row 3, both enrolled → the
-    // two-of-you arm), priced at its own scales (99.66 × 12 × 2 = 2,392 → '2,400'); the line 2026's (232,000).
+    // ~17,500), so the mixed card prints 2026, and so does the step card. The bill is 2028 (row 3, both enrolled → the
+    // two-of-you arm), priced at its own scales (101.21 × 12 × 2 = 2,429 → '2,400'); the line 2026's (230,000).
     const r: HealthReadout = {
       byYear: [
         year({ yearsFromNow: 1, acaPricedFraction: 1, acaMagiP50: 70_000, irmaaMagiP50: 70_000, medicareBaseP50: 2_435, medicareEnrolledP50: 1, overCliffFraction: 0.09 }),
@@ -1858,7 +1858,7 @@ describe('the mixed years: the marketplace limit, not the Medicare step, is the 
     }
     const view = composeHealthSheet(r, draft({ ages: [65, 63] }), FRESH, undefined)
     expect(factOf(view, 'mixed')!.figure).toBe(slots.healthFigRoomIn('14,600', 2026))
-    expect(factOf(view, 'step')!.lines[0]).toBe(slots.irmaaStepNextLimitFirst(2026, '84,600', null, true, '232,000', '1,200', '2,400', true))
+    expect(factOf(view, 'step')!.lines[0]).toBe(slots.irmaaStepNextLimitFirst(2026, '84,600', null, true, '230,000', '1,200', '2,400', true))
   })
 
   it('a mixed year most futures are already past: no room and no hero, the stretch counted; the step card adds its own year’s odds only where that year is past', () => {
@@ -1866,12 +1866,12 @@ describe('the mixed years: the marketplace limit, not the Medicare step, is the 
     expect(factOf(later, 'mixed')).toEqual({
       id: 'mixed',
       eyebrow: copy.healthFactMixed,
-      lines: [slots.acaCostMixedPast('in 2030 and 2031', true, '83,900', '83,900', 1, 2)],
+      lines: [slots.acaCostMixedPast('in 2030 and 2031', true, '84,500', '84,500', 1, 2)],
     })
-    expect(factOf(later, 'step')!.lines[0]).toBe(slots.irmaaStepNextLimitFirst(2028, '83,900', 7, false, '232,900', '1,600', '3,300', false, 2030))
+    expect(factOf(later, 'step')!.lines[0]).toBe(slots.irmaaStepNextLimitFirst(2028, '84,500', 7, false, '230,700', '1,700', '3,400', false, 2030))
     // The odds are the PRINTED year's own (2028): a calm 2028 prints none, even under an anchor year most futures are past.
     const printedCalm = sheet(mixedRows({ 3: { overCliffFraction: 0.3 }, 5: { overCliffFraction: 0.6 } }))
-    expect(factOf(printedCalm, 'step')!.lines[0]).toBe(slots.irmaaStepNextLimitFirst(2028, '83,900', null, false, '232,900', '1,600', '3,300', false, 2030))
+    expect(factOf(printedCalm, 'step')!.lines[0]).toBe(slots.irmaaStepNextLimitFirst(2028, '84,500', null, false, '230,700', '1,700', '3,400', false, 2030))
   })
 
   it('a middle income past the limit while fewer than half the priced futures are (the two medians sit on different populations): no room is printed, and no count claims a majority', () => {
@@ -1879,7 +1879,7 @@ describe('the mixed years: the marketplace limit, not the Medicare step, is the 
     expect(factOf(over, 'mixed')).toEqual({
       id: 'mixed',
       eyebrow: copy.healthFactMixed,
-      lines: [slots.acaCostMixedPast('in 2030 and 2031', true, '83,900', '83,900', 0, 2)],
+      lines: [slots.acaCostMixedPast('in 2030 and 2031', true, '84,500', '84,500', 0, 2)],
     })
   })
 
@@ -1888,27 +1888,27 @@ describe('the mixed years: the marketplace limit, not the Medicare step, is the 
     expect(factOf(employer, 'mixed')).toBeUndefined()
     // The step card's guard reads the PRINTED year (2028), still a marketplace year here, so the limit leads; a guard keyed
     // on the anchor row (2030, employer cover) would print the room under the surcharge line over a marketplace year.
-    expect(factOf(employer, 'step')!.lines[0]).toBe(slots.irmaaStepNextLimitFirst(2028, '83,900', 7, false, '232,900', '1,600', '3,300', false, 2030))
-    // Employer cover from 2028 on: the printed year is priced on no marketplace, so the card keeps its room (232,900 less
-    // 92,175 → '92,200' = '140,700').
+    expect(factOf(employer, 'step')!.lines[0]).toBe(slots.irmaaStepNextLimitFirst(2028, '84,500', 7, false, '230,700', '1,700', '3,400', false, 2030))
+    // Employer cover from 2028 on: the printed year is priced on no marketplace, so the card keeps its room (230,700 less
+    // 92,175 → '92,200' = '138,500').
     const covered = sheet(mixedRows({ 3: { acaPricedFraction: 0 }, 4: { acaPricedFraction: 0 }, 5: { acaPricedFraction: 0 }, 6: { acaPricedFraction: 0 } }))
-    expect(factOf(covered, 'step')!.lines[0]).toBe(slots.irmaaStepNext(2028, '232,900', '92,200', '140,700', '1,600', '3,300', false, 2030))
+    expect(factOf(covered, 'step')!.lines[0]).toBe(slots.irmaaStepNext(2028, '230,700', '92,200', '138,500', '1,700', '3,400', false, 2030))
     const thin = sheet(mixedRows({ 6: { cohortFraction: 0.4 } }))
-    expect(factOf(thin, 'mixed')!.figure).toBe(slots.healthFigRoomIn('16,900', 2030))
+    expect(factOf(thin, 'mixed')!.figure).toBe(slots.healthFigRoomIn('17,500', 2030))
   })
 
   it('under an applied enhanced regime there is no limit: no mixed card, and in the printed year (2028), a marketplace year, the step card withholds its room and the shrinking discount leads (the step-card Caddie card, b9-cloud-28, ⚑ HOLDS); a printed year most futures no longer price on the marketplace keeps its room, with the guard after it', () => {
     const view = sheet(mixedRows(), true)
     expect(factOf(view, 'mixed')).toBeUndefined()
     const step = factOf(view, 'step')!.lines[0]!
-    expect(step).toBe(slots.irmaaStepNextDiscountShrinks(2028, '232,900', '1,600', '3,300', false, 2030))
+    expect(step).toBe(slots.irmaaStepNextDiscountShrinks(2028, '230,700', '1,700', '3,400', false, 2030))
     expect(step).not.toContain('under it')
     expect(step).toMatch(/^In 2028 your household still buys marketplace cover in most futures\. Under the bigger discount’s rules, a what-if and not current law, more income that year means a smaller discount\. .* Medicare’s premium bill in 2030 looks back to 2028’s income\. The next Medicare step/)
     // 2028 priced on the marketplace in fewer than half the futures: no marketplace year, so the room prints, and the guard
     // follows it in the same pair of sentences (a room is income, not an amount to convert).
     const off = factOf(sheet(mixedRows({ 3: { acaPricedFraction: 0.4 } }), true), 'step')!.lines[0]!
-    expect(off).toBe(slots.irmaaStepNext(2028, '232,900', '92,200', '140,700', '1,600', '3,300', false, 2030))
-    expect(off).toContain(`roughly ~$140,700 under it. ${copy.calibrationGapGuard} Crossing it`)
+    expect(off).toBe(slots.irmaaStepNext(2028, '230,700', '92,200', '138,500', '1,700', '3,400', false, 2030))
+    expect(off).toContain(`roughly ~$138,500 under it. ${copy.calibrationGapGuard} Crossing it`)
   })
 
   it('the discount card’s odds stay "before Medicare": a mixed year’s worse odds never raise them, and its limit never prints as a later year’s', () => {

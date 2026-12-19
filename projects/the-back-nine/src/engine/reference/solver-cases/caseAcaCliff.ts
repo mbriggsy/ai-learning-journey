@@ -20,7 +20,7 @@
  *  - 2026: the 2025 HHS guidelines, FPL(2) = 15,650 + 5,500 = 21,150 ⇒ cliff = 4.0 × 21,150 = 84,600; Rev. Proc.
  *    2025-25's flat top band k = 9.96%.
  *  - 2027–2030: the 2026 HHS guidelines, FPL(2) = 15,960 + 5,680 = 21,640 nominal 2027 dollars, ÷ 2027's price level
- *    1.032 (one year of the Trustees' 3.2%) = 20,968.99… in the engine's dollars ⇒ cliff = 86,560 / 1.032 = 83,875.97…;
+ *    1.0241 (one year of the Trustees' 2.41%) = 21,130.75… in the engine's dollars ⇒ cliff = 86,560 / 1.0241 = 84,523.00…;
  *    Rev. Proc. 2026-26's flat top band k = 10.22% (2028–2030 hold 2027's row flat in real dollars).
  *
  * THE CLOSED FORMS (worked 2026-07-18; re-derived per frame 2026-12-04; expected() re-derives each coefficient from
@@ -30,10 +30,10 @@
  *  - UNDER-cliff equilibrium (funding 60,000 + P + T, MAGI m = gross + A):
  *      m(A) = (60,000 − c + A) / D,  D = 1 − k − 0.12: 0.7804 in 2026, 0.7778 from 2027
  *      2026: m(0) = 55,640/0.7804 = 71,296.77…  ·  m(9,000) = 64,640/0.7804 = 82,829.32… (1,770 under 84,600)
- *      2027+: m(0) = 55,640/0.7778 = 71,535.09…  ·  m(9,000) = 64,640/0.7778 = 83,106.20… (769 under 83,875.97 —
+ *      2027+: m(0) = 55,640/0.7778 = 71,535.09…  ·  m(9,000) = 64,640/0.7778 = 83,106.20… (1,417 under 84,523.00 —
  *      the binding frame; the just-under candidate). The case's first under amount, 10,000, sat 889 under 2026's
- *      84,600 but lands 65,640/0.7778 = 84,391.87 in 2027, over 2027's limit: the keyed limit moved it across, so the
- *      amount was re-derived (insight 023's premise guard below).
+ *      84,600 but lands 65,640/0.7778 = 84,391.87 in 2027, only 131 under 2027's limit: too thin a margin for the case, so
+ *      the amount stays at 9,000 (insight 023's premise guard below).
  *  - OVER-cliff (A = 14,000): the would-be under-cliff m = 69,640/D = 89,236 (2026) / 89,535 (2027+), each over its
  *    year's limit ⇒ the explicit over branch: P = the full 24,000, m = (60,000 − c + A + 24,000)/(1 − 0.12) =
  *    93,640/0.88 = 106,409.09… in every conversion year.
@@ -219,7 +219,7 @@ export const caseAcaCliff: SolverCaseFixture = {
     heirBracket: CASE_III_HEIR_BRACKET,
     ruleBoundaries: [
       'no yield profile ⇒ the taxable money pays no yearly interest or dividends (the yearly yield build’s U4: `OverlayParams.taxableYield` is presence-keyed, and this hand-built world carries none, so its closed form holds bit for bit)',
-      'the cliff and the bracket top are SEPARATE worlds (plan case (ii) vs (iii)): here the binding ceiling is the subsidy-aware MAGI line (84,600 in 2026, 86,560 ÷ 1.032 ≈ 83,875.97 from 2027, gap 6’s U12), far below the 12% band top at 133,000',
+      'the cliff and the bracket top are SEPARATE worlds (plan case (ii) vs (iii)): here the binding ceiling is the subsidy-aware MAGI line (84,600 in 2026, 86,560 ÷ 1.0241 ≈ 84,523.00 from 2027, gap 6’s U12), far below the 12% band top at 133,000',
       'every equilibrium MAGI sits inside the 12% federal band AND (under-cliff) the flat [3,4) FPL band — guarded in expected(), fail-loud on any vintage move',
       'the conversion years ARE the crossing years (the crossing-year drive: the under candidate re-prices its premium in exactly those years; the over candidate pays full enrolled in exactly those years)',
       'the blind counterfactual is recomputed from the engine’s OWN parallel surfaces (terminal + lifetimeNetPremiumReal) — never a second engine',

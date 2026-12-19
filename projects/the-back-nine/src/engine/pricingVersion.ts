@@ -342,6 +342,16 @@ export const ENGINE_PRICING_LEDGER: readonly PricingLedgerRow[] = Object.freeze(
     commits: ['(a year on the poverty line pays and funds the full premium, the finish plan’s step 7)'],
     what: 'A year whose marketplace income sits on the 100% poverty line now pays and funds the full premium when nobody has pay too (the register’s *The ACA solve finds no root at the 100 %-FPL line and returns a non-root silently…*; a year with pay has done so since 2026-12-18). On the line the discounted premium drops the year’s income under it and the full premium lifts it over, so no premium fits its own income. The solve kept the last guess of its search: it reported the $19,200 premium and drew the cash for $8,875 of it (the register’s 40% case), and the missing $10,325 was booked as negative federal tax. Harsher, and only where the old figure was rosy. The year draws more, so taxable savings realize more gain (federal tax, NC and PA tax), and later years move with the balances, the Medicare bills with them (as row v21’s), so all four families are declared. Reach, at 1,000 futures: no dev seed or plant’s plan as entered; plans inside the searches of `health`, `healthnc`, `healthline` and `healthgap`, up to 181 futures of a plan (the most on `health` at 16,000: 2,553 futures, and 0.08 points of odds at most). SCORED: SOLVER_CODE_VERSION 27 → 28. No reach qualifier. Plus the header’s stale-PWA residual (1).',
   }),
+  row({
+    version: 24,
+    kind: 'reprice',
+    families: ['tax', 'stateTax', 'aca', 'medicare', 'contributions'],
+    states: ['NC', 'PA'],
+    shippedOn: '2026-12-19',
+    solverCodeVersion: 29,
+    commits: ['(prices rise 2.41% a year to 2035, not 3.2%, the finish plan’s step 8)'],
+    what: 'The one price path rises 2.41% a year from 2026 to 2035, the 2026 Social Security Trustees Report’s own index, where it rose 3.2% (`medicareCostTrend.cpiNearTermAvg` has the source and the cross-check). Every figure read against prices moves: Medicare’s premiums cost more in today’s dollars (the 2035 standard premium $291 a month, from $272); the federal lines frozen in dollars, the marketplace’s income limit past 2026, North Carolina’s deduction, the taxable basis and the HSA catch-up keep more of their value; the Medicare surcharge lines from bill year 2028 rise more slowly; a raise Guardrails skips for inflation is smaller. Spending fixed in dollars and loans cost more too: the `medicare-trend-2026b` stamp dates those.',
+  }),
 ])
 
 export const ENGINE_PRICING_VERSION: number = ENGINE_PRICING_LEDGER[ENGINE_PRICING_LEDGER.length - 1]!.version

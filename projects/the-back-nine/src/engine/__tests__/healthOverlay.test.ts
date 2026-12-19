@@ -361,20 +361,20 @@ const mfjThresh = (i: number) => T[i]!.mfjMagiThreshold
 // ---------------------------------------------------------------------------
 // Gap 6's U12 — the marketplace limit by COVERAGE year. Expected figures typed from the primary sources (HHS's 2025
 // and 2026 poverty guidelines, 90 FR / 91 FR 1797; Rev. Proc. 2025-25 and 2026-26 §3.01) and the price index's own
-// published input (the 2026 Trustees Report's near-term CPI average, 3.2% a year, `medicareCostTrend.cpiNearTermAvg`),
+// published input (the 2026 Social Security Trustees Report's CPI index, 2.41% a year, `medicareCostTrend.cpiNearTermAvg`),
 // never by calling the helper on both sides (DND 012).
 // ---------------------------------------------------------------------------
 describe('gap 6’s U12 — the poverty line and the contribution table keyed by coverage year', () => {
   // The engine's dollars are 2026's; 2027's price level is one year of the Trustees' near-term rate.
-  const LEVEL_2027 = 1 + 0.032
-  const LIMIT_2_2027 = (4 * 21_640) / LEVEL_2027 // $86,560 nominal ÷ 1.032 ≈ $83,875.97
-  const LIMIT_1_2027 = (4 * 15_960) / LEVEL_2027 // $63,840 nominal ÷ 1.032 ≈ $61,860.47
+  const LEVEL_2027 = 1 + 0.0241
+  const LIMIT_2_2027 = (4 * 21_640) / LEVEL_2027 // $86,560 nominal ÷ 1.0241 ≈ $84,523.00
+  const LIMIT_1_2027 = (4 * 15_960) / LEVEL_2027 // $63,840 nominal ÷ 1.0241 ≈ $62,337.66
 
-  it('the published inputs: the index’s 2027 rate is the Trustees’ 3.2%, and 2027’s limit for two is about $724 under 2026’s', () => {
-    expect(medicareCostTrend.value.cpiNearTermAvg).toBe(0.032)
-    expect(LIMIT_2_2027).toBeCloseTo(83_875.968992, 5)
-    expect(LIMIT_1_2027).toBeCloseTo(61_860.465116, 5)
-    expect(84_600 - LIMIT_2_2027).toBeCloseTo(724.03, 2)
+  it('the published inputs: the index’s 2027 rate is the Trustees’ 2.41%, and 2027’s limit for two is about $77 under 2026’s', () => {
+    expect(medicareCostTrend.value.cpiNearTermAvg).toBe(0.0241)
+    expect(LIMIT_2_2027).toBeCloseTo(84_522.995801, 5)
+    expect(LIMIT_1_2027).toBeCloseTo(62_337.662338, 5)
+    expect(84_600 - LIMIT_2_2027).toBeCloseTo(77.004, 2)
   })
 
   it('coverage 2026 reads exactly today’s figures: the 2025 guidelines, a limit of $84,600 for two and $62,600 for one', () => {
@@ -427,12 +427,12 @@ describe('gap 6’s U12 — the poverty line and the contribution table keyed by
   it('the raw compare: income $0.50 under a deflated limit keeps the discount, $0.50 over loses it (a ceil read the under year as over)', () => {
     const fpl2 = fplForHousehold(2, 2027, 0)
     const table = acaTableForCoverageYear(false, 2027)
-    const under = LIMIT_2_2027 - 0.5 // ≈ 83,875.47: a ceil rounds it to 83,876, over the ≈ 83,875.97 limit
+    const under = LIMIT_2_2027 - 0.5 // ≈ 84,522.496: a ceil rounds it to 84,523, over the ≈ 84,522.996 limit
     expect(Math.ceil(under)).toBeGreaterThan(LIMIT_2_2027)
     const kept = solveAcaFundedGross(40_000, 24_000, 24_000, fpl2, table, flatMagi(under), 0)
     expect(kept.overCliff).toBe(false)
     // Just under 400% of the poverty line: the flat top band, 10.22% × MAGI (Rev. Proc. 2026-26 §3.01).
-    expect(kept.ptc).toBeCloseTo(24_000 - 0.1022 * under, 4) // ≈ $15,427.93
+    expect(kept.ptc).toBeCloseTo(24_000 - 0.1022 * under, 4) // ≈ $15,361.80
     expect(kept.netPremium).toBeCloseTo(0.1022 * under, 4)
     const lost = solveAcaFundedGross(40_000, 24_000, 24_000, fpl2, table, flatMagi(LIMIT_2_2027 + 0.5), 0)
     expect(lost.overCliff).toBe(true)
@@ -592,13 +592,13 @@ describe('the IRMAA lines AS COMPARED for a bill year (irmaaScheduleAsCompared)'
     }
   })
 
-  it('bill year 2027 (MAGI 2025): the compared lines are CMS’s printed 2027 table to the dollar — tier 3 $177,000 / $354,000, where compounding the rounded 2026 line by the Trustees’ 3.2 % printed $176,000; the top still frozen', () => {
+  it('bill year 2027 (MAGI 2025): the compared lines are CMS’s printed 2027 table to the dollar — tier 3 $177,000 / $354,000, where compounding the rounded 2026 line by the Trustees’ 2.41 % prints $175,000; the top still frozen', () => {
     const c = irmaaScheduleAsCompared(RAW, 2025, 0)
     expect(c.tiers.slice(0, 4).map((t) => t.singleMagiThreshold)).toEqual(CMS_PRINTED[2027])
     expect(c.tiers.slice(0, 4).map((t) => t.mfjMagiThreshold)).toEqual(CMS_PRINTED_JOINT[2027])
     expect([c.tiers[4]!.singleMagiThreshold, c.tiers[4]!.mfjMagiThreshold]).toEqual([500_000, TOP_JOINT])
     // ⚑ NEGATIVE (the register's *The Medicare surcharge lines are compounded from the rounded 2026 line…*): the old form.
-    expect(round1000(pinned2026[2] * (1 + r)), 'the compounded form at 3.2 %').toBe(176_000)
+    expect(round1000(pinned2026[2] * (1 + r)), 'the compounded form at 2.41 %').toBe(175_000)
     // …and compounding cannot be rescued by the realized index: the realized growth puts tier 1 a step over CMS.
     expect(round1000(pinned2026[0] * (windowMean(2026) / windowMean(2025))), 'the compounded form at the realized rise').toBe(113_000)
   })
@@ -619,17 +619,17 @@ describe('the IRMAA lines AS COMPARED for a bill year (irmaaScheduleAsCompared)'
     }
   })
 
-  it('bill year 2028 (MAGI 2026): tiers 1–4 = amount × round4(A(2026)/A(2018) × (1 + r)) — one projected August past the newest window: tier 1 $116,000 / $232,000; the top $500,000 × round4(1 + r) = $516,000 / $774,000 (150 %)', () => {
+  it('bill year 2028 (MAGI 2026): tiers 1–4 = amount × round4(A(2026)/A(2018) × (1 + r)) — one projected August past the newest window: tier 1 $115,000 / $230,000; the top $500,000 × round4(1 + r) = $512,000 / $768,000 (150 %)', () => {
     const c = irmaaScheduleAsCompared(RAW, 2026, 0)
     const factor = round4(realized * (1 + r))
-    expect(round1000(85_000 * factor)).toBe(116_000)
+    expect(round1000(85_000 * factor)).toBe(115_000)
     RAW.tiers.slice(0, 4).forEach((t, k) => {
       expect(c.tiers[k]!.singleMagiThreshold, `tier ${k + 1} single`).toBe(round1000(t.statuteSingleAmount * factor) / level(2026))
     })
-    expect(c.tiers[0]!.mfjMagiThreshold).toBe(232_000)
+    expect(c.tiers[0]!.mfjMagiThreshold).toBe(230_000)
     expect(c.tiers[4]!.singleMagiThreshold).toBe(round1000(500_000 * round4(1 + r)))
-    expect(c.tiers[4]!.singleMagiThreshold).toBe(516_000)
-    expect(c.tiers[4]!.mfjMagiThreshold).toBe(774_000) // the review's "~$774k real from 2028"
+    expect(c.tiers[4]!.singleMagiThreshold).toBe(512_000)
+    expect(c.tiers[4]!.mfjMagiThreshold).toBe(768_000) // 1.5 × 512,000
   })
 
   it('a far bill year (2034, MAGI 2032): tiers 1–4 carry SEVEN projected Augusts past the realized August 2026 (from the 2018 base), the top the same seven (from its own 2026 base), each over index(2032); never the bill year’s frame', () => {
@@ -661,7 +661,7 @@ describe('the IRMAA lines AS COMPARED for a bill year (irmaaScheduleAsCompared)'
     expect(c.oneNominalDollarReal).toBeCloseTo(1 / level(2030), 12)
   })
 
-  it('the bill through the compared schedule: $220,000 MFJ of 2025 MAGI and $228,000 of 2026 MAGI owe NOTHING (the real lines are $224,000 / $232,000) — where the anchor lines, and the one-CPI-year-low frame, billed tier 1', () => {
+  it('the bill through the compared schedule: $220,000 MFJ of 2025 MAGI and $228,000 of 2026 MAGI owe NOTHING (the real lines are $224,000 / $230,000) — where the anchor lines, and the one-CPI-year-low frame, billed tier 1', () => {
     expect(irmaaTierSurchargeMonthly(220_000, 'mfj', irmaaScheduleAsCompared(RAW, 2025, 0), IRMAA_ANCHOR_SCALES)).toBe(0)
     expect(irmaaTierSurchargeMonthly(228_000, 'mfj', irmaaScheduleAsCompared(RAW, 2026, 0), IRMAA_ANCHOR_SCALES)).toBe(0)
     expect(irmaaTierSurchargeMonthly(220_000, 'mfj', irmaaScheduleAsCompared(RAW, 2024, 0), IRMAA_ANCHOR_SCALES)).toBeCloseTo(95.7, 6)

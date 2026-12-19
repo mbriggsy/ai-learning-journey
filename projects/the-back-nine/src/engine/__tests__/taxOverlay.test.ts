@@ -496,8 +496,8 @@ describe('taxOverlay — M3 ordinary-income tax', () => {
       expect(ordinaryIncomeTax(150_000, 'mfj', 2, 2025, 0)).toBeCloseTo(inWindow, 6)
       // 2028 STILL prices the bonus — in 2028's real dollars (the frozen-nominal Tier 0, 2026-09-25: no
       // COLA in the statute, so the $6,000 AND the $150k start each ÷ idx(2028)). $150k of real MAGI now
-      // sits inside the deflated phase-out band, per person: line 35 ≈ 5,633.68 − 549.49 ≈ 5,084.19, ×2
-      // spouses ≈ 10,168.38 → deduction ≈ 45,668.38 → taxable ≈ 104,331.62 (22 % band) → tax ≈ 12,376.96.
+      // sits inside the deflated phase-out band, per person: line 35 ≈ 5,720.93 − 418.61 ≈ 5,302.32, ×2
+      // spouses ≈ 10,604.64 → deduction ≈ 46,104.64 → taxable ≈ 103,895.36 (22 % band) → tax ≈ 12,280.98.
       const bonus28 = 2 * line35Mfj(150_000, 2028)
       expect(bonus28).toBeGreaterThan(0)
       const taxable28 = 150_000 - (35_500 + bonus28)
@@ -1620,7 +1620,7 @@ describe('taxOverlay — M6a bracket-fill (the injected tax-aware ceiling)', () 
       // (t 0–2 ⇒ 2026–28), then 24,800 + 35,500 = 60,300 post-sunset (t 3–4 ⇒ 2029–30). In-window
       // D = 35,500 + 2 × 6,000 ÷ idx(year) (the frozen-nominal Tier 0: the bonus is statute-frozen, so
       // it deflates; MAGI ≈ 72k sits far under the deflated 150k/idx start ⇒ full bonus): 72,300 in
-      // 2026, ≈ 71,927.91 in 2027, ≈ 71,567.35 in 2028. Roth carries 102,480 − fill.
+      // 2026, ≈ 72,017.61 in 2027, ≈ 71,741.86 in 2028. Roth carries 102,480 − fill.
       const buckets: AccountBuckets = { taxable: 0, pretax: 1_000_000, roth: 1_000_000 }
       const spend = Array.from({ length: 5 }, () => 100_000)
       const bf = runTaxAwareDecumulation(buckets, zeros(5), zeros(5), spend, STOCK_W, 'bracket-fill', TAX_ON_NO_RMD)
@@ -1628,8 +1628,8 @@ describe('taxOverlay — M6a bracket-fill (the injected tax-aware ceiling)', () 
       fills.forEach((fill, i) => expect(fill, 'MAGI under the deflated start ⇒ full bonus').toBeLessThan(150_000 / closedFormIndex(2026 + i)))
       const inWindowFill = fills.reduce((a, b) => a + b, 0)
       // millidollar precision: the derived headroom is bisection-exact (ε = 1e-6/yr), not algebraic.
-      expect(bf.finalBuckets.pretax).toBeCloseTo(1_000_000 - inWindowFill - 2 * 60_300, 3) // ≈ 663,604.74
-      expect(bf.finalBuckets.roth).toBeCloseTo(1_000_000 - (3 * 102_480 - inWindowFill) - 2 * 42_180, 3) // ≈ 824,004.74
+      expect(bf.finalBuckets.pretax).toBeCloseTo(1_000_000 - inWindowFill - 2 * 60_300, 3) // ≈ 663,340.54
+      expect(bf.finalBuckets.roth).toBeCloseTo(1_000_000 - (3 * 102_480 - inWindowFill) - 2 * 42_180, 3) // ≈ 824,259.46
       expect(bf.totalTaxPaidReal).toBeCloseTo(5 * 2_480, 3) // the edge holds in EVERY year — only the fill moved
       // presence companion: pre-tax-first would have drawn the whole gross from pre-tax.
       const pf = runTaxAwareDecumulation(buckets, zeros(5), zeros(5), spend, STOCK_W, 'pre-tax-first', TAX_ON_NO_RMD)
@@ -1653,9 +1653,9 @@ describe('taxOverlay — M6a bracket-fill (the injected tax-aware ceiling)', () 
       // 24,600 in 2026 (binds — the bracket rail sits at 73,000). Fill 24,600 ⇒ ACA-MAGI = 84,600 EXACTLY
       // = eligible (§36B inclusive) ⇒ PTC = 12,000 − 9.96% × 84,600 = 3,573.84 ⇒ net premium
       // 10,426.16. 2027 reads ITS OWN limit (gap 6's U12): the 2026 HHS guidelines, 4 × $21,640 = $86,560 nominal
-      // ÷ 2027's price level 1.032 ≈ 83,875.97, and Rev. Proc. 2026-26's flat top band, 10.22% ⇒ the fill lands
+      // ÷ 2027's price level 1.0241 ≈ 84,523.00, and Rev. Proc. 2026-26's flat top band, 10.22% ⇒ the fill lands
       // ON that off-grid limit and keeps the discount (the raw compare; a ceil would have read it as over):
-      // PTC = 12,000 − 10.22% × 83,875.97 ≈ 3,427.88 ⇒ net premium ≈ 10,572.12. Sum ≈ 20,998.28. The uncapped
+      // PTC = 12,000 − 10.22% × 84,523.00 ≈ 3,361.75 ⇒ net premium ≈ 10,638.25. Sum ≈ 21,064.41. The uncapped
       // (+Infinity) fill lands far over the cliff ⇒ PTC 0 ⇒ the full 14,000 enrolled premium, both years.
       const pre65: TaxOverlayConfig = { taxEnabled: true, rmdEnabled: false, household: mkHousehold(2026, 1975, 1975) }
       const buckets: AccountBuckets = { taxable: 1_000_000, pretax: 1_000_000, roth: 0 }
@@ -1670,11 +1670,11 @@ describe('taxOverlay — M6a bracket-fill (the injected tax-aware ceiling)', () 
       }
       const spend = [100_000, 100_000]
       const derived = runTaxAwareDecumulation(buckets, zeros(2), zeros(2), spend, STOCK_W, 'bracket-fill', pre65, health)
-      const limit2027 = (4 * 21_640) / (1 + 0.032)
+      const limit2027 = (4 * 21_640) / (1 + 0.0241)
       expect(derived.totalNetPremiumReal).toBeCloseTo(
         14_000 - (12_000 - 0.0996 * 84_600) + (14_000 - (12_000 - 0.1022 * limit2027)),
         2,
-      ) // 10,426.16 + 10,572.12 ≈ 20,998.28 (20,852.32 when 2027 read 2026's limit and table)
+      ) // 10,426.16 + 10,638.25 ≈ 21,064.41 (20,852.32 when 2027 read 2026's limit and table)
       const uncapped = runTaxAwareDecumulation(buckets, zeros(2), zeros(2), spend, STOCK_W, 'bracket-fill', pre65, {
         ...health,
         bracketFillCeilings: [Number.POSITIVE_INFINITY, Number.POSITIVE_INFINITY],
@@ -1693,7 +1693,7 @@ describe('taxOverlay — M6a bracket-fill (the injected tax-aware ceiling)', () 
       // and its start are DEFLATED (the frozen-nominal Tier 0) — 150,000 ÷ idx falls under the fill's
       // AGI, so the edge lands INSIDE the phase-out band, where each spouse's $6,000 phases separately
       // (Schedule 1-A — slope 0.12 for the couple): taxable = 1.12·AGI − 35,500 − (12,000 + 18,000) ÷ idx
-      // = 100,800 ⇒ AGI* = (136,300 + 30,000 ÷ idx)/1.12 (≈ 147,651.58 in 2027, ≈ 146,846.77 in 2028);
+      // = 100,800 ⇒ AGI* = (136,300 + 30,000 ÷ idx)/1.12 (≈ 147,851.80 in 2027, ≈ 147,236.29 in 2028);
       // post-sunset (t 3 ⇒ 2029) D = 35,500 ⇒ AGI* = 136,300 ⇒ f = 16,300.
       const both66: TaxOverlayConfig = { taxEnabled: true, rmdEnabled: false, household: mkHousehold(2026, 1960, 1960) }
       const buckets: AccountBuckets = { taxable: 1_000_000, pretax: 1_500_000, roth: 0 }
@@ -1742,20 +1742,20 @@ describe('taxOverlay — M6a bracket-fill (the injected tax-aware ceiling)', () 
     it('the IRMAA-step rail holds BILLED years at the tier-1 AIM, under the line, and releases past the horizon (the t+lookback gate)', () => {
       // Gap 6's U5 (the published-line aim): each billed year fills to the line already printed when its conversion is
       // made, bill Y + 1's, never to bill Y + 2's line its MAGI meets: MAGI 2026 aims at CMS's printed 2027 joint line,
-      // $224,000; MAGI 2027 at bill 2028's line (the $232,000 below) over idx(2027) ≈ 224,806.20. The lines below still
-      // say which line each recorded MAGI is billed against; the aims sit $8,000 and ≈ $7,751.94 under them.
+      // $224,000; MAGI 2027 at bill 2028's line (the $230,000 below) over idx(2027) ≈ 224,587.44. The lines below still
+      // say which line each recorded MAGI is billed against; the aims sit $6,000 and ≈ $5,858.80 under them.
       // Both 66 (Medicare-enrolled), healthcare on, $200k/yr conversions, horizon 4. Years 0–1
       // record MAGI billed in years 2–3 (inside the horizon) ⇒ the rail caps the fill at the tier-1
       // line THAT year's MAGI meets (the price frame, 2026-09-26 — §1395r(i)(4)(B)(i) + (i)(5); the Augusts
-      // COUNTED from the lines' August-2025 base, insight 138): MAGI 2026 meets bill 2028's line, TWO
-      // Augusts, 2 × round1000(109,000 × 1.032²) ÷ idx(2026) = 232,000; MAGI 2027 meets bill 2029's, THREE,
-      // 2 × round1000(109,000 × 1.032³) ÷ idx(2027) = 240,000 ÷ 1.032 ≈ 232,558.14 (the pinned 218,000
-      // held both at 18,000; the one-CPI-year-low frame, 1c97f55d, at 24,000 / ≈ 24,806.20) ⇒ the recorded MAGI sits
+      // COUNTED past August 2026, insight 138; $85,000 × CMS's 1.3224 to there): MAGI 2026 meets bill 2028's line, ONE
+      // August, 2 × round1000(85,000 × 1.3224 × 1.0241) ÷ idx(2026) = 230,000; MAGI 2027 meets bill 2029's, TWO,
+      // 2 × round1000(85,000 × 1.3224 × 1.0241²) ÷ idx(2027) = 236,000 ÷ 1.0241 ≈ 230,446.25 (the pinned 218,000
+      // held both at 18,000) ⇒ the recorded MAGI sits
       // EXACTLY on each line ⇒ the billed years stay tier-0 (strictly-over fires). Years 2–3 bill at 4–5 — OUTSIDE the
       // horizon — so only the bracket rail caps them, and THAT rail is year-aware (the sunset
       // unit): year 2 (2028, in-window) — the bonus is live, but at the 211,400 edge it is GONE: each
       // spouse's $6,000 phases separately (Schedule 1-A), and on the deflated figures (the frozen-nominal
-      // Tier 0) line 35 reaches zero at (150,000 + 100,000) ÷ idx ≈ 234,736 of MAGI, below the edge's AGI
+      // Tier 0) line 35 reaches zero at (150,000 + 100,000) ÷ idx ≈ 238,372 of MAGI, below the edge's AGI
       // — so the stack is the flat 35,500 there too ⇒ AGI* = 246,900 ⇒ f₂ = 46,900; year 3 (2029,
       // post-sunset) has the same flat stack ⇒ f₃ = 46,900. (Until 2026-09-25 the pooled one-$12,000
       // reading kept a bonus alive to $350k and put f₂ in the band at ≈ 52,735.85 — rosy by ~5.8k of fill.)
@@ -1774,18 +1774,18 @@ describe('taxOverlay — M6a bracket-fill (the injected tax-aware ceiling)', () 
       expect(line35Mfj(246_900, 2028), '2028: the per-person bonus is fully phased out at the edge').toBe(0)
       const bracketOnlyHeadroom2028 = 246_900 - 200_000 // 46,900 (the bonus gone at this AGI)
       const bracketOnlyHeadroom2029 = 246_900 - 200_000 // 46,900 (flat post-sunset stack)
-      const tier1Single = irmaa.value.tiers[0]!.singleMagiThreshold // READ (a gated figure); the algebra is typed here
-      // Augusts past the August-2025 base for the bill a MAGI year meets: (magiYear + 2 − 1) − 2025.
-      const augustsFor = (magiYear: number) => magiYear + 2 - 1 - 2025
+      // The statute's $85,000 × the CPI-U factor from August 2018 (§1395r(i)(5)), to four places: CMS's 1.3224 through
+      // August 2026, then one Trustees year per August past it for the bill a MAGI year meets: (magiYear + 2 − 1) − 2026.
+      const factorFor = (magiYear: number) => Math.round(10_000 * 1.3224 * (1 + medicareCostTrend.value.cpiNearTermAvg) ** (magiYear + 2 - 1 - 2026)) / 10_000
       const tier1LineAt = (magiYear: number) =>
-        (2 * Math.round((tier1Single * (1 + medicareCostTrend.value.cpiNearTermAvg) ** augustsFor(magiYear)) / 1_000) * 1_000) /
+        (2 * Math.round((85_000 * factorFor(magiYear)) / 1_000) * 1_000) /
         closedFormIndex(magiYear)
-      expect(tier1LineAt(2026)).toBe(232_000)
+      expect(tier1LineAt(2026)).toBe(230_000)
       const aim2026 = 224_000 // CMS, "2027 Medicare Parts A & B Premiums and Deductibles" (read 2026-12-04): typed, never the engine
-      const aim2027 = tier1LineAt(2026) / closedFormIndex(2027) // bill 2028's nominal line (the 232,000 above) over 2027's level
+      const aim2027 = tier1LineAt(2026) / closedFormIndex(2027) // bill 2028's nominal line (the 230,000 above) over 2027's level
       expect(aim2027).toBeLessThan(tier1LineAt(2027))
       const irmaaHeadroom2026 = aim2026 - 200_000 // 24,000
-      const irmaaHeadroom2027 = aim2027 - 200_000 // ≈ 24,806.20
+      const irmaaHeadroom2027 = aim2027 - 200_000 // ≈ 24,587.44
       expect(irmaaHeadroom2027).toBeLessThan(bracketOnlyHeadroom2028) // the IRMAA rail still binds the billed years
       expect(derived.finalBuckets.pretax).toBeCloseTo(
         1_500_000 - 4 * 200_000 - irmaaHeadroom2026 - irmaaHeadroom2027 - bracketOnlyHeadroom2028 - bracketOnlyHeadroom2029,
@@ -3882,9 +3882,9 @@ describe('taxOverlay — C3 §3b: per-person Medicare onset + additive override 
     })
 
     it('the override prices the surcharge implied by working-year income (above tier-1 — below it a $0 surcharge proves nothing)', () => {
-      // override 240k > the MFJ tier-1 line MAGI 2026 meets on the 2028 bill (2 × round1000(109,000 ×
-      // 1.032²) = 232,000 — the price frame, two Augusts past the lines' August-2025 base) and < tier 2's
-      // (2 × round1000(137,000 × 1.032²) = 292,000) ⇒ year 2 → 2028 bills tier 1.
+      // override 240k > the MFJ tier-1 line MAGI 2026 meets on the 2028 bill (2 × round1000(85,000 ×
+      // 1.3543) = 230,000 — the statute's form, 1.3224 to August 2026 × 1.0241 for the next) and < tier 2's
+      // (2 × round1000(107,000 × 1.3543) = 290,000) ⇒ year 2 → 2028 bills tier 1.
       const r = run(net3, { ...onset2, irmaaMagiOverride: [240_000, 240_000] }, W66)
       expect(r.totalMedicareCostReal).toBeCloseTo(medicareAnnualReal(1, 0, 2028), 4)
     })
@@ -3892,10 +3892,10 @@ describe('taxOverlay — C3 §3b: per-person Medicare onset + additive override 
     it('ADDITIVITY: a working-year Roth conversion lands ON TOP of the override (a planted replacement-write fails)', () => {
       // history[0] = 240k (override) + the computed IRMAA-MAGI ≈ 62,238.89 (the 60k conversion is
       // computed nonSSordinary, plus the pre-tax draw that pays its tax — measured, 2026-09-27) ≈ 302,239 >
-      // the MFJ tier-2 line MAGI 2026 meets (bill 2028: 2 × round1000(137,000 × 1.032²) = 292,000 — the
-      // price frame, two Augusts past the lines' August-2025 base) ⇒ tier 2. A replacement write reads
-      // 240k ⇒ tier 1 (232,000 < 240k < 292,000); max() likewise. (At the old 230k override the sum sat
-      // only ≈ $239 over this line — the margin is ~$10k now.)
+      // the MFJ tier-2 line MAGI 2026 meets (bill 2028: 2 × round1000(107,000 × 1.3543) = 290,000 — the
+      // statute's form, 1.3224 to August 2026 × 1.0241 for the next) ⇒ tier 2. A replacement write reads
+      // 240k ⇒ tier 1 (230,000 < 240k < 290,000); max() likewise. (A 230k override would not serve: it sits
+      // ON tier 1's line. The sum clears tier 2's by ~$12k.)
       const r = run(net3, { ...onset2, irmaaMagiOverride: [240_000, 240_000], conversions: [60_000, 0, 0] }, W66)
       expect(r.totalMedicareCostReal).toBeCloseTo(medicareAnnualReal(1, 1, 2028), 4) // year 2 → 2028, ×1, tier 2
     })
@@ -4130,27 +4130,27 @@ describe('taxOverlay — M6: the cross-overlay integration battery (ACA × IRMAA
     // (deflated), and t=4 adds the single-column tier-1 surcharge — Part B scaled to that year's base
     // PLUS the trended Part D add-on (its own V.E4 path, deflated; the 2030 §11201 reset is why the
     // tier-1 bill jumps hard). Medicare per year (real, ×1 enrolled, ×12): t=0 (2026) 2,434.80 ·
-    // t=1 (2027) 2,436.05 · t=2 (2028) 2,529.52 · t=3 (2029) 2,603.94 · t=4 (2030) 4,331.75 (tier-1).
+    // t=1 (2027) 2,454.84 · t=2 (2028) 2,568.70 · t=3 (2029) 2,664.66 · t=4 (2030) 4,466.97 (tier-1).
     // Each feeds fundingNet, so every gross shifts off the old flat-base run:
     //   t=0 (2026: MFJ, count65=1, full bonus, 12% band): over-cliff gross funds fundingNet + 16,000
     //     = 95,000 + 2,434.80 + 16,000 ⇒ g = (113,434.80 − 5,278)/0.88 = 122,905.4545
     //     (taxable 83,055.45 ∈ (24,800, 100,800) ✓; MAGI < 150,000 ⇒ bonus full ✓).
     //   t=1 (2027: same regime, trended base, the bonus DEFLATED — the frozen-nominal Tier 0: D =
     //     33,850 + 6,000 ÷ idx(2027), MAGI under the deflated start ⇒ full): tax = 0.12·g − (0.12·D + 496)
-    //     ⇒ g = (95,000 + 2,436.05 + 16,000 − (0.12·D + 496))/0.88 ≈ 122,932.24 (taxable interior ✓).
+    //     ⇒ g = (95,000 + 2,454.84 + 16,000 − (0.12·D + 496))/0.88 ≈ 122,947.48 (taxable interior ✓).
     //   t=2 (2028: single survivor, count65=1, bonus PHASED on the deflated figures, 22% band):
     //     D(g) = 18,150 + 6,000/idx − 0.06(g − 75,000/idx) = 18,150 + 10,500/idx − 0.06g ⇒
-    //     tax = 0.2332·g + K, K = 5,800 − 0.22·(68,550 + 10,500/idx) ⇒ g = (100,000 + 2,529.52 + K)/0.7668
+    //     tax = 0.2332·g + K, K = 5,800 − 0.22·(68,550 + 10,500/idx) ⇒ g = (100,000 + 2,568.70 + K)/0.7668
     //     (bonus ∈ (0, 6,000/idx) ✓; taxable ∈ (50,400, 105,700) ✓).
     //   t=3 (2029: single survivor, POST-SUNSET — D = 16,100 + 2,050 = 18,150 FLAT, 22% band):
     //     tax = 5,800 + 0.22·(g − 18,150 − 50,400) = 0.22·g − 9,281 ⇒
-    //     g = (100,000 + 2,603.94 − 9,281)/0.78 = 119,644.7915 (taxable 101,494.79 ∈
+    //     g = (100,000 + 2,664.66 − 9,281)/0.78 = 119,722.6468 (taxable 101,572.65 ∈
     //     (50,400, 105,700) ✓ — interior, no bonus term to phase).
     //   t=4 (2030: single, post-sunset, tier-1 surcharge now in the bill — Part B + trended Part D):
-    //     g = (100,000 + 4,331.75 − 9,281)/0.78 = 121,859.9402 (taxable 103,709.94 ✓ interior).
-    // TOTALS: medicare = 2,434.80 + 2,436.05 + 2,529.52 + 2,603.94 + 4,331.75 = 14,336.06; premium =
-    // 2 × 16,000 = 32,000; terminal = 2,000,000 − (g₀ + … + g₄) ≈ 1,393,878.81 (before the 2027–28 bonus
-    // was deflated it was 1,394,088.1064 — the two in-window years each draw a little more).
+    //     g = (100,000 + 4,466.97 − 9,281)/0.78 = 122,033.2950 (taxable 103,883.30 ✓ interior).
+    // TOTALS: medicare = 2,434.80 + 2,454.84 + 2,568.70 + 2,664.66 + 4,466.97 = 14,589.97; premium =
+    // 2 × 16,000 = 32,000; terminal = 2,000,000 − (g₀ + … + g₄) ≈ 1,393,605.08 (the bonus deflates in
+    // 2027 and 2028, so those two in-window years each draw a little more than on the flat figure).
     const owner = { birthYear: 1959 }
     const spouse = { birthYear: 1965 }
     const cfg: TaxOverlayConfig = {
@@ -4609,7 +4609,7 @@ describe('taxOverlay — the sunset CROSSES the full solver (externally derived,
     //     (Until 2026-09-25: the pooled one-$12,000 reading, slope 0.06, g = 162,532.699168.)
     //   Post-sunset (t 3–4): D = 35,500 flat; tax = 0.15(g − 35,500 − 98,900) = 0.15g − 20,160;
     //     g = (160,000 − 20,160)/0.85 = 164,517.647059.
-    // The step at t=3 is gOut − gIn(2028) ≈ +1,519.16 — the sunset's price through the SHELTER channel
+    // The step at t=3 is gOut − gIn(2028) ≈ +1,597.81 — the sunset's price through the SHELTER channel
     // (it was +1,984.947891 under the pooled, undeflated rule).
     const cfg: TaxOverlayConfig = { taxEnabled: true, rmdEnabled: false, household: mkHousehold(2026, 1959, 1959) }
     const balancesOut: number[] = []
@@ -4651,7 +4651,7 @@ describe('taxOverlay — the sunset CROSSES the full solver (externally derived,
     // 2029 post-sunset). MFJ both 69 (born 1959 — RMD band 73, none due), {taxable 1M basis 1M
     // (zero gain — the taxable spill is tax-free), pretax 1M}, $200k net, engine-DERIVED ceiling.
     //   2028: fill f with taxable(f) = f − D at the 24,800 edge, D = 35,500 + 2 × 6,000 ÷ idx(2028)
-    //     (the statute-frozen bonus in 2028's real dollars — the frozen-nominal Tier 0) ⇒ f ≈ 71,567.35
+    //     (the statute-frozen bonus in 2028's real dollars — the frozen-nominal Tier 0) ⇒ f ≈ 71,741.86
     //     (MAGI under the deflated 150k start ⇒ full bonus, consistent); tax = 2,480 (the whole 10%
     //     band); gross = 202,480.
     //   2029: f = 24,800 + 35,500 = 60,300; taxable income is the SAME 24,800 ⇒ tax = 2,480 ⇒
@@ -5396,10 +5396,10 @@ describe('taxOverlay — the working-year tax floor (2026-10-20): a clamped year
       //   35,932 + 24 % × 20,400 = 40,828. Increment 7,888.
       // Preferential (ordinary 150,000, gain 80,000): the gain already sits wholly above the $98,900 edge
       //   (117,800..197,800 → all 15 %), and stays at 15 % when the conversion lifts it — 7,480 + 0.
-      // THE 3.8% SURTAX (the surtax build's U3), by Form 8960: line 14 in 2030 is $250,000 ÷ 1.032⁴ ≈ $220,405
+      // THE 3.8% SURTAX (the surtax build's U3), by Form 8960: line 14 in 2030 is $250,000 ÷ 1.0241⁴ ≈ $227,285
       //   (frozen nominal, four Trustees years past the anchor (2027 to 2030)). On the ordinary and preferential readings
       //   line 12 is I = $80,000 and line 13 MAGI $230,000 → $264,000 with the conversion: the excess (about
-      //   $9,595 → $43,595) is the smaller side both times, so line 17 rises by 3.8 % × $34,000 = $1,292 (the
+      //   $2,715 → $36,715) is the smaller side both times, so line 17 rises by 3.8 % × $34,000 = $1,292 (the
       //   line cancels). The excluded reading's MAGI ($150,000 → $184,000) stays under it, and I is no
       //   investment income there: 0. So ordinary 7,888 + 1,292 = 9,180, preferential 7,480 + 1,292 = 8,772,
       //   excluded 7,480 — the ordinary reading still wins.

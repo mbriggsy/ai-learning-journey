@@ -35,9 +35,9 @@
  *    conversion by 2·(24,000 − k·A_under) − 0.20·ΔA ≈ $28.7k.
  *  - THE MARKETPLACE LIMIT BY COVERAGE YEAR (gap 6's U12, re-derived 2026-12-04): year 0 (2026) reads the 2025
  *    guidelines and Rev. Proc. 2025-25 (FPL(2) 21,150, cliff 84,600, k 9.96%); years 1–2 (2027, 2028) read the 2026
- *    guidelines, $21,640 nominal ÷ 2027's price level 1.032 = 20,968.99 (cliff 86,560 ÷ 1.032 ≈ 83,875.97), and
+ *    guidelines, $21,640 nominal ÷ 2027's price level 1.0241 = 21,130.75 (cliff 86,560 ÷ 1.0241 ≈ 84,523.00), and
  *    Rev. Proc. 2026-26 (k 10.22%). The amounts stay chosen from year 0's FPL(2) (3.8 × 21,150 → 80,000; 4.6 ×
- *    21,150 → 97,000); each year's margins are checked in its own frame (2027: 80,000 is 3.815 × FPL, 97,000 is 4.626 ×).
+ *    21,150 → 97,000); each year's margins are checked in its own frame (2027: 80,000 is 3.786 × FPL, 97,000 is 4.590 ×).
  *  - SD 32,200: A = 80,000 / 97,000; tax 33,300 / 29,900; premiums 0.0996 × 80,000 + 0.1022 × 80,000 + 24,000 =
  *    7,968 + 8,176 + 24,000 = 40,144 / 72,000; all-in 73,444 / 101,900 (at the single 2026 table: 39,936 and 73,236).
  *

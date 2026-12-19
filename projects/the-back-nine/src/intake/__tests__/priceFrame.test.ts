@@ -29,16 +29,16 @@ const close = (actual: number, expected: number): void => {
 }
 
 describe('the price frame of a rated line (gap 4’s U4, KTD3 and KTD4)', () => {
-  it('the constants this file reads are the ones AE2’s hand figure assumes: a 2026 anchor, 3.2 % through 2035, 2.4 % after', () => {
-    expect([ANCHOR, TABLE_EDGE, TREND.cpiNearTermAvg, TREND.cpiUltimate]).toEqual([2026, 2035, 0.032, 0.024])
+  it('the constants this file reads are the ones AE2’s hand figure assumes: a 2026 anchor, 2.41 % through 2035, 2.4 % after', () => {
+    expect([ANCHOR, TABLE_EDGE, TREND.cpiNearTermAvg, TREND.cpiUltimate]).toEqual([2026, 2035, 0.0241, 0.024])
   })
 
-  it('AE2: a $10,000 fixed-dollar line on a 2026 plan costs 10,000 ÷ (1.032^9 × 1.024) in calendar 2036 (sim year 10)', () => {
+  it('AE2: a $10,000 fixed-dollar line on a 2026 plan costs 10,000 ÷ (1.0241^9 × 1.024) in calendar 2036 (sim year 10)', () => {
     const typed = 10_000
-    const hand = typed / (Math.pow(1.032, 9) * 1.024)
+    const hand = typed / (Math.pow(1.0241, 9) * 1.024)
     close(typed * ratedLineFactor(0, 2026, 10, 0), hand)
-    // About $7,355, the figure U8's read-back will quote.
-    expect(Math.round(typed * ratedLineFactor(0, 2026, 10, 0))).toBe(7_355)
+    // About $7,882, the figure U8's read-back will quote.
+    expect(Math.round(typed * ratedLineFactor(0, 2026, 10, 0))).toBe(7_882)
   })
 
   it('a line rising 5 % a year: its charge in sim year 10 is 10,000 × 1.05^10 ÷ the deflator of 2036', () => {
@@ -58,7 +58,7 @@ describe('the price frame of a rated line (gap 4’s U4, KTD3 and KTD4)', () => 
     }
     // A fixed-dollar line on it: flat through 2026, then shrinking by the index.
     expect([0, 1, 2].map((t) => ratedLineFactor(0, 2024, t, 0))).toEqual([1, 1, 1])
-    close(ratedLineFactor(0, 2024, 3, 0), 1 / 1.032)
+    close(ratedLineFactor(0, 2024, 3, 0), 1 / 1.0241)
   })
 
   it('a plan built in 2028 charges a fixed-dollar line its typed amount in year 0, and deflates from the build year after (the rebase)', () => {

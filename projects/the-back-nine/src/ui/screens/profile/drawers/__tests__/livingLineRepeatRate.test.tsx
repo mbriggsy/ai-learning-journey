@@ -122,14 +122,14 @@ describe('how a line’s cost changes', () => {
     expect(within(row).getByLabelText(copy.budgetRateLabel)).toHaveValue('4.5')
   })
 
-  it('the read-back for a $10,000 line that stays the same dollar amount on a 2026 plan names 2036 and about $7,355, slower than prices (AE2), tied to the choice', () => {
+  it('the read-back for a $10,000 line that stays the same dollar amount on a 2026 plan names 2036 and about $7,882, slower than prices (AE2), tied to the choice', () => {
     expect(RETIRED.startCalendarYear, '[test setup] built 2026').toBe(2026)
-    expect(Math.round(10_000 / PRICES_2026_TO_2036), '[test setup] the hand-worked figure').toBe(7_355)
+    expect(Math.round(10_000 / PRICES_2026_TO_2036), '[test setup] the hand-worked figure').toBe(7_882)
     const { row } = openLiving(profileStore(RETIRED).model)
     type(within(row).getByLabelText(copy.budgetAmountLabel), '10,000')
     expect(row.querySelector('[data-budget-rate-readback]'), 'with prices: no read-back').toBeNull()
     pick(row, copy.budgetChangeSame)
-    const words = slots.budgetRateReadBack('slower', 2036, '7,355', false)
+    const words = slots.budgetRateReadBack('slower', 2036, '7,882', false)
     expect(row.querySelector('[data-budget-rate-readback]')).toHaveTextContent(words)
     expect(within(row).getByRole('group', { name: copy.budgetChangeLegend })).toHaveAccessibleDescription(words)
   })

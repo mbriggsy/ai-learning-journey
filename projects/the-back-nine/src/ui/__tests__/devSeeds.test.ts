@@ -2255,9 +2255,9 @@ describe('the arrived aged plant (the first live route to the hero\'s dateInYear
 //   (age 61 in year 4 ⇒ no §63(f) addition, no senior bonus); no SS (both claim at 62 = year 5); no
 //   RMD (born 1969); no ACA (a clamped working year carries no priced premium); no state; no taxable
 //   bucket (the draw realizes no gain).
-//   Year 4 OPENS at pre-tax 700,000 + 4 × (8,000 deferral + 4,000 match) = 748,000, Roth 299,000 (the
-//   contributions credit end-of-year). The 34,000 conversion leaves 714,000 / 333,000, so the
-//   proportional draw g is s = 714,000 / 1,047,000 = 238/349 pre-tax (ordinary income) and the rest
+//   Year 4 OPENS at pre-tax 704,000 + 4 × (8,000 deferral + 4,000 match) = 752,000, Roth 299,000 (the
+//   contributions credit end-of-year). The 34,000 conversion leaves 718,000 / 333,000, so the
+//   proportional draw g is s = 718,000 / 1,051,000 = 718/1051 pre-tax (ordinary income) and the rest
 //   Roth (tax-free).
 //   B = (75,000 − 8,000) + (35,000 − 0) = 102,000 (the match is not Alex's pay) → taxable 69,800 →
 //   T = 10 % × 24,800 + 12 % × 45,000 = 2,480 + 5,400 = 7,880.
@@ -2273,15 +2273,15 @@ describe('the arrived aged plant (the first live route to the hero\'s dateInYear
 //   Every s·g lands inside the 22 % bracket (113,800 + s·g ≪ 211,400), so the closed form holds.
 //   I = 0 ⇒ only the excluded reading: g = 4,380 / (1 − 0.22·s). B = I = 0 ⇒ today's wage-blind
 //   figure: 34,000 + s·g − 32,200 = 1,800 + s·g, all at 10 % ⇒ g = 180 / (1 − 0.10·s).
-//   Terminal: 999,000 + 5 × 12,000 of contributions − g = 1,059,000 − g (the conversion moves dollars
+//   Terminal: 1,003,000 + 5 × 12,000 of contributions − g = 1,063,000 − g (the conversion moves dollars
 //   between buckets; nothing else leaves).
 // ===========================================================================
 describe('the working-year tax floor — `dip`’s year-4 conversion priced on top of its pay (U3 integration, hand-derived)', () => {
-  const S = 714_000 / 1_047_000 // = 238/349, the year-4 draw's pre-tax share
-  const G_I_ON = 5_880 / (1 - 0.22 * S) // ≈ 6,917.8803 — the preferential reading
-  const G_I_OFF = 4_380 / (1 - 0.22 * S) // ≈ 5,153.1149 — the excluded reading alone (the plan's figure)
-  const G_WAGE_BLIND = 180 / (1 - 0.1 * S) // ≈ 193.1734 — today's figure (the plan's floor-absent arm)
-  const END = 999_000 + 5 * 12_000 // 1,059,000
+  const S = 718_000 / 1_051_000 // = 718/1051, the year-4 draw's pre-tax share
+  const G_I_ON = 5_880 / (1 - 0.22 * S) // ≈ 6,920.0484 — the preferential reading
+  const G_I_OFF = 4_380 / (1 - 0.22 * S) // ≈ 5,154.7299 — the excluded reading alone (the plan's figure)
+  const G_WAGE_BLIND = 180 / (1 - 0.1 * S) // ≈ 193.1985 — today's figure (the plan's floor-absent arm)
+  const END = 1_003_000 + 5 * 12_000 // 1,063,000
 
   const zeroMarket = (p: SimulationParams): SimulationParams => ({
     ...p,
@@ -2320,7 +2320,7 @@ describe('the working-year tax floor — `dip`’s year-4 conversion priced on t
     expect(o.filing).toBe('mfj')
     expect(o.startCalendarYear, 'year 4 is calendar 2030').toBe(2026)
     expect(o.retirementState, 'no state priced').toBeUndefined()
-    expect(o.buckets).toEqual({ taxable: 0, pretax: 700_000, roth: 299_000 })
+    expect(o.buckets).toEqual({ taxable: 0, pretax: 704_000, roth: 299_000 })
     expect(o.conversions?.slice(0, 5), 'the absolute-year conversion: year 4 only inside the horizon').toEqual([
       0, 0, 0, 0, 34_000,
     ])
@@ -2344,24 +2344,24 @@ describe('the working-year tax floor — `dip`’s year-4 conversion priced on t
     expect(p.budget, 'a budget ⇒ the essentials-floor pass runs (the floor-track arm below)').toBeDefined()
   })
 
-  it('I = 10,000 (the built input): the PREFERENTIAL reading prices year 4 — lifetime tax = 5,880 / (1 − 0.22·s), terminal = 1,059,000 − g, buckets split by s', () => {
+  it('I = 10,000 (the built input): the PREFERENTIAL reading prices year 4 — lifetime tax = 5,880 / (1 − 0.22·s), terminal = 1,063,000 − g, buckets split by s', () => {
     const d = run(candidate(builtInput()))
     const tax = d.taxAware!.lifetimeTaxPaidReal[0]!
     // Lifetime = year 4's tax alone: years 0–3 carry no portfolio income, so their charge is exactly 0.
     expect(tax).toBeCloseTo(G_I_ON, 6)
     expect(d.terminalValuesReal[0]).toBeCloseTo(END - G_I_ON, 6)
-    // Per bucket: pre-tax 714,000 − s·g + the year-4 12,000 credit; Roth 333,000 − (1 − s)·g; no taxable.
-    expect(d.taxAware!.terminalPretaxReal[0]).toBeCloseTo(714_000 + 12_000 - S * G_I_ON, 6)
+    // Per bucket: pre-tax 718,000 − s·g + the year-4 12,000 credit; Roth 333,000 − (1 − s)·g; no taxable.
+    expect(d.taxAware!.terminalPretaxReal[0]).toBeCloseTo(718_000 + 12_000 - S * G_I_ON, 6)
     expect(d.taxAware!.terminalRothReal[0]).toBeCloseTo(333_000 - (1 - S) * G_I_ON, 6)
     expect(d.taxAware!.terminalTaxableReal[0]).toBe(0)
   })
 
-  it('I = 0 (the built input with the investment vector stripped): the excluded reading alone — 4,380 / (1 − 0.22·s) = 5,153.1149…; I-on and I-off differ', () => {
+  it('I = 0 (the built input with the investment vector stripped): the excluded reading alone — 4,380 / (1 − 0.22·s) = 5,154.7299…; I-on and I-off differ', () => {
     const { workingYearInvestmentByPerson: _stripped, ...withoutI } = builtInput()
     const off = run(candidate(withoutI))
     const offTax = off.taxAware!.lifetimeTaxPaidReal[0]!
     expect(offTax).toBeCloseTo(G_I_OFF, 6)
-    expect(offTax, 'the plan’s figure').toBeCloseTo(5_153.1149, 4)
+    expect(offTax, 'the plan’s figure').toBeCloseTo(5_154.7299, 4)
     expect(off.terminalValuesReal[0]).toBeCloseTo(END - G_I_OFF, 6)
     const onTax = run(candidate(builtInput())).taxAware!.lifetimeTaxPaidReal[0]!
     expect(onTax, 'I is live: the 10,000 moves the year-4 tax').not.toBe(offTax)
@@ -2369,7 +2369,7 @@ describe('the working-year tax floor — `dip`’s year-4 conversion priced on t
     expect(onTax - offTax).toBeCloseTo(1_500 / (1 - 0.22 * S), 6)
   })
 
-  it('a ZERO-VALUED stream (no pay, no investment ⇒ B = I = 0) passes R8 and prices exactly the wage-blind figure — 180 / (1 − 0.10·s) = 193.1734…', () => {
+  it('a ZERO-VALUED stream (no pay, no investment ⇒ B = I = 0) passes R8 and prices exactly the wage-blind figure — 180 / (1 − 0.10·s) = 193.1985…', () => {
     const p = candidate(builtInput())
     const zeroValued: SimulationParams = {
       ...p,
@@ -2380,23 +2380,23 @@ describe('the working-year tax floor — `dip`’s year-4 conversion priced on t
     const d = run(zeroValued) // resolves ⇒ the present-but-zero entries pass the R8 cross-check
     const tax = d.taxAware!.lifetimeTaxPaidReal[0]!
     expect(tax).toBeCloseTo(G_WAGE_BLIND, 6)
-    expect(tax, 'the plan’s floor-absent figure').toBeCloseTo(193.1734, 4)
+    expect(tax, 'the plan’s floor-absent figure').toBeCloseTo(193.1985, 4)
     expect(d.terminalValuesReal[0]).toBeCloseTo(END - G_WAGE_BLIND, 6)
   })
 
   it('the ESSENTIALS-FLOOR pass inherits the same outside income: its year-4 end balance equals the full pass’s terminal exactly', () => {
     // `simulate` surfaces no floor-pass TAX (taxAware is full-track only), but the floor pass's BALANCES
     // are observable through the floor-track band fan. Every year here is clamped, so the floor pass's
-    // net is 0 too and its year-4 end balance is 1,059,000 − (its own year-4 tax): equal by Object.is to
+    // net is 0 too and its year-4 end balance is 1,063,000 − (its own year-4 tax): equal by Object.is to
     // the full pass's terminal ⇒ both passes priced year 4 identically. A floor pass that lost the
     // stream would throw the R8 cross-check (the mask rides with it); one that lost both would price
-    // the wage-blind 193.17 and end ~6,725 higher.
+    // the wage-blind 193.20 and end ~6,727 higher.
     const d = run(candidate(builtInput()))
     expect(d.floor, 'the floor pass ran').toBeDefined()
     const fan = d.bandFan!.byYear
     expect(fan.map((y) => y.yearsFromNow)).toEqual([0, 1, 2, 3, 4, 5])
     for (let k = 1; k <= 4; k++) {
-      expect(fan[k]!.p50, `end of year ${k - 1}: the contributions alone — no tax, no draw`).toBeCloseTo(999_000 + 12_000 * k, 6)
+      expect(fan[k]!.p50, `end of year ${k - 1}: the contributions alone — no tax, no draw`).toBeCloseTo(1_003_000 + 12_000 * k, 6)
     }
     expect(Object.is(fan[5]!.p50, d.terminalValuesReal[0]), 'floor pass year-4 end ≡ full pass terminal').toBe(true)
     expect(fan[5]!.p50).toBeCloseTo(END - G_I_ON, 6)
@@ -2584,12 +2584,12 @@ describe('the pay check’s W on the seeds (U8, U10, U13)', () => {
     const ledger = workingYearLedgerForRun(drift)
     if (ledger === 'unknown') throw new Error('the drift household draws a picture')
     expect(ledger.laterYears.map((y) => y.calendarYear), 'the picture lists only the event years').toEqual([2031, 2033, 2035])
-    // 2035 re-pinned 67,650 → 67,046 (2026-11-29, the surtax build's U3): the research probe's P_W column predates the
+    // 2035 is 67,558, not the probe's 67,650 (the surtax build's U3; prices at 2.41% since 2026-12-19): its P_W column predates the
     // 3.8% surtax and no longer holds for 2035. In Alex's claim year the ordinary reading's MAGI is $130,000 of pay +
-    // I $30,000 + 0.85 × $52,000 of benefits = $204,200, over Form 8960's line 14 of $250,000 ÷ 1.032⁹ ≈ $188,288; line 16
-    // is min($30,000, $15,912), so the check's tax line rises by 3.8% × ($204,200 − $250,000 ÷ 1.032⁹) = $604.65 (raw
-    // cash 67,650.86 → 67,046.20). 2033 and 2034 ($180,400) stay under their lines, so the other nine are unchanged.
-    expect(ledger.workingYears.map((w) => w.bottomLine)).toEqual([26_985, 26_693, 26_410, 26_136, 25_869, 25_974, 25_722, 45_353, 45_117, 67_046])
+    // I $30,000 + 0.85 × $52,000 of benefits = $204,200, over Form 8960's line 14 of $250,000 ÷ 1.0241⁹ ≈ $201,771; line 16
+    // is min($30,000, $2,429), so the check's tax line rises by 3.8% × ($204,200 − $250,000 ÷ 1.0241⁹) = $92.30 (raw
+    // cash 67,650.86 → 67,558.56). 2033 and 2034 ($180,400) stay under their lines, so the other nine are unchanged.
+    expect(ledger.workingYears.map((w) => w.bottomLine)).toEqual([26_985, 26_693, 26_410, 26_136, 25_869, 25_974, 25_722, 45_353, 45_117, 67_558])
   })
 
   // Build 2's KTD4 arm (U4): inside the run, year 0's Left over is the money picture's own printed bottom line, on

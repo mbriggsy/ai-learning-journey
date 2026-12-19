@@ -49,12 +49,12 @@ const withoutLoans = (d: ScenarioDraft): ScenarioDraft => {
 }
 
 describe('the seed and the constants are the ones the hand figures assume', () => {
-  it('the car loan read in January 2026: $30,000 at 6%, $579.98 a month, both people’s; prices 3.2 % through 2035', () => {
+  it('the car loan read in January 2026: $30,000 at 6%, $579.98 a month, both people’s; prices 2.41 % through 2035', () => {
     expect(SEED_BUILD_YEAR).toBe(2026)
     expect([LOAN_SEED.startCalendarYear, CAR.balance, CAR.interestRate, CAR.monthlyPayment, CAR.balanceYear, CAR.balanceMonth, CAR.owner, CAR.name]).toEqual([
       2026, 30_000, 0.06, 579.98, 2026, 1, 'both', 'Car loan',
     ])
-    expect([TREND.anchorYear, TABLE_EDGE, TREND.cpiNearTermAvg]).toEqual([2026, 2035, 0.032])
+    expect([TREND.anchorYear, TABLE_EDGE, TREND.cpiNearTermAvg]).toEqual([2026, 2035, 0.0241])
     // The closed form: 30,000 × 1.005^60 − 579.98 × (1.005^60 − 1) / 0.005 ≈ $0.2823 left after the 60th payment, under 1%
     // of the payment, so the 60th pays it (KTD7) and December 2030 is the last payment.
     const left = 30_000 * Math.pow(1.005, 60) - 579.98 * ((Math.pow(1.005, 60) - 1) / 0.005)

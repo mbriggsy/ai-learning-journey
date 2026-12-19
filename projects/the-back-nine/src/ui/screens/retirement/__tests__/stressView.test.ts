@@ -905,7 +905,7 @@ describe('sizeBase — what each size is a share of, in the plan’s own figures
     expect(sizeBase('out-of-pocket', 50, health)).toBe('Your figure of $4,000 a year becomes $6,000, so your yearly spending rises by $2,000.')
     expect(sizeBase('lower-returns', 1, health)).toBe('Your plan has stocks averaging about 5% a year after inflation, and bonds about 1%. Here stocks average about 4% and bonds about 0%.')
     expect(sizeBase('higher-inflation', 1, health)).toBe(
-      'Your plan has prices rising about 3% a year. Here they rise about 4%. After inflation, that leaves stocks averaging about 4% a year, down from about 5%, and bonds about 0%, down from about 1%. Anything fixed in dollars, like a pension with no yearly raise, loses value faster too.',
+      'Here prices rise 1 percentage point a year faster than in your plan. After inflation, that leaves stocks averaging about 4% a year, down from about 5%, and bonds about 0%, down from about 1%. Anything fixed in dollars, like a pension with no yearly raise, loses value faster too.',
     )
     // A longer life names no figure of the plan's (its ages are the Tier 3 entry's).
     expect(sizeBase('longer-life', 5, health)).toBeNull()
@@ -942,7 +942,7 @@ describe('sizeBase — what each size is a share of, in the plan’s own figures
             const tenth = (x: number): string => slots.stressMeanAbout(String(Math.abs(Math.round(x * 1000)) / 10), Math.round(x * 1000) < 0)
             expect(line, `${id} ${size}`).toContain(`stocks ${id === 'lower-returns' ? 'average' : 'averaging'} ${tenth(ran.market.stock.mean)}`)
             expect(line, `${id} ${size}`).toContain(`bonds ${tenth(ran.market.bond.mean)}`)
-            if (id === 'higher-inflation') expect(line).toContain(`Here they rise about ${Math.round((params.market.inflation.mean + ran.inflationShift!) * 1000) / 10}%`)
+            if (id === 'higher-inflation') expect(line).toContain(`Here prices rise ${Math.round(ran.inflationShift! * 1000) / 10} percentage point`)
           }
         }
       }

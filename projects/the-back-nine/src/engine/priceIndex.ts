@@ -93,8 +93,8 @@ export function priceShiftPoints(priceShift: PriceShift): number {
 const memo = new Map<PriceShift, Map<number, number>>()
 
 /** One calendar year's CPI rate on the Trustees path: the near-term average for every year through
- *  the printed table's edge — the anchor year's OWN rate included (the averaged window, Table II.D1,
- *  opens at the anchor year) — the ultimate rate beyond it, plus the run's shift in every year after the one it starts
+ *  the printed table's edge — the anchor year's OWN step included, which no run reads (the Social Security Trustees' index the average
+ *  comes from starts at the anchor year) — the ultimate rate beyond it, plus the run's shift in every year after the one it starts
  *  after (the module header). The one rate both reads compound. */
 function cpiRateFor(calendarYear: number, priceShift: PriceShift): number {
   const trend = medicareCostTrend.value

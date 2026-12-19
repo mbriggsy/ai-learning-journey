@@ -276,7 +276,7 @@ describe('healthcareVintageStamp — the healthcare clock producer (the trend un
         irmaaTopTierFrozenThrough: 2027,
         partBStandardMonthly: 202.9,
         medicareExtrasTypicalVintage: 'extras-2026b',
-        partBTrendVintage: 'medicare-trend-2026a',
+        partBTrendVintage: 'medicare-trend-2026b',
       },
       // Pinned 2026-09-27 (the baseline, at ENGINE_PRICING_VERSION 10). Re-pinned 2026-12-04 (gap 6's U12): the 2026
       // poverty guidelines and Rev. Proc. 2026-26's table joined the table, and `fplGuidelineYear` moved 2025 → 2026.
@@ -286,7 +286,8 @@ describe('healthcareVintageStamp — the healthcare clock producer (the trend un
       // Re-pinned alone 2026-12-08 (b9-35, the copay clause's D7 gate): `costSharingReductionCeiling` joined the table, a
       // figure no run prices (`NOT_RUN_CONSUMED`; the tray's Roth notes read it), so no saved answer goes stale and no
       // stamp field moves.
-      contentDigest: 1_053_650_442,
+      // Re-pinned 2026-12-19 with its stamp (`medicare-trend-2026b`): the near-term price rate went from 3.2% to 2.41% a year.
+      contentDigest: 4_013_613_695,
     })
   })
 })

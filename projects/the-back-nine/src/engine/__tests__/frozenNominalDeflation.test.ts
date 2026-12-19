@@ -93,8 +93,8 @@ describe('stateIncomeTax — the NC standard deduction falls in real terms, year
     const y = ANCHOR + 20
     const flat = stateRateForYear('NC', y) * (60_000 - SD_MFJ) // the rosy pre-fix answer
     const expected = handNc(60_000, 'mfj', y)
-    // Non-vacuous: at the sourced rates the real deduction is ~$15k by year 20, so the fix moves
-    // this fixture by hundreds of dollars a year (the register's "~$320/yr in year 20").
+    // Non-vacuous: at the sourced rates the real deduction is ~$15.9k by year 20, so the fix moves
+    // this fixture by hundreds of dollars a year (~$288 in year 20: 2.99 % of 25,500 − 15,855).
     expect(expected - flat).toBeGreaterThan(250)
     expect(stateIncomeTax(mk({ pretaxDistribution: 60_000, calendarYear: y }))).toBeCloseTo(expected, 6)
     expect(stateIncomeTax(mk({ pretaxDistribution: 40_000, filing: 'single', calendarYear: y, priceShift: 0 }))).toBeCloseTo(
@@ -164,17 +164,17 @@ describe('the OBBBA senior bonus — its dollar figures fall in real terms insid
     expect(deductionStack('mfj', 2, 100_000, ANCHOR, 0)).toBe(indexedParts('mfj', 2) + 2 * SB.perPerson65Plus)
   })
 
-  it('in 2028 a both-65+ couple under the phase-out gets the DEFLATED $12,000 — ~$730 less deduction than the flat figure (the register’s figure)', () => {
+  it('in 2028 a both-65+ couple under the phase-out gets the DEFLATED $12,000 — ~$558 less deduction than the flat figure (12,000 − 12,000 ÷ 1.0241²)', () => {
     const flat = 2 * SB.perPerson65Plus
     const expected = handBonus('mfj', 2, 100_000, 2028)
-    expect(flat - expected).toBeGreaterThan(700) // non-vacuous
-    expect(flat - expected).toBeLessThan(800)
+    expect(flat - expected).toBeGreaterThan(550) // non-vacuous
+    expect(flat - expected).toBeLessThan(565)
     expect(bonusIn('mfj', 2, 100_000, 2028)).toBeCloseTo(expected, 6)
   })
 
   it('inside the phase-out band the START deflates too — 2027, MFJ at $200k MAGI: the hand rule on both deflated figures', () => {
     const expected = handBonus('mfj', 2, 200_000, 2027)
-    // Deflating only the amount (not the start) would land ~$550 away — the start is its own figure.
+    // Deflating only the amount (not the start) would land ~$424 away — the start is its own figure.
     const amountOnly =
       2 * (SB.perPerson65Plus / oracleIndex(2027) - SB.phaseOutRatePerDollar * (200_000 - SB.phaseOutStart.mfj))
     expect(Math.abs(expected - amountOnly)).toBeGreaterThan(50)

@@ -49,6 +49,9 @@ import {
  */
 
 const S = DEV_SEEDS as unknown as Record<string, ScenarioDraft>
+/** `budgetguardrails` with $5,000 more in its IRA ($765,000): the smallest step (by $500) that keeps its typed-share run-outs
+ *  in the years the tests below need (2043 and 2042 at 8%, 2049 at 6%) now that prices rise 2.41% a year, not 3.2%. */
+const BG_765 = { ...S.budgetguardrails!, enteredAccounts: S.budgetguardrails!.enteredAccounts.map((a, i) => (i === 0 ? { ...a, valueToday: 765_000 } : a)) } as ScenarioDraft
 
 /** A date answer at a planted band offset (the seeds' rule-date offsets, `rows.ts`' 7 and 0). */
 function dated(draft: ScenarioDraft, offset: number): ModelAnswer {
@@ -427,21 +430,22 @@ describe('fired is a RULE_FIRED bit on a present row, never events === 0', () =>
     expect(earlier.spendNotes).toContain(`The rule raised spending after ${y0}. Each raise shows in the next year’s spending.`)
   })
 
-  it('the same on the engine’s own rows (borderline with Guardrails at a typed 12% start, rough): the cut and the skip of 2037 agree that the next year shows what it paid', () => {
+  it('the same on the engine’s own rows (borderline with Guardrails at a typed 12.1% start, rough): the cut and the skip of 2037 agree that the next year shows what it paid', () => {
+    // 12.1%, the smallest tenth of a point that runs out in 2038 on the 2.41% price path (12% runs to 2039).
     // One spending figure and no budget, so the rule needs a figure that has to hold: 60% of it.
-    const draft = { ...S.borderline!, holdFigureReal: 0.6 * S.borderline!.annualSpendingReal!, spendingStyle: { ...GUARDRAILS, startingRate: 0.12 } } as ScenarioDraft
-    const l = laneFor(headlineAnswer(draft), 'borderline at 12%')
+    const draft = { ...S.borderline!, holdFigureReal: 0.6 * S.borderline!.annualSpendingReal!, spendingStyle: { ...GUARDRAILS, startingRate: 0.121 } } as ScenarioDraft
+    const l = laneFor(headlineAnswer(draft), 'borderline at 12.1%')
     const r = readyOf(l.rows)
     expect([START + r.rough!.at(-1)!.t, r.rough!.at(-1)!.ranOut], '[test setup] out in 2038').toEqual([2038, true])
     const v = guard(inputOf(l.settings, r, 'rough'))
     const at2037 = (marks: GuardrailsChartView['check']['marks'], id: string) => marks.find((m) => m.id === id)!.points.find((p) => p.year === 2037)?.point
     const cut = 'Year 2037: a cut; the money ran out the next year, which shows what it paid.'
     expect([at2037(v.check.marks, 'cut'), at2037(v.spend.marks, 'cut'), at2037(v.spend.marks, 'skip')]).toEqual([cut, cut, 'Year 2037: the raise for inflation skipped; the money ran out the next year, which shows what it paid.'])
-    expect(v.spendNotes).toContain('The rule cut spending after each year from 2035 to 2037. Each cut takes up to 10%, its cut size, off the next year’s living spending. After 2037 the money ran out the next year, which shows what it paid.')
+    expect(v.spendNotes).toContain('The rule cut spending after each year from 2034 to 2037. Each cut takes up to 10%, its cut size, off the next year’s living spending. After 2037 the money ran out the next year, which shows what it paid.')
   })
 
-  it('the same on the panel’s own state, the engine’s rows (budgetguardrails at a typed 8% start): 2026 rose with its raise, 2037 fell with its cut, the money ran out in 2042, and three years stood still', () => {
-    const typed = { ...S.budgetguardrails!, spendingStyle: { ...GUARDRAILS, startingRate: 0.08 } } as ScenarioDraft
+  it('the same on the panel’s own state, the engine’s rows (budgetguardrails with $765,000 in its IRA, at a typed 8% start): 2026 rose with its raise, 2037 fell with its cut, the money ran out in 2042, and three years stood still', () => {
+    const typed = { ...BG_765, spendingStyle: { ...GUARDRAILS, startingRate: 0.08 } } as ScenarioDraft
     const l = laneFor(headlineAnswer(typed), 'budgetguardrails at 8%')
     const v = guard(inputOf(l.settings, readyOf(l.rows), 'rough'))
     expect(v.spendNotes).toContain(
@@ -827,12 +831,12 @@ describe('U10’s fix round, section B, on the seeds’ own rule rows', () => {
   it('budgetguardrails’ rough future: the rule’s own run lasts, and as entered the plan ran out by 2044 (measured ruling 3)', () => {
     const v = g('budgetguardrails', 'rough')
     expect(v.metrics).toEqual([
-      // The key figure's council (2026-12-16): the plan as entered's figure is what it PAID, $1,142,447 (in full through
-      // 2043, part of 2044, then what its other income left), never the $1,373,700 it asked for.
-      'In this future, with Guardrails, living spending adds up to about $1,117,000 from 2026 to 2049. With the spending you entered, living spending adds up to about $1,142,000 over the same years. The money runs out in 2044. After that, living spending comes from your other income once tax, health costs and any loan payments are paid: about $12,000 in 2049, where your plan has $51,500 for one of you.',
+      // The key figure's council (2026-12-16): the plan as entered's figure is what it PAID, $1,136,148 (in full through
+      // 2043, part of 2044, then what its other income left), never the $1,373,700 it asked for (re-measured 2026-12-19 on the 2.41% price path).
+      'In this future, with Guardrails, living spending adds up to about $1,125,000 from 2026 to 2049. With the spending you entered, living spending adds up to about $1,136,000 over the same years. The money runs out in 2044. After that, living spending comes from your other income once tax, health costs and any loan payments are paid: about $11,000 in 2049, where your plan has $51,500 for one of you.',
       expect.stringMatching(/^It cut spending in /),
-      // The rough relief line carries the rule's own end balance (U10's second read, B-O1): the last row's $120,841.
-      'With Guardrails, no year runs out of money in the rough market: about $120,000 of savings is left at the end of 2049, in today’s dollars.',
+      // The rough relief line carries the rule's own end balance (U10's second read, B-O1): the last row's $97,932.
+      'With Guardrails, no year runs out of money in the rough market: about $98,000 of savings is left at the end of 2049, in today’s dollars.',
       'With the spending you entered, this future would have used up your savings by 2044.',
       'Probability shows whether your plan lasts.',
     ])
@@ -849,7 +853,7 @@ describe('U10’s fix round, section B, on the seeds’ own rule rows', () => {
 
   it('budgetguardrails: the years at the essentials print their dollars (Probability’s $41,600 for the two of you, $38,000 for one), and the first death’s step in the spending as entered is said', () => {
     const rough = g('budgetguardrails', 'rough')
-    expect(rough.spendNotes).toContain('Each year from 2038 to 2049 spending stood at your essentials: $38,000 to $41,600 a year, depending on the year. Health premiums and income tax are paid on top of that.')
+    expect(rough.spendNotes).toContain('Each year from 2037 to 2049 spending stood at your essentials: $38,000 to $41,600 a year, depending on the year. Health premiums and income tax are paid on top of that.')
     // Its dollars (U10's second read, B-W5): the step row's own living spending as entered.
     for (const v of [rough, g('budgetguardrails', 'steady')]) expect(v.spendNotes).toContain('In 2043 one of you is on your own, so the spending as entered steps down to $51,500 that year, your plan’s figure for one person.')
   })
@@ -857,7 +861,7 @@ describe('U10’s fix round, section B, on the seeds’ own rule rows', () => {
   it('datencguardrails’ rough future: each held cut names the cause its row records (income paid both years), with the taxes-and-premiums line', () => {
     const v = g('datencguardrails', 'rough')
     expect(v.checkNotes).toContain(
-      'Each year from 2036 to 2039 a cut was due and moved no spending: your income already paid that year’s and the next year’s spending with Guardrails, so B9’s rule held the cut back. Your savings still paid that year’s taxes and health premiums.',
+      'Each year from 2035 to 2039 a cut was due and moved no spending: your income already paid that year’s and the next year’s spending with Guardrails, so B9’s rule held the cut back. Your savings still paid that year’s taxes and health premiums.',
     )
     expect(v.checkNotes.some((n) => /^(In|Each year).* a cut was due and moved no spending\.$/.test(n)), 'no held cut left without its cause').toBe(false)
   })
@@ -870,12 +874,12 @@ describe('U10’s fix round, section B, on the seeds’ own rule rows', () => {
     expect(g('budgetguardrails', 'steady', true).lead).not.toContain('your date with spending as entered')
   })
 
-  it('floorceiling: the lead line says what moves spending; the rough future’s as-entered run-out (2051, section E’s record) is said', () => {
+  it('floorceiling: the lead line says what moves spending; the rough future’s as-entered run-out (2050) is said', () => {
     const l = lane('floorceiling')
     const rough = floorCeilingChart(inputOf(l.settings, readyOf(l.rows), 'rough'))!
     expect(rough.lead).toBe(`${slots.rdRuleRoughLead('Floor and Ceiling')} ${copy.rdFloorCeilingLead}`)
-    expect(rough.metrics).toContain('With Floor and Ceiling, no year runs out of money in the rough market: about $420,000 of savings is left at the end of 2052, in today’s dollars.')
-    expect(rough.metrics).toContain('With the spending you entered, this future would have used up your savings by 2051.')
+    expect(rough.metrics).toContain('With Floor and Ceiling, no year runs out of money in the rough market: about $410,000 of savings is left at the end of 2052, in today’s dollars.')
+    expect(rough.metrics).toContain('With the spending you entered, this future would have used up your savings by 2050.')
     expect(rough.metrics.at(-1)).toBe(slots.rdRuleOddsPointer(copy.probabilityRuleSelfPlan))
   })
 
@@ -949,10 +953,17 @@ describe('U10’s fix round 2, section B', () => {
   })
 
   it('B-W6, B-W7: the cut sentence gives the cut’s size; the skip sentence what sets a skip off', () => {
-    const v = guard(chart(lane('budgetguardrails'), 'rough'))
-    expect(v.spendNotes).toContain('The rule cut spending after 2034 and 2035. Each cut takes up to 10%, its cut size, off the next year’s living spending.')
+    const shipped = guard(chart(lane('budgetguardrails'), 'rough'))
+    expect(shipped.spendNotes).toContain('The rule cut spending after each year from 2034 to 2036. Each cut takes up to 10%, its cut size, off the next year’s living spending.')
+    // Its third cut reaches the essentials, so 2037's skip has nothing left to take (a note of its own) and is not named here.
+    expect(shipped.spendNotes).toContain(
+      'It skipped the raise for inflation after 2026, 2029, 2033 and 2034, years your investments earned nothing or lost money. After 2026, 2029 and 2033 the next year’s spending stays the same in dollars, a little less in today’s dollars. After 2034 the rule also cut spending, so the next year’s spending fell in dollars instead of staying the same.',
+    )
+    // A skip stopped part way: the same household with its cut size typed at 12%, where two cuts leave 2037 just above them.
+    const v = guard(chart(laneFor(headlineAnswer({ ...S.budgetguardrails!, spendingStyle: { ...GUARDRAILS, cutSize: 0.12 } } as ScenarioDraft), 'budgetguardrails, 12% cuts'), 'rough'))
+    expect(v.spendNotes).toContain('The rule cut spending after 2034 and 2035. Each cut takes up to 12%, its cut size, off the next year’s living spending.')
     expect(v.spendNotes).toContain(
-      // 2034's skip came with a cut; 2037's stopped at the essentials ($42,561 then $41,600 in today's dollars, $370 more in
+      // 2034's skip came with a cut; 2037's stopped at the essentials ($41,961 then $41,600 in today's dollars, $637 more in
       // the next year's own), so only the other three stood still.
       'It skipped the raise for inflation after 2026, 2029, 2033, 2034 and 2037, years your investments earned nothing or lost money. After 2026, 2029 and 2033 the next year’s spending stays the same in dollars, a little less in today’s dollars. After 2034 the rule also cut spending, so the next year’s spending fell in dollars instead of staying the same. After 2037 only part of that raise was skipped, so the next year’s spending rose a little in dollars.',
     )
@@ -989,12 +1000,12 @@ describe('U10’s fix round 2, section B', () => {
       const k = 9
       const rough = startTotal(rows.rough!.find((r) => r.t === k)!)
       const steady = startTotal(rows.steady.find((r) => r.t === k)!)
-      // m1's measurement: $753,223 against $1,366,225.
-      expect(Math.round(rough)).toBe(753_223)
-      expect(Math.round(steady)).toBe(1_366_225)
+      // m1's measurement, re-measured 2026-12-19: $756,747 against $1,372,500.
+      expect(Math.round(rough)).toBe(756_747)
+      expect(Math.round(steady)).toBe(1_372_500)
       const counts = v.metrics.findIndex((m) => m.startsWith('It cut spending in '))
       expect(v.metrics.slice(counts + 1, counts + 4)).toEqual([
-        'In 2035, the year work stops, savings are about $750,000 in this future and about $1,370,000 in the steady future.',
+        'In 2035, the year work stops, savings are about $760,000 in this future and about $1,370,000 in the steady future.',
         'Guardrails starts its check from those savings, at the share of them your plan draws in 2035, so the markets of your working years are not in its bars.',
         slots.rdRuleStressStopgap(copy.spendStyleGuardrails),
       ])
@@ -1052,9 +1063,9 @@ describe('U10’s fix round 3, section B3', () => {
     holdsStocks: l.holdsStocks,
   })
   /** The walk's typed-share save (states 80 to 85; the small read's rule-chart state 03): `budgetguardrails` at a typed 5%,
-   *  the skip off. */
+   *  the skip off, on {@link BG_765}: at $760,000 the 2.41% price path runs it out in the plan's last year. */
   const typedSkipOff = (): ReturnType<typeof ruleLaneOf> => {
-    const base = S.budgetguardrails!
+    const base = BG_765
     const draft: ScenarioDraft = { ...base, spendingStyle: { ...(base.spendingStyle as GuardrailsSettings), startingRate: 0.05, skipInflationAfterLoss: false } }
     return laneFor(headlineAnswer(draft), 'budgetguardrails typed 5% skip off')
   }
@@ -1070,14 +1081,14 @@ describe('U10’s fix round 3, section B3', () => {
     const v = guard(chart(l, 'rough'))
     const last = readyOf(l.rows).rough!.filter((r) => !r.ranOut).at(-1)!
     expect(START + last.t).toBe(2049)
-    // The row's own two figures (the clerk's $9,272 and $38,000), compared unrounded.
+    // The row's own two figures ($6,260 and $38,000, re-measured 2026-12-19 on the 2.41% price path), compared unrounded.
     expect(Math.round(endTotal(last))).toBeLessThan(Math.round(last.ruleYear!.livingTaken!))
     expect(v.metrics).toContain(
-      'With Guardrails, no year runs out of money in the rough market: about $9,300 of savings is left at the end of 2049, in today’s dollars. That is less than one more year of living spending, $38,000 in 2049.',
+      'With Guardrails, no year runs out of money in the rough market: about $6,300 of savings is left at the end of 2049, in today’s dollars. That is less than one more year of living spending, $38,000 in 2049.',
     )
-    // budgetguardrails as saved: $120,841 left against $38,000 of spending, so no such sentence.
+    // budgetguardrails as saved: $97,932 left against $38,000 of spending, so no such sentence.
     const kept = guard(chart(lane('budgetguardrails'), 'rough'))
-    expect(kept.metrics).toContain('With Guardrails, no year runs out of money in the rough market: about $120,000 of savings is left at the end of 2049, in today’s dollars.')
+    expect(kept.metrics).toContain('With Guardrails, no year runs out of money in the rough market: about $98,000 of savings is left at the end of 2049, in today’s dollars.')
     // Floor and Ceiling reads the same line, and a hand row under its spending fires it at the boundary and not past it.
     const at = (end: number) => {
       const rows = [ROW(0, { test: TEST(1) }), { ...ROW(1, { test: TEST(1), livingTaken: 38_000 }), end: { taxable: end, pretax: 0, roth: 0, hsa: 0 } } as LedgerYearRow]
@@ -1130,13 +1141,13 @@ describe('U10’s fix round 3, section B3', () => {
       // And it is the unrounded difference to within the printed grain (never a difference of two coarser figures).
       expect(Math.abs(Math.abs(r.diff) - r.price!), c.who).toBeLessThanOrEqual(500)
     }
-    // As printed (the engine's own sums; the price $477,146 and $137,247 unrounded).
+    // As printed (the engine's own sums; the price $476,922 and $137,274 unrounded, re-measured 2026-12-19 on the 2.41% price path).
     expect(guard(chart(lane('datencguardrails'), 'rough', true)).metrics).toContain(
-      'With the spending you entered, no year would have run out of money in this future either, and living spending would have been about $477,100 more.',
+      'With the spending you entered, no year would have run out of money in this future either, and living spending would have been about $477,000 more.',
     )
     const fr = floorCeilingChart(chart(walkF(), 'rough'))!
-    expect(fr.metrics[0]).toBe('In this future, with Floor and Ceiling, living spending adds up to about $966,500 from 2026 to 2049. The spending you entered adds up to about $1,103,700 over the same years.')
-    expect(fr.metrics).toContain('With the spending you entered, no year would have run out of money in this future either, and living spending would have been about $137,200 more.')
+    expect(fr.metrics[0]).toBe('In this future, with Floor and Ceiling, living spending adds up to about $966,400 from 2026 to 2049. The spending you entered adds up to about $1,103,700 over the same years.')
+    expect(fr.metrics).toContain('With the spending you entered, no year would have run out of money in this future either, and living spending would have been about $137,300 more.')
     // Floor and Ceiling's steady future moves no year, so its twin carries no price.
     expect(floorCeilingChart(chart(walkF(), 'steady'))!.metrics).toContain(slots.rdRuleAsEnteredLasts(null))
     // At the key figure's own grain the walk's household printed $1,100,000 and $970,000 beside a price of $140,000:
@@ -1256,15 +1267,16 @@ describe('U11’s H2: the rule chart’s run-out line names the year the plan ru
     lineEnds: l.lineEnds,
     holdsStocks: l.holdsStocks,
   })
-  it('Guardrails’ pair: budgetguardrails with its IRA at $450,000 runs out in 2043 in the rough market; the plan runs to Alex’s age 91, in 2049', () => {
+  it('Guardrails’ pair: budgetguardrails with its IRA at $450,000 runs out in 2042 in the rough market; the plan runs to Alex’s age 91, in 2049', () => {
     const base = S.budgetguardrails!
     const draft: ScenarioDraft = { ...base, enteredAccounts: base.enteredAccounts.map((a, i) => (i === 0 ? { ...a, valueToday: 450_000 } : a)) }
     const l = laneFor(headlineAnswer(draft), 'budgetguardrails, IRA $450,000')
     // By hand from the household's fields: Alex is 68 in 2026 and lives to 91 (the lane's middle lifespans), so 2026 + 23.
     const alex = l.meta.people[0]!
     expect([l.meta.startCalendarYear, alex.currentAge, alex.lastAge], '[test setup] the household').toEqual([2026, 68, 91])
+    // Both are living in 2042: Alex 68 + 16 = 84, Sam 70 + 16 = 86 (the run-out year re-measured 2026-12-19 on the 2.41% price path).
     expect(guard(chart(l, 'rough')).metrics).toContain(
-      'In the rough market, with Guardrails, the money runs out in 2043, at Alex’s age 85: that year is hatched on both charts. From then on the spending chart shows what each year paid for living; the plan runs to Alex’s age 91, in 2049.',
+      'In the rough market, with Guardrails, the money runs out in 2042, at ages 84 and 86: that year is hatched on both charts. From then on the spending chart shows what each year paid for living; the plan runs to Alex’s age 91, in 2049.',
     )
   })
   it('Floor and Ceiling: floorceiling with its account at $700,000 runs out in 2047 in the steady market; the plan runs to Sam’s age 91, in 2052', () => {
@@ -1651,16 +1663,16 @@ describe('a lost future: the rule’s own run runs out and the plan as entered l
     }
   })
 
-  it('the engine’s own household: budgetguardrails with a typed 8% starting share, steady market: the rule runs out in 2043, the plan as entered lasts', () => {
+  it('the engine’s own household: budgetguardrails with a typed 8% starting share, steady market: the rule runs out in 2042, the plan as entered lasts', () => {
     const base = S.budgetguardrails!
     const draft = { ...base, spendingStyle: { ...(base.spendingStyle as GuardrailsSettings), startingRate: 0.08 } } as ScenarioDraft
     const l = laneFor(headlineAnswer(draft), 'budgetguardrails typed 8%')
     const rows = readyOf(l.rows)
-    expect([START + rows.steady.at(-1)!.t, rows.steady.at(-1)!.ranOut, rows.enteredRanOut?.steady], '[test setup] the household').toEqual([2043, true, null])
+    expect([START + rows.steady.at(-1)!.t, rows.steady.at(-1)!.ranOut, rows.enteredRanOut?.steady], '[test setup] the household').toEqual([2042, true, null])
     const v = guard({ ...inputOf(l.settings, rows, 'steady'), lineEnds: l.lineEnds, holdsStocks: l.holdsStocks })
     // The raises, read from the rows' own flags (the counts line), apart from the living figures the clause reads.
     expect(v.metrics).toContain(slots.rdRuleCounts(0, 3, 0))
-    expect(afterRunOut(v.metrics, 2043)).toBe('With the spending you entered, no year would have run out of money in this future; with Guardrails the money runs out, after the rule raised spending above what you entered.')
+    expect(afterRunOut(v.metrics, 2042)).toBe('With the spending you entered, no year would have run out of money in this future; with Guardrails the money runs out, after the rule raised spending above what you entered.')
   })
 })
 
@@ -1693,17 +1705,17 @@ describe('a lost future’s key figure goes on past the rule’s run-out, and th
   // The source clause, word for word in every multi-year form (the after-run-out plan's U7: the rule's later years are
   // income less tax, premiums, the held medical and the loans, never named "what your other income pays").
   const SOURCE = 'and after that from your other income once tax, health costs and any loan payments are paid.'
-  // The planted household's line (`budgetguardrails` at a typed 8%, steady; its test below): drawn $1,307,862.40 taken and
-  // $1,013,200 entered; later, U5's $86,219.11 with the rule and 7 × $51,500 = $360,500 as entered; in all $1,394,081.51
-  // and $1,373,700. The block's step is $1,000 ($86,219.11's own): 1,308,000 + 86,000 = 1,394,000, the total printed
-  // 1,394,000; 1,013,000 + 361,000 (360.5 thousands rounds up) = 1,374,000, the total printed 1,374,000. Both hold at
-  // $1,000.
+  // The engine's own household's line (`budgetguardrails` with $765,000 in its IRA, at a typed 8%, steady; its test below):
+  // drawn $1,307,862.40 taken and $1,013,200 entered; later $84,524.19 with the rule and 7 × $51,500 = $360,500 as entered;
+  // in all $1,392,386.59 and $1,373,700. On $1,000 the parts don't add: 1,308,000 + 85,000 = 1,393,000, the total 1,392,000.
+  // So the block's step is $100: 1,307,900 + 84,500 = 1,392,400, the total printed 1,392,400; 1,013,200 + 360,500 =
+  // 1,373,700, the total printed 1,373,700.
   const PLANTED_TOTAL =
-    'In this future, with Guardrails, living spending adds up to about $1,308,000 from 2026 to 2042. The spending you entered adds up to about $1,013,000 over the same years. Over the rest of the plan, 2043 to 2049, the spending you entered adds up to about $361,000. With Guardrails the money runs out in 2043, and living spending over those same years adds up to about $86,000: in 2043 partly from the last of your savings, and after that from your other income once tax, health costs and any loan payments are paid. In 2049 that is about $12,000, where your plan has $51,500 for one of you.'
+    'In this future, with Guardrails, living spending adds up to about $1,307,900 from 2026 to 2042. The spending you entered adds up to about $1,013,200 over the same years. Over the rest of the plan, 2043 to 2049, the spending you entered adds up to about $360,500. With Guardrails the money runs out in 2043, and living spending over those same years adds up to about $84,500: in 2043 partly from the last of your savings, and after that from your other income once tax, health costs and any loan payments are paid. In 2049 that is about $11,000, where your plan has $51,500 for one of you.'
   // The close: the two totals never without both sides' savings (four of six cold readers took the bare pair as Guardrails
-  // winning). As entered the plan ends 2049 with $162,267.00, its table's own closing balance: on the line's $1,000, 162,000.
+  // winning). As entered the plan ends 2049 with $162,833.11, its table's own closing balance: on the line's $100, 162,800.
   const PLANTED_CLOSE =
-    'In all, from 2026 to 2049, living spending adds up to about $1,394,000 with Guardrails, and the spending you entered to about $1,374,000. With Guardrails the money runs out in 2043. With the spending you entered, about $162,000 of savings is left when the plan ends in 2049, before any tax owed on it.'
+    'In all, from 2026 to 2049, living spending adds up to about $1,392,400 with Guardrails, and the spending you entered to about $1,373,700. With Guardrails the money runs out in 2043. With the spending you entered, about $162,800 of savings is left when the plan ends in 2049, before any tax owed on it.'
 
   it('the key figure says what each side’s later years add up to over the same years, and both totals over the whole run, from the lane’s own figures', () => {
     // Years 3 to 5 as entered: $60,000 + $55,000 + $55,000 = $170,000. With the rule, the lane's own later years:
@@ -1836,8 +1848,8 @@ describe('a lost future’s key figure goes on past the rule’s run-out, and th
     )
   })
 
-  it('the engine’s own household: budgetguardrails at a typed 8%, steady: from 2043 to 2049 the spending you entered is $360,500 and the rule’s own later years U5’s $86,219.11', () => {
-    const base = S.budgetguardrails!
+  it('the engine’s own household: budgetguardrails with $765,000 in its IRA, at a typed 8%, steady: from 2043 to 2049 the spending you entered is $360,500 and the rule’s own later years $84,524.19', () => {
+    const base = BG_765
     const draft = { ...base, spendingStyle: { ...(base.spendingStyle as GuardrailsSettings), startingRate: 0.08 } } as ScenarioDraft
     const l = laneFor(headlineAnswer(draft), 'budgetguardrails typed 8%')
     const r = readyOf(l.rows)
@@ -1848,12 +1860,13 @@ describe('a lost future’s key figure goes on past the rule’s run-out, and th
     // row's own figure ($51,500: Alex on his own from 2043 on), 7 × $51,500 = $360,500.
     expect([START + runOut.t, later?.fromYear, later?.living.length, ruleLater?.fromYear, ruleLater?.living.length], '[test setup] the lane').toEqual([2043, 2043, 7, 2043, 7])
     expect(later!.living.every((v) => v === runOut.ruleYear!.livingEntered) && runOut.ruleYear!.livingEntered === 51_500, '[test setup] $51,500 a year').toBe(true)
-    // With the rule, U5's recorded years (measurer-U5, T8), to the dollar: $14,814 (2043, the run-out year, partly from the
-    // last savings), then $12,029, $11,979, $11,928, $11,876, $11,823 and $11,770. They add up to $86,219 by hand; U5
-    // recorded the unrounded sum as $86,219.11.
-    expect(ruleLater!.living.map((v) => Math.round(v))).toEqual([14_814, 12_029, 11_979, 11_928, 11_876, 11_823, 11_770])
-    expect(14_814 + 12_029 + 11_979 + 11_928 + 11_876 + 11_823 + 11_770, '[test setup] the hand sum').toBe(86_219)
-    expect(ruleLater!.living.reduce((a, v) => a + v, 0)).toBeCloseTo(86_219.11, 2)
+    // With the rule, to the dollar: $14,757 in 2043, the run-out year, partly from the last savings (re-measured 2026-12-19 on the 2.41% price path).
+    // The years after it by hand: Alex's $24,639.60 benefit ($2,053.30 a month: $2,000 and four months' credit), less
+    // $6,000 medical, less her Medicare extras' $2,927.88 (12 × $243.99), is $15,711.72; less that year's Part B premium, 12 × $360.60 ÷ 1.0241^9 = $3,492.41 in 2035
+    // and 1.038 ÷ 1.024 more each year: $3,946.41 in 2044 to $4,223.66 in 2049. The seven add up to $84,524.
+    expect(ruleLater!.living.map((v) => Math.round(v))).toEqual([14_757, 11_765, 11_711, 11_657, 11_601, 11_545, 11_488])
+    expect(14_757 + 11_765 + 11_711 + 11_657 + 11_601 + 11_545 + 11_488, '[test setup] the hand sum').toBe(84_524)
+    expect(ruleLater!.living.reduce((a, v) => a + v, 0)).toBeCloseTo(84_524.19, 2)
     // Every year at or below the rule's last ask: the run-out row's own ask, 1.3310 × $51,500 = $68,546.50 (U5).
     expect(runOut.ruleYear!.livingTaken).toBeCloseTo(1.331 * 51_500, 2)
     for (const v of ruleLater!.living) expect(v).toBeLessThanOrEqual(runOut.ruleYear!.livingTaken!)
@@ -1864,7 +1877,7 @@ describe('a lost future’s key figure goes on past the rule’s run-out, and th
     expect(drawnRows.reduce((a, x) => a + x.ruleYear!.livingTaken!, 0), '[test setup] taken').toBeCloseTo(1_307_862.4, 2)
     expect(drawnRows.reduce((a, x) => a + x.ruleYear!.livingEntered!, 0), '[test setup] entered').toBe(1_013_200)
     expect(total(v)).toBe(PLANTED_TOTAL)
-    expect(r.enteredSavingsLeft?.steady, 'the entered pass’s own end, the council’s $162,267').toBeCloseTo(162_267, 0)
+    expect(r.enteredSavingsLeft?.steady, 'the entered pass’s own end, $162,833').toBeCloseTo(162_833, 0)
     expect(close(v)).toBe(PLANTED_CLOSE)
   })
 })
@@ -1986,24 +1999,24 @@ describe('a future where the plan as entered runs out (the key figure’s counci
     expect([said(3, null, [1]), said(3, 5, [0, 2]), said(3, null, [])]).toEqual([null, null, null])
   })
 
-  it('the engine’s own household (budgetguardrails at a typed 8%, rough): the council’s words, from the engine’s own lists', () => {
-    const base = S.budgetguardrails!
+  it('the engine’s own household (budgetguardrails with $765,000 in its IRA, at a typed 8%, rough): the council’s words, from the engine’s own lists', () => {
+    const base = BG_765
     const at8 = { ...base, spendingStyle: { ...(base.spendingStyle as GuardrailsSettings), startingRate: 0.08 } } as ScenarioDraft
     const l = laneFor(headlineAnswer(at8), 'budgetguardrails typed 8%')
     const r = readyOf(l.rows)
     expect([START + r.rough!.at(-1)!.t, r.rough!.at(-1)!.ranOut, r.enteredRanOut?.rough], '[test setup] the rule runs out in 2042, the plan as entered in 2044').toEqual([2042, true, 2044])
     const paid = r.enteredLivingPaid!.rough!
-    // In full through 2043 (its rows' own spending as entered), then $18,371, then the five years the rule's own list pays.
+    // In full through 2043 (its rows' own spending as entered), then $17,546, then the five years the rule's own list pays (re-measured 2026-12-19 on the 2.41% price path).
     expect([paid.fromYear, paid.living.length]).toEqual([2026, 24])
-    expect(Math.round(paid.living[18]!)).toBe(18_371)
+    expect(Math.round(paid.living[18]!)).toBe(17_546)
     for (const [i, v] of paid.living.slice(19).entries()) expect(v).toBeCloseTo(r.ruleLivingFromRunOut!.rough!.living[3 + i]!, 2)
     expect(key(guard({ ...inputOf(l.settings, r, 'rough'), lineEnds: l.lineEnds }))).toEqual([
-      'In this future, from 2026 to 2049, living spending adds up to about $1,159,000 with Guardrails and about $1,142,000 with the spending you entered. Of that, the years from 2042, when the money runs out with Guardrails, come to about $130,000 with Guardrails and about $189,000 with the spending you entered. After the money runs out, living spending comes from your other income once tax, health costs and any loan payments are paid: about $12,000 in 2049 either way, where your plan has $51,500 for one of you.',
+      'In this future, from 2026 to 2049, living spending adds up to about $1,157,000 with Guardrails and about $1,140,000 with the spending you entered. Of that, the years from 2042, when the money runs out with Guardrails, come to about $108,000 with Guardrails and about $187,000 with the spending you entered. After the money runs out, living spending comes from your other income once tax, health costs and any loan payments are paid: about $11,000 in 2049 either way, where your plan has $51,500 for one of you.',
     ])
   })
 
   it('a gift dated after the rule’s run-out reaches Retirement Details’ words through the what-if slot (the U8 review: nothing guarded that path)', async () => {
-    // The walked household with $1,000 in 2046: steady, the rule runs out in 2043 and the plan as entered lasts.
+    // The walked household with $1,000 in 2046: steady, the rule runs out in 2042 and the plan as entered lasts.
     const base = S.budgetguardrails!
     const draft = { ...base, oneTimeInflows: [{ id: 'g', kind: 'gift', name: 'g', year: 2046, amountReal: 1_000 }] } as ScenarioDraft
     const group = createLaneGroup({ runsInWorker: () => true })
@@ -2023,13 +2036,13 @@ describe('a future where the plan as entered runs out (the key figure’s counci
     if (v.kind !== 'shown' || v.rule === undefined || v.steady.kind !== 'ready') throw new Error(`[test setup] the slot is ${JSON.stringify(v).slice(0, 300)}`)
     const { steady, rough, ...carried } = v.rule
     const rows = ruleRowsOf(steady, rough, false)
-    expect([START + readyOf(rows).steady.at(-1)!.t, readyOf(rows).enteredRanOut?.steady], '[test setup] the rule out in 2043, the plan as entered lasting').toEqual([2043, null])
+    expect([START + readyOf(rows).steady.at(-1)!.t, readyOf(rows).enteredRanOut?.steady], '[test setup] the rule out in 2042, the plan as entered lasting').toEqual([2042, null])
     // The Shell's own hand-off (`slotRule`): the view's fields, whole.
     const side: RunSide = { id: 'compared', title: 'New what-if', mid: 'the what-if', rows: { kind: 'ready', rows: v.steady.value.rows, meta: v.steady.value.meta, updating: false, answerKey: v.steady.answerKey }, rule: { ...carried, rows } }
     const view = retirementDetailsView({ ...analysisInput(side, null), chart: 'rule:compared' })
     if (view.kind !== 'guardrails') throw new Error(`[test setup] the view is ${view.kind}`)
-    const said = slots.rdRuleOneTimeApart(copy.spendStyleGuardrails, copy.probabilityRuleSelfWhatIf, { side: 'entered', ranOutIn: 2043, years: null }, [])
-    expect(said).toBe('The figures with the spending you entered count money this what-if adds after 2043; the Guardrails figures leave it out.')
+    const said = slots.rdRuleOneTimeApart(copy.spendStyleGuardrails, copy.probabilityRuleSelfWhatIf, { side: 'entered', ranOutIn: 2042, years: null }, [])
+    expect(said).toBe('The figures with the spending you entered count money this what-if adds after 2042; the Guardrails figures leave it out.')
     expect(view.metrics.filter((m) => m.endsWith(` ${said}`))).toHaveLength(1)
   })
 
@@ -2193,8 +2206,8 @@ describe('the plan as entered runs out on the chart: the dashed line draws what 
     const l = laneFor(headlineAnswer(draft), 'borderline on Guardrails')
     const v = guard({ ...inputOf(l.settings, readyOf(l.rows), 'rough'), lineEnds: l.lineEnds })
     const line = v.spend.lines.find((x) => x.id === 'entered')!.points
-    // The line itself steps from $46,889 to $18,079 that year, under the $53,700 entered for one.
-    expect([2042, 2043].map((y) => Math.round(line.find((p) => p.year === y)!.value))).toEqual([46_889, 18_079])
+    // The line itself steps from $43,370 to $17,819 that year, under the $53,700 entered for one (re-measured 2026-12-19 on the 2.41% price path).
+    expect([2042, 2043].map((y) => Math.round(line.find((p) => p.year === y)!.value))).toEqual([43_370, 17_819])
     expect(v.spendNotes.filter((n) => n.includes('on your own'))).toEqual(['In 2043 one of you is on your own. That year paid about $18,000 (the dashed line), where your plan has $53,700 for one of you.'])
   })
 
@@ -2245,8 +2258,8 @@ describe('the plan as entered runs out on the chart: the dashed line draws what 
     expect(() => guard(inputOf(GUARDRAILS, { ...paidLane(2, []), enteredLivingPaid: undefined }, 'steady'))).toThrow(/the years the plan as entered paid for should cover/)
   })
 
-  it('the engine’s own seeds, rough: budgetguardrails out in 2044 and floorceiling in 2051, the dashed line the rows’ ask, then the engine’s paid list', () => {
-    for (const [key, at] of [['budgetguardrails', 2044], ['floorceiling', 2051]] as const) {
+  it('the engine’s own seeds, rough: budgetguardrails out in 2044 and floorceiling in 2050, the dashed line the rows’ ask, then the engine’s paid list', () => {
+    for (const [key, at] of [['budgetguardrails', 2044], ['floorceiling', 2050]] as const) {
       const l = lane(key)
       const rows = readyOf(l.rows)
       const input = { ...inputOf(l.settings, rows, 'rough'), lineEnds: l.lineEnds }
@@ -2259,16 +2272,16 @@ describe('the plan as entered runs out on the chart: the dashed line draws what 
       // Floor and Ceiling's two notes keyed on that year: the share the rule keeps is of what was entered, and the line
       // of that name no longer draws it, so the second note covers the first (the last review, 2026-12-16).
       if ('notes' in v && key === 'floorceiling') {
-        expect(v.notes).toContain('After 2051 the rule has no steady-market path to follow. So it keeps the last share it set of the spending as entered.')
-        expect(v.notes.find((n) => n.startsWith('From 2051 the dashed line'))).toMatch(/ The two limits, and the share the rule keeps, still go by the spending you entered\.$/)
+        expect(v.notes).toContain('After 2050 the rule has no steady-market path to follow. So it keeps the last share it set of the spending as entered.')
+        expect(v.notes.find((n) => n.startsWith('From 2050 the dashed line'))).toMatch(/ The two limits, and the share the rule keeps, still go by the spending you entered\.$/)
       }
       // The page's key figure and its picture are one sum.
       const printed = /With the spending you entered, living spending adds up to about \$([\d,]+) over the same years/.exec(v.metrics[0]!)![1]!
       expect(Math.abs(Number(printed.replace(/,/g, '')) - dashed(v).reduce((a, x) => a + x, 0)), `${key}: ${printed}`).toBeLessThanOrEqual(500)
     }
-    // The second cold read's refuters worked the years out apart from this build.
+    // 2044 is re-measured 2026-12-19 on the 2.41% price path; 2045 to 2049 are the years worked by hand for the typed-8% household above.
     const g = guard(inputOf(lane('budgetguardrails').settings, readyOf(lane('budgetguardrails').rows), 'rough'))
-    expect(dashed(g).slice(-7).map(Math.round)).toEqual([51_500, 18_371, 11_979, 11_928, 11_876, 11_823, 11_770])
+    expect(dashed(g).slice(-7).map(Math.round)).toEqual([51_500, 13_446, 11_711, 11_657, 11_601, 11_545, 11_488])
     // One year holding both (dateguardrails, 2053): the step in what was entered is said before the line leaves it.
     const tied = guard(inputOf(lane('dateguardrails').settings, readyOf(lane('dateguardrails').rows), 'rough')).spendNotes.slice(-2)
     expect(tied.map((n) => n.slice(0, 25))).toEqual(['In 2053 one of you is on y', 'From 2053 the dashed line '].map((n) => n.slice(0, 25)))
@@ -2316,8 +2329,8 @@ describe('a figure entered for two is never credited to the household as typed f
     const one = (meta: RuleLaneMeta) => said(guard(inputOf(GUARDRAILS, { ...lost(meta, [51_500]), ruleLivingFromRunOut: both({ fromYear: year(3), living: [30_000] }) }, 'steady')))
     expect(one(until(2))).toContain(`In the plan’s last year, ${year(3)}, your plan has about $52,000 for one of you. With Guardrails the money runs out that year,`)
     expect(one(until(40))).toContain(`In the plan’s last year, ${year(3)}, the spending you entered is about $52,000. With Guardrails`)
-    // The engine's own household: budgetguardrails at a typed 6%, steady, out in 2049, Alex alone since 2043.
-    const base = S.budgetguardrails!
+    // The engine's own household: budgetguardrails with $765,000 in its IRA, at a typed 6%, steady, out in 2049, Alex alone since 2043.
+    const base = BG_765
     const l = laneFor(headlineAnswer({ ...base, spendingStyle: { ...(base.spendingStyle as GuardrailsSettings), startingRate: 0.06 } } as ScenarioDraft), 'budgetguardrails typed 6%')
     const v = guard({ ...inputOf(l.settings, readyOf(l.rows), 'steady'), lineEnds: l.lineEnds })
     expect(said(v)).toContain('In the plan’s last year, 2049, your plan has about $52,000 for one of you.')
@@ -2338,8 +2351,8 @@ describe('a figure entered for two is never credited to the household as typed f
     }
   })
 
-  it('the engine’s own household (budgetguardrails at a typed 8%): the 2043 step-down is said in both futures, in or after the year the rule’s money runs out (2043 or 2042)', () => {
-    const base = S.budgetguardrails!
+  it('the engine’s own household (budgetguardrails with $765,000 in its IRA, at a typed 8%): the 2043 step-down is said in both futures, in or after the year the rule’s money runs out (2043 or 2042)', () => {
+    const base = BG_765
     const l = laneFor(headlineAnswer({ ...base, spendingStyle: { ...(base.spendingStyle as GuardrailsSettings), startingRate: 0.08 } } as ScenarioDraft), 'budgetguardrails typed 8%')
     for (const future of ['steady', 'rough'] as const) {
       const v = guard({ ...inputOf(l.settings, readyOf(l.rows), future), lineEnds: l.lineEnds })
@@ -2591,16 +2604,16 @@ describe('the key figure’s close, with the years drawn: the plan’s last year
 
   it('the engine’s own households whose income starts late or never covers their bills: both totals kept, the close from the lane’s own lists, the reason once', () => {
     // `span`, both out in 2029. From there to 2058, by the lane's list, the years before the claims pay $0 (2030) to a few
-    // thousand, and the last pays about $42,000 of the $51,000 its one person has (75% of $68,000: $72,000 less $4,000 medical).
+    // thousand, and the last pays about $41,400 of the $51,000 its one person has (75% of $68,000: $72,000 less $4,000 medical).
     const span = spanLane()
-    expect(after(readyOf(span.rows))).toBe(`: about $42,000 in 2058 either way, where your plan has $51,000 for one of you, and as little as $0 either way in the years before 2058. ${WHY}`)
-    // `early_claims`, both out in 2033 ($36,500), nothing in 2034 and 2035, the first benefit in 2036; the last year pays
-    // $18,433 of $45,000 (75% of $60,000).
+    expect(after(readyOf(span.rows))).toBe(`: about $41,000 in 2058 either way, where your plan has $51,000 for one of you, and as little as $0 either way in the years before 2058. ${WHY}`)
+    // `early_claims`, both out in 2033 ($27,310), nothing in 2034 and 2035, the first benefit in 2036; the last year pays
+    // $18,101 of $45,000 (75% of $60,000).
     const early = earlyClaimsLane()
     expect(after(readyOf(early.rows))).toBe(`: about $18,000 in 2061 either way, where your plan has $45,000 for one of you, and as little as $0 either way in the years before 2061. ${WHY}`)
-    // `held_medical`: out in 2037, then $9,290 falling to $9,008 in 2041, and from 2042, one of them on their own, nothing.
+    // `held_medical`: out in 2037, then $8,804 falling to $8,501 in 2041, and from 2042, one of them on their own, nothing.
     const held = heldMedicalLane()
-    expect(readyOf(held.rows).ruleLivingFromRunOut!.steady!.living.map((v) => Math.round(v)), '[test setup] held_medical').toEqual([39_045, 9_290, 9_197, 9_103, 9_008, 0, 0, 0, 0, 0, 0])
+    expect(readyOf(held.rows).ruleLivingFromRunOut!.steady!.living.map((v) => Math.round(v)), '[test setup] held_medical').toEqual([37_291, 8_804, 8_704, 8_604, 8_501, 0, 0, 0, 0, 0, 0])
     expect(after(readyOf(held.rows))).toBe(`. From 2042 on nothing is left for living, either way. In 2047 your plan calls for $36,000 for one of you. ${WHY}`)
     for (const l of [span, early, held]) {
       const rows = readyOf(l.rows)
@@ -2669,7 +2682,7 @@ describe('the rule charts draw every year to the plan’s last', () => {
     return l.settings.style === 'guardrails' ? guard(input) : floorCeilingChart(input)!
   }
   const typed = (startingRate: number) => {
-    const base = S.budgetguardrails!
+    const base = BG_765
     return laneFor(headlineAnswer({ ...base, spendingStyle: { ...(base.spendingStyle as GuardrailsSettings), startingRate } } as ScenarioDraft), `budgetguardrails typed ${startingRate}`)
   }
   const mortgage = (style: SpendingRule) => laneFor(headlineAnswer({ ...S.mortgage!, holdFigureReal: 46_800, spendingStyle: style } as ScenarioDraft), 'mortgage with a style')
@@ -2682,7 +2695,7 @@ describe('the rule charts draw every year to the plan’s last', () => {
     for (const [name, l, future, ruleOut, enteredOut, last] of [
       ['the rule alone', at8, 'steady', 2043, null, 2049],
       ['both, the rule first', at8, 'rough', 2042, 2044, 2049],
-      ['both, as entered first', at6, 'rough', 2048, 2044, 2049],
+      ['both, as entered first', at6, 'rough', 2047, 2044, 2049],
       ['both in one year', spanLane(), 'steady', 2029, 2029, 2058],
       ['the plan’s last year', at6, 'steady', 2049, null, 2049],
       ['Floor and Ceiling, both in one year', mortgage(floorCeilingAtDefaults()), 'steady', 2049, 2049, 2052],
@@ -2707,10 +2720,10 @@ describe('the rule charts draw every year to the plan’s last', () => {
         expect(v.check.bars.some((b) => b.year >= ruleOut), name).toBe(false)
       }
     }
-    // The household the plan quotes (AE3), by hand from U5's recorded years: $14,814 in 2043, not the $68,546.50 its row asked
-    // for, and $11,770 in 2049; as entered $51,500 a year.
+    // The household the plan quotes (AE3), the typed-8% household's own years above: $14,757 in 2043, not the $68,546.50 its row asked
+    // for, and $11,488 in 2049; as entered $51,500 a year.
     const v = draw(at8, 'steady')
-    expect(v.spend.taken.slice(-7).map((p) => Math.round(p.value))).toEqual([14_814, 12_029, 11_979, 11_928, 11_876, 11_823, 11_770])
+    expect(v.spend.taken.slice(-7).map((p) => Math.round(p.value))).toEqual([14_757, 11_765, 11_711, 11_657, 11_601, 11_545, 11_488])
     expect(dashed(v).slice(-7).map((p) => p.value)).toEqual(Array.from({ length: 7 }, () => 51_500))
   })
 

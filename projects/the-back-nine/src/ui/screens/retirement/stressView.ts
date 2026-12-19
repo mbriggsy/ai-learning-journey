@@ -495,8 +495,6 @@ function meanWords(fraction: number): string {
   const tenths = Math.round(fraction * 1000)
   return slots.stressMeanAbout(formatPercent(Math.abs(tenths) / 1000, 1), tenths < 0)
 }
-/** A yearly price rise to a tenth of a point, bare. */
-const risePct = (fraction: number): string => formatPercent(Math.round(fraction * 1000) / 1000, 1)
 
 /**
  * A figure and the figure it rises to, printed on ONE grain fine enough that the two never read alike: the coarsest of
@@ -571,8 +569,7 @@ export function sizeBase(id: SizedStressId, size: number, bases: StressBases): s
       return null
     case 'higher-inflation':
       return slots.stressBaseInflation(
-        risePct(bases.inflation),
-        risePct(bases.inflation + size / 100),
+        String(size),
         meanWords(bases.stockMean),
         meanWords(inflatedMean(bases.stockMean, bases.inflation, size)),
         meanWords(bases.bondMean),

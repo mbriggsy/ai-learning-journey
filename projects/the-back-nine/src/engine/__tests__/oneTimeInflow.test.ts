@@ -679,8 +679,8 @@ describe('U9 · the federal slice in its year (AE2; R8, KTD7)', () => {
     // out ($700,000 less $100,000: a $600,000 gain) owes, by the capital-gain worksheet, (600,000 − 32,200 − 98,900) ×
     // 15% = $70,335 that year, and by Form 8960 (the surtax build's U3, re-derived by hand from the form): line 12 is the
     // $600,000 gain (line 5a), line 13 the $600,000 of MAGI, line 14 the $250,000 joint line in 2027's real dollars
-    // (÷ 1.032, the Trustees' 3.2 % for 2027: $242,248.06), line 15 $357,751.94, line 16 the smaller, $357,751.94, and
-    // line 17 3.8 % of it, $13,594.57 — $83,929.57 in all. $40,000 + $83,929.57 is more than the $60,000 left, so year 1
+    // (÷ 1.0241, the Trustees' 2.41 % for 2027: $244,116.79), line 15 $355,883.21, line 16 the smaller, $355,883.21, and
+    // line 17 3.8 % of it, $13,523.56 — $83,858.56 in all. $40,000 + $83,858.56 is more than the $60,000 left, so year 1
     // runs out and the $400,000 kept, which lands only at year end, never arrives (the review's presence twin,
     // wf_5708f410-799).
     const run = (items?: readonly OneTimeInflowParams[]) => {
@@ -696,9 +696,9 @@ describe('U9 · the federal slice in its year (AE2; R8, KTD7)', () => {
     expect(out.depletionYear).toBe(1)
     expect(rows[1]!.ranOut).toBe(true)
     expect(rows[1]!.taxPaid).toBeCloseTo(federalByWorksheet(0, 600_000, 0, 'mfj', START + 1).tax, 4)
-    expect(cumulativePriceIndex(START + 1, 0), '[premise] 2027 is one Trustees year past the anchor').toBeCloseTo(1.032, 12)
-    expect(federalByWorksheet(0, 600_000, 0, 'mfj', START + 1).tax).toBeCloseTo(70_335 + 0.038 * (600_000 - 250_000 / 1.032), 6)
-    expect(federalByWorksheet(0, 600_000, 0, 'mfj', START + 1).tax).toBeCloseTo(83_929.57, 2)
+    expect(cumulativePriceIndex(START + 1, 0), '[premise] 2027 is one Trustees year past the anchor').toBeCloseTo(1.0241, 12)
+    expect(federalByWorksheet(0, 600_000, 0, 'mfj', START + 1).tax).toBeCloseTo(70_335 + 0.038 * (600_000 - 250_000 / 1.0241), 6)
+    expect(federalByWorksheet(0, 600_000, 0, 'mfj', START + 1).tax).toBeCloseTo(83_858.56, 2)
     expect('homeSaleTaxedGain' in rows[1]!).toBe(false)
     expect(rows[1]!.oneTimeIn).toBe(0)
   })

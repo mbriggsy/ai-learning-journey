@@ -233,7 +233,7 @@ export interface StyledAnswer {
   }
 }
 
-/** The plan `budgetguardrails` ships: the walked couple, all retired, on a budget. */
+/** The plan `budgetguardrails` ships, as read before 2026-12-19's price rate: the walked couple, all retired, on a budget. */
 const WALKED: RetiredRun = {
   draft: DEV_SEEDS.budgetguardrails,
   entered: ['borderline', 7, 0.701],
@@ -610,7 +610,7 @@ export const STYLED_RETIRED = {
   },
 } as const satisfies Record<string, StyledAnswer>
 
-/** Each retired household's words: the lead every host but Snapshot prints, and the price beside the folder tabs (the full voice is
+/** Each retired household's words, as read before 2026-12-19's price rate: the lead every host but Snapshot prints, and the price beside the folder tabs (the full voice is
  *  each fixture's own `expect.price`). Typed by hand. */
 export const RETIRED_SAID: Record<keyof typeof STYLED_RETIRED, { readonly lead: string; readonly row: string | null }> = {
   higher: {

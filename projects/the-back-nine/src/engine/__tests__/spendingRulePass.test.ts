@@ -1202,9 +1202,9 @@ describe('the steady path steps on the ENTERED pass’s dollars, and the essenti
 })
 
 describe('the skip through simulate: a market drop fires it into the following year, and its frame as simulate builds it (R5h, R5i, KTD5)', () => {
-  /** The price index's two rates (`medicareCostTrend`, the 2026 Trustees Report: Table II.D1's near-term CPI-W average,
-   *  3.2% a year through the printed table's last year, 2035; Table III.B12's ultimate, 2.4% after it). Sim year t's
-   *  skip is the step from calendar 2026 + t into the next: 3.2% for t = 0 to 8, 2.4% from t = 9. */
+  /** The price index's two rates (`medicareCostTrend`, the 2026 Trustees Reports: the Social Security report's CPI index,
+   *  2.41% a year through the printed table's last year, 2035; the Medicare report's ultimate, 2.4% after it). Sim year t's
+   *  skip is the step from calendar 2026 + t into the next: 2.41% for t = 0 to 8, 2.4% from t = 9. */
   const { cpiNearTermAvg: NEAR, cpiUltimate: ULTIMATE } = medicareCostTrend.value
   const SKIP_RULE = { ...GUARDRAILS, holdFigureReal: 20_000 }
   /** `ZERO_MARKET` with the market's inflation at 3%: the skip's line is 1 ÷ 1.03 − 1 = −2.913%, under an ordinary 0. */
@@ -1216,13 +1216,13 @@ describe('the skip through simulate: a market drop fires it into the following y
   //   year 2: a 4% drop leaves 441,600 + 460,000 = 901,600, 0.98 of the total. x = 920,000 ÷ 901,600 = 1.02, quiet. The
   //     year's return is the drop compounded with the year's growth: 0.98 × (0.5 ÷ 1.03 + 0.5) − 1 = 0.98 × 0.985437 − 1
   //     = −3.427%, under the line: the skip. (The drop alone, −2%, and the growth alone, −1.456%, are each above it.)
-  //     Its size is year 2's step on the price index, calendar 2028 into 2029, 3.2%: from year 3 on the year spends
-  //     40,000 ÷ 1.032 = $38,759.69.                            → 861,600: 430,800 ÷ 1.03 + 430,800 = 849,052.43
-  //   year 3: x = 0.968992 × 880,000 ÷ 849,052.43 = 1.004      → 849,052.43 − 38,759.69 = 810,292.74
-  //   year 4: x = 0.968992 × 840,000 ÷ 810,292.74 = 1.005      → 771,533.05
-  //   year 5: x = 0.968992 × 800,000 ÷ 771,533.05 = 1.005, the last                                 → 732,773.36
+  //     Its size is year 2's step on the price index, calendar 2028 into 2029, 2.41%: from year 3 on the year spends
+  //     40,000 ÷ 1.0241 = $39,058.69.                           → 861,600: 430,800 ÷ 1.03 + 430,800 = 849,052.43
+  //   year 3: x = 0.976467 × 880,000 ÷ 849,052.43 = 1.012      → 849,052.43 − 39,058.69 = 809,993.74
+  //   year 4: x = 0.976467 × 840,000 ÷ 809,993.74 = 1.013      → 770,935.06
+  //   year 5: x = 0.976467 × 800,000 ÷ 770,935.06 = 1.013, the last                                 → 731,876.37
   //   One skip, nothing else.
-  // A 2% drop leaves 0.99: 0.99 × 0.985437 − 1 = −2.442%, above the line: nothing.
+  // A 2% drop leaves 0.99: 0.99 × 0.985437 − 1 = −2.442%, above the line: nothing (a trigger at the index's 2.41%, −2.353%, would skip).
   const SKIPPED = 40_000 / (1 + NEAR)
   it('the tax loop through simulate: a 4% drop in year 2 skips the raise into year 3 (the drop compounded with the growth); a 2% drop does not', () => {
     const run = (drop: number) => read(dist(simulate(plan({ market: AT_3, overlay: ROTH_OVERLAY, spendingRule: SKIP_RULE, stockShocks: [{ year: 2, drop }] }), 4)).rule)
@@ -1240,7 +1240,7 @@ describe('the skip through simulate: a market drop fires it into the following y
 
   it('the spine, its pass built by hand (simulate refuses the skip without the tax overlay): the same drop, the same skip', () => {
     // The same years by hand through `runDecumulation`: the drop handed to the loop, year 2's stock return set to a
-    // nominal 0 at 3% as simulate sets it, and the frame typed: the market's line 1 ÷ 1.03 − 1 and the index's 3.2%.
+    // nominal 0 at 3% as simulate sets it, and the frame typed: the market's line 1 ÷ 1.03 − 1 and the index's 2.41%.
     const RS = [0, 0, 1 / 1.03 - 1, 0, 0, 0]
     const run = (drop: number) => {
       const p = passOf(GUARDRAILS, yearTerms(6, 40_000, 20_000), { dollars: fill(6, 40_000), credits: fill(6, 0) }, {
@@ -1261,12 +1261,12 @@ describe('the skip through simulate: a market drop fires it into the following y
 
   // THE FRAME. (1) The market's inflation 0 and the markets earning exactly 0 real: every year's return is exactly a
   // nominal 0, on the line 1 ÷ (1 + 0) − 1 = 0, so every year skips. Each skip's size is its own year's step on the price
-  // index, never the market's 0%: 3.2% for sim years 0 to 8, 2.4% for year 9. Over 11 years the multiplier is 1 ÷ 1.032^t
-  // through year 9, and 1 ÷ (1.032^9 × 1.024) in year 10:
-  //   year 1: 1 ÷ 1.032 = 0.968992; year 9: 1 ÷ 1.327753 = 0.753152; year 10: 1 ÷ (1.327753 × 1.024) = 0.735500.
-  //   Ten skips land (year 10's has no year to land in). Nothing else fires: x falls under 0.8 from year 7 (year 9:
-  //   0.753152 × 640,000 ÷ 681,566 = 0.707), but the year's rate stays above the level line 0.8 × 4% = 3.2% (year 9:
-  //   30,126 ÷ 681,566 = 4.42%), and the essentials share 0.5 is never reached.
+  // index, never the market's 0%: 2.41% for sim years 0 to 8, 2.4% for year 9. Over 11 years the multiplier is 1 ÷ 1.0241^t
+  // through year 9, and 1 ÷ (1.0241^9 × 1.024) in year 10:
+  //   year 1: 1 ÷ 1.0241 = 0.976467; year 9: 1 ÷ 1.239028 = 0.807084; year 10: 1 ÷ (1.239028 × 1.024) = 0.788168.
+  //   Ten skips land (year 10's has no year to land in). Nothing else fires: x falls under 0.8 from year 8 (year 9:
+  //   0.807084 × 640,000 ÷ 672,091 = 0.769), but the year's rate stays above the level line 0.8 × 4% = 3.2% (year 9:
+  //   32,283 ÷ 672,091 = 4.80%), and the essentials share 0.5 is never reached.
   // A market a hair above 0 (1e-9 a year, both legs) skips nothing.
   it('through simulate, a year whose nominal return is exactly 0 skips at the index’s rate for that year, and a year a hair above 0 does not', () => {
     const run = (mean: number) =>
@@ -1299,15 +1299,15 @@ describe('the skip through simulate: a market drop fires it into the following y
     expect(hair.medianRatioByYear).toEqual(fill(11, 1))
   })
 
-  // (2) The trigger reads the market's figure and the size the index's. The market's inflation 3%, everything in stocks:
-  // a drop of 0 in year 2 leaves the total as it was and sets that year's return to exactly a nominal 0 at 3%,
-  // 1 ÷ 1.03 − 1 = −2.913%, on the line. It skips, where a trigger read at the index's 3.2% (1 ÷ 1.032 − 1 = −3.101%)
-  // would not. The size is the index's 3.2%, never the market's 3%: from year 3 the year spends 40,000 ÷ 1.032 =
-  // $38,759.69, never 40,000 ÷ 1.03 = $38,834.95.
-  //   year 0: 1,000,000 → 960,000; year 1 → 920,000; year 2: x = 1 → 880,000 ÷ 1.03 = 854,368.93; year 3: x = 0.968992 ×
-  //   880,000 ÷ 854,368.93 = 0.998, and every other return is 0: one skip, nothing else.
+  // (2) The trigger reads the market's figure and the size the index's. The market's inflation 2%, under the index's, all stocks:
+  // a drop of 0 in year 2 leaves the total as it was and sets that year's return to exactly a nominal 0 at 2%,
+  // 1 ÷ 1.02 − 1 = −1.961%, on the line. It skips, where a trigger read at the index's 2.41% (1 ÷ 1.0241 − 1 = −2.353%)
+  // would not. The size is the index's 2.41%, never the market's 2%: from year 3 the year spends 40,000 ÷ 1.0241 =
+  // $39,058.69, never 40,000 ÷ 1.02 = $39,215.69.
+  //   year 0: 1,000,000 → 960,000; year 1 → 920,000; year 2: x = 1 → 880,000 ÷ 1.02 = 862,745.10; year 3: x = 0.976467 ×
+  //   880,000 ÷ 862,745.10 = 0.996, and every other return is 0: one skip, nothing else.
   it('through simulate, the trigger reads the market’s inflation and the size the index’s rate', () => {
-    const r = read(dist(simulate(plan({ market: AT_3, stockWeight: 1, overlay: ROTH_OVERLAY, spendingRule: SKIP_RULE, stockShocks: [{ year: 2, drop: 0 }] }), 4)).rule)
+    const r = read(dist(simulate(plan({ market: { ...AT_3, inflation: { mean: 0.02, stdDev: 0 } }, stockWeight: 1, overlay: ROTH_OVERLAY, spendingRule: SKIP_RULE, stockShocks: [{ year: 2, drop: 0 }] }), 4)).rule)
     expect(r.skips).toEqual([1, 1])
     ;[1, 1, 1, 1 / (1 + NEAR), 1 / (1 + NEAR), 1 / (1 + NEAR)].forEach((x, t) => expect(r.medianRatioByYear[t], `t=${t}`).toBeCloseTo(x, 12))
     r.lowestRuleLiving.forEach((x) => expect(x).toBeCloseTo(SKIPPED, 6))
@@ -2285,10 +2285,10 @@ describe('the reading, gathered future by future and reduced (KTD7)', () => {
     expect(gr.limitsMet).toEqual({ couple: { kind: 'essentials', limitLow: 48_000, limitHigh: 48_000, planLow: 80_000, planHigh: 80_000, lower: undefined, essentials: { low: 48_000, high: 48_000 } }, alone: undefined, lowerRatio: undefined })
   })
 
-  it('measured ruling 4 on a real run: dateguardrails at its rule date (offset 7, the date route’s own call at 16,000 futures) counts 4,140 futures with a funded year on a limit, typically 11 years each; and (section E part 2) R14’s pair there: 478 lost, all 478 above the plan in a funded year, 1,723 saved, all 1,723 under it', () => {
-    // Pinned AFTER the run-out population council's change (built first, as the brief orders): the measured ruling's 4,155
-    // futures and 12 years counted each run-out year at the rule's ask. 15 futures whose only year on the essentials was
-    // their run-out year leave the count, and the typical count of the rest falls to 11. Every figure is recounted here
+  it('measured ruling 4 on a real run: dateguardrails at its rule date (offset 7, the date route’s own call at 16,000 futures) counts 4,193 futures with a funded year on a limit, typically 11 years each; and (section E part 2) R14’s pair there: 474 lost, all 474 above the plan in a funded year, 1,713 saved, all 1,713 under it', () => {
+    // Every measured figure in this test was re-measured 2026-12-19 on the 2.41% price path and `datesplit`’s $930,000. A run-out year never counts
+    // (the run-out population council): a future whose only year on the essentials was its run-out year is not among the
+    // 4,193. Every figure is recounted here
     // from the reading's own per-future arrays (the fold writes the flag and the count together).
     const d = DEV_SEEDS.dateguardrails
     const input = buildDateInput(d)
@@ -2299,29 +2299,29 @@ describe('the reading, gathered future by future and reduced (KTD7)', () => {
     const f = reduceRuleFacts(r, params.people.map((x) => x.currentAge), out.depletionYears)
     const counted = r.yearsOnLimit.filter((n) => n > 0).sort((x, y) => x - y)
     expect(counted.length).toBe(r.yearOnLimit.filter((x) => x === 1).length)
-    expect([f.futures, f.yearOnLimitFutures, f.yearsOnLimitMedian]).toEqual([16_000, 4_140, 11])
+    expect([f.futures, f.yearOnLimitFutures, f.yearsOnLimitMedian]).toEqual([16_000, 4_193, 11])
     expect(counted[(counted.length - 1) >> 1]! + counted[counted.length >> 1]!).toBe(22)
-    // Section E part 2 (council wf_bb695dec-cde, 1c), on this same run: the goldens of m3's per-future ledger replay, which
-    // read none of these fields (b9-102 m3-ranout saved-report.txt): 478 lost, every one a cent or more above the plan in a
-    // year BEFORE its run-out year; 1,723 saved, every one a cent or more under it in some year. These are regression pins;
+    // Section E part 2 (council wf_bb695dec-cde, 1c), on this same run (m3's per-future ledger replay matched the old path's 478 and 1,723; it
+    // read none of these fields, b9-102 m3-ranout saved-report.txt), re-measured from the engine's run: 474 lost, every one a cent or more above the plan in a
+    // year BEFORE its run-out year; 1,713 saved, every one a cent or more under it in some year. These are regression pins;
     // the in-repo per-future replay of the same counts is `spendingRuleRanges.test.ts` (it recounts every future's years
     // under and above the plan from the fold's own tally and terms, then R14's pair from the two run-out arrays).
-    expect([f.lostFutures, f.lostFuturesAbovePlan, f.savedFutures, f.savedBelowPlan]).toEqual([478, 478, 1_723, 1_723])
-    // Council P's Q1, on this same run (its probe, b9-126-u11 builder-F3 probe-working-1.txt, read the per-future arrays
-    // with no engine change): 8,561 futures with a funded year above the plan, typically 16 years each; 5,928 of them
+    expect([f.lostFutures, f.lostFuturesAbovePlan, f.savedFutures, f.savedBelowPlan]).toEqual([474, 474, 1_713, 1_713])
+    // Council P's Q1, on this same run, re-measured from the engine's run (its probe, b9-126-u11 builder-F3 probe-working-1.txt, matched the old path's 8,561
+    // with no engine change): 8,584 futures now with a funded year above the plan, typically 16 years each; 5,949 of them
     // also had a year under it. Recounted here from the reading's own per-future years above the plan.
     const above = r.yearsAbovePlan.filter((n) => n > 0).sort((x, y) => x - y)
     expect([f.yearAbovePlanFutures, f.yearsAbovePlanMedian]).toEqual([above.length, (above[(above.length - 1) >> 1]! + above[above.length >> 1]!) / 2])
-    expect([f.yearAbovePlanFutures, f.yearsAbovePlanMedian]).toEqual([8_561, 16])
-    expect(r.yearsAbovePlan.filter((n, i) => n > 0 && r.yearBelowPlan[i] === 1).length).toBe(5_928)
+    expect([f.yearAbovePlanFutures, f.yearsAbovePlanMedian]).toEqual([8_584, 16])
+    expect(r.yearsAbovePlan.filter((n, i) => n > 0 && r.yearBelowPlan[i] === 1).length).toBe(5_949)
     // Slow for a real reason, so it says so (`vite.config.ts`, `testTimeout`): one 16,000-future run with the rule's pass. It
     // took 21 s on CI's shared runner beside the suite and timed out at the 20 s hang guard (run 49252930386).
   }, 120_000)
 
-  it('section E part 2 on real runs: R14’s pair and its mirror on `budgetguardrails` as shipped (0 lost, 424 saved, all under the plan) and saved through the drawer with a typed 5% start and the skip off (101 lost, all above the plan before running out; 126 saved, all under it)', () => {
+  it('section E part 2 on real runs: R14’s pair and its mirror on `budgetguardrails` as shipped (0 lost, 406 saved, all under the plan) and saved through the drawer with a typed 5% start and the skip off (100 lost, all above the plan before running out; 125 saved, all under it)', () => {
     // The goldens of m3's per-future ledger replay, which read none of these fields (b9-102 m3-ranout saved-report.txt and
     // report.txt). The typed household is the walk's: the Living drawer's Save with the typed box at 5% and the skip off.
-    // Regression pins: the in-repo per-future replay is `spendingRuleRanges.test.ts`, which holds the typed household
+    // Regression pins, re-measured 2026-12-19 on the 2.41% path: the in-repo replay is `spendingRuleRanges.test.ts`, which holds the typed household
     // (`bgtyped5_noskip`, at its own 400 futures) and recounts R14's pair and its causes future by future.
     const d = DEV_SEEDS.budgetguardrails
     const form0 = livingFormFrom(d)
@@ -2339,12 +2339,12 @@ describe('the reading, gathered future by future and reduced (KTD7)', () => {
       expect(f.savedFutures).toBe(saved)
       return [f.futures, f.lostFutures, f.lostFuturesAbovePlan, f.savedFutures, f.savedBelowPlan]
     }
-    expect(pair(d)).toEqual([2000, 0, 0, 424, 424])
-    expect(pair(typed.draft)).toEqual([2000, 101, 101, 126, 126])
+    expect(pair(d)).toEqual([2000, 0, 0, 406, 406])
+    expect(pair(typed.draft)).toEqual([2000, 100, 100, 125, 125])
     // Two 2,000-future runs with the rule's pass, given their own budget (the CI red on 6a59bf48f).
   }, 120_000)
 
-  it('B-H5 (fix round 2) on real runs: `floorceiling` at its own 2,000 futures counts 1,702 with a funded year under its plan, against 1,125 on its lower limit; the walk’s Floor and Ceiling household 1,674, against 1,079 (the engine refuter’s 1,674)', () => {
+  it('B-H5 (fix round 2) on real runs: `floorceiling` at its own 2,000 futures counts 1,701 with a funded year under its plan, against 1,124 on its lower limit; the walk’s Floor and Ceiling household 1,673, against 1,079 (re-measured 2026-12-19, the 2.41% path)', () => {
     // `floorceiling` as the app runs it (its own futures and seed); then `budgetguardrails` saved on Floor and Ceiling through
     // the Living drawer with its first line ending after year 8 (the walk's F household, whose page counted 54 in 100 on the
     // limit). Each count is recounted from the reading's own per-future flags, and every future on a limit is among them.
@@ -2367,8 +2367,8 @@ describe('the reading, gathered future by future and reduced (KTD7)', () => {
       return [f.futures, f.yearBelowPlanFutures, f.yearOnLimitFutures, f.runOuts]
     })
     expect(counts).toEqual([
-      [2000, 1702, 1125, 44],
-      [2000, 1674, 1079, 12],
+      [2000, 1701, 1124, 48],
+      [2000, 1673, 1079, 13],
     ])
     // Two 2,000-future runs with the rule's pass: well under a second each here, given its own budget all the same (the CI
     // red on 6a59bf48f was a real run under the 20 s hang guard).

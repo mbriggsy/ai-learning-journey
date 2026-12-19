@@ -505,7 +505,7 @@ export const copy = {
   incomeColaFixed: 'Rises a set percent each year',
   incomeColaPctLabel: 'How much it rises each year',
   incomeColaPctHelp:
-    'The yearly raise written into the plan — a teacher’s pension often lands near 2 to 3 percent, below inflation.',
+    'The yearly raise written into the plan — a teacher’s pension often lands near 2 to 3 percent.',
   incomeSurvivorLabel: 'How much continues to the survivor',
   incomeSurvivorHelp:
     'If the person receiving it passes first, how much of it keeps paying their spouse. A pension’s survivor share is set by the election made at retirement — there’s no safe guess, so the tool asks.',
@@ -2977,7 +2977,7 @@ export const copy = {
   /** 1.10, row 1's last line: the legend for the two rows that say how B9 reads each rule (no direction: at his window
    *  they sit beside this row, U10's walk, A-W9). */
   settingsSpendRuleLegend:
-    'The two rows that say how B9 reads each rule also give what B9 measured when it tried another reading. Those measurements come from B9’s own 20 test plans, never from your plan; your own figures are on Probability. “Points” are percentage points of the share of futures that last. A “count” is one test plan’s “N of 10”. “Lower” and “higher” say what the other reading did to that share, compared with B9’s reading. A higher share is not by itself the better reading, since a rule can lift it by cutting spending deeper; each reading was ruled on its own grounds.',
+    'The two rows that say how B9 reads each rule also give what B9 measured when it tried another reading. Those measurements come from B9’s own 20 test plans, never from your plan; your own figures are on Probability. B9 took them before December 19, 2026. That day its yearly price rise went from 3.2% to 2.4%, so a figure can differ a little today. “Points” are percentage points of the share of futures that last. A “count” is one test plan’s “N of 10”. “Lower” and “higher” say what the other reading did to that share, compared with B9’s reading. A higher share is not by itself the better reading, since a rule can lift it by cutting spending deeper; each reading was ruled on its own grounds.',
   /** 2.2. */
   settingsSpendRuleGuardrailsIntro:
     'Each point below is B9’s reading, where RightCapital’s pages are silent or where B9 departs from them. Guardrails was run on each of the 20 test plans with the skipped raise for inflation on and with it off: 40 runs, so the counts below are out of 40.',
@@ -8376,8 +8376,8 @@ export const slots = {
     (billYear === null ? '' : `${irmaaStepBillLooksBack(billYear, incomeYear)} `) +
     `The next step, the surcharge line ${incomeYear}’s income is judged against, sits at about ~$${thresholdFormatted}. That year the plan expects about ~$${magiFormatted} of income, roughly ~$${headroomFormatted} under it. ` +
     // The room is income, not an amount to convert (the step-card Caddie card, b9-cloud-28, ⚑ HOLDS, measured): `retired`
-    // converting the printed ~$141,900 in 2026 lands that year's income at $248,177, past the $232,000 line, and its 2028
-    // bill carries $2,392, the step this card prices. The guard Calibration and the mixed card carry, in the room's own
+    // converting the printed ~$139,900 in 2026 lands that year's income at $245,881, past the $230,000 line, and its 2028
+    // bill carries $2,429, the step this card prices. The guard Calibration and the mixed card carry, in the room's own
     // sentence pair (insight 162's seventh shape).
     `${copy.calibrationGapGuard} ` +
     (bothEnrolled
@@ -8414,7 +8414,7 @@ export const slots = {
   /** {@link slots.irmaaStepNext}'s twin for a marketplace year under subsidy rules with no limit (the bigger discount's, a
    *  what-if the household applied): the step-card Caddie card (b9-cloud-28, ⚑ HOLDS, the council wf_5bb94d33-81d dissent's
    *  watched reading) found five of six seats taking `healthnc`'s 2028 "roughly ~$146,100 under it" as room to convert, and
-   *  the engine showed converting it on top of the plan lands 2028's income at $245,232 (past ~$232,900; the 2030 bill
+   *  the engine showed converting it on top of the plan lands 2028's income at $245,232 (past ~$232,900, on the price rate used before 2026-12-19; the 2030 bill
    *  carries $1,629) and loses the year's whole ~$10,500 discount. So, as {@link slots.irmaaStepNextLimitFirst} does under a
    *  limit, the income-and-room clause is withheld and the marketplace leads: more income that year means a smaller discount
    *  (the conversion tile's own words), and enough can end it (the fix seat's F3: "costs some of the discount" read as a
@@ -8527,7 +8527,7 @@ export const slots = {
     `Stocks — about ${meanPct} a year after inflation, with swings around ${swingPct} in a typical year.`,
   assumptionMarketBonds: (meanPct: string, swingPct: string): string =>
     `Bonds — about ${meanPct} a year after inflation, with swings around ${swingPct}.`,
-  assumptionMarketInflation: (meanPct: string): string => `Inflation — about ${meanPct} a year.`,
+  assumptionMarketInflation: (meanPct: string): string => `Inflation — about ${meanPct} a year, the figure behind these returns.`,
   // --- P3·U13 — the re-entry gate + the date answer's wall-time framing ------------------
   /** The SS fold-in row's figure ("are these still your benefit amounts?" — read back in the
    *  monthly frame the statement and the intake asked in; amount pre-formatted). */
@@ -9824,7 +9824,7 @@ export const slots = {
    *  the plan in a year (`savedBelowPlan`) and the count is not none, by what can put a year under the plan on THIS side
    *  (the chair's call after the replay, 2026-12-14): `cut` where only a cut can (Floor and Ceiling, or Guardrails with
    *  its skip off); `cut-or-skip` where a skipped raise for inflation can too (Guardrails with the skip on: on
-   *  `budgetguardrails` 183 of its 424 saved futures went under the plan through skips alone, with no cut). */
+   *  `budgetguardrails` 183 of its 424 saved futures went under the plan through skips alone, with no cut, before 2026-12-19's price rate). */
   probabilityRuleSaved: (futures: string, rule: string, self: string, cause: 'cut' | 'cut-or-skip' | null, date: number | null): string =>
     `${date === null ? 'In' : `Stopping in ${date}, in`} ${futures}${date === null ? ',' : ''} ${self} runs out of money without ${rule} and lasts with it.${cause === 'cut' ? ` That’s after it cut spending below what ${self} spends.` : cause === 'cut-or-skip' ? ` That’s after a cut or a skipped raise took spending below what ${self} spends.` : ''}`,
   /** The steady-market half of the rails' carry, moved into fact 3 as its closing sentence wherever the side's caption
@@ -10857,7 +10857,7 @@ export const slots = {
    *  markets, ONE sentence names the shrink year closest to the limit and its gap (`closest`: rounded down, as Calibration
    *  prints the same year's gap; its market unless both print the same; `gap` null: at the limit), to THAT year's limit by
    *  value (`limit`: the lead names its first crossing year's, another frame, so "under it" read against the wrong line on
-   *  `healthss`, 2027's $83,876 beside 2026's gap to $84,600; insight 139), then Calibration's
+   *  `healthss`, 2027's $84,523 beside 2026's gap to $84,600; insight 139), then Calibration's
    *  guard ({@link copy.calibrationGapGuard}'s words, one shape one guard: insight 162's seventh shape) with the payout
    *  the entry was filed for, keyed right after the figure it guards. Never a room ("you could convert up to"), and never
    *  the fill lever's one-dollar guard a second time: the lead already says the discount stops entirely past the limit.
@@ -11195,13 +11195,13 @@ export const slots = {
   },
   /** An average yearly return after inflation in words: "about 4%", or below zero "a loss of about 0.9%". */
   stressMeanAbout: (pct: string, loss: boolean): string => (loss ? `a loss of about ${pct}%` : `about ${pct}%`),
-  /** Higher inflation: the plan's own inflation figure and the stressed one, then what that leaves each return after
+  /** Higher inflation: how many points a year prices rise faster than in the plan, then what that leaves each return after
    *  inflation (the return in dollars stays put, so the return after inflation falls: the half that carries the bar's
-   *  size, insight 173). Every return is `stressMeanAbout`'s words. The price rise has its own sentence, so its "about 4%"
-   *  never sits in one sentence with a return's (the review). Its last sentence names the stress's other half (every
+   *  size, insight 173). Every return is `stressMeanAbout`'s words. No starting rate is named: the returns sit on
+   *  one inflation figure and the fixed dollars on the price path. Its last sentence names the stress's other half (every
    *  figure fixed in dollars), so the line never reads as Lower returns a second time (the 2026-12-10 Caddie walk). */
-  stressBaseInflation: (was: string, now: string, stockWas: string, stockNow: string, bondWas: string, bondNow: string): string =>
-    `Your plan has prices rising about ${was}% a year. Here they rise about ${now}%. After inflation, that leaves stocks averaging ${stockNow} a year, down from ${stockWas}, and bonds ${bondNow}, down from ${bondWas}. Anything fixed in dollars, like a pension with no yearly raise, loses value faster too.`,
+  stressBaseInflation: (points: string, stockWas: string, stockNow: string, bondWas: string, bondNow: string): string =>
+    `Here prices rise ${points} percentage ${points === '1' ? 'point' : 'points'} a year faster than in your plan. After inflation, that leaves stocks averaging ${stockNow} a year, down from ${stockWas}, and bonds ${bondNow}, down from ${bondWas}. Anything fixed in dollars, like a pension with no yearly raise, loses value faster too.`,
   /** Out-of-pocket medical: the figure before and after, and the spending that rises with it (the figure sits inside the
    *  spending, insight 173; a working plan's figure for a working year rises by the same dollars). */
   stressBaseOop: (was: string, now: string, rise: string, working: boolean, approx: boolean): string => {
@@ -12471,7 +12471,7 @@ export const slots = {
   /** The key figure where the rule's own run lasts and the plan as entered runs out (the key figure's council, 2026-12-16,
    *  the same commit as {@link rdRuleTotalBothOut}): the plan as entered's figure is what it PAID over the same years, never
    *  the spending it asked for, which counted years its money could not pay (on `budgetguardrails`' rough future about
-   *  $1,374,000 asked for, about $1,142,000 paid), so the rule read as far behind. `ranOutIn`: the entered pass's own
+   *  $1,374,000 asked for, about $1,136,000 paid), so the rule read as far behind. `ranOutIn`: the entered pass's own
    *  run-out year; where it is the last drawn year no year follows it, so the "after that" clause goes. `last` (the second
    *  cold read, 2026-12-16: "your other income" read as enough, and only the sibling forms gave its size): what the plan as
    *  entered paid in the last year and what the plan has for it, the close of {@link rdRuleTotalBothOut}, with its lowest

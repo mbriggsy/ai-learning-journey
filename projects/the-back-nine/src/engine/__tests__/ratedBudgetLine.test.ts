@@ -87,11 +87,11 @@ const ALIVE = [50, 50]
 const FIRST_GONE_AT_3 = [3, 50]
 
 describe('the per-year join (gap 4’s U4, KTD1 and KTD6)', () => {
-  it('AE2 on the all-retired route: a $10,000 fixed-dollar housing line costs 10,000 ÷ (1.032^9 × 1.024) in sim year 10 (calendar 2036)', () => {
+  it('AE2 on the all-retired route: a $10,000 fixed-dollar housing line costs 10,000 ÷ (1.0241^9 × 1.024) in sim year 10 (calendar 2036)', () => {
     const factors = Array.from({ length: H }, (_, t) => fixedDollarFactor(t))
     const params = paramsWith({ sticky: zeros(), scalableEssentials: zeros(), discretionary: zeros(), rated: [track('sticky', 10_000, factors)] }, 10_000)
     const cash = cashTermsForYear(10, params, offsetsOf(params.people), ALIVE, 0)
-    expect(cash.spendingReal).toBeCloseTo(10_000 / (Math.pow(1.032, 9) * 1.024), 9)
+    expect(cash.spendingReal).toBeCloseTo(10_000 / (Math.pow(1.0241, 9) * 1.024), 9)
     expect(cash.spendingReal).toBe(10_000 * factors[10]!) // the engine multiplies the two it is handed, nothing else
   })
 

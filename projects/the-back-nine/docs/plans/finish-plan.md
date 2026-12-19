@@ -57,7 +57,8 @@ building. What was known before it:
 
 ## The must-fix list (step 8)
 
-The sit-down adds to it. Already on it, by register title:
+The sit-down adds to it. Its order, sizes and sources: [health-cost-growth-build-spec.md](features/health-cost-growth-build-spec.md). First, found
+2026-12-19: ✅ the price path ran 3.2% a year to 2035 where the Trustees' own index runs 2.41% (it made every answer wrong, so it goes in). Then, by register title:
 
 - *Pre-65 health insurance is priced with no cost growth…*
 - *Out-of-pocket medical costs and Medicare's drug-plan and supplement premiums never grow…*

@@ -156,16 +156,16 @@ const handScenario: Scenario = {
  * 2026 (P = 1). Spending is drawn from Roth: AGI = c. With no phase-out, D = 47,500 and c* = 100,800 + 47,500 = 148,300;
  *   MAGI 148,300 < 150,000, so the phase-out never starts (true at c* + 1 too). Taxable income at c* is exactly 100,800
  *   (at the line: yes); at c* + 1 it is 100,801 (over).
- * 2027 (P = 1.032). Roth again: AGI = c. Without a phase-out c would be 136,300 + 12,000/1.032 = 147,927.91, past the
- *   real start 150,000/1.032 = 145,348.84, so each spouse's line 35 phases: taxable = c − 35,500 − 2 × (6,000/P −
- *   0.06 (c − 150,000/P)) = 1.12 c − 35,500 − 30,000/P. At the top: c = (136,300 + 30,000/P) / 1.12 = 147,651.58,
- *   so c* = 147,651 (taxable 100,799.35; at c* + 1, 100,800.47).
- * 2028 (P = 1.032²). Social Security of $40,001 begins. Provisional income is AGI-less-SS + 20,000.50 ≈ 125,000, far past
+ * 2027 (P = 1.0241). Roth again: AGI = c. Without a phase-out c would be 136,300 + 12,000/1.0241 = 148,017.61, past the
+ *   real start 150,000/1.0241 = 146,470.07, so each spouse's line 35 phases: taxable = c − 35,500 − 2 × (6,000/P −
+ *   0.06 (c − 150,000/P)) = 1.12 c − 35,500 − 30,000/P. At the top: c = (136,300 + 30,000/P) / 1.12 = 147,851.80,
+ *   so c* = 147,851 (taxable 100,799.11; at c* + 1, 100,800.23).
+ * 2028 (P = 1.0241²). Social Security of $40,001 begins. Provisional income is AGI-less-SS + 20,000.50 ≈ 125,000, far past
  *   the frozen $44,000 line, so the 85% cap binds: 0.85 × 40,001 = 34,000.85 taxable (checked below at the NOMINAL
  *   lines; the deflated lines are lower, which only raises the worksheet's figure). The spending draw comes from pre-tax,
  *   so the draw g = 30,000 + T and T is the year's tax. At taxable income exactly 100,800, T = 11,600 and g = 41,600, so
  *   MAGI M = c + 41,600 + 34,000.85. Inside the phase-out (checked below): 1.12 M − 35,500 − 30,000/P = 100,800, so
- *   M = (136,300 + 30,000/P) / 1.12 = 146,846.77 and c = M − 75,600.85 = 71,245.92, so c* = 71,245. Within the 12% band
+ *   M = (136,300 + 30,000/P) / 1.12 = 147,236.29 and c = M − 75,600.85 = 71,635.44, so c* = 71,635. Within the 12% band
  *   the year's taxable income moves 1.12 / (1 − 0.1344) ≈ $1.29 per converted dollar (T rises 12 cents of each taxable
  *   dollar and the draw g carries T), so the floor of c is the largest whole dollar at or under the top.
  * 2029. The senior deduction is gone (Schedule 1-A covers 2025 to 2028): D = 35,500, and at the top M = 136,300, so
@@ -201,8 +201,8 @@ describe('gap 6 · the hand fixture: a 65+ couple filling to the 12% top, 2026 t
     const tiered = Math.min(SS / 2, 0.5 * (SS_LINE_2 - SS_LINE_1)) + 0.85 * (lowestProvisional - SS_LINE_2)
     expect(tiered).toBeGreaterThan(TAXABLE_SS)
     // The fixture's hand figures, as worked in the derivation block.
-    // 2028: (136,300 + 30,000 / 1.032²) / 1.12 − 41,600 − 34,000.85 = 71,245.92.
-    expect(HAND).toEqual({ 2026: 148_300, 2027: 147_651, 2028: 71_245, 2029: 60_699 })
+    // 2028: (136,300 + 30,000 / 1.0241²) / 1.12 − 41,600 − 34,000.85 = 71,635.44.
+    expect(HAND).toEqual({ 2026: 148_300, 2027: 147_851, 2028: 71_635, 2029: 60_699 })
   })
 
   it('each year converts its hand c*, its taxable income at c* sits at or under $100,800 and at c* + $1 over it', () => {
@@ -611,10 +611,10 @@ describe('gap 6 · a Medicare line: income year 2030 lands at or under its aim (
     const { rows } = runWith(s, zeros(H).map(() => line('medicare-1')))
     const schedule = irmaaScheduleAsCompared(irmaa.value, 2030, 0)
     const line2030 = medicareLineValue('medicare-1', schedule, 'mfj')
-    // Bill 2031's joint line over 2030's level: 2 × $128,000 ÷ 1.032⁴, counted by hand in magiLandscape.test's far-year
+    // Bill 2031's joint line over 2030's level: 2 × $124,000 ÷ 1.0241⁴, counted by hand in magiLandscape.test's far-year
     // fixture; the line its income meets (bill 2032) sits above it.
     const aim2030 = medicareTierAim(schedule, 0, 'mfj')
-    expect(aim2030).toBeCloseTo(225_694.6, 1)
+    expect(aim2030).toBeCloseTo(225_466.6, 1)
     expect(aim2030).toBeLessThan(line2030)
     expect(rows[4]!.lineFill).toEqual({ kind: 'medicare-1', target: aim2030 })
     expect(settledAt(s, rows, 4, rows[4]!.conversion).irmaaIncome).toBeLessThanOrEqual(aim2030)

@@ -81,7 +81,7 @@ export const RATE_READ_BACK_YEARS = 10
  * Under a line that doesn't go up with prices (R11): what it costs `RATE_READ_BACK_YEARS` after the plan's first year, in
  * today's dollars, through the run's own factor (`ratedLineFactor`, never a second derivation), and whether that is
  * slower or faster than prices (within 1 % of the typed amount: about the same). Null while the amount or the rate is not
- * a figure the run would take. A $10,000 line that stays the same dollar amount on a 2026 plan: about $7,355 in 2036.
+ * a figure the run would take. A $10,000 line that stays the same dollar amount on a 2026 plan: about $7,882 in 2036.
  */
 export function rateReadBack(line: BudgetLine, startCalendarYear: number): string | null {
   const g = line.growthRate

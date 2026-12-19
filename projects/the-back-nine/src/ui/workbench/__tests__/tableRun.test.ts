@@ -114,8 +114,8 @@ describe('the first year nobody works, where one of them keeps working past the 
     const held: ScenarioDraft = { ...DEV_SEEDS.dip, retirementAccountsHeld: true }
     const last = runAt(held, 0).rows.at(-1)!
     expect([last.t, last.ranOut]).toEqual([0, true])
-    expect(last.heldAtRunOut).toBeCloseTo(999_000, 6)
-    expect(cashFlows(held, 0)).toContain('About $999,000 is still in accounts this plan leaves alone until 59½.')
+    expect(last.heldAtRunOut).toBeCloseTo(1_003_000, 6)
+    expect(cashFlows(held, 0)).toContain('About $1,003,000 is still in accounts this plan leaves alone until 59½.')
     expect(cashFlows(DEV_SEEDS.dip, 0)).not.toContain('is still in accounts')
   })
 

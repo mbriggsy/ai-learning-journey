@@ -111,12 +111,13 @@ describe('canonical constants — shape & provenance (contract #6)', () => {
     expect(trend.anchorYear).toBe(2026)
     expect(partB2026.value.standardPremiumMonthly).toBe(202.9)
     expect(trend.premiums.some((r) => r.calendarYear === 2026), 'the anchor row must NOT be re-typed here').toBe(false)
-    // The macro assumptions, transcribed from the packet (II.D1 / III.B12 / §III.D):
-    expect(trend.cpiNearTermAvg).toBe(0.032)
+    // The macro assumptions, transcribed from the packet (the SSA index / III.B12 / §III.D):
+    expect(trend.cpiNearTermAvg, '(123.87 / 100)^(1/9) − 1, the Social Security Trustees’ index 2026 to 2035').toBeCloseTo(1.2387 ** (1 / 9) - 1, 4)
+    expect(trend.cpiNearTermAvg).toBe(0.0241)
     expect(trend.cpiUltimate).toBe(0.024)
     expect(trend.ultimateNominalGrowth).toBe(0.038)
     expect(trend.reportEdition).toBe(2026)
-    expect(trend.vintage).toBe('medicare-trend-2026a')
+    expect(trend.vintage).toBe('medicare-trend-2026b')
     // THE V.E4 FULL-VECTOR PIN (the Part D sourcing pass, 2026-07-19 — insight 021 again):
     // transcribed from the primary PDF (Table V.E4 p.211–212) by the research pass, never from
     // the committed module. THE 2030 JUMP IS DATA (IRA §11201's 6% cap lapses; the 20%-of-bid

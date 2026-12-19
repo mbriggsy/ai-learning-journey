@@ -44,10 +44,10 @@ const seriesOf = (d: ScenarioDraft): readonly number[] => {
 }
 
 describe('the loans’ series by sim year (gap 4’s U6)', () => {
-  it('the seed and the constants are the ones the hand figures assume: AE3’s loan read in January 2026, 3.2 % through 2035, 2.4 % after', () => {
+  it('the seed and the constants are the ones the hand figures assume: AE3’s loan read in January 2026, 2.41 % through 2035, 2.4 % after', () => {
     expect(SEED_BUILD_YEAR).toBe(2026)
     expect([MORTGAGE.startCalendarYear, AE3_LOAN.balance, AE3_LOAN.interestRate, AE3_LOAN.monthlyPayment, AE3_LOAN.balanceYear, AE3_LOAN.balanceMonth]).toEqual([2026, 300_000, 0.06, 1_798.65, 2026, 1])
-    expect([TREND.anchorYear, TABLE_EDGE, TREND.cpiNearTermAvg, TREND.cpiUltimate]).toEqual([2026, 2035, 0.032, 0.024])
+    expect([TREND.anchorYear, TABLE_EDGE, TREND.cpiNearTermAvg, TREND.cpiUltimate]).toEqual([2026, 2035, 0.0241, 0.024])
   })
 
   it('AE3: $21,583.80 a year in its own dollars from 2026 through 2054, each divided by prices’ growth since 2026; 2055 carries the $1.58 left over; nothing after', () => {
@@ -57,8 +57,8 @@ describe('the loans’ series by sim year (gap 4’s U6)', () => {
     // Year 0 is the build year: no deflation, the typed dollars exactly.
     expect(series[0]).toBe(YEARLY)
     for (let t = 1; t <= 28; t++) close(series[t]!, YEARLY / oracleDeflator(2026 + t), `sim year ${t}`)
-    // 2036: 21,583.80 ÷ (1.032^9 × 1.024), about $15,875.
-    expect(Math.round(series[10]!)).toBe(Math.round(21_583.8 / (Math.pow(1.032, 9) * 1.024)))
+    // 2036: 21,583.80 ÷ (1.0241^9 × 1.024), about $17,012.
+    expect(Math.round(series[10]!)).toBe(Math.round(21_583.8 / (Math.pow(1.0241, 9) * 1.024)))
     // 2055, sim year 29: 12 payments, the last carrying the $1.582572 the 360th leaves (KTD7's leftover rule).
     expect(Math.abs(series[29]! - (YEARLY + 1.582572) / oracleDeflator(2055))).toBeLessThan(1e-5)
     for (let t = 30; t < series.length; t++) expect(series[t], `sim year ${t}`).toBe(0)

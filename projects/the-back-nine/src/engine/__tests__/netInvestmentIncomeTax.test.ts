@@ -277,21 +277,21 @@ describe('AE5 (R4) — the joint line in the year of a death, the single line af
     const without = yearRun(couple, 2, base)
     expect(withNii.rows[0]!.taxPaid - without.rows[0]!.taxPaid, 'year d: the joint line').toBeCloseTo(0, 9)
     const f = form8960({ line4a: 230_000, line13: 230_000 }, 'single', 2027)
-    expect(f.line17).toBeGreaterThan(1_000) // non-vacuous: the single line in d + 1 (about $193,798) is crossed
+    expect(f.line17).toBeGreaterThan(1_000) // non-vacuous: the single line in d + 1 (about $195,293) is crossed
     expect(withNii.rows[1]!.taxPaid - without.rows[1]!.taxPaid, 'year d + 1: the single line').toBeCloseTo(f.line17, 6)
   })
 
   it('a sale in d + 1 excludes the joint $500,000 (the first year with one living) and meets the single $200,000 line', () => {
     // A $150,000 pension (never investment income) both years; in 2027 a home sold for $900,000, paid $300,000: a
-    // $600,000 gain, $500,000 left out, $100,000 taxed — line 5a. MAGI $250,000; the single line $200,000 / 1.032.
+    // $600,000 gain, $500,000 left out, $100,000 taxed — line 5a. MAGI $250,000; the single line $200,000 / 1.0241.
     const sale: OneTimeInflowParams = { year: 2027, cashReal: 0, homeSale: { soldForReal: 900_000, paidDollars: 300_000, excludable: true, deflator: 1 } }
     const got = yearRun(couple, 2, { householdYears, ongoingTaxableGrossUp: flat(2, 150_000), oneTimeInflows: [sale] })
     expect(got.rows[1]!.homeSaleTaxedGain, 'the joint exclusion in the first year with one living').toBe(100_000)
     const f = form8960({ line5a: 100_000, line13: 250_000 }, 'single', 2027)
     const regular = ordinaryPlusCapitalGainsTax(150_000, 100_000, 0, 'single', 0, 2027, 0)
-    expect(f.line16, 'the single line binds: MAGI’s excess is the smaller side').toBeCloseTo(250_000 - 200_000 / 1.032, 6)
+    expect(f.line16, 'the single line binds: MAGI’s excess is the smaller side').toBeCloseTo(250_000 - 200_000 / 1.0241, 6)
     expect(got.rows[1]!.taxPaid).toBeCloseTo(regular + f.line17, 6)
-    // The joint line would leave only about $7,752 over it: the $200,000 line is the one met.
+    // The joint line would leave only about $5,883 over it: the $200,000 line is the one met.
     expect(f.line17).toBeGreaterThan(form8960({ line5a: 100_000, line13: 250_000 }, 'mfj', 2027).line17 + 1_500)
   })
 })

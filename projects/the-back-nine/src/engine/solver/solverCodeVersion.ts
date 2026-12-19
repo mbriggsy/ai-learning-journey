@@ -324,5 +324,9 @@
  * within a quarter of a point of the best odds, ranked unshrunk on the middle future's figure
  * (`constants/solver.workingTieTolerance`, `solve.ts`). A
  * retired household's roster and rule are what they were.
+ *
+ * VERSION 29 (2026-12-19): prices rise 2.41% a year to 2035, not 3.2% (`medicareCostTrend.cpiNearTermAvg`). A SCORED pricing
+ * change: every candidate's taxes, Medicare bills and marketplace help are read against the one price path, and the rails
+ * a fill stops at move with it. It appends `ENGINE_PRICING_LEDGER` row v24 recording this version.
  */
-export const SOLVER_CODE_VERSION = 28
+export const SOLVER_CODE_VERSION = 29

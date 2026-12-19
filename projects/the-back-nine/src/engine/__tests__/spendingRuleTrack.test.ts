@@ -415,11 +415,11 @@ describe('the rule lane’s two new records on the shipped rule seeds’ own two
     expect([...g.steady, ...g.rough].some((r) => r.ruleYear!.heldSkip !== undefined || r.ruleYear!.heldCut !== undefined), '[test setup] budgetguardrails holds a move back').toBe(true)
   })
 
-  it('step 4: a Floor and Ceiling row says the plan as entered has run out from that year on: 2051 in floorceiling’s rough future, never on budgetguardrails saved on Floor and Ceiling with its first line ending, never on a Guardrails row', () => {
+  it('step 4: a Floor and Ceiling row says the plan as entered has run out from that year on: 2050 in floorceiling’s rough future, never on budgetguardrails saved on Floor and Ceiling with its first line ending, never on a Guardrails row', () => {
     const fc = seed('floorceiling', 2000)
     const f = lane(fc)
     const first = (rows: typeof f.rough) => rows.find((r) => r.ruleYear!.ranOutAsEntered === true)
-    expect(first(f.rough) === undefined ? undefined : yearOf(fc, first(f.rough)!.t)).toBe(2051)
+    expect(first(f.rough) === undefined ? undefined : yearOf(fc, first(f.rough)!.t)).toBe(2050) // re-measured 2026-12-19 on the 2.41% path
     // From that year on, every row carries it; before it, none.
     const from = first(f.rough)!.t
     for (const r of f.rough) expect(r.ruleYear!.ranOutAsEntered === true, `t=${r.t}`).toBe(r.t >= from)

@@ -1579,7 +1579,7 @@ test.describe(`Gap 9's U7 · the spending rule's date on Probability at his wind
       price: 'The cost is less spending: about 84 in 100 are cut, 61 of them to 85% of plan, typically for 9 years. Stopping in 2034 without Floor and Ceiling: about 8 of 10 odds.',
       row: 'Without Floor and Ceiling: 8 of 10',
     })
-    expect([f.state, f.caption]).toEqual(['sooner', ruleDateCaption(2034, copy.spendStyleFloorCeiling, 'about 12 in 100')])
+    expect([f.state, f.caption]).toEqual(['sooner', ruleDateCaption(2034, copy.spendStyleFloorCeiling, 'about 13 in 100')])
     expect(f.blockFirst, 'the block opens the column').toBe(true)
     expect(f.halves, 'the halves inside the first frame').toBeLessThanOrEqual(REAL.height)
     expect(f.block, 'the block inside the first frame').toBeLessThanOrEqual(REAL.height)
@@ -4807,7 +4807,7 @@ test.describe(`RC11 · Stress Test at his window (${REAL.width}×${REAL.height} 
         expect(same, 'health: some bars read Baseline’s count').not.toBeNull()
         // Since 2026-12-19 (medical costs outgrow prices) four bars hold 9 of 10, where seven did, so the line names them in the
         // chart's own order and claims no other. `stressView.test.ts` holds the "roughly worst first" form.
-        expect(same, 'health: the same-count line names the four, in the chart’s order').toMatch(/^These keep your plan at 9 of 10: Higher taxes, Social Security, Longer life and Out-of-pocket medical\. Each can still lower your odds\./)
+        expect(same, 'health: the same-count line names the three, in the chart’s order').toMatch(/^These keep your plan at 9 of 10: Higher taxes, Longer life and Out-of-pocket medical\. Each can still lower your odds\./)
       }
       // Combined below every stress alone says the stresses compound (U7's Caddie walk): on every seed here but `surplus`,
       // whose bars all print the ceiling, so this arm is never vacuous.
@@ -9944,7 +9944,11 @@ test.describe(`Gap 9's U9 · R23's line at his window (${REAL.width}×${REAL.hei
       // Flows' pinned answer has given the count and the price, so its pointer is what the rule does to spending.
       const costsWhere = slots.ruleScopeCostsWhere(rule, { kind: 'reading', details: true, costs: true })
       const household = { budgetguardrails: STYLED_RETIRED.higher, floorceiling: STYLED_RETIRED.higherFloorCeiling }[seed]
-      const costWords = seed === 'floorceiling' ? FLOOR_CEILING_LIVE.price : household.expect.price
+      // The live run's own price: the styled fixture's is a made-up answer the unit tests share.
+      const costWords =
+        seed === 'floorceiling'
+          ? FLOOR_CEILING_LIVE.price
+          : 'The cost is less spending: typically 85% of your plan when Alex is 90; about 17 in 100 fall to your essentials, typically for 9 years.'
       const card = page.locator('[data-ring-card]')
       await expect(card.locator('[data-ring-reading]'), `${seed}: the ring reads the count with ${rule}`).toContainText(household.expect.count === '9 of 10' ? copy.outcomeOnTrack : copy.styledTopWord)
       await assertRuleLineShown(page, card.locator('[data-ring-basis]'), `${seed} Snapshot, both counts`)

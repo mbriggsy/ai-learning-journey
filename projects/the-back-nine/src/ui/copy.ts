@@ -2688,11 +2688,11 @@ export const copy = {
   // order and the recommended one's).
   // recGradeNote* ⇒ swept ("can" / "could" carry each). ⚑ Every branch's words are Briggsy's to close.
   recGradeNoteHingeNoConversionPlanToday:
-    'Our projections can overstate what converting gains, and that could explain the gap to your plan today, which converts nothing, so whether to convert at all could go either way.',
+    'Our projections can overstate what converting gains. That could explain the gap to your plan today, which converts nothing. Converting could go either way.',
   recGradeNoteHingeNoConversionTwin:
-    'Our projections can overstate what converting gains, and that could explain the gap to this same order with no conversion, so whether to convert at all could go either way.',
+    'Our projections can overstate what converting gains. That could explain the gap to this same order with no conversion. Converting could go either way.',
   recGradeNoteHingeNoConversionRunnerUp:
-    'Our projections can overstate what converting gains, and that could explain the gap to the runner-up below, this same order with no conversion, so whether to convert at all could go either way.',
+    'Our projections can overstate what converting gains. That could explain the gap to the runner-up below, this same order with no conversion. Converting could go either way.',
   // The calm caveat when the confidence GRADE couldn't be computed (a one-arm set, or the paths were
   // too few) — the delta still shows, but the "how close is this call" read is withheld honestly.
   recGradeNoteUngraded:
@@ -10699,13 +10699,13 @@ export const slots = {
    *  direction between the recommended plan and the plan read. Review wf F1 (2026-12-03). ⚑ The words are Briggsy's to
    *  close. */
   recGradeNoteHingeNoConversionOtherOrderRanked: (order: string, winnerOrder: string): string =>
-    `Our projections can overstate what converting gains, and that could explain the gap to a plan that uses the “${order}” order and converts nothing, so whether to convert at all could go either way. Keeping “${winnerOrder}” but dropping its conversion is a different plan, and it ranked below the “${order}” plan.`,
+    `Our projections can overstate what converting gains. That could explain the gap to a “${order}” plan that converts nothing. Converting could go either way. Keeping “${winnerOrder}” but dropping its conversion is a different plan, and it ranked below the “${order}” plan.`,
   recGradeNoteHingeNoConversionOtherOrderUnscored: (order: string, winnerOrder: string): string =>
-    `Our projections can overstate what converting gains, and that could explain the gap to a plan that uses the “${order}” order and converts nothing, so whether to convert at all could go either way. Keeping “${winnerOrder}” but dropping its conversion is a different plan.`,
+    `Our projections can overstate what converting gains. That could explain the gap to a “${order}” plan that converts nothing. Converting could go either way. Keeping “${winnerOrder}” but dropping its conversion is a different plan.`,
   recGradeNoteHingeNoConversionRunnerUpOtherOrderRanked: (order: string, winnerOrder: string): string =>
-    `Our projections can overstate what converting gains, and that could explain the gap to the runner-up below, which uses the “${order}” order and converts nothing, so whether to convert at all could go either way. Keeping “${winnerOrder}” but dropping its conversion is a different plan, and it ranked below the runner-up.`,
+    `Our projections can overstate what converting gains. That could explain the gap to the runner-up below, a “${order}” plan that converts nothing. Converting could go either way. Keeping “${winnerOrder}” but dropping its conversion is a different plan, and it ranked below the runner-up.`,
   recGradeNoteHingeNoConversionRunnerUpOtherOrderUnscored: (order: string, winnerOrder: string): string =>
-    `Our projections can overstate what converting gains, and that could explain the gap to the runner-up below, which uses the “${order}” order and converts nothing, so whether to convert at all could go either way. Keeping “${winnerOrder}” but dropping its conversion is a different plan.`,
+    `Our projections can overstate what converting gains. That could explain the gap to the runner-up below, a “${order}” plan that converts nothing. Converting could go either way. Keeping “${winnerOrder}” but dropping its conversion is a different plan.`,
   /** A one-future chart or table, named for its market (plan 4.0: a one-path picture is never read as the odds). */
   taxStratInMarket: (title: string, steady: boolean): string => `${title}, in the ${steady ? 'steady' : 'rough'} market`,
   // --- Calibration (gap 6's U8, `calibrationView.ts`). Figures arrive formatted: an overage in the ceiling dialect, a gap

@@ -31,6 +31,7 @@ import { ROUGH_WINDOW_YEARS } from '@engine/reference/roughSequence'
 import type { LedgerYearRow, AccountKind, WorkingYearLeftOverKind, WorkingYearStateTaxReading } from '@shared/model'
 import type { SourceAccount } from '@intake/intakeMap'
 import type { LeftOverShownState } from '@intake/workingYearLeftOverState'
+import { WORKING_YEAR_DRIFT_DOLLARS } from '@intake/workingYearLeftOver'
 import { kindLabel } from '@intake/accountKinds'
 import { copy, slots, type CopyKey } from '../copy'
 import type { TableMeta, TablePerson, TableView } from './tableRun'
@@ -325,9 +326,17 @@ function noCreditReason(meta: TableMeta, r: LedgerYearRow): NoCreditReason {
   return NO_CREDIT[meta.leftOverState](meta.leftOverAnswer ?? 'unanswered', r)
 }
 
+/** A row's sentence. `leftOver`: it states a working year's left over, whose dollars the tax drift moves a little each
+ *  year ({@link WORKING_YEAR_DRIFT_DOLLARS}), and `reason` is its wording, so two years' notes compare by both. */
+interface RowNote {
+  readonly text: string
+  readonly leftOver?: { readonly dollars: number; readonly reason: NoCreditReason }
+}
+
 /** A row's sentences, in reading order. */
-function rowNotes(meta: TableMeta, r: LedgerYearRow, prev: LedgerYearRow | undefined): string[] {
-  const notes: string[] = []
+function rowNotes(meta: TableMeta, r: LedgerYearRow, prev: LedgerYearRow | undefined): RowNote[] {
+  const notes: RowNote[] = []
+  const say = (text: string): number => notes.push({ text })
   const twoPeople = meta.people.length === 2
   const aliveNow = r.alive.filter(Boolean).length
   const alivePrev = prev === undefined ? meta.people.length : prev.alive.filter(Boolean).length
@@ -335,43 +344,55 @@ function rowNotes(meta: TableMeta, r: LedgerYearRow, prev: LedgerYearRow | undef
     const s = r.alive.indexOf(true)
     const d = 1 - s
     const survivor = meta.people[s]!
-    notes.push(slots.workbenchRowSurvivor(survivor.mid, survivor.you))
+    say(slots.workbenchRowSurvivor(survivor.mid, survivor.you))
     if (r.rolledOver && (meta.sources.pretaxByPerson[d]?.length ?? 0) > 0) {
-      notes.push(slots.workbenchRowRolledOver(meta.people[d]!.possessive, survivor.pronoun))
+      say(slots.workbenchRowRolledOver(meta.people[d]!.possessive, survivor.pronoun))
     }
   }
-  if (nonZero(r.rmdToTaxable)) notes.push(slots.workbenchRowRmdMoved(formatTableDollars(r.rmdToTaxable)))
+  if (nonZero(r.rmdToTaxable)) say(slots.workbenchRowRmdMoved(formatTableDollars(r.rmdToTaxable)))
   if (nonZero(r.incomeNotKept)) {
-    const amount = formatTableDollars(r.incomeNotKept)
-    if (r.workingYear === undefined) notes.push(slots.workbenchRowNotKeptRetired(amount))
-    else if (r.alive.some((a) => !a)) notes.push(slots.workbenchRowNotKeptAfterDeath(amount))
+    const sayLeftOver = (reason: NoCreditReason): number =>
+      notes.push({ text: reason(formatTableDollars(r.incomeNotKept)), leftOver: { dollars: r.incomeNotKept, reason } })
+    if (r.workingYear === undefined) say(slots.workbenchRowNotKeptRetired(formatTableDollars(r.incomeNotKept)))
+    else if (r.alive.some((a) => !a)) sayLeftOver(slots.workbenchRowNotKeptAfterDeath)
     // Part is credited, so the credit's cap binds (`workingYearCredit`, moneyGrain.ts): the smaller of the figure the
     // household said and the first working year's left over on this path. Both are whole dollars, so a credit equal
     // to the carried figure is that figure binding (a tie names it too: it is what they said).
     else if (nonZero(r.leftOverCredit)) {
-      notes.push(
-        r.leftOverCredit === meta.leftOverSaved
-          ? slots.workbenchRowNotKeptAboveCap(amount)
-          : slots.workbenchRowNotKeptAboveFirstYear(amount),
-      )
-    } else notes.push(noCreditReason(meta, r)(amount))
+      sayLeftOver(r.leftOverCredit === meta.leftOverSaved ? slots.workbenchRowNotKeptAboveCap : slots.workbenchRowNotKeptAboveFirstYear)
+    } else sayLeftOver(noCreditReason(meta, r))
   }
-  if (r.earlyPretaxDraw) notes.push(copy.workbenchRowEarlyDraw)
-  if (r.ranOut) notes.push(r.heldAtRunOut === undefined ? copy.workbenchRowRanOut : `${copy.workbenchRowRanOut} ${slots.stillHeldAtRunOut(formatTableDollars(r.heldAtRunOut))}`)
+  if (r.earlyPretaxDraw) say(copy.workbenchRowEarlyDraw)
+  if (r.ranOut) say(r.heldAtRunOut === undefined ? copy.workbenchRowRanOut : `${copy.workbenchRowRanOut} ${slots.stillHeldAtRunOut(formatTableDollars(r.heldAtRunOut))}`)
   return notes
 }
 
 /** A sentence that holds word for word in a run of years is said once, on the run's first year, with the run's last
- *  year ("The same each year through 2034."): nine identical lines under nine working years read as noise. A sentence
- *  whose figure moves is a new sentence, so it starts its own run. */
-function collapseRuns(perRow: readonly (readonly string[])[], years: readonly number[]): string[][] {
+ *  year ("The same each year through 2034."): nine identical lines under nine working years read as noise. A working
+ *  year's left over that stays within the tax drift of the run's first year is the same run, said as that close ("The
+ *  amount stays within $600 of that each year through 2034."). Any other sentence whose figure moves is a new one, so it starts its own run. */
+function collapseRuns(perRow: readonly (readonly RowNote[])[], years: readonly number[]): string[][] {
   const out: string[][] = perRow.map(() => [])
+  const said = new Set<RowNote>()
+  const continues = (first: RowNote, next: RowNote): boolean =>
+    next.text === first.text ||
+    (first.leftOver !== undefined &&
+      next.leftOver !== undefined &&
+      next.leftOver.reason === first.leftOver.reason &&
+      Math.abs(next.leftOver.dollars - first.leftOver.dollars) <= WORKING_YEAR_DRIFT_DOLLARS)
   perRow.forEach((notes, k) => {
     for (const note of notes) {
-      if (k > 0 && perRow[k - 1]!.includes(note)) continue
+      if (said.has(note)) continue
       let last = k
-      while (last + 1 < perRow.length && perRow[last + 1]!.includes(note)) last++
-      out[k]!.push(last > k ? slots.workbenchNoteThrough(note, years[last]!) : note)
+      let level = true
+      while (last + 1 < perRow.length) {
+        const next = perRow[last + 1]!.find((n) => continues(note, n))
+        if (next === undefined) break
+        said.add(next)
+        level &&= next.text === note.text
+        last++
+      }
+      out[k]!.push(last > k ? slots.workbenchNoteThrough(note.text, years[last]!, level ? null : formatTableDollars(WORKING_YEAR_DRIFT_DOLLARS)) : note.text)
     }
   })
   return out
@@ -541,7 +562,7 @@ export function lifespansLine(people: readonly TablePerson[], bothMarkets = true
 export function rowNotesAt(meta: TableMeta, rows: readonly LedgerYearRow[], k: number): string[] {
   const r = rows[k]
   if (r === undefined) return []
-  const notes = rowNotes(meta, r, rows[k - 1])
+  const notes = rowNotes(meta, r, rows[k - 1]).map((n) => n.text)
   // One year shown: its unanswered left over names where the question is (D-W11).
   if (!asksWhere(meta) || !nonZero(r.incomeNotKept)) return notes
   const unsaid = slots.workbenchRowNotKeptUnsaid(formatTableDollars(r.incomeNotKept))

@@ -1240,7 +1240,7 @@ describe('the left-over question — a typed figure below the spending (the rebu
     expect(block?.tagName, 'two or more runs draw the block').toBe('DIV')
     expect(seat().lastElementChild, 'the block ends the seat').toBe(block)
     // Year 0 at $105,000 leaves $5,985 (the cap); 2029–2032 is one run, the quote's shortfalls $4,163, $4,212, $3,903
-    // and $3,953 beside this answer's $16,837, $16,788, $17,097 and $17,047 (each $21,000 apart), so each is a band; the survivor part at 0.75: $63,000 and $78,750, X $15,750.
+    // and $3,953 beside this answer's $16,837, $16,788, $17,097 and $17,047 (each $21,000 apart), all within the tax drift, so each prints once at its most; the survivor part at 0.75: $63,000 and $78,750, X $15,750.
     expect(block!.querySelector(':scope > p.note-parts__opening')?.textContent).toBe(
       'A working year almost always costs at least your spending of $105,000 a year. At your spending, your first working year would have $5,985 left over. So the answer at that spending would add at most $5,985 in any working year. What each answer adds to your savings in each working year you’re both alive:',
     )
@@ -1249,11 +1249,11 @@ describe('the left-over question — a typed figure below the spending (the rebu
       `At your spending, that’s $21,000 a year less in your savings. ${RIDER}${gloss}`,
     ]
     expect([...block!.querySelectorAll(':scope > ol.note-parts__runs > li.note-parts__run')].map((li) => [...li.children].map((p) => p.textContent))).toEqual([
-      ['2026 through 2028, while you’re still working', ...credit('between $5,886 and $5,985', 'between $26,886 and $26,985', GLOSS)],
+      ['2026 through 2028, while you’re still working', ...credit('$5,985', '$26,985', GLOSS)],
       [
         '2029 through 2032, while you’re still working',
-        'At your spending, each working year you’re both alive comes up between $3,903 and $4,212 short. Each shortfall would be taken from your savings, and the answer at that spending would add nothing.',
-        'Your figure of $84,000 a year leaves those shortfalls out of your answer. Your answer adds at most between $16,788 and $17,097 a year, all that’s left over at your figure in those years.',
+        'At your spending, each working year you’re both alive comes up at most $4,212 short. Each shortfall would be taken from your savings, and the answer at that spending would add nothing.',
+        'Your figure of $84,000 a year leaves those shortfalls out of your answer. Your answer adds at most $17,097 a year, all that’s left over at your figure in those years.',
         `At your spending, that’s at most $21,000 a year less in your savings. ${RIDER}`,
       ],
       ['2033 through 2035, while you’re still working', ...credit('$5,985', '$26,985', '')],

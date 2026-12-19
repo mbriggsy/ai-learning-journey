@@ -411,20 +411,25 @@ describe('composeYearTable — a flagged year says why (R13)', () => {
     ])
   })
 
-  it('a sentence that holds word for word in a run of years is said once, with the run’s last year; a moved figure starts a new run', () => {
-    const rows = [
-      distinctRow(0, { incomeNotKept: 16_985, leftOverCredit: 0 }),
-      distinctRow(1, { incomeNotKept: 16_985, leftOverCredit: 0 }),
-      distinctRow(2, { incomeNotKept: 16_985, leftOverCredit: 0 }),
-      distinctRow(3, { incomeNotKept: 17_348, leftOverCredit: 0 }),
-    ]
-    const notes = composeYearTable({ rows, meta: META, view: 'steady' }).rows.map((r) => r.notes)
-    expect(notes).toEqual([
-      [slots.workbenchNoteThrough(slots.workbenchRowNotKeptNoCredit('16,985'), 2028)],
+  it('a sentence that holds word for word in a run of years is said once, with the run’s last year; a left over that stays within the $600 tax drift of the run’s first year is the same run, said as that close; a bigger step, or another reason, starts a new one', () => {
+    const notesOf = (years: readonly (readonly [incomeNotKept: number, leftOverCredit: number])[]) =>
+      composeYearTable({ rows: years.map(([incomeNotKept, leftOverCredit], t) => distinctRow(t, { incomeNotKept, leftOverCredit })), meta: META, view: 'steady' }).rows.map((r) => r.notes)
+    expect(notesOf([[16_985, 0], [16_985, 0], [16_985, 0], [17_586, 0]]), 'level, then a step of $601').toEqual([
+      ['~$16,985 was left over from pay. Your answer on the left over doesn’t count it as saved, so the tool doesn’t keep it. The same each year through 2028.'],
       [],
       [],
-      [slots.workbenchRowNotKeptNoCredit('17,348')],
+      [slots.workbenchRowNotKeptNoCredit('17,586')],
     ])
+    // $50 a year, as the tax creep moves it, and $600 from the first at the last: one run. The year after is $601 away.
+    expect(notesOf([[16_985, 0], [16_935, 0], [16_385, 0], [16_384, 0]]), 'the tax drift').toEqual([
+      ['~$16,985 was left over from pay. Your answer on the left over doesn’t count it as saved, so the tool doesn’t keep it. The amount stays within $600 of that each year through 2028.'],
+      [],
+      [],
+      [slots.workbenchRowNotKeptNoCredit('16,384')],
+    ])
+    const reasons = notesOf([[2_000, 0], [2_000, 25_000]])
+    expect(reasons[1], 'the same dollars for another reason are another sentence').toHaveLength(1)
+    expect(reasons[0]![0]).not.toContain('each year through')
   })
 
   it('the rough view marks its first steady year (row 30) and only there; the steady view never does', () => {

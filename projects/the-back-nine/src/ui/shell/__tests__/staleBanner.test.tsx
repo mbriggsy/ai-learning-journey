@@ -310,12 +310,12 @@ describe('build 2’s left-over lines through Result (U14, R12)', () => {
       bodies: [
         NOW('105,000', [slots.workingCostStaleLeftOverNoneNow('16,985', '84,000')]),
         [
-          // The run's shortfall in the one amount rule (the walk-9 form council's call (1)): seven different figures, $4,015 in
-          // 2026 up to $4,212 in 2030, then $3,903 and $3,953 once Sam is 65, so the least and the most.
+          // The run's shortfall in the one amount rule (the walk-9 form council's call (1)): seven figures within the tax drift,
+          // $4,015 in 2026 up to $4,212 in 2030, then $3,903 and $3,953 once Sam is 65, so their most, once.
           slots.workingCostStaleLeftOverIfFirstShortRun(
             2026,
             2032,
-            { kind: 'band', least: '3,903', most: '4,212' },
+            { kind: 'one', figure: '4,212', drifts: true },
             '105,000',
             '84,000',
             '16,985',
@@ -527,24 +527,16 @@ describe('U11 walk 6’s R1 — the typed-below line through Result', () => {
     `The answer at your spending would add at most ${atQuote} a year. This answer adds at most $16,985 a year.`,
     `At your spending, that’s ${less} a year less in your savings. Income tax and Medicare’s income surcharge can still differ between the two answers.${gloss}`,
   ]
-  // Every run labelled "…, while you’re still working" (call (3)); the short run's figures each beside their own years
-  // (call (1)'s amount rule), and the typed figure's dollars said once, in the counts sentence.
+  // Every run labelled "…, while you’re still working" (call (3)); the short run's figures each said once, at their
+  // most (the amount rule: all within the tax drift), and the typed figure's dollars said once, in the counts sentence.
   const TM_RUNS: readonly (readonly [string, readonly string[]])[] = [
-    ['2026 through 2028, while you’re still working', credit('between $5,886 and $5,985', 'between $11,000 and $11,099', ' That surcharge is an extra Medicare premium you pay when your income two years before was high.')],
+    ['2026 through 2028, while you’re still working', credit('$5,985', 'at most $11,099', ' That surcharge is an extra Medicare premium you pay when your income two years before was high.')],
     [
-      '2029 through 2030, while you’re still working',
+      '2029 through 2032, while you’re still working',
       [
-        'At your spending, each working year you’re both alive comes up short. Each year’s shortfall is $4,163 in 2029 and $4,212 in 2030. Each shortfall would be taken from your savings, and the answer at that spending would add nothing.',
-        'Your figure leaves those shortfalls out of this answer. This answer adds at most $16,837 in 2029 and $16,788 in 2030, all that’s left over at your figure in those years.',
-        'At your spending, that’s at most $21,000 a year less in your savings. Income tax and Medicare’s income surcharge can still differ between the two answers.',
-      ],
-    ],
-    [
-      '2031 through 2032, while you’re still working',
-      [
-        'At your spending, each working year you’re both alive comes up short. Each year’s shortfall is $3,903 in 2031 and $3,953 in 2032. Each shortfall would be taken from your savings, and the answer at that spending would add nothing.',
+        'At your spending, each working year you’re both alive comes up at most $4,212 short. Each shortfall would be taken from your savings, and the answer at that spending would add nothing.',
         'Your figure leaves those shortfalls out of this answer. This answer adds at most $16,985 a year.',
-        'At your spending, that’s at most $20,888 less in your savings in 2031 and $20,938 less in 2032. Income tax and Medicare’s income surcharge can still differ between the two answers.',
+        'At your spending, that’s at most $21,000 a year less in your savings. Income tax and Medicare’s income surcharge can still differ between the two answers.',
       ],
     ],
     ['2033 through 2035, while you’re still working', credit('$5,985', '$11,000', '')],
@@ -568,7 +560,7 @@ describe('U11 walk 6’s R1 — the typed-below line through Result', () => {
     (button ? `<button type="button" class="${DOOR_ATTR} note-parts__cta">Update your figure for a working year</button>` : '') +
     '</div>'
 
-  it('TM (four runs, the left over ALSO moved): the typed-below line holds the one slot as a BLOCK — the counts sentence, the moved clause, the lean, the cap sentence and the scoped lead, then the ordered list of four runs, then the survivor part’s paragraph — its update button drawn last; no moved line of its own; where a rules line hosts the clause at unlock, the block opens on the counts sentence, the lean, the cap sentence and the lead alone and the clause rides the rules note', async () => {
+  it('TM (three runs, the left over ALSO moved): the typed-below line holds the one slot as a BLOCK — the counts sentence, the moved clause, the lean, the cap sentence and the scoped lead, then the ordered list of four runs, then the survivor part’s paragraph — its update button drawn last; no moved line of its own; where a rules line hosts the clause at unlock, the block opens on the counts sentence, the lean, the cap sentence and the lead alone and the clause rides the rules note', async () => {
     expect(DEV_SEEDS.datesavedtypedmoved.workingYearCost).toMatchObject({ kind: 'entered', amountReal: 84_000 })
     plantDateHero()
     appModel.update(() => DEV_SEEDS.datesavedtypedmoved)
@@ -600,7 +592,7 @@ describe('U11 walk 6’s R1 — the typed-below line through Result', () => {
   // $90,000 typed — on the Result. The runs' sentences with no year noun of their own take their scope from the lead, so
   // the lead must come BEFORE the runs' list in the DOM a screen reader walks, and the survivor part's paragraph after
   // it, outside it (KD7).
-  it('AE1 through the Result: C at 100 % sticky — the scoped lead ends the opening <p>, which precedes the runs’ list; the two `same` runs sit in it, their figure stated in one sentence for both answers (W8-R5 (a); the walk-9 form council’s call (1b)); the short run’s year subject is scoped; the whole-gap survivor part is the paragraph after the list, before the button', () => {
+  it('AE1 through the Result: C at 100 % sticky — the scoped lead ends the opening <p>, which precedes the runs’ list; the `same` run sits in it, its figure stated in one sentence for both answers (W8-R5 (a); the walk-9 form council’s call (1b)); the short run’s year subject is scoped; the whole-gap survivor part is the paragraph after the list, before the button', () => {
     plantDateHero()
     appModel.update(() => councilBudgetHousehold(1))
     render(<StaleHarness />)
@@ -616,20 +608,15 @@ describe('U11 walk 6’s R1 — the typed-below line through Result', () => {
     expect(runs.contains(survivor), 'the survivor part is never one more item of the runs’ list').toBe(false)
     expect([...runs.querySelectorAll(':scope > li')].map((li) => [...li.querySelectorAll('p')].map((p) => p.textContent))).toEqual([
       [
-        '2026, while you’re still working',
-        'Both answers add at most $5,985.',
-        'At your budget, that’s the same in your savings. Income tax and Medicare’s income surcharge can still differ between the two answers. That surcharge is an extra Medicare premium you pay when your income two years before was high.',
-      ],
-      [
-        '2027 through 2028, while you’re still working',
-        'The answer at your budget would add at most $5,935 in 2027 and $5,886 in 2028. This answer adds at most $5,985 a year.',
-        'At your budget, that’s $50 less in your savings in 2027 and $99 less in 2028. Income tax and Medicare’s income surcharge can still differ between the two answers.',
+        '2026 through 2028, while you’re still working',
+        'The answer at your budget would add at most $5,985 a year. This answer adds at most $5,985 a year.',
+        'At your budget, that’s at most $99 a year less in your savings. Income tax and Medicare’s income surcharge can still differ between the two answers. That surcharge is an extra Medicare premium you pay when your income two years before was high.',
       ],
       [
         '2029 through 2032, while you’re still working',
-        'At your budget, each working year you’re both alive comes up between $3,903 and $4,212 short. Each shortfall would be taken from your savings, and the answer at that budget would add nothing.',
+        'At your budget, each working year you’re both alive comes up at most $4,212 short. Each shortfall would be taken from your savings, and the answer at that budget would add nothing.',
         'Your figure leaves those shortfalls out of this answer. This answer adds at most $5,985 a year.',
-        'At your budget, that’s at most between $9,888 and $10,197 a year less in your savings. Income tax and Medicare’s income surcharge can still differ between the two answers.',
+        'At your budget, that’s at most $10,197 a year less in your savings. Income tax and Medicare’s income surcharge can still differ between the two answers.',
       ],
       [
         '2033 through 2035, while you’re still working',

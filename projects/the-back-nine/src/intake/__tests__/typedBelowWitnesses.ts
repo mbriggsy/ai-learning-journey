@@ -101,7 +101,7 @@ export const TYPED_BELOW_WITNESSES = {
   bRetyped: typedAt(DEV_SEEDS.datesavedrisenshort, 84_000),
   /** C typed at $101,000: the straddle (two short years still short at the typed figure, two left over). */
   c101000: typedAt(DEV_SEEDS.datesavedrisenlater, 101_000),
-  /** C typed at $100,985: the 2029–2030 short years print exactly $0 at the typed figure. */
+  /** C typed at $100,985: the 2029–2030 short years still $148 and $197 short at the typed figure. */
   c100985: typedAt(DEV_SEEDS.datesavedrisenlater, 100_985),
   /** THE WHOLE HOUSEHOLD: `datesavedrisen` (A's household, $90,000) with `datesavedrisenlater`'s alimony, which ends at
    *  62, typed at $84,000. Year 0 at the quote ($20,985) is above the stored $16,985, so the stored figure caps both

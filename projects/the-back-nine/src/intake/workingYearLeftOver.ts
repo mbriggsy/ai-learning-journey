@@ -30,8 +30,6 @@ import {
   toCents,
   workingYearBottomLine,
   workingYearCredit,
-  workingYearCreditBinding,
-  type WorkingYearCreditBinding,
 } from '@engine/moneyGrain'
 import { personOffsetsFor, workingYearCostForYear } from '@engine/simulate'
 import type { ScenarioDraft } from '@store/memoryModel'
@@ -866,11 +864,6 @@ export type TypedBelowYearKind =
   | 'shortStillShortAtTyped'
   | 'shortEvenAtTyped'
 
-/** Which term binds a year's credit for the span model (KTD3): U2's binding read with its tie settled — in year 0 the
- *  cap IS the year's own print wherever the stored figure does not sit below it, so a year-0 tie counts as the year's
- *  own left over; a later tie counts as the cap. There is no tuned ratio. */
-export type TypedBelowBinding = Exclude<WorkingYearCreditBinding, 'tie'>
-
 /** One working year of the window, both answers. `credit` and `creditAtQuote` are the engine's own credit rule
  *  (`workingYearCredit`, the overlay's one home: each `Object.is` the overlay's `creditComposed` on that answer's run),
  *  unrounded; `bottomLine` and `bottomLineAtQuote` are the money picture's prints at the typed figure and at the quote;
@@ -881,8 +874,6 @@ export interface TypedBelowYear {
   readonly kind: TypedBelowYearKind
   readonly credit: number
   readonly creditAtQuote: number
-  readonly binding: TypedBelowBinding
-  readonly bindingAtQuote: TypedBelowBinding
   readonly bottomLine: number
   readonly bottomLineAtQuote: number
   readonly cash: number
@@ -901,8 +892,8 @@ export interface TypedBelowDollars {
  *  (positive); `difference`, each year's credit less its shortfall at the typed figure, against the same at the quote
  *  (what this answer adds beyond, or takes less than, the answer at the quote), worked on the printed figures, except the
  *  still-short kind's: the two draws' difference on the cent grain, rounded up ({@link stillShortDifferenceDollars}; R5
- *  over V9), never the two printed shortfalls subtracted. A credit range survives only where one binding term drifts; a
- *  shortfall or difference range is a fact of the picture. Every figure is the ALL-ALIVE picture's. `same` states the
+ *  over V9), never the two printed shortfalls subtracted. No figure steps more than the tax drift between two years of a
+ *  run ({@link WORKING_YEAR_DRIFT_DOLLARS}); over a long run it can range further. Every figure is the ALL-ALIVE picture's. `same` states the
  *  one credit both answers give (the walk-8 card's W8-R5 (a): "adds the same" with no figure read as no figure at all).
  *  How the words SAY a figure that varies across the run is the amount rule's ({@link typedBelowAmountOf}, read off the
  *  run's years), never these two ends. */
@@ -1031,8 +1022,6 @@ function composeTypedBelowWindow(d: ScenarioDraft): WorkingYearTypedBelowWindow 
       kind: yearKind(printed, printedAtQuote, w.bottomLine, q.bottomLine, w.cash, q.cash),
       credit,
       creditAtQuote,
-      binding: settleTie(t, workingYearCreditBinding(w.cash, year0, stored, true)),
-      bindingAtQuote: storedAtQuote === undefined ? 'none' : settleTie(t, workingYearCreditBinding(q.cash, year0AtQuote, storedAtQuote, true)),
       bottomLine: w.bottomLine,
       bottomLineAtQuote: q.bottomLine,
       cash: w.cash,
@@ -1125,20 +1114,13 @@ function yearKind(
   return printedAtQuote > 0 ? 'bothCredit' : 'quoteCreditsNothing'
 }
 
-const settleTie = (t: number, b: WorkingYearCreditBinding): TypedBelowBinding => (b === 'tie' ? (t === 0 ? 'ownLeftOver' : 'cap') : b)
-
-/** One answer's credits in two adjacent years join a span where they print alike, or where both are bound by the year's
- *  own left over (a drift under one binding term; the council's split rule). */
-const creditsJoin = (a: number, b: number, bindingA: TypedBelowBinding, bindingB: TypedBelowBinding): boolean =>
-  workingYearBottomLine(a) === workingYearBottomLine(b) || (bindingA === 'ownLeftOver' && bindingB === 'ownLeftOver')
-
-/** Adjacent years join where their kind matches and, for each answer, their credits join — `same` too, now that it
- *  prints its credit (the walk-8 card's W8-R5 (a); it once joined always, printing no figure), so a range there survives
- *  only where one binding term drifts, as on every kind. A span that recurs later is its own span. */
-function joins(a: TypedBelowYear, b: TypedBelowYear): boolean {
-  if (a.kind !== b.kind) return false
-  return creditsJoin(a.credit, b.credit, a.binding, b.binding) && creditsJoin(a.creditAtQuote, b.creditAtQuote, a.bindingAtQuote, b.bindingAtQuote)
-}
+/** THE DRIFT a working year's figures can show with nothing changed but the tax: the brackets and the standard deduction
+ *  rise 0.28% a year slower than prices (step 8's item 3), so level pay is taxed a little more each year. $600 is the most
+ *  that adds over a nine-year window in the 24% bracket, $561, rounded up. Figures this close are one fact, said once at
+ *  their most ("at most $16,985"), never a new list item each year. Read by the typed-below runs, the amount rule and the
+ *  year table's notes. */
+export const WORKING_YEAR_DRIFT_DOLLARS = 600
+const withinDrift = (dollars: readonly number[]): boolean => Math.max(...dollars) - Math.min(...dollars) <= WORKING_YEAR_DRIFT_DOLLARS
 
 function dollarsOf(years: readonly TypedBelowYear[], figure: (y: TypedBelowYear) => number): TypedBelowDollars {
   const all = years.map(figure)
@@ -1172,7 +1154,7 @@ const shortAtTypedDollars = (y: TypedBelowYear): number => drawOf(y.bottomLine)
 export type TypedBelowFigure = 'creditAtQuote' | 'credit' | 'shortAtQuote' | 'shortAtTyped' | 'difference'
 
 /** Each kind's figures in the order its words state them (the walk-8 form council's KD4: the spending side, the typed
- *  side, the close), each with its yearly read on the printed grain — the ONE home a span's figures, the split rule and
+ *  side, the close), each with its yearly read on the printed grain — the ONE home a span's figures, the runs' joins and
  *  the amount rule all read, so they can never name two figures for one (an exhaustive Record, insight 147). */
 const SPAN_FIGURE_READS: Readonly<Record<TypedBelowYearKind, readonly (readonly [TypedBelowFigure, (y: TypedBelowYear) => number])[]>> = {
   same: [['credit', creditDollars]],
@@ -1201,61 +1183,39 @@ const SPAN_FIGURE_READS: Readonly<Record<TypedBelowYearKind, readonly (readonly 
   ],
 }
 
-/** THE SPLIT RULE (the walk-8 form council's KD6, kept byte for byte by the walk-9 form council's build so every run it
- *  drew stays the run it was: the chair's counts assume today's runs), pure, exported for its property test. It once
- *  also chose the words: a run whose later range ran the other way from its first named that range's end years. The
- *  amount rule ({@link typedBelowAmountOf}) now says every figure beside its own years, so only the split survives: a run
- *  `'pairs'` while every later range's ends fall on the years where the first range is least and where it is most, one
- *  value on each, and — where one of them runs the other way — each end of the first range falls in ONE year; `'fails'`
- *  otherwise (`creditsJoin` can join a drift that does not complement; an end of the first range can span several
- *  years), and {@link spansOf} splits the run there. A run of one or two years always pairs. */
-export function typedBelowPairingOf(kind: TypedBelowYearKind, years: readonly TypedBelowYear[]): 'pairs' | 'fails' {
-  const ranged = SPAN_FIGURE_READS[kind]
-    .map(([name, read]) => ({ name, values: years.map(read) }))
-    .filter((s) => Math.min(...s.values) !== Math.max(...s.values))
-  const first = ranged[0]
-  if (first === undefined) return 'pairs'
-  const atLeast = indicesOf(first.values, Math.min(...first.values))
-  const atMost = indicesOf(first.values, Math.max(...first.values))
-  let runsOtherWay = false
-  for (const later of ranged.slice(1)) {
-    const whereLeast = new Set(atLeast.map((i) => later.values[i]!))
-    const whereMost = new Set(atMost.map((i) => later.values[i]!))
-    if (whereLeast.size !== 1 || whereMost.size !== 1) return 'fails'
-    const [a] = whereLeast
-    const [b] = whereMost
-    const least = Math.min(...later.values)
-    const most = Math.max(...later.values)
-    if (!((a === least && b === most) || (a === most && b === least))) return 'fails'
-    if (a! > b!) runsOtherWay = true
-  }
-  if (!runsOtherWay) return 'pairs'
-  return atLeast.length === 1 && atMost.length === 1 ? 'pairs' : 'fails'
-}
-const indicesOf = (values: readonly number[], v: number): number[] => values.flatMap((x, i) => (x === v ? [i] : []))
+/** The kind of a run holding both kinds, or `null` where they are never one run. `same` beside `bothCredit`: both answers
+ *  credit in both years, and only the drift sets the two apart (a year the quote's left over slips under the cap), so the
+ *  run is `bothCredit`, its difference said "at most", never "the same". */
+const runKindOf = (a: TypedBelowYearKind, b: TypedBelowYearKind): TypedBelowYearKind | null =>
+  a === b ? a : (a === 'same' && b === 'bothCredit') || (a === 'bothCredit' && b === 'same') ? 'bothCredit' : null
 
-function spanOf(years: readonly TypedBelowYear[]): TypedBelowSpan {
-  const kind = years[0]!.kind
+/** Adjacent years join a run where no figure its words print moves more than the tax drift
+ *  ({@link WORKING_YEAR_DRIFT_DOLLARS}): a bigger step is an event (an alimony ending), so it starts the next run. A credit
+ *  of $0 is its own fact, in its own words. */
+function joins(run: TypedBelowYearKind, a: TypedBelowYear, b: TypedBelowYear): TypedBelowYearKind | null {
+  const kind = runKindOf(run, b.kind)
+  if (kind === null || (creditDollars(a) === 0) !== (creditDollars(b) === 0)) return null
+  return SPAN_FIGURE_READS[kind].every(([, read]) => withinDrift([read(a), read(b)])) ? kind : null
+}
+
+function spanOf(kind: TypedBelowYearKind, years: readonly TypedBelowYear[]): TypedBelowSpan {
   const figures = Object.fromEntries(SPAN_FIGURE_READS[kind].map(([name, read]) => [name, dollarsOf(years, read)]))
   return { firstYear: years[0]!.calendarYear, lastYear: years[years.length - 1]!.calendarYear, kind, ...figures } as TypedBelowSpan
 }
 
-/** The spans: adjacent years join ({@link joins}) while the run they make still pairs ({@link typedBelowPairingOf});
- *  a year that would break either starts the next span. */
+/** The spans: each year joins the run before it ({@link joins}) or starts the next. A span that recurs later is its own. */
 function spansOf(years: readonly TypedBelowYear[]): TypedBelowSpan[] {
-  const spans: TypedBelowSpan[] = []
-  let run: TypedBelowYear[] = []
+  const runs: { kind: TypedBelowYearKind; years: TypedBelowYear[] }[] = []
   for (const y of years) {
-    const extended = run.length === 0 || !joins(run[run.length - 1]!, y) ? 'fails' : typedBelowPairingOf(y.kind, [...run, y])
-    if (extended === 'fails') {
-      if (run.length > 0) spans.push(spanOf(run))
-      run = [y]
-    } else {
-      run.push(y)
+    const run = runs[runs.length - 1]
+    const kind = run === undefined ? null : joins(run.kind, run.years[run.years.length - 1]!, y)
+    if (run === undefined || kind === null) runs.push({ kind: y.kind, years: [y] })
+    else {
+      run.kind = kind
+      run.years.push(y)
     }
   }
-  if (run.length > 0) spans.push(spanOf(run))
-  return spans
+  return runs.map((r) => spanOf(r.kind, r.years))
 }
 
 /** One year's printed figure, for the amount rule: its calendar year and its whole dollars. */
@@ -1267,27 +1227,33 @@ export interface TypedBelowYearFigure {
 /** THE AMOUNT RULE (the walk-9 form council `wf_9f28e691-1dc`, call (1): R4 (b) and walk 9's flip (iii), its general
  *  form; `docs/plans/features/typed-below-walk9-form-build-spec.md`), ONE home for every sentence that prints a run's
  *  figure — on the typed-below line, on W's stale line (B, C, F) and on the waiting seats (insight 101). A run's years
- *  (consecutive calendar years, in year order) group where consecutive years print the same figure; then: one group, one
+ *  (consecutive calendar years, in year order) group while their figures stay within the tax drift
+ *  ({@link WORKING_YEAR_DRIFT_DOLLARS}), each group said at its MOST and marked `drifts` where its years differ, so the
+ *  words say "at most": the cautious end of a shortfall, and true of every year. Then: one group, one
  *  figure ("$X a year"; "$X" on a one-year run); two groups, each figure with its own years, in year order ("$3,005 in
  *  2030 and $3,368 in 2031"; "$4,015 short in 2029 through 2030 and $3,652 short in 2031 through 2032"), so no reader can
  *  pair a figure with the other group's years (walk 8's W8-R3 (a): two ranges side by side paired crosswise); three or
  *  more groups (the drift witness alone; no walked household), the least and the most as a band that names no order
- *  ("between $19,722 and $20,985 a year"). Groups compare the PRINTED figure, so two years a cent apart under one dollar
- *  are one group. The words never group or sort a figure themselves (`TypedBelowAmount`). Exported for its property test. */
+ *  ("between $19,722 and $20,985 a year"). The words never group or sort a figure themselves (`TypedBelowAmount`). Exported for its property test. */
 export function typedBelowAmountOf(years: readonly TypedBelowYearFigure[]): TypedBelowAmount {
-  const groups: { figure: string; dollars: number; firstYear: number; lastYear: number }[] = []
+  const groups: { dollars: number[]; firstYear: number; lastYear: number }[] = []
   for (const y of years) {
-    const figure = formatMoney(y.dollars)
     const last = groups[groups.length - 1]
-    if (last !== undefined && last.figure === figure && y.calendarYear === last.lastYear + 1) last.lastYear = y.calendarYear
-    else groups.push({ figure, dollars: y.dollars, firstYear: y.calendarYear, lastYear: y.calendarYear })
+    if (last !== undefined && y.calendarYear === last.lastYear + 1 && withinDrift([...last.dollars, y.dollars])) {
+      last.dollars.push(y.dollars)
+      last.lastYear = y.calendarYear
+    } else groups.push({ dollars: [y.dollars], firstYear: y.calendarYear, lastYear: y.calendarYear })
   }
   const [g0, g1] = groups
   if (g0 === undefined) throw new Error('typedBelowAmountOf: a run has at least one year')
-  if (g1 === undefined) return { kind: 'one', figure: g0.figure }
-  const group = (g: (typeof groups)[number]): TypedBelowYearGroup => ({ figure: g.figure, firstYear: g.firstYear, lastYear: g.lastYear })
+  const said = ({ dollars }: (typeof groups)[number]): Pick<TypedBelowYearGroup, 'figure' | 'drifts'> => {
+    const figure = formatMoney(Math.max(...dollars))
+    return figure === formatMoney(Math.min(...dollars)) ? { figure } : { figure, drifts: true }
+  }
+  if (g1 === undefined) return { kind: 'one', ...said(g0) }
+  const group = (g: (typeof groups)[number]): TypedBelowYearGroup => ({ ...said(g), firstYear: g.firstYear, lastYear: g.lastYear })
   if (groups.length === 2) return { kind: 'two', groups: [group(g0), group(g1)] }
-  const all = groups.map((g) => g.dollars)
+  const all = groups.flatMap((g) => g.dollars)
   return { kind: 'band', least: formatMoney(Math.min(...all)), most: formatMoney(Math.max(...all)) }
 }
 
@@ -1428,9 +1394,12 @@ const TYPED_BELOW_CAP: { readonly [K in TypedBelowQuoteCap['kind']]: (c: Extract
 const typedBelowCap = (c: TypedBelowQuoteCap, t: FreshTypedBelow): string | null =>
   (TYPED_BELOW_CAP[c.kind] as (c: TypedBelowQuoteCap, t: FreshTypedBelow) => string | null)(c, t)
 
+/** A span's figure the amount rule says once ({@link typedBelowAmountOf}): level, or within the tax drift. */
+const printsOnce = (d: TypedBelowDollars): boolean => withinDrift([d.least, d.most])
 /** T'S TWIN (the walk-9 form council's call (2), W9-R5 (d); an exhaustive Record, insight 147): on a ONE-RUN line whose cap
  *  sentence is drawn, the run's first beat restates the cap sentence's figure where the at-spending figure equals it in
- *  every year — `bothCredit` with one `creditAtQuote` equal to year 0's left over at the quote, or `quoteCreditsNothing`
+ *  every year — `bothCredit` with one `creditAtQuote` equal to year 0's left over at the quote (one value as the amount
+ *  rule prints it: within the tax drift, at its most), or `quoteCreditsNothing`
  *  under a short or none cap — so it is not drawn, and the close carries the both-alive scope on its own claim. The
  *  pilot's added condition: the close's difference is ONE figure, or the scope cannot ride it ("$X less … in each working
  *  year you're both alive" names one figure), and the run keeps its three beats. Computed here, never by host. */
@@ -1438,10 +1407,10 @@ const TYPED_BELOW_TWIN: { readonly [K in TypedBelowYearKind]: (s: Extract<TypedB
   same: () => false,
   bothCredit: (s, cap) =>
     cap.kind === 'yearZeroLeftOver' &&
-    s.creditAtQuote.least === s.creditAtQuote.most &&
+    printsOnce(s.creditAtQuote) &&
     formatMoney(s.creditAtQuote.most) === formatMoney(cap.leftOver) &&
-    s.difference.least === s.difference.most,
-  quoteCreditsNothing: (s, cap) => (cap.kind === 'yearZeroShort' || cap.kind === 'yearZeroNone') && s.difference.least === s.difference.most,
+    printsOnce(s.difference),
+  quoteCreditsNothing: (s, cap) => (cap.kind === 'yearZeroShort' || cap.kind === 'yearZeroNone') && printsOnce(s.difference),
   shortLeftOverAtTyped: () => false,
   shortStillShortAtTyped: () => false,
   shortEvenAtTyped: () => false,
@@ -1589,7 +1558,8 @@ const TYPED_BELOW_SPAN_WORDS: TypedBelowSpanWords = {
       c.twin ? slots.workingCostTypedBelowSpanLessTwin(c.f, c.amount('difference'), c.gloss) : slots.workingCostTypedBelowSpanLess(c.f, c.amount('difference'), false, c.gloss),
       c,
     ),
-    namesTyped: false,
+    // The third limit's tail names the typed figure, in full where the line has not printed it (`allLeftOverTail`).
+    namesTyped: c.allLeftOver && !c.f.typedNamed,
   }),
   quoteCreditsNothing: (_s, c) => ({
     sentences: creditBeats(
@@ -1598,7 +1568,7 @@ const TYPED_BELOW_SPAN_WORDS: TypedBelowSpanWords = {
       c.twin ? slots.workingCostTypedBelowSpanLessTwin(c.f, c.amount('difference'), c.gloss) : slots.workingCostTypedBelowSpanLess(c.f, c.amount('difference'), false, c.gloss),
       c,
     ),
-    namesTyped: false,
+    namesTyped: c.allLeftOver && !c.f.typedNamed,
   }),
   // The short kinds' typed side names the typed figure; in full where the line has not yet printed it (`typedNamed`).
   shortLeftOverAtTyped: (_s, c) => ({

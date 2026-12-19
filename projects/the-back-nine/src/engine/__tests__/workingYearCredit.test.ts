@@ -654,7 +654,7 @@ describe('the typed-below line’s whole-window read against the overlay’s own
       expect(buildDateInput(writeConfirmedWorkingYearCost(d))?.workingYearLeftOverSavedReal, `${key}: nothing is carried at the quote`).toBeUndefined()
       expect(overlayCredits(writeConfirmedWorkingYearCost(d)), `${key}: no credit composed at the quote`).toEqual([])
       const read = readOf(key)
-      expect(read.years.every((y) => y.creditAtQuote === 0 && y.bindingAtQuote === 'none'), key).toBe(true)
+      expect(read.years.every((y) => y.creditAtQuote === 0), key).toBe(true)
       const atTyped = overlayCredits(d)
       read.years.forEach((y, t) => {
         for (const c of atTyped[t]!) expect(Object.is(y.credit, c), `${key} ${y.calendarYear}`).toBe(true)

@@ -1291,24 +1291,16 @@ describe('ReEntry — the surface', () => {
       {
         label: '2026 through 2028, while you’re still working',
         sentences: [
-          'The answer at your spending would add at most between $5,886 and $5,985 a year. Your answer adds at most $16,985 a year.',
-          'At your spending, that’s between $11,000 and $11,099 a year less in your savings. Income tax and Medicare’s income surcharge can still differ between the two answers. That surcharge is an extra Medicare premium you pay when your income two years before was high.',
+          'The answer at your spending would add at most $5,985 a year. Your answer adds at most $16,985 a year.',
+          'At your spending, that’s at most $11,099 a year less in your savings. Income tax and Medicare’s income surcharge can still differ between the two answers. That surcharge is an extra Medicare premium you pay when your income two years before was high.',
         ],
       },
       {
-        label: '2029 through 2030, while you’re still working',
+        label: '2029 through 2032, while you’re still working',
         sentences: [
-          'At your spending, each working year you’re both alive comes up short. Each year’s shortfall is $4,163 in 2029 and $4,212 in 2030. Each shortfall would be taken from your savings, and the answer at that spending would add nothing.',
-          'Your figure leaves those shortfalls out of your answer. Your answer adds at most $16,837 in 2029 and $16,788 in 2030, all that’s left over at your figure in those years.',
-          'At your spending, that’s at most $21,000 a year less in your savings. Income tax and Medicare’s income surcharge can still differ between the two answers.',
-        ],
-      },
-      {
-        label: '2031 through 2032, while you’re still working',
-        sentences: [
-          'At your spending, each working year you’re both alive comes up short. Each year’s shortfall is $3,903 in 2031 and $3,953 in 2032. Each shortfall would be taken from your savings, and the answer at that spending would add nothing.',
+          'At your spending, each working year you’re both alive comes up at most $4,212 short. Each shortfall would be taken from your savings, and the answer at that spending would add nothing.',
           'Your figure leaves those shortfalls out of your answer. Your answer adds at most $16,985 a year.',
-          'At your spending, that’s at most $20,888 less in your savings in 2031 and $20,938 less in 2032. Income tax and Medicare’s income surcharge can still differ between the two answers.',
+          'At your spending, that’s at most $21,000 a year less in your savings. Income tax and Medicare’s income surcharge can still differ between the two answers.',
         ],
       },
       {
@@ -1361,17 +1353,15 @@ describe('ReEntry — the surface', () => {
     expect(notes[0]!.children[0]!.textContent).toBe(`${TM_COUNTS} ${TM_CLAUSE} ${TM_AFTER_CLAUSE}`)
     const list = notes[0]!.children[1]!
     expect(list.getAttribute('role'), 'a list in the accessibility tree').toBe('list')
-    // A credit run inside the list is its pair as one paragraph, then the close; each short run keeps three (call (1b)).
+    // A credit run inside the list is its pair as one paragraph, then the close; the short run keeps three (call (1b)).
     expect(Array.from(list.children).map((li) => [li.tagName, Array.from(li.children).map((p) => p.className)])).toEqual([
       ['LI', ['note-parts__label', 'note-parts__para', 'note-parts__para']],
-      ['LI', ['note-parts__label', 'note-parts__para', 'note-parts__para', 'note-parts__para']],
       ['LI', ['note-parts__label', 'note-parts__para', 'note-parts__para', 'note-parts__para']],
       ['LI', ['note-parts__label', 'note-parts__para', 'note-parts__para']],
     ])
     expect(Array.from(list.querySelectorAll('li > p.note-parts__label')).map((p) => p.textContent)).toEqual([
       '2026 through 2028, while you’re still working',
-      '2029 through 2030, while you’re still working',
-      '2031 through 2032, while you’re still working',
+      '2029 through 2032, while you’re still working',
       '2033 through 2035, while you’re still working',
     ])
     expect(notes[0]!.children[2]!.textContent, 'the survivor part, never one more run').toBe(TM_RUNS.closing!.join(' '))

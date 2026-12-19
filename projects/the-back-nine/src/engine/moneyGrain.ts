@@ -51,16 +51,3 @@ export function workingYearCredit(cash: number, year0Print: number, stored: numb
   const credit = Math.min(cash, workingYearBottomLine(cash), year0Print, stored)
   return credit > 0 ? credit : 0
 }
-
-/** Which term of {@link workingYearCredit} binds a year's credit: the year's own left over (its raw cash and that cash
- *  on the printed grain, one term), the cap (the smaller of year 0's print and the stored figure), a tie of the two, or
- *  nothing (nobody credited: someone dead, or the year at or below 0). Read on the printed grain, the grain every credit
- *  is compared and printed on (insight 146), so a raw cash a fraction of a cent below a whole dollar ties a cap at that
- *  dollar. The typed-below line's span model reads it; the overlay never does. */
-export type WorkingYearCreditBinding = 'none' | 'ownLeftOver' | 'cap' | 'tie'
-export function workingYearCreditBinding(cash: number, year0Print: number, stored: number, allAlive: boolean): WorkingYearCreditBinding {
-  if (workingYearCredit(cash, year0Print, stored, allAlive) === 0) return 'none'
-  const own = workingYearBottomLine(Math.min(cash, workingYearBottomLine(cash)))
-  const cap = Math.min(year0Print, stored)
-  return own < cap ? 'ownLeftOver' : cap < own ? 'cap' : 'tie'
-}

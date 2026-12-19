@@ -1491,7 +1491,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     workbenchRowSurvivor: slots.workbenchRowSurvivor('Alex', false),
     workbenchRowRolledOver: slots.workbenchRowRolledOver('Sam’s', 'yours'),
     workbenchRoughSteadyFrom: slots.workbenchRoughSteadyFrom(1995),
-    workbenchNoteThrough: slots.workbenchNoteThrough(slots.workbenchRowNotKeptNoCredit('16,985'), 2034),
+    workbenchNoteThrough: [null, '600'].map((within) => slots.workbenchNoteThrough(slots.workbenchRowNotKeptNoCredit('16,985'), 2034, within)).join(' '),
     cashFlowsOther: slots.cashFlowsOther('Sam'),
     cashFlowsPayTaxed: slots.cashFlowsPayTaxed('Sam'),
     cashFlowsOtherTaxed: slots.cashFlowsOtherTaxed('Your spouse'),
@@ -3277,7 +3277,8 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
                     const f: TypedBelowSpanFrame = { answer, opener, oneYear, typed: S, quote: S, source, bothAlive, quoteNamed, typedNamed, savingsNamed }
                     const amounts: readonly TypedBelowAmount[] = [
                       { kind: 'one', figure: S },
-                      { kind: 'two', groups: [{ figure: S, firstYear: Y, lastYear: Y + 1 }, { figure: T, firstYear: Y + 2, lastYear: Y + 2 }] },
+                      { kind: 'one', figure: S, drifts: true },
+                      { kind: 'two', groups: [{ figure: S, drifts: true, firstYear: Y, lastYear: Y + 1 }, { figure: T, firstYear: Y + 2, lastYear: Y + 2 }] },
                       { kind: 'band', least: S, most: T },
                     ]
                     return [
@@ -3306,8 +3307,8 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
         ),
       ),
     )
-  /** 256 frames; a frame renders 3 + 1 + 3 × 2 + 1 + 3 + 1 + 3 + 3 + 3 × 2 + 3 + 1 + 3 × 2 × 3 + 3 × 3 + 3 = 61. */
-  const SPAN_RENDERS_COUNT = 256 * 61
+  /** 256 frames; a frame renders 4 + 1 + 4 × 2 + 1 + 4 + 1 + 4 + 4 + 4 × 2 + 4 + 1 + 4 × 2 × 3 + 4 × 3 + 3 = 79. */
+  const SPAN_RENDERS_COUNT = 256 * 79
   /** Every cap sentence over the quote's source (the walk-8 form council's KD5), and the lean over every host form (the
    *  walk-9 form council's call (2)). */
   const capRenders = (S: string): readonly string[] =>
@@ -3714,7 +3715,8 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     // The amount rule's three forms (flip (iii)), every figure the sentinel and every year NaN (it prints no digit).
     const AMOUNTS: readonly TypedBelowAmount[] = [
       { kind: 'one', figure: S },
-      { kind: 'two', groups: [{ figure: S, firstYear: Number.NaN, lastYear: Number.NaN }, { figure: S, firstYear: Number.NaN, lastYear: Number.NaN }] },
+      { kind: 'one', figure: S, drifts: true },
+      { kind: 'two', groups: [{ figure: S, drifts: true, firstYear: Number.NaN, lastYear: Number.NaN }, { figure: S, firstYear: Number.NaN, lastYear: Number.NaN }] },
       { kind: 'band', least: S, most: S },
     ]
     for (const rendered of [

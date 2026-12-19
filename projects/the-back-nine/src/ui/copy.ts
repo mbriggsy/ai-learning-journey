@@ -5578,19 +5578,22 @@ export type TypedBelowQuoteSource = 'spending' | 'budget'
  *  year (consecutive years: a span is a run of consecutive calendar years). */
 export interface TypedBelowYearGroup {
   readonly figure: string
+  /** The group's years differ by no more than the tax drift and `figure` is their most, so the words say "at most". */
+  readonly drifts?: true
   readonly firstYear: number
   readonly lastYear: number
 }
 /** A run's figure as its words print it, in whole dollars — ONE amount rule for every sentence that prints a run's figure,
  *  on the typed-below line, on W's stale line and on the waiting seats (the walk-9 form council's call (1), R4 (b), and
- *  walk 9's flip (iii); insight 101): `one` — every year prints the same figure ("$X a year"; "$X" on a one-year run);
+ *  walk 9's flip (iii); insight 101): `one` — every year prints the same figure ("$X a year"; "$X" on a one-year run), or
+ *  figures no further apart than the tax drift (`drifts`, said "at most" at the most of them; a group can drift too);
  *  `two` — two groups of consecutive equal figures, each said with its own years, in year order ("$3,005 in 2030 and
  *  $3,368 in 2031"), so no reader can pair a figure with the other group's years; `band` — three or more groups, the
  *  least and the most, naming no order ("between $19,722 and $20,985 a year"). The core decides which
  *  (`workingYearLeftOver.ts`'s `typedBelowAmountOf`, from the run's per-year printed figures); the words never group or
  *  sort a figure themselves. */
 export type TypedBelowAmount =
-  | { readonly kind: 'one'; readonly figure: string }
+  | { readonly kind: 'one'; readonly figure: string; readonly drifts?: true }
   | { readonly kind: 'two'; readonly groups: readonly [TypedBelowYearGroup, TypedBelowYearGroup] }
   | { readonly kind: 'band'; readonly least: string; readonly most: string }
 /** What each figure of an amount carries after it in its sentence: nothing on a credit; "short" on a shortfall; "less in
@@ -5605,25 +5608,27 @@ const SHORT_NOUN: AmountNoun = { first: ' short', later: ' short' }
 const LESS_NOUN: AmountNoun = { first: ' less in your savings', later: ' less' }
 /** An amount in words, the noun after each figure. `perYear` adds "a year" to a credit or a difference said as one figure
  *  or a band (never on a one-year run, W8-R5 (c)); two groups never take it (each figure is said with its own years), and
- *  a shortfall never does ("each working year … comes up $S short"). */
-const amountWords = (a: TypedBelowAmount, perYear: boolean, noun: AmountNoun): string => {
+ *  a shortfall never does ("each working year … comes up $S short"). `saidAtMost`: the sentence already says "at most"
+ *  before the amount (every credit, a short kind's close), so a drifting figure doesn't say it again. */
+const amountWords = (a: TypedBelowAmount, perYear: boolean, noun: AmountNoun, saidAtMost: boolean): string => {
   const year = perYear ? ' a year' : ''
-  if (a.kind === 'one') return `$${a.figure}${year}${noun.first}`
+  const dollars = (g: { readonly figure: string; readonly drifts?: true }): string => `${g.drifts === true && !saidAtMost ? 'at most ' : ''}$${g.figure}`
+  if (a.kind === 'one') return `${dollars(a)}${year}${noun.first}`
   if (a.kind === 'band') return `between $${a.least} and $${a.most}${year}${noun.first}`
   const [g0, g1] = a.groups
-  return `$${g0.figure}${noun.first} in ${yearSpan(g0.firstYear, g0.lastYear)} and $${g1.figure}${noun.later} in ${yearSpan(g1.firstYear, g1.lastYear)}`
+  return `${dollars(g0)}${noun.first} in ${yearSpan(g0.firstYear, g0.lastYear)} and ${dollars(g1)}${noun.later} in ${yearSpan(g1.firstYear, g1.lastYear)}`
 }
 /** A run of short years' shortfall, as W's stale line, its waiting seat and the typed-below line say it ("comes up …"):
  *  the one amount rule, "short" after each figure, never "a year". */
-const shortWords = (a: TypedBelowAmount): string => amountWords(a, false, SHORT_NOUN)
+const shortWords = (a: TypedBelowAmount): string => amountWords(a, false, SHORT_NOUN, false)
 /** A run's shortfall closing its subject's sentence ("comes up $S short."); where two groups print, the figures take a
  *  sentence of their own, each still beside its own years (one sentence ran 24 words: the rewrite pass, 2026-12-18). */
 const comesUpShort = (a: TypedBelowAmount): string =>
-  a.kind === 'two' ? `comes up short. Each year’s shortfall is ${amountWords(a, false, CREDIT_NOUN)}.` : `comes up ${shortWords(a)}.`
+  a.kind === 'two' ? `comes up short. Each year’s shortfall is ${amountWords(a, false, CREDIT_NOUN, false)}.` : `comes up ${shortWords(a)}.`
 /** Where the typed-below line says a shortfall would come from, opening the sentence after it. */
 const takenFromSavings = (oneYear: boolean): string => `${oneYear ? 'That' : 'Each'} shortfall would be taken from your savings`
 /** A credit's words: "a year" except on a one-year run. */
-const creditWords = (a: TypedBelowAmount, f: TypedBelowSpanFrame): string => amountWords(a, !f.oneYear, CREDIT_NOUN)
+const creditWords = (a: TypedBelowAmount, f: TypedBelowSpanFrame): string => amountWords(a, !f.oneYear, CREDIT_NOUN, true)
 /** The quote by its source (R9): "your spending of $Q a year", or the budget twin (an exhaustive Record, insight 147). The
  *  one home for the quote's dollars on the line: the lean says them ({@link slots.workingCostTypedBelowLean}). */
 /** The budget quote as the W below-notes name it: "your budget’s first year after work stops, which comes to $Q a year",
@@ -5653,9 +5658,10 @@ const typedFigure = (f: TypedBelowSpanFrame): string => (f.typedNamed ? 'your fi
 const toSavings = (f: TypedBelowSpanFrame): string => (f.savingsNamed ? '' : ' to your savings')
 /** NL's third limit (the walk-9 form council's call (1)): where this answer's credit prints below its own cap (the smaller
  *  of the stored figure and its first working year's left over) in EVERY year of the run, the typed side names why — the
- *  run's own left over binds it. `oneYear` — "that year". The core decides it from the read's own figures. */
-const allLeftOverTail = (allLeftOver: boolean, f: TypedBelowSpanFrame): string =>
-  allLeftOver ? `, all that’s left over at your figure in ${f.oneYear ? 'that year' : 'those years'}` : ''
+ *  run's own left over binds it. `oneYear` — "that year". The core decides it from the read's own figures. `figure`: the
+ *  typed figure as the sentence names it, in full on the line's first mention ({@link typedFigure}). */
+const allLeftOverTail = (allLeftOver: boolean, f: TypedBelowSpanFrame, figure: string): string =>
+  allLeftOver ? `, all that’s left over at ${figure} in ${f.oneYear ? 'that year' : 'those years'}` : ''
 /** The answer the spending would give, after its quote has been said in the sentence (council `wf_98d8bc0e-e0a`'s
  *  [AQ]; the walk-8 card's W8-R2: never the couple's own answer's name), in its source's words. */
 const SAME_ANSWER: Readonly<Record<TypedBelowQuoteSource, string>> = {
@@ -7053,7 +7059,7 @@ export const slots = {
   /** The credit kinds' typed side: this answer's credit, and, where it prints below its own cap in every year of the run,
    *  why (`allLeftOver`, NL's third limit). Never conditioned on still working (the label carries that). */
   workingCostTypedBelowSpanAdds: (f: TypedBelowSpanFrame, credit: TypedBelowAmount, allLeftOver: boolean): string =>
-    `${f.answer} answer adds at most ${creditWords(credit, f)}${toSavings(f)}${allLeftOverTail(allLeftOver, f)}.`,
+    `${f.answer} answer adds at most ${creditWords(credit, f)}${toSavings(f)}${allLeftOverTail(allLeftOver, f, typedFigure(f))}.`,
   /** …and a one-run `same`'s where both answers credit nothing (a year at exactly $0 at both figures). */
   workingCostTypedBelowSpanAddsNothing: (f: TypedBelowSpanFrame): string => `${f.answer} answer adds nothing${toSavings(f)}.`,
   /** `same` inside a list (call (1b)): its two beats as ONE sentence that keeps the shared figure (W8-R5 (a)). */
@@ -7073,7 +7079,7 @@ export const slots = {
    *  this answer"; "takes none of those shortfalls" stays struck), and this answer's credit, with NL's third limit where it
    *  holds (`allLeftOver`). */
   workingCostTypedBelowSpanShortOut: (f: TypedBelowSpanFrame, credit: TypedBelowAmount, allLeftOver: boolean): string =>
-    `${upperFirst(typedFigure(f))} leaves ${spanShortfalls(f)} out of ${spanAnswer(f)}. ${f.answer} answer adds at most ${creditWords(credit, f)}${toSavings(f)}${allLeftOverTail(allLeftOver, f)}.`,
+    `${upperFirst(typedFigure(f))} leaves ${spanShortfalls(f)} out of ${spanAnswer(f)}. ${f.answer} answer adds at most ${creditWords(credit, f)}${toSavings(f)}${allLeftOverTail(allLeftOver, f, 'your figure')}.`,
   /** `shortStillShortAtTyped`'s typed side: short there too. */
   workingCostTypedBelowSpanStillShort: (f: TypedBelowSpanFrame, shortAtTyped: TypedBelowAmount): string =>
     `At ${typedFigure(f)}, ${spanYears(f)} still ${comesUpShort(shortAtTyped)} ${takenFromSavings(f.oneYear)}, and ${spanAnswer(f)} adds nothing.`,
@@ -7082,7 +7088,7 @@ export const slots = {
   /** The close on every kind but `same`: the difference from the spending side, "at most" where the kind's figure is a
    *  bound (`atMost`: the short kinds), then the rider, glossed where `glossYears` is given (the line's first rider). */
   workingCostTypedBelowSpanLess: (f: TypedBelowSpanFrame, difference: TypedBelowAmount, atMost: boolean, glossYears: number | null): string =>
-    lessClose(f.source, amountWords(difference, !f.oneYear, LESS_NOUN), atMost, glossYears),
+    lessClose(f.source, amountWords(difference, !f.oneYear, LESS_NOUN, atMost), atMost, glossYears),
   /** T's twin's close (the walk-9 form council's call (2), W9-R5 (d)): a one-run line whose cap sentence already said the
    *  spending side's figure draws no first beat, so the both-alive scope moves onto the close's own claim ("in each working
    *  year you’re both alive"); with the survivor gate off, "a year". The cap sentence keeps its wider "in any working year"
@@ -7090,7 +7096,7 @@ export const slots = {
   workingCostTypedBelowSpanLessTwin: (f: TypedBelowSpanFrame, difference: TypedBelowAmount, glossYears: number | null): string =>
     lessClose(
       f.source,
-      f.bothAlive ? `${amountWords(difference, false, LESS_NOUN)} in each working year you’re both alive` : amountWords(difference, !f.oneYear, LESS_NOUN),
+      f.bothAlive ? `${amountWords(difference, false, LESS_NOUN, false)} in each working year you’re both alive` : amountWords(difference, !f.oneYear, LESS_NOUN, false),
       false,
       glossYears,
     ),
@@ -8978,8 +8984,10 @@ export const slots = {
   workbenchRowRolledOver: (fromPossessive: string, toPronoun: string): string =>
     `${upperFirst(fromPossessive)} pre-tax savings are ${toPronoun} from this year.`,
   workbenchRoughSteadyFrom: (endYear: number): string => `From here the market is steady: history’s run ends with ${endYear}.`,
-  /** A sentence that holds the same in a run of years is said once, on the run's first year. */
-  workbenchNoteThrough: (note: string, lastYear: number): string => `${note} The same each year through ${lastYear}.`,
+  /** A sentence that holds the same in a run of years is said once, on the run's first year. `within`: the run's figures
+   *  differ by no more than this many dollars (the tax drift), so the words say how close, never "the same". */
+  workbenchNoteThrough: (note: string, lastYear: number, within: string | null = null): string =>
+    `${note} ${within === null ? 'The same' : `The amount stays within $${within} of that`} each year through ${lastYear}.`,
   // --- Retirement → Cash Flows (Act 6 · RC6) ---
   cashFlowsOther: (label: string): string => `Other income, ${label}`,
   cashFlowsPayTaxed: (label: string): string => `Pay counted for tax, ${label}`,

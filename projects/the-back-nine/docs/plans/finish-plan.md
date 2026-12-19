@@ -62,8 +62,8 @@ The sit-down adds to it. Its order, sizes and sources: [health-cost-growth-build
 
 - ✅ *Pre-65 health insurance is priced with no cost growth…* (done 2026-12-19)
 - ✅ *Out-of-pocket medical costs and Medicare's drug-plan and supplement premiums never grow…* (done 2026-12-19)
-- *Tax brackets and the standard deduction keep their full 2026 value after inflation…* (the tax is done 2026-12-19; one message's words are left, `TODO.md`)
-- His sit-down, note 8: each fund and stock line on a brokerage account asks its own cost basis (asked 2026-12-19)
+- ✅ *Tax brackets and the standard deduction keep their full 2026 value after inflation…* (done 2026-12-19)
+- ✅ His sit-down, note 8: each fund and stock line on a brokerage account asks its own cost basis (done 2026-12-19)
 - ✅ *The Social Security statement's default figure assumes continued earnings…* (done 2026-12-19)
 - ✅ His sit-down, note 7: setup keeps every entry, Next never stops him, and the app has one permanent address (done 2026-12-19; it was U24's first step, pulled forward from step 9)
 - ✅ His sit-down, note 1: Social Security asks the age you'll start, not the year (done 2026-12-19)

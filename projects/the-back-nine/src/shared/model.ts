@@ -1110,6 +1110,9 @@ export interface LedgerWorkingYear {
   readonly leftOver: number
   /** max(0, −leftOver): drawn from savings on top of the year's need. */
   readonly shortfall: number
+  /** The part of the year's premiums and taxes this left over paid, because the 59½ hold kept shut what would have (U7).
+   *  PRESENT only in such a year, so every other row keeps its shape. */
+  readonly paidFromLeftOver?: number
 }
 
 /** One inherited IRA's year in the sink (the Act 5 plan's U12, KTD21 to KTD25), real $. Its income in the year is
@@ -2444,7 +2447,7 @@ export interface TaxAwareDistribution {
    *  concentrates in the pre-65 ACA years and may barely move the portfolio median. */
   readonly lifetimeNetPremiumReal: readonly number[]
   /** Σ Medicare cost actually paid across the path's funded years (real $; base Part B + IRMAA +
-   *  the Part D / Medigap / MA extras, per enrolled person — `taxOverlay.ts:4552`; P3·U11), an
+   *  the Part D / Medigap / MA extras, per enrolled person — `taxOverlay.ts:4566`; P3·U11), an
    *  addend of the pay-less-tax all-in cost. Same accrual rule as its siblings. */
   readonly lifetimeMedicareCostReal: readonly number[]
   /** The inherited IRAs' summed balance at the path's horizon end (real $; the Act 5 plan's U12) — counted

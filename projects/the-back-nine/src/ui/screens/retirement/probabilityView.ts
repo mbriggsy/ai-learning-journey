@@ -70,6 +70,7 @@ import { floorCeilingAtDefaults, guardrailsAtDefaults } from '@intake/spendingRu
 import { oneTimeSaveYear } from '../../resultSave'
 import { budgetGoverns, isRampedBudget, isSurvivorSticky } from '@budget/budgetModel'
 import { formatPercent } from '@intake/moneyFormat'
+import { laterStopFor } from '@intake/laterStop'
 import { budgetLineEndsAlone, firstYearEndingOf, firstYearRepeatOf, type BudgetLineEnd } from '@intake/budgetForm'
 import { lineDisplayName } from '@intake/budgetLines'
 import { loansBesideSpending } from '@intake/loanSchedule'
@@ -1586,7 +1587,9 @@ function factsExtraOf(
   const promise = promiseOf(d, facts)
   // Its range form (U10's second read, B-W11) names the medical too, as its last argument.
   const range = promise === null ? promiseRangeOf(d, facts) : null
-  const stop = pairing.date ?? (d !== null && !isDateRoute(d) ? d.startCalendarYear : null)
+  // The year the budget's years count from: the last stop, where one of them keeps working past the pairing's first one.
+  const budgetFrom = (first: number): number => first + ((d === null ? undefined : laterStopFor(d))?.years ?? 0)
+  const stop = pairing.date !== null && pairing.date !== undefined ? budgetFrom(pairing.date) : d !== null && !isDateRoute(d) ? d.startCalendarYear : null
   return {
     lineEnds: d === null || stop === null ? null : budgetLineEndsAlone(d, stop),
     stops:

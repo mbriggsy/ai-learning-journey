@@ -946,7 +946,13 @@ function ledgerYearRow(row: LedgerLoopRow, cash: LedgerYearCash, trackSpend: num
   let incomeNotKept: number
   if (!cash.clamped) incomeNotKept = Math.max(0, cash.nonPortfolio - trackSpend)
   else if (row.workingYear === undefined) incomeNotKept = 0
-  else incomeNotKept = Math.max(0, workingYearBottomLine(Math.max(0, row.workingYear.leftOver)) - workingYearBottomLine(row.leftOverCredit))
+  else
+    incomeNotKept = Math.max(
+      0,
+      workingYearBottomLine(Math.max(0, row.workingYear.leftOver)) -
+        workingYearBottomLine(row.leftOverCredit) -
+        (row.workingYear.paidFromLeftOver === undefined ? 0 : workingYearBottomLine(row.workingYear.paidFromLeftOver)),
+    )
   return {
     ...row,
     payByPerson: cash.income.pay,

@@ -43,6 +43,7 @@
  * then what the style costs where S1 asks, and no line says the page is without the style (S13). Elsewhere the plan's own
  * table rows, at the date as entered.
  */
+import { stillHeld } from './analysisRuns'
 import { isDepleted, type DepletionYear, type HealthReadout, type HealthReadoutYear, type LedgerYearRow, type TaxAwareDistribution } from '@shared/model'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { niceLattice, type DollarLattice } from '@viz/bandData'
@@ -525,7 +526,7 @@ function workingView(
   const lifeFig = deltaDollarBlock(aca + medicare, aca, medicare)
   const end = rows[rows.length - 1]
   // The year the money runs out is the run's last row: the premiums after it are not in these rows.
-  const ranOut = end !== undefined && end.ranOut ? [slots.healthRanOut(meta.startCalendarYear + end.t)] : []
+  const ranOut = end !== undefined && end.ranOut ? [slots.healthRanOut(meta.startCalendarYear + end.t) + stillHeld(end)] : []
   const stop = stopLineOf(meta, style)
   // A floor-keyed band (`tableRun.ts` runs the steady rows on the essentials-only pass): less spending after the stop,
   // less income, a bigger discount and a smaller surcharge, so these premiums read lower than the full budget's. Said

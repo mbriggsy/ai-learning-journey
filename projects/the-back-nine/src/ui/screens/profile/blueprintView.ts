@@ -45,14 +45,15 @@ import { takesDeposits } from '@intake/sanity'
 import { isDateRoute } from '@intake/intakeMap'
 import { lineDisplayName } from '@intake/budgetLines'
 import { loanSchedule } from '@intake/loanSchedule'
-import { copy, slots } from '../../copy'
+import { laterStopFor } from '@intake/laterStop'
+import { copy, slots, type StopTimes } from '../../copy'
 import type { BandPlanClockAnchor } from '../../bandAnnotations'
 import { heroLead } from '../../dateHero'
 import { composeDateSplit } from '../../dateSplit'
 import { headlineWords } from '../../headlineWords'
 import { hostReadingFor } from '../../workbench/whatIfRun'
 import type { BalancesYear } from '../../resultSave'
-import { oneTimeMixOf, tablePerson } from '../../workbench/tableRun'
+import { draftStopTimes, oneTimeMixOf, tablePerson } from '../../workbench/tableRun'
 import { loanEndWords, monthYearWords } from './drawers/loanFields'
 import {
   accountCardName,
@@ -326,10 +327,11 @@ const GOALS_LEGEND: readonly LegendItem[] = [
 ]
 const goalsLegend = (id: string): LegendItem => GOALS_LEGEND.find((l) => l.id === id)!
 
-/** Where the household's work stop sits: a calendar year (settled), or only words (the answer still to come). `ruled`: the
+/** Where the household's work stop sits: a calendar year (settled), or only words (the answer still to come). `year` is the
+ *  first stop; `last` is there where one of them keeps working past it, and a budget's years count from that one. `ruled`: the
  *  words are the answer read with the household's spending style, and `price` what that costs, where S1 asks. */
 export type StopAnchor =
-  | { readonly kind: 'calendar'; readonly year: number; readonly lead?: string; readonly edge?: boolean; readonly ruled?: true; readonly price?: string }
+  | { readonly kind: 'calendar'; readonly year: number; readonly last?: StopTimes['last']; readonly lead?: string; readonly edge?: boolean; readonly ruled?: true; readonly price?: string }
   | { readonly kind: 'unknown'; readonly lead?: string; readonly ruled?: true }
 
 /**
@@ -353,7 +355,7 @@ export function stopAnchor(d: ScenarioDraft, answer: ModelAnswer, refiguring: bo
     if (!reading.stop.found) return { kind: 'unknown', lead: words.ruledLead, ruled: true }
     return {
       kind: 'calendar',
-      year: answer.draft.startCalendarYear + reading.stop.offsetYears,
+      ...draftStopTimes(answer.draft, reading.stop.offsetYears),
       lead: words.ruledLead,
       edge: reading.edge,
       ruled: true,
@@ -363,7 +365,7 @@ export function stopAnchor(d: ScenarioDraft, answer: ModelAnswer, refiguring: bo
   // As entered: the style not read (its reason said after the lead), or none held.
   const lead = words.kind === 'entered' ? words.lead : today
   if (hero.kind === 'no-date-in-window') return { kind: 'unknown', lead }
-  return { kind: 'calendar', year: answer.draft.startCalendarYear + hero.offsetYears, lead, edge: hero.kind === 'window-edge-unconfirmed' }
+  return { kind: 'calendar', ...draftStopTimes(answer.draft, hero.offsetYears), lead, edge: hero.kind === 'window-edge-unconfirmed' }
 }
 
 interface Placed {
@@ -421,6 +423,9 @@ function lineTile(line: BudgetLineItem, index: number, stop: StopAnchor, buildYe
 function goalsBody(d: ScenarioDraft, stop: StopAnchor): { body: BlueprintBody; lines: string[] } {
   const start = d.startCalendarYear
   const placed: Placed[] = []
+  // One of two workers who keeps on past the first stop: their tile sits at the last one, and the date's on the other's.
+  const later = laterStopFor(d)
+  const budgetStop: StopAnchor = stop.kind === 'calendar' && stop.last !== undefined ? { ...stop, year: stop.last.year } : stop
   // The engine's clock: a person's age in a year is their current age plus the years from the plan's first year.
   const yearAtAge = (i: number, age: number | undefined): number | null => {
     const now = d.people[i]?.currentAge
@@ -433,9 +438,15 @@ function goalsBody(d: ScenarioDraft, stop: StopAnchor): { body: BlueprintBody; l
     const retirement = goalsLegend('retirement')
     const stopBase = { id: `retirement-${i}`, legend: retirement.id, category: retirement.label, tone: retirement.tone, name: slots.profileRetirementOf(who.possessive), target: { kind: 'person', index: i } } as const
     if (p.workStatus === 'working') {
-      if (stop.kind === 'calendar') {
-        // Everyone still working stops in the one year, so the price stands once, on the first of them.
-        const first = d.people.findIndex((q) => q.workStatus === 'working') === i
+      if (later?.personIndex === i) {
+        placed.push(
+          stop.kind === 'calendar' && stop.last !== undefined
+            ? { tile: { ...stopBase, value: slots.snapshotRingLastStop(stop.last.who, stop.last.year) }, at: { kind: 'year', year: stop.last.year }, rank: 0 }
+            : { tile: { ...stopBase, value: slots.bpKeepsWorking(later.years) }, at: { kind: 'after', years: 0 }, rank: 0 },
+        )
+      } else if (stop.kind === 'calendar') {
+        // Everyone else still working stops in the one year, so the price stands once, on the first of them.
+        const first = d.people.findIndex((q, j) => q.workStatus === 'working' && j !== later?.personIndex) === i
         placed.push({
           tile: {
             ...stopBase,
@@ -450,7 +461,8 @@ function goalsBody(d: ScenarioDraft, stop: StopAnchor): { body: BlueprintBody; l
       } else {
         placed.push({
           tile: { ...stopBase, value: stop.lead ?? copy.profileFindsDate },
-          at: { kind: 'after', years: 0 },
+          // "After" counts from the first year nobody works, which is not this one's stop where the other keeps on.
+          at: later === undefined ? { kind: 'after', years: 0 } : { kind: 'none' },
           rank: 0,
         })
       }
@@ -487,7 +499,7 @@ function goalsBody(d: ScenarioDraft, stop: StopAnchor): { body: BlueprintBody; l
         category: medicare.label,
         tone: medicare.tone,
         name: slots.bpMedicareOf(who.possessive),
-        value: medicareYear === null ? copy.profileNotAnswered : p.workStatus === 'working' ? copy.blueprintMedicareWorking : copy.blueprintMedicareRetired,
+        value: medicareYear === null ? copy.profileNotAnswered : p.workStatus !== 'working' ? copy.blueprintMedicareRetired : later?.coversBoth === false ? copy.blueprintMedicareFirstStop : copy.blueprintMedicareWorking,
         target: { kind: 'medicare' },
       },
       at: medicareYear === null ? { kind: 'none' } : { kind: 'year', year: medicareYear },
@@ -495,7 +507,7 @@ function goalsBody(d: ScenarioDraft, stop: StopAnchor): { body: BlueprintBody; l
     })
   }
   const lines: string[] = []
-  if (budgetGoverns(d.budget) && d.budget !== undefined) d.budget.forEach((line, k) => placed.push(lineTile(line, k, stop, start)))
+  if (budgetGoverns(d.budget) && d.budget !== undefined) d.budget.forEach((line, k) => placed.push(lineTile(line, k, budgetStop, start)))
   else lines.push(copy.blueprintSpendingOneFigure)
   // Each inheritance or gift and each home sale at its own calendar year (KTD1: never a year counted from the work stop),
   // on both routes; its own kind's word and its own drawer (gap 5's U11). A sale's value is the money it keeps, or, closed

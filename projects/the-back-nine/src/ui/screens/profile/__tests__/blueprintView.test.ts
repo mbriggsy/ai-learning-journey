@@ -328,6 +328,24 @@ describe('Goals', () => {
     expect(stop.value).toBe(slots.noDateInWindow(15))
   })
 
+  it('two stops: the date on the one who stops first, the other at their own year, and every budget line counted from the last', () => {
+    const later = { ...budgetWorking, laterStop: { personIndex: 0 as const, years: 3, payReal: 15_000, coversBoth: false } }
+    const first = later.startCalendarYear + 6
+    const b = goals(later, { answer: dateAnswer(later, track(6)) })
+    const tile = (id: string) => ({ year: groupOf(b, id)!.label, ...groupOf(b, id)!.tiles.find((t) => t.id === id)! })
+    expect(tile('retirement-1')).toMatchObject({ year: String(first), crowned: true, value: heroLead(track(6), 15, ANCHOR(later)) })
+    expect(tile('retirement-0')).toMatchObject({ year: String(first + 3), value: `Alex will stop in ${first + 3}.` })
+    expect(tile('retirement-0').crowned).toBeUndefined()
+    later.budget!.forEach((line, k) => {
+      expect(tile(`bp-line-${k}`).year, `line ${k}`).toBe(String(first + 3 + line.startYear))
+    })
+    expect(tile('medicare-0').value, 'no cover for both: Medicare follows the first stop').toBe(copy.blueprintMedicareFirstStop)
+    // Before the answer: no year for either, and only the last stop opens the retired years.
+    const waiting = goals(later)
+    expect(waiting.after!.groups.flatMap((g) => g.tiles).find((t) => t.id === 'retirement-0')!.value).toBe('3 more years after the first of you stops')
+    expect(waiting.after!.groups.flatMap((g) => g.tiles).some((t) => t.id === 'retirement-1')).toBe(false)
+  })
+
   it('a member still working: Medicare reads as what the engine prices (from 65, or from the stop if later)', () => {
     const tiles = tilesOf(blueprintView(input(working, { tab: 'goals' })))
     expect(tiles.find((t) => t.id === 'medicare-0')!.value).toBe(copy.blueprintMedicareWorking)

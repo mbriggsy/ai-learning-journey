@@ -178,6 +178,43 @@ describe('a later job with no cover for both (U6)', () => {
     expect(cents(r.taxPaid)).toBe(0)
   })
 
+  // The 59½ hold (U7): every dollar is Alex's Roth, she is 57, and the year's one bill is the $7,669.20 premium worked out above.
+  describe('with retirement accounts shut, pay covers a bill the open accounts cannot', () => {
+    const SAME: LaterStop = { personIndex: 0, years: 4, coversBoth: false }
+    const year0 = (hold: boolean, cost: number, o: { taxable?: number; saved?: number } = {}) =>
+      rowsAt(SAME, (i) => {
+        const all = allRoth(i)
+        const buckets = { taxable: o.taxable ?? 0, pretax: 0, roth: 1_000_000 - (o.taxable ?? 0) }
+        const overlay = { ...all.params.overlay!, buckets, ...(o.taxable !== undefined ? { initialTaxableBasis: o.taxable } : {}), ...(hold ? { retirementHold: { rothOwners: [true, false] } } : {}) }
+        return { ...all, workingYearCostReal: cost, ...(o.saved !== undefined ? { workingYearLeftOverSavedReal: o.saved } : {}), params: { ...all.params, overlay } }
+      })[0]!
+
+    it('enough left over: the year stands, nothing is drawn, and the bill leaves the money not kept', () => {
+      const [r, open] = [year0(true, 40_000), year0(false, 40_000)]
+      expect([r.ranOut, r.draw, cents(r.workingYear!.paidFromLeftOver!)]).toEqual([false, { taxable: 0, pretax: 0, roth: 0 }, 766_920])
+      expect(cents(open.draw.roth), 'without the hold the Roth pays it, as before').toBe(766_920)
+      expect(open.workingYear!.paidFromLeftOver).toBeUndefined()
+      expect(r.workingYear!.leftOver).toBe(open.workingYear!.leftOver)
+      expect(Math.abs(open.incomeNotKept! - r.incomeNotKept! - 7_669.2)).toBeLessThan(1)
+    })
+
+    it('too little left over: the year needs shut money, so it has run out', () => {
+      const r = year0(true, 52_000)
+      expect(r.workingYear!.leftOver).toBeGreaterThan(0)
+      expect(r.workingYear!.leftOver).toBeLessThan(7_669.2)
+      expect([r.ranOut, r.heldAtRunOut, r.workingYear!.paidFromLeftOver]).toEqual([true, 1_000_000, undefined])
+    })
+
+    it('open money pays first, and what pay covers is not saved too', () => {
+      const r = year0(true, 40_000, { taxable: 3_000 })
+      expect(cents(r.draw.taxable)).toBe(300_000)
+      expect(cents(r.workingYear!.paidFromLeftOver!)).toBe(cents(r.premiums.acaNet + r.taxPaid - 3_000))
+      const [held, open] = [year0(true, 40_000, { saved: 50_000 }), year0(false, 40_000, { saved: 50_000 })]
+      expect(open.leftOverCredit).toBeGreaterThan(7_669.2)
+      expect(cents(held.leftOverCredit)).toBe(cents(open.leftOverCredit - 7_669.2))
+    })
+  })
+
   it('a pre-tax draw that pays the premium is income too: the year settles where the form and the draw agree', () => {
     const pretax = (i: DateSearchInput): DateSearchInput => ({ ...i, params: { ...i.params, overlay: { ...i.params.overlay!, buckets: { taxable: 0, pretax: 1_000_000, roth: 0 } } } })
     const atCost = (workingYearCostReal: number) => rowsAt(NO_COVER, (i) => ({ ...pretax(i), workingYearCostReal }))[0]!

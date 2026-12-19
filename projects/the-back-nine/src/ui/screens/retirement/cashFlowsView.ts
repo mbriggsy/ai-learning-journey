@@ -823,11 +823,11 @@ function premiumsNote(meta: TableMeta, rows: readonly LedgerYearRow[]): { readon
 
 /** The first working year that pays a premium, with its note (U10's second read, D-W8): one of a couple still works, the
  *  other has stopped and is charged Medicare, and savings pay it. Null where no such year is, or where its year doesn't
- *  read that way: a year priced on the Marketplace, more than one worker or none stopped, a year the money runs out, or a
- *  worker charged Medicare too (U6: a later job with no cover), whose bill is in the same figure. */
+ *  read that way: a year priced on the Marketplace, more than one worker or none stopped, a year the money runs out, a
+ *  bill pay covered, or a worker charged Medicare too (U6: a later job with no cover), whose bill is in the same figure. */
 function medicareWhileWorking(meta: TableMeta, rows: readonly LedgerYearRow[]): { readonly t: number; readonly note: string } | null {
   const r = rows.find((row) => row.workingYear !== undefined && paysPremiums(row))
-  if (r === undefined || r.ranOut || r.premiums.acaNet !== 0 || r.acaIncome !== undefined) return null
+  if (r === undefined || r.ranOut || r.premiums.acaNet !== 0 || r.acaIncome !== undefined || r.workingYear?.paidFromLeftOver !== undefined) return null
   const workerCharged = meta.lastStop?.medicareFrom
   if (workerCharged !== undefined && meta.startCalendarYear + r.t >= workerCharged) return null
   const works = (i: number) => (r.payByPerson[i] ?? 0) > 0
@@ -1058,11 +1058,14 @@ export function cashFlowsView(input: CashFlowsInput): CashFlowsView {
   const tableRows = singleRows(meta, rows, fields)
   const inheritedNotes = inheritedYearNotes(meta, rows)
   const whileWorking = medicareWhileWorking(meta, rows)
+  // The first year pay's left over covers a bill the 59½ hold keeps savings from paying (U7).
+  const payCovers = rows.find((r) => r.workingYear?.paidFromLeftOver !== undefined)
   const yearNotes = composed.rows.flatMap((r) => [
     ...(r.steadyFrom !== undefined ? [slots.cashFlowsYearNote(r.year, r.steadyFrom)] : []),
     ...r.notes.map((n) => slots.cashFlowsYearNote(r.year, n)),
     ...(inheritedNotes.get(r.t) ?? []).map((n) => slots.cashFlowsYearNote(r.year, n)),
     ...(whileWorking?.t === r.t ? [slots.cashFlowsYearNote(r.year, whileWorking.note)] : []),
+    ...(payCovers?.t === r.t ? [slots.cashFlowsYearNote(r.year, slots.cashFlowsRowPayCovers(aboutHundred(payCovers.workingYear!.paidFromLeftOver!)))] : []),
   ])
   const showsTotal = tab === 'accounts' && input.accounts === 'end'
   const lines = aboutLines(meta, future, input, [stopLine(meta, runName, null), betweenStopsLine(meta, rows)], pick === 'plan', runs)

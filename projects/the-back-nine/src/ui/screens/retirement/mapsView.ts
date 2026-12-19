@@ -47,6 +47,7 @@
  *
  * Read-only: Maps has no action to withhold (`readOnly` is taken, as every composer takes it, and changes nothing).
  */
+import { stillHeld } from './analysisRuns'
 import type { LedgerYearRow } from '@shared/model'
 import { ROUGH_WINDOW_YEARS } from '@engine/reference/roughSequence'
 import { copy, slots } from '../../copy'
@@ -345,7 +346,7 @@ export function mapsView(input: MapsInput): MapsView {
   const index = found === -1 ? Math.max(0, years.length - 1) : found
   const stopAt = working ? years.findIndex((y) => !y.working) : -1
   const ranOutRow = rows.find((r) => r.ranOut)
-  const runsOut = ranOutRow === undefined ? null : slots.mapsRunsOut(meta.startCalendarYear + ranOutRow.t)
+  const runsOut = ranOutRow === undefined ? null : slots.mapsRunsOut(meta.startCalendarYear + ranOutRow.t) + stillHeld(ranOutRow)
   const scrubber: MapsScrubber = {
     label: copy.mapsYearLabel,
     years,
@@ -369,7 +370,7 @@ export function mapsView(input: MapsInput): MapsView {
   ]
   const words = (tone: 'status' | 'alert', text: string): MapsView => ({ ...base, body: { kind: 'words', tone, words: text }, notes: [], yearNotes })
   // Calm words (a status, never an alert): the run's own lines already say when the money runs out.
-  if (r.ranOut) return words('status', slots.mapsRanOut(chosen.year))
+  if (r.ranOut) return words('status', slots.mapsRanOut(chosen.year) + stillHeld(r))
 
   const ins = printed(inSpecs(meta), r)
   const outs = printed(outSpecs(meta), r)

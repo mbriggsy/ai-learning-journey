@@ -1,7 +1,7 @@
 ---
 title: "Separate stop years, a smaller job, and no retirement money before 59½ (the finish plan's step 5)"
 doc-type: plan
-status: building (U1 to U6 landed 2026-12-18)
+status: done (U1 to U7 landed 2026-12-18)
 created: 2026-12-18
 ---
 
@@ -95,7 +95,7 @@ Sizes are full-speed days. The step's size is 3 to 6 days, and it stops for a cu
 | U4 | **The save and the asks.** Schema 15 to 16, naming 16 literally, with the version floor raised in the next commit (insight 151). Income has *After the first of you stops*, asked while both work. Goals has *Retirement accounts before 59½*, asked while either is under 60. A line above every page with figures says both, so no page shows the first stop alone before U5. | 1, **done** | Round trip; a frozen version-15 save opens whole; switching the later worker to retired clears the answer |
 | U5 | **The pages.** Every reader of a run's stop year is sorted into "the date" (Y) or "the first year nobody works" (Y + N), by type and not by eye. The headline shows both years. The years between get their own line under the money picture: what they bring in, and what savings pay. | 1, **done** | Screens at 1440×731 and on the phone; a seed with two stops; the arms that read the date |
 | U6 | **The marketplace beside pay.** The discount's income gains the year's pay and investment income, and the refusal lifts only where those are carried. The premium is drawn from savings, as Medicare's is. | 1.5, **done** | Form 8962 worked by hand on both sides of the 400% line; today's refused household gets a date |
-| U7 | **One fresh reader**, once, over the whole build. Fix what it confirms, then close both register entries. | 0.5 | |
+| U7 | **One fresh reader**, once, over the whole build. Fix what it confirms, then close both register entries. | 0.5, **done** | The reader's own repros, run again on the fixed tree |
 
 ## U5, as built
 
@@ -108,7 +108,8 @@ Sizes are full-speed days. The step's size is 3 to 6 days, and it stops for a cu
 - **The ring** says "if the first of you stops in 2029", and the last stop under it (D1).
 - **The years between** get their line on Cash Flows, not under the money picture as planned: what comes in after taxes, and what
   savings pay. The picture has no answer behind it, so no years to name. The table's own rows do.
-- **A run-out with money still held** says how much (`heldAtRunOut`, D7), on the year's row and beside each run-out sentence.
+- **A run-out with money still held** says how much (`heldAtRunOut`, D7): on the year's row, and on Cash Flows, Maps, Health Care, Retirement
+  Details and the rule charts. The sentences on Snapshot's tax dial, Social Security and Tax give the year alone.
 - **Stress Test's "Market drop at retirement" stays at the first stop**, and its row says so. Measured once, on the twelve cases of
   the two tables above, a 20% stock drop: worse at the first stop in ten, the same in one, milder in one (by 0.8 points). The
   printed count was the same in all twelve. Pennsylvania's line on pay now reads the last stop, since someone works until then.
@@ -134,6 +135,20 @@ Sizes are full-speed days. The step's size is 3 to 6 days, and it stops for a cu
 | `dip` | $30,000 for 5 years | 1 | 4 |
 | `dateborder` | $15,000 for 3 years | 9 | 9 |
 | `dateborder` | $30,000 for 3 years | 8 | 9 |
+
+## U7, as built
+
+One fresh reader, seven findings, all confirmed:
+
+- **Pay covers what open accounts cannot.** With retirement accounts shut, a working year whose premium or conversion tax had no open
+  account to come from counted as run out, even with more left over from pay than the bill. Now pay's left over pays the part no open
+  account can (`paidFromLeftOver`), last of all, and that year saves that much less. A year the open accounts can pay keeps its bits. On `dip`
+  with the hold, same job for 5 years and no cover: the date went from 3 years out to today. With a $34,000 conversion in the first
+  two years: from no date to 3 years out, the same as without it (provisional tier).
+- **Blueprint's Goals timeline** puts each stop in its own year and counts budget lines from the last one. **Probability's** line-ends year does too.
+- **Words:** the 59½ card says when Roth money opens for a couple, what a conversion does to it, and that pay covers such a bill. Four older
+  sentences say "main job" where they said "work".
+- **Left open, in the register:** a survivor's cover reads $0 after the later worker dies, until the stop they had planned.
 
 ## What must not happen
 

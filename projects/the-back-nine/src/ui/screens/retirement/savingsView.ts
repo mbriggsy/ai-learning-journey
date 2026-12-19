@@ -228,7 +228,9 @@ export function savingsView(input: AnalysisInput & { readonly chart: SavingsChar
   }
 
   // Left over: money in less money out; a short year below the line, cross-hatched (it draws from savings).
-  const left = paid.map((r) => ({ year: yearOf(side.meta, r), value: Math.max(0, r.workingYear.leftOver) }))
+  // Less what it paid of the year's own premiums and taxes, in a year the 59½ hold kept savings shut (U7).
+  const leftOf = (r: (typeof paid)[number]): number => Math.max(0, r.workingYear.leftOver - (r.workingYear.paidFromLeftOver ?? 0))
+  const left = paid.map((r) => ({ year: yearOf(side.meta, r), value: leftOf(r) }))
   const short = paid.map((r) => ({ year: yearOf(side.meta, r), value: -Math.max(0, r.workingYear.shortfall) }))
   const up = Math.max(0, ...left.map((p) => p.value))
   const down = Math.max(0, ...short.map((p) => -p.value))
@@ -243,7 +245,7 @@ export function savingsView(input: AnalysisInput & { readonly chart: SavingsChar
   }
   // The left over and the short years stated apart, never netted: the engine credits only a year with money left
   // (`workingYearCredit`), so a net would set a kept figure beside a smaller "in all" and under-state what was drawn.
-  const leftSum = paid.reduce((s, r) => s + Math.max(0, r.workingYear.leftOver), 0)
+  const leftSum = paid.reduce((s, r) => s + leftOf(r), 0)
   const leftFig = formatDeltaDollar(leftSum)
   const shortFig = formatDeltaDollar(paid.reduce((s, r) => s + Math.max(0, r.workingYear.shortfall), 0))
   // What the run keeps of a left over (`leftOverCredit`, landed in taxable; each year's at most its cash): said, so a

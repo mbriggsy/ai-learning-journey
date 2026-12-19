@@ -219,7 +219,7 @@ export interface BudgetLineEnd {
  *  The rule's living spending is the budget's sum less the held medical (`simulate.ts`' `cashTermsForYear`), so in each
  *  base, with everyone living or one of you on your own, the only steps in it, and in Floor and Ceiling's lower limit
  *  (that spending times a share, `limitSpentAt`), come the year after one of these lines ends. `stopYear`: the calendar
- *  year the budget's years count from (the plan's first year on the all-retired route, the work stop on the date route,
+ *  year the budget's years count from (the plan's first year on the all-retired route, the last work stop on the date route,
  *  `simulate.ts`' anchor), so a line's last year is it plus `endYear`. Null with no budget, no such line, or any other
  *  line that moves the spending. */
 export function budgetLineEndsAlone(draft: ScenarioDraft, stopYear: number): readonly BudgetLineEnd[] | null {

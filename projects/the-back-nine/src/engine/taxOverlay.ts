@@ -3678,6 +3678,8 @@ export function runTaxAwareDecumulation(
     // year end at the four sites below. Stays 0 (and every site keeps today's expression) unless the saved
     // left over is carried and the year credits more than $0.
     let creditThisYear = 0
+    // The pay check's own left over this year (0 in a year no check runs): what pay could cover in a held year, below.
+    let leftOverThisYear = 0
     // P3·U11 — the healthcare readout's year-locals (observed, never consumed): the IRMAA
     // surcharge slice of medicareCostThisYear, the two converged MAGIs, and the ACA cliff
     // state (-1 = not priced / 0 = priced under / 1 = priced over). Set at the pricing sites
@@ -3844,6 +3846,7 @@ export function runTaxAwareDecumulation(
         const lines = workingYearCashLines(checkTerms, workingYear.floor)
         probe?.checkComposed?.(t, workingYear.floor, lines)
         checkShortfallThisYear = lines.shortfall
+        leftOverThisYear = lines.cash
         if (ledgerOut) {
           ledgerWorkingYear = {
             pay: lines.pay,
@@ -4497,6 +4500,25 @@ export function runTaxAwareDecumulation(
           }
         : undefined
 
+    const openDollars =
+      inheritedThisYear !== undefined
+        ? generalDrawableTotal(spendPool) + inheritedThisYear.draw.paced + inheritedThisYear.draw.tailRoom
+        : generalDrawableTotal(spendPool)
+    // PAY COVERS WHAT THE OPEN ACCOUNTS CANNOT, in a year the 59½ hold keeps money shut (the separate-stops build's U7). A
+    // working year's premiums and the tax on its conversion are drawn from savings. With savings shut, a year whose pay has
+    // more left over than that bill read as run out, though it needs no held dollar (D7). Pay steps in LAST, for the part no
+    // open account can pay, so every year that was paid before keeps its bits; the year's saved left over falls by the same
+    // dollars. Such a bill is never drawn, so nothing is charged twice, and nothing is credited at the year's start: the two
+    // nettings the register's Tier 0 *A working year's left over is credited whole…* refuted.
+    const heldDollars = heldThisYear === undefined ? 0 : drawPool.pretax + drawPool.roth - spendPool.pretax - spendPool.roth
+    const openGap = grossWithdrawal - openDollars
+    const paidByPay = heldDollars > 0 && openGap > 0 && openGap <= leftOverThisYear ? openGap : 0
+    if (paidByPay > 0) {
+      creditThisYear = Math.max(0, creditThisYear - paidByPay)
+      if (ledgerWorkingYear !== undefined) ledgerWorkingYear = { ...ledgerWorkingYear, paidFromLeftOver: paidByPay }
+    }
+    const withdrawn = paidByPay > 0 ? openDollars : grossWithdrawal
+
     // GENERAL-DEPLETION (U3 · M5): with a live HSA the authoritative total (which `stepYear`'s own
     // depletion predicate reads) includes MEDICAL-EARMARKED dollars a spending withdrawal may not
     // touch — so a year whose gross need exceeds the GENERAL-drawable pool is unfundable even while
@@ -4515,25 +4537,17 @@ export function runTaxAwareDecumulation(
     // pace funds what the general accounts cannot. Keyed on their presence.
     // The 59½ hold makes the same test owed with no HSA: a year whose open money cannot pay its need has run out of money it
     // may spend, whatever the held accounts still hold (the separate-stops build's D7).
-    if (
-      (hsaLive || heldThisYear !== undefined) &&
-      (inheritedThisYear !== undefined
-        ? grossWithdrawal > generalDrawableTotal(spendPool) + inheritedThisYear.draw.paced + inheritedThisYear.draw.tailRoom
-        : grossWithdrawal > generalDrawableTotal(spendPool))
-    ) {
+    if ((hsaLive || heldThisYear !== undefined) && withdrawn > openDollars) {
       // The year after a run-out (KTD4, the HSA branch): what the general accounts had against the gross. The HSA's
       // qualified spend sits outside the gross and counts as paid (the HSA held it).
       if (runOutTailOut !== undefined) {
         runOutCapture = {
           outflow: grossWithdrawal,
-          available:
-            inheritedThisYear !== undefined
-              ? generalDrawableTotal(spendPool) + inheritedThisYear.draw.paced + inheritedThisYear.draw.tailRoom
-              : generalDrawableTotal(spendPool),
+          available: openDollars,
         }
       }
       // What the hold kept shut, read before the pool empties (a conversion only moves money between the two pots).
-      const stillHeld = heldThisYear === undefined ? 0 : drawPool.pretax + drawPool.roth - spendPool.pretax - spendPool.roth
+      const stillHeld = heldDollars
       state = { stock: 0, bond: 0 }
       buckets = EMPTY_BUCKETS
       basis = 0
@@ -4561,7 +4575,7 @@ export function runTaxAwareDecumulation(
     const inheritedExit = inheritedThisYear?.exit ?? 0
     const yearEndTaxableCash =
       oneTimeThisYear !== undefined && oneTimeThisYear.total > 0 ? creditThisYear + oneTimeThisYear.total : creditThisYear
-    const yearOutflow = inheritedExit > 0 ? grossWithdrawal + hsaSpendThisYear + inheritedExit : grossWithdrawal + hsaSpendThisYear
+    const yearOutflow = inheritedExit > 0 ? withdrawn + hsaSpendThisYear + inheritedExit : withdrawn + hsaSpendThisYear
     const step = stepYear(
       state,
       rs,

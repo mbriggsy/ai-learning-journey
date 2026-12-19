@@ -1506,6 +1506,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     mapsKey: slots.mapsKey(2031, '~$118,402', '~$118,400', true),
     mapsRanOut: slots.mapsRanOut(2051),
     mapsRunsOut: slots.mapsRunsOut(2051),
+    cashFlowsRowPayCovers: slots.cashFlowsRowPayCovers('7,700'),
     mapsConversion: slots.mapsConversion('25,000'),
     mapsIrmaa: slots.mapsIrmaa('6,120', '1,032'),
     mapsChartTitle: slots.mapsChartTitle(2031, 'Your plan'),
@@ -2273,6 +2274,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     bpLineEveryOnward: slots.bpLineEveryOnward('40,000', 5),
     bpLineEveryTimesAfter: slots.bpLineEveryTimesAfter('40,000', 5, 3),
     bpLineOnce: slots.bpLineOnce('40,000'),
+    bpKeepsWorking: [slots.bpKeepsWorking(1), slots.bpKeepsWorking(3)].join(' '),
     bpAfterStop: [slots.bpAfterStop(0), slots.bpAfterStop(1), slots.bpAfterStop(3)].join(' '),
     bpHidden: slots.bpHidden(['Roth', 'HSA']),
     // Act 6 · RC17, Analysis's Comparisons, Savings and Retirement Details tabs.

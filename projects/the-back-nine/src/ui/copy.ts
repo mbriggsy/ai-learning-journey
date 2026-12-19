@@ -1984,7 +1984,7 @@ export const copy = {
     'If your state taxes pay, the tool doesn’t work that tax out for your working years. It counts only if you added it to your figure for a working year. If you didn’t, the answer looks better than it really is.',
   // Could go either way (K6–K8).
   assumptionWorkingYearCheckSteadyPay:
-    'Pay is one steady figure, in today’s dollars, all the way to the stop date. If your pay falls before you stop, the answer looks better than it really is. If it rises, the answer looks a little worse.',
+    'Pay is one steady figure, in today’s dollars, until each main job ends. If your pay falls before then, the answer looks better than it really is. If it rises, the answer looks a little worse.',
   assumptionWorkingYearCheckWorkState:
     'Your working years are taxed by your retirement state, not the state you work in now. That could go either way.',
   assumptionWorkingYearCheckWageFigures:
@@ -4323,8 +4323,8 @@ export const copy = {
   shellPageFamily: 'Family',
   profileFamilyIntro: 'The two of you, and the state you live in. Pick a card to change it.',
   profileIncomeIntro: 'Pay, Social Security and the other income your plan counts. Pick a card to change it.',
-  profileSavingsIntro: 'What goes into each account every year while its owner still works. Pick a card to change it.',
-  profileSavingsIntroNoCards: 'What goes into each account every year while its owner still works.',
+  profileSavingsIntro: 'What goes into each account every year while its owner works at their main job. Pick a card to change it.',
+  profileSavingsIntroNoCards: 'What goes into each account every year while its owner works at their main job.',
   profileNetWorthIntro: 'Your accounts and what each holds today, and any mortgage or other loan. Pick one to change it.',
   profileAddIncome: 'Add income',
   profileAddSaving: 'Add saving',
@@ -4447,7 +4447,7 @@ export const copy = {
   // Blueprint's Goals legend on a plan holding both kinds (each tile still prints its own kind's word).
   blueprintCatOneTimeBoth: 'One-time money',
   profileSalaryStopgap:
-    'B9 holds pay as one steady yearly figure in today’s dollars until work stops. Raises come with a later build.',
+    'B9 holds pay as one steady yearly figure in today’s dollars until the main job ends. Raises come with a later build.',
   profileNetWorthInvestment: 'Investment',
   profileNetWorthNoAccounts: 'No accounts yet. Add one with Add account.',
   profileNetWorthCategoriesLabel: 'Kinds of account',
@@ -4524,7 +4524,7 @@ export const copy = {
   profileTickerUnknownLegend: 'B9 doesn’t know this fund. How is it invested?',
   profileTickerUnknownHelp: 'From the fund’s fact sheet. B9 uses this mix for every account that holds this fund.',
   errProfileTickerRequired: 'Still need the fund’s ticker.',
-  profileDepositsHeading: 'Each year, while its owner still works',
+  profileDepositsHeading: 'Each year, while its owner works at their main job',
   profileDepositsRetired: 'Its owner has stopped working, so nothing more goes in.',
   // An owner whose work status is still blank (milestone 3's review, X9): deposits are set only for someone still working.
   profileDepositsWorkUnanswered: 'Whether its owner still works isn’t answered yet. Answer it on Family; deposits are set here only while they work.',
@@ -4593,8 +4593,8 @@ export const copy = {
   retirementHoldYes: 'No: leave them alone until 59½',
   retirementHoldNo: 'Yes: use them when the plan needs them',
   retirementHoldHelp:
-    'The tool counts ages in whole years. So each person’s accounts open in the year they turn 60. If your other money runs out first, that future counts as run out.',
-  retirementHoldLeavesOut: 'You can still convert to Roth. An HSA and an inherited IRA can still be used.',
+    'The tool counts ages in whole years. So a pre-tax account opens in the year its owner turns 60. Roth money does too, but if you both have some, all of it waits for the younger of you. If your other money runs out first, that future counts as run out.',
+  retirementHoldLeavesOut: 'You can still convert to Roth. A conversion counts as Roth money for whoever’s account it came from. An HSA and an inherited IRA can still be used. While someone works, money left over from pay covers a bill your open accounts can’t.',
   retirementHoldRow: 'Before 59½',
   retirementHoldRowYes: 'Left alone',
   retirementHoldRowNo: 'Used when needed',
@@ -4622,6 +4622,7 @@ export const copy = {
   blueprintBothOfYou: 'Both of you',
   blueprintMedicareRetired: 'Eligible at 65',
   blueprintMedicareWorking: 'From 65, or from when work stops if that comes later',
+  blueprintMedicareFirstStop: 'From 65, or from when the first of you stops if that comes later',
   blueprintAfterHeading: 'After work stops',
   blueprintAfterIntro:
     'These are counted from the year work stops, which is the answer B9 finds. They take calendar years once your answer names that year.',
@@ -4722,7 +4723,7 @@ export const copy = {
   setupIntroIncome:
     'Pay while you work, Social Security, and any other income, such as a pension, rent or an annuity. Pick a card to fill it in, and add other income with Add income.',
   setupIntroSavings:
-    'What goes into each account every year while its owner still works. Pick a card to fill it in, and add another account with Add saving.',
+    'What goes into each account every year while its owner works at their main job. Pick a card to fill it in, and add another account with Add saving.',
   setupSavingsPremade:
     'Each card here starts as a 401(k) for one of you who still works. Pick it to fill it in; you can change its kind there, or add another account with Add saving.',
   setupIntroNetWorth: 'Every account the two of you hold today: what is in it, and how it is invested. Add each one with Add account, and any mortgage or other loan the same way.',
@@ -8930,6 +8931,9 @@ export const slots = {
    *  one charged is the one who has stopped (where the worker is charged too, no note shows), and the bill is drawn from savings (`fundingNet`), never from the pay's left over. */
   cashFlowsRowMedicareWhileWorking: (possessive: string, workerMid: string, workerYou: boolean, amount: string): string =>
     `From this year, ${upperFirst(possessive)} Medicare premiums are paid from savings while ${workerMid} still ${workerYou ? 'work' : 'works'}: about ~$${amount} this year.`,
+  /** The first working year whose bill pay covers, since the 59½ hold keeps shut what would have (U7). */
+  cashFlowsRowPayCovers: (amount: string): string =>
+    `From this year, money left over from pay covers premiums and taxes when your open accounts can’t: about ~$${amount} this year.`,
   /** Whose stop year a table's rows run at, by run, where it isn't the one line over the whole table: a what-if's
    *  stop-year lever (its own year, never the answer's date), and, in the paired view, each run's when they differ. */
   cashFlowsRunStopsDated: (run: string, at: StopTimes): string => `${run}: ${stopsIn(at)}, the year your answer’s date gives.${thenLastStop(at)}`,
@@ -11601,6 +11605,8 @@ export const slots = {
   /** A group of the timeline counted from the year work stops (year 0, the first retirement year: the budget's own frame). */
   bpAfterStop: (years: number): string =>
     years === 0 ? 'The first retirement year' : `${years === 1 ? 'One year' : `${years} years`} after the first retirement year`,
+  /** The one who keeps working past the first stop, before the answer gives either year. */
+  bpKeepsWorking: (years: number): string => `${years} more ${years === 1 ? 'year' : 'years'} after the first of you stops`,
   bpHidden: (labels: readonly string[]): string => `Hidden: ${labels.join(', ')}. Edit shows them again.`,
   /** The whole plan's share where the charts stop before the plan does: why they stop, then the longer span named, so
    *  it never reads as a second answer to the chart's question. `both`: the share with the plan's style beside the one

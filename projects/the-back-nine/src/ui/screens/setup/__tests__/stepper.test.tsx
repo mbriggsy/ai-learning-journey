@@ -127,10 +127,10 @@ async function person(i: 0 | 1, born: string, sex: string, work: string, stop?: 
   await save()
 }
 
-async function socialSecurity(i: 0 | 1, monthly: string, year: string) {
+async function socialSecurity(i: 0 | 1, monthly: string, age: string) {
   await open(`ss-${i}`)
   type(copy.ssAmountLabel, monthly)
-  type(copy.ssClaimLabel, year)
+  type(copy.ssClaimLabel, age)
   await save()
 }
 
@@ -161,8 +161,8 @@ describe('a fresh plan walks the six steps to Complete with the draft the walk p
     await save()
     next()
     expect(title()).toBe(setupTitle('income'))
-    await socialSecurity(0, '2,400', '2030')
-    await socialSecurity(1, '1,800', '2030')
+    await socialSecurity(0, '2,400', '70')
+    await socialSecurity(1, '1,800', '67')
     await menu(copy.profileAddIncome, copy.incomeTypePension)
     await pick(copy.incomeOwnerLegend, 'Lee')
     type(copy.incomeAmountLabel, '18,000')
@@ -231,8 +231,8 @@ describe('a fresh plan walks the six steps to Complete with the draft the walk p
     await open('salary-0')
     type(copy.salaryLabel, '150,000')
     await save()
-    await socialSecurity(0, '3,000', '2035')
-    await socialSecurity(1, '1,500', '2032')
+    await socialSecurity(0, '3,000', '67')
+    await socialSecurity(1, '1,500', '67')
     await open('invest-0')
     type(copy.workInvestmentLabel, '5,000')
     await save()

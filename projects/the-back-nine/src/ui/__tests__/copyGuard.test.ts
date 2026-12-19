@@ -817,8 +817,8 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
   ]
 
   const SLOT_RENDER: Record<keyof typeof slots, string> = {
-    ssClaimAge: slots.ssClaimAge(64),
-    ssClaimWindow: slots.ssClaimWindow(2030, 2038),
+    ssClaimYear: slots.ssClaimYear(2030),
+    ssClaimWindow: slots.ssClaimWindow(62, 70),
     fraEcho: slots.fraEcho(803),
     incomeSurvivorNote: slots.incomeSurvivorNote('Your spouse', 'you', 0.5, true),
     bandClockAges: slots.bandClockAges(63, 61),
@@ -2142,7 +2142,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     profilePaysSpan: [slots.profilePaysSpan(null, undefined), slots.profilePaysSpan(null, 70), slots.profilePaysSpan(66, undefined), slots.profilePaysSpan(66, 70)].join(' '),
     profileEndedAt: slots.profileEndedAt(70),
     profileRises: slots.profileRises('2'),
-    profileBirthYearFirst: [slots.profileBirthYearFirst('Alex’s', false), slots.profileBirthYearFirst('your', true)].join(' '),
+    profileBirthYearFirst: slots.profileBirthYearFirst('Alex’s'),
     profileMoveClaimYear: slots.profileMoveClaimYear('Sam’s Social Security', 2031, 2030, 67),
     profileMoveStartsLater: slots.profileMoveStartsLater('Sam’s pension', 2027),
     profileMovePaysNow: slots.profileMovePaysNow('Sam’s pension', 2027),

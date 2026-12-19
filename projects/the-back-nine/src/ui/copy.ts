@@ -147,7 +147,7 @@ export const copy = {
   ssAmountLabel: 'Monthly benefit at full retirement age',
   ssAmountHelp:
     'The figure your statement shows at full retirement age — not the one for age 62 or 70. If you start earlier or later, the tool adjusts from there.',
-  ssClaimLabel: 'The year you’ll start Social Security',
+  ssClaimLabel: 'The age you’ll start Social Security',
   ssStopEarlyNote:
     'Your statement assumes you keep working until you claim. If you’ll stop sooner, your benefit may be lower. The retirement calculator in your ssa.gov account can show it: set your future pay to $0, and enter that figure here. It reads a little low if you still have working years left.',
   ssSpousalNote:
@@ -6230,16 +6230,11 @@ const roughStopSentence = (name: string | null, s: RoughStopWords, years: number
 const withYour = (rule: string | null): string => (rule === null ? '' : ` with your ${rule}`)
 
 export const slots = {
-  /** The derived-age echo under the SS claim-YEAR field — the year the user
-   *  enters maps to this whole-year age (a fact echo, so they can sanity-check
-   *  the year against the 62–70 window). */
-  ssClaimAge: (age: number): string => `That’s starting at age ${age}.`,
-  /** The valid claim-YEAR window hint — shown before a year is entered, so the
-   *  user is guided into the 62–70 window instead of being told they’re wrong
-   *  after. Years are birthYear + the canonical SS_CLAIM_MIN/MAX (sourced in the
-   *  render); the 62/70 ages mirror those bounds, as errSsClaimWindow already does. */
-  ssClaimWindow: (earliestYear: number, latestYear: number): string =>
-    `Anytime from ${earliestYear} (age 62) to ${latestYear} (age 70).`,
+  /** The year the typed claim AGE lands on (birth year + age), under its field: a fact echo. */
+  ssClaimYear: (year: number): string => `That’s ${year}.`,
+  /** The claim window, shown before an age is entered, so the user is guided into it instead of told they’re wrong after.
+   *  The render passes the canonical SS_CLAIM_MIN/MAX. */
+  ssClaimWindow: (earliest: number, latest: number): string => `Any age from ${earliest} to ${latest}.`,
   /** The derived full-retirement-age echo under the benefit field — FRA is a
    *  fact of the user's birthYear (the SSA table), so they can confirm the
    *  monthly figure they're copying is the at-FRA one. Months show only when
@@ -11385,15 +11380,13 @@ export const slots = {
     start === null ? (end === undefined ? 'Now, for life' : `Now, through age ${end}`) : end === undefined ? `From age ${start}, for life` : `From age ${start} through age ${end}`,
   profileEndedAt: (age: number): string => `Ended at ${age}`,
   profileRises: (pct: string): string => `Rises ${pct}% a year`,
-  // A year read as an age needs the person's birth year (milestone 3's review, X6, X7): a claim year, or "paying now".
-  profileBirthYearFirst: (possessive: string, payingNow: boolean): string =>
-    payingNow
-      ? `Still need ${possessive} birth year, on Family: “paying now” starts at ${possessive} age today.`
-      : `Still need ${possessive} birth year, on Family: the year it starts is read as an age from it.`,
+  // "Paying now" is read as the person's age today, so it needs their birth year (milestone 3's review, X7).
+  profileBirthYearFirst: (possessive: string): string =>
+    `Still need ${possessive} birth year, on Family: “paying now” starts at ${possessive} age today.`,
   // What a birth year moved would shift, named in the person drawer before Save (milestone 3's review, round 2): the
   // typed ages stay, so their calendar years move. `thing` is the card's own name ("Sam’s pension").
   profileMoveClaimYear: (thing: string, year: number, was: number, age: number): string =>
-    `${thing} would start in ${year} instead of ${was}, still at age ${age}. If ${was} is what you meant, change the year on Income.`,
+    `${thing} would start in ${year} instead of ${was}, still at age ${age}. If ${was} is what you meant, change the age on Income.`,
   profileMoveStartsLater: (thing: string, year: number): string => `${thing} would start in ${year} instead of paying now.`,
   profileMovePaysNow: (thing: string, was: number): string => `${thing} would be paying now instead of starting in ${was}.`,
   profileMoveEnded: (thing: string, endAge: number): string => `${thing} would have ended at age ${endAge} instead of paying now.`,

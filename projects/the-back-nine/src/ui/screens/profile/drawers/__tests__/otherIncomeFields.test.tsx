@@ -177,7 +177,7 @@ describe('no safe default: a Save commits a whole stream or nothing (R40.7)', ()
     const res = saveEdit(model, (d) => buildOtherIncome(d, 'new', seed, { ...seed, ownerIndex: 1, annualRealToday: 9_000, receivingNow: true, colaMode: 'real-flat', survivorPct: 0.5 }), ownOtherIncomeField(0))
     expect(res.saved).toBe(false)
     if (res.saved) return
-    expect(res.check.fields).toEqual({ timing: slots.profileBirthYearFirst('Sam’s', true) })
+    expect(res.check.fields).toEqual({ timing: slots.profileBirthYearFirst('Sam’s') })
   })
 
   it('a stream paying now anchors at its OWNER’s current age, never a typed start age or the other person’s (KTD-8b)', () => {

@@ -68,14 +68,14 @@ export async function driveIntakeToResult(page: Page): Promise<void> {
   await save(page)
   await next(page)
 
-  // Income: Social Security, the monthly figure at full retirement age and the year each starts.
-  for (const [i, monthly, year] of [
-    [0, '2000', '2028'],
-    [1, '1500', '2030'],
+  // Income: Social Security, the monthly figure at full retirement age and the age each starts.
+  for (const [i, monthly, age] of [
+    [0, '2000', '67'],
+    [1, '1500', '67'],
   ] as const) {
     await card(page, `ss-${i}`)
     await typeIn(page, copy.ssAmountLabel, monthly)
-    await typeIn(page, copy.ssClaimLabel, year)
+    await typeIn(page, copy.ssClaimLabel, age)
     await save(page)
   }
   await next(page)

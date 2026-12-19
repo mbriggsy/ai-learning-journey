@@ -70,7 +70,7 @@ export function buildOtherIncome(
     // "Paying now" with no birth year: the start age box isn't drawn, so the refusal goes under the timing it came from,
     // naming the birth year it needs (milestone 3's review, X7).
     if (built.error === 'errIncomeStartAgeRequired' && form.receivingNow === true) {
-      return { ok: false, fields: { timing: slots.profileBirthYearFirst(tablePerson(d, form.ownerIndex, 0, 0).possessive, true) } }
+      return { ok: false, fields: { timing: slots.profileBirthYearFirst(tablePerson(d, form.ownerIndex, 0, 0).possessive) } }
     }
     return { ok: false, fields: { [ERROR_FIELD[built.error] ?? 'type']: copy[built.error] } }
   }

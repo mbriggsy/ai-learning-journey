@@ -87,7 +87,10 @@ export function SocialSecurityDrawer({ index, model, open, readOnly, leaveAsk, o
   // Full retirement age is a fact of the birth year (the SSA table), echoed so the figure copied is the at-FRA one; the
   // engine's function throws out of its domain, so a bad birth year shows no echo (the walk's own guard).
   const fraMonths = birthYear !== undefined && Number.isInteger(birthYear) && birthYear >= 1900 && birthYear <= 2200 ? fraMonthsForBirthYear(birthYear, 'retirement') : undefined
-  const claimAge = form.claimYear !== undefined && birthYear !== undefined ? form.claimYear - birthYear : undefined
+  // The year the typed age lands on, where the birth year is known. An age outside the window has none: the window's own
+  // line stays, so a year typed here (2030) is never read back as one (3995).
+  const claimYear =
+    form.claimAge !== undefined && form.claimAge >= SS_CLAIM_MIN && form.claimAge <= SS_CLAIM_MAX && birthYear !== undefined ? birthYear + form.claimAge : undefined
   return (
     <ProfileDrawer
       open={open}
@@ -121,14 +124,12 @@ export function SocialSecurityDrawer({ index, model, open, readOnly, leaveAsk, o
         <Fact stamp="person.socialSecurityClaimAge">
         <WholeInput
           label={copy.ssClaimLabel}
-          {...(birthYear !== undefined
-            ? { description: claimAge === undefined ? slots.ssClaimWindow(birthYear + SS_CLAIM_MIN, birthYear + SS_CLAIM_MAX) : slots.ssClaimAge(claimAge) }
-            : {})}
-          value={form.claimYear}
-          invalidMessage={copy.profileInvalidYear}
+          description={claimYear === undefined ? slots.ssClaimWindow(SS_CLAIM_MIN, SS_CLAIM_MAX) : slots.ssClaimYear(claimYear)}
+          value={form.claimAge}
+          invalidMessage={copy.profileInvalidAge}
           readOnly={readOnly}
-          {...(check.fields.claimYear !== undefined ? { error: check.fields.claimYear } : {})}
-          onCommit={(claimYear) => edit.set('claimYear', { claimYear })}
+          {...(check.fields.claimAge !== undefined ? { error: check.fields.claimAge } : {})}
+          onCommit={(claimAge) => edit.set('claimAge', { claimAge })}
         />
         </Fact>
       </DrawerFields>

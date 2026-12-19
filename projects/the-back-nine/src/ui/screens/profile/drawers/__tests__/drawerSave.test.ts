@@ -40,25 +40,22 @@ describe('a refused Save reaches nothing', () => {
     expect(recompute).not.toHaveBeenCalled()
   })
 
-  it('a claim year outside the claim window: refused under its field', () => {
+  it('a claim age outside the claim window: refused under its field', () => {
     const { model } = profileStore(retired)
     const seed = socialSecurityFormFrom(model.getSnapshot().draft, 1)
-    const res = saveEdit(model, (d) => buildSocialSecurity(d, 1, seed, { ...seed, claimYear: 1961 + 72 }), ownSocialSecurityField(1))
-    expect(res.saved || res.check.fields.claimYear).toBe(copy.errSsClaimWindow)
+    const res = saveEdit(model, (d) => buildSocialSecurity(d, 1, seed, { ...seed, claimAge: 72 }), ownSocialSecurityField(1))
+    expect(res.saved || res.check.fields.claimAge).toBe(copy.errSsClaimWindow)
   })
 
-  // Milestone 3's review, X6: a typed claim year with no birth year to read it as an age is refused, never dropped.
-  it('a claim year typed with no birth year: refused under the claim year, naming the birth year it needs; the store untouched', () => {
+  // The drawer asked for a year until 2026-12-19, and refused one typed with no birth year. An age needs none.
+  it('a claim age typed with no birth year saves as typed', () => {
     const { birthYear: _b, currentAge: _a, socialSecurityClaimAge: _c, ...sam } = retired.people[1]
     const noBirth: ScenarioDraft = { ...retired, people: [retired.people[0], sam] }
-    const { model, recompute } = profileStore(noBirth)
+    const { model } = profileStore(noBirth)
     const seed = socialSecurityFormFrom(noBirth, 1)
-    const res = saveEdit(model, (d) => buildSocialSecurity(d, 1, seed, { ...seed, claimYear: 2030 }), ownSocialSecurityField(1))
-    expect(res.saved).toBe(false)
-    if (res.saved) return
-    expect(res.check.fields).toEqual({ claimYear: slots.profileBirthYearFirst('Sam’s', false) })
-    expect(model.getSnapshot().draft).toBe(noBirth)
-    expect(recompute).not.toHaveBeenCalled()
+    const res = saveEdit(model, (d) => buildSocialSecurity(d, 1, seed, { ...seed, claimAge: 67 }), ownSocialSecurityField(1))
+    expect(res.saved).toBe(true)
+    expect(model.getSnapshot().draft.people[1].socialSecurityClaimAge).toBe(67)
   })
 
   it('a birth year not yet come, and a retired person’s stop age in the future: each under its own field', () => {
@@ -129,7 +126,7 @@ describe('a passed Save', () => {
     const odd: ScenarioDraft = { ...retired, people: [{ ...retired.people[0], pia: 25_001 }, retired.people[1]] }
     const { model } = profileStore(odd)
     const seed = socialSecurityFormFrom(odd, 0)
-    const res = saveEdit(model, (d) => buildSocialSecurity(d, 0, seed, { ...seed, claimYear: 2028 }), ownSocialSecurityField(0))
+    const res = saveEdit(model, (d) => buildSocialSecurity(d, 0, seed, { ...seed, claimAge: 68 }), ownSocialSecurityField(0))
     expect(res.saved).toBe(true)
     expect(model.getSnapshot().draft.people[0].pia).toBe(25_001)
     expect(model.getSnapshot().draft.people[0].socialSecurityClaimAge).toBe(68)

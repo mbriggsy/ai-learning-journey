@@ -110,12 +110,13 @@ describe('the work-status branch (asked, never inferred): the person drawer', ()
   })
 })
 
-describe('Social Security: the monthly figure and the claim YEAR, shown back as entered', () => {
-  it('the stored yearly figure shows as the monthly one (÷12), the stored claim age as its year, with the age echoed', () => {
+describe('Social Security: the monthly figure and the claim AGE, shown back as entered', () => {
+  it('the stored yearly figure shows as the monthly one (÷12), the stored claim age as itself, with its year echoed', () => {
     open({ kind: 'social-security', index: 0 }, withPerson(retired, 0, { pia: 36_000, socialSecurityClaimAge: 70 }))
     expect(screen.getByLabelText(copy.ssAmountLabel)).toHaveValue('3,000')
-    expect(screen.getByLabelText(copy.ssClaimLabel)).toHaveValue('2030') // 1960 + 70, no thousands separator on a year
-    expect(screen.getByText(slots.ssClaimAge(70))).toBeInTheDocument()
+    expect(screen.getByLabelText(copy.ssClaimLabel)).toHaveValue('70')
+    // 1960 + 70
+    expect(screen.getByText(slots.ssClaimYear(2030))).toBeInTheDocument()
   })
 
   it('states the person’s full retirement age from the birth year, in years AND months off the cohort', () => {
@@ -127,12 +128,22 @@ describe('Social Security: the monthly figure and the claim YEAR, shown back as 
     expect(off.dialog).toHaveTextContent(slots.fraEcho(802))
   })
 
-  it('hints the 62–70 claim window before a year is entered, then echoes the age once one lands', () => {
-    open({ kind: 'social-security', index: 0 }, withPerson(retired, 0, { socialSecurityClaimAge: undefined })) // 1960: 2022 to 2030
-    expect(screen.getByText(slots.ssClaimWindow(2022, 2030))).toBeInTheDocument()
-    type(screen.getByLabelText(copy.ssClaimLabel), '2027')
-    expect(screen.getByText(slots.ssClaimAge(67))).toBeInTheDocument()
-    expect(screen.queryByText(slots.ssClaimWindow(2022, 2030))).toBeNull()
+  it('hints the 62–70 claim window before an age is entered, then echoes its year once one lands', () => {
+    open({ kind: 'social-security', index: 0 }, withPerson(retired, 0, { socialSecurityClaimAge: undefined }))
+    expect(screen.getByText(slots.ssClaimWindow(62, 70))).toBeInTheDocument()
+    type(screen.getByLabelText(copy.ssClaimLabel), '67')
+    expect(screen.getByText(slots.ssClaimYear(2027))).toBeInTheDocument()
+    expect(screen.queryByText(slots.ssClaimWindow(62, 70))).toBeNull()
+  })
+
+  it('a year typed where the age goes is never read back as a year: the 62–70 hint stays, and Save refuses it', () => {
+    const d = open({ kind: 'social-security', index: 0 }, withPerson(retired, 0, { socialSecurityClaimAge: undefined }))
+    type(screen.getByLabelText(copy.ssClaimLabel), '2030')
+    expect(screen.getByText(slots.ssClaimWindow(62, 70))).toBeInTheDocument()
+    expect(screen.queryByText(slots.ssClaimYear(1960 + 2030))).toBeNull()
+    d.save()
+    expect(screen.getByText(copy.errSsClaimWindow)).toBeInTheDocument()
+    expect(d.draft().people[0].socialSecurityClaimAge).toBeUndefined()
   })
 })
 

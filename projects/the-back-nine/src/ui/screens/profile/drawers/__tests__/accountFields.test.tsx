@@ -245,6 +245,88 @@ describe('what an account holds, line by line (his sit-down, notes 2, 4 and 6)',
     expect(after.tickerClassifications.ZZZQX).toEqual({ kind: 'simple', choice: 'stocks' })
   })
 
+  // Note 8: on a brokerage account each fund or stock has its own cost basis, and the account's is their sum plus the cash.
+  const joint = (over: Partial<EnteredAccount> = {}): ScenarioDraft => ({
+    ...at61,
+    enteredAccounts: [
+      {
+        id: 'acct-joint', ownerIndex: 0, kind: 'brokerage', valueToday: 100_000,
+        holdings: [{ kind: 'fund', ticker: 'VTI', valueToday: 70_000 }, { kind: 'fund', ticker: 'BND', valueToday: 20_000 }, { kind: 'cash', valueToday: 10_000 }],
+        ...over,
+      },
+    ],
+  })
+  const owesBasis = (d: ScenarioDraft): boolean => missingRequiredFacts(d).some((f) => f.labelKey === 'accountBasisLabel')
+
+  it('each line’s own cost basis: the typed total counts until every line has one, then their sum plus the cash replaces it, and the drawer says each before Save', () => {
+    const { model, dialog } = renderDrawer({ kind: 'account', index: 0, facet: 'holdings' }, joint({ basis: 55_000 }))
+    expect(within(dialog).getAllByLabelText(copy.accountBasisLabel), 'one box a line, and none for the whole account').toHaveLength(2)
+    expect(dialog).toHaveTextContent('B9 uses the $55,000 cost basis you typed for the whole account until every fund and stock has its own.')
+    type(line(dialog, 1).getByLabelText(copy.accountBasisLabel), '42,000')
+    expect(dialog, 'one of two: the typed total still counts').toHaveTextContent('B9 uses the $55,000 cost basis you typed')
+    type(line(dialog, 2).getByLabelText(copy.accountBasisLabel), '21,500')
+    expect(dialog).toHaveTextContent('The cost basis adds up to $73,500, cash included. It replaces the $55,000 you typed for the whole account.')
+    press(dialog, copy.profileDrawerSave)
+    const saved = model.getSnapshot().draft
+    expect(saved.enteredAccounts[0]).toEqual({
+      ...joint().enteredAccounts[0],
+      basis: 73_500,
+      holdings: [{ kind: 'fund', ticker: 'VTI', valueToday: 70_000, basis: 42_000 }, { kind: 'fund', ticker: 'BND', valueToday: 20_000, basis: 21_500 }, { kind: 'cash', valueToday: 10_000 }],
+    })
+    expect(owesBasis(saved)).toBe(false)
+  })
+
+  it('a part sum is never the whole: with no total typed, one line’s basis saves and the account still owes its own; a line cleared later owes again, never the old sum', () => {
+    const owing = joint()
+    const seed = accountFormFromDraft(owing, { index: 0 })
+    const part = buildAccountEdit(owing, 0, seed, { ...seed, lines: seed.lines.map((l, i) => (i === 0 ? { ...l, basis: 42_000 } : l)) })
+    expect(builtAccount(part, 0)).not.toHaveProperty('basis')
+    expect(builtAccount(part, 0).holdings?.[0]).toMatchObject({ basis: 42_000 })
+    expect(part.ok && owesBasis(part.draft)).toBe(true)
+    const { dialog } = renderDrawer({ kind: 'account', index: 0, facet: 'holdings' }, owing)
+    expect(dialog).toHaveTextContent('Still need the cost basis for VTI and BND.')
+    // A typed $0 is a figure, never a blank.
+    const whole = buildAccountEdit(owing, 0, seed, { ...seed, lines: seed.lines.map((l, i) => ({ ...l, basis: i === 0 ? 42_000 : 0 })) })
+    expect(builtAccount(whole, 0).basis).toBe(52_000)
+    if (!whole.ok) return
+    const again = accountFormFromDraft(whole.draft, { index: 0 })
+    expect(again.basis, 'no typed total where the lines give it').toBeUndefined()
+    expect(buildAccountEdit(whole.draft, 0, again, again), 'opened and saved as it was: nothing written').toEqual({ ok: true, draft: whole.draft })
+    const cleared = buildAccountEdit(whole.draft, 0, again, { ...again, lines: again.lines.map((l, i) => (i === 0 ? { ...l, basis: undefined } : l)) })
+    expect(builtAccount(cleared, 0)).not.toHaveProperty('basis')
+  })
+
+  it('a line with only a cost basis typed is refused by name, never dropped; on a kind that asks none, a basis left behind is neither saved nor refused', () => {
+    const d = joint({ basis: 55_000 })
+    const seed = accountFormFromDraft(d, { index: 0 })
+    const stray = { ...seed.lines[0]!, key: '9', ticker: '', valueToday: undefined, basis: 7_000 }
+    expect(buildAccountEdit(d, 0, seed, { ...seed, lines: [...seed.lines, stray] })).toEqual({ ok: false, fields: { holdings: slots.errHoldingTicker(3) } })
+    const moved = builtAccount(buildAccountEdit(d, 0, seed, { ...seed, kind: 'roth-ira', lines: [...seed.lines.map((l) => ({ ...l, basis: 1_000 })), stray] }), 0)
+    expect(moved).not.toHaveProperty('basis')
+    expect(moved.holdings).toEqual(joint().enteredAccounts[0]!.holdings)
+  })
+
+  it('cash alone: its cost basis is its dollars, so one saved before this still owing a basis gets it on Save', () => {
+    const cashOnly = joint({ holdings: [{ kind: 'cash', valueToday: 100_000 }] })
+    expect(owesBasis(cashOnly), '[test setup] it owes one').toBe(true)
+    const seed = accountFormFromDraft(cashOnly, { index: 0 })
+    const res = buildAccountEdit(cashOnly, 0, seed, seed)
+    expect(builtAccount(res, 0).basis).toBe(100_000)
+  })
+
+  it('switching how the mix is entered keeps the cost basis: one ticker’s total stays the typed total over its line, and leaving the list puts the lines’ sum back in the account’s own box', async () => {
+    const one: ScenarioDraft = { ...at61, enteredAccounts: [{ id: 'acct-joint', ownerIndex: 0, kind: 'brokerage', valueToday: 100_000, basis: 55_000, ticker: 'VTI' }] }
+    const first = renderDrawer({ kind: 'account', index: 0, facet: 'holdings' }, one)
+    await pickMix(first.dialog, copy.profileMixByLines)
+    expect(line(first.dialog, 1).getByLabelText(copy.accountBasisLabel)).toHaveValue('')
+    expect(first.dialog).toHaveTextContent('B9 uses the $55,000 cost basis you typed')
+    cleanup()
+    const listedJoint = joint({ basis: 73_500, holdings: [{ kind: 'fund', ticker: 'VTI', valueToday: 90_000, basis: 63_500 }, { kind: 'cash', valueToday: 10_000 }] })
+    const { dialog } = renderDrawer({ kind: 'account', index: 0, facet: 'holdings' }, listedJoint)
+    await pickMix(dialog, copy.profileMixByHand)
+    expect(within(dialog).getByLabelText(copy.accountBasisLabel)).toHaveValue('73,500')
+  })
+
   it('every refusal on one Save, each naming its line: no ticker, no dollars, a ticker listed twice, a split that misses 100', () => {
     const seed = accountFormFromDraft(at61, { kind: 'brokerage', ownerIndex: 0 })
     const blank = seed.lines[0]!

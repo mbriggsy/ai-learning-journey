@@ -185,6 +185,8 @@ export interface HoldingLine extends TickerAnswer {
   readonly key: string
   readonly ticker: string
   readonly valueToday: number | undefined
+  /** The line's own cost basis, asked on a brokerage account. */
+  readonly basis: number | undefined
 }
 
 export interface AccountDrawerForm {
@@ -193,6 +195,7 @@ export interface AccountDrawerForm {
   readonly ownerIndex: 0 | 1
   readonly kind: AccountKind | undefined
   readonly valueToday: number | undefined
+  /** The account's cost basis as one typed total. Blank where its lines already give it ({@link linesBasis}). */
   readonly basis: number | undefined
   readonly annualContribution: number | undefined
   readonly employerMatchAnnual: number | undefined
@@ -241,25 +244,49 @@ export function tickerAnswerFor(d: ScenarioDraft, ticker: string): TickerAnswer 
 /** A blank line, its key past every other's. */
 export function newHoldingLine(lines: readonly HoldingLine[]): HoldingLine {
   const next = lines.reduce((m, l) => Math.max(m, Number(l.key) + 1), 0)
-  return { key: String(next), ticker: '', valueToday: undefined, what: undefined, legs: legsOf(undefined) }
+  return { key: String(next), ticker: '', valueToday: undefined, basis: undefined, what: undefined, legs: legsOf(undefined) }
 }
+
+/** Only a brokerage account is asked a cost basis: the others aren't taxed on a sale's gain. */
+export const takesBasis = (kind: AccountKind | undefined): boolean => kind === 'brokerage'
 
 type HoldingsTyped = Pick<AccountDrawerForm, 'lines' | 'cash'>
 /** What the lines and the cash add up to. */
 export const holdingsTotal = (f: HoldingsTyped): number => f.lines.reduce((s, l) => s + (l.valueToday ?? 0), 0) + (f.cash ?? 0)
-/** A line with nothing typed on it. */
-export const lineBlank = (l: HoldingLine): boolean => normalTicker(l.ticker) === '' && l.valueToday === undefined
+/** A line with nothing typed on it. `brokerage`: its cost basis box is on screen, so a figure there counts; on any other
+ *  kind a basis left from before the kind changed is out of sight, and never turns a blank line into a refusal. */
+export const lineBlank = (l: HoldingLine, brokerage: boolean): boolean =>
+  normalTicker(l.ticker) === '' && l.valueToday === undefined && (!brokerage || l.basis === undefined)
 /** Nothing typed on any line, nor any cash. */
-export const holdingsBlank = (f: HoldingsTyped): boolean => f.cash === undefined && f.lines.every(lineBlank)
+export const holdingsBlank = (f: HoldingsTyped, brokerage: boolean): boolean => f.cash === undefined && f.lines.every((l) => lineBlank(l, brokerage))
+
+/** A brokerage account's cost basis from its lines: every line's own, plus the cash, whose basis is its dollars.
+ *  `undefined` while any line still owes one, so a part sum is never read as the whole. */
+export function linesBasis(f: HoldingsTyped): number | undefined {
+  if (holdingsBlank(f, true)) return undefined
+  let sum = f.cash ?? 0
+  for (const l of f.lines) {
+    if (lineBlank(l, true)) continue
+    if (l.basis === undefined) return undefined
+    sum += l.basis
+  }
+  return sum
+}
+
+/** The cost basis an account saves: its lines' once every one has its own, else the total the household typed, else none
+ *  (and the plan's still-needed list names it). */
+export const accountBasisOf = (form: HoldingsTyped & Pick<AccountDrawerForm, 'kind' | 'mixHow' | 'basis'>): number | undefined =>
+  (form.mixHow === 'lines' && takesBasis(form.kind) ? linesBasis(form) : undefined) ?? form.basis
 
 /** The lines as they would be saved, and why they can't be, every reason at once. A line left wholly blank is no line; a
  *  ticker with no answer yet saves as it does on a one-ticker account, and the plan's still-needed list names the account. */
-export function readHoldings(form: HoldingsTyped & Pick<AccountDrawerForm, 'valueToday'>): { readonly holdings: readonly HoldingV17[]; readonly refusal: string | null } {
+export function readHoldings(form: HoldingsTyped & Pick<AccountDrawerForm, 'valueToday' | 'kind'>): { readonly holdings: readonly HoldingV17[]; readonly refusal: string | null } {
   const said: string[] = []
+  const brokerage = takesBasis(form.kind)
   const holdings: HoldingV17[] = []
   const seen = new Set<string>()
   form.lines.forEach((l, i) => {
-    if (lineBlank(l)) return
+    if (lineBlank(l, brokerage)) return
     const ticker = normalTicker(l.ticker)
     if (ticker === '') {
       said.push(slots.errHoldingTicker(i + 1))
@@ -270,7 +297,7 @@ export function readHoldings(form: HoldingsTyped & Pick<AccountDrawerForm, 'valu
     if (l.valueToday === undefined) said.push(slots.errHoldingDollars(ticker))
     const split = findBlendRow(ticker) === undefined && l.what !== 'stock' ? legsRefusal(l.legs) : null
     if (split !== null) said.push(slots.errHoldingSplit(ticker, split))
-    holdings.push({ kind: 'fund', ticker, valueToday: l.valueToday ?? 0 })
+    holdings.push({ kind: 'fund', ticker, valueToday: l.valueToday ?? 0, ...(brokerage && l.basis !== undefined ? { basis: l.basis } : {}) })
   })
   if (form.cash !== undefined && form.cash > 0) holdings.push({ kind: 'cash', valueToday: form.cash })
   if (said.length === 0) {
@@ -326,12 +353,18 @@ export function accountFormFromDraft(
   const inheritedYear = inheritedYearFor(d, a, wallCalendarYear)
   const inheritedPace: InheritedPace = a?.inherited?.pace ?? { kind: 'law-minimum' }
   const taxYears = yieldTaxYears(d, balances)
+  const lines =
+    funds.length === 0
+      ? [newHoldingLine([])]
+      : funds.map((h, i) => ({ key: String(i), ticker: h.ticker, valueToday: h.valueToday, basis: h.basis, ...tickerAnswerFor(d, h.ticker) }))
+  const cash = cashLines.length === 0 ? undefined : cashLines.reduce((s, h) => s + h.valueToday, 0)
   return {
     name: base.name,
     ownerIndex,
     kind: 'index' in at ? base.kind : at.kind,
     valueToday: base.valueToday,
-    basis: base.basis,
+    // Where every line has its own, the saved figure is their sum: no typed total to fall back on once a line is cleared.
+    basis: takesBasis(base.kind) && linesBasis({ lines, cash }) !== undefined ? undefined : base.basis,
     annualContribution: base.annualContribution,
     employerMatchAnnual: base.employerMatchAnnual,
     hsaEmployerAnnual: base.hsaEmployerAnnual,
@@ -340,11 +373,8 @@ export function accountFormFromDraft(
     ticker,
     tickerWhat: tickerAnswerFor(d, ticker).what,
     tickerLegs: tickerLegsFor(d, ticker),
-    lines:
-      funds.length === 0
-        ? [newHoldingLine([])]
-        : funds.map((h, i) => ({ key: String(i), ticker: h.ticker, valueToday: h.valueToday, ...tickerAnswerFor(d, h.ticker) })),
-    cash: cashLines.length === 0 ? undefined : cashLines.reduce((s, h) => s + h.valueToday, 0),
+    lines,
+    cash,
     inherited: inheritedAnswersFrom(a?.inherited, inheritedContextOf(d, { ownerIndex, inheritedYear, inheritedPace })),
     inheritedYear,
     inheritedPace,
@@ -437,8 +467,11 @@ export function buildAccountEdit(
   seed: AccountDrawerForm,
   form: AccountDrawerForm,
 ): { readonly ok: true; readonly draft: ScenarioDraft } | { readonly ok: false; readonly fields: FieldErrors<AccountField> } {
-  if (index !== 'new' && canonicalIdentityToken(form) === canonicalIdentityToken(seed)) return { ok: true, draft: d }
   const initial: EnteredAccount | undefined = index === 'new' ? undefined : d.enteredAccounts[index]
+  const basis = accountBasisOf(form)
+  // Nothing edited: nothing written. But an account that holds only cash, saved before its lines gave its basis, still owes
+  // one the drawer now shows, so this Save writes it.
+  if (initial !== undefined && canonicalIdentityToken(form) === canonicalIdentityToken(seed) && basis === initial.basis) return { ok: true, draft: d }
   const fund = form.mixHow === 'fund'
   const hand = form.mixHow === 'hand' ? classifyLegs(form.legs) : null
   const held = form.mixHow === 'lines' ? readHoldings(form) : null
@@ -452,7 +485,7 @@ export function buildAccountEdit(
     ownerIndex: form.ownerIndex,
     kind: form.kind,
     valueToday: form.valueToday,
-    basis: form.basis,
+    basis,
     annualContribution: form.annualContribution,
     employerMatchAnnual: form.employerMatchAnnual,
     hsaEmployerAnnual: form.hsaEmployerAnnual,
@@ -509,7 +542,7 @@ export function buildAccountEdit(
   }
   if (Object.keys(dropsHeld).length > 0) return refuse(dropsHeld)
   if (yieldRead.kind === 'refused' || (held !== null && held.refusal !== null)) return refuse({})
-  if (held !== null) for (const l of form.lines) if (!lineBlank(l)) classifications = withTickerAnswer(classifications, normalTicker(l.ticker), l)
+  if (held !== null) for (const l of form.lines) if (!lineBlank(l, takesBasis(form.kind))) classifications = withTickerAnswer(classifications, normalTicker(l.ticker), l)
   const next = [...d.enteredAccounts]
   if (index === 'new') next.push(account)
   else next[index] = account

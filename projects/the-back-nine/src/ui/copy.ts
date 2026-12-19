@@ -2322,7 +2322,7 @@ export const copy = {
   // the gesture returns before `appModel.update` and before the write, so on BOTH routes nothing
   // reached the device. The obligation as originally filed — "we saved your plan, we could not save
   // the recommendation" — was drafted for a save-proceeds-then-drops-the-atom flow that
-  // scenarioCodec.ts:1406-1410 instructs S5 to make UNREACHABLE. Shipping that sentence would have
+  // scenarioCodec.ts:1410-1414 instructs S5 to make UNREACHABLE. Shipping that sentence would have
   // been the cardinal sin pointed the other way: a save reported that never happened.
   // R1 AND R2, both named BEFORE the tap. The no-vault route escalates a "keep this" tap into vault
   // setup, and the write is whole-plan either way (`session.save()` commits the entire scenario) —
@@ -4577,7 +4577,9 @@ export const copy = {
   holdingRemove: 'Remove',
   holdingCashLabel: 'Cash in the account',
   holdingCashHelp: 'Money market or sweep cash. Leave it blank if there’s none.',
-  holdingCashBasisHelp: 'Count it in the cost basis too: cash has no growth to tax.',
+  holdingCashBasisHelp: 'Its cost basis is its dollars.',
+  // On a brokerage account each fund or stock also asks its own cost basis (his sit-down, note 8).
+  holdingsBasisHelp: 'Each cost basis is the figure on your statement, which normally counts reinvested dividends already. Only the growth above it is taxed.',
   holdingCashWord: 'cash',
   errAccountMixRequired: 'Still need its mix: stocks, bonds and cash.',
   errHoldingsNone: 'Still need at least one fund, stock or cash amount.',
@@ -5589,7 +5591,7 @@ export interface TypedBelowYearGroup {
  *  figures no further apart than the tax drift (`drifts`, said "at most" at the most of them; a group can drift too);
  *  `two` — two groups of consecutive equal figures, each said with its own years, in year order ("$3,005 in 2030 and
  *  $3,368 in 2031"), so no reader can pair a figure with the other group's years; `band` — three or more groups, the
- *  least and the most, naming no order ("between $19,722 and $20,985 a year"). The core decides which
+ *  least and the most, naming no order ("between $19,722 and $20,985 a year"; the most alone after "at most"). The core decides which
  *  (`workingYearLeftOver.ts`'s `typedBelowAmountOf`, from the run's per-year printed figures); the words never group or
  *  sort a figure themselves. */
 export type TypedBelowAmount =
@@ -5614,7 +5616,8 @@ const amountWords = (a: TypedBelowAmount, perYear: boolean, noun: AmountNoun, sa
   const year = perYear ? ' a year' : ''
   const dollars = (g: { readonly figure: string; readonly drifts?: true }): string => `${g.drifts === true && !saidAtMost ? 'at most ' : ''}$${g.figure}`
   if (a.kind === 'one') return `${dollars(a)}${year}${noun.first}`
-  if (a.kind === 'band') return `between $${a.least} and $${a.most}${year}${noun.first}`
+  // "At most" already said: the most alone, never "at most between $X and $Y".
+  if (a.kind === 'band') return `${saidAtMost ? '' : `between $${a.least} and `}$${a.most}${year}${noun.first}`
   const [g0, g1] = a.groups
   return `${dollars(g0)}${noun.first} in ${yearSpan(g0.firstYear, g0.lastYear)} and ${dollars(g1)}${noun.later} in ${yearSpan(g1.firstYear, g1.lastYear)}`
 }
@@ -5661,7 +5664,7 @@ const toSavings = (f: TypedBelowSpanFrame): string => (f.savingsNamed ? '' : ' t
  *  run's own left over binds it. `oneYear` — "that year". The core decides it from the read's own figures. `figure`: the
  *  typed figure as the sentence names it, in full on the line's first mention ({@link typedFigure}). */
 const allLeftOverTail = (allLeftOver: boolean, f: TypedBelowSpanFrame, figure: string): string =>
-  allLeftOver ? `, all that’s left over at ${figure} in ${f.oneYear ? 'that year' : 'those years'}` : ''
+  !allLeftOver ? '' : f.typedNamed || figure === 'your figure' ? `, all that’s left over at ${figure} in ${f.oneYear ? 'that year' : 'those years'}` : `. That’s all that’s left over at ${figure}`
 /** The answer the spending would give, after its quote has been said in the sentence (council `wf_98d8bc0e-e0a`'s
  *  [AQ]; the walk-8 card's W8-R2: never the couple's own answer's name), in its source's words. */
 const SAME_ANSWER: Readonly<Record<TypedBelowQuoteSource, string>> = {
@@ -11449,6 +11452,7 @@ export const slots = {
   },
   tickerWhat: (ticker: string): string => `B9 doesn’t know ${ticker}. What is it?`,
   holdingLine: (n: number): string => `Holding ${n}`,
+  holdingNamed: (n: number): string => `holding ${n}`,
   holdingRemove: (ticker: string): string => `Remove ${ticker}`,
   holdingRemoveLine: (n: number): string => `Remove holding ${n}`,
   holdingsSum: (sum: string): string => `These add up to $${sum}.`,
@@ -11456,6 +11460,13 @@ export const slots = {
   holdingsSumGap: (sum: string, balance: string, gap: string, short: boolean): string =>
     `These add up to $${sum}. The balance is $${balance}, so they are $${gap} ${short ? 'short' : 'over'}.`,
   holdingsUseSum: (sum: string): string => `Make the balance $${sum}`,
+  /** The cost basis beside the lines: their sum; the total it replaces, where one was typed; else that total, which still
+   *  counts; else which lines still owe one. */
+  holdingsBasisSum: (sum: string, cash: boolean): string => `The cost basis adds up to $${sum}${cash ? ', cash included' : ''}.`,
+  holdingsBasisReplaces: (typed: string): string => `It replaces the $${typed} you typed for the whole account.`,
+  holdingsBasisTyped: (typed: string): string => `B9 uses the $${typed} cost basis you typed for the whole account until every fund and stock has its own.`,
+  holdingsBasisOwed: (names: readonly string[]): string =>
+    `Still need the cost basis for ${names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`}.`,
   errHoldingTicker: (n: number): string => `Holding ${n} still needs its ticker.`,
   errHoldingDollars: (ticker: string): string => `${ticker} still needs its dollars.`,
   errHoldingTwice: (ticker: string): string => `${ticker} is listed twice: put it on one line.`,

@@ -32,6 +32,7 @@ import {
   workingYearCredit,
 } from '@engine/moneyGrain'
 import { personOffsetsFor, workingYearCostForYear } from '@engine/simulate'
+import { productionMarket } from '@engine/reference/methodology'
 import type { ScenarioDraft } from '@store/memoryModel'
 import {
   LEFT_OVER_WAITING_COPY,
@@ -892,8 +893,8 @@ export interface TypedBelowDollars {
  *  (positive); `difference`, each year's credit less its shortfall at the typed figure, against the same at the quote
  *  (what this answer adds beyond, or takes less than, the answer at the quote), worked on the printed figures, except the
  *  still-short kind's: the two draws' difference on the cent grain, rounded up ({@link stillShortDifferenceDollars}; R5
- *  over V9), never the two printed shortfalls subtracted. No figure steps more than the tax drift between two years of a
- *  run ({@link WORKING_YEAR_DRIFT_DOLLARS}); over a long run it can range further. Every figure is the ALL-ALIVE picture's. `same` states the
+ *  over V9), never the two printed shortfalls subtracted. No figure steps more than the plan's yearly drift between two years of a
+ *  run ({@link yearlyDriftOf}); over a long run it can range further. Every figure is the ALL-ALIVE picture's. `same` states the
  *  one credit both answers give (the walk-8 card's W8-R5 (a): "adds the same" with no figure read as no figure at all).
  *  How the words SAY a figure that varies across the run is the amount rule's ({@link typedBelowAmountOf}, read off the
  *  run's years), never these two ends. */
@@ -1049,7 +1050,7 @@ function composeTypedBelowWindow(d: ScenarioDraft): WorkingYearTypedBelowWindow 
             ? { kind: 'yearZeroLeftOver', leftOver: year0AtQuote }
             : { kind: 'stored' }
   if (quoteCap === 'unknown') return { kind: 'unknown' }
-  return { kind: 'read', years, spans: spansOf(years), quoteCap, typedCap: workingYearBottomLine(Math.min(year0, stored)), survivor }
+  return { kind: 'read', years, spans: spansOf(years, yearlyDriftOf(d)), quoteCap, typedCap: workingYearBottomLine(Math.min(year0, stored)), survivor }
 }
 
 /** The gate (KTD3): the calendar years among the window's working years (`calendarYears`, index-aligned with the sim
@@ -1120,7 +1121,17 @@ function yearKind(
  *  their most ("at most $16,985"), never a new list item each year. Read by the typed-below runs, the amount rule and the
  *  year table's notes. */
 export const WORKING_YEAR_DRIFT_DOLLARS = 600
-const withinDrift = (dollars: readonly number[]): boolean => Math.max(...dollars) - Math.min(...dollars) <= WORKING_YEAR_DRIFT_DOLLARS
+const withinDrift = (dollars: readonly number[], drift = WORKING_YEAR_DRIFT_DOLLARS): boolean => Math.max(...dollars) - Math.min(...dollars) <= drift
+
+/** The most a working year's figures can move from one year to the next with nothing happening: the tax creep, plus what
+ *  the plan's money fixed in dollars loses to prices in a year (income that stays flat or rises by a fixed share, and a
+ *  loan's payment). A $36,000 pension that stays flat slips about $1,080 a year, and so many one-year items would say
+ *  one slow slide as if each year were news. Exported for its test. */
+export function yearlyDriftOf(d: Pick<ScenarioDraft, 'incomeStreams' | 'loans'>): number {
+  const income = d.incomeStreams.reduce((sum, s) => (s.colaMode === 'real-flat' ? sum : sum + s.annualRealToday), 0)
+  const loans = (d.loans ?? []).reduce((sum, l) => sum + 12 * l.monthlyPayment, 0)
+  return WORKING_YEAR_DRIFT_DOLLARS + productionMarket.value.inflation.mean * (income + loans)
+}
 
 function dollarsOf(years: readonly TypedBelowYear[], figure: (y: TypedBelowYear) => number): TypedBelowDollars {
   const all = years.map(figure)
@@ -1189,13 +1200,13 @@ const SPAN_FIGURE_READS: Readonly<Record<TypedBelowYearKind, readonly (readonly 
 const runKindOf = (a: TypedBelowYearKind, b: TypedBelowYearKind): TypedBelowYearKind | null =>
   a === b ? a : (a === 'same' && b === 'bothCredit') || (a === 'bothCredit' && b === 'same') ? 'bothCredit' : null
 
-/** Adjacent years join a run where no figure its words print moves more than the tax drift
- *  ({@link WORKING_YEAR_DRIFT_DOLLARS}): a bigger step is an event (an alimony ending), so it starts the next run. A credit
+/** Adjacent years join a run where no figure its words print moves more than the plan's own yearly drift
+ *  ({@link yearlyDriftOf}): a bigger step is an event (an alimony ending), so it starts the next run. A credit
  *  of $0 is its own fact, in its own words. */
-function joins(run: TypedBelowYearKind, a: TypedBelowYear, b: TypedBelowYear): TypedBelowYearKind | null {
+function joins(run: TypedBelowYearKind, a: TypedBelowYear, b: TypedBelowYear, drift: number): TypedBelowYearKind | null {
   const kind = runKindOf(run, b.kind)
   if (kind === null || (creditDollars(a) === 0) !== (creditDollars(b) === 0)) return null
-  return SPAN_FIGURE_READS[kind].every(([, read]) => withinDrift([read(a), read(b)])) ? kind : null
+  return SPAN_FIGURE_READS[kind].every(([, read]) => withinDrift([read(a), read(b)], drift)) ? kind : null
 }
 
 function spanOf(kind: TypedBelowYearKind, years: readonly TypedBelowYear[]): TypedBelowSpan {
@@ -1204,11 +1215,11 @@ function spanOf(kind: TypedBelowYearKind, years: readonly TypedBelowYear[]): Typ
 }
 
 /** The spans: each year joins the run before it ({@link joins}) or starts the next. A span that recurs later is its own. */
-function spansOf(years: readonly TypedBelowYear[]): TypedBelowSpan[] {
+function spansOf(years: readonly TypedBelowYear[], drift: number): TypedBelowSpan[] {
   const runs: { kind: TypedBelowYearKind; years: TypedBelowYear[] }[] = []
   for (const y of years) {
     const run = runs[runs.length - 1]
-    const kind = run === undefined ? null : joins(run.kind, run.years[run.years.length - 1]!, y)
+    const kind = run === undefined ? null : joins(run.kind, run.years[run.years.length - 1]!, y, drift)
     if (run === undefined || kind === null) runs.push({ kind: y.kind, years: [y] })
     else {
       run.kind = kind

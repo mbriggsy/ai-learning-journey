@@ -334,8 +334,7 @@ describe('IntakeApp — build 2’s moved left over reaches the re-entry gate fr
       expect(gateText, 'no moved note’s door sentence').not.toContain(copy.stalenessLeftOverGateDoor)
       expect(Array.from(notes[0]!.querySelectorAll('ol.note-parts__runs > li > p.note-parts__label')).map((p) => p.textContent)).toEqual([
         '2026 through 2028, while you’re still working',
-        '2029 through 2030, while you’re still working',
-        '2031 through 2032, while you’re still working',
+        '2029 through 2032, while you’re still working',
         '2033 through 2035, while you’re still working',
       ])
       expect(

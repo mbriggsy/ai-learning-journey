@@ -28,11 +28,11 @@ describe('scenarioFromDraft — Save completeness + field-fidelity gate', () => 
     }
   })
 
-  it('THE MINT AT 17: the bytes a save writes read the typed literal 17 (the schema-v17 bump’s literal, 16 before it; it guards the constant, never a stale-stamping mint — insight 151)', () => {
+  it('THE MINT AT 18: the bytes a save writes read the typed literal 18 (the schema-v18 bump’s literal, 17 before it; it guards the constant, never a stale-stamping mint — insight 151)', () => {
     const r = scenarioFromDraft(DEV_SEEDS.date)
     if (!r.ready) throw new Error(r.detail)
     const onDisk = JSON.parse(new TextDecoder().decode(encodeScenario(r.scenario))) as { schemaVersion: unknown }
-    expect(onDisk.schemaVersion).toBe(17)
+    expect(onDisk.schemaVersion).toBe(18)
   })
 
   it.each([

@@ -1540,10 +1540,10 @@ test.describe(`Gap 9's U7 · the spending rule's date on Probability at his wind
     console.log(`[u7-date-frame] dateguardrails: ${JSON.stringify({ ...f, metricsText: undefined })}`)
     expect(f.scrollY, 'no scroll at load').toBe(0)
     // The ring stops in the style's year, and the lead names the entered one.
-    expect([await ringStopYear(page), await enteredStopYear(page)]).toEqual([2033, 2035])
+    expect([await ringStopYear(page), await enteredStopYear(page)]).toEqual([2033, 2036])
     assertDatedHeadline(f, 'dateguardrails', {
-      lead: 'Your fuck-off date is about 7 years out — around 2033, with your Guardrails. Without it, around 2035.',
-      price: 'The cost is less spending: typically 87% of plan in 2058; about 27 in 100 fall to your essentials, typically for 12 years. Stopping in 2033 without Guardrails: about 8 of 10 odds.',
+      lead: 'Your fuck-off date is about 7 years out — around 2033, with your Guardrails. Without it, around 2036.',
+      price: 'The cost is less spending: typically 87% of plan in 2058; about 27 in 100 fall to your essentials, typically for 11 years. Stopping in 2033 without Guardrails: about 8 of 10 odds.',
       row: 'Without Guardrails: 8 of 10',
     })
     expect([f.state, f.caption], 'the caption: the run-outs, whose they are, and no price').toEqual(['sooner', ruleDateCaption(2033, copy.spendStyleGuardrails, 'about 14 in 100')])
@@ -1575,7 +1575,7 @@ test.describe(`Gap 9's U7 · the spending rule's date on Probability at his wind
     console.log(`[u13-date-frame] datefloorceiling: ${JSON.stringify({ ...f, metricsText: undefined })}`)
     expect(f.scrollY, 'no scroll at load').toBe(0)
     assertDatedHeadline(f, 'datefloorceiling', {
-      lead: 'Your fuck-off date is about 8 years out — around 2034, with your Floor and Ceiling. Without it, around 2035.',
+      lead: 'Your fuck-off date is about 8 years out — around 2034, with your Floor and Ceiling. Without it, around 2036.',
       price: 'The cost is less spending: about 84 in 100 are cut, 61 of them to 85% of plan, typically for 9 years. Stopping in 2034 without Floor and Ceiling: about 8 of 10 odds.',
       row: 'Without Floor and Ceiling: 8 of 10',
     })
@@ -1605,7 +1605,7 @@ test.describe(`U11 round 2 · Confidence on a still-working styled plan at his w
   // final answers from those arms in the same third.
   for (const { seed, year } of [
     { seed: 'datencguardrails', year: 2026 },
-    { seed: 'dateguardrails', year: 2035 },
+    { seed: 'dateguardrails', year: 2036 },
   ] as const) {
     test(`?seed=${seed}: still working, the fan's note opens on its basis and its year, once on the page, the key-metric column at the wider share; both charts and the metrics in one frame`, async ({ page }) => {
       test.setTimeout(STYLED_DATE_FINAL_MS + 90_000)
@@ -10046,10 +10046,10 @@ test.describe(`Gap 9's U9 · R23's line at his window (${REAL.width}×${REAL.hei
     await expect(dials.first()).toContainText(slots.snapshotStatRateYearLabel({ year: 2033 }, 'Guardrails'))
     await expect(dials.nth(1)).toContainText(slots.snapshotStatTaxYearLabel({ year: 2033 }, 'Guardrails'))
     const card = page.locator('[data-ring-card]')
-    await expect(card.locator('[data-ring-lead]')).toHaveText('Your fuck-off date is about 7 years out — around 2033, with your Guardrails. Without it, around 2035.')
+    await expect(card.locator('[data-ring-lead]')).toHaveText('Your fuck-off date is about 7 years out — around 2033, with your Guardrails. Without it, around 2036.')
     await assertRuleLineShown(page, card.locator('[data-ring-price]'), 'dateguardrails Snapshot, the price')
     await expect(card.locator('[data-ring-price]')).toHaveText(
-      'The cost is less spending: typically 87% of your plan when Alex is 90; about 27 in 100 fall to your essentials, typically for 12 years. Stopping in 2033 without Guardrails: about 8 of 10 odds.',
+      'The cost is less spending: typically 87% of your plan when Alex is 90; about 27 in 100 fall to your essentials, typically for 11 years. Stopping in 2033 without Guardrails: about 8 of 10 odds.',
     )
     await expect(card.locator('[data-ring-reading]')).toContainText('if you stop in 2033')
     await page.evaluate(() => window.scrollTo(0, 0))
@@ -10068,13 +10068,13 @@ test.describe(`Gap 9's U9 · R23's line at his window (${REAL.width}×${REAL.hei
     await page.evaluate(() => (window.location.hash = '#/profile/blueprint'))
     await page.getByRole('tab', { name: copy.shellPageGoals }).click()
     await expect(page.locator('[data-bp-headline]'), 'Blueprint → Goals drew').toHaveText(copy.shellPageGoals, { timeout: 30_000 })
-    const LEAD = 'Your fuck-off date is about 7 years out — around 2033, with your Guardrails (about 9 of 10 odds). Without it, around 2035.'
+    const LEAD = 'Your fuck-off date is about 7 years out — around 2033, with your Guardrails (about 9 of 10 odds). Without it, around 2036.'
     await expect(page.locator('[data-profile-card^="retirement-"] [data-bp-value]')).toHaveText([LEAD, LEAD])
     const price = page.locator('[data-bp-price]')
     await expect(price).toHaveCount(1)
     await assertRuleLineShown(page, price, 'dateguardrails Blueprint → Goals, the price')
     await expect(price).toHaveText(
-      'The cost is less spending: typically 87% of your plan when Alex is 90; about 27 in 100 fall to your essentials, typically for 12 years. Stopping in 2033 without Guardrails: about 8 of 10 odds.',
+      'The cost is less spending: typically 87% of your plan when Alex is 90; about 27 in 100 fall to your essentials, typically for 11 years. Stopping in 2033 without Guardrails: about 8 of 10 odds.',
     )
     expect(await price.evaluate((e) => getComputedStyle(e).fontWeight), 'regular weight').toBe('400')
     await expect(page.locator('[data-bp-note]').filter({ hasText: 'Every figure on this page' })).toHaveCount(0)
@@ -10163,13 +10163,13 @@ test.describe(`U10 · both curves on Odds by stop year at his window (${REAL.wid
     // Each of the style's bars says its own year with the style, then its own year's price in the like-for-like form (council
     // P's Q3, which amends U10's word-for-word date bar by name): the futures below the plan, the ones at the essentials a part
     // of them. The lead keeps its first form, which no bar repeats. 2033's figures off the engine's own per-future arrays (the
-    // probe, b9-126-u11 builder-F3): 13,332 of 16,000 below the plan (83.3), 4,260 at the essentials (26.6), 12 years (re-measured 2026-12-19).
+    // probe, b9-126-u11 builder-F3): 13,332 of 16,000 below the plan (83.3), 4,260 at the essentials (26.6), 11 years (re-measured 2026-12-19).
     const words = await styleBarWords(page)
     expect(words.map((w) => /Stopping in (\d{4}) with Guardrails: /.exec(w)?.[1])).toEqual(Array.from({ length: 11 }, (_, i) => `${2026 + i}`))
     const leadOwn = leadPrice.split(' Stopping in ')[0]!
     expect(leadOwn, '[test setup] the lead’s price').toMatch(/^The cost is less spending: typically /)
     expect(words.filter((w) => w.includes(leadOwn)), 'the lead’s first form is on no bar').toEqual([])
-    const price = 'Stopping in 2033 comes with less spending: about 83 in 100 have a year below plan, 27 of them fall to your essentials, typically for 12 years.'
+    const price = 'Stopping in 2033 comes with less spending: about 83 in 100 have a year below plan, 27 of them fall to your essentials, typically for 11 years.'
     const dateWords = words.find((w) => w.includes('Stopping in 2033 with'))!
     expect(dateWords).toContain('your date')
     expect(dateWords.endsWith(` ${price}`), 'the date’s bar ends on its own year’s price').toBe(true)

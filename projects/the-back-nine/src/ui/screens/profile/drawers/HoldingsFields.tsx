@@ -3,6 +3,8 @@
  * notes 2, 4 and 6). A line for each fund or stock (its ticker and its dollars), one box for its cash, and what the lines
  * add up to beside the balance. The balance stays the household's own typed figure (docs/decisions/portfolio-holdings.md):
  * lines that miss it are refused on Save, the gap is said in dollars, and one button sets the balance to their sum.
+ * On a brokerage account each line also asks its own cost basis (note 8), and their sum is said in words: nothing for him
+ * to add up.
  *
  * A ticker the fund table doesn't know is asked one thing first, a single stock or a fund ({@link UnknownTicker}, shared
  * with the one-ticker entry). A stock needs nothing more; a fund needs its split, in three boxes ({@link LegsFields}).
@@ -13,7 +15,7 @@ import type { Legs } from '@intake/allocation'
 import { formatMoney } from '@intake/moneyFormat'
 import { Button, MoneyInput, Select, TextInput } from '../../../kit'
 import { copy, slots } from '../../../copy'
-import { holdingsBlank, holdingsTotal, knownFund, newHoldingLine, normalTicker, type HoldingLine, type TickerAnswer, type TickerWhat } from './accountFields'
+import { holdingsBlank, holdingsTotal, knownFund, lineBlank, linesBasis, newHoldingLine, normalTicker, type HoldingLine, type TickerAnswer, type TickerWhat } from './accountFields'
 
 /** Three legs (stocks, bonds, cash) as typed, the walk's allocation entry's three boxes; a typed split is checked on Save.
  *  A refused split is one line under the three, and each box carries it (`aria-invalid`, `aria-describedby`: the walk's
@@ -121,6 +123,7 @@ export function HoldingsFields({
   cash,
   balance,
   brokerage,
+  typedBasis,
   answerFor,
   onLines,
   onCash,
@@ -132,8 +135,10 @@ export function HoldingsFields({
   readonly lines: readonly HoldingLine[]
   readonly cash: number | undefined
   readonly balance: number | undefined
-  /** A brokerage account also has a cost basis, which counts its cash. */
+  /** A brokerage account also has a cost basis: each line's own, and its cash at its dollars. */
   readonly brokerage: boolean
+  /** The whole account's cost basis, where the household typed one total: it counts until every line has its own. */
+  readonly typedBasis: number | undefined
   /** The plan's own answer for a ticker it already holds elsewhere, or a blank one. */
   readonly answerFor: (ticker: string) => TickerAnswer
   /** Edits the LATEST lines (a blur and a press land in one event, so the rendered list may be one edit behind). */
@@ -167,9 +172,23 @@ export function HoldingsFields({
       : whole
         ? slots.holdingsSumWhole(formatMoney(total))
         : slots.holdingsSumGap(formatMoney(total), formatMoney(balance), formatMoney(Math.abs(gap)), gap > 0)
+  const blank = holdingsBlank({ lines, cash }, brokerage)
+  const basis = brokerage ? linesBasis({ lines, cash }) : undefined
+  const typed = typedBasis === undefined ? null : formatMoney(typedBasis)
+  const owed = lines.flatMap((l, i) => (lineBlank(l, true) || l.basis !== undefined ? [] : [normalTicker(l.ticker) || slots.holdingNamed(i + 1)]))
+  // The account's own box is off the screen while the lines are in use, so a total typed there is always said here.
+  const basisStatus = !brokerage
+    ? null
+    : basis !== undefined
+      ? [slots.holdingsBasisSum(formatMoney(basis), cash !== undefined && cash > 0), ...(typed !== null && typed !== formatMoney(basis) ? [slots.holdingsBasisReplaces(typed)] : [])].join(' ')
+      : typed !== null
+        ? slots.holdingsBasisTyped(typed)
+        : owed.length > 0
+          ? slots.holdingsBasisOwed(owed)
+          : null
   return (
     <div className="flex flex-col gap-5 wide:col-span-2" data-profile-holdings="">
-      <p className="text-label text-stone-600">{copy.holdingsHelp}</p>
+      <p className="text-label text-stone-600">{brokerage ? `${copy.holdingsHelp} ${copy.holdingsBasisHelp}` : copy.holdingsHelp}</p>
       <div ref={list} className="flex flex-col gap-5">
         {lines.map((l, i) => {
           const ticker = normalTicker(l.ticker)
@@ -177,7 +196,13 @@ export function HoldingsFields({
           return (
             <fieldset key={l.key} className="flex flex-col gap-2" data-holding-line="">
               <legend className="sr-only">{slots.holdingLine(i + 1)}</legend>
-              <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-start gap-3">
+              <div
+                className={
+                  brokerage
+                    ? 'grid grid-cols-2 items-start gap-3 wide:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_auto]'
+                    : 'grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-start gap-3'
+                }
+              >
                 <TextInput
                   label={copy.profileTickerLabel}
                   value={l.ticker === '' ? undefined : l.ticker}
@@ -200,11 +225,22 @@ export function HoldingsFields({
                     if (valueToday !== l.valueToday) patch(l.key, { valueToday })
                   }}
                 />
+                {brokerage ? (
+                  <MoneyInput
+                    label={copy.accountBasisLabel}
+                    value={l.basis}
+                    invalidMessage={copy.profileInvalidMoney}
+                    readOnly={readOnly}
+                    onCommit={(own) => {
+                      if (own !== l.basis) patch(l.key, { basis: own })
+                    }}
+                  />
+                ) : null}
                 {readOnly ? null : (
                   <Button
                     type="button"
                     variant="quiet"
-                    className="mt-7"
+                    className="mt-7 justify-self-start"
                     aria-label={ticker === '' ? slots.holdingRemoveLine(i + 1) : slots.holdingRemove(ticker)}
                     onClick={() => {
                       focusNext.current = 'add'
@@ -249,7 +285,7 @@ export function HoldingsFields({
           if (v !== cash) onCash(v)
         }}
       />
-      {holdingsBlank({ lines, cash }) ? null : (
+      {blank ? null : (
         <div className="flex flex-col items-start gap-2">
           <p role="status" className="text-label text-stone-900">
             {status}
@@ -269,6 +305,11 @@ export function HoldingsFields({
             </Button>
           )}
         </div>
+      )}
+      {basisStatus === null ? null : (
+        <p role="status" className="text-label text-stone-900">
+          {basisStatus}
+        </p>
       )}
       {error !== undefined ? (
         // `data-budget-refused`: the drawer frame scrolls a refused Save to it (`ProfileDrawer.tsx`'s `revealRefusal`).

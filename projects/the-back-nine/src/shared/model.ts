@@ -3583,8 +3583,8 @@ export interface EnteredAccount {
   readonly holdings?: readonly HoldingV17[]
   /** Today's balance (real $). */
   readonly valueToday: number
-  /** Cost basis (real $) — taxable kinds only; summed per person → `taxableBasis`
-   *  (per-account, not per-lot — accumulation plan §4). */
+  /** Cost basis (real $) — taxable kinds only; summed per person → `taxableBasis` (the account's own figure, never a
+   *  line's: {@link HoldingV17}). */
   readonly basis?: number
   /** Flat-real annual contribution while the owner works (R31). Ceiling-checked
    *  against C1 at the current age; intakeMap applies the per-runway-year
@@ -3612,11 +3612,19 @@ export interface EnteredAccount {
   readonly yieldForm?: YieldFormV12
 }
 
-/** One line of what an account holds (schema version 17). A fund or a stock is its ticker, read as `EnteredAccount.ticker`
+/** One line of what an account holds (schema version 17; a fund's own cost basis, 18). A fund or a stock is its ticker, read as `EnteredAccount.ticker`
  *  is: the fund table, else the household's answer for that ticker (a single stock is saved there as the `simple` choice
  *  `stocks`). Cash is all cash. `valueToday` is the line's dollars, a weight for the mix only. */
 export type HoldingV17 =
-  | { readonly kind: 'fund'; readonly ticker: string; readonly valueToday: number }
+  | {
+      readonly kind: 'fund'
+      readonly ticker: string
+      readonly valueToday: number
+      /** The line's own cost basis (schema version 18), on a brokerage account alone. Absent: not said yet. The engine
+       *  reads the account's `basis`, which is the lines' sum plus the cash once every line has its own, and the total
+       *  the household typed until then (`accountBasisOf`, accountFields.ts). */
+      readonly basis?: number
+    }
   | { readonly kind: 'cash'; readonly valueToday: number }
 
 /**
@@ -4093,7 +4101,7 @@ export type SpendingStyleChoiceV15 = { readonly kind: 'none' } | { readonly kind
  * The version every save writes — the ONE home of the current `schemaVersion` (the schema-v4
  * plan's KTD1). The mint (`scenarioFromDraft`), the codec's top arm and its "newer" threshold,
  * and the hydrate gate (`IntakeApp`) all read it; no production file re-types it, except the
- * codec's label-only steps (3 → 4, 4 → 5, 5 → 6, 6 → 7, 7 → 8, 8 → 9, 9 → 10, 10 → 11, 11 → 12, 12 → 13, 13 → 14, 14 → 15 and 15 → 16), each of which names its LITERAL successor (a
+ * codec's label-only steps (3 → 4, 4 → 5, 5 → 6, 6 → 7, 7 → 8, 8 → 9, 9 → 10, 10 → 11, 11 → 12, 12 → 13, 13 → 14, 14 → 15, 15 → 16, 16 → 17 and 17 → 18), each of which names its LITERAL successor (a
  * step that jumps to "current" would carry an old plan past whatever step a later bump adds), and
  * their refusals of an older-labeled plan carrying a field only a later version writes. Declared here, above the type
  * it discriminates, as {@link BACKUP_FORMAT_VERSION} is: `model.ts` is the only home without an
@@ -4104,16 +4112,17 @@ export type SpendingStyleChoiceV15 = { readonly kind: 'none' } | { readonly kind
  * this constant after a real save — roll forward (`docs/architecture.md` §7.3). Each bump raises
  * the version-floor test in its own follow-up commit.
  */
-export const CURRENT_SCHEMA_VERSION = 17
+export const CURRENT_SCHEMA_VERSION = 18
 
 /** The current plaintext scenario: the account-level intake truth, written as
- *  {@link CURRENT_SCHEMA_VERSION} (versions 3 to 16 carry the same fields less the optional ones a
+ *  {@link CURRENT_SCHEMA_VERSION} (versions 3 to 17 carry the same fields less the optional ones a
  *  later version added — the left-over answer at 5; the ids, the kept what-ifs and the record's
  *  Roth plan at 6; the inherited-IRA kind, its facts and its pace lever at 7; a budget line's repeat
  *  and rate at 8; the one-time money list at 9; its home-sale kind at 10; the one-time lever kind at
  *  11; a brokerage account's 1099 figures and the yield table's stamp at 12; the Roth plan's line arm
  *  at 13; the loans list at 14; the spending style, the hold figure and the style lever kind at 15; who
- *  keeps working after the first stop and the 59½ rule at 16 — and relabel at decode).
+ *  keeps working after the first stop and the 59½ rule at 16; an account's name and its lines at 17; a line's own cost
+ *  basis at 18 — and relabel at decode).
  *  See the section comment above for the label history, the define-now/write-at-U8 contract
  *  and the deliberate fidelity-over-duplication shape change vs v2. */
 export interface CurrentScenario {

@@ -194,4 +194,16 @@ describe('nothing writes over entries it didn’t write or can’t read', () => 
       expect(read(16, draft).kind, JSON.stringify(added)).toBe('unreadable')
     }
   })
+
+  // Note 8: his entries may sit at version 17 with one cost basis typed for a listed account. It must come back as typed.
+  it('a half-typed setup kept at version 17 opens with its lines and its typed cost basis; a line’s own basis opens only under version 18', () => {
+    const account = { id: 'acct-a', ownerIndex: 0, kind: 'brokerage', valueToday: 50_000, basis: 31_000 } as const
+    const lines = [{ kind: 'fund', ticker: 'VTI', valueToday: 45_000 }, { kind: 'cash', valueToday: 5_000 }] as const
+    const typed: ScenarioDraft = { ...half, enteredAccounts: [{ ...account, name: 'Joint', holdings: lines }] }
+    const read = (schemaVersion: number, draft: unknown) => decodeSetupRecord({ schemaVersion, token: 't', step: 'net-worth', completed: false, draft })
+    expect(read(17, typed)).toEqual({ kind: 'kept', kept: { draft: typed, step: 'net-worth', completed: false } })
+    const own = { ...half, enteredAccounts: [{ ...account, holdings: [{ ...lines[0], basis: 26_000 }, lines[1]] }] }
+    expect(read(18, own).kind).toBe('kept')
+    expect(read(17, own).kind).toBe('unreadable')
+  })
 })

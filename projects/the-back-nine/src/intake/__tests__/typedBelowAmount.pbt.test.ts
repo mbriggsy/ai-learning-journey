@@ -67,6 +67,8 @@ const readBack = (words: string, years: readonly TypedBelowYearFigure[], noun: {
   const groups = parted.length
   const year = perYear && years.length > 1 ? ' a year' : ''
   const esc = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  // After "at most" three or more groups say their most alone.
+  if (saysAtMost && groups >= 3) return words === `$${fmt(Math.max(...all))}${year}${noun.first}` ? null : 'a band after "at most" that is not the most'
   const one = new RegExp(String.raw`^(at most )?\$([\d,]+)${esc(year)}${esc(noun.first)}$`).exec(words)
   if (one !== null) {
     if (groups !== 1) return `one figure over ${groups} groups`
@@ -161,15 +163,17 @@ describe('the one amount rule — every figure beside its own years, through the
     expect(right, 'the control’s amount, typed by hand').toEqual({ kind: 'two', groups: [{ figure: '3,005', firstYear: 2030, lastYear: 2030 }, { figure: '4,368', firstYear: 2031, lastYear: 2031 }] })
     expect(credit[1](right, stepped), 'the control’s words, typed by hand').toBe('$3,005 in 2030 and $4,368 in 2031')
     expect(readBack(credit[1](right, stepped), stepped, credit[2], credit[3], credit[4]), 'the control').toBeNull()
+    const close = SLOT_READINGS[2]!
     const crosswise: TypedBelowAmount = { kind: 'two', groups: [{ figure: '4,368', firstYear: 2030, lastYear: 2030 }, { figure: '3,005', firstYear: 2031, lastYear: 2031 }] }
     expect(readBack(credit[1](crosswise, stepped), stepped, credit[2], credit[3], credit[4]), 'crosswise').toBe('2030’s figure is not the one said beside it')
     const outOfOrder: TypedBelowAmount = { kind: 'two', groups: [{ figure: '4,368', firstYear: 2031, lastYear: 2031 }, { figure: '3,005', firstYear: 2030, lastYear: 2030 }] }
     expect(readBack(credit[1](outOfOrder, stepped), stepped, credit[2], credit[3], credit[4]), 'out of year order').toBe('the two groups’ years do not tile the run in year order')
-    expect(readBack(credit[1]({ kind: 'band', least: '3,005', most: '4,368' }, stepped), stepped, credit[2], credit[3], credit[4]), 'walk 8’s range over two groups').toBe('a band over 2 groups')
+    expect(readBack(close[1]({ kind: 'band', least: '3,005', most: '4,368' }, stepped), stepped, close[2], close[3], close[4]), 'walk 8’s range over two groups').toBe('a band over 2 groups')
     expect(readBack(credit[1]({ kind: 'one', figure: '4,368' }, stepped), stepped, credit[2], credit[3], credit[4]), 'one figure over two').toBe('one figure over 2 groups')
     const drift = [20_985, 20_644, 20_312, 19_988, 19_672, 19_723, 19_422].map((dollars, i) => ({ calendarYear: 2026 + i, dollars }))
-    expect(credit[1](typedBelowAmountOf(drift), drift), 'the drift witness’s band, typed by hand').toBe('between $19,422 and $20,985 a year')
-    expect(readBack(credit[1]({ kind: 'band', least: fmt(19_422), most: fmt(20_644) }, drift), drift, credit[2], credit[3], credit[4]), 'a band missing the most').toBe('a band that is not the least and the most')
+    expect(close[1](typedBelowAmountOf(drift), drift), 'the drift witness’s band on a close, typed by hand').toBe('between $19,422 and $20,985 a year less in your savings')
+    expect(credit[1](typedBelowAmountOf(drift), drift), '…and after a credit’s "at most", the most alone').toBe('$20,985 a year')
+    expect(readBack(close[1]({ kind: 'band', least: fmt(19_422), most: fmt(20_644) }, drift), drift, close[2], close[3], close[4]), 'a band missing the most').toBe('a band that is not the least and the most')
     // W's stale line, B's run: seven shortfalls within the tax drift, so their most, once, "at most".
     const b = [4_015, 4_065, 4_114, 4_163, 4_212, 3_903, 3_953].map((dollars, i) => ({ calendarYear: 2026 + i, dollars }))
     const [, staleWords, noun, perYear, saysAtMost] = SLOT_READINGS[3]!

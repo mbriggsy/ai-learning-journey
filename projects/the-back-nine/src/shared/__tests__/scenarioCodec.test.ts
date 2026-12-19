@@ -428,6 +428,14 @@ const withLines = (base: CurrentScenario): CurrentScenario => ({
 })
 const named = (base: CurrentScenario): CurrentScenario => ({ ...base, enteredAccounts: base.enteredAccounts.map((a, i) => (i === 0 ? { ...a, name: 'Joint brokerage' } : a)) })
 const WITH_V17: CurrentScenario = named(withLines(WITH_V16))
+/** Version 18: a fund or stock line's own cost basis (his sit-down, note 8), on the first line. */
+const withLineBasis = (base: CurrentScenario): CurrentScenario => ({
+  ...base,
+  enteredAccounts: base.enteredAccounts.map((a, i) =>
+    i === 0 ? { ...a, holdings: V17_HOLDINGS.map((h) => (h.kind === 'fund' && h.ticker === 'VTI' ? { ...h, basis: 180_000 } : h)) } : a,
+  ),
+})
+const WITH_V18: CurrentScenario = withLineBasis(WITH_V17)
 
 /** Encode, surgically mutate the JSON, return the re-encoded bytes. */
 function mutated(base: Scenario | ScenarioV2 | CurrentScenario, mutate: (obj: Obj) => void): Uint8Array {
@@ -816,11 +824,11 @@ describe('versions 3 to 5 relabel to their successors; the ladder stays honest f
 
   // The schema-v17 bump's own literal (the account build). Under a reverted constant (16) every save fails its round trip
   // and the floor test reds on its own message once the follow-up commit raises FLOOR to 17.
-  it('THE ABSOLUTE PIN AT 17: a plan labeled with the literal 17 decodes as version 17 (the schema-v17 bump’s one typed literal here — every derived pin moves with the constant, so a reverted constant reds this pin)', () => {
+  it('THE ABSOLUTE PIN AT 17: a plan labeled with the literal 17 opens whole', () => {
     const decoded = decodeScenario(asVersion(WITH_V17, 17))
     expect(decoded.ok, 'a version-17 save must open in this build and in every later one').toBe(true)
     if (!decoded.ok) return
-    expect(decoded.scenario.schemaVersion).toBe(17)
+    expect(decoded.scenario.schemaVersion, 'relabeled by the step after it').toBe(CURRENT_SCHEMA_VERSION)
     expect(decoded.droppedAtoms).toEqual([])
     expect(decoded.scenario, 'every step from 17 up writes nothing into the plan: it comes through field for field').toEqual(WITH_V17)
   })
@@ -842,13 +850,49 @@ describe('versions 3 to 5 relabel to their successors; the ladder stays honest f
     }
   })
 
-  it('a version-16 plan with neither saves as version 17 with its bytes unchanged but the label (D8)', () => {
+  it('a version-16 plan with neither saves at the current version with its bytes unchanged but the label (D8)', () => {
     const atSixteen = new TextDecoder().decode(asVersion(WITH_V16, 16))
     expect(atSixteen.startsWith('{"schemaVersion":16,'), '[test setup] the label-16 bytes').toBe(true)
     const decoded = decodeScenario(new TextEncoder().encode(atSixteen))
     expect(decoded.ok).toBe(true)
     if (!decoded.ok) return
-    expect(new TextDecoder().decode(encodeScenario(decoded.scenario))).toBe(`{"schemaVersion":17,${atSixteen.slice('{"schemaVersion":16,'.length)}`)
+    expect(new TextDecoder().decode(encodeScenario(decoded.scenario))).toBe(`{"schemaVersion":${CURRENT_SCHEMA_VERSION},${atSixteen.slice('{"schemaVersion":16,'.length)}`)
+  })
+
+  // The schema-v18 bump's own literal (note 8). Under a reverted constant (17) every save fails its round trip.
+  it('THE ABSOLUTE PIN AT 18: a plan labeled with the literal 18 decodes as version 18 (the schema-v18 bump’s one typed literal here — every derived pin moves with the constant, so a reverted constant reds this pin)', () => {
+    const decoded = decodeScenario(asVersion(WITH_V18, 18))
+    expect(decoded.ok, 'a version-18 save must open in this build and in every later one').toBe(true)
+    if (!decoded.ok) return
+    expect(decoded.scenario.schemaVersion).toBe(18)
+    expect(decoded.droppedAtoms).toEqual([])
+    expect(decoded.scenario, 'every step from 18 up writes nothing into the plan: it comes through field for field').toEqual(WITH_V18)
+  })
+
+  it('a plan whose DISK label is 17 and that carries a line’s own cost basis is refused as a writer bug naming the line — its version-18 twin opens, so the version clause alone refuses it (insight 152); below 17 the holdings themselves are refused first', () => {
+    expect(decodeScenario(asVersion(WITH_V18, 18)).ok, 'the version-18 twin opens').toBe(true)
+    expect(decodeScenario(asVersion(WITH_V18, 17))).toEqual({
+      ok: false,
+      reason: 'corrupt',
+      detail: 'enteredAccounts[0].holdings[0].basis: a plan saved as version 17 cannot carry it — no build that writes version 17 writes it (writer bug)',
+    })
+    expect(refusalOf(asVersion(WITH_V18, 16))).toContain('enteredAccounts[0].name: a plan saved as version 16')
+  })
+
+  it('a version-17 plan with no line basis saves as version 18 with its bytes unchanged but the label (D8)', () => {
+    const atSeventeen = new TextDecoder().decode(asVersion(WITH_V17, 17))
+    expect(atSeventeen.startsWith('{"schemaVersion":17,'), '[test setup] the label-17 bytes').toBe(true)
+    const decoded = decodeScenario(new TextEncoder().encode(atSeventeen))
+    expect(decoded.ok).toBe(true)
+    if (!decoded.ok) return
+    expect(new TextDecoder().decode(encodeScenario(decoded.scenario))).toBe(`{"schemaVersion":18,${atSeventeen.slice('{"schemaVersion":17,'.length)}`)
+  })
+
+  it('a line’s own cost basis opens at $0 and is refused by name when it is below zero or not a number, or sits on cash', () => {
+    const line = (j: number, basis: unknown) => mutated(WITH_V18, (o) => { ((o.enteredAccounts as Obj[])[0]!.holdings as Obj[])[j]!.basis = basis })
+    expect(decodeScenario(line(1, 0)).ok).toBe(true)
+    for (const bad of [-1, null, '180000']) expect(refusalOf(line(0, bad)), JSON.stringify(bad)).toContain('enteredAccounts[0].holdings[0]')
+    expect(refusalOf(line(2, 40_000)), 'cash').toContain('enteredAccounts[0].holdings[2]')
   })
 
   it('an account’s holdings open whole and are refused by name when broken: no lines, a bad dollar, an unknown kind, no ticker, a ticker on cash, nothing in them, or a second mix beside them', () => {
@@ -1187,7 +1231,7 @@ describe('versions 3 to 5 relabel to their successors; the ladder stays honest f
     expect(start, '[test setup] the version steps are in the codec').toBeGreaterThan(-1)
     const body = source.slice(start, source.indexOf('\n}\n', start))
     const steps = [...body.matchAll(/if \(version === (\d+)\) \{([\s\S]*?)\n {2}\}/g)].filter(([, , block]) => block!.includes('version ='))
-    expect(steps.map(([, n]) => Number(n)), 'the label-only steps, in ladder order').toEqual([3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16])
+    expect(steps.map(([, n]) => Number(n)), 'the label-only steps, in ladder order').toEqual([3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17])
     for (const [, n, block] of steps) {
       const next = Number(n) + 1
       expect([...block!.matchAll(/parsed\.schemaVersion = ([^\n]+)/g)].map((m) => m[1]!.trim()), `step ${n}: the label it writes`).toEqual([String(next)])
@@ -2358,8 +2402,8 @@ describe('the current shape — the v3 field set (U8, the first v3 writer), writ
 
   it('a NON-Corrupt throw from INSIDE a validator ESCAPES decodeScenario — a programming defect is never laundered into a calm dropped atom', () => {
     // THE TWO RE-THROWS THIS COVERS, and they CHAIN, so one arm holds both:
-    //   `scenarioCodec.ts:1792`  `if (!(e instanceof Corrupt)) throw e`  (the record's try/catch)
-    //   `scenarioCodec.ts:2283`  `throw e`                              (decodeScenario's outer catch)
+    //   `scenarioCodec.ts:1796`  `if (!(e instanceof Corrupt)) throw e`  (the record's try/catch)
+    //   `scenarioCodec.ts:2315`  `throw e`                              (decodeScenario's outer catch)
     // Both were UNEXERCISED. They were filed as "correct-by-inspection but SEAM-LESS" on the
     // reasoning that decodeScenario builds its input from `JSON.parse` — data properties only,
     // no getters — and that no validator here recurses or calls a method on an unchecked value.

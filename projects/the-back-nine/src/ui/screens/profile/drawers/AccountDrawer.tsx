@@ -26,17 +26,19 @@ import { tablePerson } from '../../../workbench/tableRun'
 import { ProfileIcon } from '../profileIcons'
 import { accountCardName, limitLines } from '../profileView'
 import {
+  accountBasisOf,
   accountFormFromDraft,
   accountYieldSentence,
   buildAccountEdit,
   deleteAccount,
   FACET_FIELDS,
+  holdingsBlank,
   inheritedFieldErrors,
   inheritedWalkOf,
   knownFund,
-  lineBlank,
   ownAccountField,
   tickerAnswerFor,
+  takesBasis,
   tickerMoved,
   YIELD_BOXES,
   YIELD_FORM_FIELDS,
@@ -147,7 +149,7 @@ export function AccountDrawer({
   const fund = form.mixHow === 'fund' ? knownFund(form.ticker) : undefined
   // A refusal on a field this facet doesn't draw, named with the field's label at the top (never pointing at nothing).
   const kind = form.kind
-  const hasBasis = kind === 'brokerage'
+  const hasBasis = takesBasis(kind)
   const yieldShown = takesYieldForm(kind) && YIELD_FORM_FIELDS.some(shows)
   const isYieldField = (k: AccountField) => (YIELD_FORM_FIELDS as readonly AccountField[]).includes(k)
   // A 1099 box's refusal under a kind that takes no form is moot, never listed (U8's review): Save reads no form for that
@@ -246,7 +248,7 @@ export function AccountDrawer({
               onCommit={setBalance}
             />
             </Fact>
-            {hasBasis ? (
+            {hasBasis && form.mixHow !== 'lines' ? (
               <Fact stamp="account.basis">
               <MoneyInput
                 label={copy.accountBasisLabel}
@@ -266,10 +268,13 @@ export function AccountDrawer({
               onValueChange={(mixHow) => {
                 const was = edit.read()
                 // The one ticker already typed opens the list, with the balance as its dollars.
-                const carry = mixHow === 'lines' && was.mixHow === 'fund' && was.ticker.trim() !== '' && was.lines.every(lineBlank)
+                const carry = mixHow === 'lines' && was.mixHow === 'fund' && was.ticker.trim() !== '' && holdingsBlank({ lines: was.lines, cash: undefined }, hasBasis)
+                // Its cost basis stays the typed total: carried onto the line, it would stay whole once he splits the dollars.
+                // Leaving the list puts what its lines add up to in the account's own box.
                 set('mixHow', {
                   mixHow,
-                  ...(carry ? { lines: [{ key: '0', ticker: was.ticker, valueToday: was.valueToday, what: was.tickerWhat, legs: was.tickerLegs }] } : {}),
+                  ...(carry ? { lines: [{ key: '0', ticker: was.ticker, valueToday: was.valueToday, basis: undefined, what: was.tickerWhat, legs: was.tickerLegs }] } : {}),
+                  ...(was.mixHow === 'lines' && mixHow !== 'lines' ? { basis: accountBasisOf(was) } : {}),
                 })
               }}
             />
@@ -307,12 +312,13 @@ export function AccountDrawer({
               </Fact>
             ) : null}
             {form.mixHow === 'lines' ? (
-              <Fact stamp="account.holdings tickerClassifications">
+              <Fact stamp={hasBasis ? 'account.holdings account.basis tickerClassifications' : 'account.holdings tickerClassifications'}>
               <HoldingsFields
                 lines={form.lines}
                 cash={form.cash}
                 balance={form.valueToday}
                 brokerage={hasBasis}
+                typedBasis={form.basis}
                 answerFor={(t) => tickerAnswerFor(model.getSnapshot().draft, t)}
                 onLines={(next) => set('holdings', { lines: next(edit.read().lines) })}
                 onCash={(cash) => set('holdings', { cash })}

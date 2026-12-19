@@ -43,6 +43,7 @@ import {
   workingYearLeftOverWaitingSeat,
   workingYearLeftOverWaitingWords,
   workingYearTypedBelowWindow,
+  yearlyDriftOf,
   writeWorkingYearLeftOver,
   shortRunFrom,
   typedBelowSurvivorYears,
@@ -1507,12 +1508,12 @@ describe('workingYearCostTypedBelowLine and its door — R1 over the whole worki
     expect(line(pension, RESULT).runs?.closing).toEqual(TM_SURVIVOR)
   })
 
-  it('the credit kinds, typed by hand: inside a list the pair is ONE paragraph, then the close (call (1b)); `bothCredit` with a drift on both sides of seven printed figures each (the drift household: the band, "at most between $X and $Y a year", flip (iii)); TM at $95,000, whose 2029–2032 is one run, a $10,000 step apart from its neighbours; and `quoteCreditsNothing` ("would add nothing", $16,985 a year less), under the cap sentence’s third member (year 0 at the quote exactly $0), and as T’s twin on a one-run line', () => {
+  it('the credit kinds, typed by hand: inside a list the pair is ONE paragraph, then the close (call (1b)); `bothCredit` with a drift on both sides of seven printed figures each (the drift household: after "at most", the most alone); TM at $95,000, whose 2029–2032 is one run, a $10,000 step apart from its neighbours; and `quoteCreditsNothing` ("would add nothing", $16,985 a year less), under the cap sentence’s third member (year 0 at the quote exactly $0), and as T’s twin on a one-run line', () => {
     // The drift household (saved at its own $26,985): both credits drift under their own left over, seven figures each
-    // across 2026–2032 (three or more groups: the band names the least and the most, no order), the difference flat.
+    // across 2026–2032 (three or more groups: after "at most", the most alone), the difference flat.
     const drift = TYPED_BELOW_WITNESSES.drift
     expect(run(drift, RESULT, label('2026 through 2032'))).toEqual([
-      'The answer at your spending would add at most between $19,422 and $20,985 a year. This answer adds at most between $25,422 and $26,985 a year.',
+      'The answer at your spending would add at most $20,985 a year. This answer adds at most $26,985 a year.',
       `At your spending, that’s $6,000 a year less in your savings${GLOSSED}`,
     ])
     expect(run(drift, RESULT, label('2033 through 2035'))).toEqual([
@@ -2582,9 +2583,9 @@ describe('workingYearCostTypedBelowLine and its door — R1 over the whole worki
     // $17,097, under that cap in every year, and no run before it names the $84,000.
     const d: ScenarioDraft = { ...TYPED_BELOW_WITNESSES.whole, workingYearLeftOver: { kind: 'saved', quotedReal: 26_985 } }
     const pairOf = (s: TypedBelowLineStructure | null): string | undefined => s?.spans.find((x) => x.label === label('2029 through 2032'))?.sentences[0]
-    const said = (figure: string): string => `The answer at your spending would add at most $11,097 a year. Your answer adds at most $17,097 a year, all that’s left over at ${figure} in those years.`
-    expect(pairOf(workingYearLeftOverAtQuoteStructure(d))).toBe(said('your figure of $84,000 a year'))
-    expect(pairOf(workingYearCostTypedBelowStructure(d, GATE))).toBe(said('your figure'))
+    const said = (figure: string): string => `The answer at your spending would add at most $11,097 a year. Your answer adds at most $17,097 a year${figure}.`
+    expect(pairOf(workingYearLeftOverAtQuoteStructure(d))).toBe(said('. That’s all that’s left over at your figure of $84,000 a year'))
+    expect(pairOf(workingYearCostTypedBelowStructure(d, GATE))).toBe(said(', all that’s left over at your figure in those years'))
   })
 
   it('NL’s third limit, typed by hand: "…, all that’s left over at your figure in those years." on the near-line household’s 2029–2032 ($7,988 to $8,297), and on no run where any year meets the cap (its first and last runs; the drift household’s 2026–2032, year 0 included)', () => {
@@ -2621,7 +2622,7 @@ describe('workingYearCostTypedBelowLine and its door — R1 over the whole worki
     pa: { result: [248, 16], resultHosted: [188, 12], gate: [248, 16], gateHosted: [188, 12], sheet: [156, 10] },
     tm: { result: [408, 23], resultHosted: [348, 19], gate: [408, 23], gateHosted: [348, 19], sheet: [320, 18] },
     tm95: { result: [379, 23], resultHosted: [319, 19], gate: [379, 23], gateHosted: [319, 19], sheet: [287, 17] },
-    drift: { result: [270, 18], resultHosted: [270, 18], gate: [270, 18], gateHosted: [270, 18], sheet: [238, 16] },
+    drift: { result: [264, 16], resultHosted: [264, 16], gate: [264, 16], gateHosted: [264, 16], sheet: [232, 14] },
     pension: { result: [539, 29], resultHosted: [479, 25], gate: [539, 29], gateHosted: [479, 25], sheet: [451, 24] },
     c110985: { result: [472, 22], resultHosted: [412, 18], gate: [472, 22], gateHosted: [412, 18], sheet: [384, 17] },
     bRetyped: { result: [289, 14], resultHosted: [289, 14], gate: [289, 14], gateHosted: [289, 14], sheet: [261, 13] },
@@ -2976,6 +2977,23 @@ describe('workingYearTypedBelowWindow — the typed-below line’s whole-window 
       both(2026, 2032, [25_422, 26_985], [19_422, 20_985], [6_000]),
       both(2033, 2035, [26_985], [20_985], [6_000]),
     ])
+  })
+
+  // The one fresh reader's find: money fixed in dollars loses 3% a year to prices, so a big one steps past $600 every year
+  // with nothing happening. The allowance grows with it, so the slide is one run; a real step still starts the next.
+  it('$36,000 a year of alimony that stays flat in dollars: every step from 2026 to 2030 is over $600 and the years are still one run, until Sam’s Medicare and Alex’s claim', () => {
+    const { drift } = TYPED_BELOW_WITNESSES
+    const d: ScenarioDraft = { ...drift, incomeStreams: drift.incomeStreams.map((s) => ({ ...s, annualRealToday: 36_000 })), workingYearLeftOver: { kind: 'saved', quotedReal: 52_985 } }
+    expect(yearlyDriftOf(d), '$600 and 3% of $36,000').toBe(1_680)
+    expect(yearlyDriftOf({ incomeStreams: [], loans: [{ monthlyPayment: 2_500 } as never] }), 'a loan’s payments count the same way: 3% of $30,000').toBe(1_500)
+    expect(yearlyDriftOf(DEV_SEEDS.datesavedtyped), 'nothing fixed in dollars').toBe(600)
+    const read = workingYearTypedBelowWindow(d)
+    if (read?.kind !== 'read') throw new Error('[test setup] the household reads its window')
+    for (const [i, y] of read.years.slice(1, 5).entries()) expect(read.years[i]!.credit - y.credit, `the premise: ${y.calendarYear} slips more than $600`).toBeGreaterThan(600)
+    expect(read.spans.map((s) => [s.firstYear, s.lastYear, s.kind])).toEqual([[2026, 2032, 'bothCredit'], [2033, 2035, 'bothCredit']])
+    expect(workingYearCostTypedBelowLine(d, { kind: 'result', carriesMoved: false })?.runs?.items[0]?.sentences[0]).toBe(
+      'The answer at your spending would add at most $46,985 a year. This answer adds at most $52,985 a year.',
+    )
   })
 
   it('the pension household: five spans in time order — 2029 and 2032 each its own short span, 2030–2031 one span at $2,808 and $3,117', () => {

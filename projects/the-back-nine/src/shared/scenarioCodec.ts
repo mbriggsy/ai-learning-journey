@@ -80,8 +80,11 @@
  *   · 16 → 17 (the account build: an account's own name, `name`, and the lines it holds, `holdings`), LABEL ONLY: it
  *     refuses first a plan whose disk label is 3 to 16 and that carries either on an account (a writer bug, named), then
  *     relabels to its LITERAL successor, 17, and reads version 16 forever.
+ *   · 17 → 18 (his sit-down's note 8: a fund or stock line's own cost basis, `basis` on {@link HoldingV17}), LABEL ONLY:
+ *     it refuses first a plan whose disk label is 3 to 17 and that carries one (a writer bug, named), then relabels to its
+ *     LITERAL successor, 18, and reads version 17 forever.
  *   · {@link CURRENT_SCHEMA_VERSION} runs the field checks (`checkV3Fields` — they name the v3
- *     field GENERATION, which versions 4 to 17 carry, plus the fields versions 5 to 17 added).
+ *     field GENERATION, which versions 4 to 18 carry, plus the fields versions 5 to 18 added).
  * A non-integer version, or one below 1, is corruption, not a branch.
  *
  * TOLERANT READER: unknown extra fields pass through untouched — the additive-within-
@@ -570,8 +573,9 @@ function checkHoldingsV17(v: unknown, path: string): void {
     if (line.kind === 'fund') {
       needString(line, 'ticker', at)
       if ((line.ticker as string).trim() === '') throw new Corrupt(`${at}.ticker: a fund or stock line names its ticker`)
+      if (line.basis !== undefined) needDollar(line, 'basis', at)
     } else {
-      refuseFields(line, ['ticker'], at, 'a cash line has no ticker')
+      refuseFields(line, ['ticker', 'basis'], at, 'a cash line has no ticker, and its cost basis is its dollars')
     }
     needDollar(line, 'valueToday', at)
     total += line.valueToday as number
@@ -1977,6 +1981,19 @@ function versionSeventeenFieldIn(o: Obj): string | undefined {
   return undefined
 }
 
+/** The path of the first field only version 18 writes (a holdings line's own cost basis) — `undefined` when the plan
+ *  carries none. Read by the 17 → 18 step BEFORE any field is checked, so a half-typed or odd line is skipped here. */
+function versionEighteenFieldIn(o: Obj): string | undefined {
+  if (!Array.isArray(o.enteredAccounts)) return undefined
+  for (let i = 0; i < o.enteredAccounts.length; i++) {
+    const a: unknown = o.enteredAccounts[i]
+    if (!isObj(a) || !Array.isArray(a.holdings)) continue
+    const j = a.holdings.findIndex((line: unknown) => isObj(line) && line.basis !== undefined)
+    if (j !== -1) return `enteredAccounts[${i}].holdings[${j}].basis`
+  }
+  return undefined
+}
+
 /** THE VERSION STEPS, 3 to the current version, one label at a time. A saved plan ({@link decodeScenario}) and a setup kept
  *  in the browser ({@link climbSetupDraft}) both climb them, so a change to the saved shape carries both forward and can't
  *  reach one without the other. Moves `parsed` in place; a label outside the ladder comes back as it was. */
@@ -2216,6 +2233,21 @@ function climbToCurrent(parsed: Obj, onDisk: number): { readonly version: number
     }
     parsed.schemaVersion = 17
     version = 17
+  }
+  // 17 → 18, LABEL ONLY (his sit-down's note 8): version 18 adds one optional field on a fund or stock line, its own cost
+  // basis, so a version-17 plan is a version-18 plan holding none, and the step writes nothing into it: an account whose
+  // basis he typed as one total keeps it. Before the relabel, a plan whose DISK label is 3 to 17 and that carries one is
+  // refused: no build writing those labels writes it, and a version-17 drawer rebuilds the lines on an account edit and
+  // drops it (§7.3's rule (c)), so such a plan is a writer bug, named. The LITERAL successor again. Read forever.
+  if (version === 17) {
+    const newer = versionEighteenFieldIn(parsed)
+    if (newer !== undefined) {
+      throw new Corrupt(
+        `${newer}: a plan saved as version ${onDisk} cannot carry it — no build that writes version ${onDisk} writes it (writer bug)`,
+      )
+    }
+    parsed.schemaVersion = 18
+    version = 18
   }
   return { version, stepDrops }
 }

@@ -26,8 +26,9 @@ export function pickDatesOf(s: MemoryModelSnapshot, fingerprint: SolverRunFinger
 }
 
 /** The year the household reads comes first. Where that one stands still, a date under it that moves is named: "doesn't
- *  move" over a moved essentials date would be false of half the answer. */
-export function pickDateWords(dates: PickDates, draft: ScenarioDraft): string {
+ *  move" over a moved essentials date would be false of half the answer. `converts`: the strategy converts to Roth, whose
+ *  years are calendar years, so they stay put when the year work stops moves. */
+export function pickDateWords(dates: PickDates, draft: ScenarioDraft, converts: boolean): string {
   if (dates.kind === 'checking') return copy.pickDatesChecking
   if (dates.kind === 'unchecked') return copy.pickDatesUnchecked
   const { headline, full, essentials } = dates.pairs
@@ -37,7 +38,7 @@ export function pickDateWords(dates: PickDates, draft: ScenarioDraft): string {
     headline.pick === null
       ? headline.plan === null ? copy.pickDatesNone : slots.pickDatesLost(at(headline.plan))
       : headline.plan === null ? slots.pickDatesGained(at(headline.pick)) : moved(headline) ? slots.pickDatesMoved(at(headline.pick), at(headline.plan)) : slots.pickDatesSame(at(headline.pick))
-  if (moved(headline)) return lead
+  if (moved(headline)) return converts && headline.pick !== null ? `${lead} ${copy.pickDatesRothStays}` : lead
   const year = (offset: number | null): number | null => (offset === null ? null : draft.startCalendarYear + offset)
   const under = ([['full', full], ['essentials', essentials]] as const).filter(([, p]) => moved(p)).map(([which, p]) => slots.pickDatesUnder(which, year(p.plan), year(p.pick)))
   return [lead, ...under].join(' ')

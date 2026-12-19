@@ -3406,6 +3406,7 @@ export const copy = {
   /** Would the recommended strategy move the year work stops (`pickDates.ts`)? On the pick's card and beside Apply. */
   pickDatesChecking: 'B9 is checking whether this strategy moves the year work stops.',
   pickDatesUnchecked: 'B9 hasn’t checked whether this strategy moves the year work stops. Applying it works that year out again.',
+  pickDatesRothStays: 'The Roth years don’t move with it.',
   pickDatesNone: 'With this strategy, your plan still has no date in its window.',
   trayApplyRefreshFirst: 'Apply waits for Refresh: the changes in the action items aren’t worked out yet.',
   /** Beside an open Apply while the what-if changes the marketplace subsidy rules (the rules line group's (d), b9-32;
@@ -4007,6 +4008,12 @@ export const copy = {
   taxStratWinner: 'Winner',
   taxStratHeroAverage: '(average across futures)',
   taxStratHeroMiddle: '(in the middle future)',
+  taxStratFullBudget: 'Your answer’s date is for the essentials alone. These strategies spend your full budget.',
+  taxStratEarlyDraw:
+    'A withdrawal from a retirement account before age 59½ isn’t charged the 10% early-withdrawal penalty here. So a strategy that makes one looks a little better than it really is.',
+  /** Find's hold for a working couple whose every Roth year falls after required withdrawals begin. */
+  recommendNoRothYearsNote:
+    'Required withdrawals begin by the year work stops, so no year is left for Roth conversions. Comparing strategies needs at least one.',
   taxStratLevers: 'What it changes',
   taxStratNoConversion: 'No Roth conversions',
   taxStratRowWinner: 'Recommended',

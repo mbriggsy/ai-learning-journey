@@ -19,12 +19,12 @@
  */
 import type { DollarLattice } from '@viz/bandData'
 import { niceLattice } from '@viz/bandData'
-import { pricedStateForRun, spineInheritedHeld, spineMedicarePriced } from '@intake/intakeMap'
 import type { MemoryModelSnapshot } from '@store/memoryModel'
 import { copy, slots } from '../../copy'
 import { formatDeltaDollar, mmAxisFormatterFor } from '../../money'
 import { recommendationView } from '../../recommendationView'
 import { composeVerdictStateNote } from '../../stateTaxDisclosure'
+import { solveFactsFor } from '../../solveFacts'
 import { armFigure, heroWords, metricWords } from './strategiesView'
 
 export interface SummaryBar {
@@ -82,9 +82,8 @@ export function summaryView(snapshot: MemoryModelSnapshot, ruleClause: string | 
   const waiting: SummaryView = { kind: 'waiting', words: copy.taxStratWaiting, action: copy.taxStratToStrategies }
   if (solve.kind !== 'committed') return saved ? { ...waiting, words: copy.taxStratWaitingSaved } : waiting
   if (solve.payload.kind !== 'recommended') return waiting
-  const healthcarePriced = spineMedicarePriced(snapshot.draft)
-  const pricedState = pricedStateForRun(snapshot.draft)
-  const view = recommendationView(solve, { pricedState, healthcarePriced, inheritedHeld: spineInheritedHeld(snapshot.draft) })
+  const { pricedState, healthcarePriced, inheritedHeld } = solveFactsFor(snapshot.draft)
+  const view = recommendationView(solve, { pricedState, healthcarePriced, inheritedHeld })
   if (view.kind !== 'recommended') return waiting
   if (view.bars === undefined) return { kind: 'words', words: view.grade.heroLine }
   const { hero, average } = heroWords(view, healthcarePriced)

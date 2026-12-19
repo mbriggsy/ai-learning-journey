@@ -8,12 +8,17 @@ import { pickDateWords } from '../pickDates'
 describe('pickDateWords', () => {
   const together = { ...DEV_SEEDS.date, startCalendarYear: 2026 }
   const still = (offset: number | null): DatePair => ({ plan: offset, pick: offset })
-  const words = (headline: DatePair, full = headline, essentials = still(2), draft = together) => pickDateWords({ kind: 'checked', pairs: { headline, full, essentials } }, draft)
+  const words = (headline: DatePair, full = headline, essentials = still(2), draft = together, converts = false) => pickDateWords({ kind: 'checked', pairs: { headline, full, essentials } }, draft, converts)
 
   it('names the year when it stands, and both years when it moves either way', () => {
     expect(words(still(6))).toBe('With this strategy, work still stops in 2032.')
     expect(words({ plan: 6, pick: 7 })).toBe('With this strategy, work stops in 2033. In your plan today, work stops in 2032.')
     expect(words({ plan: 6, pick: 5 })).toBe('With this strategy, work stops in 2031. In your plan today, work stops in 2032.')
+  })
+
+  it('a strategy that converts says its Roth years stay put, only where the year moves', () => {
+    expect(words({ plan: 6, pick: 7 }, undefined, undefined, together, true)).toBe('With this strategy, work stops in 2033. In your plan today, work stops in 2032. The Roth years don’t move with it.')
+    expect(words(still(6), undefined, undefined, together, true)).toBe('With this strategy, work still stops in 2032.')
   })
 
   it('says when a date is found, lost, or still missing', () => {
@@ -33,7 +38,7 @@ describe('pickDateWords', () => {
   })
 
   it('a check in flight, and none at all', () => {
-    expect(pickDateWords({ kind: 'checking' }, together)).toBe('B9 is checking whether this strategy moves the year work stops.')
-    expect(pickDateWords({ kind: 'unchecked' }, together)).toBe('B9 hasn’t checked whether this strategy moves the year work stops. Applying it works that year out again.')
+    expect(pickDateWords({ kind: 'checking' }, together, true)).toBe('B9 is checking whether this strategy moves the year work stops.')
+    expect(pickDateWords({ kind: 'unchecked' }, together, true)).toBe('B9 hasn’t checked whether this strategy moves the year work stops. Applying it works that year out again.')
   })
 })

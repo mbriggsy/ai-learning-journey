@@ -38,9 +38,9 @@ import { solverAssumedHeirBracket } from '@engine/constants'
 import { ordinaryBracketsMFJ } from '@engine/constants/tax'
 import type { SolveArm, SolveRecommendation } from '@engine/solver/solve'
 import { isBaselinePlan as isPlanTodayId } from '@engine/solver/planToday'
-import { isDateRoute, pricedStateForRun, spineInheritedHeld, spineMedicarePriced } from '@intake/intakeMap'
+import { isDateRoute } from '@intake/intakeMap'
 import { isInheritedAccount } from '@intake/inheritedIra'
-import { rawDisplayed, type MemoryModelSnapshot } from '@store/memoryModel'
+import { dateStandingOf, firstDateComing, rawDisplayed, type MemoryModelSnapshot } from '@store/memoryModel'
 import type { SavedRecommendationStatus } from '@store/savedRecommendation'
 import { RECOMMENDATION_GOALS, isRothLinePlan, type RecommendationGoal, type SavedRecommendationV3 } from '@shared/model'
 import { selectElevatedAnswer } from '../../answerView'
@@ -57,6 +57,8 @@ import {
 } from '../../recommendationView'
 import { savedRecordCardView, type RecommendationSaveRefusal, type RecommendationSaveView } from '../../recommendationSaveView'
 import { rankedLine, savedRecordCopyFor } from '../../savedRecordCopy'
+import { solveFactsFor } from '../../solveFacts'
+import { workingPickLines, type WorkingPickLines } from '../../workingPickLines'
 import { composeVerdictStateNote } from '../../stateTaxDisclosure'
 import { pinnedPageWords } from '../../workbench/pinnedLines'
 import type { MissingFactsView } from '../../missingFactDoors'
@@ -378,17 +380,22 @@ function askFor(input: StrategiesInput): StrategiesAsk {
   const answerWorking = answer.kind === 'pending' || (elevated.kind === 'spine' && elevated.view.kind === 'pending')
   const solve = snapshot.solve
   const noPretaxWords = snapshot.draft.enteredAccounts.some(isInheritedAccount) ? copy.recommendNoPretaxInheritedNote : copy.recommendNoPretaxNote
+  // With someone still working a solve runs at the year work stops, so it waits for the final date on these very inputs.
+  const working = isDateRoute(snapshot.draft)
+  const ready = working ? dateStandingOf(snapshot) === 'settled' : answerReady
+  const coming = working ? dateStandingOf(snapshot) === 'held' || firstDateComing(snapshot) : answerWorking
+  const blockedWords = solve.kind !== 'blocked' ? undefined : solve.gap === 'no-pretax' ? noPretaxWords : solve.gap === 'no-roth-years' ? copy.recommendNoRothYearsNote : undefined
   const held: StrategiesAsk['find']['held'] =
     picked.goal === undefined
       ? { kind: 'goal', words: copy.goalPickerConfirmBlocked }
-      : !answerReady
-        ? { kind: 'answer', ...(answerWorking ? { words: copy.taxStratAnswerWaiting } : elevated.kind === 'fallback' ? pinnedPageWords(snapshot, input.wallCalendarYear, input.readOnly) : { words: copy.recommendSpineUnreadyNote }) }
-        : solve.kind === 'blocked' && solve.gap === 'no-pretax'
-          ? { kind: 'no-pretax', words: noPretaxWords }
+      : !ready
+        ? { kind: 'answer', ...(coming ? { words: copy.taxStratAnswerWaiting } : elevated.kind === 'fallback' ? pinnedPageWords(snapshot, input.wallCalendarYear, input.readOnly) : { words: copy.recommendSpineUnreadyNote }) }
+        : blockedWords !== undefined
+          ? { kind: 'no-pretax', words: blockedWords }
           : undefined
   const steer: StrategiesAsk['steer'] =
-    solve.kind === 'blocked' && solve.gap === 'no-pretax'
-      ? { kind: 'no-pretax', words: noPretaxWords }
+    blockedWords !== undefined
+      ? { kind: 'no-pretax', words: blockedWords }
       : solve.kind === 'blocked' && solve.gap === 'spine-unready' && held?.kind !== 'answer'
         ? { kind: 'unready', words: copy.recommendSpineUnreadyNote }
         : undefined
@@ -418,7 +425,7 @@ function askFor(input: StrategiesInput): StrategiesAsk {
   }
 }
 
-function winnerFor(input: StrategiesInput, view: RecommendedView, payload: SolveRecommendation, healthcarePriced: boolean): WinnerView {
+function winnerFor(input: StrategiesInput, view: RecommendedView, payload: SolveRecommendation, healthcarePriced: boolean, lines: WorkingPickLines | undefined): WinnerView {
   const { save, readOnly, record } = input
   const { hero, average } = heroWords(view, healthcarePriced)
   const action = view.winnerAction
@@ -446,7 +453,7 @@ function winnerFor(input: StrategiesInput, view: RecommendedView, payload: Solve
     chips: action !== undefined ? armLevers(payload.winner, payload.winner.id === payload.noActionBaseline.id, input.snapshot.draft.startCalendarYear) : [],
     ...(sentence !== undefined && sentence !== '' ? { sentence } : {}),
     ...(g.word !== undefined ? { grade: { word: g.word, signal: g.signalState } } : {}),
-    notes: [...(view.workingNotes ?? []), g.hingeNote, g.ungradedNote].filter((s): s is string => s !== undefined),
+    notes: [...(lines?.stop ?? []), ...(lines?.dates !== undefined ? [lines.dates] : []), ...(view.workingNotes ?? []), g.hingeNote, g.ungradedNote].filter((s): s is string => s !== undefined),
     ...(view.withheldConversion !== undefined
       ? { withheld: { heading: copy.recommendWithheldConversionsHeading, reasons: view.withheldConversion.reasons, coupling: view.withheldConversion.coupling } }
       : {}),
@@ -465,9 +472,8 @@ export function strategiesView(input: StrategiesInput): StrategiesView {
   const { snapshot } = input
   const draft = snapshot.draft
   if (isDateRoute(draft)) return { kind: 'working-route', words: copy.taxStratWorkingRoute }
-  const pricedState = pricedStateForRun(draft)
-  const healthcarePriced = spineMedicarePriced(draft)
-  const inheritedHeld = spineInheritedHeld(draft)
+  const { pricedState, healthcarePriced, inheritedHeld } = solveFactsFor(draft)
+  const lines = workingPickLines(snapshot)
   const solve = snapshot.solve
   const planClock = planClockAnchor(draft.startCalendarYear, input.wallCalendarYear)
   const view = recommendationView(solve, { pricedState, healthcarePriced, inheritedHeld, planClock, committedRows: input.committedRows ?? null })
@@ -486,7 +492,7 @@ export function strategiesView(input: StrategiesInput): StrategiesView {
   }
 
   if (view.kind === 'recommended' && solve.kind === 'committed' && solve.payload.kind === 'recommended') {
-    const winner = winnerFor(input, view, solve.payload, healthcarePriced)
+    const winner = winnerFor(input, view, solve.payload, healthcarePriced, lines)
     const speaksState = view.disclosures.some((d) => d.id === 'state-tax')
     return {
       kind: 'solve',
@@ -497,6 +503,7 @@ export function strategiesView(input: StrategiesInput): StrategiesView {
       disclosures: view.disclosures,
       footnotes: [
         ...(view.grade.shapeNote !== undefined ? [view.grade.shapeNote] : []),
+        ...(lines?.earlyDraw !== undefined ? [lines.earlyDraw] : []),
         ...(!speaksState && stateClause !== null ? [stateClause] : []),
         ...(input.ruleClause != null ? [input.ruleClause] : []),
       ],

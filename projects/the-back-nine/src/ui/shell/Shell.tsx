@@ -1294,7 +1294,7 @@ export default function Shell({
   const recDateNote = useMemo(() => {
     if (!trayTab || whatIf.mode !== 'recommendation' || recommendation === undefined) return undefined
     const dates = pickDatesOf(snapshot, recommendation.record.fingerprint)
-    return dates === undefined ? undefined : pickDateWords(dates, snapshot.draft)
+    return dates === undefined ? undefined : pickDateWords(dates, snapshot.draft, recommendation.record.action.rothConversion?.kind === 'plan')
   }, [trayTab, whatIf.mode, recommendation, snapshot])
   // The date route's crowned lifestyle offset: the run the Roth row's notes describe (the Roth sheet's own read).
   const crownedOffset =

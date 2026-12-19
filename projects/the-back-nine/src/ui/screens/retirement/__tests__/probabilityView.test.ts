@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { DateSurvivor } from '@shared/model'
 import { runEngine } from '@engine/engineProtocol'
 import { fromWire } from '@engine/engineWire'
-import { buildCandidateParams, DATE_OFFSET_WINDOW_TOP } from '@engine/dateSearch'
+import { buildCandidateParams, DATE_OFFSET_WINDOW_TOP, offsetReading } from '@engine/dateSearch'
 import { buildDateInput, buildSpineParams } from '@intake/intakeMap'
 import { applyBundle } from '@intake/whatIf'
 import { createLaneGroup, type EngineRunRequest } from '@store/runLanes'
@@ -339,7 +339,7 @@ describe('Probability, the retired route (`retired`, a real engine run)', () => 
     expect(v.odds).toBeUndefined()
   })
 
-  it('the difference line speaks the two printed counts and nothing else', () => {
+  it('the difference line speaks the two printed counts, and nothing else where a side’s run gives no share', () => {
     const plan: WhatIfReading = { kind: 'headline', headline: headline(7) }
     const w = reads(
       probabilityView(input(snap(RETIRED, headlineAnswer(RETIRED, { ...RETIRED_RUN, headline: headline(7) })), { whatIf: { pick: 'new', bundle: SPEND_LEVER, view: readyView({ kind: 'headline', headline: headline(8) }, plan) } })),
@@ -445,10 +445,12 @@ describe('Probability, the working route (hand-built curves on `dip`)', () => {
     expect(ring.kind === 'face' && ring.face.caption).toBe(slots.snapshotRingStopIn(DIP.startCalendarYear + 8))
     expect(ringCentre(w.halves.alternative)).toBe(slots.xOfTenAtCeiling())
     // The difference line on offset readings: the plan's 9 against the what-if's ceiling are two counts, never "Both read".
-    expect(w.metrics.difference).toBe(slots.probabilityDifference(dateOddsText(DIP_CURVE[5]!.quantizedLowerBound), dateOddsText(DIP_CURVE[8]!.quantizedLowerBound), copy.probabilityPickNew.toLowerCase()))
+    expect(w.metrics.difference).toBe(
+      `${slots.probabilityDifference(dateOddsText(DIP_CURVE[5]!.quantizedLowerBound), dateOddsText(DIP_CURVE[8]!.quantizedLowerBound), copy.probabilityPickNew.toLowerCase())} Out of 100 futures, your plan lasts in about 86, and new what-if in about 96.`,
+    )
     // Two offsets that both print 9 read even.
     const nine = reads(probabilityView(input(s, { whatIf: { pick: 'new', bundle: SPEND_LEVER, view: readyView({ kind: 'offset', reading: DIP_CURVE[6]!, track: 'full' }, plan) } })))
-    expect(nine.metrics.difference).toBe(slots.workbenchRailEven(dateOddsText(DIP_CURVE[5]!.quantizedLowerBound)))
+    expect(nine.metrics.difference).toBe(`${slots.workbenchRailEven(dateOddsText(DIP_CURVE[5]!.quantizedLowerBound))} Out of 100 futures, your plan lasts in about 86, and new what-if in about 90.`)
   })
 
   it('the intro is the hero date sentence; the dip note rides it; Recommended waits for a saved strategy', () => {
@@ -520,7 +522,7 @@ describe('Probability, a floor-dated household (`datemixed`): both rings read th
     // An essential line moves the floor: equal counts there are the even line, never the reason.
     const essentials = [{ kind: 'spending', op: 'remove', lineId: 'line-food' }] as unknown as ProbabilityInput['whatIf']['bundle']
     const e = reads(probabilityView(input(s, { whatIf: { pick: 'new', bundle: essentials, view: readyView(floorAt(1), floorAt(1)) } })))
-    expect(e.metrics.difference).toBe(slots.workbenchRailEven(dateOddsText(floorCurve[1]!.quantizedLowerBound)))
+    expect(e.metrics.difference).toBe(`${slots.workbenchRailEven(dateOddsText(floorCurve[1]!.quantizedLowerBound))} On the essentials alone, out of 100 futures, both last in about 86.`)
     // The full track (a lifestyle-keyed band) never prints it.
     const full = snap(DIP, dateAnswer(DIP, LIFESTYLE, LIFESTYLE, { offsetYears: 5, track: 'lifestyle' }))
     const fullAt: WhatIfReading = { kind: 'offset', reading: DIP_CURVE[5]!, track: 'full' }
@@ -535,6 +537,194 @@ describe('Probability, a floor-dated household (`datemixed`): both rings read th
     const v = reads(probabilityView(input(sk, { whatIf: { pick: 'new', bundle: [], view: null }, compared: { pick: 'kept:x', bundle: extras, view: readyView(floorAt(1), floorAt(1)) } })))
     expect(v.halves.compared.title).toBe('Fewer trips')
     expect(v.metrics.difference).toBe(copy.workbenchRailFloorUnread)
+  })
+})
+
+describe('the finer count after the two counts (his go, 2026-12-19): how many of every 100 futures each side’s savings last in', () => {
+  // EVERY EXPECTED FIGURE IS WORKED BY HAND from the futures that run out: their count × 100 ÷ the run's futures, to the
+  // nearest whole, taken from 100. Each ring's count is typed by hand too, as the engine would give it for that share.
+  type Side = readonly [runOuts: number, ring: Headline]
+  const NINE = headline(9)
+  const EIGHT = headline(8, 'borderline')
+  const TOP = headline(9, 'over-funded')
+  const NONE = headline(0, 'already-failing')
+  const lasting = (runOuts: number, futures: number): number => (futures - runOuts) / futures
+  const EDIT = { pick: 'new', bundle: SPEND_LEVER } as const
+
+  /** All retired: the plan's run of 2,000 futures beside a what-if's, each with its own run-outs and ring. */
+  const retiredAnswerAt = ([runOuts, ring]: Side, draft: ScenarioDraft = RETIRED): ModelAnswer =>
+    headlineAnswer(draft, { ...RETIRED_RUN, headline: ring, distribution: { ...RETIRED_RUN.distribution, survivalFraction: lasting(runOuts, 2_000) } })
+  const retiredReading = ([runOuts, ring]: Side): WhatIfReading => ({ kind: 'headline', headline: ring, survivalFraction: lasting(runOuts, 2_000) })
+  const retiredPair = (plan: Side, whatIf: Side, over: Partial<ProbabilityInput> = {}) =>
+    reads(probabilityView(input(snap(RETIRED, retiredAnswerAt(plan)), { whatIf: { ...EDIT, view: readyView(retiredReading(whatIf), retiredReading(plan)) }, ...over })))
+
+  /** Still working: the same over 16,000 futures, each side's reading the date search's own (its share and its lower bound). */
+  const workingReading = (runOuts: number, track: 'full' | 'floor' = 'full', offsetYears = 5): Extract<WhatIfReading, { kind: 'offset' }> => ({
+    kind: 'offset',
+    reading: offsetReading({ offsetYears, survivalFraction: lasting(runOuts, 16_000) }, 16_000),
+    track,
+  })
+  const workingAnswerAt = (runOuts: number): ModelAnswer => {
+    const curve = DIP_CURVE.map((r, i) => (i === 5 ? workingReading(runOuts).reading : r))
+    const track = confirmed(curve, 5, [2])
+    return dateAnswer(DIP, track, track, { offsetYears: 5, track: 'lifestyle' })
+  }
+  const workingPair = (plan: number, whatIf: number) =>
+    reads(probabilityView(input(snap(DIP, workingAnswerAt(plan)), { whatIf: { ...EDIT, view: readyView(workingReading(whatIf), workingReading(plan)) } })))
+  const centres = (v: ReturnType<typeof reads>) => [ringCentre(v.halves.compared), ringCentre(v.halves.alternative)]
+
+  it('[test setup] the retired run holds the 2,000 futures these counts are of', () => {
+    expect(RETIRED_RUN.distribution.depletionYears).toHaveLength(2_000)
+  })
+
+  it('all retired, his own case: 71 and 147 of 2,000 run out, so both rings read 9 of 10 and the line says 96 and 93', () => {
+    // 71 × 100 ÷ 2,000 = 3.55, about 4 run out. 147: 7.35, about 7.
+    const v = retiredPair([71, NINE], [147, NINE])
+    expect(centres(v)).toEqual(['9 of 10', '9 of 10'])
+    expect(v.metrics.difference).toBe('Both read 9 of 10. Out of 100 futures, your plan lasts in about 96, and new what-if in about 93.')
+    expect(v.ruleSpoken, 'a pair with no style lands silent, as before').toEqual({})
+  })
+
+  it('still working: 2,305 of 16,000 run out, so 86 last and about 14 run out, which add to 100; the ring’s own lower bound (85) is never printed as a share', () => {
+    // 2,305 × 100 ÷ 16,000 = 14.4, about 14. 1,631: 10.2, about 10. The bounds under the rings are lower: 85 and 89.
+    expect([workingReading(2_305), workingReading(1_631)].map((r) => Math.round(r.reading.quantizedLowerBound * 100)), '[test setup] the bounds').toEqual([85, 89])
+    const v = workingPair(2_305, 1_631)
+    expect(centres(v)).toEqual(['9 of 10', '9 of 10'])
+    expect(v.metrics.difference).toBe('Both read about 9 of 10 odds. Out of 100 futures, your plan lasts in about 86, and new what-if in about 90.')
+    expect(runOutShare(2_305, 16_000).words, 'what the page says runs out').toBe('about 14 in 100 futures')
+  })
+
+  it('still working, a share of 85 under a ring that reads 8 of 10: one in 100 of rounding never hides the figure, whichever side it is on', () => {
+    // 2,417 × 100 ÷ 16,000 = 15.1, so 85 last, which rounds to 9 of 10; its bound is 84, and its ring reads 8 of 10.
+    expect([2_417, 2_564, 2_657].map((n) => Math.round(workingReading(n).reading.quantizedLowerBound * 100)), '[test setup] three bounds').toEqual([84, 83, 83])
+    for (const v of [workingPair(2_564, 2_417), workingPair(2_417, 2_564)]) expect(centres(v)).toEqual(['8 of 10', '8 of 10'])
+    // 2,564 is 16.0 (84 last), and 2,657 is 16.6 (83 last).
+    expect(workingPair(2_564, 2_417).metrics.difference).toBe('Both read about 8 of 10 odds. Out of 100 futures, your plan lasts in about 84, and new what-if in about 85.')
+    expect(workingPair(2_417, 2_564).metrics.difference).toBe('Both read about 8 of 10 odds. Out of 100 futures, your plan lasts in about 85, and new what-if in about 84.')
+    expect(workingPair(2_564, 2_657).metrics.difference).toBe('Both read about 8 of 10 odds. Out of 100 futures, your plan lasts in about 84, and new what-if in about 83.')
+  })
+
+  it('all retired, a share right on a tenth’s edge: 310 of 2,000 is 15.5, so 84 stands under a ring that reads 9 of 10', () => {
+    expect(retiredPair([310, NINE], [147, NINE]).metrics.difference).toBe('Both read 9 of 10. Out of 100 futures, your plan lasts in about 84, and new what-if in about 93.')
+    expect(retiredPair([147, NINE], [310, NINE]).metrics.difference).toBe('Both read 9 of 10. Out of 100 futures, your plan lasts in about 93, and new what-if in about 84.')
+  })
+
+  it('a figure further off than that is another run’s: no sentence, whichever side it is on', () => {
+    // 340 of 2,000 is 17.0, so 83 last: two short of the least that reads 9 of 10.
+    expect(retiredPair([340, NINE], [147, NINE]).metrics.difference).toBe('Both read 9 of 10.')
+    expect(retiredPair([147, NINE], [340, NINE]).metrics.difference).toBe('Both read 9 of 10.')
+  })
+
+  it('with nothing to compare yet, no room is held for the sentence; from the press it is', () => {
+    const open = reads(probabilityView(input(snap(RETIRED, retiredAnswerAt([71, NINE])))))
+    expect(open.metrics.differenceReserve).not.toMatch(/out of 100 futures/i)
+    expect(retiredPair([71, NINE], [147, NINE]).metrics.differenceReserve).toMatch(/ Out of 100 futures, /)
+  })
+
+  it('two shares that print alike are said once', () => {
+    // 71 is 3.55 and 85 is 4.25: both about 4.
+    expect(retiredPair([71, NINE], [85, NINE]).metrics.difference).toBe('Both read 9 of 10. Out of 100 futures, both last in about 96.')
+  })
+
+  it('the two ends are bounds: “more than 99” where none or under 1 in 100 run out, “fewer than 1” where all or over 99 do; never every future, 0 or 100', () => {
+    // 40 of 2,000 is 2.0. 9 is 0.45, under 1. 1,995 is 99.75, over 99.
+    const top = retiredPair([0, TOP], [40, TOP])
+    expect(centres(top)).toEqual(['better than 9 in 10', 'better than 9 in 10'])
+    expect(top.metrics.difference).toBe('Both read better than 9 in 10. Out of 100 futures, your plan lasts in more than 99, and new what-if in about 98.')
+    expect(retiredPair([0, TOP], [9, TOP]).metrics.difference).toBe('Both read better than 9 in 10. Out of 100 futures, both last in more than 99.')
+    expect(retiredPair([2_000, NONE], [1_995, NONE]).metrics.difference).toBe('Both read 0 of 10. Out of 100 futures, both last in fewer than 1.')
+    // 1,980 is 99.0: about 1 lasts, and 0 of 10 is its ring's count.
+    expect(retiredPair([2_000, NONE], [1_980, NONE]).metrics.difference).toBe('Both read 0 of 10. Out of 100 futures, your plan lasts in fewer than 1, and new what-if in about 1.')
+    // Still working the top ring starts at a bound of 95: none of 16,000 run out, and 160 (1.0).
+    expect(workingPair(0, 160).metrics.difference).toBe('Both read better than 9 in 10 odds. Out of 100 futures, your plan lasts in more than 99, and new what-if in about 99.')
+  })
+
+  it('two counts that differ: the finer count follows them too, on both routes', () => {
+    // 420 of 2,000 is 21.0, so 79 last.
+    expect(retiredPair([71, NINE], [420, EIGHT]).metrics.difference).toBe('Your plan reads 9 of 10; new what-if reads 8 of 10. Out of 100 futures, your plan lasts in about 96, and new what-if in about 79.')
+    // 3,200 of 16,000 is 20.0, so 80 last.
+    expect(workingPair(2_305, 3_200).metrics.difference).toBe('Your plan reads about 9 of 10 odds; new what-if reads about 8 of 10 odds. Out of 100 futures, your plan lasts in about 86, and new what-if in about 80.')
+  })
+
+  it('both rings on the essentials alone: the sentence says so first', () => {
+    const d = DEV_SEEDS.datemixed
+    const essentials = [{ kind: 'spending', op: 'remove', lineId: 'line-food' }] as unknown as ProbabilityInput['whatIf']['bundle']
+    const life: DateTrackOutcome = { kind: 'no-date-in-window', nonMonotoneOffsets: [], curve: curveOf([0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.75, 0.8, 0.8, 0.8]) }
+    const floorPair = (plan: number, whatIf: number) => {
+      const curve = curveOf([0.6, 0.86, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9]).map((r, i) => (i === 1 ? workingReading(plan, 'floor', 1).reading : r))
+      const s = snap(d, dateAnswer(d, confirmed(curve, 1), life, { offsetYears: 1, track: 'floor' }))
+      const v = reads(probabilityView(input(s, { whatIf: { pick: 'new', bundle: essentials, view: readyView(workingReading(whatIf, 'floor', 1), workingReading(plan, 'floor', 1)) } })))
+      const before = reads(probabilityView(input(s, { whatIf: { pick: 'new', bundle: essentials, view: null } })))
+      expect(before.metrics.differenceReserve).toBe(v.metrics.differenceReserve)
+      expect(v.metrics.differenceReserve.length).toBeGreaterThanOrEqual(v.metrics.difference!.length)
+      return v.metrics.difference
+    }
+    expect(floorPair(2_305, 1_631)).toBe('Both read about 9 of 10 odds. On the essentials alone, out of 100 futures, your plan lasts in about 86, and new what-if in about 90.')
+    expect(floorPair(2_305, 2_305)).toBe('Both read about 9 of 10 odds. On the essentials alone, out of 100 futures, both last in about 86.')
+  })
+
+  it('a side whose run gives no share: no sentence, whichever side it is', () => {
+    const bare: WhatIfReading = { kind: 'headline', headline: NINE }
+    const what = reads(probabilityView(input(snap(RETIRED, retiredAnswerAt([71, NINE])), { whatIf: { ...EDIT, view: readyView(bare, bare) } })))
+    expect(what.metrics.difference).toBe('Both read 9 of 10.')
+    const { survivalFraction: _gone, ...distribution } = RETIRED_RUN.distribution
+    const noShare = headlineAnswer(RETIRED, { ...RETIRED_RUN, headline: NINE, distribution } as unknown as SimulationResult)
+    const plan = reads(probabilityView(input(snap(RETIRED, noShare), { whatIf: { ...EDIT, view: readyView(retiredReading([147, NINE]), bare) } })))
+    expect(plan.metrics.difference).toBe('Both read 9 of 10.')
+  })
+
+  it('the room is held from the press: one reserve before and after a run lands, as long as every form the pair can print, kept names too', () => {
+    const NAMES = [{ id: 'a', name: 'Spend a little less', levers: SPEND_LEVER }, { id: 'b', name: 'Pre-tax savings first', levers: SPEND_LEVER }] as unknown as NonNullable<ScenarioDraft['keptWhatIfs']>
+    const draft: ScenarioDraft = { ...RETIRED, keptWhatIfs: NAMES }
+    // Each share with the ring the engine gives it: 900 of 2,000 is 45.0, so 55 last, which is 6 of 10.
+    const sides: readonly Side[] = [[0, TOP], [40, TOP], [71, NINE], [147, NINE], [420, EIGHT], [900, headline(6, 'off-track')], [1_995, NONE], [2_000, NONE]]
+    const held = new Set<string>()
+    let said = 0
+    for (const plan of sides) {
+      for (const other of sides) {
+        const landed = retiredPair(plan, other)
+        const pressed = reads(probabilityView(input(snap(RETIRED, retiredAnswerAt(plan)), { whatIf: { ...EDIT, view: null } })))
+        expect(pressed.metrics.difference).toBeNull()
+        expect(pressed.metrics.differenceReserve).toBe(landed.metrics.differenceReserve)
+        held.add(landed.metrics.differenceReserve)
+        const view = (s: Side) => readyView(retiredReading(s), retiredReading(plan))
+        const two = (shown: boolean) =>
+          reads(
+            probabilityView(
+              input(snap(draft, retiredAnswerAt([71, NINE], draft)), {
+                whatIf: { pick: 'kept:b', bundle: SPEND_LEVER, view: shown ? view(other) : null },
+                compared: { pick: 'kept:a', bundle: SPEND_LEVER, view: shown ? view(plan) : null },
+              }),
+            ),
+          )
+        expect(two(false).metrics.differenceReserve).toBe(two(true).metrics.differenceReserve)
+        for (const v of [landed, two(true)]) {
+          expect(v.metrics.differenceReserve.length, v.metrics.difference!).toBeGreaterThanOrEqual(v.metrics.difference!.length)
+          if (/out of 100 futures/i.test(v.metrics.difference!)) said += 1
+        }
+      }
+    }
+    expect(held.size, 'the two bundles decide it, never the counts').toBe(1)
+    expect(said, '[non-vacuity] every pair says it').toBe(2 * sides.length ** 2)
+    for (const plan of [0, 160, 1_631, 2_305, 2_417, 8_800, 15_990, 16_000]) {
+      for (const other of [0, 160, 1_631, 2_305, 2_417, 8_800, 15_990, 16_000]) {
+        const v = workingPair(plan, other)
+        expect(v.metrics.differenceReserve.length, v.metrics.difference!).toBeGreaterThanOrEqual(v.metrics.difference!.length)
+      }
+    }
+  })
+
+  it('two kept what-ifs side by side, and one beside your plan on the left: each by its own name, the right side first', () => {
+    const NAMES = [{ id: 'a', name: 'Spend a little less', levers: SPEND_LEVER }, { id: 'b', name: 'Pre-tax savings first', levers: SPEND_LEVER }] as unknown as NonNullable<ScenarioDraft['keptWhatIfs']>
+    const draft: ScenarioDraft = { ...RETIRED, keptWhatIfs: NAMES }
+    const s = snap(draft, retiredAnswerAt([71, NINE], draft))
+    const view = (side: Side) => readyView(retiredReading(side), retiredReading([71, NINE]))
+    const right = { pick: 'kept:a', bundle: SPEND_LEVER, view: view([147, NINE]) } as const
+    // 200 of 2,000 is 10.0, so 90 last.
+    const two = reads(probabilityView(input(s, { whatIf: { pick: 'kept:b', bundle: SPEND_LEVER, view: view([200, NINE]) }, compared: right })))
+    expect(two.metrics.difference).toBe('Both read 9 of 10. Out of 100 futures, Spend a little less lasts in about 93, and Pre-tax savings first in about 90.')
+    const left = reads(probabilityView(input(s, { compared: right })))
+    expect(left.metrics.difference).toBe('Both read 9 of 10. Out of 100 futures, Spend a little less lasts in about 93, and your plan in about 96.')
   })
 })
 
@@ -4094,8 +4284,8 @@ describe('Gap 9’s U9: R23’s lines on Probability', () => {
     // the page calls a figure as entered.
     expect(even.intro.lead).toBe('No fuck-off date within the next 10 years — with what you’ve entered so far. Your date with Guardrails isn’t worked out.')
     for (const v of [even, of(styled, [lever('floor-and-ceiling')]), of(styled, [FOOD], 0)]) expect(JSON.stringify({ ...v, intro: undefined })).not.toContain('spending as entered')
-    // With no style anywhere every word is as it was.
-    expect(of(mixed, [FOOD]).metrics.difference).toBe(`Both read ${dateOddsText(curve[1]!.quantizedLowerBound)}.`)
+    // With no style anywhere the even line and the finer count, which says both were read on the essentials.
+    expect(of(mixed, [FOOD]).metrics.difference).toBe(`Both read ${dateOddsText(curve[1]!.quantizedLowerBound)}. On the essentials alone, out of 100 futures, both last in about 86.`)
   })
 
   it('Odds by stop year where the answer reads the style: the plan without it marks the date without the style, printed, spoken and in the notes; the labels have room for it', () => {

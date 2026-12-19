@@ -3234,8 +3234,8 @@ test.describe(`RC5 · the plan list at his window (${REAL.width}×${REAL.height}
     }
     await page.waitForTimeout(800)
     await settleLayout(page)
-    await expect(page.locator('[data-difference]')).toContainText('Spend a little less reads')
-    await expect(page.locator('[data-difference]')).toContainText('Pre-tax savings first reads')
+    // The line itself, never its hidden reserve beside it. Both can read one count, and the finer count names each side then.
+    await expect(page.locator('[data-difference] > span').first()).toHaveText(/^Both read 9 of 10\. Out of 100 futures, Spend a little less lasts in (about \d+|more than 99), and Pre-tax savings first in (about \d+|more than 99)\.$/)
     await assertBarsOnOneScale(page, 'retiredkept, two kept what-ifs')
   })
 
@@ -10025,7 +10025,18 @@ test.describe(`Gap 9's U9 · R23's line at his window (${REAL.width}×${REAL.hei
     // Both rings read the household's Guardrails, and the cell says so; 12 in 100 of its futures run out since 2026-12-19, so
     // its caption opens on those and names no cut, and the price stands under its ring (S27).
     expect([await ringWords(page, 'alternative'), await ringWords(page, 'compared')]).toEqual([['9 of 10', 'On track'], ['9 of 10', 'On track']])
-    await expect(page.locator('[data-difference] > span').first()).toHaveText('Both read 9 of 10 with Guardrails.')
+    // Then each side's share that lasts, 100 less the run-outs its own third fact gives on this page; two that print alike say
+    // nothing more.
+    const lasts = async (side: 'alternative' | 'compared'): Promise<number> => {
+      const facts = (await page.locator(`[data-rule-facts-group="${side}"]`).textContent()) ?? ''
+      const out = /about (\d+) in 100 futures run out of money with Guardrails/i.exec(facts)
+      expect(out, `[test setup] the ${side} facts give a run-out share: “${facts}”`).not.toBeNull()
+      return 100 - Number(out![1])
+    }
+    const [its, yours] = [await lasts('alternative'), await lasts('compared')]
+    const finer = its === yours ? '' : ` ${slots.probabilityDifferencePer100('full', copy.probabilityPlanTitle.toLowerCase(), yours, copy.probabilityPickRecommended, its)}`
+    console.log(`[finer-count] recbudgetguardrails: your plan ${yours}, Recommended ${its}`)
+    await expect(page.locator('[data-difference] > span').first()).toHaveText(`Both read 9 of 10 with Guardrails.${finer}`)
     await expect(page.locator('[data-half-price]')).toHaveCount(1)
     await assertRuleFrameAfterLanding(page, 'recbudgetguardrails Recommended')
     // Apply: open on the landed reading, and the plan takes the pick (its own bar reads what the pick's read).

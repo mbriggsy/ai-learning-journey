@@ -21,6 +21,7 @@ import { describe, expect, it } from 'vitest'
 import { floorCeilingAtDefaults, guardrailsAtDefaults } from '@intake/spendingRuleDefaults'
 import type { Headline, KeptWhatIfV6, SavedRecommendationV3, SpendingStyleV15, WhatIfLeverV6 } from '@shared/model'
 import type { MemoryModelSnapshot, ModelAnswer } from '@store/memoryModel'
+import { offsetReading } from '@engine/dateSearch'
 import { composeAnswerNotes } from '../answerNotes'
 import { slots } from '../copy'
 import { simulate } from '@engine/simulate'
@@ -987,10 +988,43 @@ describe('U11’s fix round, part B: the stop-year cell’s run-outs, and what a
     const sooner = STYLED_WORKING.sooner.answer
     // 2,300 of 16,000 prints "about 14 in 100", as 2,305 does: a true tie in print is never a difference.
     expect(cellAt(sooner, 2034, (f) => ({ ...f, runOuts: 2_300 })).metrics.difference).toBe('Both read 9 of 10 with Guardrails.')
-    // 2032 reads 8 of 10 with Guardrails: the two counts already part.
-    expect(cellAt(sooner, 2032).metrics.difference).toBe('With Guardrails, your plan reads 9 of 10 and new what-if reads 8 of 10.')
-    // A stop year and a claim age: "stopping in 2034" would name only part of what moved.
-    expect(cellAt(sooner, 2034, undefined, [{ kind: 'claim-age', personIndex: 0, claimAge: 62 }]).metrics.difference).toBe('Both read 9 of 10 with Guardrails.')
+    // 2032 reads 8 of 10 with Guardrails: the two counts already part, and each side's own share follows them. 3,156 of
+    // 16,000 run out there (19.7, about 20) and 2,305 at your plan's 2033 (14.4, about 14).
+    expect(cellAt(sooner, 2032).metrics.difference).toBe(
+      'With Guardrails, your plan reads 9 of 10 and new what-if reads 8 of 10. Out of 100 futures, your plan lasts in about 86, and new what-if in about 80.',
+    )
+    // A stop year and a claim age: "stopping in 2034" would name only part of what moved, so each side's share is said
+    // instead. 1,631 is 10.2, about 10.
+    expect(cellAt(sooner, 2034, undefined, [{ kind: 'claim-age', personIndex: 0, claimAge: 62 }]).metrics.difference).toBe(
+      'Both read 9 of 10 with Guardrails. Out of 100 futures, your plan lasts in about 86, and new what-if in about 90.',
+    )
+  })
+
+  // The finer count on one style (his go, 2026-12-19): each side's own run-outs with the style, the pass its ring reads.
+  it('one style on both sides: the finer count is said only where it prints apart; its room is held from the press', () => {
+    const landsAt = (runOuts: number): WhatIfSlotView => {
+      const p = pairOf(STYLED_WORKING.sooner.answer)
+      const survivalFraction = (16_000 - runOuts) / 16_000
+      return landedPair({ ...p, ruled: { kind: 'offset', reading: offsetReading({ offsetYears: 7, survivalFraction }, 16_000), track: 'full' }, facts: { ...p.facts, runOuts } })
+    }
+    const beside = (answer: ModelAnswer, view: WhatIfSlotView | null) => probability(answer, { whatIf: { pick: 'new', bundle: [CLAIM], view } }).metrics
+    const sooner = STYLED_WORKING.sooner.answer
+    // Your plan's 2,305 is about 14, so 86 last. 2,200 is 13.75, about 14 as well: alike in print, so nothing is said.
+    expect(beside(sooner, landsAt(2_200)).difference).toBe('Both read 9 of 10 with Guardrails.')
+    // 2,100 is 13.1, about 13.
+    expect(beside(sooner, landsAt(2_100)).difference).toBe('Both read 9 of 10 with Guardrails. Out of 100 futures, your plan lasts in about 86, and new what-if in about 87.')
+    // 2,417 is 15.1, so 85 last, under a ring that reads 8 of 10 (its bound is 84): one in 100 of rounding.
+    expect(beside(sooner, landsAt(2_417)).difference).toBe('With Guardrails, your plan reads 9 of 10 and new what-if reads 8 of 10. Out of 100 futures, your plan lasts in about 86, and new what-if in about 85.')
+    let said = 0
+    for (const { answer, expect: want } of Object.values(WORKING)) {
+      for (const runOuts of [0, 160, 1_631, 2_305, 2_417, 8_800, 15_990, 16_000]) {
+        const landed = beside(answer, landsAt(runOuts))
+        expect(beside(answer, null).differenceReserve, want.count).toBe(landed.differenceReserve)
+        expect(landed.differenceReserve.length, landed.difference!).toBeGreaterThanOrEqual(landed.difference!.length)
+        if (/out of 100 futures/i.test(landed.difference!)) said += 1
+      }
+    }
+    expect(said, '[non-vacuity]').toBeGreaterThan(20)
   })
 
   // D17: the ring's own caption says the year; its landing said none.
@@ -1020,6 +1054,8 @@ describe('U11’s fix round, part B: the stop-year cell’s run-outs, and what a
     const r = probability(ret, { whatIf: { pick: 'new', bundle: off, view: { kind: 'shown', many, steady: { kind: 'loading' }, rough: { kind: 'loading' }, planHealth: { kind: 'loading' } } } })
     expect(r.metrics.difference).toMatch(/ without it\.$/)
     expect(r.ruleSpoken, 'retired').toEqual({ alternative: r.metrics.difference })
+    // What is spoken is the whole cell, so the finer count is never said on such a pair (it parts in its style).
+    for (const v of [landed, r]) expect(v.metrics.difference).not.toMatch(/out of 100 futures/i)
     // No style on either side: every what-if landing is silent, as before.
     const unstyled = probability(UNSTYLED.working, { whatIf: { pick: 'new', bundle: [CLAIM], view: landedPair(pairOf(sooner), 'none') } })
     expect(unstyled.ruleSpoken).toEqual({})
@@ -1055,7 +1091,7 @@ describe('the comparison cell, still working: the two counts, then whose year th
     ['the style kept, another lever alone', sooner, tried(CLAIM), [], 'Both read 9 of 10 with Guardrails.'],
     ['no date with the style, another tried', STYLED_WORKING.neither.answer, tried(lever(FC)), [], `${OPENS} Your plan reads 8 of 10 with Guardrails; new what-if reads 9 of 10 with Floor and Ceiling. Your plan has no date with your Guardrails, so both are read in 2036, the window’s last year. The date with Floor and Ceiling isn’t worked out.`],
     ['…with a stop year tried too, which moves one ring', STYLED_WORKING.neither.answer, tried(STOP, lever(FC)), [], 'Your plan reads 8 of 10 with Guardrails; new what-if reads 9 of 10 with Floor and Ceiling. Your plan has no date with your Guardrails. The date with Floor and Ceiling isn’t worked out.'],
-    ['no date with the style, its own settings tried', STYLED_WORKING.noneWith.answer, tried(lever(G8)), [], `${OPENS} With Guardrails, each on its own settings, your plan reads 8 of 10 and new what-if reads 9 of 10. Your plan has no date with your Guardrails settings, so both are read in 2036, the window’s last year. The date with this what-if’s own settings isn’t worked out.`],
+    ['no date with the style, its own settings tried', STYLED_WORKING.noneWith.answer, tried(lever(G8)), [], `${OPENS} With Guardrails, each on its own settings, your plan reads 8 of 10 and new what-if reads 9 of 10. Out of 100 futures, your plan lasts in about 85, and new what-if in about 86. Your plan has no date with your Guardrails settings, so both are read in 2036, the window’s last year. The date with this what-if’s own settings isn’t worked out.`],
     ['no style on the plan, its date found', bare(sooner), tried(lever(G)), [], `${OPENS} Both read 9 of 10, new what-if with Guardrails and your plan without it. 2035 is your date. The date with Guardrails isn’t worked out.`],
     ['no style on the plan, no date', bare(STYLED_WORKING.neither.answer), tried(lever(G)), [], `${OPENS} New what-if reads 9 of 10 with Guardrails; your plan reads 7 of 10 without it. Your plan has no date in its window. The date with Guardrails isn’t worked out.`],
     ['two what-ifs, two other styles', bare(sooner), { ...left(kept('On guard', lever(G))), ...right(FLOOR) }, [kept('On guard', lever(G)), FLOOR], `${OPENS} Both read 9 of 10, each with its own spending style. 2035 is your date. Neither the date with Floor and Ceiling nor the one with Guardrails is worked out.`],
@@ -1095,10 +1131,11 @@ describe('the comparison cell, still working: the two counts, then whose year th
     expect(at(2033)).toContain(' 2033 is your date with your Guardrails. ')
   })
 
-  it('no style anywhere: today’s line and today’s reserve', () => {
+  it('no style anywhere: the two counts, then the finer count, and a reserve that holds both at their widest', () => {
     const v = probability(UNSTYLED.working, { whatIf: { pick: 'new', bundle: [CLAIM], view: landedPair(pairOf(sooner), 'none') } })
-    expect(v.metrics.difference).toBe('Your plan reads about 9 of 10 odds; new what-if reads about 8 of 10 odds.')
-    expect(v.metrics.differenceReserve).toBe('Your plan reads better than 9 in 10; new what-if reads better than 9 in 10.')
+    // 85.3 in 100 last at your plan's year (2,350 of 16,000 run out, 14.7), and 77.8 at the what-if's (3,550, 22.2).
+    expect(v.metrics.difference).toBe('Your plan reads about 9 of 10 odds; new what-if reads about 8 of 10 odds. Out of 100 futures, your plan lasts in about 85, and new what-if in about 78.')
+    expect(v.metrics.differenceReserve).toBe('Your plan reads better than 9 in 10 odds; new what-if reads about 9 of 10 odds. Out of 100 futures, your plan lasts in more than 99, and new what-if in fewer than 1.')
     expect([v.halves.alternative.rows, v.halves.compared.rows, v.captionPinned]).toEqual([[], [], false])
   })
 })
@@ -1118,11 +1155,14 @@ describe('the comparison cell, all retired, where either side holds a style: the
   const run = STYLED_RETIRED
   /** The run-outs and the typical shares that follow the counts, on a pair of two styles or of a style and another lever. */
   const rest = /^(With its own spending style, .*|When Alex is 90, .*)?$/
+  // The finer count on one style, worked by hand from the recorded run-outs of 2,000: `higher` 174 (8.7, so 91 last),
+  // `sameMore` 661 (33.05, 67), `higherFewAtEssentials` 219 (10.95, 89), `lower` 1,207 (60.35, 40).
+  const FINER = (compared: string, c: number, alternative: string, a: number) => ` Out of 100 futures, ${compared} lasts in about ${c}, and ${alternative} in about ${a}.`
 
   it.each([
-    ['one style, one set of settings, apart', nine, left([LESS], run.sameMore.answer), [], 'With Guardrails, your plan reads 9 of 10 and new what-if reads 7 of 10.'],
-    ['…alike', nine, left([LESS], run.higherFewAtEssentials.answer), [], 'Both read 9 of 10 with Guardrails.'],
-    ['one style, two settings, apart (the settings alone)', nine, left([lever(G8)], run.lower.answer), [], `${OPENS} With Guardrails, each on its own settings, your plan reads 9 of 10 and new what-if reads 4 of 10.`],
+    ['one style, one set of settings, apart', nine, left([LESS], run.sameMore.answer), [], `With Guardrails, your plan reads 9 of 10 and new what-if reads 7 of 10.${FINER('your plan', 91, 'new what-if', 67)}`],
+    ['…alike', nine, left([LESS], run.higherFewAtEssentials.answer), [], `Both read 9 of 10 with Guardrails.${FINER('your plan', 91, 'new what-if', 89)}`],
+    ['one style, two settings, apart (the settings alone)', nine, left([lever(G8)], run.lower.answer), [], `${OPENS} With Guardrails, each on its own settings, your plan reads 9 of 10 and new what-if reads 4 of 10.${FINER('your plan', 91, 'new what-if', 40)}`],
     ['…alike, with another lever', nine, left([LESS, lever(G8)], run.higherFewAtEssentials.answer), [], 'Both read 9 of 10, each with its own Guardrails settings.'],
     ['two styles, apart', nine, left([lever(FC)], run.higherBothLimits.answer), [], `${OPENS} Your plan reads 9 of 10 with Guardrails; new what-if reads 8 of 10 with Floor and Ceiling.`],
     ['…alike, with another lever', nine, left([LESS, lever(FC)], run.sameAtEssentials.answer), [], 'Both read 9 of 10, each with its own spending style.'],
@@ -1130,17 +1170,18 @@ describe('the comparison cell, all retired, where either side holds a style: the
     ['…alike, with another lever', run.sameFewer.answer, left([LESS, lever(null)], STYLED_ENTERED.hold.answer), [], 'Both read 9 of 10, your plan with Guardrails and new what-if without it.'],
     ['the other side alone holds one, apart', unstyled, left([lever(G)], nine), [], `${OPENS} New what-if reads 9 of 10 with Guardrails; your plan reads 7 of 10 without it.`],
     ['…alike, with another lever', unstyled, left([LESS, lever(G)], run.sameMore.answer), [], 'Both read 7 of 10, new what-if with Guardrails and your plan without it.'],
-    ['your plan on the left, beside a kept what-if', nine, on(EIGHT, run.lower.answer), [EIGHT], `${OPENS} With Guardrails, each on its own settings, your plan reads 9 of 10 and At 8% reads 4 of 10.`],
+    ['your plan on the left, beside a kept what-if', nine, on(EIGHT, run.lower.answer), [EIGHT], `${OPENS} With Guardrails, each on its own settings, your plan reads 9 of 10 and At 8% reads 4 of 10.${FINER('your plan', 91, 'At 8%', 40)}`],
     ['…one that holds none', nine, on(PACE, unstyled), [PACE], `${OPENS} Your plan reads 9 of 10 with Guardrails; Keep pace reads 7 of 10 without it.`],
     ['two kept what-ifs, neither your plan, each name as it was typed', nine, { whatIf: { pick: `kept:${EIGHT.id}`, bundle: EIGHT.levers, view: landedOn(run.lower.answer) }, ...on(FLOOR, run.higherBothLimits.answer) }, [EIGHT, FLOOR], `${OPENS} on a floor reads 8 of 10 with Floor and Ceiling; At 8% reads 4 of 10 with Guardrails.`],
-    ['Recommended beside your plan, alike', nine, { record, whatIf: { pick: 'recommended', bundle: pick, view: landedOn(run.higherFewAtEssentials.answer) } }, [], 'Both read 9 of 10 with Guardrails.'],
-    ['…higher', run.sameMore.answer, { record, whatIf: { pick: 'recommended', bundle: pick, view: landedOn(nine) } }, [], 'With Guardrails, your plan reads 7 of 10 and Recommended reads 9 of 10.'],
-    ['…lower, on either side', nine, { record, compared: { pick: 'recommended', bundle: pick, view: landedOn(run.sameMore.answer) } }, [], 'With your Guardrails, Recommended reads lower than your plan: 7 of 10 against 9 of 10.'],
+    ['Recommended beside your plan, alike', nine, { record, whatIf: { pick: 'recommended', bundle: pick, view: landedOn(run.higherFewAtEssentials.answer) } }, [], `Both read 9 of 10 with Guardrails.${FINER('your plan', 91, 'Recommended', 89)}`],
+    ['…higher', run.sameMore.answer, { record, whatIf: { pick: 'recommended', bundle: pick, view: landedOn(nine) } }, [], `With Guardrails, your plan reads 7 of 10 and Recommended reads 9 of 10.${FINER('your plan', 67, 'Recommended', 91)}`],
+    ['…lower, on either side', nine, { record, compared: { pick: 'recommended', bundle: pick, view: landedOn(run.sameMore.answer) } }, [], `With your Guardrails, Recommended reads lower than your plan: 7 of 10 against 9 of 10.${FINER('Recommended', 67, 'your plan', 91)}`],
   ] as readonly (readonly [string, ModelAnswer, Partial<ProbabilityInput>, readonly KeptWhatIfV6[], string])[])('%s', (_name, plan, over, list, words) => {
     const v = probability(plan, over, list)
     const cell = v.metrics.difference!
     expect(cell.startsWith(words), cell).toBe(true)
     expect(cell.slice(words.length).trim(), 'then only the run-outs and the typical shares').toMatch(rest)
+    expect(cell.slice(words.length), 'and never the finer count where the words above don’t give it').not.toMatch(/out of 100 futures/i)
     expect(v.metrics.differenceReserve.length, 'held from the first frame').toBeGreaterThanOrEqual(cell.length)
     // The same reserve before the runs land, so the landing moves nothing.
     const before = probability(plan, { ...over, ...(over.whatIf !== undefined ? { whatIf: { ...over.whatIf, view: null } } : {}), ...(over.compared !== undefined ? { compared: { ...over.compared, view: null } } : {}) }, list)
@@ -1176,12 +1217,16 @@ describe('the comparison cell, all retired, where either side holds a style: the
     for (const v of [what, plan, styleOnly]) expect(v.metrics.differenceReserve.length).toBeGreaterThanOrEqual(v.metrics.difference!.length)
   })
 
-  it('no style on either side: today’s line, and nothing of a style in the cell or its reserve', () => {
+  it('no style on either side: the two counts, then the finer count, and nothing of a style in the cell or its reserve', () => {
     const v = probability(unstyled, left([LESS], STYLED_ENTERED.hold.answer))
     const { rule: _unread, ...noRule } = headlineExtras((answered(STYLED_ENTERED.hold.answer) as Extract<Answered, { kind: 'headline' }>).result)
     expect(noRule, '[test setup] no style’s reading on the run').not.toHaveProperty('rule')
-    expect(v.metrics.difference).toBe('Your plan reads 7 of 10; new what-if reads 9 of 10.')
+    // 598 of 2,000 run out in your plan (29.9, so 70 last) and 239 in the what-if (11.95, 88).
+    expect(v.metrics.difference).toBe('Your plan reads 7 of 10; new what-if reads 9 of 10. Out of 100 futures, your plan lasts in about 70, and new what-if in about 88.')
     expect(v.metrics.differenceReserve).not.toMatch(/Guardrails|Floor and Ceiling|as entered/)
+    // Recommended keeps its name's capital in both sentences.
+    const rec = probability(unstyled, { record, whatIf: { pick: 'recommended', bundle: pick, view: landedOn(STYLED_ENTERED.hold.answer) } })
+    expect(rec.metrics.difference).toBe('Your plan reads 7 of 10; Recommended reads 9 of 10. Out of 100 futures, your plan lasts in about 70, and Recommended in about 88.')
   })
 })
 

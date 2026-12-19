@@ -159,9 +159,10 @@ export function ruleYieldOf(res: Exclude<LaneResult<SimulationResult>, { kind: '
 export type WhatIfReading =
   /** All retired: the spine run's own headline (the store's for the plan; the copy's run for the what-if).
    *  `survivalFraction` is that run's own share of futures where the money lasts, the figure its count is rounded from
-   *  (`headlineReading`): never printed (the count is the product's one count), read only to ORDER readings that print
-   *  the same count (Stress Test's same-count line). Absent on an indeterminate run (its fraction is a 0 stand-in) and
-   *  on an answer that carries no futures (a test's hand-built one): a reader then has no order to give. */
+   *  (`headlineReading`). Two readers: Probability's finer count, which prints it as futures in every 100 beside a ring it
+   *  agrees with (`probabilityDifferencePer100`), and Stress Test's same-count line, which only ORDERS bars that print the
+   *  same count. Absent on an indeterminate run (its fraction is a 0 stand-in) and on an answer that carries no futures (a
+   *  test's hand-built one): a reader then has nothing to say. */
   | { readonly kind: 'headline'; readonly headline: Headline; readonly survivalFraction?: number }
   /** Working: one offset of the §3c curve at the final tier — the committed curve's entry for the plan, the same
    *  producer (`offsetReading`) over the what-if's own run for the what-if. `track` is the pass it reads, the plan's

@@ -13,7 +13,8 @@
  * RAW, EVERYWHERE A COUNT IS PRINTED (RC4's ruling, 2026-11-24): the rings, the intro sentence (`composeVerdictReading`
  * fed `rawDisplayed`) and the difference line read the engine's own quantized headline (the store's sticky seam, which
  * could hold a count, left at RC21). The difference line keys on the two PRINTED counts
- * (insight 099).
+ * (insight 099), and where it can it adds how many of every 100 futures each side's savings last in (his go, 2026-12-19):
+ * the same run's own share, and only where it belongs under the count in that side's ring.
  *
  * WHICH COUNT A RING PRINTS is decided by one function for every half ({@link halfReading}). All retired, a side whose
  * spending style was worked out reads that style, your plan and a what-if alike, with the count without it as the first
@@ -66,6 +67,7 @@ import {
 import { appDefaultEraFor, CURRENT_APP_DEFAULT_VERSION } from '@shared/appDefaults'
 import { isDateRoute, missingRequiredFacts, overlayBuiltForRun } from '@intake/intakeMap'
 import { applyBundle } from '@intake/whatIf'
+import { DATE_SEARCH_PATHS } from '@engine/dateSearch'
 import { holdFigureAnswered } from '@intake/spendingStyle'
 import { floorCeilingAtDefaults, guardrailsAtDefaults } from '@intake/spendingRuleDefaults'
 import { oneTimeSaveYear } from '../../resultSave'
@@ -89,11 +91,11 @@ import { dateTradeoffPoint } from '../../dateTradeoff'
 import { earlierStopYears } from '../../earlierStopYears'
 import { earlierLine, gainsDate, headlineReserve, headlineWords, notesUnderDate, runOutsApart, stopYearPrice, stylePrice, stylePriceReserve, type HeadlineContext, type HeadlineWords, type PriceFormPick } from '../../headlineWords'
 import { deltaDollarBlock, formatEnteredDollar, formatMmDollar, formatMmDollarFine, mmAxisFormatterFor } from '../../money'
-import { countWords, readingCount, readingText } from '../../readingCount'
+import { agreesWithCount, countWords, readingCount, readingText } from '../../readingCount'
 import { OUTCOME_PRESENTATION, outcomeWord, type ReadWith } from '../../outcomeStates'
 import { lastStopperOf, ringFace, type LastStopper, type RingFace } from '../../ringReading'
 import { driftBelowPlan, driftShares, driftWhen, futuresOf, halfRanOut, lowerShareOf, lowYearTie, settingShare, shareOfPlan, unbuiltCauseOf, unreadSentences, yearsLimitOf, type RuleDeepest, type UnreadCause, type YearsLimit } from '../../ruleFigures'
-import { runOutShare } from '../../runOutShare'
+import { lastingPer100, runOutShare } from '../../runOutShare'
 import { marketplaceDiscountShown } from '../../stateTaxDisclosure'
 import { styleName, styleOfBundle as styleOfBundleIn } from '../../spendingStyleName'
 import { spendingBasisLine, stepDownLine } from '../../survivorLines'
@@ -2720,13 +2722,13 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
       ? { kind: 'pending' }
       : (readPair ?? { kind: 'unshown' })
 
-  // ── The difference line: the two PRINTED counts, and nothing else (insight 099) ──
+  // ── The difference line: the two PRINTED counts (insight 099), then how many of every 100 futures each side lasts in ──
   // A side's printed reading: the plan's own for an empty bundle, the run's once it lands current, else none yet.
   const printed = (state: AltState | null): WhatIfReading | null | undefined =>
     state === null || state.kind === 'empty' ? plan : state.kind === 'ready' && !state.updating ? state.reading : undefined
   // A built-in side's name reads in lower case inside the sentence; a kept what-if's name as the household typed it.
   const inSentence = (name: string, builtIn: boolean): string => (builtIn ? name.toLowerCase() : name)
-  const altInSentence = inSentence(altName, leftKeptName === undefined)
+  const altInSentence = pick === 'recommended' ? altName : inSentence(altName, leftKeptName === undefined)
   const leftReading = alt.kind === 'empty' ? plan : printed(alt)
   const rightReading = printed(rightState)
   // THE FLOOR TRACK'S REASON (U15's floorUnread line, which RC4b's port dropped): where the plan's odds read the
@@ -2776,7 +2778,7 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
   // Either side shown holds a spending style (its copy's, Recommended's included).
   const eitherStyled = leftStyle !== undefined || rightStyle !== undefined
   // The two sides named inside a sentence: your plan in lower case, a kept what-if as typed, a built-in name lowered.
-  const rightMid = rightPick === 'plan' ? copy.probabilityPlanTitle.toLowerCase() : inSentence(rightName, rightKeptName === undefined)
+  const rightMid = rightPick === 'plan' ? copy.probabilityPlanTitle.toLowerCase() : rightPick === 'recommended' ? rightName : inSentence(rightName, rightKeptName === undefined)
   const leftMid = alt.kind === 'empty' ? copy.probabilityPlanTitle.toLowerCase() : altInSentence
   // THE COMPARISON CELL WHERE EITHER SIDE HOLDS A SPENDING STYLE (the headline rulings' CELL, S18 and S19), both routes. The
   // rings read each side's own style, so the cell says those two counts and the style each was read with. A style counts
@@ -2798,7 +2800,7 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
   const leftSide: CellSide = {
     isPlan: alt.kind === 'empty',
     title: alt.kind === 'empty' ? copy.probabilityPlanTitle : altName,
-    mid: pick === 'recommended' ? copy.probabilityPickRecommended : leftMid,
+    mid: leftMid,
     place: altPlace,
     style: leftStyle,
     rule: altRule,
@@ -2808,7 +2810,7 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
   const rightSide: CellSide = {
     isPlan: rightPick === 'plan',
     title: rightName,
-    mid: rightPick === 'recommended' ? copy.probabilityPickRecommended : rightMid,
+    mid: rightMid,
     place: rightName,
     style: rightStyle,
     rule: cmpRule,
@@ -2920,6 +2922,61 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
   const heldStyles = new Set([leftStyle, rightStyle].filter((s): s is SpendingStyleKind => s !== undefined))
   const oneStyle = heldStyles.size === 1 ? styleName([...heldStyles][0]!) : null
   const essentialsCell = ringTrack === 'floor' && styleOnly ? opened(slots.styledEssentialsCell(oneStyle)) : null
+  // U10's second read, C-H4 fork (b): on a pair that differs in its style AND another lever, once both sides' rule
+  // readings land, the cell's second sentence is each side's fact 3 count with its own rule (no winner named): two counts
+  // that print alike can hide a difference in the futures that run out. All retired alone: still working each side's price
+  // stands under its ring, and the rival line takes this place.
+  const readFactsOf = (r: RuleSide | null): SpendingRuleFacts | undefined => (r !== null && !r.loading && ruleRead(r) ? r.src.pair.facts : undefined)
+  const altReadFacts = readFactsOf(altRule)
+  const cmpReadFacts = readFactsOf(cmpRule)
+  const runOutsPair =
+    styleAndOther && retired && altReadFacts !== undefined && cmpReadFacts !== undefined
+      ? slots.probabilityRuleRunOutsPair(leftMid, runOutsPart(altReadFacts), rightMid, runOutsPart(cmpReadFacts))
+      : null
+  // THE FINER COUNT (his go, 2026-12-19): "9 of 10" covers a wide range, so 96 and 93 in 100 both read it and the line said
+  // nothing more. Each side's figure is 100 less its own run's printed run-outs, so it adds up with every run-out count on
+  // these pages, and it prints only where it belongs under the count in that side's ring (`agreesWithCount`). Either side
+  // without a figure, and the sentence is not said.
+  const besideRing = (ring: WhatIfReading, runOuts: number, futures: number): number | null => {
+    const per100 = lastingPer100(runOuts, futures)
+    return agreesWithCount(ring, per100) ? per100 : null
+  }
+  // As entered: the run's own share turned back into a whole count of its futures. Both sides ran as many as your plan's
+  // own run did (KTD11, `futuresDiffer`).
+  const futures = answer.kind === 'date' ? DATE_SEARCH_PATHS[answer.tier] : (answer.result.distribution?.depletionYears?.length ?? 0)
+  const lastsEntered = (r: WhatIfReading): number | null => {
+    const share = r.kind === 'offset' ? r.reading.survivalFraction : r.survivalFraction
+    return share === undefined || futures === 0 ? null : besideRing(r, futures - Math.round(share * futures), futures)
+  }
+  // With a style: the style's own pass, the one its ring reads.
+  const lastsStyled = (s: CellSide): number | null => {
+    const facts = readFactsOf(s.rule)
+    const { reading } = halfReading(s.entered ?? null, s.rule)
+    return facts === undefined || reading === null ? null : besideRing(reading, facts.runOuts, facts.futures)
+  }
+  // Both sides hold the same style (its settings can differ): the one styled pair the sentence is said for, its sides in the
+  // order the sentence before names them. Never where the two print alike, since a style can keep a plan lasting by spending
+  // less, and "both last" would read calmer than it is.
+  const sharedStyle = leftStyle !== undefined && leftStyle === rightStyle
+  const finerStyled = (first: CellSide, second: CellSide): string | null => {
+    if (!sharedStyle || runOutsPair !== null) return null
+    const [a, b] = [lastsStyled(first), lastsStyled(second)]
+    return a === null || b === null || a === b ? null : slots.probabilityDifferencePer100('full', first.mid, a, second.mid, b)
+  }
+  // Recommended reading lower names itself first.
+  const [pickSide, ownSide] = cellFirst.isPlan ? [cellSecond, cellFirst] : [cellFirst, cellSecond]
+  const finerEntered = (compared: WhatIfReading, alternative: WhatIfReading): string | null => {
+    if (eitherStyled) return null
+    const [c, a] = [lastsEntered(compared), lastsEntered(alternative)]
+    return c === null || a === null ? null : slots.probabilityDifferencePer100(ringTrack, rightMid, c, leftMid, a)
+  }
+  const withFiner = (line: string, finer: string | null): string => (finer === null ? line : `${line} ${finer}`)
+  /** The uneven line with no style on either side: each side by its name, the right side first. */
+  const plainUneven = (compared: string, alternative: string): string =>
+    rightPick === 'plan'
+      ? slots.probabilityDifference(compared, alternative, altInSentence)
+      : // The left side's empty bundle is your plan itself: named so.
+        slots.probabilityDifferenceBetween(rightName, compared, leftMid, alternative)
   const differenceLine = ((): string | null => {
     if (alt.kind === 'empty' && rightPick === 'plan') return noChanges
     if (leftReading === undefined || leftReading === null || rightReading === undefined || rightReading === null) return null
@@ -2927,9 +2984,13 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
     const leftText = readingText(leftReading)
     if (rightText === null || leftText === null) return null
     if (styledCell && [leftSide, rightSide].every((s) => s.style === undefined || ruleRead(s.rule))) {
-      if (pickBelow !== undefined) return slots.styledCellPickLower(pickBelow.rule, pickBelow.its, pickBelow.yours)
+      if (pickBelow !== undefined) return withFiner(slots.styledCellPickLower(pickBelow.rule, pickBelow.its, pickBelow.yours), finerStyled(pickSide, ownSide))
       const [first, second] = [ringCount(cellFirst), ringCount(cellSecond)]
-      if (first !== null && second !== null) return withRival(withApart(opened(cellOf(first, second, stopApart()))))
+      if (first !== null && second !== null) {
+        // The stop-year clause is said on even counts alone, and it already gives the run-outs apart.
+        const stop = first === second ? stopApart() : null
+        return withRival(withFiner(withApart(opened(cellOf(first, second, stop))), stop === null ? finerStyled(cellFirst, cellSecond) : null))
+      }
     }
     if (styledCell && styleOnly && unreadWords !== null) return withRival(opened(unreadWords))
     if (essentialsCell !== null) return essentialsCell
@@ -2943,23 +3004,9 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
       ? slots.workbenchRailEven(rightText, eitherStyled ? ringTrack : null)
       : eitherStyled
         ? slots.probabilityDifferenceAsEntered(rightMid, rightText, leftMid, leftText, ringTrack)
-        : rightPick === 'plan'
-          ? slots.probabilityDifference(rightText, leftText, altInSentence)
-          : // The left side's empty bundle is your plan itself: named so.
-            slots.probabilityDifferenceBetween(rightName, rightText, leftMid, leftText)
-    return withRival(styleAndOther && unreadWords !== null ? slots.probabilityDifferencePointed(basis, unreadWords) : basis)
+        : plainUneven(rightText, leftText)
+    return withRival(withFiner(styleAndOther && unreadWords !== null ? slots.probabilityDifferencePointed(basis, unreadWords) : basis, finerEntered(rightReading, leftReading)))
   })()
-  // U10's second read, C-H4 fork (b): on a pair that differs in its style AND another lever, once both sides' rule
-  // readings land, the cell's second sentence is each side's fact 3 count with its own rule (no winner named): two counts
-  // that print alike can hide a difference in the futures that run out. All retired alone: still working each side's price
-  // stands under its ring, and the rival line takes this place.
-  const readFactsOf = (r: RuleSide | null): SpendingRuleFacts | undefined => (r !== null && !r.loading && ruleRead(r) ? r.src.pair.facts : undefined)
-  const altReadFacts = readFactsOf(altRule)
-  const cmpReadFacts = readFactsOf(cmpRule)
-  const runOutsPair =
-    styleAndOther && retired && altReadFacts !== undefined && cmpReadFacts !== undefined
-      ? slots.probabilityRuleRunOutsPair(leftMid, runOutsPart(altReadFacts), rightMid, runOutsPart(cmpReadFacts))
-      : null
   const difference = differenceLine === null ? null : [differenceLine, ...(runOutsPair !== null ? [runOutsPair] : []), ...(driftPair !== null ? [driftPair] : [])].join(' ')
   // B6 (the U11 cold read's chair, item 8): a what-if that holds no style, beside a side that holds one, has no rule reading
   // to speak, and landed silent while the styled side's landing spoke. It speaks the cell's words once they print: both
@@ -2972,10 +3019,7 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
   const cmpSpoken = cmpRuleSpoken !== undefined ? cmpRuleSpoken : plainSpoken(rightState, cmpRule, rightStyle)
   const ruleSpoken = { ...(altSpoken !== undefined ? { alternative: altSpoken } : {}), ...(cmpSpoken !== undefined ? { compared: cmpSpoken } : {}) }
   const ceiling = slots.xOfTenAtCeiling()
-  const widest =
-    rightPick === 'plan'
-      ? slots.probabilityDifference(ceiling, ceiling, altInSentence)
-      : slots.probabilityDifferenceBetween(rightName, ceiling, alt.kind === 'empty' ? copy.probabilityPlanTitle.toLowerCase() : altInSentence, ceiling)
+  const widest = plainUneven(ceiling, ceiling)
   // The pair's drift sentence is held at its widest from the first frame of the pair (the bundles decide it): both shares
   // at the longest words `shareOfPlan` can print ("just under 100%"; "just over 100%" and three digits are no longer), the
   // longer rule name twice (the review's M1), and both sides' run-out counts at the widest part words a share under half
@@ -2990,24 +3034,32 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
   // The pair as entered prints each side's odds in words, which end on "odds" while anyone still works.
   const widestEntered = retired ? ceiling : slots.withOddsAtCeiling()
   const enteredReserve = slots.probabilityDifferenceAsEntered(rightMid, widestEntered, leftMid, widestEntered, ringTrack)
+  // The finer count after them at its widest: each side at one of the two ends (100 and 0, its longest words). Only where
+  // there is a comparison to make: with no change yet the sentence can never print, and its room would push every page down.
+  const comparing = !(alt.kind === 'empty' && rightPick === 'plan')
+  const nineEntered = retired ? nine : slots.withOdds(nine)
+  const widestPlain = [plainUneven(widestEntered, nineEntered), plainUneven(nineEntered, widestEntered)].map((line) => withFiner(line, slots.probabilityDifferencePer100(ringTrack, rightMid, 100, leftMid, 0)))
   // The styled cell, from the first frame of the pair (the two bundles decide its form): the two counts either way round,
   // alike, and lower on Recommended, then, where the pair differs in another lever too, each side's run-outs (C-H4) at their
-  // widest share words; and the pair as entered, where a side's style may turn out not worked out.
+  // widest share words, or, on one style where no run-outs are said, the finer count at its widest; and the pair as entered,
+  // where a side's style may turn out not worked out.
   const widestPart = slots.probabilityRuleRunOutsPart('more', undefined)
   const styledForms = (): readonly string[] => {
     const held = [leftSide, rightSide].flatMap((s) => (s.style === undefined ? [] : [unreadSaid(s, s.style)]))
     const runOuts = retired && styleAndOther && leftStyle !== undefined && rightStyle !== undefined ? ` ${slots.probabilityRuleRunOutsPair(leftMid, widestPart, rightMid, widestPart)}` : ''
+    const finer = !comparing || !sharedStyle || runOuts !== '' ? null : slots.probabilityDifferencePer100('full', cellFirst.mid, 100, cellSecond.mid, 0)
     return [
-      ...[cellOf(ceiling, nine), cellOf(nine, ceiling), cellOf(ceiling, ceiling, stopPair === null ? null : { year: stopPair.year, n: 99, more: false })].map((line) => `${opened(line)}${runOuts}`),
+      ...[cellOf(ceiling, nine), cellOf(nine, ceiling), cellOf(ceiling, ceiling)].map((line) => `${withFiner(opened(line), finer)}${runOuts}`),
+      ...(stopPair === null ? [] : [opened(cellOf(ceiling, ceiling, { year: stopPair.year, n: 99, more: false }))]),
       ...(oneStyled ? [`${opened(cellOf(ceiling, ceiling))} ${longest([leftSide, rightSide].flatMap((s) => apartOf(s) ?? []))}`] : []),
-      ...(planStyle !== undefined && (pick === 'recommended' || rightPick === 'recommended') ? [slots.styledCellPickLower(styleName(planStyle), nine, ceiling)] : []),
+      ...(planStyle !== undefined && (pick === 'recommended' || rightPick === 'recommended') ? [withFiner(slots.styledCellPickLower(styleName(planStyle), nine, ceiling), finer)] : []),
       ...(styleOnly ? held.map(opened) : styleAndOther ? held.map((words) => slots.probabilityDifferencePointed(enteredReserve, words)) : [enteredReserve]),
     ].map(withRival)
   }
   // Every other pair: no style on either side, or your plan's answer the essentials' own date, where a style-only pair has its
   // own line, any other pair with a style its counts' basis, and a pair the essentials-only pass cannot part its reason. The
   // bundles decide each before their runs land, so the reserve is as wide from the first frame and the landing moves nothing.
-  const plainForms = (): readonly string[] => [widest, ...(!eitherStyled ? [] : [essentialsCell ?? enteredReserve]), ...(floorNote ? [copy.workbenchRailFloorUnread] : [])]
+  const plainForms = (): readonly string[] => [widest, ...(!eitherStyled ? (comparing ? widestPlain : []) : [essentialsCell ?? enteredReserve]), ...(floorNote ? [copy.workbenchRailFloorUnread] : [])]
   const differenceReserve = `${longest(styledCell ? styledForms() : plainForms())}${driftPairReserve}`
   // The health line: its cell exists from the first frame of a subsidy-rules what-if (its bundle is known before its runs
   // land), so the landing moves nothing below it.

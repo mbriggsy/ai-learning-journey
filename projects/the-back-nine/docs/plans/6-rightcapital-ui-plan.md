@@ -933,8 +933,8 @@ panel's bottom edge. *(the pilot's call, 2026-11-24, b9-3 (Briggsy pre-approved 
   what-if slot's reading does not carry them, this unit extends `WhatIfReading` (UI side) to carry the run's
   `terminalValuesReal` median.
 - **Key-metric column**: the spend clause where `spendClauseFor` yields one (the spend solve's home, critique 11);
-  the difference line between the halves from `composeReadings` (it speaks the two counts and nothing else); the state
-  clause.
+  the difference line between the halves (it speaks the two counts, then, since 2026-12-19, how many of every 100
+  futures each side lasts in: `probabilityDifferencePer100`); the state clause.
 
 **The working route** (`answer.kind === 'date'`; critique 1 in full).
 - **Intro line**: the two-dates sentence (`composeDateSplit` in `dateSplit.ts`, `heroLead` and `floorLineText` in

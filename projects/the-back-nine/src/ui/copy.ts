@@ -5844,6 +5844,8 @@ const ruleNothingYears = (years: readonly number[]): string => {
   return years.length <= 3 ? `in ${andList(years.map(String))}` : runs.length === 1 ? `from ${runs[0]![0]} to ${runs[0]![1]}` : `in ${eachYearWords(years)}`
 }
 const capped = (s: string): string => `${s.charAt(0).toUpperCase()}${s.slice(1)}`
+/** A share of futures that last, in every 100 (`lastingPer100`): its two ends are bounds, never 100 or 0. */
+const lastsIn = (per100: number): string => (per100 >= 100 ? 'more than 99' : per100 <= 0 ? 'fewer than 1' : `about ${per100}`)
 /** The years a plan has nothing for ({@link RulePlanNothing}), its sentence with its leading space; '' for none. */
 const rulePlanNothingWords = (p: RulePlanNothing | null): string => (p === null ? '' : ` ${capped(ruleNothingYears(p.years))} ${p.self} has nothing for living.`)
 /** The lowest later figure as the close prints it: "$0" for a year that left nothing, so it stands as a figure beside the
@@ -9252,7 +9254,8 @@ export const slots = {
   // --- The lever rail (Act 5, U15). The pilot's drafts, shipped flagged. Each count rides whole from its one producer
   // (`verdictReadingText`, `dateOddsText`); a run's name rides whole ("Your plan", "This what-if"). ---
   /** Equal counts: the even line (R20). `spends` (U10's walk, D-W4): either side holds a spending style, so the line says how
-   *  the counts' runs spend (on the phone it follows a rule's facts, the rings far above); null says nothing of it. */
+   *  the counts' runs spend (on the phone it follows a rule's facts, the rings far above); null says nothing of it.
+   *  {@link probabilityDifferencePer100} can follow it. */
   workbenchRailEven: (reading: string, spends: SpendTrack | null = null): string => `Both read ${reading}${spends === null ? '' : ` ${spendingOn(spends)}`}.`,
   /** The stop-year lever's sentence (KTD15): two earners stop together, or the first of them where one works on. */
   workbenchRailStopBoth: (year: number): string => `In this what-if, both of you stop work in ${year}.`,
@@ -9400,12 +9403,22 @@ export const slots = {
   /** The essentials row under a ring. `styled`: a spending style's row stands above it, and the engine reads the essentials
    *  with no style too, so the row says so as {@link probabilitySurvivorRow} does: the ring over both reads the style. */
   probabilityEssentialsRow: (count: string, styled = false): string => (styled ? `Essentials only, without it: ${count}` : `Essentials only: ${count}`),
-  /** The difference line: the two printed counts and nothing else. */
+  /** The difference line: the two printed counts. {@link probabilityDifferencePer100} can follow it. */
   probabilityDifference: (plan: string, alternative: string, alternativeName: string): string =>
     `Your plan reads ${plan}; ${alternativeName} reads ${alternative}.`,
-  /** The difference line when the right side is not your plan: each side named, the two printed counts and nothing else. */
+  /** The difference line when the right side is not your plan: each side named, and the two printed counts. */
   probabilityDifferenceBetween: (comparedName: string, compared: string, alternativeName: string, alternative: string): string =>
     `${comparedName} reads ${compared}; ${alternativeName} reads ${alternative}.`,
+  /** THE FINER COUNT (his go, 2026-12-19), the sentence after the two counts: how many of every 100 futures each side's
+   *  savings last in. "9 of 10" covers a wide range, so two plans a few futures apart read alike. `compared` and
+   *  `alternative` are `lastingPer100`'s shares, in the order the sentence before names the sides; two that print alike are
+   *  said once. `on`: what both counts were read on, said only where it is the essentials pass (a style both sides hold is
+   *  named by the sentence before). Two figures, no verdict (R16). */
+  probabilityDifferencePer100: (on: SpendTrack, comparedName: string, compared: number, alternativeName: string, alternative: number): string => {
+    const opens = on === 'full' ? 'Out of 100 futures' : `${capped(spendingOn(on))}, out of 100 futures`
+    const [a, b] = [lastsIn(compared), lastsIn(alternative)]
+    return a === b ? `${opens}, both last in ${a}.` : `${opens}, ${comparedName} lasts in ${a}, and ${alternativeName} in ${b}.`
+  },
   /** The two counts as entered, their basis first (measured ruling 6, b9-100, U10's C-H3), where a side holds a spending
    *  style and the rings can't be compared with it: while anyone still works, and, all retired, where a side's style was not
    *  worked out ({@link styledCell} gives the two counts otherwise). Each side named in the sentence (`comparedName` and

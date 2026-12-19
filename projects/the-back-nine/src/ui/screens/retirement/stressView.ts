@@ -159,7 +159,7 @@ function barOf(reading: WhatIfReading, startCalendarYear: number): { readonly co
 /**
  * The odds a reading's count is rounded from, on the engine's own 1% grid (`SURVIVAL_GRID`): the working route's quantized
  * lower bound, the figure its count reads; a spine run's survival fraction through the headline's own quantizer. NEVER
- * PRINTED: the count is the product's one count. It only orders the bars that print the same count. Null where the
+ * PRINTED: this page's bars give the count alone. It only orders the bars that print the same count. Null where the
  * reading carries none (`WhatIfReading`'s header): no order is given then, never a guessed one.
  *
  * WHY THE GRID AND "ROUGHLY" (measured 2026-12-10 through the app's own calls: eight retired seeds at eight plan seeds

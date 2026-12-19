@@ -1655,6 +1655,9 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     trayOneTimeApplyMoves: slots.trayOneTimeApplyMoves([{ name: 'Selling the house', year: 2034 }]),
     trayOneTimeApplyDeletes: slots.trayOneTimeApplyDeletes(['Selling the house']),
     probabilityDifferenceBetween: slots.probabilityDifferenceBetween('Move to Florida', '7 of 10', 'new what-if', '8 of 10'),
+    probabilityDifferencePer100: (['full', 'floor'] as const)
+      .flatMap((on) => ([[96, 93], [100, 0], [0, 100], [96, 96], [100, 100], [0, 0]] as const).map(([a, b]) => slots.probabilityDifferencePer100(on, 'your plan', a, 'new what-if', b)))
+      .join(' '),
     subsidyRegimeCostDelta: slots.subsidyRegimeCostDelta('320,000', '330,000'),
     subsidyRegimeCostDeltaCurrentLaw: slots.subsidyRegimeCostDeltaCurrentLaw('380,000', '345,000'),
     subsidyRegimeCostDeltaBigger: slots.subsidyRegimeCostDeltaBigger('345,000', '380,000'),

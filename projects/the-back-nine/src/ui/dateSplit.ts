@@ -74,8 +74,9 @@ const sameOffsets = (a: readonly number[], b: readonly number[]): boolean =>
  *  (curveMarks.ts) and the tradeoff point reads `offsetYears` + `quantizedLowerBound`
  *  (dateTradeoff.ts); the no-date how-close rung is a maximum over `quantizedLowerBound`.
  *  `clears` is compared as the ENGINE's authority bit (the "UI re-derives nothing" law),
- *  never re-derived from the bound here. `survivalFraction` is rendered by no surface —
- *  excluded on exactly the render-field doctrine the grade comparison below follows. */
+ *  never re-derived from the bound here. `survivalFraction` is rendered by nothing the date
+ *  composition draws — excluded on exactly the render-field doctrine the grade comparison below
+ *  follows. (Probability's finer count prints it, off its ring's own track, never off this pick.) */
 const sameCurve = (a: readonly DateOffsetReading[], b: readonly DateOffsetReading[]): boolean =>
   a.length === b.length &&
   a.every((r, i) => {

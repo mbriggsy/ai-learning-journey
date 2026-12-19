@@ -7,6 +7,8 @@
  * none included: a sample's zero is a bound, never "no future", the false certainty the 10-of-10 clamp refuses; never
  * "0 in 100"), more than 99 in 100 (rounds to 100 while some future holds), every future. Never a percent, never the
  * X-of-10 slots (a 3% share would round to a false "0 of 10").
+ *
+ * The futures that LAST are the same share turned round ({@link lastingPer100}), never a second rounding.
  */
 import { copy, slots } from './copy'
 
@@ -41,4 +43,13 @@ export function runOutShare(count: number, paths: number): RunOutShare {
   // A count of none is a bound on the sample (fewer than 1 in 100 of the futures the plan ran), never "no future".
   const kind: RunOutShareKind = count === paths ? 'every' : n < 1 ? 'fewer' : n > 99 ? 'more' : 'about'
   return { kind, ...(kind === 'about' ? { n } : {}), ...SHARE_WORDS[kind](n) }
+}
+
+/** How many of every 100 futures LAST: 100 less the run-outs' printed share, so the two always add to 100. The ends are
+ *  bounds: 100 is "more than 99" (none run out, or under 1 in 100), 0 is "fewer than 1" (over 99 run out, or all).
+ *  Takes the futures that RUN OUT: {@link runOutShare} of the ones that last would call a sample with no run-outs "every
+ *  future". */
+export function lastingPer100(runOuts: number, futures: number): number {
+  const out = runOutShare(runOuts, futures)
+  return out.n !== undefined ? 100 - out.n : out.kind === 'fewer' ? 100 : 0
 }

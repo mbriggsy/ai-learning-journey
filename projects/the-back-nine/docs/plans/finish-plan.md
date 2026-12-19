@@ -69,7 +69,7 @@ The sit-down adds to it. Its order, sizes and sources: [health-cost-growth-build
 - ✅ His sit-down, note 1: Social Security asks the age you'll start, not the year (done 2026-12-19)
 - ✅ His sit-down, notes 2 to 6: an account lists its funds, stocks and cash, takes a name, and says what the plan does with dividends (done 2026-12-19)
 - ✅ His sit-down, note 6's what-if: one single stock falls by half or to zero (done 2026-12-19; the Act 5 plan's U21)
-- The what-if comparison on Probability says the finer count beside "X of 10" (his go, 2026-12-19: "Let's fucking add it bro"). A couple whose savings last in 96 in 100 futures, and 93 in a what-if, read "Both read 9 of 10." and nothing more. The big number stays "X of 10". The finer count comes from the same figure as the ring above it, on both sides
+- ✅ The what-if comparison on Probability says the finer count beside "X of 10" (done 2026-12-19; his go, the same day: "Let's fucking add it bro"). A couple whose savings last in 96 in 100 futures, and 93 in a what-if, read "Both read 9 of 10." and nothing more. The big number stays "X of 10". The finer count comes from the same run as the ring above it, on both sides
 
 ## After version 1
 

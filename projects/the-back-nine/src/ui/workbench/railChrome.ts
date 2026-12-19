@@ -9,9 +9,10 @@
  *    to (U14's builder): a lever is offered only where KTD15 calls the choice still open, and only where the run would
  *    read it (no stop year once everyone has retired, no deposits on a retired owner's account, no claim age already
  *    in effect, no Roth plan with nothing pre-tax, no subsidy regime with nothing priced).
- *  - THE DIFFERENCE SPEAKS THE TWO COUNTS AND NOTHING ELSE (R20): each run's reading under its own run's name, and,
- *    where the counts are equal, the even line. Never "helps", "costs", "better" or "worse": no sentence here says a
- *    lever helps or costs, because nothing here measured that for the household.
+ *  - THE DIFFERENCE SPEAKS THE TWO COUNTS (R20): each run's reading under its own run's name, and, where the counts are
+ *    equal, the even line; then, on Probability, how many of every 100 futures each side lasts in (his go, 2026-12-19).
+ *    Never "helps", "costs", "better" or "worse": no sentence here says a lever helps or costs, because nothing here
+ *    measured that for the household.
  *  - EVERY PAIRED FIGURE IS ONE FIELD OF ITS RUN'S ROW (R5), on the table's one grain (`tableDollars`), with one
  *    exception named here: the year's end total is the engine's own year-end total (`ledgerRowEndTotal`, the four
  *    buckets plus each inherited IRA, the Act 5 plan's KTD22), never a sum written in this file.

@@ -32,7 +32,7 @@ export { fromWire, dateSearchFromWire, twoArmFromWire, solveFromWire } from '@en
  *  its ledger rows (workbench plan U2–U3; `simulate`'s options of the same names). */
 export interface RunOptions {
   readonly bandFan?: boolean
-  readonly survivorConditioned?: boolean
+  readonly survivorConditioned?: boolean | 'both-tracks'
   readonly healthReadout?: boolean
   readonly namedFuture?: NamedFuture
   readonly ledgerRows?: boolean

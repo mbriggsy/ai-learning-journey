@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import type { DateSurvivor } from '@shared/model'
 import { runEngine } from '@engine/engineProtocol'
 import { fromWire } from '@engine/engineWire'
 import { buildCandidateParams, DATE_OFFSET_WINDOW_TOP } from '@engine/dateSearch'
@@ -395,16 +396,50 @@ describe('Probability, the working route (hand-built curves on `dip`)', () => {
     expect(ring.kind === 'face' && ring.face.caption).toBe(slots.snapshotRingStopIn(DIP.startCalendarYear + 5))
   })
 
-  it('no bar on either half, and the survivor stopgap line on both', () => {
+  it('no bar on either half; an answer with no survivor reading adds no row', () => {
     expect(v.bars).toBeUndefined()
     expect(v.halves.compared.barMedian).toBeUndefined()
-    expect(v.halves.compared.stopgap).toBe(copy.probabilitySurvivorStopgap)
-    expect(v.halves.alternative.stopgap).toBe(copy.probabilitySurvivorStopgap)
     expect(v.halves.compared.rows).toEqual([])
   })
 
+  // Step 6. The share that lasts among the futures that leave one of them on their own, at the ring's own stop year.
+  const at = (offsetYears: number, quantizedLowerBound: number) => ({ offsetYears, survivalFraction: quantizedLowerBound + 0.01, quantizedLowerBound, clears: false })
+  const left = (offsetYears: number, full: number, essentials: number): DateSurvivor => ({
+    offsetYears,
+    futures: 15_500,
+    lifestyle: at(offsetYears, full),
+    floor: at(offsetYears, essentials),
+    incomeStepDownMonthlyReal: 1_500,
+    incomeBeforeStepMonthlyReal: 4_000,
+    incomeAfterStepMonthlyReal: 2_500,
+    spendingBasis: { survivorMonthlyReal: 4_875, coupleMonthlyReal: 6_500, steady: true },
+  })
+  const withLeft = (a: ModelAnswer, survivorByOffset: readonly DateSurvivor[]): ModelAnswer => ({ ...a, outcome: { ...(a as unknown as { outcome: object }).outcome, survivorByOffset } }) as unknown as ModelAnswer
+  const pageFor = (d: ScenarioDraft, a: ModelAnswer) => reads(probabilityView(input(snap(d, a))))
+
+  it('the survivor is read at the ring’s stop year, on both halves, in words true of a household still working', () => {
+    const page = pageFor(DIP, withLeft(answer, [left(4, 0.31, 0.41), left(5, 0.72, 0.9), left(6, 0.51, 0.61)]))
+    for (const half of [page.halves.compared, page.halves.alternative]) {
+      expect(half.rows.map((r) => [r.kind, r.text])).toEqual([['survivor', 'As the survivor: 7 of 10']])
+    }
+    // Said once under both halves. The couple's figure is what they will spend retired, never "today"; the income lost can
+    // be pay.
+    expect(page.sharedNotes).toEqual([
+      'This assumes about $4,880 a month of spending on your own (the two of you: $6,500).',
+      'If one of you is on your own later, monthly income steps down from about $4,000 to about $2,500. Taxes also move to a single filer’s brackets.',
+    ])
+  })
+
+  it('where only the essentials have a date, the survivor is read on the essentials, says so, and quotes no full-budget figure', () => {
+    const noDate = { ...LIFESTYLE, kind: 'no-date-in-window' } as unknown as DateTrackOutcome
+    const mixed = withLeft(dateAnswer(DIP, LIFESTYLE, noDate, { offsetYears: 5, track: 'floor' }), [left(5, 0.33, 0.9)])
+    const page = pageFor(DIP, mixed)
+    expect(page.halves.compared.rows).toMatchObject([{ kind: 'survivor', text: 'As the survivor: 9 of 10' }])
+    expect(page.sharedNotes).toEqual([copy.probabilitySurvivorEssentials])
+  })
+
   it('every working-route stopgap says the build is missing, never a life event the household waits on (the U11 cold read, D22)', () => {
-    const stopgaps = [copy.probabilitySurvivorStopgap, copy.confidenceRunOutStopgap, copy.confidenceRunOutStopgapYear, copy.taxStratWorkingRoute, copy.healthWorkingStopgap]
+    const stopgaps = [copy.taxStratWorkingRoute, copy.healthWorkingStopgap]
     for (const s of stopgaps) {
       expect(s, s).not.toMatch(/stopped working|you stop working|once everyone|once your plan is read|once B9 reads/)
       expect(s, s).toMatch(/isn’t built yet|doesn’t yet work out/)
@@ -3811,7 +3846,7 @@ describe('Gap 9’s U7: the spending rule’s date on Probability (the date rout
     expect(reads(probabilityView(input(snap(DIP, ruledAnswer(DIP, HERO, undefined))))).captionPinned).toBe(false)
   })
 
-  it('the Medicare notes move (the date-seat council’s item 2): a styled plan carrying them prints them under the halves in the order they had, and where the date is read with the style the last of them stays in the column, its footnote; the state clause stays; with no style, or no Medicare notes, or on Odds by stop year, nothing moves', () => {
+  it('still working, the Medicare notes stay in the key-metric column in their order, with a style, with one not worked out, and beside a what-if that holds one', () => {
     const nc = DEV_SEEDS.datenc
     const ncStyled = DEV_SEEDS.datencguardrails
     const styled = dateView(ncStyled, HERO, ruleRead(confirmed(DIP_CURVE, 5)))
@@ -3822,22 +3857,13 @@ describe('Gap 9’s U7: the spending rule’s date on Probability (the date rout
     expect(plain.movedNotes).toBeUndefined()
     expect(plain.metrics.lines).toContain(priced.affirmation)
     expect(plain.footnotes[0]).toBe(priced.residual)
-    const medicare = [priced.affirmation, ...plain.footnotes]
     expect(plain.footnotes.length, '[test setup] the residual and its appendix').toBe(2)
-    expect(styled.movedNotes).toEqual(medicare.slice(0, -1))
-    // The appendix kept in the column stands away from the paragraph it qualifies, so it opens on its subject (the U11
-    // cold read, W26): never "here", which pointed at nothing in that column.
-    expect(styled.footnotes).toEqual([inp.notes.medicareExtrasTypicalApart])
-    expect(styled.footnotes[0]).toBe(medicare.at(-1)!.replace('Extra coverage here is', 'Medicare’s extra coverage is'))
-    expect(styled.footnotes[0]).not.toContain('here')
-    // The column's lines are the state clause alone, where the answer carries one standalone.
-    expect(styled.metrics.lines).toEqual(plain.metrics.lines.slice(1).filter((l) => l !== priced.affirmation))
-    // The style not worked out: the date stays as entered, and every note moves, as under a plan with no style beside a
-    // what-if that holds one.
+    expect([styled.movedNotes, styled.footnotes]).toEqual([undefined, plain.footnotes])
+    expect(styled.metrics.lines).toContain(priced.affirmation)
     const unread = dateView(ncStyled, HERO, { kind: 'unread', style: 'guardrails', reason: 'x' })
-    expect([unread.movedNotes, unread.footnotes]).toEqual([medicare, []])
+    expect([unread.movedNotes, unread.footnotes]).toEqual([undefined, plain.footnotes])
     const tried = reads(probabilityView(input(snap(nc, ruledAnswer(nc, HERO, undefined)), { whatIf: { pick: 'new', bundle: [styleLever('guardrails')], view: null } })))
-    expect([tried.movedNotes, tried.footnotes]).toEqual([medicare, []])
+    expect([tried.movedNotes, tried.footnotes]).toEqual([undefined, plain.footnotes])
     // Odds by stop year keeps its footnote row as today.
     const odds = dateView(ncStyled, HERO, ruleRead(confirmed(DIP_CURVE, 5)), { chart: 'odds' })
     expect(odds.movedNotes).toBeUndefined()

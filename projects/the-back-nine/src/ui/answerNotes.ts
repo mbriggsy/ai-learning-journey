@@ -92,8 +92,6 @@ export interface AnswerNotes {
   readonly stateNote: string | null
   /** The ask-for-Medicare-extras on-typical appendix (F5), or undefined (entered or affirmed households, unpriced runs). */
   readonly medicareExtrasTypicalNote: string | undefined
-  /** The same note where it stands away from the Medicare paragraph it qualifies: opened on its subject (W26). */
-  readonly medicareExtrasTypicalApart: string | undefined
   /** The staleness note (the session's), and the moved left over's clause where a rules line hosts it. */
   readonly stalenessNote: boolean
   readonly stalenessClause: string | undefined
@@ -138,7 +136,6 @@ export function composeAnswerNotes(snapshot: MemoryModelSnapshot, session: Answe
   // households and non-priced runs.
   const extrasView = answeredDraft === null ? null : medicareExtrasDisclosureView(answeredDraft)
   const medicareExtrasTypicalNote = extrasView === null ? undefined : composeMedicareExtrasTypicalNote(extrasView)
-  const medicareExtrasTypicalApart = extrasView === null ? undefined : composeMedicareExtrasTypicalNote(extrasView, true)
   // The state-tax unit (S5) — "which PRICED state did THIS run price?", read route-aware off the
   // route's OWN built-params overlay decision (never draft.retirementState — insight 081; never a
   // bare isDateRoute disjunct — insight 080). undefined for not-priced / 'elsewhere' / unbuilt /
@@ -202,7 +199,6 @@ export function composeAnswerNotes(snapshot: MemoryModelSnapshot, session: Answe
       : null,
     stateNote: answeredDraft === null ? null : composeVerdictStateNote(statePricedNote, medicarePricedNote),
     medicareExtrasTypicalNote,
-    medicareExtrasTypicalApart,
     stalenessNote,
     stalenessClause:
       stalenessNote && leftOverClauseHost && leftOverMoved !== null ? workingYearLeftOverMovedClause(leftOverMoved) : undefined,

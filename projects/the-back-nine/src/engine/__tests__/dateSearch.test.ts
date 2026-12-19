@@ -647,6 +647,17 @@ describe('runDateSearch — the D2 crowned band fan', () => {
     if (standalone.indeterminate || standalone.infeasible) return
     expect(out.band!.fan).toEqual(standalone.distribution.bandFan)
 
+    // Step 6: that same run's run-out years, and the survivor's reading at every tested year, each off its own candidate.
+    expect(out.atDate).toMatchObject({ offsetYears: out.band!.offsetYears, track: out.band!.track })
+    expect(out.atDate!.depletionYears).toEqual(standalone.distribution.depletionYears)
+    for (const s of out.survivorByOffset ?? []) {
+      const alone = simulate(buildCandidateParams(input, s.offsetYears, DATE_SEARCH_PATHS.provisional), seed, { survivorConditioned: true })
+      if (alone.indeterminate || alone.infeasible) throw new Error('[test]')
+      const sc = alone.distribution.survivorConditioned!
+      expect([s.futures, s.lifestyle.survivalFraction]).toEqual([sc.survivorPhasePaths, sc.survivalFraction])
+      expect(s.lifestyle, 'the year’s own one-sided bound').toEqual(offsetReading({ offsetYears: s.offsetYears, survivalFraction: sc.survivalFraction }, sc.survivorPhasePaths))
+    }
+
     // It SURVIVES a real structured clone — the worker postMessage semantics, DND/009-clean (no
     // Infinity/NaN/Map/function/class anywhere on the outcome, band included), not just a passthrough.
     expect(structuredClone(out)).toEqual(out)

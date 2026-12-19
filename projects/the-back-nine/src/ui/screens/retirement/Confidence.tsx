@@ -15,7 +15,7 @@
  */
 import { lazy, Suspense, useCallback, useState } from 'react'
 import type { PlotBox } from '@viz/charts/fanOptions'
-import { ChartTitle } from '../../kit'
+import { ChartTitle, useCompact } from '../../kit'
 import { copy } from '../../copy'
 import type { ConfidenceView } from './confidenceView'
 import { ChartBoundary } from '../ChartBoundary'
@@ -27,6 +27,9 @@ const RunOutChart = lazy(() => import('@viz/charts/RunOutChart').then((m) => ({ 
 /** The fan's height in CSS px, and the run-out chart's (the one frame at his window, measured on `retired`). */
 export const CONFIDENCE_FAN_HEIGHT = 270
 export const CONFIDENCE_RUN_OUT_HEIGHT = 110
+/** The same two at his window while someone works: the headline above and the note under the fan take the rest of the
+ *  frame (measured on the working seeds, `dateguardrails` the tallest). */
+export const CONFIDENCE_WORKING_COMPACT = { fan: 214, runOut: 86 } as const
 
 const TITLE = [{ id: 'fan', label: copy.confidenceChartTitle }] as const
 
@@ -50,6 +53,10 @@ function Notes({ view, onReconfirm }: { readonly view: ConfidenceView; readonly 
 }
 
 export function ConfidencePanel({ view, onReconfirm }: { readonly view: ConfidenceView; readonly onReconfirm?: (() => void) | undefined }) {
+  const compact = useCompact()
+  const tight = compact && view.kind === 'chart' && view.route === 'date'
+  const fanHeight = tight ? CONFIDENCE_WORKING_COMPACT.fan : CONFIDENCE_FAN_HEIGHT
+  const runOutHeight = tight ? CONFIDENCE_WORKING_COMPACT.runOut : CONFIDENCE_RUN_OUT_HEIGHT
   const [box, setBox] = useState<PlotBox | null>(null)
   const onPlotBox = useCallback((next: PlotBox) => setBox((prev) => (prev !== null && prev.left === next.left && prev.right === next.right ? prev : next)), [])
   return (
@@ -65,8 +72,8 @@ export function ConfidencePanel({ view, onReconfirm }: { readonly view: Confiden
             <>
               <div role="group" aria-label={view.title} className="min-w-0" data-fan="">
                 <ChartBoundary fallback={<p className="py-8 text-body text-stone-600">{copy.chartLoadFailed}</p>}>
-                  <Suspense fallback={<div aria-hidden="true" className="h-67.5" />}>
-                    <FanChart fan={view.fan} moments={view.moments} labels={view.labels} height={CONFIDENCE_FAN_HEIGHT} onPlotBox={onPlotBox} />
+                  <Suspense fallback={<div aria-hidden="true" style={{ height: fanHeight }} />}>
+                    <FanChart key={fanHeight} fan={view.fan} moments={view.moments} labels={view.labels} height={fanHeight} onPlotBox={onPlotBox} />
                   </Suspense>
                 </ChartBoundary>
               </div>
@@ -78,12 +85,12 @@ export function ConfidencePanel({ view, onReconfirm }: { readonly view: Confiden
                   <div className="min-w-0" data-runout="">
                     <ChartBoundary fallback={<p className="text-body text-stone-600">{copy.chartLoadFailed}</p>}>
                       {box !== null ? (
-                        <Suspense fallback={<div aria-hidden="true" className="h-27.5" />}>
-                          <RunOutChart points={view.runOut.points} labels={view.runOut.labels} height={CONFIDENCE_RUN_OUT_HEIGHT} box={box} />
+                        <Suspense fallback={<div aria-hidden="true" style={{ height: runOutHeight }} />}>
+                          <RunOutChart key={runOutHeight} points={view.runOut.points} labels={view.runOut.labels} height={runOutHeight} box={box} />
                         </Suspense>
                       ) : (
                         // The seat held until the fan reports where its years sit, so nothing below moves when it lands.
-                        <div aria-hidden="true" className="h-27.5" />
+                        <div aria-hidden="true" style={{ height: runOutHeight }} />
                       )}
                     </ChartBoundary>
                   </div>
@@ -92,11 +99,6 @@ export function ConfidencePanel({ view, onReconfirm }: { readonly view: Confiden
               {view.trackNote !== undefined ? (
                 <p className="text-label text-stone-600" data-fan-track="">
                   {view.trackNote}
-                </p>
-              ) : null}
-              {view.stopgap !== undefined ? (
-                <p className="text-label text-stone-600" data-runout-stopgap="">
-                  {view.stopgap}
                 </p>
               ) : null}
             </>

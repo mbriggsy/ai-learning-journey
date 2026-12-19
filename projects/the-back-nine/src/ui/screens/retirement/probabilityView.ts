@@ -31,7 +31,7 @@
  *   key-metric column carries the statement's spend clause, the difference line and the state clause.
  * - working (`answer.kind === 'date'`): the intro is the two-dates sentence (the graded date first, under the provisional
  *   tag while provisional); each ring reads the odds at the stop year its half runs at and names it ("if you stop in
- *   2031"); no balance bar and no survivor row on either half (the survivor stopgap line stands in their place, until
+ *   2031"); no balance bar on either half, and the survivor row read at the ring's own stop year (the finish plan's step 6; until
  *   section 6's "the working household's readings at its date" lands); the key-metric column carries the date's odds
  *   and the difference line. Where the answer is read with the plan's spending style the lead and the price under it say
  *   the date, its odds and its cost, so the column opens on the style's one caption instead ({@link RuleDateView}), under
@@ -49,6 +49,7 @@
  * READ-ONLY: the panel itself carries no write action (Apply is the tray's, `trayView.ts`, which hides it on a read-only
  * tab), so a read-only view and a writable one compose alike.
  */
+import type { DateSurvivor } from '@shared/model'
 import type { MemoryModelSnapshot, ScenarioDraft } from '@store/memoryModel'
 import { rawDisplayed } from '@store/memoryModel'
 import type { SavedRecommendationStatus } from '@store/savedRecommendation'
@@ -271,8 +272,6 @@ export interface HalfView {
   /** One line under the ring: "No changes yet", the what-if's waiting, refusal or error words. */
   readonly status?: string
   readonly rows: readonly ReadingRow[]
-  /** The working route's survivor stopgap, in place of the survivor row. */
-  readonly stopgap?: string
   /** The median balance at the second death, in today's dollars (the retired route; absent while unread). */
   readonly barMedian?: number
 }
@@ -449,9 +448,8 @@ export type ProbabilityView =
       /** The Medicare-priced affirmation, then the residual and its extras appendix, moved out of the key-metric column to
        *  the shared-notes row under the halves, in that order, after any shared notes (the date-seat council: on a styled
        *  date plan whose answer carries them, in the rings view; since U10's fix round 2, on the retired route wherever a
-       *  side shown holds a style; keyed to the answered draft's own facts and the bundles, never to measured room). Where
-       *  the date is read with the style the last of them stays in the column as its footnote, since the price line under the
-       *  lead leaves the halves' column one note's height short. Absent everywhere else: the column (or the odds view's
+       *  side shown holds a style; keyed to the answered draft's own facts and the bundles, never to measured room). Absent
+       *  still working, where the survivor's lines take that room, and everywhere else: the column (or the odds view's
        *  footnote row) keeps them all. */
       readonly movedNotes?: readonly string[]
       /** Where the R13 caveat sits: closing the key-metric column on a styled plan or side (the ruled seat, Confidence's
@@ -2154,12 +2152,7 @@ function headlineRows(
     // The old survivor card's context, in its order (`SurvivorReadout.tsx`, deleted at RC4): what the survivor spends,
     // then what the survivor's income does, where it steps down by a figure that prints.
     const stepDown = stepDownLine(s)
-    rows.push({
-      kind: 'survivor',
-      text: slots.probabilitySurvivorRow(verdictReadingText(s.outcomeState, s.xOfTen.value), survivorMeta?.rule),
-      ...(survivorMeta !== undefined ? { textReserve: survivorMeta.reserve } : {}),
-      notes: [...(basis === null ? [] : [basis]), ...(stepDown === null ? [] : [stepDown])],
-    })
+    rows.push(survivorRow(verdictReadingText(s.outcomeState, s.xOfTen.value), survivorMeta, [basis, stepDown]))
   }
   const relief = floorRelief(headline, extras.floorReading, planClockYears)
   if (relief !== null) {
@@ -2171,6 +2164,28 @@ function headlineRows(
     })
   }
   return rows
+}
+
+/** The survivor row: its count, then the lines that say what the survivor spends and how their income steps down. */
+function survivorRow(count: string, meta: NonNullable<ReadingRow['rule']>['survivor'] | undefined, notes: readonly (string | null)[]): ReadingRow {
+  return {
+    kind: 'survivor',
+    text: slots.probabilitySurvivorRow(count, meta?.rule),
+    ...(meta !== undefined ? { textReserve: meta.reserve } : {}),
+    notes: notes.filter((n): n is string => n !== null),
+  }
+}
+
+/** Still working (the finish plan's step 6): a half's first rows, then how the one left on their own fares at the stop year
+ *  the half's ring reads, in the ring's own statistic and on the spending the ring reads. No row where the run holds no
+ *  such future. The spending line gives the full budget's figures, so an essentials' date says what it is on instead. */
+function dateRows(ring: WhatIfReading | null, survivor: DateSurvivor | undefined, lead: readonly ReadingRow[], survivorLine: { readonly without: { readonly rule: string } | 'either' | null }): ReadingRow[] {
+  if (ring?.kind !== 'offset' || survivor === undefined || survivor.offsetYears !== ring.reading.offsetYears) return [...lead]
+  const reading = ring.track === 'floor' ? survivor.floor : survivor.lifestyle
+  const count = reading === undefined ? null : countWords({ kind: 'offset', reading, track: ring.track })
+  if (count === null) return [...lead]
+  const notes = ring.track === 'floor' ? [copy.probabilitySurvivorEssentials] : [spendingBasisLine(survivor.spendingBasis, survivorLine.without, true), stepDownLine(survivor, true)]
+  return [...lead, survivorRow(count, lead.find((r) => r.rule !== undefined)?.rule?.survivor, notes)]
 }
 
 /** The ring for a half's reading ({@link halfReading}), on its route (the caption names the pass it reads and a stop year the
@@ -2186,7 +2201,7 @@ type AltState =
   | { readonly kind: 'pending' }
   | { readonly kind: 'error' }
   | { readonly kind: 'words'; readonly words: string }
-  | { readonly kind: 'ready'; readonly reading: WhatIfReading; readonly extras?: HeadlineExtras; readonly ruled?: RuledOffset; readonly updating: boolean }
+  | { readonly kind: 'ready'; readonly reading: WhatIfReading; readonly extras?: HeadlineExtras; readonly ruled?: RuledOffset; readonly survivor?: DateSurvivor; readonly updating: boolean }
 
 /** A side's state from its slot (the What if page's own reading of it, `WhatIfPage.tsx`'s `readingState`). A kept
  *  what-if whose lever no longer applies (a line, account or person gone, everyone now retired) is the slot's refusal:
@@ -2202,8 +2217,8 @@ function sideState(side: { readonly bundle: readonly WhatIfLeverV6[]; readonly v
   const m = v.many
   if (m.kind === 'loading') return (a.kind === 'date' || a.kind === 'headline') && a.tier !== 'final' ? { kind: 'waiting' } : { kind: 'pending' }
   if (m.kind === 'error') return { kind: 'error' }
-  const { whatIf, extras, ruled } = m.value
-  return { kind: 'ready', reading: whatIf, ...(extras !== undefined ? { extras } : {}), ...(ruled !== undefined ? { ruled } : {}), updating: m.updating }
+  const { whatIf, extras, ruled, survivor } = m.value
+  return { kind: 'ready', reading: whatIf, ...(extras !== undefined ? { extras } : {}), ...(ruled !== undefined ? { ruled } : {}), ...(survivor !== undefined ? { survivor } : {}), updating: m.updating }
 }
 
 // ── The subsidy-rules health line ───────────────────────────────────────────────────────────────────────────────
@@ -2523,9 +2538,13 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
    *  half, its name, true of a half that holds none too (the survivor count reads no style anywhere); none, nothing. */
   const survivorStyle = leftStyle ?? rightStyle
   const survivorLine = { without: pairForm ? ('either' as const) : survivorStyle === undefined ? null : { rule: styleName(survivorStyle) } }
-  /** Your plan's rows under the half's first ones (`lead`). Still working its reading has no row of its own. */
-  const planReadingRows = (lead: readonly ReadingRow[]): ReadingRow[] =>
-    plan?.kind === 'headline' && planExtras !== undefined ? headlineRows(plan.headline, planExtras, planClockYears, lead, survivorLine) : [...lead]
+  /** Your plan's rows under the half's first ones (`lead`). Still working, the survivor at its ring's stop year. */
+  const planReadingRows = (lead: readonly ReadingRow[]): ReadingRow[] => {
+    if (plan?.kind === 'headline' && planExtras !== undefined) return headlineRows(plan.headline, planExtras, planClockYears, lead, survivorLine)
+    const ring = halfReading(plan, planRule).reading
+    const tested = answer.kind === 'date' && answer.outcome.kind === 'dates' ? answer.outcome.survivorByOffset : undefined
+    return dateRows(ring, ring?.kind === 'offset' ? tested?.find((s) => s.offsetYears === ring.reading.offsetYears) : undefined, lead, survivorLine)
+  }
   /** Your plan's rows, for either half (the rule row carries that half's id). */
   const planRowsFor = (side: HalfView['side']): ReadingRow[] =>
     planReadingRows(rowsOf(ruleRowFor(side, planRule)))
@@ -2536,7 +2555,6 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
     ring: ringOf(halfReading(plan, planRule), startCalendarYear, planClockYears, last),
     loading: false,
     rows: planRowsFor('compared'),
-    ...(answer.kind === 'date' ? { stopgap: copy.probabilitySurvivorStopgap } : {}),
     ...(planExtras?.terminalMedianReal !== undefined ? { barMedian: planExtras.terminalMedianReal } : {}),
   }
 
@@ -2546,13 +2564,14 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
   /** One side's half from its run's state (the same rules on both sides: RC5's two-up). `rule`: the side's rule, which its
    *  ring reads and whose row leads its rows. */
   const sideHalf = (side: HalfView['side'], title: string, state: AltState, landed: LandedFigure | null | undefined, rule: RuleSide | null, scope?: ReadingRow): HalfView => {
-    const base = { side, title, ...(answer.kind === 'date' ? { stopgap: copy.probabilitySurvivorStopgap } : {}) }
+    const base = { side, title }
     // The half's first rows: its rule's, then its `rule-scope` line (Recommended has both; a what-if read on the essentials
     // has the line alone, in the rule row's seat).
     const leadRows = rowsOf(ruleRowFor(side, rule), scope)
     // A landed reading that carries no headline rows (still working: a stop year's odds) keeps the seat's rows, as the
-    // loading states below do, so a landing never takes one away.
-    const seatRows = (reading: WhatIfReading): ReadingRow[] => (reading.kind !== 'headline' ? leadRows : [])
+    // loading states below do, so a landing never takes one away, and adds the survivor at its own stop year.
+    const seatRows = (reading: WhatIfReading, survivor: DateSurvivor | undefined): ReadingRow[] =>
+      reading.kind !== 'headline' ? dateRows(halfReading(reading, rule).reading, survivor, leadRows, survivorLine) : []
     const asPlan = { ring: planHalf.ring, rows: planRowsFor(side), ...(planHalf.barMedian !== undefined ? { barMedian: planHalf.barMedian } : {}) }
     switch (state.kind) {
       case 'empty':
@@ -2566,7 +2585,7 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
         if (landed?.kind === 'plan') return { ...base, ...asPlan, rows: planReadingRows(leadRows), loading: true }
         if (landed?.kind === 'reading') {
           const extras = landed.pair.extras
-          const rows = landed.pair.whatIf.kind === 'headline' && extras !== undefined ? headlineRows(landed.pair.whatIf.headline, extras, planClockYears, leadRows, survivorLine) : seatRows(landed.pair.whatIf)
+          const rows = landed.pair.whatIf.kind === 'headline' && extras !== undefined ? headlineRows(landed.pair.whatIf.headline, extras, planClockYears, leadRows, survivorLine) : seatRows(landed.pair.whatIf, landed.pair.survivor)
           return {
             ...base,
             ring: ringOf(halfReading(landed.pair.whatIf, rule), startCalendarYear, planClockYears, last),
@@ -2583,7 +2602,7 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
       case 'words':
         return { ...base, ring: { kind: 'empty', caption: copy.snapshotRingNoReading }, loading: false, status: state.words, rows: [] }
       case 'ready': {
-        const rows = state.reading.kind === 'headline' && state.extras !== undefined ? headlineRows(state.reading.headline, state.extras, planClockYears, leadRows, survivorLine) : seatRows(state.reading)
+        const rows = state.reading.kind === 'headline' && state.extras !== undefined ? headlineRows(state.reading.headline, state.extras, planClockYears, leadRows, survivorLine) : seatRows(state.reading, state.survivor)
         return {
           ...base,
           ring: ringOf(halfReading(state.reading, rule), startCalendarYear, planClockYears, last),
@@ -3205,19 +3224,13 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
   // layout only: never to measured room (U10's fix round 2, the chair's step 3: on `budgetguardrails`' two-change what-if
   // the column's Medicare notes put the caveat closing it 33.6 px past his window).
   //
-  // Where the date is read with the style, the last of them stays in the column, just above the caveat: the price line under
-  // the lead leaves the halves' column one note's height short, and the key-metric column has that room. Keyed to the answer,
-  // which a landing what-if cannot change.
-  // The extras appendix kept there stands away from the Medicare paragraph it qualifies, so it opens on its subject (the U11
-  // cold read, W26: "Extra coverage here…" at the column's foot read as part of the answer, its "here" pointing at nothing).
+  // Still working they all stay in the column, in their order: the survivor's row and its lines (the finish plan's step 6)
+  // took the room under the halves, and the column has it. Keyed to the route, which a landing what-if cannot change.
   const medicare = notes.medicarePriced
-  const moving = anyStyle && chart === 'rings' && medicare !== null ? [medicare.affirmation, ...residualNotes] : undefined
-  const keepsLast = moving !== undefined && headline.kind === 'working'
-  const movedNotes = keepsLast ? moving.slice(0, -1) : moving
+  const movedNotes = anyStyle && chart === 'rings' && medicare !== null && answer.kind !== 'date' ? [medicare.affirmation, ...residualNotes] : undefined
   if (movedNotes === undefined) metricLines.push(...noteLines)
   else if (notes.stateNote !== null) metricLines.push(notes.stateNote)
-  const keptApart = notes.medicarePricedNote && notes.medicareExtrasTypicalApart !== undefined ? notes.medicareExtrasTypicalApart : moving?.at(-1)
-  const footnotes: readonly string[] = moving === undefined ? residualNotes : keepsLast && keptApart !== undefined ? [keptApart] : []
+  const footnotes: readonly string[] = movedNotes === undefined ? residualNotes : []
 
   // ── The pickers (RC5): the left offers the new what-if, each kept what-if and Recommended; the right your plan, each
   // kept what-if and Recommended. Neither offers the kept what-if (or the recommendation) the other side shows, so the

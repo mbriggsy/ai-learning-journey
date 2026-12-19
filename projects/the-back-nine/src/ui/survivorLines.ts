@@ -9,25 +9,27 @@ import { slots } from './copy'
 import { formatPerMonth } from './money'
 import type { SurvivorReading, SurvivorSpendingBasis } from '@shared/model'
 
+/** `working` (both lines): someone still works, so the couple's figure is their retirement spending, never today's, and the
+ *  income lost can be pay as well as a Social Security benefit. */
 /** The basis line's text, or null when it must not render (absent / not steady / non-finite / either figure "$0"). `without`:
  *  the spending style the survivor count is read without (R8 and B16 of the U11 cold read), `either` for two sides' two
  *  styles, else null. */
-export function spendingBasisLine(basis: SurvivorSpendingBasis | undefined, without: { readonly rule: string } | 'either' | null): string | null {
+export function spendingBasisLine(basis: SurvivorSpendingBasis | undefined, without: { readonly rule: string } | 'either' | null, working = false): string | null {
   if (basis === undefined || basis.steady !== true) return null
   const { survivorMonthlyReal, coupleMonthlyReal } = basis
   if (!Number.isFinite(survivorMonthlyReal) || !Number.isFinite(coupleMonthlyReal)) return null
   const survivor = formatPerMonth(survivorMonthlyReal)
   const couple = formatPerMonth(coupleMonthlyReal)
   if (survivor === '0' || couple === '0') return null
-  return slots.verdictSurvivorSpendBasis(survivor, couple, without)
+  return slots.verdictSurvivorSpendBasis(survivor, couple, without, working)
 }
 
 /** The income step-down line (B26 of the U11 cold read: both ends, one hedge each), or null where the drop prints as "$0"
  *  (the survivor dying before the steady-state anchor) or its two ends print alike, read through the same formatter the
  *  line prints. */
-export function stepDownLine(reading: Pick<SurvivorReading, 'incomeStepDownMonthlyReal' | 'incomeBeforeStepMonthlyReal' | 'incomeAfterStepMonthlyReal'>): string | null {
+export function stepDownLine(reading: Pick<SurvivorReading, 'incomeStepDownMonthlyReal' | 'incomeBeforeStepMonthlyReal' | 'incomeAfterStepMonthlyReal'>, working = false): string | null {
   if (formatPerMonth(reading.incomeStepDownMonthlyReal) === '0') return null
   const before = formatPerMonth(reading.incomeBeforeStepMonthlyReal)
   const after = formatPerMonth(reading.incomeAfterStepMonthlyReal)
-  return before === after ? null : slots.verdictSurvivorStepDown(before, after)
+  return before === after ? null : slots.verdictSurvivorStepDown(before, after, working)
 }

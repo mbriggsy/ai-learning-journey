@@ -363,7 +363,7 @@ test.describe('CSP — real browser enforcement', () => {
     expect(new URL(page.url()).hash).toBe('#/retirement/analysis/confidence')
     const confFan = page.locator('[data-confidence] [data-chart="fan"]')
     await expect(confFan.locator('.highcharts-series-group'), 'Confidence’s fan never drew under the CSP').toBeAttached({ timeout: 30_000 })
-    await expect(page.locator('[data-chart="runout"] .highcharts-series-group, [data-runout-stopgap]').first(), 'neither the run-out chart nor its stopgap').toBeAttached({ timeout: 30_000 })
+    await expect(page.locator('[data-chart="runout"] .highcharts-series-group').first(), 'the run-out chart').toBeAttached({ timeout: 30_000 })
     await confFan.locator('.highcharts-legend-item', { hasText: copy.snapshotFanOuter }).click()
     await confFan.locator('.highcharts-legend-item', { hasText: copy.snapshotFanOuter }).click()
     // The probe's chart checks, on a real chart (RC19): the accessibility module drew its hidden screen-reader region, and

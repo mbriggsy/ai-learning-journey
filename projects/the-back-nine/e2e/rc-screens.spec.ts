@@ -336,7 +336,7 @@ test.describe(`RC3 · Snapshot on the phone (${PHONE.width}×${PHONE.height} @ $
 // - Probability at his window in compact mode on every named seed: one frame from the top bar to the R13 caveat (title,
 //   intro, the panel, the caveat in frame, plan RC4's fit decision with no tray yet), exactly one visible R13 caveat, the
 //   state clause naming the state the run priced (North Carolina, Pennsylvania, Florida's $0, the unpriced monolith), the
-//   working route's survivor stopgap and no balance bar, the retired route's bar labelled "when the second of you dies"
+//   working route's survivor row at its ring's stop year and no balance bar, the retired route's bar labelled "when the second of you dies"
 //   with its text passing the Highcharts audit; no sideways scroll;
 // - Odds by stop year on `dip` (laptop and phone): exactly one crowned year wearing its word, no "10 of 10" anywhere, the
 //   on-track line's word, the text audit (the phone's frame scrolls inside itself, never the page); on `?vault=datearrived`
@@ -547,7 +547,9 @@ test.describe(`RC4 · the home and Probability at his window (${REAL.width}×${R
       expect(words, `${seed}: never "10 of 10"`).not.toContain('10 of 10')
       if (state !== null) await expect(page.locator('[data-metrics], [data-footnote]').filter({ hasText: state }).first(), `${seed}: the state clause`).toBeVisible()
       if (route === 'date') {
-        await expect(page.locator('[data-survivor-stopgap]'), `${seed}: the survivor stopgap on both halves`).toHaveCount(2)
+        for (const side of ['alternative', 'compared'] as const) {
+          await expect(page.locator(`[data-half="${side}"] [data-reading-row]`).filter({ hasText: /^As the survivor/ }), `${seed}: the ${side} half’s survivor row`).toHaveCount(1)
+        }
         await expect(page.locator('[data-bar]'), `${seed}: no balance bar on the working route`).toHaveCount(0)
       } else {
         await expect(page.locator('[data-bar-label]'), `${seed}: the bar named for what it holds`).toContainText('when the second of you dies')
@@ -1445,7 +1447,7 @@ const dateRuleSeat = (page: Page) =>
 test.describe(`Gap 9's U7 · the spending rule's date on Probability at his window (${REAL.width}×${REAL.height} @ ${REAL_DPR}dpr, compact mode)`, () => {
   test.use({ viewport: REAL, deviceScaleFactor: REAL_DPR })
 
-  test('?seed=datencguardrails: the halves, the block, the moved Medicare notes inside the first frame, the last of those notes kept in the column, the column’s last; the facts after, headed with the date; the tabs’ row and the lead one line; a landed what-if moves neither the block nor', async ({ page }) => {
+  test('?seed=datencguardrails: the halves, the block, the survivor’s lines and the column with its Medicare notes inside the first frame; the facts after, headed with the date; the tabs’ row and the lead one line; a landed what-if moves neither the block nor', async ({ page }) => {
     test.setTimeout(STYLED_DATE_FINAL_MS + 300_000)
     await enterStyledDateProbability(page, 'datencguardrails')
     const f = await dateRuleFrame(page)
@@ -1464,11 +1466,13 @@ test.describe(`Gap 9's U7 · the spending rule's date on Probability at his wind
     expect(f.halves, 'the halves inside the first frame').toBeLessThanOrEqual(REAL.height)
     expect(f.block, 'the rule’s block inside the first frame').toBeLessThanOrEqual(REAL.height)
     expect(f.caption_, 'the caption inside the first frame').toBeLessThanOrEqual(REAL.height)
-    expect(f.movedNotes, 'the affirmation and the residual moved under the halves').toBe(2)
-    expect(f.metricsText, 'the affirmation is not in the key-metric column').not.toContain(MEDICARE_AFFIRMATION)
-    expect(f.footnotes, 'the last Medicare note alone stays in the column, opened on its subject (W26)').toEqual([expect.stringMatching(/^Medicare’s extra coverage is a typical figure /)])
-    expect(f.notes, 'the moved notes inside the first frame').toBeLessThanOrEqual(REAL.height)
-    expect(f.factsTop, 'the facts start at or below the moved notes’ end').toBeGreaterThanOrEqual(f.notes - 0.5)
+    expect(f.movedNotes, 'no Medicare note under the halves').toBe(0)
+    expect(f.metricsText, 'the affirmation is in the key-metric column').toContain(MEDICARE_AFFIRMATION)
+    expect(f.footnotes, 'the residual and its extras appendix close the column').toHaveLength(2)
+    const columnBottom = () => page.evaluate(() => document.querySelector('[data-metrics]')!.getBoundingClientRect().bottom)
+    expect(await columnBottom(), 'the column inside the first frame').toBeLessThanOrEqual(REAL.height)
+    expect(f.notes, 'the survivor’s lines inside the first frame').toBeLessThanOrEqual(REAL.height)
+    expect(f.factsTop, 'the facts start at or below those lines’ end').toBeGreaterThanOrEqual(f.notes - 0.5)
     expect(f.leadBox, `the lead’s box is one line (${f.leadLine} px) tall`).toBeLessThanOrEqual(f.leadLine * 1.5)
     expect(f.tabRow - f.tabList, 'the folder tabs’ row keeps the tabs’ own height').toBeLessThanOrEqual(0.5)
     await noSidewaysScroll(page, 'datencguardrails REAL Probability, styled')
@@ -1594,7 +1598,7 @@ test.describe(`U11 round 2 · Confidence on a still-working styled plan at his w
     { seed: 'datencguardrails', year: 2026 },
     { seed: 'dateguardrails', year: 2035 },
   ] as const) {
-    test(`?seed=${seed}: still working, the fan's note opens on its basis and its year, once on the page, the key-metric column at the wider share; one frame to the stopgap, the metrics`, async ({ page }) => {
+    test(`?seed=${seed}: still working, the fan's note opens on its basis and its year, once on the page, the key-metric column at the wider share; both charts and the metrics in one frame`, async ({ page }) => {
       test.setTimeout(STYLED_DATE_FINAL_MS + 90_000)
       await enterStyledDateProbability(page, seed)
       await confidenceTab(page, seed)
@@ -1603,12 +1607,13 @@ test.describe(`U11 round 2 · Confidence on a still-working styled plan at his w
       expect((await page.locator('[data-fan-track]').innerText()).startsWith(`${opens} This range `), `${seed}: the fan's note opens on it, the level note after it in one paragraph`).toBe(true)
       expect((await page.locator('main.result').innerText()).split('work stopping in').length - 1, `${seed}: said once on the page`).toBe(1)
       expect(await page.locator('[data-metrics]').innerText(), `${seed}: none of it in the column`).not.toMatch(/spending as entered|work stopping/)
-      // One chart drawn: the cut line names one (round 2's C5), never "The charts stop".
-      expect(await page.locator('[data-metrics]').innerText(), `${seed}: the cut line names one chart`).not.toContain('The charts stop')
+      // Step 6: the fan's own run draws its run-outs beside it, said to be without the style.
+      await expect(page.locator('[data-runout-card]'), `${seed}: the run-out chart`).toHaveCount(1)
+      expect(await page.locator('[data-metrics]').innerText(), `${seed}: the count says it is without the style`).toContain('Without Guardrails')
       const frame = await page.evaluate(() => ({
         scrollY: window.scrollY,
-        bottom: Math.max(...[...document.querySelectorAll('[data-fan], [data-fan-track], [data-runout-stopgap], [data-metrics]')].map((e) => e.getBoundingClientRect().bottom)),
-        stopgap: document.querySelector('[data-runout-stopgap]')?.getBoundingClientRect().bottom ?? null,
+        bottom: Math.max(...[...document.querySelectorAll('[data-fan], [data-fan-track], [data-runout-card], [data-metrics]')].map((e) => e.getBoundingClientRect().bottom)),
+        runOut: document.querySelector('[data-runout-card]')?.getBoundingClientRect().bottom ?? null,
         metrics: document.querySelector('[data-metrics]')!.getBoundingClientRect().bottom,
         grid: getComputedStyle(document.querySelector('[data-metrics]')!.parentElement!).gridTemplateColumns,
       }))
@@ -1616,7 +1621,7 @@ test.describe(`U11 round 2 · Confidence on a still-working styled plan at his w
       expect(frame.scrollY).toBe(0)
       const [chartCol, notesCol] = frame.grid.split(' ').map((c) => parseFloat(c))
       expect(notesCol! / chartCol!, `${seed}: the key-metric column at the wider share (3 to 2)`).toBeCloseTo(2 / 3, 2)
-      expect(frame.bottom, `${seed}: the fan, its track note, the stopgap and the metrics inside his window`).toBeLessThanOrEqual(REAL.height)
+      expect(frame.bottom, `${seed}: the fan, its track note, the run-outs and the metrics inside his window`).toBeLessThanOrEqual(REAL.height)
       await noSidewaysScroll(page, `${seed} REAL Confidence`)
       await auditConfidence(page, `${seed} REAL`)
     })
@@ -3813,7 +3818,7 @@ async function expectClosingOnPage(page: Page, closing: readonly string[][]): Pr
 //   the R13 caveat (the caveat closes that column); one visible caveat; no sideways scroll; every band word, tick, legend
 //   item and moment label passes the Highcharts text audit, the run-out chart's too; the run-out chart's plot sits under
 //   the fan's to the pixel; the retired metrics speak "in 100 futures" and no screen word is a percent, "0 in 100" or
-//   "10 of 10"; the working route shows its stop marker and its stopgap line and no run-out chart;
+//   "10 of 10"; the working route shows its stop marker and its own run-out chart;
 // - at the phone and at a 20 px default: the same audit, and the charts, the metrics, then the caveat, in order and
 //   reachable;
 // - the aged returns (`?vault=stale`, `?vault=datestale`): the fan names when the plan was built and where today sits;
@@ -3882,7 +3887,7 @@ async function auditConfidence(page: Page, who: string): Promise<void> {
 async function assertConfidenceOrder(page: Page, who: string, stacked: boolean): Promise<void> {
   const read = await page.evaluate(() => {
     const box = (sel: string) => document.querySelector(sel)!.getBoundingClientRect()
-    const charts = [...document.querySelectorAll('[data-fan], [data-runout-card], [data-runout-stopgap]')].map((e) => e.getBoundingClientRect())
+    const charts = [...document.querySelectorAll('[data-fan], [data-runout-card]')].map((e) => e.getBoundingClientRect())
     const metrics = document.querySelector('[data-metrics]')!
     const follows = (a: Element, b: Element) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0
     return {
@@ -3963,19 +3968,18 @@ test.describe(`RC7 · Confidence at his window (${REAL.width}×${REAL.height} @ 
     })
   }
 
-  test('?seed=dip: one frame; the stop-year marker and word; the stopgap line in the run-out chart’s place; the text audit', async ({ page }) => {
+  test('?seed=dip: one frame; the stop-year marker and word; the run-out chart under the fan; the text audit', async ({ page }) => {
     test.setTimeout(FINAL_TIER_MS + 90_000)
     await enterConfidence(page, 'dip')
     await expect(page.locator(`${CONF[0]} .highcharts-plot-line-label`, { hasText: copy.bandClockWorkStopsLabel }), 'the stop-year marker’s word').toHaveCount(1)
-    await expect(page.locator('[data-runout-stopgap]')).toHaveText(copy.confidenceRunOutStopgap)
-    await expect(page.locator(RUN_OUT[0]), 'no run-out chart on the working route').toHaveCount(0)
+    await expect(page.locator(RUN_OUT[0]), 'the run-out chart, at the fan’s own stop year').toHaveCount(1)
     // The working fan is cut where the cohort thins: "Range ends" at the cut, never "Plan horizon".
     await expect(page.locator(`${CONF[0]} .highcharts-plot-line-label`, { hasText: copy.bandClockCutLabel }), 'dip: the cut edge named').toHaveCount(1)
     await expect(page.locator(`${CONF[0]} .highcharts-plot-line-label`, { hasText: copy.bandClockHorizonLabel }), 'dip: no "Plan horizon" on a cut fan').toHaveCount(0)
     // Under the fan, whose world the range prices (the track note), inside the frame with the rest.
     await expect(page.locator('[data-confidence] [data-fan-track]'), 'dip: the fan’s track note').toHaveCount(1)
-    const bottom = await page.evaluate(() => Math.max(...[...document.querySelectorAll('[data-fan], [data-fan-track], [data-runout-stopgap], [data-metrics]')].map((e) => e.getBoundingClientRect().bottom)))
-    expect(bottom, 'dip: the fan, the stopgap and the metrics inside his window').toBeLessThanOrEqual(REAL.height)
+    const bottom = await page.evaluate(() => Math.max(...[...document.querySelectorAll('[data-fan], [data-fan-track], [data-runout-card], [data-metrics]')].map((e) => e.getBoundingClientRect().bottom)))
+    expect(bottom, 'dip: the fan, the run-outs and the metrics inside his window').toBeLessThanOrEqual(REAL.height)
     await noSidewaysScroll(page, 'dip REAL Confidence')
     await auditConfidence(page, 'dip REAL')
   })
@@ -6626,7 +6630,7 @@ for (const size of RC12_SIZES) {
       await expect(note, `${who}: the loan sentence closes the note`).toContainText(slots.bandLoansOnTop(SEED_BUILD_YEAR + 4))
       expect(await brokenWords(note), `${who}: the note's words broken`).toEqual([])
       if (!size.phone) {
-        const bottom = await page.evaluate(() => Math.max(...[...document.querySelectorAll('[data-fan], [data-fan-track], [data-runout-stopgap], [data-metrics]')].map((e) => e.getBoundingClientRect().bottom)))
+        const bottom = await page.evaluate(() => Math.max(...[...document.querySelectorAll('[data-fan], [data-fan-track], [data-runout-card], [data-metrics]')].map((e) => e.getBoundingClientRect().bottom)))
         console.log(`[u13-frame] ${who}: the fan, the note, the stopgap and the metrics end at ${bottom.toFixed(1)} of ${REAL.height}`)
         expect(bottom, `${who}: the fan, the note, the stopgap and the metrics inside his window`).toBeLessThanOrEqual(REAL.height)
       }

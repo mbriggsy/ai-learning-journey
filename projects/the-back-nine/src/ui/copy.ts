@@ -3120,7 +3120,7 @@ export const copy = {
   // The working route's stopgaps say the build is missing, never a life event the household waits on (the U11 cold read,
   // D22: "…once everyone has stopped working" read as their own future). The build is the register's *The working
   // household's readings at its date…*.
-  probabilitySurvivorStopgap: 'The survivor reading isn’t built yet for a plan with someone still working.',
+  probabilitySurvivorEssentials: 'This count is on your essentials alone, like the odds above it.',
   probabilityBarLabel: 'Savings left when the second of you dies, in the middle future',
   /** The bars' one visible title over both halves where a side shown holds a spending style (measured ruling 5, b9-100,
    *  U10's C-H2: the label and the scope reached a screen reader only, and two equal bars read as "both rules leave the
@@ -3371,7 +3371,6 @@ export const copy = {
   probabilityBarOwnScales: 'Each bar is drawn on its own scale here, so their heights don’t compare: read the figures above them.',
   // Confidence's run-out chart on the calendar-year axis: its words say "year" where the age axis's say "age".
   confidenceRunOutNameYear: 'Futures run out by this year',
-  confidenceRunOutStopgapYear: 'The count of futures that run out of money by each year isn’t built yet for a plan with someone still working.',
   // --- Act 6 · RC4b, the Action Items tray (`trayView.ts`, `ActionItemsTray.tsx`) ---
   trayHandle: 'Action items',
   trayClose: 'Close the action items',
@@ -3918,7 +3917,8 @@ export const copy = {
   confidenceTab: 'Confidence',
   confidenceChartTitle: 'Range of balances, your plan',
   confidenceRunOutName: 'Futures run out by this age',
-  confidenceRunOutStopgap: 'The count of futures that run out of money by each age isn’t built yet for a plan with someone still working.',
+  // The finish plan's step 6: the run-outs beside a fan drawn on the essentials pass count that pass's futures.
+  confidenceRunOutEssentials: 'These counts are on your essentials alone, the spending this range draws.',
   // The share words with no count in them (`RunOutShareKind`); the counted kinds are slots (the numeric channel). A share
   // of none is never "no future" (a sample's zero is a bound, the false certainty the 10-of-10 clamp refuses): it reads
   // as `confidenceShareFewer`, true of any sample with none run out.
@@ -7774,8 +7774,8 @@ export const slots = {
    *  each with one hedge, in place of the gap alone with a doubled one ("about ~$1,400"): the engine's own ends
    *  (`SurvivorReading.incomeBeforeStepMonthlyReal` and its after, the median path's, which differ by exactly the median
    *  drop), pre-formatted by `formatPerMonth`. Probability's survivor row prints it (SurvivorReadout left at RC4). */
-  verdictSurvivorStepDown: (beforeFormatted: string, afterFormatted: string): string =>
-    `If one of you is on your own later, monthly income steps down from about $${beforeFormatted} to about $${afterFormatted}. One Social Security benefit ends then. Taxes also move to a single filer’s brackets.`,
+  verdictSurvivorStepDown: (beforeFormatted: string, afterFormatted: string, working = false): string =>
+    `If one of you is on your own later, monthly income steps down from about $${beforeFormatted} to about $${afterFormatted}.${working ? '' : ' One Social Security benefit ends then.'} Taxes also move to a single filer’s brackets.`,
   /** The survivor card's SPENDING BASIS — HIS sentence, RULED by Briggsy 2026-10-14 (b9-toronto1, "All three
    *  recs") on the register's Tier 1 *The survivor card's "still covers you" never says what spending it
    *  assumes…* (filed by the 2026-10-09 survivor-medical Caddie walk, wf_c275da70-4d8; measured
@@ -7792,8 +7792,8 @@ export const slots = {
    *  survivor row reads the plan without the household's spending style, so beside a rule's caption the line names that
    *  basis, "…on your own, without Guardrails"; `either` where the two halves hold two different styles (the line is said
    *  once under both, in the words the bars' scope uses); null where no side holds one. */
-  verdictSurvivorSpendBasis: (survivorPerMonthFormatted: string, couplePerMonthFormatted: string, without: { readonly rule: string } | 'either' | null): string =>
-    `This assumes about $${survivorPerMonthFormatted} a month of spending on your own${without === null ? '' : `, without ${without === 'either' ? 'either side’s spending rule' : without.rule}`} (today: $${couplePerMonthFormatted} together).`,
+  verdictSurvivorSpendBasis: (survivorPerMonthFormatted: string, couplePerMonthFormatted: string, without: { readonly rule: string } | 'either' | null, working = false): string =>
+    `This assumes about $${survivorPerMonthFormatted} a month of spending on your own${without === null ? '' : `, without ${without === 'either' ? 'either side’s spending rule' : without.rule}`} (${working ? `the two of you: $${couplePerMonthFormatted}` : `today: $${couplePerMonthFormatted} together`}).`,
 
   // --- P3·U10 — the two-futures delta readouts (R10/R12: the survivor's number, natural-frequency
   // FIRST, the "~N years" a hedged secondary, N ≤ 0 a calm in-frame state — never suppressed and
@@ -8456,14 +8456,12 @@ export const slots = {
   /** The hero's on-typical disclosure, ONE person (bi-directional + mechanism-named, corpus
    *  rule 37; `who` = the person's name or the You/Your-spouse fallback). Appended inside the
    *  residual paragraph — no new block on the tallest frame. */
-  /** `apart`: the note stands away from the Medicare paragraph it qualifies (Probability's key-metric column, where the
-   *  paragraph moved under the halves), so it opens on its subject: "here" pointed at nothing in that column, and the note
-   *  read as part of the answer (the U11 cold read, W26). Beside the paragraph, "here" is that paragraph's. */
-  medicareExtrasTypicalOne: (who: string, monthlyFormatted: string, apart: boolean): string =>
-    `${who} — ${apart ? 'Medicare’s extra coverage' : 'extra coverage here'} is a typical figure, about $${monthlyFormatted} a month, not an actual bill. Real costs run higher or lower, including next to nothing on many Medicare Advantage plans.`,
-  /** BOTH on-typical, collapsed to one sentence (the triple-note anaphora lesson). `apart` as above. */
-  medicareExtrasTypicalBoth: (monthlyFormatted: string, apart: boolean): string =>
-    `${apart ? 'Medicare’s extra coverage' : 'Extra coverage here'} is a typical figure — about $${monthlyFormatted} a month each, not your bills. Real costs run higher or lower, including next to nothing on many Medicare Advantage plans.`,
+  /** It always follows the Medicare paragraph it qualifies: its "here" is that paragraph's (the U11 cold read, W26). */
+  medicareExtrasTypicalOne: (who: string, monthlyFormatted: string): string =>
+    `${who} — extra coverage here is a typical figure, about $${monthlyFormatted} a month, not an actual bill. Real costs run higher or lower, including next to nothing on many Medicare Advantage plans.`,
+  /** BOTH on-typical, collapsed to one sentence (the triple-note anaphora lesson). */
+  medicareExtrasTypicalBoth: (monthlyFormatted: string): string =>
+    `Extra coverage here is a typical figure — about $${monthlyFormatted} a month each, not your bills. Real costs run higher or lower, including next to nothing on many Medicare Advantage plans.`,
   // --- The door sheet's extras fact lines (per person — the F5 door home; provenance is the
   //     load-bearing content: whose number, entered vs affirmed vs typical). ---
   medicareExtrasFactEntered: (who: string, monthlyFormatted: string): string =>

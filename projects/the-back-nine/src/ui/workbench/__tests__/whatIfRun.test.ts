@@ -721,7 +721,7 @@ describe('whatIfRunFor — a plan with no style runs as it always did, whether o
     const applied = applyBundle((UNSTYLED.working as Extract<ModelAnswer, { kind: 'date' }>).draft, bundle, BALANCES_YEAR)
     if (!applied.ok) throw new Error('[test setup]')
     const params = buildCandidateParams(buildDateInput(applied.draft)!, offset, DATE_SEARCH_PATHS.final)
-    expect(kept.many).toEqual({ params, seed: 1 })
+    expect(kept.many).toEqual({ params, seed: 1, options: { survivorConditioned: 'both-tracks' } })
     expect(kept).toMatchObject({ offsetYears: offset, track: 'full', meta: { stopYear: 2026 + offset } })
     for (const v of ['steady', 'rough'] as const) expect(kept.views[v]).toMatchObject({ kind: 'run', request: { params: { ...params, paths: 1 }, seed: 1 } })
     expect(kept).not.toHaveProperty('rule')

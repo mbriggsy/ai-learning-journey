@@ -26,8 +26,8 @@
  *
  * THE KEY-METRIC COLUMN. Retired: the share by the last year the fan draws (the age the "Plan horizon" moment names) and
  * the share over the whole plan (with no spending style, the one the ring's count reads), then the page's notes as Probability carries them (the
- * Medicare affirmation, the state clause) and its footnotes. Working: the one stopgap line in the run-out chart's place
- * (plan 6's "the working household's readings at its date"), then the same notes. On an aged plan (the fan draws "Plan
+ * Medicare affirmation, the state clause) and its footnotes. Working: the same two lines at the
+ * fan's own stop year (the finish plan's step 6), on whichever spending the fan draws, then the same notes. On an aged plan (the fan draws "Plan
  * built") the column carries the premise (`fanPremise`) first, with its re-confirm door where the tab can write.
  *
  * UNDER THE FAN, on the working route: the track note (`bandTrackNote`), whose world the range prices.
@@ -87,10 +87,8 @@ export type ConfidenceView =
       readonly fan: BandFan
       readonly moments: readonly XAnnotation[]
       readonly labels: FanLabels
-      /** Retired route only. */
+      /** The fan's own run's run-outs; absent only where that run carries none. */
       readonly runOut?: RunOutView
-      /** Working route only: the line in the run-out chart's place. */
-      readonly stopgap?: string
       /** Working route only: whose world the range prices (`bandTrackNote`), under the fan. */
       readonly trackNote?: string
       /** An aged plan: the modelled years' premise and its door (`fanPremise`), heading the key-metric column. */
@@ -242,18 +240,28 @@ export function confidenceView({ snapshot, notes, onRetry, readOnly, timeAxis }:
     const moments = v.bandAnnotations
     if (fan === undefined || moments === undefined || ageA === undefined || ageB === undefined) return words(noDate ? fanNoDateWords(v) : copy.snapshotFanNone)
     const trackNote = bandTrackNote(v)
+    const labels = fanLabels(draft, ageA, ageB, timeAxis)
+    const lastDrawn = fan.byYear[fan.byYear.length - 1]!.yearsFromNow
+    const outcome = answer.kind === 'date' && answer.outcome.kind === 'dates' ? answer.outcome : undefined
+    // The fan's own run, so both charts are one stop year and one spending. A style's own date can be another year, so its
+    // count never joins this one in a sentence: with a style held, the words say the count is without it.
+    const at = outcome?.atDate
+    const run = at === undefined ? null : retiredRunOut(at.depletionYears, lastDrawn, ageA, ageB, labels, timeAxis, rule, null)
+    const cut = cutNote(outcome?.band?.fan, lastDrawn, ageA, ageB, run !== null ? 2 : 1)
     return {
       kind: 'chart',
       route: 'date',
       title,
       fan,
       moments,
-      labels: fanLabels(draft, ageA, ageB, timeAxis),
-      stopgap: timeAxis === 'years' ? copy.confidenceRunOutStopgapYear : copy.confidenceRunOutStopgap,
+      labels,
+      ...(run !== null ? { runOut: run.view } : {}),
       ...(trackNote !== null ? { trackNote } : {}),
       ...premiseFor(moments),
       metrics: [
-        ...cutNote(answer.kind === 'date' && answer.outcome.kind === 'dates' ? answer.outcome.band?.fan : undefined, fan.byYear[fan.byYear.length - 1]!.yearsFromNow, ageA, ageB, 1),
+        ...(run !== null ? run.lines : []),
+        ...(run !== null && at?.track === 'floor' ? [copy.confidenceRunOutEssentials] : []),
+        ...(run === null || run.lines.length < 2 ? cut : []),
         ...noteLines,
       ],
       footnotes,

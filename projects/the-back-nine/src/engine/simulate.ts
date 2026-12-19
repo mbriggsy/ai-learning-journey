@@ -2519,7 +2519,9 @@ export function simulate(
   seed: number,
   options?: {
     readonly bandFan?: boolean
-    readonly survivorConditioned?: boolean
+    /** `'both-tracks'` (the date search): the same reading, and beside it the share on the essentials-only pass, where a
+     *  budget runs one ({@link SurvivorConditioned.floorSurvivalFraction}). */
+    readonly survivorConditioned?: boolean | 'both-tracks'
     /** P3·U9 — which track's balances feed the band fan. The date route's floor-crowned
      *  band re-run passes 'floor' so all three DateBand fields (fan, state, offset) ride
      *  ONE track; everything else — incl. the spine headline run — reads the FULL track
@@ -2713,7 +2715,7 @@ export function simulate(
   // U7 e1 survivor-conditioned surface (opt-in): collect each path's sampled death offsets (paths-
   // aligned with depletionYears below), reduced after the loop. Nothing allocated / pushed when opted
   // out ⇒ byte-identical (presence-keyed). Observed-not-perturbed (the bandFan precedent).
-  const wantSurvivor = options?.survivorConditioned === true
+  const wantSurvivor = options?.survivorConditioned === true || options?.survivorConditioned === 'both-tracks'
   const survivorDeathOffsets: number[][] | undefined = wantSurvivor ? [] : undefined
 
   // P3·U11 healthcare readout (opt-in): year-major healthcare observation bins, allocated only
@@ -3501,6 +3503,10 @@ export function simulate(
     wantSurvivor && survivorDeathOffsets
       ? buildSurvivorConditioned(survivorDeathOffsets, depletionYears, maxHorizon)
       : null
+  const survivorFloor =
+    options?.survivorConditioned === 'both-tracks' && survivorDeathOffsets && floorDepletionYears
+      ? buildSurvivorConditioned(survivorDeathOffsets, floorDepletionYears, maxHorizon)
+      : null
   // U7 e1b: the income step-down rides alongside the fraction trio — computed ONLY when a survivor
   // surface exists (≥1 survivor phase ⇒ ≥1 counterfactual drop). The helper re-runs the PURE cash
   // function at each path's first-death year (zero draws), so byte-identity to a survivor-off run still
@@ -3513,6 +3519,7 @@ export function simulate(
     survivorTrio && survivorDeathOffsets && step
       ? {
           ...survivorTrio,
+          ...(survivorFloor ? { floorSurvivalFraction: survivorFloor.survivalFraction } : {}),
           incomeStepDownMonthlyReal: step.dropMonthlyReal,
           // The step's two ends (B26 of the U11 cold read), from the same median path.
           incomeBeforeStepMonthlyReal: step.beforeMonthlyReal,

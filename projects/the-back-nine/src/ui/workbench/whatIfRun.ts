@@ -57,10 +57,11 @@
  * sets both, on the headline's spending track whoever asks ({@link copyBasesFor}). The key needs no year: the answer and the
  * bundle fix both.
  */
+import type { DateSurvivor } from '@shared/model'
 import { applyBundle, type WhatIfRefusal } from '@intake/whatIf'
 import { buildTableBase, carriedWorkingYearLeftOver, type TableBase } from '@intake/intakeMap'
 import { datedOffset, stopYearsOf, type StopYear, type StopYearWhich } from '@intake/stopYears'
-import { DATE_SEARCH_PATHS, offsetReading } from '@engine/dateSearch'
+import { DATE_SEARCH_PATHS, offsetReading, survivorAtOffset } from '@engine/dateSearch'
 import { engineRunLane, type EngineRunRequest, type Lane, type LaneResult } from '@store/runLanes'
 import { draftIdentityKey, type ModelAnswer, type ScenarioDraft } from '@store/memoryModel'
 import {
@@ -780,7 +781,8 @@ export function copyRunFor<R extends { readonly kind: string }>(
     plan: plan.reading,
     // The spine's run asks for the survivor surface too (a parallel observed surface: it perturbs no draw, so the count
     // is byte-identical to the run without it), so the what-if half reads its survivor row as the plan's half does.
-    many: { params: ring.params, seed: liveSeed, ...(ring.stopOffsetYears === undefined ? { options: { survivorConditioned: true } } : {}) },
+    // Still working it asks for both passes, since the ring can read the essentials'.
+    many: { params: ring.params, seed: liveSeed, options: { survivorConditioned: ring.stopOffsetYears === undefined ? true : ('both-tracks' as const) } },
     ...(ring.stopOffsetYears !== undefined ? { offsetYears: ring.stopOffsetYears } : {}),
     meta,
     views,
@@ -811,6 +813,9 @@ export interface ReadingPair {
    *  it, and this one come from one run. Absent where that run carried no style, and all retired ({@link HeadlineExtras}'
    *  own `rule`). Its reading and its facts alone: a balance here would light a balance bar on one half. */
   readonly ruled?: RuledOffset
+  /** Still working: how the survivor fares at the what-if's stop year, from the same run. Its own field: the spine's extras
+   *  also hold the balance median, which would light a bar on one half. */
+  readonly survivor?: DateSurvivor
   /** The what-if run's lifetime health cost ({@link lifetimeHealthMedianReal}), on both routes; read only where the bundle
    *  tries the subsidy rules, and absent where the run carried no tax surfaces. */
   readonly whatIfHealthReal?: number
@@ -931,6 +936,7 @@ export function createCopySlot<A, R>(lanes: CopySlotLanes, build: (answer: Model
         const whatIf = res.kind === 'ok' ? whatIfReading(res.value, run.track, run.offsetYears) : null
         const extras = res.kind === 'ok' && run.offsetYears === undefined ? headlineExtras(res.value) : undefined
         const ruled = res.kind === 'ok' && run.offsetYears !== undefined ? ruledOffset(res.value, run.offsetYears) : undefined
+        const survivor = res.kind === 'ok' && run.offsetYears !== undefined ? survivorAtOffset(run.offsetYears, res.value.distribution) : undefined
         const health = res.kind === 'ok' && run.health !== undefined ? lifetimeHealthMedianReal(res.value.distribution.taxAware) : undefined
         const healthRanOut = res.kind === 'ok' && health !== undefined && res.value.distribution.depletionYears.some(isDepleted)
         set({
@@ -940,7 +946,7 @@ export function createCopySlot<A, R>(lanes: CopySlotLanes, build: (answer: Model
               : {
                   ...tag,
                   kind: 'ok',
-                  value: { plan: run.plan, whatIf, ...(extras !== undefined ? { extras } : {}), ...(ruled !== undefined ? { ruled } : {}), ...(health !== undefined ? { whatIfHealthReal: health, whatIfHealthRanOut: healthRanOut } : {}) },
+                  value: { plan: run.plan, whatIf, ...(extras !== undefined ? { extras } : {}), ...(ruled !== undefined ? { ruled } : {}), ...(survivor !== undefined ? { survivor } : {}), ...(health !== undefined ? { whatIfHealthReal: health, whatIfHealthRanOut: healthRanOut } : {}) },
                 },
         })
       })

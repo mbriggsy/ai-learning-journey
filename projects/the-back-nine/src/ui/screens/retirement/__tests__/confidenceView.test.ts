@@ -204,11 +204,10 @@ describe('Confidence on the retired route (`retired`, a real engine run)', () =>
     for (const w of words) expect(w).not.toMatch(/%|\b0 in 100|\bof 10\b/)
   })
 
-  it('the fan is the plan’s own, cut where the cohort thins, its moments Today and where the range ends; no stopgap', () => {
+  it('the fan is the plan’s own, cut where the cohort thins, its moments Today and where the range ends', () => {
     expect(v.fan.byYear.at(-1)!.cohortFraction).toBeGreaterThanOrEqual(0.5)
     expect(v.fan.byYear.length).toBeLessThan(RETIRED_RUN.distribution.bandFan!.byYear.length)
     expect(v.moments.filter((m) => m.label !== '').map((m) => m.label)).toEqual([copy.bandClockTodayLabel, copy.bandClockCutLabel])
-    expect(v.stopgap).toBeUndefined()
     expect(v.title).toBe(copy.confidenceChartTitle)
   })
 
@@ -333,13 +332,30 @@ describe('Confidence on the working route (`dip`)', () => {
     expect(v.trackNote).not.toMatch(/date above/)
   })
 
-  it('the stop-year marker sits at the band’s offset; the stopgap line stands in the run-out chart’s place', () => {
+  it('still working, the run-outs are the fan’s own run’s: the same chart and words as a retired plan’s, “without” a style, and said to be the essentials’ on an essentials fan', () => {
+    const last = v.fan.byYear[v.fan.byYear.length - 1]!.yearsFromNow
+    // 100 futures: two run out by year 10, one in the drawn range's last year, the rest never.
+    const depletionYears = Array.from({ length: 100 }, (_, i) => (i < 2 ? 10 : i === 2 ? last - 1 : -1))
+    const withRun = (draft: ScenarioDraft, track: 'lifestyle' | 'floor' = 'lifestyle') => {
+      const a = { ...(answer as object), draft, outcome: { ...(answer as unknown as { outcome: object }).outcome, atDate: { offsetYears: 3, track, depletionYears } } }
+      return chart(view(snap(draft, a as unknown as ModelAnswer)))
+    }
+    const w = withRun(DIP)
+    expect(w.runOut!.points[last]!.per100).toBe(3)
+    expect(w.runOut!.points[9]!.per100).toBe(0)
+    expect(w.metrics[0]).toBe(slots.confidenceRunOutWhole('about 3 in 100 futures', true, null))
+    const styled = withRun({ ...DIP, spendingStyle: guardrailsAtDefaults() } as ScenarioDraft)
+    expect(styled.runOut!.title).toBe(slots.confidenceRunOutWithout(slots.confidenceRunOutTitle('age'), copy.spendStyleGuardrails))
+    expect(styled.metrics[0]).toMatch(/^Without Guardrails/)
+    expect(w.metrics).not.toContain(copy.confidenceRunOutEssentials)
+    expect(withRun(DIP, 'floor').metrics).toContain(copy.confidenceRunOutEssentials)
+  })
+
+  it('the stop-year marker sits at the band’s offset; a run with no run-out years draws no second chart', () => {
     expect(v.route).toBe('date')
     const stop = v.moments.find((m) => m.label === copy.bandClockWorkStopsLabel || m.label === copy.bandClockWorkStopsSplitLabel)
     expect(stop?.yearsFromNow).toBe(3)
     expect(v.runOut).toBeUndefined()
-    expect(v.stopgap).toBe(copy.confidenceRunOutStopgap)
-    expect(chart(view(snap(DIP, answer), undefined, { timeAxis: 'years' })).stopgap).toBe(copy.confidenceRunOutStopgapYear)
     // This hand-built band is never cut (its cohort stays whole): its edge is the plan's horizon and no cut line shows.
     expect(v.moments.find((m) => m.yearsFromNow === 29)?.label).toBe(copy.bandClockHorizonLabel)
     expect(v.metrics.some((l) => l.startsWith('The charts stop'))).toBe(false)

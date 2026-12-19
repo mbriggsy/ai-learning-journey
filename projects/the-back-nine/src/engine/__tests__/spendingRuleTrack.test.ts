@@ -1144,7 +1144,7 @@ describe('the date route with a rule: the entered date is untouched, and the ban
   it('the band re-run carries no rule while every sweep candidate does', () => {
     expect(ruled.band, '[test setup] a date is crowned, so the band re-run happened').toBeDefined()
     const band = calls.filter(([, , o]) => o?.bandFan === true)
-    const sweep = calls.filter(([, , o]) => o === undefined)
+    const sweep = calls.filter(([, , o]) => o?.bandFan !== true)
     expect(band).toHaveLength(1)
     expect(sweep).toHaveLength(11)
     expect('spendingRule' in band[0]![0]).toBe(false)

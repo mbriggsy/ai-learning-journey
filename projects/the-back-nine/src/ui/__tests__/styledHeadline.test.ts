@@ -389,15 +389,21 @@ const column = (v: ReturnType<typeof probability>): readonly string[] => {
 }
 const SAME = 'No changes yet: this side reads your plan as it stands.'
 const NO_STATE_TAX = 'State income tax isn’t priced yet. In a taxing state, that’s a real yearly bill.'
-const EXTRA_COVERAGE = 'Medicare’s extra coverage is a typical figure — about $244 a month each, not your bills. Real costs run higher or lower, including next to nothing on many Medicare Advantage plans.'
+/** The three Medicare notes, in the column in their own order since the finish plan's step 6 (the survivor's lines took the
+ *  room under the halves). */
+const MEDICARE_NOTES = [
+  'Medicare’s premiums are Part B, its income surcharge, and extra coverage like a drug plan, supplement plan or Medicare Advantage. For the two of you, they’re already counted in this answer, on top of your spending.',
+  'Those are the Medicare pieces this tool adds by itself. The rare Part A premium belongs in the spending you gave us. State income tax isn’t priced yet. In a taxing state, that’s a real yearly bill. The extra-coverage premiums are held flat in today’s dollars, so their true cost could run higher than shown.',
+  'Extra coverage here is a typical figure — about $244 a month each, not your bills. Real costs run higher or lower, including next to nothing on many Medicare Advantage plans.',
+] as const
 const GONE = 'Once a future’s money is gone, it spends only what’s left of your income.'
 const FACTS_AT = 'Four facts under the rings, one for when one of you is on your own.'
 
 describe('still working, Probability’s key-metric column: what the lead and its price leave out, each fact once', () => {
   it.each([
     ['sooner', [`Stopping in 2033 with Guardrails, about 14 in 100 of your plan’s futures run out of money. ${GONE} Guardrails reacts to the markets. ${FACTS_AT}`, SAME, NO_STATE_TAX]],
-    ['sameToday', [`Stopping in 2026 with Guardrails, fewer than 1 in 100 of your plan’s futures run out of money. ${GONE} Guardrails reacts to the markets. ${FACTS_AT}`, SAME, EXTRA_COVERAGE]],
-    ['later', [`Stopping in 2032 with Guardrails, about 15 in 100 of your plan’s futures run out of money. ${GONE} Guardrails reacts to the markets. ${FACTS_AT}`, SAME, EXTRA_COVERAGE]],
+    ['sameToday', [`Stopping in 2026 with Guardrails, fewer than 1 in 100 of your plan’s futures run out of money. ${GONE} Guardrails reacts to the markets. ${FACTS_AT}`, SAME, ...MEDICARE_NOTES]],
+    ['later', [`Stopping in 2032 with Guardrails, about 15 in 100 of your plan’s futures run out of money. ${GONE} Guardrails reacts to the markets. ${FACTS_AT}`, SAME, ...MEDICARE_NOTES]],
     ['onlyWithEdge', ['Without Floor and Ceiling, the nearest any year came was about 8 of 10, short of the 9 of 10 or better a date needs.', `Stopping in 2036 with Floor and Ceiling, about 14 in 100 of your plan’s futures run out of money. ${GONE} Floor and Ceiling reacts to the markets. ${FACTS_AT}`, SAME, NO_STATE_TAX]],
     ['noneWith', [`Stopping in 2036 with Guardrails, about 15 in 100 of your plan’s futures run out of money. ${GONE} Guardrails reacts to the markets. ${FACTS_AT}`, SAME, NO_STATE_TAX]],
     ['neither', ['Without Guardrails, the nearest any year came was about 7 of 10, short of the 9 of 10 or better a date needs.', `Stopping in 2036 with Guardrails, about 19 in 100 of your plan’s futures run out of money. ${GONE} Guardrails reacts to the markets. ${FACTS_AT}`, SAME, NO_STATE_TAX]],
@@ -425,7 +431,7 @@ describe('still working, Probability’s key-metric column: what the lead and it
     const rule = planRuleName(answered(f.answer).draft)!
     const noDate = state === 'neither' || state === 'none-with'
     const v = probability(f.answer)
-    const words = column(v).join(' ')
+    const words = column(v).filter((l) => !(MEDICARE_NOTES as readonly string[]).includes(l)).join(' ')
     // The rule that makes a date (S8's first sentence, S9's line) names no date of the plan's own.
     expect(words.replace(/A date needs its year and every later one|a date needs/g, '')).not.toMatch(/less spending|typically|%|\baround\b|sooner|later than|today|\bdate\b|Not final/)
     expect(words.match(/Stopping in \d{4}/g), 'the ring’s year and no other').toEqual([`Stopping in ${year}`])

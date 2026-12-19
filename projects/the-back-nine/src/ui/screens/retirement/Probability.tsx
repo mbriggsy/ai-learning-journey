@@ -335,11 +335,6 @@ function Half({
           ))}
         </div>
       ) : null}
-      {half.stopgap !== undefined ? (
-        <p className="text-label text-stone-600" data-survivor-stopgap="">
-          {half.stopgap}
-        </p>
-      ) : null}
     </section>
   )
 }

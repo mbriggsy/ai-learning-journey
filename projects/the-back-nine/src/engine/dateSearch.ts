@@ -63,6 +63,9 @@ import type {
   PersonInputs,
   SimulationParams,
   SpendingRuleFacts,
+  DateReadings,
+  DateSurvivor,
+  Distribution,
 } from '@shared/model'
 
 /**
@@ -550,6 +553,27 @@ export function offsetReading(c: OffsetSurvival, paths: number): DateOffsetReadi
 }
 
 /**
+ * The survivor's reading at one stop year (the finish plan's step 6), off a run asked for it: {@link offsetReading} over the
+ * futures that leave one of them on their own, the same statistic the year's own odds are. Undefined where the run
+ * carries no survivor surface (one person, or no such future).
+ */
+export function survivorAtOffset(offsetYears: number, distribution: Distribution): DateSurvivor | undefined {
+  const sc = distribution.survivorConditioned
+  if (sc === undefined) return undefined
+  const read = (survivalFraction: number): DateOffsetReading => offsetReading({ offsetYears, survivalFraction }, sc.survivorPhasePaths)
+  return {
+    offsetYears,
+    futures: sc.survivorPhasePaths,
+    lifestyle: read(sc.survivalFraction),
+    ...(sc.floorSurvivalFraction !== undefined ? { floor: read(sc.floorSurvivalFraction) } : {}),
+    incomeStepDownMonthlyReal: sc.incomeStepDownMonthlyReal,
+    incomeBeforeStepMonthlyReal: sc.incomeBeforeStepMonthlyReal,
+    incomeAfterStepMonthlyReal: sc.incomeAfterStepMonthlyReal,
+    spendingBasis: sc.spendingBasis,
+  }
+}
+
+/**
  * The §3c decision rule, pure and sweep-independent: derive each offset's quantized
  * one-sided lower confidence bound, crown the start of the LONGEST CLEARING SUFFIX (the
  * earliest offset that clears AND keeps clearing through the window top — it exists iff the
@@ -752,6 +776,7 @@ export async function runDateSearch(
   const shouldContinue = opts.shouldContinue ?? (() => Promise.resolve(true))
   const curve: OffsetSurvival[] = []
   const curveFloor: OffsetSurvival[] = []
+  const survivorByOffset: DateSurvivor[] = []
   for (let y = 0; y <= DATE_OFFSET_WINDOW_TOP; y++) {
     // The cooperative-cancellation gate (§3 worker seam): a lock or a newer request means
     // no further candidate is dispatched and the in-flight result is discarded unrendered
@@ -759,7 +784,8 @@ export async function runDateSearch(
     if (!(await shouldContinue())) return { kind: 'cancelled' }
     const candidate = candidates[y]
     if (candidate === undefined) throw new Error('[dateSearch] internal: candidate missing') // unreachable
-    const out = simulate(candidate, seed)
+    // The survivor reading only counts what the run already worked out, so no field the date is decided on moves.
+    const out = simulate(candidate, seed, { survivorConditioned: 'both-tracks' })
     if (out.indeterminate) {
       // Defensive: validateParams accepted this candidate above, so an indeterminate here
       // is a gate/engine disagreement — surface it through the same calm grammar.
@@ -777,6 +803,8 @@ export async function runDateSearch(
       }
     }
     curve.push({ offsetYears: y, survivalFraction: out.distribution.survivalFraction })
+    const survivor = survivorAtOffset(y, out.distribution)
+    if (survivor !== undefined) survivorByOffset.push(survivor)
     if (hasBudget) {
       const fl = out.distribution.floor
       if (fl === undefined) {
@@ -880,6 +908,7 @@ export async function runDateSearch(
   // an indeterminate/infeasible here would be an engine inconsistency, so leave the band absent
   // rather than crash the crowned date.
   let band: DateBand | undefined
+  let atDate: DateReadings | undefined
   if (crownedOffset !== undefined && bandTrack !== undefined) {
     // Honor the cooperative-cancellation seam before the most expensive single op (one final-tier
     // run): a newer/locked request arriving after the last sweep candidate must preempt it, exactly
@@ -892,7 +921,8 @@ export async function runDateSearch(
     // floor-keyed; anything else re-creates the mixed pairing Q3 correctly forbade.
     const crownedOut = simulate(crownedParams, seed, {
       bandFan: true,
-      ...(hasBudget && bandTrack === 'floor' ? { bandFanTrack: 'floor' as const } : {}),
+      // The health readout watches the full-spending pass alone, so a floor-keyed band carries none.
+      ...(hasBudget && bandTrack === 'floor' ? { bandFanTrack: 'floor' as const } : { healthReadout: true }),
     })
     if (!crownedOut.indeterminate && !crownedOut.infeasible) {
       const fan = crownedOut.distribution.bandFan
@@ -906,6 +936,15 @@ export async function runDateSearch(
             ? summary.floorReading.outcomeState
             : summary.headline.outcomeState
         band = { fan, outcomeState: trackedState, offsetYears: crownedOffset, track: bandTrack }
+        const { depletionYears, floor: floorTrack, healthReadout, taxAware } = crownedOut.distribution
+        atDate = {
+          offsetYears: crownedOffset,
+          track: bandTrack,
+          depletionYears: hasBudget && bandTrack === 'floor' && floorTrack !== undefined ? floorTrack.depletionYears : depletionYears,
+          ...(healthReadout !== undefined && taxAware !== undefined
+            ? { health: { readout: healthReadout, lifetimeNetPremiumReal: taxAware.lifetimeNetPremiumReal, lifetimeMedicareCostReal: taxAware.lifetimeMedicareCostReal } }
+            : {}),
+        }
       }
     }
   }
@@ -927,6 +966,8 @@ export async function runDateSearch(
     windowTopYears: DATE_OFFSET_WINDOW_TOP,
     seed,
     ...(band !== undefined ? { band } : {}),
+    ...(atDate !== undefined ? { atDate } : {}),
+    ...(survivorByOffset.length > 0 ? { survivorByOffset } : {}),
     ...(ruleDate !== undefined ? { rule: ruleDate } : {}),
   }
 }

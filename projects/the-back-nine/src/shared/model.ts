@@ -2623,6 +2623,9 @@ export interface SurvivorConditioned {
   /** `survivorSurvivors / survivorPhasePaths` — the survivor-conditioned survival fraction (the
    *  "X of 10 as the survivor" reading). In [0, 1]; presence guarantees the denominator is > 0. */
   readonly survivalFraction: number
+  /** The same share on the essentials-only pass, over the same futures. PRESENT only where the caller asked for both
+   *  tracks (the date search) and the run carries a budget. */
+  readonly floorSurvivalFraction?: number
   /** The median drop in monthly NON-PORTFOLIO household income at widowhood (U7 e1b), real $/month,
    *  ≥ 0. Non-portfolio income = Social Security + ongoing other income (R40, survivor-gated) + earned
    *  income — every dollar that funds spending BEFORE a portfolio withdrawal; the portfolio draw and
@@ -3082,6 +3085,38 @@ export interface DateBand {
   readonly track: 'floor' | 'lifestyle'
 }
 
+/** The crowned year's own run, beside the fan it draws (the finish plan's step 6): when each future runs out, and what
+ *  health care costs. Both ride the fan's one track decision (`track`, {@link DateBand}), so they never describe another
+ *  spending than the picture above them. Plain arrays: the outcome crosses the worker wire, and the fit cache stores it. */
+export interface DateReadings {
+  readonly offsetYears: number
+  readonly track: 'floor' | 'lifestyle'
+  /** Per future, on `track`'s own spending, or {@link NEVER_DEPLETED}. */
+  readonly depletionYears: readonly DepletionYear[]
+  /** The health figures (full spending only: the readout never watches the essentials pass). PRESENT only where the run
+   *  priced health care on the `lifestyle` track. */
+  readonly health?: {
+    readonly readout: HealthReadout
+    readonly lifetimeNetPremiumReal: readonly number[]
+    readonly lifetimeMedicareCostReal: readonly number[]
+  }
+}
+
+/** How the survivor fares at one tested stop year (the finish plan's step 6): the share of the futures that leave one of
+ *  them on their own whose money lasts, read by the SAME one-sided bound as that year's own odds, so the two counts under
+ *  one ring are one statistic. `floor` is the essentials-only pass, PRESENT iff the run carries a budget. */
+export interface DateSurvivor {
+  readonly offsetYears: number
+  /** How many futures leave one of them on their own: what each share below is read over. */
+  readonly futures: number
+  readonly lifestyle: DateOffsetReading
+  readonly floor?: DateOffsetReading
+  readonly incomeStepDownMonthlyReal: number
+  readonly incomeBeforeStepMonthlyReal: number
+  readonly incomeAfterStepMonthlyReal: number
+  readonly spendingBasis: SurvivorSpendingBasis
+}
+
 /** The run-level date-search outcome. `input-failure` is the indeterminate-CLASS variant
  *  (the §0 grammar): an all-retired household (the offset axis is undefined — never a
  *  `Y == 0` "work-optional today" crown), an ANY-candidate `validateParams` rejection (the
@@ -3111,6 +3146,12 @@ export type DateSearchOutcome =
        *  (nothing to project). The fan is `candidates[crownedOffset]`'s at THIS run's seed —
        *  CRN-identical to the fan-OFF sweep reading that crowned the date. See {@link DateBand}. */
       readonly band?: DateBand
+      /** What that same run says beside its fan ({@link DateReadings}). PRESENT iff `band` is. */
+      readonly atDate?: DateReadings
+      /** How the one left on their own fares at each tested stop year ({@link DateSurvivor}), in offset order: the ring can
+       *  read a year the crowned run never covers (a spending style's date, or the window's last year with no date). ABSENT
+       *  for one person, and where no future has a survivor. */
+      readonly survivorByOffset?: readonly DateSurvivor[]
       /** Map gap 9: the spending rule's date, a second reading beside the entered date ({@link DateRuleOutcome}).
        *  PRESENT iff the searched params carried {@link SimulationParams.spendingRule}; absent on every other run, so
        *  the outcome of a plan with no style is byte for byte what it was. `floor`, `lifestyle` and `band` never read it. */

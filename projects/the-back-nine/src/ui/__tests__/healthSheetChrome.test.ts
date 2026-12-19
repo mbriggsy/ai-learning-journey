@@ -1206,19 +1206,19 @@ describe('composeMedicareExtrasTypicalNote — the hero on-typical appendix (F5,
     // must name Sam with Sam's OWN figure (typicals[0] AFTER the filter, not view[0]).
     expect(
       composeMedicareExtrasTypicalNote([person('Pat', 'entered', 220), person('Sam', 'typical', 187)]),
-    ).toBe(slots.medicareExtrasTypicalOne('Sam', '187', false))
+    ).toBe(slots.medicareExtrasTypicalOne('Sam', '187'))
   })
 
   it('BOTH on-typical collapses to ONE sentence (the triple-note anaphora lesson, U13)', () => {
     expect(
       composeMedicareExtrasTypicalNote([person('Pat', 'typical', 203), person('Sam', 'typical', 203)]),
-    ).toBe(slots.medicareExtrasTypicalBoth('203', false))
+    ).toBe(slots.medicareExtrasTypicalBoth('203'))
   })
 
   it('the figure rides the humane thousands format (1250 → "1,250")', () => {
     expect(
       composeMedicareExtrasTypicalNote([person('Pat', 'typical', 1_250)]),
-    ).toBe(slots.medicareExtrasTypicalOne('Pat', '1,250', false))
+    ).toBe(slots.medicareExtrasTypicalOne('Pat', '1,250'))
   })
 })
 

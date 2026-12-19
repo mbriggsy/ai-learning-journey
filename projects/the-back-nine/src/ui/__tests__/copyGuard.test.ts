@@ -950,8 +950,8 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     // The ask-for-Medicare-extras unit — the fork label + the bi-directional disclosures.
     medicareExtrasForkTypical: slots.medicareExtrasForkTypical('203'),
     medicareExtrasPanelStanding: slots.medicareExtrasPanelStanding('203'),
-    medicareExtrasTypicalOne: [slots.medicareExtrasTypicalOne('Craig', '203', false), slots.medicareExtrasTypicalOne('Craig', '203', true)].join(' '),
-    medicareExtrasTypicalBoth: [slots.medicareExtrasTypicalBoth('203', false), slots.medicareExtrasTypicalBoth('203', true)].join(' '),
+    medicareExtrasTypicalOne: slots.medicareExtrasTypicalOne('Craig', '203'),
+    medicareExtrasTypicalBoth: slots.medicareExtrasTypicalBoth('203'),
     medicareExtrasFactEntered: slots.medicareExtrasFactEntered('You', '220'),
     medicareExtrasFactNone: slots.medicareExtrasFactNone('Your spouse'),
     medicareExtrasFactTypical: slots.medicareExtrasFactTypical('Craig', '203'),

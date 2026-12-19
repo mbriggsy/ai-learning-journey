@@ -51,6 +51,7 @@ export function UpdateToast() {
         const session = await getVaultSession()
         if (await readyToApplyUpdate(session)) {
           setNeedRefresh(false)
+          await reloadOnceActive()
           void updateServiceWorker(true)
         } else {
           // A write is still in flight, the Save ceremony is mid commit→export, OR typed work is
@@ -75,6 +76,20 @@ export function UpdateToast() {
       <UpdatePrompt open={needRefresh} text={held ? entryCopy.updateHeld : entryCopy.updateReady} onApply={apply} onLater={later} />
     </ToastProvider>
   )
+}
+
+/** On the app's first-ever visit no service worker runs the page yet, and the library reloads only a page one runs: "Refresh
+ *  now" did nothing there (found 2026-12-19, an update proved on a first visit). Nothing holds the new worker back there
+ *  either, so it is usually taking over already, not waiting. The page reloads itself once that worker is active. */
+async function reloadOnceActive(): Promise<void> {
+  const workers = navigator.serviceWorker as ServiceWorkerContainer | undefined
+  if (workers === undefined || workers.controller !== null) return
+  const registration = await workers.getRegistration()
+  const next = registration?.waiting ?? registration?.active
+  if (next?.state === 'activated') window.location.reload()
+  next?.addEventListener('statechange', () => {
+    if (next.state === 'activated') window.location.reload()
+  })
 }
 
 /** Shows the one update toast while `open`, keeps its words current, and closes it when the prompt goes. */

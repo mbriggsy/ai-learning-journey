@@ -30,8 +30,9 @@ import { copy, slots } from '../src/ui/copy'
  *  - `health` (2026-12-03): its first CI run (`a5f15bac`) ran past the shared 360 s on both tries. Its first CI
  *    `[rv-lockup]` reading, 332.1 s (`bb717433`, run 47111131980), came beside `surplus`'s 115 s, a ratio of 2.9; on
  *    the slowest runner seen (`surplus` 218.7 s) that scales to about 630 s, so 1,500 s stays about 2× the worst.
- *  - `tablewidest` (2026-12-19, someone still working): 155.3 s alone on the 20-thread laptop, not yet read on CI. */
-const COMMITTED_LOCKUP_MS: Readonly<Record<string, number>> = { surplus: 360_000, health: 1_500_000, tablewidest: 1_500_000 }
+ *  - `tablewidest` (2026-12-19, someone still working): 155.3 s alone on the 20-thread laptop, 865.8 s on CI
+ *    (`db896f83f`, run 50465109598). */
+const COMMITTED_LOCKUP_MS: Readonly<Record<string, number>> = { surplus: 360_000, health: 1_500_000, tablewidest: 1_800_000 }
 const lockupMs = (seed: string): number => {
   const ms = COMMITTED_LOCKUP_MS[seed]
   if (ms === undefined) throw new Error(`?seed=${seed} has no measured lockup budget: measure its [rv-lockup] on CI first`)

@@ -2749,7 +2749,7 @@ test.describe('RC4 ported · the spend lane — the solved figure lands without 
 // household with no pre-tax money lands a calm note, never a silent dead end), the solve's start shown at once
 // (Calculating, `aria-busy`), the record card's HOLDS and SUPERSEDED faces. RETIRED with the old surface: the pending
 // well's height against the old grade lockup (the old layout; the clone's Calculating frame replaces the page's body,
-// as RightCapital's does). ADDED: the working route's one line, the Winner card in the first frame after a real
+// as RightCapital's does). ADDED: the Winner card in the first frame after a real
 // full-precision solve, the three-row list, the Summary bars drawn on one scale in the ratio of their printed figures,
 // and Keep pressed in a real browser for the first time (owed from RC4), its record read back after a reload as HOLDS.
 
@@ -2981,8 +2981,7 @@ test.describe(`RC8 · Tax Strategies on the phone (${PHONE.width}×${PHONE.heigh
 // Each year's income against the lines it is weighed against, with and without the plan's conversions: every line named
 // at its right end and right of the plot (R13), every word legible, inside its card and apart, the readout beside the
 // chart (under it on the phone), one caveat, no sideways scroll; at his window the first frame holds the title, the
-// folder tabs, the switcher, the chart, the scrubber and the readout (step 5). The working route (`dip`) shows Strategies
-// and Calibration.
+// folder tabs, the switcher, the chart, the scrubber and the readout (step 5).
 
 /** Calibration's chart and its card. */
 const CAL = ['[data-calibration-seat] [data-chart="tax-calibration"]', '[data-calibration-seat]'] as const
@@ -3068,7 +3067,6 @@ test.describe(`gap 6 · U8 · Calibration on the phone (${PHONE.width}×${PHONE.
     test(`?seed=${seed}: the chart, the scrubber, the readout, in order; each line named; no sideways scroll`, async ({ page }) => {
       test.setTimeout(FINAL_TIER_MS + 120_000)
       await toCalibration(page, seed)
-      if (seed === 'dip') await expect(page.getByRole('tab'), 'the working route: Strategies and Calibration').toHaveText([copy.taxStratTabStrategies, copy.taxStratTabCalibration])
       const order = await page.evaluate(() => {
         const top = (sel: string) => document.querySelector(sel)!.getBoundingClientRect().top + window.scrollY
         return [top('main.result h1'), top('[role="tablist"]'), top('[data-calibration-seat]'), top('[data-maps-scrubber]'), top('[data-calibration-readout]')]

@@ -65,7 +65,8 @@ The sit-down adds to it. Its order, sizes and sources: [health-cost-growth-build
 - *Tax brackets and the standard deduction keep their full 2026 value after inflation…*
 - ✅ *The Social Security statement's default figure assumes continued earnings…* (done 2026-12-19)
 - ✅ His sit-down, note 7: setup keeps every entry, Next never stops him, and the app has one permanent address (done 2026-12-19; it was U24's first step, pulled forward from step 9)
-- His sit-down, notes 1 to 6: the Social Security age, and the account build (several funds, stocks, cash, names, dividends)
+- ✅ His sit-down, note 1: Social Security asks the age you'll start, not the year (done 2026-12-19)
+- His sit-down, notes 2 to 6: the account build (several funds, stocks, cash, names, dividends)
 
 ## After version 1
 

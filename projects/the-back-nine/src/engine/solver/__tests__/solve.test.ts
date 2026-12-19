@@ -19,6 +19,7 @@ import { acaEnhancedSubsidyStatus, isUnsourced, medicareCostTrend, workingTieTol
 import { deriveBFamilyMember, deriveSeedB } from '../../validation/heldOutSeed'
 import { evaluateCall, type EvalCall } from '../../validation/evalSteps'
 import { gradeOnFamily, pairedDecisionDiffs } from '../../validation/gradeCalibration'
+import { goalMiddleReal } from '../objectiveHeadline'
 import { runSearch } from '../search'
 import { bestNoConversionIndex, selectRecommendation } from '../select'
 import { SOLVER_CODE_VERSION } from '../solverCodeVersion'
@@ -173,6 +174,14 @@ describe('solve() — the gate (§S5 (1))', () => {
       expect([plan.id, plan.lasting]).toEqual([arm.id, Math.round(arm.survivalB * BASE.paths)])
     }
     expect(out.rankedIds).toContain(trade.bestOdds.id)
+    // The goal ranked on the middle future: the crown is the best middle of the deciding set among the plans inside the line.
+    const { evaluations } = runSearch({ base: BASE, candidates: CANDIDATES, seedA: SEED_A, goal: 'leave-more', heirBracket: 0.25, tieTolerance })
+    const scored = evaluations.map((e) => {
+      if (e.a.kind !== 'scored') throw new Error('[test] a plan did not run')
+      return { id: e.id, odds: e.a.score.survival, middle: goalMiddleReal(e.a.distribution, 'leave-more', 0.25) }
+    })
+    const inside = scored.filter((p) => Math.max(...scored.map((q) => q.odds)) - p.odds <= tieTolerance)
+    expect(out.winner.id).toBe(inside.reduce((best, p) => (p.middle > best.middle ? p : best)).id)
   }, 120_000)
 
   it('REFUSES a token minted over a DIFFERENT run — the fingerprint identity gate (the mutant-killer)', () => {

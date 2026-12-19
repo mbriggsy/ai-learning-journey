@@ -1,7 +1,7 @@
 /**
  * The quarter-point rule for a household still working (D1, Briggsy's ruling of 2026-12-18): a plan exactly a quarter of a
- * point behind the best odds is always in, one future more is always out, the goal then ranks on its own figure, and the
- * payload says what that gave up and bought, read on the second set of futures.
+ * point behind the best odds is always in, one future more is always out, the goal then ranks on the middle future's figure
+ * (the one the page prints, never the average), and the payload says what that gave up and bought, on the second set of futures.
  */
 import { describe, expect, it } from 'vitest'
 import { NEVER_DEPLETED, type DepletionYear, type Distribution } from '@shared/model'
@@ -50,18 +50,39 @@ describe('the quarter point', () => {
     expect(bareRefuses, '[non-vacuity] the floats are why').toBeGreaterThan(5_000)
   })
 
-  it('the goal ranks inside it on its own figure, and nothing outside it wins', () => {
+  it('the goal ranks inside it, and nothing outside it wins', () => {
     const best = 13_940
     const pick = (goal: 'pay-less-tax' | 'leave-more', behind: number) => {
       const r = selectCore({
         // The cheaper, richer plan is `behind` futures back.
         outcomesA: [outcome(CONVENTIONAL, best, FUTURES, [900, 900], [100, 100]), outcome(FILL, best - behind, FUTURES, [880, 880], [120, 120])],
-        goal, tieTolerance: tolerance, conventionalIndex: 0, shrinkage: 'off', ...(goal === 'leave-more' ? { heirBracket: 0.24 } : {}),
+        goal, tieTolerance: tolerance, conventionalIndex: 0, rankOn: 'middle', ...(goal === 'leave-more' ? { heirBracket: 0.24 } : {}),
       })
       if (r.kind !== 'selected') throw new Error('[test] withheld')
       return r.winnerIndex
     }
     for (const goal of ['pay-less-tax', 'leave-more'] as const) expect([pick(goal, 40), pick(goal, 41)], goal).toEqual([1, 0])
+  })
+
+  it('the middle future ranks the goal, not the average one rich future pulls: the two pick different plans here', () => {
+    // Equal odds. FILL is better in the middle future ($200 of tax, $500 left), EVEN on the average.
+    const fill = outcome(FILL, 90, 100, [100, 200, 9_000], [100, 500, 600])
+    const even = outcome(EVEN, 90, 100, [100, 300, 1_000], [100, 400, 9_000])
+    const order = (goal: 'pay-less-tax' | 'leave-more', rankOn: 'average' | 'middle') => {
+      const r = selectCore({ outcomesA: [even, fill], goal, tieTolerance: tolerance, shrinkage: 'off', rankOn, heirBracket: 0.24 })
+      if (r.kind !== 'selected') throw new Error('[test] withheld')
+      return r.rankedIndices
+    }
+    for (const goal of ['pay-less-tax', 'leave-more'] as const) {
+      expect([order(goal, 'middle'), order(goal, 'average')], goal).toEqual([[1, 0], [0, 1]])
+    }
+  })
+
+  it('the middle ranks unshrunk: a small lead over the conventional plan stands', () => {
+    // The lead is $1 in every future but one, where FILL costs far more, so the average's noise margin dwarfs it.
+    const conventional = outcome(CONVENTIONAL, 90, 100, [100, 300, 1_000])
+    const r = selectCore({ outcomesA: [conventional, outcome(FILL, 90, 100, [99, 299, 5_000])], goal: 'pay-less-tax', tieTolerance: tolerance, conventionalIndex: 0, rankOn: 'middle' })
+    expect(r.kind === 'selected' && r.winnerIndex).toBe(1)
   })
 })
 
@@ -79,8 +100,8 @@ describe('what the rule gave up and bought', () => {
     expect(trade.runnerUp?.id).toBe('odds')
   })
 
-  it('two plans tied at the best odds: the better goal figure is the one given up', () => {
-    const cheaper = ev('cheaper', EVEN, outcome(EVEN, 85, 100, [400, 400]), outcome(EVEN, 9, 10, [70, 250, 8_000]))
+  it('two plans tied at the best odds: the better middle figure is the one given up, though its average is worse', () => {
+    const cheaper = ev('cheaper', EVEN, outcome(EVEN, 85, 100, [400, 400, 9_000]), outcome(EVEN, 9, 10, [70, 250, 8_000]))
     expect(oddsTradeFor({ evaluations: [today, pick, odds, cheaper], goal: 'pay-less-tax', heirBracket: undefined, pick, runnerUp: undefined, today }).bestOdds.id).toBe('cheaper')
   })
 

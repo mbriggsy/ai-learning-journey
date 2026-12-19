@@ -30,7 +30,7 @@ import { simulate, type SimOutput } from '@engine/simulate'
 import type { Distribution, RecommendationGoal, SimulationParams } from '@shared/model'
 import { CONVERSION_LINES, DRAWDOWN_POLICIES, isRothLinePlan } from '@shared/model'
 import { applyCandidate, candidateConversionToken, type CandidateStrategy } from '../solver/candidates'
-import { afterTaxBequestPerPath, lifetimeAllInCostPerPath, mean as headlineMean } from '../solver/objectiveHeadline'
+import { afterTaxBequestPerPath, goalMiddleReal, lifetimeAllInCostPerPath, mean as headlineMean } from '../solver/objectiveHeadline'
 
 // The §1014/IRD per-path bequest formula is RE-HOMED to the simulate-free `objectiveHeadline.ts`
 // (U16 §Q6 — so the render-path objective≡headline guard can recompute it without dragging `simulate`
@@ -259,6 +259,24 @@ export function tier2(score: CandidateScore, goal: OracleGoal): number {
     default: {
       const _exhaustive: never = goal
       throw new Error(`[evaluate] tier2: unknown goal ${String(_exhaustive)} — the ranking orientation must widen with a new goal`)
+    }
+  }
+}
+
+/**
+ * {@link tier2} on the MIDDLE future in place of the average, in the same orientation (smaller is better): what ranks the
+ * goal for a household still working (`select.ts`, `rankOn: 'middle'`; `docs/decisions/survival-tie-tolerance.md`).
+ */
+export function tier2Middle(dist: Distribution, goal: OracleGoal, heirBracket: number | undefined): number {
+  const middle = goalMiddleReal(dist, goal, heirBracket)
+  switch (goal) {
+    case 'pay-less-tax':
+      return middle
+    case 'leave-more':
+      return -middle
+    default: {
+      const _exhaustive: never = goal
+      throw new Error(`[evaluate] tier2Middle: unknown goal ${String(_exhaustive)} — the ranking orientation must widen with a new goal`)
     }
   }
 }

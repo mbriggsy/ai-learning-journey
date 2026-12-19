@@ -7,13 +7,13 @@
  * Every figure here is read on the SECOND set of futures (seed B), as every displayed arm is, never on the set that chose
  * the pick. The counts are raw futures: the X of 10 rounds every pair this rule can produce to one number.
  *
- * `middleReal` is the middle future's own figure (the median), never the average the search ranks on: the richest futures
- * pull the average of a lifetime's taxes far above the middle, and the two can even disagree about which plan costs less.
+ * `middleReal` is the middle future's own figure (`goalMiddleReal`, the very figure the goal ranks on here), never the
+ * average: the richest futures pull the average of a lifetime's taxes far above the middle, and the two can disagree about
+ * which plan costs less.
  */
 import { NEVER_DEPLETED, type DrawdownOrderKey, type DrawdownPolicy, type RothConversionPlan } from '@shared/model'
-import { median } from '../median'
-import { tier2, type OracleGoal } from '../validation/evaluate'
-import { afterTaxBequestPerPath, lifetimeAllInCostPerPath } from './objectiveHeadline'
+import { tier2Middle, type OracleGoal } from '../validation/evaluate'
+import { goalMiddleReal } from './objectiveHeadline'
 import type { CandidateEvaluation } from './search'
 
 /** One plan as the trade shows it. */
@@ -45,9 +45,6 @@ export interface OddsTrade {
 function planOf(e: CandidateEvaluation, goal: OracleGoal, heirBracket: number | undefined): OddsTradePlan {
   if (e.b.kind !== 'scored') throw new Error(`[oddsTrade] ${e.id} has no second-set reading — a plan shown must have run`)
   const dist = e.b.distribution
-  if (goal === 'leave-more' && heirBracket === undefined) throw new Error('[oddsTrade] leave-more needs the heir bracket it was ranked at')
-  const perFuture = goal === 'leave-more' ? afterTaxBequestPerPath(dist, heirBracket!) : lifetimeAllInCostPerPath(dist)
-  if (perFuture === undefined) throw new Error(`[oddsTrade] ${e.id} carried no tax surfaces — refusing a middle figure of nothing`)
   const c = e.candidate
   return {
     id: e.id,
@@ -55,12 +52,16 @@ function planOf(e: CandidateEvaluation, goal: OracleGoal, heirBracket: number | 
     conversion: c.conversion,
     ...(c.drawdownOrder !== undefined ? { drawdownOrder: c.drawdownOrder } : {}),
     lasting: dist.depletionYears.filter((y) => y === NEVER_DEPLETED).length,
-    middleReal: median([...perFuture].sort((a, b) => a - b)),
+    middleReal: goalMiddleReal(dist, goal, heirBracket),
   }
 }
 
 /** The evaluation that ranks first on the deciding set's odds alone, ties to the better goal figure, then list order. */
-export function bestOddsEvaluation(evaluations: readonly CandidateEvaluation[], goal: OracleGoal): CandidateEvaluation | undefined {
+export function bestOddsEvaluation(
+  evaluations: readonly CandidateEvaluation[],
+  goal: OracleGoal,
+  heirBracket: number | undefined,
+): CandidateEvaluation | undefined {
   let best: CandidateEvaluation | undefined
   for (const e of evaluations) {
     if (e.a.kind !== 'scored' || e.b.kind !== 'scored') continue
@@ -69,7 +70,7 @@ export function bestOddsEvaluation(evaluations: readonly CandidateEvaluation[], 
       continue
     }
     const gap = e.a.score.survival - best.a.score.survival
-    if (gap > 0 || (gap === 0 && tier2(e.a.score, goal) < tier2(best.a.score, goal))) best = e
+    if (gap > 0 || (gap === 0 && tier2Middle(e.a.distribution, goal, heirBracket) < tier2Middle(best.a.distribution, goal, heirBracket))) best = e
   }
   return best
 }
@@ -90,6 +91,6 @@ export function oddsTradeFor(input: {
     pick: read(pick),
     ...(runnerUp !== undefined && runnerUp.b.kind === 'scored' ? { runnerUp: read(runnerUp) } : {}),
     today: read(today),
-    bestOdds: read(bestOddsEvaluation(evaluations, goal) ?? pick),
+    bestOdds: read(bestOddsEvaluation(evaluations, goal, heirBracket) ?? pick),
   }
 }

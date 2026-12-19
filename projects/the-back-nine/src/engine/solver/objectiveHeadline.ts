@@ -9,7 +9,7 @@
  * §1014/IRD bequest formula (`afterTaxBequestPerPath`, the M3 sign-inversion class the architecture
  * guards) was re-homed HERE, out of `evaluate.ts`, and `evaluate.ts` re-exports it verbatim: one
  * source of the formula, importable by the render path WITHOUT dragging `simulate` into the entry
- * bundle. This module imports ONLY `@shared/model` types — nothing runtime-heavy. The pay-less-tax
+ * bundle. This module imports ONLY `@shared/model` types and the leaf `median` — nothing runtime-heavy. The pay-less-tax
  * ALL-IN per-path sum (`lifetimeAllInCostPerPath`) is homed here for the same reason.
  *
  * THE GUARD (§Q6, burned/070). `assertObjectiveMatchesHeadline` RE-COMPUTES each displayed arm's goal
@@ -23,6 +23,7 @@
  * PURE (engine-purity lint): no clock, entropy, or environment.
  */
 import type { Distribution, RecommendationGoal } from '@shared/model'
+import { median } from '../median'
 
 /** Left-to-right sum ÷ length, with the insight-010 non-finite refusal (a NaN makes every downstream
  *  compare arbitrary). BYTE-IDENTICAL summation order to `evaluate.ts`'s `mean`, so a figure this
@@ -102,6 +103,33 @@ export function lifetimeAllInCostPerPath(dist: Distribution): readonly number[] 
     )
   }
   return tax.map((t, p) => t + premium[p]! + medicare[p]!)
+}
+
+/**
+ * The MIDDLE future's own figure under the goal, in today's dollars: lifetime tax, health premiums and Medicare (pay less
+ * tax), or what is left after the heirs' tax (leave more). With someone still working this is what the search ranks on
+ * (`evaluate.tier2Middle`) AND what the page prints (`oddsTrade.middleReal`), through this one function, so a pick can never
+ * rank first on one figure and look worse on the other. With everyone retired the average does both jobs. Pure.
+ */
+export function goalMiddleReal(dist: Distribution, goal: RecommendationGoal, heirBracket: number | undefined): number {
+  let perFuture: readonly number[] | undefined
+  switch (goal) {
+    case 'pay-less-tax':
+      perFuture = lifetimeAllInCostPerPath(dist)
+      break
+    case 'leave-more':
+      if (heirBracket === undefined) throw new Error('[objectiveHeadline] leave-more needs the heir bracket it was ranked at')
+      perFuture = afterTaxBequestPerPath(dist, heirBracket)
+      break
+    default: {
+      const _exhaustive: never = goal
+      throw new Error(`[objectiveHeadline] goalMiddleReal: unknown goal ${String(_exhaustive)}`)
+    }
+  }
+  if (perFuture === undefined || perFuture.length === 0) throw new Error('[objectiveHeadline] no per-future figures — refusing a middle of nothing')
+  // A NaN would leave the sort, and so the middle, arbitrary (insight 010).
+  if (!perFuture.every(Number.isFinite)) throw new Error('[objectiveHeadline] non-finite element in a middle figure (insight 010)')
+  return median([...perFuture].sort((a, b) => a - b))
 }
 
 /**

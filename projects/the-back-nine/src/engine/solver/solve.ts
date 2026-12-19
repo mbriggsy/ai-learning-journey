@@ -33,10 +33,7 @@
 import { isRothLinePlan } from '@shared/model'
 import type { ConversionLine, Distribution, DrawdownOrderKey, DrawdownPolicy, RothConversionPlan, SimulationParams } from '@shared/model'
 import { solverBFamilySize } from '@engine/constants'
-import {
-  tier2,
-  type OracleGoal,
-} from '../validation/evaluate'
+import type { OracleGoal } from '../validation/evaluate'
 import { solverRunFingerprint, type SolverRunRanking } from '../validation/solverRunFingerprint'
 import { evaluateMedicareTrendClause, type OracleClearedToken, type WithheldReason } from '../validation/oracleToken'
 import {
@@ -66,7 +63,7 @@ import {
   type SkewDisclosure,
 } from './objective'
 import { searchSteps, type CandidateEvaluation, type SolverSearchResult } from './search'
-import { bestNoConversionIndex, selectRecommendation } from './select'
+import { bestNoConversionIndex, rankingScore, selectRecommendation, type RankOn } from './select'
 import { sameDecumulationPlan, solverCandidateId, type AnchoredRail, type CandidateStrategy } from './candidates'
 import { oddsTradeFor, type OddsTrade } from './oddsTrade'
 import { isBaselinePlan, type PlanTodayAnchor } from './planToday'
@@ -684,10 +681,10 @@ export function* solveSteps(token: OracleClearedToken, input: SolveInput, should
   // rank live since 2026-07-19. Until 2026-08-03 a `leave-more` conversion winner reached a THROW that
   // landed as a generic "unavailable" card — the exact calm-but-wrong laundering the catch above warns
   // about. `select.ts`'s guard is goal-agnostic now; both arms return this structured state.
-  // Above a 0 tolerance (a household still working) the goal ranks on its own figure, unshrunk: the ruled rule is the best
-  // plan for the goal within a quarter of a point of the best odds, and it was measured that way. Shrinkage would rank on
-  // the figure plus a noise margin, so "cost the least on average" could be false.
-  const selectOptions = tieTolerance > 0 ? ({ shrinkage: 'off' } as const) : undefined
+  // Above a 0 tolerance (a household still working) the goal ranks on the MIDDLE future's figure, unshrunk: the one the
+  // page prints and Briggsy's approved table showed. Ranked on the average, a pick could print worse than its runner-up.
+  const rankOn: RankOn = tieTolerance > 0 ? 'middle' : 'average'
+  const selectOptions = { rankOn }
   const selection = selectRecommendation(search, selectOptions)
   if (selection.kind === 'withheld') {
     return {
@@ -747,7 +744,7 @@ export function* solveSteps(token: OracleClearedToken, input: SolveInput, should
       id: search.evaluations[candIndex]!.id,
       rankIndex,
       ...(a.kind === 'scored'
-        ? { selectionScoreA: { neverRendered: true, value: tier2(a.score, goal) } as SelectionScore }
+        ? { selectionScoreA: { neverRendered: true, value: rankingScore(a, goal, heirBracket, rankOn) } as SelectionScore }
         : {}),
     })
   })

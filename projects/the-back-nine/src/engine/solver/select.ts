@@ -49,6 +49,7 @@ import {
   candidateTieBreak,
   lifetimeAllInCostPerPath,
   tier2,
+  tier2Middle,
   type CandidateOutcome,
   type OracleGoal,
 } from '../validation/evaluate'
@@ -179,11 +180,21 @@ export interface SelectCoreInput {
   readonly userBaselineIndex?: number
   /** `'off'` forces the shrinkage term to zero (the identity mode). Default `'on'`. */
   readonly shrinkage?: 'on' | 'off'
+  /** Which figure ranks the goal: the average (default, everyone retired) or the MIDDLE future's (someone still working,
+   *  `solve.ts`), the figure that route prints. The middle ranks unshrunk: the shrinkage is sized on an average's noise. */
+  readonly rankOn?: RankOn
+}
+
+export type RankOn = 'average' | 'middle'
+
+/** The goal's ranking score for one scored plan, smaller is better: {@link tier2}, or the same on the middle future. */
+export function rankingScore(outcome: ScoredOutcome, goal: OracleGoal, heirBracket: number | undefined, rankOn: RankOn): number {
+  return rankOn === 'middle' ? tier2Middle(outcome.distribution, goal, heirBracket) : tier2(outcome.score, goal)
 }
 
 // ---- the pure selection core ----------------------------------------------------------------------
 
-type ScoredOutcome = Extract<CandidateOutcome, { kind: 'scored' }>
+export type ScoredOutcome = Extract<CandidateOutcome, { kind: 'scored' }>
 
 /** The goal's per-path A-side statistic vector — the CRN-paired raw material of the shrinkage SE
  *  (`selectionTieTolerance`). `undefined` when the run has no bequest/tax lens for the goal (no
@@ -235,7 +246,7 @@ interface RankRecord {
  * default is robust), then `candidateTieBreak`. Infeasible candidates rank WORST (never dropped).
  */
 export function selectCore(input: SelectCoreInput): SelectionResult {
-  const { outcomesA, outcomesB, goal, tieTolerance, heirBracket, conventionalIndex, userBaselineIndex, shrinkage } = input
+  const { outcomesA, outcomesB, goal, tieTolerance, heirBracket, conventionalIndex, userBaselineIndex, shrinkage, rankOn = 'average' } = input
   if (!(Number.isFinite(tieTolerance) && tieTolerance >= 0)) {
     throw new Error(`[select] tieTolerance must be finite ≥ 0 (got ${tieTolerance}) — a NaN admits everything (insight 010)`)
   }
@@ -254,7 +265,7 @@ export function selectCore(input: SelectCoreInput): SelectionResult {
   const goalVecConv = convScored !== undefined ? goalPerPathA(convScored, goal, heirBracket) : undefined
   const tier2Conv = convScored !== undefined ? tier2(convScored.score, goal) : undefined
   const shrinkEngaged =
-    shrinkage !== 'off' && convScored !== undefined && goalVecConv !== undefined && tier2Conv !== undefined
+    shrinkage !== 'off' && rankOn === 'average' && convScored !== undefined && goalVecConv !== undefined && tier2Conv !== undefined
 
   const scored: RankRecord[] = []
   const infeasible: Array<{ readonly index: number; readonly candidate: CandidateStrategy }> = []
@@ -263,7 +274,7 @@ export function selectCore(input: SelectCoreInput): SelectionResult {
       infeasible.push({ index, candidate: outcome.candidate })
       return
     }
-    const t2 = tier2(outcome.score, goal)
+    const t2 = rankingScore(outcome, goal, heirBracket, rankOn)
     let shrunkTier2 = t2
     if (shrinkEngaged) {
       const advantage = tier2Conv! - t2 // > 0 ⇒ this candidate is better than the prior on the goal
@@ -439,7 +450,7 @@ export function bestNoConversionIndex(
  * because `runSearch` is deterministic and `selectCore` is pure. Shrinks toward the search's
  * `conventionalBaseline` (located by provenance — NEVER the user's custom baseline).
  */
-export function selectRecommendation(search: SolverSearchResult, opts?: { readonly shrinkage?: 'on' | 'off' }): SelectionResult {
+export function selectRecommendation(search: SolverSearchResult, opts?: Pick<SelectCoreInput, 'shrinkage' | 'rankOn'>): SelectionResult {
   const outcomesA = search.evaluations.map((e) => e.a)
   const outcomesB = search.evaluations.map((e) => e.b)
   const conventionalIndex = search.evaluations.findIndex((e) => e.candidate.provenance === 'conventional-baseline')
@@ -455,5 +466,6 @@ export function selectRecommendation(search: SolverSearchResult, opts?: { readon
     ...(conventionalIndex >= 0 ? { conventionalIndex } : {}),
     ...(userBaselineIndex >= 0 ? { userBaselineIndex } : {}),
     ...(opts?.shrinkage !== undefined ? { shrinkage: opts.shrinkage } : {}),
+    ...(opts?.rankOn !== undefined ? { rankOn: opts.rankOn } : {}),
   })
 }

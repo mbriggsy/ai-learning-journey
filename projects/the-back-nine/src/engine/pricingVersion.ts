@@ -352,6 +352,16 @@ export const ENGINE_PRICING_LEDGER: readonly PricingLedgerRow[] = Object.freeze(
     commits: ['(prices rise 2.41% a year to 2035, not 3.2%, the finish plan’s step 8)'],
     what: 'The one price path rises 2.41% a year from 2026 to 2035, the 2026 Social Security Trustees Report’s own index, where it rose 3.2% (`medicareCostTrend.cpiNearTermAvg` has the source and the cross-check). Every figure read against prices moves: Medicare’s premiums cost more in today’s dollars (the 2035 standard premium $291 a month, from $272); the federal lines frozen in dollars, the marketplace’s income limit past 2026, North Carolina’s deduction, the taxable basis and the HSA catch-up keep more of their value; the Medicare surcharge lines from bill year 2028 rise more slowly; a raise Guardrails skips for inflation is smaller. Spending fixed in dollars and loans cost more too: the `medicare-trend-2026b` stamp dates those.',
   }),
+  row({
+    version: 25,
+    kind: 'reprice',
+    families: ['tax', 'stateTax', 'aca', 'medicare'],
+    states: ['NC', 'PA'],
+    shippedOn: '2026-12-19',
+    solverCodeVersion: 30,
+    commits: ['(marketplace premiums grow faster than prices, the finish plan’s step 8, item 1)'],
+    what: 'Marketplace cover now costs more in each later year than its age curve alone says (the register’s *Pre-65 health insurance is priced with no cost growth*): the published 2027 rise (12.7%, 10.0% over prices), then 2.2% a year over prices to 2036, easing to 1.9% by 2050 and 1.7% by 2100 (`marketplaceCostTrend`). Both price lists grow, the plan’s own premium and the benchmark. The law’s other half moves with them: past the 2027 table the share of income a household pays itself grows by premiums over income per person, 0.94% a year to 2036 (10.22% becomes 11.0% in 2035), so the discount does not swallow the whole rise. Harsher wherever a year pays the full price; a year with the discount pays the larger share, and the gap between its own plan and the benchmark grows. A household with a plan far below the benchmark can read a little rosier: the discount grows faster than its own premium. The year draws more, so taxable savings realize more gain (federal tax, NC and PA tax), and later years move with the balances, the Medicare bills with them, so all four families are declared. SCORED: SOLVER_CODE_VERSION 29 → 30. No reach qualifier. Plus the header’s stale-PWA residual (1).',
+  }),
 ])
 
 export const ENGINE_PRICING_VERSION: number = ENGINE_PRICING_LEDGER[ENGINE_PRICING_LEDGER.length - 1]!.version

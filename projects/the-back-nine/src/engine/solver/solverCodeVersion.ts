@@ -328,5 +328,9 @@
  * VERSION 29 (2026-12-19): prices rise 2.41% a year to 2035, not 3.2% (`medicareCostTrend.cpiNearTermAvg`). A SCORED pricing
  * change: every candidate's taxes, Medicare bills and marketplace help are read against the one price path, and the rails
  * a fill stops at move with it. It appends `ENGINE_PRICING_LEDGER` row v24 recording this version.
+ *
+ * VERSION 30 (2026-12-19): marketplace premiums grow faster than prices, and the household's required share grows with them
+ * (`marketplaceCostTrend`). A SCORED pricing change: a candidate that keeps the discount in a later year keeps a larger one,
+ * and one that loses it pays a larger premium. It appends `ENGINE_PRICING_LEDGER` row v25 recording this version.
  */
-export const SOLVER_CODE_VERSION = 29
+export const SOLVER_CODE_VERSION = 30

@@ -7,6 +7,7 @@ import {
   escalateQuote,
   firstStepDownYear,
   householdStockWeight,
+  marketplacePriceByYear,
   medicareExtrasDisclosureView,
   medicareExtrasView,
   medicareOnlyPriced,
@@ -366,9 +367,12 @@ describe('missingRequiredFacts — the placeholder naming source', () => {
 })
 
 describe('the ACA quote escalator (§3b — the staggered Medicare exit)', () => {
+  /** Premiums rising only with prices, so these arms read the age curve alone. */
+  const NO_GROWTH = new Array<number>(12).fill(1)
+
   it('prices the years between the two 65th birthdays at the YOUNGER member’s SOLO value (a flat couple scalar fails)', () => {
     const quote = 1_000 // $/mo household, ages 62 + 64
-    const schedule = escalateQuote(quote, [62, 64], 6)
+    const schedule = escalateQuote(quote, [62, 64], 6, NO_GROWTH)
 
     const share62 = quote * (f(62) / (f(62) + f(64)))
     const share64 = quote * (f(64) / (f(62) + f(64)))
@@ -388,7 +392,7 @@ describe('the ACA quote escalator (§3b — the staggered Medicare exit)', () =>
   })
 
   it('escalates a solo member ALONG their own ages (3:1 curve rises toward 64)', () => {
-    const schedule = escalateQuote(500, [55], 11)
+    const schedule = escalateQuote(500, [55], 11, NO_GROWTH)
     for (let t = 1; t <= 9; t += 1) {
       expect(schedule[t]).toBeGreaterThan(schedule[t - 1]!) // 56..64 strictly rising
     }
@@ -396,7 +400,18 @@ describe('the ACA quote escalator (§3b — the staggered Medicare exit)', () =>
   })
 
   it('members 65+ contribute nothing anywhere; an all-65+ household prices zero', () => {
-    expect(escalateQuote(800, [67, 70], 4)).toEqual([0, 0, 0, 0])
+    expect(escalateQuote(800, [67, 70], 4, NO_GROWTH)).toEqual([0, 0, 0, 0])
+  })
+
+  it('each year’s price is the age curve’s times that year’s premium growth; a year with no growth factor refuses', () => {
+    const flat = escalateQuote(1_000, [60], 3, NO_GROWTH)
+    const grown = escalateQuote(1_000, [60], 3, [1, 1.1, 1.2])
+    grown.forEach((v, t) => expect(v).toBeCloseTo(flat[t]! * [1, 1.1, 1.2][t]!, 9))
+    expect(() => escalateQuote(1_000, [60], 3, [1, 1.1])).toThrow(/no growth factor for sim year 2/)
+    // The plan's own list: a quote typed in 2026 at 60 reads, at 61 in 2027, the curve's step times KFF's 703 / 624 over 2.41%.
+    const plan = marketplacePriceByYear(1_000, [60], 2026, 2)
+    expect(plan[0]).toBeCloseTo(12_000, 9)
+    expect(plan[1]).toBeCloseTo((12_000 * f(61)) / f(60) * (703 / 624 / 1.0241), 6)
   })
 })
 

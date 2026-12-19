@@ -12,21 +12,15 @@ Done: item 4 (the Social Security statement), `2f192d2b7`.
 - Look again at words and frames on the seeds whose date or odds move.
 - Identity line: predicts every key with a year after 2026 that reads a price, a Medicare bill or a loan.
 
-## 1. Marketplace premiums (register: *Pre-65 health insurance is priced with no cost growth*)
-- Growth above prices: CBO's benchmark for one fixed age, so the app's age curve is not counted twice. +2.2% a year from 2027.
-- The household types today's quote. A plan made in 2026 sees 2027's rise, which is already known: +12.7% on KFF's final rates (not a
-  government source). Decide: the cautious reading takes it, with its source named.
-- After 2036: glide toward the Trustees' health-sector rate (+1.9% by 2050). One table, sourced.
-- THE LAW'S OTHER HALF: the household's required share rises by premium growth over income growth (26 USC 36B(b)(3)(A)(ii)). Grow it with the
-  benchmark or the discount comes out too generous. Premiums outgrow GDP per person by 0.9% a year, 2027 to 2034 (CMS tables, derived).
-  **Settled 2026-12-19: the income measure is GDP per person.** Rev. Proc. 2014-37 §4.02 names it, and Rev. Proc. 2026-26 §2 keeps that method,
-  changing only the premium measure (since 2026, HHS's, which counts individual-market premiums). Check: 9.5% x HHS's 2027 premium growth since
-  2013 ($8,919 / $4,715) over GDP per person's (CMS Table 1, $93,752 / $53,279) gives 10.21%, against the printed 10.22%; personal income gives 10.05%.
-  Going forward (CMS Tables 1 and 17, 2026 to 2034) premiums outgrow GDP per person by 0.94% a year, so the top share reaches about 11.0% in 2035.
-  The second, larger adjustment (36B(b)(3)(A)(ii)(II)) stays off while the failsafe holds; the IRS says it holds for 2027.
-- Hook: the engine owns the ratio, intake multiplies it into the two yearly arrays (the map's D1). Fix `healthSheetChrome.ts:806`, which reads
-  today's quote for a later year.
-- Size: about 2 hours of session time.
+## 1. ✅ Marketplace premiums (done 2026-12-19; register: *Repaying too much marketplace discount at tax time…*, once *Pre-65 health insurance is priced with no cost growth*)
+- Built as one sourced table, `marketplaceCostTrend`: KFF's published 2027 rise (12.7%, 10.0% over prices), CBO's 2.2% a year over prices to 2036,
+  then easing to the Trustees' health-sector rate (1.9% by 2050, 1.7% by 2100).
+- The law's other half is in the same table: the household's required share grows by premiums over GDP per person, 0.94% a year (10.22% becomes
+  11.0% in 2035). Rev. Proc. 2014-37 §4.02 names that income measure and Rev. Proc. 2026-26 §2 keeps it.
+- The engine owns the growth (`marketplaceGrowthFactors`, `acaTableForCoverageYear`); intake multiplies it into both price lists
+  (`marketplacePriceByYear`), and the health page's conversion tile reads the same builder.
+- Next year's published rise is ADDED to `publishedSteps`; never replace an earlier one.
+- Lean, the cautious side: a quote typed late in 2026, or updated in a later year, grows from the plan's build year.
 
 ## 2. Out-of-pocket, drug plan and supplement (register: *Out-of-pocket medical costs and Medicare's drug-plan...*)
 - Drug plan: the Trustees' base premium by year, with its 2030 jump. Supplement: no official forecast exists; the closest official measure is

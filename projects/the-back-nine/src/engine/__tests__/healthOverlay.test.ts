@@ -7,6 +7,7 @@ import {
   applicableContributionFraction,
   fplForHousehold,
   acaTableForCoverageYear,
+  marketplaceGrowthFactors,
   irmaaTierSurchargeMonthly,
   irmaaScheduleAsCompared,
   irmaaStatuteSingleLine,
@@ -391,10 +392,9 @@ describe('gap 6’s U12 — the poverty line and the contribution table keyed by
     expect(fplForHousehold(4, 2027, 0)).toBeCloseTo(33_000 / LEVEL_2027, 6)
   })
 
-  it('a coverage year past the newest row holds that row flat in real dollars; a year before the oldest reads the oldest', () => {
+  it('past the newest row the poverty line holds flat in real dollars; a year before the oldest row reads the oldest', () => {
     for (const year of [2028, 2031, 2050]) {
       expect(fplForHousehold(2, year, 0), `${year}`).toBe(fplForHousehold(2, 2027, 0))
-      expect(acaTableForCoverageYear(false, year), `${year}`).toBe(acaApplicablePercentage2027.value)
     }
     for (const year of [2020, 2024, 2025]) {
       expect(fplForHousehold(2, year, 0), `${year}`).toBe(21_150)
@@ -418,6 +418,49 @@ describe('gap 6’s U12 — the poverty line and the contribution table keyed by
     expect(t.eligibilityFloorFplFraction).toBe(1.0)
     // 350% of the poverty line sits in the flat top band: 10.22%.
     expect(applicableContributionFraction(3.5, t)).toBeCloseTo(0.1022, 10)
+  })
+
+  it('past the newest table the household’s share grows by premiums over income per person, one step per earlier year (26 U.S.C. §36B(b)(3)(A)(ii)(I))', () => {
+    // CMS, private insurance per enrollee over GDP per person, 2026 to 2034: (13,155 / 9,222) / (124,127 / 93,752), an
+    // eighth root, 0.94% a year. Coverage year Y reads the growth of the years 2027 to Y − 1.
+    const perYear = 1.0094
+    expect((13_155 / 9_222 / (124_127 / 93_752)) ** (1 / 8)).toBeCloseTo(perYear, 4)
+    const top = (year: number) => acaTableForCoverageYear(false, year).bands[5]!.applicablePctHigh
+    expect(top(2028)).toBeCloseTo(10.22 * perYear, 9) // ≈ 10.32%
+    expect(top(2035)).toBeCloseTo(10.22 * perYear ** 8, 9) // ≈ 11.01%
+    expect(top(2035)).toBeCloseTo(11.01, 2)
+    // 2036 is the last year at 0.94%; 2037's step sits one fourteenth of the way to 2050's 0.7%.
+    expect(top(2038) / top(2037)).toBeCloseTo(1 + 0.0094 - 0.0024 / 14, 9)
+    // Every percentage grows alike; the bands' edges, the 400% limit and the 100% floor are the law's own and hold.
+    const t = acaTableForCoverageYear(false, 2028)
+    const published: ReadonlyArray<readonly [number, number]> = [[2.15, 2.15], [3.23, 4.3], [4.3, 6.78], [6.78, 8.66], [8.66, 10.22], [10.22, 10.22]]
+    published.forEach(([low, high], i) => {
+      expect(t.bands[i]!.applicablePctLow).toBeCloseTo(low * perYear, 9)
+      expect(t.bands[i]!.applicablePctHigh).toBeCloseTo(high * perYear, 9)
+    })
+    expect(t.bands.map((b) => [b.fplFractionLow, b.fplFractionHigh])).toEqual(acaApplicablePercentage2027.value.bands.map((b) => [b.fplFractionLow, b.fplFractionHigh]))
+    expect([t.cliffFplFraction, t.eligibilityFloorFplFraction]).toEqual([4.0, 1.0])
+  })
+
+  it('premiums outgrow prices: the published 2027 step, 2.2% a year to 2036, then easing; a quote starts growing the year after it was typed', () => {
+    // KFF's benchmark at age 40, $624 a month in 2026 and $703 in 2027, over the year's 2.41% price rise: 10.0% real.
+    const step2027 = 703 / 624 / 1.0241
+    expect(step2027).toBeCloseTo(1.1001, 4)
+    const from2026 = marketplaceGrowthFactors(2026, 80)
+    expect(from2026[0]).toBe(1)
+    expect(from2026[1]).toBeCloseTo(step2027, 9)
+    expect(from2026[2]).toBeCloseTo(step2027 * 1.022, 9)
+    expect(from2026[10]).toBeCloseTo(step2027 * 1.022 ** 9, 9) // 2036
+    expect(from2026[17]! / from2026[16]!).toBeCloseTo(1.0205, 9) // 2043, halfway from 2.2% (2036) to 1.9% (2050)
+    expect(from2026[24]! / from2026[23]!).toBeCloseTo(1.019, 9) // 2050
+    expect(from2026[74]! / from2026[73]!).toBeCloseTo(1.017, 9) // 2100
+    expect(from2026[79]! / from2026[78]!).toBeCloseTo(1.017, 9) // past the last pin, its rate
+    // A quote typed in 2027 is a 2027 price, so the published step is behind it.
+    expect(marketplaceGrowthFactors(2027, 3)[0]).toBe(1)
+    expect(marketplaceGrowthFactors(2027, 3)[1]).toBeCloseTo(1.022, 9)
+    // A plan built before the price path begins (2026) grows from 2026, as its other dollars do.
+    expect(marketplaceGrowthFactors(2023, 5).slice(0, 4)).toEqual([1, 1, 1, 1])
+    expect(marketplaceGrowthFactors(2023, 5)[4]).toBeCloseTo(step2027, 9)
   })
 
   it('the enhanced regime’s table is statutory and never keyed; its poverty-line denominator is', () => {

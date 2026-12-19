@@ -287,7 +287,9 @@ describe('healthcareVintageStamp — the healthcare clock producer (the trend un
       // figure no run prices (`NOT_RUN_CONSUMED`; the tray's Roth notes read it), so no saved answer goes stale and no
       // stamp field moves.
       // Re-pinned 2026-12-19 with its stamp (`medicare-trend-2026b`): the near-term price rate went from 3.2% to 2.41% a year.
-      contentDigest: 4_013_613_695,
+      // Re-pinned 2026-12-19: `marketplaceCostTrend` joined the table (how premiums and the required share grow);
+      // ENGINE_PRICING_LEDGER row v25 (`aca`) discloses it, so no stamp field moves.
+      contentDigest: 1_734_115_575,
     })
   })
 })

@@ -1010,7 +1010,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     // which is hedge- AND verdict-exempt and would need its own arm.
     acaCostStatusOverdue: slots.acaCostStatusOverdue('July 3, 2026'),
     acaCostStatusEnhancedOverdue: slots.acaCostStatusEnhancedOverdue('July 3, 2026'),
-    acaCostNet: slots.acaCostNet('11,200'),
+    acaCostNet: slots.acaCostNet('11,200', 2026),
     // The U6 card's M17: the full-price twin, past the line on the middle path.
     acaCostNetFull: slots.acaCostNetFull('19,200'),
     acaCostCliff: slots.acaCostCliff(3),

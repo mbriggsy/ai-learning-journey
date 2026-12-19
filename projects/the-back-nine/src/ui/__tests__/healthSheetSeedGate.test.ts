@@ -242,21 +242,21 @@ describe('the mixed years on the shipped seeds, through the real engine (council
 
   it('`healthnc` and `health` (61/59): 2030 and 2031 are mixed, the least room is 2031’s own (its marketplace income against its own limit, never 2030’s or the Medicare income), the odds about 1 of 10, the gap guard last; the step card leads with 2030’s limit', () => {
     const nc = sheetOf('healthnc')
-    // healthnc 2031: acaMagiP50 66,070 → 66,100 (its Medicare income 65,998 would print 18,500); 2030 leaves 18,600;
+    // healthnc 2031: its marketplace income reads 66,300, against 2031's own limit;
     // overCliffFraction 0.11 → 1 of 10.
     expect(factOf(nc, 'mixed')).toEqual({
       id: 'mixed',
       eyebrow: copy.healthFactMixed,
-      figure: slots.healthFigRoomIn('18,400', 2031),
-      lines: [slots.acaCostMixedRoom('in 2030 and 2031', true, 2031, '66,100', '84,500', '18,400'), slots.acaCostMixedOdds(2031, 1), copy.calibrationGapGuard],
+      figure: slots.healthFigRoomIn('18,200', 2031),
+      lines: [slots.acaCostMixedRoom('in 2030 and 2031', true, 2031, '66,300', '84,500', '18,200'), slots.acaCostMixedOdds(2031, 1), copy.calibrationGapGuard],
     })
     const h = sheetOf('health')
-    // health 2031: 65,505 → 65,500; 2030: 65,319 leaves 19,200; overCliffFraction 0.10 → 1 of 10.
+    // health 2031: 65,700; overCliffFraction 0.10 → 1 of 10.
     expect(factOf(h, 'mixed')).toEqual({
       id: 'mixed',
       eyebrow: copy.healthFactMixed,
-      figure: slots.healthFigRoomIn('19,000', 2031),
-      lines: [slots.acaCostMixedRoom('in 2030 and 2031', true, 2031, '65,500', '84,500', '19,000'), slots.acaCostMixedOdds(2031, 1), copy.calibrationGapGuard],
+      figure: slots.healthFigRoomIn('18,800', 2031),
+      lines: [slots.acaCostMixedRoom('in 2030 and 2031', true, 2031, '65,700', '84,500', '18,800'), slots.acaCostMixedOdds(2031, 1), copy.calibrationGapGuard],
     })
     // The step card prints 2028 (the 2030 bill's look-back year), a marketplace year 0.55 past (council wf_5bb94d33-81d).
     expect(factOf(h, 'step')!.lines[0]).toBe(slots.irmaaStepNextLimitFirst(2028, '84,500', 6, false, '230,700', '1,700', '3,400', false, 2030))
@@ -393,12 +393,12 @@ describe('the conversions that take their years past the line, through the real 
   // Each seed's words, as measured: the first year's income and distance past the line; the four years' cost, tax and
   // discount (each rounded once, the cost their sum); 2026's share.
   for (const [label, draftOf, m] of [
-    // Re-measured 2026-12-19 on the 2.41 % price path (2026's figures unmoved, but for the first row's: its household
+    // Re-measured 2026-12-19 on the 2.41 % price path and with premium growth (2026's figures unmoved, but for the first row's: its household
     // spends more).
-    ['health spending $79,250', () => HEALTH_79250, { magi: '91,500', past: '6,900', cost: '54,200', tax: '11,200', discount: '43,000', first: '13,200' }],
-    ['healthnc', () => DEV_SEEDS.healthnc, { magi: '92,300', past: '7,700', cost: '57,900', tax: '14,900', discount: '43,000', first: '14,300' }],
-    ['healthgap', () => DEV_SEEDS.healthgap, { magi: '92,300', past: '7,700', cost: '57,100', tax: '14,800', discount: '42,300', first: '14,300' }],
-    ['health on a typed form', () => withForm(DEV_SEEDS.health), { magi: '95,500', past: '10,900', cost: '52,600', tax: '11,100', discount: '41,500', first: '12,800' }],
+    ['health spending $79,250', () => HEALTH_79250, { magi: '91,500', past: '6,900', cost: '60,900', tax: '11,500', discount: '49,400', first: '13,200' }],
+    ['healthnc', () => DEV_SEEDS.healthnc, { magi: '92,300', past: '7,700', cost: '64,800', tax: '15,400', discount: '49,400', first: '14,300' }],
+    ['healthgap', () => DEV_SEEDS.healthgap, { magi: '92,300', past: '7,700', cost: '63,900', tax: '15,300', discount: '48,600', first: '14,300' }],
+    ['health on a typed form', () => withForm(DEV_SEEDS.health), { magi: '95,500', past: '10,900', cost: '59,400', tax: '11,500', discount: '47,900', first: '12,800' }],
   ] as const) {
     it(`${label}: the four years' conversions priced together, the income named past the line, the coverage line its full price`, () => {
       const d = draftOf()
@@ -477,11 +477,11 @@ describe('the conversions that take their years past the line, through the real 
     const withoutRows = ledger(d, req.params)
     expect(Math.round(withRows[0]!.taxPaid - withoutRows[0]!.taxPaid)).toBe(2_999)
     expect(Math.round(withRows[0]!.premiums.acaNet - withoutRows[0]!.premiums.acaNet)).toBe(10_232)
-    // The four years on the ledger: $11,146 of tax and $43,207 of discount, each year past its own line (gap 6's U12: 2027
+    // The four years on the ledger: $11,494 of tax and $49,620 of discount, each year past its own line (gap 6's U12: 2027
     // to 2029 meet their own, lower one). The first year's two figures above are 2026's.
     const four = (f: (r: (typeof withRows)[number]) => number) => [0, 1, 2, 3].reduce((s, t) => s + f(withRows[t]!) - f(withoutRows[t]!), 0)
-    expect(Math.round(four((r) => r.taxPaid))).toBe(11_146)
-    expect(Math.round(four((r) => r.premiums.acaNet))).toBe(43_207)
+    expect(Math.round(four((r) => r.taxPaid))).toBe(11_494)
+    expect(Math.round(four((r) => r.premiums.acaNet))).toBe(49_620)
   }, 180_000)
 })
 
@@ -536,7 +536,8 @@ describe('the conversion tile on the early-claim seed, through the real engine',
   // GAP 6'S U12 (ledger v16, re-measured 2026-12-04): 2027 and 2028 meet their own line, 4 × $21,640 ÷ 1.0241 ≈ $84,523.00, so
   // 2027 joins 2028 past it in the middle future and the block reads ~$38,400: tax 13,600, discount 24,800. Re-measured
   // 2026-12-19 on the 2.41 % price path at $250 a year more spending (38,250: 51 % of futures past in 2027); at `healthss`'s
-  // own 38,000 the middle future's 2027 sits $38 under its limit (49.75 % past). 2026 sits ~$416 under its $84,600.
+  // own 38,000 the middle future's 2027 sits $38 under its limit (49.75 % past). 2026 sits ~$416 under its $84,600. With premium
+  // growth (ledger v25, the same day) the block reads ~$42,500: tax 13,900, discount 28,600.
   it('`healthss` spending $38,250: the plan’s 2027 and 2028 conversions take those years past the line, so the three years are priced together, never the per-dollar 32¢', () => {
     const d: ScenarioDraft = { ...DEV_SEEDS.healthss, annualSpendingReal: 38_250 }
     const wire = runEngine(buildSpineParams(d)!, d.seed!, { bandFan: true, survivorConditioned: true, healthReadout: true })
@@ -557,9 +558,9 @@ describe('the conversion tile on the early-claim seed, through the real engine',
     expect(factOf(view, 'conversion')).toEqual({
       id: 'conversion',
       eyebrow: copy.healthFactConversion,
-      figure: slots.healthFigBlock('38,400', '60,000'),
+      figure: slots.healthFigBlock('42,500', '60,000'),
       lines: [
-        slots.shadowRateBlockYearsSome('60,000', 'from 2026 to 2028', '2027 and 2028', false, '38,400', '13,600', '24,800'),
+        slots.shadowRateBlockYearsSome('60,000', 'from 2026 to 2028', '2027 and 2028', false, '42,500', '13,900', '28,600'),
         slots.healthConversionCrossOdds(true),
       ],
     })
@@ -713,8 +714,9 @@ describe('the conversion tile on a plan that fills to a line, through the real e
   }, 180_000)
 })
 
-/** The figures the two arms above read, as measured through the app's own calls (re-measured 2026-12-19 on the 2.41 % price path).
- *  LINE by hand: 16,800 × the federal age factors (64 and 62 in 2029: 5.873; 64 alone in 2031: 3.000) ÷ 5.413, less 10.22 % ×
- *  84,523 = 9,589 and 673. */
-const LINE_MEASURED = { low: '700', high: '9,600' } as const
-const BRACKET_MEASURED = { cost: '87,300', converted: '314,800', tax: '44,000', discount: '43,300', first: '21,000' } as const
+/** The figures the two arms above read, as measured through the app's own calls (re-measured 2026-12-19 on the 2.41 % price path and with
+ *  premium growth). LINE by hand: 16,800 × the federal age factors (64 and 62 in 2029: 5.873; 64 alone in 2031: 3.000) ÷ 5.413 ×
+ *  premium growth (703 ÷ 624 ÷ 1.0241 × 1.022 a year past 2027: 1.14903 and 1.20014), less the share, 10.22 % × 1.0094 a year
+ *  past 2027 (10.413 % and 10.610 %), × 84,523 = 12,143 and 2,207. */
+const LINE_MEASURED = { low: '2,200', high: '12,100' } as const
+const BRACKET_MEASURED = { cost: '93,700', converted: '312,000', tax: '44,000', discount: '49,700', first: '21,000' } as const

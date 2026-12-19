@@ -1608,8 +1608,8 @@ export const copy = {
     'That figure doesn’t count what you’d pay for drug and supplement plans. You answered about nothing for them, so the lines below add none.',
   // ⚠️ "the benchmark premium itself" WAS IN BOTH LISTS AND WAS FALSE — struck 2026-08-03.
   // The benchmark (SLCSP) is not merely counted, it is the ANCHOR of the whole credit:
-  // `intakeMap.ts:908` builds `slcsp` into the overlay params, `taxOverlay.ts:353` calls it "the
-  // §36B PTC basis", and `slidingScalePtc` (healthOverlay.ts:289-299) computes
+  // `intakeMap.ts:926` builds `slcsp` into the overlay params, `taxOverlay.ts:353` calls it "the
+  // §36B PTC basis", and `slidingScalePtc` (healthOverlay.ts:357-367) computes
   // `max(0, slcsp − applicable% × MAGI)` FROM it. Telling the reader the tool ignores the one
   // figure the discount is calculated from is the same false-negation shape O16 fixed on the Roth
   // strings (`rothOmissionsNoteAcaPriced` above) — a "not counted" claim about something that is.
@@ -1617,13 +1617,10 @@ export const copy = {
   // STRUCK, NOT REPLACED WITH AN AFFIRMATION, and that is deliberate. The O16 house pattern is
   // affirm-with-residual, but these two strings are gated on `statePriced` ALONE
   // (`stateTaxDisclosure.ts:203`) — they carry no ACA-priced axis, so the identical sentence also
-  // ships to a Medicare-only household (`intakeMap.ts:913-916`) that has no benchmark at all.
+  // ships to a Medicare-only household (`intakeMap.ts:931-934`) that has no benchmark at all.
   // "The benchmark is already in these numbers" would be a NEW false claim for that population.
   // Affirming here needs the three-state gate the Roth strings have; until then, silence is true.
   //
-  // What is genuinely unmodelled about the benchmark is the COST TREND (`escalateQuote` climbs with
-  // the age-rating curve and nothing else) — a separate, cliff-scoped disclosure that belongs on the
-  // Roth strings, NOT smuggled in here as a vaguer version of a claim that was already wrong.
   // The surtax build's U5 (KTD11): the net-investment-income tax left both arms once U3 charged it.
   controlHealthOmissionsNote:
     'Not counted here: state income tax, differences in plan cost-sharing, state-level subsidy top-ups, and an early recheck of a surviving spouse’s Medicare surcharge. Each could move this picture.',
@@ -8051,18 +8048,19 @@ export const slots = {
   /** The middle-of-the-road pre-65 net coverage cost (the empirical median, humane-rounded).
    *  Round 7 (cold-read 2026-07-03: "Household? Where is the number coming from?"): the figure's
    *  SOURCE is named — it is the user's own entered marketplace plan (the household-premium
-   *  intake question), net of the computed discount — never a national average. One hedge, "could … ~" (Briggsy
+   *  intake question), net of the computed discount — never a national average. It names its YEAR (2026-12-19): the cost
+   *  moves every year with age and premium growth, and can fall where the plan costs less than the benchmark. One hedge, "could … ~" (Briggsy
    *  2026-12-09: "around ~" hedged twice; the five `subsidyRegimeCost*` forms went the same way at b9-33). */
-  acaCostNet: (amountFormatted: string): string =>
-    `Before Medicare, the health plan you entered could run your household ~$${amountFormatted} a year after the income-based discount.`,
+  acaCostNet: (amountFormatted: string, year: number): string =>
+    `In ${year}, before Medicare, the health plan you entered could run your household ~$${amountFormatted} after the income-based discount.`,
   /** The coverage line where the middle-of-the-road path is PAST the marketplace line (the yearly yield build's U6 card,
    *  M17): there the median net premium IS the plan's full price (every credit past the line is 0), so "after the
    *  income-based discount" named a discount the household does not get. The figure is the anchor year's full price, and
-   *  the engine ages each person's price along the age curve (`health`: $19,200 in 2026, $20,800 by 2029), so the last
-   *  sentence says it climbs (the U6 re-walk, b9-7: "~$19,200 a year" read as every year's price). Each PERSON'S price:
+   *  the engine raises each person's price with age and with premium growth (`marketplacePriceByYear`), so the last
+   *  sentence says it climbs and why (the U6 re-walk, b9-7: "~$19,200 a year" read as every year's price). Each PERSON'S price:
    *  the household's falls the year one of them moves to Medicare (its review's F7). One hedge, as `acaCostNet`. */
   acaCostNetFull: (amountFormatted: string): string =>
-    `Before Medicare, the health plan you entered could run your household ~$${amountFormatted} a year. That’s its full price, with no income-based discount. On the middle-of-the-road path, your income is past the line where the discount stops. Each person’s price climbs a little each year with age until Medicare.`,
+    `Before Medicare, the health plan you entered could run your household ~$${amountFormatted} a year. That’s its full price, with no income-based discount. On the middle-of-the-road path, your income is past the line where the discount stops. Each person’s price climbs every year until Medicare, with age and because premiums rise faster than other prices.`,
   /** The over-cliff frequency (a per-year FRACTION of futures, never a mean — insight 062).
    *  Takes the UNCLAMPED count: at ≥ 10 the frequency renders the valence-neutral
    *  {@link XOFTEN_CEILING_ADVERSE} via {@link adverseOddsPhrase} — the good-news "better than"

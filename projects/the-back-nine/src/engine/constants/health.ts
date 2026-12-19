@@ -13,6 +13,7 @@ import {
   type CpiUAugustWindow,
   type FederalPovertyGuidelines,
   type IrmaaSchedule,
+  type MarketplaceCostTrendTable,
   type MedicareCostTrendTable,
 } from './types'
 import type { HealthcareVintageV3 } from '@shared/model'
@@ -77,7 +78,7 @@ export const acaApplicablePercentage = sourced<AcaApplicablePercentageTable>(
 /** ACA applicable-percentage sliding scale for COVERAGE YEAR 2027 (reverted regime) — IRS Rev. Proc.
  *  2026-26 §3.01, the annual re-index of the 2026 table above (clause (ii) indexing). Same band edges, same
  *  400% cliff and 100% floor; every percentage rises (2.15% to 10.22%). Gap 6's U12 keyed the reverted table by
- *  coverage year ({@link acaApplicablePercentageByCoverageYear}); a coverage year past this row holds it. */
+ *  coverage year ({@link acaApplicablePercentageByCoverageYear}); a coverage year past this row grows from it. */
 export const acaApplicablePercentage2027 = sourced<AcaApplicablePercentageTable>(
   {
     bands: [
@@ -203,12 +204,41 @@ export const costSharingReductionCeiling = sourced(
 )
 
 /** The reverted-regime applicable-percentage table BY COVERAGE YEAR (gap 6's U12): the IRS re-indexes it each year
- *  by Rev. Proc. The enhanced table (`acaApplicablePercentageEnhanced`) is statutory and fixed, so it is not keyed.
+ *  by Rev. Proc., and a year past the newest row grows from it by {@link marketplaceCostTrend}. The enhanced table
+ *  (`acaApplicablePercentageEnhanced`) is statutory and fixed, so it is not keyed.
  *  Read only through `healthOverlay.acaTableForCoverageYear`. */
 export const acaApplicablePercentageByCoverageYear: readonly CoverageYearRow<AcaApplicablePercentageTable>[] = [
   { coverageYear: 2026, entry: acaApplicablePercentage },
   { coverageYear: 2027, entry: acaApplicablePercentage2027 },
 ]
+
+/**
+ * How marketplace cover's price grows (the finish plan's step 8, 2026-12-19; the register's *Pre-65 health insurance is
+ * priced with no cost growth*). The household types today's quote; the engine turns this table into a growth factor for
+ * each calendar year (`healthOverlay.marketplaceGrowthFactors`), and intake multiplies it into both yearly price lists.
+ * The law's other half is in the same table: the share of income a household must pay itself rises by as much as premiums
+ * outgrow incomes (26 U.S.C. §36B(b)(3)(A)(ii)(I)), so the years past the newest published percentage table grow by
+ * `premiumOverIncome` (`healthOverlay.acaTableForCoverageYear`). Growing the premiums alone would make the discount too
+ * generous. Every figure and where it was read: `docs/research/health-cost-growth.md`.
+ */
+export const marketplaceCostTrend = sourced<MarketplaceCostTrendTable>(
+  {
+    publishedSteps: [{ calendarYear: 2027, monthlyBefore: 624, monthly: 703 }],
+    pins: [
+      { calendarYear: 2036, premiumOverPrices: 0.022, premiumOverIncome: 0.0094 },
+      { calendarYear: 2050, premiumOverPrices: 0.019, premiumOverIncome: 0.007 },
+      { calendarYear: 2100, premiumOverPrices: 0.017, premiumOverIncome: 0.004 },
+    ],
+  },
+  {
+    citation:
+      'Read 2026-12-19. publishedSteps: KFF, “9 Things to Watch for the 2027 ACA Open Enrollment Period”, Table 1 (corrected 2026-11-06): the average benchmark premium at age 40, $624 a month in 2026 and $703 in 2027 (final rates; KFF is not a government source, and CMS printed no 2027 average). 2036 premiumOverPrices: CBO, February 2026 baseline, “Nationwide Average Annual Benchmark Premium for a 21-Year-Old ACA Marketplace Enrollee” (workbook 60523-2026-02; CBO’s GitHub data), $5,950 in 2027 to $8,850 in 2036, 4.51% a year over CBO’s own CPI-U of 2.27%, so 2.2% over prices, for one fixed age. 2036 premiumOverIncome: CMS, National Health Expenditure projections 2025–2034, Table 17 private insurance per enrollee ($9,222 in 2026 to $13,155 in 2034) over Table 1 GDP per person ($93,752 to $124,127), 0.94% a year. 2050 and 2100: the 2026 Medicare Trustees Report p.167, the whole health sector per person grows “GDP plus 0.7 percent (or 4.3 percent) for 2050, gradually declining to GDP plus 0.4 percent by 2100 (or 4.1 percent)”, over its 2.4% price assumption. Income is GDP per person: Rev. Proc. 2014-37 §4.02, kept by Rev. Proc. 2026-26 §2',
+    directionalUntilPinned: false,
+    pinTo: 'CBO’s next baseline + CMS’s next National Health Expenditure projections + the year’s published benchmark premium (add its step, never replace an earlier one)',
+    legalBasis: '26 U.S.C. §36B(b)(3)(A)(ii)',
+    note: 'DERIVATION CHOICES: the straight line between pins (the Trustees also interpolate years 11 to 25, p.174); CBO’s average applied to every year from 2028, since its yearly steps carry $10 rounding. CBO’s own 2027 step (+1.2%) missed the published rates by 11 points, so the published step replaces it. The second statutory adjustment ((ii)(II), premiums over prices) stays off while the credits sit under 0.504% of GDP; the IRS says it is off for 2027. KNOWN LEANS: growth starts the year after the plan was built, so a quote typed late in 2026 (it may already be a 2027 price) or updated in a later year grows twice over those years (the cautious side). The required share takes the projection’s 2027 premium growth (4.7%), not the marketplace’s larger jump, which is a small part of the measure the law uses. No government body projects one family’s premium past 2036: the later pins are sector averages. A change to these figures ships with an ENGINE_PRICING_LEDGER row on `aca` (no vintage stamp dates them).',
+  },
+)
 
 /** ACA-PTC formula + SLCSP handling. SLCSP is a USER INPUT / age-banded
  *  assumption — NOT solved (ZIP/age-specific; the single biggest honesty lever). */
@@ -568,6 +598,7 @@ export const healthConstants = {
   federalPovertyGuidelines,
   federalPovertyGuidelines2026,
   costSharingReductionCeiling,
+  marketplaceCostTrend,
   acaPtc,
   irmaa,
   cpiUAugustWindows,

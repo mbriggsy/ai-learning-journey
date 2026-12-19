@@ -309,6 +309,22 @@ describe('canonical constants — shape & provenance (contract #6)', () => {
     expect(Number.isFinite(t.perAdditionalPerson) && t.perAdditionalPerson > 0).toBe(true)
   })
 
+  it('marketplace growth, typed from docs/research/health-cost-growth.md (DND 012): the published step and the three pins', () => {
+    const t = healthConstants.marketplaceCostTrend
+    expect(t.directionalUntilPinned).toBe(false)
+    expect(t.value.publishedSteps).toEqual([{ calendarYear: 2027, monthlyBefore: 624, monthly: 703 }])
+    expect(t.value.pins.map((p) => [p.calendarYear, p.premiumOverPrices, p.premiumOverIncome])).toEqual([
+      [2036, 0.022, 0.0094],
+      [2050, 0.019, 0.007],
+      [2100, 0.017, 0.004],
+    ])
+    // CBO's benchmark at age 21, $5,950 (2027) to $8,850 (2036), over its CPI-U of 2.27% a year.
+    expect((8_850 / 5_950) ** (1 / 9) / 1.0227 - 1).toBeCloseTo(0.022, 3)
+    // The Trustees' health sector: 4.3% in 2050 and 4.1% in 2100, over 2.4% prices.
+    expect(1.043 / 1.024 - 1).toBeCloseTo(0.019, 3)
+    expect(1.041 / 1.024 - 1).toBeCloseTo(0.017, 3)
+  })
+
   it('gap 6’s U12: the 2026 HHS guidelines (coverage 2027) and Rev. Proc. 2026-26’s table, keyed by coverage year, typed from the primaries (DND/012)', () => {
     // HHS, 91 FR 1797 (2026-01-15), 48 states + DC: 1 → 15,960 … 8 → 55,720, +5,680 per person.
     const g = healthConstants.federalPovertyGuidelines2026

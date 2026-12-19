@@ -471,6 +471,27 @@ export interface MedicareCostTrendTable {
   readonly vintage: string
 }
 
+/** One year the marketplace growth path is pinned at; the years between two pins run on a straight line between them
+ *  (`healthOverlay`'s one reader), before the first pin at the first's rates and past the last at the last's. Both rates
+ *  are a year's step over the year before, as fractions. */
+export interface MarketplaceGrowthPin {
+  readonly calendarYear: number
+  /** How fast the benchmark premium for ONE FIXED AGE outgrows prices (ageing is the age curve's, never counted here). */
+  readonly premiumOverPrices: number
+  /** How fast premiums outgrow income per person (GDP per person), which is what raises the household's required share. */
+  readonly premiumOverIncome: number
+}
+
+/** What marketplace cover costs in later years (the finish plan's step 8): the steps already published, then the path.
+ *  One table, so the premiums and the household's required share can never grow on two readings. */
+export interface MarketplaceCostTrendTable {
+  /** The published steps: the same benchmark plan's monthly price the year before and in `calendarYear`, in each year's own
+   *  dollars. A new year's step is ADDED; an old one stays, since a plan built before it still grows through it. */
+  readonly publishedSteps: readonly { readonly calendarYear: number; readonly monthlyBefore: number; readonly monthly: number }[]
+  /** Ascending by year. */
+  readonly pins: readonly MarketplaceGrowthPin[]
+}
+
 // ---- Social Security value shapes (the PIA-driven benefit sub-engine) ---------
 
 /** A reduction/credit rate stated the SSA way: "numerator/denominator of 1% per

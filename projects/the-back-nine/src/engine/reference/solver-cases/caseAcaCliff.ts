@@ -16,39 +16,40 @@
  * pia 0, gains impossible (the basis sits above the value through the horizon’s price rise (`handBasisAboveValue`), and taxable is never even drawn), rmd 0.
  *
  * THE MARKETPLACE LIMIT BY COVERAGE YEAR (gap 6's U12, re-derived 2026-12-04): each year reads its own coverage year's
- * poverty line and contribution table, so this world has TWO frames:
+ * poverty line and contribution table:
  *  - 2026: the 2025 HHS guidelines, FPL(2) = 15,650 + 5,500 = 21,150 ⇒ cliff = 4.0 × 21,150 = 84,600; Rev. Proc.
  *    2025-25's flat top band k = 9.96%.
  *  - 2027–2030: the 2026 HHS guidelines, FPL(2) = 15,960 + 5,680 = 21,640 nominal 2027 dollars, ÷ 2027's price level
  *    1.0241 (one year of the Trustees' 2.41%) = 21,130.75… in the engine's dollars ⇒ cliff = 86,560 / 1.0241 = 84,523.00…;
- *    Rev. Proc. 2026-26's flat top band k = 10.22% (2028–2030 hold 2027's row flat in real dollars).
+ *    Rev. Proc. 2026-26's flat top band k = 10.22% in 2027. The poverty line holds in real dollars after it; the band grows by
+ *    premiums over income per person, 0.94% a year (the finish plan's step 8): 10.316% in 2028, 10.413%, 10.511%.
  *
  * THE CLOSED FORMS (worked 2026-07-18; re-derived per frame 2026-12-04; expected() re-derives each coefficient from
  * the canonical tables and FAILS LOUD if a vintage moves any band premise):
  *  - In the 12% federal band, T(m) = 0.12·m − c with c = 0.12·(SD + e10) − 0.10·e10 = 4,360.
  *  - In the [3.0, 4.0) FPL band the applicable %% is FLAT k ⇒ net premium P = k·m.
  *  - UNDER-cliff equilibrium (funding 60,000 + P + T, MAGI m = gross + A):
- *      m(A) = (60,000 − c + A) / D,  D = 1 − k − 0.12: 0.7804 in 2026, 0.7778 from 2027
+ *      m(A) = (60,000 − c + A) / D,  D = 1 − k − 0.12: 0.7804 in 2026, 0.7778 in 2027, 0.77684 in 2028
  *      2026: m(0) = 55,640/0.7804 = 71,296.77…  ·  m(9,000) = 64,640/0.7804 = 82,829.32… (1,770 under 84,600)
- *      2027+: m(0) = 55,640/0.7778 = 71,535.09…  ·  m(9,000) = 64,640/0.7778 = 83,106.20… (1,417 under 84,523.00 —
- *      the binding frame; the just-under candidate). The case's first under amount, 10,000, sat 889 under 2026's
- *      84,600 but lands 65,640/0.7778 = 84,391.87 in 2027, only 131 under 2027's limit: too thin a margin for the case, so
+ *      2027: m(0) = 55,640/0.7778 = 71,535.10  ·  m(9,000) = 64,640/0.7778 = 83,106.20 (1,417 under 84,523.00)
+ *      2028: m(0) = 71,623.56  ·  m(9,000) = 83,208.97 (1,314 under, the binding year; the just-under candidate)
+ *      2029, 2030 (no conversion): m(0) = 71,713.08, 71,803.67. A 10,000 amount would land only 27 under 2028's limit, so
  *      the amount stays at 9,000 (insight 023's premise guard below).
- *  - OVER-cliff (A = 14,000): the would-be under-cliff m = 69,640/D = 89,236 (2026) / 89,535 (2027+), each over its
+ *  - OVER-cliff (A = 14,000): the would-be under-cliff m = 69,640/D = 89,236 (2026) / 89,535 (2027) / 89,645 (2028), each over its
  *    year's limit ⇒ the explicit over branch: P = the full 24,000, m = (60,000 − c + A + 24,000)/(1 − 0.12) =
  *    93,640/0.88 = 106,409.09… in every conversion year.
  *  - Pre-tax leaves the bucket at exactly m per year in EVERY regime (draw gross = m − A,
  *    plus the A relocation) ⇒ pretax_end = 500,000 − Σm; roth_end = 5,000 + 3A.
  *  - After-tax bequest (hb 0.30) = 20,000 + 0.7·pretax_end + roth_end:
- *      conv-0: 124,793.98  ·  A=9,000×3yr: 127,521.66  ·  A=14,000×3yr: 93,391.77
+ *      conv-0: 124,419.47  ·  A=9,000×3yr: 127,137.14  ·  A=14,000×3yr: 93,079.19
  *      TRUE ranking: 9,000 > 0 > 14,000 (filling past the cliff LOSES).
- *  - Lifetime net premium: 36,344.71 · 39,858.48 · 86,621.77 (the over candidate pays the
+ *  - Lifetime net premium: 36,815.52 · 40,341.89 · 87,014.74 (the over candidate pays the
  *    full 24,000 × 3 conversion years) — the crossing-year witness, hand-exact.
- *  - BLIND counterfactual (AT + premiums added back): 161,138.69 · 167,380.14 · 180,013.54
+ *  - BLIND counterfactual (AT + premiums added back): 161,234.99 · 167,479.02 · 180,093.92
  *      ⇒ the blind argmax is the OVER-cliff candidate — the sign inversion, exact.
  */
 import type { PersonInputs, SimulationParams } from '@shared/model'
-import { acaApplicablePercentageByCoverageYear, federalPovertyGuidelinesByCoverageYear, medicareCostTrend } from '@engine/constants'
+import { acaApplicablePercentageByCoverageYear, federalPovertyGuidelinesByCoverageYear, marketplaceCostTrend, medicareCostTrend } from '@engine/constants'
 import type { CandidateStrategy } from '../../solver/candidates'
 import { handBandTop, handBasisAboveValue, handStandardDeduction } from './handTax'
 import type { SolverCaseFixture } from './types'
@@ -102,7 +103,7 @@ function buildBase(): SimulationParams {
 /** EXPLICIT candidates (documented deviation from the enumerator): the anchor skeleton is
  *  deliberately blind to GROSS-DEPENDENT income (magiLandscape's own fill-model boundary),
  *  and in this world the spending draw IS the MAGI — so the cliff-straddling amounts are
- *  hand-chosen from the closed forms above, one 769 under (in its binding year) and one provably over. The
+ *  hand-chosen from the closed forms above, one 1,314 under (in its binding year) and one provably over. The
  *  enumerator's rail integration is exercised where its anchors are exact (cases ii/iv/NC). */
 function buildCandidates(): readonly CandidateStrategy[] {
   return [
@@ -126,7 +127,8 @@ function expected(): Readonly<Record<string, number>> {
   const START = 2026
   // One frame per coverage year the world reads (gap 6's U12): the year's own guideline row and table row, the row's
   // NOMINAL poverty line divided by its coverage year's price level, re-derived here from the Trustees' published
-  // near-term rate (one year of it from 2026 to 2027) — never through the engine's own `fplForHousehold`.
+  // near-term rate (one year of it from 2026 to 2027), and the share past the newest table grown by the sourced rate for each
+  // earlier year — never through the engine's own `fplForHousehold` or `acaTableForCoverageYear`.
   const frameFor = (coverageYear: number) => {
     const pick = <T,>(rows: readonly { readonly coverageYear: number; readonly entry: { readonly value: T } }[]) =>
       [...rows].reverse().find((r) => r.coverageYear <= coverageYear) ?? rows[0]!
@@ -139,7 +141,10 @@ function expected(): Readonly<Record<string, number>> {
     if (flatBand.applicablePctLow !== flatBand.applicablePctHigh) {
       throw new Error('[case-iii] the top finite ACA band is no longer flat — re-derive the closed forms (insight 023)')
     }
-    return { fplDollar, cliff: (table.cliffFplFraction ?? Number.NaN) * fplDollar, k: flatBand.applicablePctLow / 100, flatBand }
+    const firstPin = marketplaceCostTrend.value.pins[0]!
+    if (coverageYear > firstPin.calendarYear) throw new Error('[case-iii] a year past the growth path’s first pin has another rate — re-derive (insight 023)')
+    const grown = (1 + firstPin.premiumOverIncome) ** (coverageYear - t.coverageYear)
+    return { fplDollar, cliff: (table.cliffFplFraction ?? Number.NaN) * fplDollar, k: (flatBand.applicablePctLow / 100) * grown, flatBand }
   }
   const frames = Array.from({ length: HORIZON }, (_, i) => frameFor(START + i))
   const sd = handStandardDeduction('mfj')
@@ -186,11 +191,9 @@ function expected(): Readonly<Record<string, number>> {
   return {
     cliffMagi2026: frames[0]!.cliff,
     cliffMagi2027: frames[1]!.cliff,
-    // Each candidate's equilibrium MAGI in 2026 and in 2027 (2028 repeats 2027's frame; 2029–2030 convert nothing).
-    mBase2026: conv0[0]!.m,
-    mBase2027: conv0[1]!.m,
-    mUnder2026: under[0]!.m,
-    mUnder2027: under[1]!.m,
+    // Each candidate's equilibrium MAGI by year (2029–2030 convert nothing, so there both read `mBase`).
+    ...Object.fromEntries(conv0.map((y, i) => [`mBase${START + i}`, y.m])),
+    ...Object.fromEntries(under.slice(0, CONV_YEARS).map((y, i) => [`mUnder${START + i}`, y.m])),
     mOver: mO,
     afterTaxConv0: afterTax(sum0, 0),
     afterTaxUnder: afterTax(sumU, CONV_YEARS * CASE_III_UNDER_AMOUNT),

@@ -32,6 +32,7 @@
  * AGE-ANCHORED as-if-retired; `healthcareStreams.ts` window-gates them per
  * candidate (never reshapes — its §3b contract).
  */
+import { marketplaceGrowthFactors } from '@engine/healthOverlay'
 import { priceShiftFor, priceShiftPoints, type PriceShift } from '@engine/priceIndex'
 import {
   expandRothConversion,
@@ -484,12 +485,15 @@ function ageFactor(age: number): number {
 }
 
 /** Expand a household monthly today's-quote into the AGE-ANCHORED per-sim-year
- *  ANNUAL schedule (the escalator + the staggered-exit composition). Exported
- *  for the test battery. */
+ *  ANNUAL schedule (the escalator + the staggered-exit composition). `growth`: how far
+ *  premiums for one fixed age have outgrown prices by each sim year
+ *  (`healthOverlay.marketplaceGrowthFactors`), required, so no caller can price a later
+ *  year at today's quote without saying so. Exported for the test battery. */
 export function escalateQuote(
   monthlyToday: number,
   ages: readonly number[],
   horizonYears: number,
+  growth: readonly number[],
 ): readonly number[] {
   const members = ages.filter((a) => a < 65)
   if (members.length === 0) return new Array<number>(horizonYears).fill(0)
@@ -497,15 +501,29 @@ export function escalateQuote(
   const out: number[] = []
   for (let t = 0; t < horizonYears; t += 1) {
     let yearTotal = 0
+    const grown = growth[t]
+    if (grown === undefined) throw new Error(`[intakeMap] escalateQuote: no growth factor for sim year ${t}`)
     for (const age of members) {
       const ageAtT = age + t
       if (ageAtT >= 65) continue // their 65th sim-year ends their ACA pricing
       const share = monthlyToday * (ageFactor(age) / factorSum)
       yearTotal += share * (ageFactor(ageAtT) / ageFactor(age))
     }
-    out.push(yearTotal * 12)
+    out.push(yearTotal * 12 * grown)
   }
   return out
+}
+
+/** Today's marketplace quote as the price of every year of a plan, in today's dollars: each person's own age along the
+ *  curve, times how far premiums outgrow prices ({@link marketplaceGrowthFactors}). The ONE composition: the run's two
+ *  price lists and the health page's conversion tile both read it, so no screen can price a later year at today's quote. */
+export function marketplacePriceByYear(
+  monthlyToday: number,
+  ages: readonly number[],
+  startCalendarYear: number,
+  horizonYears: number,
+): readonly number[] {
+  return escalateQuote(monthlyToday, ages, horizonYears, marketplaceGrowthFactors(startCalendarYear, horizonYears))
 }
 
 // ---------------------------------------------------------------------------
@@ -904,8 +922,8 @@ function buildOverlay(d: ScenarioDraft, horizonYears: number, priceShift: PriceS
     ...(healthcareOn
       ? {
           healthcareEnabled: true,
-          enrolledPremium: escalateQuote(enrolled, ages, horizonYears),
-          slcsp: escalateQuote(slcsp, ages, horizonYears),
+          enrolledPremium: marketplacePriceByYear(enrolled, ages, d.startCalendarYear, horizonYears),
+          slcsp: marketplacePriceByYear(slcsp, ages, d.startCalendarYear, horizonYears),
           // P3·U11 — the enhanced-subsidy what-if regime, spread-if-present (absence IS the
           // statutory reverted regime — the engine's `?? false` default stays byte-identical).
           ...(d.enhancedSubsidies === true ? { enhancedSubsidies: true } : {}),

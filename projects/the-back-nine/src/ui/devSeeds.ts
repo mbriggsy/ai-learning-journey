@@ -722,6 +722,9 @@ const dateMixedSeed: ScenarioDraft = {
  * working-year surplus it made. The plan's prediction ("the crown moves at most one year earlier") did not
  * happen: the crown is the claim year, which no offset below it can reach. No re-tune (the law above
  * fires only on a lost dip or crown).
+ *
+ * PREMIUM GROWTH (2026-12-19, ledger row v25): nm reads [0] at both tiers, the crown still at 5 and the floor monotone:
+ * the two dipped years that cleared by the least now sit under the bar. The dip and the crown hold, so no re-tune.
  */
 const dateDipSeed: ScenarioDraft = {
   people: [

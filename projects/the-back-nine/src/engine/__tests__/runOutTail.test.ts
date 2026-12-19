@@ -1016,12 +1016,13 @@ describe('a year under 65 on the marketplace after the run-out pays the premium 
     }
   })
 
-  it('a named coverage year: 2027 reads its own Rev. Proc. table and the 2026 guidelines over its price level, and 2028 holds them', () => {
+  it('a named coverage year: 2027 reads its own Rev. Proc. table and the 2026 guidelines over its price level; 2028 holds the guidelines and grows the table', () => {
     // A 2026 couple both born 1966 (61 and 62 in the tail), a $60,000 pension, the same premium and benchmark. D = 0.
     // THE POVERTY LINE: coverage year 2027 reads the guidelines HHS published in January 2026 (26 CFR 1.36B-1(h)), two
     // people $15,960 + $5,680 = $21,640 nominal, over 2027's price level (≈1.0241): ≈$21,130.75. Coverage year 2028, past
     // the newest row, holds that real figure.
-    // THE TABLE: Rev. Proc. 2026-26 §3.01 for 2027, and for 2028 (past the newest row) the same.
+    // THE TABLE: Rev. Proc. 2026-26 §3.01 for 2027; for 2028, past the newest row, every percentage 0.94% higher (premiums
+    // over income per person), so the share is ≈$5,886.30 and the premium after the credit ≈$8,886.30.
     //   60,000 ÷ ≈21,130.75 ≈ 2.839 of the line, in the 250%-to-300% band, ≈0.679 of the way up it: the applicable
     //   percentage ≈0.0866 + ≈0.679 × (≈0.1022 − ≈0.0866) ≈ 9.72%; the share ≈$5,831.48; the credit $12,000 − that ≈
     //   $6,168.52; the premium after it ≈$8,831.48. (On 2026's table and guidelines the same income would read ≈2.837 of
@@ -1041,7 +1042,8 @@ describe('a year under 65 on the marketplace after the run-out pays the premium 
     expect(Math.abs(net - netPremiumByHand(60_000, 12_000, 15_000, G.base + G.perAdditionalPerson, TABLE))).toBeGreaterThan(100)
     for (const t of [1, 2]) {
       const e = retiredAt(sink, t)
-      expect(e.premiums.acaNet, `year ${t}`).toBeCloseTo(net, 6)
+      // The premium after the credit is $15,000 − ($12,000 − share): $3,000 more than the share, which alone grows.
+      expect(e.premiums.acaNet, `year ${t}`).toBeCloseTo(t === 1 ? net : 3_000 + (net - 3_000) * 1.0094, 6)
       expect(e.tax.federal, `year ${t}`).toBeCloseTo(federalByHand(60_000, 'mfj', 0, 2026 + t, priceLevel(2026 + t)), 6)
     }
     expect(federalByHand(60_000, 'mfj', 0, 2027, priceLevel(2027))).toBeCloseTo(2_840, 9)

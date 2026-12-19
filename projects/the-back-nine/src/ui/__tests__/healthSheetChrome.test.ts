@@ -244,7 +244,7 @@ describe('composeHealthSheet', () => {
       id: 'coverage',
       eyebrow: copy.healthFactCoverage,
       figure: slots.healthFigPerYear('10,000'),
-      lines: [slots.acaCostNet('10,000')],
+      lines: [slots.acaCostNet('10,000', 2026)],
     })
     // The discount fact folds context THEN odds (the odds sentence leans on the named line).
     expect(factOf(view, 'discount')).toEqual({
@@ -970,6 +970,17 @@ describe('the conversion tile counts the RUN’s priced state (the register’s 
     expect(cents(composeHealthSheet(at2027(2), draft(), FRESH, 'NC'))?.figure).toBe(slots.healthFigCents(32))
   })
 
+  it('the discount at stake is figured on the benchmark’s price in the anchor’s own year, never today’s quote: 12 + 10.41 = 22¢', () => {
+    // Both 60 in 2026, a $700 benchmark, the anchor 2029. By hand: 700 × 12 = 8,400, up the age curve from 60 (2.714) to 63
+    // (2.952) and by premium growth (703 ÷ 624 ÷ 1.0241 × 1.022² = 1.14903) ≈ 10,498. The household's share is 10.22% ×
+    // 1.0094² = 10.413% of 82,000 ≈ 8,539 (3.88 of the poverty line, the flat band), so ≈ 1,960 of discount is left to
+    // lose, at 10.41¢ a dollar. Today's 8,400 sits under the share: no discount, and the tile would read 12¢.
+    const at2029: HealthReadout = {
+      byYear: [year({ yearsFromNow: 4, acaPricedFraction: 1, acaNetPremiumP50: 9_950, acaMagiP50: 82_000, irmaaMagiP50: 60_000, overCliffFraction: 0.31 })],
+    }
+    expect(cents(composeHealthSheet(at2029, draft({ slcsp: 700 }), FRESH, undefined))?.figure).toBe(slots.healthFigCents(22))
+  })
+
   it('NC: an AGI under NC’s standard deduction pays no NC tax on that dollar — 24,000 < 25,500 → +0: taxable 0 → the 10 % band, 10 + 9.96 = 19.96 → 20¢, priced or not', () => {
     const low = anchorAt(1, 24_000)
     expect(cents(composeHealthSheet(low, draft(), FRESH, undefined))?.figure).toBe(slots.healthFigCents(20))
@@ -1348,7 +1359,7 @@ describe('the conversion tile past the line (M1)', () => {
 
   it('the coverage line says "its full price" where the middle path is past the line (M17), and "after the income-based discount" under it', () => {
     expect(factOf(composeHealthSheet(past(), draft(), FRESH, undefined), 'coverage')?.lines).toEqual([slots.acaCostNetFull('20,000')])
-    expect(factOf(composeHealthSheet(without(), draft(), FRESH, undefined), 'coverage')?.lines).toEqual([slots.acaCostNet('9,700')])
+    expect(factOf(composeHealthSheet(without(), draft(), FRESH, undefined), 'coverage')?.lines).toEqual([slots.acaCostNet('9,700', 2026)])
   })
 
   it('the printed parts always add to the printed total: each part is rounded to the $100 grain before it is summed', () => {

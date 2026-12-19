@@ -44,7 +44,7 @@ import { acaCheckOverdue } from '@engine/validation/oracleToken'
 import { acaEnhancedSubsidyStatus, irmaa } from '@engine/constants/health'
 import { COHORT_FADE } from '@viz/cohort'
 import { copy, slots, type LineAbsentRun } from './copy'
-import { buildSpineParams, resolveMedicareExtrasMonthly } from '@intake/intakeMap'
+import { buildSpineParams, marketplacePriceByYear, resolveMedicareExtrasMonthly } from '@intake/intakeMap'
 import { lineYearsInRun } from '@intake/conversionLines'
 import type { YieldEstimateFlag } from './yieldEstimateFlag'
 
@@ -760,7 +760,7 @@ export function composeHealthSheet(
       id: 'coverage',
       eyebrow: copy.healthFactCoverage,
       figure: slots.healthFigPerYear(formatDollar(anchor.acaNetPremiumP50)),
-      lines: [past ? slots.acaCostNetFull(formatDollar(anchor.acaNetPremiumP50)) : slots.acaCostNet(formatDollar(anchor.acaNetPremiumP50))],
+      lines: [past ? slots.acaCostNetFull(formatDollar(anchor.acaNetPremiumP50)) : slots.acaCostNet(formatDollar(anchor.acaNetPremiumP50), readoutCalendarYear(draft.startCalendarYear, anchor))],
     })
 
     // The over-cliff frequency: the WORST quotable priced year (a cliff smeared into an
@@ -803,7 +803,15 @@ export function composeHealthSheet(
       investmentIncome: anchor.investmentIncomeP50 ?? 0,
       taxFreeInterest: anchor.taxFreeInterestP50 ?? 0,
     })
-    const slcspAnnual = (draft.health.slcspMonthlyToday ?? 0) * 12
+    // The benchmark's price in the anchor's own year, from the builder the run's price list comes from (today's quote read
+    // low for a later year: no ageing, and since the finish plan's step 8 no premium growth either).
+    const slcspAnnual =
+      marketplacePriceByYear(
+        draft.health.slcspMonthlyToday ?? 0,
+        draft.people.flatMap((p) => (p.currentAge !== undefined ? [p.currentAge] : [])),
+        draft.startCalendarYear,
+        yearsIn + 1,
+      )[yearsIn] ?? 0
     // The drag term exists only while the credit is genuinely alive at the anchor: past the
     // cliff the PTC is already 0, but `slidingScalePtc` is deliberately CLIFF-REMOVED (the
     // solver owns the branch), so an over-cliff anchor would otherwise report a phantom

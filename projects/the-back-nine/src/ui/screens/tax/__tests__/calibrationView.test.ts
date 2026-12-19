@@ -525,7 +525,7 @@ describe('calibrationView: the U11 review’s fixes (gap 6’s closing review, b
     const m = viewOf(d, 'marketplace', { year: 2039 })
     expect(m.readout.conversion).toBe(slots.calibrationConvertsNothing(2039))
     expect(m.readout.crossing).toBe(slots.calibrationMarketplaceCrossing(2039, null, cost, discount, true))
-    expect(m.readout.crossing).toMatch(/^Your plan’s earlier conversions are what take 2039’s income past that limit; without them, it would stay under\. So in 2039 they cost about \$13,000: the year’s whole discount, about \$4,600, plus more income tax\.$/)
+    expect(m.readout.crossing).toMatch(/^Your plan’s earlier conversions are what take 2039’s income past that limit; without them, it would stay under\. So in 2039 they cost about \$18,000: the year’s whole discount, about \$7,700, plus more income tax\.$/)
     expect(viewOf(d, 'brackets', { year: 2039 }).readout.crossing).toBe(slots.calibrationMarketplaceCrossing(2039, '84,523', cost, discount, true))
   })
 

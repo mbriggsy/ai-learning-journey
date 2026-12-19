@@ -46,16 +46,18 @@ import {
   cpiUAugustWindows,
   federalPovertyGuidelinesByCoverageYear,
   irmaa,
+  marketplaceCostTrend,
   medicareCostTrend,
   partB2026,
   type AcaApplicablePercentageTable,
   type CoverageYearRow,
   type IrmaaSchedule,
   type IrmaaTier,
+  type MarketplaceGrowthPin,
   type MedicareCostTrendTable,
 } from '@engine/constants'
 import type { FilingStatus } from '@shared/model'
-import { cpiGrowth, cumulativePriceIndex, type PriceShift } from '@engine/priceIndex'
+import { cpiGrowth, cumulativePriceIndex, priceFrameBase, type PriceShift } from '@engine/priceIndex'
 
 /**
  * The per-year ingredients BOTH MAGIs are built from — the tax overlay's converged-gross
@@ -242,13 +244,79 @@ export function withinCopayHelp(acaIncome: number, livingCount: number, coverage
   return Math.round(acaIncome * 100) <= Math.round(line * 100)
 }
 
+/** One calendar year's rates on the marketplace growth path (`marketplaceCostTrend`): a straight line between two pins,
+ *  the first pin's rates before it and the last's past it. */
+function marketplaceRates(calendarYear: number): Omit<MarketplaceGrowthPin, 'calendarYear'> {
+  const pins = marketplaceCostTrend.value.pins
+  let from = pins[0]
+  if (from === undefined) throw new Error('[healthOverlay] the marketplace growth path has no pins (burned/062)')
+  for (const to of pins) {
+    if (calendarYear <= to.calendarYear) {
+      const span = to.calendarYear - from.calendarYear
+      const w = span > 0 ? Math.max(0, calendarYear - from.calendarYear) / span : 0
+      return {
+        premiumOverPrices: from.premiumOverPrices + w * (to.premiumOverPrices - from.premiumOverPrices),
+        premiumOverIncome: from.premiumOverIncome + w * (to.premiumOverIncome - from.premiumOverIncome),
+      }
+    }
+    from = to
+  }
+  return from
+}
+
+/** How far marketplace premiums for one fixed age have outgrown prices by each year of a plan, as a factor on today's
+ *  quote (`marketplaceCostTrend`): 1 through the year the quote was typed ({@link priceFrameBase}), then the published
+ *  step for each year one covers and the path's rate for every other. Intake multiplies it into both yearly price lists
+ *  (`intakeMap.escalateQuote`), beside the age curve. A running product of each year's own step, never a quotient of two
+ *  levels (insight 138). It takes no price shift: in a higher-inflation run premiums rise with prices, as Medicare's do. */
+export function marketplaceGrowthFactors(startCalendarYear: number, horizonYears: number): readonly number[] {
+  const base = priceFrameBase(startCalendarYear)
+  const published = marketplaceCostTrend.value.publishedSteps
+  const factors: number[] = []
+  let factor = 1
+  for (let t = 0; t < horizonYears; t += 1) {
+    const year = startCalendarYear + t
+    if (year > base) {
+      const step = published.find((s) => s.calendarYear === year)
+      factor *=
+        step !== undefined
+          ? step.monthly / step.monthlyBefore / cpiGrowth(year - 1, year, 0)
+          : 1 + marketplaceRates(year).premiumOverPrices
+    }
+    factors.push(factor)
+  }
+  return factors
+}
+
+/** The grown tables by coverage year: a cache of a pure function (the gross-up asks per pass, per year, per path). */
+const grownAcaTables = new Map<number, AcaApplicablePercentageTable>()
+
 /** The applicable-percentage table a marketplace year reads (gap 6's U12): the ENHANCED regime's statutory table
  *  (fixed, never keyed) where `enhanced`, else the reverted table re-issued for `coverageYear`
- *  (`acaApplicablePercentageByCoverageYear`; past the newest row the newest, before the oldest the oldest). The one
- *  home of the regime's table selection: the year loop, the solver's marketplace anchor and the health sheet read it. */
+ *  (`acaApplicablePercentageByCoverageYear`; before the oldest row the oldest). Past the newest row every percentage
+ *  grows from it by as much as premiums outgrew income per person, one step for each year before the coverage year
+ *  (26 U.S.C. §36B(b)(3)(A)(ii)(I): "for the preceding calendar year"), so the household's own share rises with the
+ *  premiums {@link marketplaceGrowthFactors} grows. The one home of the regime's table selection: the year loop, the
+ *  solver's marketplace anchor and the health sheet read it. */
 export function acaTableForCoverageYear(enhanced: boolean, coverageYear: number): AcaApplicablePercentageTable {
   if (enhanced) return acaApplicablePercentageEnhanced.value
-  return coverageYearRow(acaApplicablePercentageByCoverageYear, coverageYear).entry.value
+  const row = coverageYearRow(acaApplicablePercentageByCoverageYear, coverageYear)
+  const newest = acaApplicablePercentageByCoverageYear[acaApplicablePercentageByCoverageYear.length - 1]
+  if (row !== newest || coverageYear === row.coverageYear) return row.entry.value
+  const cached = grownAcaTables.get(coverageYear)
+  if (cached !== undefined) return cached
+  let growth = 1
+  for (let y = row.coverageYear; y < coverageYear; y += 1) growth *= 1 + marketplaceRates(y).premiumOverIncome
+  const table: AcaApplicablePercentageTable = {
+    ...row.entry.value,
+    bands: row.entry.value.bands.map((b) => ({
+      ...b,
+      applicablePctLow: b.applicablePctLow * growth,
+      applicablePctHigh: b.applicablePctHigh * growth,
+    })),
+  }
+  grownAcaTables.set(coverageYear, table)
+  return table
 }
 
 /**

@@ -152,7 +152,7 @@ export interface HealthChartsView {
    *  route where the spread shows and the steady market's lifespans. */
   readonly footnotes: readonly string[]
   readonly updating: boolean
-  /** The veil's words while {@link updating}: the answer figured again (retired, date), the steady rows worked out (working). */
+  /** The veil's words while {@link updating}: the answer figured again (retired, date) or still provisional (date), the steady rows worked out (working). */
   readonly updatingLabel: string
 }
 
@@ -321,6 +321,8 @@ export type HealthAnswer =
       /** The readings at the answer's date (`DateSearchOutcome.atDate`); undefined with no date. REQUIRED, so a host that
        *  forgot it cannot compile and show the steady market alone. */
       readonly atDate: DateReadings | undefined
+      /** The first answer after Complete or an edit: the final one can still move its date (`ModelAnswer`'s tier). */
+      readonly provisional: boolean
     }
 
 /** The style's lane's steady rows (the headline plan's KTD6), where the answer reads the household's style while someone
@@ -424,7 +426,7 @@ export function healthCareView(input: HealthCareInput): HealthCareView {
   // essentials' pass or a style's (`DateReadings.health`), so those two keep the steady market's page.
   const at = answer.atDate
   if (at?.health !== undefined && draft.spendingStyle === undefined) {
-    return futuresView(input, { route: 'date', readout: at.health.readout, lifetime: at.health, depletionYears: at.depletionYears, stop: draftStopTimes(draft, at.offsetYears) }, [], acaLines)
+    return futuresView(input, { route: 'date', readout: at.health.readout, lifetime: at.health, depletionYears: at.depletionYears, stop: draftStopTimes(draft, at.offsetYears), provisional: answer.provisional }, [], acaLines)
   }
 
   // The working route: the steady market's own rows, the table's or the style's lane.
@@ -441,7 +443,7 @@ type FuturesHealth = {
   readonly readout: HealthReadout | undefined
   readonly lifetime: LifetimeHealth | undefined
   readonly depletionYears: readonly DepletionYear[]
-} & ({ readonly route: 'retired' } | { readonly route: 'date'; readonly stop: StopTimes })
+} & ({ readonly route: 'retired' } | { readonly route: 'date'; readonly stop: StopTimes; readonly provisional: boolean })
 
 /** The page off the many futures, on both routes that have them. */
 function futuresView(input: HealthCareInput, futures: FuturesHealth, facts: readonly HealthFact[], acaLines: readonly string[]): HealthCareView {
@@ -493,10 +495,12 @@ function futuresView(input: HealthCareInput, futures: FuturesHealth, facts: read
     { id: 'irmaa', title: PART_TITLE.irmaa, facts: factsOf('step'), lines: [copy.healthIrmaaStopgap] },
   ]
   const notes = groups.filter((g) => g.facts.length > 0 || g.lines.length > 0)
-  // When work stops, and why the first years draw nothing: nobody priced on the marketplace or on Medicare yet (the
-  // readout's own year, so a later job that covers them both runs the blank years past the first stop).
-  const blankAtFirst = charted[0]!.acaPricedFraction < 0.5 && charted[0]!.medicareEnrolledP50 === 0
-  const stop = futures.route === 'date' ? [slots.healthStopsIn(futures.stop), ...(blankAtFirst ? [copy.healthCoverThroughWork] : [])] : []
+  // When work stops, and whose premiums these charts leave out: nobody buys marketplace cover in the first year and not
+  // everyone is on Medicare, so cover through work holds someone (both, or the one under 65 beside a spouse on Medicare).
+  const coveredAtFirst = charted[0]!.acaPricedFraction < 0.5 && charted[0]!.medicareEnrolledP50 < draft.people.length
+  const stop = futures.route === 'date' ? [slots.healthStopsIn(futures.stop), ...(coveredAtFirst ? [copy.healthCoverThroughWork] : [])] : []
+  // A provisional date reads as settled without a word (Snapshot and Analysis tag theirs), and the final one can move it.
+  const provisional = futures.route === 'date' && futures.provisional && !input.refiguring
   return {
     kind: 'charts',
     route: futures.route,
@@ -517,8 +521,8 @@ function futuresView(input: HealthCareInput, futures: FuturesHealth, facts: read
     notes,
     footnotes: [...stop, ...pageFootnotes(draft), ...(input.ruleClause != null ? [input.ruleClause] : [])],
     // While the store figures the answer again the committed charts stay, veiled and saying so.
-    updating: input.refiguring,
-    updatingLabel: copy.answerRefiguringCaption,
+    updating: input.refiguring || provisional,
+    updatingLabel: provisional ? copy.answerProvisionalTag : copy.answerRefiguringCaption,
   }
 }
 

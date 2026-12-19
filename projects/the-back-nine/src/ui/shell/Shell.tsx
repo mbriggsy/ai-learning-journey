@@ -1792,7 +1792,7 @@ export default function Shell({
       answer:
         dist !== null
           ? { kind: 'headline', draft: committedAnswer.draft, readout: dist.healthReadout, taxAware: dist.taxAware, depletionYears: dist.depletionYears }
-          : { kind: 'date', draft: committedAnswer.draft, atDate: committedAnswer.kind === 'date' && committedAnswer.outcome.kind === 'dates' ? committedAnswer.outcome.atDate : undefined },
+          : { kind: 'date', draft: committedAnswer.draft, atDate: committedAnswer.kind === 'date' && committedAnswer.outcome.kind === 'dates' ? committedAnswer.outcome.atDate : undefined, provisional: committedAnswer.kind === 'date' && committedAnswer.tier === 'provisional' },
       // The lane's rows bring their own words (`RuleViewResult.words`): the current answer only picks lane or table.
       steady: hostReadingFor(committedAnswer).kind === 'working' ? laneRows(run, ruleResults.steady, snapshot.refiguring) : planRows(run, results.steady, snapshot.refiguring),
       todayEpochDay,

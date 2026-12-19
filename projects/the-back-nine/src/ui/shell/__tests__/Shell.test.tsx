@@ -928,6 +928,11 @@ describe('Shell — the pages with no table speak their own words (milestone 2�
     expect(document.querySelector('[data-health-route="date"]')).not.toBeNull()
     expect(document.querySelector('[data-health-hero]')).toHaveTextContent(slots.healthFigure('90,000'))
     expect(document.querySelector('[data-health-footnote]')).toHaveTextContent(slots.healthStopsIn({ year: WORKING.startCalendarYear + 3 }))
+    expect(screen.queryByText(copy.answerProvisionalTag), 'the final answer carries no tag').toBeNull()
+    cleanup()
+    // The same answer at the provisional tier: the final one can move the date, so the page says it is not settled.
+    render(<RoutedShell save={{ kind: 'none' }} snapshot={dateSnapshot(WORKING, { ...answer, tier: 'provisional' } as ModelAnswer)} lanes={heldLanes().lanes} wallCalendarYear={BUILD_YEAR} initialRoute={{ module: 'retirement', page: 'health-care' }} />)
+    expect(document.querySelector('[data-health-route="date"] [role="status"]')).toHaveTextContent(copy.answerProvisionalTag)
   })
 
   it('Health Care on an indeterminate answer: the ring’s "not enough to read yet", never "your plan prices no health premiums"', () => {

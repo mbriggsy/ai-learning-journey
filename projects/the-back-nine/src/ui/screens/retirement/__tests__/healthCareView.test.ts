@@ -352,7 +352,7 @@ function working(over: Partial<TableMeta> = {}, timeAxis: TimeAxis = 'ages', rul
   ]
   return healthCareView({
     estimate: [], conversionCounter: { kind: 'none' as const },
-    answer: { kind: 'date', draft: workingDraft, atDate: undefined },
+    answer: { kind: 'date', draft: workingDraft, atDate: undefined, provisional: false },
     steady: { kind: 'ready', rows, meta: { ...meta, ...over }, updating: false, answerKey: 'k' } as never,
     todayEpochDay: FRESH,
     sincePlanBuilt: 0,
@@ -421,7 +421,7 @@ describe('the working route: the steady market’s own rows', () => {
   })
 
   it('waits for the steady rows, and says so when they fail', () => {
-    const at = (steady: never) => healthCareView({ estimate: [], conversionCounter: { kind: 'none' as const }, answer: { kind: 'date', draft: DEV_SEEDS.date65, atDate: undefined }, steady, todayEpochDay: FRESH, sincePlanBuilt: 0, refiguring: false, timeAxis: 'ages' })
+    const at = (steady: never) => healthCareView({ estimate: [], conversionCounter: { kind: 'none' as const }, answer: { kind: 'date', draft: DEV_SEEDS.date65, atDate: undefined, provisional: false }, steady, todayEpochDay: FRESH, sincePlanBuilt: 0, refiguring: false, timeAxis: 'ages' })
     expect(at({ kind: 'loading' } as never)).toEqual({ kind: 'words', words: copy.healthRowsWaiting })
     expect(at({ kind: 'error' } as never)).toEqual({ kind: 'words', words: copy.healthRowsError })
   })
@@ -440,10 +440,10 @@ const atDate = (over: Partial<DateReadings> = {}): DateReadings => ({
   ...over,
 })
 
-const dated = (over: { atDate?: DateReadings; draft?: ScenarioDraft; refiguring?: boolean } = {}) =>
+const dated = (over: { atDate?: DateReadings; draft?: ScenarioDraft; refiguring?: boolean; provisional?: boolean } = {}) =>
   healthCareView({
     ...retiredInput(),
-    answer: { kind: 'date', draft: over.draft ?? DEV_SEEDS.dip, atDate: over.atDate ?? atDate() },
+    answer: { kind: 'date', draft: over.draft ?? DEV_SEEDS.dip, atDate: over.atDate ?? atDate(), provisional: over.provisional ?? false },
     refiguring: over.refiguring ?? false,
   })
 
@@ -468,7 +468,12 @@ describe('the date route: someone still works and the full budget has a date', (
   it('says when work stops, and where the premiums of the blank first years sit', () => {
     const start = DEV_SEEDS.dip.startCalendarYear
     expect(charts(dated()).footnotes.slice(0, 2)).toEqual([slots.healthStopsIn({ year: start + 2 }), copy.healthCoverThroughWork])
-    // Somebody is on the marketplace or Medicare from the first year: no blank years to explain.
+    // One already on Medicare while the other works under 65: the worker's premiums are left out of these charts too.
+    const oneOnMedicare = { byYear: workFirst.byYear.map((y) => (y.yearsFromNow <= 2 ? year(y.yearsFromNow, { medicareBaseP50: 2_700, medicareEnrolledP50: 1 }) : y)) }
+    expect(charts(dated({ atDate: atDate({ health: { ...atDate().health!, readout: oneOnMedicare } }) })).footnotes).toContain(copy.healthCoverThroughWork)
+    const bothOnMedicare = { byYear: workFirst.byYear.map((y) => (y.yearsFromNow <= 2 ? year(y.yearsFromNow, { medicareBaseP50: 5_400, medicareEnrolledP50: 2 }) : y)) }
+    expect(charts(dated({ atDate: atDate({ health: { ...atDate().health!, readout: bothOnMedicare } }) })).footnotes).not.toContain(copy.healthCoverThroughWork)
+    // Marketplace cover from the first year: no cover through work to explain.
     const priced = charts(dated({ atDate: atDate({ offsetYears: 0, health: { ...atDate().health!, readout } }) }))
     expect(priced.footnotes[0]).toBe(slots.healthStopsIn({ year: start }))
     expect(priced.footnotes).not.toContain(copy.healthCoverThroughWork)
@@ -486,6 +491,12 @@ describe('the date route: someone still works and the full budget has a date', (
     expect(v.ages.last - v.ages.first, 'sim-years 0 to 3').toBe(3)
     expect(v.metricLines).toContain(copy.healthLifetimeStopsAtRunOut)
     expect(charts(dated({ refiguring: true }))).toMatchObject({ updating: true, updatingLabel: copy.answerRefiguringCaption })
+  })
+
+  it('veils a provisional date and says so, since the final answer can still move it; a change on top speaks first', () => {
+    expect(charts(dated())).toMatchObject({ updating: false })
+    expect(charts(dated({ provisional: true }))).toMatchObject({ updating: true, updatingLabel: copy.answerProvisionalTag })
+    expect(charts(dated({ provisional: true, refiguring: true }))).toMatchObject({ updating: true, updatingLabel: copy.answerRefiguringCaption })
   })
 
   it('a date on the essentials alone (no health readings) or a held style keeps the steady market’s page', () => {

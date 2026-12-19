@@ -134,7 +134,7 @@ function workingHosts(given: ModelAnswer) {
   const lane = styleLaneFor(answer, 'headline')
   if (lane === undefined) throw new Error('[test setup] no lane')
   const health = healthCareView({
-    answer: { kind: 'date', draft, atDate: undefined },
+    answer: { kind: 'date', draft, atDate: undefined, provisional: false },
     steady: { kind: 'lane', rows: steadyRowsOf(lane.views.steady), meta: lane.meta, updating: false, rule: styleName(draft.spendingStyle!.style), price: workingPrice(reading) },
     todayEpochDay: 20_454,
     sincePlanBuilt: 0,

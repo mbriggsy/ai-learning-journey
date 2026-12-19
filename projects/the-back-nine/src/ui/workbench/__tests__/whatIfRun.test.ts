@@ -1143,6 +1143,13 @@ describe('createCopySlot — a still-working run that carries the style is read 
     expect(JSON.stringify(pair)).not.toMatch(/900000|terminal|over-funded/)
   })
 
+  it('the survivor’s share comes from the same run, at the ring’s year (Probability’s what-if half reads its row from it); a run with none carries none', async () => {
+    const survivorConditioned = { survivalFraction: 0.75, survivorPhasePaths: 15_500, incomeStepDownMonthlyReal: 1_000, incomeBeforeStepMonthlyReal: 4_000, incomeAfterStepMonthlyReal: 3_000, spendingBasis: { survivorMonthlyReal: 5_000, coupleMonthlyReal: 6_500, steady: true } }
+    const { pair } = await landed({ distribution: { survivorConditioned } })
+    expect(pair.survivor).toMatchObject({ offsetYears: 7, futures: 15_500, lifestyle: { offsetYears: 7, survivalFraction: 0.75 }, incomeStepDownMonthlyReal: 1_000 })
+    expect((await landed({})).pair).not.toHaveProperty('survivor')
+  })
+
   it('a style whose pass failed is unread, and a run that carried none says nothing of one', async () => {
     const failed = await landed({ distribution: { rule: { unread: true, style: 'guardrails', reason: 'planted' } }, ruleSummary: { kind: 'unread', style: 'guardrails', reason: 'planted' } })
     expect(failed.pair.ruled).toEqual({ kind: 'unread', style: 'guardrails' })

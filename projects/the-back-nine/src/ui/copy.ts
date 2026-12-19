@@ -4185,7 +4185,7 @@ export const copy = {
   healthSteadyAloneNoDate: `${HEALTH_STEADY_ALONE} The spread across all the futures shows only where your answer has a date.`,
   healthSteadyAloneEssentials: `${HEALTH_STEADY_ALONE} The spread across all the futures shows only for a date on your full budget.`,
   healthSteadyAloneStyle: `${HEALTH_STEADY_ALONE} The spread across all the futures shows only for a plan without a spending style.`,
-  /** The date page's first years, where nobody buys marketplace cover or is on Medicare yet, so no bar draws
+  /** The date page's first years, where cover through work holds one of them or both: no bar draws for it
    *  (`workingLedgerCostPremiumsInW` is where those premiums sit). */
   healthCoverThroughWork: 'While health cover comes through work, its premiums sit in what a working year costs, not in these charts.',
   healthTrayTry: 'Try a change',

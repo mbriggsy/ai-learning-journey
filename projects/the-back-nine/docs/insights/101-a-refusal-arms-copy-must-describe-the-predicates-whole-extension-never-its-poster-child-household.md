@@ -3,7 +3,7 @@ title: A refusal arm's copy must describe the predicate's whole extension — ne
 date: 2026-07-23
 phase: The median-advantage + typed-refusal steer increment (review wf_6f89fe6f-35a)
 modules: [src/ui/copy.ts, src/intake/solveDispatch.ts, src/engine/solver/candidates.ts]
-tags: [copy-contract, refusal-arm, predicate-extension, calm-but-wrong, no-pretax, superset, stopgap-help, household-shapes, ruled-words, render-sites, conditional-sentence, judging-side, time-axis, dated-figure, when-you-answered, decider-input, narrowest-witness, remedy, inherited-words, new-kind, closed-vocabulary, delete-advice, home-sale, gift, cross-page-instruction, asksArrivedBySave, counts-twice, per-person, each-member, whose-end, lifespans, line-plan-window, reason, lineAbsences, plan-copy-rule, undefined-referent, never-met, leave-out-words, loan-drawer, all-retired, review-fix, fix-gate, fallback, medicare-extras, w-withhold, own-figure, what-the-tool-did, hasnt-added, docblock-rule, same-commit, asked-twice, entered-premium, worked-example, ruling-example, construct-the-household, blind-lens, cold-panel-limit, hold-over-spending, two-bases]
+tags: [copy-contract, refusal-arm, predicate-extension, calm-but-wrong, no-pretax, superset, stopgap-help, household-shapes, ruled-words, render-sites, conditional-sentence, judging-side, time-axis, dated-figure, when-you-answered, decider-input, narrowest-witness, remedy, inherited-words, new-kind, closed-vocabulary, delete-advice, home-sale, gift, cross-page-instruction, asksArrivedBySave, counts-twice, per-person, each-member, whose-end, lifespans, line-plan-window, reason, lineAbsences, plan-copy-rule, undefined-referent, never-met, leave-out-words, loan-drawer, all-retired, review-fix, fix-gate, fallback, medicare-extras, w-withhold, own-figure, what-the-tool-did, hasnt-added, docblock-rule, same-commit, asked-twice, entered-premium, worked-example, ruling-example, construct-the-household, blind-lens, cold-panel-limit, hold-over-spending, two-bases, recorded-readings, settled-words, rule-vs-example, acceptance-test, ruling-reason, named-case, phrase-list]
 ---
 
 ## Problem
@@ -198,3 +198,31 @@ the author broke the rule one slot below where they wrote it.
 What it adds: a sentence-bearing change gets both a cold read and a blind review through the engine, and the review's
 lenses are told to build households no seed has. A ruling's worked sentence is its poster child: check the rule on the
 households where its parts come apart.
+
+## Extended (2026-12-19): run a ruling's settled words over every recorded reading, and its example through its own rule
+
+The headline ruling was finished in the plan step: 26 settled items filled the states its councils had given no words.
+Two checks found what reading them as prose could not.
+
+- **The words against the data (b9-117, `7b96a4c07`).** One of six review seats applied the settled words to all 478
+  recorded readings and returned ten findings. The worst put the odds straight after the year: "today (better than 9 in
+  10 odds), with your Guardrails or without it". That gives one count to both halves of the sentence, and it was false on
+  6 of the 58 readings at default settings.
+- **The example against the rule (b9-118, `77fb77f05`).** Item S8's example priced `dateborder` (a typed 6% start) in 2029
+  with "about 98 in 100 have a year below your plan". Item S3, a few lines above, allows that form only where fewer than
+  10 in 100 futures reach the limit. There, 21 in 100 do. An acceptance test named the same household, so a builder would
+  have had to break the rule to match the example.
+
+What it adds: once readings are recorded, checking a sentence against all of them is cheap, so give one review seat only
+that job. And work each example through the rule it illustrates before anyone builds to it. A builder copies the example.
+
+## Extended (2026-12-19): a ruling that names one case and gives its reason covers every case the reason covers
+
+The ruling put a what-if's price under its ring "wherever its caption opens on the run-outs, which is where the caption
+names no cut". A second caption names no cut either: "at least 9 in 10 futures never spend below what this what-if
+spends". It lands on 14 of the 333 retired readings recorded, so a count raised by cuts would have stood there with no
+cost beside it. The test sweep passed, because its list of phrases that name a cut held "never spend below"
+(`1f5fb3e5e` fixed both).
+
+What it adds: build to the reason, not the named case. List every state the reason is true of, and compare that list with
+the one the ruling names. A test's phrase list can hold the same mistake, so read each phrase in it for what it says.

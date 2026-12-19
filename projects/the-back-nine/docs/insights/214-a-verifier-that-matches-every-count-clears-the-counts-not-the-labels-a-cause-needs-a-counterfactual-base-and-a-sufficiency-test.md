@@ -3,7 +3,7 @@ title: A verifier that matched every count cleared the counts, not the labels â€
 date: 2026-12-11
 phase: Gap 9, spending that reacts to the markets â€” U12's measurement (b9-75, `7c56c00c0`) and U4's (b9-77, `c1e086fcb`)
 modules: [scripts/measure-spending-rule.ts, docs/decisions/spending-rule-measure.md]
-tags: [measurement, verifier, independent-verifier, cause-label, labelling-rule, counterfactual, sufficiency-test, middle-market, steady-market, replay, identity-check, attack-the-method, explanation, worked-future, reach-test, first-cause-bucket, read-row-by-row, counts-vs-labels, report-file-refused, cut-off-report, idle-notice, sendmessage-in-parts, guardrails, rail-crossing, insight-141, insight-143, insight-045, comparator-pool, ratio-of-rates, like-for-like, persistent-step, untraced-deduction, gated-years, describe-not-clear, planted-trees, prediction-first, fingerprint, replacement-state, cause-by-removal, controls, second-instrument, hook, measurer-writes-record]
+tags: [measurement, verifier, independent-verifier, cause-label, labelling-rule, counterfactual, sufficiency-test, middle-market, steady-market, replay, identity-check, attack-the-method, explanation, worked-future, reach-test, first-cause-bucket, read-row-by-row, counts-vs-labels, report-file-refused, cut-off-report, idle-notice, sendmessage-in-parts, guardrails, rail-crossing, insight-141, insight-143, insight-045, comparator-pool, ratio-of-rates, like-for-like, persistent-step, untraced-deduction, gated-years, describe-not-clear, planted-trees, prediction-first, fingerprint, replacement-state, cause-by-removal, controls, second-instrument, hook, measurer-writes-record, tests-the-effect, print-condition, medicare-surcharge, last-level, cause-in-the-condition]
 ---
 
 ## Problem
@@ -131,3 +131,14 @@ What it adds: name the mechanism and its fingerprint before the run that tests i
 name the replacement and pick one that some rule actually holds; test a cause by removing it, never by noting it was
 present. Run controls with the other outcomes, and prove an instrument with a second one at another point of the
 code. Have the seat that measured write the record from its tables before its summary is quoted anywhere.
+
+## Extended (2026-12-19, the after-run-out plan's check, `19c68fb4e`): a sentence that gives a cause must test for the cause, never for its effect
+
+The plan had a sentence saying the rule holds its later years at its last level. It was to print wherever the rule's
+later year sat below the plan as entered. The adversary ran it over 97 planted plans. It would have printed in 7 futures,
+and in none of them was the rule holding anything. Each gap was a Medicare surcharge, billed two years after the rule's
+last large withdrawals. The condition became the cap itself, which was exact. Then the sentence was dropped, because no
+reader had asked for it.
+
+What it adds: the cause label can be wrong in the app's own condition, not only in a measurement. If a sentence says
+"because of X", its condition reads X. A condition that reads the gap prints X's name on every other cause of the gap.

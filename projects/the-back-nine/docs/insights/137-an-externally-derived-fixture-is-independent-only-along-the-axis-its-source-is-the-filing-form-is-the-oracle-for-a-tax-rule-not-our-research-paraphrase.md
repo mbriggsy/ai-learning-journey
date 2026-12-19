@@ -3,7 +3,7 @@ title: "An 'externally derived' fixture is independent only along the axis its S
 date: 2026-09-25
 phase: Act 4 hardening (the frozen-nominal Tier 0 — the senior bonus's per-person phase-out, found by that build's statute check)
 modules: [src/engine/taxCore.ts, src/engine/constants/tax.ts, src/engine/__tests__/taxOverlay.test.ts, src/engine/__tests__/magiLandscape.test.ts, src/engine/constants/__tests__/constants.shape.test.ts, docs/research/engine-validation-and-tax.md]
-tags: [dnd-012, externally-derived, fixtures, oracle-independence, primary-source, irs-forms, senior-bonus, obbba, phase-out, calm-but-wrong, rosy-direction, landmine-comments, no-oracle-claim, poms-underline, self-referential-oracle, ties, publisher, one-witness, library-of-congress, aca, presentment, corroboration, ui-clone, rightcapital, screenshots, shipped-css, stack-choice, tailwind, highcharts-styled-mode, clone-research, search-summary, grounded-search, cited-not-read, pennsylvania, home-sale, tax-base-list, agi, settings-row, cold-reader-limit, surtax, by-hand-oracle, page-writer, spread, stop-condition, equality-oracle, what-if, interpolation, missing-month, mechanism-claim, publisher-arithmetic, cpi-u, recount, shared-inputs, clean-bill, covered-list, adversary-brief]
+tags: [dnd-012, externally-derived, fixtures, oracle-independence, primary-source, irs-forms, senior-bonus, obbba, phase-out, calm-but-wrong, rosy-direction, landmine-comments, no-oracle-claim, poms-underline, self-referential-oracle, ties, publisher, one-witness, library-of-congress, aca, presentment, corroboration, ui-clone, rightcapital, screenshots, shipped-css, stack-choice, tailwind, highcharts-styled-mode, clone-research, search-summary, grounded-search, cited-not-read, pennsylvania, home-sale, tax-base-list, agi, settings-row, cold-reader-limit, surtax, by-hand-oracle, page-writer, spread, stop-condition, equality-oracle, what-if, interpolation, missing-month, mechanism-claim, publisher-arithmetic, cpi-u, recount, shared-inputs, clean-bill, covered-list, adversary-brief, medicare-surcharge, rounded-base, second-rate, hand-figure-wrong, missed-step, medical-growth]
 ---
 
 ## Problem
@@ -148,3 +148,17 @@ agreed, and the clean bill then rested on two independent paths.
 What it adds: this insight's axis question applies to a recount as much as to a fixture. Ask which inputs an
 independent check read from the thing under test; along those inputs it is one witness. Brief the adversary on the
 reviewer's covered list as well as its findings, and have it state what the reviewer's recount read.
+
+## Extended (2026-12-19, b9-140 and b9-142): a hand oracle can be a shortcut that agrees at one rate, and a hand figure can be the wrong side
+
+- **The shortcut** (`1f4a08130`). Five tests worked the 2028 Medicare surcharge line by growing the ROUNDED 2026 line by
+  the price rate. At the old 3.2% that landed on the law's answer, so the tests looked independent and right. At 2.41% it
+  gives $228,000 for a couple. The law's own form gives $230,000: index the 2018 base of $85,000, round once, then double.
+  The engine already used the law's form (insight 098's 2026-12-07 extension). The five oracles were moved to it.
+- **The hand figure was wrong** (`452483bf7`). A test's hand figure for a 2051 medical cost read $10,213 and the engine
+  $10,140. The published path has three steps over prices (1.7% a year to 2035, 2.3% to 2050, 1.4% after), and the hand
+  work had stopped at two. The engine was right.
+
+What it adds: agreement at today's constant does not show that a hand method is the rule. Work it at a second rate, or
+write it in the law's own order (what is indexed, from which year, rounded when). And when the two sides differ, find the
+missing step before changing either: neither the engine nor the hand figure is right by default.

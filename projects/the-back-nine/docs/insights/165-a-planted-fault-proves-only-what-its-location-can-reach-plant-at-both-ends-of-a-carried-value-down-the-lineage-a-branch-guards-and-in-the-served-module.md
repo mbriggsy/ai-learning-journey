@@ -3,7 +3,7 @@ title: "A planted fault proves only what its location can reach: mutants planted
 date: 2026-11-23
 phase: build 2 (the surplus question) — the Phase A engine review, U4's mutant pass, the go-live's fit verifiers; the frames-outside plan's rung 3; the seat plan's U2
 modules: [src/engine/moneyGrain.ts, src/engine/taxOverlay.ts, src/engine/__tests__/workingYearCredit.test.ts, src/intake/gestureHold.ts, src/ui/styles/survivor.css, e2e/vertical-fit.spec.ts]
-tags: [mutation-testing, planted-fault, plant-location, producer-consumer, carried-value, both-ends, float-lineage, knife-edge, unreachable-branch, served-module, page-route, equivalent-mutant, domain-equivalent, browser-equivalent, react-19, useEffect, layout-effect, jsdom-probe, allAlive, seam-name, no-op-plant, output-digest, margin-in-the-aim, overCliff, lineTrial, identical-output, marketplace-margin, hop, hand-off, leaf-by-hand, pin-each-hop, threaded-parameter, stockShocks, taxRateFactor, inflationShift, copyRunFor, prepareWorkingYearFloor, one-line-deletion, stress-test, one-token-revert, planted-revert, hand-built-object, TableMeta, real-run-test, count-floor, selector, difference-set, named-members, copy-guard, unbuildable-fixture, reach, home-sale-tax, run-out-reason, green-plant, check-case, library-covers, tab-strip, scroll-into-view, by-address]
+tags: [mutation-testing, planted-fault, plant-location, producer-consumer, carried-value, both-ends, float-lineage, knife-edge, unreachable-branch, served-module, page-route, equivalent-mutant, domain-equivalent, browser-equivalent, react-19, useEffect, layout-effect, jsdom-probe, allAlive, seam-name, no-op-plant, output-digest, margin-in-the-aim, overCliff, lineTrial, identical-output, marketplace-margin, hop, hand-off, leaf-by-hand, pin-each-hop, threaded-parameter, stockShocks, taxRateFactor, inflationShift, copyRunFor, prepareWorkingYearFloor, one-line-deletion, stress-test, one-token-revert, planted-revert, hand-built-object, TableMeta, real-run-test, count-floor, selector, difference-set, named-members, copy-guard, unbuildable-fixture, reach, home-sale-tax, run-out-reason, green-plant, check-case, library-covers, tab-strip, scroll-into-view, by-address, plant-the-cause, suspected-cause, pointer-parked, phone-tap, tooltip, ubuntu-only-red]
 ---
 
 ## Problem
@@ -157,3 +157,19 @@ off, the open tab at -295 px.
 What it adds: without the plant, a fix aimed at a case the library already handled and a check that could not fail
 would both have shipped. Read a green plant as "which case is this check really in", trace it back to the state the
 defect was seen in, and aim both the fix and the arm at that state.
+
+## Extended (2026-12-19, b9-125 and b9-126, `6920578db`): plant the suspected cause before shipping its fix
+
+A phone arm on Odds by stop year tapped one bar and read another's tooltip, on CI's ubuntu alone, twice in a row (run
+50200984876). A good suspect had a ready fix: Highcharts caches the chart's page position when it builds the chart, and a
+touch never clears it. Before shipping, the suspect was planted on Windows: a 300 px spacer put in above the drawn chart to
+make the cache stale, with the fix taken out. The arm stayed green, so that was not the cause and the fix was not shipped.
+
+The trace's pointer log had the answer. A phone arm still has a mouse, and the helper's last click had parked it at
+195,20. Chromium hovers that mouse again right after a tap. By then the page had scrolled, so another year's bar sat under
+it, and its tooltip replaced the right one about 10 ms later. Parking the pointer there on Windows reproduced the red. The
+arm now hovers its bar before the tap, and CI went green on that commit.
+
+What it adds: a plant tests a diagnosis as well as a check. Put the suspected cause in on purpose where the test passes.
+If the test stays green, the suspect is cleared, however well the fix reads. If it goes red the same way, you have the
+cause and a place to prove the fix.

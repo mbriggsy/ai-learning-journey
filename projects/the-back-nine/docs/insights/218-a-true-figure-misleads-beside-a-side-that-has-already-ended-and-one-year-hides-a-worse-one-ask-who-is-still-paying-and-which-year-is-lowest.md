@@ -3,7 +3,7 @@ title: "A true figure misleads beside a side that has already ended, and one yea
 date: 2026-12-16
 phase: gap 9, the year after a run-out (b9-106 to b9-111)
 modules: [src/ui/screens/retirement/ruleChartView.ts, src/ui/screens/retirement/probabilityView.ts, src/ui/copy.ts, src/engine/spendingRule.ts, src/engine/simulate.ts]
-tags: [comparison, same-years, over-the-same-years, run-out, after-run-out, one-side-ended, asked-vs-paid, asked, paid, dashed-line, chart-line, series-name, mark, span, last-year, lowest-year, closing-figure, council-words, state-coverage, both-out, guardrails, rule-charts, fact-3, rosy, calm-but-wrong, cold-read, enteredLivingPaid, rdRuleTotal]
+tags: [comparison, same-years, over-the-same-years, run-out, after-run-out, one-side-ended, asked-vs-paid, asked, paid, dashed-line, chart-line, series-name, mark, span, last-year, lowest-year, closing-figure, council-words, state-coverage, both-out, guardrails, rule-charts, fact-3, rosy, calm-but-wrong, cold-read, enteredLivingPaid, rdRuleTotal, blank-cell, zero-vs-blank, unpaid-loan, mortgage, loan-column, paid-off]
 ---
 
 ## Problem
@@ -71,3 +71,14 @@ it paid or what it asked for? Before one year speaks for a span, ask: is there a
 - [[169]]: a chart's options are not its picture. Here the words were right and the picture was not.
 - A what-if that sells, retires or dies in another year than the plan; any total "over the years shown"; any "in 2056"
   that closes a line about many years.
+
+## Extended (2026-12-19): a blank after a row of payments reads as paid off
+
+The plan for a year table that runs on past the run-out (b9-114) left the loan column blank wherever nothing was paid. A
+reviewer ran a household with a $300,000 mortgage through the engine: it owed $22,350 in 2032, and about $20,000 or more in
+each of the next three years, and paid none of it. Its four cells would have been blank, under a standing note that the
+payment shrinks "until the loan is paid off". It would have read as a mortgage that was gone. The plan now prints 0 in those
+years with a note that the payment went unpaid, and drops "until the loan is paid off" there.
+
+What it adds: a blank says "nothing owed". Where something was owed and not paid, print the 0, say what went unpaid, and
+re-read any standing note that explains why the figures stop.

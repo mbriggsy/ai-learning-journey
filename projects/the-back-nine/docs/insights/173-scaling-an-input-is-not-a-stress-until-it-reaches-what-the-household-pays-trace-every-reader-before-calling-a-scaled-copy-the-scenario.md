@@ -3,7 +3,7 @@ title: Scaling an input is not a stress until it reaches what the household pays
 date: 2026-11-25
 phase: Act 6 (RC11 Stress Test, b9-11)
 modules: [src/intake/stress.ts, src/budget/budgetToSpending.ts, src/intake/intakeMap.ts, src/engine/simulate.ts, src/intake/AssumptionPanel.tsx, src/intake/__tests__/stress.test.ts]
-tags: [stress-test, scenario, scaled-input, containment, inside-the-spending, out-of-pocket, oopMedicalAnnual, annualSpendingReal, budgetless, survivor-lean, hsa-cap, working-year-cost, every-reader, no-op, rosy, calm-but-wrong, correction-vs-rise, reader-share, split-the-stress, size-plausibility, higher-inflation, market-half, fixed-dollar-half, frozen-lines, KTD6]
+tags: [stress-test, scenario, scaled-input, containment, inside-the-spending, out-of-pocket, oopMedicalAnnual, annualSpendingReal, budgetless, survivor-lean, hsa-cap, working-year-cost, every-reader, no-op, rosy, calm-but-wrong, correction-vs-rise, reader-share, split-the-stress, size-plausibility, higher-inflation, market-half, fixed-dollar-half, frozen-lines, KTD6, single-stock, stock-fall, what-if, baseline-after-the-shock, rule-start, open-rule-year, yield-form, december-balance, form-1099, rate-base]
 ---
 
 ## Problem
@@ -88,3 +88,23 @@ What it adds: a complete reader list says the stress reaches what the household 
 carries the size. Split the stress into its parts and measure each through the real app before judging whether the
 bar's size is plausible, and before deciding where the review's attention goes: here the market half carries about
 thirty times the cost of every frozen line together (9.70 points against 0.30).
+
+## Extended (2026-12-19, `c03cd77a8`): when a what-if cuts a balance, trace every figure that is measured against that balance
+
+The single-stock what-if lowers an account's balance before the run opens. The dollars lost were right. Two figures
+measured against the balance were not:
+
+- **The rule's normal moved with the fall.** Guardrails takes the savings at its first year as its normal
+  (`openRuleYear`, `src/engine/spendingRule.ts`). For an all-retired couple that year is today, after the fall, so the
+  rule never saw it. On a made-up couple losing $600,000 of $1,500,000, the futures with a cut went down, from 1,197 to
+  1,158 of 2,000, while the futures that ran out went from 9 to 385. The odds were true and the rule's own count read
+  calm. The row now says the rule starts from the savings after the fall and makes no cut for the fall itself.
+- **The 1099 rate's base did not move, and should have.** Typed 1099 dollars become rates over the form's December
+  balance, and the rates are applied to today's balance. With the form left alone, another fund's dividends shrank
+  because the stock fell. On a made-up account, average lifetime tax read $67,617 against $87,750 with those dividends
+  kept whole. The pre-build map had chosen to leave the form alone, and the first test pinned that as right. `stockFall`
+  now scales the form's December balance with the account, which keeps its dollars.
+
+What it adds: for each figure set against the changed balance (a baseline, a rate, a share), ask which balance it means,
+the one before or the one after. A baseline taken after the shock cannot see the shock, so say so beside its count. A
+figure that describes the old holdings keeps its dollars only if its base moves with them.

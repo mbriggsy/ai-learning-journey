@@ -3,7 +3,7 @@ title: A draft back at its open state is not "nothing happened" when an in-fligh
 date: 2026-11-23
 phase: The RightCapital mandate, gap 1 (the workbench's U8, the facts page)
 modules: [src/ui/workbench/StepSheet.tsx, src/ui/editorSheets.tsx, src/store/memoryModel.ts]
-tags: [endpoint-compare, in-flight, sampled-middle, recompute-skip, stale-final, newest-key, same-input-settle, date-route, provisional-final, epoch, calm-but-wrong, buffered-edit, drawer, buffered-drawer, staged-vs-saved, committed-answer, read-back, living-drawer, two-states]
+tags: [endpoint-compare, in-flight, sampled-middle, recompute-skip, stale-final, newest-key, same-input-settle, date-route, provisional-final, epoch, calm-but-wrong, buffered-edit, drawer, buffered-drawer, staged-vs-saved, committed-answer, read-back, living-drawer, two-states, rename, account-name, same-answer-key, captured-words, stored-run, cash-flows]
 ---
 
 ## Problem
@@ -68,3 +68,15 @@ the buffer's own "has this moved" tests, and Settings drops it while the answer 
 What it adds: the buffering in the extension above closed the in-flight half of this class, not the display half. Any
 figure in an edit surface that comes from the committed answer is gated on its inputs being unchanged, or left out. A
 label cannot repair a figure built from two states.
+
+## Extended (2026-12-19, b9-144, `ea16447d3`): a skipped recompute is right for the figures and wrong for the words stored beside them
+
+Accounts gained a name. Renaming one moves no engine input, so the store settles on the same answer key and asks for no
+new run. That part is correct. But Cash Flows and Maps took their account names from the stored run, so the old name
+stayed beside the kept rows until an edit moved the answer or the page was reloaded. The fresh reader proved it on the
+real Shell: two runs asked before the rename, two after, the line unchanged. A person's rename had the same hole before
+this build. The fix is at the read: while the keys match, the rows come from the stored run and the words from the
+current one.
+
+What it adds: an answer key lists what the engine reads, so "same key" says nothing about names and labels. When a run's
+result carries words captured at dispatch, take the words from the live plan and only the figures from the store.

@@ -3,7 +3,7 @@ title: A lane that defers its worker-side cancel must carry the WHOLE staleness 
 date: 2026-07-19
 phase: Act 4 · U15 (solver core, ultramode fold)
 modules: [store]
-tags: [request-epoch, staleness, race, copied-comment, calm-but-wrong, solve-lane]
+tags: [request-epoch, staleness, race, copied-comment, calm-but-wrong, solve-lane, provisional-tier, new-source, implicit-wait, health-care, untagged-provisional]
 ---
 
 ## Problem
@@ -48,3 +48,17 @@ the copy that dropped one.
   (U16's interactive/full router; U17's re-solve-on-re-entry).
 - Insight 030 (async cancel authority) and 020 (a guard gated on its first consumer) —
   this is their composition: the second lane is the second consumer of the discipline.
+
+## Extended (2026-12-19, b9-137, `8c62b6cd0`): a page moved to a new source loses the wait the old source gave it
+
+Health Care for a couple still working was drawn from the year table's rows. Those rows are asked for only once the final
+answer is in (`src/ui/workbench/tableRun.ts` returns `waiting` on any earlier tier), so the page could never show a
+provisional figure. `8665b6468` drew it from the answer's own fields instead, which exist on the provisional answer too.
+On `datesplit` that answer said work stops in 2036 and the final one said 2035, with a different lifetime cost, and the
+page printed the first as settled. Every unit and browser check waited for the final answer, so all were green. The fresh
+reader found it. The page now draws the provisional answer faded, with its tag.
+
+What it adds: this is the deferred cancel above, at a page. A source can carry a defence nobody wrote down. Before
+pointing a page at a new source, list the states the old one could never deliver (provisional, stale, half-loaded) and
+ask whether the new one can. Then add a test that stops at that state: a check that waits for the final answer cannot
+see it.

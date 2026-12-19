@@ -3,7 +3,7 @@ title: A copy line's meaning is set by what its state renders beside it — a fi
 date: 2026-11-23
 phase: Build 2 (the surplus question) — U11's Caddie walks 4 to 9, and b9-10's 2026-09-27 price re-pin
 modules: [src/ui/copy.ts, src/ui/FuckOffDate.tsx, src/intake/workingYearLeftOver.ts, src/intake/WorkingYearLeftOverQuestion.tsx]
-tags: [copy-contract, co-rendered, same-state, sibling-line, label, contrast, joiner, rider, read-top-to-bottom, caddie, cold-read, calm-but-wrong, part-d, working-years, full-budget, fix-sentence, least-true-state, runner-up-note, tie-break, break-even, lifetime-total, refuter-wording, survival-claims, copyguard, lint-gap, whole-file-review, act-6, catastrophe-lexicon, mortality, death-year, survivor-line, engine-terms, household-terms, year-shift, home-sale, borrowed-phrase, direction, late-landing, additive-not-replace, gated-sentence, leave-out, reason-sentence, cross-surface, quoted-figure, paid-directly, own-plan, working-year-fork, same-commit, cold-read-bundle, one-household-per-bundle, cross-household, screenshots, spouse-seat, oopHelp, oopHelpKeyFor, workingCostEnteredPremiumLater, held-count, held-aggregate, loading-veil, landing-order, shared-worker, combined, stress-test, heldFor, heldCombinedFits, every-frame, first-frame, same-fact-other-unit, withdrawn-form, rule-constants, typed-start, trigger-multiple, help-line, default-choice, each-choice-chosen, holdCrossingWords, said-at-open, handed-fact, print-gate, in-flight-form, styleOnly, failed-run, reuse-across-pages]
+tags: [copy-contract, co-rendered, same-state, sibling-line, label, contrast, joiner, rider, read-top-to-bottom, caddie, cold-read, calm-but-wrong, part-d, working-years, full-budget, fix-sentence, least-true-state, runner-up-note, tie-break, break-even, lifetime-total, refuter-wording, survival-claims, copyguard, lint-gap, whole-file-review, act-6, catastrophe-lexicon, mortality, death-year, survivor-line, engine-terms, household-terms, year-shift, home-sale, borrowed-phrase, direction, late-landing, additive-not-replace, gated-sentence, leave-out, reason-sentence, cross-surface, quoted-figure, paid-directly, own-plan, working-year-fork, same-commit, cold-read-bundle, one-household-per-bundle, cross-household, screenshots, spouse-seat, oopHelp, oopHelpKeyFor, workingCostEnteredPremiumLater, held-count, held-aggregate, loading-veil, landing-order, shared-worker, combined, stress-test, heldFor, heldCombinedFits, every-frame, first-frame, same-fact-other-unit, withdrawn-form, rule-constants, typed-start, trigger-multiple, help-line, default-choice, each-choice-chosen, holdCrossingWords, said-at-open, handed-fact, print-gate, in-flight-form, styleOnly, failed-run, reuse-across-pages, stale-reason, reason-for-absence, deleted-line, lost-owner, pronoun, kept-sentence, branch-states]
 ---
 
 ## Problem
@@ -263,3 +263,25 @@ styled side's run failed, the tabs fell back to "about the same", a finding no c
 What it adds: when a second surface reuses a fact, list the states in which the first surface prints nothing (in
 flight, failed, unread) and give the second surface its own words for each (insight 088: the predicate reads the
 producer of the run its surface describes).
+
+## Extended (2026-12-19): a sentence nobody edited turns false when the fact beside it arrives, leaves or changes state
+
+Three units of the headline build, one shape:
+
+- **A reason outlives what it explained (`dcc4dbdf6`).** Five lines on four pages gave "B9 never ranks strategies with a
+  spending rule" as why Recommended had no reading with the style. Then Recommended gained that reading. The sentence was
+  still true. Standing straight after "without Guardrails" made it a false reason. Each line now says where the reading
+  is, and the ranking comes last or is said as "B9 ranked this without Guardrails."
+- **A deleted line takes its owner with it (`911a96ebf`).** Probability's column lost its date line ("With Guardrails, your
+  plan's date is around 2033…"). The caption under it read "About 14 in 100 futures run out of money with Guardrails", with
+  no plan and no year. Beside a what-if on the same style and year, that is either side's count. "It reacts to the markets"
+  had lost its noun too. The caption now opens "Stopping in 2033 with Guardrails, about 14 in 100 of your plan's futures run
+  out of money", and the later sentence names Guardrails.
+- **A line kept "as today" meets new states (`60c1e76a2`).** "The Probability tab reads your date with Guardrails; these
+  charts do not move to it." was written for a plan that has such a date. The unit moved those plans to other words, and
+  kept this line for the rest: the essentials' own date, and a style not worked out. In both, the date it names does not
+  exist.
+
+What it adds: an edit list made of the lines you change misses these. After adding a fact, search for the sentences that
+explained its absence. After deleting a line, read what follows it for whose, which year and what "it" is. After changing
+which states reach a branch, read each sentence the branch keeps in each state that still reaches it.

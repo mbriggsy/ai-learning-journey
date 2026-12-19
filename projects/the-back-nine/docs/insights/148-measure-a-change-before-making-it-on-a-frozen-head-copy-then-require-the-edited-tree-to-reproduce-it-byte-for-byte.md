@@ -3,7 +3,7 @@ title: "Measure a change BEFORE making it, on a frozen `git archive` HEAD copy t
 date: 2026-10-31
 phase: the pay check's Phase C — U10's seed measurement (b9-6), the whole-file review's fix lanes (b9-9); the A6 byte-identity proof (b9-14)
 modules: [src/ui/devSeeds.ts, src/intake/workingYearQuote.ts]
-tags: [measurement, method, frozen-copy, git-archive, byte-identity, before-after, fix-lanes, parallel-agents, merge-file, junction, pure-refactor, verbatim-copy-in-test, seeded-sweep, engine-identity, live-side, tree-side, mtime, self-check, one-hook-probe, static-predicate, may-move, mid-run-state, predicted-identical, cached-base, tree-record, strip-field, additive-proof, digest, healthReadout, surtax, cpu-contention, run-alone, probe-record, recorder-digest, re-stamp, per-key-timing, observe-only, shared-recorder, recorder-hash, whole-arm-strip, every-key, timeout, slow-side, taxPaidP50, conversionP50, recorder-call, call-argument, tsx-strips-types, base-side, prediction-line, tableRequestsOn, leftOverState, strip-arm-path, weekly-identity, checkpoint]
+tags: [measurement, method, frozen-copy, git-archive, byte-identity, before-after, fix-lanes, parallel-agents, merge-file, junction, pure-refactor, verbatim-copy-in-test, seeded-sweep, engine-identity, live-side, tree-side, mtime, self-check, one-hook-probe, static-predicate, may-move, mid-run-state, predicted-identical, cached-base, tree-record, strip-field, additive-proof, digest, healthReadout, surtax, cpu-contention, run-alone, probe-record, recorder-digest, re-stamp, per-key-timing, observe-only, shared-recorder, recorder-hash, whole-arm-strip, every-key, timeout, slow-side, taxPaidP50, conversionP50, recorder-call, call-argument, tsx-strips-types, base-side, prediction-line, tableRequestsOn, leftOverState, strip-arm-path, weekly-identity, checkpoint, own-parent, wrong-tree, head-reading, page-baseline, noise-floor, unsettled-capture, waiting-words, read-twice]
 ---
 
 ## Problem
@@ -174,3 +174,26 @@ What it adds: both sides of the identity run share the tree's recorder, so a rec
 and a changed call can move the base in a way no engine change predicts. A commit that changes a call in `record.ts`
 names in its prediction line the arm the recorder itself moves, and the next run strips exactly that path. A prediction
 line covers the recorder as well as the engine.
+
+## Extended (2026-12-19, the headline build, b9-118 and b9-128): a "before" must be the right tree, read when it is at rest, with its own noise known
+
+Three checks of "nothing else moved", each with a fault in its before side.
+
+- **The wrong commit** (b9-118, `77fb77f05`). U1's done line asked the identity recorder to print IDENTICAL on one date
+  seed against Monday's checkpoint. Engine commits since Monday had moved most date seeds on purpose, so right code would
+  have failed. The line now reads `--base=HEAD`, run before the commit. Compare a unit with its own parent; the checkpoint
+  belongs to the weekly run.
+- **The wrong tree** (b9-128, council E2). Its pass said Snapshot must have "no more lines than at HEAD". The dossier took
+  `datemixed`'s reading, 673.7, from builder F1's report, as if it were HEAD's. It was F1's built tree; HEAD reads 653.4,
+  one line where the build draws two. So the bound failed a sentence an earlier council had already approved. Builder F1b
+  found it by reading HEAD fresh, and the pilot ruled on the frame the bound was there to protect. A figure labelled HEAD
+  names the commit it was read at, or it is read again.
+- **A baseline with faults of its own** (b9-118, `b9-118-u1\README.md`). The build's promise was "a plan with no style
+  reads as today", checked by saving every page's words and picture from a frozen copy. Two reads of one tree differed by
+  11 pixels on one page, each by one step of 255: the browser's rounding. And one saved Snapshot still held a waiting
+  phrase the reader's wait did not know, so it had been caught before it settled. Either would have been hunted later as a
+  unit's own change. Read the same tree twice before the first edit, write down how big the noise is, and search the saved
+  words for anything that ends in "…".
+
+What it adds: the frozen copy makes the before side repeatable, not right. Check which tree it is, that it was finished,
+and how far it differs from itself.

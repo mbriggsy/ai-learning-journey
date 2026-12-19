@@ -3,7 +3,7 @@ title: "A ratified MECHANISM is still a premise: the primary's own table outrank
 date: 2026-07-19
 phase: Act 4 (solver & recommendation)
 modules: []
-tags: [council, ratified-mechanism, premise, primary-source, part-d, irmaa, formula-reset, verbatim-table, probe-at-quoted-figure, clerk, proxy, rounded-table, fingerprint, interval-per-cell, round-after, compounded-rounded-line, statute-form, irmaa-lines, missing-month, cpi-u, october-2025, eleven-month-mean, four-place-factor, downstream-table, reprint-every-cell, arithmetic-figure, branch-assumed, budget-fixed-costs, survivor-limit]
+tags: [council, ratified-mechanism, premise, primary-source, part-d, irmaa, formula-reset, verbatim-table, probe-at-quoted-figure, clerk, proxy, rounded-table, fingerprint, interval-per-cell, round-after, compounded-rounded-line, statute-form, irmaa-lines, missing-month, cpi-u, october-2025, eleven-month-mean, four-place-factor, downstream-table, reprint-every-cell, arithmetic-figure, branch-assumed, budget-fixed-costs, survivor-limit, price-rate, trustees-report, second-table, table-ii-d1, implied-rate, test-fences-the-answer]
 ---
 
 # 098 — A ratified MECHANISM is still a premise: the primary's own table outranks the council's guessed scaling (and only per-figure verbatim consumption survives a formula reset)
@@ -103,3 +103,18 @@ dollars, measured"). The engine hands over three dollar amounts, and no string p
 
 What it adds: run a ruling's arithmetic figure on the seeds before any sentence carries it, and name the branch it
 assumed.
+
+## Extended (2026-12-19, b9-140, `1f4a08130`): a figure read off one table is checked against the same report's other tables before it is used
+
+The engine ran prices at 3.2% a year to 2035. That was the CPI column of Table II.D1 in the Medicare Trustees' report, a
+table that splits cost growth into parts. The same report contradicts it: its costs per person (Table V.D1) over the same
+costs in constant dollars (Figure II.F2) give 2.46% for 2027, then about 2.4% a year. The Social Security Trustees' index
+says the same (100.00 in 2026, 123.87 in 2035). The old rate put 2035's price level at 1.328 against 1.239. Medicare
+premiums read too low in today's dollars (the rosy side) and frozen tax lines shrank too fast (the harsh side).
+
+The right reading had been seen in July. The research packet called a 2.4% near-term rate a trap, on the strength of that
+one table, and a test was written with an upper bound to keep it out. The fence stood for five months.
+
+What it adds: "read it at the primary" is not enough when the primary prints the quantity more than once. Find a second
+place in the same report that implies the figure and work it out. Do that above all before writing a test that calls the
+other reading a trap: such a test defends the mistake from everyone who finds it later.

@@ -3,7 +3,7 @@ title: A chart's options are not its picture — two balance bars of about $1.1m
 date: 2026-11-25
 phase: Act 6, the RightCapital clone (RC4b, b9-5, 2026-11-24)
 modules: [src/viz/charts/BalanceBar.tsx, src/viz/charts/balanceBarOptions.ts, src/viz/charts/Chart.tsx, e2e/rc-screens.spec.ts]
-tags: [highcharts, chart-update, yaxis, shared-scale, lattice, react-key, rebuild, drawn-heights, options-vs-picture, calm-but-wrong, side-by-side, comparison, pinned-clock, redraw-animation, instrument, deferred-label, data-labels, defer, setFixedTime, unpinned-probe, caddie-harness, reduced-motion, emulateMedia, first-navigation, stale-shape, new-labels-old-chart, false-blocker, live-browser-check, allowance, tolerance, grain, formatDeltaDollar, stepped-grain, assertOneHealthScale, data-range, assertion-order, first-failure-only, hidden-red, rerun-whole-arm, marketplace-cliff, spacingTop, spacing-top, chart-height, plotHeight, plot-height, fixed-height, freed-room, first-frame, caption, HEALTH_SPACING_TOP, HEALTH_PART_HEIGHT, one-scale-allowance, misattributed-red, inverted, bars-across, vertical-axis, label-wrap, getSlotWidth, renderUnsquish, marginLeft, spacingLeft, labels-style-width, label-column, PHONE_NAME_MARGIN, stress-test-phone, per-item-audit, pair-check, word-over-word, overlap, highcharts-credit, plot-line-label, hcTextFailures, labelRows, seatMoments, x-order, drawn-boxes, browser-font-20px, covers-less, leading-allowance, phone-fan, range-ends]
+tags: [highcharts, chart-update, yaxis, shared-scale, lattice, react-key, rebuild, drawn-heights, options-vs-picture, calm-but-wrong, side-by-side, comparison, pinned-clock, redraw-animation, instrument, deferred-label, data-labels, defer, setFixedTime, unpinned-probe, caddie-harness, reduced-motion, emulateMedia, first-navigation, stale-shape, new-labels-old-chart, false-blocker, live-browser-check, allowance, tolerance, grain, formatDeltaDollar, stepped-grain, assertOneHealthScale, data-range, assertion-order, first-failure-only, hidden-red, rerun-whole-arm, marketplace-cliff, spacingTop, spacing-top, chart-height, plotHeight, plot-height, fixed-height, freed-room, first-frame, caption, HEALTH_SPACING_TOP, HEALTH_PART_HEIGHT, one-scale-allowance, misattributed-red, inverted, bars-across, vertical-axis, label-wrap, getSlotWidth, renderUnsquish, marginLeft, spacingLeft, labels-style-width, label-column, PHONE_NAME_MARGIN, stress-test-phone, per-item-audit, pair-check, word-over-word, overlap, highcharts-credit, plot-line-label, hcTextFailures, labelRows, seatMoments, x-order, drawn-boxes, browser-font-20px, covers-less, leading-allowance, phone-fan, range-ends, draw-order, z-order, hatched-band, ranOutPlotBand, render-first]
 ---
 
 ## Problem
@@ -204,3 +204,15 @@ that can share a corner (insight 168's extension says to list the pairs the audi
 measured). And a position set by a rule in the options (alternate rows in x order) is a guess about the picture. Choose
 it from the drawn boxes, after the draw, at every font size the gate reads, and where no position is clear at the
 largest font, take the one that covers least.
+
+## Extended (2026-12-19, b9-114, `19c68fb4e`): what a library draws on top is a fact to render, not to reason out
+
+The after-run-out plan said the hatched band over the run-out year was opaque and sat above the area, so a figure drawn
+in that year would be hidden. Its cure was to lower the band. Two of the plan check's seats rendered the chart at both
+sizes: Highcharts already draws the whole series group after the band, so the point shows and nothing needed curing.
+Lowering the band would have run the gridlines through the hatch, on every plain chart, since they all share it
+(`ranOutPlotBand`).
+
+What it adds: a drawing order written in a plan is a guess until a render shows it. Render the case first, on a small
+page with the project's own options. It costs minutes, and a cure for a fault that is not there breaks charts that were
+right.

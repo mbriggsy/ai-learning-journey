@@ -3,7 +3,7 @@ title: A capture harness that visits addresses misses every state behind a click
 date: 2026-11-29
 phase: gap 5 (one-time money in), U11's Caddie pre-walk (b9-3, 2026-11-28)
 modules: [e2e/caddie-walk.spec.ts, .claude/skills/caddie/SKILL.md]
-tags: [caddie, pre-walk, capture-harness, walk-harness, bundle, states, drawer, drill, tab, route-walk, address-walk, SEED_EXTRAS, coverage, cold-read, act-6, interaction-state, presence-check, gift-half, home-sale, instrument-shape, SOLVE_GOAL, goal, leave-more, pay-less-tax, harness-setting, default-setting, solve-walk, wrong-branch, hinge, solver-18, crown-goal, KTD16, face, waiting-words, aria-busy, no-busy-flag, figure-free-card, calibrationSettled, settle-wait, U9, route-pair, retired-and-working, two-builders, tray-note, date-route]
+tags: [caddie, pre-walk, capture-harness, walk-harness, bundle, states, drawer, drill, tab, route-walk, address-walk, SEED_EXTRAS, coverage, cold-read, act-6, interaction-state, presence-check, gift-half, home-sale, instrument-shape, SOLVE_GOAL, goal, leave-more, pay-less-tax, harness-setting, default-setting, solve-walk, wrong-branch, hinge, solver-18, crown-goal, KTD16, face, waiting-words, aria-busy, no-busy-flag, figure-free-card, calibrationSettled, settle-wait, U9, route-pair, retired-and-working, two-builders, tray-note, date-route, textContent, hidden-text, control-range, slider-min-max, stop-year, walk-fault]
 ---
 
 ## Problem
@@ -91,3 +91,18 @@ no test covered the pair. `077ea9158` made the note true on a still-working plan
 
 What it adds: the route is a state behind a choice too. Read each changed line on a retired seed and a still-working
 one, with a spending style and without, and beside every line another builder in the same round added to that state.
+
+## Extended (2026-12-19, b9-125, `94c27d73c`, `77cb15d54`): a walk's step reads the page as it is drawn, and a control's own range
+
+The walk gained a lane for a still-working couple with a spending style. Its first failures were the walk's own.
+
+- **It read words nobody sees.** The check that a what-if had landed read `textContent`, and a ring's held rows keep
+  "Loading…" in the page, hidden, to hold their height. So `dateshort`'s first walk never saw a landing. The check now
+  reads rendered words only.
+- **It typed a year the control refuses.** The walk moved the stop year one year later. Four of seven households failed
+  there. Two already stop in the window's last year, 2036, and the tray rightly refused 2037. Two stop this year, which
+  the walk's own setup check would not accept. The walk now reads the slider's `min` and `max`, and goes a year earlier
+  where the plan stops in the last year.
+
+What it adds: a step that works on the household it was written on holds that household's facts. Before running it over a
+list, take each typed value from the control's own limits, and read what is rendered, not what is in the page.

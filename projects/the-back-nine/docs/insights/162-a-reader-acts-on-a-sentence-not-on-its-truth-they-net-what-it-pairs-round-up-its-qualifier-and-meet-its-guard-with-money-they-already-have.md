@@ -3,7 +3,7 @@ title: A reader acts on a sentence, not on its truth value — true sentences on
 date: 2026-11-23
 phase: Build 2 (the surplus question) — U11's Caddie walks 2 to 5, the go-live's review
 modules: [src/intake/workingYearLeftOver.ts, src/intake/WorkingYearLeftOverQuestion.tsx, src/ui/copy.ts]
-tags: [copy-contract, reader-action, calm-but-wrong, rosy-misread, netting, gain-beside-loss, qualifier, cliff-payoff, guard-sentence, consent, base-of-a-threshold, reason-in-sentence, stale-figure, caddie, working-years, left-over, subtraction, reader-arithmetic, room, per-dollar-rate, aca-cliff, roth-conversion, own-draws, health-care, conversion-block, calibration, cross-chart, off-chart-line, nearest-cliff, medicare-line, gap-guard, not-an-amount-to-convert, dedupe-by-position, guard-placement, tautological-oracle, step-card, medicare-step-card, guard-every-surface, room-under-a-line, calibrationGapGuard, all-65-household, threshold-direction, lower-reads-good, crossing-years-only, whole-cost, division, two-facts, reader-sum, shared-base, conservative-rounding, lever-after-warning, cure-reading, fill-guard, provable-figure, halfway-year, first-death, firstDeathHalfway, medicareOneLeftYear, living-futures, instruction-to-add, mixed-units, monthly-yearly, add-once, both-units, enter-one-figure, workingCostForkNothingAdded, workingCostEnteredPremiumLater, working-year-premium]
+tags: [copy-contract, reader-action, calm-but-wrong, rosy-misread, netting, gain-beside-loss, qualifier, cliff-payoff, guard-sentence, consent, base-of-a-threshold, reason-in-sentence, stale-figure, caddie, working-years, left-over, subtraction, reader-arithmetic, room, per-dollar-rate, aca-cliff, roth-conversion, own-draws, health-care, conversion-block, calibration, cross-chart, off-chart-line, nearest-cliff, medicare-line, gap-guard, not-an-amount-to-convert, dedupe-by-position, guard-placement, tautological-oracle, step-card, medicare-step-card, guard-every-surface, room-under-a-line, calibrationGapGuard, all-65-household, threshold-direction, lower-reads-good, crossing-years-only, whole-cost, division, two-facts, reader-sum, shared-base, conservative-rounding, lever-after-warning, cure-reading, fill-guard, provable-figure, halfway-year, first-death, firstDeathHalfway, medicareOneLeftYear, living-futures, instruction-to-add, mixed-units, monthly-yearly, add-once, both-units, enter-one-figure, workingCostForkNothingAdded, workingCostEnteredPremiumLater, working-year-premium, calls-for, since-when, run-of-years, year-of-nothing, 1-in-10, in-100, same-unit, overlapping-shares]
 ---
 
 ## Problem
@@ -270,3 +270,23 @@ any unit a sentence names. The docblock above `workingCostForkNothingAdded` hold
 to add is the same hazard one step on: the household does the sum itself, with whichever figures and units sit nearest,
 and a monthly addend added to a yearly figure is short by eleven twelfths and looks finished. Name no figure to add to
 and no unit in the act, and print each addend in both units.
+
+## Extended (2026-12-19): beside a year of nothing, "has" is read as money and one named year as the only bad one
+
+A cold reader of the rule charts' paragraph (b9-115) met "In 2047 nothing is left for living, either way, where your plan
+has $36,000 for one of you." Both halves were true. The reader took the $36,000 as money one of them would get, and 2047
+as the one bad year, though the years from 2042 to 2047 all paid nothing. It now says: "From 2042 on nothing is left for
+living, either way. In 2047 your plan calls for $36,000 for one of you."
+
+What it adds: where nothing was paid, say what the plan "calls for", never what it "has". Where a run of bad years reaches
+the end, give the year it starts. One start year holds the whole run, and a last year cannot.
+
+## Extended (2026-12-19): a cost given in the success count's own unit reads as the failures
+
+The headline plan's price line said "1 in 10 have a year at 61% or less" right after "the money lasts in 9 of 10 futures".
+A blind reader of the plan (b9-118) saw the subtraction: nine last, so the tenth must be the one with the bad year. In fact
+nearly all of that tenth last, because their spending was cut. The price of the good count read as its failures, the rosy
+side. The plan now says "about 10 in 100" (`77fb77f05`).
+
+What it adds: two shares that add up to the whole are read as its two parts. Give a cost that overlaps the success count in
+another unit, so nobody can subtract one from the other.

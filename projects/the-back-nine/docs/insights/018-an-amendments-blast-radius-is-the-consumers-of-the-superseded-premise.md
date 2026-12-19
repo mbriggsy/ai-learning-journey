@@ -3,7 +3,7 @@ title: An amendment's blast radius is the CONSUMERS of the superseded premise, n
 date: 2026-06-10
 phase: P1 (Track A — the accumulation fold, doc reconciliation)
 modules: [docs/plans, docs/brainstorms]
-tags: [doc-reconciliation, amendment, supersession, deepening-drift, blast-radius, verbatim-transplant, additive-invariant, verification, claim-sweep, closed-entry, consequence-claim, loose-grep, spelling-variants, prescription-tense, reachability-list, schema-v4, stopgap, doesnt-count-yet, sibling-feature-words, app-copy, feature-lands, loan, home-sale, counts-twice, new-route, only-x-reaches-y, nowhere-else, no-w-run, profile-family, caddie-card, holds-row, cold-read-log, two-records, closing-commit]
+tags: [doc-reconciliation, amendment, supersession, deepening-drift, blast-radius, verbatim-transplant, additive-invariant, verification, claim-sweep, closed-entry, consequence-claim, loose-grep, spelling-variants, prescription-tense, reachability-list, schema-v4, stopgap, doesnt-count-yet, sibling-feature-words, app-copy, feature-lands, loan, home-sale, counts-twice, new-route, only-x-reaches-y, nowhere-else, no-w-run, profile-family, caddie-card, holds-row, cold-read-log, two-records, closing-commit, filed-residual, small-either-way, new-rule, replaced-rule, retirement-hold, age-59-and-a-half, left-over-pay, join-rule, fixed-dollar-income, what-the-old-rule-held]
 ---
 
 ## Problem
@@ -120,3 +120,23 @@ have found it.
 
 What it adds: the cold-read log is a live doc for this sweep. The commit that closes an entry marks the card's row and
 its count of open holds too.
+
+## Extended (2026-12-19): a new engine rule supersedes two things no document sweep finds, the size a filed residual was measured at and the cases only the old rule held
+
+- **A filed "small either way" (`8430fb37d`).** The register held a known habit: a working year's premiums and
+  conversion tax are drawn from savings while the same year's left over from pay is saved whole. It had been measured as
+  a small residual. Then the 59½ hold shut retirement accounts. The same habit now failed the year, because the bill had
+  no open account to come from. On `dip` with the hold on, one job kept 5 more years had $20,383 left over from pay
+  against a $7,669 premium, and the date came out 3 years late. A $34,000 conversion gave no date at all. The entry never
+  mentioned the new rule, and neither did the build's plan. The one fresh reader found it with a probe. Pay's left over
+  now covers the part no open account can.
+- **A replaced rule (`01e4b18dd`, fixed in `1aa682685`).** The working-year message used to join years into one sentence
+  when the same limit set each year's figure. The new rule joined years whose figures sat within $600. A $36,000 pension
+  that stays flat in dollars slips more than $600 a year against prices. The old rule joined those years. The new one
+  printed a separate item for nearly every year. The tests' fixed-dollar income was $10,000, a $341 step, so none of them
+  showed it. The allowance now grows with the money that is fixed in dollars.
+
+What it adds: a measured size is true only under the rules it was measured with. Before a new rule lands, search the
+register for residuals filed as small on the quantity the rule touches, and ask what each one does once the rule is on:
+a small draw can become a failed year. Before one rule replaces another, list what the old rule held that the new one
+does not, and test one household from that list at a size large enough to show.

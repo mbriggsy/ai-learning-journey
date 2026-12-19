@@ -3,7 +3,7 @@ title: A structural citation gate proves the cited LINE exists, not that it says
 date: 2026-09-25
 phase: post-Act-4 hardening (the 2026-09-24/25 doc audit)
 modules: [scripts/verify-doc-stats.ts, scripts/reanchor-citations.mjs, docs/**]
-tags: [doc-stats, citations, re-anchor, semantic-vs-structural, gates-that-dont-bite, doc-audit, pure-shift, wrong-before-the-edit, frozen-dated-number, then-marker, history-rewrite, range-diff-at-anchor-commit, bare-token-attribution, quoted-number, tier-reference, register-move, tierrefs, first-file-not-nearest, 60-character-reach, extraction, cross-file, edit-after-run, throwaway-base, temporary-index, skipped-reanchor, re-anchor-every-commit, check-reanchor-moves, attribution-unchecked, dry-run-before-apply, digits-only-diff, stale-lines-after-reanchor, en-dash-range, check-citation-pairs, diff-line-map, git-diff-U0, unmoved-continuations, pair-check-in-step, wrong-at-base, repeated-hand-pass, fix-the-tool, LAST_FILE, nearest-file, apply-first, edit-output, restore-from-head, as-written, record-drift, verbatim-restore, dated-log, council-log, cold-read-log, CITATION_LOG_SURFACES, carried-shift, missed-base, review-list-not-a-sample, portfolioOrdinaryIncome, federalGain, skipping-commit-line-map, quoted-lesson-moved, handoff-compression, first-command, procedure-home, FROZEN_FILE, bare-apply, tool-does-the-hand-step]
+tags: [doc-stats, citations, re-anchor, semantic-vs-structural, gates-that-dont-bite, doc-audit, pure-shift, wrong-before-the-edit, frozen-dated-number, then-marker, history-rewrite, range-diff-at-anchor-commit, bare-token-attribution, quoted-number, tier-reference, register-move, tierrefs, first-file-not-nearest, 60-character-reach, extraction, cross-file, edit-after-run, throwaway-base, temporary-index, skipped-reanchor, re-anchor-every-commit, check-reanchor-moves, attribution-unchecked, dry-run-before-apply, digits-only-diff, stale-lines-after-reanchor, en-dash-range, check-citation-pairs, diff-line-map, git-diff-U0, unmoved-continuations, pair-check-in-step, wrong-at-base, repeated-hand-pass, fix-the-tool, LAST_FILE, nearest-file, apply-first, edit-output, restore-from-head, as-written, record-drift, verbatim-restore, dated-log, council-log, cold-read-log, CITATION_LOG_SURFACES, carried-shift, missed-base, review-list-not-a-sample, portfolioOrdinaryIncome, federalGain, skipping-commit-line-map, quoted-lesson-moved, handoff-compression, first-command, procedure-home, FROZEN_FILE, bare-apply, tool-does-the-hand-step, stale-pointer, quoted-line-number, parent-commit]
 ---
 
 ## Problem
@@ -269,3 +269,13 @@ before, none after.
 
 What it adds: a hand step the user must remember after a tool runs is a step the tool should do, because every handoff
 and brief compresses a procedure to its first command. A handoff cites where a procedure lives, never its first line.
+
+## Extended (2026-12-19): the re-anchor is owed after every code commit, and the tool rewrites any number it is shown
+
+A code step moved `devSeeds.ts` by 67 lines and nobody re-anchored (`ae180e527`). Every old citation still landed on a real
+line, so `verify:doc-stats` stayed green while TODO's pointer to `AGED_PLANTS` sat 64 lines off, inside another function. Run
+`pnpm doc:reanchor <parent commit> --apply` right after each code commit, from that commit's parent.
+
+The tool also moves a citation quoted as history. The lesson this section is written from gave the stale line as its own
+example, and later runs rewrote that number until it matched neither the old line nor the new one. Quote a past line number
+only in a form the tool skips ("at filing", "(then"), or leave it out.

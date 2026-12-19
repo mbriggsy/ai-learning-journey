@@ -3,7 +3,7 @@ title: A rule written to kill an over-alarm must be checked in the silencing dir
 date: 2026-07-25
 phase: Act-4 · U17 S4 (the exposure-gated action-warning register)
 modules: [src/store/staleness.ts, src/ui/stalenessExposure.ts, src/intake/intakeMap.ts]
-tags: [alarm-when-fine, silent-stale, exposure-gate, vintage-stamp, producers-output, calm-but-wrong, pilot-ruling, new-control, both-directions, keep-door, harmless-misread, refuter, literal-act, retype, scope-clause, rosy-over-confusing, park-the-words, borrowed-threshold, sibling-gate, median-turns-at-half, run-out-futures, silencing-a-true-sentence, hedge-alone, due-not-landed, first-year-cut, cant-repair, steady-market, backed-out, true-warning-dropped]
+tags: [alarm-when-fine, silent-stale, exposure-gate, vintage-stamp, producers-output, calm-but-wrong, pilot-ruling, new-control, both-directions, keep-door, harmless-misread, refuter, literal-act, retype, scope-clause, rosy-over-confusing, park-the-words, borrowed-threshold, sibling-gate, median-turns-at-half, run-out-futures, silencing-a-true-sentence, hedge-alone, due-not-landed, first-year-cut, cant-repair, steady-market, backed-out, true-warning-dropped, typed-settings, typed-start, reachable-states, unshipped-state, edge-rates, probe-coverage, return-condition, no-date, later-date]
 ---
 
 ## Problem
@@ -134,3 +134,22 @@ the engine: whether the steady future runs out, as entered and with the rule.
 
 What it adds: a sentence about an outcome is silenced only by that outcome. When the page knows only a cause that usually
 brings it (a cut due, a threshold passed), a too-gloomy warning stays, and the missing fact is filed as the build.
+
+## Extended (2026-12-19): check a sentence on the households that reach its state, and typed settings reach states no shipped seed does
+
+Two sentences about a spending style, both checked on households that could not show the fault:
+
+- **"Your plan's odds don't get as good" (b9-116).** It and its twin, "take longer to get as good", printed where the
+  style found no date, or a later one. No default setting reaches either state. 145 date searches, typed starting rates
+  among them, reached them 14 times, and the sentence was false in 13: an earlier stop year did clear the line. On
+  `dateborder` at a typed 6%, stopping in 2033 reads 98% with the rule, and 2036 misses. The line now names the years
+  that clear and the years that don't (`docs/decisions/spending-rule-council-headline.md`).
+- **"Every future has a year that spends more than your plan" (`8ce3f09ce`).** A council allowed the sentence on one
+  condition: it goes back if it ever reads "every future" where the typical future spends under 100% of the plan. The
+  probe ran 14 households and the condition held, so it shipped. The next review ran higher typed starts and found five
+  that broke it (`budgetguardrails` at 6, 7 and 8%, `healthgap` and `borderline` at 8%). At 6% the line stood beside "the
+  typical future spends 95%".
+
+What it adds: a probe proves a sentence only for the states it reached. List the inputs that can lead to the state, run
+them at the edges of what a household can type (the `~G<n>` forms, for a starting rate), and count how many runs landed
+in the state before reading the result. A condition that held on runs that never came near it has not been tested.

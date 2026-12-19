@@ -3,7 +3,7 @@ title: A filed prescription does not inherit the trust of its diagnosis — audi
 date: 2026-07-27
 phase: U17 — the S5 residue sweep (the pre-work before S6)
 modules: [TODO.md, src/ui/styles/recommendation.css, src/ui/__tests__/recommendationSaveGesture.test.tsx, src/ui/devSeeds.ts, .claude/workflows/caddie.js]
-tags: [process, queue, prescriptions, verification, mobile-first, mutation-testing, dev-seeds, insight-017, entry-premise, impossible-household, prescription-vs-negative, walk-refuter, retired-wordings, copyguard, plan-r-lines, x_t, the-pair, comparison-metric, example-sentence, standing-ban, pointer-arm, dead-pointer, counterAsk, working-route, income-without, calibration, process-clause, solver-bump, ledger-row, solverCodeVersion, pricingVersion, slot-contract, difference-of-medians, median-of-differences, health-line, render-gate, never-renders, filed-from-code, survivor-card, spendingBasisLine, steady, refuted-entry, twin-face, same-facts, compileBudget, budget-leave-out, out-of-pocket-medical, oopHelpKeyFor, setup-order, omission-comment, counted-twice, replaced-screen, act-6, for-u12, stale-findings, walk-findings, register-pass, read-only-seats, cut-not-filed, plan-index, impossibility-claim, research-summary, cannot-be-done, requested-step, measurement-first, KTD15, two-ways-in, run-through-producer, applyBundle, apply-hold, entry-argument, stated-reason, buys-nothing, measure-the-argument, council-ground, net-count, lower-count]
+tags: [process, queue, prescriptions, verification, mobile-first, mutation-testing, dev-seeds, insight-017, entry-premise, impossible-household, prescription-vs-negative, walk-refuter, retired-wordings, copyguard, plan-r-lines, x_t, the-pair, comparison-metric, example-sentence, standing-ban, pointer-arm, dead-pointer, counterAsk, working-route, income-without, calibration, process-clause, solver-bump, ledger-row, solverCodeVersion, pricingVersion, slot-contract, difference-of-medians, median-of-differences, health-line, render-gate, never-renders, filed-from-code, survivor-card, spendingBasisLine, steady, refuted-entry, twin-face, same-facts, compileBudget, budget-leave-out, out-of-pocket-medical, oopHelpKeyFor, setup-order, omission-comment, counted-twice, replaced-screen, act-6, for-u12, stale-findings, walk-findings, register-pass, read-only-seats, cut-not-filed, plan-index, impossibility-claim, research-summary, cannot-be-done, requested-step, measurement-first, KTD15, two-ways-in, run-through-producer, applyBundle, apply-hold, entry-argument, stated-reason, buys-nothing, measure-the-argument, council-ground, net-count, lower-count, in-every-case, medicaid, work-rule, stop-condition, reach, ruled-by-note, owner-note]
 ---
 
 ## Problem
@@ -267,3 +267,25 @@ must give the size (`docs/decisions/spending-rule-council-lower-count.md`).
 What it adds: the prescription was right and its reason was false. A false reason travels: it would have become the
 ruling's ground and been quoted for the next case. Turn the entry's "because" into something a run can refute, and hand
 the council the result ([[163]]: measure before the council).
+
+## Extended (2026-12-19): "in every case", "stop if" and "he ruled this" are claims too, so check each one before obeying it
+
+- **"Gloomy in every case" was a claim about law nobody had read** (b9-112, `697c187e4`). The register's entry on the
+  Medicaid the tool leaves out said its lean was gloomy in every case, and asked for a council first. A new federal work
+  rule (Pub. L. 119-21 §71119, from January 1, 2027) could have made it rosy just above the poverty line. The statute and
+  the agency's rule, read at the source, show it does not: a household there passes on its monthly income alone. The lean
+  is "too high or exact, never too low". A count then found no year under the line in any of the 30 futures drawn
+  across the dev seeds. (Over every future such years exist: 709 of `healthgap`'s 54,553 at 1.75 times its spending.) Nothing was left to argue, so no council sat. Measure the reach and read the primary before convening anyone.
+- **A stop condition is a claim about reach** (b9-114, `19c68fb4e`). The after-run-out plan's Phase B said to stop and
+  price the missing costs if any household the intake accepts runs out of money while someone still works. Three of the
+  plan check's seats each ran one: `dateshort`'s couple with $150,000 saved runs out in 2033 and works through 2035.
+  Obeyed, the build would have halted on an ordinary household, for work the same plan had put off. Its own R12 already
+  said what such a row prints. Before a stop condition goes in a plan, try to trip it. If an ordinary household does,
+  write what happens there instead.
+- **A note that names a sentence's owner is a claim** (`6b2499d25`, undone by `f16c6be21`). The rewrite pass left seven
+  long sentences alone because the notes beside them said Briggsy had ruled on the words. He had ruled on none of them.
+  Keep the fact such a note protects, and look for the ruling itself (a dated quote of his) before treating the words as
+  fixed.
+
+What it adds: a line that stops work (a council first, a halt, a "do not touch") gets less checking than a fix, because
+obeying it feels safe. It costs a build all the same. Ask what would make it false, and look.

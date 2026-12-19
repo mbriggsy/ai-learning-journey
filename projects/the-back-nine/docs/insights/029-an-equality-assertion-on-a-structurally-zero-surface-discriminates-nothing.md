@@ -3,7 +3,7 @@ title: An equality assertion on a structurally-zero surface discriminates nothin
 date: 2026-06-10
 phase: P1·U3·M6 (the per-path taxAware collection + boundary review)
 modules: [src/engine/simulate.ts, src/engine/__tests__/simulate.test.ts]
-tags: [mutation-survival, vacuous-assertion, presence-companion, test-design, taxAware, collection-wiring, identity-assertion, probe-argument, re-pin-vacuity, rounding-order-witness, exactly-one-side, equality-arm-term, parent-assertion, zero-band, tax-charged, bracket, home-sale, R6, run-out-year, presence-twin, resolved-frame, fixture-title, case-name, right-pick, probabilityView, rules-gate, kept-what-if, wrong-argument, candidates-own, date-route, floor, clamp, ruleDelta, cuttable, design-the-mutant, mutant-first, zero-by-construction, probe-reach, branch-count, presence-check, give-back, held-at-essentials, exemption, G1, label-law, raiseWithheld, re-derive-per-build, witness-path, fit-arm, new-words, grep-the-run-log, planted-household, no-seed-reaches, lost-future, typed-start, state-never-rendered]
+tags: [mutation-survival, vacuous-assertion, presence-companion, test-design, taxAware, collection-wiring, identity-assertion, probe-argument, re-pin-vacuity, rounding-order-witness, exactly-one-side, equality-arm-term, parent-assertion, zero-band, tax-charged, bracket, home-sale, R6, run-out-year, presence-twin, resolved-frame, fixture-title, case-name, right-pick, probabilityView, rules-gate, kept-what-if, wrong-argument, candidates-own, date-route, floor, clamp, ruleDelta, cuttable, design-the-mutant, mutant-first, zero-by-construction, probe-reach, branch-count, presence-check, give-back, held-at-essentials, exemption, G1, label-law, raiseWithheld, re-derive-per-build, witness-path, fit-arm, new-words, grep-the-run-log, planted-household, no-seed-reaches, lost-future, typed-start, state-never-rendered, shared-curve, own-curve, producer-built-input, hand-typed-pair, datePairsOf, bulk-retype, pin-the-fact, moved-constant, soft-expect, move-the-household, scan-balances, premise-lost, green-but-blind]
 ---
 
 ## Problem
@@ -181,3 +181,36 @@ before the run; and measure a hand witness's path before building on it.
 What it adds: when a change adds words, search the arm's own run log for them before quoting its green. Zero hits means
 the arm is not evidence, so plant the household that draws them. Then read that household's whole page, not only the new
 line: a state no seed reaches is one nobody has read.
+
+## Extended (2026-12-19): three more ways a green test says nothing, and how to move a constant that a hundred tests read
+
+- **Both readings had the same numbers** (b9-117, found by reading the tests before the headline build). Every
+  still-working fixture gave the spending rule the SAME odds curve as the plan as entered. A ring that read the entered
+  curve at the rule's year would have passed them all. Where a page picks between two readings, give each its own curve
+  before building on the fixture.
+- **The fixture was an input the producer never makes** (b9-139, `508c54cc0`). `pickDateWords` was tested on hand-typed
+  pairs of years. `datePairsOf`, which builds the pairs, could not produce those pairs for those plans, so the "lost date"
+  words were green while the real page said something false (the full case: insight 221). Build the input through the real
+  producer, then assert the words.
+- **The pin was retyped by the edit it should have caught** (the rewrite pass, `6b2499d25`). A script replaced old
+  words with new in the copy and in every test. A literal pin then agreed with whatever the copy said; only a second
+  assertion in the same test went red. Where a sentence protects a fact (a direction, a hedge, an order), pin the fact in
+  its own assertion.
+
+**When a constant moves and many tests go red** (b9-140 to b9-142: the price rate, then medical growth, `452483bf7`,
+102 red tests in 29 files on its first full run):
+
+1. **See every mismatch in one run.** A test stops at its first failure. A throwaway config, rooted at the project, read
+   each `expect(` in a `.test.ts` file as `expect.soft(`, so one run listed them all. The final proof is a run without it.
+2. **Sort the reds.** A test that checks a figure gets the figure re-derived. A test that names a state ("close to the
+   line", "top count") gets its household moved. Scan balances for the state, take the middle of the range
+   that holds it, and scan every other reading the household's tests need: $1,170,000 gave `floorceiling` its top count
+   back and also lifted the what-if beside it to the same count. Ten households moved this way. Pasting the new number
+   would have left each test proving nothing.
+3. **Read the premises of the tests that stayed green.** `spendingRulePass.test.ts` proves a trigger reads the market's
+   inflation and not the price index's. It only works while the market's figure (3%) sits under the index's (then
+   3.2%). At the index's new 2.41% either reading skips the raise, so the test could no longer tell them apart, and its
+   expected size was built from the constant, so that moved too. The market's figure is now 2%.
+
+What it adds: the 2026-11-23 rule says to re-plant after a re-pin. A moved constant also blinds tests nobody re-pinned.
+Search for tests that compare something WITH the constant, not only for those that print it.

@@ -3,7 +3,7 @@ title: A kept edit stored in another frame than the thing it edits breaks the fi
 date: 2026-11-25
 phase: The RightCapital mandate, gap 2's re-check (b9-3, 2026-11-23; the workbench plan's KTD18)
 modules: [docs/plans/5-workbench-plan.md, src/shared/model.ts]
-tags: [frame-of-reference, kept-what-if, calendar-year, years-from-stop, stop-year, budget-line, translator, anchor, date-answer, schema-design, adversary, plan-check, precompiled-array, compiled-budget, sim-year, date-search, price-factor, rated-line, to-start, quoted-figure, first-year, fan-note, sibling-host, phrase-sweep, review-round, ktd-mechanism-change, plan-sweep, blind-readers]
+tags: [frame-of-reference, kept-what-if, calendar-year, years-from-stop, stop-year, budget-line, translator, anchor, date-answer, schema-design, adversary, plan-check, precompiled-array, compiled-budget, sim-year, date-search, price-factor, rated-line, to-start, quoted-figure, first-year, fan-note, sibling-host, phrase-sweep, review-round, ktd-mechanism-change, plan-sweep, blind-readers, offset, plan-start-year, new-year, kept-setup, asOfYear]
 ---
 
 ## Problem
@@ -107,3 +107,13 @@ blind readers hit it first: the rules reader graded it as misleading, and the bu
 What it adds: the phrase sweep above holds for a plan too. Changing a KTD's mechanism is a sweep of every unit, test
 list and chart that restates it, exactly as changing what a phrase's figure means is a sweep of every host of the
 phrase. Grep the plan body for the old mechanism's words after the edit, not only the KTD itself.
+
+## Extended (2026-12-19): a count from the plan's first year is a frame too, and January moves it
+
+A setup begun in December and reopened in January slid the Roth years, the look-back income and the budget lines by one
+year, with nothing on screen. Each is stored as a count from the plan's first year, and that year had moved. The build
+re-dated the ages and stopped there. The fresh reader asked what else counts from that year (fixed in `28c936034`; the kept
+setup now carries the year it was typed in, `asOfYear` in `src/store/setupDraft.ts`).
+
+What it adds: before re-dating anything, search for every field that is an offset from it. The one you came to fix is
+rarely the only one.

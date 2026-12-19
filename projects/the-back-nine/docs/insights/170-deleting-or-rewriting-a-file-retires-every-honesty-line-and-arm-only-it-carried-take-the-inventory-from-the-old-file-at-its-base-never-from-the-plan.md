@@ -3,7 +3,7 @@ title: Deleting or rewriting a file retires every honesty line and test arm only
 date: 2026-11-25
 phase: Act 6, the RightCapital clone (RC4a, b9-5; milestone 1's whole-file review, b9-7, 2026-11-24)
 modules: [docs/plans/6-rightcapital-ui-plan.md, src/ui/copy.ts, e2e/vertical-fit.spec.ts, e2e/rc-screens.spec.ts]
-tags: [deletion, rewrite, port, lost-line, honesty-line, disclosure-map, copy-keys, no-reader, dead-code, test-retirement, describe-titles, port-list, inventory-from-base, calm-but-wrong, datemixed, clone, gate, honesty-gate, conditions, early-return, suppression, inversion, runner-up, runnerUpVizFor, ranked-list, no-dollar, taxRunsGate, port-before-delete, ported-tests, stale-W-picture, second-reader, unreachable-state, field-writer, last-caller, w-withhold, stale-docs]
+tags: [deletion, rewrite, port, lost-line, honesty-line, disclosure-map, copy-keys, no-reader, dead-code, test-retirement, describe-titles, port-list, inventory-from-base, calm-but-wrong, datemixed, clone, gate, honesty-gate, conditions, early-return, suppression, inversion, runner-up, runnerUpVizFor, ranked-list, no-dollar, taxRunsGate, port-before-delete, ported-tests, stale-W-picture, second-reader, unreachable-state, field-writer, last-caller, w-withhold, stale-docs, composer, null-meaning, stripped-style, documents-to-amend, search-the-claim, essentials-line]
 ---
 
 ## Problem
@@ -136,3 +136,24 @@ What it adds: a retired state has three kinds of dependants, and a list made fro
 arms that name it, found by copy key. (2) The arms that only read a field it alone writes, found by grepping every
 reader of each such field and confirming the writer. (3) What those arms were the last user of: props, slots, test
 assertions that can no longer fail, and every doc sentence that says a household "still meets" the state.
+
+## Extended (2026-12-19): the plan's list also falls short for a gate, a composer that takes over a host's words, and the docs
+
+Three cases from one build, the headline on the spending style:
+
+- **A gate holds back more than the plan wants through (b9-118).** The plan deleted the line that strips a spending style
+  from still-working what-ifs, so their rings could read it. The same line also kept those what-ifs' own rule charts off
+  Retirement Details. With Floor and Ceiling tried on `dateguardrails`, the chart would have opened "2033, your date with
+  your Floor and Ceiling", and 2033 is Guardrails' date. Two blind readers found it apart. The plan's own research had
+  raised it twice and the plan had dropped it. The chart is now not offered there.
+- **A composer's null meant "not mine to say" (`56d335ada`).** The new headline composer named the essentials' date only
+  where it was the one date as entered. Swapped in as planned, it would have dropped "The essentials alone are covered
+  about 2 years out — around 2028" from every split budget with both dates found. The host kept its own line there (since reworded).
+- **The list of documents was a start (`56d335ada`).** The plan named the documents this unit makes false. A search for
+  the claim itself, that the still-working date stays "on the plan as entered", found it in `docs/product.md` and twice in
+  `docs/glossary.md`, none of them on the list for this unit. An earlier unit had amended the glossary's lines for retired
+  plans and left the working half in.
+
+What it adds: before deleting a gate, list every run, chart and sentence it stops, and decide each one. Before a composer
+replaces a host's words, list what the host prints in each state and treat each null as a question. Before closing a unit,
+search the docs for the sentence that just turned false, in its own words.

@@ -3,7 +3,7 @@ title: "A level-clamp in a shared price index erases a year from any GROWTH rati
 date: 2026-09-26
 phase: Act 4 hardening (the IRMAA price frame, 1c97f55d; caught the same day by the ultramode review wf_d11fd151-d48, F12)
 modules: [src/engine/priceIndex.ts, src/engine/healthOverlay.ts, src/engine/__tests__/healthOverlay.test.ts, src/engine/__tests__/medicarePricing.test.ts]
-tags: [price-index, clamp, growth-ratio, level-vs-ratio, pre-anchor, oracle-independence, equivalent-mutant, irmaa, statute-dates, price-shift, inflationShift, priceShift, anchor-year, after-the-anchor, cpiRateFor, stress-test, higher-inflation, year-zero-inert, anchor-year-residual, priceFrameBase, vacuous-probe, regime-witness, start-year, build-year, convergence-arm, flat-years, full-basis, torpedo-regime, priceShiftFor]
+tags: [price-index, clamp, growth-ratio, level-vs-ratio, pre-anchor, oracle-independence, equivalent-mutant, irmaa, statute-dates, price-shift, inflationShift, priceShift, anchor-year, after-the-anchor, cpiRateFor, stress-test, higher-inflation, year-zero-inert, anchor-year-residual, priceFrameBase, vacuous-probe, regime-witness, start-year, build-year, convergence-arm, flat-years, full-basis, torpedo-regime, priceShiftFor, dollars-year, typical-extras, sourced-default, january-roll, tax-table-roll, chained-index, bracket-top, held-across-years, fplForHousehold]
 ---
 
 ## Problem
@@ -113,3 +113,24 @@ measure inside it; without that line the arm stays green over a run that tests n
 by a test that once reached the right one). And when the probe is rebuilt, check that the regime survives the route
 there: flat years still move prices, and a figure that follows prices, like a taxable basis, can carry the household
 out of the regime before the probe year.
+
+## Extended (2026-12-19, b9-141 and b9-145): every dated figure has two years, the year it is for and the year its dollars are in
+
+- **A default nobody typed** (`452483bf7`). Medical growth ran "from the year the figure was typed". The typical
+  Medicare extras, $243.99 a month, were never typed: they are a 2026 price. A plan built in 2027 would have read them as
+  a 2027 price, about 4% low, from its first year, and every later year would have grown from that low base. The fresh
+  reader found it. A typed figure takes the plan's year. A sourced default carries its own, and is brought up to the
+  plan's year before anything grows from it.
+- **A yearly retype** (`279cf7104`, found by its reader before it could happen). The tax table's year rolls each January.
+  The price path starts in 2026 until the next Trustees' report. Type in 2027's printed brackets as they stand and they
+  sit in 2027 dollars beside 2026 ones: the joint 12% top would read $104,050 where $101,601 is right, 2.41% too wide, the
+  rosy side, with every test of the printed table green. The plan had called that roll automatic. The cure is the poverty
+  line's: key the table by year and divide each row by its own year's price level (`fplForHousehold`).
+- **One copy held across years** (`279cf7104`). Brackets had been flat in today's dollars, so the solver sized a Roth
+  conversion to one bracket top for its whole window. Once the tops fell 0.28% a year, adding the year to each bracket
+  reader was work the typecheck listed. The single held dollar still compiled. The solver now finds a bracket by its place
+  in the table and reads each year's own top.
+
+What it adds: ask of every dated figure which year's dollars it is in, not only which year it is for. And when a flat
+figure starts to move by year, search for code that read it once and kept it, because the compiler only finds the readers
+that ask again.

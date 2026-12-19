@@ -3,7 +3,7 @@ title: The tests a change reaches are the ones a search finds, not the ones you 
 date: 2026-11-23
 phase: The RightCapital mandate, gap 1 (the workbench's year-by-year table, U7)
 modules: [src/ui/workbench/, src/ui/devSeeds.ts, src/ui/__tests__/, scripts/__tests__/breakpoint-mirrors.test.ts]
-tags: [test-cadence, reached-tests, partial-run, ci-red, grep-the-tests, sweep-tests, hand-pinned-list, guard-tests, breakpoint-mirrors, dev-seeds, source-bind, readFileSync, moved-code, regex-pin, slot-change, e2e-outside-tsconfig, coordinate-tap-arm, parallel-lanes, grep-by-field, import-search, path-reading-test, moved-surface, deleted-surface, e2e-selectors, live-copy-key, derive-from-registry, navModules, route-table, phone-menu, rc-screens, stale-expected-list, vacuous-guard, touched-files, changed-export, return-value-change, vitest-related, import-graph, startTotal, inheritedRowTotals, transitive-consumer, by-name-pin, component-host, tab-label, copy-key, grep-src, screen-read, YieldEstimateLines, U8, changed-files, hand-built-answer, partial-shape, whole-tree-scan, constants-gate, distinctive-value, new-literal, new-file, 415c, tree-as-text, csv-shape, e2e-reader, outside-typecheck, real-run-timeout, hang-guard, own-budget, import-cycle, tree-wide-pin, importCycles, KTD13, builder-brief, landmine-reach, brief-template, builder-check-list, census-test, acaProbeInertness, directory-walker, reads-source-as-text]
+tags: [test-cadence, reached-tests, partial-run, ci-red, grep-the-tests, sweep-tests, hand-pinned-list, guard-tests, breakpoint-mirrors, dev-seeds, source-bind, readFileSync, moved-code, regex-pin, slot-change, e2e-outside-tsconfig, coordinate-tap-arm, parallel-lanes, grep-by-field, import-search, path-reading-test, moved-surface, deleted-surface, e2e-selectors, live-copy-key, derive-from-registry, navModules, route-table, phone-menu, rc-screens, stale-expected-list, vacuous-guard, touched-files, changed-export, return-value-change, vitest-related, import-graph, startTotal, inheritedRowTotals, transitive-consumer, by-name-pin, component-host, tab-label, copy-key, grep-src, screen-read, YieldEstimateLines, U8, changed-files, hand-built-answer, partial-shape, whole-tree-scan, constants-gate, distinctive-value, new-literal, new-file, 415c, tree-as-text, csv-shape, e2e-reader, outside-typecheck, real-run-timeout, hang-guard, own-budget, import-cycle, tree-wide-pin, importCycles, KTD13, builder-brief, landmine-reach, brief-template, builder-check-list, census-test, acaProbeInertness, directory-walker, reads-source-as-text, accountKindHomes, package-json, ci-gate-completeness, home-promote, phone-twin, sentence-choice, close-call, ci-job-name, handoff]
 ---
 
 ## Problem
@@ -238,3 +238,29 @@ by name and five that walk the source folders.
 What it adds: a list in a brief names the tests of the change. Put the search itself in the brief, so the builder finds
 the readers for the files it really touched. A census red on a new read is a question to answer (is this read behind the
 same gate?) before the count is raised.
+
+## Extended (2026-12-19, b9-139 to b9-147): four more reds on main, each from a test the search was not aimed at
+
+- **A test that reads the source as text** (`1aa682685`, fixed in `c03cd77a8`). The cost-basis build moved a
+  `kind === 'brokerage'` check from `AccountDrawer.tsx` into `accountFields.ts`.
+  `src/shared/__tests__/accountKindHomes.test.ts` lists every such check by file, so it went red. An import search cannot
+  find a test that imports nothing from the file.
+- **A test that reads `package.json`** (`28c936034`, fixed in `ee4cc2de9`). The new `home:promote` script had no line in
+  `scripts/__tests__/ci-gate-completeness.test.ts`, which wants every script run in CI or excused by name. A new script is
+  a code change with a test: run `scripts/__tests__/` after touching `package.json`.
+- **The same claim at the other size** (`db896f83f`, fixed in `03f76dba1`). Opening Tax Strategies to a couple still
+  working updated the laptop arm that pinned it shut. The phone's arm still expected two tabs. Grep `e2e/` for the old
+  shape's own words, and expect a twin per size.
+- **A sentence that changed, not a figure** (`1f4a08130`, fixed in `0cc2910e7`). The corrected price rate left
+  `tablewidest`'s recommended plan alone and changed its nearest rival. So the card printed the long form of its
+  close-call line, three lines for two, and ended 8 px past the first screen. The browser arms run before the push were
+  picked by the figures they type, and this one types none. When an engine figure moves, also run the arms whose page
+  CHOOSES a sentence from it.
+
+What it adds: run the tests that scan the tree on every change, with no search at all. They are few and quick, and no
+search by name finds them.
+
+**And point at a CI red by its arm.** The handoff on these builds said six red browser arms were in `verify-fit-2`. In
+run 50520965006 they were in `verify-fit-3`; `fit-2`'s one red was another arm. On the next run `fit-2` came back green
+first, which nearly closed all six. Write the spec and line (`rc-screens.spec.ts:6205`), or the job's id, never the
+job's name from memory.

@@ -3,7 +3,7 @@ title: "A UI predicate that re-derives an engine DECISION from the engine's INPU
 date: 2026-09-13
 phase: Act 4 hardening (the sibling-sheets Caddie walk, Card 8 — the walk's calm-but-wrong)
 modules: [src/ui/healthSheetChrome.ts, src/ui/copy.ts, src/engine/taxOverlay.ts, src/engine/simulate.ts, src/shared/model.ts, src/ui/__tests__/healthSheetChrome.test.ts, src/ui/__tests__/healthSheetSeedGate.test.ts, src/engine/__tests__/healthReadout.test.ts]
-tags: [calm-but-wrong, medicare, irmaa, readout-wire, single-source, proxy-by-derivation, council, caddie, trend, fixtures, fra-year-exemption, held-back-reason, classifier-order, ruleSummary, summarize, engine-side-reading, presence-keyed, worker-wire]
+tags: [calm-but-wrong, medicare, irmaa, readout-wire, single-source, proxy-by-derivation, council, caddie, trend, fixtures, fra-year-exemption, held-back-reason, classifier-order, ruleSummary, summarize, engine-side-reading, presence-keyed, worker-wire, roth-owners, built-once-at-intake, solver-conversions, mark-at-the-move, fallback-year, no-date-state, decide-track, window-last-year]
 ---
 
 ## Problem
@@ -66,3 +66,19 @@ band edge, the count's clamp or the age.
 
 What it adds: when a screen needs a reading built from the run's inputs, build it engine-side where the params are and
 carry it on the wire.
+
+## Extended (2026-12-19): a fact decided during the run is read from the run, and a fallback is read from the rule that made the state
+
+- **Whose money it is (`5d89d3fcb`).** The 59½ hold keeps the Roth pot shut until everyone with money in it is old
+  enough. Intake handed the engine that list of owners once, counting the plan's own conversions. The solver and the
+  what-ifs try conversions intake never sees. The younger person's converted money would have read as open, the rosy
+  side. The engine now adds each person in the year a conversion moves their money (`rothOwnersNow`, `taxOverlay.ts`).
+- **Which year stands in when there is no date (b9-116).** With no date under the chosen style, the ring still needs a
+  stop year. Four of six council seats picked the date without the style. In 3 of the 10 measured cases the ring would
+  then have read 9 of 10 under a headline saying there is no date. `decideTrack` finds no date exactly when the window's
+  last year fails, so that year can never disagree with the headline. It is the one used
+  (`docs/decisions/spending-rule-council-headline.md`).
+
+What it adds: a list built before the run is a guess about the run. If anything later can change the fact (a solver, a
+what-if, a conversion), record the change where it happens. When a state needs a stand-in value, take it from the test
+that put the plan in that state. A value from another rule can contradict the state's own words.

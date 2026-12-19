@@ -3,7 +3,7 @@ title: When every refuter's fix adds a sentence, the paragraph gets longer, not 
 date: 2026-11-23
 phase: Build 2 (the surplus question) — U11's Caddie walks 2 to 6 on W's stale paragraph
 modules: [src/intake/workingYearLeftOver.ts, src/ui/NotePartsBlock.tsx, src/ui/noteParts.ts, src/ui/copy.ts]
-tags: [copy-form, structure, labels, run-in-label, wall-of-text, paragraph-growth, fold-json, caddie, council, measure-first, note-parts, refuter-fixes, suppression-patch, repeated-patch, claim-less, balance-date, aged-line, stale-banner, cash-flows, re-saver, frame-cost, shared-title, pointer-not-restate, moved-notes, what-if-shapes, arm-per-shape, u10-fix-round]
+tags: [copy-form, structure, labels, run-in-label, wall-of-text, paragraph-growth, fold-json, caddie, council, measure-first, note-parts, refuter-fixes, suppression-patch, repeated-patch, claim-less, balance-date, aged-line, stale-banner, cash-flows, re-saver, frame-cost, shared-title, pointer-not-restate, moved-notes, what-if-shapes, arm-per-shape, u10-fix-round, sentence-split, cut-sentence, joining-word, rewrite-pass, old-beside-new, per-year-total, year-list, draw-it]
 ---
 
 ## Problem
@@ -88,3 +88,35 @@ style off each have one now.
 What it adds: when honest additions overflow a frame, look first for what can be said once, pointed at, or seated where
 a sibling route already seats it. Give every landed what-if shape an arm, since the shape with no arm is where an
 overflow hides.
+
+## Extended (2026-12-19): cutting a long sentence drops what its joining word was holding
+
+The finish plan's rewrite pass split long sentences one fact to a sentence, meaning to change no claim. Its one fresh
+reader returned 29 findings, and 28 were fixed in `0da8f1d05`. The unit tests had not caught them, because their expected
+words were retyped along with the copy. Three shapes:
+
+- **Whose, and when.** "…, where your plan has about $59,600 for the two of you" became its own sentence, "Your plan has
+  about $59,600 for the two of you." After a run-out that reads as money left. It now says "Your plan sets about $59,600
+  for the two of you in those years."
+- **Per what.** "each working year … comes up $4,015 short in 2029 through 2030" became "The shortfall is $4,015 in 2029
+  through 2030", which reads as the two years' total. It now says "Each year's shortfall is".
+- **Which one.** "Those premiums", cut loose in the premiums help, pointed at the wrong premiums. It names them now.
+
+What it adds: structure cures a wall of text, but a cut is an edit to meaning. At each cut, ask what the joining word said
+(whose, per what, when, which one) and say it again in the new sentence. Check a splitting pass by reading old beside new.
+
+## Extended (2026-12-19): words for a list of years fail at every rewording, so draw the list
+
+On 2026-12-16 the rule charts' key figure was reworded again and again to say what the years after a run-out pay. Each
+version was true:
+
+1. The last year alone ("about $47,000 in 2056") hid a year that paid nothing.
+2. One named year of nothing (2030) read as the only bad one, over five more at about $2,000.
+3. "2 years leave less for living than 2061 does" read to a cold reader as "only 2 bad years", where 2061 itself paid
+   under half the plan.
+
+The engine already carried every year to the chart's lane. `58e378d56` drew them all, and the line now gives only the last
+year and the lowest before it.
+
+What it adds: when a sentence sums up a per-year list and its second rewording misreads too, stop rewording. Check whether
+the data already reaches the screen, and draw it.

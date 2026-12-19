@@ -3,7 +3,7 @@ title: "A figure that divides one share by another reads 100% when both shares h
 date: 2026-12-15
 phase: gap 9, U8 (the Guardrails chart council, b9-97, `wf_8e256fff-7bb`)
 modules: [src/ui/screens/retirement/ruleChartView.ts, src/engine/spendingRule.ts, src/ui/copy.ts]
-tags: [ratio, normalized-share, two-shares, neutral-point, on-plan-meter, 100-percent, guardrails, test-figure, rule-check, withdrawal-rate, banned-words, counterweight, probe-before-council, council, red-team, chart-label]
+tags: [ratio, normalized-share, two-shares, neutral-point, on-plan-meter, 100-percent, guardrails, test-figure, rule-check, withdrawal-rate, banned-words, counterweight, probe-before-council, council, red-team, chart-label, reacting-rule, harm-absorbed-as-cuts, flat-count, claim-age, what-if-comparison, count-without-the-rule]
 ---
 
 ## Problem
@@ -44,3 +44,15 @@ The attack here was possible because a probe of the rule track's rows sat in the
   spending figure whose plan moves.
 - Probability's "spends 100% of what its side spends" lines, where the side's own spending is the base.
 - Words built for a link from the node it feeds (insight 181): speak the figure the element itself carries.
+
+## Extended (2026-12-19, b9-116's red team): a count read under a rule that reacts also stays flat when things get worse
+
+With Guardrails on, a worse choice does not have to lower the count. The rule absorbs the harm as spending cuts. On
+`dateguardrails`, stopping in 2033, claiming Social Security at 62 instead of 67 takes the plan without the style from
+77.81% to 74.62%, so the count falls from 8 of 10 to 7. With Guardrails the same choice reads 85.59% and 85.48%, 9 of 10
+both times. All six council seats had agreed to compare what-ifs on the count with the style alone. A reader would have
+seen that claiming early costs nothing. The ruling prints each side's count without the style as well, in the same frame
+as the rings.
+
+What it adds: here too one part hides the other, the odds holding still while the spending falls. Wherever choices are
+compared under a rule that reacts, show the same choices without the rule beside them.

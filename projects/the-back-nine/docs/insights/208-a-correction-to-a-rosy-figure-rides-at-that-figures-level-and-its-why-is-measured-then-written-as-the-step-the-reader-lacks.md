@@ -3,7 +3,7 @@ title: A correction to a rosy figure rides at that figure's level, and its why i
 date: 2026-12-08
 phase: The middle line (b9-37, `ab5aa34`; Caddie panel `wf_e9aad64f-0cb`)
 modules: [src/ui/copy.ts, src/ui/screens/retirement/comparisonsView.ts]
-tags: [two-shares, rounded-header, run-out-count, runOutCounts, healthnc, correction, placement, rosy, cautious, metric, bold-figure, grey-note, fold, phone, middle-line, steady-path, many-futures, fan-median, why, mechanism, cause-split, measure-first, volatility-drag, lognormal-median, mix-variance, rebound, cmpSteadyMiddle, steadyBesideMiddle, comparisons, caddie, cold-read, dip, healthnc, date, skimmer, careful-reader, guard-placement, low-end, p10, at-least, zero-percentile, nothing-left-invested, sibling-notes, orphan-line, cmpSteadyLow, asked-quantity, nearest-quantity, whole-plan-share, by-year-count, runOutShare, odds-question, understated-odds, still, counterfactual-word, pair-count, lost-and-saved, savedFutures, replay-gate]
+tags: [two-shares, rounded-header, run-out-count, runOutCounts, healthnc, correction, placement, rosy, cautious, metric, bold-figure, grey-note, fold, phone, middle-line, steady-path, many-futures, fan-median, why, mechanism, cause-split, measure-first, volatility-drag, lognormal-median, mix-variance, rebound, cmpSteadyMiddle, steadyBesideMiddle, comparisons, caddie, cold-read, dip, healthnc, date, skimmer, careful-reader, guard-placement, low-end, p10, at-least, zero-percentile, nothing-left-invested, sibling-notes, orphan-line, cmpSteadyLow, asked-quantity, nearest-quantity, whole-plan-share, by-year-count, runOutShare, odds-question, understated-odds, still, counterfactual-word, pair-count, lost-and-saved, savedFutures, replay-gate, price-on-hand, unpriced-date, typical-share, share-at-90, cut-count, sooner-date, dateloan]
 ---
 
 ## Problem
@@ -134,3 +134,17 @@ neither (`0c44ab27c`, `be6e22cff`).
 What it adds: "still", "even with", "without it too" and "saved" are claims about the other run, future by future.
 Count the pair (lost only with it, saved only with it) through a replay before the word ships, and print the counts
 where the word cannot hold everywhere.
+
+## Extended (2026-12-19, b9-116's measurement): the price already on hand can be the one that reads no cost
+
+A spending style can bring the date sooner by cutting spending, so the date must print with its cost. The figure on hand
+was the typical future's living spending at 90 as a share of the plan. On `dateloan` at a typed 4% start the date moves
+five years, from 2031 to 2026, and all 16,000 futures are cut at least once. That share still reads 100%, most likely
+because the budget's large travel line has ended long before 90. Of the 70 measured plans whose date came sooner or only
+with the style, 36 printed no spending cost at all: 12 for this reason, and 24 because the cost was tied to the "sooner"
+state alone. What was on hand for all 70 was the count of futures with a year below the plan. The ruling prints a price
+wherever at least one future has such a year.
+
+What it adds: before calling a figure priced, run the price over every plan that will carry it and look at where it reads
+"no cost". A share at one late age misses every cut that came and went earlier. Decide whether to print by the measure
+that is above zero whenever the cost is.

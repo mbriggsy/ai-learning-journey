@@ -3,7 +3,7 @@ title: A new input that every reader must take is threaded as a REQUIRED argumen
 date: 2026-12-09
 phase: The RightCapital mandate, map item 8 (the engine-stresses plan's U6, b9-49, `123929ab`; the plan's whole-file review, b9-51, `2a4fcc10`)
 modules: [src/engine/priceIndex.ts, src/engine/taxCore.ts, src/engine/stateTax.ts, src/engine/payrollTax.ts, src/engine/healthOverlay.ts, src/engine/taxOverlay.ts, src/engine/magiLandscape.ts, src/engine/workingYearLedger.ts, src/engine/validation/__tests__/acaProbeInertness.test.ts]
-tags: [required-argument, optional-argument, default-zero, typecheck-worklist, bottom-up, leaf-first, context-type, codemod, typescript-compiler-api, test-call-sites, literal-zero, plan-readers, price-shift, priceShift, inflationShift, taxRateFactor, rateFactor, census-test, source-text-pin, acaProbeInertness, e2e-outside-typecheck, rosy, stress-test, thread-a-parameter, staleness-exposure, priceFramedSpendingForRun, loan, deflator, trend-edition, predicate-reader, blank-meaning, nullish-default, one-predicate, budgetOopOwed, no-run-fallback, workingYearQuote, extrasValue, out-of-pocket, PriceShift, union-type, neutral-member, as-const, literal-widening, memo-key, frozen-value, priceShiftFor, priceShiftOfRun, import-allowlist, anchor-year-residual]
+tags: [required-argument, optional-argument, default-zero, typecheck-worklist, bottom-up, leaf-first, context-type, codemod, typescript-compiler-api, test-call-sites, literal-zero, plan-readers, price-shift, priceShift, inflationShift, taxRateFactor, rateFactor, census-test, source-text-pin, acaProbeInertness, e2e-outside-typecheck, rosy, stress-test, thread-a-parameter, staleness-exposure, priceFramedSpendingForRun, loan, deflator, trend-edition, predicate-reader, blank-meaning, nullish-default, one-predicate, budgetOopOwed, no-run-fallback, workingYearQuote, extrasValue, out-of-pocket, PriceShift, union-type, neutral-member, as-const, literal-widening, memo-key, frozen-value, priceShiftFor, priceShiftOfRun, import-allowlist, anchor-year-residual, bare-number, StopTimes, stop-year, branded-type, silent-caller]
 ---
 
 ## Problem
@@ -136,3 +136,13 @@ What it adds: when a threaded input changes shape, keep the neutral value a memb
 worklist is then exactly the callers that carried a real value and now have more to decide, and the hundreds of neutral
 callers need no edit. A memo keyed on a shared value is pinned only once a key that drops one of the value's fields has
 been planted and seen red.
+
+## Extended (2026-12-19, `8430fb37d`): typecheck lists only the callers whose type changed, so a bare number slips through
+
+Stop years moved from one number to `StopTimes`, one year per person, and the compiler listed the sentences to change. Two
+callers passed a plain `number` that held the first person's stop: Blueprint's `StopAnchor.year` and Probability's `stop`.
+Both still compiled. Both printed budget years too early by the extra years the other person works. The review found them by
+reading.
+
+What it adds: the worklist is only as complete as the types. Before trusting it, search for every place the old figure is
+held as a bare `number`, and give the figure its own type first where it has none.

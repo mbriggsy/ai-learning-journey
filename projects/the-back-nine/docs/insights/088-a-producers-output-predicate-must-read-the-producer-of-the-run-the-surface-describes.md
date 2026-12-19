@@ -3,7 +3,7 @@ title: A producer's-output predicate must read the producer of the run the surfa
 date: 2026-07-17
 phase: Act 3 (oracle lane — the O16 reconciliation pass, the ultramode fold's P1)
 modules: [intake/intakeMap, ui/Result, engine/dateSearch]
-tags: [producer-output, insight-081, predicate, date-route, window-gating, disclosure, preview, input-vs-output-surface, draft-reading, scope-label, per-reading, read-back, facts-page, stored-vs-used, ignored-field, what-if, copy-run, borrowed-input, two-drafts, per-fact-source, year-table, TableMeta, leftOverPlanKeepsNone, leftOverNoteFor, apply-note, left-over-credit, both-directions]
+tags: [producer-output, insight-081, predicate, date-route, window-gating, disclosure, preview, input-vs-output-surface, draft-reading, scope-label, per-reading, read-back, facts-page, stored-vs-used, ignored-field, what-if, copy-run, borrowed-input, two-drafts, per-fact-source, year-table, TableMeta, leftOverPlanKeepsNone, leftOverNoteFor, apply-note, left-over-credit, both-directions, spend-track, spends-helper, default-argument, required-argument, essentials-run, its-window, searched-window, moved-subject]
 ---
 
 ## Problem
@@ -106,3 +106,20 @@ What it adds: a run built from two drafts has a producer per input, not one prod
 copy run's rows, name the draft each of its facts is read off, and test a copy whose draft differs from the plan's on
 exactly that fact, in both directions. A sentence keyed to where the run's credit came from, printed beside rows from
 the copy's own draft, contradicts them the first time the two drafts differ.
+
+## Extended (2026-12-19): words about how a run was made are read off that run, never off the household's setting or another run's search
+
+- **The setting is not the run (b9-112's review, its one high finding; fixed in `3af611ed9`).** "With spending as
+  entered, no year runs out of money in the rough market" was added wherever a side holds a spending style. On
+  `datemixed`, whose only date is the essentials' one, the charts' run spends $60,000 a year, the essentials. The
+  spending as entered is $98,000, and it ran out in 2042. The line had been bare before. The added scope made it false.
+  The fix is one helper (`SPENDS`, `src/ui/copy.ts`) keyed on the run's own track, used by every sentence that says how a
+  run spends. Many of the slots took the track with a default of `full`, so a caller that forgets it still says
+  "spending as entered". Where a wrong default is a false sentence, make the argument required.
+- **"Its window" belongs to the plan that was searched (`1a4a7fa39`).** The ruled words for your plan, "there is no date
+  in its window", are false under a what-if's name, because nobody searches a what-if's window. The line now says
+  "Claim at 70: without your Guardrails, your plan has no date in its window, so work stops in 2036, the window's last
+  year."
+
+What it adds: "with spending as entered", "its window" and "its date" are each a claim about what one run did. Before
+adding such a phrase, or moving it to another subject, name the run and find the field on that run that proves it.

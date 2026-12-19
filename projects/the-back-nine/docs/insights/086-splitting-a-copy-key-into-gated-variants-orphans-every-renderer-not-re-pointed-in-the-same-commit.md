@@ -3,7 +3,7 @@ title: Splitting a copy key into predicate-gated variants orphans every renderer
 date: 2026-07-16
 phase: the state-carrying seed increment (post state-tax unit)
 modules: [src/intake/questions.tsx, src/intake/AssumptionPanel.tsx, src/intake/intakeMap.ts, src/ui/copy.ts]
-tags: [copy-keys, split-variants, spendHelp, consumer-sweep, insight-080, false-claim, calm-but-wrong, key-removal, e2e-outside-typecheck, copyGuard, phrase-keyed-sweep, shared-phrase, sentence-frame, rider, slot-signature, argument-shape, string-to-object, caddie-walker, fixedRuns, rdRuleTotal]
+tags: [copy-keys, split-variants, spendHelp, consumer-sweep, insight-080, false-claim, calm-but-wrong, key-removal, e2e-outside-typecheck, copyGuard, phrase-keyed-sweep, shared-phrase, sentence-frame, rider, slot-signature, argument-shape, string-to-object, caddie-walker, fixedRuns, rdRuleTotal, announcement, spoken-words, screen-reader, figure-changes-meaning, reader-that-prints-nothing]
 ---
 
 ## Problem
@@ -86,3 +86,15 @@ against the engine's real lines.
 
 What it adds: the sweep is owed for a slot's signature as well as its key. When an argument moves, is added or changes
 type, search `e2e/` and `scripts/` for the slot's name in the same commit.
+
+## Extended (2026-12-19): a row whose figure changes meaning has readers that print nothing
+
+The row under Probability's ring went from the count with the spending style to the count without it (`1f5fb3e5e`). The
+announcement made when a what-if's reading lands read that row aloud. Left alone, a listener would have heard only the
+count without the style, while the ring showed the other one. The plan listed the sentences to change by where they
+print, and this one prints nowhere, so it was not on the list. The build's brief caught it. The announcement now gives
+the ring's count, then the count without the style, then the cost.
+
+What it adds: the key and its type can both stay the same while the figure's meaning flips. Grep every reader of the
+row's words, and look on purpose for the ones no screen shows: announcements, `aria` text, chart descriptions and
+downloaded files.

@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { ACCOUNT_KINDS } from '@shared/model'
+import { kindLabel } from '@intake/accountKinds'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { workingYearCostStaleNote } from '@intake/workingYearLeftOver'
 import { workingYearCostStaleness } from '@intake/workingYearQuote'
 import { DEV_SEEDS } from '../../../devSeeds'
+import { enteredAccountName } from '../../../workbench/tableRun'
 import { copy, slots } from '../../../copy'
 import { cardIdOf, expensesView, familyView, goalsView, incomeView, netWorthView, savingsView, type AddMenuView, type DrawerTarget } from '../profileView'
 
@@ -129,6 +131,38 @@ describe('Savings', () => {
     expect(savingsView(noAccounts, true).lines).toEqual([copy.profileSavingsNoAccountsReadOnly])
     expect(netWorthView(noAccounts, undefined, false).investment.empty).toBe(copy.profileNetWorthNoAccounts)
     expect(netWorthView(noAccounts, undefined, true).investment.empty).toBe(copy.profileNetWorthNoAccountsReadOnly)
+  })
+
+  it('of two IRAs inherited in one year, one named by the household: the other needs no "(2 of 2)"', () => {
+    const first = DEV_SEEDS.inherited.enteredAccounts.find((a) => a.kind === 'inherited-ira')!
+    const pair = (name?: string): ScenarioDraft => ({
+      ...DEV_SEEDS.inherited,
+      enteredAccounts: [{ ...first, id: 'ira-1', ...(name === undefined ? {} : { name }) }, { ...first, id: 'ira-2' }],
+    })
+    const names = (d: ScenarioDraft) => d.enteredAccounts.map((a) => enteredAccountName(d, a))
+    expect(names(pair()).map((n) => / \((\d) of 2\)$/.exec(n)?.[1])).toEqual(['1', '2'])
+    const [named, other] = names(pair('Aunt’s IRA'))
+    expect(named).toBe('Aunt’s IRA')
+    expect(other).not.toMatch(/ of 2\)$/)
+  })
+
+  it('a named account reads by its name, with its kind in the line under it; a list of holdings is named line by line', () => {
+    const [first] = retired.enteredAccounts
+    const { manualBlend: _mix, ticker: _ticker, ...rest } = first!
+    const d: ScenarioDraft = {
+      ...retired,
+      enteredAccounts: [{ ...rest, name: 'old job’s plan', holdings: [{ kind: 'fund', ticker: 'VTI', valueToday: 10 }, { kind: 'fund', ticker: 'ZZZQX', valueToday: 5 }, { kind: 'cash', valueToday: 1 }] }],
+      tickerClassifications: { ZZZQX: { kind: 'simple', choice: 'stocks' } },
+    }
+    const plain = netWorthView(retired, undefined, false).investment.rows[0]!
+    const row = netWorthView(d, undefined, false).investment.rows[0]!
+    expect(row.name).toBe('Old job’s plan')
+    expect(row.meta).toBe(`${kindLabel(first!.kind)} · ${plain.meta}`)
+    expect(row.detail).toBe('Holds VTI, ZZZQX and cash')
+    // A kind whose own words say how it is taxed never says it twice.
+    const brokerage = { ...d, enteredAccounts: [{ ...d.enteredAccounts[0]!, kind: 'brokerage' as const }] }
+    expect(netWorthView(brokerage, undefined, false).investment.rows[0]!.meta).toBe(slots.profileAccountMeta(kindLabel('brokerage'), plain.meta.split(' · ')[1]!))
+    expect(netWorthView({ ...d, tickerClassifications: {} }, undefined, false).investment.rows[0]!.detail).toBe(copy.profileMixTickerNone)
   })
 })
 

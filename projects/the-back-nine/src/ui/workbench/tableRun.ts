@@ -368,16 +368,19 @@ export function tablePerson(draft: ScenarioDraft, i: number, currentAge: number,
     : { label: copy.personSpouse, mid: 'your spouse', possessive: 'your spouse’s', pronoun: 'your spouse’s', you: false, currentAge, lastAge }
 }
 
-/** An entered account named by its owner and its kind ("your Roth IRA", "Sam’s 401(k)"). An inherited IRA is named by
+/** An entered account by the name the household gave it (schema version 17), else by its owner and its kind ("your Roth
+ *  IRA", "Sam’s 401(k)"). An inherited IRA is named by
  *  the year its owner died as well ("Alex’s IRA inherited in 2023"), so two of one heir's read apart (the Act 5 plan's
  *  U13) and each says when its ten-year clock started. Two of one heir's from deaths in the same year (one parent's
  *  IRAs at two custodians) add their place in the entered order, "(1 of 2)", or every screen, the tray's pace rows and
  *  Settings would name both alike. Every screen that names an entered account names it here. */
 export function enteredAccountName(draft: ScenarioDraft, a: EnteredAccount): string {
+  if (a.name !== undefined) return a.name
   const possessive = tablePerson(draft, a.ownerIndex, 0, 0).possessive
   const deathYear = ACCOUNT_NAMING[a.kind] === 'death-year' ? a.inherited?.ownerDeathYear : undefined
   if (deathYear === undefined) return slots.workbenchAccountOf(possessive, kindLabel(a.kind))
-  const twins = draft.enteredAccounts.filter((b) => ACCOUNT_NAMING[b.kind] === 'death-year' && b.ownerIndex === a.ownerIndex && b.inherited?.ownerDeathYear === deathYear)
+  // A twin the household named reads by its name, so it never needs telling apart.
+  const twins = draft.enteredAccounts.filter((b) => b.name === undefined && ACCOUNT_NAMING[b.kind] === 'death-year' && b.ownerIndex === a.ownerIndex && b.inherited?.ownerDeathYear === deathYear)
   const at = twins.findIndex((b) => b === a || (a.id !== undefined && b.id === a.id))
   // An account not yet in the draft (a drawer's new one) comes last.
   const count = at < 0 ? twins.length + 1 : twins.length

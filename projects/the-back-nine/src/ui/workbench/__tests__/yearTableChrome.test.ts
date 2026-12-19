@@ -447,6 +447,13 @@ describe('composeYearTable — each savings column names its accounts (R6, AE1)'
     expect(key[slots.workbenchSourcePretaxOf('Alex')]).toBe('Alex’s Traditional IRA')
   })
 
+  it('an account the household named reads by that name; its neighbour keeps its owner and kind', () => {
+    const roth = META.sources.roth.map((a, i) => (i === 0 ? { ...a, name: 'Rainy day Roth' } : a))
+    const table = composeYearTable({ rows: [distinctRow(0)], meta: { ...META, sources: { ...META.sources, roth } }, view: 'steady' })
+    const line = table.sourceKey.find((e) => e.label === copy.workbenchSourceRoth)!.accounts
+    expect(line).toBe('Rainy day Roth, Alex’s Roth IRA')
+  })
+
   it('after a first death the survivor’s pre-tax column names the accounts rolled in, from that year', () => {
     const rows = [distinctRow(0), distinctRow(1, { alive: [false, true], rolledOver: true })]
     const key = Object.fromEntries(composeYearTable({ rows, meta: META, view: 'steady' }).sourceKey.map((e) => [e.label, e.accounts]))

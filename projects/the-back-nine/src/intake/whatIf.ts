@@ -24,7 +24,7 @@
  *    (`validateDraft`'s contribution ceilings) runs on the copy: an owner's deposits share one ceiling across a family's
  *    accounts, so two accounts can each pass alone and still be trimmed together by `familyScaleAt`; a copy over any
  *    ceiling is a refusal by name, never a silent trim.
- *  - mix: the household split written as every account's hand mix on the copy, each ticker cleared (`blendSourceOf`
+ *  - mix: the household split written as every account's hand mix on the copy, each ticker and holdings list cleared (`blendSourceOf`
  *    reads a ticker first), so `householdStockWeight` over `resolveBlend` stays the one producer of the household mix.
  *    Each account's 1099 figures are set aside too (the yearly yield build's KTD4): they describe the holdings the lever
  *    replaced, so the what-if's run reads the estimate at the lever's mix (`taxableYield.ts`).
@@ -406,7 +406,7 @@ const ARMS: { readonly [K in WhatIfLeverKind]: Arm<K> } = {
     w.draft = {
       ...w.draft,
       enteredAccounts: w.draft.enteredAccounts.map((a) => {
-        const { ticker: _ticker, yieldForm: _form, ...rest } = a
+        const { ticker: _ticker, holdings: _holdings, yieldForm: _form, ...rest } = a
         return { ...rest, manualBlend }
       }),
     }

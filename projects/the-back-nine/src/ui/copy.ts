@@ -434,7 +434,13 @@ export const copy = {
   accountValueLabel: 'Balance today',
   accountBasisLabel: 'Cost basis',
   accountBasisHelp:
-    'From the statement’s cost-basis line — what was paid in, before growth. When this account is drawn down later, only the growth above what you paid is taxed. The rest was already taxed going in. This figure keeps the tool from taxing those dollars twice. Only a brokerage account needs it.',
+    'Today’s cost-basis figure from your statement: what was paid in, before growth. It normally counts reinvested dividends already. When this account is drawn down, only the growth above it is taxed.',
+  // What the plan does with dividends (his sit-down, note 3): the yearly return is a total return, and a brokerage account's
+  // dividends are taxed each year and added to its basis (`taxOverlay.ts`'s yield header).
+  accountDividendsKept: 'The plan keeps dividends in the account, as if reinvested.',
+  accountDividendsTaxed: 'The plan keeps dividends in the account, as if reinvested, and counts the tax on them each year.',
+  accountNameLabel: 'What you call it (optional)',
+  accountNameHelp: 'Left blank, it goes by its owner and its kind.',
   accountContributionLabel: 'Going in each year',
   accountMatchLabel: 'Employer match each year',
   accountHsaEmployerLabel: 'Employer contribution each year',
@@ -1610,7 +1616,7 @@ export const copy = {
     'That figure doesn’t count what you’d pay for drug and supplement plans. You answered about nothing for them, so the lines below add none.',
   // ⚠️ "the benchmark premium itself" WAS IN BOTH LISTS AND WAS FALSE — struck 2026-08-03.
   // The benchmark (SLCSP) is not merely counted, it is the ANCHOR of the whole credit:
-  // `intakeMap.ts:926` builds `slcsp` into the overlay params, `taxOverlay.ts:353` calls it "the
+  // `intakeMap.ts:959` builds `slcsp` into the overlay params, `taxOverlay.ts:353` calls it "the
   // §36B PTC basis", and `slidingScalePtc` (healthOverlay.ts:427-437) computes
   // `max(0, slcsp − applicable% × MAGI)` FROM it. Telling the reader the tool ignores the one
   // figure the discount is calculated from is the same false-negation shape O16 fixed on the Roth
@@ -1619,7 +1625,7 @@ export const copy = {
   // STRUCK, NOT REPLACED WITH AN AFFIRMATION, and that is deliberate. The O16 house pattern is
   // affirm-with-residual, but these two strings are gated on `statePriced` ALONE
   // (`stateTaxDisclosure.ts:203`) — they carry no ACA-priced axis, so the identical sentence also
-  // ships to a Medicare-only household (`intakeMap.ts:931-934`) that has no benchmark at all.
+  // ships to a Medicare-only household (`intakeMap.ts:964-967`) that has no benchmark at all.
   // "The benchmark is already in these numbers" would be a NEW false claim for that population.
   // Affirming here needs the three-state gate the Roth strings have; until then, silence is true.
   //
@@ -2316,7 +2322,7 @@ export const copy = {
   // the gesture returns before `appModel.update` and before the write, so on BOTH routes nothing
   // reached the device. The obligation as originally filed — "we saved your plan, we could not save
   // the recommendation" — was drafted for a save-proceeds-then-drops-the-atom flow that
-  // scenarioCodec.ts:1371-1375 instructs S5 to make UNREACHABLE. Shipping that sentence would have
+  // scenarioCodec.ts:1406-1410 instructs S5 to make UNREACHABLE. Shipping that sentence would have
   // been the cardinal sin pointed the other way: a save reported that never happened.
   // R1 AND R2, both named BEFORE the tap. The no-vault route escalates a "keep this" tap into vault
   // setup, and the write is whole-plan either way (`session.save()` commits the entire scenario) —
@@ -4324,7 +4330,7 @@ export const copy = {
   assetNoWhatIfOpen: 'No what-if is open on Analysis.',
   assetNoWhatIfMix: 'The what-if open on Analysis keeps your plan’s mix.',
   assetTryMix: 'Try a mix',
-  assetOneSplitNote: 'B9 holds one split of stocks, bonds and cash for each account, so the mix has these three parts.',
+  assetOneSplitNote: 'B9 reads everything you hold as stocks, bonds or cash, so the mix has these three parts.',
   assetCashLine:
     'Your plan grows cash the way it grows bonds: the same return and the same ups and downs. Treating cash on its own comes with a later build.',
   assetDonutDescription: 'A ring split into stocks, bonds and cash, each part’s share of the accounts shown. The table beside it prints each share.',
@@ -4525,7 +4531,7 @@ export const copy = {
   loanFixedDollars:
     'Your payment stays the same number of dollars. If prices rise more slowly than expected, it costs more in today’s dollars than this plan shows.',
   profileMixNone: 'No mix yet: your plan needs one before it can run.',
-  profileMixTickerNone: 'A fund B9 doesn’t know: its mix is still needed before your plan can run.',
+  profileMixTickerNone: 'It holds a ticker B9 doesn’t know. Your plan needs to know what that is before it can run.',
   // The drawer frame (`ProfileDrawer.tsx`).
   profileDrawerClose: 'Close',
   profileDrawerCancel: 'Cancel',
@@ -4552,12 +4558,30 @@ export const copy = {
   profileKindLabel: 'Kind of account',
   profileMixHow: 'How its mix is entered',
   profileMixByHand: 'Typed in by hand',
-  profileMixByTicker: 'By the fund it holds',
-  profileTickerLabel: 'The fund’s ticker',
-  profileTickerHelp: 'One fund for the whole account, like VTI or VFIFX. B9 knows the mix of about 160 common funds.',
-  profileTickerUnknownLegend: 'B9 doesn’t know this fund. How is it invested?',
-  profileTickerUnknownHelp: 'From the fund’s fact sheet. B9 uses this mix for every account that holds this fund.',
-  errProfileTickerRequired: 'Still need the fund’s ticker.',
+  profileMixByTicker: 'One fund or stock',
+  profileMixByLines: 'Several funds, stocks or cash',
+  profileTickerLabel: 'Ticker',
+  profileTickerHelp: 'One fund or stock for the whole account, like VTI. B9 knows the mix of about 160 common funds.',
+  profileTickerUnknownLegend: 'How is this fund invested?',
+  profileTickerUnknownHelp: 'From the fund’s fact sheet. B9 uses this mix for every account that holds it.',
+  errProfileTickerRequired: 'Still need the ticker.',
+  // A ticker the fund table doesn't know (his sit-down, note 6).
+  tickerWhatStock: 'A single stock',
+  tickerWhatFund: 'A fund',
+  tickerStockNote: 'The plan treats it like the whole stock market. One company can swing far more. B9 uses this answer for every account that holds it.',
+  // An account's list of holdings (his sit-down, notes 2 and 4).
+  holdingsLabel: 'What it holds',
+  holdingsHelp: 'Each fund or stock and its dollars today. B9 knows the mix of about 160 common funds.',
+  holdingDollarsLabel: 'Dollars today',
+  holdingAdd: 'Add another fund or stock',
+  holdingRemove: 'Remove',
+  holdingCashLabel: 'Cash in the account',
+  holdingCashHelp: 'Money market or sweep cash. Leave it blank if there’s none.',
+  holdingCashBasisHelp: 'Count it in the cost basis too: cash has no growth to tax.',
+  holdingCashWord: 'cash',
+  errAccountMixRequired: 'Still need its mix: stocks, bonds and cash.',
+  errHoldingsNone: 'Still need at least one fund, stock or cash amount.',
+  errHoldingsGap: 'What it holds has to add up to the balance.',
   profileDepositsHeading: 'Each year, while its owner works at their main job',
   profileDepositsRetired: 'Its owner has stopped working, so nothing more goes in.',
   // An owner whose work status is still blank (milestone 3's review, X9): deposits are set only for someone still working.
@@ -6229,6 +6253,10 @@ const roughStopSentence = (name: string | null, s: RoughStopWords, years: number
 /** " with your Guardrails" after a stop year on a figure read with the style, or nothing. */
 const withYour = (rule: string | null): string => (rule === null ? '' : ` with your ${rule}`)
 
+/** A brokerage account in a yield line: by its own name, else by its owner; and by its balance where two would read alike. */
+const yieldAccount = (whose: string, holding: string | null, name: string | undefined): string =>
+  `${name ?? `${whose} brokerage account`}${holding === null ? '' : ` holding $${holding}`}`
+
 export const slots = {
   /** The year the typed claim AGE lands on (birth year + age), under its field: a fact echo. */
   ssClaimYear: (year: number): string => `That’s ${year}.`,
@@ -7633,15 +7661,15 @@ export const slots = {
    *  balance today, pre-formatted bare of "$", where that owner holds more than one brokerage account (null otherwise), so
    *  two lines never read alike; `amount` (M6), the drawer's own figure at today's balance (`yieldDollars.ts`), null where
    *  the mix does not resolve or it rounds to $0. */
-  yieldEstimateLine: (whose: string, holding: string | null, amount: string | null): string =>
+  yieldEstimateLine: (whose: string, holding: string | null, amount: string | null, name?: string): string =>
     amount === null
-      ? `This counts an estimate of what ${whose} brokerage account${holding === null ? '' : ` holding $${holding}`} pays in interest and dividends each year. Adding its year-end tax forms would use the account’s own figures instead.`
-      : `This counts an estimate that ${whose} brokerage account${holding === null ? '' : ` holding $${holding}`} pays about $${amount} a year in interest and dividends at today’s balance. Adding its year-end tax forms would use the account’s own figures instead.`,
+      ? `This counts an estimate of what ${yieldAccount(whose, holding, name)} pays in interest and dividends each year. Adding its year-end tax forms would use the account’s own figures instead.`
+      : `This counts an estimate that ${yieldAccount(whose, holding, name)} pays about $${amount} a year in interest and dividends at today’s balance. Adding its year-end tax forms would use the account’s own figures instead.`,
   /** The source line once an account's forms are saved (M10), in the estimate line's place, beside its link
    *  (`copy.yieldTypedChange`): the forms' tax year and the drawer's own figure at today's balance (null where it rounds
    *  to $0); `whose` and `holding` as the estimate line's. */
-  yieldTypedLine: (whose: string, holding: string | null, year: number, amount: string | null): string =>
-    `This counts the ${year} tax forms of ${whose} brokerage account${holding === null ? '' : ` holding $${holding}`}${amount === null ? '.' : `: about $${amount} a year in interest and dividends at today’s balance.`}`,
+  yieldTypedLine: (whose: string, holding: string | null, year: number, amount: string | null, name?: string): string =>
+    `This counts the ${year} tax forms of ${yieldAccount(whose, holding, name)}${amount === null ? '.' : `: about $${amount} a year in interest and dividends at today’s balance.`}`,
   /** Settings' line for one sale: open, with what it keeps; closed (R17), with no amount. */
   settingsHomeSaleValue: (name: string, year: number, kept: string | null): string =>
     kept === null ? `${name}: a home sale that closed in ${year}` : `${name}: a home sale in ${year}, keeping $${kept}`,
@@ -11347,6 +11375,9 @@ export const slots = {
   assetWhatIfFrom: (name: string): string => `The what-if open on Analysis: ${name}`,
   assetUnresolved: (accounts: readonly string[], many: boolean): string =>
     `Your plan needs a mix for every account before it can run, and ${accounts.join(', ')} ${many ? 'have' : 'has'} none yet, so there is no mix to draw.`,
+  /** His sit-down's note 6: what rides on single stocks, in dollars and as a whole-percent share of every account. */
+  assetSingleStocks: (dollars: string, pct: number): string =>
+    `${dollars} of your savings, ${pct < 1 ? 'under 1%' : `about ${pct}%`}, is in single stocks. The plan treats them like the whole stock market. One company can swing far more.`,
   /** Under a picker narrower than all accounts: the run grows every account at the household's one blend (one shared
    *  market draw; asset location is foreclosed), so the narrower mix is never what those accounts grow at. */
   assetOneMixLine: (stockPct: number): string =>
@@ -11402,6 +11433,25 @@ export const slots = {
   profileMixLine: (stock: number, bond: number, cash: number): string => `Mix: ${stock}% stocks, ${bond}% bonds, ${cash}% cash`,
   profileMixFund: (ticker: string, name: string): string => `Mix: the fund ${ticker} (${name})`,
   profileMixFundYours: (ticker: string): string => `Mix: the fund ${ticker}, its mix as you entered it`,
+  profileMixStock: (ticker: string): string => `Mix: the stock ${ticker}, counted as all stocks`,
+  /** An account's holdings on its Net Worth row: every one, up to four; past four, the first three and how many more. */
+  profileMixHolds: (names: readonly string[]): string => {
+    const shown = names.length > 4 ? [...names.slice(0, 3), `${names.length - 3} more`] : names
+    return `Holds ${shown.length === 1 ? shown[0] : `${shown.slice(0, -1).join(', ')} and ${shown.at(-1)}`}`
+  },
+  tickerWhat: (ticker: string): string => `B9 doesn’t know ${ticker}. What is it?`,
+  holdingLine: (n: number): string => `Holding ${n}`,
+  holdingRemove: (ticker: string): string => `Remove ${ticker}`,
+  holdingRemoveLine: (n: number): string => `Remove holding ${n}`,
+  holdingsSum: (sum: string): string => `These add up to $${sum}.`,
+  holdingsSumWhole: (sum: string): string => `These add up to $${sum}, the whole balance.`,
+  holdingsSumGap: (sum: string, balance: string, gap: string, short: boolean): string =>
+    `These add up to $${sum}. The balance is $${balance}, so they are $${gap} ${short ? 'short' : 'over'}.`,
+  holdingsUseSum: (sum: string): string => `Make the balance $${sum}`,
+  errHoldingTicker: (n: number): string => `Holding ${n} still needs its ticker.`,
+  errHoldingDollars: (ticker: string): string => `${ticker} still needs its dollars.`,
+  errHoldingTwice: (ticker: string): string => `${ticker} is listed twice: put it on one line.`,
+  errHoldingSplit: (ticker: string, why: string): string => `${ticker}’s mix: ${why}`,
   profileFundKnown: (name: string, stock: number, bond: number, cash: number): string =>
     `${name}: about ${stock}% stocks, ${bond}% bonds and ${cash}% cash, from its fund company’s own figures.`,
   profileAccountMeta: (treatment: string, owner: string): string => `${treatment} · ${owner}`,

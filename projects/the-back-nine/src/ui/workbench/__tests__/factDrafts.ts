@@ -48,6 +48,15 @@ export const FULL: ScenarioDraft = {
       basis: 200_000,
       yieldForm: { taxYear: Y - 1, ordinaryDividends: 4_000, qualifiedDividends: 3_200, capitalGainDistributions: 500, interest: 1_200, treasuryInterest: 300, taxFreeInterest: 0, decemberBalance: 290_000 },
     },
+    // Named by the household and listed line by line (schema version 17).
+    {
+      id: 'acct-lines',
+      name: 'Old job’s plan',
+      ownerIndex: 1,
+      kind: '403b',
+      valueToday: 80_000,
+      holdings: [{ kind: 'fund', ticker: 'VTI', valueToday: 70_000 }, { kind: 'cash', valueToday: 10_000 }],
+    },
     { id: 'acct-hsa', ownerIndex: 0, kind: 'hsa', manualBlend: { kind: 'simple', choice: 'cash' }, valueToday: 20_000, annualContribution: 4_000, hsaEmployerAnnual: 1_000 },
     // Two inherited IRAs (U13) that between them hold every inherited fact the drawer asks (the plan year is 2026).
     // Alex's: an owner born in the first half of 1949 who died in 2020 on or after April 1 (the date was April 1, 2020),

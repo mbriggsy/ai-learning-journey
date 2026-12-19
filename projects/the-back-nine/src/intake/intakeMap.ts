@@ -111,10 +111,12 @@ export const KIND_TO_BUCKET: Readonly<Record<AccountKind, KindBucket>> = {
   'inherited-ira': 'inherited',
 }
 
-/** One entered account inside an engine ledger: its place in the draft's account list, its kind, its owner
- *  and its balance. Accounts carry no name, so the year-by-year table names each by its owner and kind. */
+/** One entered account inside an engine ledger: its place in the draft's account list, its name where the household gave
+ *  one, its kind, its owner and its balance. The year-by-year table names each from these, never from the live draft;
+ *  the name reaches no engine input. */
 export interface SourceAccount {
   readonly index: number
+  readonly name?: string
   readonly kind: AccountKind
   readonly ownerIndex: number
   readonly valueToday: number
@@ -145,7 +147,7 @@ export interface AccountSources extends Readonly<Record<KindBucket, readonly Sou
 export function accountSources(d: ScenarioDraft): AccountSources {
   const pick = (keep: (a: EnteredAccount) => boolean): SourceAccount[] =>
     d.enteredAccounts.flatMap((a, index) =>
-      keep(a) ? [{ index, kind: a.kind, ownerIndex: a.ownerIndex, valueToday: a.valueToday }] : [],
+      keep(a) ? [{ index, ...(a.name !== undefined ? { name: a.name } : {}), kind: a.kind, ownerIndex: a.ownerIndex, valueToday: a.valueToday }] : [],
     )
   const inBucket = (bucket: KindBucket) => (a: EnteredAccount) => KIND_TO_BUCKET[a.kind] === bucket
   return {
@@ -416,40 +418,71 @@ export function blendOf(c: TickerClassification): { stock: number; bond: number;
 /** An account's stock fraction in [0,1], or null when unresolvable (missing
  *  classification — a named missing fact, never a default).
  *
- *  THE DATED TABLE IS READ IN EXACTLY ONE BRANCH — the `findBlendRow` hit below. Everything
- *  else (a household classification for a missed ticker, the per-account manual blend) is the
+ *  THE DATED TABLE IS READ IN EXACTLY ONE PLACE — {@link tickerParts}' `findBlendRow` hit. Everything
+ *  else (a household classification for a missed ticker, the per-account manual blend, a cash line) is the
  *  user's own entry and is inert under a `BLEND_SNAPSHOT_AS_OF` bump. {@link blendTableReadForRun}
- *  mirrors that branch condition for U17 §S4's staleness exposure; if the branch order here ever
- *  changes, change it there in the same edit. */
+ *  asks the same question through {@link readsFundTable} for U17 §S4's staleness exposure; if the branch
+ *  order here ever changes, change it there in the same edit. */
 export function resolveBlend(
   account: EnteredAccount,
   classifications: ScenarioDraft['tickerClassifications'],
 ): number | null {
   const source = blendSourceOf(account, classifications)
   if (source === null) return null
-  return source.kind === 'fund' ? stockWeightForBlend(source.row) : stockWeightForBlend(blendOf(source.blend))
+  if (source.kind !== 'holdings') return stockWeightForBlend(source.parts)
+  let weighted = 0
+  for (const line of source.lines) weighted += stockWeightForBlend(line.parts) * line.valueToday
+  return weighted / source.total
 }
 
-/** Where an account's mix comes from, in `resolveBlend`'s own branch order: a ticker the fund table knows, else the
- *  household's classification of that ticker, else (no ticker) the mix entered by hand; null where none resolves. ONE
- *  home of the order, read by the run and by the workbench's facts page (Act 5, U8), so the page never prints a mix
- *  the run doesn't use (a ticker'd account's hand-entered mix is never read). */
+/** A stock, bond and cash split as entered or published: shares or percents, read over their own sum. */
+export type BlendParts = { readonly stock: number; readonly bond: number; readonly cash: number }
+
+const ALL_CASH: BlendParts = { stock: 0, bond: 0, cash: 100 }
+
+/** The mix a ticker stands for: the fund table's, else the household's own answer for it, else null. ONE home, read for
+ *  an account's one ticker and for each line of its holdings. */
+export function tickerParts(ticker: string, classifications: ScenarioDraft['tickerClassifications']): BlendParts | null {
+  const row = findBlendRow(ticker)
+  if (row !== undefined) return row
+  const classified = classifications[ticker]
+  return classified === undefined ? null : blendOf(classified)
+}
+
+/** Where an account's mix comes from, in `resolveBlend`'s own branch order: the lines it holds, each by its own dollars;
+ *  else its one ticker; else the mix entered by hand; null where none resolves (one line B9 can't read leaves the whole
+ *  account unread, never read on the rest). ONE home of the order, read by the run and by every page, so no page prints
+ *  a mix the run doesn't use (a ticker'd account's hand-entered mix is never read). */
 export function blendSourceOf(
   account: EnteredAccount,
   classifications: ScenarioDraft['tickerClassifications'],
 ):
-  | { readonly kind: 'fund'; readonly row: NonNullable<ReturnType<typeof findBlendRow>> }
-  | { readonly kind: 'classified'; readonly blend: TickerClassification }
-  | { readonly kind: 'manual'; readonly blend: TickerClassification }
+  | { readonly kind: 'one'; readonly parts: BlendParts }
+  | { readonly kind: 'holdings'; readonly lines: readonly { readonly parts: BlendParts; readonly valueToday: number }[]; readonly total: number }
   | null {
-  if (account.ticker !== undefined) {
-    const row = findBlendRow(account.ticker)
-    if (row !== undefined) return { kind: 'fund', row }
-    const classified = classifications[account.ticker]
-    return classified === undefined ? null : { kind: 'classified', blend: classified }
+  if (account.holdings !== undefined) {
+    const lines: { readonly parts: BlendParts; readonly valueToday: number }[] = []
+    let total = 0
+    for (const h of account.holdings) {
+      const parts = h.kind === 'cash' ? ALL_CASH : tickerParts(h.ticker, classifications)
+      if (parts === null) return null
+      lines.push({ parts, valueToday: h.valueToday })
+      total += h.valueToday
+    }
+    return total > 0 ? { kind: 'holdings', lines, total } : null
   }
-  return account.manualBlend === undefined ? null : { kind: 'manual', blend: account.manualBlend }
+  if (account.ticker !== undefined) {
+    const parts = tickerParts(account.ticker, classifications)
+    return parts === null ? null : { kind: 'one', parts }
+  }
+  return account.manualBlend === undefined ? null : { kind: 'one', parts: blendOf(account.manualBlend) }
 }
+
+/** Does this account's mix read a row of the bundled fund table (its one ticker, or a line holding dollars)? */
+const readsFundTable = (a: EnteredAccount): boolean =>
+  a.holdings !== undefined
+    ? a.holdings.some((h) => h.kind === 'fund' && h.valueToday > 0 && findBlendRow(h.ticker) !== undefined)
+    : a.ticker !== undefined && findBlendRow(a.ticker) !== undefined
 
 /** The household stockWeight: value-weighted across resolved accounts (§5 —
  *  the cash→bond fold lives in `stockWeightForBlend`). Null until every
@@ -1391,8 +1424,8 @@ export function yieldTableReadForRun(d: ScenarioDraft): ExposureRead {
  *    2. `householdStockWeight` is non-null. It returns null at zero accounts, at any unresolved
  *       blend, AND at a $0 total (line 318) — in which case `buildParams` takes the documented
  *       inert `stockWeight ?? 0` (line 716) and NO table row can move the answer.
- *    3. Some account with real dollars resolves through the table — {@link resolveBlend}'s
- *       `findBlendRow` branch, called HERE with the SAME function, never a re-typed ticker list.
+ *    3. Some account with real dollars resolves through the table, by its one ticker or by a line it
+ *       holds ({@link readsFundTable}: `findBlendRow`, the SAME function, never a re-typed ticker list).
  *       A household of manual blends (every `?vault` plant's base seed today) is provably inert:
  *       `BLEND_SNAPSHOT_AS_OF` is one MAX `asOf` over ALL rows (`tickerBlend.ts:1573-1577`), so
  *       re-dating a single fund fires the clock for everyone — telling THEM "the fund data we
@@ -1402,9 +1435,7 @@ export function yieldTableReadForRun(d: ScenarioDraft): ExposureRead {
 export function blendTableReadForRun(d: ScenarioDraft): boolean {
   if (builtRunParams(d) === null) return false
   if (householdStockWeight(d) === null) return false
-  return d.enteredAccounts.some(
-    (a) => a.valueToday > 0 && a.ticker !== undefined && findBlendRow(a.ticker) !== undefined,
-  )
+  return d.enteredAccounts.some((a) => a.valueToday > 0 && readsFundTable(a))
 }
 
 /** "Does the run the Roth preview describes price the ACA discount?" — the O16 council's

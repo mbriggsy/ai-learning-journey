@@ -4,14 +4,15 @@
  * the Investment page by the yearly yield build's U3, unchanged, because intake cannot import a page.
  *
  * THE MIX IS THE RUN'S. Each account's mix is read through `blendSourceOf` (`intakeMap.ts`), the one home of which mix a
- * run reads (a ticker the fund table knows, else the household's classification of it, else the mix entered by hand; a
+ * run reads (the lines it holds, each by its own dollars; else its one ticker; else the mix entered by hand; a
  * ticker'd account's hand mix is never read), normalised by its own sum exactly as `stockWeightForBlend` divides (a
  * fund's parts can sum to 97 or 101), and weighted by balance, in `householdStockWeight`'s own order of arithmetic. So the
  * stock share is `householdStockWeight`'s, the weight the run grows the savings at; the tests hold them equal.
  */
-import type { EnteredAccount } from '@shared/model'
+import { findBlendRow } from '@engine/reference/tickerBlend'
+import type { EnteredAccount, TickerClassification } from '@shared/model'
 import type { ScenarioDraft } from '@store/memoryModel'
-import { blendOf, blendSourceOf } from './intakeMap'
+import { blendSourceOf, type BlendParts } from './intakeMap'
 
 export const MIX_PARTS = ['stock', 'bond', 'cash'] as const
 export type MixPart = (typeof MIX_PARTS)[number]
@@ -24,10 +25,42 @@ export type Mix = Readonly<Record<MixPart, number>>
 export function accountMix(account: EnteredAccount, classifications: ScenarioDraft['tickerClassifications']): Mix | null {
   const source = blendSourceOf(account, classifications)
   if (source === null) return null
-  const parts = source.kind === 'fund' ? source.row : blendOf(source.blend)
+  if (source.kind === 'one') return sharesOf(source.parts)
+  // Line by line, in `resolveBlend`'s own order of arithmetic, so the stock share is the run's to the bit.
+  const sums = { stock: 0, bond: 0, cash: 0 }
+  for (const line of source.lines) {
+    const m = sharesOf(line.parts)
+    if (m === null) return null
+    for (const p of MIX_PARTS) sums[p] += m[p] * line.valueToday
+  }
+  return { stock: sums.stock / source.total, bond: sums.bond / source.total, cash: sums.cash / source.total }
+}
+
+/** A split over its own sum, or null where it sums to nothing. */
+function sharesOf(parts: BlendParts): Mix | null {
   const sum = parts.stock + parts.bond + parts.cash
   if (!(sum > 0)) return null
   return { stock: parts.stock / sum, bond: parts.bond / sum, cash: parts.cash / sum }
+}
+
+/** Did the household say this ticker is one company's stock? The account drawer's "A single stock" is this arm's only
+ *  writer. */
+export const isSingleStock = (c: TickerClassification | undefined): boolean => c?.kind === 'simple' && c.choice === 'stocks'
+
+/** The dollars that ride on single companies: each such line of an account's holdings, and each account whose one ticker
+ *  is such a stock. A ticker the fund table knows is a fund, whatever the plan once answered for it. */
+export function singleStockDollars(d: Pick<ScenarioDraft, 'enteredAccounts' | 'tickerClassifications'>): number {
+  const single = (ticker: string): boolean => findBlendRow(ticker) === undefined && isSingleStock(d.tickerClassifications[ticker])
+  let dollars = 0
+  for (const a of d.enteredAccounts) {
+    if (a.holdings !== undefined) {
+      // Each line's share of its account, over the lines' own sum, as the mix is read: a file whose lines miss its balance
+      // never counts more than the account holds.
+      const sum = a.holdings.reduce((s, h) => s + h.valueToday, 0)
+      for (const h of a.holdings) if (h.kind === 'fund' && single(h.ticker) && sum > 0) dollars += (h.valueToday / sum) * a.valueToday
+    } else if (a.ticker !== undefined && single(a.ticker)) dollars += a.valueToday
+  }
+  return dollars
 }
 
 /** The balance-weighted mix of some accounts and their total, or null where the accounts hold nothing (an account with

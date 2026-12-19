@@ -17,3 +17,7 @@
  * shipping module never imports that DEV-only file.
  */
 export const NAME_CEILING = 20
+
+/** The most characters an ACCOUNT's name may have when it is typed (his sit-down, note 5): room for a custodian and a
+ *  word or two. Typing only, as above: a longer stored name is kept whole. */
+export const ACCOUNT_NAME_CEILING = 40

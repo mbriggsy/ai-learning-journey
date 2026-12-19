@@ -3561,21 +3561,26 @@ export interface EnteredAccount {
    *  params builder: an id reaching the engine would move every solver fingerprint. Unique among the
    *  plan's accounts (codec-enforced). */
   readonly id?: string
+  /** What the household calls this account (schema version 17; his sit-down, note 5). Optional: absent, every screen names
+   *  it by its owner and kind (`enteredAccountName`). Never blank when present (codec-enforced), never read by a params
+   *  builder, and left out of the balances' own clock (`balancesYearFor`): a name is not a balance. */
+  readonly name?: string
   /** Index into `people` — whose account this is (drives the per-person bucket
    *  fold, HSA ownership, and the per-owner contribution streams). */
   readonly ownerIndex: number
   readonly kind: AccountKind
-  /** A holding's ticker for the C1 blend lookup. NOT collected by the current
-   *  single-account intake — the account's stock/bond/cash mix is entered directly
-   *  via `manualBlend`; this field is reserved for the U8 multi-holding entry
-   *  (decision 7). Absent or unrecognized ⇒ `manualBlend` is REQUIRED (burned/062
-   *  — a blend is never a silent default). */
+  /** The ONE fund or stock the whole account holds (the account drawer's "One fund or stock"). Its mix is
+   *  the fund table's, else the household's answer for that ticker (`tickerClassifications`); neither is a named missing
+   *  fact, never a silent default (burned/062). */
   readonly ticker?: string
-  /** The account's stock/bond/cash mix, entered directly (exact %). REQUIRED
-   *  whenever no `ticker` resolves the blend (burned/062 — never a silent default
-   *  blend). The current intake always uses this; the household
-   *  `tickerClassifications` map is the U8 ticker-keyed reuse path. */
+  /** The account's stock/bond/cash mix, entered directly (exact %): how its mix is known when neither `ticker` nor
+   *  `holdings` says it (burned/062 — never a silent default blend). */
   readonly manualBlend?: TickerClassification
+  /** What the account holds, line by line (schema version 17; his sit-down, notes 2, 4 and 6): each fund or stock by its
+   *  ticker and its dollars, and its cash. At least one line when present, and never beside `ticker` or `manualBlend`
+   *  (codec-enforced). The lines set the MIX only, weighted by their own dollars: `valueToday` stays the balance, and the
+   *  drawer refuses lines that miss it (docs/decisions/portfolio-holdings.md). */
+  readonly holdings?: readonly HoldingV17[]
   /** Today's balance (real $). */
   readonly valueToday: number
   /** Cost basis (real $) — taxable kinds only; summed per person → `taxableBasis`
@@ -3606,6 +3611,13 @@ export interface EnteredAccount {
    *  aside (it describes holdings the lever replaced). No drawer asks it until the build's U5. */
   readonly yieldForm?: YieldFormV12
 }
+
+/** One line of what an account holds (schema version 17). A fund or a stock is its ticker, read as `EnteredAccount.ticker`
+ *  is: the fund table, else the household's answer for that ticker (a single stock is saved there as the `simple` choice
+ *  `stocks`). Cash is all cash. `valueToday` is the line's dollars, a weight for the mix only. */
+export type HoldingV17 =
+  | { readonly kind: 'fund'; readonly ticker: string; readonly valueToday: number }
+  | { readonly kind: 'cash'; readonly valueToday: number }
 
 /**
  * One tax year's 1099 figures for a brokerage account (schema version 12; the yearly yield build's R5 and KTD5): the tax
@@ -4092,10 +4104,10 @@ export type SpendingStyleChoiceV15 = { readonly kind: 'none' } | { readonly kind
  * this constant after a real save — roll forward (`docs/architecture.md` §7.3). Each bump raises
  * the version-floor test in its own follow-up commit.
  */
-export const CURRENT_SCHEMA_VERSION = 16
+export const CURRENT_SCHEMA_VERSION = 17
 
 /** The current plaintext scenario: the account-level intake truth, written as
- *  {@link CURRENT_SCHEMA_VERSION} (versions 3 to 15 carry the same fields less the optional ones a
+ *  {@link CURRENT_SCHEMA_VERSION} (versions 3 to 16 carry the same fields less the optional ones a
  *  later version added — the left-over answer at 5; the ids, the kept what-ifs and the record's
  *  Roth plan at 6; the inherited-IRA kind, its facts and its pace lever at 7; a budget line's repeat
  *  and rate at 8; the one-time money list at 9; its home-sale kind at 10; the one-time lever kind at

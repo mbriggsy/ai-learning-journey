@@ -239,6 +239,20 @@ describe('exposureForDraft — the BLEND read (F5: we CAN tell, so we must)', ()
     expect(exposureForDraft(DEV_SEEDS.date).blend).toBe('priced')
   })
 
+  it('a list of holdings reads the dated table where a line with dollars does, and only there', () => {
+    const holding = (holdings: ScenarioDraft['enteredAccounts'][number]['holdings']): ScenarioDraft => ({
+      ...DEV_SEEDS.retired,
+      enteredAccounts: DEV_SEEDS.retired.enteredAccounts.map((a) => {
+        const { manualBlend: _mix, ...rest } = a
+        return { ...rest, holdings }
+      }),
+      tickerClassifications: { ZZZQX: { kind: 'simple', choice: 'stocks' } },
+    })
+    expect(blendTableReadForRun(holding([{ kind: 'fund', ticker: 'VTI', valueToday: 1_000 }, { kind: 'cash', valueToday: 500 }]))).toBe(true)
+    expect(blendTableReadForRun(holding([{ kind: 'fund', ticker: 'ZZZQX', valueToday: 1_000 }, { kind: 'cash', valueToday: 500 }]))).toBe(false)
+    expect(blendTableReadForRun(holding([{ kind: 'fund', ticker: 'VTI', valueToday: 0 }, { kind: 'cash', valueToday: 500 }]))).toBe(false)
+  })
+
   it('a $0 portfolio is inert whatever it holds — `householdStockWeight` returns null and the run takes the documented `?? 0`', () => {
     // Same tickers, no dollars: every row is weighted by zero, so no re-date can move the
     // answer. (Spine route — the date route requires a positive portfolio to build at all.)

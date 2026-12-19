@@ -54,6 +54,18 @@ describe('which readouts get a line: the producer’s accounts, on the estimate 
     expect(slots.yieldEstimateLine('your', null, ESTIMATE)).toContain('that your brokerage account pays about $5,500 a year in interest and dividends at today’s balance')
   })
 
+  it('a named account’s line says its name, with no balance beside it even where the owner has two', () => {
+    const d = withAccounts([roth, brokerage({ name: 'Joint brokerage' }), brokerage({ id: 'acct-c', valueToday: 100_000 })])
+    const [first, second] = yieldEstimateFlags(d, true).map((f) => f.line)
+    expect(first).toContain('that Joint brokerage pays about $')
+    expect(second).toContain('that Sam’s brokerage account holding $100,000 pays about $')
+    // Two given one name are told apart by their balances.
+    const same = withAccounts([roth, brokerage({ name: 'Joint' }), brokerage({ id: 'acct-c', ownerIndex: 0, name: 'Joint', valueToday: 100_000 })])
+    const lines = yieldEstimateFlags(same, true).map((f) => f.line)
+    expect(lines[0]).toContain('that Joint holding $300,000 pays about $')
+    expect(lines[1]).toContain('that Joint holding $100,000 pays about $')
+  })
+
   it('the line’s figure is the drawer sentence’s own (M6: one derivation, so the two never disagree)', () => {
     const d = withAccounts([roth, brokerage({})])
     const seed = accountFormFromDraft(d, { index: 1 })

@@ -295,6 +295,22 @@ describe('Shell — the date route', () => {
   })
 })
 
+describe('Shell — an account renamed (the account build’s review)', () => {
+  it('the rows stand and the names beside them change: the same answer key asks no new run', async () => {
+    const { lanes, lane, settleAll } = heldLanes()
+    const view = renderRoom(snapshotWith(finalAnswer()), lanes)
+    await settleAll('run')
+    const heading = screen.getByRole('heading', { name: copy.workbenchSourcesHeading })
+    const asked = lane.request.mock.calls.length
+    expect(screen.queryByText(/Rainy day money/)).toBeNull()
+    const renamed: ScenarioDraft = { ...DRAFT, enteredAccounts: DRAFT.enteredAccounts.map((a, i) => (i === 0 ? { ...a, name: 'Rainy day money' } : a)) }
+    view.rerender(shellOver({ ...snapshotWith(finalAnswer()), draft: renamed, answer: { ...(finalAnswer() as object), draft: renamed } as ModelAnswer }, lanes))
+    expect(heading).toBeInTheDocument()
+    expect(screen.getAllByText(/Rainy day money/).length).toBeGreaterThan(0)
+    expect(lane.request, 'a name is no engine input').toHaveBeenCalledTimes(asked)
+  })
+})
+
 describe('Shell — the shell’s one live region speaks the new answer (U8 review: C12)', () => {
   it('when the pinned answer’s words change and nothing is being worked out again, the region says them', () => {
     const { lanes } = heldLanes()

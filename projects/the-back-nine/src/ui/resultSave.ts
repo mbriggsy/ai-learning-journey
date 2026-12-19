@@ -203,7 +203,8 @@ export function agedBalancesYearFor(
  *   may already hold this year's money, and reading the last save's year there would leave it unflagged and counted
  *   twice until a Save (round 1 of the gift half's review: the rosy window between the update and the save).
  *
- * Only `enteredAccounts` are compared: they are the balances; any other edit leaves them as entered at the last save.
+ * Only `enteredAccounts` are compared: they are the balances; any other edit leaves them as entered at the last save. An
+ * account's name is left out: naming one re-enters no balance.
  */
 export interface BalancesYear {
   readonly year: number
@@ -211,13 +212,16 @@ export interface BalancesYear {
   readonly enteredNow: boolean
 }
 
+const balancesToken = (d: Pick<CurrentScenario, 'enteredAccounts'>): string =>
+  canonicalIdentityToken(d.enteredAccounts.map(({ name: _name, ...account }) => account))
+
 export function balancesYearFor(
   persist: PersistState,
   draft: Pick<CurrentScenario, 'enteredAccounts'>,
   todayEpochDay: number,
 ): BalancesYear | undefined {
   if (persist.kind === 'unsaved') return undefined
-  return canonicalIdentityToken(draft.enteredAccounts) === canonicalIdentityToken(persist.scenario.enteredAccounts)
+  return balancesToken(draft) === balancesToken(persist.scenario)
     ? { year: balancesSaveYear(persist.scenario), enteredNow: false }
     : { year: epochDayToCalendarYear(todayEpochDay), enteredNow: true }
 }

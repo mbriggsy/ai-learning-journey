@@ -43,7 +43,6 @@ import { lineDisplayName } from '@intake/budgetLines'
 import { budgetGoverns } from '@budget/budgetModel'
 import { laterStopFor } from '@intake/laterStop'
 import { holdFigureAnswered } from '@intake/spendingStyle'
-import { kindLabel } from '@intake/accountKinds'
 import { formatMoney } from '@intake/moneyFormat'
 import type { ScenarioDraft } from '@store/memoryModel'
 import type {
@@ -264,7 +263,7 @@ export function railOffers(draft: ScenarioDraft, planStop: PlanStop | undefined)
       accountId: a.id,
       ownerIndex: a.ownerIndex,
       kind: a.kind,
-      name: slots.workbenchAccountOf(tablePerson(draft, a.ownerIndex, 0, 0).possessive, kindLabel(a.kind)),
+      name: enteredAccountName(draft, a),
       planDeposit: a.annualContribution ?? 0,
       ...(field !== undefined && planEmployer !== undefined && planEmployer > 0 ? { employer: { field, plan: planEmployer } } : {}),
     })

@@ -17,8 +17,9 @@
  * flag keeps its line (the figure still rests on the source it names) and carries no link: the health tray's rule
  * (`healthTrayView`: its facts kept, their doors null; U5's review).
  *
- * Each line names its account by its owner, and by its balance where that owner holds more than one brokerage account
- * with dollars, so two lines never read alike (U5's review).
+ * Each line names its account by the name the household gave it, else by its owner, and by its balance too where that owner
+ * holds more than one brokerage account with dollars, or where two were given one name, so two lines never read alike
+ * (U5's review).
  *
  * The readouts that draw it: Health Care's marketplace fact in both its arms (the room under the cliff and the over-cliff
  * reading) and its Medicare step card (`healthSheetChrome.ts`'s `withYieldEstimate`), and Tax → Details' Medicare note
@@ -54,15 +55,16 @@ export function yieldEstimateFlags(draft: ScenarioDraft, readOnly: boolean): rea
   const reading = taxableYieldProfile(draft)
   const flag = (source: YieldEstimateFlag['source'], { index, id }: EstimatedAccount): YieldEstimateFlag => {
     const account = draft.enteredAccounts[index]!
-    const twins = withDollars.filter((a) => a.ownerIndex === account.ownerIndex).length > 1
+    // Two that would read alike: one owner's, or (named by the household) two given one name.
+    const twins = withDollars.filter((a) => (account.name === undefined ? a.ownerIndex === account.ownerIndex : a.name === account.name)).length > 1
     const whose = tablePerson(draft, account.ownerIndex, 0, 0).possessive
     const holding = twins ? formatMoney(account.valueToday) : null
     const door: AccountDoor = { kind: 'account', index, facet: 'holdings', section: 'yield-form', ...(id !== undefined ? { accountId: id } : {}) }
     const form = account.yieldForm
     const line =
       source === 'typed' && form !== undefined
-        ? slots.yieldTypedLine(whose, holding, form.taxYear, formDollars(form, account.valueToday))
-        : slots.yieldEstimateLine(whose, holding, estimateDollars(draft, account.valueToday)?.amount ?? null)
+        ? slots.yieldTypedLine(whose, holding, form.taxYear, formDollars(form, account.valueToday), account.name)
+        : slots.yieldEstimateLine(whose, holding, estimateDollars(draft, account.valueToday)?.amount ?? null, account.name)
     const link = source === 'typed' ? copy.yieldTypedChange : copy.yieldEstimateAdd
     return { source, line, ...(readOnly ? {} : { add: { link, door } }) }
   }

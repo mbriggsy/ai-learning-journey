@@ -6,13 +6,15 @@
  * component's header holds the why of each arm.
  */
 import type { SlottedErrorKey, SlottedErrorParams } from '@ui/copy'
-import type { AccountKind, EnteredAccount, InheritedIraV7, TickerClassification, YieldFormV12 } from '@shared/model'
+import type { AccountKind, EnteredAccount, HoldingV17, InheritedIraV7, TickerClassification, YieldFormV12 } from '@shared/model'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { freshStableId, idsInUse } from '@shared/stableIds'
 import { classifyLegs, legsOf } from './allocation'
 import { annualAdditionsCeilingFor, ceilingParams, contributionCeilingFor, isEmployerPlanKind, takesDeposits } from './sanity'
 
 export interface AccountFormState {
+  /** What the household calls the account, trimmed; `undefined` where it gave no name. */
+  name: string | undefined
   ownerIndex: 0 | 1
   kind: AccountKind | undefined
   valueToday: number | undefined
@@ -21,6 +23,10 @@ export interface AccountFormState {
   employerMatchAnnual: number | undefined
   hsaEmployerAnnual: number | undefined
   manualBlend: TickerClassification | undefined
+  /** The account's one ticker, or the lines it holds: carried through every rebuild, so an edit that shows neither (a
+   *  Savings deposit) keeps both. At most one of `manualBlend`, `ticker` and `holdings` is set (the codec's rule). */
+  ticker: string | undefined
+  holdings: readonly HoldingV17[] | undefined
   /** The allocation reported a typed-but-not-100 split: the account must not commit. */
   allocationInvalid: boolean
   /** An inherited IRA's facts (U13), built by the drawer's questions (`inheritedIraQuestions.ts`): carried through every
@@ -52,6 +58,7 @@ export type AccountBlock =
  *  AND by its unsaved-buffer compare, so "has this form moved?" is measured against exactly what it opened with. */
 export function accountFormFrom(initial: EnteredAccount | undefined): AccountFormState {
   return {
+    name: initial?.name,
     ownerIndex: (initial?.ownerIndex as 0 | 1) ?? 0,
     kind: initial?.kind,
     valueToday: initial?.valueToday,
@@ -60,6 +67,8 @@ export function accountFormFrom(initial: EnteredAccount | undefined): AccountFor
     employerMatchAnnual: initial?.employerMatchAnnual,
     hsaEmployerAnnual: initial?.hsaEmployerAnnual,
     manualBlend: initial?.manualBlend,
+    ticker: initial?.ticker,
+    holdings: initial?.holdings,
     // A seeded blend is READ, never trusted: the codec's exact arm checks finiteness only, so
     // a stored 60/50/10 would otherwise re-commit untouched under a screen showing 60/50/10.
     allocationInvalid:
@@ -141,6 +150,7 @@ export function buildAccount(
         : initial.id !== undefined
           ? { id: initial.id }
           : {}),
+      ...(form.name !== undefined ? { name: form.name } : {}),
       ownerIndex: form.ownerIndex,
       kind: form.kind,
       valueToday: form.valueToday,
@@ -156,6 +166,8 @@ export function buildAccount(
         ? { hsaEmployerAnnual: form.hsaEmployerAnnual }
         : {}),
       ...(form.manualBlend !== undefined ? { manualBlend: form.manualBlend } : {}),
+      ...(form.ticker !== undefined ? { ticker: form.ticker } : {}),
+      ...(form.holdings !== undefined ? { holdings: form.holdings } : {}),
       ...(form.kind === 'inherited-ira' && form.inherited !== undefined ? { inherited: form.inherited } : {}),
       // The 1099 figures ride every edit and leave only with the kind (KTD5): a kind change away from brokerage drops
       // them, as it drops the basis (the codec refuses them on any other kind).

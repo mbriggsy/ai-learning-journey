@@ -997,6 +997,8 @@ Every unit's tests live in the module's sibling `__tests__/` folder. Build 2's c
 
 #### U20. Positions and the single-company line
 
+> ⚑ **Mostly built 2026-12-19**, pulled forward by Briggsy's sit-down (notes 2, 4 and 6): an account's list of funds, stocks and cash, and the single-company line, at schema version 17. [portfolio-holdings.md](../decisions/portfolio-holdings.md), *As built*, has the shape. Left here: a quantity, a per-line cost basis and a CUSIP. U21's lever kind did not ride that step, so U21 takes its own.
+
 - **Goal.** Positions can be typed, and the facts page says how much rides on single companies.
 - **Requirements.** R28, R29.
 - **Dependencies.** U8, U9.

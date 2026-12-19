@@ -185,6 +185,149 @@ describe('an unknown fund’s mix cleared', () => {
   })
 })
 
+describe('what an account holds, line by line (his sit-down, notes 2, 4 and 6)', () => {
+  const pickMix = async (dialog: HTMLElement, how: string) => {
+    const user = userEvent.setup()
+    await user.click(within(dialog).getByRole('combobox', { name: copy.profileMixHow }))
+    await user.click(await screen.findByRole('option', { name: how }))
+  }
+  const line = (dialog: HTMLElement, n: number) => within(within(dialog).getByRole('group', { name: slots.holdingLine(n) }))
+  const press = (dialog: HTMLElement, name: string) => act(() => fireEvent.click(within(dialog).getByRole('button', { name })))
+
+  it('three lines and cash save as typed, under the name given; the lines must make the balance, the gap is said in dollars, and one button closes it', async () => {
+    const { model, dialog } = renderDrawer({ kind: 'new-account', accountKind: 'brokerage', ownerIndex: 0 }, at61)
+    type(within(dialog).getByLabelText(copy.accountNameLabel), '  Joint brokerage ')
+    type(within(dialog).getByLabelText(copy.accountValueLabel), '100,000')
+    await pickMix(dialog, copy.profileMixByLines)
+    type(line(dialog, 1).getByLabelText(copy.profileTickerLabel), 'vti')
+    type(line(dialog, 1).getByLabelText(copy.holdingDollarsLabel), '60,000')
+    press(dialog, copy.holdingAdd)
+    expect(line(dialog, 2).getByLabelText(copy.profileTickerLabel), 'a line just added takes the cursor').toHaveFocus()
+    type(line(dialog, 2).getByLabelText(copy.profileTickerLabel), 'zzzqx')
+    type(line(dialog, 2).getByLabelText(copy.holdingDollarsLabel), '20,000')
+    // A ticker B9 doesn't know is asked what it is; a single stock needs nothing more.
+    const user = userEvent.setup()
+    await user.click(line(dialog, 2).getByRole('combobox', { name: slots.tickerWhat('ZZZQX') }))
+    await user.click(await screen.findByRole('option', { name: copy.tickerWhatStock }))
+    expect(line(dialog, 2).getByText(copy.tickerStockNote)).toBeInTheDocument()
+    expect(line(dialog, 2).queryByLabelText(copy.classifierStockPct)).toBeNull()
+    type(within(dialog).getByLabelText(copy.holdingCashLabel), '5,000')
+    expect(dialog).toHaveTextContent(slots.holdingsSumGap('85,000', '100,000', '15,000', true))
+    press(dialog, copy.profileDrawerSave)
+    // The drawer frame finds a refusal by these marks to scroll to it (`ProfileDrawer.tsx`).
+    expect(within(dialog).getByText(copy.errHoldingsGap).closest('[data-budget-refused]')).not.toBeNull()
+    expect(model.getSnapshot().draft.enteredAccounts, 'a gap never saves').toEqual([])
+    // A box looked at and left as it was fixes nothing, so the refusal stands.
+    act(() => line(dialog, 1).getByLabelText(copy.profileTickerLabel).focus())
+    act(() => line(dialog, 1).getByLabelText(copy.holdingDollarsLabel).focus())
+    act(() => within(dialog).getByLabelText(copy.holdingCashLabel).focus())
+    act(() => within(dialog).getByLabelText(copy.accountValueLabel).focus())
+    act(() => within(dialog).getByLabelText(copy.accountValueLabel).blur())
+    expect(within(dialog).getByText(copy.errHoldingsGap)).toBeInTheDocument()
+    // Text the balance box can't read gives way to the sum, and focus stays in the drawer once the button is gone.
+    type(within(dialog).getByLabelText(copy.accountValueLabel), '100,00')
+    press(dialog, slots.holdingsUseSum('85,000'))
+    expect(within(dialog).getByRole('button', { name: copy.holdingAdd })).toHaveFocus()
+    expect(within(dialog).getByLabelText(copy.accountValueLabel)).toHaveValue('85,000')
+    expect(within(dialog).queryByText(copy.errHoldingsGap)).toBeNull()
+    expect(dialog).toHaveTextContent(slots.holdingsSumWhole('85,000'))
+    press(dialog, copy.profileDrawerSave)
+    const after = model.getSnapshot().draft
+    expect(after.enteredAccounts).toHaveLength(1)
+    const { id: _id, ...saved } = after.enteredAccounts[0]!
+    expect(saved).toEqual({
+      name: 'Joint brokerage',
+      ownerIndex: 0,
+      kind: 'brokerage',
+      valueToday: 85_000,
+      holdings: [{ kind: 'fund', ticker: 'VTI', valueToday: 60_000 }, { kind: 'fund', ticker: 'ZZZQX', valueToday: 20_000 }, { kind: 'cash', valueToday: 5_000 }],
+    })
+    expect(after.tickerClassifications.ZZZQX).toEqual({ kind: 'simple', choice: 'stocks' })
+  })
+
+  it('every refusal on one Save, each naming its line: no ticker, no dollars, a ticker listed twice, a split that misses 100', () => {
+    const seed = accountFormFromDraft(at61, { kind: 'brokerage', ownerIndex: 0 })
+    const blank = seed.lines[0]!
+    const at = (key: string, over: Partial<typeof blank>) => ({ ...blank, key, ...over })
+    const res = buildAccountEdit(at61, 'new', seed, {
+      ...seed,
+      valueToday: 100,
+      mixHow: 'lines',
+      lines: [
+        at('0', { valueToday: 10 }),
+        at('1', { ticker: 'VTI' }),
+        at('2', { ticker: 'vti', valueToday: 5 }),
+        at('3', { ticker: 'ZZZQX', valueToday: 5, what: 'fund', legs: { stock: '60', bond: '30', cash: '20' } }),
+        at('4', {}),
+      ],
+    })
+    expect(res).toEqual({
+      ok: false,
+      fields: { holdings: [slots.errHoldingTicker(1), slots.errHoldingDollars('VTI'), slots.errHoldingTwice('VTI'), slots.errHoldingSplit('ZZZQX', copy.errClassifierSum)].join(' ') },
+    })
+    const none = buildAccountEdit(at61, 'new', seed, { ...seed, valueToday: 100, mixHow: 'lines' })
+    expect(none).toEqual({ ok: false, fields: { holdings: copy.errHoldingsNone } })
+  })
+
+  const listed: ScenarioDraft = {
+    ...at61,
+    enteredAccounts: [
+      {
+        id: 'acct-lines', name: 'Job plan', ownerIndex: 0, kind: '401k', valueToday: 90_000, annualContribution: 5_000,
+        holdings: [{ kind: 'fund', ticker: 'VTI', valueToday: 60_000 }, { kind: 'fund', ticker: 'ZZZQX', valueToday: 30_000 }],
+      },
+      { id: 'acct-one', ownerIndex: 0, kind: 'roth-ira', valueToday: 10_000, ticker: 'ZZZQX' },
+    ],
+    tickerClassifications: { ZZZQX: { kind: 'exact', stockPct: 60, bondPct: 30, cashPct: 10 } },
+  }
+
+  it('a deposit changed on Savings keeps the name and every line', () => {
+    const seed = accountFormFromDraft(listed, { index: 0 })
+    const res = buildAccountEdit(listed, 0, seed, { ...seed, annualContribution: 6_000 })
+    expect(builtAccount(res, 0)).toEqual({ ...listed.enteredAccounts[0], annualContribution: 6_000 })
+    expect(res.ok && res.draft.tickerClassifications).toEqual(listed.tickerClassifications)
+  })
+
+  it('a line taken out leaves the split another account reads; changed to hand-typed, the account keeps no lines', () => {
+    const seed = accountFormFromDraft(listed, { index: 0 })
+    expect(seed.lines.map((l) => [l.ticker, l.what])).toEqual([['VTI', undefined], ['ZZZQX', 'fund']])
+    const less = buildAccountEdit(listed, 0, seed, { ...seed, valueToday: 60_000, lines: seed.lines.slice(0, 1) })
+    expect(builtAccount(less, 0).holdings).toEqual([{ kind: 'fund', ticker: 'VTI', valueToday: 60_000 }])
+    expect(less.ok && less.draft.tickerClassifications).toEqual(listed.tickerClassifications)
+    const hand = builtAccount(buildAccountEdit(listed, 0, seed, { ...seed, mixHow: 'hand', legs: { stock: '50', bond: '50', cash: '' } }), 0)
+    expect(hand.holdings).toBeUndefined()
+    expect(hand.manualBlend).toEqual({ kind: 'exact', stockPct: 50, bondPct: 50, cashPct: 0 })
+    // Hand-typed with nothing typed would drop the lines (or the one ticker) without a word: refused until a mix is typed.
+    const blank = { ok: false, fields: { mix: copy.errAccountMixRequired } }
+    expect(buildAccountEdit(listed, 0, seed, { ...seed, mixHow: 'hand' })).toEqual(blank)
+    const one = accountFormFromDraft(listed, { index: 1 })
+    expect(buildAccountEdit(listed, 1, one, { ...one, mixHow: 'hand' })).toEqual(blank)
+  })
+
+  it('the one ticker already typed opens the list, with the balance as its dollars', async () => {
+    const { dialog } = renderDrawer({ kind: 'account', index: 1, facet: 'holdings' }, listed)
+    await pickMix(dialog, copy.profileMixByLines)
+    expect(line(dialog, 1).getByLabelText(copy.profileTickerLabel)).toHaveValue('ZZZQX')
+    expect(line(dialog, 1).getByLabelText(copy.holdingDollarsLabel)).toHaveValue('10,000')
+    expect(line(dialog, 1).getByLabelText(copy.classifierStockPct)).toHaveValue('60')
+  })
+
+  it('a whole account in one stock: the one-ticker entry asks what it is, and saves it as a stock', async () => {
+    const { model, dialog } = renderDrawer({ kind: 'new-account', accountKind: 'brokerage', ownerIndex: 0 }, at61)
+    type(within(dialog).getByLabelText(copy.accountValueLabel), '50,000')
+    await pickMix(dialog, copy.profileMixByTicker)
+    type(within(dialog).getByLabelText(copy.profileTickerLabel), 'zzzqx')
+    const user = userEvent.setup()
+    await user.click(within(dialog).getByRole('combobox', { name: slots.tickerWhat('ZZZQX') }))
+    await user.click(await screen.findByRole('option', { name: copy.tickerWhatStock }))
+    press(dialog, copy.profileDrawerSave)
+    const after = model.getSnapshot().draft
+    expect(after.enteredAccounts[0]).toMatchObject({ ticker: 'ZZZQX', valueToday: 50_000 })
+    expect(after.tickerClassifications.ZZZQX).toEqual({ kind: 'simple', choice: 'stocks' })
+    expect(missingRequiredFacts(after).filter((m) => m.labelKey === 'classifierLegend')).toEqual([])
+  })
+})
+
 describe('the mix', () => {
   it('a committed account carries the typed blend', () => {
     const res = buildNew(at61, 'roth-ira', { valueToday: 100_000, legs: { stock: '70', bond: '25', cash: '5' } })

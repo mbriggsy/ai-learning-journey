@@ -224,11 +224,24 @@ describe('applyBundle — each arm moves only its own fields', () => {
     for (const a of out.draft.enteredAccounts) {
       expect(a.ticker).toBeUndefined()
       expect(a.manualBlend).toEqual({ kind: 'exact', stockPct: 30, bondPct: 60, cashPct: 10 })
-      expect(blendSourceOf(a, out.draft.tickerClassifications)?.kind).toBe('manual')
+      expect(blendSourceOf(a, out.draft.tickerClassifications)).toEqual({ kind: 'one', parts: { stock: 30, bond: 60, cash: 10 } })
     }
     // The one producer of the household mix reads the split: cash folds into bonds (stock ÷ the three).
     expect(householdStockWeight(out.draft)).toBeCloseTo(0.3, 12)
     expect(plan.enteredAccounts.map((a) => a.ticker)).toEqual(['VTI', 'VFIFX'])
+  })
+
+  it('the mix reaches an account that lists its holdings too: the list is set aside on the copy, and the plan keeps it', () => {
+    const holdings = [{ kind: 'fund', ticker: 'VTI', valueToday: 10_000 }, { kind: 'cash', valueToday: 5_000 }] as const
+    const listed = dip.enteredAccounts.map((a) => {
+      const { ticker: _ticker, ...rest } = a
+      return { ...rest, holdings }
+    })
+    const plan = frozen(structuredClone({ ...dip, enteredAccounts: listed }))
+    const out = applied(plan, [{ kind: 'mix', stockPct: 30, bondPct: 60, cashPct: 10 }])
+    expect(out.draft.enteredAccounts.every((a) => a.holdings === undefined)).toBe(true)
+    expect(householdStockWeight(out.draft)).toBeCloseTo(0.3, 12)
+    expect(plan.enteredAccounts.every((a) => a.holdings?.length === 2)).toBe(true)
   })
 
   it('the mix sets each account’s 1099 figures aside (the yearly yield build’s KTD4): the what-if’s run reads the estimate at the lever’s mix, while the plan keeps its form', () => {

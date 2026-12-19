@@ -77,8 +77,11 @@
  *   · 15 → 16 (the separate-stops build's U4: who keeps working after the first stop, `laterStop`, and the 59½ rule,
  *     `retirementAccountsHeld`), LABEL ONLY: it refuses first a plan whose disk label is 3 to 15 and that carries either (a
  *     writer bug, named), then relabels to its LITERAL successor, 16, and reads version 15 forever.
+ *   · 16 → 17 (the account build: an account's own name, `name`, and the lines it holds, `holdings`), LABEL ONLY: it
+ *     refuses first a plan whose disk label is 3 to 16 and that carries either on an account (a writer bug, named), then
+ *     relabels to its LITERAL successor, 17, and reads version 16 forever.
  *   · {@link CURRENT_SCHEMA_VERSION} runs the field checks (`checkV3Fields` — they name the v3
- *     field GENERATION, which versions 4 to 16 carry, plus the fields versions 5 to 16 added).
+ *     field GENERATION, which versions 4 to 17 carry, plus the fields versions 5 to 17 added).
  * A non-integer version, or one below 1, is corruption, not a branch.
  *
  * TOLERANT READER: unknown extra fields pass through untouched — the additive-within-
@@ -528,8 +531,18 @@ function checkEnteredAccount(v: unknown, peopleCount: number, path: string): voi
   } else {
     refuseFields(v, ['yieldForm'], path, "only a 'brokerage' account carries 1099 figures")
   }
+  // What the household calls it (schema version 17): never blank, or a screen would name an account with nothing. Its
+  // length is the drawer's to cap, never this reader's.
+  if (v.name !== undefined) {
+    needString(v, 'name', path)
+    if ((v.name as string).trim() === '') throw new Corrupt(`${path}.name: a name is never blank (leave it out instead)`)
+  }
   if (v.ticker !== undefined) needString(v, 'ticker', path)
   if (v.manualBlend !== undefined) checkTickerClassification(v.manualBlend, `${path}.manualBlend`)
+  if (v.holdings !== undefined) {
+    refuseFields(v, ['ticker', 'manualBlend'], path, 'an account that lists its holdings takes its mix from them alone')
+    checkHoldingsV17(v.holdings, `${path}.holdings`)
+  }
   // P3·U11 (the filed insight-046 follow-up): every account dollar gets the full RANGE gate,
   // not finiteness alone — a negative or absurd-magnitude balance/contribution is corruption
   // (the engine sees only the SUMMED initialPortfolio, so a negative entry hiding inside a
@@ -542,6 +555,28 @@ function checkEnteredAccount(v: unknown, peopleCount: number, path: string): voi
       needNonNegativeDollar(v, field, path)
     }
   }
+}
+
+/** The lines an account holds (schema version 17, {@link HoldingV17}): at least one, each a ticker or cash with its dollars
+ *  in range, and some dollars in all, since the mix divides by their sum. Whether they add up to the balance is the
+ *  drawer's question, never corruption: the mix is weighted by the lines' own sum. */
+function checkHoldingsV17(v: unknown, path: string): void {
+  if (!Array.isArray(v) || v.length === 0) throw new Corrupt(`${path}: expected at least one line (leave the list out instead)`)
+  let total = 0
+  v.forEach((line: unknown, i) => {
+    const at = `${path}[${i}]`
+    needObject(line, at)
+    needVocab(line, 'kind', ['fund', 'cash'], at)
+    if (line.kind === 'fund') {
+      needString(line, 'ticker', at)
+      if ((line.ticker as string).trim() === '') throw new Corrupt(`${at}.ticker: a fund or stock line names its ticker`)
+    } else {
+      refuseFields(line, ['ticker'], at, 'a cash line has no ticker')
+    }
+    needDollar(line, 'valueToday', at)
+    total += line.valueToday as number
+  })
+  if (!(total > 0)) throw new Corrupt(`${path}: the lines must hold some dollars (the mix divides by their sum)`)
 }
 
 /** A finite real-$ amount ≥ 0 within the computable-domain ceiling (insight 046), in one call. */
@@ -1929,6 +1964,19 @@ function versionSixteenFieldIn(o: Obj): string | undefined {
   return o.retirementAccountsHeld !== undefined ? 'scenario.retirementAccountsHeld' : undefined
 }
 
+/** The path of the first field only version 17 writes (an account's name, or the lines it holds) — `undefined` when the
+ *  plan carries neither. Read by the 16 → 17 step BEFORE any field is checked. */
+function versionSeventeenFieldIn(o: Obj): string | undefined {
+  if (!Array.isArray(o.enteredAccounts)) return undefined
+  for (let i = 0; i < o.enteredAccounts.length; i++) {
+    const a: unknown = o.enteredAccounts[i]
+    if (!isObj(a)) continue
+    if (a.name !== undefined) return `enteredAccounts[${i}].name`
+    if (a.holdings !== undefined) return `enteredAccounts[${i}].holdings`
+  }
+  return undefined
+}
+
 /** THE VERSION STEPS, 3 to the current version, one label at a time. A saved plan ({@link decodeScenario}) and a setup kept
  *  in the browser ({@link climbSetupDraft}) both climb them, so a change to the saved shape carries both forward and can't
  *  reach one without the other. Moves `parsed` in place; a label outside the ladder comes back as it was. */
@@ -2152,6 +2200,22 @@ function climbToCurrent(parsed: Obj, onDisk: number): { readonly version: number
     }
     parsed.schemaVersion = 16
     version = 16
+  }
+  // 16 → 17, LABEL ONLY (the account build, his sit-down's notes 2 to 6): version 17 adds two optional fields on an
+  // account, its name (`name`) and the lines it holds (`holdings`), so a version-16 plan is a version-17 plan holding
+  // neither, and the step writes nothing into it. Before the relabel, a plan whose DISK label is 3 to 16 and that carries
+  // either is refused: no build writing those labels writes them, and a copy at those labels drops both on an account edit
+  // and finds no mix on an account that lists its holdings (§7.3's rule (c)), so such a plan is a writer bug, named. The
+  // LITERAL successor again, never `CURRENT_SCHEMA_VERSION` (the 3 → 4 note above). Read forever.
+  if (version === 16) {
+    const newer = versionSeventeenFieldIn(parsed)
+    if (newer !== undefined) {
+      throw new Corrupt(
+        `${newer}: a plan saved as version ${onDisk} cannot carry it — no build that writes version ${onDisk} writes it (writer bug)`,
+      )
+    }
+    parsed.schemaVersion = 17
+    version = 17
   }
   return { version, stepDrops }
 }

@@ -2,7 +2,8 @@
  * src/ui/screens/profile/drawers/AccountDrawer.tsx: one account's drawer (Act 6 · RC13a). One account is one record on
  * two cards: Savings opens it on its deposits (each year while its owner still works: the deposit, an employer plan's
  * match, an HSA's employer money, and this year's legal limits, computed from the one ceiling table); Net Worth opens it
- * on what it holds (owner, kind, balance, a brokerage account's cost basis, and its mix, typed in or by the fund it holds).
+ * on what it holds (its name, owner, kind, balance, a brokerage account's cost basis, and its mix: typed in, by its one
+ * ticker, or by its list of holdings, `HoldingsFields.tsx`).
  * A new account (either page's Add menu) shows both. An inherited IRA (U13) shows who inherited it, its balance and mix,
  * and its questions (`InheritedIraFields.tsx`), with its kind locked and no deposits. A brokerage account shows, under its
  * mix, what it would pay in a year and its optional 1099 form (`YieldFormFields.tsx`, the yearly yield build's U5); a
@@ -11,15 +12,15 @@
  * refusal on a field this facet doesn't show (a kind changed on Net Worth that puts the deposits over the new kind's
  * limit) is named in the drawer's line at the top. Delete (Net Worth only) removes the account.
  */
-import { useId, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import type { AccountKind } from '@shared/model'
 import { ACCOUNT_KINDS } from '@shared/model'
 import { kindLabel } from '@intake/accountKinds'
 import { isEmployerPlanKind, takesDeposits } from '@intake/sanity'
 import { takesYieldForm } from '@intake/accountForm'
 import { INHERITED_QUESTION_IDS, type InheritedQuestionId } from '@intake/inheritedIraQuestions'
-import type { Legs } from '@intake/allocation'
 import { DrawerFields, MoneyInput, Select, TextInput } from '../../../kit'
+import { ACCOUNT_NAME_CEILING } from '@shared/nameBounds'
 import { copy, slots } from '../../../copy'
 import { tablePerson } from '../../../workbench/tableRun'
 import { ProfileIcon } from '../profileIcons'
@@ -33,8 +34,9 @@ import {
   inheritedFieldErrors,
   inheritedWalkOf,
   knownFund,
+  lineBlank,
   ownAccountField,
-  tickerLegsFor,
+  tickerAnswerFor,
   tickerMoved,
   YIELD_BOXES,
   YIELD_FORM_FIELDS,
@@ -43,11 +45,13 @@ import {
   type AccountDrawerForm,
   type AccountFacet,
   type AccountField,
+  type TickerAnswer,
   type YieldFormField,
 } from './accountFields'
 import { commitEdit, openCheck, saveEdit } from './drawerSave'
 import type { DrawerBodyProps } from './drawerProps'
 import { Fact } from './Fact'
+import { HoldingsFields, LegsFields, UnknownTicker } from './HoldingsFields'
 import { InheritedIraFields } from './InheritedIraFields'
 import { ProfileDrawer } from './ProfileDrawer'
 import { useDrawerEdit } from './useDrawerBuffer'
@@ -61,11 +65,13 @@ const INHERITED_KIND_ITEMS = [{ value: 'inherited-ira' as const, label: kindLabe
 const MIX_ITEMS = [
   { value: 'hand', label: copy.profileMixByHand },
   { value: 'fund', label: copy.profileMixByTicker },
+  { value: 'lines', label: copy.profileMixByLines },
 ] as const
 
 /** The field each refusal names, in the field's own label (for a refusal on a field this facet doesn't show). The 1099
  *  form's labels name its tax year, so the record is built for the form's year. */
 const fieldLabels = (taxYear: number): Readonly<Record<AccountField, string>> => ({
+  name: copy.accountNameLabel,
   owner: copy.profileOwnerLabel,
   kind: copy.profileKindLabel,
   value: copy.accountValueLabel,
@@ -74,6 +80,7 @@ const fieldLabels = (taxYear: number): Readonly<Record<AccountField, string>> =>
   mix: copy.classifierLegend,
   ticker: copy.profileTickerLabel,
   tickerMix: copy.profileTickerUnknownLegend,
+  holdings: copy.holdingsLabel,
   deposit: copy.accountContributionLabel,
   match: copy.accountMatchLabel,
   hsaEmployer: copy.accountHsaEmployerLabel,
@@ -83,56 +90,8 @@ const fieldLabels = (taxYear: number): Readonly<Record<AccountField, string>> =>
   ...(Object.fromEntries(INHERITED_QUESTION_IDS.map((id) => [id, copy.inheritedSectionHeading])) as Record<InheritedQuestionId, string>),
 })
 
-/** Three legs (stocks, bonds, cash) as typed, the walk's allocation entry's three boxes; a typed split is checked on Save.
- *  A refused split is one line under the three, and each box carries it (`aria-invalid`, `aria-describedby`: the walk's
- *  allocation entry tied its sum error to every leg); the first keystroke in any leg forgives it (`onEdit`, Act 6 · RC14). */
-function LegsFields({
-  legs,
-  onLegs,
-  onEdit,
-  readOnly,
-  error,
-  legend,
-  help,
-}: {
-  readonly legs: Legs
-  readonly onLegs: (l: Legs) => void
-  readonly onEdit: () => void
-  readonly readOnly: boolean
-  readonly error?: string
-  readonly legend: string
-  readonly help?: string
-}) {
-  const errorId = useId()
-  const leg = (k: keyof Legs, label: string) => (
-    <TextInput
-      label={label}
-      value={legs[k] === '' ? undefined : legs[k]}
-      readOnly={readOnly}
-      invalid={error !== undefined}
-      {...(error !== undefined ? { describedByIds: errorId } : {})}
-      onEdit={onEdit}
-      onCommit={(v) => onLegs({ ...legs, [k]: v ?? '' })}
-      className="min-w-0"
-    />
-  )
-  return (
-    <fieldset className="flex flex-col gap-2 wide:col-span-2" data-profile-legs="">
-      <legend className="mb-2 text-body text-stone-900">{legend}</legend>
-      {help !== undefined ? <p className="text-label text-stone-600">{help}</p> : null}
-      <div className="grid grid-cols-3 gap-3">
-        {leg('stock', copy.classifierStockPct)}
-        {leg('bond', copy.classifierBondPct)}
-        {leg('cash', copy.classifierCashPct)}
-      </div>
-      {error !== undefined ? (
-        <p id={errorId} role="alert" className="text-label text-stone-900">
-          {error}
-        </p>
-      ) : null}
-    </fieldset>
-  )
-}
+/** A ticker's answer as the one-ticker entry's own two fields. */
+const oneTicker = (a: TickerAnswer) => ({ tickerWhat: a.what, tickerLegs: a.legs })
 
 export function AccountDrawer({
   at,
@@ -174,12 +133,21 @@ export function AccountDrawer({
   const account = index === 'new' ? undefined : opened.enteredAccounts[index]
   // A new account's title names the kind picked in the drawer (milestone 3's review, A7), never only the one it opened on.
   const title = account !== undefined ? accountCardName(opened, account) : slots.profileNewAccountTitle(kindLabel(form.kind ?? seed.kind ?? 'brokerage'))
+  // A balance changed while the lines are open can close their gap, so it forgives their refusal too.
+  const setBalance = (valueToday: number | undefined) => {
+    const moved = valueToday !== edit.read().valueToday
+    set('value', { valueToday })
+    if (moved) set('holdings', {})
+  }
+  // The balance set from the lines redraws its box, or text the box couldn't read would stay over the new figure.
+  const [balanceSet, setBalanceSet] = useState(0)
   const ownerStatus = opened.people[form.ownerIndex]?.workStatus
   const ownerWorking = ownerStatus === 'working'
   const people = ([0, 1] as const).map((i) => ({ value: String(i) as '0' | '1', label: tablePerson(opened, i, 0, 0).label }))
   const fund = form.mixHow === 'fund' ? knownFund(form.ticker) : undefined
   // A refusal on a field this facet doesn't draw, named with the field's label at the top (never pointing at nothing).
   const kind = form.kind
+  const hasBasis = kind === 'brokerage'
   const yieldShown = takesYieldForm(kind) && YIELD_FORM_FIELDS.some(shows)
   const isYieldField = (k: AccountField) => (YIELD_FORM_FIELDS as readonly AccountField[]).includes(k)
   // A 1099 box's refusal under a kind that takes no form is moot, never listed (U8's review): Save reads no form for that
@@ -234,6 +202,17 @@ export function AccountDrawer({
         <section className="flex flex-col gap-4" data-profile-section="holdings">
           {facet === 'all' ? <h3 className="text-body font-semibold text-stone-900">{copy.profileHoldingsHeading}</h3> : null}
           <DrawerFields>
+            <Fact stamp="account.name">
+            <TextInput
+              label={copy.accountNameLabel}
+              description={copy.accountNameHelp}
+              value={form.name}
+              maxLength={ACCOUNT_NAME_CEILING}
+              readOnly={readOnly}
+              {...err('name')}
+              onCommit={(name) => set('name', { name })}
+            />
+            </Fact>
             <Fact stamp="account.ownerIndex">
             <Select<'0' | '1'>
               label={inherited ? copy.inheritedHeirLabel : copy.profileOwnerLabel}
@@ -258,15 +237,16 @@ export function AccountDrawer({
             </Fact>
             <Fact stamp="account.valueToday">
             <MoneyInput
+              key={balanceSet}
               label={copy.accountValueLabel}
               value={form.valueToday}
               invalidMessage={copy.profileInvalidMoney}
               readOnly={readOnly}
               {...err('value')}
-              onCommit={(valueToday) => set('value', { valueToday })}
+              onCommit={setBalance}
             />
             </Fact>
-            {kind === 'brokerage' ? (
+            {hasBasis ? (
               <Fact stamp="account.basis">
               <MoneyInput
                 label={copy.accountBasisLabel}
@@ -278,12 +258,20 @@ export function AccountDrawer({
               />
               </Fact>
             ) : null}
-            <Select<'hand' | 'fund'>
+            <Select<AccountDrawerForm['mixHow']>
               label={copy.profileMixHow}
               items={MIX_ITEMS}
               value={form.mixHow}
               disabled={readOnly}
-              onValueChange={(mixHow) => set('mixHow', { mixHow })}
+              onValueChange={(mixHow) => {
+                const was = edit.read()
+                // The one ticker already typed opens the list, with the balance as its dollars.
+                const carry = mixHow === 'lines' && was.mixHow === 'fund' && was.ticker.trim() !== '' && was.lines.every(lineBlank)
+                set('mixHow', {
+                  mixHow,
+                  ...(carry ? { lines: [{ key: '0', ticker: was.ticker, valueToday: was.valueToday, what: was.tickerWhat, legs: was.tickerLegs }] } : {}),
+                })
+              }}
             />
             {form.mixHow === 'fund' ? (
               <Fact stamp="account.ticker">
@@ -295,8 +283,8 @@ export function AccountDrawer({
                 {...err('ticker')}
                 onCommit={(t) => {
                   const ticker = (t ?? '').toUpperCase()
-                  // A different fund brings its own mix boxes: the plan's mix for it, or blank (`tickerLegsFor`).
-                  set('ticker', tickerMoved(edit.read().ticker, ticker) ? { ticker, tickerLegs: tickerLegsFor(model.getSnapshot().draft, ticker) } : { ticker })
+                  // A different fund brings its own mix boxes: the plan's mix for it, or blank (`tickerAnswerFor`).
+                  set('ticker', tickerMoved(edit.read().ticker, ticker) ? { ticker, ...oneTicker(tickerAnswerFor(model.getSnapshot().draft, ticker)) } : { ticker })
                 }}
               />
               </Fact>
@@ -305,20 +293,41 @@ export function AccountDrawer({
               <Fact stamp="account.manualBlend">
               <LegsFields legs={form.legs} onLegs={(legs) => set('mix', { legs })} onEdit={() => set('mix', {})} readOnly={readOnly} legend={copy.classifierLegend} {...err('mix')} />
               </Fact>
-            ) : form.ticker.trim() !== '' && fund === undefined ? (
+            ) : null}
+            {form.mixHow === 'fund' && form.ticker.trim() !== '' && fund === undefined ? (
               <Fact stamp="tickerClassifications">
-              <LegsFields
-                legs={form.tickerLegs}
-                onLegs={(tickerLegs) => set('tickerMix', { tickerLegs })}
+              <UnknownTicker
+                ticker={form.ticker}
+                answer={{ what: form.tickerWhat, legs: form.tickerLegs }}
+                onAnswer={(a) => set('tickerMix', oneTicker(a))}
                 onEdit={() => set('tickerMix', {})}
                 readOnly={readOnly}
-                legend={copy.profileTickerUnknownLegend}
-                help={copy.profileTickerUnknownHelp}
                 {...err('tickerMix')}
               />
               </Fact>
             ) : null}
+            {form.mixHow === 'lines' ? (
+              <Fact stamp="account.holdings tickerClassifications">
+              <HoldingsFields
+                lines={form.lines}
+                cash={form.cash}
+                balance={form.valueToday}
+                brokerage={hasBasis}
+                answerFor={(t) => tickerAnswerFor(model.getSnapshot().draft, t)}
+                onLines={(next) => set('holdings', { lines: next(edit.read().lines) })}
+                onCash={(cash) => set('holdings', { cash })}
+                onBalance={(v) => {
+                  setBalance(v)
+                  setBalanceSet((n) => n + 1)
+                }}
+                onEdit={() => set('holdings', {})}
+                readOnly={readOnly}
+                {...err('holdings')}
+              />
+              </Fact>
+            ) : null}
           </DrawerFields>
+          <p className="text-label text-stone-600">{takesYieldForm(kind) ? copy.accountDividendsTaxed : copy.accountDividendsKept}</p>
         </section>
       ) : null}
       {yieldShown ? (

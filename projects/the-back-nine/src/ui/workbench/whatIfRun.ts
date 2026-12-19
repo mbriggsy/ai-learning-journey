@@ -1062,12 +1062,17 @@ export function whatIfSlotView<R>(s: CopySlotSnapshot<R>): CopySlotView<R> {
     if (part.kind === 'error') return current ? { kind: 'error' } : { kind: 'loading' }
     return { kind: 'ready', value: part.value, answerKey: part.answerKey, updating: !current }
   }
+  // Rows on the slot's own key take the current run's names: an account renamed moves no key, so no new rows are asked.
+  const rows = <T extends { readonly meta: TableMeta }>(part: Part<T> | undefined): PartView<T> => {
+    const v = view(part)
+    return v.kind === 'ready' && !v.updating && run.kind === 'run' ? { ...v, value: { ...v.value, meta: run.meta } } : v
+  }
   const rule = run.kind === 'run' ? run.rule : undefined
   return {
     kind: 'shown',
     many: view(s.many),
-    steady: view(s.steady),
-    rough: view(s.rough),
+    steady: rows(s.steady),
+    rough: rows(s.rough),
     planHealth: view(s.planHealth),
     ...(rule !== undefined
       ? { rule: { settings: rule.settings, medicalApart: rule.medicalApart, medicalBlank: rule.medicalBlank, lineEnds: rule.lineEnds, holdsStocks: rule.holdsStocks, oneTimeYears: rule.oneTimeYears, roughRefused: rule.views.rough.kind === 'refused', steady: view(s.ruleSteady), rough: view(s.ruleRough) } }

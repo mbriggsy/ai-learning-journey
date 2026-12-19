@@ -148,6 +148,7 @@ export const HEALTH_FACTS: Record<keyof HealthDraft, FactDisposition> = {
 
 export const ACCOUNT_FACTS: Record<keyof EnteredAccount, FactDisposition> = {
   id: notAFact('A stable id the tool mints so a kept what-if can name the account; never something the household told it.'),
+  name: shown(...ACCOUNT_DRAWERS),
   ownerIndex: shown(...ACCOUNT_DRAWERS),
   kind: shown(...ACCOUNT_DRAWERS),
   valueToday: shown(...ACCOUNT_DRAWERS),
@@ -159,6 +160,7 @@ export const ACCOUNT_FACTS: Record<keyof EnteredAccount, FactDisposition> = {
   // An inherited IRA's own facts (schema version 7): walked by their own record, by the gate-scope rule.
   inherited: { kind: 'nested', record: 'inherited' },
   ticker: shown(...ACCOUNT_DRAWERS),
+  holdings: shown(...ACCOUNT_DRAWERS),
   // A brokerage account's 1099 figures (schema version 12, the yearly yield build's KTD5): walked by their own record.
   yieldForm: { kind: 'nested', record: 'yieldForm' },
 }

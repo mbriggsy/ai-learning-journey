@@ -181,4 +181,17 @@ describe('nothing writes over entries it didn’t write or can’t read', () => 
     const refused = decodeSetupRecord({ schemaVersion: 14, token: 't', step: 'income', completed: false, draft: { ...half, spendingStyle: { kind: 'guardrails' } } })
     expect(refused.kind).toBe('unreadable')
   })
+
+  // The account build: a setup half-typed before it (version 16) must open in it, and one typed in it keeps what it added.
+  it('a half-typed setup kept at version 16 opens as it was; a name or holdings opens only under the version that writes them', () => {
+    const account = { id: 'acct-a', ownerIndex: 0, kind: 'brokerage', valueToday: 50_000 } as const
+    const typed: ScenarioDraft = { ...half, enteredAccounts: [{ ...account, ticker: 'VTI' }] }
+    const read = (schemaVersion: number, draft: unknown) => decodeSetupRecord({ schemaVersion, token: 't', step: 'net-worth', completed: false, draft })
+    expect(read(16, typed)).toEqual({ kind: 'kept', kept: { draft: typed, step: 'net-worth', completed: false } })
+    for (const added of [{ name: 'Joint' }, { holdings: [{ kind: 'cash', valueToday: 50_000 }] }]) {
+      const draft = { ...half, enteredAccounts: [{ ...account, ...added }] }
+      expect(read(17, draft).kind, JSON.stringify(added)).toBe('kept')
+      expect(read(16, draft).kind, JSON.stringify(added)).toBe('unreadable')
+    }
+  })
 })

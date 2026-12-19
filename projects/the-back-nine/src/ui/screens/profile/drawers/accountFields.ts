@@ -12,8 +12,11 @@
  * legs commit no mix and the missing-fact gate names it; a typed split that misses 100 never commits). By fund is the
  * account's `ticker`, the path `intakeMap`'s `blendSourceOf` already reads (the dev seeds' VTI and VFIFX): a fund the
  * bundled table knows reads the fund company's own mix; one it doesn't asks the household's mix for that ticker, kept in
- * `tickerClassifications` (answered once, used by every account that holds it), by the same three legs. A ticker'd
- * account keeps no hand-entered mix (the run never reads one beside a ticker). No new saved shape: both fields exist.
+ * `tickerClassifications` (answered once, used by every account that holds it): a single stock (saved as the `simple`
+ * choice `stocks`, which nothing else writes) or a fund's split, by the same three legs. A ticker'd account keeps no
+ * hand-entered mix (the run never reads one beside a ticker). By its holdings (schema version 17, `holdings`): each fund or
+ * stock and its dollars, and its cash ({@link readHoldings}); the typed balance stays the balance, and lines that miss it
+ * by a dollar or more are refused (docs/decisions/portfolio-holdings.md).
  *
  * AN INHERITED IRA (U13) is the kind's own field set: who inherited it, its balance and its mix, then its questions, the
  * one decision tree `walkInheritedQuestions` (`src/intake/inheritedIraQuestions.ts`) asks and judges; never a deposit, a
@@ -32,7 +35,7 @@
  * A Save with nothing changed writes nothing.
  */
 import { buildAccount, accountFormFrom, takesYieldForm, type AccountFormState } from '@intake/accountForm'
-import { blendedMix } from '@intake/householdMix'
+import { blendedMix, isSingleStock } from '@intake/householdMix'
 import { formRates } from '@intake/taxableYield'
 import { classifyLegs, legsOf, type Legs } from '@intake/allocation'
 import { accountField, type FieldPath } from '@intake/sanity'
@@ -42,7 +45,9 @@ import {
   YIELD_FORM_MIN_DECEMBER_BALANCE,
   type AccountKind,
   type EnteredAccount,
+  type HoldingV17,
   type InheritedPace,
+  type TickerClassification,
   type YieldFormV12,
 } from '@shared/model'
 import {
@@ -144,6 +149,7 @@ export function readYieldForm(f: YieldFormDraft): YieldFormRead {
 }
 
 export type AccountField =
+  | 'name'
   | 'owner'
   | 'kind'
   | 'value'
@@ -152,6 +158,7 @@ export type AccountField =
   | 'mix'
   | 'ticker'
   | 'tickerMix'
+  | 'holdings'
   | 'deposit'
   | 'match'
   | 'hsaEmployer'
@@ -162,11 +169,27 @@ export type AccountField =
  *  holdings: it takes no deposits, so Savings never opens it. */
 export const FACET_FIELDS: Readonly<Record<AccountFacet, readonly AccountField[]>> = {
   deposits: ['deposit', 'match', 'hsaEmployer'],
-  holdings: ['owner', 'kind', 'value', 'basis', 'mixHow', 'mix', 'ticker', 'tickerMix', ...YIELD_FORM_FIELDS, ...INHERITED_QUESTION_IDS],
-  all: ['owner', 'kind', 'value', 'basis', 'mixHow', 'mix', 'ticker', 'tickerMix', ...YIELD_FORM_FIELDS, 'deposit', 'match', 'hsaEmployer', ...INHERITED_QUESTION_IDS],
+  holdings: ['name', 'owner', 'kind', 'value', 'basis', 'mixHow', 'mix', 'ticker', 'tickerMix', 'holdings', ...YIELD_FORM_FIELDS, ...INHERITED_QUESTION_IDS],
+  all: ['name', 'owner', 'kind', 'value', 'basis', 'mixHow', 'mix', 'ticker', 'tickerMix', 'holdings', ...YIELD_FORM_FIELDS, 'deposit', 'match', 'hsaEmployer', ...INHERITED_QUESTION_IDS],
+}
+
+/** What a ticker the fund table doesn't know is: one company's stock, or a fund whose split the household gives. */
+export type TickerWhat = 'stock' | 'fund'
+export interface TickerAnswer {
+  readonly what: TickerWhat | undefined
+  readonly legs: Legs
+}
+
+/** One fund or stock line as typed. `key` names the line on screen only, never saved. */
+export interface HoldingLine extends TickerAnswer {
+  readonly key: string
+  readonly ticker: string
+  readonly valueToday: number | undefined
 }
 
 export interface AccountDrawerForm {
+  /** What the household calls the account, or `undefined`. */
+  readonly name: string | undefined
   readonly ownerIndex: 0 | 1
   readonly kind: AccountKind | undefined
   readonly valueToday: number | undefined
@@ -174,13 +197,17 @@ export interface AccountDrawerForm {
   readonly annualContribution: number | undefined
   readonly employerMatchAnnual: number | undefined
   readonly hsaEmployerAnnual: number | undefined
-  readonly mixHow: 'hand' | 'fund'
+  readonly mixHow: 'hand' | 'fund' | 'lines'
   /** The hand-typed legs (whole or decimal percents, as typed). */
   readonly legs: Legs
   /** The fund's ticker as typed. */
   readonly ticker: string
-  /** The household's mix for a fund B9 doesn't know. */
+  /** What a ticker B9 doesn't know is, and a fund's split. */
+  readonly tickerWhat: TickerWhat | undefined
   readonly tickerLegs: Legs
+  /** The account's lines as typed (a new list opens on one blank line), and its cash. */
+  readonly lines: readonly HoldingLine[]
+  readonly cash: number | undefined
   /** An inherited IRA's answers (blank on every other kind). */
   readonly inherited: InheritedAnswers
   /** The calendar year an inherited IRA's figures are asked for (KTD25): a saved account's own, or the year it is entered. */
@@ -193,15 +220,82 @@ export interface AccountDrawerForm {
   readonly yieldTaxYears: readonly [number, number]
 }
 
-const normalTicker = (t: string): string => t.trim().toUpperCase()
+export const normalTicker = (t: string): string => t.trim().toUpperCase()
 
 /** The mix boxes for a ticker: the plan's own mix for that fund where it holds one ("B9 uses this mix for every account
  *  that holds this fund"), else blank. Read at open AND when the ticker box commits a different fund (milestone 3's
  *  review, round 3): left showing the old boxes, blank boxes over a fund the plan holds a mix for read as "every leg
  *  cleared" at Save, and the blank branch below deleted the mix every account holding that fund shares. */
 export function tickerLegsFor(d: ScenarioDraft, ticker: string): Legs {
+  return tickerAnswerFor(d, ticker).legs
+}
+
+/** The plan's own answer for a ticker the fund table doesn't know: a single stock, a fund's split, or blank. */
+export function tickerAnswerFor(d: ScenarioDraft, ticker: string): TickerAnswer {
   const t = normalTicker(ticker)
-  return legsOf(t === '' ? undefined : d.tickerClassifications[t])
+  const saved = t === '' ? undefined : d.tickerClassifications[t]
+  if (saved === undefined) return { what: undefined, legs: legsOf(undefined) }
+  return isSingleStock(saved) ? { what: 'stock', legs: legsOf(undefined) } : { what: 'fund', legs: legsOf(saved) }
+}
+
+/** A blank line, its key past every other's. */
+export function newHoldingLine(lines: readonly HoldingLine[]): HoldingLine {
+  const next = lines.reduce((m, l) => Math.max(m, Number(l.key) + 1), 0)
+  return { key: String(next), ticker: '', valueToday: undefined, what: undefined, legs: legsOf(undefined) }
+}
+
+type HoldingsTyped = Pick<AccountDrawerForm, 'lines' | 'cash'>
+/** What the lines and the cash add up to. */
+export const holdingsTotal = (f: HoldingsTyped): number => f.lines.reduce((s, l) => s + (l.valueToday ?? 0), 0) + (f.cash ?? 0)
+/** A line with nothing typed on it. */
+export const lineBlank = (l: HoldingLine): boolean => normalTicker(l.ticker) === '' && l.valueToday === undefined
+/** Nothing typed on any line, nor any cash. */
+export const holdingsBlank = (f: HoldingsTyped): boolean => f.cash === undefined && f.lines.every(lineBlank)
+
+/** The lines as they would be saved, and why they can't be, every reason at once. A line left wholly blank is no line; a
+ *  ticker with no answer yet saves as it does on a one-ticker account, and the plan's still-needed list names the account. */
+export function readHoldings(form: HoldingsTyped & Pick<AccountDrawerForm, 'valueToday'>): { readonly holdings: readonly HoldingV17[]; readonly refusal: string | null } {
+  const said: string[] = []
+  const holdings: HoldingV17[] = []
+  const seen = new Set<string>()
+  form.lines.forEach((l, i) => {
+    if (lineBlank(l)) return
+    const ticker = normalTicker(l.ticker)
+    if (ticker === '') {
+      said.push(slots.errHoldingTicker(i + 1))
+      return
+    }
+    if (seen.has(ticker)) said.push(slots.errHoldingTwice(ticker))
+    seen.add(ticker)
+    if (l.valueToday === undefined) said.push(slots.errHoldingDollars(ticker))
+    const split = findBlendRow(ticker) === undefined && l.what !== 'stock' ? legsRefusal(l.legs) : null
+    if (split !== null) said.push(slots.errHoldingSplit(ticker, split))
+    holdings.push({ kind: 'fund', ticker, valueToday: l.valueToday ?? 0 })
+  })
+  if (form.cash !== undefined && form.cash > 0) holdings.push({ kind: 'cash', valueToday: form.cash })
+  if (said.length === 0) {
+    const total = holdingsTotal(form)
+    if (!(total > 0)) said.push(copy.errHoldingsNone)
+    else if (form.valueToday !== undefined && Math.abs(form.valueToday - total) >= 1) said.push(copy.errHoldingsGap)
+  }
+  return { holdings, refusal: said.length === 0 ? null : said.join(' ') }
+}
+
+const SINGLE_STOCK: TickerClassification = { kind: 'simple', choice: 'stocks' }
+
+/** The plan's ticker answers with this one written in: a stock, a fund's split, or (every box cleared) none, as a blank
+ *  hand mix clears `manualBlend` (milestone 3's review, B4), never the old mix kept under boxes that show none. A ticker
+ *  the fund table knows needs no answer. */
+function withTickerAnswer(was: ScenarioDraft['tickerClassifications'], ticker: string, a: TickerAnswer): ScenarioDraft['tickerClassifications'] {
+  if (findBlendRow(ticker) !== undefined) return was
+  if (a.what === 'stock') return { ...was, [ticker]: SINGLE_STOCK }
+  const split = classifyLegs(a.legs)
+  if (split.kind === 'valid') return { ...was, [ticker]: split.blend }
+  if (split.kind === 'blank' && was[ticker] !== undefined) {
+    const { [ticker]: _gone, ...others } = was
+    return others
+  }
+  return was
 }
 
 /** Is `next` a different fund from `was` (case and spaces aside)? */
@@ -226,11 +320,14 @@ export function accountFormFromDraft(
   const a = 'index' in at ? d.enteredAccounts[at.index] : undefined
   const base = accountFormFrom(a)
   const ticker = a?.ticker ?? ''
+  const funds = (a?.holdings ?? []).filter((h) => h.kind === 'fund')
+  const cashLines = (a?.holdings ?? []).filter((h) => h.kind === 'cash')
   const ownerIndex = 'index' in at ? base.ownerIndex : (at.ownerIndex ?? 0)
   const inheritedYear = inheritedYearFor(d, a, wallCalendarYear)
   const inheritedPace: InheritedPace = a?.inherited?.pace ?? { kind: 'law-minimum' }
   const taxYears = yieldTaxYears(d, balances)
   return {
+    name: base.name,
     ownerIndex,
     kind: 'index' in at ? base.kind : at.kind,
     valueToday: base.valueToday,
@@ -238,10 +335,16 @@ export function accountFormFromDraft(
     annualContribution: base.annualContribution,
     employerMatchAnnual: base.employerMatchAnnual,
     hsaEmployerAnnual: base.hsaEmployerAnnual,
-    mixHow: a?.ticker !== undefined ? 'fund' : 'hand',
+    mixHow: a?.holdings !== undefined ? 'lines' : a?.ticker !== undefined ? 'fund' : 'hand',
     legs: legsOf(a?.manualBlend),
     ticker,
+    tickerWhat: tickerAnswerFor(d, ticker).what,
     tickerLegs: tickerLegsFor(d, ticker),
+    lines:
+      funds.length === 0
+        ? [newHoldingLine([])]
+        : funds.map((h, i) => ({ key: String(i), ticker: h.ticker, valueToday: h.valueToday, ...tickerAnswerFor(d, h.ticker) })),
+    cash: cashLines.length === 0 ? undefined : cashLines.reduce((s, h) => s + h.valueToday, 0),
     inherited: inheritedAnswersFrom(a?.inherited, inheritedContextOf(d, { ownerIndex, inheritedYear, inheritedPace })),
     inheritedYear,
     inheritedPace,
@@ -337,12 +440,15 @@ export function buildAccountEdit(
   if (index !== 'new' && canonicalIdentityToken(form) === canonicalIdentityToken(seed)) return { ok: true, draft: d }
   const initial: EnteredAccount | undefined = index === 'new' ? undefined : d.enteredAccounts[index]
   const fund = form.mixHow === 'fund'
-  const hand = fund ? null : classifyLegs(form.legs)
+  const hand = form.mixHow === 'hand' ? classifyLegs(form.legs) : null
+  const held = form.mixHow === 'lines' ? readHoldings(form) : null
   // The 1099 form (KTD5): read only on a kind that carries one; its refusals stand beside any other this Save finds.
   const yieldRead: YieldFormRead = takesYieldForm(form.kind) ? readYieldForm(form.yieldForm) : { kind: 'blank' }
   const yieldRefused: FieldErrors<AccountField> = yieldRead.kind === 'refused' ? yieldRead.fields : {}
-  const refuse = (fields: FieldErrors<AccountField>) => ({ ok: false as const, fields: { ...yieldRefused, ...fields } })
+  const heldRefused: FieldErrors<AccountField> = held !== null && held.refusal !== null ? { holdings: held.refusal } : {}
+  const refuse = (fields: FieldErrors<AccountField>) => ({ ok: false as const, fields: { ...yieldRefused, ...heldRefused, ...fields } })
   const state: AccountFormState = {
+    name: form.name,
     ownerIndex: form.ownerIndex,
     kind: form.kind,
     valueToday: form.valueToday,
@@ -352,6 +458,8 @@ export function buildAccountEdit(
     hsaEmployerAnnual: form.hsaEmployerAnnual,
     manualBlend: hand?.kind === 'valid' ? hand.blend : undefined,
     allocationInvalid: hand?.kind === 'invalid',
+    ticker: fund ? normalTicker(form.ticker) : undefined,
+    holdings: held?.holdings,
     inherited: undefined,
     // A brokerage account's 1099 figures (schema version 12), as the drawer's form section holds them: seeded from the
     // committed account, so an edit of the balance, the mix or the ticker carries them across untouched; every box cleared
@@ -374,6 +482,10 @@ export function buildAccountEdit(
     }
     state.inherited = walk.facts
   }
+  // Hand-typed, with every box blank, on an account that held a ticker or a list: saved, it would drop what it held
+  // without a word. A mix never yet given still saves blank, and the plan's still-needed list names it.
+  const dropsHeld: FieldErrors<AccountField> =
+    hand?.kind === 'blank' && (initial?.holdings !== undefined || initial?.ticker !== undefined) ? { mix: copy.errAccountMixRequired } : {}
   const built = buildAccount(state, d, initial)
   if (!built.ok) {
     const b = built.block
@@ -386,26 +498,18 @@ export function buildAccountEdit(
     if (b.messageKey === 'errAdditionsCeiling') return refuse({ match: words })
     return refuse(form.kind === 'hsa' ? { deposit: words, hsaEmployer: words } : { deposit: words })
   }
-  let account = built.account
+  const account = built.account
   let classifications = d.tickerClassifications
   if (fund) {
     const ticker = normalTicker(form.ticker)
     if (ticker === '') return refuse({ ticker: copy.errProfileTickerRequired })
-    const { manualBlend: _dropped, ...rest } = account
-    account = { ...rest, ticker }
-    if (findBlendRow(ticker) === undefined) {
-      const theirs = classifyLegs(form.tickerLegs)
-      if (theirs.kind === 'invalid') return refuse({ tickerMix: legsRefusal(form.tickerLegs)! })
-      if (theirs.kind === 'valid') classifications = { ...classifications, [ticker]: theirs.blend }
-      // Every leg cleared: the household's mix for this fund is gone, as a blank hand mix clears `manualBlend` (milestone 3's
-      // review, B4), never the old mix kept under boxes that show none.
-      if (theirs.kind === 'blank' && classifications[ticker] !== undefined) {
-        const { [ticker]: _gone, ...others } = classifications
-        classifications = others
-      }
-    }
+    const split = findBlendRow(ticker) === undefined && form.tickerWhat !== 'stock' ? legsRefusal(form.tickerLegs) : null
+    if (split !== null) return refuse({ tickerMix: split })
+    classifications = withTickerAnswer(classifications, ticker, { what: form.tickerWhat, legs: form.tickerLegs })
   }
-  if (yieldRead.kind === 'refused') return refuse({})
+  if (Object.keys(dropsHeld).length > 0) return refuse(dropsHeld)
+  if (yieldRead.kind === 'refused' || (held !== null && held.refusal !== null)) return refuse({})
+  if (held !== null) for (const l of form.lines) if (!lineBlank(l)) classifications = withTickerAnswer(classifications, normalTicker(l.ticker), l)
   const next = [...d.enteredAccounts]
   if (index === 'new') next.push(account)
   else next[index] = account

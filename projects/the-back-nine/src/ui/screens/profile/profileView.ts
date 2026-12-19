@@ -22,6 +22,7 @@ import type { CatchUpAccountKind } from '@engine/constants/contributions'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { formatMoney } from '@intake/moneyFormat'
 import { kindLabel } from '@intake/accountKinds'
+import { accountMix, isSingleStock } from '@intake/householdMix'
 import {
   anyPre65OrUnknown,
   anyRetiredPre65WhileAnotherWorks,
@@ -802,13 +803,27 @@ function mixWords(d: ScenarioDraft, a: EnteredAccount): string {
     const { stock, bond, cash } = blendOf(b)
     return slots.profileMixLine(stock, bond, cash)
   }
+  if (a.holdings !== undefined) {
+    if (accountMix(a, d.tickerClassifications) === null) return copy.profileMixTickerNone
+    return slots.profileMixHolds(a.holdings.map((h) => (h.kind === 'cash' ? copy.holdingCashWord : h.ticker)))
+  }
   if (a.ticker !== undefined) {
     const row = findBlendRow(a.ticker)
     if (row !== undefined) return slots.profileMixFund(a.ticker, row.name)
     const theirs = d.tickerClassifications[a.ticker]
-    return theirs === undefined ? copy.profileMixTickerNone : slots.profileMixFundYours(a.ticker)
+    if (theirs === undefined) return copy.profileMixTickerNone
+    return isSingleStock(theirs) ? slots.profileMixStock(a.ticker) : slots.profileMixFundYours(a.ticker)
   }
   return a.manualBlend === undefined ? copy.profileMixNone : words(a.manualBlend)
+}
+
+/** The line under an account's name: how it is taxed, led by its kind where the household named the account itself (the
+ *  name then says nothing of the kind), and the kind alone where its words already say how it is taxed ("Roth IRA"). */
+function kindAndTreatment(a: EnteredAccount): string {
+  const treatment = treatmentOf(a.kind)
+  if (a.name === undefined) return treatment
+  const kind = kindLabel(a.kind)
+  return kind.toLowerCase().includes(treatment.toLowerCase()) ? kind : `${kind} · ${treatment}`
 }
 
 export function netWorthView(d: ScenarioDraft, agedBalancesYear: number | undefined, readOnly: boolean): NetWorthView {
@@ -818,7 +833,7 @@ export function netWorthView(d: ScenarioDraft, agedBalancesYear: number | undefi
   const rows = d.enteredAccounts.map((a, index) => ({
     id: `account-${index}`,
     name: accountCardName(d, a),
-    meta: slots.profileAccountMeta(treatmentOf(a.kind), person(d, a.ownerIndex).label),
+    meta: slots.profileAccountMeta(kindAndTreatment(a), person(d, a.ownerIndex).label),
     detail: mixWords(d, a),
     balance: dollars(a.valueToday),
     target: { kind: 'account', index, facet: 'holdings' } as const,

@@ -354,7 +354,10 @@ function planRows(run: TableRun, result: ViewResult | undefined, refiguring: boo
   const current = run.kind === 'run' ? run.key : null
   if (result === undefined) return { kind: 'loading' }
   if (result.kind === 'error') return result.key === current ? { kind: 'error' } : { kind: 'loading' }
-  return { kind: 'ready', rows: result.rows, meta: result.meta, updating: result.key !== current || refiguring, answerKey: result.key }
+  // An account or a person renamed moves no engine input, so the answer keeps its key and no new rows are asked: the rows
+  // stand, and the names beside them are the current run's.
+  const meta = run.kind === 'run' && result.key === run.key ? run.meta : result.meta
+  return { kind: 'ready', rows: result.rows, meta, updating: result.key !== current || refiguring, answerKey: result.key }
 }
 
 /** A what-if slot's rows in one future (the slot's one-key rule, `whatIfSlotView`). */
@@ -856,7 +859,7 @@ export default function Shell({
     if (run.kind === 'withheld') return { kind: 'withheld', words: WITHHELD_WORDS[run.reason] }
     const r = results.steady
     if (r === undefined || r.key !== runKey) return { kind: 'waiting' }
-    return r.kind === 'error' ? { kind: 'error' } : { kind: 'rows', rows: r.rows, meta: r.meta }
+    return r.kind === 'error' ? { kind: 'error' } : { kind: 'rows', rows: r.rows, meta: run.kind === 'run' ? run.meta : r.meta }
   }, [run, runKey, results.steady])
   // Snapshot's dials, while someone works and the answer reads the style: the style's own lane at the year the ring reads
   // (KTD6), with the lane's own facts. Until it lands for this answer, the waiting words, never the table's figures at the

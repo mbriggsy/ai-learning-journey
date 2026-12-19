@@ -214,6 +214,12 @@ describe('balancesYearFor — the year the balances on screen were entered (gap 
     expect(balancesYearFor(saved, { enteredAccounts: reordered }, TODAY)).toEqual({ year: 2026, enteredNow: false })
   })
 
+  it('saved, an account only renamed: the last commit’s year still, since a name is no balance; a line’s dollars moved is', () => {
+    const at = (over: object) => accounts.map((a, i) => (i === 0 ? { ...a, ...over } : a))
+    expect(balancesYearFor(saved, { enteredAccounts: at({ name: 'Old job’s plan' }) }, TODAY)).toEqual({ year: 2026, enteredNow: false })
+    expect(balancesYearFor(saved, { enteredAccounts: at({ holdings: [{ kind: 'cash', valueToday: 5 }] }) }, TODAY)).toEqual({ year: 2028, enteredNow: true })
+  })
+
   it('saved, balances changed this session (the yearly update): today’s year, entered now, in every disk state', () => {
     expect(accounts.length, '[test setup] the seed holds an account to change').toBeGreaterThan(0)
     const updated = accounts.map((a, i) => (i === 0 ? { ...a, valueToday: a.valueToday + 300_000 } : a))
@@ -312,7 +318,7 @@ describe('deriveResultSave — the dirty compare is key-order-INSENSITIVE (never
  * not run the codec — it compares two `scenarioIdentityKey`s (resultSave.ts:63-64) — so a
  * hand-assembled `SaveReady` whose scenario simply LACKS a record would make every assertion below
  * pass against a hand-typed ABSENCE, while the mutant that matters (removing
- * `delete o.savedRecommendation`, scenarioCodec.ts:1758) stayed green. Driving the live operand
+ * `delete o.savedRecommendation`, scenarioCodec.ts:1793) stayed green. Driving the live operand
  * through `scenarioFromDraft` — the SAME round-trip the real save runs — makes the delete itself the
  * thing under test: `droppedAtoms.length === 1` witnesses the codec REPORTING the drop, and the
  * absence assertion witnesses it MUTATING the object it returns.
@@ -341,7 +347,7 @@ describe('deriveResultSave — a record the codec DROPS, in all three disk state
     expect(dropped.droppedAtoms[0]).toContain('savedRecommendation')
     expect(dropped.droppedAtoms[0]).toContain('mintedAt')
     // …and it is GONE from the returned scenario. MUTANT (delete the `delete` at
-    // scenarioCodec.ts:1758): the report still fires, this line reds, and case (b) below flips.
+    // scenarioCodec.ts:1793): the report still fires, this line reds, and case (b) below flips.
     expect(dropped.scenario.savedRecommendation).toBeUndefined()
     // NON-VACUITY: the SAME pipeline keeps a valid record, so the drop above is the record being
     // bad — not this pipeline losing records.

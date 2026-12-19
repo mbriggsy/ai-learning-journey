@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { householdStockWeight, KIND_TO_BUCKET } from '@intake/intakeMap'
+import { householdStockWeight, KIND_TO_BUCKET, resolveBlend } from '@intake/intakeMap'
 import type { EnteredAccount, WhatIfLeverV6 } from '@shared/model'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { DEV_SEEDS } from '../../../devSeeds'
@@ -70,6 +70,40 @@ describe('Asset Allocation — the current mix is the run’s', () => {
     // The fund's own parts, over their own sum (97.2): the ticker'd account's hand mix (all cash) is never read.
     expect(accountMix(mixed.enteredAccounts[0]!, mixed.tickerClassifications)).toEqual({ stock: 58.6 / 97.2, bond: 32.4 / 97.2, cash: 6.2 / 97.2 })
     expect(accountMix(mixed.enteredAccounts[1]!, mixed.tickerClassifications)).toEqual({ stock: 0, bond: 1, cash: 0 })
+  })
+
+  it('an account that lists its holdings reads each line by its own dollars, and the run reads the same share to the bit', () => {
+    const d: ScenarioDraft = {
+      ...base,
+      enteredAccounts: [
+        // Worked by hand: ABALX (58.6 stocks, 32.4 bonds and 6.2 cash, over their own sum of 97.2) on $50,000, a single
+        // stock on $30,000 and cash on $20,000, over $100,000. The balance is $400,000, and weighs the account, not its lines.
+        acct({
+          id: 'a',
+          kind: 'brokerage',
+          valueToday: 400_000,
+          holdings: [{ kind: 'fund', ticker: 'ABALX', valueToday: 50_000 }, { kind: 'fund', ticker: 'ZZZQX', valueToday: 30_000 }, { kind: 'cash', valueToday: 20_000 }],
+        }),
+        acct({ id: 'b', kind: 'roth-ira', valueToday: 100_000, manualBlend: exact(0, 100, 0) }),
+      ],
+      tickerClassifications: { ZZZQX: { kind: 'simple', choice: 'stocks' } },
+    }
+    const m = accountMix(d.enteredAccounts[0]!, d.tickerClassifications)!
+    const stock = (58.6 / 97.2) * 0.5 + 0.3
+    expect(m.stock).toBeCloseTo(stock, 12)
+    expect(m.bond).toBeCloseTo((32.4 / 97.2) * 0.5, 12)
+    expect(m.cash).toBeCloseTo((6.2 / 97.2) * 0.5 + 0.2, 12)
+    expect(m.stock).toBe(resolveBlend(d.enteredAccounts[0]!, d.tickerClassifications))
+    expect(householdStockWeight(d)).toBeCloseTo((stock * 400_000) / 500_000, 12)
+    expect(blendedMix(d.enteredAccounts, d.tickerClassifications)!.mix.stock).toBe(householdStockWeight(d))
+    // One line B9 can't read leaves the whole account unread, never read on the lines it can.
+    expect(accountMix(d.enteredAccounts[0]!, {})).toBeNull()
+    // The single stock is $30,000 of the lines' $100,000, so 30% of the $400,000 account: $120,000, 24% of all $500,000.
+    // Never the line's raw dollars: lines that outrun the balance would print more than the savings hold.
+    expect(mixView(d).notes).toContain(slots.assetSingleStocks('$120,000', 24))
+    // A fund whose split the household gave as all stocks is not a single company.
+    const fund = { ...d, tickerClassifications: { ZZZQX: exact(100, 0, 0) } }
+    expect(mixView(fund).notes.some((n) => n.includes('single stocks'))).toBe(false)
   })
 
   it('the centre prints stocks against bonds and cash together, the parts’ own printed figures', () => {

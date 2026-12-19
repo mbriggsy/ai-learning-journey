@@ -22,7 +22,7 @@
  * page draws no donut and names each such account (never a default split).
  */
 import { KIND_BUCKETS, KIND_TO_BUCKET, type KindBucket } from '@intake/intakeMap'
-import { MIX_PARTS, accountMix, blendedMix, type Mix, type MixPart } from '@intake/householdMix'
+import { MIX_PARTS, accountMix, blendedMix, singleStockDollars, type Mix, type MixPart } from '@intake/householdMix'
 import { formatMoney } from '@intake/moneyFormat'
 import type { EnteredAccount, WhatIfLeverV6 } from '@shared/model'
 import type { ScenarioDraft } from '@store/memoryModel'
@@ -230,6 +230,14 @@ export function mixScopes(d: ScenarioDraft): readonly { readonly value: MixScope
   return out
 }
 
+/** How much of the savings rides on single stocks, in dollars and as a share; nothing where none does. */
+function singleStocks(d: ScenarioDraft): readonly string[] {
+  const dollars = singleStockDollars(d)
+  const total = d.enteredAccounts.reduce((s, a) => s + a.valueToday, 0)
+  if (!(Math.round(dollars) >= 1) || !(total > 0)) return []
+  return [slots.assetSingleStocks(money(dollars), Math.round((dollars / total) * 100))]
+}
+
 /** The what-if mix lever in a bundle, as shares. */
 function leverMix(levers: readonly WhatIfLeverV6[]): Mix | null {
   const l = levers.find((x) => x.kind === 'mix')
@@ -281,7 +289,7 @@ export function assetAllocationView(input: AssetAllocationInput): AssetAllocatio
         : { kind: 'none', words: input.whatIf.levers.length === 0 ? copy.assetNoWhatIfOpen : copy.assetNoWhatIfMix },
     rows,
     detail: { rows: detailRows, axisMax: w === null ? null : Math.max(10, Math.ceil(biggest / 10) * 10) },
-    notes: [...oneMix, copy.assetOneSplitNote, copy.assetCashLine],
+    notes: [...oneMix, ...singleStocks(d), copy.assetOneSplitNote, copy.assetCashLine],
   }
 }
 

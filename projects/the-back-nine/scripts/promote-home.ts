@@ -68,8 +68,9 @@ if (at !== null) {
 
 const work = mkdtempSync(join(tmpdir(), 'b9-home-'))
 try {
-  // The commit alone, never the working tree: an unfinished edit can't reach his plan.
-  execFileSync('git', ['archive', '--format=tar', '-o', join(work, 'b9.tar'), `${commit}:${git('rev-parse', '--show-prefix').replace(/\/$/, '')}`], { cwd: PROJECT })
+  // The commit alone, never the working tree: an unfinished edit can't reach his plan. Run from this folder, git archives
+  // this folder and nothing else (naming the folder too gives an empty archive).
+  execFileSync('git', ['archive', '--format=tar', '-o', join(work, 'b9.tar'), commit], { cwd: PROJECT })
   const build = join(work, 'b9')
   mkdirSync(build)
   execFileSync('tar', ['-xf', '../b9.tar'], { cwd: build })

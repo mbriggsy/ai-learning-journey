@@ -2699,6 +2699,11 @@ export const copy = {
   // round 3: "came out ahead" alone read as the figure, though a crown can be won on odds alone with the runner-up's
   // figure ahead on both sets of futures; and "ran close" was unsupported where the runner-up trails by a wide margin).
   // The RULE only, never a survival win or tie for the crown (`SURVIVAL_CLAIMS`, council `wf_6e72eca9-c20`).
+  /** With someone still working (D1, the quarter-point rule): why the pick leads, and what its counts are. */
+  recRunnerUpWhyWorking:
+    'B9 looks first at how often the money lasts. Among the strategies within 1 future in 400 of the highest count, this one looks likely to do the most for your goal.',
+  taxStratRule: 'B9 gives up at most 1 future in 400 from the highest count to do better on your goal.',
+  taxStratCountsScope: 'B9 counts these on a second set of futures, so they can differ a little from your plan’s own odds.',
   recRunnerUpWhy:
     'The strategies are ranked on a separate set of futures, the odds the money lasts first and this goal’s figure only after that, so a hair’s difference in those odds, or the figure as it reads there, can be what puts this one ahead of the runner-up.',
 
@@ -2753,6 +2758,8 @@ export const copy = {
   // whose BUILT overlay priced healthcare (`healthcarePriced`, recommendationView.ts). It names the
   // residual the hero cannot: "premiums" must never read as out-of-pocket costs, and plan cost-sharing
   // (deductibles, copays) is not in the objective. "could" hedges.
+  recDiscAllInScopeWorking:
+    'This counts income tax on your withdrawals and the health premiums a strategy can move. It leaves out the tax on your pay, premiums a job covers, copays and deductibles.',
   recDiscAllInScope:
     'This counts your income tax plus the health-insurance premiums a strategy can move; changes to your copays and deductibles aren’t counted and could move this.',
   // The ACA SLCSP/CSR caveat, by reference — shown only when the delta LEANS ON ACA. "could" hedges.
@@ -3999,6 +4006,7 @@ export const copy = {
   taxStratCalculating: 'Calculating',
   taxStratWinner: 'Winner',
   taxStratHeroAverage: '(average across futures)',
+  taxStratHeroMiddle: '(in the middle future)',
   taxStratLevers: 'What it changes',
   taxStratNoConversion: 'No Roth conversions',
   taxStratRowWinner: 'Recommended',
@@ -4014,6 +4022,7 @@ export const copy = {
   taxStratMetricPayLessTax: 'Lifetime tax and health premiums',
   taxStratMetricPayLessTaxUnpriced: 'Lifetime income tax',
   taxStratListCaption: 'The recommended strategy, the runner-up and your plan today, each with its average across futures.',
+  taxStratListCaptionMiddle: 'The recommended strategy, the runner-up and your plan today, each with its figure in the middle future.',
   taxStratWaiting: 'This view fills in once the Strategies tab has found a strategy.',
   /** The same tabs on a plan that holds a saved strategy with none worked out in this visit: the saved record keeps no
    *  figures (no remembered dollars, `SavedRecommendationV3`), so the tabs wait for the Strategies tab to work it out again,
@@ -4022,6 +4031,8 @@ export const copy = {
   taxStratToStrategies: 'Go to Strategies',
   taxStratSameAsPlan: 'The recommended strategy is your plan as it stands, so there is nothing to compare year by year.',
   taxStratSummaryTitle: 'Summary of the recommendation',
+  taxStratSummaryDescriptionMiddle:
+    'Two bars: the recommended strategy’s figure in the middle future beside your plan today’s, each with its value printed above it.',
   taxStratSummaryDescription:
     'Two bars: the recommended strategy’s average across futures beside your plan today’s, each with its value printed above it.',
   taxStratMarketLabel: 'Market',
@@ -7905,12 +7916,14 @@ export const slots = {
     years: number,
     firstYear: number,
     firstYearPassed: boolean,
+    /** The window opens in the plan's own first year; with someone still working it opens at the year work stops. */
+    fromPlanStart = true,
   ): string => {
     const window = `Converting ~$${amountFormatted} a year for ${years} year${years === 1 ? '' : 's'}`
     if (!firstYearPassed) return `${window}, starting in ${firstYear}.`
     return years === 1
-      ? `${window}. That year is ${firstYear}, the first year of this plan.`
-      : `${window}. Those years are counted from ${firstYear}, the first year of this plan.`
+      ? `${window}. That year is ${firstYear}${fromPlanStart ? ', the first year of this plan' : ''}.`
+      : `${window}. Those years are counted from ${firstYear}${fromPlanStart ? ', the first year of this plan' : ''}.`
   },
 
   /** Gap 6's LINE plan (KTD11): the line and the years the plan fills to it, never an amount (no amount exists until the
@@ -10636,11 +10649,25 @@ export const slots = {
    *  the runner-up leaves about $10,000 more on both sets, and "came out ahead" alone read as the figure, so a steady
    *  lead read as a quirk of one set. It states the RULE, never a survival win or tie for the crown (`SURVIVAL_CLAIMS`,
    *  council `wf_6e72eca9-c20`: a tolerance-0 crown's edge on the odds can be noise). "Can" carries the hedge sweep. */
+  taxStratRunnerUpAheadWorking: (): string => 'It reads better here, but the recommended strategy came out ahead on the futures B9 chose with.',
+  /** The pick's headline with someone still working, where its figure is no better than your plan today's but its money
+   *  lasts in more futures. `fig` null: the two figures print the same. */
+  taxStratHeroMoreFutures: (goal: 'pay-less-tax' | 'leave-more', fig: string | null): string =>
+    `Your money lasts in more futures${fig === null ? (goal === 'pay-less-tax' ? ', for about the same cost.' : ', with about the same left to your heirs.') : goal === 'pay-less-tax' ? `. It costs about $${fig} more.` : `. It leaves about $${fig} less to your heirs.`}`,
+  taxStratCounts: (pick: string, today: string, futures: string): string =>
+    `Your money lasts in ${pick} of ${futures} futures with this strategy, and in ${today} with your plan today.`,
+  /** The strategy with the best odds, where it is not the pick and its count is higher here. `worse`: its figure is worse
+   *  here too; otherwise it was worse on the futures the pick was chosen with, which is why it was passed over. */
+  taxStratHigherCount: (lasting: string, goal: 'pay-less-tax' | 'leave-more', worse: boolean): string =>
+    worse
+      ? `Another strategy lasts in ${lasting}, but it ${goal === 'pay-less-tax' ? 'costs more' : 'leaves less to your heirs'}.`
+      : `Another strategy lasts in ${lasting} here. It did worse on your goal on the futures B9 chose with.`,
   recRunnerUpAheadHere: (higher: boolean): string =>
     `Its average prints ${higher ? 'higher' : 'lower'} here, yet the recommended strategy ranks first: the ranking reads a separate set of futures and puts the odds the money lasts ahead of this figure, so a hair’s difference in those odds, or this figure as it reads there, can put it first.`,
   taxStratValue: (fig: string): string => `~$${fig}`,
-  taxStratRothRow: (amount: string, years: number): string =>
-    `Roth: ~$${amount} a year for ${years === 1 ? '1 year' : `${years} years`}`,
+  /** `from`: the first conversion year, said only where it is later than the plan's own first year. */
+  taxStratRothRow: (amount: string, years: number, from?: number): string =>
+    `Roth: ~$${amount} a year for ${years === 1 ? '1 year' : `${years} years`}${from === undefined ? '' : `, from ${from}`}`,
   /** Your plan today's own conversion: its amount alone, as the Winner card quotes it (`rothPlanReplaces`). Its window
    *  is never quoted: the household's own years ride unscreened, with no upper bound, so a length could name years
    *  nothing was priced over (`recommendationView.ts`'s provenance rule (2)). */

@@ -107,7 +107,7 @@ const DISCLOSURE_BUILDERS: Record<
   // says "tax" only) and off on leave-more (its objective is the bequest, not a cost).
   'all-in-scope': (p, _pricedState, healthcarePriced) =>
     p.goal === 'pay-less-tax' && healthcarePriced
-      ? { id: 'all-in-scope', text: copy.recDiscAllInScope, disposition: 'disclosure' }
+      ? { id: 'all-in-scope', text: p.oddsTrade !== undefined ? copy.recDiscAllInScopeWorking : copy.recDiscAllInScope, disposition: 'disclosure' }
       : null,
   // Priced-state households DROP it (home #5 — `composeRecStateTaxDisclosure` owns the decision and its
   // exhaustive roster gate): the note says an unpriced state's tax is "left out of this comparison", which
@@ -297,6 +297,34 @@ export interface RecommendedView {
    *  display inversion and a delta that formats to $0): the compose reassurance stands alone, never a fabricated
    *  two-bar delta of ~$0 and never a winner-ahead bar the ranking would contradict. */
   readonly bars: RecommendationBars | undefined
+  /** With someone still working: the counts of futures behind the pick and the rule it was chosen by (D1), in reading order.
+   *  Absent with everyone retired. Their figures are the middle future's ({@link shownFigures}), never an average. */
+  readonly workingNotes?: readonly string[]
+}
+
+/** Each shown plan's figure for the goal, in today's dollars: the middle future's with someone still working, which is what
+ *  the goal ranked on there (`payload.oddsTrade`), else the average across futures. Every printed figure, bar and
+ *  difference of a recommendation reads this, so none can set an average beside a middle. */
+export function shownFigures(payload: SolveRecommendation): { readonly winner: number; readonly baseline: number; readonly runnerUp: number | undefined } {
+  const t = payload.oddsTrade
+  return t !== undefined
+    ? { winner: t.pick.middleReal, baseline: t.today.middleReal, runnerUp: t.runnerUp?.middleReal }
+    : { winner: payload.winner.headlineStatisticB, baseline: payload.noActionBaseline.headlineStatisticB, runnerUp: payload.runnerUp?.headlineStatisticB }
+}
+
+const futuresCount = (n: number): string => n.toLocaleString('en-US')
+
+/** What the quarter-point rule gave up, in counts of futures: the X of 10 rounds every pair it can produce to one number. */
+function workingNotesFor(payload: SolveRecommendation): readonly string[] | undefined {
+  const t = payload.oddsTrade
+  if (t === undefined) return undefined
+  const worse = payload.goal === 'pay-less-tax' ? t.bestOdds.middleReal > t.pick.middleReal : t.bestOdds.middleReal < t.pick.middleReal
+  return [
+    slots.taxStratCounts(futuresCount(t.pick.lasting), futuresCount(t.today.lasting), futuresCount(t.futures)),
+    ...(t.bestOdds.id !== t.pick.id && t.bestOdds.lasting > t.pick.lasting ? [slots.taxStratHigherCount(futuresCount(t.bestOdds.lasting), payload.goal, worse)] : []),
+    copy.taxStratRule,
+    copy.taxStratCountsScope,
+  ]
 }
 
 /** The full recommend-second view — every SolveAnswer shape resolved to humane copy + structured flags. */
@@ -600,12 +628,13 @@ function winnerActionView(
     }
   } else if (ours !== null && !isRothLinePlan(ours)) {
     // NOT `rothPlanEcho` — the echo describes a schedule the household OWNS, where its passed arm
-    // ("started in 2026") is TRUE. This card describes a plan they have never adopted, and every grid
-    // conversion anchors at offset 0 = the plan's BUILD year, so that arm fires on EVERY vault more
-    // than a year old. `rothPlanRanked` makes no commencement claim on the passed side.
+    // ("started in 2026") is TRUE. This card describes a plan they have never adopted, and with everyone
+    // retired every grid conversion anchors at offset 0 = the plan's BUILD year, so that arm fires on EVERY
+    // vault more than a year old. `rothPlanRanked` makes no commencement claim on the passed side. With
+    // someone still working the window opens at the year work stops or at 65 instead.
     const start = rothPlanStartFor(planClock, ours.startYearOffset)
     const oursFormatted = formatActionableDollar(ours.annualAmountReal)
-    conversionLine = slots.rothPlanRanked(oursFormatted, ours.years, start.year, start.passed)
+    conversionLine = slots.rothPlanRanked(oursFormatted, ours.years, start.year, start.passed, ours.startYearOffset === 0)
     if (theirs !== null && isRothLinePlan(theirs)) {
       // The household's plan fills to a line: an amount always differs from it (`scheduleDiffers` is always true), and
       // the two LOOK different (a line against a figure), so the replacement is always said.
@@ -669,19 +698,14 @@ function recommendedView(payload: SolveRecommendation, opts: RecommendationViewO
   // winner-ahead bar, and a positive aria — calm-but-wrong wearing the delta's face. On inversion route
   // to the honest no-dollar register (winner and baseline display-indistinguishable; never a fabricated
   // dollar, never a fabricated cause).
-  const winnerDisplaysAhead =
-    goal === 'leave-more'
-      ? payload.winner.headlineStatisticB >= payload.noActionBaseline.headlineStatisticB
-      : payload.winner.headlineStatisticB <= payload.noActionBaseline.headlineStatisticB
+  const figures = shownFigures(payload)
+  const winnerDisplaysAhead = goal === 'leave-more' ? figures.winner >= figures.baseline : figures.winner <= figures.baseline
 
   // The DELTA-as-hero (active only) — the goal-dollar DELTA, oriented by goal (the WORD carries
   // direction, so the magnitude reads sign-free). Both arms share the CRN draw, so the delta cancels
   // common-mode regime error (the fiduciary's grounding) — defensible where an absolute level is not.
   // Computed BEFORE the no-dollar decision so the zero-collapse guard can read the ACTUAL hero figure.
-  const deltaReal =
-    goal === 'leave-more'
-      ? payload.winner.headlineStatisticB - payload.noActionBaseline.headlineStatisticB
-      : payload.noActionBaseline.headlineStatisticB - payload.winner.headlineStatisticB
+  const deltaReal = goal === 'leave-more' ? figures.winner - figures.baseline : figures.baseline - figures.winner
 
   // The ZERO-COLLAPSE sibling of the inversion (wall #1's second hole): a winner that DISPLAYS ahead
   // with a real survival edge can still carry a seed-B goal-dollar delta under formatDeltaDollar's
@@ -694,9 +718,14 @@ function recommendedView(payload: SolveRecommendation, opts: RecommendationViewO
   // formats to zero. All show the "already on one of the strongest paths we tested" reassurance — never
   // a fabricated positive dollar (a fabricated positive, a $0 hero, and a winner-ahead bar the ranking
   // would contradict are all calm-but-wrong).
-  const noDollar = isNoChange || !winnerDisplaysAhead || deltaCollapsesToZero
+  const dollarMisleads = !winnerDisplaysAhead || deltaCollapsesToZero
+  // With someone still working the pick can owe its place to the odds alone: no better on the goal's figure than your plan
+  // today, and lasting in more futures. "Already on one of the strongest paths" is then false, so it says what it is.
+  const trade = payload.oddsTrade
+  const moreFutures = !isNoChange && dollarMisleads && trade !== undefined && trade.pick.lasting > trade.today.lasting
+  const noDollar = isNoChange || (dollarMisleads && !moreFutures)
 
-  const deltaFigure = noDollar ? undefined : formatDeltaDollar(deltaReal)
+  const deltaFigure = noDollar || moreFutures ? undefined : formatDeltaDollar(deltaReal)
 
   // The run's BUILT healthcare pricing (D7). pay-less-tax ranks on lifetime ALL-IN cost (Briggsy's
   // 2026-10-05 ruling), so on a priced run the delta counts premiums and the hero must say so; on an
@@ -705,6 +734,8 @@ function recommendedView(payload: SolveRecommendation, opts: RecommendationViewO
 
   const heroLine = noDollar
     ? copy.recComposeAlready
+    : moreFutures
+    ? slots.taxStratHeroMoreFutures(goal, deltaCollapsesToZero ? null : formatDeltaDollar(deltaReal))
     : goal === 'leave-more'
       ? slots.recDeltaLeaveMore(deltaFigure!)
       : healthcarePriced
@@ -729,6 +760,7 @@ function recommendedView(payload: SolveRecommendation, opts: RecommendationViewO
     ungradedNote: payload.grade === undefined ? copy.recGradeNoteUngraded : undefined,
   }
 
+  const workingNotes = workingNotesFor(payload)
   return {
     kind: 'recommended',
     mode: noDollar ? 'no-change' : 'active',
@@ -739,14 +771,15 @@ function recommendedView(payload: SolveRecommendation, opts: RecommendationViewO
     grade,
     survivalContext: opts?.spineConfidence,
     baselineNameplate: copy.recommendBaselineNameplate,
-    runnerUp: payload.runnerUp !== undefined ? { why: copy.recRunnerUpWhy } : undefined,
+    runnerUp: payload.runnerUp !== undefined ? { why: trade !== undefined ? copy.recRunnerUpWhyWorking : copy.recRunnerUpWhy } : undefined,
     skew: skewQuote(payload),
     withheldConversion: withheldConversionView(payload),
     disclosures: disclosuresFor(payload, opts?.pricedState, healthcarePriced, opts?.inheritedHeld === true),
     // The Summary tab's two bars: ACTIVE mode only. No-change, the seed-B display inversion and a $0 collapse show no
     // bars (the inversion would paint the winner AHEAD against the ranking; a $0 collapse would draw a fabricated
     // compare). Both goals since RC8: the bars print their values and the hero's own goal words sit beside them.
-    bars: noDollar ? undefined : { winner: payload.winner.headlineStatisticB, baseline: payload.noActionBaseline.headlineStatisticB },
+    bars: noDollar ? undefined : { winner: figures.winner, baseline: figures.baseline },
+    ...(workingNotes !== undefined ? { workingNotes } : {}),
   }
 }
 
@@ -838,7 +871,11 @@ function noConversionHingeBranch(c: NoConversionComparator, runnerUpId: string |
  *  line when it fired with the shown pair clear of every band; otherwise the named driver. The sampling-noise
  *  sentinel renders the sampling-framed hinge; a probe name we don't recognize fails CLOSED to the generic
  *  hinge, never a fabricated cause. */
-function hingeNote(grade: NonNullable<SolveRecommendation['grade']>, payload: SolveRecommendation): string {
+function hingeNote(grade: NonNullable<SolveRecommendation['grade']>, payload: SolveRecommendation): string | undefined {
+  // With someone still working the pick and the runner-up sit close on the odds by the rule itself, so "which one edges
+  // ahead can come down to chance" would explain nothing: only a cause that can be named is said. The rule's own lines
+  // (`workingNotes`) say how close, in counts.
+  const working = payload.oddsTrade !== undefined
   // The conversion demotion with the shown pair clear of the noise (every B-family member of the winner-over-runner-up
   // margins beyond its band): the close call is on whether to convert at all — against the runner-up when the runner-up
   // itself converts nothing, otherwise (solver 18) against the best-ranked plan that converts nothing
@@ -847,14 +884,15 @@ function hingeNote(grade: NonNullable<SolveRecommendation['grade']>, payload: So
   // 099). The line names the plan the demotion read and the cause (the projections can flatter converting: the shape
   // residual the demotion guards), never an odds tie, a direction or a figure (council wf_be96737b-9a7). Where no plan
   // can be named (`noConversionHingeBranch`'s fallback) the generic line stands in, a looser read of the shown pair.
-  if (grade.demotionFired && grade.memberMargins.every((m) => m.beyondBand)) {
+  if (grade.demotionFired && (working || grade.memberMargins.every((m) => m.beyondBand))) {
     const c = payload.noConversionComparator
     const winnerIsPlanToday = payload.noChange || isBaselinePlan(payload.winner.id, payload.noActionBaseline)
     const branch = c !== undefined ? noConversionHingeBranch(c, payload.runnerUp?.id, winnerIsPlanToday) : undefined
     return branch !== undefined
       ? NO_CONVERSION_HINGE[branch](copy[WINNER_STRATEGY_KEY[c!.policy]], copy[winnerStrategyKeyFor(payload)])
-      : copy.recGradeNoteHingeGeneric
+      : working ? undefined : copy.recGradeNoteHingeGeneric
   }
+  if (working && payload.namedDriver !== 'aca-enhanced-subsidies') return undefined
   switch (payload.namedDriver) {
     case 'aca-enhanced-subsidies':
       return copy.recGradeNoteHingeAca
@@ -880,6 +918,7 @@ function hingeNote(grade: NonNullable<SolveRecommendation['grade']>, payload: So
  */
 function deltaQualifierFor(payload: SolveRecommendation, deltaFigure: string | undefined): string | undefined {
   if (deltaFigure === undefined) return undefined // no hero shown (the no-dollar register) — nothing to qualify
+  if (payload.oddsTrade !== undefined) return undefined // the hero is already the middle future's own difference
   const s = payload.deltaSkew
   if (s === undefined || s.skewDirection !== 'upside') return undefined
   const medianFmt = formatDeltaDollar(s.medianReal) // sign-agnostic magnitude, the delta's own ruler
@@ -904,6 +943,7 @@ function deltaQualifierFor(payload: SolveRecommendation, deltaFigure: string | u
 function skewQuote(payload: SolveRecommendation): { readonly medianQuote: string } | undefined {
   const s = payload.skewDisclosure
   if (payload.goal !== 'leave-more' || s === undefined || s.skewDirection !== 'upside') return undefined
+  if (payload.oddsTrade !== undefined) return undefined // no average is shown for it to qualify
   // The quote is a portfolio-scale ABSOLUTE (the typical bequest), so it speaks the humane $X.XM prose
   // dialect (formatAbsoluteDollar), not full grouped digits. The "adds nothing" gate is SOURCE-BOUND to
   // the figure the quote would SHOW: if the median rounds to the same displayed magnitude as the mean at

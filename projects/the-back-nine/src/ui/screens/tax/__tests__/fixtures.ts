@@ -6,6 +6,7 @@
 import { NEVER_DEPLETED, type Distribution, type RecommendationGoal, type SavedRecommendationV3, type TaxAwareDistribution } from '@shared/model'
 import { headlineStatisticFromDistribution } from '@engine/solver/objectiveHeadline'
 import type { SolveArm, SolveRecommendation } from '@engine/solver/solve'
+import type { OddsTrade } from '@engine/solver/oddsTrade'
 import type { GradeResult } from '@engine/validation/gradeCalibration'
 import type { SolverRunFingerprint } from '@engine/validation/solverRunFingerprint'
 import type { MemoryModelSnapshot, ModelAnswer, ScenarioDraft, SolveAnswer } from '@store/memoryModel'
@@ -85,6 +86,18 @@ export function leaveMoreRec(o: Partial<SolveRecommendation> = {}): SolveRecomme
     solverCodeVersion: 1,
     ...o,
   }
+}
+
+/** {@link payLessRec} with someone still working: the pick converts from 2032, and the middle futures ($411k, $423k, $512k)
+ *  are far from the arms' own averages above, so a screen that read an average would print another number. */
+export function workingRec(trade: { readonly pick?: Partial<OddsTrade['pick']>; readonly today?: Partial<OddsTrade['today']>; readonly bestOdds?: Partial<OddsTrade['bestOdds']>; readonly runnerUp?: Partial<OddsTrade['pick']> } = {}, o: Partial<SolveRecommendation> = {}): SolveRecommendation {
+  const rec = payLessRec()
+  const winner: SolveArm = { ...rec.winner, conversion: { annualAmountReal: 80_000, startYearOffset: 6, years: 5 } }
+  const plan = (a: SolveArm, lasting: number, middleReal: number) => ({ id: a.id, policy: a.policy, conversion: a.conversion, lasting, middleReal })
+  const pick = { ...plan(winner, 13_609, 411_000), ...trade.pick }
+  const runnerUp = { ...plan(rec.runnerUp!, 13_631, 423_000), ...trade.runnerUp }
+  const oddsTrade: OddsTrade = { futures: 16_000, pick, runnerUp, today: { ...plan(rec.noActionBaseline, 13_503, 512_000), ...trade.today }, bestOdds: { ...runnerUp, ...trade.bestOdds } }
+  return { ...rec, winner, oddsTrade, ...o }
 }
 
 /** A pay-less-tax recommendation (lower is better): the winner pays 40k, the runner-up 50k, the baseline 55k. */

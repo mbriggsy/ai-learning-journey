@@ -49,6 +49,7 @@ import { copy, slots, type CopyKey } from '../../copy'
 import { formatActionableDollar, formatBracketPercent, formatDeltaDollar, formatEnteredDollar } from '../../money'
 import {
   recommendationView,
+  shownFigures,
   WINNER_STRATEGY_KEY,
   type GradeSignalState,
   type RecommendationDisclosure,
@@ -243,7 +244,7 @@ export function heroWords(view: RecommendedView, healthcarePriced: boolean): { r
       : healthcarePriced
         ? slots.taxStratHeroPayLessTax(figure)
         : slots.taxStratHeroPayLessTaxUnpriced(figure)
-  return { hero, average: copy.taxStratHeroAverage }
+  return { hero, average: view.workingNotes !== undefined ? copy.taxStratHeroMiddle : copy.taxStratHeroAverage }
 }
 
 /** The ranked list's value heading: what the figure counts, per goal and the run's health pricing. */
@@ -259,15 +260,16 @@ export const armFigure = (statistic: number): string => slots.taxStratValue(form
 /** An arm's levers in words: its withdrawal order's shipped label, then its conversion. Your plan today's own conversion
  *  is its amount alone, exactly as entered (`taxStratRothRowOwn`): its window is never quoted, since the household's own
  *  years ride unscreened and could name years nothing was priced over. A compared strategy's grid amount is rounded down
- *  (`formatActionableDollar`'s rail law) with its years (every grid schedule starts at offset 0). */
-export function armLevers(arm: SolveArm, isBaseline: boolean): readonly string[] {
+ *  (`formatActionableDollar`'s rail law) with its years, and its first year where that is later than the plan's own: with
+ *  someone still working a window opens at the year work stops or at 65, and the two could print alike. */
+export function armLevers(arm: SolveArm, isBaseline: boolean, startCalendarYear: number): readonly string[] {
   const order = copy[WINNER_STRATEGY_KEY[arm.policy]]
   const c = arm.conversion
   if (c === null) return [order, copy.taxStratNoConversion]
   // A line plan (gap 6's KTD11; only ever your plan today's own): its line, never an amount and never its years in a row.
   if (isRothLinePlan(c)) return [order, slots.taxStratRothRowLine(conversionLineName(c.line))]
   if (isBaseline) return [order, slots.taxStratRothRowOwn(formatEnteredDollar(c.annualAmountReal))]
-  return [order, slots.taxStratRothRow(formatActionableDollar(c.annualAmountReal), c.years)]
+  return [order, slots.taxStratRothRow(formatActionableDollar(c.annualAmountReal), c.years, c.startYearOffset > 0 ? startCalendarYear + c.startYearOffset : undefined)]
 }
 
 /** The three rows (winner, runner-up, baseline; a runner-up that IS the baseline is one row), their shades by the
@@ -285,8 +287,10 @@ export function armLevers(arm: SolveArm, isBaseline: boolean): readonly string[]
  *  the stable sort puts the twin just before the baseline, so a twin is never counted as "another strategy ranked above
  *  your plan today", and a twin runner-up is the one "Your plan today, the runner-up" row. The test is the solve's own
  *  (`@engine/solver/planToday` `isBaselinePlan`, the one home the no-conversion comparator's `isPlanToday` reads too). */
-export function rankedList(payload: SolveRecommendation, healthcarePriced: boolean): StrategiesList {
+export function rankedList(payload: SolveRecommendation, healthcarePriced: boolean, startCalendarYear: number): StrategiesList {
   const baseline = payload.noActionBaseline
+  const working = payload.oddsTrade !== undefined
+  const figures = shownFigures(payload)
   // A near-tie: a coin-flip grade whose named driver is the sampling-noise sentinel AND whose shown pair is inside the
   // noise on some B-family member (`memberMargins` is the winner over the runner-up; a member not beyond its band). Keyed
   // on the pair the rows show (insight 099): a coin-flip from the conversion demotion alone, every member of the pair
@@ -294,7 +298,9 @@ export function rankedList(payload: SolveRecommendation, healthcarePriced: boole
   // a plan that converts nothing, not a pair "too close to call apart"; the grade's hinge line says that one, naming the
   // plan it read and the cause, never a tie or a direction (`hingeNote`, council wf_be96737b-9a7). On the survival
   // grade axis (a plan that is not over-funded) the call is on the odds, not on the dollar figures beside it, so it says so.
+  // With someone still working the two sit inside the quarter point by the rule itself, so no tie tag: the counts say it.
   const nearTie =
+    !working &&
     payload.grade?.grade === 'coin-flip' &&
     payload.namedDriver === 'sampling-noise-near-tie' &&
     payload.grade.memberMargins.some((m) => !m.beyondBand)
@@ -310,8 +316,9 @@ export function rankedList(payload: SolveRecommendation, healthcarePriced: boole
   ]
   // The shades follow the DISPLAYED figure (two arms that print the same figure share one shade), best for the goal first.
   const higherIsBetter = payload.goal === 'leave-more'
-  const shown = arms.map((a) => ({ ...a, value: armFigure(a.arm.headlineStatisticB) }))
-  const distinct = [...new Map(shown.map((a) => [a.value, a.arm.headlineStatisticB])).entries()].sort((x, y) => (higherIsBetter ? y[1] - x[1] : x[1] - y[1]))
+  const figureOf = (role: StrategyRow['role']): number => (role === 'winner' ? figures.winner : role === 'baseline' ? figures.baseline : figures.runnerUp!)
+  const shown = arms.map((a) => ({ ...a, figure: figureOf(a.role), value: armFigure(figureOf(a.role)) }))
+  const distinct = [...new Map(shown.map((a) => [a.value, a.figure])).entries()].sort((x, y) => (higherIsBetter ? y[1] - x[1] : x[1] - y[1]))
   const shadeOf = (value: string): 0 | 1 | 2 => {
     const i = distinct.findIndex(([v]) => v === value)
     if (i <= 0) return 0
@@ -319,15 +326,15 @@ export function rankedList(payload: SolveRecommendation, healthcarePriced: boole
   }
   const winnerValue = shown[0]!.value
   const beatsWinner = (a: (typeof shown)[number]): boolean =>
-    a.value !== winnerValue && (higherIsBetter ? a.arm.headlineStatisticB > payload.winner.headlineStatisticB : a.arm.headlineStatisticB < payload.winner.headlineStatisticB)
+    a.value !== winnerValue && (higherIsBetter ? a.figure > figures.winner : a.figure < figures.winner)
   const rows: StrategyRow[] = shown.map((a) => ({
     role: a.role,
     name: a.name,
-    levers: armLevers(a.arm, a.arm.id === baseline.id),
+    levers: armLevers(a.arm, a.arm.id === baseline.id, startCalendarYear),
     value: a.value,
     shade: shadeOf(a.value),
     ...(nearTie && (a.role === 'winner' || a.role === 'runner-up' || (runnerUpIsBaseline && a.role === 'baseline')) ? { nearTie: nearTieWords } : {}),
-    ...(a.role === 'runner-up' && beatsWinner(a) ? { note: slots.recRunnerUpAheadHere(higherIsBetter) } : {}),
+    ...(a.role === 'runner-up' && beatsWinner(a) ? { note: working ? slots.taxStratRunnerUpAheadWorking() : slots.recRunnerUpAheadHere(higherIsBetter) } : {}),
   }))
   // The rest, counted: `rankedIds` is best-first and the runner-up is always second, so an unshown candidate ranked
   // before your plan today sits between the runner-up and it. Where any does, the line says both counts. The baseline's
@@ -338,7 +345,7 @@ export function rankedList(payload: SolveRecommendation, healthcarePriced: boole
   const above = baselineAt < 0 ? 0 : unshown.filter((i) => i < baselineAt).length
   const others = unshown.length === 0 ? undefined : above > 0 ? slots.taxStratOthersAbove(above, unshown.length - above) : slots.taxStratOthers(unshown.length)
   return {
-    caption: copy.taxStratListCaption,
+    caption: working ? copy.taxStratListCaptionMiddle : copy.taxStratListCaption,
     strategyHeading: copy.taxStratListStrategy,
     valueHeading: metricWords(payload.goal, healthcarePriced),
     rows,
@@ -436,10 +443,10 @@ function winnerFor(input: StrategiesInput, view: RecommendedView, payload: Solve
     leversLabel: copy.taxStratLevers,
     // The winner's levers name what the crowned plan SETS; in the no-change register the hero already says the honest
     // thing, and naming a strategy beside it would be a different, weaker claim (`winnerActionView`'s rule).
-    chips: action !== undefined ? armLevers(payload.winner, payload.winner.id === payload.noActionBaseline.id) : [],
+    chips: action !== undefined ? armLevers(payload.winner, payload.winner.id === payload.noActionBaseline.id, input.snapshot.draft.startCalendarYear) : [],
     ...(sentence !== undefined && sentence !== '' ? { sentence } : {}),
     ...(g.word !== undefined ? { grade: { word: g.word, signal: g.signalState } } : {}),
-    notes: [g.hingeNote, g.ungradedNote].filter((s): s is string => s !== undefined),
+    notes: [...(view.workingNotes ?? []), g.hingeNote, g.ungradedNote].filter((s): s is string => s !== undefined),
     ...(view.withheldConversion !== undefined
       ? { withheld: { heading: copy.recommendWithheldConversionsHeading, reasons: view.withheldConversion.reasons, coupling: view.withheldConversion.coupling } }
       : {}),
@@ -448,7 +455,7 @@ function winnerFor(input: StrategiesInput, view: RecommendedView, payload: Solve
     ...(status !== undefined ? { status } : {}),
     ...(save.kind === 'refused' ? { refused: REFUSAL_WORDS[save.reason] } : {}),
     ...(tryIt !== undefined ? { tryIt } : {}),
-    ...(view.mode === 'active' ? { list: rankedList(payload, healthcarePriced) } : {}),
+    ...(view.mode === 'active' ? { list: rankedList(payload, healthcarePriced, input.snapshot.draft.startCalendarYear) } : {}),
   }
 }
 

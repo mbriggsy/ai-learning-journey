@@ -55,10 +55,10 @@ describe('Strategies: the ranked list (three rows, the rest counted, never drawn
     expect(list.others).toBe(slots.taxStratOthersAbove(1, 1))
     // None of the unshown above your plan today: the plain count.
     const allBelow = leaveMoreRec({ rankedIds: [p.winner.id, p.runnerUp!.id, p.noActionBaseline.id, 'pruned-a', 'pruned-b'] })
-    expect(rankedList(allBelow, false).others).toBe(slots.taxStratOthers(2))
+    expect(rankedList(allBelow, false, 2026).others).toBe(slots.taxStratOthers(2))
     // Two above, none below.
     const allAbove = leaveMoreRec({ rankedIds: [p.winner.id, p.runnerUp!.id, 'pruned-a', 'pruned-b', p.noActionBaseline.id] })
-    expect(rankedList(allAbove, false).others).toBe(slots.taxStratOthersAbove(2, 0))
+    expect(rankedList(allAbove, false, 2026).others).toBe(slots.taxStratOthersAbove(2, 0))
   })
 
   it('carries no pruned candidate’s id, levers or score anywhere in the view (a planted pruned row fails), and no rank number', () => {
@@ -76,15 +76,15 @@ describe('Strategies: the ranked list (three rows, the rest counted, never drawn
 
   it('shades follow the displayed value, best for the goal darkest; tied printed figures share a shade', () => {
     const p = leaveMoreRec()
-    expect(rankedList(p, false).rows.map((r) => r.shade)).toEqual([0, 1, 2])
+    expect(rankedList(p, false, 2026).rows.map((r) => r.shade)).toEqual([0, 1, 2])
     // A runner-up that prints the winner's figure shares its shade (and, printing the same, carries no "prints higher" note).
     const tied = leaveMoreRec({ runnerUp: armFor('leave-more', 'bracket-fill|grid|0', 'bracket-fill', { terminalTaxableReal: [399_000, 599_000], terminalPretaxReal: [100_000, 100_000], terminalRothReal: [0, 0], terminalHsaReal: [0, 0] }) })
-    const rows = rankedList(tied, false).rows
+    const rows = rankedList(tied, false, 2026).rows
     expect(rows[0]!.value).toBe(rows[1]!.value)
     expect(rows.map((r) => r.shade)).toEqual([0, 0, 2])
     expect(rows[1]!.note).toBeUndefined()
     // Pay less tax: the LOWEST figure is the best, darkest.
-    expect(rankedList(payLessRec(), true).rows.map((r) => r.shade)).toEqual([0, 1, 2])
+    expect(rankedList(payLessRec(), true, 2026).rows.map((r) => r.shade)).toEqual([0, 1, 2])
   })
 
   it('a near-tie (a close-call grade on the sampling-noise driver) is said in words on both top rows; a confident lean says nothing', () => {
@@ -116,21 +116,21 @@ describe('Strategies: the ranked list (three rows, the rest counted, never drawn
   it('a runner-up whose figure beats the recommended one’s in the goal’s direction says why it still ranks second', () => {
     // Leave more: the runner-up prints a HIGHER bequest than the recommended strategy, and is shaded darkest.
     const higher = leaveMoreRec({ runnerUp: armFor('leave-more', 'bracket-fill|grid|0', 'bracket-fill', bequestOf([700_000, 900_000])) })
-    const rows = rankedList(higher, false).rows
+    const rows = rankedList(higher, false, 2026).rows
     expect(rows[1]!.shade, 'the runner-up prints the best figure').toBe(0)
     expect(rows.map((r) => r.note)).toEqual([undefined, slots.recRunnerUpAheadHere(true), undefined])
     // Pay less tax: the runner-up prints a LOWER cost.
     const lower = payLessRec({ runnerUp: armFor('pay-less-tax', 'taxable-first|grid|0', 'taxable-first', { lifetimeTaxPaidReal: [30_000, 30_000] }) })
-    expect(rankedList(lower, true).rows.map((r) => r.note)).toEqual([undefined, slots.recRunnerUpAheadHere(false), undefined])
+    expect(rankedList(lower, true, 2026).rows.map((r) => r.note)).toEqual([undefined, slots.recRunnerUpAheadHere(false), undefined])
     // The usual order: no note on any row.
-    expect(rankedList(leaveMoreRec(), false).rows.every((r) => r.note === undefined)).toBe(true)
-    expect(rankedList(payLessRec(), true).rows.every((r) => r.note === undefined)).toBe(true)
+    expect(rankedList(leaveMoreRec(), false, 2026).rows.every((r) => r.note === undefined)).toBe(true)
+    expect(rankedList(payLessRec(), true, 2026).rows.every((r) => r.note === undefined)).toBe(true)
   })
 
   it('your plan today’s Roth conversion is quoted by its amount alone, never its unscreened window', () => {
     // 40 years typed on a shorter horizon: a quoted length would name years nothing was priced over.
     const own = leaveMoreRec({ noActionBaseline: armFor('leave-more', 'proportional|user|0', 'proportional', bequestOf([300_000, 400_000]), { annualAmountReal: 12_345, startYearOffset: 3, years: 40 }) })
-    const rows = rankedList(own, false).rows
+    const rows = rankedList(own, false, 2026).rows
     expect(rows[2]!.levers).toEqual([copy.leverPolicyProportional, slots.taxStratRothRowOwn(formatEnteredDollar(12_345))])
     expect(rows[2]!.levers.join(' ')).not.toMatch(/\d+ years?\b|\b20\d\d\b/)
     // The compared strategies' rows keep their own words.
@@ -141,14 +141,14 @@ describe('Strategies: the ranked list (three rows, the rest counted, never drawn
     const own = leaveMoreRec({
       noActionBaseline: armFor('leave-more', 'baseline:proportional:line=bracket-22', 'proportional', bequestOf([300_000, 400_000]), { line: 'bracket-22', startYearOffset: 0, years: 6 }),
     })
-    const rows = rankedList(own, false).rows
+    const rows = rankedList(own, false, 2026).rows
     expect(rows[2]!.levers).toEqual([copy.leverPolicyProportional, slots.taxStratRothRowLine(copy.conversionLineBracket22)])
     expect(rows[2]!.levers.join(' ')).not.toMatch(/\$|\d+ years?\b|\b20\d\d\b/)
   })
 
   it('a runner-up that IS the baseline is one row, named as both', () => {
     const p = leaveMoreRec()
-    const list = rankedList(leaveMoreRec({ runnerUp: p.noActionBaseline }), false)
+    const list = rankedList(leaveMoreRec({ runnerUp: p.noActionBaseline }), false, 2026)
     expect(list.rows.map((r) => r.name)).toEqual([copy.taxStratRowWinner, copy.taxStratRowBaselineRunnerUp])
   })
 
@@ -169,24 +169,24 @@ describe('Strategies: the ranked list (three rows, the rest counted, never drawn
     const ids = realIds()
     const twinAbove = leaveMoreRec({ ...ids, rankedIds: [ids.winner.id, ids.runnerUp.id, 'grid:proportional:0', ids.noActionBaseline.id, 'grid:proportional:21900'] })
     // Only the one real strategy below is counted (the twin, ranked between, is your plan today).
-    expect(rankedList(twinAbove, false).others).toBe(slots.taxStratOthers(1))
+    expect(rankedList(twinAbove, false, 2026).others).toBe(slots.taxStratOthers(1))
     // A real strategy above still counts as above; the twin beside it does not.
     const realAbove = leaveMoreRec({ ...ids, rankedIds: [ids.winner.id, ids.runnerUp.id, 'grid:bracket-fill:21900', 'grid:proportional:0', ids.noActionBaseline.id] })
-    expect(rankedList(realAbove, false).others).toBe(slots.taxStratOthersAbove(1, 0))
+    expect(rankedList(realAbove, false, 2026).others).toBe(slots.taxStratOthersAbove(1, 0))
     // A converting baseline has no twin: the grid's conversion-0 point for its order is a different plan.
     const converting = leaveMoreRec({
       ...ids,
       noActionBaseline: { ...ids.noActionBaseline, id: 'baseline:proportional:12345', conversion: { annualAmountReal: 12_345, startYearOffset: 0, years: 5 } },
       rankedIds: [ids.winner.id, ids.runnerUp.id, 'grid:proportional:0', 'baseline:proportional:12345'],
     })
-    expect(rankedList(converting, false).others).toBe(slots.taxStratOthersAbove(1, 0))
+    expect(rankedList(converting, false, 2026).others).toBe(slots.taxStratOthersAbove(1, 0))
   })
 
   it('a runner-up that is the baseline’s twin is the one "Your plan today, the runner-up" row, never your plan printed twice', () => {
     const ids = realIds()
     const twin = { ...ids.noActionBaseline, id: 'grid:proportional:0' }
     const p = leaveMoreRec({ ...ids, runnerUp: twin, rankedIds: [ids.winner.id, twin.id, ids.noActionBaseline.id, 'grid:bracket-fill:0'] })
-    const list = rankedList(p, false)
+    const list = rankedList(p, false, 2026)
     expect(list.rows.map((r) => r.name)).toEqual([copy.taxStratRowWinner, copy.taxStratRowBaselineRunnerUp])
     expect(list.others).toBe(slots.taxStratOthers(1))
   })

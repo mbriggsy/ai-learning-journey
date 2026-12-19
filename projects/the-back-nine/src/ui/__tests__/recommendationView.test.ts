@@ -646,7 +646,7 @@ describe('recommendationView — the Summary bars (RC8: the hero’s statistic, 
     expect(v.runnerUp).toEqual({ why: copy.recRunnerUpWhy })
     // The list (the old chart's honesty gate, `runnerUpVizFor`, drew nothing contradicting the ranking): the runner-up's
     // row prints its higher figure, shaded best, and names why it still ranks second, inside the same hedge.
-    const rows = rankedList(p, false).rows
+    const rows = rankedList(p, false, 2026).rows
     const runner = rows.find((r) => r.role === 'runner-up')!
     expect(runner.value).toBe(slots.taxStratValue(formatDeltaDollar(higherRunnerUp.headlineStatisticB)))
     expect(runner.shade).toBe(0)

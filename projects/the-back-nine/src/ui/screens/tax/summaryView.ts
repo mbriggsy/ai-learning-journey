@@ -113,7 +113,7 @@ export function summaryView(snapshot: MemoryModelSnapshot, ruleClause: string | 
     ...(view.skew !== undefined ? { skew: view.skew.medianQuote } : {}),
     ...(view.grade.deltaQualifier !== undefined ? { qualifier: view.grade.deltaQualifier } : {}),
     ...(view.grade.shapeNote !== undefined ? { shapeNote: view.grade.shapeNote } : {}),
-    description: copy.taxStratSummaryDescription,
+    description: view.workingNotes !== undefined ? copy.taxStratSummaryDescriptionMiddle : copy.taxStratSummaryDescription,
     footnotes: [...view.disclosures.map((d) => d.text), ...(!speaksState && stateClause !== null ? [stateClause] : []), ...(ruleClause !== null ? [ruleClause] : [])],
   }
 }

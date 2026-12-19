@@ -1,0 +1,91 @@
+/**
+ * The recommendation's words with someone still working (the working couple's plan, commit 7). Every figure is the middle
+ * future's off `oddsTrade`, never the arms' averages, and every sentence is typed out. The app prints these figures to two
+ * digits, so $411,000 reads ~$410,000.
+ */
+import { describe, expect, it } from 'vitest'
+import type { SolveRecommendation } from '@engine/solver/solve'
+import { copy } from '../../../copy'
+import { recommendationView, type RecommendedView } from '../../../recommendationView'
+import { planClockAnchor } from '../../../bandAnnotations'
+import { heroWords, rankedList } from '../strategiesView'
+import { committed, demotedGrade, grade, leaveMoreRec, payLessRec, workingRec } from './fixtures'
+
+const viewOf = (p: SolveRecommendation): RecommendedView => {
+  const v = recommendationView(committed(p), { healthcarePriced: true, planClock: planClockAnchor(2026, 2026) })
+  if (v.kind !== 'recommended') throw new Error('[test] no recommendation')
+  return v
+}
+
+describe('the pick’s headline, on the figures the page prints', () => {
+  it('the middle future saves: the dollars, named as the middle future’s', () => {
+    const v = viewOf(workingRec())
+    expect(heroWords(v, true)).toEqual({ hero: '~$100,000 less in tax and health premiums', average: '(in the middle future)' })
+    expect([v.mode, v.bars]).toEqual(['active', { winner: 411_000, baseline: 512_000 }])
+    expect([v.grade.deltaQualifier, v.skew], 'nothing qualifies an average no one shows').toEqual([undefined, undefined])
+  })
+
+  it('it does not save, and the money lasts in more futures: says both, and never “already on one of the strongest paths”', () => {
+    const dearer = viewOf(workingRec({ pick: { middleReal: 523_000 } }))
+    expect([dearer.mode, heroWords(dearer, true)]).toEqual(['active', { hero: 'Your money lasts in more futures. It costs about $11,000 more.' }])
+    expect(heroWords(viewOf(workingRec({ pick: { middleReal: 512_000 } })), true).hero).toBe('Your money lasts in more futures, for about the same cost.')
+    const heirs = { ...leaveMoreRec(), oddsTrade: workingRec({ pick: { middleReal: 500_000 } }).oddsTrade! }
+    expect(heroWords(viewOf(heirs), true).hero).toBe('Your money lasts in more futures. It leaves about $12,000 less to your heirs.')
+  })
+
+  it('neither: your plan today is already there', () => {
+    const v = viewOf(workingRec({ pick: { middleReal: 523_000, lasting: 13_503 } }))
+    expect([v.mode, v.grade.heroLine]).toEqual(['no-change', copy.recComposeAlready])
+  })
+})
+
+describe('the rule, in counts', () => {
+  it('both counts, what the best odds would have cost, the rule and whose futures these are', () => {
+    expect(viewOf(workingRec()).workingNotes).toEqual([
+      'Your money lasts in 13,609 of 16,000 futures with this strategy, and in 13,503 with your plan today.',
+      'Another strategy lasts in 13,631, but it costs more.',
+      'B9 gives up at most 1 future in 400 from the highest count to do better on your goal.',
+      'B9 counts these on a second set of futures, so they can differ a little from your plan’s own odds.',
+    ])
+  })
+
+  it('another strategy is named only where its count is higher here, and says so where it reads better on both', () => {
+    expect(viewOf(workingRec({ bestOdds: { lasting: 13_600 } })).workingNotes).toHaveLength(3)
+    expect(viewOf(workingRec({ bestOdds: { middleReal: 400_000 } })).workingNotes![1]).toBe('Another strategy lasts in 13,631 here. It did worse on your goal on the futures B9 chose with.')
+  })
+
+  it('a close call names a cause it knows, and never chance: the rule itself picks inside that gap', () => {
+    const close = (o: Partial<SolveRecommendation>) => viewOf(workingRec({}, { grade: grade('coin-flip'), ...o })).grade.hingeNote
+    expect(close({ namedDriver: 'sampling-noise-near-tie' })).toBeUndefined()
+    expect(close({ namedDriver: 'aca-enhanced-subsidies' })).toBe(copy.recGradeNoteHingeAca)
+    expect(close({ grade: demotedGrade(), noConversionComparator: undefined })).toBeUndefined()
+  })
+})
+
+describe('the ranked list and the levers', () => {
+  it('prints the middle futures, the year a later window opens, and no tie tag', () => {
+    const list = rankedList(workingRec({}, { grade: grade('coin-flip') }), true, 2026)
+    expect(list.rows.map((r) => [r.role, r.value])).toEqual([['winner', '~$410,000'], ['runner-up', '~$420,000'], ['baseline', '~$510,000']])
+    expect(list.rows[0]!.levers[1]).toBe('Roth: ~$80,000 a year for 5 years, from 2032')
+    expect(list.rows.map((r) => r.nearTie)).toEqual([undefined, undefined, undefined])
+    expect(list.caption).toBe('The recommended strategy, the runner-up and your plan today, each with its figure in the middle future.')
+  })
+
+  it('a runner-up that reads better here says why it is second', () => {
+    expect(rankedList(workingRec({ runnerUp: { middleReal: 395_000 } }), true, 2026).rows[1]!.note).toBe('It reads better here, but the recommended strategy came out ahead on the futures B9 chose with.')
+  })
+
+  it('a window that opens later than the plan is never called the plan’s first year', () => {
+    expect(viewOf(workingRec()).winnerAction!.conversionLine).toBe('Converting ~$80,000 a year for 5 years, starting in 2032.')
+    const passed = recommendationView(committed(workingRec()), { healthcarePriced: true, planClock: planClockAnchor(2026, 2033) })
+    expect(passed.kind === 'recommended' && passed.winnerAction!.conversionLine).toBe('Converting ~$80,000 a year for 5 years. Those years are counted from 2032.')
+  })
+
+  it('the scope leaves out the tax on pay; a retired couple keeps every word it had', () => {
+    const scope = (p: SolveRecommendation) => viewOf(p).disclosures.find((d) => d.id === 'all-in-scope')!.text
+    expect(scope(workingRec())).toBe('This counts income tax on your withdrawals and the health premiums a strategy can move. It leaves out the tax on your pay, premiums a job covers, copays and deductibles.')
+    const retired = viewOf(payLessRec())
+    expect([scope(payLessRec()), retired.runnerUp!.why, retired.workingNotes]).toEqual([copy.recDiscAllInScope, copy.recRunnerUpWhy, undefined])
+    expect(viewOf(workingRec()).runnerUp!.why).toBe(copy.recRunnerUpWhyWorking)
+  })
+})

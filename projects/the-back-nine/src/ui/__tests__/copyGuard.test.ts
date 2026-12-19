@@ -967,7 +967,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     rothPlanReplaces: slots.rothPlanReplaces('43,617'),
     // The CROWNED schedule (not the echo — different speech act). Sampled on its PASSED arm, which is
     // the one every aged vault renders and the one that used to claim the plan had "started".
-    rothPlanRanked: slots.rothPlanRanked('43,000', 9, 2026, true),
+    rothPlanRanked: [slots.rothPlanRanked('43,000', 9, 2026, true), slots.rothPlanRanked('43,000', 9, 2032, true, false)].join(' '),
     // Gap 6's line plan (U3): every arm of each line sentence (years from the rows; none in hand; no year with the line),
     // joined so each key's one sample reads the whole sentence family.
     linePlanHeldWindow: [slots.linePlanHeldWindow(copy.conversionLineMedicare1, [2028, 2029, 2030], [{ years: [2026, 2027], reason: { kind: 'before-first-bill', billYear: 2030, incomeYear: 2028 } }]), slots.linePlanHeldWindow(copy.conversionLineMarketplaceLimit, [2026, 2027, 2028, 2029, 2030, 2031], [{ years: [2032], reason: { kind: 'turning-65', who: 'one-of-two' } }, { years: [2033], reason: { kind: 'on-medicare', living: 'both' } }])].join(' '),
@@ -2571,7 +2571,11 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     taxStratRanOut: [slots.taxStratRanOut(2051, null, false, true), slots.taxStratRanOut(null, 2049, true, false), slots.taxStratRanOut(2050, 2050, false, true), slots.taxStratRanOut(2046, 2041, false, true)].join(' '),
     taxStratDetailsRanOut: slots.taxStratDetailsRanOut(2051, false),
     taxStratValue: slots.taxStratValue('4,240,000'),
-    taxStratRothRow: slots.taxStratRothRow('21,000', 5),
+    taxStratRothRow: [slots.taxStratRothRow('21,000', 5), slots.taxStratRothRow('21,000', 5, 2032)].join(' '),
+    taxStratRunnerUpAheadWorking: slots.taxStratRunnerUpAheadWorking(),
+    taxStratHeroMoreFutures: [slots.taxStratHeroMoreFutures('pay-less-tax', '11,000'), slots.taxStratHeroMoreFutures('pay-less-tax', null), slots.taxStratHeroMoreFutures('leave-more', '12,000'), slots.taxStratHeroMoreFutures('leave-more', null)].join(' '),
+    taxStratCounts: slots.taxStratCounts('13,609', '13,503', '16,000'),
+    taxStratHigherCount: [slots.taxStratHigherCount('13,631', 'pay-less-tax', true), slots.taxStratHigherCount('13,631', 'leave-more', true), slots.taxStratHigherCount('13,631', 'leave-more', false)].join(' '),
     taxStratInMarket: slots.taxStratInMarket('Income tax', true),
     calibrationBracketEnd: slots.calibrationBracketEnd(22),
     calibrationMedicareEnd: slots.calibrationMedicareEnd(1),

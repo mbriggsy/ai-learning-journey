@@ -11,7 +11,7 @@
 
 **SESSION 2026-12-18 (b9-136: step 5 done; step 6’s run-outs and survivor reading in, `e3e571c33`):**
 
-- **Check at start:** CI on `e3e571c33`: `gh run list --commit e3e571c334728057d8a624375f63508ace294c9a`. Step 5’s last commit was green on every job.
+- **Check at start:** CI on `e3e571c33`, still running at this close: `gh run view 50426530252` (quick) and `50426530231` (suite and browsers). Step 5’s last commit was green on every job.
 - **The health unit, as a prescription.** The figures are already on the answer: `outcome.atDate.health` (the readout and two lifetime lists), on the full budget only. No engine work. The map is in the record folder `b9-136-step6\step6-map.md`, units U4 and sections 4 and 5.
   - `src/ui/shell/Shell.tsx`, where Health Care is handed `{ kind: 'date', draft }`: pass `atDate` too.
   - `src/ui/screens/retirement/healthCareView.ts`: where `atDate.health` is there and the plan holds no spending style, draw the many-futures page a retired couple gets, keeping `workingView`’s stop line. Everywhere else (no date, an essentials-only date, a style, not yet final) `workingView` stays.
@@ -20,7 +20,7 @@
   - `copy.healthWorkingStopgap` says health isn’t built for a plan with someone still working. Reword it by the case it still shows in.
   - Match the retired page: yearly middles, the share past the marketplace limit, lifetime middles. No new percentiles.
   - Tests that pin today’s page: `healthCareView.test.ts`, *working route*; `e2e/rc-screens.spec.ts`, the Health Care arms’ `route` branch. Measure the page at 1440×731.
-- **The sit-down copy:** `C:\Users\brigg\b9-sitdown-e3e571c33`, installed. Start it there with `pnpm exec vite --port 5190 --strictPort`, then open http://localhost:5190/. Delete the older `b9-sitdown-8430fb37d` once nothing serves it. Remake it if app code lands.
+- **The sit-down copy:** `C:\Users\brigg\b9-sitdown-e3e571c33`, installed. Start it there with `pnpm exec vite --port 5190 --strictPort`, then open http://localhost:5190/. Nothing serves it between sessions, so start it when he is ready. Remake it if app code lands.
 - **Prediction lines since `755e40bb2`, for Monday’s identity run:** `0477df95e` none; `26860d1db` two new keys (`incomeBeforeStepMonthlyReal`, `incomeAfterStepMonthlyReal`), no value moves; `bab4ef73f` the styled keys’ rule-facts arms only (`yearAbovePlanFutures`, `yearsAbovePlanMedian`): `provisional.rule`, `final.rule` and `deep.ruleSummary` on the date route, `spine.ruleSummary` on the spine route; `7964400f8` the same arms (`futuresAtOrBelowBelowPlan`). `e3e571c33` new arms only, on every date key and every plant built on one: `atDate` and `survivorByOffset` under `provisional` and `final`, with their `$keys`, no value moves. Every other commit through `e3e571c33` predicts none; `datetwostops` is a new key.
 
 **LANDMINES for the next step:**

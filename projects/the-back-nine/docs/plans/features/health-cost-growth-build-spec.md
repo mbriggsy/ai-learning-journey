@@ -23,11 +23,14 @@ Done: item 4 (the Social Security statement), `2f192d2b7`.
 - Lean, the cautious side: a quote typed late in 2026, or updated in a later year, grows from the plan's build year.
 
 ## 2. Out-of-pocket, drug plan and supplement (register: *Out-of-pocket medical costs and Medicare's drug-plan...*)
-- Drug plan: the Trustees' base premium by year, with its 2030 jump. Supplement: no official forecast exists; the closest official measure is
-  Medicare's cost sharing per person (+1.7% to 2035, +2.3% to 2050, +1.4% after). Say it is a stand-in.
-- Out-of-pocket: +1.6% before 65, the cost-sharing path from 65. Only the growth above today's level is added to spending.
-- Trap: a plan with out-of-pocket money must keep its survivor spending line (map, D3).
-- Size: about 2 hours.
+- **Built 2026-12-19, not yet committed: `TODO.md` has the steps left.** One sourced table, `personalMedicalTrend`.
+- Drug plan and supplement: one factor a year on each person's figure (`medicareExtrasGrowth`), weighed as the typical $243.99 is made up ($38.99 of
+  drug plan). The drug plan follows the Trustees' base premium by year, its 2030 jump included; the supplement follows Medicare's cost sharing per
+  person, a stand-in, and the app says it is an estimate. The typical figure reads 16% higher by 2030, 24% by 2035 and 71% by 2050.
+- The typical figure is a 2026 price, so a plan built later starts from it grown and repriced to its own year (`typicalExtrasMonthlyFor`).
+- Out-of-pocket: +1.6% before 65, the cost-sharing path from 65, each person on their own age. Only the growth above the entered figure is added to
+  spending (`medicalGrowthReal`), on the path the loans ride; the survivor's spending line is read without it.
+- The lean left, rosy and small: a working year's one flat cost holds the entered figure ungrown.
 
 ## 3. Brackets and the standard deduction (register: *Tax brackets and the standard deduction keep...*)
 - Measured: at a quarter point a year the odds fall 0.6 points at most, on 23 of 37 retired seeds.

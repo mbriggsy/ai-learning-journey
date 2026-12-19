@@ -8,7 +8,7 @@ import { defineConfig } from '@playwright/test'
  * time (`shots.config.ts` ignores all four, so each harness claims each spec once —
  * scripts/__tests__/playwright-harness-partition.test.ts).
  *
- * The server is `scripts/serve-dist-with-headers.ts` (`vercel.json`'s exact headers on :4180, the same
+ * The server is `scripts/serve-dist-with-headers.ts` (`vercel.json`'s exact headers on :4226, the same
  * minus CSP on :4181); each spec drives the CONTROL origin (see its header). It serves the EXISTING
  * `dist/` — run `pnpm build` first. `reuseExistingServer: false`: a server already on those ports may
  * be serving an older `dist/`, and a timing of the wrong build is worse than a loud port collision.

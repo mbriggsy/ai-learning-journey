@@ -1,0 +1,184 @@
+/**
+ * The kept setup (`setupDraft.ts`, 2026-12-19) against the real store layer on fake-indexeddb. What he typed must come back,
+ * blanks as blanks; the first Save must leave no plain copy; and nothing may write over entries it can't read or didn't write.
+ */
+import 'fake-indexeddb/auto'
+import { IDBFactory } from 'fake-indexeddb'
+import { beforeEach, describe, expect, it } from 'vitest'
+import { CURRENT_SCHEMA_VERSION, SETUP_DRAFT_KEY, VAULT_STORE_NAME } from '@shared/model'
+import { missingRequiredFacts } from '@intake/intakeMap'
+import { loadVault, openVaultDb, readSetupRecord, writeVault, type VaultDb } from '../db'
+import { createMemoryModel, type ScenarioDraft } from '../memoryModel'
+import type { EngineClient } from '../engineClient'
+import { asOfYear, createSetupKeeper, decodeSetupRecord, type SetupKeeper } from '../setupDraft'
+
+let db: VaultDb
+beforeEach(async () => {
+  globalThis.indexedDB = new IDBFactory()
+  db = await openVaultDb()
+})
+
+const blank = createMemoryModel({
+  client: { engine: {}, reset: () => {}, runningInWorker: true } as unknown as EngineClient,
+  builders: { buildSpineParams: () => null, buildDateInput: () => null },
+  startCalendarYear: 2026,
+}).getSnapshot().draft
+
+/** A made-up household, half typed: the second person is blank, and the first slot of a per-person list is a hole. */
+const half: ScenarioDraft = {
+  ...blank,
+  people: [{ name: 'Pat', birthYear: 1970, currentAge: 56, workStatus: 'working' }, { workStatus: 'working' }],
+  health: { workingYearInvestmentByPerson: [undefined, 500] },
+}
+
+const settled = (k: SetupKeeper) =>
+  new Promise<void>((resolve) => {
+    const done = () => k.getStatus() !== 'writing' && (off(), resolve())
+    const off = k.subscribe(done)
+    done()
+  })
+const tab = () => createSetupKeeper(async () => db)
+const bytes = (n: number) => new Uint8Array([n])
+const VAULT = {
+  model: { iv: bytes(1), ciphertext: bytes(2) },
+  passphraseWrap: { salt: bytes(3), iv: bytes(4), wrappedDataKey: bytes(5) },
+  recoveryWrap: { salt: bytes(6), iv: bytes(7), wrappedDataKey: bytes(8) },
+}
+
+describe('what he typed comes back', () => {
+  it('a half-typed plan reopens as it was, at its step, with every blank still missing', async () => {
+    const a = tab()
+    a.keep({ draft: half, step: 'income', completed: false })
+    await settled(a)
+    expect(a.getStatus()).toBe('kept')
+    const read = await tab().probe()
+    if (read.kind !== 'kept') throw new Error(`expected the kept setup, got ${read.kind}`)
+    expect(read.kept).toEqual({ draft: half, step: 'income', completed: false })
+    // The hole must still read as a missing fact: JSON would have made it null, which counts as answered.
+    expect(read.kept.draft.health.workingYearInvestmentByPerson![0]).toBeUndefined()
+    expect(missingRequiredFacts(read.kept.draft)).toEqual(missingRequiredFacts(half))
+    expect((await loadVault(db)).kind, 'a kept setup never reads as a vault').toBe('no-vault')
+  })
+
+  it('entries made while a write is on its way are all kept: the newest wins', async () => {
+    const a = tab()
+    for (const step of ['family', 'income', 'savings']) a.keep({ draft: half, step, completed: false })
+    await settled(a)
+    const read = await tab().probe()
+    expect(read.kind === 'kept' && read.kept.step).toBe('savings')
+  })
+
+  it('a refused write says so, and the next entry tries again', async () => {
+    let up = false
+    const a = createSetupKeeper(async () => {
+      if (!up) throw new Error('storage refused')
+      return db
+    })
+    a.keep({ draft: half, step: 'family', completed: false })
+    await settled(a)
+    expect(a.getStatus()).toBe('failed')
+    up = true
+    a.keep({ draft: half, step: 'income', completed: false })
+    await settled(a)
+    expect(a.getStatus()).toBe('kept')
+  })
+
+  it('picked up after New Year: the plan starts that year and the ages follow the birth years', () => {
+    const next = asOfYear(half, 2027)
+    expect([next.startCalendarYear, next.people[0].currentAge, next.people[1].currentAge]).toEqual([2027, 57, undefined])
+    expect(asOfYear(half, 2026)).toBe(half)
+  })
+
+  it('after New Year every year he typed is still the year he typed: the Roth plan, the look-back income, a retired couple’s lines', () => {
+    const line = { category: 'housing', label: '', annualAmountReal: 1_000, tier: 'essentials' } as const
+    const retired: ScenarioDraft = {
+      ...blank,
+      people: [{ workStatus: 'retired' }, { workStatus: 'retired' }],
+      health: { irmaaMagiSeed: [120_000, 110_000] }, // typed in 2026, for 2024 and 2025
+      rothConversion: { annualAmountReal: 20_000, startYearOffset: 2, years: 5 }, // 2028 to 2032
+      budget: [
+        { ...line, startYear: 5, endYear: 8 }, // 2031 to 2034
+        { ...line, startYear: 0 }, // for life
+        { ...line, startYear: 0, everyYears: 4 }, // 2026, 2030, 2034…
+        { ...line, startYear: 0, endYear: 0 }, // 2026 alone
+      ],
+    }
+    const next = asOfYear(retired, 2027)
+    expect(next.rothConversion).toEqual({ annualAmountReal: 20_000, startYearOffset: 1, years: 5 })
+    expect(next.health.irmaaMagiSeed, '2025 is now two years back; 2026 is asked').toEqual([110_000, undefined])
+    expect(next.budget!.map((l) => [l.startYear, l.endYear])).toEqual([
+      [4, 7],
+      [0, undefined],
+      [3, undefined],
+      [0, 0], // passed, kept in the first year and never dropped
+    ])
+    // A plan already under way keeps the years it has left, and one whose years have all passed goes.
+    const under = (years: number) => asOfYear({ ...retired, rothConversion: { annualAmountReal: 20_000, startYearOffset: 0, years } }, 2027).rothConversion
+    expect(under(3)).toEqual({ annualAmountReal: 20_000, startYearOffset: 0, years: 2 })
+    expect(under(1)).toBeUndefined()
+    // A working couple's lines count from the stop, so they stay.
+    expect(asOfYear({ ...retired, people: half.people }, 2027).budget).toEqual(retired.budget)
+  })
+})
+
+describe('the first Save locks it', () => {
+  it('writing the vault deletes the plain copy, and a late entry can’t put one back', async () => {
+    const a = tab()
+    a.keep({ draft: half, step: 'goals', completed: true })
+    await settled(a)
+    expect(await readSetupRecord(db), '[non-vacuity] a plain copy was there').toBeDefined()
+    expect((await writeVault(db, VAULT)).ok).toBe(true)
+    expect(await readSetupRecord(db)).toBeUndefined()
+    a.keep({ draft: half, step: 'goals', completed: true })
+    await settled(a)
+    expect(a.getStatus()).toBe('elsewhere')
+    expect(await readSetupRecord(db)).toBeUndefined()
+    expect((await loadVault(db)).kind).toBe('vault')
+  })
+})
+
+describe('nothing writes over entries it didn’t write or can’t read', () => {
+  it('two tabs: the second to write stops and says so, and the first one’s entries stand', async () => {
+    const a = tab()
+    a.keep({ draft: half, step: 'family', completed: false })
+    await settled(a)
+    const b = tab()
+    await b.probe()
+    a.keep({ draft: half, step: 'income', completed: false })
+    await settled(a)
+    b.keep({ draft: blank, step: 'family', completed: false })
+    await settled(b)
+    expect(b.getStatus()).toBe('elsewhere')
+    const read = await tab().probe()
+    expect(read.kind === 'kept' && read.kept).toEqual({ draft: half, step: 'income', completed: false })
+  })
+
+  it('a setup from a newer build, or a damaged one, is named and left alone until he starts over', async () => {
+    for (const raw of [
+      { schemaVersion: CURRENT_SCHEMA_VERSION + 1, token: 't', step: 'income', completed: false, draft: half },
+      { schemaVersion: CURRENT_SCHEMA_VERSION, token: 't', step: 'income', completed: false, draft: { ...half, people: 'x' } },
+    ]) {
+      await db.put(VAULT_STORE_NAME, raw, SETUP_DRAFT_KEY)
+      const a = tab()
+      expect(await a.probe()).toEqual({ kind: 'unreadable' })
+      a.keep({ draft: blank, step: 'family', completed: false })
+      await settled(a)
+      expect(a.getStatus()).toBe('elsewhere')
+      expect(await readSetupRecord(db)).toEqual(raw)
+      const b = tab()
+      await b.startOver()
+      b.keep({ draft: half, step: 'family', completed: false })
+      await settled(b)
+      expect(b.getStatus()).toBe('kept')
+      await b.startOver()
+    }
+  })
+
+  it('a setup kept at an older label climbs the saved plan’s own steps', () => {
+    const read = decodeSetupRecord({ schemaVersion: 14, token: 't', step: 'income', completed: false, draft: half })
+    expect(read).toEqual({ kind: 'kept', kept: { draft: half, step: 'income', completed: false } })
+    // The same step refuses a field its label could not have written, so this is the plan's ladder and not a relabel.
+    const refused = decodeSetupRecord({ schemaVersion: 14, token: 't', step: 'income', completed: false, draft: { ...half, spendingStyle: { kind: 'guardrails' } } })
+    expect(refused.kind).toBe('unreadable')
+  })
+})

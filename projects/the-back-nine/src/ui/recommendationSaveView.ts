@@ -134,7 +134,7 @@ export function deriveRecommendationSave(input: RecommendationSaveInput): Recomm
   const { persist, solve, ready, readOnly, status, inFlight, refusal } = input
 
   // (1) A READ-ONLY session makes NO claim at all — the same override, for the same reason, as
-  // `deriveResultSave` (resultSave.ts:101-108): `session.save()` REFUSES in this tab, so a CTA is a
+  // `deriveResultSave` (resultSave.ts:102-109): `session.save()` REFUSES in this tab, so a CTA is a
   // dead end and a badge would claim a save this tab never made. Its comment names App's standing
   // View-only banner as "the whole disclosure", so this file authors NO second read-only sentence —
   // two disclosures of one fact read as two facts. This outranks even a standing refusal: the
@@ -160,7 +160,7 @@ export function deriveRecommendationSave(input: RecommendationSaveInput): Recomm
   if (solve.kind !== 'committed' || solve.payload.kind !== 'recommended') return { kind: 'none' }
 
   // (4) An answer the save gate cannot encode cannot carry a record to disk either — the record
-  // rides the SCENARIO. Mirrors `deriveResultSave`'s own `!ready.ready ⇒ none` (resultSave.ts:112).
+  // rides the SCENARIO. Mirrors `deriveResultSave`'s own `!ready.ready ⇒ none` (resultSave.ts:113).
   if (!ready.ready) return { kind: 'none' }
 
   // (5) The write this gesture started is in flight. Ranked ABOVE the saved arm on purpose: during
@@ -296,7 +296,7 @@ export function savedRecordCardView(
   text: SavedRecordCopy,
 ): SavedRecordCardView {
   // THE AGE CLAUSE SUPPRESSES RATHER THAN FABRICATES, on the same rule and the same arithmetic as
-  // the aged-balances caveat next door (`agedBalancesYearFor`, resultSave.ts:169-179): a record
+  // the aged-balances caveat next door (`agedBalancesYearFor`, resultSave.ts:170-180): a record
   // minted in the CURRENT calendar year has no age to report, and "saved in 2026" read in 2026 is
   // noise dressed as provenance. `record.mintedAt` — never the scenario's `savedAt`, which re-mints
   // on every re-save and would reset the memory's age each time the household edited a budget line.

@@ -386,6 +386,8 @@ Every unit's tests live in the module's sibling `__tests__/` folder. Build 2's c
 
 #### U24. His real plan's home
 
+> **Its first step is built, 2026-12-19** (Briggsy's sit-down, note 7, pulled forward from the finish plan's step 9): `http://localhost:9009/`, the folder `the-back-nine` under his user folder, `scripts/promote-home.ts` and one sign-in entry. Where it differs from the text below: the address is `localhost`, the server sends every other Host there, and the home holds the built files rather than the whole tree. The second step (the "saved by a newer version" door, the dev tab's title) stays with step 9.
+
 - **Goal.** His real plan lives on a finished build at its own fixed address on his laptop, where no dev link exists and nothing in the working tree can touch it, before his first real save.
 - **Requirements.** None of R1 to R32; it carries Briggsy's ruling on where his real plan lives (Key Decisions).
 - **Dependencies.** Its first step: none, and it does not wait on build 2's close. Its second step (the door, the docs and the first promotion for real use): build 2 closed.

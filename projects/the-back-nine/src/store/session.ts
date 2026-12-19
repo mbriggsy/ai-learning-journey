@@ -85,6 +85,7 @@ import {
   writeVault,
   type VaultDb,
   type VaultWrite,
+  readSetupToken,
 } from './db'
 import { restoreVault, type RestoreResult } from './backup'
 
@@ -98,6 +99,8 @@ export type FirstSaveResult =
         | 'not-locked'
         | 'vault-exists'
         | 'open-in-another-tab'
+        /** Another tab changed the kept setup since this one read it: saving would clear its entries. */
+        | 'setup-moved'
         | 'cancelled'
         | 'quota'
         /** The recovery credential equalled the daily passphrase — minting would let a
@@ -157,6 +160,8 @@ export interface VaultSession {
     scenario: AnyScenario,
     passphrase: FloorCheckedPassphrase,
     recoveryPassphrase: FloorCheckedPassphrase,
+    /** The kept setup's token as this tab last saw it. Given, the Save refuses where another tab has moved it on. */
+    keptToken?: () => string | undefined,
   ): Promise<FirstSaveResult>
   unlock(passphrase: string): Promise<UnlockResult>
   recoveryUnlock(recoveryPassphrase: string): Promise<RecoveryUnlockResult>
@@ -320,7 +325,7 @@ export function createSession(db: VaultDb): VaultSession {
     isWriteInFlight: () => writesInFlight > 0,
     whenNoWriteInFlight: () => writeTail.then(() => undefined),
 
-    async firstSave(scenario, passphrase, recoveryPassphrase) {
+    async firstSave(scenario, passphrase, recoveryPassphrase, keptToken) {
       if (status !== 'locked' || locking) return { ok: false, reason: 'not-locked' }
       // The recovery credential must DIFFER from the daily passphrase: the export carries
       // only the recoveryWrap, so if the two were equal a guessed daily passphrase would
@@ -351,11 +356,12 @@ export function createSession(db: VaultDb): VaultSession {
         // A lock that landed during the derive cancels BEFORE anything reaches disk.
         if (epoch !== gen) return { ok: false, reason: 'cancelled' }
 
-        let written: VaultWrite | 'vault-exists'
+        let written: VaultWrite | 'vault-exists' | 'setup-moved'
         try {
           written = await enqueueWrite(async () => {
             const check = await loadVault(db)
             if (check.kind !== 'no-vault') return 'vault-exists' as const
+            if (keptToken !== undefined && (await readSetupToken(db)) !== keptToken()) return 'setup-moved' as const
             return writeVault(db, {
               model: { iv: modelBox.iv, ciphertext: modelBox.ciphertext },
               passphraseWrap: {
@@ -373,7 +379,7 @@ export function createSession(db: VaultDb): VaultSession {
         } catch (e) {
           return asWriteFailed(e)
         }
-        if (written === 'vault-exists') return { ok: false, reason: 'vault-exists' }
+        if (written === 'vault-exists' || written === 'setup-moved') return { ok: false, reason: written }
         if (!written.ok) return mapWriteFailure(written)
 
         // The vault EXISTS on disk now. Both credentials are USER-CHOSEN (nothing
@@ -441,8 +447,8 @@ export function createSession(db: VaultDb): VaultSession {
         }
         // `decoded.droppedAtoms` IS DELIBERATELY IGNORED HERE — the ruling, not an oversight. The
         // asymmetry is with the WRITE side, and it is REPORT-vs-IGNORE, not refuse-vs-ignore:
-        // `scenarioFromDraft` returns `ready: true` ALONGSIDE a non-empty list (scenarioFromDraft.ts:122;
-        // draftFromScenario.test.ts:726 pins that a dropped atom never refuses the whole save), and it is
+        // `scenarioFromDraft` returns `ready: true` ALONGSIDE a non-empty list (scenarioFromDraft.ts:125;
+        // draftFromScenario.test.ts:735 pins that a dropped atom never refuses the whole save), and it is
         // S5's save GESTURE that rules on the report. Nothing on the write path refuses by itself.
         // This is the READ side, and the drop's whole charter is this codepath: a household's plan
         // must never become unopenable at unlock because its recommendation MEMORY went bad. The

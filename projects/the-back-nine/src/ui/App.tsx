@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { ColdStart } from '@intake/coldStart'
 import { entryCopy } from './entryCopy'
+import type { KeptSetup, SetupProbe } from '@store/setupDraft'
 import { UpdateToast } from './UpdateToast'
 import { UnlockScreen } from './UnlockScreen'
 import { ViewOnlyBanner } from './ViewOnlyBanner'
@@ -96,12 +97,15 @@ const RestoreFlow = lazy(() => loadRestoreFlow().then((m) => ({ default: m.Resto
 type Entry =
   | { readonly kind: 'probing' }
   | { readonly kind: 'planting' }
-  | { readonly kind: 'cold' }
+  | { readonly kind: 'cold'; readonly kept?: 'kept' | 'unreadable' }
   | { readonly kind: 'restore-cold' }
   | { readonly kind: 'unlock' }
   | { readonly kind: 'recover' }
   | { readonly kind: 'damaged' }
-  | { readonly kind: 'began'; readonly hydrate: boolean; readonly notice: UnlockCopyKey | null }
+  | { readonly kind: 'began'; readonly hydrate: boolean; readonly notice: UnlockCopyKey | null; readonly resume?: KeptSetup }
+
+/** The cold start, by what the browser holds of an unsaved setup. */
+const coldFor = (probe: SetupProbe): Entry => (probe.kind === 'none' ? { kind: 'cold' } : { kind: 'cold', kept: probe.kind })
 
 /** `seed`/`vaultSeed` are the DEV-only `?seed`/`?vault` values (always null in prod — the gate lives
  *  in main.tsx). `seed` skips the probe and seeds a result; `vaultSeed` plants a vault then unlocks. */
@@ -141,7 +145,14 @@ export function App({ seed, vaultSeed }: { seed?: string | null; vaultSeed?: str
         const { probeVault } = await import('./vaultSession')
         const v = await probeVault()
         if (cancelled) return
-        setEntry(v.kind === 'vault' ? { kind: 'unlock' } : v.kind === 'damaged' ? { kind: 'damaged' } : { kind: 'cold' })
+        if (v.kind !== 'no-vault') {
+          setEntry({ kind: v.kind === 'vault' ? 'unlock' : 'damaged' })
+          return
+        }
+        // No plan is saved here: a setup kept before its first Save leads the cold start (2026-12-19).
+        // A read that fails names them too: they may well be there.
+        const probe = await import('./setupKeeper').then((m) => m.setupKeeper.probe()).catch((): SetupProbe => ({ kind: 'unreadable' }))
+        if (!cancelled) setEntry(coldFor(probe))
       } catch {
         if (!cancelled) setEntry({ kind: 'cold' })
       }
@@ -185,6 +196,34 @@ export function App({ seed, vaultSeed }: { seed?: string | null; vaultSeed?: str
     }
   }, [vaultSeed])
 
+  // "Pick up where you left off" reads the kept setup again at the press: another tab may have moved it on, saved it or
+  // cleared it since this screen was drawn.
+  const resumeSetup = (): void => {
+    void (async () => {
+      try {
+        const { probeVault } = await import('./vaultSession')
+        if ((await probeVault()).kind !== 'no-vault') {
+          window.location.reload()
+          return
+        }
+        const probe = await (await import('./setupKeeper')).setupKeeper.probe()
+        setEntry(probe.kind === 'kept' ? { kind: 'began', hydrate: false, notice: null, resume: probe.kept } : coldFor(probe))
+      } catch {
+        setEntry({ kind: 'cold', kept: 'unreadable' })
+      }
+    })()
+  }
+  /** Whether the kept entries were deleted. */
+  const startOver = async (): Promise<boolean> => {
+    try {
+      await (await import('./setupKeeper')).setupKeeper.startOver()
+      setEntry({ kind: 'cold' })
+      return true
+    } catch {
+      return false
+    }
+  }
+
   // The visually-hidden app-title <h1> gives every IN-APP view a single top-level heading so the
   // unlock/result <h2> headings nest under it (ColdStart owns its own visible <h1>; the probe/plant
   // holds are pre-content). One stable app-title h1 across these SPA states (council 2026-06-29).
@@ -206,6 +245,9 @@ export function App({ seed, vaultSeed }: { seed?: string | null; vaultSeed?: str
         <ColdStart
           onBegin={() => setEntry({ kind: 'began', hydrate: false, notice: null })}
           onRestore={() => setEntry({ kind: 'restore-cold' })}
+          kept={entry.kept ?? 'none'}
+          onResume={resumeSetup}
+          onStartOver={startOver}
         />
       )}
       {entry.kind === 'restore-cold' && (
@@ -253,8 +295,9 @@ export function App({ seed, vaultSeed }: { seed?: string | null; vaultSeed?: str
             seed={seed}
             hydrateFromVault={entry.hydrate}
             readOnly={entry.notice !== null}
-            // Act 6 · RC14: "Start a new plan" dismissed before it began returns to the cold start (nothing was kept).
+            // Act 6 · RC14: "Start a new plan" dismissed before it began returns to the cold start (nothing was typed).
             onCancelNewPlan={() => setEntry({ kind: 'cold' })}
+            {...(entry.resume !== undefined ? { resume: entry.resume } : {})}
           />
         </Suspense>
       )}

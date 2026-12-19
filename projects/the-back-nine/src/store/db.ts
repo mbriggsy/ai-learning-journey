@@ -29,7 +29,9 @@ import {
   BACKUP_NOTE_FIELDS,
   BACKUP_NOTE_KEY,
   MODEL_RECORD_FIELDS,
+  SETUP_DRAFT_KEY,
   VAULT_DB_NAME,
+  VAULT_KEYS,
   VAULT_STORE_NAME,
   WRAP_RECORD_FIELDS,
   type BackupNoteRecord,
@@ -59,8 +61,10 @@ export type VaultWrite =
   | { readonly ok: false; readonly reason: 'no-vault' }
   | { readonly ok: false; readonly reason: 'write-failed'; readonly detail: string }
 
-export async function openVaultDb(): Promise<VaultDb> {
+/** `onClosed`: the browser closed the connection itself, so the next use must open another. */
+export async function openVaultDb(onClosed?: () => void): Promise<VaultDb> {
   return openDB(VAULT_DB_NAME, 1, {
+    terminated: () => onClosed?.(),
     upgrade(db) {
       db.createObjectStore(VAULT_STORE_NAME)
     },
@@ -188,7 +192,15 @@ type WritableVaultStore = IDBPObjectStore<
 async function inWriteTransaction(
   db: VaultDb,
   mutate: (store: WritableVaultStore) => Promise<VaultWrite | null>,
-): Promise<VaultWrite> {
+): Promise<VaultWrite>
+async function inWriteTransaction<R>(
+  db: VaultDb,
+  mutate: (store: WritableVaultStore) => Promise<VaultWrite | R | null>,
+): Promise<VaultWrite | R>
+async function inWriteTransaction<R>(
+  db: VaultDb,
+  mutate: (store: WritableVaultStore) => Promise<VaultWrite | R | null>,
+): Promise<VaultWrite | R> {
   const tx = db.transaction(VAULT_STORE_NAME, 'readwrite')
   try {
     const refusal = await mutate(tx.objectStore(VAULT_STORE_NAME))
@@ -279,6 +291,42 @@ export async function markBackupMade(db: VaultDb): Promise<VaultWrite> {
     void store.put(next, BACKUP_NOTE_KEY).catch(() => undefined)
     return null
   })
+}
+
+/** The kept setup's raw record, or undefined. `setupDraft.ts` judges it. */
+export async function readSetupRecord(db: VaultDb): Promise<unknown> {
+  return db.get(VAULT_STORE_NAME, SETUP_DRAFT_KEY)
+}
+
+const tokenOf = (record: unknown): unknown => (record as { token?: unknown } | undefined)?.token
+
+/** The kept setup's token, or undefined where none is kept. */
+export async function readSetupToken(db: VaultDb): Promise<unknown> {
+  return tokenOf(await readSetupRecord(db))
+}
+
+export type SetupWriteRefusal = { readonly ok: false; readonly reason: 'vault-exists' | 'moved' }
+
+/** Write the kept setup. Both refusals are judged inside the write's own transaction: `vault-exists` (a Save landed first,
+ *  and a late write must never put plain figures back beside the locked plan) and `moved` (the record is not the one this
+ *  tab last read or wrote, so another tab changed or cleared it). Callers serialize through `serializeVaultWrite`. */
+export async function writeSetupRecord(
+  db: VaultDb,
+  record: { readonly token: string },
+  lastToken: string | undefined,
+): Promise<VaultWrite | SetupWriteRefusal> {
+  return inWriteTransaction<SetupWriteRefusal>(db, async (store) => {
+    const [existing, ...vault] = await Promise.all([store.get(SETUP_DRAFT_KEY), ...VAULT_KEYS.map((k) => store.get(k))])
+    if (vault.some((r) => r !== undefined)) return { ok: false, reason: 'vault-exists' }
+    if (tokenOf(existing) !== lastToken) return { ok: false, reason: 'moved' }
+    void store.put(record, SETUP_DRAFT_KEY).catch(() => undefined)
+    return null
+  })
+}
+
+/** Delete the kept setup ("Start over"). */
+export async function clearSetupRecord(db: VaultDb): Promise<void> {
+  await db.delete(VAULT_STORE_NAME, SETUP_DRAFT_KEY)
 }
 
 /** Wipe the vault (the dev seed planter + tests/e2e — the restore-over-damaged pre-clear was

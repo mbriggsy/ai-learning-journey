@@ -399,7 +399,7 @@ describe('recommendationSaveView.ts — the structural bans (source-bind, insigh
     expect(code).toMatch(/persist\.scenario\.savedRecommendation/)
     expect(code).toMatch(/status\?\.current === true/)
     // No session read anywhere on a render path. The gesture owns the ONE session read, and it
-    // takes it on the TAP: `getVaultSession()` memoizes `openVaultDb()` (vaultSession.ts:23-30), so
+    // takes it on the TAP: `getVaultSession()` memoizes `openVaultDb()` (vaultSession.ts:22-42), so
     // a view that called it would open the vault DB on every mount — including the `?seed` /
     // `?preview` routes, where App deliberately skips even the startup probe.
     expect(code).not.toMatch(/vaultSession/)

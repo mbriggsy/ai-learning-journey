@@ -19,25 +19,37 @@ import { exportVault, type ExportResult } from '@store/backup'
 let dbPromise: Promise<VaultDb> | undefined
 let sessionPromise: Promise<VaultSession> | undefined
 
-/** The one open vault DB (memoized — opened at most once per realm). */
-function getDb(): Promise<VaultDb> {
-  return (dbPromise ??= openVaultDb())
+/** The one open vault DB (memoized — opened at most once per realm). A failed open is forgotten, so the next use tries
+ *  again: kept, it failed every later write of the page's life. */
+export function getVaultDb(): Promise<VaultDb> {
+  const forget = (): void => {
+    dbPromise = undefined
+  }
+  return (dbPromise ??= openVaultDb(forget).catch((e: unknown) => {
+    forget()
+    throw e
+  }))
 }
 
 /** The one vault session (memoized over the one DB). */
 export function getVaultSession(): Promise<VaultSession> {
-  return (sessionPromise ??= getDb().then(createSession))
+  return (sessionPromise ??= getVaultDb()
+    .then(createSession)
+    .catch((e: unknown) => {
+      sessionPromise = undefined
+      throw e
+    }))
 }
 
 /** The startup has-vault check: `no-vault` (fresh or evicted) → ColdStart; `vault` →
  *  the Unlock screen; `damaged` → the restore-from-backup path. */
 export async function probeVault(): Promise<VaultLoad> {
-  return loadVault(await getDb())
+  return loadVault(await getVaultDb())
 }
 
 /** Produce the encrypted backup file (a string) from the committed vault. */
 export async function exportVaultFile(): Promise<ExportResult> {
-  return exportVault(await getDb())
+  return exportVault(await getVaultDb())
 }
 
 /** Fire-and-forget: record that a backup file was saved from this device (the re-offer sentinel).

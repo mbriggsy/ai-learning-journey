@@ -533,9 +533,10 @@ export const copy = {
   incomeTaxableLabel: 'The taxable part each year',
   incomeTaxableHelp:
     'Leave blank to treat it as fully taxable (the safe default). Lower it only if part of it is a tax-free return of what was paid in. The tool holds that share steady for life. That reads a little better than reality once the paid-in amount would have been recovered.',
-  // The session-only "nothing saved yet" affordance — reserved slot, neutral
-  // text + icon, never a red badge (color is never the only signal — insight 035).
-  notSavedYet: 'Nothing’s saved to this device yet — that happens when you save your plan.',
+  // Setup's line beside Next, by what the keeper last did (`setupDraft.ts` `KeepStatus`).
+  setupKept: 'Your entries are kept in this browser as you go. They aren’t locked with a passphrase until you save your plan.',
+  setupKeepFailed: 'This browser couldn’t keep your last entry. Leave this page open, and your next entry will try again.',
+  setupKeepElsewhere: 'This plan changed in another tab, so this tab stopped keeping your entries. A refresh shows that tab’s version and drops what you typed here since.',
   errIncomeSurvivorRange: 'The survivor share is a number from 0 to 100 percent.',
   errIncomeTaxableRange: 'The taxable part is a number from 0 to 100 percent.',
   errIncomeExclusionRange: 'The tax-free part is a number from 0 to 100 percent.',
@@ -1318,6 +1319,7 @@ export const copy = {
   saveErrorQuota: 'This device is out of storage. Free up some space, then try again.',
   saveErrorBusy: 'Your plan is open in another tab. Close it there, then try again.',
   saveErrorFailed: 'Saving didn’t finish. Try again.',
+  saveErrorSetupMoved: 'Nothing was saved. This plan changed in another tab. Reload to pick up that tab’s version, then save.',
 
   // --- decrypt-on-return: the unlock screen — the entry chunk renders it, so its words live in `entryCopy.ts` ---
 
@@ -4766,6 +4768,8 @@ export const copy = {
     'When each of you stops working, and what health care costs before Medicare and on it. Pick a card to fill it in; Complete then opens your plan.',
   setupMissingLead: 'Your answer is still waiting on a few facts.',
   setupMissingOpens: 'Complete still opens your plan.',
+  setupMissingMore: 'More may be needed once you say who still works.',
+  setupStepMissing: 'Still needed on this step',
   setupMissingUntil: 'Until these are in, your plan’s pages say what the answer is waiting for.',
   setupPrevious: 'Previous',
   setupNext: 'Next',

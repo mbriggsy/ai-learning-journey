@@ -246,8 +246,9 @@ export function composeReentry(
   // ── the Social Security fold-in ──────────────────────────────────────────────────────
   // `pia` is the persisted ANNUAL real benefit (stored ×12 from the monthly entry) — read
   // back monthly, the frame the statement and the intake asked in.
-  const benefitRows = scenario.people.flatMap((p) =>
-    p.pia > 0 ? [{ label: p.name, value: slots.reentryBenefitMonthly(formatDollar(p.pia / 12)) }] : [],
+  // A name saved blank reads "You" or "Your spouse", as on every page.
+  const benefitRows = scenario.people.flatMap((p, i) =>
+    p.pia > 0 ? [{ label: p.name.trim() || (i === 0 ? copy.personYou : copy.personSpouse), value: slots.reentryBenefitMonthly(formatDollar(p.pia / 12)) }] : [],
   )
 
   // ── the staleness note lines (U17 §S4 — the three-way, rendered) ────────────────────

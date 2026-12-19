@@ -6,6 +6,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import userEvent from '@testing-library/user-event'
 import { createMemoryModel, type MemoryModel, type ScenarioDraft } from '@store/memoryModel'
 import type { EngineClient } from '@store/engineClient'
+import type { KeepStatus } from '@store/setupDraft'
 import { clearVault, openVaultDb, writeVault } from '@store/db'
 import { VAULT_DB_NAME } from '@shared/model'
 import { DEV_SEEDS } from '../../../devSeeds'
@@ -20,7 +21,8 @@ import { WALK_HOUSEHOLDS } from './walkDrafts.fixture'
  *  - A FRESH PLAN WALKS THE SIX STEPS TO COMPLETE WITH THE DRAFT THE WALK PRODUCED for the same answers, field by field, on
  *    two made-up households (one working, one retired). The expected drafts are the DELETED walk's own, recorded at RC14's
  *    base commit by driving the walk (`walkDrafts.fixture.ts`; DND 012), never built through the stepper's code;
- *  - Next with a blocking refusal opens that card's drawer with the refusal at its field;
+ *  - Next and the step list always move (Briggsy, 2026-12-19); Complete opens the drawer of a wrong figure, and the last
+ *    step lists every blank with its drawer;
  *  - the pre-made cards exist before any typing; a working household gets W and the money picture, a retired one does not;
  *  - THE SPENDING PERIOD'S PROVENANCE IN SETUP (`drawerSave.ts`'s header): on a fresh plan an ambiguous figure under the
  *    untapped month is asked its unit, as the walk's spend step asked; a tap (the already-checked month included) answers
@@ -28,7 +30,8 @@ import { WALK_HOUSEHOLDS } from './walkDrafts.fixture'
  *  - the walk's flow laws, ported: a step change moves focus to the new step's title; Previous keeps every answer; Next
  *    reads the store's current draft; Complete runs every step's check (a step skipped by its chevron is checked too);
  *    the step nav yields (inert) while a drawer is open;
- *  - the no-IndexedDB-write-until-Save seam (the walk's `noWriteSeam.test.tsx`, ported with its planted control): every
+ *  - the stepper's own no-write seam (the walk's `noWriteSeam.test.tsx`, ported with its planted control; since 2026-12-19
+ *    `IntakeApp` keeps the setup, in one place): every
  *    branch of setup, a refused Save, Previous, an account, an income stream and an abandon leave IndexedDB untouched,
  *    against the real store layer.
  */
@@ -48,7 +51,7 @@ function freshModel(start?: ScenarioDraft): MemoryModel {
   return model
 }
 
-function mount(model: MemoryModel, opts: { readonly periodConfirmed?: boolean; readonly askNames?: boolean; readonly notSaved?: boolean } = {}) {
+function mount(model: MemoryModel, opts: { readonly periodConfirmed?: boolean; readonly askNames?: boolean; readonly keeping?: KeepStatus; readonly startAt?: string } = {}) {
   const onComplete = vi.fn()
   const onCancelNewPlan = vi.fn()
   render(
@@ -58,7 +61,8 @@ function mount(model: MemoryModel, opts: { readonly periodConfirmed?: boolean; r
       askNames={opts.askNames ?? false}
       onComplete={onComplete}
       onCancelNewPlan={onCancelNewPlan}
-      notSaved={opts.notSaved ?? true}
+      {...(opts.keeping !== undefined ? { keeping: opts.keeping } : {})}
+      {...(opts.startAt !== undefined ? { startAt: opts.startAt } : {})}
     />,
   )
   return { onComplete, onCancelNewPlan }
@@ -277,62 +281,80 @@ describe('a fresh plan walks the six steps to Complete with the draft the walk p
   }, 60_000)
 })
 
-describe('Next and Complete run the walk’s Continue', () => {
+describe('Next always moves; Complete checks for wrong figures', () => {
   const { workingYearCost: _w, workingYearLeftOver: _l, ...noW } = DEV_SEEDS.date
+  const step = (page: string) => screen.getByRole('button', { name: new RegExp(page) })
+  const box = () => document.querySelector<HTMLElement>('[data-setup-missing]')
 
-  it('Next over a working household with no W opens the W drawer with the gate’s refusal at its fork, and stays on the step', async () => {
-    const model = freshModel(noW)
-    const { onComplete } = mount(model)
-    for (let i = 0; i < 4; i += 1) next()
-    expect(title()).toBe(setupTitle('expenses'))
-    next()
-    expect(title(), 'Next refused: still on Expenses').toBe(setupTitle('expenses'))
-    await waitFor(() => expect(screen.getByRole('dialog', { name: copy.profileWorkingCostName })).toBeInTheDocument())
-    expect(within(dialog()).getByRole('alert')).toHaveTextContent(copy.errWorkingCostUnanswered)
-    expect(onComplete).not.toHaveBeenCalled()
-  })
-
-  it('a forward chevron runs the passed steps’ checks: the Goals chevron past a missing W stops on Expenses with the W drawer open', async () => {
-    const model = freshModel(noW)
-    const { onComplete } = mount(model)
-    // A forward chevron runs the passed steps' checks, so it stops at Expenses too.
-    act(() => fireEvent.click(screen.getByRole('button', { name: /Goals/ })))
-    expect(title()).toBe(setupTitle('expenses'))
-    await waitFor(() => expect(screen.getByRole('dialog', { name: copy.profileWorkingCostName })).toBeInTheDocument())
-    expect(onComplete).not.toHaveBeenCalled()
-  })
-
-  it('Complete over a refusal on a step already passed: a switch to working on Goals owes W on Expenses; its ✓ drops, the box beside Complete never says Complete still opens the plan, and Complete lands on Expenses with the W drawer’s alert', async () => {
-    const model = freshModel(DEV_SEEDS.retired)
-    const { onComplete } = mount(model, { periodConfirmed: true })
+  it('an untouched plan walks to the last step with Next, and the last step lists every blank by its step', () => {
+    mount(freshModel())
     for (let i = 0; i < 5; i += 1) next()
     expect(title()).toBe(setupTitle('goals'))
-    const expensesStep = () => screen.getByRole('button', { name: new RegExp(copy.shellPageExpenses) })
-    expect(expensesStep(), 'every passed step is done before the switch').toHaveAttribute('data-setup-step-state', 'done')
-    await open('retirement-0')
-    await pick(copy.workStatusLegend, copy.workStatusWorking)
-    await save()
-    expect(model.getSnapshot().draft.people[0].workStatus).toBe('working')
-    expect(model.getSnapshot().draft.workingYearCost, '[test setup] no W yet').toBeUndefined()
-    expect(expensesStep(), 'W is owed: no ✓ over Expenses').toHaveAttribute('data-setup-step-state', 'passed')
-    const box = document.querySelector('[data-setup-missing]')
-    expect(box, '[test setup] the switch leaves facts missing, so the box shows').not.toBeNull()
-    expect(box, 'Complete would refuse: no "still opens"').not.toHaveTextContent(copy.setupMissingOpens)
-    expect(box, 'nor "until these are in, your plan’s pages…" (milestone 3’s review, round 2)').not.toHaveTextContent(copy.setupMissingUntil)
-    act(() => fireEvent.click(screen.getByRole('button', { name: copy.setupComplete })))
-    expect(title(), 'Complete refused: back on Expenses').toBe(setupTitle('expenses'))
+    const family = document.querySelector('[data-setup-missing-step="family"]')!
+    for (const whose of [copy.personYouMid, copy.personSpouseMid]) expect(family).toHaveTextContent(slots.missingFactOf(copy.birthYearLabel, whose))
+    expect(document.querySelector('[data-setup-missing-step="expenses"]')).toHaveTextContent(copy.spendLabel)
+    expect(box()).toHaveTextContent(copy.setupMissingMore)
+  })
+
+  it('a blank working-year cost stops neither Next, the step list nor Complete: it is on the list, and its name opens its drawer over the last step', async () => {
+    const { onComplete } = mount(freshModel(noW))
+    act(() => fireEvent.click(step('Goals')))
+    expect(title()).toBe(setupTitle('goals'))
+    expect(step(copy.shellPageExpenses), 'the step that owes it takes no ✓').toHaveAttribute('data-setup-step-state', 'passed')
+    expect(box()).toHaveTextContent(copy.setupMissingOpens)
+    act(() => fireEvent.click(within(box()!).getByRole('button', { name: copy.profileWorkingCostName })))
     await waitFor(() => expect(screen.getByRole('dialog', { name: copy.profileWorkingCostName })).toBeInTheDocument())
-    expect(within(dialog()).getByRole('alert')).toHaveTextContent(copy.errWorkingCostUnanswered)
+    expect(title(), 'the drawer opens over the list, so closing it comes back to it').toBe(setupTitle('goals'))
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' })
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    act(() => fireEvent.click(screen.getByRole('button', { name: copy.setupComplete })))
+    expect(onComplete).toHaveBeenCalledTimes(1)
+  })
+
+  it('a step he comes back to names what it still owes; a step not yet passed doesn’t nag', () => {
+    mount(freshModel(noW))
+    for (let i = 0; i < 4; i += 1) next()
+    expect(title()).toBe(setupTitle('expenses'))
+    expect(box()).toBeNull()
+    next()
+    act(() => fireEvent.click(screen.getByRole('button', { name: copy.setupPrevious })))
+    expect(box()).toHaveTextContent(copy.setupStepMissing)
+    expect(box()).toHaveTextContent(copy.profileWorkingCostName)
+  })
+
+  it('a wrong figure still stops Complete: it lands on the step, with the drawer open at the refusal', async () => {
+    const model = freshModel({ ...DEV_SEEDS.retired, annualSpendingReal: 120_000, spendEntryPeriod: 'month', budget: undefined })
+    const { onComplete } = mount(model)
+    for (let i = 0; i < 5; i += 1) next()
+    expect(title(), 'Next moved past it').toBe(setupTitle('goals'))
+    act(() => fireEvent.click(screen.getByRole('button', { name: copy.setupComplete })))
+    expect(title()).toBe(setupTitle('expenses'))
+    await waitFor(() => expect(screen.getByRole('dialog', { name: copy.profileKindLiving })).toBeInTheDocument())
+    expect(within(dialog()).getByRole('alert')).toHaveTextContent(copy.periodConfirmPrompt)
     expect(onComplete).not.toHaveBeenCalled()
   })
 
-  it('"Nothing’s saved to this device yet" stands beside the nav while no plan is saved, and is gone once one is', () => {
-    mount(freshModel(DEV_SEEDS.retired), { notSaved: true })
-    expect(document.querySelector('[data-setup-not-saved]')).toHaveTextContent(copy.notSavedYet)
+  it('opens on the step it is given (a setup picked up), and on the first for one it doesn’t know', () => {
+    mount(freshModel(DEV_SEEDS.retired), { startAt: 'net-worth' })
+    expect(title()).toBe(setupTitle('net-worth'))
     cleanup()
-    mount(freshModel(DEV_SEEDS.retired), { notSaved: false })
-    expect(document.querySelector('[data-setup-not-saved]')).toBeNull()
-    expect(screen.queryByText(copy.notSavedYet)).toBeNull()
+    mount(freshModel(DEV_SEEDS.retired), { startAt: 'gone' })
+    expect(title()).toBe(setupTitle('family'))
+  })
+
+  it('the line beside Next says what the browser holds, and nothing once a plan is saved', () => {
+    const line = () => document.querySelector('[data-setup-keeping]')
+    for (const [keeping, words] of [
+      ['kept', copy.setupKept],
+      ['failed', copy.setupKeepFailed],
+      ['elsewhere', copy.setupKeepElsewhere],
+    ] as const) {
+      mount(freshModel(DEV_SEEDS.retired), { keeping })
+      expect(line()).toHaveTextContent(words)
+      cleanup()
+    }
+    mount(freshModel(DEV_SEEDS.retired))
+    expect(line()).toBeNull()
   })
 
   it('a step change moves focus to the new step’s title; Previous keeps every answer', async () => {
@@ -414,16 +436,6 @@ describe('the spending period in setup (the walk’s force-confirm, kept)', () =
     expect(model.getSnapshot().draft.annualSpendingReal, 'nothing refused reached the plan').toBe(78_000)
   })
 
-  it('Next on Expenses over an unanswered ambiguous figure (a draft that came in with it, no provenance) opens Living at the figure', async () => {
-    const model = freshModel({ ...DEV_SEEDS.retired, annualSpendingReal: 120_000, spendEntryPeriod: 'month', budget: undefined })
-    mount(model)
-    for (let i = 0; i < 4; i += 1) next()
-    next()
-    expect(title()).toBe(setupTitle('expenses'))
-    await waitFor(() => expect(screen.getByRole('dialog', { name: copy.profileKindLiving })).toBeInTheDocument())
-    expect(within(dialog()).getByRole('alert')).toHaveTextContent(copy.periodConfirmPrompt)
-  })
-
   it('a governing budget asks no unit (its lines are yearly figures)', async () => {
     const model = freshModel(DEV_SEEDS.budget)
     mount(model)
@@ -448,7 +460,7 @@ describe('Start a new plan', () => {
   })
 })
 
-describe('the no-IndexedDB-write-until-Save seam (against the REAL store layer; the walk’s, ported)', () => {
+describe('the stepper itself writes nothing: keeping the setup is IntakeApp’s one subscription (against the REAL store layer)', () => {
   const databaseNames = async () => (await indexedDB.databases()).map((d) => d.name ?? '<unnamed>')
 
   // The walk's `noWriteSeam.test.tsx` control, ported: a probe that could never see a write would be vacuously green.
@@ -516,7 +528,7 @@ describe('a re-walk of a saved plan reads the balances’ year handed down (gap 
     expect(item.year, '[test setup] the gift falls after the plan’s first year').toBeGreaterThan(d0.startCalendarYear)
     // Loaded from a save in the plan's first year (the draft's stamp); re-saved in the gift's own year this session.
     const model = freshModel({ ...d0, savedAt: Math.floor(Date.UTC(d0.startCalendarYear, 6, 1) / 86_400_000) })
-    render(<Stepper model={model} periodConfirmed askNames={false} onComplete={vi.fn()} notSaved={false} balancesYear={{ year: item.year, enteredNow: false }} />)
+    render(<Stepper model={model} periodConfirmed askNames={false} onComplete={vi.fn()} balancesYear={{ year: item.year, enteredNow: false }} />)
     next()
     expect(title()).toBe(setupTitle('income'))
     // MUTANT: setupPage(draft, step) without the frame (Stepper's page): the note goes missing: this reds.

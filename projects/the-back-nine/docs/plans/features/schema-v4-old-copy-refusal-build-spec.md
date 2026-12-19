@@ -78,7 +78,7 @@ Since the pay check went live (`c07e5758`, 2026-10-30), a date-route plan carrie
 
 **Deferred to Follow-Up Work**
 
-- The version-1/2 dead end: a v1/v2 plan is installed and its writer claimed before the hydrate gate refuses it, and a v1/v2 backup lands before it dead-ends (the TODO ladder block, `session.ts` unlock and recovery, `backup.ts` restore). Pre-existing, and no build ever wrote v1 or v2. It stays on the register's *The couple's own data — no draft saving, no format migration, no way to delete*.
+- The version-1/2 dead end: a v1/v2 plan is installed and its writer claimed before the hydrate gate refuses it, and a v1/v2 backup lands before it dead-ends (the TODO ladder block, `session.ts` unlock and recovery, `backup.ts` restore). Pre-existing, and no build ever wrote v1 or v2. It stays on the register's *The couple's own data — no format migration, no way to delete*.
 - The forward-compat landmine on the scenario-level `chosenGoal` vocabulary gate (register Tier 1, the third goal). This change makes its "bump" cure a one-line change but does not rule it.
 
 **Outside this change**

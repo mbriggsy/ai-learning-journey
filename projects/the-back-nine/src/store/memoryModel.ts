@@ -1020,9 +1020,9 @@ export function createMemoryModel(deps: MemoryModelDeps): MemoryModel {
     async recompute(tier: DateSearchTier = 'provisional'): Promise<boolean> {
       const anyWorking = draft.people.some((p) => p.workStatus === 'working')
       const allStatusesAnswered = draft.people.every((p) => p.workStatus !== undefined)
-      // Work-status is THE router — unanswered ⇒ no dispatch. Nothing ran, so nothing was
-      // superseded: `true` (KTD7), and a pair's final makes the same no-op check.
-      if (!allStatusesAnswered) return true
+      // Work-status is THE router: unanswered, nothing is built and nothing runs, and the answer is
+      // `inputs-incomplete` like any other owed fact (2026-12-19: setup's Complete now opens the plan
+      // past a blank one, and `idle` there read as an answer on its way for good).
 
       // Build BEFORE any state change: builder-null = intake-domain
       // incompleteness (`missingRequiredFacts`, the ONE authority — U12 widened
@@ -1042,8 +1042,8 @@ export function createMemoryModel(deps: MemoryModelDeps): MemoryModel {
       // out…" for good beside "Still needed". `inputs-incomplete` is the store
       // recording the intake authority's verdict (the header), whenever it is
       // asked.
-      const input = anyWorking ? deps.builders.buildDateInput(draft) : null
-      const params = anyWorking ? null : deps.builders.buildSpineParams(draft)
+      const input = allStatusesAnswered && anyWorking ? deps.builders.buildDateInput(draft) : null
+      const params = allStatusesAnswered && !anyWorking ? deps.builders.buildSpineParams(draft) : null
       if (anyWorking ? input === null : params === null) {
         const epoch = ++dispatchedEpoch
         // The demotion is the newest dispatch, settled at once and keyless (KTD4), so an older run

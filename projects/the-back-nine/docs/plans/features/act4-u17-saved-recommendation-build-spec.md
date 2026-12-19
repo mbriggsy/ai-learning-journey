@@ -75,13 +75,13 @@ refusal (`RothLever.tsx line 49 at 7f56682e9`).
 
 `Result.tsx` derives the anchor from `startCalendarYear`, which is the plan's **BUILD** year (written once
 at `memoryModel.ts:609`, never re-anchored, survives every re-save). Four separate comments already forbade
-attributing that quantity to the save (`staleness.ts:29`, `resultSave.ts:172`, `copy.ts:7156`,
+attributing that quantity to the save (`staleness.ts:29`, `resultSave.ts:173`, `copy.ts:7160`,
 `FuckOffDate.tsx line 112 at 95c715e19`) — and the band's `'saved'` label did exactly that.
 
 - **Renamed** `elapsedPlanYears` → **`yearsSincePlanBuilt`**, with zero orphans left behind, and every
   consumer comment prosed to *"since you built this plan."* The name now carries the contract at every
   seam it crosses.
-- **The balance vintage stays on `savedAt`** (`agedBalancesYearFor`, `resultSave.ts:180-190`) — unchanged.
+- **The balance vintage stays on `savedAt`** (`agedBalancesYearFor`, `resultSave.ts:181-191`) — unchanged.
 - **Clamped to `[0, horizonYears)`**, **refusing aloud** outside it. A skewed clock refuses; it never
   redraws. The numeric domain gate has ONE home — `elapsedYearsWithin` in `bandData.ts` (moved there in
   §S2) — and ui's `planClockWithin` (`bandAnnotations.ts:155`) delegates to it rather than re-typing the
@@ -103,7 +103,7 @@ attributing that quantity to the save (`staleness.ts:29`, `resultSave.ts:172`, `
   `bandClockSavedLabel` (`'Your save'`) + `bandClockSavedDesc` (*"When you saved this — ages A and B"*)
   at plan-year 0. On a **re-saver** (built last year, saved five minutes ago) that is **false**, and it
   contradicts the fresh "Saved to this device" badge on the same screen. The key is now
-  `bandClockBuiltLabel` — **`'Plan built'`** (`copy.ts:1052`, rendered at `bandAnnotations.ts:169`) — with
+  `bandClockBuiltLabel` — **`'Plan built'`** (`copy.ts:1053`, rendered at `bandAnnotations.ts:169`) — with
   `bandClockBuiltDesc` naming the BUILD year and the ages at that year. **Both renderers moved in the same
   change** (insight 086): the annotation arm and `twoFuturesChrome.ts lines 210-212 at 11349a9de`'s today-label, which picks
   the built label over `bandClockTodayLabel` exactly when the plan clock is positive.
@@ -154,7 +154,7 @@ Shipped 2026-07-25, commit `e4754134`, CI green by explicit run id 30136387827.
   `offsetHasPassed(year − startCalendarYear, yearsSincePlanBuilt)` (`RothLever.tsx lines 47-49 at 7f56682e9`) — one strict
   compare covers both "before the build year" and "already passed", and no second comparator was
   authored. It renders through the R19 `FieldError` grammar with the earliest startable year QUOTED
-  (`errRothStartPast`, `RothLever.tsx line 275 at 7f56682e9`, joined `SlottedErrorKey` at `copy.ts:2805`). The fresh default
+  (`errRothStartPast`, `RothLever.tsx line 275 at 7f56682e9`, joined `SlottedErrorKey` at `copy.ts:2807`). The fresh default
   start seeds the WALL year (build + clock), so an aged vault never pre-fills the exact start the write
   side refuses.
 - **"Suppress when unanchored" was satisfied STRUCTURALLY, not by a dead arm.** `savedAnchor` is REQUIRED
@@ -209,7 +209,7 @@ literal tense regexes pin it now. Three mutants red → reverted.
    twin in `FuckOffDate`), so an aged projection with an unstated premise is unrepresentable. `onReconfirm`
    routes to the guided re-walk (`onReview`).
 5. **On a split, the crown names WHICH date** at the marker — `bandClockWorkStopsSplitLabel`,
-   *'Essentials date'* (`copy.ts:1034`, selected at `bandAnnotations.ts:348`) — with its own a11y sentence.
+   *'Essentials date'* (`copy.ts:1035`, selected at `bandAnnotations.ts:348`) — with its own a11y sentence.
    **§S2.5, ruled by the pilot at build:** the arrived idiom is the STRICT three-way split. Strictly-past
    speaks "come and gone" (`dateInYearsPast`, with `dateFloorCoveredPast` as its floor mirror);
    exactly-this-year speaks "about now" (`dateInYearsNow` / `dateFloorCoveredNow` — the old text kept at
@@ -275,7 +275,7 @@ headline, where it would read as current).
   stays green. The identity consumers were enumerated first: `resultSave.ts`'s two compares and the
   round-trip guard.
 - **The `JSON.stringify` accident was removed, not documented.** `resultSave.ts` justified its compare with
-  *"decodeScenario builds every object."* It does **not** — `scenarioCodec.ts:2187-2189` is a validated
+  *"decodeScenario builds every object."* It does **not** — `scenarioCodec.ts:2213-2215` is a validated
   pass-through cast, and the behavior was safe only because `JSON.parse` preserves `encodeScenario`'s
   insertion order, so a future field reorder would have broken dirty-detection silently. The fix is
   `scenarioIdentityKey` (`model.ts:4941`), which rebuilds plain objects with SORTED keys and throws on a
@@ -356,15 +356,15 @@ before any code was written (v1 five P0s, v2 two P0s, four lenses all `holds=fal
 
 **The survivor case was a hard constraint**, and it is what shaped the refusal set: the recovery-unlocked
 session cannot persist, and a gesture whose commit cannot persist is a lie. **`writable()` is not the seam**
-— it is a module-PRIVATE closure (`session.ts:305`) absent from the `VaultSession` interface, so the UI
-cannot call it, and `save()`'s `{ ok:false, reason:'not-writable' }` (`session.ts:597`) is a last-resort
+— it is a module-PRIVATE closure (`session.ts:310`) absent from the `VaultSession` interface, so the UI
+cannot call it, and `save()`'s `{ ok:false, reason:'not-writable' }` (`session.ts:603`) is a last-resort
 backstop rather than a gate. The two non-writable states are detected separately:
 
-- **recovery-unlocked survivor** → `session.status() === 'recovery-unlocked'` (`IntakeApp.tsx:642-650`).
+- **recovery-unlocked survivor** → `session.status() === 'recovery-unlocked'` (`IntakeApp.tsx:665-673`).
   `recoveryUnlock` clears `passphraseWrapCurrent` and returns a bare `{ ok: true }`; `RecoveryUnlockResult`
   carries **no** `readOnly`, so `deriveResultSave`'s read-only parameter does not cover this state.
 - **read-only second tab** → the existing `UnlockResult.readOnly`, already threaded into
-  `deriveResultSave(persist, ready, readOnly)` (`resultSave.ts:101`).
+  `deriveResultSave(persist, ready, readOnly)` (`resultSave.ts:102`).
 
 `RecommendationSaveRefusal` is therefore the three-arm enum `'record-invalid' | 'write' | 'recovery-locked'`,
 each with its own heading and body (`copy.ts line 2046-2055 at b69c28483`). The recovery arm's name is deliberately **not**
@@ -378,7 +378,7 @@ S3 built the whole substrate and S4 deliberately declined the copy; both created
 original thirteen lines could not name.
 
 **The copy register landed here, not in S4** (see S4 for why). It shipped as two families — the save
-GESTURE (`recommendSave*`) and the saved-record CARD (`recommendRecord*`), `copy.ts:2178-2298` — modelled on
+GESTURE (`recommendSave*`) and the saved-record CARD (`recommendRecord*`), `copy.ts:2180-2300` — modelled on
 `recommendStale{Heading,Body,ReopenCta}` and on `RecommendationSurface.tsx line 378-385 at b69c28483`'s render shape, the
 `role="status"` card with heading, body and re-open button. `recommendRecordReopenCost` names the re-open's
 cost the way the pending label does: *"This can take a few minutes."* Exactly one key in either family may
@@ -442,8 +442,8 @@ tallest producible card moves it zero pixels. Two dev plants carry records — `
 `?vault=recold` (superseded).
 
 **One sweep in `session.ts` is done:** a comment there once claimed `scenarioFromDraft` "REFUSES on a
-non-empty [dropped-atom] list." It does not — `scenarioFromDraft.ts:122` returns `ready:true`, and
-`draftFromScenario.test.ts:726` pins that a dropped atom never refuses the whole save. The comment now states
+non-empty [dropped-atom] list." It does not — `scenarioFromDraft.ts:125` returns `ready:true`, and
+`draftFromScenario.test.ts:735` pins that a dropped atom never refuses the whole save. The comment now states
 the opposite explicitly, matching the recovery-path twin that never repeated the error.
 
 **S5's residue was swept 2026-07-27:** `d5d77191` (insight 084's Caddie schema caps, the binding
@@ -501,9 +501,9 @@ A **new, stateless** plant for the arrived household — the aged surface's cold
   fixed 2026-07-30/31 (the Roth door calling an executed conversion a typo, `d8f35d8c`; the lever refusal
   denying a date the same screen plots, `72d638d9`; the premise line contradicting its own axis,
   `d5e7b466`; and the band flip onto the lifestyle crown, `8d4d4e58`). A fifth followed: **Cards 6–7's
-  record-card verb is closed too** — the showing-verb was replaced 2026-07-31 (`532cad82`; `copy.ts:2287`
+  record-card verb is closed too** — the showing-verb was replaced 2026-07-31 (`532cad82`; `copy.ts:2289`
   now reads "It may no longer fit the two of you.", with a standing prohibition on ever restoring it at
-  `copy.ts:2258-2265`), and the false "still matches" holds line 2026-08-03 (`bd851f24`; `copy.ts:2250`).
+  `copy.ts:2260-2267`), and the false "still matches" holds line 2026-08-03 (`bd851f24`; `copy.ts:2252`).
   Card 1's two-odds collision remains open, as does the OTHER half of Cards 6–7 — naming the strategy on
   the holds face, Briggsy's own ruling, carried in the register as "The saved-record card does not name
   the strategy".
@@ -597,7 +597,7 @@ review those as their own unit.
 
 **Who:** red team, conceded by honesty-hawk, architect, craftsman and fiduciary-advisor; **opposed** by the
 security engineer on survivor-stranding grounds — `writable()` is false for the recovery-unlocked session
-(`session.ts:305`), so withholding her answer until she re-confirms strands the reader R17/R18 exist to
+(`session.ts:310`), so withholding her answer until she re-confirms strands the reader R17/R18 exist to
 protect.
 
 **What would flip it:** the `?vault=datearrived` walk showing a reader treat the aged fan as priced on

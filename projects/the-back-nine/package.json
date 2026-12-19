@@ -27,6 +27,7 @@
     "ci:browsers:csp": "bash scripts/ci-install-browsers.sh chromium webkit",
     "verify:doc-stats": "tsx scripts/verify-doc-stats.ts",
     "doc:reanchor": "node scripts/reanchor-citations.mjs",
+    "home:promote": "node scripts/promote-home.ts",
     "engine:identity": "node scripts/engine-sweep/run.mjs",
     "caddie:walk": "playwright test --config playwright.caddie.config.ts"
   },

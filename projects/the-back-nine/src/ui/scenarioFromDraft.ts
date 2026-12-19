@@ -83,6 +83,9 @@ export function scenarioFromDraft(draft: ScenarioDraft): SaveReady {
   const candidate = {
     schemaVersion: CURRENT_SCHEMA_VERSION,
     ...draft,
+    // The names are optional and the saved shape holds a string: a blank is saved as '' (and read back as a blank,
+    // `draftFromScenario`). Left undefined it failed the codec, so a plan without names could never be saved.
+    people: draft.people.map((p) => ({ ...p, name: p.name ?? '' })),
     healthcareVintage: healthcareVintageStamp(),
     taxVintageDetail: taxVintageStamp(),
     dateVintage: dateVintageStamp(),

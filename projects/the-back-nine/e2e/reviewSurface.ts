@@ -374,8 +374,8 @@ export async function gotoVaultFinal(page: Page, key: string): Promise<void> {
  *
  * The anchor is the gear itself, never `SETTLED_RESULT`: the refusal witness (`datesolo`) never stamps a tier. For a
  * buildable seed pass `final: true` so the final-tier recompute commits BEFORE the re-walk starts. Advances are IN-PAGE
- * clicks on Next (no Playwright auto-scroll), and a step that will not advance fails loud: a refusal opens its drawer
- * (a W gate on a stale or absent W is exactly that).
+ * clicks on Next (no Playwright auto-scroll), and a step that will not advance fails loud (since 2026-12-19 Next never
+ * refuses, so that is a fault, never a blank).
  */
 export async function rewalkSeedTo(
   page: Page,

@@ -47,6 +47,16 @@ export const entryCopy = {
     'Handy to have nearby: recent account statements, and a health-insurance quote for everyone under 65 in the household, at your ages and ZIP — the benchmark Silver figure and the premium of a plan you’d pick.',
   // Act 6 · RC14: RightCapital's first button, which opens the new plan's names (the first-run stepper's start).
   coldStartBegin: 'Start a new plan',
+  // A setup kept in this browser before its first Save (2026-12-19): the way back in, and the one way to drop it.
+  coldStartResume: 'Pick up where you left off',
+  coldStartResumeNote: 'Your entries are still in this browser, just as you left them.',
+  coldStartStartOver: 'Start over',
+  coldStartStartOverAsk: 'Start over and delete what you typed?',
+  coldStartStartOverWarn: 'This deletes every entry kept in this browser. You can’t get them back.',
+  coldStartStartOverYes: 'Delete and start over',
+  coldStartStartOverNo: 'Keep my entries',
+  coldStartUnreadable: 'Your entries are still in this browser, but this version of the app can’t open them. Refresh the page, or press “Refresh now” if a new version is offered.',
+  coldStartStartOverFailed: 'That didn’t work, and nothing was deleted. Try again.',
   // The quiet returning-user door on the brand-new user's first screen: a WIPED/evicted device
   // probes no-vault → ColdStart, so a saved backup is the only way back. Subordinate to Begin
   // (R11 — invited, never a nag); the button label matches the restore surface's own heading.

@@ -7027,8 +7027,8 @@ for (const size of RC12_SIZES) {
 //   (intake-fold's law 1, ported: the press is an IN-PAGE click, as there, so no auto-scroll replaces the carried offset);
 // - a card's drawer names itself and takes focus (law 2), and the step nav yields while it is open: inert, and a press
 //   where Next sits lands on the drawer, never on Next (law 3);
-// - Next over a working household with no W refuses: the stepper stays, and the W drawer opens with the gate's message at
-//   its field (the walk's "blocked Continue", ported);
+// - Next never refuses (Briggsy, 2026-12-19): a working household with no W walks to the last step, whose list of what is
+//   missing opens the W drawer over itself;
 // - a re-walk of the refusal witness (`datesolo`) passes every step; on Goals the missing facts stand beside Complete in
 //   their own frame (the withheld lead, the cannot-price line naming the blocker), the money picture card opens the
 //   drawer's one calm line naming it, and Complete lands on the home;
@@ -7150,7 +7150,7 @@ for (const size of RC12_SIZES) {
       await assertStyleSectionLaid(page, dialog.locator('[data-spend-style]'), `setup Living ${size.phone ? 'phone' : 'window'}`)
     })
 
-    test('Next over a working household with no W refuses: the step stays, and the W drawer opens with the gate’s message at its field', async ({ page }) => {
+    test('a working household with no W walks to the last step (Next never refuses); the list of what is missing fits, and W’s name there opens its drawer over the step', async ({ page }) => {
       test.setTimeout(90_000)
       await startFreshPlan(page, size.phone)
       await page.locator('[data-profile-card="person-0"]').click()
@@ -7159,19 +7159,21 @@ for (const size of RC12_SIZES) {
       await page.getByRole('option', { name: copy.workStatusWorking, exact: true }).click()
       await person.getByRole('button', { name: copy.profileDrawerSave }).click()
       await expect(page.getByRole('dialog')).toHaveCount(0)
-      for (const t of [SETUP_TITLE.income, SETUP_TITLE.savings, SETUP_TITLE.netWorth, SETUP_TITLE.expenses]) {
+      for (const t of SETUP_ORDER.slice(1)) {
         await pressNext(page)
         await expect(setupHeading(page)).toHaveText(t)
       }
-      await pressNext(page)
+      const missing = page.locator('[data-setup-missing]')
+      await expect(missing).toBeVisible()
+      await noSidewaysScroll(page, 'Goals with the missing list')
+      await missing.getByRole('button', { name: copy.profileWorkingCostName }).click()
       const w = page.getByRole('dialog', { name: copy.profileWorkingCostName })
-      await expect(w, 'the refusal opened the W drawer').toBeVisible({ timeout: 10_000 })
-      await expect(setupHeading(page), 'Next refused: still on Expenses').toHaveText(SETUP_TITLE.expenses)
-      await assertDrawerFits(page, 'W drawer at the gate', size.phone)
-      await expect(w.getByRole('alert')).toContainText(copy.errWorkingCostUnanswered)
-      // A fresh plan has no spending yet, so no quote to offer: the figure is the whole question and carries the gate.
-      await expect(w.getByRole('textbox', { name: copy.workingCostAmountLabel, exact: true }), 'the figure carries the refusal').toHaveAttribute('aria-invalid', 'true')
-      await expect(w.locator('[data-money-picture]'), 'the W question alone on Expenses').toHaveCount(0)
+      await expect(w).toBeVisible({ timeout: 10_000 })
+      await assertDrawerFits(page, 'W drawer from the list', size.phone)
+      await expect(w.locator('[data-money-picture]'), 'the W question alone').toHaveCount(0)
+      await page.keyboard.press('Escape')
+      await expect(page.getByRole('dialog')).toHaveCount(0)
+      await expect(setupHeading(page), 'closing it comes back to the list').toHaveText(SETUP_TITLE.goals)
     })
 
     test('?seed=datesolo re-walked: every step passes; beside Complete the missing facts in their own frame; the picture’s one calm line; Complete lands on the home', async ({ page }) => {

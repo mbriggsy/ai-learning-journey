@@ -173,3 +173,30 @@ export function missingFactsView(facts: readonly MissingFact[], draft: ScenarioD
   if (names.every((n) => n.door === null)) return base
   return { ...base, doors: { lead: copy.answerStillNeeded, names, ...(more > 0 ? { more: slots.factsMore(more) } : {}) } }
 }
+
+/** One missing fact in setup's full list: its name, with whose it is (a person's or an account's), and its drawer. */
+export interface MissingItem {
+  readonly id: string
+  readonly key: CopyKey
+  readonly name: string
+  readonly door: DrawerTarget | null
+}
+
+/** EVERY fact still needed, one item each and no cap (setup's last step lists them all, 2026-12-19). Two people or two
+ *  accounts that owe the same fact are two items, each opening its own drawer. */
+export function everyMissingFact(facts: readonly MissingFact[], draft: ScenarioDraft): readonly MissingItem[] {
+  const absent = facts.filter((m) => (m.kind ?? 'absent') === 'absent')
+  const items = new Map<string, MissingItem>()
+  for (const fact of absent) {
+    const entered = fact.accountIndex === undefined ? undefined : draft.enteredAccounts[fact.accountIndex]
+    const whose = entered !== undefined ? enteredAccountName(draft, entered) : fact.personIndex !== undefined ? factOwnerName(draft.people, fact.personIndex) : undefined
+    const id = [fact.labelKey, fact.personIndex ?? '', fact.accountIndex ?? '', fact.oneTimeIndex ?? ''].join('.')
+    items.set(id, {
+      id,
+      key: fact.labelKey,
+      name: whose !== undefined ? slots.missingFactOf(copy[fact.labelKey], whose) : copy[fact.labelKey],
+      door: FACT_DOORS[fact.labelKey]?.(fact, draft) ?? null,
+    })
+  }
+  return [...items.values()]
+}

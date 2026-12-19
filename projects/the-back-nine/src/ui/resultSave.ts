@@ -66,15 +66,16 @@ const sameScenario = (a: CurrentScenario, b: CurrentScenario): boolean =>
 /**
  * THE UNSAVED-WORK GUARD's one decision (2026-09-03 — the 2026-08-20 walk's "couple's own data"
  * finding, the honest half): would a reload lose typed work? Disk-derived like everything else here
- * (DIRTY IS COMPUTED, NEVER TRACKED). With NO vault a reload recovers nothing, so the question is
- * whether the draft has moved from its mount baseline (the caller compares identity keys); with a
+ * (DIRTY IS COMPUTED, NEVER TRACKED). With NO vault the question is whether the
+ * draft has moved from what a reload brings back (the caller compares identity keys); with a
  * vault a reload recovers `persist.scenario` — the LAST COMMITTED model — so the question is whether
  * the current answer differs from it (the badge's own `sameScenario`, so the dialog and the badge can
  * never disagree) OR is not even complete (hydrate refuses a non-ready model, so a later !ready can
  * only be an edit). NEVER the view kinds above: 'none' hides readOnly AND !ready, both of which can
  * be real unsaved typing. readOnly is not special-cased — the typing is lost either way, so the
- * dialog tells the truth. The guard WARNS (the browser's own dialog) and writes nothing: the
- * no-write-until-Save seam (docs/plans/2-first-answer.md:145) is a decision, not an oversight.
+ * dialog tells the truth. The guard WARNS (the browser's own dialog) and writes nothing. Before the
+ * first Save the setup is kept as it is typed (`setupKeeper.ts`, 2026-12-19), so the caller passes a
+ * moved draft only until the browser has it.
  */
 export function unsavedWorkPending(
   persist: PersistState,

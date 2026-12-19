@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
+import 'fake-indexeddb/auto'
+import { IDBFactory } from 'fake-indexeddb'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import '@testing-library/jest-dom/vitest'
-import { act, cleanup, render, screen, fireEvent } from '@testing-library/react'
+import { act, cleanup, render, screen, fireEvent, waitFor } from '@testing-library/react'
 
 /**
  * IntakeApp's read-only GLUE (Fork C ii) — the one link neither seam test reaches:
@@ -16,9 +18,14 @@ import { act, cleanup, render, screen, fireEvent } from '@testing-library/react'
  * door's dissolve loop is drivable without the export/crypto graph.
  */
 
-const h = vi.hoisted(() => ({ model: null as unknown, hasBackup: false }))
+const h = vi.hoisted(() => ({ model: null as unknown, hasBackup: false, db: null as unknown }))
 vi.mock('../vaultSession', () => ({
   getVaultSession: async () => ({ currentModel: () => h.model, hasBackupRecord: async () => h.hasBackup }),
+  // No database unless a test opens one: the keeper then reads as a browser that refuses storage, and the guard stands.
+  getVaultDb: async () => {
+    if (h.db === null) throw new Error('storage refused')
+    return h.db
+  },
 }))
 // Since Act 6 · RC4 the shell is the home (the old answer page and its `result` phase are gone): the shell's slot is
 // stubbed to an echo of the props IntakeApp hands it, the same props the Result stub echoed before (insight 066).
@@ -106,22 +113,30 @@ vi.mock('../screens/setup/Stepper', () => ({
   Stepper: ({
     periodConfirmed = false,
     onComplete,
-    notSaved,
+    keeping,
+    startAt,
+    onStep,
     balancesYear,
   }: {
     periodConfirmed?: boolean
     onComplete?: () => void
-    notSaved?: boolean
+    keeping?: string
+    startAt?: string
+    onStep?: (step: string) => void
     balancesYear?: { year: number; enteredNow: boolean }
   }) => (
     <div
       data-period-confirmed={String(periodConfirmed)}
-      data-not-saved={String(notSaved)}
+      data-keeping={String(keeping)}
+      data-start-at={startAt}
       data-balances-year={balancesYear === undefined ? 'none' : `${balancesYear.year}:${String(balancesYear.enteredNow)}`}
     >
       flow stub
       <button type="button" onClick={() => onComplete?.()}>
         complete-stub
+      </button>
+      <button type="button" onClick={() => onStep?.('expenses')}>
+        step-stub
       </button>
     </div>
   ),
@@ -129,6 +144,9 @@ vi.mock('../screens/setup/Stepper', () => ({
 
 import IntakeApp from '../IntakeApp'
 import { appModel } from '../appModel'
+import { setupKeeper } from '../setupKeeper'
+import { createSetupKeeper } from '@store/setupDraft'
+import { openVaultDb, readSetupRecord, type VaultDb } from '@store/db'
 import { scenarioFromDraft, currentEpochDay } from '../scenarioFromDraft'
 import { DEV_SEEDS, doctorWorkingYearsStaleVault } from '../devSeeds'
 import { copy, slots } from '../copy'
@@ -769,15 +787,15 @@ describe('IntakeApp — the completed-intake period disarm (the council-ratified
 })
 
 describe('IntakeApp — what it hands the stepper and the shell for the session', () => {
-  it('"Nothing’s saved to this device yet": a fresh session tells the stepper so; a hydrated one re-walked does not', async () => {
+  it('a fresh session hands the stepper what the browser holds; a hydrated one re-walked does not', async () => {
     render(<IntakeApp />)
-    expect(screen.getByText('flow stub')).toHaveAttribute('data-not-saved', 'true')
+    expect(screen.getByText('flow stub')).not.toHaveAttribute('data-keeping', 'undefined')
     cleanup()
     render(<IntakeApp hydrateFromVault />)
     await affirmGate()
     await screen.findByText('result stub')
     fireEvent.click(screen.getByRole('button', { name: 'review-stub' }))
-    expect(await screen.findByText('flow stub')).toHaveAttribute('data-not-saved', 'false')
+    expect(await screen.findByText('flow stub')).toHaveAttribute('data-keeping', 'undefined')
   })
 
   it('the Display choices outlive the shell’s unmount: a first save through the ceremony keeps them (they last until B9 closes)', async () => {
@@ -984,5 +1002,86 @@ describe('IntakeApp — the unsaved-work guard (beforeunload warns, never persis
     expect(wouldWarn()).toBe(true)
     unmount()
     expect(wouldWarn()).toBe(false)
+  })
+})
+
+describe('IntakeApp — the setup kept as it is typed (Briggsy, 2026-12-19)', () => {
+  const bumped = (d: ScenarioDraft): ScenarioDraft => ({ ...d, annualSpendingReal: (d.annualSpendingReal ?? 0) + 1_200 })
+  const warns = () => {
+    const e = new Event('beforeunload', { cancelable: true })
+    window.dispatchEvent(e)
+    return e.defaultPrevented
+  }
+  const record = async () => (await readSetupRecord(h.db as VaultDb)) as { draft: ScenarioDraft; step: string; completed: boolean } | undefined
+  beforeEach(async () => {
+    globalThis.indexedDB = new IDBFactory()
+    h.db = await openVaultDb()
+    await setupKeeper.startOver()
+  })
+  afterEach(() => {
+    h.db = null
+  })
+
+  it('each entry and step lands in the browser with nothing to press, the leave warning drops, and an edit after Complete is kept too', async () => {
+    appModel.update(() => DEV_SEEDS.retired)
+    render(<IntakeApp />)
+    await screen.findByText('flow stub')
+    expect(await record(), 'nothing typed, nothing kept').toBeUndefined()
+    await act(async () => appModel.update(bumped))
+    await waitFor(async () => expect((await record())?.draft).toEqual(appModel.getSnapshot().draft))
+    await waitFor(() => expect(warns()).toBe(false))
+    fireEvent.click(screen.getByRole('button', { name: 'step-stub' }))
+    await waitFor(async () => expect((await record())?.step).toBe('expenses'))
+    fireEvent.click(screen.getByRole('button', { name: 'complete-stub' }))
+    await screen.findByText('result stub')
+    await act(async () => appModel.update(bumped))
+    await waitFor(async () => expect(await record()).toMatchObject({ completed: true, draft: { annualSpendingReal: appModel.getSnapshot().draft.annualSpendingReal } }))
+  })
+
+  it('picks up a kept setup at its step, with its figures, and nothing to warn about', async () => {
+    const thisYear = new Date().getFullYear()
+    const kept = { draft: { ...DEV_SEEDS.retired, annualSpendingReal: 61_200, startCalendarYear: thisYear }, step: 'savings', completed: false }
+    render(<IntakeApp resume={kept} />)
+    expect(screen.getByText('flow stub')).toHaveAttribute('data-start-at', 'savings')
+    expect(appModel.getSnapshot().draft.annualSpendingReal).toBe(61_200)
+    expect(warns()).toBe(false)
+  })
+
+  it('picks up a plan that had finished setup on its home', async () => {
+    render(<IntakeApp resume={{ draft: { ...DEV_SEEDS.retired, startCalendarYear: new Date().getFullYear() }, step: 'family', completed: true }} />)
+    await screen.findByText('result stub')
+  })
+
+  it('a picked-up plan’s home keeps its place in the browser’s history, even over a page address left from before', async () => {
+    window.history.replaceState(null, '', '/#/profile/expenses')
+    render(<IntakeApp resume={{ draft: { ...DEV_SEEDS.retired, startCalendarYear: new Date().getFullYear() }, step: 'family', completed: true }} />)
+    await screen.findByText('result stub')
+    expect(window.history.state, 'Back from the next page lands here and not outside the app').toEqual({ b9: 'workspace', n: 1 })
+    window.history.replaceState(null, '', '/')
+  })
+
+  it('past setup, a tab that stopped keeping his entries says so on the page', async () => {
+    appModel.update(() => DEV_SEEDS.retired)
+    render(<IntakeApp />)
+    fireEvent.click(await screen.findByRole('button', { name: 'complete-stub' }))
+    await screen.findByText('result stub')
+    await act(async () => appModel.update(bumped))
+    await waitFor(async () => expect((await record())?.completed).toBe(true))
+    expect(screen.queryByRole('alert')).toBeNull()
+    const other = createSetupKeeper(async () => h.db as VaultDb)
+    await other.probe()
+    other.keep({ draft: DEV_SEEDS.retired, step: 'income', completed: false })
+    await waitFor(async () => expect((await record())?.step).toBe('income'))
+    await act(async () => appModel.update(bumped))
+    expect(await screen.findByRole('alert')).toHaveTextContent(copy.setupKeepElsewhere)
+    expect(warns()).toBe(true)
+  })
+
+  it('a dev seed is never kept', async () => {
+    render(<IntakeApp seed="retired" />)
+    await screen.findByText('result stub')
+    await act(async () => appModel.update(bumped))
+    await act(async () => {})
+    expect(await record()).toBeUndefined()
   })
 })

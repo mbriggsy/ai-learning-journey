@@ -1719,7 +1719,7 @@ function checkV3Fields(o: Obj): string[] {
   // WHY THE DIVERGENCE IS RIGHT HERE AND NOWHERE ELSE. Every other field in this codec is part
   // of the ANSWER: a bad `people[0].pia` or a bad budget line means the plan we would recompute
   // is not the plan that was saved, so refusing loudly (→ the terminal "data damaged" door,
-  // session.ts:437-441 / 516-520) is the honest outcome. This record is a MEMORY OF A PAST
+  // session.ts:443-447 / 516-520) is the honest outcome. This record is a MEMORY OF A PAST
   // RECOMMENDATION — nothing in the household's plan depends on it. Bouncing the entire vault,
   // and with it every balance, budget line and date the household entered, because their saved
   // recommendation went bad would be a catastrophic over-reaction: the plan is the asset, the
@@ -1929,6 +1929,251 @@ function versionSixteenFieldIn(o: Obj): string | undefined {
   return o.retirementAccountsHeld !== undefined ? 'scenario.retirementAccountsHeld' : undefined
 }
 
+/** THE VERSION STEPS, 3 to the current version, one label at a time. A saved plan ({@link decodeScenario}) and a setup kept
+ *  in the browser ({@link climbSetupDraft}) both climb them, so a change to the saved shape carries both forward and can't
+ *  reach one without the other. Moves `parsed` in place; a label outside the ladder comes back as it was. */
+function climbToCurrent(parsed: Obj, onDisk: number): { readonly version: number; readonly stepDrops: string[] } {
+  // The version each step hands on. A label-only step moves it (and the parsed object's own label)
+  // to its literal successor; the next arm then judges it exactly as if the disk had said so.
+  let version = onDisk
+  // A record the 5 → 6 step drops (the record's own tolerated path), reported ahead of the field checks'.
+  const stepDrops: string[] = []
+  // 3 → 4, LABEL ONLY (the schema-v4 bump, 2026-10-31): the two carry the identical field set, so
+  // only the discriminant moves, in place — every stamp the staleness reader diffs at unlock stays
+  // as written. The LITERAL successor, never `CURRENT_SCHEMA_VERSION`: a later bump adds its own
+  // 4 → 5 step after this one, and a step that jumped straight to "current" would skip it. Read
+  // forever (the header). Never call such a plan "legacy" — that word already means a plan missing
+  // optional fields (`staleness.ts`, `resultSave.ts`).
+  if (version === 3) {
+    parsed.schemaVersion = 4
+    version = 4
+  }
+  // 4 → 5, LABEL ONLY (the schema-v5 bump, build 2's go-live, KTD6): version 5 adds one OPTIONAL
+  // field, the left-over answer, so a version-4 plan is a version-5 plan with that key absent —
+  // nothing is written into it (no default, no token, never `?? 'spent'`). Before the relabel, a
+  // plan whose DISK label is 3 or 4 and that carries the answer is refused: no build writing those
+  // labels writes it, and a copy at those labels would ignore a "saved" answer (§7.3's rule (a)),
+  // so such a plan is a writer bug, named. The LITERAL successor again, never
+  // `CURRENT_SCHEMA_VERSION` (the 3 → 4 note above). Read forever.
+  if (version === 4) {
+    if (parsed.workingYearLeftOver !== undefined) {
+      throw new Corrupt(
+        `scenario.workingYearLeftOver: a plan saved as version ${onDisk} cannot carry it — no build that writes version ${onDisk} writes it (writer bug)`,
+      )
+    }
+    parsed.schemaVersion = 5
+    version = 5
+  }
+  // 5 → 6, LABEL ONLY (the schema-v6 bump, the workbench plan's KTD16, U9): version 6 adds three
+  // OPTIONAL shapes — a stable id on each entered account and budget line, the kept what-ifs list, and
+  // the saved recommendation's Roth plan — so a version-5 plan is a version-6 plan with those keys
+  // absent, and the step MINTS NOTHING (ids are minted where a draft enters, `draftFromScenario`).
+  // Before the relabel, a plan whose DISK label is 3 to 5 and that carries an id or the list is
+  // refused: no build writing those labels writes either, so it is a writer bug, named (§7.3). A
+  // record carrying the Roth plan under such a label drops instead, through the record's own
+  // tolerated path (a memory never makes the plan unopenable). The LITERAL successor again, never
+  // `CURRENT_SCHEMA_VERSION` (the 3 → 4 note above). Read forever.
+  if (version === 5) {
+    const newer = versionSixFieldIn(parsed)
+    if (newer !== undefined) {
+      throw new Corrupt(
+        `${newer}: a plan saved as version ${onDisk} cannot carry it — no build that writes version ${onDisk} writes it (writer bug)`,
+      )
+    }
+    const record = parsed.savedRecommendation
+    if (isObj(record) && isObj(record.action) && record.action.rothConversion !== undefined) {
+      delete parsed.savedRecommendation
+      stepDrops.push(
+        `savedRecommendation: scenario.savedRecommendation.action.rothConversion: a record saved as version ${onDisk} cannot carry it — no build that writes version ${onDisk} writes it (writer bug)`,
+      )
+    }
+    parsed.schemaVersion = 6
+    version = 6
+  }
+  // 6 → 7, LABEL ONLY (the schema-v7 bump, the workbench plan's U13 — gap 3's saved shapes): version 7 adds three
+  // NESTED shapes — the `inherited-ira` account kind, an account's `inherited` facts, and the `inherited-pace` lever
+  // kind — so a version-6 plan is a version-7 plan holding none of them, and the step writes nothing into it. Before
+  // the relabel, a plan whose DISK label is 3 to 6 and that carries any of the three is refused: no build writing
+  // those labels writes one, and after the relabel the kind vocabularies would accept it, so such a plan is a writer
+  // bug, named (§7.3). The LITERAL successor again, never `CURRENT_SCHEMA_VERSION` (the 3 → 4 note above). Read forever.
+  if (version === 6) {
+    const newer = versionSevenFieldIn(parsed)
+    if (newer !== undefined) {
+      throw new Corrupt(
+        `${newer}: a plan saved as version ${onDisk} cannot carry it — no build that writes version ${onDisk} writes it (writer bug)`,
+      )
+    }
+    parsed.schemaVersion = 7
+    version = 7
+  }
+  // 7 → 8, LABEL ONLY (the schema-v8 bump, gap 4's U2): version 8 adds two OPTIONAL fields on a budget line — its
+  // repeat (`everyYears`) and its own rate (`growthRate`), on a plan line and on a kept what-if's added or replacing
+  // line — so a version-7 plan is a version-8 plan holding neither, and the step writes nothing into it. Before the
+  // relabel, a plan whose DISK label is 3 to 7 and that carries either is refused: no build writing those labels writes
+  // one, and a copy at those labels would charge the line every year at prices (§7.3's rule (a)), so such a plan is a
+  // writer bug, named. The LITERAL successor again, never `CURRENT_SCHEMA_VERSION` (the 3 → 4 note above). Read forever.
+  if (version === 7) {
+    const newer = versionEightFieldIn(parsed)
+    if (newer !== undefined) {
+      throw new Corrupt(
+        `${newer}: a plan saved as version ${onDisk} cannot carry it — no build that writes version ${onDisk} writes it (writer bug)`,
+      )
+    }
+    parsed.schemaVersion = 8
+    version = 8
+  }
+  // 8 → 9, LABEL ONLY (gap 5's U1): version 9 adds one OPTIONAL top-level field, the one-time money list, so a
+  // version-8 plan is a version-9 plan holding none, and the step writes nothing into it. Before the relabel, a plan
+  // whose DISK label is 3 to 8 and that carries the list is refused: no build writing those labels writes it, and a
+  // copy at those labels would run the plan without the money (§7.3's rule (a)), so such a plan is a writer bug,
+  // named. The LITERAL successor again, never `CURRENT_SCHEMA_VERSION` (the 3 → 4 note above). Read forever.
+  if (version === 8) {
+    const newer = versionNineFieldIn(parsed)
+    if (newer !== undefined) {
+      throw new Corrupt(
+        `${newer}: a plan saved as version ${onDisk} cannot carry it — no build that writes version ${onDisk} writes it (writer bug)`,
+      )
+    }
+    parsed.schemaVersion = 9
+    version = 9
+  }
+  // 9 → 10, LABEL ONLY (gap 5's U7): version 10 adds one KIND to the one-time money list, the home sale, with its own
+  // flat fields, so a version-9 plan is a version-10 plan holding no home sale, and the step writes nothing into it.
+  // Before the relabel, a plan whose DISK label is 3 to 9 and that carries a home sale is refused: no build writing
+  // those labels writes one, and after the relabel the kind vocabulary would accept it, so such a plan is a writer bug,
+  // named (§7.3). (A list at labels 3 to 8 is refused by the 8 → 9 step first.) The LITERAL successor again, never
+  // `CURRENT_SCHEMA_VERSION` (the 3 → 4 note above). Read forever.
+  if (version === 9) {
+    const newer = versionTenFieldIn(parsed)
+    if (newer !== undefined) {
+      throw new Corrupt(
+        `${newer}: a plan saved as version ${onDisk} cannot carry it — no build that writes version ${onDisk} writes it (writer bug)`,
+      )
+    }
+    parsed.schemaVersion = 10
+    version = 10
+  }
+  // 10 → 11, LABEL ONLY (the one-time what-if build's U3): version 11 adds one lever KIND a kept what-if can hold,
+  // `one-time-inflow`, with its own op vocabulary, so a version-10 plan is a version-11 plan holding none, and the
+  // step writes nothing into it. Before the relabel, a plan whose DISK label is 6 to 10 and that carries one is
+  // refused: no build writing those labels writes it, and after the relabel the kind vocabulary would accept it, so
+  // such a plan is a writer bug, named (§7.3). (Kept what-ifs at labels 3 to 5 are refused by the 5 → 6 step first.)
+  // The LITERAL successor again, never `CURRENT_SCHEMA_VERSION` (the 3 → 4 note above). Read forever.
+  if (version === 10) {
+    const newer = versionElevenFieldIn(parsed)
+    if (newer !== undefined) {
+      throw new Corrupt(
+        `${newer}: a plan saved as version ${onDisk} cannot carry it — no build that writes version ${onDisk} writes it (writer bug)`,
+      )
+    }
+    parsed.schemaVersion = 11
+    version = 11
+  }
+  // 11 → 12, LABEL ONLY (the yearly yield build's U3, KTD5): version 12 adds one NESTED optional field on a brokerage
+  // account, its 1099 figures (`yieldForm`), and one optional key in the date stamp (`yieldTableAsOf`), so a version-11
+  // plan is a version-12 plan holding neither, and the step writes nothing into it. Before the relabel, a plan whose
+  // DISK label is 3 to 11 and that carries the form is refused: no build writing those labels writes it, and a copy at
+  // those labels would drop it on save (§7.3's rule (c)), so such a plan is a writer bug, named. The LITERAL successor
+  // again, never `CURRENT_SCHEMA_VERSION` (the 3 → 4 note above). Read forever.
+  if (version === 11) {
+    const newer = versionTwelveFieldIn(parsed)
+    if (newer !== undefined) {
+      throw new Corrupt(
+        `${newer}: a plan saved as version ${onDisk} cannot carry it — no build that writes version ${onDisk} writes it (writer bug)`,
+      )
+    }
+    parsed.schemaVersion = 12
+    version = 12
+  }
+  // 12 → 13, LABEL ONLY (gap 6's U4, the fill-to-a-line plan's KTD2): version 13 adds the Roth plan's LINE arm (`line`
+  // from the closed list, the window, no amount) in each of the plan's three homes — its own `rothConversion`, the
+  // saved recommendation's, a kept what-if's Roth lever — so a version-12 plan is a version-13 plan holding no line
+  // plan, and the step writes nothing into it (an amount plan keeps its bytes: no discriminant is written). Before the
+  // relabel, a plan whose DISK label is 3 to 12 and that carries a line plan in any home is refused: no build writing
+  // those labels writes one, and after the relabel the line arm would accept it, so such a plan is a writer bug, named
+  // (§7.3). (A record at labels 3 to 5 is dropped by the 5 → 6 step first, and kept what-ifs there are refused by it.)
+  // The LITERAL successor again, never `CURRENT_SCHEMA_VERSION` (the 3 → 4 note above). Read forever.
+  if (version === 12) {
+    const newer = versionThirteenFieldIn(parsed)
+    if (newer !== undefined) {
+      throw new Corrupt(
+        `${newer}: a plan saved as version ${onDisk} cannot carry it — no build that writes version ${onDisk} writes it (writer bug)`,
+      )
+    }
+    parsed.schemaVersion = 13
+    version = 13
+  }
+  // 13 → 14, LABEL ONLY (gap 4's U14, KTD9): version 14 adds one optional top-level list, the loans (`loans`), so a
+  // version-13 plan is a version-14 plan holding none, and the step writes nothing into it. Before the relabel, a plan
+  // whose DISK label is 3 to 13 and that carries the list is refused: no build writing those labels writes it, and a
+  // copy at those labels would run the plan without the payments (§7.3's rule (a)), so such a plan is a writer bug,
+  // named. The LITERAL successor again, never `CURRENT_SCHEMA_VERSION` (the 3 → 4 note
+  // above). Read forever.
+  if (version === 13) {
+    const newer = versionFourteenFieldIn(parsed)
+    if (newer !== undefined) {
+      throw new Corrupt(
+        `${newer}: a plan saved as version ${onDisk} cannot carry it — no build that writes version ${onDisk} writes it (writer bug)`,
+      )
+    }
+    parsed.schemaVersion = 14
+    version = 14
+  }
+  // 14 → 15, LABEL ONLY (gap 9's U5, the reacting-spending plan's KTD11): version 15 adds two optional top-level fields,
+  // the spending style (`spendingStyle`) and the hold figure (`holdFigureReal`), and one lever KIND a kept what-if can
+  // hold, `spending-style`, so a version-14 plan is a version-15 plan holding none, and the step writes nothing into
+  // it. Before the relabel, a plan whose DISK label is 3 to 14 and that carries either field, or 6 to 14 and that
+  // carries the kind, is refused: no build writing those labels writes them, and a copy at those labels would run the
+  // plan with no rule (§7.3's rule (a)) and refuse the kind (rule (b)), so such a plan is a writer bug, named. (Kept
+  // what-ifs at labels 3 to 5 meet the 5 → 6 step's refusal first.) The LITERAL successor again, never
+  // `CURRENT_SCHEMA_VERSION` (the 3 → 4 note above). Read forever.
+  if (version === 14) {
+    const newer = versionFifteenFieldIn(parsed)
+    if (newer !== undefined) {
+      throw new Corrupt(
+        `${newer}: a plan saved as version ${onDisk} cannot carry it — no build that writes version ${onDisk} writes it (writer bug)`,
+      )
+    }
+    parsed.schemaVersion = 15
+    version = 15
+  }
+  // 15 → 16, LABEL ONLY (the separate-stops build's U4): version 16 adds two optional top-level fields, who keeps working
+  // after the first stop (`laterStop`) and the 59½ rule (`retirementAccountsHeld`), so a version-15 plan is a version-16
+  // plan holding neither, and the step writes nothing into it. Before the relabel, a plan whose DISK label is 3 to 15 and
+  // that carries either is refused: no build writing those labels writes them, and a copy at those labels would stop both
+  // people together and spend held accounts (§7.3's rule (a)), so such a plan is a writer bug, named. The LITERAL
+  // successor again, never `CURRENT_SCHEMA_VERSION` (the 3 → 4 note above). Read forever.
+  if (version === 15) {
+    const newer = versionSixteenFieldIn(parsed)
+    if (newer !== undefined) {
+      throw new Corrupt(
+        `${newer}: a plan saved as version ${onDisk} cannot carry it — no build that writes version ${onDisk} writes it (writer bug)`,
+      )
+    }
+    parsed.schemaVersion = 16
+    version = 16
+  }
+  return { version, stepDrops }
+}
+
+/** A setup kept before the first Save (`src/store/setupDraft.ts`), climbed to the current version: the saved plan's own
+ *  steps, without its field checks. Those require every fact, and a half-finished setup owes some of them. The store
+ *  checks the shape; the first Save runs the whole decode. */
+export function climbSetupDraft(
+  raw: unknown,
+): { readonly ok: true; readonly fields: Readonly<Record<string, unknown>> } | { readonly ok: false; readonly reason: 'corrupt' | 'newer-version' } {
+  if (!isObj(raw) || !isFiniteNumber(raw.schemaVersion)) return { ok: false, reason: 'corrupt' }
+  if (raw.schemaVersion > CURRENT_SCHEMA_VERSION) return { ok: false, reason: 'newer-version' }
+  const parsed = { ...raw }
+  try {
+    const { version } = climbToCurrent(parsed, raw.schemaVersion)
+    return version === CURRENT_SCHEMA_VERSION ? { ok: true, fields: parsed } : { ok: false, reason: 'corrupt' }
+  } catch (e) {
+    if (e instanceof Corrupt) return { ok: false, reason: 'corrupt' }
+    throw e
+  }
+}
+
 /**
  * Decode + structurally validate plaintext vault/export bytes. Never throws on bad DATA:
  * every data failure is a typed result the store maps to its calm states ("data damaged" /
@@ -1953,237 +2198,18 @@ export function decodeScenario(bytes: Uint8Array): ScenarioDecode {
   // the same for every input, and the threshold reads the one constant.
   if (onDisk > CURRENT_SCHEMA_VERSION) return { ok: false, reason: 'newer-version', got: onDisk }
 
-  // The version each step hands on. A label-only step moves it (and the parsed object's own label)
-  // to its literal successor; the next arm then judges it exactly as if the disk had said so.
-  let version = onDisk
-  // A record the 5 → 6 step drops (the record's own tolerated path), reported ahead of the field checks'.
-  const stepDrops: string[] = []
   try {
     // The legacy ladders carry no tolerated atom — every field is fatal-or-fine, so their
     // `droppedAtoms` is the EMPTY LIST (the absence, spelled; never `undefined`).
-    if (version === 1) {
+    if (onDisk === 1) {
       checkV1Fields(parsed)
       return { ok: true, scenario: parsed as unknown as Scenario, droppedAtoms: [] }
     }
-    if (version === 2) {
+    if (onDisk === 2) {
       checkV2Fields(parsed)
       return { ok: true, scenario: parsed as unknown as ScenarioV2, droppedAtoms: [] }
     }
-    // 3 → 4, LABEL ONLY (the schema-v4 bump, 2026-10-31): the two carry the identical field set, so
-    // only the discriminant moves, in place — every stamp the staleness reader diffs at unlock stays
-    // as written. The LITERAL successor, never `CURRENT_SCHEMA_VERSION`: a later bump adds its own
-    // 4 → 5 step after this one, and a step that jumped straight to "current" would skip it. Read
-    // forever (the header). Never call such a plan "legacy" — that word already means a plan missing
-    // optional fields (`staleness.ts`, `resultSave.ts`).
-    if (version === 3) {
-      parsed.schemaVersion = 4
-      version = 4
-    }
-    // 4 → 5, LABEL ONLY (the schema-v5 bump, build 2's go-live, KTD6): version 5 adds one OPTIONAL
-    // field, the left-over answer, so a version-4 plan is a version-5 plan with that key absent —
-    // nothing is written into it (no default, no token, never `?? 'spent'`). Before the relabel, a
-    // plan whose DISK label is 3 or 4 and that carries the answer is refused: no build writing those
-    // labels writes it, and a copy at those labels would ignore a "saved" answer (§7.3's rule (a)),
-    // so such a plan is a writer bug, named. The LITERAL successor again, never
-    // `CURRENT_SCHEMA_VERSION` (the 3 → 4 note above). Read forever.
-    if (version === 4) {
-      if (parsed.workingYearLeftOver !== undefined) {
-        throw new Corrupt(
-          `scenario.workingYearLeftOver: a plan saved as version ${onDisk} cannot carry it — no build that writes version ${onDisk} writes it (writer bug)`,
-        )
-      }
-      parsed.schemaVersion = 5
-      version = 5
-    }
-    // 5 → 6, LABEL ONLY (the schema-v6 bump, the workbench plan's KTD16, U9): version 6 adds three
-    // OPTIONAL shapes — a stable id on each entered account and budget line, the kept what-ifs list, and
-    // the saved recommendation's Roth plan — so a version-5 plan is a version-6 plan with those keys
-    // absent, and the step MINTS NOTHING (ids are minted where a draft enters, `draftFromScenario`).
-    // Before the relabel, a plan whose DISK label is 3 to 5 and that carries an id or the list is
-    // refused: no build writing those labels writes either, so it is a writer bug, named (§7.3). A
-    // record carrying the Roth plan under such a label drops instead, through the record's own
-    // tolerated path (a memory never makes the plan unopenable). The LITERAL successor again, never
-    // `CURRENT_SCHEMA_VERSION` (the 3 → 4 note above). Read forever.
-    if (version === 5) {
-      const newer = versionSixFieldIn(parsed)
-      if (newer !== undefined) {
-        throw new Corrupt(
-          `${newer}: a plan saved as version ${onDisk} cannot carry it — no build that writes version ${onDisk} writes it (writer bug)`,
-        )
-      }
-      const record = parsed.savedRecommendation
-      if (isObj(record) && isObj(record.action) && record.action.rothConversion !== undefined) {
-        delete parsed.savedRecommendation
-        stepDrops.push(
-          `savedRecommendation: scenario.savedRecommendation.action.rothConversion: a record saved as version ${onDisk} cannot carry it — no build that writes version ${onDisk} writes it (writer bug)`,
-        )
-      }
-      parsed.schemaVersion = 6
-      version = 6
-    }
-    // 6 → 7, LABEL ONLY (the schema-v7 bump, the workbench plan's U13 — gap 3's saved shapes): version 7 adds three
-    // NESTED shapes — the `inherited-ira` account kind, an account's `inherited` facts, and the `inherited-pace` lever
-    // kind — so a version-6 plan is a version-7 plan holding none of them, and the step writes nothing into it. Before
-    // the relabel, a plan whose DISK label is 3 to 6 and that carries any of the three is refused: no build writing
-    // those labels writes one, and after the relabel the kind vocabularies would accept it, so such a plan is a writer
-    // bug, named (§7.3). The LITERAL successor again, never `CURRENT_SCHEMA_VERSION` (the 3 → 4 note above). Read forever.
-    if (version === 6) {
-      const newer = versionSevenFieldIn(parsed)
-      if (newer !== undefined) {
-        throw new Corrupt(
-          `${newer}: a plan saved as version ${onDisk} cannot carry it — no build that writes version ${onDisk} writes it (writer bug)`,
-        )
-      }
-      parsed.schemaVersion = 7
-      version = 7
-    }
-    // 7 → 8, LABEL ONLY (the schema-v8 bump, gap 4's U2): version 8 adds two OPTIONAL fields on a budget line — its
-    // repeat (`everyYears`) and its own rate (`growthRate`), on a plan line and on a kept what-if's added or replacing
-    // line — so a version-7 plan is a version-8 plan holding neither, and the step writes nothing into it. Before the
-    // relabel, a plan whose DISK label is 3 to 7 and that carries either is refused: no build writing those labels writes
-    // one, and a copy at those labels would charge the line every year at prices (§7.3's rule (a)), so such a plan is a
-    // writer bug, named. The LITERAL successor again, never `CURRENT_SCHEMA_VERSION` (the 3 → 4 note above). Read forever.
-    if (version === 7) {
-      const newer = versionEightFieldIn(parsed)
-      if (newer !== undefined) {
-        throw new Corrupt(
-          `${newer}: a plan saved as version ${onDisk} cannot carry it — no build that writes version ${onDisk} writes it (writer bug)`,
-        )
-      }
-      parsed.schemaVersion = 8
-      version = 8
-    }
-    // 8 → 9, LABEL ONLY (gap 5's U1): version 9 adds one OPTIONAL top-level field, the one-time money list, so a
-    // version-8 plan is a version-9 plan holding none, and the step writes nothing into it. Before the relabel, a plan
-    // whose DISK label is 3 to 8 and that carries the list is refused: no build writing those labels writes it, and a
-    // copy at those labels would run the plan without the money (§7.3's rule (a)), so such a plan is a writer bug,
-    // named. The LITERAL successor again, never `CURRENT_SCHEMA_VERSION` (the 3 → 4 note above). Read forever.
-    if (version === 8) {
-      const newer = versionNineFieldIn(parsed)
-      if (newer !== undefined) {
-        throw new Corrupt(
-          `${newer}: a plan saved as version ${onDisk} cannot carry it — no build that writes version ${onDisk} writes it (writer bug)`,
-        )
-      }
-      parsed.schemaVersion = 9
-      version = 9
-    }
-    // 9 → 10, LABEL ONLY (gap 5's U7): version 10 adds one KIND to the one-time money list, the home sale, with its own
-    // flat fields, so a version-9 plan is a version-10 plan holding no home sale, and the step writes nothing into it.
-    // Before the relabel, a plan whose DISK label is 3 to 9 and that carries a home sale is refused: no build writing
-    // those labels writes one, and after the relabel the kind vocabulary would accept it, so such a plan is a writer bug,
-    // named (§7.3). (A list at labels 3 to 8 is refused by the 8 → 9 step first.) The LITERAL successor again, never
-    // `CURRENT_SCHEMA_VERSION` (the 3 → 4 note above). Read forever.
-    if (version === 9) {
-      const newer = versionTenFieldIn(parsed)
-      if (newer !== undefined) {
-        throw new Corrupt(
-          `${newer}: a plan saved as version ${onDisk} cannot carry it — no build that writes version ${onDisk} writes it (writer bug)`,
-        )
-      }
-      parsed.schemaVersion = 10
-      version = 10
-    }
-    // 10 → 11, LABEL ONLY (the one-time what-if build's U3): version 11 adds one lever KIND a kept what-if can hold,
-    // `one-time-inflow`, with its own op vocabulary, so a version-10 plan is a version-11 plan holding none, and the
-    // step writes nothing into it. Before the relabel, a plan whose DISK label is 6 to 10 and that carries one is
-    // refused: no build writing those labels writes it, and after the relabel the kind vocabulary would accept it, so
-    // such a plan is a writer bug, named (§7.3). (Kept what-ifs at labels 3 to 5 are refused by the 5 → 6 step first.)
-    // The LITERAL successor again, never `CURRENT_SCHEMA_VERSION` (the 3 → 4 note above). Read forever.
-    if (version === 10) {
-      const newer = versionElevenFieldIn(parsed)
-      if (newer !== undefined) {
-        throw new Corrupt(
-          `${newer}: a plan saved as version ${onDisk} cannot carry it — no build that writes version ${onDisk} writes it (writer bug)`,
-        )
-      }
-      parsed.schemaVersion = 11
-      version = 11
-    }
-    // 11 → 12, LABEL ONLY (the yearly yield build's U3, KTD5): version 12 adds one NESTED optional field on a brokerage
-    // account, its 1099 figures (`yieldForm`), and one optional key in the date stamp (`yieldTableAsOf`), so a version-11
-    // plan is a version-12 plan holding neither, and the step writes nothing into it. Before the relabel, a plan whose
-    // DISK label is 3 to 11 and that carries the form is refused: no build writing those labels writes it, and a copy at
-    // those labels would drop it on save (§7.3's rule (c)), so such a plan is a writer bug, named. The LITERAL successor
-    // again, never `CURRENT_SCHEMA_VERSION` (the 3 → 4 note above). Read forever.
-    if (version === 11) {
-      const newer = versionTwelveFieldIn(parsed)
-      if (newer !== undefined) {
-        throw new Corrupt(
-          `${newer}: a plan saved as version ${onDisk} cannot carry it — no build that writes version ${onDisk} writes it (writer bug)`,
-        )
-      }
-      parsed.schemaVersion = 12
-      version = 12
-    }
-    // 12 → 13, LABEL ONLY (gap 6's U4, the fill-to-a-line plan's KTD2): version 13 adds the Roth plan's LINE arm (`line`
-    // from the closed list, the window, no amount) in each of the plan's three homes — its own `rothConversion`, the
-    // saved recommendation's, a kept what-if's Roth lever — so a version-12 plan is a version-13 plan holding no line
-    // plan, and the step writes nothing into it (an amount plan keeps its bytes: no discriminant is written). Before the
-    // relabel, a plan whose DISK label is 3 to 12 and that carries a line plan in any home is refused: no build writing
-    // those labels writes one, and after the relabel the line arm would accept it, so such a plan is a writer bug, named
-    // (§7.3). (A record at labels 3 to 5 is dropped by the 5 → 6 step first, and kept what-ifs there are refused by it.)
-    // The LITERAL successor again, never `CURRENT_SCHEMA_VERSION` (the 3 → 4 note above). Read forever.
-    if (version === 12) {
-      const newer = versionThirteenFieldIn(parsed)
-      if (newer !== undefined) {
-        throw new Corrupt(
-          `${newer}: a plan saved as version ${onDisk} cannot carry it — no build that writes version ${onDisk} writes it (writer bug)`,
-        )
-      }
-      parsed.schemaVersion = 13
-      version = 13
-    }
-    // 13 → 14, LABEL ONLY (gap 4's U14, KTD9): version 14 adds one optional top-level list, the loans (`loans`), so a
-    // version-13 plan is a version-14 plan holding none, and the step writes nothing into it. Before the relabel, a plan
-    // whose DISK label is 3 to 13 and that carries the list is refused: no build writing those labels writes it, and a
-    // copy at those labels would run the plan without the payments (§7.3's rule (a)), so such a plan is a writer bug,
-    // named. The LITERAL successor again, never `CURRENT_SCHEMA_VERSION` (the 3 → 4 note
-    // above). Read forever.
-    if (version === 13) {
-      const newer = versionFourteenFieldIn(parsed)
-      if (newer !== undefined) {
-        throw new Corrupt(
-          `${newer}: a plan saved as version ${onDisk} cannot carry it — no build that writes version ${onDisk} writes it (writer bug)`,
-        )
-      }
-      parsed.schemaVersion = 14
-      version = 14
-    }
-    // 14 → 15, LABEL ONLY (gap 9's U5, the reacting-spending plan's KTD11): version 15 adds two optional top-level fields,
-    // the spending style (`spendingStyle`) and the hold figure (`holdFigureReal`), and one lever KIND a kept what-if can
-    // hold, `spending-style`, so a version-14 plan is a version-15 plan holding none, and the step writes nothing into
-    // it. Before the relabel, a plan whose DISK label is 3 to 14 and that carries either field, or 6 to 14 and that
-    // carries the kind, is refused: no build writing those labels writes them, and a copy at those labels would run the
-    // plan with no rule (§7.3's rule (a)) and refuse the kind (rule (b)), so such a plan is a writer bug, named. (Kept
-    // what-ifs at labels 3 to 5 meet the 5 → 6 step's refusal first.) The LITERAL successor again, never
-    // `CURRENT_SCHEMA_VERSION` (the 3 → 4 note above). Read forever.
-    if (version === 14) {
-      const newer = versionFifteenFieldIn(parsed)
-      if (newer !== undefined) {
-        throw new Corrupt(
-          `${newer}: a plan saved as version ${onDisk} cannot carry it — no build that writes version ${onDisk} writes it (writer bug)`,
-        )
-      }
-      parsed.schemaVersion = 15
-      version = 15
-    }
-    // 15 → 16, LABEL ONLY (the separate-stops build's U4): version 16 adds two optional top-level fields, who keeps working
-    // after the first stop (`laterStop`) and the 59½ rule (`retirementAccountsHeld`), so a version-15 plan is a version-16
-    // plan holding neither, and the step writes nothing into it. Before the relabel, a plan whose DISK label is 3 to 15 and
-    // that carries either is refused: no build writing those labels writes them, and a copy at those labels would stop both
-    // people together and spend held accounts (§7.3's rule (a)), so such a plan is a writer bug, named. The LITERAL
-    // successor again, never `CURRENT_SCHEMA_VERSION` (the 3 → 4 note above). Read forever.
-    if (version === 15) {
-      const newer = versionSixteenFieldIn(parsed)
-      if (newer !== undefined) {
-        throw new Corrupt(
-          `${newer}: a plan saved as version ${onDisk} cannot carry it — no build that writes version ${onDisk} writes it (writer bug)`,
-        )
-      }
-      parsed.schemaVersion = 16
-      version = 16
-    }
+    const { version, stepDrops } = climbToCurrent(parsed, onDisk)
     if (version === CURRENT_SCHEMA_VERSION) {
       const droppedAtoms = [...stepDrops, ...checkV3Fields(parsed)]
       return { ok: true, scenario: parsed as unknown as CurrentScenario, droppedAtoms }

@@ -16,8 +16,8 @@
  * raise→release→raise is why it is a counter with an idempotent release, not a boolean). The guard
  * reads the count through useSyncExternalStore; the registry is module-level because the forms
  * live in the intake chunk while the guard lives in IntakeApp (the updateGate precedent). Nothing
- * here persists anything (the D1 no-write-until-Save law): a held buffer only tells the guard to
- * WARN through the browser's own dialog.
+ * here persists anything, and the kept setup (`src/store/setupDraft.ts`) holds saved cards only: a held
+ * buffer tells the guard to WARN through the browser's own dialog.
  *
  * WHICH SURFACES HOLD: the four that hold TYPED work (AccountEntry, OtherIncomeEntry,
  * BudgetBuilder, RothLever). The single-pick sheets (SequencingControl, HealthcareSheet) do not —

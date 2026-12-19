@@ -6,7 +6,7 @@ import type { ScenarioDraft } from '@store/memoryModel'
 import { DEV_SEEDS } from '../../../devSeeds'
 import { copy, slots } from '../../../copy'
 import { readFileSync } from 'node:fs'
-import { factSteps, missingBlock, SETUP_STEPS, SETUP_STEPS_OF, setupPage, stepFields, stepOwesFacts, stepTouched, stepWalkIds, targetForField } from '../stepperView'
+import { factSteps, missingBlock, SETUP_STEPS, SETUP_STEPS_OF, setupPage, setupTitle, stepFields, stepOwesFacts, stepTouched, stepWalkIds, targetForField } from '../stepperView'
 
 /**
  * The first-run stepper's pure half (Act 6 · RC14; `stepperView.ts`): every walk step id lands on a step, in the plan's
@@ -44,7 +44,7 @@ describe('the walk’s step ids on the six steps (plan RC14’s table)', () => {
     }
   })
 
-  it('Next checks the walk’s own fields: W’s gate on Expenses, the deposits on Savings and Net Worth, nothing on a step that gated nothing', () => {
+  it('Complete checks the walk’s own fields: W’s gate on Expenses, the deposits on Savings and Net Worth, nothing on a step that gated nothing', () => {
     const d = DEV_SEEDS.date
     expect(stepFields(d, 'expenses')).toEqual(['annualSpendingReal', WORKING_COST_FIELD, WORKING_COST_ANSWER_FIELD])
     expect(stepFields(d, 'savings')).toEqual(walkStepFields(d, 'accounts'))
@@ -150,14 +150,14 @@ describe('what the answer still waits for, beside Complete', () => {
   it('a fact still to enter is named under "Still needed" with the never-guesses line, and the lead waits', () => {
     const block = missingBlock({ ...DEV_SEEDS.retired, annualSpendingReal: undefined }, true)!
     expect(block.lead).toBe(copy.setupMissingLead)
-    expect(block.lines[0]).toMatch(new RegExp(`^${copy.answerStillNeeded} `))
-    expect(block.lines.slice(1)).toEqual([copy.answerNoSynthesis, copy.setupMissingOpens, copy.setupMissingUntil])
+    expect(block.steps).toEqual([{ step: 'expenses', title: setupTitle('expenses'), items: [expect.objectContaining({ name: copy.spendLabel, door: { kind: 'living' } })] }])
+    expect(block.lines).toEqual([copy.answerNoSynthesis, copy.setupMissingOpens, copy.setupMissingUntil])
   })
 
   it('a fact no entry can fix never wears the "Still needed" frame: the withheld lead and the tool’s-limit line', () => {
     const block = missingBlock(DEV_SEEDS.datesolo, true)!
     expect(block.lead).toBe(copy.answerWithheldLead)
-    expect(block.lines.some((l) => l.startsWith(copy.answerStillNeeded))).toBe(false)
+    expect(block.steps).toEqual([])
     expect(block.lines).toContain(`${copy.answerCannotPrice} ${copy.employerCoverageUnpriced}`)
     expect(block.lines).toContain(copy.answerCannotPriceTail)
   })
@@ -171,9 +171,8 @@ describe('what the answer still waits for, beside Complete', () => {
 
   it('mixed: "until" goes right after the still-needed facts, never after the tool’s-limit tail', () => {
     const lines = missingBlock({ ...DEV_SEEDS.datesolo, annualSpendingReal: undefined }, true)!.lines
-    expect(lines[0]).toMatch(new RegExp(`^${copy.answerStillNeeded} `))
-    expect(lines.slice(1, 4)).toEqual([copy.answerNoSynthesis, copy.setupMissingOpens, copy.setupMissingUntil])
-    expect(lines.slice(4)).toEqual([`${copy.answerCannotPrice} ${copy.employerCoverageUnpriced}`, copy.answerCannotPriceTail])
+    expect(lines.slice(0, 3)).toEqual([copy.answerNoSynthesis, copy.setupMissingOpens, copy.setupMissingUntil])
+    expect(lines.slice(3)).toEqual([`${copy.answerCannotPrice} ${copy.employerCoverageUnpriced}`, copy.answerCannotPriceTail])
   })
 
   it('"Complete still opens your plan" and "Until these are in, your plan’s pages…" only while Complete would (the review’s D5; round 2)', () => {
@@ -242,8 +241,9 @@ describe('a step’s ✓ only where none of its own facts is missing (the look a
 describe('beside Complete, every missing fact by name (the look audit’s B)', () => {
   it('no "N more": each fact named, and a fact both owe says whose', () => {
     const block = missingBlock(freshPair(DEV_SEEDS.retired), true)!
-    const needed = block.lines[0]!
-    expect(needed).not.toMatch(/\d+ more/)
+    const needed = block.steps.flatMap((g) => g.items.map((m) => m.name))
+    expect(needed.every((n) => !/\d+ more/.test(n))).toBe(true)
+    expect(block.steps.flatMap((g) => g.items).every((m) => m.door !== null), 'every name opens its drawer').toBe(true)
     for (const name of ['Alex', 'Sam']) {
       expect(needed).toContain(`${copy.birthYearLabel} (${name})`)
       expect(needed).toContain(`${copy.workStatusLegend} (${name})`)
@@ -253,6 +253,6 @@ describe('beside Complete, every missing fact by name (the look audit’s B)', (
 
   it('a fact one person owes, or the household’s own, stands bare', () => {
     const d = { ...DEV_SEEDS.retired, annualSpendingReal: undefined }
-    expect(missingBlock(d, true)!.lines[0]).toBe(`${copy.answerStillNeeded} ${copy.spendLabel}`)
+    expect(missingBlock(d, true)!.steps.flatMap((g) => g.items.map((m) => m.name))).toEqual([copy.spendLabel])
   })
 })

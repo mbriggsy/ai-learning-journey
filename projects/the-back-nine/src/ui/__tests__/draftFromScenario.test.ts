@@ -96,6 +96,15 @@ describe('draftFromScenario — the decrypt-on-return hydration inverse', () => 
     }
   })
 
+  it('a plan with no names saves, and opens with them still blank (they are optional, and a blank one once made the plan impossible to save)', () => {
+    const nameless = { ...DEV_SEEDS.retired, people: DEV_SEEDS.retired.people.map(({ name: _n, ...p }) => p) as unknown as ScenarioDraft['people'] }
+    const saved = scenarioFromDraft(nameless)
+    if (!saved.ready) throw new Error(`a nameless plan must save: ${saved.detail}`)
+    const back = draftFromScenario(saved.scenario)
+    if (!back.ok) throw new Error(back.detail)
+    expect(back.draft.people.map((p) => 'name' in p)).toEqual([false, false])
+  })
+
   it('REFUSES a non-two-person shape (single-user is deferred) rather than coercing it into the two-tuple', () => {
     const v3 = retiredV3()
     // A decoded vault the codec would accept (people.length >= 1) but the draft cannot model:

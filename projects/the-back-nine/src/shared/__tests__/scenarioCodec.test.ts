@@ -1102,14 +1102,14 @@ describe('versions 3 to 5 relabel to their successors; the ladder stays honest f
 
   // Read from the codec's source, because no decode can see it while the constant is the step's own successor:
   // a step that relabels to `CURRENT_SCHEMA_VERSION` instead of its literal successor opens every plan today,
-  // and at the next bump sends a version-4 plan straight past the new step (the 3 → 4 note in `decodeScenario`).
+  // and at the next bump sends a version-4 plan straight past the new step (the 3 → 4 note in `climbToCurrent`).
   // The b9-6 mutant pass found the rule held by a comment alone.
-  it('THE LITERAL-SUCCESSOR PIN: every label-only step in decodeScenario relabels version N to the literal N + 1, never to the constant (read from its source)', () => {
+  it('THE LITERAL-SUCCESSOR PIN: every label-only step relabels version N to the literal N + 1, never to the constant (read from its source)', () => {
     const source = readFileSync(join(process.cwd(), 'src', 'shared', 'scenarioCodec.ts'), 'utf8')
-    const start = source.indexOf('export function decodeScenario(')
-    expect(start, '[test setup] decodeScenario is in the codec').toBeGreaterThan(-1)
+    const start = source.indexOf('function climbToCurrent(')
+    expect(start, '[test setup] the version steps are in the codec').toBeGreaterThan(-1)
     const body = source.slice(start, source.indexOf('\n}\n', start))
-    const steps = [...body.matchAll(/if \(version === (\d+)\) \{([\s\S]*?)\n {4}\}/g)].filter(([, , block]) => block!.includes('version ='))
+    const steps = [...body.matchAll(/if \(version === (\d+)\) \{([\s\S]*?)\n {2}\}/g)].filter(([, , block]) => block!.includes('version ='))
     expect(steps.map(([, n]) => Number(n)), 'the label-only steps, in ladder order').toEqual([3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15])
     for (const [, n, block] of steps) {
       const next = Number(n) + 1
@@ -2281,7 +2281,7 @@ describe('the current shape — the v3 field set (U8, the first v3 writer), writ
   it('a NON-Corrupt throw from INSIDE a validator ESCAPES decodeScenario — a programming defect is never laundered into a calm dropped atom', () => {
     // THE TWO RE-THROWS THIS COVERS, and they CHAIN, so one arm holds both:
     //   `scenarioCodec.ts:1757`  `if (!(e instanceof Corrupt)) throw e`  (the record's try/catch)
-    //   `scenarioCodec.ts:2193`  `throw e`                              (decodeScenario's outer catch)
+    //   `scenarioCodec.ts:2219`  `throw e`                              (decodeScenario's outer catch)
     // Both were UNEXERCISED. They were filed as "correct-by-inspection but SEAM-LESS" on the
     // reasoning that decodeScenario builds its input from `JSON.parse` — data properties only,
     // no getters — and that no validator here recurses or calls a method on an unchecked value.

@@ -21,7 +21,8 @@
  * for them (no draft holds it until its Save: a card is a door, never a stored guess). Goals shows a card only where the
  * walk asked its step (the Medicare card where the walk asked the look-back income or the extras).
  *
- * NEXT RUNS THE WALK'S CONTINUE (`continueCheck`, `src/intake/stepChecks.ts`) over the fields of the step's walk ids
+ * NEXT NEVER STOPS HIM (Briggsy, 2026-12-19: setup forced a made-up answer). A blank waits on the last step's list
+ * (`missingBlock`), and a wrong figure is refused in the drawer it is typed in. COMPLETE runs the walk's Continue (`continueCheck`, `src/intake/stepChecks.ts`) over the fields of the step's walk ids
  * (`walkStepFields`), on the store's current draft (insight 036), and names the first refusal's card and drawer, which the
  * stepper opens at it. Two disarms ride the touched set, each what the walk's own session held:
  *  - the spending period: answered this session (the Living expenses drawer's Save of a tapped unit) or by the stepper's
@@ -30,8 +31,8 @@
  *  - W's period: always, because the face owns it (ruling 38). No W reaches the draft but through the W drawer's Save,
  *    which ran that gate with the face's own mark, or from a vault or a seed, which passed it before it was saved (the
  *    walk's face marked an entered W's unit answered at mount for the same reason).
- * Complete runs every step's check in order (a step reached by a chevron, or left by Previous after an edit, is checked
- * again), so the stepper's Complete is the walk's terminal advance: nothing reaches the home past a refusal.
+ * It runs every step's check in order, so no wrong figure reaches the home (an edit on one step can make another's wrong).
+ * A blank does: the plan's pages say what the answer waits for.
  */
 import { budgetGoverns } from '@budget/budgetModel'
 import { kindLabel } from '@intake/accountKinds'
@@ -42,6 +43,7 @@ import { continueCheck } from '@intake/stepChecks'
 import { intakeStepIds, walkStepFields, type StepSectionId } from '@intake/steps'
 import type { MemoryModel, ScenarioDraft } from '@store/memoryModel'
 import { copy, slots, type CopyKey } from '../../copy'
+import { everyMissingFact, type MissingItem } from '../../missingFactDoors'
 import type { BalancesYear } from '../../resultSave'
 import { tablePerson } from '../../workbench/tableRun'
 import {
@@ -129,17 +131,21 @@ export interface StepBlock {
   readonly card: string | null
 }
 
-/** NEXT: the walk's Continue over `step`'s fields, on the store's current draft. */
+/** A step's wrong figures, on the store's current draft. Next and the step list never ask (2026-12-19: they always move);
+ *  Complete does, and a passed step's ✓ drops on one. */
 export function checkStep(model: MemoryModel, step: SetupStepId, period: SetupPeriodRead): StepBlock | null {
   const d = model.getSnapshot().draft
-  const { first } = continueCheck(model, { id: step, fields: stepFields(d, step) }, stepTouched(d, period), period.periodConfirmed)
+  // A blank never stops him (Briggsy, 2026-12-19): the one rule here that fires on a blank, the working-year cost never
+  // answered, is already on the missing list. One he gave that its quote has since moved past is still asked again.
+  const fields = stepFields(d, step).filter((f) => f !== WORKING_COST_ANSWER_FIELD || d.workingYearCost !== undefined)
+  const { first } = continueCheck(model, { id: step, fields }, stepTouched(d, period), period.periodConfirmed)
   if (first === null) return null
   const target = targetForField(first.field)
   return { step, field: first.field, target, card: target === null ? null : cardIdOf(target) }
 }
 
 /** Every step's check from `from` up to (not including) `to`, in order: the first block, or null. Complete passes the
- *  whole run; a forward chevron the steps it would pass. */
+ *  whole run. */
 export function checkSteps(model: MemoryModel, from: number, to: number, period: SetupPeriodRead): StepBlock | null {
   for (let i = Math.max(0, from); i < Math.min(to, SETUP_STEPS.length); i += 1) {
     const block = checkStep(model, SETUP_STEPS[i]!, period)
@@ -259,8 +265,17 @@ export const setupNames = (d: ScenarioDraft): readonly string[] => d.people.map(
  *  refuses, W's owed after a switch to working, say, keeps Complete on that step). "Until these are in" goes with the
  *  still-needed facts alone, right after them: a fact no entry can fix is never "in", so a withheld-only box promises
  *  no until, and the line never sits after the tool's-limit tail (the review's D2). */
+/** The facts one step still owes, each with the drawer that takes it. */
+export interface MissingStep {
+  readonly step: SetupStepId
+  readonly title: string
+  readonly items: readonly MissingItem[]
+}
+
+/** Setup's last step: everything the answer still waits for, by step, then what Complete does about it. */
 export interface MissingBlock {
   readonly lead: string
+  readonly steps: readonly MissingStep[]
   readonly lines: readonly string[]
 }
 
@@ -315,26 +330,34 @@ export function stepOwesFacts(d: ScenarioDraft, step: SetupStepId): boolean {
   return missingRequiredFacts(d).some((m) => (m.kind ?? 'absent') === 'absent' && factSteps(m.labelKey).includes(step))
 }
 
+/** What setup's drawers open: the working-year cost asks its figure alone here (`targetForField`). */
+const setupDoor = (item: MissingItem): MissingItem => (item.door?.kind === 'working-cost' ? { ...item, door: { kind: 'working-cost', costOnly: true } } : item)
+
+/** What `step` still owes, in the list's order. */
+export function stepMissing(d: ScenarioDraft, step: SetupStepId): readonly MissingItem[] {
+  return everyMissingFact(missingRequiredFacts(d), d)
+    .filter((m) => factSteps(m.key).includes(step))
+    .map(setupDoor)
+}
+
 export function missingBlock(d: ScenarioDraft, completeOpens: boolean): MissingBlock | null {
   const missing = missingRequiredFacts(d)
   if (missing.length === 0) return null
-  // Every name, never "N more": the last screen before the answer has the room, and whose where two people owe one.
-  const { stillNeeded, cannotPrice } = missingFactLines(missing, { people: d.people })
+  const { cannotPrice } = missingFactLines(missing, { people: d.people })
+  // Each fact once, under the first step that takes it (an account's facts sit on both account steps).
+  const items = everyMissingFact(missing, d).map(setupDoor)
+  const steps = SETUP_STEPS.map((step) => ({ step, title: setupTitle(step), items: items.filter((m) => factSteps(m.key)[0] === step) })).filter((s) => s.items.length > 0)
   const opens = completeOpens ? [copy.setupMissingOpens] : []
-  // "Until these are in, your plan's pages say…" only while Complete would open those pages (milestone 3's review, round 2).
-  const until = completeOpens ? [copy.setupMissingUntil] : []
+  const limit = cannotPrice !== null ? [cannotPrice, copy.answerCannotPriceTail] : []
+  const unsaid = d.people.some((p) => p.workStatus === undefined)
   return {
     // The strip's keep-going lead ("takes shape as you go") reads wrong beside Complete; the withheld lead stands as it is.
     lead: blockedLeadFor(missing) === copy.answerWithheldLead ? copy.answerWithheldLead : copy.setupMissingLead,
+    steps,
+    // "Until these are in, your plan's pages say…" sits with the facts he can enter, never after the tool's-limit tail.
     lines:
-      stillNeeded !== null
-        ? [
-            stillNeeded,
-            copy.answerNoSynthesis,
-            ...opens,
-            ...until,
-            ...(cannotPrice !== null ? [cannotPrice, copy.answerCannotPriceTail] : []),
-          ]
-        : [...(cannotPrice !== null ? [cannotPrice, copy.answerCannotPriceTail] : []), ...opens],
+      steps.length > 0
+        ? [...(unsaid ? [copy.setupMissingMore] : []), copy.answerNoSynthesis, ...opens, ...(completeOpens ? [copy.setupMissingUntil] : []), ...limit]
+        : [...limit, ...opens],
   }
 }

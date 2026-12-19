@@ -5168,6 +5168,12 @@ export const BACKUP_NOTE_FIELDS = ['exportedCount'] as const
 /** The note's object-store key — a sibling of, never a member of, {@link VAULT_KEYS}. */
 export const BACKUP_NOTE_KEY = 'backupNote'
 
+/** The setup kept as it is typed, before the first Save (`src/store/setupDraft.ts`): the one record in the store that is
+ *  plain and holds the household's figures (Briggsy's ruling, 2026-12-19). A sibling of {@link VAULT_KEYS}, never a
+ *  member: `loadVault` can't read it as a vault. It sits in the vault's own store so that the first Save, which clears the
+ *  store in the transaction that writes the vault, deletes it in that same step. */
+export const SETUP_DRAFT_KEY = 'setupDraft'
+
 // Compile-time: the field array exactly covers the interface (both directions).
 type _BackupNoteFieldsCover = (typeof BACKUP_NOTE_FIELDS)[number] extends keyof BackupNoteRecord ? true : never
 type _BackupNoteKeysCovered = keyof BackupNoteRecord extends (typeof BACKUP_NOTE_FIELDS)[number] ? true : never

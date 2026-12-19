@@ -38,6 +38,7 @@ import { useLiveAnnouncer, focusHeading } from '@intake/a11y'
 import { Button, Drawer, FieldNote, VAULT_ACTIONS, VaultHeading, VaultPending } from './kit'
 import { VaultGround } from './VaultGround'
 import { getVaultSession } from './vaultSession'
+import { setupKeeper } from './setupKeeper'
 import { holdUpdateApply } from './updateGate'
 import { useUnloadGuard } from './unloadGuard'
 import { PassphraseStep } from './PassphraseStep'
@@ -51,15 +52,17 @@ type FirstSaveReason =
   | 'not-locked'
   | 'vault-exists'
   | 'open-in-another-tab'
+  | 'setup-moved'
   | 'cancelled'
   | 'quota'
   | 'write-failed'
   | 'recovery-equals-passphrase'
-type SaveErrorKey = 'saveErrorQuota' | 'saveErrorBusy' | 'saveErrorFailed'
+type SaveErrorKey = 'saveErrorQuota' | 'saveErrorBusy' | 'saveErrorSetupMoved' | 'saveErrorFailed'
 
 function firstSaveErrorKey(reason: FirstSaveReason): SaveErrorKey {
   if (reason === 'quota') return 'saveErrorQuota'
   if (reason === 'open-in-another-tab') return 'saveErrorBusy'
+  if (reason === 'setup-moved') return 'saveErrorSetupMoved'
   return 'saveErrorFailed'
 }
 
@@ -141,7 +144,7 @@ export function SaveFlow({
     setStep('securing')
     announcer.announce(copy.securingStatus)
     const session = await getVaultSession()
-    const result = await session.firstSave(scenario, daily, recovery)
+    const result = await session.firstSave(scenario, daily, recovery, setupKeeper.lastToken)
     if (result.ok) {
       onCommitted()
       setStep('export')
@@ -229,9 +232,16 @@ export function SaveFlow({
             <VaultHeading ref={inlineHeadingRef}>{copy.saveHeading}</VaultHeading>
             <FieldNote>{copy[errorKey]}</FieldNote>
             <div className={VAULT_ACTIONS}>
-              <Button variant="primary" onClick={() => setStep('passphrase')}>
-                {copy.flowNext}
-              </Button>
+              {/* A plan another tab moved on is refused every time here: only a refresh picks it up (insight 054). */}
+              {errorKey === 'saveErrorSetupMoved' ? (
+                <Button variant="primary" onClick={() => window.location.reload()}>
+                  {copy.restoreRetry}
+                </Button>
+              ) : (
+                <Button variant="primary" onClick={() => setStep('passphrase')}>
+                  {copy.flowNext}
+                </Button>
+              )}
               <Button variant="neutral" onClick={onCancel}>
                 {copy.flowBack}
               </Button>

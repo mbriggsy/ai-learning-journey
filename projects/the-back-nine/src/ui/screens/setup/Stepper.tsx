@@ -28,9 +28,10 @@
  * SETUP READS NO ANSWER, so a drawer's Save here sends no recompute (the drawers get the store with `recompute` a no-op):
  * Complete's reveal is the first run, as the walk's terminal advance superseded every provisional run before it.
  */
-import { useCallback, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { Check } from 'lucide-react'
 import type { MemoryModel } from '@store/memoryModel'
+import type { KeepStatus } from '@store/setupDraft'
 import type { BalancesYear } from '../../resultSave'
 import { Button, cn } from '../../kit'
 import { copy } from '../../copy'
@@ -39,7 +40,8 @@ import { NetWorth } from '../profile/NetWorth'
 import { useDrawerHost } from '../profile/drawerHost'
 import { SetupPeriodContext, type SetupPeriod } from '../profile/drawers/setupPeriod'
 import { NewPlanDrawer } from './NewPlanDrawer'
-import { checkStep, checkSteps, missingBlock, SETUP_STEPS, setupNames, setupNavLabel, setupPage, setupTitle, stepOwesFacts, type StepBlock } from './stepperView'
+import { StillNeeded } from './StillNeeded'
+import { checkStep, checkSteps, missingBlock, SETUP_STEPS, setupNames, setupNavLabel, setupPage, setupTitle, stepMissing, stepOwesFacts, type StepBlock } from './stepperView'
 
 export interface StepperProps {
   readonly model: MemoryModel
@@ -51,8 +53,12 @@ export interface StepperProps {
   readonly onCancelNewPlan?: () => void
   /** Complete, with every step's check passed. */
   readonly onComplete: () => void
-  /** No plan is saved on this device yet (the walk's "nothing's saved" line stands beside the nav while true). */
-  readonly notSaved: boolean
+  /** What the browser holds of this setup (`setupDraft.ts`); absent once a plan is saved, and for a dev seed. */
+  readonly keeping?: KeepStatus
+  /** The step to open on (a setup picked up where it was left); the first step where absent or unknown. */
+  readonly startAt?: string
+  /** Called with each step as it opens. */
+  readonly onStep?: (step: string) => void
   /** The balances' year frame (IntakeApp's `balancesYearFor`): on a re-walk of a saved plan, the Income step's
    *  inheritance or gift cards and drawers read it as the shell's do (R15, R17). Absent before any save. */
   readonly balancesYear?: BalancesYear
@@ -149,13 +155,16 @@ function StepBar({ index, owes, onGo }: { readonly index: number; readonly owes:
   )
 }
 
-export function Stepper({ model, periodConfirmed, askNames, onCancelNewPlan, onComplete, notSaved, balancesYear }: StepperProps) {
+export function Stepper({ model, periodConfirmed, askNames, onCancelNewPlan, onComplete, keeping, startAt, onStep, balancesYear }: StepperProps) {
   const snapshot = useSyncExternalStore(model.subscribe, model.getSnapshot)
   const draft = snapshot.draft
   // Setup reads no answer (the header): the drawers' store sends no recompute.
   const setupModel = useMemo<MemoryModel>(() => ({ ...model, recompute: async () => true }), [model])
-  const [index, setIndex] = useState(0)
+  const [index, setIndex] = useState(() => Math.max(0, SETUP_STEPS.findIndex((id) => id === startAt)))
   const step = SETUP_STEPS[index]!
+  useEffect(() => onStep?.(step), [onStep, step])
+  // How far he has been: a step he comes back to names what it still owes.
+  const [furthest, setFurthest] = useState(index)
   const [spendPeriodAnswered, setSpendPeriodAnswered] = useState(false)
   const period = useMemo<SetupPeriod>(
     () => ({ periodConfirmed, spendPeriodAnswered, markSpendPeriodAnswered: () => setSpendPeriodAnswered(true) }),
@@ -193,14 +202,10 @@ export function Stepper({ model, periodConfirmed, askNames, onCancelNewPlan, onC
     }
   }
   const go = (to: number) => {
+    // It always moves (Briggsy, 2026-12-19): a blank waits on the last step's list, and a wrong figure was refused in its
+    // own drawer.
     if (blocked || to === index || to < 0 || to >= SETUP_STEPS.length) return
-    if (to > index) {
-      const block = checkSteps(model, index, to, period)
-      if (block !== null) {
-        land(block)
-        return
-      }
-    }
+    setFurthest((f) => Math.max(f, to))
     setIndex(to)
   }
   const complete = () => {
@@ -218,6 +223,7 @@ export function Stepper({ model, periodConfirmed, askNames, onCancelNewPlan, onC
   const last = index === SETUP_STEPS.length - 1
   // Complete opens the plan only past every step's check: the box beside it says so only then (stepperView's D2).
   const missing = last ? missingBlock(draft, checkSteps(model, 0, SETUP_STEPS.length, period) === null) : null
+  const here = stepMissing(draft, step)
   // A passed step owes while one of its facts is missing OR its own check now refuses (an edit on a later step can
   // re-arm an earlier one: a switch to working on Goals owes W on Expenses), so its ✓ drops (the review's D5).
   const owes = SETUP_STEPS.map((s, i) => stepOwesFacts(draft, s) || (i < index && checkStep(model, s, period) !== null))
@@ -255,25 +261,22 @@ export function Stepper({ model, periodConfirmed, askNames, onCancelNewPlan, onC
             )}
           </div>
           {missing !== null ? (
-            <div className="mx-auto w-full max-w-[90rem] px-4 wide:px-10">
-              <div className="flex max-w-[56rem] flex-col gap-2 rounded-card border border-stone-300 bg-stone-100 p-4" data-setup-missing="">
-                <p className="text-body font-medium text-stone-900">{missing.lead}</p>
-                {missing.lines.map((l) => (
-                  <p key={l} className="text-label text-stone-600">
-                    {l}
-                  </p>
-                ))}
-              </div>
-            </div>
+            <StillNeeded lead={missing.lead} groups={missing.steps} lines={missing.lines} onOpen={(t) => host.open(t)} />
+          ) : !last && index < furthest && here.length > 0 ? (
+            <StillNeeded lead={copy.setupStepMissing} groups={[{ step, title: null, items: here }]} lines={[]} onOpen={(t) => host.open(t)} />
           ) : null}
           <div
             inert={blocked}
             className="mx-auto flex w-full max-w-[90rem] flex-wrap items-center justify-end gap-3 px-4 pt-6 pb-10 wide:px-10"
             data-setup-nav=""
           >
-            {notSaved ? (
-              <p className="mr-auto max-w-[36rem] text-label text-stone-600" data-setup-not-saved="">
-                {copy.notSavedYet}
+            {keeping !== undefined ? (
+              <p
+                role="status"
+                className={cn('mr-auto max-w-[36rem] text-label', keeping === 'failed' || keeping === 'elsewhere' ? 'font-semibold text-stone-900' : 'text-stone-600')}
+                data-setup-keeping={keeping}
+              >
+                {keeping === 'failed' ? copy.setupKeepFailed : keeping === 'elsewhere' ? copy.setupKeepElsewhere : copy.setupKept}
               </p>
             ) : null}
             {index > 0 ? (

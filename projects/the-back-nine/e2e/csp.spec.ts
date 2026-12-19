@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
+import { SETUP_DRAFT_KEY, VAULT_DB_NAME, VAULT_STORE_NAME } from '../src/shared/model'
 import { SETTLED_RESULT } from './reviewSurface'
 import { driveIntakeToResult } from './intakeDrive'
 import { copy, slots } from '../src/ui/copy'
@@ -66,6 +67,25 @@ async function injectInlineScript(page: Page): Promise<void> {
 const inlineExecuted = (page: Page) => page.evaluate(() => window.__inlineExecuted)
 const violations = (page: Page) => page.evaluate(() => window.__cspViolations ?? [])
 
+/** The app's store: its keys, and the step the kept setup is on. */
+const stored = (page: Page) =>
+  page.evaluate(
+    ([db, store, setup]) =>
+      new Promise<{ keys: string[]; step: string | undefined }>((resolve, reject) => {
+        const open = indexedDB.open(db!)
+        open.onerror = () => reject(new Error('the store did not open'))
+        open.onsuccess = () => {
+          const tx = open.result.transaction(store!)
+          const keys = tx.objectStore(store!).getAllKeys()
+          const kept = tx.objectStore(store!).get(setup!)
+          tx.oncomplete = () => {
+            open.result.close()
+            resolve({ keys: keys.result.map(String), step: (kept.result as { step?: string } | undefined)?.step })
+          }
+        }
+      }),
+    [VAULT_DB_NAME, VAULT_STORE_NAME, SETUP_DRAFT_KEY],
+  )
 
 test.describe('CSP — real browser enforcement', () => {
   test("blocks a runtime-injected inline <script> (script-src 'self')", async ({ page }) => {
@@ -736,6 +756,9 @@ test.describe('CSP — real browser enforcement', () => {
     await saveDrawer.getByRole('button', { name: copy.savedDone, exact: true }).click()
     await expect(saveDrawer, 'the save drawer never closed').toHaveCount(0)
     await expect(page.locator('main.result'), 'back in the shell').toHaveCount(1)
+    const { keys } = await stored(page)
+    expect(keys, '[non-vacuity] the locked plan is there').toContain('model')
+    expect(keys, 'the first Save left the unlocked setup behind').not.toContain(SETUP_DRAFT_KEY)
     expect(await page.evaluate(() => document.querySelectorAll('style').length), 'the save drawer injected a <style> element').toBe(0)
 
     // The collector is an init script, so a reload empties it: every violation from the walk, the pages, the drawers and
@@ -765,6 +788,31 @@ test.describe('CSP — real browser enforcement', () => {
   /** The stack's control pair (insight 016), on the main app since Act 6 · RC19 deleted the kit probe page: on the cold
    *  start, a planted `<style>` is BLOCKED on the enforced origin and APPLIES on the no-CSP control origin, so the shell
    *  arm's "no violation, no `<style>`" is a real reading, never a deaf collector. */
+  // What he lost on 2026-12-19: everything typed in setup, when the page went away.
+  test('a half-typed setup survives the page: a reload offers it back, at its step, with every entry', async ({ page }) => {
+    await page.goto('/')
+    await page.getByRole('button', { name: copy.coldStartBegin, exact: true }).click()
+    const drawer = page.getByRole('dialog')
+    await drawer.getByLabel(copy.setupNameYou).fill('Pat')
+    await drawer.getByRole('button', { name: copy.setupNewPlanStart, exact: true }).click()
+    await expect(drawer).toHaveCount(0)
+    await page.locator('[data-profile-card="person-0"]').click()
+    await drawer.getByLabel(copy.birthYearLabel).fill('1970')
+    await drawer.getByRole('button', { name: copy.profileDrawerSave, exact: true }).click()
+    await expect(drawer).toHaveCount(0)
+    await page.getByRole('button', { name: copy.setupNext, exact: true }).click()
+    await expect(page.locator('main h1')).toHaveText(slots.setupStepTitle(2, copy.setupHeadIncome))
+    // The step's own write, read off the disk: the line beside Next can still read "kept" from the write before it.
+    await expect.poll(async () => (await stored(page)).step).toBe('income')
+    await page.reload()
+    await page.getByRole('button', { name: copy.coldStartResume, exact: true }).click()
+    await expect(page.locator('main h1')).toHaveText(slots.setupStepTitle(2, copy.setupHeadIncome))
+    await page.getByRole('button', { name: copy.setupPrevious, exact: true }).click()
+    await page.locator('[data-profile-card="person-0"]').click()
+    await expect(drawer.getByLabel(copy.birthYearLabel)).toHaveValue('1970')
+    expect(await violations(page)).toEqual([])
+  })
+
   test('a planted <style> is blocked under the CSP (style-src) …', async ({ page }) => {
     await installCollector(page)
     await page.goto('/')

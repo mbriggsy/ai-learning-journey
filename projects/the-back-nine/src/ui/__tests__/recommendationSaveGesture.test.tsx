@@ -35,7 +35,7 @@ import { resolve } from 'node:path'
 
 const h = vi.hoisted(() => ({
   /** What `session.status()` answers ON THE TAP. A fresh, never-saved session really does report
-   *  'locked' (session.ts:216), which is what keeps R1's ceremony route live on the no-vault path. */
+   *  'locked' (session.ts:221), which is what keeps R1's ceremony route live on the no-vault path. */
   status: 'locked' as 'locked' | 'unlocked' | 'recovery-unlocked',
   /** What the ONE write producer answers. */
   saveResult: { ok: true } as
@@ -604,7 +604,7 @@ describe('the save gesture — R1: with no vault the tap MINTS and opens the cer
      *
      * So this arm FORCES the two apart — the only way the difference becomes observable — by
      * making the fresh read return a sentinel no committed run could produce. The gesture consumes
-     * `currentDraftFingerprint()` nowhere (`IntakeApp.tsx:712-846` reads only the snapshot), so the
+     * `currentDraftFingerprint()` nowhere (`IntakeApp.tsx:735-869` reads only the snapshot), so the
      * mock cannot perturb the path under test.
      *
      * MUTANT: `s.solve.fingerprint` → `appModel.currentDraftFingerprint()` at the mint — this reds.

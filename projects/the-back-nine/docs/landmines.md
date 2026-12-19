@@ -1632,6 +1632,10 @@ chair; chair from a digest script, never the raw result, and expect the window t
 
 ## Persistence and schema
 
+- **(b9-143, 12-19) `http://localhost:9009/` is where he types his real plan. Never stop that server, never move the port, never send him to a dev address.** A browser keeps entries by address, and `127.0.0.1:9009` is another address from `localhost:9009` (the server sends it across). Updates go there with `pnpm home:promote`, which doesn't stop it.
+- **(b9-143, 12-19) The kept setup must open after every change to the saved shape.** Once he has typed real entries, a bump's version step runs on a half-typed draft too: every field reader in it must tolerate a blank. A drawer's new field must not make `decodeSetupRecord` (`src/store/setupDraft.ts`) call an older setup unreadable. Prove a bump on a record kept by the build before it.
+- **(b9-143, 12-19) The line beside Next can read "kept" from the write before the last one.** A browser test that reloads right after a press reads the stored record first (`stored` in `e2e/csp.spec.ts`); one that waited on the line lost the step.
+
 - **(b9-5, 11-28) The draft's `savedAt` is the stamp it was loaded with; a save never re-stamps the draft.**
   `scenarioFromDraft` stamps a fresh `savedAt` per encode and the disk gets it, so after an in-session re-save the draft
   still holds the previous save's day. "The year the balances on screen were entered" is `balancesYearFor` in

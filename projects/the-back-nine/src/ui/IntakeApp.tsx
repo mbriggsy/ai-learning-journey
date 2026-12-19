@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { budgetGoverns } from '@budget/budgetModel'
 import { missingRequiredFacts } from '@intake/intakeMap'
 import { answerOwed } from '@intake/missingFacts'
@@ -22,7 +22,9 @@ import { draftIdentityKey, firstDateComing, type ScenarioDraft } from '@store/me
 import { deriveSavedRecommendationStatus, type SavedRecommendationStatus } from '@store/savedRecommendation'
 import { mintSavedRecommendation } from '@store/savedRecommendationMint'
 import { CURRENT_SCHEMA_VERSION, type SavedRecommendationV3 } from '@shared/model'
+import { asOfYear, type KeptSetup } from '@store/setupDraft'
 import { appModel } from './appModel'
+import { setupKeeper } from './setupKeeper'
 import { scenarioFromDraft, currentEpochDay } from './scenarioFromDraft'
 import { draftFromScenario } from './draftFromScenario'
 import { deriveRecommendationSave, type RecommendationSaveRefusal } from './recommendationSaveView'
@@ -38,6 +40,7 @@ import {
 import type { ResultSaveProp } from './saveAnnouncer'
 import { ShellSlot } from './shell/ShellSlot'
 import { Stepper } from './screens/setup/Stepper'
+import { SETUP_STEPS } from './screens/setup/stepperView'
 import type { KeptEdit, KeptWriteOutcome } from './screens/retirement/planListView'
 import { LANDING, parseHash, routeEquals, routeHash, type Route } from './shell/routes'
 import { describeSaveFailure } from './unlockCopy'
@@ -106,13 +109,15 @@ export interface RecommendationSaveTicket {
  * runs the reveal (provisional, then final) and lands on the home, the
  * `workspace` phase (RC4). Settings' re-walk and the re-entry gate's update
  * return to the stepper with every answer preserved (the draft lives in
- * `appModel`; nothing is persisted until Save); it opens at its first step.
+ * `appModel`); it opens at its first step. Until the first Save the draft is
+ * also kept in this browser as it is typed (`setupKeeper`).
  */
 export default function IntakeApp({
   seed,
   hydrateFromVault = false,
   readOnly = false,
   onCancelNewPlan,
+  resume,
 }: {
   seed?: string | null
   /** Decrypt-on-return: after a successful unlock, hydrate the result from the session's decrypted
@@ -124,6 +129,8 @@ export default function IntakeApp({
   readOnly?: boolean
   /** Act 6 · RC14: "Start a new plan" dismissed before it began (its names drawer's Cancel): back to the cold start. */
   onCancelNewPlan?: () => void
+  /** A setup kept in this browser before its first Save (2026-12-19), to carry on from where it was. */
+  resume?: KeptSetup
 }) {
   // Act 6 · RC4 — the shell is the home: setup's end, a reopened vault and every dev seed land in the
   // `workspace` phase on Snapshot. The old answer page's `result` phase is gone; the save and backup
@@ -197,7 +204,7 @@ export default function IntakeApp({
   const [periodAnswerProven, setPeriodAnswerProven] = useState(false)
   // Act 6 · RC14: a brand-new plan (no vault, no dev seed) opens the stepper on "Start a new plan"'s names, once; its
   // Complete (and any later re-walk) never asks them again.
-  const [newPlan, setNewPlan] = useState(() => !hydrateFromVault && seed == null)
+  const [newPlan, setNewPlan] = useState(() => !hydrateFromVault && seed == null && resume === undefined)
   // Act 6 · RC18: the Display drawer's two choices, for the session (`displaySessionNote`: they last until B9 closes).
   // Held here, beside the other session state, because the shell unmounts across a first save, a Keep's ceremony and a
   // backup; held in the shell they reset on every one of those. Never saved (no saved shape in this act).
@@ -270,11 +277,11 @@ export default function IntakeApp({
   const enteredAccounts = snapshot.draft.enteredAccounts
   const balancesYear = useMemo(() => balancesYearFor(persist, { enteredAccounts }, currentEpochDay()), [persist, enteredAccounts])
   // THE UNSAVED-WORK GUARD (2026-09-03 — the 2026-08-20 walk's "couple's own data" finding, the
-  // honest half). Nothing persists until Save (the D1 law, docs/plans/2-first-answer.md:145), so a
-  // tab close / refresh mid-intake silently discarded every typed step. This WARNS through the
-  // browser's own beforeunload dialog (ui/unloadGuard.ts — which also HOLDS the PWA update-apply
-  // gate for the same window, so "Refresh now" refuses instead of racing the dialog) and writes
-  // nothing. It arms on "would a reload lose typed work?", read from TWO derived operands and never
+  // honest half). It WARNS through the browser's own beforeunload dialog (ui/unloadGuard.ts — which
+  // also HOLDS the PWA update-apply gate for the same window, so "Refresh now" refuses instead of
+  // racing the dialog) and writes nothing. Since 2026-12-19 the setup is KEPT as it is typed
+  // (`setupKeeper`, below), so before the first Save a moved draft counts as unsaved only until the
+  // keeper has it: a write on its way, one the browser refused, or a plan another tab took over. It arms on "would a reload lose typed work?", read from TWO derived operands and never
   // a touched set (the walk's `touched`, the stepper's session flag since RC14, is a VALIDATION set marked on every attempt-to-advance
   // and it dies on the flip to 'result', where the biggest loss window — a complete, never-saved
   // household — lives):
@@ -303,8 +310,23 @@ export default function IntakeApp({
   const baselineRef = useRef<ScenarioDraft>(snapshot.draft)
   const draftKey = useMemo(() => draftIdentityKey(snapshot.draft), [snapshot.draft])
   const buffersHeld = useSyncExternalStore(subscribeUnsavedBuffers, unsavedBuffersHeld)
+  // THE SETUP, KEPT AS IT IS TYPED (2026-12-19, `src/store/setupDraft.ts`). It watches the plan itself, not the stepper's
+  // cards, because the home's tray and Tax Find write it too between Complete and the first Save. Never for a dev seed, a
+  // reopened vault or a read-only tab; the first Save deletes the kept copy in its own transaction and turns this off.
+  const keepOn = !hydrateFromVault && seed == null && !readOnly && persist.kind === 'unsaved'
+  const keeping = useSyncExternalStore(setupKeeper.subscribe, setupKeeper.getStatus)
+  const [setupStep, setSetupStep] = useState<string>(resume?.step ?? SETUP_STEPS[0]!)
+  const [resuming, setResuming] = useState(resume !== undefined)
+  const completed = phase !== 'intake'
+  const keepKey = `${draftKey}|${completed ? '' : setupStep}|${completed}`
+  const lastKeptRef = useRef(keepKey)
+  useEffect(() => {
+    if (!keepOn || resuming || keepKey === lastKeptRef.current) return
+    lastKeptRef.current = keepKey
+    setupKeeper.keep({ draft: appModel.getSnapshot().draft, step: setupStep, completed })
+  }, [keepOn, resuming, keepKey, setupStep, completed])
   const guarding =
-    unsavedWorkPending(persist, saveReady, draftKey !== draftIdentityKey(baselineRef.current)) ||
+    unsavedWorkPending(persist, saveReady, draftKey !== draftIdentityKey(baselineRef.current) && !(keepOn && keeping === 'kept')) ||
     buffersHeld > 0 ||
     // Act 6 · RC2: the shell's unkept what-if (never plan data, so neither operand above sees it).
     whatIfHeld
@@ -442,8 +464,9 @@ export default function IntakeApp({
     restoreRecMint()
     setPhase('workspace')
   }, [phase, saveReady.ready, restoreRecMint])
-  // A page address left from an earlier load (a reload in the shell) names a page nothing has landed on yet: plain.
-  useEffect(() => {
+  // A page address left from an earlier load (a reload in the shell) names a page nothing has landed on yet: plain. A
+  // layout effect, so it runs before a picked-up plan lands on the home and writes the home's own entry.
+  useLayoutEffect(() => {
     if (parseHash(window.location.hash) !== null) window.history.replaceState(null, '', plainUrl())
   }, [])
   useEffect(() => {
@@ -522,7 +545,7 @@ export default function IntakeApp({
    * a render body for the same reason.
    *
    * `!saveReady.ready ⇒ undefined` mirrors `deriveResultSave`'s own `!ready.ready ⇒ none`
-   * (resultSave.ts:112): conjunct 3 needs a normalized household scenario to overlay the record's
+   * (resultSave.ts:113): conjunct 3 needs a normalized household scenario to overlay the record's
    * era onto, and an unencodable answer has none.
    *
    * WITH SOMEONE STILL WORKING the record waits for this plan's FIRST final date (`firstDateComing`): its
@@ -612,7 +635,7 @@ export default function IntakeApp({
   // unreachable (deriveResultSave can never offer the ceremony once a vault exists). The gate
   // reads the store's CURRENT draft, never the render closure (insight 036 — a commit-on-blur
   // edit and this click can share a task). `session.save` is total over typed results and its
-  // {ok:true} arm has no post-commit throw window (session.ts:596-614), so the catch below only
+  // {ok:true} arm has no post-commit throw window (session.ts:602-620), so the catch below only
   // ever speaks for a save that did NOT land — "didn't finish" stays honest (insight 052).
   //
   // U17 §S5 — IT IS THE ONE WRITE PRODUCER, AND IT NOW RETURNS ITS OUTCOME. There is exactly one
@@ -719,19 +742,19 @@ export default function IntakeApp({
       if (readOnly || persist.kind === 'saving' || recSaveInFlight) return
 
       // (2) THE SESSION — the FIRST and ONLY read of it in this feature, and it happens ON THE TAP.
-      // `getVaultSession()` IS the IndexedDB open (vaultSession.ts:28-29), and the module's own
+      // `getVaultSession()` IS the IndexedDB open (vaultSession.ts:35-36), and the module's own
       // contract is that the dev `?seed` / `?preview` paths "pay nothing" — App skips even the
       // startup probe on them, and they are exactly what the Caddie walk and `pnpm verify:fit` run.
       // A mount-time status read would open the DB on every one of those routes.
       //
       // A RECOVERY-UNLOCKED SESSION CANNOT PERSIST AT ALL, and no existing parameter covers it:
-      // `recoveryUnlock` clears `passphraseWrapCurrent` (session.ts:537) which `writable()`
+      // `recoveryUnlock` clears `passphraseWrapCurrent` (session.ts:543) which `writable()`
       // requires (:305), and `RecoveryUnlockResult` carries no `readOnly` bit for
       // `deriveResultSave`'s parameter to have been threaded from. Refuse ALOUD here rather than
       // mint a record and discover it at the write. Never reachable on the no-vault path — a fresh
-      // session initialises 'locked' (session.ts:216) — so R1's ceremony route stays live.
+      // session initialises 'locked' (session.ts:221) — so R1's ceremony route stays live.
       // THE DB OPEN CAN REJECT, AND A GESTURE THAT PROMISED AN AFFORDANCE OWES A RENDERED OUTCOME
-      // (insight 100). `getVaultSession()` → `openVaultDb()` → idb's `openDB()` (db.ts:62-68) REJECTS
+      // (insight 100). `getVaultSession()` → `openVaultDb()` → idb's `openDB()` (db.ts:64-72) REJECTS
       // on a blocked / unavailable / version-errored IndexedDB — a storage policy, Firefox private
       // browsing, a corrupt DB. Left bare, that rejection escapes the `void saveRecommendation(…)`
       // call site as an unhandled promise rejection and the household sees NOTHING happen: the one
@@ -844,6 +867,22 @@ export default function IntakeApp({
     },
     [readOnly, persist, recSaveInFlight, saveNow, setRecSaveCeremony, toCeremony],
   )
+
+  // PICKING UP A KEPT SETUP: the plan goes in before the first paint, so no blank step shows. A plan that had finished
+  // setup opens on its home, as it was left. A spending figure that trips the month-or-year question can only have been
+  // kept past its answer (every drawer that writes it asks), so it isn't asked again.
+  useLayoutEffect(() => {
+    if (!resuming || resume === undefined) return
+    // A recommendation on a plan never saved is one whose Save was backed out of: it doesn't ride a later one.
+    const { savedRecommendation: _unsaved, ...kept } = resume.draft
+    const draft = asOfYear(kept, new Date().getFullYear())
+    appModel.update(() => draft)
+    baselineRef.current = draft
+    lastKeptRef.current = `${draftIdentityKey(draft)}|${resume.completed ? '' : resume.step}|${resume.completed}`
+    if (!budgetGoverns(draft.budget) && periodGateTrips(draft)) setPeriodAnswerProven(true)
+    setResuming(false)
+    if (resume.completed) void revealAndSharpen()
+  }, [resuming, resume, revealAndSharpen])
 
   // DEV-only `?seed=<key>`: apply a COMPLETE fixture to the in-memory appModel and
   // run the SAME terminal-advance path `complete()` runs (apply → result →
@@ -1007,6 +1046,8 @@ export default function IntakeApp({
     }
   }, [hydrateFromVault, readOnly])
 
+  if (resuming) return null
+
   if (phase === 'restoring') {
     return (
       // The unlock card's "Opening your plan…" carried on (the same card, the same words) until the gate or the answer is
@@ -1131,94 +1172,101 @@ export default function IntakeApp({
     // (round 3 of the milestone-1 review: every one went missing on a second tab).
     const aged = agedBalancesYearFor(persist, readOnly ? deriveResultSave(persist, saveReady) : view, currentEpochDay())
     return (
-      <ShellSlot
-        shell={{
-          save: saveProp(view),
-          // The lock menu's Back up: the existing backup step, wherever a vault exists in this session and the tab
-          // can write (a read-only tab writes nothing, not even a backup note).
-          ...(persist.kind !== 'unsaved' && !readOnly ? { onBackup: () => toCeremony('backup') } : {}),
-          // The re-offer (U8-tail, the old answer page's backup door): a writable return with no backup note.
-          backupOffered: needsBackup,
-          route,
-          onNavigate: navigate,
-          onHome: goHome,
-          onWhatIfHeld,
-          // The plan list's one write (RC5), and the kept what-if a Keep sent through the save ceremony.
-          onWriteKept: writeKept,
-          ...(resumeKept !== undefined ? { resumeKept, onResumed: () => setResumeKept(undefined) } : {}),
-          // The assumption panel's guided re-walk (the old answer page's Review): out to the walk-through.
-          onReview: reviewFromShell,
-          // The committed answer every page reads, and the draft the facts page reads (U8).
-          snapshot,
-          // The Display drawer's choices, for the session (held here: the shell unmounts across a save or a backup).
-          display,
-          onDisplayChange: setDisplay,
-          // A read-only tab's facts page draws no door (U8): `save.kind` can't carry it (`none` is also a plan
-          // that can't be saved yet).
-          readOnly,
-          // P3·U13 — the standing staleness note (session-lifetime once the gate derived it; RULES-moved only), and build
-          // 2's clause host, decided once by `composeReentry`. The StaleBanner carries both (RC4).
-          stalenessNote: reentry?.rulesMoved === true,
-          leftOverClauseHost: reentry?.view.leftOverClauseHost === true,
-          // The saved recommendation's side on Probability and the What if page (R22): the DISK's record and the
-          // store's trichotomy; it runs only while current.
-          ...(recordCard !== undefined ? { recommendation: { record: recordCard.record, current: recordCard.status.current } } : {}),
-          // U17 §S5 — THE STRATEGY SLOT, derived every frame from its operands, never tracked (the only route to a
-          // "saved" claim runs through the record the disk actually carries). `landed` is the durability EVENT.
-          recSave: {
-            view: deriveRecommendationSave({
-              persist,
-              solve: snapshot.solve,
-              ready: saveReady,
-              readOnly,
-              status: recordCard?.status,
-              inFlight: recSaveInFlight,
-              refusal: recSaveRefusalStanding,
-            }),
-            onSave: (ticket) => void saveRecommendation(ticket),
-            landed: recSaveLanded,
-            onAnnounced: () => setRecSaveLanded(false),
-          },
-          ...(recordCard !== undefined ? { recordCard } : {}),
-          recordWaiting,
-          // The aged-balances clause's honest year (review 2026-07-10): from the persist machine's OWN saved scenario.
-          ...(aged !== undefined ? { agedBalancesYear: aged } : {}),
-          // Gap 5's U4 (R15, R17): the balances' year frame (above), off the LAST COMMITTED scenario (`PersistState`'s own:
-          // during a re-save or after a failed one the disk still holds the previous commit). Absent before any save.
-          ...(balancesYear !== undefined ? { balancesYear } : {}),
-          ...(leaveAsk !== null
-            ? {
-                leaveAsk: {
-                  lines: leaveAsk.lines,
-                  ...(leaveAsk.goLabel !== undefined ? { goLabel: leaveAsk.goLabel } : {}),
-                  onGo: () => {
-                    const go = leaveAsk.go
-                    setLeaveAsk(null)
-                    if (go === 'save' || go === 'backup') {
-                      setPhase(go)
-                      return
-                    }
-                    if (go === 'home') {
-                      leaveHome()
-                      return
-                    }
-                    if (go === 'review') {
-                      leaveForReview()
-                      return
-                    }
-                    leavingRef.current = 'back'
-                    window.history.back()
+      <>
+        {keepOn && (keeping === 'failed' || keeping === 'elsewhere') ? (
+          <p role="alert" className="rc-root w-full border-b border-l-4 border-stone-300 border-l-plum bg-stone-100 px-4 py-3 text-body font-semibold text-stone-900 wide:px-10" data-keeping={keeping}>
+            {keeping === 'failed' ? copy.setupKeepFailed : copy.setupKeepElsewhere}
+          </p>
+        ) : null}
+        <ShellSlot
+          shell={{
+            save: saveProp(view),
+            // The lock menu's Back up: the existing backup step, wherever a vault exists in this session and the tab
+            // can write (a read-only tab writes nothing, not even a backup note).
+            ...(persist.kind !== 'unsaved' && !readOnly ? { onBackup: () => toCeremony('backup') } : {}),
+            // The re-offer (U8-tail, the old answer page's backup door): a writable return with no backup note.
+            backupOffered: needsBackup,
+            route,
+            onNavigate: navigate,
+            onHome: goHome,
+            onWhatIfHeld,
+            // The plan list's one write (RC5), and the kept what-if a Keep sent through the save ceremony.
+            onWriteKept: writeKept,
+            ...(resumeKept !== undefined ? { resumeKept, onResumed: () => setResumeKept(undefined) } : {}),
+            // The assumption panel's guided re-walk (the old answer page's Review): out to the walk-through.
+            onReview: reviewFromShell,
+            // The committed answer every page reads, and the draft the facts page reads (U8).
+            snapshot,
+            // The Display drawer's choices, for the session (held here: the shell unmounts across a save or a backup).
+            display,
+            onDisplayChange: setDisplay,
+            // A read-only tab's facts page draws no door (U8): `save.kind` can't carry it (`none` is also a plan
+            // that can't be saved yet).
+            readOnly,
+            // P3·U13 — the standing staleness note (session-lifetime once the gate derived it; RULES-moved only), and build
+            // 2's clause host, decided once by `composeReentry`. The StaleBanner carries both (RC4).
+            stalenessNote: reentry?.rulesMoved === true,
+            leftOverClauseHost: reentry?.view.leftOverClauseHost === true,
+            // The saved recommendation's side on Probability and the What if page (R22): the DISK's record and the
+            // store's trichotomy; it runs only while current.
+            ...(recordCard !== undefined ? { recommendation: { record: recordCard.record, current: recordCard.status.current } } : {}),
+            // U17 §S5 — THE STRATEGY SLOT, derived every frame from its operands, never tracked (the only route to a
+            // "saved" claim runs through the record the disk actually carries). `landed` is the durability EVENT.
+            recSave: {
+              view: deriveRecommendationSave({
+                persist,
+                solve: snapshot.solve,
+                ready: saveReady,
+                readOnly,
+                status: recordCard?.status,
+                inFlight: recSaveInFlight,
+                refusal: recSaveRefusalStanding,
+              }),
+              onSave: (ticket) => void saveRecommendation(ticket),
+              landed: recSaveLanded,
+              onAnnounced: () => setRecSaveLanded(false),
+            },
+            ...(recordCard !== undefined ? { recordCard } : {}),
+            recordWaiting,
+            // The aged-balances clause's honest year (review 2026-07-10): from the persist machine's OWN saved scenario.
+            ...(aged !== undefined ? { agedBalancesYear: aged } : {}),
+            // Gap 5's U4 (R15, R17): the balances' year frame (above), off the LAST COMMITTED scenario (`PersistState`'s own:
+            // during a re-save or after a failed one the disk still holds the previous commit). Absent before any save.
+            ...(balancesYear !== undefined ? { balancesYear } : {}),
+            ...(leaveAsk !== null
+              ? {
+                  leaveAsk: {
+                    lines: leaveAsk.lines,
+                    ...(leaveAsk.goLabel !== undefined ? { goLabel: leaveAsk.goLabel } : {}),
+                    onGo: () => {
+                      const go = leaveAsk.go
+                      setLeaveAsk(null)
+                      if (go === 'save' || go === 'backup') {
+                        setPhase(go)
+                        return
+                      }
+                      if (go === 'home') {
+                        leaveHome()
+                        return
+                      }
+                      if (go === 'review') {
+                        leaveForReview()
+                        return
+                      }
+                      leavingRef.current = 'back'
+                      window.history.back()
+                    },
+                    onStay: () => {
+                      // A recommendation's keep that asked before its ceremony: Stay puts the minted record back.
+                      if (leaveAsk.go === 'save') restoreRecMint()
+                      setLeaveAsk(null)
+                    },
                   },
-                  onStay: () => {
-                    // A recommendation's keep that asked before its ceremony: Stay puts the minted record back.
-                    if (leaveAsk.go === 'save') restoreRecMint()
-                    setLeaveAsk(null)
-                  },
-                },
-              }
-            : {}),
-        }}
-      />
+                }
+              : {}),
+          }}
+        />
+      </>
     )
   }
 
@@ -1229,10 +1277,13 @@ export default function IntakeApp({
       model={appModel}
       onComplete={() => {
         setNewPlan(false)
+        setSetupStep(SETUP_STEPS[0]!)
         void complete()
       }}
       askNames={newPlan}
-      notSaved={persist.kind === 'unsaved'}
+      {...(keepOn ? { keeping } : {})}
+      startAt={setupStep}
+      onStep={setSetupStep}
       // A re-walk (Settings, the gate's update) runs on a saved plan: its inheritance or gift cards and drawers read the
       // same balances' year frame as the shell's, never the draft's load-time stamp (the gift half's review, round 1).
       {...(balancesYear !== undefined ? { balancesYear } : {})}

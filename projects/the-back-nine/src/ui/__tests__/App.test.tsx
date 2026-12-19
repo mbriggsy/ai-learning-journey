@@ -23,6 +23,8 @@ import { copy } from '../copy'
  */
 
 const unlock = vi.fn()
+const keeper = vi.hoisted(() => ({ probe: vi.fn(async (): Promise<unknown> => ({ kind: 'none' })), startOver: vi.fn(async () => {}) }))
+vi.mock('../setupKeeper', () => ({ setupKeeper: keeper }))
 // Widened past the default 'vault' so a test can drive the no-vault (ColdStart) and damaged branches.
 const probeVault = vi.fn(async (): Promise<{ kind: 'vault' | 'damaged' | 'no-vault' }> => ({ kind: 'vault' }))
 vi.mock('../vaultSession', () => ({
@@ -35,8 +37,8 @@ vi.mock('../vaultSession', () => ({
 // PROPS-ECHO stubs (insight 066), never swallowing nulls: the router glue they echo is the
 // mutable thing these tests exist to pin.
 vi.mock('../IntakeApp', () => ({
-  default: ({ readOnly = false, hydrateFromVault = false }: { readOnly?: boolean; hydrateFromVault?: boolean }) => (
-    <div data-read-only={String(readOnly)} data-hydrate={String(hydrateFromVault)}>
+  default: ({ readOnly = false, hydrateFromVault = false, resume }: { readOnly?: boolean; hydrateFromVault?: boolean; resume?: { step: string } }) => (
+    <div data-read-only={String(readOnly)} data-hydrate={String(hydrateFromVault)} data-resume={resume?.step ?? 'none'}>
       intake stub
     </div>
   ),
@@ -82,7 +84,7 @@ afterEach(() => {
   //
   // THE MECHANISM, proven not guessed. `mockClear()` resets recorded CALLS but does NOT drain the
   // `mockResolvedValueOnce` QUEUE (verified with a two-arm scratch test: queue a one-shot, clear,
-  // and the NEXT test still receives it). Meanwhile `App.tsx:141` does `await import('./vaultSession')`
+  // and the NEXT test still receives it). Meanwhile `App.tsx:145` does `await import('./vaultSession')`
   // BEFORE it calls `probeVault()`, so under load that call can land after its own test has ended —
   // `cleanup()` sets the effect's `cancelled` flag so no state is set, but the CALL still happens and
   // still takes a value off the queue. The two defects compose in both directions: a late call steals
@@ -155,7 +157,7 @@ describe('App — the survivor door composes into the re-entry gate (J1, ultramo
     // two-call-site shape resolves `['STUB','REAL']`, the memoized shape `['STUB','STUB']`.
     //
     // WHAT USED TO SIT HERE, AND WHY IT IS GONE: an `await import('../RecoveryFlow')` added as a
-    // "determinism first, not a bigger number" fix. It was neither. `App.tsx:129` already warms this
+    // "determinism first, not a bigger number" fix. It was neither. `App.tsx:133` already warms this
     // exact chunk the moment `entry.kind === 'unlock'`, and `driveToUnlockScreen()` above awaits that
     // screen — so the module was warm before that line ever ran. It changed nothing, and the only
     // real edit in the commit that added it was the budget raise its own comment forbade.
@@ -216,7 +218,7 @@ describe("App — ColdStart's restore door routes to the shared RestoreFlow and 
    *
    * The two arms above are BRANCH tests: each asserts where a probe verdict routes. Neither can
    * catch the defect that broke them, because the defect is in how the verdict is SUPPLIED — a
-   * one-shot mock, drained by a call arriving from outside its own test (App.tsx:141 awaits a
+   * one-shot mock, drained by a call arriving from outside its own test (App.tsx:145 awaits a
    * dynamic import before probing, so its call can land after `cleanup()`), leaving the queuing
    * test to fall through to the default 'vault' and render the unlock screen.
    *
@@ -256,5 +258,57 @@ describe("App — ColdStart's restore door routes to the shared RestoreFlow and 
     expect(await screen.findByLabelText(copy.unlockLabel)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: copy.coldStartBegin })).toBeNull()
     expect(screen.queryByTestId('restore-flow')).toBeNull()
+  })
+})
+
+describe('App — a setup kept in this browser', () => {
+  afterEach(() => {
+    keeper.probe.mockReset()
+    keeper.probe.mockImplementation(async () => ({ kind: 'none' }))
+    keeper.startOver.mockClear()
+  })
+  const KEPT = { kind: 'kept', kept: { draft: {}, step: 'income', completed: false } }
+
+  it('with no vault, the cold start offers it and hands it to the app as it stands at the press', async () => {
+    probeVault.mockResolvedValue({ kind: 'no-vault' })
+    keeper.probe.mockResolvedValue(KEPT)
+    render(<App />)
+    const pick = await screen.findByRole('button', { name: copy.coldStartResume })
+    keeper.probe.mockResolvedValue({ kind: 'kept', kept: { ...KEPT.kept, step: 'expenses' } }) // another tab moved it on
+    fireEvent.click(pick)
+    expect(await screen.findByText('intake stub')).toHaveAttribute('data-resume', 'expenses')
+  })
+
+  it('a read that fails still names the entries: it never offers a new plan over them', async () => {
+    probeVault.mockResolvedValue({ kind: 'no-vault' })
+    keeper.probe.mockRejectedValue(new Error('read failed'))
+    render(<App />)
+    expect(await screen.findByText(copy.coldStartUnreadable)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: copy.coldStartBegin })).toBeNull()
+  })
+
+  it('a delete that fails says so and keeps the ask open', async () => {
+    probeVault.mockResolvedValue({ kind: 'no-vault' })
+    keeper.probe.mockResolvedValue(KEPT)
+    keeper.startOver.mockRejectedValueOnce(new Error('delete failed'))
+    render(<App />)
+    fireEvent.click(await screen.findByRole('button', { name: copy.coldStartStartOver }))
+    fireEvent.click(screen.getByRole('button', { name: copy.coldStartStartOverYes }))
+    expect(await screen.findByRole('alert')).toHaveTextContent(copy.coldStartStartOverFailed)
+    expect(screen.getByRole('button', { name: copy.coldStartStartOverNo })).toBeInTheDocument()
+  })
+
+  it('Start over deletes it and returns to "Start a new plan"; a saved plan always wins over a kept one', async () => {
+    probeVault.mockResolvedValue({ kind: 'no-vault' })
+    keeper.probe.mockResolvedValue(KEPT)
+    render(<App />)
+    fireEvent.click(await screen.findByRole('button', { name: copy.coldStartStartOver }))
+    fireEvent.click(screen.getByRole('button', { name: copy.coldStartStartOverYes }))
+    expect(await screen.findByRole('button', { name: copy.coldStartBegin })).toBeInTheDocument()
+    expect(keeper.startOver).toHaveBeenCalledTimes(1)
+    cleanup()
+    probeVault.mockResolvedValue({ kind: 'vault' })
+    render(<App />)
+    expect(await screen.findByLabelText(copy.unlockLabel)).toBeInTheDocument()
   })
 })

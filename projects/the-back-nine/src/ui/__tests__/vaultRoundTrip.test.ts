@@ -16,7 +16,8 @@ import { IDBFactory } from 'fake-indexeddb'
 import { beforeEach, describe, expect, it } from 'vitest'
 
 import { checkPassphraseFloor, type FloorCheckedPassphrase } from '../../crypto/kdf'
-import { loadVault, openVaultDb } from '@store/db'
+import { loadVault, openVaultDb, readSetupRecord } from '@store/db'
+import { createSetupKeeper, type SetupKeeper } from '@store/setupDraft'
 import { createSession } from '@store/session'
 import { currentEpochDay, scenarioFromDraft } from '../scenarioFromDraft'
 import { DEV_SEEDS, doctorRecordHolds } from '../devSeeds'
@@ -52,6 +53,33 @@ function builtScenario() {
 
 beforeEach(() => {
   globalThis.indexedDB = new IDBFactory()
+})
+
+describe('the first Save and the setup kept before it', () => {
+  it('a Save from a tab another one has moved past is refused, and that tab’s entries stand; a Save from the tab that holds them locks them', async () => {
+    const db = await openVaultDb()
+    const tab = () => createSetupKeeper(async () => db)
+    const settled = async (k: SetupKeeper) => {
+      while (k.getStatus() === 'writing') await new Promise((r) => setTimeout(r, 0))
+    }
+    const session = createSession(db)
+    const save = async (k: SetupKeeper) => session.firstSave(builtScenario(), await floorPass(PASSPHRASE), await floorPass(RECOVERY_PASSPHRASE), k.lastToken)
+    const older = tab()
+    older.keep({ draft: DEV_SEEDS.retired, step: 'goals', completed: true })
+    await settled(older)
+    const newer = tab()
+    await newer.probe()
+    newer.keep({ draft: { ...DEV_SEEDS.retired, annualSpendingReal: 61_200 }, step: 'goals', completed: true })
+    await settled(newer)
+
+    expect(await save(older)).toEqual({ ok: false, reason: 'setup-moved' })
+    expect(await readSetupRecord(db)).toMatchObject({ draft: { annualSpendingReal: 61_200 } })
+    expect((await loadVault(db)).kind).toBe('no-vault')
+
+    expect(await save(newer)).toEqual({ ok: true })
+    expect(await readSetupRecord(db), 'no plain copy is left').toBeUndefined()
+    await session.lock() // an unlocked session answers as another open tab
+  }, 60_000)
 })
 
 describe('the full-store round-trip on the REAL v3 scenario shape (field fidelity through IndexedDB)', () => {

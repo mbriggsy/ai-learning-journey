@@ -421,8 +421,9 @@ describe('memoryModel — state-adaptive routing (D1/D2)', () => {
     const { client, calls } = fakeClient()
     const model = createMemoryModel({ client, builders: dateBuilders, mintSeed: () => 7 })
     await model.recompute() // both statuses unanswered
-    expect(calls).toEqual([])
-    expect(model.getSnapshot().answer.kind).toBe('idle')
+    expect(calls.filter((c) => c.method === 'run' || c.method === 'runDateSearch')).toEqual([])
+    // An owed fact like any other: `idle` read as an answer on its way, for good, on a plan opened past a blank status.
+    expect(model.getSnapshot().answer.kind).toBe('inputs-incomplete')
   })
 
   it('a null builder result (a required fact owed) runs no engine and records inputs-incomplete', async () => {

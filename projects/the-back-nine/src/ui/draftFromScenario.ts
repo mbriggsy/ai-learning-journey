@@ -67,6 +67,12 @@ export function draftFromScenario(scenario: CurrentScenario): HydratedDraft {
   const { schemaVersion: _schemaVersion, people, ...rest } = withMissingIds(scenario)
   // length === 2 established above; the non-null assertions are that invariant, not a guess (each
   // concrete PersonInputsV3 is a valid PersonDraft = Partial<PersonInputsV3>).
-  const pair: readonly [PersonDraft, PersonDraft] = [people[0]!, people[1]!]
+  // A name saved blank ('') comes back absent, so the pages read "You" and "Your spouse" for it, as they did before the Save.
+  const unblank = (p: PersonDraft): PersonDraft => {
+    if (p.name !== '') return p
+    const { name: _blank, ...named } = p
+    return named
+  }
+  const pair: readonly [PersonDraft, PersonDraft] = [unblank(people[0]!), unblank(people[1]!)]
   return { ok: true, draft: { ...rest, people: pair } }
 }

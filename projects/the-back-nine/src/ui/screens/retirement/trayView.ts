@@ -63,7 +63,7 @@ import {
 } from '../../workbench/railChrome'
 import { draftStopTimes, tablePerson } from '../../workbench/tableRun'
 import { headlineReadingFor, type WhatIfReading, type WhatIfSlotView } from '../../workbench/whatIfRun'
-import { readingCount, readingText } from '../../readingCount'
+import { countWords, readingCount } from '../../readingCount'
 import { styleName } from '../../spendingStyleName'
 import { conversionLineChoice, conversionLineDetail, conversionLineName, heldLineWindow, lineAbsentRuns, linePlanOf, lineYears, type CommittedPlanRows } from '../../rothLinePlan'
 import { yieldEstimateFlags } from '../../yieldEstimateFlag'
@@ -1186,11 +1186,18 @@ export type TrayApply =
  *  ({@link pickReadsLower}) both read it, so they can never disagree. */
 export function pickBelowPlan(answer: ModelAnswer, view: WhatIfSlotView | null): { readonly rule: string; readonly its: string; readonly yours: string } | undefined {
   const plan = headlineReadingFor(answer)
-  if (plan?.kind !== 'retired' || view?.kind !== 'shown' || view.many.kind !== 'ready' || view.many.updating) return undefined
-  const rule = view.many.value.extras?.rule
-  if (rule?.kind !== 'read') return undefined
-  const pick: WhatIfReading = { kind: 'headline', headline: rule.headline }
-  const [its, yours, itsWords, yourWords] = [readingCount(pick), readingCount(plan.ruled), readingText(pick), readingText(plan.ruled)]
+  if ((plan?.kind !== 'retired' && plan?.kind !== 'working') || view?.kind !== 'shown' || view.many.kind !== 'ready' || view.many.updating) return undefined
+  const { extras, ruled } = view.many.value
+  let pick: WhatIfReading
+  if (plan.kind === 'retired') {
+    if (extras?.rule?.kind !== 'read') return undefined
+    pick = { kind: 'headline', headline: extras.rule.headline }
+  } else {
+    // Still working: both counts at the headline's own stop year, or they are of two different plans.
+    if (ruled?.kind !== 'read' || ruled.reading.reading.offsetYears !== plan.stop.offsetYears) return undefined
+    pick = ruled.reading
+  }
+  const [its, yours, itsWords, yourWords] = [readingCount(pick), readingCount(plan.ruled), countWords(pick), countWords(plan.ruled)]
   if (its === null || yours === null || itsWords === null || yourWords === null || its.n >= yours.n) return undefined
   return { rule: styleName(plan.style), its: itsWords, yours: yourWords }
 }
@@ -1213,6 +1220,9 @@ export function trayApply(input: {
   readonly readOnly: boolean
   /** {@link pickReadsLower}'s sentence, where Recommended is shown and it has one: the first words beside an open Apply. */
   readonly readsLower?: string
+  /** `pickDateWords`, where Recommended is shown and someone still works: what it does to the year work stops, said before
+   *  anything else, since Apply works that year out again. */
+  readonly dateNote?: string
 }): TrayApply {
   if (input.readOnly) return { kind: 'hidden', words: copy.workbenchRailApplyReadOnly }
   if (input.pendingDiffers) {
@@ -1223,10 +1233,10 @@ export function trayApply(input: {
   if (s.kind === 'empty') return { kind: 'shut' }
   if (s.kind === 'withheld') return { kind: 'shut', words: s.words }
   if (s.kind === 'waiting') return { kind: 'shut', words: copy.workbenchRailApplyWaiting }
-  // Beside an open Apply: that the pick reads lower than your plan with the household's style, the rules it puts the plan
+  // Beside an open Apply: what the pick does to the year work stops, that the pick reads lower than your plan with the household's style, the rules it puts the plan
   // on (the rules line group's (d)), the left-over note, the one-time leave-out's delete line (R7) and a move's line, each
   // where it stands.
-  const notes = [input.readsLower, s.rulesNote, s.leftOverNote, s.deleteNote, s.moveNote].filter((n): n is string => n !== undefined)
+  const notes = [input.dateNote, input.readsLower, s.rulesNote, s.leftOverNote, s.deleteNote, s.moveNote].filter((n): n is string => n !== undefined)
   return { kind: 'open', ...(notes.length > 0 ? { words: notes.join(' ') } : {}) }
 }
 

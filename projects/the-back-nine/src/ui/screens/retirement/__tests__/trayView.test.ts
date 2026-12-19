@@ -31,7 +31,7 @@ import { formatCeilingDollar } from '../../../money'
 import type { ModelAnswer } from '@store/memoryModel'
 import type { RunRows } from '../cashFlowsView'
 import { conversionLineChoice } from '../../../rothLinePlan'
-import { headlineExtras, planRunOffset, whatIfRunFor, type WhatIfSlotView } from '../../../workbench/whatIfRun'
+import { headlineExtras, headlineReadingFor, planRunOffset, whatIfRunFor, type WhatIfSlotView } from '../../../workbench/whatIfRun'
 import { STYLED_ENTERED, STYLED_RETIRED, STYLED_WORKING, UNSTYLED } from '../../../__tests__/styledAnswers'
 import { yieldEstimateFlags } from '../../../yieldEstimateFlag'
 import {
@@ -1563,13 +1563,29 @@ describe('Recommended beside Apply, where it reads lower than your plan with the
     expect(pickReadsLower(nine, landed(STYLED_ENTERED.failed.answer)), 'the pick’s style not read').toBeUndefined()
     expect(pickReadsLower(STYLED_ENTERED.failed.answer, landed(four)), 'your plan’s style not read').toBeUndefined()
     expect(pickReadsLower(UNSTYLED.retired, landed(UNSTYLED.retired)), 'no style').toBeUndefined()
-    expect(pickReadsLower(STYLED_WORKING.sooner.answer, landed(four)), 'still working').toBeUndefined()
+    expect(pickReadsLower(STYLED_WORKING.sooner.answer, landed(four)), 'still working, beside an all-retired run').toBeUndefined()
+  })
+
+  it('still working: both counts are read at the headline’s own stop year, or nothing is said', () => {
+    const { answer } = STYLED_WORKING.sooner
+    const plan = headlineReadingFor(answer)
+    if (plan?.kind !== 'working' || plan.ruled.kind !== 'offset') throw new Error('[test setup] a styled working answer')
+    const { ruled, facts, stop } = plan
+    /** The pick's own run at `offsetYears`, lasting in 4 of 10 futures with the style. */
+    const landedAt = (offsetYears: number): WhatIfSlotView => {
+      const loading = { kind: 'loading' } as const
+      const reading = { ...ruled, reading: { offsetYears, survivalFraction: 0.45, quantizedLowerBound: 0.44, clears: false } }
+      return { kind: 'shown', many: { kind: 'ready', value: { plan: plan.entered, whatIf: plan.entered, ruled: { kind: 'read', reading, facts } }, answerKey: 'k1', updating: false }, steady: loading, rough: loading, planHealth: loading }
+    }
+    expect(pickReadsLower(answer, landedAt(stop.offsetYears))).toBe('With your Guardrails, this reads lower than your plan: 4 of 10 against 9 of 10. B9 ranked it without Guardrails.')
+    expect(pickReadsLower(answer, landedAt(stop.offsetYears + 1)), 'another stop year').toBeUndefined()
   })
 
   it('stands first beside an open Apply, and never beside a shut or a hidden one', () => {
     const LOWER = 'With your Guardrails, this reads lower than your plan: 7 of 10 against 8 of 10. B9 ranked it without Guardrails.'
     const ask = { draft: DEV_SEEDS.budgetguardrails, balancesYear: BALANCES_YEAR, committed: [{ kind: 'withdrawal-order', policy: 'pre-tax-first' }] as readonly WhatIfLeverV6[], pendingDiffers: false, readsLower: LOWER }
     expect(trayApply({ ...ask, current: true, readOnly: false })).toEqual({ kind: 'open', words: LOWER })
+    expect(trayApply({ ...ask, dateNote: 'The date.', current: true, readOnly: false }), 'the year work stops is said first').toEqual({ kind: 'open', words: `The date. ${LOWER}` })
     expect(trayApply({ ...ask, current: false, readOnly: false })).toEqual({ kind: 'shut', words: copy.workbenchRailApplyWaiting })
     expect(trayApply({ ...ask, current: true, readOnly: true })).toEqual({ kind: 'hidden', words: copy.workbenchRailApplyReadOnly })
   })

@@ -7,12 +7,13 @@
  * The cause map is typed `Record<SavedRecommendationSupersededCause, string>`, EXHAUSTIVE: the day the store adds a
  * fifth supersession cause THIS literal fails to compile (TS2741) instead of a card silently missing a clause.
  */
+import { isDateRoute } from '@intake/intakeMap'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { copy, slots } from './copy'
 import type { SavedRecordCopy } from './recommendationSaveView'
 import { planRuleName } from './spendingStyleName'
 
-export const SAVED_RECORD_COPY: SavedRecordCopy = {
+const SAVED_RECORD_COPY: SavedRecordCopy = {
   heading: copy.recommendRecordHeading,
   stillHolds: copy.recommendRecordHolds,
   causes: {
@@ -25,6 +26,14 @@ export const SAVED_RECORD_COPY: SavedRecordCopy = {
   reopenLabel: copy.recommendRecordReopenCta,
   reopenCostLine: copy.recommendRecordReopenCost,
 }
+
+const SAVED_RECORD_COPY_WORKING: SavedRecordCopy = {
+  ...SAVED_RECORD_COPY,
+  causes: { ...SAVED_RECORD_COPY.causes, 'inputs-changed': copy.recommendRecordSupersededInputsWorking },
+}
+
+/** The card's words for this plan: with someone still working, the year work stops can move with no number changed. */
+export const savedRecordCopyFor = (draft: ScenarioDraft): SavedRecordCopy => (isDateRoute(draft) ? SAVED_RECORD_COPY_WORKING : SAVED_RECORD_COPY)
 
 /** The record's ranking leaves the plan's spending rule out (KTD10: the solver ranks on `planAsEntered`, which strips
  *  `spendingRule`), and its tick checks the entered numbers alone, so on a plan that holds a style the card says it

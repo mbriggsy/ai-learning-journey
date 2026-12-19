@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import {
   createMemoryModel,
   dateStandingOf,
+  firstDateComing,
   winnerDatesOf,
   type DatesOutcome,
   type MemoryModel,
@@ -1486,6 +1487,29 @@ describe('memoryModel — the solve follows the date a working household stops a
     expect(standing()).toBe('settled')
     model.update(retiredDraft)
     expect(standing()).toBe('none')
+  })
+
+  it('firstDateComing: until the first final date lands, and never once it has, was refused, or with everyone retired', async () => {
+    const { model, land, datePending } = workingModel()
+    const coming = () => firstDateComing(model.getSnapshot())
+    expect(coming(), 'opened, nothing run yet').toBe(true)
+    await land(5, 'provisional')
+    expect(coming(), 'a provisional date').toBe(true)
+    const refused = model.recompute('final')
+    datePending.at(-1)!(inputFailureWire('x'))
+    await refused
+    expect(coming(), 'refused: nothing is on its way').toBe(false)
+    model.update(spend(111))
+    const run = model.recompute('final')
+    expect(coming(), 'a new search after the refusal').toBe(true)
+    datePending.at(-1)!({ kind: 'date-search', outcome: datesAt(5, 'final') })
+    await run
+    expect(coming()).toBe(false)
+    model.update(spend(222))
+    void model.recompute('final')
+    expect(coming(), 'a held date is there to judge by').toBe(false)
+    model.update(retiredDraft)
+    expect(coming()).toBe(false)
   })
 })
 

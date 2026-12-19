@@ -440,6 +440,15 @@ export function dateStandingOf(s: Pick<MemoryModelSnapshot, 'answer' | 'refiguri
   return s.answer.kind === 'date' && s.answer.tier === 'final' && !s.refiguring ? 'settled' : 'held'
 }
 
+/** With someone still working and no final date yet: is the first one still on its way? False once that search has refused,
+ *  failed or been held for a missing fact, when a page says so and never waits. */
+export function firstDateComing(s: Pick<MemoryModelSnapshot, 'draft' | 'answer' | 'refiguring' | 'heldDate'>): boolean {
+  if (!s.draft.people.some((p) => p.workStatus === 'working') || dateStandingOf(s) !== 'none') return false
+  if (s.refiguring) return true
+  const { answer } = s
+  return !(answer.kind === 'compute-error' || answer.kind === 'inputs-incomplete' || (answer.kind === 'date' && answer.tier === 'final'))
+}
+
 /** The pick's own dates, only where they stand beside the answer on screen. Undefined reads "not checked", never "your
  *  date stays": no check was sent (no worker to run it in), or the one held was for another answer. */
 export function winnerDatesOf(s: Pick<MemoryModelSnapshot, 'answer' | 'refiguring' | 'heldDate' | 'solve'>): WinnerDates | undefined {

@@ -2422,6 +2422,8 @@ export const copy = {
   // ONE clause per `SavedRecommendationSupersededCause`. Each names WHAT moved, in the reader's
   // frame, with no blame register — "your numbers have changed" is neutral, never a fault.
   recommendRecordSupersededInputs: 'Your numbers have changed since then.',
+  /** The same with someone still working: the run was made at the year work stops, and that year can move on its own. */
+  recommendRecordSupersededInputsWorking: 'Your numbers, or the year work stops, have changed since then.',
   recommendRecordSupersededUnavailable:
     'There isn’t enough in your plan right now to line it up against.',
   recommendRecordSupersededSolver: 'The way strategies are worked out has changed since then.',
@@ -3394,6 +3396,10 @@ export const copy = {
   /** A budget line's picker: its kind, or taken out of this what-if. */
   trayLineOut: 'Taken out',
   trayPending: 'Your changes show once you press Refresh.',
+  /** Would the recommended strategy move the year work stops (`pickDates.ts`)? On the pick's card and beside Apply. */
+  pickDatesChecking: 'B9 is checking whether this strategy moves the year work stops.',
+  pickDatesUnchecked: 'B9 hasn’t checked whether this strategy moves the year work stops. Applying it works that year out again.',
+  pickDatesNone: 'With this strategy, your plan still has no date in its window.',
   trayApplyRefreshFirst: 'Apply waits for Refresh: the changes in the action items aren’t worked out yet.',
   /** Beside an open Apply while the what-if changes the marketplace subsidy rules (the rules line group's (d), b9-32;
    *  flagged for Briggsy's read): what Apply writes, named; the door's walk found no worded route from the comparison to
@@ -8879,6 +8885,15 @@ export const slots = {
   savedPickRankedWithout: (rule: string): string => `B9 ranked this without ${rule}.`,
   /** Beside Apply, where Recommended's printed count with the household's style is lower than your plan's with it: a pick
    *  ranked first without the rule can read lower with it. `its` and `plan`: the two counts as their rings print them. */
+  pickDatesSame: (at: StopTimes): string => `With this strategy, ${at.last === undefined ? 'work still stops' : 'the first of you still stops work'} in ${at.year}.`,
+  pickDatesMoved: (pick: StopTimes, plan: StopTimes): string => `With this strategy, ${stopsIn(pick)}. In your plan today, ${stopsIn(plan)}.`,
+  pickDatesGained: (pick: StopTimes): string => `With this strategy, ${stopsIn(pick)}. Your plan today has no date in its window.`,
+  pickDatesLost: (plan: StopTimes): string => `With this strategy, your plan has no date in its window. In your plan today, ${stopsIn(plan)}.`,
+  /** A date under the year the household reads, where that year stands still and this one does not. */
+  pickDatesUnder: (which: 'full' | 'essentials', plan: number | null, pick: number | null): string => {
+    const name = which === 'full' ? 'The date on your full budget' : 'The date for the essentials alone'
+    return pick === null ? `${name} is lost: your plan today has ${plan}.` : plan === null ? `${name} is now found, in ${pick}.` : `${name} moves from ${plan} to ${pick}.`
+  },
   savedPickReadsLower: (rule: string, its: string, plan: string): string =>
     `With your ${rule}, this reads lower than your plan: ${its} against ${plan}. B9 ranked it without ${rule}.`,
   workbenchRowNotKeptAskedWhere: (): string => `${copy.profileWorkingCostName}, under Profile → Expenses, asks “${copy.workingLedgerLeftOverLegend}”`,

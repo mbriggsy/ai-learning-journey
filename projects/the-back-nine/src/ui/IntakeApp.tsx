@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { budgetGoverns } from '@budget/budgetModel'
-import { isDateRoute, missingRequiredFacts } from '@intake/intakeMap'
+import { missingRequiredFacts } from '@intake/intakeMap'
 import { answerOwed } from '@intake/missingFacts'
 import { periodGateTrips } from '@intake/sanity'
 import { subscribeUnsavedBuffers, unsavedBuffersHeld } from '@intake/unsavedBuffer'
@@ -18,7 +18,7 @@ import {
   workingYearLeftOverMovedText,
 } from '@intake/workingYearLeftOver'
 import type { SolverRunFingerprint } from '@engine/validation/solverRunFingerprint'
-import { draftIdentityKey, type ScenarioDraft } from '@store/memoryModel'
+import { draftIdentityKey, firstDateComing, type ScenarioDraft } from '@store/memoryModel'
 import { deriveSavedRecommendationStatus, type SavedRecommendationStatus } from '@store/savedRecommendation'
 import { mintSavedRecommendation } from '@store/savedRecommendationMint'
 import { CURRENT_SCHEMA_VERSION, type SavedRecommendationV3 } from '@shared/model'
@@ -525,16 +525,15 @@ export default function IntakeApp({
    * (resultSave.ts:112): conjunct 3 needs a normalized household scenario to overlay the record's
    * era onto, and an unencodable answer has none.
    *
-   * THE DATE-ROUTE CONJUNCT IS THE STRUCTURAL FORM OF Result.tsx's OWN SUPPRESSION.
-   * `exposureForDraft` carries a hard prohibition — "DO NOT LIFT THIS FUNCTION TO A CROWNED
-   * SURFACE… the base read WOULD lie there" (stalenessExposure.ts:98-101) — and on a date route it
-   * takes exactly the arm that reads the PRE-SWEEP base ACA overlay (:179-184), while the result
-   * screen it would feed sits beside a CROWNED date. `savedRecommendation.ts:88-94` proves no
-   * record can be BORN on a date route, but the frame is reachable the other way round (a
-   * household saves a record, then a spouse un-retires), and Result already refuses to render the
-   * recommendation surface there at all. Making the refusal structural HERE — at the producer —
-   * means the lying exposure read is never taken, rather than taken and then discarded.
+   * WITH SOMEONE STILL WORKING the record waits for this plan's FIRST final date (`firstDateComing`): its
+   * run was made at the year work stops, so before that date it can be judged neither way, and the card
+   * would say on every open that there isn't enough in the plan. After it, the record is judged at the
+   * held date, so it stands through each new one being worked out; a search that refused leaves it
+   * "can't line it up", which is then true. The marketplace clock keeps the date route's own read
+   * (`exposureForDraft`): the search that gave the record its year priced those tables.
    */
+  const recordWaiting =
+    phase === 'workspace' && persist.kind !== 'unsaved' && persist.scenario.savedRecommendation !== undefined && firstDateComing(snapshot)
   const recordCard = useMemo(():
     | { readonly status: SavedRecommendationStatus; readonly record: SavedRecommendationV3 }
     | undefined => {
@@ -549,7 +548,7 @@ export default function IntakeApp({
     const record = persist.scenario.savedRecommendation
     if (record === undefined) return undefined
     if (!saveReady.ready) return undefined
-    if (isDateRoute(snapshot.draft)) return undefined
+    if (recordWaiting) return undefined
     return {
       record,
       status: deriveSavedRecommendationStatus({
@@ -566,7 +565,8 @@ export default function IntakeApp({
         exposure: exposureForDraft(snapshot.draft),
       }),
     }
-  }, [phase, persist, saveReady, snapshot.draft])
+    // `heldDate` beside the draft: a final date can move what the record is judged on with no edit behind it.
+  }, [phase, persist, saveReady, snapshot.draft, snapshot.heldDate, recordWaiting])
   /** The refusal that still stands FOR THE DRAFT ON SCREEN — see the paired state above. A
    *  superseded entry is simply not this draft's, so it cannot render. */
   const recSaveRefusalStanding: RecommendationSaveRefusal | null =
@@ -1180,6 +1180,7 @@ export default function IntakeApp({
             onAnnounced: () => setRecSaveLanded(false),
           },
           ...(recordCard !== undefined ? { recordCard } : {}),
+          recordWaiting,
           // The aged-balances clause's honest year (review 2026-07-10): from the persist machine's OWN saved scenario.
           ...(aged !== undefined ? { agedBalancesYear: aged } : {}),
           // Gap 5's U4 (R15, R17): the balances' year frame (above), off the LAST COMMITTED scenario (`PersistState`'s own:

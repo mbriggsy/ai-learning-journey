@@ -107,6 +107,8 @@ export interface ActionItemsTrayProps {
   /** That the recommendation reads lower than your plan with the household's spending style (`pickReadsLower`), where it
    *  does: said beside Apply. */
   readonly readsLower?: string
+  /** What Recommended does to the year work stops (`pickDateWords`), with someone still working. */
+  readonly dateNote?: string
   /** The rows the Edit drawer hid, and its write. */
   readonly hidden: ReadonlySet<string>
   readonly onHidden: (hidden: ReadonlySet<string>) => void
@@ -176,7 +178,7 @@ function useHeldWords(key: string): readonly [string | undefined, (words: string
 }
 
 export function ActionItemsTray(props: ActionItemsTrayProps) {
-  const { id, open, onOpenChange, whatIf, draft, balancesYear, offers, editedLabel, anchor, crownedOffset, runOffset, committedRows, wallCalendarYear, readOnly, current, recommendation, readsLower, hidden, onHidden, awaiting, focus, announce } = props
+  const { id, open, onOpenChange, whatIf, draft, balancesYear, offers, editedLabel, anchor, crownedOffset, runOffset, committedRows, wallCalendarYear, readOnly, current, recommendation, readsLower, dateNote, hidden, onHidden, awaiting, focus, announce } = props
   const held = useRef(new Map<string, string>()).current
   // A lowered deposit waiting for the employer's figure is held too (it is no lever until that figure is given). Its map
   // is the Shell's, so the press reads this mirror, written in the same call as the hand-off.
@@ -202,7 +204,7 @@ export function ActionItemsTray(props: ActionItemsTrayProps) {
     ...(props.copayHelp !== undefined ? { copayHelp: props.copayHelp } : {}),
     ...(props.discountEnds !== undefined ? { discountEnds: props.discountEnds } : {}),
   })
-  const apply = trayApply({ draft, balancesYear, committed: recommendation !== undefined ? whatIf.shown : whatIf.own, pendingDiffers: recommendation === undefined && view.pendingDiffers, current, readOnly, ...(readsLower !== undefined ? { readsLower } : {}) })
+  const apply = trayApply({ draft, balancesYear, committed: recommendation !== undefined ? whatIf.shown : whatIf.own, pendingDiffers: recommendation === undefined && view.pendingDiffers, current, readOnly, ...(readsLower !== undefined ? { readsLower } : {}), ...(dateNote !== undefined ? { dateNote } : {}) })
   // What Apply last said, held for the state it was said in: a write's words for the bundle shown after it and the edits
   // typed since (none), so the first edit typed after an Apply takes "Applied" away and the line says it waits for
   // Refresh (round 3 of the milestone-1 review: "Your plan now holds these changes" stood beside an edit the plan did

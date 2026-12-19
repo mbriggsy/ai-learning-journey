@@ -85,13 +85,9 @@ export interface SavedRecommendationStatusInput {
    *  closed, and omitting it must be a compile error — the same structural-bind reasoning the
    *  era overlay below spells out.
    *
-   *  A SAVED RECOMMENDATION IS ALWAYS A SPINE-ROUTE HOUSEHOLD, for now by the screens alone: the
-   *  solve can be built with someone still working (`solveDispatch.ts`'s `planAtStop`), but no screen
-   *  offers it on the date route, so no record is made there. Opening it means giving the date route
-   *  its own exposure read first (the working strategy's build spec). Until then that is why no
-   *  crowned offset is needed here and insight 088's date trap cannot arise: `exposureForDraft`
-   *  takes its spine arm, where both reads come from the SAME `buildSpineParams` the headline
-   *  run uses and are therefore EXACT. */
+   *  WITH SOMEONE STILL WORKING it is the date route's own read, marketplace tables included even
+   *  where the year work stops leaves no marketplace year: the date search priced them at every
+   *  earlier year to find that one, and the record's run was made at it. */
   readonly exposure: StalenessExposure
 }
 
@@ -127,12 +123,8 @@ export function deriveSavedRecommendationStatus(
     dateVintage: record.era.dateVintage,
   }
   const eraScenario: CurrentScenario = { ...scenario, ...overlay }
-  // Both answer facts are `false` BY PROOF, not by default: a saved recommendation is always a
-  // spine-route household (`exposure`'s doc above), and the spine never carries W — a W left on its
-  // draft is never read, and neither is a left-over figure, which rides only beside a carried W;
-  // `deriveStaleness` itself silences both (`exposure.workingYearCost === 'unpriced'`). Passing them
-  // explicitly keeps the argument required — and neither could reach conjunct 3 anyway, which reads
-  // `rulesMoved`, never `anyStale`.
+  // Both answer facts are `false` because neither can reach conjunct 3, which reads `rulesMoved`:
+  // these two feed `anyStale` alone. Passed explicitly, so the argument stays required.
   const eraStaleness = deriveStaleness(eraScenario, todayEpochDay, exposure, {
     costStale: false,
     leftOverStale: false,

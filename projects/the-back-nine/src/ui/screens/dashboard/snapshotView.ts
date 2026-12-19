@@ -63,7 +63,7 @@ import { formatEnteredDollar, formatMmDollar, mmAxisFormatterFor } from '../../m
 import { recommendationView } from '../../recommendationView'
 import { savedRecordCardView, type RecommendationSaveView, type SavedRecordStanding } from '../../recommendationSaveView'
 import { ringReading, type RingView } from '../../ringReading'
-import { rankedLine, SAVED_RECORD_COPY } from '../../savedRecordCopy'
+import { rankedLine, savedRecordCopyFor } from '../../savedRecordCopy'
 import { axisNumberAt, type TimeAxis } from '../../displaySettings'
 import { composeVerdictStateNote } from '../../stateTaxDisclosure'
 import { styleName } from '../../spendingStyleName'
@@ -493,7 +493,7 @@ function recView(snapshot: MemoryModelSnapshot, rec: SnapshotRecommendationInput
     }
   }
   if (record !== undefined) {
-    const card = savedRecordCardView(record.status, record.record, rec.todayEpochDay, SAVED_RECORD_COPY)
+    const card = savedRecordCardView(record.status, record.record, rec.todayEpochDay, savedRecordCopyFor(snapshot.draft))
     return {
       kind: 'record',
       heading: card.heading,

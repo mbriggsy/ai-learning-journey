@@ -1,0 +1,39 @@
+import { describe, expect, it } from 'vitest'
+import type { DatePair } from '@intake/stopYears'
+import { DEV_SEEDS } from '../devSeeds'
+import { pickDateWords } from '../pickDates'
+
+/** What the recommended strategy does to the year work stops. Every sentence is typed out, with the years counted by hand
+ *  from the plan's first year. */
+describe('pickDateWords', () => {
+  const together = { ...DEV_SEEDS.date, startCalendarYear: 2026 }
+  const still = (offset: number | null): DatePair => ({ plan: offset, pick: offset })
+  const words = (headline: DatePair, full = headline, essentials = still(2), draft = together) => pickDateWords({ kind: 'checked', pairs: { headline, full, essentials } }, draft)
+
+  it('names the year when it stands, and both years when it moves either way', () => {
+    expect(words(still(6))).toBe('With this strategy, work still stops in 2032.')
+    expect(words({ plan: 6, pick: 7 })).toBe('With this strategy, work stops in 2033. In your plan today, work stops in 2032.')
+    expect(words({ plan: 6, pick: 5 })).toBe('With this strategy, work stops in 2031. In your plan today, work stops in 2032.')
+  })
+
+  it('says when a date is found, lost, or still missing', () => {
+    expect(words({ plan: null, pick: 9 })).toBe('With this strategy, work stops in 2035. Your plan today has no date in its window.')
+    expect(words({ plan: 6, pick: null })).toBe('With this strategy, your plan has no date in its window. In your plan today, work stops in 2032.')
+    expect(words(still(null), still(null), still(null))).toBe('With this strategy, your plan still has no date in its window.')
+  })
+
+  it('the year stands still and a date under it moves: that one is named too', () => {
+    expect(words(still(6), still(6), { plan: 2, pick: 3 })).toBe('With this strategy, work still stops in 2032. The date for the essentials alone moves from 2028 to 2029.')
+    expect(words(still(6), still(6), { plan: 2, pick: null })).toBe('With this strategy, work still stops in 2032. The date for the essentials alone is lost: your plan today has 2028.')
+    expect(words(still(4), { plan: null, pick: 8 }, still(4))).toBe('With this strategy, work still stops in 2030. The date on your full budget is now found, in 2034.')
+  })
+
+  it('two stops: the year is the first of them', () => {
+    expect(words(still(3), still(3), still(3), { ...DEV_SEEDS.datetwostops, startCalendarYear: 2026 })).toBe('With this strategy, the first of you still stops work in 2029.')
+  })
+
+  it('a check in flight, and none at all', () => {
+    expect(pickDateWords({ kind: 'checking' }, together)).toBe('B9 is checking whether this strategy moves the year work stops.')
+    expect(pickDateWords({ kind: 'unchecked' }, together)).toBe('B9 hasn’t checked whether this strategy moves the year work stops. Applying it works that year out again.')
+  })
+})

@@ -55,7 +55,7 @@ import {
   type RecommendedView,
 } from '../../recommendationView'
 import { savedRecordCardView, type RecommendationSaveRefusal, type RecommendationSaveView } from '../../recommendationSaveView'
-import { rankedLine, SAVED_RECORD_COPY } from '../../savedRecordCopy'
+import { rankedLine, savedRecordCopyFor } from '../../savedRecordCopy'
 import { composeVerdictStateNote } from '../../stateTaxDisclosure'
 import { pinnedPageWords } from '../../workbench/pinnedLines'
 import type { MissingFactsView } from '../../missingFactDoors'
@@ -348,7 +348,7 @@ export function rankedList(payload: SolveRecommendation, healthcarePriced: boole
 
 function recordFace(input: StrategiesInput): RecordFace | undefined {
   if (input.record === undefined) return undefined
-  const card = savedRecordCardView(input.record.status, input.record.record, input.todayEpochDay, SAVED_RECORD_COPY)
+  const card = savedRecordCardView(input.record.status, input.record.record, input.todayEpochDay, savedRecordCopyFor(input.snapshot.draft))
   const holds = card.standing.kind === 'holds'
   return {
     heading: card.heading,

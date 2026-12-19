@@ -168,6 +168,7 @@ import { confidenceView } from '../screens/retirement/confidenceView'
 import { runOutShare } from '../runOutShare'
 import { ActionItemsTray, type TrayFocus } from '../screens/retirement/ActionItemsTray'
 import { acaCommit, copayHelpReach, discountEndsReach, pickReadsLower } from '../screens/retirement/trayView'
+import { pickDatesOf, pickDateWords } from '../pickDates'
 import { effectiveStyleToken, keptIdOf, landingPick, nonStyleToken, probabilityView, type LeftPick, type ProbabilityChart, type RightPick } from '../screens/retirement/probabilityView'
 import { cashFlowsRuleScope, planRuleScope, planRuleScopeAlone, snapshotRuleScope, strategiesRuleScope, type CashFlowsRuleRun } from '../ruleScope'
 import { bundleRuleName, planRuleName, styleName } from '../spendingStyleName'
@@ -249,6 +250,8 @@ export interface ShellProps {
    *  as on the answer page), and the DISK's remembered record with the store's verdict on it. */
   readonly recSave?: RecommendationSaveProp
   readonly recordCard?: { readonly record: SavedRecommendationV3; readonly status: SavedRecommendationStatus }
+  /** The disk holds a record that can't be judged until a working couple's first date lands (`firstDateComing`). */
+  readonly recordWaiting?: boolean
   /** The aged-balances clause's year (IntakeApp's `agedBalancesYearFor`), for the Invested accounts card. */
   readonly agedBalancesYear?: number
   /** The year the balances on screen were entered and whether that is now (IntakeApp's `balancesYearFor` over its persist
@@ -568,6 +571,7 @@ export default function Shell({
   whatIfLanes,
   recSave,
   recordCard,
+  recordWaiting = false,
   agedBalancesYear,
   balancesYear,
   onWriteKept,
@@ -910,10 +914,11 @@ export default function Shell({
   // the household's own choice stands, on this page and the What if page alike (one what-if).
   const [chart, setChart] = useState<ProbabilityChart>('rings')
   useEffect(() => {
-    if (screen !== 'probability' || landedOnProbability.current) return
+    // A record still waiting for its date would read as none, and the pick lands once a session: it waits with it.
+    if (screen !== 'probability' || landedOnProbability.current || recordWaiting) return
     landedOnProbability.current = true
     if (landingPick(snapshot.draft, recordCard) === 'recommended') whatIf.setMode('recommendation')
-  }, [screen, snapshot.draft, recordCard, whatIf])
+  }, [screen, snapshot.draft, recordCard, recordWaiting, whatIf])
   /** The left picker (RC5): the recommendation is a mode (nothing dropped); a kept what-if or a new one REPLACES the
    *  working bundle, so over an unkept one it asks first. The same pick again returns to it. */
   const onPick = useCallback(
@@ -1286,6 +1291,11 @@ export default function Shell({
     () => (trayTab && whatIf.mode === 'recommendation' ? pickReadsLower(snapshot.answer, whatIf.view) : undefined),
     [trayTab, whatIf.mode, whatIf.view, snapshot.answer],
   )
+  const recDateNote = useMemo(() => {
+    if (!trayTab || whatIf.mode !== 'recommendation' || recommendation === undefined) return undefined
+    const dates = pickDatesOf(snapshot, recommendation.record.fingerprint)
+    return dates === undefined ? undefined : pickDateWords(dates, snapshot.draft)
+  }, [trayTab, whatIf.mode, recommendation, snapshot])
   // The date route's crowned lifestyle offset: the run the Roth row's notes describe (the Roth sheet's own read).
   const crownedOffset =
     committedAnswer?.kind === 'date' && committedAnswer.outcome.kind === 'dates' && 'offsetYears' in committedAnswer.outcome.lifestyle
@@ -1384,6 +1394,7 @@ export default function Shell({
         current={whatIfCurrent}
         {...(recWords !== undefined ? { recommendation: recWords } : {})}
         {...(recReadsLower !== undefined ? { readsLower: recReadsLower } : {})}
+        {...(recDateNote !== undefined ? { dateNote: recDateNote } : {})}
         hidden={trayHidden}
         onHidden={setTrayHidden}
         awaiting={trayAwaiting}

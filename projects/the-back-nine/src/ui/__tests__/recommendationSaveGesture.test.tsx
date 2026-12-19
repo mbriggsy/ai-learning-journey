@@ -163,7 +163,7 @@ import type { GradeResult } from '@engine/validation/gradeCalibration'
 // ---- the household ----------------------------------------------------------------------------
 
 /** A complete, persistable, ALL-RETIRED household with a goal picked — the one shape that can carry
- *  a recommendation (a date route can never mint one: `savedRecommendation.ts:88-94`). */
+ *  a recommendation. */
 const BASE_DRAFT: ScenarioDraft = { ...DEV_SEEDS.retired, chosenGoal: 'leave-more' }
 
 const DISK_READY = scenarioFromDraft(BASE_DRAFT)
@@ -843,35 +843,16 @@ describe('the record-card memo — a record-free mount does ZERO expensive work'
 })
 
 // =================================================================================================
-// (4b) THE DATE-ROUTE STRUCTURAL REFUSAL — the memo never TAKES the lying exposure read
+// (4b) SOMEONE STILL WORKING — the record waits for the plan's first final date
 // =================================================================================================
 
-describe('the record-card memo — a DATE route refuses the card structurally', () => {
-  it('draws the card on a spine route and REFUSES it on the date twin — one variable apart', async () => {
+describe('the record card with someone still working', () => {
+  it('draws on a retired plan, and not on its working twin before a date has landed — one variable apart', async () => {
     /**
-     * WHY THE CONJUNCT EXISTS. `exposureForDraft` carries a hard in-source prohibition — "DO NOT
-     * LIFT THIS FUNCTION TO A CROWNED SURFACE… the base read WOULD lie there"
-     * (`stalenessExposure.ts:98-101`) — because on a date route it takes the arm that reads the
-     * PRE-SWEEP base ACA overlay, while the screen it would feed sits beside a CROWNED date. So
-     * IntakeApp refuses at the PRODUCER (`isDateRoute(snapshot.draft) ⇒ undefined`): the lying read
-     * is never TAKEN, rather than taken and then discarded.
-     *
-     * WHY THE FRAME IS REACHABLE AT ALL. No record can be BORN on a date route
-     * (`savedRecommendation.ts:88-94`) — but it is reachable the other way round: a household saves
-     * a record while retired, then a spouse un-retires. That is exactly this fixture.
-     *
-     * TWO GATES NOW STAND THERE (Act 6 · RC8). The old interim tab mounted its record card outside its
-     * own date gate, so the memo's conjunct was the only thing standing. The clone's Tax Strategies page
-     * shows the working route's one line and nothing else (`strategiesView.ts`), so the card is refused
-     * by the page too; deleting the memo's conjunct alone no longer reds this arm, and the arm stands as
-     * the frame's outcome: no card fed by an exposure read its own producer forbids.
-     *
-     * WHY BOTH HALVES LIVE IN ONE ARM. The memo has five conjuncts and only one is under test, so an
-     * absent card proves nothing on its own. The control below runs the SAME helper over the SAME
-     * record and differs in exactly one variable — the route — which is what makes the negative
-     * attributable (the zero-work arm above uses the same cleanup-and-remount idiom).
-     *
-     * MUTANT: delete `if (isDateRoute(snapshot.draft)) return undefined` from the memo — this reds.
+     * A record saved while everyone was retired, then one of them un-retires: the frame a working couple's record is
+     * reached by today. The record waits for that plan's first final date (`firstDateComing`), and the page shows the
+     * working route's one line (`strategiesView.ts`), so no card is drawn. The control runs the SAME helper over the SAME
+     * record and differs in the route alone, which is what makes the absence attributable.
      */
     const record = diskRecord()
 

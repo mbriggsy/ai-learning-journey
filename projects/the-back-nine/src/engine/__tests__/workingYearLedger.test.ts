@@ -243,6 +243,18 @@ const expectFiniteAndSigned = (ledger: WorkingYearLedger): void => {
   }
 }
 
+/** Single, by hand (Rev. Proc. 2025-32), `t` years after 2026: the tax on ordinary income that ends inside the 12 %
+ *  bracket. The law raises the deduction ($16,100, and $2,050 more at 65) and the 10 % bracket's $12,400 a little slower
+ *  than prices, so in today's dollars each keeps 0.9972 of the year before's value. */
+const taxOnPay = (income: number, t: number, at65 = false): number => {
+  const keeps = 0.9972 ** t
+  const firstBand = 12_400 * keeps
+  return 0.1 * firstBand + 0.12 * (income - (at65 ? 16_100 + 2_050 : 16_100) * keeps - firstBand)
+}
+/** A later year's printed bottom line, by hand: the whole dollar at or below the cash (a draw reads a dollar up, a
+ *  surplus a dollar down). */
+const prints = (cash: number): number => Math.floor(cash)
+
 const eventsOf = (ledger: WorkingYearLedger): { yearsIn: number; events: readonly WorkingYearLedgerEvent[] }[] =>
   ledger.laterYears.map((y) => ({ yearsIn: y.yearsIn, events: y.events }))
 
@@ -262,12 +274,14 @@ const scheduleOf = (params: SimulationParams): EarningsTestYears => {
 // deduction $16,100; 10 % to $12,400, 12 % to $50,400):
 //   tax on the pay = 10 % × 12,400 + 12 % × (34,000 − 16,100 − 12,400) = 1,240 + 660 = 1,900;
 //   payroll = (6.2 % + 1.45 %) × 40,000 = 3,060;
-//   W = 35,000 ⇒ cash = 40,000 − 3,060 − 1,900 − 6,000 − 35,000 = −5,960 (short), the same every year (the
-//   brackets and the deduction are held flat in real terms; the 0.9 % line is nowhere near).
+//   W = 35,000 ⇒ cash = 40,000 − 3,060 − 1,900 − 6,000 − 35,000 = −5,960 (short) in 2026 (the 0.9 % line is nowhere
+//   near), and about $6 a year shorter after it, as the deduction and the brackets slip behind prices (`taxOnPay`).
 // ===========================================================================
 const EARNER = worker({ sex: 'female', currentAge: 50, earnedIncomeReal: 40_000 })
 const earner = (W: number): SimulationParams =>
   candidateOf({ people: [EARNER], W, contributionsByPerson: [{ pretax: flat(WINDOW, 6_000) }] })
+/** The one earner's cash `t` years in, by hand, before any loan. */
+const earnerCash = (W: number, t: number): number => 40_000 - 3_060 - taxOnPay(34_000, t) - 6_000 - W
 
 describe('year 0, line by line (R16, KTD12): the one earner', () => {
   it('short: pay 40,000 · payroll −3,060 · tax −1,900 · deposits −6,000 · W −35,000 ⇒ Short $5,960 — and it is the run’s own year 0', () => {
@@ -290,12 +304,15 @@ describe('year 0, line by line (R16, KTD12): the one earner', () => {
     expectFiniteAndSigned(ledger)
   })
 
-  it('every later year is short with nothing changing: each is named, every one `stillShort` (year 0 was short)', () => {
+  it('every later year is short with no event of its own, a few dollars more each year: each is named, every one `stillShort` (year 0 was short)', () => {
     const ledger = ledgerOf(earner(35_000))
     expect(ledger.laterYears.map((y) => y.yearsIn)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9])
+    // 2027: tax 1,906.10, cash −5,966.10. 2035: the deduction $15,698.60 and the first bracket $12,090.85, tax 1,954.32,
+    // cash −6,014.32.
+    expect([prints(earnerCash(35_000, 1)), prints(earnerCash(35_000, 9))], 'the hand figures').toEqual([-5_967, -6_015])
     for (const y of ledger.laterYears) {
       expect(y.events).toEqual([{ code: 'stillShort' }])
-      expect(y.bottomLine).toBe(-5_960)
+      expect(y.bottomLine).toBe(prints(earnerCash(35_000, y.yearsIn)))
       expect(y.calendarYear).toBe(START + y.yearsIn)
       expect(y.withheldBasis).toBe('law')
     }
@@ -453,7 +470,7 @@ describe('the full-retirement-age year carries `fraYearAtMost` (KTD11, R16)', ()
 // The lone worker: 55 in 2026 (born 1971), $90,000 of pay, a $20,000 401(k) deferral (under the 50+ ceiling),
 // an HSA at the self-only ceiling with the age-55 catch-up ($5,400), drifting down as the catch-up's frozen
 // $1,000 erodes, a nominal-flat $12,000 pension already in pay (eroding with prices), a claim at 67 (2038 —
-// past the window). Every change is drift, so nothing is named.
+// past the window). The deduction and the brackets slip behind prices too. Every change is drift, so nothing is named.
 // ===========================================================================
 const LONE = worker({ currentAge: 55, birthYear: 1971, earnedIncomeReal: 90_000, pia: 30_000, socialSecurityClaimAge: 67 })
 const loneStreams: PersonContributionStreams = {
@@ -511,8 +528,9 @@ describe('the later years (KTD12): drift never names a year; each discrete event
 
   it('a later short year: a $30,000 pension that ends after 2029 turns 2030 short — the stream’s end names it, every short year after is `stillShort`', () => {
     // $60,000 of pay, no deposits, W = $60,000. 2026–2029: B = 90,000, taxable 73,900, tax 1,240 + 4,560 + 22 % ×
-    // 23,500 = 10,970; cash = 60,000 + 30,000 − 4,590 − 10,970 − 60,000 = 14,440. From 2030: B = 60,000, taxable
-    // 43,900, tax 1,240 + 12 % × 31,500 = 5,020; cash = 60,000 − 4,590 − 5,020 − 60,000 = −9,610.
+    // 23,500 = 10,970; cash = 60,000 + 30,000 − 4,590 − 10,970 − 60,000 = 14,440 (2026's figures; the tax creeps up from
+    // there). From 2030: B = 60,000, which at 2026's figures owes 1,240 + 12 % × 31,500 = 5,020; on 2030's deduction
+    // ($15,920.44) and first bracket ($12,261.71) it owes 5,044.31; cash = 60,000 − 4,590 − 5,044.31 − 60,000 = −9,634.31.
     const pension = Array.from({ length: WINDOW }, (_, t) => (t < 4 ? 30_000 : 0))
     const params = candidateOf({
       people: [worker({ currentAge: 55, birthYear: 1971, earnedIncomeReal: 60_000, pia: 30_000, socialSecurityClaimAge: 67 })],
@@ -525,11 +543,13 @@ describe('the later years (KTD12): drift never names a year; each discrete event
       { yearsIn: 4, events: [{ code: 'incomeEnds', person: 0 }] },
       ...[5, 6, 7, 8, 9].map((yearsIn) => ({ yearsIn, events: [{ code: 'stillShort' }] })),
     ])
-    for (const y of ledger.laterYears) expect(y.bottomLine).toBe(-9_610)
+    const cashFrom2030 = (t: number) => 60_000 - 4_590 - taxOnPay(60_000, t) - 60_000
+    expect(prints(cashFrom2030(4)), 'the hand figure').toBe(-9_635)
+    for (const y of ledger.laterYears) expect(y.bottomLine).toBe(prints(cashFrom2030(y.yearsIn)))
     expectMatchesTheRun(params, ledger)
   })
 
-  it('a short year after a year that was not short, with nothing changing, is `erosion`', () => {
+  it('a short year after a year that was not short, with no event named, is `erosion`', () => {
     // The same household with the year-4 pension end left unnamed (a draft that missed it): 2030 is short with no
     // event, the year before was not.
     const pension = Array.from({ length: WINDOW }, (_, t) => (t < 4 ? 30_000 : 0))
@@ -640,7 +660,8 @@ describe('the later years (KTD12): drift never names a year; each discrete event
   it('turning 65 is named where it LOWERS the tax, even to $0: $17,000 of pay owes $90 at 64 and nothing at 65', () => {
     // Single, born 1962, $17,000 of pay, W = $5,000. 2026: 10 % × (17,000 − 16,100) = $90. 2027: the 65+ $2,050
     // and the bonus take it to $0 — the bottom line rises $90 (payroll 1,300.50: 10,609.50 → 10,699.50). 2029
-    // owes nothing either (17,000 is under 18,150), so the bonus's end names nothing.
+    // owes nothing either, nor does any year after it (17,000 is under the 65+ deduction even in 2035: 18,150 × 0.9972⁹ =
+    // 17,697.49), so the bonus's end names nothing.
     const ledger = checked(candidateOf({ people: [worker({ currentAge: 64, birthYear: 1962, earnedIncomeReal: 17_000 })], W: 5_000 }))
     expect(ledger.year0.bottomLine).toBe(10_609)
     expect(ledger.laterYears.map((y) => [y.yearsIn, y.bottomLine, y.events])).toEqual([[1, 10_699, [{ code: 'turns65', person: 0 }]]])
@@ -700,14 +721,15 @@ describe('the later years (KTD12): drift never names a year; each discrete event
 
   it('the bonus’s end is named where it RAISES the tax from $0: a 2028 return the bonus zeroed, a 2029 one that owes', () => {
     // Single, born 1960 (66), $20,000 of pay, no Social Security, W = $10,000. By hand (Rev. Proc. 2025-32): the
-    // deduction is 16,100 + 2,050 (65+, unmarried) + the bonus, so 2026–2028 owe $0; 2029 has no bonus: 10 % ×
-    // (20,000 − 18,150) = $185. Payroll 7.65 % × 20,000 = 1,530; cash 8,470 through 2028, then 8,285.
+    // deduction is 16,100 + 2,050 (65+, unmarried) + the bonus, so 2026–2028 owe $0; 2029 has no bonus, and its deduction
+    // is worth 18,150 × 0.9972³ = 17,997.97: 10 % × (20,000 − 17,997.97) = $200.20. Payroll 7.65 % × 20,000 = 1,530; cash
+    // 8,470 through 2028, then 8,269.80.
     const single = checked(candidateOf({ people: [worker({ currentAge: 66, birthYear: 1960, earnedIncomeReal: 20_000 })], W: 10_000 }))
     expect(single.year0.goingOut.taxOnOutsideIncome.exact).toBe(0)
-    expect(single.laterYears.map((y) => [y.yearsIn, y.bottomLine, y.events])).toEqual([[3, 8_285, [{ code: 'seniorBonusSunset' }]]])
-    // Joint, both born 1960, $22,000 of pay each, W = $30,000: 32,200 + 2 × 1,650 = 35,500 against 44,000 owes
-    // 10 % × 8,500 = $850 from 2029 — the two bonuses zeroed it through 2028. Cash 44,000 − 3,366 − 30,000 = 10,634,
-    // then 9,784.
+    expect(single.laterYears.map((y) => [y.yearsIn, y.bottomLine, y.events])).toEqual([[3, 8_269, [{ code: 'seniorBonusSunset' }]]])
+    // Joint, both born 1960, $22,000 of pay each, W = $30,000: 32,200 + 2 × 1,650 = 35,500, worth 35,500 × 0.9972³ =
+    // 35,202.63 in 2029, against 44,000 owes 10 % × 8,797.37 = $879.74 — the two bonuses zeroed it through 2028. Cash
+    // 44,000 − 3,366 − 30,000 = 10,634, then 9,754.26.
     const couple = checked(
       candidateOf({
         people: [
@@ -717,12 +739,12 @@ describe('the later years (KTD12): drift never names a year; each discrete event
         W: 30_000,
       }),
     )
-    expect(couple.laterYears.map((y) => [y.yearsIn, y.bottomLine, y.events])).toEqual([[3, 9_784, [{ code: 'seniorBonusSunset' }]]])
+    expect(couple.laterYears.map((y) => [y.yearsIn, y.bottomLine, y.events])).toEqual([[3, 9_754, [{ code: 'seniorBonusSunset' }]]])
   })
 
   it('the bonus’s end is NOT named where it moves nothing: a pension that ends after 2028 leaves 2029 owing $0', () => {
     // Single, born 1960, $10,000 of pay and a $20,000 pension through 2028, W = $5,000. 2026–2028 owe tax on
-    // $30,000 against a deduction under it; 2029's $10,000 is under the 16,100 + 2,050 = 18,150 deduction alone,
+    // $30,000 against a deduction under it; 2029's $10,000 is far under the 16,100 + 2,050 = 18,150 deduction alone,
     // so losing the bonus raised nothing: only the pension's end is named. Cash 2029 = 10,000 − 765 − 5,000 = 4,235.
     const pension = Array.from({ length: WINDOW }, (_, t) => (t < 3 ? 20_000 : 0))
     const ledger = checked(
@@ -884,19 +906,20 @@ describe('the later years (KTD12): drift never names a year; each discrete event
   })
 
   it('turning 65 is named where the year itself owes: a claim at 65 makes 2031 owe after five years under the deduction', () => {
-    // Single, born 1966 (60), $16,000 of pay — under the $16,100 deduction, so 2026–2030 owe $0 — and a PIA of
-    // $40,000 filed at 65 in 2031: 24 months early, 156/180 of it, $2,888.80 a month dime-floored, $34,665.60 a
-    // year, nothing held back ($16,000 is under the lower exempt amount). 2031's provisional income is
-    // 16,000 + ½ × 34,665.60 = 33,332.80, over the $25,000 line (in real dollars the line is lower still), so at
-    // least ½ × 8,332.80 = 4,166.40 of the benefit is taxable: 16,000 + 4,166.40 − (16,100 + 2,050) ≥ 2,016.40
-    // is taxed — the year owes, and owes more without the $2,050 at 65. Gated on 2030 alone, it was not named.
+    // Single, born 1966 (60), $15,800 of pay — under the deduction in every year before the claim ($16,100 in 2026, worth
+    // 16,100 × 0.9972⁴ = 15,920.44 by 2030), so 2026–2030 owe $0 — and a PIA of $40,000 filed at 65 in 2031: 24 months
+    // early, 156/180 of it, $2,888.80 a month dime-floored, $34,665.60 a year, nothing held back ($15,800 is under the
+    // lower exempt amount). 2031's provisional income is 15,800 + ½ × 34,665.60 = 33,132.80, over the $25,000 line (in
+    // real dollars the line is lower still), so at least ½ × 8,132.80 = 4,066.40 of the benefit is taxable: 15,800 +
+    // 4,066.40 − (16,100 + 2,050) × 0.9972⁵ = 19,866.40 − 17,897.32 ≥ 1,969.08 is taxed, $196.91 or more — the year owes,
+    // and owes more without the $2,050 at 65. Gated on 2030 alone, it was not named.
     const params = candidateOf({
-      people: [worker({ currentAge: 60, birthYear: 1966, earnedIncomeReal: 16_000, pia: 40_000, socialSecurityClaimAge: 65 })],
+      people: [worker({ currentAge: 60, birthYear: 1966, earnedIncomeReal: 15_800, pia: 40_000, socialSecurityClaimAge: 65 })],
       W: 12_000,
     })
     const { byYear } = recordedYears(params)
     expect(byYear[4]!.lines.taxOnOutsideIncomeParts.federal, '2030 owes nothing').toBe(0)
-    expect(byYear[5]!.lines.taxOnOutsideIncomeParts.federal, '2031 owes').toBeGreaterThan(201)
+    expect(byYear[5]!.lines.taxOnOutsideIncomeParts.federal, '2031 owes').toBeGreaterThan(196.9)
     expect(cents(byYear[5]!.lines.socialSecurity)).toBe(3_466_560)
     expect(eventsOf(checked(params))).toEqual([{ yearsIn: 5, events: [{ code: 'claim', person: 0 }, { code: 'turns65', person: 0 }] }])
   })
@@ -904,7 +927,7 @@ describe('the later years (KTD12): drift never names a year; each discrete event
   it('a short year no named event can have made short is short by drift: Medicare’s onset beside it is never the run’s reason', () => {
     // He: born 1971 (55), $20,000 of pay and a nominal-flat $10,000 pension (eroding with prices); she: born 1962
     // (64), retired, Medicare from 65 in 2027, a $0 marketplace quote before it. No federal tax in any year
-    // (B = 30,000 at most, under the joint $32,200), no state, no Social Security, no deposits; payroll 7.65 % ×
+    // (B = 30,000 in 2026 and less after; the joint $32,200 is still worth 31,397 in 2035), no state, no Social Security, no deposits; payroll 7.65 % ×
     // 20,000 = 1,530. W = 28,370: cash = 20,000 + 10,000 ÷ 1.025^t − 1,530 − 28,370 = 10,000 ÷ 1.025^t − 9,900 —
     // +100.00 in 2026, then −143.90, −381.86, −614.01, −840.49, −1,061.46, −1,277.03, −1,487.35, −1,692.53,
     // −1,892.71. 2027 turns short by the pension's erosion; its one event, her Medicare, is paid from savings and
@@ -932,11 +955,13 @@ describe('the later years (KTD12): drift never names a year; each discrete event
 
   it('a short year after a short year, whose only event lowers its tax, is `stillShort` beside it; one an income’s end makes shorter is not', () => {
     // Single, born 1964 (62), $40,000 of pay and a $5,000 pension through 2030, no deposits, W = $45,000; 65 in
-    // 2029, past the senior bonus's window. By hand (Rev. Proc. 2025-32; 10 % to $12,400, then 12 %): 2026–2028
-    // owe 1,240 + 12 % × (45,000 − 16,100 − 12,400) = 3,220, cash 45,000 − 3,060 − 3,220 − 45,000 = −6,280.
-    // 2029–2030: the deduction is 16,100 + 2,050, 1,240 + 12 % × 14,450 = 2,974, cash −6,034 — still short, and
-    // the larger deduction only helped. 2031: the pension's end, 1,240 + 12 % × 9,450 = 2,374, cash
-    // 40,000 − 3,060 − 2,374 − 45,000 = −10,434 — the end made it shorter, so it is the year's reason.
+    // 2029, past the senior bonus's window. By hand (Rev. Proc. 2025-32; 10 % to $12,400, then 12 %): 2026 owes
+    // 1,240 + 12 % × (45,000 − 16,100 − 12,400) = 3,220, cash 45,000 − 3,060 − 3,220 − 45,000 = −6,280; 2027 and 2028
+    // about $6 more each, the deduction and the bracket worth 0.9972 of the year before's. 2029: the deduction is
+    // 16,100 + 2,050, worth 17,997.97 by then, and the bracket 12,296.13: 1,229.61 + 12 % × 14,705.90 = 2,994.32, cash
+    // −6,054.32 — still short, and the larger deduction only helped. 2031: the pension's end, on 17,897.32 and 12,227.37:
+    // 1,222.74 + 12 % × 9,875.31 = 2,407.77, cash 40,000 − 3,060 − 2,407.77 − 45,000 = −10,467.77 — the end made it
+    // shorter, so it is the year's reason.
     const pension = Array.from({ length: WINDOW }, (_, t) => (t < 5 ? 5_000 : 0))
     const ledger = checked(
       candidateOf({
@@ -947,13 +972,15 @@ describe('the later years (KTD12): drift never names a year; each discrete event
       [{ yearsIn: 5, code: 'incomeEnds', person: 0 }],
     )
     expect(ledger.year0.bottomLine).toBe(-6_280)
+    const printed = (t: number) => prints(40_000 + pension[t]! - 3_060 - taxOnPay(40_000 + pension[t]!, t, t >= 3) - 45_000)
+    expect([1, 2, 3, 5].map(printed), 'the hand figures').toEqual([-6_287, -6_293, -6_055, -10_468])
     expect(ledger.laterYears.map((y) => [y.yearsIn, y.bottomLine, y.events])).toEqual([
-      [1, -6_280, [{ code: 'stillShort' }]],
-      [2, -6_280, [{ code: 'stillShort' }]],
-      [3, -6_034, [{ code: 'turns65', person: 0 }, { code: 'stillShort' }]],
-      [4, -6_034, [{ code: 'stillShort' }]],
-      [5, -10_434, [{ code: 'incomeEnds', person: 0 }]],
-      ...[6, 7, 8, 9].map((t) => [t, -10_434, [{ code: 'stillShort' }]]),
+      [1, printed(1), [{ code: 'stillShort' }]],
+      [2, printed(2), [{ code: 'stillShort' }]],
+      [3, printed(3), [{ code: 'turns65', person: 0 }, { code: 'stillShort' }]],
+      [4, printed(4), [{ code: 'stillShort' }]],
+      [5, printed(5), [{ code: 'incomeEnds', person: 0 }]],
+      ...[6, 7, 8, 9].map((t) => [t, printed(t), [{ code: 'stillShort' }]]),
     ])
   })
 
@@ -992,7 +1019,7 @@ describe('the later years (KTD12): drift never names a year; each discrete event
     expect(
       shortEvery(
         candidateOf({
-          people: [worker({ currentAge: 60, birthYear: 1966, earnedIncomeReal: 16_000, pia: 40_000, socialSecurityClaimAge: 65 })],
+          people: [worker({ currentAge: 60, birthYear: 1966, earnedIncomeReal: 15_800, pia: 40_000, socialSecurityClaimAge: 65 })],
           W: 60_000,
           buckets: deep,
         }),
@@ -1037,7 +1064,7 @@ describe('the later years (KTD12): drift never names a year; each discrete event
       [{ code: 'claim', person: 0 }, { code: 'spousalStart', person: 1 }, ...still],
       ...[5, 6, 7, 8, 9].map(() => still),
     ])
-    // The one earner (short $5,960 every year) with a $2,000 pension that starts in 2029: 12 % of it is taxed,
+    // The one earner (short $5,960 in 2026, a little more each year) with a $2,000 pension that starts in 2029: 12 % of it is taxed,
     // so the year is $1,760 less short, and still short.
     const starting = Array.from({ length: WINDOW }, (_, t) => (t < 3 ? 0 : 2_000))
     expect(
@@ -1095,11 +1122,14 @@ describe('a loan in the working years (gap 4’s U12, KTD8, KTD12)', () => {
     expect('loanPayments' in ledgerOf(earner(20_000)).year0.goingOut).toBe(false)
   })
 
-  it('a loan that charges nothing in year 0 writes no year-0 line; the later years’ cash still carries it (9,040 − 2,500 = 6,540)', () => {
+  it('a loan that charges nothing in year 0 writes no year-0 line; the later years’ cash still carries it (2026’s 9,040 − 2,500 = 6,540, less the tax’s few dollars more each year)', () => {
     const ledger = checked(earnerWithLoan([0, ...flat(WINDOW - 1, 2_500)]))
     expect('loanPayments' in ledger.year0.goingOut).toBe(false)
     expect(ledger.year0.bottomLine).toBe(9_040)
-    expect(ledger.workingYears.slice(1).map((w) => w.bottomLine)).toEqual(flat(WINDOW - 1, 6_540))
+    // 2027: 9,040 − 6.10 − 2,500 = 6,533.90; 2035: 9,040 − 54.32 − 2,500 = 6,485.68.
+    const withLoan = (t: number) => prints(earnerCash(20_000, t) - 2_500)
+    expect([withLoan(1), withLoan(9)], 'the hand figures').toEqual([6_533, 6_485])
+    expect(ledger.workingYears.slice(1).map((w) => w.bottomLine)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9].map(withLoan))
   })
 
   it('year 0 shows the loan as its own going-out line, and the lines sum to the bottom line exactly: a $2,500.40 loan reads $2,501 beside “Left over $6,539”', () => {
@@ -1116,15 +1146,17 @@ describe('a loan in the working years (gap 4’s U12, KTD8, KTD12)', () => {
     expectFiniteAndSigned(ledger)
   })
 
-  it('a loan that ends inside the window names its end the year after its last payment (`loanEnds`): 2031 reads 9,040 where 2026–2030 read 6,540', () => {
+  it('a loan that ends inside the window names its end the year after its last payment (`loanEnds`): 2031 reads 9,009 where 2026 read 6,540', () => {
+    // 2031's tax on the pay is 1,930.35, $30.35 over 2026's: cash 9,040 − 30.35 = 9,009.65, with no loan.
     const loan = Array.from({ length: WINDOW }, (_, t) => (t < 5 ? 2_500 : 0))
+    expect(prints(earnerCash(20_000, 5)), 'the hand figure').toBe(9_009)
     const ledger = checked(earnerWithLoan(loan), [{ yearsIn: 5, code: 'loanEnds', loan: 0 }])
-    expect(ledger.laterYears.map((y) => [y.yearsIn, y.calendarYear, y.bottomLine, y.events])).toEqual([[5, 2031, 9_040, [{ code: 'loanEnds', loan: 0 }]]])
+    expect(ledger.laterYears.map((y) => [y.yearsIn, y.calendarYear, y.bottomLine, y.events])).toEqual([[5, 2031, 9_009, [{ code: 'loanEnds', loan: 0 }]]])
     expect(ledger.year0.bottomLine).toBe(6_540)
   })
 
   it('a last payment can never lower the bottom line: a short year naming only `loanEnds` is short by drift too', () => {
-    // W = 35,000: cash −5,960 − 2,500 = −8,460 in years 0–4, every year short. A draft that named the end in year 3
+    // W = 35,000: cash −5,960 − 2,500 = −8,460 in year 0 and a little less in each of years 1–4, every year short. A draft that named the end in year 3
     // (a wrong year) gives the year no reason to be short, so it continues the short years before it.
     const loan = Array.from({ length: WINDOW }, (_, t) => (t < 5 ? 2_500 : 0))
     const ledger = checked(earnerWithLoan(loan, 35_000), [{ yearsIn: 3, code: 'loanEnds', loan: 0 }])
@@ -1133,10 +1165,12 @@ describe('a loan in the working years (gap 4’s U12, KTD8, KTD12)', () => {
 
   it('an early payoff names its year (`loanPaidOff`), which can lower the bottom line: its lump turns the year short with no drift named', () => {
     // $2,500 a year in years 0–2, a $30,000 lump in year 3 (what is still owed, paid at once), nothing after: year 3's
-    // cash is 9,040 − 30,000 = −20,960. Named, the payoff is the year's reason; unnamed (the control), it is erosion.
+    // cash is 9,040 − 30,000 = −20,960 less the $18.26 its tax has crept up (1,918.26 against 1,900): −20,978.26. Named, the
+    // payoff is the year's reason; unnamed (the control), it is erosion.
     const loan = Array.from({ length: WINDOW }, (_, t) => (t < 3 ? 2_500 : t === 3 ? 30_000 : 0))
     const named = checked(earnerWithLoan(loan), [{ yearsIn: 3, code: 'loanPaidOff', loan: 0 }])
-    expect(named.laterYears.map((y) => [y.yearsIn, y.bottomLine, y.events])).toEqual([[3, -20_960, [{ code: 'loanPaidOff', loan: 0 }]]])
+    expect(prints(earnerCash(20_000, 3) - 30_000), 'the hand figure').toBe(-20_979)
+    expect(named.laterYears.map((y) => [y.yearsIn, y.bottomLine, y.events])).toEqual([[3, -20_979, [{ code: 'loanPaidOff', loan: 0 }]]])
     const unnamed = checked(earnerWithLoan(loan))
     expect(unnamed.laterYears.map((y) => [y.yearsIn, y.events])).toEqual([[3, [{ code: 'erosion' }]]])
   })
@@ -1256,14 +1290,18 @@ describe('also paid from savings (R16): the Medicare group is the overlay’s ow
 // ===========================================================================
 describe('the worded tax line shows exactly on KTD12’s trigger: year 0 bills Medicare, draws from savings, or lands a conversion or a required withdrawal', () => {
   it('a draw is read at the picture’s grain: a hand-$0.00 year whose float reads −3.6e-12 is "Left over $0", with no line', () => {
-    // Single, 50, $30,160 of pay. By hand: payroll 7.65 % × 30,160 = 2,307.24; taxable 30,160 − 16,100 = 14,060,
-    // tax 1,240 + 12 % × 1,660 = 1,439.20; at W = 26,413.56 the cash is exactly $0.00.
-    const ledger = checked(candidateOf({ people: [worker({ currentAge: 50, earnedIncomeReal: 30_160 })], W: 26_413.56 }))
+    // Single, 50, $18,040 of pay and a $6,000 pre-tax deferral: B = 12,040, under the deduction in every year ($16,100 in
+    // 2026, still worth 15,698.60 in 2035), so no tax creeps up and every year is 2026's. By hand: payroll 7.65 % ×
+    // 18,040 = 1,380.06; at W = 10,659.94 the cash is exactly $0.00.
+    const ledger = checked(
+      candidateOf({ people: [worker({ currentAge: 50, earnedIncomeReal: 18_040 })], W: 10_659.94, contributionsByPerson: [{ pretax: flat(WINDOW, 6_000) }] }),
+    )
     expect(Math.abs(ledger.year0.cash)).toBeLessThan(1e-9) // float dust on a hand $0.00
     // Non-vacuity: the float lands BELOW $0, so the run draws dust and a raw `shortfall > 0` gate would fire.
     expect(ledger.year0.cash < 0).toBe(true)
     expect(Object.is(ledger.year0.bottomLine, 0)).toBe(true)
     expect(ledger.year0.savingsTaxLine).toBe(false)
+    expect(ledger.workingYears.every((y) => y.cash < 0), 'the same dust in every later year').toBe(true)
     expect(ledger.laterYears).toEqual([])
   })
 
@@ -1464,14 +1502,18 @@ describe('rounding: KTD12’s bottom line on the cash snapped to the cent; large
     expect(workingYearBottomLine(-0.006)).toBe(-1)
   })
 
-  it('through the producer: the one earner at W = 29,040.40 is Short $1, at 29,039.30 Left over $0 — the lines sum either way', () => {
-    // cash = 40,000 − 3,060 − 1,900 − 6,000 − W: −0.40 and +0.70.
-    const shortLedger = checked(earner(29_040.4))
+  it('through the producer: an earner on $20,000 at W = 12,470.40 is Short $1, at 12,469.30 Left over $0 — the lines sum either way, and every later year reads the same', () => {
+    // $20,000 of pay and a $6,000 pre-tax deferral: B = 14,000, under the deduction in every year ($16,100 in 2026, still
+    // worth 15,698.60 in 2035), so no tax creeps up and the cash is the same every year. Payroll 7.65 % × 20,000 = 1,530;
+    // cash = 20,000 − 1,530 − 6,000 − W: −0.40 and +0.70.
+    const low = (W: number) =>
+      candidateOf({ people: [worker({ currentAge: 50, earnedIncomeReal: 20_000 })], W, contributionsByPerson: [{ pretax: flat(WINDOW, 6_000) }] })
+    const shortLedger = checked(low(12_470.4))
     const short = shortLedger.year0
     expect(cents(short.cash)).toBe(-40)
     expect(short.bottomLine).toBe(-1)
     expect(lineSum(short)).toBe(-1)
-    const overLedger = checked(earner(29_039.3))
+    const overLedger = checked(low(12_469.3))
     const over = overLedger.year0
     expect(cents(over.cash)).toBe(70)
     expect(Object.is(over.bottomLine, 0)).toBe(true)

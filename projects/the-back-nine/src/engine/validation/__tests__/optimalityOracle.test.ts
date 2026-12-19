@@ -159,17 +159,17 @@ describe('case (iii) — the ACA cliff: the true ranking, the hand-exact premium
   it('the pay-less-tax ALL-IN dollars re-derive by hand (tax + premium, Medicare 0) — the ACA addend proven before any switch (build spec §3 step 7)', () => {
     // Goal-neutral: this world still RANKS leave-more; the arm only proves the all-in composition's
     // dollars on a healthcare-PRICED engine run, independently. In the 12% band T(m) = 0.12·m − c,
-    // c = 0.12·(SD + e10) − 0.10·e10, re-derived HERE from the hand tables (never read off the fixture);
+    // c = 0.12·(SD + e10) − 0.10·e10, re-derived HERE from each year's hand tables (never read off the fixture);
     // the equilibrium MAGIs and the premiums are the case's own closed forms (caseAcaCliff.ts's header), one for
     // each coverage year (its own limit and required share).
-    const sd = handStandardDeduction('mfj')
-    const e10 = handBandTop(0.1, 'mfj')
-    const c = 0.12 * (sd + e10) - 0.1 * e10
-    const T = (m: number): number => 0.12 * m - c
-    const taxes = (kind: 'mBase' | 'mUnder', years: readonly number[]): number => years.reduce((s, y) => s + T(exp[`${kind}${y}`]!), 0)
+    const T = (m: number, year: number): number => {
+      const e10 = handBandTop(0.1, 'mfj', year)
+      return 0.12 * m - (0.12 * (handStandardDeduction('mfj', year) + e10) - 0.1 * e10)
+    }
+    const taxes = (kind: 'mBase' | 'mUnder' | 'mOver', years: readonly number[]): number => years.reduce((s, y) => s + T(exp[`${kind}${y}`]!, y), 0)
     const taxConv0 = taxes('mBase', [2026, 2027, 2028, 2029, 2030])
     const taxUnder = taxes('mUnder', [2026, 2027, 2028]) + taxes('mBase', [2029, 2030])
-    const taxOver = 3 * T(exp.mOver!) + taxes('mBase', [2029, 2030])
+    const taxOver = taxes('mOver', [2026, 2027, 2028]) + taxes('mBase', [2029, 2030])
     const rows = [
       { id: 'grid:pre-tax-first:0', tax: taxConv0, premiums: exp.premiumsConv0! },
       { id: `grid:pre-tax-first:${CASE_III_UNDER_AMOUNT}`, tax: taxUnder, premiums: exp.premiumsUnder! },

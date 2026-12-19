@@ -480,19 +480,25 @@ describe('KTD3’s measure, the gift half: the year-end credit against money tha
 // EXTERNALLY DERIVED (DND 012, insight 137): every expected tax below is worked by the IRS's own worksheets, written out
 // line by line in this file — Form 1040's Social Security Benefits Worksheet (Pub 915 Worksheet 1) and its Qualified
 // Dividends and Capital Gain Tax Worksheet — on the canonical constants READ from the table (Rev. Proc. 2025-32's 2026
-// brackets, standard deduction and 0 %/15 % breakpoints; §86's base amounts in the year's real dollars), and Pub 523 for
+// brackets, standard deduction and 0 %/15 % breakpoints, each × 0.9972 for every year after 2026, `chained`; §86's base
+// amounts in the year's real dollars), and Pub 523 for
 // the gain. Never the engine's own tax functions. Each run funds its year from a Roth bucket alone, so the year's draw
 // carries no tax of its own and the year's tax is the worksheet's figure on the fixed incomes exactly.
 
-/** The 2026 Tax Table / Tax Computation Worksheet: each band's rate on the income inside it. */
-const bracketTax = (taxable: number, brackets: readonly OrdinaryBracket[]): number => {
+/** What the law's chained-indexed figures (the brackets, the standard deduction, the 0 %/15 % gain lines) keep of their
+ *  printed 2026 value in `year`, after inflation: 0.28 % less each year (CBO, February 2026), counted by hand. */
+const chained = (year: number): number => 0.9972 ** Math.max(0, year - 2026)
+
+/** The 2026 Tax Table / Tax Computation Worksheet, each band's top × `keep`: each band's rate on the income inside it. */
+const bracketTax = (taxable: number, brackets: readonly OrdinaryBracket[], keep: number): number => {
   let tax = 0
   let floor = 0
   for (const b of brackets) {
-    const top = b.upTo === null ? taxable : Math.min(taxable, b.upTo)
+    const bandTop = b.upTo === null ? taxable : b.upTo * keep
+    const top = Math.min(taxable, bandTop)
     if (top > floor) tax += (top - floor) * b.rate
-    if (b.upTo === null || taxable <= b.upTo) break
-    floor = b.upTo
+    if (taxable <= bandTop) break
+    floor = bandTop
   }
   return tax
 }
@@ -533,23 +539,24 @@ const form8960Line17 = (line12: number, line13: number, filing: FilingStatus, ye
  *  (a home sale's taxed part is line 5a); the pension in `ordinary` is never investment income. */
 const federalByWorksheet = (ordinary: number, gain: number, ss: number, filing: FilingStatus, year: number, investment = gain) => {
   const ssTaxable = ssWorksheet(ss, ordinary + gain, filing, year)
+  const keep = chained(year)
   const deduction = filing === 'mfj' ? standardDeductionMFJ.value : standardDeductionSingle.value
   const brackets = filing === 'mfj' ? ordinaryBracketsMFJ.value : ordinaryBracketsSingle.value
   const bp = filing === 'mfj' ? capitalGainsBreakpoints.value.mfj : capitalGainsBreakpoints.value.single
-  const line1 = Math.max(0, ordinary + ssTaxable + gain - deduction) // taxable income
+  const line1 = Math.max(0, ordinary + ssTaxable + gain - deduction * keep) // taxable income
   const line4 = gain
   const line5 = Math.max(0, line1 - line4)
-  const line7 = Math.min(line1, bp.zeroRateUpTo)
+  const line7 = Math.min(line1, bp.zeroRateUpTo * keep)
   const line8 = Math.min(line5, line7)
   const line9 = line7 - line8 // taxed at 0 %
   const line10 = Math.min(line1, line4)
   const line12 = line10 - line9
-  const line14 = Math.min(line1, bp.fifteenRateUpTo)
+  const line14 = Math.min(line1, bp.fifteenRateUpTo * keep)
   const line16 = Math.max(0, line14 - (line5 + line9))
   const line17 = Math.min(line12, line16)
   const line20 = line10 - (line9 + line17)
-  const line23 = line17 * 0.15 + line20 * 0.2 + bracketTax(line5, brackets)
-  const line24 = bracketTax(line1, brackets)
+  const line23 = line17 * 0.15 + line20 * 0.2 + bracketTax(line5, brackets, keep)
+  const line24 = bracketTax(line1, brackets, keep)
   const niit = form8960Line17(investment, ordinary + ssTaxable + gain, filing, year)
   return { tax: Math.min(line23, line24) + niit, ssTaxable }
 }
@@ -676,11 +683,11 @@ describe('U9 · the federal slice in its year (AE2; R8, KTD7)', () => {
 
   it('the sale’s own tax is charged in its year and can run savings out before the kept money lands, forfeiting it (R6)', () => {
     // $100,000 of Roth against $40,000 a year lasts both years without the sale. A sale in year 1 that may leave nothing
-    // out ($700,000 less $100,000: a $600,000 gain) owes, by the capital-gain worksheet, (600,000 − 32,200 − 98,900) ×
-    // 15% = $70,335 that year, and by Form 8960 (the surtax build's U3, re-derived by hand from the form): line 12 is the
+    // out ($700,000 less $100,000: a $600,000 gain) owes, by the capital-gain worksheet, (600,000 − (32,200 + 98,900)
+    // × 0.9972) × 15% = $70,390.06 in 2027, and by Form 8960 (the surtax build's U3, re-derived by hand from the form): line 12 is the
     // $600,000 gain (line 5a), line 13 the $600,000 of MAGI, line 14 the $250,000 joint line in 2027's real dollars
     // (÷ 1.0241, the Trustees' 2.41 % for 2027: $244,116.79), line 15 $355,883.21, line 16 the smaller, $355,883.21, and
-    // line 17 3.8 % of it, $13,523.56 — $83,858.56 in all. $40,000 + $83,858.56 is more than the $60,000 left, so year 1
+    // line 17 3.8 % of it, $13,523.56 — $83,913.62 in all. $40,000 + $83,913.62 is more than the $60,000 left, so year 1
     // runs out and the $400,000 kept, which lands only at year end, never arrives (the review's presence twin,
     // wf_5708f410-799).
     const run = (items?: readonly OneTimeInflowParams[]) => {
@@ -697,8 +704,8 @@ describe('U9 · the federal slice in its year (AE2; R8, KTD7)', () => {
     expect(rows[1]!.ranOut).toBe(true)
     expect(rows[1]!.taxPaid).toBeCloseTo(federalByWorksheet(0, 600_000, 0, 'mfj', START + 1).tax, 4)
     expect(cumulativePriceIndex(START + 1, 0), '[premise] 2027 is one Trustees year past the anchor').toBeCloseTo(1.0241, 12)
-    expect(federalByWorksheet(0, 600_000, 0, 'mfj', START + 1).tax).toBeCloseTo(70_335 + 0.038 * (600_000 - 250_000 / 1.0241), 6)
-    expect(federalByWorksheet(0, 600_000, 0, 'mfj', START + 1).tax).toBeCloseTo(83_858.56, 2)
+    expect(federalByWorksheet(0, 600_000, 0, 'mfj', START + 1).tax).toBeCloseTo(0.15 * (600_000 - (32_200 + 98_900) * 0.9972) + 0.038 * (600_000 - 250_000 / 1.0241), 6)
+    expect(federalByWorksheet(0, 600_000, 0, 'mfj', START + 1).tax).toBeCloseTo(83_913.62, 2)
     expect('homeSaleTaxedGain' in rows[1]!).toBe(false)
     expect(rows[1]!.oneTimeIn).toBe(0)
   })

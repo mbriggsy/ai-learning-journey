@@ -93,8 +93,8 @@ export function caseIiBuildCandidates(): readonly CandidateStrategy[] {
   // The 24%-top anchor (edge 403,550 + SD = 435,750) exceeds the 400,000 headroom — the
   // RMD-first legality filter must have rejected it (an out-of-range sentinel, never a
   // silently-scored candidate that the engine's clamp would collapse into the full-convert).
-  const sd = handStandardDeduction('mfj')
-  const a24 = handBandTop(0.24, 'mfj') + sd
+  const sd = handStandardDeduction('mfj', 2026)
+  const a24 = handBandTop(0.24, 'mfj', 2026) + sd
   if (!rejected.some((r) => r.amountReal === a24 && r.reason === 'exceeds-post-rmd-headroom')) {
     throw new Error('[case-ii] the over-headroom 24%-top anchor must be REJECTED by the legality filter')
   }
@@ -102,14 +102,14 @@ export function caseIiBuildCandidates(): readonly CandidateStrategy[] {
 }
 
 function expected(): Readonly<Record<string, number>> {
-  const sd = handStandardDeduction('mfj')
-  const a10 = handBandTop(0.1, 'mfj') + sd
-  const a12 = handBandTop(0.12, 'mfj') + sd
-  const a22 = handBandTop(0.22, 'mfj') + sd
+  const sd = handStandardDeduction('mfj', 2026)
+  const a10 = handBandTop(0.1, 'mfj', 2026) + sd
+  const a12 = handBandTop(0.12, 'mfj', 2026) + sd
+  const a22 = handBandTop(0.22, 'mfj', 2026) + sd
   const bequest = (conv: number): number =>
     TAXABLE -
     HORIZON * SPENDING -
-    handOrdinaryTax(conv, 'mfj') +
+    handOrdinaryTax(conv, 'mfj', 2026) +
     (PRETAX - conv) * (1 - CASE_II_HEIR_BRACKET) +
     conv
   return {
@@ -120,20 +120,20 @@ function expected(): Readonly<Record<string, number>> {
     bequestA10: bequest(a10),
     bequestA12: bequest(a12),
     bequestA22: bequest(a22),
-    lifetimeTaxA22: handOrdinaryTax(a22, 'mfj'), // the conversion's own tax is the world's ONLY tax
+    lifetimeTaxA22: handOrdinaryTax(a22, 'mfj', 2026), // the conversion's own tax is the world's ONLY tax
   }
 }
 
 /** The expected ranking ids are DERIVED from the table (the anchors move with a vintage
  *  bump, loudly, instead of a stale literal silently mismatching). */
 function expectedRankingIds(): readonly string[] {
-  const sd = handStandardDeduction('mfj')
+  const sd = handStandardDeduction('mfj', 2026)
   // U15 §S0.4 provenance labels (the hand-derived anchor amounts are unchanged): every
   // conversion arm is a `grid:` point; the conversion-0 arm is the `conventional:` baseline.
   return [
-    `grid:taxable-first:${handBandTop(0.22, 'mfj') + sd}`,
-    `grid:taxable-first:${handBandTop(0.12, 'mfj') + sd}`,
-    `grid:taxable-first:${handBandTop(0.1, 'mfj') + sd}`,
+    `grid:taxable-first:${handBandTop(0.22, 'mfj', 2026) + sd}`,
+    `grid:taxable-first:${handBandTop(0.12, 'mfj', 2026) + sd}`,
+    `grid:taxable-first:${handBandTop(0.1, 'mfj', 2026) + sd}`,
     'conventional:taxable-first:0',
   ]
 }

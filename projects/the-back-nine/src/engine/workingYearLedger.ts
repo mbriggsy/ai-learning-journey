@@ -48,7 +48,8 @@
  * outside it ({@link CAN_LOWER_THE_BOTTOM_LINE}) — is short by drift, so it is `erosion` (the year before not
  * short) or `stillShort` too, beside any events it names (the b9-9 review: a short year whose one reason was
  * Medicare's onset, or the larger deduction at 65, handed that reason to every short year after it). Drift —
- * the frozen figures the price index deflates, an eroding pension — never names a year unless that year is short.
+ * the frozen figures the price index deflates, the brackets and the deduction (the law raises them a little slower than
+ * prices), an eroding pension — never names a year unless that year is short.
  *
  * ROUNDING (KTD12, as built A7). The money grain is the cent: each line's engine value and the year's cash are
  * snapped to the cent first, so float dust can never move a dollar (a $3,060.0000000000005 payroll line reads

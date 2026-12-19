@@ -72,7 +72,10 @@ function viewOf(draft: ScenarioDraft, chart: CalibrationChart, over: Partial<Cal
   return v
 }
 
-const topOf = (filing: LedgerYearRow['filing'], percent: number): number => bracketsFor(filing).find((b) => Math.round(b.rate * 100) === percent)!.upTo!
+/** A bracket's top in `year`'s real dollars; printed, it rounds up as the income does. */
+const topOf = (filing: LedgerYearRow['filing'], percent: number, year: number): number => bracketsFor(filing, year).find((b) => Math.round(b.rate * 100) === percent)!.upTo!
+/** A top as the page prints it. */
+const printedTop = (filing: LedgerYearRow['filing'], percent: number, year: number): number => Math.ceil(Math.round(topOf(filing, percent, year) * 100) / 100)
 /** The readout's income as the page prints it: to the dollar, rounded up. */
 const printedIncome = (income: number): number => Math.ceil(Math.round(income * 100) / 100)
 /** Every dollar figure a sentence prints, in order. */
@@ -93,7 +96,7 @@ describe('calibrationView: the charts and their lines (KTD10, R13)', () => {
     const drawn = new Set(v.lines.map((l) => l.id))
     const percents = [10, 12, 22, 24, 32, 35]
     for (const r of [...plan.rows, ...without.rows]) {
-      const tops = percents.map((p) => ({ p, top: topOf(r.filing, p) }))
+      const tops = percents.map((p) => ({ p, top: topOf(r.filing, p, plan.meta.startCalendarYear + r.t) }))
       const under = tops.filter((x) => x.top < r.bracketIncome).at(-1)
       const over = tops.find((x) => x.top >= r.bracketIncome)
       if (under !== undefined) expect(drawn.has(`bracket-${under.p}` as never), `${r.t} under`).toBe(true)
@@ -101,7 +104,7 @@ describe('calibrationView: the charts and their lines (KTD10, R13)', () => {
     }
     // Each line is the year's own: the 12% top halves from the year after the first death (R4).
     const twelve = v.lines.find((l) => l.id === 'bracket-12')!
-    for (const [i, r] of plan.rows.entries()) expect(twelve.points[i]!.value, `${r.t}`).toBe(topOf(r.filing, 12))
+    for (const [i, r] of plan.rows.entries()) expect(twelve.points[i]!.value, `${r.t}`).toBe(topOf(r.filing, 12, plan.meta.startCalendarYear + r.t))
   })
 
   it('the Medicare chart spans the billed income years, two years short of the run, and names each year’s bill', () => {
@@ -150,9 +153,9 @@ describe('calibrationView: the chosen year’s readout (KTD11, R12)', () => {
       const r = plan.rows.find((x) => x.t === y.t)!
       const v = viewOf(d, 'brackets', { year: y.year })
       const twelve = v.readout.lines.find((l) => l.id === 'bracket-12')
-      const top = topOf(r.filing, 12)
+      const top = printedTop(r.filing, 12, y.year)
       if (twelve === undefined || twelve.state !== 'under') continue
-      expect(twelve.words, `${y.year}`).toContain(`$${usd(Math.round(top) - printedIncome(r.bracketIncome))} under`)
+      expect(twelve.words, `${y.year}`).toContain(`$${usd(top - printedIncome(r.bracketIncome))} under`)
     }
     // The without run moved by $500 a year (no bounding line changes): every readout is the same.
     const without = rowsOf(withoutRoth(d))
@@ -477,7 +480,7 @@ describe('calibrationView: the U11 review’s fixes (gap 6’s closing review, b
     expect(gap, 'premise: the year sits a few hundred dollars under the limit').toBeGreaterThan(500)
     expect(gap).toBeLessThan(600)
     const v = viewOf(seed('healthss'), 'brackets')
-    expect(at(v, 'bracket-12')?.words).toBe(slots.calibrationUnder(usd(Math.round(topOf(r.filing, 12)) - printedIncome(r.bracketIncome)), copy.conversionLineBracket12, usd(topOf(r.filing, 12))))
+    expect(at(v, 'bracket-12')?.words).toBe(slots.calibrationUnder(usd(Math.round(topOf(r.filing, 12, 2026)) - printedIncome(r.bracketIncome)), copy.conversionLineBracket12, usd(topOf(r.filing, 12, 2026))))
     const m = at(v, 'marketplace-limit')
     expect(m?.state).toBe('under')
     expect(m?.words).toBe(`${slots.calibrationMarketplaceOffChart('84,600', '500')} ${copy.calibrationGapGuard}`)
@@ -489,7 +492,7 @@ describe('calibrationView: the U11 review’s fixes (gap 6’s closing review, b
     const v = viewOf(d, 'brackets')
     expect(v.heading).toMatch(/^2026/)
     const r0 = rowsOf(d).rows[0]!
-    expect(at(v, 'bracket-22')?.words).toMatch(new RegExp(`^\\$${usd(Math.round(topOf(r0.filing, 22)) - printedIncome(r0.bracketIncome))} under the top of the 22% tax bracket`))
+    expect(at(v, 'bracket-22')?.words).toMatch(new RegExp(`^\\$${usd(Math.round(topOf(r0.filing, 22, 2026)) - printedIncome(r0.bracketIncome))} under the top of the 22% tax bracket`))
     const twin = at(v, 'medicare-1')
     expect(twin?.state).toBe('under')
     expect(twin?.words).toBe(
@@ -714,14 +717,15 @@ describe('calibrationView: a year with no taxable income (the U11 cold read, B27
     const v = viewOf(d, 'brackets', { year })
     expect(v.readout.income).toBe(slots.calibrationIncomeBrackets(year, '0'))
     const ten = v.readout.lines.find((l) => l.id === 'bracket-10')
-    expect(ten?.words).toBe(slots.calibrationBracketUnused(10, usd(topOf(zero.filing, 10))))
-    expect(ten?.words).toBe(`None of the 10% tax bracket is used (its top is $${usd(topOf(zero.filing, 10))}).`)
-    expect(dollarsIn(ten!.words), 'the top said once').toEqual([topOf(zero.filing, 10)])
+    expect(ten?.words).toBe(slots.calibrationBracketUnused(10, usd(printedTop(zero.filing, 10, year))))
+    expect(ten?.words).toBe(`None of the 10% tax bracket is used (its top is $${usd(printedTop(zero.filing, 10, year))}).`)
+    expect(dollarsIn(ten!.words), 'the top said once').toEqual([printedTop(zero.filing, 10, year)])
     // A year with income under the 10% top keeps its gap, where the plan has one.
-    const paid = plan.rows.find((r) => printedIncome(r.bracketIncome) > 0 && printedIncome(r.bracketIncome) < topOf(r.filing, 10))
+    const paid = plan.rows.find((r) => printedIncome(r.bracketIncome) > 0 && printedIncome(r.bracketIncome) < topOf(r.filing, 10, plan.meta.startCalendarYear + r.t))
     if (paid !== undefined) {
+      const top = printedTop(paid.filing, 10, plan.meta.startCalendarYear + paid.t)
       const w = viewOf(d, 'brackets', { year: plan.meta.startCalendarYear + paid.t }).readout.lines.find((l) => l.id === 'bracket-10')
-      expect(w?.words).toBe(slots.calibrationUnder(usd(Math.round(topOf(paid.filing, 10)) - printedIncome(paid.bracketIncome)), copy.conversionLineBracket10, usd(topOf(paid.filing, 10))))
+      expect(w?.words).toBe(slots.calibrationUnder(usd(top - printedIncome(paid.bracketIncome)), copy.conversionLineBracket10, usd(top)))
     }
   })
 })

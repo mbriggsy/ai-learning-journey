@@ -372,6 +372,16 @@ export const ENGINE_PRICING_LEDGER: readonly PricingLedgerRow[] = Object.freeze(
     commits: ['(the drug plan, the supplement and out-of-pocket medical grow, the finish plan’s step 8, item 2)'],
     what: 'The costs Medicare’s own bill leaves out now grow faster than prices (`personalMedicalTrend`; they were held flat in today’s dollars). The premiums beyond Part B: the drug plan on the Trustees’ printed premiums, its 2030 step included, and the supplement on Medicare’s cost sharing per person, so the typical $244 a month reads 16% higher by 2030, 24% by 2035 and 71% by 2050. Out-of-pocket medical: 1.6% a year over prices before 65, Medicare’s cost sharing from 65; only the growth above the entered figure is added to spending, whole for a survivor and outside a spending rule, from the first year nobody works (a working year’s one flat cost holds the entered figure). Harsher for every household. The years draw more, so federal tax, NC and PA tax and the marketplace discount move with the income, and all five families are declared. SCORED: SOLVER_CODE_VERSION 30 → 31. No reach qualifier. Plus the header’s stale-PWA residual (1).',
   }),
+  row({
+    version: 27,
+    kind: 'reprice',
+    families: ['tax', 'stateTax', 'aca', 'medicare'],
+    states: ['NC', 'PA'],
+    shippedOn: '2026-12-19',
+    solverCodeVersion: 32,
+    commits: ['(the brackets and the standard deduction rise a little slower than prices, the finish plan’s step 8, item 3)'],
+    what: 'The federal figures the law raises by the chained price index now lose 0.28% of their after-inflation value each year past 2026 (`chainedIndexGap`; they were held flat, as if the law used the same index as the engine’s prices): the seven brackets, the standard deduction, its age-65 addition and the 0% and 15% capital-gains lines. The joint 12% top, $100,800, reads $98,288 in 2035 and $95,303 in 2046. Harsher for every household that pays federal tax past 2026. A bracket-fill order and a conversion sized to a bracket stop at the lower line, and the years draw more, so NC and PA tax, the marketplace discount and the Medicare surcharges move with the income, and all four families are declared. SCORED: SOLVER_CODE_VERSION 31 → 32.',
+  }),
 ])
 
 export const ENGINE_PRICING_VERSION: number = ENGINE_PRICING_LEDGER[ENGINE_PRICING_LEDGER.length - 1]!.version

@@ -12,7 +12,10 @@
  * pre-tax deferral, no Social Security, no state. By hand (Rev. Proc. 2025-32: deduction $16,100; 10 % to
  * $12,400, 12 % to $50,400; 26 U.S.C. §3101's 6.2 % + 1.45 %): B = 34,000, the tax on the outside income $1,900,
  * payroll $3,060, so
- *   cash = 40,000 − 3,060 − 1,900 − 6,000 − W = 29,040 − W.
+ *   cash = 40,000 − 3,060 − 1,900 − 6,000 − W = 29,040 − W          in 2026.
+ * After 2026 the law raises the deduction and the brackets a little slower than prices, so in today's dollars each keeps
+ * 0.9972 of the year before's value and the same pay owes a little more: $1,906.10 in 2027 and $1,912.19 in 2028, so the
+ * cash is 29,033.90 − W, then 29,027.81 − W (`cashBeforeW`).
  * With net 0, no Social Security and no healthcare, a credited year draws nothing (gross $0), so each year's
  * growth is the shared factor w·(1 + r_s) + (1 − w)·(1 + r_b) on every bucket.
  */
@@ -39,6 +42,13 @@ import { TYPED_BELOW_WITNESSES, type TypedBelowWitness } from '../../intake/__te
 import type { CompiledBudget, DrawdownPolicy, PersonInputs, SimulationParams } from '@shared/model'
 
 const flat = (n: number, v: number): number[] => Array.from({ length: n }, () => v)
+/** The one earner's cash before W, `t` years after 2026, by hand: the tax on B = 34,000 is 10 % of that year's first band
+ *  and 12 % of the rest past that year's deduction. */
+const cashBeforeW = (t: number): number => {
+  const keeps = 0.9972 ** t
+  const firstBand = 12_400 * keeps
+  return 40_000 - 3_060 - (0.1 * firstBand + 0.12 * (34_000 - 16_100 * keeps - firstBand)) - 6_000
+}
 const dist = (o: SimOutput) => {
   if (o.indeterminate) throw new Error(`unexpected indeterminate: ${o.reason}`)
   if (o.infeasible) throw new Error(`unexpected infeasible: ${o.reason}`)
@@ -181,21 +191,21 @@ describe('R8–R9 on a direct overlay call: where the credit lands, and how much
   })
 
   it('TAXABLE PROJECTION: on a path that never draws taxable, taxable moves by the credits grown and basis by their sum, each year’s end stepped', () => {
-    // W 25,000 / 20,000 / 25,000 ⇒ cash 4,040 / 9,040 / 4,040; S = 20,000, year 0's 4,040 caps all three.
+    // W 25,000 / 20,000 / 24,900 ⇒ cash 4,040 / 9,033.90 / 4,127.81; S = 20,000, year 0's 4,040 caps all three.
     // Growth 1.035, then 0.5 × 1.10 + 0.5 × 1.00 = 1.05, then 1.00. Taxable: 4,040 × 1.05 × 1.00 + 4,040 × 1.00
     // + 4,040 = 12,322. Basis: each credit at full value, then every later year-end step (commit A):
     // 4,040 ÷ P³ + 4,040 ÷ P² + 4,040 ÷ P (3 × 4,040 = 12,120 before commit A).
     const m: Market = { buckets: { taxable: 0, pretax: 500_000, roth: 0 }, stock: [0.05, 0.1, 0], bond: [0.02, 0, 0], net: [0, 0, 0] }
-    const without = run(m, { Ws: [25_000, 20_000, 25_000] })
-    const got = run(m, { Ws: [25_000, 20_000, 25_000], saved: 20_000 })
+    const without = run(m, { Ws: [25_000, 20_000, 24_900] })
+    const got = run(m, { Ws: [25_000, 20_000, 24_900], saved: 20_000 })
     expect(got.finalBuckets.taxable - without.finalBuckets.taxable).toBeCloseTo(12_322, 6)
     expect(got.finalTaxableBasis - without.finalTaxableBasis).toBeCloseTo(4_040 / P ** 3 + 4_040 / P ** 2 + 4_040 / P, 6)
     expect(got.finalBuckets.pretax - without.finalBuckets.pretax).toBe(0)
   })
 
-  // W 25,000 / 20,000 / 27,395.05 ⇒ cash 4,040 / 9,040 / 1,644.95; year 0's printed figure is 4,040.
+  // W 25,000 / 20,000 / 27,382.86 ⇒ cash 4,040 / 9,033.90 / 1,644.95; year 0's printed figure is 4,040.
   const THREE: Market = { buckets: { taxable: 0, pretax: 500_000, roth: 0 }, stock: [0.05, 0.05, 0.05], bond: [0.02, 0.02, 0.02], net: [0, 0, 0] }
-  const WS = [25_000, 20_000, 27_395.05]
+  const WS = [25_000, 20_000, 27_382.86]
 
   it('THE CAP BINDS: S = $3,000 credits 3,000 where the cash is above it, and the cash on the printed grain (1,644) where it is below', () => {
     expect(creditsOf(THREE, { Ws: WS, saved: 3_000 })).toEqual([3_000, 3_000, 1_644])
@@ -208,7 +218,7 @@ describe('R8–R9 on a direct overlay call: where the credit lands, and how much
   })
 
   it('YEAR 0’S FIGURE IS ITS PRINT (KTD4): a year-0 cash of $1,644.95 caps every later year at the $1,644 it prints, never the float', () => {
-    // W 27,395.05 / 20,000 / 25,000 ⇒ cash 1,644.95 (prints $1,644) / 9,040 / 4,040; S = 6,000 sits above all of
+    // W 27,395.05 / 20,000 / 25,000 ⇒ cash 1,644.95 (prints $1,644) / 9,033.90 / 4,027.81; S = 6,000 sits above all of
     // year 0. By R8 every year credits min(cash, its print, 1,644, 6,000) = 1,644. A cap read off year 0's raw
     // cash would credit 1,644.95 in years 1 and 2: above the figure the household was shown (the Phase A review).
     expect(creditsOf(THREE, { Ws: [27_395.05, 20_000, 25_000], saved: 6_000 })).toEqual([1_644, 1_644, 1_644])
@@ -266,7 +276,7 @@ describe('R8–R9 on a direct overlay call: where the credit lands, and how much
   it('A LOAN (gap 4’s U12): the credit never counts money paid to the lender — a $3,000 loan line leaves cash 1,040 and credits 1,040, and year 0’s print caps a later loan-free year', () => {
     // W = 25,000 ⇒ cash 4,040 before the loan; with a $3,000 loan line, 4,040 − 3,000 = 1,040, which prints $1,040. S =
     // 10,000 credits min(1,040, 1,040, 1,040, 10,000) = 1,040 — never the 4,040 the year has before the lender is paid.
-    // Year 1 has no loan (cash 4,040), but year 0's print, $1,040, caps it.
+    // Year 1 has no loan (cash 4,033.90), but year 0's print, $1,040, caps it.
     const m = { ...ONE_YEAR, buckets: { taxable: 0, pretax: 500_000, roth: 0 } }
     expect(creditsOf(m, { Ws: [25_000], saved: 10_000 })[0], 'the control, no loan').toBeCloseTo(4_040, 6)
     expect(creditsOf(m, { Ws: [25_000], loans: [3_000], saved: 10_000 })[0]).toBeCloseTo(1_040, 6)
@@ -306,7 +316,7 @@ describe('R8–R9 on a direct overlay call: where the credit lands, and how much
     }
   })
 
-  it('SHORT YEAR: a year short $5,960 draws its shortfall exactly as without the figure and credits nothing; a short year 0 credits nothing ever', () => {
+  it('SHORT YEAR: a year short $5,966.10 draws its shortfall exactly as without the figure and credits nothing; a short year 0 credits nothing ever', () => {
     const two: Market = { buckets: { taxable: 0, pretax: 500_000, roth: 0 }, stock: [0.05, 0.05], bond: [0.02, 0.02], net: [0, 0] }
     const drawnOf = (saved?: number) => {
       const drawn: { t: number; shortfall: number; fundingNet: number; grossWithdrawal: number }[] = []
@@ -318,7 +328,9 @@ describe('R8–R9 on a direct overlay call: where the credit lands, and how much
     const without = drawnOf()
     const y1 = withFigure.drawn.find((d) => d.t === 1)!
     const y1Without = without.drawn.find((d) => d.t === 1)!
-    expect(y1.shortfall).toBeCloseTo(5_960, 6)
+    // Year 1 (2027) at W = 35,000: cash 29,033.896 − 35,000 = −5,966.104.
+    expect(35_000 - cashBeforeW(1), 'the hand figure').toBeCloseTo(5_966.104, 6)
+    expect(y1.shortfall).toBeCloseTo(5_966.104, 6)
     expect(Object.is(y1.shortfall, y1Without.shortfall)).toBe(true)
     expect(Object.is(y1.fundingNet, y1Without.fundingNet)).toBe(true)
     expect(Object.is(y1.grossWithdrawal, y1Without.grossWithdrawal)).toBe(true)
@@ -431,14 +443,16 @@ const earnerParams = (W: number, saved: number | undefined, budget?: CompiledBud
 })
 
 describe('through simulate', () => {
-  it('BOTH TRACKS (R9): a budget run’s full and floor passes credit the same $4,040 in every working year of every path', () => {
+  it('BOTH TRACKS (R9): a budget run’s full and floor passes credit the same figure in each working year of every path: $4,040, then $4,033 and $4,027 as the tax on the pay creeps up', () => {
     const budget: CompiledBudget = { sticky: [20_000], scalableEssentials: [5_000], discretionary: [5_000] }
     const credits: { t: number; credit: number }[] = []
     const d = dist(simulate(earnerParams(25_000, 5_000, budget), 7, { _workingYearProbe: { creditComposed: (t, credit) => credits.push({ t, credit }) } }))
     expect(d.floor, 'the budget ran its essentials pass').toBeDefined()
     // Per path: the full pass's three years, then the floor pass's three.
     expect(credits.map((c) => c.t)).toEqual([0, 1, 2, 0, 1, 2, 0, 1, 2, 0, 1, 2])
-    for (const { credit } of credits) expect(credit).toBeCloseTo(4_040, 6)
+    // W = 25,000: cash 4,040, then 4,033.90 and 4,027.81, each crediting the whole dollar it prints (R8).
+    expect([0, 1, 2].map((t) => Math.round((cashBeforeW(t) - 25_000) * 100) / 100), 'the hand cash').toEqual([4_040, 4_033.9, 4_027.81])
+    for (const { t, credit } of credits) expect(credit, `t=${t}`).toBeCloseTo([4_040, 4_033, 4_027][t]!, 6)
     for (const p of [0, 1]) {
       const full = credits.slice(6 * p, 6 * p + 3).map((c) => c.credit)
       const floor = credits.slice(6 * p + 3, 6 * p + 6).map((c) => c.credit)
@@ -448,12 +462,12 @@ describe('through simulate', () => {
 
   it('a carried figure moves the run (the presence companion of every absent-is-HEAD pin): every path ends with the three credits in taxable', () => {
     // Pre-tax-first never draws taxable here, so the terminal basis is the three credits, each stepped at every later
-    // year's end (commit A): 4,040 ÷ P³ + 4,040 ÷ P² + 4,040 ÷ P.
+    // year's end (commit A): 4,040 ÷ P³ + 4,033 ÷ P² + 4,027 ÷ P (the printed cash of each year, as in the arm above).
     const without = dist(simulate(earnerParams(25_000, undefined), 7))
     const got = dist(simulate(earnerParams(25_000, 5_000), 7))
     expect(without.taxAware!.terminalTaxableReal.every((x) => x === 0)).toBe(true)
     expect(without.taxAware!.terminalTaxableBasisReal.every((x) => x === 0)).toBe(true)
-    for (const b of got.taxAware!.terminalTaxableBasisReal) expect(b).toBeCloseTo(4_040 / P ** 3 + 4_040 / P ** 2 + 4_040 / P, 6)
+    for (const b of got.taxAware!.terminalTaxableBasisReal) expect(b).toBeCloseTo(4_040 / P ** 3 + 4_033 / P ** 2 + 4_027 / P, 6)
     expect(got.taxAware!.terminalTaxableReal.every((x) => x > 0)).toBe(true)
   })
 

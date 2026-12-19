@@ -601,7 +601,7 @@ describe('the table on a real run (the engine’s own rows through the composer)
     const rows = out.distribution.ledgerRows ?? []
     expect(rows[2]!.ranOut, 'the premise: year 2 runs out').toBe(true)
     expect(composeYearTable({ rows, meta: run.meta, view: 'steady' }).rows[2]!.notes).toEqual([
-      '~$16,985 was left over from pay. In a year the money runs out, the tool keeps none of the left over.',
+      '~$16,886 was left over from pay. In a year the money runs out, the tool keeps none of the left over.',
       'The money runs out this year in this future.',
     ])
   })

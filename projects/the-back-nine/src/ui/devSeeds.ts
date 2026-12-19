@@ -573,12 +573,14 @@ const retiredBudget: ScenarioDraft = {
  * account moved 900k → 925k (probed 915 / 925 / 935 / 950 / 1,000k at provisional; 935k+ crowns the
  * provisional lifestyle at 9 CONFIRMED, killing the hedge-that-withdraws transient this seed also
  * exists to render): at 925k provisional reads floor 2 confirmed / lifestyle 10 unconfirmed and final
- * reads floor 2 / lifestyle 9 confirmed — the pinned shape at both tiers. 930k since 2026-12-19 (prices at 2.41% a year).
+ * reads floor 2 / lifestyle 9 confirmed — the pinned shape at both tiers. 930k since 2026-12-19 (prices at 2.41% a year), then 1,130k
+ * (medical growth), then 1,140k the same day (the brackets rise slower than prices, ledger row v27): at 1,130k the final lifestyle
+ * crown sat at the window's edge too, and at 1,150k the provisional one is already confirmed at 9.
  */
 const dateSplitSeed: ScenarioDraft = {
   ...stillWorkingBorderline,
   enteredAccounts: [
-    { ...stillWorkingBorderline.enteredAccounts[0]!, valueToday: 1_130_000 },
+    { ...stillWorkingBorderline.enteredAccounts[0]!, valueToday: 1_140_000 },
     { ...stillWorkingBorderline.enteredAccounts[1]!, valueToday: 158_000 },
   ],
   budget: [
@@ -2308,8 +2310,14 @@ const floorCeilingRetired: ScenarioDraft = {
   spendingStyle: floorCeilingAtDefaults(),
   holdFigureReal: 0.6 * (retiredOnTrack.annualSpendingReal ?? 0),
 }
-const dateGuardrails: ScenarioDraft = { ...dateSplitSeed, spendingStyle: guardrailsAtDefaults() }
-const dateFloorCeiling: ScenarioDraft = { ...dateSplitSeed, spendingStyle: floorCeilingAtDefaults() }
+/** `datesplit`'s couple with $1,130,000 in the first account, the savings the two styles' counts were measured on (2026-12-19);
+ *  `datesplit` itself moved to $1,140,000 that day to keep its own two states. */
+const dateStyledBase: ScenarioDraft = {
+  ...dateSplitSeed,
+  enteredAccounts: [{ ...dateSplitSeed.enteredAccounts![0]!, valueToday: 1_130_000 }, dateSplitSeed.enteredAccounts![1]!],
+}
+const dateGuardrails: ScenarioDraft = { ...dateStyledBase, spendingStyle: guardrailsAtDefaults() }
+const dateFloorCeiling: ScenarioDraft = { ...dateStyledBase, spendingStyle: floorCeilingAtDefaults() }
 const dateNcGuardrails: ScenarioDraft = {
   ...dateNcSeed,
   spendingStyle: guardrailsAtDefaults(),

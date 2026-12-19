@@ -7,7 +7,7 @@
  * ORACLES (DND 012, insight 137). Every expected figure is worked by hand from its outside source before the engine runs:
  * taxable Social Security is IRS Pub 915 Worksheet 1, line by line; the federal tax is the standard deduction, the §63(f)
  * addition for each filer 65 or over, Schedule 1-A Part V's senior bonus in 2025 to 2028, and the bracket table band by
- * band; North Carolina's is its flat rate over its frozen deduction; Medicare is the standard premium plus the add-ons of
+ * band (the bonus apart, each 2026 figure × 0.9972 for every year after 2026); North Carolina's is its flat rate over its frozen deduction; Medicare is the standard premium plus the add-ons of
  * the highest tier whose line the income two years back is over, then the Trustees' printed premiums over the price
  * level; a marketplace quote moves by the age curve; a Social Security benefit is rounded down to the dime a month (POMS
  * RS 00615.101). Each reads its published figure from `@engine/constants` and does its own arithmetic. The figures
@@ -119,24 +119,30 @@ const worksheet1 = (benefits: number, otherIncome: number, filing: FilingStatus,
   return Math.min(line16, benefits * 0.85) // line 18
 }
 
+/** What the chained-indexed figures (the brackets, the standard deduction, the §63(f) addition) keep of their printed 2026
+ *  value in `year`, after inflation: 0.28 % less each year (CBO, February 2026), counted by hand. */
+const chained = (year: number): number => 0.9972 ** Math.max(0, year - 2026)
+
 /** The federal income tax on an AGI with no capital gain. */
 const federalByHand = (agi: number, filing: FilingStatus, count65: number, calendarYear: number): number => {
   const sb = seniorBonus.value
   const level = priceLevel(calendarYear)
+  const keep = chained(calendarYear)
   const inWindow = calendarYear >= seniorBonus.effectiveFrom! && calendarYear <= seniorBonus.sunsetAfter!
   const start = (filing === 'mfj' ? sb.phaseOutStart.mfj : sb.phaseOutStart.single) / level
   const bonusEach = inWindow ? Math.max(0, sb.perPerson65Plus / level - sb.phaseOutRatePerDollar * Math.max(0, agi - start)) : 0
   const deduction =
-    (filing === 'mfj' ? standardDeductionMFJ.value : standardDeductionSingle.value) +
-    ((filing === 'mfj' ? age65AdditionMFJ.value : age65AdditionSingle.value) + bonusEach) * count65
+    (filing === 'mfj' ? standardDeductionMFJ.value : standardDeductionSingle.value) * keep +
+    ((filing === 'mfj' ? age65AdditionMFJ.value : age65AdditionSingle.value) * keep + bonusEach) * count65
   const taxable = Math.max(0, agi - deduction)
   let tax = 0
   let bandFloor = 0
   for (const band of filing === 'mfj' ? ordinaryBracketsMFJ.value : ordinaryBracketsSingle.value) {
-    const bandTop = band.upTo === null ? taxable : Math.min(taxable, band.upTo)
+    const lineTop = band.upTo === null ? taxable : band.upTo * keep
+    const bandTop = Math.min(taxable, lineTop)
     if (bandTop > bandFloor) tax += (bandTop - bandFloor) * band.rate
-    if (band.upTo === null || taxable <= band.upTo) break
-    bandFloor = band.upTo
+    if (taxable <= lineTop) break
+    bandFloor = lineTop
   }
   return tax
 }
@@ -642,15 +648,20 @@ describe('planted households, each a shape no seed holds', () => {
     const taxIn = (year: number, benefits: number) => federalByHand(40_000 + worksheet1(benefits, 40_000, 'mfj', priceLevel(year)), 'mfj', 2, year)
     const billsIn = (year: number) => 2 * (standardPremium(year) + extrasIn(year))
     const askedIn = (year: number) => 66_000 + medicalGrowthByHand(4_000, [63, 60], year)
-    expect([taxIn(2035, his), taxIn(2036, his + hers), billsIn(2035), billsIn(2036)].map(cents)).toEqual([2_600.67, 3_810.26, 14_218.04, 14_470.86])
-    // 2035: $69,760 of income against $66,643.88 (the medical in it grown) + $2,600.67 + $14,218.04: still $13,702.59 short.
+    expect([taxIn(2035, his), taxIn(2036, his + hers), billsIn(2035), billsIn(2036)].map(cents)).toEqual([2_719.19, 3_941.77, 14_218.04, 14_470.86])
+    // The taxes on paper: 2035, $21,305.56 of the benefit taxable, so $61,305.56 less $35,500 × 0.9972⁹ = $26,690.21 taxable:
+    // 10% to $24,800 × 0.9972⁹ = $24,181.99, then 12%. 2036, $31,385.53 of the benefits: $36,867.10 taxable, 10% to $24,114.28.
+    // 2035: $69,760 of income against $66,643.88 (the medical in it grown) + $2,719.19 + $14,218.04: still $13,821.10 short.
     const y35 = retiredYear(d, 9)
-    expect([y35.shortBy, y35.spendingPaid, y35.taxBilled].map(cents)).toEqual([13_702.59, 52_941.29, 2_600.67])
+    expect(cents(askedIn(2035) + taxIn(2035, his) + billsIn(2035) - 40_000 - his), 'the hand sum before rounding its parts').toBe(13_821.1)
+    expect([y35.shortBy, y35.spendingPaid, y35.taxBilled].map(cents)).toEqual([13_821.1, 52_822.78, 2_719.19])
     expect(y35.incomeLeft).toBe(0)
-    // 2036: $92,080 against $66,750.69 + $3,810.26 + $14,470.86: paid in full, $7,048.19 left over.
+    // 2036: $92,080 against $66,750.69 + $3,941.77 + $14,470.86: paid in full, $6,916.69 left over (a cent
+    // more than these rounded parts give: the line below sums them unrounded).
     const y36 = retiredYear(d, 10)
     expect([y36.shortBy, y36.spendingPaid, y36.unpaidBills]).toEqual([0, expect.closeTo(askedIn(2036), 6), 0])
-    expect(cents(y36.incomeLeft)).toBe(7_048.19)
+    expect(cents(40_000 + his + hers - askedIn(2036) - taxIn(2036, his + hers) - billsIn(2036)), 'the hand sum before rounding its parts').toBe(6_916.69)
+    expect(cents(y36.incomeLeft)).toBe(6_916.69)
     expect(y36.otherIncomeByPerson).toEqual([{ gross: 40_000, taxable: 40_000 }, { gross: 0, taxable: 0 }])
   })
 

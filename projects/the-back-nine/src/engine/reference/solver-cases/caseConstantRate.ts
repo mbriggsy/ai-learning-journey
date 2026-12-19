@@ -23,13 +23,14 @@
  * THE HAND DERIVATION (worked 2026-07-18 against the 2026 table; the `expected()` fn
  * re-derives every figure from the canonical constants at test time — insight 032):
  *  - T0 = handProgressiveTax(917,800) = 2,480 + 9,120 + 24,332 + 46,116 + 34,848
- *         + 89,687.50 + 55,167 = 261,750.50/yr — the stream's own tax, IDENTICAL for every
- *    candidate (the constant part).
+ *         + 89,687.50 + 55,167 = 261,750.50 in 2026 — the stream's own tax, IDENTICAL for every
+ *    candidate (the constant part). The brackets and the deduction lose 0.28% a year after inflation, so it creeps up:
+ *    262,001.80, 262,252.39, 262,502.29, 262,751.48 in 2027–2030; the five sum to 1,311,258.46.
  *  - taxable-first: draws are tax-free ⇒ the fixed point is one shot: gross = net + T0 =
- *    361,750.50; lifetime tax = 5·T0 = 1,308,752.50.
+ *    361,750.50 in 2026; lifetime tax = Σ T0 = 1,311,258.46.
  *  - pre-tax-first: every drawn dollar is ordinary at m ⇒ gross* = (net + T0)/(1 − m) =
- *    361,750.50/0.63 = 574,207.142857…; tax/yr = gross* − net; lifetime = 5·(gross* − net)
- *    = 2,371,035.71….
+ *    361,750.50/0.63 = 574,207.142857… in 2026; tax/yr = gross* − net; lifetime = Σ (gross* − net)
+ *    = 2,375,013.43….
  *  - bracket-fill: healthcare OFF + baseline in the OPEN band ⇒ no active rail ⇒ the
  *    engine-derived ceiling is +∞ ⇒ bracket-fill degrades to pre-tax-first EXACTLY (the
  *    sequencing degrade, sequencing.ts:166-167) — asserted BYTE-identical, the degrade's
@@ -37,7 +38,7 @@
  *  - proportional: draws split by draw-pool share; every bucket shrinks by its own
  *    proportional draw and never re-scales (r = 0) ⇒ shares are CONSTANT (pretax share
  *    s = 4,000,000/8,000,000 = 0.5 forever) ⇒ gross_p = (net + T0)/(1 − m·s) =
- *    361,750.50/0.815 = 443,865.03…; lifetime = 5·(gross_p − net) = 1,719,325.15….
+ *    361,750.50/0.815 = 443,865.03… in 2026; lifetime = Σ (gross_p − net) = 1,722,403.02….
  *  - Survival: every candidate's draws never approach any bucket floor (worst drains:
  *    taxable-first 5 × 361,750.50 ≈ 1.81M of 3M taxable; pre-tax-first 5 × 574,207.14 ≈
  *    2.87M of 4M pretax) ⇒ survival ≡ 1.0 for all ⇒ Tier-1 ties exactly and
@@ -60,7 +61,7 @@ const HORIZON = 5
  *  income (950,000 − SD sits in the open band — buildCandidates' zero-anchor guard witnesses
  *  the premise). Never re-typed (the single-source gate; U14 fold — the old inline 0.37
  *  claimed a re-assertion expected() never performed). Exported for case (v)'s twin ledger. */
-export const CASE_I_TOP_MARGINAL = handMarginalRate(STREAM_TAXABLE - handStandardDeduction('mfj'), 'mfj')
+export const CASE_I_TOP_MARGINAL = handMarginalRate(STREAM_TAXABLE - handStandardDeduction('mfj', 2026), 'mfj', 2026)
 const PRETAX_SHARE = 0.5 // 4M of 8M; constant under uniform scaling (see the header)
 
 const people: readonly PersonInputs[] = [
@@ -128,18 +129,21 @@ function buildCandidates(): readonly CandidateStrategy[] {
   return candidates
 }
 
+/** The income stream's own tax in each year, 2026 on, each on that year's brackets and deduction (they lose 0.28% a year
+ *  after inflation, so it creeps up). Income sits in the open top band in every year, further in as the band falls. */
+export const caseIStreamTaxes = (): readonly number[] =>
+  Array.from({ length: HORIZON }, (_, i) => handOrdinaryTax(STREAM_TAXABLE, 'mfj', 2026 + i))
+
 /** Test-time re-derivation from the canonical table (insight 032) — the closed forms above. */
 function expected(): Readonly<Record<string, number>> {
-  const t0 = handOrdinaryTax(STREAM_TAXABLE, 'mfj')
-  const grossTaxableFirst = NET + t0
-  const grossPretaxFirst = (NET + t0) / (1 - CASE_I_TOP_MARGINAL)
-  const grossProportional = (NET + t0) / (1 - CASE_I_TOP_MARGINAL * PRETAX_SHARE)
+  const streamTaxes = caseIStreamTaxes()
+  const lifetime = (grossOf: (streamTax: number) => number): number => streamTaxes.reduce((sum, tax) => sum + grossOf(tax) - NET, 0)
   return {
-    perYearStreamTax: t0,
-    lifetimeTaxTaxableFirst: HORIZON * t0,
-    lifetimeTaxProportional: HORIZON * (grossProportional - NET),
-    lifetimeTaxPretaxFirst: HORIZON * (grossPretaxFirst - NET),
-    grossTaxableFirst,
+    perYearStreamTax: streamTaxes[0]!,
+    lifetimeTaxTaxableFirst: lifetime((tax) => NET + tax),
+    lifetimeTaxProportional: lifetime((tax) => (NET + tax) / (1 - CASE_I_TOP_MARGINAL * PRETAX_SHARE)),
+    lifetimeTaxPretaxFirst: lifetime((tax) => (NET + tax) / (1 - CASE_I_TOP_MARGINAL)),
+    grossTaxableFirst: NET + streamTaxes[0]!,
   }
 }
 

@@ -6,12 +6,14 @@
  * `workingYearCheck.test.ts`: single, 50 in 2026, working three more years. Rev. Proc. 2025-32: a $16,100 standard
  * deduction, 10 % to $12,400, 12 % to $50,400. Payroll is 6.2 % + 1.45 % (26 U.S.C. §3101). W is $35,000.
  *
- *   The main job (years 0 and 1): $40,000 of pay and a $6,000 deferral run $5,960 short, that file's own arithmetic.
- *   The smaller job (year 2): $20,000 of pay and no deposit.
- *     taxable 20,000 − 16,100 = 3,900, so tax 390; payroll 7.65 % × 20,000 = 1,530;
- *     cash = 20,000 − 1,530 − 390 − 35,000 = −16,920.
- *     The draw is pre-tax, on top of that pay: 8,500 of it fills the 10 % bracket and the rest is taxed at 12 %, so
- *     gross = 16,920 + 850 + 0.12 × (gross − 8,500), which is 16,750 ÷ 0.88 = $19,034.09.
+ *   The main job (years 0 and 1): $40,000 of pay and a $6,000 deferral run $5,960 short in 2026 and $5,966.10 in 2027, that
+ *     file's own arithmetic (each year the deduction and the brackets keep 0.9972 of their value in today's dollars).
+ *   The smaller job (year 2, 2028): $20,000 of pay and no deposit.
+ *     the deduction is worth 16,100 × 0.9972² = 16,009.97 and the 10 % bracket 12,330.66, so taxable 3,990.03, tax 399.00;
+ *     payroll 7.65 % × 20,000 = 1,530; cash = 20,000 − 1,530 − 399.00 − 35,000 = −16,929.00.
+ *     The draw is pre-tax, on top of that pay: the 8,340.62 left of the 10 % bracket is filled first and the rest is taxed at
+ *     12 %, so gross = 16,929.00 + 834.06 + 0.12 × (gross − 8,340.62), which is (16,929.00 − 0.02 × 8,340.62) ÷ 0.88 =
+ *     $19,047.95.
  */
 import { describe, expect, it } from 'vitest'
 import { payInYear } from '@engine/benefitYear'
@@ -76,7 +78,7 @@ describe('payInYear', () => {
 })
 
 describe('a smaller job after the main one, in the run', () => {
-  it('each working year is checked on its own pay: short $5,960 in the main job, short $16,920 in the smaller one', () => {
+  it('each working year is checked on its own pay: short $5,960 then $5,966.10 in the main job, short $16,929 in the smaller one', () => {
     const years = new Map<number, WorkingYearCashLines>()
     const drawn = new Map<number, number>()
     const probe: WorkingYearProbe = {
@@ -87,14 +89,19 @@ describe('a smaller job after the main one, in the run', () => {
     expect([...years.keys()]).toEqual([0, 1, 2])
     for (const t of [0, 1]) {
       expect(years.get(t)!.pay).toBe(40_000)
-      expect(cents(years.get(t)!.cash)).toBe(-596_000)
+      expect(cents(years.get(t)!.cash), `year ${t}`).toBe([-596_000, -596_610][t])
     }
     const small = years.get(2)!
     expect(small.pay).toBe(20_000)
     expect(cents(small.payroll.total)).toBe(153_000)
-    expect(cents(small.taxOnOutsideIncome)).toBe(39_000)
-    expect(cents(small.cash)).toBe(-1_692_000)
-    expect(drawn.get(2)).toBeCloseTo(16_750 / 0.88, 6)
+    const keeps = 0.9972 ** 2
+    const tax = 0.1 * (20_000 - 16_100 * keeps)
+    const short = 35_000 + 1_530 + tax - 20_000
+    expect([cents(tax), cents(short)], 'the hand figures').toEqual([39_900, 1_692_900])
+    expect(cents(small.taxOnOutsideIncome)).toBe(39_900)
+    expect(cents(small.cash)).toBe(-1_692_900)
+    const leftAtTenPercent = 12_400 * keeps - (20_000 - 16_100 * keeps)
+    expect(drawn.get(2)).toBeCloseTo((short - 0.02 * leftAtTenPercent) / 0.88, 6)
   })
 
   it('a later job at the same pay is the flat run, figure for figure', () => {

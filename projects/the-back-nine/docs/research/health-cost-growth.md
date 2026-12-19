@@ -105,6 +105,21 @@ CBO's definition (NLM copy, 2023): "the extent to which the growth rate of nomin
 
 The app's path is CPI-W and the others are CPI-U. I made no adjustment for the gap. Real = (1 + nominal) / (1 + own CPI) - 1.
 
+## 7. The index the tax law uses (item 3; read 2026-12-19)
+**Recommend 0.28% a year:** how much less than prices the brackets, the standard deduction, its age-65 addition and the capital-gains lines rise.
+
+| Source (READ) | Printed | Chained | Compared with | Gap a year (DERIVED) |
+|---|---|---|---|---|
+| CBO Feb 2026, calendar years | chained CPI-U 183.112 (2026) to 223.479 (2036); CPI-U 331.807 to 416.542 | 2.01% | CPI-U 2.30% | 0.282% of value; 0.279% over 2031-2036 |
+| BLS, Nov 2000 to Nov 2026 | SUUR0000SA0, CWUR0000SA0, CUUR0000SA0 | 2.313% | CPI-W 2.550%, CPI-U 2.561% | 0.237 points to CPI-W |
+| BLS, Nov 2015 to Nov 2026 | same | 2.945% | CPI-W 3.235%, CPI-U 3.212% | 0.290 points to CPI-W |
+
+- The app's path is CPI-W and CBO's gap is to CPI-U. No adjustment: the two differ by 0.01 a year since 2000. CBO's gap is the cautious end.
+- CBO's forecast stops in 2036; the rate is held after it. Its long-term file has no chained series.
+- **The law (READ, law.cornell.edu):** 26 USC 1(f)(3) and (6) define the chained adjustment, the 12 months ending each August. 1(j)(3)(B) applies it to the
+  brackets, 63(c)(7)(B)(ii) to the standard deduction, 63(c)(4) to the age-65 addition, 1(j)(5)(C) to the 0% and 15% gains lines. Each rounds down to $50.
+- UNVERIFIED: Social Security's actuary is said to use about 0.3 (ssa.gov refuses scripted reads).
+
 ## Not opened, not sourced
 - **cbo.gov:** every PDF and page answered with a CAPTCHA, including the July 2026 report "Federal Subsidies for Health Insurance, 2026 to 2036" (62539). CBO figures above come from **CBO's own GitHub data** instead. UNVERIFIED: that report is said to call 2027 benchmark growth modest and then track private spending per enrollee.
 - **ssa.gov:** 403 on the 2026 OASDI report. UNVERIFIED: it reaches the 2.4% ultimate CPI in 2028, and lists 2.4% COLAs for 2027-2035.
@@ -115,6 +130,7 @@ The app's path is CPI-W and the others are CPI-U. I made no adjustment for the g
 - Trustees 2026: cms.gov/files/document/2026-medicare-trustees-report.pdf; figure data: cms.gov/files/zip/2026-expanded-supplementary-tables-figures.zip ("2026TR Figures.xlsx", sheet II.F2; its header says 2024 dollars, but its 2025 value equals the nominal one, so it is 2025 dollars)
 - NHE projections (June 24, 2026): cms.gov/files/zip/nhe-projections-tables.zip; history: cms.gov/files/zip/nhe-tables.zip
 - CBO: github.com/US-CBO/cbo-data-baseline-detail (data/processed/premium_tax_credit/baseline_2026-02.csv); /premium-growth-model (output/baseline_2026/pgm_2026.csv, docs/report/baseline_2026/report.qmd); /cbo-data (long_term_budget/annual_fy_2026-02.csv, economic_projections/calendar_2026-02.csv)
+- CBO, the chained index: github.com/US-CBO/cbo-data (data/economic/economic_projections/calendar_2026-02.csv); BLS: api.bls.gov (series above)
 - CBO slides: collections.nlm.nih.gov/txt/nlm:nlmuid-9918662583906676-pdf (0.6 percent); nlmuid-9918733583106676-pdf (definition)
 - HHS: cms.gov/files/document/2027-papi-parameters-guidance-2026-01-29.pdf; IRS: irs.gov/pub/irs-drop/rp-26-26.pdf
 - CMS 2027: cms.gov/newsroom/press-releases/medicare-advantage-medicare-prescription-drug-programs-expected-remain-stable-2027; cms.gov/newsroom/fact-sheets/medicare-part-d-2027-national-average-monthly-bid-amount-information

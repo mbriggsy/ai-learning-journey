@@ -35,13 +35,13 @@ status: shipped
 
 ## S0 — the sentinel reconciliation (landed first; contradictions mean STOP)
 
-- `src/engine/constants/tax.ts:429-446` `stateIncomeTax` had been `OUT-but-disclosed` with the
+- `src/engine/constants/tax.ts:444-461` `stateIncomeTax` had been `OUT-but-disclosed` with the
   note *"Configurable context; neither sequencing nor conversion moves it"* — **FALSE** for the
   roster (NC taxes conversions at the flat rate; the D6 falsifiable rule "IN iff sequencing or
   a conversion can move it" **reclassifies state IN** for priced states). The sentinel was
   reconciled BEFORE any pricing code and now carries
   `{ status: 'IN-for-roster; OUT-but-disclosed-elsewhere', pricedRoster: 'NC, PA, FL' }`; the
-  `inOutRule` sibling (tax.ts:448-456) and the module banner (tax.ts:1-15) moved with it, and
+  `inOutRule` sibling (tax.ts:463-471) and the module banner (tax.ts:1-15) moved with it, and
   every consumer of the old "state isn't priced" wording was swept (the S5 disclosure map is
   the render-side half of that sweep).
 

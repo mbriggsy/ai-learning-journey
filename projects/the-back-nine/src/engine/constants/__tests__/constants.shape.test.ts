@@ -324,6 +324,14 @@ describe('canonical constants — shape & provenance (contract #6)', () => {
     expect(t.outOfPocketBefore65).toBeCloseTo((2_512 / 1_826) ** (1 / 8) / 1.0241 - 1, 3)
   })
 
+  it('the chained index’s gap to prices, worked from CBO’s February 2026 index levels (DND 012)', () => {
+    const t = taxConstants.chainedIndexGap
+    expect(t.directionalUntilPinned).toBe(false)
+    // Chained CPI-U 183.112 (2026) to 223.479 (2036); CPI-U 331.807 to 416.542.
+    const keptADecade = 223.479 / 183.112 / (416.542 / 331.807)
+    expect(t.value.realShrinkPerYear).toBeCloseTo(1 - keptADecade ** (1 / 10), 4)
+  })
+
   it('marketplace growth, typed from docs/research/health-cost-growth.md (DND 012): the published step and the three pins', () => {
     const t = healthConstants.marketplaceCostTrend
     expect(t.directionalUntilPinned).toBe(false)

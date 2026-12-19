@@ -370,7 +370,7 @@ export function irmaaStepFillTo(c: CommittedYearIncome, aim: number): number {
  */
 export function bracketEdgeFillHeadroom(c: CommittedYearIncome): number {
   const baseline = taxableIncomeAtFill(c, 0)
-  const edge = nextBracketEdgeAbove(baseline, c.filing)
+  const edge = nextBracketEdgeAbove(baseline, c.filing, c.calendarYear)
   if (edge === null) return Number.POSITIVE_INFINITY
   return bracketEdgeFillTo(c, edge)
 }
@@ -480,14 +480,14 @@ export function nextIrmaaStep(
   }
 }
 
-/** The marginal ordinary rate on the NEXT taxable dollar at `taxableIncome` (the band the
+/** The marginal ordinary rate on the NEXT taxable dollar at `taxableIncome` in `calendarYear` (the band the
  *  next dollar lands in — at an edge exactly, the NEXT band's rate). */
-export function marginalOrdinaryRate(taxableIncome: number, filing: FilingStatus): number {
+export function marginalOrdinaryRate(taxableIncome: number, filing: FilingStatus, calendarYear: number): number {
   if (!Number.isFinite(taxableIncome)) {
     throw new Error(`[magiLandscape] marginalOrdinaryRate: taxableIncome must be finite (got ${taxableIncome}) — insight 010`)
   }
   const t = Math.max(0, taxableIncome)
-  for (const band of bracketsFor(filing)) {
+  for (const band of bracketsFor(filing, calendarYear)) {
     if (band.upTo === null || t < band.upTo) return band.rate
   }
   // Unreachable with a well-formed schedule (the last band is open) — fail loud, never 0%
@@ -495,14 +495,14 @@ export function marginalOrdinaryRate(taxableIncome: number, filing: FilingStatus
   throw new Error('[magiLandscape] marginalOrdinaryRate: no bracket matched — malformed schedule (burned/062)')
 }
 
-/** The next ordinary-bracket edge at-or-above `taxableIncome`, or `null` in the open top
+/** `calendarYear`'s next ordinary-bracket edge at-or-above `taxableIncome`, or `null` in the open top
  *  band. An income exactly AT an edge returns that edge (the next dollar crosses it). */
-export function nextBracketEdgeAbove(taxableIncome: number, filing: FilingStatus): number | null {
+export function nextBracketEdgeAbove(taxableIncome: number, filing: FilingStatus, calendarYear: number): number | null {
   if (!Number.isFinite(taxableIncome)) {
     throw new Error(`[magiLandscape] nextBracketEdgeAbove: taxableIncome must be finite (got ${taxableIncome}) — insight 010`)
   }
   const t = Math.max(0, taxableIncome)
-  for (const band of bracketsFor(filing)) {
+  for (const band of bracketsFor(filing, calendarYear)) {
     if (band.upTo !== null && t <= band.upTo) return band.upTo
   }
   return null
@@ -536,12 +536,13 @@ export function subsidyLossPerDollar(
 // =========================================================================
 
 /** A bracket top's value: the top dollar of the band whose rate the line names, in the year's filing column
- *  (`bracketsFor` — real dollars, the same table every year; a year's frame is its filing). The top dollar itself is
+ *  (`bracketsFor` — `calendarYear`'s real dollars: the law raises the tops a little slower than prices, so each year's
+ *  sits a little lower; a year's frame is its filing and its calendar year). The top dollar itself is
  *  still taxed at the band's rate (the half-open `(prevEdge, upTo]` bands), so it is the line's last safe dollar.
  *  A schedule with no closed band at the line's rate fails loud, never a neighbouring band (burned/062). */
-export function bracketTopLineValue(line: BracketTopLine, filing: FilingStatus): number {
+export function bracketTopLineValue(line: BracketTopLine, filing: FilingStatus, calendarYear: number): number {
   const percent = BRACKET_TOP_LINE_PERCENT[line]
-  for (const band of bracketsFor(filing)) {
+  for (const band of bracketsFor(filing, calendarYear)) {
     if (band.upTo !== null && Math.round(band.rate * 100) === percent) return band.upTo
   }
   throw new Error(`[magiLandscape] bracketTopLineValue: the ${filing} schedule has no closed ${percent}% band (burned/062)`)
@@ -591,7 +592,7 @@ export interface LineFrame {
  *  dollar, `null` only for the marketplace limit where the year's rules carry none (healthcare off, or the enhanced
  *  regime). Never the aim (that is {@link lineAim}). */
 export function lineValueFor(line: ConversionLine, frame: LineFrame): number | null {
-  if (isBracketTopLine(line)) return bracketTopLineValue(line, frame.filing)
+  if (isBracketTopLine(line)) return bracketTopLineValue(line, frame.filing, frame.calendarYear)
   if (isMedicareLine(line)) return medicareLineValue(line, frame.irmaaSchedule, frame.filing)
   return frame.acaTable === undefined ? null : marketplaceLimitLineValue(frame.acaTable, frame.livingCount, frame.calendarYear, frame.priceShift)
 }
@@ -633,7 +634,7 @@ export function lineAim(line: ConversionLine, frame: LineFrame): number | null {
  * Crossing bound as the edge rail's: taxable(f) ≥ f − D₀, so f = top + D₀ + 1 provably crosses.
  */
 export function bracketTopFillRoom(c: CommittedYearIncome, line: BracketTopLine): number {
-  const top = bracketTopLineValue(line, c.filing) // the aim is the value: a bracket top is no forecast (KTD7)
+  const top = bracketTopLineValue(line, c.filing, c.calendarYear) // the aim is the value: a bracket top is no forecast (KTD7)
   if (taxableIncomeAtFill(c, 0) > top) return 0
   const d0 = deductionStack(c.filing, c.count65, 0, c.calendarYear, c.priceShift)
   return largestFillWithin((f) => taxableIncomeAtFill(c, f), top, top + d0 + 1)

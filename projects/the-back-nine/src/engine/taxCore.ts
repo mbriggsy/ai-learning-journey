@@ -18,6 +18,8 @@
  * lists every caller and none reads the law's price path on a stress copy. 0 without the stress, byte-identical.
  */
 import {
+  TAX_YEAR,
+  chainedIndexGap,
   ordinaryBracketsMFJ,
   ordinaryBracketsSingle,
   standardDeductionMFJ,
@@ -38,11 +40,44 @@ import type { FilingStatus } from '@shared/model'
 // Ordinary-income tax (M3) — the bracket schedule + the deduction stack.
 // =========================================================================
 
-/** The filing status's ordinary bracket schedule (canonical constants — never inlined).
- *  Exported for the U11 MAGI-landscape module (the bracket-edge rail + the marginal-rate
+const chainedShares = new Map<number, number>()
+
+/** The share of its {@link TAX_YEAR} value, after inflation, that a federal figure indexed by the CHAINED price index keeps
+ *  in `calendarYear`: 1 through the table's own year, then {@link chainedIndexGap} less each year. The law raises the
+ *  brackets, the standard deduction, its age-65 addition and the capital-gains lines by an index that runs slower than
+ *  prices, so holding them flat in today's dollars was the rosy direction, growing with the horizon.
+ *  It takes no `priceShift`: the gap is a ratio between two price indexes, and a higher-inflation stress moves both. */
+export function chainedIndexShare(calendarYear: number): number {
+  if (!Number.isInteger(calendarYear)) {
+    throw new Error(`[taxCore] calendarYear must be an integer calendar year (got ${calendarYear})`)
+  }
+  if (calendarYear <= TAX_YEAR) return 1
+  const cached = chainedShares.get(calendarYear)
+  if (cached !== undefined) return cached
+  const keep = 1 - chainedIndexGap.value.realShrinkPerYear
+  let share = 1
+  for (let y = TAX_YEAR + 1; y <= calendarYear; y++) share *= keep
+  chainedShares.set(calendarYear, share)
+  return share
+}
+
+const bracketTables = { mfj: new Map<number, readonly OrdinaryBracket[]>(), single: new Map<number, readonly OrdinaryBracket[]>() }
+
+/** The filing status's ordinary bracket schedule in `calendarYear`'s real dollars: the canonical table (never inlined) with
+ *  each top at {@link chainedIndexShare}; the rates never move. One table per year is kept, since the gross-up asks per
+ *  pass, per year, per path. Exported for the U11 MAGI-landscape module (the bracket-edge rail + the marginal-rate
  *  readout read the same schedule the tax math uses — single producer, burned/063). */
-export function bracketsFor(filing: FilingStatus): readonly OrdinaryBracket[] {
-  return filing === 'mfj' ? ordinaryBracketsMFJ.value : ordinaryBracketsSingle.value
+export function bracketsFor(filing: FilingStatus, calendarYear: number): readonly OrdinaryBracket[] {
+  const table = filing === 'mfj' ? ordinaryBracketsMFJ.value : ordinaryBracketsSingle.value
+  const share = chainedIndexShare(calendarYear)
+  if (share === 1) return table
+  const byYear = bracketTables[filing === 'mfj' ? 'mfj' : 'single']
+  let scaled = byYear.get(calendarYear)
+  if (scaled === undefined) {
+    scaled = Object.freeze(table.map((band) => Object.freeze({ rate: band.rate, upTo: band.upTo === null ? null : band.upTo * share })))
+    byYear.set(calendarYear, scaled)
+  }
+  return scaled
 }
 
 /** The layered progressive tax on `taxableIncome` over a filing status's bracket schedule.
@@ -122,14 +157,16 @@ export function seniorBonusFor(filing: FilingStatus, count65: number, magi: numb
 
 /** The full M3 deduction stack: standard deduction + age-65 addition × (65+ filers) +
  *  the senior bonus (which prices only in its 2025–2028 statutory window — the
- *  `calendarYear` is the sim year's calendar, `startCalendarYear + t`). Every figure is
+ *  `calendarYear` is the sim year's calendar, `startCalendarYear + t`). The deduction and its age-65
+ *  addition are chained-indexed ({@link chainedIndexShare}); the bonus is frozen in dollars and loses the
+ *  whole price rise. Every figure is
  *  read from the canonical constants module. Exported for the U11 MAGI-landscape module
  *  (the bracket-edge rail translates a TAXABLE-income edge back to MAGI space through the
  *  same stack the tax math uses). */
 export function deductionStack(filing: FilingStatus, count65: number, magi: number, calendarYear: number, priceShift: PriceShift): number {
   const std = filing === 'mfj' ? standardDeductionMFJ.value : standardDeductionSingle.value
   const age65 = (filing === 'mfj' ? age65AdditionMFJ.value : age65AdditionSingle.value) * count65
-  return std + age65 + seniorBonusFor(filing, count65, magi, calendarYear, priceShift)
+  return (std + age65) * chainedIndexShare(calendarYear) + seniorBonusFor(filing, count65, magi, calendarYear, priceShift)
 }
 
 /**
@@ -147,7 +184,7 @@ export function ordinaryIncomeTax(
   priceShift: PriceShift,
 ): number {
   const taxable = Math.max(0, ordinaryIncome - deductionStack(filing, count65, ordinaryIncome, calendarYear, priceShift))
-  return progressiveOrdinaryTax(taxable, bracketsFor(filing))
+  return progressiveOrdinaryTax(taxable, bracketsFor(filing, calendarYear))
 }
 
 // =========================================================================
@@ -225,7 +262,7 @@ export function taxableSocialSecurity(
 // the `rate` field plays in the ordinary bracket table — and are part of
 // CapitalGainsRateBreakpoints' documented contract ("20% applies above fifteenRateUpTo"),
 // so they live here as structural law, not as separate dated figures (they are not
-// inflation-indexed; only the breakpoints are the directional-until-pinned dated values).
+// inflation-indexed; only the breakpoints are dated values, chained-indexed like the brackets).
 // =========================================================================
 
 const CG_FIFTEEN_RATE = 0.15
@@ -241,7 +278,7 @@ function capitalGainsBreakpointsFor(filing: FilingStatus): CapitalGainsRateBreak
  * `(ordinaryTaxableIncome, ordinaryTaxableIncome + gain]`: the portion up to the 0%-band ceiling
  * is untaxed, the portion up to the 15%-band ceiling is 15%, the rest 20%. The rate is a function
  * of TOTAL taxable income, never the gain in isolation — large RMDs + SS + conversions can push a
- * small gain past the 0% ceiling.
+ * small gain past the 0% ceiling. Both ceilings are `calendarYear`'s ({@link chainedIndexShare}).
  *
  * `gainSubjectToTax` is the gain AFTER any unused deduction has sheltered it (see
  * {@link ordinaryPlusCapitalGainsTax}). It is floored at 0: a realized LOSS is not a negative tax
@@ -251,11 +288,15 @@ export function capitalGainsTax(
   gainSubjectToTax: number,
   ordinaryTaxableIncome: number,
   filing: FilingStatus,
+  calendarYear: number,
 ): number {
   const gain = Math.max(0, gainSubjectToTax)
   if (gain <= 0) return 0
   const base = Math.max(0, ordinaryTaxableIncome)
-  const { zeroRateUpTo, fifteenRateUpTo } = capitalGainsBreakpointsFor(filing)
+  const breakpoints = capitalGainsBreakpointsFor(filing)
+  const share = chainedIndexShare(calendarYear)
+  const zeroRateUpTo = breakpoints.zeroRateUpTo * share
+  const fifteenRateUpTo = breakpoints.fifteenRateUpTo * share
   const top = base + gain
   // The gain dollars sitting in each preferential band (stacked above ordinary taxable income).
   const at15 = Math.max(0, Math.min(top, fifteenRateUpTo) - Math.max(base, zeroRateUpTo))
@@ -363,7 +404,7 @@ export function ordinaryPlusCapitalGainsTax(
   const ordinaryTaxable = Math.max(0, ordinaryIncome - deduction)
   const leftoverDeduction = Math.max(0, deduction - ordinaryIncome)
   const gainTaxable = Math.max(0, gain - leftoverDeduction)
-  const regular = progressiveOrdinaryTax(ordinaryTaxable, bracketsFor(filing)) + capitalGainsTax(gainTaxable, ordinaryTaxable, filing)
+  const regular = progressiveOrdinaryTax(ordinaryTaxable, bracketsFor(filing, calendarYear)) + capitalGainsTax(gainTaxable, ordinaryTaxable, filing, calendarYear)
   const surtax = netInvestmentIncomeTax(investmentIncome, magi, filing, calendarYear, priceShift)
   const tax = surtax > 0 ? regular + surtax : regular
   return rateFactor === undefined ? tax : tax * rateFactor

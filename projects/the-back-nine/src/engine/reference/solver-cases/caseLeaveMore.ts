@@ -69,12 +69,12 @@ function expected(): Readonly<Record<string, number>> {
   const bequest = (conv: number): number =>
     TAXABLE -
     HORIZON * SPENDING -
-    handOrdinaryTax(conv, 'mfj') +
+    handOrdinaryTax(conv, 'mfj', 2026) +
     (PRETAX - conv) * (1 - CASE_IV_HEIR_BRACKET) +
     conv
-  const gross = (conv: number): number => TAXABLE + PRETAX - HORIZON * SPENDING - handOrdinaryTax(conv, 'mfj')
-  const sd = handStandardDeduction('mfj')
-  const a22 = handBandTop(0.22, 'mfj') + sd
+  const gross = (conv: number): number => TAXABLE + PRETAX - HORIZON * SPENDING - handOrdinaryTax(conv, 'mfj', 2026)
+  const sd = handStandardDeduction('mfj', 2026)
+  const a22 = handBandTop(0.22, 'mfj', 2026) + sd
   return {
     afterTaxBest: bequest(a22),
     afterTaxConv0: bequest(0),
@@ -84,13 +84,13 @@ function expected(): Readonly<Record<string, number>> {
 }
 
 function expectedRankingIds(): readonly string[] {
-  const sd = handStandardDeduction('mfj')
+  const sd = handStandardDeduction('mfj', 2026)
   // U15 §S0.4 provenance labels (amounts unchanged): grid conversion arms + the conventional
   // conversion-0 baseline (the gross-argmax LOSER, contract #7 — see the test's inversion arm).
   return [
-    `grid:taxable-first:${handBandTop(0.22, 'mfj') + sd}`,
-    `grid:taxable-first:${handBandTop(0.12, 'mfj') + sd}`,
-    `grid:taxable-first:${handBandTop(0.1, 'mfj') + sd}`,
+    `grid:taxable-first:${handBandTop(0.22, 'mfj', 2026) + sd}`,
+    `grid:taxable-first:${handBandTop(0.12, 'mfj', 2026) + sd}`,
+    `grid:taxable-first:${handBandTop(0.1, 'mfj', 2026) + sd}`,
     'conventional:taxable-first:0',
   ]
 }

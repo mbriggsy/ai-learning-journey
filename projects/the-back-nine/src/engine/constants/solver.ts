@@ -102,7 +102,8 @@ export const solverAcaFreshnessWindowDays = sourced(30, {
  * 0.00073–0.00099; every member beyondBand — CRN resolves the margin, so the demotion is
  * genuinely about the SHAPE RESIDUAL, never sampling noise). The class's max margin/SE ratio
  * ≈ 8.1 (max margin/band 4.15 × z 1.96) → the multiple = 10: the measured class + ~23%
- * headroom, the U14 class-plus-headroom idiom. The known-robust contrast (margins ≈ 0.125,
+ * headroom, the U14 class-plus-headroom idiom. (Re-measured 2026-12-19 on the current prices and brackets: 7.56 at 124k and 8.20
+ * at 112k, 22% of headroom, so the multiple stands.) The known-robust contrast (margins ≈ 0.125,
  * ratio ≈ 49 SE) stays far outside the demotion width. The residual's true magnitude remains
  * UNQUANTIFIED in v1 (the dissent's point); the standing flip condition — a near-tie stress
  * test showing the difference-keyed grade inverts a ranking under the richer block-bootstrap

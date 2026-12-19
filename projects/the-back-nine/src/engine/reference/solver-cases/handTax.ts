@@ -9,6 +9,8 @@
  * independent.
  */
 import {
+  TAX_YEAR,
+  chainedIndexGap,
   medicareCostTrend,
   ordinaryBracketsMFJ,
   ordinaryBracketsSingle,
@@ -34,20 +36,28 @@ export function handBasisAboveValue(value: number, startCalendarYear: number, ho
   return value * rise + 1_000
 }
 
-const bracketsFor = (filing: 'mfj' | 'single'): readonly OrdinaryBracket[] =>
+/** What the brackets and the deduction keep of their printed value in `year`, after inflation: the law raises them by the
+ *  chained index, a little slower than prices. The closed form of the sourced yearly loss (the engine keeps a running
+ *  product), 1 through the printed table's own year. */
+export const handChainedShare = (year: number): number => (1 - chainedIndexGap.value.realShrinkPerYear) ** Math.max(0, year - TAX_YEAR)
+
+const printedBrackets = (filing: 'mfj' | 'single'): readonly OrdinaryBracket[] =>
   filing === 'mfj' ? ordinaryBracketsMFJ.value : ordinaryBracketsSingle.value
 
-/** The filing status's standard deduction (the fixtures' worlds keep count65 = 0 and sit
+const bracketsFor = (filing: 'mfj' | 'single', year: number): readonly OrdinaryBracket[] =>
+  printedBrackets(filing).map((band) => ({ rate: band.rate, upTo: band.upTo === null ? null : band.upTo * handChainedShare(year) }))
+
+/** The filing status's standard deduction in `year` (the fixtures' worlds keep count65 = 0 and sit
  *  outside the senior-bonus window's phase-out by construction, so the stack collapses to
  *  the plain SD — a declared rule boundary each fixture names). */
-export const handStandardDeduction = (filing: 'mfj' | 'single'): number =>
-  filing === 'mfj' ? standardDeductionMFJ.value : standardDeductionSingle.value
+export const handStandardDeduction = (filing: 'mfj' | 'single', year: number): number =>
+  (filing === 'mfj' ? standardDeductionMFJ.value : standardDeductionSingle.value) * handChainedShare(year)
 
-/** Progressive ordinary tax on TAXABLE income — the width-vector form: widths[i] = the
+/** `year`'s progressive ordinary tax on TAXABLE income — the width-vector form: widths[i] = the
  *  income occupying band i, computed from the edge list up front, then Σ widths·rates. */
-export function handProgressiveTax(taxableIncome: number, filing: 'mfj' | 'single'): number {
+export function handProgressiveTax(taxableIncome: number, filing: 'mfj' | 'single', year: number): number {
   if (taxableIncome <= 0) return 0
-  const bands = bracketsFor(filing)
+  const bands = bracketsFor(filing, year)
   let tax = 0
   let prev = 0
   for (const band of bands) {
@@ -60,15 +70,15 @@ export function handProgressiveTax(taxableIncome: number, filing: 'mfj' | 'singl
   return tax
 }
 
-/** Ordinary tax on ORDINARY INCOME (deduction applied first): tax(max(0, ordinary − SD)).
+/** `year`'s ordinary tax on ORDINARY INCOME (deduction applied first): tax(max(0, ordinary − SD)).
  *  Valid ONLY in the fixtures' declared worlds (count65 0, no senior bonus, no gains). */
-export function handOrdinaryTax(ordinaryIncome: number, filing: 'mfj' | 'single'): number {
-  return handProgressiveTax(Math.max(0, ordinaryIncome - handStandardDeduction(filing)), filing)
+export function handOrdinaryTax(ordinaryIncome: number, filing: 'mfj' | 'single', year: number): number {
+  return handProgressiveTax(Math.max(0, ordinaryIncome - handStandardDeduction(filing, year)), filing, year)
 }
 
 /** The marginal ordinary rate at TAXABLE income `t` (the band the next dollar lands in). */
-export function handMarginalRate(taxableIncome: number, filing: 'mfj' | 'single'): number {
-  for (const band of bracketsFor(filing)) {
+export function handMarginalRate(taxableIncome: number, filing: 'mfj' | 'single', year: number): number {
+  for (const band of bracketsFor(filing, year)) {
     if (band.upTo === null || taxableIncome < band.upTo) return band.rate
   }
   throw new Error('[handTax] malformed bracket table (burned/062)')
@@ -76,8 +86,8 @@ export function handMarginalRate(taxableIncome: number, filing: 'mfj' | 'single'
 
 /** The upper edge of the band whose rate is `rate` (the fixtures anchor conversions at named
  *  band tops — read from the table, never re-typed). Throws when no such finite band exists. */
-export function handBandTop(rate: number, filing: 'mfj' | 'single'): number {
-  for (const band of bracketsFor(filing)) {
+export function handBandTop(rate: number, filing: 'mfj' | 'single', year: number): number {
+  for (const band of bracketsFor(filing, year)) {
     if (band.rate === rate && band.upTo !== null) return band.upTo
   }
   throw new Error(`[handTax] no finite band at rate ${rate} — the fixture's bracket premise moved (re-derive, never re-pin blind)`)

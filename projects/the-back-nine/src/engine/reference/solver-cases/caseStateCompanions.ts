@@ -69,7 +69,7 @@ function ncBequest(conv: number): number {
   return (
     TAXABLE -
     HORIZON * SPENDING -
-    handOrdinaryTax(conv, 'mfj') -
+    handOrdinaryTax(conv, 'mfj', 2026) -
     ncStateCost(conv) +
     (PRETAX - conv) * (1 - CASE_II_HEIR_BRACKET) +
     conv
@@ -101,28 +101,28 @@ export const caseStateNc: SolverCaseFixture = {
   buildBase: () => withState('NC'),
   buildCandidates,
   get expectedRankingIds(): readonly string[] {
-    const sd = handStandardDeduction('mfj')
+    const sd = handStandardDeduction('mfj', 2026)
     // U15 §S0.4 provenance labels (the NC flip + amounts unchanged): grid conversion arms + the
     // conventional conversion-0 baseline (caseIiBuildCandidates = the enumerator's taxable-first row).
     return [
-      `grid:taxable-first:${handBandTop(0.12, 'mfj') + sd}`, // the FLIPPED crown
-      `grid:taxable-first:${handBandTop(0.22, 'mfj') + sd}`,
-      `grid:taxable-first:${handBandTop(0.1, 'mfj') + sd}`,
+      `grid:taxable-first:${handBandTop(0.12, 'mfj', 2026) + sd}`, // the FLIPPED crown
+      `grid:taxable-first:${handBandTop(0.22, 'mfj', 2026) + sd}`,
+      `grid:taxable-first:${handBandTop(0.1, 'mfj', 2026) + sd}`,
       'conventional:taxable-first:0',
     ]
   },
   expected: () => {
-    const sd = handStandardDeduction('mfj')
-    const a12 = handBandTop(0.12, 'mfj') + sd
-    const a22 = handBandTop(0.22, 'mfj') + sd
+    const sd = handStandardDeduction('mfj', 2026)
+    const a12 = handBandTop(0.12, 'mfj', 2026) + sd
+    const a22 = handBandTop(0.22, 'mfj', 2026) + sd
     return {
       ncStateCostA12: ncStateCost(a12),
       ncStateCostA22: ncStateCost(a22),
       bequestA12: ncBequest(a12),
       bequestA22: ncBequest(a22),
       // The whole-run lifetime tax INCLUDING state — fed + state, the supersession-item-1 dollars.
-      lifetimeTaxA12: handOrdinaryTax(a12, 'mfj') + ncStateCost(a12),
-      lifetimeTaxA22: handOrdinaryTax(a22, 'mfj') + ncStateCost(a22),
+      lifetimeTaxA12: handOrdinaryTax(a12, 'mfj', 2026) + ncStateCost(a12),
+      lifetimeTaxA22: handOrdinaryTax(a22, 'mfj', 2026) + ncStateCost(a22),
     }
   },
   tieTolerance: 0,
@@ -153,22 +153,22 @@ export const caseStatePa: SolverCaseFixture = {
   buildBase: () => withState('PA'),
   buildCandidates,
   get expectedRankingIds(): readonly string[] {
-    const sd = handStandardDeduction('mfj')
+    const sd = handStandardDeduction('mfj', 2026)
     // U15 §S0.4 provenance labels (amounts unchanged; the PA crown stays the federal 22%-top):
     // grid conversion arms + the conventional conversion-0 baseline.
     return [
-      `grid:taxable-first:${handBandTop(0.22, 'mfj') + sd}`,
-      `grid:taxable-first:${handBandTop(0.12, 'mfj') + sd}`,
-      `grid:taxable-first:${handBandTop(0.1, 'mfj') + sd}`,
+      `grid:taxable-first:${handBandTop(0.22, 'mfj', 2026) + sd}`,
+      `grid:taxable-first:${handBandTop(0.12, 'mfj', 2026) + sd}`,
+      `grid:taxable-first:${handBandTop(0.1, 'mfj', 2026) + sd}`,
       'conventional:taxable-first:0',
     ]
   },
   expected: () => {
-    const sd = handStandardDeduction('mfj')
-    const a22 = handBandTop(0.22, 'mfj') + sd
+    const sd = handStandardDeduction('mfj', 2026)
+    const a22 = handBandTop(0.22, 'mfj', 2026) + sd
     return {
       paStateCost: 0 * stateRateForYear('PA', 2026), // the qualified-age exemption: structurally $0
-      lifetimeTaxA22: handOrdinaryTax(a22, 'mfj'), // = the federal-only figure EXACTLY
+      lifetimeTaxA22: handOrdinaryTax(a22, 'mfj', 2026), // = the federal-only figure EXACTLY
     }
   },
   tieTolerance: 0,

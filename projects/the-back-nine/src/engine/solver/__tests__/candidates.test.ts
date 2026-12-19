@@ -20,6 +20,7 @@ import {
   CONVENTIONAL_POLICY,
   SEARCHED_POLICIES,
   type CandidateStrategy,
+  type AnchoredRail,
   type ConversionAnchorContext,
 } from '../candidates'
 import type { RothConversionAmountPlan, SimulationParams } from '@shared/model'
@@ -28,6 +29,9 @@ import { irmaaScheduleAsCompared, irmaaTierApplies } from '@engine/healthOverlay
 
 /** A post-sunset (2030), under-65, SS-free MFJ skeleton — every rail map is LINEAR here:
  *  no senior bonus (count65 0 AND calendar past 2028), no Pub-915 coupling (ssBenefit 0). */
+/** What a chained-indexed federal figure keeps of its 2026 value by `year`, after inflation, by hand (0.28% less a year). */
+const kept = (year: number): number => 0.9972 ** Math.max(0, year - 2026)
+
 const linearWorld: CommittedYearIncome = {
   rmd: 0,
   conversion: 0,
@@ -219,15 +223,15 @@ describe('anchoredConversionAmounts — the cliff-anchored grid', () => {
     }
   })
 
-  it('bracket edges (linear world): amount = edge + SD − ongoing EXACTLY (hand arithmetic per edge)', () => {
-    // taxable(a) = max(0, ongoing + a − SD_mfj) ⇒ the anchor for edge e is e + SD − 50,000.
+  it('bracket edges (linear world, 2030): amount = the year’s edge + its SD − ongoing, to the whole dollar under (hand arithmetic per edge)', () => {
+    // taxable(a) = max(0, ongoing + a − SD) ⇒ the anchor for edge e is e + SD − 50,000, both at what 2030 keeps of them.
     const sd = standardDeductionMFJ.value as number
     const edges = (ordinaryBracketsMFJ.value as ReadonlyArray<{ upTo: number | null }>)
       .map((b) => b.upTo)
       .filter((u): u is number => u !== null)
     const amounts = anchoredConversionAmounts(anchorWith({}))
     const brackets = amounts.filter((a) => a.rail.kind === 'bracket-edge')
-    const expected = edges.map((e) => e + sd - 50_000).filter((a) => a >= 1)
+    const expected = edges.map((e) => Math.floor((e + sd) * kept(2030) - 50_000)).filter((a) => a >= 1)
     expect(brackets.map((b) => b.amountReal)).toEqual(expected)
   })
 
@@ -489,18 +493,22 @@ describe('the ACA-cliff and bracket-edge window — one flat amount meets a diff
   }
   const withWindow = (years: [CommittedYearIncome, ...CommittedYearIncome[]], acaPricedYears: number[] = [], acaCliffMagi: number | null = null) =>
     anchorWith({ committed: years[0], acaCliffMagi, window: { years, acaPricedYears } })
+  /** The points on one bracket's top, named by its 2026 figure: each rail carries the top of its own binding year. */
+  const onEdge = (rail: AnchoredRail, edge: number): rail is Extract<AnchoredRail, { kind: 'bracket-edge' }> =>
+    rail.kind === 'bracket-edge' && Math.abs(rail.edge - edge * kept(rail.calendarYear)) < 1e-6
   const edgePoints = (anchor: ConversionAnchorContext, edge: number) =>
-    anchoredConversionAmounts(anchor).flatMap((a) => (a.rail.kind === 'bracket-edge' && a.rail.edge === edge ? [{ amountReal: a.amountReal, rail: a.rail }] : []))
+    anchoredConversionAmounts(anchor).flatMap((a) => (onEdge(a.rail, edge) ? [{ amountReal: a.amountReal, rail: a.rail }] : []))
 
-  it('THE BONUS WITNESS: a both-65+ couple 2026–2030 keeps the first-year point (the bonus’s room, crossing in 2027) AND gains the point that holds once the bonus is gone (2029)', () => {
+  it('THE BONUS WITNESS: a both-65+ couple 2026–2030 keeps the first-year point (the bonus’s room, crossing in 2027) AND gains the point that holds in every year, 2030’s (the bonus is gone and the edge is at its lowest)', () => {
     // Taxable = ongoing + a − (SD + 2 × the 65+ addition + 2 × the per-person bonus), the bonus being the
     // statute's NOMINAL $6,000 deflated by the year's price level inside 2025–2028 and 0 from 2029. At the
-    // first edge the MAGI sits far under the phase-out start (checked), so the bonus is whole.
+    // first edge the MAGI sits far under the phase-out start (checked), so the bonus is whole. The edge, the SD and the
+    // addition keep 0.9972 of the year before's value, so after the bonus ends the last year leaves the least room.
     const E = edges[0]!
     const through = seniorBonus.sunsetAfter!
     expect(through).toBe(2028) // P.L. 119-21: the bonus ends after tax year 2028
     const bonus = (y: number): number => (y <= through ? (2 * sb.perPerson65Plus) / cumulativePriceIndex(y, 0) : 0)
-    const room = (y: number): number => E + sd + 2 * add65 + bonus(y) - 50_000
+    const room = (y: number): number => (E + sd + 2 * add65) * kept(y) + bonus(y) - 50_000
     expect(50_000 + room(2026), 'premise: MAGI under the phase-out start — the bonus is whole').toBeLessThan(sb.phaseOutStart.mfj / cumulativePriceIndex(2026, 0))
     expect(cumulativePriceIndex(2027, 0), 'premise: the price level rises in 2027, so the nominal bonus shrinks in real dollars').toBeGreaterThan(1)
     const both65: CommittedYearIncome = { ...linearWorld, count65: 2, calendarYear: 2026 }
@@ -509,9 +517,9 @@ describe('the ACA-cliff and bracket-edge window — one flat amount meets a diff
     const [windowPoint, firstYear] = points // ascending: the bonus-free years leave less room
     expect(firstYear!.amountReal).toBe(Math.floor(room(2026)))
     expect(firstYear!.rail).toEqual({ kind: 'bracket-edge', edge: E, calendarYear: 2026, firstCrossingYear: 2027 })
-    expect(windowPoint!.amountReal).toBe(Math.floor(room(2029)))
-    expect(windowPoint!.rail).toEqual({ kind: 'bracket-edge', edge: E, calendarYear: 2029, firstCrossingYear: null })
-    expect(firstYear!.amountReal - windowPoint!.amountReal, 'the two points sit the whole bonus apart').toBe(Math.floor(room(2026)) - Math.floor(room(2029)))
+    expect(windowPoint!.amountReal).toBe(Math.floor(room(2030)))
+    expect(windowPoint!.rail).toMatchObject({ kind: 'bracket-edge', calendarYear: 2030, firstCrossingYear: null })
+    expect(firstYear!.amountReal - windowPoint!.amountReal, 'the two points sit at least the whole bonus apart').toBeGreaterThan(2 * sb.perPerson65Plus)
   })
 
   it('THE INCOME WITNESS: Social Security arriving mid-window moves the window point by 85 % of the benefit — never judged on year 0’s income', () => {
@@ -520,7 +528,7 @@ describe('the ACA-cliff and bracket-edge window — one flat amount meets a diff
     // 85 % cap, 0.85 × SS (26 U.S.C. §86(a)(2); a deflating threshold only lowers it).
     const E = edges[1]!
     const ss = (y: number): number => (y === 2030 ? 0 : y === 2031 ? 30_000 : 54_000)
-    const room = (y: number): number => E + sd - 0.85 * ss(y)
+    const room = (y: number): number => (E + sd) * kept(y) - 0.85 * ss(y)
     for (const y of [2031, 2032, 2033]) {
       expect(room(y) + 0.5 * ss(y) - 44_000, `§86 premise (${y}): PI − the adjusted base ≥ the benefit`).toBeGreaterThanOrEqual(ss(y))
     }
@@ -530,8 +538,8 @@ describe('the ACA-cliff and bracket-edge window — one flat amount meets a diff
     const [windowPoint, firstYear] = points
     expect(firstYear!.amountReal).toBe(Math.floor(room(2030)))
     expect(firstYear!.rail).toMatchObject({ calendarYear: 2030, firstCrossingYear: 2031 })
-    expect(windowPoint!.amountReal).toBe(Math.floor(room(2032))) // both benefits ride from 2032; the earliest on a tie
-    expect(windowPoint!.rail).toMatchObject({ calendarYear: 2032, firstCrossingYear: null })
+    expect(windowPoint!.amountReal).toBe(Math.floor(room(2033))) // both benefits ride from 2032, and the edge is lowest in the last year
+    expect(windowPoint!.rail).toMatchObject({ calendarYear: 2033, firstCrossingYear: null })
   })
 
   it('THE ACA WITNESS: the cliff binds only in the years the engine PRICES under it — Social Security moves it by the WHOLE benefit, an unpriced year never binds', () => {
@@ -556,18 +564,32 @@ describe('the ACA-cliff and bracket-edge window — one flat amount meets a diff
     for (const E of [edges[0]!, edges[1]!]) {
       expect(200_000 - sd, `premise: year 0 is already over ${E}`).toBeGreaterThan(E)
       const points = edgePoints(withWindow(frames), E)
-      expect(points, `edge ${E}`).toEqual([
-        { amountReal: E + sd - 50_000, rail: { kind: 'bracket-edge', edge: E, calendarYear: 2031, firstCrossingYear: null } },
-      ])
+      expect(points, `edge ${E}`).toHaveLength(1)
+      // 2032's, the lower of the two years the income sits under.
+      expect(points[0]!.amountReal, `edge ${E}`).toBe(Math.floor((E + sd) * kept(2032) - 50_000))
+      expect(points[0]!.rail, `edge ${E}`).toMatchObject({ calendarYear: 2032, firstCrossingYear: null })
     }
   })
 
   it('a window whose frames never bind tighter than year 0 adds NOTHING — the grid is the first-year walk exactly', () => {
+    // The tops and the deduction fall 0.28% a year, at most $2,243 (the 35% top's), so income that falls $3,000 a year
+    // leaves every later year more room.
+    const falling = (y: number): Partial<CommittedYearIncome> => ({ ongoingTaxable: 50_000 - 3_000 * (y - 2030) })
     const one = anchoredConversionAmounts(withWindow([linearWorld]))
-    const three = anchoredConversionAmounts(withWindow(yearsOf(linearWorld, 2030, 2032)))
+    const three = anchoredConversionAmounts(withWindow(yearsOf(linearWorld, 2030, 2032, falling)))
     expect(three).toEqual(one)
     // …and an ABSENT window (the U14 oracle fixtures) is that same walk.
     expect(anchoredConversionAmounts(anchorWith({}))).toEqual(one)
+  })
+
+  it('steady income: every edge keeps its first-year point and gains one that holds to the last year, when the edge is lowest', () => {
+    const steady = withWindow(yearsOf(linearWorld, 2030, 2032))
+    for (const E of edges) {
+      const at = (y: number): number => Math.floor((E + sd) * kept(y) - 50_000)
+      expect(edgePoints(steady, E).map((p) => [p.amountReal, p.rail.calendarYear, p.rail.firstCrossingYear]), `edge ${E}`).toEqual(
+        [[at(2032), 2032, null], [at(2030), 2030, 2031]].filter(([amount]) => (amount as number) >= 1),
+      )
+    }
   })
 
   it('firstCrossingYear is exactly the first window year the amount adds a crossing, and every point is just-under in its binding year — on the SS-coupled ramp, every edge', () => {
@@ -578,7 +600,8 @@ describe('the ACA-cliff and bracket-edge window — one flat amount meets a diff
     let crossed = 0
     for (const { amountReal, rail } of anchoredConversionAmounts(withWindow(frames))) {
       if (rail.kind !== 'bracket-edge') continue
-      const firstCross = frames.find((f) => taxableAt(f, 0) <= rail.edge && taxableAt(f, amountReal) > rail.edge)
+      const edgeIn = (f: CommittedYearIncome): number => (rail.edge / kept(rail.calendarYear)) * kept(f.calendarYear) // the band's top that year
+      const firstCross = frames.find((f) => taxableAt(f, 0) <= edgeIn(f) && taxableAt(f, amountReal) > edgeIn(f))
       expect(rail.firstCrossingYear, `amount ${amountReal} (edge ${rail.edge})`).toBe(firstCross?.calendarYear ?? null)
       const binding = frames.find((f) => f.calendarYear === rail.calendarYear)!
       expect(taxableAt(binding, amountReal), 'at-or-under in its binding year').toBeLessThanOrEqual(rail.edge)

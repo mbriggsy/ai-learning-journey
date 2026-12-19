@@ -75,6 +75,9 @@ function baseRetired(over?: {
   }
 }
 
+/** What a chained-indexed federal figure keeps of its 2026 value by `year`, after inflation, by hand (0.28% less a year). */
+const kept = (year: number): number => 0.9972 ** Math.max(0, year - 2026)
+
 describe('deriveConversionAnchor — the year-0 committed skeleton (source-bound, DND 012)', () => {
   it('derives committed income from params: factor-1 SS, no RMD (pre-75), no income', () => {
     const anchor = deriveConversionAnchor(baseRetired())
@@ -274,13 +277,12 @@ describe('deriveConversionAnchor — the income rails (the exact engine pricing 
     expect(anchor.window!.years.map((f) => f.ssBenefit)).toEqual(anchor.window!.years.map((f) => ss(f.calendarYear)))
     expect(cumulativePriceIndex(2026, 0)).toBe(1) // the anchor year: the bonus is its nominal figure
     const stack = (y: number): number =>
-      (standardDeductionMFJ.value as number) +
-      2 * (age65AdditionMFJ.value as number) +
+      ((standardDeductionMFJ.value as number) + 2 * (age65AdditionMFJ.value as number)) * kept(y) +
       (y <= seniorBonus.sunsetAfter! ? (2 * seniorBonus.value.perPerson65Plus) / cumulativePriceIndex(y, 0) : 0)
     const [e1, e2] = (ordinaryBracketsMFJ.value as ReadonlyArray<{ upTo: number | null }>).map((b) => b.upTo)
     const points = (edge: number) =>
       enumerateSolveCandidates(base)!.candidates.flatMap((c) =>
-        c.anchoredRail?.kind === 'bracket-edge' && c.anchoredRail.edge === edge && c.policy === 'proportional'
+        c.anchoredRail?.kind === 'bracket-edge' && Math.abs(c.anchoredRail.edge - edge * kept(c.anchoredRail.calendarYear)) < 1e-6 && c.policy === 'proportional'
           ? [{ amount: (c.conversion as RothConversionAmountPlan).annualAmountReal, rail: c.anchoredRail }]
           : [],
       )
@@ -295,17 +297,17 @@ describe('deriveConversionAnchor — the income rails (the exact engine pricing 
     expect(points(e1!).find((p) => p.rail.calendarYear === 2026)!.amount).toBe(72_300)
     expect(points(e2!).find((p) => p.rail.calendarYear === 2026)!.amount).toBe(148_300)
     // THE 100,800 WINDOW POINT: above the §86 base the inclusion is the 85 % cap (premise checked), so each
-    // year's room is edge + stack(y) − 0.85 × SS(y); the least is from 2029 (no bonus, both benefits) — the
-    // earliest on a tie.
-    const room = (y: number): number => e2! + stack(y) - 0.85 * ss(y)
+    // year's room is edge + stack(y) − 0.85 × SS(y); from 2029 (no bonus, both benefits) it falls with the edge and the
+    // deduction, so the least is the window's last year.
+    const room = (y: number): number => e2! * kept(y) + stack(y) - 0.85 * ss(y)
     let tight = 2026
     for (let y = 2027; y <= 2034; y++) {
       expect(room(y) + 0.5 * ss(y) - 44_000, `§86 premise (${y})`).toBeGreaterThanOrEqual(ss(y))
       if (room(y) < room(tight)) tight = y
     }
-    expect(tight).toBe(2029)
+    expect(tight).toBe(2034)
     const windowPt = points(e2!).find((p) => p.rail.firstCrossingYear === null)!
-    expect(windowPt.amount).toBe(Math.floor(room(tight))) // $90,400 — $57,900 under the first-year point
+    expect(windowPt.amount).toBe(Math.floor(room(tight))) // $87,376 — $60,924 under the first-year point
     expect(windowPt.rail.calendarYear).toBe(tight)
     // THE 24,800 WINDOW POINT rides the Pub-915 RAMP (its provisional income is under the 85 % cap), so its
     // exact dollar is the engine's: pinned by the JUST-UNDER LAW in its binding year and HOLDING in every
@@ -313,8 +315,8 @@ describe('deriveConversionAnchor — the income rails (the exact engine pricing 
     const low = points(e1!).find((p) => p.rail.firstCrossingYear === null)!
     const taxableAt = (y: number, a: number): number =>
       taxableIncomeAtFill({ ...anchor.window!.years.find((f) => f.calendarYear === y)!, conversion: a }, 0)
-    for (const f of anchor.window!.years) expect(taxableAt(f.calendarYear, low.amount), `holds in ${f.calendarYear}`).toBeLessThanOrEqual(e1!)
-    expect(taxableAt(low.rail.calendarYear, low.amount + 2)).toBeGreaterThan(e1!)
+    for (const f of anchor.window!.years) expect(taxableAt(f.calendarYear, low.amount), `holds in ${f.calendarYear}`).toBeLessThanOrEqual(e1! * kept(f.calendarYear))
+    expect(taxableAt(low.rail.calendarYear, low.amount + 2)).toBeGreaterThan(e1! * kept(low.rail.calendarYear))
     expect(low.amount).toBeLessThan(72_300 - 30_000) // the senior bonus AND the benefits, both off the table
   })
 
@@ -546,8 +548,10 @@ describe('enumerateSolveCandidates — someone still working', () => {
     const ids = candidates.map(solverCandidateId)
     expect(new Set(ids).size, 'no two plans share an id').toBe(ids.length)
     expect(ids.length).toBeLessThanOrEqual(101)
-    // $92,015 fits under the 22% line in both windows, so only the start year tells the two plans apart.
-    expect(ids).toEqual(expect.arrayContaining(['grid:bracket-fill:92015@5', 'grid:bracket-fill:92015@7']))
+    // The most that stays in the 12% band through 2040, the last year of both windows: the year's 12% top, deduction and two
+    // age-65 additions less 85% of their $52,100 of Social Security. Only the start year tells the two plans apart.
+    const most = Math.floor((100_800 + 32_200 + 2 * 1_650) * kept(2040) - 0.85 * 52_100)
+    expect(ids).toEqual(expect.arrayContaining([`grid:bracket-fill:${most}@5`, `grid:bracket-fill:${most}@7`]))
   })
 
   it('counts the pay of the one who keeps a smaller job after the first stop', () => {
@@ -556,11 +560,12 @@ describe('enumerateSolveCandidates — someone still working', () => {
     const [window] = workingWindowsFor(base, 4)
     const anchor = deriveConversionAnchor(base, window)!
     expect(anchor.window!.years.slice(0, 4).map((f) => f.ongoingTaxable)).toEqual([25_000, 25_000, 25_000, 0])
-    // 2030, both 61: $24,800 of taxable income to fill, plus the $32,200 deduction, less the $25,000 they bring in.
+    // 2030, both 61: $24,800 of taxable income to fill, plus the $32,200 deduction, both at what 2030 keeps of them, less
+    // the $25,000 they bring in: $31,364.
     const firstYear = enumerateSolveCandidates(base, undefined, 4)!.candidates.find(
-      (c) => c.anchoredRail?.kind === 'bracket-edge' && c.anchoredRail.edge === 24_800 && c.anchoredRail.calendarYear === 2030,
+      (c) => c.anchoredRail?.kind === 'bracket-edge' && Math.abs(c.anchoredRail.edge - 24_800 * kept(2030)) < 1e-6 && c.anchoredRail.calendarYear === 2030,
     )
-    expect(firstYear?.conversion).toEqual({ annualAmountReal: 32_000, startYearOffset: 4, years: 14 })
+    expect(firstYear?.conversion).toEqual({ annualAmountReal: Math.floor((24_800 + 32_200) * kept(2030) - 25_000), startYearOffset: 4, years: 14 })
   })
 
   it('bills Medicare from the year cover at work ends, not from 65, for the one who works past it', () => {

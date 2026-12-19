@@ -38,8 +38,9 @@
  *    guidelines, $21,640 nominal ÷ 2027's price level 1.0241 = 21,130.75 (cliff 86,560 ÷ 1.0241 ≈ 84,523.00), and
  *    Rev. Proc. 2026-26 (k 10.22%). The amounts stay chosen from year 0's FPL(2) (3.8 × 21,150 → 80,000; 4.6 ×
  *    21,150 → 97,000); each year's margins are checked in its own frame (2027: 80,000 is 3.786 × FPL, 97,000 is 4.590 ×).
- *  - SD 32,200: A = 80,000 / 97,000; tax 33,300 / 29,900; premiums 0.0996 × 80,000 + 0.1022 × 80,000 + 24,000 =
- *    7,968 + 8,176 + 24,000 = 40,144 / 72,000; all-in 73,444 / 101,900 (at the single 2026 table: 39,936 and 73,236).
+ *  - SD 32,200, with the brackets, losing 0.28% a year after 2026 (c12 and c22 are each year's own): A = 80,000 / 97,000;
+ *    tax 33,410.97 / 30,010.97; premiums 0.0996 × 80,000 + 0.1022 × 80,000 + 24,000 =
+ *    7,968 + 8,176 + 24,000 = 40,144 / 72,000; all-in 73,554.97 / 102,010.97.
  *
  * THE SHARED CLIFF PREMISE: this case and case (iii) BOTH rest on the 400%-FPL cliff. If the
  * enhanced subsidies return (`cliffFplFraction` null) the over candidate stops paying the full
@@ -88,8 +89,11 @@ export const CASE_VI_OVER_AMOUNT = roundToThousand(OVER_FPL_MULTIPLE * fplHouseh
 /** Pre-tax sized from the over amount so its year-2 draw is OVER_YEAR2_PRETAX exactly. */
 const PRETAX = CONV_YEARS * CASE_VI_OVER_AMOUNT + OVER_YEAR2_PRETAX
 /** Taxable sized to fund the over candidate's two conversion years (spending + its conversion's
- *  hand tax + the full premium) with OVER_TAXABLE_LEFT to spare. */
-const TAXABLE = CONV_YEARS * (SPENDING + ENROLLED + handOrdinaryTax(CASE_VI_OVER_AMOUNT, 'mfj')) + OVER_TAXABLE_LEFT
+ *  hand tax, each year's on its own brackets, + the full premium) with OVER_TAXABLE_LEFT to spare. */
+const TAXABLE =
+  CONV_YEARS * (SPENDING + ENROLLED) +
+  Array.from({ length: CONV_YEARS }, (_, i) => handOrdinaryTax(CASE_VI_OVER_AMOUNT, 'mfj', START + i)).reduce((sum, tax) => sum + tax, 0) +
+  OVER_TAXABLE_LEFT
 
 const people: readonly PersonInputs[] = [
   { sex: 'female', currentAge: 60, birthYear: 1966, retirementAge: 60, earnedIncomeReal: 0, pia: 0, socialSecurityClaimAge: 70 },
@@ -158,14 +162,19 @@ function expected(): Readonly<Record<string, number>> {
     if (flatBand.fplFractionHigh !== cliffFraction) fail('the flat band no longer ends at the cliff')
     return { fpl, cliffFraction, cliff: cliffFraction * fpl, flatBand, k: flatBand.applicablePctLow / 100 }
   })
-  const sd = handStandardDeduction('mfj')
-  const e10 = handBandTop(0.1, 'mfj')
-  const e12 = handBandTop(0.12, 'mfj')
-  const e22 = handBandTop(0.22, 'mfj')
-  const c12 = 0.12 * (sd + e10) - 0.1 * e10
-  const c22 = 0.22 * (sd + e12) - (0.1 * e10 + 0.12 * (e12 - e10))
-  const T12 = (m: number): number => 0.12 * m - c12
-  const T22 = (m: number): number => 0.22 * m - c22
+  // Each year's own deduction and tops, and the tax's closed form inside its 12% and 22% bands.
+  const bands = Array.from({ length: HORIZON }, (_, i) => {
+    const year = START + i
+    const sd = handStandardDeduction('mfj', year)
+    const e10 = handBandTop(0.1, 'mfj', year)
+    const e12 = handBandTop(0.12, 'mfj', year)
+    const c12 = 0.12 * (sd + e10) - 0.1 * e10
+    const c22 = 0.22 * (sd + e12) - (0.1 * e10 + 0.12 * (e12 - e10))
+    return { year, sd, e10, e12, e22: handBandTop(0.22, 'mfj', year), T12: (m: number): number => 0.12 * m - c12, T22: (m: number): number => 0.22 * m - c22 }
+  })
+  const convBands = bands.slice(0, CONV_YEARS)
+  const last = bands[CONV_YEARS]!
+  const T22 = last.T22
   const U = CASE_VI_UNDER_AMOUNT
   const O = CASE_VI_OVER_AMOUNT
 
@@ -179,25 +188,28 @@ function expected(): Readonly<Record<string, number>> {
   }
   // Years 0–1: MAGI = A, inside the 12% federal band (both amounts).
   for (const a of [U, O]) {
-    if (!(a - sd > e10 && a - sd <= e12)) fail(`conversion ${a} left the 12% band`)
-    if (handMarginalRate(a - sd, 'mfj') !== 0.12) fail(`conversion ${a} is not at a 12% marginal rate`)
-    if (Math.abs(T12(a) - handOrdinaryTax(a, 'mfj')) > 1e-6) fail('the 12%-band closed form disagrees with the hand table')
+    for (const { year, sd, e10, e12, T12 } of convBands) {
+      if (!(a - sd > e10 && a - sd <= e12)) fail(`conversion ${a} left the 12% band in ${year}`)
+      if (handMarginalRate(a - sd, 'mfj', year) !== 0.12) fail(`conversion ${a} is not at a 12% marginal rate in ${year}`)
+      if (Math.abs(T12(a) - handOrdinaryTax(a, 'mfj', year)) > 1e-6) fail('the 12%-band closed form disagrees with the hand table')
+    }
   }
   // Each conversion year's net premium in its own frame: under the cliff, its flat band's k × U; over it, the whole PTC gone.
   const premiumsUnderByYear = frames.slice(0, CONV_YEARS).map(({ k }) => k * U)
   const premiumOver = ENROLLED // over the cliff — the whole PTC is gone
   const sum = (xs: readonly number[]): number => xs.reduce((a, b) => a + b, 0)
   // Taxable left at year 2 (> 0 ⇒ the conversion years were funded from taxable alone).
-  const leftUnder = TAXABLE - CONV_YEARS * (SPENDING + T12(U)) - sum(premiumsUnderByYear)
-  const leftOver = TAXABLE - CONV_YEARS * (SPENDING + T12(O) + premiumOver)
+  const conversionTaxes = (a: number): number => sum(convBands.map(({ T12 }) => T12(a)))
+  const leftUnder = TAXABLE - CONV_YEARS * SPENDING - conversionTaxes(U) - sum(premiumsUnderByYear)
+  const leftOver = TAXABLE - CONV_YEARS * (SPENDING + premiumOver) - conversionTaxes(O)
   if (!(leftUnder > 0 && leftOver > 0)) fail('taxable no longer funds both conversion years')
   // Year 2: the whole remaining pre-tax is drawn, inside the 22% band and over the cliff.
   const g2Under = PRETAX - CONV_YEARS * U
   const g2Over = PRETAX - CONV_YEARS * O
   for (const g of [g2Under, g2Over]) {
-    if (!(g - sd > e12 && g - sd <= e22)) fail(`year-2 MAGI ${g} left the 22% band`)
+    if (!(g - last.sd > last.e12 && g - last.sd <= last.e22)) fail(`year-2 MAGI ${g} left the 22% band`)
     if (!(g > frames[CONV_YEARS]!.cliff)) fail(`year-2 MAGI ${g} is under the cliff`)
-    if (Math.abs(T22(g) - handOrdinaryTax(g, 'mfj')) > 1e-6) fail('the 22%-band closed form disagrees with the hand table')
+    if (Math.abs(T22(g) - handOrdinaryTax(g, 'mfj', last.year)) > 1e-6) fail('the 22%-band closed form disagrees with the hand table')
   }
   // Pre-tax EXHAUSTS in year 2 for both (taxable left + all pre-tax < the year's need) — the
   // premise that makes every converted dollar displace a 22% dollar. Roth (the conversions)
@@ -208,8 +220,8 @@ function expected(): Readonly<Record<string, number>> {
   if (!(rothUnder > 0 && rothOver > 0)) fail('pre-tax no longer exhausts in year 2 for both candidates')
   if (!(rothUnder < CONV_YEARS * U && rothOver < CONV_YEARS * O)) fail('the converted Roth no longer funds year 2 (survival < 1)')
 
-  const taxUnder = CONV_YEARS * T12(U) + T22(g2Under)
-  const taxOver = CONV_YEARS * T12(O) + T22(g2Over)
+  const taxUnder = conversionTaxes(U) + T22(g2Under)
+  const taxOver = conversionTaxes(O) + T22(g2Over)
   const premiumsUnder = sum(premiumsUnderByYear) + ENROLLED
   const premiumsOver = CONV_YEARS * premiumOver + ENROLLED
   const allInUnder = taxUnder + premiumsUnder

@@ -26,7 +26,8 @@
  * the senior bonus are the statute's nominal figures), every Medicare bill year is at or before 2026 (the pinned table's
  * lines, the anchor's standard premium, scales of 1), and the hand figures need no price index. The state fixtures and
  * the stresses start in 2026 (a state's rate schedule begins in 2026), and their later years divide each frozen figure
- * by the price level worked by hand from the Trustees' near-term rate (`priceLevel`).
+ * by the price level worked by hand from the Trustees' near-term rate (`priceLevel`). The federal brackets, the standard
+ * deduction and the §63(f) addition are the printed 2026 figures through 2026 and × 0.9972 for each year after (`chained`).
  *
  * Rates in comments are written "≈0.04": the constants gate reads comments too.
  */
@@ -124,26 +125,33 @@ const worksheet1 = (benefits: number, otherIncome: number, filing: FilingStatus,
   return Math.min(line16, line17) // line 18
 }
 
+/** What the law's chained-indexed figures (the brackets, the standard deduction, the §63(f) addition) keep of their
+ *  printed 2026 value in `year`, after inflation: 0.28 % less each year (CBO, February 2026), counted by hand. */
+const chained = (year: number): number => 0.9972 ** Math.max(0, year - 2026)
+
 /** The federal income tax on an AGI with no capital gain (so the bonus's MAGI is the AGI): the standard deduction, the
  *  §63(f) addition per 65+ filer, and inside its window Schedule 1-A Part V's bonus (each 65+ person's $6,000 less 6% of
- *  MAGI over the start, both frozen nominal, over the price level), then the bracket table band by band. */
+ *  MAGI over the start, both frozen nominal, over the price level), then the bracket table band by band. The
+ *  deduction, the addition and every band's top are the 2026 figures × the year's chained share. */
 const federalByHand = (agi: number, filing: FilingStatus, count65: number, calendarYear: number, level: number): number => {
   const sb = seniorBonus.value
+  const keep = chained(calendarYear)
   const inWindow = calendarYear >= seniorBonus.effectiveFrom! && calendarYear <= seniorBonus.sunsetAfter!
   const start = (filing === 'mfj' ? sb.phaseOutStart.mfj : sb.phaseOutStart.single) / level
   const bonusEach = Math.max(0, sb.perPerson65Plus / level - sb.phaseOutRatePerDollar * Math.max(0, agi - start))
   const deduction =
-    (filing === 'mfj' ? standardDeductionMFJ.value : standardDeductionSingle.value) +
-    (filing === 'mfj' ? age65AdditionMFJ.value : age65AdditionSingle.value) * count65 +
+    (filing === 'mfj' ? standardDeductionMFJ.value : standardDeductionSingle.value) * keep +
+    (filing === 'mfj' ? age65AdditionMFJ.value : age65AdditionSingle.value) * keep * count65 +
     (inWindow ? bonusEach * count65 : 0)
   const taxable = Math.max(0, agi - deduction)
   let tax = 0
   let bandFloor = 0
   for (const band of filing === 'mfj' ? ordinaryBracketsMFJ.value : ordinaryBracketsSingle.value) {
-    const bandTop = band.upTo === null ? taxable : Math.min(taxable, band.upTo)
+    const lineTop = band.upTo === null ? taxable : band.upTo * keep
+    const bandTop = Math.min(taxable, lineTop)
     if (bandTop > bandFloor) tax += (bandTop - bandFloor) * band.rate
-    if (band.upTo === null || taxable <= band.upTo) break
-    bandFloor = band.upTo
+    if (taxable <= lineTop) break
+    bandFloor = lineTop
   }
   return tax
 }
@@ -589,10 +597,11 @@ describe('the run-out year’s living paid comes from the depletion test’s own
     expect(paid.living).toBeCloseTo(104_916, 6)
     // After it, the HSA's $45,000 is forfeited (as today): a later year pays the held medical from income. Year 1 (2027,
     // price level ≈1.0241): Worksheet 1 on the deflated lines leaves 85% of the benefit taxable, $34,000; AGI $94,000;
-    // the bonus 2 × $6,000 ÷ ≈1.0241; tax ≈$5,117.89. Living paid = $100,000 − $5,000 − the tax, never the HSA's money.
+    // the bonus 2 × $6,000 ÷ ≈1.0241; the deduction $35,500 × 0.9972 beside it; taxable ≈$46,881.79; 10% to $24,800 ×
+    // 0.9972 ≈ $24,730.56, then 12%: tax ≈$5,131.20. Living paid = $100,000 − $5,000 − the tax, never the HSA's money.
     const lvl = priceLevel(2027)
     const taxY1 = federalByHand(60_000 + worksheet1(40_000, 60_000, 'mfj', lvl), 'mfj', 2, 2027, lvl)
-    expect(taxY1).toBeCloseTo(5_117.89, 2)
+    expect(taxY1).toBeCloseTo(5_131.2, 2)
     const e1 = retiredAt(sink, 1)
     expect(taxOf(e1)).toBeCloseTo(taxY1, 6)
     const later = runOutYearPaid({ entry: e1, terms: terms(30_000, 125_000), last: 1, runOutDelta: 0 })
@@ -1027,7 +1036,8 @@ describe('a year under 65 on the marketplace after the run-out pays the premium 
     //   percentage ≈0.0866 + ≈0.679 × (≈0.1022 − ≈0.0866) ≈ 9.72%; the share ≈$5,831.48; the credit $12,000 − that ≈
     //   $6,168.52; the premium after it ≈$8,831.48. (On 2026's table and guidelines the same income would read ≈2.837 of
     //   the line and ≈9.46%, a different premium: the coverage year decides.)
-    //   Tax: joint, nobody 65: $60,000 − $32,200 = $27,800: $2,480 + 12% of $3,000 = $2,840.
+    //   Tax: joint, nobody 65, k = 0.9972 in 2027: $2,480k + 12% of ($60,000 − $32,200k − $24,800k) = $7,200 − $4,360k =
+    //   $2,852.21; in 2028, k = 0.9972²: ≈$2,864.38.
     const h66: Household = { startCalendarYear: 2026, filing: 'mfj', owner: { birthYear: 1966 }, spouse: { birthYear: 1966 } }
     const inputs: TaxYearInputs = { healthcareEnabled: true, enrolledPremium: flat(3, 15_000), slcsp: flat(3, 12_000), ongoingTaxableGrossUp: flat(3, 60_000) }
     const { result, sink } = tinyPoolRun(h66, 3, inputs)
@@ -1046,7 +1056,7 @@ describe('a year under 65 on the marketplace after the run-out pays the premium 
       expect(e.premiums.acaNet, `year ${t}`).toBeCloseTo(t === 1 ? net : 3_000 + (net - 3_000) * 1.0094, 6)
       expect(e.tax.federal, `year ${t}`).toBeCloseTo(federalByHand(60_000, 'mfj', 0, 2026 + t, priceLevel(2026 + t)), 6)
     }
-    expect(federalByHand(60_000, 'mfj', 0, 2027, priceLevel(2027))).toBeCloseTo(2_840, 9)
+    expect(federalByHand(60_000, 'mfj', 0, 2027, priceLevel(2027))).toBeCloseTo(7_200 - 4_360 * 0.9972, 9)
   })
 
   it('the stresses reach a marketplace tail year exactly as they reach the loop’s own: its premium and tax, bit for bit (R5)', () => {
@@ -1274,7 +1284,7 @@ describe('a clamped working year after the run-out is walked: its floor writes M
   it('with a priced state and with none, the walk prices nothing and the first retired year is taxed on its own income', () => {
     // A 2026 couple born 1964, healthcare off, working years 0 to 2 (year 1 with $5,000 of investment income, the others
     // none), $30,000 of rent riding the clamp (investment income, so B's investment part) and then the year's return.
-    // Year 3 (2029): AGI $30,000 under the $32,200 deduction: no federal tax. Pennsylvania taxes the rent at its flat
+    // Year 3 (2029): AGI $30,000 under the $32,200 × 0.9972³ ≈ $31,930 deduction: no federal tax. Pennsylvania taxes the rent at its flat
     // rate (≈0.03) with no deduction: $30,000 × the rate ≈ $921. With no state, or one the engine does not price, $0.
     const paOwner = { birthYear: 1964 }
     const paSpouse = { birthYear: 1964 }

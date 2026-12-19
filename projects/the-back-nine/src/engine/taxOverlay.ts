@@ -799,7 +799,7 @@ const AGE_65_THRESHOLD = 65
 //         lifts provisional income, so it adds 0.038·1.85·g instead; under the bound those corners top out near 0.56·g.
 //   - THE SENIOR BONUS never stacks with the MAGI side: its phase-out band ends exactly at the joint line ($150,000 +
 //     $100,000, both deflated by the same index) and at $175,000 single, $25,000 under the single line.
-//   - A LATE YEAR only lowers k: the bound falls by 1 ÷ index while the brackets and gain breakpoints stay flat in real
+//   - A LATE YEAR only lowers k: the bound falls by 1 ÷ index while the brackets and gain breakpoints fall only 0.28% a year in real
 //     dollars.
 //   - THE WORKING-YEAR FLOOR: each reading's investment base is year-constant (KTD5) and the portfolio's own investment
 //     income is the draw's gain, so a reading is the same monotone map with the corners above; I on the ordinary
@@ -4128,7 +4128,7 @@ export function runTaxAwareDecumulation(
         if (lines.cliff !== null) e = Math.max(e, marketplaceIncome(comp, outsideIncome) - lines.cliff)
         return e
       }
-      const committedEdge = nextBracketEdgeAbove(taxableIncomeAtFill(committed, 0), filing)
+      const committedEdge = nextBracketEdgeAbove(taxableIncomeAtFill(committed, 0), filing, yearRegime.calendarYear)
       const committedLines: RailLines = {
         edge: committedEdge,
         aim: railSchedule === null ? null : medicareStepAimAbove(irmaaMagiAtFill(committed, 0), filing, railSchedule),
@@ -4146,7 +4146,7 @@ export function runTaxAwareDecumulation(
         aim = medicareStepAimAbove(rmdIrmaa, filing, railSchedule)
         if (aim !== null && rmdIrmaa > aim) return atRmd // between the step's aim and its line at any fill (b9-15's band)
       }
-      const lines: RailLines = { edge: nextBracketEdgeAbove(bracketIncomeOf(rmdSolved.components), filing), aim, cliff }
+      const lines: RailLines = { edge: nextBracketEdgeAbove(bracketIncomeOf(rmdSolved.components), filing, yearRegime.calendarYear), aim, cliff }
       // The fill to those lines with no gain: an upper bound on the fill wanted.
       let hi = lines.edge === null ? Number.POSITIVE_INFINITY : bracketEdgeFillTo(committed, lines.edge)
       if (cliff !== null) hi = Math.min(hi, acaCliffFillLanded(committed, cliff, marketplaceAtFill))

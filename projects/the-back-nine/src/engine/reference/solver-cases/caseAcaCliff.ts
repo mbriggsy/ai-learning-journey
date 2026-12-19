@@ -26,26 +26,27 @@
  *
  * THE CLOSED FORMS (worked 2026-07-18; re-derived per frame 2026-12-04; expected() re-derives each coefficient from
  * the canonical tables and FAILS LOUD if a vintage moves any band premise):
- *  - In the 12% federal band, T(m) = 0.12·m − c with c = 0.12·(SD + e10) − 0.10·e10 = 4,360.
+ *  - In the 12% federal band, T(m) = 0.12·m − c with c = 0.12·(SD + e10) − 0.10·e10 = 4,360 in 2026. The deduction and
+ *    the 10% top lose 0.28% a year after inflation, so c is 4,347.79, 4,335.62, 4,323.48, 4,311.37 in 2027–2030.
  *  - In the [3.0, 4.0) FPL band the applicable %% is FLAT k ⇒ net premium P = k·m.
  *  - UNDER-cliff equilibrium (funding 60,000 + P + T, MAGI m = gross + A):
  *      m(A) = (60,000 − c + A) / D,  D = 1 − k − 0.12: 0.7804 in 2026, 0.7778 in 2027, 0.77684 in 2028
  *      2026: m(0) = 55,640/0.7804 = 71,296.77…  ·  m(9,000) = 64,640/0.7804 = 82,829.32… (1,770 under 84,600)
- *      2027: m(0) = 55,640/0.7778 = 71,535.10  ·  m(9,000) = 64,640/0.7778 = 83,106.20 (1,417 under 84,523.00)
- *      2028: m(0) = 71,623.56  ·  m(9,000) = 83,208.97 (1,314 under, the binding year; the just-under candidate)
- *      2029, 2030 (no conversion): m(0) = 71,713.08, 71,803.67. A 10,000 amount would land only 27 under 2028's limit, so
+ *      2027: m(0) = 55,652.21/0.7778 = 71,550.79  ·  m(9,000) = 64,652.21/0.7778 = 83,121.89 (1,401 under 84,523.00)
+ *      2028: m(0) = 71,654.95  ·  m(9,000) = 83,240.36 (1,283 under, the binding year; the just-under candidate)
+ *      2029, 2030 (no conversion): m(0) = 71,760.15, 71,866.42. A 10,000 amount would land 5 over 2028's limit, so
  *      the amount stays at 9,000 (insight 023's premise guard below).
- *  - OVER-cliff (A = 14,000): the would-be under-cliff m = 69,640/D = 89,236 (2026) / 89,535 (2027) / 89,645 (2028), each over its
+ *  - OVER-cliff (A = 14,000): the would-be under-cliff m = (74,000 − c)/D = 89,236 (2026) / 89,550 (2027) / 89,677 (2028), each over its
  *    year's limit ⇒ the explicit over branch: P = the full 24,000, m = (60,000 − c + A + 24,000)/(1 − 0.12) =
- *    93,640/0.88 = 106,409.09… in every conversion year.
+ *    93,640/0.88 = 106,409.09… in 2026, then 106,422.96 and 106,436.80.
  *  - Pre-tax leaves the bucket at exactly m per year in EVERY regime (draw gross = m − A,
  *    plus the A relocation) ⇒ pretax_end = 500,000 − Σm; roth_end = 5,000 + 3A.
  *  - After-tax bequest (hb 0.30) = 20,000 + 0.7·pretax_end + roth_end:
- *      conv-0: 124,419.47  ·  A=9,000×3yr: 127,137.14  ·  A=14,000×3yr: 93,079.19
+ *      conv-0: 124,309.64  ·  A=9,000×3yr: 127,027.30  ·  A=14,000×3yr: 92,973.20
  *      TRUE ranking: 9,000 > 0 > 14,000 (filling past the cliff LOSES).
- *  - Lifetime net premium: 36,815.52 · 40,341.89 · 87,014.74 (the over candidate pays the
+ *  - Lifetime net premium: 36,831.86 · 40,358.23 · 87,026.24 (the over candidate pays the
  *    full 24,000 × 3 conversion years) — the crossing-year witness, hand-exact.
- *  - BLIND counterfactual (AT + premiums added back): 161,234.99 · 167,479.02 · 180,093.92
+ *  - BLIND counterfactual (AT + premiums added back): 161,141.50 · 167,385.53 · 179,999.44
  *      ⇒ the blind argmax is the OVER-cliff candidate — the sign inversion, exact.
  */
 import type { PersonInputs, SimulationParams } from '@shared/model'
@@ -147,18 +148,22 @@ function expected(): Readonly<Record<string, number>> {
     return { fplDollar, cliff: (table.cliffFplFraction ?? Number.NaN) * fplDollar, k: (flatBand.applicablePctLow / 100) * grown, flatBand }
   }
   const frames = Array.from({ length: HORIZON }, (_, i) => frameFor(START + i))
-  const sd = handStandardDeduction('mfj')
-  const e10 = handBandTop(0.1, 'mfj')
-  const c = 0.12 * (sd + e10) - 0.1 * e10
-  const mO = (SPENDING - c + CASE_III_OVER_AMOUNT + ENROLLED) / (1 - 0.12)
+  // T(m) = 0.12·m − c in the 12% band, c on the year's own deduction and 10% top.
+  const bandOf = (i: number): { readonly sd: number; readonly e10: number; readonly e12: number; readonly c: number } => {
+    const sd = handStandardDeduction('mfj', START + i)
+    const e10 = handBandTop(0.1, 'mfj', START + i)
+    return { sd, e10, e12: handBandTop(0.12, 'mfj', START + i), c: 0.12 * (sd + e10) - 0.1 * e10 }
+  }
+  const mOverOf = (i: number): number => (SPENDING - bandOf(i).c + CASE_III_OVER_AMOUNT + ENROLLED) / (1 - 0.12)
   // Each year's equilibrium MAGI and net premium under a candidate converting `a` in each of the first CONV_YEARS.
   const yearOf = (i: number, a: number): { readonly m: number; readonly p: number } => {
     const { cliff, k, fplDollar, flatBand } = frames[i]!
+    const { c } = bandOf(i)
     const D = 1 - k - 0.12
     const mUnderIf = (SPENDING - c + a) / D
     if (a === CASE_III_OVER_AMOUNT) {
       if (!(mUnderIf > cliff)) throw new Error('[case-iii] the over amount no longer crosses — re-derive the amounts (insight 023)')
-      return { m: mO, p: ENROLLED }
+      return { m: mOverOf(i), p: ENROLLED }
     }
     if (!(mUnderIf <= cliff)) throw new Error('[case-iii] the cliff straddle premise moved — re-derive the amounts (insight 023)')
     const frac = mUnderIf / fplDollar
@@ -172,11 +177,13 @@ function expected(): Readonly<Record<string, number>> {
   const under = run(CASE_III_UNDER_AMOUNT)
   const over = run(CASE_III_OVER_AMOUNT)
   // Band-premise guard: every equilibrium MAGI must sit in the 12% federal band.
-  for (const { m } of [...conv0, ...under, ...over]) {
-    const taxable = m - sd
-    if (!(taxable > e10 && taxable <= handBandTop(0.12, 'mfj'))) {
-      throw new Error('[case-iii] an equilibrium left the 12% band — re-derive (insight 023)')
-    }
+  for (const years of [conv0, under, over]) {
+    years.forEach(({ m }, i) => {
+      const { sd, e10, e12 } = bandOf(i)
+      if (!(m - sd > e10 && m - sd <= e12)) {
+        throw new Error('[case-iii] an equilibrium left the 12% band — re-derive (insight 023)')
+      }
+    })
   }
   const sumOf = (ys: readonly { readonly m: number; readonly p: number }[], key: 'm' | 'p'): number => ys.reduce((s, y) => s + y[key], 0)
   const pretaxEnd = (sumM: number): number => 500_000 - sumM
@@ -194,7 +201,7 @@ function expected(): Readonly<Record<string, number>> {
     // Each candidate's equilibrium MAGI by year (2029–2030 convert nothing, so there both read `mBase`).
     ...Object.fromEntries(conv0.map((y, i) => [`mBase${START + i}`, y.m])),
     ...Object.fromEntries(under.slice(0, CONV_YEARS).map((y, i) => [`mUnder${START + i}`, y.m])),
-    mOver: mO,
+    ...Object.fromEntries(over.slice(0, CONV_YEARS).map((y, i) => [`mOver${START + i}`, y.m])),
     afterTaxConv0: afterTax(sum0, 0),
     afterTaxUnder: afterTax(sumU, CONV_YEARS * CASE_III_UNDER_AMOUNT),
     afterTaxOver: afterTax(sumO, CONV_YEARS * CASE_III_OVER_AMOUNT),

@@ -55,10 +55,9 @@ import {
   irmaaTierStepLine,
   medicareTierAim,
   taxableIncomeAtFill,
-  nextBracketEdgeAbove,
   type CommittedYearIncome,
 } from '@engine/magiLandscape'
-import { deductionStack } from '@engine/taxCore'
+import { bracketsFor, deductionStack } from '@engine/taxCore'
 import { irmaaScheduleAsCompared, irmaaTierApplies } from '@engine/healthOverlay'
 import type { IrmaaSchedule } from '@engine/constants'
 
@@ -204,6 +203,7 @@ export type AnchoredRail =
     }
   | {
       readonly kind: 'bracket-edge'
+      /** The bracket's top in {@link calendarYear}'s real dollars (it falls a little each year). */
       readonly edge: number
       /** The calendar year whose frame (its deduction stack, its committed income) binds the amount —
        *  as `aca-cliff`'s. */
@@ -642,31 +642,33 @@ export function anchoredConversionAmounts(
   // phase-out only steepens it); each year's d0 (the stack at MAGI 0, THAT year — the OBBBA senior bonus
   // rides 2025–2028 only) is that year's deduction MAXIMUM, so `edge + d0 + 1` provably crosses — the
   // exact crossing-bound idiom the shipped bracket-edge rail derivation uses
-  // (magiLandscape.bracketEdgeFillHeadroom). The edges walked are every finite edge above the LOWEST
-  // window year's committed taxable income — an edge one year's income already passes still anchors on
-  // the years it does not (no silent vanish). The brackets themselves are real-constant; the frame moves.
+  // (magiLandscape.bracketEdgeFillHeadroom). The edges walked are every finite edge some
+  // window year's committed taxable income sits at or under — an edge one year's income already passes still
+  // anchors on the years it does not (no silent vanish). An edge is walked by its BAND, and each year reads that
+  // band's top in its own dollars (the law raises the tops a little slower than prices, `taxCore.bracketsFor`).
   {
     const metricAt = (k: number, a: number): number => taxableIncomeAtFill(withAmount(taxYears[k]!, a), 0)
-    let probe = Math.min(...taxYears.map((_, k) => metricAt(k, 0)))
-    for (;;) {
-      const edge = nextBracketEdgeAbove(probe, c.filing)
-      if (edge === null) break
+    const tables = taxYears.map((f) => bracketsFor(f.filing, f.calendarYear))
+    for (let band = 0; band < tables[0]!.length; band++) {
+      const edges = tables.map((table) => table[band]!.upTo).filter((top) => top !== null)
+      if (edges.length < tables.length) break // the open top band: no edge
+      if (edges.every((edge, k) => metricAt(k, 0) > edge)) continue
       out.push(
         ...railAcrossWindow(
           taxYears,
-          (k, a) => metricAt(k, a) > edge,
-          (k, a) => metricAt(k, a) > edge, // a bracket edge's aim is the edge (KTD7)
+          (k, a) => metricAt(k, a) > edges[k]!,
+          (k, a) => metricAt(k, a) > edges[k]!, // a bracket edge's aim is the edge (KTD7)
           (k) => {
             const f = taxYears[k]!
+            const edge = edges[k]!
             const d0 = deductionStack(f.filing, f.count65, 0, f.calendarYear, f.priceShift)
             const metric = (a: number): number => metricAt(k, a)
             return largestWholeDollarWithin(metric, edge, largestAmountWithin(metric, edge, edge + d0 + 1))
           },
-          (k, firstCrossingYear) => ({ kind: 'bracket-edge', edge, calendarYear: taxYears[k]!.calendarYear, firstCrossingYear }),
-          `bracket-edge ${edge}`,
+          (k, firstCrossingYear) => ({ kind: 'bracket-edge', edge: edges[k]!, calendarYear: taxYears[k]!.calendarYear, firstCrossingYear }),
+          `bracket-edge ${edges[0]}`,
         ),
       )
-      probe = edge + 1
     }
   }
 

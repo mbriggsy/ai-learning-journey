@@ -310,12 +310,12 @@ describe('build 2’s left-over lines through Result (U14, R12)', () => {
       bodies: [
         NOW('105,000', [slots.workingCostStaleLeftOverNoneNow('16,985', '84,000')]),
         [
-          // The run's shortfall in the one amount rule (the walk-9 form council's call (1)): $4,015 in 2026 through 2030, then
-          // $3,652 in 2031 through 2032, each figure beside its own years.
+          // The run's shortfall in the one amount rule (the walk-9 form council's call (1)): seven different figures, $4,015 in
+          // 2026 up to $4,212 in 2030, then $3,903 and $3,953 once Sam is 65, so the least and the most.
           slots.workingCostStaleLeftOverIfFirstShortRun(
             2026,
             2032,
-            { kind: 'two', groups: [{ figure: '4,015', firstYear: 2026, lastYear: 2030 }, { figure: '3,652', firstYear: 2031, lastYear: 2032 }] },
+            { kind: 'band', least: '3,903', most: '4,212' },
             '105,000',
             '84,000',
             '16,985',
@@ -509,7 +509,7 @@ describe('U11 walk 6’s R1 — the typed-below line through Result', () => {
     expect(updateDoor()).toBeNull()
   })
 
-  // TM (`datesavedtypedmoved`: $26,985 at $84,000 against the stored $16,985, $105,000 of spending): three runs.
+  // TM (`datesavedtypedmoved`: $26,985 at $84,000 against the stored $16,985, $105,000 of spending): four runs.
   /** The counts sentence alone (the walk-9 form council's call (2) split the lean out of it). */
   const COUNTS = 'This answer counts a working year at your own figure of $84,000 a year. That’s below your spending of $105,000 a year.'
   // The moved clause in W8-R5 (b)'s words: "all the money left over in a working year", never the referent-less "all of it".
@@ -523,23 +523,31 @@ describe('U11 walk 6’s R1 — the typed-below line through Result', () => {
     'At your spending, your first working year would have $5,985 left over. So the answer at that spending would add at most $5,985 in any working year.'
   /** A credit run in a multi-run list (call (1b)): its two beats one paragraph, the quote's dollars and "to your savings"
    *  not restated (the lean and the lead said them), then the close; the line's first rider alone carries the gloss. */
-  const credit = (gloss: string): readonly string[] => [
-    'The answer at your spending would add at most $5,985 a year. This answer adds at most $16,985 a year.',
-    `At your spending, that’s $11,000 a year less in your savings. Income tax and Medicare’s income surcharge can still differ between the two answers.${gloss}`,
+  const credit = (atQuote: string, less: string, gloss: string): readonly string[] => [
+    `The answer at your spending would add at most ${atQuote} a year. This answer adds at most $16,985 a year.`,
+    `At your spending, that’s ${less} a year less in your savings. Income tax and Medicare’s income surcharge can still differ between the two answers.${gloss}`,
   ]
   // Every run labelled "…, while you’re still working" (call (3)); the short run's figures each beside their own years
   // (call (1)'s amount rule), and the typed figure's dollars said once, in the counts sentence.
   const TM_RUNS: readonly (readonly [string, readonly string[]])[] = [
-    ['2026 through 2028, while you’re still working', credit(' That surcharge is an extra Medicare premium you pay when your income two years before was high.')],
+    ['2026 through 2028, while you’re still working', credit('between $5,886 and $5,985', 'between $11,000 and $11,099', ' That surcharge is an extra Medicare premium you pay when your income two years before was high.')],
     [
-      '2029 through 2032, while you’re still working',
+      '2029 through 2030, while you’re still working',
       [
-        'At your spending, each working year you’re both alive comes up short. Each year’s shortfall is $4,015 in 2029 through 2030 and $3,652 in 2031 through 2032. Each shortfall would be taken from your savings, and the answer at that spending would add nothing.',
-        'Your figure leaves those shortfalls out of this answer. This answer adds at most $16,985 a year.',
-        'At your spending, that’s at most $21,000 less in your savings in 2029 through 2030 and $20,637 less in 2031 through 2032. Income tax and Medicare’s income surcharge can still differ between the two answers.',
+        'At your spending, each working year you’re both alive comes up short. Each year’s shortfall is $4,163 in 2029 and $4,212 in 2030. Each shortfall would be taken from your savings, and the answer at that spending would add nothing.',
+        'Your figure leaves those shortfalls out of this answer. This answer adds at most $16,837 in 2029 and $16,788 in 2030, all that’s left over at your figure in those years.',
+        'At your spending, that’s at most $21,000 a year less in your savings. Income tax and Medicare’s income surcharge can still differ between the two answers.',
       ],
     ],
-    ['2033 through 2035, while you’re still working', credit('')],
+    [
+      '2031 through 2032, while you’re still working',
+      [
+        'At your spending, each working year you’re both alive comes up short. Each year’s shortfall is $3,903 in 2031 and $3,953 in 2032. Each shortfall would be taken from your savings, and the answer at that spending would add nothing.',
+        'Your figure leaves those shortfalls out of this answer. This answer adds at most $16,985 a year.',
+        'At your spending, that’s at most $20,888 less in your savings in 2031 and $20,938 less in 2032. Income tax and Medicare’s income surcharge can still differ between the two answers.',
+      ],
+    ],
+    ['2033 through 2035, while you’re still working', credit('$5,985', '$11,000', '')],
   ]
   /** The Result's scoped lead, last in the opening above two or more runs under the survivor gate. */
   const LEAD = 'What each answer adds to your savings in each working year you’re both alive:'
@@ -560,7 +568,7 @@ describe('U11 walk 6’s R1 — the typed-below line through Result', () => {
     (button ? `<button type="button" class="${DOOR_ATTR} note-parts__cta">Update your figure for a working year</button>` : '') +
     '</div>'
 
-  it('TM (three runs, the left over ALSO moved): the typed-below line holds the one slot as a BLOCK — the counts sentence, the moved clause, the lean, the cap sentence and the scoped lead, then the ordered list of three runs, then the survivor part’s paragraph — its update button drawn last; no moved line of its own; where a rules line hosts the clause at unlock, the block opens on the counts sentence, the lean, the cap sentence and the lead alone and the clause rides the rules note', async () => {
+  it('TM (four runs, the left over ALSO moved): the typed-below line holds the one slot as a BLOCK — the counts sentence, the moved clause, the lean, the cap sentence and the scoped lead, then the ordered list of four runs, then the survivor part’s paragraph — its update button drawn last; no moved line of its own; where a rules line hosts the clause at unlock, the block opens on the counts sentence, the lean, the cap sentence and the lead alone and the clause rides the rules note', async () => {
     expect(DEV_SEEDS.datesavedtypedmoved.workingYearCost).toMatchObject({ kind: 'entered', amountReal: 84_000 })
     plantDateHero()
     appModel.update(() => DEV_SEEDS.datesavedtypedmoved)
@@ -608,15 +616,20 @@ describe('U11 walk 6’s R1 — the typed-below line through Result', () => {
     expect(runs.contains(survivor), 'the survivor part is never one more item of the runs’ list').toBe(false)
     expect([...runs.querySelectorAll(':scope > li')].map((li) => [...li.querySelectorAll('p')].map((p) => p.textContent))).toEqual([
       [
-        '2026 through 2028, while you’re still working',
-        'Both answers add at most $5,985 a year.',
+        '2026, while you’re still working',
+        'Both answers add at most $5,985.',
         'At your budget, that’s the same in your savings. Income tax and Medicare’s income surcharge can still differ between the two answers. That surcharge is an extra Medicare premium you pay when your income two years before was high.',
       ],
       [
+        '2027 through 2028, while you’re still working',
+        'The answer at your budget would add at most $5,935 in 2027 and $5,886 in 2028. This answer adds at most $5,985 a year.',
+        'At your budget, that’s $50 less in your savings in 2027 and $99 less in 2028. Income tax and Medicare’s income surcharge can still differ between the two answers.',
+      ],
+      [
         '2029 through 2032, while you’re still working',
-        'At your budget, each working year you’re both alive comes up short. Each year’s shortfall is $4,015 in 2029 through 2030 and $3,652 in 2031 through 2032. Each shortfall would be taken from your savings, and the answer at that budget would add nothing.',
+        'At your budget, each working year you’re both alive comes up between $3,903 and $4,212 short. Each shortfall would be taken from your savings, and the answer at that budget would add nothing.',
         'Your figure leaves those shortfalls out of this answer. This answer adds at most $5,985 a year.',
-        'At your budget, that’s at most $10,000 less in your savings in 2029 through 2030 and $9,637 less in 2031 through 2032. Income tax and Medicare’s income surcharge can still differ between the two answers.',
+        'At your budget, that’s at most between $9,888 and $10,197 a year less in your savings. Income tax and Medicare’s income surcharge can still differ between the two answers.',
       ],
       [
         '2033 through 2035, while you’re still working',

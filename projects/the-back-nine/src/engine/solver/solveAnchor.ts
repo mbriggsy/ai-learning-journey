@@ -319,7 +319,8 @@ export function deriveConversionAnchor(base: SimulationParams, window: Conversio
  * committed frame), whatever the window's length. Those points still grow the roster: the IRMAA window
  * +20 candidates on `retired` (49 → 69) and +40 on the mid-window `health` seeds (33 → 73), measured
  * 2026-09-28; the ACA-cliff and bracket-edge windows (SOLVER_CODE_VERSION 9) `retired` 69 → 93, the
- * `health` seeds 73 → 97, measured 2026-10-03 — solve time is ~linear in it.
+ * `health` seeds 73 → 97, measured 2026-10-03 — solve time is ~linear in it. Since the bracket tops fall a little every
+ * year (2026-12-19), steady income gains a window point per edge too: `budget` 73 → 85, `healthss` 81 → 101, the largest 101.
  */
 export function conversionWindowFor(base: SimulationParams): ConversionWindow {
   const startYear = base.overlay?.startCalendarYear ?? base.people[0]?.birthYear ?? 0

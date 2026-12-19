@@ -191,7 +191,7 @@ export function federalConversionMarginal(at: {
 }): number {
   const deduction = (agi: number): number => deductionStack(at.filing, at.count65, agi, at.calendarYear, 0)
   const taxable = Math.max(0, at.agi - deduction(at.agi))
-  const bracket = marginalOrdinaryRate(taxable, at.filing)
+  const bracket = marginalOrdinaryRate(taxable, at.filing, at.calendarYear)
   if (taxable <= 0) return bracket
   const taxedBenefit = (other: number): number =>
     taxableSocialSecurity(at.taxFreeInterest > 0 ? other + at.taxFreeInterest : other, at.ssBenefit, at.filing, at.calendarYear, 0)

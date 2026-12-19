@@ -11,7 +11,8 @@
  *
  * THE ORACLE IS THE FORM (DND 012, insight 137). Every expected figure is worked here, line by line, from Form 1040's
  * Qualified Dividends and Capital Gain Tax Worksheet, Pub 915 Worksheet 1 and Form 8960, on the 2026 table read from the
- * constants (never re-typed), and the nominal hand fixture keeps the household's own records in nominal dollars (the
+ * constants (never re-typed; a later year's lines are the 2026 ones × 0.9972 a year, `chained`), and
+ * the nominal hand fixture keeps the household's own records in nominal dollars (the
  * dollars paid stay fixed; a year's value is its real value times that year's price level) and converts to real once.
  * No expected figure is read from the engine's own functions.
  *
@@ -126,18 +127,23 @@ function run(r: Run) {
 }
 
 // ---------------------------------------------------------------------------------------------
-// The forms, typed line by line (2026, the constants' table).
+// The forms, typed line by line (the constants' 2026 table, carried to the year asked).
 // ---------------------------------------------------------------------------------------------
 
-/** The 2026 Tax Table / Tax Computation Worksheet: each band's rate on the income inside it. */
-const bracketTax = (taxable: number, brackets: readonly OrdinaryBracket[]): number => {
+/** What the law's chained-indexed figures (the brackets, the standard deduction, the 0 %/15 % gain lines) keep of their
+ *  printed 2026 value in `year`, after inflation: 0.28 % less each year (CBO, February 2026), counted by hand. */
+const chained = (year: number): number => 0.9972 ** Math.max(0, year - 2026)
+
+/** The 2026 Tax Table / Tax Computation Worksheet, each band's top × `keep`: each band's rate on the income inside it. */
+const bracketTax = (taxable: number, brackets: readonly OrdinaryBracket[], keep: number): number => {
   let tax = 0
   let floor = 0
   for (const b of brackets) {
-    const top = b.upTo === null ? taxable : Math.min(taxable, b.upTo)
+    const bandTop = b.upTo === null ? taxable : b.upTo * keep
+    const top = Math.min(taxable, bandTop)
     if (top > floor) tax += (top - floor) * b.rate
-    if (b.upTo === null || taxable <= b.upTo) break
-    floor = b.upTo
+    if (taxable <= bandTop) break
+    floor = bandTop
   }
   return tax
 }
@@ -145,24 +151,25 @@ const bracketTax = (taxable: number, brackets: readonly OrdinaryBracket[]): numb
 /** Form 1040's Qualified Dividends and Capital Gain Tax Worksheet, lines 1–25, with no Social Security and no one 65 or
  *  over: `ordinary` is every ordinary-income item (Form 1040 lines 1 to 8 less the long-term items), `longTerm` is line 4
  *  (qualified dividends on line 2, plus line 3's capital gain: a sale's gain and capital-gain distributions). */
-function worksheetTax(filing: 'mfj' | 'single', ordinary: number, longTerm: number): number {
+function worksheetTax(filing: 'mfj' | 'single', ordinary: number, longTerm: number, year: number): number {
+  const keep = chained(year)
   const bp = capitalGainsBreakpoints.value[filing]
   const brackets = filing === 'mfj' ? ordinaryBracketsMFJ.value : ordinaryBracketsSingle.value
   const deduction = filing === 'mfj' ? standardDeductionMFJ.value : standardDeductionSingle.value
-  const line1 = Math.max(0, ordinary + longTerm - deduction)
+  const line1 = Math.max(0, ordinary + longTerm - deduction * keep)
   const line4 = longTerm
   const line5 = Math.max(0, line1 - line4)
-  const line7 = Math.min(line1, bp.zeroRateUpTo)
+  const line7 = Math.min(line1, bp.zeroRateUpTo * keep)
   const line8 = Math.min(line5, line7)
   const line9 = line7 - line8
   const line10 = Math.min(line1, line4)
   const line12 = line10 - line9
-  const line14 = Math.min(line1, bp.fifteenRateUpTo)
+  const line14 = Math.min(line1, bp.fifteenRateUpTo * keep)
   const line16 = Math.max(0, line14 - (line5 + line9))
   const line17 = Math.min(line12, line16)
   const line20 = line10 - (line9 + line17)
-  const line23 = line17 * 0.15 + line20 * 0.2 + bracketTax(line5, brackets)
-  const line24 = bracketTax(line1, brackets)
+  const line23 = line17 * 0.15 + line20 * 0.2 + bracketTax(line5, brackets, keep)
+  const line24 = bracketTax(line1, brackets, keep)
   return Math.min(line23, line24)
 }
 
@@ -283,7 +290,7 @@ describe('the nominal hand fixture: a typed account, a draw in each year, three 
       ordinary,
       longTerm,
       investment,
-      tax: worksheetTax('mfj', ordinary, longTerm) + form8960('mfj', investment, ordinary + longTerm, year),
+      tax: worksheetTax('mfj', ordinary, longTerm, year) + form8960('mfj', investment, ordinary + longTerm, year),
     })
     basisNominal -= basisSold
     valueReal -= drawnReal // zero real returns: the account keeps pace with prices and loses only the draw
@@ -458,10 +465,10 @@ describe('AE11: a joint 2026 return with MAGI $240,000 and $5,000 of investment 
   it('Form 8960 by hand: before, MAGI is under the line (line 16 = 0); after, MAGI $250,800 and investment income $15,800, so line 16 = $800 and line 17 = $30.40', () => {
     expect(form8960('mfj', 5_000, 240_000, 2026)).toBe(0)
     expect(form8960('mfj', 15_800, 250_800, 2026)).toBeCloseTo(30.4, 9)
-    expect(at()).toBeCloseTo(worksheetTax('mfj', 240_000, 0), 6)
+    expect(at()).toBeCloseTo(worksheetTax('mfj', 240_000, 0, 2026), 6)
     // The worksheet with the yield: ordinary 243,600 (its $3,600 of interest), line 4 = $7,200 of qualified dividends and
     // distributions, so the whole return reads the worksheet plus the surtax's $30.40.
-    expect(at(typed(AE4))).toBeCloseTo(worksheetTax('mfj', 243_600, 7_200) + 30.4, 6)
+    expect(at(typed(AE4))).toBeCloseTo(worksheetTax('mfj', 243_600, 7_200, 2026) + 30.4, 6)
   })
 })
 
@@ -517,7 +524,7 @@ describe('AE12: in a clamped working year the yield is the portfolio’s own inc
       ledgerOut: rows,
     }, [...ROTH_FIRST])
     const increment =
-      worksheetTax('single', 253_600, 7_200) - worksheetTax('single', 250_000, 0) + form8960('single', 10_800, 260_800, 2026) - form8960('single', 0, 250_000, 2026)
+      worksheetTax('single', 253_600, 7_200, 2026) - worksheetTax('single', 250_000, 0, 2026) + form8960('single', 10_800, 260_800, 2026) - form8960('single', 0, 250_000, 2026)
     expect(form8960('single', 10_800, 260_800, 2026)).toBeCloseTo(410.4, 9)
     expect(rows[0]!.taxPaid).toBeCloseTo(increment, 6)
   })
@@ -553,7 +560,7 @@ describe('AE12: in a clamped working year the yield is the portfolio’s own inc
     // Federal, the same in every state (Roth pays the tax, so no draw is income): the worksheet's increment on the
     // yield alone. Ordinary $84,000 → $86,250 sits in the 22% band, and the $4,500 of long-term income stacks above the
     // 0% line, so 2,250 × 22% + 4,500 × 15% = $495 + $675 = $1,170.
-    const federal = worksheetTax('single', 84_000 + 2_250, 4_500) - worksheetTax('single', 84_000, 0)
+    const federal = worksheetTax('single', 84_000 + 2_250, 4_500, 2026) - worksheetTax('single', 84_000, 0, 2026)
     expect(federal).toBeCloseTo(1_170, 9)
     const paid = (state?: Household['retirementState'], profile?: TaxableYieldProfile) => clampedRothYear({ pay: 84_000, birthYear: 1976, state, profile }).row.taxPaid
     // Without the yield the portfolio adds nothing: $0 of tax in every state (the pay's own tax rides the floor).
@@ -598,7 +605,7 @@ describe('AE12: in a clamped working year the yield is the portfolio’s own inc
     // of provisional income is under the line). With it, ordinary 20,000 + 2,250 + 9,493.75 = 31,743.75 and $4,500
     // of long-term income, all inside the 0% band (taxable income $20,143.75 < $49,450). Without, ordinary
     // 20,000 + 3,500 = 23,500. So $1,629.25 − $740 = $889.25.
-    const increment = worksheetTax('single', 20_000 + 2_250 + 9_493.75, 4_500) - worksheetTax('single', 20_000 + 3_500, 0)
+    const increment = worksheetTax('single', 20_000 + 2_250 + 9_493.75, 4_500, 2026) - worksheetTax('single', 20_000 + 3_500, 0, 2026)
     expect(increment).toBeCloseTo(889.25, 9)
     expect(withYield.row.taxPaid).toBeCloseTo(increment, 6)
     expect(without.row.taxPaid).toBe(0)
@@ -721,7 +728,7 @@ describe('AE14: a bond-heavy pool whose basis has passed its value — the draw 
     const basisEnd = (612_600 * (1 - drawn / 480_000)) / level(2027)
     expect(out.finalTaxableBasis).toBeCloseTo(basisEnd, 6)
     expect(out.finalTaxableBasis).toBeGreaterThan(rows[0]!.end.taxable)
-    expect(rows[0]!.taxPaid).toBeCloseTo(worksheetTax('single', 63_600, 7_200), 6)
+    expect(rows[0]!.taxPaid).toBeCloseTo(worksheetTax('single', 63_600, 7_200, 2026), 6)
   })
 })
 

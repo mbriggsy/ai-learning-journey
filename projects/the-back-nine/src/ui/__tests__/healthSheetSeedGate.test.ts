@@ -483,11 +483,11 @@ describe('the conversions that take their years past the line, through the real 
     const withoutRows = ledger(d, req.params)
     expect(Math.round(withRows[0]!.taxPaid - withoutRows[0]!.taxPaid)).toBe(2_999)
     expect(Math.round(withRows[0]!.premiums.acaNet - withoutRows[0]!.premiums.acaNet)).toBe(10_232)
-    // The four years on the ledger: $11,495 of tax and $49,597 of discount, each year past its own line (gap 6's U12: 2027
+    // The four years on the ledger: $11,515 of tax and $49,594 of discount, each year past its own line (gap 6's U12: 2027
     // to 2029 meet their own, lower one). The first year's two figures above are 2026's.
     const four = (f: (r: (typeof withRows)[number]) => number) => [0, 1, 2, 3].reduce((s, t) => s + f(withRows[t]!) - f(withoutRows[t]!), 0)
-    expect(Math.round(four((r) => r.taxPaid))).toBe(11_495)
-    expect(Math.round(four((r) => r.premiums.acaNet))).toBe(49_597)
+    expect(Math.round(four((r) => r.taxPaid))).toBe(11_515)
+    expect(Math.round(four((r) => r.premiums.acaNet))).toBe(49_594)
   }, 180_000)
 })
 
@@ -723,6 +723,8 @@ describe('the conversion tile on a plan that fills to a line, through the real e
 /** The figures the two arms above read, as measured through the app's own calls (re-measured 2026-12-19 on the 2.41 % price path and with
  *  premium growth). LINE by hand: 16,800 × the federal age factors (64 and 62 in 2029: 5.873; 64 alone in 2031: 3.000) ÷ 5.413 ×
  *  premium growth (703 ÷ 624 ÷ 1.0241 × 1.022 a year past 2027: 1.14903 and 1.20014), less the share, 10.22 % × 1.0094 a year
- *  past 2027 (10.413 % and 10.610 %), × 84,523 = 12,143 and 2,207. */
+ *  past 2027 (10.413 % and 10.610 %), × 84,523 = 12,143 and 2,207. BRACKET, re-measured the same day with the bracket tops and the
+ *  deduction rising slower than prices: the 12 % fill has $372, $744 and $1,114 less room in 2027 to 2029, so it converts about
+ *  $2,230 less and pays about $270 less tax. */
 const LINE_MEASURED = { low: '2,200', high: '12,100' } as const
-const BRACKET_MEASURED = { cost: '93,700', converted: '311,800', tax: '44,000', discount: '49,700', first: '21,000' } as const
+const BRACKET_MEASURED = { cost: '93,400', converted: '309,400', tax: '43,700', discount: '49,700', first: '21,000' } as const

@@ -10,19 +10,17 @@
  * what makes "recommend nothing" an expressible answer; this fixture is the case that
  * exercises it end-to-end.
  *
- * Derivation (the case-(i) closed forms at net = 50,000): lifetime tax = 5·T0 (taxable-first)
- * < 5·(T0 + m·s·gross_p) (proportional) < 5·(T0 + m·gross*) (pre-tax-first == bracket-fill).
+ * Derivation (the case-(i) closed forms at net = 50,000, T0 the year's own stream tax): lifetime tax = Σ T0
+ * (taxable-first) < Σ (T0 + m·s·gross_p) (proportional) < Σ (T0 + m·gross*) (pre-tax-first == bracket-fill).
  */
 import type { SimulationParams } from '@shared/model'
 import { enumerateCandidates, type CandidateStrategy } from '../../solver/candidates'
-import { handOrdinaryTax } from './handTax'
 import type { SolverCaseFixture } from './types'
-import { CASE_I_TOP_MARGINAL, caseConstantRate } from './caseConstantRate'
+import { CASE_I_TOP_MARGINAL, caseConstantRate, caseIStreamTaxes } from './caseConstantRate'
 
 const STREAM_TAXABLE = 950_000
 const SPENDING = 1_000_000
 const NET = SPENDING - STREAM_TAXABLE // 50,000
-const HORIZON = 5
 
 function buildBase(): SimulationParams {
   return { ...caseConstantRate.buildBase(), annualSpendingReal: SPENDING }
@@ -43,10 +41,10 @@ function buildCandidates(): readonly CandidateStrategy[] {
 }
 
 function expected(): Readonly<Record<string, number>> {
-  const t0 = handOrdinaryTax(STREAM_TAXABLE, 'mfj')
+  const taxes = caseIStreamTaxes() // the same stream and horizon as case (i), each year on its own brackets
   return {
-    lifetimeTaxTaxableFirst: HORIZON * t0,
-    lifetimeTaxPretaxFirst: HORIZON * ((NET + t0) / (1 - CASE_I_TOP_MARGINAL) - NET), // the table-read rate (U14 fold — never re-typed)
+    lifetimeTaxTaxableFirst: taxes.reduce((sum, tax) => sum + tax, 0),
+    lifetimeTaxPretaxFirst: taxes.reduce((sum, tax) => sum + (NET + tax) / (1 - CASE_I_TOP_MARGINAL) - NET, 0), // the table-read rate (U14 fold — never re-typed)
   }
 }
 

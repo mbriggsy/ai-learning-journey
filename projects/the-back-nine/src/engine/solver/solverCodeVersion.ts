@@ -336,5 +336,10 @@
  * VERSION 31 (2026-12-19): the drug plan, the supplement and out-of-pocket medical grow faster than prices
  * (`personalMedicalTrend`). A SCORED pricing change: every candidate's later years cost more, so what is left and the odds
  * move. It appends `ENGINE_PRICING_LEDGER` row v26 recording this version.
+ *
+ * VERSION 32 (2026-12-19): the brackets, the standard deduction, its age-65 addition and the capital-gains lines lose 0.28%
+ * of their real value a year (`chainedIndexGap`). A SCORED pricing change: every candidate pays a little more tax in later
+ * years, and the bracket tops a fill or a conversion aims at move. It appends `ENGINE_PRICING_LEDGER` row v27 recording
+ * this version.
  */
-export const SOLVER_CODE_VERSION = 31
+export const SOLVER_CODE_VERSION = 32

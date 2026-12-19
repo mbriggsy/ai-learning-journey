@@ -289,7 +289,7 @@ function scaleTop(
 
 // ── The readout ────────────────────────────────────────────────────────────────────────────────────────────────
 
-/** A line's value as the readout prints it: a whole dollar (a published bracket top, or a line in the year's own
+/** A line's value as the readout prints it: a whole dollar (a bracket top or another line, in the year's own
  *  dollars), never rounded to a step, so the reader sees the line itself. */
 const lineDollar = (v: number): string => formatEnteredDollar(Math.round(v))
 
@@ -326,17 +326,22 @@ function medicareReading(line: ConversionLine, income: number, frame: LineFrame,
 const printedApart = (fromDollars: number, toDollars: number): string => formatEnteredDollar(Math.max(1, toDollars - fromDollars))
 const printedIncome = (income: number): number => Math.ceil(cents(income) / 100)
 
+/** A line's printed value before its dollar sign: a bracket top rounds UP, as the income does, so a year filled to its top
+ *  never prints an income a dollar over the top it sits at (past 2026 a top carries cents: it falls a little each year). */
+const printedValue = (line: ConversionLine, value: number): number => (isBracketTopLine(line) ? Math.ceil(cents(value) / 100) : Math.round(value))
+
 function readLine(line: ConversionLine, income: number, frame: LineFrame, billYear: number, payout: Payout | null, filled: boolean): CalibrationReadLine {
   const value = lineValueFor(line, frame)!
+  const printed = printedValue(line, value)
   const name = conversionLineName(line)
   const inc = cents(income)
   const shown = printedIncome(income)
   if (inc > cents(value)) {
-    const fig = printedApart(Math.round(value), shown)
+    const fig = printedApart(printed, shown)
     return {
       id: line,
       state: 'over',
-      words: isMedicareLine(line) ? slots.calibrationOverMedicare(fig, name, lineDollar(value), billYear) : slots.calibrationOver(fig, name, lineDollar(value)),
+      words: isMedicareLine(line) ? slots.calibrationOverMedicare(fig, name, lineDollar(value), billYear) : slots.calibrationOver(fig, name, lineDollar(printed)),
     }
   }
   if (isMedicareLine(line)) {
@@ -358,10 +363,10 @@ function readLine(line: ConversionLine, income: number, frame: LineFrame, billYe
         }
       : { id: line, state: 'under', words: slots.calibrationUnderMarketplace(printedApart(shown, Math.round(value)), name, lineDollar(value)) }
   }
-  if (atLine) return { id: line, state: 'at', words: slots.calibrationAt(name, lineDollar(value)) }
+  if (atLine) return { id: line, state: 'at', words: slots.calibrationAt(name, lineDollar(printed)) }
   // A year whose taxable income prints $0 uses none of a bracket: its gap would be the top itself, one figure said twice.
-  if (shown === 0 && isBracketTopLine(line)) return { id: line, state: 'under', words: slots.calibrationBracketUnused(BRACKET_TOP_LINE_PERCENT[line], lineDollar(value)) }
-  return { id: line, state: 'under', words: slots.calibrationUnder(printedApart(shown, Math.round(value)), name, lineDollar(value)) }
+  if (shown === 0 && isBracketTopLine(line)) return { id: line, state: 'under', words: slots.calibrationBracketUnused(BRACKET_TOP_LINE_PERCENT[line], lineDollar(printed)) }
+  return { id: line, state: 'under', words: slots.calibrationUnder(printedApart(shown, printed), name, lineDollar(printed)) }
 }
 
 /** The year's brokerage payouts as the run counts them (its `taxableYield`, every part: all of it is income for the

@@ -281,7 +281,7 @@ Print: "In all, from 2026 to 2049, living spending adds up to about $1,394,000 w
 - The balance is the entered pass's own terminal on the same lane run (`distribution.terminalValuesReal[0]`). `ruleYieldOf` carries it only where `depletionYears[0]` is NEVER_DEPLETED.
 - The year is the later-years list's last year. 2043 is the rule's run-out year, already on the lane.
 - It prints at the paragraph's own grain. `formatDeltaDollar` would print $160,000.
-- The sentence holds one balance and one engine verdict, never two balances. That keeps the register's prescription (docs/backlog.md:3684, insight 056). The same carriage serves that open entry.
+- The sentence holds one balance and one engine verdict, never two balances. That keeps the register's prescription (docs/backlog.md:3685, insight 056). The same carriage serves that open entry.
 
 (b) R1 NOW, as a small observe-only engine build, not in Phase B. Print ONE pair, in dollars paid, over the whole run, in all three shapes (the plan as entered runs out later, in the same year, or earlier).
 
@@ -491,7 +491,7 @@ WHAT THE PAGE DOES NOW. On the steady capture (07, fullpage.png) the key figure 
 
 WHY B AND NOT C. Dropping the pair does not remove the $20,000. The parts still print on a grain chosen so the reader's own addition works: 1,308 + 86 and 1,013 + 361 (money.ts addableDollarBlock). C only makes the reader do the sum and reach the same wrong conclusion with no correction beside it. Insight 162's fix is to put the missing fact next to the figures it changes, and that fact is the savings left. The pair also isn't always in the rule's favour: in 8 of the clerk's 24 lanes it favours the plan as entered, so removing it would not be neutral.
 
-WHY SEPARATE SENTENCES. The caller's B puts both balances inside one sentence of totals. That conflicts with the open register entry ("each pass's balance in its own sentence", docs/backlog.md:3684, insight 056) and with back-nine-design's one fact per sentence on load-bearing figures. Three short sentences satisfy both and read better. The paragraph then ends on what is left, which is what a person would want to know last. The engine already has the figure, so this is only carriage.
+WHY SEPARATE SENTENCES. The caller's B puts both balances inside one sentence of totals. That conflicts with the open register entry ("each pass's balance in its own sentence", docs/backlog.md:3685, insight 056) and with back-nine-design's one fact per sentence on load-bearing figures. Three short sentences satisfy both and read better. The paragraph then ends on what is left, which is what a person would want to know last. The engine already has the figure, so this is only carriage.
 
 WHY TWO LINES. Metrics already render as separate paragraphs, so splitting at "In all" costs almost nothing, cuts no content, and gives the conclusion its own place. The key figures sit under the plots and follow by scroll, so the 1440x731 frame law is untouched. I split only there: the drawn-years pair must stay in the same paragraph as the $361,000 against $86,000 that corrects it.
 
@@ -676,7 +676,7 @@ Disclose: these are two drawn futures, not odds. The whole-plan lead flips in 12
 - docs/insights/141: a figure must be computed on the population and the years its own words name. It bears on 'the spending you entered' meaning the ask in one sentence and dollars paid in another.
 - Council wf_bb695dec-cde (docs/decisions/spending-rule-council-run-outs.md, ruling 3): "Both counts or neither", since one side alone reads as net harm or net good. It also removed "still" from every run-out count, because there it claimed the future was lost either way. Option B's "still in savings" is a different use, but the word has that history on these pages.
 - b9-106 (docs/backlog.md:264): the last time this line stopped at the run-out it was judged rosy for the rule, and the engine was extended to fix it. That build held back the whole-plan pair only because the rule's later years were on no row; U7 removed that reason.
-- docs/backlog.md:3666: the neighbouring case, where both last, has the same hole (no as-entered balance beside the rule's). Its prescription needs the same carriage option B needs, so one wire change could serve both.
+- docs/backlog.md:3667: the neighbouring case, where both last, has the same hole (no as-entered balance beside the rule's). Its prescription needs the same carriage option B needs, so one wire change could serve both.
 - docs/landmines.md:334: a census test reads engine source as text and has already redded CI once in this build. It reads taxOverlay.ts, which the clerk's R1 patch did not touch.
 
 ### Tension

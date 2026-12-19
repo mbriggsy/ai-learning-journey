@@ -32,11 +32,15 @@ Done: item 4 (the Social Security statement), `2f192d2b7`.
   spending (`medicalGrowthReal`), on the path the loans ride; the survivor's spending line is read without it.
 - The lean left, rosy and small: a working year's one flat cost holds the entered figure ungrown.
 
-## 3. Brackets and the standard deduction (register: *Tax brackets and the standard deduction keep...*)
-- Measured: at a quarter point a year the odds fall 0.6 points at most, on 23 of 37 retired seeds.
-- The gap: 0.24 a year since 2000 (BLS, worked out from both indexes); Social Security's actuary uses about 0.3.
-- Re-measure on the corrected price path, then one ratio in `taxCore` for brackets, deduction with its age addition, and the gains lines.
-- Size: about 1 hour.
+## 3. ✅ Brackets and the standard deduction (done 2026-12-19; register: *Tax brackets and the standard deduction keep...*)
+- Built as one sourced ratio, `chainedIndexGap`: 0.28% a year less after inflation, CBO's February 2026 forecast of the chained index
+  against CPI-U (BLS measured 0.24 against CPI-W since 2000; the forecast is the cautious end).
+- One reader, `taxCore.chainedIndexShare`: the brackets, the deduction with its age addition, and the gains lines. 2026 is untouched.
+- The solver's bracket anchors walk each bracket by its place in the table and read every window year's own top.
+- **Step 4 (January) is not a plain retype.** The shrink itself starts again from the new `TAX_YEAR`, but the price path's anchor stays 2026, so a
+  2027 figure typed in as printed reads 2.41% too wide in every later year (joint 12% top $104,050, where $101,601 is right), and a plan's 2026
+  year would read 2027's table. Key the federal table by year, and divide each row by its own year's price level, as `fplForHousehold` does for
+  the poverty line. Pin both: 2026 reads the 2026 table, and 2027's top reads $101,601.
 
 The basis: section 0 was sized at half a day and took about an hour and a half on 2026-12-19, most of it three helpers redoing about 150 test
 figures side by side. Items 1 and 2 add a table and its readers to the same kind of test work.

@@ -431,17 +431,17 @@ describe('the readout geometry', () => {
   })
 
   it('marginalOrdinaryRate reads the band the NEXT dollar lands in (exactly-at-edge → the next band)', () => {
-    expect(marginalOrdinaryRate(0, MFJ)).toBe(0.1)
-    expect(marginalOrdinaryRate(24_799, MFJ)).toBe(0.1)
-    expect(marginalOrdinaryRate(24_800, MFJ)).toBe(0.12)
-    expect(marginalOrdinaryRate(800_000, MFJ)).toBe(0.37)
-    expect(marginalOrdinaryRate(12_400, SINGLE)).toBe(0.12)
+    expect(marginalOrdinaryRate(0, MFJ, 2026)).toBe(0.1)
+    expect(marginalOrdinaryRate(24_799, MFJ, 2026)).toBe(0.1)
+    expect(marginalOrdinaryRate(24_800, MFJ, 2026)).toBe(0.12)
+    expect(marginalOrdinaryRate(800_000, MFJ, 2026)).toBe(0.37)
+    expect(marginalOrdinaryRate(12_400, SINGLE, 2026)).toBe(0.12)
   })
 
   it('nextBracketEdgeAbove: the current band ceiling, or null in the open top band', () => {
-    expect(nextBracketEdgeAbove(0, MFJ)).toBe(24_800)
-    expect(nextBracketEdgeAbove(113_100, MFJ)).toBe(211_400)
-    expect(nextBracketEdgeAbove(800_000, MFJ)).toBeNull()
+    expect(nextBracketEdgeAbove(0, MFJ, 2026)).toBe(24_800)
+    expect(nextBracketEdgeAbove(113_100, MFJ, 2026)).toBe(211_400)
+    expect(nextBracketEdgeAbove(800_000, MFJ, 2026)).toBeNull()
   })
 
   it('subsidyLossPerDollar in the flat 9.96% top band: each MAGI dollar costs 9.96¢ of PTC (hand: PTC drops 99.6 over a 1,000 step)', () => {
@@ -474,11 +474,11 @@ describe('gap 6 · the lines a conversion fills to: lineValueFor, lineAim, the r
   })
 
   it('a bracket top is the top of its rate band in the filing column: the 22% top is $211,400 joint and $105,700 single, bracketsFor’s own edges', () => {
-    expect(bracketTopLineValue('bracket-22', MFJ)).toBe(211_400)
-    expect(bracketTopLineValue('bracket-22', SINGLE)).toBe(105_700)
-    expect(bracketTopLineValue('bracket-12', MFJ)).toBe(100_800)
-    expect(bracketTopLineValue('bracket-22', MFJ)).toBe(bracketsFor(MFJ)[2]!.upTo)
-    expect(bracketTopLineValue('bracket-22', SINGLE)).toBe(bracketsFor(SINGLE)[2]!.upTo)
+    expect(bracketTopLineValue('bracket-22', MFJ, 2026)).toBe(211_400)
+    expect(bracketTopLineValue('bracket-22', SINGLE, 2026)).toBe(105_700)
+    expect(bracketTopLineValue('bracket-12', MFJ, 2026)).toBe(100_800)
+    expect(bracketTopLineValue('bracket-22', MFJ, 2026)).toBe(bracketsFor(MFJ, 2026)[2]!.upTo)
+    expect(bracketTopLineValue('bracket-22', SINGLE, 2026)).toBe(bracketsFor(SINGLE, 2026)[2]!.upTo)
   })
 
   it('the 22% top in its year’s own frame: joint in 2027 and in the death year (the decedent is still on that year’s living set), single the year after', () => {
@@ -486,17 +486,21 @@ describe('gap 6 · the lines a conversion fills to: lineValueFor, lineAim, the r
     // Year 1 (2028) is the spouse's death year: simulate keeps a person on the living set while t < their death offset,
     // so 2028 files jointly (§6013(a)(2)) and the owner files single from 2029 (no surviving-spouse rates: no child).
     const years: HouseholdYear[] = [{ living: [h.owner, h.spouse!] }, { living: [h.owner, h.spouse!] }, { living: [h.owner] }]
-    const top22 = (t: number) => bracketTopLineValue('bracket-22', overlayYearContext(h, years, t, 0).filing)
+    const top22 = (t: number) => bracketTopLineValue('bracket-22', overlayYearContext(h, years, t, 0).filing, 2027 + t)
     expect(overlayYearContext(h, years, 0, 0).calendarYear).toBe(2027)
-    expect([top22(0), top22(1), top22(2)]).toEqual([211_400, 211_400, 105_700])
+    // The law raises the tops 0.28% a year slower than prices, so each year past 2026 keeps 0.9972 of the one before.
+    expect(top22(0)).toBeCloseTo(211_400 * 0.9972, 6)
+    expect(top22(1)).toBeCloseTo(211_400 * 0.9972 ** 2, 6)
+    expect(top22(2)).toBeCloseTo(105_700 * 0.9972 ** 3, 6)
   })
 
   it('the room to a CHOSEN bracket top from a year in the 12% band is the 22% top’s room, never the 12% top’s (the next-edge rail’s)', () => {
-    // Joint, nobody 65: the deduction is the flat $32,200, so taxable = 100,000 + f − 32,200 — 67,800 at f = 0 (the 12% band).
+    // Joint, nobody 65, in 2027: the deduction and both tops keep 0.9972 of their 2026 value (chained-indexed), so taxable =
+    // 100,000 + f − 32,109.84, about 67,890 at f = 0 (the 12% band).
     const c = ctx({ ongoingTaxable: 100_000, calendarYear: 2027 })
-    expect(taxableIncomeAtFill(c, 0)).toBe(100_000 - STD_MFJ)
-    const room22 = 211_400 + STD_MFJ - 100_000 // 143,600
-    const room12 = 100_800 + STD_MFJ - 100_000 // 33,000
+    expect(taxableIncomeAtFill(c, 0)).toBeCloseTo(100_000 - STD_MFJ * 0.9972, 6)
+    const room22 = (211_400 + STD_MFJ) * 0.9972 - 100_000 // 142,917.92
+    const room12 = (100_800 + STD_MFJ) * 0.9972 - 100_000 // 32,627.60
     expect(bracketTopFillRoom(c, 'bracket-22')).toBeCloseTo(room22, 3)
     expect(bracketTopFillRoom(c, 'bracket-12')).toBeCloseTo(room12, 3)
     expect(bracketEdgeFillHeadroom(c), 'the next-edge rail stops at the 12% top').toBeCloseTo(room12, 3)

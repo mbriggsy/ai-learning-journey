@@ -89,7 +89,10 @@ describe('taxVintageStamp — the controls-surface clock producer', () => {
       // the 3.8% surtax. NO vintage bump: no statute moved (§1411 is unchanged since 2013), so this is a METHOD change,
       // which ENGINE_PRICING_LEDGER row v13 discloses (with SOLVER_CODE_VERSION 15); a TAX_YEAR or legalBasis bump would
       // tell every vault "the rules changed", a double disclosure (pricingVersion.ts: "do not double-disclose").
-      contentDigest: 2_111_903_506,
+      // Re-pinned 2026-12-19 (the finish plan's step 8, item 3): `chainedIndexGap` joined the table (how much slower than
+      // prices the law raises the brackets, the deduction and the gains lines). NO vintage bump: no statute and no 2026
+      // figure moved, so this is a METHOD change, which ENGINE_PRICING_LEDGER row v27 discloses.
+      contentDigest: 2_078_882_847,
     })
   })
 })

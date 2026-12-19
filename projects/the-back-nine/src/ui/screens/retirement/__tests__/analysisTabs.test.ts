@@ -271,7 +271,7 @@ describe('Comparisons', () => {
     const last = START + RETIRED.rows.at(-1)!.t
     const inWindow = (rows: readonly LedgerYearRow[]) => rows.filter((r) => START + r.t >= START + 5).reduce((s, r) => s + r.taxPaid, 0)
     const d = inWindow(leverRows) - inWindow(planRows)
-    expect(d).toBe(1_000 * RETIRED.rows.filter((r) => r.t >= 5).length)
+    expect(d).toBeCloseTo(1_000 * RETIRED.rows.filter((r) => r.t >= 5).length, 6)
     expect(v.metric).toBe(slots.cmpTaxMore('new what-if', formatDeltaDollar(d), 'more', START + 5, last, 'your plan', true))
     // Both lines draw exactly the years the total counts.
     for (const s of v.series) expect(s.points.map((p) => p.year)).toEqual(RETIRED.rows.filter((r) => r.t >= 5).map((r) => START + r.t))

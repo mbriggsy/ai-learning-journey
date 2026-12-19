@@ -30,12 +30,14 @@ describe('a working widow(er) on `datemixed` (Y = 8): her whole widow(er) benefi
   // THE CHECK, by hand (2033, single after the death; Alex is 65; no priced state):
   //   pay $95,000; Social Security paid $0; no ongoing income; no deposits on this draft;
   //   payroll = 6.2 % × 95,000 + 1.45 % × 95,000 = 5,890 + 1,377.50 = $7,267.50;
-  //   tax on the pay: 95,000 − (16,100 + the $2,050 single age-65 addition) = 76,850 taxable →
-  //     1,240 + 12 % × 38,000 + 22 % × 26,450 = 1,240 + 4,560 + 5,819 = $11,619 (the senior bonus sunset after 2028);
+  //   tax on the pay: the 2026 deduction (16,100 + the $2,050 single age-65 addition), $12,400 and $50,400 bracket tops each
+  //     keep 0.9972 a year in today's dollars, so by 2033 they are worth 0.9972⁷ = 0.980563 of that: 17,797.22, 12,158.98 and
+  //     49,420.38. Taxable 95,000 − 17,797.22 = 77,202.78 → 1,215.90 + 12 % × 37,261.40 + 22 % × 27,782.40 = 1,215.90 +
+  //     4,471.37 + 6,112.13 = $11,799.39 to the cent (the senior bonus sunset after 2028);
   //   W = $98,000 (the draft's year-0 lines, $90,000, plus its $8,000 medical); her survivor year holds the sticky
   //     $42,000 (housing $24,000 + utilities $5,000 + everything-else $5,000 + the medical $8,000) whole and
   //     scales the rest: W_7 = 42,000 + 0.75 × 56,000 = $84,000;
-  //   cash = 95,000 − 7,267.50 − 11,619 − 84,000 = −$7,886.50 ⇒ short $7,886.50.
+  //   cash = 95,000 − 7,267.50 − 11,799.39 − 84,000 = −$8,066.89 ⇒ short $8,066.89.
   const draft = DEV_SEEDS.datemixed
   const base = buildDateInput(draft)
   if (base === null) throw new Error('fixture: datemixed builds no date input')
@@ -65,7 +67,7 @@ describe('a working widow(er) on `datemixed` (Y = 8): her whole widow(er) benefi
     expect(cashTermsForYear(7, candidate, offsets, deaths, higherClaimOffset, schedule).ss).toBe(0)
   })
 
-  it('2033 runs short by $7,886.50: pay $95,000 − payroll $7,267.50 − tax $11,619 − W_7 $84,000', () => {
+  it('2033 runs short by $8,066.89: pay $95,000 − payroll $7,267.50 − tax $11,799.39 − W_7 $84,000', () => {
     const cash = cashTermsForYear(7, candidate, offsets, deaths, higherClaimOffset, schedule)
     const check = cash.workingYearCheck
     if (check === undefined || cash.workingYearOutside === undefined) throw new Error('expected a clamped, checked year')
@@ -77,8 +79,11 @@ describe('a working widow(er) on `datemixed` (Y = 8): her whole widow(er) benefi
     const floor = prepareWorkingYearFloor(cash.workingYearOutside, { ssBenefit: cash.ss, filing: 'single', count65: 1, calendarYear: 2033, priceShift: 0, minLivingAge: 65 })
     const lines = workingYearCashLines(check, floor)
     expect(cents(lines.payroll.total)).toBe(726_750)
-    expect(cents(lines.taxOnOutsideIncome)).toBe(1_161_900)
-    expect(cents(lines.shortfall)).toBe(788_650)
+    const keeps = 0.9972 ** 7
+    const tax = 0.1 * 12_400 * keeps + 0.12 * 38_000 * keeps + 0.22 * (95_000 - (16_100 + 2_050) * keeps - 50_400 * keeps)
+    expect(cents(tax), 'the hand figure').toBe(1_179_939)
+    expect(cents(lines.taxOnOutsideIncome)).toBe(1_179_939)
+    expect(cents(lines.shortfall)).toBe(806_689)
   })
 
   it('the W-absent twin is paid the benefit and carries no check — the earnings test is W’s alone (KTD1)', () => {

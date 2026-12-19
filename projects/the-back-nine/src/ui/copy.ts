@@ -2517,7 +2517,7 @@ export const copy = {
   // ("401(k)" is deliberately absent — the verdict scope's free-numeral gate; "a pre-tax workplace
   // plan" is the numeral-free equivalent, and the re-entry read-back teaches the full roster.)
   // REWORDED same-day (review wf_6f89fe6f-35a P1, refuters 2-0): the first draft claimed "this plan
-  // has none entered" — FALSE on the small-IRA arm (candidates.ts:705 rejects every rail-anchored
+  // has none entered" — FALSE on the small-IRA arm (candidates.ts:707 rejects every rail-anchored
   // conversion amount above the post-RMD headroom, so a household with a $25k IRA below every rail
   // ALSO lands no-pretax). "needs more … than this plan has entered" is true on BOTH sub-arms (zero
   // entered, and entered-but-under-every-rail — extension-monotone, insight 101), and the steer's
@@ -3986,7 +3986,7 @@ export const copy = {
   // The bracket chart's income is the ledger's `bracketIncome` (gap 6's U6): ordinary taxable income, long-term gains
   // stacked above it and taxed at their own rates, so it can sit below the return's whole taxable income.
   calibrationBracketsNote:
-    'Taxable income here is what the ordinary tax brackets apply to, after deductions. Long-term gains and qualified dividends are taxed on top of it at their own rates.',
+    'Taxable income here is what the ordinary tax brackets apply to, after deductions. Long-term gains and qualified dividends are taxed on top of it at their own rates. In today’s dollars each bracket’s top falls a little every year, because the law raises it more slowly than prices.',
   calibrationMarketplaceNote:
     'A year at the limit keeps its discount. One dollar over it loses the whole year’s discount.',
   // The Medicare and marketplace charts' incomes, defined as the bracket chart's is (the Tier 2 Calibration leftovers'

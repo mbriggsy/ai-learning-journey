@@ -88,11 +88,22 @@ const recordingProbe = () => {
 //   B = 40,000 − 6,000 = 34,000; taxable 34,000 − 16,100 = 17,900;
 //   tax on the outside income = 10 % × 12,400 + 12 % × 5,500 = 1,240 + 660 = 1,900 (T(0) = 0: no SS);
 //   payroll = 6.2 % × 40,000 + 1.45 % × 40,000 = 2,480 + 580 = 3,060 (§3101; deferrals stay FICA wages);
-//   cash = 40,000 − 3,060 − 1,900 − 6,000 − 35,000 = −5,960 ⇒ a $5,960 shortfall, every working year
-//   (brackets and deduction are held real-flat; the 0.9 % line is nowhere near).
+//   cash = 40,000 − 3,060 − 1,900 − 6,000 − 35,000 = −5,960 ⇒ a $5,960 shortfall in 2026
+//   (the 0.9 % line is nowhere near).
+// After 2026 the law raises the deduction and the brackets a little slower than prices, so in today's dollars each
+// keeps 0.9972 of the year before's value. 2027: $16,054.92 and $12,365.28, tax $1,906.10, short $5,966.10; 2028: tax
+// $1,912.19, short $5,972.19. `taxOnPay` and `shortBy` below are that arithmetic for any year.
 // The draw is pre-tax (pre-tax-first): the portfolio funds T(34,000 + P) − T(34,000), and 17,900 + P stays
-// inside the 12 % bracket, so gross = 5,960 + 0.12 · gross ⇒ gross = 5,960 / 0.88 = $6,772.7272…
+// inside the 12 % bracket, so gross = 5,960 + 0.12 · gross ⇒ gross = 5,960 / 0.88 = $6,772.7272… in 2026.
 // ===========================================================================
+/** Single, by hand, `t` years after 2026: the tax on ordinary income that ends inside the 12 % bracket. */
+const taxOnPay = (income: number, t: number): number => {
+  const keeps = 0.9972 ** t
+  const firstBand = 12_400 * keeps
+  return 0.1 * firstBand + 0.12 * (income - 16_100 * keeps - firstBand)
+}
+/** The one earner's shortfall, by hand: what W, the deposits, payroll and the tax on the pay take beyond the $40,000. */
+const shortBy = (W: number, t: number): number => W + 6_000 + 3_060 + taxOnPay(34_000, t) - 40_000
 const EARNER: PersonInputs = {
   sex: 'female', currentAge: 50, birthYear: 1976, retirementAge: 53,
   earnedIncomeReal: 40_000, pia: 0, socialSecurityClaimAge: 67,
@@ -132,69 +143,80 @@ const earnerParams = (over: {
   },
 })
 
-describe('the pay check, one earner who runs short (R5–R8, KTD6–KTD8): the hand-derived $5,960 shortfall, drawn through the order', () => {
-  it('each working year composes pay 40,000 · payroll 3,060 · tax on the pay 1,900 · deposits 6,000 · W 35,000 ⇒ short $5,960', () => {
+describe('the pay check, one earner who runs short (R5–R8, KTD6–KTD8): the hand-derived shortfall ($5,960 in 2026), drawn through the order', () => {
+  it('each working year composes pay 40,000 · payroll 3,060 · tax on the pay 1,900 · deposits 6,000 · W 35,000 ⇒ short $5,960 in 2026, and by the tax’s few dollars more each year after', () => {
     const rec = recordingProbe()
     dist(simulate(earnerParams({ W: 35_000 }), 7, { _workingYearProbe: rec.probe }))
     expect(rec.composed.map((c) => c.t)).toEqual([0, 1, 2, 0, 1, 2]) // 2 paths × 3 clamped years
-    for (const { lines } of rec.composed) {
+    expect([0, 1, 2].map((t) => cents(taxOnPay(34_000, t))), 'the hand figures').toEqual([190_000, 190_610, 191_219])
+    for (const { t, lines } of rec.composed) {
       expect(lines.pay).toBe(40_000)
       expect(lines.socialSecurity).toBe(0)
       expect(lines.ongoingIncome).toBe(0)
       expect(cents(lines.payroll.socialSecurity)).toBe(248_000)
       expect(cents(lines.payroll.medicare)).toBe(58_000)
       expect(lines.payroll.additionalMedicare).toBe(0)
-      expect(cents(lines.taxOnOutsideIncome)).toBe(190_000)
+      expect(cents(lines.taxOnOutsideIncome), `t=${t}`).toBe(cents(taxOnPay(34_000, t)))
       expect(lines.ownDeposits).toBe(6_000)
       expect(lines.workingYearCost).toBe(35_000)
-      expect(cents(lines.cash)).toBe(-596_000)
-      expect(cents(lines.shortfall)).toBe(596_000)
+      expect(cents(lines.cash), `t=${t}`).toBe(cents(-shortBy(35_000, t)))
+      expect(cents(lines.shortfall), `t=${t}`).toBe(cents(shortBy(35_000, t)))
     }
   })
 
-  it('the shortfall is drawn on top of the clamped year’s $0 need, its tax the floor’s increment: gross $6,772.73, all pre-tax', () => {
+  it('the shortfall is drawn on top of the clamped year’s $0 need, its tax the floor’s increment: gross $6,772.73 in 2026, all pre-tax', () => {
     const rec = recordingProbe()
     const d = dist(simulate(earnerParams({ W: 35_000 }), 7, { _workingYearProbe: rec.probe }))
     expect(rec.drawn).toHaveLength(6)
     for (const year of rec.drawn) {
-      expect(cents(year.shortfall)).toBe(596_000)
-      expect(cents(year.fundingNet), 'no Medicare, no HSA: the need IS the shortfall').toBe(596_000)
-      expect(year.grossWithdrawal).toBeCloseTo(5_960 / 0.88, 6)
-      expect(year.pretaxDrawn).toBeCloseTo(5_960 / 0.88, 6)
+      const short = shortBy(35_000, year.t)
+      expect(cents(year.shortfall)).toBe(cents(short))
+      expect(cents(year.fundingNet), 'no Medicare, no HSA: the need IS the shortfall').toBe(cents(short))
+      expect(year.grossWithdrawal).toBeCloseTo(short / 0.88, 6)
+      expect(year.pretaxDrawn).toBeCloseTo(short / 0.88, 6)
     }
     // The portfolio-funded tax is the draw's own 12 % — payroll and the pay's tax ride inside the shortfall.
-    for (const lifetimeTax of d.taxAware!.lifetimeTaxPaidReal) expect(lifetimeTax).toBeCloseTo(3 * 0.12 * (5_960 / 0.88), 6)
+    const drawn = (shortBy(35_000, 0) + shortBy(35_000, 1) + shortBy(35_000, 2)) / 0.88
+    for (const lifetimeTax of d.taxAware!.lifetimeTaxPaidReal) expect(lifetimeTax).toBeCloseTo(0.12 * drawn, 6)
   })
 
-  it('a shortfall under a dollar is drawn too: W = $29,040.50 runs each year 50¢ short, and the year draws 50¢ ÷ 0.88 (W = $29,040 runs exactly even and draws nothing)', () => {
+  it('a shortfall under a dollar is drawn too: W = $29,040.50 runs 2026 50¢ short, and the year draws 50¢ ÷ 0.88 (at W = $29,040 2026 runs exactly even and draws nothing)', () => {
     // The fixture's money out before W is 3,060 + 1,900 + 6,000 = 10,960, so W = 40,000 − 10,960 = $29,040 leaves
     // cash at exactly $0 and W = $29,040.50 at −$0.50: the shortfall max(0, −cash) is 50¢, every cent of it a
     // cost the year must fund (R5) — never dropped as dust. Its draw is grossed up in the 12 % bracket like the
-    // $5,960 above: 0.50 / 0.88.
+    // $5,960 above: 0.50 / 0.88. Each later year is short by its own tax's few dollars more ($6.10, then $12.19).
     const rec = recordingProbe()
     const d = dist(simulate(earnerParams({ W: 29_040.5 }), 7, { _workingYearProbe: rec.probe }))
     expect(rec.drawn).toHaveLength(6)
     for (const year of rec.drawn) {
-      expect(cents(year.shortfall)).toBe(50)
-      expect(cents(year.fundingNet), 'the need IS the shortfall').toBe(50)
-      expect(year.grossWithdrawal).toBeCloseTo(0.5 / 0.88, 6)
+      const short = [50, 660, 1_269][year.t]! / 100
+      expect(shortBy(29_040.5, year.t), 'the hand figure, to the cent').toBeCloseTo(short, 2)
+      expect(cents(year.shortfall)).toBe(cents(short))
+      expect(cents(year.fundingNet), 'the need IS the shortfall').toBe(cents(short))
+      expect(year.grossWithdrawal).toBeCloseTo(shortBy(29_040.5, year.t) / 0.88, 6)
     }
-    for (const lifetimeTax of d.taxAware!.lifetimeTaxPaidReal) expect(lifetimeTax).toBeCloseTo(3 * 0.12 * (0.5 / 0.88), 6)
+    const drawn = (shortBy(29_040.5, 0) + shortBy(29_040.5, 1) + shortBy(29_040.5, 2)) / 0.88
+    for (const lifetimeTax of d.taxAware!.lifetimeTaxPaidReal) expect(lifetimeTax).toBeCloseTo(0.12 * drawn, 6)
     const even = recordingProbe()
     dist(simulate(earnerParams({ W: 29_040 }), 7, { _workingYearProbe: even.probe }))
-    for (const { lines } of even.composed) expect(cents(lines.cash)).toBe(0)
-    for (const year of even.drawn) expect(year.grossWithdrawal).toBe(0)
+    expect(even.composed.filter((c) => c.t === 0)).toHaveLength(2)
+    for (const { t, lines } of even.composed) expect(cents(lines.cash), `t=${t}`).toBe([0, -610, -1_219][t])
+    for (const year of even.drawn) {
+      if (year.t === 0) expect(year.grossWithdrawal).toBe(0)
+      else expect(year.grossWithdrawal, `t=${year.t}`).toBeCloseTo(shortBy(29_040, year.t) / 0.88, 6)
+    }
   })
 
-  it('both tracks of a budget run charge the SAME shortfall in every working year (R10)', () => {
+  it('both tracks of a budget run charge the SAME shortfall in each working year (R10)', () => {
     const budget: CompiledBudget = { sticky: [20_000], scalableEssentials: [5_000], discretionary: [5_000] }
     const rec = recordingProbe()
     const d = dist(simulate(earnerParams({ W: 35_000, budget }), 7, { _workingYearProbe: rec.probe }))
     expect(d.floor, 'the budget ran its essentials pass').toBeDefined()
     // Per path: the full pass's three years, then the floor pass's three.
     expect(rec.composed.map((c) => c.t)).toEqual([0, 1, 2, 0, 1, 2, 0, 1, 2, 0, 1, 2])
-    for (const { lines } of rec.composed) expect(cents(lines.shortfall)).toBe(596_000)
-    expect(rec.drawn.map((x) => cents(x.grossWithdrawal))).toEqual(flat(12, cents(5_960 / 0.88)))
+    for (const { t, lines } of rec.composed) expect(cents(lines.shortfall), `t=${t}`).toBe(cents(shortBy(35_000, t)))
+    const onePass = [0, 1, 2].map((t) => cents(shortBy(35_000, t) / 0.88))
+    expect(rec.drawn.map((x) => cents(x.grossWithdrawal))).toEqual([...onePass, ...onePass, ...onePass, ...onePass])
   })
 
   it('the floor is prepared exactly once per clamped year per pass — twice per path-year on a budget run — and the check reads THAT object', () => {
@@ -228,17 +250,18 @@ describe('the pay check, one earner who runs short (R5–R8, KTD6–KTD8): the h
       }
     })
 
-    it('$2,000 a year: cash = 40,000 − 3,060 − 1,900 − 6,000 − 35,000 − 2,000 = −7,960, drawn as 7,960 ÷ 0.88; W stays $35,000', () => {
+    it('$2,000 a year: cash = 40,000 − 3,060 − 1,900 − 6,000 − 35,000 − 2,000 = −7,960 in 2026, drawn as 7,960 ÷ 0.88; W stays $35,000', () => {
       const rec = recordingProbe()
       dist(simulate(earnerParams({ W: 35_000, loan: [2_000, 2_000, 2_000] }), 7, { _workingYearProbe: rec.probe }))
       expect(rec.composed).toHaveLength(6)
-      for (const { lines } of rec.composed) {
+      expect(cents(shortBy(35_000, 0) + 2_000), 'the title’s figure').toBe(796_000)
+      for (const { t, lines } of rec.composed) {
         expect(lines.workingYearCost).toBe(35_000)
         expect(lines.loanPayments).toBe(2_000)
-        expect(cents(lines.cash)).toBe(-796_000)
-        expect(cents(lines.shortfall)).toBe(796_000)
+        expect(cents(lines.cash), `t=${t}`).toBe(-cents(shortBy(35_000, t) + 2_000))
+        expect(cents(lines.shortfall), `t=${t}`).toBe(cents(shortBy(35_000, t) + 2_000))
       }
-      for (const year of rec.drawn) expect(year.grossWithdrawal).toBeCloseTo(7_960 / 0.88, 6)
+      for (const year of rec.drawn) expect(year.grossWithdrawal).toBeCloseTo((shortBy(35_000, year.t) + 2_000) / 0.88, 6)
     })
 
     it('the year-by-year row: spending is W plus the loan ($37,000), loanPayments the loan, and the pay check’s lines carry it beside a left over $2,000 lower', () => {
@@ -247,7 +270,7 @@ describe('the pay check, one earner who runs short (R5–R8, KTD6–KTD8): the h
         expect(row.loanPayments, `t ${row.t}`).toBe(2_000)
         expect(row.workingYear!.loanPayments, `t ${row.t}`).toBe(2_000)
         expect(row.workingYear!.workingYearCost, `t ${row.t}`).toBe(35_000)
-        expect(cents(row.workingYear!.leftOver), `t ${row.t}`).toBe(-796_000)
+        expect(cents(row.workingYear!.leftOver), `t ${row.t}`).toBe(-cents(shortBy(35_000, row.t) + 2_000))
       }
     })
 
@@ -271,7 +294,8 @@ describe('the pay check, one earner who runs short (R5–R8, KTD6–KTD8): the h
 
   it('a pension in a working year is money in at its GROSS, not its taxable part, and that part rides the tax on the outside income', () => {
     // A $12,000 pension, $6,000 of it taxable (R40's construct), beside the pay: B = 34,000 + 6,000 = 40,000 →
-    // taxable 23,900 → 1,240 + 12 % × 11,500 = 2,620; cash = 40,000 + 12,000 − 3,060 − 2,620 − 6,000 − 35,000 = 5,320.
+    // taxable 23,900 → 1,240 + 12 % × 11,500 = 2,620; cash = 40,000 + 12,000 − 3,060 − 2,620 − 6,000 − 35,000 = 5,320
+    // in 2026; each later year the same sum on that year's deduction and first bracket (`taxOnPay`).
     const params = earnerParams({ W: 35_000 })
     const withPension: SimulationParams = {
       ...params,
@@ -280,10 +304,11 @@ describe('the pay check, one earner who runs short (R5–R8, KTD6–KTD8): the h
     const rec = recordingProbe()
     dist(simulate(withPension, 7, { _workingYearProbe: rec.probe }))
     expect(rec.composed).toHaveLength(6)
-    for (const { lines } of rec.composed) {
+    expect(cents(taxOnPay(40_000, 0)), 'the hand figure').toBe(262_000)
+    for (const { t, lines } of rec.composed) {
       expect(lines.ongoingIncome).toBe(12_000)
-      expect(cents(lines.taxOnOutsideIncome)).toBe(262_000)
-      expect(cents(lines.cash)).toBe(532_000)
+      expect(cents(lines.taxOnOutsideIncome), `t=${t}`).toBe(cents(taxOnPay(40_000, t)))
+      expect(cents(lines.cash), `t=${t}`).toBe(cents(40_000 + 12_000 - 3_060 - taxOnPay(40_000, t) - 6_000 - 35_000))
       expect(lines.shortfall).toBe(0)
     }
   })
@@ -308,14 +333,14 @@ describe('the pay check, one earner who runs short (R5–R8, KTD6–KTD8): the h
   })
 
   it('an NC household through the loop: the check’s tax on the pay carries NC’s pair, read off the floor the gross-up reads', () => {
-    // The one-earner fixture in NC. Federal $1,900 as above; NC (S.L. 2026-41's 2026 rate) on B = $34,000 less its
+    // The one-earner fixture in NC. Federal $1,900 in 2026 as above; NC (S.L. 2026-41's 2026 rate) on B = $34,000 less its
     // single standard deduction (the 2026 anchor year, so the frozen-nominal figure is undeflated); NC exempts
     // nothing else here. Through the year loop, so a check composed from any floor but the one prepared — the
     // one carrying the priced state — reads the federal figure alone.
     // Every year in ITS calendar year: NC's rate steps in 2027, and its deduction is frozen in nominal dollars,
     // so it shrinks by the price level — the closed form (1 + cpi)^n (the Trustees' near-term CPI average), an
-    // independent path to the engine's running-product index. The federal $1,900 is year-invariant (the
-    // brackets and the deduction are held real-flat; no SS, no senior bonus under 65).
+    // independent path to the engine's running-product index. The federal tax is each year's own too (`taxOnPay`:
+    // $1,900, $1,906.10, $1,912.19; no SS, no senior bonus under 65).
     const params = earnerParams({ W: 35_000 })
     const nc: SimulationParams = { ...params, overlay: { ...params.overlay!, retirementState: 'NC' } }
     const rec = recordingProbe()
@@ -326,14 +351,15 @@ describe('the pay check, one earner who runs short (R5–R8, KTD6–KTD8): the h
     expect(ncOnPay(2026), 'the companion: NC taxes this pay').toBeGreaterThan(0)
     expect(stateRateForYear('NC', 2027), 'the companion: the rate steps in 2027').not.toBe(stateRateForYear('NC', 2026))
     expect(rec.composed).toHaveLength(6)
-    for (const { t, lines } of rec.composed) expect(lines.taxOnOutsideIncome, `t=${t}`).toBeCloseTo(1_900 + ncOnPay(2026 + t), 6)
+    for (const { t, lines } of rec.composed) expect(lines.taxOnOutsideIncome, `t=${t}`).toBeCloseTo(taxOnPay(34_000, t) + ncOnPay(2026 + t), 6)
   })
 
   it('a run whose pay covers W composes a shortfall of 0 and draws nothing for it; W absent composes nothing at all', () => {
     const covered = recordingProbe()
     dist(simulate(earnerParams({ W: 10_000 }), 7, { _workingYearProbe: covered.probe }))
-    // cash = 40,000 − 3,060 − 1,900 − 6,000 − 10,000 = 19,040.
-    for (const { lines } of covered.composed) expect(cents(lines.cash)).toBe(1_904_000)
+    // cash = 40,000 − 3,060 − 1,900 − 6,000 − 10,000 = 19,040 in 2026, then less the tax's few dollars more.
+    expect(cents(-shortBy(10_000, 0)), 'the hand figure').toBe(1_904_000)
+    for (const { t, lines } of covered.composed) expect(cents(lines.cash), `t=${t}`).toBe(cents(-shortBy(10_000, t)))
     for (const year of covered.drawn) {
       expect(year.shortfall).toBe(0)
       expect(year.fundingNet).toBe(0)
@@ -822,7 +848,8 @@ describe('the overlay backstop: the check stream’s wiring faults fail loud (KT
     runTaxAwareDecumulation({ taxable: 0, pretax: 500_000, roth: 0 }, flat(H, 0.05), flat(H, 0.02), flat(H, 0), 0.5, 'pre-tax-first', cfg, inputs)
 
   it('the wired stream runs and draws each short year', () => {
-    expect(run(wired).totalTaxPaidReal).toBeCloseTo(2 * 0.12 * (5_960 / 0.88), 6)
+    // 2026's $5,960 and 2027's $5,966.10, each drawn at 12 %.
+    expect(run(wired).totalTaxPaidReal).toBeCloseTo((0.12 * (shortBy(35_000, 0) + shortBy(35_000, 1))) / 0.88, 6)
   })
 
   it('a non-finite or negative entry throws', () => {
@@ -1155,7 +1182,8 @@ describe('the A6 review’s confirmed gaps', () => {
 describe('higher taxes reaches the pay check through the year loop (the engine-stresses plan’s U5, KTD5; the whole-file review)', () => {
   // Every rate × 1.2 with every bracket edge where it is scales each tax the first arm hand-derived by exactly 1.2: FICA
   // $2,480 → $2,976 and $580 → $696, the tax on the pay $1,900 → $2,280 ($34,000 less the $16,100 deduction, 10% to
-  // $12,400 and 12% past it, each rate × 1.2). So the year runs short by 40,000 − 3,672 − 2,280 − 6,000 − 35,000 = $6,952.
+  // $12,400 and 12% past it, each rate × 1.2). So 2026 runs short by 40,000 − 3,672 − 2,280 − 6,000 − 35,000 = $6,952, and
+  // each later year by 1.2 × that year's own tax on the pay (`taxOnPay`).
   // The loop is the only place that hands the factor to the prepared floor: a hand call to `prepareWorkingYearFloor`
   // never proves it, and without it every working year under the stress would pay the law's rates (the rosy side).
   it('each clamped year’s floor carries the factor, and its pay check charges 1.2 × each tax', () => {
@@ -1164,11 +1192,12 @@ describe('higher taxes reaches the pay check through the year loop (the engine-s
     expect(rec.prepared).toHaveLength(6)
     for (const { floor } of rec.prepared) expect(floor.taxRateFactor).toBe(1.2)
     expect(rec.composed).toHaveLength(6)
-    for (const { lines } of rec.composed) {
+    expect(cents(1.2 * taxOnPay(34_000, 0)), 'the hand figure').toBe(228_000)
+    for (const { t, lines } of rec.composed) {
       expect(cents(lines.payroll.socialSecurity)).toBe(297_600)
       expect(cents(lines.payroll.medicare)).toBe(69_600)
-      expect(cents(lines.taxOnOutsideIncome)).toBe(228_000)
-      expect(cents(lines.shortfall)).toBe(695_200)
+      expect(cents(lines.taxOnOutsideIncome), `t=${t}`).toBe(cents(1.2 * taxOnPay(34_000, t)))
+      expect(cents(lines.shortfall), `t=${t}`).toBe(cents(3_672 + 1.2 * taxOnPay(34_000, t) + 6_000 + 35_000 - 40_000))
     }
   })
 })

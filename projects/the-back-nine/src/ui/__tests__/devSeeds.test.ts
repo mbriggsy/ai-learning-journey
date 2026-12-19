@@ -1452,7 +1452,7 @@ describe('the no-pretax steer witness seed (engine-proven refusal regime)', () =
   // (probed 2026-07-23 before pinning — recorded, not assumed):
   it("the SMALL-IRA sub-arm: entered pre-tax dollars BELOW every rail still land 'no-pretax' (the reword's justification, test-proven)", () => {
     // The steer household + one small traditional IRA: overlay PRESENT with that pre-tax pool, yet every
-    // rail-anchored conversion amount exceeds the post-RMD headroom (candidates.ts:705), so the
+    // rail-anchored conversion amount exceeds the post-RMD headroom (candidates.ts:707), so the
     // roster is conversion-free and the builder refuses 'no-pretax'. This is the household the
     // note's "doesn't have enough of them entered" was reworded FOR — the claim is now bitten.
     // 2026-12-02 (the yearly yield build's U4, KTD8): the premise restored, $25,000 → $20,000. The anchor now commits
@@ -2252,8 +2252,9 @@ describe('the arrived aged plant (the first live route to the hero\'s dateInYear
 //
 // THE HAND DERIVATION. Rev. Proc. 2025-32 (read 2026-10-20): §4.01 Table 1 (MFJ) — 10 % to 24,800,
 // 12 % to 100,800, 22 % to 211,400; §4.14(1) the 32,200 MFJ standard deduction; §4.03 the 0 % LTCG
-// edge at 98,900 of taxable income, 15 % above. All indexed by law ⇒ flat in the engine's real
-// dollars, so calendar 2030 (sim year 4) reads the 2026 table.
+// edge at 98,900 of taxable income, 15 % above. The law raises them all by the chained index, 0.28 % a
+// year slower than prices, so calendar 2030 (sim year 4) reads each at K = 0.9972⁴ = 0.98885 of it. The
+// figures below are worked on the 2026 table, then restated for 2030 at the end.
 //   Premises (pinned in the first arm — insight 023, walk every rule boundary first): nobody is 65
 //   (age 61 in year 4 ⇒ no §63(f) addition, no senior bonus); no SS (both claim at 62 = year 5); no
 //   RMD (born 1969); no ACA (a clamped working year carries no priced premium); no state; no taxable
@@ -2276,14 +2277,20 @@ describe('the arrived aged plant (the first live route to the hero\'s dateInYear
 //   Every s·g lands inside the 22 % bracket (113,800 + s·g ≪ 211,400), so the closed form holds.
 //   I = 0 ⇒ only the excluded reading: g = 4,380 / (1 − 0.22·s). B = I = 0 ⇒ today's wage-blind
 //   figure: 34,000 + s·g − 32,200 = 1,800 + s·g, all at 10 % ⇒ g = 180 / (1 − 0.10·s).
+//   · IN 2030: the deduction and the 12 % top are 133,000 × K = 131,516.64 together, so the 136,000 of pay and
+//     conversion reaches 4,483.36 past the 12 % top, not 3,000: 12 % × 34,000 + 10 % × 4,483.36 = 4,528.34
+//     excluded, 6,028.34 preferential (the 0 % gains edge, 97,796.96, still splits the same way), and the
+//     wage-blind 34,000 − 32,200 × K = 2,159.13 at 10 % = 215.91.
 //   Terminal: 1,083,000 + 5 × 12,000 of contributions − g = 1,143,000 − g (the conversion moves dollars
 //   between buckets; nothing else leaves).
 // ===========================================================================
 describe('the working-year tax floor — `dip`’s year-4 conversion priced on top of its pay (U3 integration, hand-derived)', () => {
   const S = 798_000 / 1_131_000 // = 798/1131, the year-4 draw's pre-tax share
-  const G_I_ON = 5_880 / (1 - 0.22 * S) // ≈ 6,960.4371 — the preferential reading
-  const G_I_OFF = 4_380 / (1 - 0.22 * S) // ≈ 5,184.8154 — the excluded reading alone (the plan's figure)
-  const G_WAGE_BLIND = 180 / (1 - 0.1 * S) // ≈ 193.6644 — today's figure (the plan's floor-absent arm)
+  const K = 0.9972 ** 4 // what 2030 keeps of a 2026 bracket top or deduction, after inflation
+  const EXCLUDED = 0.12 * 34_000 + 0.1 * (102_000 + 34_000 - (32_200 + 100_800) * K) // 4,528.34
+  const G_I_ON = (EXCLUDED + 1_500) / (1 - 0.22 * S) // ≈ 7,136.04 — the preferential reading
+  const G_I_OFF = EXCLUDED / (1 - 0.22 * S) // ≈ 5,360.41 — the excluded reading alone
+  const G_WAGE_BLIND = (0.1 * (34_000 - 32_200 * K)) / (1 - 0.1 * S) // ≈ 232.30 — the floor-absent arm
   const END = 1_083_000 + 5 * 12_000 // 1,143,000
 
   const zeroMarket = (p: SimulationParams): SimulationParams => ({
@@ -2347,7 +2354,7 @@ describe('the working-year tax floor — `dip`’s year-4 conversion priced on t
     expect(p.budget, 'a budget ⇒ the essentials-floor pass runs (the floor-track arm below)').toBeDefined()
   })
 
-  it('I = 10,000 (the built input): the PREFERENTIAL reading prices year 4 — lifetime tax = 5,880 / (1 − 0.22·s), terminal = 1,143,000 − g, buckets split by s', () => {
+  it('I = 10,000 (the built input): the PREFERENTIAL reading prices year 4 — lifetime tax = 6,028.34 / (1 − 0.22·s), terminal = 1,143,000 − g, buckets split by s', () => {
     const d = run(candidate(builtInput()))
     const tax = d.taxAware!.lifetimeTaxPaidReal[0]!
     // Lifetime = year 4's tax alone: years 0–3 carry no portfolio income, so their charge is exactly 0.
@@ -2359,12 +2366,12 @@ describe('the working-year tax floor — `dip`’s year-4 conversion priced on t
     expect(d.taxAware!.terminalTaxableReal[0]).toBe(0)
   })
 
-  it('I = 0 (the built input with the investment vector stripped): the excluded reading alone — 4,380 / (1 − 0.22·s) = 5,184.8154…; I-on and I-off differ', () => {
+  it('I = 0 (the built input with the investment vector stripped): the excluded reading alone — 4,528.34 / (1 − 0.22·s); I-on and I-off differ', () => {
     const { workingYearInvestmentByPerson: _stripped, ...withoutI } = builtInput()
     const off = run(candidate(withoutI))
     const offTax = off.taxAware!.lifetimeTaxPaidReal[0]!
     expect(offTax).toBeCloseTo(G_I_OFF, 6)
-    expect(offTax, 'the plan’s figure').toBeCloseTo(5_184.8154, 4)
+    expect(offTax, 'the figure by hand').toBeCloseTo(4_528.3355 / (1 - 0.22 * S), 3)
     expect(off.terminalValuesReal[0]).toBeCloseTo(END - G_I_OFF, 6)
     const onTax = run(candidate(builtInput())).taxAware!.lifetimeTaxPaidReal[0]!
     expect(onTax, 'I is live: the 10,000 moves the year-4 tax').not.toBe(offTax)
@@ -2372,7 +2379,7 @@ describe('the working-year tax floor — `dip`’s year-4 conversion priced on t
     expect(onTax - offTax).toBeCloseTo(1_500 / (1 - 0.22 * S), 6)
   })
 
-  it('a ZERO-VALUED stream (no pay, no investment ⇒ B = I = 0) passes R8 and prices exactly the wage-blind figure — 180 / (1 − 0.10·s) = 193.6644…', () => {
+  it('a ZERO-VALUED stream (no pay, no investment ⇒ B = I = 0) passes R8 and prices exactly the wage-blind figure — 215.91 / (1 − 0.10·s)', () => {
     const p = candidate(builtInput())
     const zeroValued: SimulationParams = {
       ...p,
@@ -2383,7 +2390,7 @@ describe('the working-year tax floor — `dip`’s year-4 conversion priced on t
     const d = run(zeroValued) // resolves ⇒ the present-but-zero entries pass the R8 cross-check
     const tax = d.taxAware!.lifetimeTaxPaidReal[0]!
     expect(tax).toBeCloseTo(G_WAGE_BLIND, 6)
-    expect(tax, 'the plan’s floor-absent figure').toBeCloseTo(193.6644, 4)
+    expect(tax, 'the floor-absent figure by hand').toBeCloseTo(215.9128 / (1 - 0.1 * S), 3)
     expect(d.terminalValuesReal[0]).toBeCloseTo(END - G_WAGE_BLIND, 6)
   })
 
@@ -2393,7 +2400,7 @@ describe('the working-year tax floor — `dip`’s year-4 conversion priced on t
     // net is 0 too and its year-4 end balance is 1,143,000 − (its own year-4 tax): equal by Object.is to
     // the full pass's terminal ⇒ both passes priced year 4 identically. A floor pass that lost the
     // stream would throw the R8 cross-check (the mask rides with it); one that lost both would price
-    // the wage-blind 193.66 and end ~6,767 higher.
+    // the wage-blind 232.30 and end ~6,904 higher.
     const d = run(candidate(builtInput()))
     expect(d.floor, 'the floor pass ran').toBeDefined()
     const fan = d.bandFan!.byYear
@@ -2592,7 +2599,11 @@ describe('the pay check’s W on the seeds (U8, U10, U13)', () => {
     // I $30,000 + 0.85 × $52,000 of benefits = $204,200, over Form 8960's line 14 of $250,000 ÷ 1.0241⁹ ≈ $201,771; line 16
     // is min($30,000, $2,429), so the check's tax line rises by 3.8% × ($204,200 − $250,000 ÷ 1.0241⁹) = $92.30 (raw
     // cash 67,650.86 → 67,558.56). 2033 and 2034 ($180,400) stay under their lines, so the other nine are unchanged.
-    expect(ledger.workingYears.map((w) => w.bottomLine)).toEqual([26_985, 26_693, 26_410, 26_136, 25_869, 25_974, 25_722, 45_353, 45_117, 67_558])
+    // Since the brackets and the deduction rise slower than prices (2026-12-19) each year past 2026 is lower by
+    // (17,660 + 363 for each person 65) × (1 − 0.9972ⁿ): 49.45, 98.76, 147.93, 196.96, then one person 65, 250.91, 300.67, then
+    // two, 357.35, 407.83, 458.17, off the figures this arm held before (26,693, 26,410, 26,136, 25,869, 25,974, 25,722, 45,353,
+    // 45,117, 67,558).
+    expect(ledger.workingYears.map((w) => w.bottomLine)).toEqual([26_985, 26_644, 26_312, 25_988, 25_672, 25_723, 25_422, 44_996, 44_709, 67_100])
   })
 
   // Build 2's KTD4 arm (U4): inside the run, year 0's Left over is the money picture's own printed bottom line, on
@@ -2742,10 +2753,12 @@ describe('the pay check’s W on the seeds (U8, U10, U13)', () => {
     expect(workingYearLeftOverShownState(d)).toBe('waiting-on-w')
     expect(workingYearLeftOverLive(d), 'a stale W still rides at $84,000').toBe(16_985)
     // Each year's shortfall in year order (`byYear`, which the walk-9 form council's amount rule reads to name each group
-    // with its years): $4,015 in 2026 through 2030 (year 0's is the derivation above), then $3,652 in 2031 through 2032.
+    // with its years): $4,015 in 2026 (the derivation above), then a little more each year, since the 22% bracket's floor and
+    // the deduction fall 0.28% a year: (22% × 32,200 + 10% × 100,800 + 2% × 24,800) × (1 − 0.9972ⁿ) = 17,660 × (1 − 0.9972ⁿ),
+    // so 49.45, 98.76, 147.93 and 196.96 to 2030, each shortfall printed rounded up. In 2031 and 2032 the age-65 addition takes $363 off and creeps too: 251 and 301.
     expect(workingYearCheckAtQuote(d)).toEqual({
       kind: 'firstShort',
-      run: { firstYear: 2026, lastYear: 2032, least: 3_652, most: 4_015, byYear: [4_015, 4_015, 4_015, 4_015, 4_015, 3_652, 3_652] },
+      run: { firstYear: 2026, lastYear: 2032, least: 3_903, most: 4_212, byYear: [4_015, 4_065, 4_114, 4_163, 4_212, 3_903, 3_953] },
     })
     const { annualSpendingReal, ...rest } = d
     const { annualSpendingReal: _s, ...savedRest } = DEV_SEEDS.datesaved
@@ -2755,7 +2768,7 @@ describe('the pay check’s W on the seeds (U8, U10, U13)', () => {
     expect(buildDateInput(d), 'R7: nothing carried').toEqual(buildDateInput(answerless))
   })
 
-  it('(ae): `datesavedrisenlater` is the short arm with Sam’s $10,000 of alimony to 62 — waiting on W at $26,985; at the quote year 0 has $5,985 and 2029 comes up $4,015 short', () => {
+  it('(ae): `datesavedrisenlater` is the short arm with Sam’s $10,000 of alimony to 62 — waiting on W at $26,985; at the quote year 0 has $5,985 and 2029 comes up $4,163 short', () => {
     const d = DEV_SEEDS.datesavedrisenlater
     expect(workingYearLeftOverShownState(d)).toBe('waiting-on-w')
     expect(workingYearLeftOverLive(d), 'the alimony lifts year 0 at the stale $84,000').toBe(26_985)
@@ -2763,7 +2776,7 @@ describe('the pay check’s W on the seeds (U8, U10, U13)', () => {
       kind: 'capped',
       year: 2026,
       leftOver: 5_985,
-      laterShort: { firstYear: 2029, lastYear: 2032, least: 3_652, most: 4_015, byYear: [4_015, 4_015, 3_652, 3_652], resumesFrom: 2033 },
+      laterShort: { firstYear: 2029, lastYear: 2032, least: 3_903, most: 4_212, byYear: [4_163, 4_212, 3_903, 3_953], resumesFrom: 2033 },
     })
     const { incomeStreams, ...rest } = d
     const { incomeStreams: none, ...shortRest } = DEV_SEEDS.datesavedrisenshort
@@ -3124,11 +3137,14 @@ describe('the seeds carry literal stable ids (schema version 6)', () => {
 describe('map gap 9’s rule seeds (U5 step 5): each its base household with a style, engine-accepted, carrying its rule', () => {
   const BASE = { budgetguardrails: 'budget', floorceiling: 'retired', dateguardrails: 'datesplit', datencguardrails: 'datenc', datefloorceiling: 'datesplit' } as const
   type RuleSeed = keyof typeof BASE
-  /** The base household. `floorceiling` alone holds its own balance (2026-12-19, so its count with the style still reads "better
-   *  than 9 in 10"), stated here, so every other field is still checked against `retired`. */
+  /** The base household. Three hold their own first balance, stated here, so every other field is still checked against the base:
+   *  `floorceiling` (2026-12-19, so its count with the style still reads "better than 9 in 10"), and `dateguardrails` and
+   *  `datefloorceiling`, which stay at the $1,130,000 their counts were measured on (`datesplit` moved to $1,140,000 that day). */
+  const FIRST_BALANCE: Partial<Record<RuleSeed, number>> = { floorceiling: 1_170_000, dateguardrails: 1_130_000, datefloorceiling: 1_130_000 }
   const baseOf = (key: RuleSeed): ScenarioDraft => {
     const base = DEV_SEEDS[BASE[key]]
-    return key === 'floorceiling' ? { ...base, enteredAccounts: base.enteredAccounts!.map((x) => ({ ...x, valueToday: 1_170_000 })) } : base
+    const first = FIRST_BALANCE[key]
+    return first === undefined ? base : { ...base, enteredAccounts: base.enteredAccounts!.map((x, i) => (i === 0 ? { ...x, valueToday: first } : x)) }
   }
   const STYLE: Record<RuleSeed, ScenarioDraft['spendingStyle']> = {
     budgetguardrails: guardrailsAtDefaults(),
@@ -3191,7 +3207,7 @@ describe('map gap 9’s rule seeds (U5 step 5): each its base household with a s
     }, 60_000)
   }
 
-  it("'dateguardrails' is ENGINE-ACCEPTED on the date route: every candidate carries its rule, the search reads the rule’s date, and the entered dates are datesplit’s (R10, R12)", async () => {
+  it("'dateguardrails' is ENGINE-ACCEPTED on the date route: every candidate carries its rule, the search reads the rule’s date, and the entered dates are its base household’s (R10, R12)", async () => {
     const draft = reopen(DEV_SEEDS.dateguardrails)
     expect(isDateRoute(draft)).toBe(true)
     const input = buildDateInput(draft)
@@ -3204,11 +3220,12 @@ describe('map gap 9’s rule seeds (U5 step 5): each its base household with a s
     const out = await runDateSearch(input, draft.seed!, { tier: 'provisional' })
     if (out.kind !== 'dates') throw new Error(`dateguardrails: a dates outcome, got ${out.kind}`)
     expect(out.rule?.kind, 'the rule’s date is read').toBe('read')
-    const base = await runDateSearch(buildDateInput(DEV_SEEDS.datesplit)!, DEV_SEEDS.datesplit.seed!, { tier: 'provisional' })
-    if (base.kind !== 'dates') throw new Error('[test setup] datesplit dates')
-    expect(out.lifestyle, 'the entered lifestyle date is datesplit’s').toEqual(base.lifestyle)
-    expect(out.floor, 'the essentials date is datesplit’s').toEqual(base.floor)
-    expect(`${out.lifestyle.kind}@${'offsetYears' in out.lifestyle ? out.lifestyle.offsetYears : '-'}`, 'pinned as found: datesplit’s provisional crown').toBe('window-edge-unconfirmed@10')
+    const plain = baseOf('dateguardrails')
+    const base = await runDateSearch(buildDateInput(plain)!, plain.seed!, { tier: 'provisional' })
+    if (base.kind !== 'dates') throw new Error('[test setup] the base household dates')
+    expect(out.lifestyle, 'the entered lifestyle date is the base household’s').toEqual(base.lifestyle)
+    expect(out.floor, 'the essentials date is the base household’s').toEqual(base.floor)
+    expect(`${out.lifestyle.kind}@${'offsetYears' in out.lifestyle ? out.lifestyle.offsetYears : '-'}`, 'pinned as found: the base household’s provisional crown').toBe('window-edge-unconfirmed@10')
   }, 240_000)
 
   it("'datencguardrails' is ENGINE-ACCEPTED on the date route with no budget: every candidate carries the rule with its hold figure, the rule’s date is read with each candidate’s own facts, and the entered dates are datenc’s (R10, R12)", async () => {

@@ -15,9 +15,9 @@
  * is proceeds less basis in nominal dollars (Form 8949 / Schedule D), converted to real once. The price level is the
  * closed-form `Math.pow` index (`ssThresholdDeflation.test.ts`'s oracle), never the engine's step or its running
  * product, and a plan built before or after the anchor counts its own years (insight 138: count the CPI years). The
- * year's federal tax is Form 1040's Qualified Dividends and Capital Gain Tax Worksheet on the canonical 2026 table, the
- * surtax Form 8960's lines 12 to 17, typed line by line here (the one-time money test's worksheet, for a household with
- * no Social Security and no one 65 or over).
+ * year's federal tax is Form 1040's Qualified Dividends and Capital Gain Tax Worksheet on the canonical 2026 table
+ * (each line × 0.9972 for every year after 2026, `chained`), the surtax Form 8960's lines 12 to 17, typed
+ * line by line here (the one-time money test's worksheet, for a household with no Social Security and no one 65 or over).
  *
  * WHAT THIS FILE CATCHES: the rule (when the step lands, in which frame, on which money) and its composition into a
  * year's gain and tax. What it misses: a key-level move on a seed, which `pnpm engine:identity` reads.
@@ -191,39 +191,46 @@ describe('which money takes the step (KTD1)', () => {
 // The hand fixture: three years in nominal dollars from the forms (U2's step 6).
 // =============================================================================================
 
-/** The 2026 Tax Table / Tax Computation Worksheet: each band's rate on the income inside it. */
-const bracketTax = (taxable: number, brackets: readonly OrdinaryBracket[]): number => {
+/** What the law's chained-indexed figures (the brackets, the standard deduction, the 0 %/15 % gain lines) keep of their
+ *  printed 2026 value in `year`, after inflation: 0.28 % less each year (CBO, February 2026), counted by hand. */
+const chained = (year: number): number => 0.9972 ** Math.max(0, year - 2026)
+
+/** The 2026 Tax Table / Tax Computation Worksheet, each band's top × `keep`: each band's rate on the income inside it. */
+const bracketTax = (taxable: number, brackets: readonly OrdinaryBracket[], keep: number): number => {
   let tax = 0
   let floor = 0
   for (const b of brackets) {
-    const top = b.upTo === null ? taxable : Math.min(taxable, b.upTo)
+    const bandTop = b.upTo === null ? taxable : b.upTo * keep
+    const top = Math.min(taxable, bandTop)
     if (top > floor) tax += (top - floor) * b.rate
-    if (b.upTo === null || taxable <= b.upTo) break
-    floor = b.upTo
+    if (taxable <= bandTop) break
+    floor = bandTop
   }
   return tax
 }
 
 /** One joint year's federal tax with no Social Security and no one 65 or over, in the engine's real dollars: Form
  *  1040's Qualified Dividends and Capital Gain Tax Worksheet, lines 1–25, on the 2026 table (the brackets, the
- *  standard deduction and the 0 %/15 % breakpoints index by law, so they hold flat in real dollars), then Form 8960's
+ *  standard deduction and the 0 %/15 % breakpoints index by the chained index, slower than prices, so each is × 0.9972
+ *  for every year after 2026, `chained`), then Form 8960's
  *  line 17 (its $250,000 joint threshold is frozen nominal, so over the year's price level). */
 function jointTaxByWorksheet(ordinary: number, gain: number, year: number): number {
   const bp = capitalGainsBreakpoints.value.mfj
-  const line1 = Math.max(0, ordinary + gain - standardDeductionMFJ.value) // taxable income
+  const keep = chained(year)
+  const line1 = Math.max(0, ordinary + gain - standardDeductionMFJ.value * keep) // taxable income
   const line4 = gain
   const line5 = Math.max(0, line1 - line4)
-  const line7 = Math.min(line1, bp.zeroRateUpTo)
+  const line7 = Math.min(line1, bp.zeroRateUpTo * keep)
   const line8 = Math.min(line5, line7)
   const line9 = line7 - line8 // taxed at 0 %
   const line10 = Math.min(line1, line4)
   const line12 = line10 - line9
-  const line14 = Math.min(line1, bp.fifteenRateUpTo)
+  const line14 = Math.min(line1, bp.fifteenRateUpTo * keep)
   const line16 = Math.max(0, line14 - (line5 + line9))
   const line17 = Math.min(line12, line16)
   const line20 = line10 - (line9 + line17)
-  const line23 = line17 * 0.15 + line20 * 0.2 + bracketTax(line5, ordinaryBracketsMFJ.value)
-  const line24 = bracketTax(line1, ordinaryBracketsMFJ.value)
+  const line23 = line17 * 0.15 + line20 * 0.2 + bracketTax(line5, ordinaryBracketsMFJ.value, keep)
+  const line24 = bracketTax(line1, ordinaryBracketsMFJ.value, keep)
   // Form 8960: line 12 is the gain (the pension is never investment income), line 13 MAGI = AGI.
   const f8960line14 = 250_000 / level(year)
   const f8960line16 = Math.min(gain, Math.max(0, ordinary + gain - f8960line14))

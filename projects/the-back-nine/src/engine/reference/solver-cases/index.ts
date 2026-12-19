@@ -9,7 +9,7 @@ export { caseNoChange } from './caseNoChange'
 export { caseStateNc, caseStatePa } from './caseStateCompanions'
 export { caseAllInAcaTrap, CASE_VI_OVER_AMOUNT, CASE_VI_UNDER_AMOUNT } from './caseAllInAcaTrap'
 export { solverCandidateId, type FixturePreconditions, type FixtureState, type SolverCaseFixture } from './types'
-export { handBandTop, handMarginalRate, handOrdinaryTax, handProgressiveTax, handStandardDeduction } from './handTax'
+export { handBandTop, handChainedShare, handMarginalRate, handOrdinaryTax, handProgressiveTax, handStandardDeduction } from './handTax'
 
 import { caseConstantRate } from './caseConstantRate'
 import { caseBracketFill } from './caseBracketFill'

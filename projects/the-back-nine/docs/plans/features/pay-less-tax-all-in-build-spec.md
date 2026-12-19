@@ -92,7 +92,7 @@ The MEASURED probe substituted its vector before `adoptObservedOutcome`. The gra
 - healthcareEnabled requires taxEnabled (`taxOverlay.ts:2941`; `simulate.ts:1927`).
 - `totalTaxPaidReal` starts at +0, so `(t + 0) + 0 === t`, including the sign of zero.
 
-Result: the all-in vector equals the tax vector element by element, and its mean, SE, grade diffs and headline are bit-identical. The goldens and the two healthcare-OFF pay-less-tax oracle cases cannot move: `caseConstantRate.ts:149` and `caseNoChange.ts:56`, and `healthcareEnabled` appears only in caseAcaCliff (map).
+Result: the all-in vector equals the tax vector element by element, and its mean, SE, grade diffs and headline are bit-identical. The goldens and the two healthcare-OFF pay-less-tax oracle cases cannot move: `caseConstantRate.ts:153` and `caseNoChange.ts:54`, and `healthcareEnabled` appears only in caseAcaCliff (map).
 
 **D6 Finiteness seam.**
 - Add `!Number.isFinite(taxRes.totalNetPremiumReal) || !Number.isFinite(taxRes.totalMedicareCostReal)` to `simulate.ts:3223-3238` (read: today it checks terminal, tax, basis and buckets only).
@@ -237,7 +237,7 @@ Everything else is either byte-identical by D5, or an identity differential that
 
 **5.1 Case vi, `caseAllInAcaTrap.ts`: the PRIMARY oracle witness.**
 
-It is deterministic, so it is seed-free in both senses. Template it on `caseAcaCliff.ts` (`:19-41, :108-208`).
+It is deterministic, so it is seed-free in both senses. Template it on `caseAcaCliff.ts` (`:19-42, :109-215`).
 
 *World:*
 - MFJ 60/60; fixed horizon 4 (2026-29); r = 0; 2 paths.
@@ -298,7 +298,7 @@ Today's objective crowns $100k. All-in crowns $84k, by about $28k.
 - **Premium-only plant:** a difference in premium alone moves all five sites.
 
 **5.3 hl50: the register's "~$50k-spend witness household".** It is OWED by the RULED block; case vi is the chair's addition.
-- `retiredHealth` at `annualSpendingReal` 50,000 (`devSeeds.ts:964-1030`, map), constructed in the test.
+- `retiredHealth` at `annualSpendingReal` 50,000 (`devSeeds.ts:966-1032`, map), constructed in the test.
 - Keep it OUT of DEV_SEEDS: membership enrolls it in every DEV_SEEDS loop and in Caddie (`devSeeds.test.ts:519-553`). Adding it is HIS call.
 - Roster: {the user baseline, pre-tax-first:0, bracket-fill:0}, at 16,000 paths on BOTH live seeds (12245589 / −1438857764), then `selectRecommendation`.
 - The expected crown is bracket-fill:0, taken from an INDEPENDENT ranker: direct `simulate(applyCandidate)` plus the test's own tier-1/tier-2 sort over the three summed vectors (register method b).

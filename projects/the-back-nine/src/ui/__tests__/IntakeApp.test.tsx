@@ -314,7 +314,7 @@ describe('IntakeApp — build 2’s moved left over reaches the re-entry gate fr
     try {
       render(<IntakeApp hydrateFromVault />)
       await screen.findByRole('button', { name: copy.reentryAffirmCta })
-      // The rebuild's KTD6, host 2: R1's line is the block of TM's three runs, now the gate's ONE note (one cause, one
+      // The rebuild's KTD6, host 2: R1's line is the block of TM's four runs, now the gate's ONE note (one cause, one
       // line: the clause rides it). TM opens the survivor gate (Sam, 60 and retired, can die from 66, in 2032, while Alex
       // works), so the block ends on the survivor part's paragraph, after the runs' ordered list (the walk-8 form council's
       // KD7 and KD8), every run labelled "…, while you’re still working" (the walk-9 form council's call (3)).
@@ -334,7 +334,8 @@ describe('IntakeApp — build 2’s moved left over reaches the re-entry gate fr
       expect(gateText, 'no moved note’s door sentence').not.toContain(copy.stalenessLeftOverGateDoor)
       expect(Array.from(notes[0]!.querySelectorAll('ol.note-parts__runs > li > p.note-parts__label')).map((p) => p.textContent)).toEqual([
         '2026 through 2028, while you’re still working',
-        '2029 through 2032, while you’re still working',
+        '2029 through 2030, while you’re still working',
+        '2031 through 2032, while you’re still working',
         '2033 through 2035, while you’re still working',
       ])
       expect(

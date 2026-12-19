@@ -63,7 +63,8 @@ deduction (fixed, not indexed — subtracted flat every year, ~$320/yr of NC tax
 the OBBBA senior bonus ($6k / $75k / $150k, nominal for 2025–28), the IRMAA top tier (frozen through 2027 and
 re-indexed from that base — the real line holds ~3 % under $750k from 2027 on, EVERY year, not the "one year"
 first written), the HSA catch-up ceiling. NOT the ordinary brackets, the standard deduction or IRMAA tiers 1–4 —
-those index by law, so flat-real is right; the test is "does the statute index it?", not "is it a dollar figure?".
+those index by law; the test is "does the statute index it, and by which index?", not "is it a dollar figure?". (The
+federal two ride the CHAINED index, slower than prices, so since 2026-12-19 they lose 0.28% a year: `chainedIndexGap`.)
 The review also caught the pilot's own refuted prediction left standing in architecture §7.1 and a test title
 after the measurement had disproved it — a wrong sentence written BEFORE the data must be hunted down AFTER. Any future
 frozen-nominal figure (a net-investment-income-tax threshold — $250k MFJ, frozen since 2013 — if NIIT ever lands;

@@ -1641,7 +1641,7 @@ export function validateParams(params: SimulationParams): string | null {
     // lookup FAIL-LOUD-throws below it — so a priced household whose startCalendarYear precedes
     // its schedule (a device clock set back past New Year, an aged dev plant) would throw inside
     // the overlay on EVERY path/candidate instead of returning the R19 calm indeterminate,
-    // asymmetric with a federal-only household (bracketsFor is year-agnostic). The two-layer law
+    // asymmetric with a federal-only household (the federal tables read any year). The two-layer law
     // (M6, this file's header): every known overlay throw gets a validateParams twin. FL has no
     // schedule (null ⇒ no year read). (The ultramode review's boundary adversary, 2026-07-15.)
     if (o.retirementState !== undefined && isPricedState(o.retirementState)) {

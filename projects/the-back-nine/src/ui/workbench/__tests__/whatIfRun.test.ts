@@ -463,7 +463,9 @@ describe('whatIfRunFor — the left-over rule: the plan’s own credit, never on
       if (s.kind !== 'open') throw new Error('[test setup] Apply is open')
       return s.leftOverNote
     }
-    const PLAN_KEEPS_NONE = ' was left over from pay. A what-if keeps a left over only where your plan keeps one, and your plan keeps none right now, so the tool doesn’t keep this. The same each year through 2030.'
+    // One year's sentence: the tax on the pay creeps up about $49 a year after 2026, so each later year's left over is its own
+    // figure in its own sentence, and the table folds none of them into "The same each year".
+    const PLAN_KEEPS_NONE = ' was left over from pay. A what-if keeps a left over only where your plan keeps one, and your plan keeps none right now, so the tool doesn’t keep this.'
     const STARTS =
       'This comparison counts none of the left over from pay as saved. Once this is applied, your answer does count it, because you said all of it is saved. So your answer can differ from this comparison.'
 
@@ -525,7 +527,7 @@ describe('whatIfRunFor — the left-over rule: the plan’s own credit, never on
       expect(same.meta.leftOverState).toBe('waiting-on-w')
       expect('leftOverPlanKeepsNone' in same.meta).toBe(false)
       expect(same.notes[0]).toBe(
-        '~$16,985 was left over from pay. The tool doesn’t keep any left over while your figure for a working year is out of date. The same each year through 2030.',
+        '~$16,985 was left over from pay. The tool doesn’t keep any left over while your figure for a working year is out of date.',
       )
       for (const plan of [withBrokerage, stale, payCut, datesaved]) {
         const own = tableRunFor(dated(plan, 9))

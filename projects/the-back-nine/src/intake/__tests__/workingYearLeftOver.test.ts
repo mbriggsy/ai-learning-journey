@@ -70,6 +70,33 @@ import {
   type TypedBelowWitness,
 } from './typedBelowWitnesses'
 
+/**
+ * THE HAND FIGURES (DND 012), for Alex's household (joint, 2026: $150,000 of pay, $20,000 deposited before tax, $30,000 of
+ * investment income taxed beside it). Taxed income 160,000; the printed 2026 law is a $32,200 deduction and $1,650 more for
+ * each of them 65 or older, 10 % to $24,800, 12 % to $100,800, then 22 %. After 2026 each of those keeps 0.9972 of the year
+ * before's value in today's dollars, so the tax creeps up about $49 a year: $17,540 in 2026, $17,589.45 in 2027. Payroll is
+ * 7.65 % of the pay, $11,475. Sam turns 65 in 2031 (a larger deduction, $363 less tax before the creep). From 2033 Sam's
+ * Social Security lifts every year far past every cap, so only 2026 through 2032 are worked here.
+ */
+const handPrints = (W: number, calendarYear: number, otherIncome = 0): number => {
+  const keeps = 0.9972 ** (calendarYear - 2026)
+  const deduction = (32_200 + (calendarYear >= 2031 ? 1_650 : 0)) * keeps
+  const tax = 0.1 * 24_800 * keeps + 0.12 * (100_800 - 24_800) * keeps + 0.22 * (160_000 - deduction - 100_800 * keeps)
+  const cash = 150_000 - 11_475 - tax - 20_000 - W + otherIncome
+  return Math.floor(Math.round(cash * 100) / 100) // the whole dollar at or below the cash, to the cent
+}
+
+describe('the hand figures the typed sentences below read', () => {
+  it('each year’s left over (below $0, its shortfall) at each figure, 2026 through 2032', () => {
+    const at = (W: number) => [2026, 2027, 2028, 2029, 2030, 2031, 2032].map((y) => handPrints(W, y))
+    expect(at(84_000)).toEqual([16_985, 16_935, 16_886, 16_837, 16_788, 17_097, 17_047])
+    expect(at(90_000)).toEqual([10_985, 10_935, 10_886, 10_837, 10_788, 11_097, 11_047])
+    expect(at(105_000)).toEqual([-4_015, -4_065, -4_114, -4_163, -4_212, -3_903, -3_953])
+    // With Sam's $10,000 of untaxed alimony through 2028, 2026 to 2028 sit $10,000 higher.
+    expect([2026, 2027, 2028].map((y) => handPrints(105_000, y, 10_000))).toEqual([5_985, 5_935, 5_886])
+  })
+})
+
 const KINDS: readonly WorkingYearLeftOverKind[] = ['saved', 'spent', 'not-sure']
 const answered = (d: ScenarioDraft, answer: ScenarioDraft['workingYearLeftOver']): ScenarioDraft => ({ ...d, workingYearLeftOver: answer })
 
@@ -378,7 +405,7 @@ describe('workingYearCostStaleNote and workingYearCostStaleLine — W’s stale 
     const d = DEV_SEEDS.datesavedrisen
     expect(workingYearCostStaleNote(d), 'R2: the gap it has, never short years it lacks').toBe(`${S1_RISEN} ${HIGH_90}`)
     expect(workingYearCheckAtQuote(d)).toEqual({ kind: 'capped', year: 2026, leftOver: 10_985, laterShort: null })
-    // No working year at the quote runs short (2031 $11,348, 2033 $31,223, 2035 $53,986: b9-2's probe), so the
+    // No working year at the quote runs short (its least is 2030's $10,788, and Social Security lifts 2033 on), so the
     // whole answer can move either way by the figure (U11 walk 2): said first, with no threshold and no "worse".
     expect(workingYearCostStaleLine(d)).toEqual({
       opening: [S1_RISEN, HIGH_90_BOTH, EITHER_WAY_UPDATE].join(' '),
@@ -410,16 +437,16 @@ describe('workingYearCostStaleNote and workingYearCostStaleLine — W’s stale 
     })
   })
 
-  it('`datesavedrisenshort` (first short): at $105,000 every working year from 2026 through 2032 comes up short ($4,015 to 2030, $3,652 in 2031–2032 once Medicare starts), so the short-year lead goes first, and updating adds none of the $16,985 — the run named, never its first year alone', () => {
+  it('`datesavedrisenshort` (first short): at $105,000 every working year from 2026 through 2032 comes up short ($4,015 in 2026, up to $4,212 in 2030, then $3,903 and $3,953 once Sam is 65), so the short-year lead goes first, and updating adds none of the $16,985 — the run named, never its first year alone', () => {
     const d = DEV_SEEDS.datesavedrisenshort
     const s1 = slots.workingCostStaleQuote('84,000', '105,000')
     expect(workingYearCostStaleNote(d)).toBe(`${s1} ${CHEAPER}`)
     expect(workingYearCheckAtQuote(d)).toEqual({
       kind: 'firstShort',
-      run: { firstYear: 2026, lastYear: 2032, least: 3_652, most: 4_015, byYear: [4_015, 4_015, 4_015, 4_015, 4_015, 3_652, 3_652] },
+      run: { firstYear: 2026, lastYear: 2032, least: 3_903, most: 4_212, byYear: [4_015, 4_065, 4_114, 4_163, 4_212, 3_903, 3_953] },
     })
-    // Two groups of equal shortfalls, each said with its own years (the walk-9 form council's call (1), flip (iii)).
-    const run = { kind: 'two', groups: [{ figure: '4,015', firstYear: 2026, lastYear: 2030 }, { figure: '3,652', firstYear: 2031, lastYear: 2032 }] } as const
+    // Seven different shortfalls, so the least and the most as a band (the walk-9 form council's call (1), flip (iii)).
+    const run = { kind: 'band', least: '3,903', most: '4,212' } as const
     expect(workingYearCostStaleLine(d)).toEqual({
       opening: [s1, CHEAPER, slots.workingCostStaleShortUntilUpdated('84,000')].join(' '),
       segments: [
@@ -455,7 +482,7 @@ describe('workingYearCostStaleNote and workingYearCostStaleLine — W’s stale 
       kind: 'capped',
       year: 2026,
       leftOver: 5_985,
-      laterShort: { firstYear: 2029, lastYear: 2032, least: 3_652, most: 4_015, byYear: [4_015, 4_015, 3_652, 3_652], resumesFrom: 2033 },
+      laterShort: { firstYear: 2029, lastYear: 2032, least: 3_903, most: 4_212, byYear: [4_163, 4_212, 3_903, 3_953], resumesFrom: 2033 },
     })
     expect(workingYearCostStaleLine(d)).toEqual({
       opening: [s1, CHEAPER, EITHER_WAY_UPDATE].join(' '),
@@ -470,7 +497,7 @@ describe('workingYearCostStaleNote and workingYearCostStaleLine — W’s stale 
             slots.workingCostStaleShortLaterYears(
               2029,
               2032,
-              { kind: 'two', groups: [{ figure: '4,015', firstYear: 2029, lastYear: 2030 }, { figure: '3,652', firstYear: 2031, lastYear: 2032 }] },
+              { kind: 'band', least: '3,903', most: '4,212' },
               '84,000',
               true,
             ),
@@ -654,7 +681,7 @@ describe('workingYearCostStaleNote and workingYearCostStaleLine — W’s stale 
         {
           label: 'If a working year costs $105,000',
           sentences: [
-            'From 2026 through 2032, each working year you’re both alive comes up short. Each year’s shortfall is $4,015 in 2026 through 2030 and $3,652 in 2031 through 2032. Your $84,000 figure leaves those shortfalls out of this answer. ' +
+            'From 2026 through 2032, each working year you’re both alive comes up between $3,903 and $4,212 short. Your $84,000 figure leaves those shortfalls out of this answer. ' +
               'Each year’s shortfall would be taken from your savings, plus any income tax on taking it out. ' +
               'A working year almost always costs at least what you spend. Updating your figure to $105,000 or more brings none of the $16,985 back. At that cost, your first working year, 2026, comes up short.',
             LOWER_COUNTS,
@@ -674,7 +701,7 @@ describe('workingYearCostStaleNote and workingYearCostStaleLine — W’s stale 
               'A working year almost always costs at least what you spend. Updating your figure to $105,000 or more adds at most $5,985 a year to your savings. That’s in each working year that doesn’t come up short.',
             'Those are 2026 through 2028, and any working year from 2033 on.',
             'Each dollar you add above $105,000 comes off that $5,985.',
-            'From 2029 through 2032, each working year you’re both alive comes up short. Each year’s shortfall is $4,015 in 2029 through 2030 and $3,652 in 2031 through 2032. ' +
+            'From 2029 through 2032, each working year you’re both alive comes up between $3,903 and $4,212 short. ' +
               'Each year’s shortfall would be taken from your savings, plus any income tax on taking it out. ' +
               'Your $84,000 figure makes those years look cheaper. ' +
               'The money those shortfalls would take is still counted in your savings for every year after. ' +
@@ -761,7 +788,7 @@ describe('workingYearCostStaleNote and workingYearCostStaleLine — W’s stale 
       slots.workingCostStaleShortLaterYears(
         2029,
         2032,
-        { kind: 'two', groups: [{ figure: '4,015', firstYear: 2029, lastYear: 2030 }, { figure: '3,652', firstYear: 2031, lastYear: 2032 }] },
+        { kind: 'band', least: '3,903', most: '4,212' },
         '84,000',
         true,
       ),
@@ -1057,10 +1084,10 @@ describe('workingYearLeftOverWaitingWords — R3, the seat and the methodology l
     'At your spending, that’s at most $15,750 a year less in your savings. Income tax and Medicare’s income surcharge can still differ between the two answers. That surcharge is an extra Medicare premium you pay when your income two years before was high.'
   // U11 walk 8's W8-R10 (b): the run, then the lean before the loss (the refuter's reorder, the gate's own words), then
   // what updating does; the run scoped and the survivor part closing it (W8-R12 (a)). The run in the one amount rule (the
-  // walk-9 form council's call (1), flip (iii)): each shortfall beside its own years.
+  // walk-9 form council's call (1), flip (iii)): seven different shortfalls, so the least and the most.
   const B_SHORT_SEAT =
     'Your figure for a working year needs an update, above. No money left over is added to your savings. ' +
-    'At $105,000 a year, from 2026 through 2032, each working year you’re both alive comes up short. Each year’s shortfall is $4,015 in 2026 through 2030 and $3,652 in 2031 through 2032. ' +
+    'At $105,000 a year, from 2026 through 2032, each working year you’re both alive comes up between $3,903 and $4,212 short. ' +
     'Your $84,000 figure leaves those shortfalls out, so this answer can look better than it really is. ' +
     'Updating to $105,000 or more puts those shortfalls in. Even then, no money left over is added, because your first working year, 2026, comes up short at that cost. ' +
     SEAT_SURVIVOR_105
@@ -1068,7 +1095,7 @@ describe('workingYearLeftOverWaitingWords — R3, the seat and the methodology l
    *  page's words, then the survivor part. */
   const C_LATER_SEAT =
     'This question waits until you update your figure for a working year, above. Until then, no money left over is added to your savings. ' +
-    'At $105,000 a year, from 2029 through 2032, each working year you’re both alive comes up short. Each year’s shortfall is $4,015 in 2029 through 2030 and $3,652 in 2031 through 2032. ' +
+    'At $105,000 a year, from 2029 through 2032, each working year you’re both alive comes up between $3,903 and $4,212 short. ' +
     'Your $84,000 figure leaves those shortfalls out. So those years pull this answer toward looking better than it really is. ' +
     SEAT_SURVIVOR_105
   it('B (`datesavedrisenshort`, first short) reads `updateShort`, first none ($100,985) `updateNone` (U11 walk 7\'s R5), C and F (a later run short at the quote) `updateLaterShort` (walk 8\'s W8-R10 (a)); A, the whole arm and every other stale W read the act', () => {
@@ -1181,27 +1208,44 @@ const A_TAIL = (answer: 'This' | 'Your'): string =>
   `At your spending, that’s at most $4,500 a year less in your savings${RIDER}`
 /** TM's cap sentence (KD5: year 0 at $105,000 leaves $5,985, under the stored $16,985). */
 const TM_CAP = 'At your spending, your first working year would have $5,985 left over. So the answer at that spending would add at most $5,985 in any working year.'
-/** TM's three runs, typed out whole, the noun by host (KD9). TM opens the survivor gate (Sam can die from 66, in 2032,
+/** TM's four runs, typed out whole, the noun by host (KD9). TM opens the survivor gate (Sam can die from 66, in 2032,
  *  while Alex works), so the short run's year subject carries the scope; the gloss rides the first run's close alone. A
- *  credit run inside the list is its pair as one paragraph, then the close (call (1b)); the short run's shortfall and
- *  difference each in two groups, every figure beside its own years (flip (iii)). `typedFirst` — the short run is the line's
- *  first mention of the typed figure (the details sheet, with no counts sentence), so it keeps "of $84,000 a year". */
+ *  credit run inside the list is its pair as one paragraph, then the close (call (1b)); each short run's
+ *  figures beside their own years (flip (iii)). The short years are two runs since the tax creep: in 2029 and 2030 this
+ *  answer adds all that's left over at its figure ($16,837 and $16,788, under the stored $16,985), and from 2031 the stored
+ *  figure caps it again. `typedFirst` — the first short run is the line's first mention of the typed figure (the details sheet, with no counts sentence), so it keeps "of $84,000 a year". */
 const TM_RUNS = (answer: 'This' | 'Your', typedFirst = false): readonly NoteSegment[] => {
-  const credit = (rider: string): readonly string[] => [
-    `The answer at your spending would add at most $5,985 a year. ${answer} answer adds at most $16,985 a year.`,
-    `At your spending, that’s $11,000 a year less in your savings${rider}`,
-  ]
   return [
-    { label: '2026 through 2028, while you’re still working', sentences: credit(GLOSSED) },
     {
-      label: '2029 through 2032, while you’re still working',
+      label: '2026 through 2028, while you’re still working',
       sentences: [
-        'At your spending, each working year you’re both alive comes up short. Each year’s shortfall is $4,015 in 2029 through 2030 and $3,652 in 2031 through 2032. Each shortfall would be taken from your savings, and the answer at that spending would add nothing.',
-        `Your figure${typedFirst ? ' of $84,000 a year' : ''} leaves those shortfalls out of ${answer.toLowerCase()} answer. ${answer} answer adds at most $16,985 a year.`,
-        `At your spending, that’s at most $21,000 less in your savings in 2029 through 2030 and $20,637 less in 2031 through 2032${RIDER}`,
+        `The answer at your spending would add at most between $5,886 and $5,985 a year. ${answer} answer adds at most $16,985 a year.`,
+        `At your spending, that’s between $11,000 and $11,099 a year less in your savings${GLOSSED}`,
       ],
     },
-    { label: '2033 through 2035, while you’re still working', sentences: credit(RIDER) },
+    {
+      label: '2029 through 2030, while you’re still working',
+      sentences: [
+        'At your spending, each working year you’re both alive comes up short. Each year’s shortfall is $4,163 in 2029 and $4,212 in 2030. Each shortfall would be taken from your savings, and the answer at that spending would add nothing.',
+        `Your figure${typedFirst ? ' of $84,000 a year' : ''} leaves those shortfalls out of ${answer.toLowerCase()} answer. ${answer} answer adds at most $16,837 in 2029 and $16,788 in 2030, all that’s left over at your figure in those years.`,
+        `At your spending, that’s at most $21,000 a year less in your savings${RIDER}`,
+      ],
+    },
+    {
+      label: '2031 through 2032, while you’re still working',
+      sentences: [
+        'At your spending, each working year you’re both alive comes up short. Each year’s shortfall is $3,903 in 2031 and $3,953 in 2032. Each shortfall would be taken from your savings, and the answer at that spending would add nothing.',
+        `Your figure leaves those shortfalls out of ${answer.toLowerCase()} answer. ${answer} answer adds at most $16,985 a year.`,
+        `At your spending, that’s at most $20,888 less in your savings in 2031 and $20,938 less in 2032${RIDER}`,
+      ],
+    },
+    {
+      label: '2033 through 2035, while you’re still working',
+      sentences: [
+        `The answer at your spending would add at most $5,985 a year. ${answer} answer adds at most $16,985 a year.`,
+        `At your spending, that’s $11,000 a year less in your savings${RIDER}`,
+      ],
+    },
   ]
 }
 /** TM's survivor part (KD7; its opening the walk-9 form council's call (4)): the costs first, then the runs' close with X
@@ -1250,14 +1294,41 @@ describe('workingYearCostTypedBelowLine and its door — R1 over the whole worki
     const medical = d.health?.oopMedicalAnnual ?? 0
     return { ...d, health: answeredOop(d), budget: [{ label: 'Living', category, tier: 'essentials', annualAmountReal: q.annualReal - medical, startYear: 0 }] }
   }
+  /** The household with Sam at 64 (and the two years of income Medicare reads for that age): 65 in 2027, so the larger
+   *  deduction and the bonus through 2028 outrun the tax creep, no later year leaves less than year 0, and each answer's
+   *  figure stays level. The in-test households whose words need ONE run take it: with Sam at 60 the line splits in 2031. */
+  const level = (d: ScenarioDraft): ScenarioDraft => {
+    const [alex, sam] = d.people
+    return {
+      ...d,
+      people: [alex, { ...sam, currentAge: 64, birthYear: d.startCalendarYear! - 64, retirementAge: 64 }],
+      health: { ...d.health, irmaaMagiSeed: [180_000, 180_000] },
+    }
+  }
   /** C typed at $8,416.73 a month: the still-short draws differ by $3,999.24, where rounding's direction shows. */
   const CENTS_873 = typed(DEV_SEEDS.datesavedrisenlater, 8_416.73 * 12, 'month')
   /** C's pay a cent lower and a figure typed to a tenth of a cent ($101,000.996): each still-short cash a hair past a cent. */
   const SUB_CENT = typed(payPlus(DEV_SEEDS.datesavedrisenlater, -0.01), 101_000.996)
-  /** TM with the first person's pay $1.4144 higher: each short year's raw draw at the quote ends in a fraction of a cent
-   *  ($4,014.00497 in 2029, printed "$4,014 short"), so its difference sits a fraction of a cent above the printed figure on
-   *  the raw float and equal to it on the cent grain (round 2, finding #7). */
-  const TM_GRAIN = payPlus(DEV_SEEDS.datesavedtypedmoved, 1.4144)
+  /** TM with the first person's pay $1.2907 higher (each pay dollar leaves 70.35¢): 2031's raw draw at the quote ends in a
+   *  fraction of a cent ($3,902.00494, printed "$3,902 short"), so its difference sits a fraction of a cent above the printed
+   *  figure on the raw float and equal to it on the cent grain (round 2, finding #7). */
+  const TM_GRAIN = payPlus(DEV_SEEDS.datesavedtypedmoved, 1.2907)
+  /** Two or more years that leave exactly nothing at the typed figure need a tax that does not creep: $30,000 of pay, no
+   *  deposit and no investment income is under the deduction every year ($32,200 in 2026, $31,397 of it left in 2035), so
+   *  the cash is 30,000 − 2,295 of payroll − W, plus the $10,000 alimony through 2028. Typed $27,705: $10,000 in 2026 to
+   *  2028, then exactly $0 from 2029 to 2032, where the $31,000 of spending comes up $3,295 short. */
+  const C = DEV_SEEDS.datesavedrisenlater
+  const evenHousehold = typed(
+    {
+      ...C,
+      people: [{ ...C.people[0], earnedIncomeReal: 30_000 }, C.people[1]],
+      enteredAccounts: C.enteredAccounts.map(({ annualContribution: _deposit, employerMatchAnnual: _match, ...account }) => account),
+      health: { ...C.health, workingYearInvestmentByPerson: [0, 0] },
+      annualSpendingReal: 31_000,
+      workingYearLeftOver: { kind: 'saved', quotedReal: 10_000 },
+    },
+    27_705,
+  )
   const RESULT = { kind: 'result', carriesMoved: true } as const
   const RESULT_HOSTED = { kind: 'result', carriesMoved: false } as const
   /** The gate where this line hosts the moved clause (`composeReentry`'s `typedBelowLine`), and where another host does. */
@@ -1291,7 +1362,7 @@ describe('workingYearCostTypedBelowLine and its door — R1 over the whole worki
     for (const host of HOSTS) expect(isPlainNote(line(d, host)), 'a one-run line is a plain note: the survivor part rides it as sentences').toBe(true)
   })
 
-  it('TM (`datesavedtypedmoved`, the left over MOVED to $26,985): three runs in time order behind the scoped lead, every label "…, while you’re still working" (call (3)), then the survivor part after the list (KD7); ONE order on both hosts (call (1a)): where the line hosts the moved clause, the counts sentence, the clause, the lean, the cap sentence, the lead; where another host does, the same without the clause', () => {
+  it('TM (`datesavedtypedmoved`, the left over MOVED to $26,985): four runs in time order behind the scoped lead, every label "…, while you’re still working" (call (3)), then the survivor part after the list (KD7); ONE order on both hosts (call (1a)): where the line hosts the moved clause, the counts sentence, the clause, the lean, the cap sentence, the lead; where another host does, the same without the clause', () => {
     const d = DEV_SEEDS.datesavedtypedmoved
     expect(d, 'the seed IS the retype').toEqual(typed(DEV_SEEDS.datesavedrisenlater))
     expect(workingYearLeftOverShownState(d), 'the premise: moved').toBe('saved-moved')
@@ -1319,16 +1390,17 @@ describe('workingYearCostTypedBelowLine and its door — R1 over the whole worki
   })
 
   // AE1 (R1, R3, R5, R7): the council's C — Alex 58 working, Sam 60 retired — on a $105,000 all-sticky budget, "All of it"
-  // at its live $5,985, then $90,000 typed. Every figure is typed by hand: the short years are C's ($3,652 to $4,015 at the
-  // quote, so $5,985 + those, $9,637 to $10,000, a year less at the budget), and a death leaves the whole sticky budget, so X
+  // at its live $5,985, then $90,000 typed. Every figure is typed by hand: the short years are C's ($3,903 to $4,212 at the
+  // quote, so $5,985 + those, $9,888 to $10,197, a year less at the budget); in 2027 and 2028 the tax creep leaves $5,935 and
+  // $5,886 at the budget, under the stored $5,985 this answer still adds, so those two years are a run of their own, and a death leaves the whole sticky budget, so X
   // is the whole $15,000 gap ($105,000 less $90,000). PREMISES THAT CHANGED with the walk-8 form: the `same` runs state
   // their credit, $5,985 (W8-R5 (a)); year 0 at the budget ($5,985) does not sit below the stored $5,985, so the stored
   // figure binds both and no cap sentence is drawn (KD5); the whole-gap survivor part names both whole figures before its
   // close, the old "That $15,000 a year is the whole gap…" echo retired (the spec's survivor part). The walk-9 form (ST,
   // the spec's worked example): the moved clause before the lean, the lean naming the budget's $105,000, each `same` run
-  // inside the list one merged sentence ("Both answers add at most $5,985 a year."), the short run's figures each beside
-  // its own years, and the typed side dropping "of $90,000 a year" and "to your savings" (call (1b)).
-  it('AE1 (the spec’s ST): C at 100 % sticky on the Result — the moved clause, the lean on the budget, no cap sentence (the stored figure binds), the scoped lead, the two `same` runs merged and closing "the same in your savings", the short run’s year subject scoped and its figures by year, then the whole-gap survivor part: "still count in full", at most $15,000', () => {
+  // inside the list one merged sentence ("Both answers add at most $5,985 a year."), the short run's four figures as a
+  // band, and the typed side dropping "of $90,000 a year" and "to your savings" (call (1b)).
+  it('AE1 (the spec’s ST): C at 100 % sticky on the Result — the moved clause, the lean on the budget, no cap sentence (the stored figure binds), the scoped lead, the two `same` runs merged and closing "the same in your savings", the short run’s year subject scoped and its figures as a band, then the whole-gap survivor part: "still count in full", at most $15,000', () => {
     const c100 = councilBudgetHousehold(1)
     expect(line(c100, RESULT)).toEqual(
       block(
@@ -1338,15 +1410,22 @@ describe('workingYearCostTypedBelowLine and its door — R1 over the whole worki
           `A working year almost always costs at least your budget’s $105,000 a year. So this answer can look better than it really is. ${SCOPED_LEAD}`,
         [
           {
-            label: label('2026 through 2028'),
-            sentences: ['Both answers add at most $5,985 a year.', `At your budget, that’s the same in your savings${GLOSSED}`],
+            label: label('2026'),
+            sentences: ['Both answers add at most $5,985.', `At your budget, that’s the same in your savings${GLOSSED}`],
+          },
+          {
+            label: label('2027 through 2028'),
+            sentences: [
+              'The answer at your budget would add at most $5,935 in 2027 and $5,886 in 2028. This answer adds at most $5,985 a year.',
+              `At your budget, that’s $50 less in your savings in 2027 and $99 less in 2028${RIDER}`,
+            ],
           },
           {
             label: label('2029 through 2032'),
             sentences: [
-              'At your budget, each working year you’re both alive comes up short. Each year’s shortfall is $4,015 in 2029 through 2030 and $3,652 in 2031 through 2032. Each shortfall would be taken from your savings, and the answer at that budget would add nothing.',
+              'At your budget, each working year you’re both alive comes up between $3,903 and $4,212 short. Each shortfall would be taken from your savings, and the answer at that budget would add nothing.',
               'Your figure leaves those shortfalls out of this answer. This answer adds at most $5,985 a year.',
-              `At your budget, that’s at most $10,000 less in your savings in 2029 through 2030 and $9,637 less in 2031 through 2032${RIDER}`,
+              `At your budget, that’s at most between $9,888 and $10,197 a year less in your savings${RIDER}`,
             ],
           },
           {
@@ -1377,52 +1456,76 @@ describe('workingYearCostTypedBelowLine and its door — R1 over the whole worki
   // engine draws no working year with one of them dead and the gate is off: no scope anywhere, no survivor part. PREMISE THAT
   // CHANGED: the words are no longer A's words before the survivor build byte for byte (the walk-8 form rewrote them);
   // they are A's in the walk-8 form with the scope and the survivor part taken out, which is what this pins on all five hosts.
-  it('AE3: Sam 56 opens no gate, so on all five hosts the line names no scope and draws no survivor part — A’s cap sentence and T’s twin, its close "$6,000 a year less" (call (2): the survivor gate off), its one rider glossed', () => {
+  // Since the tax creep it is four runs, never one: both answers slip about $49 a year through 2032 ($16,690 and $10,690
+  // there), Alex turning 65 lifts 2033 back to the caps, 2034 slips under them again ($16,948 and $10,948), and Sam turning 65
+  // lifts 2035.
+  it('AE3: Sam 56 opens no gate, so on all five hosts the line names no scope and draws no survivor part — A’s cap sentence, then its four runs, each $6,000 less, the first rider glossed; only the sheet draws the plain lead', () => {
     const sam56 = SURVIVOR_GATE_WITNESSES.sam56
     const read = workingYearTypedBelowWindow(sam56)
     expect(read?.kind === 'read' && read.survivor === null, 'the premise: the gate is off').toBe(true)
-    const body = (answer: 'This' | 'Your') =>
-      `${answer} answer adds at most $16,985 a year to your savings. ` + `At your spending, that’s $6,000 a year less in your savings${GLOSSED}`
-    expect(line(sam56, RESULT)).toEqual(plain(`${counts('This', '84,000', '90,000')} ${A_CAP} ${body('This')}`))
-    expect(line(sam56, RESULT_HOSTED)).toEqual(plain(`${counts('This', '84,000', '90,000')} ${A_CAP} ${body('This')}`))
-    expect(line(sam56, GATE)).toEqual(plain(`${counts('Your', '84,000', '90,000')} ${A_CAP} ${body('Your')}`))
-    expect(line(sam56, GATE_HOSTED)).toEqual(plain(`${counts('Your', '84,000', '90,000')} ${A_CAP} ${body('Your')}`))
-    expect(workingYearLeftOverAtQuoteLine(sam56), 'the sheet: the floor alone, then "Your" (KD9; milestone 3’s review B6: the drawer shows no answer)').toEqual(plain(`${bareLean('90,000')} ${A_CAP} ${body('Your')}`))
+    /** The four runs; `to` is " to your savings" where no lead has said it. */
+    const runs = (answer: 'This' | 'Your', to: string): readonly NoteSegment[] => {
+      const oneYear = (year: string, atQuote: string, atTyped: string): NoteSegment => ({
+        label: label(year),
+        sentences: [`The answer at your spending would add at most ${atQuote}. ${answer} answer adds at most ${atTyped}.`, `At your spending, that’s $6,000 less in your savings${RIDER}`],
+      })
+      return [
+        {
+          label: label('2026 through 2032'),
+          sentences: [
+            `The answer at your spending would add at most between $10,690 and $10,985 a year. ${answer} answer adds at most between $16,690 and $16,985 a year${to}.`,
+            `At your spending, that’s $6,000 a year less in your savings${GLOSSED}`,
+          ],
+        },
+        oneYear('2033', '$10,985', `$16,985${to}`),
+        oneYear('2034', '$10,948', `$16,948${to}, all that’s left over at your figure in that year`),
+        oneYear('2035', '$10,985', `$16,985${to}`),
+      ]
+    }
+    const TO = ' to your savings'
+    expect(line(sam56, RESULT)).toEqual(block(`${counts('This', '84,000', '90,000')} ${A_CAP}`, runs('This', TO), null))
+    expect(line(sam56, RESULT_HOSTED)).toEqual(block(`${counts('This', '84,000', '90,000')} ${A_CAP}`, runs('This', TO), null))
+    expect(line(sam56, GATE)).toEqual(block(`${counts('Your', '84,000', '90,000')} ${A_CAP}`, runs('Your', TO), null))
+    expect(line(sam56, GATE_HOSTED)).toEqual(block(`${counts('Your', '84,000', '90,000')} ${A_CAP}`, runs('Your', TO), null))
+    expect(workingYearLeftOverAtQuoteLine(sam56), 'the sheet: the floor alone, then "Your" (KD9; milestone 3’s review B6: the drawer shows no answer)').toEqual(block(`${bareLean('90,000')} ${A_CAP} ${PLAIN_LEAD}`, runs('Your', ''), null))
   })
 
   // The spec's worked example (PN, the pension household): 2029 and 2032 are short at the quote, each its own one-year
-  // run; 2030–2031 drifts at the quote ($3,005, then $3,368) while its difference runs the other way ($13,980, then
-  // $13,617), so each figure is said beside its own year (the amount rule, flip (iii): never two ranges a reader can pair
+  // run; 2030–2031 drifts at the quote ($2,808, then $3,117: Sam's $9,000 pension less its $1,980 of tax, less those
+  // years' $4,212 and $3,903) while its difference runs the other way ($14,177, then $13,868), so each figure is said beside its own year (the amount rule, flip (iii): never two ranges a reader can pair
   // crosswise, the walk-8 card's W8-R3 (a)).
-  it('the spec’s worked example, PN’s runs on the gate where it hosts the moved clause: the opening in its one order, five labels "…, while you’re still working", 2029 and 2032 each a one-year short run ("that working year, if you’re both alive", no "a year" on the credit or the difference: W8-R5 (c)); 2030–2031 each figure beside its year ("$3,005 in 2030 and $3,368 in 2031"; "$13,980 less in your savings in 2030 and $13,617 less in 2031"); the credit runs’ pair one paragraph (call (1b))', () => {
+  it('the spec’s worked example, PN’s runs on the gate where it hosts the moved clause: the opening in its one order, five labels "…, while you’re still working", 2029 and 2032 each a one-year short run ("that working year, if you’re both alive", no "a year" on the credit or the difference: W8-R5 (c)); 2030–2031 each figure beside its year ("$2,808 in 2030 and $3,117 in 2031"; "$14,177 less in your savings in 2030 and $13,868 less in 2031"); the credit runs’ pair one paragraph (call (1b))', () => {
     const pension = TYPED_BELOW_WITNESSES.pension
     expect(line(pension, GATE).opening).toBe(`${countsOnly('Your', '84,000', '105,000')} ${TM_MOVED_CLAUSE} ${lean('Your', '105,000')} ${TM_CAP} ${SCOPED_LEAD}`)
     expect(runsOf(line(pension, GATE))).toEqual([
       {
         label: '2026 through 2028, while you’re still working',
-        sentences: ['The answer at your spending would add at most $5,985 a year. Your answer adds at most $16,985 a year.', `At your spending, that’s $11,000 a year less in your savings${GLOSSED}`],
+        sentences: [
+          'The answer at your spending would add at most between $5,886 and $5,985 a year. Your answer adds at most $16,985 a year.',
+          `At your spending, that’s between $11,000 and $11,099 a year less in your savings${GLOSSED}`,
+        ],
       },
       {
         label: '2029, while you’re still working',
         sentences: [
-          'At your spending, that working year, if you’re both alive, comes up $4,015 short. That shortfall would be taken from your savings, and the answer at that spending would add nothing.',
-          'Your figure leaves that shortfall out of your answer. Your answer adds at most $16,985.',
+          'At your spending, that working year, if you’re both alive, comes up $4,163 short. That shortfall would be taken from your savings, and the answer at that spending would add nothing.',
+          'Your figure leaves that shortfall out of your answer. Your answer adds at most $16,837, all that’s left over at your figure in that year.',
           `At your spending, that’s at most $21,000 less in your savings${RIDER}`,
         ],
       },
       {
         label: '2030 through 2031, while you’re still working',
         sentences: [
-          'The answer at your spending would add at most $3,005 in 2030 and $3,368 in 2031. Your answer adds at most $16,985 a year.',
-          `At your spending, that’s $13,980 less in your savings in 2030 and $13,617 less in 2031${RIDER}`,
+          'The answer at your spending would add at most $2,808 in 2030 and $3,117 in 2031. Your answer adds at most $16,985 a year.',
+          `At your spending, that’s $14,177 less in your savings in 2030 and $13,868 less in 2031${RIDER}`,
         ],
       },
       {
         label: '2032, while you’re still working',
         sentences: [
-          'At your spending, that working year, if you’re both alive, comes up $3,652 short. That shortfall would be taken from your savings, and the answer at that spending would add nothing.',
+          'At your spending, that working year, if you’re both alive, comes up $3,953 short. That shortfall would be taken from your savings, and the answer at that spending would add nothing.',
           'Your figure leaves that shortfall out of your answer. Your answer adds at most $16,985.',
-          `At your spending, that’s at most $20,637 less in your savings${RIDER}`,
+          `At your spending, that’s at most $20,938 less in your savings${RIDER}`,
         ],
       },
       {
@@ -1438,21 +1541,20 @@ describe('workingYearCostTypedBelowLine and its door — R1 over the whole worki
     expect(line(pension, RESULT).runs?.closing).toEqual(TM_SURVIVOR)
   })
 
-  it('the credit kinds, typed by hand: inside a list the pair is ONE paragraph, then the close (call (1b)); `bothCredit` with a drift on both sides of seven printed figures each (the drift household: the band, "at most between $X and $Y a year", flip (iii)); TM at $95,000, whose quote answer’s drift runs against its difference, split year by year (the split rule kept byte for byte); and `quoteCreditsNothing` ("would add nothing", $16,985 a year less), under the cap sentence’s third member (year 0 at the quote exactly $0), and as T’s twin on a one-run line', () => {
+  it('the credit kinds, typed by hand: inside a list the pair is ONE paragraph, then the close (call (1b)); `bothCredit` with a drift on both sides of seven printed figures each (the drift household: the band, "at most between $X and $Y a year", flip (iii)); TM at $95,000, whose 2029–2032 splits where the stored figure caps this answer again; and `quoteCreditsNothing` ("would add nothing", $16,985 a year less), under the cap sentence’s third member (year 0 at the quote exactly $0), and as T’s twin on a one-run line', () => {
     // The drift household (saved at its own $26,985): both credits drift under their own left over, seven figures each
     // across 2026–2032 (three or more groups: the band names the least and the most, no order), the difference flat.
     const drift = TYPED_BELOW_WITNESSES.drift
     expect(run(drift, RESULT, label('2026 through 2032'))).toEqual([
-      'The answer at your spending would add at most between $19,722 and $20,985 a year. This answer adds at most between $25,722 and $26,985 a year.',
+      'The answer at your spending would add at most between $19,422 and $20,985 a year. This answer adds at most between $25,422 and $26,985 a year.',
       `At your spending, that’s $6,000 a year less in your savings${GLOSSED}`,
     ])
     expect(run(drift, RESULT, label('2033 through 2035'))).toEqual([
       'The answer at your spending would add at most $20,985 a year. This answer adds at most $26,985 a year.',
       `At your spending, that’s $6,000 a year less in your savings${RIDER}`,
     ])
-    // TM at $95,000 (KD6's split, kept): its 2029–2032 drift at the quote ($5,985 in 2029 and 2030, $6,348 in 2031 and 2032)
-    // runs against the difference ($11,000, then $10,637), and each end spans two years, so the run splits, 2029–2030 and
-    // 2031–2032, each one figure.
+    // TM at $95,000: in 2029 and 2030 this answer adds all that's left over at its figure ($16,837 and $16,788), and from 2031
+    // the stored $16,985 caps it again, so 2029–2032 is two runs, each figure beside its own year.
     const tm95 = TYPED_BELOW_WITNESSES.tm95
     expect(runsOf(line(tm95, GATE)).map((s) => s.label)).toEqual([
       label('2026 through 2028'),
@@ -1461,12 +1563,12 @@ describe('workingYearCostTypedBelowLine and its door — R1 over the whole worki
       label('2033 through 2035'),
     ])
     expect(run(tm95, GATE, label('2029 through 2030'))).toEqual([
-      'The answer at your spending would add at most $5,985 a year. Your answer adds at most $16,985 a year.',
+      'The answer at your spending would add at most $5,837 in 2029 and $5,788 in 2030. Your answer adds at most $16,837 in 2029 and $16,788 in 2030, all that’s left over at your figure in those years.',
       `At your spending, that’s $11,000 a year less in your savings${RIDER}`,
     ])
     expect(run(tm95, GATE, label('2031 through 2032'))).toEqual([
-      'The answer at your spending would add at most $6,348 a year. Your answer adds at most $16,985 a year.',
-      `At your spending, that’s $10,637 a year less in your savings${RIDER}`,
+      'The answer at your spending would add at most $6,097 in 2031 and $6,047 in 2032. Your answer adds at most $16,985 a year.',
+      `At your spending, that’s $10,888 less in your savings in 2031 and $10,938 less in 2032${RIDER}`,
     ])
     // C at $110,985: year 0 at the quote is exactly $0, so the answer there credits nothing in a year that is not short,
     // and the cap sentence says why (KD5's `yearZeroNone`). Its gate hosts the moved clause.
@@ -1474,14 +1576,19 @@ describe('workingYearCostTypedBelowLine and its door — R1 over the whole worki
     expect(line(c110985, GATE_HOSTED).opening).toBe(
       `${counts('Your', '84,000', '110,985')} At your spending, your first working year would have nothing left over. So the answer at that spending would add nothing in any working year. ${SCOPED_LEAD}`,
     )
-    expect(run(c110985, GATE, label('2026 through 2028'))).toEqual([
-      'The answer at your spending would add nothing. Your answer adds at most $16,985 a year.',
-      `At your spending, that’s $16,985 a year less in your savings${GLOSSED}`,
+    expect(run(c110985, GATE, label('2026'))).toEqual([
+      'The answer at your spending would add nothing. Your answer adds at most $16,985.',
+      `At your spending, that’s $16,985 less in your savings${GLOSSED}`,
     ])
-    // …and as the one run of a plain line (first none: spending $100,985): T's twin (call (2)) — the cap sentence already
+    // …and over several years that neither run short nor credit anything at the quote, 2033 through 2035.
+    expect(run(c110985, GATE, label('2033 through 2035'))).toEqual([
+      'The answer at your spending would add nothing. Your answer adds at most $16,985 a year.',
+      `At your spending, that’s $16,985 a year less in your savings${RIDER}`,
+    ])
+    // …and as the one run of a plain line (first none: spending $100,985, with Sam 64 so no later year there runs short): T's twin (call (2)) — the cap sentence already
     // said the answer there adds nothing in any working year, so no first beat, and the close carries the both-alive scope;
     // the survivor charges are 0.75 of each figure, $63,000 and $75,738.75, so X is $12,739, the raw $12,738.75 rounded up.
-    expect(line({ ...typed(DEV_SEEDS.datesavedrisen), annualSpendingReal: 100_985 }, GATE)).toEqual(
+    expect(line(level({ ...typed(DEV_SEEDS.datesavedrisen), annualSpendingReal: 100_985 }), GATE)).toEqual(
       plain(
         `${counts('Your', '84,000', '100,985')} At your spending, your first working year would have nothing left over. So the answer at that spending would add nothing in any working year. ` +
           'Your answer adds at most $16,985 a year to your savings. ' +
@@ -1493,18 +1600,13 @@ describe('workingYearCostTypedBelowLine and its door — R1 over the whole worki
   })
 
   it('the short kinds’ three beats in their several-year and one-year forms: the spending side first ("At your spending,": the lean said its dollars), where the shortfall would be taken from ("Each shortfall would be taken from your savings"), then the typed side ("Your figure" / "At your figure,": the counts sentence said its dollars; no "to your savings" under the lead), then the close "at most" (KD4); every household here opens the survivor gate, so each year subject carries "you’re both alive", a one-year run says no "a year" on its credit or difference (W8-R5 (c)), and a credit below this answer’s own cap in every year of the run says so (NL’s third limit, call (1))', () => {
-    // `shortLeftOverAtTyped`, several years: TM (above), and C at $99,000 (KD6's split, kept): its 2029–2032 shortfall
-    // falls ($4,015, then $3,652) as its credit rises ($1,985, then $2,348), each end two years, so it splits. Each credit
-    // sits below this answer's cap ($11,985, year 0 at $99,000) in every year of its run: all that's left over.
+    // `shortLeftOverAtTyped`, several years: TM (above), and C at $99,000: its 2029–2032 shortfalls
+    // ($4,163, $4,212, $3,903, $3,953) and credits ($1,837, $1,788, $2,097, $2,047) move against each other, each end in one
+    // year, so it is one run, each figure a band. Each credit sits below this answer's cap ($11,985, year 0 at $99,000) in every year of its run: all that's left over.
     const c99 = typed(DEV_SEEDS.datesavedrisenlater, 99_000)
-    expect(run(c99, GATE, label('2029 through 2030'))).toEqual([
-      'At your spending, each working year you’re both alive comes up $4,015 short. Each shortfall would be taken from your savings, and the answer at that spending would add nothing.',
-      'Your figure leaves those shortfalls out of your answer. Your answer adds at most $1,985 a year, all that’s left over at your figure in those years.',
-      `At your spending, that’s at most $6,000 a year less in your savings${RIDER}`,
-    ])
-    expect(run(c99, GATE, label('2031 through 2032'))).toEqual([
-      'At your spending, each working year you’re both alive comes up $3,652 short. Each shortfall would be taken from your savings, and the answer at that spending would add nothing.',
-      'Your figure leaves those shortfalls out of your answer. Your answer adds at most $2,348 a year, all that’s left over at your figure in those years.',
+    expect(run(c99, GATE, label('2029 through 2032'))).toEqual([
+      'At your spending, each working year you’re both alive comes up between $3,903 and $4,212 short. Each shortfall would be taken from your savings, and the answer at that spending would add nothing.',
+      'Your figure leaves those shortfalls out of your answer. Your answer adds at most between $1,788 and $2,097 a year, all that’s left over at your figure in those years.',
       `At your spending, that’s at most $6,000 a year less in your savings${RIDER}`,
     ])
     // …one year: the pension household's 2029 (the worked example above), and B with the alimony from 61: year 0 the only
@@ -1521,54 +1623,59 @@ describe('workingYearCostTypedBelowLine and its door — R1 over the whole worki
     // year (the alimony to 65 at $102,000).
     const c101000 = TYPED_BELOW_WITNESSES.c101000
     expect(run(c101000, GATE, label('2029 through 2030'))).toEqual([
-      'At your spending, each working year you’re both alive comes up $4,015 short. Each shortfall would be taken from your savings.',
-      'At your figure, each working year you’re both alive still comes up $15 short. Each shortfall would be taken from your savings, and your answer adds nothing.',
+      'At your spending, each working year you’re both alive comes up short. Each year’s shortfall is $4,163 in 2029 and $4,212 in 2030. Each shortfall would be taken from your savings.',
+      'At your figure, each working year you’re both alive still comes up short. Each year’s shortfall is $163 in 2029 and $212 in 2030. Each shortfall would be taken from your savings, and your answer adds nothing.',
       `At your spending, that’s at most $4,000 a year less in your savings${RIDER}`,
     ])
     expect(run(c101000, GATE, label('2031 through 2032'))).toEqual([
-      'At your spending, each working year you’re both alive comes up $3,652 short. Each shortfall would be taken from your savings, and the answer at that spending would add nothing.',
-      'Your figure leaves those shortfalls out of your answer. Your answer adds at most $348 a year, all that’s left over at your figure in those years.',
+      'At your spending, each working year you’re both alive comes up short. Each year’s shortfall is $3,903 in 2031 and $3,953 in 2032. Each shortfall would be taken from your savings, and the answer at that spending would add nothing.',
+      'Your figure leaves those shortfalls out of your answer. Your answer adds at most $97 in 2031 and $47 in 2032, all that’s left over at your figure in those years.',
       `At your spending, that’s at most $4,000 a year less in your savings${RIDER}`,
     ])
     expect(run(typed(alimony(50, 65), 102_000), RESULT, label('2032'))).toEqual([
-      'At your spending, that working year, if you’re both alive, comes up $3,652 short. That shortfall would be taken from your savings.',
-      'At your figure, that working year, if you’re both alive, still comes up $652 short. That shortfall would be taken from your savings, and this answer adds nothing.',
+      'At your spending, that working year, if you’re both alive, comes up $3,953 short. That shortfall would be taken from your savings.',
+      'At your figure, that working year, if you’re both alive, still comes up $953 short. That shortfall would be taken from your savings, and this answer adds nothing.',
       `At your spending, that’s at most $3,000 less in your savings${RIDER}`,
     ])
-    // `shortEvenAtTyped`, several years: C typed at $100,985; one year: the alimony to 65 at $101,348 (2032 prints $0).
+    // `shortEvenAtTyped`, one year: the alimony to 65 at $101,047 (2032 leaves 33¢, which prints $0). Several years: the arm
+    // after this one.
+    expect(run(typed(alimony(50, 65), 101_047), RESULT, label('2032'))).toEqual([
+      'At your spending, that working year, if you’re both alive, comes up $3,953 short. That shortfall would be taken from your savings.',
+      'At your figure, that working year, if you’re both alive, leaves nothing over and nothing short.',
+      `At your spending, that’s at most $3,953 less in your savings${RIDER}`,
+    ])
+    // `shortStillShortAtTyped` with cents (the whole-file review's round 1, finding #1; R5 over V9): C typed at $8,416.67 a
+    // month draws $162.97 in 2029 and $212.00 in 2030 against the quote's $4,162.93 and $4,211.96, so the engine takes
+    // $3,999.96 less. The figure is the draws' difference rounded up, $4,000 (flagged for walk 8).
+    expect(run(typed(DEV_SEEDS.datesavedrisenlater, 8_416.67 * 12, 'month'), GATE, label('2029 through 2030'))).toEqual([
+      'At your spending, each working year you’re both alive comes up short. Each year’s shortfall is $4,163 in 2029 and $4,212 in 2030. Each shortfall would be taken from your savings.',
+      'At your figure, each working year you’re both alive still comes up short. Each year’s shortfall is $163 in 2029 and $212 in 2030. Each shortfall would be taken from your savings, and your answer adds nothing.',
+      `At your spending, that’s at most $4,000 a year less in your savings${RIDER}`,
+    ])
+    // …and where the rounding's DIRECTION shows (round 2, finding #3): at $8,416.73 a month the engine draws $163.69 and
+    // $212.72 at the figure, $3,999.24 less, so rounding to the nearest dollar, or down, would print $3,999, under the engine;
+    // up prints $4,000. So would the two printed shortfalls' difference ($4,163 − $164): a dollar under.
+    expect(run(CENTS_873, GATE, label('2029 through 2030'))).toEqual([
+      'At your spending, each working year you’re both alive comes up short. Each year’s shortfall is $4,163 in 2029 and $4,212 in 2030. Each shortfall would be taken from your savings.',
+      'At your figure, each working year you’re both alive still comes up short. Each year’s shortfall is $164 in 2029 and $213 in 2030. Each shortfall would be taken from your savings, and your answer adds nothing.',
+      `At your spending, that’s at most $4,000 a year less in your savings${RIDER}`,
+    ])
+    // …and where each cash must meet the cent BEFORE the subtraction (round 2, finding #2): pay a cent lower and a figure
+    // typed to a tenth of a cent leave 2029's draws at $4,162.936 and $163.932 (cent grain $4,162.94 and $163.93, $3,999.01 apart);
+    // snapping their raw difference ($3,999.004) would print $3,999, under the cent grain. 2030's, $4,211.970 and $212.966, are
+    // $4,211.97 and $212.97 on that grain, $3,999.00 apart exactly, so that year prints $3,999.
+    expect(run(SUB_CENT, GATE, label('2029 through 2030'))).toEqual([
+      'At your spending, each working year you’re both alive comes up short. Each year’s shortfall is $4,163 in 2029 and $4,212 in 2030. Each shortfall would be taken from your savings.',
+      'At your figure, each working year you’re both alive still comes up short. Each year’s shortfall is $164 in 2029 and $213 in 2030. Each shortfall would be taken from your savings, and your answer adds nothing.',
+      `At your spending, that’s at most $4,000 less in your savings in 2029 and $3,999 less in 2030${RIDER}`,
+    ])
+  })
+
+  it('`shortEvenAtTyped` over several years: C typed at $100,985, whose 2029 and 2030 leave nothing over and nothing short at the typed figure', () => {
     expect(run(TYPED_BELOW_WITNESSES.c100985, GATE, label('2029 through 2030'))).toEqual([
       'At your spending, each working year you’re both alive comes up $4,015 short. Each shortfall would be taken from your savings.',
       'At your figure, each working year you’re both alive leaves nothing over and nothing short.',
       `At your spending, that’s at most $4,015 a year less in your savings${RIDER}`,
-    ])
-    expect(run(typed(alimony(50, 65), 101_348), RESULT, label('2032'))).toEqual([
-      'At your spending, that working year, if you’re both alive, comes up $3,652 short. That shortfall would be taken from your savings.',
-      'At your figure, that working year, if you’re both alive, leaves nothing over and nothing short.',
-      `At your spending, that’s at most $3,652 less in your savings${RIDER}`,
-    ])
-    // `shortStillShortAtTyped` with cents (the whole-file review's round 1, finding #1; R5 over V9): C typed at $8,416.67 a
-    // month draws $15.04 in 2029 and 2030 (printed $16) against the quote's $4,015, so the engine takes $3,999.96 less. The
-    // two printed shortfalls' difference, $3,999, would put the "at most" under the engine; the figure is the raw draws'
-    // difference rounded up, $4,000, a dollar above $4,015 − $16 (flagged for walk 8).
-    expect(run(typed(DEV_SEEDS.datesavedrisenlater, 8_416.67 * 12, 'month'), GATE, label('2029 through 2030'))).toEqual([
-      'At your spending, each working year you’re both alive comes up $4,015 short. Each shortfall would be taken from your savings.',
-      'At your figure, each working year you’re both alive still comes up $16 short. Each shortfall would be taken from your savings, and your answer adds nothing.',
-      `At your spending, that’s at most $4,000 a year less in your savings${RIDER}`,
-    ])
-    // …and where the rounding's DIRECTION shows (round 2, finding #3): at $8,416.73 a month the engine draws $3,999.24 less,
-    // so rounding to the nearest dollar, or down, would print $3,999, under the engine; up prints $4,000.
-    expect(run(CENTS_873, GATE, label('2029 through 2030'))).toEqual([
-      'At your spending, each working year you’re both alive comes up $4,015 short. Each shortfall would be taken from your savings.',
-      'At your figure, each working year you’re both alive still comes up $16 short. Each shortfall would be taken from your savings, and your answer adds nothing.',
-      `At your spending, that’s at most $4,000 a year less in your savings${RIDER}`,
-    ])
-    // …and where each cash must meet the cent BEFORE the subtraction (round 2, finding #2): pay a cent lower and a figure
-    // typed to a tenth of a cent leave draws of $4,015.006 and $16.002 (cent grain $4,015.01 and $16.00); snapping their raw
-    // difference ($3,999.004) printed $3,999, a dollar under both the cent grain and $4,016 − $16.
-    expect(run(SUB_CENT, GATE, label('2029 through 2030'))).toEqual([
-      'At your spending, each working year you’re both alive comes up $4,016 short. Each shortfall would be taken from your savings.',
-      'At your figure, each working year you’re both alive still comes up $16 short. Each shortfall would be taken from your savings, and your answer adds nothing.',
-      `At your spending, that’s at most $4,000 a year less in your savings${RIDER}`,
     ])
   })
 
@@ -1582,6 +1689,7 @@ describe('workingYearCostTypedBelowLine and its door — R1 over the whole worki
     subCent: SUB_CENT,
     tmGrain: TM_GRAIN,
     centsBelowQuote: typed(DEV_SEEDS.datesavedrisenlater, 104_999.01),
+    evenSeveral: evenHousehold,
   }
 
   // The whole-file review's round 1, finding #1 (R5 over V9): an "at most" never sits under what the engine does. Each short
@@ -1604,7 +1712,6 @@ describe('workingYearCostTypedBelowLine and its door — R1 over the whole worki
       shortStillShortAtTyped: true,
       shortEvenAtTyped: true,
     }
-    const cents = (dollars: number): number => toCents(dollars) / 100
     const yearsOfKind = new Map<TypedBelowYearKind, number>()
     for (const [key, d] of Object.entries(witnesses)) {
       const read = workingYearTypedBelowWindow(d)
@@ -1619,9 +1726,10 @@ describe('workingYearCostTypedBelowLine and its door — R1 over the whole worki
         if (!SAYS_AT_MOST[s.kind] || !('difference' in s)) continue
         const engine = read.years.flatMap((y, t) => {
           if (y.calendarYear < s.firstYear || y.calendarYear > s.lastYear) return []
-          const drawT = Math.max(0, -cents(atTyped.workingYears[t]!.cash))
-          const drawQ = Math.max(0, -cents(atQuote.workingYears[t]!.cash))
-          return [cents(y.credit) - drawT - (cents(y.creditAtQuote) - drawQ)]
+          // Summed in whole cents and divided once, so $4,000.00 is 4,000 and never 4,000.0000000000005.
+          const drawT = Math.max(0, -toCents(atTyped.workingYears[t]!.cash))
+          const drawQ = Math.max(0, -toCents(atQuote.workingYears[t]!.cash))
+          return [(toCents(y.credit) - drawT - (toCents(y.creditAtQuote) - drawQ)) / 100]
         })
         yearsOfKind.set(s.kind, (yearsOfKind.get(s.kind) ?? 0) + engine.length)
         const who = `${key} ${s.firstYear}–${s.lastYear} (${s.kind}): $${s.difference.least}–$${s.difference.most} against the engine's ${engine.join(', ')}`
@@ -1672,7 +1780,7 @@ describe('workingYearCostTypedBelowLine and its door — R1 over the whole worki
   // figure binds the quote answer (`whole`, `date6000Month`) no cap sentence is drawn. The walk-9 form (call (1b)): inside a
   // list its two beats merge into one sentence that keeps the shared figure ("Both answers add at most $16,985 a year."); a
   // one-run `same` line keeps both beats, having no lead to name "each answer"; and no aside names the floor (call (2)).
-  it('`same` states its credit (W8-R5 (a)): the whole household’s runs, merged inside the list ("Both answers add at most $16,985 a year.", call (1b)), no cap sentence (the stored figure binds both, KD5) and its 2029–2032 split in two (KD6); a one-run `same` line opens "Each working year you’re both alive," and keeps both beats; twelve cents a year below the quote reads `same` only where neither answer is short: 2029–2032 take at most $1 a year less, the quote to the cent, and the survivor part prints the two charges to the cent, $78,749.91 and $78,750.00, never two equal dollar figures (AE4; round 3)', () => {
+  it('`same` states its credit (W8-R5 (a)): the whole household’s runs, merged inside the list ("Both answers add at most $16,985 a year.", call (1b)), no cap sentence (the stored figure binds both, KD5) and its 2029–2032 in two runs, where the stored figure caps this answer again; twelve cents a year below the quote reads `same` only where neither answer is short: 2029–2032 take at most $1 a year less, the quote to the cent, and the survivor part prints the two charges to the cent, $78,749.91 and $78,750.00, never two equal dollar figures (AE4; round 3)', () => {
     expect(line(TYPED_BELOW_WITNESSES.whole, RESULT_HOSTED)).toEqual(
       block(
         `${counts('This', '84,000', '90,000')} ${SCOPED_LEAD}`,
@@ -1680,11 +1788,11 @@ describe('workingYearCostTypedBelowLine and its door — R1 over the whole worki
           { label: label('2026 through 2028'), sentences: ['Both answers add at most $16,985 a year.', `At your spending, that’s the same in your savings${GLOSSED}`] },
           {
             label: label('2029 through 2030'),
-            sentences: ['The answer at your spending would add at most $10,985 a year. This answer adds at most $16,985 a year.', `At your spending, that’s $6,000 a year less in your savings${RIDER}`],
+            sentences: ['The answer at your spending would add at most $10,837 in 2029 and $10,788 in 2030. This answer adds at most $16,837 in 2029 and $16,788 in 2030, all that’s left over at your figure in those years.', `At your spending, that’s $6,000 a year less in your savings${RIDER}`],
           },
           {
             label: label('2031 through 2032'),
-            sentences: ['The answer at your spending would add at most $11,348 a year. This answer adds at most $16,985 a year.', `At your spending, that’s $5,637 a year less in your savings${RIDER}`],
+            sentences: ['The answer at your spending would add at most $11,097 in 2031 and $11,047 in 2032. This answer adds at most $16,985 a year.', `At your spending, that’s $5,888 less in your savings in 2031 and $5,938 less in 2032${RIDER}`],
           },
           { label: label('2033 through 2035'), sentences: ['Both answers add at most $16,985 a year.', `At your spending, that’s the same in your savings${RIDER}`] },
         ],
@@ -1694,21 +1802,8 @@ describe('workingYearCostTypedBelowLine and its door — R1 over the whole worki
         ],
       ),
     )
-    // `?seed=date` with $6,000 a month typed: the stored $16,985 caps both answers in every year and neither is short, so
-    // one `same` run, both beats kept. Its survivor charges are 0.75 of each figure: $54,000 and $63,000, X the $9,000
-    // between them.
-    expect(line(TYPED_BELOW_WITNESSES.date6000Month, RESULT_HOSTED)).toEqual(
-      plain(
-        `${counts('This', '72,000', '84,000')} ` +
-          'Each working year you’re both alive, the answer at your spending would add at most $16,985 a year. ' +
-          'This answer adds at most $16,985 a year to your savings. ' +
-          `At your spending, that’s the same in your savings${GLOSSED} ` +
-          'In a working year with only one of you alive, that year’s costs count as $54,000 at your figure of $72,000 a year and $63,000 at your spending of $84,000 a year. ' +
-          `At your spending, that’s at most $9,000 a year less in your savings${RIDER}`,
-      ),
-    )
-    // $8,749.99 a month ($104,999.88 a year): in 2029–2032 both answers come up short, $4,014.88 against $4,015.00 and
-    // $3,651.88 against $3,652.00, each printed $4,015 and $3,652. The draws differ by 12¢, so those years are no longer
+    // $8,749.99 a month ($104,999.88 a year): in 2029–2032 both answers come up short, 12¢ apart in each year ($4,162.81
+    // against $4,162.93 in 2029), each pair printed alike. The draws differ by 12¢, so those years are no longer
     // `same` (the review's round 3): this answer takes at most $1 a year less, the 12¢ rounded up. Its survivor charges are
     // 0.75 of each figure, $78,749.91 and $78,750.00, a raw $0.09 apart, rounded up to $1. Year 0 at the quote ($5,985)
     // sits under the stored $16,985, so the cap sentence speaks.
@@ -1718,12 +1813,12 @@ describe('workingYearCostTypedBelowLine and its door — R1 over the whole worki
           'A working year almost always costs at least your spending of $105,000.00 a year. So this answer can look better than it really is. ' +
           `At your spending, your first working year would have $5,985 left over. So the answer at that spending would add at most $5,985 in any working year. ${SCOPED_LEAD}`,
         [
-          { label: label('2026 through 2028'), sentences: ['Both answers add at most $5,985 a year.', `At your spending, that’s the same in your savings${GLOSSED}`] },
+          { label: label('2026 through 2028'), sentences: ['Both answers add at most between $5,886 and $5,985 a year.', `At your spending, that’s the same in your savings${GLOSSED}`] },
           {
             label: label('2029 through 2032'),
             sentences: [
-              'At your spending, each working year you’re both alive comes up short. Each year’s shortfall is $4,015 in 2029 through 2030 and $3,652 in 2031 through 2032. Each shortfall would be taken from your savings.',
-              'At your figure, each working year you’re both alive still comes up short. Each year’s shortfall is $4,015 in 2029 through 2030 and $3,652 in 2031 through 2032. Each shortfall would be taken from your savings, and this answer adds nothing.',
+              'At your spending, each working year you’re both alive comes up between $3,903 and $4,212 short. Each shortfall would be taken from your savings.',
+              'At your figure, each working year you’re both alive still comes up between $3,903 and $4,212 short. Each shortfall would be taken from your savings, and this answer adds nothing.',
               `At your spending, that’s at most $1 a year less in your savings${RIDER}`,
             ],
           },
@@ -1737,12 +1832,28 @@ describe('workingYearCostTypedBelowLine and its door — R1 over the whole worki
     )
   })
 
-  it('the budget twin (KD2’s third pilot call): the counts sentence keeps the W note’s long form; the lean names "your budget’s $90,000 a year", and the cap sentence, the run and the survivor part say "At your budget", "the answer at that budget" (pilot call 4) (A’s household, its quote from a budget whose first year after work stops is $90,000, probed); T’s twin there too; its one line is housing, held whole after a death, so the survivor part is the whole gap: both whole figures, at most $6,000', () => {
-    const d: ScenarioDraft = {
+  it('a one-run `same` line (`?seed=date` with $6,000 a month typed) opens "Each working year you’re both alive," and keeps both beats', () => {
+    // `?seed=date` with $6,000 a month typed: the stored $16,985 caps both answers in every year and neither is short, so
+    // one `same` run, both beats kept. Its survivor charges are 0.75 of each figure: $54,000 and $63,000, X the $9,000
+    // between them.
+    expect(line(TYPED_BELOW_WITNESSES.date6000Month, RESULT_HOSTED)).toEqual(
+      plain(
+        `${counts('This', '72,000', '84,000')} ` +
+          'Each working year you’re both alive, the answer at your spending would add at most $16,985 a year. ' +
+          'This answer adds at most $16,985 a year to your savings. ' +
+          `At your spending, that’s the same in your savings${GLOSSED} ` +
+          'In a working year with only one of you alive, that year’s costs count as $54,000 at your figure of $72,000 a year and $63,000 at your spending of $84,000 a year. ' +
+          `At your spending, that’s at most $9,000 a year less in your savings${RIDER}`,
+      ),
+    )
+  })
+
+  it('the budget twin (KD2’s third pilot call): the counts sentence keeps the W note’s long form; the lean names "your budget’s $90,000 a year", and the cap sentence, the run and the survivor part say "At your budget", "the answer at that budget" (pilot call 4) (A’s household with Sam 64, so the line stays one run, its quote from a budget whose first year after work stops is $90,000); T’s twin there too; its one line is housing, held whole after a death, so the survivor part is the whole gap: both whole figures, at most $6,000', () => {
+    const d: ScenarioDraft = level({
       ...typed(DEV_SEEDS.datesavedrisen),
       health: answeredOop(DEV_SEEDS.datesavedrisen),
       budget: [{ label: 'Living', category: 'housing', tier: 'essentials', annualAmountReal: 90_000, startYear: 0 }],
-    }
+    })
     expect(workingYearQuote(d)).toMatchObject({ annualReal: 90_000, source: 'budget' })
     expect(line(d, RESULT)).toEqual(
       plain(
@@ -2143,9 +2254,19 @@ describe('workingYearCostTypedBelowLine and its door — R1 over the whole worki
       const [alex, sam] = d.people
       return { ...d, people: [alex, { ...sam, currentAge: age, birthYear: d.startCalendarYear! - age, retirementAge: age }] }
     }
+    /** One run with the gate off: Alex 64 (65 in 2027, so no year falls under year 0) and Sam 55, whom the engine draws no
+     *  death for before 2037. */
+    const oneRunGateOff = ((): ScenarioDraft => {
+      const a = samAt(TYPED_BELOW_WITNESSES.a, 55)
+      return {
+        ...a,
+        people: [{ ...a.people[0], currentAge: 64, birthYear: a.startCalendarYear! - 64 }, a.people[1]],
+        health: { ...a.health, irmaaMagiSeed: [180_000, 180_000] },
+      }
+    })()
     // The witnesses, and the forms no witness reaches (round 2, finding #5): every run kind on a budget quote, and each
     // short kind's one-year form on both quotes; then the survivor build's households: the gate's off and on witnesses
-    // (Sam 56 off on A's one run and on TM's several), and the survivor part's forms on both quotes and both run counts (a
+    // (off on several runs, Sam 56 on A's and on TM's; off on one run, `oneRunGateOff`), and the survivor part's forms on both quotes and both run counts (a
     // ratio of 1 makes X the whole gap on a spending quote; a food budget holds nothing, so it names the charges); and the
     // near-line household (year 0 short at the quote). The sweep below proves every cell is reached.
     const SWEEP: Readonly<Record<string, ScenarioDraft>> = {
@@ -2156,12 +2277,14 @@ describe('workingYearCostTypedBelowLine and its door — R1 over the whole worki
       budgetPension: budgetTwin(TYPED_BELOW_WITNESSES.pension),
       budgetC101000: budgetTwin(TYPED_BELOW_WITNESSES.c101000),
       budgetC100985: budgetTwin(TYPED_BELOW_WITNESSES.c100985),
+      evenSeveral: evenHousehold,
+      budgetEvenSeveral: budgetTwin(evenHousehold),
       oneYearShortOut: typed(alimony(61, 70)),
       oneYearStillShort: typed(alimony(50, 65), 102_000),
-      oneYearEven: typed(alimony(50, 65), 101_348),
+      oneYearEven: typed(alimony(50, 65), 101_047),
       budgetOneYearShortOut: budgetTwin(typed(alimony(61, 70))),
       budgetOneYearStillShort: budgetTwin(typed(alimony(50, 65), 102_000)),
-      budgetOneYearEven: budgetTwin(typed(alimony(50, 65), 101_348)),
+      budgetOneYearEven: budgetTwin(typed(alimony(50, 65), 101_047)),
       cents873: CENTS_873,
       ...SURVIVOR_GATE_WITNESSES,
       tmSam56: samAt(TYPED_BELOW_WITNESSES.tm, 56),
@@ -2171,11 +2294,13 @@ describe('workingYearCostTypedBelowLine and its door — R1 over the whole worki
       c100at101000: councilBudgetHousehold(1, 101_000),
       tmBudget: TM_ALL_STICKY_BUDGET,
       pensionBudget: PENSION_ALL_STICKY_BUDGET,
-      budgetA: budgetTwin(TYPED_BELOW_WITNESSES.a),
-      foodBudgetA: budgetTwin(TYPED_BELOW_WITNESSES.a, 'food'),
-      aAtOne: { ...TYPED_BELOW_WITNESSES.a, survivorSpendingRatio: 1 },
+      budgetA: budgetTwin(level(TYPED_BELOW_WITNESSES.a)),
+      foodBudgetA: budgetTwin(level(TYPED_BELOW_WITNESSES.a), 'food'),
+      aLevel: level(TYPED_BELOW_WITNESSES.a),
+      aAtOne: { ...level(TYPED_BELOW_WITNESSES.a), survivorSpendingRatio: 1 },
+      oneRunGateOff,
       tmAtOne: { ...TYPED_BELOW_WITNESSES.tm, survivorSpendingRatio: 1 },
-      firstNone: { ...typed(DEV_SEEDS.datesavedrisen), annualSpendingReal: 100_985 },
+      firstNone: level({ ...typed(DEV_SEEDS.datesavedrisen), annualSpendingReal: 100_985 }),
     }
     const STRUCTURES: readonly (readonly [string, LineHost, (d: ScenarioDraft) => TypedBelowLineStructure | null, (d: ScenarioDraft) => NoteParts | null])[] = [
       ...HOSTS.map(
@@ -2309,14 +2434,14 @@ describe('workingYearCostTypedBelowLine and its door — R1 over the whole worki
     )
     expect(survivors, 'every gate-on household’s survivor part on every host is read').toBe(gateOn * STRUCTURES.length)
     expect(tailRuns, 'NL’s third limit is read: its runs on every host of the near-line household and the C variants').toBeGreaterThanOrEqual(STRUCTURES.length * 4)
-    expect(gateOn, 'all but the three gate-off households open the gate').toBe(Object.keys(SWEEP).length - 3)
+    expect(gateOn, 'all but the four gate-off households open the gate').toBe(Object.keys(SWEEP).length - 4)
   })
 
   it('each law reds on its OWN clause beside a passing control (insight 152): the density law, the rider law, the survivor law, the host noun, the labels, the lean, the restatements and the one-year words', () => {
     const tm = workingYearCostTypedBelowStructure(TYPED_BELOW_WITNESSES.tm, GATE_HOSTED)!
     const tmSheet = workingYearLeftOverAtQuoteStructure(TYPED_BELOW_WITNESSES.tm)!
     const c100 = workingYearCostTypedBelowStructure(councilBudgetHousehold(1), GATE)!
-    const a = workingYearCostTypedBelowStructure(TYPED_BELOW_WITNESSES.a, GATE)!
+    const a = workingYearCostTypedBelowStructure(level(TYPED_BELOW_WITNESSES.a), GATE)!
     const tmRead = workingYearTypedBelowWindow(TYPED_BELOW_WITNESSES.tm)
     if (tmRead?.kind !== 'read') throw new Error('[test setup] TM reads its window')
     // The controls, typed by hand: TM on the gate, its runs and survivor part, C's whole-gap survivor part, and T's twin.
@@ -2366,20 +2491,20 @@ describe('workingYearCostTypedBelowLine and its door — R1 over the whole worki
     expect(densityLaw('bothCredit', [cPair.replace('. Your', '. So your'), cClose], 'spending', 'list'), '"so"').toBe(D_SO)
     expect(densityLaw('bothCredit', [cPair, cClose.replace(RIDER_STEM, `. Plus any income tax on it${RIDER_STEM}`)], 'spending', 'list'), '"plus" (KD1)').toBe(D_PLUS)
     expect(densityLaw('bothCredit', [cPair.replace('$16,985 a year.', '$16,985 a year more.'), cClose], 'spending', 'list'), 'a typed-side gain').toBe(D_GAIN)
-    expect(densityLaw('bothCredit', [cPair.replace('at most $5,985', '$5,985'), cClose], 'spending', 'list'), 'a credit without "at most"').toBe(D_FIGURES)
+    expect(densityLaw('bothCredit', [cPair.replace('at most between $5,886', 'between $5,886'), cClose], 'spending', 'list'), 'a credit without "at most"').toBe(D_FIGURES)
     expect(densityLaw('bothCredit', [cPair.replace('$16,985 a year.', '$16,985 a year, $11,000 a year less.'), cClose], 'spending', 'list'), 'the difference in the pair (it rides the close alone)').toBe(D_FIGURES)
     expect(
-      densityLaw('shortLeftOverAtTyped', [s1.replace('comes up short. Each year’s shortfall is $4,015 in 2029 through 2030 and $3,652 in 2031 through 2032.', 'comes up $3,652 to $4,015 short.'), s2, s3], 'spending', 'list'),
+      densityLaw('shortLeftOverAtTyped', [s1.replace('comes up short. Each year’s shortfall is $4,163 in 2029 and $4,212 in 2030.', 'comes up $4,163 to $4,212 short.'), s2, s3], 'spending', 'list'),
       'walk 8’s range form (flip (iii): every figure beside its own years)',
     ).toBe(D_FIGURES)
 
     // THE RIDER LAW.
     const tmKinds = tmRead.spans.map((s) => s.kind)
     expect(spanRiderLaw(tm, tmKinds), 'the control: TM’s line').toBeNull()
-    expect(spanRiderLaw(c100, ['same', 'shortLeftOverAtTyped', 'same']), 'the control: C’s line, its `same` runs closing on the rider').toBeNull()
+    expect(spanRiderLaw(c100, ['same', 'bothCredit', 'shortLeftOverAtTyped', 'same']), 'the control: C’s line, its `same` runs closing on the rider').toBeNull()
     expect(spanRiderLaw(a, ['bothCredit']), 'the control: T’s twin, its scope the rider’s neighbour').toBeNull()
     expect(spanRiderLaw(withRun(tm, 1, [s1, s2, s3.replace(RIDER, ', plus any income tax on those shortfalls.')]), tmKinds), 'a short run with the struck rider').toBe(R_END)
-    expect(spanRiderLaw(withRun(tm, 2, [cPair, 'At your spending, that’s $11,000 a year less in your savings.']), tmKinds), 'a credit run with no rider').toBe(R_END)
+    expect(spanRiderLaw(withRun(tm, 3, [cPair, 'At your spending, that’s $11,000 a year less in your savings.']), tmKinds), 'a credit run with no rider').toBe(R_END)
     expect(spanRiderLaw(withRun(tm, 1, [s1, s2.replace(/\.$/, RIDER), s3]), tmKinds), 'the rider on two sentences of a run').toBe(R_ONCE)
     expect(spanRiderLaw(withSurvivor(tm, [TM_SURVIVOR[0]!.replace(/\.$/, RIDER), TM_SURVIVOR[1]!]), tmKinds), 'the rider beside a cost, not a difference').toBe(R_NEIGHBOUR)
     expect(spanRiderLaw(withRun(tm, 1, [s1, s2, s3.replace(RIDER, GLOSSED)]), tmKinds), 'a second gloss, on a later run').toBe(R_GLOSS_ONE)
@@ -2436,8 +2561,8 @@ describe('workingYearCostTypedBelowLine and its door — R1 over the whole worki
     const labels = tm.spans.map((x) => x.label)
     expect(labelLaw(labels, tmRead.spans), 'the control: TM’s labels').toBeNull()
     expect(labelLaw(['2026 through 2028', ...labels.slice(1)], tmRead.spans), 'walk 8’s first label, its years alone').toBe(L_EVERY)
-    expect(labelLaw([labels[0]!, 'If you’re still working in 2029 through 2032', labels[2]!], tmRead.spans), 'walk 8’s later label (W8-R6)').toBe(L_EVERY)
-    expect(labelLaw([labels[0]!, 'If you’re still working, 2029 through 2032', labels[2]!], tmRead.spans), 'the condition first').toBe(L_EVERY)
+    expect(labelLaw([labels[0]!, 'If you’re still working in 2029 through 2030', ...labels.slice(2)], tmRead.spans), 'walk 8’s later label (W8-R6)').toBe(L_EVERY)
+    expect(labelLaw([labels[0]!, 'If you’re still working, 2029 through 2030', ...labels.slice(2)], tmRead.spans), 'the condition first').toBe(L_EVERY)
 
     // THE LEAN.
     const whole = workingYearCostTypedBelowStructure(TYPED_BELOW_WITNESSES.whole, GATE_HOSTED)!
@@ -2480,7 +2605,7 @@ describe('workingYearCostTypedBelowLine and its door — R1 over the whole worki
     // THE ONE-YEAR WORDS: the pension household's 2029.
     const p2029 = workingYearCostTypedBelowStructure(TYPED_BELOW_WITNESSES.pension, GATE)!.spans[1]!.sentences as readonly [string, string, string]
     expect(oneYearLaw('shortLeftOverAtTyped', true, p2029), 'the control: the pension household’s 2029').toBeNull()
-    expect(oneYearLaw('shortLeftOverAtTyped', true, [p2029[0], p2029[1].replace('$16,985.', '$16,985 a year.'), p2029[2]]), '"a year" on a one-year credit').toBe(Y_NO_A_YEAR)
+    expect(oneYearLaw('shortLeftOverAtTyped', true, [p2029[0], p2029[1].replace('$16,837,', '$16,837 a year,'), p2029[2]]), '"a year" on a one-year credit').toBe(Y_NO_A_YEAR)
     expect(oneYearLaw('shortLeftOverAtTyped', true, [p2029[0], p2029[1], p2029[2].replace('$21,000 less', '$21,000 a year less')]), '"a year" on a one-year difference').toBe(Y_NO_A_YEAR)
     expect(
       oneYearLaw('shortLeftOverAtTyped', true, [p2029[0].replace('that working year, if you’re both alive,', 'each working year you’re both alive'), p2029[1], p2029[2]]),
@@ -2491,16 +2616,15 @@ describe('workingYearCostTypedBelowLine and its door — R1 over the whole worki
   // NL's third limit (the walk-9 form council's call (1)): where this answer's credit prints below its own cap — the
   // smaller of the stored $16,985 and year 0 at the typed figure ($18,185 on the near-line household) — in EVERY year of a
   // run, the run's own left over binds it, and the typed side says so; never on a year it does not hold for. The near-line
-  // household: 2029–2030 credit $8,185, 2031–2032 $8,548, each below $16,985 in every year (the clause); 2026–2028 and
+  // household: 2029–2032 credits $8,037, $7,988, $8,297 and $8,247, each below $16,985 (the clause); 2026–2028 and
   // 2033–2035 credit $16,985, the cap itself (none). The drift household's 2026–2032 run includes year 0, whose credit IS
   // the cap (its stored figure is year 0's own print), so none there either.
-  it('NL’s third limit, typed by hand: "…, all that’s left over at your figure in those years." on the near-line household’s 2029–2030 ($8,185) and 2031–2032 ($8,548), and on no run where any year meets the cap (its first and last runs; the drift household’s 2026–2032, year 0 included)', () => {
+  it('NL’s third limit, typed by hand: "…, all that’s left over at your figure in those years." on the near-line household’s 2029–2032 ($7,988 to $8,297), and on no run where any year meets the cap (its first and last runs; the drift household’s 2026–2032, year 0 included)', () => {
     const nl = workingYearCostTypedBelowStructure(TM_NEAR_IRMAA_LINE, GATE)!
     const read = workingYearTypedBelowWindow(TM_NEAR_IRMAA_LINE)
     expect(read?.kind === 'read' && read.typedCap, 'the premise: this answer’s cap, min($16,985, $18,185)').toBe(16_985)
-    expect(nl.spans.map((s) => s.sentences.join(' ').includes('all that’s left over at your figure'))).toEqual([false, true, true, false])
-    expect(nl.spans[1]!.sentences[1]).toBe('Your figure leaves those shortfalls out of your answer. Your answer adds at most $8,185 a year, all that’s left over at your figure in those years.')
-    expect(nl.spans[2]!.sentences[1]).toBe('Your figure leaves those shortfalls out of your answer. Your answer adds at most $8,548 a year, all that’s left over at your figure in those years.')
+    expect(nl.spans.map((s) => s.sentences.join(' ').includes('all that’s left over at your figure'))).toEqual([false, true, false])
+    expect(nl.spans[1]!.sentences[1]).toBe('Your figure leaves those shortfalls out of your answer. Your answer adds at most between $7,988 and $8,297 a year, all that’s left over at your figure in those years.')
     expect(nl.spans[0]!.sentences[1]).toBe('Your figure leaves those shortfalls out of your answer. Your answer adds at most $16,985 a year.')
     const drift = workingYearCostTypedBelowStructure(TYPED_BELOW_WITNESSES.drift, GATE)!
     const driftRead = workingYearTypedBelowWindow(TYPED_BELOW_WITNESSES.drift)
@@ -2521,38 +2645,39 @@ describe('workingYearCostTypedBelowLine and its door — R1 over the whole worki
    *  labels count), typed by hand from the U2 line probe's printed counts. A change to any line's length reds here first:
    *  re-pin from the probe, and say the new number in the commit. `result` and `gate` carry the moved clause where the left
    *  over moved (their `Hosted` twins do not: a rules line hosts it). Walk 8 read 400 to 530 words and 23 to 38 figures on
-   *  the page before the first button. The walk-9 form council's predictions, each met: PN's gate and answer page 535 / 31,
-   *  T's gate 188 / 12, TM's and CR's gate 423 / 25, ST's (`c100`) 371 / 17, NL's (`nearline`) 524 / 24. */
+   *  the page before the first button. RE-PINNED when the brackets began to slip behind prices: a steady year now drifts about
+   *  $49, so most lines say more figures or one more run (T's gate 188 / 12 to 270 / 18, TM's and CR's 427 / 25 to 529 / 32,
+   *  C's at $110,985 417 / 21 to 602 / 31), and a few say fewer (NL's 527 / 24 to 449 / 25). */
   const KD10: Readonly<Record<string, Readonly<Record<'result' | 'resultHosted' | 'gate' | 'gateHosted' | 'sheet', readonly [words: number, figures: number]>>>> = {
-    a: { result: [188, 12], resultHosted: [188, 12], gate: [188, 12], gateHosted: [188, 12], sheet: [156, 10] },
-    pa: { result: [248, 16], resultHosted: [188, 12], gate: [248, 16], gateHosted: [188, 12], sheet: [156, 10] },
-    tm: { result: [427, 25], resultHosted: [367, 21], gate: [427, 25], gateHosted: [367, 21], sheet: [339, 20] },
-    tm95: { result: [426, 26], resultHosted: [366, 22], gate: [426, 26], gateHosted: [366, 22], sheet: [334, 20] },
+    a: { result: [270, 18], resultHosted: [270, 18], gate: [270, 18], gateHosted: [270, 18], sheet: [238, 16] },
+    pa: { result: [330, 22], resultHosted: [270, 18], gate: [330, 22], gateHosted: [270, 18], sheet: [238, 16] },
+    tm: { result: [529, 32], resultHosted: [469, 28], gate: [529, 32], gateHosted: [469, 28], sheet: [441, 27] },
+    tm95: { result: [459, 32], resultHosted: [399, 28], gate: [459, 32], gateHosted: [399, 28], sheet: [367, 26] },
     drift: { result: [270, 18], resultHosted: [270, 18], gate: [270, 18], gateHosted: [270, 18], sheet: [238, 16] },
-    pension: { result: [534, 31], resultHosted: [474, 27], gate: [534, 31], gateHosted: [474, 27], sheet: [446, 26] },
-    c110985: { result: [417, 21], resultHosted: [357, 17], gate: [417, 21], gateHosted: [357, 17], sheet: [329, 16] },
-    bRetyped: { result: [310, 16], resultHosted: [310, 16], gate: [310, 16], gateHosted: [310, 16], sheet: [282, 15] },
-    c101000: { result: [495, 26], resultHosted: [435, 22], gate: [495, 26], gateHosted: [435, 22], sheet: [407, 21] },
-    c100985: { result: [483, 25], resultHosted: [423, 21], gate: [483, 25], gateHosted: [423, 21], sheet: [395, 20] },
-    whole: { result: [371, 20], resultHosted: [311, 16], gate: [371, 20], gateHosted: [311, 16], sheet: [279, 14] },
-    cMonth874999: { result: [405, 21], resultHosted: [345, 17], gate: [405, 21], gateHosted: [345, 17], sheet: [317, 16] },
-    cMonth791667: { result: [504, 26], resultHosted: [444, 22], gate: [504, 26], gateHosted: [444, 22], sheet: [416, 21] },
-    date6000Month: { result: [232, 14], resultHosted: [172, 10], gate: [232, 14], gateHosted: [172, 10], sheet: [140, 8] },
-    crowned: { result: [427, 25], resultHosted: [367, 21], gate: [427, 25], gateHosted: [367, 21], sheet: [339, 20] },
-    sam56: { result: [125, 7], resultHosted: [125, 7], gate: [125, 7], gateHosted: [125, 7], sheet: [93, 5] },
-    sam57: { result: [188, 12], resultHosted: [188, 12], gate: [188, 12], gateHosted: [188, 12], sheet: [156, 10] },
-    youngerNonWorker: { result: [125, 7], resultHosted: [125, 7], gate: [125, 7], gateHosted: [125, 7], sheet: [93, 5] },
+    pension: { result: [550, 33], resultHosted: [490, 29], gate: [550, 33], gateHosted: [490, 29], sheet: [462, 28] },
+    c110985: { result: [602, 31], resultHosted: [542, 27], gate: [602, 31], gateHosted: [542, 27], sheet: [514, 26] },
+    bRetyped: { result: [388, 21], resultHosted: [388, 21], gate: [388, 21], gateHosted: [388, 21], sheet: [360, 20] },
+    c101000: { result: [535, 32], resultHosted: [475, 28], gate: [535, 32], gateHosted: [475, 28], sheet: [447, 27] },
+    c100985: { result: [535, 32], resultHosted: [475, 28], gate: [535, 32], gateHosted: [475, 28], sheet: [447, 27] },
+    whole: { result: [398, 24], resultHosted: [338, 20], gate: [398, 24], gateHosted: [338, 20], sheet: [306, 18] },
+    cMonth874999: { result: [386, 22], resultHosted: [326, 18], gate: [386, 22], gateHosted: [326, 18], sheet: [298, 17] },
+    cMonth791667: { result: [433, 28], resultHosted: [373, 24], gate: [433, 28], gateHosted: [373, 24], sheet: [345, 23] },
+    date6000Month: { result: [322, 19], resultHosted: [262, 15], gate: [322, 19], gateHosted: [262, 15], sheet: [230, 13] },
+    crowned: { result: [529, 32], resultHosted: [469, 28], gate: [529, 32], gateHosted: [469, 28], sheet: [441, 27] },
+    sam56: { result: [298, 19], resultHosted: [298, 19], gate: [298, 19], gateHosted: [298, 19], sheet: [265, 17] },
+    sam57: { result: [270, 18], resultHosted: [270, 18], gate: [270, 18], gateHosted: [270, 18], sheet: [238, 16] },
+    youngerNonWorker: { result: [204, 13], resultHosted: [204, 13], gate: [204, 13], gateHosted: [204, 13], sheet: [177, 11] },
     bothWorking: { result: [232, 14], resultHosted: [172, 10], gate: [232, 14], gateHosted: [172, 10], sheet: [140, 8] },
-    c100: { result: [375, 17], resultHosted: [315, 13], gate: [375, 17], gateHosted: [315, 13], sheet: [280, 12] },
-    c90: { result: [377, 19], resultHosted: [317, 15], gate: [377, 19], gateHosted: [317, 15], sheet: [282, 14] },
-    c80: { result: [377, 19], resultHosted: [317, 15], gate: [377, 19], gateHosted: [317, 15], sheet: [282, 14] },
-    c100at101000: { result: [443, 18], resultHosted: [383, 14], gate: [443, 18], gateHosted: [383, 14], sheet: [348, 13] },
-    tmBudget: { result: [430, 23], resultHosted: [370, 19], gate: [430, 23], gateHosted: [370, 19], sheet: [335, 18] },
-    pensionBudget: { result: [537, 29], resultHosted: [477, 25], gate: [537, 29], gateHosted: [477, 25], sheet: [442, 24] },
-    nearline: { result: [527, 24], resultHosted: [467, 20], gate: [527, 24], gateHosted: [467, 20], sheet: [439, 19] },
+    c100: { result: [414, 22], resultHosted: [354, 18], gate: [414, 22], gateHosted: [354, 18], sheet: [319, 17] },
+    c90: { result: [416, 24], resultHosted: [356, 20], gate: [416, 24], gateHosted: [356, 20], sheet: [321, 19] },
+    c80: { result: [416, 24], resultHosted: [356, 20], gate: [416, 24], gateHosted: [356, 20], sheet: [321, 19] },
+    c100at101000: { result: [533, 27], resultHosted: [473, 23], gate: [533, 27], gateHosted: [473, 23], sheet: [438, 22] },
+    tmBudget: { result: [532, 30], resultHosted: [472, 26], gate: [532, 30], gateHosted: [472, 26], sheet: [437, 25] },
+    pensionBudget: { result: [553, 31], resultHosted: [493, 27], gate: [553, 31], gateHosted: [493, 27], sheet: [458, 26] },
+    nearline: { result: [449, 25], resultHosted: [389, 21], gate: [449, 25], gateHosted: [389, 21], sheet: [361, 20] },
   }
 
-  it('KD10’s count, pinned: every witness’s line on every host, its words and its dollar figures in the text a screen reader hears — growth is a reviewed number (the longest, the pension household’s budget twin on the gate, 537 words and 29 figures; PN’s gate and answer page 534 and 31)', () => {
+  it('KD10’s count, pinned: every witness’s line on every host, its words and its dollar figures in the text a screen reader hears — growth is a reviewed number (the longest, C at $110,985 on the gate, 602 words and 31 figures; PN’s gate and answer page 550 and 33)', () => {
     const HOUSEHOLDS: Readonly<Record<string, ScenarioDraft>> = {
       ...TYPED_BELOW_WITNESSES,
       ...SURVIVOR_GATE_WITNESSES,
@@ -2691,7 +2816,7 @@ describe('workingYearLeftOverTypedBelow and workingYearLeftOverAtQuoteLine — t
     expect(isPlainNote(seat(d)), 'one run stays a plain note').toBe(true)
   })
 
-  it('TM (three runs): in the sheet the lean’s floor, the cap sentence and the scoped lead, then one item per run in "Your" words — the short run keeping "of $84,000 a year" as the line’s first mention of the figure (call (1b)) — then the survivor part after the list', () => {
+  it('TM (four runs): in the sheet the lean’s floor, the cap sentence and the scoped lead, then one item per run in "Your" words — the first short run keeping "of $84,000 a year" as the line’s first mention of the figure (call (1b)) — then the survivor part after the list', () => {
     const d = DEV_SEEDS.datesavedtypedmoved
     expect(seat(d)).toEqual(block(`${bareLean('105,000')} ${TM_CAP} ${SCOPED_LEAD}`, TM_RUNS('Your', true), TM_SURVIVOR))
     expect(workingYearLeftOverTypedBelow(d)).toBe('84,000')
@@ -2704,7 +2829,7 @@ describe('workingYearLeftOverTypedBelow and workingYearLeftOverAtQuoteLine — t
         TYPED_BELOW_WITNESSES.pension,
         [label('2026 through 2028'), label('2029'), label('2030 through 2031'), label('2032'), label('2033 through 2035')],
       ],
-      ['crowned', TYPED_BELOW_WITNESSES.crowned, [label('2026 through 2028'), label('2029 through 2032'), label('2033 through 2035')]],
+      ['crowned', TYPED_BELOW_WITNESSES.crowned, [label('2026 through 2028'), label('2029 through 2030'), label('2031 through 2032'), label('2033 through 2035')]],
     ] as const) {
       const sheet = seat(d)
       expect(sheet.opening, `${key}: the sheet opens on the lean’s floor, the cap sentence and the lead`).toBe(`${bareLean('105,000')} ${TM_CAP} ${SCOPED_LEAD}`)
@@ -2714,11 +2839,11 @@ describe('workingYearLeftOverTypedBelow and workingYearLeftOverAtQuoteLine — t
     // The pension household's one-year short runs carry the one-year scope ("that working year, if you’re both alive,"); in
     // the sheet 2029 is the figure's first mention, so it keeps "of $84,000 a year", and 2032 does not.
     const pensionSheet = runsOf(seat(TYPED_BELOW_WITNESSES.pension))
-    expect(pensionSheet[1]!.sentences[1]).toBe('Your figure of $84,000 a year leaves that shortfall out of your answer. Your answer adds at most $16,985.')
+    expect(pensionSheet[1]!.sentences[1]).toBe('Your figure of $84,000 a year leaves that shortfall out of your answer. Your answer adds at most $16,837, all that’s left over at your figure in that year.')
     expect(pensionSheet[3]!.sentences).toEqual([
-      'At your spending, that working year, if you’re both alive, comes up $3,652 short. That shortfall would be taken from your savings, and the answer at that spending would add nothing.',
+      'At your spending, that working year, if you’re both alive, comes up $3,953 short. That shortfall would be taken from your savings, and the answer at that spending would add nothing.',
       'Your figure leaves that shortfall out of your answer. Your answer adds at most $16,985.',
-      `At your spending, that’s at most $20,637 less in your savings${RIDER}`,
+      `At your spending, that’s at most $20,938 less in your savings${RIDER}`,
     ])
   })
 
@@ -2821,7 +2946,7 @@ describe('workingYearTypedBelowWindow — the typed-below line’s whole-window 
     difference: $(16_985),
   })
   /** A `same` span: both answers credit `credit` (W8-R5 (a): it now states its figure). */
-  const same = (firstYear: number, lastYear: number, credit: number): TypedBelowSpan => ({ firstYear, lastYear, kind: 'same', credit: $(credit) })
+  const same = (firstYear: number, lastYear: number, ...credit: readonly [number, number?]): TypedBelowSpan => ({ firstYear, lastYear, kind: 'same', credit: $(...credit) })
   const readOf = (key: TypedBelowWitness) => {
     const read = workingYearTypedBelowWindow(TYPED_BELOW_WITNESSES[key])
     if (read === null || read.kind !== 'read') throw new Error(`[test setup] ${key} reads the window (got ${JSON.stringify(read)})`)
@@ -2862,10 +2987,11 @@ describe('workingYearTypedBelowWindow — the typed-below line’s whole-window 
     expect(spansOf('pa')).toEqual([both(2026, 2035, [16_064], [10_064], [6_000])])
   })
 
-  it('TM: three spans — $16,985 against $5,985; the 2029–2032 run short $3,652 to $4,015 at $105,000 with $16,985 credited ($20,637 to $21,000 a year apart: the difference rises with the shortfall, so no year is named); then $16,985 against $5,985 again (x_t’s $762 years are $11,000 apart)', () => {
+  it('TM: four spans — $16,985 against $5,985 slipping to $5,886; 2029–2030 short $4,163 and $4,212 at $105,000, this answer adding all its left over ($16,837 and $16,788, $21,000 apart); 2031–2032 short $3,903 and $3,953 with the stored $16,985 credited again; then $16,985 against $5,985', () => {
     expect(spansOf('tm')).toEqual([
-      both(2026, 2028, [16_985], [5_985], [11_000]),
-      { firstYear: 2029, lastYear: 2032, kind: 'shortLeftOverAtTyped', shortAtQuote: $(3_652, 4_015), credit: $(16_985), difference: $(20_637, 21_000) },
+      both(2026, 2028, [16_985], [5_886, 5_985], [11_000, 11_099]),
+      { firstYear: 2029, lastYear: 2030, kind: 'shortLeftOverAtTyped', shortAtQuote: $(4_163, 4_212), credit: $(16_788, 16_837), difference: $(21_000) },
+      { firstYear: 2031, lastYear: 2032, kind: 'shortLeftOverAtTyped', shortAtQuote: $(3_903, 3_953), credit: $(16_985), difference: $(20_888, 20_938) },
       both(2033, 2035, [16_985], [5_985], [11_000]),
     ])
   })
@@ -2896,9 +3022,9 @@ describe('workingYearTypedBelowWindow — the typed-below line’s whole-window 
     expect(read.years.map((y) => y.binding), 'this answer: the stored $16,985, below year 0’s $26,985, caps every year').toEqual(Array(10).fill('cap'))
   })
 
-  it('the drift household (saved at its own $26,985): two spans — year 0’s tie joins the drift, 2026–2032 credited $25,722 to $26,985 against $19,722 to $20,985 (the two drifts rise together, the difference flat: no year named); then the cap, $26,985 against $20,985', () => {
+  it('the drift household (saved at its own $26,985): two spans — year 0’s tie joins the drift, 2026–2032 credited $25,422 to $26,985 against $19,422 to $20,985 (the two drifts rise together, the difference flat: no year named); then the cap, $26,985 against $20,985', () => {
     expect(spansOf('drift')).toEqual([
-      both(2026, 2032, [25_722, 26_985], [19_722, 20_985], [6_000]),
+      both(2026, 2032, [25_422, 26_985], [19_422, 20_985], [6_000]),
       both(2033, 2035, [26_985], [20_985], [6_000]),
     ])
     const read = readOf('drift')
@@ -2907,36 +3033,39 @@ describe('workingYearTypedBelowWindow — the typed-below line’s whole-window 
     expect(read.years.map((y) => y.bindingAtQuote)).toEqual([...sevenOwn, 'cap', 'cap', 'cap'])
   })
 
-  // The 2030–2031 drift at the quote ($3,005, then $3,368) runs against its difference ($13,980, then $13,617), each end one
+  // The 2030–2031 drift at the quote ($2,808, then $3,117) runs against its difference ($14,177, then $13,868), each end one
   // year, so the run holds together (KD6's split); how its words say each figure beside its year is the amount rule's
   // (`typedBelowAmountOf`, flip (iii)), never a field of the span (walk 8's `pairing` retired with the `named` amount).
-  it('the pension household: five spans in time order — 2029 and 2032 each its own short span, 2030–2031 a drift at the quote ($3,005 to $3,368) whose difference runs the other way, one span', () => {
+  it('the pension household: five spans in time order — 2029 and 2032 each its own short span, 2030–2031 a drift at the quote ($2,808 to $3,117) whose difference runs the other way, one span', () => {
     expect(spansOf('pension')).toEqual([
-      both(2026, 2028, [16_985], [5_985], [11_000]),
-      { firstYear: 2029, lastYear: 2029, kind: 'shortLeftOverAtTyped', shortAtQuote: $(4_015), credit: $(16_985), difference: $(21_000) },
-      both(2030, 2031, [16_985], [3_005, 3_368], [13_617, 13_980]),
-      { firstYear: 2032, lastYear: 2032, kind: 'shortLeftOverAtTyped', shortAtQuote: $(3_652), credit: $(16_985), difference: $(20_637) },
+      both(2026, 2028, [16_985], [5_886, 5_985], [11_000, 11_099]),
+      { firstYear: 2029, lastYear: 2029, kind: 'shortLeftOverAtTyped', shortAtQuote: $(4_163), credit: $(16_837), difference: $(21_000) },
+      both(2030, 2031, [16_985], [2_808, 3_117], [13_868, 14_177]),
+      { firstYear: 2032, lastYear: 2032, kind: 'shortLeftOverAtTyped', shortAtQuote: $(3_953), credit: $(16_985), difference: $(20_938) },
       both(2033, 2035, [16_985], [5_985], [11_000]),
     ])
   })
 
-  it('C at $110,985 (year 0 at the quote exactly $0): the quote answer credits nothing in any year — nothing, short, nothing; B retyped (year 0 short at the quote): a short span from 2026, then nothing at the quote', () => {
+  it('C at $110,985 (year 0 at the quote exactly $0): the quote answer credits nothing in any year — nothing in 2026, short from 2027 ($50, then $99, then about $10,000 once the alimony ends), nothing from 2033; B retyped (year 0 short at the quote): short from 2026, then nothing at the quote', () => {
     expect(spansOf('c110985')).toEqual([
-      nothingAtQuote(2026, 2028),
-      { firstYear: 2029, lastYear: 2032, kind: 'shortLeftOverAtTyped', shortAtQuote: $(9_637, 10_000), credit: $(16_985), difference: $(26_622, 26_985) },
+      nothingAtQuote(2026, 2026),
+      { firstYear: 2027, lastYear: 2028, kind: 'shortLeftOverAtTyped', shortAtQuote: $(50, 99), credit: $(16_985), difference: $(17_035, 17_084) },
+      { firstYear: 2029, lastYear: 2030, kind: 'shortLeftOverAtTyped', shortAtQuote: $(10_148, 10_197), credit: $(16_788, 16_837), difference: $(26_985) },
+      { firstYear: 2031, lastYear: 2032, kind: 'shortLeftOverAtTyped', shortAtQuote: $(9_888, 9_938), credit: $(16_985), difference: $(26_873, 26_923) },
       nothingAtQuote(2033, 2035),
     ])
     expect(spansOf('bRetyped')).toEqual([
-      { firstYear: 2026, lastYear: 2032, kind: 'shortLeftOverAtTyped', shortAtQuote: $(3_652, 4_015), credit: $(16_985), difference: $(20_637, 21_000) },
+      { firstYear: 2026, lastYear: 2030, kind: 'shortLeftOverAtTyped', shortAtQuote: $(4_015, 4_212), credit: $(16_788, 16_985), difference: $(21_000) },
+      { firstYear: 2031, lastYear: 2032, kind: 'shortLeftOverAtTyped', shortAtQuote: $(3_903, 3_953), credit: $(16_985), difference: $(20_888, 20_938) },
       nothingAtQuote(2033, 2035),
     ])
   })
 
-  it('C typed at $101,000 (the straddle): 2029–2030, still $15 short at the typed figure, split from 2031–2032’s $348 left over; every span $4,000 apart', () => {
+  it('C typed at $101,000 (the straddle): 2029–2030, still $163 and $212 short at the typed figure, split from 2031–2032’s $97 and $47 left over; every span $4,000 apart', () => {
     expect(spansOf('c101000')).toEqual([
-      both(2026, 2028, [9_985], [5_985], [4_000]),
-      { firstYear: 2029, lastYear: 2030, kind: 'shortStillShortAtTyped', shortAtQuote: $(4_015), shortAtTyped: $(15), difference: $(4_000) },
-      { firstYear: 2031, lastYear: 2032, kind: 'shortLeftOverAtTyped', shortAtQuote: $(3_652), credit: $(348), difference: $(4_000) },
+      both(2026, 2028, [9_886, 9_985], [5_886, 5_985], [4_000]),
+      { firstYear: 2029, lastYear: 2030, kind: 'shortStillShortAtTyped', shortAtQuote: $(4_163, 4_212), shortAtTyped: $(163, 212), difference: $(4_000) },
+      { firstYear: 2031, lastYear: 2032, kind: 'shortLeftOverAtTyped', shortAtQuote: $(3_903, 3_953), credit: $(47, 97), difference: $(4_000) },
       both(2033, 2035, [9_985], [5_985], [4_000]),
     ])
   })
@@ -2950,42 +3079,43 @@ describe('workingYearTypedBelowWindow — the typed-below line’s whole-window 
     ])
   })
 
-  // PREMISES THAT CHANGED: `same` states its credit, $16,985 (W8-R5 (a)); and the 2029–2032 drift at the quote ($10,985 in
-  // 2029 and 2030, $11,348 in 2031 and 2032) runs against its difference ($6,000, then $5,637), each end two years, so it
-  // splits (KD6).
-  it('the whole household (year 0 at the quote above the stored figure): year 0 reads `same` — the stored $16,985 caps both, its credit stated — and the lean starts in 2029, when the alimony ends, split where the quote answer’s drift runs against the difference (2029–2030 at $10,985, 2031–2032 at $11,348)', () => {
+  // PREMISES THAT CHANGED: `same` states its credit, $16,985 (W8-R5 (a)); and 2029–2032 is two runs: in 2029 and
+  // 2030 this answer adds all that's left over at its figure ($16,837 and $16,788), and from 2031 the stored $16,985 caps it
+  // again.
+  it('the whole household (year 0 at the quote above the stored figure): year 0 reads `same` — the stored $16,985 caps both, its credit stated — and the lean starts in 2029, when the alimony ends, split where the stored figure caps this answer again (2029–2030 against $10,837 and $10,788, 2031–2032 against $11,097 and $11,047)', () => {
     expect(spansOf('whole')).toEqual([
       same(2026, 2028, 16_985),
-      both(2029, 2030, [16_985], [10_985], [6_000]),
-      both(2031, 2032, [16_985], [11_348], [5_637]),
+      both(2029, 2030, [16_788, 16_837], [10_788, 10_837], [6_000]),
+      both(2031, 2032, [16_985], [11_047, 11_097], [5_888, 5_938]),
       same(2033, 2035, 16_985),
     ])
   })
 
   // PREMISES THAT CHANGED: every `same` span states its credit (W8-R5 (a)); and $7,916.67 a month's 2029–2032 shortfall at
-  // the quote falls ($4,015, then $3,652) as its credit rises ($5,984, then $6,347), each end two years, so it splits (KD6).
-  it('`same`: `?seed=date` with $6,000 a month typed reads one span at $16,985; twelve cents a year below the quote ($8,749.99 a month) reads `same` at $5,985 only where neither answer is short, its short 2029–2032 still short at $1 a year less (the draws compared to the cent, round 3); $7,916.67 a month reads every span $9,999 apart, 2035 included (credits, never prints), its short run split in two', () => {
+  // the quote ($3,903 to $4,212) moves against its credit ($5,788 to $6,097), each end one year, so it is one run (KD6).
+  it('`same`: twelve cents a year below the quote ($8,749.99 a month) reads `same` at $5,985 slipping to $5,886 only where neither answer is short, its short 2029–2032 still short at $1 a year less (the draws compared to the cent, round 3); $7,916.67 a month reads every span $9,999 or $10,000 apart, 2035 included (credits, never prints), its short years one run', () => {
     expect(spansOf('cMonth874999')).toEqual([
-      same(2026, 2028, 5_985),
-      { firstYear: 2029, lastYear: 2032, kind: 'shortStillShortAtTyped', shortAtQuote: $(3_652, 4_015), shortAtTyped: $(3_652, 4_015), difference: $(1) },
+      same(2026, 2028, 5_886, 5_985),
+      { firstYear: 2029, lastYear: 2032, kind: 'shortStillShortAtTyped', shortAtQuote: $(3_903, 4_212), shortAtTyped: $(3_903, 4_212), difference: $(1) },
       same(2033, 2035, 5_985),
     ])
-    expect(spansOf('date6000Month')).toEqual([same(2026, 2035, 16_985)])
     expect(spansOf('cMonth791667')).toEqual([
-      both(2026, 2028, [15_984], [5_985], [9_999]),
-      { firstYear: 2029, lastYear: 2030, kind: 'shortLeftOverAtTyped', shortAtQuote: $(4_015), credit: $(5_984), difference: $(9_999) },
-      { firstYear: 2031, lastYear: 2032, kind: 'shortLeftOverAtTyped', shortAtQuote: $(3_652), credit: $(6_347), difference: $(9_999) },
+      both(2026, 2028, [15_886, 15_984], [5_886, 5_985], [9_999, 10_000]),
+      { firstYear: 2029, lastYear: 2032, kind: 'shortLeftOverAtTyped', shortAtQuote: $(3_903, 4_212), credit: $(5_788, 6_097), difference: $(10_000) },
       both(2033, 2035, [15_984], [5_985], [9_999]),
     ])
   })
 
-  it('the near-line household (TM under pre-tax-first, Alex’s working-year investment income raised): every year through 2032 short at the quote, year 0 among them, so the answer there is never asked and credits nothing anywhere; its 2029–2032 shortfall falls ($12,815, then $12,452) as the credit rises ($8,185, then $8,548), each end two years, so it splits (KD6)', () => {
+  it('`same` over the whole window: `?seed=date` with $6,000 a month typed reads one span at $16,985', () => {
+    expect(spansOf('date6000Month')).toEqual([same(2026, 2035, 16_985)])
+  })
+
+  it('the near-line household (TM under pre-tax-first, Alex’s working-year investment income raised): every year through 2032 short at the quote, year 0 among them, so the answer there is never asked and credits nothing anywhere; its 2029–2032 shortfall ($12,703 to $13,012) moves against the credit ($7,988 to $8,297), each end one year, so it is one run (KD6)', () => {
     const read = workingYearTypedBelowWindow(TM_NEAR_IRMAA_LINE)
     if (read?.kind !== 'read') throw new Error('[test setup] the near-line household reads its window')
     expect(read.spans).toEqual([
-      { firstYear: 2026, lastYear: 2028, kind: 'shortLeftOverAtTyped', shortAtQuote: $(2_815), credit: $(16_985), difference: $(19_800) },
-      { firstYear: 2029, lastYear: 2030, kind: 'shortLeftOverAtTyped', shortAtQuote: $(12_815), credit: $(8_185), difference: $(21_000) },
-      { firstYear: 2031, lastYear: 2032, kind: 'shortLeftOverAtTyped', shortAtQuote: $(12_452), credit: $(8_548), difference: $(21_000) },
+      { firstYear: 2026, lastYear: 2028, kind: 'shortLeftOverAtTyped', shortAtQuote: $(2_815, 2_914), credit: $(16_985), difference: $(19_800, 19_899) },
+      { firstYear: 2029, lastYear: 2032, kind: 'shortLeftOverAtTyped', shortAtQuote: $(12_703, 13_012), credit: $(7_988, 8_297), difference: $(21_000) },
       nothingAtQuote(2033, 2035),
     ])
   })
@@ -3152,7 +3282,7 @@ describe('workingYearTypedBelowWindow — the typed-below line’s whole-window 
     }
   })
 
-  it('…and on every witness the read’s spans (the composer’s `spansOf`) are runs of one kind that hold under the split rule, covering the window once in time order, no span carrying walk 8’s `pairing` (the amount rule says each figure by year now); the split is year by year, so `whole`, `tm95`, `cMonth791667` and the near-line household break 2029–2032 exactly where adding 2031 would fail', () => {
+  it('…and on every witness the read’s spans (the composer’s `spansOf`) are runs of one kind that hold under the split rule, covering the window once in time order, no span carrying walk 8’s `pairing` (the amount rule says each figure by year now)', () => {
     const households: Readonly<Record<string, ScenarioDraft>> = { ...TYPED_BELOW_WITNESSES, nearline: TM_NEAR_IRMAA_LINE, pensionBudget: PENSION_ALL_STICKY_BUDGET }
     for (const [key, d] of Object.entries(households)) {
       const read = workingYearTypedBelowWindow(d)
@@ -3167,6 +3297,9 @@ describe('workingYearTypedBelowWindow — the typed-below line’s whole-window 
       const covered = read.spans.flatMap((s) => Array.from({ length: s.lastYear - s.firstYear + 1 }, (_, i) => s.firstYear + i))
       expect(covered, `${key}: the spans cover the window once, in order`).toEqual(read.years.map((y) => y.calendarYear))
     }
+  })
+
+  it('the split is year by year: `whole`, `tm95`, `cMonth791667` and the near-line household break 2029–2032 exactly where adding 2031 would fail (KD6)', () => {
     for (const [key, d] of [
       ['whole', TYPED_BELOW_WITNESSES.whole],
       ['tm95', TYPED_BELOW_WITNESSES.tm95],

@@ -158,7 +158,8 @@ describe('the OBBBA senior bonus — its dollar figures fall in real terms insid
       ? standardDeductionMFJ.value + age65AdditionMFJ.value * count65
       : standardDeductionSingle.value + age65AdditionSingle.value * count65
   const bonusIn = (filing: 'mfj' | 'single', count65: number, magi: number, year: number): number =>
-    deductionStack(filing, count65, magi, year, 0) - indexedParts(filing, count65)
+    // The deduction and its age-65 addition ride the chained index: 0.28% less after inflation each year past 2026.
+    deductionStack(filing, count65, magi, year, 0) - indexedParts(filing, count65) * 0.9972 ** Math.max(0, year - ANCHOR)
 
   it('in the anchor year the bonus is the statute figure itself (byte-identical to the pre-deflation engine)', () => {
     expect(deductionStack('mfj', 2, 100_000, ANCHOR, 0)).toBe(indexedParts('mfj', 2) + 2 * SB.perPerson65Plus)
@@ -183,8 +184,8 @@ describe('the OBBBA senior bonus — its dollar figures fall in real terms insid
   })
 
   it('the window is unchanged — nothing before 2025 or after 2028, deflated or not', () => {
-    expect(bonusIn('mfj', 2, 100_000, 2029)).toBe(0)
-    expect(bonusIn('mfj', 2, 100_000, 2045)).toBe(0)
+    expect(bonusIn('mfj', 2, 100_000, 2029)).toBeCloseTo(0, 6)
+    expect(bonusIn('mfj', 2, 100_000, 2045)).toBeCloseTo(0, 6)
   })
 })
 

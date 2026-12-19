@@ -29,6 +29,21 @@ import type { TaxVintageV3 } from '@shared/model'
 
 export const TAX_YEAR = 2026
 
+/** How much slower than prices the law raises the figures it indexes by the CHAINED price index: the ordinary brackets, the
+ *  standard deduction, its age-65 addition and the capital-gains lines. In the engine's after-inflation dollars each of
+ *  them keeps a little less of its {@link TAX_YEAR} value every year (`taxCore.chainedIndexShare`, the one reader). It is
+ *  one ratio on the one price path, never a second price index (`priceIndex.ts`' header). */
+export const chainedIndexGap = sourced(
+  { realShrinkPerYear: 0.0028 },
+  {
+    citation:
+      'Read 2026-12-19. The figure: CBO, February 2026 economic projections (github.com/US-CBO/cbo-data, data/economic/economic_projections/calendar_2026-02.csv): chained CPI-U 183.112 in 2026 to 223.479 in 2036, CPI-U 331.807 to 416.542, so the chained index loses 0.282% a year against prices (0.279% over the last five). The law: 26 U.S.C. §1(f)(3) and (6) define the chained adjustment; §1(j)(3)(B) applies it to the brackets, §63(c)(7)(B)(ii) to the standard deduction, §63(c)(4) to the age-65 addition, §1(j)(5)(C) to the capital-gains lines (law.cornell.edu)',
+    directionalUntilPinned: false,
+    pinTo: 'CBO’s next economic projections (chained CPI-U against CPI-U)',
+    note: 'DERIVATION CHOICES: CBO forecasts the chained index against CPI-U, and the engine’s price path is CPI-W; no adjustment is made, since the two grew 2.56% and 2.55% a year from November 2000 to November 2026 (BLS). The measured gap to CPI-W over those years is 0.24 points a year, and 0.29 since 2015, so the forecast is the cautious end. CBO’s forecast stops in 2036 and the rate is held after it. The law also rounds each line down to a multiple of $50, which is not modeled (rosy, under $50 a line). A higher-inflation stress leaves the gap where it is. A change to this figure ships with an ENGINE_PRICING_LEDGER row on `tax` (no vintage stamp dates it).',
+  },
+)
+
 /** Legal-basis stamp — OBBBA made the TCJA rate structure PERMANENT, so 2026 is
  *  NOT a sunset reversion. Stamped so a future statutory change reads as a vintage
  *  bump, not silent inflation drift. */
@@ -472,6 +487,7 @@ export function taxVintageStamp(): TaxVintageV3 {
 
 /** The full tax table — also the iteration surface for the shape test. */
 export const taxConstants = {
+  chainedIndexGap,
   legalBasis,
   ordinaryBracketsMFJ,
   ordinaryBracketsSingle,

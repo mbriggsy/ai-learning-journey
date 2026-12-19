@@ -448,7 +448,7 @@ describe('the Roth row’s fill to a line (gap 6, U7)', () => {
     const tier = irmaa.value.tiers[0]!
     expect(monthly, 'not the 2026 schedule’s figure').toBeGreaterThan(Math.round(tier.partBSurchargeMonthly + tier.partDSurchargeMonthly))
     // A bracket top: its place in taxable income, the first year a plan can fill to it (2026), from the brackets table.
-    expect(detailOf(v, 'bracket-22')).toBe(slots.trayRothLineDetailBracket(Math.round(bracketTopLineValue('bracket-22', 'mfj')).toLocaleString('en-US'), 2026))
+    expect(detailOf(v, 'bracket-22')).toBe(slots.trayRothLineDetailBracket(Math.round(bracketTopLineValue('bracket-22', 'mfj', 2026)).toLocaleString('en-US'), 2026))
     // The marketplace limit: its place, and the year's discount at the limit that one dollar over it ends (the benchmark
     // less the top band's share of the limit, capped by the enrolled premium; the seed's own run figures).
     const params = buildSpineParams(DEV_SEEDS.health)!
@@ -850,16 +850,16 @@ describe('the copay clause’s D7 gate (`copayHelpReach`; the register’s *The 
       expect(d.steady.limit, 'the first crossing year’s limit, the oracle’s $84,600').toEqual({ year: 2026, value: 84_600 })
       expect(d.rough.years, 'the rough market: only 2026 crosses').toEqual([2026])
       expect(d.rough.shrinkYears, 'the rough market: the later conversions still shrink the discount').toEqual([2027, 2028, 2029])
-      // The shrink years' distance (re-measured 2026-12-19 with medical growth): the closest is 2028, $1,784 under.
+      // The shrink years' distance (re-measured 2026-12-19, the bracket tops’ slower rise): the closest is 2028, $1,771 under.
       expect(d.steady.closestShrink).toBeNull()
       expect(d.rough.closestShrink?.year).toBe(2028)
-      expect(Math.round(d.rough.closestShrink!.gap)).toBe(1_784)
-      // The steady market's four years, measured through the app's own calls (2026-12-19): $15,349 of tax, $49,534 of discount
+      expect(Math.round(d.rough.closestShrink!.gap)).toBe(1_771)
+      // The steady market's four years, measured through the app's own calls (2026-12-19): $15,369 of tax, $49,531 of discount
       // (Health Care's block, the middle future across the many futures, reads ~$15,400 and ~$49,400 for the same years).
       expect(d.steady.costYears).toEqual([2026, 2027, 2028, 2029])
       expect(d.steady.outsideYears).toEqual([])
-      expect(Math.round(d.steady.tax)).toBe(15_349)
-      expect(Math.round(d.steady.discount)).toBe(49_534)
+      expect(Math.round(d.steady.tax)).toBe(15_369)
+      expect(Math.round(d.steady.discount)).toBe(49_531)
       expect(discountEndsWords(d, FULL)).toBe(
         'The discount on your marketplace premium stops entirely past its own income limit ($84,600 in 2026), which is higher than where help with copays and deductibles ends. In the steady market, your plan’s conversions take your income past that limit from 2026 to 2029; without them, those years would stay under. In the rough market, they take your income past it in 2026 only, and shrink the discount from 2027 to 2029. In the years they only shrink it, 2028 comes closest to losing it, in the rough market: your income sits about $1,700 under that year’s limit ($84,523; the limit changes each year). That gap is income, not an amount to convert. The tax on a conversion is paid from savings that can count as income too. So converting even part of it can put the year over and end its whole discount. So can a fund payout or a sale your plan doesn’t count. In the steady market, from 2026 to 2029, your plan’s conversions would lose about $50,000 of discount in all. They would also add about $16,000 of income tax, though the converted money won’t be taxed again when it comes out. The lost discount and the income tax are already counted in your plan’s answer. To see your plan without them, choose None here. Or, to convert only up to that limit in each year it applies, and nothing in other years, choose Fill up to a line, then the income limit for the marketplace discount under Up to which line. Press Refresh to see either. A year at the limit keeps its discount, but it leaves no room for a fund payout or a sale your plan doesn’t count: one dollar over loses the whole year’s discount.',
       )
@@ -873,9 +873,9 @@ describe('the copay clause’s D7 gate (`copayHelpReach`; the register’s *The 
       expect(d.steady.outsideYears, '2029 is a Medicare year: off the marketplace').toEqual([2029])
       expect(d.rough.years).toEqual([])
       expect(d.rough.shrinkYears).toEqual([2026, 2027, 2028])
-      // Measured (2026-12-19, with medical growth): 2026 alone adds about $3,800 of tax and $2,500 of discount, so a card that priced
+      // Measured (2026-12-19, the bracket tops’ slower rise): 2026 alone adds about $3,800 of tax and $2,500 of discount, so a card that priced
       // only the crossing years, 2027 and 2028, left about $6,300 out.
-      expect(Math.round(d.steady.tax)).toBe(13_811)
+      expect(Math.round(d.steady.tax)).toBe(13_849)
       expect(Math.round(d.steady.discount)).toBe(28_645)
       const words = discountEndsWords(d, { statePriced: false, fill: true, showNone: true, readAt: null })!
       expect(words).toContain(`past its own income limit ($${Math.round(d.steady.limit!.value).toLocaleString('en-US')} in 2027)`)

@@ -148,6 +148,8 @@ export const copy = {
   ssAmountHelp:
     'The figure your statement shows at full retirement age — not the one for age 62 or 70. If you start earlier or later, the tool adjusts from there.',
   ssClaimLabel: 'The year you’ll start Social Security',
+  ssStopEarlyNote:
+    'Your statement assumes you keep working until you claim. If you’ll stop sooner, your benefit may be lower. The retirement calculator in your ssa.gov account can show it: set your future pay to $0, and enter that figure here. It reads a little low if you still have working years left.',
   ssSpousalNote:
     'Spousal and survivor benefits are worked out from both of these — there’s nothing extra to enter.',
   // --- the retirement-state question (the state-tax unit, S3). A HOUSEHOLD-level single step

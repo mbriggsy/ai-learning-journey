@@ -150,9 +150,9 @@ The three benefit components are wired **differently by their time-shape** — s
 
 The SS step asks for the **PIA labelled in plain language** — "Monthly benefit at full retirement age", the figure the statement shows, never the word "PIA" — and echoes that person's **derived FRA** beneath the field so there is no doubt which figure to copy. One calm line tells the household that spousal and survivor benefits are worked out from these two answers and there is nothing extra to enter, and the step links out to the SSA account page. Claiming is asked as the **calendar year** Social Security starts and stored as the whole-year claim age (§1), bounded to the deemed-filing window (§5).
 
-Two intake ideas from this record did **not** ship:
+Of two intake ideas in this record, the first shipped late and the second did **not** ship:
 
-- **The stop-early honesty routing.** The shipped help line warns only that the figure must be the at-FRA one rather than the age-62 or age-70 figure. The rosy risk it was meant to close is real and still open: the statement's default number **assumes continued earnings**, so it overstates for a household that stops early, and an on-request paper statement does not fix the FRA figure — only the mySSA Retirement Estimator with future earnings set to **$0** at the planned stop age does. No copy routes the user there.
+- **The stop-early honesty routing (shipped 2026-12-19, `ssStopEarlyNote` in the Social Security drawer).** The help line under the figure warns only that it must be the at-FRA one rather than the age-62 or age-70 figure. The rosy risk the note answers: the statement's default number **assumes continued earnings**, so it overstates for a household that stops early, and an on-request paper statement does not fix the FRA figure — only the mySSA Retirement Estimator with future earnings set to **$0** at the planned stop age does. The note sends them there.
 - **The non-blocking `0.70/1.24` ratio cross-check** (if the user also entered their 62 and 70 figures) was **deferred on purpose** — a nice-to-have wrong-bar-entry guard, not a correctness gate, kept out to preserve the single-pass intake.
 
 ### §10 — Persistence: the field lives on base `PersonInputs`

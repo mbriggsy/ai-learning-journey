@@ -133,6 +133,7 @@ export function SocialSecurityDrawer({ index, model, open, readOnly, leaveAsk, o
         </Fact>
       </DrawerFields>
       <p className="text-label text-stone-600">{copy.ssSpousalNote}</p>
+      <p className="text-label text-stone-600">{copy.ssStopEarlyNote}</p>
       <p className="text-label text-stone-600">
         <OutLink href={EXTERNAL_LINKS.ssaMyAccount}>{copy.linkFindSsStatement}</OutLink>
       </p>

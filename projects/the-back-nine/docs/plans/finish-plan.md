@@ -62,7 +62,7 @@ The sit-down adds to it. Already on it, by register title:
 - *Pre-65 health insurance is priced with no cost growth…*
 - *Out-of-pocket medical costs and Medicare's drug-plan and supplement premiums never grow…*
 - *Tax brackets and the standard deduction keep their full 2026 value after inflation…*
-- *The Social Security statement's default figure assumes continued earnings…*
+- ✅ *The Social Security statement's default figure assumes continued earnings…* (done 2026-12-19)
 
 ## After version 1
 

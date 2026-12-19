@@ -26,7 +26,7 @@ Sizes are full-speed days, the pilot's guesses. A step that reaches double its s
 | 4 | **2027 update.** From January 1: the yearly tax figures (the `annualRoll` tripwire reds that day), then the marketplace health insurance pass due by January 6. | 1 day | |
 | 5 | **Separate stop years and a smaller job.** The household says who works longer, for how many years, and what a smaller job pays. The date counts it. It can also say no retirement account is touched before 59½. Left blank, today's answer does not move. | 3 to 6 days | **done 2026-12-18** |
 | 6 | **The readings a working couple is missing.** How the survivor would fare, how many futures run out at each age, and the range of health costs. Retired couples have all three. | 1 to 3 days | **done 2026-12-18** |
-| 7 | **The withdrawal strategy for a working couple**, below. | sized at its start | |
+| 7 | **The withdrawal strategy for a working couple**, below. | about step 5's size, which took 4.5 hours | **designed 2026-12-18**, waiting on his go and one answer: [its plan](features/working-strategy-build-spec.md) |
 | 8 | **The must-fix list**, below. | 2 to 4 days | |
 | 9 | **Ship.** Build the permanent home, put version 1 in it, and he saves his real plan. | 1 to 2 days | |
 
@@ -44,8 +44,8 @@ convert to Roth, for a household where someone still works. His goals for it:
 - **65 to 75:** get ahead of required withdrawals, if they would be a problem.
 - **Throughout:** pay the least tax overall.
 
-It is designed when it is reached, not before ("you don't have to solve for the strategy now"). The step opens with a short design
-and a size, and he sees both before any building. What is known today:
+Its design and size are [working-strategy-build-spec.md](features/working-strategy-build-spec.md) (2026-12-18); he sees both before any
+building. What was known before it:
 
 - It builds on the search all-retired households have. That search tries one withdrawal order for life and one Roth window, so
   changing the approach by age is new work. Its register entries: *Date-route recommend-second parity…*, *The date route's

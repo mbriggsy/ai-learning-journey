@@ -16,7 +16,11 @@
  *                    (own benefit active once claimed; the Method-C spousal excess once BOTH have
  *                    claimed — `simulate.ts cashFlowForYear`);
  *   - `ongoingTaxable` ← the compiled `overlay.income` leaves' `taxableFull[t]` (both alive ⇒ the FULL
- *                    variant — the exact vector `ongoingIncomeForYear` sums at t), read off the struct;
+ *                    variant — the exact vector `ongoingIncomeForYear` sums at t), read off the struct; with someone
+ *                    still working that year (a run carrying the accumulation construct, between two stops), also their
+ *                    pay through the engine's own `personOffsetsFor` + `payInYear`, and the investment income entered for
+ *                    a working year. Pay is read BEFORE deposits: exact for Medicare and a little high for tax and the
+ *                    marketplace, so an anchored amount comes out a little small and never over a line;
  *   - `rmd`/`rmdAtStart` ← `@engine/rmd`'s `rmdStartAgeForBirthYear` + `selectRmdDivisor` on each
  *                    person's own year-0 pre-tax share (the `perPersonRmd` M6b·B math, t=0);
  *   - `inheritedDistribution` ← the overlay loop's own ledger functions (`simulate.inheritedCommittedIncomeSteady`,
@@ -37,8 +41,8 @@
  *                    (the marketplace limit by coverage year, gap 6's U12);
  *   - the IRMAA rail ← the shipped `irmaa` schedule + the committed frame (`committedIncomeForYear`) of
  *                    every conversion-window MAGI year whose bill (`t + lookback`) lands inside the
- *                    horizon with someone Medicare-enrolled (biological-65 onset, the engine's default
- *                    enrollment predicate);
+ *                    horizon with someone Medicare-enrolled (the engine's enrollment predicate: the run's own
+ *                    Medicare onset where it carries one, else biological 65);
  *   - each year's ACA table ← `healthOverlay.acaTableForCoverageYear(enhancedSubsidies, year)` (the exact
  *                    `taxOverlay.ts` selection, one home).
  *
@@ -52,12 +56,13 @@
  */
 import { expandRothConversion, type RothConversionPlan, type SimulationParams } from '@shared/model'
 import { householdBenefits } from '@engine/socialSecurityBenefit'
-import { homeSaleCommittedGainAllLiving, inheritedCommittedIncomeSteady, priceShiftOfRun } from '@engine/simulate'
+import { homeSaleCommittedGainAllLiving, inheritedCommittedIncomeSteady, personOffsetsFor, priceShiftOfRun } from '@engine/simulate'
+import { payInYear } from '@engine/benefitYear'
 import { taxableYieldForYear, taxableYieldReads, type TaxableYieldReads } from '@engine/taxOverlay'
 import { rmdStartAgeForBirthYear, selectRmdDivisor } from '@engine/rmd'
 import { cliffMagiFor, type CommittedYearIncome } from '@engine/magiLandscape'
 import { acaTableForCoverageYear, fplForHousehold } from '@engine/healthOverlay'
-import { irmaa } from '@engine/constants'
+import { irmaa, solverAmountsPerWindow } from '@engine/constants'
 import {
   enumerateCandidates,
   type CandidateSet,
@@ -136,8 +141,8 @@ function rmdYear0(base: SimulationParams): number {
  * `ssBenefitForYear` (the SS timing gates), the compiled income leaves' `taxableFull[t]`, the
  * biological 65+ count at `startCalendarYear + t`, and the forced RMD — year 0's own (`rmdYear0`), and
  * NONE after it: the conversion window ends at the FIRST person's RMD start age
- * (`conversionWindowFor`), so no later window year can carry one (asserted, never assumed). Year 0's
- * frame IS the anchor skeleton every rail reads. An inherited IRA's withdrawal (U12) is its own term, on
+ * (`conversionWindowFor`, `workingWindowsFor`), so no later window year can carry one (asserted, never assumed). The
+ * window's FIRST frame IS the anchor skeleton every rail reads (year 0's on the retired route). An inherited IRA's withdrawal (U12) is its own term, on
  * every frame of a run that carries one: year 0's asked figures and the steady path's later rows, never the
  * owner's RMD rule, so the window's end does not bound it. A home sale's taxed slice (gap 5's U9) is a committed
  * long-term gain on every frame of a run that carries a sale: everyone living (the joint exclusion for a couple), 0 in
@@ -158,11 +163,19 @@ export function committedIncomeForYear(base: SimulationParams, t: number): Commi
   const people = base.people
   if (t > 0 && overlay.rmdEnabled === true && people.some((p) => simAge0(p.birthYear, calendarYear) >= rmdStartAgeForBirthYear(p.birthYear))) {
     throw new Error(
-      `[solveAnchor] committedIncomeForYear: sim year ${t} reaches an RMD start age — the conversion window must end before it (conversionWindowFor)`,
+      `[solveAnchor] committedIncomeForYear: sim year ${t} reaches an RMD start age — the conversion window must end before it (conversionWindowFor, workingWindowsFor)`,
     )
   }
   let ongoingTaxable = 0
   for (const leaf of overlay.income?.incomeByPerson ?? []) ongoingTaxable += leaf.taxableFull?.[t] ?? 0
+  // Someone still working in year t: a window opens at the FIRST stop, so this is the one who keeps a job after it.
+  // Keyed on the construct's presence, so a retired run never reaches the sum.
+  const accumulation = overlay.accumulation
+  if (accumulation !== undefined) {
+    personOffsetsFor(people).offsets.forEach((o, i) => {
+      if (t < o.retire) ongoingTaxable += payInYear(o.earnedIncomeReal, t) + (accumulation.workingYearInvestmentByPerson?.[i] ?? 0)
+    })
+  }
   const inherited = inheritedCommittedIncomeSteady(base, t + 1)
   const saleGain = homeSaleCommittedGainAllLiving(base, t)
   const y = yieldSkeleton(base)
@@ -203,12 +216,19 @@ function activeAcaTableFor(base: SimulationParams) {
   return (coverageYear: number) => acaTableForCoverageYear(enhanced, coverageYear)
 }
 
+/** A run of conversion years: the sim year it opens, and how many years it converts. */
+export interface ConversionWindow {
+  readonly startYearOffset: number
+  readonly years: number
+}
+
 /**
- * Derive the {@link ConversionAnchorContext} (year 0's skeleton + every conversion-window year's
- * committed frame) from built params, or `null` when the run carries no tax overlay (a tax-blind spine
+ * Derive the {@link ConversionAnchorContext} (the skeleton, the window's first year + every conversion-window
+ * year's committed frame) from built params, or `null` when the run carries no tax overlay (a tax-blind spine
  * has no per-person buckets to sequence/convert). Every term is source-bound (see the module header).
+ * `window` defaults to the retired route's, from year 0; a working household's windows open later.
  */
-export function deriveConversionAnchor(base: SimulationParams): ConversionAnchorContext | null {
+export function deriveConversionAnchor(base: SimulationParams, window: ConversionWindow = conversionWindowFor(base)): ConversionAnchorContext | null {
   const overlay = base.overlay
   if (overlay === undefined) return null
 
@@ -216,21 +236,15 @@ export function deriveConversionAnchor(base: SimulationParams): ConversionAnchor
   const people = base.people
   const livingCount = people.length // both alive at year 0
 
-  // Every conversion-window year's committed frame (both alive) — year 0's IS the skeleton every rail
+  // Every conversion-window year's committed frame (both alive) — the first IS the skeleton every rail
   // reads; the ACA-cliff, bracket-edge and IRMAA rails each judge the ONE repeated amount in each year's
   // own frame (Social Security by claim age, that year's ongoing income, its 65+ count and calendar — so
   // its deduction stack: the OBBBA senior bonus ends after 2028). The register's Tier 1 year-0 anchors
   // entries — IRMAA (council wf_71f675da-8cf, b9-1), then the ACA cliff and the bracket edges (b9-5).
-  const committed = committedIncomeForYear(base, 0)
-  const rmd = committed.rmd
-  const window = conversionWindowFor(base)
-  const windowYears: CommittedYearIncome[] = []
-  for (let k = window.startYearOffset; k < window.startYearOffset + window.years; k++) {
-    windowYears.push(k === 0 ? committed : committedIncomeForYear(base, k))
-  }
-  const [firstWindowYear, ...laterWindowYears] = windowYears
-  if (firstWindowYear !== committed) {
-    throw new Error('[solveAnchor] the conversion window must start at year 0 — the anchor skeleton is its first frame')
+  const committed = committedIncomeForYear(base, window.startYearOffset)
+  const windowYears: [CommittedYearIncome, ...CommittedYearIncome[]] = [committed]
+  for (let k = window.startYearOffset + 1; k < window.startYearOffset + window.years; k++) {
+    windowYears.push(committedIncomeForYear(base, k))
   }
 
   // The ACA-cliff rail — active in each window year that prices ACA under a cliff regime, the engine's
@@ -255,20 +269,25 @@ export function deriveConversionAnchor(base: SimulationParams): ConversionAnchor
   }
   const acaCliffMagi = acaCliffMagiByPricedYear[0] ?? null
 
-  // The IRMAA-step rail — over EVERY window MAGI year the engine actually bills: healthcare on, the
-  // bill (sim year k + lookback) inside the horizon, and someone Medicare-enrolled THEN (biological 65 —
-  // the engine's default enrollment predicate, the one the all-retired solve route runs on: age at the
-  // bill year ≥ 65). The engine's bracket-fill IRMAA rail reads the same three terms per year
-  // (taxOverlay's bracket-fill site). Each billed year carries its OWN committed frame — Social
-  // Security by claim age, that year's ongoing income — so an anchor is judged against the income the
-  // household actually has that year (the Tier 1 year-0 anchors entry; council wf_71f675da-8cf, b9-1).
+  // The IRMAA-step rail — over EVERY window MAGI year the engine actually bills: healthcare on, the bill (sim year
+  // k + lookback) inside the horizon, and someone Medicare-enrolled THEN, by the engine's own predicate
+  // (`taxOverlay.resolveYear`): from the run's Medicare onset where it carries one (a job's cover can run past 65), else
+  // biological 65, the one the all-retired solve route runs on. The engine's bracket-fill IRMAA rail reads the same three
+  // terms per year (taxOverlay's bracket-fill site). Each billed year carries its OWN committed frame — Social Security
+  // by claim age, that year's ongoing income — so an anchor is judged against the income the household actually has that
+  // year (the Tier 1 year-0 anchors entry; council wf_71f675da-8cf, b9-1).
   let irmaaContext: IrmaaAnchorContext | null = null
   if (acaTableFor !== undefined) {
     const lookback = irmaa.value.magiLookbackYears
     const billedYears: CommittedYearIncome[] = []
     for (let k = window.startYearOffset; k < window.startYearOffset + window.years; k++) {
       if (k + lookback >= base.maxHorizonYears) break // ascending: every later bill is past the horizon too
-      if (people.some((p) => startYear + k + lookback - p.birthYear >= 65)) {
+      const bill = k + lookback
+      const enrolledAtBill = people.some((p, i) => {
+        const onset = overlay.medicareOnsetSimYear?.[i]
+        return onset !== undefined ? bill >= onset : startYear + bill - p.birthYear >= 65
+      })
+      if (enrolledAtBill) {
         billedYears.push(windowYears[k - window.startYearOffset]!)
       }
     }
@@ -279,10 +298,12 @@ export function deriveConversionAnchor(base: SimulationParams): ConversionAnchor
   return {
     committed,
     acaCliffMagi,
-    window: { years: [firstWindowYear, ...laterWindowYears], acaPricedYears, acaCliffMagiByPricedYear },
+    window: { years: windowYears, acaPricedYears, acaCliffMagiByPricedYear },
     irmaa: irmaaContext,
+    // Today's balance for a later window too: a little strict for someone still saving, and the engine clamps each year
+    // to what the accounts hold.
     pretaxAvailableAtStart: overlay.buckets.pretax,
-    rmdAtStart: rmd,
+    rmdAtStart: committed.rmd,
   }
 }
 
@@ -300,7 +321,7 @@ export function deriveConversionAnchor(base: SimulationParams): ConversionAnchor
  * 2026-09-28; the ACA-cliff and bracket-edge windows (SOLVER_CODE_VERSION 9) `retired` 69 → 93, the
  * `health` seeds 73 → 97, measured 2026-10-03 — solve time is ~linear in it.
  */
-export function conversionWindowFor(base: SimulationParams): { readonly startYearOffset: number; readonly years: number } {
+export function conversionWindowFor(base: SimulationParams): ConversionWindow {
   const startYear = base.overlay?.startCalendarYear ?? base.people[0]?.birthYear ?? 0
   const runways = base.people.map(
     (p) => rmdStartAgeForBirthYear(p.birthYear) - simAge0(p.birthYear, startYear),
@@ -311,7 +332,29 @@ export function conversionWindowFor(base: SimulationParams): { readonly startYea
 }
 
 /**
- * Enumerate the full live candidate roster for a built household — the anchor (the year-0
+ * The conversion windows of a household with someone still working, whose plan stops its main jobs at sim year
+ * `firstStop`: one from that stop, and one from the year both are 65 when that comes later (the household's own goal
+ * can be low income until Medicare, so a plan that waits for it has to be in the search). Both run to the first required
+ * withdrawal or the horizon, as {@link conversionWindowFor}'s does.
+ *
+ * May be EMPTY, where that one clamps to a year: with required withdrawals begun by the stop there is no year left to
+ * convert in first, and the caller says so rather than offer one. A conversion before the stop is never proposed.
+ */
+export function workingWindowsFor(base: SimulationParams, firstStop: number): readonly ConversionWindow[] {
+  if (!Number.isInteger(firstStop) || firstStop < 0) {
+    throw new Error(`[solveAnchor] workingWindowsFor: the first stop must be a whole number of years ≥ 0 (got ${firstStop})`)
+  }
+  const overlay = base.overlay
+  if (overlay === undefined) throw new Error('[solveAnchor] workingWindowsFor: a tax-blind spine has no conversion years')
+  const ageNow = (p: SimulationParams['people'][number]): number => simAge0(p.birthYear, overlay.startCalendarYear)
+  const end = Math.min(base.maxHorizonYears, ...base.people.map((p) => rmdStartAgeForBirthYear(p.birthYear) - ageNow(p)))
+  const bothAre65 = Math.max(firstStop, ...base.people.map((p) => 65 - ageNow(p)))
+  const starts = bothAre65 === firstStop ? [firstStop] : [firstStop, bothAre65]
+  return starts.filter((s) => s < end).map((s) => ({ startYearOffset: s, years: end - s }))
+}
+
+/**
+ * Enumerate the full live candidate roster for a built household — the anchor (the window's first year's
  * committed-income skeleton + the rails, each judged in every window year's own committed frame) + the
  * pre-RMD window + the user's CURRENT strategy as the out-of-grid labeled baseline (so their standing
  * choice is always scored beside the grid). `null` when the run carries no tax overlay
@@ -325,12 +368,23 @@ export function conversionWindowFor(base: SimulationParams): { readonly startYea
  * it would be a reconstruction that can only ever agree with the plan by inference, while the plan
  * itself is sitting one frame up the call stack. The identity is pinned instead — `applyCandidate` on
  * this arm reproduces `base.overlay.conversions` byte-for-byte (`solveAnchor.test.ts`).
+ *
+ * `firstStop`: the sim year the main jobs end, given exactly when someone is still working. SAID, never read off the
+ * params: at stop year 0 a working household's params look retired. With it the windows are {@link workingWindowsFor}'s;
+ * the caller refuses a household with none before it asks for a roster.
  */
 export function enumerateSolveCandidates(
   base: SimulationParams,
   userConversion?: RothConversionPlan,
+  firstStop?: number,
 ): CandidateSet | null {
-  const anchor = deriveConversionAnchor(base)
+  if (base.overlay === undefined) return null
+  const [window, later] = firstStop === undefined ? [conversionWindowFor(base)] : workingWindowsFor(base, firstStop)
+  if (window === undefined) {
+    throw new Error(`[solveAnchor] enumerateSolveCandidates: no year to convert in from sim year ${firstStop} on — the caller refuses this household first (workingWindowsFor)`)
+  }
+  const anchor = deriveConversionAnchor(base, window)
+  const laterAnchor = later === undefined ? null : deriveConversionAnchor(base, later)
   if (anchor === null) return null
   // PRESENT-IFF-THE-BASE-RUN-CARRIES-IT. `intakeMap`'s `buildOverlay` writes `overlay.conversions`
   // through THIS SAME expander at THIS SAME horizon (`maxHorizonYears` IS the `horizonYears` it
@@ -344,7 +398,11 @@ export function enumerateSolveCandidates(
       : undefined
   return enumerateCandidates({
     anchor,
-    window: conversionWindowFor(base),
+    window,
+    // Two whole windows would nearly double the roster, and the solve's time with it.
+    ...(later !== undefined && laterAnchor !== null
+      ? { laterWindow: { anchor: laterAnchor, window: later }, amountsPerWindow: solverAmountsPerWindow.value }
+      : {}),
     userBaseline: {
       policy: base.drawdownPolicy,
       ...(base.drawdownOrder !== undefined ? { drawdownOrder: base.drawdownOrder } : {}),

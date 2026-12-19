@@ -238,6 +238,20 @@ describe('buildSolveRequest — someone still working', () => {
     expect(baseOn(dates({}))).toEqual(candidateAt(10))
   })
 
+  it('proposes no conversion before the stop', () => {
+    const req = buildSolveRequest(working, TODAY, dates({ lifestyle: at(5), band: { offsetYears: 5, track: 'lifestyle' } }))
+    if (typeof req === 'string') throw new Error(`refused: ${req}`)
+    const starts = req.candidates.flatMap((c) => (c.anchoredRail !== undefined && c.conversion !== null ? [c.conversion.startYearOffset] : []))
+    expect(Math.min(...starts)).toBe(5)
+  })
+
+  it('refuses in its own words when required withdrawals begin by the stop: the couple has pre-tax savings to move', () => {
+    const late = withGoalSeed('date65', 'pay-less-tax')
+    const stop = (y: number) => dates({ lifestyle: at(y), band: { offsetYears: y, track: 'lifestyle' } })
+    expect(typeof buildSolveRequest(late, TODAY, stop(4)), '[test setup] the same couple solves at an earlier stop').toBe('object')
+    expect(buildSolveRequest(late, TODAY, stop(9))).toBe('no-roth-years')
+  })
+
   it('refuses with no stop year to read: no date answer yet, or a date with no band', () => {
     expect(buildSolveRequest(working, TODAY)).toBe('spine-unready')
     expect(buildSolveRequest(working, TODAY, dates({ lifestyle: at(5) }))).toBe('spine-unready')

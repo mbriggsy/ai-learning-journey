@@ -324,13 +324,16 @@ export type ModelAnswer =
  *   - `no-pretax`     — NOT ENOUGH pre-tax savings for a strategy to rank (no tax overlay at all,
  *                       or no anchored conversion candidate — which includes an entered-but-small
  *                       pre-tax pool below every rail; the honest bucket precondition);
+ *   - `no-roth-years` — someone still works, and required withdrawals have begun by the year work stops, so
+ *                       no year is left to move money to Roth in first. Never `no-pretax`, whose note asks
+ *                       for more pre-tax savings: this couple may hold plenty;
  *   - `spine-unready` — the draft cannot build the run's base right now (a missing fact, an unminted
  *                       seed, or, with someone still working, no final date for these inputs to read a
  *                       stop year from) — the strategy read follows the main answer. */
-export type SolveBlockReason = 'no-pretax' | 'spine-unready'
+export type SolveBlockReason = 'no-pretax' | 'no-roth-years' | 'spine-unready'
 
 /** The precondition the solve was NOT dispatched on (§S5 (3)) — each a structured flag the U16
- *  surface routes (goal-unset ⇒ present the GoalPicker; no-pretax / spine-unready ⇒ their own calm
+ *  surface routes (goal-unset ⇒ present the GoalPicker; no-pretax / no-roth-years / spine-unready ⇒ their own calm
  *  named-reason notes). Never a fabricated recommendation on an unmet precondition (burned/062). */
 export type SolvePreconditionGap = 'goal-unset' | SolveBlockReason
 
@@ -489,7 +492,7 @@ export interface MemoryModel {
   /** U15 §S5 (5) — invite the recommend-second solve for the current draft (the SECOND beat,
    *  a separate channel from `recompute`'s first beat). Refuses to dispatch on an unmet
    *  precondition (goal unset ⇒ `blocked{goal-unset}`; the injected builder returns its TYPED
-   *  refusal ⇒ `blocked{no-pretax | spine-unready}`), never fabricating a recommendation.
+   *  refusal ⇒ `blocked{no-pretax | no-roth-years | spine-unready}`), never fabricating a recommendation.
    *  Otherwise dispatches the worker solve (which mints the oracle-cleared token) and commits the
    *  reconstructed payload if newer (the epoch-discard discipline). No-op if no solve builder is
    *  wired (P2/P3 models). */
@@ -1100,7 +1103,7 @@ export function createMemoryModel(deps: MemoryModelDeps): MemoryModel {
 
       // PRECONDITION 2 — the builder's TYPED refusal (docs/plans/4-recommendation.md, the
       // "Per-account buckets" bullet; the steer-seed increment): the injected builder names WHICH
-      // precondition failed (`no-pretax` / `spine-unready`) instead of the old one-size null. An
+      // precondition failed (`no-pretax` / `no-roth-years` / `spine-unready`) instead of the old one-size null. An
       // unbuildable draft is a silent measurement, the calm-but-wrong shape — refuse with the TRUE
       // reason, never solve on it and never mis-name the gap.
       // With someone still working, the date it stops at must be final AND figured on these very inputs; a held date

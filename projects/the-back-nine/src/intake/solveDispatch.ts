@@ -15,8 +15,9 @@
  *                     deferred — no interactive down-sampling; a below-floor base would yield a calm
  *                     "couldn't grade it");
  *   - `candidates`  ← `enumerateSolveCandidates` (the shipped enumerator over the source-bound anchor
- *                     context — year 0's committed-income skeleton + every conversion-window year's own
- *                     committed frame, each rail judged in its year's frame — `solver/solveAnchor.ts`);
+ *                     context — the window's first year's committed-income skeleton + every conversion-window year's
+ *                     own committed frame, each rail judged in its year's frame — `solver/solveAnchor.ts`); with
+ *                     someone still working it is handed the first stop, and converts from there on;
  *   - `ranking`     ← `draft.chosenGoal` (the OracleGoal is the RecommendationGoal 1:1) + the R7
  *                     `solverAssumedHeirBracket` default for a leave-more solve (undefined for
  *                     pay-less-tax);
@@ -49,9 +50,12 @@
  *     must never claim an accounts problem on a facts-broken re-dispatch (the reachable arm: a
  *     committed rec goes `stale` on a fact-clearing edit, the stale card's re-open control survives,
  *     and the re-confirm lands here).
+ *   - `'no-roth-years'` — someone still works, and required withdrawals have begun by the year work stops, so there is no
+ *     year to move money to Roth in first (`workingWindowsFor` is empty). Read BEFORE `'no-pretax'`, whose note asks for
+ *     more pre-tax savings: false for a couple who may hold plenty.
  *   - `'no-pretax'` — the run carries no tax overlay (no per-person buckets at all — the degenerate
  *     $0-accounts/no-income household), or no anchored conversion candidate. NOTE the second arm is
- *     WIDER than "zero pre-tax dollars" (review wf_6f89fe6f-35a P1): candidates.ts:718 rejects every
+ *     WIDER than "zero pre-tax dollars" (review wf_6f89fe6f-35a P1): `candidates.legalAmounts` rejects every
  *     rail-anchored amount above the post-RMD headroom, so a small-IRA household below every rail
  *     ALSO lands here. The one user truth both arms share — and the one the note speaks — is that
  *     there is NOT ENOUGH pre-tax savings entered for a sequencing/conversion strategy to rank.
@@ -62,23 +66,37 @@
 import type { DatesOutcome, ScenarioDraft, SolveBlockReason } from '@store/memoryModel'
 import type { SolveRequest } from '@engine/solver/solveEntry'
 import type { SolverRunRanking } from '@engine/validation/solverRunFingerprint'
-import { enumerateSolveCandidates } from '@engine/solver/solveAnchor'
+import { enumerateSolveCandidates, workingWindowsFor } from '@engine/solver/solveAnchor'
 import { buildCandidateParams } from '@engine/dateSearch'
 import { solverAssumedHeirBracket, solverMinBPaths } from '@engine/constants'
 import { planAsEntered, type SimulationParams } from '@shared/model'
 import { buildDateInput, buildSpineParams, isDateRoute } from './intakeMap'
 import { stopYearsOf } from './stopYears'
 
+/** The plan the solver ranks on and, with someone still working, the sim year of the first stop. */
+interface PlanToSolve {
+  readonly plan: SimulationParams
+  readonly firstStop?: number
+}
+
+function retiredPlan(draft: ScenarioDraft): PlanToSolve | null {
+  const plan = buildSpineParams(draft)
+  return plan === null ? null : { plan }
+}
+
 /**
  * A working household's plan at the year work stops, or null with no stop year to read. The ENTERED year, never the
  * headline's: that one follows the spending style, and the solver ranks the plan as entered, so choosing a style must
  * move neither the run nor its fingerprint. Two stops: this is the first one, and the candidate adds the later itself.
+ * The year rides beside the plan because the params cannot tell it: at stop year 0 they look like a retired couple's.
  */
-function planAtStop(draft: ScenarioDraft, dateOutcome: DatesOutcome | undefined): SimulationParams | null {
+function planAtStop(draft: ScenarioDraft, dateOutcome: DatesOutcome | undefined): PlanToSolve | null {
   const input = buildDateInput(draft)
   if (input === null || dateOutcome === undefined) return null
   const years = stopYearsOf(dateOutcome)
-  return years.kind === 'band-missing' ? null : buildCandidateParams(input, years.entered.offsetYears, solverMinBPaths.value)
+  if (years.kind === 'band-missing') return null
+  const firstStop = years.entered.offsetYears
+  return { plan: buildCandidateParams(input, firstStop, solverMinBPaths.value), firstStop }
 }
 
 /**
@@ -96,23 +114,26 @@ export function buildSolveRequest(draft: ScenarioDraft, todayEpochDay: number, d
   const seedA = draft.seed
   if (seedA === undefined) return 'spine-unready' // the shared-draw CRN seed is minted by the spine beat first
 
-  const plan = isDateRoute(draft) ? planAtStop(draft, dateOutcome) : buildSpineParams(draft)
-  if (plan === null) return 'spine-unready' // a missing fact, or no stop year to read yet
+  const built = isDateRoute(draft) ? planAtStop(draft, dateOutcome) : retiredPlan(draft)
+  if (built === null) return 'spine-unready' // a missing fact, or no stop year to read yet
+  const { plan, firstStop } = built
 
   // Full precision (S5 deferred): the seed-A search AND the grade B-family run at `solverMinBPaths`. On the plan as
   // entered (map gap 9, KTD10, R10): the solver never ranks under a spending rule, and every fingerprint is built from
   // this base, so choosing a style never marks a saved recommendation out of date. With no rule it is the same object.
   const base = { ...planAsEntered(plan), paths: solverMinBPaths.value }
 
+  if (firstStop !== undefined && workingWindowsFor(base, firstStop).length === 0) return 'no-roth-years'
+
   // `draft.rothConversion` rides along so the injected user baseline is the household's WHOLE current
   // strategy — their withdrawal order AND their standing conversion. Passing only the order (through
   // `base.drawdownPolicy`) is what made the arm the surface labels "your plan today" a plan with their
   // conversion deleted; see the field's own note in `candidates.ts`.
-  const set = enumerateSolveCandidates(base, draft.rothConversion)
+  const set = enumerateSolveCandidates(base, draft.rothConversion, firstStop)
   if (set === null) return 'no-pretax' // no tax overlay — no per-person split (no pre-tax dollars at all)
   // No anchored conversion candidate ⇒ ranking stability cannot run ⇒ the honest bucket precondition
   // (never a mint-failed{roster} surfaced live). WIDER than pretax===0: an entered-but-small pre-tax
-  // pool below every rail-anchored amount (candidates.ts:718) lands here too — the note speaks "not
+  // pool below every rail-anchored amount (`candidates.legalAmounts`) lands here too — the note speaks "not
   // enough entered", true on both.
   //
   // ⚠️ `anchoredRail !== undefined`, NOT merely `conversion !== null`, AND THAT IS NOT A TIGHTENING —

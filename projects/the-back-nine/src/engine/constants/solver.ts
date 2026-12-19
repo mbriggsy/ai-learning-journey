@@ -149,6 +149,20 @@ export const solverAssumedHeirBracket = sourced(0.24, {
   note: 'The DEFAULT heir marginal rate the live leave-more solve ranks the after-tax bequest at; the household overrides it at the AssumptionPanel heir-bracket seat (persisted as CurrentScenario.heirBracket, additive-optional — ABSENT means they took this default). Deliberately outside solverConstants/ALL_CONSTANTS — a ranking default, not a harness-read calibration threshold.',
 })
 
+/**
+ * How many conversion amounts each window contributes when a WORKING household's search holds two windows (from the stop,
+ * and from the year both are 65): the smallest ones. Every amount of both would nearly double the roster, and the
+ * solve's time with it. One window is never cut. Outside `solverConstants` / `ALL_CONSTANTS`, as the heir bracket above
+ * is: it sizes the search and is no calibration threshold the harness reads.
+ */
+export const solverAmountsPerWindow = sourced(12, {
+  citation:
+    'Step 7 roster measurement 2026-12-18 (six made-up working couples at their stop year, 4,000 futures, one seed): the 12 smallest amounts per window gave the same three picks as every amount (best odds; cheapest, and most left, within a quarter point of them) on all six, at 101 plans against 185 to 189; 8 per window moved the best-odds pick on one',
+  directionalUntilPinned: true,
+  directionalKind: 'methodology-substrate',
+  note: 'The 12 reach about $250,000 a year or more on all six couples, so what is left out is the very large conversions. Applies only where a roster holds two windows.',
+})
+
 /** Finiteness-FIRST calibration check (insights 008/010/039): a NaN/Infinity/sentinel is
  *  detectably uncalibrated — it must never reach a `> ε` compare. */
 export const isCalibrated = (x: number): boolean => Number.isFinite(x) && x > 0

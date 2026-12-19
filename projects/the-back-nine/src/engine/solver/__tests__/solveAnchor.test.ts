@@ -11,7 +11,7 @@
  */
 import { describe, expect, it } from 'vitest'
 import { expandRothConversion, type RothConversionAmountPlan, type SimulationParams } from '@shared/model'
-import { committedIncomeForYear, deriveConversionAnchor, conversionWindowFor, enumerateSolveCandidates } from '../solveAnchor'
+import { committedIncomeForYear, deriveConversionAnchor, conversionWindowFor, enumerateSolveCandidates, workingWindowsFor } from '../solveAnchor'
 import { applyCandidate, sameDecumulationPlan, solverCandidateId } from '../candidates'
 import { cliffMagiFor, taxableIncomeAtFill } from '@engine/magiLandscape'
 import { acaTableForCoverageYear, fplForHousehold } from '@engine/healthOverlay'
@@ -26,8 +26,11 @@ import {
 import { cumulativePriceIndex, priceShiftFor } from '@engine/priceIndex'
 import { selectRmdDivisor } from '@engine/rmd'
 import { simulate, steadyFuture } from '@engine/simulate'
+import { buildCandidateParams } from '@engine/dateSearch'
+import { buildDateInput } from '@intake/intakeMap'
 import type { SettledYearReading } from '@engine/taxOverlay'
 import type { CandidateStrategy } from '../candidates'
+import { DEV_SEEDS } from '../../../ui/devSeeds'
 
 const MARKET = {
   stock: { mean: 0.04, stdDev: 0.12 },
@@ -520,6 +523,59 @@ describe('enumerateSolveCandidates — a valid live roster', () => {
       ],
     })
     expect(conversionWindowFor(old)).toEqual({ startYearOffset: 0, years: 1 })
+  })
+})
+
+/**
+ * With someone still working the search opens at the year work stops, on the date search's own candidate at that year.
+ * The figures are worked from the made-up households' entered facts; every plan here is built in 2026.
+ */
+describe('enumerateSolveCandidates — someone still working', () => {
+  const atStop = (draft: (typeof DEV_SEEDS)['dip'], firstStop: number): SimulationParams => buildCandidateParams(buildDateInput(draft)!, firstStop, 256)
+
+  it('searches two windows, from the stop and from the year both are 65, each to the first required withdrawal', () => {
+    // Born 1966 and 1968: the younger is 65 in 2033 (year 7), the older must start withdrawals at 75, in 2041 (year 15).
+    const base = atStop(DEV_SEEDS.datesavedfourbuckets, 5)
+    expect(workingWindowsFor(base, 5)).toEqual([
+      { startYearOffset: 5, years: 10 },
+      { startYearOffset: 7, years: 8 },
+    ])
+    const { candidates } = enumerateSolveCandidates(base, undefined, 5)!
+    const grid = candidates.flatMap((c) => (c.anchoredRail !== undefined && c.conversion !== null ? [c.conversion] : []))
+    expect(new Set(grid.map((c) => `${c.startYearOffset}+${c.years}`))).toEqual(new Set(['5+10', '7+8']))
+    const ids = candidates.map(solverCandidateId)
+    expect(new Set(ids).size, 'no two plans share an id').toBe(ids.length)
+    expect(ids.length).toBeLessThanOrEqual(101)
+    // $92,015 fits under the 22% line in both windows, so only the start year tells the two plans apart.
+    expect(ids).toEqual(expect.arrayContaining(['grid:bracket-fill:92015@5', 'grid:bracket-fill:92015@7']))
+  })
+
+  it('counts the pay of the one who keeps a smaller job after the first stop', () => {
+    // The main jobs end in year 4; one of them works three more years at $15,000, beside $10,000 of investment income.
+    const base = atStop(DEV_SEEDS.datetwostops, 4)
+    const [window] = workingWindowsFor(base, 4)
+    const anchor = deriveConversionAnchor(base, window)!
+    expect(anchor.window!.years.slice(0, 4).map((f) => f.ongoingTaxable)).toEqual([25_000, 25_000, 25_000, 0])
+    // 2030, both 61: $24,800 of taxable income to fill, plus the $32,200 deduction, less the $25,000 they bring in.
+    const firstYear = enumerateSolveCandidates(base, undefined, 4)!.candidates.find(
+      (c) => c.anchoredRail?.kind === 'bracket-edge' && c.anchoredRail.edge === 24_800 && c.anchoredRail.calendarYear === 2030,
+    )
+    expect(firstYear?.conversion).toEqual({ annualAmountReal: 32_000, startYearOffset: 4, years: 14 })
+  })
+
+  it('bills Medicare from the year cover at work ends, not from 65, for the one who works past it', () => {
+    // Sam is 65 in 2029 and works on until 2033, five years past the first stop; Alex is 65 in 2034. So the first Medicare
+    // bill is 2033's, set by 2031's income. By age alone it would be 2030's, set by the window's first year, 2028.
+    const [alex, sam] = DEV_SEEDS.dip.people
+    const older = { ...sam!, birthYear: 1964, currentAge: 62 }
+    const base = atStop({ ...DEV_SEEDS.dip, people: [alex!, older], laterStop: { personIndex: 1, years: 5, coversBoth: true } }, 2)
+    const [window] = workingWindowsFor(base, 2)
+    expect(deriveConversionAnchor(base, window)!.irmaa!.billedYears[0].calendarYear).toBe(2031)
+  })
+
+  it('has one window when both are 65 by the stop, and none once required withdrawals have begun', () => {
+    expect(workingWindowsFor(atStop(DEV_SEEDS.date65, 4), 4)).toEqual([{ startYearOffset: 4, years: 5 }])
+    expect(workingWindowsFor(atStop(DEV_SEEDS.date65, 9), 9)).toEqual([])
   })
 })
 

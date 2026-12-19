@@ -7,7 +7,8 @@
  * injected baseline (`baseline:<policy>:0`) and the grid's (or the conventional) conversion-0 point for the same order
  * (`sameDecumulationPlan`'s note in `candidates.ts`). They score identically, so the twin is the same plan as the plan
  * today, never "another strategy". The id (`solverCandidateId`: `<arm>:<policy>:<amount>`) carries all a twin needs: the
- * same policy and amount 0 on a baseline with no conversion. A `custom` baseline has no twin (only the injected baseline
+ * same policy and amount 0 on a baseline with no conversion. (A grid plan starting after year 0 reads `<amount>@<start>`,
+ * never a number, and it converts, so it is never a twin.) A `custom` baseline has no twin (only the injected baseline
  * carries a custom order), and a baseline that converts is a point of its own (the grid has no reason to hold its amount
  * on its years), so for those only the baseline's own id matches.
  */

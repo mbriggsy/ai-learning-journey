@@ -233,14 +233,22 @@ export type AnchoredRail =
  * never left to the id string alone.
  */
 export const solverCandidateId = (c: CandidateStrategy): string =>
-  `${candidateProvenanceArm(c.provenance)}:${c.policy}:${candidateConversionToken(c.conversion)}`
+  `${candidateProvenanceArm(c.provenance)}:${c.policy}:${candidateConversionToken(c.conversion)}${gridStartSuffix(c)}`
+
+/** A working household's roster can hold two windows with the same amount in both, so a grid plan that starts after year
+ *  0 says when: `grid:bracket-fill:44814@11`. `@`, never `:`, keeps the three-field grammar, and `40000@6` is no number,
+ *  so `planToday.isBaselinePlan` never reads one as "no conversion". Grid plans only: the household's own plan is one per
+ *  roster and keeps its id, and a retired household's grid starts at year 0, so every id it ever had stands. */
+const gridStartSuffix = (c: CandidateStrategy): string =>
+  c.provenance === 'grid' && c.conversion !== null && c.conversion.startYearOffset > 0 ? `@${c.conversion.startYearOffset}` : ''
 
 /** The id's third field (gap 6's KTD8): an amount plan's whole-dollar amount (0 for the conversion-0 arm), exactly as
  *  before; a line plan's LINE TOKEN `line=<line id>` (`baseline:proportional:line=marketplace-limit`). A line plan
  *  rides only as the user baseline, and `baseline:<policy>:0` is the no-conversion baseline's own id, so a line plan
  *  written as 0 would read as that baseline (and `planToday.isBaselinePlan` parses the field as a number). The token
  *  never parses as a number and holds no `:`, so the three-field grammar and every amount id stay as they were. The
- *  window is not in the id, as an amount's is not: one roster holds at most one line plan (the injected baseline). */
+ *  window is not in the token: one roster holds at most one line plan (the injected baseline), and a grid amount's start
+ *  is the id's own suffix ({@link gridStartSuffix}). */
 export function candidateConversionToken(conversion: RothConversionPlan | null): string {
   if (conversion === null) return '0'
   return isRothLinePlan(conversion) ? `line=${conversion.line}` : String(conversion.annualAmountReal)
@@ -669,43 +677,12 @@ export function anchoredConversionAmounts(
     .sort((x, y) => x.amountReal - y.amountReal)
 }
 
-/**
- * Enumerate the full candidate set for one household anchor + conversion window.
- *
- * Guarantees (each pinned by the S1 battery):
- *  - the conventional-order / conversion-0 baseline is ALWAYS present (the no-change oracle
- *    case + the shrinkage prior both require it);
- *  - every amount is anchored to a named rail and RMD-first-legal (over-headroom amounts land
- *    in `rejected`, never in `candidates`);
- *  - the user's `custom` baseline is out-of-grid and labeled, carried with its order;
- *  - candidates never alter draw dimensions (they are policy/conversion fields ONLY — the
- *    S3 CRN premise).
- */
-export function enumerateCandidates(opts: {
-  readonly anchor: ConversionAnchorContext
-  readonly window: { readonly startYearOffset: number; readonly years: number }
-  readonly userBaseline?: {
-    readonly policy: DrawdownPolicy
-    readonly drawdownOrder?: readonly DrawdownOrderKey[]
-    /** THE HOUSEHOLD'S OWN CONVERSION, absent when they run none.
-     *
-     *  ⚠️ THIS FIELD EXISTS BECAUSE ITS ABSENCE WAS A CALM-BUT-WRONG DEFECT. Until 2026-08-03 the
-     *  injected baseline was minted `conversion: null` UNCONDITIONALLY and there was no way to say
-     *  otherwise — so for a household that had applied the shipped Roth lever, the arm the whole
-     *  recommendation surface labels *"your plan today"* (`copy.ts` recommendBaselineNameplate /
-     *  recVizWithoutLabel / recDeltaLeaveMore / recDeltaPayLessTax) was their withdrawal order with
-     *  their conversion DELETED — a plan they were not running, and a different "today" from the one
-     *  the spine band above it draws. It is the same shape as the drawdown-order defect `2652b7a6`
-     *  closed, on the other of the two coupled tax controls.
-     *
-     *  UNSCREENED BY DESIGN. The grid's legality filter (RMD-first headroom) governs amounts the
-     *  SOLVER proposes; this one is the household's own standing plan, already simulated on the
-     *  spine, so it is carried as entered exactly the way their `custom` order is. Screening it
-     *  would put a baseline on screen that no one is running. */
-    readonly conversion?: RothConversionPlan
-  }
-}): CandidateSet {
-  const { anchor, window, userBaseline } = opts
+/** One window's anchored amounts, ascending, screened against the pre-tax money it can draw on: the legal ones, and the
+ *  ones over that headroom (recorded, never scored). */
+function legalAmounts(
+  anchor: ConversionAnchorContext,
+  window: { readonly startYearOffset: number; readonly years: number },
+): { readonly feasible: ReadonlyArray<{ readonly amountReal: number; readonly rail: AnchoredRail }>; readonly rejected: readonly RejectedAmount[] } {
   if (!Number.isInteger(window.startYearOffset) || window.startYearOffset < 0) {
     throw new Error('[candidates] window.startYearOffset must be an integer ≥ 0')
   }
@@ -731,6 +708,68 @@ export function enumerateCandidates(opts: {
       feasible.push(entry)
     }
   }
+  return { feasible, rejected }
+}
+
+/**
+ * Enumerate the full candidate set for one household anchor + conversion window.
+ *
+ * Guarantees (each pinned by the S1 battery):
+ *  - the conventional-order / conversion-0 baseline is ALWAYS present (the no-change oracle
+ *    case + the shrinkage prior both require it);
+ *  - every amount is anchored to a named rail and RMD-first-legal (over-headroom amounts land
+ *    in `rejected`, never in `candidates`);
+ *  - the user's `custom` baseline is out-of-grid and labeled, carried with its order;
+ *  - candidates never alter draw dimensions (they are policy/conversion fields ONLY — the
+ *    S3 CRN premise);
+ *  - with a second window (a working household's), each order holds its no-conversion plan ONCE, then the first
+ *    window's amounts, then the later one's: ranking stability steps the first amount it meets, which stays the
+ *    first window's.
+ */
+export function enumerateCandidates(opts: {
+  readonly anchor: ConversionAnchorContext
+  readonly window: { readonly startYearOffset: number; readonly years: number }
+  /** A second conversion window, opening after the first, anchored on its OWN years. */
+  readonly laterWindow?: {
+    readonly anchor: ConversionAnchorContext
+    readonly window: { readonly startYearOffset: number; readonly years: number }
+  }
+  /** Keep only this many of each window's smallest legal amounts. Absent: every one. */
+  readonly amountsPerWindow?: number
+  readonly userBaseline?: {
+    readonly policy: DrawdownPolicy
+    readonly drawdownOrder?: readonly DrawdownOrderKey[]
+    /** THE HOUSEHOLD'S OWN CONVERSION, absent when they run none.
+     *
+     *  ⚠️ THIS FIELD EXISTS BECAUSE ITS ABSENCE WAS A CALM-BUT-WRONG DEFECT. Until 2026-08-03 the
+     *  injected baseline was minted `conversion: null` UNCONDITIONALLY and there was no way to say
+     *  otherwise — so for a household that had applied the shipped Roth lever, the arm the whole
+     *  recommendation surface labels *"your plan today"* (`copy.ts` recommendBaselineNameplate /
+     *  recVizWithoutLabel / recDeltaLeaveMore / recDeltaPayLessTax) was their withdrawal order with
+     *  their conversion DELETED — a plan they were not running, and a different "today" from the one
+     *  the spine band above it draws. It is the same shape as the drawdown-order defect `2652b7a6`
+     *  closed, on the other of the two coupled tax controls.
+     *
+     *  UNSCREENED BY DESIGN. The grid's legality filter (RMD-first headroom) governs amounts the
+     *  SOLVER proposes; this one is the household's own standing plan, already simulated on the
+     *  spine, so it is carried as entered exactly the way their `custom` order is. Screening it
+     *  would put a baseline on screen that no one is running. */
+    readonly conversion?: RothConversionPlan
+  }
+}): CandidateSet {
+  const { anchor, window, laterWindow, amountsPerWindow, userBaseline } = opts
+  if (amountsPerWindow !== undefined && !(Number.isInteger(amountsPerWindow) && amountsPerWindow >= 1)) {
+    throw new Error(`[candidates] amountsPerWindow must be an integer ≥ 1 (got ${amountsPerWindow})`)
+  }
+  if (laterWindow !== undefined && laterWindow.window.startYearOffset <= window.startYearOffset) {
+    throw new Error(
+      `[candidates] the later window must open after the first (${window.startYearOffset} then ${laterWindow.window.startYearOffset}) — two plans would share an id`,
+    )
+  }
+  const screens = [{ anchor, window }, ...(laterWindow !== undefined ? [laterWindow] : [])].map((w) => ({
+    window: w.window,
+    ...legalAmounts(w.anchor, w.window),
+  }))
 
   const candidates: CandidateStrategy[] = []
   for (const policy of SEARCHED_POLICIES) {
@@ -740,17 +779,19 @@ export function enumerateCandidates(opts: {
       conversion: null,
       provenance: policy === CONVENTIONAL_POLICY ? 'conventional-baseline' : 'grid',
     })
-    for (const { amountReal, rail } of feasible) {
-      candidates.push({
-        policy,
-        conversion: {
-          annualAmountReal: amountReal,
-          startYearOffset: window.startYearOffset,
-          years: window.years,
-        },
-        provenance: 'grid',
-        anchoredRail: rail,
-      })
+    for (const screen of screens) {
+      for (const { amountReal, rail } of screen.feasible.slice(0, amountsPerWindow)) {
+        candidates.push({
+          policy,
+          conversion: {
+            annualAmountReal: amountReal,
+            startYearOffset: screen.window.startYearOffset,
+            years: screen.window.years,
+          },
+          provenance: 'grid',
+          anchoredRail: rail,
+        })
+      }
     }
   }
 
@@ -773,7 +814,7 @@ export function enumerateCandidates(opts: {
     })
   }
 
-  return { candidates, rejected }
+  return { candidates, rejected: screens.flatMap((s) => s.rejected) }
 }
 
 /**

@@ -165,6 +165,7 @@ describe('Expenses', () => {
       start,
       () => fireEvent.click(screen.getByRole('radio', { name: copy.profileLivingApproachBudget })),
       () => fireEvent.click(screen.getByRole('button', { name: copy.budgetAddLine })),
+      () => fireEvent.click(screen.getByRole('radio', { name: copy.periodYear })),
       () => typeInto(screen.getByLabelText(copy.budgetAmountLabel), '24,000'),
     )
     const noIds = (d: ScenarioDraft) => ({ ...factsOf(d), budget: d.budget?.map(({ id: _id, ...rest }) => rest) })

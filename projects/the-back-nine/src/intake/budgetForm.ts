@@ -6,7 +6,7 @@
  * read-backs, and the first-year words where a repeat is charged in year 0.
  */
 import { copy, slots, type CopyKey } from '@ui/copy'
-import type { BudgetLineItem as BudgetLine } from '@shared/model'
+import type { BudgetLineItem as BudgetLine, SpendEntryPeriod } from '@shared/model'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { growthRateInRange } from '@shared/spendingBounds'
 import { budgetGoverns, isActiveAt, isRampedBudget, repeatsOnAtYearZero, type BudgetItemError, type BudgetValidation } from '@budget/budgetModel'
@@ -19,15 +19,65 @@ import { ratedLineFactor } from './priceFrame'
 
 /** A fresh line: `other` + essentials (the neutral unclassified pick — errs STICKY, insight 055's
  *  conservative direction) with NO amount (NaN blocks Apply until typed — never a silent 0), under the
- *  stable id its Add minted (schema version 6). */
-export const freshLine = (id: string): BudgetLine => ({
+ *  stable id its Add minted (schema version 6), its amount read in `period` (`nextLinePeriod`). */
+export const freshLine = (id: string, period: SpendEntryPeriod = 'year'): BudgetLine => ({
   id,
   category: 'other',
   label: '',
   annualAmountReal: Number.NaN,
+  ...(period === 'month' ? { amountPeriod: 'month' as const } : {}),
   tier: 'essentials',
   startYear: 0,
 })
+
+// ── A line's amount by the month or by the year (his sit-down's note 16) ────────────────────────────────────────────
+
+/** Whether the line's amount is shown by the month or by the year. A repeating line is neither: its amount is one
+ *  occurrence's, so the figure shown is the stored one. */
+export const linePeriodOf = (line: BudgetLine): SpendEntryPeriod =>
+  line.amountPeriod === 'month' && line.everyYears === undefined ? 'month' : 'year'
+
+/** A new line starts the way the last line that has the choice was typed; the first one starts by the month. */
+export function nextLinePeriod(lines: readonly BudgetLine[]): SpendEntryPeriod {
+  const last = lines.filter((l) => l.everyYears === undefined).at(-1)
+  return last === undefined ? 'month' : linePeriodOf(last)
+}
+
+/** The figure in the line's box: the stored year's, or a twelfth of it by the month. Undefined while it is not a figure. */
+export function lineAmountShown(line: BudgetLine): number | undefined {
+  if (!Number.isFinite(line.annualAmountReal)) return undefined
+  return linePeriodOf(line) === 'month' ? line.annualAmountReal / 12 : line.annualAmountReal
+}
+
+/** The line with the figure typed in its box. A cleared box is NaN, never a silent 0 (burned/062). */
+export const withLineAmount = (line: BudgetLine, entered: number | undefined): BudgetLine => ({
+  ...line,
+  annualAmountReal: entered === undefined ? Number.NaN : linePeriodOf(line) === 'month' ? entered * 12 : entered,
+})
+
+/** The line read by the other period: the digits typed stay, and what they mean moves (`writeSpendPeriod`'s rule for the
+ *  one figure). By the year is the key ABSENT, never an undefined-valued one (DND 009). */
+export function withLinePeriod(line: BudgetLine, period: SpendEntryPeriod): BudgetLine {
+  const entered = lineAmountShown(line)
+  const { amountPeriod: _dropped, ...rest } = line
+  return withLineAmount(period === 'month' ? { ...rest, amountPeriod: 'month' } : rest, entered)
+}
+
+/** The line with how often it comes back. Blank is every year: the key ABSENT. A repeat's amount is one occurrence's, so
+ *  the digits in the box stay and the month goes; `periodBefore` gives it back when the repeat is cleared. */
+export function withLineRepeat(line: BudgetLine, every: number | undefined, periodBefore: SpendEntryPeriod): BudgetLine {
+  const { everyYears: _dropped, ...rest } = line.everyYears === undefined ? withLinePeriod(line, 'year') : line
+  return every === undefined ? withLinePeriod(rest, periodBefore) : { ...rest, everyYears: every }
+}
+
+/** Under the amount, always one line: the same figure the other way round, so a year's figure typed as a month's shows
+ *  itself. Before a figure, what the box will be taken as. */
+export function lineAmountWords(line: BudgetLine): string {
+  if (line.everyYears !== undefined) return copy.budgetAmountHelpEach
+  const month = linePeriodOf(line) === 'month'
+  if (!Number.isFinite(line.annualAmountReal)) return month ? copy.budgetAmountHelpMonth : copy.budgetAmountHelpYear
+  return month ? slots.budgetAmountIsYearly(formatMoney(line.annualAmountReal)) : slots.budgetAmountIsMonthly(formatMoney(line.annualAmountReal / 12))
+}
 
 export const BUDGET_ERROR_COPY: Record<BudgetItemError['kind'], CopyKey> = {
   'non-finite-amount': 'errBudgetAmountNonFinite',
@@ -319,9 +369,11 @@ export function budgetReadout(draft: ScenarioDraft, items: readonly BudgetLine[]
   const running = items.reduce((sum, it) => (valued(it) ? sum + it.annualAmountReal : sum), 0)
   const essentialsAt0 = essentialLinesAtYearZero(items)
   if (items.some((it) => Number.isFinite(it.annualAmountReal))) {
-    const total = repeatNote === null ? slots.budgetRunningTotal : slots.budgetRunningTotalFirstYear
+    // By the month and the year, to check against a monthly spreadsheet (note 16); a first year with a repeat in it has no
+    // month's figure to give.
+    const total = repeatNote === null ? slots.budgetRunningTotal(formatMoney(running / 12), formatMoney(running)) : slots.budgetRunningTotalFirstYear(formatMoney(running))
     const split = repeatNote === null ? slots.budgetTierSplit : slots.budgetTierSplitFirstYear
-    out.push({ text: total(formatMoney(running)), muted: false })
+    out.push({ text: total, muted: false })
     out.push({ text: split(formatMoney(essentialsAt0), formatMoney(running - essentialsAt0)), muted: false })
     if (repeatNote !== null) out.push({ text: repeatNote, muted: false })
   }

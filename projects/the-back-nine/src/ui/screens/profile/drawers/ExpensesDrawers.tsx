@@ -5,8 +5,8 @@
  * `expensesFields.ts`); the frame is `ProfileDrawer.tsx`. Every field the engine reads, and no other (D7).
  *
  * LIVING EXPENSES: "How you give your spending" picks one figure (with its unit: a monthly figure read as yearly is the
- * 12x misentry) or a budget line by line (the worksheet: category, name, dollars a year, essential or extra, from and
- * through which year; add and remove rows). Gap 4's U8 gives each line how often it repeats (its years read back) and how
+ * 12x misentry) or a budget line by line (the worksheet: category, name, dollars a month or a year, essential or extra,
+ * from and through which year; add and remove rows). Gap 4's U8 gives each line how often it repeats (its years read back) and how
  * its cost changes: with prices, the same dollar amount, or up by a percent the household types (a blank or out-of-range
  * box holds the Save with words, never saved as "with prices"), with a later year's cost read back in today's dollars and,
  * on the date route, a note under a fixed or rated line with a Through year, whose last year moves with each stop tested
@@ -33,12 +33,19 @@ import {
   BUDGET_ERROR_COPY,
   budgetReadout,
   freshLine,
+  lineAmountShown,
+  lineAmountWords,
   lineChangeOf,
   lineErrorSlot,
+  linePeriodOf,
+  nextLinePeriod,
   rateReadBack,
   repeatReadBack,
   spendLeaveOutFor,
+  withLineAmount,
   withLineChange,
+  withLinePeriod,
+  withLineRepeat,
   type LineChange,
   type LineErrorSlot,
 } from '@intake/budgetForm'
@@ -133,6 +140,8 @@ function LineRow({
   const rateError = errorFor('rate') !== undefined && (rateLeft || attempted) ? errorFor('rate') : undefined
   // The percent this row last held, so "Stays the same" and back keeps what was typed (a figure is never re-asked).
   const lastRate = useRef(change === 'rate' && Number.isFinite(item.growthRate) ? item.growthRate : undefined)
+  // The period this row was typed in before it repeated, so a repeat typed and cleared gives it back.
+  const periodBeforeRepeat = useRef<SpendEntryPeriod>(linePeriodOf(item))
   const [focusRate, setFocusRate] = useState(false)
   useEffect(() => {
     if (!focusRate) return
@@ -147,7 +156,8 @@ function LineRow({
   // A fixed or rated line with a last year, on the date route: its years count from each stop tested (KTD1's stopgap).
   const endNote = dateRoute && change !== 'prices' && item.endYear !== undefined
   return (
-    <li className="flex flex-col gap-4 rounded-card border border-stone-300 p-4" data-budget-line={item.id ?? n}>
+    // A little less room around and between the columns on a wide drawer, so "Each month" and "Each year" sit side by side.
+    <li className="flex flex-col gap-4 rounded-card border border-stone-300 p-4 wide:p-3" data-budget-line={item.id ?? n}>
       <div className="flex items-start justify-between gap-3">
         <p className="text-body font-medium text-stone-900">{slots.profileBudgetLineOf(n)}</p>
         {readOnly ? null : (
@@ -156,7 +166,7 @@ function LineRow({
           </Button>
         )}
       </div>
-      <DrawerFields>
+      <DrawerFields className="wide:gap-x-4">
         <Select<BudgetCategory>
           label={copy.budgetCatLabel}
           items={CATEGORY_ITEMS}
@@ -166,15 +176,37 @@ function LineRow({
         />
         <TextInput label={copy.budgetLineLabelLabel} value={item.label} readOnly={readOnly} onCommit={(label) => onChange({ ...item, label: label ?? '' })} />
         <MoneyInput
-          label={item.everyYears === undefined ? copy.budgetAmountLabel : copy.budgetAmountLabelEach}
-          value={Number.isFinite(item.annualAmountReal) ? item.annualAmountReal : undefined}
+          label={item.everyYears !== undefined ? copy.budgetAmountLabelEach : linePeriodOf(item) === 'month' ? copy.budgetAmountLabelMonth : copy.budgetAmountLabel}
+          // Always one line, before and after a figure, so committing one on blur never moves what is under it (insight 035).
+          description={lineAmountWords(item)}
+          value={lineAmountShown(item)}
           invalidMessage={copy.profileInvalidMoney}
           readOnly={readOnly}
           {...(amountError !== undefined ? { error: copy[BUDGET_ERROR_COPY[amountError.kind]] } : {})}
-          // A cleared amount is NaN, never a silent 0 (burned/062): the line's own rule names it.
-          onCommit={(v) => onChange({ ...item, annualAmountReal: v ?? Number.NaN })}
+          onCommit={(v) => onChange(withLineAmount(item, v))}
         />
+        {item.everyYears === undefined ? (
+          <ChoiceGroup<SpendEntryPeriod>
+            legend={copy.periodLegend}
+            name={`budget-period-${item.id ?? n}`}
+            items={PERIOD_ITEMS}
+            value={linePeriodOf(item)}
+            disabled={readOnly}
+            onValueChange={(period) => {
+              // A press on the choice already checked is reported too (the kit's): it changes nothing.
+              if (period !== linePeriodOf(item)) onChange(withLinePeriod(item, period))
+            }}
+          />
+        ) : (
+          // A repeat's amount is one occurrence's, so there is no month to pick. The same height as the choice it replaces,
+          // so typing a repeat moves nothing below it on the phone's one column (insight 035).
+          <div data-budget-each-time="">
+            <p className="mb-2 text-body text-stone-900">{copy.periodLegend}</p>
+            <p className="flex h-10.5 items-center text-body text-stone-600">{copy.budgetAmountEachTime}</p>
+          </div>
+        )}
         <ChoiceGroup<BudgetLineItem['tier']>
+          className="wide:col-span-2"
           legend={copy.budgetTierLegend}
           name={`budget-tier-${item.id ?? n}`}
           items={TIER_ITEMS}
@@ -212,9 +244,8 @@ function LineRow({
           {...(repeatWords !== undefined ? { description: repeatWords } : {})}
           {...(repeatError !== undefined ? { error: copy[BUDGET_ERROR_COPY[repeatError.kind]] } : {})}
           onCommit={(every) => {
-            // Blank is every year: the key ABSENT, never an undefined-valued one (DND 009).
-            const { everyYears: _dropped, ...rest } = item
-            onChange(every === undefined ? rest : { ...rest, everyYears: every })
+            if (item.everyYears === undefined) periodBeforeRepeat.current = linePeriodOf(item)
+            onChange(withLineRepeat(item, every, periodBeforeRepeat.current))
           }}
         />
         <div className="flex min-w-0 flex-col gap-3">
@@ -454,7 +485,7 @@ export function LivingDrawer({ model, open, readOnly, leaveAsk, onClose, onClose
                     // THE ADD'S STABLE ID (schema version 6): never one the plan or a staged line already holds.
                     const taken = idsInUse(draft)
                     for (const it of form.lines) if (it.id !== undefined) taken.add(it.id)
-                    setLines([...form.lines, freshLine(freshStableId(taken))])
+                    setLines([...form.lines, freshLine(freshStableId(taken), nextLinePeriod(form.lines))])
                   }}
                 >
                   {copy.budgetAddLine}

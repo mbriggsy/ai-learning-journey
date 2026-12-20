@@ -979,6 +979,11 @@ export interface BudgetLineItem {
   readonly label: string
   /** Real dollars per year while the window is active. Non-negative (R19). */
   readonly annualAmountReal: number
+  /** The household types and reads this line's amount by the month (his sit-down's note 16). How it is SHOWN only:
+   *  `annualAmountReal` stays the year's figure, and no params builder or budget compile reads this. ABSENT = by the year,
+   *  so there is one way to say each. Never beside `everyYears` (a repeat's amount is one occurrence's); written only when
+   *  chosen, never as an `undefined`-valued key. Additive within the version (`docs/architecture.md` §7.3). */
+  readonly amountPeriod?: 'month'
   readonly tier: BudgetTier
   /** First active year, an offset from the household work-stop anchor (0 = the first
    *  retirement year). Integer ≥ 0. */

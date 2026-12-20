@@ -2458,8 +2458,8 @@ describe('the current shape — the v3 field set (U8, the first v3 writer), writ
 
   it('a NON-Corrupt throw from INSIDE a validator ESCAPES decodeScenario — a programming defect is never laundered into a calm dropped atom', () => {
     // THE TWO RE-THROWS THIS COVERS, and they CHAIN, so one arm holds both:
-    //   `scenarioCodec.ts:1807`  `if (!(e instanceof Corrupt)) throw e`  (the record's try/catch)
-    //   `scenarioCodec.ts:2354`  `throw e`                              (decodeScenario's outer catch)
+    //   `scenarioCodec.ts:1811`  `if (!(e instanceof Corrupt)) throw e`  (the record's try/catch)
+    //   `scenarioCodec.ts:2358`  `throw e`                              (decodeScenario's outer catch)
     // Both were UNEXERCISED. They were filed as "correct-by-inspection but SEAM-LESS" on the
     // reasoning that decodeScenario builds its input from `JSON.parse` — data properties only,
     // no getters — and that no validator here recurses or calls a method on an unchecked value.
@@ -2862,6 +2862,12 @@ describe('schema version 8 — a budget line’s repeat and its own rate (gap 4�
     if (decoded.ok) expect(Array.from(encodeScenario(decoded.scenario))).toEqual(Array.from(bytes))
   })
 
+  it('a line’s amount shown by the month (his sit-down’s note 16) opens within the version and round-trips', () => {
+    const budget = WITH_V8.budget!.map((l, i) => (i === 0 ? { ...l, amountPeriod: 'month' as const } : l))
+    const byMonth = { ...WITH_V8, budget }
+    expect(decodeScenario(encodeScenario(byMonth))).toEqual({ ok: true, scenario: byMonth, droppedAtoms: [] })
+  })
+
   it('each band’s edges open: a repeat of 2 or 50, a rate of 0 or 0.15 (the checks are not over-strict)', () => {
     for (const everyYears of [2, 50]) expect(detailOf(withCar((l) => (l.everyYears = everyYears))), `every ${everyYears}`).toBe('opened')
     for (const growthRate of [0, 0.15]) expect(detailOf(withCar((l) => (l.growthRate = growthRate))), `rate ${growthRate}`).toBe('opened')
@@ -2876,6 +2882,7 @@ describe('schema version 8 — a budget line’s repeat and its own rate (gap 4�
     ['a rate above 0.15', (l: Obj) => (l.growthRate = 0.1501), rateBand],
     ['a null rate (a NaN through JSON)', (l: Obj) => (l.growthRate = null), 'budget[2].growthRate: expected a finite number'],
     ['a rate as a string', (l: Obj) => (l.growthRate = '0.05'), 'budget[2].growthRate: expected a finite number'],
+    ['an amount by the year, spelled out (a second spelling of absent)', (l: Obj) => (l.amountPeriod = 'year'), "budget[2].amountPeriod: expected 'month' (by the year is written as absence)"],
   ])('refused: %s', (_name, mutate, detail) => {
     expect(detailOf(withCar(mutate))).toBe(detail)
   })

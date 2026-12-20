@@ -149,17 +149,17 @@ describe('the reconciliation readout (build-gate 1: the out-of-pocket medical ne
 
   it('the running total sums ONLY the year-0-active finite lines; the tier split reads the same lines', () => {
     const out = texts(withSM(30_000, undefined), [line({ annualAmountReal: 30_000 }), line({ category: 'travel', annualAmountReal: 6_000, startYear: 2 }), freshLine('x')])
-    expect(out).toContain(slots.budgetRunningTotal(formatMoney(30_000)))
+    expect(out).toContain(slots.budgetRunningTotal('2,500', '30,000'))
     expect(out).toContain(slots.budgetTierSplit(formatMoney(30_000), formatMoney(0)))
   })
 
   it('a fresh untouched line keeps the running total and tier split ABSENT; the first real dollar starts them (Briggsy live read 2026-07-11)', () => {
     const d = withSM(78_000, undefined)
     const untouched = texts(d, [freshLine('x')])
-    expect(untouched.some((t) => t === slots.budgetRunningTotal(formatMoney(0)))).toBe(false)
+    expect(untouched.some((t) => t === slots.budgetRunningTotal(formatMoney(0), formatMoney(0)))).toBe(false)
     expect(untouched.some((t) => t === slots.budgetTierSplit(formatMoney(0), formatMoney(0)))).toBe(false)
     const typed = texts(d, [{ ...freshLine('x'), annualAmountReal: 12_000 }])
-    expect(typed).toContain(slots.budgetRunningTotal(formatMoney(12_000)))
+    expect(typed).toContain(slots.budgetRunningTotal('1,000', '12,000'))
     expect(typed).toContain(slots.budgetTierSplit(formatMoney(12_000), formatMoney(0)))
   })
 
@@ -254,10 +254,10 @@ describe('the readout with a repeat charged in the first year (gap 4’s U8)', (
     const said = texts(d, items)
     expect(said).toContain(slots.budgetRunningTotalFirstYear('118,000'))
     expect(said).toContain(slots.budgetRepeatInFirstYear('A new car', '40,000', 5, 0))
-    expect(said.some((t) => t === slots.budgetRunningTotal('118,000')), 'never "a year" over a first-year repeat').toBe(false)
+    expect(said.some((t) => t === slots.budgetRunningTotal('9,833', '118,000')), 'never "a year" over a first-year repeat').toBe(false)
     const later = items.map((l) => (l.everyYears !== undefined ? { ...l, startYear: 2 } : l))
     expect(texts(d, later).some((t) => t.startsWith('That includes')), 'a repeat that starts later is not in the first year').toBe(false)
-    expect(texts(d, later)).toContain(slots.budgetRunningTotal('78,000'))
+    expect(texts(d, later)).toContain(slots.budgetRunningTotal('6,500', '78,000'))
   })
 
   // The line half's review: the anchor and the lines' share describe S, which the SAVED budget reconciled (round 2: keyed
@@ -270,7 +270,7 @@ describe('the readout with a repeat charged in the first year (gap 4’s U8)', (
     const mid = texts(d, d.budget!.filter((l) => l.everyYears === undefined))
     expect(mid).toContain(slots.budgetAnchorLeadFirstYear('118,000'))
     expect(mid).toContain(slots.budgetLinesTargetFirstYear('111,500'))
-    expect(mid, 'the staged lines hold no repeat: their own total is "a year"').toContain(slots.budgetRunningTotal('78,000'))
+    expect(mid, 'the staged lines hold no repeat: their own total is "a year"').toContain(slots.budgetRunningTotal('6,500', '78,000'))
     const car: BudgetLineItem = { id: 'line-car', category: 'transportation', label: 'A new car', annualAmountReal: 40_000, tier: 'essentials', startYear: 0, everyYears: 5 }
     expect(texts(DEV_SEEDS.dip, [...DEV_SEEDS.dip.budget!, car])).toContain(slots.budgetAnchorLead('78,000'))
   })

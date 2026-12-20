@@ -980,6 +980,10 @@ function checkBudgetLineItemV3(v: unknown, path: string): void {
     throw new Corrupt(`${path}.annualAmountReal: must be ≥ 0 (an offsetting negative nets past the engine's post-summation gate)`)
   }
   needAtMostMaxDollar(v, 'annualAmountReal', path)
+  // How the amount is shown (his sit-down's note 16): by the month, or absent for by the year. Display only.
+  if (v.amountPeriod !== undefined && v.amountPeriod !== 'month') {
+    throw new Corrupt(`${path}.amountPeriod: expected 'month' (by the year is written as absence)`)
+  }
   needVocab(v, 'tier', BUDGET_TIERS, path)
   needInteger(v, 'startYear', path)
   const start = v.startYear as number

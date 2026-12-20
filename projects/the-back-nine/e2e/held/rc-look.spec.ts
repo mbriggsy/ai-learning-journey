@@ -1446,8 +1446,8 @@ for (const size of SIZES) {
         const add = living.getByRole('button', { name: copy.budgetAddLine })
         if ((await add.count()) > 0 && (await living.locator('[data-budget-line]').count()) === 0) {
           await add.click()
-          await living.getByLabel(copy.budgetAmountLabel).first().fill('24000')
-          await living.getByLabel(copy.budgetAmountLabel).first().blur()
+          await living.getByLabel(copy.budgetAmountLabelMonth).first().fill('2000')
+          await living.getByLabel(copy.budgetAmountLabelMonth).first().blur()
         }
         await page.waitForTimeout(450)
         await shot(page, findings, 'expenses-worksheet', seed, size.tag)

@@ -205,6 +205,12 @@ export const copy = {
   budgetCatOther: 'Other',
   budgetLineLabelLabel: 'Name, if you like',
   budgetAmountLabel: 'Dollars a year',
+  // His sit-down's note 16: a line's amount by the month or the year, with the other one said under the box.
+  budgetAmountLabelMonth: 'Dollars a month',
+  budgetAmountHelpMonth: 'B9 counts this 12 times a year.',
+  budgetAmountHelpYear: 'B9 counts this once a year.',
+  budgetAmountHelpEach: 'Counted only when it comes back.',
+  budgetAmountEachTime: 'The cost each time',
   // Gap 4's U8: a repeating line's amount is one occurrence's cost (the tray's "dollars each time", U9).
   budgetAmountLabelEach: 'Dollars each time',
   budgetTierLegend: 'Which kind is it?',
@@ -2279,7 +2285,7 @@ export const copy = {
   // the gesture returns before `appModel.update` and before the write, so on BOTH routes nothing
   // reached the device. The obligation as originally filed — "we saved your plan, we could not save
   // the recommendation" — was drafted for a save-proceeds-then-drops-the-atom flow that
-  // scenarioCodec.ts:1421-1425 instructs S5 to make UNREACHABLE. Shipping that sentence would have
+  // scenarioCodec.ts:1425-1429 instructs S5 to make UNREACHABLE. Shipping that sentence would have
   // been the cardinal sin pointed the other way: a save reported that never happened.
   // R1 AND R2, both named BEFORE the tap. The no-vault route escalates a "keep this" tap into vault
   // setup, and the write is whole-plan either way (`session.save()` commits the entire scenario) —
@@ -7372,9 +7378,12 @@ export const slots = {
    *  (dont-make-users-think). FIRST-DRAFT craftsman's-lead wording — a cold-read subject. */
   budgetMedicalExceedsTotal: (medicalFormatted: string, totalFormatted: string): string =>
     `The out-of-pocket medical alone is about $${medicalFormatted} a year. That’s already more than the total your answer uses, about $${totalFormatted} a year. One of the two may be worth a second look.`,
-  /** The running first-year total of the typed lines (year-0 actives, both tiers). */
-  budgetRunningTotal: (totalFormatted: string): string =>
-    `Your lines add up to about $${totalFormatted} a year.`,
+  /** Under a line's amount, the same figure the other way round (his sit-down's note 16). */
+  budgetAmountIsYearly: (yearFormatted: string): string => `That’s $${yearFormatted} a year.`,
+  budgetAmountIsMonthly: (monthFormatted: string): string => `That’s about $${monthFormatted} a month.`,
+  /** The running first-year total of the typed lines (year-0 actives, both tiers), by the month and the year. */
+  budgetRunningTotal: (monthFormatted: string, totalFormatted: string): string =>
+    `Your lines add up to about $${monthFormatted} a month, or $${totalFormatted} a year.`,
   /** The essentials/extras split readback (the cold-read 2026-07-03 ask: the tier answer must be
    *  SEEN used, not just collected) — rendered in the sheet readout AND the governed spend step. */
   budgetTierSplit: (essentialsFormatted: string, extrasFormatted: string): string =>

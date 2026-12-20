@@ -1,5 +1,5 @@
 /**
- * src/ui/screens/profile/drawers/workingCostFields.ts: the Pre-retirement living expenses drawer's pure half (Act 6 ·
+ * src/ui/screens/profile/drawers/workingCostFields.ts: the working-years drawer's pure half (Act 6 ·
  * RC13b; RightCapital's Pre-retirement Living Expenses card, critique 11). After the walk this drawer is the W step's one
  * home (and the money picture step's): the pay check's W and build 2's left-over answer, buffered like every Profile drawer.
  *

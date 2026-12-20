@@ -14,7 +14,7 @@ import { LedgerPicture } from '../WorkingCostDrawer'
 
 /**
  * Act 6 · RC14: the walk's `WorkingYearLedger.tsx` left with the walk; its arms moved here, onto the face the money
- * picture now has, the Pre-retirement living expenses drawer's (`LedgerPicture`, over the same composer `ledgerPicture`),
+ * picture now has, the working-years drawer's (`LedgerPicture`, over the same composer `ledgerPicture`),
  * and its unknown face's arms onto `ledgerUnknownLines` (the drawer prints those lines as they are). Retired with the walk:
  * the heading level the walk's host chose (the drawer's groups are h4 under its own h3) and the walk's pointer at its
  * answer strip (the strip left setup; every host now echoes the facts).

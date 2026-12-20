@@ -349,7 +349,7 @@ describe('where the spending is given, the loans are named and left out (U13)', 
     expect(items(plain).join(' ')).not.toMatch(/entered on Net Worth/)
   })
 
-  it('the W question\'s leave-out list ends with the loans; without one, its four items', () => {
+  it('the W question\'s leave-out list ends with the loans; without one, its own items alone', () => {
     const dialog = open(profileStore(DEV_SEEDS.dateloan).model, { kind: 'working-cost' })
     const lead = within(dialog).getByText(copy.workingCostHelpLeaveOutLead)
     const items = within(lead.parentElement!).getAllByRole('listitem').map((li) => li.textContent)
@@ -357,13 +357,12 @@ describe('where the spending is given, the loans are named and left out (U13)', 
       copy.workingCostHelpLeaveOutPayrollTax,
       copy.workingCostHelpLeaveOutIncomeTax,
       copy.workingCostHelpLeaveOutSavings,
-      copy.workingCostHelpLeaveOutMedicare,
       'your payments on “Car loan”, entered on Net Worth',
     ])
     cleanup()
     const plain = open(profileStore(DEV_SEEDS.dip).model, { kind: 'working-cost' })
     const plainLead = within(plain).getByText(copy.workingCostHelpLeaveOutLead)
-    expect(within(plainLead.parentElement!).getAllByRole('listitem')).toHaveLength(4)
+    expect(within(plainLead.parentElement!).getAllByRole('listitem')).toHaveLength(3)
   })
 })
 

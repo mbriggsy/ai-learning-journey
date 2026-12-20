@@ -4,7 +4,7 @@
  * lines and decides nothing: the staleness note (with its moved-left-over clause where a rules line hosts it), the
  * what-if rules line (a flask beside it, its door the tray at the subsidy row, where the tab can write), the
  * aged-balances line (its door the guided re-walk, where the tab can write), and the ONE standing line, its door opening
- * the cause's seat (the shell opens the Pre-retirement living expenses drawer for the pay check's seats, RC13b). The standing line keeps the old hero's
+ * the cause's seat (the shell opens the working-years drawer for the pay check's seats, RC13b). The standing line keeps the old hero's
  * element shapes (a paragraph with the door inline after its sentence; a block of labelled parts with the door last),
  * so its laws and its tests carried over unchanged; its door wears the kit's secondary button.
  */

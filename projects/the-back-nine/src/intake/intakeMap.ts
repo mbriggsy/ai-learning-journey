@@ -271,6 +271,16 @@ export function missingRequiredFacts(d: ScenarioDraft): readonly MissingFact[] {
       out.push({ labelKey: 'workInvestmentLabel', personIndex: i })
   })
 
+  // W, what a year costs while someone still works (council wf_4e81f0de-84e, 2026-12-09: "withhold"). On the date route
+  // a run without it draws nothing from savings in a working year, as if pay covered every cost, so it can show a date
+  // years early or one the run with W never finds. So it is asked, never noted around (D7): one household fact, named by
+  // its card's own title, entered on the working-years card. Keyed on the ONE carriage rule
+  // (`carriesWorkingYearCost`, the rule `buildDateInput` lands W by), never on presence alone: a typed $0 never rides, so
+  // it is still owed. A STALE W is not missing: the engine keeps using the last figure the household gave (R4), the
+  // stale standing line says so, and the `working-cost-unanswered` gate asks on the drawer's Save. The codec keeps W
+  // optional, so a plan can be saved while it is owed.
+  if (dateRoute && !carriesWorkingYearCost(d)) out.push({ labelKey: 'profileWorkingCostName' })
+
   // NOT-VALIDLY-PRESENT, not merely present (the hawk's widened F9 gate, council
   // 2026-07-08): the engine ACCEPTS a $0 spend (validateParams `x >= 0` — a legitimate
   // degenerate for CRN draw isolation), so a zeroed/garbage spend that slipped past the
@@ -281,16 +291,6 @@ export function missingRequiredFacts(d: ScenarioDraft): readonly MissingFact[] {
     const s = d.annualSpendingReal
     if (s === undefined || !(s > 0)) out.push({ labelKey: 'spendLabel' })
   }
-
-  // W, what a year costs while someone still works (council wf_4e81f0de-84e, 2026-12-09: "withhold"). On the date route
-  // a run without it draws nothing from savings in a working year, as if pay covered every cost, so it can show a date
-  // years early or one the run with W never finds. So it is asked, never noted around (D7): one household fact, named by
-  // its card's own title, entered on the Pre-retirement living expenses card. Keyed on the ONE carriage rule
-  // (`carriesWorkingYearCost`, the rule `buildDateInput` lands W by), never on presence alone: a typed $0 never rides, so
-  // it is still owed. A STALE W is not missing: the engine keeps using the last figure the household gave (R4), the
-  // stale standing line says so, and the `working-cost-unanswered` gate asks on the drawer's Save. The codec keeps W
-  // optional, so a plan can be saved while it is owed.
-  if (dateRoute && !carriesWorkingYearCost(d)) out.push({ labelKey: 'profileWorkingCostName' })
 
   // The out-of-pocket medical figure under a governing budget (the register's *A budget household that leaves the
   // out-of-pocket card blank…*, measured 2026-12-10 through the app's own calls). The compile adds the figure ON TOP of the

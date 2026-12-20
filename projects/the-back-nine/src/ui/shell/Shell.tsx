@@ -2170,8 +2170,8 @@ export default function Shell({
   const staleBannerFor = (inPanel: boolean) => (
     <StaleBannerStack
       lines={staleLines}
-      // The pay check's standing line (W stale, typed below, the left over moved) opens the Pre-retirement
-      // living expenses drawer over this page (plan 4.0's disclosure map): both its seats' questions live there.
+      // The pay check's standing line (W stale, typed below, the left over moved) opens the working-years
+      // drawer over this page (plan 4.0's disclosure map): both its seats' questions live there.
       onOpenSeat={() => openDrawer({ kind: 'working-cost' }, null)}
       {...(onReview !== undefined && !readOnly ? { onReconfirm: onReview } : {})}
       {...(!readOnly ? { onTryRules: tryCurrentLaw } : {})}

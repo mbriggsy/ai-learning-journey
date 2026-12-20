@@ -359,6 +359,7 @@ export function LivingDrawer({ model, open, readOnly, leaveAsk, onClose, onClose
       {...(leaveAsk !== undefined ? { leaveAsk } : {})}
       errors={check.elsewhere}
     >
+      {dateRoute ? <p className="text-body text-stone-900">{copy.livingCoversWorking}</p> : null}
       <ChoiceGroup<LivingApproach>
         legend={copy.profileLivingApproachLegend}
         name="living-approach"

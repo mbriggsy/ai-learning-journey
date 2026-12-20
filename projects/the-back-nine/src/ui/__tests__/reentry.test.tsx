@@ -1035,7 +1035,7 @@ describe('ReEntry — the surface', () => {
     it('the lead and the buttons, every word typed by hand; an answered plan keeps the old words', () => {
       expect(owed.length, '[test setup] the draft owes its working-year cost').toBe(1)
       const view = owedView()
-      expect(view.owedLines).toEqual(['Your answer is still waiting on a few facts.', 'Still needed: Pre-retirement living expenses'])
+      expect(view.owedLines).toEqual(['Your answer is still waiting on a few facts.', 'Still needed: What you spend while either of you works'])
       expect(copy[view.introKey]).toBe(INTRO)
       expect(view.affirmLabel).toBe('Balances still about right — go to my plan')
       expect(view.continueLabel).toBe('Continue to your plan')
@@ -1052,7 +1052,7 @@ describe('ReEntry — the surface', () => {
     it('drawn: the owed lines come before the intro, no "your answer is figured" and no "show my answer"; a read-only tab continues to the plan', () => {
       render(<ReEntry view={owedView()} readOnly={false} onAffirm={() => {}} onUpdate={() => {}} />)
       const notes = [...document.querySelectorAll('.reentry-story > p')].map((p) => p.textContent)
-      expect(notes.slice(0, 3)).toEqual(['Your answer is still waiting on a few facts.', 'Still needed: Pre-retirement living expenses', INTRO])
+      expect(notes.slice(0, 3)).toEqual(['Your answer is still waiting on a few facts.', 'Still needed: What you spend while either of you works', INTRO])
       expect(screen.getByRole('button', { name: 'Balances still about right — go to my plan' })).toBeInTheDocument()
       expect(document.body.textContent).not.toMatch(/Your answer is figured|show my answer|Continue to your answer/)
       cleanup()

@@ -1,5 +1,5 @@
 /**
- * src/ui/screens/profile/drawers/WorkingCostDrawer.tsx: Expenses → Pre-retirement living expenses (Act 6 · RC13b;
+ * src/ui/screens/profile/drawers/WorkingCostDrawer.tsx: Expenses → The working-years drawer (Act 6 · RC13b;
  * RightCapital's Pre-retirement Living Expenses card, critique 11): the pay check's W question, then the money picture of
  * the first working year, then build 2's left-over question. After the walk this drawer is the W step's one home and the
  * money-picture step's, opened from its card, from the money picture card on Goals, and from the StaleBanner's standing
@@ -37,6 +37,7 @@ import { helpLeaveOutItems, STATE_HELP, leftOutLine, medicalOwedQuoteNote, quote
 import {
   heldYesBelowQuote,
   stateTaxBelongsInW,
+  workerNearMedicare,
   workingCostBelowMedical,
   workingYearCostKeepLabel,
   workingYearCostStaleness,
@@ -214,6 +215,7 @@ function WorkingCostFace({ draft, rootRef, readOnly, onWrite, onPeriodTap, onPer
 
   return (
     <div className="flex flex-col gap-4" ref={rootRef} data-working-cost-face="">
+      <p className="text-body text-stone-900">{copy.workingCostCovers}</p>
       {noteW !== undefined && noteText !== null ? (
         <div role="note" className="flex flex-col gap-3 rounded-card border border-stone-300 bg-stone-100 p-4" data-working-cost-note="">
           <p className="flex items-start gap-2 text-body text-stone-900">
@@ -266,7 +268,7 @@ function WorkingCostFace({ draft, rootRef, readOnly, onWrite, onPeriodTap, onPer
           {rated}
         </p>
       ) : null}
-      <HelpList lead={copy.workingCostHelpCountLead} items={workingCostHelpCountItems(stateTaxBelongsInW(draft))} />
+      <HelpList lead={copy.workingCostHelpCountLead} items={workingCostHelpCountItems(stateTaxBelongsInW(draft), workerNearMedicare(draft))} />
       {enteredPremium !== undefined && enteredPremium > 0 ? (
         <p className="text-label text-stone-600 tabular-nums" data-working-cost-entered-premium="">
           {slots.workingCostEnteredPremiumLater(formatMoney(enteredPremium), formatMoney(enteredPremium * 12))}
@@ -277,7 +279,7 @@ function WorkingCostFace({ draft, rootRef, readOnly, onWrite, onPeriodTap, onPer
       {offersYes ? (
         <ChoiceGroup<'yes' | 'figure'>
           legend={slots.workingCostLegendFigure(formatMoney(quote.annualReal))}
-          description={slots.workingCostForkNothingAdded(formatMoney(quote.annualReal), quote.source, !readOnly)}
+          description={slots.workingCostForkNothingAdded(formatMoney(quote.annualReal), !readOnly)}
           name="working-cost"
           vertical
           items={FORK_ITEMS}

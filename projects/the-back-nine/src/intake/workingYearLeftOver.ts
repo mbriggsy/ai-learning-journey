@@ -64,6 +64,7 @@ import {
 import {
   isWorkingYearCostStale,
   stateTaxBelongsInW,
+  workerNearMedicare,
   workingYearCostAct,
   workingYearCostKeepFigure,
   workingYearCostKeepLabel,
@@ -703,7 +704,7 @@ export function workingYearCostStaleDoor(d: ScenarioDraft): WorkingYearCostStale
   const heading = gate.heading
   if (savedWaitingOnW(d) === null) return { act, gate, result: null }
   const press = slots[a.resultDoorLead](doorLabel)
-  const items = workingCostExtras(stateTaxBelongsInW(d))
+  const items = workingCostExtras(stateTaxBelongsInW(d), workerNearMedicare(d))
   // The figure "No" asks for, in the unit of the box it leaves the reader in: a figure held as typed by the month
   // opens its box in months with the unit already answered (the period prompt never asks there), so today's quote is
   // said a month; every other box opens its unit unanswered, so it is said a year (the round review).
@@ -822,7 +823,7 @@ export function workingYearCostTypedBelowNote(d: ScenarioDraft): string | null {
  *  $16,985 in the moved words and again in each run. */
 export type TypedBelowHost = { readonly kind: 'result' | 'gate'; readonly carriesMoved: boolean }
 
-/** Where the seat's spans are drawn (the rebuild's KTD6, host 3): the Pre-retirement living expenses drawer
+/** Where the seat's spans are drawn (the rebuild's KTD6, host 3): the working-years drawer
  *  (`WorkingCostDrawer.tsx`, its one caller), still named `sheet` for the details sheet it replaced. The W face's
  *  typed-below note sits directly above the seat there and carries the lean, so the seat's line never opens on the
  *  counts sentence. The walk's money-picture step, the other host, left with the walk (Act 6 · RC14); its dead `'step'`
@@ -1372,7 +1373,7 @@ function typedBelowFailSafeCap(d: ScenarioDraft): number | null {
 type TypedBelowLineHost = TypedBelowHost['kind'] | TypedBelowSeatHost
 /** The answer each host names (the walk-8 form council's KD9; an exhaustive Record, insight 147): "This" where an answer is
  *  on screen — the answer page — and "Your" on the re-entry gate, where no answer is on screen yet, and in the "sheet":
- *  since Act 6 that host is the Pre-retirement living expenses drawer (`WorkingCostDrawer.tsx`, its only caller), which
+ *  since Act 6 that host is the working-years drawer (`WorkingCostDrawer.tsx`, its only caller), which
  *  shows no answer for "This" to point at (milestone 3's review, B6; the details sheet whose title said "this answer",
  *  W8-R5 (d)'s reason, is deleted). The lean, the runs and the survivor part all read it, so one line never says "Your
  *  answer" and "this answer" for one answer. */

@@ -23,7 +23,7 @@ export function methodologyArmFor(d: ScenarioDraft): MethodologyArm {
 
 /** The W answer's one value line: unanswered (on the date route the answer waits for it: a missing fact), stale,
  *  confirmed (from the spending or the budget), kept, or the household's own figure. ONE home, read by Settings' W row
- *  and Profile's Pre-retirement living expenses card (and Goals' money picture card over a stale W), so none words the
+ *  and Profile's working-years card (and Goals' money picture card over a stale W), so none words the
  *  same answer two ways. */
 export function workingCostValueLine(d: ScenarioDraft): string {
   const w = d.workingYearCost

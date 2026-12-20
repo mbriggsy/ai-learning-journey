@@ -288,7 +288,7 @@ export function writeWorkingYearCostPeriod(d: ScenarioDraft, next: SpendEntryPer
   return { ...d, workingYearCost: { ...w, amountReal: next === 'month' ? typed * 12 : typed, entryPeriod: next } }
 }
 
-/** Strip W — the Pre-retirement living expenses drawer's two arms (`WorkingCostDrawer.tsx`, its one caller; the walk
+/** Strip W — the working-years drawer's two arms (`WorkingCostDrawer.tsx`, its one caller; the walk
  *  whose arms these were, and the panel that never cleared, are gone: build 2's whole-file review, round 1, M2):
  *  choosing "a different figure" over a held answer (Phase B ruling 10), or clearing the typed figure (the draft never
  *  holds a figure-less `entered`). Either way the W gate then refuses Save until a figure commits, so the screen and
@@ -473,6 +473,12 @@ const STATE_TAX_IN_W: Readonly<Record<WorkingYearStateTaxReading, boolean>> = {
 }
 export function stateTaxBelongsInW(d: ScenarioDraft): boolean {
   return STATE_TAX_IN_W[workingYearStateTaxReading(d)]
+}
+
+/** Could someone still working owe a Medicare premium this year or next: 64 or older now, or of an age not given yet?
+ *  The run charges a worker none until their cover from work ends, so the premium belongs in W. */
+export function workerNearMedicare(d: ScenarioDraft): boolean {
+  return d.people.some((p) => p.workStatus === 'working' && (p.currentAge === undefined || p.currentAge >= 64))
 }
 
 /** A TYPED figure below today's quote (the Tier 0 register entry *A figure typed below today's spending clears W's

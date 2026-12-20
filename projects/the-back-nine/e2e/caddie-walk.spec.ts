@@ -90,7 +90,7 @@ interface Target {
 /** The old walks RC21 retired, each with where its law lives now (a stale target fails loud, never silently). */
 const RETIRED_INTAKE: Readonly<Record<string, string>> = {
   fork: 'the old walk is gone (RC14); the stepper is `intake:new`',
-  paycheck: 'the W step and money picture live in the Pre-retirement living expenses drawer (`seed:datecoststale` opens it)',
+  paycheck: 'the W step and money picture live in the working-years drawer (`seed:datecoststale` opens it)',
   leftover: 'the left-over question lives in the W drawer (`seed:datesavedmoved` opens it)',
   kept: 'the kept figure lives in the W drawer (`seed:datecoststale` opens it)',
   typedbelow: 'the typed-below line rides the StaleBanner (`seed:datesavedtypedpension`)',

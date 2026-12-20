@@ -236,7 +236,7 @@ describe('the card a drawer returns focus to', () => {
 describe('Expenses and Goals (RC13b)', () => {
   const ids = (cards: readonly { readonly id: string }[]) => cards.map((c) => c.id)
 
-  it('a retired household: living expenses and out-of-pocket medical, no Pre-retirement card; Goals with each stop age and Medicare, no money picture', () => {
+  it('a retired household: living expenses and out-of-pocket medical, no working-years card; Goals with each stop age and Medicare, no money picture', () => {
     const d = DEV_SEEDS.retired
     expect(ids(expensesView(d).cards)).toEqual(['living', 'medical'])
     const goals = goalsView(d)
@@ -245,9 +245,9 @@ describe('Expenses and Goals (RC13b)', () => {
     expect(goals.cards[0]!.target, 'a Retirement card opens the person drawer: one home for the work status').toEqual({ kind: 'person', index: 0 })
   })
 
-  it('a working household: the Pre-retirement card (W and the left-over answer) and the money picture; the quote and coverage under 65', () => {
+  it('a working household: the working-years card first (W and the left-over answer) and the money picture; the quote and coverage under 65', () => {
     const d = DEV_SEEDS.date
-    expect(ids(expensesView(d).cards)).toEqual(['living', 'medical', 'working-cost'])
+    expect(ids(expensesView(d).cards)).toEqual(['working-cost', 'living', 'medical'])
     const goals = goalsView(d)
     expect(ids(goals.cards)).toEqual(['retirement-0', 'retirement-1', 'retirement-hold', 'health', 'medicare', 'money-picture'])
     expect(goals.cards[0]!.rows[0]!.value).toBe(copy.profileFindsDate)
@@ -278,24 +278,24 @@ describe('Expenses and Goals (RC13b)', () => {
 
   it('a governing budget: the card says the budget sets the figure, with its tier split; a blank medical figure says the answer waits for it (with no budget it reads "Left blank")', () => {
     const d = DEV_SEEDS.budget
-    const living = expensesView(d).cards[0]!
+    const living = expensesView(d).cards.find((c) => c.id === 'living')!
     expect(living.rows[0]!.label).toBe(copy.profileRowBudget)
     expect(living.note).toMatch(/./)
     const blank = { ...d, health: { ...d.health, oopMedicalAnnual: undefined } }
-    expect(expensesView(blank).cards[1]!.rows[0]!.value).toBe(copy.profileMedicalOwed)
-    expect(expensesView(DEV_SEEDS.retired).cards[1]!.rows[0]!.value).toBe(copy.workbenchFactBlank)
+    expect(expensesView(blank).cards.find((c) => c.id === 'medical')!.rows[0]!.value).toBe(copy.profileMedicalOwed)
+    expect(expensesView(DEV_SEEDS.retired).cards.find((c) => c.id === 'medical')!.rows[0]!.value).toBe(copy.workbenchFactBlank)
   })
 
   // Gap 4's U8: a repeat charged in the first year makes the year-0 figures that year's, and the repeat inside is named.
   it('a repeat in the first year: the figure and the split say "in your first year", and the car inside them is named; none says "a year"', () => {
     const d = DEV_SEEDS.daterepeat
-    const living = expensesView(d).cards[0]!
+    const living = expensesView(d).cards.find((c) => c.id === 'living')!
     expect(living.rows[0]!.value).toBe(slots.workbenchFactSpendBudgetFirstYear('118,000'))
     expect(`${living.rows[0]!.label} ${living.rows[0]!.value}`, 'the label names the budget once, the value never repeats it').toBe('Set by your budget $118,000 in your first year')
     expect(living.note).toContain(slots.budgetRepeatInFirstYear('A new car', '40,000', 5, 0))
     expect(living.note).toContain(' in your first year.')
     expect(living.note).not.toContain('a year.')
-    expect(expensesView(DEV_SEEDS.budget).cards[0]!.rows[0]!.value, 'no repeat: "a year" as before').toBe('$65,600 a year, including $6,000 of medical')
+    expect(expensesView(DEV_SEEDS.budget).cards.find((c) => c.id === 'living')!.rows[0]!.value, 'no repeat: "a year" as before').toBe('$65,600 a year, including $6,000 of medical')
   })
 
   // U10's walk (b9-100, A-W2 and A-W10): under a budget the card's figure holds the out-of-pocket medical on top of the
@@ -304,11 +304,11 @@ describe('Expenses and Goals (RC13b)', () => {
   it('the Living card names the medical a budget’s figure holds, and what the survivor’s percent is of', () => {
     const d = DEV_SEEDS.budget
     expect(d.health.oopMedicalAnnual, '[test setup] the budget seed’s medical').toBe(6_000)
-    const rows = expensesView(d).cards[0]!.rows
+    const rows = expensesView(d).cards.find((c) => c.id === 'living')!.rows
     expect(`${rows[0]!.label} ${rows[0]!.value}`).toBe('Set by your budget $65,600 a year, including $6,000 of medical')
     const noMedical = { ...d, health: { ...d.health, oopMedicalAnnual: 0 } }
-    expect(expensesView(noMedical).cards[0]!.rows[0]!.value).toBe('$65,600 a year')
-    expect(expensesView(DEV_SEEDS.floorceiling).cards[0]!.rows[0]!.value).not.toContain('medical')
+    expect(expensesView(noMedical).cards.find((c) => c.id === 'living')!.rows[0]!.value).toBe('$65,600 a year')
+    expect(expensesView(DEV_SEEDS.floorceiling).cards.find((c) => c.id === 'living')!.rows[0]!.value).not.toContain('medical')
     expect(rows.map((r) => r.label)).toContain('Spending if one of you is on your own')
   })
 })

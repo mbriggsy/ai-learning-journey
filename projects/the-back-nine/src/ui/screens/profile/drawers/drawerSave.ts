@@ -31,7 +31,7 @@
  * drawer keeps the after-setup constant, and that is exact, not loose: the spend-period rule reads only the spending
  * figure and its unit, which no other drawer writes, so no other drawer can bring it in or clear it. The W gate's own path (`WORKING_COST_ANSWER_FIELD`) is never touched
  * here: it is the W step's alone, as on the panel (KTD3). The one exception is the W step's own home, the
- * Pre-retirement living expenses drawer (RC13b): it passes a `TouchedAdjust` that touches the gate and lets the W
+ * working-years drawer (RC13b): it passes a `TouchedAdjust` that touches the gate and lets the W
  * period's disarm stand only where its face says so (setup and after alike: the W period's disarm is the face's).
  *
  * ON PASS, ONE STORE COMMIT: `model.update` with the checked draft, then, if the draft really moved, the route-aware
@@ -80,7 +80,7 @@ function touchedAll(d: ScenarioDraft, adjust: TouchedAdjust | undefined, period:
   return touched
 }
 
-/** THE W STEP'S OWN TOUCHES (Act 6 · RC13b). The Pre-retirement living expenses drawer is the W step's home after the
+/** THE W STEP'S OWN TOUCHES (Act 6 · RC13b). The working-years drawer is the W step's home after the
  *  walk, so it alone adjusts the touched set: its gate (`WORKING_COST_ANSWER_FIELD`) is touched, as the W step's Continue
  *  touches it, and the W period's disarm stands only where the face says the unit on screen is answered (ruling 38: a
  *  period tap, the Keep door's named unit, or an entered W the face opened over), never by default. Every other drawer

@@ -213,7 +213,7 @@ describe('Goals', () => {
   })
 })
 
-describe('Pre-retirement living expenses (the W step and the money picture, after the walk)', () => {
+describe('The working-years drawer (the W step and the money picture, after the walk)', () => {
   it('a stale "yes" answered again: the W step’s write, through the drawer’s own face', async () => {
     const { start, walked } = at('workingCostStaleYes')
     const saved = await drawer({ kind: 'working-cost' }, start, () => fireEvent.click(screen.getByRole('radio', { name: copy.workingCostYes })))

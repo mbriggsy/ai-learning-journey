@@ -22,7 +22,7 @@ const BALANCES_YEAR = 2026
 
 /**
  * Expenses' and Goals' Saves (Act 6 · RC13b), on the real store: the worksheet's refusals and its delete, the survivor's
- * share, and the Pre-retirement living expenses drawer as the W step's one home after the walk (its gate, its period, its
+ * share, and the working-years drawer as the W step's one home after the walk (its gate, its period, its
  * stale face and Keep, the pay check spec's laws on `?seed=datecoststale` and `?seed=datesaved`). Nothing refused reaches
  * the store and no recompute is sent.
  */
@@ -252,7 +252,7 @@ describe('the survivor’s share', () => {
   })
 })
 
-describe('Pre-retirement living expenses: Save is the W step’s Continue', () => {
+describe('The working-years drawer: Save is the W step’s Continue', () => {
   const save = (start: ScenarioDraft, write: ((d: ScenarioDraft) => ScenarioDraft) | null, periodAnswered: boolean) => {
     const { model, recompute } = profileStore(start)
     const seed = workingCostFormFrom(start)

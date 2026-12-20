@@ -36,7 +36,7 @@ function givePayAndInvestment(model: MemoryModel, i: 0 | 1, pay: number, investm
   expect(saveEdit(model, (d) => buildWorkInvest(d, i, iSeed, { amount: investment }), ownNothing).saved, '[test setup] the investment income saves').toBe(true)
 }
 
-/** The Pre-retirement living expenses drawer's Save with no tap on its face (`WorkingCostDrawer.tsx`). */
+/** The working-years drawer's Save with no tap on its face (`WorkingCostDrawer.tsx`). */
 function saveWUntouched(model: MemoryModel) {
   const seed = workingCostFormFrom(model.getSnapshot().draft)
   return saveEdit(model, (d) => buildWorkingCost(d, seed, seed), ownWorkingCostField, workingCostTouches(false))

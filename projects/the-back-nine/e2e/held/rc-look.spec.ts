@@ -20,7 +20,7 @@ import { DEV_SEEDS } from '../../src/ui/devSeeds'
  * its picker switched, Detail) and Tax Allocation (a part's accounts listed), then both again with a what-if mix set; since
  * RC13a the Profile pages (Net Worth, Income, Savings, Family), each with a drawer open (on the phone, its full-screen
  * sheet), and a drawer refusing a Save (a Social Security figure over its ceiling) with the error under its field; since
- * RC13b Goals and Expenses with every card's drawer, the budget worksheet, and the Pre-retirement living expenses drawer
+ * RC13b Goals and Expenses with every card's drawer, the budget worksheet, and the working-years drawer
  * stale and kept (opened from the standing line); since RC18 Settings, each folder tab (and the W row's drawer over it on
  * a working seed), and the Display drawer open over Analysis; since RC14 the first-run stepper: its six steps re-walked
  * from Settings over each seed, and on a fresh plan "Start a new plan", each empty step, Complete waiting on facts and Next
@@ -1419,7 +1419,7 @@ for (const size of SIZES) {
   })
 }
 
-// ── RC13b · Expenses and Goals and their drawers; the Pre-retirement living expenses drawer stale with Keep; the worksheet ──
+// ── RC13b · Expenses and Goals and their drawers; the working-years drawer stale with Keep; the worksheet ──
 const RC13B_LOOK = [screenById('goals'), screenById('expenses')] as const
 
 for (const size of SIZES) {
@@ -1465,7 +1465,7 @@ for (const size of SIZES) {
       })
     }
 
-    test('?seed=datecoststale: the Pre-retirement living expenses drawer stale, its Keep door, opened from the standing line', async ({ page }) => {
+    test('?seed=datecoststale: the working-years drawer stale, its Keep door, opened from the standing line', async ({ page }) => {
       test.setTimeout(FINAL_TIER_MS + 120_000)
       await enterShell(page, 'datecoststale')
       const findings: Record<string, Audit> = {}

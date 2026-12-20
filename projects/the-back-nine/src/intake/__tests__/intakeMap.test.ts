@@ -184,7 +184,7 @@ describe('the render-anchor coupling (missing-facts empty ⇒ validateParams acc
       expect(buildDateInput(broken), `${label}: no date input`).toBeNull()
       expect(buildControlPreviewParams(broken, 4), `${label}: no preview either`).toBeNull()
     }
-    expect(copy.profileWorkingCostName, 'the name the still-needed line prints is the card’s and the drawer’s title').toBe('Pre-retirement living expenses')
+    expect(copy.profileWorkingCostName, 'the name the still-needed line prints is the card’s and the drawer’s title').toBe('What you spend while either of you works')
   })
 
   it('date route: a STALE W is not missing — it rides the run (R4), the stale line and the W gate ask for it', () => {

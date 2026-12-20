@@ -63,8 +63,8 @@ export type AssumptionSeat =
   | 'retirement-state' // the household's retirement state (the state-tax unit S3 — a changeable best guess); its door is the state drawer
 
 /** The seats the StaleBanner's standing line opens (`answerNotes.ts`'s `StandingNote.seat`): the W answer (the stale,
- *  typed-below and unanswered lines) and build 2's left-over answer (its moved line). Both open the Pre-retirement living
- *  expenses drawer, which holds the two questions (RC13b). */
+ *  typed-below and unanswered lines) and build 2's left-over answer (its moved line). Both open the working-years
+ *  drawer, which holds the two questions (RC13b). */
 export type AssumptionLandingSeat = Extract<AssumptionSeat, 'working-year-cost' | 'working-year-left-over'>
 
 /** How one draft field reaches the household. A `setting` names the Settings row(s) where it shows; a `profile` field

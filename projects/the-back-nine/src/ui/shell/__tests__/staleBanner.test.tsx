@@ -113,7 +113,7 @@ function StaleHarness({ readOnly = false, stalenessNote = false, leftOverClauseH
   const snapshot = useSyncExternalStore(appModel.subscribe, appModel.getSnapshot)
   const wallCalendarYear = epochDayToCalendarYear(currentEpochDay())
   const notes = composeAnswerNotes(snapshot, { readOnly, stalenessNote, leftOverClauseHost, wallCalendarYear })
-  // The shell's outside doors (RC13b): the pay check's two seats open the Pre-retirement living expenses drawer over the
+  // The shell's outside doors (RC13b): the pay check's two seats open the working-years drawer over the
   // page (since RC18 there is no other seat: the assumption panel is gone).
   const drawers = useDrawerHost(() => null)
   return (
@@ -133,14 +133,14 @@ function StaleHarness({ readOnly = false, stalenessNote = false, leftOverClauseH
 }
 
 const line = () => document.querySelector('.cs-paycheck-note')
-/** The door's landing since RC13b: the Pre-retirement living expenses drawer, its title holding focus (it names the
+/** The door's landing since RC13b: the working-years drawer, its title holding focus (it names the
  *  drawer and pops no phone keyboard), its W question inside. */
 const wDrawerOpened = (): boolean =>
   document.activeElement?.textContent === copy.profileWorkingCostName && document.querySelector('[data-working-cost-face]') !== null
 const lineDoor = () => screen.queryByRole('button', { name: copy.stalenessPayCheckCta })
 
 describe('the pay check’s standing line through Result (KTD21)', () => {
-  it('a STALE W puts the line on the date hero; its door opens the Pre-retirement living expenses drawer (RC13b)', async () => {
+  it('a STALE W puts the line on the date hero; its door opens the working-years drawer (RC13b)', async () => {
     plantDateHero()
     appModel.update(() => DEV_SEEDS.datecoststale)
     render(<StaleHarness />)
@@ -355,7 +355,7 @@ describe('build 2’s left-over lines through Result (U14, R12)', () => {
         [slots.workingCostStaleResultDoorUpdate(copy.stalenessPayCheckCtaUpdate), slots.workingCostStaleDoorIfUpdate('90,000', false)].join(' '),
         [copy.workingCostStaleDoorCounted, slots.workingCostStaleDoorYes('90,000')].join(' '),
       ],
-      items: workingCostExtras(true),
+      items: workingCostExtras(true, false),
       button: copy.stalenessPayCheckCtaUpdate,
     })
     expect(lineDoor(), 'no "confirm or change" below the quote: the W row offers no Keep door').toBeNull()
@@ -379,7 +379,7 @@ describe('build 2’s left-over lines through Result (U14, R12)', () => {
           slots.workingCostStaleDoorNoPlus('78,000', false),
         ].join(' '),
       ],
-      items: workingCostExtras(true),
+      items: workingCostExtras(true, false),
       button: copy.stalenessPayCheckCta,
     })
     expect(updateDoor()).toBeNull()

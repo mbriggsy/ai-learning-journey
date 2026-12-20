@@ -1,6 +1,6 @@
 /**
  * The pay check's W question, its pure words (`WorkingCostQuestion.tsx`'s, moved out unchanged by Act 6 · RC13b so the
- * walk's W step and the Profile → Expenses Pre-retirement living expenses drawer read one rule): the help's two lists, the
+ * walk's W step and the Profile → Expenses working-years drawer read one rule): the help's two lists, the
  * state sentence by the draft's state-tax reading, the quote's line, the lines it left out, and the draft with a held W.
  */
 import { copy, slots, type CopyKey } from '@ui/copy'
@@ -97,7 +97,9 @@ export function leftOutLine(quote: WorkingYearQuote): string | null {
  *  a loan is charged beside W in every working year, so a payment inside W counts twice; the money picture's year-0 loan
  *  row says the same). */
 export const helpLeaveOutItems = (d: ScenarioDraft): readonly string[] => {
-  const items = HELP_LEAVE_OUT.map((k) => copy[k])
+  // Nobody has stopped yet: no Medicare premium of a stopped member to leave out.
+  const stopped = d.people.some((p) => p.workStatus !== 'working')
+  const items = HELP_LEAVE_OUT.filter((k) => stopped || k !== 'workingCostHelpLeaveOutMedicare').map((k) => copy[k])
   const names = (d.loans ?? []).map((l) => l.name)
   return names.length === 0 ? items : [...items, slots.workingCostHelpLeaveOutLoans(names)]
 }

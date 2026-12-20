@@ -5837,7 +5837,7 @@ test.describe(`RC13a · a Profile drawer's Save and Back (${REAL.width}×${REAL.
 //   full-screen sheet that names itself and takes focus; Escape with nothing changed hands focus back to its card (a Goals
 //   Retirement card's too, though it opens the Family person drawer); no page and no drawer scrolls sideways; one R13
 //   disclaimer (the trailing mount: no figure on either page);
-// - the StaleBanner's standing line opens the Pre-retirement living expenses drawer over the page (plan 4.0's map): the
+// - the StaleBanner's standing line opens the working-years drawer over the page (plan 4.0's map): the
 //   W question's stale face, the money picture under it, the left-over question under the whole picture;
 // - the gesture hold, ported (insight 149): a W period tapped by coordinate right after typing lands, the note's Keep door
 //   tapped right after typing keeps the figure it names, and "All of it" tapped right after typing W stores the figure on
@@ -6651,7 +6651,7 @@ for (const size of RC12_SIZES) {
   })
 }
 
-/** Open the Pre-retirement living expenses drawer from its Expenses card. */
+/** Open the working-years drawer from its Expenses card. */
 async function openWDrawer(page: Page, phone: boolean) {
   await toProfile(page, RC13B_PAGES.expenses, phone)
   await page.locator('main.result [data-profile-card="working-cost"]').click()
@@ -6729,7 +6729,7 @@ for (const size of RC12_SIZES) {
       await expect(line).toContainText(copy.stalenessPayCheckNote)
       await line.getByRole('button', { name: copy.stalenessPayCheckCta }).click()
       const dialog = page.getByRole('dialog', { name: W_DRAWER })
-      await expect(dialog, 'the door opens the Pre-retirement living expenses drawer').toBeVisible()
+      await expect(dialog, 'the door opens the working-years drawer').toBeVisible()
       await expect(page.locator('main.result[data-shell-screen="snapshot"]'), 'over the page it was opened on').toBeAttached()
       await assertDrawerFits(page, 'datecoststale W drawer', size.phone)
       await expect(dialog.locator('[data-working-cost-note]')).toContainText(slots.workingCostStaleQuote('84,000', '78,000'))
@@ -6878,7 +6878,7 @@ for (const arm of KEEP_DRAWER_ARMS) {
 //   value); every folder tab draws its rows (each stamped `data-assumption-seat`) and nothing scrolls sideways, at both
 //   sizes; it prints no projected figure (the household's own figures and the methodology's), so its R13 disclaimer is
 //   the trailing mount, exactly one visible, as on the Profile pages with no figured total;
-// - on `datecoststale` the W row reads the stale value line, and its door opens the Pre-retirement living expenses drawer
+// - on `datecoststale` the W row reads the stale value line, and its door opens the working-years drawer
 //   over Settings (inside the window; a full-screen sheet on the phone), Escape closing it back on Settings;
 // - the Display drawer opens from "Today's dollars" beside Analysis's folder tabs: inside the window (a full-screen sheet
 //   on the phone), named by its title, which takes focus, nothing sideways, two switches and no future-dollars one; Save
@@ -8827,8 +8827,8 @@ for (const vp of PAY_CHECK_VIEWPORTS) {
   })
 
   // Build 2's left-over seat in the panel, both arms (the seat's face below the W row; "All of it" tapped by coordinate
-  // right after typing W) — RETIRED at Act 6 · RC18 with the panel. The same seat lives in the Pre-retirement living
-  // expenses drawer, and rc-screens.spec.ts's RC13b arms hold both laws there at both sizes: "?seed=datesaved: the
+  // right after typing W) — RETIRED at Act 6 · RC18 with the panel. The same seat lives in the working-years
+  // drawer, and rc-screens.spec.ts's RC13b arms hold both laws there at both sizes: "?seed=datesaved: the
   // left-over question below the whole picture" and "?seed=date: "All of it" tapped by coordinate right after typing W".
 }
 
@@ -8838,7 +8838,7 @@ for (const vp of PAY_CHECK_VIEWPORTS) {
 
 // ── The pay check's unlock lines and its standing line (HEAD :3094-:3999 at 95c715e19, restored in RC4a and
 // re-pointed: the gate is `ReEntry.tsx`, kept; the standing line rides the StaleBanner above the home since RC4; its
-// door opens the Pre-retirement living expenses drawer since RC13b). ───────────────────────────────────────────────────────────────────────────
+// door opens the working-years drawer since RC13b). ───────────────────────────────────────────────────────────────────────────
 const STALE_W_QUOTE = slots.workingCostStaleQuote('84,000', '78,000')
 /** The Result door's cost list: the W help's own items. No seed here carries a budget or a priced state, so the
  *  state-tax item rides after the local-tax one. */
@@ -9669,7 +9669,7 @@ for (const u of PAY_CHECK_UNLOCKS) {
         await expect(standing.getByRole('button', { name: u.sheet.cta, exact: true }), `${u.key}: the standing line's W door`).toHaveCount(1)
         await standing.getByRole('button', { name: u.sheet.cta, exact: true }).click()
         const dialog = page.getByRole('dialog', { name: copy.profileWorkingCostName })
-        await expect(dialog, `${u.key}: the door opens the Pre-retirement living expenses drawer (RC13b)`).toBeVisible()
+        await expect(dialog, `${u.key}: the door opens the working-years drawer (RC13b)`).toBeVisible()
         await settleLayout(page)
         const row = dialog
         await assertTappableInSheet(row.locator('[data-choice-group="working-cost"] label').filter({ hasText: copy.workingCostYes }), `${u.key}: "${copy.workingCostYes}"`)

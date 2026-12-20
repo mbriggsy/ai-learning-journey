@@ -68,6 +68,9 @@ const OOP_HELP_WORKING_PREMIUMS =
 const OOP_HELP_ON_BUDGET = 'top of your budget’s lines, so give these costs no line there.'
 const OOP_HELP_TWO_JOBS =
   'If you have an HSA, the tool uses this to size its tax-free draw. If one of you is on your own later, the tool keeps this amount whole, a deliberately cautious choice. It doesn’t scale it down.'
+/** Beside one figure the run adds only these costs' rise over other prices, so a blank reads rosy (his sit-down's note 18:
+ *  2 to 3 points on three retired plans). A budget's blank holds the answer instead, so its twins don't say it. */
+const OOP_HELP_GROWTH = 'Medical costs rise faster than other prices, so the plan tracks that rise apart. Left blank, it misses the rise.'
 /** The tray's spending-style row, a plan that offers no rule: where the hold figure is asked, and what picking there does. */
 const TRAY_NEEDS_HOLD_HEAD =
   'Guardrails and Floor and Ceiling need to know how much of your spending has to hold. Living expenses asks it, under Profile → Expenses, once you pick one of them there, which puts that style on your plan.'
@@ -297,7 +300,7 @@ export const copy = {
   // PILOT-DRAFTED, KEPT as shipped by Briggsy 2026-10-12 (the council’s yours-to-close, closed).
   // Never "correction", never a claim that medical costs do not fall.
   oopHelp:
-    `${OOP_HELP_LEAD} Premiums are added on top by the tool, and out-of-pocket costs should already be inside your spending figure. ${OOP_HELP_TWO_JOBS}`,
+    `${OOP_HELP_LEAD} Premiums are added on top by the tool, and out-of-pocket costs should already be inside your spending figure. ${OOP_HELP_GROWTH} ${OOP_HELP_TWO_JOBS}`,
   // The budget twin (2026-12-10): a governing budget carries this figure on top of its lines, never inside them.
   oopHelpBudget: `${OOP_HELP_LEAD} Premiums are added on top by the tool, and so is this figure. It goes on ${OOP_HELP_ON_BUDGET} ${OOP_HELP_TWO_JOBS}`,
   // The DATE route's twin (`oopHelpKeyFor` — a draft read, like `spendStatePriced`), b9-7's U10 Caddie
@@ -309,7 +312,7 @@ export const copy = {
   // them, the rosy side (the refuter confirmed it in source). The containment contrast stays verbatim.
   // PILOT-DRAFTED, shipped flagged.
   oopHelpWorking:
-    `${OOP_HELP_LEAD} ${OOP_HELP_WORKING_PREMIUMS} Out-of-pocket costs should already be inside your spending figure. ${OOP_HELP_TWO_JOBS}`,
+    `${OOP_HELP_LEAD} ${OOP_HELP_WORKING_PREMIUMS} Out-of-pocket costs should already be inside your spending figure. ${OOP_HELP_GROWTH} ${OOP_HELP_TWO_JOBS}`,
   oopHelpWorkingBudget: `${OOP_HELP_LEAD} ${OOP_HELP_WORKING_PREMIUMS} The tool adds this figure on ${OOP_HELP_ON_BUDGET} ${OOP_HELP_TWO_JOBS}`,
   // C3 → Option B, simplified (2026-06-30, Briggsy's call): the working-year IRMAA-MAGI is the
   // already-entered salary (`earnedIncomeReal`, derived at `intakeMap.buildDateInput`) PLUS the
@@ -586,14 +589,16 @@ export const copy = {
   // Medicare premiums" alone told a worker on Medicare to drop a cost nothing else counts. Its reason
   // names WHOSE work (b9-5: "only once work stops" read as the household's, which is false for a
   // retired spouse the run charges while the other works). It goes when that build lands.
+  workingCostCovers: 'This covers every year from now until you’ve both stopped working.',
   workingCostHelpCountLead: 'Count everything a year costs while either of you still works:',
   workingCostHelpCountSpend: 'what you spend',
   workingCostHelpCountPremiums:
     'health premiums you pay today for anyone not on Medicare yet, taken from pay or paid yourself',
   workingCostHelpCountMedicare:
     'Medicare premiums for anyone still working (the tool starts charging them only once that person’s cover from work ends)',
-  workingCostHelpCountLocalTax: 'any local tax on pay, like a city wage tax or earned-income tax',
-  workingCostHelpCountStateDeduction: 'any state disability or family-leave deduction from pay',
+  // One item for what pay may lose that the run never prices. Never hidden by state: B9 asks where they retire, not where
+  // they work.
+  workingCostHelpCountLocalTax: 'any city or county tax on pay, and any state disability or family-leave deduction',
   // The count list's state item, on the W row's help and the Result door's list alike (`workingCostHelpCountItems`;
   // council `wf_22858e04-f7a` (4): "the cost <ul> from the HelpList copy keys"), drawn after the local tax where the W
   // help asks the household to ADD its state's tax on pay (`stateTaxBelongsInW`: unpriced or class-based).
@@ -3030,9 +3035,9 @@ export const copy = {
   /** 3.7 (R5k), a couple. */
   settingsSpendRuleNoRestart:
     'Floor and Ceiling does not start again when one of you is left on your own, and that year moves nothing by itself: what the one of you left draws is in the steady path too.',
-  settingsWorkingCostDoor: 'Open Pre-retirement living expenses',
-  settingsLeftOverDoor: 'Answer it in Pre-retirement living expenses',
-  settingsLeftOverChangeDoor: 'Change it in Pre-retirement living expenses',
+  settingsWorkingCostDoor: 'Open “What you spend while either of you works”',
+  settingsLeftOverDoor: 'Answer it in “What you spend while either of you works”',
+  settingsLeftOverChangeDoor: 'Change it in “What you spend while either of you works”',
   settingsStateDoor: 'Change your retirement state',
   settingsStateLine:
     'The plan prices this state’s income tax on your retirement income where B9 knows the state’s rules. Each figured page’s state line says whether it does.',
@@ -4563,17 +4568,25 @@ export const copy = {
   shellPageExpenses: 'Expenses',
   profileExpensesIntro: 'What the two of you spend, and the medical costs you pay yourself. Pick a card to change it.',
   profileExpensesIntroWorking:
-    'What you both spend, the medical costs you pay yourself, and what a year costs while either of you works. Pick a card to change it.',
+    'B9 needs two figures. One is for every year until you’ve both stopped working, the other is for after. Pick a card to change it.',
   profileGoalsIntro: 'When each of you stops working, and what health care costs before and on Medicare. Pick a card to change it.',
   profileKindLiving: 'Living expenses',
+  // His sit-down's note 18 ("how is this different than the living expenses card"): each spending card says when it applies.
+  // "Living expenses" stays the one name for the figure after work, which every other page points at.
   profileLivingName: 'Household spending',
+  profileLivingNameWorking: 'Once you’ve both stopped working',
+  livingCoversWorking: 'This is what you’ll spend once you’ve both stopped working. The years before that have their own card.',
   profileRowSpending: 'Spending',
   profileRowBudget: 'Set by your budget',
   profileRowSurvivor: 'Spending if one of you is on your own',
   profileKindMedical: 'Out-of-pocket medical',
   profileMedicalName: 'Medical costs you pay yourself',
-  profileKindWorkingCost: 'Pre-retirement',
-  profileWorkingCostName: 'Pre-retirement living expenses',
+  profileMedicalInside: 'A part of your living expenses, not a cost on top of them.',
+  profileMedicalOnTop: 'Added on top of your budget’s lines.',
+  // Only its growth over other prices is added beside one figure, and only where the figure is above $0 (`medicalGrowthReal`).
+  profileMedicalBlank: 'Left blank, the plan misses how fast medical costs rise, and can look better than it should.',
+  profileKindWorkingCost: 'While you work',
+  profileWorkingCostName: 'What you spend while either of you works',
   profileRowWorkingYear: 'A working year',
   profileRowLeftOver: 'Left over',
   profileKindRetirement: 'Retirement',
@@ -4624,7 +4637,7 @@ export const copy = {
   profileKindMoneyPicture: 'Working years',
   profileMoneyPictureName: 'Your money while working',
   profileMoneyPictureNoW:
-    'Not drawn yet: it needs what a year costs while either of you still works. Give that figure on the Pre-retirement living expenses card.',
+    'Not drawn yet: it needs what a year costs while either of you still works. Give that figure on the “What you spend while either of you works” card.',
   // --- Profile → Blueprint (Act 6 · RC15; `blueprintView.ts`, `Blueprint.tsx`): the plan on one page, as tiles that each
   // open the same drawer as their Profile card. Every figure is one the household entered (a fact, so no "~"), except
   // the work-optional date, which is the answer's own sentence (`heroLead`). ---
@@ -4716,7 +4729,7 @@ export const copy = {
   spendStyleUpperLabel: 'Your spending can go this far above the plan’s spending for that year',
   errSpendStyleHoldBlank: 'Still need how much has to hold. A spending style isn’t saved without it.',
   profileBudgetRemove: 'Remove',
-  // The Pre-retirement living expenses drawer's two parts below W (the money picture's own words do the rest).
+  // The working-years drawer's two parts below W (the money picture's own words do the rest).
   profileWorkingPictureHeading: 'Your first working year, and the years that change',
   profileWorkingLeftOverHeading: 'Money left over in a working year',
   // The Medicare drawer's look-back part.
@@ -4888,21 +4901,25 @@ export const WORKING_COST_HELP_COUNT: readonly CopyKey[] = [
   'workingCostHelpCountPremiums',
   'workingCostHelpCountMedicare',
   'workingCostHelpCountLocalTax',
-  'workingCostHelpCountStateDeduction',
 ]
 /** The W help's count list as drawn: the items in order, with the state's tax on pay after the local tax where the W help
  *  asks the household to ADD it (`stateTax`: `stateTaxBelongsInW`, unpriced or class-based). ONE list for both hosts of
  *  the "costs listed" test: the W row's help (which Keep's condition calls "the costs listed below") and the Result
  *  door's list, so a figure kept on the W row is tested against the same costs as on the Result (the walk-6 round
- *  review's L3-1: without the state item there, a PA or unpriced household passed Keep's test with a figure too low). */
-export function workingCostHelpCountItems(stateTax: boolean): readonly string[] {
+ *  review's L3-1: without the state item there, a PA or unpriced household passed Keep's test with a figure too low).
+ *  A worker's Medicare premium is an item only where a worker is near or past 65 (`workerNearMedicare`). */
+export function workingCostHelpCountItems(stateTax: boolean, nearMedicare: boolean): readonly string[] {
   return WORKING_COST_HELP_COUNT.flatMap((k) =>
-    k === 'workingCostHelpCountLocalTax' && stateTax ? [copy[k], copy.workingCostDoorItemStateTax] : [copy[k]],
+    k === 'workingCostHelpCountLocalTax' && stateTax
+      ? [copy[k], copy.workingCostDoorItemStateTax]
+      : k === 'workingCostHelpCountMedicare' && !nearMedicare
+        ? []
+        : [copy[k]],
   )
 }
 /** The door's cost list: the count list as drawn, past "what you spend". */
-export function workingCostExtras(stateTax: boolean): readonly string[] {
-  return workingCostHelpCountItems(stateTax).slice(1)
+export function workingCostExtras(stateTax: boolean, nearMedicare: boolean): readonly string[] {
+  return workingCostHelpCountItems(stateTax, nearMedicare).slice(1)
 }
 
 /**
@@ -7119,30 +7136,14 @@ export const slots = {
    *  names it). Drawn only where there is a quote to offer. */
   workingCostLegendFigure: (quoteFormatted: string): string => `Is $${quoteFormatted} a year about what a year costs while you’re working?`,
   /** Under the fork's legend, before either choice can be pressed (the Tier 0 register entry *One "Yes" on the
-   *  working-year quote counts no health premium…*, council `wf_4e81f0de-84e`'s dissent; reworded by its review,
-   *  round 1): "Yes" must never read as "premiums included". It says what the tool did NOT add, never "with nothing
-   *  added" (a budget's quote has the out-of-pocket medical added, named on the line above it) and never "is not in it"
-   *  (the tool cannot see what a household put in its own figure, so "usually"). The reason covers both ways a premium
-   *  goes missing: taken from pay, it never shows in what a household spends; paid directly, the spending question asks
-   *  for it to be left out, and since 2026-12-10 so does the budget's leave-out list (`copy.spendLeaveOutPre65`), so its
-   *  arm gives the same second reason in its own words. Said of every
-   *  household the quote is offered to, never only one with someone under 65: a worker on Medicare has premiums the run
-   *  does not charge either (the count list's own item; insight 101). The list is named by its lead ("the first list
-   *  above" read as the nearer one, the leave-out list). THE ACT NAMES NO FIGURE TO ADD TO AND NO UNIT: "enter $84,000 a
-   *  year plus what they cost" beside a premium named by the month invited adding $1,100 once, which left `date` at
-   *  $110,000 of pay on 10 years where the year's $13,200 finds no date (the adversary's run), and the figure box's unit
-   *  can differ from any unit named here. `canAct` false (a tab that cannot save): the facts alone, no button named.
-   *  PILOT-DRAFTED. */
-  workingCostForkNothingAdded: (quoteFormatted: string, source: 'spending' | 'budget', canAct: boolean): string => {
-    const facts =
-      `The tool has added no health premium to that $${quoteFormatted}, and none of the other costs in the “Count everything” list above. ` +
-      (source === 'budget'
-        ? 'Health premiums for anyone still working, or covered by a plan at their work, are usually missing from a budget. One taken from pay never reaches your bank account. The list above your budget’s lines asks you to leave out one you pay yourself. '
-        : 'Health premiums for anyone still working, or covered by a plan at their work, are usually missing from a spending figure. One taken from pay never reaches your bank account. The spending question asks you to leave out one you pay yourself. ') +
-      'The tool counts them in a working year only if this figure holds them.'
-    return canAct
-      ? `${facts} If yours are missing, or you pay another cost from that list, choose “${copy.workingCostDifferent}”. Then enter one figure for all of it: what you spend plus what those cost, both by the month or both by the year. Choose “${copy.workingCostYes}” only if $${quoteFormatted} a year already covers all of it.`
-      : facts
+   *  working-year quote counts no health premium…*): "Yes" must never read as "premiums included". It says what B9 did NOT
+   *  add, never "is not in it": B9 can't see what a household put in its own figure. Said of every household the quote is
+   *  offered to: a worker on Medicare has premiums the run does not charge either. It names no figure to add to and no
+   *  unit, since a premium named by the month was once added to a yearly figure. `canAct` false (a tab that cannot save):
+   *  the fact alone. Two sentences since his sit-down's note 19 ("could use a bit of word smithing to simplify"). */
+  workingCostForkNothingAdded: (quoteFormatted: string, canAct: boolean): string => {
+    const fact = `The tool hasn’t added health premiums, or the other costs listed above, to that $${quoteFormatted}.`
+    return canAct ? `${fact} If you pay any of them and they aren’t in it, choose “${copy.workingCostDifferent}” and enter one total for everything.` : fact
   },
   /** Under the count list, where the household entered a premium on Goals → Health care before Medicare and that card
    *  shows (someone under 65: the same entry's prescription, name the entered premium so it is never read as already
@@ -8894,7 +8895,7 @@ export const slots = {
   },
   savedPickReadsLower: (rule: string, its: string, plan: string): string =>
     `With your ${rule}, this reads lower than your plan: ${its} against ${plan}. B9 ranked it without ${rule}.`,
-  workbenchRowNotKeptAskedWhere: (): string => `${copy.profileWorkingCostName}, under Profile → Expenses, asks “${copy.workingLedgerLeftOverLegend}”`,
+  workbenchRowNotKeptAskedWhere: (): string => `“${copy.profileWorkingCostName}”, under Profile → Expenses, asks “${copy.workingLedgerLeftOverLegend}”`,
   workbenchRowNotKeptUnanswered: (amount: string): string => `${slots.workbenchRowNotKeptUnsaid(amount)} ${slots.workbenchRowNotKeptAskedWhere()}`,
   workbenchRowNotKeptWaiting: (amount: string): string =>
     `~$${amount} was left over from pay. The tool doesn’t keep any left over while your figure for a working year is out of date.`,

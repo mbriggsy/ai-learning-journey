@@ -866,10 +866,8 @@ describe('workingYearCostStaleDoor — the act and each host’s door', () => {
   // wherever the help asks the household to ADD its state's tax (unpriced — every witness here — and class-based, PA).
   const ITEMS = (stateTax: boolean) => [
     'health premiums you pay today for anyone not on Medicare yet, taken from pay or paid yourself',
-    'Medicare premiums for anyone still working (the tool starts charging them only once that person’s cover from work ends)',
-    'any local tax on pay, like a city wage tax or earned-income tax',
+    'any city or county tax on pay, and any state disability or family-leave deduction',
     ...(stateTax ? ['any state income tax on pay'] : []),
-    'any state disability or family-leave deduction from pay',
   ]
   const risenDoor = (quote: string, enter = `$${quote} a year`, stateTax = true) => ({
     label: 'To update your $84,000 figure',
@@ -903,8 +901,8 @@ describe('workingYearCostStaleDoor — the act and each host’s door', () => {
   }
 
   it('the door’s cost list is the W help’s own count items past "what you spend" (one home, `WORKING_COST_HELP_COUNT`)', () => {
-    expect(workingCostExtras(true)).toEqual(ITEMS(true))
-    expect(workingCostExtras(false)).toEqual(ITEMS(false))
+    expect(workingCostExtras(true, false)).toEqual(ITEMS(true))
+    expect(workingCostExtras(false, false)).toEqual(ITEMS(false))
   })
 
   it('null while W is fresh', () => {

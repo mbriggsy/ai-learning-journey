@@ -17,7 +17,7 @@
  * - the aged-balances line (the save is at least one calendar year old, `agedBalancesYearFor`), its door the guided
  *   re-walk (re-confirm your numbers) where the tab can write;
  * - the ONE standing line (`composeAnswerNotes`: W stale first, then the typed-below line, then the moved left over),
- *   its door opening the Pre-retirement living expenses drawer over the page (RC13b; plan 4.0's map), drawn only where
+ *   its door opening the working-years drawer over the page (RC13b; plan 4.0's map), drawn only where
  *   the tab can save (a read-only tab reads the fact alone: the composer drops the seat and the parts' `door`).
  * Each cause names its own lead and door label (insight 147), moved here from the deleted date hero.
  */

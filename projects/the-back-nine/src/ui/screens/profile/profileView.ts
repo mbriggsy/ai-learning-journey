@@ -638,7 +638,7 @@ export function expensesView(d: ScenarioDraft): CardsPageView {
       id: 'living',
       kind: copy.profileKindLiving,
       icon: 'living',
-      name: copy.profileLivingName,
+      name: isDateRoute(d) ? copy.profileLivingNameWorking : copy.profileLivingName,
       rows: [
         { label: governs ? copy.profileRowBudget : copy.profileRowSpending, value: spendingValue(d) },
         // The spending style the plan holds, by name (the reacting-spending plan's U6, R17): keeps pace with inflation where
@@ -656,14 +656,17 @@ export function expensesView(d: ScenarioDraft): CardsPageView {
       name: copy.profileMedicalName,
       // Under a budget a blank is a fact the answer waits for, and the card says so, as W's does.
       rows: [{ label: copy.profileRowEachYear, value: oop !== undefined ? dollars(oop) : budgetOopOwed(d.budget, oop) ? copy.profileMedicalOwed : copy.workbenchFactBlank }],
+      // Where this cost already sits, and, beside one figure, what a blank leaves out (his sit-down's note 18).
+      note: governs ? copy.profileMedicalOnTop : oop === undefined ? `${copy.profileMedicalInside} ${copy.profileMedicalBlank}` : copy.profileMedicalInside,
       target: { kind: 'medical' },
     },
   ]
-  // A working household's Pre-retirement living expenses (RightCapital's card, critique 11): W, and the left-over answer
+  // What a working household spends until both have stopped (RightCapital's Pre-retirement card, critique 11): W, and the left-over answer
   // read by its shown state. An absent W says so in Settings' W row's own words (on the date route the answer waits for
   // it: a missing fact).
   if (isDateRoute(d)) {
-    cards.push({
+    // First, since it comes first in their lives (his sit-down's note 20: the old order read backwards).
+    cards.unshift({
       id: 'working-cost',
       kind: copy.profileKindWorkingCost,
       icon: 'working-cost',

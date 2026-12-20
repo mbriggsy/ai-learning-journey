@@ -11,7 +11,7 @@
  *     reconciliation invariant says is `annualSpendingReal` (asserted below, never assumed).
  *
  * Insurance premiums (ACA / Medicare / IRMAA) are charged ON TOP of both — S excludes them by the intake's
- * own definition (`copy.spendHelp`), and neither figure reads the overlay.
+ * own definition (`copy.spendCount`), and neither figure reads the overlay.
  *
  * The pillars here (the per-seed table lives in `src/ui/__tests__/survivorSpendingBasisSeedGate.test.tsx`,
  * beside the dev seeds):

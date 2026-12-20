@@ -16,7 +16,7 @@
  * figure committed on blur never moves a control above the one being pressed (insight 035); its box is the walk's.
  * With a loan entered on Net Worth, both faces name it and say to leave its payments out (gap 4's U13, R12, KTD10):
  * under the one figure's help, and under the worksheet's intro. The worksheet also lists what to leave out of its lines,
- * the same facts as the one figure's help (`budgetLeaveOutFor`: a line for a cost the run adds on top counts it twice).
+ * the same facts as the one figure's help (`spendLeaveOutFor`: a line for a cost the run adds on top counts it twice).
  * Under the spending, the spending style (the reacting-spending plan's U6, `SpendStyleSection.tsx`): keeps pace with
  * inflation, Guardrails or Floor and Ceiling, the chosen rule's settings, and on a plan with no budget the hold question.
  * The survivor's share closes the drawer. Removing a line a kept what-if names leaves that what-if refusing by name
@@ -31,23 +31,24 @@ import { freshStableId, idsInUse } from '@shared/stableIds'
 import { validateBudgetItems, budgetGoverns, type BudgetItemError } from '@budget/budgetModel'
 import {
   BUDGET_ERROR_COPY,
-  budgetLeaveOutFor,
   budgetReadout,
   freshLine,
   lineChangeOf,
   lineErrorSlot,
   rateReadBack,
   repeatReadBack,
+  spendLeaveOutFor,
   withLineChange,
   type LineChange,
   type LineErrorSlot,
 } from '@intake/budgetForm'
 import { CATEGORY_LABEL_KEYS, lineDisplayName } from '@intake/budgetLines'
-import { isDateRoute, oopHelpKeyFor, spendHelpKeyFor } from '@intake/intakeMap'
+import { isDateRoute, oopHelpKeyFor } from '@intake/intakeMap'
 import { periodGateTrips } from '@intake/sanity'
 import { formatMoney, snapPercentToShown } from '@intake/moneyFormat'
 import { oopExceedsBudgetlessSpend } from '@intake/steps'
 import { OOP_MEDICAL_TYPICAL_HOUSEHOLD } from '@intake/referenceData'
+import type { ScenarioDraft } from '@store/memoryModel'
 import { Button, ChoiceGroup, DrawerFields, MoneyInput, PercentInput, Select, TextInput, WholeInput } from '../../../kit'
 import { copy, slots } from '../../../copy'
 import { ProfileIcon } from '../profileIcons'
@@ -271,6 +272,21 @@ function LineRow({
   )
 }
 
+/** What to leave out of the spending, and what to count after all: one list for both faces (`spendLeaveOutFor`). */
+function LeaveOut({ draft, face }: { readonly draft: ScenarioDraft; readonly face: 'one' | 'budget' }) {
+  const { lead, items, countHere } = spendLeaveOutFor(draft, face)
+  return (
+    <div className="flex flex-col gap-2" data-spend-leave-out={face}>
+      <HelpList lead={lead} items={items} />
+      {countHere.map((line) => (
+        <p key={line} className="text-label text-stone-600">
+          {line}
+        </p>
+      ))}
+    </div>
+  )
+}
+
 export function LivingDrawer({ model, open, readOnly, leaveAsk, onClose, onClosed, finalFocus, checkAtOpen, startRateNow }: DrawerBodyProps) {
   const draft = model.getSnapshot().draft
   const [seed] = useState<LivingForm>(() => livingFormFrom(draft))
@@ -308,10 +324,7 @@ export function LivingDrawer({ model, open, readOnly, leaveAsk, onClose, onClose
   const lineKey = (it: BudgetLineItem, i: number): string => it.id ?? `row-${i}`
   const setLines = (lines: readonly BudgetLineItem[]) => set('lines', { lines })
   const dateRoute = isDateRoute(draft)
-  // The loans entered on Net Worth, said where the spending is given (KTD10): their payments are charged on their own.
-  const loanNames = (draft.loans ?? []).map((l) => l.name)
-  const loansLeftOut = loanNames.length === 0 ? null : slots.spendLoansLeftOut(loanNames)
-  const leaveOut = budgetLeaveOutFor(draft)
+  const spendHelpId = useId()
   const windowHelp = dateRoute ? copy.budgetWindowHelp : slots.budgetWindowHelpRetired(draft.startCalendarYear)
   // The all-retired route's year 0 is the plan's first year (`blueprintView.ts`'s `stopAnchor` places its lines the same
   // way), so each box can name its calendar year; the date route's year 0 is the retirement year the answer finds.
@@ -367,7 +380,7 @@ export function LivingDrawer({ model, open, readOnly, leaveAsk, onClose, onClose
           <DrawerFields>
             <MoneyInput
               label={copy.spendLabel}
-              description={loansLeftOut === null ? copy[spendHelpKeyFor(draft)] : `${copy[spendHelpKeyFor(draft)]} ${loansLeftOut}`}
+              describedByIds={spendHelpId}
               value={form.entered}
               invalidMessage={copy.profileInvalidMoney}
               readOnly={readOnly}
@@ -386,21 +399,18 @@ export function LivingDrawer({ model, open, readOnly, leaveAsk, onClose, onClose
               }}
             />
           </DrawerFields>
+          {/* Under both boxes and across the drawer, never inside the box's own column (his sit-down's note 15). */}
+          <div id={spendHelpId} className="flex flex-col gap-3">
+            <p className="text-label text-stone-600">{copy.spendCount}</p>
+            <LeaveOut draft={draft} face="one" />
+          </div>
         </Fact>
       ) : (
         <Fact stamp="budget annualSpendingReal">
           <section className="flex flex-col gap-4" aria-label={copy.profileLivingBudgetHeading} data-budget-worksheet="">
             <h3 className="text-body font-medium text-stone-900">{copy.profileLivingBudgetHeading}</h3>
             <p className="text-label text-stone-600">{copy.budgetSheetIntro}</p>
-            <div className="flex flex-col gap-1" data-budget-leave-out="">
-              <HelpList lead={leaveOut.lead} items={leaveOut.items} />
-              {leaveOut.keepIn !== null ? <p className="text-label text-stone-600">{leaveOut.keepIn}</p> : null}
-            </div>
-            {loansLeftOut !== null ? (
-              <p className="text-label text-stone-600" data-budget-loans="">
-                {loansLeftOut}
-              </p>
-            ) : null}
+            <LeaveOut draft={draft} face="budget" />
             {form.lines.length > 0 ? (
               <ul className="flex flex-col gap-4">
                 {form.lines.map((item, i) => {

@@ -2362,7 +2362,7 @@ export interface SurvivorReading {
  *  (DND 009 — every input is a validated finite figure).
  *
  *  NEITHER figure includes health-insurance premiums: ACA, Medicare (Part B, any Part D / Medigap / MA
- *  premium) and IRMAA are priced by the overlay ON TOP of the spend (the intake's `spendHelp` tells the
+ *  premium) and IRMAA are priced by the overlay ON TOP of the spend (the intake's `spendLeaveOutFor` tells the
  *  household to leave them out), so a surface quoting these must never present them as all-in.
  *
  *  When a budget window (a later start or a finite end) moves the survivor's spend INSIDE the simulated

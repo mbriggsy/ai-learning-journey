@@ -25,7 +25,7 @@
  *
  * THE READING (KTD18) — DRAFT-KEYED, a recorded departure from the plan's "from the built read"
  * (the Phase B build, 2026-10-29): the W question is an INPUT surface, so it reads the answer being
- * edited, exactly as the spend question's help does (`spendHelpKeyFor`); the two input surfaces
+ * edited, exactly as the spend question's help does (`spendStatePriced`); the two input surfaces
  * must never give one household opposite instructions about its state tax. The built read
  * (`pricedStateForRun`) is `undefined` on every unbuildable draft, so a North Carolina household
  * that skipped a non-blocking question would be told to KEEP NC tax in W while the spend step told

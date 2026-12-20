@@ -56,26 +56,6 @@ const STEADY_ONE = 'One future: a steady market, with stocks and bonds each at t
  *  same return every year" read as stocks earning what bonds earn (B28 of the U11 cold read). */
 const STEADY_MARKET_ONE = 'One future, in a steady market, with stocks and bonds each at their own middle return every year.'
 
-/** WHAT TO LEAVE OUT OF A SPENDING ANSWER, ONE HOME (2026-12-10, the register's *The budget view never says what to leave
- *  out…*). The household gives its spending as one figure or as a budget, and the run adds the same costs on top of
- *  either, so the two faces state the same facts: the one figure's help (`copy.spendHelp` and its priced-state twin) and
- *  the budget's leave-out list (`copy.budgetLeaveOut*`, chosen by `budgetLeaveOutFor` in `src/intake/budgetForm.ts`) are
- *  built from these clauses and differ only in the words for where a kept cost goes ("inside this figure" against "a line
- *  here"). A fact changed here changes on both faces (insight 086); `copyGuard.test.ts` pins each. */
-const LEAVE_OUT_MEDICARE_SET = 'Medicare premiums the tool prices itself: Part B, its income surcharge, and any Part D, Medigap, or Medicare Advantage premium'
-/** Part A is carved OUT of the leave-out set on both faces: the run prices no Part A premium for anyone (Card 10(b)). */
-const leaveOutPartAKept = (keepIt: string): string =>
-  `Part A is the exception: almost nobody pays a premium for it. If you do pay a Part A premium, ${keepIt}. The tool doesn’t price it.`
-const LEAVE_OUT_PRE_65_FACT = 'it has its own question. The tool adds it on top for the years after work stops, less any income-based discount it works out.'
-const LEAVE_OUT_FEDERAL_FACT = 'the tool works that out from your withdrawals itself.'
-/** An unpriced state's tax is a KEEP-IN on both faces (the run charges none), never a leave-out. */
-const stateTaxUnpricedKept = (keepIt: string): string =>
-  `State income tax isn’t priced yet. If your state taxes retirement income, ${keepIt} so it still counts.`
-/** The one figure's help up to its state sentence: the twins share it whole. */
-const SPEND_HELP_SHARED =
-  `Everything — housing, food, fun, and the medical costs you pay out of pocket. Leave out the ${LEAVE_OUT_MEDICARE_SET}. The tool adds them on top itself. ${leaveOutPartAKept('keep it inside this figure')} Leave out the health-plan premium for anyone under 65 too: ${LEAVE_OUT_PRE_65_FACT} Leave out federal income tax: ${LEAVE_OUT_FEDERAL_FACT}`
-const SPEND_HELP_CLOSE = 'The whole household, not just the bills that feel like retirement.'
-
 /** THE OUT-OF-POCKET HELP'S PARTS (`copy.oopHelp` and its three twins, chosen by `oopHelpKeyFor`): the route sets what
  *  is said of premiums, and how the spending was given sets where these costs already sit. Given as one figure, they
  *  "should already be inside your spending figure" (verbatim: the question must never invite leaving them out twice).
@@ -153,11 +133,11 @@ export const copy = {
   ssSpousalNote:
     'Spousal and survivor benefits are worked out from both of these — there’s nothing extra to enter.',
   // --- the retirement-state question (the state-tax unit, S3). A HOUSEHOLD-level single step
-  //     placed BEFORE spend (so S5's spendHelp can branch on the answered state). Framed as a
+  //     placed BEFORE spend (so the spending's leave-out list can branch on the answered state). Framed as a
   //     changeable best guess — non-blocking, never a hard wall, never a silent default. The lead
   //     names WHY it matters (state income tax on withdrawals) in plain words; the help line is
   //     honest that only a few states are priced so far and that nothing is assumed for an unpriced
-  //     one. This is the ONLY state-tax disclosure copy S3 owns (S5 owns verdict/omission/spendHelp). ---
+  //     one. This is the ONLY state-tax disclosure copy S3 owns (S5 owns the verdict, the omission and the spending's leave-out list). ---
   stateResidenceLead:
     'Where you settle sets the state income tax on the money you take from savings each year. Some states tax it, some don’t. A best guess is fine; you can change it whenever your plans firm up.',
   // Tense-neutral (council F3, 2026-07-17): the old "Where you’ll retire" stayed future-tense for
@@ -172,40 +152,27 @@ export const copy = {
   stateResidenceHelp:
     'So far the tool prices a few states in full. If yours isn’t here yet, pick “Somewhere else”. Its state tax stays out of these numbers for now, and nothing is assumed in its place.',
   spendLabel: 'Household spending, all in',
-  // The ask-for-Medicare-extras BOUNDARY FLIP (F4, fund-first — this wording ships in the same
-  // commit as the engine funding, never ahead of it): Part D / Medigap / MA premiums moved OUT
-  // of the spending figure — the tool now asks for them (or funds a typical) and adds them on
-  // top, alongside Part B. Mechanism-named, never a memory referent (corpus rule 37).
-  spendHelp:
-    // The tax boundary (the extras pre-walk's two-lens survivor, 2026-07-12): the old "leave
-    // out income taxes too … state income tax isn't counted" instructed the reader to strip
-    // BOTH taxes while pricing only the federal one — a taxed-state household's state bill
-    // landed NOWHERE (the optimistic direction). Federal leaves (the tool prices it); state
-    // STAYS INSIDE the figure until the filed state-tax engine unit prices it for real.
-    // The pre-Medicare premium's sentence (2026-12-09, the register's *The spending help names only Medicare premiums to
-    // leave out…*, decided with the Tier 0 premium entry: one home for a pre-65 premium). The run adds the entered
-    // premium on top once cover from work ends (`windowGate`), and that premium is a required fact for every household
-    // with someone under 65 (`missingRequiredFacts`), so one kept inside this figure counted twice (gloomy). Both twins
-    // carry it, inside the shared prefix. A premium paid while someone still works is the working-year figure's.
-    // "Under 65", the run's own gate, never "not yet on Medicare": a worker past 65 is not on Medicare in the run and is
-    // asked no premium (the review, round 1). "Less any income-based discount it works out": the run charges the
-    // premium net of the discount it figures (`healthOverlay.ts`), which a household on a retiree plan or COBRA cannot
-    // get (the register's *Before Medicare the tool assumes marketplace coverage…*, still open).
-    `${SPEND_HELP_SHARED} ${stateTaxUnpricedKept('keep that bill inside this figure')} ${SPEND_HELP_CLOSE}`,
-  // S5.1 — the state-aware spendHelp twin (the state-tax unit). The state step precedes spend,
-  // so a household that named a PRICED state is told the OPPOSITE of the verbatim line above:
-  // leave the state bill OUT (the tool now prices it), exactly like the federal one — keeping it
-  // inside would DOUBLE-COUNT the moment pricing ships (the federal double-count class). Shares
-  // its prefix + suffix with `spendHelp` verbatim; ONLY the state sentence flips (the S5.1
-  // drift-pin in copyGuard.test.ts holds the shared endpoints — the 2026-07-17 council found the
-  // prior version of this comment claimed a pin that did NOT exist, and mandated the real one
-  // land before any twin reword). Selected in the spend step on the DRAFT answer (intake domain —
-  // never the built-params predicate the verdict/lever/sheet read). The state sentence is
-  // deliberately presupposition-free (council F5, same ruling): "State income tax" the category,
-  // never "your state's income tax"/"that bill" — Florida households have NO such tax or bill,
-  // and the old wording told them to leave out a bill that doesn't exist.
-  spendHelpStatePriced:
-    `${SPEND_HELP_SHARED} State income tax is priced by the tool too. Leave it out of this figure, the same as the federal one. ${SPEND_HELP_CLOSE}`,
+  // WHAT TO COUNT AND WHAT TO LEAVE OUT OF THE SPENDING, ONE HOME for the two ways of giving it, one figure or a budget
+  // (`spendLeaveOutFor`, `src/intake/budgetForm.ts`): the run adds the same costs on top of either, so the two faces show
+  // one list (insight 086). Short since his sit-down's note 15 (2026-12-20): it was a 20-line paragraph in half the drawer.
+  // Each item is a cost the run adds, and nothing else may join the list:
+  //  - Medicare: Part B, its surcharge and the extras. NOT Part A: the run prices no Part A premium for anyone, so one left
+  //    out would land nowhere (Card 10(b)); it is counted here, and the verdict's leftovers line points at this figure.
+  //  - Under 65, the run's own gate, never "not yet on Medicare": a worker past 65 is asked no premium. Only where someone
+  //    is under 65 or of unknown age; the run adds it once cover from work ends, less the discount it works out.
+  //  - Federal income tax; a PRICED state's beside it, worded with no "your state's": Florida has none.
+  //  - An unpriced state's tax is counted here: the run charges none, so left out it would land nowhere (the rosy side).
+  //  - Out-of-pocket medical is inside the one figure, and on its own card beside a budget, whose compile adds the card's
+  //    figure on top of the lines: so it is SENT there, never just left out (the answer waits for the card, `budgetOopOwed`).
+  spendCount: 'Count everything your household spends: housing, food, fun, and the medical costs you pay yourself.',
+  spendLeaveOutLead: 'Leave these out. B9 adds them itself:',
+  spendLeaveOutMedicare: 'Medicare premiums: Part B, its income surcharge, and any Part D, Medigap or Medicare Advantage premium',
+  spendLeaveOutPre65: 'Health insurance for anyone under 65, which has its own question',
+  spendLeaveOutMedical: 'Medical costs you pay yourself: give them on the “Out-of-pocket medical” card instead',
+  spendLeaveOutFederal: 'Federal income tax',
+  spendLeaveOutFederalState: 'Federal and state income tax',
+  spendCountPartA: 'If you pay a premium for Medicare Part A, count it here. Almost nobody does.',
+  spendCountState: 'State income tax isn’t priced yet. If your state taxes retirement income, count that bill here.',
   periodMonth: 'Each month',
   periodYear: 'Each year',
   periodLegend: 'That figure is…',
@@ -222,25 +189,6 @@ export const copy = {
   //     copy lives ONLY in these static strings, never the role=status readout slots. ---
   budgetSheetIntro:
     'Essentials are the part that has to hold; extras are what could give if it ever came to that. Mark which is which, and the answer takes each on its own terms.',
-  // THE BUDGET'S LEAVE-OUT LIST (2026-12-10, the Tier 0 *The budget view never says what to leave out…*): the worksheet
-  // asked for lines and said nothing of the costs the run adds on top of them, so a line for a Medicare premium, a
-  // pre-Medicare health plan or federal income tax counted that cost twice in every year after work stops (gloomy). The
-  // same facts as the one figure's help, from the same clauses (their docblock above `copy`), as a real list (insight
-  // 161). Each item is a cost the run adds (the entry's ⚑ NEGATIVE: never a "leave out" for a cost the run does not add):
-  // Part A stays a line, and an unpriced state's tax stays a line, said under the list. The under-65 item shows only
-  // where someone is under 65 or of unknown age (`budgetLeaveOutFor`): no one else is asked that question. Out-of-pocket
-  // medical is an item too (the review): the compile adds the Out-of-pocket medical card's figure on top of the lines,
-  // and the readout's "carried automatically" line shows only once that figure is entered, which in setup comes AFTER
-  // the lines. The item sends those costs to the card (an ask, D7), never a bare "leave out": with the card unanswered
-  // the run would add nothing, so since 2026-12-10 the answer waits for the card (`budgetOopOwed`). PILOT-DRAFTED.
-  budgetLeaveOutLead: 'Leave these out of your lines. The tool adds each one on top itself, so a line for one counts it twice:',
-  budgetLeaveOutMedicare: `The ${LEAVE_OUT_MEDICARE_SET}. ${leaveOutPartAKept('give it a line here')}`,
-  budgetLeaveOutPre65: `The health-plan premium for anyone under 65: ${LEAVE_OUT_PRE_65_FACT}`,
-  budgetLeaveOutMedical:
-    'The medical costs you pay out of pocket: give them on the “Out-of-pocket medical” card instead. The tool adds the figure you give there on top of your lines.',
-  budgetLeaveOutFederal: `Federal income tax: ${LEAVE_OUT_FEDERAL_FACT}`,
-  budgetLeaveOutStatePriced: 'State income tax: the tool prices it too, the same as the federal one.',
-  budgetKeepInStateUnpriced: stateTaxUnpricedKept('give that bill a line here'),
   budgetAddLine: 'Add a line',
   budgetBackToSingleHint:
     'Puts the plan back on one overall spending figure — these lines are let go.',
@@ -352,7 +300,7 @@ export const copy = {
     `${OOP_HELP_LEAD} Premiums are added on top by the tool, and out-of-pocket costs should already be inside your spending figure. ${OOP_HELP_TWO_JOBS}`,
   // The budget twin (2026-12-10): a governing budget carries this figure on top of its lines, never inside them.
   oopHelpBudget: `${OOP_HELP_LEAD} Premiums are added on top by the tool, and so is this figure. It goes on ${OOP_HELP_ON_BUDGET} ${OOP_HELP_TWO_JOBS}`,
-  // The DATE route's twin (`oopHelpKeyFor` — a draft read, like `spendHelpKeyFor`), b9-7's U10 Caddie
+  // The DATE route's twin (`oopHelpKeyFor` — a draft read, like `spendStatePriced`), b9-7's U10 Caddie
   // card: "Premiums are added on top by the tool" is false in every working year there. The run zeroes
   // the entered premium, the benchmark and out-of-pocket until the LAST worker stops
   // (`healthcareStreams.ts` `windowGate`), and bills only Medicare for someone who has stopped; the
@@ -1816,10 +1764,10 @@ export const copy = {
   /** The unanswered face is a TOOL fact with the direction rider (the state-tax Caddie chair
    *  fix, 2026-07-15 — four lenses converged, refuters held: the old "no state income tax is
    *  in these numbers" skimmed as a HOUSEHOLD fact ("we owe none") and was the one state
-   *  disclosure that dropped the real-bill rider its verdict/spendHelp siblings carry —
+   *  disclosure that dropped the real-bill rider its verdict and spending-help siblings carry —
    *  corpus rule 37, the 2026-07-11 residual family's exact crack).
    *  Reworded O16 Fork A (council 2026-07-17, wf_fd7f75cb-916): the old tail "…these numbers
-   *  leave out" was engine-proven FALSE for a COMPLIANT household — spendHelp (rendered on this
+   *  leave out" was engine-proven FALSE for a COMPLIANT household — the spending help (rendered on this
    *  SAME sheet) says "keep that bill inside this figure so it still counts", and a kept-inside
    *  bill flows through annualSpendingReal into every simulated year's outflow. Three unobservable
    *  populations read this note (kept-inside / legacy-stripped / no-bill), so the honest clause
@@ -1835,9 +1783,9 @@ export const copy = {
    *  direction) when the budget flow offers NO tax category and never guided the bill inside.
    *  This twin names the BUDGET mechanism (rule 37 — who-adds-what, never the reader's memory),
    *  and its condition contradicts the "all in" assumption in the conservative direction. Shares the
-   *  base note's prefix verbatim (the spendHelp-twins pin idiom — copyGuard holds it). Its old tail,
+   *  base note's prefix verbatim (copyGuard holds it). Its old tail,
    *  "— most budgets don’t", went 2026-12-10: the budget's face now tells a household with no priced
-   *  state to give that bill a line (`copy.budgetKeepInStateUnpriced`), so the tail had no basis. */
+   *  state to give that bill a line (`copy.spendCountState`), so the tail had no basis. */
   assumptionStateUnsetNoteBudget:
     'Not set yet — the plan prices no state income tax until you pick one. If your state taxes retirement income, that’s a real yearly bill. It’s in these numbers only if you gave it a budget line yourself.',
   // The ONE real R7-editable methodology knob (the F1/F3 ruling). Its UNSAFE direction is
@@ -2290,7 +2238,7 @@ export const copy = {
   // The INPUT re-confirm (the ledger's `reconfirm-input` rows — the 2026-07-10 / -11 Medicare flips):
   // a vault saved before the plan priced these premiums itself may still carry them inside its typed
   // spending, a double count (conservative). Conditional, never a directive; it mirrors the intake's
-  // own boundary sentence (`spendHelp`'s "Leave out the Medicare premiums the tool prices itself").
+  // own boundary line (`spendLeaveOutMedicare`).
   stalenessReconfirmMedicareSpending:
     'If the spending you entered still includes the Medicare premiums the plan now prices itself — Part B, its income surcharge, or any Part D, Medigap or Medicare Advantage premium — they’re counted twice. Worth a look.',
   // Act-4 · U16 §S1 — the SOLVE channel's invalidation card (the `SolveAnswer` stale/re-solve arm,
@@ -6426,7 +6374,7 @@ export const slots = {
    *  the loans entered on Net Worth by name, and that they are left out. The loan drawer says the reverse; the money
    *  picture's year-0 row says it for a working year's figure (`workingLedgerLoanOn`), in the same words. */
   spendLoansLeftOut: (names: readonly string[]): string =>
-    `Your payments on ${andList(names.map((n) => `“${n}”`))}, entered on Net Worth, are counted on their own. Leave them out here, or they count twice.`,
+    `Payments on ${andList(names.map((n) => `“${n}”`))}, entered on Net Worth`,
   /** …and the W question's leave-out list (an item under "Leave out what the tool works out itself:"). */
   workingCostHelpLeaveOutLoans: (names: readonly string[]): string => `your payments on ${andList(names.map((n) => `“${n}”`))}, entered on Net Worth`,
   /** The OLD-SAVE arm: the balances behind the fan were saved in a named past year. (Tightened
@@ -7176,7 +7124,7 @@ export const slots = {
    *  added" (a budget's quote has the out-of-pocket medical added, named on the line above it) and never "is not in it"
    *  (the tool cannot see what a household put in its own figure, so "usually"). The reason covers both ways a premium
    *  goes missing: taken from pay, it never shows in what a household spends; paid directly, the spending question asks
-   *  for it to be left out, and since 2026-12-10 so does the budget's leave-out list (`copy.budgetLeaveOutPre65`), so its
+   *  for it to be left out, and since 2026-12-10 so does the budget's leave-out list (`copy.spendLeaveOutPre65`), so its
    *  arm gives the same second reason in its own words. Said of every
    *  household the quote is offered to, never only one with someone under 65: a worker on Medicare has premiums the run
    *  does not charge either (the count list's own item; insight 101). The list is named by its lead ("the first list
@@ -7848,7 +7796,7 @@ export const slots = {
    *  (`SurvivorReading.spendingBasis`, read off `cashTermsForYear` itself), pre-formatted by
    *  `formatPerMonth` — NEVER a share: "three-quarters" / "75 %" is false on an itemized household (87.7 %
    *  on `budget`). NEITHER figure includes health-insurance premiums (ACA, Medicare, IRMAA are priced on
-   *  top — `spendHelp` tells the household to leave them out), so this line must never grow an "all in" /
+   *  top — `spendLeaveOutMedicare` tells the household to leave them out), so this line must never grow an "all in" /
    *  "everything" / "including" word. "today" scopes the COUPLE'S figure (year 0); the survivor's is the
    *  spend the verdict assumes. Probability's survivor row prints it (SurvivorReadout left at RC4), right under the
    *  coverage reading it qualifies ("This" binds to it), and where both halves carry it, once under both, after the rule's

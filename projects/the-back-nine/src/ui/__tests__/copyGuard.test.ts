@@ -193,100 +193,24 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     }
   })
 
-  // --- the spendHelp twins (S5.1): ONE state sentence swaps inside an otherwise-verbatim string.
-  //     The copy.ts comment CLAIMED this pin existed; the 2026-07-17 council (wf_d3666133-c34)
-  //     found the claim false against source and mandated the real guard land BEFORE any twin
-  //     reword (a comment claiming an absent guardrail bites the very next edit). Anchors are
-  //     deliberate literals — the pin's job is friction on exactly these shared sentences. ---
-  it('the spendHelp twins share prefix + suffix verbatim; Part A is carved OUT of the leave-out set and the verdict points it at the spending figure (S5.1 drift-pin + Card 10(b))', () => {
-    const unpriced = copy.spendHelp
-    const priced = copy.spendHelpStatePriced
-    // The shared SUFFIX (the closing household sentence) — identical, verbatim.
-    const suffix = 'The whole household, not just the bills that feel like retirement.'
-    expect(unpriced.endsWith(suffix), 'spendHelp keeps the shared closing sentence').toBe(true)
-    expect(priced.endsWith(suffix), 'spendHelpStatePriced keeps the shared closing sentence').toBe(true)
-    // The shared PREFIX runs through the federal sentence; the state sentence is the next clause.
-    const prefixEnd = 'the tool works that out from your withdrawals itself. '
-    const cut = unpriced.indexOf(prefixEnd)
-    expect(cut, 'the federal sentence anchors the shared prefix').toBeGreaterThan(0)
-    const sharedPrefix = unpriced.slice(0, cut + prefixEnd.length)
-    expect(priced.startsWith(sharedPrefix), 'the twins share the whole prefix verbatim').toBe(true)
-    // The state sentences (between prefix and suffix) DIFFER, each carrying its own honest frame.
-    const stateUnpriced = unpriced.slice(sharedPrefix.length, unpriced.length - suffix.length)
-    const statePriced = priced.slice(sharedPrefix.length, priced.length - suffix.length)
-    expect(stateUnpriced, 'the unpriced arm keeps the family frame').toContain('isn’t priced yet')
-    expect(statePriced, 'the priced arm names the tool as the payer').toContain('priced by the tool')
-    expect(stateUnpriced).not.toBe(statePriced)
-    // The pre-Medicare premium's sentence (2026-12-09): in BOTH twins, inside the shared prefix, so deleting it from both
-    // cannot pass (the drift-pin above sees only a removal from one). "Under 65" is the run's own gate.
-    const PRE_65_PREMIUM =
-      'Leave out the health-plan premium for anyone under 65 too: it has its own question. The tool adds it on top for the years after work stops, less any income-based discount it works out.'
-    expect(sharedPrefix, 'the shared prefix carries the pre-Medicare premium sentence').toContain(PRE_65_PREMIUM)
-    expect(sharedPrefix, 'never the wider "not yet on Medicare"').not.toContain('not yet on Medicare')
-    // THE BUDGET'S LEAVE-OUT LIST (2026-12-10, the Tier 0 *The budget view never says what to leave out…*): the other face
-    // of the same answer states the same facts. Each literal must sit in BOTH the one figure's help and the budget's
-    // item, so a reword of one face alone reds here (insight 086: two faces of one instruction agree by construction).
-    for (const [key, fact] of [
-      ['budgetLeaveOutMedicare', 'Medicare premiums the tool prices itself: Part B, its income surcharge, and any Part D, Medigap, or Medicare Advantage premium'],
-      ['budgetLeaveOutMedicare', 'Part A is the exception: almost nobody pays a premium for it. If you do pay a Part A premium, '],
-      ['budgetLeaveOutMedicare', '. The tool doesn’t price it.'],
-      ['budgetLeaveOutPre65', 'it has its own question. The tool adds it on top for the years after work stops, less any income-based discount it works out.'],
-      ['budgetLeaveOutFederal', 'the tool works that out from your withdrawals itself.'],
-    ] as const) {
-      expect(copy[key], `${key} carries the fact`).toContain(fact)
-      expect(sharedPrefix, `the one figure's help carries ${key}'s fact`).toContain(fact)
+  // --- what to leave out of the spending, and what to count after all (`spendLeaveOutFor` picks the items per household;
+  //     `walkLaws.test.tsx` pins each household's list). The anchors are deliberate literals. ---
+  it('the spending’s leave-out list names only costs the run adds; Part A and an unpriced state’s tax are counted, and the verdict points Part A at the spending figure (Card 10(b))', () => {
+    const ITEMS = [copy.spendLeaveOutMedicare, copy.spendLeaveOutPre65, copy.spendLeaveOutMedical, copy.spendLeaveOutFederal, copy.spendLeaveOutFederalState]
+    for (const item of ITEMS) {
+      // A cost the run never adds is no leave-out: left out, it would land nowhere, the rosy side.
+      expect(item, `${item}: a leave-out names no cost to count here`).not.toMatch(/\bPart A\b|\bcount\b|isn’t priced/)
     }
-    // Part A and an unpriced state's tax are the two KEPT costs on both faces: a line there, inside the figure here.
-    expect(copy.budgetLeaveOutMedicare, 'Part A gets a line: the run prices none').toMatch(/Part A[^.]*\bgive it a line here\b/)
-    expect(copy.budgetLeaveOutPre65.startsWith('The health-plan premium for anyone under 65: '), 'the run’s own gate, under 65').toBe(true)
-    expect(copy.budgetKeepInStateUnpriced).toBe('State income tax isn’t priced yet. If your state taxes retirement income, give that bill a line here so it still counts.')
-    expect(stateUnpriced).toBe('State income tax isn’t priced yet. If your state taxes retirement income, keep that bill inside this figure so it still counts. ')
-    // The lead's claim ("counts it twice") is true only of a cost the run adds, so no item may be a keep-in in disguise.
+    // DELETION GUARD: the set the run prices is still named, whole.
+    expect(copy.spendLeaveOutMedicare).toMatch(/Part B, its income surcharge, and any Part D, Medigap or Medicare Advantage premium$/)
+    // "Under 65" is the run's own gate; a worker past 65 is asked no premium.
+    expect(copy.spendLeaveOutPre65).toContain('anyone under 65')
     // Out-of-pocket medical is SENT to its card, never just left out: with the card unanswered the run adds nothing.
-    expect(copy.budgetLeaveOutMedical).toContain(`give them on the “${copy.profileKindMedical}” card instead`)
-    for (const key of ['budgetLeaveOutPre65', 'budgetLeaveOutFederal', 'budgetLeaveOutStatePriced'] as const) {
-      expect(copy[key], `${key}: a leave-out names no cost to keep`).not.toMatch(/\bkeep\b|a line here|isn’t priced/)
-    }
-    // --- Card 10(b), the Part A carve-out (lane `correctness`). The verdict page states a RULE —
-    //     "The rare Part A premium belongs in the spending you gave us" — that is only reachable if
-    //     the ASK carved Part A out of the leave-out set. It did not: the shipped line read "Leave
-    //     Medicare premiums out ENTIRELY: Part B, …", and the engine prices NO Part A premium for
-    //     anyone (healthOverlay's medicareAnnualCost scope note: "purchased Part A premiums
-    //     (partA2026) are out of scope"; `health.partA2026` sits in consumedConstants'
-    //     NOT_RUN_CONSUMED). So a 40-quarter-short household that obeyed "entirely" dropped
-    //     $311–$565/month out of BOTH the figure and the engine (2026 tiers,
-    //     `health.partA2026.purchasedPremiumsMonthly`) — the optimistic direction, the cardinal
-    //     sin. The drift-pin above only forces the twins to AGREE; it cannot see whether what they
-    //     agree on is TRUE, so a symmetric reword sails straight through it. Both halves are bound
-    //     here — the ask must carve it out AND the verdict must keep pointing at the spending
-    //     figure — so neither can drift alone. ---
-    const EXHAUSTIVE_MEDICARE =
-      /(Medicare premiums? out entirely|out entirely: Part B|leave (out )?(all|every) Medicare premiums?)/i
-    const PART_A_KEPT_INSIDE = /Part A[^.]*\bkeep\b[^.]*\bthis figure\b/i
-    for (const [name, twin] of [['spendHelp', unpriced], ['spendHelpStatePriced', priced]] as const) {
-      expect(twin, `${name}: the exhaustiveness signal is dead — Part A is NOT in the leave-out set`).not.toMatch(
-        EXHAUSTIVE_MEDICARE,
-      )
-      expect(twin, `${name}: the ask names Part A and sends it INSIDE the spending figure`).toMatch(
-        PART_A_KEPT_INSIDE,
-      )
-      expect(twin, `${name}: and says outright the tool does not price it`).toMatch(/tool doesn’t price it/)
-      // DELETION GUARDS. Without these the negative above is REWARDED by deleting the whole
-      // tool-priced sentence: EXHAUSTIVE_MEDICARE stops matching, every other arm here stays
-      // green, and the F4 premium boundary silently vanishes from the ask.
-      expect(twin, `${name}: the tool-priced set is still NAMED — killing the sentence must not satisfy the negative above`).toMatch(
-        /Part B[^.]*income surcharge[^.]*Medicare Advantage premium/,
-      )
-      expect(twin, `${name}: …and is still told to be added on top`).toContain('adds them on top itself')
-    }
-    // NON-VACUITY, with the SAME predicates the assertions use (never a weaker one — the receipt
-    // law the `EXACTLY ONE key may claim a completed save` arm in this file enforces): the sentence
-    // that SHIPPED before this fix must trip the negative AND fail the positive, so both arms are
-    // proven live rather than merely satisfied.
-    const SHIPPED_BEFORE =
-      'Leave Medicare premiums out entirely: Part B, its income surcharge, and any Part D, Medigap, or Medicare Advantage premium — the tool handles those separately and adds them on top itself.'
-    expect(SHIPPED_BEFORE, 'the killed exhaustive instruction trips the negative').toMatch(EXHAUSTIVE_MEDICARE)
-    expect(PART_A_KEPT_INSIDE.test(SHIPPED_BEFORE), 'and it carries no Part A carve-out').toBe(false)
+    expect(copy.spendLeaveOutMedical).toContain(`give them on the “${copy.profileKindMedical}” card instead`)
+    // The two costs the run never adds. It prices NO Part A premium for anyone (healthOverlay's medicareAnnualCost scope
+    // note), so a household that left one out would drop $311 to $565 a month out of both the figure and the run.
+    expect(copy.spendCountPartA).toBe('If you pay a premium for Medicare Part A, count it here. Almost nobody does.')
+    expect(copy.spendCountState).toBe('State income tax isn’t priced yet. If your state taxes retirement income, count that bill here.')
     // THE OTHER HALF. If the verdict clause is deleted or reworded off the spending figure, the ask
     // above becomes orphaned instruction — so pin the pair where both are visible. (The lead is a
     // verbatim prefix of the shipped monolith; stateTaxDisclosure.test holds that.)
@@ -312,10 +236,10 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     ).toMatch(FLAT_INCLUSION_CLAIM)
   })
 
-  // --- the panel-note ↔ spendHelp reconciliation (O16 Fork A, council 2026-07-17,
+  // --- the panel-note ↔ spending-help reconciliation (O16 Fork A, council 2026-07-17,
   //     wf_fd7f75cb-916): the two render on ONE AssumptionPanel sheet for a state-unset
   //     household, and the old note's flat "these numbers leave out" was engine-proven FALSE for
-  //     a household that obeyed spendHelp's keep-it-inside instruction (the kept-inside bill
+  //     a household that obeyed the spending help's count-it-here instruction (the kept-inside bill
   //     flows through annualSpendingReal into every simulated year). The tool cannot observe
   //     which population reads it, so the note must condition inclusion on the reader's OWN
   //     action and may never flatly assert the bill is out — while keeping the rule-37
@@ -335,7 +259,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
       expect(note, `${name}: the family frame (the O14 counts/counted polysemy stays dead)`).toContain('prices no state income tax')
     }
     // The twins share their prefix VERBATIM through the real-bill colon — only the conditional
-    // tail differs (the spendHelp-twins idiom): the base face conditions on the kept-inside
+    // tail differs: the base face conditions on the kept-inside
     // spending figure; the governed face names the BUDGET-LINE mechanism (rule 37) and its tail
     // contradicts the spend row's "all in" completeness prime in the conservative direction.
     const prefixEnd = 'that’s a real yearly bill. '
@@ -345,7 +269,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     expect(base).toContain('only if you kept it inside your spending figure')
     expect(budget).toContain('only if you gave it a budget line yourself')
     // The old tail, "— most budgets don’t", went 2026-12-10: the budget's face now tells this household to give the
-    // bill a line (`copy.budgetKeepInStateUnpriced`), so a claim about what most budgets hold had no basis left.
+    // bill a line (`copy.spendCountState`), so a claim about what most budgets hold had no basis left.
     expect(budget.endsWith('only if you gave it a budget line yourself.'), 'the condition closes the note').toBe(true)
     expect(budget).not.toContain('most budgets')
   })
@@ -3991,7 +3915,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
       expect(isVerdictKey(k), `${k} is verdict copy (free-numeral must gate it)`).toBe(true)
     }
     for (const k of [
-      'birthYearLabel', 'errSsClaimWindow', 'kind401k', 'incomeColaPctHelp', 'spendHelp',
+      'birthYearLabel', 'errSsClaimWindow', 'kind401k', 'incomeColaPctHelp', 'spendCount',
       'incomeAlimonyDateHelp', // intake "date" key — must NOT match (it carries a factual year)
     ]) {
       expect(isVerdictKey(k), `${k} is intake copy (its factual numerals are legitimate)`).toBe(false)

@@ -109,8 +109,8 @@ export function intakeStepIds(draft: ScenarioDraft): readonly StepSectionId[] {
   const steps: StepSectionId[] = ['names', 'work']
   if (working) steps.push('income')
   // The retirement-state step lands UNCONDITIONALLY, right BEFORE spend — the placement is
-  // load-bearing (S5's spendHelp branches on the answered state; a step after spend would leave
-  // spendHelp generic).
+  // load-bearing (the spending's leave-out list branches on the answered state; a step after spend would leave
+  // that list generic).
   steps.push('social-security', 'retirement-state', 'spend')
   if (anyPre65OrUnknown(draft)) steps.push('health-quote')
   // Straight after the quote it qualifies: the quote says what pre-65 coverage COSTS, this says

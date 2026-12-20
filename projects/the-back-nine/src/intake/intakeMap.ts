@@ -1458,21 +1458,15 @@ export function acaPricedForRun(d: ScenarioDraft, crownedOffsetYears: number | u
   return acaPricedOverlayArm(buildControlPreviewParams(d, crownedOffsetYears)?.overlay)
 }
 
-/** The spend-question help variant for a draft — the ONE home for the two INPUT surfaces (the
- *  intake spend step and the assumption panel's spend row), which edit the SAME draft and must
- *  agree with each other BY CONSTRUCTION (the seed-increment review's fold: this ternary was
- *  byte-duplicated across both surfaces, and the panel copy had already drifted once — the false
- *  "isn't priced yet" on a priced household). DRAFT-keyed deliberately — the instruction precedes
- *  the run, so it reads the answer being edited, not a producer's output; OUTPUT surfaces (the
- *  verdict/lever/sheet disclosures) stay producer-keyed via {@link pricedStateForRun} (insight 081). */
-export function spendHelpKeyFor(d: ScenarioDraft): 'spendHelp' | 'spendHelpStatePriced' {
+/** Does the plan price this draft's state income tax, so the spending question leaves that tax out? DRAFT-keyed
+ *  deliberately: the instruction precedes the run, so it reads the answer being edited, not a producer's output; OUTPUT
+ *  surfaces (the verdict/lever/sheet disclosures) stay producer-keyed via {@link pricedStateForRun} (insight 081). */
+export function spendStatePriced(d: ScenarioDraft): boolean {
   return d.retirementState !== undefined && isPricedState(d.retirementState)
-    ? 'spendHelpStatePriced'
-    : 'spendHelp'
 }
 
 /** The out-of-pocket question's help variant — the same two input surfaces and the same draft-keyed
- *  doctrine as {@link spendHelpKeyFor}. Anyone still working (the date route) gets the twin that says
+ *  doctrine as {@link spendStatePriced}. Anyone still working (the date route) gets the twin that says
  *  premiums paid today belong in W: the run adds none of the entered premium until cover from
  *  work ends (`healthcareStreams.ts` `windowGate`), so the all-retired line's "Premiums are
  *  added on top by the tool" would be false in every one of those years. */

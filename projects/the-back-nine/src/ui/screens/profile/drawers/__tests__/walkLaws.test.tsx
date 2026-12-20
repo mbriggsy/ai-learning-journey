@@ -248,19 +248,20 @@ describe('the home state (a changeable best guess)', () => {
     expect(d.draft().retirementState).toBeUndefined()
   })
 
-  it('a priced state flips the spend help to leave the state bill OUT; elsewhere or unanswered keeps the keep-it-inside words verbatim', async () => {
+  it('a priced state flips the spend help to leave the state bill OUT; elsewhere or unanswered, that bill is counted in the figure', async () => {
     const priced = open({ kind: 'state' }, retired)
     await pick(copy.profileStateLabel, copy.stateOptionNC)
     priced.save()
     cleanup()
     open({ kind: 'living' }, priced.model)
-    expect(screen.getByText(copy.spendHelpStatePriced)).toBeInTheDocument()
-    expect(screen.queryByText(copy.spendHelp)).toBeNull()
+    expect(screen.getByText(copy.spendLeaveOutFederalState)).toBeInTheDocument()
+    expect(screen.queryByText(copy.spendCountState)).toBeNull()
     cleanup()
     for (const start of [{ ...retired, retirementState: 'elsewhere' } as const, retired]) {
       open({ kind: 'living' }, start)
-      expect(screen.getByText(copy.spendHelp)).toBeInTheDocument()
-      expect(screen.queryByText(copy.spendHelpStatePriced)).toBeNull()
+      expect(screen.getByText(copy.spendLeaveOutFederal)).toBeInTheDocument()
+      expect(screen.getByText(copy.spendCountState)).toBeInTheDocument()
+      expect(screen.queryByText(copy.spendLeaveOutFederalState)).toBeNull()
       cleanup()
     }
   })
@@ -271,25 +272,25 @@ describe('the home state (a changeable best guess)', () => {
 describe('the budget’s leave-out list: what the tool adds on top never gets a line', () => {
   const budget = DEV_SEEDS.budget // a retired couple of 68 and 70 on a budget, $6,000 of out-of-pocket medical, no state picked
   const split = DEV_SEEDS.datesplit // two workers of 58 and 59 on a budget, $8,000 of out-of-pocket medical, no state picked
-  const LEAD = 'Leave these out of your lines. The tool adds each one on top itself, so a line for one counts it twice:'
-  const MEDICARE =
-    'The Medicare premiums the tool prices itself: Part B, its income surcharge, and any Part D, Medigap, or Medicare Advantage premium. Part A is the exception: almost nobody pays a premium for it. If you do pay a Part A premium, give it a line here. The tool doesn’t price it.'
-  const PRE_65 =
-    'The health-plan premium for anyone under 65: it has its own question. The tool adds it on top for the years after work stops, less any income-based discount it works out.'
-  const MEDICAL = 'The medical costs you pay out of pocket: give them on the “Out-of-pocket medical” card instead. The tool adds the figure you give there on top of your lines.'
-  const FEDERAL = 'Federal income tax: the tool works that out from your withdrawals itself.'
-  const KEEP_STATE = 'State income tax isn’t priced yet. If your state taxes retirement income, give that bill a line here so it still counts.'
-  const items = (dialog: HTMLElement) => [...dialog.querySelectorAll('[data-budget-leave-out] li')].map((li) => li.textContent)
+  const LEAD = 'Leave these out. B9 adds them itself:'
+  const MEDICARE = 'Medicare premiums: Part B, its income surcharge, and any Part D, Medigap or Medicare Advantage premium'
+  const PRE_65 = 'Health insurance for anyone under 65, which has its own question'
+  const MEDICAL = 'Medical costs you pay yourself: give them on the “Out-of-pocket medical” card instead'
+  const FEDERAL = 'Federal income tax'
+  const PART_A = 'If you pay a premium for Medicare Part A, count it here. Almost nobody does.'
+  const COUNT_STATE = 'State income tax isn’t priced yet. If your state taxes retirement income, count that bill here.'
+  const items = (dialog: HTMLElement) => [...dialog.querySelectorAll('[data-spend-leave-out] li')].map((li) => li.textContent)
 
   it('an unpriced or unanswered state: the costs to leave out, and the state’s tax is the one to keep as a line', () => {
     for (const start of [budget, { ...budget, retirementState: 'elsewhere' } as const]) {
       expect(start.budget?.length, '[test setup] a budget governs').toBeGreaterThan(0)
       const { dialog } = open({ kind: 'living' }, start)
-      const block = dialog.querySelector('[data-budget-worksheet] [data-budget-leave-out]')
+      const block = dialog.querySelector('[data-budget-worksheet] [data-spend-leave-out="budget"]')
       expect(block?.querySelector('p')?.textContent).toBe(LEAD)
       // Both 65 or older: no under-65 premium is named, because that household is asked no such question.
       expect(items(dialog)).toEqual([MEDICARE, MEDICAL, FEDERAL])
-      expect(within(dialog).getByText(KEEP_STATE)).toBeInTheDocument()
+      expect(within(dialog).getByText(PART_A)).toBeInTheDocument()
+      expect(within(dialog).getByText(COUNT_STATE)).toBeInTheDocument()
       // Above the lines: the instruction comes before the boxes it governs.
       const firstLine = dialog.querySelector('[data-budget-line]')
       expect(firstLine, '[test setup] the seed has a line').not.toBeNull()
@@ -307,9 +308,9 @@ describe('the budget’s leave-out list: what the tool adds on top never gets a 
     expect(items(open({ kind: 'living' }, one64).dialog)).toEqual([MEDICARE, PRE_65, MEDICAL, FEDERAL])
   })
 
-  it('a priced state: its tax joins the list, and no keep-it line shows', () => {
+  it('a priced state: its tax joins the list, and no line asks to count it', () => {
     const { dialog } = open({ kind: 'living' }, { ...budget, retirementState: 'NC' })
-    expect(items(dialog)).toEqual([MEDICARE, MEDICAL, FEDERAL, 'State income tax: the tool prices it too, the same as the federal one.'])
+    expect(items(dialog)).toEqual([MEDICARE, MEDICAL, 'Federal and state income tax'])
     expect(within(dialog).queryByText(/isn’t priced yet/)).toBeNull()
   })
 
@@ -325,10 +326,13 @@ describe('the budget’s leave-out list: what the tool adds on top never gets a 
     expect(entered.querySelector('[data-budget-readout]')?.textContent).toContain('About $6,000 a year of out-of-pocket medical is carried automatically, and it grows each year — it needs no line here.')
   })
 
-  it('the one figure’s face shows its own help and no list', () => {
-    const { dialog } = open({ kind: 'living' }, retired)
-    expect(dialog.querySelector('[data-budget-leave-out]')).toBeNull()
-    expect(within(dialog).getByText(copy.spendHelp)).toBeInTheDocument()
+  it('the one figure’s face shows the same list under both boxes, read out with the amount box; its medical costs are counted, not sent to the card', () => {
+    const { dialog } = open({ kind: 'living' }, withPerson(retired, 1, { birthYear: 1962, currentAge: 64 }))
+    expect(items(dialog)).toEqual([MEDICARE, PRE_65, FEDERAL])
+    expect(within(dialog).getByText(copy.spendCount).textContent).toContain('the medical costs you pay yourself')
+    const help = dialog.querySelector('[data-spend-leave-out="one"]')!.parentElement!
+    const box = within(dialog).getByLabelText(copy.spendLabel)
+    expect(box.getAttribute('aria-describedby')?.split(' ')).toContain(help.id)
   })
 
   // The other half of the same fact: under a budget the out-of-pocket figure goes ON TOP of the lines, so its own help

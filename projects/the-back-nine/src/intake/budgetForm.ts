@@ -14,7 +14,7 @@ import { anchorTarget, budgetOopOwed } from '@budget/budgetToSpending'
 import { formatMoney } from './moneyFormat'
 import { medicalExceedsTotal } from './budgetChecks'
 import { lineDisplayName } from './budgetLines'
-import { anyPre65OrUnknown, isDateRoute, oneTimeYearRange, spendHelpKeyFor } from './intakeMap'
+import { anyPre65OrUnknown, isDateRoute, oneTimeYearRange, spendStatePriced } from './intakeMap'
 import { ratedLineFactor } from './priceFrame'
 
 /** A fresh line: `other` + essentials (the neutral unclassified pick — errs STICKY, insight 055's
@@ -241,31 +241,32 @@ export function firstYearRepeatNote(items: readonly BudgetLine[] | undefined, at
   return r === null ? null : slots.budgetRepeatInFirstYear(r.name, r.amount, r.everyYears, r.more)
 }
 
-/** THE BUDGET'S LEAVE-OUT LIST (the register's *The budget view never says what to leave out…*): the costs the run adds
- *  on top of the lines, so a line for one counts it twice. The same facts as the one figure's help, chosen by the same
- *  draft read (`spendHelpKeyFor`), so the two faces of one answer agree by construction (insight 086): a priced state's
- *  tax joins the list; an unpriced state's tax is the one cost to KEEP as a line, said under the list. The under-65
- *  premium is named only where someone is under 65 or of unknown age (`anyPre65OrUnknown`, the gate its question is asked
- *  on): to an all-65+ household "it has its own question" names a question never shown. Out-of-pocket medical is sent
- *  to its own card, whose figure the compile adds on top of the lines. */
-export interface BudgetLeaveOut {
+/** WHAT TO LEAVE OUT OF THE SPENDING (the register's *The budget view never says what to leave out…*; his sit-down's note
+ *  15): the costs the run adds on top, so counting one here counts it twice, and the two it doesn't add, to be counted here.
+ *  One list for the two ways of giving the spending, so they agree by construction (insight 086). They differ in one item:
+ *  out-of-pocket medical is inside the one figure, and beside a budget it goes on its own card, whose figure the compile
+ *  adds on top of the lines. The under-65 premium is named only where someone is under 65 or of unknown age
+ *  (`anyPre65OrUnknown`, the gate its question is asked on). Each loan entered on Net Worth is paid on its own. */
+export interface SpendLeaveOut {
   readonly lead: string
   readonly items: readonly string[]
-  readonly keepIn: string | null
+  /** What the run never adds, so it is counted here: Part A, and an unpriced state's income tax. */
+  readonly countHere: readonly string[]
 }
 
-export function budgetLeaveOutFor(draft: ScenarioDraft): BudgetLeaveOut {
-  const statePriced = spendHelpKeyFor(draft) === 'spendHelpStatePriced'
+export function spendLeaveOutFor(draft: ScenarioDraft, face: 'one' | 'budget'): SpendLeaveOut {
+  const statePriced = spendStatePriced(draft)
+  const loans = (draft.loans ?? []).map((l) => l.name)
   return {
-    lead: copy.budgetLeaveOutLead,
+    lead: copy.spendLeaveOutLead,
     items: [
-      copy.budgetLeaveOutMedicare,
-      ...(anyPre65OrUnknown(draft) ? [copy.budgetLeaveOutPre65] : []),
-      copy.budgetLeaveOutMedical,
-      copy.budgetLeaveOutFederal,
-      ...(statePriced ? [copy.budgetLeaveOutStatePriced] : []),
+      copy.spendLeaveOutMedicare,
+      ...(anyPre65OrUnknown(draft) ? [copy.spendLeaveOutPre65] : []),
+      ...(face === 'budget' ? [copy.spendLeaveOutMedical] : []),
+      statePriced ? copy.spendLeaveOutFederalState : copy.spendLeaveOutFederal,
+      ...(loans.length > 0 ? [slots.spendLoansLeftOut(loans)] : []),
     ],
-    keepIn: statePriced ? null : copy.budgetKeepInStateUnpriced,
+    countHere: [copy.spendCountPartA, ...(statePriced ? [] : [copy.spendCountState])],
   }
 }
 

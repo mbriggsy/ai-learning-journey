@@ -341,8 +341,7 @@ describe('the W question — the quote, the gate and "yes" (KTD3, KTD5)', () => 
   it('an unpriced state: a state bill counted in the spending does not cover the tax on pay, and the sentence never takes that bill out (the register’s Tier 0 *A state tax bill kept in the spending answer rides into the working-year quote…*)', () => {
     // The spending question tells this household to count its state tax on retirement income, on either face, and the
     // working-year quote is that answer, so the bill is in the quote.
-    expect(copy.spendHelp).toContain('keep that bill inside this figure')
-    expect(copy.budgetKeepInStateUnpriced).toContain('give that bill a line here')
+    expect(copy.spendCountState).toContain('count that bill here')
     const sentence = copy.workingCostHelpStateUnpriced
     expect(sentence).toContain('If you counted a state tax bill in your spending, that bill is for the years after work stops. It doesn’t cover the tax on pay, which this figure still needs.')
     // The bill stays in, with its lean named. Taking it out is the rosy side four ways (the docblock on the key), so no

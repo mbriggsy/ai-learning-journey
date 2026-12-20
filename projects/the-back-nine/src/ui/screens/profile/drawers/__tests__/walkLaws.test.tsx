@@ -319,11 +319,11 @@ describe('the budget’s leave-out list: what the tool adds on top never gets a 
   it('with no out-of-pocket figure entered yet, the list still sends medical costs to their own card', () => {
     const { oopMedicalAnnual: _none, ...health } = budget.health
     const { dialog } = open({ kind: 'living' }, { ...budget, health })
-    expect(dialog.querySelector('[data-budget-readout]')?.textContent, 'no carried line yet').not.toMatch(/carried automatically/)
+    expect(dialog.querySelector('[data-budget-readout]')?.textContent, 'no carried line yet').not.toMatch(/out-of-pocket medical on top/)
     expect(items(dialog)).toContain(MEDICAL)
     cleanup()
     const entered = open({ kind: 'living' }, budget).dialog
-    expect(entered.querySelector('[data-budget-readout]')?.textContent).toContain('About $6,000 a year of out-of-pocket medical is carried automatically, and it grows each year — it needs no line here.')
+    expect(entered.querySelector('[data-budget-readout]')?.textContent).toContain('B9 adds your $6,000 a year of out-of-pocket medical on top, and grows it faster than prices. It needs no line here.')
   })
 
   it('the one figure’s face shows the same list under both boxes, read out with the amount box; its medical costs are counted, not sent to the card', () => {

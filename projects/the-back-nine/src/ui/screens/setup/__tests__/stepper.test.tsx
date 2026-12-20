@@ -301,7 +301,7 @@ describe('Next always moves; Complete checks for wrong figures', () => {
     act(() => fireEvent.click(step('Goals')))
     expect(title()).toBe(setupTitle('goals'))
     expect(step(copy.shellPageExpenses), 'the step that owes it takes no ✓').toHaveAttribute('data-setup-step-state', 'passed')
-    expect(box()).toHaveTextContent(copy.setupMissingOpens)
+    expect(box()).toHaveTextContent(copy.setupMissingUntil)
     act(() => fireEvent.click(within(box()!).getByRole('button', { name: copy.profileWorkingCostName })))
     await waitFor(() => expect(screen.getByRole('dialog', { name: copy.profileWorkingCostName })).toBeInTheDocument())
     expect(title(), 'the drawer opens over the list, so closing it comes back to it').toBe(setupTitle('goals'))

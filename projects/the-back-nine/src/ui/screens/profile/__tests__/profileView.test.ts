@@ -254,7 +254,7 @@ describe('Expenses and Goals (RC13b)', () => {
     expect(goals.cards[0]!.rows[0]!.value).toBe(copy.profileFindsDate)
     expect(goals.cards.find((c) => c.id === 'health')!.rows.map((r) => r.label)).toEqual([copy.profileRowPremium, copy.profileRowBenchmark, copy.profileRowCoverage])
     const picture = goals.cards.find((c) => c.id === 'money-picture')!
-    expect(picture.target).toEqual({ kind: 'working-cost' })
+    expect(picture.target, 'the picture and its question, never the cost he answered on Expenses').toEqual({ kind: 'working-cost', pictureOnly: true })
     expect(picture.rows[0]!.label).toBe(slots.profileLeftOverIn(d.startCalendarYear))
   })
 
@@ -268,6 +268,17 @@ describe('Expenses and Goals (RC13b)', () => {
     expect(workingYearLeftOverShownState(DEV_SEEDS.datesaved), '[test setup]').toBe('saved')
     expect(picture(DEV_SEEDS.datesaved).rows[1]!.value).toBe(leftOverValue(DEV_SEEDS.datesaved))
     expect(picture(DEV_SEEDS.datesaved).note).toBeUndefined()
+  })
+
+  it('while both work, each Retirement card opens the later-stop question and says who works on; the picture says where it stops', () => {
+    const d: ScenarioDraft = { ...DEV_SEEDS.dip, laterStop: { personIndex: 1, years: 3, coversBoth: true } }
+    const cards = goalsView(d).cards
+    expect(cards[0]!.rows[0]!.value).toBe(copy.profileFindsDate)
+    expect(cards[1]!.rows[0]!.value).toBe(slots.bpKeepsWorking(3))
+    for (const card of cards.slice(0, 2)) expect(card.target).toEqual({ kind: 'later-stop' })
+    const answered = { ...d, workingYearLeftOver: { kind: 'spent' as const } }
+    expect(workingYearLeftOverShownState(answered), '[test setup]').toBe('spent')
+    expect(goalsView(answered).cards.find((c) => c.id === 'money-picture')!.note).toBe(slots.moneyPictureEnds('Sam'))
   })
 
   it('THE W GAP: a working household with no W reads so on its card, and the money picture says what it waits for', () => {

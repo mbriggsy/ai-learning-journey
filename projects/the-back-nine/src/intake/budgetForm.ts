@@ -10,7 +10,7 @@ import type { BudgetLineItem as BudgetLine, SpendEntryPeriod } from '@shared/mod
 import type { ScenarioDraft } from '@store/memoryModel'
 import { growthRateInRange } from '@shared/spendingBounds'
 import { budgetGoverns, isActiveAt, isRampedBudget, repeatsOnAtYearZero, type BudgetItemError, type BudgetValidation } from '@budget/budgetModel'
-import { anchorTarget, budgetOopOwed } from '@budget/budgetToSpending'
+import { budgetOopOwed } from '@budget/budgetToSpending'
 import { formatMoney } from './moneyFormat'
 import { medicalExceedsTotal } from './budgetChecks'
 import { lineDisplayName } from './budgetLines'
@@ -335,40 +335,28 @@ export function essentialLinesAtYearZero(items: readonly BudgetLine[]): number {
 }
 
 /**
- * THE RECONCILIATION READOUT (build-gate 1): the lines-target NETS the injected OOP medical — target = max(0, S − M) —
- * with the "carried automatically" disclosure (carried-medical BEFORE the lines-target: total → what's carried → what's
- * left), because compileBudget re-adds M on top of typed lines. When M alone exceeds S the target line is REPLACED by the
- * honest exceeds line (F10). The running total and tier split wait for the FIRST real dollar anywhere in the list (a
- * readout that speaks "$0" for lines never valued is the blank-becomes-a-spoken-zero shape). S may be absent on a
- * defensive mount: the anchor lines are then withheld (never a fabricated figure).
+ * THE BOX UNDER THE LINES (his sit-down's note 22): the lines' own total first, by the month and the year, then the tier
+ * split, then the out-of-pocket medical, which compileBudget adds on top of the typed lines (so nobody gives it a line
+ * too). The figure the plan holds comes last, and only while saving these lines would change it: shown first, beside the
+ * lines' total, he could not tell which one counted. When the medical alone is above a figure typed with none of it in
+ * lines yet, the exceeds line says so (F10). The total and the split wait for the FIRST real dollar anywhere in the list
+ * (a readout that speaks "$0" for lines never valued is the blank-becomes-a-spoken-zero shape). S may be absent: nothing
+ * is said of it (never a fabricated figure).
  */
 export function budgetReadout(draft: ScenarioDraft, items: readonly BudgetLine[], validation: BudgetValidation): readonly ReadoutLine[] {
   const S = draft.annualSpendingReal
   const M = draft.health.oopMedicalAnnual
   const out: ReadoutLine[] = []
-  // A repeat charged in the first year makes every year-0 figure here that year's, never "a year" (gap 4's U8 and its review).
-  // The anchor and the lines' share describe S, which the SAVED budget reconciled, so their words follow the saved lines;
-  // the running total, the split and the repeat sentence describe the staged lines and follow those (round 2: a saved car
-  // removed mid-edit left "$118,000 a year" over an S that charges it in the first year only).
+  // A repeat charged in the first year makes every year-0 figure here that year's, never "a year" (gap 4's U8 and its
+  // review). The total, the split and the repeat sentence follow the lines on screen; the plan's own figure, S, follows the
+  // SAVED lines (round 2: a saved car removed mid-edit left "$118,000 a year" over an S that charges it once).
   const repeatNote = firstYearRepeatNote(items)
-  const anchorRepeats = budgetGoverns(draft.budget) && firstYearRepeatOf(draft.budget) !== null
-  const lead = anchorRepeats ? slots.budgetAnchorLeadFirstYear : slots.budgetAnchorLead
-  const target = anchorRepeats ? slots.budgetLinesTargetFirstYear : slots.budgetLinesTarget
-  // A saved budget whose out-of-pocket figure is still owed has no answer, and S is its lines alone: the lead says that
-  // and what the answer waits for, never "Your answer uses" (the 2026-12-10 build's review, finding 6).
-  const owed = budgetOopOwed(draft.budget, M)
-  if (S !== undefined) out.push({ text: owed ? slots.budgetAnchorLeadMedicalOwed(formatMoney(S), anchorRepeats) : lead(formatMoney(S)), muted: false })
-  if (S !== undefined && M !== undefined && M > 0) {
-    out.push({ text: slots.budgetMedicalCarried(formatMoney(M)), muted: true })
-    out.push({
-      text: medicalExceedsTotal(S, M) ? slots.budgetMedicalExceedsTotal(formatMoney(M), formatMoney(S)) : target(formatMoney(anchorTarget(S, M))),
-      muted: false,
-    })
-  }
+  const savedRepeats = budgetGoverns(draft.budget) && firstYearRepeatOf(draft.budget) !== null
   const valued = (it: BudgetLine) => isActiveAt(it, 0) && Number.isFinite(it.annualAmountReal)
   const running = items.reduce((sum, it) => (valued(it) ? sum + it.annualAmountReal : sum), 0)
   const essentialsAt0 = essentialLinesAtYearZero(items)
-  if (items.some((it) => Number.isFinite(it.annualAmountReal))) {
+  const anyDollar = items.some((it) => Number.isFinite(it.annualAmountReal))
+  if (anyDollar) {
     // By the month and the year, to check against a monthly spreadsheet (note 16); a first year with a repeat in it has no
     // month's figure to give.
     const total = repeatNote === null ? slots.budgetRunningTotal(formatMoney(running / 12), formatMoney(running)) : slots.budgetRunningTotalFirstYear(formatMoney(running))
@@ -376,6 +364,16 @@ export function budgetReadout(draft: ScenarioDraft, items: readonly BudgetLine[]
     out.push({ text: total, muted: false })
     out.push({ text: split(formatMoney(essentialsAt0), formatMoney(running - essentialsAt0)), muted: false })
     if (repeatNote !== null) out.push({ text: repeatNote, muted: false })
+  }
+  if (M !== undefined && M > 0) out.push({ text: slots.budgetMedicalCarried(formatMoney(M)), muted: true })
+  else if (M === undefined && anyDollar) out.push({ text: copy.budgetMedicalOwed, muted: false })
+  // A saved budget whose out-of-pocket figure is owed has no answer, so B9 uses no figure yet (the 2026-12-10 build's
+  // review, finding 6). With every saved line removed, a Save keeps S as the one figure, so nothing differs.
+  const governs = budgetGoverns(draft.budget)
+  const saveMoves = items.length === 0 ? !governs : Math.round(running + (M ?? 0)) !== Math.round(S ?? 0)
+  if (S !== undefined && !budgetOopOwed(draft.budget, M) && saveMoves) {
+    if (!governs && M !== undefined && M > 0 && medicalExceedsTotal(S, M)) out.push({ text: slots.budgetMedicalExceedsTotal(formatMoney(M), formatMoney(S)), muted: false })
+    out.push({ text: slots.budgetUntilSaved(formatMoney(S), savedRepeats), muted: true })
   }
   if (items.length > 0 && isRampedBudget(items)) out.push({ text: copy.budgetAnchorRampNote, muted: true })
   if (items.length > 0) {

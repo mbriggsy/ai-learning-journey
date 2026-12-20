@@ -250,7 +250,8 @@ export function setupPage(d: ScenarioDraft, step: SetupStepId, balances?: Balanc
     }
     case 'goals': {
       const base = goalsView(d)
-      return { kind: 'cards', view: { ...base, intro: copy.setupIntroGoals, cards: goalsCards(d, base.cards) } }
+      const cards = goalsCards(d, base.cards)
+      return { kind: 'cards', view: { ...base, intro: cards.some((c) => c.id === 'medicare') ? copy.setupIntroGoals : copy.setupIntroGoalsTypicalMedicare, cards } }
     }
   }
 }
@@ -354,10 +355,11 @@ export function missingBlock(d: ScenarioDraft, completeOpens: boolean): MissingB
     // The strip's keep-going lead ("takes shape as you go") reads wrong beside Complete; the withheld lead stands as it is.
     lead: blockedLeadFor(missing) === copy.answerWithheldLead ? copy.answerWithheldLead : copy.setupMissingLead,
     steps,
-    // "Until these are in, your plan's pages say…" sits with the facts he can enter, never after the tool's-limit tail.
+    // What pressing Complete does now sits with the facts he can enter, never after the tool's-limit tail (one line since
+    // his sit-down's note 21: it was three loose ones).
     lines:
       steps.length > 0
-        ? [...(unsaid ? [copy.setupMissingMore] : []), copy.answerNoSynthesis, ...opens, ...(completeOpens ? [copy.setupMissingUntil] : []), ...limit]
+        ? [...(unsaid ? [copy.setupMissingMore] : []), completeOpens ? copy.setupMissingUntil : copy.answerNoSynthesis, ...limit]
         : [...limit, ...opens],
   }
 }

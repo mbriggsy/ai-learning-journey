@@ -112,39 +112,44 @@ describe('each line error names its own rule', () => {
   })
 })
 
-describe('the reconciliation readout (build-gate 1: the out-of-pocket medical net)', () => {
+describe('the box under the lines (his sit-down’s note 22): the lines lead, and the plan’s own figure shows only while a Save would move it', () => {
   const S = 80_000
   const M = 8_000
 
-  it('with S and a positive M: the anchor lead, the carried-medical line, then the lines target = max(0, S − M)', () => {
-    expect(texts(withSM(S, M), [])).toEqual([
-      slots.budgetAnchorLead(formatMoney(S)),
-      slots.budgetMedicalCarried(formatMoney(M)),
-      slots.budgetLinesTarget(formatMoney(S - M)),
+  const untilSaved = slots.budgetUntilSaved(formatMoney(S), false)
+
+  it('just switched from one figure, nothing typed: the medical B9 adds, then what it uses until the lines are saved', () => {
+    expect(texts(withSM(S, M), [])).toEqual([slots.budgetMedicalCarried('8,000'), untilSaved])
+    for (const m of [undefined, 0]) expect(texts(withSM(S, m), []), String(m)).toEqual([untilSaved])
+  })
+
+  it('lines that come to another figure: their own total leads, and the old figure is last', () => {
+    expect(texts(withSM(S, M), [line({ annualAmountReal: 30_000 })])).toEqual([
+      slots.budgetRunningTotal('2,500', '30,000'),
+      slots.budgetTierSplit('30,000', '0'),
+      slots.budgetMedicalCarried('8,000'),
+      untilSaved,
     ])
   })
 
-  it('M > S: the honest exceeds line REPLACES the lines target, never "about $0 into the lines" beside "about $M carried" (F10); the carried line stays', () => {
-    const out = texts(withSM(5_000, 6_500), [])
-    expect(out).toContain(slots.budgetMedicalExceedsTotal(formatMoney(6_500), formatMoney(5_000)))
-    expect(out).not.toContain(slots.budgetLinesTarget(formatMoney(0)))
-    expect(out).toContain(slots.budgetMedicalCarried(formatMoney(6_500)))
+  it('lines that come, with the medical, to the figure the plan holds: the lines’ total alone', () => {
+    const items = [line({ annualAmountReal: S - M })]
+    expect(texts({ ...withSM(S, M), budget: items }, items)).not.toContain(untilSaved)
+    expect(texts({ ...withSM(S, M), budget: items }, items)[0]).toBe(slots.budgetRunningTotal('6,000', '72,000'))
   })
 
-  it('M = S is the plain readout byte for byte: a $0 lines target is the truth there (the M >= S mutant-killer)', () => {
-    expect(texts(withSM(6_500, 6_500), [])).toEqual([
-      slots.budgetAnchorLead(formatMoney(6_500)),
-      slots.budgetMedicalCarried(formatMoney(6_500)),
-      slots.budgetLinesTarget(formatMoney(0)),
-    ])
+  it('every saved line removed: a Save keeps the figure, so nothing says "until"', () => {
+    expect(texts({ ...withSM(S, 0), budget: [line({ annualAmountReal: S })] }, [])).toEqual([])
   })
 
-  it('with NO M (or M = 0): the target and carried lines are WITHHELD (raw S would invite committing S + M); the anchor still shows', () => {
-    for (const m of [undefined, 0]) expect(texts(withSM(S, m), []), String(m)).toEqual([slots.budgetAnchorLead(formatMoney(S))])
+  it('the medical alone above the one figure says so (F10), and an equal one does not (the M >= S mutant-killer)', () => {
+    expect(texts(withSM(5_000, 6_500), [])).toContain(slots.budgetMedicalExceedsTotal('6,500', '5,000'))
+    expect(texts(withSM(6_500, 6_500), [])).toEqual([slots.budgetMedicalCarried('6,500'), slots.budgetUntilSaved('6,500', false)])
   })
 
-  it('with NO S: the anchor lines are withheld, never a fabricated figure', () => {
-    expect(texts(withSM(undefined, M), [])).toEqual([])
+  it('with NO figure in the plan: nothing is said of one, never a fabricated figure', () => {
+    expect(texts(withSM(undefined, 0), [])).toEqual([])
+    expect(texts(withSM(undefined, 0), [line({ annualAmountReal: 30_000 })]).some((t) => t.startsWith('Until'))).toBe(false)
   })
 
   it('the running total sums ONLY the year-0-active finite lines; the tier split reads the same lines', () => {
@@ -260,19 +265,16 @@ describe('the readout with a repeat charged in the first year (gap 4’s U8)', (
     expect(texts(d, later)).toContain(slots.budgetRunningTotal('6,500', '78,000'))
   })
 
-  // The line half's review: the anchor and the lines' share describe S, which the SAVED budget reconciled (round 2: keyed
-  // on the staged lines, a saved car removed mid-edit left "$118,000 a year" over an S charged so in its first year only).
-  it('the anchor and the lines’ share follow the saved budget: "in your first year" at rest and with the saved car removed mid-edit; a car staged over a saved budget without one keeps "a year"', () => {
-    const d: ScenarioDraft = { ...DEV_SEEDS.daterepeat, health: { ...DEV_SEEDS.daterepeat.health, oopMedicalAnnual: 6_500 } }
-    const atRest = texts(d, d.budget!)
-    expect(atRest).toContain(slots.budgetAnchorLeadFirstYear('118,000'))
-    expect(atRest).toContain(slots.budgetLinesTargetFirstYear('111,500'))
+  // The line half's review: the plan's own figure is S, which the SAVED budget reconciled (round 2: keyed on the staged
+  // lines, a saved car removed mid-edit left "$118,000 a year" over an S charged so in its first year only).
+  it('what B9 uses until a Save follows the saved budget: "in your first year" with the saved car removed mid-edit; a car staged over a saved budget without one keeps "a year"', () => {
+    const d: ScenarioDraft = DEV_SEEDS.daterepeat
+    expect(texts(d, d.budget!).some((t) => t.startsWith('Until')), 'at rest nothing differs').toBe(false)
     const mid = texts(d, d.budget!.filter((l) => l.everyYears === undefined))
-    expect(mid).toContain(slots.budgetAnchorLeadFirstYear('118,000'))
-    expect(mid).toContain(slots.budgetLinesTargetFirstYear('111,500'))
+    expect(mid).toContain(slots.budgetUntilSaved('118,000', true))
     expect(mid, 'the staged lines hold no repeat: their own total is "a year"').toContain(slots.budgetRunningTotal('6,500', '78,000'))
     const car: BudgetLineItem = { id: 'line-car', category: 'transportation', label: 'A new car', annualAmountReal: 40_000, tier: 'essentials', startYear: 0, everyYears: 5 }
-    expect(texts(DEV_SEEDS.dip, [...DEV_SEEDS.dip.budget!, car])).toContain(slots.budgetAnchorLead('78,000'))
+    expect(texts(DEV_SEEDS.dip, [...DEV_SEEDS.dip.budget!, car])).toContain(slots.budgetUntilSaved('78,000', false))
   })
 })
 

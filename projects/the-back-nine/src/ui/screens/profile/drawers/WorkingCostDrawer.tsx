@@ -33,6 +33,7 @@ import type { SpendEntryPeriod, WorkingYearLeftOverKind } from '@shared/model'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { epochDayToCalendarYear } from '@store/staleness'
 import { useGestureHold } from '@intake/gestureHold'
+import { laterStopFor } from '@intake/laterStop'
 import { helpLeaveOutItems, STATE_HELP, leftOutLine, medicalOwedQuoteNote, quoteLine, ratedQuoteNote, withWorkingYearCost } from '@intake/workingCostFace'
 import {
   heldYesBelowQuote,
@@ -78,6 +79,7 @@ import { planClockAnchor } from '../../../bandAnnotations'
 import { currentEpochDay } from '../../../scenarioFromDraft'
 import { Button, ChoiceGroup, MoneyInput } from '../../../kit'
 import { copy, slots, workingCostHelpCountItems } from '../../../copy'
+import { tablePerson } from '../../../workbench/tableRun'
 import { ProfileIcon } from '../profileIcons'
 import { openCheck, saveEdit } from './drawerSave'
 import type { DrawerBodyProps } from './drawerProps'
@@ -402,8 +404,10 @@ function MoneyPicture({ shown, aged }: { readonly shown: ScenarioDraft; readonly
   const ledger = useMemo(() => (carries && !stale ? workingYearLedgerForRun(shown) : null), [shown, carries, stale])
   const picture = useMemo(() => (ledger !== null && ledger !== 'unknown' ? ledgerPicture(ledger, shown, aged) : null), [ledger, shown, aged])
   if (ledger === null) return null
+  // The picture ends at the first stop (`workingYearLedger.ts`); the years one of them works on are on Cash Flows.
+  const later = laterStopFor(shown)
   return (
-    <section className="flex flex-col gap-4 border-t border-stone-300 pt-6" data-money-picture="">
+    <section className="flex flex-col gap-4 border-t border-stone-300 pt-6 first:border-t-0 first:pt-0" data-money-picture="">
       <h3 className="text-body font-medium text-stone-900">{copy.profileWorkingPictureHeading}</h3>
       {picture === null ? (
         ledgerUnknownLines(shown).map((line) => (
@@ -414,6 +418,11 @@ function MoneyPicture({ shown, aged }: { readonly shown: ScenarioDraft; readonly
       ) : (
         <LedgerPicture picture={picture} />
       )}
+      {picture !== null && later !== undefined ? (
+        <p className="text-label text-stone-600" data-money-picture-ends="">
+          {slots.moneyPictureEnds(tablePerson(shown, later.personIndex, 0, 0).label)}
+        </p>
+      ) : null}
     </section>
   )
 }
@@ -490,11 +499,15 @@ export function WorkingCostDrawer({
   finalFocus,
   checkAtOpen,
   costOnly = false,
+  pictureOnly = false,
 }: DrawerBodyProps & {
   /** Act 6 · RC14: the W question alone, the walk's W step (the first-run stepper's Expenses card). The money picture and
    *  the left-over question read Goals' answers too (the coverage and the quote), so in setup they come last, from the
    *  Goals step's money picture card, which opens the whole drawer (the walk put its picture after every input). */
   readonly costOnly?: boolean
+  /** The picture and the left-over question without W's own (Goals' money card, his sit-down's note 21). W was answered
+   *  before this card could draw a picture, so a Save here never asks for its unit again. */
+  readonly pictureOnly?: boolean
 }) {
   const storeDraft = model.getSnapshot().draft
   const [seed] = useState<WorkingCostForm>(() => workingCostFormFrom(storeDraft))
@@ -522,12 +535,12 @@ export function WorkingCostDrawer({
   return (
     <ProfileDrawer
       open={open}
-      title={copy.profileWorkingCostName}
-      icon={<ProfileIcon icon="working-cost" />}
+      title={pictureOnly ? copy.profileMoneyPictureName : copy.profileWorkingCostName}
+      icon={<ProfileIcon icon={pictureOnly ? 'money-picture' : 'working-cost'} />}
       readOnly={readOnly}
       isDirty={edit.isDirty}
       onSave={() => {
-        const res = saveEdit(model, (d) => buildWorkingCost(d, seed, edit.read()), ownWorkingCostField, workingCostTouches(periodAnswered.current))
+        const res = saveEdit(model, (d) => buildWorkingCost(d, seed, edit.read()), ownWorkingCostField, workingCostTouches(pictureOnly || periodAnswered.current))
         if (!res.saved) setCheck(res.check)
         return res.saved
       }}
@@ -537,25 +550,27 @@ export function WorkingCostDrawer({
       {...(leaveAsk !== undefined ? { leaveAsk } : {})}
       errors={check.elsewhere}
     >
-      <Fact stamp="workingYearCost">
-        <WorkingCostFace
-          draft={buffered}
-          rootRef={faceRef}
-          readOnly={readOnly}
-          onWrite={write}
-          onPeriodTap={() => {
-            periodAnswered.current = true
-          }}
-          onPeriodReset={() => {
-            periodAnswered.current = false
-          }}
-          onAnswered={() => {
-            if (check.fields.answer !== undefined || check.fields.figure !== undefined || check.elsewhere.length > 0) setCheck({ fields: {}, elsewhere: [] })
-          }}
-          answerError={check.fields.answer}
-          figureError={check.fields.figure}
-        />
-      </Fact>
+      {pictureOnly ? null : (
+        <Fact stamp="workingYearCost">
+          <WorkingCostFace
+            draft={buffered}
+            rootRef={faceRef}
+            readOnly={readOnly}
+            onWrite={write}
+            onPeriodTap={() => {
+              periodAnswered.current = true
+            }}
+            onPeriodReset={() => {
+              periodAnswered.current = false
+            }}
+            onAnswered={() => {
+              if (check.fields.answer !== undefined || check.fields.figure !== undefined || check.elsewhere.length > 0) setCheck({ fields: {}, elsewhere: [] })
+            }}
+            answerError={check.fields.answer}
+            figureError={check.fields.figure}
+          />
+        </Fact>
+      )}
       {costOnly ? null : (
         <>
           <MoneyPicture shown={shown} aged={aged} />

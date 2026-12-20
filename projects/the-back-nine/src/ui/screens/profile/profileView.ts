@@ -35,7 +35,7 @@ import {
   workingYearLeftOverShownState,
   workingYearLedgerForRun,
 } from '@intake/intakeMap'
-import { anyUnder60, bothWork } from '@intake/laterStop'
+import { anyUnder60, bothWork, laterStopFor } from '@intake/laterStop'
 import { budgetTierSplitAtZero, governedSpendNotes, intakeStepIds } from '@intake/steps'
 import { workingCostValueLine } from '@intake/assumptionLines'
 import { workingYearCostStaleNote, workingYearLeftOverWaitingWords } from '@intake/workingYearLeftOver'
@@ -105,8 +105,10 @@ export type DrawerTarget =
   | { readonly kind: 'living' }
   | { readonly kind: 'medical' }
   /** The pay check's W, with the money picture and the left-over question inside (a working household's); `costOnly`, the
-   *  W question alone (the first-run stepper's Expenses card: the picture comes last, from Goals). */
-  | { readonly kind: 'working-cost'; readonly costOnly?: boolean }
+   *  W question alone (the first-run stepper's Expenses card: the picture comes last, from Goals); `pictureOnly`, the
+   *  picture and the left-over question without W's (Goals' card, his sit-down's note 21: it reopened a question he had
+   *  just answered, under another name). */
+  | { readonly kind: 'working-cost'; readonly costOnly?: boolean; readonly pictureOnly?: boolean }
   /** Goals (RC13b): the marketplace quote and who covers a retired member while the other works; Medicare. */
   | { readonly kind: 'health' }
   | { readonly kind: 'medicare' }
@@ -740,20 +742,27 @@ function moneyPictureCard(d: ScenarioDraft): CardView {
   // What the household says happens to the money left over, right under the first year's figure: until it answers, the run
   // adds none of it to savings (`LEFT_OVER_CARRIES`), and the figure alone reads as if it did (his sit-down's note 21).
   const leftOver = workingYearLeftOverShownState(d)
-  if (leftOver === 'not-asked') return { ...base, rows }
-  rows.splice(1, 0, { label: copy.profileRowGoesToSavings, value: leftOverValue(d) })
-  return { ...base, rows, ...(leftOver === 'absent' ? { note: copy.profileLeftOverWaiting } : {}) }
+  if (leftOver !== 'not-asked') rows.splice(1, 0, { label: copy.profileRowGoesToSavings, value: leftOverValue(d) })
+  // The question waiting comes first; with nothing waiting, where the picture stops (the first stop: `workingYearLedger.ts`).
+  const later = laterStopFor(d)
+  const note = leftOver === 'absent' ? copy.profileLeftOverWaiting : later !== undefined ? slots.moneyPictureEnds(person(d, later.personIndex).label) : undefined
+  return { ...base, target: { kind: 'working-cost', pictureOnly: true }, rows, ...(note !== undefined ? { note } : {}) }
 }
 
 export function goalsView(d: ScenarioDraft): CardsPageView {
   const steps = intakeStepIds(d)
+  // While both work, each card says who works on after the first stop and opens that question (his sit-down's note 21: both
+  // read the same line and opened the birth year). With one worker or none, the person drawer holds the work status.
+  const later = laterStopFor(d)
+  const workRow = (i: 0 | 1): string =>
+    later?.personIndex === i ? slots.bpKeepsWorking(later.years) : d.people[i].workStatus === 'working' ? copy.profileFindsDate : workValue(d, i)
   const cards: CardView[] = BOTH.map((i) => ({
     id: `retirement-${i}`,
     kind: copy.profileKindRetirement,
     icon: 'retirement',
     name: slots.profileRetirementOf(person(d, i).possessive),
-    rows: [{ label: copy.profileRowWork, value: d.people[i].workStatus === 'working' ? copy.profileFindsDate : workValue(d, i) }],
-    target: { kind: 'person', index: i },
+    rows: [{ label: copy.profileRowWork, value: workRow(i) }],
+    target: bothWork(d) ? { kind: 'later-stop' } : { kind: 'person', index: i },
   }))
   // The 59½ rule, while either of them is under it; a saved one stays in view after that.
   if (anyUnder60(d) || d.retirementAccountsHeld === true) {

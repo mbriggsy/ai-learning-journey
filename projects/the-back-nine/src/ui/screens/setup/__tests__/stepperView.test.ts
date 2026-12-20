@@ -151,7 +151,7 @@ describe('what the answer still waits for, beside Complete', () => {
     const block = missingBlock({ ...DEV_SEEDS.retired, annualSpendingReal: undefined }, true)!
     expect(block.lead).toBe(copy.setupMissingLead)
     expect(block.steps).toEqual([{ step: 'expenses', title: setupTitle('expenses'), items: [expect.objectContaining({ name: copy.spendLabel, door: { kind: 'living' } })] }])
-    expect(block.lines).toEqual([copy.answerNoSynthesis, copy.setupMissingOpens, copy.setupMissingUntil])
+    expect(block.lines).toEqual([copy.setupMissingUntil])
   })
 
   it('a fact no entry can fix never wears the "Still needed" frame: the withheld lead and the tool’s-limit line', () => {
@@ -171,11 +171,11 @@ describe('what the answer still waits for, beside Complete', () => {
 
   it('mixed: "until" goes right after the still-needed facts, never after the tool’s-limit tail', () => {
     const lines = missingBlock({ ...DEV_SEEDS.datesolo, annualSpendingReal: undefined }, true)!.lines
-    expect(lines.slice(0, 3)).toEqual([copy.answerNoSynthesis, copy.setupMissingOpens, copy.setupMissingUntil])
-    expect(lines.slice(3)).toEqual([`${copy.answerCannotPrice} ${copy.employerCoverageUnpriced}`, copy.answerCannotPriceTail])
+    expect(lines[0]).toBe(copy.setupMissingUntil)
+    expect(lines.slice(1)).toEqual([`${copy.answerCannotPrice} ${copy.employerCoverageUnpriced}`, copy.answerCannotPriceTail])
   })
 
-  it('"Complete still opens your plan" and "Until these are in, your plan’s pages…" only while Complete would (the review’s D5; round 2)', () => {
+  it('"Complete still opens your plan" and "You can press Complete now…" only while Complete would (the review’s D5; round 2)', () => {
     const lines = missingBlock({ ...DEV_SEEDS.retired, annualSpendingReal: undefined }, false)!.lines
     expect(lines).not.toContain(copy.setupMissingOpens)
     expect(lines).not.toContain(copy.setupMissingUntil)

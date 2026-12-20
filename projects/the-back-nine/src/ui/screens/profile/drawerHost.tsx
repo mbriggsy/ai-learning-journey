@@ -114,7 +114,7 @@ export function DrawerFor({ target: asked, ...props }: DrawerBodyProps & { reado
     case 'medical':
       return <MedicalDrawer {...props} />
     case 'working-cost':
-      return <WorkingCostDrawer costOnly={target.costOnly === true} {...props} />
+      return <WorkingCostDrawer costOnly={target.costOnly === true} pictureOnly={target.pictureOnly === true} {...props} />
     case 'health':
       return <HealthDrawer {...props} />
     case 'medicare':

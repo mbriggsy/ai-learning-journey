@@ -978,6 +978,36 @@ describe('the money picture (R16, KTD12)', () => {
   })
 })
 
+describe('from Goals’ card: the picture and its question alone (his sit-down’s note 21)', () => {
+  const openPicture = (d: ScenarioDraft) => {
+    const { model } = profileStore(d)
+    const onClose = vi.fn()
+    render(<DrawerFor target={{ kind: 'working-cost', pictureOnly: true }} model={model} open readOnly={false} onClose={onClose} onClosed={() => {}} finalFocus={() => null} />)
+    return { model, onClose }
+  }
+
+  it('its own title, no working-year question, and an answer saves without asking for the cost’s month or year again', () => {
+    const typed: ScenarioDraft = { ...withLeftOver(DEV_SEEDS.date, undefined), workingYearCost: { kind: 'entered', amountReal: 90_000, entryPeriod: 'month', stateTaxReading: 'unpriced' } }
+    const { model, onClose } = openPicture(typed)
+    expect(screen.getByRole('dialog', { name: copy.profileMoneyPictureName })).toBeInTheDocument()
+    expect(document.querySelector('[data-money-picture]')).not.toBeNull()
+    expect(screen.queryByRole('radio', { name: copy.workingCostYes }), 'never the cost he answered on Expenses').toBeNull()
+    fireEvent.click(within(leftOverGroup()).getByRole('radio', { name: copy.workingLedgerLeftOverSpent }))
+    save()
+    expect(onClose).toHaveBeenCalledTimes(1)
+    expect(model.getSnapshot().draft.workingYearLeftOver).toEqual({ kind: 'spent' })
+    expect(model.getSnapshot().draft.workingYearCost).toEqual(typed.workingYearCost)
+  })
+
+  it('where one of them works on after the first stop, it says where the picture ends and where those years are', () => {
+    openPicture({ ...DEV_SEEDS.dip, laterStop: { personIndex: 1, years: 3, coversBoth: true } })
+    expect(document.querySelector('[data-money-picture-ends]')).toHaveTextContent(slots.moneyPictureEnds('Sam'))
+    cleanup()
+    openPicture(DEV_SEEDS.dip)
+    expect(document.querySelector('[data-money-picture-ends]')).toBeNull()
+  })
+})
+
 describe('the left-over question (build 2’s U7; R5, R6, KTD8)', () => {
   it('on `date` with nothing answered, it sits below the whole picture, quoting $16,985, with no reply checked; on `datesaved` the stored reply alone is checked', () => {
     openAll(withLeftOver(DEV_SEEDS.date, undefined))

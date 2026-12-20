@@ -193,6 +193,8 @@ export const copy = {
   budgetSheetIntro:
     'Essentials are the part that has to hold; extras are what could give if it ever came to that. Mark which is which, and the answer takes each on its own terms.',
   budgetAddLine: 'Add a line',
+  // Under the lines while the out-of-pocket figure is blank: a budget's answer waits for it (`budgetOopOwed`).
+  budgetMedicalOwed: 'B9 adds the medical costs you pay yourself on top. Your answer waits until you give them.',
   budgetBackToSingleHint:
     'Puts the plan back on one overall spending figure — these lines are let go.',
   budgetCatLabel: 'Category',
@@ -4783,11 +4785,14 @@ export const copy = {
     'What the two of you spend in a year in retirement, and the medical costs you pay yourselves. Also what a year costs while either of you still works. Pick a card to fill it in.',
   setupIntroGoals:
     'When each of you stops working, and what health care costs before Medicare and on it. Pick a card to fill it in; Complete then opens your plan.',
+  // With no Medicare card here (nobody near 65), what B9 does about it: the run charges the typical extras (`intakeMap.ts`).
+  setupIntroGoalsTypicalMedicare:
+    'What B9 needs to know about health care and your retirement accounts. For Medicare, B9 uses typical costs. You can change them later under Profile → Goals. Pick a card to fill it in.',
   setupMissingLead: 'Your answer is still waiting on a few facts.',
   setupMissingOpens: 'Complete still opens your plan.',
   setupMissingMore: 'More may be needed once you say who still works.',
   setupStepMissing: 'Still needed on this step',
-  setupMissingUntil: 'Until these are in, your plan’s pages say what the answer is waiting for.',
+  setupMissingUntil: 'You can press Complete now. Your plan opens, but with no answer until these are in.',
   setupPrevious: 'Previous',
   setupNext: 'Next',
   setupComplete: 'Complete',
@@ -7290,9 +7295,9 @@ export const slots = {
   // (R6: the text above the group is the same under every answer), so the partial saver's reply lives in the lines
   // below the group: walk 4 found a partial-saver sentence here contradicting the moved line's own way out.
   workingLedgerLeftOverCheck: (leftOverFormatted: string, depositsFormatted: string, totalFormatted: string): string =>
-    `Choose “All of it” only if all of this $${leftOverFormatted} goes into your savings or investments each year. That’s on top of the $${depositsFormatted} of your pay you already put in. It comes to about $${totalFormatted} of your pay a year in all. Check the $${totalFormatted} against your account statements, not your budget. Count what went in over a year, less anything you took back out, even for a car or a roof. Market gains, interest and dividends don’t count toward it: the plan already figures those in, in good years and bad. Neither does anything your employer adds.`,
+    `Choose “All of it” only if all of this $${leftOverFormatted} goes into your savings each year. That’s on top of the $${depositsFormatted} of your pay you already put in, so about $${totalFormatted} in all. Check your account statements, not your budget: did that much go in, and stay in? Leave out market gains and anything your employer adds.`,
   workingLedgerLeftOverCheckNoDeposits: (leftOverFormatted: string): string =>
-    `Choose “All of it” only if all of this $${leftOverFormatted} of your pay goes into your savings or investments each year. Check the $${leftOverFormatted} against your account statements, not your budget. Count what went in over a year, less anything you took back out, even for a car or a roof. Market gains, interest and dividends don’t count toward it: the plan already figures those in, in good years and bad. Neither does anything your employer adds.`,
+    `Choose “All of it” only if all of this $${leftOverFormatted} of your pay goes into your savings each year. Check your account statements, not your budget: did that much go in, and stay in? Leave out market gains and anything your employer adds.`,
   // The cap's reason is the household's own answer (walk 3: "the figure you chose “All of it” at" read as choosing a
   // figure, when the reader chose a reply).
   workingLedgerLeftOverSavedLine: (amountFormatted: string): string =>
@@ -7363,25 +7368,13 @@ export const slots = {
   assumptionWorkingCostStale: (amountFormatted: string): string =>
     `$${amountFormatted} a year — your earlier answer, from before a later change`,
   // --- U9b budget-builder reconciliation slots (all figures pre-formatted by the caller) --------
-  /** The anchor — the figure the current answer reads against. */
-  budgetAnchorLead: (totalFormatted: string): string =>
-    `Your answer uses about $${totalFormatted} a year.`,
-  /** The lines-target NETS the injected OOP medical (build-gate 1): typed lines should sum to
-   *  S − M, because the medical floor is carried automatically on top. Council 2026-07-03:
-   *  purely functional grammar — this is the role=status live readout (re-announces on every
-   *  commit), so it carries no reward copy and no reconcile-to-target audit voice. */
-  budgetLinesTarget: (targetFormatted: string): string =>
-    `About $${targetFormatted} a year goes into your lines.`,
-  /** Gap 4's review: with a line that repeats charged in the first year, the anchor and the lines' share are that year's
-   *  figures, never "a year" (the readout's repeat sentence names the line inside them). */
-  budgetAnchorLeadFirstYear: (totalFormatted: string): string => `Your answer uses about $${totalFormatted} in your first year.`,
-  /** The anchor line of a SAVED budget whose out-of-pocket figure is still owed (`budgetOopOwed`): no answer exists, and
-   *  the total is the lines alone, so it never says "Your answer uses". Names the card by its title. */
-  budgetAnchorLeadMedicalOwed: (totalFormatted: string, firstYear: boolean): string =>
-    `Your lines come to about $${totalFormatted} ${firstYear ? 'in your first year' : 'a year'}. Your answer waits for the medical costs you pay yourself, which the tool adds on top.`,
-  budgetLinesTargetFirstYear: (targetFormatted: string): string => `About $${targetFormatted} of your first year goes into your lines.`,
+  /** The figure the plan holds while the lines on screen would save another (his sit-down's note 22): last in the box, so
+   *  the lines' own total leads. `firstYear`: the saved lines charge a repeat in year 0, so it is that year's (gap 4's
+   *  review). A live readout, re-announced on every commit: plain facts, no praise. */
+  budgetUntilSaved: (totalFormatted: string, firstYear: boolean): string =>
+    `Until you save, B9 uses about $${totalFormatted} ${firstYear ? 'in your first year' : 'a year'}.`,
   budgetMedicalCarried: (medicalFormatted: string): string =>
-    `About $${medicalFormatted} a year of out-of-pocket medical is carried automatically, and it grows each year — it needs no line here.`,
+    `B9 adds your $${medicalFormatted} a year of out-of-pocket medical on top, and grows it faster than prices. It needs no line here.`,
   /** The M>S honesty branch (F10): the OOP-medical figure ALONE exceeds the total the answer
    *  uses, so the lines-target would read "about $0 into the lines below" beside "about $M
    *  carried automatically" — internally contradictory. This line REPLACES the lines-target in
@@ -11733,6 +11726,8 @@ export const slots = {
   bpAfterStop: (years: number): string =>
     years === 0 ? 'The first retirement year' : `${years === 1 ? 'One year' : `${years} years`} after the first retirement year`,
   /** The one who keeps working past the first stop, before the answer gives either year. */
+  /** Under the working years' money picture, and on its card, where one of them works on after the first stop. */
+  moneyPictureEnds: (name: string): string => `This ends when the first of you stops. Cash Flows shows the years only ${name} works.`,
   bpKeepsWorking: (years: number): string => `${years} more ${years === 1 ? 'year' : 'years'} after the first of you stops`,
   bpHidden: (labels: readonly string[]): string => `Hidden: ${labels.join(', ')}. Edit shows them again.`,
   /** The whole plan's share where the charts stop before the plan does: why they stop, then the longer span named, so

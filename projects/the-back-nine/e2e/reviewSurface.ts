@@ -463,8 +463,18 @@ export async function typeLivingStart(dialog: Locator, share: string): Promise<v
   await typed.press('Tab')
 }
 
-/** The drawer saved and its run landed: Save, then the re-figured answer settled. */
+/** The medical question answered with 0 where the plan leaves it blank: a Save beside a spending figure is refused without
+ *  an answer, and 0 runs the same as a blank does on a plan with no budget. */
+export async function answerLivingMedical(dialog: Locator): Promise<void> {
+  const box = dialog.getByRole('textbox', { name: /^Medical, dollars a/ })
+  if ((await box.inputValue()) !== '') return
+  await box.fill('0')
+  await box.press('Tab')
+}
+
+/** The drawer saved and its run landed: the medical question answered, Save, then the re-figured answer settled. */
 export async function saveLivingDrawer(page: Page, dialog: Locator, finalMs: number = FINAL_TIER_MS): Promise<void> {
+  await answerLivingMedical(dialog)
   await dialog.getByRole('button', { name: copy.profileDrawerSave, exact: true }).click()
   await expect(page.getByRole('dialog'), 'the Living drawer refused its Save').toHaveCount(0, { timeout: 10_000 })
   await page.locator('main.result[data-answer-refiguring]').waitFor({ state: 'attached', timeout: 10_000 }).catch(() => {})

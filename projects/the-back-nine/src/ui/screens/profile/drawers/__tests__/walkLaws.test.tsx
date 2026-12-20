@@ -166,49 +166,65 @@ describe('the spending figure', () => {
   })
 })
 
-describe('out-of-pocket medical', () => {
-  const hint = () =>
-    slots.oopHint(formatMoney(OOP_MEDICAL_TYPICAL_HOUSEHOLD.annual), formatMoney(OOP_MEDICAL_TYPICAL_HOUSEHOLD.federalAverageApproxAnnual))
+describe('the medical question inside Living expenses (his sit-down’s note 18)', () => {
+  const hint = slots.oopHint(formatMoney(OOP_MEDICAL_TYPICAL_HOUSEHOLD.annual), formatMoney(OOP_MEDICAL_TYPICAL_HOUSEHOLD.federalAverageApproxAnnual))
+  const box = () => screen.getByLabelText<HTMLInputElement>(/^Medical, dollars a/)
+  const monthly: ScenarioDraft = { ...retired, spendEntryPeriod: 'month', annualSpendingReal: 78_000 }
 
-  it('shows the grounded below-average hint while the field is empty, and hides it once a figure is entered', () => {
-    const d = open({ kind: 'medical' }, retired)
-    expect(screen.getByText(hint())).toBeInTheDocument()
-    type(screen.getByLabelText(copy.oopLabel), '5,000')
-    expect(screen.queryByText(hint())).toBeNull()
+  it('a spending figure with no medical answer is refused at the question; 0 is an answer', () => {
+    const d = open({ kind: 'living' }, monthly)
+    expect(screen.getByText(copy.oopAskInside)).toBeInTheDocument()
     d.save()
-    expect(d.draft().health.oopMedicalAnnual).toBe(5_000)
+    expect(screen.getByRole('alert')).toHaveTextContent(copy.errOopBlank)
+    expect(d.draft().health.oopMedicalAnnual, 'nothing saved').toBeUndefined()
+    type(box(), '0')
+    d.save()
+    expect(d.draft().health.oopMedicalAnnual).toBe(0)
   })
 
-  it('under a budget the empty field says the answer waits for the figure and that 0 is an answer; a typed 0 saves as the answer and nothing is owed', () => {
-    const budgetHint = slots.oopHintBudget(formatMoney(OOP_MEDICAL_TYPICAL_HOUSEHOLD.annual), formatMoney(OOP_MEDICAL_TYPICAL_HOUSEHOLD.federalAverageApproxAnnual))
-    expect(budgetHint).toContain('With a budget, your plan’s answer waits for this figure. Left blank, the tool would add nothing for these costs. If you pay nothing out of pocket, or one of your budget’s lines already holds these costs, enter 0.')
+  it('the typical figure fills the box in the unit on screen: $250 a month is $3,000 a year, and its hint goes', () => {
+    const d = open({ kind: 'living' }, monthly)
+    expect(screen.getByText(hint)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: slots.oopUseTypical('250', true) }))
+    expect(box()).toHaveValue('250')
+    expect(box()).toHaveAccessibleDescription(expect.stringContaining(slots.budgetAmountIsYearly('3,000')))
+    expect(screen.queryByText(hint)).toBeNull()
+    d.save()
+    expect(d.draft().health.oopMedicalAnnual).toBe(3_000)
+    expect(d.draft().annualSpendingReal, 'inside the one figure, which stays').toBe(78_000)
+  })
+
+  it('a switch of the unit keeps both figures’ digits', () => {
+    const d = open({ kind: 'living' }, { ...monthly, health: { ...monthly.health, oopMedicalAnnual: 3_000 } })
+    fireEvent.click(screen.getByRole('radio', { name: copy.periodYear }))
+    expect(box()).toHaveValue('250')
+    d.save()
+    expect([d.draft().annualSpendingReal, d.draft().health.oopMedicalAnnual]).toEqual([6_500, 250])
+  })
+
+  it('under a budget it goes on top of the lines, and a typed 0 answers what the plan was waiting for', () => {
     const blank = writeOopMedical(DEV_SEEDS.budget, undefined)
-    expect(missingRequiredFacts(blank).map((m) => m.labelKey), '[non-vacuity] the blank card is owed').toEqual(['profileMedicalName'])
-    const d = open({ kind: 'medical' }, blank)
-    expect(screen.getByText(budgetHint)).toBeInTheDocument()
-    // The no-budget hint's blank sentence would be false here: a blank is no longer something the run carries.
-    expect(screen.queryByText(hint())).toBeNull()
-    type(screen.getByLabelText(copy.oopLabel), '0')
+    expect(missingRequiredFacts(blank).map((m) => m.labelKey), '[non-vacuity] it is owed').toEqual(['profileMedicalName'])
+    const d = open({ kind: 'living', section: 'medical' }, blank)
+    expect(screen.getByText(copy.oopAskOnTop)).toBeInTheDocument()
+    expect(screen.getByText(copy.oopHelpOnTop)).toBeInTheDocument()
+    type(box(), '0')
     d.save()
     expect(d.draft().health.oopMedicalAnnual).toBe(0)
     expect(missingRequiredFacts(d.draft())).toEqual([])
   })
 
-  it('the budgetless M > S note quotes both yearly figures, clears at M = S, and never blocks Save (the engine clamps)', () => {
-    const d = open({ kind: 'medical' }, { ...retired, annualSpendingReal: 6_000 })
+  it('the M > S note quotes both yearly figures, clears at M = S, and never blocks Save (the engine clamps)', () => {
+    const d = open({ kind: 'living' }, { ...monthly, annualSpendingReal: 6_000 })
     const NOTE = /is more than your whole spending figure/
-    const box = () => screen.getByLabelText(copy.oopLabel)
     expect(screen.queryByText(NOTE)).toBeNull()
-    type(box(), '6,500')
-    expect(screen.getByText(slots.oopExceedsSpend(formatMoney(6_500), formatMoney(6_000)))).toBeInTheDocument()
-    expect(screen.queryByRole('alert'), 'a calm note, never a refusal').toBeNull()
-    type(box(), '6,000')
+    type(box(), '550')
+    expect(screen.getByText(slots.oopExceedsSpend('6,600', '6,000'))).toBeInTheDocument()
+    type(box(), '500')
     expect(screen.queryByText(NOTE)).toBeNull()
-    type(box(), '6,500')
-    expect(screen.getByText(NOTE)).toBeInTheDocument()
+    type(box(), '550')
     d.save()
-    expect(screen.queryByRole('alert')).toBeNull()
-    expect(d.draft().health.oopMedicalAnnual, 'kept as typed').toBe(6_500)
+    expect(d.draft().health.oopMedicalAnnual, 'kept as typed').toBe(6_600)
   })
 })
 
@@ -275,7 +291,7 @@ describe('the budget’s leave-out list: what the tool adds on top never gets a 
   const LEAD = 'Leave these out. B9 adds them itself:'
   const MEDICARE = 'Medicare premiums: Part B, its income surcharge, and any Part D, Medigap or Medicare Advantage premium'
   const PRE_65 = 'Health insurance for anyone under 65, which has its own question'
-  const MEDICAL = 'Medical costs you pay yourself: give them on the “Out-of-pocket medical” card instead'
+  const MEDICAL = copy.spendLeaveOutMedical
   const FEDERAL = 'Federal income tax'
   const PART_A = 'If you pay a premium for Medicare Part A, count it here. Almost nobody does.'
   const COUNT_STATE = 'State income tax isn’t priced yet. If your state taxes retirement income, count that bill here.'
@@ -316,7 +332,7 @@ describe('the budget’s leave-out list: what the tool adds on top never gets a 
 
   // The order setup asks in: the lines come before the Out-of-pocket medical card, so the readout's "carried
   // automatically" line is not there yet. The list still sends those costs to the card.
-  it('with no out-of-pocket figure entered yet, the list still sends medical costs to their own card', () => {
+  it('with no out-of-pocket figure entered yet, the list still sends medical costs to their own question', () => {
     const { oopMedicalAnnual: _none, ...health } = budget.health
     const { dialog } = open({ kind: 'living' }, { ...budget, health })
     expect(dialog.querySelector('[data-budget-readout]')?.textContent, 'no carried line yet').not.toMatch(/out-of-pocket medical on top/)
@@ -333,27 +349,6 @@ describe('the budget’s leave-out list: what the tool adds on top never gets a 
     const help = dialog.querySelector('[data-spend-leave-out="one"]')!.parentElement!
     const box = within(dialog).getByLabelText(copy.spendLabel)
     expect(box.getAttribute('aria-describedby')?.split(' ')).toContain(help.id)
-  })
-
-  // The other half of the same fact: under a budget the out-of-pocket figure goes ON TOP of the lines, so its own help
-  // must never say those costs "should already be inside your spending figure" (a medical line would count twice).
-  it('the Out-of-pocket medical card says where the figure goes: on top of a budget’s lines, inside a single figure', () => {
-    const ON_BUDGET = 'top of your budget’s lines, so give these costs no line there.'
-    const INSIDE = /out-of-pocket costs should already be inside your spending figure/i
-    const helpOf = (start: ScenarioDraft) => {
-      const { dialog } = open({ kind: 'medical' }, start)
-      const text = dialog.textContent ?? ''
-      cleanup()
-      return text
-    }
-    expect(helpOf(budget)).toContain(`Premiums are added on top by the tool, and so is this figure. It goes on ${ON_BUDGET}`)
-    expect(helpOf(budget)).not.toMatch(INSIDE)
-    expect(helpOf(split)).toContain(`which has its own question. The tool adds this figure on ${ON_BUDGET}`)
-    expect(helpOf(split)).not.toMatch(INSIDE)
-    expect(helpOf(retired)).toMatch(INSIDE)
-    expect(helpOf(retired)).not.toContain(ON_BUDGET)
-    expect(helpOf(working)).toMatch(INSIDE)
-    expect(helpOf(working)).not.toContain(ON_BUDGET)
   })
 })
 

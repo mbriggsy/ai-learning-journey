@@ -274,8 +274,8 @@ describe('the shell’s history', () => {
     // A Profile page: every fact on its card, and a drawer that opens with no control that writes (plan 4.0).
     goToFacts()
     expect(screen.getByRole('heading', { name: copy.shellPageExpenses })).toBeInTheDocument()
-    fireEvent.click(card('medical'))
-    const drawer = await screen.findByRole('dialog', { name: copy.profileKindMedical })
+    fireEvent.click(card('living'))
+    const drawer = await screen.findByRole('dialog', { name: copy.profileKindLiving })
     expect(within(drawer).queryByRole('button', { name: copy.profileDrawerSave })).toBeNull()
     fireEvent.click(within(drawer).getByRole('button', { name: copy.profileDrawerCancel }))
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
@@ -306,12 +306,12 @@ describe('the shell’s history', () => {
 })
 
 describe('a Profile drawer through the real phase machine (RC13b, in place of the facts page’s sheets, U8)', () => {
-  /** Open Expenses' Out-of-pocket medical drawer and type a yearly figure (blurred unless `keepFocus`). */
+  /** Open Expenses' Living expenses drawer and type a medical figure by the month (blurred unless `keepFocus`). */
   async function typeMedical(text: string, keepFocus = false) {
     goToFacts()
-    fireEvent.click(card('medical'))
-    const drawer = await screen.findByRole('dialog', { name: copy.profileKindMedical })
-    const field = within(drawer).getByLabelText(copy.oopLabel)
+    fireEvent.click(card('living'))
+    const drawer = await screen.findByRole('dialog', { name: copy.profileKindLiving })
+    const field = within(drawer).getByLabelText(/^Medical, dollars a/)
     act(() => field.focus())
     fireEvent.change(field, { target: { value: text } })
     if (!keepFocus) act(() => field.blur())
@@ -321,7 +321,7 @@ describe('a Profile drawer through the real phase machine (RC13b, in place of th
   it('a Save marks the saved plan unsaved, and the lock menu offers its save', async () => {
     await landHydrated()
     expect(saveState()).toBe('clean')
-    const drawer = await typeMedical('4,500')
+    const drawer = await typeMedical('375')
     fireEvent.click(within(drawer).getByRole('button', { name: copy.profileDrawerSave }))
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     expect(saveState()).toBe('dirty')
@@ -333,19 +333,19 @@ describe('a Profile drawer through the real phase machine (RC13b, in place of th
   it('a real Back press over a drawer holding a change asks inside it, in its own words; Stay keeps it; Go back leaves and drops the change', async () => {
     await landHydrated()
     const before = appModel.getSnapshot().draft.health.oopMedicalAnnual
-    await typeMedical('4,500')
+    await typeMedical('375')
     await pressBack()
     expect(screenShown()).toBe('profile-expenses')
     expect(window.history.state).toEqual({ b9: 'workspace', n: 2 })
-    const drawer = screen.getByRole('dialog', { name: copy.profileKindMedical })
+    const drawer = screen.getByRole('dialog', { name: copy.profileKindLiving })
     expect(within(drawer).getByText(copy.profileLeaveAskUnsaved)).toBeInTheDocument()
     expect(screen.queryByText(copy.workbenchLeaveAsk), 'never asked on the page beneath the drawer').toBeNull()
     fireEvent.click(within(drawer).getByRole('button', { name: copy.workbenchLeaveStay }))
     expect(within(drawer).queryByText(copy.profileLeaveAskUnsaved)).toBeNull()
-    expect(screen.getByRole('dialog', { name: copy.profileKindMedical })).toBeInTheDocument()
+    expect(screen.getByRole('dialog', { name: copy.profileKindLiving })).toBeInTheDocument()
 
     await pressBack()
-    const again = screen.getByRole('dialog', { name: copy.profileKindMedical })
+    const again = screen.getByRole('dialog', { name: copy.profileKindLiving })
     await backAndSettle(() => fireEvent.click(within(again).getByRole('button', { name: copy.workbenchLeaveGo })))
     expect(screenShown()).toBe('snapshot')
     expect(appModel.getSnapshot().draft.health.oopMedicalAnnual, 'the change was in the drawer, never in the plan').toBe(before)
@@ -355,17 +355,17 @@ describe('a Profile drawer through the real phase machine (RC13b, in place of th
 
   it('a figure typed and never blurred is unsaved work too: a Back asks first, never dropping it silently', async () => {
     await landHydrated()
-    await typeMedical('4,500', true)
+    await typeMedical('375', true)
     await pressBack()
     expect(screenShown()).toBe('profile-expenses')
-    expect(within(screen.getByRole('dialog', { name: copy.profileKindMedical })).getByText(copy.profileLeaveAskUnsaved)).toBeInTheDocument()
+    expect(within(screen.getByRole('dialog', { name: copy.profileKindLiving })).getByText(copy.profileLeaveAskUnsaved)).toBeInTheDocument()
   })
 
   it('a plain Back with a drawer open and nothing changed moves the page and closes it; Forward lands focus on the page’s heading', async () => {
     await landHydrated()
     goToFacts()
-    fireEvent.click(card('medical'))
-    await screen.findByRole('dialog', { name: copy.profileKindMedical })
+    fireEvent.click(card('living'))
+    await screen.findByRole('dialog', { name: copy.profileKindLiving })
     await pressBack()
     expect(screen.queryByText(copy.profileLeaveAskUnsaved), 'nothing changed: no ask').toBeNull()
     expect(screenShown()).toBe('snapshot')

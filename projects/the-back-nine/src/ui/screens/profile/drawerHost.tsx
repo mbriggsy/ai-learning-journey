@@ -19,7 +19,7 @@ import type { MemoryModel } from '@store/memoryModel'
 import type { BalancesYear } from '../../resultSave'
 import { cardIdOf, type DrawerTarget } from './profileView'
 import { AccountDrawer } from './drawers/AccountDrawer'
-import { LivingDrawer, MedicalDrawer } from './drawers/ExpensesDrawers'
+import { LivingDrawer } from './drawers/ExpensesDrawers'
 import { PersonDrawer, StateDrawer } from './drawers/FamilyDrawers'
 import { HealthDrawer, MedicareDrawer } from './drawers/GoalsDrawers'
 import { SalaryDrawer, SocialSecurityDrawer, WorkInvestDrawer } from './drawers/IncomeDrawers'
@@ -110,9 +110,7 @@ export function DrawerFor({ target: asked, ...props }: DrawerBodyProps & { reado
         />
       )
     case 'living':
-      return <LivingDrawer {...props} />
-    case 'medical':
-      return <MedicalDrawer {...props} />
+      return <LivingDrawer {...(target.section !== undefined ? { section: target.section } : {})} {...props} />
     case 'working-cost':
       return <WorkingCostDrawer costOnly={target.costOnly === true} pictureOnly={target.pictureOnly === true} {...props} />
     case 'health':

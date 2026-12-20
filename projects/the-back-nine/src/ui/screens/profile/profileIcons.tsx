@@ -22,7 +22,6 @@ import {
   Scale,
   ShieldCheck,
   ShoppingBasket,
-  Stethoscope,
   Sunrise,
   UserRound,
   WalletCards,
@@ -60,8 +59,6 @@ export function ProfileIcon({ icon }: { readonly icon: CardIcon | 'investment' }
       return <CircleDollarSign {...props} />
     case 'living':
       return <ShoppingBasket {...props} />
-    case 'medical':
-      return <Stethoscope {...props} />
     case 'working-cost':
       return <BriefcaseBusiness {...props} />
     case 'retirement':

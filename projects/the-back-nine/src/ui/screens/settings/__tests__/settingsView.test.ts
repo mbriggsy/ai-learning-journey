@@ -660,7 +660,7 @@ describe('the spending style’s methodology seat (gap 9’s U9, part B, R24)', 
     // U10's small read, L-H1: the seed's medical card is blank, so the survivor years step the whole figure, any medical
     // folded into it included (`budgetlessSurvivorSpending` with no card figure); with a figure on the card it is kept whole.
     expect(one).toContain(
-      'Guardrails never asks you to spend less than the amount you said has to hold. Once one of you is on your own, that amount steps down the way the rest of your spending does: to 75% of it. Your out-of-pocket medical card is blank, so any medical inside your spending figure steps down too; give that cost on the card as well and the tool keeps it whole. A future can still run out of money.',
+      'Guardrails never asks you to spend less than the amount you said has to hold. Once one of you is on your own, that amount steps down the way the rest of your spending does: to 75% of it. You haven’t said how much of your spending is medical, so that part steps down too. Living expenses asks it, and then B9 keeps it whole. A future can still run out of money.',
     )
     expect(text({ ...WORKING_G, health: { ...WORKING_G.health, oopMedicalAnnual: 4_000 } } as ScenarioDraft)).toContain(
       'Guardrails never asks you to spend less than the amount you said has to hold. Once one of you is on your own, that amount steps down the way the rest of your spending does: to 75% of it, with any out-of-pocket medical you entered kept whole. A future can still run out of money.',
@@ -703,7 +703,7 @@ describe('the spending style’s methodology seat (gap 9’s U9, part B, R24)', 
       'Floor and Ceiling will never ask you to spend less than the amount you say has to hold. That isn’t answered yet, so the rule isn’t worked out; Living expenses asks it. A future can still run out of money.',
     )
     const ratio = { ...FC_SEED, survivorSpendingRatio: 0.8 } as ScenarioDraft
-    expect(text(ratio)).toContain('to 80% of it. Your out-of-pocket medical card is blank, so any medical inside your spending figure steps down too;')
+    expect(text(ratio)).toContain('to 80% of it. You haven’t said how much of your spending is medical, so that part steps down too.')
     expect(text({ ...ratio, health: { ...ratio.health, oopMedicalAnnual: 0 } } as ScenarioDraft), 'a card at $0 is not blank').toContain('to 80% of it, with any out-of-pocket medical you entered kept whole.')
     expect(text(ratio)).toContain('At 80%, your plan’s figure for what one of you spends on the costs that step down (you can change it in Living expenses), that is about 68% of your living spending together')
   })

@@ -25,7 +25,7 @@ afterEach(cleanup)
 
 const ALL_DRAWERS: readonly FactDrawerId[] = [
   'person', 'state', 'salary', 'social-security', 'work-invest', 'income', 'new-income', 'account', 'new-account',
-  'living', 'medical', 'working-cost', 'health', 'medicare', 'one-time', 'new-one-time', 'home-sale', 'new-home-sale',
+  'living', 'working-cost', 'health', 'medicare', 'one-time', 'new-one-time', 'home-sale', 'new-home-sale',
   'loan', 'new-loan',
   'later-stop', 'retirement-hold',
 ]

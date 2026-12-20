@@ -24,7 +24,11 @@ import { buildLiving, livingFormFrom, livingSpendingStaged, ownLivingField } fro
 afterEach(cleanup)
 
 const BUDGET = DEV_SEEDS.budget // retired, a governing budget, $6,000 of out-of-pocket medical, no style
-const RETIRED = DEV_SEEDS.retired // retired, one figure typed by the month ($6,500), no budget, no style
+/** The plan with the medical question answered at $0: a Save beside a spending figure is refused without an answer, and an arm
+ *  that expects "nothing changed" must not pass on that refusal. */
+const answered = (d: ScenarioDraft): ScenarioDraft => ({ ...d, health: { ...d.health, oopMedicalAnnual: 0 } })
+const RETIRED = answered(DEV_SEEDS.retired) // retired, one figure typed by the month ($6,500), no budget, no style
+const FLOOR = answered(DEV_SEEDS.floorceiling)
 
 function openLiving(model: MemoryModel, extra: { readonly startRateNow?: number } = {}) {
   render(<DrawerFor target={{ kind: 'living' }} model={model} open readOnly={false} onClose={() => {}} onClosed={() => {}} finalFocus={() => null} {...extra} />)
@@ -314,7 +318,7 @@ describe('the hold question (R8, KTD13, KTD14)', () => {
   })
 
   it('an edit staged on the style not chosen writes nothing', () => {
-    const { model, recompute } = profileStore(DEV_SEEDS.floorceiling)
+    const { model, recompute } = profileStore(FLOOR)
     const before = model.getSnapshot().draft
     const dialog = openLiving(model)
     pick(dialog, copy.spendStyleGuardrails)
@@ -348,7 +352,7 @@ describe('the hold question (R8, KTD13, KTD14)', () => {
 
 describe('keeps pace with inflation, and a budget taken in the drawer (KTD11)', () => {
   it('choosing keeps pace with inflation removes the style and keeps the hold figure', () => {
-    const seed = DEV_SEEDS.floorceiling
+    const seed = FLOOR
     expect(seed.spendingStyle?.style, '[test setup] Floor and Ceiling with a hold figure').toBe('floor-and-ceiling')
     const { model } = profileStore(seed)
     const dialog = openLiving(model)
@@ -361,7 +365,7 @@ describe('keeps pace with inflation, and a budget taken in the drawer (KTD11)', 
   })
 
   it('a plan that takes a budget here keeps its style and loses its hold figure', () => {
-    const seed = DEV_SEEDS.floorceiling
+    const seed = FLOOR
     const { model } = profileStore(seed)
     const form = livingFormFrom(seed)
     const line: BudgetLineItem = { id: 'line-new', category: 'food', label: 'Groceries', annualAmountReal: 40_000, tier: 'essentials', startYear: 0 }
@@ -373,7 +377,7 @@ describe('keeps pace with inflation, and a budget taken in the drawer (KTD11)', 
   })
 
   it('a Save with nothing changed writes nothing over a plan that holds a style', () => {
-    const { model, recompute } = profileStore(DEV_SEEDS.floorceiling)
+    const { model, recompute } = profileStore(FLOOR)
     const before = model.getSnapshot().draft
     const dialog = openLiving(model)
     save(dialog)
@@ -386,7 +390,7 @@ describe('the Living card names the style (R17)', () => {
   it('keeps pace with inflation where the plan holds none, and each rule by name', () => {
     const value = (d: ScenarioDraft) => expensesView(d).cards.find((c) => c.id === 'living')!.rows.find((r) => r.label === copy.profileRowSpendStyle)?.value
     expect(value(RETIRED)).toBe(copy.spendStyleNone)
-    expect(value(DEV_SEEDS.floorceiling)).toBe(copy.spendStyleFloorCeiling)
+    expect(value(FLOOR)).toBe(copy.spendStyleFloorCeiling)
     expect(value(DEV_SEEDS.budgetguardrails)).toBe(copy.spendStyleGuardrails)
   })
 })
@@ -493,7 +497,7 @@ describe('U10’s walk: what the drawer says beside each rule', () => {
     expect(help).toContain(`${copy.spendStyleFloorCeilingHelp} ${copy.spendStyleSteady}`)
     // The seed's medical card is blank (U10's small read, L-H1): any medical inside the figure steps down too.
     expect(help).toContain(
-      'Once one of you is on your own, that amount steps down as the rest of your spending does. Your out-of-pocket medical card is blank, so any medical inside your spending figure steps down too; give that cost on the card as well and the tool keeps it whole. A future can still run out of money.',
+      'Once one of you is on your own, that amount steps down as the rest of your spending does. You haven’t said how much of your spending is medical, so that part steps down too. Living expenses asks it, and then B9 keeps it whole. A future can still run out of money.',
     )
     expect(help).not.toContain('The rule cuts and raises your living spending only.')
     const hold = box(dialog, slots.spendStyleHoldLabel('month'))
@@ -556,7 +560,7 @@ describe('U11’s part A in the drawer', () => {
   // medical held whole leaves $72,000 of living spending; 85% of it plus $6,000 is $67,200, $5,600 a month, above the
   // $3,900 hold; 120% of it plus $6,000 is $92,400, $7,700 a month (hand arithmetic).
   it('A9: Floor and Ceiling’s limit dollars with a medical card hold the medical whole', () => {
-    const { model } = profileStore(withMedical(DEV_SEEDS.floorceiling, 6_000))
+    const { model } = profileStore(withMedical(FLOOR, 6_000))
     const dialog = openLiving(model)
     expect(describedBy(box(dialog, copy.spendStyleLowerLabel))).toBe('That’s $5,600 a month while you are both living, above the $3,900 that has to hold, so this limit is what stops a cut.')
     expect(describedBy(box(dialog, copy.spendStyleUpperLabel))).toBe('That’s $7,700 a month while you are both living.')

@@ -36,7 +36,7 @@ const view: HealthChartsView = {
 const tray = (readOnly: boolean): HealthTrayView => ({
   aca: { label: copy.workbenchRailAcaTitle, value: copy.leverHealthRegimeReverted, help: copy.leverHealthRegimeRevertedHelp, lever: 'aca-subsidy' },
   facts: [
-    { id: 'medical', title: 'Out-of-pocket medical', rows: [{ label: copy.oopLabel, value: '$4,000 a year' }], door: readOnly ? null : { kind: 'medical' } },
+    { id: 'medical', title: copy.profileMedicalName, rows: [{ label: copy.profileRowMedicalInside, value: '$4,000 a year' }], door: readOnly ? null : { kind: 'living', section: 'medical' } },
     { id: 'medicare', title: 'Medicare extras', rows: [{ heading: 'Alex', label: 'Extras', value: '$240 a month' }], door: readOnly ? null : { kind: 'medicare' } },
   ],
   factsNote: readOnly ? copy.healthTrayReadOnly : copy.healthTrayFactsNote,
@@ -63,8 +63,8 @@ describe('HealthCare — the Action Items tray', () => {
   it('each fact row opens its own drawer, and says a change there changes the plan', () => {
     const { onOpenFact } = renderPage(tray(false))
     expect(screen.getByText(copy.healthTrayFactsNote)).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: slots.workbenchFactsEditName('Out-of-pocket medical') }))
-    expect(onOpenFact).toHaveBeenLastCalledWith({ kind: 'medical' })
+    fireEvent.click(screen.getByRole('button', { name: slots.workbenchFactsEditName(copy.profileMedicalName) }))
+    expect(onOpenFact).toHaveBeenLastCalledWith({ kind: 'living', section: 'medical' })
     fireEvent.click(screen.getByRole('button', { name: slots.workbenchFactsEditName('Medicare extras') }))
     expect(onOpenFact).toHaveBeenLastCalledWith({ kind: 'medicare' })
   })

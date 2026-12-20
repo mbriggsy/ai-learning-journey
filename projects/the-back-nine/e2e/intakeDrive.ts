@@ -96,6 +96,7 @@ export async function driveIntakeToResult(page: Page): Promise<void> {
   await card(page, 'living')
   await typeIn(page, copy.spendLabel, '7000')
   await drawer(page).locator('[data-choice-group="living-period"] label[data-choice="month"]').click()
+  await typeIn(page, copy.oopLabelMonth, '0')
   await save(page)
   await next(page)
 

@@ -65,7 +65,6 @@ import { acaRegimeReachable } from '@engine/acaRegime'
 import { isPricedState, type PricedState } from '@engine/constants/stateTax'
 import type { ScenarioDraft } from '@store/memoryModel'
 import type { ExposureRead } from '@store/staleness'
-import { budgetGoverns } from '@budget/budgetModel'
 import { budgetOopOwed, compileBudget } from '@budget/budgetToSpending'
 import { laterStopFor } from './laterStop'
 import { nominalDeflator, ratedLineFactors } from './priceFrame'
@@ -1463,18 +1462,6 @@ export function acaPricedForRun(d: ScenarioDraft, crownedOffsetYears: number | u
  *  surfaces (the verdict/lever/sheet disclosures) stay producer-keyed via {@link pricedStateForRun} (insight 081). */
 export function spendStatePriced(d: ScenarioDraft): boolean {
   return d.retirementState !== undefined && isPricedState(d.retirementState)
-}
-
-/** The out-of-pocket question's help variant — the same two input surfaces and the same draft-keyed
- *  doctrine as {@link spendStatePriced}. Anyone still working (the date route) gets the twin that says
- *  premiums paid today belong in W: the run adds none of the entered premium until cover from
- *  work ends (`healthcareStreams.ts` `windowGate`), so the all-retired line's "Premiums are
- *  added on top by the tool" would be false in every one of those years. */
-export function oopHelpKeyFor(d: ScenarioDraft): 'oopHelp' | 'oopHelpWorking' | 'oopHelpBudget' | 'oopHelpWorkingBudget' {
-  // A governing budget carries the figure ON TOP of its lines (`compileBudget`'s medical injection), so "should already
-  // be inside your spending figure" would send that household to type a medical line that then counts twice.
-  if (budgetGoverns(d.budget)) return isDateRoute(d) ? 'oopHelpWorkingBudget' : 'oopHelpBudget'
-  return isDateRoute(d) ? 'oopHelpWorking' : 'oopHelp'
 }
 
 /** The typical monthly extras in the dollars of the plan's own build year. The sourced figure is a 2026 price, so a plan built

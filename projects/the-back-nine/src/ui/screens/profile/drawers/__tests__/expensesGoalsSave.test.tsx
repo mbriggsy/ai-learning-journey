@@ -125,7 +125,9 @@ describe('the budget worksheet', () => {
 // budget governs, whose draft trips the period gate: `periodGateTrips`), never setup's Complete, which passes with no
 // figure under a governing budget.
 describe('the Living drawer’s 12× check after setup keys on the plan at open', () => {
-  function openLiving(start: ScenarioDraft) {
+  function openLiving(plan: ScenarioDraft) {
+    // The medical question answered where the seed leaves it blank: these arms are about the spending figure's unit alone.
+    const start = plan.health.oopMedicalAnnual === undefined ? { ...plan, health: { ...plan.health, oopMedicalAnnual: 0 } } : plan
     const store = profileStore(start)
     render(<DrawerFor target={{ kind: 'living' }} model={store.model} open readOnly={false} onClose={() => {}} onClosed={() => {}} finalFocus={() => null} />)
     return { ...store, dialog: screen.getByRole('dialog', { name: copy.profileKindLiving }) }
@@ -198,7 +200,7 @@ describe('the Living drawer’s 12× check after setup keys on the plan at open'
     typeAmount(dialog, '96,000')
     save(dialog)
     expect(within(dialog).getByText(copy.periodConfirmPrompt)).toBeInTheDocument()
-    expect(model.getSnapshot().draft).toBe(start)
+    expect(model.getSnapshot().draft.annualSpendingReal, 'nothing refused reached the plan').toBe(start.annualSpendingReal)
     expect(recompute).not.toHaveBeenCalled()
     act(() => fireEvent.click(within(dialog).getByRole('radio', { name: copy.periodYear })))
     save(dialog)

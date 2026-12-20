@@ -193,9 +193,7 @@ describe('a fresh plan walks the six steps to Complete with the draft the walk p
     await open('living')
     type(copy.spendLabel, '7,500')
     radio(copy.periodMonth) // the explicit answer on the already-checked month (the walk's tap)
-    await save()
-    await open('medical')
-    type(copy.oopLabel, '4,000')
+    type(copy.oopLabelMonth, '300') // asked in the spending's unit: $3,600 a year
     await save()
     next()
     expect(title()).toBe(setupTitle('goals'))
@@ -212,7 +210,7 @@ describe('a fresh plan walks the six steps to Complete with the draft the walk p
     await save()
     act(() => fireEvent.click(screen.getByRole('button', { name: copy.setupComplete })))
     expect(onComplete).toHaveBeenCalledTimes(1)
-    expect(noIds(model.getSnapshot().draft)).toEqual(noIds(WALK_HOUSEHOLDS.retired))
+    expect(noIds(model.getSnapshot().draft)).toEqual(noIds({ ...WALK_HOUSEHOLDS.retired, health: { ...WALK_HOUSEHOLDS.retired.health, oopMedicalAnnual: 3_600 } }))
   }, 60_000)
 
   it('the working household (Alex working, Sam retired, North Carolina): W on Expenses, the money picture on Goals, Complete, field by field', async () => {
@@ -254,9 +252,7 @@ describe('a fresh plan walks the six steps to Complete with the draft the walk p
     await open('living')
     type(copy.spendLabel, '96,000')
     radio(copy.periodYear)
-    await save()
-    await open('medical')
-    type(copy.oopLabel, '3,000')
+    type(copy.oopLabelYear, '3,000')
     await save()
     await open('working-cost')
     expect(within(dialog()).queryByRole('radio', { name: copy.workingLedgerLeftOverSaved }), 'the W question alone on Expenses').toBeNull()
@@ -379,8 +375,10 @@ describe('Next always moves; Complete checks for wrong figures', () => {
 })
 
 describe('the spending period in setup (the walk’s force-confirm, kept)', () => {
+  // The medical question answered: these arms are about the spending figure's unit alone.
+  const RETIRED: ScenarioDraft = { ...DEV_SEEDS.retired, health: { ...DEV_SEEDS.retired.health, oopMedicalAnnual: 0 } }
   it('a fresh plan: a figure in the ambiguous band under the untapped month is asked its unit; the tap answers it', async () => {
-    const model = freshModel(DEV_SEEDS.retired)
+    const model = freshModel(RETIRED)
     model.update((d) => ({ ...d, annualSpendingReal: undefined, spendEntryPeriod: 'month', budget: undefined }))
     mount(model)
     for (let i = 0; i < 4; i += 1) next()
@@ -402,7 +400,7 @@ describe('the spending period in setup (the walk’s force-confirm, kept)', () =
   })
 
   it('an unambiguous figure saves on the untapped month unasked (the walk’s floor)', async () => {
-    const model = freshModel(DEV_SEEDS.retired)
+    const model = freshModel(RETIRED)
     model.update((d) => ({ ...d, annualSpendingReal: undefined, spendEntryPeriod: 'month', budget: undefined }))
     mount(model)
     for (let i = 0; i < 4; i += 1) next()
@@ -414,7 +412,7 @@ describe('the spending period in setup (the walk’s force-confirm, kept)', () =
 
   it('the stepper’s provenance (a vault or a dev seed answered it before) asks nothing over a figure the gate would have asked', async () => {
     // $78,000 shown as a year's figure: past the floor in its unit, so the road that saved it asked its unit.
-    const model = freshModel({ ...DEV_SEEDS.retired, spendEntryPeriod: 'year' })
+    const model = freshModel({ ...RETIRED, spendEntryPeriod: 'year' })
     mount(model, { periodConfirmed: true })
     for (let i = 0; i < 4; i += 1) next()
     await open('living')
@@ -426,7 +424,7 @@ describe('the spending period in setup (the walk’s force-confirm, kept)', () =
   // Milestone 3's review, round 2: a figure under the floor in its shown unit was never asked, so provenance over it
   // vouches for no unit (`periodGateTrips`).
   it('provenance over a figure never asked (6,500 under the month): a figure past the floor is asked its unit', async () => {
-    const model = freshModel(DEV_SEEDS.retired)
+    const model = freshModel(RETIRED)
     mount(model, { periodConfirmed: true })
     for (let i = 0; i < 4; i += 1) next()
     await open('living')
@@ -553,6 +551,7 @@ describe('the Expenses step opens the same Living drawer, its spending style sec
     expect(within(style).getByRole('radio', { name: copy.spendStyleFloorCeiling })).not.toBeChecked()
     type(copy.spendLabel, '80,000')
     radio(copy.periodYear)
+    type(copy.oopLabelYear, '0')
     await save()
     expect('spendingStyle' in model.getSnapshot().draft).toBe(false)
     expect('holdFigureReal' in model.getSnapshot().draft).toBe(false)

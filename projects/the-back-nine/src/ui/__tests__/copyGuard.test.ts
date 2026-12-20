@@ -206,7 +206,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     // "Under 65" is the run's own gate; a worker past 65 is asked no premium.
     expect(copy.spendLeaveOutPre65).toContain('anyone under 65')
     // Out-of-pocket medical is SENT to its card, never just left out: with the card unanswered the run adds nothing.
-    expect(copy.spendLeaveOutMedical).toContain(`give them on the “${copy.profileKindMedical}” card instead`)
+    expect(copy.spendLeaveOutMedical, 'sent to its own question, never just left out').toContain('which have their own question under the lines')
     // The two costs the run never adds. It prices NO Part A premium for anyone (healthOverlay's medicareAnnualCost scope
     // note), so a household that left one out would drop $311 to $565 a month out of both the figure and the run.
     expect(copy.spendCountPartA).toBe('If you pay a premium for Medicare Part A, count it here. Almost nobody does.')
@@ -323,12 +323,13 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
   //     help line's old "only sizes your HSA" became false the day the figure took a second job. ---
   it('the survivor-medical strings disclose the lean and never sell it (the 2026-10-08 council’s honesty condition, drift-pin)', () => {
     const LEAN_STRINGS = [
-      copy.oopHelp,
-      copy.oopHelpWorking,
-      copy.oopHelpBudget,
-      copy.oopHelpWorkingBudget,
+      copy.oopAskInside,
+      copy.oopAskOnTop,
+      copy.oopHelpOnTop,
+      copy.oopHelpGrowth,
+      copy.oopHelpHsa,
+      copy.oopHelpSurvivor,
       slots.oopHint('3,000', '3,400'),
-      slots.oopHintBudget('3,000', '3,400'),
       copy.assumptionSurvivorRatioHelp,
       slots.oopExceedsSpend('6,500', '5,000'),
       copy.stalenessPricingSpending,
@@ -342,54 +343,15 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
       'Out-of-pocket costs don’t go down when one of you is on your own.', 'Your medical spending will not fall.',
       'Out-of-pocket health costs won’t drop.', 'Healthcare costs do not decrease.',
     ]) expect(bad, `"${bad}" must trip the net`).toMatch(OVERSELL)
-    // B3 — the hint says what a blank DOES (both of the figure's jobs), and the killed line stays dead.
-    const hint = slots.oopHint('3,000', '3,400')
-    expect(hint, 'the Hawk’s narrowed veto: no "blank is fine"').not.toMatch(/blank is fine|fine to leave|leaving it blank/i)
-    // The budget twin: a blank is never fine there either, and it says the answer waits and that 0 is an answer.
-    const budgetHint = slots.oopHintBudget('3,000', '3,400')
-    expect(budgetHint).not.toMatch(/blank is fine|fine to leave|leaving it blank/i)
-    expect(budgetHint).toMatch(/your plan’s answer waits for this figure/)
-    expect(budgetHint).toMatch(/enter 0\.$/)
-    expect(hint).toMatch(/If you leave it blank/)
-    expect(hint, 'job 1: the HSA draw').toMatch(/HSA tax-free draw/)
-    expect(hint, 'job 2: the survivor years').toMatch(/whole if one of you is on your own/)
-    // …and it names NO direction (for an HSA household a blank is the most pessimistic reading; for a
-    // budgetless couple without one, the less cautious — measured, ship gate 1).
-    expect(hint, 'a blank is not one-directional').not.toMatch(/safer|more cautious|less cautious|pessimis|optimis|rosier|conservative|lower|higher/i)
-    // oopHelp: the containment contrast survives VERBATIM; "only sizes" is gone; the second job is named.
-    expect(copy.oopHelp).toContain('out-of-pocket costs should already be inside your spending figure')
-    expect(copy.oopHelp, 'the figure no longer has one job').not.toMatch(/\bonly\b/i)
-    expect(copy.oopHelp).toMatch(/keeps this amount whole/)
-    // The 2026-10-09 Caddie read: a household with no HSA must not be handed a phantom account, and
-    // the hold is the TOOL's choice, never a research finding (the council's honesty condition — the
-    // first draft's passive "are held whole", right after "Research on surviving spouses…", read as one).
-    expect(copy.oopHelp, 'the HSA job is conditional').toMatch(/If you have an HSA/)
-    expect(copy.oopHelp, 'the hold is named as the tool’s choice').toMatch(/the tool keeps this amount whole[^.]*deliberately cautious/)
-    // The date route's twin (b9-7): every pin above holds for it too, and it never says the tool adds
-    // premiums in a working year — the run adds none until the last worker stops (`windowGate`).
-    const working = copy.oopHelpWorking
-    expect(working).toMatch(/out-of-pocket costs should already be inside your spending figure/i)
-    expect(working, 'the figure no longer has one job').not.toMatch(/\bonly\b/i)
-    expect(working, 'the HSA job is conditional').toMatch(/If you have an HSA/)
-    expect(working, 'the hold is named as the tool’s choice').toMatch(/the tool keeps this amount whole[^.]*deliberately cautious/)
-    expect(working, 'no unconditional "added on top"').not.toMatch(/Premiums are added on top by the tool/)
-    // The budget twins (2026-12-10): a governing budget carries the figure on top of its lines (`compileBudget`), so
-    // they never say "inside your spending figure" (that sent a budget household to type a medical line, counted
-    // twice). Everything else is the route twin's, word for word, and the pins above hold for them too.
-    const ON_BUDGET = 'top of your budget’s lines, so give these costs no line there.'
-    for (const [name, twin, base] of [['oopHelpBudget', copy.oopHelpBudget, copy.oopHelp], ['oopHelpWorkingBudget', copy.oopHelpWorkingBudget, working]] as const) {
-      expect(twin, `${name}: the figure goes on top of the lines`).toContain(ON_BUDGET)
-      expect(twin, `${name}: never "inside your spending figure"`).not.toMatch(/inside your spending figure/i)
-      expect(twin, `${name}: the figure no longer has one job`).not.toMatch(/\bonly\b/i)
-      expect(twin, `${name}: the HSA job is conditional`).toMatch(/If you have an HSA/)
-      expect(twin, `${name}: the hold is named as the tool’s choice`).toMatch(/the tool keeps this amount whole[^.]*deliberately cautious/)
-      const tail = 'If you have an HSA, the tool uses this to size its tax-free draw.'
-      expect(twin.slice(twin.indexOf(tail)), `${name}: the two jobs, word for word`).toBe(base.slice(base.indexOf(tail)))
-    }
-    expect(copy.oopHelpWorkingBudget, 'no unconditional "added on top" on the date route').not.toMatch(/Premiums are added on top by the tool/)
-    expect(copy.oopHelpWorkingBudget.startsWith(working.slice(0, working.indexOf('Out-of-pocket costs should'))), 'the working premiums sentence is shared').toBe(true)
-    expect(working, 'working-year premiums have a home').toMatch(/The premiums you pay today belong in what a working year costs/)
-    expect(working, 'the stopped member’s Medicare is the tool’s').toMatch(/If one of you has already stopped and is on Medicare, the tool adds that person’s Medicare premiums too/)
+    // The question says where the cost sits: a part of the one figure, on top of a budget's lines (his sit-down's note 18). A
+    // blank is refused at Save, so nothing here says what one does, and nothing calls one fine.
+    expect(copy.oopAskInside).toMatch(/of that is medical/)
+    expect(copy.oopHelpOnTop).toMatch(/on top of your lines\. If a line already holds it, enter 0/)
+    expect(copy.oopHelpOnTop, 'never "inside": a medical line would count twice').not.toMatch(/inside/i)
+    for (const s of [slots.oopHint('3,000', '3,400'), copy.oopBlankHelp, copy.errOopBlank]) expect(s).not.toMatch(/blank is fine|fine to leave|leaving it blank/i)
+    expect(copy.oopHelpLead).toMatch(/never premiums/)
+    // The 2026-10-09 Caddie read: the hold is the TOOL's choice, never a research finding.
+    expect(copy.oopHelpSurvivor).toMatch(/B9 keeps this amount whole, to be cautious/)
     // The survivor-ratio help names the held-whole medical and claims nothing about "the rest" (a
     // budget's sticky lines do not take the share either).
     expect(copy.assumptionSurvivorRatioHelp).toMatch(/The tool keeps any out-of-pocket health costs you entered whole/)
@@ -805,7 +767,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     budgetRemoveLine: slots.budgetRemoveLine('Groceries'),
     stepDownNote: slots.stepDownNote(2030),
     oopHint: slots.oopHint('3,000', '3,400'),
-    oopHintBudget: slots.oopHintBudget('3,000', '3,400'),
+    oopUseTypical: [slots.oopUseTypical('250', true), slots.oopUseTypical('3,000', false)].join(' '),
     oopExceedsSpend: slots.oopExceedsSpend('6,500', '5,000'),
     factsMore: slots.factsMore(3),
     missingFactOf: slots.missingFactOf('Birth year', 'your spouse'),

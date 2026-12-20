@@ -622,9 +622,10 @@ export interface HealthTrayView {
   readonly factsNote: string
 }
 
-/** The health facts the tray shows, by their Profile cards (Act 6 · RC13b: Goals' Health care before Medicare, Expenses'
- *  Out-of-pocket medical, Goals' Medicare), in the walk's order, each as its card prints it. */
+/** The health facts the tray shows, by their Profile cards (Act 6 · RC13b: Goals' Health care before Medicare, the medical
+ *  question inside Expenses' Living expenses, Goals' Medicare), in the walk's order, each as its card prints it. */
 const TRAY_FACTS = ['health', 'medical', 'medicare'] as const
+const MEDICAL_ROWS: readonly string[] = [copy.profileRowMedicalInside, copy.profileRowMedicalOnTop]
 
 /**
  * The Action Items tray, mapped to B9's health inputs (plan RC10): the marketplace subsidy rules are a what-if (the
@@ -634,6 +635,10 @@ const TRAY_FACTS = ['health', 'medical', 'medicare'] as const
  */
 export function healthTrayView(cards: readonly CardView[], aca: { readonly planEnhanced: boolean } | undefined, readOnly: boolean): HealthTrayView {
   const facts = TRAY_FACTS.flatMap((id): HealthTrayFact[] => {
+    if (id === 'medical') {
+      const rows = cards.find((x) => x.id === 'living')?.rows.filter((r) => MEDICAL_ROWS.includes(r.label)) ?? []
+      return rows.length === 0 ? [] : [{ id, title: copy.profileMedicalName, rows, door: readOnly ? null : { kind: 'living', section: 'medical' } }]
+    }
     const c = cards.find((x) => x.id === id)
     if (c === undefined) return []
     return [{ id, title: c.name, rows: c.rows, door: readOnly ? null : c.target }]

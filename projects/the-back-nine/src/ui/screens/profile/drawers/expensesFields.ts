@@ -76,6 +76,8 @@ export interface LivingForm {
   /** The hold figure IN THE UNIT ON SCREEN, the spending figure's own (KTD13: the stored yearly figure ÷ 12 by the
    *  month); `undefined` is blank, which is NOT ANSWERED, never $0 (KTD14). */
   readonly hold: number | undefined
+  /** Medical costs they pay themselves, in the spending figure's unit as the hold figure is; `undefined` is not answered. */
+  readonly oop: number | undefined
 }
 
 /** The style choice on screen: none (keeps pace with inflation) or one of the two rules. */
@@ -107,7 +109,7 @@ export interface FloorCeilingEdit {
 export type GuardrailsField = 'cutBeforeAge' | 'raiseBeforeAge' | 'cutTriggerShare' | 'raiseTriggerShare' | 'cutSize' | 'raiseSize' | 'typedRate'
 export type FloorCeilingField = 'lowerShare' | 'upperShare'
 
-export type LivingField = 'amount' | 'lines' | 'survivor' | 'style' | GuardrailsField | FloorCeilingField | 'hold'
+export type LivingField = 'amount' | 'oop' | 'lines' | 'survivor' | 'style' | GuardrailsField | FloorCeilingField | 'hold'
 
 function guardrailsEditFrom(saved: GuardrailsStyleV15): GuardrailsEdit {
   return {
@@ -127,12 +129,21 @@ const floorCeilingEditFrom = (saved: FloorCeilingStyleV15): FloorCeilingEdit => 
 
 /** The unit the spending figure is typed in, which the hold figure is typed in too (KTD13). A plan that never stored one
  *  shows its figure as yearly (`livingFormFrom`'s `entered`), so the hold figure reads the same way. */
-const shownPeriod = (period: SpendEntryPeriod | undefined): SpendEntryPeriod => (period === 'month' ? 'month' : 'year')
+export const shownPeriod = (period: SpendEntryPeriod | undefined): SpendEntryPeriod => (period === 'month' ? 'month' : 'year')
+
+/** The medical figure on screen as the yearly dollars the plan stores. */
+export const stagedMedical = (form: Pick<LivingForm, 'oop' | 'period'>): number | undefined =>
+  form.oop === undefined ? undefined : shownPeriod(form.period) === 'month' ? form.oop * 12 : form.oop
+
+/** Whether the medical figure was edited: its digits, or the unit they are read in (the digits stay, as the spending's do). */
+const medicalMoved = (seed: LivingForm, form: LivingForm): boolean =>
+  form.oop !== seed.oop || (form.oop !== undefined && shownPeriod(form.period) !== shownPeriod(seed.period))
 
 export function livingFormFrom(d: ScenarioDraft): LivingForm {
   const annual = d.annualSpendingReal
   const saved = d.spendingStyle
   const hold = d.holdFigureReal
+  const oop = d.health.oopMedicalAnnual
   return {
     approach: budgetGoverns(d.budget) ? 'budget' : 'one',
     entered: annual === undefined ? undefined : d.spendEntryPeriod === 'month' ? annual / 12 : annual,
@@ -145,6 +156,7 @@ export function livingFormFrom(d: ScenarioDraft): LivingForm {
     guardrails: guardrailsEditFrom(saved?.style === 'guardrails' ? saved : guardrailsAtDefaults()),
     floorCeiling: floorCeilingEditFrom(saved?.style === 'floor-and-ceiling' ? saved : floorCeilingAtDefaults()),
     hold: holdFigureAnswered(hold) ? (shownPeriod(d.spendEntryPeriod) === 'month' ? hold / 12 : hold) : undefined,
+    oop: oop === undefined ? undefined : shownPeriod(d.spendEntryPeriod) === 'month' ? oop / 12 : oop,
   }
 }
 
@@ -282,14 +294,19 @@ function withStyle(next: ScenarioDraft, seed: LivingForm, form: LivingForm): { r
 }
 
 /** The worksheet's Apply (`budgetApplyFor`: nothing staged over no budget says so; nothing staged over a governing budget
- *  is the escape to one figure; a line in error blocks) or the one-figure face's writes, then the survivor's share. */
+ *  is the escape to one figure; a line in error blocks) or the one-figure face's writes, then the survivor's share. The
+ *  medical figure is written FIRST: a budget's total and the hold figure's check both read it off the draft being written. A
+ *  spending figure or lines with no medical answer are refused by the question (his sit-down's note 18: a blank beside one
+ *  figure read 2 to 3 points too good); with no spending typed yet, a blank is let be. */
 export function buildLiving(d: ScenarioDraft, seed: LivingForm, form: LivingForm): Built<LivingField> {
-  let next = d
+  let next = medicalMoved(seed, form) ? writeOopMedical(d, stagedMedical(form)) : d
+  const spends = form.approach === 'budget' ? form.lines.length > 0 : form.entered !== undefined
+  const owed: FieldErrors<LivingField> = spends && form.oop === undefined ? { oop: copy.errOopBlank } : {}
   if (form.approach === 'budget') {
     if (form.approach !== seed.approach || bufferMoved(form.lines, seed.lines)) {
       const outcome = budgetApplyFor(form.lines, budgetGoverns(d.budget), validateBudgetItems(form.lines).errors.length > 0)
       if (outcome === 'empty') return { ok: false, fields: { lines: copy.budgetApplyEmpty } }
-      if (outcome === 'blocked') return { ok: false, fields: { lines: copy.budgetApplyBlocked } }
+      if (outcome === 'blocked') return { ok: false, fields: { ...owed, lines: copy.budgetApplyBlocked } }
       // The escape over a plan keeping a style (U11's A1): one figure with a style needs its hold figure (KTD14), and the
       // worksheet face asks none (`holdAsked` reads the face on screen), so it is refused here, under the lines, never
       // saved as a style with no budget and no hold.
@@ -314,12 +331,13 @@ export function buildLiving(d: ScenarioDraft, seed: LivingForm, form: LivingForm
   const styled = withStyle(next, seed, form)
   next = styled.draft
   if (form.survivor !== seed.survivor) {
-    if (form.survivor === undefined) return { ok: false, fields: { ...styled.fields, survivor: copy.errSurvivorRatioBlank } }
+    if (form.survivor === undefined) return { ok: false, fields: { ...styled.fields, ...owed, survivor: copy.errSurvivorRatioBlank } }
     next = { ...next, survivorSpendingRatio: form.survivor }
   }
   // The style's and the hold figure's refusals ride WITH the draft, so the walk's checks still run on the rest of the
   // edit (the spending figure's unit, say) and every refusal shows at once (`saveEdit`); such a Save never commits.
-  return Object.keys(styled.fields).length > 0 ? { ok: true, draft: next, fields: styled.fields } : { ok: true, draft: next }
+  const refused = { ...styled.fields, ...owed }
+  return Object.keys(refused).length > 0 ? { ok: true, draft: next, fields: refused } : { ok: true, draft: next }
 }
 
 /**
@@ -329,27 +347,12 @@ export function buildLiving(d: ScenarioDraft, seed: LivingForm, form: LivingForm
  * draw on the SAVED spending, and a view never works it out again for a staged one (architecture invariant 12).
  */
 export function livingSpendingStaged(seed: LivingForm, form: LivingForm): boolean {
-  if (form.approach !== seed.approach) return true
+  if (form.approach !== seed.approach || medicalMoved(seed, form)) return true
   if (form.approach === 'budget') return bufferMoved(form.lines, seed.lines)
   return (form.period !== undefined && form.period !== seed.period) || form.entered !== seed.entered
 }
 
 /** The rules this drawer owns: the spending figure's (a $0 spend, an unconfirmed period) and the survivor's share. */
 export const ownLivingField = (field: FieldPath): LivingField | null =>
-  field === 'annualSpendingReal' || field === 'spendEntryPeriod' ? 'amount' : field === 'survivorSpendingRatio' ? 'survivor' : null
+  field === 'annualSpendingReal' || field === 'spendEntryPeriod' ? 'amount' : field === 'health.oopMedicalAnnual' ? 'oop' : field === 'survivorSpendingRatio' ? 'survivor' : null
 
-// ── Out-of-pocket medical: the out-of-pocket step's one write ────────────────────────────────────────────────────────
-
-export interface MedicalForm {
-  readonly oop: number | undefined
-}
-export type MedicalField = 'oop'
-
-export const medicalFormFrom = (d: ScenarioDraft): MedicalForm => ({ oop: d.health.oopMedicalAnnual })
-
-/** Under a governing budget the year-0 total re-reconciles in the same write (`writeOopMedical`). */
-export function buildMedical(d: ScenarioDraft, seed: MedicalForm, form: MedicalForm): Built<MedicalField> {
-  return { ok: true, draft: form.oop === seed.oop ? d : writeOopMedical(d, form.oop) }
-}
-
-export const ownMedicalField = (field: FieldPath): MedicalField | null => (field === 'health.oopMedicalAnnual' ? 'oop' : null)

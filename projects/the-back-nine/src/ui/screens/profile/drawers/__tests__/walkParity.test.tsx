@@ -8,7 +8,7 @@ import { accountFormFromDraft, buildAccountEdit } from '../accountFields'
 import { buildPerson, buildState, personFormFrom, stateFormFrom } from '../familyFields'
 import { buildSalary, buildSocialSecurity, buildWorkInvest, salaryFormFrom, socialSecurityFormFrom, workInvestFormFrom } from '../incomeFields'
 import { buildOtherIncome, otherIncomeFormFrom } from '../otherIncomeFields'
-import { buildLiving, buildMedical, livingFormFrom, medicalFormFrom } from '../expensesFields'
+import { buildLiving, livingFormFrom } from '../expensesFields'
 import { buildHealth, healthFormFrom } from '../goalsFields'
 import { DrawerFor } from '../../drawerHost'
 import type { DrawerTarget } from '../../profileView'
@@ -36,6 +36,13 @@ const at = (key: string) => {
   const c = WALK_PARITY[key]
   if (c === undefined) throw new Error(`[test setup] no recorded walk case ${key}`)
   return c
+}
+/** The same case with the medical question answered at $0 on both sides: the walk asked it on a later step, and the Living
+ *  expenses drawer refuses a spending figure without it (his sit-down's note 18). */
+const answeredAt = (key: string) => {
+  const { start, walked } = at(key)
+  const zero = (d: ScenarioDraft): ScenarioDraft => ({ ...d, health: { ...d.health, oopMedicalAnnual: 0 } })
+  return { start: zero(start), walked: zero(walked) }
 }
 
 describe('Family', () => {
@@ -143,14 +150,14 @@ const factsOf = (d: ScenarioDraft) => ({
 
 describe('Expenses', () => {
   it('the spending figure and its unit: the spend step’s two writes (the digits typed, then the unit tapped)', () => {
-    const { start, walked } = at('spend')
+    const { start, walked } = answeredAt('spend')
     const seed = livingFormFrom(start)
     const built = buildLiving(start, seed, { ...seed, entered: 7_500, period: 'year' })
     expect(built.ok && factsOf(built.draft)).toEqual(factsOf(walked))
   })
 
   it('the same through the drawer itself: typed, the unit tapped, Saved', async () => {
-    const { start, walked } = at('spend')
+    const { start, walked } = answeredAt('spend')
     const saved = await drawer({ kind: 'living' }, start, () => {
       typeInto(screen.getByLabelText(copy.spendLabel), '7,500')
       fireEvent.click(screen.getByRole('radio', { name: copy.periodYear }))
@@ -159,7 +166,7 @@ describe('Expenses', () => {
   })
 
   it('a budget line by line: the builder’s Apply (the atomic reconciliation patch), its fresh line’s id aside', async () => {
-    const { start, walked } = at('budget')
+    const { start, walked } = answeredAt('budget')
     const saved = await drawer(
       { kind: 'living' },
       start,
@@ -176,7 +183,8 @@ describe('Expenses', () => {
 
   it('out-of-pocket medical under a governing budget: the step’s own re-reconciling write', () => {
     const { start, walked } = at('oopUnderBudget')
-    const built = buildMedical(start, medicalFormFrom(start), { oop: 6_000 })
+    const seed = livingFormFrom(start)
+    const built = buildLiving(start, seed, { ...seed, oop: seed.period === 'month' ? 500 : 6_000 })
     expect(built.ok && factsOf(built.draft)).toEqual(factsOf(walked))
     expect(walked.health.oopMedicalAnnual, '[fixture] the walk wrote the figure').toBe(6_000)
     expect(walked.annualSpendingReal, 'the total re-reconciled in the same write').toBe(budgetYearZeroFullTotal(start.budget!, 6_000))

@@ -80,11 +80,11 @@ describe('the pages', () => {
     return p.kind === 'cards' ? p.view.cards.map((c) => c.id) : [...p.view.investment.rows, ...p.view.loans.rows].map((r) => r.id)
   }
 
-  it('the pre-made cards exist before any typing: both people and the state, Social Security for each, Living and medical, Retirement for each', () => {
+  it('the pre-made cards exist before any typing: both people and the state, Social Security for each, Living, Retirement for each', () => {
     const bare = { ...DEV_SEEDS.retired, people: [{}, {}] as ScenarioDraft['people'], enteredAccounts: [], incomeStreams: [] }
     expect(cardIds(bare, 'family')).toEqual(['person-0', 'person-1', 'state'])
     expect(cardIds(bare, 'income')).toEqual(['ss-0', 'ss-1'])
-    expect(cardIds(bare, 'expenses')).toEqual(['living', 'medical'])
+    expect(cardIds(bare, 'expenses')).toEqual(['living'])
     expect(cardIds(bare, 'goals')).toContain('retirement-0')
     expect(cardIds(bare, 'goals')).toContain('retirement-1')
   })

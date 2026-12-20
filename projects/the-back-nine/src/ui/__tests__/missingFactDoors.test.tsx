@@ -98,7 +98,7 @@ describe('a budget’s out-of-pocket figure is asked, never run as nothing', () 
     expect(missingRequiredFacts(BUDGET)).toEqual([])
     expect(missingRequiredFacts(noOop)).toEqual([{ labelKey: 'profileMedicalName' }])
     expect(view(noOop).stillNeeded).toBe(`${copy.answerStillNeeded} ${copy.profileMedicalName}`)
-    expect(doorOf(noOop, 'profileMedicalName')).toEqual({ kind: 'medical' })
+    expect(doorOf(noOop, 'profileMedicalName')).toEqual({ kind: 'living', section: 'medical' })
     // No run is built while it is owed: the answer waits, on both routes.
     expect(buildSpineParams(noOop)).toBeNull()
     const dipBlank = oopAt(DEV_SEEDS.dip, undefined)
@@ -128,7 +128,7 @@ describe('a budget’s out-of-pocket figure is asked, never run as nothing', () 
   it('the working-year question says its budget quote leaves these costs out while the card is blank, and only then (the review’s finding 2)', () => {
     const split = DEV_SEEDS.datesplit // a working couple on a budget, $8,000 a year out of pocket
     expect(medicalOwedQuoteNote(oopAt(split, undefined))).toBe(
-      'This figure leaves out the medical costs you pay yourself: that card is still blank. Fill it in first, and this figure will count them.',
+      'This figure leaves out the medical costs you pay yourselves, because Living expenses still asks for them. Answer that first, and this figure will count them.',
     )
     expect(medicalOwedQuoteNote(split)).toBeNull()
     expect(medicalOwedQuoteNote(oopAt(split, 0))).toBeNull()
@@ -138,10 +138,10 @@ describe('a budget’s out-of-pocket figure is asked, never run as nothing', () 
   })
 
   it('while it is owed, its own card says the answer waits for it, and the budget worksheet never says B9 uses a figure (the review’s findings 5 and 6)', () => {
-    const row = (d: ScenarioDraft) => expensesView(d).cards.find((c) => c.id === 'medical')!.rows[0]!.value
-    expect(row(noOop)).toBe('Not given yet. With a budget, your answer waits for it.')
-    expect(row(oopAt(BUDGET, 0))).toBe('$0')
-    expect(row(RETIRED), 'no budget: a blank is only the breakdown missing').toBe(copy.workbenchFactBlank)
+    const row = (d: ScenarioDraft) => expensesView(d).cards.find((c) => c.id === 'living')!.rows[1]!.value
+    expect(row(noOop)).toBe('Not answered. Your answer waits for it.')
+    expect(row(oopAt(BUDGET, 0))).toBe('$0 a year')
+    expect(row(RETIRED), 'no budget: the plan runs, and the card says it is not answered').toBe(copy.profileNotAnswered)
     const said = (d: ScenarioDraft, lines = d.budget!) => budgetReadout(d, lines, validateBudgetItems(lines)).map((l) => l.text)
     expect(said(noOop)).toContain('B9 adds the medical costs you pay yourself on top. Your answer waits until you give them.')
     expect(said(noOop, noOop.budget!.slice(1)).some((t) => t.startsWith('Until you save')), 'owed, lines edited: B9 uses no figure yet').toBe(false)

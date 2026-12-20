@@ -228,8 +228,9 @@ export function SpendStyleSection({ draft, form, fields, readOnly, set, startRat
               <MoneyInput
                 label={slots.spendStyleHoldLabel(period)}
                 description={slots.spendStyleHoldHelp(
-                  medical === undefined ? null : formatMoney(medical),
-                  medical === undefined || period !== 'month' ? null : formatMoney(medical / 12),
+                  // A typed $0 reads as "any", never "$0 a year ($0 a month)".
+                  medical === undefined || medical === 0 ? null : formatMoney(medical),
+                  medical === undefined || medical === 0 || period !== 'month' ? null : formatMoney(medical / 12),
                 )}
                 value={form.hold}
                 invalidMessage={copy.profileInvalidMoney}

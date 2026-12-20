@@ -237,9 +237,9 @@ describe('the card a drawer returns focus to', () => {
 describe('Expenses and Goals (RC13b)', () => {
   const ids = (cards: readonly { readonly id: string }[]) => cards.map((c) => c.id)
 
-  it('a retired household: living expenses and out-of-pocket medical, no working-years card; Goals with each stop age and Medicare, no money picture', () => {
+  it('a retired household: living expenses with medical inside, no working-years card; Goals with each stop age and Medicare, no money picture', () => {
     const d = DEV_SEEDS.retired
-    expect(ids(expensesView(d).cards)).toEqual(['living', 'medical'])
+    expect(ids(expensesView(d).cards)).toEqual(['living'])
     const goals = goalsView(d)
     expect(ids(goals.cards)).toEqual(['retirement-0', 'retirement-1', 'medicare'])
     expect(goals.cards[0]!.rows[0]!.value).toBe(slots.profileStoppedAt(d.people[0].retirementAge!))
@@ -248,7 +248,7 @@ describe('Expenses and Goals (RC13b)', () => {
 
   it('a working household: the working-years card first (W and the left-over answer) and the money picture; the quote and coverage under 65', () => {
     const d = DEV_SEEDS.date
-    expect(ids(expensesView(d).cards)).toEqual(['working-cost', 'living', 'medical'])
+    expect(ids(expensesView(d).cards)).toEqual(['working-cost', 'living'])
     const goals = goalsView(d)
     expect(ids(goals.cards)).toEqual(['retirement-0', 'retirement-1', 'retirement-hold', 'health', 'medicare', 'money-picture'])
     expect(goals.cards[0]!.rows[0]!.value).toBe(copy.profileFindsDate)
@@ -306,8 +306,10 @@ describe('Expenses and Goals (RC13b)', () => {
     expect(living.rows[0]!.label).toBe(copy.profileRowBudget)
     expect(living.note).toMatch(/./)
     const blank = { ...d, health: { ...d.health, oopMedicalAnnual: undefined } }
-    expect(expensesView(blank).cards.find((c) => c.id === 'medical')!.rows[0]!.value).toBe(copy.profileMedicalOwed)
-    expect(expensesView(DEV_SEEDS.retired).cards.find((c) => c.id === 'medical')!.rows[0]!.value).toBe(copy.workbenchFactBlank)
+    expect(expensesView(blank).cards.find((c) => c.id === 'living')!.rows[1]).toEqual({ label: copy.profileRowMedicalOnTop, value: copy.profileMedicalOwed })
+    const one = expensesView(DEV_SEEDS.retired).cards.find((c) => c.id === 'living')!
+    expect(one.rows[1]).toEqual({ label: copy.profileRowMedicalInside, value: copy.profileNotAnswered })
+    expect(one.note, 'beside one figure the plan runs without it, and the card says what that leaves out').toBe(copy.profileMedicalBlank)
   })
 
   // Gap 4's U8: a repeat charged in the first year makes the year-0 figures that year's, and the repeat inside is named.

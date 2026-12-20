@@ -1,5 +1,5 @@
 /**
- * src/ui/screens/profile/drawers/ExpensesDrawers.tsx: Expenses' Living expenses and Out-of-pocket medical drawers (Act 6 ·
+ * src/ui/screens/profile/drawers/ExpensesDrawers.tsx: Expenses' Living expenses drawer, medical included (Act 6 ·
  * RC13b; ref 2.4; `rc-shell/form-retexp-02.png`, RightCapital's Retirement Expense drawer with its "Expense approach"). The
  * fields, words and writes are the walk's (the spend step's two faces and budget builder, the out-of-pocket step;
  * `expensesFields.ts`); the frame is `ProfileDrawer.tsx`. Every field the engine reads, and no other (D7).
@@ -22,13 +22,13 @@
  * The survivor's share closes the drawer. Removing a line a kept what-if names leaves that what-if refusing by name
  * (`applyBundle`'s `line-gone`, never re-aimed at another line, R21).
  *
- * OUT-OF-POCKET MEDICAL: the walk's own help, which carries the copy law (these costs already sit inside the spending
- * figure, and the figure's two jobs: the HSA's tax-free draw, and kept whole if one of you is on your own later).
+ * MEDICAL THEY PAY THEMSELVES is one question under the spending (his sit-down's note 18; a card of its own read as a third
+ * cost): a part of the one figure, or on top of a budget's lines. A Save with a spending figure and no answer is refused.
  */
-import { useEffect, useId, useMemo, useRef, useState } from 'react'
+import { useEffect, useId, useMemo, useRef, useState, type RefObject } from 'react'
 import { BUDGET_CATEGORIES, type BudgetCategory, type BudgetLineItem, type SpendEntryPeriod } from '@shared/model'
 import { freshStableId, idsInUse } from '@shared/stableIds'
-import { validateBudgetItems, budgetGoverns, type BudgetItemError } from '@budget/budgetModel'
+import { validateBudgetItems, type BudgetItemError } from '@budget/budgetModel'
 import {
   BUDGET_ERROR_COPY,
   budgetReadout,
@@ -50,16 +50,15 @@ import {
   type LineErrorSlot,
 } from '@intake/budgetForm'
 import { CATEGORY_LABEL_KEYS, lineDisplayName } from '@intake/budgetLines'
-import { isDateRoute, oopHelpKeyFor } from '@intake/intakeMap'
+import { isDateRoute } from '@intake/intakeMap'
 import { periodGateTrips } from '@intake/sanity'
 import { formatMoney, snapPercentToShown } from '@intake/moneyFormat'
-import { oopExceedsBudgetlessSpend } from '@intake/steps'
 import { OOP_MEDICAL_TYPICAL_HOUSEHOLD } from '@intake/referenceData'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { Button, ChoiceGroup, DrawerFields, MoneyInput, PercentInput, Select, TextInput, WholeInput } from '../../../kit'
 import { copy, slots } from '../../../copy'
 import { ProfileIcon } from '../profileIcons'
-import { buildLiving, buildMedical, holdCrossingWords, livingFormFrom, livingSpendingStaged, medicalFormFrom, ownLivingField, ownMedicalField, type LivingApproach, type LivingField, type LivingForm, type MedicalField, type MedicalForm } from './expensesFields'
+import { buildLiving, holdCrossingWords, livingFormFrom, livingSpendingStaged, ownLivingField, shownPeriod, stagedMedical, type LivingApproach, type LivingField, type LivingForm } from './expensesFields'
 import { openCheck, saveEdit, type SpendPeriodSetup } from './drawerSave'
 import type { DrawerBodyProps } from './drawerProps'
 import { useSetupPeriod } from './setupPeriod'
@@ -318,8 +317,98 @@ function LeaveOut({ draft, face }: { readonly draft: ScenarioDraft; readonly fac
   )
 }
 
-export function LivingDrawer({ model, open, readOnly, leaveAsk, onClose, onClosed, finalFocus, checkAtOpen, startRateNow }: DrawerBodyProps) {
+/** The medical costs they pay themselves, under the spending (his sit-down's note 18): a part of the one figure, or on top
+ *  of a budget's lines. In the spending figure's unit, with the other unit said under the box. The typical figure fills the
+ *  box on a press; it is never assumed. */
+function MedicalQuestion({
+  draft,
+  form,
+  error,
+  readOnly,
+  headingRef,
+  onCommit,
+}: {
+  readonly draft: ScenarioDraft
+  readonly form: LivingForm
+  readonly error: string | undefined
+  readonly readOnly: boolean
+  readonly headingRef: RefObject<HTMLHeadingElement | null>
+  readonly onCommit: (oop: number | undefined) => void
+}) {
+  const helpId = useId()
+  const budget = form.approach === 'budget'
+  const month = shownPeriod(form.period) === 'month'
+  const yearly = stagedMedical(form)
+  const spendYearly = form.entered === undefined ? undefined : month ? form.entered * 12 : form.entered
+  const exceeds = !budget && yearly !== undefined && spendYearly !== undefined && yearly > spendYearly
+  const typical = month ? OOP_MEDICAL_TYPICAL_HOUSEHOLD.annual / 12 : OOP_MEDICAL_TYPICAL_HOUSEHOLD.annual
+  const items = [
+    ...(budget ? [copy.oopHelpOnTop] : []),
+    copy.oopHelpGrowth,
+    ...(draft.enteredAccounts.some((a) => a.kind === 'hsa') ? [copy.oopHelpHsa] : []),
+    copy.oopHelpSurvivor,
+  ]
+  return (
+    <Fact stamp="health.oopMedicalAnnual">
+      <section className="flex flex-col gap-3" data-profile-section="medical">
+        <h3 ref={headingRef} tabIndex={-1} className="text-body font-medium text-stone-900">
+          {budget ? copy.oopAskOnTop : copy.oopAskInside}
+        </h3>
+        <DrawerFields>
+          <MoneyInput
+            label={month ? copy.oopLabelMonth : copy.oopLabelYear}
+            describedByIds={helpId}
+            description={
+              yearly === undefined
+                ? copy.oopBlankHelp
+                : month
+                  ? slots.budgetAmountIsYearly(formatMoney(yearly))
+                  : slots.budgetAmountIsMonthly(formatMoney(yearly / 12))
+            }
+            value={form.oop}
+            invalidMessage={copy.profileInvalidMoney}
+            readOnly={readOnly}
+            {...(error !== undefined ? { error } : {})}
+            onCommit={onCommit}
+          />
+          {/* A grounded, below-average anchor (`referenceData.ts`), only while the box is empty. */}
+          {form.oop === undefined && !readOnly ? (
+            <div className="flex flex-col items-start gap-2">
+              <p className="text-label text-stone-600">
+                {slots.oopHint(formatMoney(OOP_MEDICAL_TYPICAL_HOUSEHOLD.annual), formatMoney(OOP_MEDICAL_TYPICAL_HOUSEHOLD.federalAverageApproxAnnual))}
+              </p>
+              <Button variant="secondary" size="sm" onClick={() => onCommit(typical)}>
+                {slots.oopUseTypical(formatMoney(typical), month)}
+              </Button>
+            </div>
+          ) : null}
+        </DrawerFields>
+        <div id={helpId}>
+          <HelpList lead={copy.oopHelpLead} items={items} />
+        </div>
+        {exceeds ? <p className="text-label text-stone-600">{slots.oopExceedsSpend(formatMoney(yearly), formatMoney(spendYearly))}</p> : null}
+      </section>
+    </Fact>
+  )
+}
+
+export function LivingDrawer({
+  model,
+  open,
+  readOnly,
+  leaveAsk,
+  onClose,
+  onClosed,
+  finalFocus,
+  checkAtOpen,
+  startRateNow,
+  section,
+}: DrawerBodyProps & {
+  /** The section a door opens at: focus lands on the medical question's heading. */
+  readonly section?: 'medical'
+}) {
   const draft = model.getSnapshot().draft
+  const medicalHeading = useRef<HTMLHeadingElement>(null)
   const [seed] = useState<LivingForm>(() => livingFormFrom(draft))
   // Act 6 · RC14: inside the first-run stepper the spending period's provenance is the stepper's, and its unit counts as
   // answered only once tapped (`drawerSave.ts`'s header); after setup there is none (null) and the constant stands.
@@ -350,12 +439,29 @@ export function LivingDrawer({ model, open, readOnly, leaveAsk, onClose, onClose
   const [touchedLines, setTouchedLines] = useState<ReadonlySet<string>>(() => new Set())
   const [attempted, setAttempted] = useState(false)
   const validation = useMemo(() => validateBudgetItems(form.lines), [form.lines])
-  // The readout reads the spending and medical figures as they stand, with the staged lines (the walk's builder's own).
-  const readout = useMemo(() => budgetReadout(draft, form.lines, validation), [draft, form.lines, validation])
+  // The plan with the medical figure on screen: what the box under the lines and the style section read, so neither quotes a
+  // figure the Save is about to replace.
+  const medicalNow = stagedMedical(form)
+  const staged = useMemo<ScenarioDraft>(() => ({ ...draft, health: { ...draft.health, oopMedicalAnnual: medicalNow } }), [draft, medicalNow])
+  const readout = useMemo(() => budgetReadout(staged, form.lines, validation), [staged, form.lines, validation])
   const lineKey = (it: BudgetLineItem, i: number): string => it.id ?? `row-${i}`
   const setLines = (lines: readonly BudgetLineItem[]) => set('lines', { lines })
   const dateRoute = isDateRoute(draft)
   const spendHelpId = useId()
+  const medicalQuestion = (
+    <MedicalQuestion
+      draft={draft}
+      form={form}
+      error={check.fields.oop}
+      readOnly={readOnly}
+      headingRef={medicalHeading}
+      onCommit={(oop) => {
+        set('oop', { oop })
+        // The hold figure's refusal compares against this figure, so a new one clears it until the next Save.
+        set('hold', {})
+      }}
+    />
+  )
   const windowHelp = dateRoute ? copy.budgetWindowHelp : slots.budgetWindowHelpRetired(draft.startCalendarYear)
   // The all-retired route's year 0 is the plan's first year (`blueprintView.ts`'s `stopAnchor` places its lines the same
   // way), so each box can name its calendar year; the date route's year 0 is the retirement year the answer finds.
@@ -388,6 +494,7 @@ export function LivingDrawer({ model, open, readOnly, leaveAsk, onClose, onClose
       onClosed={onClosed}
       finalFocus={finalFocus}
       {...(leaveAsk !== undefined ? { leaveAsk } : {})}
+      {...(section === 'medical' ? { initialFocus: () => medicalHeading.current } : {})}
       errors={check.elsewhere}
     >
       {dateRoute ? <p className="text-body text-stone-900">{copy.livingCoversWorking}</p> : null}
@@ -436,6 +543,7 @@ export function LivingDrawer({ model, open, readOnly, leaveAsk, onClose, onClose
             <p className="text-label text-stone-600">{copy.spendCount}</p>
             <LeaveOut draft={draft} face="one" />
           </div>
+          {medicalQuestion}
         </Fact>
       ) : (
         <Fact stamp="budget annualSpendingReal">
@@ -492,6 +600,7 @@ export function LivingDrawer({ model, open, readOnly, leaveAsk, onClose, onClose
                 </Button>
               </div>
             )}
+            {medicalQuestion}
             {/* The amount box is not drawn on this face, so a refusal on the spending figure (a $0 year-0 total) shows here,
                 beside the worksheet's own (milestone 3's review, X10): never a refused Save with nothing on screen. */}
             {(check.fields.lines ?? check.fields.amount) !== undefined ? (
@@ -510,7 +619,7 @@ export function LivingDrawer({ model, open, readOnly, leaveAsk, onClose, onClose
         </Fact>
       )}
       <SpendStyleSection
-        draft={draft}
+        draft={staged}
         form={form}
         fields={check.fields}
         readOnly={readOnly}
@@ -537,57 +646,3 @@ export function LivingDrawer({ model, open, readOnly, leaveAsk, onClose, onClose
   )
 }
 
-export function MedicalDrawer({ model, open, readOnly, leaveAsk, onClose, onClosed, finalFocus }: DrawerBodyProps) {
-  const draft = model.getSnapshot().draft
-  const [seed] = useState<MedicalForm>(() => medicalFormFrom(draft))
-  const edit = useDrawerEdit<MedicalForm, MedicalField>(seed, open)
-  const { form, check } = edit
-  // The budgetless M > S note, on the figure as it stands in the drawer (calm, never a block).
-  const shown = { ...draft, health: { ...draft.health, oopMedicalAnnual: form.oop } }
-  const exceeds = oopExceedsBudgetlessSpend(shown) && !budgetGoverns(draft.budget)
-  return (
-    <ProfileDrawer
-      open={open}
-      title={copy.profileKindMedical}
-      icon={<ProfileIcon icon="medical" />}
-      readOnly={readOnly}
-      isDirty={edit.isDirty}
-      onSave={() => {
-        const res = saveEdit(model, (d) => buildMedical(d, seed, edit.read()), ownMedicalField)
-        if (!res.saved) edit.setCheck(res.check)
-        return res.saved
-      }}
-      onClose={() => onClose()}
-      onClosed={onClosed}
-      finalFocus={finalFocus}
-      {...(leaveAsk !== undefined ? { leaveAsk } : {})}
-      errors={check.elsewhere}
-    >
-      <Fact stamp="health.oopMedicalAnnual">
-        <MoneyInput
-          label={copy.oopLabel}
-          description={copy[oopHelpKeyFor(draft)]}
-          value={form.oop}
-          invalidMessage={copy.profileInvalidMoney}
-          readOnly={readOnly}
-          {...(check.fields.oop !== undefined ? { error: check.fields.oop } : {})}
-          onCommit={(oop) => edit.set('oop', { oop })}
-        />
-      </Fact>
-      {/* The reference hint only while the field is empty: a grounded, below-average anchor (`referenceData.ts`). Under a
-          governing budget its twin says the answer waits for the figure and that 0 is an answer: an instruction, so
-          never on a read-only tab, whose box takes no entry. */}
-      {form.oop === undefined && !(readOnly && budgetGoverns(draft.budget)) ? (
-        <p className="text-label text-stone-600">
-          {(budgetGoverns(draft.budget) ? slots.oopHintBudget : slots.oopHint)(
-            formatMoney(OOP_MEDICAL_TYPICAL_HOUSEHOLD.annual),
-            formatMoney(OOP_MEDICAL_TYPICAL_HOUSEHOLD.federalAverageApproxAnnual),
-          )}
-        </p>
-      ) : null}
-      {exceeds && form.oop !== undefined && draft.annualSpendingReal !== undefined ? (
-        <p className="text-label text-stone-600">{slots.oopExceedsSpend(formatMoney(form.oop), formatMoney(draft.annualSpendingReal))}</p>
-      ) : null}
-    </ProfileDrawer>
-  )
-}

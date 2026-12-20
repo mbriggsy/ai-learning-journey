@@ -595,8 +595,8 @@ describe('the Action Items tray: B9’s health inputs', () => {
     const t = healthTrayView(sections, { planEnhanced: false }, false)
     expect(t.facts.map((f) => f.id), 'the health facts in the walk’s order').toEqual(['health', 'medical', 'medicare'])
     const oop = t.facts.find((f) => f.id === 'medical')!
-    expect(oop.door).toEqual({ kind: 'medical' })
-    expect(oop.rows).toEqual([{ label: copy.profileRowEachYear, value: slots.workbenchFactDollars('4,000') }])
+    expect(oop.door).toEqual({ kind: 'living', section: 'medical' })
+    expect(oop.rows).toEqual([{ label: copy.profileRowMedicalInside, value: slots.workbenchFactPerYear('4,000') }])
     expect(t.facts.find((f) => f.id === 'medicare')!.door).toEqual({ kind: 'medicare' })
     expect(t.facts.find((f) => f.id === 'health')!.door).toEqual({ kind: 'health' })
     expect(t.factsNote).toBe(copy.healthTrayFactsNote)

@@ -31,7 +31,7 @@ describe('threeThenMore — the one three-names-then-"N more" rule (KTD5)', () =
         { labelKey: 'salaryLabel', personIndex: 0 },
         { labelKey: 'salaryLabel', personIndex: 1 },
         { labelKey: 'ssAmountLabel' },
-        { labelKey: 'oopLabel' },
+        { labelKey: 'profileMedicalName' },
       ]),
     ).toEqual({ shown: [copy.spendLabel, copy.salaryLabel, copy.ssAmountLabel], more: 1 })
   })

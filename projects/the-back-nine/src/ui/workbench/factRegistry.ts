@@ -141,7 +141,7 @@ export const HEALTH_FACTS: Record<keyof HealthDraft, FactDisposition> = {
   enrolledPremiumMonthlyToday: shown('health'),
   slcspMonthlyToday: shown('health'),
   employerPlanCoversRetiredMember: shown('health'),
-  oopMedicalAnnual: shown('medical'),
+  oopMedicalAnnual: shown('living'),
   workingYearInvestmentByPerson: shown('work-invest'),
   irmaaMagiSeed: shown('medicare'),
 }

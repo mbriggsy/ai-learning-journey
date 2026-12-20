@@ -12,7 +12,7 @@ import { copy, slots } from '../../../../copy'
 import { profileStore } from '../../__tests__/profileStore'
 import { DrawerFor } from '../../drawerHost'
 import { expensesView, type DrawerTarget } from '../../profileView'
-import { buildLiving, buildMedical, livingFormFrom, medicalFormFrom } from '../expensesFields'
+import { buildLiving, livingFormFrom } from '../expensesFields'
 
 /**
  * The Living expenses and Out-of-pocket medical drawers' budget laws (Act 6 · RC14), ported from the deleted walk's
@@ -99,7 +99,8 @@ describe('the builders: Save writes the walk’s atomic patch', () => {
   })
 
   it('out-of-pocket medical under a governing budget re-reconciles the total in the same write: Σ@0 + the new M', () => {
-    const built = buildMedical(TWO, medicalFormFrom(TWO), { oop: 20_000 })
+    const seed = livingFormFrom(TWO)
+    const built = buildLiving(TWO, seed, { ...seed, period: 'year', oop: 20_000 })
     expect(built.ok).toBe(true)
     if (!built.ok) return
     expect(built.draft.health.oopMedicalAnnual).toBe(20_000)
@@ -109,7 +110,8 @@ describe('the builders: Save writes the walk’s atomic patch', () => {
 
   it('with NO budget governing, out-of-pocket medical leaves the total alone (M is a plain input again)', () => {
     const start = { ...DEV_SEEDS.retired, annualSpendingReal: 60_000 }
-    const built = buildMedical(start, medicalFormFrom(start), { oop: 9_000 })
+    const seed = livingFormFrom(start)
+    const built = buildLiving(start, seed, { ...seed, oop: seed.period === 'month' ? 750 : 9_000 })
     expect(built.ok && built.draft.health.oopMedicalAnnual).toBe(9_000)
     expect(built.ok && built.draft.annualSpendingReal).toBe(60_000)
   })
@@ -187,10 +189,11 @@ describe('a line’s amount by the month or the year (his sit-down’s note 16)'
     expect(rows()[0]!).toHaveTextContent(copy.budgetAmountHelpMonth)
     typeInto(box(rows()[0]!, copy.budgetAmountLabelMonth), '500')
     expect(box(rows()[0]!, copy.budgetAmountLabelMonth)).toHaveAccessibleDescription(slots.budgetAmountIsYearly('6,000'))
+    typeInto(screen.getByLabelText(copy.oopLabelMonth), '0')
     save()
     const held = draftOf(model).budget![0]!
     expect(held).toMatchObject({ annualAmountReal: 6_000, amountPeriod: 'month' })
-    expect(draftOf(model).annualSpendingReal).toBe(6_000 + (DEV_SEEDS.retired.health.oopMedicalAnnual ?? 0))
+    expect(draftOf(model).annualSpendingReal).toBe(6_000)
     cleanup()
     open(draftOf(model))
     expect(box(rows()[0]!, copy.budgetAmountLabelMonth)).toHaveValue('500')
@@ -397,14 +400,14 @@ describe('line identity (schema version 6)', () => {
   })
 })
 
-describe('the Out-of-pocket medical drawer', () => {
-  it('under a governing budget, Save re-reconciles the total in the same write ($30,000 at year 0 + $20,000)', () => {
-    const { model } = open(TWO, { kind: 'medical' })
-    typeInto(screen.getByLabelText(copy.oopLabel), '20,000')
+describe('the medical question under a budget', () => {
+  it('under a governing budget, Save re-reconciles the total in the same write ($30,000 at year 0 + $24,000)', () => {
+    const { model } = open(TWO)
+    typeInto(screen.getByLabelText(/^Medical, dollars a/), TWO.spendEntryPeriod === 'month' ? '2,000' : '24,000')
     save()
-    expect(draftOf(model).health.oopMedicalAnnual).toBe(20_000)
+    expect(draftOf(model).health.oopMedicalAnnual).toBe(24_000)
     expect(draftOf(model).budget).toHaveLength(2)
-    expect(draftOf(model).annualSpendingReal).toBe(50_000)
+    expect(draftOf(model).annualSpendingReal).toBe(54_000)
   })
 })
 

@@ -102,8 +102,7 @@ export type DrawerTarget =
    *  a bank account (his sit-down's note 13), which is a brokerage account holding only cash, so the drawer opens on that. */
   | { readonly kind: 'new-account'; readonly accountKind: AccountKind; readonly ownerIndex?: 0 | 1; readonly bank?: true }
   /** Expenses (RC13b): the spending figure or the budget worksheet, with the survivor's share. */
-  | { readonly kind: 'living' }
-  | { readonly kind: 'medical' }
+  | { readonly kind: 'living'; readonly section?: 'medical' }
   /** The pay check's W, with the money picture and the left-over question inside (a working household's); `costOnly`, the
    *  W question alone (the first-run stepper's Expenses card: the picture comes last, from Goals); `pictureOnly`, the
    *  picture and the left-over question without W's (Goals' card, his sit-down's note 21: it reopened a question he had
@@ -127,7 +126,6 @@ export type CardIcon =
   | 'hsa'
   | IncomeType
   | 'living'
-  | 'medical'
   | 'working-cost'
   | 'retirement'
   | 'health'
@@ -623,6 +621,16 @@ export const leftOverValue = (d: ScenarioDraft): string =>
   LEFT_OVER_VALUE[leftOverWordsState(workingYearLeftOverShownState(d), d.workingYearLeftOver?.kind)](d)
 
 
+/** The medical costs they pay themselves, as the Living expenses card and Health Care's tray print them: inside the one
+ *  figure or on top of a budget's lines. Under a budget a blank is a fact the answer waits for, and the row says so. */
+export function medicalRow(d: ScenarioDraft): CardView['rows'][number] {
+  const oop = d.health.oopMedicalAnnual
+  return {
+    label: budgetGoverns(d.budget) ? copy.profileRowMedicalOnTop : copy.profileRowMedicalInside,
+    value: oop !== undefined ? slots.workbenchFactPerYear(formatMoney(Math.round(oop))) : budgetOopOwed(d.budget, oop) ? copy.profileMedicalOwed : copy.profileNotAnswered,
+  }
+}
+
 export function expensesView(d: ScenarioDraft): CardsPageView {
   const governs = budgetGoverns(d.budget)
   const split = governs ? budgetTierSplitAtZero(d.budget) : null
@@ -633,8 +641,9 @@ export function expensesView(d: ScenarioDraft): CardsPageView {
     ...(split !== null && split.essentials + split.extras > 0 ? [splitWords(formatMoney(split.essentials), formatMoney(split.extras))] : []),
     ...(repeatNote !== null ? [repeatNote] : []),
     ...(governs && d.budget !== undefined ? governedSpendNotes(d.budget) : []),
+    // Beside one figure the plan runs with the medical unanswered, and leaves out how fast it rises (his sit-down's note 18).
+    ...(!governs && d.annualSpendingReal !== undefined && d.health.oopMedicalAnnual === undefined ? [copy.profileMedicalBlank] : []),
   ]
-  const oop = d.health.oopMedicalAnnual
   const cards: CardView[] = [
     {
       id: 'living',
@@ -643,6 +652,7 @@ export function expensesView(d: ScenarioDraft): CardsPageView {
       name: isDateRoute(d) ? copy.profileLivingNameWorking : copy.profileLivingName,
       rows: [
         { label: governs ? copy.profileRowBudget : copy.profileRowSpending, value: spendingValue(d) },
+        medicalRow(d),
         // The spending style the plan holds, by name (the reacting-spending plan's U6, R17): keeps pace with inflation where
         // the plan holds none (R3).
         { label: copy.profileRowSpendStyle, value: planRuleName(d) ?? copy.spendStyleNone },
@@ -650,17 +660,6 @@ export function expensesView(d: ScenarioDraft): CardsPageView {
       ],
       ...(livingNote.length > 0 ? { note: livingNote.join(' ') } : {}),
       target: { kind: 'living' },
-    },
-    {
-      id: 'medical',
-      kind: copy.profileKindMedical,
-      icon: 'medical',
-      name: copy.profileMedicalName,
-      // Under a budget a blank is a fact the answer waits for, and the card says so, as W's does.
-      rows: [{ label: copy.profileRowEachYear, value: oop !== undefined ? dollars(oop) : budgetOopOwed(d.budget, oop) ? copy.profileMedicalOwed : copy.workbenchFactBlank }],
-      // Where this cost already sits, and, beside one figure, what a blank leaves out (his sit-down's note 18).
-      note: governs ? copy.profileMedicalOnTop : oop === undefined ? `${copy.profileMedicalInside} ${copy.profileMedicalBlank}` : copy.profileMedicalInside,
-      target: { kind: 'medical' },
     },
   ]
   // What a working household spends until both have stopped (RightCapital's Pre-retirement card, critique 11): W, and the left-over answer
@@ -946,7 +945,6 @@ export function cardIdOf(target: DrawerTarget, newIndex?: number): string | null
     case 'new-loan':
       return null
     case 'living':
-    case 'medical':
     case 'working-cost':
     case 'health':
     case 'medicare':

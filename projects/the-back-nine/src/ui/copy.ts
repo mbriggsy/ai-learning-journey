@@ -437,7 +437,12 @@ export const copy = {
     'Today’s cost-basis figure from your statement: what was paid in, before growth. It normally counts reinvested dividends already. When this account is drawn down, only the growth above it is taxed.',
   // What the plan does with dividends (his sit-down, note 3): the yearly return is a total return. A brokerage account's are
   // also taxed each year and added to its basis (`taxOverlay.ts`'s yield header); its own dollar sentence says the tax.
-  accountDividendsKept: 'The plan keeps dividends in the account, as if reinvested.',
+  accountDividendsKept: 'The plan keeps interest and dividends in the account, as if reinvested.',
+  // A deposit into an account that lists what it holds (his sit-down's note 14: "how does b9 know where to put it?").
+  accountDepositWhole: 'It goes into the account as a whole, not to one fund or stock. The plan invests it in the same mix as all your savings.',
+  // A bank account (his sit-down's note 13): the Add menus' own item, and the name its drawer starts with.
+  bankAccountAdd: 'Bank account (checking, savings, CDs)',
+  bankAccountName: 'Bank account',
   accountNameLabel: 'What you call it (optional)',
   accountNameHelp: 'Left blank, it goes by its owner and its kind.',
   accountContributionLabel: 'Going in each year',
@@ -2862,13 +2867,13 @@ export const copy = {
   snapshotInvestedInherited: 'Inherited IRA',
   snapshotInvestedTotal: 'Total',
   snapshotInvestedAsEntered: 'Balances as you entered them.',
-  snapshotInvestedStopgap: 'B9 doesn’t count your home or bank accounts yet.',
+  snapshotInvestedStopgap: 'B9 doesn’t count your home, or bank accounts you haven’t added.',
   // …on a plan holding a home sale (U11's Caddie pre-walk: "doesn't count your home" beside a counted sale read as the
   // house still in reserve on top of the answer).
-  snapshotInvestedStopgapSale: 'Your home isn’t counted beyond the home sale in your plan, and bank accounts aren’t counted yet.',
+  snapshotInvestedStopgapSale: 'Your home isn’t counted beyond the home sale in your plan, nor are bank accounts you haven’t added.',
   snapshotInvestedOpen: 'See your accounts',
   // --- Act 6 · RC16, Dashboard → Balance Sheet (plan RC16; `balanceSheetView.ts`): the invested accounts by kind. Never
-  // "net worth" and no liabilities bar (B9 holds no home or bank accounts: the stopgap line says so; since gap 4's U13 the
+  // "net worth" and no liabilities bar (B9 holds no home, and only the bank accounts added: the stopgap line says so; since gap 4's U13 the
   // loans are listed, in parentheses, never netted out of the total, R9). Every figure is one the household entered (a
   // fact, so no "~"); the balances' premise, the stopgaps and the loans' rows are Snapshot's and Net Worth's own. ---
   shellPageBalanceSheet: 'Balance Sheet',
@@ -4582,9 +4587,10 @@ export const copy = {
   holdingsHelp: 'Each fund or stock and its dollars today. B9 knows the mix of about 160 common funds.',
   holdingDollarsLabel: 'Dollars today',
   holdingAdd: 'Add another fund or stock',
+  holdingAddFirst: 'Add a fund or stock',
   holdingRemove: 'Remove',
   holdingCashLabel: 'Cash in the account',
-  holdingCashHelp: 'Money market or sweep cash. Leave it blank if there’s none.',
+  holdingCashHelp: 'Bank, money market or sweep cash, CDs included. Leave it blank if there’s none.',
   holdingCashBasisHelp: 'Its cost basis is its dollars.',
   // On a brokerage account each fund or stock also asks its own cost basis (his sit-down, note 8).
   holdingsBasisHelp: 'Each cost basis is the figure on your statement, which normally counts reinvested dividends already. Only the growth above it is taxed.',

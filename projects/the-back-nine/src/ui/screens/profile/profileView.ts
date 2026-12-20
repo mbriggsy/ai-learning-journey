@@ -98,8 +98,9 @@ export type DrawerTarget =
       readonly accountId?: string
       readonly section?: 'yield-form'
     }
-  /** A new account; `ownerIndex` names its first owner (the first-run stepper's pre-made card for a working person). */
-  | { readonly kind: 'new-account'; readonly accountKind: AccountKind; readonly ownerIndex?: 0 | 1 }
+  /** A new account; `ownerIndex` names its first owner (the first-run stepper's pre-made card for a working person). `bank`:
+   *  a bank account (his sit-down's note 13), which is a brokerage account holding only cash, so the drawer opens on that. */
+  | { readonly kind: 'new-account'; readonly accountKind: AccountKind; readonly ownerIndex?: 0 | 1; readonly bank?: true }
   /** Expenses (RC13b): the spending figure or the budget worksheet, with the survivor's share. */
   | { readonly kind: 'living' }
   | { readonly kind: 'medical' }
@@ -478,7 +479,8 @@ export function incomeView(d: ScenarioDraft, readOnly: boolean, balances?: Balan
 export type AccountAddPage = 'net-worth' | 'savings'
 
 /** The account kinds in RightCapital's Add-menu shape over B9's four tax treatments: Pre-tax and Roth open their kinds,
- *  Taxable and HSA are one kind each. A hand list: `profileView.test.ts` pins each page's kinds, so a new kind reds there
+ *  Taxable and HSA are one kind each, and a bank account is Taxable's kind under its own name (his sit-down's note 13:
+ *  nothing said where a checking or savings account goes). A hand list: `profileView.test.ts` pins each page's kinds, so a new kind reds there
  *  rather than compiling through. A group left with no kind on a page is dropped from it. */
 function accountAddItems(page: AccountAddPage): readonly AddItem[] {
   const offered = (k: AccountKind): boolean => page === 'net-worth' || takesDeposits(k)
@@ -493,6 +495,7 @@ function accountAddItems(page: AccountAddPage): readonly AddItem[] {
     ...group('pretax', copy.investBucketPretax, ['401k', '403b', 'traditional-ira']),
     ...group('roth', copy.investBucketRoth, ['roth-401k', 'roth-ira']),
     ...single('brokerage', copy.investBucketTaxable),
+    { id: 'bank', label: copy.bankAccountAdd, target: { kind: 'new-account', accountKind: 'brokerage', bank: true } },
     ...single('hsa', copy.investBucketHsa),
     // Net Worth only: an inherited IRA takes no deposits, so Savings never offers it (U13; `offered`).
     ...single('inherited-ira', copy.investBucketInherited),

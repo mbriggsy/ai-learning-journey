@@ -349,7 +349,7 @@ function inheritedYearFor(d: ScenarioDraft, a: EnteredAccount | undefined, wallC
  *  screen were entered (`DrawerBodyProps.balancesYear`), which the 1099 form's tax years are counted back from. */
 export function accountFormFromDraft(
   d: ScenarioDraft,
-  at: { readonly index: number } | { readonly kind: AccountKind; readonly ownerIndex?: 0 | 1 },
+  at: { readonly index: number } | { readonly kind: AccountKind; readonly ownerIndex?: 0 | 1; readonly bank?: true },
   wallCalendarYear: number = d.startCalendarYear,
   balances?: BalancesYear,
 ): AccountDrawerForm {
@@ -362,13 +362,17 @@ export function accountFormFromDraft(
   const inheritedYear = inheritedYearFor(d, a, wallCalendarYear)
   const inheritedPace: InheritedPace = a?.inherited?.pace ?? { kind: 'law-minimum' }
   const taxYears = yieldTaxYears(d, balances)
+  // A new bank account opens on its cash box alone, under its own name; so does any saved account that holds only cash.
+  const bank = 'kind' in at && at.bank === true
+  const cash = cashLines.length === 0 ? undefined : cashLines.reduce((s, h) => s + h.valueToday, 0)
   const lines =
     funds.length === 0
-      ? [newHoldingLine([])]
+      ? bank || cash !== undefined
+        ? []
+        : [newHoldingLine([])]
       : funds.map((h, i) => ({ key: String(i), ticker: h.ticker, valueToday: h.valueToday, basis: h.basis, ...tickerAnswerFor(d, h.ticker) }))
-  const cash = cashLines.length === 0 ? undefined : cashLines.reduce((s, h) => s + h.valueToday, 0)
   return {
-    name: base.name,
+    name: bank ? copy.bankAccountName : base.name,
     ownerIndex,
     kind: 'index' in at ? base.kind : at.kind,
     valueToday: base.valueToday,
@@ -377,7 +381,7 @@ export function accountFormFromDraft(
     annualContribution: base.annualContribution,
     employerMatchAnnual: base.employerMatchAnnual,
     hsaEmployerAnnual: base.hsaEmployerAnnual,
-    mixHow: a?.holdings !== undefined ? 'lines' : a?.ticker !== undefined ? 'fund' : 'hand',
+    mixHow: bank || a?.holdings !== undefined ? 'lines' : a?.ticker !== undefined ? 'fund' : 'hand',
     legs: legsOf(a?.manualBlend),
     ticker,
     tickerWhat: tickerAnswerFor(d, ticker).what,

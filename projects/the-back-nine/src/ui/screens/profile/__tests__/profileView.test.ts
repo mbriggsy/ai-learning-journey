@@ -178,10 +178,10 @@ describe('Net Worth', () => {
 
   it('the stopgap line, word for word (the inherited IRA’s left when its drawer landed, U13)', () => {
     const v = netWorthView(retired, undefined, false)
-    expect(v.notes.slice(1)).toEqual(['B9 doesn’t count your home or bank accounts yet.'])
+    expect(v.notes.slice(1)).toEqual(['B9 doesn’t count your home, or bank accounts you haven’t added.'])
     // A plan holding a home sale counts its kept money, so the home is no reserve on top (U11's Caddie pre-walk).
     expect(netWorthView(DEV_SEEDS.homesale, undefined, false).notes.slice(1)).toEqual([
-      'Your home isn’t counted beyond the home sale in your plan, and bank accounts aren’t counted yet.',
+      'Your home isn’t counted beyond the home sale in your plan, nor are bank accounts you haven’t added.',
     ])
   })
 
@@ -197,26 +197,31 @@ describe('Net Worth', () => {
   // Each page's Add menu pinned to its own kinds (the Act 5 plan's KTD20: the hand list split per page). A kind added to
   // `ACCOUNT_KINDS` reds the first pin until Net Worth decides it, and the second until Savings does: Net Worth holds
   // every account, Savings only a kind that takes deposits (gap 3's inherited IRA sits on the first list alone).
-  const kindsOf = (add: AddMenuView) => leaves(add).map((t) => (t.kind === 'new-account' ? t.accountKind : null))
+  const kindsOf = (add: AddMenuView) => leaves(add).flatMap((t) => (t.kind === 'new-account' && t.bank !== true ? [t.accountKind] : []))
+  // A bank account is the brokerage kind under its own name, so it stands beside the kinds and is never counted as one.
+  const BANK = { kind: 'new-account', accountKind: 'brokerage', bank: true }
   it('the Add account menu offers every account kind exactly once, under the four tax treatments, then the inherited IRA as its own entry (U13), then Loan (gap 4’s U7); read-only has none', () => {
     const add = netWorthView(retired, undefined, false).add!
     expect(add.items.map((i) => i.label)).toEqual([
       copy.investBucketPretax,
       copy.investBucketRoth,
       copy.investBucketTaxable,
+      copy.bankAccountAdd,
       copy.investBucketHsa,
       copy.investBucketInherited,
       copy.loanKind,
     ])
-    expect([...kindsOf(add).filter((k) => k !== null)].sort()).toEqual([...ACCOUNT_KINDS].sort())
+    expect(kindsOf(add).sort()).toEqual([...ACCOUNT_KINDS].sort())
+    expect(add.items.find((i) => i.id === 'bank')).toMatchObject({ target: BANK })
     expect(leaves(add).filter((t) => t.kind !== 'new-account')).toEqual([{ kind: 'new-loan' }])
     expect(netWorthView(retired, undefined, true).add).toBeNull()
   })
 
   it('the Add saving menu offers each kind that takes deposits exactly once (all seven today), under the same four groups', () => {
     const add = savingsView(working, false).add!
-    expect(add.items.map((i) => i.label)).toEqual([copy.investBucketPretax, copy.investBucketRoth, copy.investBucketTaxable, copy.investBucketHsa])
-    expect([...kindsOf(add)].sort()).toEqual(['401k', '403b', 'brokerage', 'hsa', 'roth-401k', 'roth-ira', 'traditional-ira'])
+    expect(add.items.map((i) => i.label)).toEqual([copy.investBucketPretax, copy.investBucketRoth, copy.investBucketTaxable, copy.bankAccountAdd, copy.investBucketHsa])
+    expect(add.items.find((i) => i.id === 'bank')).toMatchObject({ target: BANK })
+    expect(kindsOf(add).sort()).toEqual(['401k', '403b', 'brokerage', 'hsa', 'roth-401k', 'roth-ira', 'traditional-ira'])
   })
 })
 

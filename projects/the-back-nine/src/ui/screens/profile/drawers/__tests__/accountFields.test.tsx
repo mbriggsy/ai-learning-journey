@@ -299,6 +299,23 @@ describe('what an account holds, line by line (his sit-down, notes 2, 4 and 6)',
     expect(builtAccount(res, 0).basis).toBe(100_000)
   })
 
+  it('a bank account (note 13): named, no ticker line, and the cash alone is its balance and its cost basis; opened again it asks no more', () => {
+    const { model, dialog } = renderDrawer({ kind: 'new-account', accountKind: 'brokerage', ownerIndex: 0, bank: true }, at61)
+    expect(dialog).toHaveTextContent('New account: Bank account')
+    expect(within(dialog).getByLabelText(copy.accountNameLabel)).toHaveValue('Bank account')
+    expect(within(dialog).queryByLabelText(copy.profileTickerLabel)).toBeNull()
+    type(within(dialog).getByLabelText(copy.holdingCashLabel), '12,000')
+    expect(dialog, 'one figure adds nothing up').not.toHaveTextContent('add up to')
+    press(dialog, copy.profileDrawerSave)
+    const after = model.getSnapshot().draft
+    const { id: _id, ...saved } = after.enteredAccounts[0]!
+    expect(saved).toEqual({ name: 'Bank account', ownerIndex: 0, kind: 'brokerage', valueToday: 12_000, basis: 12_000, holdings: [{ kind: 'cash', valueToday: 12_000 }] })
+    expect(owesBasis(after)).toBe(false)
+    const again = accountFormFromDraft(after, { index: 0 })
+    expect(again.lines).toEqual([])
+    expect(buildAccountEdit(after, 0, again, again)).toEqual({ ok: true, draft: after })
+  })
+
   it('switching how the mix is entered keeps the cost basis: one ticker’s total stays the typed total over its line, and leaving the list puts the lines’ sum back in the account’s own box', async () => {
     const one: ScenarioDraft = { ...at61, enteredAccounts: [{ id: 'acct-joint', ownerIndex: 0, kind: 'brokerage', valueToday: 100_000, basis: 55_000, ticker: 'VTI' }] }
     const first = renderDrawer({ kind: 'account', index: 0, facet: 'holdings' }, one)
@@ -376,6 +393,14 @@ describe('what an account holds, line by line (his sit-down, notes 2, 4 and 6)',
     const res = buildAccountEdit(listed, 0, seed, { ...seed, annualContribution: 6_000 })
     expect(builtAccount(res, 0)).toEqual({ ...listed.enteredAccounts[0], annualContribution: 6_000 })
     expect(res.ok && res.draft.tickerClassifications).toEqual(listed.tickerClassifications)
+  })
+
+  it('the yearly deposit says where it goes on an account that lists what it holds, and only there (note 14)', () => {
+    const list = renderDrawer({ kind: 'account', index: 0, facet: 'deposits' }, listed)
+    expect(within(list.dialog).getByLabelText(copy.accountContributionLabel), '[test setup] its owner still works').toBeInTheDocument()
+    expect(list.dialog).toHaveTextContent(copy.accountDepositWhole)
+    cleanup()
+    expect(renderDrawer({ kind: 'account', index: 1, facet: 'deposits' }, listed).dialog).not.toHaveTextContent(copy.accountDepositWhole)
   })
 
   it('a line taken out leaves the split another account reads; changed to hand-typed, the account keeps no lines', () => {

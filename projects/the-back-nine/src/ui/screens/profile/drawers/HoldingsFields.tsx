@@ -168,17 +168,22 @@ export function HoldingsFields({
   const total = formatMoney(holdingsTotal({ lines, cash }))
   // A read-only tab saves nothing, so there nothing is replaced.
   const before = was === undefined || readOnly ? null : formatMoney(was)
+  const replaces = before !== null && before !== total
+  // Cash alone adds nothing up: its own box is the balance, so it speaks only where it replaces another figure.
   const status =
-    balance !== undefined
-      ? [slots.holdingsSum(total), ...(before !== null && before !== total ? [slots.holdingsSumReplaces(before)] : [])].join(' ')
-      : total !== '0'
-        ? slots.holdingsSumSoFar(total)
-        : null
+    balance === undefined
+      ? total === '0'
+        ? null
+        : slots.holdingsSumSoFar(total)
+      : lines.length === 0 && !replaces
+        ? null
+        : [slots.holdingsSum(total), ...(replaces ? [slots.holdingsSumReplaces(before)] : [])].join(' ')
   const basis = brokerage ? linesBasis({ lines, cash }) : undefined
   const typed = typedBasis === undefined ? null : formatMoney(typedBasis)
   const owed = lines.flatMap((l, i) => (lineBlank(l, true) || l.basis !== undefined ? [] : [normalTicker(l.ticker) || slots.holdingNamed(i + 1)]))
   // The account's own box is off the screen while the lines are in use, so a total typed there is always said here.
-  const basisStatus = !brokerage
+  // With cash alone there is nothing to say: its box already says its cost basis is its dollars.
+  const basisStatus = !brokerage || (lines.length === 0 && typed === null)
     ? null
     : basis !== undefined
       ? [slots.holdingsBasisSum(formatMoney(basis), cash !== undefined && cash > 0), ...(typed !== null && typed !== formatMoney(basis) ? [slots.holdingsBasisReplaces(typed)] : [])].join(' ')
@@ -189,77 +194,79 @@ export function HoldingsFields({
           : null
   return (
     <div className="flex flex-col gap-5 wide:col-span-2" data-profile-holdings="">
-      <p className="text-label text-stone-600">{brokerage ? `${copy.holdingsHelp} ${copy.holdingsBasisHelp}` : copy.holdingsHelp}</p>
-      <div ref={list} className="flex flex-col gap-5">
-        {lines.map((l, i) => {
-          const ticker = normalTicker(l.ticker)
-          const fund = knownFund(l.ticker)
-          return (
-            <fieldset key={l.key} className="flex flex-col gap-2" data-holding-line="">
-              <legend className="sr-only">{slots.holdingLine(i + 1)}</legend>
-              <div
-                className={
-                  brokerage
-                    ? 'grid grid-cols-2 items-start gap-3 wide:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_auto]'
-                    : 'grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-start gap-3'
-                }
-              >
-                <TextInput
-                  label={copy.profileTickerLabel}
-                  value={l.ticker === '' ? undefined : l.ticker}
-                  readOnly={readOnly}
-                  onEdit={onEdit}
-                  onCommit={(t) => {
-                    const next = normalTicker(t ?? '')
-                    if (next === l.ticker) return
-                    // A different ticker brings its own answer: the plan's for it, or blank, never the last one's.
-                    patch(l.key, next === ticker ? { ticker: next } : { ticker: next, ...answerFor(next) })
-                  }}
-                  className="min-w-0"
-                />
-                <MoneyInput
-                  label={copy.holdingDollarsLabel}
-                  value={l.valueToday}
-                  invalidMessage={copy.profileInvalidMoney}
-                  readOnly={readOnly}
-                  onCommit={(valueToday) => {
-                    if (valueToday !== l.valueToday) patch(l.key, { valueToday })
-                  }}
-                />
-                {brokerage ? (
+      {lines.length === 0 ? null : <p className="text-label text-stone-600">{brokerage ? `${copy.holdingsHelp} ${copy.holdingsBasisHelp}` : copy.holdingsHelp}</p>}
+      {lines.length === 0 ? null : (
+        <div ref={list} className="flex flex-col gap-5">
+          {lines.map((l, i) => {
+            const ticker = normalTicker(l.ticker)
+            const fund = knownFund(l.ticker)
+            return (
+              <fieldset key={l.key} className="flex flex-col gap-2" data-holding-line="">
+                <legend className="sr-only">{slots.holdingLine(i + 1)}</legend>
+                <div
+                  className={
+                    brokerage
+                      ? 'grid grid-cols-2 items-start gap-3 wide:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_auto]'
+                      : 'grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-start gap-3'
+                  }
+                >
+                  <TextInput
+                    label={copy.profileTickerLabel}
+                    value={l.ticker === '' ? undefined : l.ticker}
+                    readOnly={readOnly}
+                    onEdit={onEdit}
+                    onCommit={(t) => {
+                      const next = normalTicker(t ?? '')
+                      if (next === l.ticker) return
+                      // A different ticker brings its own answer: the plan's for it, or blank, never the last one's.
+                      patch(l.key, next === ticker ? { ticker: next } : { ticker: next, ...answerFor(next) })
+                    }}
+                    className="min-w-0"
+                  />
                   <MoneyInput
-                    label={copy.accountBasisLabel}
-                    value={l.basis}
+                    label={copy.holdingDollarsLabel}
+                    value={l.valueToday}
                     invalidMessage={copy.profileInvalidMoney}
                     readOnly={readOnly}
-                    onCommit={(own) => {
-                      if (own !== l.basis) patch(l.key, { basis: own })
+                    onCommit={(valueToday) => {
+                      if (valueToday !== l.valueToday) patch(l.key, { valueToday })
                     }}
                   />
+                  {brokerage ? (
+                    <MoneyInput
+                      label={copy.accountBasisLabel}
+                      value={l.basis}
+                      invalidMessage={copy.profileInvalidMoney}
+                      readOnly={readOnly}
+                      onCommit={(own) => {
+                        if (own !== l.basis) patch(l.key, { basis: own })
+                      }}
+                    />
+                  ) : null}
+                  {readOnly ? null : (
+                    <Button
+                      type="button"
+                      variant="quiet"
+                      className="mt-7 justify-self-start"
+                      aria-label={ticker === '' ? slots.holdingRemoveLine(i + 1) : slots.holdingRemove(ticker)}
+                      onClick={() => {
+                        focusNext.current = 'add'
+                        onLines((was) => was.filter((x) => x.key !== l.key))
+                      }}
+                    >
+                      {copy.holdingRemove}
+                    </Button>
+                  )}
+                </div>
+                {fund !== undefined ? <p className="text-label text-stone-600">{slots.profileFundKnown(fund.name, fund.stock, fund.bond, fund.cash)}</p> : null}
+                {ticker !== '' && fund === undefined ? (
+                  <UnknownTicker ticker={ticker} answer={l} onAnswer={({ what, legs }) => patch(l.key, { what, legs })} onEdit={onEdit} readOnly={readOnly} />
                 ) : null}
-                {readOnly ? null : (
-                  <Button
-                    type="button"
-                    variant="quiet"
-                    className="mt-7 justify-self-start"
-                    aria-label={ticker === '' ? slots.holdingRemoveLine(i + 1) : slots.holdingRemove(ticker)}
-                    onClick={() => {
-                      focusNext.current = 'add'
-                      onLines((was) => was.filter((x) => x.key !== l.key))
-                    }}
-                  >
-                    {copy.holdingRemove}
-                  </Button>
-                )}
-              </div>
-              {fund !== undefined ? <p className="text-label text-stone-600">{slots.profileFundKnown(fund.name, fund.stock, fund.bond, fund.cash)}</p> : null}
-              {ticker !== '' && fund === undefined ? (
-                <UnknownTicker ticker={ticker} answer={l} onAnswer={({ what, legs }) => patch(l.key, { what, legs })} onEdit={onEdit} readOnly={readOnly} />
-              ) : null}
-            </fieldset>
-          )
-        })}
-      </div>
+              </fieldset>
+            )
+          })}
+        </div>
+      )}
       {readOnly ? null : (
         <div>
           <Button
@@ -272,7 +279,7 @@ export function HoldingsFields({
               onLines((was) => [...was, newHoldingLine(was)])
             }}
           >
-            {copy.holdingAdd}
+            {lines.length === 0 ? copy.holdingAddFirst : copy.holdingAdd}
           </Button>
         </div>
       )}

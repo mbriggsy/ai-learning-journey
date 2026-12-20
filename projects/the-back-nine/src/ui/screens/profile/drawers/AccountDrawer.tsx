@@ -110,18 +110,19 @@ export function AccountDrawer({
 }: DrawerBodyProps & {
   readonly at:
     | { readonly index: number; readonly facet: Exclude<AccountFacet, 'all'>; readonly section?: 'yield-form' }
-    | { readonly kind: AccountKind; readonly ownerIndex?: 0 | 1 }
+    | { readonly kind: AccountKind; readonly ownerIndex?: 0 | 1; readonly bank?: true }
 }) {
   const [opened] = useState(() => model.getSnapshot().draft)
   // The account's place in the live list: a readout's door that names an id was resolved by the host (`liveDoor`), and
   // one whose account is gone opened no drawer at all.
   const index: number | 'new' = 'index' in at ? at.index : 'new'
+  const bank = 'kind' in at && at.bank === true
   // A new inherited IRA's figures are asked for the year it is entered (KTD25): today's, from the wall clock. The 1099
   // form's tax years count back from the year the balances are entered (the shell's frame).
   const [seed] = useState<AccountDrawerForm>(() =>
     accountFormFromDraft(
       opened,
-      'index' in at ? { index: at.index } : { kind: at.kind, ownerIndex: at.ownerIndex ?? firstWorking(opened) },
+      'index' in at ? { index: at.index } : { kind: at.kind, ownerIndex: at.ownerIndex ?? firstWorking(opened), ...(bank ? { bank } : {}) },
       new Date().getFullYear(),
       balancesYear,
     ),
@@ -135,7 +136,7 @@ export function AccountDrawer({
   const err = (k: AccountField) => (check.fields[k] !== undefined ? { error: check.fields[k] } : {})
   const account = index === 'new' ? undefined : opened.enteredAccounts[index]
   // A new account's title names the kind picked in the drawer (milestone 3's review, A7), never only the one it opened on.
-  const title = account !== undefined ? accountCardName(opened, account) : slots.profileNewAccountTitle(kindLabel(form.kind ?? seed.kind ?? 'brokerage'))
+  const title = account !== undefined ? accountCardName(opened, account) : slots.profileNewAccountTitle(bank && takesBasis(form.kind) ? copy.bankAccountName : kindLabel(form.kind ?? seed.kind ?? 'brokerage'))
   const ownerStatus = opened.people[form.ownerIndex]?.workStatus
   const ownerWorking = ownerStatus === 'working'
   const people = ([0, 1] as const).map((i) => ({ value: String(i) as '0' | '1', label: tablePerson(opened, i, 0, 0).label }))
@@ -402,6 +403,9 @@ export function AccountDrawer({
                   </Fact>
                 ) : null}
               </DrawerFields>
+              {/* A deposit joins the account's dollars as a whole, and the engine grows every dollar at the one household mix
+                  (`householdStockWeight`): no line of a list ever gets it (his sit-down's note 14). */}
+              {form.mixHow === 'lines' && form.lines.length > 0 ? <p className="text-label text-stone-600">{copy.accountDepositWhole}</p> : null}
               {kind !== undefined
                 ? limitLines(opened, { kind, ownerIndex: form.ownerIndex }).map((l) => (
                     <p key={l} className="text-label text-stone-600" data-profile-limit="">

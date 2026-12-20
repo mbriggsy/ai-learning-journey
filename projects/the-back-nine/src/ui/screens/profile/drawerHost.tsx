@@ -99,7 +99,16 @@ export function DrawerFor({ target: asked, ...props }: DrawerBodyProps & { reado
         />
       )
     case 'new-account':
-      return <AccountDrawer at={{ kind: target.accountKind, ...(target.ownerIndex !== undefined ? { ownerIndex: target.ownerIndex } : {}) }} {...props} />
+      return (
+        <AccountDrawer
+          at={{
+            kind: target.accountKind,
+            ...(target.ownerIndex !== undefined ? { ownerIndex: target.ownerIndex } : {}),
+            ...(target.bank === true ? { bank: true } : {}),
+          }}
+          {...props}
+        />
+      )
     case 'living':
       return <LivingDrawer {...props} />
     case 'medical':
